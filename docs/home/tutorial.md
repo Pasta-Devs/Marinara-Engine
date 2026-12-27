@@ -1,6 +1,6 @@
 # The First-Time Tutorial
 
-The tutorial is a guided tour that starts the first time you open Marinara Engine. Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, a second tutorial makes your first character and chat with you: see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
+The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
 
 ## Replay the tutorial
 
@@ -14,17 +14,17 @@ The tour starts again from the first step. On a phone, tap the bookmark button a
 Every card has a skip button. On the first card it reads **Skip Tutorial**. On later cards it reads **Skip**. Click it, or press <kbd>Esc</kbd>, to end the tour at once.
 
 - **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> and **Get Started** all mark the tour as done, so it does not start again by itself. They can also unlock the **Diligent Student** achievement.
-- Only **Get Started** saves the guide language you picked on the last card (the language of the in-app guides). **Skip** leaves it as it was. You can change it later in **Settings → General**.
+- Only **Get Started** saves the guide language you picked on the last card (the language of the in-app guides). **Skip** does not change the guide language. You can change it later in **Settings → General**.
 
 ## How the tour works
 
-The tour shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the button the card talks about. The ring pulses on a computer and stays still on a touch screen.
+The tour shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the button that the card describes. The ring pulses on a computer and stays still on a touch screen.
 
 Some steps also open the matching panel or tab for you. For example, the **Connections** step opens the **Connections** panel.
 
 Click **Next** to go to the next card, or **Back** to return to the one before. The first card has no **Back** button. On the last step, **Next** reads **Get Started**.
 
-On a phone or other narrow screen, each card shows centered below the top bar. For **Chats** and the panels, the ring is around the **More** button (three lines) in the top bar, because its menu opens them there. Panels still open, as full-screen overlays.
+On a phone or other narrow screen, each card shows centered below the top bar. For **Chats** and the panels, the ring is around the **More** button (three lines) in the top bar, because on a phone you open them from that button's menu. The panels still open, as full-screen overlays.
 
 ## Play the introduction to AI roleplay
 
@@ -65,7 +65,7 @@ If the card says **This step is on another screen.**, click **Take me there** to
 | 4 | **Roleplay Mode** | The roleplay tab, labeled **RP**. |
 | 5 | **Game Mode** | The game tab, labeled **GM**. |
 | 6 | **Floating Windows** | The **Float Chats** button in the **Chats** header, on a computer. **Chats** and the panels in the next steps can open in their own windows, which you can move, resize, dock at a screen edge or put back in the sidebar. On a phone, the card says this works on a computer. |
-| 7 | **Characters** | The **Characters** panel button, where your characters live. |
+| 7 | **Characters** | The **Characters** panel button, where your characters are. |
 | 8 | **Personas** | The **Personas** panel button, where you define who you are in a chat. |
 | 9 | **Lorebooks** | The **Lorebooks** panel button, which holds extra world and character details. |
 | 10 | **Presets** | The **Presets** panel button, which controls how the prompt is built. |

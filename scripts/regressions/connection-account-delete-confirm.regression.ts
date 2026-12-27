@@ -93,8 +93,8 @@ try {
       count === 0
         ? "Delete Custom?"
         : count === 1
-          ? "Delete Custom? Its 1 model goes too.\nSaved rows to delete: Model 0"
-          : "Delete Custom? Its 3 models go too.\nSaved rows to delete: Model 0, Model 1, Model 2",
+          ? "Delete Custom? Its 1 model will be deleted too.\nSaved rows to delete: Model 0"
+          : "Delete Custom? Its 3 models will be deleted too.\nSaved rows to delete: Model 0, Model 1, Model 2",
     );
     resolveActiveDialog(false);
     assert.equal(await pending, false, "Cancel stops deletion");

@@ -962,7 +962,7 @@ try {
     assert.match(text, /\{"name":"<name>"\}.*Mending Light/);
     assert.match(text, /Which of these a creature may have depends on fields\.class, so set it\./);
     assert.match(text, /fields: .*class text up to \d+ characters/, "including the text field it is told to set");
-    assert.match(text, /A boss is written in full by you and may be the exception/);
+    assert.match(text, /You write a boss's sheet in full, and a boss is the exception to this limit/);
     assert.ok(
       brief!.sheet.lists.every((list) => list.names.length <= 60),
       "the names are bounded",
@@ -1386,14 +1386,15 @@ try {
     assert.equal(back.statusCode, 200, back.body);
     const again = back.json().session as DirectedCombatView;
     assert.equal(again.ruleset!.combatants.find((one) => one.id === "mage2")!.health.max, madeMax, "made as before");
-    assert.ok(again.ruleset!.adjustments.includes("Cult Mage is the same one the party met before."));
+    assert.ok(again.ruleset!.adjustments.includes("Cult Mage is the same creature the party met before."));
     assert.equal(
       again.ruleset!.combatants.find((one) => one.id === "mage2")!.health.value,
       madeMax - 3,
       "still missing what it got away without",
     );
     assert.equal(
-      again.ruleset!.adjustments.filter((line) => line === "Cult Mage is the same one the party met before.").length,
+      again.ruleset!.adjustments.filter((line) => line === "Cult Mage is the same creature the party met before.")
+        .length,
       1,
       "only one Cult Mage comes back",
     );
@@ -1445,7 +1446,7 @@ try {
       const health = grouped.ruleset!.combatants.find((one) => one.id === id)!.health;
       assert.equal(health.value, health.max, `${id} is a fresh one`);
     }
-    assert.ok(!grouped.ruleset!.adjustments.some((line) => line.includes("the same one the party met before")));
+    assert.ok(!grouped.ruleset!.adjustments.some((line) => line.includes("the same creature the party met before")));
   }
 
   // ── Dying kept as a value: what beginning the fight did to a sheet is written as it starts ──

@@ -162,6 +162,7 @@ function IntroductionQuestion() {
   const cardRef = useRef<HTMLDivElement>(null);
   const phone = useSyncExternalStore(onResize, getPhoneLayout);
   useDialogFocusScope(!modalOpen, cardRef);
+  if (modalOpen) return null;
   return (
     <div
       className="absolute bottom-[max(0.75rem,var(--mari-bottom-clearance))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"

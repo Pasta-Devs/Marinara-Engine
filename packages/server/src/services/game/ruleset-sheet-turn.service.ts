@@ -157,7 +157,7 @@ export function renderGameRulesetSheetBlocks(
     // Said where it is read, so a potion or a rest is not spent on them in the story (a Potion of Healing poured into a dead hero was used up, and the rest asked for with
     // it never came).
     return rulesetSheetDead(definition, card.build, stored, itemsOf?.(card.name))
-      ? `${block}${RULESET_SHEET_DEAD_MARK}; only what raises the dead brings them back. Say so in the story, and do not spend an item on them.`
+      ? `${block}${RULESET_SHEET_DEAD_MARK}; only magic or abilities that raise the dead can bring them back. Say so in the story, and do not spend an item on them.`
       : block;
   });
   // The player's own character dead: while somebody of the party lives, the player
@@ -179,8 +179,8 @@ export function renderGameRulesetSheetBlocks(
     if (named !== null || !standIn)
       blocks.push(
         standIn
-          ? `THE PLAYER'S OWN CHARACTER, ${lead.name}, IS DEAD. Until ${lead.name} lives again, the player plays ${standIn.name}: write ${standIn.name} as the one the player speaks and acts as, and the rest of the party as before. Offer a way to bring ${lead.name} back that the story can reach: a Revivify while it can still work, a temple's Raise Dead, or a quest for one. Once ${lead.name} is raised, the player plays them again.`
-          : "EVERYONE IN THE PARTY IS DEAD. The player may go back to a checkpoint. If the story goes on instead, it is the story's to say what follows (taken by the foe, found and saved, woken somewhere), told as it would happen; nobody is raised without a cause the story gives.",
+          ? `THE PLAYER'S OWN CHARACTER, ${lead.name}, IS DEAD. Until ${lead.name} lives again, the player plays ${standIn.name}: treat ${standIn.name} as the character the player speaks and acts as, and write the rest of the party as before. Offer a way to bring ${lead.name} back that is possible in the story: a Revivify while it can still work, a temple's Raise Dead, or a quest for one. Once ${lead.name} is raised, the player plays them again.`
+          : "EVERYONE IN THE PARTY IS DEAD. The player may go back to a checkpoint. If the story goes on instead, decide what happens next from the story (for example, the party is taken by the foe, found and saved, or wakes somewhere) and narrate it as it would happen; nobody is raised from the dead unless something in the story causes it.",
       );
   }
   const worn = rulesetPartyWornLine(
@@ -244,7 +244,7 @@ export function rulesetPartyWornLine(
     said.push(`${member.name} ${parts.join(", ")}`);
   }
   if (max === 0 || (!low && value * 2 > max)) return null;
-  return `THE PARTY IS WORN DOWN: ${said.join("; ")}. If they head into a fight like this, warn them in the story first, the way a table's Game Master warns a reckless party ("Are you sure?"): a companion's doubt, the odds plainly seen, what their wounds tell them. Then let the player choose. Do not offer a rest or a retreat as a choice, and do not hold the story back.`;
+  return `THE PARTY IS WORN DOWN: ${said.join("; ")}. If they head into a fight like this, warn them in the story first, the way a table's Game Master warns a reckless party ("Are you sure?"): for example through a companion's doubt, a clear view of the odds, or how badly they are wounded. Then let the player choose. Do not offer a rest or a retreat as a choice, and do not hold the story back.`;
 }
 
 /** The ruleset, the party's builds and the player's name for one game. Null when the game has no

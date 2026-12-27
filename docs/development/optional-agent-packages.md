@@ -71,8 +71,8 @@ objects remain private to Engine.
 ### Host client namespace
 
 The Engine owns its client state and its libraries, and agent package clients use them instead of bundling copies. A
-copy keeps state of its own: package clients that bundled the UI settings store saved an older version of it over the
-Engine's settings on every load (Pasta-Devs/Marinara-Agents#1478), and each bundled chat store kept the chat that was
+bundled copy keeps its own separate state: package clients that bundled the UI settings store saved an older version of it over the
+Engine's settings on every load (Pasta-Devs/Marinara-Agents#1478), and each bundled chat store kept pointing at the chat that was
 open when the page loaded.
 
 Before the Engine imports the first package client, it defines one global:
@@ -101,11 +101,11 @@ this page. Package builds declare matching structural types instead of importing
 
 | Member                                                                                              | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                                                                                           | `1`. It changes only when the shape breaks.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `version`                                                                                           | `1`. It changes only when the namespace changes in a breaking way.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `capabilityApi`                                                                                     | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `stores`                                                                                            | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.                                                                                                                                                                                                                                                                                                      |
 | `services.tts`                                                                                      | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `services.audio`                                                                                    | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection; from 1.857 it also registers a package-provided music source. See [Package audio](#package-audio).                                                                                                                                                                                                                               |
+| `services.audio`                                                                                    | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection; from 1.857 it also registers a package-provided music source. See [Package audio](#package-audio).                                                                                                                                                                                                                             |
 | `services.dialogs`                                                                                  | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                                                                                                                                                                                                                                                                                                                  |
 | `services.imageDownloads`                                                                           | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                                                                                                                                                                                                                                                                                                                     |
 | `modules`                                                                                           | Library modules, keyed by bare specifier (below).                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -118,12 +118,12 @@ this page. Package builds declare matching structural types instead of importing
 | `components.showConfirmDialog`                                                                      | From capability API 1.830, the Engine's confirm dialog, the same function as `services.dialogs.showConfirmDialog`.                                                                                                                                                                                                                                                                                                                                                                 |
 | `components.Select`                                                                                 | From capability API 1.831, the Engine's dropdown: pass `value` (a string or `null`), `options` (`{ value, label, description?, icon?, group?, disabledReason? }`), `onChange(next)` and a `label`; optional `placeholder`, `disabled`, `id`, `title`, `aria-describedby`, `className`, `searchable` and `buttonRef`. It opens a popover on desktop and a sheet on phones, with search from eight options. Use it instead of a native `<select>`.                                   |
 | `components.Popover`                                                                                | From capability API 1.836, the Engine's anchored layer: pass `open`, `onClose`, `anchorRef` and the content; optional `side` (`top` / `bottom`), `align` (`start` / `center` / `end`), `gap`, `matchAnchorWidth`, `role`, `className` and `dismiss` (for example `{ outsideClick: false }`). It flips when there is no room, stays inside the window, and closes on Escape, an outside press and back, topmost layer first, so a popover inside a dialog closes before the dialog. |
-| `components.CharacterSelect`                                                                        | From capability API 1.848, the Engine's shared character and persona picker (`kind`: `"character"` or `"persona"`, `multiple`, `variant`, `value`, `onChange`, `exclude`, `allowNone`; `variant: "controlled"` has no trigger and takes `open`, `onOpenChange`, `anchorRef`). Opens a searchable popover on desktop and bottom sheet on phones with avatars and chips.                                                                                                                                                                                                   |
+| `components.CharacterSelect`                                                                        | From capability API 1.848, the Engine's shared character and persona picker (`kind`: `"character"` or `"persona"`, `multiple`, `variant`, `value`, `onChange`, `exclude`, `allowNone`; `variant: "controlled"` has no trigger and takes `open`, `onOpenChange`, `anchorRef`). Opens a searchable popover on desktop and bottom sheet on phones with avatars and chips.                                                                                                             |
 | `components.LorebookPickerField`, `components.LorebookListField`, `components.LorebookPickerWindow` | From capability API 1.848, the Engine's shared single- and multi-lorebook searchable pickers (with folder `"Add all"` and saved lorebook sets support).                                                                                                                                                                                                                                                                                                                            |
 | `components.PickerField`, `components.PickerListField`, `components.PickerListWindow`               | From capability API 1.848, the generic searchable pickers underneath `LorebookPickerField` / `LorebookListField` for any foldered or custom list of items.                                                                                                                                                                                                                                                                                                                         |
 | `components.FloatingWindow`                                                                         | From capability API 1.848, the Engine's shared floating window (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), with move, resize, pin, lock, minimize bubble, and pop-out support.                                                                                                                                                                                                                                                                                  |
 | `components.HelpTooltip`                                                                            | From capability API 1.851, the Engine's `?` help icon (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). Hover or tap shows the help; only one is open at a time.                                                                                                                                                                                                                                                                                                    |
-| `components.ContextMenu`                                                                            | From capability API 1.859, the Engine's shared right-click menu (`x`, `y`, `items`, `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`, `targetDocument`). Clamps to stay inside the viewport, supports `dividerBefore` section separators, keyboard navigation, and mobile bottom-sheet layout.                                                                                                                                      |
+| `components.ContextMenu`                                                                            | From capability API 1.859, the Engine's shared right-click menu (`x`, `y`, `items`, `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`, `targetDocument`). Clamps to stay inside the viewport, supports `dividerBefore` section separators, keyboard navigation, and mobile bottom-sheet layout.                                                                                                                                        |
 | `data.emojiCatalog`                                                                                 | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `api`                                                                                               | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...). Its `api.post` also refreshes a chat's messages after a turn-game move or resign saves a result.                                                                                                                                                                                                                                                                                                    |
 
@@ -134,8 +134,8 @@ prepare the image with `prepareImageSave(url, filename)` before the user's save 
 `savePreparedImageToDevice(prepared)` directly from that gesture. It handles cancelled sharing silently and
 does not replace a failed share with a WebKit download preview. Other platforms use `downloadUrlToDevice`.
 These helpers save to the client device, including when the Engine server runs in Docker.
-The namespace only grows: a new member comes with a capability API minor, and a package that needs it requires that
-minor. Packages built for the namespace require the capability API version that added it, so an older Engine never
+Members are only ever added to the namespace. Each new member comes with a new capability API minor version, and a package that needs the member requires that
+minor version. Packages built for the namespace require the capability API version that added it, so an older Engine never
 installs them and keeps the version it has. When a member is missing anyway, the package never falls back to a bundled
 copy of a stateful Engine service: the `ui` and `chat` stores become read-only copies that never write, and every other
 member reports that the feature needs a newer Marinara Engine.
@@ -196,8 +196,8 @@ dropping or renaming one needs a capability API major (`MARINARA_HOST_STORE_FIEL
 open the IndexedDB database `marinara-tts-audio-cache`. To change a setting, a package calls the store's action, for
 example `host.stores.ui.getState().setConversationCallVoiceMuted(true)`, and the Engine saves it.
 
-**App dialogs.** The Engine renders its alert, confirm, prompt and choice dialogs on its topmost layer, the command
-bar's, so a dialog a package opens shows above the package's own overlay and takes focus.
+**App dialogs.** The Engine renders its alert, confirm, prompt and choice dialogs on its topmost layer, which is the
+command bar's layer. A dialog that a package opens therefore shows above the package's own overlay and takes focus.
 
 **Package builds from before the namespace.** They bundle their own copy of the UI store at version 74 and save over
 `marinara-engine-ui` with only the settings that copy knows. The Engine also saves each write to a host-only
@@ -234,7 +234,7 @@ A package may provide an entire Game mode rather than an addition to the built-i
 
 Packages holding the `prompt-context` permission contribute text to the system prompt of each generated Game turn, so a package that owns live state can keep the model consistent with what the player is looking at. A contribution may also declare which built-in game systems it replaces, and Engine then stops instructing the model to drive them. Contributions are collected per turn and are never required: a contributor that returns nothing is skipped, and one that throws, or that does not settle within its deadline, is logged and skipped without affecting generation.
 
-The resource facade exposes writes beside its reads, so a package's setup flow can find-or-create the player persona and its lorebook. Engine retains storage, validation, and identity; packages retain domain content.
+The resource facade provides write methods as well as read methods, so a package's setup flow can find-or-create the player persona and its lorebook. Engine retains storage, validation, and identity; packages retain domain content.
 
 ### Capability API 1.10 package assets
 
@@ -269,8 +269,8 @@ installed list or scraping its own import URL.
 
 ### Capability API 1.11 Experience combat seam
 
-Capability API 1.11 adds a combat seam to the `game-surface` capability props. `combatActive`
-reports the instant the built-in combat UI actually mounts — unlike `chatMeta.gameActiveState`,
+Capability API 1.11 adds combat controls to the `game-surface` capability props. `combatActive`
+becomes true as soon as the built-in combat UI mounts — unlike `chatMeta.gameActiveState`,
 the GM's narrative scene state, which lags the flip and can say "combat" without any encounter
 existing — and `combatStyle` carries the effective style (`classic`, `tactical` or, since 1.878,
 `narrated`). A `narrated` game has no combat UI, so `combatActive` stays false there and the GM's
@@ -286,9 +286,9 @@ Experience renders its own feedback from: `"started"`, or a refusal — `"combat
 `"pending"` (a generation is already in flight), `"no-turn"` (the GM has not written a turn
 yet), or `"unavailable"` (concluded session or replay). `combatPending` and `combatError`
 mirror the generation's progress and failure so a package is never left waiting on
-`combatActive` after a failed generation. Like the 1.7/1.8 seams (and unlike the hard-gated
-1.10 `contributions.assets`), these props are delivered to every `game-surface` package
-regardless of the `capabilityApi` it declares — the 1.11 label marks when they appeared, so a
+`combatActive` after a failed generation. Like the 1.7 and 1.8 additions (and unlike
+`contributions.assets` from 1.10, which older declarations cannot use), these props are delivered to every `game-surface` package
+regardless of the `capabilityApi` it declares. The number 1.11 only records when they were added, so a
 package that _requires_ them declares 1.11 and older Engines refuse it cleanly.
 
 ### Capability API 1.12: spatial events for the owning Experience
@@ -309,9 +309,9 @@ standalone REST commit — previously produced no event at all; both now synthes
 `spatial_transition_rejected`, and only on definitive evidence (a `spatial_*` error code
 other than `already_applied`). Inconclusive failures — a network error that may have lost a
 successful commit — deliver the untyped `spatial_context_refresh` nudge instead, so listeners
-reconcile from server state rather than a fabricated verdict. Note that a committed event
+reconcile from server state instead of a guessed result. Note that a committed event
 whose `travel.mode` is `"step_by_step"` with `complete: false` means the journey continues —
-keep your pending state until the completing event. This is a soft seam like 1.11: events are
+keep your pending state until the completing event. As with 1.11, events are
 delivered regardless of the declared `capabilityApi`; declare 1.12 only if your package
 requires them.
 
@@ -322,8 +322,8 @@ Capability API 1.13 adds `requestsCollapsedNarration` to the chrome declaration 
 narration box folds down to its slim handle, so an Experience can clear the screen for a
 cutscene or a full-screen beat.
 
-It is a REQUEST, not a preference. The player's own collapse setting is never written, and
-the flag is honored only while your Experience is the live surface — drop the flag, or stop
+The flag is a REQUEST, not a saved preference. The player's own collapse setting is never written, and
+the flag is honored only while your Experience is the active surface — drop the flag, or stop
 being the active surface, and the box returns to whatever the player chose. That is the
 "always reopens afterwards" guarantee; there is deliberately no way to persist a collapse
 from a package.
@@ -334,9 +334,9 @@ and whenever the segment-advance controls are live, because those controls are t
 to finish a turn — a package that could hide them could strand the player permanently. The
 handle also keeps raising its attention indicator for a pending scene-analysis, generation,
 or combat-generation retry. A player who expands the box by hand during a request keeps it
-open until the request drops. Like the 1.11/1.12 seams, this is a soft seam: the field is
-honored regardless of the declared `capabilityApi`, and the 1.13 label marks when it
-appeared, so a package that _requires_ it declares 1.13.
+open until the request drops. As with 1.11 and 1.12, the field is
+honored regardless of the declared `capabilityApi`. The number 1.13 only records when the field was
+added, so a package that _requires_ it declares 1.13.
 
 ### Capability API 1.14: tracker surfaces and agent lifecycle
 
@@ -434,33 +434,32 @@ finished narration, and executes on the package's behalf. No package server code
 it, so a `game-surface` Experience with only `agents` and `client` entrypoints can still have the
 GM change its world in prose.
 
-The whole seam is live: the schema, the reserved-name and key-ownership rules, the table reader, the
+The whole feature is implemented: the schema, the reserved-name and key-ownership rules, the table reader, the
 prompt render and the executor. A package that ships a table and holds `chat-write` gets its verbs
 rendered into the GM's reminder on every Game turn of a chat bound to it, and executed when the GM
 uses one. A chat bound to no package, or to a package that declares no table, resolves zero verbs
-and its turn is byte-identical to one from before this seam existed.
+and its turn is byte-identical to a turn from before this feature existed.
 
 A package declares its table as `gm-verbs.json`, listed in `contributions.assets.paths` and
 hash-pinned in `files[]` like any other asset. Discovery is by that reserved filename, which is a
-new convention rather than an existing one: every other file in the package pipeline is a declared
-path read by name (`entrypoints`, icon paths, asset paths), and nothing else is found by shape. Two
-consequences of the asset route are worth stating plainly. A file shipped in `files[]` but left out
-of `contributions.assets.paths` is silent in both directions — install and catalog build stay clean
-and the package simply has no verbs, with no diagnostic anywhere. And a declared asset is served
-unguarded over `/api/capability-packages/<id>/assets/gm-verbs.json`, because the asset route has no
-privileged-access check, so a verb table must never carry anything sensitive. Like the 1.11–1.13
-seams this is a soft seam: an older Engine sees an ordinary JSON asset and ignores it, so a package
-can ship a table without narrowing its install range — declare `capabilityApi` 1.16 only if your
-package _requires_ the verbs to run, since doing so refuses the install on every Engine older than
-this one.
+new convention: the Engine finds every other file in the package pipeline through a path that the manifest
+declares (`entrypoints`, icon paths, asset paths), and it does not find files by their contents. Serving
+the table as an asset has two consequences. First, if a file is shipped in `files[]` but left out
+of `contributions.assets.paths`, nothing reports a problem. The install and the catalog build succeed,
+and the package has no verbs, with no diagnostic anywhere. Second, a declared asset is served
+without protection over `/api/capability-packages/<id>/assets/gm-verbs.json`, because the asset route has no
+privileged-access check, so a verb table must never carry anything sensitive. As with 1.11 to 1.13,
+no version declaration is required: an older Engine sees an ordinary JSON asset and ignores it, so a package
+can ship a table and still install on older Engines. Declare `capabilityApi` 1.16 only if your
+package _requires_ the verbs to run, because every Engine older than 1.16 then refuses the install.
 
 The document is `{ "schemaVersion": 1, "verbs": [ … ] }` with one to sixteen verbs. Each verb is
-strict: an unknown key inside one is a refusal, not a silent extra. Unknown fields beside
-`schemaVersion` and `verbs` are handled differently by the two surfaces, on purpose: the Engine's
+strict: the Engine refuses a verb that has an unknown key instead of ignoring the key. Unknown fields beside
+`schemaVersion` and `verbs` are handled differently in two places, on purpose: the Engine's
 own read strips them, so a table written for a newer Engine still yields the verbs this one
 understands, while the shared document schema an authoring tool would validate against is strict and
 refuses them. Validating your table against the schema is therefore stricter than the Engine is at
-runtime, which is the direction you want while you are writing one:
+runtime, which is helpful while you are writing a table:
 
 ```json
 {
@@ -481,150 +480,151 @@ runtime, which is the direction you want while you are writing one:
 ```
 
 A verb name is `[a-z][a-z0-9_]*`, at most 32 characters, and may not be one of the Engine's own GM
-bracket tags. That check is case-folded, because the reminder renders `[Note:` and `[Book:`
+bracket tags. That check ignores letter case, because the reminder renders `[Note:` and `[Book:`
 capitalized while the shipped parse regex is case-insensitive, so a lowercase `note` verb would
-shadow the journal tag. The reserved set is derived from every tag the GM and party reminders can
-render across all of their branches, and from every tag the Engine's five narration parsers match
-back out of a finished turn — the client tag parser and the client narration formatter, the
+take the place of the journal tag. The reserved set is built from every tag that the GM and party reminders can
+render in any of their branches, and from every tag that the Engine's five narration parsers look for
+in a finished turn — the client tag parser and the client narration formatter, the
 server's segment editor, the sidecar scene analyzer, and the generate route's dialogue rewriter.
-Their vocabulary is wider than any reminder renders: it includes the dialogue tokens `main`,
+The parsers recognize more tags than any reminder renders, including the dialogue tokens `main`,
 `side`, `extra`, `action`, `thought` and `whisper`, and the QTE pair `qte_bonus` / `qte_result`
-that only the narration formatter matches. That last group is why the pin is worth the
-trouble: a verb named `whisper` would have `[whisper:Tam]` cut out of a dialogue line before the
-turn is saved, and the line would stop being a dialogue line for good. It is pinned by regression,
-extractors included: each parser that supplies a name no other one does — the tag parser's
-`party-chat` / `party-turn`, the formatter's QTE pair — has to keep supplying it, so a source
-dropping quietly out of the sweep fails the build rather than narrowing the pin, and the three that
-contribute nothing unique are swept anyway so that a tag arriving in one of them first is still
-caught. What the pin does not promise is completeness: a built-in tag added to a file outside the
-swept set, or spelled in a shape the extractor cannot read, would still be missed, so the set is
-widened when a new parser appears rather than trusted to stay closed. Ordinary-looking words are
+that only the narration formatter matches. Those parser-only tags are why a regression test pins the
+reserved set: a verb named `whisper` would have `[whisper:Tam]` cut out of a dialogue line before the
+turn is saved, and the line would stop being a dialogue line permanently. The regression test also
+checks the code that extracts the names: each parser that supplies a name no other parser does — the tag parser's
+`party-chat` / `party-turn`, the formatter's QTE pair — has to keep supplying that name. If a source
+stops being scanned, the build fails instead of the reserved set silently shrinking. The three parsers that
+add no unique names are scanned too, so that a new tag that appears in one of them first is still
+caught. The test does not guarantee that the set is complete: it would miss a built-in tag added to a file
+that it does not scan, or written in a way that the extractor cannot read. Add each new parser to the
+scanned files. Ordinary-looking words are
 reserved for the same reason — `action`, `state`, `status` and `note` are all built-in tags — so a
 refusal on a plain verb name is usually this rule rather than a typo. The `description` is one line
-of 1–200 characters with no square brackets and no line breaks, because it is rendered verbatim into
-the verb's line in the reminder's `COMMANDS:` block. "Line break" there is wider than CR and LF: it
-counts `U+0085`, `U+2028` and `U+2029`, which end a line for anything that reads the block back, and
+of 1–200 characters with no square brackets and no line breaks, because it is copied unchanged into
+the verb's line in the reminder's `COMMANDS:` block. "Line break" there means more than CR and LF: it
+also counts `U+0085`, `U+2028` and `U+2029`, which end a line for anything that reads the block back, and
 the description is refused for the C0 controls and DEL too — a tab being the likeliest — since those
-reshape the block without ending a line at all. Verbatim into the block, but not past the reminder's
-macro pass: the whole reminder is macro-expanded before it is sent, so `{{…}}` inside a description
+change the layout of the block without ending a line. The description is copied unchanged into the block, but
+the reminder's macro pass still processes it: the whole reminder is macro-expanded before it is sent, so `{{…}}` inside a description
 is expanded rather than printed — including the macros that _write_ chat variables, such as
-`{{setvar::…}}`. That is no more reach than the `chat-write` permission already grants a package,
-but it is easy to trip into by accident, so keep macro braces out of a description unless you mean
+`{{setvar::…}}`. This gives a package no more access than the `chat-write` permission already grants,
+but it is easy to do by accident, so keep macro braces out of a description unless you mean
 them. A verb takes up to six arguments, each `{ name, type, enum?, maxLength?, optional? }`, named
 `[a-z][a-zA-Z0-9_]*` up to 32 characters —
-deliberately wider than a verb name, which allows no uppercase, because an argument name is a JSON
+and argument names deliberately allow more characters than verb names, which allow no uppercase, because an argument name is a JSON
 key rather than a bracket tag. Only a string argument may carry an `enum` (1–16 values, which must
 be distinct — a repeated value adds nothing to a set, and is refused like every other duplicate in a
 verb table); a string argument _without_ an enum must declare `maxLength` (1–500), since the
-executor's scoped parse inherits no ceiling of its own and an uncapped free-text argument would
-invite a whole narration fragment into the package; and an argument carrying both an `enum` and a
+executor's parser has no length limit of its own, and a free-text argument with no limit could
+pass a whole fragment of narration to the package; and an argument carrying both an `enum` and a
 `maxLength` is refused, because the enum already bounds the value. Payloads are flat, single-line
 JSON — a nested `}` ends the tag match early — and one instance per verb name per message is parsed,
 so a repeated verb in one narration is applied once.
 
-You do not have to spell any of that in the description. The reminder line is built from the parsed
+You do not have to explain any of that in the description. The reminder line is built from the parsed
 table, so each verb renders as a schematic payload, then the description, then one copyable example:
 
 ```
 - [weather:{"word":"fair|overcast|rain|storm|snow","intensity"?:"light|heavy"}] — Set the sky when the weather visibly changes. Example: [weather:{"word":"fair"}]
 ```
 
-The schematic is what teaches the vocabulary — every argument in declaration order, optional ones
-marked `"name"?:` outside the JSON string, an enum as the full alternation, an un-enum'd string as
-its cap, and a number or boolean unquoted, since the validator refuses `"3"` for a number rather
-than coercing it. The example is one concrete instance and can only ever show a single enum value,
-which is why it is not the teaching channel: a GM given nothing but `{"word":"fair"}` writes
-"sunny", the validator refuses a word it was never shown, and the refusal is invisible — the tag is
-stripped on the name match rather than on validation success, so the narration reads clean and the
-world simply never changed. Deriving both from the same parsed table is also what stops them
-drifting: a description cannot promise a value the validator refuses, because the description is no
-longer where the values live. Spend the 200 characters on _when_ to use the verb, not on restating
+The schematic payload is what tells the GM the allowed values. It shows every argument in declaration order, optional ones
+marked `"name"?:` outside the JSON string, an enum as the full alternation, a string without an enum as
+its maximum length, and a number or boolean unquoted, since the validator refuses `"3"` for a number instead of
+converting it. The example is one concrete instance and can only ever show a single enum value,
+which is why the example does not teach the GM the allowed values. A GM given nothing but `{"word":"fair"}` writes
+"sunny", the validator refuses a word that the GM was never shown, and nobody sees the refusal. The tag is
+stripped on the name match rather than on validation success, so the narration looks normal and the
+world does not change. Building both from the same parsed table also keeps them
+consistent: the description does not list the values, so it cannot promise a value that the validator refuses.
+Spend the 200 characters on _when_ to use the verb, not on restating
 its arguments.
 
-Degradation is per verb. A verb this Engine cannot use — a newer `effect`, a shape it cannot
+An unusable verb is dropped on its own. A verb this Engine cannot use — a newer `effect`, a shape it cannot
 represent, or a declaration it refuses outright such as a reserved name or a key that is not the
-package's — is dropped on its own with a log line while every verb it does understand still runs,
-the same rule `parseCapabilityCatalogWithCompat` already uses for catalog entries. A refused verb
-therefore fails quietly rather than loudly: read the log line if a verb you declared never appears.
+package's — is dropped with a log line, while every verb that the Engine does understand still runs.
+This is the same rule `parseCapabilityCatalogWithCompat` already uses for catalog entries. A refused verb
+therefore fails without an error: read the log line if a verb you declared never appears.
 A document that is unusable as a whole (a `schemaVersion` this Engine does not know, an empty
 `verbs` array, not an object) yields an empty table and one log line. The table is also refused on
 its _declared_ `files[].bytes` before it is ever read, at 64 KB, since `files[]` permits up to
-100 MB and nothing else caps an asset ahead of a read. In every failure the turn survives untouched.
+100 MB and nothing else caps an asset ahead of a read. None of these failures changes the turn.
 
-A verb that declares `metadataKey` is a **state verb**: its arguments are written wholesale under
+A verb that declares `metadataKey` is a **state verb**: its arguments are written as a whole under
 that key on the chat's metadata row, and the package sees the change through the props it already
-receives. A verb without `metadataKey` is an **event verb**: it is delivered to the package live as
-a capability client event, with no durable write, no queue, no replay and no acknowledgement.
-`metadataKey` is refused on an event verb, so an event verb cannot squat a key it never writes, and
+receives. A verb without `metadataKey` is an **event verb**: it is delivered to the package immediately as
+a capability client event. Nothing is saved, queued, replayed or acknowledged.
+`metadataKey` is refused on an event verb, so an event verb cannot claim a key that it never writes, and
 required on a state verb.
 
-The two halves differ in ways worth knowing before choosing one. A state write is durable and never
+State verbs and event verbs behave differently, so learn the differences before you choose one. A state write is saved and never
 reverts: swiping away from the turn, editing it, or deleting it all leave the value in place, and
 the visible symptom is that the last swipe _generated_ wins rather than the last swipe _displayed_,
-so prose and world can disagree within a session with nothing reconciling them. An event has no
-memory at all — one frame, one synchronous dispatch — and is lost, silently, on an aborted turn, on
+so the narration and the world can disagree within a session, and nothing fixes the difference. An event is
+not stored at all. It is one frame with one synchronous dispatch, and it is lost without any message on an aborted turn, on
 a tab closed or reloaded mid-stream, on a dispatch that arrives before the package's first mount,
-on a chat the player has switched away from, and while the package's own loading gate holds.
-Nothing re-delivers it. In exchange, an event's effect reverts with the story when the package keeps
-it somewhere a rewind rebuilds, which the state half cannot do — a chat metadata row does not
-rewind. The one loss with no trace either way is an event applied to live state and then lost to a
-hard reload before the package's next save flush.
+on a chat the player has switched away from, and while the package is still loading.
+Nothing sends it again. In exchange, an event's effect reverts with the story when the package keeps
+it somewhere a rewind rebuilds, which a state verb cannot do, because a chat metadata row does not
+rewind. An event can also be applied to live state and then be lost, with no trace, if a
+hard reload happens before the package's next save.
 
-Relative semantics are therefore refused by design on both halves. A state verb cannot express "add
+Both kinds of verb therefore refuse relative changes by design. A state verb cannot express "add
 five gold" by construction, since the write is an absolute overwrite. A relative _event_ verb is
 refused as a rule, because regenerating a turn mints a fresh swipe index and does not carry the
-previous swipe's marks forward, so a relative verb accumulates once per swipe generated. Deduping
-on `chatId:messageId:swipeIndex` guards redelivery, which this channel cannot do anyway, and does
-not guard regeneration, which it will. Absoluteness — not a ledger — is what makes a verb safe to
-apply twice. Relative vocabularies belong here only reshaped as absolute-per-message.
+previous swipe's marks forward, so a relative verb accumulates once per swipe generated. Deduplicating
+on `chatId:messageId:swipeIndex` protects against redelivery, which this channel never does, and does
+not protect against regeneration, which does happen. A verb is safe to apply twice only because it sets
+absolute values, not because anything records what was applied. If you need a relative change, redesign it
+to set an absolute value for each message.
 
 On a turn that carries both kinds, the event's synchronous dispatch reaches the package _before_
-the state verb's asynchronous refetch lands. An event handler must not read a same-turn state
+the state verb's asynchronous refetch finishes. An event handler must not read a same-turn state
 verb's effect and expect to see the new value.
 
-Refusals are asymmetric, and that asymmetry is a feature. The Engine validates shape only —
-argument names, types, enum membership, string caps — because semantics belong to the package: an
+A package's refusal means something different for each kind of verb, on purpose. The Engine validates only the shape
+(argument names, types, enum membership, string length limits), because only the package knows what the values mean: an
 NPC name cannot be enumerated at declaration time when the world is compiled per chat. For a state
 verb the package's own refusal is therefore _advisory_, since the metadata row is already committed
-by the time the package sees it. For an event verb the same refusal is _binding_: nothing was
-committed engine-side, so a package that rejects an unknown name has genuinely rejected it.
+by the time the package sees it. For an event verb the same refusal is _binding_: the Engine saved
+nothing, so a package that rejects an unknown name has genuinely rejected it.
 
-A state verb's `metadataKey` must be the declaring package's to write, under three rules. The key
+A state verb's `metadataKey` must belong to the package that declares the verb. Three rules decide this. The key
 begins with the package's id normalized to camel case (`hierarchical-maps` → `hierarchicalMaps`);
-it continues with a non-empty suffix starting at an uppercase boundary, which is what stops one
-package prefixing another's namespace; and the normalized id must not be a metadata namespace the
-Engine owns, or extend one at an uppercase boundary. That namespace list is derived from every
+it continues with a non-empty suffix starting at an uppercase boundary, which stops one
+package's prefix from matching another package's namespace; and the normalized id must not be a metadata namespace the
+Engine owns, or extend one at an uppercase boundary. That namespace list is built from every
 top-level `ChatMetadata` key, from the Engine's own metadata key constants, and from the keys that
-live in the interface's index signature rather than in its declaration — `encounterActive`,
+are covered only by the interface's index signature and are not declared — `encounterActive`,
 `internalAssistant`, `imageGenConnectionId` and the rest of the Engine's undeclared chat metadata,
-which the first two sources cannot see at all. Reading that third group takes seven sources, because
-the Engine writes and reads chat metadata in more shapes than one: the object a
-`patchMetadata`/`updateMetadata` call passes, the object an updater callback _returns_ (a shape
+which the first two sources cannot see at all. Finding that third group takes seven sources, because
+the Engine writes and reads chat metadata in several ways: the object a
+`patchMetadata`/`updateMetadata` call passes, the object an updater callback _returns_ (a pattern
 used about as often as the first), the client's own `useUpdateChatMetadata()` mutation and its
 `onMetadataChange` prop (which never touch `patchMetadata` at all), the client's direct
 `PATCH /chats/:id/metadata` calls (which skip that hook too — the Game surface writes its combat,
 scene and narration keys this way), the `chatMetadata.key` and `chat.metadata.key` property reads,
-reads off a `parseChatMetadata(…)` result — the idiom the Engine uses most, and the only one that
-sees keys like `scenario` — and, last, the list of per-chat metadata keys the Engine already
-maintains by hand for chat settings profiles, which is where keys that are written and read entirely
-across function boundaries turn up.
+reads from a `parseChatMetadata(…)` result (the pattern the Engine uses most, and the only source that
+shows keys like `scenario`), and, last, the list of per-chat metadata keys the Engine already
+maintains by hand for chat settings profiles, which is where you find keys that are written and read only
+through other functions.
 
-All of that is pinned by regression, extractors included. Two things are deliberately outside the
-sweeps. A write handed a variable or a helper's return value (`patchMetadata(id, hydratedMeta)`, or
-the same shape on the metadata route) commits keys no static sweep can read; there are twenty such
+A regression test checks all of that, including the code that extracts the keys. The scan deliberately does not
+cover two things. First, a write that is passed a variable or a helper's return value (`patchMetadata(id, hydratedMeta)`, or
+the same shape on the metadata route) writes keys that no static scan can read; there are twenty such
 calls today and the regression pins that number, so a twenty-first fails the build until someone
-reads it by hand. And a read that happens _inside_ a helper, off a parameter, is interprocedural and
-out of reach of any read sweep — the shape `spatialContext` takes, written into chat metadata by the
+reads it by hand. Second, a read that happens _inside_ a helper function, from a parameter, crosses functions, so
+no scan for reads can find it. `spatialContext` works this way: it is written into chat metadata by the
 `hierarchical-maps` package's own client, which ships from the Agents repository rather than this
-one, and read back here through a helper and a file-local parse. That second gap is what the
-hand-maintained list closes, and it is why one of the seven sources is a curated list rather than a
-derivation. The derivation names its blind spots instead of claiming to have none. One entry in the
-list, `persona`, is a hand-added floor no source produces today. The third rule refuses whole
-packages, deliberately: `conversation-calls` normalizes to `conversationCalls`, and
+one, and read back here through a helper and a file-local parse. The
+hand-maintained list covers that second gap, which is why one of the seven sources is a curated list instead of
+an automatic scan. The code that builds the list documents what it cannot detect. One entry in the
+list, `persona`, was added by hand, and no source produces it today. The third rule deliberately refuses state keys
+for some whole packages: `conversation-calls` normalizes to `conversationCalls`, and
 `conversationCalls` + `Enabled` is an existing Engine key, so that package cannot own chat metadata
-keys under its own id; `noodle` and `background` sit in the same position, the latter because
+keys under its own id; `noodle` and `background` have the same problem, `background` because
 `background` is an Engine chat-metadata key in its own right. Such a package can still declare event
-verbs, which own no key at all. Keys are flat and top-level because that is the shape a package's
+verbs, which own no key at all. Keys are flat and top-level because that is the format that a package's
 reconciler already reads.
 
 Verbs run only for a package that declares `chat-write` and is installed and ready. This permission
@@ -640,7 +640,7 @@ commands do not request separate approval on every turn.
 
 These are API checks, not a JavaScript sandbox. Network, storage and UI permissions are access
 declarations. Package browser/server code remains trusted code and can access its host environment;
-only install packages you trust. Readiness is checked rather than servability, so an update that leaves
+only install packages you trust. The Engine checks whether the package is ready, not only whether its files can be served, so an update that leaves
 a package `restart-required` stops its verbs resolving until Engine restarts.
 
 ### Capability API 1.17: prepare an Experience before its opening turn
@@ -669,7 +669,7 @@ Opening context is limited to **8,000 characters**. Invalid or oversized context
 blocked and displays an error; the host does not truncate world facts. Supply a compact account
 of the prepared starting location and its actual cast. The Engine appends this text to its
 existing first-turn `generationGuide` with source `game_start`, so the opening uses the world
-that exists. This does not register context for later turns; keep using the package's normal
+that was actually prepared. This does not register context for later turns; keep using the package's normal
 prompt contribution or turn-generation context for those.
 
 Readiness callbacks belong to the mounted chat, game, and package. Late callbacks from another
@@ -680,8 +680,8 @@ use it for world generation or as a long-running startup barrier.
 
 ### Capability API 1.19: package-contributed tools
 
-Capability API 1.16 gave a package a way to have the model _say_ something it could act on. This one
-gives it a way to have the model _call_ something. A package holding the new `tools` permission
+Capability API 1.16 lets a package act on something that the model _says_. Capability API 1.19
+lets a package offer something that the model can _call_. A package holding the new `tools` permission
 registers a named tool from its server entrypoint, and the Engine offers it to the model beside the
 built-ins on every turn of every chat, validates the call against the package's own JSON Schema, and
 hands the arguments to the package's handler.
@@ -708,14 +708,13 @@ export async function activate({ api }) {
 }
 ```
 
-Tool calling rather than a response format, on purpose. A response format claims the whole reply, so
+This feature uses tool calling instead of a response format, on purpose. A response format controls the whole reply, so
 the narration would have to be a field inside a JSON object and could not stream. A tool call arrives
-alongside the prose and costs it nothing: the model writes its turn as normal and calls the tool
-while it does. It also means the package gets arguments the provider itself constrained, instead of
-parsing them back out of finished narration — which is the difference between a schema and a
-convention the model is asked to honour.
+alongside the narration and does not affect it: the model writes its turn as normal and calls the tool
+at the same time. The package also gets arguments that the provider itself constrained to the schema, instead of
+parsing them out of finished narration and relying on the model to follow a format.
 
-Enums are the reason this matters. A package that knows the twelve places in its world can put those
+Enums are the main reason this matters. A package that knows the twelve places in its world can put those
 twelve strings in the schema, and a call naming a thirteenth is refused before the handler sees it.
 Refusals reuse the Engine's own tool-argument validator, which names the values that would have
 worked, so the model gets something it can act on rather than "must be equal to one of the allowed
@@ -731,15 +730,15 @@ Rules worth knowing before you write one:
   Resolution is built-in first, then custom, then package, in both the definitions the model is
   shown and the executor, so the owner of a name is always the one that runs the call.
 - A package's tools are always attached for as long as it is active. There is no second per-chat
-  switch the way there is for built-in tools: declaring the permission and registering the tool is
-  the decision. The selected provider must support native tool calls.
+  switch like the one for built-in tools: declaring the permission and registering the tool is
+  enough to attach it. The selected provider must support native tool calls.
 - The parameters schema is snapshotted and compiled at registration, so a schema the Engine cannot compile fails the
   package at activation, where a developer sees it, rather than mid-turn.
 - A handler that throws is reported to the model as a failed tool call and logged; its message is not
   forwarded. A handler that has not settled within **10 seconds** is abandoned the same way — it keeps
   running, but the turn stops waiting on it.
 - Tool results must serialize to at most **64 KiB**. Larger or non-serializable results fail the call
-  instead of crowding out the conversation. Descriptions and results are trusted package content;
+  instead of filling up the model's context. Descriptions and results are trusted package content;
   package authors must check `chatId` before reading or changing chat-specific state.
 - Every definition is serialised into each turn's provider request and counted by context fitting, so
   registration is bounded: at most **16 tools per package** and **64 across all packages**, a
@@ -751,13 +750,13 @@ Rules worth knowing before you write one:
   or replace a live one belonging to a re-activated package.
 - Deactivating, updating or removing a package releases its tools, so a tool is never offered to a
   model whose package is no longer there to answer it.
-  Tools are removed before awaiting package cleanup, whose individual callbacks have an 8-second deadline.
+  The Engine removes the tools before it waits for package cleanup, whose individual callbacks have an 8-second deadline.
 
 These deadlines bound asynchronous waits only. Packages run as trusted code in the server process;
 synchronous work that blocks the event loop cannot be interrupted by a timer. Hard cancellation would
 require a separate worker or process boundary, which this API does not provide.
 
-This is not a soft seam. `api.registerTool` only exists on an Engine this new, so a package that
+`api.registerTool` only exists on Engines that support 1.19, so a package that
 needs it must declare `capabilityApi` 1.19 and will refuse to install on anything older.
 
 ## Decision statements and the Decision model
@@ -794,7 +793,7 @@ Design every use for a user with no Decision model. A statement with no answer r
 
 Engine combat decides what ordinary enemies do on its own. Every non-boss enemy on the GM's side of a fight gets a role from its skills and class (bruiser, bulwark, skirmisher, marksman, spellcaster, supporter or controller), a proficiency from its level unless the enemy sets one (novice, trained, veteran or master), and a temperament such as reckless, cautious, opportunistic or protective. Beasts and monstrosities are always mindless. Engine code picks these from a seed with no model call, and the game's difficulty changes how consistently enemies play to type. Only authored bosses are directed by the GM through a model call. See [Game Mode combat AI](game-combat-ai.md).
 
-More combat improvements are on the way. Before involving a decision model anywhere in the combat pipeline, check that vanilla Engine combat does not already do what you need. If an enemy needs a particular personality, give it the matching proficiency and temperament first. A decision per enemy turn would add model work and a time limit; a hosted backend would also add network requests and charges. The fight would then depend on answers from a model the user may not have set up, so it would need a sensible no-answer fallback.
+More combat improvements are on the way. Before you use a decision model anywhere in the combat pipeline, check that built-in Engine combat does not already do what you need. If an enemy needs a particular personality, give it the matching proficiency and temperament first. A decision per enemy turn would add model work and a time limit; a hosted backend would also add network requests and charges. The fight would then depend on answers from a model the user may not have set up, so it would need a sensible no-answer fallback.
 
 ## Initial packages
 
@@ -860,10 +859,10 @@ A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<
 
 A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is the Fastify instance, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the native app will not have (#10605), so new code uses two members that take and return only web-standard values:
 
-- `api.files`: the package's own folder, `DATA_DIR/package-data/<package id>`.
+- `api.files`: access to the package's own folder, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: routes on standard `Request` and `Response`.
 
-Both are a soft seam. Check `typeof api.registerRoutes === "function"` and `api.files`, and declare 1.866 only when the package cannot work without them. The Engine still sets `process.env.DATA_DIR` for the Engine utilities a package bundles.
+Neither requires a version declaration to use. Check `typeof api.registerRoutes === "function"` and `api.files`, and declare 1.866 only when the package cannot work without them. The Engine still sets `process.env.DATA_DIR` for the Engine utilities a package bundles.
 
 ```js
 export async function activate({ api }) {
@@ -952,16 +951,16 @@ Package servers run as trusted code, so this rule catches mistakes. It is not a 
 | `bodyLimit`                    | The largest request body in bytes. The Engine's own limit when left out.                                                                                                     |
 | `handler(request, { params })` | Gets a `Request` and the path's parameters, and returns a `Response` or a promise of one. The request's `signal` aborts when the client goes away before the answer is sent. |
 
-The request body is one the Engine accepts on its own routes: JSON (passed on as JSON text, so `request.json()` and `request.text()` work), plain text, or multipart form data (`request.formData()`), which streams in and is held to the body limit. Before 1.868, other content types get the Engine's `415` answer before the handler runs (see [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). A JSON response is compressed like the Engine's own answers. Any other body streams, so a large file can be sent from a `ReadableStream`. A handler that throws gets the Engine's error answer.
+The request body can be any type that the Engine accepts on its own routes: JSON (passed on as JSON text, so `request.json()` and `request.text()` work), plain text, or multipart form data (`request.formData()`), which streams in and is limited by the body limit. Before 1.868, other content types get the Engine's `415` answer before the handler runs (see [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). A JSON response is compressed like the Engine's own answers. Any other body streams, so a large file can be sent from a `ReadableStream`. A handler that throws gets the Engine's error answer.
 
 ### Capability API 1.867: Engine pictures and private files
 
-Some packages read pictures the Engine keeps (avatars, gallery pictures and Professor Mari's sprites), save a picture into a chat's avatar folder to make it a persona's avatar, or keep backups only the user's account should read. Before 1.867 they needed `node:fs` and a folder path (`context.dataDir`, or the app's own folder) for that. Two additions replace them:
+Some packages read pictures the Engine keeps (avatars, gallery pictures and Professor Mari's sprites), save a picture into a chat's avatar folder to make it a persona's avatar, or keep backups that only the user's account should be able to read. Before 1.867 they needed `node:fs` and a folder path (`context.dataDir`, or the app's own folder) for that. Two additions replace them:
 
 - `api.media`: the Engine's pictures by the URL the Engine serves them at, read-only, and the pictures a package saves into a chat's avatar folder.
 - `api.files.write` and `api.files.append` take `{ private: true }` for a file only its owner can read.
 
-Both are a soft seam: check `api.media` before you use it, and declare 1.867 only when the package cannot work without it. Neither needs a new permission.
+Neither requires a version declaration to use. Check `api.media` before you use it, and declare 1.867 only when the package cannot work without it. Neither needs a new permission.
 
 ```js
 export async function activate({ api }) {
@@ -992,7 +991,7 @@ export async function activate({ api }) {
 | `/api/global-gallery/file/<name>`                   | A picture in the Global Gallery                                                    | None        |
 | `/sprites/<path>`                                   | A sprite that ships with the app, such as `/sprites/mari/Mari_profile.png`         | None        |
 
-The calls make the checks the Engine's own file routes make. With links followed, the file must be inside the data folder (the app's own folder for a bundled sprite), and its bytes must be a PNG, JPEG, WebP, GIF or AVIF picture that matches its extension. A gallery picture is read from its owner's folder, or from the gallery's shared folder, even when the gallery lists no entry for it. Any other URL, such as a full `https://` address, returns `null`. Without `chat-read`, reading a chat's picture throws, as reading its messages does. The pictures a card or the Global Gallery holds need no permission, like `api.runtime.resources` and `api.runtime.sprites`.
+The calls make the same checks as the Engine's own file routes. With links followed, the file must be inside the data folder (the app's own folder for a bundled sprite), and its bytes must be a PNG, JPEG, WebP, GIF or AVIF picture that matches its extension. A gallery picture is read from its owner's folder, or from the gallery's shared folder, even when the gallery lists no entry for it. Any other URL, such as a full `https://` address, returns `null`. Without `chat-read`, reading a chat's picture throws, as reading its messages does. The pictures a card or the Global Gallery holds need no permission, like `api.runtime.resources` and `api.runtime.sprites`.
 
 #### Save a picture as a chat's avatar
 
@@ -1006,13 +1005,13 @@ The Engine keeps these pictures until the package removes them. `api.media.remov
 
 ### Capability API 1.868: Fastify routes on web routes
 
-Routes added with `registerPrivilegedRoutes`, the older way, read the body and query Fastify parsed, return objects for Fastify to send as JSON, and may add a content-type parser for a body such as a backup `.zip`. Since 1.868, `api.registerRoutes` does each of these too, and the table after the list shows what replaces the rest of a Fastify route:
+Routes added with `registerPrivilegedRoutes`, the older way, read the body and query Fastify parsed, return objects for Fastify to send as JSON, and may add a content-type parser for a body such as a backup `.zip`. Since 1.868, `api.registerRoutes` does each of these too, and the table after the list shows what replaces the other parts of a Fastify route:
 
 - The handler's second argument also holds `query` and `body`. `query` is the query string, with an array for a name given more than once, as Fastify's `request.query` had it. `body` is a JSON body parsed or a `text/plain` body's text, as Fastify's `request.body` had it, and `undefined` for any other body. The `Request` still carries the body.
 - A handler may return any value instead of a `Response`. The Engine sends it as JSON with status 200, and `undefined` as an empty 200 answer. For another status or headers, return a `Response`.
-- A body of a type the Engine has no parser for, such as `application/zip` or `application/octet-stream`, reaches the handler unread instead of getting a `415` answer. Read it with `request.arrayBuffer()`, or stream it from `request.body`. It is held to the route's `bodyLimit`: reading past it fails with a `413` error, which the Engine sends when the handler lets it throw. Routes added the older way keep the `415` answer for such a body.
+- A body of a type the Engine has no parser for, such as `application/zip` or `application/octet-stream`, reaches the handler unread instead of getting a `415` answer. Read it with `request.arrayBuffer()`, or stream it from `request.body`. The route's `bodyLimit` applies to it: reading past it fails with a `413` error, which the Engine sends when the handler lets it throw. Routes added the older way keep the `415` answer for such a body.
 
-It is not a soft seam. An Engine before 1.868 passes no `query` or `body`, fails a handler that returns anything but a `Response`, and refuses other body types, so a package that relies on them declares 1.868 or checks `api.runtime.capabilityApi`.
+A package cannot use these features without checking the version. An Engine before 1.868 passes no `query` or `body`, fails a handler that returns anything but a `Response`, and refuses other body types, so a package that relies on them declares 1.868 or checks `api.runtime.capabilityApi`.
 
 | Fastify route                                     | Route for `api.registerRoutes`                      |
 | ------------------------------------------------- | --------------------------------------------------- |
@@ -1070,11 +1069,11 @@ await api.registerRoutes(
 - Only a route that sends a file for a page to load should use it. The route must not change anything, because any page the device opens can load it.
 - `media: true` on a route of any other method makes `registerRoutes` throw.
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
-- It is a soft seam. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
+- A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
 ### Capability API 1.877: a server file for phones
 
-The phone app (#11270) runs the Engine inside its web view, without Node. It cannot load a package's `server.mjs` there: the web view has no `node_modules`, and code that uses the web view's own `await` loses the chat locks and storage transactions the Engine tracks. So a package brings a second build of the same server for phones and names it in `entrypoints.phoneServer`:
+The phone app (#11270) runs the Engine inside its web view, without Node. It cannot load a package's `server.mjs` there: the web view has no `node_modules`, and code that uses the web view's native `await` loses the chat locks and storage transactions the Engine tracks. So a package ships a second build of the same server for phones and names it in `entrypoints.phoneServer`:
 
 ```json
 {
@@ -1086,8 +1085,8 @@ The phone app (#11270) runs the Engine inside its web view, without Node. It can
 
 - The phone file is listed in `files` with its size and SHA-256, like every other file, and needs `entrypoints.server` beside it.
 - An Engine on Node, on a computer or in Termux, checks the file and never loads it. The phone app checks every file too, and runs the phone file in place of `server`.
-- In the phone app, a package that has `server` and no `phoneServer` stays installed and off. Its data and its version are kept.
-- It is not a soft seam. An Engine before 1.877 refuses a manifest with the key, so a package that has it declares 1.877.
+- In the phone app, a package that has `server` and no `phoneServer` stays installed but turned off. Its data and its version are kept.
+- This key requires the version. An Engine before 1.877 refuses a manifest with the key, so a package that has it declares 1.877.
 
 #### Build the phone file
 
@@ -1117,9 +1116,9 @@ It does not check a function read from what `require()` returns, or a name only 
 
 - `activate(context)` gets the same `api` as on a computer. `context.app` is the Engine's own router, which takes the Fastify calls the Engine makes and is not Fastify itself. `context.dataDir` is a path in the app's storage.
 - `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util` and `zlib` hold the functions the Engine uses on a phone, and a few that only packages call. `AsyncLocalStorage` has `run`, `exit` and `getStore`, `AsyncResource` has `runInAsyncScope` and `bind`, and `zlib` has `deflateSync` and `inflateSync`.
-- `homedir()` from `node:os` answers `/`. That folder holds no file of the app and takes none: a read there fails with `ENOENT`, as for a file a computer does not have, and a write with `EROFS`.
+- `homedir()` from `node:os` answers `/`. That folder contains no app files and accepts none: a read there fails with `ENOENT`, as for a file a computer does not have, and a write with `EROFS`.
 - `import.meta.url` reads as the address of `server` among the installed files, so a path built from it finds the files beside the server.
-- What the server keeps for one call, such as a chat lock or an `AsyncLocalStorage` value, lasts across `await`, promises and timers. A callback the web view calls itself does not get it, such as the `pull` of a `ReadableStream` or an event listener. Do not wait there for work on a chat the same call has locked: the two would wait for each other.
+- Whatever the server holds during one call, such as a chat lock or an `AsyncLocalStorage` value, stays in effect across `await`, promises and timers. A callback that the web view calls itself does not get it, such as the `pull` of a `ReadableStream` or an event listener. Do not wait there for work on a chat the same call has locked: the two would wait for each other.
 - Read files with `node:fs/promises` or `api.files`. `readFileSync` throws, because a phone reads its storage only asynchronously.
 - `fetch` reaches the Engine's own API as on a computer, at `http://127.0.0.1` or `http://localhost` with the port in `process.env.PORT`, or 7860 when that is not set. The app answers the request itself and checks it as a computer does, so send the same headers. Do not take the port from a request your routes receive: on a phone that is not the port the Engine answers on.
 - The Engine answers its own address only once it has started. A request made in `activate` while the Engine starts fails there, as on a computer.
@@ -1149,33 +1148,33 @@ Every uninstall requires confirmation. Affected chats fall back to their ordinar
 
 The Agents panel contains an `Agent Organizer` control matching the `Download` button in the Characters and Personas panels, which opens the Card Browser. It opens a full-screen responsive library with search, package kinds, compatibility information, install/update state, permissions, storage cost, documentation, and uninstall controls.
 
-Desktop shows a sidebar with search, mode filter and sections next to the store pages. Mobile shows search, mode filter and section chips above the page; an agent page replaces the list, with explicit back navigation and touch-sized actions. Empty, offline, incompatible, corrupt-download, interrupted-install, update, rollback, and restart-required states are first-class.
+Desktop shows a sidebar with search, mode filter and sections next to the store pages. Mobile shows search, mode filter and section chips above the page; an agent page replaces the list, with explicit back navigation and touch-sized actions. Empty, offline, incompatible, corrupt-download, interrupted-install, update, rollback, and restart-required states are all fully supported.
 
 ## Extraction gate
 
 An extraction is complete only when the base production client and server bundles no longer contain the package implementation, a fresh install cannot activate it without downloading the package, an upgraded install retains it, and package install/update/uninstall passes on desktop, mobile, and Termux-compatible filesystems.
 
-### Capability API 1.30: wound tracks, spending on a check, and a fight fought on a track
+### Capability API 1.30: wound tracks, spending on a check, and fights that use a wound track
 
 A ruleset's `live.tracks` entry may declare `levels` and `kinds`, which turns it from a bounded
-integer into a WOUND TRACK: a column of boxes, each with its own label and penalty, that a mark sits
-on. `levels` is 1 to 16 rungs, best first and worst last, each a `label` and an integer `penalty`.
-`kinds` is 1 to 6 sorts of harm the track may take, each an `id`, a short `label` and a distinct
+integer into a WOUND TRACK: a column of boxes, each with its own label and penalty, where the character's
+current wound is marked. `levels` is 1 to 16 levels, best first and worst last, each a `label` and an integer `penalty`.
+`kinds` is 1 to 6 types of harm that the track can take, each an `id`, a short `label` and a distinct
 `severity`. The two go together: `kinds` without `levels` is refused, because there would be nothing
-to mark. Beside them, `resolution.penaltyFrom` names the track whose penalty rides on every roll:
-under `dice-pool` it takes that many dice off the pool and never below `pool.min`, and under
+to mark. In addition, `resolution.penaltyFrom` names the track whose penalty applies to every roll:
+under `dice-pool` it removes that many dice from the pool and never below `pool.min`, and under
 `dice-sum` it is a flat modifier on the roll.
 
-The rest of 1.30 is everything else this slice added, and a package that ships any ONE of them
+Version 1.30 also added the following, and a package that ships any ONE of them
 declares 1.30:
 
 - `combat.health` may name a wound track instead of a pool, and then `combat.damageKinds` says what
   each damage type marks: `default`, an optional `byType` map, and `marks`, which is `per-blow`
-  where a landing blow ticks one box or `per-point` where a damage roll counts health levels.
+  where each hit marks one box or `per-point` where a damage roll counts health levels.
   `damageKinds` is required with a wound track and refused with a pool.
-- `resolution.spend` (a `dice-pool` ruleset only): the pool a player may spend on a check, what one
+- `resolution.spend` (a `dice-pool` ruleset only): the pool a player may spend on a check, how much one
   payment costs, whether it buys `successes` or `dice`, and `perCheck`, the ceiling on one roll.
-- `mechanics.check` on a catalog entry: what a thing the character PICKED does to a check, as
+- `mechanics.check` on a catalog entry: how something that the character PICKED changes a check, as
   `reroll` (`upTo` and `once` or `until`), `dice`, `successes` or `threshold`. Also pool-only.
 
 ```json
@@ -1186,38 +1185,38 @@ declares 1.30:
 }
 ```
 
-A wound track's length is its levels, so its `min` is 0 and its `max` is `levels.length`, and a file
+A wound track's length is its number of levels, so its `min` is 0 and its `max` is `levels.length`, and a file
 that says otherwise is refused rather than quietly corrected. A track named by `resolution.penaltyFrom`
-must be a wound track: a plain track carries no penalty to apply.
+must be a wound track: a plain track has no penalty to apply.
 
-Not a soft seam, for the same reason as 1.20 through 1.28: an Engine that cannot read `levels`,
+The version declaration is required, for the same reason as 1.20 through 1.28: an Engine that cannot read `levels`,
 `kinds`, `penaltyFrom`, `damageKinds`, `resolution.spend` or `mechanics.check` refuses the whole
 ruleset file, so install reads the verified bytes of `ruleset.json` and refuses the package under an
-older declaration. No change for a ruleset whose tracks are plain numbers, whose health is a pool
-and which says nothing about spending on a check.
+older declaration. Nothing changes for a ruleset whose tracks are plain numbers, whose health is a pool
+and which does not declare spending on a check.
 
 ### Capability API 1.29: what one turn of a ruleset fight can do
 
 Five additions, all optional, to the `combat` block and to the catalog entries a fight reads:
 
-- A blow may carry up to three MORE amounts beside its first. `mechanics.plus` on a catalog entry
+- One hit may deal up to three damage amounts in ADDITION to the first. `mechanics.plus` on a catalog entry
   and `damage.plus` on a creature action are each `{ dice?, flat?, type?, save?: { save,
-difficulty?, onSuccess: "none" | "half" } }`: rolled and typed on its own, doubled on its own by a
-  critical, saved against on its own by the target, and still one check against concentration and
-  one check for going down for the whole blow.
-- `combat.attacks[].strikes` is a value reference saying how many strikes one spend of that list's
-  budget buys. The rest wait in hand until the turn ends, and while any are in hand every row of
-  that list costs no budget.
-- `mechanics.free` costs no budget, `mechanics.gives` hands budgets back for this turn only (capped
-  where they land), and `mechanics.standard` lets its holder buy named standard actions with
-  another budget. A `utility` entry that declares `gives` or `standard` is offered rather than
-  dropped.
-- A new entry kind, `rider`, and a creature's own `riders`, add a damage clause to the first
-  qualifying hit of a turn or a round, passively and without ever being on the menu.
+difficulty?, onSuccess: "none" | "half" } }`. Each amount has its own roll and damage type, is doubled separately
+  by a critical, and gets its own save from the target. The whole hit still causes only one concentration check and
+  one check for going down.
+- `combat.attacks[].strikes` is a value reference that says how many strikes a character gets for spending
+  that list's budget once. The unused strikes stay available until the turn ends, and while any remain, no row of
+  that list costs budget.
+- `mechanics.free` costs no budget, `mechanics.gives` returns budgets for this turn only (up to each budget's
+  maximum), and `mechanics.standard` lets its holder buy named standard actions with
+  another budget. A `utility` entry that declares `gives` or `standard` is offered on the menu instead of being
+  left out.
+- A new entry kind, `rider`, and a creature's own `riders`, add extra damage to the first
+  qualifying hit of a turn or a round. They apply automatically and never appear on the menu.
 - The closed condition effect list gains `own-saves-advantage`, `own-saves-disadvantage`,
-  `resist-all`, `cannot-target-source` and `cannot-approach-source`, and a condition may narrow the
-  saves it is about (`saves`), count only while its source is in sight (`whileSourceInSight`) or
-  end when its source goes down (`endsWhenSourceDown`).
+  `resist-all`, `cannot-target-source` and `cannot-approach-source`, and a condition may limit which
+  saves it affects (`saves`), count only while its source is in sight (`whileSourceInSight`) or
+  end when its source is knocked out (`endsWhenSourceDown`).
 
 ```json
 {
@@ -1227,18 +1226,18 @@ difficulty?, onSuccess: "none" | "half" } }`: rolled and typed on its own, doubl
 }
 ```
 
-Not a soft seam, for the same reason as 1.20 through 1.28: an Engine that cannot read these keys
-refuses the whole ruleset file, or the catalog file that holds them, so install reads the verified
+The version declaration is required, for the same reason as 1.20 through 1.28: an Engine that cannot read these keys
+refuses the whole ruleset file, or the catalog file that contains them, so install reads the verified
 bytes of `ruleset.json` and of every declared `catalogs/<id>.json` and refuses either one under an
-older declaration. No permission, and no change for a ruleset that declares none of them.
+older declaration. No permission is needed, and nothing changes for a ruleset that declares none of them.
 
 ### Capability API 1.28: a ruleset fight on a board
 
-A ruleset's `combat` block may say what one cell of a battlefield is worth in its own distance
-(`distance: { label, perCell }`), and that is what makes a fight positionable at all. Beside it:
-`ranged` says what a shot past its ordinary distance, or taken with a foe in the next cell, costs;
-`cover` says what standing behind something adds to the defense an attack is rolled against;
-`opportunity` names the budget a strike at somebody walking away is paid out of; an attack list may
+A ruleset's `combat` block may say how much distance one battlefield cell represents
+(`distance: { label, perCell }`). Without this key, a fight cannot use positions. The block may also declare these keys:
+`ranged` sets the penalty for a shot past its normal distance, or a shot taken with a foe in an adjacent cell;
+`cover` sets how much cover adds to the defense that an attack is rolled against;
+`opportunity` names the budget used to pay for a strike at someone who moves away; an attack list may
 give its rows a `reach` and a `range`, each read from a column of that list or written once for
 every row; and a creature action's `range` may be `{ "normal": 30, "long": 120 }` instead of a plain
 number.
@@ -1252,25 +1251,25 @@ number.
 ```
 
 A ruleset that declares `ranged`, `cover`, `opportunity` or any weapon reach or range WITHOUT
-`distance` is refused at import: none of them means anything without a cell to measure it in. The
-board itself is the tactical combat style's own generator, terrain and deployment, so this level
+`distance` is refused at import: none of them means anything without a cell size. The
+board uses the tactical combat style's own generator, terrain and deployment, so this version
 adds no second battlefield model and no permission.
 
-Not a soft seam, for the same reason as 1.20 through 1.27: an Engine that cannot read these keys
-refuses the whole ruleset file, or the catalog file that holds the creature whose range is a pair,
+The version declaration is required, for the same reason as 1.20 through 1.27: an Engine that cannot read these keys
+refuses the whole ruleset file, or the catalog file that contains a creature whose range is a pair,
 so install reads the verified bytes of `ruleset.json` and of every declared `catalogs/<id>.json` and
-refuses either one under an older declaration. No change for a ruleset that says nothing about
+refuses either one under an older declaration. Nothing changes for a ruleset that does not declare
 distance.
 
 ### Capability API 1.27: ruleset bestiaries
 
 A ruleset catalog may declare `"holds": "creatures"` and carry creature stat blocks instead of sheet
-rows. A creature is written in the numbers the `combat` block already declares: health that may be a
+rows. A creature is described with the numbers that the `combat` block already declares: health that may be a
 number or dice thrown when the fight starts, a defense, an initiative modifier, ability scores and
-save modifiers under the sheet's own ids, damage types it resists, is hurt more by or ignores, the
-conditions it is never in, the threat tier it sits on, traits the Game Master is shown, and actions
-that may hit, force a save, apply a condition, be limited to so many uses, come back on a recharge
-roll, resolve a sequence of the block's other actions for one budget, or be bought with the
+save modifiers under the sheet's own ids, damage types it resists, is vulnerable to or is immune to, the
+conditions it is immune to, its threat tier, traits the Game Master is shown, and actions
+that may hit, force a save, apply a condition, be limited to a number of uses, recharge on a
+roll, run a sequence of the block's other actions for one budget, or be bought with the
 creature's own signature points.
 
 ```json
@@ -1282,21 +1281,21 @@ creature's own signature points.
 ```
 
 A catalog of creatures declares no `feeds` and is never offered by the sheet editor's picker: it is
-read by a fight, not by a character sheet. The fight that reads it is the combat director's
-`ruleset` style, which needs no Capability API level of its own: it plays whatever `combat` block
-and bestiary an installed ruleset already carries.
+read during fights, not by character sheets. The fight that reads it is the combat director's
+`ruleset` style, which needs no Capability API version of its own: it uses whatever `combat` block
+and bestiary an installed ruleset already has.
 
-Not a soft seam, for the same reason as 1.20 through 1.26: an Engine that cannot read `holds` or an
-entry's `creature` refuses the whole ruleset file, or the catalog file that holds it, so install
+The version declaration is required, for the same reason as 1.20 through 1.26: an Engine that cannot read `holds` or an
+entry's `creature` refuses the whole ruleset file, or the catalog file that contains it, so install
 reads the verified bytes of `ruleset.json` and of every declared `catalogs/<id>.json` and refuses
-either one under an older declaration. No permission, and no change for a ruleset without a bestiary.
+either one under an older declaration. No permission is needed, and nothing changes for a ruleset without a bestiary.
 
 ### Capability API 1.26: ruleset combat
 
-A ruleset may carry an optional top-level `combat` block saying how a fight is RESOLVED by its own
-numbers: what is rolled and against what, the action economy, which sheet lists are attacks and
-which are abilities, what its conditions do, concentration, what happens to a character at zero, the
-damage types it has and the scale an opponent is picked from. The same release lets a catalog
+A ruleset may carry an optional top-level `combat` block that says how a fight is RESOLVED with the ruleset's
+own numbers: what is rolled and against what, the action economy, which sheet lists are attacks and
+which are abilities, what its conditions do, concentration, what happens to a character at zero, its
+damage types and the scale used to pick an opponent. The same release lets a catalog
 entry's `mechanics` say how many targets it takes, that it always lands, what conditions it applies,
 what temporary points it grants, how it grows with the sheet and which budget it spends.
 
@@ -1309,21 +1308,21 @@ what temporary points it grants, how it grows with the sheet and which budget it
 ```
 
 A game on a ruleset that declares `combat`, with the combat director on, fights its battles by
-this block on the battle screen. A ruleset without it fights the way it did before, through its
+this block on the battle screen. A ruleset without it runs fights as before, through its
 `battle` block or the player's Classic or Tactical preference.
 
-Not a soft seam, for the same reason as 1.20 through 1.25: an Engine that cannot read `combat` or
-the new `mechanics` keys refuses the whole ruleset file, or the catalog file that holds them, so
+The version declaration is required, for the same reason as 1.20 through 1.25: an Engine that cannot read `combat` or
+the new `mechanics` keys refuses the whole ruleset file, or the catalog file that contains them, so
 install reads the verified bytes of `ruleset.json` and of every declared `catalogs/<id>.json` and
-refuses either one under an older declaration. No permission, and no change for a ruleset with
+refuses either one under an older declaration. No permission is needed, and nothing changes for a ruleset with
 neither.
 
 ### Capability API 1.25: ruleset layers and world guidance
 
 A ruleset may declare an optional top-level `layers` array: named variants of itself (Low magic, Hard
-winter) that a player turns on when a game is created, frozen into that game's pin for its lifetime.
+winter) that a player turns on when creating a game. The chosen layers are saved in that game's pin and never change.
 The same release gives the base `gm` block an optional `worldGuidance` string, which world generation
-reads once at setup so the setting suits the rules the party will play by.
+reads once at setup so that the setting suits the rules the party will play with.
 
 ```json
 {
@@ -1333,23 +1332,23 @@ reads once at setup so the setting suits the rules the party will play by.
 }
 ```
 
-A layer's effects are a closed set and every one of them narrows or appends: guidance added after the
+A layer can have only a fixed set of effects, and each one either removes options or appends text: guidance added after the
 ruleset's own, values removed from an enum field, the difficulty ladder replaced by one of the same
 resolution kind, and catalog entries hidden from the sheet editor's picker. Nothing is added, so a
-character sheet stays readable whichever layers a game chose, and a layer brings no package code and no
-extra model call. Layers shipped by someone other than the ruleset's author are a later addition.
+character sheet stays readable whichever layers a game chose, and a layer adds no package code and no
+extra model call. Support for layers from someone other than the ruleset's author will come later.
 
-Not a soft seam, for the same reason as 1.20 through 1.24: an Engine that does not know `layers` or
+The version declaration is required, for the same reason as 1.20 through 1.24: an Engine that does not know `layers` or
 `gm.worldGuidance` refuses the whole ruleset file, so install reads the verified bytes of `ruleset.json`
-and refuses either one under an older declaration. No permission, and no change for a ruleset with
+and refuses either one under an older declaration. No permission is needed, and nothing changes for a ruleset with
 neither.
 
 ### Capability API 1.24: the dice-pool resolution kind
 
-A ruleset's `resolution` may declare `"kind": "dice-pool"` instead of `"dice-sum"`. The check then throws
-the character sheet's own number of dice and counts the ones that reach a target, with optional doubled
+A ruleset's `resolution` may declare `"kind": "dice-pool"` instead of `"dice-sum"`. The check then rolls
+the number of dice from the character sheet and counts the dice that reach a target, with optional doubled
 faces, exploding faces, cancelling faces, botches, exceptional successes and a range of situational dice
-the Game Master may add or take for one check.
+that the Game Master may add or remove for one check.
 
 ```json
 {
@@ -1359,17 +1358,17 @@ the Game Master may add or take for one check.
 }
 ```
 
-The sheet is the same sheet: what `dice-sum` adds to the roll is, here, the number of dice. So the kind
-brings no new sheet vocabulary, no editor slot and no package code.
+The sheet format does not change: the value that `dice-sum` adds to the roll becomes the number of dice here. So the kind
+adds no new sheet vocabulary, no editor slot and no package code.
 
-Not a soft seam, for the same reason as 1.20 through 1.23: an Engine that knows only `dice-sum` refuses
+The version declaration is required, for the same reason as 1.20 through 1.23: an Engine that knows only `dice-sum` refuses
 the whole ruleset file, so install reads the verified bytes of `ruleset.json` and refuses a `dice-pool`
-resolution under an older declaration. No permission, and no change for a ruleset that sums its dice.
+resolution under an older declaration. No permission is needed, and nothing changes for a ruleset that sums its dice.
 
 ### Capability API 1.23: scaled catalog values
 
 A catalog entry's row may carry an optional `scaled` map: up to four of that row's own number columns
-whose value the ruleset keeps, rather than the player. Each one is an ordinary value reference with an
+whose value the ruleset calculates, instead of the player entering it. Each one is an ordinary value reference with an
 optional step table, so a class resource can follow a level and a feature's uses can follow an ability
 score without the format learning any new arithmetic.
 
@@ -1381,27 +1380,27 @@ score without the format learning any new arithmetic.
 }
 ```
 
-The value is worked out when the sheet is edited and never when it is read, so live state, the Game
+The value is calculated when the sheet is edited, never when it is read, so live state, the Game
 Master's prompt block and the battle bridge all keep reading the stored number.
 
 A scaled row can sit inline in `ruleset.json` or in a `catalogs/<id>.json` asset. The manifest
 declares both files as assets but cannot show the keys inside them, so install reads the verified
 bytes of both and refuses a `scaled` key under a
 declaration older than 1.23, exactly as it does for `catalogs` under 1.21 and `battle` under 1.22. An
-older Engine's strict schema would refuse the file that holds it anyway. No permission, and no change
-for a ruleset whose catalogs ship none.
+older Engine's strict schema would refuse the file that contains it anyway. No permission is needed, and nothing changes
+for a ruleset whose catalogs have no `scaled` values.
 
 The same release adds the `[sheet: op="use" name="..."]` command, which pays a catalog entry's
-`mechanics.cost` plus one use of every row pool that entry wrote. It needs no declaration: it reads
-catalogs the Engine already serves.
+`mechanics.cost` plus one use of every row pool that entry wrote. It needs no version declaration, because it reads
+catalogs that the Engine already serves.
 
 ### Capability API 1.22: the battle block
 
-A ruleset may carry an optional `battle` block, which lends a battle the numbers on the character
-sheet: the live pool that is hit points, an optional pool that becomes MP, the pools that become
+A ruleset may carry an optional `battle` block, which lets a battle use the numbers on the character
+sheet: the live pool used as hit points, an optional pool that becomes MP, the pools that become
 spell slots, and the sheet lists whose catalog-marked rows become the Engine's own `CombatSkill`s.
-When the fight ends, the hit points, energy and slots it spent are written back through the same
-sheet operations a player's own buttons use.
+When the fight ends, the hit points, energy and slots that were spent are written back through the same
+sheet operations that a player's own buttons use.
 
 ```json
 {
@@ -1412,14 +1411,14 @@ sheet operations a player's own buttons use.
 ```
 
 This is not a combat adapter. The damage arithmetic stays the Engine's, and `attackRoll`, `save`,
-`concentration` and `perCostStep` on a catalog entry are read by nobody: rules-accurate resolution
-belongs to the combat handoff's per-ruleset adapters. `coverage.combat` keeps its own meaning and
+`concentration` and `perCostStep` on a catalog entry are not used by this block: rules-accurate resolution
+is the job of the per-ruleset adapters in the combat handoff. `coverage.combat` keeps its own meaning and
 the bridge never reads it.
 
 The block lives inside `ruleset.json`, which the manifest cannot show, so install reads the verified
 bytes and refuses a `battle` key under a declaration older than 1.22, exactly as it does for
 `catalogs` under 1.21. An older Engine's strict schema would refuse the whole ruleset file anyway.
-No permission, and no change for a ruleset that ships no `battle` block.
+No permission is needed, and nothing changes for a ruleset without a `battle` block.
 
 ### Capability API 1.21: ruleset catalogs
 
@@ -1442,7 +1441,7 @@ a reserved asset of their own, one file per catalog:
 
 `catalogs/<id>.json` is a reserved asset family: the file name is the catalog's own id, so the
 Engine finds the file from the ruleset alone and no catalog can name another one's file. A catalog
-asset is hash-pinned in `files[]` like every other declared asset, only ever ships beside the
+asset is hash-pinned in `files[]` like every other declared asset, only ever ships alongside the
 `ruleset.json` that declares it, and is refused on its declared size above 2 MB before it is read (1 MB before Capability API
 1.340; a package with a catalog file over 1 MB declares 1.340).
 Its contents go through the same checks the inline entries go through, against the same sheet, so a
@@ -1452,14 +1451,14 @@ entries per catalog.
 The client fetches a catalog only when a picker opens, through
 `GET /api/capability-packages/rulesets/catalog?rulesetId=&catalogId=&version=`. The installed-ruleset
 list never carries inline entries, only a count, because it is read whenever a sheet editor opens.
-Catalog text never reaches a prompt: the Game Master still sees only what `gm.sheetSummary` names,
+Catalog text is never added to a prompt: the Game Master still sees only what `gm.sheetSummary` names,
 so catalogs cost no tokens.
 
-Like 1.20 this is not a soft seam, and the gate has two halves because catalogs live inside the
-ruleset file rather than in the manifest. Declaring a `catalogs/<id>.json` asset requires 1.21, and
+As with 1.20, the version declaration is required. The install check has two parts, because catalogs are declared inside the
+ruleset file, not in the manifest. Declaring a `catalogs/<id>.json` asset requires 1.21, and
 a `ruleset.json` that carries a `catalogs` key is refused at install when the manifest declares
 less, because an older Engine's strict schema would refuse the whole ruleset file anyway. No
-permission, as before.
+permission is needed, as before.
 
 ### Capability API 1.20: Game Mode rulesets
 
@@ -1486,13 +1485,13 @@ The snippet shows only the keys that matter to a ruleset; the usual manifest fie
 
 A ruleset package needs no permission, no server or client entrypoint and no agent. The kind and the
 asset go together: a package of kind `ruleset` must list `ruleset.json`, and a package that lists
-`ruleset.json` must declare the kind, so a ruleset cannot ride in under another kind. Nothing in the
+`ruleset.json` must declare the kind, so a package cannot ship a ruleset under another kind. Nothing in the
 file is executed: there are no expression strings, and a mechanic that no resolution kind expresses
 is an Engine change that adds a kind, not something a ruleset can do. The format is documented in the
 author guide, [`writing-rulesets.md`](../extending/writing-rulesets.md), and the code that reads it in
 [Game Mode architecture](game-mode-architecture.md).
 
-This is not a soft seam. A ruleset package does nothing on an Engine that cannot read it, so a
+The version declaration is required. A ruleset package does nothing on an Engine that cannot read it, so a
 manifest that lists `ruleset.json` must declare Capability API 1.20, and an older Engine refuses the
 install cleanly.
 
@@ -1502,10 +1501,10 @@ against the install-time hash, and validates it with the strict shared schema
 (`packages/shared/src/schemas/ruleset.schema.ts`). A file it cannot use is dropped with one log line
 that names the package and the first few `path: message` problems. Two packages that declare the same
 ruleset id resolve to the first in package-id order, and the other is dropped with a log line.
-`engine-legacy` and `traditional` are Engine-owned ids a file may not claim.
+`engine-legacy` and `traditional` are Engine-owned ids that a ruleset file may not use.
 
-A game pins its ruleset once, at creation, as `chat.metadata.gameRuleset`. No pin means the Engine's
-own rules, exactly as before. A pin the install cannot honour (the package is gone, or the installed
+A game pins its ruleset once, at creation, as `chat.metadata.gameRuleset`. A game with no pin uses the Engine's
+own rules, exactly as before. A pin that the install cannot satisfy (the package is gone, or the installed
 definition is older than the pinned version) is reported as unavailable and never reinterpreted as
 another ruleset. The pin is matched on the ruleset id and on the package that supplied it, so
 another package claiming the same id does not take over an existing game.
@@ -1513,7 +1512,7 @@ another package claiming the same id does not take over an existing game.
 ### Capability API 1.73: the avatar agents
 
 The Engine hosts the two avatar agents, `2d-avatars` (PNGTuber sprites and mesh avatars) and
-`3d-avatars` (VRM models). Their packages stay thin: an agent definition each, default prompts,
+`3d-avatars` (VRM models). Their packages contain very little: an agent definition each, default prompts,
 locales and the catalog entry. The Engine owns everything else: per-owner storage under
 `DATA_DIR/avatar-models/`, import, the lazy-loaded renderers, the setup on each agent's Agent editor
 page, the stream director, the expression classifier and the generation routes. The shared contract
@@ -1560,33 +1559,33 @@ hash-pinned asset.
 }
 ```
 
-`worlds` (at most 32) and `tiles` are optional. A world file may carry its world's story script
-(worldgen W10), which ships with the map as part of it. A world file of version 2 also carries the
+`worlds` (at most 32) and `tiles` are optional. A world file may include its world's story script
+(worldgen W10), which ships with the map as part of it. A world file of version 2 also includes the
 world's `snapshot`, the world as it was made (W11): an Engine whose world generator has changed since
 reads the world from it, exactly as it was made, so a pack keeps working across Engine updates. Write
 the files from a game's or library world's **Download** (or `GET /api/game/:chatId/world/file`), which
-include it. A pack file is at most 8 MB, the largest share file the Engine reads (a tile pack keeps its
+include it. A pack file is at most 8 MB, the largest share file the Engine reads (tile packs have their
 own smaller limits), so a world whose file is larger (a very big world's snapshot) cannot ship in a pack. A world whose story sets an `intro`
 needs Capability API 1.339 (see [The intro message](writing-story-scripts.md#the-intro-message)).
 `tiles` may be an image tile pack (tile pack version 2: PNG sheets on a grid of cells, with sprites of
 several cells), which needs Capability API 1.80; the Engine decodes and checks its sheets once per
 package version. With the Experience on, a new game is locked
-to the pack's kit; if the pack ships worlds, the player picks one of them (story included) and makes
-no other. Turning the
-Experience off gives the player's own choices back. `POST /api/game/create` holds a game to the same
-lock. The game keeps its kit and world like any game, so it plays on if the package is removed, and
+to the pack's kit. If the pack ships worlds, the player picks one of them (including its story) and cannot create
+another world. Turning the
+Experience off restores the player's own choices. `POST /api/game/create` enforces the same
+lock. The game keeps its kit and world like any game, so it stays playable if the package is removed, and
 draws its overworld and towns with the pack's tiles while the package is installed.
 
 The Engine reads the files through the verified asset path (declared size at most 8 MB each, hash
 re-checked) and checks them as it checks share files. A pack is refused whole, with the reason, when a
-file does not read, when a world was made with another kit or does not fit it, or when its bytes are
+file cannot be read, when a world was made with another kit or does not fit it, or when its bytes are
 not the ones installed; the Experience then cannot start a game. A ruleset is never part of a map
 pack: an Experience that needs its own rules ships a separate ruleset package.
 
 #### Capability API 1.344: creature packs
 
 `mapPack.creatures` lists up to 8 `.creaturepack.json` files (each a declared asset, read and checked as
-the library reads a creature pack). In a game of the Experience, every fight draws a creature's art from
+the library reads a creature pack). In a game of the Experience, every fight takes a creature's art from
 these packs first, in their order, and then from the creature pack chosen in the library.
 
 #### Capability API 1.345: music
@@ -1607,19 +1606,19 @@ names the Experience's tracks and when they play:
 }
 ```
 
-Each track is also a declared asset, and every track id named is one of `tracks`. A place in `places` is
-a place of one of the pack's worlds, by id. Out of a fight, the game plays the place's track, else the
-track of the nearest place it is inside that has one, else `default`; in a fight, `combat`. A story's
-`music` action (see [Writing Game Mode Story Scripts](writing-story-scripts.md)) cues one
-of the tracks over all of these until it hands back. With none of these, the Engine's own music plays.
-A player who has picked their own music source (the Music DJ, Spotify) hears that instead: their choice
-always wins.
+Each track is also a declared asset, and every track id that the block refers to must be one of `tracks`. A place in `places` is
+a place of one of the pack's worlds, by id. Outside a fight, the game plays the place's track. If the place has none, it plays the
+track of the nearest enclosing place that has one, and otherwise `default`. In a fight, it plays `combat`. A story's
+`music` action (see [Writing Game Mode Story Scripts](writing-story-scripts.md)) plays one
+of the tracks instead of all of these until the action ends. With none of these, the Engine's own music plays.
+A player who has picked their own music source (the Music DJ, Spotify) hears that instead, because the player's choice
+always takes priority.
 
 #### Capability API 1.346: people
 
-`mapPack.people` is a `.people.json` file (a declared asset) that dresses the named people of the pack's
+`mapPack.people` is a `.people.json` file (a declared asset) that adds art and details to the named people of the pack's
 worlds. People come from the world itself, generated and named or added by hand in its edits (Pixelforge
-or the World tab), so they stand at their places like everyone else; the file says who they are:
+or the World tab), so they appear at their places like everyone else. The file describes who they are:
 
 ```json
 {
@@ -1642,18 +1641,18 @@ or the World tab), so they stand at their places like everyone else; the file sa
 - `person` is a person id of one of the pack's worlds (`<place id>-<n>`, or `-e<n>` for one added by
   hand), and that person must have a name there.
 - `portrait` and `expressions` (`neutral`, `happy`, `sad` and the other narration expressions) are
-  pictures among the package's assets. The portrait shows in the Journal once the game meets them, and
-  their expressions are used for the lines they speak.
-- `sprite` is a character of the pack's own (image) tiles, which they wear walking on town and place
-  maps instead of one picked for them.
+  pictures among the package's assets. The portrait shows in the Journal once the player meets the person, and
+  the expressions are used for the lines they speak.
+- `sprite` is a character of the pack's own (image) tiles, which the person uses when walking on town and place
+  maps, instead of an automatically chosen sprite.
 - `description`, `voice` and `lore` become a lorebook made with each new game of the Experience
-  (_Experience name_: people), active from the first turn: one entry per person, brought in by their
-  name, one per `lore` entry by its own keys, and one per entry of the file's own `lore`.
+  (_Experience name_: people), active from the first turn: one entry per person, triggered by the person's
+  name, one per `lore` entry, triggered by its own keys, and one per entry of the file's own `lore`.
 
 #### Capability API 1.347: companions
 
-A person may be a companion: someone the party can take in, so a party that lacks healing, scouting or
-a light in the dark is never locked out of what the story asks of it.
+A person may be a companion: someone who can join the party, so that a party without healing, scouting or
+light in the dark can still do what the story requires.
 
 ```json
 {
@@ -1676,19 +1675,19 @@ a light in the dark is never locked out of what the story asks of it.
 ```
 
 - `sheets` holds a sheet for each ruleset the companion can join a game of, by the ruleset's id. `v` is
-  the ruleset's sheet version the builds were written for (older ones are migrated as stored sheets are).
-- `level` names the sheet fields that hold a character's level in that ruleset, added up (a multiclass
-  sheet keeps one per class). Each build's level fields must add up to its `at`, and the builds go up.
+  the ruleset's sheet version the builds were written for (older versions are migrated in the same way as stored sheets).
+- `level` names the sheet fields that hold a character's level in that ruleset, and the Engine adds them up (a multiclass
+  sheet has one per class). Each build's level fields must add up to its `at`, and the builds must be in ascending order.
 - A companion joins with the build for the highest level the party has reached (the lowest while the
-  party is below them all), and after each turn moves up to a higher build once the party reaches it. A
-  sheet the player raised past its build is left alone, and nothing lowers one. Their health, pools and
-  conditions are kept apart from the build, so a rise keeps them. Ship a build for each level the
+  party is below them all), and after each turn moves up to a higher build once the party reaches it. If the player
+  raised the sheet above its build, the Engine leaves it unchanged, and nothing lowers a level. The companion's health, pools and
+  conditions are stored separately from the build, so they survive a level-up. Ship a build for each level the
   companion should be playable at.
-- The story takes them in and lets them go with `recruit` and `dismiss` actions. The Game Master is
-  told who the companions are, where, and what they bring, and may take only them in (a
-  `[party_change]` naming anyone else is refused); the player's own library characters may still join.
-- A companion joins as any recruit does: they are in the party's list, carry their card and sheet, and
-  fight in tactical combat. In a game on a ruleset they have no sheet for, they join with a blank one.
+- The story adds and removes companions with the `recruit` and `dismiss` actions. The Game Master is
+  told who the companions are, where they are and what they offer, and may add only companions to the party (a
+  `[party_change]` that names anyone else is refused); the player's own library characters may still join.
+- A companion joins as any recruit does: they are in the party's list, have their card and sheet, and
+  fight in tactical combat. In a game on a ruleset they have no sheet for, they join with a blank sheet.
 
 A people file with companions needs 1.347; without, 1.346. A story that recruits or dismisses someone
 needs 1.347, and each person it names must be a companion in the pack's people file.
@@ -1714,17 +1713,17 @@ audio sizes) are all reported; the files' checks stop at the first problem, as a
 
 #### Capability API 1.351: held seasons
 
-A world's story may hold places at a season whatever the date (`seasons`, and the `season` action: see
+A world's story may keep places in a particular season, whatever the date (`seasons`, and the `season` action: see
 [writing story scripts](writing-story-scripts.md#seasons)), and a world's battlefields may be
 painted with seasons (`seasons` rows and `seasonKeys`). A map pack with either needs 1.351. The overworld
-reads held places as `seasons` (place id to season, `*` for the whole world) from
-`GET /api/game/:chatId/overworld`; a made battlefield carries its tiles' starting seasons as `seasons`,
+returns these fixed seasons as `seasons` (place id to season, `*` for the whole world) from
+`GET /api/game/:chatId/overworld`; a generated battlefield includes its tiles' starting seasons as `seasons`,
 keyed `"x,y"`.
 
 #### Capability API 1.355: ruleset overlays
 
-An Experience's map pack may add to the rulesets its games play, while the Experience is on: its own
-creatures, conditions and items, which are not the ruleset package's to ship.
+While the Experience is on, its map pack may add its own creatures, conditions and items to the rulesets
+that its games use. These do not belong in the ruleset package.
 
 ```json
 "mapPack": { "kit": "...", "rulesets": [{ "ruleset": "5e-2014", "overlay": "rules/5e.overlay.json" },
@@ -1733,7 +1732,7 @@ creatures, conditions and items, which are not the ruleset package's to ship.
 
 Each `.overlay.json` (declared as an asset like the pack's other files) is for one ruleset, by its id. A
 ruleset imported from a file (`local/<id>`) or a repository (`<owner>/<id>`) plays the overlay for its bare
-id, unless the pack names its exact id too:
+id, unless the pack also has an overlay for its exact id:
 
 ```json
 { "overlayVersion": 1,
@@ -1747,20 +1746,20 @@ id, unless the pack names its exact id too:
 `creatureTags` join the ruleset's `combat.creatureTypes.tags`, `conditions` its `combat.conditions`,
 `sheetConditions` its `sheet.live.conditions`, `creatures` its `creatures` catalog, and each list of
 `catalogs` the catalog of that id. A game of that ruleset with the Experience on plays the ruleset with
-all of it merged in (story fights, `give`, the Game Master's own uses), and the ruleset is read again
-whole: an overlay whose entries do not fit it, or that reuses an id the ruleset has, is left out
-whole and the game plays the ruleset as it was. `POST /api/game/experience/check` merges each overlay
+all of it merged in (story fights, `give`, the Game Master's own uses), and the merged ruleset is validated again
+as a whole. If an overlay's entries do not fit the ruleset, or the overlay reuses an id that the ruleset already has, the whole overlay
+is left out and the game uses the ruleset without it. `POST /api/game/experience/check` merges each overlay
 into its ruleset as installed and reports what does not fit.
 
 From Capability API 1.367 an overlay may add sheet tracks too, `"tracks": [{ "id": "owing", "label":
 "Owing", "min": 0, "max": 20, "default": 0 }]`, shaped as the ruleset's `sheet.live.tracks` and joining
-them: a track the overlay declares is shown on the sheet, moved by sheet commands, and kept for what a
-story's Held Ground or a board's light rule marks. A pack with an overlay that adds tracks needs 1.367.
+them: a track that the overlay declares is shown on the sheet and changed by sheet commands, and a
+story's Held Ground or a board's light rule can mark it. A pack with an overlay that adds tracks needs 1.367.
 
-#### Capability API 1.357: dungeon looks and a hand map's own words
+#### Capability API 1.357: dungeon looks and Game Master wording for hand-made maps
 
-An Experience's maps made by hand can be drawn in its own looks, not only the library's cave, crypt,
-temple and station sets, and told to the Game Master in its own words.
+An Experience's maps made by hand can use the Experience's own dungeon art, not only the library's cave, crypt,
+temple and station sets, and can be described to the Game Master with the Experience's own wording.
 
 ```json
 "mapPack": { "kit": "...", "dungeons": ["looks/corn-maze.tilepack.json", "looks/snowfield.tilepack.json"] }
@@ -1768,24 +1767,24 @@ temple and station sets, and told to the Game Master in its own words.
 
 Each is an image tile pack (`tilePackVersion` 2) laid out as a dungeon set: `dn_floor`, `dn_wall`,
 `dn_liquid`, `dn_prop0` to `dn_prop7` (`dn_liquid` may have edge pieces, as a library set's). It must draw
-at least `dn_floor` and `dn_wall`; the rest fall back to plain colours. A hand map (`edits.maps`) whose
+at least `dn_floor` and `dn_wall`; the other tiles fall back to plain colours. A hand map (`edits.maps`) whose
 `pack` is one of their ids is drawn with it, before any library pack of that id. No two may share an id.
 
-A hand map may also carry its own words for the Game Master:
+A hand map may also include its own wording for the Game Master:
 
 ```json
 "words": { "floor": "stubbled earth", "wall": "walls of standing corn", "liquid": "a ditch of rainwater",
            "props": ["a scarecrow", null, "a corn-dolly shrine"] }
 ```
 
-`props` is one entry per prop slot, 0 to 7 (`null` for a slot left unsaid). The Game Master is then told
-the map as "A place made by hand (stubbled earth, walls of standing corn), with a ditch of rainwater in it;
-in it: a scarecrow (2), a corn-dolly shrine", in place of saying only that it was made by hand. Both need
+`props` is one entry per prop slot, 0 to 7 (`null` for a slot with no description). The Game Master is then given
+this description of the map: "A place made by hand (stubbled earth, walls of standing corn), with a ditch of rainwater in it;
+in it: a scarecrow (2), a corn-dolly shrine", instead of only being told that the map was made by hand. Both need
 an Experience that declares 1.357.
 
 #### Capability API 1.359: items that cost a story number
 
-An overlay may name items whose use spends (or adds to) one of the Experience's story number flags:
+An overlay may list items that spend (or add to) one of the Experience's story number flags when used:
 
 ```json
 {
@@ -1796,14 +1795,14 @@ An overlay may name items whose use spends (or adds to) one of the Experience's 
 
 `item` is `catalog/entry` of the merged ruleset (the overlay's own items count), named once. In a fight,
 using that item (the acting fighter's sheet item) is refused while the flag, with any spends not yet
-recorded, is below `atLeast`: "Jar of Someone Else's Death needs 2 Debts Settled; the party has 1." A use
-the fight takes is kept with the game, and the next story turn records it once (`spend="<id>"`, by the
+recorded, is below `atLeast`: "Jar of Someone Else's Death needs 2 Debts Settled; the party has 1." An accepted
+use is saved with the game, and the next story turn records it once (`spend="<id>"`, by the
 Engine), within the flag's `min` and `max`, and tells the Game Master what it cost. Each flag must be a
 number flag of one of the pack's stories. A map pack with `storyUses` needs 1.359.
 
 #### Capability API 1.360: parties beyond six, and companions who never fight
 
-A story fight's variants may be for parties above six, or open-ended (`"party": { "min": 7 }`), and a
+A story fight may have variants for parties larger than six, or open-ended variants (`"party": { "min": 7 }`), and a
 story condition may ask the party's size (`{ "partySize": { "is": ">=", "value": 7 } }`; see
 [writing story scripts](writing-story-scripts.md#conditions)).
 
@@ -1813,13 +1812,13 @@ A companion of the people file may never fight:
 { "person": "p3-7", "companion": { "role": "Keeps the ledger", "noncombatant": true, "sheets": { ... } } }
 ```
 
-They travel with the party and are told to the Game Master as never fighting, but are not counted in the
-party's size (for fight variants and `partySize` conditions) and are not put in its fights. A people file
-with one needs 1.360.
+A noncombatant companion travels with the party, and the Game Master is told that the companion never fights. The companion is not counted in the
+party's size (for fight variants and `partySize` conditions) and is not added to fights. A people file
+with a noncombatant needs 1.360.
 
 ### Capability API 1.372: GM setup values
 
-`contributions.gameSurface.setup.defaults` sets what picking the Experience in the Game wizard fills in.
+`contributions.gameSurface.setup.defaults` sets the values that the Game wizard fills in when the player picks the Experience.
 Pixelforge's Experience tab writes it. Every key is optional, and the player may still change each value:
 
 ```json
@@ -1851,22 +1850,22 @@ Pixelforge's Experience tab writes it. Every key is optional, and the player may
 
 `intro` is the Game Master's intro message (1.339), with the same rules as a story script's `intro`
 (see [Writing story scripts](writing-story-scripts.md#the-intro-message)). It is the only
-value that locks. A locked intro shows read-only in the wizard, and the game opens with it whatever the
+value that locks. A locked intro shows as read-only in the wizard, and the game opens with it whatever the
 setup sends. The game keeps the intro as it was when the game began (`chat.metadata.gameExperienceIntro`).
-It is read before the story's own `intro`. A setup-file import keeps its own values, and turning the
-Experience off leaves the filled values as they are.
+It takes priority over the story's own `intro`. Values from a setup-file import are kept, and turning the
+Experience off leaves the filled values unchanged.
 
 ### Capability API 1.373: Experience files
 
-An Experience that holds only pictures, music and data can travel as one `<id>.experience.json` file
+An Experience that contains only pictures, music and data can be shipped as one `<id>.experience.json` file
 instead of a package zip. Players import it from the Game wizard's Experiences section with
 **Import an Experience file**; it needs no agents catalog.
 
 Its manifest has `"kind": ["experience"]` and nothing else in `kind`, needs `capabilityApi` 1.373 or newer,
-and carries no code: `entrypoints` is `{}`, `permissions` is empty, there is no `restartRequired` or
+and contains no code: `entrypoints` is `{}`, `permissions` is empty, there is no `restartRequired` or
 `prepareBeforeStart`, and `contributions.slots` is exactly `["game-surface"]`. Every file in `files` is
-`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ogg`, `.mp3`, `.wav` or `.json`. The game surface draws
-nothing of its own; the Experience works through its `gameSurface` contributions (setup, maps, worlds,
+`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ogg`, `.mp3`, `.wav` or `.json`. The package draws
+no game surface of its own. The Experience works through its `gameSurface` contributions (setup, maps, worlds,
 creature packs, music).
 
 The file is JSON with its keys in this order:
@@ -1891,17 +1890,17 @@ data, and Import and Don't Import. Import sends the file to `POST /api/capabilit
 (content type `application/vnd.marinara.experience+json`). The server reads it as it arrives, writes each
 file to a temporary folder, and checks its size and `sha256` against the manifest. A file that does not
 match, a missing or extra file, a cut-off file or an older version than the one installed is refused, and
-nothing it wrote is kept.
+none of the written files are kept.
 
-Each file must then be what its name says. Pictures pass the signature check character card imports use
+Each file's contents must then match its extension. Pictures pass the signature check character card imports use
 (`isAllowedImageBuffer`) and must be the type their extension names, so a page or an SVG named `.png` is
-refused. They are stored without their metadata: PNG keeps only the chunks that draw it (no `tEXt`, `zTXt`,
+refused. They are stored without their metadata: PNG keeps only the chunks needed to draw the image (no `tEXt`, `zTXt`,
 `iTXt`, `eXIf` or `iCCP`), JPEG drops its APP segments but JFIF and Adobe and its comments (so EXIF
 orientation is not kept), GIF drops comments, plain text and application extensions but the loop count,
 and WebP drops its EXIF, XMP and ICC chunks. Music must be well-formed Ogg Vorbis or Opus (every page's
 checksum checked; its comments and cover art are blanked in place), MP3 (its ID3 and APE tags removed) or
-WAV (only its `fmt `, `fact` and `data` chunks kept). Data files must be UTF-8 JSON. Anything after a
-picture's or sound's end is dropped. The installed manifest records the stored files' sizes and hashes. A newer version replaces the installed one, as a catalog update does. An
+WAV (only its `fmt `, `fact` and `data` chunks kept). Data files must be UTF-8 JSON. Any bytes after the end of a
+picture or sound file are dropped. The installed manifest records the stored files' sizes and hashes. A newer version replaces the installed one, as a catalog update does. An
 Experience file cannot replace a package of another kind with the same id.
 
 An Experience is never accepted as a package zip. An agents catalog lists one only with an artifact URL
@@ -1917,7 +1916,7 @@ Pixelforge 0.45.0 exports an Experience as this file, and only opens Experience 
 
 A `game-surface` package can declare `contributions.gameSurface.setup` with schema
 version 2 and Capability API 1.18. The Engine keeps its usual seven setup steps,
-including Party, goals, models, and lorebooks. Only new games offer Experiences;
+including Party, goals, models, and lorebooks. The Engine offers Experiences only for new games;
 reopening setup for an existing game preserves its Experience and package config.
 Packages without this declaration retain their legacy setup dialog.
 
@@ -1942,9 +1941,9 @@ Engine's localized label.
 A declared widget requirement is enforced while the Experience is active. The
 host sets the control to the declared value, locks it, and explains which
 Experience set it. A setup-file import cannot override the declared value. The
-player's own earlier choice is kept untouched and is restored as soon as the
+player's own earlier choice is kept unchanged and is restored as soon as the
 Experience is turned off. The spatial-map setup controls are hidden for these
-Experiences, so no separate map draft, template, or builder is launched.
+Experiences, so the wizard does not open a separate map draft, template, or builder.
 
 The Lorebooks step can select up to 100 individual enabled entries, including
 entries from unattached books. Disabled books, entries, and chat exclusions are
@@ -1957,8 +1956,8 @@ do not exist on this machine are reported and skipped.
 
 A setup-file import restores an installed compatible Experience and its valid
 numeric seed, but discards arbitrary package config. The current manifest supplies
-constants again. A file that carries no usable Experience seed leaves the
-prefilled random seed alone. Existing games skip Experience imports with an
+constants again. If a file has no usable Experience seed, the
+prefilled random seed stays. Existing games skip Experience imports with an
 explanation. Creation snapshots retain the Experience name and seed for the setup
 summary.
 
@@ -1968,11 +1967,11 @@ older hosts cannot interpret this setup declaration.
 
 ### Capability API 1.71: read messages as agents read them
 
-In Roleplay, a message can carry whispers that are not part of its `content`. Every agent the Engine
+In Roleplay, a message can include whispers that are not part of its `content`. Every agent the Engine
 runs reads them, and a package that reads the chat itself can now read the same text. Each record
 from `persistence.listMessages(chatId)` gets `agentContent`: the message as Engine agents read it.
-Each whisper sits at its place, marked `[Private whisper to <name>: …]`, and a message that is only
-a whisper reads as its whispers. A document a character hands over, such as a letter, follows the
+Each whisper appears in its place, marked `[Private whisper to <name>: …]`, and the text of a message that is only
+a whisper is its whispers. A document that a character hands over, such as a letter, comes after the
 message. The player's private notes are left out.
 
 `agentContent` is there only in Roleplay chats. It is missing in other modes and in a hosted
@@ -1985,7 +1984,7 @@ const messages = await api.runtime.persistence.listMessages(chatId);
 const history = messages.map((message) => message.agentContent ?? message.content);
 ```
 
-It is a soft seam: older Engines leave the field out, so a package that reads
+Older Engines leave the field out, so a package that reads
 `agentContent ?? content` does not need to declare 1.71. It needs the `chat-read` permission, like
 `listMessages`. Whispers are private: anything a package writes from them, such as a note or a memory,
 can reach characters the whisper was not for.
@@ -1995,7 +1994,7 @@ can reach characters the whisper was not for.
 `embeddings.embed(texts, signal?, inputType?)` takes a third argument: pass `"query"` for search
 text, such as a recall query. Texts default to `"document"`. Some embedding models expect a prefix
 on queries, and some also on documents: e5 and nomic-embed-text use one of each, and Snowflake
-Arctic Embed v2 prefixes only queries. The Engine adds the right one. Recall is weaker when a query
+Arctic Embed v2 prefixes only queries. The Engine adds the right one. Recall is worse when a query
 is embedded as a document. Other models, including the built-in MiniLM embedder, get no prefix
 either way. The input type does not change `spaceId`, so stored vectors stay comparable and nothing
 needs re-embedding.
@@ -2006,9 +2005,9 @@ const [queryVector] = (await embeddings.embed([query], signal, "query")) ?? [];
 const memoryVectors = await embeddings.embed(memoryTexts, signal); // documents
 ```
 
-It is a soft seam: an older Engine ignores the third argument, so a package can always pass it and
+An older Engine ignores the third argument, so a package can always pass it and
 does not need to declare 1.68. Pass the input type as the third argument, never in an options
-object: an older Engine hands the second argument straight to the provider as an abort signal.
+object: an older Engine passes the second argument straight to the provider as an abort signal.
 
 ### Capability API 1.67: open a character in the editor
 
@@ -2030,7 +2029,7 @@ if (typeof props.openCharacter === "function") props.openCharacter(characterId, 
 A roleplay scene usually branches from a Conversation (`/scene`). A package holding the new `scenes`
 permission can let its own threads, such as a direct-message thread, be the origin instead. The scene
 is an ordinary scene chat: the same planner, prompt-preference dialog, scene instructions, End Scene,
-Discard and Convert controls, and the same character memory when it concludes. The package owns the
+Discard and Convert controls, and the same character memory when it concludes. The package handles the
 thread side: what the planner reads, the lock while the scene runs, and what happens with the recap.
 
 ```ts
@@ -2064,7 +2063,7 @@ The browser view (`home-browser-tab`) receives these props:
   relationship history, participation guide, background, cast) to write the scene yourself; the
   dialog and the Engine planner are skipped and the scene is created exactly as planned. It resolves to
   `{ chatId }`, or `null` when the user cancels or creating fails (the user sees why). The helper always
-  uses the package's own id. It is a convenience, not a boundary: the scene routes accept any package
+  uses the package's own id. The helper is for convenience and is not a security boundary: the scene routes accept any package
   id, so `getContext` must return only what the player may see in that thread anyway.
 - `openChat(chatId)` goes to a chat, for a "Go to scene" button on a locked thread.
 - `focusSceneOriginId` is the thread to show when the user comes back from a scene (Back, End Scene,
@@ -2076,11 +2075,11 @@ Rules worth knowing:
   keeps it with the scene and passes it to `claim(originId, { sceneChatId, characterIds, data })` and
   to `release` as `end.data`, so each scene can decide for itself: `claim` may admit a scene without
   locking (return `true` and store nothing), and `release` may unlock without taking the recap, or
-  take it at the reach the scene asked for.
+  take it with the scope that the scene asked for.
 - Only `getContext` is required. A package that just wants to start scenes leaves out `claim` and
   `release`: nothing is locked, any number of scenes can run from the same origin, and nothing is
   delivered when they end (**Back** still returns to the package). Leave out only `release` to lock
-  without hearing the outcome, or only `claim` to hear outcomes without a lock.
+  without receiving the outcome, or only `claim` to receive outcomes without a lock.
 - One provider per package; registering again replaces it, and deactivating removes it.
 - `characterIds` must be Engine characters; unknown IDs are dropped, and a context without one known
   character is refused. An unknown `personaId` is treated as none. `notes` is cut at 8,000 characters
@@ -2117,9 +2116,9 @@ declare capability API 1.376 or newer; older packages can keep their existing la
 
 A package that writes with `api.runtime.languageModels` can mark where the part of its prompt that is the same on every call ends: set `cacheBreakpoint: true` on a message passed to `chatComplete`. The prompt up to and including that message is cached, so later calls that start with the same text pay less for it. Put the instructions, character sheets and story so far first, keep them byte for byte the same from call to call, and put what changes after the marked message.
 
-The call follows its connection's **Enable prompt caching** like any other call on that connection (1.840). With it off, the Engine asks for no caching and ignores the marker, though providers that cache on their own, Claude (Subscription) included, still do. With it on:
+The call follows its connection's **Enable prompt caching** like any other call on that connection (1.840). With it off, the Engine asks for no caching and ignores the marker, though providers that cache on their own, including Claude (Subscription), still cache. With it on:
 
-- Anthropic: the Engine puts a cache breakpoint on each marked message, system messages included, and adds none of its own. A call with no marked message is cached where the connection caches: the last system message and the message at **Cache depth**. The cache lasts 5 minutes, or 1 hour (see 1.815). A cache write costs more than the input price, once, and a read costs a fraction of it; the exact rates depend on the model, so see Anthropic's model pricing. Anthropic takes at most four breakpoints: with more marked messages, the last four count. A marked message with no text marks the message before it instead. A prefix shorter than the model's minimum is not cached and costs as usual.
+- Anthropic: the Engine puts a cache breakpoint on each marked message, system messages included, and adds none of its own. A call with no marked message is cached where the connection caches: the last system message and the message at **Cache depth**. The cache lasts 5 minutes, or 1 hour (see 1.815). A cache write costs more than the normal input price, once, and a cache read costs a fraction of that price; the exact rates depend on the model, so see Anthropic's model pricing. Anthropic takes at most four breakpoints: with more marked messages, the last four count. A marked message with no text marks the message before it instead. A prefix shorter than the model's minimum is not cached and costs as usual.
 - OpenAI, Gemini, xAI and DeepSeek cache identical prefixes on their own: the marker changes nothing.
 - OpenRouter does not take the marker: the call is cached where the connection caches. Custom OpenAI-compatible endpoints ignore it.
 - Claude (Subscription): the Agent SDK caches on its own and the marker is not sent.
@@ -2141,7 +2140,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 ### Capability API 1.815: choose how long a package prompt stays cached
 
-`chatComplete` takes `cacheTtl: "5m" | "1h"`: how long the call's prompt stays cached on Anthropic and on Claude through OpenRouter. When the connection's **Extended token caching (1 hour)** is on, the cache lasts an hour whatever the call asks (1.840). When it is off, `"1h"` asks for an hour, and `"5m"` or leaving it out gives 5 minutes. Ask for `"1h"` when the same prefix comes back more than five minutes apart, for example a story's context that each scene reuses while the player reads. A 1-hour cache write costs more than a 5-minute one, so it pays only when the prefix is read again in that hour.
+`chatComplete` takes `cacheTtl: "5m" | "1h"`: how long the call's prompt stays cached on Anthropic and on Claude through OpenRouter. When the connection's **Extended token caching (1 hour)** is on, the cache lasts an hour whatever the call asks (1.840). When it is off, `"1h"` asks for an hour, and `"5m"` or leaving it out gives 5 minutes. Ask for `"1h"` when the same prefix comes back more than five minutes apart, for example a story's context that each scene reuses while the player reads. A 1-hour cache write costs more than a 5-minute one, so it saves money only when the prefix is read again within that hour.
 
 On a connection with **Enable prompt caching** off the option changes nothing, since nothing is cached. Providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) ignore it. Claude (Subscription) caches either way: `"1h"` or the connection's 1-hour cache asks the Agent SDK for an hour, `"5m"` asks for 5 minutes, and with no `cacheTtl` Claude's default for the account applies, as in its chats.
 
@@ -2180,7 +2179,7 @@ provider; the claim lists and other host scan state are not part of it.
 identifies the message a swipe replaces, and is always `null` (never `undefined`) when there is none: a new reply, or a
 scan with no reply at all such as the preset editor's preview. `currentLocation` is null without a map owned
 by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
-Previews run the same provider with `previewOnly: true`; the handler should return its picks without recording state.
+Previews run the same provider with `previewOnly: true`; the handler should return the entries it picks without recording state.
 Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists. A Conversation chat's
 Peek Prompt does not run lorebook providers yet (it passes no provider scan), so provider lore shows in generation but
 not there.
@@ -2202,22 +2201,21 @@ All contributions respect the book's chat scope. Stored entries with missing or 
 | `groupTag`        | Adjacent visible entries sharing a trimmed, non-empty tag get one wrapper in the preset's `xml`, `markdown` or `none` format. Each Before, After and named outlet bucket groups separately; depth groups also require equal depth and role. Empty content is dropped after macros, so empty groups emit nothing. |
 | `score`, `source` | Optional activation metadata retained in scan results.                                                                                                                                                                                                                                                           |
 
-Provider entries are deduplicated by entry id, with provider placement taking precedence, and retain stored images.
+Provider entries are deduplicated by entry id, and the provider's placement takes precedence. Provider entries retain stored images.
 Image-only stored entries remain active when resolved text is empty. Stored provider entries use per-chat ephemeral
 overrides and consume one count when included in a live turn; previews leave countdowns unchanged. Inline entries
 have no persisted countdown. Providers do not advance native sticky, cooldown or delay state, and keep the existing state of their covered books' entries. Provider entries don't
-count against the Engine's lorebook token budget: the package chose them and budgets its own retrieval.
+count against the Engine's lorebook token budget: the package chose them and manages its own retrieval budget.
 
 Providers share prompt-context's default 2 s deadline. The registration's `timeoutMs` can extend it to 5 s; a caller's
 explicit timeout takes precedence, with the same limits.
 A throw, timeout, malformed non-array `entries`, or a provider released or replaced before its turn, or while its
-handler ran (a stale result is discarded), restores only that package's claimed books to the native scan.
-Providers answer for the claims the scan itself excluded, not a fresh resolver answer. The one exception to the native
-hand-back: a book that a package without a provider also claims stays with that package's prompt-context contributor
+handler ran (a stale result is discarded), returns only that package's claimed books to the native scan.
+Providers handle the claims that the scan itself excluded; the claim resolver is not called again. There is one exception to returning books to the native scan: a book that a package without a provider also claims stays with that package's prompt-context contributor
 (and its claimed-book fallback if it fails), so a failing provider doesn't put it in the prompt a second time. The preset preview runs no
 contributors and no fallback, so it selects the claims of packages that have a provider once, for both the exclusion and
 the dispatch: books claimed by a package without a provider stay in its native scan, a provider registered after the
-selection is not run for this scan, and one released after it hands its books back. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
+selection is not run for this scan, and the books of a provider released after the selection return to the native scan. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
 without a fallback scan. `handledLorebookIds` defaults to all of the package's claims; an explicit subset leaves the
 other claimed books to native scanning. API 1.849 prompt-context contributors keep their existing claimed-book rescan.
 
@@ -2239,7 +2237,7 @@ post-turn updater.
 
 **Lorebook claims.** `api.registerLorebookClaims(resolver)` needs the `prompt-context` permission. On every scan the
 Engine calls `resolver({ chatId, chatMode, chatMeta })`, and the lorebook ids it returns are skipped by the Engine's
-own scan in that chat. A claimed book drops out however it is attached (chat, character, persona or global), and so
+own scan in that chat. A claimed book is excluded however it is attached (chat, character, persona or global), and so
 do its World Maps `current_location` entries. Use it when the package injects those books itself, through its
 prompt-context contributor, so they aren't injected twice.
 
@@ -2250,18 +2248,17 @@ prompt-context contributor, so they aren't injected twice.
 - Claims apply to the scans that build the prompt (generation, a chat's Peek Prompt, retries, the lorebook test
   scan) and to the lorebook context agents read there. The preset editor's own preview builds the prompt directly
   and runs no package context, so it keeps claimed books in its native scan. A Roleplay chat with Advanced Memory
-  on is the exception: its preview goes through the dry run, which runs package context and applies claims. They don't hide a book from membership checks, `{{include::}}`,
+  on is the exception: its preview goes through the dry run, which runs package context and applies claims. Claims don't hide a book from membership checks, `{{include::}}`,
   agent lorebook triggers, or entries the user picks explicitly (Game setup, Game lore picks).
 - The scan runs before contributors, so a claimed book is injected only by the package. If its contributor throws,
   times out or isn't registered when the turn runs, the Engine re-scans that package's claimed books the way it would
   have without the claim (keywords, constants, current-location entries; no embeddings or decision statements),
-  within what the turn's scan left of the lorebook token budget, and puts the result where the package's text would
-  have gone, so no lore is lost. A book another claimant delivered that turn is not re-scanned, nor is one a 1.850
-  lorebook provider covered in the scan (placed it, or handed it back to the native scan). The restored entries
+  using the part of the lorebook token budget that the turn's scan left unused, and puts the result where the package's text would
+  have gone, so no lore is lost. A book that another claimant delivered that turn is not re-scanned. A book that a 1.850
+  lorebook provider handled in the scan (placed it, or returned it to the native scan) is not re-scanned either. The restored entries
   count as the turn's own: an Individual group turn still drops those limited to another character, and their images
   go in. One exception: an Individual group conversation that scans lorebooks per responder gets no re-scan that
-  turn. Still return your local result when an optional model call fails: the fallback is a safety net, not the
-  plan.
+  turn. Still return your local result when an optional model call fails. The fallback is only a safety net.
 - The chat's Lorebooks section shows "Handled by <package name>" on a claimed book.
   `GET /api/chats/:id/lorebook-claims` returns `{ claims: [{ packageId, packageName, lorebookIds }] }`.
 
@@ -2274,7 +2271,7 @@ things: `char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore
 exports `parseEntityRef`, `formatEntityRef`, `toRelationshipKey` (store entries bare, everything else typed; an entry id that would read back as something else,
 such as `loc:5` or `lore:abc`, keeps the explicit `lore:` prefix) and
 `remapEntryRelationships`. Duplicating a lorebook now remaps links between its own entries and keeps every other
-link, where it used to drop card, persona and cross-book links.
+link. It used to drop card, persona and cross-book links.
 
 ### Capability API 1.848: host pickers, floating window, and editor deep-links
 
@@ -2302,7 +2299,7 @@ for (const book of books) {
 ### Capability API 1.853: add and change wardrobe items
 
 Packages can add an outfit or Form to a character or persona card, and change one item. Both need `character-write`,
-take their turn with the editor's saves of that card, and take no card version. Older Engines leave the methods out,
+are queued with the editor's saves of that card, and need no card version. Older Engines leave the methods out,
 so check for them. There is no delete: chats store item ids.
 
 - `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` adds the item at
@@ -2331,9 +2328,9 @@ the header next to **Manage package** automatically.
 
 ### Capability API 1.845: Forms and the default outfit, Form keywords
 
-- A worn Form whose prose replaces Appearance takes the card's default outfit off. `wardrobe.active(ownerId, { chatId })`
-  then returns `outfit: null` with no `outfitIsDefault`, unless the chat picked an outfit to wear over the Form. A
-  Form without prose leaves the default on. A pick of the default outfit where it would be worn anyway reports
+- When a character wears a Form whose description replaces Appearance, the card's default outfit is removed. `wardrobe.active(ownerId, { chatId })`
+  then returns `outfit: null` with no `outfitIsDefault`, unless the chat picked an outfit to wear with the Form. A
+  Form without a description keeps the default outfit on. A pick of the default outfit where it would be worn anyway reports
   `outfitIsDefault: true`.
 - Forms take keyword tags too: `wardrobe.list` gives Forms their `triggerTags`, and `wardrobe.setTags` keeps them.
   Older Engines drop keywords on Forms.
@@ -2371,8 +2368,8 @@ await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: [
 A card can mark one outfit as its default: what a chat wears while it picks no outfit. It works like a picked outfit in the prompt and for images and sprites, but adds no post-history reminder.
 
 - `wardrobe.list(ownerId)` marks that item with `default: true`. Other items, and older Engines, leave the field out.
-- `wardrobe.active(ownerId, { chatId })` returns the default as `outfit` when the chat picked none, with `outfitIsDefault: true`. When the chat took the outfit off, default included, `outfit` is `null` and `outfitOff: true`.
-- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` clears the pick, which puts the default back on. `setActive(ownerId, { chatId, outfitOff: true })` takes the outfit off, default included. Passing both `outfitOff` and an `outfitId` throws. Older Engines ignore `outfitOff`, so check `capabilityApi` first when it matters.
+- `wardrobe.active(ownerId, { chatId })` returns the default as `outfit` when the chat picked none, with `outfitIsDefault: true`. When the chat removed the outfit, including the default, `outfit` is `null` and `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` clears the pick, so the default outfit is worn again. `setActive(ownerId, { chatId, outfitOff: true })` removes the outfit, including the default. Passing both `outfitOff` and an `outfitId` throws. Older Engines ignore `outfitOff`, so check `capabilityApi` first when it matters.
 
 ```ts
 const { wardrobe } = context.api.runtime;
@@ -2386,9 +2383,9 @@ if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true
 Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add them in the card editor to label outfits, and they are never sent to a model, so a package can pick or sort outfits by tag without a model call.
 
 - `wardrobe.list(ownerId)` items have `tags`: an array of strings, empty when the item has none. Older Engines leave the field out.
-- `wardrobe.setTags(ownerId, itemId, tags)` replaces one item's tags and leaves the rest of the card alone. It resolves the tags as stored: trimmed, at most 40 characters each and 20 per item, with duplicates dropped ignoring case (the first spelling stays). `[]` clears them. It takes its turn with the editor's saves of that card and takes no card version. It needs `character-write`, and throws for an unknown owner or item. Older Engines leave it out, so check for it.
+- `wardrobe.setTags(ownerId, itemId, tags)` replaces one item's tags and leaves the rest of the card alone. It resolves the tags as stored: trimmed, at most 40 characters each and 20 per item, with duplicates dropped ignoring case (the first spelling stays). `[]` clears them. The call is queued with the editor's saves of that card and needs no card version. It needs `character-write`, and throws for an unknown owner or item. Older Engines leave it out, so check for it.
 
-Like every package write to a card, a tag change can be overwritten when the user saves an editor draft of that card opened before it; the editor sends its whole wardrobe. Use `setTags` rather than `resources.updateCharacterExtensions` for tags: that call replaces the whole `wardrobe` value, so any item the package didn't send back is lost.
+Like every package write to a card, a tag change can be overwritten when the user saves an editor draft of that card opened before it; the editor sends its whole wardrobe. Use `setTags` rather than `resources.updateCharacterExtensions` for tags: the latter call replaces the whole `wardrobe` value, so any item the package didn't send back is lost.
 
 For example, an app agent dresses two villagers for a date with one of their `date` outfits, and a manager package tags an untagged wardrobe once:
 
@@ -2480,14 +2477,14 @@ It needs no permission. Older Engines leave the method out, so check `typeof tts
 `api.runtime.sprites` reads a character's or persona's saved sprites, so a package uses the art the user already has before it draws new art. It needs no permission. Older Engines leave it out, so check for it.
 
 - `list(ownerId)`: every saved sprite as `{ handle, kind, name, label, folder, url, mimeType }`. `kind` is `"expression"` (a face) or `"full-body"`. `folder` is the sprite folder it is filed in, which users often name for an outfit. SVG sprites are left out, since no image model reads them.
-- `resolve(ownerId, { kind, expression?, outfit?, selected?, maxReferences? })`: the artwork rule, in this order.
-  1. `selected`: a saved sprite's handle the user chose, such as the picture of an equipped outfit. It wins while it exists: `{ source: "selected", sprite }`.
-  2. A saved sprite that already shows the request: `{ source: "library", sprite, match }`. The expression (or pose, for full body) must match by name, and the outfit by folder name or a name facet (`happy_winter_coat`, see [name variants](../characters/sprites.md#name-variants)). With no expression, the outfit's resting picture (neutral, idle, default) matches. The right face in another outfit is not a match.
-  3. Saved sprites to draw it from: `{ source: "reference", references }`, up to `maxReferences` (1 to 4, default 4), best first: the outfit's own pictures, the expression in another outfit, then the resting face and the resting full body. Read them with `read` and pass them as `referenceImages` to `integrations.images.generate`.
+- `resolve(ownerId, { kind, expression?, outfit?, selected?, maxReferences? })`: applies the artwork rule, which checks these in order.
+  1. `selected`: a saved sprite's handle the user chose, such as the picture of an equipped outfit. It takes priority while it exists: `{ source: "selected", sprite }`.
+  2. A saved sprite that already shows the request: `{ source: "library", sprite, match }`. The expression (or pose, for full body) must match by name, and the outfit by folder name or a name facet (`happy_winter_coat`, see [name variants](../characters/sprites.md#name-variants)). With no expression, the outfit's default picture (neutral, idle, default) matches. The right expression in another outfit is not a match.
+  3. Saved sprites to draw it from: `{ source: "reference", references }`, up to `maxReferences` (1 to 4, default 4), best first: the outfit's own pictures, the expression in another outfit, then the default face and the default full-body picture. Read them with `read` and pass them as `referenceImages` to `integrations.images.generate`.
   4. `{ source: "none" }`: draw from the character's description.
-- `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, or null when the sprite is gone. `transparent` says the picture already has a see-through background, so keep it as it is: don't send it through background removal.
+- `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, or null when the sprite is gone. `transparent` is true when the picture already has a transparent background, so keep it as it is: don't send it through background removal.
 
-Art the package itself keeps for an explicit choice, such as Otome Hearth outfits or Life Sim seasonal clothing, comes before all of this and needs no call. A client view gets the same answer from `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
+Art that the package itself keeps for an explicit choice, such as Otome Hearth outfits or Life Sim seasonal clothing, takes priority over all of this and needs no call. A client view gets the same answer from `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
 
 ```ts
 const sprites = context.api.runtime.sprites;
@@ -2499,8 +2496,8 @@ const references =
         .filter((picture) => picture !== null)
         .map((picture) => picture.base64)
     : [];
-// Generate with `referenceImages: references`, and ask for a see-through picture only on a connection that draws
-// one (its Transparent backgrounds setting).
+// Generate with `referenceImages: references`, and ask for a transparent picture only on a connection that can
+// make one (its Transparent backgrounds setting).
 ```
 
 ### Capability API 1.816: animated GIF images
@@ -2514,9 +2511,9 @@ Only GPT Image 2.6 Flare or Sunburst (`gpt-image-2.6-flare`, `gpt-image-2.6-sunb
 
 An empty `referenceImages` array or an empty string is no picture. `POST /api/characters/avatar-generation` takes the same `animation` in its body and answers these refusals with 400 `{ error, code: "animation-unsupported" }`. Otherwise its `image` is a `data:image/gif;base64,…` URL.
 
-A service that answers a GIF request with a still fails with "The image service sent back a still picture instead of a GIF." That answer was already paid for, so it counts as a failed attempt, and the request's fallback connection is tried once when it can make GIFs. A fallback connection that can't make GIFs is skipped. The connection's custom parameters can add options such as `complexity` and set `quality`, as on stills, but they can't change the model, size or frames, or add `background`, `output_compression`, `stream`, `partial_images`, `response_format` or `prompt_rewriter`. A GIF request sends `quality` only when it is `low`, `medium`, `high`, `xhigh` or `max`; with the default (Auto) it leaves the field out, so OpenAI's default applies.
+A GIF request that the service answers with a still picture fails with "The image service sent back a still picture instead of a GIF." That answer was already paid for, so the Engine counts it as a failed attempt, and the request's fallback connection is tried once when it can make GIFs. A fallback connection that can't make GIFs is skipped. The connection's custom parameters can add options such as `complexity` and set `quality`, as on stills, but they can't change the model, size or frames, or add `background`, `output_compression`, `stream`, `partial_images`, `response_format` or `prompt_rewriter`. A GIF request sends `quality` only when it is `low`, `medium`, `high`, `xhigh` or `max`; with the default (Auto) it leaves the field out, so OpenAI's default applies.
 
-This is a soft seam: an older Engine ignores `animation` and paints a still, which costs a picture. Check the Engine before asking, so an older Engine doesn't charge for a still you didn't want:
+An older Engine ignores `animation` and generates a still picture, which you still pay for. Check the Engine before asking, so that you don't pay for a still picture you didn't want:
 
 - A client bundle reads `__MARINARA_HOST__.capabilityApi`.
 - A server package reads `api.runtime.capabilityApi`, new in 1.816. Older Engines leave it out, so a missing value means an older Engine.
@@ -2533,7 +2530,7 @@ const result = await context.api.runtime.integrations!.images.generate(source, b
 const isGif = result.mimeType === "image/gif";
 ```
 
-On a 1.816 Engine, catch `code === "animation-unsupported"` to paint a still instead. Declare 1.816 only when the package can't work without GIFs. No permission is needed.
+On a 1.816 Engine, catch `code === "animation-unsupported"` to generate a still picture instead. Declare 1.816 only when the package can't work without GIFs. No permission is needed.
 
 ### Capability API 1.817: telling a package that a chat was branched
 
@@ -2543,8 +2540,8 @@ metadata and snapshots) and before it returns the new chat, so the branch's mess
 metadata are already readable inside the call. A package can use it to fix up the copy before anyone reads it.
 
 Errors and calls slower than a few seconds are logged and ignored; the branch is returned either way. Without
-the method nothing changes. It is a soft seam: older Engines never call it, so the package must still cope when
-it is missing. No permission is needed.
+the method nothing changes. Older Engines never call it, so the package must still work when
+the call does not happen. No permission is needed.
 
 ### Capability API 1.818: embeddings from a connection the package chooses
 
@@ -2568,11 +2565,11 @@ const embeddings =
 const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 ```
 
-It is a soft seam: older Engines leave the method out, so check that it exists before calling it, and fall back as the example does. Declare 1.818 only when the package cannot work without it. No permission is needed.
+Older Engines leave the method out, so check that it exists before calling it, and fall back as the example does. Declare 1.818 only when the package cannot work without it. No permission is needed.
 
 ### Capability API 1.820: showing a package in Agent activity
 
-The `chat-activity` slot puts a card of your own in a chat's Agent activity panel, the one the Agent activity icon
+The `chat-activity` slot adds your own card to a chat's Agent activity panel, the one the Agent activity icon
 opens, in the chat drawer and in the Tracker Panel. Declare it in `contributions.slots` and register an `activity`
 view; the Engine mounts one element for each active package that has a client entrypoint and that the chat runs
 (the package's id is among the chat's enabled agents). It goes after the agents' status and outputs, before the
@@ -2583,16 +2580,16 @@ custom agents' saved outputs.
 ```
 
 The element gets `chatId` and `onOpenAgentSettings()`, which opens the package's own agent page, plus the ordinary
-capability identity and localization props. The Engine adds no wrapper chrome: draw your own card, and render nothing
+capability identity and localization props. The Engine adds no frame around the element: draw your own card, and render nothing
 when you have nothing to show. Once your client code has loaded, an empty element takes no space. While any package
-card is mounted, the panel does not show "No agent activity yet", so draw your own idle line if you want one.
+card is mounted, the panel does not show "No agent activity yet", so show your own idle message if you want one.
 
-Not a soft seam: an Engine older than 1.820 refuses the manifest, so a package that declares `chat-activity` declares
+The version declaration is required: an Engine older than 1.820 refuses the manifest, so a package that declares `chat-activity` declares
 1.820.
 
 #### Showing that a package is busy or needs attention
 
-`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })` lights the Agent
+`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })` turns on the Agent
 activity icon for that chat (`packageId` is your manifest `id`), wherever the icon is (the chat drawer, its popped-out window and the Tracker Panel). While any
 package reports `busy: true` the icon spins like it does for the chat's own agents; `alert: true` shows its dot. A
 field you leave out keeps its value, and an entry with both false is removed. Signals are kept per chat, so switching
@@ -2609,9 +2606,9 @@ try {
 ```
 
 The Engine never clears a signal on its own, not even when your `activity` element unmounts (the icon matters most
-while the panel is closed): you own clearing it, and a reload or `reset()` clears everything. Changing chats leaves it. A busy or alerting
+while the panel is closed): your package must clear it, and a reload or `reset()` clears everything. Changing chats leaves it. A busy or alerting
 package also counts as activity, so the panel does not show "No agent activity yet"; pair the signal with an `activity`
-card so the panel has something to show. It is a soft seam: older Engines
+card so the panel has something to show. Older Engines
 leave the method out, so check that it exists, as above. Declare 1.820 only when the package cannot work without it.
 No permission is needed.
 
@@ -2624,7 +2621,7 @@ find it in the text.
 
 A message with no committed snapshot, a snapshot saved for a swipe the user has not kept, a snapshot whose message was
 deleted and a snapshot not tied to a message are left out, so the last entry can differ from `getGameState`. It needs
-the `chat-read` permission, like `getGameState`, and is read-only. It is a soft seam: older Engines leave the method
+the `chat-read` permission, like `getGameState`, and is read-only. Older Engines leave the method
 out, so check that it exists, as above. Declare 1.833 only when the package cannot work without it.
 
 ```ts
@@ -2644,7 +2641,7 @@ The `long-term-memory:runtime` service can add an optional `summaryMemoryInstruc
 returns one paragraph, or `null`. When the chat lists Long-Term Memory as an active agent, the Engine
 appends that paragraph to each first-pass request of a scene summary (every part of a scene split into
 several) and asks for a `"memory"` string in the same JSON reply. It stores that string untouched and returns it as `memory`; the Engine never parses
-it, so the package owns its format. A scene summarized in several parts gets each part's block, joined
+it, so the package defines its format. A scene summarized in several parts gets each part's block, joined
 by a blank line; the combining requests never see the blocks. The paragraph is capped at 4,000
 characters.
 
@@ -2654,7 +2651,7 @@ request is unchanged.
 
 The block is one flat string written from the whole scene, including messages some participants never
 saw; unlike the recap, it has no per-reader sections. A package that shows memories to a character must
-scope the record by `audienceCharacterIds` itself.
+filter the records by `audienceCharacterIds` itself.
 
 Older Engines do not return `advancedMemory`: check that it exists, or declare 1.391.
 
@@ -2794,7 +2791,7 @@ Rules worth knowing:
   names.
 - `list()` returns `{ name, summary?, inputs? }` entries. Names are 1 to 80 letters, digits, `.`, `_` or
   `-`; other entries are not shown. `summary` and `inputs` are what Mari reads, so write them in plain
-  words. Only the first 50 actions can be seen or run, Mari sees at most 40 inputs per action, input
+  language. Only the first 50 actions can be seen or run, Mari sees at most 40 inputs per action, input
   names are cut at 80 characters and each text at 300 characters.
   `list()` must answer within 5 seconds, or the package's actions are left out.
 - `run(name, input, { signal })` is called only with a listed name and a plain JSON object of at most 64,000
@@ -2804,8 +2801,8 @@ Rules worth knowing:
   waiting at that point, so stop your work too.
 - The Engine elides data URLs in `value` before Mari reads it, and truncates long answers. Return ids
   and short text, not files.
-- Listing is read-only. Every run counts as a change for Mari's Permissions Mode: Plan refuses it,
-  Manual holds it for the user's Accept. The Engine cannot preview or undo a package action, so no
+- Listing is read-only. Every run counts as a change for Mari's Permissions Mode: Plan refuses it, and
+  Manual waits for the user to accept it. The Engine cannot preview or undo a package action, so no
   Keep/Restore card is shown; offer an undo action of your own when a change is hard to take back.
   Because of this, Plan mode also refuses actions that only read.
 - Deactivating or removing the package removes its actions.
@@ -2841,7 +2838,7 @@ Rules worth knowing:
   host accepts the local or the namespaced id, and refuses any id the package did not register itself.
 - `unlock(id)` resolves `true` only for the call that unlocked the badge. `isUnlocked(id)` and `list()`
   read state; `list()` returns the package's own badges with progress.
-- Counting stays with the package. A ranked badge sets `target` and a `readProgress` callback, both
+- The package does the counting. A ranked badge sets `target` and a `readProgress` callback, both
   or neither; the
   Engine unlocks it on the same pass as its own ranked badges once the count reaches the target. Keep
   the counter in the persistence host. A callback that throws, or does not settle within **2 seconds**,
@@ -2861,9 +2858,9 @@ package that uses them declares `capabilityApi` 1.36.
 
 ### Capability API 1.35: agent Home widgets
 
-An agent package can offer up to three cards for the Home widget grid. The Engine never places them on
-its own: the user adds, hides, restores, and reorders them in the **Widget Manager**, where they are
-grouped under the agent. The Engine owns the grid, the frame, and the layout; the package owns what is
+An agent package can offer up to three cards for the Home widget grid. The Engine never places them
+automatically: the user adds, hides, restores, and reorders them in the **Widget Manager**, where they are
+grouped under the agent. The Engine controls the grid, the frame, and the layout; the package controls what is
 inside the card.
 
 Declare the `home-widget` slot and the widget definitions together:
@@ -2918,19 +2915,18 @@ The Engine mounts the package's client element with `view="widget"`. On top of t
   that also declares the `home-browser-tab` slot. Without that tab, it and `onOpenPost` do nothing.
 - `onOpenPost(id)`: opens the package's own Home browser tab at one item. `id` is a string of up to 128
   characters; anything else is ignored. The tab's `view="browser"` element then receives
-  `focusPostId: id`. It should call `onFocusPostHandled()` once it has shown the item, so the focus does
-  not replay. Switching to any other tab drops a pending focus.
+  `focusPostId: id`. It should call `onFocusPostHandled()` once it has shown the item, so that the tab does not focus the item again. Switching to any other tab drops a pending focus.
 
-A widget is a small view of the agent, not a second copy of it. Keep it light, and send the user to the
+A widget is a small view of the agent, not a second copy of it. Keep it small, and send the user to the
 browser tab for anything larger.
 
-### Capability API 1.34: a creature written in the ruleset's own terms
+### Capability API 1.34: creatures with their own character sheet
 
-A bestiary creature may carry a `sheet`: a character sheet in the ruleset's own terms, as partial as
-it likes. A fight builds it exactly as it builds a party member, so its health, defense, saves,
-initiative, speed and the abilities on its lists come from the ruleset's own declarations, and it
-pays for them out of its own pools. It then gives none of `health`, `defense`, `initiativeModifier`,
-`speed`, `abilities` or `saves` beside the sheet, and may have no block actions of its own:
+A bestiary creature may include a `sheet`: a character sheet that uses the ruleset's own fields, and it can be
+partial. A fight builds the creature exactly as it builds a party member, so its health, defense, saves,
+initiative, speed and the abilities on its lists come from the ruleset's own declarations, and the creature
+pays for abilities out of its own pools. A creature with a sheet does not set any of `health`, `defense`, `initiativeModifier`,
+`speed`, `abilities` or `saves` alongside the sheet, and it may not have block actions of its own:
 
 ```json
 {
@@ -2940,17 +2936,17 @@ pays for them out of its own pools. It then gives none of `health`, `defense`, `
 }
 ```
 
-The gate reads the ruleset's own bytes and every catalog file the install holds, exactly as 1.27
-does. A row on a creature's sheet may carry `_catalog: "<catalog>/<entry>"` for an entry of a
+The install check reads the ruleset's own bytes and every catalog file in the install, exactly as for
+1.27. A row on a creature's sheet may carry `_catalog: "<catalog>/<entry>"` for an entry of a
 catalog that feeds that list, and the Engine loads those catalogs for the fight along with the
-bestiary. Not a soft seam, for the same reason as 1.20 through 1.33: an Engine that cannot read the
+bestiary. The version declaration is required, for the same reason as 1.20 through 1.33: an Engine that cannot read the
 key refuses the whole strict catalog file, so a package that ships one declares 1.34. No permission.
 
-### Capability API 1.33: the moment a reaction waits for
+### Capability API 1.33: reaction triggers
 
-A catalog entry's `mechanics.reaction` may be an object rather than `true`. `on` names the moment
-the Engine notices, `at` says whom what is taken is pointed at, and `cancels` stops what the window
-was holding from happening at all:
+A catalog entry's `mechanics.reaction` may be an object rather than `true`. `on` names the event that
+triggers the reaction, `at` says who the reaction targets, and `cancels` stops the pending action
+from happening at all:
 
 ```json
 {
@@ -2960,23 +2956,23 @@ was holding from happening at all:
 }
 ```
 
-`on` is `aimed` (before something lands on the entry's holder) or `harmed` (after something has hurt
-them), and naming one is what puts the entry on that window's menu. `at` is `source`, which fills in
-whoever caused the moment, or `chosen`, which keeps the entry's own targets. Only an `aimed` entry
-may `cancel`, because a moment that has already happened cannot be called off, and what a cancelled
-action cost is still spent: it was paid for before anybody was asked.
+`on` is `aimed` (before something hits the entry's holder) or `harmed` (after something has hurt
+the holder). Setting `on` is what adds the entry to the reaction menu for that event. `at` is `source`, which targets
+whoever caused the event, or `chosen`, which keeps the entry's own targets. Only an `aimed` entry
+may `cancel`, because an event that has already happened cannot be canceled. The cost of a canceled
+action is still spent, because it was paid before anyone was asked to react.
 
-An entry that still says `"reaction": true` says only that it is not taken on a turn, which is not
-enough to offer it anywhere, so it stays on no menu and needs nothing newer. Not a soft seam, for
+An entry that still uses `"reaction": true` only says that it is not used on the holder's own turn. That is not
+enough information to offer it, so it appears on no menu and needs no newer version. The object form requires the version declaration, for
 the same reason as 1.20 through 1.32: an Engine that cannot read the object refuses the whole strict
 catalog file, so a package that ships one declares 1.33. No permission.
 
-### Capability API 1.32: a weapon that caps its own strikes
+### Capability API 1.32: weapons that limit their own strikes
 
 An attack source may declare `strikesCappedBy`, a boolean column of its own list. Where that column
-is set on a row, that row buys a single strike however many `strikes` the list buys, so a weapon
-that fires once a turn stays one shot while the rest of the list swings as often as the sheet says.
-SRD 5.1's Loading property is the sentence it exists for: "you can fire only one piece of ammunition
+is set on a row, that row gets a single strike, however many `strikes` the list gives. A weapon
+that fires once a turn therefore stays at one shot, while the other rows strike as often as the sheet says.
+The feature exists for SRD 5.1's Loading property: "you can fire only one piece of ammunition
 when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks
 you can normally make."
 
@@ -2988,8 +2984,8 @@ you can normally make."
 }
 ```
 
-It needs `strikes` beside it and is refused without one, because a list that buys one strike a spend
-already holds every row to one. Not a soft seam, for the same reason as 1.20 through 1.31: an Engine
+It needs `strikes` beside it and is refused without one, because a list that gives one strike per spend
+already limits every row to one. The version declaration is required, for the same reason as 1.20 through 1.31: an Engine
 that cannot read the key refuses the whole ruleset file, so a package that ships it declares 1.32.
 No permission.
 
@@ -3016,7 +3012,7 @@ from 1.381, applying that selected speech connection to every chunk while retain
 voice. Leave it undefined for the normal default, or pass `""` to explicitly use legacy TTS settings.
 An unknown, deleted, quarantined or non-speech `audioConnectionId` is ignored and normal speech
 resolution runs: the saved speech selection, then the default/fallback connection, then legacy settings.
-If the saved speech selection itself is unavailable, playback refuses rather than borrowing another
+If the saved speech selection itself is unavailable, playback is refused instead of using another
 connection. Packages that require a particular connection should validate the saved ID before playback.
 
 To make voice clips before their lines play, see [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
@@ -3030,7 +3026,7 @@ To clean a line's text the way Speak does before you voice it, see [Capability A
   `url` can address a package-owned asset. Playback reuses the Engine's crossfade, autoplay retry and
   SFX pool. Call `unlock()` directly in a user gesture when starting audio; browser autoplay rules still apply.
 - Keep one player for the mounted package surface and call `dispose()` on unmount. Disposal permanently
-  stops that player's audio, releases its context and gesture listeners, and makes later calls inert.
+  stops that player's audio, releases its context and gesture listeners, and makes later calls do nothing.
   It does not stop Game or another package's player. Create a new player when the surface mounts again.
 - `getAssetManifest()` fetches `/api/game-assets/manifest` through the Engine API client and returns
   `{ scannedAt, count, assets, byCategory }`. Each asset has `tag`, `category`, `subcategory`, `name`,
@@ -3039,16 +3035,16 @@ To clean a line's text the way Speak does before you voice it, see [Capability A
   Cues are `home`, `combat`, `boss`, `happy`, `tense`, `sad` and `bond`. It reuses the Game music scorer
   and only the state-based library; another Game's area/tier tracks and generated package-context
   tracks are excluded. Pass the current tag to keep fitting music stable. Choose again when the cue
-  changes, rather than on volume changes. Stock cues can share a track: this helper does not generate
+  changes, rather than on volume changes. Built-in cues can share a track: this helper does not generate
   music or promise a distinct composition for each mood.
 
-From capability API **1.857**, `registerMusicSource(packageId, source)` lets a package be the music player
+From capability API **1.857**, `registerMusicSource(packageId, source)` lets a package act as the music player
 itself, instead of only playing clips. The Engine lists the source in the music-source picker as
 `package:<id>`, where `<id>` also names the package's Music DJ prompt template in the Music DJ agent's
 settings. Music DJ then runs without Spotify or YouTube tools and hands each `local_music_control`
 intent to `source.play(intent)`; in Game Mode the Engine calls `source.setScene({ state, tier })`
 whenever the scene changes. The source is `{ id, label, play(intent), stop() }` plus optional
-`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` and `setScene(scene)`. The package keeps
+`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` and `setScene(scene)`. The package manages
 the audio and the player state; the Engine only shows the shared mini player and forwards what the user
 chose. `registerMusicSource` returns an unregister function; registering the same id again from the same
 package replaces it, and another package registering it is refused. When the user turns the player off
@@ -3071,7 +3067,7 @@ servers take a few libraries from the Engine instead of bundling them. Every new
 
 - `runtime.services.get(key)` returns a service a package registered with `api.registerService`, or `null` while it is
   absent or during a shared-room generation. It reads the Engine's own registry, so every package sees it.
-  `agent-runtime:` and `mari-actions:` keys always return `null`; only the Engine reads those. So does a service
+  `agent-runtime:` and `mari-actions:` keys always return `null`; only the Engine reads those. It also returns `null` for a service
   registered with `hostOnly` (Capability API 1.388), for every package including its owner.
 - `runtime.commands.parse(content)`, `strip(content)` and `instructions()` read conversation commands with the
   Engine's grammar and every package's registered tags.
@@ -3079,10 +3075,10 @@ servers take a few libraries from the Engine instead of bundling them. Every new
 - `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` is the Engine's queued metadata patch,
   with one queue per chat shared with the Engine's own writers, the shared-room guard and write ordinals. Keys in the
   patch replace those keys and every other key stays. `patch` may be a function of the current metadata. Inside
-  `withChatLock` for the same chat it runs within that lock: patches made there take turns, each reading the one
-  before, and the lock ends once all of them have finished. A patch that a running patch's function awaits (for
-  example `await wardrobe.setActive(...)`) lands before that function's own write, so return only the keys you
-  changed. A patch started there without `await` has no set order against that write: await it.
+  `withChatLock` for the same chat it runs within that lock: patches made there run one at a time, each reading the result of the previous one,
+  and the lock ends once all of them have finished. A patch that a running patch's function awaits (for
+  example `await wardrobe.setActive(...)`) is written before that function's own write, so return only the keys you
+  changed. A patch started there without `await` has no guaranteed order relative to that write, so await it.
   Like `updateChatMetadata`, it refuses a new reference to
   a Global Gallery image that no longer exists.
 - `runtime.persistence.appendMessages(chatId, messages)` adds messages, each with its first swipe, in one batch and
@@ -3093,16 +3089,16 @@ servers take a few libraries from the Engine instead of bundling them. Every new
   so the character shows it in every chat until it ends. `status` is `online`, `idle`, `dnd` or `offline`, `activity`
   is at most 500 characters, and one of the two is required. `duration` is written as the command writes it (`2h`,
   `30m`); without one, or with one it cannot read, the status lasts 60 minutes, and never more than a week. It resolves
-  `{ status, activity, expiresAt }`, or `null` when nothing changed: a status the user set by hand stays in charge,
+  `{ status, activity, expiresAt }`, or `null` when nothing changed: a status that the user set by hand is kept,
   and a shared room keeps its own routines. It rejects an update that is not valid, a chat that is not a Conversation
-  chat and a character that is not in the chat, and it needs `chat-write`. It came to capability API 1.341 after the
-  first Engines that report 1.341, so check `typeof api.runtime.persistence.updateCharacterStatus === "function"`, and
+  chat and a character that is not in the chat, and it needs `chat-write`. It was added to capability API 1.341 after the
+  first Engines that report 1.341 were released, so check `typeof api.runtime.persistence.updateCharacterStatus === "function"`, and
   skip the status change when it is missing.
 - `runtime.integrations.admission` is the Engine's connection admission, so a package's background work waits for the
   user's own requests on the same connection. `withProvider(provider, connectionId, mode)` wraps a provider created by
   the same package's integrations, `run(connectionId, mode, operation)` runs one attempt, `tryBackground(connectionId)`
   takes the background slot when the connection is idle, and `isFailure(error)` recognizes the Engine's busy and
-  rejected errors. It needs no permission because it only books slots.
+  rejected errors. It needs no permission because it only reserves slots.
 - `runtime.integrations.haptics` (`status`, `connect`, `executeCommand`) uses the Engine's one Intiface Central
   connection. It needs `network`.
 - `runtime.integrations.spotify` (`commandsAvailable`, `playSong`) uses the Music DJ agent's Spotify account.
@@ -3110,14 +3106,14 @@ servers take a few libraries from the Engine instead of bundling them. Every new
   `missing_playback_scope` mean Spotify is not set up, so drop the command quietly. It needs `network`.
 - `runtime.integrations.speech.transcribeLocal(wav)` transcribes a PCM WAV recording with the Local Whisper model
   downloaded in **Connections**, and rejects with the Engine's message when it is not downloaded. It needs `network`.
-- `runtime.integrations.images.addToChatGallery(input)` lists an image saved with `images.save` in the chat's
-  gallery, and `images.persistToEntityGalleries(input)` lists it in the galleries of the characters and personas it
+- `runtime.integrations.images.addToChatGallery(input)` adds an image saved with `images.save` to the chat's
+  gallery, and `images.persistToEntityGalleries(input)` adds it to the galleries of the characters and personas it
   shows, as Engine-generated images are. Both need `storage`.
 
 **Never a bundled copy.** When one of these members is missing, the package reports the feature as needing a newer
 Marinara Engine. It never falls back to a bundled copy of a stateful Engine service, such as the provider registry,
 the local sidecar, connection admission, haptics, Spotify, the logger, a registry or a storage queue, because a second
-copy splits state the Engine keeps in one place. Pure helpers and types may still be bundled.
+copy would split state that the Engine keeps in one place. Pure helpers and types may still be bundled.
 
 **Shared server libraries.** A package server may leave `zod`, `adm-zip`, `dotenv`, `nanoid` and `jsonrepair` out of
 its bundle and import them by name, as it already may for `@huggingface/transformers`, `onnxruntime-node`,
@@ -3125,7 +3121,7 @@ its bundle and import them by name, as it already may for `@huggingface/transfor
 host-managed runtime copy by resolving its server's declared dependencies with Node's package resolver. This works
 with direct, hoisted and partially hoisted dependencies, including when `DATA_DIR` is outside the Engine checkout.
 Zod is the compatibility exception: a package's `zod` import resolves to the full `zod-v3` dependency, including its
-default, named, CommonJS and subpath exports. Other libraries keep the very module instance the Engine uses. The
+default, named, CommonJS and subpath exports. Other libraries resolve to the same module instance that the Engine uses. The
 Engine's own `zod` imports continue to resolve to native Zod 4. The names above remain direct production dependencies
 of `packages/server`. Managed snapshots link declared dependencies; undeclared transitives such as `ws` are not part
 of the shared-library contract. Missing optional libraries are skipped, and installed development tools remain
@@ -3144,6 +3140,6 @@ record only error messages, so recovery recognizes the exact legacy `innerType` 
 
 **Declaring it.** A package that uses any of this declares `schemaVersion: 2`, `capabilityApi: { major: 1, minor: 341 }`
 and `builtAgainst`, and keeps its `engine` range. A `schemaVersion: 1` manifest is never checked against the
-capability API, so it moves to version 2. The capability API is the gate, not the Engine version: an Engine without
+capability API, so it moves to version 2. The Engine checks the capability API, not the Engine version: an Engine without
 these members refuses the install or update ("Package requires capability API 1.341; this Engine supports ..."),
 leaves the package out of its update list, and keeps the installed version running.

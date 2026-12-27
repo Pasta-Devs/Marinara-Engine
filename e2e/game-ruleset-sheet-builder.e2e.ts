@@ -270,7 +270,7 @@ test("the guided builder applies picks, rolls and buys scores, and saves the she
     await twice.getByRole("button", { name: "Dexterity", exact: true }).click();
     await expect(twice.getByRole("button", { name: "Constitution", exact: true })).toBeDisabled();
     await expect(steps.getByRole("button", { name: "Ability Scores 1 choice left", exact: true })).toBeVisible();
-    await twice.getByRole("button", { name: "Take back one from Strength", exact: true }).click();
+    await twice.getByRole("button", { name: "Remove one from Strength", exact: true }).click();
     await expect(twice.getByRole("button", { name: "Strength", exact: true })).toBeEnabled();
     await steps.getByRole("button", { name: /^Features/ }).click();
     // Steady Aim shares Sly Strike's group: picking it replaces Sly Strike, full step or not.

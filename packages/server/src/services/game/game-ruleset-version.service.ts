@@ -23,18 +23,18 @@ export async function moveGameRulesetVersion(
   if (!chat) return { ok: false, status: 404, error: "Chat not found" };
   if (chat.mode !== "game") return { ok: false, status: 409, error: "This chat is not a game" };
   const pin = rulesetRefSchema.safeParse(parseJsonRecord(chat.metadata).gameRuleset);
-  if (!pin.success) return { ok: false, status: 409, error: "This game plays by no ruleset" };
+  if (!pin.success) return { ok: false, status: 409, error: "This game does not use a ruleset" };
   const registered = (await loadRulesetRegistry(db)).get(pin.data.id);
   if (!registered || registered.packageId !== pin.data.packageId) {
     return { ok: false, status: 409, error: "This game's ruleset is not installed" };
   }
   // A package's ruleset already plays its newest installed version: only an import keeps others.
-  if (!registered.versions) return { ok: false, status: 409, error: "This game already plays the installed version" };
+  if (!registered.versions) return { ok: false, status: 409, error: "This game already uses the installed version" };
   if (!registered.versions.has(input.version)) {
     return { ok: false, status: 409, error: "That version of the ruleset is not installed" };
   }
   if (input.version <= pin.data.version) {
-    return { ok: false, status: 409, error: "A game only moves to a newer version of its ruleset" };
+    return { ok: false, status: 409, error: "A game can only be updated to a newer version of its ruleset" };
   }
 
   let outcome: GameRulesetVersionOutcome | null = null;
@@ -43,7 +43,7 @@ export async function moveGameRulesetVersion(
     // Read again inside the queue: another move, or anything else that changed the pin, wins.
     const now = rulesetRefSchema.safeParse(current.gameRuleset);
     if (!now.success || now.data.id !== pin.data.id || now.data.packageId !== pin.data.packageId) {
-      outcome = { ok: false, status: 409, error: "This game's ruleset changed meanwhile" };
+      outcome = { ok: false, status: 409, error: "This game's ruleset changed during the update. Try again." };
       return {};
     }
     if (now.data.version >= input.version) {
@@ -53,5 +53,5 @@ export async function moveGameRulesetVersion(
     outcome = { ok: true, version: input.version };
     return { gameRuleset: { ...(current.gameRuleset as Record<string, unknown>), version: input.version } };
   });
-  return outcome ?? { ok: false, status: 409, error: "This game's ruleset changed meanwhile" };
+  return outcome ?? { ok: false, status: 409, error: "This game's ruleset changed during the update. Try again." };
 }

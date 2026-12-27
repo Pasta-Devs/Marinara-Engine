@@ -9,13 +9,13 @@ This is the map for anyone about to change Game Mode's rules code: where a rules
 | The ruleset format | `packages/shared/src/schemas/ruleset.schema.ts`: the zod schema, `RulesetRef` (the pin) and the cross-checks an import runs. The editor JSON Schema, `docs/extending/ruleset.schema.json`, is generated from it with `pnpm ruleset:schema`. |
 | Capability API | `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts`, with one comment line per minor saying what it added. |
 | Sheet math and live state | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts` (the `[sheet:]` operations), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts` (the `battle` block). |
-| Ruleset fights | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (what is on the menu), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`. All pure over `(definition, state)`. |
+| Ruleset fights | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (the choices offered in the combat menu), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`. All pure over `(definition, state)`. |
 | Marinara's own combat | `packages/shared/src/features/tactical-combat/` (Tactical engine, grid generation, AI), `combat-director.ts`, `combat-conditions.ts`. |
 | Combat AI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; see [Game Mode combat AI](game-combat-ai.md). |
 | Server: rulesets | `packages/server/src/services/game/ruleset-registry.service.ts` (reads installed and imported rulesets, resolves a game's pin), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts` (applies a turn's `[sheet:]` commands), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`. |
 | Server: checks and dice | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`. |
 | Server: fights | `combat-director.service.ts` (Classic and Tactical), `combat.service.ts` (the Classic round math, `resolveCombatRound`), `ruleset-combat-director.service.ts` (a fight the ruleset resolves), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`. Routes: `routes/combat-director.routes.ts` (the director's start, state and command), `routes/encounter.routes.ts`, and the older `POST /game/combat/round`, `/game/combat/tactical/start` and `/game/combat/tactical/action` in `routes/game.routes.ts`. |
-| Prompt | `gm-prompts.ts` (`buildGmFormatReminder`, the sheet blocks and the taught tags). |
+| Prompt | `gm-prompts.ts` (`buildGmFormatReminder`, the sheet blocks and the tags the model is taught). |
 | Client | `packages/client/src/components/game/`: `GameRulesetSheet.tsx`, `GameSetupRulesChooser.tsx`, `RulesetCombatScreen.tsx` and the other `RulesetCombat*.tsx`, `TacticalCombatUI.tsx`, `GameCombatUI.tsx`, `DirectedCombatUI.tsx`. |
 
 ## A ruleset, from package to game
@@ -23,7 +23,7 @@ This is the map for anyone about to change Game Mode's rules code: where a rules
 1. **Source.** An official ruleset is a capability package of kind `ruleset` that lists `ruleset.json` (and any `catalogs/<id>.json`) in `contributions.assets.paths`, hash-pinned in `files[]`. A community ruleset is imported as one file, a `<name>.ruleset.json` package file, or from a repository's `rulesets/` folder, and is stored under a namespaced id (`local/<id>`, `<owner>/<id>`) so it can never shadow an official one.
 2. **Language.** An official ruleset's translations are per-language packs listed in its catalog entry; the package manager keeps only the Engine's language (`syncRulesetLocalePack` in `package-manager.service.ts`). An imported package file keeps only the language active at import.
 3. **Registry.** `ruleset-registry.service.ts` parses every definition with the shared schema and drops an unusable one with a log line. Definitions are stored by id and version; the same version with different bytes is refused.
-4. **The pin.** Game creation writes `chat.metadata.gameRuleset` once: `{ id, version, packageId, source?, options }`, where `options` holds the chosen layers. No pin means Marinara's own rules. A pin this install cannot honour (missing, or older than the pin) is reported and the game's checks stay owed; it is never resolved by another system's rules.
+4. **The pin.** Game creation writes `chat.metadata.gameRuleset` once: `{ id, version, packageId, source?, options }`, where `options` holds the chosen layers. No pin means Marinara's own rules. A pin this install cannot honour (missing, or older than the pin) is reported, and the game's checks stay owed (unresolved). Another system's rules are never used to resolve them.
 
 ## State
 
@@ -54,10 +54,10 @@ A game's fight is played in one of three styles, chosen by the ruleset and the g
 | Ruleset | Style | Server |
 | --- | --- | --- |
 | None, or no `battle`/`combat` block | Marinara's Classic or Tactical combat | `combat-director.service.ts` |
-| `battle` block | Marinara's combat, lent the sheet's pools, slots and catalog skills; health carried as a share of the maximum and written back | `combat-director.service.ts` with `combat-bridge.ts` |
+| `battle` block | Marinara's combat, using the sheet's pools, slots and catalog skills; health is converted to a share of the maximum and written back | `combat-director.service.ts` with `combat-bridge.ts` |
 | `combat` block | The ruleset's own fight, on a board when `combat` gives a square's distance and the game is Tactical | `ruleset-combat-director.service.ts` |
 
-All three share the director's ledger: one storage row per chat, one revision, a request-id guard and a per-chat queue. The ledger covers director-backed fights only. The older routes in `game.routes.ts`, `POST /game/combat/round` (which calls `resolveCombatRound` on the combatants it is sent), `/game/combat/tactical/start` and `/game/combat/tactical/action`, keep no ledger: the client holds the fight's state and sends it back with each call. In a ruleset fight the menu decides legality (`options.ts`), the resolver applies a choice (`resolve.ts`), the dice come from the fight's seed and cursor, and everything a party member spends or loses is written through the sheet's own rules, so closing the tab mid-fight loses nothing. Opponents nobody wrote are built from the ruleset's bestiary and encounter budget; the Game Master may play named opponents and bosses, choosing from the Engine's ranked suggestions.
+All three share the director's ledger: one storage row per chat, one revision, a request-id guard and a per-chat queue. The ledger covers director-backed fights only. The older routes in `game.routes.ts`, `POST /game/combat/round` (which calls `resolveCombatRound` on the combatants it is sent), `/game/combat/tactical/start` and `/game/combat/tactical/action`, keep no ledger: the client holds the fight's state and sends it back with each call. In a ruleset fight the menu (`options.ts`) decides which choices are legal, the resolver applies a choice (`resolve.ts`), the dice come from the fight's seed and cursor, and everything a party member spends or loses is written through the sheet's own rules, so closing the tab mid-fight loses nothing. Opponents that have no authored stats are built from the ruleset's bestiary and encounter budget; the Game Master may play named opponents and bosses, choosing from the Engine's ranked suggestions.
 
 ## Adding a ruleset key
 
@@ -73,6 +73,6 @@ All three share the director's ledger: one storage row per chat, one revision, a
 
 ## Open work
 
-- Flying over obstacles on a ruleset board: a flier is moved like anybody else.
+- Flying over obstacles on a ruleset board: flying creatures move the same way as other creatures.
 - Summoning in Marinara's own Classic and Tactical combat (ruleset fights summon already). The design is in [Game Mode combat AI](game-combat-ai.md#summoning-design-extension).
 - A Battlefield Scout Agent that prepares a fight's terrain brief, described in [Game Mode combat AI](game-combat-ai.md#encounter-environment-agent-handoff).

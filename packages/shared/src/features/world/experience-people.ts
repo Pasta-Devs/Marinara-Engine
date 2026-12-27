@@ -31,7 +31,10 @@ const loreEntry = z
 const rulesetRef = z
   .string()
   .max(140)
-  .regex(/^(?:[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/u, "A ruleset is named by its id");
+  .regex(
+    /^(?:[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/u,
+    "A ruleset must be referred to by its id",
+  );
 const sheetFieldId = z.string().min(1).max(80);
 
 /** A companion's sheets for one ruleset (Capability API 1.347): one build per level it is made for. */
@@ -62,7 +65,7 @@ const companionSchema = z
     sheets: z
       .record(rulesetRef, companionSheetSchema)
       .refine((sheets) => Object.keys(sheets).length >= 1 && Object.keys(sheets).length <= 8, {
-        message: "A companion has a sheet for 1 to 8 rulesets",
+        message: "A companion must have a sheet for 1 to 8 rulesets",
       }),
   })
   .strict();
@@ -70,7 +73,7 @@ const companionSchema = z
 export const experiencePersonSchema = z
   .object({
     /** The person of the world, by id (`<place id>-<n>`, or `-e<n>` for one added by hand). */
-    person: z.string().regex(/^[a-z0-9]{1,16}-e?\d{1,4}$/u, "A person is a person id of the world"),
+    person: z.string().regex(/^[a-z0-9]{1,16}-e?\d{1,4}$/u, "A person must be the id of a person in the world"),
     portrait: image.optional(),
     /** A picture per expression, for the lines they speak. */
     expressions: z.partialRecord(z.enum(STORY_EXPRESSIONS), image).optional(),
@@ -118,19 +121,22 @@ export function readExperiencePeople(
   }
   const seen = new Set<string>();
   for (const person of parsed.data.people) {
-    if (seen.has(person.person)) return { ok: false, issues: [`${person.person} is dressed twice.`] };
+    if (seen.has(person.person)) return { ok: false, issues: [`${person.person} is listed twice.`] };
     seen.add(person.person);
     for (const [ruleset, sheet] of Object.entries(person.companion?.sheets ?? {})) {
       const levels = sheet.builds.map((build) => build.at);
       if (levels.some((at, index) => index > 0 && at <= levels[index - 1]!)) {
-        return { ok: false, issues: [`${person.person}'s ${ruleset} builds are not each for a higher level.`] };
+        return {
+          ok: false,
+          issues: [`${person.person}'s ${ruleset} builds must each be for a higher level than the one before.`],
+        };
       }
       const off = sheet.builds.find((each) => experienceSheetLevel(each.build, sheet.level) !== each.at);
       if (off) {
         return {
           ok: false,
           issues: [
-            `${person.person}'s ${ruleset} build for level ${off.at} does not say level ${off.at} in its level fields.`,
+            `${person.person}'s ${ruleset} build for level ${off.at} does not set level ${off.at} in its level fields.`,
           ],
         };
       }
@@ -265,7 +271,7 @@ export function experienceCompanionsPromptText(game: GameWorld, people: Experien
     return `- ${name}${where}${role}`;
   });
   return [
-    'Companions this Experience offers. Only they may join the party: take one in with [party_change: character="Name" change="add"] once they agree to come, and let one go with change="remove".',
+    'Companions this Experience offers. Only these companions may join the party. When one agrees to come, add them with [party_change: character="Name" change="add"]. To remove one, use change="remove".',
     ...lines,
   ].join("\n");
 }

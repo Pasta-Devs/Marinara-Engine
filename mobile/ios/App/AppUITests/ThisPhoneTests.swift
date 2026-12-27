@@ -195,6 +195,7 @@ final class ThisPhoneTests: QCTestCase {
 
         try step("a tap on the start button leads to the Home of the phone's Engine") {
             startButton.tap()
+            passLanguageScreen()
             try waitFor("Home", timeout: 180) { named("Home").exists }
             skipTutorial()
             shot("this-phone-release-2-home")

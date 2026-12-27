@@ -241,6 +241,43 @@ for (const [how, endTour] of [
   });
 }
 
+test("the first question waits for an open window even with a slow first save", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/app-settings/ui", async (route) => {
+    if (route.request().method() === "PUT") await held;
+    await route.fulfill({ json: { value: "" } });
+  });
+  try {
+    await page.goto("/");
+    await page
+      .getByRole("dialog", { name: "Choose your language" })
+      .getByRole("button", { name: "Continue", exact: true })
+      .click();
+    await expect(page.locator(TOUR)).toBeVisible();
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      const off = useUIStore.subscribe((state: { hasCompletedOnboarding: boolean }) => {
+        if (state.hasCompletedOnboarding) {
+          off();
+          useUIStore.getState().openModal("create-character");
+        }
+      });
+    });
+    await skipTour(page);
+    const create = page.getByRole("dialog", { name: /Create character/i });
+    await expect(create).toBeVisible();
+    release();
+    await settingsArrived(page);
+    await expect(question(page)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(create).toHaveCount(0);
+    await expect(question(page)).toBeVisible();
+  } finally {
+    release();
+  }
+});
+
 test("the chat layout window waits until the question is answered", async ({ page, request }) => {
   const chat = await createChat(request, { name: "Waiting layout window", mode: "roleplay", metadata: {} });
   const layoutWindow = page.getByRole("dialog", { name: "Make this chat your own", exact: true });

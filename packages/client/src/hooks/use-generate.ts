@@ -1581,6 +1581,8 @@ export function useGenerate() {
         const swipeSpeaker = getIndividualGroupSwipeSpeaker(qc, params.chatId, params.regenerateMessageId);
         if (swipeSpeaker) setStreamingCharacterId(swipeSpeaker);
       }
+      // Read after this run's own clear above: thoughts cleared later stay cleared for this run.
+      const thinkingClears = useAgentStore.getState().thinkingClears;
       if (useUIStore.getState().debugMode) {
         console.warn("[Generate] Starting generation for chat:", params.chatId);
       }
@@ -2643,7 +2645,7 @@ export function useGenerate() {
               if (!debugMode) break;
               const agentCall = event.data as AgentCallDebugEvent;
               addDebugEntry({ phase: "agent_call", agentCall });
-              useAgentStore.getState().addAgentThinking(params.chatId, agentProcessingRunId, agentCall);
+              useAgentStore.getState().addAgentThinking(params.chatId, agentProcessingRunId, agentCall, thinkingClears);
               break;
             }
 
@@ -4298,6 +4300,8 @@ export function useGenerate() {
       }
       clearFailedAgentTypes(chatId);
       if (isActiveChat()) clearThoughtBubbles();
+      // As in generate: read after this run's own clear.
+      const thinkingClears = useAgentStore.getState().thinkingClears;
       let hasError = false;
       let imagePromptReviewRequested = false;
       let customLorebookBackfillEmpty = false;
@@ -4562,7 +4566,7 @@ export function useGenerate() {
               if (!useUIStore.getState().debugMode) break;
               const agentCall = event.data as AgentCallDebugEvent;
               addDebugEntry({ phase: "agent_call", agentCall });
-              useAgentStore.getState().addAgentThinking(chatId, agentProcessingRunId, agentCall);
+              useAgentStore.getState().addAgentThinking(chatId, agentProcessingRunId, agentCall, thinkingClears);
               break;
             }
             case "agent_progress": {

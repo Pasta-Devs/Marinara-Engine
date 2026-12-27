@@ -59,7 +59,7 @@ The launcher updates Marinara when you start it.
 1. Close Marinara Engine.
 2. Open it again from the desktop or Start Menu shortcut, or run `start.bat`.
 
-The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would land on a version older than your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
+The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would install a version too old to read your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
 
 To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Server & Updates → Check for Updates** still work.
 
@@ -265,7 +265,7 @@ Upgrading replaces the app code, not your data folder or the `marinara-data` vol
 
 The update steps are the same for a server that other devices or people use. After updating from 2.5.0 or older, check these points:
 
-- **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok pass to Marinara count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
+- **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok forward to Marinara count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Tailscale login bypass.** Direct connections to this computer's Tailscale address still skip the login. Other connections from `100.64.0.0/10` no longer skip it, and Tailscale Serve and Funnel visitors need a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Docker with a password or an allowlist.** With a login set (an app login or Basic Auth), the browser on the host computer is asked for it too. The same happens with `TRUSTED_AUTH_PROXY`, unless the proxy is the one that connects. With only `IP_ALLOWLIST` set, the host browser is refused unless you list the container's gateway, so use a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Chats and profiles moved to another install.** A chat log, settings profile or full profile no longer carries its **Discord Mirror**, **DeepLX URL**, **DeepL API Key** or **Intiface URL** to a different install. Enter them again there. Your own profiles, and a full profile restored on the same install, keep them.
@@ -275,7 +275,7 @@ The update steps are the same for a server that other devices or people use. Aft
 
 An older build cannot open data saved in a newer storage format. The storage format is a number for the way Marinara lays out your data on disk. It is separate from the version number and changes only when that layout changes. Version 2.5.4 uses storage format 13, and 2.5.3 cannot open it.
 
-The launcher skips an auto-update that would land on an incompatible version, and the in-app updater refuses to apply one. To go back to an older build:
+The launcher skips an auto-update that would install an incompatible version, and the in-app updater refuses to apply one. To go back to an older build:
 
 1. Stop Marinara.
 2. Restore a full backup made before you upgraded. See [Backing Up and Restoring Marinara](data/backup-and-restore.md).

@@ -172,9 +172,16 @@ export const TICKER = `window.qcTicker = (() => {
   };
 })(), true`;
 
+/** In an Engine's page, asked again until Home is there: a new install's language screen goes on in English. */
+export const PASS_LANGUAGE_SCREEN = `{
+  const screen = document.querySelector('[data-component="FirstStartLanguage"]');
+  const english = screen?.querySelector('input[value="en"]');
+  (english?.checked ? screen.querySelector("button") : english)?.click();
+}`;
+
 /**
  * In an Engine's page from its start: keeps every request's timing, and in `window.qcHome` when the client's Home was
- * drawn (its Home button and text are there, and two frames have gone by).
+ * drawn (its Home button and text are there, and two frames have gone by). A new install's language screen comes before.
  * @param {string} origin
  */
 export const homeWatch = (origin) => `(() => {
@@ -182,6 +189,7 @@ export const homeWatch = (origin) => `(() => {
   performance.setResourceTimingBufferSize(5000);
   window.qcHome = null;
   const look = () => {
+    ${PASS_LANGUAGE_SCREEN}
     const home = document.querySelector('[aria-label="Home"]');
     if (!home || (document.getElementById("root")?.innerText.trim().length ?? 0) <= 20) return setTimeout(look, 50);
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { window.qcHome = Date.now(); })));

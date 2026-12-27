@@ -78,7 +78,7 @@ const cases: RegressionCase[] = [
     name: "a narrated game's Game Master tells fights itself; classic and tactical prompts are what they were",
     run() {
       const narratedLine =
-        "- Combat style: narrated. There is no battle screen: tell every fight in your narration, from what the player writes they do, and decide the outcomes yourself.";
+        "- Combat style: narrated. There is no battle screen, so narrate every fight yourself: base it on the actions the player writes, and decide the outcomes yourself.";
       const tacticalLine =
         "- Combat style: tactical grid-battle. Battles resolve in a dedicated tactical UI (movement, terrain, forecasts); narrate the aftermath from the battle report and do not resolve the tactics yourself in prose.";
       const plain = styledSystemPrompt();
@@ -89,7 +89,7 @@ const cases: RegressionCase[] = [
 
       const tagStart = "- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. ";
       const screenTag =
-        "If you're planning to use [state: combat], this one ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI.";
+        "If you're planning to use [state: combat], this tag ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI.";
       const adjudication =
         "\n\nCOMBAT GM ADJUDICATION:\nCombat rounds are resolved by the combat UI. During ordinary combat narration, do not emit tactical combat commands or recalculate combat mechanics. If the player sends a special maneuver, follow the explicit instruction included in that user message.";
       const reminder = styledReminder();

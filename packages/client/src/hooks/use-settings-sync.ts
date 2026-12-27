@@ -23,6 +23,7 @@ import { api, requestTimeoutSignal } from "../lib/api-client";
 import { readStoredText, removeStoredValue, writeStoredText } from "../lib/stored-settings";
 import { translate } from "../localization/i18n";
 import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
+import { resolveFirstStartLanguage } from "../lib/first-start-language";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeComposerMenuPins } from "../lib/composer-menu-pins";
 import { normalizeMessageActionPins } from "../lib/message-action-pins";
@@ -179,12 +180,12 @@ function buildServerSettingsValue(settings: SyncedSettingsObject, updatedAt: num
 }
 
 /** Saves the settings value, or says so plainly when it is too large for the server instead of failing silently. */
-async function putServerSettingsValue(value: string): Promise<void> {
+async function putServerSettingsValue(value: string, signal?: AbortSignal): Promise<void> {
   if (value.length > MAX_APP_SETTINGS_VALUE_LENGTH) {
     toast.error(translate("settings.sync.tooLarge"), { id: SETTINGS_TOO_LARGE_TOAST_ID });
     throw new Error("Settings are larger than the server accepts");
   }
-  await api.put(SETTINGS_PATH, { value });
+  await api.put(SETTINGS_PATH, { value }, { signal });
 }
 
 function parseServerSettingsValue(value: string): {
@@ -332,6 +333,7 @@ export function useSettingsSync() {
     let pushTimer: ReturnType<typeof setTimeout> | null = null;
     let lastPushed = "";
     let pendingUpdatedAt: number | null = null;
+    let rewrite: AbortController | null = null;
 
     const serialize = () => serializeSettings(pickSyncedSettings(useUIStore.getState()));
 
@@ -345,11 +347,31 @@ export function useSettingsSync() {
       pendingUpdatedAt = null;
       writeLocalUpdatedAt(updatedAt);
       lastPushed = settingsFingerprint;
+      // This sends every setting. A start-up write still on its way must not land after it.
+      rewrite?.abort();
       putServerSettingsValue(buildServerSettingsValue(settings, updatedAt)).catch(() => {
         // Server unreachable — next change will retry. We keep `lastPushed`
         // as the failed payload so we only re-send when the user actually
         // changes something again.
       });
+    };
+
+    // The writes below are best-effort and not waited for: one that stalls must hold up neither the app's start nor the
+    // changes made meanwhile, which are pushed as always.
+    const rewriteServerSettings = (updatedAt: number) => {
+      const timeBefore = readLocalUpdatedAt();
+      rewrite = new AbortController();
+      putServerSettingsValue(
+        buildServerSettingsValue(pickSyncedSettings(useUIStore.getState()), updatedAt),
+        rewrite.signal,
+      )
+        .then(() => {
+          // A change made meanwhile has a newer time of its own.
+          if (readLocalUpdatedAt() === timeBefore) writeLocalUpdatedAt(updatedAt);
+        })
+        .catch(() => {
+          // This browser keeps the merged settings in memory, and the next change sends all of them.
+        });
     };
 
     const schedulePush = () => {
@@ -539,9 +561,16 @@ export function useSettingsSync() {
                 }
               }
 
+              // Set in the store as well, because newer settings of this browser are pushed from there.
+              const firstStartLanguage = resolveFirstStartLanguage(useUIStore.getState(), parsed.settings);
+              // A new browser goes by the server's answer, so a wrong one is corrected there too.
+              if (parsed.settings.firstStartLanguage !== firstStartLanguage) staleSyncedShape = true;
+              parsed.settings.firstStartLanguage = firstStartLanguage;
+              useUIStore.setState({ firstStartLanguage });
+
               // A tour that ended here before this answer came does not come back, which would also close the open chat
               // on a phone. Replay tutorial still opens it: that clears the mark in this store first. The server hears
-              // of it with the next change of a setting: a rewrite now would lose changes made while it is under way.
+              // of it with the next change of a setting.
               if (useUIStore.getState().hasCompletedOnboarding) parsed.settings.hasCompletedOnboarding = true;
 
               // The introduction moves on while this answer is on its way (#11696): its newer place stays.
@@ -583,16 +612,7 @@ export function useSettingsSync() {
                 // rewrite the merged complete profile with a real timestamp.
                 useUIStore.setState(mergeUndatedSyncedSettings(localSettings, parsed.settings));
                 lastPushed = serialize();
-                const rewriteUpdatedAt = Date.now();
-                try {
-                  await putServerSettingsValue(
-                    buildServerSettingsValue(pickSyncedSettings(useUIStore.getState()), rewriteUpdatedAt),
-                  );
-                  writeLocalUpdatedAt(rewriteUpdatedAt);
-                } catch {
-                  // Best-effort recovery. The in-memory merge still protects
-                  // server-present preferences for this session.
-                }
+                rewriteServerSettings(Date.now());
               } else if (localIsNewer) {
                 lastPushed = "";
                 pushNow();
@@ -606,18 +626,9 @@ export function useSettingsSync() {
                 lastPushed = serialize();
                 if (serverUpdatedAt !== null) writeLocalUpdatedAt(serverUpdatedAt);
                 if (hadLocalOnlySettings || hadMissingSyncedSettings || staleSyncedShape) {
-                  try {
-                    const rewriteUpdatedAt =
-                      hadMissingSyncedSettings || staleSyncedShape ? Date.now() : (serverUpdatedAt ?? Date.now());
-                    await putServerSettingsValue(
-                      buildServerSettingsValue(pickSyncedSettings(useUIStore.getState()), rewriteUpdatedAt),
-                    );
-                    writeLocalUpdatedAt(rewriteUpdatedAt);
-                  } catch {
-                    // Rewriting legacy/incomplete blobs is best-effort. This
-                    // browser still ignores removed keys and retains local
-                    // values for newly synced preferences.
-                  }
+                  rewriteServerSettings(
+                    hadMissingSyncedSettings || staleSyncedShape ? Date.now() : (serverUpdatedAt ?? Date.now()),
+                  );
                 }
               }
             }
@@ -629,18 +640,15 @@ export function useSettingsSync() {
         } else {
           // Server has no settings yet — seed it with whatever is in the local
           // store (either defaults or previously-localStorage-persisted values).
-          // A new install, then: it is asked about the introduction once the tour ends (#11696).
-          if (isNewInstall(localSettings)) useUIStore.setState({ aiIntroduction: freshIntroduction("new") });
+          useUIStore.setState({
+            firstStartLanguage: resolveFirstStartLanguage(useUIStore.getState(), null),
+            ...(isNewInstall(localSettings) ? { aiIntroduction: freshIntroduction("new") } : {}),
+          });
           const settings = pickSyncedSettings(useUIStore.getState());
           const updatedAt = localUpdatedAt ?? Date.now();
           writeLocalUpdatedAt(updatedAt);
-          const payload = serializeSettings(settings);
-          lastPushed = payload;
-          try {
-            await putServerSettingsValue(buildServerSettingsValue(settings, updatedAt));
-          } catch {
-            // Seed failed; leave `lastPushed` set so the next change triggers a retry.
-          }
+          lastPushed = serializeSettings(settings);
+          rewriteServerSettings(updatedAt);
         }
       } catch {
         // Server unreachable at startup — run with local state only.

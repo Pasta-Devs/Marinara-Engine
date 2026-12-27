@@ -246,9 +246,12 @@ try {
     const rmReminder = buildGmFormatReminder({ ...base, ruleset: rolemaster, playerDiceRollSubmitted: true });
     assert.match(
       rmReminder,
-      /rolls 1d100 open-ended \(96 or more rolls again and adds, 5 or less rolls again and takes it away\)/,
+      /rolls 1d100 open-ended \(a roll of 96 or more is rolled again and added, a roll of 5 or less is rolled again and subtracted\)/,
     );
-    assert.match(rmReminder, /unmodified="N" rolled that face before anything was added or rolled again \(66, 100\)/);
+    assert.match(
+      rmReminder,
+      /unmodified="N", the die showed N before any modifier or reroll \(this is marked for 66, 100\)/,
+    );
 
     const manifest = (minor: number) => ({
       schemaVersion: 2,

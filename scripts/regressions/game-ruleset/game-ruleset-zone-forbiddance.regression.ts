@@ -243,7 +243,7 @@ for (const [extra, why] of [
     { casterId: "cleric", entry: "Forbiddance", at: "between", kinds: ["Fiend", "Humanoid"] },
   ]);
   assert.match(stood.skipped.join(" "), /Forbiddance was given no damage type, so it deals radiant/);
-  assert.match(stood.skipped.join(" "), /cannot be set against "Humanoid"/);
+  assert.match(stood.skipped.join(" "), /can't be used against "Humanoid"/);
   const zone = rulesetCombatant(stood.state, "cleric")!.zones![0]!;
   assert.equal(zone.damageType, "radiant");
   assert.deepEqual(zone.strikesIs, { types: ["fiend"] });
@@ -303,5 +303,5 @@ refused(fiveE(ward({}, { forbids: { teleport: "out" } })), /teleport/);
 }
 
 console.log(
-  "Forbiddance: nobody teleports into its ward, within and out of it they may; it strikes the kinds named as it is cast (its own when none), in the damage type picked as a mode, cast or set up beforehand; gated at 1.753; a creature of 16 actions at 1.754.",
+  "Forbiddance: nobody can teleport into its ward, within and out of it they may; it strikes the kinds named as it is cast (its own when none), in the damage type picked as a mode, cast or set up beforehand; gated at 1.753; a creature of 16 actions at 1.754.",
 );

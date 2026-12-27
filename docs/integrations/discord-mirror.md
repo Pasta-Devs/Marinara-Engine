@@ -49,7 +49,7 @@ Marinara mirrors your messages and the AI replies as they are generated.
 
 - Regenerated replies and swipes are not mirrored again. A swipe is another answer kept on the same message. Only the first reply for each turn is sent.
 - Impersonated messages are not mirrored. Impersonate is the feature where the AI writes a message in your place.
-- A send that fails is not resent. A send Discord answers with a rate limit (429) is not resent either; see below. A failed send shows no error in the chat. Failures other than a rate limit are recorded on the server only.
+- Marinara does not resend a message that fails to send, including one that Discord rejects with a rate limit (429). See [Rate limiting](#rate-limiting). The chat shows no error for a failed message. Failures other than a rate limit are recorded on the server only.
 
 ## Rate limiting
 

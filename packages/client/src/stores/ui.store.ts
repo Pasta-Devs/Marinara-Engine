@@ -49,6 +49,7 @@ import {
 } from "../lib/panel-sort";
 import { DEFAULT_APP_LANGUAGE, type AppLanguage } from "../localization/locale-types";
 import { deferEditorLeave } from "../lib/editor-leave";
+import { readFirstStartLanguage, type FirstStartLanguage } from "../lib/first-start-language";
 import { OMNIBAR_ASIDE_DELAY_MS } from "../lib/omnibar-aside-text";
 import { stageLegacyFeatureModels } from "../lib/legacy-feature-models";
 import { markOmnibarOpenStart } from "../lib/omnibar-open-timing";
@@ -1501,6 +1502,8 @@ export interface UIState {
 
   // Onboarding
   hasCompletedOnboarding: boolean;
+  /** Whether the language screen before the tour is still due (lib/first-start-language.ts). */
+  firstStartLanguage: FirstStartLanguage;
   /** Chat modes whose first-chat help overlay has already been dismissed. */
   chatHelpSeenModes: ChatModeShortcut[];
   /** Removes the chat Help button and suppresses automatic help overlays. */
@@ -2009,6 +2012,7 @@ export interface UIState {
   setHasMigratedCustomThemesToServer: (v: boolean) => void;
   clearLegacyCustomThemes: () => void;
   setHasCompletedOnboarding: (v: boolean) => void;
+  finishFirstStartLanguage: () => void;
   markChatHelpSeen: (mode: ChatModeShortcut) => void;
   setChatHelpButtonHidden: (v: boolean) => void;
   dismissLinkApiBanner: () => void;
@@ -2446,6 +2450,7 @@ export function pickSyncedSettings(state: UIState) {
     convoGradient: state.convoGradient,
     weatherEffects: state.weatherEffects,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
+    firstStartLanguage: state.firstStartLanguage,
     chatHelpSeenModes: state.chatHelpSeenModes,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
     aiIntroduction: state.aiIntroduction,
@@ -3109,6 +3114,7 @@ export function pickPersistedUIState(current: UIState) {
     activeCustomTheme: state.activeCustomTheme,
     customThemes: state.customThemes,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
+    firstStartLanguage: state.firstStartLanguage,
     chatHelpSeenModes: state.chatHelpSeenModes,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
     aiIntroduction: state.aiIntroduction,
@@ -3536,6 +3542,7 @@ export const useUIStore = create<UIState>()(
         customThemes: [],
         hasMigratedCustomThemesToServer: false,
         hasCompletedOnboarding: false,
+        firstStartLanguage: "unknown",
         chatHelpSeenModes: [],
         chatHelpButtonHidden: false,
         aiIntroduction: null,
@@ -4748,7 +4755,10 @@ export const useUIStore = create<UIState>()(
         setImpersonateResult: (v) => set({ impersonateResult: v === "draft" ? "draft" : "post" }),
         setHasMigratedCustomThemesToServer: (v) => set({ hasMigratedCustomThemesToServer: v }),
         clearLegacyCustomThemes: () => set({ customThemes: [], activeCustomTheme: null }),
-        setHasCompletedOnboarding: (v) => set({ hasCompletedOnboarding: v }),
+        // A tour that has ended means the first start is over, also when its language screen never came.
+        setHasCompletedOnboarding: (v) =>
+          set({ hasCompletedOnboarding: v, ...(v && { firstStartLanguage: "done" as const }) }),
+        finishFirstStartLanguage: () => set({ firstStartLanguage: "done" }),
         markChatHelpSeen: (mode) =>
           set((state) => {
             const seenModes = state.chatHelpSeenModes ?? [];
@@ -5516,6 +5526,7 @@ export const useUIStore = create<UIState>()(
         return {
           ...currentState,
           ...persisted,
+          firstStartLanguage: readFirstStartLanguage(persistedState as object | null | undefined),
           characterPanelTagMode: persisted.characterPanelTagMode === "any" ? "any" : "all",
           lorebookPanelActiveTag: legacyLorebookTag,
           lorebookPanelIncludedTags:

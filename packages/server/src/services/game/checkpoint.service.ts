@@ -241,23 +241,23 @@ export function buildCheckpointWorldEditsRestore(
 
   const rawEdits = (captured as { edits?: unknown }).edits;
   const parsed = rawEdits == null ? null : worldEditsSchema.safeParse(rawEdits);
-  if (parsed && !parsed.success) return { patch: null, refusal: "the saved hand edits do not read" };
+  if (parsed && !parsed.success) return { patch: null, refusal: "the saved hand edits are not valid" };
   const edits = parsed?.success && !worldEditsEmpty(parsed.data) ? worldEditsVersioned(parsed.data) : undefined;
   // Nothing to put back: the chat already carries the captured layer. Then a load writes no world and
   // re-saves no snapshot for it, so the common rewind (the layer unchanged) costs nothing here.
   if (sameGameDataValue((storedWorld as { edits?: unknown }).edits, edits)) return nothing;
 
   const game = gameWorldFromMetadata(metadataAfterRestore);
-  if (!game) return { patch: null, refusal: "this game's world cannot be read" };
+  if (!game) return { patch: null, refusal: "this game's world could not be loaded" };
   if (edits) {
     const issues = [...worldEditIssues(game, edits), ...worldTownEditIssues(game, edits)];
-    if (issues.length) return { patch: null, refusal: issues[0] ?? "the saved hand edits do not fit this world" };
+    if (issues.length) return { patch: null, refusal: issues[0] ?? "the saved hand edits do not match this world" };
   }
   // The story is restored by the same load: check it against the world as these edits leave it, so a
   // corrupt capture cannot bring back a pair that no longer fits (that story would read as inactive).
   const restoredGame = { ...game, edits, world: compileGameWorld({ ...game, edits }) };
   if (metadataAfterRestore.gameStory != null && !gameStoryFromMetadata(metadataAfterRestore, restoredGame)) {
-    return { patch: null, refusal: "the game's story no longer fits the saved hand edits" };
+    return { patch: null, refusal: "the game's story no longer matches the saved hand edits" };
   }
 
   const { edits: _current, ...stored } = storedWorld as Record<string, unknown>;

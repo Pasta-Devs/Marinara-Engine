@@ -1126,12 +1126,12 @@ const spellbook = parsedOrThrow(
   assert.ok(built.sheet, "an invented caster fights with its sheet");
 
   // Read leniently: what the ruleset does not have is dropped by name, and said.
-  assert.match(said, /Hedge Hexer: its sheet says its health, so the numbers written beside it were not used\./);
-  assert.match(said, /Hedge Hexer: "luck" is not on this ruleset's sheet, so dropped\./);
+  assert.match(said, /Hedge Hexer: its sheet already sets its health, so the extra numbers given were not used\./);
+  assert.match(said, /Hedge Hexer: "luck" isn't on this ruleset's sheet, so it was dropped\./);
   assert.match(said, /Hedge Hexer: "expertise" is not offered for wis_save, so it was left at the ruleset's default\./);
   assert.match(
     said,
-    /Hedge Hexer: "Wall of Nothing" is in no catalog of this ruleset, so it does nothing in a fight\./,
+    /Hedge Hexer: "Wall of Nothing" isn\'t in any catalog of this ruleset, so it has no effect in a fight\./,
   );
   // A row named after a catalog entry IS that entry, under the entry's own name.
   const lance = built.actions.find((action) => action.label === "Ember Lance");
@@ -1141,7 +1141,10 @@ const spellbook = parsedOrThrow(
 
   // Held to its tier: health through the field it is read off, and the rest on the built combatant.
   assert.deepEqual(rulesetCombatHealth(spellbook, spellbook.combat!, built), { value: 67, max: 67, temp: 0 });
-  assert.match(said, /Health 200 was pulled into the 27 to 67 of CR 2 through its Hit point maximum, and is now 67\./);
+  assert.match(
+    said,
+    /Health 200 was adjusted to fit CR 2's range of 27 to 67 through its Hit point maximum, and is now 67\./,
+  );
   assert.equal(built.defense, tier.defense + 2);
   assert.match(said, /Defense 25 was lowered to 15\./);
   assert.equal(lance.toHit, tier.toHit + 2, "a spell attack is held like any other to-hit");
@@ -1154,7 +1157,7 @@ const spellbook = parsedOrThrow(
       ? (lance.use.perCostStep.count * (lance.use.perCostStep.sides + 1)) / 2 + lance.use.perCostStep.flat
       : 0);
   assert.ok(biggest <= tier.damagePerRound[1], `its best round averages ${biggest}`);
-  assert.match(said, /What a bigger payment buys was scaled down to fit the tier\./);
+  assert.match(said, /The extra effect from paying more was scaled down to fit the tier\./);
   assert.deepEqual(
     { count: lance.damage!.count, sides: lance.damage!.sides },
     { count: 2, sides: 6 },
@@ -1203,7 +1206,7 @@ const spellbook = parsedOrThrow(
     assert.ok(!counterer.adjustments.some((line) => /no reaction called/.test(line)), counterer.adjustments.join("; "));
   }
   // One whose sheet could never pay for it (a Cult Mage's sheet with no
-  // slots "held Counterspell, but could not pay for it"): cast as its own, once this fight, and not
+  // slots "had Counterspell ready, but couldn't pay for it"): cast as its own, once this fight, and not
   // left on its sheet as a spell it can only hold.
   {
     const slotless = started({
@@ -1290,7 +1293,7 @@ const spellbook = parsedOrThrow(
   });
   assert.match(
     roadFight.adjustments.join("\n"),
-    /Road Brute: Health 13 was pulled into the 3 to 8 of Stray trouble through its Toughness, and is now 8\./,
+    /Road Brute: Health 13 was adjusted to fit Stray trouble's range of 3 to 8 through its Toughness, and is now 8\./,
   );
 
   // Health that does not move one for one with its field (5e's health is
@@ -1418,7 +1421,7 @@ const spellbook = parsedOrThrow(
     assert.equal(max(held.sheet), 45, held.adjusted.join("; "));
     assert.match(
       held.adjusted.join("\n"),
-      /Health 28 was pulled into the 45 to 82 of CR 3 through its Hit points by hand, and is now 45\./,
+      /Health 28 was adjusted to fit CR 3's range of 45 to 82 through its Hit points by hand, and is now 45\./,
     );
     // Written with the method that never reads the typed number (a mage on
     // 5e's "Average" stayed at 38 below 45): the method goes back to the ruleset's default, and is said.
@@ -1428,7 +1431,7 @@ const spellbook = parsedOrThrow(
     assert.equal(heldAverage.sheet.fields.hp_mode, undefined);
     assert.match(
       heldAverage.adjusted.join("\n"),
-      /Health 28 was pulled into the 45 to 82 of CR 3 through its Hit points by hand with its Hit points method set back to the ruleset's default, and is now 45\./,
+      /Health 28 was adjusted to fit CR 3's range of 45 to 82 through its Hit points by hand with its Hit points method set back to the ruleset's default, and is now 45\./,
     );
     // A slight build on that method: setting the build back would land health too, but the build is the
     // creature's own and the method is what keeps the typed number out, so only the method goes back.
@@ -1604,7 +1607,7 @@ const spellbook = parsedOrThrow(
   assert.ok(stingerRound <= cr1.damagePerRound[1], `the dagger and its venom average ${stingerRound}`);
   assert.match(
     venomFight.adjustments.join("\n"),
-    /Road Stinger: The damage was scaled down until the best round averages/,
+    /Road Stinger: The damage was scaled down until its best round averages/,
   );
 
   // A health formula with no single field in it is left as written, and says so.
@@ -1624,7 +1627,7 @@ const spellbook = parsedOrThrow(
   }).rulesetFight!;
   assert.match(
     steppedFight.adjustments.join("\n"),
-    /Odd One: Health 3 is outside the 27 to 67 of CR 2, and it is not read off one field of the sheet, so it was left as written\./,
+    /Odd One: Health 3 is outside CR 2's range of 27 to 67, and it doesn't come from a single sheet field, so it was left as written\./,
   );
 
   // And the plain proposal is read and clamped exactly as before.
@@ -1674,7 +1677,7 @@ const spellbook = parsedOrThrow(
   const named = fightOf(sorcerer({}, [{ name: "Mending Touch" }, { name: "Spark Lash" }]));
   assert.match(
     named.adjustments.join("\n"),
-    /Road Caster: "Mending Touch" is not open to a sheet with Class Sorcerer in this ruleset, so dropped\./,
+    /Road Caster: "Mending Touch" isn\'t available to a sheet with Class Sorcerer in this ruleset, so it was dropped\./,
   );
   assert.ok(!spellsOf(named).includes("Mending Touch"));
   // A spell it names is one it has ready, without being told so.
@@ -1682,17 +1685,20 @@ const spellbook = parsedOrThrow(
   // A class the ruleset has never heard of holds it to nothing: what it names, it keeps (an "Orc War-Shaman" lost every spell it was written with).
   const invented = fightOf(sorcerer({ class: "Orc War-Shaman" }, [{ name: "Mending Touch" }, { name: "Spark Lash" }]));
   assert.ok(spellsOf(invented).includes("Mending Touch") && spellsOf(invented).includes("Spark Lash"));
-  assert.doesNotMatch(invented.adjustments.join("\n"), /not open to a sheet/);
+  assert.doesNotMatch(invented.adjustments.join("\n"), /available to a sheet/);
   // Nor does naming no class (laptop party A: a Cult Necromancer lost Chill Touch and Animate Dead).
   const classless = fightOf(sorcerer({ class: "" }, [{ name: "Spark Lash" }]));
-  assert.doesNotMatch(classless.adjustments.join("\n"), /not open to a sheet/);
+  assert.doesNotMatch(classless.adjustments.join("\n"), /available to a sheet/);
   assert.ok(spellsOf(classless).includes("Spark Lash"));
 
   // The choices it left open are filled: only with its class's spells, only what it can pay for.
   const veteran = { proficiency: "veteran", adjective: "disciplined" } as const;
   const filled = fightOf(sorcerer(), { tactics: veteran });
   const names = spellsOf(filled);
-  assert.match(filled.adjustments.join("\n"), /Road Caster: Filled in for a veteran, disciplined creature: /);
+  assert.match(
+    filled.adjustments.join("\n"),
+    /Road Caster: These entries were added for a veteran, disciplined creature: /,
+  );
   assert.equal(names.filter((name) => firstRung.includes(name)).length, 2, `two of its first rung: ${names}`);
   assert.ok(names.includes("Ember Lance"), "its one second-rung spell");
   assert.ok(names.includes("Frost Mote"), "and what it can cast at will");
@@ -1876,7 +1882,7 @@ const spellbook = parsedOrThrow(
   assert.deepEqual(dropped.sheet.lists.spells ?? [], []);
   assert.equal(dropped.sheet.lists.attacks?.length, 1, "a list the ruleset leaves open is untouched");
   assert.deepEqual(dropped.adjusted, [
-    '"Spark Lash", "Ember Lance" are not open to an invented opponent in this ruleset, so dropped.',
+    `"Spark Lash", "Ember Lance" aren't available to made-up opponents in this ruleset, so they were dropped.`,
   ]);
   assert.deepEqual(dropRulesetUninventedLists(spellbook, proposedSheet).adjusted, [], "an open list keeps its rows");
 
@@ -1919,7 +1925,7 @@ const spellbook = parsedOrThrow(
     );
     assert.ok(
       fight.adjustments.includes(
-        'Road Caster: "Spark Lash", "Mending Touch" are not open to an invented opponent in this ruleset, so dropped.',
+        `Road Caster: "Spark Lash", "Mending Touch" aren't available to made-up opponents in this ruleset, so they were dropped.`,
       ),
       fight.adjustments.join("; "),
     );
@@ -1957,7 +1963,7 @@ const spellbook = parsedOrThrow(
     );
     assert.ok(
       shut.adjustments.includes(
-        'Cult Mage: "Hex Counter" is not open to an invented opponent in this ruleset, so dropped.',
+        `Cult Mage: "Hex Counter" isn't available to made-up opponents in this ruleset, so it was dropped.`,
       ),
       shut.adjustments.join("; "),
     );
@@ -1989,7 +1995,7 @@ const spellbook = parsedOrThrow(
         `${label}: ${answered.adjustments.join("; ")}`,
       );
       assert.ok(
-        !answered.adjustments.some((line) => /not open to an invented opponent/.test(line)),
+        !answered.adjustments.some((line) => /available to made-up opponents/.test(line)),
         `${label}: ${answered.adjustments.join("; ")}`,
       );
     }
@@ -2117,7 +2123,7 @@ const spellbook = parsedOrThrow(
         const names = mage.actions.map((action) => action.label);
         assert.ok(names.includes("Jab") && !names.includes("Spark Lash") && !names.includes("Combo"), names.join(", "));
         assert.equal(
-          result.adjustments.filter((line) => line.includes('"Spark Lash"') && line.includes("not open")).length,
+          result.adjustments.filter((line) => line.includes('"Spark Lash"') && line.includes("available to")).length,
           1,
         );
       }
@@ -2126,12 +2132,12 @@ const spellbook = parsedOrThrow(
     const rankHints = [{ name: "Spark Lash (Rank 1)", spell: true }];
     const withoutSheet = sheetless(closed, rankHints, plainNumbers);
     assert.deepEqual(
-      withoutSheet.adjustments.filter((line) => line.includes("not open")),
-      ['Cult Mage: "Spark Lash (Rank 1)" is not open to an invented opponent in this ruleset, so dropped.'],
+      withoutSheet.adjustments.filter((line) => line.includes("available to")),
+      [`Cult Mage: "Spark Lash (Rank 1)" isn't available to made-up opponents in this ruleset, so it was dropped.`],
     );
     const withSheet = sheetless(closed, rankHints, ranked);
     assert.equal(
-      withSheet.adjustments.filter((line) => line.includes("not open")).length,
+      withSheet.adjustments.filter((line) => line.includes("available to")).length,
       1,
       withSheet.adjustments.join("; "),
     );
@@ -2150,11 +2156,11 @@ const spellbook = parsedOrThrow(
       assert.ok(names.includes("Jab"), names.join(", "));
       assert.ok(!names.some((name) => name.startsWith("Spark Lash") || name === "Combo"), names.join(", "));
       const dropped = proposal.actions.some((one) => one.name === "Spark Lash (Rank 1)")
-        ? '"Spark Lash", "Spark Lash (Rank 1)" are not open'
-        : '"Spark Lash" is not open';
+        ? '"Spark Lash", "Spark Lash (Rank 1)" aren\'t available to made-up opponents in this ruleset, so they were'
+        : '"Spark Lash" isn\'t available to made-up opponents in this ruleset, so it was';
       assert.deepEqual(
-        result.adjustments.filter((line) => line.includes("not open")),
-        [`Cult Mage: ${dropped} to an invented opponent in this ruleset, so dropped.`],
+        result.adjustments.filter((line) => line.includes("available to made-up opponents")),
+        [`Cult Mage: ${dropped} dropped.`],
       );
     }
   }
@@ -2168,7 +2174,7 @@ const spellbook = parsedOrThrow(
       const dropped = sheetless(closed, undefined, proposed);
       assert.ok(!who(dropped.encounter, "mage").actions.some((action) => action.label === lash.name));
       assert.equal(
-        dropped.adjustments.filter((line) => line.includes('"Spark Lash" is not open')).length,
+        dropped.adjustments.filter((line) => line.includes('"Spark Lash" isn\'t available')).length,
         1,
         dropped.adjustments.join("; "),
       );
@@ -2183,15 +2189,18 @@ const spellbook = parsedOrThrow(
       ]) {
         const armed = sheetless(closed, [weapon], proposed);
         assert.ok(who(armed.encounter, "mage").actions.some((action) => action.label === name));
-        assert.ok(!armed.adjustments.some((line) => line.includes("not open")), armed.adjustments.join("; "));
+        assert.ok(!armed.adjustments.some((line) => line.includes("available to")), armed.adjustments.join("; "));
         const mixed = sheetless(closed, [spell, weapon], proposed);
         assert.equal(who(mixed.encounter, "mage").actions.filter((action) => action.label === name).length, 1);
         assert.equal(
-          mixed.adjustments.filter((line) => line.includes("not open")).length,
+          mixed.adjustments.filter((line) => line.includes("available to")).length,
           1,
           mixed.adjustments.join("; "),
         );
-        assert.ok(!mixed.adjustments.some((line) => line.includes("breath or an area")), mixed.adjustments.join("; "));
+        assert.ok(
+          !mixed.adjustments.some((line) => line.includes("breath or area attack")),
+          mixed.adjustments.join("; "),
+        );
       }
       const boss = sheetless(
         closed,
@@ -2233,7 +2242,7 @@ const spellbook = parsedOrThrow(
     assert.ok(who(hinted.encounter, "mage").actions.some((action) => action.label === crossbow.name));
     const ambiguous = sheetless(bolts, undefined, numeric);
     assert.ok(!who(ambiguous.encounter, "mage").actions.some((action) => action.label === crossbow.name));
-    assert.ok(ambiguous.adjustments.some((line) => line.includes('"Bolt (Crossbow)" is not open')));
+    assert.ok(ambiguous.adjustments.some((line) => line.includes('"Bolt (Crossbow)" isn\'t available')));
   }
 
   // A failed parse and an action removed by budget validation both need a usable tier strike.
@@ -2247,7 +2256,7 @@ const spellbook = parsedOrThrow(
       const result = sheetless(closed, attacks, proposed);
       const names = who(result.encounter, "mage").actions.map((action) => action.label);
       assert.ok(names.includes("Jab") && !names.includes(lash.name), names.join(", "));
-      assert.ok(result.adjustments.some((line) => line.includes('"Spark Lash" is not open')));
+      assert.ok(result.adjustments.some((line) => line.includes('"Spark Lash" isn\'t available')));
       assert.equal(
         result.adjustments.filter((line) => line.includes("could not be read")).length,
         "actions" in proposed ? 0 : 1,
@@ -2579,7 +2588,7 @@ const spellbook = parsedOrThrow(
     assert.ok(!named.adjustments.some((line) => /given a sheet/.test(line)), named.adjustments.join("; "));
     assert.ok(
       named.adjustments.includes(
-        'Cult Mage: "Spark Lash" is not open to an invented opponent in this ruleset, so dropped.',
+        `Cult Mage: "Spark Lash" isn't available to made-up opponents in this ruleset, so it was dropped.`,
       ),
       named.adjustments.join("; "),
     );
@@ -2596,7 +2605,7 @@ const spellbook = parsedOrThrow(
       proposed,
     );
     assert.ok(
-      !twice.adjustments.some((line) => /not open to an invented opponent/.test(line)),
+      !twice.adjustments.some((line) => /available to made-up opponents/.test(line)),
       twice.adjustments.join("; "),
     );
     assert.ok(
@@ -2763,7 +2772,7 @@ const spellbook = parsedOrThrow(
       const lists = { spells: [{ name: "Swift" }], ...(open ? { features: [{ name: "Swift" }] } : {}) };
       const result = sheetless(swift, undefined, { tier: "cr_1", sheet: { lists } });
       const mage = who(result.encounter, "mage");
-      assert.ok(result.adjustments.some((line) => line.includes('"Swift" is not open')));
+      assert.ok(result.adjustments.some((line) => line.includes('"Swift" isn\'t available')));
       assert.deepEqual(mage.sheet!.build.lists.features?.map((row) => row._catalog) ?? [], open ? ["gifts/swift"] : []);
       assert.equal(mage.initiativeMode, open ? "advantage" : undefined);
     }
@@ -2911,7 +2920,7 @@ const spellbook = parsedOrThrow(
   ]);
   assert.ok(
     plain.adjustments.some((line) =>
-      /Ash Mage: "Ember Lance" is beyond what this sheet can pay for, so dropped\./.test(line),
+      /Ash Mage: "Ember Lance" costs more than this sheet can pay for, so it was dropped\./.test(line),
     ),
     plain.adjustments.join("; "),
   );
@@ -2932,7 +2941,7 @@ const spellbook = parsedOrThrow(
     ["Frost Mote", "Spark Lash", "Kindle Heart"],
   );
   assert.deepEqual(two.adjusted, [
-    '"Warding Word", "Binding Glare", "Hex Counter" went: an invented caster keeps 2 of what it pays for out of its pools.',
+    'Removed "Warding Word", "Binding Glare", "Hex Counter": a made-up caster keeps only 2 of the abilities it pays for from its pools.',
   ]);
   // Spread over its slots from the biggest down, not the first ones written (a wizard 5 kept six 1st and 2nd level spells, and Fireball went).
   const higher = started({
@@ -2969,7 +2978,7 @@ const spellbook = parsedOrThrow(
     const bare = { ...sheet, abilities: {} };
     const raised = raiseRulesetSheetAbilities(spellbook, bare, tier);
     assert.ok((raised.sheet.abilities.cha ?? 0) > 10, JSON.stringify(raised));
-    assert.match(raised.adjusted[0] ?? "", /^Charisma was set to \d+, as no scores were written\.$/);
+    assert.match(raised.adjusted[0] ?? "", /^Charisma was set to \d+ because no scores were given\.$/);
     const written = { ...sheet, abilities: { cha: 8 } };
     assert.equal(raiseRulesetSheetAbilities(spellbook, written, tier).sheet, written);
   }
@@ -2994,12 +3003,10 @@ const spellbook = parsedOrThrow(
     }).rulesetFight!;
     assert.ok(spellsOf(slotless, "mage").includes("Ember Lance"), spellsOf(slotless, "mage").join(", "));
     assert.ok(
-      slotless.adjustments.some((line) =>
-        /was set to 1, so its spells have the pools they are paid out of\./.test(line),
-      ),
+      slotless.adjustments.some((line) => /was set to 1 so its spells have pools to pay from\./.test(line)),
       slotless.adjustments.join("; "),
     );
-    assert.ok(!slotless.adjustments.some((line) => /beyond what this sheet can pay for/.test(line)));
+    assert.ok(!slotless.adjustments.some((line) => /more than this sheet can pay for/.test(line)));
     // One sent with some slots is its own and untouched.
     assert.equal(raiseRulesetCasterPools(spellbook, sheet, fightCatalogs(spellbook)).sheet, sheet);
     // An entry that sets the field (a class) is taken whole where the sheet names it, its other
@@ -3012,7 +3019,7 @@ const spellbook = parsedOrThrow(
       ],
     } as never;
     const named = raiseRulesetCasterPools(spellbook, { ...sheet, fields: { class: "Sorcerer", level: 3 } }, classes);
-    assert.deepEqual(named.adjusted, ["Made a Sorcerer 1, so its spells have the pools they are paid out of."]);
+    assert.deepEqual(named.adjusted, ["Added Sorcerer 1 so its spells have pools to pay from."]);
     assert.equal(named.sheet.fields.spellcasting_ability, "cha");
     assert.equal(named.sheet.fields.slots_max_2, 1);
     assert.equal(named.sheet.fields.class, "Sorcerer", "what it wrote stays");
@@ -3064,7 +3071,7 @@ const spellbook = parsedOrThrow(
     const said = sheetless.adjustments.join("; ");
     assert.match(said, /Ash Mage was given a sheet for Kindle Heart, Spark Lash \(Twin\), at /);
     assert.match(said, /Ash Mage: this ruleset has no entry called "Moon Dance", so it was not given\./);
-    assert.match(said, /so its spells have the pools they are paid out of\./);
+    assert.match(said, /so its spells have pools to pay from\./);
     // Written with numbers and no sheet, its spells beside them, it is given that sheet and keeps
     // its numbers; a boss's spell priced out of its points is a Cantrip bought with them (a legendary Archmage with Ray of Frost and Chill Touch at a cost of 1 only swung
     // its staff).
@@ -3145,7 +3152,7 @@ const spellbook = parsedOrThrow(
     const unpricedLines = unpriced.adjustments.join("; ");
     assert.match(
       unpricedLines,
-      /Archmage Veyl had nothing priced out of its points, so it buys its own actions with them\./,
+      /Archmage Veyl had nothing to spend its points on, so it uses them to buy its own actions\./,
     );
     // Said as it is left after the hold (Disrupt Life was listed, then taken).
     assert.match(unpricedLines, /Archmage Veyl may spend 2 points between turns on Cantrip, Move, Staff\./);
@@ -3154,7 +3161,7 @@ const spellbook = parsedOrThrow(
     // (a CR 3 Archlich's Disrupt Life wiped four rested heroes).
     assert.match(
       unpricedLines,
-      /Archmage Veyl: Staff, bought with its points, was scaled down so its turn and its points together stay inside the 13 of CR 3\./,
+      /Archmage Veyl: Staff, a legendary action, was scaled down so its turn and its legendary actions together stay within CR 3\'s maximum of 13./,
     );
     assert.deepEqual(
       who(unpriced.encounter, "veyl")
@@ -3191,7 +3198,7 @@ const spellbook = parsedOrThrow(
     assert.doesNotMatch(gazeSaid, /no entry called "Watchful strike"/);
     // Bought with its points, and held to its tier's round.
     assert.match(gazeSaid, /Archmage Veyl may spend 2 points between turns on Watchful strike\./);
-    assert.match(gazeSaid, /Archmage Veyl: Watchful strike, bought with its points, was scaled down/);
+    assert.match(gazeSaid, /Archmage Veyl: Watchful strike, a legendary action, was scaled down/);
     // A spell priced above 1 is still only a Cantrip, never a spell of a slot cast between turns
     // (Finger of Death and upcast Fireballs as legendary actions).
     const dearCaster = started({
@@ -3249,7 +3256,7 @@ const spellbook = parsedOrThrow(
     const said = sentinel.adjustments.join("; ");
     assert.match(
       said,
-      /Hollow Sentinel Varn had nothing priced out of its points, so it has the legendary actions of the Hollow Sentinel\./,
+      /Hollow Sentinel Varn had nothing to spend its points on, so it uses the Hollow Sentinel\'s legendary actions./,
     );
     assert.match(said, /Hollow Sentinel Varn may spend 2 points between turns on Watchful strike\./);
     assert.equal(varn.actions.find((one) => one.label === "Watchful strike")?.signature?.cost, 1, said);
@@ -3275,7 +3282,7 @@ const spellbook = parsedOrThrow(
     // Held to the most a creature of CR 3 has (balance is strict).
     assert.match(
       knightSaid,
-      /Varkas the Wyvern-Knight may have at most 2 legendary points at CR 3, what this ruleset's creatures of that tier have, so it was given 2, not 3\./,
+      /Varkas the Wyvern-Knight can have at most 2 legendary points at CR 3, like this ruleset's other creatures of that tier, so it got 2 instead of 3\./,
     );
     assert.match(
       knightSaid,
@@ -3312,7 +3319,7 @@ const spellbook = parsedOrThrow(
     // with them (a bestiary ogre marked boss fought with none).
     const ogreFight = fight({ id: "ogre", name: "Toll Ogre", creature: "Toll Sergeant", boss: true, points: 2 });
     const ogreSaid = ogreFight.adjustments.join("; ");
-    assert.match(ogreSaid, /Toll Ogre had nothing priced out of its points, so it buys its own actions with them\./);
+    assert.match(ogreSaid, /Toll Ogre had nothing to spend its points on, so it uses them to buy its own actions\./);
     assert.ok(
       who(ogreFight.encounter, "ogre").actions.some((one) => one.signature),
       ogreSaid,
@@ -3322,7 +3329,7 @@ const spellbook = parsedOrThrow(
     const houndSaid = houndFight.adjustments.join("; ");
     assert.match(
       houndSaid,
-      /Cinder Hound has no legendary actions at CR 1: no creature of this ruleset that low has any\./,
+      /Cinder Hound has no legendary actions at CR 1, because no creature this low in this ruleset has any\./,
     );
     assert.doesNotMatch(houndSaid, /Cinder Hound may spend/);
     const hound = who(houndFight.encounter, "hound");
@@ -3406,7 +3413,10 @@ const spellbook = parsedOrThrow(
     ];
     const cr3 = fiveE.combat!.threat!.tiers.find((one) => one.id === "cr_3")!;
     const rotSaid = holdRulesetLegendary(fiveE, rot, cr3).join("; ");
-    assert.match(rotSaid, /Disrupt Life(, bought with its points, was scaled down| went from what its points buy)/);
+    assert.match(
+      rotSaid,
+      /(Disrupt Life, a legendary action, was scaled down|Removed Disrupt Life from its legendary actions)/,
+    );
     const disrupt = rot.actions.find((one) => one.id === "legendary_disrupt_life");
     if (disrupt) assert.ok(rulesetAverageAmount(disrupt.damage!) * 2 <= cr3.damagePerRound[1], rotSaid);
   }
@@ -3444,7 +3454,7 @@ const spellbook = parsedOrThrow(
     );
     assert.ok(
       fight.adjustments.some((line) =>
-        /Pyromancer: The damage was scaled down until the best round averages/.test(line),
+        /Pyromancer: The damage was scaled down until its best round averages/.test(line),
       ),
       fight.adjustments.join("; "),
     );
@@ -3468,7 +3478,7 @@ const spellbook = parsedOrThrow(
     assert.deepEqual(spellsOf(small, "adept"), ["Frost Mote", "Kindle Heart"], small.adjustments.join("; "));
     assert.ok(
       small.adjustments.some((line) =>
-        /Hedge Adept: Spark Lash \(7\) went: more damage on its own than CR 1\/4 deals in a round \(5 at most\)\./.test(
+        /Hedge Adept: Removed Spark Lash \(7\): it deals more damage alone than a CR 1\/4 creature deals in a round \(5 at most\)\./.test(
           line,
         ),
       ),
@@ -3485,7 +3495,7 @@ const spellbook = parsedOrThrow(
     ],
   }).rulesetFight!;
   assert.equal(spellsOf(legend, "arch").length, 6);
-  assert.ok(!legend.adjustments.some((line) => /an invented caster keeps/.test(line)));
+  assert.ok(!legend.adjustments.some((line) => /a made-up caster keeps/.test(line)));
 }
 
 // ── Capability API 1.34 ──

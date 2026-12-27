@@ -468,7 +468,7 @@ const reminder = buildGmFormatReminder({ hasSceneModel: false, turnNumber: 1 } a
 >[0]);
 assert.match(
   reminder,
-  /- roll_dice is a real die you can throw\. Call it/,
+  /- roll_dice is a tool that rolls real dice\. Call it/,
   "every game turn's format reminder must teach the GM to call the dice tool",
 );
 assert.match(reminder, /Never invent a die result/i, "the prompt must forbid inventing the number");

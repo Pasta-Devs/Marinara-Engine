@@ -119,7 +119,7 @@ export async function pinRoleplayRuleset(
     return {
       ok: false,
       status: 409,
-      error: "Only a Roleplay chat pins a ruleset here; a game chooses its ruleset at setup.",
+      error: "Only Roleplay chats can pin a ruleset here. A game chooses its ruleset during setup.",
       code: "not_roleplay",
     };
   }
@@ -128,7 +128,7 @@ export async function pinRoleplayRuleset(
     return {
       ok: false,
       status: 409,
-      error: "A multiplayer room cannot play by a ruleset.",
+      error: "Multiplayer rooms cannot use a ruleset.",
       code: "multiplayer_not_supported",
     };
   }
@@ -143,7 +143,7 @@ export async function pinRoleplayRuleset(
     return {
       ok: false,
       status: 400,
-      error: "Imported rulesets are turned off in Settings, so a chat cannot start on one.",
+      error: "Imported rulesets are turned off in Settings, so a chat cannot start using one.",
       code: "ruleset_imports_disabled",
     };
   }

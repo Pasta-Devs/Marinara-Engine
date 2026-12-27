@@ -17,7 +17,7 @@ export const EXPERIENCE_OVERLAY_MAX = Object.freeze({ entries: 1000, rules: 256,
 /** The catalog an overlay's `creatures` go into. */
 export const EXPERIENCE_OVERLAY_BESTIARY = "creatures";
 
-const catalogId = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/u, "A catalog is named by its id");
+const catalogId = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/u, "A catalog must be referred to by its id");
 const objects = (max: number) => z.array(z.record(z.string(), z.unknown())).max(max).optional();
 
 export const experienceRulesetOverlaySchema = z
@@ -41,7 +41,9 @@ export const experienceRulesetOverlaySchema = z
       .array(
         z
           .object({
-            item: z.string().regex(/^[a-z][a-z0-9_]{0,39}\/[^/\s]{1,120}$/u, "An item is named catalog/entry"),
+            item: z
+              .string()
+              .regex(/^[a-z][a-z0-9_]{0,39}\/[^/\s]{1,120}$/u, "An item must be written as catalog/entry"),
             flag: z.string().regex(/^[a-z0-9_-]{1,40}$/u, "A story flag's id"),
             add: z.number().finite(),
             atLeast: z.number().finite().optional(),
@@ -54,7 +56,7 @@ export const experienceRulesetOverlaySchema = z
     catalogs: z
       .record(catalogId, z.array(z.record(z.string(), z.unknown())).max(EXPERIENCE_OVERLAY_MAX.entries))
       .refine((catalogs) => Object.keys(catalogs).length <= EXPERIENCE_OVERLAY_MAX.catalogs, {
-        message: `An overlay adds to ${EXPERIENCE_OVERLAY_MAX.catalogs} catalogs at most`,
+        message: `An overlay can add to at most ${EXPERIENCE_OVERLAY_MAX.catalogs} catalogs`,
       })
       .optional(),
   })
@@ -139,11 +141,11 @@ export function applyExperienceRulesetOverlay(
   ) => {
     if (!rules?.length) return;
     if (!owner) {
-      issues.push(`${what}: the ruleset has none to add to.`);
+      issues.push(`${what}: the ruleset has nothing there to add to.`);
       return;
     }
     const base: unknown[] = Array.isArray(owner[key]) ? owner[key] : [];
-    for (const twice of sameIds(base, rules, id)) issues.push(`${what}: "${twice}" is the ruleset's already.`);
+    for (const twice of sameIds(base, rules, id)) issues.push(`${what}: "${twice}" is already in the ruleset.`);
     owner[key] = [...base, ...structuredClone(rules)];
   };
   add(overlay.conditions, merged.combat, "conditions", "condition", "conditions");
@@ -183,7 +185,7 @@ export function applyExperienceRulesetOverlay(
     const header = done.catalogs?.find((each) => each.id === catalog);
     const own = header?.entries ?? [...(fileEntryIds?.get(catalog) ?? [])].map((id) => ({ id }));
     const twice = sameIds([...own, ...(catalogs[catalog] ?? [])], file.entries, "id");
-    if (twice.length) return { ok: false, issues: twice.map((id) => `${catalog}: "${id}" is taken already.`) };
+    if (twice.length) return { ok: false, issues: twice.map((id) => `${catalog}: "${id}" is already taken.`) };
     catalogs[catalog] = [...(catalogs[catalog] ?? []), ...file.entries];
   }
   // A story cost is for an item of one of its catalogs, once each (1.359). The item itself is looked
@@ -195,7 +197,7 @@ export function applyExperienceRulesetOverlay(
     const entry = use.item.slice(slash + 1);
     const header = done.catalogs?.find((each) => each.id === catalog);
     if (!header && !catalogs[catalog]) {
-      return { ok: false, issues: [`storyUses: "${use.item}" is in no catalog of the ruleset.`] };
+      return { ok: false, issues: [`storyUses: "${use.item}" is not in any catalog of the ruleset.`] };
     }
     const fileIds = header && !header.entries ? fileEntryIds?.get(catalog) : undefined;
     const known =
@@ -205,9 +207,9 @@ export function applyExperienceRulesetOverlay(
     // A file whose ids were not read cannot be looked in; that use is taken on trust.
     const unread = !!header && !header.entries && !fileIds;
     if (!known && !unread) {
-      return { ok: false, issues: [`storyUses: "${use.item}" is no entry of its catalog.`] };
+      return { ok: false, issues: [`storyUses: "${use.item}" is not an entry in its catalog.`] };
     }
-    if (uses.has(use.item)) return { ok: false, issues: [`storyUses: "${use.item}" is named twice.`] };
+    if (uses.has(use.item)) return { ok: false, issues: [`storyUses: "${use.item}" is listed twice.`] };
     uses.set(use.item, use);
   }
   overlayEntries.set(done, catalogs);
