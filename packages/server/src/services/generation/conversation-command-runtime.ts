@@ -314,7 +314,6 @@ export async function buildConversationCommandsReminder(args: {
     for (const id of characterIds) memoryTargetCharIds.add(id);
   }
 
-  // Resolve memory target names
   const memoryTargetNames: string[] = [];
   for (const tid of memoryTargetCharIds) {
     const tRow = await args.chars.getById(tid);

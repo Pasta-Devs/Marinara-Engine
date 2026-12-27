@@ -1972,7 +1972,6 @@ export abstract class FileTableStore {
     }
     if (deleted.length === 0) return;
     const parentTable = meta.name as FileBackedTable;
-    // applySetNullRelations
     for (const relation of SET_NULL_RELATIONS) {
       if (relation.parent !== parentTable) continue;
       const child = getMeta(relation.child).name;

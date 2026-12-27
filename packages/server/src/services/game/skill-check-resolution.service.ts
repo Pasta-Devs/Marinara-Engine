@@ -387,7 +387,7 @@ function setupPutsPlayerCardFirst(meta: Record<string, unknown>): boolean {
   // that companion is kept in the party after leaving it. The party list stands in for the setup only
   // for metadata the setup did not write, if any (a ruleset pinned by a hand-made metadata PATCH): the
   // Engine pins a ruleset (`gameRuleset`) only at setup, in the same update that keeps the setup, and
-  // setups were kept (2026-07) before a ruleset could be chosen at creation (2026-09). There, once a
+  // setups were kept before a ruleset could be chosen at creation. There, once a
   // companion is recruited, the first card is only a stand-in again and the player is counted away. And
   // a setup that made no card leaves a later recruit first, kept in the party after leaving it. The
   // upgrade is to mark the player's own card as setup makes it, and seed the roster with that.
@@ -552,10 +552,9 @@ export async function loadSkillCheckModifierContext(
           ...ruleset,
           ...(away?.size ? { away } : {}),
           // Nothing said which card is the player's, so the first card is only a stand-in for a check
-          // that names nobody (Dorra's Stealth was rolled for Pip's sneak).
+          // that names nobody.
           // Nor in a shared room, where the chat's persona is the host's and a check that names nobody
-          // may be any player's (the guest's Deception rolled with
-          // the host's Charisma).
+          // may be any player's.
           ...(byPosition || currentRoomGeneration() ? { playerByPosition: true } : {}),
         },
       };
@@ -948,9 +947,8 @@ export function rulesetCheckTargetFor(
   return found && named ? { ...found, purpose: named } : found;
 }
 
-/** A tool, kit or set the sheet does not name, rolled with no `with=`: the roller's best ability
- *  (three leatherworking checks named Dexterity in the action, never
- *  in the tag, and rolled +0). The Game Master's `with=` still decides when it writes one. */
+/** A tool, kit or set the sheet does not name, rolled with no `with=`: the roller's best ability. The Game
+ *  Master's `with=` still decides when it writes one. */
 function rulesetToolCheckTarget(
   ruleset: SkillCheckRulesetContext,
   skill: string,
@@ -1738,13 +1736,11 @@ function lastCheckTagEnd(text: string): number {
 }
 
 /**
- * Who rolls a check that names nobody, in a game where no card is the player's own. With no persona the first card stood in for the player, and Dorra's +1 Stealth was
- * rolled for the sneak the narration gave Pip (+8). So: the party member the narration names last
- * before the tag, since the check before it; else the one it names first after the tag, up to the
- * paragraph's end. Undefined when the narration names nobody (picking
- * someone there rolled for a hero the story never sent; `rulesetCheckRollerRefused` refuses it), and
- * wherever the player has a card of their own or there is one card to roll for: there the check is
- * the player's, as it always was.
+ * When a check names nobody and the player has no card of their own, use the last party member
+ * named between the previous check and this tag. If none appears there, look for the first name
+ * after the tag up to the next check or paragraph break. If both searches fail, return undefined
+ * so `rulesetCheckRollerRefused` can refuse the roll. When the player has their own card or there
+ * is only one card, return undefined to leave the check with the player.
  */
 export function inferRulesetCheckWho(
   ruleset: SkillCheckRulesetContext,
@@ -2597,9 +2593,8 @@ export async function resolveSkillCheckTagsInContent(
   const claims = new Map<number, boolean>();
   let corrected = 0;
   /** The record the Engine writes, and where its outcome is not the one the model wrote and narrated,
-   *  a line saying so right after it (a check re-rolled for a wrong
-   *  modifier came out 22, a success, and the reply still told it as the failure the model had
-   *  written). The narration is the model's and is not rewritten; the record and this line are the
+   *  a line saying so right after it. The narration is the model's and is not rewritten; the record and this
+   *  line are the
    *  Engine's, and the next turn reads both. */
   const withCorrection = (entry: { start: number; end: number }, result: SkillCheckResult, record: string) => {
     const claimed = claims.get(entry.start);
