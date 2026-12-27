@@ -3127,7 +3127,6 @@ export function BotBrowserView() {
                 </Button>
               </div>
 
-              {/* Filters panel */}
               {showFiltersPanel && (
                 <div className="mari-chrome-selection-bar flex flex-wrap gap-6 px-4 py-3">
                   {(provider.features.length > 0 || provider.extraToggles.length > 0) && (
@@ -3542,7 +3541,6 @@ export function BotBrowserView() {
         onClose={() => setSplitSummaryOpen(false)}
       />
 
-      {/* Login Modal */}
       {showLoginModal && (
         <LoginModal
           sourceId={sourceId}

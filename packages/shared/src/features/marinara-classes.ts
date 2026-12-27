@@ -2381,7 +2381,7 @@ export function awardMarinaraXp(
     if (levelUps.length) levelUps[levelUps.length - 1]!.gains = gains;
     else levelUps.push({ level: next.level, gains, classOnly: true });
   }
-  // The pools as the sheet shows them (playtest 22: "HP +1" was shown while the sheet's HP rose by 2).
+  // Report HP and MP gains from the same before and after values the sheet displays.
   const poolsAfter = pools(next.stats, next.level);
   const grew = {
     ...(poolsAfter.hp !== poolsBefore.hp ? { hp: poolsAfter.hp - poolsBefore.hp } : {}),

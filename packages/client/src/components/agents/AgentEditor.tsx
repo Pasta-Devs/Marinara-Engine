@@ -3037,7 +3037,6 @@ export function AgentEditor() {
           <>
             <EditorSaveFailedBanner state={saveState} message={saveError} />
 
-            {/* Unsaved warning */}
             {showUnsavedWarning && (
               <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
                 <span>{localizeUi("ui.agents.agenteditor.youHaveUnsavedChanges")}</span>

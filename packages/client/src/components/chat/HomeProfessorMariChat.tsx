@@ -300,7 +300,7 @@ type HomeProfessorMariChatProps = {
    * the newest thread for that context, starts one, or asks when another thread was just in use.
    */
   arrivalThread?: MariThreadContext | null;
-  /** Runs the arrival cards only the omnibar can (back to its settings search, K5's Undo). */
+  /** Runs the arrival cards only the omnibar can (back to its settings search, Undo). */
   onArrivalAction?: (action: MariArrivalAction) => void;
   /** The handoff an arrival Fix card sends with; the only arrival path that carries the error text. */
   arrivalFixContext?: ProfessorMariAskContext | null;
@@ -1008,7 +1008,7 @@ export function HomeProfessorMariChat({
 
   // Direct prop channel (e.g. the omnibar Mari pane) — avoids the global open
   // event so a co-mounted Home instance never steals the handoff context.
-  // Read when the history load lands, not when it starts: M9's arrival context can come in a commit
+  // Read when the history load lands, not when it starts: the arrival context can come in a commit
   // after this pane mounted, and the load must not then restore an older focus over it.
   const initialAskContextRef = useRef(initialAskContext);
   // Companion mode keeps her open while the user switches or closes the editor beside her, so the

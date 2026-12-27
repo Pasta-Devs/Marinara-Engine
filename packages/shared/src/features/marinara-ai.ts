@@ -1009,7 +1009,7 @@ export function chooseMarinaraAction(
     stays?: (option: MarinaraOption, target: MarinaraFighter) => number;
     ranked?: (ranking: Array<RankedCombatCandidate<MarinaraChoice>>) => void;
     /** Told how the pick was weighed (best first; the first is the pick), without changing it: the
-     *  Debug log's reasons (every playtest runs with the AI's reasons). */
+     *  Debug log's reasons. */
     explain?: (ranking: Array<RankedCombatCandidate<MarinaraChoice>>) => void;
   } = {},
 ): MarinaraChoice {

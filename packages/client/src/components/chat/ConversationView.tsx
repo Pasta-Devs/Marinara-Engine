@@ -98,7 +98,7 @@ interface ConversationViewProps {
   failedReplyMessageId?: string | null;
   failedReplyReason?: string;
   onRetryFailedReply?: () => void;
-  /** R2: the reply that gets the checkup's quiet line, and the line itself. */
+  /** The reply that gets the checkup's quiet line, and the line itself. */
   replyCheckupMessageId?: string | null;
   replyCheckup?: ReactNode;
   onSetActiveSwipe: (messageId: string, index: number) => void;

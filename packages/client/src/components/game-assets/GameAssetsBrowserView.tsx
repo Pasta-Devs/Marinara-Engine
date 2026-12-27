@@ -712,7 +712,6 @@ export function GameAssetsBrowserView({
 
   return (
     <div className={cn("flex h-full flex-col", embedded ? "bg-transparent" : "bg-[var(--background)]")}>
-      {/* Toolbar */}
       <Toolbar
         breadcrumb={breadcrumb}
         search={search}
@@ -1087,10 +1086,8 @@ export function GameAssetsBrowserView({
         />
       )}
 
-      {/* Image preview */}
       {previewImage && <ImagePreviewModal node={previewImage} onClose={() => setPreviewImage(null)} />}
 
-      {/* Audio preview */}
       {previewAudio && (
         <AudioPlayerModal path={previewAudio.path} name={previewAudio.name} onClose={() => setPreviewAudio(null)} />
       )}
@@ -1100,7 +1097,6 @@ export function GameAssetsBrowserView({
         <FileEditorModal node={editingFile.node} initialMode={editingFile.mode} onClose={() => setEditingFile(null)} />
       )}
 
-      {/* Image info popover */}
       {imageInfoNode && <ImageInfoPopover node={imageInfoNode} onClose={() => setImageInfoNode(null)} />}
 
       {/* Modals */}
