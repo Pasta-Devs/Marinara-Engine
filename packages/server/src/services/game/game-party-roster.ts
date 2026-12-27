@@ -167,7 +167,8 @@ export interface MergeRecruitResult {
 /**
  * Merge a single recruit into the freshest committed game metadata. Called from inside the
  * `/party/recruit` patchMetadata updater, so a concurrent /party/recruit or /party/remove that
- * committed during the recruit-card LLM call is not reverted by the blob-level metadata write (#2627).
+ * committed during the recruit-card LLM call is not reverted by the blob-level metadata write (#2613,
+ * #2627).
  */
 export function mergeRecruitIntoGameMetadata(input: MergeRecruitInput): MergeRecruitResult {
   const {
@@ -251,8 +252,8 @@ export interface RemoveMemberResult {
 
 /**
  * Drop a single party member from the freshest committed game metadata: mergeRecruitIntoGameMetadata's
- * mirror for /party/remove (#2627). gameCharacterCards is left out of the patch, because removing a
- * member from the party never deletes its card.
+ * mirror for /party/remove (#2613, #2627). gameCharacterCards is left out of the patch, because
+ * removing a member from the party never deletes its card.
  */
 export function removeMemberFromGameMetadata(input: RemoveMemberInput): RemoveMemberResult {
   const { current, removedId, fallbackSetupConfig, chatCharacterIds } = input;

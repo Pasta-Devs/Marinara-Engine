@@ -158,7 +158,7 @@ export interface SkillCheckModifierContext {
   /**
    * Present only when the game pinned a ruleset the install can honour. Every check then comes from
    * the ruleset's resolution kind and the party's ruleset sheets, and nothing above is read. Absent
-   * is `engine-legacy`.
+   * is `engine-legacy`: the Engine's own arithmetic, from the fields above.
    */
   ruleset?: SkillCheckRulesetContext;
   /**

@@ -65,10 +65,10 @@ const unreadableStatePayload = (
 /**
  * The millisecond an experience-state write should be stamped with, given the namespace's current
  * newest row (#5405): the wall clock, or one past the newest row when the clock has not moved past
- * it yet. Every writer, the checkpoint-restore clone included, goes through here inside the write
- * lock, so no two rows can share a createdAt; see CreateGameEngineStateInput.createdAt for why a
- * tie is unsafe. A bulk writer adds its row index to the returned base so the whole batch stays
- * strictly increasing.
+ * it yet. The save, the import and the checkpoint restore all go through here inside the write
+ * lock, so no two of their rows can share a createdAt; see CreateGameEngineStateInput.createdAt for
+ * why a tie is unsafe. A branch copy does not: its rows get now(). A bulk writer adds its row index
+ * to the returned base so the whole batch stays strictly increasing.
  */
 export const experienceStateStampBase = (newest: { createdAt: string } | null): number => {
   const newestMs = newest ? Date.parse(newest.createdAt) : Number.NaN;
@@ -162,7 +162,8 @@ export function createExperienceState(db: DB) {
       } catch (err) {
         // On-disk corruption; surface an empty save rather than a 500. Hand the unparseable text
         // back (#5407): a package repairs with a replacing PUT, so without this the damaged bytes
-        // are destroyed unseen.
+        // are destroyed unseen. A package should keep only a bounded excerpt (a few KB): the full
+        // blob does not belong in hot chat metadata.
         logger.error(err, "Unparseable experience state for chat %s (%s)", chatId, gameType);
         corrupt = unreadableStatePayload(row.state);
       }

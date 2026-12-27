@@ -2,9 +2,9 @@
 //
 // Reads every installed package's `ruleset.json` plus every community ruleset the user imported,
 // validates them as data, and resolves the ruleset a game pinned at creation
-// (`chat.metadata.gameRuleset`). No pin means `engine-legacy`. A pin this install cannot honour is
-// reported, never reinterpreted — the game's arithmetic must not change silently because a package
-// went away or is older than the pin.
+// (`chat.metadata.gameRuleset`). No pin means `engine-legacy`, the Engine's own rules. A pin this
+// install cannot honour is reported, never reinterpreted — the game's arithmetic must not change
+// silently because a package went away or is older than the pin.
 //
 // Official rulesets are keyed by their bare id and community ones by their NAMESPACED id, so an
 // import can never shadow a package's ruleset and two authors' `v20` are two entries. The import

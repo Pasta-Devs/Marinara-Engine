@@ -4,7 +4,8 @@
 // requests in it, the engine rolls, and the whole prompt goes back for a rewrite with the real
 // numbers. With `gameOneRequestDice` on, the GM commits its prose first (both halves of a binary
 // outcome, or a placeholder where a number goes), the engine rolls afterwards, and the rewrite
-// request never fires.
+// request never fires. The model never sees a number before it decides what happens, so it cannot
+// steer the outcome.
 //
 // One session per turn, two insertion points:
 //

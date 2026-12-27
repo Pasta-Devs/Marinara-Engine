@@ -1512,9 +1512,9 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
 
     // Stale-meta recovery (#321 / #821): an existing GM turn means the game has already started,
     // even though gameSessionStatus is back at "ready", which a concurrent metadata write can do
-    // mid-stream. Without this branch, a second Start Game click then would fire a duplicate
-    // /api/generate. Set the status back to "active" and tell the client we already started so it
-    // skips generateInitialGameTurn.
+    // mid-stream (PR #320). Without this branch, a second Start Game click then would fire a
+    // duplicate /api/generate. Set the status back to "active" and tell the client we already
+    // started so it skips generateInitialGameTurn.
     const existingMessages = await chats.listMessages(chatId);
     const hasGmTurn = existingMessages.some(
       (m) => m.role === "assistant" && typeof m.content === "string" && m.content.trim().length > 0,

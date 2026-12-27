@@ -870,10 +870,11 @@ export function createGameParty(db: DB) {
 
     // Merge this recruit into the freshest committed party/cards/setup-config from inside the
     // patchMetadata updater, not the pre-LLM `meta` snapshot, so a concurrent /party/recruit or
-    // /party/remove that committed during the recruit-card LLM call is not reverted (#2627). The
-    // denormalized characterIds mirror is written in the same patchMetadataWithCharacterIds critical
-    // section, so it cannot fall out of sync with gamePartyCharacterIds. `added` reflects the fresh
-    // party state inside the queue, so a concurrent recruit of the same member is reported honestly.
+    // /party/remove that committed during the recruit-card LLM call is not reverted (#2613, #2627).
+    // The denormalized characterIds mirror is written in the same patchMetadataWithCharacterIds
+    // critical section, so it cannot fall out of sync with gamePartyCharacterIds. `added` reflects
+    // the fresh party state inside the queue, so a concurrent recruit of the same member is reported
+    // honestly.
     let added = false;
     const updatedSession = await chats.patchMetadataWithCharacterIds(chat.id, (current) => {
       const {
@@ -982,9 +983,9 @@ export function createGameParty(db: DB) {
 
     const removed = matches[0]!;
     // Prune the freshest committed party inside the patchMetadata updater, so a concurrent
-    // /party/recruit or /party/remove is not reverted (#2627). gameCharacterCards is left untouched,
-    // because removing a member never deletes its card. The characterIds mirror is written in the same
-    // patchMetadataWithCharacterIds critical section.
+    // /party/recruit or /party/remove is not reverted (#2613, #2627). gameCharacterCards is left
+    // untouched, because removing a member never deletes its card. The characterIds mirror is written
+    // in the same patchMetadataWithCharacterIds critical section.
     const updatedSession = await chats.patchMetadataWithCharacterIds(chat.id, (current) => {
       const { patch, mergedChatCharacterIds } = removeMemberFromGameMetadata({
         current,

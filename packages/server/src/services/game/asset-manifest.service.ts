@@ -91,6 +91,7 @@ export interface AssetEntry {
   category: string;
   /** Sub-category, e.g. "combat", "exploration", "generic-fantasy" */
   subcategory: string;
+  /** Filename without extension */
   name: string;
   /** Relative path from game-assets root */
   path: string;
