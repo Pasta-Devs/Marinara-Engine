@@ -3,6 +3,7 @@
 // avatar column on a phone. A theme can set the cap through --mari-conversation-bubble-max-width. On a computer, Custom
 // bubble width sets it as a share of the chat pane and Custom message box width narrows and centers the message box;
 // phones keep both widths.
+import { readFileSync } from "node:fs";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
@@ -214,4 +215,24 @@ test("Custom message box width narrows and centers the message box on wide scree
     expect(Math.abs(messageBox.left - root.left - (root.right - messageBox.right))).toBeLessThanOrEqual(1);
     expect(composer.width).toBeGreaterThan(10 * r);
   }).toPass();
+});
+
+test("Conversation shows small character portraits and opens the full image @desktop-only", async ({
+  page,
+  request,
+}) => {
+  const avatar = readFileSync(new URL("../packages/client/public/icon-512.png", import.meta.url)).toString("base64");
+  const upload = await request.post(`/api/characters/${characterIds[0]}/avatar`, {
+    data: { avatar: `data:image/png;base64,${avatar}`, filename: "portrait.png" },
+  });
+  expect(upload.ok()).toBeTruthy();
+  const { avatarPath } = await upload.json();
+  await openChat(page);
+  const pictures = page.locator('.mari-message-avatar img[alt="Emma"]');
+  // One ordinary reply and one speaker in a grouped reply.
+  await expect(pictures).toHaveCount(2);
+  for (const picture of await pictures.all()) await expect(picture).toHaveAttribute("src", `${avatarPath}?w=320`);
+  await pictures.last().click({ button: "right" });
+  await page.getByText("View full avatar", { exact: true }).click();
+  await expect(page.getByRole("dialog").locator(`img[src="${avatarPath}"]`)).toBeVisible();
 });
