@@ -1,13 +1,12 @@
 import { logger } from "./logger.js";
 
 /**
- * Shutdown stops background runtimes before closing the file store. A runtime
- * whose stop() never settles (a worker waiting on a hung model call, say) can
- * hold the store close hostage: the process force-exits at the shutdown
- * deadline (see shutdown-deadline.ts), and if closeDB() has not run by then the
- * debounced writes are lost. SHUTDOWN_RUNTIME_STOP_BUDGET_MS (opt-in) gives the
- * stop phase its own budget inside the force-exit deadline so the store close
- * always runs after it. Unset, the stops are awaited in full, as before.
+ * Shutdown stops background runtimes before closing the file store. A runtime whose stop() never
+ * settles (a worker waiting on a hung model call, say) can hold the store close hostage: the
+ * process force-exits at the shutdown deadline (see shutdown-deadline.ts), and if closeDB() has not
+ * run by then the debounced writes are lost. SHUTDOWN_RUNTIME_STOP_BUDGET_MS (opt-in) gives the
+ * stop phase its own budget inside the force-exit deadline so the store close always runs after it.
+ * Unset, the stops are awaited in full.
  */
 
 /** No budget: wait for every runtime stop to settle (the default). */
@@ -84,11 +83,10 @@ export interface ShutdownStepsResult {
 }
 
 /**
- * Runs every step concurrently (like the Promise.allSettled it replaces) and
- * returns once all have settled. With a finite `budgetMs` it returns once all
- * have settled OR `budgetMs` has passed, whichever is first.
- * Steps still pending keep running detached; a later rejection from one of
- * them goes to `onLateFailure` instead of becoming an unhandled rejection.
+ * Runs every step concurrently (like Promise.allSettled) and returns once all have settled. With a
+ * finite `budgetMs` it returns once all have settled OR `budgetMs` has passed, whichever is first.
+ * Steps still pending keep running detached; a later rejection from one of them goes to
+ * `onLateFailure` instead of becoming an unhandled rejection.
  */
 export async function runShutdownStepsWithin(
   steps: NamedShutdownStep[],

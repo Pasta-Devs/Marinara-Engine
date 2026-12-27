@@ -1,6 +1,6 @@
 // Model lists: what a saved model list needs beyond the fetch
 // The cost badges and billing word a list is shown with, the target catalog a move reads, and the background
-// catalog refresh. Moved from routes/connections.routes.ts (#10605).
+// catalog refresh (#10605).
 import { OUTSIDE_READS_SETTINGS_KEY, connectionBilling, modelCost } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { decryptConnectionKey } from "../../utils/crypto.js";
@@ -22,11 +22,6 @@ export function createModelListService(db: DB) {
   const storage = createConnectionsStorage(db);
   const appSettings = createAppSettingsStorage(db);
 
-  /**
-   * Each model gets its cost badge (left out when unknown), and the list the Connection's billing word. A proxy's
-   * `nanogpt/<id>` models take NanoGPT's plan facts, and models without a price one from the price catalog, once
-   * the user allowed outside reads.
-   */
   /** Whether a direct NanoGPT account has an active plan; null when unknown (other provider, no key, failed read). */
   const readPlanActive = (provider: string, accountId?: string | null): Promise<boolean | null> => {
     if (provider !== "nanogpt" || !accountId) return Promise.resolve(null);
@@ -45,6 +40,11 @@ export function createModelListService(db: DB) {
     });
   };
 
+  /**
+   * Each model gets its cost badge (left out when unknown), and the list the Connection's billing word. A proxy's
+   * `nanogpt/<id>` models take NanoGPT's plan facts, and models without a price one from the price catalog, once
+   * the user allowed outside reads.
+   */
   const withCosts = async <T extends { models: Array<Record<string, unknown>> }>(
     conn: Parameters<typeof connectionBilling>[0] & { accountId?: string | null },
     list: T,

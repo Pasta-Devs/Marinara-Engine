@@ -138,16 +138,6 @@ export async function loadConfig(storage: ReturnType<typeof createAppSettingsSto
 }
 
 /**
- * Resolve the effective audio configuration (#5146): an audio CONNECTION —
- * the explicitly requested one, else the one chosen as the TTS card's Source
- * (#7848), else the category default — provides the identity half (source,
- * key, base URL, voice, and the sound-effect/music capability flags),
- * overlaid on the legacy TTS settings blob, which remains the knob store
- * (speed, stability, extractor settings, source profiles).
- * With no audio connection at all, behavior is exactly the legacy blob —
- * pre-migration installs keep working untouched.
- */
-/**
  * Callers pass this sentinel for the TTS card's own choice: its Audio connection when one is
  * chosen, else its source settings even when audio connections exist.
  */
@@ -165,6 +155,16 @@ type ResolvedAudioConfig = TTSConfig & {
   audioGenerationFormat?: string;
 };
 
+/**
+ * Resolve the effective audio configuration (#5146): an audio CONNECTION —
+ * the explicitly requested one, else the one chosen as the TTS card's Source
+ * (#7848), else the category default — provides the identity half (source,
+ * key, base URL, voice, and the sound-effect/music capability flags),
+ * overlaid on the legacy TTS settings blob, which remains the knob store
+ * (speed, stability, extractor settings, source profiles).
+ * With no audio connection at all, behavior is exactly the legacy blob —
+ * pre-migration installs keep working untouched.
+ */
 export async function resolveAudioConfig(
   storage: ReturnType<typeof createAppSettingsStorage>,
   connections: ReturnType<typeof createConnectionsStorage>,

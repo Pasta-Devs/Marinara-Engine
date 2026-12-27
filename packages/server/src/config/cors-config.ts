@@ -2,8 +2,8 @@
 // We use @fastify/cors's delegator mode so the trusted origin set is
 // re-evaluated for every request. This buys us two things:
 //
-//  1. Adding / removing entries in CORS_ORIGINS takes effect within ~2s of
-//     saving .env (the env-watcher's polling interval), no restart required.
+//  1. Adding / removing entries in CORS_ORIGINS takes effect once the env-watcher has reloaded
+//     .env, no restart required.
 //
 //  2. Same-origin requests are auto-allowed regardless of CORS_ORIGINS.
 //     If the browser's Origin header matches the URL the request actually

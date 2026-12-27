@@ -735,8 +735,8 @@ export function fitMessagesToContext(
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   const hasAnnotatedHistory = hasRemovableHistory;
   // The turn being answered is never dropped to fit. A block after the history (a depth-0 preset section, post-history
-  // instructions) used to make the newest user message look like removable history, so it was dropped first.
-  // Individual group scoping sends other characters' replies with the user role; those are not the person's turn.
+  // instructions) can make the newest user message look like removable history, which would drop it first. Individual
+  // group scoping sends other characters' replies with the user role; those are not the person's turn.
   let newestUserIndex = -1;
   for (let index = fittedMessages.length - 1; index >= 0; index--) {
     const message = fittedMessages[index]!;
@@ -1051,10 +1051,10 @@ export abstract class BaseLLMProvider {
         result.maxContext!,
       );
     }
-    // Dropping messages was reported; spending the reply budget on the prompt was not, so a user
-    // whose configured Max Tokens never reached the provider had nothing to go on (#6614).
-    // Single-shot prompts give that budget back by design, so only the floor — where the model can
-    // no longer write a reply — is worth a warning.
+    // Report spending the reply budget on the prompt as well: a user whose configured Max Tokens
+    // never reaches the provider has nothing else to go on (#6614). Single-shot prompts give that
+    // budget back by design, so only the floor — where the model can no longer write a reply — is
+    // worth a warning.
     const { requestedMaxTokens, maxTokens } = result;
     if (requestedMaxTokens === undefined || maxTokens === undefined || maxTokens >= requestedMaxTokens) return;
     const message =

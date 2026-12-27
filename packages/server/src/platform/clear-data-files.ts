@@ -30,9 +30,9 @@ export function removeExpungeMarker(): Promise<void> {
 }
 
 /**
- * Empties a folder without blocking the server: the old synchronous rmSync froze every request
- * for minutes on a big Windows library (antivirus scans each unlink), which looked like a crash.
- * Missing folders count as empty; entries that cannot be removed are skipped and counted out.
+ * Empties a folder without blocking the server: a synchronous rmSync freezes every request for
+ * minutes on a big Windows library (antivirus scans each unlink), which looks like a crash. Missing
+ * folders count as empty; entries that cannot be removed are skipped and counted out.
  */
 export async function clearDirectory(dirPath: string, onProgress?: (removed: number) => void) {
   let entries: string[];

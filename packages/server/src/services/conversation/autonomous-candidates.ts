@@ -7,13 +7,11 @@
  * suite share one definition. Unparseable or missing metadata disqualifies.
  */
 /**
- * Roleplay DM threads are garbage-collected when emptied (see
- * cleanupEmptyRoleplayDmChats in chats.routes.ts). The candidates route must
- * exclude EMPTY chats carrying these markers: the legacy poll path ran the
- * cleanup as a GET /chats side effect, and without that an emptied DM thread
- * with stale in-memory activity state could receive an autonomous message —
- * permanently exempting it from cleanup. Same marker expression as the
- * cleanup; keep the two in sync.
+ * Roleplay DM threads are garbage-collected when emptied (see cleanupEmptyRoleplayDmChats in
+ * chats.routes.ts). The candidates route must exclude EMPTY chats carrying these markers: an
+ * emptied DM thread with stale in-memory activity state could receive an autonomous message —
+ * permanently exempting it from cleanup. Same marker expression as the cleanup; keep the two in
+ * sync.
  */
 export function hasRoleplayDmThreadMarkers(metadata: Record<string, unknown>): boolean {
   return metadata.roleplayDmThread === true || typeof metadata.dmOriginChatId === "string";

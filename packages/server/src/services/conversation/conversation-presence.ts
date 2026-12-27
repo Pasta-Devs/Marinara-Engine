@@ -340,7 +340,6 @@ export function createConversationPresence(db: DB) {
         needsRefresh = true;
       }
 
-      // Sync the character's conversationStatus in the database
       await syncCardStatus(
         chars,
         charId,
@@ -478,13 +477,10 @@ export function createConversationPresence(db: DB) {
       return { shouldTrigger: false, characterIds: [], reason: "scene_active", inactivityMs: 0 };
     }
 
-    // Turn-game guard (UNO, etc.): an autonomous message would seize the
-    // chat's single generation lock and 409 the next bot-turn request,
-    // stalling the game. Checked LAZILY at the trigger points below instead
-    // of on every idle tick — the gameEngineState read loads the chat's
+    // Turn-game guard (UNO, etc.): an autonomous message would seize the chat's single generation
+    // lock and 409 the next bot-turn request, stalling the game. Checked LAZILY at the trigger
+    // points below instead of on every idle tick — the gameEngineState read loads the chat's
     // storage unit, and an idle check must stay storage-free (#5592).
-    // Only observable difference: an idle check during an active game now
-    // reports the ordinary not-due reason instead of "turn_game_active".
     const turnGameBlocks = async () => Boolean(await getActiveTurnGame(db, chatId));
     const turnGameActiveResponse = () => ({
       shouldTrigger: false,
@@ -695,7 +691,6 @@ export function createConversationPresence(db: DB) {
       return { shouldTrigger: false, characterIds: [], reason: "not_group", inactivityMs: 0 };
     }
 
-    // Respect the characterExchanges toggle
     if (!meta.characterExchanges) {
       return { shouldTrigger: false, characterIds: [], reason: "exchanges_disabled", inactivityMs: 0 };
     }

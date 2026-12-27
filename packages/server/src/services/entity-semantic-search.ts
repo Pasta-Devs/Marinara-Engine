@@ -1,12 +1,10 @@
 // Tiered entity resolution for Professor Mari's [fetch:] (#4768).
 //
-// Conversation Mari used to resolve a fetch by EXACT normalized name only, so a
-// buried "Zander" (past the injected name-list cap) or a fuzzy reference ("the
-// vampire guy") went silent. This module resolves a query in tiers — exact name
-// → substring over name/description/tags → semantic embedding shortlist — for any
-// entity type, driven by a per-type descriptor. It reuses the embed→cosine
-// pipeline (embedMemoryRecallTexts + the lorebook calibration helpers) rather
-// than inventing a new one.
+// By EXACT normalized name only, a buried "Zander" (past the injected name-list cap) or a fuzzy
+// reference ("the vampire guy") would go silent. This module resolves a query in tiers — exact name
+// → substring over name/description/tags → semantic embedding shortlist — for any entity type,
+// driven by a per-type descriptor. It reuses the embed→cosine pipeline (embedMemoryRecallTexts +
+// the lorebook calibration helpers).
 //
 // On a single confident hit it resolves to one entity (Mari auto-opens it). On a
 // weak or ambiguous match it returns a ranked candidate LIST so Mari can ask the

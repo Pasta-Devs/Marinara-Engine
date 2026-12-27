@@ -339,13 +339,11 @@ export async function resolveDecisionBackend(
     );
   // Every System One connection keeps the documented operating point and wire shape.
   //
-  // Deliberate, including for the `custom` source. A custom endpoint is any System
-  // One host, and this code cannot tell a self-hosted Open-Jev from TypeSafe's own
-  // Jev or anything else that speaks the protocol. Applying one model's measured
-  // calibration to all of them would silently move the operating point under hosts
-  // it was never measured against, which is worse than a default that is merely
-  // wrong for one of them. Self-hosted Open-Jev users tune the threshold per agent,
-  // and the managed sidecar carries its own calibration because there the model is
+  // Deliberate, including for the `custom` source: a custom endpoint is any System One host, and
+  // this code cannot tell a self-hosted Open-Jev from anything else that speaks the protocol.
+  // Applying one model's measured calibration to all of them would silently move the operating
+  // point under hosts it was never measured against. Self-hosted Open-Jev users tune the threshold
+  // per agent, and the managed sidecar carries its own calibration because there the model is
   // known.
   const calibration = DEFAULT_DECISION_CALIBRATION;
   // The connection's Time limit is per statement. A request that asks several at once

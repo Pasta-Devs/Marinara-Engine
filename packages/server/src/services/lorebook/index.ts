@@ -46,7 +46,6 @@ import { estimateLorebookEntryTokens, fitLorebookEntryToBudget, processActivated
 import { parseJsonOrNull } from "../../utils/large-json.js";
 import { chatPlayerCardId, lorebookLinkedToCards, readPersonaFields } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -1984,7 +1983,6 @@ async function scanLorebooks(
   // When neither overrides nor chatId is present (e.g. test scan), do nothing —
   // don't modify global state or return overrides.
 
-  // Process into injectable content
   const updatedTimingMap = previewOnly
     ? undefined
     : updateTimingStatesForScan(allEntries, finalActivated, timingStates, currentMessageIndex);

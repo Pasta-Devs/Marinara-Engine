@@ -17,8 +17,7 @@ function dosDateTime(date: Date) {
 }
 
 const ZIP32_LIMIT = 0xffffffff;
-// Bit 3: CRC and sizes follow the data; bit 11: UTF-8 names. Entries are DEFLATE-compressed, like the
-// adm-zip archives these exports used to build in memory.
+// Bit 3: CRC and sizes follow the data; bit 11: UTF-8 names. Entries are DEFLATE-compressed.
 const ZIP_FLAGS = 0x0808;
 const ZIP_DEFLATE = 8;
 

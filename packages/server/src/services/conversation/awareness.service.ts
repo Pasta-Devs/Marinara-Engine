@@ -176,16 +176,9 @@ export function formatAwarenessContextBlock(conversationBlocks: string[], wrapFo
 }
 
 /**
- * Build the <awareness> context block for a specific chat.
- *
- * @param db - Database connection
- * @param currentChatId - The chat we're currently generating for (excluded)
- * @param characterIds - Character IDs in the current chat
- * @param characterNames - Map of characterId → display name
- * @param userName - The user/persona name
- * @param userMessage - The user's latest message (for temporal keyword scanning)
- * @param maxTokenEstimate - Rough token budget (chars / 4). Default ~1500 tokens.
- * @param wrapFormat - Structural format selected by the active prompt preset.
+ * Build the <awareness> context block for a specific chat: `currentChatId` itself is left out,
+ * `userMessage` is scanned for temporal keywords, and `maxTokenEstimate` is a rough token budget
+ * (chars / 4).
  */
 export async function buildAwarenessBlock(
   db: DB,

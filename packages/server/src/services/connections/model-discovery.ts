@@ -1,7 +1,6 @@
 // Model discovery: asking a provider for its model list
 // Each provider and media service lists its models its own way; a failure comes back as the status and body
-// `GET /:id/models` answers with. Also the local model server probe for the This device card. Moved from
-// routes/connections.routes.ts (#10605).
+// `GET /:id/models` answers with. Also the local model server probe for the This device card (#10605).
 import {
   APP_VERSION,
   ATLAS_CLOUD_IMAGE_MODELS,

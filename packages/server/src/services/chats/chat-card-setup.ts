@@ -272,8 +272,7 @@ async function buildNewChatCardVariableDefaults(db: DB, characterIds: string[]):
  * question seeds nothing at all — an absent variable is exactly what a card
  * that never declared the question would see.
  *
- * A failure here must not fail chat creation: an unseeded chat is the behaviour
- * that existed before, so it is logged and swallowed.
+ * A failure here must not fail chat creation, so it is logged and swallowed.
  *
  * Returns the updated row when it wrote something, so the caller can answer with
  * what is actually stored — `storage.create`'s row predates this patch, and the
@@ -305,15 +304,14 @@ export async function seedNewChatCardVariables(db: DB, chatId: string, character
  * Drop the chat variables the character questions of the cards that just LEFT a
  * chat still own (#7795).
  *
- * Selecting a card seeds its question defaults the moment it joins (see above),
- * but a removal used to leave those names in `metadata.macroVariables` forever,
- * with no card left to read them. Only names that no remaining card declares are
- * dropped; the ownership rule lives in `cardVariableNamesToDrop`, pinned by a
- * regression, so this helper only reads cards and applies the result.
+ * Selecting a card seeds its question defaults the moment it joins (see above), but a removal would
+ * leave those names in `metadata.macroVariables` forever, with no card left to read them. Only
+ * names that no remaining card declares are dropped; the ownership rule lives in
+ * `cardVariableNamesToDrop`, pinned by a regression, so this helper only reads cards and applies
+ * the result.
  *
- * Swallowed like seeding: a stranded variable is the behaviour that existed
- * before, so it must never fail a roster change. Returns the updated row when it
- * wrote something, so the client caches the cleanup instead of the stale map.
+ * Swallowed like seeding: a stranded variable must never fail a roster change. Returns the updated
+ * row when it wrote something, so the client caches the cleanup instead of the stale map.
  */
 export async function dropRemovedChatCardVariables(db: DB, chatId: string, removedIds: string[]) {
   if (removedIds.length === 0) return null;
@@ -333,11 +331,10 @@ export async function dropRemovedChatCardVariables(db: DB, chatId: string, remov
   const { normalizeChatMacroVariables } = await import("../prompt/index.js");
   let wrote = false;
   const updated = await chatsStore.patchMetadata(chatId, async (current) => {
-    // The roster is re-read HERE, inside this chat's metadata queue (#7799
-    // review). A concurrent PATCH can add a card between the route's roster write
-    // and this cleanup, and the names the route computed are stale by then; a name
-    // any card in the chat declares now has to be kept. A card added after this
-    // read is safe too, because its own seeding patch is queued behind this one:
+    // The roster is re-read HERE, inside this chat's metadata queue (#7799). A concurrent PATCH can
+    // add a card between the route's roster write and this cleanup, and the names the route
+    // computed are stale by then; a name any card in the chat declares now has to be kept. A card
+    // added after this read is safe too, because its own seeding patch is queued behind this one:
     // it writes the default instead of finding a value this cleanup removed.
     //
     // The live roster IS the remaining set: it must not be filtered against the

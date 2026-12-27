@@ -856,7 +856,6 @@ export class OpenAIProvider extends BaseLLMProvider {
    */
   private static extractReasoning(obj: Record<string, unknown> | undefined | null): string {
     if (!obj) return "";
-    // Plain string fields
     if (typeof obj.reasoning_content === "string" && obj.reasoning_content) return obj.reasoning_content;
     if (typeof obj.reasoning === "string" && obj.reasoning) return obj.reasoning;
     // reasoning_details array: [{type:"reasoning.text", text:"..."}, {type:"reasoning.summary", summary:"..."}]
@@ -2315,7 +2314,6 @@ export class OpenAIProvider extends BaseLLMProvider {
         ? undefined
         : this.applyMaxTokensCap(contextFit.maxTokens ?? configuredMaxTokens);
 
-    // Route to Responses API for models that require it
     if (!OpenAIProvider.hasProviderNativeMedia(messages) && this.useResponsesAPI(options.model, options)) {
       logger.debug(
         "[OpenAI] Routing chat() to Responses API for model=%s stream=%s",
@@ -2410,13 +2408,11 @@ export class OpenAIProvider extends BaseLLMProvider {
         body.verbosity = options.verbosity;
       }
 
-      // OpenRouter provider routing preference
       const openrouterProvider = this.resolveOpenrouterProvider(options.openrouterProvider);
       if (this.shouldApplyOpenRouterProviderOverride(openrouterProvider)) {
         body.provider = { order: [openrouterProvider] };
       }
 
-      // Force response format (e.g. JSON mode)
       const normalizedResponseFormat = this.normalizeChatCompletionsResponseFormat(options.responseFormat);
       if (normalizedResponseFormat) {
         body.response_format = normalizedResponseFormat;
@@ -2612,7 +2608,6 @@ export class OpenAIProvider extends BaseLLMProvider {
         ? undefined
         : this.applyMaxTokensCap(contextFit.maxTokens ?? configuredMaxTokens);
 
-    // Route to Responses API for models that require it
     if (!OpenAIProvider.hasProviderNativeMedia(messages) && this.useResponsesAPI(options.model, options)) {
       logger.debug(
         "[OpenAI] Routing chatComplete() to Responses API for model=%s onToken=%s",
@@ -2702,13 +2697,11 @@ export class OpenAIProvider extends BaseLLMProvider {
         body.verbosity = options.verbosity;
       }
 
-      // OpenRouter provider routing preference
       const openrouterProvider = this.resolveOpenrouterProvider(options.openrouterProvider);
       if (this.shouldApplyOpenRouterProviderOverride(openrouterProvider)) {
         body.provider = { order: [openrouterProvider] };
       }
 
-      // Force response format (e.g. JSON mode)
       const normalizedResponseFormat = this.normalizeChatCompletionsResponseFormat(options.responseFormat);
       if (normalizedResponseFormat) {
         body.response_format = normalizedResponseFormat;
@@ -2880,7 +2873,6 @@ export class OpenAIProvider extends BaseLLMProvider {
       const message = choice.message;
       OpenAIProvider.appendReasoningMetadata(reasoningMetadata, delta ?? message);
 
-      // Stream reasoning/thinking
       const reasoning = OpenAIProvider.extractReasoning(delta ?? message);
       if (reasoning && options.onThinking) {
         options.onThinking(reasoning);
@@ -2977,7 +2969,6 @@ export class OpenAIProvider extends BaseLLMProvider {
       await options.onToken?.(heldText);
     }
 
-    // Collect tool calls in order
     let toolCalls: LLMToolCall[] = [];
     const selectedToolCallsMap = toolCallsMap.size > 0 ? toolCallsMap : contentBlockToolCallsMap;
     const sortedKeys = [...selectedToolCallsMap.keys()].sort((a, b) => a - b);
@@ -3476,7 +3467,6 @@ export class OpenAIProvider extends BaseLLMProvider {
           break;
         }
         case "response.completed": {
-          // Extract usage and encrypted reasoning from the completed response
           const resp = parsed.response as Record<string, unknown> | undefined;
           if (resp) {
             streamUsage = this.extractResponsesUsage(resp, options);
@@ -3979,7 +3969,6 @@ export class OpenAIProvider extends BaseLLMProvider {
     const output = json.output as Array<Record<string, unknown>> | undefined;
     const encryptedReasoning = this.extractEncryptedReasoningItems(json);
 
-    // Extract function calls from output items
     const toolCalls: LLMToolCall[] = [];
     if (output) {
       for (const item of output) {

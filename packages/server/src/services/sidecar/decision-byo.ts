@@ -1,9 +1,7 @@
 /**
  * Judging a pasted decision model repository.
  *
- * The user ruled that a second decision model should be usable the day it exists
- * rather than when we curate it, so this exists to answer one question honestly: can
- * this engine run what that repository declares itself to be?
+ * Answers one question: can this engine run what that repository declares itself to be?
  *
  * Nothing here trusts a name. Three kinds of repository are recognised, each by what
  * it declares about itself:

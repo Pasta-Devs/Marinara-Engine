@@ -609,11 +609,10 @@ function rollDice(args: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-// The only two update types the generation route writes back to the game state.
-// Everything else this tool used to accept was answered with `applied: true` and
-// then silently dropped. The manifest enum is what the model is actually held to —
-// argument validation rejects a dead type before the executor runs — so the guard
-// below is defence in depth for any caller that reaches it without that schema.
+// The only two update types the generation route writes back to the game state. Any other type
+// would be answered with `applied: true` and then silently dropped. The manifest enum is what the
+// model is actually held to — argument validation rejects a dead type before the executor runs — so
+// the guard below is defence in depth for any caller that reaches it without that schema.
 export const PERSISTED_GAME_STATE_UPDATE_TYPES = ["location_change", "time_advance"] as const;
 
 async function updateGameState(
@@ -1857,7 +1856,7 @@ async function spotifyGetPlaylistTracks(
       };
     }
 
-    // Explicit offset keeps the old raw page mode for manual browsing.
+    // An explicit offset keeps the raw page mode for manual browsing.
     const limit = clampNumber(args.limit ?? 30, 30, 1, 50);
     const offset = clampNumber(args.offset ?? 0, 0, 0, Number.MAX_SAFE_INTEGER);
     const url =

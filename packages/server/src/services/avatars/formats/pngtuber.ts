@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Avatar import: PNGTuber Plus `.save` files (lane: 2D)
+// Avatar import: PNGTuber Plus `.save` files
 // ──────────────────────────────────────────────
 // PNGTuber Plus (https://github.com/kaiakairos/PNGTuber-Plus, Unlicense) saves an avatar as one JSON object
 // of sprites, each with a base64 PNG (`imageData`), a parent link, a position and offset, a z-index, the

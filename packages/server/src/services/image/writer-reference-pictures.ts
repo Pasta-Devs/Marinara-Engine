@@ -1,5 +1,5 @@
 /**
- * Writer reference pictures (experiment, V-102 Fallback A).
+ * Writer reference pictures.
  *
  * When the image connection drops reference pictures (NovelAI V5, and every backend the support table marks
  * false), the Illustrator's prompt writer gets them instead, with a user-editable instruction that says what to

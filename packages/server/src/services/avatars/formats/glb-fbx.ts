@@ -1,4 +1,4 @@
-// Avatar import: plain GLB and FBX models (lane: 3D)
+// Avatar import: plain GLB and FBX models
 // A rigged character that is not a VRM. It has no humanoid table, so its bones are matched to the humanoid by
 // name (matchAvatarHumanoidBones: Mixamo, Unity, VRoid, Unreal, Blender, 3ds Max and more), and its blend
 // shapes (morph targets) stand in for the faces, mouth shapes and blink. Only names are read here, as the VRM

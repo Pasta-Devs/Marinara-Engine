@@ -88,7 +88,7 @@ export async function modelUsage(db: DB, row: ConnectionRow): Promise<ModelUsage
   }
   for (const chat of await db.select().from(chats)) {
     // A chat's list of recently used models is history, not use: a chat moved back to Main still lists the old
-    // Model there, and the delete question named it as a user.
+    // Model there, and the delete question must not name it as a user.
     if (chat.connectionId === row.id || names(metadataWithoutPicks(chat.metadata, true), row.id))
       usage.chats.push({ id: chat.id, name: chat.name });
   }

@@ -6,12 +6,10 @@
 // character, and the character keeps a forward pointer at
 // `data.extensions.importMetadata.embeddedLorebook.lorebookId`.
 //
-// Subsequent edits flow through /lorebooks/* — they mutate the standalone
-// row and entries but, without sync, leave the V2 `data.character_book`
-// frozen at import time. The character editor's Lorebook tab reads from
-// `data.character_book` directly, so deletes/edits made via "Edit Linked
-// Lorebook" appeared to roll back when the editor was reopened (issue:
-// users could not delete embedded lorebook entries).
+// Subsequent edits flow through /lorebooks/* — they mutate the standalone row and entries but,
+// without sync, leave the V2 `data.character_book` frozen at import time. The character editor's
+// Lorebook tab reads from `data.character_book` directly, so deletes/edits made via "Edit Linked
+// Lorebook" would appear to roll back when the editor is reopened.
 //
 // These helpers mirror standalone-lorebook mutations back into the
 // character's `data.character_book` so the two stores stay coherent.
@@ -198,11 +196,9 @@ export function getEmbeddedLorebookId(characterData: Record<string, unknown>): s
  *
  * The lorebook's hydrated `characterId` is only the alphabetically-first
  * *linked* character (lorebooks.storage `parseLorebookRow`), which is not
- * necessarily the embedding one for a lorebook linked to several characters.
- * So it is used only as a fast path — confirmed against the forward pointer
- * (identical to the previous behaviour, and the only case for the single-link
- * import path) — before falling back to a prefiltered scan. The `LIKE` is a
- * cheap prefilter on a unique lorebook id; `getEmbeddedLorebookId` is the
+ * necessarily the embedding one for a lorebook linked to several characters. So it is used only as
+ * a fast path — confirmed against the forward pointer — before falling back to a prefiltered scan.
+ * The `LIKE` is a cheap prefilter on a unique lorebook id; `getEmbeddedLorebookId` is the
  * authority.
  */
 export async function resolveEmbeddedCharacterId(
@@ -299,19 +295,6 @@ export async function embedLorebookIntoCharacter(
 }
 
 /**
- * Mirror the current state of a standalone lorebook into its source
- * character's `data.character_book`. No-op when no character embeds this
- * lorebook (via the authoritative forward pointer), or when the resolved
- * character's embedded-lorebook metadata does not point at this lorebook.
- * Ordinary character-scoped lorebooks also use `characterId` for
- * auto-activation, but they must not overwrite the V2 embedded
- * `character_book`.
- *
- * Interactive mutations and transactional imports opt into throwOnError so
- * a failed derived write cannot be reported as success. The default keeps
- * explicit outcomes for Mari's existing read-back verification workflow.
- */
-/**
  * #5793: the outcome of one derived character-book write, so the mari-db
  * read-back can verify (or honestly refuse to verify) the sync alongside the
  * planned rows. "skipped" = nothing to write (not embedded, character gone);
@@ -324,6 +307,19 @@ export type CharacterBookSyncOutcome =
   | { status: "synced"; characterId: string; expectedBook: unknown }
   | { status: "failed"; lorebookId: string; error: string };
 
+/**
+ * Mirror the current state of a standalone lorebook into its source
+ * character's `data.character_book`. No-op when no character embeds this
+ * lorebook (via the authoritative forward pointer), or when the resolved
+ * character's embedded-lorebook metadata does not point at this lorebook.
+ * Ordinary character-scoped lorebooks also use `characterId` for
+ * auto-activation, but they must not overwrite the V2 embedded
+ * `character_book`.
+ *
+ * Interactive mutations and transactional imports opt into throwOnError so
+ * a failed derived write cannot be reported as success. The default keeps
+ * explicit outcomes for Mari's existing read-back verification workflow.
+ */
 export async function syncCharacterBookFromLorebook(
   db: DB,
   lorebookId: string,
