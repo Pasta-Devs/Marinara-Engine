@@ -33,11 +33,10 @@ import {
   createFileNativeDB,
   encodeShardKey,
   FILE_BACKED_TABLES,
-  getFileTableShardStrategy,
-  SHARDED_TABLES,
   STORAGE_VERSION,
   StorageFormatTooNewError,
 } from "../../packages/server/src/db/file-backed-store.js";
+import { getFileTableShardStrategy, SHARDED_TABLES } from "../../packages/server/src/db/file-table-rows.js";
 import {
   appSettings,
   characterCardVersions,

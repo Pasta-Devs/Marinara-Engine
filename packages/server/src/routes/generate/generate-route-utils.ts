@@ -72,7 +72,6 @@ export {
   resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
 export {
-  appendReadableAttachmentsToContent,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
   parseExtra,
@@ -83,14 +82,12 @@ export {
   normalizeServiceTier,
   parseStoredGenerationParameters,
   resolveProviderTopK,
-  type StoredGenerationParameters,
 } from "../../services/generation/generation-parameters.js";
 export { resolveKnowledgeSourceLorebookIds } from "../../services/generation/knowledge-agent-settings.js";
 export {
   getMessageConversationStartCharacterIds,
   getMessageHiddenFromAICharacterIds,
   isMessageHiddenFromAI,
-  isMessageHiddenFromAIForCharacter,
 } from "../../services/generation/message-history.js";
 export {
   appendGenerationTailMessages,
@@ -99,12 +96,9 @@ export {
   buildGenerationGuideInstruction,
   dedupeLastMessageWrappers,
   endPromptOnAssistantPrefill,
-  findLastIndex,
   findTrackerContextInsertIndex,
   formatConversationInstructionsForWrap,
-  formatSeparateAgentInjection,
   groupSpeakerInstruction,
-  hasProviderMessagePayload,
   injectIntoOutputFormatOrLastUser,
   keepsHistoryCacheBoundary,
   normalizePromptWrapFormat,
@@ -115,11 +109,8 @@ export {
 export {
   capSummarizedHistory,
   chatHistoryDropStep,
-  claimHiddenSummaryMessages,
   claimReclaimedSummaryHiding,
-  computeSummaryHideIds,
   computeSummaryMessageRange,
-  enabledSummaryCoverage,
   isRoleplaySummaryMode,
   planSummaryEntryHiding,
   releaseSummaryHideOwnership,
@@ -128,8 +119,6 @@ export {
   selectAutomaticRoleplaySummary,
   selectRollingSummaryMessages,
   selectSummaryRangeMessages,
-  summaryEntryHideCandidates,
-  summaryHidingChanges,
   summaryHidingPatch,
 } from "../../services/generation/roleplay-summary-messages.js";
 

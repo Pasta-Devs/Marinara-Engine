@@ -4,7 +4,7 @@
 // This in-memory table store persists dirty tables back to those files.
 // db/file-table-store.ts holds the tables in memory and runs the queries and transactions without importing a Node
 // module; platform/file-table-disk.ts extends it with the loads, saves, migrations and the writer lease (#10605). This
-// file opens the store, declares STORAGE_VERSION and keeps every name importable from here.
+// file opens the store and declares STORAGE_VERSION.
 import { getFileStorageDir } from "../config/runtime-config.js";
 import { FileTableDiskStore } from "../platform/file-table-disk.js";
 import type { FileNativeDB, FileNativeStoreController, FileNativeStoreTestHooks } from "./file-table-store.js";
@@ -13,33 +13,16 @@ export {
   isLazyUnitTable,
   type FileNativeDB,
   type FileNativeStoreController,
-  type FileNativeStoreTestHooks,
   type FileStoreStats,
-  type PeekedShardFile,
 } from "./file-table-store.js";
-export { ShardFilesNotReadyError, type ShardFileNeeds, type ShardFileRef } from "./shard-file-wait.js";
-export { StorageFormatTooNewError, storageSerializationForTests } from "../platform/file-table-disk.js";
+export { StorageFormatTooNewError } from "../platform/file-table-disk.js";
 export { encodeShardKey } from "../platform/shard-file-names.js";
 
-// The table lists, cascades and row logic live in file-table-rows.ts (#10605); these names stay importable from here.
-export {
-  FILE_BACKED_TABLES,
-  getFileTableShardStrategy,
-  IMPORTED_GAME_ENGINE_ANCHOR_PREFIX,
-  SHARDED_TABLES,
-} from "./file-table-rows.js";
+// The table lists, cascades and row logic live in file-table-rows.ts (#10605).
+export { FILE_BACKED_TABLES, IMPORTED_GAME_ENGINE_ANCHOR_PREFIX } from "./file-table-rows.js";
 
-// The writer-lease code lives in platform/ (#10605); these names stay importable from here.
-export {
-  linuxProcessStartTimeMs,
-  STORAGE_WRITER_LEASE_FILENAME,
-  STORAGE_WRITER_LIVENESS_FILENAME,
-  STORAGE_WRITER_OWNER_FILENAME,
-  StorageWriterLeaseError,
-  writerLeaseBootIdsMatch,
-  writerLeaseStorageIsMachineLocal,
-  writerLeaseWindowsStorageIsMachineLocal,
-} from "../platform/writer-lease.js";
+// The writer lease lives in platform/ (#10605).
+export { StorageWriterLeaseError } from "../platform/writer-lease.js";
 
 // Exported so regressions can pin behavior against the CURRENT version
 // without chasing literals on every bump. Must equal root storage-format.json

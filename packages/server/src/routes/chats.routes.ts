@@ -246,15 +246,6 @@ import {
 } from "../services/chats/chat-export.js";
 import { branchChat } from "../services/chats/chat-branch.js";
 
-export {
-  CHAT_LIST_OMITTED_METADATA_KEYS,
-  chatListQueryError,
-  normalizeChatForResponse,
-  omitChatListMetadata,
-  pageChatList,
-  withoutPromptOnlyExtra,
-} from "../services/chats/chat-records.js";
-
 /** Bar and pool rows a manual tracker edit may store (#10479). Color is required: the HUD always sends one, and
  *  `resolvePersonaStatBars` reads a colorless row as malformed and would fall back to the card. */
 const manualPersonaStatRowsSchema = z.array(personaStatBarSchema).nullable();

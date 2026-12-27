@@ -47,20 +47,6 @@ import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-f
 import { notFound } from "../utils/not-found.js";
 import { openMediaStore } from "../platform/media-store.js";
 
-// The exports other server code and the sprite regressions already import from this module. The code behind them lives
-// in services/sprites; these re-exports keep every existing import path working.
-export {
-  compileSpritePrompt,
-  resolveSpriteNativeTransparency,
-  resolveSpriteSheetCanvas,
-  resolveSpriteTransparencyTags,
-  spriteBackgroundNegatives,
-  TALKING_HEAD_FACE_LOOKS,
-  withTalkingHeadFaceContract,
-  buildFullBodyReferenceContract,
-} from "../services/sprites/sprite-prompts.js";
-export { fitSpriteToSize } from "../services/sprites/sprite-generation.js";
-
 const sprites = openMediaStore("sprites");
 
 /** A refusal a sprite service raises; the route answers it with the service's status and `{ error }`. */

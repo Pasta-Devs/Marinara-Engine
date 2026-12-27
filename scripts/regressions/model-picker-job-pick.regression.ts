@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import { readOpenRouterModelCapabilities } from "../../packages/server/src/routes/connections.routes.js";
+import { readOpenRouterModelCapabilities } from "../../packages/server/src/services/connections/model-catalog.js";
 
 const source = readFileSync(
   new URL("../../packages/client/src/components/connections/ModelPicker.tsx", import.meta.url),

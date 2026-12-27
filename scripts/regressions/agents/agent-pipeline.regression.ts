@@ -11,7 +11,7 @@ import {
   normalizeCyoaChoiceOutput,
   normalizeCyoaDialogueQuotes,
 } from "../../../packages/server/src/services/agents/cyoa-choice-normalization.js";
-import { formatSeparateAgentInjection } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
+import { formatSeparateAgentInjection } from "../../../packages/server/src/services/generation/prompt-message-assembly.js";
 import {
   compactGameStateForAgentContext,
   executeAgent,
