@@ -357,13 +357,14 @@ const click = (what, name) =>
   );
 /** Makes a chat in the Engine that shows, opens it, and opens Settings > Advanced over it. Answers the chat's id. */
 async function openAdvanced(/** @type {string} */ origin) {
-  // The tutorial of a first visit closes whatever chat is open.
+  // The tutorial of a first visit closes whatever chat is open, and a question comes after it.
   await waitFor(
     "the end of the tutorial",
     () =>
       shown().run(`(() => {
-        [...document.querySelectorAll("button")].find((one) => one.innerText.trim() === "Skip Tutorial")?.click();
-        return JSON.parse(localStorage.getItem("marinara-engine-ui"))?.state.hasCompletedOnboarding === true;
+        [...document.querySelectorAll("button")].find((one) => ["Skip Tutorial", "No"].includes(one.innerText.trim()))?.click();
+        const state = JSON.parse(localStorage.getItem("marinara-engine-ui"))?.state;
+        return state?.hasCompletedOnboarding === true && state.aiIntroduction?.status !== "new";
       })()`),
     60_000,
     250,
@@ -393,7 +394,7 @@ const changeLink = () =>
     () =>
       shown().run(`(async () => {
         const welcome = [...document.querySelectorAll("button")].find((one) =>
-          one.getClientRects().length && ["Skip Tutorial", "Got it"].includes(one.innerText.trim()));
+          one.getClientRects().length && ["Skip Tutorial", "No", "Got it"].includes(one.innerText.trim()));
         if (welcome) return welcome.click(), null;
         const link = document.querySelector('a[href="${CHANGE}"]');
         if (!link) return null;

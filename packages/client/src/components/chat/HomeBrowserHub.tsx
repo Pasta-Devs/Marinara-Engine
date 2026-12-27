@@ -108,6 +108,8 @@ import { HomeFaq } from "./HomeFaq";
 import { HomeNewChatLauncher } from "./HomeNewChatLauncher";
 import { RecentChats } from "./RecentChats";
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
+import { HomeIntroductionReminder } from "./HomeIntroductionReminder";
+import { startIntroduction } from "../../lib/ai-introduction";
 import { capabilityPackageAssetUrl } from "../../lib/capability-package-assets";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { homeBrowserKeys } from "../../lib/query-keys";
@@ -2377,6 +2379,13 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   {t("home.browser.bookmarks.tutorial")}
                 </BrowserBookmark>
                 <BrowserBookmark
+                  onClick={startIntroduction}
+                  icon={<img src="/home/tab-icons/tutorial.png" alt="" className="h-4 w-4 object-contain" />}
+                  tone={HOME_MODULE_ACCENTS.orange}
+                >
+                  {t("onboarding.introduction.entry")}
+                </BrowserBookmark>
+                <BrowserBookmark
                   onClick={() => setFaqOpen(true)}
                   icon={<img src="/home/tab-icons/faq.png" alt="" className="h-4 w-4 object-contain" />}
                   tone={HOME_MODULE_ACCENTS.accent}
@@ -2470,6 +2479,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   tone={HOME_MODULE_ACCENTS.orange}
                 >
                   {t("home.browser.bookmarks.tutorial")}
+                </MobileBrowserBookmark>
+                <MobileBrowserBookmark
+                  onClick={() => {
+                    setMobileBookmarksOpen(false);
+                    startIntroduction();
+                  }}
+                  icon={<img src="/home/tab-icons/tutorial.png" alt="" className="h-4 w-4 object-contain" />}
+                  tone={HOME_MODULE_ACCENTS.orange}
+                >
+                  {t("onboarding.introduction.entry")}
                 </MobileBrowserBookmark>
                 <MobileBrowserBookmark
                   onClick={() => {
@@ -2688,6 +2707,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       {t("home.connectModel.cta")}
                     </button>
                   )}
+                  <HomeIntroductionReminder />
                 </section>
                 <div ref={feedShellRef} className="mari-home-feed-shell">
                   <div
@@ -3068,6 +3088,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               title: t("home.learn.tutorialTitle"),
                               description: t("home.learn.tutorialDescription"),
                               action: () => useUIStore.getState().setHasCompletedOnboarding(false),
+                            },
+                            {
+                              icon: "/home/tab-icons/tutorial.png",
+                              title: t("onboarding.introduction.entry"),
+                              description: t("onboarding.introduction.home.description"),
+                              action: startIntroduction,
                             },
                             {
                               icon: "/home/tab-icons/faq.png",
