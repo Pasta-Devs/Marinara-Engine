@@ -1,45 +1,22 @@
 // @ts-check
-// The desktop app's smoke test. It starts the shell with a hidden window, a temporary data folder and a free port,
-// waits for the client to render, checks /api/health, that a server-side Personal Extension runs in its OS sandbox on
-// the app's Node and answers (macOS and Linux; Windows has no sandbox for them), on the checkout's build that Professor
-// Mari's data transform and the `node` in her shell run on that Node too, that other sites open in the system browser,
-// that a second copy hands over to the first and exits, and that the window follows an in-app restart onto a
-// new PORT from .env. The first start finds a malformed settings file and must use the defaults. Then the tray, through
-// the menu main.mjs exports: with Keep running on, closing the window leaves the server answering and no page process,
-// and says once where the app went; a second copy, and the tray's Open after an in-app restart onto another PORT, bring
-// the window back on the server's address; Open in browser asks the system browser for it; Quit with the window closed
-// keeps a save made just before. Then it proves that quitting keeps pending writes: with Keep running off, it creates a
-// chat and closes the window at once, while the store still holds the save in its debounce, starts the app again and
-// reads the chat back. The same holds when the app's main process is killed outright: its server stops by itself within
-// Quit's bound. Turning hardware acceleration off asks to restart, restarts through the same graceful stop, and
-// the next start runs without it (on Windows, a session that ends with the window closed keeps a save first). There the
-// client has turned Reduce motion and effects on and says why; turned off by hand it stays off at the next start, and
-// turned on by hand it stays on when acceleration is back. Last, a
-// restart onto an unusable PORT must quit the app with its error. On Windows it then hangs the app and checks that the
-// way this test ends an app that does not quit leaves nothing running. Exits non-zero on any failure.
+// The desktop app's smoke test. It starts the shell with a hidden window, a temporary data folder and a free port, and
+// goes through the first start on a malformed settings file, the server's sandboxes and pictures, links to other sites,
+// a second copy, restarts onto another PORT, the tray and Keep running, hardware acceleration, and an unusable PORT. A
+// chat made just before the app quits, is killed or (on Windows) its session ends must be there at the next start.
+// README, "Smoke test and checks", says what each step must show. Exits non-zero on any failure.
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
-// app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
-// modules and local model runtimes load (native-modules.mjs), that the server offers to download Claude Code, which
-// the app does not carry, and starts no download by itself, that on Windows and Linux the spell-checker keeps the
-// system's language (on Linux the app runs in Italian, which has no Chromium language file in the app), that signing in
-// to Claude is offered to the app's own window and refused to any other program, also after an in-app restart, with a
-// secret that no other address and no log gets, that its data, .env and log are in that user-data folder, that the app
-// starts
-// while its log file cannot be opened, that a full log keeps taking lines until it can rotate, that the update check
-// reports an install that is not a git checkout, that TLS files named by relative paths in its .env are read from the
-// .env's folder by the server and by the window (when openssl can make a certificate), and that nothing inside the
-// app's folder was created or changed. Put the packaged folder outside the repository, so a path into the checkout
-// fails. The executable can be an AppImage: the app then starts through its launcher, and the files are read from a
-// mount of it. Every start must keep Chromium's sandbox, which a launcher could turn off with --no-sandbox.
+// app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks what only that app
+// has: its native modules (native-modules.mjs), the Claude Code download, the window's secret, the log file, the
+// spell-checker, TLS files named by relative paths, and that nothing inside the app's folder was created or changed.
+// Put the packaged folder outside the repository, so a path into the checkout fails. The executable can be an AppImage:
+// the app then starts through its launcher, and the files are read from a mount of it. Every start must keep Chromium's
+// sandbox, which a launcher could turn off with --no-sandbox.
 //
-// Every start of a packaged app keeps Chromium's own log of its network use (--log-net-log), and the test fails when one
-// names an address outside this computer. That log also has what Chromium asks for by itself, such as a dictionary for
-// the spell-checker, which session.webRequest does not show. The server is a Node process, so its requests are not in
-// there. On Windows and Linux the app also starts twice more with an empty profile (firstStartIn): on a system in Polish,
-// where a misspelled word must be reported from the dictionary the app carries, and on one in Italian, for which it
-// carries none. On macOS it starts once more, in the system's language. The start in Polish and the one on macOS also
-// use the right-click menu on a misspelled word (useRightClickMenu).
+// Every start of a packaged app keeps Chromium's own log of its network use (--log-net-log), and the test fails when
+// one names an address outside this computer. That log also has what Chromium asks for by itself, such as a dictionary
+// for the spell-checker, which session.webRequest does not show. The server is a Node process, so its requests are not
+// in there. The app also starts with an empty profile (firstStartIn).
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -423,7 +400,6 @@ async function closeWindowToTray() {
   assert.equal(left, 0, "the window is gone");
 }
 
-/** Waits until the server answers /api/health on the current origin. */
 async function serverAnswers() {
   let status = 0;
   for (let waited = 0; status !== 200 && waited < 60_000; waited += 250) {

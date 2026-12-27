@@ -1,46 +1,20 @@
 // @ts-check
-// The installed app's first run on a packaged app (take-over.mjs, README "First run"): node takeover-smoke.mjs
-// <executable>. Only a packaged app has a first run, so this runs on the packaged folder (the Desktop Shell workflow)
-// and on the installed app (install-smoke.mjs). Each case starts the app with a user-data folder of its own.
+// The installed app's first run and the move of its data folder on a packaged app (take-over.mjs and move-data.mjs,
+// README "First run" and "Moving the data folder"): node takeover-smoke.mjs <executable>. Only a packaged app has a
+// first run, so this runs on the packaged folder (the Desktop Shell workflow) and on the installed app
+// (install-smoke.mjs). Each case starts the app with a user-data folder of its own. Every start loads a stub through
+// the inspector before the app's first line, which keeps every window hidden and answers the dialogs.
 //
 // Two old installs are made by running the packaged server as a checkout's server would, through the API: a character
 // with an avatar, a persona, a chat with messages, a background and a connection whose API key goes to a stand-in
 // provider. One keeps its encryption key in the data folder's key file, the other as ENCRYPTION_KEY in its .env with
 // its data folder named by a relative DATA_DIR. After each takeover the app's server must give all of it back, the API
-// key included (the stand-in provider receives it), and in every case the old install's folder must be the same file
-// by file, contents included, before and after. Every start loads a stub through the inspector before the app's first
-// line, which keeps every window hidden. The cases:
-// - the dialogs, answered by the stub: Start fresh, then a second start with data that asks nothing; a folder with no data refused, then a copy
-//   cancelled from the progress window part-way, which leaves nothing behind, then the whole copy with its notice. The
-//   old install there has links out of its data folder, which are left out;
-// - --take-over-from: the install with ENCRYPTION_KEY and a relative DATA_DIR; then a DATA_DIR line added to the app's
-//   .env, which must not move the data at the reload (a backup made after it lands in the app's data folder) nor at a
-//   new start, with a line in the log both times;
-// - refused, with nothing copied: no data, a newer storage format, the old server running (its writer lease), an Engine
-//   answering on the old install's address, over HTTP and over TLS with its own certificate (skipped without
-//   openssl), the app's data folder inside the old one, and not enough room (a sparse file; skipped where the disk
-//   cannot make one);
-// - an older storage format, taken and brought up to date in the copy while the old folder keeps its format;
-// - the app killed part-way through a copy: no half copy in the data folder, and the next start removes the leftover.
+// key included (the stand-in provider receives it), and in every case the old install's folder must be the same file by
+// file, contents included, before and after.
 //
-// Then the same data moves to another folder (move-data.mjs, README "Moving the data folder"). The stub compares the
-// folders in the app's own process when a server stops and before the next one starts, so the bytes are read before a
-// server changes them. The cases:
-// - the tray menu and its dialogs: the current folder refused, a move cancelled from the progress window part-way, then
-//   a move into the new folder the app offers in one that is not empty, answered Yes: the data is there byte for byte,
-//   links and paths into the old folder point into the new one, the old folder is gone, what its links pointed to is
-//   not, and the next start uses the new folder;
-// - --move-data-to answered no, with the store outside the data folder: the old folder is unchanged and the store stays;
-// - a store behind a link in the data folder, answered yes: the store stays, and the old folder goes;
-// - the app killed part-way through the copy: the old folder is unchanged and in force, and the next start removes the
-//   copy;
-// - every refusal, with nothing copied;
-// - a server that does not start on the new folder: the app goes back to the old one, and the copy stays;
-// - the app killed once the copy is in place, before the server started on it: the old folder is in force;
-// - a question left open after each of two moves: a third move answers for its own folder only, and the next start asks
-//   about both old folders; one that cannot all be removed says what is left, one that was written to after the copy
-//   says so, and one with a store that another computer may have open stays;
-// - a remembered folder that is not there, or is empty: nothing is made at its path, whatever the person chooses.
+// The same data then moves to another folder. The stub compares the folders in the app's own process when a server
+// stops and before the next one starts, so the bytes are read before a server changes them. README, "Smoke test and
+// checks", lists the cases of both.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
