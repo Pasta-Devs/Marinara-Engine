@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "f5ebacd0bfb2d456aa1b88c5eddc548f7f617629",
+  "sourceCommit": "1f0f4606dcfa560e76e47652b6739e3c5574f76c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "c489c417266be7453339110ddb839c137613d98deaf42eb84b67995195c9357a",
-      "bytes": 15578
+      "sha256": "08be5f469957b489d3fd16164beaf43e3438c960da479411dcaca73c30b14bca",
+      "bytes": 16187
     },
     {
       "path": "installation/android-termux.md",
