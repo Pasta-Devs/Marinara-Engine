@@ -339,6 +339,9 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   });
   assert.equal(partyShort.npcs.length, 0);
   assert.equal(partyShort.skipped[0]?.reason, "party");
+  // A party name that reads like an id is still the party's.
+  const unit = processReputationActions([], [{ npcId: "Unit 7", action: "helped" }], { excludedNames: ["Unit 7"] });
+  assert.equal(unit.skipped[0]?.reason, "party");
 
   // A new NPC whose name's id is taken gets a free one, never an existing NPC's.
   const taken = processReputationActions(

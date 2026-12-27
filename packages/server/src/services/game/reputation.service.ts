@@ -212,13 +212,13 @@ export function processReputationActions(
     let npc = found;
     if (!npc) {
       const name = (npcName || npcId).trim();
-      if (!readsAsName(name)) {
-        skipped.push({ npc: name, action, reason: "not-a-name" });
-        continue;
-      }
       const key = normalizeCharacterLookupName(name);
       if ([...excluded].some((partyName) => namesShareWords(partyName, key))) {
         skipped.push({ npc: name, action, reason: "party" });
+        continue;
+      }
+      if (!readsAsName(name)) {
+        skipped.push({ npc: name, action, reason: "not-a-name" });
         continue;
       }
       const slug = key.replace(/ /g, "-");
