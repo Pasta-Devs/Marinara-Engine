@@ -5442,7 +5442,7 @@ try {
       assert.ok(button(middle, "Remove Off guard from Hero") && !button(middle, "Raise Off guard for Hero"));
       const read = sheet(at(2), { readOnly: true });
       assert.match(plain(read), /Frightened 2/);
-      assert.equal([...read.matchAll(/(Lower|Raise|Take) Frightened/g)].length, 0);
+      assert.equal([...read.matchAll(/(Lower|Raise|Remove) Frightened/g)].length, 0);
     }
 
     // A card says what each result of the save puts on, at which number.
