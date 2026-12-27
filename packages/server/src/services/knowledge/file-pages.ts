@@ -151,7 +151,8 @@ export async function removeFilePages(fileId: string): Promise<void> {
 // Bound both the number of small indexes and their combined size on disk. A larger file still works on demand.
 const MAX_CACHED_INDEXES = 64;
 const MAX_INDEX_BYTES = 16 * 1024 * 1024;
-const parsedIndexes = new Map<string, { stamp: string; bytes: number; index: PageIndex }>();
+// A null entry saves each status poll from reading an incompatible index again until the file changes.
+const parsedIndexes = new Map<string, { stamp: string; bytes: number; index: PageIndex | null }>();
 
 // Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
 // (platform-web/device-files.ts), and this would take that refusal for no index and make the file searchable again.
@@ -172,7 +173,7 @@ async function readIndex(fileId: string): Promise<PageIndex | null> {
     const parsed = JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)) as PageIndex;
     const index = parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
     parsedIndexes.delete(fileId);
-    if (index && bytes.byteLength <= MAX_INDEX_BYTES) {
+    if (bytes.byteLength <= MAX_INDEX_BYTES) {
       let total = bytes.byteLength;
       for (const entry of parsedIndexes.values()) total += entry.bytes;
       for (const [id, entry] of parsedIndexes) {
