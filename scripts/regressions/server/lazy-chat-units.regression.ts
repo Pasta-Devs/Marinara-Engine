@@ -1088,8 +1088,7 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
 // ── #5838: SteamOS platform default ──────────────────────────────────────────
 // A Steam Deck shares 16 GiB with the GPU and the running game, so unbounded
 // load-and-keep gets the server OOM-killed mid session. On SteamOS the cap
-// defaults to 8 engine-side (matching the Termux launcher's export); an
-// explicit value - including 0 to disable - always wins.
+// defaults to 8, as on Termux. An explicit setting wins, including 0.
 {
   const { detectSteamOs, getChatResidencyPolicy, getMaxResidentChatUnits, platformDefaultMaxResidentChatUnits } =
     await import("../../../packages/server/src/config/runtime-config.js");
@@ -1128,6 +1127,7 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   // constrained default through the full production path. The floor of 2 and
   // the explicit-0 opt-out are platform-independent.
   const platformDefault = platformDefaultMaxResidentChatUnits();
+  const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
   const savedCap = process.env.MARINARA_MAX_RESIDENT_CHATS;
   try {
     delete process.env.MARINARA_MAX_RESIDENT_CHATS;
@@ -1148,7 +1148,14 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
     assert.equal(getMaxResidentChatUnits(), 2);
     process.env.MARINARA_MAX_RESIDENT_CHATS = "0";
     assert.deepEqual(getChatResidencyPolicy(), { limit: 0, releaseIdle: false }, "an explicit 0 disables all eviction");
+
+    Object.defineProperty(process, "platform", { ...platform, value: "android" });
+    delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+    assert.deepEqual(getChatResidencyPolicy(), { limit: 8, releaseIdle: true });
+    process.env.MARINARA_MAX_RESIDENT_CHATS = "8";
+    assert.deepEqual(getChatResidencyPolicy(), { limit: 8, releaseIdle: false });
   } finally {
+    Object.defineProperty(process, "platform", platform);
     if (savedCap === undefined) delete process.env.MARINARA_MAX_RESIDENT_CHATS;
     else process.env.MARINARA_MAX_RESIDENT_CHATS = savedCap;
   }
@@ -1158,7 +1165,6 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
     "utf8",
   );
   assert.match(runtimeConfig, /const CONSTRAINED_PLATFORM_DEFAULT_MAX_RESIDENT_CHATS = 8;/u);
-  assert.match(runtimeConfig, /if \(process\.platform === "android"\) return true;/u);
   assert.match(runtimeConfig, /using the platform default \(%d\)/u);
   assert.match(runtimeConfig, /if \(cachedSteamOsDetection === null\) cachedSteamOsDetection = detectSteamOs\(\);/u);
 }

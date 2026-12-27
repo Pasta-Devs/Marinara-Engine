@@ -512,12 +512,9 @@ export function getGameDynamicImagePromptTimeoutMs() {
 /**
  * SteamOS ships games that claim most of the Deck's 16 GiB of shared RAM, so
  * unbounded load-and-keep gets the server OOM-killed mid session (#5838). The
- * cap matches the one the Termux launcher exports, but lives engine-side so it
- * covers every launch method (start.sh, systemd units, direct node) and so an
- * explicit MARINARA_MAX_RESIDENT_CHATS - including 0 to disable - always wins
- * at boot AND on .env hot reload. A launcher export could not offer that: the
- * initial .env load never overrides inherited shell variables, while hot
- * reloads do, so the same .env line would flap between boots and reloads.
+ * server chooses the default for both SteamOS and Termux. If a launcher
+ * supplies the default, the server treats it as an explicit limit and
+ * skips idle release.
  */
 const CONSTRAINED_PLATFORM_DEFAULT_MAX_RESIDENT_CHATS = 8;
 /**
@@ -531,12 +528,6 @@ const DESKTOP_DEFAULT_MAX_RESIDENT_CHATS = 32;
 
 let cachedSteamOsDetection: boolean | null = null;
 
-/**
- * Android means Termux - the only way this server runs there. Its launcher
- * already exports 8 when the variable is unset, so this engine-side default
- * matters for launcher-less launches and for invalid values, which bash's
- * ${VAR:-8} substitution passes through verbatim.
- */
 function constrainedPlatformDetected(): boolean {
   if (process.platform === "android") return true;
   if (cachedSteamOsDetection === null) cachedSteamOsDetection = detectSteamOs();
