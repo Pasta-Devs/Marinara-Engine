@@ -1389,7 +1389,7 @@ async function scanLorebooks(
     providerOptions &&
     !options?.forcedEntriesOnly &&
     // With every claim selected for a provider, the collector also hands back the books of one released since.
-    (hasCapabilityLorebookProviders() || providerOptions.claimsAreProviders)
+    hasCapabilityLorebookProviders()
       ? await collectCapabilityLorebookContributions({
           ...providerOptions,
           chatId: options?.chatId,

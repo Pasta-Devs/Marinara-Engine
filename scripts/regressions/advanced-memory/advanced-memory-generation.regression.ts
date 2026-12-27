@@ -12,7 +12,6 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
-const { promptsRoutes } = await import("../../../packages/server/src/routes/prompts.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -80,7 +79,6 @@ app.addHook("onRequest", async (request, reply) => {
 });
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
-await app.register(promptsRoutes, { prefix: "/api/prompts" });
 let chatId: string | undefined;
 try {
   const connection = await createConnectionsStorage(db).create({
@@ -426,8 +424,8 @@ try {
   assert.equal(typeof previewError.json().error, "string", "non-JSON internal failures remain a readable API error");
   const presetPreview = await app.inject({
     method: "POST",
-    url: `/api/prompts/${preset.id}/preview`,
-    payload: { chatId: previewChat.id },
+    url: "/api/generate/dryRun",
+    payload: { chatId: previewChat.id, presetId: preset.id, returnPrompt: true },
   });
   assert.equal(presetPreview.statusCode, 200, presetPreview.body);
   assert.ok(presetPreview.body.includes("PREVIEW_VISIBLE_INPUT"));
