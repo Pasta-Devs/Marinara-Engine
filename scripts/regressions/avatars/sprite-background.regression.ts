@@ -628,6 +628,21 @@ for (const [matte, band, accent] of [
       );
     }
   }
+  if (matte[0] === 255) {
+    // When the band beside a solid stripe is less saturated, the stripe is not part of that fade.
+    for (let y = 8; y < 32; y++) setPixel(pixels, width, 30, y, [y % 2 ? 160 : 175, 64, 143, 255]);
+    const noisy = await decodeRaw(
+      (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height))).buffer,
+    );
+    for (let y = 8; y < 15; y++) {
+      assert.deepEqual(pixelAt(noisy.data, width, 29, y), pixelAt(pixels, width, 29, y), `keep the stripe at 29,${y}`);
+      const edge = pixelAt(noisy.data, width, 30, y);
+      assert.ok(
+        Math.min(edge.red, edge.blue) - edge.green <= 8 && edge.alpha > 0 && edge.alpha < 255,
+        `clear the adjacent fade at 30,${y}`,
+      );
+    }
+  }
 }
 
 // At the top of a curve the same blend can run along the edge before it turns back into the backdrop.

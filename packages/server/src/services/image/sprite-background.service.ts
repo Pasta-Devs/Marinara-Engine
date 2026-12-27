@@ -726,6 +726,7 @@ export async function removeUniformSpriteBackgroundPng(
       let similar = 0;
       let continues = false;
       let fades = false;
+      let stronger = matteProximity[index] === 2;
       forEachNeighbor(index, (neighbor) => {
         if (matteProximity[neighbor]! < 2) return;
         const sample = readPixel(neighbor, data);
@@ -743,9 +744,11 @@ export async function removeUniformSpriteBackgroundPng(
         }
         const excess = chromaExcess(sample);
         if (excess > 8 && excess < tint - chromaTolerance) fades = true;
+        if (excess > tint + chromaTolerance) stronger = true;
       });
       // Keep solid fabric and narrow trim, even if a soft edge touches them.
-      const stripe = similar === 1 ? continues : similar >= 2 && !fades;
+      // A fade needs stronger tint on the way out as well as weaker tint on the way in.
+      const stripe = similar === 1 ? continues : similar >= 2 && !(fades && stronger);
       if (similar >= 3 || (stripe && tint > matteChromaDominance / 4)) return;
       if (seed && !fades) return;
       fringe[index] = 1;
