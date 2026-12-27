@@ -8,7 +8,7 @@ import {
   RULESET_ASSET_PATH,
   RULESET_LOCALE_MAX_BYTES,
   RULESET_LOCALE_MAX_FILES,
-} from "./ruleset.schema.js";
+} from "./ruleset-storage.js";
 
 /** Caps mirrored by the Marinara-Agents catalog build. Kept here so a hostile or
  *  broken notes document cannot push an unbounded string into a modal. */
