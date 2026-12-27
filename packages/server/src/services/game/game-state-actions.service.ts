@@ -8,8 +8,6 @@ import {
   gameRouteStateTransitionSchema,
   type GameActiveState,
   gameRouteTimeAdvanceBodySchema,
-  gameRouteEncounterRollBodySchema,
-  normalizeGameDifficulty,
   gameRouteReputationUpdateBodySchema,
   narratedFightOn,
   type GameNpc,
@@ -41,7 +39,6 @@ import {
   formatGameTime,
 } from "./time.service.js";
 import { passGameInventoryTime } from "./game-inventory.service.js";
-import { rollEncounter, rollEnemyCount } from "./encounter.service.js";
 import { describeSkippedReputation, gamePartyNames, processReputationActions } from "./reputation.service.js";
 import { logger } from "../../lib/logger.js";
 import type { DB } from "../../db/connection.js";
@@ -218,24 +215,6 @@ export function createGameStateActions(db: DB) {
     return { time: newTime, formatted: formatGameTime(newTime) };
   };
 
-  const rollGameEncounter = async ({ chatId, action, location }: z.infer<typeof gameRouteEncounterRollBodySchema>) => {
-    const chats = createChatsStorage(db);
-    const chat = await chats.getById(chatId);
-    if (!chat) throw new Error("Chat not found");
-
-    const meta = parseMeta(chat.metadata);
-    const difficulty = normalizeGameDifficulty((meta.gameSetupConfig as Record<string, unknown>)?.difficulty);
-    const encounter = rollEncounter(action, difficulty, location);
-
-    let enemyCount = 0;
-    if (encounter.triggered && encounter.type === "combat") {
-      const partySize = ((meta.gamePartyCharacterIds as string[]) ?? []).length + 1; // +1 for player
-      enemyCount = rollEnemyCount(partySize, difficulty);
-    }
-
-    return { encounter, enemyCount };
-  };
-
   const updateReputation = async ({ chatId, actions }: z.infer<typeof gameRouteReputationUpdateBodySchema>) => {
     const chats = createChatsStorage(db);
     const chat = await chats.getById(chatId);
@@ -260,5 +239,5 @@ export function createGameStateActions(db: DB) {
     return { npcs: (hydratedMeta.gameNpcs as GameNpc[]) ?? updatedNpcs, changes, milestones };
   };
 
-  return { rollSkillCheck, applyMorale, transitionGameState, advanceGameTime, rollGameEncounter, updateReputation };
+  return { rollSkillCheck, applyMorale, transitionGameState, advanceGameTime, updateReputation };
 }
