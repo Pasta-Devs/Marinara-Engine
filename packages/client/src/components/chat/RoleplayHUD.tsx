@@ -63,6 +63,7 @@ import {
 import type { TrackerTemperatureUnit } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
+import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 import { useTopBarDockHost } from "../layout/TopBarDock";
 
 const EMPTY_AGENT_TYPE_SET = new Set<string>();
@@ -254,13 +255,14 @@ export function RoleplayHUD({
     };
   }, [chatId, setGameState]);
 
-  const hasPersonaStatsTracker = enabledAgentTypes.has("persona-stats");
+  const { shownTrackerTypes } = useShownTrackers(chatId);
+  const hasPersonaStatsTracker = shownTrackerTypes.has("persona-stats");
   const hasPlayerTrackerSections =
     hasPersonaStatsTracker ||
-    enabledAgentTypes.has("character-tracker") ||
-    enabledAgentTypes.has("quest") ||
-    enabledAgentTypes.has("custom-tracker");
-  const hasInventoryTracker = enabledAgentTypes.has("inventory-tracker");
+    shownTrackerTypes.has("character-tracker") ||
+    shownTrackerTypes.has("quest") ||
+    shownTrackerTypes.has("custom-tracker");
+  const hasInventoryTracker = shownTrackerTypes.has("inventory-tracker");
   const hasMobilePlayerTrackerSections =
     hasPlayerTrackerSections || hasInventoryTracker || memoryNagTrackerPackages.length > 0;
 
@@ -273,7 +275,7 @@ export function RoleplayHUD({
         trackerPortalHost &&
         createPortal(
           <>
-            {enabledAgentTypes.has("world-state") && (
+            {shownTrackerTypes.has("world-state") && (
               <CombinedWorldWidget
                 chatId={chatId}
                 location={location ?? ""}
@@ -297,12 +299,12 @@ export function RoleplayHUD({
             {hasMobilePlayerTrackerSections && (
               <CombinedPlayerWidget
                 showPersona={hasPersonaStatsTracker}
-                showCharacters={enabledAgentTypes.has("character-tracker")}
-                showQuests={enabledAgentTypes.has("quest")}
+                showCharacters={shownTrackerTypes.has("character-tracker")}
+                showQuests={shownTrackerTypes.has("quest")}
                 showInventory={hasInventoryTracker}
                 memoryNagPackageIds={memoryNagTrackerPackages.map((item) => item.id)}
                 chatId={chatId}
-                showCustomTracker={enabledAgentTypes.has("custom-tracker")}
+                showCustomTracker={shownTrackerTypes.has("custom-tracker")}
                 personaStats={personaStatBars}
                 onUpdatePersonaStats={(bars) => patchField("personaStats", bars)}
                 personaStatus={personaStatus}

@@ -26,6 +26,8 @@ import type {
   LorebookEntryTimingState,
   RPGStatsConfig,
   CharacterTrackerField,
+  ChatMode,
+  PersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../chat-user-identity.js";
@@ -107,16 +109,13 @@ import {
 import { filterGameInternalAgentIds, resolveLorebookScopeExclusions } from "../lorebook/game-lorebook-scope.js";
 import { applyRegexScriptsToPromptMessages } from "../regex/regex-application.js";
 import { buildCommittedTrackerContextBlock } from "../generation/committed-tracker-context.js";
+import { loadShownTrackers } from "../generation/shown-trackers.js";
 import {
   capabilityPromptLocation,
   claimedLorebookFallback,
   injectCapabilityContexts,
 } from "../generation/capability-prompt-runtime.js";
-import {
-  loadCharacterTrackerFieldsOff,
-  loadPersonaStatsFieldSettings,
-  resolveLivePromptPools,
-} from "../agents/agent-tracker-context.js";
+import { loadCharacterTrackerFieldsOff, resolveLivePromptPools } from "../agents/agent-tracker-context.js";
 import {
   buildOtherPublicFacesBlock,
   contentIncludesWholeText,
@@ -155,7 +154,7 @@ function formatPeekTrackerContextBlock(args: {
   chatEnableAgents: boolean;
   activeAgentIds: string[];
   characterFieldsOff: readonly CharacterTrackerField[];
-  personaFieldSettings: Awaited<ReturnType<typeof loadPersonaStatsFieldSettings>>;
+  personaFieldSettings: PersonaStatsFieldSettings;
   presentRange?: string | null;
 }): string | null {
   return buildCommittedTrackerContextBlock({
@@ -1052,11 +1051,13 @@ export async function peekChatPrompt(
           ? (chatMeta.activeAgentIds as string[])
           : [];
         const activePromptAgentIds = filterGameInternalAgentIds(chatMode, promptActiveAgentIds);
-        const personaFieldSettings = await loadPersonaStatsFieldSettings(createAgentsStorage(db));
+        const shownTrackers = await loadShownTrackers(db, {
+          chatMode: chatMode as ChatMode,
+          activeAgentIds: activePromptAgentIds,
+        });
         const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
           agentsEnabled: chatMeta.enableAgents === true,
-          activeAgentIds: activePromptAgentIds,
-          personaFieldSettings,
+          ...shownTrackers,
           characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(db)),
           readSnapshot: readGameSnapshot,
         });
@@ -1411,9 +1412,9 @@ export async function peekChatPrompt(
             beholderState: normalizeBeholderState(beholderRun?.resultData),
             chatMeta,
             chatEnableAgents,
-            activeAgentIds,
+            activeAgentIds: [...activeAgentIds, ...shownTrackers.customAgentTrackers],
             characterFieldsOff,
-            personaFieldSettings,
+            personaFieldSettings: shownTrackers.personaFieldSettings,
             presentRange,
           });
           insertPeekContextBlock(assembled.messages, contextBlock);

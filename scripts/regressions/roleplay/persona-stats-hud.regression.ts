@@ -240,6 +240,120 @@ for (const surface of surfaces) {
   for (const marker of Object.values(markers)) assert.ok(!hiddenMarkup.includes(marker), "all fields can be hidden");
 }
 
+// A custom agent of a tracker result type turns on that tracker's section, with its own persona fields (#11762).
+{
+  const { chatKeys } = await import("../../../packages/client/src/lib/chat-keys.js");
+  const { useChatStore } = await import("../../../packages/client/src/stores/chat.store.js");
+  const { useTrackerPanelModel } =
+    await import("../../../packages/client/src/features/tracker-panel/hooks/use-tracker-panel-model.js");
+  const chatId = "custom-agents-only";
+  // Server rendering reads the store's initial state.
+  const initialChatState = useChatStore.getInitialState();
+  initialChatState.activeChatId = chatId;
+  const own = (type: string, resultType: string, extra: Record<string, unknown> = {}) => ({
+    type,
+    settings: JSON.stringify({
+      resultType,
+      customCapabilities: { edit_trackers: true },
+      customAgentPermissionsExplicit: true,
+      ...extra,
+    }),
+  });
+  client.setQueryData(
+    ["agents"],
+    [
+      { type: "persona-stats", settings: JSON.stringify({ personaFieldsOn: ["pools"] }) },
+      own("own-persona", "persona_stats_update", { personaFieldsOn: ["outfit"] }),
+      own("own-fields", "custom_tracker_update"),
+      own("own-world", "game_state_update"),
+      own("own-cast", "character_tracker_update"),
+      own("own-items", "inventory_tracker_update"),
+      own("powerless", "custom_tracker_update", { customCapabilities: {} }),
+      own("own-imported", "custom_tracker_update", { customAgentImportSource: "file" }),
+    ],
+  );
+  const openChat = (activeAgentIds: string[], enableAgents = true) =>
+    client.setQueryData(chatKeys.detail(chatId), {
+      id: chatId,
+      mode: "roleplay",
+      characterIds: [],
+      metadata: { enableAgents, activeAgentIds },
+    });
+  const shownSections = () => {
+    let sections: string[] = [];
+    render(
+      React.createElement(() => {
+        sections = useTrackerPanelModel({
+          activeChatId: chatId,
+          presentCharacters: [],
+          trackerPanelSectionOrder: ["world", "persona", "characters", "inventory", "quests", "custom"],
+          trackerPanelUseExpressionSprites: false,
+        }).orderedTrackerSections;
+        return null;
+      }),
+    );
+    return sections;
+  };
+  for (const [agent, section] of [
+    ["own-world", "world"],
+    ["own-persona", "persona"],
+    ["own-cast", "characters"],
+    ["own-items", "inventory"],
+    ["own-fields", "custom"],
+  ] as const) {
+    openChat([agent]);
+    assert.deepEqual(shownSections(), [section], `${agent} alone turns on its section`);
+    openChat([agent], false);
+    assert.deepEqual(shownSections(), [], `${agent} shows nothing with agents off`);
+  }
+  openChat(["powerless"]);
+  assert.deepEqual(shownSections(), [], "an agent without Edit trackers turns nothing on");
+
+  openChat(["own-imported"]);
+  assert.deepEqual(shownSections(), ["custom"], "an imported agent turns its section on before the policy arrives");
+  // Each server render mounts a new observer. Keep the failed result as a mounted panel would see it.
+  const policyKey = ["agents", "policy", "import"];
+  client.setQueryDefaults(policyKey, { retryOnMount: false });
+  const failPolicyRequest = () =>
+    client.prefetchQuery({
+      queryKey: policyKey,
+      queryFn: async () => {
+        throw new Error("Policy unavailable");
+      },
+      retry: false,
+      staleTime: 0,
+    });
+  await failPolicyRequest();
+  assert.deepEqual(shownSections(), [], "an imported agent cannot turn on a section after the policy request fails");
+  openChat(["own-imported", "own-world"]);
+  assert.deepEqual(shownSections(), ["world"], "a local agent still turns on its section");
+  openChat(["own-imported"]);
+  for (const enabled of [true, false]) {
+    client.setQueryData(policyKey, { enabled });
+    assert.deepEqual(shownSections(), enabled ? ["custom"] : [], `imports ${enabled ? "on" : "off"}`);
+    await failPolicyRequest();
+    assert.equal(client.getQueryState(policyKey)?.status, "error");
+    assert.deepEqual(shownSections(), enabled ? ["custom"] : [], "a failed refresh keeps the last import policy");
+  }
+
+  const rerunnable = () =>
+    render(React.cloneElement(surfaces[0]!(), { onRerunSingleTracker: noop })).includes("Re-run persona tracker");
+  openChat(["own-persona"]);
+  for (const surface of surfaces) {
+    const markup = render(surface());
+    assert.ok(markup.includes(markers.outfit), "the custom agent's own persona fields show");
+    assert.ok(!markup.includes(markers.pools), "the Persona Stats agent is off, so its fields do not decide");
+  }
+  assert.equal(rerunnable(), false, "there is no Persona Stats agent to run again");
+  openChat(["persona-stats", "own-persona"]);
+  for (const surface of surfaces) {
+    const markup = render(surface());
+    assert.ok(markup.includes(markers.pools) && !markup.includes(markers.outfit), "the Persona Stats agent decides");
+  }
+  assert.equal(rerunnable(), true, "the Persona Stats agent can run again");
+  initialChatState.activeChatId = null;
+}
+
 // A picked NPC portrait is sent until the server confirms it.
 {
   const chatId = "npc-picks";

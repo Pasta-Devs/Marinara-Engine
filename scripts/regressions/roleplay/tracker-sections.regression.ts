@@ -11,6 +11,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { peekChatPrompt } = await import("../../../packages/server/src/services/prompt/peek-prompt.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
@@ -40,15 +41,23 @@ replaceBuiltInAgentDefinitions(
   })),
 );
 let received = "";
+// A custom agent's requests carry this marker, so they get its reply instead of the story's.
+const OWN_AGENT_MARKER = "OWN_AGENT_PROMPT";
+let ownAgentReply: Record<string, unknown> = {};
+let ownAgentRequest = "";
 const provider = await startFakeProvider((_req, res, raw) => {
   const body = JSON.parse(raw);
-  received = body.messages
+  const prompt = body.messages
     .map((message: { content: unknown }) =>
       typeof message.content === "string" ? message.content : JSON.stringify(message.content),
     )
     .join("\n");
+  const forOwnAgent = prompt.includes(OWN_AGENT_MARKER);
+  if (forOwnAgent) ownAgentRequest = prompt;
+  else received = prompt;
+  const content = forOwnAgent ? JSON.stringify(ownAgentReply) : "The story continues.";
   writeEventStream(res, [
-    { choices: [{ index: 0, delta: { content: "The story continues." }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
     { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
     "[DONE]",
   ]);
@@ -272,11 +281,152 @@ try {
     const disabled = await preview();
     for (const sentinel of [...sentinels, "PLAYER_NOTE_SENTINEL"]) assert.ok(!disabled.includes(sentinel));
   }
+
+  // #11762: a custom agent of a tracker result type alone, with no downloadable tracker installed. What it saves
+  // shows where the matching tracker's data would.
+  replaceBuiltInAgentDefinitions([]);
+  const ownTrackers = [
+    {
+      tracker: "world-state",
+      resultType: "game_state_update",
+      reply: { location: "OWN_SAVED_VALUE" },
+    },
+    {
+      tracker: "character-tracker",
+      resultType: "character_tracker_update",
+      reply: { presentCharacters: [{ name: "OWN_SAVED_VALUE", mood: "calm" }] },
+    },
+    {
+      tracker: "persona-stats",
+      resultType: "persona_stats_update",
+      // Its own field switches decide, not the Persona Stats agent's: only the outfit is on.
+      settings: { personaFieldsOn: ["outfit"] },
+      reply: { status: "SWITCHED_OFF_STATUS", outfit: "OWN_SAVED_VALUE" },
+    },
+    {
+      tracker: "inventory-tracker",
+      resultType: "inventory_tracker_update",
+      reply: { inventory: [{ name: "OWN_SAVED_VALUE" }] },
+    },
+    {
+      tracker: "custom-tracker",
+      resultType: "custom_tracker_update",
+      reply: { fields: [{ name: "Goal", value: "OWN_SAVED_VALUE" }] },
+    },
+  ];
+  const ownPreset = await presets.create({ name: "Custom agents' data", wrapFormat: "xml" });
+  assert.ok(ownPreset);
+  const ownGroup = await presets.createGroup({ presetId: ownPreset.id, name: "Saved state" });
+  assert.ok(ownGroup);
+  for (const { tracker } of ownTrackers) {
+    await presets.createSection({
+      presetId: ownPreset.id,
+      identifier: tracker,
+      name: tracker,
+      isMarker: true,
+      groupId: ownGroup.id,
+      markerConfig: { type: "agent_data", agentType: tracker },
+      content: `{{agent::${tracker}}}`,
+    });
+  }
+  await presets.createSection({ presetId: ownPreset.id, identifier: "end", name: "End", content: "SECTION_END" });
+  await presets.createSection({
+    presetId: ownPreset.id,
+    identifier: "history",
+    name: "History",
+    isMarker: true,
+    markerConfig: { type: "chat_history" },
+  });
+  for (const { tracker, resultType, reply, settings } of ownTrackers) {
+    const createOwnAgent = (type: string, capabilities: Record<string, boolean>) =>
+      agents.create({
+        type,
+        name: type,
+        phase: "post_processing",
+        connectionId: connection.id,
+        promptTemplate: `${OWN_AGENT_MARKER} Saved before: [{{agent::${tracker}}}]. Return JSON.`,
+        settings: {
+          ...settings,
+          resultType,
+          customCapabilities: capabilities,
+          customAgentPermissionsExplicit: true,
+        },
+      });
+    const own = await createOwnAgent(`own-${tracker}`, { edit_trackers: true });
+    const powerless = await createOwnAgent(`powerless-${tracker}`, {});
+    assert.ok(own && powerless);
+    const chat = await chats.create({
+      name: `Own ${tracker}`,
+      mode: "roleplay",
+      characterIds: [],
+      connectionId: connection.id,
+      promptPresetId: ownPreset.id,
+    });
+    await chats.patchMetadata(chat.id, { enableAgents: true, activeAgentIds: [own.type] });
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "The first turn." });
+    const post = async (path: string, payload: Record<string, unknown>) => {
+      const response = await app.inject({ method: "POST", url: `/api/generate${path}`, payload });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.ok(!response.body.includes('"type":"error"'), response.body);
+      return response;
+    };
+    const preview = async () =>
+      (await post("/dryRun", { chatId: chat.id, returnPrompt: true, injectTrackers: true }))
+        .json()
+        .prompt.messages.map((message: { content: string }) => message.content)
+        .join("\n") as string;
+    const peek = async () =>
+      (
+        await peekChatPrompt(db, chats, chat.id, { current: true }, async () => assert.fail("no Advanced Memory"))
+      ).messages
+        .map((message) => message.content)
+        .join("\n");
+    const count = (text: string) => text.split("OWN_SAVED_VALUE").length - 1;
+
+    ownAgentReply = reply;
+    await post("/", { chatId: chat.id });
+    assert.equal(count(received), 0, `${tracker}: nothing is saved before the first reply`);
+    const saved = await states.getLatest(chat.id);
+    assert.ok(JSON.stringify(saved).includes("OWN_SAVED_VALUE"), `${tracker}: the agent's result is saved`);
+
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "The second turn." });
+    await post("/", { chatId: chat.id });
+    for (const [where, prompt] of [
+      ["the main prompt", received],
+      ["the prompt preview", await preview()],
+    ] as const) {
+      assert.equal(count(prompt), 1, `${tracker}: ${where} has what the custom agent saved, once`);
+      assert.ok(
+        prompt.indexOf("OWN_SAVED_VALUE") < prompt.indexOf("SECTION_END"),
+        `${tracker}: ${where} has it in the preset's section`,
+      );
+      assert.ok(!prompt.includes("SWITCHED_OFF_STATUS"), `${tracker}: ${where} follows the agent's field switches`);
+    }
+    assert.equal(count(await peek()), 1, `${tracker}: Peek Prompt has it`);
+    assert.match(ownAgentRequest, /Saved before: \[[^\]]*OWN_SAVED_VALUE/u, `${tracker}: {{agent::${tracker}}} has it`);
+    ownAgentRequest = "";
+    await post("/retry-agents", { chatId: chat.id, agentTypes: [own.type] });
+    assert.match(ownAgentRequest, /Saved before: \[[^\]]*OWN_SAVED_VALUE/u, `${tracker}: a rerun reads it too`);
+
+    // Without a section of its own the data joins the shared context after the history, as the tracker's would.
+    await presets.updateGroup(ownGroup.id, { enabled: false });
+    const fallback = await preview();
+    assert.equal(count(fallback), 1, `${tracker}: the shared context has it`);
+    assert.ok(fallback.indexOf("OWN_SAVED_VALUE") > fallback.indexOf("SECTION_END"));
+    await presets.updateGroup(ownGroup.id, { enabled: true });
+
+    await chats.patchMetadata(chat.id, { activeAgentIds: [powerless.type] });
+    assert.equal(count(await preview()), 0, `${tracker}: an agent without Edit trackers shows nothing`);
+    assert.equal(count(await peek()), 0);
+    await chats.patchMetadata(chat.id, { activeAgentIds: [own.type], enableAgents: false });
+    assert.equal(count(await preview()), 0, `${tracker}: nothing shows with agents off`);
+    assert.equal(count(await peek()), 0);
+  }
 } finally {
   await provider.close();
   await app.close();
   await store.remove();
 }
 console.log(
-  "Real requests and previews honor committed tracker sections, fallback placement, gating and regeneration.",
+  "Real requests and previews honor committed tracker sections, fallback placement, gating, regeneration and custom agents that stand in for a tracker.",
 );

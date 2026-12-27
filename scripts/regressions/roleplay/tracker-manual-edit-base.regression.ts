@@ -937,6 +937,20 @@ try {
     assert.deepEqual(seeded.personaPools, [{ ...renamed, value: 400, max: 500 }]);
     assert.deepEqual(seeded.fieldLocks, { [personaPoolTrackerLockKey(renamed, "value", 0)]: true });
     assert.deepEqual(seeded.hiddenTrackerFields, { [personaPoolTrackerLockKey(renamed, "max", 0)]: true });
+    // #11760: a chat that already has its bars keeps the locked row's name, which its lock keys hold.
+    for (const [key, lockKey] of [
+      ["personaPools", personaPoolTrackerLockKey],
+      ["personaStats", personaStatTrackerLockKey],
+    ] as const) {
+      const fieldLocks = { [lockKey(spent, "value", 0)]: true };
+      const kept = regeneratedSwipeTrackerBase(
+        { [key]: [renamed, hp] },
+        { [key]: [spent, hp], fieldLocks },
+        [mp],
+        [mp],
+      )!;
+      assert.deepEqual([kept[key], kept.fieldLocks], [[{ ...renamed, name: "MP", value: 125 }, hp], fieldLocks], key);
+    }
   }
 
   // ── #10479: first-reply regeneration starts persona custom fields from the configured names, never [].
