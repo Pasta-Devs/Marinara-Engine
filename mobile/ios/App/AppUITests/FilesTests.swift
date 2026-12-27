@@ -495,7 +495,11 @@ final class FilesTests: QCTestCase {
         if let shotName { shot(shotName) }
         // A profile's name is always the same, and an earlier run may have saved one here.
         let replace = app.alerts.buttons["Replace"].firstMatch
-        try tap(app.buttons["DOCPicker.actionButton"], until: "\(name) saved", confirmation: replace) {
+        // GitHub's Macs took up to 23 seconds from the tap to the closed dialog. A second tap in that time finds the button
+        // gone, which XCTest counts as a failure.
+        try tap(
+            app.buttons["DOCPicker.actionButton"], until: "\(name) saved", timeout: 120, again: 30, confirmation: replace
+        ) {
             try logged("Saved \(name)") > 0
         }
         try waitFor("the dialog to close", timeout: 15) { try dialog() == "" }
