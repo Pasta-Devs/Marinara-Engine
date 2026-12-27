@@ -138,14 +138,14 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed release notes. Tagged releases use
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🪟🍎🐧 Windows, macOS, Linux | [Desktop App Installation Guide](docs/installation/desktop-app.md) — recommended                                                                                                   |
 | 🤖 Android                  | [Download APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) · [Android App Installation Guide](docs/installation/android-app.md) — recommended |
-| 🐳 Docker / Podman          | [Container Installation Guide](docs/installation/containers.md) — to host Marinara without a window                                                                                    |
+| 🐳 Docker / Podman          | [Container Installation Guide](docs/installation/containers.md) — to host Marinara headless, without a window                                                                          |
 | 📱 iOS / iPadOS             | [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md)                                                                                                                             |
 
 The desktop app opens Marinara in its own window and needs no browser, Node.js or Git. If you already have Marinara on the computer, it offers to copy your data. The Android app runs Marinara on the phone by itself, and it can also open a Marinara on another device.
 
 To edit the code or start Marinara with a plain command, run it from source: see the manual setup in the [Windows](docs/installation/windows.md#manual-setup-without-the-launcher) or [macOS / Linux](docs/installation/macos-linux.md#manual-setup-without-the-launcher) guide.
 
-**Earlier ways.** A later release removes these. To take your data along, see [Move an existing install into an app](docs/UPGRADING.md#move-an-existing-install-into-an-app).
+**Earlier ways.** A later release removes these. To take your data along, see [Move an existing install into an app](docs/UPGRADING.md#move-an-existing-install-into-an-app). Running Marinara headless, for example on a server, stays supported with Docker or Podman.
 
 | Earlier way                      | Guide                                                                                                                                                                                |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -1,6 +1,6 @@
 # Windows Installation Guide
 
-> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. A later release removes the Windows installer and `start.bat`; see [Move an existing install into an app](../UPGRADING.md#move-an-existing-install-into-an-app). The [manual setup](#manual-setup-without-the-launcher) stays.
+> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. A later release removes the Windows installer and `start.bat`; see [Move an existing install into an app](../UPGRADING.md#move-an-existing-install-into-an-app). Running Marinara headless (without a window), for example on a server, stays supported with [Docker or Podman](containers.md). The [manual setup](#manual-setup-without-the-launcher) stays.
 
 Install Marinara Engine on a Windows PC with the Windows installer or from source. Marinara then runs on your own PC.
 

@@ -1,5 +1,5 @@
 // Version 3.0 is the last for the ways of installing that a start script runs (#11682): the banner that asks the owner
-// to switch to an app, and the two links it shares with Settings → Advanced → Server & Updates.
+// to switch to an app, and the links it shares with Settings → Advanced → Server & Updates.
 import { APP_VERSION } from "@marinara-engine/shared";
 import { Download, ExternalLink } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -8,6 +8,7 @@ import type { AppBannerCandidate } from "../ui/AppBanner";
 
 const MOVE_GUIDE_URL =
   "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/UPGRADING.md#move-an-existing-install-into-an-app";
+const CONTAINER_GUIDE_URL = "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/installation/containers.md";
 
 const BODY_KEYS = {
   android: "ui.app.oldInstall.switchToAndroid",
@@ -20,11 +21,17 @@ const GET_KEYS = {
   docker: "ui.app.oldInstall.getDocker",
 } as const satisfies Record<ServerLauncher["app"], string>;
 
-/** Where to get what takes this install's place, and the guide to moving the data. */
+/**
+ * Where to get what takes this install's place, and the guide to moving the data. A computer asked to switch to the
+ * desktop app also gets the container guide, for people who run Marinara headless. Termux cannot run Docker.
+ */
 export function OldInstallLinks({ launcher }: { launcher: ServerLauncher }) {
   const { t: localizeUi } = useUiTranslation();
   const links = [
     { url: launcher.url, label: localizeUi(GET_KEYS[launcher.app]), Icon: Download },
+    ...(launcher.app === "desktop"
+      ? [{ url: CONTAINER_GUIDE_URL, label: localizeUi("ui.app.oldInstall.getDocker"), Icon: ExternalLink }]
+      : []),
     { url: MOVE_GUIDE_URL, label: localizeUi("ui.app.oldInstall.moveData"), Icon: ExternalLink },
   ];
   return links.map(({ url, label, Icon }) => (
@@ -57,7 +64,8 @@ export function useOldInstallBanner(): AppBannerCandidate | null {
         {localizeUi(BODY_KEYS[launcher.app])}{" "}
         {otherLinuxFile
           ? localizeUi("ui.app.oldInstall.pickLinuxFile", { deb: file, appImage: otherLinuxFile })
-          : file && localizeUi("ui.app.oldInstall.pickFile", { file })}
+          : file && localizeUi("ui.app.oldInstall.pickFile", { file })}{" "}
+        {localizeUi("ui.app.oldInstall.headless")}
       </>
     ),
     actions: (

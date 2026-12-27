@@ -21,7 +21,7 @@ Marinara runs on your own device. Pick the guide for your device below.
 
 ### Earlier ways to install
 
-For a new install, use one of the apps above. These ways will be removed in a later release; see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app).
+For a new install, use one of the apps above. These ways will be removed in a later release; see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app). Running Marinara headless (without a window), for example on a server, stays supported with Docker or Podman.
 
 | Earlier way                      | Guide                                                              |
 | -------------------------------- | ------------------------------------------------------------------ |

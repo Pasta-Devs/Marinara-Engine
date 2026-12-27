@@ -42,6 +42,7 @@ const COMPUTERS = [
   ["darwin", "x64", ["dmg"]],
   ["linux", "x64", ["deb", "AppImage"]],
 ];
+const CONTAINER_GUIDE = "/docs/installation/containers.md";
 function checkNotices() {
   for (const retired of [false, true]) {
     const notices = [
@@ -68,12 +69,16 @@ function checkNotices() {
       assert.match(text, /Android app/u);
       assert.match(text, /iPhone app/u);
       assert.match(text, /Docker/u);
+      assert.match(text, /Running it headless, for example on a server, stays supported with Docker[.:]/u);
       assert.match(text, /Your data moves with you\./u);
       assert.ok(text.includes(MOVE_GUIDE_URL));
       if (retired) assert.match(text, /no longer run from start[^ ]* so this copy stays on version 3\.0\.0/u);
       else assert.match(text, /Updates for this way of installing end after version 3\.0\./u);
     }
-    const [phone] = notices.map((lines) => lines.join(" "));
+    const [phone, ...computers] = notices.map((lines) => lines.join(" "));
+    assert.ok(!phone.includes(CONTAINER_GUIDE), "Termux cannot run Docker");
+    for (const text of computers)
+      assert.equal(text.split(CONTAINER_GUIDE).length, 2, "a computer gets the container guide's address once");
     assert.ok(phone.indexOf("Android app") < phone.indexOf("desktop app"), "Termux names the Android app first");
   }
   for (const [platform, arch, extensions] of COMPUTERS) {

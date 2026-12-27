@@ -150,7 +150,7 @@ git checkout -B staging origin/staging
 
 ## Move an existing install into an app
 
-Version 3.0 is the last version for the Windows installer, the `start.bat` and `start.sh` launchers and Termux. Later versions come as the desktop app, the Android app and the iPhone app, and in Docker. The [manual setup from source](installation/macos-linux.md#manual-setup-without-the-launcher) stays.
+Version 3.0 is the last version for the Windows installer, the `start.bat` and `start.sh` launchers and Termux. Later versions come as the desktop app, the Android app and the iPhone app, and in Docker. Running Marinara headless (without a window), for example on a server or a NAS, stays supported with Docker or Podman. The [manual setup from source](installation/macos-linux.md#manual-setup-without-the-launcher) stays.
 
 The apps copy your data. Your existing install stays as it is, so you can go back to it until you delete it.
 
@@ -172,7 +172,7 @@ For what the app copies and what to check, see [Bring your data from an earlier 
 
 ### From a launcher to Docker or Podman
 
-Use this if there is no desktop app for your computer, for example on Linux with an ARM processor, or if you prefer a container.
+Use this if you run Marinara headless, for example on a server. Use it too if there is no desktop app for your computer, for example on Linux with an ARM processor, or if you prefer a container.
 
 1. In your existing install, make a backup. See [Back up first](#back-up-first).
 2. Close Marinara.
