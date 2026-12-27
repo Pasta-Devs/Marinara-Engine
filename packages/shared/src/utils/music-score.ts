@@ -57,7 +57,7 @@ export interface MusicScoreInput {
   availableMusic: string[];
   /** The game's art family: another family's tracks are left out, and a track in its own
    *  family's folder counts even when the family is not a genre, ahead of shared tracks. A game without
-   *  a kit leaves it out and hears everything, as before. */
+   *  a kit leaves it out and hears everything. */
   family?: string | null;
 }
 
@@ -112,7 +112,7 @@ export function normalizeMusicEnemyTier(value: string | null | undefined): Music
  *  Input is length-capped before any regex work and dash runs are trimmed
  *  with linear scans, never anchored `-+` patterns — location strings arrive
  *  from request payloads, and CodeQL rightly flags polynomial regexes on
- *  uncontrolled input (the class this repo scrubbed in #5067). */
+ *  uncontrolled input (#5067). */
 export function musicAreaSlug(value: string | null | undefined): string | null {
   // Only the first 60 slug chars ever matter; 200 source chars is generous
   // headroom for leading punctuation while keeping regex input bounded.
@@ -451,12 +451,11 @@ function scoreStructuredMusic(
 }
 
 /**
- * Pick the best music tag for the current game context.
- * Returns `null` only when there is no music or no structured candidates for this state.
- * Since #5161 the keep-current contract applies everywhere: the current track is
- * KEPT while it still fits the context (context set membership, or a legacy score
- * within one point of the best), and rotation happens only when the context — the
- * area, the encounter tier, or the state/genre/intensity — actually moved.
+ * Pick the best music tag for the current game context. Returns `null` only when there is no music
+ * or no structured candidates for this state. The current track is KEPT (#5161) while it still fits
+ * the context (context set membership, or a legacy score within one point of the best), and
+ * rotation happens only when the context — the area, the encounter tier, or the
+ * state/genre/intensity — actually moved.
  */
 export function scoreMusic(input: MusicScoreInput): string | null {
   const { state, weather, timeOfDay, currentMusic, recentMusic, family } = input;
@@ -510,10 +509,9 @@ export function scoreMusic(input: MusicScoreInput): string | null {
 
   const bestScore = Math.max(...scored.map((entry) => entry.score));
   const currentScore = currentMusic ? scored.find((entry) => entry.tag === currentMusic)?.score : undefined;
-  // Keep-current (#5161): scoring now runs on every turn, and per-turn
-  // rotation of a still-fitting track is exactly the churn this feature
-  // removes. The track only changes when its fit degraded — state, genre,
-  // or intensity moved — which is when the score falls behind.
+  // Keep-current (#5161): scoring runs on every turn, and it must not rotate a track that still
+  // fits. The track only changes when its fit degraded — state, genre, or intensity moved — which
+  // is when the score falls behind.
   if (currentScore !== undefined && currentScore >= bestScore - 1) return currentMusic ?? null;
   const poolBestScore = Math.max(...poolBase.map((entry) => entry.score));
   const selectionPool = poolBase.filter((entry) => entry.score >= poolBestScore - 1);

@@ -190,7 +190,7 @@ export const createCharacterSchema = z.object({
 const updateCharacterExtensionsSchema = partialInput(characterExtensionsSchema).extend({
   // Keep nested updates sparse, while supplied fields still validate normally.
   depth_prompt: partialInput(depthPromptSchema).optional(),
-  // null clears it (a persona's conversation behavior could always be cleared this way).
+  // null clears it.
   convoBehavior: partialInput(convoBehaviorConfigSchema).nullable().optional(),
   // null clears every sheet: the setting is replaced whole (WHOLE_VALUE_CARD_EXTENSIONS in the card storage).
   rulesetSheets: storedRulesetSheetsSchema.nullable().optional(),

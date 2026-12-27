@@ -43,7 +43,7 @@ export const RULESET_MAX_BYTES = 512 * 1024;
 /** The ruleset ceiling before Capability API 1.340, which an older Engine still holds a package to. */
 export const RULESET_EARLIER_MAX_BYTES = 256 * 1024;
 
-/** The id a game resolves to when nothing is pinned: today's behaviour, byte for byte. */
+/** The id a game resolves to when nothing is pinned: the Engine's own rules. */
 export const ENGINE_LEGACY_RULESET_ID = "engine-legacy";
 
 /** Ids a ruleset file may not claim. `engine-legacy` is the no-pin behaviour and `traditional` is
@@ -541,7 +541,7 @@ const sheetMathShape = {
   /** The first tier is the untrained default for a skill or save the sheet does not mention. */
   proficiencyTiers: z.array(proficiencyTierSchema).min(1).max(12),
   /** The wound track whose penalty applies to this ruleset's rolls, named rather than assumed. A
-   *  ruleset that leaves it out rolls exactly as it did before wound tracks existed. What the
+   *  ruleset that leaves it out rolls without one. What the
    *  penalty DOES is the kind's business, the same way the sheet's own number is: `dice-sum` adds
    *  it to the roll, `dice-pool` takes that many dice off the pool and never below `pool.min`. */
   penaltyFrom: sheetId.optional(),
@@ -1885,7 +1885,7 @@ const builderCostSchema = z.union([
     .strict(),
 ]);
 export type RulesetBuilderCost = z.infer<typeof builderCostSchema>;
-// ponytail: list purchases await F4's stable row IDs; extend the target union with that contract.
+// ponytail: list purchases await stable row IDs; extend the target union with that contract.
 export interface RulesetBuilderSpendOffer {
   id: string;
   label: string;
@@ -6031,7 +6031,7 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
       .optional(),
     /** Put on only when its action's save lands in one of these result bands (Capability API 1.860), a
      *  successful one included, as `resolution.outcomes.tiers` names them: Fear's frightened 1 on a
-     *  success. Without it, as before, on a failed save. */
+     *  success. Without it, on a failed save. */
     on: uniqueIds(8).optional(),
     /** With `duration: "until-dispelled"`, it lasts this many days, read off the sheet of whoever
      *  applies it as it goes on (Capability API 1.663): no clock in the fight, and on a sheet it is
@@ -6161,7 +6161,7 @@ function linkedApplies(list: RulesetCatalogApplies[], ctx: z.RefinementCtx): voi
  *  `oncePer` "own-turn" (Capability API 1.393) fires only on its holder's own turn, once in it:
  *  "once on each of your turns" (Divine Strike), never on an opportunity attack between. */
 const riderCoreShape = {
-  /** The one moment a rider fires. More of them arrive with the slice that builds windows. */
+  /** The one moment a rider fires. */
   on: z.literal("hit"),
   when: z
     .array(
@@ -6343,9 +6343,8 @@ const catalogAreaSchema: z.ZodType<RulesetCatalogArea, unknown> = z
     { message: "Only a single burst held at a point is one cell", path: ["oneCell"] },
   );
 
-/** What an entry DOES. The Engine does not act on it in this slice: it validates it and the client
- *  shows one compact line. A later combat bridge turns it into the Engine's own `CombatSkill`, so
- *  the vocabulary is closed and strict, and a typo is refused now rather than ignored then. */
+/** What an entry DOES, from here down: the vocabulary is closed and strict, so a typo is refused
+ *  when the ruleset loads rather than ignored in play. */
 /** The entries of a catalog whose declared filter reads this (Capability API 1.414): a word, a
  *  number, or one of a list of words. 5e's wizard evocation spells, `{"filter": "school", "equals":
  *  "evocation"}`, and its cantrips, `{"filter": "level", "equals": 0}`. */
@@ -9356,7 +9355,7 @@ const creatureActionFullSchema = z
      *  does, a kind for any of it: a deva's and a unicorn's Healing Touch. */
     ends: catalogEndsSchema.optional(),
     /** Who it may be pointed at, relative to the creature (Capability API 1.121). Without it, the
-     *  other side, as before. */
+     *  other side. */
     targets: z.enum(["ally", "any"]).optional(),
     save: creatureSaveSchema.optional(),
     /** Whoever it lands on is pushed this far straight away from the creature, in the ruleset's own
@@ -10453,7 +10452,7 @@ export const RULESET_WILD_HABITATS = [
 const creatureFields = {
   health: creatureHealthSchema,
   defense: z.number().int().min(0).max(1000),
-  /** In the ruleset's own distance unit, read by the slice that gives a fight positions. */
+  /** In the ruleset's own distance unit. */
   speed: z.number().finite().min(0).max(10000).optional(),
   /** How fast it moves other than walking, in the ruleset's own distance (Capability API 1.113): on a
    *  board a flier crosses water and steps of any height, a swimmer crosses water, and a climber
@@ -10498,8 +10497,7 @@ const creatureFields = {
     })
     .optional(),
   initiativeModifier: z.number().int().min(-50).max(100),
-  /** Scores, keyed by the sheet's own ability ids. Shown to the Game Master; a later slice asks a
-   *  creature for a check with them. */
+  /** Scores, keyed by the sheet's own ability ids. */
   abilities: z.record(z.string(), z.number().int().min(-1000).max(1000)).optional(),
   /** What it adds when it saves, keyed by the sheet's own save ids. One it does not name is zero. */
   saves: z.record(z.string(), z.number().int().min(-50).max(50)).optional(),
@@ -11065,8 +11063,8 @@ const currencyUnitSchema = z
   })
   .strict();
 
-/** An amount of a coin as said: "1 penny", "3 pennies". A coin that names no `one` says its `label` for
- *  one too, as it always has. */
+/** An amount of a coin as said: "1 penny", "3 pennies". A coin that names no `one` says its `label`
+ *  for one too. */
 export function rulesetCoinAmount(unit: { label: string; one?: string }, amount: number): string {
   return `${amount} ${amount === 1 && unit.one ? unit.one : unit.label}`;
 }
@@ -13255,10 +13253,10 @@ const battleSkillsSchema = z
   .strict();
 
 /** Optional, and absent rather than empty when a ruleset does not opt in: with no `battle` block a
- *  battle behaves exactly as it did before the block existed. It does NOT make combat follow the
- *  ruleset. It lends the Engine's own combat model the sheet's numbers: hit points, an energy pool,
- *  slots, and the catalog-marked rows that become skills. The damage math stays the Engine's, which
- *  is why `coverage.combat` keeps its own meaning and nothing here reads it. */
+ *  battle reads nothing off the sheet. It does NOT make combat follow the ruleset. It lends the
+ *  Engine's own combat model the sheet's numbers: hit points, an energy pool, slots, and the
+ *  catalog-marked rows that become skills. The damage math stays the Engine's, which is why
+ *  `coverage.combat` keeps its own meaning and nothing here reads it. */
 const battleSchema = z
   .object({
     health: combatHealthSchema,
@@ -13307,8 +13305,8 @@ const combatBudgetSchema = z
   })
   .strict();
 
-/** A number that comes from one column of the row it belongs to. Its own object so a later slice
- *  can add another source beside `column` without rewriting the rules that read one. */
+/** A number that comes from one column of the row it belongs to. Its own object so another source
+ *  can be added beside `column` without rewriting the rules that read one. */
 const combatColumnSchema = z.object({ column: sheetId }).strict();
 
 /** A distance one row of an attack list carries: a number column of that same list, or the same
@@ -13339,7 +13337,7 @@ const combatAttackSourceSchema = z
     /** How many strikes ONE spend of this list's budget buys, read off the sheet or written down.
      *  A row taken with no strikes in hand spends the budget and puts the rest in hand; while any
      *  are in hand every row of a list that declares this costs no budget at all. A list that says
-     *  nothing buys one strike a spend, which is what every fight did before this existed. */
+     *  nothing buys one strike a spend. */
     strikes: rulesetValueRefSchema.optional(),
     /** A boolean column that holds ITS OWN row to a single strike, whatever `strikes` says. Some
      *  weapons are one shot a turn however many attacks their wielder has: SRD 5.1's Loading is
@@ -13422,7 +13420,7 @@ const combatAbilitySourceSchema = battleSkillsSchema.extend({
   actions: z.object({ column: sheetId }).strict().optional(),
   /** `false`: an opponent the Game Master invents gets none of this list, boss or not, and is never
    *  shown it (Capability API 1.874). A bestiary creature's sheet and the party's keep it. Absent,
-   *  an invented opponent may hold it as before. */
+   *  an invented opponent may hold it. */
   invented: z.literal(false).optional(),
   /** A row's column selects its own spellcasting references (1.108); other rows keep the source's. */
   byColumn: (
@@ -13464,7 +13462,7 @@ const combatConditionEffectSchema = z.enum([
   /** No attack roll against the holder has advantage, whatever gave it, while the holder can act
    *  (Capability API 1.417); a disadvantage still counts: 5e's Elusive. */
   "attacks-against-no-advantage",
-  /** By distance, so they wait for the slice that gives a fight positions. */
+  /** By distance, so they mean something only in a fight with a board. */
   "attacks-against-adjacent-advantage",
   "attacks-against-far-disadvantage",
   "attacks-from-adjacent-critical",
@@ -13472,7 +13470,6 @@ const combatConditionEffectSchema = z.enum([
    *  Adamantine Armor, worn. */
   "criticals-against-normal",
   "cannot-act",
-  /** Reactions and movement are later slices; both are validated now so a ruleset can say it once. */
   "cannot-react",
   "speed-zero",
   "half-move-to-stand",
@@ -15921,7 +15918,7 @@ const itemAbilityChangeSchema = z.union([
       /** It goes on top of whatever the score is after every item's `set`, and lifts it to no more
        *  than this (Capability API 1.313): an Ioun Stone of Strength's +2 to at most 20, a Hammer of
        *  Thunderbolts' +4 to at most 30. A score already above it stays. Without `max` an add goes on
-       *  the character's own score, a set higher still winning, as before. */
+       *  the character's own score, a set higher still winning. */
       max: z.number().int().min(-1000).max(1000).optional(),
     })
     .strict(),
@@ -16941,7 +16938,7 @@ const combatSymbolsSchema = z
   .strict();
 
 /** Optional, and absent rather than empty, for the same reason as `catalogs`: a ruleset that says
- *  nothing about combat is read exactly as it was before this block existed. A ruleset may carry
+ *  nothing about combat has no fights of its own. A ruleset may carry
  *  both `combat` and `battle`; the bridge simply never runs for one whose fights follow its own
  *  rules, so an author can keep the older block for an Engine that lacks this one. */
 const combatObjectSchema = z
@@ -16998,7 +16995,8 @@ const combatObjectSchema = z
          *  (`resolution.outcomes`, by margin) in place of a hit or a miss. A band that is a critical
          *  success is a critical hit, a success is a hit, anything else a miss; a save's
          *  `onSuccess: "basic"` reads them too. Needs a single die with no natural results
-         *  (`naturals` none and none) and no `criticalFrom`. Without it, attacks work as before. */
+         *  (`naturals` none and none) and no `criticalFrom`. Without it, an attack is a hit or a miss
+         *  against the defense, and `naturals` and `criticalFrom` decide a critical. */
         outcomes: z.literal("resolution").optional(),
         /** A penalty on each attack after the first of a turn (Capability API 1.856): the second takes
          *  `steps[0]`, the third `steps[1]`, and the last step repeats. `lighter` has the steps of an
@@ -17131,13 +17129,13 @@ const combatObjectSchema = z
       .optional(),
     /**
      * What standing behind something adds to the defense an attack is rolled against (Capability API
-     * 1.74 for everything past `bonus`). Cover is graded by corner lines from the attacker (combat
-     * C6a-2): `bonus` is half cover's, and `threeQuarters` the bigger one when the ruleset has it. A
-     * target out of sight is total cover and cannot be aimed at, so it needs no number. `saves` names
-     * the saves cover helps too, against an action's own save, from where the action comes; `creatures`
-     * makes anybody standing in the way half cover, friend or foe. `groundUnderTarget: false`
-     * (Capability API 1.770) drops the half cover a target has from the ground it stands on (a forest,
-     * ruins), leaving only what stands between: 5e's cover is what is in the way, not underfoot.
+     * 1.74 for everything past `bonus`). Cover is graded by corner lines from the attacker: `bonus` is
+     * half cover's, and `threeQuarters` the bigger one when the ruleset has it. A target out of sight
+     * is total cover and cannot be aimed at, so it needs no number. `saves` names the saves cover helps
+     * too, against an action's own save, from where the action comes; `creatures` makes anybody
+     * standing in the way half cover, friend or foe. `groundUnderTarget: false` (Capability API 1.770)
+     * drops the half cover a target has from the ground it stands on (a forest, ruins), leaving only
+     * what stands between: 5e's cover is what is in the way, not underfoot.
      */
     cover: z
       .object({
@@ -17599,12 +17597,11 @@ const layerItemsSchema = z
   });
 
 /** A variant of this ruleset the player turns on when a game is created (Low magic, Hard winter),
- *  frozen into the pin for that game's lifetime. The effects are a closed set and every one of them
- *  narrows or appends, so a layer can never teach the Engine a mechanic the ruleset itself could
- *  not declare: guidance is added, enum values are taken away, the ladder is swapped for another
- *  ladder of the same kind, and catalog entries are hidden from the picker. Layers shipped by
- *  OTHER authors are a later slice; these live in the ruleset's own file, so a pinned game can
- *  never lose one. */
+ *  frozen into the pin for that game's lifetime. The effects are a closed set and every one of
+ *  them narrows or appends, so a layer can never teach the Engine a mechanic the ruleset itself
+ *  could not declare: guidance is added, enum values are taken away, the ladder is swapped for
+ *  another ladder of the same kind, and catalog entries are hidden from the picker. They live in
+ *  the ruleset's own file, so a pinned game can never lose one. */
 const rulesetLayerSchema = z
   .object({
     id: sheetId,
@@ -27237,8 +27234,7 @@ export function rulesetCatalogEntryIssues(
     const declaredTypes = definition.combat?.damageTypes
       ? new Set(definition.combat.damageTypes.map((type) => type.trim().toLowerCase()))
       : null;
-    // The entry's OWN damage type is held to the same names its clauses are. It was not, which read
-    // as the first amount being freer than the second one on the very same blow.
+    // The entry's OWN damage type is held to the same names its clauses are.
     if (mechanics?.damageType && declaredTypes && !declaredTypes.has(mechanics.damageType.trim().toLowerCase())) {
       add([index, "mechanics", "damageType"], `Unknown damage type "${mechanics.damageType}"`);
     }

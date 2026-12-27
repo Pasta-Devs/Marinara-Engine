@@ -1,21 +1,16 @@
 // Game: the sighted dice pool — the primitive
 //
-// The blind forms (the branch block and the placeholder) need no pool at all: the
-// engine rolls at parse time, after the model has committed the sentence, so there
-// is nothing to pre-throw. The pool exists for the one case neither blind form can
-// serve — a number that itself has to pick between three or more different endings —
-// and the only way to put a value in front of the model before it writes is to have
-// thrown it already. That is the whole reason this module exists and the whole source
-// of its integrity loss, which is why the sub-option ships off.
+// The blind forms (the branch block and the placeholder) roll at parse time, after the model has
+// committed the sentence. The pool is for the one case they cannot serve: a number that itself
+// picks between three or more endings, which the model has to see before it writes. That costs
+// integrity, so the sub-option ships off.
 //
-// What lives here is the arithmetic half, with no chat, no database and no prompt in
-// it: the sizes, the allotment, the queue, the refill, the aging clock and the slot
-// names. Everything that needs a chat lives in the server's pool service beside it.
+// What lives here is the arithmetic half, with no chat, no database and no prompt in it: the sizes,
+// the allotment, the queue, the refill, the aging clock and the slot names. Everything that needs a
+// chat lives in the server's pool service.
 //
-// The queue is what makes the model's freedoms bounded rather than a matter of trust:
-// it cannot get a value out of order, it cannot reuse one, and it cannot see past the
-// window, because none of those is a rule the prompt asks it to follow — they are
-// facts about a queue the engine holds.
+// The queue is held by the engine, so the model cannot take a value out of order, reuse one, or see
+// past the window.
 
 import type { GameDicePool, GameDicePoolSize, GameDicePoolSlotName, GameDicePoolView } from "../types/game.js";
 

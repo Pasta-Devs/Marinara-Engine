@@ -9,34 +9,23 @@
 //   [on failure] A boot scuffs stone. He turns, and his hand is already moving.
 //   [/branch]
 //
-// The check tag is the sparse shape `serializeSparseSkillCheckTag` already produces,
-// plus a `branch=` label. `branch=` is an unknown attribute to every existing reader —
-// `parseSkillCheckTagBody` builds an attribute map and reads only the keys it knows —
-// so an older client reading a newer transcript ignores it, which is the same
-// compatibility property `threshold=` relies on today.
+// The check tag is the sparse shape `serializeSparseSkillCheckTag` produces, plus a `branch=`
+// label. An older client ignores that attribute, as it does `threshold=`.
 //
-// Three things in here are load-bearing.
+// 1. NO REMOVABLE-TAG SET REACHES `[on success]`, `[on failure]` OR `[/branch]`: the server's
+//    tag-head reader wants `:` or `]` right after the name. Only the literal patterns below do,
+//    so they are exported rather than spelled again in each stripper.
 //
-// 1. NONE OF THE FOUR DELIMITERS IS REACHABLE BY A REMOVABLE-TAG SET. The server's
-//    tag-head reader requires the character after the name to be `:` or `]`, so
-//    `[on success]` (a space before the `]`) reads as null and every removable-tag set
-//    is skipped before it is ever consulted; `[/branch]` is not a `[name:` or `[name]`
-//    head at all. Only the literal patterns below reach either, which is why they are
-//    exported rather than re-spelled in each stripper.
+// 2. THE SCAN IS AN OPENER WALK, NOT A BOUNDED REGEX: a bounded pattern cannot match the
+//    malformed blocks, and a block that is never matched cannot be replaced. Every `[branch:`
+//    opener produces a bounded block, and every block is either resolved or dropped.
 //
-// 2. THE SCAN IS AN OPENER WALK, NOT A BOUNDED REGEX, for the same reason the
-//    placeholder scan is: the malformed blocks the failure contract promises to handle
-//    are exactly the ones a bounded pattern cannot match, and a block that is never
-//    matched cannot be replaced. Every `[branch:` opener therefore produces a bounded
-//    block, and every bounded block is either resolved or dropped.
+// 3. A DROPPED BLOCK KEEPS THE ASK. A block the engine refuses to read loses both halves of its
+//    prose (keeping one without a roll is inventing an outcome), but any `[skill_check:]` tag
+//    inside it is emitted again.
 //
-// 3. A DROPPED BLOCK KEEPS THE ASK. A block the engine refuses to read loses both
-//    halves of its prose — keeping one half without a roll is inventing an outcome —
-//    but any `[skill_check:]` tag that sat inside it is re-emitted, because losing the
-//    ask is the one thing a refusal may not do.
-//
-// Nothing here rolls anything, reads a sheet or decides an outcome. The roll belongs to
-// the engine's check resolver, which is where every other check in the turn is rolled.
+// Nothing here rolls anything, reads a sheet or decides an outcome: the roll belongs to the
+// engine's check resolver.
 
 import { createSkillCheckTagRegex, readGmTagAttributes } from "./skill-check-tag.js";
 
@@ -176,17 +165,13 @@ export function scanSkillCheckTagSpans(content: string): SkillCheckTagSpan[] {
  * Bound one block, starting just past its opener.
  *
  *   1. The first `[/branch]` after the opener closes it.
- *   2. With no closer, the block runs from its opener to the end of the paragraph that holds
- *      its second half marker (its first, when it wrote only one), and never past the next
- *      `[branch:` opener — but ONLY when at least one half marker follows the opener. That
- *      condition is the whole guard: a stray `[branch:` written into the middle of ordinary
- *      prose would otherwise take prose with it. With no half marker the block is the opener
- *      tag alone, removed as a stray delimiter with no prose lost.
+ *   2. With no closer, the block runs from its opener to the end of the paragraph that holds its
+ *      second half marker (its first, when it wrote only one), and never past the next `[branch:`
+ *      opener. This needs at least one half marker after the opener: a stray `[branch:` in ordinary
+ *      prose would otherwise take prose with it. With none, the block is the opener tag alone.
  *
- * Rule 2 used to run an unclosed block to the end of the content, which dropped every scene
- * the model wrote after a block it forgot to close. A half is one
- * paragraph, so the prose after the blank line that ends the last half is the scene going on,
- * and it stays. The raw block is still logged verbatim, and neither half is kept: keeping an
+ * A half is one paragraph, so prose after the blank line that ends the last half is the scene going
+ * on, and it stays. The raw block is still logged verbatim, and neither half is kept: keeping an
  * unrolled outcome is asserting something no die decided.
  */
 /**

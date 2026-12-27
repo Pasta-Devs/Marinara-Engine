@@ -1583,9 +1583,8 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
   const quoted = stripOuterQuotes(raw);
   if (quoted !== null) return quoted;
 
-  // A decision is true only when an answer says so. Before this branch existed the
-  // operand fell through to its own literal text, which is non-empty and so read as
-  // true on every turn.
+  // A decision is true only when an answer says so. Without this branch the operand would fall
+  // through to its own literal text, which is non-empty and so reads as true on every turn.
   const decisionQuestion = decisionQuestionFromOperand(raw);
   if (decisionQuestion !== null) {
     const key = resolveDecisionQuestionText(decisionQuestion, ctx, options);

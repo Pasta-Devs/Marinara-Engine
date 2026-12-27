@@ -1,24 +1,16 @@
 // Agent Loadout Cost Estimator
-// Pure function that estimates the per-turn cost of an enabled agent set,
-// so the UI can show "~N tokens · ~M extra calls" alongside the agent picker.
+// Estimates the per-turn cost of an enabled agent set, so the UI can show "~N tokens · ~M extra
+// calls" beside the agent picker. Rough on purpose: it says when a loadout gets heavy, not what
+// it will be billed.
 //
-// The estimate is intentionally rough. It is meant to help users sense when
-// a loadout is starting to get heavy, not to predict billing.
-//
-// Two axes:
-//   - instructionTokens: sum of agents' prompt-template token estimates.
-//     Does NOT include the chat context (recent messages, character cards,
-//     persona, lorebook, summary) that each call also carries — real per-turn
-//     usage will be substantially higher. UI copy should make that clear.
-//   - extraCalls: count of distinct (phase × connection × execution lane)
-//     groups. This mirrors
-//     the server-side batching in
-//     `packages/server/src/services/agents/agent-pipeline.ts`: agents that
-//     share a phase, connection, and lane batch into a single LLM call. Rewrite
-//     agents use a dedicated lane and never share tracker calls. An agent with
-//     its own request (`ownRequest`) is one call of its own. v1 ignores
-//     the tool-extraction nuance (tool-using agents technically run alone,
-//     adding 1 call each beyond the batch) — fine for a soft signal.
+//   - instructionTokens: sum of agents' prompt-template token estimates. Does NOT include the chat
+//     context (recent messages, cards, persona, lorebook, summary) each call also carries, so real
+//     usage is substantially higher. UI copy should make that clear.
+//   - extraCalls: count of distinct (phase × connection × execution lane) groups, as
+//     `packages/server/src/services/agents/agent-pipeline.ts` batches them into LLM calls. Rewrite
+//     agents use a dedicated lane and never share tracker calls. An agent with its own request
+//     (`ownRequest`) is one call of its own. Tool-using agents run alone and add one more call
+//     each, which this ignores.
 
 import type { AgentPhase } from "../types/agent.js";
 import { estimateTextTokens } from "./token-estimator.js";
@@ -46,7 +38,7 @@ export interface AgentLoadCost {
   level: "ok" | "high";
 }
 
-// v1 thresholds, tunable via user feedback:
+// Rough thresholds:
 //   - 4 extra calls roughly doubles a typical 2-call baseline.
 //   - 4000 instruction tokens fills ~50% of an 8k local-model context.
 export const AGENT_COST_HIGH_CALLS = 4;
