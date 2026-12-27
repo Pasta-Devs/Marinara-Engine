@@ -48,7 +48,7 @@ async function readPage(page: Page, request: APIRequestContext, nerve: number, i
     await page.getByRole("button", { name: /^Page of the vigil litany/ }).click();
     await expect(
       page.getByText(
-        "needs a Ward check against 30 first unless Nerve is 3 or more, and a failed one uses it up for nothing",
+        "needs a Ward check against 30 first, unless Nerve is 3 or more. On a failure, it is used up with no effect",
         { exact: false },
       ),
     ).toBeVisible();
@@ -80,7 +80,7 @@ test("a failed gate uses the page up for nothing", async ({ page, request }, tes
   const shot = testInfo.outputPath("ruleset-item-gate-details.png");
   const { line, resolve } = await readPage(page, request, 1, "gravewatch-gate-fail-e2e", shot);
   expect(line).toMatch(
-    /^Ada uses Page of the vigil litany: Ward check \d+ against 30, failed; it is used up for nothing\. 1 left\.$/,
+    /^Ada uses Page of the vigil litany: Ward check \d+ against 30, failed; it is used up with no effect\. 1 left\.$/,
   );
   expect(resolve).toBe("0");
 });

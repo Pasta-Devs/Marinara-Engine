@@ -103,7 +103,7 @@ const potion = (item: string) => item.trim().toLowerCase() === "potion of healin
 const drink = `Bran drinks. [inventory: action="use" item="Potion of Healing" who="Bran"] [sheet: who="Bran" op="restore" pool="Hit points" amount="7"]`;
 const once = run(drink, { itemHealsUser: potion });
 assert.equal(once.outcomes[0]!.ok, true, JSON.stringify(once.outcomes));
-assert.match(once.outcomes[0]!.now!, /left to the use of Potion of Healing/);
+assert.match(once.outcomes[0]!.now!, /not applied here, because using Potion of Healing already heals it/);
 assert.equal(value(once, bran, "hp"), 10, "the use heals; the restore beside it does not heal again");
 // Without the Engine knowing it heals, or with a cast beside it, the restore is the Game Master's.
 assert.equal(value(run(drink), bran, "hp"), 17);

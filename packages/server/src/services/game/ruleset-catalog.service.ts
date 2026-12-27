@@ -45,7 +45,7 @@ export async function openRulesetCatalog(
 ): Promise<OpenedRulesetCatalog> {
   if (catalog.from) return openBorrowedCatalog(definition, catalog, catalog.from, registry);
   if (catalog.entries) return { kind: "inline", entries: catalog.entries };
-  if (!catalog.asset) return { kind: "unusable", issues: ["(root): this catalog holds no entries"] };
+  if (!catalog.asset) return { kind: "unusable", issues: ["(root): this catalog has no entries"] };
   // A package ships its catalog files; of the imported rulesets, only one from a package file has them,
   // and the package import always files it under `local/` (the JSON and repository imports refuse them).
   const source = packageId
@@ -110,7 +110,7 @@ async function openBorrowedCatalog(
   if (lender.definition.id === definition.id) return notHere("a catalog cannot borrow from its own ruleset");
   const theirs = lender.definition.catalogs?.find((entry) => entry.id === from.catalog);
   if (!theirs) return notHere(`the ruleset "${from.ruleset}" has no catalog "${from.catalog}"`);
-  if (theirs.from) return notHere(`"${from.ruleset}" borrows its catalog "${from.catalog}" in turn`);
+  if (theirs.from) return notHere(`"${from.ruleset}" also borrows its catalog "${from.catalog}" from another ruleset`);
   let file: { sha256: string; read: () => Promise<{ data: Buffer } | { issue: string }> };
   if (theirs.entries) {
     const data = Buffer.from(JSON.stringify({ schemaVersion: 1, catalog: theirs.id, entries: theirs.entries }), "utf8");
@@ -119,7 +119,7 @@ async function openBorrowedCatalog(
     const source = lender.packageId
       ? await capabilityPackageManager.rulesetCatalogAsset(lender.packageId, theirs.id)
       : await storedCatalog(lender.definition, theirs.id);
-    if (!source) return notHere(`the file for "${from.ruleset}"'s catalog "${from.catalog}" is gone`);
+    if (!source) return notHere(`the file for "${from.ruleset}"'s catalog "${from.catalog}" is missing`);
     if ("issue" in source) return { kind: "unusable", issues: [source.issue] };
     file = source;
   }
@@ -275,7 +275,7 @@ export async function loadRulesetCatalogEntries(
   }
   return {
     ok: false,
-    issues: opened.kind === "missing" ? [`(root): the file for catalog "${catalog.id}" is gone`] : opened.issues,
+    issues: opened.kind === "missing" ? [`(root): the file for catalog "${catalog.id}" is missing`] : opened.issues,
   };
 }
 

@@ -66,11 +66,11 @@ The **World** step also has combat options. See [Combat](combat.md).
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| **GM directs bosses** | On | The GM decides boss turns using your GM connection, which may take a moment. Ordinary enemies decide on their own, unless the game's ruleset gives the opposition to the Game Master (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). |
-| **Game Master also plays named and brilliant opponents** | On | Shown while **GM directs bosses** is on. The GM also plays named characters and very clever foes. |
+| **GM directs bosses** | On | The GM decides boss turns using your GM connection, which may take a moment. The game controls ordinary enemies, unless the game's ruleset lets the Game Master control the opponents (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). |
+| **Game Master also controls named and brilliant opponents** | On | Shown while **GM directs bosses** is on. The GM also controls named characters and very clever foes. |
 | **Companions fight on their own** | On | Turn it off to play the whole party yourself. |
 | **Let cruel opponents strike the fallen** | Off | Opponents marked cruel, such as ghouls or devils, may attack a character who is already down and dying. |
-| **Permadeath** | Off | New games only. A party member who falls in a fight and is not saved before it ends is gone for good. See [The character sheet](mrpg-classes.md#the-character-sheet). |
+| **Permadeath** | Off | New games only. A party member who falls in a fight and is not saved before the fight ends is permanently dead. See [The character sheet](mrpg-classes.md#the-character-sheet). |
 
 With the [World Maps](../agents/hierarchical-maps.md) agent downloaded and **Enable Agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
 
@@ -81,9 +81,9 @@ With the [World Maps](../agents/hierarchical-maps.md) agent downloaded and **Ena
 | Genre | Fantasy | Several allowed, plus your own. |
 | Tone | Heroic | Several allowed. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard** or **Brutal**. Higher settings make fights harder: more and tougher foes in an MRPG game (see [Battles in an MRPG game](combat.md#battles-in-an-mrpg-game)), harder-hitting enemies in a Legacy game (see [Difficulty scaling](combat.md#difficulty-scaling)). |
-| Content Rating (sexual content) | SFW | **SFW** or **NSFW**. Covers sexual content only. NSFW permits it, it does not force it. |
+| Content Rating (sexual content) | SFW | **SFW** or **NSFW**. Covers sexual content only. NSFW permits sexual content but does not force it. |
 | Story style | Standard | **Gentle** is a lower-stress GM. See [Game Mode: Story Settings](story-settings.md). |
-| Violence | Serious (SFW) or Graphic (NSFW) | **Mild**, **Serious** or **Graphic**. Set apart from the content rating. |
+| Violence | Serious (SFW) or Graphic (NSFW) | **Mild**, **Serious** or **Graphic**. Set separately from the content rating. |
 | Content boundaries | None | Subjects the GM keeps out of the story. |
 | Language | English | All in-game text is written in this language. |
 | Game Master Mode | Standalone GM | **Character GM** uses one of your character cards as the GM. |
@@ -102,11 +102,11 @@ With the [World Maps](../agents/hierarchical-maps.md) agent downloaded and **Ena
 
 ### Story style, violence and content boundaries
 
-The **World** step has four settings that decide what the story may contain and how hard it hits: **Content Rating (sexual content)**, **Story style** (**Standard** or the lower-stress **Gentle**), **Violence** and **Content boundaries** (subjects the GM keeps out of the story). You can change all of them except the content rating after the game starts, under **Chat Settings → Prompt Preset**. See [Game Mode: Story Settings](story-settings.md), including [Content boundaries](story-settings.md#content-boundaries) and [Edit the rating guidelines](story-settings.md#edit-the-rating-guidelines).
+The **World** step has four settings that decide what the story may contain and how harsh it can be: **Content Rating (sexual content)**, **Story style** (**Standard** or the lower-stress **Gentle**), **Violence** and **Content boundaries** (subjects the GM keeps out of the story). You can change all of them except the content rating after the game starts, under **Chat Settings → Prompt Preset**. See [Game Mode: Story Settings](story-settings.md), including [Content boundaries](story-settings.md#content-boundaries) and [Edit the rating guidelines](story-settings.md#edit-the-rating-guidelines).
 
 ### Choose rules
 
-**Rules** appears only for a new game and only when at least one ruleset is installed. **Marinara's own rules** is the default: the built-in d20 checks and the six-attribute sheet. A ruleset such as **5e (SRD 5.1)** replaces them with a tabletop system's own checks and character sheet, and may fight battles by its own rules too. The wizard shows what each ruleset covers. The choice is fixed once the game is created. See [Playing with a Ruleset](rulesets.md).
+**Rules** appears only for a new game and only when at least one ruleset is installed. **Marinara's own rules** is the default: the built-in d20 checks and the six-attribute sheet. A ruleset such as **5e (SRD 5.1)** replaces them with a tabletop system's own checks and character sheet, and may also resolve battles by its own rules. The wizard shows what each ruleset covers. The choice is fixed once the game is created. See [Playing with a Ruleset](rulesets.md).
 
 ### The GM intro message
 
@@ -142,16 +142,16 @@ The active mode shows **On** in the menu. Click the same entry again to turn it 
 
 ### Interrupt the GM
 
-While the GM is writing, you can cut in with the **Interrupt** button. Nothing you type is committed until you send it.
+While the GM is writing, you can cut in with the **Interrupt** button. Nothing you type is sent until you send it.
 
 1. Click **Interrupt**. A window titled **Attempt to Interrupt?** opens.
 2. Choose one:
    - **No** cancels and lets the GM keep writing.
-   - **Force interrupt** cuts in cleanly. The GM is not told you interrupted. Your input box gets a green outline.
+   - **Force interrupt** stops the narration immediately. The GM is not told you interrupted. Your input box gets a green outline.
    - **Yes** attempts an in-story interruption that the GM may resist. Your input box turns red and the app hints "using dice recommended" while the dice button pulses. Rolling dice can help.
 3. Type your message and send it.
 
-To change your mind, press **Resume**. It drops the pending interrupt and the narration continues.
+To change your mind, press **Resume**. The pending interrupt is cancelled and the narration continues.
 
 ## The Game's controls
 
@@ -229,7 +229,7 @@ Check that the game's **Story style** is **Standard**: **Gentle** keeps setbacks
 
 ### The model declines a turn
 
-A toast says **The model declined this request** when the model refused to write the turn. Some models refuse on certain wording in a game's rating guidelines, a preset or a character card. Try these in order:
+A toast says **The model declined this request** when the model refused to write the turn. Some models refuse because of certain wording in a game's rating guidelines, a preset or a character card. Try these in order:
 
 1. Retry the turn. Some refusals happen once.
 2. If you edited the rating guidelines, open **Chat Settings → Prompt Preset** and reset **Rating guidelines** to the built-in text.

@@ -150,7 +150,7 @@ This starts an AI reply without a visible message.
 
 ### The setup form says it cannot connect
 
-Make sure Marinara is running and that **Host** and **Port** match where it listens (default `localhost` and `7860`). If Home Assistant is on a different device, Marinara blocks it unless the device is in `IP_ALLOWLIST`. The integration cannot send a password, so a login-protected Marinara also rejects it. See [Remote Access](../REMOTE_ACCESS.md). These rules still apply after setup. If Marinara later blocks the device, the sensors and chat list quietly stop updating.
+Make sure Marinara is running and that **Host** and **Port** match where it listens (default `localhost` and `7860`). If Home Assistant is on a different device, Marinara blocks it unless the device is in `IP_ALLOWLIST`. The integration cannot send a password, so a login-protected Marinara also rejects it. See [Remote Access](../REMOTE_ACCESS.md). These rules still apply after setup. If Marinara later blocks the device, the sensors and chat list stop updating without showing an error.
 
 ### The AI tries a device tool but nothing happens
 
@@ -166,7 +166,7 @@ Check that the agent exists in Marinara under Agents. If not, press **Marinara S
 
 ### Find the webhook address by hand
 
-You rarely need it, since each tool already has the address. Open **Settings → Devices & Services → Marinara Engine** in Home Assistant. The webhook uses this pattern, where 8123 is the default Home Assistant port:
+You rarely need the address, since each tool already has it. Open **Settings → Devices & Services → Marinara Engine** in Home Assistant. The webhook uses this pattern, where 8123 is the default Home Assistant port:
 
 ```text
 http://<homeassistant-ip>:8123/api/webhook/<webhook-id>

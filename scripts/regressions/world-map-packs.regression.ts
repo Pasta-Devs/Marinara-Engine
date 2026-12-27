@@ -281,14 +281,14 @@ try {
   const tampered = await readMapPack("tampered");
   assert.ok(tampered && !tampered.ok && /integrity/i.test(tampered.reason), JSON.stringify(tampered));
   const unfit = await readMapPack("unfit");
-  assert.ok(unfit && !unfit.ok && /does not fit its kit/.test(unfit.reason), JSON.stringify(unfit));
+  assert.ok(unfit && !unfit.ok && /does not match its kit/.test(unfit.reason), JSON.stringify(unfit));
   const huge = await readMapPack("huge");
   assert.ok(
     huge && !huge.ok && /^huge\.world\.json is larger than a share file/.test(huge.reason),
     JSON.stringify(huge),
   );
   const badTiles = await readMapPack("badtiles");
-  assert.ok(badTiles && !badTiles.ok && /tiles do not read/.test(badTiles.reason), JSON.stringify(badTiles));
+  assert.ok(badTiles && !badTiles.ok && /tiles cannot be read/.test(badTiles.reason), JSON.stringify(badTiles));
   const imageTiles = await readMapPack("imagetiles");
   assert.ok(imageTiles?.ok && imageTiles.pack.tiles?.tilePackVersion === 2, JSON.stringify(imageTiles));
   assert.deepEqual(await readMapPack("imagetiles"), imageTiles, "read again from what was checked");
@@ -302,7 +302,7 @@ try {
   ) {
     const badImageTiles = await readMapPack("badimagetiles");
     assert.ok(
-      badImageTiles && !badImageTiles.ok && /does not decode/.test(badImageTiles.reason),
+      badImageTiles && !badImageTiles.ok && /could not be decoded/.test(badImageTiles.reason),
       JSON.stringify(badImageTiles),
     );
   }

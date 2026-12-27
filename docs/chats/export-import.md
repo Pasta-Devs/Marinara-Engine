@@ -13,9 +13,9 @@ Save a chat to a file, share it as a readable story, or load a chat file from Ma
 
 **Markdown** and **Story** files leave out system messages and messages hidden from you. Chat import accepts **JSONL** files, alone or packed in a `.zip`, so export as **JSONL** if you want to import the chat later.
 
-A **JSONL** file leaves out a few addresses saved with the chat: the Discord mirror webhook, the DeepLX address, the DeepL key, the Intiface address and the Music DJ folder. Importing never brings them in either. Enter them again in the imported chat's **Chat Settings** if you use them.
+A **JSONL** file leaves out a few addresses saved with the chat: the Discord mirror webhook, the DeepLX address, the DeepL key, the Intiface address and the Music DJ folder. Importing also ignores these addresses. Enter them again in the imported chat's **Chat Settings** if you use them.
 
-A whole-chat **JSONL** file also keeps the chat's memory: the Memory Recall memories of any chat, and in a Roleplay chat its Advanced Memory scene summaries, recollections and settings. An imported chat keeps them on this install or another one. Its characters are matched by id first, then by name. The file has no search vectors, so your embedding source rebuilds them in the background after the import. Advanced Memory recalls its scenes from the first reply, and Memory Recall memories are recalled once their vectors are built. A range export leaves the memory out.
+A whole-chat **JSONL** file also keeps the chat's memory: the Memory Recall memories of any chat, and in a Roleplay chat its Advanced Memory scene summaries, recollections and settings. The imported chat keeps this memory, whether you import it on this install or another one. Its characters are matched by id first, then by name. The file has no search vectors, so your embedding source rebuilds them in the background after the import. Advanced Memory recalls its scenes from the first reply, and Memory Recall memories are recalled once their vectors are built. A range export leaves the memory out.
 
 ## Export a single chat
 
@@ -23,7 +23,7 @@ A whole-chat **JSONL** file also keeps the chat's memory: the Memory Recall memo
 2. Open **Chat Settings** and expand **Chat Branches**, under **Chat Name**. The export buttons are in this section even if the chat has only one branch.
 3. Tap **JSONL**, **Text**, **Markdown** or **Story**.
 
-Your browser downloads the file. It holds the branch you are viewing, with its messages.
+Your browser downloads the file. The file contains the branch you are viewing, with its messages.
 
 ## Export part of a chat
 
@@ -64,7 +64,7 @@ This makes new chats from `.jsonl` files saved by Marinara or exported from Sill
 2. Click **Import**.
 3. Drop one or more files on the window, or click it to browse. Each file can be a `.jsonl` chat or a `.zip` of `.jsonl` chats.
 
-The window closes by itself and a message says what came in. Marinara then switches to the imported chat's mode tab and opens it. With several files, it opens the last one. The window stays open with a list when a file failed or a chat needs a check, for example because its persona is not in your library.
+The window closes automatically and a message says what was imported. Marinara then switches to the imported chat's mode tab and opens it. With several files, it opens the last one. The window stays open and shows a list if a file failed or a chat needs your attention, for example because its persona is not in your library.
 
 A Marinara export keeps its mode. A SillyTavern file becomes a Roleplay chat. A chat whose file names a character is linked to the character with that name in your library. For SillyTavern files in more depth, see [Importing from SillyTavern](../data/importing-from-sillytavern.md).
 
@@ -74,7 +74,7 @@ If it did not work: the window shows the reason next to the file. A `.zip` with 
 
 This loads a `.jsonl` file into a chat you already have, as a new branch. See [Chat Branches](branches.md).
 
-1. Open the chat that should get the branch.
+1. Open the chat you want to add the branch to.
 2. Open **Chat Settings**, expand **Chat Branches**, and click **Import**.
 3. Choose one `.jsonl` file exported from SillyTavern or Marinara.
 
@@ -91,7 +91,7 @@ Two settings decide whether hidden text goes into export files. Both are toggles
 | **Include reasoning in exports** | Adds the model's saved thinking to every format. In **Markdown** and **Story** files it sits in a collapsible **Thinking** section under the message. |
 | **Include private notes in exports** | Adds your private message notes to **JSONL** and **Text** exports. |
 
-> **Warning:** Keep both off before you share a transcript. Hidden reasoning and private notes can hold things you did not mean to send.
+> **Warning:** Keep both off before you share a transcript. Hidden reasoning and private notes can contain things you did not mean to share.
 
 ## Related guides
 

@@ -6,7 +6,7 @@ On a computer, the **Connections** panel can float in its own window. It opens w
 
 ## The account list
 
-The **Accounts** tab of the panel lists your accounts. Each account shows its picture, name, number of models, and address. When something needs your attention, the account says so next to its name: **Off**, **Needs key**, **Low balance** (less than 1 left in its currency), or **No credit left**. When Marinara can read an account's balance or plan usage, it shows them in **Edit account**, under **Usage and balance**. A model row shows the model's picture, its name, and badges such as the job it does (**Main**, **Agents**, **Images**), **Custom settings**, its price, or **Plan** for models included in a subscription. The models Marinara runs on this device are on the **Built-in** tab. See [Built-in Model Setup](local-model.md).
+The **Accounts** tab of the panel lists your accounts. Each account shows its picture, name, number of models, and address. When an account needs your attention, a label next to its name says why: **Off**, **Needs key**, **Low balance** (less than 1 left in its currency), or **No credit left**. When Marinara can read an account's balance or plan usage, it shows them in **Edit account**, under **Usage and balance**. A model row shows the model's picture, its name, and badges such as the job it does (**Main**, **Agents**, **Images**), **Custom settings**, its price, or **Plan** for models included in a subscription. The models Marinara runs on this device are on the **Built-in** tab. See [Built-in Model Setup](local-model.md).
 
 Click an account's row to fold its models away, and click again to show them. Marinara remembers which accounts you folded.
 
@@ -20,7 +20,7 @@ At the top of the **Accounts** tab, **Add** opens **Add account** and **Import /
 | **Export all accounts** | See [Export and import](#export-and-import). |
 | **Fold all accounts**, **Open all accounts** | Folds or opens every account. |
 | **Group by account**, **Group by folder** | Switches how models are grouped. See [Folders](#folders). |
-| **Show only Off or Needs key** | Lists only accounts that need attention. It shows when an account needs attention. |
+| **Show only Off or Needs key** | Lists only accounts that need attention. The option appears only when an account needs attention. |
 | **Show cost badges**, **Prices, plan badges and balances** | Shows each model's price, and the plan badges and balances Marinara reads from your services. |
 
 Some accounts reach models from several makers, such as NanoGPT or a proxy. Their models are grouped under headings such as **via NanoGPT**.
@@ -54,9 +54,9 @@ A star marks the models you want to find fast. Starred models are listed under *
 
 To star a model, click its star in the account's **Add model** list, or choose **Star** in the model's **⋯** menu. Giving a model a job also saves it.
 
-To unstar a model, click its star again. Marinara removes the model and shows **Undo** for a few seconds. The model stays, without its star, when a chat uses it, it has a role in **Jobs**, it has its own settings, or it is the last model of its account. The message names the reason.
+To unstar a model, click its star again. Marinara removes the model and shows **Undo** for a few seconds. Marinara keeps the model, without its star, if a chat uses the model, the model has a role in **Jobs**, the model has its own settings, or it is the last model of its account. The message names the reason.
 
-To change the order, click **Edit order** beside **Starred** in a model picker, then drag a model by its grip. Models from different accounts can be mixed in any order. With the keyboard, focus a grip and press **Alt + Up** or **Alt + Down**. Click **Done** when you finish. While you edit the order, clicking a model does not pick it. The order is saved with your other settings, so every device shows the same order. An account's own **Starred** list uses it too. A model you star later goes to the end.
+To change the order, click **Edit order** beside **Starred** in a model picker, then drag a model by its grip. Models from different accounts can be mixed in any order. With the keyboard, focus a grip and press **Alt + Up** or **Alt + Down**. Click **Done** when you finish. While you edit the order, clicking a model does not pick it. The order is saved with your other settings, so every device shows the same order. An account's own **Starred** list uses the same order. A model you star later is added to the end.
 
 ## Model actions
 
@@ -82,18 +82,18 @@ On a computer, you can drag a model row onto a chat to use that model in the cha
 On a computer, a model's settings open in a floating window, not over a dimmed screen. The rest of Marinara stays usable while it is open.
 
 - Drag the window by its header and resize it at its edges. Drop it on the left or right edge of the screen to dock it there, or on the top edge to fill the screen. It opens where you left it, for every model.
-- Open a model from a floating **Connections** window, and that window moves into the sidebar while the settings are open. The list stays there, so you can switch models.
+- Open a model from a floating **Connections** window, and that window moves into the sidebar while the settings are open. The model list stays visible in the sidebar, so you can switch models.
 - Click another model in the list to show its settings instead. If you have unsaved changes, Marinara asks first: **Keep editing**, **Discard**, or **Save & close**.
 - When the window is wide, the settings sit in two columns, so there is less to scroll.
-- **Escape** or the **×** closes it. If the **Connections** window moved into the sidebar, it flies back into its window, open where you had it, and the sidebar shows what it showed before. On a phone, a model's settings still open as a sheet.
+- **Escape** or the **×** closes it. If the **Connections** window moved into the sidebar, it returns to its floating window in the same position, and the sidebar shows what it showed before. On a phone, a model's settings still open as a sheet.
 
 ## Folders
 
 Folders group your accounts and models, for example **RP** and **Work**. Choose **Group by folder** in **More actions** to show them.
 
-To file a whole account, drag its card onto a folder, or click **⋯** on the account and choose **Folder**. Its models go with it, and models you add to it later land in the same folder. An account with no models yet can go in a folder too.
+To file a whole account, drag its card onto a folder, or click **⋯** on the account and choose **Folder**. The account's models move with it, and models you add to the account later go into the same folder. An account with no models yet can go in a folder too.
 
-A model can also sit in a folder of its own, apart from its account. That folder then shows a second card of the account with just that model, and the chat's model chooser lists it there too. Moving the account later leaves it where it is. To put it back on the main card, choose the account's folder for it, or drag its card onto that folder.
+A model can also sit in a folder of its own, apart from its account. That folder then shows a second card of the account with just that model, and the chat's model chooser lists it there too. If you move the account later, that model stays in its own folder. To put the model back on the main card, choose the account's folder for it, or drag its card onto that folder.
 
 1. Click **⋯** on a model and choose **Folder**.
 2. Pick a folder, or click **New folder…**, type a name, and click **Create**.
@@ -136,7 +136,7 @@ You can export accounts to a file to back them up or move them to another instal
 - **Export selected models:** choose **Select models** in **More actions**, tick the models, then click **Export** in the bar at the bottom.
 - **Import:** click **Import / Export**, then **Import**. Drop one or more files (`.json`, `.jsonl`, or `.zip`) on the window, or click to browse. This includes the `marinara-connections.zip` you exported. Each imported account has an empty key until you fill it in.
 
-One model downloads as a `.connection.json` file. Several download together as `marinara-connections.zip`. Stars are included. The service's model catalog is not, so it loads again the first time you open the account's models.
+One model downloads as a `.connection.json` file. Several download together as `marinara-connections.zip`. Stars are included. The service's model catalog is not included, so it loads again the first time you open the account's models.
 
 ## Related guides
 

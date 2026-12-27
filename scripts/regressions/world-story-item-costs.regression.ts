@@ -68,13 +68,13 @@ const why = (storyUses: unknown[], issue: RegExp) => {
   const result = applyExperienceRulesetOverlay(parsed.definition, each.overlay, false);
   assert.ok(!result.ok && result.issues.some((message) => issue.test(message)), JSON.stringify(result));
 };
-why([{ item: "nowhere/jar", flag: "d", add: -1 }], /"nowhere\/jar" is in no catalog/);
+why([{ item: "nowhere/jar", flag: "d", add: -1 }], /"nowhere\/jar" is not in any catalog/);
 why(
   [
     { item: jarRef, flag: "d", add: -1 },
     { item: jarRef, flag: "d", add: -2 },
   ],
-  /named twice/,
+  /listed twice/,
 );
 
 // ── Which option uses it ──
@@ -161,7 +161,7 @@ assert.match(
 );
 assert.match(recorded.prepend, /spend="s2" flag="debts_settled" set="debts_settled=0"/, "kept within its min");
 assert.equal(recorded.state.flags.debts_settled, 0);
-assert.ok(recorded.tells.includes("Using The Jar cost the party 2 of Debts Settled; it is 1 now."));
+assert.ok(recorded.tells.includes("Using The Jar cost the party 2 of Debts Settled; Debts Settled is now 1."));
 const reply = `${recorded.prepend}The jar breaks.`;
 assert.equal(storyState(story, readStoryLedger([reply])).flags.debts_settled, 0);
 const again = turnOf([reply], kept);

@@ -62,7 +62,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
-import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
+import { clickPastLanguageScreen, freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 import { photo } from "./test-pictures.mjs";
 import { makeWindowSecret, WINDOW_SECRET_HEADER } from "./window-secret.mjs";
 
@@ -1292,6 +1292,7 @@ try {
   mkdirSync(profile, { recursive: true });
   writeFileSync(settingsFile, '{ "keepRunning": ');
   const page = await launch();
+  await page.waitForFunction(clickPastLanguageScreen, null, { polling: 250, timeout: 120_000 });
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
   assert.equal(/** @type {{ status?: string }} */ (await health.json()).status, "ok");

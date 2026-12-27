@@ -328,7 +328,7 @@ export function renderRulesetSheetBlock(
     .map((ref) => catalogEntries.get(ref)?.label)
     .filter((name): name is string => !!name);
   if (access.length)
-    push(`Has access to, not carried until taken as load: ${access.map((name) => safeValue(name)).join(", ")}`);
+    push(`Has access to (not carried until taken as load): ${access.map((name) => safeValue(name)).join(", ")}`);
 
   for (const line of rulesetHideLines(definition, rulesetCheckSources(definition, build, stored, items)))
     push(safeValue(line, 4000));

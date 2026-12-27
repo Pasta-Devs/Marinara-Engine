@@ -459,12 +459,12 @@ export function createCombatDirectorSessions(
     const resolved = resolveGameRuleset(meta, await loadRulesetRegistry());
     const pinned = fight.encounter.ruleset;
     if (resolved.status !== "ok")
-      return { unavailable: "This game's ruleset is not available, so the fight could not go on." };
+      return { unavailable: "This game's ruleset is not available, so the fight cannot continue." };
     if (!resolved.definition.combat)
-      return { unavailable: "This game's ruleset no longer resolves its own fights, so the fight could not go on." };
+      return { unavailable: "This game's ruleset no longer resolves its own fights, so the fight cannot continue." };
     if (resolved.definition.id !== pinned.id || resolved.definition.version !== pinned.version) {
       return {
-        unavailable: `This fight was started on ${pinned.id} version ${pinned.version}, and the game is on version ${resolved.definition.version} now, so it could not go on.`,
+        unavailable: `This fight was started on ${pinned.id} version ${pinned.version}, and the game is on version ${resolved.definition.version} now, so the fight cannot continue.`,
       };
     }
     return { definition: resolved.definition, packageId: resolved.packageId };
@@ -623,7 +623,7 @@ export function createCombatDirectorSessions(
       (await states.updateByMessage(anchor, 0, chatId, { rulesetLive: next }));
     const stored = parseStoredRulesetLive(written?.rulesetLive) ?? {};
     if (!written || JSON.stringify(stored) !== JSON.stringify(parseStoredRulesetLive(next) ?? {})) {
-      throw new Error("The party's sheets could not be written, so the fight did not take that step.");
+      throw new Error("The party's sheets could not be saved, so that step of the fight was not applied.");
     }
     return stored;
   };
@@ -1396,7 +1396,7 @@ export function createCombatDirectorSessions(
               unit.aiHints = { ...unit.aiHints, temperament };
               if (unit.tactics) unit.tactics.adjective = temperament;
             }
-            built.fight.adjustments.push(`${input.enemies[index]!.name} is the same one the party met before.`);
+            built.fight.adjustments.push(`${input.enemies[index]!.name} is the same creature the party met before.`);
             logger.info("[combat-director/start] %s comes back as %s", input.enemies[index]!.name, back.name);
           });
           // The Engine's own party array follows the fight's: a sheet the setup left out joins it, a

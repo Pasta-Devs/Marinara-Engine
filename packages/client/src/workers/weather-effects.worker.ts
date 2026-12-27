@@ -1,3 +1,4 @@
+import { WEATHER_TARGET_FRAME_MS, weatherFrameSteps } from "../lib/weather-frame-clock";
 import {
   createWeatherParticle,
   drawWeatherMoon,
@@ -5,6 +6,7 @@ import {
   drawWeatherSun,
   weatherCelestialX,
   weatherCelestialY,
+  weatherPictureMoves,
   type WeatherParticle,
   type WeatherRenderConfig,
 } from "../lib/weather-renderer";
@@ -21,10 +23,9 @@ type InitMessage = {
 
 type ResizeMessage = Pick<InitMessage, "width" | "height" | "scale"> & { type: "resize" };
 type VisibilityMessage = { type: "visibility"; hidden: boolean };
-type WeatherWorkerMessage = InitMessage | ResizeMessage | VisibilityMessage;
+type RateMessage = { type: "rate"; frameMs: number };
+type WeatherWorkerMessage = InitMessage | ResizeMessage | VisibilityMessage | RateMessage;
 
-const FRAME_MS = 1000 / 30;
-const BASE_FRAME_MS = 1000 / 60;
 const FIREFLY_COUNT = 10;
 const STAR_COUNT = 18;
 
@@ -37,6 +38,7 @@ let height = 1;
 let scale = 1;
 let particles: WeatherParticle[] = [];
 let hidden = false;
+let frameMs = WEATHER_TARGET_FRAME_MS;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let previousTime = 0;
 let frameCount = 0;
@@ -79,9 +81,9 @@ function drawFrame(now: number, advanceSimulation = true) {
     return;
   }
 
-  const elapsed = previousTime === 0 ? FRAME_MS : Math.min(100, now - previousTime);
+  const elapsed = previousTime === 0 ? frameMs : Math.min(100, now - previousTime);
   previousTime = now;
-  const frameScale = advanceSimulation ? Math.min(3, Math.max(0.5, elapsed / BASE_FRAME_MS)) : 0;
+  const frameScale = advanceSimulation ? weatherFrameSteps(elapsed, frameMs) : 0;
   frameCount += frameScale;
   context.clearRect(0, 0, width, height);
 
@@ -160,20 +162,34 @@ function scheduleFrame() {
     if (hidden) return;
     try {
       drawFrame(performance.now());
-      scheduleFrame();
+      scheduleNextFrame();
     } catch {
       timer = null;
       self.postMessage({ type: "render-error" });
     }
-  }, FRAME_MS);
+  }, frameMs);
+}
+
+/** A picture that does not move is not drawn again until it is resized or comes back from a pause. */
+function scheduleNextFrame() {
+  if (config && weatherPictureMoves(config, showCelestial)) scheduleFrame();
+}
+
+/** Weather that stands still keeps its last drawing, which must not be the white of a flash. */
+function endFlash() {
+  if (lightningAlpha === 0) return;
+  lightningAlpha = 0;
+  drawFrame(performance.now(), false);
 }
 
 function setSuspended(suspended: boolean) {
+  if (suspended === hidden) return;
   hidden = suspended;
   previousTime = performance.now();
   if (hidden) {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+    endFlash();
     return;
   }
   scheduleFrame();
@@ -184,18 +200,25 @@ self.onmessage = (event: MessageEvent<WeatherWorkerMessage>) => {
   if (message.type === "init") {
     canvas = message.canvas;
     context = canvas.getContext("2d");
+    // A restart of the browser's graphics process empties the canvas, and weather that stands still has no next frame.
+    canvas.oncontextrestored = () => {
+      resizeSurface(width, height, scale);
+      drawFrame(performance.now(), false);
+    };
     config = message.config;
     showCelestial = message.showCelestial;
     nextLightning = config.lightning ? 200 + Math.random() * 400 : Infinity;
     resizeSurface(message.width, message.height, message.scale);
     populateParticles();
     drawFrame(performance.now());
-    if (timer === null) scheduleFrame();
+    scheduleNextFrame();
   } else if (message.type === "resize") {
     resizeSurface(message.width, message.height, message.scale);
     // Resizing a canvas clears it. Repaint in the same worker task so the
     // browser never presents a blank weather layer between sidebar layouts.
     drawFrame(performance.now(), false);
+  } else if (message.type === "rate") {
+    frameMs = message.frameMs;
   } else {
     setSuspended(message.hidden);
   }

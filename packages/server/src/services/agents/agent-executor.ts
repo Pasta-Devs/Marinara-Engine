@@ -1799,7 +1799,14 @@ export async function executeAgentBatch(
       batchedAgentTypes: configs.map((config) => config.type),
     });
 
-    const { parsed, failed } = parseBatchResponse(configs, context, responseText, durationMs, totalTokens);
+    const { parsed, failed } = parseBatchResponse(
+      configs,
+      context,
+      responseText,
+      durationMs,
+      totalTokens,
+      result.finishReason,
+    );
 
     logger.info(
       "[agent-batch] Batch parse: %d parsed, %d failed %s",
@@ -1947,6 +1954,7 @@ function parseBatchResponse(
   responseText: string,
   totalDurationMs: number,
   totalTokens: number = 0,
+  finishReason?: string,
 ): { parsed: AgentResult[]; failed: AgentExecConfig[] } {
   const perAgentDuration = Math.round(totalDurationMs / configs.length);
   const perAgentTokens = Math.round(totalTokens / configs.length);
@@ -1966,6 +1974,18 @@ function parseBatchResponse(
   );
 
   for (const config of configs) {
+    // Repair closes the shared answer, so a half-written part looks like a whole one. The agent runs again alone, with
+    // its own output budget; a part that was whole costs that one call too.
+    if (cutOffResultError(config, finishReason)) {
+      logger.warn(
+        "[agent-batch] The shared answer stopped before it finished (%s); running %s again alone",
+        finishReason,
+        config.type,
+      );
+      failed.push(config);
+      continue;
+    }
+
     const matchedOutput =
       jsonResults?.get(config.type) ??
       explicitResults.get(config.type) ??
@@ -2152,8 +2172,25 @@ function shouldFailInvalidJsonResult(config: Pick<AgentExecConfig, "type" | "set
   );
 }
 
-const CUT_OFF_TEXT_REWRITE_ERROR =
-  "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.";
+/**
+ * Results that an unfinished answer is refused for, and what the user is told. A model that stops at the output limit
+ * (a reasoning model can spend most of it thinking) leaves half an answer, and JSON repair closes it as if it were
+ * whole. A rewrite applied from it cuts the streamed reply short (#8643); a lorebook update leaves half an entry in the
+ * book for every later prompt (#11779). Other results keep what repair recovers.
+ */
+const CUT_OFF_RESULT_ERRORS: Partial<Record<AgentResultType, string>> = {
+  text_rewrite:
+    "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.",
+  lorebook_update:
+    "The lorebook update stopped before it finished (often the agent's max tokens), so nothing from it was saved to the lorebook. Raise this agent's max tokens and try again.",
+};
+
+function cutOffResultError(
+  config: Pick<AgentExecConfig, "type" | "settings">,
+  finishReason: string | undefined,
+): string | undefined {
+  return replyUnfinished(finishReason) ? CUT_OFF_RESULT_ERRORS[resolveAgentResultType(config)] : undefined;
+}
 
 /** Why parsed JSON was still unusable, when parseAgentResponse knows. */
 function invalidResultReason(data: unknown): string | undefined {
@@ -2173,12 +2210,8 @@ function resolveStructuredAgentResult(
   data: unknown,
   finishReason?: string,
 ): { data: unknown; valid: boolean; error?: string } {
-  // A rewrite cut off at the output limit (a reasoning model can spend most of it thinking) holds only the start
-  // of the reply, and JSON repair closes its editedText as if it were whole: applied, it would silently cut the
-  // reply short (#8643). The reply is kept as written instead.
-  if (replyUnfinished(finishReason) && resolveAgentResultType(config) === "text_rewrite") {
-    return { data, valid: false, error: CUT_OFF_TEXT_REWRITE_ERROR };
-  }
+  const cutOffError = cutOffResultError(config, finishReason);
+  if (cutOffError) return { data, valid: false, error: cutOffError };
   if (config.type !== "beholder") return { data, valid: true };
   const resolution = resolveBeholderStateResponse(data, context.memory._beholderState, context.persona?.name ?? "User");
   return { data: resolution.state, valid: resolution.valid, error: resolution.error };

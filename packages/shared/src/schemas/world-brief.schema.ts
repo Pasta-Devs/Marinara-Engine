@@ -108,7 +108,7 @@ export const worldBriefSchema = z
         (groups) =>
           groups.reduce((sum, group) => sum + group.given.length + group.family.length, 0) <=
           WORLD_BRIEF_LIMITS.allPeopleNames,
-        { message: `At most ${WORLD_BRIEF_LIMITS.allPeopleNames} people's names in all` },
+        { message: `At most ${WORLD_BRIEF_LIMITS.allPeopleNames} people's names in total` },
       ),
   })
   .strict();

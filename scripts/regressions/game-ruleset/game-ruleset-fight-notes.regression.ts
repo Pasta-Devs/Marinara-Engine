@@ -117,7 +117,7 @@ const t = ((key: string, options: Record<string, unknown> = {}) => {
   return template.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]));
 }) as never;
 const goblin = (text: string) => (text === "Goblin" ? "Гоблин" : text === "Scimitar" ? "Скимитар" : text);
-assert.equal(rulesetFightNoteText("Brom is dead and stays out of the fight.", t), "Brom мёртв и не участвует в бою.");
+assert.equal(rulesetFightNoteText("Brom is dead and sits out the fight.", t), "Brom мёртв и не участвует в бою.");
 assert.equal(
   rulesetFightNoteText('Goblin: The save against "Scimitar" was lowered to 12.', t, goblin),
   "Гоблин: Спасбросок против «Скимитар» снижен до 12.",

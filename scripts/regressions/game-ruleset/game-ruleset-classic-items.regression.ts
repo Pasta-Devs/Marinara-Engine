@@ -193,7 +193,7 @@ try {
     });
     assert.equal(
       effectOf(graveBook, "kit/litany-page")?.description,
-      "restores 2 Resolve, needs a Ward check against 2 first, unless Nerve is 3 or more; failed, it is used up for nothing",
+      "restores 2 Resolve, needs a Ward check against 2 first, unless Nerve is 3 or more; if the check fails, it is used up with no effect",
     );
     assert.equal(effectOf(emberBook, "outfitter/leather-coat"), null);
     assert.equal(rulesetItemFightEffect("Nothing", undefined), null);
@@ -1030,7 +1030,7 @@ try {
     assert.equal(failed.isMiss, true);
     assert.match(
       failed.note,
-      /^Ada rolls Ward to use Page of the vigil litany: \d+ against \d+, failed, and it is used up for nothing\.$/,
+      /^Ada rolls Ward to use Page of the vigil litany: \d+ against \d+, failed, and the item is used up with no effect\.$/,
     );
     // A bell with no use left is not offered.
     const silent = await graveGame(gravePin, 3);
@@ -1290,12 +1290,14 @@ try {
       "the worn page is spent, never the spare in the bag",
     );
     for (let step = 0; step < 20; step++) {
-      if (view.log.some((entry) => /failed, and it is used up for nothing/.test(entry.text))) break;
+      if (view.log.some((entry) => /failed, and the item is used up with no effect/.test(entry.text))) break;
       await command({ type: "continue" });
     }
     assert.ok(
       view.log.some((entry) =>
-        /^Ada rolls Ward to use Page of the vigil litany: .*failed, and it is used up for nothing\.$/.test(entry.text),
+        /^Ada rolls Ward to use Page of the vigil litany: .*failed, and the item is used up with no effect\.$/.test(
+          entry.text,
+        ),
       ),
       `the log says the check failed: ${view.log.map((entry) => entry.text).join(" | ")}`,
     );

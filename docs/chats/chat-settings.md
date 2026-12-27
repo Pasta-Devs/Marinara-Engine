@@ -14,9 +14,9 @@ On a phone, the button floats over the chat and you can drag it anywhere. To put
 
 On a computer, the sliders button starts at the top right of the chat. With the Tracker Panel shown on the right, it starts left of that panel. The Tracker Panel is a side panel in Roleplay that shows what agents (helpers that run alongside replies) track, such as characters in the scene.
 
-You can drag the sliders button to a better spot. It lines up with nearby chat buttons as you drag. On a computer, hold <kbd>Alt</kbd> to place it freely. Each chat remembers the position. A small dot on the button means agents are working. In a Roleplay chat with Advanced Memory Recall, a steady dot in the other corner means some scene memories need attention. See [Fixing memory problems](../agents/advanced-memory.md#fixing-memory-problems).
+You can drag the sliders button to a better spot. It snaps into line with nearby chat buttons as you drag. On a computer, hold <kbd>Alt</kbd> to place it freely. Each chat remembers the position. A small dot on the button means agents are working. In a Roleplay chat with Advanced Memory Recall, a steady dot in the other corner means some scene memories need attention. See [Fixing memory problems](../agents/advanced-memory.md#fixing-memory-problems).
 
-The first time you open a chat, a short video shows how to arrange buttons and windows. Click **Got it**. It stays dismissed in your other chats and after a refresh. To keep the layout tips hidden in one chat, click the **X** beside them (**Hide these tips for this chat**).
+The first time you open a chat, a short video shows how to arrange buttons and windows. Click **Got it**. The video stays dismissed in your other chats and after a refresh. To keep the layout tips hidden in one chat, click the **X** beside them (**Hide these tips for this chat**).
 
 ## Find a setting
 
@@ -25,7 +25,7 @@ The search field at the top of Chat Settings finds sections and the settings ins
 1. Type a few words in **Search settings…**, such as `recollections`.
 2. Pick a result. Under each one you see the section it is in.
 
-What you see: the section opens, Chat Settings scrolls to the setting, and an outline marks it for a moment. If a switch that is off hides the setting, the outline marks that switch, and a note says which switch to turn on. Searching never changes a setting.
+What you see: the section opens, Chat Settings scrolls to the setting, and an outline marks it for a moment. If the setting is hidden because a switch is off, the outline marks that switch, and a note says which switch to turn on. Searching never changes a setting.
 
 With a keyboard, press <kbd>↓</kbd> to reach the results and <kbd>Enter</kbd> to pick one. <kbd>Esc</kbd> clears the search.
 
@@ -42,7 +42,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 
 - Settings profile bar: Applies or saves a bundle of chat settings. See [Settings Profiles](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages**: Finds messages by words, or by `#` and a message number. Its **Bookmarks** and **Trash** tabs list bookmarked and deleted messages. (Not Game.)
-- **Chat Name**: The name in your chat list. Click it to rename. It is never sent to the model.
+- **Chat Name**: The name in your chat list. Click it to rename. The name is never sent to the model.
 - **Chat Branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
 - **Connection**: Which model answers in this chat. See below.
 - **Card Field Alternatives**: Picks an alternative version of a card field for this chat. See [Use an alternative field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
@@ -51,7 +51,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Advanced Parameters**: Overrides generation settings such as temperature for this chat. See [Generation Parameters](../prompts/generation-parameters.md).
 - **Persona**: Who you play. See [Choosing Your Persona in a Chat](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters**: The characters in the chat. (Conversation, Roleplay.)
-- **Wardrobe**: The outfit and Form each character and your persona wear in this chat. Each item's menu shows its description. With no outfit picked, a card's default outfit is worn and the menu reads **Default (name)**; **None** takes it off. A Form with its own text takes the default off too. The default is also listed by its name: picking it there wears it as a full outfit, with its reminder after the chat history, over any Form. The expand button next to a worn item shows it in full, and **Edit in card** opens the card at that item. See [Wardrobe: Outfits and Transformations](../characters/wardrobe.md#wear-an-item-in-a-chat). (Shown only when a card in the chat has a wardrobe.)
+- **Wardrobe**: The outfit and Form each character and your persona wear in this chat. Each item's menu shows its description. If you pick no outfit, the character wears the card's default outfit and the menu reads **Default (name)**. Pick **None** to remove it. A Form with its own text also removes the default outfit. The default outfit is also listed by its name. If you pick it by name, it is applied as a full outfit, with its reminder after the chat history, on top of any Form. The expand button next to a worn item shows it in full, and **Edit in card** opens the card at that item. See [Wardrobe: Outfits and Transformations](../characters/wardrobe.md#wear-an-item-in-a-chat). (Shown only when a card in the chat has a wardrobe.)
 - **Ruleset**: Plays the chat by a tabletop ruleset, with dice checks and character sheets. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md). (Roleplay.)
 - **Party**: Replaces **Persona** and **Characters** in one place. (Game.)
 - **Group Chat**: Who speaks in a group. See [Group Chats](group-chats.md). (Chats with more than one character.)
@@ -85,7 +85,7 @@ The **Connection** section picks the model that answers in this chat. A pick cha
 3. Check whether it says the chat follows **Main**. Main is the default model you set in **Connections**.
 4. Pick a model. The chooser is the same as the model button in the chat input. The current model is at the top when the screen has room for it, with starred and recent models below. Search across models and accounts, or click an account to see its models. A long list starts folded behind **Browse all N models**.
 
-**Follow Main** clears the chat's own choice, so the chat changes when you change Main. **Shuffle** picks a different model from your pool for each reply. See [Shuffle](../connections/organizing-connections.md#shuffle). If an account needs a key or is off, its model leads to the repair action. To add an account, see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+**Follow Main** clears the chat's own choice, so the chat changes when you change Main. **Shuffle** picks a different model from your pool for each reply. See [Shuffle](../connections/organizing-connections.md#shuffle). If an account needs a key or is turned off, picking its model takes you to where you can fix it. To add an account, see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ## Use chat variables
 
@@ -95,7 +95,7 @@ A chat variable is a name for a piece of text. For example, add `char1` with the
 2. Tap **Add variable**, then fill in the row's **name** and **value**.
 3. Press <kbd>Enter</kbd> or click outside the field to save. The trash button removes a variable.
 
-Your message keeps showing the tag you typed; only the model sees the value. For the naming rules and how variables work with `{{setvar}}`, see [Chat variables](../prompts/macros.md#chat-variables).
+Your message still shows the tag you typed. Only the model sees the value. For the naming rules and how variables work with `{{setvar}}`, see [Chat variables](../prompts/macros.md#chat-variables).
 
 With many variables, click **Search and edit all in the State Editor**. It lists every variable so you can search, edit, paste many as JSON and review changes before saving. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 

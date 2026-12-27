@@ -372,6 +372,11 @@ test("the core starts on empty files, and the interface draws Home with nothing 
   );
   const started = Date.now();
   await ui.goto(bed.interfaceUrl);
+  // A phone without data asks for the language first.
+  await ui
+    .getByRole("dialog", { name: "Choose your language" })
+    .getByRole("button", { name: "Continue", exact: true })
+    .click();
   await expect(ui.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
   numbers.homeDrawnMs = Date.now() - started;
   // What Home asks for once it is drawn and settles.

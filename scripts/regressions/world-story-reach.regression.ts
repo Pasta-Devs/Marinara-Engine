@@ -140,8 +140,11 @@ const bad = (patch: Partial<StoryScriptInput>, issue: RegExp) => {
 };
 const flags = input.flags!;
 bad({ flags: [{ ...flags[0]!, min: 5, max: 1 }, ...flags.slice(1)] }, /its min is above its max/);
-bad({ flags: [{ ...flags[0]!, initial: 20 }, ...flags.slice(1)] }, /first value is outside its min and max/);
-bad({ flags: [...flags.slice(0, 2), { ...flags[2]!, max: 1 }, flags[3]!] }, /only a number flag has a min or a max/);
+bad({ flags: [{ ...flags[0]!, initial: 20 }, ...flags.slice(1)] }, /starting value is outside its min and max/);
+bad(
+  { flags: [...flags.slice(0, 2), { ...flags[2]!, max: 1 }, flags[3]!] },
+  /only a number flag can have a min or a max/,
+);
 bad(
   { events: [{ id: "x", when: { on: "fight", outcome: "defeat", fight: "nowhere" }, do: [{ tell: "x" }] }] },
   /no fight "nowhere"/,
@@ -169,7 +172,7 @@ bad(
       },
     ],
   },
-  /a yes-or-no flag is only = or !=/,
+  /a yes-or-no flag can only be compared with = or !=/,
 );
 bad(
   { cutscenes: [{ id: "camp", kind: "pages", pages: [{ text: "x", if: [{ party: "nobody-1", is: "in" }] }] }] },

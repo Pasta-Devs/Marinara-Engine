@@ -311,7 +311,9 @@ export function readProposedRulesetSheet(
     }
     const kept = fitted(field, value);
     if (kept === undefined) {
-      adjusted.push(`${field.label} could not hold ${JSON.stringify(value)}, so it was left at the ruleset's default.`);
+      adjusted.push(
+        `${field.label} can't be set to ${JSON.stringify(value)}, so it was left at the ruleset's default.`,
+      );
       continue;
     }
     if (kept !== value) adjusted.push(`${field.label} ${JSON.stringify(value)} was set to ${JSON.stringify(kept)}.`);
@@ -393,11 +395,13 @@ export function readProposedRulesetSheet(
   for (const { catalogId, entry, listId } of picked)
     addCompanionRows(definition, sheet, catalogId, entry, listId, closed);
   if (unknown.length > 0) {
-    adjusted.push(`${listed(unknown)} ${unknown.length === 1 ? "is" : "are"} not on this ruleset's sheet, so dropped.`);
+    adjusted.push(
+      `${listed(unknown)} ${unknown.length === 1 ? "isn't on this ruleset's sheet, so it was" : "aren't on this ruleset's sheet, so they were"} dropped.`,
+    );
   }
   if (nothing.length > 0) {
     adjusted.push(
-      `${listed(nothing)} ${nothing.length === 1 ? "is" : "are"} in no catalog of this ruleset, so ${nothing.length === 1 ? "it does" : "they do"} nothing in a fight.`,
+      `${listed(nothing)} ${nothing.length === 1 ? "isn't in any catalog of this ruleset, so it has" : "aren't in any catalog of this ruleset, so they have"} no effect in a fight.`,
     );
   }
   return { sheet, adjusted };
@@ -482,7 +486,7 @@ export function restrictRulesetSheetEntries(
   }
   const adjusted = [...shut].map(
     ([reason, names]) =>
-      `${listed(names)} ${names.length === 1 ? "is" : "are"} not open to a sheet with ${reason} in this ruleset, so dropped.`,
+      `${listed(names)} ${names.length === 1 ? "isn't" : "aren't"} available to a sheet with ${reason} in this ruleset, so ${names.length === 1 ? "it was" : "they were"} dropped.`,
   );
   return { sheet, adjusted };
 }
@@ -518,7 +522,7 @@ export function dropRulesetUninventedLists(
     droppedNames.push(...names);
     sheet.lists[listId] = [];
     adjusted.push(
-      `${listed(names)} ${names.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
+      `${listed(names)} ${names.length === 1 ? "isn't available to made-up opponents in this ruleset, so it was" : "aren't available to made-up opponents in this ruleset, so they were"} dropped.`,
     );
   }
   return { sheet, adjusted, droppedNames };
@@ -667,7 +671,7 @@ export function fillRulesetSheetChoices(
     sheet,
     adjusted:
       filled.length > 0
-        ? [`Filled in for a ${tactics.proficiency}, ${tactics.adjective} creature: ${listed(filled)}.`]
+        ? [`These entries were added for a ${tactics.proficiency}, ${tactics.adjective} creature: ${listed(filled)}.`]
         : [],
   };
 }
@@ -847,8 +851,8 @@ export function raiseRulesetCasterPools(
     sheet,
     adjusted: [
       best.entry
-        ? `Made a ${best.label} ${best.value}, so its spells have the pools they are paid out of.`
-        : `${best.field.label} was set to ${best.value}, so its spells have the pools they are paid out of.`,
+        ? `Added ${best.label} ${best.value} so its spells have pools to pay from.`
+        : `${best.field.label} was set to ${best.value} so its spells have pools to pay from.`,
     ],
   };
 }
@@ -884,7 +888,9 @@ export function holdRulesetCasterSpellDamage(
     sheet,
     adjusted:
       gone.length > 0
-        ? [`${gone.join(", ")} went: more damage on its own than ${tier.label} deals in a round (${cap} at most).`]
+        ? [
+            `Removed ${gone.join(", ")}: it deals more damage alone than a ${tier.label} creature deals in a round (${cap} at most).`,
+          ]
         : [],
   };
 }
@@ -988,10 +994,12 @@ export function capRulesetCasterSheet(
   const adjusted: string[] = [];
   if (uncastable.length > 0)
     adjusted.push(
-      `${listed(uncastable)} ${uncastable.length === 1 ? "is" : "are"} beyond what this sheet can pay for, so dropped.`,
+      `${listed(uncastable)} ${uncastable.length === 1 ? "costs more than this sheet can pay for, so it was" : "cost more than this sheet can pay for, so they were"} dropped.`,
     );
   if (over.length > 0)
-    adjusted.push(`${listed(over)} went: an invented caster keeps ${most} of what it pays for out of its pools.`);
+    adjusted.push(
+      `Removed ${listed(over)}: a made-up caster keeps only ${most} of the abilities it pays for from its pools.`,
+    );
   return { sheet, adjusted };
 }
 
@@ -1034,7 +1042,7 @@ export function raiseRulesetSheetAbilities(
       score += 1;
       sheet.abilities[ability] = score;
     }
-    if (score !== from) adjusted.push(`${rule.label} was set to ${score}, as no scores were written.`);
+    if (score !== from) adjusted.push(`${rule.label} was set to ${score} because no scores were given.`);
   }
   return { sheet, adjusted };
 }
@@ -1067,7 +1075,7 @@ export function holdRulesetSheetHealth(
     return {
       sheet: proposed,
       adjusted: [
-        `Health ${before} is outside the ${low} to ${high} of ${tier.label}, and it is not read off one field of the sheet, so it was left as written.`,
+        `Health ${before} is outside ${tier.label}'s range of ${low} to ${high}, and it doesn't come from a single sheet field, so it was left as written.`,
       ],
     };
   }
@@ -1145,8 +1153,8 @@ export function holdRulesetSheetHealth(
       asked !== undefined && after === asked
         ? `Health ${before} was set to the Game Master's ${asked} through its ${field.label}${back}.`
         : within(after) || (asked !== undefined && after >= low && after <= high)
-          ? `Health ${before} was pulled into the ${low} to ${high} of ${tier.label} through its ${field.label}${back}, and is now ${after}.`
-          : `Health ${before} was moved toward the ${low} to ${high} of ${tier.label} as far as its ${field.label} goes, and is now ${after}.`,
+          ? `Health ${before} was adjusted to fit ${tier.label}'s range of ${low} to ${high} through its ${field.label}${back}, and is now ${after}.`
+          : `Health ${before} was moved toward ${tier.label}'s range of ${low} to ${high} as far as its ${field.label} allows, and is now ${after}.`,
     ],
   };
 }
@@ -1311,12 +1319,12 @@ export function holdRulesetLegendary(
     if (dropped.length > 0) {
       combatant.actions = combatant.actions.filter((action) => !dropped.includes(action.label) || !action.signature);
       adjusted.push(
-        `${dropped.join(", ")} went from what its points buy: with its own turn, it would deal more in a round than the ${cap} of ${tier.label}.`,
+        `Removed ${dropped.join(", ")} from its legendary actions: together with its own turn, it would deal more damage in a round than ${tier.label}'s maximum of ${cap}.`,
       );
     }
     if (scaledDown.length > 0)
       adjusted.push(
-        `${scaledDown.join(", ")}, bought with its points, was scaled down so its turn and its points together stay inside the ${cap} of ${tier.label}.`,
+        `${scaledDown.join(", ")}, a legendary action, was scaled down so its turn and its legendary actions together stay within ${tier.label}'s maximum of ${cap}.`,
       );
   }
   return adjusted;
@@ -1422,13 +1430,13 @@ export function holdRulesetCombatant(
     scaled = true;
   }
   adjusted.push(...holdRulesetLegendary(definition, combatant, tier));
-  if (growth) adjusted.push("What a bigger payment buys was scaled down to fit the tier.");
+  if (growth) adjusted.push("The extra effect from paying more was scaled down to fit the tier.");
   if (scaled) {
     const left = Math.round(bestSheetRound(definition, combatant).average * 100) / 100;
     adjusted.push(
       left <= cap
-        ? `The damage was scaled down until the best round averages ${left}, inside the ${tier.damagePerRound[0]} to ${cap} of ${tier.label}.`
-        : `The damage was scaled down as far as it goes, and the best round still averages ${left} against the ${cap} of ${tier.label}.`,
+        ? `The damage was scaled down until its best round averages ${left}, within ${tier.label}'s range of ${tier.damagePerRound[0]} to ${cap}.`
+        : `The damage was scaled down as far as possible, but its best round still averages ${left}, above ${tier.label}'s maximum of ${cap}.`,
     );
   }
   return adjusted;

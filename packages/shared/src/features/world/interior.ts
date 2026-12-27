@@ -242,44 +242,47 @@ function handRoomIssues(edit: WorldInteriorEdit): string[] {
   const ground = edit.ground ?? "";
   const issues: string[] = [];
   if (width > WORLD_HAND_ROOM_MAX || height > WORLD_HAND_ROOM_MAX)
-    return [`the rooms are ${width} by ${height}; rooms drawn by hand are at most ${WORLD_HAND_ROOM_MAX} each way.`];
+    return [
+      `the rooms are ${width} by ${height}; hand-drawn rooms can be at most ${WORLD_HAND_ROOM_MAX} cells in each direction.`,
+    ];
   if (ground.length !== width * height) return [`the drawing has ${ground.length} cells, not ${width} by ${height}.`];
   const doors = [...ground].flatMap((c, at) => (c === "D" ? [at] : []));
   if (doors.length !== 1) return [`the rooms need exactly one way out, not ${doors.length}.`];
   const door = doors[0]!;
   const [dx, dy] = [door % width, Math.floor(door / width)];
   if (dy !== height - 1 || dx === 0 || dx === width - 1)
-    issues.push("the way out is in the bottom wall, not a corner.");
-  else if (ground[door - width] !== ".") issues.push("the way out has floor inside it.");
+    issues.push("the way out must be in the bottom wall, not in a corner.");
+  else if (ground[door - width] !== ".") issues.push("the way out needs floor just inside it.");
   for (let at = 0; at < ground.length; at++) {
     const [x, y] = [at % width, Math.floor(at / width)];
     const edge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
     if (edge && ground[at] !== "#" && at !== door) {
-      issues.push(`the rooms are open at column ${x + 1}, row ${y + 1}: their edge is wall but for the way out.`);
+      issues.push(
+        `the rooms are open at column ${x + 1}, row ${y + 1}: the outer edge must be wall everywhere except the way out.`,
+      );
       break;
     }
     if (ground[at] !== "d") continue;
     const across = ground[at - 1] === "." && ground[at + 1] === ".";
     const down = ground[at - width] === "." && ground[at + width] === ".";
-    if (!across && !down)
-      issues.push(`the doorway at column ${x + 1}, row ${y + 1} does not lead from floor to floor.`);
+    if (!across && !down) issues.push(`the doorway at column ${x + 1}, row ${y + 1} does not connect floor to floor.`);
   }
   if (issues.length) return issues;
   const entry = door - width;
   if (handRegions(width, ground, entry).length > WORLD_HAND_ROOM_MOST_ROOMS)
-    issues.push(`the rooms are more than ${WORLD_HAND_ROOM_MOST_ROOMS}.`);
+    issues.push(`there are more than ${WORLD_HAND_ROOM_MOST_ROOMS} rooms.`);
   const taken = new Set<number>();
   for (const piece of edit.furniture) {
     const at = piece.y * width + piece.x;
     const where = `column ${piece.x + 1}, row ${piece.y + 1}`;
     if (piece.x >= width || piece.y >= height || ground[at] !== ".")
       issues.push(`the ${piece.kind} at ${where} is not on the floor.`);
-    else if (at === entry) issues.push(`the ${piece.kind} at ${where} stands in the way in.`);
-    else if (taken.has(at)) issues.push(`two pieces stand at ${where}.`);
+    else if (at === entry) issues.push(`the ${piece.kind} at ${where} blocks the entrance.`);
+    else if (taken.has(at)) issues.push(`two pieces of furniture are at ${where}.`);
     taken.add(at);
   }
   if (!issues.length && !worldInteriorOpen({ width, ground, door: { x: dx, y: dy }, furniture: edit.furniture }))
-    issues.push("the walls or the furniture cut off part of the rooms (or a bed) from the way in.");
+    issues.push("the walls or the furniture cut off part of the rooms (or a bed) from the entrance.");
   return issues;
 }
 
@@ -371,14 +374,14 @@ function interiorEditIssues(laidOut: WorldInterior, edit: WorldInteriorEdit): st
     if (piece.x >= laidOut.width || piece.y >= laidOut.height || laidOut.ground[at] !== ".") {
       issues.push(`the ${piece.kind} at ${where} is not on the floor.`);
     } else if (at === entry) {
-      issues.push(`the ${piece.kind} at ${where} stands in the way in.`);
+      issues.push(`the ${piece.kind} at ${where} blocks the entrance.`);
     } else if (taken.has(at)) {
-      issues.push(`two pieces stand at ${where}.`);
+      issues.push(`two pieces of furniture are at ${where}.`);
     }
     taken.add(at);
   }
   if (!issues.length && !worldInteriorOpen({ ...laidOut, furniture: edit.furniture })) {
-    issues.push("the furniture walls off part of the rooms (or a bed) from the way in.");
+    issues.push("the furniture cuts off part of the rooms (or a bed) from the entrance.");
   }
   return issues;
 }
@@ -448,7 +451,7 @@ export function worldInteriorEditIssues(
       continue;
     }
     if (!worldBuildingHasRooms(game, building)) {
-      issues.push(`"${building.name ?? edit.building}" is a part of town, with no rooms to furnish.`);
+      issues.push(`"${building.name ?? edit.building}" is a part of town and has no rooms to furnish.`);
       continue;
     }
     const laidOut = layOutInterior(game, town, building);
@@ -465,7 +468,7 @@ export function worldInteriorEditIssues(
   }
   const cells = (edits.interiors ?? []).reduce((sum, edit) => sum + (edit.ground?.length ?? 0), 0);
   if (cells > WORLD_HAND_ROOM_CELLS)
-    issues.push(`Rooms drawn by hand hold ${cells} cells together; a world holds at most ${WORLD_HAND_ROOM_CELLS}.`);
+    issues.push(`Hand-drawn rooms use ${cells} cells in total; a world can have at most ${WORLD_HAND_ROOM_CELLS}.`);
   return [...new Set(issues)].slice(0, 20);
 }
 

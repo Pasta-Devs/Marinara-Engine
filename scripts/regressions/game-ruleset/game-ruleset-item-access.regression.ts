@@ -71,7 +71,7 @@ try {
   // The Game Master reads them by name as not carried.
   const stored = picked(["lurk"]);
   const block = renderRulesetSheetBlock(definition, { name: "Ash", build: stored.build }, stored, catalogs);
-  assert.match(block, /Has access to, not carried until taken as load: Grave spade, Silver coffin nail$/);
+  assert.match(block, /Has access to \(not carried until taken as load\): Grave spade, Silver coffin nail$/);
   const none = picked([]);
   assert.doesNotMatch(
     renderRulesetSheetBlock(definition, { name: "Ash", build: none.build }, none, catalogs),
@@ -79,7 +79,7 @@ try {
   );
   // As a game renders it: the stored sheet on the card, the live state beside it.
   const [gameBlock] = renderGameRulesetSheetBlocks(definition, [{ name: "Ash", rulesetSheet: stored }], {}, catalogs);
-  assert.match(gameBlock ?? "", /Has access to, not carried until taken as load: Grave spade, Silver coffin nail$/);
+  assert.match(gameBlock ?? "", /Has access to \(not carried until taken as load\): Grave spade, Silver coffin nail$/);
 
   // ── The schema ──
   const access = (refs: string[]) =>

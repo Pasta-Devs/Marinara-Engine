@@ -168,18 +168,18 @@ const turnOf = (replies: string[], extra: Partial<StoryTurnWorld> = {}) =>
   });
 const solo = turnOf([]);
 assert.match(solo.tells.join("\n"), /The story starts the fight "The Granary" now \(The jars break/);
-assert.doesNotMatch(solo.tells.join("\n"), /as set for a party/);
+assert.doesNotMatch(solo.tells.join("\n"), /version for a party/);
 const five = turnOf([], { partySize: 5 });
 assert.match(
   five.tells.join("\n"),
-  /The story starts the fight "The Granary" \(as set for a party of 5\) now \(The Owed wakes in the loft\.\)\. .*5 creatures\/scarecrow, 1 The Owed/,
+  /The story starts the fight "The Granary" \(its version for a party of 5\) now \(The Owed wakes in the loft\.\)\. .*5 creatures\/scarecrow, 1 The Owed/,
 );
 // Told in the story (#11583), it is still set by it, but no Engine fight is promised.
 const told = turnOf([], { narratedFights: true });
 assert.equal(told.prepend, solo.prepend);
 assert.deepEqual(
   told.tells,
-  solo.tells.map((tell) => tell.replace("the Engine starts it with its own opponents", "its opponents")),
+  solo.tells.map((tell) => tell.replace("The Engine starts the fight with these opponents", "Its opponents are")),
 );
 assert.doesNotMatch(told.tells.join("\n"), /Engine/);
 const started = `${five.prepend}They come.`;
@@ -194,7 +194,7 @@ assert.match(storyFightPromptText(fight, []), /^This fight is set by the story: 
 const recap = turnOf([started], { partySize: 5, fight: "victory" });
 assert.match(
   recap.tells.join("\n"),
-  /The fight that just ended was the story's "The Granary", as set for a party of 5: 5 creatures\/scarecrow, 1 The Owed\./,
+  /The fight that just ended was the story's "The Granary", in its version for a party of 5: 5 creatures\/scarecrow, 1 The Owed\./,
 );
 const soloRecap = turnOf([`${solo.prepend}They come.`], { fight: "victory" });
 assert.doesNotMatch(soloRecap.tells.join("\n"), /fight that just ended/, "the fight as written is not named again");
@@ -222,6 +222,6 @@ const gmReply = applyStoryTags('[story: event="go"] They come.', byGm.story, gam
 assert.match(gmReply, /fight="granary"/);
 const afterGm = gmTurn([gmReply], "victory").tells.join("\n");
 assert.doesNotMatch(afterGm, /starts the fight/, "not told as starting again");
-assert.match(afterGm, /The fight that just ended was the story's "The Granary", as set for a party of 5/);
+assert.match(afterGm, /The fight that just ended was the story's "The Granary", in its version for a party of 5/);
 
 console.log("world-story-fight-variants: ok");

@@ -542,7 +542,7 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
     })
   ).json()) as { id: string };
   const pill = page.locator('[data-chat-help="identity"]');
-  const clock = pill.getByRole("img", { name: "On the roleplay's time: 4:05 PM, Friday" });
+  const clock = pill.getByRole("img", { name: "Following the roleplay's time: 4:05 PM, Friday" });
   const panel = page.locator("[data-chat-floating-panel]").filter({ hasText: "Conversation Presence" });
   try {
     for (const response of [
@@ -573,7 +573,7 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
       await expect(clock).toBeVisible();
       await expect(page.getByText("you left your scarf here").last()).toBeVisible();
       await pill.click();
-      await expect(panel).toContainText("On the roleplay's time: 4:05 PM, Friday");
+      await expect(panel).toContainText("Following the roleplay's time: 4:05 PM, Friday");
       await expect(panel).toContainText("For up to 8 more rounds, or 2 once the roleplay hears back.");
       await page.screenshot({ path: info.outputPath(`story-time-${theme}.png`), animations: "disabled" });
       await page.keyboard.press("Escape");

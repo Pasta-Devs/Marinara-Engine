@@ -115,7 +115,7 @@ refused(
   "nine layers",
 );
 refused((kit) => (kit.cultures[0].naming = "x".repeat(601)), /cultures\.0\.naming/, "a long naming note");
-refused((kit) => (kit.id = "High Fantasy"), /id: An id is lowercase letters/, "an id");
+refused((kit) => (kit.id = "High Fantasy"), /id: An id must use only lowercase letters/, "an id");
 refused((kit) => (kit.extra = true), /Unrecognized key/, "an unknown key");
 const typed: WorldKitInput = base; // the starter kits are written as kit input
 assert.equal(typed.schemaVersion, 1);
@@ -412,7 +412,7 @@ try {
     assert.ok(prompt.includes(`</game>\n${worldKitPromptText(kit.kit)}\n`), "the world block follows the game block");
     assert.ok(!buildGmSystemPrompt(context).includes("<world>"));
     const setup = buildSetupPrompt({ worldKit: kit.kit });
-    assert.ok(setup.includes("Design the world in the words of the setting below"));
+    assert.ok(setup.includes("Design the world using the terms of the setting below"));
     assert.ok(setup.includes(worldKitPromptText(kit.kit)));
     assert.ok(!buildSetupPrompt({}).includes("<world>"));
   }

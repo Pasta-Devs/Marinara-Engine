@@ -792,11 +792,11 @@ function rulesetFightWholeParty(
     if (!name || !builds.has(at) || listed.has(at) || at === takenBy) continue;
     listed.add(at);
     if (away.has(at)) {
-      adjustments.push(`${name} has left the party and stays out of the fight.`);
+      adjustments.push(`${name} has left the party and sits out the fight.`);
       continue;
     }
     if (sitsOut.has(at)) {
-      adjustments.push(`${name} does not fight and stays out of the fight.`);
+      adjustments.push(`${name} doesn't take part in fights and sits this one out.`);
       continue;
     }
     const base = roster.idFor(name).trim() || `party-${at.replace(/[^a-z0-9]+/g, "-")}`;
@@ -805,7 +805,7 @@ function rulesetFightWholeParty(
     ids.add(id);
     party.push({ id, name });
     if (!rulesetSheetDead(input.definition, builds.get(at)!, input.live?.[at], input.items?.(name)))
-      adjustments.push(`${name} was left out of the fight's party and joins it.`);
+      adjustments.push(`${name} was missing from the fight's party and has been added.`);
   }
   return party;
 }
@@ -893,7 +893,7 @@ function rulesetWrittenAreas<
     if (!area) return action;
     changed = true;
     adjustments.push(
-      `${opponent.name}: "${action.name}" was written as a breath or an area, so it lands in an area against a save and comes back on a recharge.`,
+      `${opponent.name}: "${action.name}" was described as a breath or area attack, so it hits an area, allows a save, and recharges.`,
     );
     return area;
   });
@@ -954,7 +954,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       !builds.has(normalizeCharacterLookupName(member.name)) &&
       !creatures.has(normalizeCharacterLookupName(member.name))
     ) {
-      adjustments.push(`${member.name} fights as ${standIn}, the character the player plays.`);
+      adjustments.push(`${member.name} fights as ${standIn}, the player's character.`);
       member = { ...member, name: standIn };
       standIn = undefined;
     }
@@ -969,19 +969,19 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           ? rulesetCreatureBlock(definition, findRulesetCreatureEntry(input.bestiary, creature))?.sheet
           : undefined;
       if (sheet && rulesetSheetDead(definition, sheet, input.live?.[key])) {
-        adjustments.push(`${member.name} is dead and stays out of the fight.`);
+        adjustments.push(`${member.name} is dead and sits out the fight.`);
         continue;
       }
       combatants.push({ id: member.id, name: member.name, side: "party", creature, live: input.live?.[key] ?? {} });
       continue;
     }
     if (!build) {
-      adjustments.push(`${member.name} has no ruleset sheet and stays out of the fight.`);
+      adjustments.push(`${member.name} has no ruleset sheet and sits out the fight.`);
       continue;
     }
     // Nor one dead on their sheet, who neither fights nor counts toward the party's budget (a dead hero placed on the board, down, every blow on him a critical).
     if (rulesetSheetDead(definition, build, input.live?.[key], input.items?.(member.name))) {
-      adjustments.push(`${member.name} is dead and stays out of the fight.`);
+      adjustments.push(`${member.name} is dead and sits out the fight.`);
       if (leadKey && key === leadKey) deadLead = member.name;
       continue;
     }
@@ -1000,9 +1000,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   // later on a raw validation error), so it is refused here, in words.
   if (input.party.length === 0) return { ok: false, error: "This fight has nobody on the party's side." };
   if (!combatants.some((one) => one.side === "party")) {
-    if (adjustments.some((line) => line.endsWith(" is dead and stays out of the fight.")))
-      return { ok: false, error: "Everyone in this party who could fight is dead, so there is nobody to fight it." };
-    return { ok: false, error: "Nobody in this party has a ruleset sheet, so this fight cannot read their numbers." };
+    if (adjustments.some((line) => line.endsWith(" is dead and sits out the fight.")))
+      return { ok: false, error: "Everyone in this party who could fight is dead, so nobody can fight." };
+    return { ok: false, error: "Nobody in this party has a ruleset sheet, so the fight has no stats to use for them." };
   }
 
   // An opponent built off the threat scale, or proposed without one, gets the walk most of the
@@ -1066,7 +1066,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (!written) return opponent;
     const tier = combat.threat!.tiers.find((one) => one.id === written.opponent.tier)?.label ?? written.opponent.tier;
     adjustments.push(
-      `${opponent.name} was written with ${written.weapons.join(", ")}, which the ${written.creature} of the bestiary has none of, so it was built at ${tier} instead.`,
+      `${opponent.name} was described with ${written.weapons.join(", ")}, which the bestiary's ${written.creature} doesn't have, so it was built at ${tier} instead.`,
     );
     return written.opponent;
   });
@@ -1128,8 +1128,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       const label = combat.threat?.tiers.find((tier) => tier.id === tierId)?.label ?? tierId ?? "its tier";
       adjustments.push(
         cap > 0
-          ? `${opponent.name} may have at most ${cap} legendary points at ${label}, what this ruleset's creatures of that tier have, so it was given ${cap}, not ${asked}.`
-          : `${opponent.name} has no legendary actions at ${label}: no creature of this ruleset that low has any.`,
+          ? `${opponent.name} can have at most ${cap} legendary points at ${label}, like this ruleset's other creatures of that tier, so it got ${cap} instead of ${asked}.`
+          : `${opponent.name} has no legendary actions at ${label}, because no creature this low in this ruleset has any.`,
       );
       const held =
         proposed && own > cap
@@ -1194,7 +1194,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       const tier = moved.tiers[index];
       if (untiered.has(opponent.id)) {
         adjustments.push(
-          `${opponent.name} was given no tier, so it was built at ${label(tier ?? foes[index]!.tier)}, what this party's ${stepLabel} budget allows.`,
+          `${opponent.name} had no tier, so it was built at ${label(tier ?? foes[index]!.tier)}, the tier this party's ${stepLabel} budget allows.`,
         );
         if (tier === foes[index]!.tier || tier === undefined) return opponent;
         return { ...opponent, tier };
@@ -1209,7 +1209,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     });
     if (moved.worth.after > allowed)
       adjustments.push(
-        `This fight is worth ${moved.worth.after}, more than this party's ${stepLabel} budget of ${allowed}, with nothing left to bring down.`,
+        `This fight is worth ${moved.worth.after}, more than this party's ${stepLabel} budget of ${allowed}, and nothing more can be scaled down.`,
       );
     // Said when nothing was brought down too, so a fight left as it was reads as weighed (three invented CR 3 foes, no word of the budget anywhere), and after a step
     // down, what it is worth now (a boss brought from CR 5 to 3, and no
@@ -1234,8 +1234,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (opponent.creature && !named) {
       adjustments.push(
         found
-          ? `No bestiary holds "${untagged(opponent.creature)}", so ${opponent.name} was looked up by name.`
-          : `No bestiary of this ruleset holds "${untagged(opponent.creature)}".`,
+          ? `No bestiary contains "${untagged(opponent.creature)}", so ${opponent.name} was looked up by name.`
+          : `No bestiary in this ruleset contains "${untagged(opponent.creature)}".`,
       );
     }
     if (found) {
@@ -1264,8 +1264,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       if (legendary?.actions.length) {
         adjustments.push(
           legendary.from
-            ? `${opponent.name} had nothing priced out of its points, so it has the legendary actions of the ${legendary.from}.`
-            : `${opponent.name} had nothing priced out of its points, so it buys its own actions with them.`,
+            ? `${opponent.name} had nothing to spend its points on, so it uses the ${legendary.from}'s legendary actions.`
+            : `${opponent.name} had nothing to spend its points on, so it uses them to buy its own actions.`,
         );
         adjustments.push(
           `${opponent.name} may spend ${Math.min(20, opponent.points!)} points between turns on ${legendary.actions.map((one) => one.name).join(", ")}.`,
@@ -1276,7 +1276,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       const retyped = stated !== undefined && stated !== found.entry.creature?.type ? stated : undefined;
       if (retyped)
         adjustments.push(
-          `${opponent.name} was said to be ${kinds!.types.find((one) => one.id === retyped)?.label ?? retyped}, so it fights as one, on the numbers of the ${found.entry.label}.`,
+          `${opponent.name} was described as ${kinds!.types.find((one) => one.id === retyped)?.label ?? retyped}, so it fights as one, using the ${found.entry.label}'s stats.`,
         );
       combatants.push({
         id: opponent.id,
@@ -1373,7 +1373,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       if (!closed.length) return;
       const labels = closed.map((name) => `"${name}"`).join(", ");
       adjustments.push(
-        `${opponent.name}: ${labels} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
+        `${opponent.name}: ${labels} ${closed.length === 1 ? "isn't available to made-up opponents in this ruleset, so it was" : "aren't available to made-up opponents in this ruleset, so they were"} dropped.`,
       );
     };
     const fullEntries = new Set<string>();
@@ -1602,8 +1602,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         } as unknown as typeof proposed;
         adjustments.push(
           unpriced.from
-            ? `${opponent.name} had nothing priced out of its points, so it has the legendary actions of the ${unpriced.from}.`
-            : `${opponent.name} had nothing priced out of its points, so it buys its own actions with them.`,
+            ? `${opponent.name} had nothing to spend its points on, so it uses the ${unpriced.from}'s legendary actions.`
+            : `${opponent.name} had nothing to spend its points on, so it uses them to buy its own actions.`,
         );
         adjustments.push(
           `${opponent.name} may spend ${points} points between turns on ${unpriced.actions.map((one) => one.name).join(", ")}.`,
@@ -1619,7 +1619,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       !(proposed?.success && proposed.data.actions.some((action) => action.signature))
     )
       adjustments.push(
-        `${opponent.name} was given ${opponent.points} points but nothing priced out of them, so it has no legendary actions.`,
+        `${opponent.name} was given ${opponent.points} points but nothing to spend them on, so it has no legendary actions.`,
       );
     // An invented one's reactions, written as the Engine's own attacks (a
     // duelist's "Parry" never fired), are each the reaction this ruleset's bestiary has by that name;
@@ -1643,7 +1643,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           // One off a list the ruleset closes to invented opponents is not theirs to answer with.
           if (answering?.closed) {
             adjustments.push(
-              `${opponent.name}: "${attack.name}" is not open to an invented opponent in this ruleset, so dropped.`,
+              `${opponent.name}: "${attack.name}" isn't available to made-up opponents in this ruleset, so it was dropped.`,
             );
             continue;
           }
@@ -1689,7 +1689,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         (key) => (opponent.proposed as Record<string, unknown> | undefined)?.[key] !== undefined,
       );
       if (beside.length > 0)
-        said(`its sheet says its ${beside.join(", ")}, so the numbers written beside it were not used.`);
+        said(`its sheet already sets its ${beside.join(", ")}, so the extra numbers given were not used.`);
       // A reaction its writer named that this ruleset has as one of its entries rather than a
       // bestiary's (a cult mage's Counterspell, a spell in the SRD, never
       // countered) goes on its sheet as that entry, which the fight then casts as it casts any.
@@ -1843,7 +1843,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (!built) {
       return {
         ok: false,
-        error: `${opponent.name} is in no bestiary of this ruleset, carries no stat block, and the ruleset declares no threat tiers to build one from.`,
+        error: `${opponent.name} could not be built: no bestiary in this ruleset contains this opponent, the opponent has no stat block, and the ruleset declares no threat tiers.`,
       };
     }
     if (opponent.tier && built.tier.id !== opponent.tier) {
@@ -1999,7 +1999,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       deploy = { cells, placed: everyone ? [] : party.flatMap((one) => (places[one.id] ? [one.id] : [])) };
     // Hemmed in, with no open cell clear of the opponents, it begins as placed, and says so (a surrounded party went straight to round 1 with nothing said).
     else if (input.deploy && deployers.length > 0)
-      adjustments.push("No room to set the party down clear of the opponents, so the fight begins where it stands.");
+      adjustments.push(
+        "There's no room to place the party away from the opponents, so the fight starts where everyone stands.",
+      );
   }
   // The mind the Game Master gave an opponent is the one the rules read too, its morale among them
   // (a husk written mindless lost heart and surrendered).
@@ -2101,7 +2103,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       const shape = ownShape(one);
       if (!shape) return true;
       adjustments.push(
-        `${rulesetCombatant(encounter, one.casterId)!.name}'s ${shape.label} changes their own shape, which only their sheet keeps, so it is not done.`,
+        `${rulesetCombatant(encounter, one.casterId)!.name}'s ${shape.label} changes their own shape, which only their sheet can track, so it is skipped.`,
       );
       return false;
     }),
@@ -2134,7 +2136,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (!one || one.side !== "enemy" || one.sheet || !one.health) continue;
     one.health.value = Math.max(1, Math.min(one.health.value, Math.round(one.health.max * share)));
     adjustments.push(
-      `${opponent.name} begins hurt, at ${one.health.value} of ${one.health.max} health, as the story left it.`,
+      `${opponent.name} starts the fight hurt, with ${one.health.value} of ${one.health.max} health, as in the story.`,
     );
   }
   // A shape's condition on a member who starts the fight in no shape holds them in nothing: it is
@@ -2251,8 +2253,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     const lead = deadLead ?? leadName;
     fight.adjustments.push(
       deadLead || leadDeadAway
-        ? `${lead} is dead, so the player plays ${name} until ${lead} lives again.`
-        : `${lead} is not in this fight, so the player plays ${name}.`,
+        ? `${lead} is dead, so the player controls ${name} until ${lead} is revived.`
+        : `${lead} is not in this fight, so the player controls ${name}.`,
     );
   }
   // Who the player plays: their own character, else the one in its place, else the first of the party.
@@ -2686,7 +2688,7 @@ function buildRulesetBoard(
       true,
     )
   )
-    return { error: "Battlefield features prevent a connected deployment." };
+    return { error: "The battlefield features leave no way to place both sides where they can reach each other." };
   // A generated board's foothills, read off the tiles as deployment left them.
   if (!input.made) {
     const elevation = foothillElevation(grid);
@@ -2888,7 +2890,7 @@ export function rulesetCommandRefusal(
   const player = rulesetUnitPlayer(fight, unitId);
   return {
     ok: false,
-    error: player ? `${combatant.name} is ${player.name}'s to play.` : `${combatant.name} is the host's to play.`,
+    error: player ? `${player.name} controls ${combatant.name}.` : `The host controls ${combatant.name}.`,
     code: "ruleset_combat_not_yours",
   };
 }
@@ -5140,7 +5142,7 @@ function rulesetCandidatesAfterMoving(
 /** What a window's answer of "nothing" is called when the Game Master is the one answering. Plain
  *  text like the resolver's own "Move" and "Stand up": it is written for the model that reads the
  *  menu, and the client draws its own words over the same choice. */
-const RULESET_PASS_LABEL = "Let the moment go by";
+const RULESET_PASS_LABEL = "Do not react";
 
 /** The pool an answer is paid from and the initiative style it is made in, each left out entirely
  *  when it is the option's own. */
@@ -12060,9 +12062,9 @@ function suggestRulesetOptions(
 
 /** A blow's edge on its target, in a few words for a Game Master. */
 const RULESET_EDGE_SAID: Record<RulesetBlowEdge["way"], (type: string, target: string) => string> = {
-  vulnerable: (type, target) => `${target} takes double from ${type}`,
-  stops: (type, target) => `${type} stops ${target} regenerating`,
-  suits: (type, target) => `its extra ${type} is dealt to what ${target} is`,
+  vulnerable: (type, target) => `${target} takes double damage from ${type}`,
+  stops: (type, target) => `${type} stops ${target} from regenerating`,
+  suits: (type, target) => `its extra ${type} damage applies to this kind of creature (${target})`,
 };
 
 /** How many of the Engine's own picks a Game Master is shown. */
@@ -12097,17 +12099,17 @@ function rulesetSuggestionReason(
     finish: () => `likely takes ${target || "its target"} out of the fight`,
     healing: () => `heals ${target || "a friend"}`,
     support: () => `helps ${target || "its side"}`,
-    setup: () => `sets up what comes next (a condition, a broken concentration, a better position)`,
-    prevented: () => `keeps ${target || "a foe"} from striking its side`,
+    setup: () => `sets up a later turn (a condition, a broken concentration, a better position)`,
+    prevented: () => `keeps ${target || "a foe"} from attacking its side`,
     risk: () => "puts itself in danger",
     cost: () =>
       `spends ${option.cost?.length ? option.cost.map((one) => `${one.amount} ${one.label}`).join(", ") : "a limited use"}`,
-    protection: () => "stands up for a friend under attack",
+    protection: () => "defends a friend who is under attack",
     coordination: () => `joins its side's attack${target ? ` on ${target}` : ""}`,
     focus: () =>
       friend
-        ? `${target} is the one of its side most in need`
-        : `${target || "its target"} is the one it most wants down`,
+        ? `${target} is the ally who needs help the most`
+        : `${target || "its target"} is the enemy it most wants to take down`,
   };
   const reasons = (Object.entries(parts) as Array<[keyof CombatAiScoreParts, number]>)
     .filter(([, part]) => Math.abs(part) >= 0.05)
@@ -12116,7 +12118,7 @@ function rulesetSuggestionReason(
     .map(([key]) => said[key]());
   if (candidate.action.to) reasons.push(`after walking to ${candidate.action.to.x},${candidate.action.to.y}`);
   if (reasons.length) return reasons.join("; ");
-  return option.kind === "end-turn" ? "nothing offered is worth what it costs right now" : "the best of what is left";
+  return option.kind === "end-turn" ? "no option is worth its cost right now" : "this is the best remaining option";
 }
 
 /**
@@ -12298,12 +12300,12 @@ function runRulesetCommand(
     const one = rulesetCombatant(fight.encounter, command.unitId);
     if (!one || !rulesetDeployers(state, fight).includes(one.id))
       return refuse(
-        "Only a party member you play, whom the story has not placed, is set down by you.",
+        "You can only place a party member that you control and that the story has not already placed.",
         "ruleset_combat_unknown-actor",
       );
     const to = command.to;
     if (!fight.deploy.cells.some((cell) => cell.x === to.x && cell.y === to.y))
-      return refuse("That square is not where your side lines up.", "ruleset_combat_bad_cell");
+      return refuse("That square is outside your side's starting area.", "ruleset_combat_bad_cell");
     const grid = fight.encounter.board!.grid;
     const others = new Set(
       fight.encounter.combatants
@@ -12316,7 +12318,7 @@ function runRulesetCommand(
         (cell) => rulesetCellBlocked(grid, cell.x, cell.y) || others.has(`${cell.x},${cell.y}`),
       )
     )
-      return refuse("Somebody or something is already there.", "ruleset_combat_bad_cell");
+      return refuse("That square is already occupied.", "ruleset_combat_bad_cell");
     one.x = to.x;
     one.y = to.y;
     return settled(definition, state);
@@ -12330,7 +12332,7 @@ function runRulesetCommand(
     command.type !== "spends" &&
     command.type !== "ammo"
   )
-    return refuse("Set the party down and begin the fight first.", "ruleset_combat_deploying");
+    return refuse("Place the party and start the fight first.", "ruleset_combat_deploying");
 
   if (command.type === "flee") {
     state.outcome = "flee";
@@ -12354,7 +12356,7 @@ function runRulesetCommand(
 
   if (command.type === "spends") {
     if (!rulesetCombatIsSymbol(definition.combat)) {
-      return refuse("Only a fight in symbol dice has spends to choose.", "ruleset_combat_no_spends");
+      return refuse("Only a fight that uses symbol dice has spends to choose.", "ruleset_combat_no_spends");
     }
     if (state.window) return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     if (command.choose) fight.chooseSpends = true;
@@ -12365,7 +12367,7 @@ function runRulesetCommand(
   if (command.type === "control") {
     const combatant = rulesetCombatant(fight.encounter, command.unitId);
     if (!combatant || combatant.side !== "party") {
-      return refuse("Only a party member has a controller.", "ruleset_combat_unknown-actor");
+      return refuse("Only party members can be assigned a controller.", "ruleset_combat_unknown-actor");
     }
     if (state.window) return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     fight.controllers[combatant.id] = command.controller;
@@ -12385,12 +12387,12 @@ function runRulesetCommand(
     const unit = state.party.find((one) => one.id === command.unitId);
     const combatant = rulesetCombatant(fight.encounter, command.unitId);
     if (!unit || !combatant || combatant.side !== "party")
-      return refuse("Only a companion takes orders.", "ruleset_combat_unknown-actor");
+      return refuse("Only companions can be given orders.", "ruleset_combat_unknown-actor");
     const charge = command.orders?.protectId;
     if (charge !== undefined) {
       const one = rulesetCombatant(fight.encounter, charge);
       if (!one || one.side !== "party" || one.id === combatant.id)
-        return refuse("A companion protects somebody else of the party.", "ruleset_combat_unknown-actor");
+        return refuse("A companion can only protect another member of the party.", "ruleset_combat_unknown-actor");
     }
     if (command.orders) unit.orders = command.orders;
     else delete unit.orders;
@@ -12401,14 +12403,14 @@ function runRulesetCommand(
   if (command.type === "ammo") {
     const combatant = rulesetCombatant(fight.encounter, command.unitId);
     if (!combatant || combatant.side !== "party")
-      return refuse("Only a party member chooses their ammunition.", "ruleset_combat_unknown-actor");
+      return refuse("Only party members can choose their ammunition.", "ruleset_combat_unknown-actor");
     if (!rulesetChooseAmmo(combatant, command.weapon, command.stack))
-      return refuse("That weapon cannot shoot that.", "ruleset_combat_no_ammo");
+      return refuse("That weapon can't fire that.", "ruleset_combat_no_ammo");
     return settled(definition, state);
   }
 
   const actor = currentRulesetActor(fight.encounter);
-  if (!actor) return refuse("Nobody is on turn.", "ruleset_combat_unknown-actor");
+  if (!actor) return refuse("It is nobody's turn right now.", "ruleset_combat_unknown-actor");
   const controller = rulesetController(state, fight, actor);
 
   // A carried weapon or shield taken in hand on its holder's own turn, for the turn's one
@@ -12417,25 +12419,25 @@ function runRulesetCommand(
     if (state.window || fight.encounter.window)
       return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     if (command.unitId !== actor.id || controller !== "manual")
-      return refuse("This turn is not yours to play.", "ruleset_combat_not-your-turn");
+      return refuse("You can only do this on your own character's turn.", "ruleset_combat_not-your-turn");
     if (!rulesetCombatStanding(actor) || actor.surprised)
-      return refuse("They cannot act right now.", "ruleset_combat_cannot-act");
+      return refuse("This character can't act right now.", "ruleset_combat_cannot-act");
     const drawn = rulesetDrawInHand(definition, actor, command.item);
     if (!drawn.ok) {
       const name = actor.sheet?.items?.[command.item]?.name ?? "That";
       if (drawn.reason === "slots-full")
         return refuse(
           drawn.by.length
-            ? `${name} cannot be taken in hand: its slots are held by ${drawn.by.join(", ")}.`
-            : `${name} cannot be taken in hand: there are too few of the slots it takes.`,
+            ? `${name} cannot be taken in hand because its slots are already used by ${drawn.by.join(", ")}.`
+            : `${name} cannot be taken in hand because this character does not have enough of the slots it needs.`,
           "ruleset_combat_slots_full",
         );
       if (drawn.reason === "interaction-spent")
         return refuse(
-          "The turn's free interaction with an object is already spent.",
+          "This character already used their free object interaction this turn.",
           "ruleset_combat_interaction_spent",
         );
-      return refuse("That is nothing they carry to take in hand.", "ruleset_combat_not_carried");
+      return refuse("This character isn't carrying that, so they can't draw it.", "ruleset_combat_not_carried");
     }
     record(fight, [drawn.event]);
     syncRulesetCombatants(definition, state);
@@ -12448,10 +12450,12 @@ function runRulesetCommand(
     // actor whose turn is standing still behind it.
     const held = fight.encounter.window;
     const acting = held ? rulesetCombatant(fight.encounter, held.waiting[0] ?? "") : actor;
-    if (!acting) return refuse("Nobody is being asked.", "ruleset_combat_unknown-actor");
+    if (!acting) return refuse("No character is being asked to react right now.", "ruleset_combat_unknown-actor");
     if (rulesetController(state, fight, acting) !== "manual") {
       return refuse(
-        held ? "This window is not yours to answer." : "This turn is not yours to play.",
+        held
+          ? "You can't answer this prompt, because you don't control the character being asked."
+          : "You don't control the character whose turn it is.",
         "ruleset_combat_not-your-turn",
       );
     }
@@ -12655,29 +12659,29 @@ function rulesetRefusalMessage(reason: string): string {
   const said: Record<string, string> = {
     "encounter-over": "This fight is already over.",
     "unknown-actor": "That combatant is not in this fight.",
-    "not-your-turn": "It is not their turn.",
-    "unknown-option": "That is not on the menu.",
-    "cannot-act": "They cannot act right now.",
-    down: "They are down.",
-    surprised: "They are surprised: this first turn can only be ended.",
+    "not-your-turn": "It isn't this character's turn.",
+    "unknown-option": "That option isn't available.",
+    "cannot-act": "This character can't act right now.",
+    down: "This character is down.",
+    surprised: "This character is surprised and can only end this first turn.",
     "bad-target": "That is not a legal target for this.",
-    "no-budget": "They have nothing left to spend on it this turn.",
-    "short-budget": "They do not have enough left to spend on it this turn.",
-    insufficient: "They cannot pay for it.",
+    "no-budget": "This character has nothing left to spend on that this turn.",
+    "short-budget": "This character doesn't have enough left to spend on that this turn.",
+    insufficient: "This character can't pay for that.",
     "bad-pool": "That is not a pool this can be paid from.",
     "unknown-style": "That attack cannot be made that way right now.",
     "unknown-mode": "That weapon cannot be used that way right now.",
-    "bad-alter": "It cannot be changed that way right now.",
-    compelled: "Something on them decides what this turn may hold.",
-    dropped: "What it is made with lies where it was dropped.",
-    "targets-apart": "The ones picked stand too far from each other, or from the first one picked, for this.",
+    "bad-alter": "This can't be changed that way right now.",
+    compelled: "An effect on this character controls what they can do this turn.",
+    dropped: "The item this needs was dropped and is lying on the ground.",
+    "targets-apart": "The targets you picked are too far apart for this.",
     "unknown-creature": "That opponent is not in any bestiary this game can read.",
     "no-health": "That opponent's sheet gives it no health, so it was left out of the fight.",
-    unreachable: "They cannot walk to that square.",
-    "out-of-reach": "That is further off than this reaches.",
+    unreachable: "This character can't move to that square.",
+    "out-of-reach": "That is out of range.",
     "no-line-of-sight": "Something solid stands in the way.",
     "bad-cell": "That is not a square this can be aimed at.",
-    "window-open": "The fight is waiting on somebody else's answer first.",
+    "window-open": "The fight is waiting for someone else to react first.",
     "stale-window": "That moment has already passed.",
   };
   return said[reason] ?? "The rules refused that choice.";

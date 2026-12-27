@@ -608,7 +608,7 @@ export function rulesetMarketQuoter(
         ok: true,
         found: looked.found,
         by: spotter.name,
-        line: `${spotter.name} looks ${name} over: ${looked.check} ${looked.total} against ${looked.dc}, ${inspectWords(looked.found, trueName)}${looked.says ? ` (${looked.says})` : ""}.`,
+        line: `${spotter.name} inspects ${name}: ${looked.check} ${looked.total} against ${looked.dc}, ${inspectWords(looked.found, trueName)}${looked.says ? ` (${looked.says})` : ""}.`,
         check: { label: looked.check, total: looked.total, dc: looked.dc, rolls: looked.rolls },
         ...(seller ? { seller: seller.label } : {}),
         ...(looked.found === "named" && truly ? { revealed: { item: truly, name: trueName! } } : {}),
@@ -660,7 +660,10 @@ export function rulesetMarketPromptText(
   // Looking an item over (1.802) is taught wherever the party is, a market or none.
   const spotting = rulesetSpottingPromptLines(definition, book);
   const alone = (line: string) => [line, ...spotting].join("\n");
-  if (!place) return alone("MARKET: no place said yet. Say where the party is with [place:] before anyone buys.");
+  if (!place)
+    return alone(
+      "MARKET: the party's location is not set yet. Say where the party is with [place:] before anyone buys.",
+    );
   const at = place.size ? rulesetMarketPlace(market, place.size) : undefined;
   const where = place.name ?? "Here";
   if (!at) return alone(`MARKET: ${where} has no market.`);
@@ -723,13 +726,13 @@ export function rulesetMarketPromptText(
         ),
       )
     : [line("Sold here", sold)];
-  if (here?.length === 0) sellers.push("- No seller keeps shop in a place this size.");
+  if (here?.length === 0) sellers.push("- No seller operates in a place of this size.");
   const lines = [
     `MARKET: ${where}, a ${at.label}. Prices at ${fair.label}, the default level (${levels}).`,
     ...sellers,
     // A temple's last vial offered at fifty gold pieces, and the buy
     // refused, since no seller there had it.
-    "Never name a price or say how many are left of a ware this block does not name: try the buy first and narrate what the Engine answers.",
+    "For a ware this block does not name, never state a price or how many are left: try the buy first and narrate what the Engine answers.",
   ];
   if (market.buyBack !== undefined) {
     const purse = market.places[at.rank]?.purse;
@@ -747,10 +750,12 @@ export function rulesetMarketPromptText(
             const shown = coins.find((coin) => Math.max(0, left) % coin.value === 0) ?? coins.at(-1)!;
             return `, up to ${rulesetCoinAmount(unit!, purse!.amount)} a day (${rulesetCoinAmount(shown, Math.max(0, left) / shown.value)} left today)`;
           })();
-    lines.push(`Selling: sellers here buy what they sell at ×${market.buyBack} of the ${fair.label} price${said}.`);
+    lines.push(
+      `Selling: sellers here buy the kinds of goods they sell, at ×${market.buyBack} of the ${fair.label} price${said}.`,
+    );
     if (here?.some((seller) => seller.honest === false)) {
       lines.push(
-        "A dishonest seller buys a fake as what it seems; an honest one sees through it, says what it truly is and pays what that is worth.",
+        "A dishonest seller buys a fake as if it were genuine. An honest seller sees through the fake, says what it really is and pays what it is really worth.",
       );
     }
   }
@@ -770,16 +775,16 @@ export function rulesetSpottingPromptLines(
   const tells = book.entries.some((entry) => entry.entry.item?.tells?.length);
   if (!tells && ways.length === 0) return [];
   const lines = [
-    `Looking an item over: when someone studies a ware or something they carry before trusting it, write [inventory: action="inspect" item="<its name>" who="<who looks>" seller="<the seller>"] (no seller for something in their own bag). The Engine rolls and answers what they found; narrate that, and never roll it yourself. Each may try once.`,
+    `Inspecting an item: when someone examines a ware or something they carry before trusting it, write [inventory: action="inspect" item="<its name>" who="<who looks>" seller="<the seller>"] (leave out the seller for something in their own bag). The Engine rolls and replies with what they found. Narrate that result, and never roll it yourself. Each character may try once.`,
   ];
   if (ways.length) {
     lines.push(
-      `A way of seeing through fakes cast on an item (${ways.map((way) => way.label).join(", ")}): the same tag with with="<its name>", and it may be cast again.`,
+      `To cast a way of seeing through fakes on an item (${ways.map((way) => way.label).join(", ")}), use the same tag and add with="<its name>". It may be cast again.`,
     );
   }
   if (tells) {
     lines.push(
-      `A buy answered "held" was not paid: someone else in the party noticed something off about it. Have them warn the buyer in their own voice before it changes hands, with no dice: a hint, a look, a quiet word, unless their nature is to say it openly. If the buyer still wants it, write the buy again and it goes through.`,
+      `If a buy is answered with "held", nothing was paid, because someone else in the party noticed something off about the item. Have that character warn the buyer in their own voice before the item changes hands, with no dice. The warning is a hint, a look or a quiet word, unless it is in their nature to say it openly. If the buyer still wants the item, write the buy again and it goes through.`,
     );
   }
   return lines;

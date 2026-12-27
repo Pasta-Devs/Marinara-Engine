@@ -456,7 +456,7 @@ const use = (
   assert.deepEqual(failed.live, { pools: { resolve: { value: 0 } } }, "and nothing lands on the sheet");
   assert.match(
     rulesetItemUseLine(failed.said),
-    /^Ada uses Page of the vigil litany: Ward check \d+ against 2, failed; it is used up for nothing\. 1 left\.$/,
+    /^Ada uses Page of the vigil litany: Ward check \d+ against 2, failed; it is used up with no effect\. 1 left\.$/,
   );
   // Nerve 2 throws two dice, still short of the 3 that skips the check. Every die an 8 counts once,
   // since only a 10 is thrown again.
@@ -607,7 +607,7 @@ const use = (
   assert.ok(rung.ok);
   assert.equal(rung.said.gate?.success, false);
   assert.equal(rung.said.aimed, undefined);
-  assert.match(rulesetItemUseLine(rung.said), /failed; it is used up for nothing\. 2 of 3 charges left\.$/);
+  assert.match(rulesetItemUseLine(rung.said), /failed; it is used up with no effect\. 2 of 3 charges left\.$/);
 }
 
 // ── What an item says ──
@@ -619,7 +619,7 @@ const use = (
   });
   assert.match(
     rulesetItemPromptFacts(rulesetItemFacts(gravewatch, page)),
-    /restores 2 Resolve, used up, needs a Ward check against 2 first, unless Nerve is 3 or more; failed, it is used up for nothing$/,
+    /restores 2 Resolve, used up, needs a Ward check against 2 first, unless Nerve is 3 or more; if the check fails, it is used up with no effect$/,
   );
 }
 

@@ -21,16 +21,16 @@ All Noodle settings are global. They apply to every persona and chat. Changes sa
 
 ## Refresh
 
-A refresh is when the AI writes a batch of posts, replies, reposts and likes for the invited accounts. This section sets the model Noodle writes with and how often it refreshes alone.
+A refresh is when the AI writes a batch of posts, replies, reposts and likes for the invited accounts. This section sets the model Noodle writes with and how often Noodle refreshes on its own.
 
-- **Generation model**: the model Noodle uses to write posts, replies, reposts, likes and profile text. It starts unset, with the placeholder **Choose connection**. You must pick one before any refresh runs. A model that can see pictures also gets up to eight recent relevant images from posts and comments. A text-only model that rejects them is retried without the pictures.
+- **Generation model**: the model Noodle uses to write posts, replies, reposts, likes and profile text. It starts unset, with the placeholder **Choose connection**. You must pick one before any refresh runs. A model that can see pictures also gets up to eight recent relevant images from posts and comments. If a text-only model rejects the pictures, Noodle tries again without them.
 - **Refreshes/day**: 0 to 24, default **2**. How many automatic refreshes run per day. 0 turns them off. It does not limit manual refreshes.
 
 ### Automatic schedule
 
 When **Refreshes/day** is above 0, Marinara splits the day into equal windows and picks one random time in each. The planned times, with their timezone, show under **Automatic schedule**. Click the pencil next to a future time to move it to another hour. Past, completed and duplicate times cannot be picked.
 
-Automatic refreshes run inside the server, so the Noodle page can be closed, but Marinara must be running. If a refresh fails, the schedule shows the error and retries later, waiting longer after repeated failures. If several planned times are missed, one successful catch-up refresh covers them.
+Automatic refreshes run inside the server, so the Noodle page can be closed, but Marinara must be running. If a refresh fails, the schedule shows the error and retries later, waiting longer after repeated failures. If several planned times are missed, one successful catch-up refresh makes up for all of them.
 
 ## Translation
 
@@ -102,7 +102,7 @@ The template for these image prompts is **Noodle Post Image**. Edit it under **S
 
 This section decides how the timeline writer sees pictures already on the timeline.
 
-- **Show images to the writer**: default **on**. The writer gets up to eight recent timeline images when its model accepts pictures. Off, it gets none.
+- **Show images to the writer**: default **on**. The writer gets up to eight recent timeline images when its model accepts pictures. When off, the writer gets no images.
 - **Image captioning**: a vision-capable model describes timeline images, so a text-only writer can follow them too. Until you change it, it follows the captioning setting of the **Generation model**. **Use connection default** goes back to that.
 - **Captioning model**: shown when captioning is on. **Use Noodle generation connection** uses the **Generation model**. Pick another when that model cannot see images.
 
@@ -112,7 +112,7 @@ Captioning still sends timeline images to the captioning model when **Show image
 
 This section tunes the refresh writer's tone and memory.
 
-- **Enhanced tone & continuity**: default **off**. When on, each account's voice rests more on its own Personality, Description and Backstory instead of a default upbeat tone. Accounts are encouraged to react to, quote or argue with each other's posts in the same refresh. Older-post recall happens more often and favors posts relevant to active accounts. The recall instruction allows references instead of discouraging them. Off keeps Noodle's original tone and recall exactly.
+- **Enhanced tone & continuity**: default **off**. When on, each account's voice is based more on its own Personality, Description and Backstory instead of a default upbeat tone. Accounts are encouraged to react to, quote or argue with each other's posts in the same refresh. Older-post recall happens more often and favors posts relevant to active accounts. The recall instruction allows references instead of discouraging them. Off keeps Noodle's original tone and recall exactly.
 - **Use generated character schedules**: default **off**. When on, Noodle includes today's existing generated Conversation schedule for each participating character when available. Noodle does not make or refresh schedules itself. The current local date and time go into every refresh either way.
 
 ### Customize the writer's voice
@@ -123,11 +123,11 @@ This override covers voice and tone only. The rules that keep a refresh valid, s
 
 ## World / Lore
 
-**Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries go in as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Activated content has a hard 8,192-token budget per refresh.
+**Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries are added as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Activated content has a hard 8,192-token budget per refresh.
 
 ## Carryover
 
-**Carryover** pushes recent Noodle activity into your chats. When on, a chat's prompt gets a "Recent Social Media Activity" block about what your characters did on Noodle.
+**Carryover** adds recent Noodle activity to your chats. When on, a chat's prompt gets a "Recent Social Media Activity" block about what your characters did on Noodle.
 
 - **Carryover to chats**: three toggles, all **off** by default: **Conversations**, **Roleplays** and **Games**. Turn on the modes that should get Noodle activity.
 - **Carry hours**: 1 to 720, default **48**. How far back Noodle looks.

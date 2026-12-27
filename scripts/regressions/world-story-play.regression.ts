@@ -395,8 +395,8 @@ try {
     ],
     cutscenes: [{ id: "hello", kind: "pages", pages: [{ speaker: mayor.id, text: "Hello again." }] }],
   });
-  assert.ok(!loops.ok && /meet them again every turn/.test(loops.issues.join(" ")), JSON.stringify(loops));
-  assert.ok(!loops.ok && /does the deed it waits for/.test(loops.issues.join(" ")));
+  assert.ok(!loops.ok && /meeting would trigger again every turn/.test(loops.issues.join(" ")), JSON.stringify(loops));
+  assert.ok(!loops.ok && /performs the same deed that triggers it/.test(loops.issues.join(" ")));
   // A deed counts at its place by any name the place went by (a hand edit renamed it).
   const renamedGame: GameWorld = {
     ...game,
@@ -529,7 +529,7 @@ try {
   assert.ok(!tooMany.ok);
   assert.ok(
     tooMany.issues.includes(
-      `The Game Master's own events have ${2 * long.join("").length} characters of beats, told on every turn; keep them to 16000.`,
+      `The Game Master's own events have ${2 * long.join("").length} characters of beats, which are sent on every turn. Keep them to 16000 or fewer.`,
     ),
     tooMany.issues.join("; "),
   );
@@ -538,7 +538,7 @@ try {
   const script = storyScriptPromptText(story);
   assert.match(
     script,
-    /- betrayal: The mayor turns on the party\n {2}When you mark it, narrate this with it, in your own words, beat by beat:\n {2}- Lamps are lit\.\n {2}- A bell tolls\./,
+    /- betrayal: The mayor turns on the party\n {2}When you mark this moment, also narrate the following in your own words, beat by beat:\n {2}- Lamps are lit\.\n {2}- A bell tolls\./,
     "with the beats it narrates as it marks it",
   );
   assert.match(script, /- trust \(a number\): How far the town trusts the party/);

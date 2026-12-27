@@ -46,8 +46,9 @@ How it works and its limits:
 - Painting goes through software GL, so `smooth` and long frames read higher than on a real iPad. Compare runs before
   and after a change rather than reading absolute numbers.
 - Clicks are real WebDriver clicks; a script `element.click()` does not count as a tap and can't switch some tabs.
-- Settings are saved on the server, so point it at a test data folder (`DATA_DIR=...`). By default it closes the
-  first-run tour and "What's New?", which the server remembers.
+- Settings are saved on the server, so point it at a test data folder (`DATA_DIR=...`). On a new install it goes on in
+  English from the language screen. By default it also closes the first-run tour and "What's New?", which the server
+  remembers.
 - It needs Ubuntu or Debian (it installs with `apt-get`, using `sudo` when not root). On a Mac, Safari's own
   Responsive Design Mode and Web Inspector do the same job.
 
