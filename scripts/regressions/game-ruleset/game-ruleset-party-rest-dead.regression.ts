@@ -183,7 +183,7 @@ try {
   assert.ok(without.fight.adjustments.includes("Aldric is dead, so the player controls Mara until Aldric is revived."));
   const alone = fight(["Aldric"]);
   assert.equal(alone.ok, false);
-  if (!alone.ok) assert.match(alone.error, /is dead, so there is nobody to fight it/);
+  if (!alone.ok) assert.match(alone.error, /is dead, so nobody can fight/);
 
   // Companions fight on their own unless the player plays them: the player's own
   // character is theirs, every other is the Engine's; with the lead dead, the one in its place is theirs.

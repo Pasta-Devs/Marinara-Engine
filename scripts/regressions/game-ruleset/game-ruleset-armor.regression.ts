@@ -1026,7 +1026,7 @@ const ada = (state: RulesetEncounterState) => rulesetCombatant(state, "ada")!;
       { to: "defense", flat: 1 },
     ],
   });
-  assert.match(capped.notes.join(" "), /Defense takes a number such as \+1, so "\+1d4 Guard" left it out\./);
+  assert.match(capped.notes.join(" "), /Defense takes a number such as \+1, so "\+1d4 Guard" was left out\./);
   // A stat Guard already adds up is how armor raises it, so "+1 Guard" beside it is left out rather
   // than counted twice; without the stat, the change stands.
   const bracer = inventRulesetItem(
@@ -1064,7 +1064,7 @@ const ada = (state: RulesetEncounterState) => rulesetCombatant(state, "ada")!;
     undefined,
   )!;
   assert.deepEqual(pooled.item.worn, { modifiers: [{ to: "attacks", flat: 1 }] });
-  assert.match(pooled.notes.join(" "), /Attacks take a number such as \+1, so "\+1d4 attacks" left it out\./);
+  assert.match(pooled.notes.join(" "), /Attacks take a number such as \+1, so "\+1d4 attacks" was left out\./);
   // Copied from `like`, what an item keeps off and its speed are kept, and only bonuses are capped.
   const kept = invent({ rarity: "common" }, {
     ...coat,

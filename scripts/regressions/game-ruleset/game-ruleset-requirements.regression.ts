@@ -552,12 +552,12 @@ try {
     const capped = invent({ rarity: "common", carried: "+2 Brawn; advantage on Heart" });
     assert.deepEqual(capped.item.carried, { abilities: { brawn: { add: 1 } } });
     assert.deepEqual(capped.notes, [
-      'An ability takes a number such as +1, so "advantage on Heart" left it out.',
-      "A bonus while carried is +1 instead of +2, the most at Common.",
+      'An ability takes a number such as +1, so "advantage on Heart" was left out.',
+      "A bonus while carried is +1 instead of +2, the maximum at Common.",
     ]);
     const copied = invent({ rarity: "common" }, gauntlets);
     assert.equal(copied.item.worn, undefined, "a set from like= cannot be held to a rarity's most");
-    assert.match(copied.notes.join(" "), /An ability set by an invented item cannot be held to Common's most/);
+    assert.match(copied.notes.join(" "), /An ability set by an invented item cannot be limited to the Common maximum/);
     const graveCopy = inventRulesetItem(gravewatch, { category: "arm" }, spade)!;
     assert.deepEqual(graveCopy.item.requires, spade.requires, "what it asks comes with the item it started from");
     // The number may follow the name, as a small model often writes it.

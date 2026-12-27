@@ -672,21 +672,21 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
   // And nothing it does not name is priced or counted (a temple's last vial).
   assert.equal(
     lines[4],
-    "Never name a price or say how many are left of a ware this block does not name: try the buy first and narrate what the Engine answers.",
+    "For a ware this block does not name, never state a price or how many are left: try the buy first and narrate what the Engine answers.",
   );
   assert.equal(lines.length, 5);
   assert.deepEqual(
     rulesetMarketPromptText(gravewatch, book, { name: "Crossroads", size: "hamlet" })!.split("\n").slice(1),
     [
       "- chandler: Shot and powder 1 pennies, Warming tonic 4 pennies, A bed at the watch-house 6 pennies (a service), Lantern-keeper's coat 8 shillings",
-      "Never name a price or say how many are left of a ware this block does not name: try the buy first and narrate what the Engine answers.",
+      "For a ware this block does not name, never state a price or how many are left: try the buy first and narrate what the Engine answers.",
     ],
   );
   assert.equal(
     rulesetMarketPromptText(gravewatch, book, { name: "Barrow Road" }),
     "MARKET: Barrow Road has no market.",
   );
-  assert.match(rulesetMarketPromptText(gravewatch, book, null)!, /no place said yet/);
+  assert.match(rulesetMarketPromptText(gravewatch, book, null)!, /location is not set yet/);
   const ember = parsedOrThrow(JSON.parse(emberText), "Ember Roads");
   assert.equal(rulesetMarketPromptText(ember, book, { size: "town" }), undefined, "no market, no block");
   // A seller who needs a bigger place is not listed; with none here, the block says so.
@@ -703,8 +703,8 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
       .split("\n")
       .slice(1),
     [
-      "- No seller keeps shop in a place this size.",
-      "Never name a price or say how many are left of a ware this block does not name: try the buy first and narrate what the Engine answers.",
+      "- No seller operates in a place of this size.",
+      "For a ware this block does not name, never state a price or how many are left: try the buy first and narrate what the Engine answers.",
     ],
   );
   // More than a dozen of one seller's wares: the cheapest dozen, and how many more.
@@ -738,10 +738,10 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
   );
   assert.match(taught, /\[inventory: action="buy" item="Name" count="1" level="fair" seller="Seller" who="Name"\]/);
   assert.match(taught, /Levels: cheap ×0\.75, fair ×1 \(the default\), dear ×1\.5/);
-  assert.match(taught, /Buying is a buy \(below\)/);
+  assert.match(taught, /To buy something, use buy \(below\)/);
   // A shop the block does not list is narrated as for sale nowhere (a
   // village herbalist's "shelf of red-tinged vials", where no potion was sold).
-  assert.match(taught, /Describe only the sellers and wares it lists: .*never narrate one as for sale\./);
+  assert.match(taught, /Describe only the sellers and wares it lists: .*never narrate one as selling anything\./);
   assert.ok(taught.includes(text), "the block");
   const untaught = prompt(ember);
   assert.doesNotMatch(untaught, /\[place:|action="buy"|MARKET:/);
@@ -1309,7 +1309,7 @@ const manifest = (minor: number) => ({
   );
   assert.equal(
     block.at(-1),
-    "Selling: sellers here buy what they sell at ×0.5 of the fair price, up to 100 shillings a day (100 shillings left today).",
+    "Selling: sellers here buy the kinds of goods they sell, at ×0.5 of the fair price, up to 100 shillings a day (100 shillings left today).",
   );
   const later = rulesetMarketPromptText(
     fixed,
@@ -1336,11 +1336,11 @@ const manifest = (minor: number) => ({
     "a 1.65 market says none of it",
   );
   const taught = buildGmFormatReminder({ ruleset: fixed } as Parameters<typeof buildGmFormatReminder>[0]);
-  assert.match(taught, /say the place again with day="new"/);
+  assert.match(taught, /write the place tag again with day="new"/);
   // A buy before any place is refused, so the place comes first (#8273).
   assert.match(
     taught,
-    /Say the place before the first buy or sell there: with no place said, every buy and sell is refused\./,
+    /Write the place tag before the first buy or sell there: if no place has been named, every buy and sell is refused\./,
   );
   assert.match(taught, /\[inventory: action="sell" item="Name" count="1" seller="Seller" who="Name"\]/);
   assert.doesNotMatch(

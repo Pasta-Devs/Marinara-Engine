@@ -328,7 +328,7 @@ export function applySheetCommandTags(
     if (kept) {
       const before = (state ?? live[key] ?? {}) as RulesetLiveState;
       state = { ...before, called: { ...before.called, [kept.entry]: kept.as } };
-      paid.push(`${kept.as || plan.label} called, and stays`);
+      paid.push(`${kept.as || plan.label} summoned, and it stays`);
     }
     // Kept on the sheet too (1.801), in place of any shape before it: they start every fight in it
     // until it ends, with the form's own health.
@@ -383,7 +383,7 @@ export function applySheetCommandTags(
           (one) => one.name.trim().toLowerCase() === wanted,
         )
       : undefined;
-    if (!rest || !offer) return { ...rested, now: `${rested.now}; ${op.use}: nothing it can give back now` };
+    if (!rest || !offer) return { ...rested, now: `${rested.now}; ${op.use}: nothing to recover right now` };
     const used = applyRulesetRestRecoveries(
       ctx.definition,
       card.build,
@@ -824,7 +824,7 @@ export function applySheetCommandTags(
         return {
           ok: true,
           live: (live[key] ?? {}) as RulesetLiveState,
-          now: `${reads ? `${reads}, ` : ""}left to the use of ${item}, which heals it`,
+          now: `${reads ? `${reads}, ` : ""}not applied here, because using ${item} already heals it`,
         };
       }
       // A pool a rest's dice healed in this reply: the rest healed it, once.
@@ -842,7 +842,7 @@ export function applySheetCommandTags(
         return {
           ok: true,
           live: (live[key] ?? {}) as RulesetLiveState,
-          now: `${reads ? `${reads}, ` : ""}left to the ${rest}, whose dice heal it`,
+          now: `${reads ? `${reads}, ` : ""}not applied here, because the ${rest}'s dice already heal it`,
         };
       }
       // A pool only a rest gives back (a cleric's spell slots restored beside a

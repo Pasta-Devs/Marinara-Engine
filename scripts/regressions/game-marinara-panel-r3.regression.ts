@@ -132,7 +132,7 @@ const unit = (id: string, side: "party" | "enemy", skills: string[] = []) => {
       type: "ice",
       notes: ["rune"],
     }),
-    /ice lent by runes/,
+    /ice added by runes/,
   );
 }
 

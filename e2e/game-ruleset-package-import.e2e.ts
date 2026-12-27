@@ -84,7 +84,7 @@ test("a ruleset package file is reviewed with its catalogs and imported; one hol
 
     // Anything but a ruleset's files refuses the package, with the reason.
     await chooseRuleset(packageOf(files, { "payload.js": Buffer.from("alert(1)").toString("base64") }));
-    await expect(page.getByText(/"payload\.js" is not a file a ruleset package has/)).toBeVisible();
+    await expect(page.getByText(/"payload\.js" is not a file that a ruleset package can contain/)).toBeVisible();
 
     // The package as a ruleset editor makes it: reviewed with its catalog and entries, then imported.
     await chooseRuleset(packageOf(files));

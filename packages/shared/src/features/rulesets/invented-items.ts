@@ -161,7 +161,7 @@ function readEffect(
   const defenseWord = definition.combat ? rulesetDefenseLabel(definition) : undefined;
   const add = (modifier: EffectModifier, part: string) => {
     if (modifiers.length >= EFFECT_MODIFIERS_MAX)
-      say(`An item does at most ${EFFECT_MODIFIERS_MAX} things this way, so "${part}" was left out.`);
+      say(`An item can have at most ${EFFECT_MODIFIERS_MAX} effects of this kind, so "${part}" was left out.`);
     else modifiers.push(modifier);
   };
   for (const raw of text
@@ -202,7 +202,9 @@ function readEffect(
         how.flat === 0 ||
         ("dice" in how && (fight === "defense" || definition.combat?.kind === "dice-pool"))
       ) {
-        say(`${fight === "attacks" ? "Attacks take" : "Defense takes"} a number such as +1, so "${part}" left it out.`);
+        say(
+          `${fight === "attacks" ? "Attacks take" : "Defense takes"} a number such as +1, so "${part}" was left out.`,
+        );
       } else add({ to: fight, ...how } as EffectModifier, part);
       continue;
     }
@@ -223,20 +225,20 @@ function readEffect(
     }
     const named = target !== "";
     if (!named && !kind) {
-      say(`"${part}" does not say what it is on, so it was left out.`);
+      say(`"${part}" does not say what it applies to, so it was left out.`);
       continue;
     }
     // An ability takes a number and nothing else.
     if (raised.length) {
       const by = /^[+-]\d{1,3}$/.test(change) ? Math.max(-100, Math.min(100, Number(change))) : 0;
-      if (by === 0) say(`An ability takes a number such as +1, so "${part}" left it out.`);
+      if (by === 0) say(`An ability takes a number such as +1, so "${part}" was left out.`);
       else for (const id of raised) abilities[id] = { add: (abilities[id]?.add ?? 0) + by };
     }
     if (named && skills.length === 0 && saves.length === 0) continue;
     const onChecks = !named ? kind === "checks" : skills.length > 0;
     const onSaves = !named ? kind === "saves" : saves.length > 0;
     if (change.startsWith("fail")) {
-      if (onChecks) say(`A check cannot fail on its own, so "${part}" is only about saves.`);
+      if (onChecks) say(`Checks cannot be set to fail automatically, so "${part}" applies only to saves.`);
       if (onSaves) fails.push(...(named ? saves : definition.sheet.saves.map((each) => each.id)));
       continue;
     }
@@ -279,10 +281,10 @@ function capEffect(
     const abilities: NonNullable<RulesetItemEffect["abilities"]> = {};
     for (const [id, change] of Object.entries(effect.abilities)) {
       if ("add" in change && change.add > most) {
-        say(`A bonus while ${when} is +${most} instead of +${change.add}, the most at ${rarityLabel}.`);
+        say(`A bonus while ${when} is +${most} instead of +${change.add}, the maximum at ${rarityLabel}.`);
         if (most > 0) abilities[id] = { add: most };
       } else if ("set" in change) {
-        say(`An ability set by an invented item cannot be held to ${rarityLabel}'s most, so it was left out.`);
+        say(`An ability set by an invented item cannot be limited to the ${rarityLabel} maximum, so it was left out.`);
       } else abilities[id] = change;
     }
     const kept: RulesetItemEffect = { ...effect };
@@ -296,11 +298,13 @@ function capEffect(
     if (modifier.to === "speed") return [modifier];
     const next: EffectModifier = { ...modifier };
     if (next.dice !== undefined && !next.minus) {
-      say(`A bonus in dice cannot be held to ${rarityLabel}'s most, so +${next.dice} while ${when} was left out.`);
+      say(
+        `A bonus in dice cannot be limited to the ${rarityLabel} maximum, so +${next.dice} while ${when} was left out.`,
+      );
       delete next.dice;
     }
     if (next.flat !== undefined && next.flat > most) {
-      say(`A bonus while ${when} is +${most} instead of +${next.flat}, the most at ${rarityLabel}.`);
+      say(`A bonus while ${when} is +${most} instead of +${next.flat}, the maximum at ${rarityLabel}.`);
       if (most > 0) next.flat = most;
       else delete next.flat;
     }
@@ -398,12 +402,12 @@ export function inventRulesetItem(
     category = first.id;
     say(
       proposal.category !== undefined
-        ? `No category "${plainLine(proposal.category, 40)}", so it is in ${first.label}.`
-        : `No category was given, so it is in ${first.label}.`,
+        ? `There is no category "${plainLine(proposal.category, 40)}", so the item was put in ${first.label}.`
+        : `No category was given, so the item was put in ${first.label}.`,
     );
   } else if (proposal.category !== undefined && !named) {
     say(
-      `No category "${plainLine(proposal.category, 40)}", so it stays in ${wordNamed(block.categories, category)?.label ?? category}.`,
+      `There is no category "${plainLine(proposal.category, 40)}", so the item stays in ${wordNamed(block.categories, category)?.label ?? category}.`,
     );
   }
 
@@ -416,8 +420,8 @@ export function inventRulesetItem(
       rarity = lowest.id;
       say(
         proposal.rarity !== undefined
-          ? `No rarity "${plainLine(proposal.rarity, 40)}", so it is ${lowest.label}.`
-          : `No rarity was given, so it is ${lowest.label}.`,
+          ? `There is no rarity "${plainLine(proposal.rarity, 40)}", so the item is ${lowest.label}.`
+          : `No rarity was given, so the item is ${lowest.label}.`,
       );
     }
   }
@@ -427,7 +431,7 @@ export function inventRulesetItem(
     tags = [];
     for (const given of proposal.tags) {
       const tag = wordNamed(block.tags, given);
-      if (!tag) say(`No tag "${plainLine(given, 40)}", so it was left out.`);
+      if (!tag) say(`There is no tag "${plainLine(given, 40)}", so it was left out.`);
       else if (!tags.includes(tag.id)) tags.push(tag.id);
     }
   }
@@ -436,7 +440,7 @@ export function inventRulesetItem(
   for (const [given, text] of Object.entries(proposal.stats ?? {})) {
     const stat = wordNamed(block.stats, given);
     if (!stat) {
-      say(`No stat "${plainLine(given, 40)}", so it was left out.`);
+      say(`There is no stat "${plainLine(given, 40)}", so it was left out.`);
       continue;
     }
     const read = readStat(stat, text);
@@ -461,7 +465,7 @@ export function inventRulesetItem(
     const value = stats[id];
     if (typeof value !== "number" || value <= most) continue;
     const stat = block.stats?.find((each) => each.id === id);
-    sayOf(stat, `${stat?.label ?? id} is ${most} instead of ${value}, the most at ${rarityLabel}.`);
+    sayOf(stat, `${stat?.label ?? id} is ${most} instead of ${value}, the maximum at ${rarityLabel}.`);
     stats[id] = most;
   }
 
@@ -471,7 +475,7 @@ export function inventRulesetItem(
     for (const [given, text] of Object.entries(proposal.slots)) {
       const slot = wordNamed(block.slots, given);
       if (!slot) {
-        say(`No slot "${plainLine(given, 40)}", so it was left out.`);
+        say(`There is no slot "${plainLine(given, 40)}", so it was left out.`);
         continue;
       }
       const count = Number.parseInt(text.trim() || "1", 10);
@@ -508,14 +512,14 @@ export function inventRulesetItem(
   if (proposal.binds !== undefined) {
     const word = proposal.binds.trim().toLowerCase();
     const wanted = ["no", "false", "0", "none"].includes(word) ? undefined : word === "cursed" ? { cursed: true } : {};
-    if (wanted && !block.binding) say("This ruleset binds nothing, so it does not bind.");
+    if (wanted && !block.binding) say("This ruleset has no item binding, so the item does not bind.");
     binds = wanted && block.binding ? wanted : undefined;
   }
 
   // A weapon's attack comes with the item it started from, while the item can still be worn.
   const wearable = Object.values(slots).some((count) => count > 0) || !!binds;
   if (like?.attack && !wearable) {
-    say("It takes no slot and does not bind, so it is never worn, and the attack it started from was left out.");
+    say("The item uses no slot and does not bind, so it can never be worn. The attack it was based on was left out.");
   }
 
   const item: RulesetCatalogItem = {

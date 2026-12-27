@@ -645,7 +645,7 @@ export function dungeonMapWords(map: DungeonMap): string {
     const hasLiquid = map.ground.includes("liquid");
     if (!words) {
       const liquid = hasLiquid ? ", with liquid in it" : "";
-      return `A place made by hand${liquid}. The way out is where the party came in.`;
+      return `A hand-made map${liquid}. The way out is where the party came in.`;
     }
     const counts = new Map<number, number>();
     for (const prop of map.props) if (prop >= 0 && words.props?.[prop]) counts.set(prop, (counts.get(prop) ?? 0) + 1);
@@ -654,7 +654,7 @@ export function dungeonMapWords(map: DungeonMap): string {
       .sort(([a], [b]) => a - b)
       .map(([prop, n]) => (n > 1 ? `${words.props![prop]} (${n})` : words.props![prop]!));
     const liquid = hasLiquid ? (words.liquid ?? "liquid") : null;
-    return `A place made by hand${ground ? ` (${ground})` : ""}${liquid ? `, with ${liquid} in it` : ""}${things.length ? `; in it: ${things.join(", ")}` : ""}. The way out is where the party came in.`;
+    return `A hand-made map${ground ? ` (${ground})` : ""}${liquid ? `, with ${liquid} in it` : ""}${things.length ? `; in it: ${things.join(", ")}` : ""}. The way out is where the party came in.`;
   }
   const rooms = map.rooms.map((room, index) => {
     const counts = new Map<number, number>();
@@ -831,13 +831,13 @@ export const gameDungeonMapSchema = z
   })
   .strict()
   .refine((map) => map.ground.length === map.width * map.height && map.props.length === map.width * map.height, {
-    message: "A map's cells fill its width and height",
+    message: "A map's cells must cover its full width and height",
   })
   .refine(
     (map) =>
       [map.at, map.entrance].every((p) => p.x >= 0 && p.y >= 0 && p.x < map.width && p.y < map.height) &&
       !/[\p{Cc}]/u.test(map.name),
-    { message: "A map's party and way in stand on it, and its name is one line" },
+    { message: "A map's party and entrance must be on the map, and its name must be one line" },
   );
 export type GameDungeonMap = z.infer<typeof gameDungeonMapSchema>;
 

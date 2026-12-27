@@ -139,15 +139,15 @@ try {
   );
   assert.match(
     refusal((s) => s.events![1]!.do.push({ add: "met_mayor", amount: 1 })),
-    /only a number flag/,
+    /only add to a number flag/,
   );
   assert.match(
     refusal((s) => (s.directions![0]!.if = [{ flag: "met_mayor", is: ">", value: true }])),
-    /only = or !=/,
+    /only be compared with = or !=/,
   );
   assert.match(
     refusal((s) => delete s.events![2]!.gm),
-    /only the Game Master trips it/,
+    /the Game Master triggers it/,
   );
   assert.match(
     refusal((s) => (s.events![0]!.when = { on: "arrive", place: "p99999" })),
@@ -226,11 +226,11 @@ try {
   );
   assert.match(
     refusal((s) => (s.flags![0]!.initial = 3)),
-    /first value is not a bool/,
+    /starting value is not a bool/,
   );
   assert.match(
     refusal((s) => (s.flags![2]!.quest!.goal = 3)),
-    /only a number has a goal/,
+    /only a number flag can have a goal/,
   );
   // Nothing in it can pass for a tag, or break a line it is written into.
   assert.match(
@@ -446,7 +446,7 @@ try {
     assert.equal(withOdda.statusCode, 200, withOdda.body);
     const takeAway = await putEdits({ places: [{ id: ashford.id, name: "Newhaven" }] });
     assert.equal(takeAway.statusCode, 400);
-    assert.match(takeAway.json().error, /story names what these edits take away/);
+    assert.match(takeAway.json().error, /edits remove something that the game's story uses/);
     assert.equal(
       (await putEdits({ addedPeople: [odda], places: [{ id: ashford.id, name: "Newhaven" }] })).statusCode,
       200,

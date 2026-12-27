@@ -330,7 +330,10 @@ try {
     );
     const sumReminder = buildGmFormatReminder({ ...base, ruleset: d20 });
     assert.match(sumReminder, /Critical success \(10 or more points past the dc, success\)/);
-    assert.match(sumReminder, /highest face moves the band one better, its lowest one worse/);
+    assert.match(
+      sumReminder,
+      /highest face moves the outcome one band better, and rolling its lowest face moves it one band worse/,
+    );
     assert.doesNotMatch(buildGmFormatReminder({ ...base, ruleset: parsed(JSON.parse(emberText)) }), /outcome="/);
   }
 

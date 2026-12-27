@@ -50,7 +50,7 @@ const LEGACY_DICE_TAG_LINE = `- [dice: 3d8+2] - request any NdM roll with an opt
 const LEGACY_WAIT_LINE = `- Place unresolved roll requests before any outcome that depends on them. Describe the attempt, then stop. The engine will send the real results back for you to finish this same turn; do not guess success or failure before receiving them.`;
 const LEGACY_DICE_BLOCK = [
   `DICE:`,
-  `- roll_dice is a real die you can throw. Call it the moment you need an actual number before you can keep writing - an attack, a save, damage, a random outcome the scene then reacts to - passing the notation (for example "1d20+3") and a short reason that starts with who rolls (for example "Mari: Cure Wounds").`,
+  `- roll_dice is a tool that rolls real dice. Call it the moment you need an actual number before you can keep writing - an attack, a save, damage, a random outcome the scene then reacts to - passing the notation (for example "1d20+3") and a short reason that starts with who rolls (for example "Mari: Cure Wounds").`,
   `- Never invent a die result. Wait for the number the tool gives you, then narrate what it means, once, in this same turn.`,
 ].join("\n");
 
@@ -86,22 +86,22 @@ assert.ok(!on.includes(LEGACY_WAIT_LINE), "the stop-at-the-attempt line is dropp
 
 const EXPECTED_ON_BLOCK = [
   `DICE:`,
-  `- When an outcome turns on chance, you have three ways to write it. Pick by what the outcome is, not by preference.`,
+  `- When an outcome depends on chance, you have three ways to write it. Choose based on the kind of outcome, not on your preference.`,
   ``,
-  `- IF THE OUTCOME SPLITS TWO WAYS, WRITE A BRANCH BLOCK. Write the check without numbers, then write both halves. The engine rolls, keeps the half the roll selects, and deletes the other before anyone reads the turn. Neither half may contain a command, but for an [inventory] add of what a success makes or gathers, written in its success half.`,
+  `- IF THERE ARE TWO POSSIBLE OUTCOMES, WRITE A BRANCH BLOCK. Write the check without numbers, then write both halves. The engine rolls, keeps the half the roll selects, and deletes the other before anyone reads the turn. The only command either half may contain is an [inventory] add for what a success makes or gathers, written in the success half.`,
   `  [skill_check: skill="Stealth" dc="15" branch="crates"]`,
   `  [branch: crates]`,
   `  [on success] The guard's gaze slides over the crates and away. You are past him.`,
   `  [on failure] A boot scuffs stone. He turns, and his hand is already moving.`,
   `  [/branch]`,
   ``,
-  `- IF THE OUTCOME IS ONLY A NUMBER, WRITE A PLACEHOLDER AND KEEP WRITING. Damage, healing, gold, a duration, a count, a distance. The engine rolls it and puts the number in its place, so the sentence reads the same either way.`,
+  `- IF THE OUTCOME IS ONLY A NUMBER, WRITE A PLACEHOLDER AND KEEP WRITING. Damage, healing, gold, a duration, a count, a distance. The engine rolls it and puts the number in its place, so the sentence reads the same whatever the number is.`,
   `  The axe bites deep for [[roll: 2d6+3]] damage, and the wound burns for [[roll: 1d4]] rounds.`,
   `  One placeholder holds one NdM notation, at most one flat number, and at most one sheet name. For two different dice, write two placeholders. Never put a placeholder inside a code block or inside another tag's brackets.`,
   ``,
   `- ONLY IF THE NUMBER ITSELF HAS TO DECIDE BETWEEN THREE OR MORE DIFFERENT OUTCOMES, ask for the value instead: write [skill_check: skill="Skill Name" dc="1-20"] or [dice: 3d8+2] and stop at the attempt. The engine rolls it and records it. Narrate what it meant at the start of your next turn, with the [inventory] add of anything a success made or gathered.`,
   ``,
-  `- A check you write in none of these forms is rolled by the engine and recorded, and this turn ends without its outcome; narrate what the number meant at the start of your next turn.`,
+  `- If you write a check in none of these forms, the engine rolls and records it, and this turn ends without the outcome; narrate what the number meant at the start of your next turn.`,
   ``,
   `- Never invent a die result, a modifier, a total, or an outcome. Never write both a branch block and a placeholder for the same check.`,
 ].join("\n");
@@ -110,13 +110,13 @@ assert.ok(on.includes(EXPECTED_ON_BLOCK), "the rule renders verbatim, including 
 // The two COMMANDS lines gain their form and keep everything they said before.
 assert.ok(
   on.includes(
-    `${LEGACY_SPARSE_CHECK_LINE} When the outcome splits two ways, add branch="label" to this tag and write the branch block described under DICE.`,
+    `${LEGACY_SPARSE_CHECK_LINE} When there are two possible outcomes, add branch="label" to this tag and write the branch block described under DICE.`,
   ),
   "the sparse-check line gains the branch form without losing a word of its own",
 );
 assert.ok(
   on.includes(
-    `${LEGACY_DICE_TAG_LINE} When the number does not fork the prose, write a [[roll: 3d8+2]] placeholder in the sentence instead of this tag and keep writing.`,
+    `${LEGACY_DICE_TAG_LINE} When the number does not change what happens next in the story, write a [[roll: 3d8+2]] placeholder in the sentence instead of this tag and keep writing.`,
   ),
   "the [dice:] line gains the placeholder form without losing a word of its own",
 );
@@ -126,7 +126,7 @@ assert.ok(
 const playerRolled = reminder({ oneRequestDice: true, playerDiceRollSubmitted: true });
 assert.ok(
   playerRolled.includes(
-    `- [skill_check: skill="Skill Name" dc="1-20" rolls="the player's d20 result"] - use the player's exact die and choose a fair DC (5 trivial, 10 routine under pressure, 15 hard, 20 desperate). Do NOT write modifier, total or result: the engine applies their character-sheet modifiers.`,
+    `- [skill_check: skill="Skill Name" dc="1-20" rolls="the player's d20 result"] - use the player's exact d20 result and choose a fair DC (5 trivial, 10 routine under pressure, 15 hard, 20 desperate). Do NOT write modifier, total or result: the engine applies their character-sheet modifiers.`,
   ),
   "the player's own roll keeps the shipped line",
 );
@@ -193,7 +193,7 @@ assert.ok(
   "a pool block without the sub-option renders nothing",
 );
 
-const TOOL_LINE = `- You also have roll_dice on this connection. Prefer the forms above: a tool call costs an extra round. Use the tool only for a roll none of them can serve.`;
+const TOOL_LINE = `- You also have roll_dice on this connection. Prefer the forms above: a tool call costs an extra round. Use the tool only for a roll that none of those forms can handle.`;
 assert.ok(
   reminder({ oneRequestDice: true, rollDiceToolAttached: true }).includes(TOOL_LINE),
   "the tool is never attached without being described",

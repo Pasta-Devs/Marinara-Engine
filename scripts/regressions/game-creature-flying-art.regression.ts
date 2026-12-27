@@ -69,7 +69,7 @@ assert.ok(parseCreaturePack(pack({ fly: [{ sheet: "s1", x: 6, y: 0 }] })).ok, "o
 assert.ok(issues(pack({}, 1)).some((issue) => /needs creaturePackVersion 2/.test(issue)));
 assert.ok(parseCreaturePack(pack({ fly: undefined }, 1)).ok, "version 1 still reads");
 assert.ok(
-  issues(pack({ fly: [{ sheet: "s1", x: 10, y: 0 }] })).some((issue) => /flying reaches past the edge/.test(issue)),
+  issues(pack({ fly: [{ sheet: "s1", x: 10, y: 0 }] })).some((issue) => /flying extends past the edge/.test(issue)),
   "three frames across",
 );
 assert.ok(issues(pack({ fly: [{ sheet: "s2", x: 0, y: 0 }] })).some((issue) => /no sheet "s2"/.test(issue)));
@@ -82,7 +82,7 @@ assert.ok(
         { sheet: "s1", x: 0, y: 4 },
       ],
     }),
-  ).some((issue) => /2 flying blocks: one, or one a look/.test(issue)),
+  ).some((issue) => /2 flying blocks\. It needs one, or one for each look/.test(issue)),
 );
 
 // ── The frames ──

@@ -66,7 +66,7 @@ export function validateTacticalEncounterBlueprint(value: unknown): TacticalEnco
     const salvaged = salvageTacticalBattlefieldBrief(battlefield.terrainBrief);
     if (salvaged) battlefield.terrainBrief = salvaged;
     else delete battlefield.terrainBrief;
-    battlefield.terrainBriefError = `The GM's terrain request was invalid${salvaged ? ", so only its good parts were kept" : ""}: ${briefResult.error}`;
+    battlefield.terrainBriefError = `The GM's terrain request was invalid${salvaged ? ", so only its valid parts were kept" : ""}: ${briefResult.error}`;
     return { ok: true, blueprint: { ...blueprint, battlefield } };
   }
   delete battlefield.terrainBriefError;

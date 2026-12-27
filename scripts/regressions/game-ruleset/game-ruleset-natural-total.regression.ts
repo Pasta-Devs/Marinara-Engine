@@ -280,7 +280,7 @@ try {
       playerName: "Wren",
       ruleset: drawSteel,
     });
-    assert.match(reminder, /The dice showing 19 or more before anything is added is a critical success/);
+    assert.match(reminder, /A dice total of 19 or more, before any modifier is added, is a critical success/);
     assert.match(
       reminder,
       /Add shift="\+1" or shift="-1" to move the outcome that many bands better or worse, up to 1/,

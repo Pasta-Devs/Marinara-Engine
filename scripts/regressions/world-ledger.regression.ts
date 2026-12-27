@@ -201,7 +201,7 @@ const answer = (game: GameWorld, content: string, before: string[] = []) =>
 
   // The Game Master is told it: the place's state, keeper and leader, the party's standing, and what changed.
   const there = worldWhereYouAreText(fantasy, { place: second, present });
-  assert.ok(there.includes("- Kept by The Wardens"), there);
+  assert.ok(there.includes("- Controlled by The Wardens"), there);
   assert.ok(there.includes("the party is on good terms with them."), there);
   assert.ok(there.includes("- Since play began: The Wardens took it (at dawn)."), there);
   assert.ok(there.includes("- Since play began: The Ferrymen is now led by Old Mags."), there);
@@ -309,7 +309,7 @@ const answer = (game: GameWorld, content: string, before: string[] = []) =>
   );
   assert.ok(at.includes("The Ferrymen is gone."), at);
   assert.ok(at.includes(`${second.name} lies in ruins.`), at);
-  assert.ok(at.includes("The Lantern Guild (guild, at The Sunken Shrine) has come into the world."), at);
+  assert.ok(at.includes("The Lantern Guild (guild, at The Sunken Shrine) now exists."), at);
   assert.ok(at.includes("The Lantern Guild (on good terms)"), at);
   assert.ok(
     worldWhereYouAreText(fantasy, { place: second, present }).includes(", in ruins)"),
@@ -337,10 +337,7 @@ const answer = (game: GameWorld, content: string, before: string[] = []) =>
   assert.equal(timed("reputation read", () => readReputationTags("[reputation:".repeat(repeat))).length, 0);
   timed("reputation strip", () => stripReputationTags("[reputation:".repeat(repeat)));
   // A tag after the unclosed openers is still read.
-  assert.equal(
-    readReputationTags("[reputation:".repeat(100) + '[reputation: npc="Mira" action="helped"]').length,
-    1,
-  );
+  assert.equal(readReputationTags("[reputation:".repeat(100) + '[reputation: npc="Mira" action="helped"]').length, 1);
 }
 
 console.log("world ledger: ok");

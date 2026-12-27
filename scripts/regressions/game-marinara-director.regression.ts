@@ -191,7 +191,7 @@ console.log("game-marinara-director: ok");
     );
   }
   assert.ok(
-    lines.some((line) => /front row now: its back row is the front/.test(line)),
+    lines.some((line) => /front row is empty, so the back row now counts as the front row/.test(line)),
     `the log says the back row is now the front: ${lines.join(" | ")}`,
   );
   assert.ok(!lines.some((line) => / vs \d+%\)/.test(line)), "no bare '(roll vs chance%)' readout");
