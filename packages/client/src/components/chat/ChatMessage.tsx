@@ -142,6 +142,7 @@ import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-pre
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { getDefaultChatTextColor, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useEffectsPaused, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
@@ -1981,6 +1982,20 @@ function NameColorText({ color, children }: { color?: string; children: ReactNod
   return isGradientNameColor(color) ? <span style={gradientNameColorStyle(color)}>{children}</span> : <>{children}</>;
 }
 
+// Keep visibility and streaming subscriptions off the rows that never cycle.
+// A pause leaves the visible avatar and its click target on the same character.
+function NarratorCycle({ row, onTick }: { row: React.RefObject<Element | null>; onTick: () => void }) {
+  const paused = useEffectsPaused();
+  const onScreen = useOnScreen(row, true);
+  const streaming = useChatStore((state) => state.isStreaming);
+  useEffect(() => {
+    if (paused || !onScreen || streaming) return;
+    const timer = window.setInterval(onTick, 2000);
+    return () => window.clearInterval(timer);
+  }, [paused, onScreen, streaming, onTick]);
+  return null;
+}
+
 export const ChatMessage = memo(function ChatMessage({
   message,
   isStreaming,
@@ -3503,62 +3518,55 @@ export const ChatMessage = memo(function ChatMessage({
         chatStyle
       />
     ) : null;
-  const cycleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mergedNameRef = useRef<HTMLSpanElement>(null);
-  const mergedAvatarRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const mergedAvatarTailRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const mergedAvatarBorderRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  type MergedLayer = "portrait" | "tail" | "border" | "name";
+  const mergedLayers = useRef<Partial<Record<MergedLayer, (HTMLElement | null)[]>>>({});
+  // A new frame or picture can mount while the timer is paused. Start it on the click target's character.
+  const mergedLayerRef = (layer: MergedLayer, index: number) => (element: HTMLElement | null) => {
+    (mergedLayers.current[layer] ??= [])[index] = element;
+    if (!element) return;
+    // Static Roleplay portraits sit side by side. The compact chat stack shows only the first.
+    const visible = cycleMergedNarratorAvatars ? index === cycleIndexRef.current : isRoleplay || index === 0;
+    element.style.opacity = visible ? "1" : "0";
+  };
 
-  useEffect(() => {
+  const applyMergedCycleIndex = useCallback((index: number, transition: "none" | "opacity") => {
+    cycleIndexRef.current = index;
+    for (const layer of Object.values(mergedLayers.current)) {
+      layer.forEach((element, i) => {
+        if (!element) return;
+        // Only timer ticks crossfade. A roster change may reuse the previous character's layers.
+        element.style.transitionProperty = transition;
+        element.style.opacity = i === index ? "1" : "0";
+      });
+    }
+  }, []);
+  useLayoutEffect(() => {
     cycleIndexRef.current = 0;
-    if (!isMergedGroup || !cycleMergedNarratorAvatars) return;
-    const applyMergedCycleIndex = (index: number) => {
-      // Update avatar opacity via DOM directly (no re-render)
-      mergedAvatarRefs.current.forEach((img, i) => {
-        if (img) img.style.opacity = i === index ? "1" : "0";
-      });
-      mergedAvatarTailRefs.current.forEach((img, i) => {
-        if (img) img.style.opacity = i === index ? "1" : "0";
-      });
-      mergedAvatarBorderRefs.current.forEach((border, i) => {
-        if (border) border.style.opacity = i === index ? "1" : "0";
-      });
-      // Update name color opacity via DOM directly
-      const nameEl = mergedNameRef.current;
-      if (nameEl) {
-        const spans = nameEl.querySelectorAll<HTMLSpanElement>("[data-cycle-name]");
-        spans.forEach((span, i) => {
-          span.style.opacity = i === index % mergedNameColors.length ? "1" : "0";
-        });
-      }
-    };
-    applyMergedCycleIndex(0);
-    const total = Math.max(mergedAvatars.length, mergedNameColors.length);
-    if (total <= 1) return;
-    cycleTimerRef.current = setInterval(() => {
-      cycleIndexRef.current = (cycleIndexRef.current + 1) % total;
-      applyMergedCycleIndex(cycleIndexRef.current);
-    }, 2000);
-    return () => {
-      if (cycleTimerRef.current) clearInterval(cycleTimerRef.current);
-    };
-  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, mergedNameColors.length]);
+    if (isMergedGroup && cycleMergedNarratorAvatars) applyMergedCycleIndex(0, "none");
+  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, applyMergedCycleIndex]);
+  const advanceMergedAvatar = useCallback(() => {
+    applyMergedCycleIndex((cycleIndexRef.current + 1) % mergedAvatars.length, "opacity");
+  }, [applyMergedCycleIndex, mergedAvatars.length]);
 
   /** Render a stack of absolutely-positioned "Narrator" labels that crossfade via opacity. */
   const mergedNameElement = !isMergedGroup ? null : mergedNameColors.length === 0 ? (
     <NameColorText color={msgNameColor}>{localizeUi("ui.chat.chatmessage.narrator")}</NameColorText>
   ) : cycleMergedNarratorAvatars ? (
     <span ref={mergedNameRef} className="relative inline-block">
+      {mergedAvatars.length > 1 && (
+        <NarratorCycle row={visualNovel ? mergedNameRef : msgRef} onTick={advanceMergedAvatar} />
+      )}
       {/* Invisible sizer so the parent reserves the right width */}
       <span className="invisible">{localizeUi("ui.chat.chatmessage.narrator")}</span>
       {mergedNameColors.map((c, i) => (
         <span
           key={i}
+          ref={mergedLayerRef("name", i)}
           data-cycle-name
           className="absolute inset-0"
           style={{
             ...solidNameColorStyle(c),
-            opacity: i === 0 ? 1 : 0,
             transition: "opacity 1s ease",
           }}
         >
@@ -4072,12 +4080,7 @@ export const ChatMessage = memo(function ChatMessage({
     mergedAvatars.map((avatar, i) => (
       <span
         key={`border-${avatar.id}`}
-        ref={(el) => {
-          mergedAvatarBorderRefs.current[i] = el;
-          // Opacity lives in the DOM like the cycling avatars', so a border shown mid-cycle
-          // starts on the avatar in view.
-          if (el) el.style.opacity = !cycleMergedNarratorAvatars || i === cycleIndexRef.current ? "1" : "0";
-        }}
+        ref={mergedLayerRef("border", i)}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-700"
         style={getMergedAvatarBorderStyle(
@@ -4098,9 +4101,7 @@ export const ChatMessage = memo(function ChatMessage({
         {mergedAvatars.map((avatar, i) => (
           <img
             key={`tail-${avatar.id}`}
-            ref={(el) => {
-              mergedAvatarTailRefs.current[i] = el;
-            }}
+            ref={mergedLayerRef("tail", i)}
             src={avatar.url}
             alt=""
             aria-hidden="true"
@@ -4110,10 +4111,7 @@ export const ChatMessage = memo(function ChatMessage({
               "rpg-avatar-panel-tail-image h-full object-cover object-top transition-opacity duration-700",
               cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
             )}
-            style={{
-              opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-              ...panelMergedAvatarCropStyle(avatar),
-            }}
+            style={panelMergedAvatarCropStyle(avatar)}
           />
         ))}
       </div>
@@ -5025,9 +5023,7 @@ export const ChatMessage = memo(function ChatMessage({
                   {mergedAvatars.map((avatar, i) => (
                     <img
                       key={avatar.url}
-                      ref={(el) => {
-                        mergedAvatarRefs.current[i] = el;
-                      }}
+                      ref={mergedLayerRef("portrait", i)}
                       src={avatar.url}
                       alt={localizeUi("ui.lorebooks.expandeddrawer.group")}
                       loading="lazy"
@@ -5036,10 +5032,7 @@ export const ChatMessage = memo(function ChatMessage({
                         "h-full object-cover transition-opacity duration-700",
                         cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
                       )}
-                      style={{
-                        opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-                        ...compactMergedAvatarCropStyle(avatar),
-                      }}
+                      style={compactMergedAvatarCropStyle(avatar)}
                     />
                   ))}
                   {mergedAvatarBorders}
@@ -5210,9 +5203,7 @@ export const ChatMessage = memo(function ChatMessage({
                           {mergedAvatars.map((avatar, i) => (
                             <img
                               key={avatar.id}
-                              ref={(el) => {
-                                mergedAvatarRefs.current[i] = el;
-                              }}
+                              ref={mergedLayerRef("portrait", i)}
                               src={avatar.url}
                               alt={localizeUi("ui.lorebooks.expandeddrawer.group")}
                               loading="lazy"
@@ -5221,10 +5212,7 @@ export const ChatMessage = memo(function ChatMessage({
                                 "h-full object-cover object-top transition-opacity duration-700",
                                 cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
                               )}
-                              style={{
-                                opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-                                ...panelMergedAvatarCropStyle(avatar),
-                              }}
+                              style={panelMergedAvatarCropStyle(avatar)}
                             />
                           ))}
                           {mergedAvatarBorders}
@@ -5458,15 +5446,13 @@ export const ChatMessage = memo(function ChatMessage({
                 {mergedAvatars.map((avatar, i) => (
                   <img
                     key={avatar.id}
-                    ref={(el) => {
-                      mergedAvatarRefs.current[i] = el;
-                    }}
+                    ref={mergedLayerRef("portrait", i)}
                     src={avatar.url}
                     alt={localizeUi("ui.lorebooks.expandeddrawer.group")}
                     loading="lazy"
                     decoding="async"
                     className="absolute inset-0 h-8 w-8 object-cover transition-opacity duration-700"
-                    style={{ opacity: i === 0 ? 1 : 0, ...getAvatarCropStyle(avatar.crop) }}
+                    style={getAvatarCropStyle(avatar.crop)}
                   />
                 ))}
               </button>

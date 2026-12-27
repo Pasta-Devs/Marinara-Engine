@@ -8,6 +8,7 @@ import { useAgentStore } from "../../stores/agent.store";
 import { selectSidebarShown, useUIStore } from "../../stores/ui.store";
 import type { EchoChamberSide } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { observeAddedElements } from "../../lib/observe-added-elements";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useChat } from "../../hooks/use-chats";
 import { useAgentConfigs } from "../../hooks/use-agents";
@@ -528,8 +529,11 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
     }
 
     scheduleUpdate();
-    discoveryObserver = new MutationObserver(() => scheduleUpdate());
-    discoveryObserver.observe(document.body, { childList: true, subtree: true });
+    discoveryObserver = observeAddedElements(
+      document.body,
+      `${ROLEPLAY_AREA_SELECTOR}, ${ROLEPLAY_TOP_ANCHOR_SELECTOR}, ${ROLEPLAY_TOP_RIGHT_CONTROLS_SELECTOR}, .rpg-hud, [data-component^="TrackerDataSidebarDesktop."]`,
+      scheduleUpdate,
+    );
     window.addEventListener("resize", scheduleUpdate);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
