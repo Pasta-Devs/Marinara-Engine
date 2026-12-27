@@ -26,7 +26,11 @@ import {
   roleplayTTSSoundCues,
 } from "../../../packages/client/src/lib/roleplay-tts-sounds.js";
 import {
+  __readTTSAudioFromMemoryForTests,
   __resetTTSMemoryCacheForTests,
+  __ttsMemoryCacheStatsForTests,
+  setCachedTTSAudioBlob,
+  TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX,
   deleteCachedTTSAudioKeys,
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
@@ -195,6 +199,8 @@ try {
   // The companion browser proof uses real Chromium IndexedDB; this fixture makes the regression portable in Node.
   const originalIndexedDB = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
   const stores = new Map(["voiceLines", "voiceLineMeta"].map((name) => [name, new Map<string, any>()]));
+  let denyOpen = true;
+  let rejectWrites = false;
   const db = {
     objectStoreNames: { contains: (name: string) => stores.has(name) },
     close() {},
@@ -217,7 +223,10 @@ try {
           get: (key: string) => request(() => values.get(key)),
           getAllKeys: () => request(() => [...values.keys()]),
           getAll: () => request(() => [...values.values()]),
-          put: (value: { key: string }) => request(() => values.set(value.key, value)),
+          put: (value: { key: string }) => {
+            if (rejectWrites) throw new Error("Quota exceeded");
+            return request(() => values.set(value.key, value));
+          },
           delete: (key: string) => request(() => values.delete(key)),
         };
       }
@@ -228,6 +237,7 @@ try {
     configurable: true,
     value: {
       open() {
+        if (denyOpen) throw new Error("Storage denied");
         const request = { result: db, onsuccess: null as (() => void) | null };
         queueMicrotask(() => request.onsuccess?.());
         return request;
@@ -238,6 +248,10 @@ try {
     const old = new Blob(["old"]);
     const fresh = new Blob(["fresh"]);
     const unrelated = new Blob(["unrelated"]);
+    assert.equal(await getOrCreateCachedTTSAudioBlob("denied", async () => old), old);
+    assert.equal(await getCachedTTSAudioBlob("denied"), old, "denied storage falls back to memory");
+    await assert.rejects(setCachedTTSAudioBlob("strict", old, { throwOnPersistError: true }), /Storage denied/);
+    denyOpen = false;
     await getOrCreateCachedTTSAudioBlob("legacy", async () => old, ["legacy-text"]);
     for (const identity of ["source-a", "source-b"])
       await getOrCreateCachedTTSAudioBlob("persistent", async () => old, ["persistent-text"], identity);
@@ -322,6 +336,34 @@ try {
       fresh,
       "a purge during initial asynchronous lookup fences later registration and persistence",
     );
+
+    __resetTTSMemoryCacheForTests();
+    const mib = 1024 * 1024;
+    const clip = (size: number) => new Blob([new Uint8Array(size * mib)]);
+    const shared = clip(2);
+    await getOrCreateCachedTTSAudioBlob("cached", async () => shared, ["cached-alias"]);
+    await setCachedTTSAudioBlob("older", clip(2));
+    assert.deepEqual(__ttsMemoryCacheStatsForTests(), { entries: 3, bytes: 4 * mib });
+    assert.equal(await getCachedTTSAudioBlob("cached"), shared);
+    await setCachedTTSAudioBlob("recent", clip(2));
+    assert.equal(__readTTSAudioFromMemoryForTests("older"), null, "saved clips use a smaller LRU");
+    assert.equal(__readTTSAudioFromMemoryForTests("cached-alias"), shared, "aliases share one byte budget");
+    assert.equal((await getCachedTTSAudioBlob("older"))?.size, 2 * mib, "evicted audio replays from disk");
+    assert.equal(__ttsMemoryCacheStatsForTests().bytes, 4 * mib, "replay observes the same limit");
+
+    const scriptKey = TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX + "keep";
+    const script = new Blob(["edited"]);
+    await setCachedTTSAudioBlob(scriptKey, script);
+    const unsaved = clip(5);
+    rejectWrites = true;
+    await setCachedTTSAudioBlob("unsaved", unsaved);
+    rejectWrites = false;
+    await setCachedTTSAudioBlob("long", clip(5));
+    assert.equal((await getCachedTTSAudioBlob("long"))?.size, 5 * mib);
+    assert.equal(__readTTSAudioFromMemoryForTests("long"), null, "a long saved clip stays on disk");
+    assert.equal(__readTTSAudioFromMemoryForTests("unsaved"), unsaved, "a failed write keeps its only copy");
+    assert.equal(__readTTSAudioFromMemoryForTests(scriptKey), script, "the clip limit leaves scripts alone");
+    await deleteCachedTTSAudioKeys(["cached", "cached-alias", "older", "recent", "long", "unsaved", scriptKey]);
   } finally {
     if (originalIndexedDB) Object.defineProperty(globalThis, "indexedDB", originalIndexedDB);
     else delete (globalThis as Record<string, unknown>).indexedDB;
