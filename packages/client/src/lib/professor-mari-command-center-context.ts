@@ -39,7 +39,7 @@ function resourceIdFromResult(result: Pick<OmnibarResult, "id" | "category">) {
   // available" otherwise). The entry's own name already travels as `resource.label`.
   if (result.id.startsWith("lorebook-entry:")) return result.id.split(":")[1] ?? null;
   // A chat tool row (`chat-tool:<tool>:<chatId>`, e.g. the "Fix: Check the last reply" row) is about
-  // its chat; sending `<tool>:<chatId>` made the server answer "the selected chat is no longer available".
+  // its chat; sending `<tool>:<chatId>` would make the server answer "the selected chat is no longer available".
   if (result.id.startsWith("context:") || result.id.startsWith("chat-tool:")) {
     const parts = result.id.split(":");
     return parts.at(-1) ?? null;

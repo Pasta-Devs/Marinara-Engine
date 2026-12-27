@@ -675,11 +675,11 @@ export function useChatAgents({
   const toggleManualTrackerAgent = useCallback(
     (agentId: string) => {
       if (metadata.manualTrackers === true) {
-        // The removed Manual Trackers switch made every tracker manual. Keep the others manual and drop it,
-        // so from now on only the individual choices count.
-        // Also pin active trackers this list cannot show right now (uninstalled or turned off), and unknown ids,
-        // which may be trackers, plus every installed tracker not added yet, which the old switch also covered.
-        // Entries for non-trackers are ignored by the HUD and the server.
+        // The removed Manual Trackers switch made every tracker manual. Keep the others manual and drop it, so
+        // only the individual choices count from now on. The switch also covered trackers this list cannot show
+        // right now: active ones that are uninstalled or turned off, unknown ids (which may be trackers), and
+        // installed trackers not added yet. Pin those too; entries for non-trackers are ignored by the HUD and
+        // the server.
         const next: Record<string, boolean> = { ...manualTrackerAgentTypes };
         for (const id of Array.isArray(metadata.activeAgentIds) ? metadata.activeAgentIds : []) {
           if (typeof id !== "string") continue;

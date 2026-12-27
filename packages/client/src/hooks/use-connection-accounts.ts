@@ -245,7 +245,7 @@ export function useMigrateFeatureModels() {
   }, [server]);
 }
 
-/** Removes a saved Model's star (decision 30); `removable` says nothing else keeps the Model. */
+/** Removes a saved Model's star; `removable` says nothing else keeps the Model. */
 export function useUnstarModel() {
   const invalidate = useInvalidateConnections();
   return useMutation({

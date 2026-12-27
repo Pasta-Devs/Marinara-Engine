@@ -1,4 +1,4 @@
-// Avatar agents: the client contract (no lane edits this file)
+// Avatar agents: the client contract
 // Renderers, setup panels and the generation panel load through dynamic import(), so three, @pixiv/three-vrm
 // and mesh-avatar stay out of the main bundle and load only when an avatar of that kind is set up or shown.
 // Import this file only for types and the loaders below; never import a renderer module statically.
@@ -32,7 +32,7 @@ export const AVATAR_RENDER_BUDGET = Object.freeze({
   webglContextsPerKind: 1,
 });
 
-// Renderers (lanes 2D and 3D)
+// Renderers
 
 /** How much of a 3D avatar its box shows: head and shoulders (the default), down to the hips, or head to feet.
  *  The box keeps its size; a taller framing shows more of the model in it. 2D avatars have no framing. */
@@ -86,7 +86,7 @@ export async function loadAvatarRenderer(kind: AvatarKind): Promise<AvatarRender
   return module.createAvatarRenderer();
 }
 
-// Director (lane director) and audio (lane TTS)
+// Director and audio
 
 export type AvatarDirectorMode = Extract<ChatMode, "roleplay" | "game">;
 
@@ -167,7 +167,7 @@ export interface AvatarDirector {
   dispose(): void;
 }
 
-// Setup UI (lanes base, 2D, 3D, generation)
+// Setup UI
 
 /** Props of each kind's setup panel, shown on the matching agent's Agent editor page. */
 export interface AvatarKindSetupPanelProps {
@@ -196,12 +196,12 @@ export const AVATAR_GENERATION_PANEL: LazyExoticComponent<ComponentType<AvatarKi
   import("./generation/AvatarGenerationPanel").then((m) => ({ default: m.AvatarGenerationPanel })),
 );
 
-/** Props of the setup the base lane mounts on an avatar agent's Agent editor page. */
+/** Props of the setup mounted on an avatar agent's Agent editor page. */
 export interface AvatarAgentSetupProps {
   agentId: AvatarAgentId;
 }
 
-/** Props of the stage the base lane mounts in Roleplay and Game chats. */
+/** Props of the stage mounted in Roleplay and Game chats. */
 export interface AvatarStageProps {
   chatId: string;
   mode: AvatarDirectorMode;
@@ -210,7 +210,7 @@ export interface AvatarStageProps {
   enabledAgentIds: readonly AvatarAgentId[];
 }
 
-/** React Query keys for avatar models (the base lane's hooks use them; other lanes invalidate them). */
+/** React Query keys for avatar models. */
 export const avatarModelKeys = {
   all: ["avatar-models"] as const,
   list: () => [...avatarModelKeys.all, "list"] as const,

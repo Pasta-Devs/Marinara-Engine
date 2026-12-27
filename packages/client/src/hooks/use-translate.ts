@@ -128,7 +128,6 @@ export function translateMessage(
   return request;
 }
 
-// Hook
 export function useTranslate() {
   const queryClient = useQueryClient();
   const translations = useTranslationStore((s) => s.translations);

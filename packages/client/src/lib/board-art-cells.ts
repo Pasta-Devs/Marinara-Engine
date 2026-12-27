@@ -37,7 +37,7 @@ export function boardSliceStyle(slice: BoardPackSlice): CSSProperties {
   };
 }
 
-/** What a cell of a board draws from its packs; a part left out is drawn as before. */
+/** What a cell of a board draws from its packs; a part left out keeps the plain drawing. */
 export interface BoardCellArt {
   /** Its ground: its terrain's tile, or the plains under a terrain that blends in with an edge block. */
   ground?: BoardPackSlice;

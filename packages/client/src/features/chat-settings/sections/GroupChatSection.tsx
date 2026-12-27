@@ -172,7 +172,6 @@ export function GroupChatSection({
         </div>
       )}
 
-      {/* Individual mode: response order */}
       {groupChatMode === "individual" && (
         <div className="mt-2 space-y-2">
           <label className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
@@ -269,7 +268,6 @@ export function GroupChatSection({
         </div>
       )}
 
-      {/* Scenario Override */}
       {!isConversation && (
         <div className="mt-2 space-y-1.5">
           <label className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">

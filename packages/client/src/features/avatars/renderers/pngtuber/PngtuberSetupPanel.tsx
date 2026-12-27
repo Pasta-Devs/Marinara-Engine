@@ -1,4 +1,4 @@
-// PNGTuber setup on the 2D Avatars agent page (lane: 2D): reuse the owner's sprites, pick a face for each
+// PNGTuber setup on the 2D Avatars agent page: reuse the owner's sprites, pick a face for each
 // feeling (the six, and under "More feelings" the 23 extra ones), tune the hop and blink, and import a
 // PNGTuber Plus `.save`.
 import { useMemo, useState } from "react";

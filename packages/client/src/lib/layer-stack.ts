@@ -1,22 +1,16 @@
 // The open layers, in opening order, one order per window
 //
-// A layer is anything that closes on its own: a `Modal`, or a menu or popover
-// that uses `useDismiss`. Each registers here while open, so at event time any
-// of them can ask "am I the topmost layer in my window?" and only that one acts
-// on an Escape press. Without a shared record, two stacked `Modal`s would both
-// close on one press (each has its own `document` listener), and a menu opened
-// inside a dialog would take the dialog down with it.
+// A layer is anything that closes on its own: a `Modal`, or a menu or popover that uses
+// `useDismiss`. Each registers here while open, so on an Escape press only the topmost one in its
+// window acts. Without a shared record two stacked `Modal`s would both close on one press, and a
+// menu inside a dialog would take the dialog down with it.
 //
-// Screens that draw their own full-page shell instead of a `Modal`, such as the
-// legacy Experience setup dialog `GameSurface` mounts the malformed-JSON repair
-// dialog beside, read `isModalOverlayOpen()` to let a dialog above them take
-// Escape.
+// Screens that draw their own full-page shell instead of a `Modal` (the legacy Experience setup
+// dialog in `GameSurface`) read `isModalOverlayOpen()` to let a dialog above them take Escape.
 //
-// Layers are kept per document, so a menu inside a window popped out with
-// `DetachedWindow` is topmost in its own window and an Escape there never
-// reaches the app's main window. The stack is read at event time rather than
-// rendered, so nothing re-renders when a layer opens. Hardware back has its own
-// LIFO stack in `back-navigation.ts`; `useDismiss` registers in both.
+// Layers are kept per document, so an Escape inside a `DetachedWindow` never reaches the app's main
+// window. The stack is read at event time, so nothing re-renders when a layer opens. Hardware back
+// has its own LIFO stack in `back-navigation.ts`; `useDismiss` registers in both.
 
 /** `modal`: a dialog (`Modal`). `popover`: a menu, popover or other layer that uses `useDismiss`. */
 export type LayerKind = "modal" | "popover";

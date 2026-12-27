@@ -54,7 +54,6 @@ export function useIdleDetection() {
     };
     document.addEventListener("visibilitychange", onVisibility);
 
-    // Start the timer
     resetTimer();
 
     return () => {

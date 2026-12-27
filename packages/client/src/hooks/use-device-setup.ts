@@ -1,4 +1,4 @@
-// "On this device" items (decision 32/33): the built-in Local Model, Text to Speech, Speech to Text, the built-in
+// "On this device" items: the built-in Local Model, Text to Speech, Speech to Text, the built-in
 // voice model and the avatars' emotion model.
 // One place says whether each can be used here and whether it is set up, for the Add window and the panel.
 import { useEffect, useMemo } from "react";

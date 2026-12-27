@@ -16,10 +16,8 @@ import { professorMariKeys } from "../lib/query-keys";
 /**
  * Heartbeat for Professor Mari's presence outside the omnibar dialog.
  *
- * Her state used to live inside the dialog, which is unmounted on close, so a
- * task that finished while the omnibar was shut was simply lost. This reads the
- * server status instead, at a slow cadence, from a component that is always
- * mounted.
+ * The dialog unmounts on close, so a task that finishes while the omnibar is shut would be lost
+ * there. This reads the server status at a slow cadence, from a component that is always mounted.
  */
 const PRESENCE_INTERVAL_MS = 30_000;
 

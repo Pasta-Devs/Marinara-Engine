@@ -291,7 +291,7 @@ export function InlineChatCardEditor({
   useEffect(() => {
     if (!onFlushChange) return;
     onFlushChange(async () => {
-      // Any save that fails from here on keeps the drawer open, even if a later one succeeds (Dottore on #8937).
+      // Any save that fails from here on keeps the drawer open, even if a later one succeeds (#8937).
       lastSaveFailedRef.current = false;
       // Every field, so an edit still in its box is saved too; unchanged ones queue nothing.
       for (const field of CARD_FIELD_ORDER) commitField(field);

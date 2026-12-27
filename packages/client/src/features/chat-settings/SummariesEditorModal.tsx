@@ -429,7 +429,6 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
 
             {isOpen && (
               <div className="space-y-2 border-t border-[var(--border)] px-3 py-2">
-                {/* Summary textarea */}
                 <div className="space-y-1">
                   <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.summarieseditormodal.summary")}

@@ -20,13 +20,10 @@ export type BranchTreeRow<T extends BranchTreeChat> = {
 /**
  * Rows for one branch group, a parent always before its children, the chat itself first at depth 0.
  *
- * Engine-created branches record their immediate source in `metadata.branchParentChatId`, so the
- * hierarchy is already in the list payload and needs no server round trip. Three cases are real data,
- * not hypotheticals: branches made before the field existed (no parent at all), imported siblings
- * (same), and a parent that has since been deleted (points outside the group). Each one flattens into
- * a plain child of the chat rather than being dropped — a chat missing from the list would look like
- * data loss. Lineage that loops back on itself is rendered once and never re-entered, so the walk
- * cannot spin.
+ * Branches record their immediate source in `metadata.branchParentChatId`. A branch with no parent
+ * there (made before the field existed, or imported) or with a deleted one becomes a plain child of
+ * the chat: leaving it out of the list would look like data loss. Lineage that loops back on itself
+ * is rendered once and never re-entered, so the walk cannot spin.
  *
  * @param groupChats Chats sharing one `groupId`.
  * @param compareSiblings Order within one level; defaults to oldest first.
@@ -97,16 +94,13 @@ export function buildChatBranchRows<T extends BranchTreeChat>(
 }
 
 /**
- * Whether this group has a recorded parent pointer a tree can hang from. Groups without one — branch
- * sets made before lineage was recorded, or Game sessions that are siblings rather than branches —
- * keep the list's single-row behaviour, because drawing a hierarchy the data does not describe would
- * be a lie about someone's chats.
+ * Whether this group has a recorded parent pointer a tree can hang from. Groups without one (branches
+ * made before lineage was recorded, or Game sessions that are siblings) keep the list's single-row
+ * behaviour, because nothing says how they branch.
  *
- * A pointer that names a chat outside the group still counts. Importing, copying and restoring a chat
- * strip `branchParentChatId`, so a pointer with no chat behind it means the source was deleted, not
- * that lineage is unknown. Deleting a middle branch must not retire the branches below it: the
- * descendants are still branches of this group, and the builder hangs the orphan under the surviving
- * top chat.
+ * A pointer that names a chat outside the group still counts: importing, copying and restoring a chat
+ * strip `branchParentChatId`, so such a pointer means the source was deleted. The branches below it
+ * are still branches of this group, and the builder hangs the orphan under the surviving top chat.
  */
 export function hasChatBranchLineage<T extends BranchTreeChat>(groupChats: readonly T[]): boolean {
   const chats = groupChats.filter((chat): chat is T => Boolean(chat?.id));

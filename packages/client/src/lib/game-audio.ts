@@ -96,7 +96,6 @@ class GameAudioManager {
 
   constructor() {
     setAmbientAudioSession();
-    // Pre-create SFX pool
     for (let i = 0; i < SFX_POOL_SIZE; i++) {
       const el = new Audio();
       el.preload = "auto";
@@ -602,10 +601,8 @@ class GameAudioManager {
           }
 
           step++;
-          // Fade in new
           newAudio.setMuted(this.isMuted);
           newAudio.setVolume(Math.min(this.musicVolume, fadeStep * step));
-          // Fade out old
           if (oldAudio) {
             oldAudio.setMuted(this.isMuted);
             oldAudio.setVolume(Math.max(0, this.musicVolume - fadeStep * step));
@@ -797,7 +794,6 @@ class GameAudioManager {
       });
   }
 
-  /** Stop ambient sound. */
   stopAmbient(): void {
     this.currentAmbientTag = null;
     this.pendingAmbient = null;
@@ -893,7 +889,6 @@ class GameAudioManager {
     this.sfxAudioContext = null;
   }
 
-  /** Get current playback state. */
   getState() {
     return {
       musicTag: this.currentMusicTag,

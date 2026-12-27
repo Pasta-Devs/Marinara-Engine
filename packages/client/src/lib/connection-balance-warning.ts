@@ -1,4 +1,4 @@
-// When a Connection card warns about its balance. The card no longer shows the balance itself (the Connection's
+// When a Connection card warns about its balance. The card does not show the balance itself (the Connection's
 // page does); it only says when what is left is gone or nearly gone.
 import type { ConnectionBalance } from "@marinara-engine/shared";
 

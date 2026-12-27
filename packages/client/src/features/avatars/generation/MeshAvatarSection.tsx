@@ -1,4 +1,4 @@
-// A mesh avatar built from one of the owner's sprites (lane: generation).
+// A mesh avatar built from one of the owner's sprites.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMayReadImages } from "../../../hooks/use-connections";
