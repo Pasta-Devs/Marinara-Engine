@@ -102,10 +102,7 @@ import { createConnectionsStorage } from "../services/storage/connections.storag
 import { createConnectionAccountsStorage, pickLimits } from "../services/storage/connection-accounts.storage.js";
 import { readChatModelOverride } from "../services/generation/connection-resolution.js";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
-import {
-  parseStoredRulesetLive,
-  parseStoredRulesetClocks,
-} from "../services/storage/game-state.storage.js";
+import { parseStoredRulesetLive, parseStoredRulesetClocks } from "../services/storage/game-state.storage.js";
 import {
   formatOwnerSpatialBreadcrumb,
   projectGameSnapshotLocation,
