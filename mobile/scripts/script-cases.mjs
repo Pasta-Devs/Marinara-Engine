@@ -164,12 +164,12 @@ export async function runScriptCases({ api, generate, connectionId, characterId,
   const report = {};
   for (const { name, what, success, answer } of cases) {
     const started = Date.now();
-    let running = true;
-    const reply = generate({ chatId: chat.id, userMessage: `[use ${name}]` }).finally(() => (running = false));
+    let ended = 0;
+    const reply = generate({ chatId: chat.id, userMessage: `[use ${name}]` }).finally(() => (ended = Date.now()));
     // The core has to answer everything else meanwhile, a script that never ends included.
     let healthChecks = 0;
     let healthWorstMs = 0;
-    while (running) {
+    while (!ended) {
       const asked = Date.now();
       const late = new Promise((resolve) => void setTimeout(resolve, HEALTH_DEADLINE_MS).unref());
       const health = await Promise.race([api("GET", "/api/health"), late.then(() => null)]);
@@ -182,7 +182,7 @@ export async function runScriptCases({ api, generate, connectionId, characterId,
       .split("\n\n")
       .filter((block) => block.startsWith("data: {"))
       .map((block) => JSON.parse(block.slice("data: ".length)));
-    const ms = Date.now() - started;
+    const ms = ended - started;
     const result = events.find((event) => event.type === "tool_result")?.data;
     assert.ok(result, `${name}: no tool result in ${JSON.stringify(events).slice(0, 2_000)}`);
     const said = JSON.parse(result.result);
