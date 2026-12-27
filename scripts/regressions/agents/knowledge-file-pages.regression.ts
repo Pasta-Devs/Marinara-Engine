@@ -164,6 +164,32 @@ try {
       },
     },
     {
+      name: "a busy library evicts old page indexes and reloads them without embedding again",
+      run: async () => {
+        const embedder = await pages.resolveFilePageEmbedder(null as never, textSource);
+        const load = (id: string) => pages.indexFilePages({ ...notes, id }, embedder);
+        const saved = readFileSync(join(sourcesDir, ".pages", notes.id, "index.json"));
+        const files = Array.from({ length: 65 }, (_, i) => `book-${i}`);
+        for (const id of files) {
+          const folder = join(sourcesDir, ".pages", id);
+          mkdirSync(folder, { recursive: true });
+          writeFileSync(join(folder, "index.json"), saved);
+        }
+        embeddedTexts.length = 0;
+        const oldest = await load("book-0");
+        assert.ok(oldest);
+        const recent = await load("book-1");
+        for (const id of files.slice(2, 64)) await load(id);
+        assert.equal(await load("book-0"), oldest);
+        await load("book-64");
+        assert.equal(await load("book-0"), oldest);
+        const reloaded = await load("book-1");
+        assert.notEqual(reloaded, recent);
+        assert.deepEqual(reloaded, recent);
+        assert.equal(embeddedTexts.length, 0);
+      },
+    },
+    {
       name: "with a model that reads pictures, pages go as pictures and a page without text reaches the agent as one",
       run: async () => {
         if (picturesUnavailable()) return;

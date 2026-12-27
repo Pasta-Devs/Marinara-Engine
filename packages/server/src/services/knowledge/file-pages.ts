@@ -148,8 +148,10 @@ export async function removeFilePages(fileId: string): Promise<void> {
   }
 }
 
-/** Parsed indexes by file id, reused while the file on disk is unchanged (each search and status reads them). */
-const parsedIndexes = new Map<string, { stamp: string; index: PageIndex | null }>();
+// Bound both the number of small indexes and their combined size on disk. A larger file still works on demand.
+const MAX_CACHED_INDEXES = 64;
+const MAX_INDEX_BYTES = 16 * 1024 * 1024;
+const parsedIndexes = new Map<string, { stamp: string; bytes: number; index: PageIndex }>();
 
 // Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
 // (platform-web/device-files.ts), and this would take that refusal for no index and make the file searchable again.
@@ -161,12 +163,25 @@ async function readIndex(fileId: string): Promise<PageIndex | null> {
     if (!info?.isFile) return null;
     const stamp = `${info.size}:${info.mtimeMs}`;
     const cached = parsedIndexes.get(fileId);
-    if (cached?.stamp === stamp) return cached.index;
-    const parsed = JSON.parse(
-      new TextDecoder("utf-8", { ignoreBOM: true }).decode(await readFileBytes(pageFiles.pathOf(path))),
-    ) as PageIndex;
+    if (cached?.stamp === stamp) {
+      parsedIndexes.delete(fileId);
+      parsedIndexes.set(fileId, cached);
+      return cached.index;
+    }
+    const bytes = await readFileBytes(pageFiles.pathOf(path));
+    const parsed = JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)) as PageIndex;
     const index = parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
-    parsedIndexes.set(fileId, { stamp, index });
+    parsedIndexes.delete(fileId);
+    if (index && bytes.byteLength <= MAX_INDEX_BYTES) {
+      let total = bytes.byteLength;
+      for (const entry of parsedIndexes.values()) total += entry.bytes;
+      for (const [id, entry] of parsedIndexes) {
+        if (total <= MAX_INDEX_BYTES && parsedIndexes.size < MAX_CACHED_INDEXES) break;
+        parsedIndexes.delete(id);
+        total -= entry.bytes;
+      }
+      parsedIndexes.set(fileId, { stamp, bytes: bytes.byteLength, index });
+    }
     return index;
   } catch {
     return null;
