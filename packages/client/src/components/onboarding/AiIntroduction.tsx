@@ -306,7 +306,7 @@ interface PageView {
   cardWidth: number;
   /** The on-screen keyboard is up on a phone or tablet. */
   typing: boolean;
-  /** The keyboard leaves no room for the card and the field both. */
+  /** Leave room for the caret in a multiline field or when the card would cover the field. */
   hidden: boolean;
 }
 
@@ -386,6 +386,8 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
         ? document.activeElement.getBoundingClientRect()
         : null;
     const size = { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
+    // The editor keeps the caret in view while typing. A ring around a clipped textarea can point above it.
+    const editingMultiline = typing && document.activeElement instanceof HTMLTextAreaElement;
     let found = findTarget(card, state, { ...snapshot, ...page }, element);
     const away =
       !!card.place && (!found || !!found.target.away || (!!found.target.first && !isIntroductionPanel(card.place)));
@@ -393,7 +395,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
     const opening = openingSince.current !== null && performance.now() - openingSince.current < OPENING_MS;
     if (opening) found = null;
     // An editor that just opened scrolls to its own first section, so this goes on until the page has come to rest.
-    if (found && !shownRef.current.has(found.element)) {
+    if (!editingMultiline && found && !shownRef.current.has(found.element)) {
       if (stillRef.current >= STILL_FRAMES) shownRef.current.add(found.element);
       const box = found.element.getBoundingClientRect();
       const visible = visibleBox(found.element);
@@ -402,7 +404,6 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
         found = findTarget(card, state, { ...snapshot, ...page }, element);
       }
     }
-    targetRef.current = found && !found.outOfView ? found.element : null;
     const around = found && windowAround(found.element);
     const own = !found || found.outOfView ? null : found.target.window && around ? around : visibleBox(found.element);
     const others = own
@@ -419,8 +420,8 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       outOfView: found?.outOfView ?? false,
       opening,
       behindDialog: !found && isBehindDialog(),
-      rings: own ? [own, ...others] : [],
-      // With the keyboard up the card keeps off a field of one line, and off the button. A longer one starts under it (makeRoom).
+      rings: own && !editingMultiline ? [own, ...others] : [],
+      // With the keyboard up the card keeps off a field of one line, and off the button.
       spot: typing
         ? line
           ? placeIntroductionCard(stage, size, line, own, true)
@@ -431,8 +432,9 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       stage,
       cardWidth: size.width,
       typing,
-      hidden: typing && stage.height - size.height < TYPING_ROOM,
+      hidden: editingMultiline || (typing && stage.height - size.height < TYPING_ROOM),
     };
+    targetRef.current = !next.hidden && found && !found.outOfView ? found.element : null;
     const changed =
       next.target !== lastView.current.target || JSON.stringify(next) !== JSON.stringify(lastView.current);
     if (changed) {
@@ -473,8 +475,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
         const { typing, hidden } = lastView.current;
         if (!typing || hidden || !field || !element || field !== document.activeElement) return;
         const bottom = element.getBoundingClientRect().bottom + 16;
-        const long = field instanceof HTMLTextAreaElement && field.selectionStart > 200;
-        if (!long && field.getBoundingClientRect().top < bottom) bringIntoView(field, bottom);
+        if (field.getBoundingClientRect().top < bottom) bringIntoView(field, bottom);
       });
     };
     window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, makeRoom);

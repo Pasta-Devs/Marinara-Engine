@@ -653,6 +653,19 @@ test("a card that fills the screen ends above a phone's system bar", async ({ pa
   await expect.poll(bottom).toBeLessThanOrEqual(260 - 48);
 });
 
+async function setKeyboardViewport(page: Page, height: number, offsetTop: number) {
+  await page.evaluate(
+    (values) => {
+      const viewport = window.visualViewport!;
+      for (const [key, value] of Object.entries(values)) {
+        Object.defineProperty(viewport, key, { configurable: true, get: () => value });
+      }
+      viewport.dispatchEvent(new Event("resize"));
+    },
+    { height, offsetTop, pageTop: offsetTop },
+  );
+}
+
 test("with the phone's keyboard open the card stays off the field being typed in", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "a computer has no on-screen keyboard");
   await openApp(page, {
@@ -668,13 +681,7 @@ test("with the phone's keyboard open the card stays off the field being typed in
   await field.click();
   const keyboardTop = Math.round(page.viewportSize()!.height * 0.58);
   for (const height of [page.viewportSize()!.height, keyboardTop]) {
-    await page.evaluate((visible) => {
-      const viewport = window.visualViewport!;
-      for (const [key, value] of Object.entries({ height: visible, offsetTop: 0, pageTop: 0 })) {
-        Object.defineProperty(viewport, key, { configurable: true, get: () => value });
-      }
-      viewport.dispatchEvent(new Event("resize"));
-    }, height);
+    await setKeyboardViewport(page, height, 0);
   }
   await expect(page.locator("html")).toHaveAttribute("data-mari-software-keyboard-open", /.*/);
   await field.pressSequentially("Testa");
@@ -689,4 +696,74 @@ test("with the phone's keyboard open the card stays off the field being typed in
     .toBe("apart");
   await expect(field).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the iPhone keyboard meets Preview and the introduction gives multiline fields room", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-webkit", "iPhone visual viewport and home indicator");
+  const name = "Keyboard introduction " + Date.now();
+  await page.setViewportSize({ width: 402, height: 874 });
+  await openApp(page, {
+    hasCompletedOnboarding: true,
+    aiIntroduction: { status: "running", card: "write-name", choices: { character: "write" }, made: {}, trail: [] },
+  });
+  await onCard(page, "write-name");
+  await page.evaluate(async () => {
+    document.documentElement.style.setProperty("--mari-safe-area-inset-bottom", "34px");
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().openModal("create-character");
+  });
+  try {
+    await page.locator('[data-tour="character-name"]').fill(name);
+    await page.locator('[data-tour="character-create"]').click();
+    const dock = page.locator(".mari-editor-dock");
+    const dockBottom = () => dock.evaluate((node) => Math.round(node.getBoundingClientRect().bottom));
+    for (const [field, pan] of [
+      ["description", 0],
+      ["personality", 92],
+    ] as const) {
+      await onCard(page, "write-" + field);
+      const selector = '[data-mari-field="' + field + '"] textarea';
+      await ringsControl(page, selector);
+      const box = editorField(page, field);
+      const resting = await dockBottom();
+      expect(resting).toBeLessThanOrEqual(874 - 34);
+      await box.click();
+      await setKeyboardViewport(page, 470, pan);
+      await expect(page.locator("html")).toHaveAttribute("data-mari-software-keyboard-open", "");
+      await box.pressSequentially("Exploring");
+      await expect.poll(dockBottom).toBe(470 + pan);
+      await expect(page.locator('[data-component="AiIntroduction.Spotlight"]')).toHaveCount(0);
+      await expect(card(page)).toBeHidden();
+      await expect(box).toBeFocused();
+      // The textarea can be taller than the pane. Its first line, where we typed, must be clear of both bars.
+      await expect
+        .poll(() =>
+          box.evaluate((node) => {
+            const bounds = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            const top = bounds.top + node.clientTop + parseFloat(style.paddingTop) - node.scrollTop;
+            const bottom = top + parseFloat(style.lineHeight);
+            return [top, bottom].every((y) => document.elementFromPoint(bounds.left + bounds.width / 2, y) === node);
+          }),
+        )
+        .toBe(true);
+      // The hidden guide must leave Tab to the editor so it can indent the line.
+      await box.selectText();
+      await page.keyboard.press("Tab");
+      await expect(box).toHaveValue("  Exploring");
+      await expect(box).toBeFocused();
+      await box.blur();
+      await setKeyboardViewport(page, 874, 0);
+      await expect.poll(dockBottom).toBe(resting);
+      await onCard(page, "write-" + field);
+      await ringsControl(page, selector);
+      await expect(box).toHaveValue("  Exploring");
+      await press(page, "Next");
+    }
+  } finally {
+    await removeCharacter(request, name);
+  }
 });
