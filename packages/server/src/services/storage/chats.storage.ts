@@ -23,6 +23,7 @@ import {
   stringIsNonBlank,
 } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
+import { compareValues } from "../../db/file-table-rows.js";
 import {
   chats,
   messages,
@@ -2902,9 +2903,8 @@ export function createChatsStorage(db: DB) {
           .limit(max)
       ).filter((row) => !shown.has(row.id));
       if (!anchors.length) return rows;
-      return [...rows, ...anchors].sort((a, b) =>
-        a.createdAt === b.createdAt ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.createdAt < b.createdAt ? -1 : 1,
-      );
+      // The same order the query gives (createdAt, then id, both compared as the database compares them).
+      return [...rows, ...anchors].sort((a, b) => compareValues(a.createdAt, b.createdAt) || compareValues(a.id, b.id));
     },
 
     async getMessage(id: string) {

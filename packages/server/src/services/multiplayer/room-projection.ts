@@ -291,7 +291,10 @@ export function projectRoomSnapshot(input: {
   let total = bytes(snapshot);
   while (total > limit && snapshot.messages.length) {
     // Oldest first, but a notice after the latest move goes before the move itself.
-    const at = latestMove() === 0 && snapshot.messages.length > 1 ? snapshot.messages.length - 1 : 0;
+    const at =
+      snapshot.messages.length > 1 && latestMove() === 0 && !isNotice(snapshot.messages[0]!)
+        ? snapshot.messages.length - 1
+        : 0;
     const [removed] = snapshot.messages.splice(at, 1) as [MultiplayerMessage];
     total -= bytes(removed) + (snapshot.messages.length ? 1 : 0);
   }
