@@ -3530,20 +3530,23 @@ export const ChatMessage = memo(function ChatMessage({
     element.style.opacity = visible ? "1" : "0";
   };
 
-  const applyMergedCycleIndex = useCallback((index: number) => {
+  const applyMergedCycleIndex = useCallback((index: number, transition: "none" | "opacity") => {
     cycleIndexRef.current = index;
     for (const layer of Object.values(mergedLayers.current)) {
       layer.forEach((element, i) => {
-        if (element) element.style.opacity = i === index ? "1" : "0";
+        if (!element) return;
+        // Only timer ticks crossfade. A roster change may reuse the previous character's layers.
+        element.style.transitionProperty = transition;
+        element.style.opacity = i === index ? "1" : "0";
       });
     }
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     cycleIndexRef.current = 0;
-    if (isMergedGroup && cycleMergedNarratorAvatars) applyMergedCycleIndex(0);
+    if (isMergedGroup && cycleMergedNarratorAvatars) applyMergedCycleIndex(0, "none");
   }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, applyMergedCycleIndex]);
   const advanceMergedAvatar = useCallback(() => {
-    applyMergedCycleIndex((cycleIndexRef.current + 1) % mergedAvatars.length);
+    applyMergedCycleIndex((cycleIndexRef.current + 1) % mergedAvatars.length, "opacity");
   }, [applyMergedCycleIndex, mergedAvatars.length]);
 
   /** Render a stack of absolutely-positioned "Narrator" labels that crossfade via opacity. */

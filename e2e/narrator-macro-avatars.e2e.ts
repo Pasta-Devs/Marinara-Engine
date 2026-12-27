@@ -140,11 +140,13 @@ test("the visible Narrator stops cycling during a reply, then resumes @desktop-o
     await stream(true);
     await expect(page.locator('[data-message-id="__streaming__"]')).toBeVisible();
     await expectActive(1);
-    for (const style of ["panel", "circles"] as const) {
-      await page.evaluate(async (style) => {
+    const setFrame = (style: "panel" | "circles") =>
+      page.evaluate(async (style) => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setRoleplayAvatarStyle(style);
       }, style);
+    for (const style of ["panel", "circles"] as const) {
+      await setFrame(style);
       const button = row.locator(style === "panel" ? "button.rpg-avatar-panel-media" : ".mari-message-avatar button");
       await expect(button).toBeVisible();
       await expectActive(1, style === "panel");
@@ -158,18 +160,57 @@ test("the visible Narrator stops cycling during a reply, then resumes @desktop-o
       await expect(preview).toBeHidden();
     }
 
-    // Replacing a character without changing the count resets all three layers before the next tick.
-    const change = await request.patch(`/api/chats/${chat.id}/messages/${message.id}/extra?swipeIndex=0`, {
-      data: { mergedRosterCharacterIds: [first.id, third.id] },
-    });
-    expect(change.ok(), await change.text()).toBeTruthy();
-    await page.evaluate(async (id) => {
-      const { queryClient } = await import("/src/lib/query-client.ts" as string);
-      const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
-      await queryClient.refetchQueries({ queryKey: chatKeys.messages(id), exact: true });
-    }, chat.id);
-    await expect(avatars.nth(1)).toHaveAttribute("src", third.avatarUrl!);
-    await expectActive(0);
+    await setFrame("panel");
+    await expectActive(1, true);
+    const changeRoster = async (roster: (typeof first)[]) => {
+      // Finish the previous timer tick's fade, then inspect the new roster at its first DOM update.
+      const secondName = row.locator("[data-cycle-name]").nth(1);
+      await expect(secondName).toHaveCSS("transition-property", "opacity");
+      await expect(secondName).toHaveCSS("opacity", "1");
+      const change = await request.patch(`/api/chats/${chat.id}/messages/${message.id}/extra?swipeIndex=0`, {
+        data: { mergedRosterCharacterIds: roster.map((character) => character.id) },
+      });
+      expect(change.ok(), await change.text()).toBeTruthy();
+      const mounted = await row.evaluate(
+        async (element, { id, urls }) => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+          const firstFrame = new Promise((resolve) => {
+            const observer = new MutationObserver(() => {
+              const portraits = element.querySelectorAll(".rpg-avatar-panel-media img");
+              if (portraits.length !== urls.length || urls.some((url, i) => portraits[i]?.getAttribute("src") !== url))
+                return;
+              observer.disconnect();
+              const opacity = (selector: string) =>
+                Array.from(element.querySelectorAll(selector), (item) => getComputedStyle(item).opacity);
+              resolve({
+                avatars: opacity(".rpg-avatar-panel-media img"),
+                tails: opacity(".rpg-avatar-panel-tail img"),
+                borders: opacity(".rpg-avatar-panel-media > span[aria-hidden]"),
+                names: opacity("[data-cycle-name]"),
+              });
+            });
+            observer.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+          });
+          await queryClient.refetchQueries({ queryKey: chatKeys.messages(id), exact: true });
+          return firstFrame;
+        },
+        { id: chat.id, urls: roster.map((character) => character.avatarUrl) },
+      );
+      const expected = roster.map((_, index) => (index === 0 ? "1" : "0"));
+      expect.soft(mounted).toEqual({ avatars: expected, tails: expected, borders: expected, names: expected });
+    };
+    await changeRoster([first, third]);
+    await expect(row.locator(".rpg-avatar-panel-media img").nth(1)).toHaveAttribute("src", third.avatarUrl!);
+    await expectActive(0, true);
+    for (const roster of [[first, second, third], [first]]) {
+      await stream(false);
+      await expect(page.locator('[data-message-id="__streaming__"]')).toHaveCount(0);
+      await page.clock.fastForward(2_100);
+      await stream(true);
+      await expect(page.locator('[data-message-id="__streaming__"]')).toBeVisible();
+      await changeRoster(roster);
+    }
     await stream(false);
   } finally {
     await data.cleanup();
