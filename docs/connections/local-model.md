@@ -70,7 +70,7 @@ Click **Built-in model** on the **Built-in** tab after it is downloaded. Its pag
 | **Use for game scene analysis**                   | Keeps it running for Game Mode scene effects such as backgrounds, music, and weather. On by default. |
 | **Use the built-in model for all tracker agents** | Points every built-in tracker agent at this model. It does not turn the agents on.                   |
 
-If both switches are off, the model does not start on its own. It starts when you turn one on, or when a chat or job uses it. See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
+If both switches are off, the model does not start on its own. The model starts when you turn on either switch, or when a chat or job uses it. See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
 
 In Game Mode setup, **Scene effects model** can use the Built-in model. See [Game Mode: Getting Started](../game/getting-started.md).
 
@@ -116,7 +116,7 @@ Switching models is safe: Marinara never mixes vectors from two models. Vectoriz
 
 ## Install the Built-in decision model
 
-The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside the Built-in model. Nothing leaves your computer. It adds its memory use to your chat model's. To choose which one to install, see [Which built-in decision model](decision-models.md#which-built-in-decision-model).
+The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside the Built-in model. Nothing leaves your computer. The decision model needs memory in addition to what your chat model uses. To choose which one to install, see [Which built-in decision model](decision-models.md#which-built-in-decision-model).
 
 1. Click **Connections** in the top bar, then click the **Built-in** tab.
 2. Click **Built-in model**, then scroll to **Built-in model (decisions)**. On a Lite install, the decision model has this page to itself.
@@ -133,9 +133,9 @@ To switch, pick another model in the list. A model you downloaded before is mark
 Other controls on the page:
 
 - **Turn off** stops the model and keeps its files. **Turn on** starts it again.
-- **Runs on** picks the card on a computer with several NVIDIA cards. Changing it stops the model, which starts again on the new card.
+- **Runs on** picks the card on a computer with several NVIDIA cards. When you change the card, the model stops and then starts again on the new card.
 - **Starts** is **When an agent first needs it** by default, or **With Marinara**.
-- **Install from a repository** takes a decision model on Hugging Face as `owner/model-name`: an Open-Jev checkpoint, a GGUF that declares itself a decision model, or a Valen GGUF package. Add `:Q8_0` after the name to pick one size of a GGUF. Click **Check**. Marinara reads what the files say about themselves and shows the size and licenses. A repository it cannot vouch for is refused with the reason. Then click **Download and install this one**.
+- **Install from a repository** takes a decision model on Hugging Face as `owner/model-name`: an Open-Jev checkpoint, a GGUF that declares itself a decision model, or a Valen GGUF package. Add `:Q8_0` after the name to pick one size of a GGUF. Click **Check**. Marinara reads what the files say about themselves and shows the size and licenses. If Marinara cannot verify a repository, it refuses the repository and tells you why. Then click **Download and install this one**.
 - **Remove files** deletes the model and its runtime.
 - **Reinstall** appears when the installed model cannot start because its files or its runtime are missing or out of date, usually after an update. The model is marked **Needs reinstall**. Reinstalling keeps the files that are already downloaded and whole, so usually only the runtime downloads again.
 
@@ -173,7 +173,7 @@ To open them, click **Runtime settings** on the model's page, or click **Setting
 | Setting                     | Default | What it does                                                                                                   |
 | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
 | **Native tool calls**       | On      | Lets the model use tools. Professor Mari and custom agents need it on.                                         |
-| **At once**                 | Auto    | How many requests the model works on together. Each one keeps its own copy of the context in memory. **Auto** picks 2 when there is room for both, otherwise 1, and shows its pick, such as **Auto (2 now)**. You can also choose 1, 2, 3, 4, 6 or 8. |
+| **At once**                 | Auto    | How many requests the model works on together. Each request keeps its own copy of the context in memory. **Auto** picks 2 when there is room for both, otherwise 1, and shows its pick, such as **Auto (2 now)**. You can also choose 1, 2, 3, 4, 6 or 8. |
 | **Pooling type**            | None    | How the model turns text into numbers for lorebook search. Choose **Mean** for lorebook embeddings.            |
 | **Physical batch size**     | 512     | Text per lorebook embedding batch. 128 to 32768. Raise it when long entries fail. Gemma often works with 1024. |
 

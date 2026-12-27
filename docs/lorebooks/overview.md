@@ -28,13 +28,13 @@ Keyword matching works with any model and needs no setup. To match by meaning in
 12. In **Primary Keys**, type `Eldoria` and press <kbd>Enter</kbd>.
 13. In **Content**, write the text for the AI.
 
-The entry saves by itself a moment after you stop typing, and you see **Saved automatically**. Now the entry joins the prompt whenever its keyword matches. For keywords, position and timing, see [Lorebook Entries: Keys, Position, and Timing](entries.md).
+The entry saves automatically a moment after you stop typing, and you see **Saved automatically**. Now the entry joins the prompt whenever its keyword matches. For keywords, position and timing, see [Lorebook Entries: Keys, Position, and Timing](entries.md).
 
 If it did not work: check that the lorebook is active in the chat (see below), that its **Enabled** switch is on, and that the keyword appears in the last few messages. Marinara scans only as many messages as the **Scan Depth** setting says.
 
 ## Make a lorebook active in a chat
 
-A lorebook feeds the AI only when it is active in the open chat. There are three ways.
+The AI receives a lorebook's entries only when the lorebook is active in the open chat. There are three ways.
 
 | Way | Where you set it | Active in |
 | --- | --- | --- |
@@ -72,14 +72,14 @@ The **Semantic search (embeddings)** panel below the switches is covered in [Sem
 
 ## Give a lorebook a picture
 
-The picture shows in the **Lorebooks** panel, the Lorebook Library and the lorebook pickers.
+The picture appears in the **Lorebooks** panel, the Lorebook Library and the lorebook pickers.
 
 1. Open the lorebook and stay on the **Overview** tab. **Image** is the first section.
 2. Click **Upload image** and pick a file, or click **Generate with AI** to create a cover with your image generation connection. **Generate with AI** is greyed out until you set one up.
 3. Drag the square on the picture to choose the part that shows, and drag its corners to resize it. The round preview shows the result.
 4. Click **Save**.
 
-A new picture starts uncropped. To take the picture off, click **Remove**.
+A new picture starts uncropped. To remove the picture, click **Remove**.
 
 ## The Lorebook Library
 
@@ -107,7 +107,7 @@ Each row has **Copy** (duplicates the lorebook) and **Delete** buttons. They app
 
 ### Float the Lorebooks panel (computer)
 
-Click **Float Lorebooks** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Click **Float Lorebooks** in the panel's header (the picture-in-picture button), or drag the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ### Categories
 
@@ -115,11 +115,11 @@ A category is a label for your library. It does not change when the lorebook act
 
 ## Save a lorebook set
 
-A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set points to your lorebooks and does not copy them.
+A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set refers to your lorebooks and does not copy them.
 
 1. In the **Lorebooks** panel, click **New set**. The new set opens under **Lorebook Sets**.
 2. Type a name in **Set name**.
-3. Click **Choose lorebooks** and tick the lorebooks for the set. Each change saves by itself.
+3. Click **Choose lorebooks** and tick the lorebooks for the set. Each change saves automatically.
 
 To edit a set later, click it under **Lorebook Sets**. Its **Delete set** button removes the set, and its lorebooks stay in your library. A lorebook you delete leaves every set.
 

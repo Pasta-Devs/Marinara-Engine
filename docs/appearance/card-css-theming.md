@@ -49,7 +49,7 @@ If it did not work: the **Disabled**, **Exclusive** and **Chat** buttons appear 
 
 The name glows pink and the text turns soft pink in every layout. The bubble rule adds a purple gradient with a pink border. `.mari-message-bubble` exists only in the **Bubbles** layout and in roleplay, so in the default **Linear** conversation layout the bubble rule does nothing.
 
-For a test you cannot miss, use this rule. It targets the message text, which exists in every mode and layout, and turns its background bright pink.
+For a very visible test, use this rule. It targets the message text, which exists in every mode and layout, and turns its background bright pink.
 
 ```css
 [data-card-css] .mari-message-content {
@@ -120,11 +120,11 @@ Wrap rules in `@chat-mode roleplay`, `@chat-mode conversation` or `@chat-mode ga
 </style>
 ```
 
-Game mode has baseline support. In **Chat** mode, card CSS reaches the whole game surface, so `[data-card-css]` themes the game area. Game has its own layout and no message bubbles, so target broadly, such as the area background. Per-character (**Exclusive**) styling of game narration is not available yet.
+Game mode has basic support. In **Chat** mode, card CSS reaches the whole game surface, so `[data-card-css]` themes the game area. Game has its own layout and no message bubbles, so style broad parts, such as the area background. Per-character (**Exclusive**) styling of game narration is not available yet.
 
 ## What you can style
 
-Roleplay and Conversation share the same skeleton. Stick to the `mari-*` classes and `data-*` attributes below. Other classes change between versions.
+Roleplay and Conversation share the same structure. Stick to the `mari-*` classes and `data-*` attributes below. Other classes change between versions.
 
 | Selector | What it targets |
 | --- | --- |
@@ -168,7 +168,7 @@ In the Conversation **Linear** layout, a "(name) is typing..." row shows while a
 | --- | --- |
 | `[data-card-css] .mari-typing-text` | The label. |
 | `[data-card-css] .mari-typing-dots span` | The animated dots. |
-| `[data-card-css] .mari-typing-indicator` | The row. It carries the name as `data-typing-name`. |
+| `[data-card-css] .mari-typing-indicator` | The row. Its `data-typing-name` attribute holds the character's name. |
 
 ```css
 [data-card-css] .mari-typing-text {
@@ -241,15 +241,15 @@ The sanitizer strips these for security.
 | `url(https://...)` | No network requests, to prevent tracking and data leaks. Only `url(data:...)` is allowed, for inline images and fonts. |
 | `@font-face` with external URLs or `local()` | Only `data:` font sources are kept, and a rule that uses `local()` is dropped. The family name is renamed so it cannot override app fonts. |
 | `@import` | No loading external stylesheets. |
-| `:has()` selectors | They cannot probe elements outside the chat. |
+| `:has()` selectors | They could check elements outside the chat. |
 | Nested rules, `@scope` inside a rule, declarations placed directly in `@scope`, and selectors that start with `~` or `+` | Dropped, so card CSS cannot reach outside its scope. Write ordinary selectors. |
 | Square brackets, braces or a semicolon in the condition of `@media`, `@supports` or `@container`, outside quotes | The whole block is dropped, as with `@supports selector([data-grouped])`. Round brackets are fine. |
 | HTML in `content:` | Decorative text is allowed, but `<` and `>` are stripped and the text is capped at 200 characters. `attr()` and `counter()` are allowed. |
 | `position: fixed`, or a `position` that is not a plain value | `fixed` becomes `absolute`, so no full-screen overlays. A variable, a function or a keyword such as `inherit` becomes `static`. Write `static`, `relative`, `absolute` or `sticky`. |
 | `!important` | Stripped, so card CSS cannot force-override app styles. |
-| App theme tokens | Tokens such as `--primary` and `--background` are stripped, so card CSS cannot repaint the app UI. |
+| App theme tokens | Tokens such as `--primary` and `--background` are stripped, so card CSS cannot change the colors of the app UI. |
 
-Card CSS out-ranks the app's own message styles for colors, backgrounds, borders and fonts inside the chat. It cannot beat what the sanitizer strips, anything outside the chat, or styles the app applies inline or with `!important`. Your global chat font color and size in **Settings** are one example.
+Card CSS overrides the app's own message styles for colors, backgrounds, borders and fonts inside the chat. It cannot get back anything the sanitizer strips, style anything outside the chat, or override styles the app applies inline or with `!important`. Your global chat font color and size in **Settings** are one example.
 
 For a custom font, embed it with a base64 `data:` URI, or use a system font stack.
 

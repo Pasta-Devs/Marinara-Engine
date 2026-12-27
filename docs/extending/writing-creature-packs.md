@@ -1,6 +1,6 @@
 # Writing Creature Packs
 
-A **creature pack** is art for the creatures Game Mode fights. When a pack is chosen, an enemy it has art for is drawn with that art on the battle board instead of a round token. The art faces the way the enemy last moved and is drawn at the creature's own size. An enemy the pack has no art for keeps its token. See [Tactical battles and terrain](../game/combat.md#tactical-battles-and-terrain) for how it looks in play.
+A **creature pack** is a set of art for the creatures you fight in Game Mode. When you choose a pack, each enemy that the pack has art for is drawn with that art on the battle board instead of a round token. The art faces the way the enemy last moved and is drawn at the creature's own size. Enemies without art in the pack keep their tokens. See [Tactical battles and terrain](../game/combat.md#tactical-battles-and-terrain) for how it looks in play.
 
 A pack is one JSON file (`.creatures.json`). The easiest way to make one is the **Creatures** tab in Pixelforge, an outside tool that builds the file from one picture per creature. This guide describes the file itself, for anyone who builds packs another way.
 
@@ -12,7 +12,7 @@ Before you start, make or download a `.creatures.json` file. Pixelforge is a sep
 2. To load a file, choose **Import a creature pack file**. For a pack you made in Pixelforge, choose **Save to the library**.
 3. Choose **Use for fights**.
 
-One pack draws every fight. To go back to tokens, remove the chosen pack or choose **Use tokens instead**.
+The chosen pack is used for every fight. To go back to tokens, remove the chosen pack or choose **Use tokens instead**.
 
 ## The file
 
@@ -55,30 +55,30 @@ One pack draws every fight. To go back to tokens, remove the chosen pack or choo
 
 ## Sheets
 
-A sheet's `png` must be a PNG **data URL**: `data:image/png;base64,` followed by base64 and nothing else. A link to an image elsewhere is refused, and so is anything after the base64. This way a pack can only ever show its own pictures. The `width` and `height` must be the PNG's real size; the Engine reads them from the picture's header and refuses a pack whose sheets say otherwise.
+A sheet's `png` must be a PNG **data URL**: `data:image/png;base64,` followed by base64 and nothing else. A link to an image elsewhere is refused, and so is anything after the base64. This way a pack can only ever show its own pictures. The `width` and `height` must be the PNG's real size; the Engine reads the size from the picture's header and refuses a pack whose sheet sizes don't match.
 
 ## A creature
 
 | Field | What it is |
 | --- | --- |
 | `id` | The creature's id in the pack, unique. |
-| `match` | What the art is for, 1 to 16 entries. An entry is a ruleset creature, a name, or both kinds side by side. |
-| `size` | `tiny`, `small`, `medium`, `large`, `huge` or `gargantuan`. This is only how it looks; every unit still takes one square. |
+| `match` | The creatures this art applies to, 1 to 16 entries. Each entry is a ruleset creature or a name, and one list can mix both kinds. |
+| `size` | `tiny`, `small`, `medium`, `large`, `huge` or `gargantuan`. This only changes how the creature looks. Every unit still occupies one square. |
 | `w`, `h` | One frame's size in cells, 1 to 6 each. |
 | `frames` | `1` for a still creature, `3` for a walking one (step, stand, step). |
-| `variants` | Its looks, 1 to 8, each where its block starts on a sheet: `sheet` and the top-left cell `x`, `y`. |
-| `fly` | Optional, needs `creaturePackVersion` 2: its flying blocks, laid out as a walking block (three frames across, the four facings down), placed as `variants` are. One for every look, or one per look in the same order. |
+| `variants` | 1 to 8 looks (alternative appearances). Each gives where its block starts on a sheet: `sheet` and the top-left cell `x`, `y`. |
+| `fly` | Optional, needs `creaturePackVersion` 2: the blocks used for flying, laid out like a walking block (three frames across, the four facings down) and positioned the same way as `variants`. Give one block that all looks share, or one block per look in the same order. |
 
 ### Flying
 
-A creature with `fly` is drawn from its flying block, with its frames played 0, 1, 2, 1, while it is shown in the air in a fight. That means it has any of these:
+While a creature with `fly` is shown in the air during a fight, it is drawn from its flying block, and the frames play in the order 0, 1, 2, 1. A creature is shown in the air when it has any of these:
 
 - a fly speed and no walk speed
 - hovering
 - a position above the ground
-- a flight it made this turn (a step only its flight takes, such as over water)
+- a flying move this turn (a move that is only possible by flying, such as over water)
 
-Otherwise it is drawn from its look as before.
+Otherwise it is drawn from its normal look.
 
 An Experience map pack whose creature packs have flying art needs Capability API 1.352.
 
@@ -91,7 +91,7 @@ A fighter from a ruleset's bestiary is matched by its entry first, then by its n
 
 ### Sizes
 
-Frames are counted in cells, and a creature is drawn standing on the bottom of its square, centred, so a big one stands over the squares around it. These sizes look right on the 48-pixel grid:
+Frames are counted in cells, and a creature is drawn standing on the bottom of its square, centred, so a large creature overlaps the squares around it. These sizes look right on the 48-pixel grid:
 
 | Creature | Frame (`w` by `h`) |
 | --- | --- |
@@ -110,10 +110,10 @@ Each look is a **block** on its sheet. A block is `frames` frames across and 4 r
 3. right
 4. up (seen from behind)
 
-A still creature (`frames: 1`) is one column of the four facings. A walking one (`frames: 3`) has step, stand and step across each row, as in a typical walking sprite sheet. Every block must lie wholly inside its sheet; the Engine names any that reaches past the edge.
+A still creature (`frames: 1`) is one column of the four facings. A walking one (`frames: 3`) has step, stand and step across each row, as in a typical walking sprite sheet. Every block must lie wholly inside its sheet; the Engine lists any block that goes past the edge.
 
 ### Looks
 
-A creature with several looks (other clothes, colours or weapons) gives each of its fighters one. A fighter keeps the same look every time it is drawn, and two goblins in one fight can differ. All of a creature's looks are the same size.
+A creature with several looks (other clothes, colours or weapons) gives each of its fighters one of those looks. A fighter keeps the same look every time it is drawn, and two goblins in one fight can differ. All of a creature's looks are the same size.
 
 In Pixelforge's **Creatures** tab, **Add looks** beside a creature adds more pictures of the same size as its first, up to eight in all.

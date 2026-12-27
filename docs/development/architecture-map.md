@@ -27,7 +27,7 @@ Use these codes when planning moves, labeling issues, or adding a short file hea
 | `FEATURE-IMPORT` | SillyTavern and Marinara importers and migration helpers | import routes/services |
 | `TEST` | Tracked regression and browser smoke coverage, plus temporary proof tests when needed | `scripts/regressions`, `e2e`, and temporary `packages/server/src/**/__tests__/` files removed after use |
 
-Prefer making the path communicate the section. A comment like `// Section: MODE-GAME` is only useful while a file still sits in a mixed directory.
+Prefer a file path that shows which section the code belongs to. A comment like `// Section: MODE-GAME` is only useful while a file still sits in a mixed directory.
 
 ## Package boundaries
 
@@ -69,7 +69,7 @@ Current top-level shape:
 
 Important current crossovers:
 
-- `components/game` imports `components/chat` for shared visual pieces such as weather effects, the pinned image overlay, and chat toolbar and control windows. The gallery lives in Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`), and game mode feeds it through `hooks/use-chat-gallery-actions.ts`.
+- `components/game` imports `components/chat` for shared visual pieces such as weather effects, the pinned image overlay, and chat toolbar and control windows. The gallery lives in Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`), and game mode passes its images to it through `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` imports game-state and encounter state for roleplay features.
 - `hooks/use-generate.ts` touches chat state, agent state, game state, game mode state, translation state, and UI settings.
 - `lib/game-*` helpers are game-only but live beside global helpers.
@@ -114,10 +114,10 @@ These are global foundations:
 - Characters and personas: character routes, storage, schemas, and client character hooks and editors.
   - A chat's player is one card id from either library (#10015). Read it with `chatPlayerCardId(chat)`, never one of
     the two stored fields alone (`personaCharacterId` for a card played from Characters, `personaId` for a persona):
-    a card moved to the other library keeps its id in the field it was filed under, and its `library` says how it
-    reads. The server resolves it with `resolveChatUserIdentity`, clients find it in their card lists with
+    a card moved to the other library keeps its id in the field it was stored in, and its `library` says whether it is
+    treated as a character or a persona. The server resolves it with `resolveChatUserIdentity`, clients find it in their card lists with
     `findChatPlayerCard`, and lorebook links match with `lorebookLinkedToCards`. Writes send `playerCardId`, which
-    the server files by the card's library. Packages read `player` on chat records (Capability API 1.844).
+    the server stores in the field that matches the card's library. Packages read `player` on chat records (Capability API 1.844).
 - Connections and providers: connection routes, storage, shared provider constants, and `services/llm`.
 - Prompt presets, lorebooks, regex, custom tools: shared authoring and prompt-injection foundations.
 - Generation transport: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts`, and the provider registry.
@@ -266,7 +266,7 @@ packages/shared/src/
   utils/
 ```
 
-The old flat `types`, `schemas`, and `constants` layout is no longer the whole story. `packages/shared/src/features/` now hosts agents, function calls, folder packages, turn games, rulesets and combat, and the world generator. The first shared cleanup should still be type-level and incremental, not a mass file move.
+The package is no longer only the old flat `types`, `schemas`, and `constants` folders. `packages/shared/src/features/` now hosts agents, function calls, folder packages, turn games, rulesets and combat, and the world generator. The first shared cleanup should still be type-level and incremental, not a mass file move.
 
 ## Migration rules
 
