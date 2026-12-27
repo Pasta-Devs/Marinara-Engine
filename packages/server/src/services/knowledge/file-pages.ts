@@ -132,7 +132,7 @@ function isPdf(filename: string): boolean {
   return filename.toLowerCase().endsWith(".pdf");
 }
 
-/** The file as UTF-8 text, a leading byte-order mark kept as Node's reading kept it. Throws when it is missing. */
+/** The file as UTF-8 text, a leading byte-order mark kept. Throws when it is missing. */
 async function readSourceText(filename: string): Promise<string> {
   const bytes = await sources.read(filename);
   if (!bytes) throw new Error(`Knowledge source ${filename} is missing`);

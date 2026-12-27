@@ -354,7 +354,6 @@ export function RoleplayHUD({
               />
             ))}
 
-            {/* Manual tracker trigger button (mobile) */}
             {manualTrackers && onRetriggerTrackers && (
               <button
                 onClick={(e) => {
@@ -378,7 +377,6 @@ export function RoleplayHUD({
   );
 }
 
-/** Common mobile HUD button sizing – used by all four strip buttons */
 const HUD_ICON_BUTTON = getChatToolbarButtonClass({ compact: true });
 const MOBILE_HUD_BTN = cn(HUD_ICON_BUTTON, CHAT_TOOLBAR_MOBILE_OVERFLOW_HEIGHT_CLASS, "cursor-pointer select-none");
 
@@ -429,8 +427,7 @@ function DeferredHUDPanelFallback({ label }: { label: string }) {
   return <div className="px-3 py-4 text-center text-[0.625rem] text-[var(--muted-foreground)]/60">{label}</div>;
 }
 
-// Combined Player Widget — merges Persona, Chars,
-// Quests, and custom fields into a single expandable panel
+// Player: the phone widget with persona, characters, quests, inventory and custom fields
 
 function CombinedPlayerWidget({
   showPersona,
@@ -636,7 +633,6 @@ export function CustomTrackerMiniature({ fields }: { fields: CustomTrackerField[
   const [cycleIdx, setCycleIdx] = useState(0);
   const [animKey, setAnimKey] = useState(0);
 
-  // Cycle through fields every 3 seconds
   useEffect(() => {
     if (reduceAmbientEffects || fields.length <= 1) return;
     return startDecorativeInterval(() => {
@@ -696,9 +692,7 @@ export function QuestsMiniature({ quests }: { quests: QuestProgress[] }) {
   );
 }
 
-// Uniform World-State Widgets
-
-// Combined World-State Widget (icon strip + popover, phones)
+// World State: the phone widget and its miniature
 
 interface WorldTrackerValues {
   location: string;
@@ -868,7 +862,6 @@ export function WorldStateMiniature({ display, full = false }: { display: WorldT
     <MapPin size="0.875rem" className="shrink-0 max-md:h-3.5 max-md:w-3.5" />
   ) : (
     <>
-      {/* Location pin */}
       <span
         className="inline-flex shrink-0"
         title={location ? t("ui.chat.worldstateminiature.location", { value: location }) : undefined}
@@ -876,7 +869,6 @@ export function WorldStateMiniature({ display, full = false }: { display: WorldT
         <MapPin size="0.9375rem" className="shrink-0 drop-shadow-sm" />
       </span>
 
-      {/* Mini calendar with day number */}
       <span
         className="inline-flex shrink-0"
         title={date ? t("ui.chat.worldstateminiature.date", { value: date }) : undefined}
@@ -898,7 +890,6 @@ export function WorldStateMiniature({ display, full = false }: { display: WorldT
         />
       </span>
 
-      {/* Weather emoji */}
       <span
         className={cn("text-sm leading-none shrink-0 drop-shadow-sm [text-shadow:0_0_8px_currentColor]", weatherColor)}
         title={weather ? t("ui.chat.worldstateminiature.weather", { value: weather }) : undefined}

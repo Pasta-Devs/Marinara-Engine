@@ -33,7 +33,7 @@ const LIBRARIES = {
     leaveSaveKey: "characterDetailId",
     keptYourEdits: "ui.characters.charactereditor.changedElsewhereKeptYourEdits",
     useTheNewVersion: "ui.characters.charactereditor.useTheNewVersion",
-    // Revert during a running write is the persona's rule only (each library keeps its own rule).
+    // A character may be reverted while a write runs; a persona may not.
     revertWhileWriting: true,
   },
   persona: {

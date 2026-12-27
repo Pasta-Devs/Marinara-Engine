@@ -733,7 +733,6 @@ export function ConversationInput({
       return;
     }
 
-    // Slash command check
     const matched = matchSlashCommand(raw, {
       mode: "conversation",
       availableCapabilityIds,
@@ -1461,7 +1460,6 @@ export function ConversationInput({
         }, 300);
       }
 
-      // Slash completions
       if (formatted.startsWith("/")) {
         const results = buildConversationSlashCompletions(
           formatted,
@@ -1830,7 +1828,6 @@ export function ConversationInput({
 
   return (
     <div className="mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3">
-      {/* Slash command autocomplete */}
       {completions.length > 0 && (
         <SlashCommandPopover
           items={completions.map((cmd) => ({
@@ -1857,7 +1854,6 @@ export function ConversationInput({
         />
       )}
 
-      {/* @mention autocomplete */}
       {mentionCompletions.length > 0 && (
         <div
           data-chat-input-popup="mentions"
@@ -1882,7 +1878,6 @@ export function ConversationInput({
         </div>
       )}
 
-      {/* :emoji: autocomplete */}
       {emojiCompletions.length > 0 && (
         <div
           data-chat-input-popup="emoji-completions"
@@ -1957,7 +1952,6 @@ export function ConversationInput({
         <MessageReplyPreview reply={replyDraft} onCancel={() => activeChatId && setReplyDraft(activeChatId, null)} />
       )}
 
-      {/* Input bar */}
       <div
         ref={inputBarRef}
         data-chat-resource-drop-exclude
@@ -1983,7 +1977,6 @@ export function ConversationInput({
           className: isProfessorMariChat ? "mari-professor-composer" : undefined,
         })}
       >
-        {/* Attach button */}
         <ComposerMenu
           fileInputRef={fileInputRef}
           mode="conversation"
@@ -2005,8 +1998,6 @@ export function ConversationInput({
         <div className="flex shrink-0 sm:hidden">
           <QuickSwitcherMobile contextBudget={showContextUsage ? contextBudget : null} />
         </div>
-
-        {/* Textarea */}
 
         <textarea
           ref={textareaRef}

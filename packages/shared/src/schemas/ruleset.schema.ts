@@ -16938,9 +16938,9 @@ const combatSymbolsSchema = z
   .strict();
 
 /** Optional, and absent rather than empty, for the same reason as `catalogs`: a ruleset that says
- *  nothing about combat has no fights of its own. A ruleset may carry
- *  both `combat` and `battle`; the bridge simply never runs for one whose fights follow its own
- *  rules, so an author can keep the older block for an Engine that lacks this one. */
+ *  nothing about combat fights by the Engine's own model, with the numbers `battle` lends it. A ruleset
+ *  may carry both `combat` and `battle`; the bridge simply never runs for one whose fights follow its
+ *  own rules, so an author can keep the older block for an Engine that lacks this one. */
 const combatObjectSchema = z
   .object({
     /** The closed registry of combat kinds. Adding one is an Engine PR with regressions.

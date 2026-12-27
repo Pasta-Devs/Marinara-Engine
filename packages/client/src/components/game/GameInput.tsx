@@ -243,7 +243,6 @@ export function GameInput({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [addressMenuOpen]);
 
-  /** Update text state and persist draft */
   const updateText = useCallback(
     (value: string) => {
       draftRevision.current++;
@@ -254,7 +253,6 @@ export function GameInput({
     [quoteFormat, storageKey],
   );
 
-  /** Clear the persisted draft */
   const clearDraft = useCallback(() => {
     clearGameInputDraft(storageKey);
   }, [storageKey]);
@@ -497,7 +495,6 @@ export function GameInput({
         />
       ) : null}
 
-      {/* Dice picker */}
       {showDice && (
         <div
           data-chat-input-popup="dice"
@@ -552,7 +549,6 @@ export function GameInput({
         </div>
       )}
 
-      {/* Attachment previews */}
       {attachments.length > 0 && (
         <div className="flex flex-wrap gap-1.5 border-b border-foreground/10 px-4 py-2">
           {attachments.map((att, i) => (
@@ -619,7 +615,6 @@ export function GameInput({
         </div>
       )}
 
-      {/* Main input */}
       <div
         ref={inputBarRef}
         className={getChatInputShellClass({
