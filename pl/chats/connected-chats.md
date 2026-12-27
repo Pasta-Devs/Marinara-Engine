@@ -67,8 +67,8 @@ Czat Conversation to wtedy wiadomości tekstowe między tobą a postaciami z fab
 
 - Roleplay dostaje to, co przekazuje Conversation, jako wiadomości tekstowe, o których postacie wiedzą, a nie jako notatki poza fabułą.
 - Roleplay nie oferuje swoim postaciom tagu `<ooc>`.
-- Wiadomość prywatna z Roleplay, narratora albo twoja przez `/dm`, wiąże oba czaty na jakiś czas. Trwa to do 8 rund, a runda to twoja wiadomość i odpowiedzi na nią. Gdy czat przekaże coś poleceniem `[influence]` albo znów napiszesz w Roleplay, kończy się to po 2 kolejnych rundach. Każde następne `[influence]` daje znów 2 rundy, ale nigdy więcej niż 8 łącznie. Następna wiadomość prywatna zaczyna to od nowa.
-- W tym czasie postacie z czatu Conversation kierują się czasem fabuły: godziną i datą z trackera World State w Roleplay albo tym, co pokazują jego ostatnie wiadomości. Prawdziwy zegar i dzisiejsze harmonogramy postaci nie trafiają do promptu. Postać, która według harmonogramu jest zajęta lub offline, odpowiada na twoją wiadomość bez czekania. Status, który ustawisz samodzielnie, nadal się liczy. Potem zegar i harmonogramy wracają. Godziny wiadomości w czacie, obecność i wiadomości autonomiczne zawsze pozostają w czasie rzeczywistym.
+- Wiadomość prywatna z Roleplay, wysłana przez narratora albo przez ciebie poleceniem `/dm`, tymczasowo wiąże oba czaty. Pozostają związane przez maksymalnie 8 rund, a runda to twoja wiadomość i odpowiedzi na nią. Gdy czat przekaże coś poleceniem `[influence]` albo znów napiszesz w Roleplay, czaty pozostają związane jeszcze przez 2 rundy. Każde następne `[influence]` ponownie ustawia liczbę pozostałych rund na 2, ale łączna liczba nigdy nie przekracza 8. Następna wiadomość prywatna wiąże czaty na nowo.
+- W tym czasie postacie z czatu Conversation kierują się czasem fabuły: godziną i datą z trackera World State w Roleplay albo tym, co pokazują jego ostatnie wiadomości. Prawdziwy zegar i dzisiejsze harmonogramy postaci nie trafiają do promptu. Postać, która według harmonogramu jest zajęta lub offline, odpowiada na twoją wiadomość bez czekania. Status, który ustawisz samodzielnie, nadal się liczy. Gdy powiązanie ustaje, prompt znów używa rzeczywistego czasu i harmonogramów. Godziny wiadomości w czacie, obecność i wiadomości autonomiczne zawsze pozostają w czasie rzeczywistym.
 - Zegar obok imienia postaci u góry czatu Conversation pokazuje, że przy twojej następnej wiadomości obowiązuje czas fabuły. Wybierz imię, aby zobaczyć, która jest tam godzina i przez ile jeszcze rund to potrwa.
 - Wiadomości tekstowe, które wymieniacie w tym czasie, dołączają do historii Roleplay przy twojej następnej turze tam, jako karta **Texts with**. To, o czym rozmawiacie potem, zostaje w czacie Conversation. Zobacz [Wiadomości tekstowe dołączają do fabuły](#texts-join-the-story).
 - Postacie z czatu Conversation dowiadują się, że ich wiadomości tekstowe są częścią fabuły, i są zachęcane, żeby przekazywać poleceniem `[influence]` to, co jest w niej ważne.
@@ -78,7 +78,7 @@ Czat prywatny, który otworzył Roleplay (zobacz [Pisanie do postaci z fabuły](
 <a id="what-the-other-chat-knows"></a>
 ## Co wie drugi czat
 
-Połączony czat Conversation albo czat prywatny otwarty z Roleplay czyta przed każdą odpowiedzią ostatnie 20 wiadomości z Roleplay. Czyta je jako zdarzenia: tekst narratora z osadzonymi w nim wiadomościami tekstowymi, które narrator wysłał, oraz wiersze w rodzaju "Ylli texted Raven privately" dla kart. Narracja fabuły dociera do każdego takiego czatu. Wiadomość tekstowa, odpowiedź albo coś przekazanego dociera tylko do czatu, w którym jedna z jego postaci to wysłała lub dostała, więc prywatna wiadomość do Raven nigdy nie pojawi się w czacie grupowym, w którym Raven nie ma. **Peek Prompt** pokazuje ten sam tekst, który dostaje odpowiedź.
+Połączony czat Conversation albo czat prywatny otwarty z Roleplay czyta przed każdą odpowiedzią ostatnie 20 wiadomości z Roleplay. Marinara przedstawia je jako zdarzenia: tekst narratora z osadzonymi w nim wiadomościami tekstowymi, które narrator wysłał, oraz wiersze w rodzaju "Ylli texted Raven privately" dla kart. Narracja fabuły dociera do każdego takiego czatu. Wiadomość tekstowa, odpowiedź albo coś przekazanego dociera tylko do czatu, w którym jedna z jego postaci to wysłała lub dostała, więc prywatna wiadomość do Raven nigdy nie pojawi się w czacie grupowym, w którym Raven nie ma. **Peek Prompt** pokazuje ten sam tekst, który jest używany przy tworzeniu odpowiedzi.
 
 <a id="story-details"></a>
 ### Szczegóły fabuły
@@ -103,7 +103,7 @@ W czacie Conversation nie uruchamia się żaden tracker. Nie wymaga to dodatkowe
 
 Czat Conversation może też wiedzieć o innych czatach swoich postaci bez żadnego połączenia. **Cross-Chat Awareness** to przełącznik w sekcji **Connected Chats** czatu Conversation. Jego opis brzmi "Characters know what happens in their other chats". Kiedy postać występuje w kilku czatach Conversation, potrafi pamiętać to, co wydarzyło się w pozostałych, i o tym wspominać. Marinara dobiera te czaty po wspólnej postaci, a nie po wspólnym użytkowniku. Przełącznik jest domyślnie włączony.
 
-W prompcie każdy wiersz z innego czatu podaje, kto mówił. Odpowiedź w czacie grupowym w trybie Merged jest dzielona na jeden wiersz na postać, karta **From** z Roleplay jest odczytywana jako to, co powiedziała fabuła, a to, co odpowiedź przekazała poleceniem `[influence]`, jako przekazane. Wiadomości ukryte przed postacią pozostają przed nią ukryte także w jej pozostałych czatach.
+W prompcie każdy wiersz z innego czatu podaje, kto mówił. Odpowiedź w czacie grupowym w trybie Merged jest dzielona na jeden wiersz na postać, karta **From** z Roleplay jest odczytywana jako treść narracji, a informacje przekazane w odpowiedzi poleceniem `[influence]` są oznaczone jako przekazane. Wiadomości ukryte przed postacią pozostają przed nią ukryte także w jej pozostałych czatach.
 
 <a id="passing-information-across-the-link"></a>
 
@@ -113,7 +113,7 @@ Postacie zapisują te polecenia w swoich wiadomościach, a Marinara usuwa je z t
 
 | Polecenie | Co robi |
 | --- | --- |
-| `[influence]` | Jednorazowa wskazówka z czatu Conversation dla połączonego czatu fabularnego albo z czatu prywatnego dla Roleplay, który go otworzył. Wykorzystuje ją najbliższa odpowiedź fabuły. Roleplay zachowuje ją w historii tej odpowiedzi, więc późniejsze tury nadal ją znają, a gdy połączenie jest częścią fabuły, wiedzą też, czy pochodzi z prywatnych wiadomości tekstowych, czy z czatu grupowego. Jeśli wygenerujesz tę odpowiedź ponownie, użyje jej znowu, a jeśli odpowiedź się nie uda, dostanie ją następna. Game używa jej raz, gdy zaczyna się następna odpowiedź. |
+| `[influence]` | Jednorazowa wskazówka z czatu Conversation dla połączonego czatu fabularnego albo z czatu prywatnego dla Roleplay, który go otworzył. Wykorzystuje ją najbliższa odpowiedź fabuły. Roleplay zachowuje ją w historii tej odpowiedzi, więc jest dostępna także w późniejszych turach. Gdy połączenie jest częścią fabuły, historia zapisuje też, czy wskazówka pochodzi z prywatnych wiadomości tekstowych, czy z czatu grupowego. Jeśli wygenerujesz tę odpowiedź ponownie, użyje jej znowu, a jeśli odpowiedź się nie uda, dostanie ją następna. Game używa jej raz, gdy zaczyna się następna odpowiedź. |
 | `[note]` | Zapisuje trwały fakt z czatu Conversation lub z czatu prywatnego w czacie fabularnym. Zostaje w prompcie czatu fabularnego w każdej turze, dopóki go nie usuniesz. |
 | `<ooc>` | Pozwala postaci z czatu Roleplay wyjść z fabuły i odpowiedzieć w połączonym czacie Conversation. Marinara publikuje tam ten tekst. |
 
@@ -124,11 +124,11 @@ Fakty zapisane poleceniem `[note]` pojawiają się w sekcji **Conversation Notes
 <a id="texts-join-the-story"></a>
 ### Wiadomości tekstowe dołączają do fabuły
 
-Gdy połączenie jest częścią fabuły, oraz w każdym czacie prywatnym otwartym przez Roleplay, wiadomości tekstowe po wiadomości prywatnej wydarzyły się w tej fabule, [dopóki oba czaty są ze sobą związane](#when-the-link-is-part-of-the-story). Twoja następna tura w Roleplay najpierw dodaje nowe do jego historii:
+Gdy połączenie jest częścią fabuły, oraz w każdym czacie prywatnym otwartym przez Roleplay, wiadomości tekstowe po wiadomości prywatnej są traktowane jako zdarzenia w tej fabule, [dopóki oba czaty są ze sobą związane](#when-the-link-is-part-of-the-story). Twoja następna tura w Roleplay najpierw dodaje nowe wiadomości do jego historii:
 
 - Każdy czat dostaje jedną kartę nad twoją wiadomością: **Texts with Raven**, **Private texts with Raven** dla czatu prywatnego albo **Texts in** i nazwę czatu dla grupy. Wiadomości tekstowe czekające w kilku czatach docierają wszystkie naraz. Narrator czyta wiadomości tekstowe słowo w słowo, a streszczenia i wspomnienia uwzględniają je jak resztę fabuły. Nie wymaga to dodatkowego zapytania do modelu.
 - Karta zawiera najnowsze 20 wiadomości od ostatniej tury i podaje, ile wcześniejszych pominęła. Długie wiadomości są skracane.
-- Inne rozmowy zostają w swoim czacie. Gdy postać przekaże coś z nich poleceniem `[influence]`, razem z tym idą twoja wiadomość i odpowiedzi na nią, i nic więcej. Działa to także wtedy, gdy między twoją wiadomością a tą odpowiedzią była twoja tura w Roleplay.
+- Inne wiadomości nie są dodawane do fabuły. Gdy postać przekaże coś z nich poleceniem `[influence]`, dodawane są też twoja wiadomość i odpowiedzi na nią, i nic więcej. Działa to także wtedy, gdy między twoją wiadomością a tą odpowiedzią była twoja tura w Roleplay.
 - Za pierwszym razem dodawane są tylko wiadomości tekstowe nowsze niż ostatnia odpowiedź Roleplay, żeby stary czat nie zapełnił fabuły.
 - Wiadomości tekstowe, które fabuła już pokazuje, nie są dodawane ponownie: wiadomość prywatna wysłana przez narratora, wiadomość wysłana przez `/dm` i odpowiedź na nią na karcie **Text from**. Wiadomości ukryte przed AI albo przed jedną z postaci Roleplay nie są dodawane.
 - Karta zachowuje wiadomości tekstowe takimi, jakie były. Późniejsza edycja lub usunięcie wiadomości w czacie jej nie zmienia. Możesz usunąć kartę, a te wiadomości tekstowe nie wrócą.
@@ -139,7 +139,7 @@ Połączenie używane do rozmów poza fabułą nie dodaje do fabuły żadnych wi
 <a id="seeing-what-crossed-the-link"></a>
 ### Co przeszło przez połączenie
 
-Karty pokazują, co przeszło z jednego czatu do drugiego. Każda ma przycisk **Open chat** (otwórz czat) prowadzący do drugiego czatu, a długi tekst ma **Show all** (pokaż wszystko). Gdy drugi czat zostanie usunięty, karta zostaje jako zapis, bez przycisku.
+Karty pokazują, co wysłano z jednego czatu do drugiego. Każda ma przycisk **Open chat** (otwórz czat) prowadzący do drugiego czatu, a długi tekst ma **Show all** (pokaż wszystko). Gdy drugi czat zostanie usunięty, karta zostaje jako zapis, bez przycisku.
 
 - **Text from Raven** w odpowiedzi Roleplay: wiadomość prywatna wysłana przez narratora, z obrazkiem Raven, pokazana tam, gdzie napisano ją w fabule. Dla grupy zawiera nazwę czatu (**Text from Raven in GalChat**), a dla czatu prywatnego brzmi **Private text from Raven**.
 - **From** i nazwa Roleplay nad wiadomością prywatną w czacie Conversation: wiadomość z Roleplay, na którą odpowiada ta wiadomość prywatna.
@@ -147,7 +147,7 @@ Karty pokazują, co przeszło z jednego czatu do drugiego. Każda ma przycisk **
 - **You texted Raven** w Roleplay, z którego ją wysłano: wiadomość tekstowa wysłana z fabuły przez **Text a character** lub `/dm`. Dla czatu prywatnego jest tam **privately**, w przeciwnym razie nazwa czatu, do którego trafiła.
 - **Text from Raven** w Roleplay po twojej wiadomości: pierwsza odpowiedź Raven na nią, zatytułowana w ten sam sposób. Ponowne wygenerowanie tej odpowiedzi aktualizuje kartę.
 - **Texted from** i nazwa Roleplay nad tą wiadomością tekstową w czacie Conversation: skąd ją wysłano, z **Open chat**, żeby tam wrócić.
-- **From your texts with Raven** w Roleplay zaraz po ostatniej odpowiedzi narratora: to, co przekazał czat Conversation. Czat grupowy w trybie Merged jest wymieniony zamiast postaci, która odpowiedziała. Karta pojawia się, gdy tylko coś zostanie wysłane. Twoja następna odpowiedź Roleplay jej używa.
+- **From your texts with Raven** w Roleplay zaraz po ostatniej odpowiedzi narratora: to, co przekazał czat Conversation. Czat grupowy w trybie Merged jest wymieniony zamiast postaci, która odpowiedziała. Karta pojawia się, gdy tylko czat Conversation przekaże informacje. Twoja następna odpowiedź Roleplay jej używa.
 - **Texts with Raven** w Roleplay nad twoją wiadomością: nowe wiadomości tekstowe z tego czatu. Zobacz [Wiadomości tekstowe dołączają do fabuły](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>
@@ -162,8 +162,8 @@ W przypadku każdej innej wiadomości:
 - Wiadomość trafia do tego czatu jako twoja, pod kartą **From** z nazwą Roleplay i miejscem, w którym jest fabuła.
 - Postać odpowiada od razu, nawet jeśli jej harmonogram mówi, że jest zajęta lub offline. Fabuła ma własny czas, więc odpowiedź pomija harmonogram postaci w czasie rzeczywistym i status, który on ustawia. Jeśli ustawisz postać na **Offline** poleceniem `/status`, też odpowie, jakby zajrzała do telefonu. W grupowym czacie Conversation odpowiada postać, którą wybrano: `@Name` kieruje grupę na nią. Na wiadomość do **Everyone in the linked chat** odpowiadają te postacie co zwykle.
 - Roleplay nie odpowiada. Pokazuje kartę **You texted**, a narrator czyta wiadomość w swojej następnej turze.
-- Pierwsza odpowiedź postaci wraca do Roleplay jako karta **Text from**. Dopóki nie wróci, narrator słyszy przez dwie następne odpowiedzi, że postać jeszcze nie odpowiedziała, żeby nie pisał jej odpowiedzi sam.
-- Czat prywatny czyta ostatnie wiadomości i scenę Roleplay tak jak połączony czat Conversation. Jego postacie mogą przekazywać rzeczy z powrotem do tego Roleplay poleceniami `[influence]` i `[note]`, i tylko do niego, z tymi samymi kartami co w połączonym czacie. Późniejsze wiadomości tekstowe stamtąd dołączają do fabuły przy twojej następnej turze.
+- Pierwsza odpowiedź postaci pojawia się w Roleplay jako karta **Text from**. Zanim się pojawi, narrator otrzymuje przy tworzeniu swoich dwóch następnych odpowiedzi informację, że postać jeszcze nie odpowiedziała, żeby nie napisał jej odpowiedzi sam.
+- Czat prywatny czyta ostatnie wiadomości i scenę Roleplay tak jak połączony czat Conversation. Jego postacie mogą przekazywać informacje z powrotem do tego Roleplay poleceniami `[influence]` i `[note]`, i tylko do niego, z tymi samymi kartami co w połączonym czacie. Późniejsze wiadomości tekstowe stamtąd dołączają do fabuły przy twojej następnej turze.
 - Usunięcie karty **You texted** usuwa wiadomość w czacie, a usunięcie wiadomości usuwa kartę. Odpowiedź postaci i karta **From** zostają, ale karta **Text from** tej odpowiedzi też znika. Usunięcie odpowiedzi usuwa jej kartę **Text from**; usunięcie tej karty zostawia odpowiedź.
 
 ```text
@@ -187,7 +187,7 @@ Gdy połączenie istnieje, w obu czatach pojawia się przycisk **Connected chat*
 - **Allow Noodle references** (zezwolenie na odwołania do Noodle): pozwala osi czasu Noodle pobierać ostatnie wiadomości z tego czatu. Domyślnie jest wyłączony i pojawia się tylko wtedy, gdy zainstalowano Noodle.
 - **Allow character DMs** (zezwolenie na wiadomości prywatne od postaci, w trybie Roleplay): pozwala postaci z czatu Roleplay rozpocząć z tobą, prosto z fabuły, nowy czat Conversation na wiadomości prywatne. Domyślnie jest wyłączony i działa nawet bez połączenia. Jeśli Roleplay jest połączony z czatem Conversation, który jest częścią fabuły, i postać w nim jest, wiadomość trafia tam zamiast tego. Pozostałe postacie piszą do ciebie na czacie prywatnym. Nad wiadomością karta **From** z nazwą Roleplay pokazuje wiadomość z Roleplay, na którą ona odpowiada. Postać czyta tę kartę jako kontekst z fabuły, a nie jako coś, co napisano w wiadomości prywatnej. Odpowiedź Roleplay pokazuje kartę **Text from** tam, gdzie wysłano wiadomość prywatną, a narrator pamięta o niej w kolejnych turach. Narrator może też wysłać wiadomość prywatną do czatu prywatnego z tą postacią zamiast do połączonego.
 
-Gdy odpowiadasz na wiadomość prywatną postaci, czat Conversation dowiaduje się, że to pisanie wiadomości tekstowych i że spotkanie z tą postacią osobiście toczy się dalej w Roleplay. Przekazuje to, co z tych wiadomości wynika, poleceniem `[influence]`, gdy to polecenie jest włączone, zamiast zaczynać scenę przez `[scene]`. Plany z innymi postaciami w tym samym czacie nadal mogą zacząć scenę.
+Gdy odpowiadasz na wiadomość prywatną postaci, czat Conversation dowiaduje się, że to pisanie wiadomości tekstowych i że spotkanie z tą postacią osobiście toczy się dalej w Roleplay. Postać przekazuje to, co z tych wiadomości wynika, poleceniem `[influence]`, gdy to polecenie jest włączone, zamiast zaczynać scenę przez `[scene]`. Plany z innymi postaciami w tym samym czacie nadal mogą zacząć scenę.
 
 ## Powiązane przewodniki
 

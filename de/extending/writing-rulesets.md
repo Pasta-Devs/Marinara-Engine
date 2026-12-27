@@ -1,6 +1,6 @@
 # Regelsätze für Game Mode schreiben
 
-Ein Regelsatz erklärt Game Mode, wie ein Tischrollenspiel funktioniert: welche Würfel eine Probe wirft, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden und was eine Rast wiederherstellt. Schreib einen, um dein eigenes System in Game Mode zu bringen und es zu teilen. Wenn du mit einem fremden Regelsatz spielen möchtest, siehe [Mit einem Regelsatz spielen](../game/rulesets.md).
+Ein Regelsatz erklärt Game Mode, wie ein Tischrollenspiel funktioniert: welche Würfel bei einer Probe geworfen werden, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden und was eine Rast wiederherstellt. Schreib einen, um dein eigenes System in Game Mode zu bringen und es zu teilen. Wenn du mit einem fremden Regelsatz spielen möchtest, siehe [Mit einem Regelsatz spielen](../game/rulesets.md).
 
 Ein Regelsatz besteht aus einer JSON-Datei. Sie enthält Daten, keinen Code. Nichts darin wird ausgeführt, und der Import kann deinem Computer nicht schaden. Lies vor dem Import einer fremden Datei den Text für den Game Master, denn er wird in jedem Spiel mit diesem Regelsatz an das Modell gesendet.
 
@@ -71,7 +71,7 @@ Game Mode löst einen Kampf entweder nach den eigenen Kampfregeln von Marinara o
 | `catalogs` | Optional. Fertige Einträge im Bogeneditor, damit Spieler lange Listen nicht von Hand eingeben müssen. |
 | `items` | Optional. Die Begriffe, in denen deine Gegenstände geschrieben sind: Kategorien, Seltenheiten, Werte, Trageplätze, Geld. |
 | `battle` | Optional. Was ein Kampf vom Bogen lesen und danach zurückschreiben darf. |
-| `combat` | Optional. Wie deine eigenen Regeln einen Kampf auflösen und was der Kampfbildschirm anschließend ausspielt. |
+| `combat` | Optional. Wie deine eigenen Regeln einen Kampf auflösen und was der Kampfbildschirm anschließend anzeigt. |
 | `layers` | Optional. Varianten deines Regelsatzes, die ein Spieler bei der Spielerstellung einschaltet. |
 
 [Charakterbögen im Regelsatz](ruleset-sheets.md) erklärt `sheet`, `party`, `clocks`, `rests`, `gm` und `gmReference`. Die anderen Schlüssel haben jeweils eine eigene Seite (siehe [Referenzseiten](#reference-pages)).
@@ -138,7 +138,7 @@ Schick die JSON-Datei an einen Freund. Er importiert sie genauso wie du.
 
 ### Als Paketdatei
 
-Ein Regelsatz, der für eine einzelne Datei zu groß ist und Kataloge in eigenen Dateien hat, reist als eine einfache JSON-Datei namens `<name>.ruleset.json`. Sie enthält das Paketmanifest und die Dokumente des Regelsatzes, jedes als Base64 gespeichert (eine Art, eine Datei als reinen Text zu schreiben):
+Ein Regelsatz, der für eine einzelne Datei zu groß ist und Kataloge in eigenen Dateien hat, wird als einfache JSON-Datei mit dem Namen `<name>.ruleset.json` geteilt. Sie enthält das Paketmanifest und die Dokumente des Regelsatzes, jedes als Base64 gespeichert (eine Art, eine Datei als reinen Text zu schreiben):
 
 ```json
 {
@@ -153,9 +153,9 @@ Ein Regelsatz, der für eine einzelne Datei zu groß ist und Kataloge in eigenen
 }
 ```
 
-Das Manifest führt `ruleset.json`, jedes `catalogs/<id>.json` und jede Übersetzung in `locales/<language>.json` in `contributions.assets.paths` und in `files` auf, jeweils mit Größe und sha256 (einem Fingerabdruck der Datei). Ein Regelsatz-Editor wie Pixelforge erstellt eine solche Datei. **Import agents** → **Game Mode ruleset** nimmt die Datei an und zeigt dieselbe Prüfung wie für eine Regelsatzdatei, mit jedem Katalog und der Zahl seiner Einträge. Ein Sprachpaket (eine Übersetzung in einer eigenen Datei) wird zusammen mit seiner `.ruleset.json`-Datei im selben Import ausgewählt. Verwendet wird nur das Paket in Marinaras aktueller Sprache oder in der übergeordneten Sprachvariante (`pt` für `pt-BR`).
+Das Manifest führt `ruleset.json`, jedes `catalogs/<id>.json` und jede Übersetzung in `locales/<language>.json` in `contributions.assets.paths` und in `files` auf, jeweils mit Größe und sha256 (einem Fingerabdruck der Datei). Ein Regelsatz-Editor wie Pixelforge erstellt eine solche Datei. **Agenten importieren** → **Game Mode ruleset** nimmt die Datei an und zeigt dieselbe Prüfung wie für eine Regelsatzdatei, mit jedem Katalog und der Zahl seiner Einträge. Ein Sprachpaket (eine Übersetzung in einer eigenen Datei) wird zusammen mit seiner `.ruleset.json`-Datei im selben Import ausgewählt. Verwendet wird nur das Paket in Marinaras aktueller Sprache oder in der übergeordneten Sprachvariante (`pt` für `pt-BR`).
 
-Die Datei wird als Daten gelesen und nie als Paket installiert. Nichts darin ist komprimiert, sie enthält also nie mehr als ihre eigene Größe. Grenzen:
+Die Datei wird als Daten gelesen und nie als Paket installiert. Nichts darin ist komprimiert, daher ist ihr Inhalt nie größer als die Datei selbst. Grenzen:
 
 - Sie wird wie eine Regelsatzdatei als `local/<its id>` abgelegt.
 - Sie ist höchstens 132 MB groß und hat höchstens 12 Katalogdateien zu je 2 MB und 40 Übersetzungen zu je 8 MB (siehe [Übersetzungen](ruleset-layers-and-translations.md#translations)).
@@ -168,7 +168,7 @@ Sie wird mit Begründung abgelehnt, wenn:
 - ihr Manifest mehr verlangt, als ein Regelsatz braucht (Code, Berechtigungen oder andere Beiträge)
 - eine Datei nicht die ist, die das Manifest aufführt
 - ein `$comment` länger als 2.000 Zeichen ist oder `$schema` etwas anderes als das eigene Schema der Engine nennt
-- sich der Regelsatz oder ein Katalog nicht lesen lässt
+- der Regelsatz oder ein Katalog die Validierung nicht besteht
 
 ### Aus einem GitHub-Repository
 

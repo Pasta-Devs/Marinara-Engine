@@ -18,7 +18,7 @@ Avant de commencer : il te faut un modèle d'image. Si ce n'est pas encore fait,
 
 La **Gallery** contient les images et vidéos d'un chat. C'est une section de **Chat Settings** (réglages du chat). Sur ordinateur, tu peux en faire une fenêtre séparée (voir [Ouvrir une section dans sa propre fenêtre](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Son bouton **Background** (arrière-plan) crée le décor de la scène actuelle.
 
-En Roleplay, le bouton **Background** apparaît dès que l'agent **Illustrator** est installé. Tu n'as pas besoin de l'ajouter au chat ni d'activer les agents. Comme **Illustrate** (illustrer), il s'exécute une seule fois et ne lance pas d'exécutions automatiques.
+En Roleplay, le bouton **Arrière-plan** apparaît dès que l'agent **Illustrator** est installé. Tu n'as pas besoin de l'ajouter au chat ni d'activer les agents. Comme **Illustrer**, le bouton **Arrière-plan** exécute Illustrator une seule fois et ne lance pas d'exécutions automatiques.
 
 Pour générer un arrière-plan :
 
@@ -63,7 +63,7 @@ Sous les boutons se trouve la zone de dépôt **Upload Images** (téléverser de
 Passe le pointeur sur une image de l'onglet **Images**, ou touche-la sur mobile, pour voir ses actions :
 
 - Ouvrir l'image en taille réelle (**Open gallery image**).
-- **Pin to chat** : épingle l'image au chat sous forme d'image flottante. Fais-la glisser pour la déplacer et utilise sa poignée d'angle pour la redimensionner. Elle garde sa place et sa taille quand tu recharges la page dans ce navigateur. Le bouton de verrou, à côté du bouton de fermeture, l'empêche de bouger ou d'être redimensionnée tant que tu ne la déverrouilles pas.
+- **Épingler au chat** : épingle l'image au chat sous forme d'image flottante. Fais-la glisser pour la déplacer et utilise sa poignée d'angle pour la redimensionner. L'image épinglée garde sa position et sa taille quand tu recharges la page dans ce navigateur. Le bouton de verrou, à côté du bouton de fermeture, empêche de déplacer ou de redimensionner l'image tant que tu ne la déverrouilles pas.
 - **Download image** : enregistre l'image sur l'appareil.
 - **Animate illustration** : transforme cette image en vidéo de scène.
 - **Copy prompt** : copie le prompt enregistré de l'image, c'est-à-dire le texte que Marinara envoie à l'IA. Si aucun prompt n'est enregistré pour l'image, le bouton affiche **No prompt saved** et reste inactif.

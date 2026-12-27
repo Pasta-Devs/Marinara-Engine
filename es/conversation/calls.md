@@ -1,6 +1,6 @@
 # Llamadas de audio y video de Conversation
 
-Una llamada es una pantalla en vivo, como una app de chat de voz, donde hablas con uno o más personajes por micrófono o escribiendo. Se coloca encima del chat de Conversation normal mientras dura. Las llamadas existen solo en Conversation Mode (modo Conversación).
+Una llamada es una pantalla en vivo, como una app de chat de voz, donde hablas con uno o más personajes por micrófono o escribiendo. La pantalla de llamada aparece sobre el chat de Conversation normal mientras la llamada está activa. Las llamadas existen solo en Conversation Mode (modo Conversación).
 
 Calls es un paquete opcional. Instala **Calls** desde **Agents → Agent Organizer** (Organizador de agentes). Si el catálogo te pide reiniciar, detén Marinara y vuelve a iniciarla de la forma en que la inicias normalmente (consulta [Instalación](../INSTALLATION.md)).
 
@@ -44,7 +44,7 @@ Text to Speech decide qué personajes pueden hablar y con qué voz. Lee [Configu
 4. En **Who speaks** (Quién habla), elige una **Shared voice** (Voz compartida) o asigna voces en **Character and persona voices**. Las voces por personaje hacen que las llamadas grupales sean más fáciles de seguir.
 5. Haz clic en **Preview** (Vista previa) para confirmar que oyes el audio.
 
-Si un personaje no tiene una voz que Marinara pueda resolver, ese personaje es solo texto durante la llamada.
+Si Marinara no encuentra una voz para un personaje, ese personaje responde solo por texto durante la llamada.
 
 ### Elegir un Audio input mode
 
@@ -121,7 +121,7 @@ Aparecen dos interruptores más bajo **Character video presence** cuando está a
 - **Automatic video clips generation** (desactivado de forma predeterminada) crea solo **Idle** y **Talking** para un participante que los necesita. Los clips de reacción y los personalizados nunca se crean automáticamente.
 - **Custom clips** (desactivado de forma predeterminada) permite que un personaje pida de vez en cuando un clip único en una llamada en vivo y reproduzca un clip personalizado que ya esté listo. Es para peticiones especiales, no para cada estado de ánimo.
 
-Desactivar **Character video presence** también desactiva ambos. Los clips de aquí son bucles de presencia reutilizables, no los **Videos** de la Gallery, que contienen videos de escenas.
+Desactivar **Character video presence** también desactiva ambos. Estos clips son videos reutilizables del personaje que se reproducen en bucle. Son independientes de los **Videos** de la Gallery, que contiene videos de escenas.
 
 ## Configuración de speech-to-text (avanzada)
 
@@ -131,7 +131,7 @@ Solo hace falta para el modo **Mic recording + Local Whisper**, o si quieres tu 
 
 ### Descargar Local Whisper
 
-Local Whisper convierte tu voz en texto en la computadora que ejecuta Marinara, así que el audio de tu micrófono no sale de ella para la transcripción. El texto igualmente se envía a tu modelo como parte de la llamada. Es el camino de micrófono más fiable para navegadores con poca compatibilidad de voz, como Firefox.
+Local Whisper convierte tu voz en texto en la computadora que ejecuta Marinara, así que el audio de tu micrófono no sale de ella para la transcripción. El texto igualmente se envía a tu modelo como parte de la llamada. Es la opción de micrófono más fiable para navegadores con poca compatibilidad de voz, como Firefox.
 
 Antes de empezar: instala Calls. La sección está oculta sin él.
 

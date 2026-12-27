@@ -33,7 +33,7 @@ Ein lokaler oder selbst gehosteter Server kann mit dem Modell antworten, das er 
 - Nutze **Standard** wie jedes andere Modell: Weise ihm auf dem Tab **Jobs** (Aufgaben) eine Aufgabe wie **Main** zu oder wähl es unter **Modell für diesen Chat**.
 - Klick im Panel auf **Standard**, um ihm eigene Einstellungen zu geben, etwa Parameter und Prompt-Preset, genau wie einem benannten Modell.
 
-**Standard** erscheint bei einem Server auf deinem Rechner oder in deinem Netzwerk sowie für die Grok CLI, die einen eigenen Standard hat (siehe [Abonnement-CLIs](subscription-clis.md)). Ein gehosteter API-Dienst braucht einen Modellnamen.
+**Standard** ist verfügbar bei einem Server auf deinem Rechner oder in deinem Netzwerk sowie für die Grok CLI, die einen eigenen Standard hat (siehe [Abonnement-CLIs](subscription-clis.md)). Ein gehosteter API-Dienst braucht einen Modellnamen.
 
 ## Adressen verbreiteter lokaler Server
 
@@ -84,7 +84,7 @@ Unter Android ist diese Einstellung standardmäßig an, solange du sie nicht set
 
 ## Das Modell für Entscheidungen nutzen
 
-Dasselbe Modell kann auch Entscheidungsfragen beantworten, etwa Aktivierungsprüfungen für Agenten, ohne dass eine zweite Kopie geladen wird. Klick im Panel am Modell auf **⋯** und wähl **Use for…** (Verwenden für…) → **Decision**. Die Option erscheint bei einem OpenAI-kompatiblen Modell mit Modellnamen. Siehe [Decision-Modelle](decision-models.md#on-a-server-you-already-run).
+Dasselbe Modell kann auch Entscheidungsfragen beantworten, etwa Aktivierungsprüfungen für Agenten, ohne dass eine zweite Kopie geladen wird. Klick im Panel am Modell auf **⋯** und wähl **Verwenden für…** → **Entscheidung**. Die Option **Entscheidung** erscheint bei einem OpenAI-kompatiblen Modell mit Modellnamen. Siehe [Decision-Modelle](decision-models.md#on-a-server-you-already-run).
 
 <a id="requests-go-in-task-order"></a>
 
@@ -92,11 +92,11 @@ Dasselbe Modell kann auch Entscheidungsfragen beantworten, etwa Aktivierungsprü
 
 Bei einer Custom-Verbindung zu einem Server auf deinem eigenen Rechner oder im Heimnetzwerk sendet Marinara zwei Anfragen gleichzeitig, nach Aufgaben geordnet: zuerst Agenten, die vor der Antwort laufen, dann die Antwort, dann Agenten, die parallel dazu oder danach laufen, und zuletzt alles andere. Einer der beiden Plätze bleibt für die Antwort frei, damit sie nie auf einen Tracker oder einen Gedächtnishelfer warten muss.
 
-Verarbeitet dein Server eine andere Anzahl an Anfragen gleichzeitig (zum Beispiel über `OLLAMA_NUM_PARALLEL` in Ollama oder die Einstellung für parallele Anfragen in LM Studio oder KoboldCpp), öffne **Edit account** (Konto bearbeiten) → **More options** (Weitere Optionen) und setz **Parallel requests** (parallele Anfragen) auf dieselbe Zahl. Bei zwei oder mehr lassen Tracker und Aufgaben im Hintergrund einen Platz für die Antwort frei. Bei 1 läuft alles strikt nacheinander, sodass eine Antwort warten kann, bis ein laufender Tracker fertig ist.
+Verarbeitet dein Server eine andere Anzahl an Anfragen gleichzeitig (zum Beispiel über `OLLAMA_NUM_PARALLEL` in Ollama oder die Einstellung für parallele Anfragen in LM Studio oder KoboldCpp), öffne **Konto bearbeiten** → **Weitere Optionen** und setz **Parallele Anfragen** auf dieselbe Zahl. Bei zwei oder mehr lassen Tracker und Aufgaben im Hintergrund einen Platz für die Antwort frei. Bei 1 sendet Marinara eine Anfrage nach der anderen, sodass eine Antwort möglicherweise warten muss, bis ein laufender Tracker fertig ist.
 
 ## Der Schalter Treat as local/custom endpoint
 
-In **Edit model** sitzt unter **Local / custom endpoint** ein Schalter namens **Treat as local/custom endpoint** (als lokalen/eigenen Endpunkt behandeln). Er ist standardmäßig aus. Er erscheint nur bei älteren Modellen, die an kein Konto gebunden sind. Bei Modellen, die du jetzt hinzufügst, erscheint er nie.
+In **Modell bearbeiten** sitzt unter **Lokaler / eigener Endpunkt** ein Schalter namens **Als lokalen/eigenen Endpunkt behandeln**. Er ist standardmäßig aus. Der Schalter erscheint nur bei älteren Modellen, die an kein Konto gebunden sind. Bei Modellen, die du jetzt hinzufügst, erscheint er nie.
 
 Schalte ihn für einen Proxy oder einen selbst gehosteten Server ein, der kein bekannter Dienst ist. Dann versucht Marinara Tool-Aufrufe immer, und Professor Mari darf statt ausschließlich nativer Tool-Aufrufe ein Ersatzverfahren für Tools nutzen (ein JSON-Tool-Protokoll). Schalte ihn ein, wenn Professor Mari nach einem Tool-Einsatz stehen bleibt oder wenn dein Server zwar OpenAI-Kompatibilität verspricht, Tool-Aufrufe aber nicht gut beherrscht. Funktioniert dein Modell ohne ihn, lass ihn aus.
 

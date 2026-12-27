@@ -1,6 +1,6 @@
 # Wpisy lorebooka: słowa kluczowe, pozycja i czas działania
 
-Wpis to jeden fakt w lorebooku plus reguły, które decydują o tym, kiedy Marinara dodaje go do promptu (prompt to tekst, który Marinara wysyła do AI). Ten przewodnik opisuje dodawanie wpisów, wybór słów kluczowych i typów wpisów, ustalanie miejsca, w którym wpis ląduje, oraz czas działania.
+Wpis to jeden fakt w lorebooku plus reguły, które decydują o tym, kiedy Marinara dodaje go do promptu (prompt to tekst, który Marinara wysyła do AI). Ten przewodnik opisuje dodawanie wpisów, wybór słów kluczowych i typów wpisów, ustalanie miejsca wpisu w prompcie oraz czas działania.
 
 Zanim zaczniesz: utwórz lorebook i go otwórz. Zobacz [Lorebooki – przegląd](overview.md).
 
@@ -78,7 +78,7 @@ Jeśli to nie zadziałało: wpis typu **Normal** bez słów kluczowych nie ma cz
 
 ## Position, Depth i Order
 
-Te kontrolki decydują o tym, w którym miejscu promptu ląduje aktywowany wpis. Na szerokim ekranie znajdują się w zwartym wierszu. Na wąskim ekranie dotknij przycisku **Entry quick controls** (szybkie kontrolki wpisu) w wierszu.
+Te kontrolki decydują o tym, w którym miejscu promptu znajdzie się aktywowany wpis. Na szerokim ekranie znajdują się w zwartym wierszu. Na wąskim ekranie dotknij przycisku **Entry quick controls** (szybkie kontrolki wpisu) w wierszu.
 
 | Kontrolka | Co robi |
 | --- | --- |
@@ -88,13 +88,13 @@ Te kontrolki decydują o tym, w którym miejscu promptu ląduje aktywowany wpis.
 | **@ Depth** | Wewnątrz historii czatu. Etykieta w wierszu: **@Depth**. |
 | **Outlet** | Nigdzie automatycznie (zobacz niżej). |
 | **Depth** | Widoczne tylko przy **@ Depth**. Ile wiadomości wstecz od najnowszej znajduje się wpis. Domyślnie 4. |
-| **Order** | Kolejność, gdy aktywuje się kilka wpisów. Niższa liczba trafia wcześniej i przeżywa przycinanie, gdy limit jest ciasny. Domyślnie 100. |
+| **Order** | Kolejność, gdy aktywuje się kilka wpisów. Wpis z niższą liczbą trafia wcześniej i zostaje zachowany, gdy limit nie wystarcza na wszystkie wpisy. Domyślnie 100. |
 
-Wpisy z pozycją **Przed definicjami postaci** i **Po definicjach postaci** trafiają tam, gdzie preset umieszcza swoje znaczniki lorebooka. Znacznik **Lorebook Marker (All)** umieszcza te grupy, których nie umieścił już wcześniejszy znacznik, więc użyty samodzielnie umieszcza obie razem. Wbudowany preset **Marinara's Universal Preset** ma taki znacznik przed historią czatu. Zobacz [Sekcje i znaczniki](../prompts/presets.md#sections-and-markers).
+Wpisy z pozycją **Przed definicjami postaci** i **Po definicjach postaci** trafiają tam, gdzie preset umieszcza swoje znaczniki lorebooka. Znacznik **Lorebook Marker (All)** dodaje wpisy z tych pozycji, których nie dodał żaden wcześniejszy znacznik. Jeśli jest jedynym znacznikiem, dodaje obie grupy razem. Wbudowany preset **Marinara's Universal Preset** ma taki znacznik przed historią czatu. Zobacz [Sekcje i znaczniki](../prompts/presets.md#sections-and-markers).
 
 Pole **Role** (rola) jest w rozwiniętym panelu wpisu, a nie w szybkich kontrolkach. Oznacza wstawiony tekst jako **System**, **User** albo **Assistant**, ma znaczenie tylko przy **@ Depth**, a domyślnie ma wartość **System**.
 
-Zostaw te kontrolki na wartościach domyślnych, chyba że wpis potrzebuje czegoś więcej. Po **@ Depth** sięgaj rzadko. Tekst ląduje między niedawnymi wiadomościami jak wtręt, więc zostaw tę pozycję dla reguły, o której model wciąż zapomina, albo faktu, który zmienił się przed chwilą. Na przykład "Karczma właśnie stanęła w ogniu." na **@ Depth** 1.
+Zostaw te kontrolki na wartościach domyślnych, chyba że wpis potrzebuje czegoś więcej. Po **@ Depth** sięgaj rzadko. Tekst jest wstawiany między niedawne wiadomości i przerywa rozmowę, więc używaj tej pozycji tylko dla reguły, o której model wciąż zapomina, albo faktu, który zmienił się przed chwilą. Na przykład "Karczma właśnie stanęła w ogniu." na **@ Depth** 1.
 
 ### Outlet
 
@@ -119,7 +119,7 @@ Pola **Timing** (czas działania) sterują zachowaniem wpisu na przestrzeni kilk
 | **Delay** | Wpis nie może się uruchomić, dopóki czat nie dojdzie do tylu wiadomości. | Zwrot akcji z wartością 20 na początku pozostaje ukryty. |
 | **Ephemeral** | Wpis wyłącza się sam po tylu aktywacjach. 0 oznacza brak limitu. | Notatka wstępna z wartością 1 uruchamia się raz. |
 
-**Sticky**, **Cooldown** i **Delay** liczą wiadomości. **Ephemeral** liczy aktywacje. Ponowne wygenerowanie odpowiedzi (nowy swipe) nie zwiększa żadnego z tych liczników. Ponowne wygenerowanie najnowszej odpowiedzi zaczyna nowy swipe od czasu działania sprzed tej odpowiedzi, o ile zapisała ona swój czas działania, a czat zachowuje czas działania tego swipe'a, który właśnie oglądasz. Każde inne ponowne wygenerowanie zachowuje bieżący czas działania czatu: dotyczy to wcześniejszej odpowiedzi albo odpowiedzi, która go nie zapisała (zapisanej, zanim zaczęto go rejestrować, lub odpowiedzi po pierwszej w turze zapisującej ich kilka, na przykład późniejszych odpowiedzi postaci w czacie grupowym). Usunięcie odpowiedzi cofa jej czas działania.
+**Sticky**, **Cooldown** i **Delay** liczą wiadomości. **Ephemeral** liczy aktywacje. Ponowne wygenerowanie odpowiedzi (nowy swipe) nie zwiększa żadnego z tych liczników. Ponowne wygenerowanie najnowszej odpowiedzi zaczyna nowy swipe od czasu działania sprzed tej odpowiedzi, o ile zapisała ona swój czas działania, a czat zachowuje czas działania tego swipe'a, który właśnie oglądasz. Każde inne ponowne wygenerowanie zachowuje bieżący czas działania czatu: dotyczy to wcześniejszej odpowiedzi albo odpowiedzi, która go nie zapisała (zapisanej, zanim zaczęto go rejestrować, lub odpowiedzi po pierwszej w turze zapisującej ich kilka, na przykład późniejszych odpowiedzi postaci w czacie grupowym). Usunięcie odpowiedzi cofa wprowadzone przez nią zmiany czasu działania.
 
 <a id="decision-activation"></a>
 ## Aktywacja przez decyzję
@@ -130,28 +130,28 @@ Pole **Decision** (decyzja) pozwala twojemu modelowi decyzyjnemu, czyli małemu 
 | --- | --- |
 | **Off** (wyłączone) | Wpis aktywuje się jak zwykle. To ustawienie domyślne. |
 | **Require** (wymagaj) | Wpis aktywuje się jak zwykle i tylko wtedy, gdy stwierdzenie jest także prawdziwe. Odfiltrowuje luźne wzmianki. |
-| **Trigger** (wyzwól) | Stwierdzenie to dodatkowy sposób aktywacji wpisu, nawet gdy nie ma słowa kluczowego. Wyłapuje parafrazy i sytuacje. |
+| **Trigger** (wyzwól) | Stwierdzenie to dodatkowy sposób aktywacji wpisu, nawet gdy nie ma słowa kluczowego. Może aktywować wpis przy parafrazach i w sytuacjach, których nie wychwytują słowa kluczowe. |
 
 W stwierdzeniu można używać makr, takich jak `{{user}}` i `{{char}}`.
 
 Zanim zaczniesz: wybierz model decyzyjny w sekcji **Decision model** (model decyzyjny) panelu **Connections** (Połączenia). Bez modelu decyzyjnego albo bez odpowiedzi stwierdzenie liczy się jako nie. Edytor ostrzega, gdy żaden model nie jest ustawiony.
 
-- **Require** nie dopuszcza wtedy żadnego nowego wpisu, choć istniejące utrzymanie **Sticky** może zachować aktywny wpis.
-- **Trigger** nie dodaje drogi aktywacji, a wpis nadal może aktywować się przez swoje słowa kluczowe.
+- Wpis z opcją **Require** nie aktywuje się wtedy na nowo, choć wpis nadal objęty działaniem **Sticky** pozostaje aktywny.
+- Stwierdzenie **Trigger** nie aktywuje wtedy wpisu, ale jego słowa kluczowe nadal mogą go aktywować.
 
-Ważnym wpisom daj też zwykłą drogę aktywacji, a **Require** używaj tylko do filtrowania opcjonalnej wiedzy o świecie.
+Ważnym wpisom przypisz słowa kluczowe lub inny zwykły sposób aktywacji, a **Require** używaj tylko do filtrowania opcjonalnej wiedzy o świecie.
 
-**Require** sprawdza tylko wpis, który już się kwalifikuje przez słowa kluczowe, dopasowanie semantyczne, **Constant** albo miejsce na mapie, i to tylko wtedy, gdy stwierdzenie jest także prawdziwe. Przy wpisie typu **Constant** sprawia, że wpis staje się sytuacyjny, na przykład zasady walki ze stwierdzeniem `A fight is happening in the latest message`. Nie skanuje każdego nieużywanego wpisu.
+**Require** sprawdza tylko wpis, który już się kwalifikuje przez słowa kluczowe, dopasowanie semantyczne, **Constant** albo miejsce na mapie, i to tylko wtedy, gdy stwierdzenie jest także prawdziwe. Przy wpisie typu **Constant** ogranicza jego aktywację do określonych sytuacji, na przykład w przypadku zasad walki ze stwierdzeniem `A fight is happening in the latest message`. Nie sprawdza wpisów, które jeszcze się nie zakwalifikowały.
 
 Stwierdzenia decyzyjne dodają żądania do modelu i dzielą limit **Decision statements per turn** (stwierdzenia decyzyjne na turę). Wskazówki dotyczące sformułowań, limity, koszty i ponowne używanie odpowiedzi opisują sekcje [Pisanie stwierdzeń](../prompts/conditional-prompts.md#writing-statements), [Limity i koszty](../prompts/conditional-prompts.md#limits-and-cost) i [Ponowne używanie odpowiedzi](../prompts/conditional-prompts.md#answer-reuse). Konfigurację modelu opisuje przewodnik [Modele decyzyjne](../connections/decision-models.md).
 
 Więcej szczegółów:
 
-- Wpis **sticky** nie jest pytany ponownie, dopóki trwa jego utrzymanie, a wpis, którego cooldown trwa, nie jest pytany wcale.
+- Stwierdzenie nie jest sprawdzane ponownie, dopóki wpis jest objęty działaniem opcji **Przyklejony**. Nie jest też sprawdzane w okresie przerwy między aktywacjami wpisu.
 - Lista aktywnych lorebooków pokazuje **decision** (decyzja) przy wpisie, który aktywowało stwierdzenie **Trigger**.
 - **Peek Prompt** nigdy nie pyta. Pokazuje odpowiedzi, które tura już ma.
-- Aktywacja przez decyzję dotyczy tylko tur czatu. Konfiguracja gry i skanowania, które agenci uruchamiają na własne potrzeby, odczytują wpisy decyzyjne jako nie.
-- Warunek `{{#if decision:"..."}}` wewnątrz treści wpisu to coś innego. Przycina tekst wpisu, który już się aktywował.
+- Aktywacja przez decyzję dotyczy tylko tur czatu. Podczas konfiguracji gry i samodzielnego skanowania lorebooków przez agentów każde stwierdzenie decyzyjne jest traktowane jako fałszywe.
+- Warunek `{{#if decision:"..."}}` wewnątrz treści wpisu to coś innego. Określa, które części tekstu są uwzględniane we wpisie, który już się aktywował.
 
 ### Pokaż obrazy modelowi decyzyjnemu
 
@@ -174,7 +174,7 @@ Rozwinięty panel zawiera więcej pól.
 | **No Vector** | Wyłącza wpis z wyszukiwania semantycznego. Zobacz [Wyszukiwanie semantyczne w lorebookach](semantic-search.md). |
 | **Recursion** (rekurencja) | Pozwala treści tego wpisu wyzwalać kolejne wpisy. Domyślnie wyłączone. Zobacz [Limity tokenów i rekurencja w lorebookach](token-budgets.md). |
 
-Sekcja **Context filters & matching sources** (filtry kontekstu i źródła dopasowania) ogranicza wpis do wybranych postaci, tagów postaci lub typów generowania. Pozwala też przeszukiwać pod kątem słów kluczowych wpisu dodatkowe pola karty, na przykład opis postaci. W czacie grupowym w trybie **Individual** (osobno) każda odpowiedź uwzględnia tylko postać, która ją pisze, więc filtr postaci trzyma wpis z dala od odpowiedzi innych postaci. W odpowiedzi **Merged (Narrator)** (odpowiedź scalona z narracją) liczy się każda postać w czacie, więc wpis zostaje, jeśli w czacie jest którakolwiek z filtrowanych postaci. Używaj tego do sekretów, które zna tylko jedna postać.
+Sekcja **Context filters & matching sources** (filtry kontekstu i źródła dopasowania) ogranicza wpis do wybranych postaci, tagów postaci lub typów generowania. Pozwala też przeszukiwać pod kątem słów kluczowych wpisu dodatkowe pola karty, na przykład opis postaci. W czacie grupowym w trybie **Individual** (osobno) każda odpowiedź uwzględnia tylko postać, która ją pisze, więc filtr postaci trzyma wpis z dala od odpowiedzi innych postaci. W odpowiedzi **Merged (Narrator)** (odpowiedź scalona z narracją) liczy się każda postać w czacie, więc wpis zostaje, jeśli w czacie jest którakolwiek z filtrowanych postaci. Używaj tego filtra do sekretów, które zna tylko jedna postać.
 
 ## Wybór ustawień dla faktu
 
@@ -196,9 +196,9 @@ Nawyki, dzięki którym lorebook pozostaje niewielki:
 - Buduj duże światy jak drzewo. Obok wpisu dla każdego członka grupy dodaj wpis zbiorczy dla całej grupy, na przykład wpis o Cesarstwie, który wymienia jego członków.
 - We wpisach zbiorczych zostaw **Recursion** wyłączone. Inaczej samo wymienienie grupy wciąga do promptu naraz pełne wpisy wszystkich członków.
 
-Weźmy na przykład regułę mówiącą, jak można zabić złoczyńcę – fakt, o którym AI ma skłonność zapominać. Ustaw typ **Selective** z logiką **AND Any**, włącz **Whole Words** i ustaw **Order** na 10. Użyj głównych słów kluczowych `weakness`, `kill`, `destroy`, `stake` i dodatkowych słów kluczowych `Vlad`, `the count`. Dzięki dodatkowym słowom kluczowym wpis milczy, gdy drużyna zabija wilka. **Whole Words** nie pozwala, żeby `stake` pasowało do "mistake". Niska wartość Order chroni wpis przed przycięciem w zatłoczonej scenie.
+Weźmy na przykład regułę mówiącą, jak można zabić złoczyńcę – fakt, o którym AI ma skłonność zapominać. Ustaw typ **Selective** z logiką **AND Any**, włącz **Whole Words** i ustaw **Order** na 10. Użyj głównych słów kluczowych `weakness`, `kill`, `destroy`, `stake` i dodatkowych słów kluczowych `Vlad`, `the count`. Dzięki dodatkowym słowom kluczowym wpis milczy, gdy drużyna zabija wilka. **Whole Words** nie pozwala, żeby `stake` pasowało do "mistake". Niska wartość ustawienia **Kolejność** chroni wpis przed pominięciem, gdy aktywuje się wiele wpisów.
 
-Miejsce, w którym znajduje się lorebook, decyduje o tym, które czaty go widzą. Lorebooki globalne, powiązane i osadzone opisują przewodniki [Lorebooki – przegląd](overview.md) i [Podpinanie lorebooków do postaci i person](linking-to-characters.md).
+Sposób skonfigurowania lorebooka (globalny, powiązany lub osadzony) decyduje o tym, które czaty go używają. Szczegóły opisują przewodniki [Lorebooki – przegląd](overview.md) i [Podpinanie lorebooków do postaci i person](linking-to-characters.md).
 
 ## Makra w treści wpisu
 
@@ -206,7 +206,7 @@ Pole **Content** jest rozwijane przed wysłaniem jak każdy inny tekst promptu. 
 
 - `{{char}}` i `{{user}}` podają imiona, dzięki czemu wspólny wpis brzmi dobrze w każdym czacie.
 - `{{roll:1d6}}` rzuca kością. `{{setvar::mood::angry}}` zapisuje wartość dla tego czatu, a `{{getvar::mood}}` ją odczytuje.
-- `{{random::a::b::c}}` wybiera jedną opcję. Dodaj wagi, jak w `{{random::common@3::rare@1}}`. Połącz to z niskim **Probability**, żeby zwinąć całą tabelę spotkań w jeden wpis.
+- `{{random::a::b::c}}` wybiera jedną opcję. Dodaj wagi, jak w `{{random::common@3::rare@1}}`. Połącz to z niskim **Probability**, żeby umieścić całą tabelę losowych spotkań w jednym wpisie.
 - `{{include::Entry name}}` wstawia tekst innego wpisu z tego samego lorebooka, nawet wyłączonego. Zobacz [Makro dołączania wpisów lorebooka](../prompts/macros.md#lorebook-include-macro).
 - `{{// note}}` to komentarz. Znika, zanim zobaczy go AI, i zanim przebiegnie skanowanie rekurencyjne, więc nigdy niczego nie wyzwoli.
 
@@ -274,7 +274,7 @@ Foldery grupują wpisy wewnątrz jednego lorebooka. To co innego niż foldery bi
 - **Clone folder** (klonowanie folderu) kopiuje folder razem ze wszystkimi wpisami i podfolderami.
 - **Delete folder** (usunięcie folderu) usuwa wyłącznie folder. Jego zawartość przechodzi na najwyższy poziom.
 
-Foldery wyświetlają się jako grupy tylko przy sortowaniu **Prompt order** i bez wyszukiwania. W przeciwnym razie widać płaską listę i notkę **Folder view paused (clear search and sort by Order)**.
+Foldery wyświetlają się jako grupy tylko przy sortowaniu **Prompt order** i bez wyszukiwania. W przeciwnym razie widać płaską listę i notkę **Widok folderów wstrzymany (wyczyść wyszukiwanie i sortuj według kolejności)**.
 
 ## Rozwiązywanie problemów
 
@@ -284,7 +284,7 @@ Foldery wyświetlają się jako grupy tylko przy sortowaniu **Prompt order** i b
 | Słowo kluczowe działało, a potem przestało. | Marinara skanuje tylko kilka ostatnich wiadomości – tyle, ile wskazuje **Scan Depth** (głębokość skanowania), domyślnie 2. Podnieś **Scan Depth**, dodaj **Sticky** albo ustaw typ **Constant**. |
 | Wpis uruchamia się w niewłaściwych scenach. | Użyj **Whole Words**, dodatkowych słów kluczowych typu **Selective** albo filtra postaci. |
 | Ważna wiedza wypada. | Ustaw jej niższe **Order** albo podnieś **Token Budget**. Sekcja **Active Context** (aktywny kontekst) w **Chat Settings** (ustawienia czatu) pokazuje, co zostało pominięte i dlaczego. Zobacz [Limity tokenów i rekurencja w lorebookach](token-budgets.md). |
-| AI ignoruje wpis. | Sprawdź w **Active Context**, czy wpis się aktywował. Fakt daleko od najnowszej wiadomości ciągnie słabiej niż fakt umieszczony blisko najnowszej wiadomości za pomocą **@ Depth**. |
+| AI ignoruje wpis. | Sprawdź w **Active Context**, czy wpis się aktywował. Fakt umieszczony daleko od najnowszej wiadomości ma mniejszy wpływ niż fakt umieszczony blisko niej za pomocą **@ Depth**. |
 
 ## Powiązane przewodniki
 

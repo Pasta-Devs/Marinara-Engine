@@ -23,7 +23,7 @@
 
 ## ガイド付きの再生成
 
-メッセージ入力欄の文章を、再生成のための一度だけの指示として使います。
+再生成するときに、Marinaraはメッセージ入力欄の文章を新しい返信への指示として使えます。
 
 1. **Settings → Advanced → Message Tools**(設定 → 詳細設定 → メッセージツール)を開き、**Guide swipes/regens with chat input**(チャットの入力でスワイプと再生成を導く)をオンにします。デフォルトではオフです。
 2. チャットで、メッセージ入力欄に指示を入力します。送信はしません。
@@ -119,7 +119,7 @@ Impersonateは、次の自分のメッセージを、ペルソナの口調でモ
 | **Preset** | impersonateの返信にだけ使うプロンプトプリセットです。デフォルトは**Use chat default**です。[プリセット](../prompts/presets.md)を参照してください。 |
 | **Connection** | impersonateの返信に使うモデルです。より安価なモデルや速いモデルなどを選べます。デフォルトは**Use chat default**です。**Random**も選べます。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。 |
 | **エージェントをスキップ** | Impersonate中にエージェント（トラッカー、ロアブックのルーターなど）を省略します。処理を速め、世界の状態の変更を防ぎます。既定はオフです。下書きでは常に省略します。[エージェント](../agents/agents-overview.md)を参照してください。 |
-| **Send Public Faces**(公開情報を送信) | Roleplayチャットでは、**Public Face**(周囲に知られている情報)のあるキャラクターは、名前とPublic FaceだけがImpersonateのプロンプトに入ります。それにより、返信が知るのは自分の立場で知り得る情報に限られます。これらはカードのほかの情報(Description、Personality、Backstory、Appearance、Scenario、System Prompt、会話例、RPGの属性、Post-History Instructions、Depth Prompt)を置き換えます。Public Faceが空ならカード全体を使います。Impersonateのプリセットやプロンプトテンプレートに入れた`{{description}}`などのマクロは、引き続き指定された内容を送信します。チャットの**Send Public Face**(公開情報だけを送信)スイッチはここでは適用されないため、自分のペルソナはすべての内容が送られます。**Regenerate**(再生成)では、そのメッセージを書いた時点の設定を使います。デフォルトではオフです。[性格と物語](../characters/creating-and-editing-characters.md#personality--story)を参照してください。 |
+| **Send Public Faces**(公開情報を送信) | Roleplayチャットでは、**Public Face**(周囲に知られている情報)のあるキャラクターは、名前とPublic FaceだけがImpersonateのプロンプトに入ります。それにより、自分のペルソナが知り得る情報だけに基づいた返信になります。Public Faceはカードから送られるほかのすべての情報(Description、Personality、Backstory、Appearance、Scenario、System Prompt、会話例、RPGの属性、Post-History Instructions、Depth Prompt)を置き換えます。Public Faceが空ならカード全体を使います。Impersonateのプリセットやプロンプトテンプレートに入れた`{{description}}`などのマクロは、引き続き指定された内容を送信します。チャットの**Send Public Face**(公開情報だけを送信)スイッチはここでは適用されないため、自分のペルソナはすべての内容が送られます。**Regenerate**(再生成)では、そのメッセージを書いた時点の設定を使います。デフォルトではオフです。[性格と物語](../characters/creating-and-editing-characters.md#personality--story)を参照してください。 |
 | **Use CYOA as direction** | CYOA(choose your own adventure、選択肢で進む形式)の選択肢をクリックしたときに、それを投稿する代わりに、impersonateの指示として使います。デフォルトではオフです。**Settings → General → Input & Editing**で**Add CYOA choices to draft**(CYOAの選択肢をクリックしても送信せず、メッセージ欄に追加します)がオンの場合、クリックしても文章がメッセージ欄に追加されるだけで、この設定は効果がありません。 |
 
 ### 1つのチャットにプロンプトを設定する

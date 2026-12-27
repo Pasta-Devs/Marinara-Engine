@@ -40,8 +40,8 @@ Na maioria das vezes, é uma destas três coisas:
 
 Outras causas:
 
-- **Proxy ou túnel na mesma máquina.** Um proxy reverso ou um túnel na mesma máquina precisa do login e precisa acrescentar um cabeçalho de encaminhamento como `X-Forwarded-For`. O nginx e o HAProxy não acrescentam um por padrão; veja [Acrescentar um cabeçalho de encaminhamento](REMOTE_ACCESS.md#add-a-forwarding-header). O tráfego direto do Tailscale é confiável por padrão. O Tailscale Serve ou Funnel contam como encaminhados e precisam do login. O tráfego da ponte Docker no mesmo host só é confiável enquanto nenhum login, `IP_ALLOWLIST` ou `TRUSTED_AUTH_PROXY` estiver definido.
-- **Nome personalizado para este computador.** Um nome mapeado para `127.0.0.1` em `/etc/hosts` conta como encaminhado. Use `localhost`, `127.0.0.1`, o nome de host da máquina ou um nome `*.localhost`.
+- **Proxy ou túnel na mesma máquina.** Um proxy reverso ou um túnel na mesma máquina precisa do login e precisa acrescentar um cabeçalho de encaminhamento como `X-Forwarded-For`. O nginx e o HAProxy não acrescentam um por padrão; veja [Acrescentar um cabeçalho de encaminhamento](REMOTE_ACCESS.md#add-a-forwarding-header). O tráfego direto do Tailscale é confiável por padrão. Os acessos pelo Tailscale Serve ou Funnel contam como encaminhados por um proxy e precisam do login. O tráfego da ponte Docker no mesmo host só é confiável enquanto nenhum login, `IP_ALLOWLIST` ou `TRUSTED_AUTH_PROXY` estiver definido.
+- **Nome personalizado para este computador.** Um acesso por um nome mapeado para `127.0.0.1` em `/etc/hosts` conta como encaminhado por um proxy. Use `localhost`, `127.0.0.1`, o nome de host da máquina ou um nome `*.localhost`.
 - **Senhas erradas demais.** Espere 15 minutos e depois entre. Esqueceu a senha? Execute `node scripts/reset-login.mjs` na pasta do Marinara, no computador que roda Marinara. No Docker, execute `docker exec <container> node scripts/reset-login.mjs`. Reiniciar o servidor também permite tentar de novo.
 - **Host da requisição não confiável.** Para um domínio público ou de proxy reverso, adicione o nome de host exato a `TRUSTED_HOSTS` no `.env`. Endereços IP diretos continuam aceitos.
 - **Pedido de login em um nome local.** Um dispositivo em `IP_ALLOWLIST`, no Tailscale ou liberado por uma chave de [liberação para redes privadas](REMOTE_ACCESS.md#private-network-bypass-reference) só pula a senha quando abre Marinara por um endereço IP, pelo próprio nome deste computador ou por um nome em `TRUSTED_HOSTS`. Outros nomes `.local`, `.home.arpa` e de rótulo único precisam do login. Abra Marinara pelo endereço IP ou acrescente o nome a `TRUSTED_HOSTS` no `.env`. No Docker, acrescente o nome de LAN que você usa. O log do servidor mostra o dispositivo e o nome.
@@ -122,7 +122,7 @@ Não exclua nenhuma pasta de dados. Marinara guarda os dados ativos em uma pasta
 
 As versões mais novas do Marinara armazenam os registros de cada chat (mensagens, swipes, memórias, imagens) em arquivos próprios, o que torna o salvamento de chats longos mais rápido. As versões antigas não conseguem ler esse layout, então os chats parecem vazios. Os dados continuam no disco.
 
-Marinara bloqueia os downgrades evidentes. O inicializador pula uma atualização automática que levaria a uma versão incompatível, e o atualizador dentro do aplicativo mostra um erro que aponta para cá.
+Marinara bloqueia os downgrades evidentes. O inicializador pula uma atualização automática que instalaria uma versão incompatível, e o atualizador dentro do aplicativo mostra um erro que aponta para cá.
 
 Se você atualizou e depois voltou para uma versão anterior, restaure o backup que fez antes da atualização. Veja [Como voltar para uma versão anterior](UPGRADING.md#downgrading-to-an-older-version), que também explica os formatos de armazenamento.
 
@@ -368,14 +368,14 @@ Estes problemas são do [aplicativo para computador](installation/desktop-app.md
 | --- | --- |
 | **Marinara Engine could not start** (o Marinara Engine não conseguiu iniciar), e a porta já está em uso | Outro Marinara está rodando. Feche-o. Ou defina `PORT` com outro número no arquivo `.env` que a mensagem cita. |
 | **Marinara Engine cannot copy this data** (o Marinara Engine não pode copiar estes dados) | A mensagem diz o motivo. Na maioria das vezes, o Marinara antigo ainda está rodando. Feche-o e tente de novo. |
-| **Marinara Engine cannot find its data folder** (o Marinara Engine não encontra a pasta de dados dele) | Conecte a unidade que guarda a pasta e clique em **Try again** (tentar de novo). Se você moveu a pasta, clique em **Choose where it is now** (indicar onde ela está agora). |
+| **Marinara Engine cannot find its data folder** (o Marinara Engine não encontra a pasta de dados dele) | Conecte a unidade que guarda a pasta e clique em **Try again** (tentar de novo). Se você moveu a pasta, clique em **Choose its current location** (indicar onde ela está agora). |
 | **Marinara Engine was not updated** (o Marinara Engine não foi atualizado) | A mensagem diz o motivo. Você continua com a versão de antes, e nada nela mudou. |
 | **The newest release has no update file for this app** (a versão mais recente não tem um arquivo de atualização para este aplicativo) | A versão ainda não tem um arquivo para o seu sistema. Tente de novo mais tarde. |
 | O celular não consegue abrir Marinara | No começo, o aplicativo só responde ao próprio computador. Veja [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect). |
 | A janela está fechada e não há ícone na bandeja | Inicie o aplicativo de novo. Isso traz a janela de volta. |
 | Ao usar o botão de microfone, aparece um erro | A função Speech-to-text (fala para texto) não funciona na janela do aplicativo. Escolha **Open in browser** (abrir no navegador) no menu do ícone da bandeja e dite ali. |
 
-> **Aviso:** **Use the default folder** (usar a pasta padrão), na mensagem sobre a pasta de dados, inicia o aplicativo com o que estiver nessa pasta, talvez nada. Depois disso, o aplicativo esquece a outra pasta.
+> **Aviso:** **Use the default folder** (usar a pasta padrão), na mensagem sobre a pasta de dados, abre Marinara com o que estiver na pasta padrão, que pode estar vazia. Depois disso, o aplicativo deixa de usar a outra pasta.
 
 <a id="android-app-problems"></a>
 
@@ -534,7 +534,7 @@ Se a imagem lite reinicia sempre que envia uma requisição de IA em um Raspberr
 
 ### A seção External Extensions não aparece em Addons
 
-A seção fica escondida até que as duas travas sejam abertas.
+A seção fica escondida até você ativar as duas configurações abaixo.
 
 1. Defina `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` do host.
 2. Espere um momento, depois abra **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo), role até abaixo dos controles de exclusão de dados e ative **Allow third-party extension imports**.
@@ -543,7 +543,7 @@ Se o botão liga/desliga estiver desativado, a variável do host ainda está com
 
 Quando Marinara roda no celular pelo [aplicativo Android](installation/android-app.md), o botão fica sempre desativado, e **External Extensions** mostra uma mensagem no lugar dos botões de importação. Para usar extensões de outras pessoas, abra **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo), toque em **Connect to another device** (conectar a outro dispositivo) e conecte-se a um Marinara em um computador.
 
-Enquanto uma das travas estiver fechada, os registros de extensões externas não aparecem nem podem rodar. Abrir as travas de novo não as reativa.
+Enquanto uma das configurações estiver desativada, os registros de extensões externas não aparecem nem podem rodar. Ativar as configurações de novo não reativa as extensões.
 
 ### Uma extensão de navegador importada aparece, mas não funciona
 

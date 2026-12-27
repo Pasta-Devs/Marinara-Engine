@@ -20,18 +20,18 @@ El icono de engranaje y todos los enlaces a Settings abren entonces la ventana f
 ### Sacar un panel arrastrándolo
 
 - Desde la barra lateral: arrastra el encabezado del panel con firmeza. Al principio se resiste, y luego se desprende en una ventana debajo del puntero. Si lo sueltas antes de que se desprenda, vuelve a su lugar.
-- Desde su botón en la barra superior: mantén presionado el botón y arrastra con firmeza alejándote de él. El botón se estira siguiendo el puntero y luego el panel sale de él y se convierte en una ventana, sin importar dónde estaba antes. Un gesto rápido debe recorrer más distancia, para que pasar rozando la barra superior no saque un panel. Hacer clic en el botón sigue abriendo y cerrando el panel.
+- Desde su botón en la barra superior: mantén presionado el botón y arrastra con firmeza alejándote de él. El botón se estira hacia el puntero y luego el panel se abre desde él como una ventana, en la posición que tenía antes. Un gesto rápido debe recorrer más distancia para abrir la ventana, para que pasar rozando la barra superior no saque un panel. Hacer clic en el botón sigue abriendo y cerrando el panel.
 
-¿Lo desprendiste por error? Mientras lo sigues sujetando, llévalo de vuelta a donde empezaste y suéltalo, o suéltalo en el borde de la barra lateral, y volverá a ella. Si lo arrastras allí más tarde, ese borde lo acopla junto a la barra lateral.
+Si desprendes un panel por error, mientras lo sigues sujetando, llévalo de vuelta a donde empezaste y suéltalo, o suéltalo en el borde de la barra lateral, y volverá a ella. Si lo arrastras allí más tarde, ese borde lo acopla junto a la barra lateral.
 
 ### Mover, cambiar de tamaño y acoplar un panel
 
-- Arrastra su encabezado para moverlo. Arrastra un borde o una esquina para cambiar su tamaño. Una ventana flotante se mueve por encima de los paneles acoplados, como la barra lateral.
-- Suéltalo en el borde izquierdo o derecho de la pantalla para acoplarlo allí. La app le hace espacio. Arrastra su borde interior para cambiar el ancho. Un contorno muestra dónde quedará. Los bordes son los de la pantalla, también cuando hay otros paneles acoplados allí.
+- Arrastra su encabezado para moverlo. Arrastra un borde o una esquina para cambiar su tamaño. Una ventana flotante puede moverse por encima de los paneles acoplados, como la barra lateral.
+- Suéltalo en el borde izquierdo o derecho de la pantalla para acoplarlo allí. La app cambia el tamaño del resto de la pantalla para hacerle espacio. Arrastra su borde interior para cambiar el ancho. Un contorno muestra dónde se acoplará la ventana. Los bordes son los de la pantalla, también cuando hay otros paneles acoplados allí.
 - Suéltalo en el borde superior para llenar la pantalla debajo de la barra superior, hasta la barra lateral mientras esté abierta. Arrastra su borde por encima de la barra lateral si quieres ampliarlo.
-- Cada borde de la pantalla admite un panel. Suelta un panel en un borde que ya ocupa otro, o abre uno que estaba acoplado allí, y el otro panel se desliza fuera del borde y queda en su propia ventana.
-- [Professor Mari](../home/professor-mari.md#float-her-beside-your-work-computer) conserva su borde: los paneles se acoplan junto a ella. Cuando está acoplada, también permanece por encima de las ventanas flotantes.
-- Las ventanas acopladas siempre dejan espacio para todos los botones de la barra superior. Una ventana acoplada deja de ensancharse al llegar a ese límite, y un borde sin espacio permanece oscuro, así que la ventana se queda donde la sueltas. Si más adelante el espacio es demasiado pequeño para las ventanas acopladas incluso con su ancho mínimo (porque la ventana de la app se reduce o se abre la barra lateral), el último panel acoplado se desliza fuera y queda en su propia ventana.
+- Cada borde de la pantalla admite un panel. Si sueltas un panel en un borde ocupado o abres uno que estaba acoplado allí, el otro panel se desacopla y queda en su propia ventana flotante.
+- [Professor Mari](../home/professor-mari.md#float-her-beside-your-work-computer) permanece en su borde de la pantalla, y los paneles se acoplan junto a ella. Cuando está acoplada, también permanece por encima de las ventanas flotantes.
+- Las ventanas acopladas siempre dejan espacio para todos los botones de la barra superior. Una ventana acoplada deja de ensancharse al llegar a ese límite, y un borde sin espacio no muestra contorno, así que la ventana se queda donde la sueltas. Si más adelante el espacio es demasiado pequeño para las ventanas acopladas incluso con su ancho mínimo (porque la ventana de la app se reduce o se abre la barra lateral), el último panel que acoplaste se desacopla y queda en su propia ventana flotante.
 - Varios paneles pueden flotar a la vez. Haz clic en una ventana para traerla al frente. Los paneles acoplados permanecen debajo de las ventanas flotantes.
 
 ### Qué muestra una ventana ancha
@@ -43,21 +43,21 @@ El icono de engranaje y todos los enlaces a Settings abren entonces la ventana f
 
 ### Editar desde un panel flotante
 
-Abre un personaje, una persona, un lorebook, un preset, un modelo o un agente desde su ventana flotante (o un regex o una función en **Presets**, o **Browse agents** (Explorar agentes) en **Agents**), o crea allí un personaje, una persona o un preset. La ventana se aparta mientras editas: se desplaza a la barra lateral para no ocultar el editor, y la lista sigue a la vista para cambiar de elemento.
+Abre un personaje, una persona, un lorebook, un preset, un modelo o un agente desde su ventana flotante (o un regex o una función en **Presets**, o **Browse agents** (Explorar agentes) en **Agents**), o crea allí un personaje, una persona o un preset. Mientras editas, la ventana se desplaza a la barra lateral para no cubrir el editor, y puedes seguir cambiando de elemento desde la lista.
 
 Cierra el editor y la lista vuelve a su ventana, abierta donde la tenías, y la barra lateral muestra lo que mostraba antes. Si abriste otra cosa en la barra lateral mientras editabas, eso se conserva y la ventana permanece cerrada hasta que hagas clic en su botón. Una ventana acoplada, o un panel en la barra lateral, se queda donde está.
 
 ### Guardar o cerrar un panel
 
-- Suéltalo sobre su propio botón en la barra superior. Mientras arrastras, ese botón se ilumina. Cerca de él, el botón brilla más y se mueve (con el movimiento reducido activado, solo brilla más). Suéltalo allí y el panel se guarda, cerrado. La barra lateral sigue mostrando lo que mostraba. Si empiezas a arrastrar justo al lado del botón, aléjate de él primero.
-- Haz clic en **X** o pulsa <kbd>Esc</kbd> dentro de la ventana. En un campo de texto que contiene texto, <kbd>Esc</kbd> actúa sobre el campo: haz clic en **X** o sal del campo primero. La ventana se encoge hacia su botón de la barra superior para que veas dónde fue. Un panel en la barra lateral hace lo mismo al cerrarlo. Con el movimiento reducido activado, ambos se cierran al instante.
+- Suéltalo sobre su propio botón en la barra superior. Mientras arrastras, ese botón se ilumina. Cerca de él, el botón brilla más y se mueve (con el movimiento reducido activado, solo brilla más). Suéltalo allí para cerrar el panel. La barra lateral no cambia. Si empiezas a arrastrar justo al lado del botón, aléjate de él primero.
+- Haz clic en **X** o pulsa <kbd>Esc</kbd> dentro de la ventana. En un campo de texto que contiene texto, <kbd>Esc</kbd> actúa sobre el campo, no sobre la ventana: haz clic en **X** o sal del campo primero. La ventana se encoge hacia su botón de la barra superior para que veas dónde volver a abrirla. Un panel en la barra lateral hace lo mismo al cerrarlo. Con el movimiento reducido activado, ambos se cierran al instante.
 - Haz clic en **Dock Settings back into the sidebar** (Volver a acoplar Configuración en la barra lateral), el mismo botón que **Float Settings**, para devolverlo a la barra lateral. **Reset Appearance** (Restablecer apariencia) en **Settings → Appearance** (Configuración → Apariencia) hace esto para todos los paneles.
 
 Después de guardar un panel sobre su botón, hacer clic en ese botón lo abre de nuevo en la barra lateral.
 
 ### Despejar la pantalla con Home
 
-Haz clic en **Home** (Inicio, el logo) para cerrar todas las ventanas que flotan libremente y cualquier editor abierto como página o flotando libremente. Las ventanas acopladas a un borde o que llenan la pantalla permanecen, igual que la barra lateral y los editores acoplados de esa forma. Una biblioteca que se movió a la barra lateral para un editor vuelve a su ventana.
+Haz clic en **Home** (Inicio, el logo) para cerrar todas las ventanas flotantes y cualquier editor flotante o abierto como página completa. La barra lateral, las ventanas acopladas a un borde o que llenan la pantalla y los editores acoplados de esa forma permanecen abiertos. Una biblioteca que se movió a la barra lateral mientras editabas vuelve a su ventana.
 
 Un editor de personajes, personas, lorebooks o presets que se cierra así guarda tus cambios. Una función, un script regex o un agente con cambios sin guardar pregunta primero, y **Cancel** (Cancelar) deja todo como estaba.
 
@@ -68,18 +68,18 @@ Un editor de personajes, personas, lorebooks o presets que se cierra así guarda
 Los editores de personajes, personas, lorebooks, presets, funciones, regex y agentes se abren como una página completa, al igual que la página de ajustes de un agente desde su paquete. Para seguir leyendo el chat mientras editas, haz flotar el editor:
 
 1. Haz clic en **Float** (Hacer flotar) en el encabezado del editor (el botón de imagen en imagen). Lleva el nombre del editor: **Float Character** (Hacer flotar Personaje), **Float Agent** (Hacer flotar Agente), etc. También puedes arrastrar el encabezado hacia abajo con firmeza.
-2. El editor se desprende y queda en una ventana sobre el chat. El chat sigue activo debajo y lo que escribiste se conserva tal como estaba.
+2. El editor se desprende y queda en una ventana sobre el chat. El chat sigue funcionando debajo y se conserva lo que escribiste sin guardar.
 
 Cómo se comporta el editor flotante:
 
 - Se mueve, cambia de tamaño y se acopla a los bordes de la pantalla como un panel flotante, y se superpone con las ventanas de los paneles: haz clic en una para traerla al frente.
 - Una ventana estrecha muestra el diseño estrecho. En los editores por secciones, elige una sección en la lista de arriba. El editor de agentes coloca sus ajustes en una sola columna.
 - Su encabezado indica qué editor es (**Character** (Personaje), **Persona**, etc.) y contiene **Back to a full page** (Volver a página completa, el botón de imagen en imagen) y **Close the editor** (Cerrar el editor).
-- Todos estos editores comparten una ventana: abre un lorebook desde un personaje y se abrirá en la misma ventana. El editor recuerda que flota y dónde, para el siguiente que abras.
+- Todos estos editores comparten una ventana: abre un lorebook desde un personaje y se abrirá en la misma ventana. El siguiente editor que abras también flota, en la misma posición.
 - Elige otro chat mientras el editor flota y el editor permanecerá abierto sobre él. Si está acoplado a un borde o llena la pantalla, también permanece abierto cuando haces clic en **Home**.
 - <kbd>Esc</kbd> dentro de la ventana retrocede un paso, como el botón **Back** (Atrás) del editor. **Close the editor**, o <kbd>Esc</kbd> en su último paso, encoge la ventana hacia el botón de su panel en la barra superior.
 - Suelta la ventana sobre el botón de su panel en la barra superior para cerrarla: **Characters**, **Personas**, **Lorebooks**, **Presets** (para presets, funciones y scripts regex) o **Agents**. El siguiente editor vuelve a abrirse como una página completa. Una función, un script regex o un agente con cambios sin guardar no se puede soltar allí: guárdalo primero o usa **Close the editor**.
-- Una página de paquete que dibuja su propio encabezado no tiene botón **Float**. Solo flota cuando el último editor que abriste flotaba.
+- Una página de paquete que tiene su propio encabezado no tiene botón **Float**. Solo flota cuando el último editor que abriste flotaba.
 - Professor Mari no se acopla junto a un editor flotante. Conserva su propia ventana.
 
 En el diseño para teléfonos, los editores se abren como un panel.
@@ -88,12 +88,12 @@ En el diseño para teléfonos, los editores se abren como un panel.
 
 ## Mover, fijar y bloquear una ventana del chat
 
-En una computadora, **Chat Settings** (Ajustes del chat) flota sobre el chat, y su contenido se reorganiza para adaptarse a su tamaño. Una ventana se abre debajo de su botón la primera vez, o en su posición guardada. Las secciones abiertas en ventanas separadas y las ventanas de controles funcionan igual.
+En una computadora, **Chat Settings** (Ajustes del chat) flota sobre el chat, y su contenido se reorganiza para adaptarse a su tamaño. Una ventana se abre debajo de su botón la primera vez y en su posición guardada después. Las secciones abiertas en ventanas separadas y las ventanas de controles funcionan igual.
 
 - Muévela: arrastra su barra de título. O enfoca la barra de título y usa las teclas de flecha, con <kbd>Shift</kbd> para movimientos más grandes.
 - Cambia su tamaño: arrastra un borde o una esquina. O enfoca el control de la esquina inferior derecha y usa las teclas de flecha.
 - Fíjala: haz clic en **Pin** (Fijar la ventana). Una ventana fijada permanece abierta cuando haces clic en otra parte y se vuelve a abrir después de actualizar la página. Una ventana sin fijar se cierra cuando haces clic fuera o pulsas <kbd>Esc</kbd>, salvo que estés escribiendo o usando un menú abierto.
-- Bloquéala: haz clic en **Lock** (Bloquear la ventana). La ventana no puede moverse ni cambiar de tamaño, y su botón se queda en su lugar. Aún puedes abrirla.
+- Bloquéala: haz clic en **Lock** (Bloquear la ventana). La ventana no puede moverse ni cambiar de tamaño, y su botón tampoco se puede mover. Aún puedes abrirla.
 - Ciérrala: haz clic en **X**.
 
 Las ventanas permanecen dentro del área del chat. Una ventana o un botón puede colocarse junto al cuadro de mensaje, pero nunca lo cubre. En un teléfono, Chat Settings se abre como un panel de ancho completo que cabe encima del teclado.
@@ -118,9 +118,9 @@ En un teléfono, abrir una sección en una ventana separada cierra Chat Settings
 
 ### El menú Chat tools del teléfono
 
-El botón móvil de tres puntos contiene las herramientas que sacaste de Chat Settings. Tócalo para desplegar los botones de iconos redondos y luego toca una herramienta. Toca de nuevo los puntos para plegarlos. Los botones de trackers, el botón Game Map y Character Profiles permanecen separados.
+El botón móvil de tres puntos contiene las herramientas que sacaste de Chat Settings. Tócalo para mostrar los botones de iconos redondos y luego toca una herramienta. Toca de nuevo los puntos para ocultarlos. Los botones de trackers, el botón Game Map y Character Profiles no forman parte de este menú.
 
-Arrastra el botón de tres puntos para mover el menú. Ábrelo y usa el candado de arriba para fijarlo en su lugar. Mientras está desbloqueado, arrastra una herramienta hacia arriba o abajo para cambiar su orden, o enfócala y usa las teclas de flecha. Bloquearlo impide tanto moverlo como cambiar el orden. El menú sigue el estilo de widgets de tu chat.
+Arrastra el botón de tres puntos para mover el menú. Ábrelo y usa el candado de arriba para fijarlo en su lugar. Mientras está desbloqueado, arrastra una herramienta hacia arriba o abajo para cambiar su orden, o enfócala y usa las teclas de flecha. Bloquearlo impide tanto moverlo como cambiar el orden. El menú usa el estilo de widgets de tu chat.
 
 <a id="control-windows-and-their-buttons"></a>
 
@@ -140,7 +140,7 @@ Arrastra un botón para moverlo. Los botones cercanos se alinean mientras arrast
 
 Cada chat recuerda los tamaños y las posiciones de las ventanas, las fijaciones y los bloqueos, las secciones separadas y las posiciones de los botones. Las posiciones del teléfono y el orden y el bloqueo de Chat tools se guardan por separado de las posiciones de escritorio.
 
-Para empezar de cero en un chat, haz clic en **Reset View** (la flecha circular) en la barra de título de Chat Settings y confirma. Las secciones separadas vuelven a su lugar, y los tamaños, las posiciones, las fijaciones y los bloqueos de las ventanas vuelven al diseño inicial del chat.
+Para empezar de cero en un chat, haz clic en **Reset View** (la flecha circular) en la barra de título de Chat Settings y confirma. Las secciones separadas vuelven a Chat Settings, y los tamaños, las posiciones, las fijaciones y los bloqueos de las ventanas vuelven al diseño inicial del chat.
 
 <a id="choose-a-layout-for-new-chats"></a>
 
@@ -150,9 +150,9 @@ La estrella junto a **Reset View** (**Favorite layout**, Diseño favorito) convi
 
 1. Organiza las ventanas y los botones. Coloca las herramientas dentro de Chat Settings o ábrelas en ventanas separadas.
 2. Oculta los consejos de diseño si los chats nuevos también deben ocultarlos.
-3. Haz clic en la estrella. Se rellena cuando el diseño actual, los consejos y el modo de Scoped Regex Scripts coinciden con tu favorito guardado.
+3. Haz clic en la estrella. La estrella está rellena cuando el diseño actual, los consejos y el modo de Scoped Regex Scripts coinciden con tu favorito guardado.
 
-El favorito guarda posiciones, tamaños, fijaciones, bloqueos, herramientas separadas o acopladas, la elección de los consejos de diseño y el modo de [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) del chat. Un chat en **Use preset default** (Usar el valor predeterminado del preset) no guarda ningún modo, así que los chats nuevos siguen su preset de prompts. Los personajes, el modelo, los ajustes de IA y los mensajes se quedan en el chat.
+El favorito guarda posiciones, tamaños, fijaciones, bloqueos, herramientas separadas o acopladas, la elección de los consejos de diseño y el modo de [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) del chat. Un chat en **Use preset default** (Usar el valor predeterminado del preset) no guarda ningún modo, así que los chats nuevos siguen su preset de prompts. El favorito no incluye los personajes, el modelo, los ajustes de IA ni los mensajes.
 
 Para reemplazar el favorito, cambia la distribución y haz clic de nuevo en la estrella. Para dejar de usarlo, haz clic en la estrella rellena. Esto solo afecta a los chats que crees después. Una instalación nueva tiene las herramientas dentro de Chat Settings y ningún favorito.
 

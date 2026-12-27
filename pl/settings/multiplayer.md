@@ -1,6 +1,6 @@
 # Tryb wieloosobowy
 
-Rozpocznij ze znajomymi nową wspólną sesję w trybie Conversation, Roleplay lub Game Mode. Każdy uruchamia własną aplikację Marinara Engine. Tylko host potrzebuje konta AI do odpowiedzi. Istniejący czat może dostarczyć konfigurację, ale jego wiadomości, notatki i wspomnienia pozostają prywatne.
+Rozpocznij ze znajomymi nową wspólną sesję w trybie Conversation, Roleplay lub Game Mode. Każdy uruchamia własną aplikację Marinara Engine. Tylko host potrzebuje konta AI do odpowiedzi. Możesz użyć istniejącego czatu jako źródła konfiguracji, ale jego wiadomości, notatki i wspomnienia pozostają prywatne.
 
 > **Ostrzeżenie:** Graj tylko z osobami, którym ufasz. Host widzi twój adres sieciowy, może zachować to, co udostępniasz, i wysłać to do swoich usług AI. Nigdy nie udostępniaj danych logowania, kluczy API ani danych osobowych i nie instaluj plików, rozszerzeń ani klientów od hosta.
 
@@ -73,7 +73,7 @@ Mistrz gry rozstrzyga rundę, gdy wszyscy są gotowi. Nowi gracze i zmiany perso
 
 Host steruje automatycznymi odpowiedziami oraz opcjami **Wstrzymaj sesję** i **Wznów sesję**. Domyślny limit to 100 tur generowania na sesję hostowania. Tura grupowa lub konfiguracja gry może wymagać kilku wywołań modelu.
 
-Jeśli runda zatrzyma się w trakcie, czeka na hosta. **Ponów rundę** ponownie wykorzystuje wysłane akcje, gdy mistrz gry jeszcze nie odpowiedział. W przeciwnym razie **Wznów sesję** rozpoczyna następną rundę.
+Jeśli runda zatrzyma się w trakcie, gra czeka na hosta. **Ponów rundę** ponownie wykorzystuje wysłane akcje, gdy mistrz gry jeszcze nie odpowiedział. W przeciwnym razie **Wznów sesję** rozpoczyna następną rundę.
 
 Wybierz **Wyjdź**, żeby rozłączyć się jako gość, lub **Zakończ hostowanie**, żeby zakończyć pokój dla wszystkich. Wyłączenie trybu wieloosobowego lub ponowne uruchomienie twojej aplikacji kończy jej aktywne połączenie. Marinara nigdy nie łączy się automatycznie po ponownym uruchomieniu.
 
@@ -86,7 +86,7 @@ Jako gość możesz wprowadzać zmiany między turami, gdy drużyna decyduje, co
 - W sekcji **Karta postaci** zmień opis, klasę, zdolności, mocne lub słabe strony. Wybierz **Zapisz kartę**. Zmienia to postać w tej grze.
 - W sekcji **Character progression** (rozwój postaci) wybierz pole i wartość, a potem **Apply change** (zastosowanie zmiany). Dostępne opcje zależą od zestawu zasad i poziomu postaci.
 - W sekcji **Twoja torba** wybierz przedmiot. Możesz zmienić jego nazwę lub rozdzielić stos. Żeby przekazać zwykły przedmiot, ustaw **Ilość**, wybierz gracza i kliknij **Daj**. Żeby przekazać wyposażenie, najpierw je zdejmij i usuń powiązanie z postacią. Wybierz gracza i kliknij **Offer** (zaoferowanie).
-- Gdy ktoś oferuje ci wyposażenie, wybierz **Accept gear** (przyjęcie wyposażenia) lub **Odrzuć**. Przedmiot może wyglądać niewinnie, a mimo to zadać obrażenia, gdy go weźmiesz. Oferta wygasa, gdy którekolwiek z was wyśle akcję lub spasuje.
+- Gdy ktoś oferuje ci wyposażenie, wybierz **Accept gear** (przyjęcie wyposażenia) lub **Odrzuć**. Przedmiot, który wygląda nieszkodliwie, nadal może zadać obrażenia, gdy go przyjmiesz. Oferta wygasa, gdy którekolwiek z was wyśle akcję lub spasuje.
 - Zasady gry określają, które przedmioty można założyć, powiązać z postacią lub włączyć. Te zmiany nie kończą twojej tury.
 - **Use and submit turn** (użycie i wysłanie tury) natychmiast zużywa przedmiot lub ładunek i informuje mistrza gry o tym, co się stało. Tego ruchu nie można później edytować. Żeby najpierw opisać ruch, wybierz zamiast tego przedmiot w panelu **Stan gry**.
 
@@ -111,7 +111,7 @@ Oryginalny plik pozostaje na twoim urządzeniu. Aplikacja hosta przechowuje jede
 
 ## Co działa we wspólnym pokoju
 
-Wszystko działa w aplikacji hosta. Gość nigdy nie uruchamia poleceń ani kodu na potrzeby pokoju we własnej aplikacji, a niedozwolona w pokoju komenda zamiast uruchomienia pokazuje wyjaśnienie w polu wiadomości.
+Wszystko działa w aplikacji hosta. Gość nigdy nie uruchamia poleceń ani kodu na potrzeby pokoju we własnej aplikacji, a jeśli pokój nie zezwala na komendę, nie zostaje ona uruchomiona, a pole wiadomości wyjaśnia dlaczego.
 
 | Funkcja | We wspólnym pokoju |
 | --- | --- |

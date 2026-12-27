@@ -40,7 +40,7 @@ Każda kategoria usuwa tylko to, co wymienia jej wiersz, z wyjątkiem folderu ga
 | **Characters** (postacie) | Wszystkie postacie i grupy wraz z awatarami, oprócz Professor Mari. |
 | **Personas** (persony) | Wszystkie persony i grupy wraz z awatarami. |
 | **Lorebooks** (lorebooki) | Wszystkie lorebooki, wpisy i foldery. |
-| **Presets** (presety) | Wszystkie presety promptów i foldery presetów, oprócz presetu **Marinara's Universal Preset**, który wraca do swojej wbudowanej wersji. |
+| **Presets** (presety) | Wszystkie presety promptów i foldery presetów, oprócz presetu **Marinara's Universal Preset**, który jest przywracany do swojej wbudowanej wersji. |
 | **Connections** (połączenia) | Wszystkie zapisane konta oraz powiązane z nimi wybory modeli i ustawienia głosu. |
 | **Automation & Addons** (automatyzacja i dodatki) | Wszystkie ustawienia agentów, własne narzędzia, skrypty regex wraz z folderami i zsynchronizowane motywy. Nie dotyczy to Personal Extensions ani External Extensions. |
 | **Media & Assets** (multimedia i zasoby) | Pliki teł, awatarów, sprite'ów, galerii, filmów scen, czcionek i źródeł wiedzy. |
@@ -55,7 +55,7 @@ Więcej szczegółów:
 - **Media & Assets** usuwa też listę zasobów i obrazy czatów.
 - Pliki źródeł wiedzy to pliki, które wgrano dla agentów wiedzy. Zsynchronizowane motywy to twoje własne motywy zapisane w aplikacji Marinara Engine.
 
-Niektóre kategorie sięgają do plików poza swoją nazwą. **Chats & Messages** usuwa cały folder `gallery`, w tym obrazy z galerii postaci i person, nawet jeśli nie zaznaczono **Characters** ani **Personas**.
+Niektóre kategorie usuwają pliki, których nie sugeruje ich nazwa. **Chats & Messages** usuwa cały folder `gallery`, w tym obrazy z galerii postaci i person, nawet jeśli nie zaznaczono **Characters** ani **Personas**.
 
 Czyszczenie nie rusza innych ustawień, folderu `backups/` ani pliku `.encryption-key`. Zostawia też Personal Extensions, zasoby trybu Game Mode, własne emoji i naklejki, twój dźwięk powiadomień oraz obrazy lorebooków, presetów, agentów i kont, a także pliki pamięci długoterminowej. Zobacz [Gdzie Marinara przechowuje dane](where-data-is-stored.md).
 

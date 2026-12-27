@@ -2,7 +2,7 @@
 
 Los recursos del juego son los archivos multimedia que Game Mode reproduce y muestra: música, sonido, arte de personajes y fondos de escena. Esta guía muestra cómo usar el conjunto inicial, subir tus propios archivos en el **Asset Browser** (Explorador de recursos), limitar qué recursos puede usar un juego y generar efectos de sonido y música.
 
-Game Mode lee la biblioteca por su cuenta. Elige la música, el sonido ambiental y los fondos según la escena, así que no asignas recursos a mano durante el juego.
+Game Mode usa la biblioteca automáticamente. Elige la música, el sonido ambiental y los fondos según la escena, así que no asignas recursos a mano durante el juego.
 
 | Categoría | Qué es |
 | --- | --- |
@@ -115,7 +115,7 @@ Haz clic derecho en un archivo o una carpeta en una computadora, o usa su menú 
 | **Open in system folder** | La muestra en el gestor de archivos de tu computadora. |
 | **Delete folder** (Eliminar carpeta) | Si tiene archivos dentro, marca primero **Delete everything inside** (Eliminar todo lo que contiene). |
 
-**New** en la barra de herramientas crea **New folder** (Nueva carpeta), **New text file** (Nuevo archivo de texto) o **New markdown file** (Nuevo archivo markdown) en la carpeta actual. Para actuar sobre muchos archivos, marca sus casillas. Una barra muestra cuántos hay seleccionados, con **Select all** (Seleccionar todo), **Move**, **Copy** y **Delete**. Las carpetas grandes se cargan por partes con un botón **Load more** (Cargar más).
+**New** en la barra de herramientas crea **New folder** (Nueva carpeta), **New text file** (Nuevo archivo de texto) o **New markdown file** (Nuevo archivo markdown) en la carpeta actual. Para actuar sobre muchos archivos, marca sus casillas. Una barra muestra cuántos hay seleccionados, con **Select all** (Seleccionar todo), **Move**, **Copy** y **Delete**. Las carpetas grandes se cargan por partes. Haz clic en **Load more** (Cargar más) para ver la siguiente parte.
 
 Cada carpeta puede guardar una nota corta. Haz clic en el texto de descripción, o en la sugerencia **Add description...** (Añadir descripción...), para escribir una. Las cinco carpetas de categoría tienen descripciones fijas.
 
@@ -150,7 +150,7 @@ Game Mode y el comando **Sound Cues** (Señales de sonido) de Roleplay eligen un
 
 El ajuste empieza desactivado. Cuando lo activas, Marinara vectoriza cada archivo de música, sonido ambiental, efecto de sonido y fondo: genera los números de cada archivo una sola vez. Una biblioteca grande tarda un rato, y hasta que termina, una escena puede usar la coincidencia por palabras. Después, solo se vectorizan los archivos nuevos o modificados, por ejemplo después de una subida o de **Rescan**. Si cambias el modelo de **Embeddings**, Marinara vuelve a vectorizar la biblioteca.
 
-Marinara compara una solicitud con la categoría de cada recurso, los nombres de sus carpetas, el nombre del archivo, las notas de las carpetas y, en un sonido generado, su descripción. Con un modelo de embeddings que lea imágenes, como el Nemotron-3.5-Embed-1B integrado, un fondo también se compara por lo que muestra su imagen, así que un nombre de archivo poco claro importa menos. Un archivo tiene que estar lo bastante cerca en significado para que se elija. Si ninguno lo está, decide la coincidencia por palabras, igual que con el ajuste desactivado.
+Marinara compara una solicitud con la categoría de cada recurso, los nombres de sus carpetas, el nombre del archivo, las notas de las carpetas y, en un sonido generado, su descripción. Con un modelo de embeddings que lea imágenes, como el Nemotron-3.5-Embed-1B integrado, un fondo también se compara por lo que muestra su imagen, así que un nombre de archivo poco claro importa menos. Un archivo tiene que estar lo bastante cerca en significado para que se elija. Si ninguno lo está, Marinara busca coincidencias por palabras, igual que con el ajuste desactivado.
 
 Si no funcionó: prueba tu modelo de embeddings con **Test embedding** (Probar embedding) en su cuenta. **Marinara's own search** no se ejecuta en las compilaciones Lite ni en Android, así que allí elige un modelo de embeddings, o la coincidencia usa solo las palabras.
 
@@ -180,13 +180,13 @@ Cada interruptor necesita que la función correspondiente esté activada en la c
 Durante el juego:
 
 - **Sound effects.** Después de los turnos del GM, Marinara pide al servicio sonidos cortos que encajen con la escena.
-- **Music.** Marinara compone una pista instrumental, de unos dos minutos, para cada lugar que visita el grupo y para cada tipo de combate, como un combate contra un jefe. Cada pista se crea una sola vez y luego se reutiliza. La pista de un lugar nuevo empieza en un cambio de escena posterior, para que la música no entre a mitad de una escena. La pista de un combate entra con un fundido en cuanto está lista.
+- **Music.** Marinara compone una pista instrumental, de unos dos minutos, para cada lugar que visita el grupo y para cada tipo de combate, como un combate contra un jefe. Cada pista se crea una sola vez y luego se reutiliza. La pista de un lugar nuevo empieza en un cambio de escena posterior, para que la música no cambie a mitad de una escena. La pista de un combate entra con un fundido en cuanto está lista.
 
 Los sonidos y las pistas generados se guardan con tus recursos del juego, así que el mismo sonido no se crea dos veces. Un sonido generado también conserva la descripción a partir de la que se creó. Así, Game Mode y el comando **Sound Cues** de Roleplay pueden elegirlo para una solicitud posterior redactada de otra forma. Si **Music DJ** reproduce música para el juego, Game Mode no genera música.
 
 ## Carpeta de música personalizada para Music DJ
 
-**Music DJ** es un agente ayudante que puede reproducir música durante un juego. En su modo Custom, reproduce pistas de una carpeta que tú eliges. Cuando activas **Music DJ** para un chat, sus ajustes muestran **Apply to** (Aplicar a). Ahí se guarda la carpeta para este chat, para el único personaje del chat o para todos los chats. **In use:** muestra la carpeta de la que el chat reproduce música. Con **All chats (default)** (Todos los chats: predeterminado), la fuente **Game Assets** acepta una ruta dentro de tus recursos del juego, como `music` o `music/combat`. Para dar a un chat o a un personaje su propia carpeta, consulta [Usar una carpeta distinta para un chat o personaje](../media/music.md#use-a-different-folder-for-a-chat-or-character).
+**Music DJ** es un agente ayudante que puede reproducir música durante un juego. En su modo Custom, reproduce pistas de una carpeta que tú eliges. Cuando activas **Music DJ** para un chat, sus ajustes muestran **Apply to** (Aplicar a). Este ajuste determina si la carpeta se guarda para este chat, para el único personaje del chat o para todos los chats. **In use:** muestra la carpeta de la que el chat reproduce música. Con **All chats (default)** (Todos los chats: predeterminado), la fuente **Game Assets** acepta una ruta dentro de tus recursos del juego, como `music` o `music/combat`. Para dar a un chat o a un personaje su propia carpeta, consulta [Usar una carpeta distinta para un chat o personaje](../media/music.md#use-a-different-folder-for-a-chat-or-character).
 
 El editor completo de **Music DJ** tiene una sección **Custom Music Library** (Biblioteca de música personalizada). **Use Game Assets music folder** (Usar la carpeta de música de Game Assets) elige entre dos modos:
 

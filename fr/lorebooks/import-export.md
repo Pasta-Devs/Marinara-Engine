@@ -1,6 +1,6 @@
 # Importer et exporter des lorebooks
 
-Importe des lorebooks pour faire entrer des faits sur ton univers depuis des fichiers, et exporte-les pour les partager ou les sauvegarder. Ce guide couvre un fichier à la fois, plusieurs fichiers d'un coup et les quatre formats d'export. Un lorebook est un ensemble de notes déclenchées par des mots-clés, que Marinara ajoute au prompt (le texte que Marinara envoie à l'IA) quand un mot correspondant apparaît. D'autres outils appellent cette fonctionnalité World Info.
+Importe des lorebooks pour ajouter des faits sur ton univers depuis des fichiers, et exporte-les pour les partager ou les sauvegarder. Ce guide couvre un fichier à la fois, plusieurs fichiers d'un coup et les quatre formats d'export. Un lorebook est un ensemble de notes déclenchées par des mots-clés, que Marinara ajoute au prompt (le texte que Marinara envoie à l'IA) quand un mot correspondant apparaît. D'autres outils appellent cette fonctionnalité World Info.
 
 ## Ce que tu peux importer
 

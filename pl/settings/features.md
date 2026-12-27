@@ -39,7 +39,7 @@ Wyłączony: zwycięzca jest losowany przy każdym generowaniu.
 
 Klucz: `providerRetry`. Zmienna środowiskowa: `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
-Włączony: odmowa lub nieosiągalność połączenia albo błąd bramy 502/503 są ponawiane najwyżej dwukrotnie po krótkiej losowo zmienionej przerwie, tylko przed otrzymaniem jakiegokolwiek tekstu. 504 i zerwane połączenie nigdy nie są ponawiane. Gdy połączenie ma fallback, jest on próbowany od razu zamiast ponowienia.
+Włączony: odmowa lub nieosiągalność połączenia albo błąd bramy 502/503 są ponawiane najwyżej dwukrotnie po krótkim losowym opóźnieniu, tylko przed otrzymaniem jakiegokolwiek tekstu. 504 i zerwane połączenie nigdy nie są ponawiane. Jeśli połączenie ma fallback, Marinara nie ponawia próby i od razu korzysta z niego.
 
 Wyłączony: ponawiane są tylko ograniczenia częstotliwości.
 
@@ -49,7 +49,7 @@ Wyłączony: ponawiane są tylko ograniczenia częstotliwości.
 
 Klucz: `usageAndActivationStats`. Bez zmiennej środowiskowej.
 
-Włączony: po pomyślnym zapisaniu odpowiedzi Marinara rejestruje, które wpisy lorebooka zostały aktywowane, więc w edytorze lorebooka można sortować i filtrować wpisy według użycia. Części odpowiedzi dopisane funkcją Continue nie dodają zapisów aktywacji.
+Włączony: po pomyślnym zapisaniu odpowiedzi Marinara rejestruje, które wpisy lorebooka zostały aktywowane, więc w edytorze lorebooka można sortować i filtrować wpisy według użycia. Tekst dodany funkcją **Kontynuuj** nie dodają zapisów aktywacji.
 
 Wyłączony: nic nie jest zapisywane, a edytor lorebooka ukrywa statystyki aktywacji.
 
@@ -73,7 +73,7 @@ Włączony: nowy lorebook ma włączoną opcję **Wektory**, więc jego wpisy mo
 
 Wyłączony: nowy lorebook ma wyłączoną opcję **Wektory**. Słowa kluczowe nadal działają, a opcję **Wektory** możesz włączyć w lorebooku później.
 
-Decyduje tylko o wartości początkowej lorebooków tworzonych bez niej: przez **Utwórz lorebook** (gdzie przełącznik jest widoczny, więc możesz go zmienić dla tego lorebooka), import plików bez własnego ustawienia oraz tworzenie przez tryb Game Mode lub agenta Lorebook Keeper. Istniejące lorebooki zachowują własne ustawienie. Lorebooki tworzone przez asystentkę Professor Mari już mają na początku włączoną opcję **Wektory**.
+Ten przełącznik ustawia tylko początkową wartość dla lorebooków tworzonych bez własnej wartości opcji **Wektory**: przez **Utwórz lorebook** (gdzie przełącznik jest widoczny, więc możesz go zmienić dla tego lorebooka), import plików bez własnego ustawienia oraz tworzenie przez tryb Game Mode lub agenta Lorebook Keeper. Istniejące lorebooki zachowują własne ustawienie. Lorebooki tworzone przez asystentkę Professor Mari już mają na początku włączoną opcję **Wektory**.
 
 <a id="weighted-shuffle"></a>
 
@@ -89,7 +89,7 @@ Wyłączony: każdy model w puli ma taką samą szansę. Zapisane wagi zostają 
 
 ## Pierwszeństwo
 
-1. **Zmienna środowiskowa.** Jeśli jest ustawiona, wygrywa z zapisanym przełącznikiem zarówno przy włączaniu, jak i wyłączaniu. Settings pokazuje blokadę z nazwą zmiennej. Pusta wartość oznacza brak ustawienia.
+1. **Zmienna środowiskowa.** Jeśli zmienna przełącznika jest ustawiona, ma pierwszeństwo przed zapisanym ustawieniem, niezależnie od tego, czy włącza funkcję, czy ją wyłącza. Settings pokazuje blokadę z nazwą zmiennej. Pusta wartość oznacza brak ustawienia.
 2. **Zapisany przełącznik.** Wartość z **Settings → Advanced → Features**.
 3. **Domyślna wartość.** Wyłączony.
 

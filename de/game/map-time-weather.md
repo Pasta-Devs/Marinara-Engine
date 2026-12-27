@@ -66,7 +66,7 @@ Sobald die Uhr Mitternacht überschreitet, steigt die Tageszahl um eins.
 
 ## Wetter
 
-Das Spiel führt das Wetter mit festen Werten, nicht mit der KI. Es hängt vom Biom (der Art von Umgebung, in der die Party ist, etwa Wüste, Arktis, Küste oder Gebirge) und von der Jahreszeit ab. Beispiele sind klar, bewölkt, Regen, Sturm, Schnee, Blizzard, Nebel und Sandsturm. Am häufigsten ändert sich das Wetter, wenn du reist oder eine lange Rast machst, manchmal beim Erkunden und sonst nur selten. Es färbt darauf ab, wie der GM jede Szene beschreibt.
+Das Spiel berechnet das Wetter nach festen Regeln, nicht mit der KI. Es hängt vom Biom (der Art von Umgebung, in der die Party ist, etwa Wüste, Arktis, Küste oder Gebirge) und von der Jahreszeit ab. Beispiele sind klar, bewölkt, Regen, Sturm, Schnee, Blizzard, Nebel und Sandsturm. Am häufigsten ändert sich das Wetter, wenn du reist oder eine lange Rast machst, manchmal beim Erkunden und sonst nur selten. Das Wetter beeinflusst, wie der GM jede Szene beschreibt.
 
 Damit du das Wetter auf dem Bildschirm siehst, schalte **Einstellungen → Erscheinungsbild → Dynamische Wetter-Effekte (Regen, Schnee, Nebel, etc.)** ein. Die Option ist standardmäßig an. Dann legen sich Regen-, Schnee- und Nebelpartikel über das Spiel, passend zu Wetter und Tageszeit. Siehe [Darstellungseinstellungen](../appearance/appearance-settings.md).
 
@@ -74,7 +74,7 @@ Damit du das Wetter auf dem Bildschirm siehst, schalte **Einstellungen → Ersch
 
 Das Spiel führt im Verborgenen einen Moralwert der Party von 0 bis 100. Er hat fünf Stufen, von der niedrigsten zur höchsten: Broken, Low, Steady, High und Inspired.
 
-Die Moral steigt, wenn du einen Kampf gewinnst, eine Quest abschließt oder einen Schatz findest. Sie sinkt, wenn du einen Kampf verlierst, bei einer Quest scheiterst oder einen Verbündeten verlierst. Mit der Zeit driftet sie wieder zur Mitte zurück. Als Zahl wird sie nicht angezeigt. Sie färbt darauf ab, wie der GM die Stimmung deiner Party beschreibt. Auf deine Würfelwürfe wirkt sie sich nicht aus.
+Die Moral steigt, wenn du einen Kampf gewinnst, eine Quest abschließt oder einen Schatz findest. Sie sinkt, wenn du einen Kampf verlierst, bei einer Quest scheiterst oder einen Verbündeten verlierst. Mit der Zeit driftet sie wieder zur Mitte zurück. Als Zahl wird sie nicht angezeigt. Die Moral beeinflusst, wie der GM die Stimmung deiner Party beschreibt. Auf deine Würfelwürfe wirkt sie sich nicht aus.
 
 <a id="dungeons-caves-and-stations"></a>
 

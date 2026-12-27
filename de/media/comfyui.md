@@ -2,7 +2,7 @@
 
 Marinara Engine kann Bild- und Videoanfragen an einen lokalen ComfyUI-Server schicken, Bildanfragen außerdem an einen RunPod-Serverless-Endpunkt, auf dem ComfyUI läuft. Ein lokales Bildmodell kann den eingebauten Basis-Workflow von Marinara nutzen. Video und anspruchsvollere Bild-Setups nutzen deinen eigenen Workflow im API-Format, also einen Workflow, den du aus ComfyUI als JSON exportiert hast.
 
-Das JSON, das du in Marinara einfügst, ist eine Momentaufnahme. Eine lebende Verbindung zum Workflow, der in ComfyUI offen ist, hält Marinara nicht. Änderst du den Workflow in ComfyUI, teste ihn, exportiere ihn erneut und ersetze das in Marinara gespeicherte JSON.
+Das JSON, das du in Marinara einfügst, ist eine Momentaufnahme. Das gespeicherte JSON wird nicht mit dem in ComfyUI geöffneten Workflow synchronisiert. Änderst du den Workflow in ComfyUI, teste ihn, exportiere ihn erneut und ersetze das in Marinara gespeicherte JSON.
 
 ## Bevor du loslegst
 
@@ -169,7 +169,7 @@ RunPod-Workflows unterstützen die rohen Base64-Platzhalter. Die Platzhalter fü
 
 Für jeden Charakter, der einen bestimmten Checkpoint, LoRA-Stapel, ControlNet-Aufbau oder ein eigenes Referenzbild-Layout braucht, kannst du einen separaten exportierten Workflow samt eigener Marinara-Bildverbindung anlegen. Wähl das passende Bildmodell überall dort aus, wo dieser Charakter oder die jeweilige Bildfunktion die Auswahl anbietet.
 
-Das kann gleichmäßigere Ergebnisse liefern als ein einziger Allzweck-Workflow, allerdings hält jedes Modell weiterhin seine eigene Kopie des JSON. Nach jeder Änderung am Workflow eines Charakters in ComfyUI wiederholst du für diese Verbindung also Export, Bearbeitung, Kopieren und Einfügen.
+Das kann gleichmäßigere Ergebnisse liefern als ein einziger Allzweck-Workflow, allerdings speichert jedes Bildmodell seine eigene Kopie des JSON. Nach jeder Änderung am Workflow eines Charakters in ComfyUI wiederholst du für diese Verbindung also Export, Bearbeitung, Kopieren und Einfügen.
 
 <a id="troubleshooting"></a>
 

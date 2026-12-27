@@ -18,7 +18,7 @@ Estos agentes usan generación aumentada por recuperación (RAG): Marinara encue
 | Mejor para | Fuentes más pequeñas, o un resumen ordenado | Lorebooks grandes con buenas descripciones de entrada |
 
 - **Knowledge Retrieval** lee cada entrada activada de los lorebooks que elegiste, además de los archivos subidos, y pide a la IA que resuma los datos que encajan con los mensajes recientes. Esto cuesta más porque la IA lee todo el texto de origen.
-- **Knowledge Router** construye un catálogo pequeño de tus entradas. Cada línea contiene un ID, un nombre, unas pocas palabras clave y un resumen corto. La IA elige entradas del catálogo, y Marinara las añade completas. La IA nunca lee todas las entradas, así que el enrutador se mantiene barato con un lorebook grande.
+- **Knowledge Router** construye un catálogo pequeño de tus entradas. Cada línea del catálogo contiene un ID, un nombre, unas pocas palabras clave y un resumen corto. La IA elige entradas del catálogo, y Marinara las añade completas. La IA nunca lee todas las entradas, así que el enrutador se mantiene barato con un lorebook grande.
 
 Puedes añadir ambos a un mismo chat, pero se superponen y suben el costo. El editor de agentes te avisa cuando ambos están configurados. Elige uno.
 
@@ -82,7 +82,7 @@ Esto importa sobre todo para Knowledge Router, que elige las entradas por su **D
 
 El enrutador usa la descripción solo para elegir entradas. No se envía a la IA principal como contenido de la historia. Sin descripción, el enrutador recurre al comienzo del contenido de la entrada, que es menos preciso.
 
-Cuando eliges lorebooks de origen para el enrutador, aparece una insignia de cobertura junto a **Fixed source override**, por ejemplo **75% described (9/12)**. El punto es verde a partir del 75%, ámbar del 25% al 74% y rojo por debajo del 25%. Dice **No entries yet** en los lorebooks vacíos. Apunta al verde.
+Cuando eliges lorebooks de origen para el enrutador, aparece una insignia de cobertura junto a **Fixed source override**, por ejemplo **75% described (9/12)**. El punto es verde a partir del 75%, ámbar del 25% al 74% y rojo por debajo del 25%. La insignia dice **No entries yet** en los lorebooks vacíos. Apunta al verde.
 
 ## Opcional: preselección por significado
 

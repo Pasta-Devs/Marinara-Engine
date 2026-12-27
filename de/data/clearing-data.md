@@ -55,7 +55,7 @@ Mehr Details:
 - **Media & Assets** löscht auch die Asset-Liste und Chat-Bilder.
 - Dateien von Wissensquellen sind Dateien, die du für Wissens-Agenten hochgeladen hast. Synchronisierte Themes sind deine eigenen Themes, die in Marinara gespeichert sind.
 
-Manche Kategorien greifen auf Dateien außerhalb ihres Namens zu. **Chats & Messages** löscht den ganzen Ordner `gallery`, auch die Galeriebilder von Charakteren und Personas, selbst wenn du **Characters** oder **Personas** nicht angekreuzt hast.
+Manche Kategorien löschen Dateien, die du ihrem Namen nach nicht erwarten würdest. **Chats & Messages** löscht den ganzen Ordner `gallery`, auch die Galeriebilder von Charakteren und Personas, selbst wenn du **Charaktere** oder **Personas** nicht angekreuzt hast.
 
 Das Löschen berührt deine übrigen Einstellungen nicht, den Ordner `backups/` und die Datei `.encryption-key`. Es lässt außerdem Personal Extensions, Assets von Game Mode, eigene Emojis und Sticker, deinen Benachrichtigungston, Bilder von Lorebooks, Presets, Agenten und Konten sowie Daten des Langzeitgedächtnisses unberührt. Siehe [Wo Marinara deine Daten speichert](where-data-is-stored.md).
 

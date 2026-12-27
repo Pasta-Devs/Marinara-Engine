@@ -1,6 +1,6 @@
 # Temas de CSS personalizados (Theme Library)
 
-Um tema de CSS personalizado repinta todo o visual do Marinara. Use a **Theme Library** (biblioteca de temas) para criar, importar, exportar e trocar de tema. Este guia também lista as variáveis e as classes de CSS que um tema pode usar e explica como os temas convivem com o Card CSS. Para uma mudança rápida sem CSS, veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style).
+Um tema de CSS personalizado muda o visual de todo o aplicativo do Marinara. Use a **Theme Library** (biblioteca de temas) para criar, importar, exportar e trocar de tema. Este guia também lista as variáveis e as classes de CSS que um tema pode usar e explica como os temas funcionam com o Card CSS. Para uma mudança rápida sem CSS, veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style).
 
 Antes de começar: se você abre Marinara em outro dispositivo, como um celular, o servidor precisa de um segredo de administrador antes que você possa criar, editar, importar ou remover temas. Trocar para um tema já instalado não exige segredo. No computador que roda o servidor, nenhum segredo é necessário.
 
@@ -72,7 +72,7 @@ Se não funcionou: quando o aplicativo estiver com a aparência errada, confira 
 
 <a id="carry-the-style-into-the-chat"></a>
 
-**Chat widget style** (estilo dos widgets do chat) muda o estilo dos botões, janelas e seções do chat sem CSS. Veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style) e [Levar o estilo para o chat](appearance-settings.md#carry-the-style-into-the-chat).
+**Chat widget style** (estilo dos widgets do chat) muda o estilo dos botões, janelas e seções do chat sem CSS. Veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style) e [Usar o estilo dos widgets no chat](appearance-settings.md#use-the-widget-style-in-the-chat).
 
 Um tema personalizado ainda pode substituir os estilos. As variáveis de janelas e gavetas em [Estilizar janelas e gavetas de chat](#styling-chat-windows-and-drawers) têm prioridade sobre as cores do estilo. Use `--mari-window-font-family` para as letras das janelas, `--mari-drawer-radius` para os cantos das seções e `--mari-window-ornament: none` para ocultar o ornamento do título. Para remover toda a decoração do estilo, escolha **Default** primeiro.
 
@@ -82,7 +82,7 @@ Um tema personalizado ainda pode substituir os estilos. As variáveis de janelas
 
 Marinara tem duas formas de adicionar CSS personalizado, e as duas podem ficar ativas ao mesmo tempo.
 
-- Um tema personalizado repinta o aplicativo inteiro. Ele pode substituir as variáveis centrais do Marinara, usar `!important` e usar `position: fixed`.
+- Um tema personalizado muda o visual do aplicativo inteiro. Ele pode substituir as variáveis centrais do Marinara, usar `!important` e usar `position: fixed`.
 - O Card CSS fica embutido em um card de personagem ou de persona e é ativado por chat. A limpeza dele é mais rígida: ele não pode substituir as variáveis centrais, o `!important` é removido e `position: fixed` vira `position: absolute`. Ele estiliza as mensagens do chat, não o aplicativo inteiro. Veja o [Guia de temas com Card CSS](card-css-theming.md).
 
 ## Limites de tamanho e de nome
@@ -114,21 +114,21 @@ O editor de temas tem uma seção retrátil chamada **CSS Variable Reference**. 
 
 Um tema pode definir qualquer variável de CSS que Marinara usa, não só estas. Alguns efeitos têm variáveis próprias. Por exemplo, `--marinara-theme-accent-pulse: enabled` pede a animação de pulso do destaque.
 
-## Qual variável pinta qual superfície
+## Qual variável dá cor a qual parte do aplicativo
 
-Algumas variáveis pintam mais do que o nome delas na tabela sugere, e em Settings duas delas são trocadas por outra. Se uma mudança parece não fazer nada, procure a superfície aqui.
+Algumas variáveis dão cor a mais partes do que seus nomes na tabela sugerem, e dentro de Settings duas delas recebem o valor de uma terceira. Se uma mudança parece não fazer nada, procure a parte do aplicativo aqui.
 
-| Superfície | Pintada por |
+| Parte do aplicativo | Cor definida por |
 | --- | --- |
 | A barra lateral, e um painel aberto ao lado dela ou flutuando em uma janela própria (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | Páginas de editor (editores de personagem, persona, preset, lorebook, conexão e agente) | `--sidebar` no Dark com o estilo visual **Default (Marinara)**; nos outros casos, `--background` |
 | Cards, as caixas dentro dos editores e os painéis e botões dos controles do chat | `--card` |
 | Menus: menus de clique direito, listas e seletores, os menus da caixa de texto do chat e da Professor Mari, pop-ups, dicas e balões de ajuda | `--mari-menu-bg`. Sem valor, ela recorre a `--mari-window-bg` e depois a `--card` (veja [Estilizar menus](#styling-menus)) |
 | Os botões para atender ou recusar uma chamada recebida e alguns outros botões pequenos que ficam sobre outra coisa | `--popover` |
-| Chat Settings e as outras janelas do chat | `--mari-window-bg`. Sem valor, ela recorre à cor própria do estilo dos widgets do chat (os estilos **Prof. Mari** e **Dottore** definem uma) e depois a `--card`. Com esses estilos, só `--card` não repinta as janelas; defina `--mari-window-bg` (veja [Estilizar janelas e gavetas do chat](#styling-chat-windows-and-drawers)) |
+| Chat Settings e as outras janelas do chat | `--mari-window-bg`. Sem valor, ela recorre à cor própria do estilo dos widgets do chat (os estilos **Prof. Mari** e **Dottore** definem uma) e depois a `--card`. Com esses estilos, só `--card` não muda a cor das janelas; defina `--mari-window-bg` (veja [Estilizar janelas e gavetas do chat](#styling-chat-windows-and-drawers)) |
 | A página atrás de tudo | `--background` |
 
-**Dentro de Settings**, `--background` e `--secondary` são definidas como `--sidebar`, então mudar `--background` não faz nada ali. Os cards de seção de Settings são desenhados a 55% dessa cor, então um `--sidebar` translúcido transparece duas vezes: com opacidade 0.65, os cards ficam em cerca de 0.36.
+**Dentro de Settings**, `--background` e `--secondary` são definidas como `--sidebar`, então mudar `--background` não faz nada ali. Os cartões de seção de Settings são desenhados com 55% da opacidade dessa cor, então um `--sidebar` translúcido deixa os cartões ainda mais translúcidos: com opacidade de 0,65, os cartões ficam em cerca de 0,36.
 
 **Para um tema translúcido (efeito de vidro)**, mantenha `--background` opaco e deixe translúcidas as superfícies por cima dele. Um painel que flutua sobre outro conteúdo precisa de mais opacidade para continuar legível do que um que fica ao lado. Quando os painéis estiverem difíceis de ler, aumente primeiro a opacidade de `--sidebar`, depois a de `--card` e depois a das cores `--mari-window-*`:
 
@@ -261,7 +261,7 @@ Por exemplo, isto deixa todos os menus mais transparentes que as janelas, com um
 }
 ```
 
-Quando **Tint menus with the accent color** (tingir os menus com a cor de destaque) está ligado em **Settings → Appearance**, uma película translúcida do destaque cobre o fundo dos seus menus. Para usar outra cor, defina `--mari-menu-tint` em `:root`, por exemplo `--mari-menu-tint: #7cc8ff;`. Ela aceita uma só cor, não um gradiente, e não faz nada enquanto a opção estiver desligada. Sua cor é usada exatamente como você a escreve; confira se o texto cinza sobre ela continua legível.
+Quando **Tint menus with the accent color** (tingir os menus com a cor de destaque) está ligado em **Settings → Appearance**, uma camada translúcida da cor de destaque cobre o fundo dos seus menus. Para usar outra cor, defina `--mari-menu-tint` em `:root`, por exemplo `--mari-menu-tint: #7cc8ff;`. Ela aceita uma só cor, não um gradiente, e não faz nada enquanto a opção estiver desligada. Sua cor é usada exatamente como você a escreve; confira se o texto cinza sobre ela continua legível.
 
 - **Model for this chat** (modelo para este chat) continua opaco, para que um fundo de chat cheio de detalhes nunca apareça através dos nomes dos modelos. Com **Use widget colors in chat** ligado, ele segue `--mari-menu-bg` e `--mari-window-bg`, como os outros menus.
 - Com **Use widget colors in chat** ligado, os menus do chat usam as cores do estilo dos widgets do chat quando o tema não define nenhuma das duas variáveis. As variáveis `--mari-chat-*` pintam mensagens e campos de entrada, não menus.
@@ -281,7 +281,7 @@ No computador, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connec
 | A barra de título dela | `.mari-snap-float__header` |
 | Onde a janela fica | `data-snap-float` em `.mari-snap-float`: `"free"` quando posicionada em qualquer lugar, `"left"` ou `"right"` quando encaixada em uma borda da tela, `"max"` quando preenche a tela |
 
-O fundo da janela é `--sidebar`, então um tema que define `--sidebar` já a repinta. Use as classes para bordas, arredondamento, sombras ou um desfoque atrás da janela. As regras do seu tema substituem os padrões sem `!important`:
+O fundo da janela é `--sidebar`, então um tema que define `--sidebar` já muda o fundo dela. Use as classes para bordas, arredondamento, sombras ou um desfoque atrás da janela. As regras do seu tema substituem os padrões sem `!important`:
 
 ```css
 .mari-snap-float__panel {

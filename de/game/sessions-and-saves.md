@@ -36,7 +36,7 @@ Beende eine Sitzung, wenn du ein Kapitel abschließen und den GM zusammenfassen 
 1. Öffne **Session** und bleib auf **Session History**.
 2. Ganz oben findest du die aktuelle Sitzung, beschriftet mit **Session N (Current)**.
 3. Klick in dieser Zeile auf die Schaltfläche **Sitzung beenden** – das kleine Quadrat-Symbol. Die Zeile hat mehrere kleine Symbol-Schaltflächen, also fahr mit der Maus darüber, um ihre Tooltips zu lesen. Ein Dialogfenster mit dem Titel **Sitzung beenden** bittet um Bestätigung.
-4. Optional: Schreib eine Notiz in das Feld **What do you want to happen in the next session (optional)?**, bis zu 5.000 Zeichen. Lass es leer, damit der GM die Geschichte lenkt.
+4. Optional: Schreib eine Notiz in das Feld **Was soll in der nächsten Sitzung passieren (optional)?**, bis zu 5.000 Zeichen. Lass es leer, damit der GM entscheidet.
 5. Klick im Dialogfenster auf **Sitzung beenden**. Mit **Cancel** (Abbrechen) brichst du ab.
 
 Während der GM die Zusammenfassung schreibt, lautet der Titel des Dialogfensters **Sitzung wird beendet**. Bleib auf diesem Bildschirm, bis sie fertig ist. Danach gilt die Sitzung als abgeschlossen und erscheint in deinem Verlauf.
@@ -131,17 +131,17 @@ Wenn der GM etwas falsch macht, etwa beim Ruf eines NPC oder bei einer Quest, di
 4. Ändere Werte unter **Fields** (Felder) oder wechsle für die Rohdaten zu **JSON**.
 5. Klick auf **Review changes** (Änderungen prüfen), um genau zu sehen, was sich ändert, und dann auf **Save changes** (Änderungen speichern).
 
-> **Warnung:** Änderungen von Hand können ein Spiel beschädigen. Vor jedem Speichern versucht Marinara, einen Checkpoint mit der Markierung **Before a State Editor save** anzulegen (siehe [Wie das Spiel speichert](#how-your-game-saves)). Lade ihn, um eine misslungene Änderung rückgängig zu machen. Ein Spiel, das so neu ist, dass sein erster Zug noch nicht gespeichert ist, hat noch nichts, was ein Checkpoint festhalten könnte.
+> **Warnung:** Änderungen von Hand können ein Spiel beschädigen. Vor jedem Speichern versucht Marinara, einen Checkpoint mit der Markierung **Vor dem Speichern im State Editor** anzulegen (siehe [Wie das Spiel speichert](#how-your-game-saves)). Lade ihn, um eine misslungene Änderung rückgängig zu machen. Für ein neues Spiel, dessen erster Zug noch nicht gespeichert ist, lässt sich noch kein Checkpoint anlegen.
 
 Wenn es nicht funktioniert hat, nennt der Editor den Grund und behält deinen Entwurf, damit du ihn korrigieren kannst. Hat das Spiel dieselben Daten geändert, während du bearbeitet hast, wird das Speichern abgelehnt, damit es die Änderung des Spiels nicht rückgängig macht. **Reload** (neu laden) zeigt die Fassung des Spiels und verwirft deine Entwürfe.
 
-Diese Abschnitte kannst du ändern: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** und **HUD Widgets**. Ein Abschnitt erscheint nur, wenn das Spiel diese Daten hat, ein Spiel ohne Partybogen hat also keinen Abschnitt **Party Sheet**. Abschnitte wie **Maps & Position**, **Time, Weather & Morale**, **Combat** und **Settings** sind als **Read-only** markiert: Du kannst sie lesen und durchsuchen, aber das Spiel pflegt sie selbst. Einstellungen für Prompts, Bilder, Musik und Würfel änderst du in **Chat Settings** (Chat-Einstellungen).
+Diese Abschnitte kannst du ändern: **Gruppenkarten**, **Gruppenbogen**, **NPCs**, **Tagebuch**, **Spielernotizen**, **Inventar**, **Geschichte**, **Sitzungszusammenfassungen** und **HUD-Widgets**. Ein Abschnitt erscheint nur, wenn das Spiel diese Daten hat. Ein Spiel ohne Gruppenbogen hat also keinen Abschnitt **Gruppenbogen**. Abschnitte wie **Karten & Position**, **Zeit, Wetter & Moral**, **Kampf** und **Einstellungen** sind als **Schreibgeschützt** markiert. Du kannst sie lesen und durchsuchen, aber nur das Spiel kann sie ändern. Einstellungen für Prompts, Bilder, Musik und Würfel änderst du in **Chat-Einstellungen**.
 
 Diese Regeln setzen die Prüfungen durch:
 
 - Namen lassen sich nicht ändern, weil Karten, NPCs, die Party und Taschen einander über den Namen finden. Partymitglieder lassen sich hier weder hinzufügen noch entfernen.
 - Der Ruf eines NPC reicht von -100 bis 100.
-- Unter **Inventory** kannst du bei einem Gegenstand Menge, Spitznamen und Träger ändern und festlegen, ob er getragen, eingestimmt oder eingeschaltet ist. Lass einen Stapel weg, um ihn zu entfernen, oder füg einen ohne ID hinzu, um einen Gegenstand hinzuzufügen.
+- Unter **Inventar** kannst du bei einem Gegenstand Menge, Spitznamen und Träger ändern und festlegen, ob er getragen, eingestimmt oder eingeschaltet ist. Lösch einen Stapel aus den Daten, um ihn zu entfernen, oder füg einen Stapel ohne ID hinzu, um einen Gegenstand hinzuzufügen.
 - Unter **Session Summaries** lässt sich nur der Text einer Sitzung ändern.
 
 Das Fenster funktioniert wie der State Editor in Roleplay. Siehe [Der State Editor](../roleplay/hud-and-trackers.md#the-state-editor).

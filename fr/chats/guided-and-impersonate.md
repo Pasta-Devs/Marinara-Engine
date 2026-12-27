@@ -1,6 +1,6 @@
 # Génération guidée et Impersonate
 
-Deux façons d'orienter un chat. La génération guidée pointe la prochaine réponse dans une direction sans publier de message visible. Impersonate fait écrire ta propre réponse par le modèle. Le menu Quick replies (réponses rapides) place les deux à côté de **Send** (envoyer).
+Tu peux orienter un chat de deux façons. Avec la génération guidée, tu donnes une direction à la prochaine réponse sans publier de message visible. Impersonate fait écrire ta propre réponse par le modèle. Le menu Réponses rapides place les deux à côté du bouton **Envoyer**.
 
 ## Orienter une réponse avec /guided
 
@@ -23,7 +23,7 @@ Tu peux saisir `/narrator`, `/narrate` ou `/nar` à la place de `/guided`. Dans 
 
 ## Guider une régénération
 
-Cette méthode reprend le texte de ton champ de message comme indication ponctuelle pour une régénération.
+Quand tu régénères une réponse, Marinara peut utiliser le texte de ta zone de message comme consigne pour la nouvelle réponse.
 
 1. Ouvre **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message) et active **Guide swipes/regens with chat input** (guider les swipes et les régénérations avec la saisie du chat). Ce réglage est désactivé par défaut.
 2. Dans un chat, saisis une indication dans le champ de message, sans l'envoyer.
@@ -44,7 +44,7 @@ Marinara enregistre l'indication qui a façonné une réponse.
 1. Clique sur l'icône **Stored guidance** (consigne enregistrée), un parchemin, sur le message de l'IA.
 2. Une fenêtre intitulée **Stored guidance** affiche l'indication.
 
-La fenêtre précise d'où vient l'indication : **/guided**, **Guided regenerate** ou **Game start** (la configuration de Game Mode). Pour les indications issues de `/guided` et de la régénération guidée, **Copy /guided** (copier la commande /guided) copie une commande `/guided` prête à l'emploi, que tu peux coller dans un autre chat.
+La fenêtre précise d'où vient l'indication : **/guided**, **Régénération guidée** ou **Début du jeu** (la configuration de Game Mode). Pour les indications issues de `/guided` et de la régénération guidée, **Copier /guided** copie une commande `/guided` prête à l'emploi, que tu peux coller dans un autre chat.
 
 <a id="remove-stored-guidance"></a>
 
@@ -91,9 +91,9 @@ Le brouillon s’affiche progressivement dans la zone de message. Une ligne au-d
 | Bouton | Effet |
 | --- | --- |
 | **Refaire** | Réécrit le brouillon avec la même consigne et remplace celui de la zone de message. |
-| **Annuler** | Jette le brouillon et rétablit le contenu précédent de la zone. |
+| **Annuler** | Supprime le brouillon et rétablit le contenu précédent de la zone. |
 
-La rédaction continue si tu changes de chat ou d’onglet. À ton retour, le brouillon se trouve dans la zone de message du chat concerné. Chaque chat a son propre brouillon.
+Marinara continue d'écrire le brouillon si tu changes de chat ou d'onglet. À ton retour, le brouillon se trouve dans la zone de message du chat concerné. Chaque chat a son propre brouillon.
 
 Pour choisir une seule fois sans modifier le réglage :
 
@@ -114,12 +114,12 @@ Ces réglages s’appliquent à chaque `/impersonate` dans tous tes chats, sur t
 
 | Contrôle | Ce qu'il fait |
 | --- | --- |
-| **Destination du résultat** | **Publier** ajoute immédiatement le message au chat. **Brouillon de message** l’écrit dans la zone de message pour que tu le modifies et l’envoies toi-même. Voir [Écrire d’abord un brouillon](#write-a-draft-first). Par défaut : **Publier**. |
-| **Prompt Template** (modèle de prompt) | Une instruction facultative envoyée à chaque impersonation. Laissé vide, le champ utilise le prompt propre au chat, ou la valeur par défaut intégrée. Il accepte `{{user}}`, `{{persona_description}}` et `{{impersonate_direction}}`, des espaces réservés que Marinara remplace par du vrai texte. Choisis **Built-in default** (valeur par défaut intégrée) pour lire la valeur par défaut, **Copy built-in default to edit** (copier la valeur par défaut intégrée pour la modifier) pour partir d'une copie, **Save as** (enregistrer sous) pour garder un modèle nommé, et **Delete template** (supprimer le modèle) pour en retirer un. |
+| **Destination du résultat** | **Publier** ajoute immédiatement le message au chat. **Brouillon de message** l'écrit dans la zone de message pour que tu le modifies et l'envoies toi-même. Voir [Écrire d'abord un brouillon](#write-a-draft-first). Par défaut : **Publier**. |
+| **Modèle de prompt** | Une instruction facultative envoyée chaque fois que tu utilises Impersonate. Laissé vide, le champ utilise le prompt propre au chat, ou la valeur par défaut intégrée. Il accepte `{{user}}`, `{{persona_description}}` et `{{impersonate_direction}}`, des espaces réservés que Marinara remplace par du vrai texte. Choisis **Valeur intégrée par défaut** pour lire la valeur par défaut, **Copier la valeur intégrée par défaut pour la modifier** pour partir d'une copie, **Enregistrer sous** pour garder un modèle nommé, et **Supprimer le modèle** pour en retirer un. |
 | **Preset** | Un preset de prompt réservé aux réponses d'Impersonate. Par défaut : **Use chat default** (utiliser la valeur par défaut du chat). Voir [Presets](../prompts/presets.md). |
 | **Connection** (connexion) | Le modèle des réponses d'Impersonate, par exemple un modèle moins cher ou plus rapide. Par défaut : **Use chat default**. Tu peux aussi choisir **Random**. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md). |
-| **Ignorer les agents** | Ignore les agents (trackers, routeurs de lorebook et aides similaires) pendant impersonate. Cela accélère la génération et évite de modifier l’état du monde. Désactivé par défaut. Un brouillon les ignore toujours. Voir [Agents](../agents/agents-overview.md). |
-| **Send Public Faces** (envoyer les images publiques) | Dans un chat Roleplay, le prompt Impersonate mentionne un personnage qui a un **Public Face** en donnant seulement son nom et son image publique. Ta réponse ne tient ainsi compte que de ce que tu pourrais savoir. Cela remplace tout le reste de la fiche : Description, Personality, Backstory, Appearance, Scenario, System Prompt, exemples de dialogue, caractéristiques RPG, Post-History Instructions et Depth Prompt. Si Public Face est vide, la fiche complète reste utilisée. Les macros que tu places dans un preset ou modèle de prompt Impersonate, comme `{{description}}`, envoient toujours leur contenu. Le réglage **Send Public Face** (envoyer l'image publique) du chat ne s'applique pas ici : ton propre persona est donc envoyé en entier. **Regenerate** conserve le réglage utilisé pour écrire le message. Désactivé par défaut. Voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). |
+| **Ignorer les agents** | Ignore les agents (trackers, routeurs de lorebook et aides similaires) pendant impersonate. Cela accélère Impersonate et évite de modifier l'état du monde. Désactivé par défaut. Un brouillon les ignore toujours. Voir [Agents](../agents/agents-overview.md). |
+| **Envoyer les profils publics** | Dans un chat Roleplay, le prompt Impersonate mentionne un personnage qui a un **Profil public** en donnant seulement son nom et son profil public. La réponse ne tient ainsi compte que de ce que ton persona pourrait savoir. Le profil public remplace tout le reste envoyé par la fiche : Description, Personnalité, Passé, Apparence, Scénario, Prompt système, exemples de dialogue, caractéristiques RPG, Consignes après l'historique et Prompt en profondeur. Si le profil public est vide, la fiche complète reste utilisée. Les macros que tu places dans un preset ou modèle de prompt Impersonate, comme `{{description}}`, insèrent toujours ce contenu. Le réglage **Send Public Face** (envoyer le profil public) du chat ne s'applique pas ici : ton propre persona est donc envoyé en entier. **Régénérer** conserve le réglage utilisé pour écrire le message. Désactivé par défaut. Voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). |
 | **Use CYOA as direction** (utiliser le choix CYOA comme indication) | Un clic sur une option CYOA (choose your own adventure, l'aventure dont tu es le héros) l'utilise comme indication d'Impersonate au lieu de la publier. Désactivé par défaut. Si **Ajouter les choix CYOA à la zone de message au lieu de les envoyer** est activé dans **Settings → General → Input & Editing**, un clic ajoute seulement le texte à ton champ de message, et ce réglage n'a aucun effet. |
 
 ### Définir un prompt pour un seul chat

@@ -42,7 +42,7 @@ Roleplay und Conversation merken sich jeweils ihre eigene Auswahl. Sie gilt für
 | **Branch from here** (ab hier verzweigen) | Kopiert den Chat bis zu dieser Nachricht in eine neue Verzweigung. Nicht in Szenen-Chats. |
 | **Clone from here** (ab hier klonen) | Kopiert einen Szenen-Chat bis zu dieser Nachricht in ein neues Roleplay. Nur in Szenen-Chats. |
 | **Peek prompt** (Prompt einsehen) | Zeigt genau den Prompt für diese Antwort. Nur bei der neuesten KI-Nachricht. |
-| **Stored guidance** (gespeicherte Vorgabe) | Zeigt die Vorgabe, die diese Antwort gelenkt hat. Nur bei Antworten, die mit einer Vorgabe oder per Impersonate entstanden sind. |
+| **Gespeicherte Anweisungen** | Zeigt die Vorgabe, die diese Antwort gelenkt hat. Nur bei Antworten, die mit einer Vorgabe oder per Impersonate entstanden sind. |
 | **View model thoughts** (Gedanken des Modells anzeigen) | Öffnet die verborgene Gedankenspur des Modells. Nur wenn das Modell eine zurückgegeben hat. |
 | **Show original before rewrite** / **Show rewritten version** (Original vor der Überarbeitung anzeigen / überarbeitete Fassung anzeigen) | Wechselt zwischen ursprünglichem und überarbeitetem Text, wenn ein Agent (ein Helfer, der neben den Antworten mitläuft) die Nachricht umgeschrieben hat. |
 | **Mark as new start** (als neuen Anfang markieren) | Nur in Roleplay. Lässt das Gedächtnis des Modells für diesen Chat bei dieser Nachricht beginnen, wenn Advanced Memory (die Langzeitgedächtnis-Funktion von Marinara) eingeschaltet ist. Siehe [Advanced Memory Recall](../agents/advanced-memory.md). |
@@ -97,7 +97,7 @@ Diese drei sehen ähnlich aus, tun aber Unterschiedliches.
 
 | Aktion | Ergebnis |
 | --- | --- |
-| **Regenerate** | Ein neuer Swipe. Das Original bleibt erhalten. Auf einem Touchscreen fragt die App zuerst „Regenerate this message as a new swipe?“. Ist eine Vorgabe aktiv, heißt die Schaltfläche **Regenerate (guided)**. |
+| **Neu generieren** | Ein neuer Swipe. Das Original bleibt erhalten. Auf einem Touchscreen fragt die App zuerst „Diese Nachricht als neuen Swipe neu generieren?“. Ist **Use drafts to guide replies** eingeschaltet und enthält das Nachrichtenfeld Text, heißt die Schaltfläche **Neu generieren (geführt)**. |
 | `/continue` | Mehr Text in derselben Nachricht, ohne neuen Swipe. |
 | Leeres **Send** (Senden) | Eine frische Antwort. |
 
@@ -121,7 +121,7 @@ Klick auf **Hide from AI**, um eine Nachricht in späteren Zügen aus dem Prompt
 
 In einem Roleplay-Gruppenchat öffnet **Hide from AI** eine Avatar-Auswahl. Wähl den Gruppen-Avatar, um die Nachricht vor allen zu verbergen, oder einen oder mehrere Charaktere, um sie nur vor diesen zu verbergen. Eine durchgestrichene Augenmarkierung an der Nachricht zeigt, wer sie nicht sehen kann. In einem Chat mit nur einem Charakter verbirgt die Schaltfläche die Nachricht direkt oder macht sie wieder sichtbar.
 
-Verbirgst du eine Nachricht vor einem Charakter, erhält er eine Flüsternachricht darin trotzdem, aber nichts vom Rest. Verbirgst du sie vor allen, entfallen auch die Flüsternachrichten. Siehe [Flüstern und Geheimnisse](../roleplay/commands.md#whispers-and-secrets).
+Verbirgst du eine Nachricht vor einem Charakter, und enthält sie eine Flüsternachricht an ihn, erhält er diese trotzdem, aber nicht den Rest der Nachricht. Verbirgst du sie vor allen, entfallen auch die Flüsternachrichten. Siehe [Flüstern und Geheimnisse](../roleplay/commands.md#whispers-and-secrets).
 
 Einen Bereich verbirgst du mit `/hide` und `/unhide`. Siehe [Slash-Befehle](slash-commands.md). Die Nachrichtennummern beginnen bei 1 mit der ersten Nachricht.
 

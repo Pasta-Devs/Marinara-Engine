@@ -40,7 +40,7 @@ Dodaje opcjonalną lokalną publiczną oś czasu Noodle we własnej zakładce **
 
 ### Slurp
 
-Prywatna aplikacja społecznościowa dla twoich postaci. Zamieniaj postacie i persony w twórców (Creators), publikuj zdjęcia publiczne lub zablokowane i patrz, jak symulowana publiczność obserwuje, subskrybuje, kupuje, komentuje i wysyła wiadomości. Domyślnie jest nastawiona na treści dla dorosłych. To wszystko na niby: ceny są fikcyjne i nie dochodzi do żadnych prawdziwych płatności.
+Prywatna aplikacja społecznościowa dla twoich postaci. Zamieniaj postacie i persony w twórców (Creators), publikuj zdjęcia publiczne lub zablokowane i patrz, jak symulowana publiczność obserwuje, subskrybuje, kupuje, komentuje i wysyła wiadomości. Domyślnie jest nastawiona na treści dla dorosłych. Wszystko jest symulowane: ceny są fikcyjne i nie dochodzi do żadnych prawdziwych płatności.
 
 - **Integracja**: aplikacja we własnej zakładce **Slurp** w **Home**.
 - **Gdzie działa**: Home.
@@ -49,7 +49,7 @@ Prywatna aplikacja społecznościowa dla twoich postaci. Zamieniaj postacie i pe
 
 ### Gacha Forge
 
-Gra typu gacha zbudowana na podstawie świata, który opiszesz: banery do losowania, obsada postaci, którą model pisze i rysuje, rozdziały fabuły opowiadane przez narratora w stylu powieści wizualnej oraz bitwy, ekwipunek i wydarzenia. Świat mogą zasilić twoje lorebooki, ale wystarczy też scenariusz napisany ręcznie.
+Gra typu gacha zbudowana na podstawie świata, który opiszesz. Oferuje banery do losowania, postacie, których opisy i ilustracje tworzy model, rozdziały fabuły opowiadane przez narratora w stylu powieści wizualnej oraz bitwy, ekwipunek i wydarzenia. Lorebooki mogą dostarczyć szczegółów o świecie, ale wystarczy też scenariusz napisany ręcznie.
 
 - **Integracja**: aplikacja we własnej zakładce **Gacha Forge** w **Home**.
 - **Gdzie działa**: Home.
@@ -87,7 +87,7 @@ Jednoosobowa gra otome zbudowana z twoich postaci. Obiekty westchnień (love int
 
 ### Saucelings
 
-Wirtualne zwierzątko w **Home → Saucelings** i w widgetach Home. Wybierz jedną ze swoich postaci na opiekuna: karmi zwierzątko, bawi się z nim i je przytula według własnego harmonogramu, a ty uzupełniasz to, czego nie zdąży.
+Wirtualne zwierzątko w **Home → Saucelings** i w widgetach Home. Wybierz jedną ze swoich postaci na opiekuna: karmi zwierzątko, bawi się z nim i je przytula według własnego harmonogramu. Ty zajmujesz się zwierzątkiem, gdy opiekun tego nie robi.
 
 - **Integracja**: aplikacja we własnej zakładce **Saucelings** i widgety Home w **Home**.
 - **Gdzie działa**: Home.
@@ -105,7 +105,7 @@ Przepisuje ostatnią odpowiedź, usuwając zakazane słowa i powtórzenia, bez z
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
-- **Najważniejsze ustawienia**: pola tekstowe **Banned Words** (zakazane słowa, domyślnie `ozone`), **Prefer In Writing** i **Remove From Writing**. Przełącznik **Hold Message Until Rewrite** (domyślnie włączony) ukrywa odpowiedź do czasu zakończenia poprawek. Bez niego najpierw pokazuje się surowa odpowiedź, a potem zostaje podmieniona.
+- **Najważniejsze ustawienia**: pola tekstowe **Banned Words** (zakazane słowa, domyślnie `ozone`), **Prefer In Writing** i **Remove From Writing**. Przełącznik **Hold Message Until Rewrite** (domyślnie włączony) ukrywa odpowiedź do czasu zakończenia poprawek. Gdy przełącznik jest wyłączony, najpierw pojawia się pierwotna odpowiedź, a potem zastępuje ją poprawiona wersja.
 
 ### Continuity Checker
 
@@ -125,7 +125,7 @@ Obserwuje, jak postać zmienia się w trakcie gry, i proponuje zmiany w jej karc
 
 ### Narrative Director
 
-Tworzy jednorazowe popchnięcie fabuły, gdy o to poprosisz. Kiedy ten agent jest aktywny na czacie w trybie Roleplay, pojawia się przycisk **Push Story** (popchnij fabułę). Kliknij go, aby uzbroić kolejną odpowiedź, która następnie pchnie fabułę do przodu albo doda niespodziankę.
+Tworzy jednorazowe popchnięcie fabuły, gdy o to poprosisz. Kiedy ten agent jest aktywny na czacie w trybie Roleplay, pojawia się przycisk **Push Story** (popchnij fabułę). Kliknij go, żeby następna odpowiedź rozwinęła fabułę albo dodała niespodziankę.
 
 - **Faza**: Pre-Generation.
 - **Gdzie działa**: tylko Roleplay.
@@ -193,11 +193,11 @@ Kiedy postać wraca po opuszczeniu sceny, tracker używa jej ostatnich zapisanyc
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
-- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone) oraz opcjonalne ustawienie **Auto-Generate NPC Avatars** z własną listą wyboru połączenia do obrazów. Przełącznik **Include the outfit in portraits** (uwzględnianie stroju na portretach) jest domyślnie włączony. Wyłącz go, żeby portrety powstawały na podstawie samego wyglądu. **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły; domyślnie wyłączone, w sekcji **Wardrobe** (garderoba)) pozwala trackerowi przełączyć postać w czacie na pasujący strój lub formę z garderoby jej karty, gdy fabuła zmienia jej ubranie albo ją przemienia, lub ponownie je zdjąć, tak żeby sprite'y nadążały za zmianami (zobacz [Zmiana strojów przez agenta Character Tracker](../characters/wardrobe.md#let-the-character-tracker-change-outfits)). Ustawienie **Wardrobe instruction** (instrukcja garderoby) jest dodawane po prompcie trackera i można je edytować. Własny agent zwracający wyniki Character Tracker i mogący edytować trackery ma to samo ustawienie. Sekcja **Character fields** (pola postaci) ma przełącznik dla pól **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** i **Stats** – wszystkie są domyślnie włączone. Wyłączone pole znika z promptu trackera, kart postaci, kart drużyny w trybie Game Mode oraz ze stanu trackera przekazywanego do promptów czatu, agentów i własnych narzędzi, na wszystkich czatach (agent Storyboard nadal odczytuje zapisane wartości). Zapisane wcześniej wartości pozostają i wracają po ponownym włączeniu pola. Nowe portrety postaci NPC powstają na podstawie pola **Look**, więc zostaw je włączone, jeśli używasz opcji **Auto-Generate NPC Avatars**. Pole **Default custom fields** (domyślne pola własne) przyjmuje po jednej nazwie w wierszu. Postacie dodawane przez tracker od tego momentu dostają te pola własne, a tracker otrzymuje prośbę o ich wypełnienie w tej samej aktualizacji, która je dodaje. Już śledzone postacie zachowują swoje dotychczasowe pola.
+- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone) oraz opcjonalne ustawienie **Auto-Generate NPC Avatars** z własną listą wyboru połączenia do obrazów. Przełącznik **Include the outfit in portraits** (uwzględnianie stroju na portretach) jest domyślnie włączony. Wyłącz go, żeby portrety powstawały na podstawie samego pola **Wygląd** postaci. **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły; domyślnie wyłączone, w sekcji **Wardrobe** (garderoba)) pozwala trackerowi przełączyć postać w czacie na pasujący strój lub formę z garderoby jej karty, gdy fabuła zmienia jej ubranie albo ją przemienia, lub ponownie je zdjąć, tak żeby sprite'y zmieniały się odpowiednio (zobacz [Zmiana strojów przez agenta Character Tracker](../characters/wardrobe.md#let-the-character-tracker-change-outfits)). Ustawienie **Wardrobe instruction** (instrukcja garderoby) jest dodawane po prompcie trackera i można je edytować. Własny agent zwracający wyniki Character Tracker i mogący edytować trackery ma to samo ustawienie. Sekcja **Character fields** (pola postaci) ma przełącznik dla pól **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** i **Stats** – wszystkie są domyślnie włączone. Wyłączone pole znika z promptu trackera, kart postaci, kart drużyny w trybie Game Mode oraz ze stanu trackera przekazywanego do promptów czatu, agentów i własnych narzędzi, na wszystkich czatach (agent Storyboard nadal odczytuje zapisane wartości). Zapisane wcześniej wartości pozostają i wracają po ponownym włączeniu pola. Nowe portrety postaci NPC powstają na podstawie pola **Look**, więc zostaw je włączone, jeśli używasz opcji **Auto-Generate NPC Avatars**. Pole **Default custom fields** (domyślne pola własne) przyjmuje po jednej nazwie w wierszu. Postacie dodawane przez tracker od tego momentu dostają te pola własne, a tracker otrzymuje prośbę o ich wypełnienie w tej samej aktualizacji, która je dodaje. Już śledzone postacie zachowują swoje dotychczasowe pola.
 
 ### Beholder
 
-Śledzi strój każdej postaci według części ciała, trzymane przedmioty, rany, brakujące części ciała, miejsca wyraźnie oznaczone jako odsłonięte oraz gatunki inne niż człowiek. Najnowsza zweryfikowana migawka pojawia się w szufladzie agenta Beholder w panelu **Chat Settings** czatu Roleplay. Trafia do następnego wywołania śledzącego agenta Beholder i do kolejnej głównej odpowiedzi.
+Śledzi strój każdej postaci według części ciała, trzymane przedmioty, rany, brakujące części ciała, miejsca wyraźnie oznaczone jako odsłonięte oraz gatunki inne niż człowiek. Najnowsza zweryfikowana migawka pojawia się w szufladzie agenta Beholder w panelu **Chat Settings** czatu Roleplay. Marinara wysyła tę migawkę wraz z następnym wywołaniem śledzącym agenta Beholder i kolejną główną odpowiedzią.
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: tylko Roleplay.
@@ -255,17 +255,17 @@ Utrzymuje edytowalną sieć relacji między kartami postaci w grupowym czacie Ro
 
 Utrzymuje krótki, edytowalny skarbiec wspomnień dla każdego czatu Roleplay. Skanuje czat partiami, porządkuje wspomnienia według obecnych i dawnych uczestników oraz przenosi rozstrzygnięte wspomnienia na listę Resolved, z której można je przywrócić. Wspomnienie może zachować krótką kwestię dialogową słowo w słowo, gdy liczy się dokładne brzmienie.
 
-Po każdej odpowiedzi dopasowanie słów przekazuje trackerowi tylko najtrafniejsze aktywne wspomnienia. Tracker ocenia, czy scena wymaga przypomnienia, i może wybierać wyłącznie spośród tych wspomnień. Podczas przywoływania nie może utworzyć nowego wspomnienia.
+Po każdej odpowiedzi Marinara dopasowuje słowa, żeby przekazać trackerowi tylko najistotniejsze aktywne wspomnienia. Tracker ocenia, czy scena wymaga przypomnienia, i może wybierać wyłącznie spośród tych wspomnień. Podczas przywoływania nie może utworzyć nowego wspomnienia.
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: tylko Roleplay.
 - **Najważniejsze ustawienia**: **Vault scan connection** (domyślnie: połączenie dla agentów), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) oraz **Maximum memories injected** (3). Użyj **Scan chat** do pierwszego przeskanowania historii, a **Open vault**, aby wyszukiwać, dodawać, edytować, rozstrzygać, przywracać lub usuwać wspomnienia.
-- **Umiejscowienie w prompcie**: bez znacznika w presecie wybrane przypomnienia trafiają do następnej odpowiedzi wewnątrz `<context><memory_nags>…</memory_nags></context>`. Dodaj sekcję Memory Nag Agent, aby umieścić je samodzielnie.
+- **Umiejscowienie w prompcie**: bez znacznika w presecie wybrane przypomnienia są dodawane do promptu następnej odpowiedzi wewnątrz `<context><memory_nags>…</memory_nags></context>`. Dodaj sekcję Memory Nag Agent, aby umieścić je samodzielnie.
 - **Dane**: skarbiec należy do jednego czatu i zostaje po wyłączeniu lub odinstalowaniu pakietu. Usunięcie wspomnienia jest trwałe i zawsze wymaga wcześniejszego potwierdzenia.
 
 ### World Maps
 
-Dodaje do fabuły zagnieżdżone miejsca i powiązania przestrzenne. Tworzysz regiony, obszary, pomieszczenia i przejścia, przemieszczasz się między miejscami, a bieżące położenie dokłada kontekst przestrzenny do generowania. Tryb Game Mode dostaje też widok mapy świata.
+Dodaje do fabuły zagnieżdżone miejsca i powiązania przestrzenne. Tworzysz regiony, obszary, pomieszczenia i przejścia, przemieszczasz się między miejscami, a bieżąca lokalizacja jest dodawana do promptu jako kontekst. Tryb Game Mode dostaje też widok mapy świata.
 
 - **Integracja**: pakiet funkcji z interfejsem mapy i kontekstem czatu zamiast agenta przypisanego do fazy generowania.
 - **Gdzie działa**: Roleplay i Game.
@@ -308,7 +308,7 @@ Tworzy i aktualizuje wpisy w lorebookach na podstawie ważnych faktów z czatu, 
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay. W trybie Game Mode tę samą pracę wykonuje wariant uruchamiany na koniec sesji, **Game Session Keeper**.
-- **Najważniejsze ustawienia**: domyślnie działa raz na 8 wiadomości użytkownika i asystenta. **Target Lorebook** decyduje, gdzie trafiają wpisy, i ma opcję automatycznego wyboru. Zaawansowane prompty mogą zwrócić nazwę lorebooka z prawem zapisu albo alias, taki jak `world`, `npc`, `scene` czy `player`. Brakujące cele aliasów są tworzone i wiązane z czatem. Bez celu zostaje dotychczasowe działanie z jednym lorebookiem.
+- **Najważniejsze ustawienia**: domyślnie działa raz na 8 wiadomości użytkownika i asystenta. **Target Lorebook** decyduje, gdzie trafiają wpisy, i ma opcję automatycznego wyboru. Zaawansowane prompty mogą zwrócić nazwę lorebooka z prawem zapisu albo alias, taki jak `world`, `npc`, `scene` czy `player`. Brakujące cele aliasów są tworzone i wiązane z czatem. Jeśli nie wskazano miejsca docelowego, Lorebook Keeper zapisuje do jednego lorebooka, tak jak wcześniej.
 
 ### Combat
 
@@ -352,7 +352,7 @@ Dodaje po każdej odpowiedzi klikalne przyciski wyboru w stylu "What will you do
 
 ### Storyboard
 
-Planuje nieruchome albo animowane storyboardy na podstawie zakończonych wymian w trybie Roleplay i narracji w trybie Game. Osobne planowanie i formatowanie dopasowane do dostawcy pilnują kolejności fabuły, tożsamości postaci i wybranego stylu w klatkach kluczowych i filmach.
+Planuje nieruchome albo animowane storyboardy na podstawie zakończonych wymian w trybie Roleplay i narracji w trybie Game. Oddzielne etapy planowania i formatowanie dopasowane do każdego dostawcy zachowują kolejność wydarzeń, tożsamość postaci i wybrany styl w klatkach kluczowych i filmach.
 
 - **Integracja**: pakiet agenta; tryby Game i Roleplay korzystają z jego szablonów promptów i ustawień przez integrację Storyboard w silniku.
 - **Gdzie działa**: Roleplay i Game.

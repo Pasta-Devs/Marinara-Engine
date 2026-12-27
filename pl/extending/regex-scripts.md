@@ -10,7 +10,7 @@ Przykład: niektóre modele otaczają opisy czynności gwiazdkami.
 *She smiles* Hello there.
 ```
 
-Skopiuj dokładnie ten wzorzec: `\*([^*]+)\*`. Zamień go na `$1`, a gwiazdki znikną, a tekst z ich wnętrza zostanie:
+Skopiuj dokładnie ten wzorzec: `\*([^*]+)\*`. Zamień go na `$1`, żeby usunąć gwiazdki i zachować tekst z ich wnętrza:
 
 ```text
 She smiles Hello there.
@@ -118,7 +118,7 @@ Wklej przykładowy tekst, a wynik pojawi się pod **Result:**. **Live Test** spr
 
 ### Pole **Apply To**
 
-**Apply To** decyduje, którą stronę czatu obserwuje skrypt. Zostaw zaznaczoną co najmniej jedną opcję. Możesz wybrać obie.
+**Apply To** decyduje, po której stronie czatu działa skrypt. Zostaw zaznaczoną co najmniej jedną opcję. Możesz wybrać obie.
 
 - **AI Output**: działa na odpowiedziach AI, zanim zostaną wyświetlone.
 - **User Input** (wiadomości użytkownika): działa na twoich wiadomościach, zanim zostaną wysłane.

@@ -33,7 +33,7 @@ Un serveur local ou auto-hébergé peut répondre avec le modèle qu'il a charg�
 - Utilise **Default** (par défaut) comme n'importe quel autre modèle : attribue-lui une tâche comme **Main** (principal) dans l'onglet **Jobs** (tâches), ou choisis-le dans **Model for this chat** (modèle pour ce chat).
 - Clique sur **Par défaut** dans le panneau pour lui attribuer ses propres réglages, comme ses paramètres et son preset de prompt, comme tu le ferais pour un modèle nommé.
 
-**Par défaut** apparaît pour un serveur sur ton ordinateur ou ton réseau, ainsi que pour la CLI Grok, qui a sa propre valeur par défaut (voir [CLI avec abonnement](subscription-clis.md)). Un service d'API hébergé a besoin d'un nom de modèle.
+**Par défaut** est disponible pour un serveur sur ton ordinateur ou ton réseau, ainsi que pour la CLI Grok, qui a sa propre valeur par défaut (voir [CLI avec abonnement](subscription-clis.md)). Un service d'API hébergé a besoin d'un nom de modèle.
 
 ## Adresses des serveurs locaux courants
 
@@ -84,7 +84,7 @@ Sur Android, ce réglage est activé par défaut tant que tu ne le définis pas.
 
 ## Utiliser le modèle pour les décisions
 
-Le même modèle peut répondre aux questions de décision, comme les vérifications d'activation des agents, sans charger une seconde copie. Clique sur **⋯** sur le modèle dans le panneau et choisis **Use for…** (utiliser pour…) → **Decision**. Cette option s'affiche pour un modèle compatible OpenAI qui a un nom de modèle. Voir [Modèles de décision](decision-models.md#on-a-server-you-already-run).
+Le même modèle peut répondre aux questions de décision, comme les vérifications d'activation des agents, sans charger une seconde copie. Clique sur **⋯** sur le modèle dans le panneau et choisis **Utiliser pour…** → **Décision**. Le choix **Décision** s'affiche pour un modèle compatible OpenAI qui a un nom de modèle. Voir [Modèles de décision](decision-models.md#on-a-server-you-already-run).
 
 <a id="requests-go-in-task-order"></a>
 
@@ -92,11 +92,11 @@ Le même modèle peut répondre aux questions de décision, comme les vérificat
 
 Une connexion Custom à un serveur sur ton propre ordinateur ou ton réseau domestique reçoit deux requêtes à la fois de Marinara, dans l'ordre des tâches : les agents qui s'exécutent avant la réponse, puis la réponse, puis les agents qui s'exécutent en parallèle ou après elle, puis tout le reste. L'une des deux places reste libre pour la réponse, pour qu'un tracker ou un assistant de mémoire ne la fasse jamais attendre derrière lui.
 
-Si ton serveur exécute un nombre différent de requêtes à la fois (par exemple avec `OLLAMA_NUM_PARALLEL` dans Ollama, ou le réglage de parallélisme dans LM Studio ou KoboldCpp), ouvre **Edit account** (modifier le compte) → **More options** (plus d'options) et règle **Parallel requests** (requêtes en parallèle) sur le même nombre. Avec deux ou plus, les trackers et les tâches en arrière-plan laissent une place libre pour la réponse. Avec 1, tout s'exécute strictement un par un : une réponse peut donc attendre qu'un tracker en cours ait terminé.
+Si ton serveur exécute un nombre différent de requêtes à la fois (par exemple avec `OLLAMA_NUM_PARALLEL` dans Ollama, ou le réglage de parallélisme dans LM Studio ou KoboldCpp), ouvre **Modifier le compte** → **Plus d'options** et règle **Requêtes parallèles** sur le même nombre. Avec deux ou plus, les trackers et les tâches en arrière-plan laissent une place libre pour la réponse. Avec 1, Marinara envoie une requête à la fois : une réponse peut donc devoir attendre qu'un tracker en cours ait terminé.
 
 ## L'interrupteur Treat as local/custom endpoint
 
-Dans **Edit model**, un interrupteur nommé **Treat as local/custom endpoint** (traiter comme un point d'accès local ou personnalisé) se trouve sous **Local / custom endpoint** (point d'accès local ou personnalisé). Il est désactivé par défaut. Il ne s'affiche que pour les anciens modèles qui ne sont pas liés à un compte. Les modèles que tu ajoutes aujourd'hui ne l'affichent jamais.
+Dans **Modifier le modèle**, un interrupteur nommé **Traiter comme un point de terminaison local / personnalisé** se trouve sous **Point de terminaison local / personnalisé**. Il est désactivé par défaut. Il ne s'affiche que pour les anciens modèles qui ne sont pas liés à un compte. Les modèles que tu ajoutes aujourd'hui ne l'affichent jamais.
 
 Active-le pour un proxy ou un serveur auto-hébergé qui n'est pas un service connu. Il pousse Marinara à toujours tenter les appels d'outils, et il permet à Professor Mari d'utiliser une méthode d'outils de secours (un protocole d'outils en JSON) au lieu des seuls appels d'outils natifs. Active-le si Professor Mari s'arrête après avoir utilisé un outil, ou si ton serveur se dit compatible OpenAI mais gère mal les appels d'outils. Si ton modèle fonctionne sans, laisse-le désactivé.
 

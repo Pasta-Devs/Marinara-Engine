@@ -20,7 +20,7 @@ Wenn es nicht funktioniert hat: Charaktere bleiben still, solange dein Status **
 
 Unter **Chat Settings → Autonomous Messaging** begrenzt **Chat Check-In Cap**, wie viele Check-ins Charaktere in diesem Chat pro Tag senden dürfen.
 
-- **Default chat ceiling (talkativeness-based)** übernimmt das Limit aus der Gesprächigkeit jedes Charakters (Tabelle unten).
+- **Standard-Obergrenze des Chats (abhängig von der Gesprächigkeit)** übernimmt das Limit aus der Gesprächigkeit jedes Charakters (Tabelle unten).
 - **Numeric value** zeigt ein Zahlenfeld. Gib eine beliebige ganze Zahl ab 1 ein. Hohe Zahlen können viele Modellanfragen und Benachrichtigungen bedeuten.
 
 Ein Charakter kann auch ein eigenes **Daily safety limit** haben (in seinem Zeitplan festgelegt). Das Limit für einen Charakter funktioniert so:
@@ -43,13 +43,13 @@ Ein Charakter kann auch ein eigenes **Daily safety limit** haben (in seinem Zeit
 
 Bevor du anfängst: Schalte **Autonomous Messages** an.
 
-1. Schalte unter **Chat Settings → Autonomous Messaging** **Schedules** an. (Im Einrichtungsassistenten für neue Chats heißt dieselbe Option **Generate Schedules**.) Bereits vorhandene Zeitpläne erscheinen sofort.
+1. Schalte unter **Chat-Einstellungen → Autonome Nachrichten** **Zeitpläne** an. (Im Einrichtungsassistenten für neue Chats heißt dieselbe Option **Zeitpläne generieren**.) Bereits vorhandene Zeitpläne erscheinen sofort.
 2. Wähle im Feld darunter deine Zeitzone.
 3. Klicke auf **Generate**, um Zeitpläne für Charaktere ohne Zeitplan zu erstellen. Die Schaltfläche heißt **Regenerate**, sobald Zeitpläne vorliegen.
 4. Warte, bis es fertig ist. Dann erscheint die Liste **Edit schedules** mit einer Zeile pro Charakter. Eine Zeile nennt, wie viele Tage gefüllt sind (zum Beispiel **3 days scheduled**), oder **Create schedule**. Die Liste erscheint nur, sobald Zeitpläne vorliegen.
 5. Klicke auf die Zeile eines Charakters, um seinen Zeitplan-Editor zu öffnen (nächster Abschnitt).
 
-Ein Zeitplan gehört dem Charakter und wird in jedem Conversation-Chat wiederverwendet. Schaltest du **Schedules** in einem Chat aus, bleibt er dort erhalten, und der Zeitplan bleibt gespeichert.
+Ein Zeitplan gehört dem Charakter und wird in jedem Conversation-Chat wiederverwendet. Schaltest du **Zeitpläne** in einem Chat aus, bleibt die Funktion dort aus, und der Zeitplan bleibt gespeichert.
 
 Jede Zeitplan-Anfrage nutzt das Modell der Aufgabe **Schedules** unter **Connections → Jobs**. Hat diese Aufgabe kein Modell, nutzt sie das Modell des Chats oder Main, wenn kein Chat geöffnet ist. Das **If it fails**-Modell der Aufgabe antwortet einmal, wenn das erste Modell einen Fehler zurückgibt. Der **Character Schedule Manager** (Zeitplan-Manager für Charaktere) und der Zeitplan-Editor haben jeweils eine Liste **Generation model**, die die Aufgabe nur für dieses Fenster überschreibt; diese Auswahl wird nicht gespeichert. Erneuerungen und die anderen Stellen, die Zeitpläne generieren, nutzen die Aufgabe.
 
@@ -73,7 +73,7 @@ Oben zeigt **Routine profile** eine Zusammenfassung der Woche in einfacher Sprac
 
 Öffne **Tuning** für die Hauptregler.
 
-- **Chat talkativeness**: ein Regler mit **Rare**, **Quiet**, **Balanced**, **Social** und **Very frequent**. Standard ist **Balanced**. Er legt fest, wie oft der Charakter Nachrichten beginnt und in Gruppengesprächen mitredet, sowie sein Standard-Tageslimit.
+- **Gesprächigkeit im Chat**: ein Regler mit **Rare**, **Quiet**, **Balanced**, **Social** und **Very frequent**. Standard ist **Balanced**. Er legt fest, wie oft der Charakter Nachrichten beginnt und in Gruppengesprächen mitredet, sowie sein Standard-Tageslimit.
 - **Wait before checking in**: Ruheminuten, bevor sich der Charakter melden darf. Standard ist 120. Du kannst 15 bis 360 nutzen.
 - **Check-in moments**: Chips für **Morning**, **Goodnight**, **Meal breaks**, **After busy** und **Long absence**. Alle sind an. Klicke auf einen, um ihn auszuschalten.
 
@@ -83,13 +83,13 @@ Oben zeigt **Routine profile** eine Zusammenfassung der Woche in einfacher Sprac
 - **Delay while you're away**: zusätzliche Minuten, bevor der Charakter antwortet, während sein Status **Away** ist. Lass es leer für zufällige 1 bis 3 Minuten. Du kannst 0 bis 120 nutzen.
 - **Delay while you're busy**: dasselbe, während sein Status **Busy** ist. Lass es leer für zufällige 2 bis 5 Minuten. Du kannst 0 bis 120 nutzen.
 
-Auch die Antwort auf eine `@mention` wartet diese Verzögerungen ab, sodass der Charakter mit 0 sofort antwortet. Bleibt ein Feld leer, kommt die Antwort auf eine `@mention` früher: nach 5 bis 15 Sekunden im Status **Away**, nach 30 bis 90 Sekunden im Status **Busy**.
+Auch die Antwort auf eine `@mention` wartet diese Verzögerungen ab, sodass der Charakter mit 0 sofort antwortet. Bleibt ein Feld leer, kommt die Antwort auf eine `@mention` früher: nach 5 bis 15 Sekunden im Status **Abwesend**, nach 30 bis 90 Sekunden im Status **Beschäftigt**.
 
 <a id="shared-time-link-characters-schedules"></a>
 
 ### Gemeinsame Zeit: Zeitpläne von Charakteren verknüpfen
 
-Verknüpfe Charaktere, die ihren Alltag teilen, etwa Mitbewohner, die Mitglieder einer Einheit oder ein Paar. **Schedule AI** plant dann die Woche dieses Charakters um die Zeitpläne der anderen herum. Eine Verknüpfung ändert den Zeitplan eines anderen Charakters nicht von selbst.
+Verknüpfe Charaktere, die ihren Alltag teilen, etwa Mitbewohner, die Mitglieder einer Einheit oder ein Paar. **Zeitplan-KI** plant dann die Woche dieses Charakters um die Zeitpläne der anderen herum. Eine Verknüpfung ändert den Zeitplan des anderen Charakters nie.
 
 1. Öffne im Zeitplan-Editor **Shared time** (Gemeinsame Zeit).
 2. Klick auf **Link characters** (Charaktere verknüpfen) und wähl einen oder mehrere Charaktere aus. Jeder bekommt eine eigene Zeile. Die Figuren des geöffneten Chats stehen unter **In this chat** (In diesem Chat) zuerst.
@@ -107,10 +107,10 @@ Jedes Charakterpaar hat eine Verknüpfung. Die Editoren beider Charaktere zeigen
 
 Wenn du mit **Generate** in **Chat Settings** oder im **Character Schedule Manager** Zeitpläne für mehrere Charaktere gleichzeitig generierst, plant der Agent verknüpfte Charaktere als Gruppe:
 
-1. **Schedule AI** legt zuerst fest, was jede verknüpfte Gruppe gemeinsam unternimmt, etwa ein Mannschaftstraining oder ein Abendessen, mit derselben Uhrzeit für alle Beteiligten. Im **Character Schedule Manager** steht währenddessen **Planning shared time** in den betreffenden Zeilen.
+1. **Zeitplan-KI** legt zuerst fest, was jede verknüpfte Gruppe gemeinsam unternimmt, etwa ein Mannschaftstraining oder ein Abendessen, mit derselben Uhrzeit für alle Beteiligten. Im **Zeitplan-Manager für Charaktere** steht währenddessen **Planning shared time** in den betreffenden Zeilen.
 2. Anschließend entwirft der Agent die Woche jedes Charakters um diese Termine herum. Charaktere, nach denen sich andere richten, kommen zuerst. Die anderen richten sich dann nach ihren neuen Zeitplänen.
 
-Die Pläne, an denen ein Zeitplan beteiligt ist, stehen in seinem Editor unter **Shared time** nach **Planned with the group** (Mit der Gruppe geplant). Du kannst sie dort nur lesen. Generiere die Gruppe erneut, wenn du sie ändern willst.
+Die gemeinsamen Gruppenpläne eines Zeitplans stehen in seinem Editor unter **Shared time** nach **Planned with the group** (Mit der Gruppe geplant). Du kannst sie dort nur lesen. Generiere die Gruppe erneut, wenn du sie ändern willst.
 
 Die Karte **Weekly schedule** im **Character Editor** (Abschnitt **Conversation**) nennt die verknüpften Charaktere unter der Übersicht nach **Shared time with** (Gemeinsame Zeit mit). Die Zeilen unter **Edit schedules** in **Chat Settings** und im **Character Schedule Manager** nennen sie ebenfalls.
 
@@ -124,7 +124,7 @@ Ein Zeitplan merkt sich, an welchen verknüpften Zeitplänen er sich orientiert 
 - als Hinweis in der Zeile dieses Charakters unter **Shared time** im Editor,
 - als Hinweis auf der Karte **Weekly schedule** im **Character Editor**.
 
-Eine erst nach dem Entwurf hinzugefügte Verknüpfung oder ein verknüpfter Charakter ohne Zeitplan macht keinen Zeitplan veraltet.
+Fügst du eine Verknüpfung erst hinzu, nachdem der Zeitplan entworfen wurde, oder verknüpfst du einen Charakter ohne Zeitplan, wird nichts als veraltet markiert.
 
 <a id="redraft-linked-schedules"></a>
 
@@ -151,7 +151,7 @@ Wenn du einen geänderten Zeitplan speicherst, nach dem sich andere Charaktere r
 4. Klicke auf die Schaltfläche mit dem Namen deiner Aktion, etwa **Rewrite week**.
 5. Klicke auf **Save schedule**, um das Ergebnis zu behalten. Bis dahin ist es nur ein Entwurf (**Unsaved draft**).
 
-Wenn es nicht funktioniert hat: Dein Entwurf bleibt erhalten. Schlägt der Aufruf auch nach dem **If it fails**-Modell noch fehl, klicke erneut auf die Schaltfläche. Eine Antwort, die das Modell im falschen Format geschrieben hat, geht nicht an das **If it fails**-Modell. Klicke auf **Stop** oder schließe den Editor, um eine laufende Anfrage abzubrechen. Wenn der Editor unter **Edit generated schedule JSON** Text zeigt, den das Modell zurückgab und den er nicht lesen konnte, korrigiere den Text und klicke auf **Apply to draft**.
+Wenn es nicht funktioniert hat: Dein Entwurf bleibt erhalten. Schlägt der Aufruf auch nach dem **Falls es fehlschlägt**-Modell noch fehl, klick erneut auf die Schaltfläche. Eine Antwort, die das Modell im falschen Format geschrieben hat, geht nicht an das **Falls es fehlschlägt**-Modell. Klick auf **Stopp** oder schließe den Editor, um eine laufende Anfrage abzubrechen. Zeigt der Editor **Generiertes Zeitplan-JSON bearbeiten**, hat das Modell Text zurückgegeben, den Marinara nicht lesen konnte. Korrigiere den Text dort und klick auf **Auf Entwurf anwenden**.
 
 ### Tagesblöcke
 
@@ -164,7 +164,7 @@ Jeder Tag von Montag bis Sonntag hat eine eigene Zeile. Ein leerer Tag zeigt **N
 
 Nutze das Papierkorbsymbol, um einen Block zu entfernen. Um einen Tag neu zu entwerfen, tippe einen Hinweis in **Guide Monday** (oder den Tag deiner Wahl) und klicke auf **Regenerate Monday**.
 
-Während eines **Offline**-Blocks schreibt der Charakter nie zuerst und lässt deine Nachrichten unbeantwortet. Während eines **Busy**-Blocks wartet er dreimal so lange wie sonst.
+Während eines **Offline**-Blocks schreibt der Charakter nie zuerst und lässt deine Nachrichten unbeantwortet. Während eines **Beschäftigt**-Blocks wartet er dreimal so lange wie sonst.
 
 ### Einen Zeitplan zwischen Charakteren verschieben
 
@@ -218,14 +218,14 @@ Ist **Schedule Updates** unter **Chat Settings → Agents → Commands** an, kan
 | Regel | Detail |
 | --- | --- |
 | Erster Check-in | Der Charakter wartet, bis du so lange still warst, wie unter **Wait before checking in** steht (standardmäßig 120 Minuten). |
-| Reaktion | Eine Reaktion von dir ohne neue Nachricht löst eine kürzere Wartezeit aus. |
+| Reaktion | Wenn du reagierst, ohne eine neue Nachricht zu senden, ist die Wartezeit bis zur nächsten Kontaktaufnahme kürzer. |
 | Status **Offline** | Kein Check-in. |
 | Status **Busy** | Die Wartezeit ist dreimal so lang. |
 | Folge-Check-ins | Bis zu zwei weitere, solange du still bleibst, insgesamt drei. Der erste Folge-Check-in kommt nach der doppelten Wartezeit, der zweite nach der vierfachen. |
 | Deine Antwort | Die Zählung beginnt von vorn. |
 | Mehrere Charaktere bereit | Der mit der höchsten Gesprächigkeit und dem besten Timing kommt zuerst. Ein Charakter mit Status **Online** hat Vorrang. |
 
-In einem Gruppenchat, in dem jeder Charakter in einer eigenen Antwort antwortet (siehe [Gruppenchats](../chats/group-chats.md)), teilen sich die Charaktere ein Tageslimit und ein Tempo. Nachdem sich irgendein Charakter gemeldet hat, wartet der nächste Check-in von jedem wie ein Folge-Check-in. Jeder Charakter, dessen eigene Wartezeit abgelaufen ist, darf sich melden, und der mit den wenigsten Check-ins an diesem Tag kommt zuerst. Nach einer langen Abwesenheit meldet sich nur ein Charakter.
+In einem Gruppenchat, in dem jeder Charakter in einer eigenen Antwort antwortet (siehe [Gruppenchats](../chats/group-chats.md)), teilen sich die Charaktere ein Tageslimit und die Zeitplanung für Kontaktaufnahmen. Nachdem sich irgendein Charakter gemeldet hat, wartet der nächste Check-in von jedem wie ein Folge-Check-in. Jeder Charakter, dessen eigene Wartezeit abgelaufen ist, darf sich melden, und der mit den wenigsten Check-ins an diesem Tag kommt zuerst. Nach einer langen Abwesenheit meldet sich nur ein Charakter.
 
 <a id="let-group-characters-talk-to-each-other"></a>
 

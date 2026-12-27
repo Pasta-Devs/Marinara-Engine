@@ -1,6 +1,6 @@
 # Presupuestos de tokens y recursión en lorebooks
 
-Los presupuestos limitan cuánto texto de los lorebooks (libros de trasfondo) llega a la IA, para que los lorebooks no desplacen el chat. Esta guía cubre el **Token Budget** (Presupuesto de tokens) y el **Entry Limit** (Límite de entradas) de cada lorebook, el **Lorebook Token Budget** (Presupuesto de tokens del lorebook) del chat, cómo Marinara recorta las entradas y el escaneo **Recursive** (Recursivo).
+Los presupuestos limitan cuánto texto de los lorebooks (libros de trasfondo) se envía a la IA, para que los lorebooks no ocupen el espacio que necesita el chat. Esta guía cubre el **Token Budget** (Presupuesto de tokens) y el **Entry Limit** (Límite de entradas) de cada lorebook, el **Lorebook Token Budget** (Presupuesto de tokens del lorebook) del chat, cómo Marinara recorta las entradas y el escaneo **Recursive** (Recursivo).
 
 Los tokens son fragmentos pequeños de texto que los modelos cuentan. La ventana de contexto de un modelo es cuánto texto puede leer de una vez, contado en tokens. El texto de los lorebooks comparte esa ventana con el resto del prompt (las instrucciones enviadas a la IA).
 
@@ -64,7 +64,7 @@ Si se omitieron entradas coincidentes, un aviso en la parte superior dice "N mat
 
 Una entrada con el texto en blanco, o con un texto que las macros convierten en nada, no aparece en la lista. Sus macros se siguen ejecutando, así que un `{{setvar}}` dentro de ella sigue estableciendo la variable. Con ambos presupuestos en 0, solo el límite de la ubicación puede listar entradas omitidas.
 
-Si lorebooks grandes se siguen omitiendo, **Active Context** sugiere los agentes **Knowledge Retrieval** o **Knowledge Router**. Consulta [Fuentes de conocimiento](../agents/knowledge-sources.md). Estos agentes suelen funcionar mejor con lorebooks grandes que un límite más alto.
+Si lorebooks grandes se siguen omitiendo, **Active Context** sugiere los agentes **Knowledge Retrieval** o **Knowledge Router**. Consulta [Fuentes de conocimiento](../agents/knowledge-sources.md). Estos agentes suelen funcionar mejor con lorebooks grandes que un presupuesto más alto.
 
 ## Escaneo recursivo
 
@@ -74,9 +74,9 @@ Normalmente Marinara escanea solo tus mensajes recientes en busca de palabras cl
 2. Activa **Recursive**. Está desactivado de forma predeterminada.
 3. Establece **Max Depth** (Profundidad máxima) si quieres cambiar hasta dónde llega el encadenamiento.
 
-**Max Depth** es el número de pasadas de escaneo adicionales. El valor predeterminado es 3 y el rango es de 1 a 10. Los valores más altos encuentran más trasfondo conectado y usan más procesamiento.
+**Max Depth** es el número de pasadas de escaneo adicionales. El valor predeterminado es 3 y el rango es de 1 a 10. Los valores más altos encuentran más entradas relacionadas y usan más tiempo de procesamiento.
 
-Cada entrada también tiene su propio interruptor **Recursion** (Recursión), desactivado de forma predeterminada, que decide si el contenido de esa entrada puede disparar más entradas. Déjalo desactivado a menos que la entrada deba encadenarse. Consulta [Entradas de lorebook: claves, posición y tiempo](entries.md).
+Cada entrada también tiene su propio interruptor **Recursion** (Recursión), desactivado de forma predeterminada, que decide si el contenido de esa entrada puede disparar más entradas. Déjalo desactivado a menos que la entrada deba activar otras entradas. Consulta [Entradas de lorebook: claves, posición y tiempo](entries.md).
 
 La recursión no se salta los presupuestos. Las entradas encontradas por una pasada recursiva cuentan contra el **Token Budget**, el **Entry Limit** y el **Lorebook Token Budget** del chat.
 

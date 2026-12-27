@@ -18,7 +18,7 @@ Write a reply of normal length.
 {{/if}}
 ```
 
-Un bloque puede ir en una sola línea o en varias, y puedes anidar bloques.
+Puedes escribir un bloque en una sola línea o en varias, y puedes anidar bloques.
 
 ## Operadores
 
@@ -144,7 +144,7 @@ Antes de empezar: elige un Decision model en **Decision model** (modelo de decis
 
 Puede responder sí o no (`decision:`) o elegir una de varias respuestas (`decision_choice:`), y un modelo integrado que lee imágenes también puede examinar las imágenes y los clips del chat. Para conocer los tipos de respuestas con más ejemplos, consulta [Qué puede responder un modelo de decisión](../connections/decision-models.md#what-a-decision-model-can-answer).
 
-Algunas ideas: describir un lugar nuevo solo cuando la escena cambió de sitio, cargar reglas de ritmo de combate solo durante una pelea, retener la intensificación en un preset de desarrollo lento o hacer que, en un bloque de grupo, solo el personaje al que se habla responda directamente.
+Algunas ideas: describir un lugar nuevo solo cuando la escena cambió de sitio, cargar reglas de ritmo de combate solo durante una pelea, evitar que un preset de desarrollo lento se intensifique demasiado rápido o hacer que, en un bloque de grupo, solo el personaje al que se habla responda directamente.
 
 ### Sí o no: `decision:`
 
@@ -187,12 +187,12 @@ Keep combat pacing rules in effect.
 ```
 
 - `sticky:N`: tras un sí, la declaración sigue siendo sí durante N turnos sin preguntarse.
-- `cooldown:N`: comienza al terminar sticky, o justo después del sí. Durante N turnos la declaración se interpreta como no y no se pregunta.
-- Un turno es cada mensaje nuevo que lee el Decision model. Una regeneración o un swipe (respuesta alternativa) del mismo mensaje es el mismo turno, así que regenerar nunca agota un temporizador.
-- Una declaración retenida no se pregunta ni cuenta para **Decision statements per turn** (declaraciones de decisión por turno).
-- Para `decision_choice:`, sticky conserva la opción elegida y cooldown hace que toda comparación se interprete como no.
+- `cooldown:N`: comienza al terminar sticky, o justo después del sí. Durante N turnos la declaración cuenta como no y no se pregunta.
+- Un turno es cada mensaje nuevo que lee el Decision model. Una regeneración o un swipe (respuesta alternativa) del mismo mensaje es el mismo turno, así que regenerar no hace avanzar la cuenta regresiva de un temporizador.
+- Mientras se aplica sticky o cooldown, la declaración no se pregunta ni cuenta para **Decision statements per turn** (declaraciones de decisión por turno).
+- Para `decision_choice:`, sticky conserva la opción elegida y durante cooldown toda comparación es falsa.
 - Una declaración escrita en varios lugares usa los valores de sticky y cooldown más largos.
-- Peek Prompt muestra la respuesta retenida y nunca avanza un temporizador.
+- Peek Prompt muestra la respuesta guardada y no hace avanzar ningún temporizador.
 
 Para una entrada de lorebook activada por su campo **Decision**, usa en su lugar los propios **Sticky** y **Cooldown** de la entrada.
 
@@ -236,9 +236,9 @@ Describe the new weather in a sentence.
 {{/if}}
 ```
 
-- Se pregunta el primer turno en que se alcanza, luego otra vez 3 turnos después, y así sucesivamente. Entre comprobaciones se interpreta como no, no se pregunta y no cuenta para **Decision statements per turn**.
+- Se pregunta el primer turno en que se alcanza, luego otra vez 3 turnos después, y así sucesivamente. Entre comprobaciones cuenta como no, no se pregunta y no cuenta para **Decision statements per turn**.
 - Una regeneración o un swipe no avanza la programación.
-- Sticky y cooldown siguen reteniendo una respuesta. `every:` solo decide cuándo se pregunta una declaración que no está retenida.
+- Sticky y cooldown siguen aplicándose. `every:` solo decide cuándo preguntar una declaración que sticky o cooldown no estén respondiendo ya.
 - Una declaración escrita en varios lugares usa el `every:` más pequeño.
 
 <a id="priority"></a>
@@ -253,7 +253,7 @@ Cuando un plan de prompt tiene más declaraciones que el presupuesto de **Decisi
 ```
 
 - Las declaraciones de prioridad alta se preguntan primero y las de prioridad baja al final. Dentro de una misma prioridad, decide el orden en el prompt.
-- Las declaraciones que superan el límite se interpretan como no, empezando por las de menor prioridad, y Peek Prompt las enumera.
+- Las declaraciones que superan el límite cuentan como no, empezando por las de menor prioridad, y Peek Prompt las enumera.
 - Una declaración escrita en varios lugares usa la prioridad más alta.
 - Las declaraciones del propio prompt (preset, tarjetas, persona, notas de autor) se planifican primero. Las declaraciones de lorebook usan los lugares que quedan, sea cual sea su prioridad.
 
@@ -269,8 +269,8 @@ Un modelo de decisión integrado que lee imágenes (Liquid d1, Valen, Winnow) ta
 ```
 
 - Las imágenes son archivos subidos, selfies de la galería e ilustraciones; los clips son videos de escena generados. Primero se reduce el tamaño de cada uno.
-- Cada imagen o clip hace que la declaración tarde más. Los detalles del modelo muestran cuánto tarda uno en tu computadora una vez que se ha ejecutado en ella.
-- `media_within:N` consulta la declaración solo cuando uno de los últimos N mensajes tiene una imagen (o un clip, con `clips:`). En los demás turnos se interpreta como no y no se consulta.
+- Cada imagen o clip hace que la declaración tarde más. Después de que el modelo se haya ejecutado en tu computadora, sus detalles muestran cuánto tarda una imagen o un clip en ella.
+- `media_within:N` consulta la declaración solo cuando uno de los últimos N mensajes tiene una imagen (o un clip, con `clips:`). En los demás turnos cuenta como no y no se consulta.
 - Las declaraciones que piden las mismas imágenes comparten una solicitud. Nunca se envían imágenes a un modelo que solo lee texto ni a una conexión Decision alojada.
 
 Puedes combinar todos los modificadores en cualquier orden: `decision:"..." priority:high sticky:3 cooldown:5 every:2`.
@@ -317,7 +317,7 @@ Para probar la redacción:
 
 Las preguntas de activación de agentes y Smart response order (orden de respuesta Smart) son independientes de este ajuste.
 
-Solo entran en el plan de una etapa las declaraciones que esa etapa puede usar: secciones y grupos de preset activados, opciones de variables seleccionadas y contenido de entradas de lorebook activadas. Una condición fija puede descartar una declaración, como `{{#if char == "Dottore" && decision:"..."}}` mientras el personaje es Mira. Una condición de variable no la descarta, porque las variables pueden cambiar mientras se construye el prompt. Las declaraciones retenidas por sticky, cooldown o `every:` no ocupan ningún lugar. Las declaraciones que quedan fuera se interpretan como no.
+Solo entran en el plan de una etapa las declaraciones que esa etapa puede usar: secciones y grupos de preset activados, opciones de variables seleccionadas y contenido de entradas de lorebook activadas. Una condición fija puede descartar una declaración, como `{{#if char == "Dottore" && decision:"..."}}` mientras el personaje es Mira. Una condición de variable no la descarta, porque las variables pueden cambiar mientras se construye el prompt. Las declaraciones que sticky, cooldown o `every:` impiden consultar no ocupan ningún lugar. Las declaraciones que quedan fuera cuentan como no.
 
 #### Solicitudes y tiempo
 
@@ -345,11 +345,11 @@ Causas probables, en orden:
 
 1. No hay Decision model configurado. Toda condición de decisión es falsa. El editor muestra una advertencia debajo de cualquier campo que use una.
 2. El Decision model no responde: una clave incorrecta, sin créditos o un límite de solicitudes en una cuenta alojada, un modelo local detenido o demasiado lento, o un modelo de decisión instalado que no arrancó. Consulta la [solución de problemas de los modelos de decisión](../connections/decision-models.md#troubleshooting).
-3. Es un modelo de razonamiento que se abstiene antes de la respuesta.
+3. Es un modelo de razonamiento que, de forma predeterminada, no responde a las comprobaciones que se ejecutan antes de la respuesta.
 4. Hay demasiadas declaraciones en la etapa de planificación, por encima del presupuesto.
 5. Responde, pero por debajo de su umbral. Suele deberse a la redacción.
 
-Comprueba qué informa **Test** y usa **Peek Prompt** para ver las ramas que se enviaron. Enumera las declaraciones que aún no tienen respuesta, que se interpretan como no. Con el nivel de registro en debug, se registran cada declaración, su respuesta y si se interpretó como sí. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels). La solución rara vez está en el preset. Suele ser la redacción, o una rama que contiene algo indispensable para el prompt.
+Comprueba qué informa **Test** y usa **Peek Prompt** para ver las ramas que se enviaron. Enumera las declaraciones que aún no tienen respuesta, que cuentan como no. Con el nivel de registro en debug, se registran cada declaración, su respuesta y si contó como sí. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels). La estructura del preset rara vez es el problema. La causa habitual es la redacción de la declaración o una rama que contiene texto que el prompt necesita siempre.
 
 ## Guías relacionadas
 

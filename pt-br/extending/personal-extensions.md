@@ -33,7 +33,7 @@ Antes de começar, peça à [Professor Mari](../home/professor-mari.md) para cri
 
 Todo rascunho começa desativado. Qualquer edição no código, mudança de permissão ou revisão restaurada desativa a extensão e exige uma nova aprovação.
 
-> **Aviso:** um sandbox limita o que o código pode fazer, mas não torna o código confiável. Uma extensão nociva ainda pode desperdiçar tempo de processador até que um watchdog (um temporizador que interrompe código descontrolado) a encerre, encher o próprio armazenamento até o limite ou enganar você por meio dos logs. As extensões de página inteira abrem mão do sandbox de propósito. Leia o código antes de ativá-lo e examine cada linha de código de terceiros.
+> **Aviso:** um sandbox limita o que o código pode fazer, mas não torna o código confiável. Uma extensão nociva ainda pode desperdiçar tempo de processador até que um watchdog (um temporizador que interrompe código descontrolado) a encerre, encher o próprio armazenamento até o limite ou enganar você por meio dos logs. As extensões de página inteira são executadas sem o sandbox de propósito. Leia o código antes de ativá-lo e examine cada linha de código de terceiros.
 
 Se não funcionou: as edições da Professor Mari e qualquer revisão restaurada fazem o rascunho voltar a ficar desativado. Revise-o de novo e confira se o hash na janela é o mesmo que você leu.
 
@@ -90,7 +90,7 @@ Então **Settings → Addons** mostra **External Extensions** com os controles d
 - `.js`, `.mjs` e `.cjs`
 - `.server.js`, `.server.mjs` e `.server.cjs`
 
-Uma importação nunca traz aprovação junto e não consegue se ativar sozinha. A maioria das Browser Extensions deve continuar no sandbox seguro. Um pacote marcado com **Full page access** (acesso à página inteira) é diferente:
+Uma extensão importada nunca vem aprovada e não consegue se ativar sozinha. A maioria das Browser Extensions deve continuar no sandbox seguro. Um pacote marcado com **Full page access** (acesso à página inteira) é diferente:
 
 - O código dele roda na página do Marinara, sem sandbox.
 - Ele consegue ler chats e cards, usar o armazenamento do navegador, fazer requisições de rede e chamar as APIs do próprio Marinara.

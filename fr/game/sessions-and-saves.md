@@ -36,7 +36,7 @@ Termine une session quand tu veux clore un chapitre et laisser le GM le résumer
 1. Ouvre **Session** et reste sur **Session History**.
 2. Trouve en haut la session en cours, avec la mention **Session N (Current)**.
 3. Sur cette ligne, clique sur le bouton **Terminer la session**, la petite icône carrée. La ligne compte plusieurs petits boutons à icône : passe le pointeur dessus pour lire leurs infobulles. Une boîte de dialogue intitulée **Terminer la session** te demande de confirmer.
-4. Facultatif : écris une note dans le champ **What do you want to happen in the next session (optional)?** (jusqu'à 5 000 caractères). Laisse-le vide pour laisser le GM mener l'histoire.
+4. Facultatif : écris une note dans le champ **Que veux-tu qu'il se passe lors de la prochaine session (facultatif) ?** (jusqu'à 5 000 caractères). Laisse-le vide pour laisser le GM décider.
 5. Clique sur **Terminer la session** dans la boîte de dialogue. Clique sur **Cancel** (annuler) pour renoncer.
 
 Le titre de la boîte de dialogue devient **Fin de la session** pendant que le GM rédige le résumé. Reste sur cet écran jusqu'à la fin. La session est alors marquée comme conclue et apparaît dans ton historique.
@@ -131,17 +131,17 @@ Quand le GM se trompe, par exemple sur la réputation d'un PNJ ou sur une quête
 4. Modifie les valeurs dans **Fields** (champs), ou passe en **JSON** pour les données brutes.
 5. Clique sur **Review changes** (relire les changements) pour voir exactement ce qui change, puis sur **Save changes** (enregistrer les changements).
 
-> **Avertissement :** les modifications à la main peuvent corrompre une partie. Avant chaque enregistrement, Marinara essaie de prendre un point de contrôle marqué **Before a State Editor save** (voir [Comment ta partie s'enregistre](#how-your-game-saves)). Charge-le pour annuler une mauvaise modification. Une partie trop récente pour avoir un premier tour enregistré n'a encore rien à mettre en point de contrôle.
+> **Avertissement :** les modifications à la main peuvent corrompre une partie. Avant chaque enregistrement, Marinara essaie de prendre un point de contrôle marqué **Avant un enregistrement de l'éditeur d'état** (voir [Comment ta partie s'enregistre](#how-your-game-saves)). Charge-le pour annuler une mauvaise modification. Une nouvelle partie sans premier tour enregistré ne peut pas encore avoir de point de contrôle.
 
 Si ça n'a pas marché, l'éditeur explique pourquoi et garde ton brouillon pour que tu puisses le corriger. Si la partie a modifié les mêmes données pendant que tu les modifiais, l'enregistrement est refusé pour ne pas annuler le changement de la partie. **Reload** (recharger) affiche la version de la partie et abandonne tes brouillons.
 
-Tu peux modifier ces sections : **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** et **HUD Widgets**. Une section n'apparaît que si la partie contient ces données : une partie sans feuille d'équipe n'a donc pas de **Party Sheet**. Des sections comme **Maps & Position**, **Time, Weather & Morale**, **Combat** et **Settings** portent la mention **Read-only** : tu peux les lire et y faire des recherches, mais c'est le jeu qui les gère. Les préférences de prompt, d'image, de musique et de dés se changent dans **Chat Settings** (réglages du chat).
+Tu peux modifier ces sections : **Fiches de l'équipe**, **Fiche d'équipe**, **PNJ**, **Journal**, **Notes du joueur**, **Inventaire**, **Histoire**, **Résumés des sessions** et **Widgets HUD**. Une section n'apparaît que si la partie contient ces données : une partie sans feuille d'équipe n'a donc pas de **Fiche d'équipe**. Des sections comme **Cartes et position**, **Temps, météo et moral**, **Combat** et **Paramètres** portent la mention **Lecture seule**. Tu peux les lire et y faire des recherches, mais seul le jeu peut les modifier. Les préférences de prompt, d'image, de musique et de dés se changent dans **Réglages du chat**.
 
 Règles appliquées par les vérifications :
 
 - Les noms ne peuvent pas changer, car les fiches, les PNJ, l'équipe et les sacs se retrouvent les uns les autres par leur nom. Il est impossible d'ajouter ou de retirer des membres de l'équipe ici.
 - La réputation d'un PNJ va de -100 à 100.
-- Dans **Inventory**, tu peux changer la quantité d'un objet, son surnom, la personne qui le transporte, et indiquer s'il est équipé, harmonisé ou allumé. Omets une pile pour la supprimer, ou ajoutes-en une sans identifiant pour ajouter un objet.
+- Dans **Inventaire**, tu peux changer la quantité d'un objet, son surnom, la personne qui le transporte, et indiquer s'il est équipé, harmonisé ou allumé. Supprime une pile des données pour la retirer, ou ajoute une pile sans identifiant pour ajouter un objet.
 - Dans **Session Summaries**, seul le texte d'une session peut changer.
 
 La fenêtre fonctionne comme le State Editor de Roleplay. Voir [Le State Editor](../roleplay/hud-and-trackers.md#the-state-editor).

@@ -53,7 +53,7 @@
 
 구독형 서비스 3곳에서는 **API key**(API 키)와 주소 입력란이 표시되지 않습니다. 임베딩도 제공하지 않습니다. 설치와 로그인 절차는 [Claude, ChatGPT, Grok 구독 연결](subscription-clis.md)에서 설명하며, 이 가이드는 플랜 사용량도 다룹니다.
 
-중계 서비스는 키 하나로 여러 회사의 모델을 쓸 수 있는 서비스입니다. OpenRouter와 NanoGPT가 중계 서비스입니다. 게이트웨이는 직접 실행하거나 빌려 쓰는 프록시에 같은 개념을 적용한 것입니다.
+중계 서비스는 키 하나로 여러 회사의 모델을 쓸 수 있는 서비스입니다. OpenRouter와 NanoGPT가 중계 서비스입니다. 게이트웨이는 같은 방식으로 작동하며 직접 실행하거나 빌려 쓰는 프록시입니다.
 
 ## 서비스별 참고 사항
 
@@ -98,7 +98,7 @@ Google 문서를 따른 Marinara 코드의 주석에 따르면, **Gemini 4 Argon
 
 Marinara는 이전 메시지의 캐시가 남아 있도록 OpenRouter에 각 채팅을 같은 백엔드에 유지해 달라고 요청합니다. 스위치가 꺼져 있어도 작동합니다. **Preferred provider**를 설정하면 그 백엔드로 고정됩니다.
 
-OpenAI가 직접 GPT-5.6 이상을 실행하면 채팅 기록이 캐시에 유지됩니다. Google Vertex가 실행하면 새 메시지는 캐시에서 시스템 프롬프트만 읽고, 프롬프트 전체를 캐시에서 읽는 것은 바뀌지 않은 채 다시 보낸 프롬프트뿐입니다. Azure와 Amazon Bedrock처럼 OpenRouter가 GPT를 보내는 다른 서비스는 테스트되지 않았습니다. OpenRouter가 OpenAI를 먼저 시도하게 하려면 모델의 **Preferred provider**를 `openai`로 설정하세요. OpenAI가 요청을 받을 수 없으면 OpenRouter가 다른 서비스로 보낼 수 있으며, 그 메시지는 캐시 없이 채팅 기록을 다시 읽습니다.
+OpenAI가 직접 GPT-5.6 이상을 실행하면 채팅 기록이 캐시에 유지됩니다. Google Vertex가 실행하면 새 메시지는 캐시에서 시스템 프롬프트만 읽습니다. 같은 프롬프트를 변경 없이 다시 보낼 때만 전체 프롬프트를 캐시에서 읽습니다. Azure와 Amazon Bedrock처럼 OpenRouter가 GPT를 보내는 다른 서비스는 테스트되지 않았습니다. OpenRouter가 OpenAI를 먼저 시도하게 하려면 모델의 **Preferred provider**를 `openai`로 설정하세요. OpenAI가 요청을 받을 수 없으면 OpenRouter가 다른 서비스로 보낼 수 있으며, 그 메시지는 캐시 없이 채팅 기록을 다시 읽습니다.
 
 메시지 사이에 프롬프트 앞부분이 그대로 유지될 때 캐싱으로 가장 많이 절약할 수 있습니다. [프롬프트 캐싱을 위한 섹션 순서 정하기](../prompts/presets.md#order-sections-for-prompt-caching)을 참고하세요.
 
@@ -150,9 +150,9 @@ GLM 5.3과 GLM 5.4는 항상 사고 기능을 사용하므로 Marinara는 **Reas
 
 ### DeepSeek
 
-**DeepSeek**는 `deepseek-flash`와 `deepseek-v4-pro`를 제공합니다. DeepSeek는 기본적으로 사고 기능을 사용합니다. **Reasoning Effort**는 DeepSeek 자체 단계를 사용하며, **Off**를 고르면 해당 요청에서 사고 기능을 끕니다. DeepSeek는 중간 단계 요청을 High로 처리합니다. 사고 내용은 평소와 같은 생각 과정 표시로 답변에 나타납니다.
+**DeepSeek**는 `deepseek-flash`와 `deepseek-v4-pro`를 제공합니다. DeepSeek는 기본적으로 사고 기능을 사용합니다. **Reasoning Effort**는 DeepSeek 자체 단계를 사용하며, **Off**를 고르면 해당 요청에서 사고 기능을 끕니다. DeepSeek는 **Medium**(중간) 요청을 **High**(높음)로 처리합니다. 사고 내용은 평소와 같은 생각 과정 표시로 답변에 나타납니다.
 
-일부 파라미터는 적용되지 않으므로 패널에 표시되지 않습니다. **Verbosity**(상세도), **Top K**, 페널티 설정은 지원이 종료되어 무시됩니다. **Temperature**(온도)와 **Top P**는 한 쌍입니다. DeepSeek는 한 번에 둘 중 하나만 사용하기 때문입니다. 사고 기능이 꺼져 있으면 **Temperature**가, 켜져 있으면 **Top P**가 표시됩니다.
+일부 파라미터는 적용되지 않으므로 패널에 표시되지 않습니다. **Verbosity**(상세도), **Top K**, 페널티 설정은 지원이 종료되어 무시됩니다. DeepSeek는 한 번에 **Temperature**(온도)와 **Top P** 중 하나만 사용합니다. 사고 기능이 꺼져 있으면 **Temperature**가, 켜져 있으면 **Top P**가 표시됩니다.
 
 DeepSeek에 연결할 때는 **OpenAI**에 DeepSeek의 주소를 지정하지 말고 전용 타일을 사용하세요. OpenAI 서비스는 OpenAI 모델을 전제로 하므로, DeepSeek 모델에서는 생성 설정 항목을 숨기고 지정한 설정을 거의 보내지 않습니다.
 

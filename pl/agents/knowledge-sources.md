@@ -18,7 +18,7 @@ Ci agenci korzystają z metody RAG (retrieval-augmented generation, czyli genero
 | Najlepszy do | Mniejszych źródeł albo zwięzłego streszczenia | Dużych lorebooków z dobrymi opisami wpisów |
 
 - **Knowledge Retrieval** czyta każdy włączony wpis z wybranych lorebooków oraz wgrane pliki i prosi AI o streszczenie faktów pasujących do ostatnich wiadomości. Kosztuje to więcej, bo AI czyta cały tekst źródłowy.
-- **Knowledge Router** buduje mały katalog wpisów. Każda linia zawiera identyfikator, nazwę, kilka słów kluczowych i krótkie streszczenie. AI wybiera wpisy z katalogu, a Marinara dokłada je w całości. AI nigdy nie czyta wszystkich wpisów, więc router pozostaje tani nawet przy dużym lorebooku.
+- **Knowledge Router** buduje mały katalog wpisów. Każdy wiersz katalogu zawiera identyfikator, nazwę, kilka słów kluczowych i krótkie streszczenie. AI wybiera wpisy z katalogu, a Marinara dokłada je w całości. AI nigdy nie czyta wszystkich wpisów, więc router pozostaje tani nawet przy dużym lorebooku.
 
 Do jednego czatu można dodać obu agentów, ale ich działanie się pokrywa i podnosi koszt. Edytor agentów ostrzega, kiedy oba są skonfigurowane. Wybierz jednego.
 
@@ -82,7 +82,7 @@ Ma to największe znaczenie dla agenta Knowledge Router, który wybiera wpisy na
 
 Router używa opisu wyłącznie do wyboru wpisów. Opis nie trafia do głównego modelu AI jako treść opowieści. Jeśli wpis nie ma opisu, router posiłkuje się początkiem treści wpisu, co jest mniej precyzyjne.
 
-Kiedy wybierasz źródłowe lorebooki dla routera, obok opcji **Fixed source override** pojawia się plakietka pokrycia, na przykład **75% described (9/12)**. Kropka jest zielona od 75% w górę, bursztynowa od 25% do 74% i czerwona poniżej 25%. Przy pustych lorebookach plakietka pokazuje **No entries yet**. Celuj w zielony.
+Kiedy wybierasz źródłowe lorebooki dla routera, obok opcji **Fixed source override** pojawia się plakietka pokrycia, na przykład **75% described (9/12)**. Kropka jest zielona od 75% w górę, bursztynowa od 25% do 74% i czerwona poniżej 25%. Przy pustych lorebookach plakietka pokazuje **No entries yet**. Postaraj się uzyskać zieloną kropkę.
 
 ## Opcjonalnie: wstępny wybór po znaczeniu
 

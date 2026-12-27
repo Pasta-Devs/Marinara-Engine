@@ -42,7 +42,7 @@ Nieudane wywołanie modelu zachowuje wcześniejszą poprawną pamięć i pokazuj
 
 Jeśli odzyskana historia zmieni scenę objętą ręczną poprawką, wyłącz tę pamięć, żeby zachować jej tekst do wglądu, albo ją usuń, a potem ponownie przygotuj historię. **Fix** (Napraw) pomija taką scenę i pokazuje ją na liście, zamiast się zatrzymać.
 
-Gałąź utworzona z przygotowanego czatu, na przykład przyciskiem **Branch from here** (Utwórz gałąź od tego miejsca), zachowuje jego Advanced Memory. Gałąź utworzona w środku sceny ponownie otwiera tę scenę: jej stare podsumowanie zostaje odrzucone, a nowe powstaje, gdy scena się zamknie. Czat Roleplay zaimportowany z pliku **JSONL** z całym czatem, wyeksportowanego z aplikacji Marinara Engine, również zachowuje swoje Advanced Memory. Pozostałe zaimportowane czaty są przygotowywane jak zwykle. Zobacz [Eksport i import czatów](../chats/export-import.md).
+Gałąź utworzona z przygotowanego czatu, na przykład przyciskiem **Branch from here** (Utwórz gałąź od tego miejsca), zachowuje jego Advanced Memory. Jeśli utworzysz gałąź w środku sceny, scena w tej gałęzi zostaje ponownie otwarta. Stare podsumowanie zostaje usunięte, a nowe powstaje, gdy scena się zamknie. Czat Roleplay zaimportowany z pliku **JSONL** z całym czatem, wyeksportowanego z aplikacji Marinara Engine, również zachowuje swoje Advanced Memory. Pozostałe zaimportowane czaty są przygotowywane jak zwykle. Zobacz [Eksport i import czatów](../chats/export-import.md).
 
 Usuwanie wiadomości na czacie Roleplay aktualizuje jego Advanced Memory w ten sam sposób, bez wywołania modelu, niezależnie od tego, czy wiadomości trafiają na zakładkę **Trash** (Kosz), czy nie:
 
@@ -50,7 +50,7 @@ Usuwanie wiadomości na czacie Roleplay aktualizuje jego Advanced Memory w ten s
 - Usunięcie ostatnich wiadomości czatu w obrębie zakończonej sceny ponownie otwiera tę scenę, nawet jeśli straciła już wcześniej wiadomości przy wcześniejszym usunięciu. Jej stare podsumowanie zostaje odrzucone, a nowe powstaje, gdy scena się zamknie. Wcześniejsze sceny zachowują swoje podsumowania.
 - Scena, która traci część swoich wiadomości, podczas gdy późniejsze wiadomości pozostają, zachowuje swoje podsumowanie i pojawia się jako problem z pamięcią. Zobacz [Naprawianie problemów z pamięcią](#fixing-memory-problems).
 
-Przywrócenie wiadomości z zakładki **Trash** nie przywraca wspomnień usuniętych przez skasowanie. Wiadomości przywrócone na końcu czatu dołączają do bieżącej sceny i są przetwarzane jak nowe wiadomości. Wiadomość przywrócona wcześniej na czacie nie jest ponownie sprawdzana pod kątem zmiany sceny. Wspomnienia, które scena zachowała, gdy brakowało części jej wiadomości, mogą ponownie się liczyć, kiedy wszystkie te wiadomości wrócą.
+Przywrócenie wiadomości z zakładki **Trash** nie przywraca wspomnień usuniętych przez skasowanie. Wiadomości przywrócone na końcu czatu dołączają do bieżącej sceny i są przetwarzane jak nowe wiadomości. Wiadomość przywrócona wcześniej na czacie nie jest ponownie sprawdzana pod kątem zmiany sceny. Jeśli scena zachowała wspomnienia po usunięciu części jej wiadomości, można z nich ponownie korzystać po przywróceniu wszystkich tych wiadomości.
 
 <a id="fixing-memory-problems"></a>
 
@@ -60,7 +60,7 @@ Gdy coś w pamięci czatu jest zepsute, na przycisku **Chat Settings** pojawia s
 
 Naciśnij **Fix** w powiadomieniu albo na liście, żeby naprawić wszystkie oznaczone sceny za jednym razem. Naprawa używa **Helper model**. **Pause processing** (Wstrzymaj przetwarzanie) ją zatrzymuje, a **Resume processing** (Wznów przetwarzanie) kontynuuje. Fix:
 
-- ponownie pyta model pomocniczy, kto uczestniczył w scenach oznaczonych **Check who was there** (Sprawdź, kto był obecny). Jeśli model nadal nie potrafi tego ustalić, nikt nie zyskuje dostępu, a scena trafia na listę do twojego sprawdzenia;
+- ponownie pyta model pomocniczy, kto uczestniczył w scenach oznaczonych **Check who was there** (Sprawdź, kto był obecny). Jeśli model nadal nie potrafi tego ustalić, żadna postać nie zyskuje dostępu, a Fix umieszcza scenę na liście do twojego sprawdzenia;
 - sprawdza, kto uczestniczył w starszych scenach zapisanych przed wprowadzeniem sprawdzania uczestników;
 - pisze nowe podsumowania scen, w których zmieniły się wiadomości, ukryte wiadomości, imiona postaci lub podsumowania, na których się opierają, oraz zakończonych scen bez podsumowania. Podsumowania usunięte przez ciebie pozostają usunięte;
 - wznawia pracę nad pamięcią przerwaną przez błąd.
@@ -73,7 +73,7 @@ Gdy Fix skończy pracę, pokazuje "Advanced Memory fixed N scenes" oraz numery s
 
 Jeśli zmiany scen zostały przeoczone, na przykład gdy scena nigdy się nie skończyła, użyj **Re-scan scenes** (Skanuj sceny ponownie) w **Chat Settings → Memory Recall**.
 
-1. Wpisz numer pierwszej i ostatniej wiadomości do sprawdzenia. Na początku zakres obejmuje trwającą scenę.
+1. Wpisz numer pierwszej i ostatniej wiadomości do sprawdzenia. Pola początkowo zawierają numery wiadomości trwającej sceny.
 2. Naciśnij **Re-scan** (Skanuj ponownie).
 
 Advanced Memory ponownie wyszukuje zmiany scen w tych wiadomościach i podsumowuje sceny, które się zmieniły. Używa modelu decyzyjnego, gdy włączone jest **Use Decision model**, a w przeciwnym razie modelu pomocniczego. Sceny spoza zakresu zachowują swoje granice i podsumowania. Jeśli zmieniłoby się podsumowanie edytowane przez ciebie, ponowne skanowanie zatrzymuje się i wskazuje tę scenę.
@@ -85,7 +85,7 @@ Advanced Memory ponownie wyszukuje zmiany scen w tych wiadomościach i podsumowu
 Model decyzyjny to mały model, który odpowiada na pytania typu tak lub nie. Jest domyślnie wyłączony i zapisywany osobno dla każdego czatu Roleplay.
 
 1. Włącz **Use Decision model** w Advanced Memory.
-2. Wybierz model w **Memory Decision connection** (Połączenie decyzyjne dla pamięci). W grupie **Built-in model** (Wbudowany model) lista zawiera te same modele co globalny **Decision model** (Model decyzyjny). Model, który nie może jeszcze odpowiadać, jest wyszarzony wraz z przyczyną, a zatrzymany uruchamia się, gdy dostanie pytanie. W grupie **Connections** (Połączenia) lista zawiera twoje zapisane konta decyzyjne. Zobacz [Modele decyzyjne](../connections/decision-models.md).
+2. Wybierz model w **Memory Decision connection** (Połączenie decyzyjne dla pamięci). W grupie **Built-in model** (Wbudowany model) lista zawiera te same modele co globalny **Decision model** (Model decyzyjny). Model, który nie może jeszcze odpowiadać, jest wyszarzony wraz z przyczyną, a zatrzymany model uruchamia się, gdy jest potrzebny. W grupie **Connections** (Połączenia) lista zawiera twoje zapisane konta decyzyjne. Zobacz [Modele decyzyjne](../connections/decision-models.md).
 
 Ten wybór jest niezależny od globalnego domyślnego modelu decyzyjnego.
 
@@ -104,7 +104,7 @@ W grupowym czacie Roleplay, w którym postacie odpowiadają po kolei, Advanced M
 Każda nowa wiadomość, twoja lub postaci, zostaje ukryta przed postaciami, których nie ma w scenie. Działa to tak samo jak ukrycie **Hide from AI** (Ukryj przed AI) dla poszczególnych postaci, które ustawia przycisk na samej wiadomości, więc znacznik z przekreślonym okiem pokazuje, kto jej nie widzi. Twoja wiadomość zostaje rozstrzygnięta zaraz po wysłaniu. Wcześniejsze wiadomości są rozstrzygane, zanim odpowie kolejna postać.
 
 - **Narrator** (Narrator) wybrany tutaj oraz **Narrator character** (Postać narratora) wybrana w ustawieniach komend Roleplay widzą każdą wiadomość. Autor wiadomości zawsze widzi własną. Odbiorca szeptu, którego nie ma w scenie, nadal dostaje szept.
-- Przy włączonym **Use Decision model** ten model dostaje dla każdej postaci pytanie, czy wyraźnie nie może ona zobaczyć ani usłyszeć wiadomości. Postać, której fabuła nigdy nie umieszcza w scenie, liczy się jako przebywająca gdzie indziej. W przeciwnym razie decyduje **Helper model**. Wiadomość zostaje ukryta tylko wtedy, gdy model ma pewność.
+- Przy włączonym **Use Decision model** ten model dostaje dla każdej postaci pytanie, czy wyraźnie nie może ona zobaczyć ani usłyszeć wiadomości. Postać, która nie pojawia się w scenie, jest traktowana jako przebywająca gdzie indziej. W przeciwnym razie decyduje **Helper model**. Wiadomość zostaje ukryta tylko wtedy, gdy model ma pewność.
 - Model czyta dotychczasowe wiadomości bieżącej sceny i co najmniej kilka ostatnich wiadomości sprzed niej. Dostaje też listę postaci, które zabrały głos od początku sceny. Ta lista to tylko wskazówka: postać, która po cichu się przysłuchuje, nadal liczy się jako obecna.
 - Jeśli samodzielnie zmienisz **Hide from AI** wiadomości albo użyjesz `/hide` lub `/unhide`, twój wybór zostaje, a Advanced Memory już nigdy nie zmienia tej wiadomości.
 - O każdej wiadomości decyzja zapada raz. Jeśli model zawiedzie albo nie odpowie na czas, nic nie zostaje ukryte, a błąd trafia do logu serwera.
@@ -126,19 +126,19 @@ Przy włączonym Advanced Memory nowa odpowiedź postaci może zmienić scenę a
 Włącz **Character recollections**, żeby każda postać miała własne wspomnienie sceny. Opcja jest domyślnie wyłączona.
 
 - Każda postać, która była w zakończonej scenie, dostaje jedno krótkie osobiste wspomnienie, liczące około 50 do 100 słów, napisane w pierwszej osobie i jej własnym głosem. To karta postaci decyduje, na co postać zwraca uwagę. **Narrator**, twoja persona i postacie, które były gdzie indziej, nie dostają żadnego.
-- Model może korzystać tylko z tego, co każda postać mogła wiedzieć. Osobiste wspomnienie, które powtarza cztery słowa z rzędu z czegoś, czego jego postać nie mogła wiedzieć, zostaje pominięte. Przed faktem opowiedzianym innymi słowami chronią tylko instrukcje.
+- Model może korzystać tylko z tego, co każda postać mogła wiedzieć. Osobiste wspomnienie, które powtarza cztery słowa z rzędu z czegoś, czego jego postać nie mogła wiedzieć, zostaje pominięte. Jeśli model przekaże taki fakt innymi słowami, chronią przed tym tylko instrukcje w prompcie.
 
 Jak pozostają poprawne:
 
 - Osobiste wspomnienie liczy się tylko wtedy, gdy jego postać może przeczytać dokładnie to, co mogła w chwili, gdy je napisano. Jeśli jakaś wiadomość ze sceny zostanie później przed nią ukryta albo jej pokazana, wygenerowane wspomnienie zostaje napisane od nowa. Wspomnienie edytowane przez ciebie nie trafia do promptów, dopóki go nie sprawdzisz i ponownie nie zapiszesz.
-- Osobiste wspomnienia nowej sceny powstają w tym samym żądaniu co jej podsumowanie. Jeśli karta postaci jest na to za duża, powstają w osobnych żądaniach. Postać, której karta zajmuje ponad połowę miejsca, jakie model pomocniczy ma na scenę, nie dostaje żadnego.
+- Osobiste wspomnienia nowej sceny powstają w tym samym żądaniu co jej podsumowanie. Jeśli karta postaci jest na to za duża, osobiste wspomnienia powstają później w osobnych żądaniach. Postać, której karta zajmuje ponad połowę miejsca, jakie model pomocniczy ma na scenę, nie dostaje żadnego.
 - Włączenie ustawienia w czacie z podsumowanymi scenami dodaje osobiste wspomnienia po jednej scenie naraz; postęp widać jako zadanie **Writing character recollections** (Pisanie wspomnień postaci). Podsumowania scen nigdy się nie zmieniają. **Resume** ponawia próbę dla nieudanych scen.
 - Jeśli model nie napisze niczego użytecznego, scena zachowuje puste osobiste wspomnienie, dopóki nie zmieni się jej podsumowanie lub tekst, który postać może przeczytać. Możesz napisać je samodzielnie w **Access memories for this chat**.
 
 Gdzie się pojawiają i ile kosztują:
 
 - Osobiste wspomnienia pojawiają się tylko przy przywołanych scenach, pod podsumowaniem sceny i przed jej fragmentem, po jednym wierszu na postać. W czacie grupowym, w którym postacie odpowiadają po kolei, postać widzi tylko własne. W scalonej odpowiedzi pojawia się, podpisane imieniem, wspomnienie każdej obecnej postaci, która pamięta scenę.
-- Wliczają się do **Summary and recall budget** (Budżet podsumowań i przywoływania). Najpierw idą podsumowania, potem osobiste wspomnienia, a na końcu fragmenty. Najpierw skracane są fragmenty, a potem pomijane są całe osobiste wspomnienia. Osobiste wspomnienie nigdy nie jest ucinane.
+- Wliczają się do **Summary and recall budget** (Budżet podsumowań i przywoływania). Najpierw uwzględniane są podsumowania, potem osobiste wspomnienia, a na końcu fragmenty. Gdy zabraknie miejsca, najpierw skracane są fragmenty, a potem pomijane są całe osobiste wspomnienia. Osobiste wspomnienie nigdy nie jest ucinane.
 - Osobiste wspomnienia nigdy nie trafiają do **Chat Summaries** (Podsumowania czatu) i nigdy nie decydują o tym, które sceny są przywoływane.
 - Gdy podsumowanie sceny się zmieni, jej wygenerowane osobiste wspomnienia są pisane od nowa: po każdej odpowiedzi dla najwyżej trzech scen, począwszy od najnowszych. **Prepare existing history**, **Re-scan scenes** i **Resume** robią to dla wszystkich.
 
@@ -178,12 +178,12 @@ Szczegóły, których większość czytelników nie potrzebuje. Powyższe ustawi
 ### Jak sceny są wykrywane i podsumowywane
 
 - Wykrywanie scen następuje po zapisaniu głównej odpowiedzi Roleplay. Gdy nadejdzie tyle nowych wiadomości, ile wynosi odstęp, model sprawdzający dostaje wszystkie wiadomości od ostatniego sprawdzenia (najwyżej dwukrotność odstępu), wiadomość, na której zakończyło się ostatnie sprawdzenie, instrukcje dotyczące scen i format wyniku. Wskazuje dokładną wiadomość kończącą każdą scenę albo nie wskazuje żadnej, gdy scena trwa. Liczą się zarówno wiadomości persony, jak i postaci.
-- Przy wyłączonym trybie decyzyjnym należne sprawdzenie współdzieli kwalifikujące się wywołanie trackera po generowaniu, gdy pozwalają na to widoczność i budżet kontekstu. W przeciwnym razie model pomocniczy wykonuje własne wywołanie. Niepewne przejścia pozostawiają scenę otwartą.
+- Przy wyłączonym trybie decyzyjnym, gdy nadchodzi czas sprawdzenia sceny, jest ono dołączane do odpowiedniego wywołania trackera po generowaniu, jeśli pozwalają na to widoczność i budżet kontekstu. W przeciwnym razie model pomocniczy wykonuje własne wywołanie. Niepewne przejścia pozostawiają scenę otwartą.
 - Tylko wykryte zakończenie uruchamia w tle przygotowanie podsumowania i indeksu wiadomości tej sceny. **Chat Settings → Agent activity** (Ustawienia czatu → Aktywność agentów) pokazuje postęp jako **Advanced Recall** (Zaawansowane przywoływanie), nawet gdy zwykli agenci są wyłączeni.
 - Każde żądanie podsumowania sceny zawiera instrukcje podsumowania, uprawnione wiadomości sceny, pasujące poprawki zakresów i format wyniku JSON. Sceny zbyt duże na jedno żądanie są przetwarzane w zapisywanych partiach, a następnie łączone. Podsumowania używają promptu wybranego w **Summaries** (Podsumowania), także domyślnego. Każde żądanie podsumowania prosi też o historyczne streszczenie bez sekcji bieżącej sytuacji.
 - Początkowe wykrywanie w historii może używać modelu głównego lub pomocniczego. Podsumowania zawsze używają pomocniczego.
-- Każde podsumowanie zapisuje też, kto uczestniczył w scenie. Imię uczestnika różniące się od karty, na przykład "Kaito" zamiast **Kaito Nakamura**, liczy się, gdy pasuje do dokładnie jednej postaci i nie jest imieniem twojej persony. Imiona wspólne, opisy w rodzaju "Kaito's sister" i imiona z dopiskami w rodzaju "(mentioned)" nie dają dostępu. Gdy model pomocniczy nie poda, kto uczestniczył, scena trafia do wszystkich postaci, a w czacie grupowym zostaje oznaczona **Check who was there**. Scena, w której występujesz tylko ty, pozostaje dostępna tylko narratorowi. Sceny zapisane przed wprowadzeniem sprawdzania uczestników pozostają dostępne tylko narratorowi, dopóki nie sprawdzi ich **Fix** lub **Prepare existing history**. Każda odpowiedź kończąca scenę sprawdza też najwyżej trzy.
-- W starszym czacie grupowym, w którym postacie odpowiadają po kolei, potwierdź raz brakujące zakresy wiedzy. Pierwsza wypowiedź postaci nie dowodzi, że znała wszystko, co było wcześniej. Wybierz konkretną postać jako **Narrator** tylko wtedy, gdy powinna omijać ograniczenia uczestnictwa. Globalne **Hide from AI** usuwa turę tylko z bieżącego zapisu. Advanced Memory nadal ją skanuje, podsumowuje i indeksuje. Znaczniki początku przycinają bieżący zapis.
+- Każde podsumowanie zapisuje też, kto uczestniczył w scenie. Imię uczestnika różniące się od karty, na przykład "Kaito" zamiast **Kaito Nakamura**, jest akceptowane, gdy pasuje do dokładnie jednej postaci i nie jest imieniem twojej persony. Imiona wspólne, opisy w rodzaju "Kaito's sister" i imiona z dopiskami w rodzaju "(mentioned)" nie dają dostępu. Gdy model pomocniczy nie poda, kto uczestniczył, scena trafia do wszystkich postaci, a w czacie grupowym zostaje oznaczona **Check who was there**. Scena, w której występujesz tylko ty, pozostaje dostępna tylko narratorowi. Sceny zapisane przed wprowadzeniem sprawdzania uczestników pozostają dostępne tylko narratorowi, dopóki nie sprawdzi ich **Fix** lub **Prepare existing history**. Każda odpowiedź kończąca scenę sprawdza też najwyżej trzy.
+- W starszym czacie grupowym, w którym postacie odpowiadają po kolei, potwierdź raz brakujące zakresy wiedzy. Pierwsza wypowiedź postaci nie dowodzi, że znała wszystko, co było wcześniej. Wybierz konkretną postać jako **Narrator** tylko wtedy, gdy powinna omijać ograniczenia uczestnictwa. Globalne **Hide from AI** usuwa turę tylko z bieżącego zapisu. Advanced Memory nadal ją skanuje, podsumowuje i indeksuje. Znaczniki początku również skracają bieżący zapis.
 
 ### Bieżące okno i budżet
 
@@ -226,14 +226,14 @@ Otwórz je, żeby przeszukiwać ponumerowane podsumowania scen, sprawdzać ich r
 
 ### Jak działa przywoływanie decyzyjne
 
-- Zwykłe przywoływanie najpierw wstępnie wybiera do 24 podsumowań scen albo tyle, ile wynosi **Maximum recalled scenes**, jeśli to więcej. Wstępna lista łączy dopasowanie tekstu i embeddingi. Embeddingi porównują każdą scenę z najwyżej sześcioma twoimi wiadomościami wysłanymi od ostatniej wypowiedzi odpowiadającej postaci. Przy pierwszej odpowiedzi używana jest twoja najnowsza wiadomość. Dopóki embeddingów nie ma prawie każda scena, wstępna lista korzysta z rankingu zwykłego przywoływania. Miejsce dostaje też scena następująca bezpośrednio po każdej z trzech najlepszych.
-- Każde podsumowanie oceniane przez model zaczyna się od jednego wiersza: zakresu wiadomości, daty w fabule i tego, kto mówił. Model wybiera przydatne sceny, a potem ocenia do 12 najlepiej dopasowanych oryginalnych wiadomości z każdej wybranej sceny, żeby wybrać jej fragment. Najlepszy wybór wyznacza środek, a pozostałe wydłużają fragment aż do **Maximum messages per excerpt** (Maksymalna liczba wiadomości we fragmencie).
+- Zwykłe przywoływanie najpierw wstępnie wybiera do 24 podsumowań scen albo tyle, ile wynosi **Maximum recalled scenes**, jeśli to więcej. Wstępna lista łączy dopasowanie tekstu i embeddingi. Embeddingi porównują każdą scenę z najwyżej sześcioma twoimi wiadomościami wysłanymi od ostatniej wypowiedzi odpowiadającej postaci. Przy pierwszej odpowiedzi używana jest twoja najnowsza wiadomość. Dopóki embeddingów nie ma prawie każda scena, wstępna lista korzysta z rankingu zwykłego przywoływania. Do wstępnej listy trafia też scena następująca bezpośrednio po każdej z trzech najlepszych.
+- Każde podsumowanie oceniane przez model zaczyna się od jednego wiersza: zakresu wiadomości, daty w fabule i tego, kto mówił. Model wybiera przydatne sceny, a potem ocenia do 12 najlepiej dopasowanych oryginalnych wiadomości z każdej wybranej sceny, żeby wybrać jej fragment. Środkiem fragmentu jest najlepiej dopasowana wiadomość, a pozostałe dopasowania wydłużają go aż do **Maximum messages per excerpt** (Maksymalna liczba wiadomości we fragmencie).
 - Przy każdej nowej wiadomości model sprawdza też, czy fabuła przenosi się w inne miejsce lub czas, przechodzi do postaci, które są gdzie indziej, albo następuje po linii podziału sceny. Widzi trzy poprzednie wiadomości i ich autorów. Niepewne granice pozostawiają scenę otwartą. Prawidłowa decyzja może nie wybrać niczego.
-- Limity czasu: każdy przebieg dostaje mniej więcej tyle, ile model potrzebuje na jedno pytanie, razy liczba pytań, plus połowa tej wartości, co najmniej 10 i najwyżej 25 sekund. Oba przebiegi razem dostają najwyżej 40 sekund na odpowiedź. Gdy model nie zmieści wszystkich pytań, ocenia ich mniej, zaczynając od najlepszych dopasowań. Żądania są krótkie, więc odpowiedzi, które nadejdą na czas, nadal się liczą. W tym czasie odpowiedź pokazuje swój zwykły tekst zastępczy **Thinking…** (Myślenie…).
+- Limity czasu: każdy przebieg dostaje mniej więcej tyle, ile model potrzebuje na jedno pytanie, razy liczba pytań, plus połowa tej wartości, co najmniej 10 i najwyżej 25 sekund. Oba przebiegi razem dostają najwyżej 40 sekund na odpowiedź. Jeśli model nie może odpowiedzieć na wszystkie pytania w limicie czasu, ocenia mniej scen, zaczynając od najlepszych dopasowań. Każde żądanie jest krótkie, więc odpowiedzi, które nadejdą przed upływem limitu, nadal są wykorzystywane. W tym czasie odpowiedź pokazuje swój zwykły tekst zastępczy **Thinking…** (Myślenie…).
 - Gdy jedno żądanie się nie powiedzie, przekroczy limit czasu albo jest zbyt duże, tylko te wspomnienia przechodzą na zwykłe przywoływanie, za scenami wybranymi przez model, a raport to odnotowuje. Brak połączenia albo przebieg bez żadnej odpowiedzi oznacza pełny powrót do rankingu wstępnej listy i dopasowania tekstu. Niedostępne decyzje o scenach przechodzą na standardowe sprawdzanie scen.
 - W tym trybie również powstają embeddingi. Nowa podsumowana scena dostaje je od razu. Starsze sceny i te z embeddingami z innego modelu dostają je po odpowiedziach, po kilka naraz. **Reindex** tworzy wszystkie od razu.
 - **Peek Prompt → Decision diagnostics → Advanced Memory activity** (Peek Prompt, diagnostyka decyzji, aktywność Advanced Memory) pokazuje zapisane wyniki ostatniego przywołania i sprawdzenia sceny: model, czas, oceny, wybrane wspomnienia lub początki scen, stan mechanizmu zastępczego i powód, dla którego scena nie ma fragmentu. Mieści do 128 wyników. To wcześniejsza aktywność, a nie przewidywania. Otwarcie panelu nie powtarza decyzji. Zgodne swipe'y wykorzystują zapisany wybór. Kontynuacja wybiera swoje wspomnienia od nowa.
-- Konta decyzyjne u zewnętrznych dostawców dostają ograniczone partie mieszczące się w ich budżecie kontekstu. Zarządzane modele Open-Jev korzystają ze zmierzonego czasu na pytanie, a konto decyzyjne odpowiada na pytania z jednego żądania razem, więc każde żądanie liczy się raz.
+- Konta decyzyjne u zewnętrznych dostawców dostają ograniczone partie mieszczące się w ich budżecie kontekstu. Zarządzane modele Open-Jev korzystają ze zmierzonego czasu na pytanie, a konto decyzyjne odpowiada razem na wszystkie pytania z jednego żądania, więc czas jest liczony raz na żądanie.
 
 <a id="preset-placement"></a>
 
@@ -253,7 +253,7 @@ Każdy znacznik używa formatu presetu **XML**, **Markdown** lub **None** (Brak)
 
 Przywoływanie jest wybiórcze, a podsumowania mogą pomijać niuanse. Zachowuj ważne poprawki w źródłowym zapisie czatu lub w edytorze podsumowań. Jeśli embeddingi zawiodą, nadal działa ograniczone przywoływanie tekstowe i poprawna ciągłość. Archiwum nigdy nie trafia do promptu w całości. Jeśli instrukcje lub załącznik nie mieszczą się w limicie, zmniejsz je albo zwiększ limit. Jeśli rezerwa odpowiedzi nie mieści się w całkowitym kontekście modelu, zmniejsz rozmiar wyniku albo wybierz model z większym kontekstem. Advanced Memory zatrzymuje się, zamiast po cichu usuwać instrukcje.
 
-Włączony tryb zaawansowany przejmuje przywoływanie, więc Standard Recall nie dokłada drugiej kopii. Zastępuje też zwykły harmonogram automatycznych podsumowań Roleplay w tym czacie. Wyłączenie go przywraca normalne ustawienia. Istniejące lorebooki i pobierani agenci zachowują własne zasady zakresu.
+Gdy tryb zaawansowany jest włączony, obsługuje całe przywoływanie, więc Standard Recall nie wstawia drugiej kopii. Zastępuje też zwykły harmonogram automatycznych podsumowań Roleplay w tym czacie. Wyłączenie go przywraca normalne ustawienia. Istniejące lorebooki i pobierani agenci zachowują własne zasady zakresu.
 
 ## Powiązane przewodniki
 

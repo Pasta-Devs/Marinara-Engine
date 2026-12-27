@@ -47,7 +47,7 @@ Mechaniki, która nie pasuje do tych postaci, np. przeciwstawnych pul lub pul su
 
 To samo dotyczy wszystkich innych funkcji, których brakuje w Engine do działania twojego zestawu zasad, czy to w testach, arkuszach, przedmiotach, czy walkach: [otwórz zgłoszenie](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) w repozytorium Engine i opisz, czego wymagają twoje zasady, zamiast naginać je do możliwości aplikacji.
 
-Game Mode rozstrzyga walkę albo własnym systemem walki Marinara, albo według zasad twojego zestawu. Opcjonalny blok `battle` przekazuje walce Marinara liczby z arkuszy postaci: zobacz [Bitwy](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Opcjonalny blok `combat` określa, jak zestaw zasad sam rozstrzyga walkę: zobacz [Walka](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Ustawienie **Combat Preference** (preferowany rodzaj walki) gry wybiera prezentację **Turn-Based** lub, gdy zestaw zasad definiuje odległość, pole bitwy **Tactical**. Zestaw zasad może ograniczyć, których z nich używają jego gry, przez `combat.styles`, gdzie `classic` to identyfikator **Turn-Based** (zobacz [Pozycje: walka na planszy](ruleset-combat.md#positions-a-fight-on-a-board)). To, jak szczegółowo zestaw zasad powinien opisywać walkę, omawia sekcja [Walka](ruleset-design-guide.md#combat) w przewodniku dla twórców.
+Game Mode rozstrzyga walkę albo własnym systemem walki Marinara, albo według zasad twojego zestawu. Opcjonalny blok `battle` pozwala systemowi walki aplikacji Marinara korzystać z liczb w arkuszach postaci: zobacz [Bitwy](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Opcjonalny blok `combat` określa, jak zestaw zasad sam rozstrzyga walkę: zobacz [Walka](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Ustawienie **Combat Preference** (preferowany rodzaj walki) gry wybiera prezentację **Turn-Based** lub, gdy zestaw zasad definiuje odległość, pole bitwy **Tactical**. Zestaw zasad może ograniczyć, których z nich używają jego gry, przez `combat.styles`, gdzie `classic` to identyfikator **Turn-Based** (zobacz [Pozycje: walka na planszy](ruleset-combat.md#positions-a-fight-on-a-board)). To, jak szczegółowo zestaw zasad powinien opisywać walkę, omawia sekcja [Walka](ruleset-design-guide.md#combat) w przewodniku dla twórców.
 
 <a id="parts-of-the-file"></a>
 ## Części pliku
@@ -68,7 +68,7 @@ Game Mode rozstrzyga walkę albo własnym systemem walki Marinara, albo według 
 | `gm` | Tekst dla modelu mistrza gry i wartości arkusza, które widzi on dla każdej postaci. |
 | `gmReference` | Opcjonalne. Pełniejsze zasady dla mistrza gry, do 16 000 znaków. |
 | `catalogs` | Opcjonalne. Gotowe wpisy oferowane przez edytor arkusza, aby gracze nie przepisywali długich list. |
-| `items` | Opcjonalne. Słowa, którymi opisuje się twoje przedmioty: kategorie, rzadkości, statystyki, miejsca, pieniądze. |
+| `items` | Opcjonalne. Terminy używane przez twoje przedmioty: kategorie, rzadkości, statystyki, miejsca, pieniądze. |
 | `battle` | Opcjonalne. Dane, które bitwa może odczytać z arkusza i zapisać po zakończeniu. |
 | `combat` | Opcjonalne. Sposób rozstrzygania walki według własnych zasad i to, co pokazuje ekran bitwy. |
 | `layers` | Opcjonalne. Warianty zestawu włączane przez gracza przy tworzeniu gry. |
@@ -134,7 +134,7 @@ Wyślij plik JSON znajomemu. Zaimportuje go tak samo jak ty.
 
 ### Jako plik pakietu
 
-Zestaw zasad zbyt duży na jeden plik, z katalogami we własnych plikach, przenosi się jako jeden zwykły plik JSON o nazwie `<name>.ruleset.json`. Zawiera manifest pakietu i dokumenty zestawu zasad, każdy zapisany w base64 (sposobie zapisania pliku jako zwykłego tekstu):
+Zestaw zasad zbyt duży na jeden plik, z katalogami we własnych plikach, udostępnia się jako jeden zwykły plik JSON o nazwie `<name>.ruleset.json`. Zawiera manifest pakietu i dokumenty zestawu zasad, każdy zapisany w base64 (sposobie zapisania pliku jako zwykłego tekstu):
 
 ```json
 {
@@ -149,13 +149,13 @@ Zestaw zasad zbyt duży na jeden plik, z katalogami we własnych plikach, przeno
 }
 ```
 
-Manifest wymienia `ruleset.json`, każdy `catalogs/<id>.json` i każde tłumaczenie w `locales/<language>.json` w `contributions.assets.paths` oraz w `files`, z rozmiarem i sha256 (odciskiem pliku) każdego z nich. Tworzy go edytor zestawów zasad, np. Pixelforge. **Import agents** → **Game Mode ruleset** przyjmuje plik i pokazuje ten sam podgląd co dla pliku zestawu zasad, z każdym katalogiem i liczbą jego wpisów. Pakiet językowy (jedno tłumaczenie w osobnym pliku) wybiera się razem z jego plikiem `.ruleset.json` podczas tego samego importu. Używany jest tylko pakiet w bieżącym języku aplikacji Marinara lub w języku, którego jest on odmianą (`pt` dla `pt-BR`).
+Manifest wymienia `ruleset.json`, każdy `catalogs/<id>.json` i każde tłumaczenie w `locales/<language>.json` w `contributions.assets.paths` oraz w `files`, z rozmiarem i sha256 (odciskiem pliku) każdego z nich. Tworzy go edytor zestawów zasad, np. Pixelforge. **Import agents** → **Game Mode ruleset** przyjmuje plik i pokazuje ten sam podgląd co dla pliku zestawu zasad, z każdym katalogiem i liczbą jego wpisów. Pakiet językowy (jedno tłumaczenie w osobnym pliku) wybiera się razem z jego plikiem `.ruleset.json` podczas tego samego importu. Używany jest tylko pakiet w bieżącym języku aplikacji Marinara lub pakiet w języku bazowym (`pt` dla `pt-BR`).
 
-Plik jest odczytywany jako dane i nigdy nie jest instalowany jako pakiet. Nic w nim nie jest skompresowane, więc nigdy nie zawiera więcej niż własny rozmiar. Limity:
+Plik jest odczytywany jako dane i nigdy nie jest instalowany jako pakiet. Nic w nim nie jest skompresowane, więc jego zawartość nigdy nie jest większa od samego pliku. Limity:
 
 - Jest zapisywany jako `local/<its id>`, tak jak plik zestawu zasad.
 - Ma najwyżej 132 MB, najwyżej 12 plików katalogów po 2 MB każdy i 40 tłumaczeń po 8 MB każde (zobacz [Tłumaczenia](ruleset-layers-and-translations.md#translations)).
-- Wersja to zestaw zasad razem z katalogami, więc zmieniony katalog także wymaga wyższego `version`.
+- Wersja obejmuje zestaw zasad razem z katalogami, więc zmieniony katalog także wymaga wyższego `version`.
 - Pakiety zestawów zasad nie są przyjmowane jako archiwa zip.
 
 Plik zostaje odrzucony, z podaniem powodu, jeśli:
@@ -164,7 +164,7 @@ Plik zostaje odrzucony, z podaniem powodu, jeśli:
 - jego manifest żąda więcej, niż potrzebuje zestaw zasad (jakiegokolwiek kodu, uprawnień lub innych elementów);
 - plik nie jest tym, który wymienia manifest;
 - `$comment` jest dłuższy niż 2 000 znaków albo `$schema` wskazuje cokolwiek poza własnym schematem Engine;
-- zestawu zasad lub katalogu nie da się odczytać.
+- zestaw zasad lub katalog nie przejdzie walidacji.
 
 ### Z repozytorium GitHub
 

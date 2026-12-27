@@ -27,7 +27,7 @@ Utilise ces codes pour planifier un déplacement, étiqueter une issue ou ajoute
 | `FEATURE-IMPORT` | Importeurs SillyTavern et Marinara, helpers de migration | routes et services d'import |
 | `TEST` | Régressions suivies et couverture smoke navigateur, plus des tests de preuve temporaires si besoin | `scripts/regressions`, `e2e`, et fichiers temporaires `packages/server/src/**/__tests__/` supprimés après usage |
 
-Le mieux est que le chemin lui-même indique la section. Un commentaire comme `// Section: MODE-GAME` n'a d'intérêt que tant qu'un fichier reste dans un dossier mixte.
+Privilégie un chemin de fichier qui indique à quelle section appartient le code. Un commentaire comme `// Section: MODE-GAME` n'a d'intérêt que tant qu'un fichier reste dans un dossier mixte.
 
 ## Frontières entre packages
 
@@ -69,7 +69,7 @@ Structure actuelle de premier niveau :
 
 Recoupements notables aujourd'hui :
 
-- `components/game` importe `components/chat` pour réutiliser des éléments visuels comme les effets météo, la superposition de l'image épinglée, la barre d'outils du chat et ses fenêtres de commande. La galerie se trouve dans les réglages du chat (`features/chat-settings/ChatGalleryPanel.tsx`). Le Game Mode l'alimente via `hooks/use-chat-gallery-actions.ts`.
+- `components/game` importe `components/chat` pour réutiliser des éléments visuels comme les effets météo, la superposition de l'image épinglée, la barre d'outils du chat et ses fenêtres de commande. La galerie se trouve dans les réglages du chat (`features/chat-settings/ChatGalleryPanel.tsx`). Le Game Mode lui transmet ses images via `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importe l'état du jeu et l'état des rencontres pour des fonctionnalités Roleplay.
 - `hooks/use-generate.ts` touche à l'état du chat, à l'état des agents, à l'état du jeu, à l'état de Game Mode, à l'état de traduction et aux réglages d'interface.
 - Les helpers `lib/game-*` sont propres à Game Mode mais vivent à côté des helpers globaux.
@@ -112,7 +112,7 @@ Voici les fondations globales :
 
 - Persistance des chats et des messages : `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, types et schémas de chat partagés.
 - Personnages et personas : routes, stockage et schémas de personnages, plus les hooks et éditeurs de personnages côté client.
-  - Le joueur d'un chat est un seul identifiant de fiche venant de l'une ou l'autre bibliothèque (#10015). Lis-le avec `chatPlayerCardId(chat)`, jamais avec un seul des deux champs enregistrés (`personaCharacterId` pour une fiche incarnée depuis Characters, `personaId` pour un persona) : une fiche déplacée dans l'autre bibliothèque garde son identifiant dans le champ correspondant à son classement d'origine, et sa `library` indique comment la lire. Le serveur la résout avec `resolveChatUserIdentity`, les clients la trouvent dans leurs listes de fiches avec `findChatPlayerCard`, et les liens de lorebook correspondent avec `lorebookLinkedToCards`. Les écritures envoient `playerCardId`, que le serveur classe selon la bibliothèque de la fiche. Les packages lisent `player` sur les enregistrements de chat (Capability API 1.844).
+  - Le joueur d'un chat est un seul identifiant de fiche venant de l'une ou l'autre bibliothèque (#10015). Lis-le avec `chatPlayerCardId(chat)`, jamais avec un seul des deux champs enregistrés (`personaCharacterId` pour une fiche incarnée depuis Characters, `personaId` pour un persona) : une fiche déplacée dans l'autre bibliothèque garde son identifiant dans le champ où il était enregistré, et sa `library` indique si elle est traitée comme un personnage ou un persona. Le serveur la résout avec `resolveChatUserIdentity`, les clients la trouvent dans leurs listes de fiches avec `findChatPlayerCard`, et les liens de lorebook correspondent avec `lorebookLinkedToCards`. Les écritures envoient `playerCardId`, que le serveur stocke dans le champ correspondant à la bibliothèque de la fiche. Les packages lisent `player` sur les enregistrements de chat (Capability API 1.844).
 - Connexions et fournisseurs : routes de connexion, stockage, constantes de fournisseurs partagées et `services/llm`.
 - Presets de prompt, lorebooks, regex, outils personnalisés : fondations partagées de création et d'insertion dans le prompt.
 - Transport de la génération : `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts` et le registre des fournisseurs.
@@ -261,7 +261,7 @@ packages/shared/src/
   utils/
 ```
 
-L'ancienne organisation à plat en `types`, `schemas` et `constants` ne raconte plus toute l'histoire. `packages/shared/src/features/` héberge désormais les agents, les appels de fonction, les packages de dossiers, les jeux au tour par tour, les ensembles de règles et le combat, ainsi que le générateur de mondes. Le premier nettoyage de shared doit se limiter aux types et se faire par petites touches, pas par un déplacement massif de fichiers.
+Le package ne se limite plus aux anciens dossiers à plat `types`, `schemas` et `constants`. `packages/shared/src/features/` héberge désormais les agents, les appels de fonction, les packages de dossiers, les jeux au tour par tour, les ensembles de règles et le combat, ainsi que le générateur de mondes. Le premier nettoyage de shared doit se limiter aux types et se faire par petites touches, pas par un déplacement massif de fichiers.
 
 ## Règles de migration
 

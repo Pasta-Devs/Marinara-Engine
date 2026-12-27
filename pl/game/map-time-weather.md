@@ -66,7 +66,7 @@ Kiedy zegar minie północ, numer dnia rośnie o jeden.
 
 ## Pogoda
 
-Gra prowadzi pogodę na sztywnych obliczeniach, a nie przez AI. Pogoda zależy od biomu (rodzaju miejsca, w którym przebywa drużyna, na przykład pustyni, arktyki, wybrzeża albo gór) i pory roku. Przykłady to bezchmurne niebo, zachmurzenie, deszcz, burza, śnieg, zamieć, mgła i burza piaskowa. Pogoda zmienia się najczęściej podczas podróży i długiego odpoczynku, czasem przy eksploracji, a poza tym rzadko. Nadaje koloryt opisom scen tworzonym przez GM.
+Gra prowadzi pogodę na sztywnych obliczeniach, a nie przez AI. Pogoda zależy od biomu (rodzaju miejsca, w którym przebywa drużyna, na przykład pustyni, arktyki, wybrzeża albo gór) i pory roku. Przykłady to bezchmurne niebo, zachmurzenie, deszcz, burza, śnieg, zamieć, mgła i burza piaskowa. Pogoda zmienia się najczęściej podczas podróży i długiego odpoczynku, czasem przy eksploracji, a poza tym rzadko. Pogoda wpływa na to, jak GM opisuje każdą scenę.
 
 Żeby zobaczyć pogodę na ekranie, włącz **Settings → Appearance → Weather effects** (Ustawienia → Wygląd → Dynamiczne efekty pogody (deszcz, śnieg, mgła itd.)). Domyślnie jest włączony. Nad grą pojawiają się wtedy cząsteczki deszczu, śniegu i mgły, dopasowane do pogody i pory dnia. Zobacz [Ustawienia wyglądu](../appearance/appearance-settings.md).
 
@@ -74,7 +74,7 @@ Gra prowadzi pogodę na sztywnych obliczeniach, a nie przez AI. Pogoda zależy o
 
 Gra prowadzi ukryty wskaźnik morale drużyny w skali od 0 do 100. Ma on pięć poziomów, od najniższego do najwyższego: Broken, Low, Steady, High i Inspired.
 
-Morale rośnie, gdy drużyna wygrywa walkę, kończy zadanie albo znajduje skarb. Spada, gdy drużyna przegrywa walkę, nie wykonuje zadania albo traci sojusznika. Z czasem morale wraca w okolice środka skali. Gra nie pokazuje go jako liczby. Morale zabarwia opisy nastroju drużyny tworzone przez GM. Nie zmienia twoich rzutów kośćmi.
+Morale rośnie, gdy drużyna wygrywa walkę, kończy zadanie albo znajduje skarb. Spada, gdy drużyna przegrywa walkę, nie wykonuje zadania albo traci sojusznika. Z czasem morale wraca w okolice środka skali. Gra nie pokazuje go jako liczby. Morale wpływa na to, jak GM opisuje nastrój drużyny. Nie zmienia twoich rzutów kośćmi.
 
 <a id="dungeons-caves-and-stations"></a>
 

@@ -112,7 +112,7 @@ AI 调用 `store_hours` 时，会收到这段文字，连同工具名和它传�
 
 如果你开启了 **Include hidden chat context**(附带隐藏的聊天上下文)，请求体中还会有一个 `context` 值。服务以 JSON 或纯文本回复，这份回复会交回给 AI。
 
-Webhook 地址里常常带有秘密令牌，所以保存之后，**Webhook URL** 显示的是圆点，而不是地址。保留圆点就会沿用已保存的地址，也可以把圆点换成新地址。
+Webhook 地址里常常带有秘密 Token，所以保存之后，**Webhook URL** 显示的是圆点，而不是地址。保留圆点就会沿用已保存的地址，也可以把圆点换成新地址。
 
 示例：一个名为 `check_weather` 的工具，带一个必填的字符串参数 `city`，**Webhook URL** 填写如下：
 

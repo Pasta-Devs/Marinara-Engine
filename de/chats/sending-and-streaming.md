@@ -35,7 +35,7 @@ Du kannst ein Bild oder eine Datei auch ins Nachrichtenfeld einfügen oder darau
 
 Marinara akzeptiert Bilder, PDF-Dateien und reine Textdateien (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Jede Datei darf höchstens 20 MB groß sein. Eine größere Datei oder einen nicht unterstützten Typ lehnt Marinara mit einem Hinweis ab.
 
-Wenn du stattdessen ein Bild zum Senden erstellen möchtest, siehe [Ein Bild generieren](#generate-a-picture).
+Wenn du ein Bild zum Senden erstellen möchtest, siehe [Ein Bild generieren](#generate-a-picture).
 
 Ein Bild sieht ein Modell nur, wenn es Bilder verarbeiten kann (Vision). Bei einem reinen Textmodell schalte **Image captioning** (Bildbeschreibung) unter **Chat Settings → Advanced Parameters** ein. Standardmäßig ist es aus. Marinara beschreibt dann jedes Bild mit einem Modell deiner Wahl in Textform und schickt diese Beschreibung statt des Bildes.
 
@@ -43,19 +43,19 @@ Ein Bild sieht ein Modell nur, wenn es Bilder verarbeiten kann (Vision). Bei ein
 
 ## Ein Bild generieren
 
-Mit **Generate a picture** (Ein Bild generieren) im Abschnitt **Attach** (Anhängen) des Plus-Menüs erstellst du ein Bild über deine Bildverbindung und hängst es an deine nächste Nachricht an. Auch `/photo` öffnet das Formular. Was du nach dem Befehl eingibst, dient als Beschreibung.
+Mit **Generate a picture** (Ein Bild generieren) im Abschnitt **Anhängen** des Plus-Menüs erstellst du ein Bild über deine Bildverbindung und hängst es an deine nächste Nachricht an. Auch `/photo` öffnet das Formular. Was du nach dem Befehl eingibst, dient als Beschreibung.
 
 1. Beschreib das Bild unter **What it shows** (Was zu sehen ist). Die Beschreibung geht unverändert mit dem Stilprofil und dem Zeichenstil des Chats an das Bildmodell.
-2. Optional: Markiere unter **Who's in it** (Wer zu sehen ist) die Charaktere im Bild und **Me** (Ich) für deine Persona. Ihr Aussehen kommt zur Beschreibung hinzu.
+2. Optional: Markiere unter **Wer ist auf dem Bild** die Charaktere im Bild und **Me** (Ich) für deine Persona. Ihr Aussehen kommt zur Beschreibung hinzu.
 3. Optional: Schalte **Write the prompt for me** (Prompt für mich schreiben) ein. Das Prompt-Modell des Chats erstellt dann aus deiner Beschreibung und dem Aussehen der ausgewählten Personen den Bild-Prompt. Es liest nur diese Angaben und keinen Chatverlauf. Die App merkt sich die Einstellung für alle Chats. Fehlt im Chat ein Prompt-Modell oder schlägt es fehl, nennt das Formular den Grund und es wird kein Bild erstellt.
-4. Wähl unter **Shape** (Format) **Square** (Quadratisch), **Wide** (Breit) oder **Tall** (Hoch). Die Formate nutzen die Größen **Portraits**, **Backgrounds** und **Illustrations** unter **Settings → Images & Video → Canvases**, jeweils angepasst an das gewählte Format.
+4. Wähl unter **Shape** (Format) **Square** (Quadratisch), **Wide** (Breit) oder **Tall** (Hoch). Die Formate nutzen die Größen **Porträts**, **Hintergründe** und **Illustrationen** unter **Einstellungen → Bilder und Videos → Leinwände**, jeweils angepasst an das gewählte Format.
 5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
 6. Wähle unter **How it's sent** (Wie es gesendet wird), wie das Modell das Bild einordnet. Bei **Sent in the chat** (Im Chat gesendet) liest es, dass du das Bild geschickt hast. Bei **Reference for the narrator** (Vorlage für den Erzähler) liest es, dass du das Bild als Vorlage außerhalb der Geschichte bereitstellst. In Conversation startet das Formular immer mit **Sent in the chat**, in Roleplay mit **Reference for the narrator**. Was das Bild zeigt, erfährt das Modell aus deiner Beschreibung.
-7. Klick auf **Attach**. Das Bild erscheint wie eine angehängte Datei als Chip über dem Eingabefeld und wird mit deiner nächsten Nachricht gesendet.
+7. Klick auf **Anhängen**. Das Bild erscheint wie eine angehängte Datei als Chip über dem Eingabefeld und wird mit deiner nächsten Nachricht gesendet.
 
-Vor dem Anhängen öffnet **Edit** (Bearbeiten) das Bild in der vollständigen Bildansicht. Dort kannst du es mit einem geänderten Prompt neu generieren oder einen Bereich durch Übermalen bearbeiten, falls deine Verbindung das unterstützt. **Attach** verwendet das Bild, bei dem du in der Ansicht aufgehört hast. **Change description** (Beschreibung ändern) führt zum ersten Schritt zurück.
+Vor dem Anhängen öffnet **Bearbeiten** das Bild in der vollständigen Bildansicht. Dort kannst du es mit einem geänderten Prompt neu generieren oder einen Bereich durch Übermalen bearbeiten, falls deine Verbindung das unterstützt. **Anhängen** verwendet das Bild, das beim Schließen der Ansicht angezeigt wird. **Change description** (Beschreibung ändern) führt zum ersten Schritt zurück.
 
-Alle Bilder, die du nicht anhängst, werden beim Schließen des Formulars gelöscht, auch wenn du den Chat wechselst oder die Seite neu lädst. So füllen Versuche die Chat-Galerie nicht. Das angehängte Bild bleibt in der Galerie.
+Alle Bilder, die du nicht anhängst, werden beim Schließen des Formulars gelöscht, auch wenn du den Chat wechselst oder die Seite neu lädst. So füllen verworfene Versuche die Chat-Galerie nicht. Das angehängte Bild bleibt in der Galerie.
 
 Bei einem NovelAI-Bildmodell bekommt jede ausgewählte Person mit Bild-Tags eine eigene Figurenbeschreibung im Bild-Prompt. Wenn **Write the prompt for me** an ist, schreibt das Prompt-Modell auch diese Beschreibungen. In der Vorschau siehst du sie und sie werden mit dem bestätigten Prompt mitgesendet.
 
@@ -78,33 +78,33 @@ Neben **Attach files or photos** und **Generate a picture** bietet das Plus-Men�
 | **Reference** | **Link with @** | keine Einträge |
 | **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
-- **Games**, **Random event**, **Peek prompt** und **Help** laufen sofort, als hättest du `/games`, `/random`, `/prompt` oder `/help` eingegeben. Was du bereits getippt hast, bleibt im Eingabefeld. **Peek prompt** öffnet die [Prompt-Vorschau](peek-prompt.md).
+- **Spiele**, **Random event**, **Prompt ansehen** und **Hilfe** laufen sofort, als hättest du `/games`, `/random`, `/prompt` oder `/help` eingegeben. Was du bereits getippt hast, bleibt im Eingabefeld. **Prompt ansehen** öffnet die [Prompt-Vorschau](peek-prompt.md).
 - Die anderen Befehlseinträge öffnen ein Formular. Am Computer erscheint ein Fenster, am Telefon eine Einblendung vom unteren Bildschirmrand. Das Formular fragt die Angaben ab und zeigt unter **Same as typing** (Entspricht der Eingabe) den Befehl, den es ausführt. Die Hauptschaltfläche führt ihn so aus, als hättest du ihn eingegeben. Dein bisheriger Text bleibt im Feld.
-  - **Video message** fragt, wer zu sehen sein soll. Bei **Selfie** kannst du beliebig viele Charaktere aus dem Chat und **Me** für deine Persona auswählen. Wer zuerst ausgewählt ist, sendet das Selfie, die anderen sind darauf zu sehen. Das Formular fragt auch, was das Bild zeigen soll.
-  - **Guide the reply** fragt, wer antwortet oder ob es **Anyone** (Beliebig) sein kann und wie die Geschichte weitergehen soll.
+  - **Videonachricht** fragt, wer zu sehen sein soll. Bei **Selfie** kannst du beliebig viele Charaktere aus dem Chat und **Me** für deine Persona auswählen. Wer zuerst ausgewählt ist, sendet das Selfie, die anderen sind darauf zu sehen. Das Formular fragt auch, was das Bild zeigen soll.
+  - **Guide the reply** fragt, wer antwortet (oder ob **Anyone** antworten darf) und welche Richtung die Geschichte nehmen soll.
   - **Status** fragt nach dem Status und bei mehreren Charakteren im Chat auch nach dem Charakter.
   - **Roll dice** startet bei `1d20` und bietet Schaltflächen von d4 bis d100. Du kannst einen beliebigen Würfelausdruck wie `2d6+3` eingeben.
   - **Remind me** fragt, wie lange es bis zur Erinnerung dauern soll, in Stunden und Minuten oder über eine Schaltfläche wie **15 min**, und woran es dich erinnern soll.
-  - **Impersonate** in Roleplay öffnet ein Untermenü, siehe [Untermenüs](#submenus-and-more). **Write it as a draft** (Als Entwurf schreiben) setzt die Antwort zuerst zum Bearbeiten in dein Nachrichtenfeld. **Post it** (Senden) schreibt und sendet sie sofort. Bei beiden kannst du eine Richtung vorgeben. **Impersonate prompt** (Impersonate-Prompt) zeigt die Anweisung, die Impersonate in diesem Chat nutzt. Du kannst sie ändern oder mit **Reset to default** (Auf Standard zurücksetzen) wiederherstellen. Siehe [Geführte Generierung und Impersonate](guided-and-impersonate.md).
+  - **Verkörpern** in Roleplay öffnet ein Untermenü, siehe [Untermenüs](#submenus-and-more). **Write it as a draft** (Als Entwurf schreiben) setzt die Antwort zuerst zum Bearbeiten in dein Nachrichtenfeld. **Senden** schreibt und sendet sie sofort. Bei beiden kannst du eine Richtung vorgeben. **Impersonate prompt** (Impersonate-Prompt) zeigt die Anweisung, die Impersonate in diesem Chat nutzt. Du kannst sie ändern oder mit **Auf Standard zurücksetzen** wiederherstellen. Siehe [Geführte Generierung und Impersonate](guided-and-impersonate.md).
   - **Speak as** (Sprechen als) in Roleplay fragt, wer spricht und was gesagt werden soll. Im Eingabefeld angehängte Dateien gehen wie bei `/as` mit der Nachricht dieses Charakters raus. Lass die Nachricht leer und häng nichts an, damit der Charakter seine eigene Antwort schreibt.
   - **Text a character** (Charakter anschreiben) in Roleplay fragt, wem du schreibst, nach dem Text und, bei einer verknüpften Conversation, ob er an den verknüpften Chat oder an einen privaten Chat geht. Siehe [Einen Charakter aus der Story anschreiben](connected-chats.md#text-a-character-from-the-story).
   - **New scene** (Neue Szene) fragt, was passiert. Ohne Eingabe setzt die Szene das bisherige Gespräch fort. Wie `/scene` zweigt der Eintrag eine Roleplay-Szene vom Chat ab.
-  - **HTML panel** (HTML-Panel) in Roleplay fragt, was das Panel zeigen soll. Es gibt vier Vorlagen für den Einstieg: **Map** (Karte), **Letter** (Brief), **Notice board** (Pinnwand) und **Character sheet** (Charakterbogen). Das Panel wird ohne Skripte gezeichnet und zeigt ein statisches Bild.
-  - **Messages** (Nachrichten) ist ein Untermenü mit **Hide messages** (Nachrichten ausblenden), **Unhide messages** (Nachrichten wieder einblenden) und **Go to message** (Zur Nachricht springen). Bei den ersten beiden gibst du eine Nachricht oder die erste und letzte Nachricht eines Bereichs an. Die Zählung beginnt bei der ersten Nachricht im Chat. In Roleplay kann **Hide messages** die Nachrichten auch nur für einen bestimmten Charakter ausblenden. Bei **Go to message** gibst du eine Nummer ein und der Chat scrollt zu dieser Nachricht.
-  - **Illustrate** kann einen Nachrichtenbereich als Vorlage nutzen, etwa 4 bis 9. Gib an, was auf dem Bild zu sehen sein soll. Wähle beliebig viele Beteiligte aus den Charakteren im Chat und **Me** oder lass offen, wer darin vorkommt, damit die Szene es bestimmt. Lass den Bereich leer, um die letzten Nachrichten zu verwenden.
-  - Fehlt eine Angabe, etwa der Text einer Erinnerung, zeigt das Formular den Hinweis direkt am Feld an, bevor es etwas ausführt.
-  - Wenn du ein Formular schließt, bleiben deine Eingaben für diesen Chat erhalten, bis du es ausführst.
-  - Solange noch eine Antwort eintrifft, wartet die Schaltfläche des Formulars auf ihr Ende.
-  - Haben zwei Charaktere denselben Namen, lässt sich keiner davon auswählen, weil der Befehl sie nicht unterscheiden kann. Das gilt auch, wenn der Befehl einen Namen als jemand anderen liest, etwa Me bei **Selfie**. **Illustrate** schreibt die Beteiligten als Liste. Deshalb lassen sich Namen mit Komma oder Anführungszeichen dort nicht auswählen. Auch **Me** lässt sich dort nicht auswählen, wenn ein Charakter so heißt wie deine Persona. Ein solcher Name mit Komma oder Anführungszeichen kann in **Selfie** als Absender dienen, aber nicht in der Liste der übrigen Beteiligten stehen. Das Formular weist darauf hin und fordert dich auf, den Namen zuerst auszuwählen. **Illustrate** lehnt außerdem Namen mit mehr als 100 Zeichen ab.
+  - **HTML panel** (HTML-Panel) in Roleplay fragt, was das Panel zeigen soll. Es gibt vier Vorlagen für den Einstieg: **Karte**, **Brief**, **Notice board** (Pinnwand) und **Charakterbogen**. Das Panel wird als statisches Bild ohne Skripte dargestellt und ist deshalb nicht interaktiv.
+  - **Nachrichten** ist ein Untermenü mit **Hide messages** (Nachrichten ausblenden), **Unhide messages** (Nachrichten wieder einblenden) und **Go to message** (Zur Nachricht springen). Bei den ersten beiden gibst du eine Nachricht oder die erste und letzte Nachricht eines Bereichs an. Die Zählung beginnt bei der ersten Nachricht im Chat. In Roleplay kann **Hide messages** die Nachrichten auch nur für einen bestimmten Charakter ausblenden. Bei **Go to message** gibst du eine Nummer ein und der Chat scrollt zu dieser Nachricht.
+  - **Illustrieren** kann einen Nachrichtenbereich als Vorlage nutzen, etwa 4 bis 9. Gib an, was auf dem Bild zu sehen sein soll. Wähle beliebig viele Beteiligte aus den Charakteren im Chat und **Me** oder lass offen, wer darin vorkommt, damit die Szene es bestimmt. Lass den Bereich leer, um die letzten Nachrichten zu verwenden.
+  - Fehlt eine Angabe, etwa der Text einer Erinnerung, zeigt das Formular den Hinweis direkt am Feld an und führt den Befehl nicht aus.
+  - Wenn du ein Formular schließt, bleiben deine Eingaben für diesen Chat erhalten, bis du den Befehl ausführst.
+  - Solange noch eine Antwort generiert wird, kannst du die Schaltfläche des Formulars nicht nutzen. Sie wird erst nach Abschluss der Antwort wieder verfügbar.
+  - Haben zwei Charaktere denselben Namen, lässt sich keiner davon auswählen, weil der Befehl sie nicht unterscheiden kann. Das gilt auch, wenn der Befehl einen Namen als jemand anderen liest, etwa Me bei **Selfie**. **Illustrieren** schreibt die Beteiligten als Liste. Deshalb lassen sich Namen mit Komma oder Anführungszeichen dort nicht auswählen. Auch **Me** lässt sich dort nicht auswählen, wenn ein Charakter so heißt wie deine Persona. Ein solcher Name mit Komma oder Anführungszeichen kann in **Selfie** als Absender dienen, aber nicht in der Liste der übrigen Beteiligten stehen. Das Formular weist darauf hin und fordert dich auf, den Namen zuerst auszuwählen. **Illustrieren** lehnt außerdem Namen mit mehr als 100 Zeichen ab.
 - **Link with @** gibt wie beim Tippen von `@` ein `@` ein und öffnet die Liste der Charaktere im Chat.
 
 <a id="submenus-and-more"></a>
 
 ### Untermenüs und More
 
-Ein Eintrag mit einem Pfeil wie **Impersonate** oder **Messages** öffnet seine Optionen im selben Menü. Es bleibt geöffnet. Ganz oben steht ein Zurück-Eintrag, der das aktuelle Untermenü nennt. Mit <kbd>Right arrow</kbd> öffnest du ein Untermenü. Mit <kbd>Left arrow</kbd> oder <kbd>Escape</kbd> gehst du zurück. Auf der obersten Ebene schließt <kbd>Escape</kbd> das Menü.
+Ein Eintrag mit einem Pfeil wie **Verkörpern** oder **Nachrichten** öffnet seine Optionen im selben Menü. Es bleibt geöffnet. Ganz oben steht ein Zurück-Eintrag, der das aktuelle Untermenü nennt. Mit <kbd>Right arrow</kbd> öffnest du ein Untermenü. Mit <kbd>Left arrow</kbd> oder <kbd>Escape</kbd> gehst du zurück. Auf der obersten Ebene schließt <kbd>Escape</kbd> das Menü.
 
-Der letzte Eintrag **More** (Mehr) öffnet eine Liste aller Befehlseinträge. Jeder hat eine Stecknadel. Anfangs sind alle Einträge angeheftet und stehen auf der obersten Ebene. Klicke auf die Stecknadel eines Eintrags (**Move … to More**), um ihn von der obersten Ebene zu entfernen. Er bleibt in **More**. Mit **Keep … in the menu** heftest du ihn wieder an. Zieh angeheftete Einträge am Griff in die gewünschte Reihenfolge oder setz den Fokus auf den Griff und drück <kbd>Alt</kbd> + <kbd>Up</kbd> oder <kbd>Down</kbd>.
+Der letzte Eintrag **Mehr** öffnet eine Liste aller Befehlseinträge. Jeder hat eine Stecknadel. Anfangs sind alle Einträge angeheftet und stehen auf der obersten Ebene. Klick auf die Stecknadel eines Eintrags (**Move … to More**), um ihn von der obersten Ebene zu entfernen. Er bleibt in **Mehr**. Mit **Keep … in the menu** heftest du ihn wieder an. Zieh angeheftete Einträge am Griff in die gewünschte Reihenfolge oder setz den Fokus auf den Griff und drück <kbd>Alt</kbd> + <kbd>Up</kbd> oder <kbd>Down</kbd>.
 
 Roleplay und Conversation merken sich ihre angehefteten Einträge getrennt. Sie werden mit deinen Einstellungen gespeichert, damit du auf all deinen Geräten dasselbe Menü siehst.
 
@@ -156,7 +156,7 @@ Damit das funktioniert, muss das Modell seine Gedanken auch zurückgeben. Manche
 
 ## Eine Antwort stoppen
 
-Klick auf die Stopp-Schaltfläche – das ist die Schaltfläche **Send**, solange eine Antwort streamt. Bereits hereingestreamter Text bleibt in der Regel erhalten. Ein absichtlicher Stopp zeigt nie einen Fehler.
+Klick auf die Stopp-Schaltfläche – das ist die Schaltfläche **Senden**, solange eine Antwort streamt. Bereits angezeigter Text bleibt in der Regel erhalten. Ein absichtlicher Stopp zeigt nie einen Fehler.
 
 <a id="retry-without-retyping"></a>
 

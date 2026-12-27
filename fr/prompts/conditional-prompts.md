@@ -18,7 +18,7 @@ Write a reply of normal length.
 {{/if}}
 ```
 
-Un bloc peut tenir sur une seule ligne ou sur plusieurs, et tu peux imbriquer des blocs.
+Tu peux écrire un bloc sur une seule ligne ou sur plusieurs, et tu peux imbriquer des blocs.
 
 ## Opérateurs
 
@@ -144,7 +144,7 @@ Avant de commencer : choisis un modèle de décision sous **Decision model** (mo
 
 Il peut répondre par oui ou par non (`decision:`) ou choisir une réponse parmi plusieurs (`decision_choice:`), et un modèle intégré qui lit les images peut aussi examiner les images et les clips du chat. Pour les types de réponses et d'autres exemples, voir [Ce qu'un modèle de décision peut répondre](../connections/decision-models.md#what-a-decision-model-can-answer).
 
-Quelques idées : décrire un nouveau lieu seulement si la scène a changé d'endroit, charger les règles de rythme du combat uniquement pendant un combat, retenir l'intensification dans un preset à progression lente, ou, dans un bloc de groupe, faire répondre directement le seul personnage interpellé.
+Quelques idées : décrire un nouveau lieu seulement si la scène a changé d'endroit, charger les règles de rythme du combat uniquement pendant un combat, empêcher un preset à progression lente de faire monter l'intensité trop vite, ou, dans un bloc de groupe, faire répondre directement le seul personnage interpellé.
 
 ### Oui ou non : `decision:`
 
@@ -189,10 +189,10 @@ Keep combat pacing rules in effect.
 - `sticky:N` : après un oui, l'énoncé reste oui pendant N tours sans être évalué.
 - `cooldown:N` : commence à la fin de sticky, ou juste après le oui. Pendant N tours, l'énoncé vaut non et n'est pas évalué.
 - Un tour correspond à chaque nouveau message que lit le modèle de décision. Une régénération ou un swipe du même message reste le même tour : relancer une réponse ne réduit donc jamais un minuteur.
-- Un énoncé maintenu n'est pas évalué et ne compte pas dans **Decision statements per turn** (énoncés de décision par tour).
-- Pour `decision_choice:`, sticky conserve l'option choisie, et cooldown fait valoir non à chaque comparaison.
+- Tant que sticky ou cooldown s'applique, l'énoncé n'est pas évalué et ne compte pas dans **Decision statements per turn** (énoncés de décision par tour).
+- Pour `decision_choice:`, sticky conserve l'option choisie, et pendant cooldown, chaque comparaison est fausse.
 - Un énoncé écrit à plusieurs endroits utilise les sticky et cooldown les plus longs.
-- Peek Prompt montre la réponse maintenue et ne fait jamais avancer un minuteur.
+- Peek Prompt montre la réponse enregistrée et ne fait jamais avancer un minuteur.
 
 Pour une entrée de lorebook activée par son champ **Decision**, utilise plutôt les réglages **Sticky** et **Cooldown** propres à l'entrée.
 
@@ -238,7 +238,7 @@ Describe the new weather in a sentence.
 
 - Il est évalué au premier tour où il est atteint, puis 3 tours plus tard, et ainsi de suite. Entre deux vérifications, il vaut non, n'est pas évalué et ne compte pas dans **Decision statements per turn**.
 - Une régénération ou un swipe ne fait pas avancer le calendrier.
-- Sticky et cooldown maintiennent toujours une réponse. `every:` décide seulement quand évaluer un énoncé qui n'est pas maintenu.
+- Sticky et cooldown s'appliquent toujours. `every:` décide seulement quand évaluer un énoncé auquel sticky ou cooldown ne fournit pas déjà de réponse.
 - Un énoncé écrit à plusieurs endroits utilise le plus petit `every:`.
 
 <a id="priority"></a>
@@ -269,7 +269,7 @@ Un modèle de décision intégré qui lit les images (Liquid d1, Valen, Winnow) 
 ```
 
 - Les images sont les images téléversées, les selfies de la galerie et les illustrations ; les clips sont les vidéos de scène générées. Chaque image ou clip est d'abord réduit.
-- Chaque image ou clip ralentit le traitement de l'énoncé. Les détails du modèle indiquent le temps nécessaire sur ton ordinateur une fois qu'il y a été exécuté.
+- Chaque image ou clip ralentit le traitement de l'énoncé. Après l'exécution du modèle sur ton ordinateur, ses détails indiquent le temps nécessaire pour y traiter une image ou un clip.
 - `media_within:N` ne soumet l'énoncé que si l'un des N derniers messages contient une image (ou un clip, avec `clips:`). Aux autres tours, il vaut non et le modèle n'est pas interrogé.
 - Les énoncés qui demandent les mêmes images partagent une requête. Un modèle qui lit uniquement le texte, ou une connexion Decision hébergée, n'en reçoit jamais.
 
@@ -317,7 +317,7 @@ Pour tester ta formulation :
 
 Les questions d'activation des agents et l'ordre de réponse Smart sont indépendants de ce réglage.
 
-Seuls les énoncés qu'une étape peut utiliser entrent dans son plan : sections et groupes de preset activés, options de variables sélectionnées et contenu des entrées de lorebook activées. Une condition fixe peut exclure un énoncé, comme `{{#if char == "Dottore" && decision:"..."}}` quand le personnage est Mira. Une condition de variable ne le peut pas, car les variables peuvent changer pendant la construction du prompt. Les énoncés maintenus par sticky, cooldown ou `every:` ne prennent aucune place. Les énoncés écartés valent non.
+Seuls les énoncés qu'une étape peut utiliser entrent dans son plan : sections et groupes de preset activés, options de variables sélectionnées et contenu des entrées de lorebook activées. Une condition fixe peut exclure un énoncé, comme `{{#if char == "Dottore" && decision:"..."}}` quand le personnage est Mira. Une condition de variable ne le peut pas, car les variables peuvent changer pendant la construction du prompt. Les énoncés que sticky, cooldown ou `every:` empêche d'évaluer n'utilisent aucune place. Les énoncés écartés valent non.
 
 #### Requêtes et durée
 
@@ -345,11 +345,11 @@ Causes probables, dans l'ordre :
 
 1. Aucun modèle de décision n'est défini. Toutes les conditions de décision sont fausses. L'éditeur affiche un avertissement sous chaque champ qui en utilise une.
 2. Le modèle de décision ne répond pas : clé incorrecte, plus de crédits ou limite de requêtes sur un compte hébergé, modèle local arrêté ou trop lent, ou modèle de décision installé qui n'a pas démarré. Voir le [dépannage des modèles de décision](../connections/decision-models.md#troubleshooting).
-3. C'est un modèle de raisonnement qui s'abstient avant la réponse.
+3. C'est un modèle de raisonnement qui, par défaut, ne répond pas aux vérifications effectuées avant la réponse.
 4. Trop d'énoncés à l'étape de planification, au-delà du budget.
 5. Il répond, mais sous son seuil. C'est généralement une question de formulation.
 
-Regarde ce qu'indique **Test**, et utilise **Peek Prompt** pour voir les branches envoyées. Il liste les énoncés encore sans réponse, qui valent non. Avec le niveau de log sur debug, chaque énoncé, sa réponse et le fait qu'il se lise ou non comme un oui sont enregistrés dans le log. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels). La correction se trouve rarement dans le preset. Il s'agit généralement de la formulation, ou d'une branche qui porte quelque chose dont le prompt ne peut pas se passer.
+Regarde ce qu'indique **Test**, et utilise **Peek Prompt** pour voir les branches envoyées. Il liste les énoncés encore sans réponse, qui valent non. Avec le niveau de log sur debug, chaque énoncé, sa réponse et le fait qu'il soit compté ou non comme un oui sont enregistrés dans le log. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels). La structure du preset est rarement en cause. Le problème vient généralement de la formulation de l'énoncé, ou d'une branche qui contient du texte dont le prompt a besoin à chaque fois.
 
 ## Guides associés
 

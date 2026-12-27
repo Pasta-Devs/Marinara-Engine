@@ -117,7 +117,7 @@ Przy 0 wartość wyświetla się jako **Off**, a tła pozostają ostre. Domyśln
 
 | Ustawienie | Gdzie się zapisuje |
 | --- | --- |
-| Tło **Chat Background** wybrane dla czatu | Razem z tym czatem na serwerze. Towarzyszy czatowi na każdym urządzeniu. |
+| Obraz wybrany jako tło czatu | Razem z tym czatem na serwerze. Widzisz go na każdym urządzeniu, na którym otworzysz czat. |
 | Foldery i przypisania do nich | Na serwerze, razem z biblioteką. |
 | Domyślne tło trybu Roleplay i **Background Blur** | W ustawieniach aplikacji. Synchronizują się z innymi przeglądarkami i urządzeniami korzystającymi z tego samego serwera. |
 

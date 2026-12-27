@@ -25,7 +25,7 @@ Po zakończeniu widzisz czat z polem wiadomości. Wpisz pierwszą wiadomość i 
 ## Obszar sceny: tło, sprite'y i HUD
 
 - **Tło**: obraz obejmujący całą scenę za wiadomościami, który przy zmianie płynnie się przenika. Agent **Background** (tło) może wybierać je co turę, albo możesz ustawić stałe tło dla czatu. Zobacz [Tła w trybie Roleplay](backgrounds.md).
-- **Sprite'y**: obrazki postaci na obszarze sceny. Pojawić się może każda postać z włączonymi sprite'ami. Postać potrzebuje biblioteki sprite'ów na swojej karcie, inaczej jej miejsce zostaje puste. Zobacz [Sprite'y postaci](../characters/sprites.md).
+- **Sprite'y**: obrazki postaci na obszarze sceny. Pojawić się może każda postać z włączonymi sprite'ami. Postać musi mieć sprite'y wgrane na swoją kartę. Bez nich jej miejsce zostaje puste. Zobacz [Sprite'y postaci](../characters/sprites.md).
 - **HUD**: twoje trackery (data, godzina, pogoda, lokalizacja, obecne postacie, ekwipunek, zadania, statystyki). Włączasz je w **Chat Settings → Agents**. Zobacz [Pasek HUD i trackery w trybie Roleplay](hud-and-trackers.md).
 
 ### Sterowanie wyświetlaniem sprite'ów
@@ -86,7 +86,7 @@ Wszystkich agentów opisuje przewodnik [Agenci: pomocnicy AI w czatach](../agent
 
 ## Wybór modeli
 
-Połączenie czatu pisze prozę postaci. Mocniejszy model utrzymuje spójny głos postaci przez długie sceny. Połączenia agentów wykonują małe, uporządkowane zadania, na przykład odczyt stanu albo wybór wyrazu twarzy, a małe modele potrafią się w nich mylić. Wielu użytkowników prowadzi czat na mocnym modelu, a agentów na szybkim i tanim. Jeśli wartości na pasku HUD albo sprite'y ciągle wychodzą źle, przenieś agentów na mocniejszy model. Ustawienia samplera opisuje przewodnik [Parametry generowania](../prompts/generation-parameters.md).
+Połączenie czatu pisze prozę postaci. Mocniejszy model lepiej zachowuje spójny sposób wypowiedzi postaci w długich scenach. Połączenia agentów wykonują małe, uporządkowane zadania, na przykład odczyt stanu albo wybór wyrazu twarzy, a małe modele potrafią się w nich mylić. Wielu użytkowników prowadzi czat na mocnym modelu, a agentów na szybkim i tanim. Jeśli wartości na pasku HUD albo sprite'y są często błędne, przenieś agentów na mocniejszy model. Ustawienia samplera opisuje przewodnik [Parametry generowania](../prompts/generation-parameters.md).
 
 ## Komendy
 
@@ -104,10 +104,10 @@ Komendy to opcjonalne działania, które postać może podejmować samodzielnie.
 
 ## Echo Chamber
 
-**Echo Chamber** to opcjonalny agent, który dodaje do sceny publiczność reagującą na żywo, jak czat na streamingu, w którym co jakiś czas pojawia się nowa reakcja. Włącz go w **Chat Settings → Agents**, na karcie **Echo Chamber**.
+**Echo Chamber** to opcjonalny agent, który dodaje symulowaną publiczność reagującą na scenę na żywo. Działa jak czat transmisji na żywo i publikuje nową reakcję w ustalonych odstępach czasu. Włącz go w **Chat Settings → Agents**, na karcie **Echo Chamber**.
 
 - Na komputerze przeciągnij pasek tytułu, żeby przesunąć okno, a krawędź, żeby zmienić jego rozmiar. Przypnij je, żeby pozostało otwarte. **X** zwija je do przycisku, który możesz przesuwać.
-- Na telefonie zaczyna jako niewielkie okno nad wiadomościami. Przeciągnij pasek tytułu, aby je przesunąć, albo krawędź lub narożnik, aby zmienić rozmiar. Przypięcie utrzymuje je otwarte po dotknięciu innego miejsca, a blokada zapobiega przypadkowemu przesunięciu.
+- Na telefonie zaczyna jako niewielkie okno nad wiadomościami. Przeciągnij pasek tytułu, aby je przesunąć, albo krawędź lub narożnik, aby zmienić rozmiar. **Przypnij okno** utrzymuje okno otwarte po dotknięciu innego miejsca, a **Zablokuj okno** zapobiega przypadkowemu przesunięciu.
 - Jego wygląd zależy od ustawienia **Chat widget style** (styl widgetów czatu) w **Settings → Appearance → App** (ustawienia, wygląd, aplikacja). Każdy czat zapamiętuje jego układ.
 
 ## Wybory CYOA
@@ -118,7 +118,7 @@ CYOA to skrót od Choose Your Own Adventure, czyli "wybierz własną przygodę".
 
 | Objaw | Rozwiązanie |
 | --- | --- |
-| Wartość na pasku HUD jest błędna. | Popraw ją ręcznie i zablokuj, żeby kolejne uruchomienie jej nie zmieniło. Zobacz [Pasek HUD i trackery w trybie Roleplay](hud-and-trackers.md). Jeśli wartości ciągle się rozjeżdżają, użyj mocniejszego modelu dla agentów. |
+| Wartość na pasku HUD jest błędna. | Popraw ją ręcznie i zablokuj, żeby kolejne uruchomienie jej nie zmieniło. Zobacz [Pasek HUD i trackery w trybie Roleplay](hud-and-trackers.md). Jeśli wartości są często błędne, użyj mocniejszego modelu dla agentów. |
 | Sprite'y się nie zmieniają. | Sprawdź, czy postać ma bibliotekę sprite'ów. Możesz też użyć `/emote`. |
 | Tło nigdy się nie zmienia. | Agent **Background** wybiera z twojej biblioteki, więc dodaj więcej teł. Zobacz [Tła w trybie Roleplay](backgrounds.md). |
 | Ponownie wygenerowana odpowiedź wciąż idzie w złym kierunku. | Włącz **Debug mode**, otwórz **Agent activity → Injections**, a potem edytuj albo uruchom ponownie zapisany fragment, zanim wygenerujesz odpowiedź jeszcze raz. |

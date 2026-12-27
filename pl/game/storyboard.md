@@ -23,7 +23,7 @@ Jeśli to nie zadziałało i agenta Storyboard nie ma w Chat Settings, sprawdź,
 
 ## Storyboardy w trybie Game Mode
 
-Storyboard w trybie Game Mode bierze za źródło fabuły dokładnie jedną zakończoną turę narracji GM. Usuwa ukryte znaczniki poleceń GM, planuje uporządkowane klatki i przypina każdą z nich do zakresu czytelnych fragmentów tury. Podgląd zmienia klatki w miarę przesuwania się czytelnika przez te fragmenty.
+Storyboard w trybie Game Mode bierze za źródło fabuły dokładnie jedną zakończoną turę narracji GM. Usuwa ukryte znaczniki poleceń GM, planuje klatki po kolei i przypisuje każdą z nich do zakresu sekcji tury. Podgląd zmienia klatki w miarę przesuwania się czytelnika przez te fragmenty.
 
 ### Tworzenie storyboardu w grze
 
@@ -163,9 +163,9 @@ W storyboardzie z kilkoma klatkami kluczowymi przechodź między klatkami strza�
 
 ### Jak działa odstęp między odcinkami
 
-Odstęp to liczba nowych wiadomości użytkownika i AI, które muszą się zebrać między udanymi storyboardami automatycznymi. Liczą się obie role, a odcinek obejmuje nowe wiadomości w kolejności. Domyślna wartość to 1, więc kolejna zakończona odpowiedź AI może od razu dać odcinek. Większa wartość pozwala zebrać więcej dialogu i akcji. Materiał źródłowy ogranicza się do 20 ostatnich wiadomości i 12 000 znaków, więc długi czat nie stworzy żądania planowania bez granic.
+Odstęp to liczba nowych wiadomości użytkownika i AI, które muszą się zebrać między udanymi storyboardami automatycznymi. Liczą się obie role, a odcinek obejmuje nowe wiadomości w kolejności. Domyślna wartość to 1, więc kolejna zakończona odpowiedź AI może od razu dać odcinek. Większa wartość pozwala zebrać więcej dialogu i akcji. Materiał źródłowy ogranicza się do 20 ostatnich wiadomości i 12 000 znaków, więc długi czat nie spowoduje utworzenia bardzo dużego żądania planowania.
 
-Licznik przesuwa się dopiero po zapisaniu pełnego albo częściowego storyboardu, więc nieudany odcinek nie zużywa materiału źródłowego. Otwarcie istniejącego czatu nie uzupełnia wstecz starych odpowiedzi. Generowanie automatyczne czeka na nowo zakończoną odpowiedź AI.
+Licznik przesuwa się dopiero po zapisaniu pełnego albo częściowego storyboardu, więc po nieudanym odcinku te same wiadomości zostaną użyte ponownie przy następnej próbie. Otwarcie istniejącego czatu nie tworzy storyboardów dla starych odpowiedzi. Generowanie automatyczne czeka na nowo zakończoną odpowiedź AI.
 
 ### Biblioteka promptów w trybie Roleplay
 
@@ -182,7 +182,7 @@ Potem **Storyboard Illustration Prompt** formatuje każdą pierwszą klatkę pod
 
 ### Storyboard i Illustrator razem
 
-Storyboard to agent osobny od agenta Illustrator, a ręczne działania agenta Illustrator pozostają dostępne. Gdy storyboard w trybie Roleplay ma ustawione **Still images** albo **Animations**, Marinara pomija dla tej odpowiedzi zwykły automatyczny obraz agenta Illustrator, żeby obaj agenci nie tworzyli konkurencyjnych materiałów. **Manual only** zostawia ścieżkę agenta Illustrator bez zmian.
+Storyboard to agent osobny od agenta Illustrator, a ręczne działania agenta Illustrator pozostają dostępne. Gdy storyboard w trybie Roleplay ma ustawione **Still images** albo **Animations**, Marinara pomija dla tej odpowiedzi zwykły automatyczny obraz agenta Illustrator, żeby ta sama odpowiedź nie otrzymała dwóch zestawów obrazów. **Manual only** zostawia ścieżkę agenta Illustrator bez zmian.
 
 ## Ustawienia agenta Storyboard
 
@@ -203,7 +203,7 @@ Otwórz panel **Agents**, wybierz **Storyboard** i otwórz jego konfigurację. T
 | **Use the final image template** | On | Formatuje zaplanowaną klatkę, zanim trafi do usługi obrazów. W czacie gry to opcja **Use Storyboard Template**. |
 | **Use NovelAI character prompts** | On | Natywne prompty dla poszczególnych postaci, tylko na obsługiwanych oficjalnych kontach NovelAI V4 i V4.5. Inne usługi korzystają ze wspólnej ścieżki promptu. |
 
-W trybie Game Mode biblioteka ma dwie ścieżki planowania, wybierane zależnie od tego, czy gra tworzy obrazy nieruchome, czy klipy: **Still planner** (planer obrazów nieruchomych, domyślnie Still Keyframes) i **Animation planner** (planer animacji, domyślnie Comic Page Animation). Treść planerów da się edytować w globalnej konfiguracji agenta, a każdy czat gry wybiera spośród opcji we własnych ustawieniach.
+W trybie Game Mode biblioteka ma dwa ustawienia planerów, a Marinara wybiera jedno zależnie od tego, czy gra tworzy obrazy nieruchome, czy klipy: **Still planner** (planer obrazów nieruchomych, domyślnie Still Keyframes) i **Animation planner** (planer animacji, domyślnie Comic Page Animation). Treść planerów da się edytować w globalnej konfiguracji agenta, a każdy czat gry wybiera spośród opcji we własnych ustawieniach.
 
 Po planowaniu wspólne formatery tworzą końcowe żądania: **Default image prompt** (domyślnie Game Scene Illustration) i **Default video prompt** (domyślnie Cinematic Scene Video). Każdy numerowany etap ma własną zwiniętą **Prompt library**: Stage 2 zawiera formatery obrazu, Stage 3 planery ruchu uwzględniające obraz, a Stage 4 formatery przekazujące prompt wideo. Wśród opcji obrazu są też **Storyboard Illustration** i **Storyboard First Frame**. Wśród opcji wideo są **Anime Game Video**, **Comic Page Video** i **Narration Passthrough**. Czaty gry i czaty Roleplay mogą wybrać różne formatery.
 
@@ -217,7 +217,7 @@ Planer decyduje, które momenty pokazać, i opisuje zawartość wizualną każde
 
 Jeśli planer zwraca już dokładnie taką składnię, jaką ma otrzymać usługa obrazów, użyj szablonu przepuszczającego, na przykład `${scenePrompt}`. Opcję **Use the final image template** wyłącz tylko wtedy, gdy celowo chcesz pominąć formater. Wymagane instrukcje dotyczące obrazu nadal obowiązują.
 
-Dla bardziej spójnych postaci:
+Żeby zachować spójny wygląd postaci:
 
 - Dbaj o to, żeby pola Appearance na kartach postaci były konkretne i aktualne.
 - Zostaw **Attach Card Appearance** włączone, chyba że planer sam powtarza potrzebne szczegóły.
@@ -241,7 +241,7 @@ Każda klatka kluczowa to osobne zadanie generowania obrazu. Storyboardy animowa
 ### Tryb Roleplay nie utworzył odcinka automatycznego
 
 - Wybierz **Still images** albo **Animations**, a nie **Manual only**.
-- Poczekaj na nowo zakończoną odpowiedź AI. Otwarcie czatu nie uzupełnia wstecz starych wiadomości.
+- Poczekaj na nowo zakończoną odpowiedź AI. Otwarcie czatu nie tworzy storyboardów dla starych wiadomości.
 - Sprawdź **Messages per episode**. Musi się zebrać dość nowych wiadomości użytkownika i AI.
 - Nieudane uruchomienie nie przesuwa licznika, więc poszukaj w logu serwera pierwotnego błędu usługi albo błędu parsowania.
 
@@ -262,7 +262,7 @@ Włącz tryb Debug i poszukaj w logu serwera hasła `storyboard`, żeby zobaczy�
 
 ### Starsza gra ignoruje domyślne ustawienia agenta
 
-Istniejące czaty gry mogą mieć ustawienia zapisane przez starszy, wbudowany interfejs storyboardów. Po instalacji pakietu Marinara zachowuje je jako własne ustawienia czatu, więc starsza gra może działać inaczej, niż wynika z bieżących wartości domyślnych agenta. Otwórz **Chat Settings → Agents → Storyboards** i użyj przycisku przywracania przy każdym polu, które ma znowu dziedziczyć wartość domyślną agenta. Te ustawienia to wyłącznie dane z migracji. Generowanie nadal wymaga, żeby pakiet był zainstalowany i włączony w danej grze.
+Istniejące czaty gry mogą mieć ustawienia zapisane przez starszy, wbudowany interfejs storyboardów. Po instalacji pakietu Marinara zachowuje je jako własne ustawienia czatu, więc starsza gra może działać inaczej, niż wynika z bieżących wartości domyślnych agenta. Otwórz **Chat Settings → Agents → Storyboards** i użyj przycisku przywracania przy każdym polu, które ma znowu dziedziczyć wartość domyślną agenta. Te ustawienia zachowują jedynie twoje wcześniejsze wybory. Generowanie nadal wymaga, żeby pakiet był zainstalowany i włączony w danej grze.
 
 ## Powiązane przewodniki
 

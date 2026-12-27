@@ -12,7 +12,7 @@ Bevor du anfängst: Erstelle eine `.creatures.json`-Datei oder lade eine herunte
 2. Um eine Datei zu laden, wähle **Import a creature pack file** (Kreaturenpaket-Datei importieren). Für ein Paket, das du in Pixelforge erstellt hast, wähle **Save to the library** (in der Bibliothek speichern).
 3. Wähle **Use for fights** (für Kämpfe verwenden).
 
-Ein einziges Paket zeichnet alle Kämpfe. Um zu den Spielmarken zurückzukehren, entferne das gewählte Paket oder wähle **Use tokens instead** (stattdessen Spielmarken verwenden).
+Das gewählte Paket wird für jeden Kampf verwendet. Um zu den Spielmarken zurückzukehren, entferne das gewählte Paket oder wähle **Use tokens instead** (stattdessen Spielmarken verwenden).
 
 ## Die Datei
 
@@ -62,12 +62,12 @@ Das Feld `png` eines Sprite-Sheets muss eine PNG-**Daten-URL** sein: `data:image
 | Feld | Bedeutung |
 | --- | --- |
 | `id` | Die ID der Kreatur im Paket, eindeutig. |
-| `match` | Wofür die Grafik gedacht ist, 1 bis 16 Einträge. Ein Eintrag ist eine Kreatur aus einem Regelsatz oder ein Name; beide Arten dürfen nebeneinander stehen. |
+| `match` | Die Kreaturen, für die diese Grafik gilt, 1 bis 16 Einträge. Ein Eintrag ist eine Kreatur aus einem Regelsatz oder ein Name; beide Arten dürfen nebeneinander stehen. |
 | `size` | `tiny`, `small`, `medium`, `large`, `huge` oder `gargantuan`. Das betrifft nur das Aussehen; jede Einheit belegt weiterhin genau ein Feld. |
 | `w`, `h` | Die Größe eines Einzelbilds in Zellen, jeweils 1 bis 6. |
 | `frames` | `1` für eine stillstehende Kreatur, `3` für eine laufende (Schritt, Stand, Schritt). |
-| `variants` | Ihre Looks, 1 bis 8. Jeder gibt an, wo sein Block auf einem Sheet beginnt: `sheet` und die obere linke Zelle `x`, `y`. |
-| `fly` | Optional, braucht `creaturePackVersion` 2: ihre Flugblöcke, angeordnet wie ein Laufblock (drei Einzelbilder nebeneinander, die vier Blickrichtungen untereinander), platziert wie `variants`. Einer für alle Looks oder einer pro Look in derselben Reihenfolge. |
+| `variants` | 1 bis 8 Varianten des Aussehens. Jede gibt an, wo ihr Block auf einem Sheet beginnt: `sheet` und die obere linke Zelle `x`, `y`. |
+| `fly` | Optional, braucht `creaturePackVersion` 2: die Blöcke für das Fliegen, angeordnet wie ein Laufblock (drei Einzelbilder nebeneinander, die vier Blickrichtungen untereinander), platziert wie `variants`. Gib einen Block für alle Varianten oder einen Block pro Variante in derselben Reihenfolge an. |
 
 ### Fliegen
 
@@ -78,7 +78,7 @@ Eine Kreatur mit `fly` wird aus ihrem Flugblock mit der Einzelbildfolge 0, 1, 2,
 - eine Position über dem Boden
 - ein Flug in diesem Zug (ein Schritt, den nur ihr Flug ermöglicht, etwa über Wasser)
 
-Andernfalls wird sie wie bisher aus ihrem Look gezeichnet.
+Andernfalls wird sie mit ihrem normalen Aussehen gezeichnet.
 
 Ein Experience-Kartenpaket, dessen Kreaturenpakete Fluggrafiken haben, braucht Capability API 1.352.
 
@@ -114,6 +114,6 @@ Eine stillstehende Kreatur (`frames: 1`) ist eine einzige Spalte mit den vier Bl
 
 ### Looks
 
-Eine Kreatur mit mehreren Looks (andere Kleidung, Farben oder Waffen) gibt jedem ihrer Kämpfer einen davon. Ein Kämpfer behält bei jedem Zeichnen denselben Look, und zwei Goblins im selben Kampf können verschieden aussehen. Alle Looks einer Kreatur haben dieselbe Größe.
+Hat eine Kreatur mehrere Varianten ihres Aussehens (andere Kleidung, Farben oder Waffen), erhält jeder ihrer Kämpfer eine davon. Ein Kämpfer behält bei jeder Darstellung dieselbe Variante, und zwei Goblins im selben Kampf können verschieden aussehen. Alle Varianten einer Kreatur haben dieselbe Größe.
 
 Im Tab **Creatures** von Pixelforge fügt **Add looks** (Looks hinzufügen) neben einer Kreatur weitere Bilder in der Größe ihres ersten hinzu, bis zu acht insgesamt.

@@ -4,7 +4,7 @@ Une scène est un roleplay court qui part d'un autre chat, généralement un cha
 
 Chaque scène est un chat Roleplay à part entière, avec son propre arrière-plan, ses propres personnages et son propre message d'accueil. Tant qu'elle est ouverte, le chat Conversation d'origine affiche une carte qui indique **A scene is in progress**, avec un bouton **Go to Scene** (aller à la scène).
 
-Pendant qu'une scène se déroule, ses personnages ne répondent pas dans le chat Conversation, et un avis indique qu'ils sont dans une scène active. Pour qu'ils te répondent quand même à cet endroit, active **Allow replies here** (autoriser les réponses ici) sur la carte. Ce réglage est désactivé au départ. Une fois activé, les personnages de la scène répondent quand tu leur écris, mais n'envoient toujours pas de messages d'eux-mêmes.
+Pendant qu'une scène se déroule, ses personnages ne répondent pas dans le chat Conversation, et un avis indique qu'ils sont dans une scène active. Pour qu'ils te répondent quand même à cet endroit, active **Autoriser les réponses ici** sur la carte. Ce réglage est désactivé par défaut. Une fois activé, les personnages de la scène répondent quand tu leur écris, mais n'envoient toujours pas de messages d'eux-mêmes.
 
 ## Lancer une scène
 
@@ -29,17 +29,17 @@ Un personnage peut aussi demander à lancer une scène. Une invitation **Set up 
 Comment la scène s'ouvre :
 
 - Elle part de ton profil de réglages Roleplay par défaut, comme tout nouveau chat Roleplay. Un [profil de réglages](../chats/settings-profiles.md) est un ensemble enregistré de réglages de chat.
-- Quand le plan de la scène en prévoit une, une courte note sur la façon de jouer la scène est d'abord publiée comme message du narrateur, puis la description de la scène comme second message du narrateur. Un plan sans note saute cette étape.
+- Marinara publie d'abord jusqu'à deux messages du narrateur : une courte note sur la façon de jouer la scène, puis la description de la scène. Si le plan de la scène n'a pas de note ou pas de description, le message correspondant est omis.
 - Avec un seul personnage, l'ouverture est écrite dans la voix de ce personnage, avec les paroles entre guillemets doubles, sauf si tes instructions d'écriture demandent un autre style.
 - Dans une scène de groupe, l'ouverture suit le mode de groupe du profil. **Merged (Narrator)** (fusionné, avec narrateur) est le mode par défaut : une seule réponse fait parler tous les personnages. En mode **Individual** (individuel), le personnage qui ouvre la scène l'écrit. Voir [Chats de groupe](../chats/group-chats.md#choose-who-speaks).
 
 ## Utiliser la barre de scène
 
-Dans une scène, une barre au-dessus de la zone de saisie décide de ce qu'il advient de la scène. Les boutons affichés dépendent de la présence ou non d'une conversation d'origine.
+Dans une scène, les boutons d'une barre au-dessus de la zone de saisie permettent de choisir ce qu'il advient de la scène. Les boutons affichés dépendent du fait que la scène a été lancée depuis un chat Conversation ou non.
 
 | Bouton | Ce qu'il fait |
 | --- | --- |
-| **Back to conversation** (retour à la conversation) | Revient au chat Conversation qui a lancé la scène. La scène reste ouverte. Affiché seulement quand il y a une conversation d'origine. |
+| **Retour à la conversation** | Revient au chat Conversation qui a lancé la scène. La scène reste ouverte. Affiché uniquement si la scène a été lancée depuis un chat Conversation. |
 | **End Scene** (terminer la scène) | Enregistre un résumé et termine la scène. Ouvre d'abord la fenêtre **End Scene**. |
 | **Discard** (abandonner) | Supprime la scène sans rien enregistrer. Clique sur **Yes** (oui) quand **Discard scene?** s'affiche. |
 | **Convert** (convertir) | Transforme la scène en Roleplay indépendant. Voir plus bas. |

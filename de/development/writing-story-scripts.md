@@ -2,9 +2,9 @@
 
 > **Hinweis:** Story-Skripte gehören zu Overworld-Spielen, die noch nicht veröffentlicht sind. Dies ist eine Entwicklerseite, die weder in den Docs der App noch für Professor Mari verfügbar ist. Siehe [Overworld-Spiele (unveröffentlicht)](overworld-games.md).
 
-Ein Story-Skript steuert, wie sich ein Game-Mode-Spiel entfaltet: Szenen, die abgespielt werden, wenn die Gruppe irgendwo ankommt, Aufgaben, um die der Game Master gebeten wird, sobald eine Bedingung erfüllt ist, Ziele, denen der Spieler im Journal folgt, und Momente, die der Game Master selbst markieren darf. Schreib eines, wenn du Welten für andere baust. Wenn du eine Welt spielen möchtest, die eine Story hat, sieh dir [Eine Welt erstellen](overworld-games.md#making-a-world) an.
+Ein Story-Skript steuert, wie sich ein Game-Mode-Spiel entfaltet: Szenen, die abgespielt werden, wenn die Gruppe irgendwo ankommt, Aufgaben, um die der Game Master gebeten wird, sobald eine Bedingung erfüllt ist, Ziele, denen der Spieler im Journal folgt, und Story-Momente, die der Game Master selbst auslösen kann. Schreib eines, wenn du Welten für andere baust. Wenn du eine Welt spielen möchtest, die eine Story hat, sieh dir [Eine Welt erstellen](overworld-games.md#making-a-world) an.
 
-Ein Story-Skript enthält Daten, keinen Code. Nichts darin wird ausgeführt. Die Engine prüft es gegen die Welt, für die es geschrieben ist, spielt es Zug für Zug ab und lehnt alles ab, was nicht passt.
+Ein Story-Skript enthält Daten, keinen Code. Die Engine führt es nie als Code aus. Die Engine prüft es gegen die Welt, für die es geschrieben ist, spielt es Zug für Zug ab und lehnt alles ab, was nicht passt.
 
 Bevor du anfängst, brauchst du eine Welt, an die du die Story hängst, und die IDs ihrer Orte und Personen. Gespeichert wird eine Story über die API des Spiels; du solltest dir also zutrauen, eine JSON-Anfrage zu senden. Siehe [Eine Story ausprobieren](#try-a-story).
 
@@ -50,7 +50,7 @@ Die kleinste funktionierende Story hat ein Flag und ein Ereignis. Diese hier tei
 }
 ```
 
-IDs bestehen aus 1 bis 40 Kleinbuchstaben, Ziffern, `_` oder `-` und sind innerhalb ihrer Liste eindeutig. Eine Story enthält höchstens 256 Flags, 64 Anweisungen, 256 Ereignisse, 64 Zwischensequenzen, 32 Kämpfe, 16 Enden und 600 Wissenseinträge. Kein Text darin darf einen Zeilenumbruch, eckige Klammern oder `{{` enthalten, und Namen, die in ein Tag geschrieben werden (eine Gruppe, ein Hintergrund), dürfen kein doppeltes Anführungszeichen enthalten: Nichts, was eine Story sagt, kann sich als eines der Tags des Game Master ausgeben.
+IDs bestehen aus 1 bis 40 Kleinbuchstaben, Ziffern, `_` oder `-` und sind innerhalb ihrer Liste eindeutig. Eine Story enthält höchstens 256 Flags, 64 Anweisungen, 256 Ereignisse, 64 Zwischensequenzen, 32 Kämpfe, 16 Enden und 600 Wissenseinträge. Kein Text darin darf einen Zeilenumbruch, eckige Klammern oder `{{` enthalten, und Namen, die in ein Tag geschrieben werden (eine Gruppe, ein Hintergrund), dürfen kein doppeltes Anführungszeichen enthalten: So kann kein Story-Text mit einem Tag des Game Master verwechselt werden.
 
 ### Flags
 
@@ -94,7 +94,7 @@ Ein Zahlen-Flag kann eine **Uhr** sein, die sich vor den Augen des Spielers fül
 }
 ```
 
-Du kannst sie wie jedes Zahlen-Flag setzen, erhöhen und in Bedingungen prüfen. Der Game Master erfährt in jedem Zug von den Uhren und einmalig, wenn eine voll wird (durch ein Ereignis oder, bei seinem eigenen Tag, im Zug danach), was er geschehen lassen soll. Eine Uhr mit `"hidden": true` bleibt verborgen, bis ein Ereignis sie mit `show` anzeigt.
+Du kannst sie wie jedes Zahlen-Flag setzen, erhöhen und in Bedingungen prüfen. Der Game Master erfährt in jedem Zug den Stand der Uhren. Wird eine Uhr voll, erfährt er einmalig, was er geschehen lassen soll: im selben Zug, wenn ein Ereignis sie gefüllt hat, oder im nächsten Zug, wenn sein eigenes Tag sie gefüllt hat. Eine Uhr mit `"hidden": true` bleibt verborgen, bis ein Ereignis sie mit `show` anzeigt.
 
 ### Anweisungen
 
@@ -114,7 +114,7 @@ Eine Anweisung richtet sich dauerhaft an den Game Master und gilt, solange ihre 
 
 `{ "partySize": { "is": "=" | "!=" | ">" | ">=" | "<" | "<=", "value": <1 to 32> } }` fragt nach der Gruppengröße: dem Spielercharakter und allen mitreisenden Begleitern außer denen, die nie kämpfen. Die Bedingung ist nur erfüllt, wenn die Engine die Gruppengröße kennt.
 
-`{ "any": [<condition>, <condition>, ...] }` ist erfüllt, wenn eine ihrer 2 bis 8 Bedingungen erfüllt ist: ein Entweder-oder in einer Liste statt zweier Ereignisse.
+`{ "any": [<condition>, <condition>, ...] }` ist erfüllt, wenn eine ihrer 2 bis 8 Bedingungen erfüllt ist. Damit kannst du eine Entweder-oder-Bedingung in einem Ereignis ausdrücken, statt zwei Ereignisse zu schreiben.
 
 ```json
 "if": [{ "any": [{ "flag": "won_granary", "is": "=", "value": true }, { "party": "p11-3", "is": "in" }] }]
@@ -122,13 +122,13 @@ Eine Anweisung richtet sich dauerhaft an den Game Master und gilt, solange ihre 
 
 ### Wissen
 
-Was Personen über sich selbst, einander und das Setting wissen und sagen, verändert sich mit der Story. Jeder Eintrag wird dem Game Master als etwas mitgeteilt, das die Person bei passender Gelegenheit sagen darf, wenn in diesem Zug:
+Wissen umfasst das, was Personen über sich selbst, einander und das Setting wissen und sagen. Es kann sich im Verlauf der Story ändern. Jeder Eintrag wird dem Game Master als etwas mitgeteilt, das die Person bei passender Gelegenheit sagen darf, wenn in diesem Zug:
 
 - seine Bedingungen erfüllt sind,
 - seine `person` in der Szene ist: in der letzten Antwort oder der Nachricht des Spielers genannt oder mit der Gruppe unterwegs,
 - und, falls er `keys` hat, dort auch einer davon genannt wird. Ein Eintrag ohne Person braucht Schlüsselwörter und wird allein durch sie eingebracht.
 
-Pro Zug werden höchstens 12 Einträge mitgeteilt. Sie sind nach Vorrang geordnet: zuerst die in der Szene genannten Personen, dann die durch ihre Wörter eingebrachten Einträge ohne Person, danach die nur mitreisenden Begleiter. Innerhalb jeder Gruppe werden die Einträge reihum auf die Personen verteilt, damit ein gesprächiger Begleiter die anderen nie verdrängt. Für mitreisende Begleiter bleiben immer zwei der 12 Plätze reserviert, egal wie voll die Szene ist; sie werden genauso verteilt.
+Pro Zug werden dem Game Master höchstens 12 Einträge mitgeteilt. Zuerst kommen Einträge für Personen, die in der Szene genannt werden, dann Einträge ohne Person, deren Schlüsselwörter zutreffen, und danach Einträge für Begleiter, die nur mitreisen. Innerhalb jeder Gruppe werden die Plätze gleichmäßig auf die Personen verteilt, damit ein Begleiter mit vielen Einträgen die anderen nie verdrängt. Für mitreisende Begleiter bleiben immer zwei der 12 Plätze reserviert, egal wie voll die Szene ist; sie werden genauso verteilt.
 
 ```json
 "knowledge": [
@@ -167,7 +167,7 @@ Ein Ereignis geschieht einmal, es sei denn, es hat `"repeat": true` (was `start`
 | `arrive` | Solange die Gruppe in `place` (einer Orts-ID) oder einem Ort darin ist und dorthin gelangt ist, indem sie dort begonnen hat, über einen Weg auf der Oberwelt, über einen Besuch in der Stadt oder über einen Ort, den der Game Master nennt. Mit `repeat` erneut jedes Mal, wenn sie von anderswo zurückkehrt. |
 | `meet` | Sobald eine Antwort `person` (eine Personen-ID wie `p11-3` oder `p11-e1` für eine von Hand hinzugefügte Person) mit vollem Namen genannt hat. Mit `repeat` erneut bei jeder Antwort, die die Person nennt. Nach Namen werden nur die Antworten dieser Sitzung durchsucht. |
 | `deed` | Sobald die Welt eine Tat der Gruppe aufgezeichnet hat, von der Art `deed` und, falls angegeben, an `place`. Mit `repeat` erneut bei jeder Antwort, die eine solche Tat aufzeichnet. |
-| `fight` | Wenn ein Kampf mit `outcome` endet: `victory`, `defeat` oder `flee`. Mit `fight` (einem der Kämpfe des Skripts) nur, wenn dieser Kampf so endet: der Kampf, den die letzte Antwort des Game Master durch die `fight`-Aktion der Story oder sein eigenes Auslösen begonnen hat. |
+| `fight` | Wenn ein Kampf mit `outcome` endet: `victory`, `defeat` oder `flee`. Mit `fight` (einem der Kämpfe des Skripts) nur, wenn genau dieser Kampf so endet. Es muss der Kampf sein, den die letzte Antwort des Game Master begonnen hat, entweder durch die `fight`-Aktion der Story oder indem der Game Master ein `gm`-Ereignis ausgelöst hat. |
 | `leave` | Wenn die Gruppe `place` (eine Orts-ID) und alle Orte darin verlässt: durch einen Weg, einen Besuch, einen vom Game Master genannten Ort oder das `move` der Story, in der letzten Antwort oder diesem Zug. Mit `repeat` erneut jedes Mal, wenn sie den Ort verlässt. |
 | `broke` | Wenn ein Kampf das Requisit namens `prop` zerstört hat; Groß-/Kleinschreibung spielt beim Vergleich keine Rolle. Nur ein Requisit, das auf eines der Schlachtfelder der Welt gemalt wurde, kann genannt werden. |
 | `flags` | Wenn seine Bedingungen erfüllt sind. Mit `repeat` erneut jedes Mal, wenn sie erfüllt werden, nachdem sie es nicht waren. |
@@ -190,16 +190,16 @@ Ein wiederholbares `meet`-Ereignis, dessen eigene Szene diese Person nennt, oder
 | `{ "tell": "<text>" }` | Bittet den Game Master einmalig in diesem Zug um etwas. |
 | `{ "cutscene": "<id>" }` | Spielt eine Zwischensequenz ab. |
 | `{ "show": "<flag>" }` | Zeigt ein verborgenes Quest-Ziel im Journal an. |
-| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Zeichnet eine Tat in der Welt auf; sie wird so beantwortet, wie eine eigene Tat des Game Master beantwortet würde. |
+| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Zeichnet eine Tat in der Welt auf. Sie wird genauso behandelt wie eine Tat, die der Game Master aufzeichnet. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Vergibt einen Gegenstand: einen Regelsatzgegenstand des Spiels über seine ID oder jeden anderen über seinen Namen (mit einer Beschreibung in `summary`), in die Tasche des Spielers oder zu dem in `who` genannten Gruppenmitglied. Er wird wie ein vom Game Master vergebener Gegenstand aufgenommen, also nach den Regeln des Inventars. Eine ID, die der Regelsatz des Spiels nicht anbietet, wird abgelehnt, mit Begründung in der Antwort. |
 | `{ "fight": "<fight id>" }` | Beginnt einen der Kämpfe des Skripts. Der Game Master wird gebeten, ihn einzuleiten; der folgende Kampf hat die Gegner der Story. |
-| `{ "move": "<place id>" }` | Versetzt die Gruppe wie ein Weg an einen Ort der Welt; ein dadurch ausgelöstes `arrive`-Ereignis geschieht im selben Zug. |
+| `{ "move": "<place id>" }` | Versetzt die Gruppe an einen Ort der Welt, als wäre sie dorthin gelaufen; ein dadurch ausgelöstes `arrive`-Ereignis geschieht im selben Zug. |
 | `{ "ending": "<ending id>" }` | Beendet das Spiel mit einem der Enden des Skripts: Seine Szene wird abgespielt, der Game Master schließt mit seinem Epilog, und der Spieler sieht das Ende und erhält das Angebot, die Sitzung zu beenden. Danach geschieht nichts mehr in der Story. |
 | `{ "music": "<track id>" }` oder `{ "music": null }` | Spielt einen Titel der Experience anstelle der Ortsmusik ab, bis ein anderer Titel angefordert wird oder `null` wieder die Ortsmusik übernimmt. Der Titel muss zu `music` des Kartenpakets gehören. |
 | `{ "recruit": "<person id>" }` | Nimmt einen der Begleiter der Experience mit seinem Bogen für den Regelsatz des Spiels in die Gruppe auf. Der Game Master wird gebeten, den Beitritt darzustellen. |
 | `{ "dismiss": "<person id>" }` | Entlässt einen Begleiter aus der Gruppe. |
 | `{ "season": { "place": "<place id>", "to": "winter" } }` | Hält einen Ort und alle Orte darin unabhängig vom Datum in einer Jahreszeit fest; ohne `place` die ganze Welt. `"to": null` lässt ihn zu den eigenen `seasons` des Skripts oder zur Jahreszeit des Datums zurückkehren. |
-| `{ "sheet": { "condition": "<id>", "state": "on" }` oder `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Legt jedem Gruppenmitglied einen Bogenzustand auf oder entfernt ihn (`"off"`), oder verschiebt eine Leiste auf jedem Bogen, begrenzt durch `upTo`: etwa die Kälte von Rime Edge, die keine Rast heilt, über einen Zustand, dessen Kampfzustand `cannot-heal-nonmagical` hat. Ein Auslösen durch die Engine wendet dies mit der von ihr geschriebenen Antwort an; eines durch den Game Master im Zug nach seiner Markierung. |
+| `{ "sheet": { "condition": "<id>", "state": "on" }` oder `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Legt jedem Gruppenmitglied einen Bogenzustand auf oder entfernt ihn (`"off"`), oder verschiebt eine Leiste auf jedem Bogen, begrenzt durch `upTo`: etwa die Kälte von Rime Edge, die keine Rast heilt, über einen Zustand, dessen Kampfzustand `cannot-heal-nonmagical` hat. Löst die Engine das Ereignis aus, wird die Änderung mit der von ihr geschriebenen Antwort übernommen. Löst der Game Master es aus, wird die Änderung im nächsten Zug übernommen. |
 
 Jede Aktion kann ein eigenes `if` haben: Sie wird nur ausgeführt, wenn ihre Bedingungen erfüllt sind, sobald das Ereignis sie erreicht, nachdem dessen frühere Aktionen ausgeführt wurden. So kann ein Ereignis verzweigen.
 
@@ -211,7 +211,7 @@ Jede Aktion kann ein eigenes `if` haben: Sie wird nur ausgeführt, wenn ihre Bed
 ]
 ```
 
-Welche Aktionen ausgeführt wurden, wird beim Auslösen aufgezeichnet. Deshalb kommen Szenen und Bitten eines `gm`-Ereignisses im nächsten Zug so an, wie sie beim Markieren durch den Game Master ausgeführt wurden.
+Die Engine zeichnet beim Auslösen des Ereignisses auf, welche Aktionen ausgeführt wurden. Szenen und Anfragen eines `gm`-Ereignisses kommen deshalb im nächsten Zug passend zu den Aktionen an, die beim Markieren durch den Game Master ausgeführt wurden.
 
 Ein Begleiter ist eine entsprechend markierte Person in der Personendatei des Pakets (siehe die Personen des Kartenpakets in [optionale Agent-Pakete](optional-agent-packages.md)).
 
@@ -219,7 +219,7 @@ Von den `rest`-, `travel`- und `idle`-Ereignissen, die in einem Zug geschehen k�
 
 ### Belastungen
 
-Was der Aufenthalt an einem Ort mit der Zeit mit der Gruppe macht, etwa ein Feld aus Mittagslicht, das Reisende außerhalb eines Kampfes ebenso schwächt wie die Lichtregel eines Spielfelds innerhalb eines Kampfes:
+Eine Belastung beschreibt, wie sich der Aufenthalt an einem Ort mit der Zeit auf die Gruppe auswirkt. Zum Beispiel kann ein Feld aus Mittagslicht Reisende außerhalb eines Kampfes ermüden, so wie es die Lichtregel eines Spielfelds innerhalb eines Kampfes tut:
 
 ```json
 "exposures": [
@@ -232,7 +232,7 @@ Was der Aufenthalt an einem Ort mit der Zeit mit der Gruppe macht, etwa ein Feld
 
 Maßgeblich ist die Spieluhr: Der erste Zug, in dem die Gruppe in `place` (oder darin) ist und `if` erfüllt ist, startet die Belastung. Jeder spätere Zug zählt, wie viele `hours` dort seitdem vergangen sind. Jedes Mal, wenn sie verstrichen sind, verschiebt die Engine für jedes Gruppenmitglied die `tracks` um `by` und legt ihm die Zustände aus `applies` auf. Ihre eigenen Bogenbefehle werden zusammen mit denen der Antwort angewendet, und der Game Master wird mit `tell` informiert. Das Verlassen des Ortes oder ein nicht mehr erfülltes `if` beendet die Belastung; beim nächsten Mal beginnt sie neu. Sie wird einmalig in der Antwort aufgezeichnet (`[story: exposure="<id>" ...]`).
 
-Eine Leiste kann an einer Obergrenze stoppen: `{ "track": "exhaustion", "by": 1, "upTo": 3 }` bringt sie nie über 3 und verändert eine bereits darüber liegende Leiste nie. Eine Belastung kann einen Rettungswurf verlangen, statt alle zu treffen, im selben Format wie das `save` der Lichtregel eines Kampfspielfelds:
+Für eine Leistenänderung kann eine Obergrenze gelten: `{ "track": "exhaustion", "by": 1, "upTo": 3 }` bringt sie nie über 3 und verändert eine bereits darüber liegende Leiste nie. Eine Belastung kann einen Rettungswurf verlangen, statt alle zu treffen, im selben Format wie das `save` der Lichtregel eines Kampfspielfelds:
 
 ```json
 "save": { "save": "con_save", "difficulty": 12, "against": { "conditions": ["noon_light"] } }
@@ -244,7 +244,7 @@ Mit `"sparedByShade": true` hält ein von einem beliebigen Gruppenmitglied mitge
 
 ### Held Ground
 
-Wo der Tod aufgehalten wird, wie im Tal des Showcase-Beispiels:
+Held Ground ist ein Ort, an dem der Tod aufgehalten wird, etwa das Tal in der Showcase-Experience:
 
 ```json
 "heldGround": [
@@ -255,15 +255,15 @@ Wo der Tod aufgehalten wird, wie im Tal des Showcase-Beispiels:
 ]
 ```
 
-Solange die Gruppe in `place` (oder darin; ohne Angabe in der ganzen Welt) ist und `if` erfüllt ist, wird ein dort begonnener Regelsatzkampf auf Held Ground ausgetragen: Wer keine Gesundheit mehr hat, wird stattdessen gefällt, scheidet aus dem Kampf aus, bleibt stabil und stirbt nie. Er steht später wieder auf, sofern ihn nicht etwas gefällt hat, das erntet. `condition` wird den Gefällten auferlegt, und bei jedem gefällten Charakter werden die Leisten aus `marks` verschoben (ein Owing-Mal). Der erste passende Eintrag gilt. Die Story zeichnet auf, wann die Gruppe diesen Boden betritt und verlässt (`[story: held="<id>" ...]`; beim Verlassen wird eine leere ID aufgezeichnet), und informiert jedes Mal den Game Master (mit `tell`); in jedem Zug, in dem er gilt, wird der Game Master an seine Bedeutung erinnert.
+Solange die Gruppe in `place` (oder darin; ohne Angabe in der ganzen Welt) ist und `if` erfüllt ist, wird ein dort begonnener Regelsatzkampf auf Held Ground ausgetragen: Wer auf null Gesundheit fällt, wird stattdessen gefällt. Ein gefällter Charakter scheidet aus dem Kampf aus, bleibt stabil und liegt nie im Sterben. Er steht später wieder auf, sofern ihn nicht etwas gefällt hat, das Gefällte erntet. `condition` wird den Gefällten auferlegt, und bei jedem gefällten Charakter werden die Leisten aus `marks` verschoben (ein Owing-Mal). Der erste passende Eintrag gilt. Die Story zeichnet auf, wann die Gruppe diesen Boden betritt und verlässt (`[story: held="<id>" ...]`; beim Verlassen wird eine leere ID aufgezeichnet), und informiert jedes Mal den Game Master (mit `tell`); in jedem Zug, in dem er gilt, wird der Game Master an seine Bedeutung erinnert.
 
-Held Ground kann aufgegeben werden: im Showcase-Beispiel, wenn das Jahr sich wendet. Sein `release` sagt, was dann fällig wird:
+Held Ground kann enden, etwa zum Jahreswechsel im Showcase-Beispiel. Sein `release` legt fest, was dann geschieht:
 
 ```json
 "release": { "felled": "die", "owing": { "track": "owing", "bonus": { "flag": "hymn_bonus" } } }
 ```
 
-`felled` bestimmt, was mit den Gefällten geschieht: Sie sterben (`"die"`, der Standard) oder gehen zu Boden und beginnen nach der eigenen Regel des Regelsatzes zu sterben (`"down"`). Durch `owing` würfelt jedes Gruppenmitglied für jedes Mal auf `track` einen Todesrettungswurf des Regelsatzes (ohne Angabe die erste von Held Ground markierte Leiste), jeweils mit `bonus` (einer Zahl oder einem beim Loslassen gelesenen Zahlen-Flag), bis die Male aufgebraucht sind oder das Ergebnis feststeht. Die Male werden verbraucht, und drei Fehlschläge bedeuten den Tod. In einem noch laufenden Regelsatzkampf darauf lässt der Boden in dem Schritt los, der ihn verändert: die Benutzung eines Gegenstands, die die von seinem `if` gelesene Story-Zahl ausgibt, oder ein zerstörtes Requisit, auf das ein `broke`-Ereignis reagiert, sowie die dadurch ausgelösten Flag-Ereignisse. Gefällte und Owing werden in dieser Runde durch die eigene Freigabe des Kampfes abgewickelt. Außerhalb eines Kampfes würfelt der Story-Zug, der die Freigabe aufzeichnet, das Owing jedes Mitglieds anhand seines eigenen Bogens aus und teilt dem Game Master mit, wer gelebt hat und wer gestorben ist. Ein darauf unvollendet gebliebener Kampf lässt beim nächsten Schritt los. Was ein Kampf bereits freigegeben hat, wird nie zweimal ausgewürfelt.
+`felled` bestimmt, was mit den Gefällten geschieht: Sie sterben (`"die"`, der Standard) oder gehen zu Boden und beginnen nach der eigenen Regel des Regelsatzes zu sterben (`"down"`). Durch `owing` würfelt jedes Gruppenmitglied für jedes Mal auf `track` einen Todesrettungswurf des Regelsatzes (ohne Angabe die erste von Held Ground markierte Leiste), jeweils mit `bonus` (einer Zahl oder einem beim Ende von Held Ground gelesenen Zahlen-Flag), bis die Male aufgebraucht sind oder das Ergebnis feststeht. Die Male werden verbraucht, und drei Fehlschläge bedeuten den Tod. Läuft dort noch ein Regelsatzkampf, endet Held Ground in dem Kampfschritt, der die Änderung verursacht: etwa beim Benutzen eines Gegenstands, das die von seinem `if` gelesene Story-Zahl verbraucht, oder beim Zerstören eines Requisits, auf das ein `broke`-Ereignis reagiert, einschließlich aller dadurch ausgelösten `flags`-Ereignisse. Was mit den Gefällten und dem Owing geschieht, wird in dieser Runde nach den eigenen Regeln des Kampfes für das Ende von Held Ground ermittelt. Außerhalb eines Kampfes würfelt der Story-Zug, der das Ende aufzeichnet, das Owing jedes Mitglieds anhand seines eigenen Bogens aus und teilt dem Game Master mit, wer überlebt hat und wer gestorben ist. In einem dort unvollendet gebliebenen Kampf endet Held Ground beim nächsten Schritt. Male, die ein Kampf bereits ausgewertet hat, werden nie erneut ausgewürfelt.
 
 <a id="seasons"></a>
 
@@ -275,13 +275,13 @@ Die Jahreszeiten einer Welt folgen ihrem Kalender, jeweils 90 Tage lang. Eine St
 "seasons": [{ "place": "p3", "season": "autumn" }, { "season": "summer" }]
 ```
 
-Jeder Eintrag hält einen Ort und alle Orte darin fest; einer ohne `place` die ganze Welt. Der innerste festgehaltene Ort entscheidet: In einem im Winter festgehaltenen Dorf innerhalb einer im Herbst festgehaltenen Region ist Winter. Die Aktion `season` verändert eine Festlegung während des Spiels oder hebt sie auf. Eine mit `over` für alles darin geltende Festlegung ist die Ausnahme: Sie hat Vorrang vor jeder Jahreszeit dort, sowohl den eigenen des Skripts als auch jeder anderen Festlegung (die äußerste solche Festlegung zuerst). So wendet `{ "season": { "to": "spring", "over": true } }` die ganze Welt auf einmal. Wo die Jahreszeit am Aufenthaltsort der Gruppe festgehalten ist, erfährt der Game Master die Jahreszeit und dass sie festgehalten ist; das Wetter wird dafür erzeugt. Die Oberwelt zeichnet jede Zelle in der Jahreszeit des nächstgelegenen Ortes (mit den `<id>@<season>`-Tiles eines Tile-Packs), eine Stadt in ihrer eigenen.
+Jeder Eintrag legt die Jahreszeit eines Ortes und aller darin liegenden Orte fest; ein Eintrag ohne `place` gilt für die ganze Welt. Der am engsten umschließende Eintrag hat Vorrang: In einem auf Winter gesetzten Dorf innerhalb einer auf Herbst gesetzten Region ist Winter. Die Aktion `season` verändert eine solche Festlegung während des Spiels oder hebt sie auf. Eine mit `over` für alles darin geltende Festlegung ist die Ausnahme: Sie überschreibt jede Jahreszeit dort, einschließlich der eigenen des Skripts und jeder anderen Festlegung (bei mehreren `over`-Festlegungen hat die äußerste Vorrang). So stellt `{ "season": { "to": "spring", "over": true } }` die ganze Welt auf einmal um. Ist die Jahreszeit am Aufenthaltsort der Gruppe festgelegt, erfährt der Game Master die Jahreszeit und dass sie festgelegt ist; das Wetter wird passend dazu erzeugt. Die Oberwelt zeichnet jede Zelle in der Jahreszeit des nächstgelegenen Ortes (mit den `<id>@<season>`-Tiles eines Tile-Packs), eine Stadt in ihrer eigenen.
 
 Auch ein von Hand gemaltes Schlachtfeld der Welt kann mit Jahreszeiten bemalt werden: eine `seasons`-Zeile pro Tile-Zeile, ein Buchstabe oder `.` pro Tile, mit `seasonKeys` für die Buchstaben (`{ "a": "autumn", "w": "winter" }`). Ein bei `.` belassenes Tile hat die Jahreszeit des Kampf-Ortes. Die Tiles eines Kampfes beginnen damit, und seine Kartenereignisse pro Runde können sie ändern, etwa als sich ausbreitender Frostring oder als darüber hinwegziehende Frühlingslinie.
 
 ### Kämpfe
 
-Ein von der Story festgelegter Kampf: gegen wen gekämpft wird und wo, wenn in der Welt ein Spielfeld dafür gemalt ist.
+Ein Story-Kampf legt fest, gegen wen die Gruppe kämpft und wo, sofern in der Welt ein Spielfeld dafür gemalt wurde.
 
 ```json
 {
@@ -298,7 +298,7 @@ Ein von der Story festgelegter Kampf: gegen wen gekämpft wird und wo, wenn in d
 
 Jede Kreatur ist eine Bestiariumskreatur des Spielregelsatzes, über ihre ID (`catalog/entry`) oder ihren Namen, in der Anzahl `count` (bei mehreren nummeriert) und, falls angegeben, im Kampf mit `name` benannt. `battlefield` ist ein von Hand in der Welt gemaltes Spielfeld (`b<n>`), auf dem unabhängig vom Startort gekämpft wird; ohne Angabe findet der Kampf wie jeder andere dort statt, wo er beginnt. `note` erklärt dem Game Master, wie er zustande kommt. Eine ID, die der Regelsatz des Spiels nicht hat, wird abgelehnt: Diese Kreaturen werden aus dem Kampf weggelassen und die Ablehnung protokolliert. Ein Kampf ohne verbleibende Kreaturen beginnt trotzdem wie von der Story festgelegt auf seinem Schlachtfeld, aber der Game Master wählt seine Gegner.
 
-Ein Kampf kann für Gruppen anderer Größen eingerichtet werden. Die Gruppe umfasst den Spielercharakter und alle mitreisenden Begleiter außer einem mit `noncombatant` markierten Begleiter.
+Ein Kampf kann Varianten für unterschiedliche Gruppengrößen haben. Die Gruppe umfasst den Spielercharakter und alle mitreisenden Begleiter außer einem mit `noncombatant` markierten Begleiter.
 
 ```json
 "variants": [
@@ -308,7 +308,7 @@ Ein Kampf kann für Gruppen anderer Größen eingerichtet werden. Die Gruppe umf
 ]
 ```
 
-Gekämpft wird gegen die Variante, deren `party` auf die Gruppengröße zutrifft, mit ihren eigenen Kreaturen und, falls angegeben, ihrem eigenen `battlefield` und ihrer eigenen `note` (sonst denen des Kampfes). Eine Gruppe, auf die keine Variante zutrifft, kämpft gegen den unveränderten Kampf. Auf keine Größe dürfen zwei Varianten zutreffen.
+Gekämpft wird gegen die Variante, deren `party` auf die Gruppengröße zutrifft, mit ihren eigenen Kreaturen und, falls angegeben, ihrem eigenen `battlefield` und ihrer eigenen `note` (sonst denen des Kampfes). Deckt keine Variante die Gruppengröße ab, wird der Kampf wie angegeben verwendet. Zwei Varianten dürfen nicht dieselbe Gruppengröße abdecken.
 
 Ein Kreatureneintrag eines Kampfes oder einer Variante kann die Kreatur für diesen Kampf mit `adjust` anpassen. So skaliert ein Boss mit der Gruppe, ohne eine eigene Kreatur zu brauchen: `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` gibt ihr diese Legendary Resistance (0 entfernt sie) und diese Gesundheit (eine feste Zahl anstelle der gesamten Gesundheitsangabe ihres Werteblocks samt Würfeln). Der Game Master erfährt dies neben der Kreatur. Das `calls` einer Anpassung ändert, wen die Aktionen der Kreatur herbeirufen: `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, über ID oder Namen der Aktion, für eine herbeirufende Aktion. Ihre `levels` ändern diese Werte ab einer Gruppenstufe aufwärts, jeder Eintrag aufbauend auf dem vorherigen: `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. Die Gruppenstufe ist die höchste erreichte Stufe eines ihrer Mitglieder, gelesen aus den Stufenfeldern, die die Begleiterbögen der Experience für den Spielregelsatz nennen. Ohne solche Felder wird `levels` nicht gelesen. Ein `party` benennt Größen bis 32; ein Bereich ohne `max` (`{ "min": 7 }`, Capability API 1.360) gilt für jede Gruppe ab seinem `min`, egal wie groß. Der Game Master erfährt bei Kampfbeginn und erneut nach der Zusammenfassung, für welche Gruppengröße der Kampf eingerichtet wurde.
 
@@ -318,7 +318,7 @@ Ein Kreatureneintrag eines Kampfes oder einer Variante kann die Kreatur für die
 { "id": "kept", "title": "The Year Kept", "cutscene": "bells", "epilogue": "The valley stays held." }
 ```
 
-`cutscene` ist eine der Szenen des Skripts, die zu Beginn des Endes abgespielt wird; `epilogue` ist das, womit der Game Master das Spiel abschließt und was der Spieler liest, wenn das Ende angezeigt wird.
+`cutscene` ist eine der Szenen des Skripts, die zu Beginn des Endes abgespielt wird; `epilogue` ist der Text, mit dem der Game Master das Spiel abschließt und was der Spieler liest, wenn das Ende angezeigt wird.
 
 ### Zwischensequenzen
 
@@ -373,14 +373,14 @@ Einmal pro Zug, bevor der Game Master antwortet, liest die Engine, was die Story
 
 ### Die Tags des Game Master
 
-In jedem Zug erfährt der Game Master die Werte der Story (die vor dem Spieler verborgen sind) und die geltenden Anweisungen. Vom Rest des Skripts erfährt er nur, was das Skript ihm überlässt: die `gm`-Ereignisse (mit ihrer `note` und allen `beats`, die er mit ihnen erzählen soll) und die `gm`-Flags, außerdem, welche dieser Ereignisse er gerade nicht markieren kann (weil sie erledigt sind oder ihre Bedingungen sie zurückhalten). Er markiert sie in seiner Antwort:
+In jedem Zug erfährt der Game Master die Werte der Story (die vor dem Spieler verborgen sind) und die geltenden Anweisungen. Vom Rest des Skripts erfährt er nur, die für ihn bestimmten Teile: die `gm`-Ereignisse (mit ihrer `note` und allen `beats`, die er mit ihnen erzählen soll) und die `gm`-Flags, außerdem, welche dieser Ereignisse er gerade nicht markieren kann (weil sie erledigt sind oder ihre Bedingungen sie zurückhalten). Er markiert sie in seiner Antwort:
 
 - `[story: event="<id>"]` löst ein `gm`-Ereignis aus, dessen Bedingungen erfüllt sind (einmal, sofern es sich nicht wiederholt).
 - `[story: flag="<id>" value="<value>"]` oder bei einem Zahlen-Flag `add="<number>"` setzt ein `gm`-Flag.
 
 Gaben, Kampf und Bewegung eines `gm`-Ereignisses werden mit seinem Tag in die Antwort aufgenommen; seine Endszene und sein Epilog kommen am Anfang der nächsten Antwort.
 
-Die Engine beantwortet jedes Tag an Ort und Stelle, ein Ereignis höchstens einmal pro Zug, und lehnt alles andere mit Begründung ab. In einem Spiel ohne Story wird jedes Story-Tag abgelehnt. Was der Game Master auslöst, wirkt sofort (die Flags und Taten des Ereignisses); dessen Szenen und Bitten kommen am Anfang der nächsten Antwort, ausgenommen seine `beats` (die der Game Master ja zusammen mit dem Moment erzählen sollte). Schreib die `pages` eines `gm`-Ereignisses als das, was auf den Moment folgt, denn den Moment selbst hat der Game Master bereits erzählt.
+Die Engine beantwortet jedes Tag an Ort und Stelle, ein Ereignis höchstens einmal pro Zug, und lehnt alles andere mit Begründung ab. In einem Spiel ohne Story wird jedes Story-Tag abgelehnt. Löst der Game Master ein Ereignis aus, werden dessen Flag-Änderungen und Taten sofort wirksam. Seine Szenen und Anfragen kommen am Anfang der nächsten Antwort, ausgenommen seine `beats`, die der Game Master zusammen mit dem Moment erzählen sollte. Schreib die `pages` eines `gm`-Ereignisses als das, was auf den Moment folgt, denn den Moment selbst hat der Game Master bereits erzählt.
 
 <a id="try-a-story"></a>
 

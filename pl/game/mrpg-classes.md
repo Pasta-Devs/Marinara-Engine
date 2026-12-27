@@ -26,15 +26,15 @@ Przebieg walki z klasami MRPG opisuje część [Walki w grze MRPG](combat.md#bat
 | Drzewko | Szereg | Styl walki | Siostrzane drzewko dla tych temperamentów |
 | --- | --- | --- | --- |
 | **Blade** | Przedni | Wojownicy posługujący się bronią, którzy stają z wrogiem twarzą w twarz. | Reckless |
-| **Guard** | Przedni | Obrońcy z tarczami, którzy przyjmują ciosy wymierzone w sojuszników i zmuszają wroga, żeby skupił się na nich. | Protective, Honourable |
+| **Guard** | Przedni | Obrońcy z tarczami, którzy przyjmują ciosy wymierzone w sojuszników i zmuszają wroga do atakowania ich. | Protective, Honourable |
 | **Scout** | Przedni | Szybcy oportuniści, którzy uderzają, unikają ciosów i kradną. | Opportunistic, Cowardly |
 | **Marksman** | Tylny | Łucznicy, którzy zmieniają amunicję, żeby dopasować ją do celu. | Patient, Cautious |
 | **Channeler** | Tylny | Magowie ognia, lodu, błyskawic, wiatru, drewna, ziemi, wody i metalu. | Arrogant, Methodical |
 | **Hexer** | Tylny | Miotający klątwy, którzy osłabiają przeciwników i wysysają ich HP. | Cruel |
-| **Mender** | Tylny | Uzdrowiciele, którzy utrzymują drużynę na nogach i leczą jej dolegliwości. | Supportive |
+| **Mender** | Tylny | Uzdrowiciele, którzy utrzymują drużynę przy życiu i usuwają negatywne stany. | Supportive |
 | **Herald** | Tylny | Dowódcy, którzy wydają rozkazy i śpiewają pieśni wzmacniające drużynę. | Coordinated, Disciplined |
 
-Najlepiej radzi sobie drużyna z mieszanką drzewek. Trafienia wręcz w tylny szereg zadają połowę obrażeń, więc drzewka tylnego szeregu polegają na przednim szeregu, który utrzymuje linię (zobacz [Szeregi](combat.md#rows)).
+Najlepiej radzi sobie drużyna z mieszanką drzewek. Trafienia wręcz w tylny szereg zadają połowę obrażeń, więc postacie z drzewek tylnego szeregu polegają na ochronie postaci z przedniego szeregu (zobacz [Szeregi](combat.md#rows)).
 
 <a id="classes-in-each-tree"></a>
 
@@ -59,13 +59,13 @@ Zakładka **Classes** (klasy) arkusza postaci opisuje każdą klasę i wymienia 
 
 ## Wybieranie drzewek postaci
 
-**Główne drzewko.** Wybierz je przed grą w części **Game Mode** sekcji **Game stats** (statystyki gry) na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Po pozostawieniu opcji **Auto** drzewko jest odczytywane z opisu postaci, a w grze również z jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
+**Główne drzewko.** Wybierz je przed grą w części **Game Mode** sekcji **Game stats** (statystyki gry) na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Jeśli pozostawisz opcję **Auto**, Marinara wybiera drzewko na podstawie opisu postaci, a w grze również jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
 
-**Mocne i słabe statystyki.** Ta sama sekcja karty pozwala wybrać maksymalnie dwie statystyki, w których postać jest **Strong in** (mocna), i jedną, w której jest **Weak in** (słaba). Każda gra od nowa losuje ukryty rozwój każdej postaci, a te wybory wpływają na rzut. Nie ustawiają żadnych liczb.
+**Mocne i słabe statystyki.** Ta sama sekcja karty pozwala wybrać maksymalnie dwie statystyki, w których postać jest **Strong in** (mocna), i jedną, w której jest **Weak in** (słaba). Każda gra od nowa losuje ukryte tempo rozwoju każdej postaci. Te wybory zwiększają lub zmniejszają szanse rozwoju wybranych statystyk podczas losowania. Nie ustawiają wartości statystyk.
 
-**Siostrzane drzewko.** Gdy gra tworzy kartę postaci do gry, Game Master odczytuje jej temperament z pól Description i personality: sposób, w jaki podchodzi do walki. Ten temperament otwiera siostrzane drzewko z powyższej tabeli. Jeśli zależy ci na konkretnym siostrzanym drzewku, napisz pole Description z myślą o odpowiednim temperamencie. Arkusz pokazuje temperament obok siostrzanego drzewka, na przykład "from Cautious". Fabuła może później zmienić temperament postaci, ale jej siostrzane drzewko pozostaje takie jak na początku.
+**Siostrzane drzewko.** Gdy gra tworzy kartę postaci do gry, mistrz gry ocenia jej temperament (sposób zachowania w walce) na podstawie opisu i osobowości. Ten temperament otwiera siostrzane drzewko z powyższej tabeli. Jeśli zależy ci na konkretnym siostrzanym drzewku, napisz pole Description z myślą o odpowiednim temperamencie. Arkusz pokazuje temperament obok siostrzanego drzewka, na przykład "from Cautious". Fabuła może później zmienić temperament postaci, ale jej siostrzane drzewko pozostaje takie jak na początku.
 
-Postać, której temperament otwiera jej własne główne drzewko, na przykład Reckless Blade, jest **Pure**: szkoli się tylko w jednym drzewku i uzyskuje dostęp do jego ścieżki przeznaczonej wyłącznie dla Pure.
+Postać, której temperament otwiera jej własne główne drzewko, na przykład Reckless Blade, jest **Pure**: szkoli się tylko w jednym drzewku i może korzystać z klas tego drzewka przeznaczonych wyłącznie dla Pure.
 
 <a id="what-the-stats-mean"></a>
 
@@ -73,7 +73,7 @@ Postać, której temperament otwiera jej własne główne drzewko, na przykład 
 
 | Statystyka | Działanie |
 | --- | --- |
-| **HP** | Zdrowie. Postać, której HP spadnie do 0, pada. Pasek HP w walce jest większy od statystyki i rośnie wraz z poziomem. |
+| **HP** | Zdrowie. Postać, której HP spadnie do 0, zostaje powalona. Pasek HP w walce jest większy od statystyki i rośnie wraz z poziomem. |
 | **Strength** (Str) | Obrażenia zadawane bronią. Zwiększa też Stamina. |
 | **Magic** (Mag) | Obrażenia zaklęć, kosturów, różdżek i magicznych katalizatorów oraz moc leczenia. Ustala też MP. |
 | **Skill** (Skl) | Celność i trafienia krytyczne. |
@@ -93,13 +93,13 @@ Te same statystyki są używane w testach umiejętności poza walką. Zobacz [Te
 
 ## Poziomy i doświadczenie
 
-**Doświadczenie.** Wygrana walka daje doświadczenie za każdego pokonanego przeciwnika, w tym takiego, który się poddał albo uciekł. Połowa jest dzielona równo między wszystkich uczestników walki, a druga połowa według wkładu każdej postaci: obrażeń, leczenia i wsparcia. Przeciwnicy poniżej poziomu postaci dają mniej doświadczenia, a powyżej jej poziomu więcej. Postać poniżej średniego poziomu drużyny dostaje dodatkowo połowę tej wartości. Przegrana walka lub ucieczka nie daje nic, podobnie jak [walka Narrated](combat.md#narrated-battles).
+**Doświadczenie.** Gdy drużyna wygrywa walkę, otrzymuje doświadczenie za każdego pokonanego przeciwnika, w tym takiego, który się poddał albo uciekł. Połowa jest dzielona równo między wszystkich uczestników walki, a druga połowa według wkładu każdej postaci: obrażeń, leczenia i wsparcia. Przeciwnicy poniżej poziomu postaci dają mniej doświadczenia, a powyżej jej poziomu więcej. Postać poniżej średniego poziomu drużyny dostaje o 50% więcej doświadczenia. Nie otrzymujesz doświadczenia za przegraną walkę ani za walkę, z której uciekniesz, podobnie jak za [walkę Narrated](combat.md#narrated-battles).
 
-**Poziom postaci.** Każde 100 punktów doświadczenia daje poziom, maksymalnie do 30. Panel końcowy ekranu walki **What the party gained** (co zdobyła drużyna) pokazuje doświadczenie, każdy zdobyty poziom i statystyki, które wzrosły.
+**Poziom postaci.** Postać zdobywa jeden poziom za każde 100 punktów doświadczenia, maksymalnie do poziomu 30. Panel końcowy ekranu walki **What the party gained** (co zdobyła drużyna) pokazuje doświadczenie, każdy zdobyty poziom i statystyki, które wzrosły.
 
-**Poziom klasy.** Aktywna klasa dostaje tyle samo doświadczenia na poczet własnego poziomu klasy. Klasa trenowana poniżej połowy poziomu postaci dostaje podwójne doświadczenie, dzięki czemu klasa podjęta później nadrabia zaległości. Statystyki postaci wynikają z aktywnej klasy na jej poziomie klasy: na każdym poziomie klasy losowany jest wzrost każdej statystyki zgodnie z rozwojem klasy i ukrytymi predyspozycjami postaci, a za każdym razem rosną co najmniej dwie statystyki.
+**Poziom klasy.** Aktywna klasa dostaje tyle samo doświadczenia na poczet własnego poziomu klasy. Klasa trenowana poniżej połowy poziomu postaci dostaje podwójne doświadczenie, dzięki czemu klasa, w której zaczniesz szkolić postać później, może nadrobić zaległości. Statystyki postaci wynikają z aktywnej klasy na jej poziomie klasy: na każdym poziomie klasy losowany jest wzrost każdej statystyki zgodnie z rozwojem klasy i ukrytymi predyspozycjami postaci, a za każdym razem rosną co najmniej dwie statystyki.
 
-Oznacza to, że nowo podjęta klasa zaczyna z możliwościami poziomu 1. Przełącz się na świeżą klasę między walkami, na które możesz sobie z nią pozwolić, a gdy potrzebujesz wypracowanej siły, wróć do poprzedniej.
+Oznacza to, że po przejściu do nowej klasy postać ma statystyki postaci na poziomie 1 w tej klasie. Rozwijaj nową klasę, gdy walki są wystarczająco łatwe, i wracaj do silniejszej klasy, gdy jej potrzebujesz.
 
 **Awans klasy.** Gdy klasa osiąga poziom klasy 10, otwierają się jej klasy zaawansowane; na poziomie klasy 20 otwiera się klasa mistrzowska. Panel końcowy pokazuje **A promotion is open** (dostępny awans klasy). Awansuj na zakładce **Classes**, wybierając **Promote to** (awansuj do) i nazwę klasy. Klasa po awansie zaczyna na poziomie klasy swojego poprzednika, dostaje jednorazową premię do statystyk i wypełnia wolne miejsca na przeniesione umiejętności aktywnymi umiejętnościami klas, z których powstała.
 
@@ -109,7 +109,7 @@ Tempo rozwoju jest ukryte. Po włączeniu opcji **Debug** (debugowanie) zakładk
 
 ## Zmienianie klas i przenoszenie umiejętności
 
-Klasy zmienia się poza walką, na zakładce **Classes**. Wybierz klasę, żeby zobaczyć jej umiejętności i to, co postać straci po zmianie, a następnie wybierz **Take up** (podejmij), jeśli postać jeszcze nie szkoliła się w tej klasie, albo **Switch to** (przełącz na), jeśli szkoliła się w niej wcześniej i zachowała osiągnięty poziom klasy.
+Klasy zmienia się poza walką, na zakładce **Classes**. Wybierz klasę, żeby zobaczyć jej umiejętności oraz umiejętności, które postać straci po zmianie, a następnie wybierz **Take up** (podejmij), jeśli postać jeszcze nie szkoliła się w tej klasie, albo **Switch to** (przełącz na), jeśli szkoliła się w niej wcześniej i zachowała osiągnięty poziom klasy.
 
 Postać korzysta tylko z umiejętności swojej aktywnej klasy oraz maksymalnie czterech umiejętności **przeniesionych** z innych klas, w których się szkoliła. Wybierz je na zakładce **Skills** w sekcji **Carry from other classes** (przenieś z innych klas). Przeniesiona umiejętność korzysta z własnych statystyk postaci. Niektóre umiejętności należą do całego drzewka, na przykład Cover klasy Guard, i każda klasa z tego drzewka zachowuje je bez zajmowania miejsca. Gdy zmiana klasy usunęłaby używaną umiejętność, arkusz najpierw ostrzega, aby można ją było przenieść.
 
@@ -119,16 +119,16 @@ Postać korzysta tylko z umiejętności swojej aktywnej klasy oraz maksymalnie c
 
 Otwórz arkusz członka drużyny z panelu **Character Profiles**. Ma cztery zakładki:
 
-- **Status** (stan): poziom, doświadczenie, aktywna klasa, statystyki z uwzględnieniem wyposażenia oraz HP, MP i Stamina na początku walki. Pole **Row** (szereg) ustala, czy postać stoi w przednim, czy tylnym szeregu w walkach Turn-Based. Każda klasa ma ustawienie domyślne.
+- **Status** (stan): poziom, doświadczenie, aktywna klasa, statystyki z uwzględnieniem premii z wyposażenia oraz HP, MP i Stamina na początku walki. Pole **Row** (szereg) ustala, czy postać stoi w przednim, czy tylnym szeregu w walkach Turn-Based. Każda klasa ma ustawienie domyślne.
 - **Classes**: dwa drzewka i wszystkie ich klasy wraz z informacją o tym, co jest odblokowane, czego wymaga każda klasa i jak przebiegają awanse klas.
 - **Skills**: umiejętności aktywnej klasy i umiejętności przeniesione wraz z ich kosztami.
 - **Gear** (wyposażenie): miejsce na **Weapon** (broń), **Armour** (pancerz) i dwa **Accessory** (akcesoria), wypełniane tym, co niesie drużyna i czego może używać klasa. Każdy przedmiot pokazuje swoje statystyki przed założeniem. Postać z pustym miejscem na broń albo pancerz walczy standardowym przedmiotem swojej klasy odpowiednim dla poziomu.
 
 Broń decyduje o statystykach ataku: kostur, różdżka albo magiczny katalizator uderza z Magic przeciwko Resistance, a każda inna broń ze Strength przeciwko Defense.
 
-**Oswojeni towarzysze.** Tracker może oswoić w walce osłabioną dziką bestię. Trafia ona do jego towarzyszy widocznych na zakładce **Status**, których może być maksymalnie osiem. Aktywny towarzysz podnosi statystykę, w której jest najlepszy, gdy aktywna jest klasa Tracker albo Huntsmaster; premia jest większa dla bestii na wyższym poziomie i bestii elite. Gdy stajnia jest pełna, wypuść jedną bestię, żeby zatrzymać nową. Towarzyszy zmienia się poza walką.
+**Oswojeni towarzysze.** Tracker może oswoić w walce osłabioną dziką bestię. Trafia ona do jego towarzyszy widocznych na zakładce **Status**, których może być maksymalnie osiem. Gdy aktywna jest klasa Tracker albo Huntsmaster, aktywny towarzysz podnosi tę statystykę postaci, która odpowiada jego najsilniejszej statystyce. Bestie na wyższym poziomie i bestie elitarne dają większą premię. Jeśli masz już ośmiu towarzyszy, wypuść jednego, żeby zatrzymać nowego. Aktywnego towarzysza możesz zmienić poza walką.
 
-**Trwała śmierć.** Gdy opcja **Permadeath** (trwała śmierć; opcja konfiguracji w kroku **World** kreatora, domyślnie wyłączona) jest włączona, członek drużyny, który padnie w walce i nie zostanie uratowany przed jej końcem, przepada na zawsze. Gdy jest wyłączona, polegli wstają po walce.
+**Trwała śmierć.** Gdy opcja **Permadeath** (trwała śmierć; opcja konfiguracji w kroku **World** kreatora, domyślnie wyłączona) jest włączona, członek drużyny, który padnie w walce i nie zostanie uratowany przed jej końcem, umiera na stałe. Gdy jest wyłączona, powaleni członkowie drużyny wstają po walce.
 
 <a id="skill-checks"></a>
 
@@ -140,7 +140,7 @@ Testy poza walką korzystają ze statystyk MRPG postaci, które daje jej aktywna
 
 ## Nowi członkowie drużyny i gry współdzielone
 
-**Osoba dołączająca do trwającej gry.** Towarzysz, który dołącza po rozpoczęciu gry, wchodzi do niej na poziomie nadanym przez Game Master. Większość zaczyna na niskim poziomie, ale doświadczony wojownik może zacząć blisko poziomu drużyny. Game Master może też dać mu szybszy rozwój niektórych statystyk, jeśli ma surowy talent i szybko nadrobi zaległości, albo lepsze statystyki początkowe, jeśli już wiele potrafi. Nowa osoba, o której Game Master nic nie powie, zaczyna na poziomie 1.
+**Osoba dołączająca do trwającej gry.** Towarzysz, który dołącza po rozpoczęciu gry, wchodzi do niej na poziomie nadanym przez Game Master. Większość zaczyna na niskim poziomie, ale doświadczony wojownik może zacząć blisko poziomu drużyny. Mistrz gry może też przyznać utalentowanemu nowemu członkowi drużyny szybszy rozwój niektórych statystyk, żeby nadrobił zaległości, albo dać lepsze statystyki początkowe komuś, kto już wiele potrafi. Jeśli mistrz gry nie ustali poziomu, nowy członek drużyny zaczyna na poziomie 1.
 
 **Goście w grze współdzielonej.** Gry współdzielone są wyłączone, dopóki właściciel serwera nie włączy trybu wieloosobowego. Zobacz [Tryb wieloosobowy](../settings/multiplayer.md). Każdy gość tworzy własną postać, gdy dołącza do pokoju: nadaje jej nazwę, opisuje ją, podaje **koncepcję postaci** dla mistrza gry oraz dokonuje tych samych wyborów w sekcji **Game Mode** co na karcie (drzewko początkowe, mocne statystyki i słaba statystyka). Wybranie jednej ze swoich person uzupełnia te pola jej danymi. W koncepcji powiedz mistrzowi gry, kim jest twoja postać i jak ma wejść do historii. Game Master wpisuje postać w historię i wybiera jej siostrzane drzewko.
 
@@ -154,18 +154,18 @@ Testy umiejętności każdego gracza korzystają ze statystyk jego własnej post
 
 ## Przenoszenie gry Legacy do MRPG
 
-Gra Legacy zachowuje swoje arkusze Legacy tak długo, jak chcesz. Aby ją przenieść, otwórz **Journal** (dziennik), a na zakładce **Timeline** (Oś czasu) znajdź kartę **MRPG classes** (klasy MRPG). Wybierz **Upgrade** (ulepszenie).
+Gra Legacy zachowuje swoje arkusze Legacy tak długo, jak chcesz. Aby przenieść grę do klas MRPG, otwórz **Journal** (dziennik), a na zakładce **Timeline** (Oś czasu) znajdź kartę **MRPG classes** (klasy MRPG). Wybierz **Upgrade** (ulepszenie).
 
 Dla każdego członka drużyny karta pokazuje:
 
 - **Class** (klasa). Drzewko początkowe, uzupełnione na podstawie wyboru na karcie z biblioteki albo, jeśli go nie ma, klasy Legacy. Możesz je zmienić.
 - **Sister tree** (siostrzane drzewko). Drzewko otwierane przez temperament postaci. Postać, która nie ma jeszcze temperamentu, podczas ulepszania otrzymuje temperament odczytany ze swojego opisu.
-- **Gear** (wyposażenie). Każda broń i część pancerza Legacy noszona przez postać oraz element MRPG, w który się zmieni. Wyczyść pole wyboru, aby pozostawić dany element bez zmian.
+- **Gear** (wyposażenie). Każda broń i część pancerza Legacy noszona przez postać oraz element MRPG, w który się zmieni. Odznacz pole wyboru danego przedmiotu, żeby pozostawić go bez zmian.
 
 Po potwierdzeniu przyciskiem **Upgrade the party** (ulepszenie drużyny):
 
 - Każdy członek drużyny zaczyna na poziomie 10, czyli najwyższym poziomie swojej klasy początkowej, ze statystykami z każdego poziomu wylosowanymi tak jak przy zdobywaniu poziomu. Pierwszy awans klasy jest od razu dostępny.
-- Klasa na jego karcie zmienia się w klasę MRPG. Klasa i zdolności Legacy trafiają do notatki **Before the upgrade** (przed ulepszeniem) na karcie, dzięki czemu fabuła nadal je zna. Statystyki Legacy także pozostają na karcie, ale testy i walki już z nich nie korzystają.
+- Klasa na jego karcie zmienia się w klasę MRPG. Klasa i zdolności Legacy trafiają do notatki **Before the upgrade** (przed ulepszeniem) na karcie, dzięki czemu nadal można ich używać w fabule. Statystyki Legacy także pozostają na karcie, ale testy i walki już z nich nie korzystają.
 - Każda zaakceptowana broń lub część pancerza zmienia się w swój odpowiednik MRPG i zachowuje nazwę, a postać zakłada ją, jeśli pozwala na to jej klasa.
 
 > **Ostrzeżenie:** Ulepszenie jest jednokierunkowe. Gra przeniesiona do klas MRPG nie może wrócić do arkuszy Legacy.

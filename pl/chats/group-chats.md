@@ -31,7 +31,7 @@ Otwórz **Chat Settings** (ustawienia czatu) i znajdź sekcję **Characters**. N
 | Zmiana kolejności | Przeciągnij uchwyt z podpowiedzią **Drag to reorder**. Przy kolejności **Sequential** postacie odpowiadają w tej kolejności. |
 | Czasowe wyłączenie | Kliknij oko z podpowiedzią **Disable in chat**. Kliknij ponownie, aby włączyć postać (podpowiedź **Enable in chat**). |
 
-Wyłączona postać zostaje na liście, ale nie bierze udziału w żadnej odpowiedzi. Jej karta nie trafia do modelu i nie da się jej wybrać jako mówiącej. Jeśli wyłączysz wszystkie postacie, Marinara traktuje je wszystkie jako aktywne, więc odpowiedź nigdy nie jest pusta. Ten stan zapisuje się osobno dla każdego czatu i niczego nie zmienia gdzie indziej. W grupie Roleplay w trybie Merged może go ustawiać za ciebie [Automate active characters](#automate-active-characters-merged-only).
+Wyłączona postać zostaje na liście, ale nie bierze udziału w żadnej odpowiedzi. Jej karta nie trafia do modelu i nie da się jej wybrać jako mówiącej. Jeśli wyłączysz wszystkie postacie, Marinara traktuje je wszystkie jako aktywne, więc odpowiedź nigdy nie jest pusta. To ustawienie zapisuje się osobno dla każdego czatu i nie wpływa na inne czaty. W grupie Roleplay w trybie Merged może go ustawiać za ciebie [Automate active characters](#automate-active-characters-merged-only).
 
 <a id="choose-who-speaks"></a>
 ## Kto zabiera głos
@@ -71,14 +71,14 @@ W trybie Roleplay przy **Individual** z kolejnością **Smart** lub **Manual** p
 
 ### Ręczne wywołanie odpowiedzi
 
-Użyj selektora **Trigger Response**, aby wybrać mówiącego. Na komputerze i na telefonie to przycisk obok **Send** (wyślij), z etykietą **Trigger character response**. Aby wskazać mówiącego w tekście, wpisz `@` i imię postaci. Pojawi się lista autouzupełniania.
+Użyj selektora **Trigger Response**, aby wybrać mówiącego. Na komputerze i na telefonie to przycisk obok **Send** (wyślij), z etykietą **Trigger character response**. Aby wskazać mówiącego w wiadomości, wpisz `@` i imię postaci. Pojawi się lista autouzupełniania.
 
 <a id="more-individual-settings"></a>
 ### Więcej ustawień trybu Individual
 
 - **Add Turn To Prompt** (dodanie tury do promptu) jest domyślnie włączone. Dodaje krótką instrukcję z imieniem postaci, która ma odpowiedzieć.
 - **Name Prefix History** (prefiksy imion w historii, tylko Roleplay) jest domyślnie wyłączone. Zmienia sposób oznaczania wcześniejszych wiadomości imionami mówiących. Zostaw je wyłączone, chyba że któraś postać ciągle myli, kto co powiedział.
-- **Others' Public Faces** (publiczny wizerunek innych postaci). Ta opcja (tylko Roleplay) jest domyślnie wyłączona. Każda postać dostaje tylko własną kartę, więc zna pozostałe jedynie z czatu. Włącz opcję, aby w turze każdej postaci dodać tekst **Public Face** pozostałych aktywnych postaci. Zawiera on tylko to, co każdy w scenie może o nich wiedzieć, bez sekretów. Pomija się postacie nieaktywne i te z pustym polem Public Face. Teksty te trafiają tuż po pierwszej wiadomości systemowej, chyba że preset ma znacznik **Others' Public Faces**, który umieszcza je tam, gdzie sam się znajduje. Jak je wypełnić, opisuje [Osobowość i historia](../characters/creating-and-editing-characters.md#personality--story). Znacznik opisuje [Edytor presetów i menedżer promptów](../prompts/presets.md).
+- **Others' Public Faces** (publiczny wizerunek innych postaci). Ta opcja (tylko Roleplay) jest domyślnie wyłączona. Każda postać dostaje tylko własną kartę, więc zna pozostałe jedynie z tego, co dzieje się w czacie. Włącz opcję, aby w turze każdej postaci dodać tekst **Public Face** pozostałych aktywnych postaci. Zawiera on tylko to, co każdy w scenie może o nich wiedzieć, bez sekretów. Pomija się postacie nieaktywne i te z pustym polem Public Face. Marinara dodaje te teksty tuż po pierwszej wiadomości systemowej. Jeśli preset ma znacznik **Others' Public Faces**, teksty są dodawane w miejscu znacznika. Jak je wypełnić, opisuje [Osobowość i historia](../characters/creating-and-editing-characters.md#personality--story). Znacznik opisuje [Edytor presetów i menedżer promptów](../prompts/presets.md).
 
 W grupie Roleplay w trybie Individual tura każdej postaci wysyła tylko jej własną kartę postaci, razem z polami Example Dialogue, Depth Prompt i Post-History Instructions. Wpisy lorebooka dotyczące tej postaci, Author's Note (notatka autora) i sekcje presetu zostają w całości, nawet gdy opisują inną postać, więc umieszczaj w nich to, co powinna wiedzieć każda postać. Aby dać postaciom kartę innego członka grupy, wstaw makro z ID jego karty do sekcji presetu. Wymaga to czatu z presetem promptu. Zobacz [Odwołanie do innej karty przez jej ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -86,7 +86,7 @@ W grupie Conversation w trybie Individual każda tura pomija też tekst oznaczon
 
 ### **Scenario Override** (Roleplay)
 
-**Scenario Override** (nadpisanie scenariusza) daje całej grupie jeden wspólny scenariusz. Tekst w polu zastępuje w prompcie własny scenariusz każdej postaci. Puste pole zostawia scenariusze bez zmian. Nie ma przełącznika. Aby edytować w większym oknie, kliknij ikonę rozwijania (podpowiedź **Expand editor**, okno z tytułem **Group Scenario Override**). Ten tekst należy do jednego czatu i profile ustawień go nie obejmują.
+**Scenario Override** (nadpisanie scenariusza) daje całej grupie jeden wspólny scenariusz. Tekst w polu zastępuje w prompcie własny scenariusz każdej postaci. Puste pole zostawia scenariusze bez zmian. Nie ma przełącznika. Aby edytować w większym oknie, kliknij ikonę rozwijania (podpowiedź **Expand editor**, okno z tytułem **Group Scenario Override**). Ten tekst dotyczy tylko tego czatu i nie zapisuje się w profilach ustawień.
 
 ### **Character Exchanges** (Conversation)
 
@@ -121,17 +121,17 @@ W trybie Merged karta każdej aktywnej postaci trafia do promptu przy każdej od
 | --- | --- |
 | **Off** | Aktywne postacie wybierasz przełącznikami z okiem. |
 | **Decision model** | Przed każdą odpowiedzią twój [Decision model](../connections/decision-models.md) odpowiada na jedno pytanie tak/nie o każdą postać: czy ta postać jest w scenie, którą kontynuuje odpowiedź, albo do niej wchodzi? Postać, o której tylko się mówi albo którą ktoś wspomina, pozostaje wyłączona. |
-| **Character Tracker** | O tym, kto jest aktywny, decydują obecne postacie z ostatniej odpowiedzi według agenta [Character Tracker](../agents/built-in-agents.md#character-tracker). Nie wymaga to dodatkowego wywołania modelu, ale działa z jedną turą opóźnienia: postać, która wchodzi teraz, zostaje włączona dopiero przy następnej odpowiedzi. |
+| **Character Tracker** | O tym, kto jest aktywny, decydują obecne postacie z ostatniej odpowiedzi według agenta [Character Tracker](../agents/built-in-agents.md#character-tracker). Nie wymaga to dodatkowego wywołania modelu, ale działa z jedną turą opóźnienia: postać, która teraz wchodzi do sceny, zostaje włączona dopiero przy następnej odpowiedzi. |
 
 Wskazówka pod ustawieniem informuje, kiedy czegoś brakuje: nie wybrano modelu decyzyjnego, Character Tracker jest wyłączony w tym czacie albo tracker działa ręcznie i zmienia listę dopiero po uruchomieniu.
 
-- **Przypięcia.** Gdy automatyzacja jest włączona, każdy wiersz postaci pokazuje pinezkę na lewo od oka. Kliknij ją, aby przypiąć postać w obecnym stanie, włączoną lub wyłączoną; automatyzacja zostawia ją wtedy w spokoju. Ręczne przełączenie oka też przypina postać. Kliknij pinezkę ponownie, aby odpiąć postać. Przełączenie automatyzacji na **Off** usuwa wszystkie przypięcia.
+- **Przypięcia.** Gdy automatyzacja jest włączona, każdy wiersz postaci pokazuje pinezkę na lewo od oka. Kliknij ją, aby przypiąć postać w obecnym stanie, włączoną lub wyłączoną; automatyzacja nie zmienia wtedy jej stanu. Ręczne przełączenie oka też przypina postać. Kliknij pinezkę ponownie, aby odpiąć postać. Przełączenie automatyzacji na **Off** usuwa wszystkie przypięcia.
 - **Narrator pozostaje aktywny.** Wyznaczony Narrator nigdy nie jest wyłączany.
-- **Brak odpowiedzi zostawia listę.** W trybie **Decision model**, jeśli model nie odpowie, używana jest ostatnia scena z Character Tracker, o ile istnieje. Dotyczy to też modelu, który najpierw myśli, chyba że włączone jest **Also gate agents that run before the reply** (sprawdzaj także agentów działających przed odpowiedzią), oraz obsady zbyt dużej dla danych wejściowych modelu decyzyjnego. Jeśli żadne z nich nie da odpowiedzi, lista zostaje taka, jaka jest.
-- **Wynik bez aktywnych postaci jest ignorowany.** Wynik, który wyłączyłby wszystkich, nie zostaje zastosowany.
-- **Agent Character Activity ma pierwszeństwo.** W czacie z własnym agentem używającym typu wyniku **Character Activity** sterowanie zostaje przy tym agencie.
+- **Przy braku odpowiedzi lista pozostaje bez zmian.** W trybie **Decision model**, jeśli model nie odpowie, używana jest ostatnia scena z Character Tracker, o ile istnieje. Dotyczy to też modelu, który najpierw myśli, chyba że włączone jest **Also gate agents that run before the reply** (sprawdzaj także agentów działających przed odpowiedzią), oraz obsady zbyt dużej dla danych wejściowych modelu decyzyjnego. Jeśli żadne z nich nie da odpowiedzi, lista zostaje taka, jaka jest.
+- **Co najmniej jedna postać pozostaje aktywna.** Wynik, który wyłączyłby wszystkich, nie zostaje zastosowany.
+- **Agent Character Activity ma pierwszeństwo.** Jeśli czat ma własnego agenta z typem wyniku **Character Activity**, to ten agent ustala, kto jest aktywny.
 
-Character Tracker zapisuje własną nazwę każdej postaci. Marinara dopasowuje ją do karty najpierw po identyfikatorze karty, potem po imieniu, a potem po wpisach **Other names** (inne nazwy) w sekcji **Basics** (podstawowe informacje) karty. Lista trackera, która nie wymienia żadnej postaci z czatu, zachowuje bieżącą listę. Automatyzacja działa przed każdą odpowiedzią, swipe'em i ponownym generowaniem, a pomija **Continue** i funkcję Impersonate. Ustawienie zapisuje się w profilach ustawień. Przypięcia zostają przy jednym czacie.
+Character Tracker zapisuje własną nazwę każdej postaci. Marinara dopasowuje ją do karty najpierw po identyfikatorze karty, potem po imieniu, a potem po wpisach **Other names** (inne nazwy) w sekcji **Basics** (podstawowe informacje) karty. Jeśli tracker nie wymieni żadnej postaci z czatu, bieżąca lista pozostaje bez zmian. Automatyzacja działa przed każdą odpowiedzią, swipe'em i ponownym generowaniem, a pomija **Continue** i funkcję Impersonate. Ustawienie zapisuje się w profilach ustawień. Przypięcia dotyczą tylko bieżącego czatu.
 
 ## Powiązane przewodniki
 

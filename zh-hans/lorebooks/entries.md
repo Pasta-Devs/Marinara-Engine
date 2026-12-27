@@ -1,6 +1,6 @@
 # 世界书条目：关键词、位置与时机
 
-条目就是世界书里的一条事实，外加一组规则，这组规则决定 Marinara 什么时候把它加进提示词。本指南讲解如何添加条目、选择关键词和条目类型、决定条目落在提示词的什么位置，以及时机控制。
+条目就是世界书里的一条事实，外加一组规则，这组规则决定 Marinara 什么时候把它加进提示词。本指南讲解如何添加条目、选择关键词和条目类型、决定条目放在提示词的什么位置，以及时机控制。
 
 开始之前：先新建一本世界书并打开它。参见[世界书总览](overview.md)。
 
@@ -79,7 +79,7 @@
 
 ## Position、Depth 和 Order
 
-这几个控件决定激活的条目落在提示词的哪个位置。宽屏时它们就在紧凑行上。窄屏时，点击行上的 **Entry quick controls**(条目快捷控件) 按钮。
+这几个控件决定激活的条目放在提示词的哪个位置。宽屏时它们就在紧凑行上。窄屏时，点击行上的 **Entry quick controls**(条目快捷控件) 按钮。
 
 | 控件 | 作用 |
 | --- | --- |
@@ -89,13 +89,13 @@
 | **@ Depth** | 放在聊天记录内部。行上的标签是 **@Depth**。 |
 | **Outlet** | 不自动放到任何位置（见下文）。 |
 | **Depth**(深度) | 只有选 **@ Depth** 时才显示。条目放在从最新消息往前数第几条消息的位置。默认是 4。 |
-| **Order**(顺序) | 多个条目同时激活时的先后顺序。数字越小越靠前，预算吃紧需要裁剪时也越不容易被丢掉。默认是 100。 |
+| **Order**(顺序) | 多个条目同时激活时的先后顺序。数字越小越靠前，预算不足以容纳所有条目时也会优先保留。默认是 100。 |
 
-**Before character definitions** 和 **After character definitions** 的条目会放到预设中世界书标记所在的位置。**Lorebook Marker (All)**(世界书标记（全部）) 只放入这两类条目中尚未被前面的标记放入的部分，所以单独使用时会把两类条目放在一起。内置的 **Marinara's Universal Preset** 在聊天记录之前放了一个这样的标记。见[分区与标记](../prompts/presets.md#sections-and-markers)。
+**Before character definitions** 和 **After character definitions** 的条目会放到预设中世界书标记所在的位置。**Lorebook Marker (All)**(世界书标记（全部）) 会添加尚未被前面标记添加的位置。如果只有这一个标记，就会把两个位置的条目放在一起。内置的 **Marinara's Universal Preset** 在聊天记录之前放了一个这样的标记。见[分区与标记](../prompts/presets.md#sections-and-markers)。
 
 **Role**(消息角色) 在展开的条目面板里，不在快捷控件里。它把注入的文本标记成 **System**、**User** 或 **Assistant**，只对 **@ Depth** 有意义，默认是 **System**。
 
-除非某个条目确实需要，否则这些都保持默认。**@ Depth** 要少用。那段文字会落在最近几条消息之间，读起来就像有人插了一句话，所以只把它留给模型老是忘掉的规则，或者刚刚发生变化的事实。例如，把“The tavern is now on fire.”放在 **@ Depth** 1。
+除非某个条目确实需要，否则这些都保持默认。**@ Depth** 要少用。那段文字会插在最近几条消息之间，打断聊天，所以只用它放置模型总是忘掉的规则，或刚刚发生变化的事实。例如，把“酒馆现在着火了。”放在 **@ Depth** 1。
 
 ### Outlet
 
@@ -131,29 +131,29 @@
 | 模式 | 效果 |
 | --- | --- |
 | **Off**(关闭) | 条目照常激活。这是默认值。 |
-| **Require**(必需) | 条目照常激活，但只在陈述也为真时才激活。它能过滤顺带的提及。 |
-| **Trigger**(触发) | 陈述是激活条目的另一条途径，即使没有关键词出现也行。它能捕捉改述和情境。 |
+| **Require**(必需) | 条目照常激活，但只在陈述也为真时才激活。它能排除只是顺带提到关键词的情况。 |
+| **Trigger**(触发) | 陈述是激活条目的另一条途径，即使没有关键词出现也行。它能在换一种说法表达相同含义时，或遇到关键词未覆盖的情境时，激活条目。 |
 
 陈述里可以用 `{{user}}`、`{{char}}` 等宏。
 
 开始之前：在 **Connections**(连接) 面板的 **Decision model**(判定模型) 下选好一个 Decision 模型。没有 Decision 模型，或者没有答案时，陈述一律算作否。没有设置时，编辑器会提醒你。
 
-- 这时 **Require** 永远不会放行新条目，不过已有的 **Sticky** 保持仍可让条目继续激活。
-- **Trigger** 不会增加激活途径，条目仍然可以靠关键词激活。
+- 这时 **Require** 条目不会新激活，但仍处于 **Sticky** 状态的条目会继续保持激活。
+- 这时 **Trigger** 陈述不会激活条目，但条目仍然可以靠关键词激活。
 
-重要的条目也要有一条普通的激活途径，**Require** 只用来过滤可有可无的设定。
+重要的条目也要设置关键词或其他常规激活方式，**Require** 只用来过滤可有可无的设定。
 
-**Require** 只检查已经通过关键词、语义匹配、**Constant** 或地图位置获得资格的条目，并且只在陈述也为真时才放行。用在 **Constant** 条目上，它能让条目按情境出现，例如给战斗规则配上 `A fight is happening in the latest message`。它不会扫描所有未使用的条目。
+**Require** 只检查已经通过关键词、语义匹配、**Constant** 或地图位置获得资格的条目，并且只在陈述也为真时才放行。用在 **Constant** 条目上，它会让条目只在特定情境下激活，例如给战斗规则配上 `A fight is happening in the latest message`。它不会检查尚未满足激活条件的条目。
 
 Decision 陈述会增加模型请求，并且共用 **Decision statements per turn**(每回合判定陈述数) 这个上限。措辞技巧、限制、成本和答案复用，见[编写陈述](../prompts/conditional-prompts.md#writing-statements)、[限制与成本](../prompts/conditional-prompts.md#limits-and-cost)和[答案复用](../prompts/conditional-prompts.md#answer-reuse)。模型的设置见 [Decision 模型](../connections/decision-models.md)。
 
 更多细节：
 
-- **sticky** 条目在保持期间不会再次询问，处于冷却期的条目则根本不会询问。
+- 条目处于 **Sticky** 状态期间，不会再次询问该陈述；条目处于冷却期时，也不会询问。
 - 活跃世界书列表会给由 **Trigger** 陈述激活的条目标注 **decision**。
 - **Peek Prompt**(查看提示词) 从不询问。它显示这一回合已有的答案。
-- Decision 激活只适用于聊天回合。Game 设置，以及智能体为自己执行的扫描，都把 Decision 条目读作否。
-- 条目内容里的 `{{#if decision:"..."}}` 是另一回事。它裁减的是已经激活的条目的文本。
+- Decision 激活只适用于聊天回合。在游戏设置过程中，以及智能体自行扫描世界书时，每条判定陈述都视为否。
+- 条目内容里的 `{{#if decision:"..."}}` 是另一回事。它控制已经激活的条目中，哪些文本会被包含进去。
 
 ### 让判定模型查看图片
 
@@ -176,7 +176,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 | **No Vector**(不向量化) | 把条目排除在语义搜索之外。参见[世界书的语义搜索](semantic-search.md)。 |
 | **Recursion**(递归) | 允许这个条目的内容再触发别的条目。默认关闭。参见[世界书的 Token 预算与递归](token-budgets.md)。 |
 
-**Context filters & matching sources**(上下文筛选与匹配来源) 分区可以把条目限定到特定角色、角色标签或生成类型。它还能让条目的关键词额外扫描角色卡的其他字段，比如角色描述。在 **Individual**(各自独立) 模式的群聊里，每条回复只算写这条回复的那个角色，所以角色筛选能让条目不进入其他角色的回复。在 **Merged (Narrator)**(合并叙述) 的回复里，聊天中的每个角色都算数，所以只要筛选指定的任意一个角色在聊天里，条目就会保留。它适合只有一个角色知道的秘密。
+**Context filters & matching sources**(上下文筛选与匹配来源) 分区可以把条目限定到特定角色、角色标签或生成类型。它还能让条目的关键词额外扫描角色卡的其他字段，比如角色描述。在 **Individual**(单独) 模式的群聊里，每条回复只算写这条回复的那个角色，所以角色筛选能让条目不进入其他角色的回复。在 **Merged (Narrator)**(合并（叙述者）) 的回复里，聊天中的每个角色都算数，所以只要筛选指定的任意一个角色在聊天里，条目就会保留。这个筛选适合用于只有一个角色知道的秘密。
 
 ## 为一条事实选择设置
 
@@ -198,9 +198,9 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 - 大世界观用树状结构搭建。除了给每个成员各写一个条目，再给它们所属的群体加一个枢纽条目，比如一个介绍帝国、列出其成员的条目。
 - 枢纽条目上不要开 **Recursion**。否则一提到这个群体，每个成员的完整条目都会一次性被拉进提示词。
 
-举个例子：怎样才能杀死反派这条规则，AI 很容易忘掉。把它设成 **Selective**，逻辑选 **AND Any**，开启 **Whole Words**，**Order** 设为 10。主关键词用 `weakness`、`kill`、`destroy`、`stake`，次关键词用 `Vlad`、`the count`。有了次关键词，队伍杀狼时它不会出声。**Whole Words** 让 `stake` 不会匹配到“mistake”。较低的顺序值让它在条目扎堆的场景里不会被裁掉。
+举个例子：怎样才能杀死反派这条规则，AI 很容易忘掉。把它设成 **Selective**，逻辑选 **AND Any**，开启 **Whole Words**，**Order** 设为 10。主关键词用 `weakness`、`kill`、`destroy`、`stake`，次关键词用 `Vlad`、`the count`。有了次关键词，队伍杀狼时它不会出声。**Whole Words** 让 `stake` 不会匹配到“mistake”。较低的 **Order** 数值能让它在大量条目激活时不被丢掉。
 
-世界书放在哪里，决定了哪些聊天能看到它。全局、关联和嵌入的世界书，见[世界书总览](overview.md)和[把世界书关联到角色和用户角色](linking-to-characters.md)。
+世界书的设置方式（全局、关联或嵌入）决定了哪些聊天会使用它。详情见[世界书总览](overview.md)和[把世界书关联到角色和用户角色](linking-to-characters.md)。
 
 ## 在条目内容里使用宏
 
@@ -208,7 +208,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 
 - `{{char}}` 和 `{{user}}` 给出名字，这样一个共用条目在任何聊天里读起来都顺。
 - `{{roll:1d6}}` 掷一个骰子。`{{setvar::mood::angry}}` 为当前聊天存一个值，`{{getvar::mood}}` 把它读回来。
-- `{{random::a::b::c}}` 随机挑一个选项。可以加权重，比如 `{{random::common@3::rare@1}}`。再配上较低的 **Probability**，一整张遭遇表就能塞进一个条目里。
+- `{{random::a::b::c}}` 随机挑一个选项。可以加权重，比如 `{{random::common@3::rare@1}}`。再配上较低的 **Probability**，就能把一整张随机遭遇表放进一个条目里。
 - `{{include::Entry name}}` 引入同一本世界书里另一个条目的文本，哪怕那个条目已经关闭。见[世界书引入宏](../prompts/macros.md#lorebook-include-macro)。
 - `{{// note}}` 是注释。它在 AI 看到之前就被剔除，也在递归扫描之前被剔除，所以永远触发不了任何东西。
 
@@ -277,7 +277,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 - **Clone folder**(克隆文件夹) 会复制这个文件夹，连同里面所有的条目和子文件夹。
 - **Delete folder**(删除文件夹) 只删除文件夹本身，里面的内容会移到顶层。
 
-只有按 **Prompt order** 排序且没有搜索时，文件夹才会以分组形式显示。否则你看到的是平铺列表，并附有提示 **Folder view paused (clear search and sort by Order)**。
+只有按 **Prompt order** 排序且没有搜索时，文件夹才会以分组形式显示。否则你看到的是平铺列表，并附有提示 **Folder view paused (clear search and sort by Prompt order)**(文件夹视图已暂停（请清除搜索并按顺序排序）)。
 
 ## 故障排查
 
@@ -287,7 +287,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 | 某个关键词起过作用，后来不灵了。 | Marinara 只扫描最近几条消息（**Scan Depth**(扫描深度)，默认是 2）。调高 **Scan Depth**，加上 **Sticky**，或者把条目改成 **Constant**。 |
 | 条目在不该出现的场景里触发。 | 用 **Whole Words**、**Selective** 的次关键词，或者角色筛选。 |
 | 重要设定被丢掉了。 | 给它一个更小的 **Order**，或者调高 **Token Budget**。**Chat Settings**(聊天设置) 里的 **Active Context**(活动上下文) 会显示哪些内容被跳过、为什么跳过。参见[世界书的 Token 预算与递归](token-budgets.md)。 |
-| AI 不理会某个条目。 | 先在 **Active Context** 里确认它确实激活了。离最新消息很远的事实，分量不如用 **@ Depth** 放在最新消息附近的事实。 |
+| AI 不理会某个条目。 | 先在 **Active Context** 里确认它确实激活了。离最新消息很远的事实，对模型的影响不如用 **@ Depth** 放在最新消息附近的事实。 |
 
 ## 相关指南
 

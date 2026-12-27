@@ -383,7 +383,7 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 | 组件里的媒体查询 | `useMatchMedia`，配合 `PHONE_LAYOUT_QUERY` 这样的具名查询 | `hooks/use-match-media.ts` |
 | 读取选中或拖入的文件 | `readBlobAsDataUrl` | `lib/read-file.ts` |
 
-删除操作会先用 `showConfirmDialog({ ..., tone: "destructive" })` 询问，绝不使用浏览器的 `confirm()`。
+删除之前，用 `showConfirmDialog({ ..., tone: "destructive" })` 请求确认，绝不使用浏览器的 `confirm()`。
 
 ## API 客户端（`lib/api-client.ts`）
 
@@ -629,7 +629,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 - Manifest：`public/manifest.json`，应用名为“Marinara Engine”，显示模式为 standalone，暗色主题。
 - 图标：64px 的 favicon、192px 和 512px 的 maskable 图标，以及一张启动画面 logo。
-- Service worker：手写的 `public/sw.js`，在 `main.tsx` 中注册。在页面不能自己弹出通知的地方（Android 版 Chrome、iPhone 上已安装的应用），由它显示消息通知，并在点击通知时打开应用。它不保存任何文件，也没有 `fetch` 处理函数。新版本不经询问直接接管，并删除 2.5.4 及更早版本在同一地址上的 Workbox worker 留下的缓存。
+- Service worker：手写的 `public/sw.js`，在 `main.tsx` 中注册。在页面不能自己弹出通知的地方（Android 版 Chrome、iPhone 上已安装的应用），由它显示消息通知，并在点击通知时打开应用。它不缓存任何文件，也没有 `fetch` 处理函数。新版本不经询问直接接管，并删除 2.5.4 及更早版本在同一地址上的 Workbox worker 留下的缓存。
 - 缓存：使用浏览器自己的缓存，遵循服务器 `platform/client-static-config.ts` 设置的响应头。`assets/` 下的文件名带有指纹，Professor Mari 的立绘包地址带有版本号，因此两者都保留一年。其他图片保留一天：替换后的图片会在更新后一天内显示。`index.html` 每次都会向服务器请求。
 - 没有 worker 的地方：手机应用不包含这个文件，客户端在 Vite 开发服务器上不注册它，桌面应用的窗口没有 service worker(`desktop/preload.cjs`)。
 - 保活：`lib/keep-alive.ts` 用 Web Locks API 加 BroadcastChannel 心跳，防止选项卡休眠。

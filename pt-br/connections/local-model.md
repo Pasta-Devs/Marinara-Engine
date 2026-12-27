@@ -70,7 +70,7 @@ Depois do download, clique em **Built-in model** na aba **Built-in**. A página 
 | **Use for game scene analysis** | Mantém o modelo rodando para os efeitos de cena do Game Mode, como planos de fundo, música e clima. Vem ativado por padrão. |
 | **Use the built-in model for all tracker agents** | Aponta todos os agentes tracker nativos para este modelo. Não ativa os agentes. |
 
-Se os dois botões liga/desliga estiverem desativados, o modelo não inicia sozinho. Ele inicia quando você ativa um deles, ou quando um chat ou uma tarefa o usa. Veja [Memory Recall e resumos do chat](../agents/memory.md) para saber como ativar os agentes.
+Se os dois botões liga/desliga estiverem desativados, o modelo não inicia sozinho. O modelo inicia quando você ativa qualquer um dos botões, ou quando um chat ou uma tarefa o usa. Veja [Memory Recall e resumos do chat](../agents/memory.md) para saber como ativar os agentes.
 
 Na configuração do Game Mode, o **Scene effects model** (modelo de efeitos de cena) pode usar o Built-in model. Veja [Game Mode: primeiros passos](../game/getting-started.md).
 
@@ -120,7 +120,7 @@ Trocar de modelo é seguro: Marinara nunca mistura vetores de dois modelos. Veto
 
 ## Instalar o Built-in decision model
 
-O **Built-in decision model** é um modelo feito especificamente para decisões que Marinara baixa e executa no computador, ao lado do Built-in model. Nada sai do computador. O uso de memória dele se soma ao do modelo de chat. Para escolher qual instalar, veja [Qual modelo de decisão embutido escolher](decision-models.md#which-built-in-decision-model).
+O **Built-in decision model** é um modelo feito especificamente para decisões que Marinara baixa e executa no computador, ao lado do Built-in model. Nada sai do computador. O modelo de decisão precisa de memória além da que o modelo de chat usa. Para escolher qual instalar, veja [Qual modelo de decisão embutido escolher](decision-models.md#which-built-in-decision-model).
 
 1. Clique em **Connections** na barra superior e depois na aba **Built-in**.
 2. Clique em **Built-in model** e role até **Built-in model (decisions)** (modelo embutido: decisões). Em uma instalação Lite, a página é só do modelo de decisão.
@@ -137,9 +137,9 @@ Para trocar, escolha outro modelo na lista. Um modelo que você já baixou apare
 Outros controles da página:
 
 - **Turn off** (desligar) interrompe o modelo e mantém os arquivos dele. **Turn on** (ligar) o inicia de novo.
-- **Runs on** escolhe a placa em um computador com várias placas NVIDIA. Trocar de placa interrompe o modelo, que inicia de novo na nova placa.
+- **Runs on** escolhe a placa em um computador com várias placas NVIDIA. Quando você troca a placa, o modelo para e depois inicia de novo na nova placa.
 - **Starts** (inicia) fica em **When an agent first needs it** (quando um agente precisar dele pela primeira vez) por padrão, ou em **With Marinara** (com o Marinara).
-- **Install from a repository** (instalar de um repositório) aceita um modelo de decisão no Hugging Face como `owner/model-name`: um checkpoint Open-Jev, um GGUF que se declara um modelo de decisão ou um pacote GGUF do Valen. Adicione `:Q8_0` depois do nome para escolher um tamanho de GGUF. Clique em **Check** (verificar). Marinara lê o que os arquivos dizem sobre si mesmos e mostra o tamanho e as licenças. Um repositório que ele não consegue validar é recusado com o motivo. Depois clique em **Download and install this one** (baixar e instalar este).
+- **Install from a repository** (instalar de um repositório) aceita um modelo de decisão no Hugging Face como `owner/model-name`: um checkpoint Open-Jev, um GGUF que se declara um modelo de decisão ou um pacote GGUF do Valen. Adicione `:Q8_0` depois do nome para escolher um tamanho de GGUF. Clique em **Check** (verificar). Marinara lê o que os arquivos dizem sobre si mesmos e mostra o tamanho e as licenças. Se Marinara não consegue verificar um repositório, ele o recusa e informa o motivo. Depois clique em **Download and install this one** (baixar e instalar este).
 - **Remove files** exclui o modelo e o runtime dele.
 - **Reinstall** (reinstalar) aparece quando o modelo instalado não consegue iniciar porque os arquivos dele ou o runtime estão ausentes ou desatualizados, geralmente depois de uma atualização. O modelo fica marcado como **Needs reinstall**. Reinstalar mantém os arquivos já baixados e íntegros, então geralmente só o runtime é baixado de novo.
 
@@ -177,7 +177,7 @@ Para abri-las, clique em **Runtime settings** na página do modelo, ou clique em
 | Configuração | Padrão | O que faz |
 | --- | --- | --- |
 | **Native tool calls** | On | Permite que o modelo use ferramentas. A Professor Mari e os agentes personalizados precisam dessa opção ativada. |
-| **At once** (ao mesmo tempo) | Auto | Quantas requisições o modelo processa ao mesmo tempo. Cada uma mantém sua própria cópia do contexto na memória. **Auto** (automático) escolhe 2 quando há espaço para ambas; caso contrário, 1, e mostra a escolha, como **Auto (2 now)**. Você também pode escolher 1, 2, 3, 4, 6 ou 8. |
+| **At once** (ao mesmo tempo) | Auto | Quantas requisições o modelo processa ao mesmo tempo. Cada requisição mantém sua própria cópia do contexto na memória. **Auto** (automático) escolhe 2 quando há espaço para ambas; caso contrário, 1, e mostra a escolha, como **Auto (2 now)**. Você também pode escolher 1, 2, 3, 4, 6 ou 8. |
 | **Pooling type** | None | Como o modelo transforma o texto em números para a busca no lorebook. Escolha **Mean** para os embeddings de lorebook. |
 | **Physical batch size** | 512 | O texto por lote de embedding de lorebook. De 128 a 32768. Aumente quando entradas longas falharem. O Gemma costuma funcionar com 1024. |
 

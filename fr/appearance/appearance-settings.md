@@ -52,7 +52,7 @@ Deux interrupteurs changent le comportement de l'accentuation. Un seul peut êtr
 
 Si ton appareil demande de réduire les animations, les deux effets sont ignorés.
 
-**Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation ; désactivé par défaut) pose un voile translucide de ton accentuation sur tous les menus, listes et fenêtres contextuelles, y compris sur téléphone. Le voile est plus marqué en haut à gauche et s'estompe vers le bas à droite. Il change de couleur avec **Pulse accent colors** et **RGB Mode**. Si aucun des deux n'est activé et que ton accentuation est un dégradé, le voile prend la couleur principale du dégradé. Les accentuations très claires sont atténuées en Dark, et les très sombres en Light, pour que le texte reste lisible. Les fenêtres flottantes gardent leur propre couleur.
+**Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation ; désactivé par défaut) ajoute une teinte translucide de ta couleur d'accentuation sur tous les menus, listes et fenêtres contextuelles, y compris sur téléphone. La teinte est plus marquée en haut à gauche et s'estompe vers le bas à droite. Elle change de couleur avec **Pulsation de l'accent** et **Mode RGB**. Si aucun des deux n'est activé et que ton accentuation est un dégradé, la teinte prend la couleur principale du dégradé. Les accentuations très claires sont atténuées en Dark, et les très sombres en Light, pour que le texte reste lisible. Les fenêtres flottantes gardent leur propre couleur.
 
 <a id="other-app-style-controls"></a>
 
@@ -99,9 +99,11 @@ Ces choix se synchronisent avec tous les navigateurs qui utilisent le même serv
 
 <a id="carry-the-style-into-the-chat"></a>
 
-#### Étendre le style au chat
+<a id="use-the-widget-style-in-the-chat"></a>
 
-Trois interrupteurs sous les sélecteurs de couleur étendent le style. Chacun est désactivé au départ et fonctionne indépendamment. En désactiver un rétablit l'apparence habituelle du chat pour cette partie, et choisir un autre style conserve tes choix d'interrupteurs.
+#### Utiliser le style des widgets dans le chat
+
+Trois interrupteurs sous les sélecteurs de couleur appliquent le style au chat. Chacun est désactivé au départ et fonctionne indépendamment. En désactiver un rétablit l'apparence habituelle du chat pour cette partie, et choisir un autre style conserve tes choix d'interrupteurs.
 
 | Interrupteur | Ce qu'il applique |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -146,7 +148,7 @@ Le menu déroulant **Font** (police) se trouve dans la même section. Voir [Poli
 Toujours dans **Text & Scale** :
 
 - **Chat Text Color** (couleur du texte du chat) est la couleur principale du texte des messages. Par défaut : `#d4d4d4` en Dark et `#1a1025` en Light.
-- **Default Dialogue Color** (couleur par défaut des dialogues) colore les dialogues entre guillemets quand un personnage ou un persona n'a pas sa propre Dialogue Highlight Color. Les couleurs des fiches ont la priorité. Tant que l'interrupteur **Use widget colors in chat** (utiliser les couleurs du widget dans le chat) est activé, les dialogues prennent la couleur de texte du style de chat.
+- **Couleur des dialogues par défaut** colore les dialogues entre guillemets quand un personnage ou un persona n'a pas sa propre Dialogue Highlight Color. La couleur du personnage ou du persona a la priorité. Tant que l'interrupteur **Appliquer les couleurs du preset** est activé, les dialogues prennent la couleur de texte du style de chat.
 - **Chat Chrome Text Color** définit le texte des contrôles autour du chat : les widgets de tracker, les libellés de dossier et les descriptions de réglages. Mêmes valeurs par défaut que **Chat Text Color**.
 - **Text Outline / Stroke** ajoute un contour pour que le texte reste lisible sur les arrière-plans chargés. Règle la couleur et une largeur (**Width**) de 0 à 5 px. Par défaut : 0,5 px, et 0 supprime le contour.
 
@@ -186,9 +188,9 @@ La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Backgr
 | **Roleplay Avatars** | Le style d'avatar affiché à côté de chaque message : **None**, **Small Circles**, **Small Rectangles** ou **Glued Side Panel**. Enregistré uniquement sur cet appareil. | **Small Circles** |
 | **Scrollable Avatars** | Garde les avatars visibles pendant que tu fais défiler un long message. | Désactivé |
 | **Message avatar scale** | Un curseur de 75 % à 250 %. Enregistré uniquement sur cet appareil. | 100 % |
-| **Default sprite scale** | Un curseur de 50 % à 175 %. La taille de sprite propre à un chat reste prioritaire. | 100 % |
+| **Échelle par défaut des sprites** | Un curseur de 50 % à 175 %. La taille de sprite propre à un chat reste prioritaire. | 100 % |
 
-Cette section contient aussi **Largeur du chat personnalisée**, **Toujours afficher le menu des swipes**, **Effets graphiques réduits** (aplatit les transparences et les ombres coûteuses pour garder une navigation fluide), **Afficher la réflexion dans les messages**, **Ne pas replier la réflexion**, **Avatars alternés du narrateur** et **Bordures de l'avatar du narrateur** (utilise la couleur du nom de chaque personnage, ou la première couleur d'un dégradé). Quand **Affichage Visual Novel** est activé, **Lecture automatique des paragraphes VN** avec un **Délai entre les paragraphes**, **Échelle du portrait de dialogue** et **Échelle des sprites en pied** apparaissent aussi.
+Cette section contient aussi **Largeur du chat personnalisée**, **Toujours afficher le menu des swipes**, **Effets graphiques réduits** (supprime les transparences et les ombres qui ralentissent l'affichage pour garder une navigation fluide), **Afficher la réflexion dans les messages**, **Ne pas replier la réflexion**, **Avatars alternés du narrateur** et **Bordures de l'avatar du narrateur** (utilise la couleur du nom de chaque personnage, ou la première couleur d'un dégradé). Quand **Affichage Visual Novel** est activé, **Lecture automatique des paragraphes VN** avec un **Délai entre les paragraphes**, **Échelle du portrait de dialogue** et **Échelle des sprites en pied** apparaissent aussi.
 
 ## Le bouton Game
 

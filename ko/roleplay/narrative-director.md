@@ -24,13 +24,13 @@ Narrative Director는 Roleplay(롤플레이) 채팅의 줄거리를 이끄는 �
 
 모드는 매번 이 메뉴에서 고릅니다. 기본 모드는 없으며, **Chat Settings**에도 모드 설정이 없습니다.
 
-보내기 전에 취소하려면 켜 둔 버튼을 다시 클릭하세요. "Push Story disarmed."라는 메시지가 보입니다.
+보내기 전에 취소하려면 **Push Story** 버튼을 다시 클릭하세요. "Push Story disarmed."라는 메시지가 보입니다.
 
 작동하지 않는 경우: 답변이 생성되는 동안에는 **Push Story**가 반응하지 않습니다. 답변이 끝날 때까지 기다린 다음 클릭하세요.
 
 ## Secret Plot 켜기
 
-**Secret Plot**은 숨겨 둔 장기 전개입니다. AI가 이야기가 어디로 갈지에 대한 비밀 계획을 품고 있습니다. 이 계획은 프롬프트에 들어가지만, 직접 열어 보지 않는 한 화면에 드러나지 않습니다. 기본값은 꺼짐입니다. **Push Story**와 달리 여러 답변에 걸쳐 작동하며, 정해진 주기마다 계획을 갱신합니다.
+**Secret Plot**은 숨겨 둔 장기 전개입니다. AI가 이야기의 전개 방향에 대한 비밀 계획을 유지합니다. Marinara는 이 계획을 프롬프트에 추가하지만, 직접 열어 보지 않는 한 화면에는 숨깁니다. **Secret Plot**의 기본값은 꺼짐입니다. **Push Story**와 달리 여러 답변에 걸쳐 작동하며, 정해진 주기마다 계획을 갱신합니다.
 
 1. **Chat Settings → Agents**를 열고 **Narrative Director** 카드를 찾으세요.
 2. **Secret Plot** 토글을 켜세요. 설명 문구는 "Maintain a hidden long-term arc for this roleplay."입니다.

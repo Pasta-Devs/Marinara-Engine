@@ -17,10 +17,10 @@ La branche :
 - Utilise les mêmes **Card Field Alternatives** (alternatives des champs de la fiche) que le chat source. Si tu en changes une dans la branche, le chat source reste tel qu'il était. Voir [Utiliser un champ alternatif dans certains chats](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copie chaque message avec tous ses swipes, et retient quel swipe était actif. Voir [Actions sur un message](messages.md).
 - Copie l'état des trackers et du jeu lié aux messages copiés.
-- Conserve le travail d'Advanced Memory dans un chat Roleplay. Les souvenirs des scènes antérieures, déjà terminées, restent prêts à être rappelés. La scène à partir de laquelle tu crées la branche redevient la scène en cours, et ses anciens souvenirs sont supprimés. Voir [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
+- Conserve les données d'Advanced Memory dans un chat Roleplay. Les souvenirs des scènes antérieures, déjà terminées, peuvent toujours être rappelés. La scène à partir de laquelle tu crées la branche redevient la scène en cours, et ses anciens souvenirs sont supprimés. Voir [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Reste dans le même dossier de chats que la source.
 
-Les résumés du jour et de la semaine ne sont pas repris. Les résumés glissants entièrement compris dans les messages copiés sont repris. Les résumés qui traversent le point de branchement, ainsi que les anciens résumés sans données de messages, sont laissés de côté, et la branche recommence ces résumés à zéro.
+Les résumés du jour et de la semaine ne sont pas repris. Les résumés glissants entièrement compris dans les messages copiés sont repris. Les résumés qui dépassent le point de branchement, ainsi que les anciens résumés sans données de messages, sont laissés de côté, et la branche en crée de nouveaux.
 
 Si ça n'a pas marché : **Branch from here** n'apparaît pas dans un chat de scène. Les chats de scène ont **Clone from here** (cloner à partir d'ici) à la place. Voir [Scènes : créer une branche d'un roleplay](../roleplay/scenes.md).
 
@@ -49,7 +49,7 @@ Le graphe montre où chaque branche s'est séparée, ce que la liste ne peut pas
 Le graphe s'ouvre dans sa propre fenêtre, que tu peux déplacer et redimensionner. Sur un téléphone, il s'ouvre dans un panneau. Chaque chat du groupe a une ligne, dans le même ordre que la liste des chats. Les messages vont de gauche à droite, un point par message.
 
 - Les points gris sont tes messages, les points de la couleur d'accent sont les réponses des personnages, et les cercles vides sont les messages du narrateur ou du système.
-- Une branche n'affiche que ses propres messages. Une ligne la relie au message dont elle est issue.
+- La ligne d'une branche n'affiche que ses propres messages. Une ligne la relie au message dont elle est issue.
 - Une branche sans point de séparation enregistré est reliée au chat du haut par une ligne en pointillés, et la légende affiche **Fork not recorded**. C'est le cas des anciennes branches et des branches dont le chat source a été supprimé.
 - Les longues portions sans séparation se replient en un marqueur **··· N ···**, où N est le nombre de messages masqués. Clique dessus pour les afficher. **Expand all** (tout déplier) déplie toutes les portions et **Collapse long runs** (replier les longues portions) les replie de nouveau.
 - Les points de séparation et le dernier message de chaque branche portent un anneau. Touche-le, passe le pointeur dessus ou sélectionne-le au clavier pour voir le numéro du message, son auteur et le début de son texte.

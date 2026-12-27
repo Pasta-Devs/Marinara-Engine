@@ -24,11 +24,11 @@ Règle chaque couleur avec le champ de couleur, ou saisis une valeur :
 
 | Champ | Ce qu'il colore | Exemple de valeur |
 | --- | --- | --- |
-| **Name Display Color** (couleur d'affichage du nom) | Le nom. Il accepte aussi un dégradé, voir plus bas. | `#f59e0b` |
+| **Couleur d'affichage du nom** | Le nom. Il accepte aussi un dégradé, voir plus bas. | `#f59e0b` |
 | **Dialogue Highlight Color** (couleur de surbrillance des dialogues) | Le texte placé entre guillemets de dialogue. | `#ffd700` |
 | **Message Box Color** (couleur de la bulle de message) | Le fond de la bulle de message en Roleplay. | `#123456` |
 
-**Name Display Color** accepte aussi un dégradé CSS, un fondu progressif entre plusieurs couleurs :
+**Couleur d'affichage du nom** accepte aussi un dégradé CSS, un fondu progressif entre plusieurs couleurs :
 
 ```text
 linear-gradient(90deg, #f59e0b, #ef4444)
@@ -38,11 +38,11 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 Pour changer la transparence, utilise **Settings → Appearance → Roleplay Presentation → Roleplay Messages Background Opacity** (Paramètres → Apparence → Présentation Roleplay → Opacité de l'arrière-plan des messages Roleplay).
 
-Ce curseur met à l'échelle la transparence enregistrée dans la couleur de la bulle de message de ton personnage et de ton persona : une couleur qui a son propre alpha, comme `rgba(255, 255, 255, 0.25)` ou `#FFFFFF40`, s'affiche avec cet alpha multiplié par la valeur du curseur. Tes valeurs de couleur enregistrées restent telles quelles. Les couleurs du nom et des dialogues ne sont pas affectées.
+Ce curseur met à l'échelle la transparence enregistrée dans la couleur de la bulle de message de ton personnage et de ton persona : si une couleur a sa propre valeur alpha (transparence), comme `rgba(255, 255, 255, 0.25)` ou `#FFFFFF40`, la bulle utilise cette valeur multipliée par celle du curseur. Tes valeurs de couleur enregistrées restent telles quelles. Les couleurs du nom et des dialogues ne sont pas affectées.
 
-Avec **Use widget colors in chat** (utiliser les couleurs du widget dans le chat) activé, une couleur d'arrière-plan que tu choisis pour le widget du chat définit le remplissage de la bulle, et le curseur règle directement la transparence de ce remplissage.
+Avec **Appliquer les couleurs du preset** activé, la couleur d'arrière-plan que tu choisis pour le widget du chat sert de couleur à la bulle, et seul le curseur règle sa transparence.
 
-Les points d'accroche d'arrière-plan des thèmes personnalisés et le CSS de fiche peuvent toujours prendre le pas sur le style des bulles de l'application.
+Les réglages d'arrière-plan des thèmes personnalisés et le CSS de fiche peuvent toujours prendre le pas sur le style des bulles de l'application.
 
 <a id="where-your-colors-show"></a>
 
@@ -96,13 +96,13 @@ Si le texte n'est pas du JSON valide, s'il manque une de ces valeurs à une barr
 Les deux sections **Statistiques de jeu** ont une section **Game Mode** avec un bloc **MRPG**, pour les parties utilisant les classes MRPG (toutes les nouvelles parties). Chaque partie tire à nouveau les caractéristiques MRPG de chaque personnage : la fiche ne contient donc aucun nombre, seulement trois choix. Un assistant les demande un par un :
 
 1. **Tree** (arbre) : l'arbre dans lequel le personnage commence. **Auto** le déduit de la description et de la personnalité de la fiche, et affiche l'arbre obtenu.
-2. **Strong in** (fort en) : jusqu'à deux caractéristiques dans lesquelles le personnage progresse bien. Chacune indique son effet.
-3. **Weak in** (faible en) : une caractéristique dans laquelle il progresse mal, ou aucune.
-4. **Review** (récapitulatif) : la classe avec laquelle une nouvelle partie le fait commencer, au niveau 1, avec sa ligne, toutes ses caractéristiques, ses MP et sa Stamina.
+2. **Fort en** : jusqu'à deux caractéristiques qui progressent plus vite pour ce personnage. L'assistant indique l'effet de chacune.
+3. **Faible en** : une caractéristique qui progresse plus lentement, ou aucune.
+4. **Récapitulatif** : la classe du personnage au niveau 1 dans une nouvelle partie, avec sa ligne de combat, toutes ses caractéristiques, ses MP et sa Stamina.
 
-Chaque choix est conservé dès que tu le fais, et **Back** (retour), **Next** (suivant) et les noms des étapes permettent de passer d'une étape à l'autre. Clique sur **Finish** (terminer) à la dernière étape. Le bloc affiche alors le récapitulatif : la classe de départ et ses caractéristiques, avec les fortes et la faible signalées. Clique sur **Edit** (modifier) pour reprendre l'assistant. Enregistre la fiche comme d'habitude pour conserver les changements.
+Chaque choix est conservé dès que tu le fais, et **Retour**, **Suivant** et les noms des étapes permettent de passer d'une étape à l'autre. Clique sur **Terminer** à la dernière étape. Le bloc affiche alors le récapitulatif : la classe de départ et ses caractéristiques, avec les fortes et la faible signalées. Clique sur **Modifier** pour reprendre l'assistant. Enregistre la fiche comme d'habitude pour conserver les changements.
 
-Les choix forts et faibles orientent la progression cachée du personnage dans chaque partie. Son arbre frère vient de son tempérament dans la partie, pas de la fiche. Voir [Game Mode : classes MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
+Les choix **Fort en** et **Faible en** rendent la progression de certaines caractéristiques plus ou moins probable dans chaque partie. L'arbre frère du personnage dépend de son tempérament dans la partie, pas de la fiche. Voir [Game Mode : classes MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
 
 Les **Roleplay Stats** (Caractéristiques de Roleplay) sous le bloc sont les réserves et les attributs décrits plus haut. Les chats Roleplay et les parties Legacy les utilisent. Une partie MRPG utilise plutôt le bloc MRPG et ne crée jamais de fiche à partir d'eux.
 
@@ -110,7 +110,7 @@ Les **Roleplay Stats** (Caractéristiques de Roleplay) sous le bloc sont les ré
 
 ### Icône de Game Mode
 
-Les deux sections **Statistiques de jeu** ont un bloc **Game Mode Icon** (icône de Game Mode). Il définit l'image du pion rond de ce personnage ou de ce persona sur le plateau lors d'un combat en Game Mode. Un petit pion à côté des choix montre ce que le plateau affichera.
+Les deux sections **Statistiques de jeu** ont un bloc **Icône de Game Mode**. Il définit l'image du pion rond de ce personnage ou de ce persona sur le plateau lors d'un combat en Game Mode. Un petit pion à côté des choix montre ce que le plateau affichera.
 
 - **Avatar** : c'est l'option par défaut. Elle utilise l'avatar, ou les initiales quand il n'y a pas d'avatar.
 - **Custom image** : utilise une image de la galerie de la fiche elle-même. Choisis l'une de celles qui y sont affichées, ou téléverses-en une nouvelle, qui est ajoutée à la galerie. Enregistre la fiche une fois avant d'utiliser cette option.
@@ -126,18 +126,18 @@ Quand un ensemble de règles de Game Mode est installé, comme 5e (SRD 5.1), les
 
 Une fiche d'ensemble de règles est la configuration de départ de ce personnage pour cet ensemble. Une nouvelle partie sur cet ensemble de règles en prend une copie. Les changements faits pendant une partie restent dans cette partie et ne reviennent jamais sur la fiche de personnage.
 
-1. Déplie l'entrée et clique sur **Add a sheet** (ajouter une fiche). Tu obtiens une fiche vierge dont chaque valeur est celle par défaut de l'ensemble de règles.
+1. Déplie l'entrée et clique sur **Ajouter une fiche**. Tu obtiens une fiche vierge dont chaque valeur est celle par défaut de l'ensemble de règles.
 2. Remplis-la. La disposition vient de l'ensemble de règles : les valeurs de caractéristiques avec leurs modificateurs, les champs regroupés par section, les listes comme les attaques et les sorts, et les compétences et sauvegardes avec un niveau d'entraînement et un bonus supplémentaire. Les valeurs calculées, comme un bonus de maîtrise ou la Perception passive, se mettent à jour pendant la saisie et ne sont pas modifiables.
 3. Enregistre le personnage ou le persona comme d'habitude.
 
 Tu peux aussi demander à Professor Mari de remplir ou de modifier une fiche, par exemple "donne à Rook une valeur de Brawn de 2 et ajoute un pied-de-biche à l'équipement de Rook". Elle écrit uniquement la fiche de cet ensemble de règles, garde chaque valeur dans les limites de l'ensemble de règles et affiche la modification dans un encart de modification.
 
-Certains ensembles de règles fournissent des sorts, des attaques et des capacités tout prêts. Les listes qu'ils remplissent ont un bouton **Add from catalog** (ajouter depuis le catalogue) qui ouvre un sélecteur avec recherche. Les lignes qu'il ajoute sont des copies que tu peux modifier comme les autres.
+Certains ensembles de règles fournissent des sorts, des attaques et des capacités tout prêts. Les listes qu'ils remplissent ont un bouton **Ajouter depuis le catalogue** qui ouvre un sélecteur avec recherche. Les lignes qu'il ajoute sont des copies que tu peux modifier comme les autres.
 
-- Une cellule que l'ensemble de règles gère pour toi, comme des utilisations qui suivent une valeur de caractéristique ou une ressource de classe qui augmente avec le niveau, s'affiche à sa place mais ne peut pas être saisie. Elle porte la note "Set by the ruleset" et est recalculée chaque fois que tu modifies la fiche.
-- Quand le texte propre à l'ensemble de règles pour l'une de ces lignes a changé depuis que tu l'as choisie, une ligne sous la liste indique combien de lignes ont un texte plus récent, avec un bouton **Review** (examiner). L'examen montre chaque ligne avec ton texte à côté de celui de l'ensemble de règles, et une case à cocher par ligne. **Update selected** (mettre à jour la sélection) écrit uniquement les lignes cochées. Seul le texte est comparé. Les nombres, les interrupteurs et tout ce que tu as saisi dans une autre colonne restent intacts.
+- Certaines cellules sont remplies par l'ensemble de règles, par exemple un nombre d'utilisations basé sur une valeur de caractéristique ou une ressource de classe qui augmente avec le niveau. Tu peux les voir mais pas y saisir de texte. Elles portent la note "Set by the ruleset" et sont recalculées chaque fois que tu modifies la fiche.
+- Quand l'ensemble de règles modifie le texte d'une ligne après que tu l'as ajoutée, une ligne sous la liste indique combien de lignes ont un texte plus récent, avec un bouton **Examiner**. L'examen montre chaque ligne avec ton texte à côté de celui de l'ensemble de règles, et une case à cocher par ligne. **Mettre à jour la sélection** écrit uniquement les lignes cochées. Seul le texte est comparé. Les nombres, les interrupteurs et tout ce que tu as saisi dans une autre colonne restent intacts.
 
-Une fiche pour un ensemble de règles que tu n'as pas installé est conservée. Elle s'affiche sur une seule ligne avec un bouton **Remove** (retirer), n'est jamais envoyée à l'IA, redevient modifiable quand tu installes cet ensemble de règles et accompagne la fiche de personnage quand tu l'exportes. Une fiche pour un ensemble de règles installé que cette version ne sait pas lire, par exemple une fiche enregistrée par une version plus récente, est elle aussi conservée telle quelle. Son entrée ne propose que **Remove this sheet** (retirer cette fiche) : une nouvelle fiche ne peut donc jamais l'écraser par accident. Chaque fiche est limitée à 64 Ko.
+Une fiche pour un ensemble de règles que tu n'as pas installé est conservée. Elle s'affiche sur une seule ligne avec un bouton **Retirer** et n'est jamais envoyée à l'IA. Tu peux de nouveau la modifier après avoir installé cet ensemble de règles. Elle est incluse dans l'export de la fiche de personnage. Une fiche pour un ensemble de règles installé que cette version ne sait pas lire, par exemple une fiche enregistrée par une version plus récente, est elle aussi conservée telle quelle. Son entrée ne propose que **Retirer cette fiche** : une nouvelle fiche ne peut donc jamais l'écraser par accident. Chaque fiche est limitée à 64 Ko.
 
 Les fiches d'ensembles de règles sont indépendantes de **Enable Roleplay Stats** (Activer les Caractéristiques de Roleplay). Une partie sur les règles propres à Marinara les ignore. Une partie sur un ensemble de règles utilise la fiche à la place des Attributes ci-dessus pour ses tests.
 
@@ -152,7 +152,7 @@ La section **Statistiques de jeu** définit l'état de départ du chat. Les agen
 | Les **Pools** des personnages, comme les HP | L'agent **Character Tracker**, selon les combats, les soins et les événements de l'histoire. Il ne suit pas le persona du joueur. |
 | **Persona Status Bars** | L'agent **Persona Stats**, après chaque message. |
 | Les **Pools** du persona, comme les HP | L'agent **Persona Stats**, lorsque **RPG pools** (réserves de RPG) est activé dans ses **Persona fields** (champs du persona). Chaque chat commence avec les valeurs définies ici. |
-| Les **Roleplay Stats** (Caractéristiques de Roleplay), comme STR et DEX | Aucun agent. Elles sont envoyées avec la fiche pour le combat et le Game Mode, ainsi que pour les jets facultatifs en Roleplay ou en Game Mode. |
+| Les **Caractéristiques de Roleplay**, comme STR et DEX | Aucun agent. Elles sont envoyées avec la fiche pour le combat et le Game Mode, ainsi que pour les jets facultatifs en Roleplay ou en Game Mode. |
 
 Si tu n'actives pas l'agent correspondant, les valeurs gérées par les trackers restent aux valeurs par défaut que tu as définies. À elle seule, la section **Statistiques de jeu** ne met rien à jour en cours de partie. Pour activer ces agents, voir [Référence des agents téléchargeables](../agents/built-in-agents.md).
 

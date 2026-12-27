@@ -33,7 +33,7 @@ Roleplay est désactivé par défaut, car les messages de roleplay sont souvent 
 
 Tu peux aussi coller une image ou un fichier dans la zone de message, ou le déposer dessus, sans ouvrir le menu.
 
-Marinara accepte les images, les fichiers PDF et les fichiers texte brut (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Chaque fichier doit peser 20 Mo au maximum. Marinara refuse un fichier plus lourd ou d'un type non pris en charge, avec une note.
+Marinara accepte les images, les fichiers PDF et les fichiers texte brut (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Chaque fichier doit peser 20 Mo au maximum. Marinara refuse un fichier plus lourd ou d'un type non pris en charge et affiche un message.
 
 Pour créer une image à envoyer, voir [Générer une image](#generate-a-picture).
 
@@ -43,21 +43,21 @@ Un modèle ne peut voir une image que s'il prend en charge la vision. Pour un mo
 
 ## Générer une image
 
-Dans la section **Attach** (joindre) du menu plus, **Generate a picture** (générer une image) crée une image avec ta connexion d'images et la joint à ton prochain message. Tape aussi `/photo` pour ouvrir le formulaire. Le texte après la commande sert de description.
+Dans la section **Joindre** du menu plus, **Generate a picture** (générer une image) crée une image avec ta connexion d'images et la joint à ton prochain message. Tape aussi `/photo` pour ouvrir le formulaire. Le texte après la commande sert de description.
 
-1. Sous **What it shows** (ce que montre l'image), décris l'image. Le modèle d'images reçoit le texte tel quel, avec le profil de style et le style artistique du chat.
-2. Facultatif : sous **Who's in it** (qui figure dans l'image), coche les personnages à représenter et **Me** (moi) pour ton persona. Leur apparence est ajoutée à la description.
-3. Facultatif : active **Write the prompt for me** (écrire le prompt à ma place). Le modèle de prompt du chat transforme ta description et l'apparence des personnes choisies en prompt d'image. Il ne lit que ces éléments, sans le chat. Le réglage est mémorisé pour tous les chats. Si le chat n'a pas de modèle de prompt ou si ce modèle échoue, le formulaire en indique la raison et aucune image n'est créée.
-4. Choisis une **Shape** (forme) : **Square** (carré), **Wide** (large) ou **Tall** (vertical). Ces formats utilisent les dimensions **Portraits**, **Backgrounds** et **Illustrations** définies dans **Settings → Images & Video → Canvases**, adaptées à la forme choisie.
+1. Sous **What it shows** (ce que montre l'image), décris l'image. Marinara envoie ta description telle quelle au modèle d'images, avec le profil de style et le style artistique du chat.
+2. Facultatif : sous **Qui figure dans l'image**, coche les personnages à représenter et **Me** (moi) pour ton persona. Leur apparence est ajoutée à la description.
+3. Facultatif : active **Write the prompt for me** (écrire le prompt à ma place). Le modèle de prompt du chat transforme ta description et l'apparence des personnes choisies en prompt d'image, au lieu d'envoyer ton texte tel quel. Il ne lit que ces éléments, sans le chat. Le réglage est mémorisé pour tous les chats. Si le chat n'a pas de modèle de prompt ou si ce modèle échoue, le formulaire en indique la raison et aucune image n'est créée.
+4. Choisis une **Forme** : **Carrée**, **Wide** (large) ou **Tall** (vertical). Ces formats utilisent les dimensions **Portraits**, **Arrière-plans** et **Illustrations** définies dans **Settings → Images & Video → Canvases**, adaptées à la forme choisie.
 5. Choisis **Generate** (générer). Une image peut prendre une minute. Si **Afficher les prompts médias avant l'envoi** est activé dans **Paramètres → Images et vidéo → Générations en général**, tu vois d'abord le prompt et tu peux le modifier.
 6. Dans **How it's sent** (mode d'envoi), choisis comment le modèle reçoit l'image. Avec **Sent in the chat** (envoyée dans le chat), il comprend que tu l'as envoyée. Avec **Reference for the narrator** (référence pour le narrateur), il comprend que tu lui fournis une image de référence hors de l'histoire. À chaque ouverture du formulaire, Conversation choisit **Sent in the chat** et Roleplay **Reference for the narrator**. Le modèle lit ta description pour savoir ce que l'image montre.
-7. Choisis **Attach**. L'image s'affiche sous forme de pastille au-dessus de la saisie, comme un fichier joint, et part avec ton prochain message.
+7. Choisis **Joindre**. L'image s'affiche sous forme de pastille au-dessus de la saisie, comme un fichier joint, et part avec ton prochain message.
 
-Avant de joindre l'image, **Edit** (modifier) l'ouvre dans la visionneuse complète. Tu peux y relancer la génération avec un prompt modifié ou, si ta connexion le permet, retoucher l'image en peignant sur une zone. **Attach** utilise l'image affichée en dernier dans la visionneuse. **Change description** (changer la description) te ramène à la première étape.
+Avant de joindre l'image, **Modifier** l'ouvre dans la visionneuse complète. Tu peux y relancer la génération avec un prompt modifié ou, si ta connexion le permet, retoucher l'image en peignant sur une zone. **Joindre** utilise l'image affichée quand tu fermes la visionneuse. **Modifier la description** te ramène à la première étape.
 
 Les images que tu ne joins pas sont supprimées à la fermeture du formulaire, même si tu changes de chat ou recharges la page. Les essais ne remplissent donc pas la galerie du chat. L'image jointe y reste.
 
-Avec un modèle d'images NovelAI, le prompt d'image comprend une description de personnage pour chaque personne choisie qui a des tags d'image. Quand **Write the prompt for me** est activé, le modèle de prompt rédige aussi ces descriptions. Tu les vois dans la vérification et elles sont envoyées avec le prompt que tu confirmes.
+Avec un modèle d'images NovelAI, le prompt d'image comprend une description de personnage pour chaque personne choisie qui a des tags d'image. Quand **Write the prompt for me** est activé, le modèle de prompt rédige aussi ces descriptions. La vérification du prompt affiche ces descriptions, et Marinara les envoie avec le prompt que tu confirmes.
 
 L'envoi des avatars comme images de référence au modèle d'images suit le réglage du chat : celui des selfies en Conversation, celui d'Illustrator en Roleplay et le réglage propre à Game. Une ligne sous l'image indique quand ces références ont été envoyées.
 
@@ -78,33 +78,33 @@ En plus de **Attach files or photos** et de **Generate a picture**, le menu plus
 | **Reference** | **Link with @** | aucune option |
 | **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
-- **Games**, **Random event**, **Peek prompt** et **Help** s'exécutent aussitôt, comme si tu avais tapé `/games`, `/random`, `/prompt` ou `/help`. Ce que tu avais saisi reste dans la zone de message. **Peek prompt** ouvre l'[aperçu du prompt](peek-prompt.md).
+- **Jeux**, **Random event**, **Voir le prompt** et **Aide** s'exécutent aussitôt, comme si tu avais tapé `/games`, `/random`, `/prompt` ou `/help`. Ce que tu avais saisi reste dans la zone de message. **Voir le prompt** ouvre l'[aperçu du prompt](peek-prompt.md).
 - Les autres commandes ouvrent un formulaire, dans une fenêtre sur ordinateur ou un volet qui monte du bas de l'écran sur téléphone. Le formulaire demande les détails et indique sous **Same as typing** (équivaut à taper) la commande à exécuter. Son bouton principal exécute la commande comme si tu l'avais tapée. Ce que tu avais saisi reste dans la zone de message.
-  - **Video message** te demande qui doit apparaître. Dans **Selfie**, tu peux sélectionner autant de personnages du chat que tu veux, et **Me** pour ton persona. La première personne choisie envoie le selfie, et les autres y figurent. Le formulaire te demande aussi ce que l'image doit montrer.
-  - **Guide the reply** te demande qui doit répondre, avec l'option **Anyone** (n'importe qui), et quelle direction donner à l'histoire.
+  - **Message vidéo** te demande qui doit apparaître. Dans **Selfie**, tu peux sélectionner autant de personnages du chat que tu veux, et **Me** pour ton persona. La première personne choisie envoie le selfie, et les autres y figurent. Le formulaire te demande aussi ce que l'image doit montrer.
+  - **Guide the reply** te demande qui doit répondre, avec l'option **Tout le monde**, et quelle direction donner à l'histoire.
   - **Status** te demande le statut, et le personnage à choisir si le chat en compte plusieurs.
   - **Roll dice** part de `1d20` et propose des boutons de d4 à d100. Tu peux taper n'importe quelle combinaison de dés, comme `2d6+3`.
   - **Remind me** demande combien de temps attendre, en heures et minutes ou avec un bouton comme **15 min**, et sur quoi porte le rappel.
-  - **Impersonate** en Roleplay ouvre un sous-menu. Voir [Sous-menus](#submenus-and-more). **Write it as a draft** (écrire un brouillon) place la réponse dans la zone de message pour te laisser la modifier. **Post it** (publier) l'écrit et l'envoie aussitôt. Les deux acceptent une consigne facultative. **Impersonate prompt** (prompt d'Impersonate) montre la consigne qu'Impersonate utilise dans ce chat. Tu peux la modifier ou la rétablir avec **Reset to default** (rétablir la valeur par défaut). Voir [Génération guidée et Impersonate](guided-and-impersonate.md).
+  - **Incarner** en Roleplay ouvre un sous-menu. Voir [Sous-menus](#submenus-and-more). **Write it as a draft** (écrire un brouillon) place la réponse dans la zone de message pour te laisser la modifier. **Publier** l'écrit et l'envoie aussitôt. Les deux acceptent une consigne facultative. **Impersonate prompt** (prompt d'Impersonate) montre la consigne qu'Impersonate utilise dans ce chat. Tu peux la modifier ou la rétablir avec **Réinitialiser par défaut**. Voir [Génération guidée et Impersonate](guided-and-impersonate.md).
   - **Speak as** (parler en tant que) en Roleplay demande qui parle et quel message envoyer. Les fichiers joints dans la zone de saisie partent avec le message de ce personnage, comme avec `/as`. Laisse le message vide, sans rien joindre, pour que le personnage écrive sa propre réponse.
   - **Text a character** (écrire à un personnage) en Roleplay demande à qui tu écris, le message et, avec une Conversation liée, s'il va dans le chat lié ou dans un chat privé. Voir [Écrire à un personnage depuis l'histoire](connected-chats.md#text-a-character-from-the-story).
   - **New scene** (nouvelle scène) demande ce qui se passe. Si tu ne précises rien, la scène poursuit la conversation. Comme `/scene`, cette commande crée une branche de Roleplay à partir du chat.
-  - **HTML panel** (panneau HTML) en Roleplay demande ce que le panneau doit montrer. Quatre modèles sont proposés pour commencer : **Map** (carte), **Letter** (lettre), **Notice board** (tableau d'affichage) et **Character sheet** (fiche de personnage). Le panneau est dessiné sans scripts. Il affiche une image fixe.
+  - **HTML panel** (panneau HTML) en Roleplay demande ce que le panneau doit montrer. Quatre modèles sont proposés pour commencer : **Carte**, **Lettre**, **Notice board** (tableau d'affichage) et **Fiche de personnage**. Le panneau est affiché comme une image fixe sans scripts : il n'est donc pas interactif.
   - **Messages** est un sous-menu avec **Hide messages** (masquer des messages), **Unhide messages** (réafficher des messages) et **Go to message** (aller au message). Les deux premiers demandent un numéro de message ou une plage du premier au dernier. Les numéros commencent au premier message du chat. En Roleplay, **Hide messages** peut masquer les messages pour un seul personnage. **Go to message** demande un numéro et fait défiler le chat jusqu'à ce message.
-  - **Illustrate** peut s'appuyer sur une plage de messages, par exemple de 4 à 9. Précise ce qu'il faut montrer et sélectionne autant de personnes que tu veux parmi les personnages du chat et **Me**. Pour que la scène décide qui apparaît, ne choisis personne. Laisse la plage vide pour utiliser les derniers messages.
-  - Avant d'exécuter la commande, le formulaire indique au niveau du champ ce qui manque, par exemple le texte d'un rappel.
+  - **Illustrer** peut s'appuyer sur une plage de messages, par exemple de 4 à 9. Précise ce qu'il faut montrer et sélectionne autant de personnes que tu veux parmi les personnages du chat et **Me**. Pour que la scène décide qui apparaît, ne choisis personne. Laisse la plage vide pour utiliser les derniers messages.
+  - Si un élément manque, par exemple le texte d'un rappel, le formulaire l'indique à côté du champ concerné et n'exécute pas la commande.
   - Quand tu fermes un formulaire, tes saisies restent mémorisées pour ce chat jusqu'à ce que tu exécutes la commande.
-  - Tant qu'une réponse est en cours, le bouton du formulaire attend qu'elle se termine.
-  - Si deux personnages ont le même nom, tu ne peux choisir ni l'un ni l'autre, car la commande ne peut pas les distinguer. Il en va de même quand un nom désigne quelqu'un d'autre pour la commande, par exemple Me dans **Selfie**. **Illustrate** écrit les personnes sous forme de liste. Tu ne peux donc pas y choisir un nom qui contient une virgule ou un guillemet, ni **Me** si un personnage porte le nom de ton persona. Dans **Selfie**, un personnage dont le nom contient une virgule ou un guillemet peut envoyer le selfie. Il ne peut pas figurer dans la liste des autres personnes. Le formulaire l'indique et te demande de le choisir en premier. **Illustrate** refuse aussi les noms de plus de 100 caractères.
+  - Tant qu'une réponse est en cours de génération, tu ne peux pas utiliser le bouton du formulaire.
+  - Si deux personnages ont le même nom, tu ne peux choisir ni l'un ni l'autre, car la commande ne peut pas les distinguer. Il en va de même quand un nom désigne quelqu'un d'autre pour la commande, par exemple Me dans **Selfie**. **Illustrer** écrit les personnes sous forme de liste. Tu ne peux donc pas y choisir un nom qui contient une virgule ou un guillemet, ni **Me** si un personnage porte le nom de ton persona. Dans **Selfie**, un personnage dont le nom contient une virgule ou un guillemet peut envoyer le selfie. Il ne peut pas figurer dans la liste des autres personnes. Le formulaire l'indique et te demande de le choisir en premier. **Illustrer** refuse aussi les noms de plus de 100 caractères.
 - **Link with @** tape `@` et ouvre la liste des personnages du chat, comme quand tu tapes `@` toi-même.
 
 <a id="submenus-and-more"></a>
 
 ### Sous-menus et More
 
-Une ligne avec une flèche, comme **Impersonate** ou **Messages**, affiche ses options dans le même menu. Celui-ci reste ouvert et une ligne de retour en haut indique où tu es. Appuie sur <kbd>Right arrow</kbd> pour ouvrir un sous-menu, puis sur <kbd>Left arrow</kbd> ou <kbd>Escape</kbd> pour revenir. Depuis le premier niveau, <kbd>Escape</kbd> ferme le menu.
+Une ligne avec une flèche, comme **Incarner** ou **Messages**, affiche ses options dans le même menu. Celui-ci reste ouvert et une ligne de retour en haut nomme le sous-menu actuel. Appuie sur <kbd>Right arrow</kbd> pour ouvrir un sous-menu, puis sur <kbd>Left arrow</kbd> ou <kbd>Escape</kbd> pour revenir. Depuis le premier niveau, <kbd>Escape</kbd> ferme le menu.
 
-La dernière ligne, **More** (plus), ouvre la liste de toutes les commandes du menu. Chaque ligne a une épingle. Au départ, toutes les lignes sont épinglées au premier niveau. Clique sur l'épingle d'une ligne (**Move … to More**) pour la retirer du premier niveau. Elle reste dans **More**. **Keep … in the menu** permet de l'épingler de nouveau. Pour réorganiser les lignes épinglées, fais glisser une ligne par sa poignée ou place le focus sur la poignée et appuie sur <kbd>Alt</kbd> + <kbd>Up</kbd> ou <kbd>Down</kbd>.
+La dernière ligne, **Plus**, ouvre la liste de toutes les commandes du menu. Chaque ligne a une épingle. Au départ, toutes les lignes sont épinglées au premier niveau. Clique sur l'épingle d'une ligne (**Move … to More**) pour la retirer du premier niveau. Elle reste dans **Plus**. **Keep … in the menu** permet de l'épingler de nouveau. Pour réorganiser les lignes épinglées, fais glisser une ligne par sa poignée ou place le focus sur la poignée et appuie sur <kbd>Alt</kbd> + <kbd>Up</kbd> ou <kbd>Down</kbd>.
 
 Roleplay et Conversation gardent chacun leurs propres épingles. Elles sont enregistrées avec tes réglages, donc tu retrouves le même menu sur tous tes appareils.
 
@@ -156,7 +156,7 @@ Pour que cela fonctionne, le modèle doit renvoyer son raisonnement. Certains mo
 
 ## Arrêter une réponse
 
-Clique sur le bouton d'arrêt, c'est-à-dire le bouton **Send** pendant le streaming d'une réponse. Le texte déjà arrivé est en général conservé. Un arrêt volontaire n'affiche jamais d'erreur.
+Clique sur le bouton d'arrêt, c'est-à-dire le bouton **Envoyer** pendant le streaming d'une réponse. Le texte déjà arrivé est en général conservé. Un arrêt volontaire n'affiche jamais d'erreur.
 
 <a id="retry-without-retyping"></a>
 

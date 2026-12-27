@@ -37,7 +37,7 @@
 
 카드나 페르소나가 **Image tags**(이미지 태그)를 사용 중이면(편집기 **Appearance**의 **Image tags** 탭에서 **Use for image prompts**(이미지 프롬프트에 사용)를 체크한 경우), Marinara는 **Appearance** 서술문 대신 그 태그를 보냅니다. 채팅에서 활성화된 Appearance 대체 필드는 자체 태그나 서술문을 사용합니다. **Appearance**를 그림이 아니라 이야기용으로 쓴 경우에 활용하세요. **Attach Card Appearance**가 켜져 있고 셀카에 캐릭터가 한 명이면, 그 캐릭터의 **Negative tags**(네거티브 태그)가 부정 프롬프트에 더해집니다. 단체 셀카에서는 제외됩니다.
 
-캐릭터가 답변에서 보내는 셀카에는, 이미지 서비스가 참조 그림을 받는 경우 그 답변에 활성화된 로어북 항목의 **Reference images**(참조 이미지)에 있는 그림도 함께 실립니다. 따로 켜는 설정은 없습니다. Stability AI, Arli AI, SD Web UI, Draw Things에는 보내지 않습니다. 이 서비스들은 항목의 그림에서 셀카를 시작해 버리기 때문입니다. Gallery의 **Selfie**(셀카) 버튼은 이 그림을 보내지 않습니다.
+캐릭터가 답변에서 보내는 셀카에는, 이미지 서비스가 참조 그림을 받는 경우 그 답변에 활성화된 로어북 항목의 **Reference images**(참조 이미지)에 있는 그림도 함께 실립니다. 따로 켜는 설정은 없습니다. Stability AI, Arli AI, SD Web UI, Draw Things에는 보내지 않습니다. 이 서비스들은 항목의 그림을 셀카의 시작 이미지로 사용하기 때문입니다. 직접 요청한 셀카에는 이 그림을 보내지 않습니다.
 
 <a id="ask-for-a-selfie-by-hand"></a>
 
@@ -51,7 +51,7 @@
    - `/selfie me in the rain`: 내 페르소나입니다. `myself`나 페르소나 이름도 사용할 수 있습니다.
    - `/selfie Emma with="James, me" at the beach`: 단체 셀카입니다. Emma가 찍고, James와 내가 함께 나옵니다. `with=`를 이름 뒤에 붙여 최대 6명까지 지정할 수 있습니다. 전체 이름, 성이 없어도 한 캐릭터가 특정되는 이름, 또는 `me`를 적으세요.
 2. **Send**를 클릭하거나, 이 채팅 모드에서 **Send on Enter**가 켜져 있으면 <kbd>Enter</kbd>를 누르세요. 명령어 메뉴가 아직 열려 있으면 <kbd>Enter</kbd>를 한 번 더 눌러 전송하세요.
-3. **Review image and video prompts**(전송 전에 미디어 프롬프트 표시)가 켜져 있으면(**Settings → Images & Video → Overall Generations**) 프롬프트를 검토하거나 고친 다음 **Generate**를 클릭하세요. 취소하면 요청이 전송되지 않습니다.
+3. **Review image and video prompts**(전송 전에 미디어 프롬프트 표시)가 켜져 있으면(**Settings → Images & Video → Overall Generations**) 프롬프트를 검토하거나 고친 다음 **Generate**를 클릭하세요. 취소하면 이미지 요청이 전송되지 않습니다.
 
 셀카는 찍힌 인물이 보낸 새 메시지로 도착하며 갤러리에 저장됩니다. 내 셀카는 내 메시지로 게시되며, 답변을 요청하지 않습니다. 캐릭터에게서 답을 받고 싶다면 메시지를 보내세요. 캐릭터가 보낸 셀카와 마찬가지로, 이후 응답에서는 사진에 무엇이 나오는지 짧은 메모로 알 수 있습니다.
 
@@ -59,7 +59,7 @@
 
 그림 설명을 작성하는 모델은 Illustrator가 그림을 만들 때 읽는 것과 같은 수의 최근 채팅 메시지(**Agent Budget**)를 읽습니다. 이름 뒤에 입력한 내용이 맨 마지막에 전달되므로 그림에 반영할 수 있습니다. `/selfie me group selfie with everyone`처럼 단체 셀카를 요청하면 모든 캐릭터가 함께 나옵니다. 내가 찍는 셀카에는 나도 나옵니다.
 
-더하기 메뉴의 **Selfie** 줄을 선택하면 같은 기능의 양식이 열립니다. **Who's in it**(함께 찍힐 인물)에서 최대 7명을 고르세요. 페르소나를 넣으려면 **Me**를 고르세요. 처음 고른 인물이 셀카를 보내고, 나머지는 사진에 함께 나옵니다. 양식에는 `/selfie "Emma" with="James, me"`처럼 실행할 명령어가 표시됩니다. 이름에 쉼표나 따옴표가 있는 캐릭터를 먼저 고르면 그 캐릭터가 셀카를 보낼 수 있습니다. `with="..."` 목록에는 그 이름을 쓸 수 없으므로 동행 인물로 추가할 수 없으며, 양식에도 이 제한이 표시됩니다. `with=`에 보내는 인물의 이름을 다시 적어도 새 인물은 추가되지 않습니다.
+더하기 메뉴의 **Selfie** 줄을 선택하면 같은 기능의 양식이 열립니다. **Who's in the picture**(그림에 나올 캐릭터)에서 원하는 수만큼 캐릭터를 고르고, 페르소나를 넣으려면 **Me**를 고르세요. 처음 고른 인물이 셀카를 보내고, 나머지는 사진에 함께 나옵니다. 양식에는 `/selfie "Emma" with="James, me"`처럼 실행할 명령어가 표시됩니다. 이름에 쉼표나 따옴표가 있는 캐릭터를 먼저 고르면 그 캐릭터가 셀카를 보낼 수 있습니다. `with="..."` 목록에는 그 이름을 쓸 수 없으므로 동행 인물로 추가할 수 없으며, 양식에도 이 제한이 표시됩니다. `with=`에 보내는 인물의 이름을 다시 적어도 아무 효과가 없습니다.
 
 단체 셀카는 촬영한 인물이 게시합니다. 그림을 만드는 모델에는 누가 더 나오는지가 전달되며, **Send Avatar References**와 **Attach Card Appearance** 설정에 따라 각 인물은 자신의 외형과 참조 그림을 바탕으로 그려집니다. 이 인물들의 **Negative tags**는 포함되지 않습니다. 이후 응답에는 `[Emma sent a selfie with James and Fel: …]` 같은 메모가 전달됩니다.
 
@@ -81,7 +81,7 @@
 
 답변 전에 실행되어 텍스트를 더하는 [사용자 지정 에이전트](../agents/custom-agents.md)가 채팅에 있으면, 그림 설명을 쓰는 모델은 그 에이전트가 해당 답변을 위해 쓴 내용도 읽습니다. **Pre-Generation**(생성 전)에 **Context Injection**을 쓰는 에이전트가 여기에 해당합니다. 그래서 캐릭터가 어디에 있고 무엇을 입거나 들고 있는지 기록하는 에이전트는 그림에도 영향을 줍니다. 둘이 서로 다르면 셀카 자체의 설명이 우선합니다. 직접 요청한 셀카는 이 에이전트들의 메모를 읽지 않습니다.
 
-그룹 채팅에서 **Character Exchanges**를 켜면(**Chat Settings → Autonomous Messaging**), 캐릭터가 채팅의 다른 캐릭터와 함께 셀카를 찍을 수도 있습니다. 태그에 이름을 적으면 사진에 그 인물들이 모두 나옵니다. **Character Exchanges**가 꺼져 있거나 채팅에 없는 캐릭터 이름을 적은 경우에는 셀카를 보낸 캐릭터만 나옵니다. 캐릭터가 직접 "group selfie with everyone"을 요청해도 마찬가지입니다. 직접 같은 문구를 입력해 요청하면 이전과 같이 채팅의 모든 캐릭터가 나옵니다.
+그룹 채팅에서 **Character Exchanges**를 켜면(**Chat Settings → Autonomous Messaging**), 캐릭터가 채팅의 다른 캐릭터와 함께 셀카를 찍을 수도 있습니다. 태그에 이름을 적으면 사진에 그 인물들이 모두 나옵니다. **Character Exchanges**가 꺼져 있거나 채팅에 없는 캐릭터 이름을 적은 경우에는 셀카를 보낸 캐릭터만 나옵니다. **Character Exchanges**가 꺼져 있으면 캐릭터가 자신의 답변에서 "group selfie with everyone"을 요청해도 마찬가지입니다. 직접 같은 문구를 입력해 요청하면 이전과 같이 채팅의 모든 캐릭터가 나옵니다.
 
 작동하지 않는 경우: 메시지에 `[selfie...]`라는 글자가 그대로 보이면 채팅이 Conversation Mode인지, **Commands**와 **Selfies**가 켜져 있는지, **Generated Selfies**가 켜져 있고 **Selfie model**이나 기본 Images 모델이 정해져 있는지 확인하세요. 생성이 시작된 뒤 실패한다면 이미지 계정의 오류를 확인하세요.
 
@@ -109,7 +109,7 @@
 **Chat Settings** → **Agents** → **Illustrator Settings**의 **Video messages**(동영상 메시지)를 여세요.
 
 - **Generated Videos**(생성된 동영상): 캐릭터가 스스로 동영상 메시지를 보내게 합니다. 클립 하나가 동영상 요청 1번이므로 새 채팅에서는 기본값이 꺼짐입니다. **Commands** 목록에서는 **Videos**로도 표시됩니다.
-- **Video Run Interval**(동영상 실행 간격): **Generated Videos**를 켠 뒤에 표시됩니다. 클립 사이에 메시지가 몇 개 지나가야 하는지 정합니다. **0**이면 멈춥니다.
+- **Video Run Interval**(동영상 실행 간격): **Generated Videos**를 켠 뒤에 표시됩니다. 클립 사이에 메시지가 몇 개 지나가야 하는지 정합니다. 자동 클립 생성을 멈추려면 **0**으로 설정하세요.
 - **Video model**(비디오 연결): 동영상 계정입니다. **Default video provider**(기본 동영상 연결)는 내 기본값을 씁니다.
 - **First frame**(첫 프레임): 클립이 시작되는 그림입니다(아래 참고).
 

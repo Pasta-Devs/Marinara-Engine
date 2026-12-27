@@ -35,7 +35,7 @@ Edytor postaci zastępuje obszar czatu pełnoekranowym obszarem pracy. Panel boc
 | **Their world** (ich świat) | **Lorebook**, **Game stats** (statystyki gry) |
 | **Behind the scenes** (Za kulisami) | **Prompts & scripts** (prompty i skrypty), **Card details** (szczegóły karty) |
 
-W nagłówku są elementy używane najczęściej:
+W nagłówku są najczęściej używane kontrolki:
 
 - Strzałka **Back** (wstecz), kafelek awatara, pole nazwy oraz pole tytułu lub komentarza na krótką etykietę w rodzaju `Modern AU version`. Wiersz pod nimi pokazuje autora i wersję.
 - **Save**. Przycisk jest nieaktywny, dopóki czegoś nie zmienisz. W trakcie pracy pokazuje napis **Uploading…** (wgrywa się awatar), **Embedding…** (lorebook jest dołączany do karty) albo **Saving…**.
@@ -44,7 +44,7 @@ W nagłówku są elementy używane najczęściej:
   - **Ask Professor Mari** (zapytaj Professor Mari) otwiera rozmowę o tej karcie.
   - **Export character** (eksport postaci). Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
   - **Update from card file…** (aktualizacja z pliku karty), a w przypadku karty z Card Browser także **Check for update** (sprawdzenie aktualizacji). Zobacz [Aktualizowanie posiadanej postaci](import-export.md#update-a-character-you-already-have).
-  - **Move to Personas** (przeniesienie do person) umieszcza tę samą kartę wśród twoich person. Zobacz [Przenoszenie karty między Characters a Personas](personas.md#move-a-card-between-characters-and-personas).
+  - **Przenieś do person** przenosi tę kartę do twoich person. Zobacz [Przenoszenie karty między Characters a Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (import postaci jako persony), czyli skopiowanie tej karty do nowej persony. Zobacz [Persony](personas.md).
   - **Duplicate character** (duplikowanie postaci).
   - **Delete character** (usunięcie postaci).
@@ -103,9 +103,9 @@ Sekcja **Personality & story** zawiera pola określające, jak model postrzega i
 
 ## Wygląd
 
-Sekcja **Appearance** zawiera pole **Appearance** (wygląd, ubranie, szczegóły wizualne), które trafia do AI i służy też do wstępnego wypełnienia promptu awatara AI, oraz [garderobę](#dress-a-character-with-the-wardrobe).
+Sekcja **Wygląd** zawiera pole **Wygląd** (wygląd, ubranie, szczegóły wizualne) oraz [garderobę](#dress-a-character-with-the-wardrobe). Treść pola trafia do AI i służy też do wypełnienia promptu awatara AI.
 
-Sekcja **Wygląd** ma dwie zakładki: **Proza** i **Tagi obrazów**. **Proza** to sam tekst opisu wyglądu. **Tagi obrazów** zawierają krótkie tagi do promptów obrazów, na przykład słowo wyzwalające LoRA (słowo kluczowe, które włącza własny styl obrazu). Wpisanie tagów zaznacza **Używaj do promptów obrazów**, a kropka na zakładce pokazuje, że są używane. Gdy to pole jest zaznaczone, a tagi wpisane, prompty obrazów używają ich dokładnie w zapisanej formie, a proza zostaje jako kontekst w tle. Odznacz je, żeby zachować tagi bez używania ich: prompty obrazów wracają wtedy do zakładki **Proza**. Z tagów wypełnia się też wstępnie prompt awatara AI. Narrator zawsze widzi tekst z zakładki **Proza**. Sekcja **Obrazy** odsyła tutaj przyciskiem **Przejdź do wyglądu**. Zakładka **Tagi obrazów** ma własną różdżkę. Zobacz [Tagi obrazów z różdżki](#image-tags-from-the-wand).
+Sekcja **Wygląd** ma dwie zakładki: **Proza** i **Tagi obrazów**. **Proza** to sam tekst opisu wyglądu. **Tagi obrazów** zawierają krótkie tagi do promptów obrazów, na przykład słowo wyzwalające LoRA (słowo kluczowe, które włącza własny styl obrazu). Wpisanie tagów zaznacza **Używaj do promptów obrazów**, a kropka na zakładce pokazuje, że są używane. Gdy to pole jest zaznaczone, a pole zawiera tagi, prompty obrazów używają ich dokładnie w zapisanej formie, a proza jest dołączana tylko jako dodatkowy kontekst. Odznacz je, żeby zachować tagi bez używania ich: prompty obrazów wracają wtedy do zakładki **Proza**. Tagi służą też do wypełnienia promptu awatara AI. Narrator zawsze widzi tekst z zakładki **Proza**. Sekcja **Obrazy** odsyła tutaj przyciskiem **Przejdź do wyglądu**. Zakładka **Tagi obrazów** ma własną różdżkę. Zobacz [Tagi obrazów z różdżki](#image-tags-from-the-wand).
 
 Pod tagami pole **Negative tags** wymienia to, czym postać nigdy nie może być narysowana, na przykład `bangs` dla postaci, której długie włosy na obrazach wciąż dostają grzywkę. Pole dzieli z tagami ustawienie **Używaj do promptów obrazów**: wpisanie negatywnych tagów też je zaznacza. Gdy tagi powyżej są puste, prompty obrazów nadal używają zakładki **Proza**, a do niej dodają negatywne tagi. To, dokąd trafiają, zależy od obrazu:
 
@@ -208,7 +208,7 @@ Rozmiar obrazka pochodzi z rozmiaru obrazów **Portraits** (portrety) w ustawien
 
 Sekcja **Voice** ustala, jak brzmi postać, kiedy funkcja Text to Speech (synteza mowy) czyta jej wypowiedzi na głos.
 
-- **Voice**. Głos tej postaci. Zmiana zapisuje się od razu, bez klikania **Save**. To samo ustawienie co wiersz tej postaci w ustawieniach zadania **Voice** w panelu **Connections**. Puste pole oznacza głos domyślny. Jeśli karta o pasującej nazwie, na przykład oryginał kopii AU, ma głos, w pustym polu widać nazwę tego głosu, bo ta karta również z niego korzysta.
+- **Voice**. Głos tej postaci. Zmiana zapisuje się od razu, bez klikania **Save**. To samo ustawienie co wiersz tej postaci w ustawieniach zadania **Voice** w panelu **Connections**. Puste pole oznacza głos domyślny. Jeśli inna karta o pasującej nazwie ma głos (na przykład ta karta jest jej kopią z alternatywnego uniwersum, czyli AU), puste pole pokazuje nazwę tego głosu, bo ta karta również z niego korzysta.
 - **Preview** (Odsłuchaj). Odtwarza krótką kwestię tym głosem. Pada w niej nazwa postaci albo, jeśli jest ustawiona, nazwa z pola **Phonetic name** (nazwa fonetyczna).
 - **Phonetic name**. Opcjonalny zapis, który służy wyłącznie do poprawienia wymowy. Należy do karty, więc kliknij **Save**, żeby go zachować.
 

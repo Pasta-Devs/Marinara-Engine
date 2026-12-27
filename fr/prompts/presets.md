@@ -6,7 +6,7 @@ Les presets construisent le prompt dans les chats **Roleplay**. Les chats **Conv
 
 ## Attribuer un preset à un chat
 
-Un preset ne fait rien tant qu'un chat ne l'utilise pas. Dans un chat **Roleplay**, utilise l'une ou l'autre des deux méthodes. Pour en choisir un, attribue-le. Pour créer le tien, voir [Créer un preset](#create-a-preset).
+Un preset ne fait rien tant qu'un chat ne l'utilise pas. Dans un chat **Roleplay**, tu peux attribuer un preset à l'un des deux endroits suivants. Pour créer le tien, voir [Créer un preset](#create-a-preset).
 
 Depuis le panneau **Presets** :
 
@@ -41,14 +41,14 @@ Pour exporter un preset, clique sur l'icône de flèche vers le haut dans la bar
 Le panneau comporte quatre onglets : **Prompts**, **Regexes**, **Tools** (outils) et **Profiles** (profils). Chaque onglet présente la même rangée de boutons en haut et un champ de recherche. Dans **Prompts**, utilise **Create preset** (créer un preset) pour en créer un, **Import preset** (importer un preset) pour charger un fichier `.json` ou **Select presets** (sélectionner des presets) pour en exporter ou en supprimer plusieurs à la fois. **Select all presets** (sélectionner tous les presets) coche tous les presets affichés par la recherche. L'onglet **Regexes** contient tes scripts regex. Voir [Scripts regex](../extending/regex-scripts.md#manage-your-scripts). L'onglet **Tools** contient tes outils personnalisés. Voir [Outils personnalisés](../extending/custom-tools.md). L'onglet **Profiles** contient tes profils de réglages de chat. Voir [Profils de réglages](../chats/settings-profiles.md#the-profiles-tab).
 
 - **Search presets** filtre la liste.
-- Le menu de tri propose **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest** , **Oldest**, **Most tokens** (le plus de tokens) et **Fewest tokens** (le moins de tokens). La taille correspond au texte propre aux sections activées, c'est-à-dire aux instructions qu'un preset envoie toujours. Les sections à marqueur, comme le personnage, le lorebook et l'historique du chat, sont remplies pour chaque chat et ne sont pas comptées. Chaque ligne affiche l'estimation. Avec **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne sélectionnée. Sur un écran tactile, appuie longuement sur une ligne pour la saisir.
+- Le menu de tri propose **Ordre manuel**, **A-Z**, **Z-A**, **Plus récents**, **Plus anciens**, **Le plus de tokens** et **Le moins de tokens**. La taille ne compte que le texte des sections activées, c'est-à-dire ce que le preset envoie toujours. Les sections à marqueur, comme le personnage, le lorebook et l'historique du chat, sont remplies pour chaque chat et ne sont pas comptées. Chaque ligne affiche l'estimation. Avec **Ordre manuel**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne sélectionnée. Sur un écran tactile, appuie longuement sur une ligne pour la saisir.
 - **New Folder** regroupe des presets. Fais glisser un preset sur un dossier, et double-clique ou double-tape sur un dossier pour le renommer. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
 
 Chaque ligne affiche le nom, le format d'encapsulation, le nombre de sections et l'auteur. Un badge **DEFAULT** signale le preset par défaut, marqué d'une étoile. Clique sur une ligne pour l'ouvrir.
 
 ### Faire flotter le panneau Presets (ordinateur)
 
-Clique sur **Float Presets** (faire flotter Presets) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste de chaque onglet sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Clique sur **Float Presets** (faire flotter Presets) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Quand la fenêtre est large, elle affiche les lignes de la liste de chaque onglet sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Les onglets du Preset Editor
 
@@ -101,7 +101,7 @@ Pour annuler tes modifications, rétablis la version intégrée :
 
 Supprimer le preset depuis le panneau **Presets** rétablit aussi ses valeurs par défaut au lieu de le retirer, si bien que les chats qui l'utilisent le gardent.
 
-Quand une mise à jour apporte une nouvelle version du preset, Marinara ne l'applique que si tu n'as pas modifié le preset. Si tu l'as modifié, tes modifications sont conservées, et **Restore defaults** applique la nouvelle version.
+Quand une mise à jour apporte une nouvelle version du preset, Marinara ne l'applique que si tu n'as pas modifié le preset. Si tu l'as modifié, tes modifications sont conservées, et **Rétablir les valeurs par défaut** remplace ton preset par la nouvelle version.
 
 Le preset fournit le texte du prompt, mais aucun paramètre de génération, si bien que son onglet **Parameters** n'a aucun réglage. Ses anciens réglages enregistrés d'échantillonnage, de raisonnement, de mise en forme et de tokens sont ignorés : ce sont les réglages de ton compte, les remplacements du chat et les valeurs par défaut de l'application qui s'appliquent.
 
@@ -135,9 +135,9 @@ Une ligne de marqueur affiche un badge **MARKER**. Tu ne peux pas écrire dans l
 Cinq marqueurs plus rares :
 
 - **Current Scene Summary** (résumé de la scène en cours) et **Recalled Scenes** (scènes rappelées) placent les résumés produits par Advanced Memory Recall. Sans marqueur **Recalled Scenes**, ils apparaissent avant l'historique du chat. Voir [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
-- **Others' Public Faces** (images publiques des autres) place les images publiques des autres personnages dans un chat de groupe Individual en Roleplay où **Others' Public Faces** est activé. Mets-le à côté de **Character Info** ou **Persona** pour réunir toute la distribution. Sans ce marqueur, ou s'il est masqué, elles viennent juste après le premier message système. Voir [Chats de groupe et conversations de groupe](../chats/group-chats.md).
-- **Current Wardrobe** (garde-robe actuelle) place la note sur ce que ce chat fait porter à chacun. Sans ce marqueur, elle vient juste après l'historique du chat. Masque le marqueur pour omettre la note. Voir [Créer et modifier des personnages](../characters/creating-and-editing-characters.md).
-- **ID Macro Cards** place les fiches de personnage que tu fais entrer dans un prompt en tapant l'identifiant de fiche d'un personnage entre doubles accolades. Sans ce marqueur, elles vont à l'emplacement par défaut. Voir [Macros de prompt](macros.md).
+- Le marqueur **Profils publics des autres** place les images publiques des autres personnages dans un chat de groupe Individual en Roleplay où **Profils publics des autres** est activé. Mets-le à côté de **Character Info** ou **Persona** pour garder les descriptions des personnages ensemble. Sans ce marqueur, ou s'il est masqué, elles viennent juste après le premier message système. Voir [Chats de groupe et conversations de groupe](../chats/group-chats.md).
+- **Current Wardrobe** (garde-robe actuelle) place la note qui indique ce que chaque personnage porte dans ce chat. Sans ce marqueur, elle vient juste après l'historique du chat. Masque le marqueur pour omettre la note. Voir [Créer et modifier des personnages](../characters/creating-and-editing-characters.md).
+- Le marqueur **Fiches par macro d'ID** place les fiches de personnage que tu ajoutes à un prompt en tapant l'identifiant de fiche d'un personnage entre doubles accolades. Sans ce marqueur, elles vont à l'emplacement par défaut. Voir [Macros de prompt](macros.md).
 
 Sans marqueur **Dialogue Examples** activé, les exemples de dialogue non vides sont ajoutés à **Character Info**, après le scénario, dans le format d'encapsulation du preset. Ajoute le marqueur pour choisir leur emplacement. Marinara ne les inclut jamais deux fois.
 
@@ -167,7 +167,7 @@ Un groupe réunit plusieurs sections dans un même conteneur.
 2. Clique sur le nom du groupe pour le renommer.
 3. Déplie une section et choisis le groupe dans son menu déroulant **Group**.
 
-Avec **XML**, un groupe devient une seule balise parente. Avec **MARKDOWN**, il devient un seul titre. Les sections d'un même groupe qui ne sont pas côte à côte reçoivent chacune leur propre balise ou titre. Supprimer un groupe ne supprime pas ses sections. Elles perdent seulement leur groupe.
+Avec **XML**, un groupe devient une seule balise parente. Avec **MARKDOWN**, il devient un seul titre. Les sections d'un même groupe qui ne sont pas côte à côte reçoivent chacune leur propre balise ou titre. Supprimer un groupe ne supprime pas ses sections. Les sections restent, mais elles n'appartiennent plus à un groupe.
 
 ### Position et profondeur
 
@@ -190,7 +190,7 @@ Le réglage **Wrap Format** de l'onglet **Overview** détermine la façon dont c
 
 XML convient à la plupart des modèles. N'essaie les autres que si un modèle répond mieux sans balises.
 
-Pour envoyer un seul **Prompt Block** sans sa balise ni son titre, déplie-le et active **Send without wrapper** (envoyer sans encapsulation). La balise d'un groupe peut quand même l'entourer : retire le bloc de son groupe pour l'envoyer sans aucune encapsulation. Les marqueurs gardent toujours leur encapsulation, et l'interrupteur est masqué quand le format est **NONE**.
+Pour envoyer un seul **Bloc de prompt** sans sa balise ni son titre, déplie-le et active **Envoyer sans encadrement**. La balise d'un groupe peut quand même l'entourer : retire aussi le bloc de son groupe pour l'envoyer sans aucune balise ni aucun titre. Les marqueurs gardent toujours leur encapsulation, et l'interrupteur est masqué quand le format est **NONE**.
 
 <a id="conversation-and-game-chats"></a>
 
@@ -205,11 +205,11 @@ Sous le menu déroulant, un badge indique d'où vient le prompt.
 | **Default** | Le prompt intégré. |
 | **Preset** | Le prompt du preset choisi. |
 | **Style** | Le prompt du style de prompt du GM (le maître du jeu) sélectionné. Chats Game uniquement. |
-| **Custom** | Une modification locale, pour ce chat uniquement. Elle l'emporte sur toutes les autres. |
+| **Personnalisé** | Une modification locale, pour ce chat uniquement. Elle l'emporte sur toutes les autres. |
 
 Le champ de texte montre le prompt utilisé. Modifie-le pour créer une copie locale au chat. Si ton texte correspond exactement au preset ou au prompt par défaut, Marinara considère qu'il n'est pas personnalisé. Tant qu'une modification personnalisée existe, une icône de réinitialisation apparaît (infobulle **Reset to default prompt**).
 
-Les chats Game ajoutent d'autres contrôles. **Story style**, **Violence**, **Content boundaries** et **Rating guidelines** (règles de classification) définissent ce que l'histoire de la partie peut contenir. Voir [Les modifier pendant une partie](../game/story-settings.md#change-them-during-a-game). Deux autres contrôles façonnent le prompt. **GM prompt style** (style de prompt du GM) ne remplace que le prompt Game, et une modification locale au chat l'emporte toujours. **Extra instructions** (instructions supplémentaires) ajoute du texte au prompt Game, jusqu'à 2 000 caractères, par exemple "Write in the style of Terry Pratchett."
+Les chats Game ajoutent d'autres contrôles. **Style de l'histoire**, **Violence**, **Limites de contenu** et **Règles de classification** définissent ce que l'histoire de la partie peut contenir. Voir [Les modifier pendant une partie](../game/story-settings.md#change-them-during-a-game). Deux autres contrôles façonnent le prompt. **Style de prompt du GM** ne remplace que le prompt Game, et une modification locale au chat l'emporte toujours. Le champ **Instructions supplémentaires** ajoute du texte au prompt Game, jusqu'à 2 000 caractères, par exemple "Écris dans le style de Terry Pratchett."
 
 <a id="order-sections-for-prompt-caching"></a>
 
@@ -219,7 +219,7 @@ La mise en cache du prompt permet à un service de réutiliser le début d'un pr
 
 Textes qui changent souvent d'un message à l'autre :
 
-- **Souvenirs rappelés.** Placés avant l'historique du chat, ils empêchent sa mise en cache complète. Pour choisir leur emplacement, ajoute un marqueur **Memory Recall** au preset. Fais-le glisser sous **Historique du chat**, ou règle sa **Position** sur **Profondeur (depuis la fin du chat)** pour le placer dans l'historique. Les souvenirs lus avant l'histoire orientent davantage les réponses vers leur contenu : leur emplacement par défaut reste donc avant l'historique.
+- **Souvenirs rappelés.** Par défaut, ils sont placés avant l'historique du chat : quand ils changent, le service ne peut donc pas réutiliser l'historique en cache. Pour choisir leur emplacement, ajoute un marqueur **Memory Recall** au preset. Fais-le glisser sous **Historique du chat**, ou règle sa **Position** sur **Profondeur (depuis la fin du chat)** pour le placer dans l'historique. Les souvenirs lus avant l'histoire orientent davantage les réponses vers leur contenu : leur emplacement par défaut reste donc avant l'historique.
 - **Résumés rappelés.** Les résumés que **Semantic retrieval** rappelle changent de la même façon. Un marqueur **Older Summaries** les déplace sous l'historique. Voir [Déplacer les résumés rappelés avec Older Summaries](#move-recalled-summaries-with-older-summaries).
 - **Détails qui changent pendant l'histoire**, comme les entrées de lorebook ou les sections d'agents. Place-les entre **Historique du chat** et **Recent History**. Voir [Séparer l'historique avec Recent History](#split-the-history-with-recent-history).
 - **Blocs de décision et variables de preset.** Un changement de branche de décision, ou de valeur d'une variable modifiée par une décision, interrompt la réutilisation à partir de cet endroit. Une partie antérieure inchangée reste réutilisable. Voir [Blocs de décision et mise en cache du prompt](#decision-blocks-and-prompt-caching).
@@ -233,7 +233,7 @@ Sur un compte Anthropic direct avec **Activer la mise en cache du prompt** activ
 
 Une section peut contenir un bloc de décision, `{{#if decision:"..."}}`, pour que cette partie ne soit envoyée que si un énoncé sur le chat est vrai. Voir [Interroger le modèle de décision](conditional-prompts.md#asking-the-decision-model).
 
-Place les blocs de décision qui changent souvent vers la fin du prompt, par exemple dans les instructions après l'historique ou dans une note de l'auteur à faible profondeur. Ne garde une décision vers le début que si sa réponse change rarement. Les options des variables de preset fonctionnent de la même façon, car leur texte apparaît là où se trouve `{{name}}`. Le cache de réponses propre à Marinara, qui réutilise les réponses aux décisions lors d'une régénération, est distinct du cache de prompt du fournisseur. Voir [Réutilisation des réponses](conditional-prompts.md#answer-reuse).
+Place les blocs de décision qui changent souvent vers la fin du prompt, par exemple dans les instructions après l'historique ou dans une note de l'auteur à faible profondeur. Ne garde une décision vers le début que si sa réponse change rarement. Les options des variables de preset fonctionnent de la même façon, car leur texte est inséré là où se trouve `{{name}}`. Le cache de réponses propre à Marinara, qui réutilise les réponses aux décisions lors d'une régénération, est distinct du cache de prompt du fournisseur. Voir [Réutilisation des réponses](conditional-prompts.md#answer-reuse).
 
 Les énoncés des sections et des groupes désactivés ne sont jamais interrogés et ne comptent pas dans **Decision statements per turn** (énoncés de décision par tour).
 
@@ -245,7 +245,7 @@ Les énoncés des sections et des groupes désactivés ne sont jamais interrogé
 
 ## Scinder l'historique avec Recent History
 
-**Recent History** envoie les messages les plus récents du chat à l'endroit où il se trouve, et **Chat History** envoie les plus anciens. Les sections que tu places entre les deux marqueurs s'insèrent entre les anciens messages et les plus récents. Sers-t'en pour les détails qui changent au fil de l'histoire, comme le lieu de la scène ou les personnes présentes. Les détails qui ne changent jamais restent au-dessus de **Chat History**.
+**Historique récent** insère les messages les plus récents du chat à sa position dans la liste, et **Historique du chat** insère les plus anciens. Les sections que tu places entre les deux marqueurs s'insèrent entre les anciens messages et les plus récents. Sers-t'en pour les détails qui changent au fil de l'histoire, comme le lieu de la scène ou les personnes présentes. Les détails qui ne changent jamais restent au-dessus de **Historique du chat**.
 
 1. Dans l'onglet **Sections**, clique sur **Add Section**, puis sur **Recent History**. Le marqueur est placé juste après **Chat History**.
 2. Déplie-le et règle **Recent messages** (messages récents). La valeur par défaut est 4.
@@ -256,7 +256,7 @@ Cela aide de deux façons. Le modèle lit les détails qui changent près des me
 
 - **Max messages** (nombre maximal de messages) dans **Chat History** compte les deux parties ensemble. Laisse ce champ vide pour envoyer tous les messages.
 - S'il y a moins de messages que la valeur de **Recent messages**, ils vont tous dans **Recent History**.
-- Une section avec **Depth (from end of chat)** compte uniquement les messages du chat. Une profondeur supérieure à **Recent messages** la place parmi les anciens messages et empêche leur réutilisation.
+- Une section avec **Profondeur (depuis la fin du chat)** compte uniquement les messages du chat. Une profondeur supérieure à **Recent messages** place la section parmi les anciens messages et empêche le cache de les réutiliser.
 - Sans **Chat History**, **Recent History** envoie tout l'historique. Un marqueur **Recent History** au-dessus de **Chat History**, ou un deuxième marqueur de ce type, n'envoie rien. La ligne affiche un avertissement dans chaque cas.
 - Avec **XML**, les anciens messages sont encapsulés dans `<chat_history>`, les plus récents dans `<recent_history>`, et le dernier message dans `<last_message>`.
 - Les anciennes versions de Marinara ne connaissent pas **Recent History** et peuvent refuser un preset qui en contient un lors de l'import.
@@ -265,13 +265,13 @@ Cela aide de deux façons. Le modèle lit les détails qui changent près des me
 
 ## Déplacer les résumés rappelés avec Older Summaries
 
-Dans un long chat Roleplay avec **Semantic retrieval** activé, une réponse reçoit les résumés les plus récents, ainsi que des résumés plus anciens qui correspondent à ce qui se passe maintenant. Sans ce marqueur, **Chat Summary** contient les deux. Avec lui, **Chat Summary** garde les résumés récents et **Older Summaries** envoie les résumés rappelés à l'endroit où il se trouve. Voir [Semantic retrieval](../agents/memory.md#semantic-retrieval).
+Dans un long chat Roleplay avec le réglage **Récupération sémantique** activé, une réponse reçoit les résumés les plus récents, ainsi que des résumés plus anciens qui correspondent à ce qui se passe maintenant. Sans ce marqueur, **Résumé du chat** contient les deux. Avec lui, **Résumé du chat** garde les résumés récents et le marqueur **Résumés plus anciens** insère les résumés rappelés à sa position. Voir [Semantic retrieval](../agents/memory.md#semantic-retrieval).
 
-Cet ordre donne à chaque partie sa propre place :
+Cet ordre fonctionne bien :
 
-1. **Chat Summary** : les résumés récents, juste avant les messages auxquels ils mènent.
+1. **Résumé du chat** : les résumés récents, juste avant les messages qui les suivent.
 2. **Chat History** : les anciens messages.
-3. **Older Summaries** : ce à quoi l'histoire fait écho maintenant.
+3. **Résumés plus anciens** : les résumés plus anciens qui correspondent à ce qui se passe maintenant.
 4. Les marqueurs de lorebook et les autres sections qui changent.
 5. **Recent History** : les messages les plus récents.
 

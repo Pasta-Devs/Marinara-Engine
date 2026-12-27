@@ -9,7 +9,7 @@ Game Mode의 규칙 코드를 변경하려는 개발자를 위해 규칙 집합�
 | 규칙 집합 형식 | `packages/shared/src/schemas/ruleset.schema.ts`: zod 스키마, `RulesetRef`(고정 참조), 가져오기 시 실행하는 교차 검사입니다. 편집기용 JSON Schema인 `docs/extending/ruleset.schema.json`은 `pnpm ruleset:schema`로 이 스키마에서 생성합니다. |
 | Capability API | `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi`이며, 각 마이너 버전에 추가된 내용을 설명하는 주석이 버전마다 한 줄씩 있습니다. |
 | 시트 계산과 실시간 상태 | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts`(`[sheet:]` 연산), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts`(`battle` 블록)입니다. |
-| 규칙 집합 전투 | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts`(메뉴의 선택지), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`입니다. 모두 `(definition, state)`에 대해 동작하는 순수 함수 코드입니다. |
+| 규칙 집합 전투 | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts`(전투 메뉴에 표시되는 선택지), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`입니다. 모두 `(definition, state)`에 대해 동작하는 순수 함수 코드입니다. |
 | Marinara 자체 전투 | `packages/shared/src/features/tactical-combat/`(Tactical 엔진, 격자 생성, AI), `combat-director.ts`, `combat-conditions.ts`입니다. |
 | 전투 AI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`입니다. [Game Mode 전투 AI](game-combat-ai.md)를 참고하세요. |
 | 서버: 규칙 집합 | `packages/server/src/services/game/ruleset-registry.service.ts`(설치한 규칙 집합과 가져온 규칙 집합을 읽고 게임의 고정 참조를 해석), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts`(턴의 `[sheet:]` 명령 적용), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`입니다. |
@@ -54,10 +54,10 @@ Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태�
 | 규칙 집합 | 방식 | 서버 |
 | --- | --- | --- |
 | 없거나 `battle`/`combat` 블록이 없음 | Marinara의 Classic 또는 Tactical 전투 | `combat-director.service.ts` |
-| `battle` 블록 | 시트의 풀, 슬롯과 카탈로그 기술을 빌려 쓰는 Marinara 전투이며, 체력은 최대치 대비 비율로 전달하고 다시 기록 | `combat-director.service.ts`와 `combat-bridge.ts` |
+| `battle` 블록 | 시트의 풀, 슬롯과 카탈로그 기술을 사용하는 Marinara 전투이며, 체력은 최대치 대비 비율로 변환하고 다시 기록 | `combat-director.service.ts`와 `combat-bridge.ts` |
 | `combat` 블록 | 규칙 집합 자체 전투이며, `combat`이 칸 하나의 거리를 제공하고 게임이 Tactical이면 보드에서 진행 | `ruleset-combat-director.service.ts` |
 
-세 방식 모두 디렉터의 원장을 공유합니다. 채팅당 저장 행 하나, 리비전 하나, 요청 ID 보호 장치와 채팅별 큐로 구성됩니다. 원장은 디렉터가 관리하는 전투만 다룹니다. `game.routes.ts`의 기존 라우트인 `POST /game/combat/round`(전달받은 전투원을 대상으로 `resolveCombatRound` 호출), `/game/combat/tactical/start`, `/game/combat/tactical/action`은 원장을 보관하지 않습니다. 클라이언트가 전투 상태를 보유하고 호출할 때마다 다시 보냅니다. 규칙 집합 전투에서는 메뉴가 적법성을 결정하고(`options.ts`), 판정기가 선택을 적용하며(`resolve.ts`), 주사위는 전투의 시드와 커서에서 나옵니다. 파티원이 소비하거나 잃는 모든 것은 시트 자체 규칙을 거쳐 기록하므로 전투 도중 탭을 닫아도 손실되는 내용이 없습니다. 아무도 작성하지 않은 상대는 규칙 집합의 생물 도감과 조우 예산으로 구성합니다. Game Master는 Engine이 순위를 매긴 제안에서 골라 이름 있는 상대와 보스를 플레이할 수 있습니다.
+세 방식 모두 디렉터의 원장을 공유합니다. 채팅당 저장 행 하나, 리비전 하나, 요청 ID 보호 장치와 채팅별 큐로 구성됩니다. 원장은 디렉터가 관리하는 전투만 다룹니다. `game.routes.ts`의 기존 라우트인 `POST /game/combat/round`(전달받은 전투원을 대상으로 `resolveCombatRound` 호출), `/game/combat/tactical/start`, `/game/combat/tactical/action`은 원장을 보관하지 않습니다. 클라이언트가 전투 상태를 보유하고 호출할 때마다 다시 보냅니다. 규칙 집합 전투에서는 메뉴가 어떤 선택을 할 수 있는지 정하고(`options.ts`), 판정기가 선택을 적용하며(`resolve.ts`), 주사위는 전투의 시드와 커서에서 나옵니다. 파티원이 소비하거나 잃는 모든 것은 시트 자체 규칙을 거쳐 기록하므로 전투 도중 탭을 닫아도 손실되는 내용이 없습니다. 작성된 스탯이 없는 상대는 규칙 집합의 생물 도감과 조우 예산으로 구성합니다. Game Master는 Engine이 순위를 매긴 제안에서 골라 이름 있는 상대와 보스를 플레이할 수 있습니다.
 
 ## 규칙 집합 키 추가하기
 

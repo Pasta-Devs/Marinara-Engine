@@ -35,16 +35,16 @@ Der Charakter-Editor ersetzt den Chatbereich durch eine ganzseitige Arbeitsfläc
 | **Their world** | **Lorebook**, **Game stats** |
 | **Behind the scenes** | **Prompts & scripts**, **Card details** |
 
-Die Kopfzeile enthält die Elemente, die du am häufigsten brauchst:
+Die Kopfzeile enthält die Bedienelemente, die du am häufigsten brauchst:
 
 - Den Pfeil **Back** (Zurück), die Avatar-Kachel, ein Namensfeld und ein Feld für Titel oder Kommentar, gedacht für eine kurze Kennzeichnung wie `Modern AU version`. Eine Zeile darunter zeigt Ersteller und Version.
 - **Save**. Die Schaltfläche ist inaktiv, bis du etwas änderst. Während sie arbeitet, zeigt sie **Uploading…** (ein Avatar wird hochgeladen), **Embedding…** (ein Lorebook wird der Karte hinzugefügt) oder **Saving…**.
 - Den Stern **Favorite** (Favorit).
-- Das Menü **…** (**More actions**, Weitere Aktionen) mit:
+- Das Menü **…** (**Weitere Aktionen**) mit:
   - **Ask Professor Mari** (Professor Mari fragen). Damit fragst du Professor Mari zu dieser Karte.
   - **Export character** (Charakter exportieren). Siehe [Charakterkarten importieren und exportieren](import-export.md).
   - **Aus Kartendatei aktualisieren…** und bei einer Karte aus dem Card Browser **Nach Update suchen**. Siehe [Einen vorhandenen Charakter aktualisieren](import-export.md#update-a-character-you-already-have).
-  - **Move to Personas** (zu den Personas verschieben) legt dieselbe Karte bei deinen Personas ab. Siehe [Eine Karte zwischen Characters und Personas verschieben](personas.md#move-a-card-between-characters-and-personas).
+  - **Zu Personas verschieben** verschiebt diese Karte zu deinen Personas. Siehe [Eine Karte zwischen Characters und Personas verschieben](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (Charakter als Persona importieren), das diese Karte in eine neue Persona kopiert. Siehe [Personas](personas.md).
   - **Duplicate character** (Charakter duplizieren).
   - **Delete character** (Charakter löschen).
@@ -103,9 +103,9 @@ Der Abschnitt **Personality & story** enthält die Felder, die festlegen, wie da
 
 ## Aussehen
 
-Der Abschnitt **Aussehen** enthält das Feld **Aussehen** (äußere Merkmale, Kleidung, sichtbare Details), das an die KI gesendet wird und auch als Grundlage für einen KI-Avatar-Prompt dient, sowie die [Garderobe](#dress-a-character-with-the-wardrobe).
+Der Abschnitt **Aussehen** enthält das Feld **Aussehen** (äußere Merkmale, Kleidung, sichtbare Details) und die [Garderobe](#dress-a-character-with-the-wardrobe). Das Feld wird an die KI gesendet und auch zum Ausfüllen des KI-Avatar-Prompts verwendet.
 
-**Aussehen** hat zwei Tabs: **Prosa** und **Bild-Tags**. **Prosa** enthält den eigentlichen Aussehenstext. **Bild-Tags** enthält kurze Tags für Bild-Prompts, etwa ein LoRA-Triggerwort (ein Schlüsselwort, das einen eigenen Bildstil aktiviert). Wenn du Tags eingibst, wird **Für Bild-Prompts verwenden** angehakt. Ein Punkt am Tab zeigt, dass sie verwendet werden. Solange das Kästchen angehakt ist und Tags eingetragen sind, nutzen Bild-Prompts diese genau wie geschrieben; die Prosa bleibt als Hintergrundinformation erhalten. Nimm den Haken heraus, um die Tags zu behalten, ohne sie zu verwenden: Bild-Prompts greifen dann auf **Prosa** zurück. Auch ein KI-Avatar-Prompt wird aus den Tags vorbereitet. Der Erzähler sieht immer den Text unter **Prosa**. Der Abschnitt **Bilder** verlinkt über **Zu „Aussehen“** hierher. Der Tab **Bild-Tags** hat einen eigenen Zauberstab. Siehe [Bild-Tags mit dem Zauberstab erstellen](#image-tags-from-the-wand).
+**Aussehen** hat zwei Tabs: **Prosa** und **Bild-Tags**. **Prosa** enthält den eigentlichen Aussehenstext. **Bild-Tags** enthält kurze Tags für Bild-Prompts, etwa ein LoRA-Triggerwort (ein Schlüsselwort, das einen eigenen Bildstil aktiviert). Wenn du Tags eingibst, wird **Für Bild-Prompts verwenden** angehakt. Ein Punkt am Tab zeigt, dass sie verwendet werden. Solange das Kästchen angehakt ist und Tags eingetragen sind, nutzen Bild-Prompts diese genau wie geschrieben; die Prosa bleibt als Hintergrundinformation erhalten. Nimm den Haken heraus, um die Tags zu behalten, ohne sie zu verwenden: Bild-Prompts greifen dann auf **Prosa** zurück. Auch der KI-Avatar-Prompt wird anhand der Tags ausgefüllt. Der Erzähler sieht immer den Text unter **Prosa**. Der Abschnitt **Bilder** verlinkt über **Zu „Aussehen“** hierher. Der Tab **Bild-Tags** hat einen eigenen Zauberstab. Siehe [Bild-Tags mit dem Zauberstab erstellen](#image-tags-from-the-wand).
 
 Unter den Tags führt **Negative tags** auf, womit der Charakter nie gezeichnet werden darf, etwa `bangs` bei einem Charakter, dessen langes Haar auf Bildern ständig einen Pony bekommt. Sie teilen sich **Für Bild-Prompts verwenden**: Auch das Eintippen hakt es an. Sind die Tags darüber leer, verwenden Bild-Prompts weiterhin die **Prosa**, dazu die negativen Tags. Wohin sie gehen, hängt vom Bild ab:
 
@@ -206,9 +206,9 @@ Die Bildgröße stammt aus der Bildgröße **Porträts** in den Einstellungen zu
 
 ## Stimme
 
-Der Abschnitt **Stimme** legt fest, wie der Charakter klingt, wenn Text to Speech (Sprachausgabe) ihn vorliest.
+Der Abschnitt **Stimme** legt fest, wie der Charakter klingt, wenn Text to Speech (Sprachausgabe) die Nachrichten des Charakters vorliest.
 
-- **Voice**. Die Stimme für diesen Charakter. Eine Änderung wird sofort gespeichert, ohne **Save**. Es ist dieselbe Einstellung wie in der Zeile dieses Charakters in den Einstellungen der Aufgabe **Voice** unter **Connections**. Lass das Feld leer, um die Standardstimme zu verwenden. Hat eine Karte mit passendem Namen eine Stimme – etwa das Original einer AU-Kopie –, nennt das leere Feld diese Stimme, denn diese Karte verwendet sie ebenfalls.
+- **Stimme**. Die Stimme für diesen Charakter. Eine Änderung wird sofort gespeichert, ohne **Speichern**. Es ist dieselbe Einstellung wie in der Zeile dieses Charakters in den Einstellungen der Aufgabe **Stimme** unter **Verbindungen**. Lass das Feld leer, um die Standardstimme zu verwenden. Hat eine Karte mit passendem Namen eine Stimme – zum Beispiel, wenn diese Karte eine Kopie davon in einem alternativen Universum (AU) ist –, nennt das leere Feld diese Stimme, denn diese Karte verwendet sie ebenfalls.
 - **Preview** (Vorschau). Spielt eine kurze Zeile mit dieser Stimme ab. Die Zeile nennt den Namen des Charakters oder, falls einer eingetragen ist, den **Phonetic name**.
 - **Phonetic name**. Eine optionale Schreibweise, die nur die Aussprache korrigiert. Sie gehört zur Karte, klick also auf **Save**, um sie zu behalten.
 
@@ -224,7 +224,7 @@ Der Abschnitt **Prompts & scripts** enthält Prompt-Steuerungen. Für einen norm
 - **Post-History Instructions**. Text, der nach dem Chatverlauf steht, direkt bevor die KI schreibt, etwa „Stay in character“.
 - **Depth Prompt**. Text, der in den Chatverlauf eingefügt wird. **Depth** gibt an, wie viele Nachrichten weit zurück: 0 liegt direkt hinter der neuesten Nachricht. Der Standard ist 4. **Role** ist **System**, **User** oder **Assistant**. Der Standard ist System.
 
-Der Abschnitt **Regex Scripts** enthält Suchen-und-Ersetzen-Skripte für genau diesen einen Charakter. Siehe [Regex-Skripte](../extending/regex-scripts.md).
+Der Abschnitt **Regex-Skripte** enthält Suchen-und-Ersetzen-Skripte für genau diesen einen Charakter. Siehe [Regex-Skripte](../extending/regex-scripts.md).
 
 <a id="use-an-alternative-field-in-selected-chats"></a>
 
@@ -261,7 +261,7 @@ Die **Garderobe** liegt unter dem Feld **Aussehen** im Abschnitt **Aussehen**. S
 
 ## Kartendetails
 
-Der Abschnitt **Card details** enthält alles, was du brauchst, um eine Karte nachzuverfolgen und zu teilen. Nichts davon geht an die KI.
+Der Abschnitt **Card details** enthält die Angaben, mit denen du den Überblick über eine Karte behältst und sie teilst. Nichts davon geht an die KI.
 
 - **Character ID**. Schreibgeschützt. Sie erscheint, sobald die Karte gespeichert ist. Mit **Copy** kopierst du sie.
 - **Version**. Eine Versionsnummer, die du selbst festlegst, etwa `1.0`. Der Schalter **Automatische Versionierung** daneben behält frühere Versionen und erhöht diese Nummer, wenn sich die Karte ändert. Normales Speichern fügt nur dann eine Momentaufnahme zum Versionsverlauf hinzu, wenn dieser Schalter an ist.

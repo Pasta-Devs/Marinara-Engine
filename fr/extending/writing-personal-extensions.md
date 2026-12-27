@@ -118,7 +118,7 @@ Les Browser Extensions exécutées dans le bac à sable reçoivent un seul objet
 | `context.subscribe(listener)` | Recevoir les changements de contexte ; renvoie une fonction de désabonnement |
 | `ui.registerContribution(options)` | Ajouter un bouton sûr, un élément du menu Extensions ou un panneau rendu par Marinara |
 | `ui.showWindow(options)` | Ouvrir une fenêtre iframe restreinte |
-| `dice.registerFormat(options)` | Apprendre une notation à `/roll` ; Marinara lance les dés qu'elle désigne |
+| `dice.registerFormat(options)` | Ajouter une notation à `/roll` ; Marinara lance les dés qu'elle demande |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Minuteurs gérés et supprimés à l'arrêt de l'extension |
 | `onCleanup(callback)` | Enregistrer une logique de nettoyage supplémentaire |
 
@@ -272,7 +272,7 @@ Marinara n'envoie jamais les messages, les notes du créateur, les prompts syst�
 
 ### Ajouter un format de dés
 
-`marinara.dice.registerFormat` permet à une extension d'apprendre à `/roll` sa propre notation, comme une réserve de dés narratifs. L'extension lit la notation et indique les dés à lancer ; Marinara les lance avec son propre lanceur sécurisé et lui renvoie les faces. Une extension peut dire ce qu'un jet signifie, jamais ce qu'il a donné.
+`marinara.dice.registerFormat` permet à une extension d'apprendre à `/roll` sa propre notation, comme une réserve de dés narratifs. L'extension lit la notation et indique les dés à lancer. Marinara les lance avec son propre lanceur sécurisé et lui renvoie les résultats. Une extension peut interpréter un jet, mais elle ne peut jamais choisir les résultats.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -311,7 +311,7 @@ Les formats de dés s'appliquent à `/roll` dans le navigateur. L'outil `roll_di
 
 Contrôleurs météo, éditeurs de prompts et autres flux de travail conséquents sont des cas d'usage valables pour les contributions. Leur portage sûr peut s'appuyer sur un lanceur dans le menu ou la barre supérieure, complété par des panneaux mis à jour au fil des étapes. Les packages existants qui superposent des éléments au DOM, interrogent les sélecteurs CSS de Marinara, parcourent les entrailles de React ou appellent les routes `/api` de même origine ne peuvent pas être importés tels quels dans l'environnement sûr.
 
-Les contributions d'interface fournissent l'interface, pas des pouvoirs implicites. L'API de contexte expose toujours les identifiants du chat actif et des personnages ; au-delà, elle ne peut exposer que les champs déclarés des enregistrements actifs listés plus haut. Une fonctionnalité qui a besoin des messages, des presets, des lorebooks, de données de personnage ou de persona non déclarées, ou d'effets visuels de scène réclame toujours une capacité de courtage distincte et étroitement délimitée, exposée par Marinara. Une extension ne doit pas la simuler en accédant au DOM de l'hôte ou en lançant des requêtes réseau sans restriction.
+Les contributions d'interface fournissent uniquement l'interface. Elles ne donnent aucun accès supplémentaire à l'extension. L'API de contexte expose toujours les identifiants du chat actif et des personnages ; au-delà, elle ne peut exposer que les champs déclarés des enregistrements actifs listés plus haut. Une fonctionnalité qui a besoin des messages, des presets, des lorebooks, de données de personnage ou de persona non déclarées, ou d'effets visuels de scène réclame toujours une capacité de courtage distincte et étroitement délimitée, exposée par Marinara. Une extension ne doit pas la simuler en accédant au DOM de l'hôte ou en lançant des requêtes réseau sans restriction.
 
 Si une External Extension dépend d'un accès au DOM de l'hôte, elle peut demander :
 
@@ -328,7 +328,7 @@ Les extensions avec accès complet à la page devraient utiliser `marinara.fetch
 
 Marinara traite l'ancienne enveloppe v1 `kind: "marinara.extension"`, dépourvue de champ `capabilities` explicite, comme un package antérieur au bac à sable et lui attribue **Full page access** à l'importation. Les packages anciens comme WeatherTweaker rejoignent ainsi le bon parcours d'examen, au lieu d'échouer en silence dans un Worker. Un package moderne qui emploie cette enveloppe mais veut l'environnement sûr doit inclure `"capabilities": []`.
 
-Les deux protections des External Extensions et l'approbation de l'empreinte exacte restent en vigueur. Toute modification du code, du CSS ou des permissions désactive l'extension et impose une nouvelle approbation. La désactivation supprime les nœuds de script et de feuille de style posés par Marinara, annule les minuteurs créés via l'API de compatibilité et exécute les rappels enregistrés avec `marinara.onCleanup(...)`. Comme le code de la page peut créer des écouteurs, des minuteurs, des variables globales ou des modifications du DOM non enregistrés, le nettoyage se fait au mieux : recharge la page après avoir désactivé une extension s'il en reste quelque chose.
+Les deux étapes de sécurité des External Extensions et l'approbation de l'empreinte exacte restent en vigueur. Toute modification du code, du CSS ou des permissions désactive l'extension et impose une nouvelle approbation. La désactivation supprime les nœuds de script et de feuille de style posés par Marinara, annule les minuteurs créés via l'API de compatibilité et exécute les rappels enregistrés avec `marinara.onCleanup(...)`. Comme le code de la page peut créer des écouteurs, des minuteurs, des variables globales ou des modifications du DOM non enregistrés, le nettoyage se fait au mieux : recharge la page après avoir désactivé une extension s'il en reste quelque chose.
 
 ## Démarrage rapide d'une Server Extension
 
@@ -434,7 +434,7 @@ L'historique des révisions, la restauration, la suppression et la récupératio
 
 | Symptôme | Vérification |
 | --- | --- |
-| Les contrôles d'importation externe sont absents | Ouvre les deux protections External Extension décrites plus haut |
+| Les contrôles d'importation externe sont absents | Effectue les deux étapes de sécurité External Extension décrites plus haut |
 | La gestion indique que localhost ou Admin Access est requis | Configure `ADMIN_SECRET` et enregistre-le sous **Admin Access** |
 | L'importation ne trouve aucune extension | Vérifie `manifest.json` et ses chemins relatifs ; Server nécessite du JS, tandis que Browser nécessite du CSS ou du JS |
 | L'extension se désactive après une modification | C'est normal : examine et approuve la nouvelle empreinte exacte |

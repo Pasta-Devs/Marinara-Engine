@@ -1,6 +1,6 @@
 # Roleplay 命令
 
-命令是角色在 Roleplay(角色扮演) 聊天中可以自行执行的操作，会以 `[illustrate: ...]` 这样的简短方括号文本写在回复里。Marinara 读取括号内容，执行操作，并把括号从消息中隐藏。想让角色主动展示图片、播放声音、保守秘密或发起战斗时，就可以使用命令。所有命令都可按需启用，初始均为关闭。
+命令是角色在 Roleplay(角色扮演) 聊天中可以自行执行的操作。角色会以 `[illustrate: ...]` 这样的简短方括号文本，把命令写在回复里。Marinara 读取括号内容，执行操作，并把括号从消息中隐藏。想让角色主动展示图片、播放声音、保守秘密或发起战斗时，就可以使用命令。所有命令都可按需启用，初始均为关闭。
 
 <a id="turn-on-a-command"></a>
 
@@ -18,7 +18,7 @@
 - **Gallery Pictures**(图库图片)：各角色的 Gallery(图库) 中带有描述的图片。最多提供最新的 20 张，不含表情符号和贴纸。见[描述图片](../characters/galleries.md#describe-pictures)。
 - **Documents**(文档)、**HTML Artifacts**(HTML 制品)、**Personal Notes**(个人笔记)、**Reminders**(提醒)、**Rolls**(掷骰)、**Direct Messages**(私信)、**Interruptions**(打断)：无需额外配置。
 
-**Rolls**、**Combat**、**Documents** 和 **Whisper** 还需要选择谁可以使用：**All**(全部) 角色，或仅限 **Narrator**(旁白)。旁白是你在 **Narrator character**(旁白角色) 下选择的角色。它可以使用仅限旁白的命令，并读取所有人的笔记、提醒和悄悄话。
+**Rolls**、**Combat**、**Documents** 和 **Whisper** 还需要选择谁可以使用：**All**(全部) 角色，或仅限 **Narrator**(旁白)。旁白是你在 **Narrator character**(旁白角色) 下选择的角色。旁白可以使用仅限旁白的命令，并读取所有人的笔记、提醒和悄悄话。
 
 如果没有成功：命令变灰说明缺少所需智能体，或聊天类型不符合要求。查看开关下面的说明。
 
@@ -57,7 +57,7 @@
 
 回复完成后，物件会出现在旁白放置命令的位置。在 Visual Novel 布局中，只会看到一个标记。一条回复最多生成 3 件物件，每件都是一次独立的模型请求。请求优先使用 **Immersive HTML**(沉浸式 HTML) 智能体的连接，没有就用默认智能体连接，再没有就用聊天的连接。该连接的 **Parallel requests**(并行请求数) 设置（在账号编辑器中）决定同时运行多少个请求。若只需要一个带样式的简单页面，内置的 **Documents** 类型免费且即时完成。
 
-旁白看不到物件的 HTML。之后的回合里，它看到的是简短的纯文本版本：物件中可读的文字，以及一句外观描述。打开消息下方的“used html command”标记，可以阅读或编辑这段文字，也可以删除物件；删除后，旁白也不会再记得它。运行失败时，标记会说明原因。
+旁白看不到物件的 HTML。之后的回合里，旁白看到的是简短的纯文本版本：物件中可读的文字，以及一句外观描述。打开消息下方的“used html command”标记，可以阅读或编辑这段文字，也可以删除物件；删除后，旁白也不会再记得它。生成物件失败时，标记会说明原因。
 
 <a id="let-characters-start-a-fight"></a>
 
@@ -65,7 +65,7 @@
 
 开始之前：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装 **Combat**，把 **Combat** 智能体添加到此聊天，并开启 **Combat** 命令。
 
-场景进入战斗时，角色就可以用 `[combat]` 发起战斗。Combat 智能体会根据当前场景开始追踪遭遇战。开启此命令后，Combat 智能体不会在每次回复时都运行，而是等待 `[combat]` 命令，或在已有遭遇战进行时运行。
+场景进入战斗时，角色就可以用 `[combat]` 发起战斗。Combat 智能体会根据当前场景开始追踪遭遇战。开启此命令后，Combat 智能体不会在每次回复时都运行。它只会在收到 `[combat]` 命令后，或已有遭遇战进行时运行。
 
 在 **Who can start combat**(谁可以发起战斗) 中选择 **All** 角色或仅限 **Narrator**。仍可自己用 **Encounter**(遭遇战) 发起战斗。见[战斗遭遇（Roleplay）](combat-encounters.md)。
 
@@ -73,18 +73,18 @@
 
 ## 悄悄话与秘密
 
-开启 **Whisper**，就能在回复中加入私下的话、秘密和幻象。命令是 `[whisper: character="name" text="the secret"]`。指定聊天中的一个角色，或自己的用户角色。只有这个角色、旁白和发送者的提示词会收到这段文字。发送者是说悄悄话的角色；使用 Impersonate(代写) 时，则是你的用户角色。未知或有歧义的名字会被忽略，秘密不会因此泄露。
+开启 **Whisper**，就能在回复中加入私下的话、秘密和幻象。命令是 `[whisper: character="name" text="the secret"]`。指定聊天中的一个角色，或自己的用户角色。只有这个角色、旁白和发送者的提示词会收到这段文字。发送者是说悄悄话的角色；使用 Impersonate(代写) 时，则是你的用户角色。如果名字未知或有歧义，Marinara 会忽略这条悄悄话，秘密不会因此泄露。
 
 - **Reveal a secret**(揭示秘密) 会在屏幕上显示悄悄话。它只改变你能看到的内容，不改变角色知道什么。发给用户角色的悄悄话会立即显示。
 - **Edit whisper**(编辑悄悄话) 可修改文字，然后点击 **Save**(保存)。要移除悄悄话，清空文字后点击 **Save**。**Cancel**(取消) 会保持原样。
-- 可以在自己的消息里写悄悄话，私下告诉某个角色。编辑角色或旁白的消息时，同样的方括号也有效。文字可以跨行，也可以保留引号，例如 `text=""I love you.""`。
-- 只包含悄悄话的消息，会对收不到它的角色隐藏。
+- 可以在自己的消息里写悄悄话，私下告诉某个角色。编辑角色或旁白的消息时，同样的方括号命令也有效。文字可以跨行，也可以保留引号，例如 `text=""I love you.""`。
+- 只包含悄悄话的消息，会对接收者以外的角色隐藏。
 - 如果对某些角色使用消息上的 **Hide from AI**(对 AI 隐藏)，悄悄话的接收者仍会收到悄悄话，但不会收到消息的其他部分。
 
 智能体也能读取悄悄话：
 
 - 以下智能体会读取：Echo Chamber、追踪器、Lorebook Keeper 和 Long-Term Memory。群聊中的 **Smart**(智能) 回复顺序也会读取，所以悄悄话可以让那个角色接下来回复。
-- 每条悄悄话都标为私密，并注明接收者。智能体据此写出的内容，例如世界书条目或追踪器备注，仍可能传给其他角色。
+- 每条悄悄话都标为私密，并注明接收者。智能体可能把悄悄话用于撰写世界书条目或追踪器备注等内容，而其他角色可能看到这些文字。
 - 在托管的多人房间中，智能体和 **Smart** 回复顺序都不会收到悄悄话。
 - Relationship Tracker 和 Memory Nag 自行读取聊天，看不到悄悄话。
 
@@ -93,8 +93,8 @@
 采用 **Merged (Narrator)**(合并（旁白）) 生成方式时，一条回复会替所有角色发言，因此旁白负责保存所有笔记和提醒：
 
 - 没有指明角色的笔记属于旁白自己，用来记住想要延续的故事线。如果选择了 **Narrator character**，笔记就属于那个角色。
-- 旁白也可以替某个角色保存笔记，例如秘密或计划。模型看到的标记会说明只有那个角色知道这些内容。
-- 把群聊切换到 **Individual** 生成方式后，每条笔记仍归原来的角色所有。角色会重新只收到自己的笔记，旁白角色仍可读取全部笔记。
+- 旁白也可以替某个角色保存笔记，例如秘密或计划。提示词中的笔记会标明只有那个角色知道这些内容。
+- 把群聊切换到 **Individual** 生成方式后，每条笔记又会归各自的角色所有。角色会重新只收到自己的笔记，旁白角色仍可读取全部笔记。
 
 <a id="your-private-notes"></a>
 
@@ -116,13 +116,13 @@
 
 开始之前：把 Illustrator 智能体添加到聊天，并在 Illustrator 的 **Scene Videos**(场景视频) 下选择视频连接。
 
-开启 **Video clips**，角色就能用 `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]` 请求关键时刻的短片。模型会被告知：当重点是动作时，优先用它而不是 `[illustrate]`。短片以 Illustrator 的 **First frame**(首帧) 所指定的图片开头（新生成的 Illustrator 图片、角色头像或立绘，也可以不指定）。准备好后会在回复中播放。只有 **Video Run Interval**(视频运行间隔) 允许时才会提供短片选项，而且会计入 **Max videos per reply**(每次回复的视频数)（**Settings → Images & Video → Video Generation**(设置 → 图像与视频 → 视频生成)）。
+开启 **Video clips**，角色就能用 `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]` 请求关键时刻的短片。模型会被告知：当重点是动作时，优先用它而不是 `[illustrate]`。短片以 Illustrator 的 **First frame**(首帧) 所指定的图片开头（新生成的 Illustrator 图片、角色头像或立绘，也可以不指定）。短片准备好后会在回复中播放。只有 **Video Run Interval**(视频运行间隔) 允许时，角色才能请求短片，每段短片都会计入 **Max videos per reply**(每次回复的视频数)（**Settings → Images & Video → Video Generation**(设置 → 图像与视频 → 视频生成)）。
 
 <a id="character-interruptions"></a>
 
 ## 角色打断
 
-开启 **Interruptions**，角色就可以在适合打断的时候截断最新消息。命令是 `[interrupt: part="a verbatim phrase of at least three words"]`。Marinara 会在回复之前的那条消息里找到该短语，保留到该处的文字，并以破折号结束。对白保留闭合引号。如果找不到短语，或匹配到两处，消息会保持原样。
+开启 **Interruptions**，角色就可以在适合打断的时候截断最新消息。命令是 `[interrupt: part="a verbatim phrase of at least three words"]`。Marinara 会在回复之前的那条消息里找到该短语，在该短语之后截断消息，并加上破折号。截断的对白会保留结尾的引号。如果找不到该短语，或它出现了两次，消息就保持原样。
 
 要恢复原文，打开回复的命令信息，选择 **Restore original message**(恢复原始消息)。重新生成前会先恢复完整原文，让新回复重新决定。选择已有的备选回复时，会应用那条备选回复的打断，除非你已恢复原文。之后手动做的编辑会保留。
 

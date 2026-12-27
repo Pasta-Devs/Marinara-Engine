@@ -20,7 +20,7 @@
 
 在 **Chat Settings → Autonomous Messaging** 中，**Chat Check-In Cap**(问候次数上限) 限制角色每天在这个聊天中可以发送的问候次数。
 
-- **Default chat ceiling (talkativeness-based)** 会使用每个角色健谈度决定的上限（见下表）。
+- **Default chat ceiling (talkativeness-based)** 会根据每个角色的健谈度设置上限（见下表）。
 - **Numeric value** 会显示数字输入框，可以输入任意 1 或更大的整数。数字越大，模型请求和通知可能越多。
 
 角色还可以在自己的日程中设置单独的 **Daily safety limit**(每日安全上限)。角色的上限按以下规则生效：
@@ -125,7 +125,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 保存一份有改动且被其他角色参考的日程时，编辑器会在关闭前提供 **Redraft N linked schedules**(重新起草 N 份关联日程)。它会根据刚保存的日程重新起草这些角色的一周，像 **Generate** 一样直接保存，并显示各角色的进度。点击 **Done** 可跳过。关联角色的日程如果因此过期，也可以点 **Shared time** 下该角色行的 **Redraft**(重新起草)，单独重写。
 
-> **注意：**每条 **Together** 或 **Follows** 关联都会把对方的日程加入 Schedule AI 请求，所以关联越多，用到的 token 就越多。**Leads** 通常不会给当前角色的请求加内容，但连成环时，整个环按 **Together** 处理。关联角色还没有日程时，会使用 **What they share** 和该角色卡的摘要（没有摘要时用描述开头）。一次为多个关联角色生成日程时，每组会为共同计划多发一次 Schedule AI 请求。
+> **注意：**每条 **Together** 或 **Follows** 关联都会把对方的日程加入 Schedule AI 请求，所以关联越多，用到的 Token 就越多。**Leads** 不会给当前角色的请求加内容，除非关联连成环，这时按 **Together** 处理。关联角色还没有日程时，会使用 **What they share** 和该角色卡的摘要（没有摘要时用描述开头）。一次为多个关联角色生成日程时，每组会为共同计划多发一次 Schedule AI 请求。
 
 ### Schedule AI：重新起草一周
 
@@ -144,7 +144,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 4. 点击写有你所选操作的按钮，例如 **Rewrite week**(重写整周)。
 5. 点击 **Save schedule**(保存日程) 保留结果。在此之前，它只是草稿（**Unsaved draft**(未保存的草稿)）。
 
-如果没有成功：草稿会保留。如果调用在 **If it fails** 模型之后仍然失败，请再次点击按钮。模型写出的格式不对的回复，不会再发给 **If it fails** 模型。点击 **Stop**(停止) 或关闭编辑器，即可取消正在运行的请求。如果编辑器显示 **Edit generated schedule JSON**，表示模型返回了它无法读取的文本。请在那里修正文本，然后点击 **Apply to draft**(应用到草稿)。
+如果没有成功：草稿会保留。如果调用在 **If it fails** 模型之后仍然失败，请再次点击按钮。模型写出的格式不对的回复，不会再发给 **If it fails** 模型。点击 **Stop**(停止) 或关闭编辑器，即可取消正在运行的请求。如果编辑器显示 **Edit generated schedule JSON**，表示模型返回了 Marinara 无法读取的文本。请在那里修正文本，然后点击 **Apply to draft**(应用到草稿)。
 
 ### 每日时段
 
@@ -209,14 +209,14 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 | 规则 | 说明 |
 | --- | --- |
 | 第一次问候 | 角色会等到你保持安静达到它的 **Wait before checking in** 时间（默认为 120 分钟）。 |
-| 回应 | 你只做出回应、没有发送新消息时，会开始较短的等待。 |
+| 回应 | 只做出回应、没有发送新消息时，问候前的等待时间会缩短。 |
 | **Offline** 状态 | 不进行问候。 |
 | **Busy** 状态 | 等待时间为三倍。 |
 | 追加问候 | 只要你保持安静，最多再追加两条，共三条。第一条追加在两倍等待时间后发出，第二条在四倍等待时间后发出。 |
 | 你的回复 | 计数归零。 |
 | 多个角色已准备好 | 健谈度最高、时机最合适的角色先发。**Online** 的角色排名更靠前。 |
 
-在每个角色各自回复的群聊中（参见[群聊](../chats/group-chats.md)），角色共享同一个每日上限和同一套节奏。任何角色完成问候之后，下一次问候无论来自谁，都要像追加消息那样等待。自己的等待时间已过的角色都可以发出问候，当天问候次数最少的角色优先。长时间离开之后，只会有一个角色进行问候。
+在每个角色各自回复的群聊中（参见[群聊](../chats/group-chats.md)），角色共享同一个每日上限和同一套问候时间安排。任何角色完成问候之后，下一次问候无论来自谁，都要像追加消息那样等待。自己的等待时间已过的角色都可以发出问候，当天问候次数最少的角色优先。长时间离开之后，只会有一个角色进行问候。
 
 <a id="let-group-characters-talk-to-each-other"></a>
 

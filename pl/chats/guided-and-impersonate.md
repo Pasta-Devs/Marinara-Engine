@@ -1,6 +1,6 @@
 # Sterowane generowanie i Impersonate
 
-Dwa sposoby na kierowanie czatem. Sterowane generowanie nadaje kolejnej odpowiedzi kierunek bez publikowania widocznej wiadomości. Funkcja Impersonate każe modelowi napisać twoją własną odpowiedź. Menu Quick replies (szybkie odpowiedzi) stawia obie akcje obok przycisku **Send** (wysłanie).
+Możesz kierować czatem na dwa sposoby. Sterowane generowanie nadaje kolejnej odpowiedzi kierunek bez publikowania widocznej wiadomości. Funkcja Impersonate każe modelowi napisać twoją własną odpowiedź. Menu Quick replies (szybkie odpowiedzi) stawia obie akcje obok przycisku **Send** (wysłanie).
 
 ## Sterowanie odpowiedzią komendą /guided
 
@@ -23,7 +23,7 @@ Zamiast `/guided` możesz wpisać `/narrator`, `/narrate` albo `/nar`. Na czacie
 
 ## Sterowanie ponownym generowaniem
 
-Ten sposób wykorzystuje tekst z pola wiadomości jako jednorazową wskazówkę dla ponownego generowania.
+Podczas ponownego generowania Marinara może użyć tekstu z pola wiadomości jako wskazówki dla nowej odpowiedzi.
 
 1. Otwórz **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości) i włącz **Guide swipes/regens with chat input** (sterowanie swipe'ami i ponownym generowaniem tekstem z pola wiadomości). Domyślnie jest wyłączone.
 2. Na czacie wpisz wskazówkę w polu wiadomości, ale jej nie wysyłaj.
@@ -93,7 +93,7 @@ Szkic pojawia się stopniowo w polu wiadomości. Podczas pisania nad polem widni
 | **Ponów** | Pisze szkic ponownie według tej samej wskazówki i zastępuje tekst w polu. |
 | **Cofnij** | Odrzuca szkic i przywraca poprzednią zawartość pola. |
 
-Pisanie trwa również po przejściu do innego czatu lub innej karty. Po powrocie szkic jest w polu wiadomości tego czatu. Każdy czat ma własny szkic.
+Marinara nadal pisze szkic po przejściu do innego czatu lub innej karty. Po powrocie szkic jest w polu wiadomości tego czatu. Każdy czat ma własny szkic.
 
 Aby wybrać jednorazowo, bez zmiany ustawienia:
 
@@ -119,7 +119,7 @@ Te ustawienia dotyczą każdego `/impersonate` we wszystkich twoich czatach, okn
 | **Preset** | Preset promptu tylko dla odpowiedzi z Impersonate. Domyślnie: **Use chat default** (użyj ustawienia czatu). Zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md). |
 | **Connection** (połączenie) | Model dla odpowiedzi z Impersonate, na przykład tańszy albo szybszy. Domyślnie: **Use chat default**. Możesz też wybrać **Random** (losowo). Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md). |
 | **Pomijaj agentów** | Pomija agentów (trackery, routery lorebooka i podobne narzędzia) podczas impersonate. Przyspiesza to działanie i zapobiega zmianom stanu świata. Domyślnie wyłączone. Szkic zawsze ich pomija. Zobacz [Agenci](../agents/agents-overview.md). |
-| **Send Public Faces** (wysyłanie publicznych wizerunków) | W czatach Roleplay postać z wypełnionym polem **Public Face** pojawia się w prompcie Impersonate tylko jako imię i publiczny wizerunek, więc odpowiedź korzysta wyłącznie z tego, co możesz wiedzieć. Zastępuje to wszystko inne z karty: Description, Personality, Backstory, Appearance, Scenario, System Prompt, przykładowe dialogi, atrybuty RPG, Post-History Instructions i Depth Prompt. Postać z pustym polem Public Face zachowuje pełną kartę. Makra z presetu lub szablonu promptu Impersonate, np. `{{description}}`, nadal wysyłają wskazane dane. Opcja czatu **Send Public Face** (wysyłanie publicznego wizerunku) tu nie działa, więc twoja persona jest wysyłana w całości. **Regenerate** zachowuje ustawienie użyte do napisania wiadomości. Domyślnie wyłączone. Zobacz [Osobowość i fabuła](../characters/creating-and-editing-characters.md#personality--story). |
+| **Send Public Faces** (wysyłanie publicznych wizerunków) | W czatach Roleplay postać z wypełnionym polem **Public Face** pojawia się w prompcie Impersonate tylko jako imię i publiczny wizerunek, więc odpowiedź opiera się tylko na tym, co może wiedzieć twoja persona. Publiczny wizerunek zastępuje wszystkie pozostałe dane wysyłane z karty: Description, Personality, Backstory, Appearance, Scenario, System Prompt, przykładowe dialogi, atrybuty RPG, Post-History Instructions i Depth Prompt. Postać z pustym polem Public Face zachowuje pełną kartę. Makra z presetu lub szablonu promptu Impersonate, np. `{{description}}`, nadal wysyłają wskazane dane. Opcja czatu **Send Public Face** (wysyłanie publicznego wizerunku) tu nie działa, więc twoja persona jest wysyłana w całości. **Regenerate** zachowuje ustawienie użyte do napisania wiadomości. Domyślnie wyłączone. Zobacz [Osobowość i fabuła](../characters/creating-and-editing-characters.md#personality--story). |
 | **Use CYOA as direction** (użycie CYOA jako wskazówki) | Kliknięcie opcji CYOA (choose your own adventure, czyli "wybierz własną przygodę") używa jej jako wskazówki dla Impersonate zamiast publikować ją na czacie. Domyślnie wyłączone. Jeśli w **Settings → General → Input & Editing** włączono **Dodawaj wybory CYOA do pola wiadomości zamiast je wysyłać**, kliknięcie tylko dodaje tekst do pola wiadomości, a to ustawienie nic nie zmienia. |
 
 ### Ustawianie promptu dla jednego czatu

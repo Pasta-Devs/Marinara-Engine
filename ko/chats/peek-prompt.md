@@ -21,7 +21,7 @@ AI 답변이 아직 없어도 더하기 메뉴나 입력란에서 열 수 있습
 - 메시지 입력란에 `/prompt`를 입력하고 보내세요.
 - 또는 다음 텍스트를 그대로 입력하고 보내세요. `{{prompt}}`
 
-더하기 메뉴의 **Peek prompt**는 입력란의 초안을 그대로 둡니다. `/prompt`나 `{{prompt}}`, `{{prompt_preview}}`, `{{preview_prompt}}` 중 하나만 입력해 보내면 Marinara는 메시지를 전송하지 않고 입력란을 비운 뒤 창을 엽니다.
+Marinara는 메시지를 전송하지 않고 입력란을 비운 뒤 창을 엽니다. `{{prompt_preview}}`와 `{{preview_prompt}}`도 `{{prompt}}`와 같은 동작을 합니다.
 
 ## 창에 표시되는 내용
 
@@ -39,7 +39,7 @@ AI 답변이 아직 없어도 더하기 메뉴나 입력란에서 열 수 있습
 
 나머지 부분은 접었다 펼 수 있는 섹션으로 나뉜 프롬프트이며, 섹션마다 대략적인 토큰 추정치가 따로 붙습니다. 채팅 메시지는 **Chat History**(채팅 히스토리) 아래에 모여 있습니다. 저장된 요청을 그대로 보는 경우 서비스가 여러 채팅 턴을 블록 하나로 합쳤을 수 있으므로, 각 블록을 펼쳐 텍스트를 모두 확인하세요. 섹션 헤더를 클릭하면 열리고 닫힙니다.
 
-일부 텍스트는 채팅의 특정 깊이에 추가됩니다. **Author's Note**(작가노트)와 **@Depth**로 설정된 World Info 항목이 해당됩니다. **Post-Processing Messages**(메시지 후처리)가 **Apply**(적용)(기본값)이면 모델은 이 텍스트를 가까운 사용자 메시지 안에서 받으므로 **You**(나) 메시지에 표시됩니다. Peek는 그 안에 **Author's Note · sent inside your message**(작가노트 · 내 메시지 안에 포함하여 전송)나 **World Info @depth 4 · sent inside your message**(월드 정보 @depth 4 · 내 메시지 안에 포함하여 전송) 같은 별도의 제목을 붙여 표시합니다. **Don't Apply**(적용 안 함)이면 대신 별도의 **System**(시스템) 메시지로 전송됩니다.
+일부 텍스트는 채팅의 특정 깊이에 추가됩니다. **Author's Note**(작가노트), **@Depth**로 설정된 World Info 항목, 캐릭터의 **Depth Prompt**(깊이 주입 프롬프트)가 해당됩니다. **Post-Processing Messages**(메시지 후처리)가 **Apply**(적용)(기본값)이면 모델은 이 텍스트를 가까운 사용자 메시지 안에서 받으므로 **You**(나) 메시지에 표시됩니다. Peek는 그 안에 **Author's Note · sent inside your message**(작가노트 · 내 메시지 안에 포함하여 전송)나 **World Info @depth 4 · sent inside your message**(월드 정보 @depth 4 · 내 메시지 안에 포함하여 전송), **Character depth prompt @depth 4 · sent inside this message** 같은 별도의 제목을 붙여 표시합니다. **Don't Apply**(적용 안 함)이면 대신 별도의 **System**(시스템) 메시지로 전송됩니다. 캐릭터의 깊이 프롬프트는 카드에 설정한 역할로 추가됩니다. 역할이 어시스턴트이면 텍스트가 어시스턴트 메시지의 일부가 되거나 새 어시스턴트 메시지가 됩니다.
 
 **Exact Text Model Request**는 그 답변을 위해 보낸 요청 그대로입니다. 자동 요약이나 메시지 숨기기처럼 답변 뒤에 실행된 작업보다 먼저 저장되었으므로, 다음 답변에는 들어가지 않을 메시지가 포함되어 있을 수 있습니다. 지금 상태의 채팅으로 프롬프트를 보내지 않고 만들려면 **Show current context**(현재 컨텍스트 표시)를 클릭하세요. 돌아가려면 **Show sent request**(전송된 요청 표시)를 클릭하세요.
 
@@ -51,7 +51,7 @@ Individual 모드의 그룹 Roleplay 채팅에서 **Others' Public Faces**(다�
 
 ### 프롬프트 안의 텍스트 찾기
 
-위쪽의 **Find**(찾기) 필드를 쓰거나, 창 안에서 <kbd>Ctrl</kbd>+<kbd>F</kbd>를 누르세요(Mac에서는 <kbd>Cmd</kbd>+<kbd>F</kbd>). 찾기는 대소문자를 구분하지 않고, 닫힌 섹션과 채팅 기록을 포함한 프롬프트 전체를 검색합니다. 카운터에는 "2 of 5"처럼 현재 일치 항목이 표시됩니다. 위아래 버튼이나 <kbd>Enter</kbd>와 <kbd>Shift</kbd>+<kbd>Enter</kbd>로 일치 항목 사이를 이동하세요. 양쪽 끝에 도달하면 반대쪽 끝으로 이어집니다. **Find**에 텍스트가 있는 동안에는 창에 메시지 전체 텍스트가 표시됩니다. 필드를 비우면 섹션 보기로 돌아갑니다.
+위쪽의 **Find**(찾기) 필드를 쓰거나, 창 안에서 <kbd>Ctrl</kbd>+<kbd>F</kbd>를 누르세요(Mac에서는 <kbd>Cmd</kbd>+<kbd>F</kbd>). 찾기는 대소문자를 구분하지 않고, 닫힌 섹션과 채팅 기록을 포함한 프롬프트 전체를 검색합니다. 카운터에는 "2 of 5"처럼 현재 일치 항목이 표시됩니다. 위아래 버튼이나 <kbd>Enter</kbd>와 <kbd>Shift</kbd>+<kbd>Enter</kbd>로 일치 항목 사이를 이동하세요. 마지막 일치 항목에서는 첫 번째로, 첫 번째에서는 마지막으로 이동합니다. **Find**에 텍스트가 있는 동안에는 창에 메시지 전체 텍스트가 표시됩니다. 필드를 비우면 섹션 보기로 돌아갑니다.
 
 ## Reply checkup으로 답변 점검하기
 
@@ -80,7 +80,6 @@ Marinara가 답변이 좋지 않은 원인으로 보이는 것을 찾으면, 창
 방향을 잡아 준 답변의 지침을 보려면 메시지의 **Stored guidance**(저장된 지침)를 쓰세요. [지침 기반 생성과 Impersonate](guided-and-impersonate.md#read-stored-guidance)를 참고하세요.
 
 <a id="testing-decision-statements"></a>
-
 ## Decision 문 테스트
 
 [Decision 모델](../connections/decision-models.md)은 로어북 같은 기능을 위해 예/아니요 질문에 답합니다. Peek Prompt 안의 **Decision diagnostics**(결정 진단)에서는 현재 채팅의 그런 질문을 살펴보고 테스트할 수 있습니다.

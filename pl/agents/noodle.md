@@ -99,7 +99,7 @@ Persona może obserwować każdą zaproszoną postać, która ma profil w Noodle
 
 ### Przełączanie kont
 
-Każda persona ma własne konto w Noodle. Na dole lewego paska bocznego nazwa i awatar persony tworzą przycisk. Kliknij go, żeby otworzyć okno **Switch account** (przełączenie konta) i wybrać inną personę. Zmienia to personę, w imieniu której publikujesz posty, lubisz, odpowiadasz i obserwujesz w Noodle. Każdy czat zachowuje własną personę.
+Każda persona ma własne konto w Noodle. Na dole lewego paska bocznego nazwa i awatar persony tworzą przycisk. Kliknij go, żeby otworzyć okno **Przełącz konto** i wybrać inną personę. Zmienia to personę, w imieniu której publikujesz posty, oznaczasz je jako polubione, odpowiadasz i obserwujesz innych w Noodle. Każdy czat zachowuje własną personę.
 
 ## Odświeżanie osi czasu
 

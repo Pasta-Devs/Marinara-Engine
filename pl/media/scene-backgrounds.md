@@ -18,7 +18,7 @@ Zanim zaczniesz: potrzebny jest model obrazów. Jeśli jeszcze go nie masz, najp
 
 **Gallery** zbiera obrazy i wideo z danego czatu. Jest sekcją w **Chat Settings** (ustawienia czatu). Na komputerze możesz otworzyć ją w osobnym oknie (zobacz [Otwieranie sekcji we własnym oknie](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Jej przycisk **Background** (tło) tworzy grafikę tła dla bieżącej sceny.
 
-W trybie Roleplay przycisk **Background** pojawia się od razu po zainstalowaniu agenta **Illustrator**. Nie trzeba dodawać tego agenta do czatu ani włączać agentów. Podobnie jak przycisk **Illustrate** (zilustruj), przycisk **Background** uruchamia generowanie jednorazowo i nie włącza automatycznych uruchomień.
+W trybie Roleplay przycisk **Background** pojawia się od razu po zainstalowaniu agenta **Illustrator**. Nie trzeba dodawać tego agenta do czatu ani włączać agentów. Podobnie jak przycisk **Illustrate** (zilustruj), przycisk **Background** uruchamia agenta Illustrator jeden raz i nie włącza automatycznych uruchomień.
 
 Jak wygenerować tło:
 
@@ -63,7 +63,7 @@ Pod przyciskami znajduje się pole **Upload Images** (wgrywanie obrazów). Przec
 Najedź kursorem na obraz w zakładce **Images** – albo dotknij go na telefonie – żeby zobaczyć jego akcje:
 
 - Otwarcie obrazu w pełnym rozmiarze (**Open gallery image**).
-- **Pin to chat**: przypina obraz do czatu jako pływający obrazek. Przeciągnij go, żeby go przesunąć, a uchwytem w rogu zmień jego rozmiar. Po ponownym wczytaniu strony w tej przeglądarce zachowuje swoje miejsce i rozmiar. Przycisk kłódki obok przycisku zamykania blokuje przesuwanie i zmianę rozmiaru, dopóki go nie odblokujesz.
+- **Pin to chat**: przypina obraz do czatu jako pływający obrazek. Przeciągnij go, żeby go przesunąć, a uchwytem w rogu zmień jego rozmiar. Przypięty obrazek zachowuje swoje położenie i rozmiar po ponownym wczytaniu strony w tej przeglądarce. Przycisk kłódki obok przycisku zamykania blokuje przesuwanie obrazka i zmianę jego rozmiaru, dopóki go nie odblokujesz.
 - **Download image**: zapisuje obraz na urządzeniu.
 - **Animate illustration**: zamienia ten obraz w wideo ze sceny.
 - **Copy prompt**: kopiuje zapisany prompt obrazu, czyli tekst wysłany do AI. Jeśli obraz nie ma zapisanego promptu, przycisk jest nieaktywny i pokazuje **No prompt saved**.

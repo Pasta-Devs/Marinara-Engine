@@ -10,7 +10,7 @@ Exemple : certains modèles entourent les actions d'astérisques.
 *She smiles* Hello there.
 ```
 
-Copie ce motif à l'identique : `\*([^*]+)\*`. Remplace-le par `$1` : les astérisques disparaissent et le texte qu'elles encadrent reste :
+Copie ce motif à l'identique : `\*([^*]+)\*`. Remplace-le par `$1` pour supprimer les astérisques et garder le texte qu'ils encadrent :
 
 ```text
 She smiles Hello there.
@@ -118,7 +118,7 @@ Colle un texte d'exemple : le résultat s'affiche sous **Result:**. **Live Test*
 
 ### Apply To
 
-**Apply To** détermine quel côté du chat le script surveille. Garde au moins une option sélectionnée. Tu peux choisir les deux.
+**Appliquer à** détermine de quel côté du chat le script s'exécute. Garde au moins une option sélectionnée. Tu peux choisir les deux.
 
 - **AI Output** : s'applique aux réponses de l'IA avant leur affichage.
 - **User Input** : s'applique à tes messages avant leur envoi.

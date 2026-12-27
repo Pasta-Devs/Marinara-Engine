@@ -6,7 +6,7 @@ O código que você mesmo escreve e importa é tratado como uma **External Exten
 
 ## Antes de começar
 
-As External Extensions ficam ocultas até você abrir as duas etapas de segurança de [Permitir importações de terceiros](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` e **Allow third-party extension imports** (permitir a importação de extensões de terceiros) em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo).
+As External Extensions ficam ocultas até você concluir as duas etapas de segurança de [Permitir importações de terceiros](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` e **Allow third-party extension imports** (permitir a importação de extensões de terceiros) em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo).
 
 Para importar e gerenciar extensões, também é necessário ter acesso por localhost ou o segredo de administrador. Pelo celular, por um endereço da LAN ou por um navegador remoto, defina `ADMIN_SECRET` no servidor e informe o mesmo valor em **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador).
 
@@ -118,7 +118,7 @@ As Browser Extensions em sandbox recebem um único objeto global congelado chama
 | `context.subscribe(listener)` | Receber mudanças de contexto; retorna uma função para cancelar a inscrição |
 | `ui.registerContribution(options)` | Adicionar um botão seguro, um item do menu Extensions ou um painel renderizado pelo Marinara |
 | `ui.showWindow(options)` | Abrir uma janela iframe restrita |
-| `dice.registerFormat(options)` | Ensinar uma notação ao `/roll`; Marinara rola os dados que ela indica |
+| `dice.registerFormat(options)` | Adicionar uma notação ao `/roll`; Marinara rola os dados que ela pede |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Temporizadores gerenciados que são removidos quando a extensão para |
 | `onCleanup(callback)` | Registrar outra lógica de limpeza |
 
@@ -272,7 +272,7 @@ Marinara nunca envia mensagens, notas do criador, prompts de sistema, instruçõ
 
 ### Adicionar um formato de dados
 
-`marinara.dice.registerFormat` permite que uma extensão ensine ao `/roll` uma notação própria, como uma parada de dados narrativos. A extensão lê a notação e indica quais dados rolar; Marinara os rola com seu próprio rolador seguro e devolve as faces. Uma extensão pode dizer o que uma rolagem significa, nunca o que ela rolou.
+`marinara.dice.registerFormat` permite que uma extensão ensine ao `/roll` uma notação própria, como uma parada de dados narrativos. A extensão lê a notação e indica quais dados rolar. Marinara os rola com seu próprio rolador seguro e devolve os resultados. Uma extensão pode interpretar uma rolagem, mas nunca escolher os resultados.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -311,7 +311,7 @@ Os formatos de dados valem para o `/roll` no navegador. A ferramenta `roll_dice`
 
 Controladores de clima, editores de prompt e outros fluxos de trabalho substanciais são casos de uso válidos para contribuições. As versões seguras deles podem usar um ponto de entrada no menu ou na barra superior, mais painéis atualizados aos poucos. Pacotes existentes que inserem sobreposições no DOM, consultam seletores CSS do Marinara, percorrem os detalhes internos do React ou chamam rotas `/api` da mesma origem não podem ser importados sem alteração para o ambiente seguro.
 
-As contribuições de interface fornecem a interface, não poderes gerais. A API de contexto sempre expõe os IDs do chat ativo e dos personagens e só pode expor os campos declarados dos registros ativos listados acima. Recursos que precisam de mensagens, presets, lorebooks, dados não declarados de personagem ou persona, ou efeitos visuais de cena ainda precisam de uma capacidade intermediária separada e de escopo estreito, exposta pelo Marinara. Uma extensão não deve simular essa capacidade com acesso ao DOM do host nem com requisições de rede sem restrição.
+As contribuições de interface fornecem apenas a interface. Elas não dão nenhum acesso extra à extensão. A API de contexto sempre expõe os IDs do chat ativo e dos personagens e só pode expor os campos declarados dos registros ativos listados acima. Recursos que precisam de mensagens, presets, lorebooks, dados não declarados de personagem ou persona, ou efeitos visuais de cena ainda precisam de uma capacidade intermediária separada e de escopo estreito, exposta pelo Marinara. Uma extensão não deve simular essa capacidade com acesso ao DOM do host nem com requisições de rede sem restrição.
 
 Se uma External Extension depender do acesso ao DOM do host, ela pode pedir:
 
@@ -328,7 +328,7 @@ As extensões de página inteira devem usar `marinara.fetch(...)` para as requis
 
 Marinara reconhece o envelope v1 mais antigo `kind: "marinara.extension"` sem um campo `capabilities` explícito como um pacote anterior à sandbox e atribui **Full page access** durante a importação. Assim, pacotes legados como o WeatherTweaker chegam ao fluxo de revisão correto, em vez de falhar em silêncio dentro de um Worker. Um pacote moderno que usa esse envelope mas quer o ambiente seguro precisa incluir `"capabilities": []`.
 
-As duas barreiras das External Extensions e a aprovação por hash exato continuam valendo. Uma mudança de código, CSS ou permissão desativa a extensão e exige uma nova aprovação. Desativar remove os nós de script e de folha de estilo do Marinara, cancela os temporizadores criados pela API de compatibilidade e executa os callbacks registrados com `marinara.onCleanup(...)`. Como o código da página pode criar ouvintes, temporizadores, variáveis globais ou mudanças no DOM sem registro, a limpeza é feita na medida do possível; recarregue a página depois de desativar uma extensão se algo continuar.
+As duas etapas de segurança das External Extensions e a aprovação por hash exato continuam valendo. Uma mudança de código, CSS ou permissão desativa a extensão e exige uma nova aprovação. Desativar remove os nós de script e de folha de estilo do Marinara, cancela os temporizadores criados pela API de compatibilidade e executa os callbacks registrados com `marinara.onCleanup(...)`. Como o código da página pode criar ouvintes, temporizadores, variáveis globais ou mudanças no DOM sem registro, a limpeza é feita na medida do possível; recarregue a página depois de desativar uma extensão se algo continuar.
 
 ## Início rápido de uma Server Extension
 
@@ -434,7 +434,7 @@ Histórico de revisões, restauração, exclusão e recuperação de uma extens�
 
 | Sintoma | Verifique |
 | --- | --- |
-| Os controles de importação externa não aparecem | Abra as duas barreiras de External Extension descritas acima |
+| Os controles de importação externa não aparecem | Conclua as duas etapas de segurança de External Extension descritas acima |
 | O gerenciamento diz que é necessário localhost ou Admin Access | Configure `ADMIN_SECRET` e salve-o em **Admin Access** |
 | A importação não encontra nenhuma extensão | Verifique `manifest.json` e os caminhos relativos dele; Server precisa de JS, enquanto Browser precisa de CSS ou JS |
 | A extensão é desativada após uma edição | Isso é esperado: inspecione e aprove o novo hash exato |

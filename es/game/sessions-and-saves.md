@@ -36,7 +36,7 @@ Termina una sesión cuando quieras cerrar un capítulo y dejar que el GM lo resu
 1. Abre **Session** y quédate en **Session History**.
 2. Busca arriba la sesión actual, etiquetada como **Session N (Current)**.
 3. En esa fila, haz clic en el botón **End session** (Terminar sesión), el pequeño icono de cuadrado. La fila tiene varios botones pequeños de icono, así que pasa el cursor por encima para leer sus tooltips. Un cuadro de diálogo titulado **End session** te pide que confirmes.
-4. Opcional: en **What do you want to happen in the next session (optional)?** (¿Qué quieres que pase en la próxima sesión?, opcional), escribe una nota de hasta 5.000 caracteres. Déjalo vacío para que el GM guíe la historia.
+4. Opcional: en **What do you want to happen in the next session (optional)?** (¿Qué quieres que pase en la próxima sesión?, opcional), escribe una nota de hasta 5.000 caracteres. Déjalo vacío para que el GM decida.
 5. Haz clic en **End session** en el cuadro de diálogo. Haz clic en **Cancel** (Cancelar) para retroceder.
 
 El título del cuadro de diálogo cambia a **Ending session** (Terminando sesión) mientras el GM escribe el resumen. Espera en esta pantalla hasta que termine. Después, la sesión se marca como concluida y aparece en tu historial.
@@ -78,7 +78,7 @@ La reproducción es de solo lectura. No llama al GM, no crea mensajes, no cambia
 4. En una elección, solo está activada la opción que elegiste originalmente. Haz clic en ella para continuar por el camino registrado.
 5. Haz clic en el botón de cerrar de la parte superior, o en **Return to current session** (Volver a la sesión actual), cuando hayas terminado.
 
-Las sesiones de antes de que existiera la reproducción se siguen reproduciendo a partir de su texto, sus efectos, sus elecciones y sus recursos guardados. Un turno más antiguo puede omitir un efecto de escena que entonces no se guardaba.
+Las sesiones de antes de que existiera la reproducción se siguen reproduciendo a partir de su texto, sus efectos, sus elecciones y sus recursos guardados. A un turno más antiguo puede faltarle un efecto de escena que no se guardó en ese momento.
 
 ### Editar una sesión pasada
 
@@ -131,17 +131,17 @@ Cuando el GM se equivoca en algo, como la reputación de un NPC o una misión qu
 4. Cambia los valores en **Fields** (Campos), o cambia a **JSON** para los datos sin procesar.
 5. Haz clic en **Review changes** (Revisar cambios) para ver exactamente qué cambia y luego haz clic en **Save changes** (Guardar cambios).
 
-> **Advertencia:** Las ediciones a mano pueden corromper una partida. Antes de cada guardado, Marinara intenta crear un punto de control marcado como **Before a State Editor save** (Antes de un guardado del State Editor). Consulta [Cómo se guarda tu juego](#how-your-game-saves). Carga ese punto de control para deshacer una edición mala. Un juego tan nuevo que todavía no tiene guardado su primer turno aún no tiene nada que guardar en un punto de control.
+> **Advertencia:** Las ediciones a mano pueden corromper una partida. Antes de cada guardado, Marinara intenta crear un punto de control marcado como **Before a State Editor save** (Antes de un guardado del State Editor). Consulta [Cómo se guarda tu juego](#how-your-game-saves). Carga ese punto de control para deshacer una edición mala. Una partida nueva que todavía no tiene guardado su primer turno aún no puede tener un punto de control.
 
 Si no funcionó, el editor te dice por qué y conserva tu borrador para que puedas corregirlo. Si el juego cambió los mismos datos mientras editabas, el guardado se rechaza para que no deshaga el cambio del juego. **Reload** (Recargar) muestra la versión del juego y descarta tus borradores.
 
-Puedes cambiar estas secciones: **Party Cards** (Tarjetas del grupo), **Party Sheet** (Ficha del grupo), **NPCs**, **Journal**, **Player Notes** (Notas del jugador), **Inventory** (Inventario), **Story** (Historia), **Session Summaries** (Resúmenes de sesión) y **HUD Widgets** (Widgets del HUD). Una sección solo aparece cuando el juego tiene esos datos, así que un juego sin ficha del grupo no tiene **Party Sheet**. Secciones como **Maps & Position** (Mapas y posición), **Time, Weather & Morale** (Hora, clima y moral), **Combat** (Combate) y **Settings** (Configuración) están marcadas como **Read-only** (Solo lectura): puedes leerlas y buscar en ellas, pero el juego las mantiene por su cuenta. Las preferencias de prompts, imágenes, música y dados se cambian en **Chat Settings** (Ajustes del chat).
+Puedes cambiar estas secciones: **Party Cards** (Tarjetas del grupo), **Party Sheet** (Ficha del grupo), **NPCs**, **Journal**, **Player Notes** (Notas del jugador), **Inventory** (Inventario), **Story** (Historia), **Session Summaries** (Resúmenes de sesión) y **HUD Widgets** (Widgets del HUD). Una sección solo aparece cuando el juego tiene esos datos, así que un juego sin ficha del grupo no tiene **Party Sheet**. Secciones como **Maps & Position** (Mapas y posición), **Time, Weather & Morale** (Hora, clima y moral), **Combat** (Combate) y **Settings** (Configuración) están marcadas como **Read-only** (Solo lectura). Puedes leerlas y buscar en ellas, pero solo el juego puede cambiarlas. Las preferencias de prompts, imágenes, música y dados se cambian en **Chat Settings** (Ajustes del chat).
 
 Reglas que imponen las comprobaciones:
 
 - Los nombres no se pueden cambiar, porque las tarjetas, los NPC, el grupo y las bolsas se encuentran entre sí por el nombre. Aquí no se pueden añadir ni quitar miembros del grupo.
 - La reputación de un NPC va de -100 a 100.
-- En **Inventory**, puedes cambiar la cantidad, el apodo y el portador de un objeto, y si se lleva puesto, está sintonizado o está activado. Deja fuera una pila para quitarla, o añade una sin id para añadir un objeto.
+- En **Inventory**, puedes cambiar la cantidad, el apodo y el portador de un objeto, y si se lleva puesto, está sintonizado o está activado. Elimina una pila de los datos para quitarla, o añade una pila sin id para añadir un objeto.
 - En **Session Summaries**, solo se puede cambiar el texto de una sesión.
 
 La ventana funciona como el State Editor de Roleplay. Consulta [El State Editor](../roleplay/hud-and-trackers.md#the-state-editor).

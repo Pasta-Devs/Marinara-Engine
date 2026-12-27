@@ -2,7 +2,7 @@
 
 El panel **Chats** contiene todos tus chats. Úsalo para iniciar, buscar, ordenar, organizar y eliminar chats. Para abrirlo, haz clic en **Chats** en la barra superior. Si no lo ves, abre primero **Más**.
 
-En una computadora, **Chats** se abre en la barra lateral, en el mismo lugar que **Personajes** y los demás paneles. Solo se muestra uno a la vez: abrir un panel reemplaza **Chats**, y hacer clic en **Chats** lo trae de vuelta. La barra lateral está a la derecha, a menos que establezcas **Lado de la barra lateral** en **Izquierda** (consulta [Ajustes de apariencia](../appearance/appearance-settings.md#other-app-style-controls)). En un teléfono o una tableta, se abre como un panel a pantalla completa.
+En una computadora, **Chats** se abre en la barra lateral, en el mismo lugar que **Personajes** y los demás paneles. Solo se muestra un panel a la vez: abrir un panel reemplaza **Chats**, y hacer clic en **Chats** lo trae de vuelta. La barra lateral está a la derecha, a menos que establezcas **Lado de la barra lateral** en **Izquierda** (consulta [Ajustes de apariencia](../appearance/appearance-settings.md#other-app-style-controls)). En un teléfono o una tableta, se abre como un panel a pantalla completa.
 
 En una computadora, **Chats** también puede flotar en su propia ventana junto al chat, para permanecer abierto mientras un panel usa la barra lateral: haz clic en **Float Chats** (Hacer flotar los chats) en su cabecera o arrastra la cabecera hacia fuera. El chat que elijas en la ventana se abre detrás y la ventana permanece abierta. Consulta [Hacer flotar un panel junto a tu trabajo](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
@@ -121,13 +121,13 @@ Este panel no puede añadir etiquetas a un chat.
 
 ### Aplicar un perfil a varios chats
 
-En las pestañas Conversation y Roleplay, **Profile** (Perfil) aplica un [perfil de ajustes](settings-profiles.md) a cada chat seleccionado. Elige **Default** (Predeterminado) para devolverlos a los ajustes predeterminados, lo que desactiva los mensajes autónomos. La conciencia entre chats está activada de forma predeterminada, así que Default la deja activada. Para desactivar ambos en muchos chats a la vez, guarda un perfil con ambos desactivados y aplica ese.
+En las pestañas Conversation y Roleplay, **Profile** (Perfil) aplica un [perfil de ajustes](settings-profiles.md) a cada chat seleccionado. Elige **Default** (Predeterminado) para devolverlos a los ajustes predeterminados, lo que desactiva los mensajes autónomos. La conciencia entre chats está activada de forma predeterminada, así que aplicar **Predeterminado** la deja activada. Para desactivar ambos en muchos chats a la vez, guarda un perfil con ambos desactivados y aplica ese.
 
 1. Selecciona los chats y luego haz clic en **Profile**.
 2. Elige un perfil de la lista.
 3. Confirma en el cuadro de diálogo.
 
-Los chats adoptan los ajustes del perfil y a partir de entonces siguen el perfil. Sus mensajes, personajes, modelo, preset de prompt y persona se quedan como están. Para cambiar también el modelo, el preset de prompt y la persona a los del perfil, marca **Also switch their Model, prompt preset and persona to the profile's** antes de confirmar. Los lorebooks del perfil se añaden a cada chat.
+Los chats adoptan los ajustes del perfil y a partir de entonces usan ese perfil. Sus mensajes, personajes, modelo, preset de prompt y persona se quedan como están. Para cambiar también el modelo, el preset de prompt y la persona a los del perfil, marca **Also switch their Model, prompt preset and persona to the profile's** antes de confirmar. Los lorebooks del perfil se añaden a cada chat.
 
 Si un chat no se puede cambiar, sigue seleccionado y un mensaje indica cuántos chats se cambiaron, para que puedas intentarlo de nuevo.
 

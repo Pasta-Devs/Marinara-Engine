@@ -11,7 +11,7 @@ Galeria ma dwie podzakładki:
 - **Images** (obrazy) zawiera wgrane obrazy.
 - **Videos** (wideo) zawiera wgrane pliki wideo, a także wideo ze scen i nagrania z rozmów wideo powiązane z tą postacią.
 
-Sekcja **Galeria** w panelu **Ustawienia czatu** to inna funkcja. Trzyma ilustracje scen i wygenerowane załączniki z tego jednego czatu. Krótko żyjące grafiki scen trzymaj tam, a trwałe grafiki – tutaj. Zobacz [Sekcja galerii](../media/scene-backgrounds.md#the-gallery-section).
+Sekcja **Galeria** w panelu **Ustawienia czatu** to inna funkcja. Zawiera ilustracje scen i wygenerowane załączniki z tego jednego czatu. Tymczasowe grafiki scen trzymaj tam, a te, które chcesz zachować na dłużej – tutaj. Zobacz [Sekcja galerii](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Dodawanie obrazów
 
@@ -107,7 +107,7 @@ Gdzie to nie działa:
 - **Wiadomości systemowe**. Nie wyświetlają obrazów Markdown, więc odwołanie pojawia się jako tekst.
 - **Galerie person**. Twoje wiadomości nie mają rozmówcy, więc użyj formatu persony `card://personas/<id>/gallery/<file>`.
 
-Pełne łącze zawiera wewnętrzny identyfikator postaci, a identyfikatory powstają od nowa przy imporcie postaci, więc pełne łącza psują się u każdego, komu udostępnisz postać. Format `self` nie zawiera identyfikatora. Przetrwa eksport i import w formacie **Marinara Native**, bo obrazy galerii podróżują w eksporcie razem z nazwami plików. Eksporty **Compatible PNG Card** i **Compatible JSON** nie zawierają galerii, więc po takim udostępnieniu żadne odwołanie do galerii nie zadziała. Przywracają też oryginalne łącza internetowe obrazów z powitań zapisanych lokalnie. Gdy postać używa obrazów z galerii, użyj formatu **Marinara Native**.
+Pełne łącze zawiera wewnętrzny identyfikator postaci, a identyfikatory powstają od nowa przy imporcie postaci, więc pełne łącza psują się u każdego, komu udostępnisz postać. Format `self` nie zawiera identyfikatora. Działa również po eksporcie i imporcie w formacie **Marinara Native**, bo eksport zawiera obrazy galerii wraz z ich nazwami plików. Eksporty **Compatible PNG Card** i **Compatible JSON** nie zawierają galerii, więc po takim udostępnieniu żadne odwołanie do galerii nie zadziała. Te dwa formaty eksportu zastępują też zapisane lokalnie obrazy z powitań ich oryginalnymi łączami internetowymi. Gdy postać używa obrazów z galerii, użyj formatu **Marinara Native**.
 
 <a id="save-web-images-from-greetings"></a>
 
@@ -127,9 +127,9 @@ Nic nie jest pobierane, dopóki nie klikniesz przycisku. Zapisywane są tylko ob
 
 ## Które wideo są wymieniane
 
-Podzakładka **Videos** wymienia wideo ze scen wygenerowane w czatach z tą postacią oraz nagrania z rozmów wideo. To, u której postaci pojawia się dane wideo, zależy od jego pochodzenia:
+Podzakładka **Videos** wymienia wideo ze scen wygenerowane w czatach z tą postacią oraz nagrania z rozmów wideo. To, w których galeriach pojawia się dane wideo, zależy od jego pochodzenia:
 
-- Wiadomość wideo z trybu Conversation jest wymieniana u postaci, które pokazuje: u tej, która ją wysłała, i u każdego, kogo wymienia z imienia. Wystarczy samo imię, jeśli nikt inny na czacie go nie nosi, o ile zapisano je wielką literą. Gdy tekst prosi o zdjęcie grupowe albo grupowe selfie, uwzględniany jest każdy uczestnik czatu. Imiona w cudzysłowie się nie liczą.
+- Wiadomość wideo z trybu Conversation jest wymieniana u postaci, które pokazuje: u postaci, która ją wysłała, i u każdego, kogo wymienia z imienia. Wystarczy samo imię, jeśli zapisano je wielką literą i nikt inny na czacie nie ma takiego samego imienia. Gdy tekst prosi o zdjęcie grupowe albo grupowe selfie, uwzględniany jest każdy uczestnik czatu. Imiona w cudzysłowie się nie liczą.
 - Galeria twojej persony wymienia klip tylko wtedy, gdy wymienia on twoją personę.
 - Starsze wideo oraz wideo z czatów w trybach Roleplay i Game Mode są wymieniane u każdej postaci i u persony z ich czatu.
 

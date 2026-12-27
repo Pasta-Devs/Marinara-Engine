@@ -126,7 +126,7 @@ Con el tipo del propio agente, la macro inserta su última salida solo cuando **
 
 `{{outlet::name}}` inserta contenido de las entradas de lorebook cuya **Position** es **Outlet** y cuyo **Outlet name** coincide exactamente con `name`. Los nombres de Outlet distinguen mayúsculas y minúsculas. Por ejemplo, `{{outlet::character_rules}}` no coincide con un Outlet llamado `Character_Rules`.
 
-Las entradas Outlet siguen usando la activación normal de los lorebooks. Las palabras clave, el modo Constant, la probabilidad, los filtros, los tiempos, los límites de entradas y los presupuestos de tokens deciden si una entrada está activa para la generación actual. Las entradas activas con el mismo nombre de Outlet se unen según su **Order**, separadas por saltos de línea. Solo se insertan en la macro; no se añaden también en una posición normal del lorebook. Un chat de Conversation es la excepción: un Outlet que su prompt nunca usa se une al bloque del lorebook en lugar de omitirse.
+Las entradas Outlet siguen usando la activación normal de los lorebooks. Las palabras clave, el modo Constant, la probabilidad, los filtros, los tiempos, los límites de entradas y los presupuestos de tokens deciden si una entrada está activa para la generación actual. Las entradas activas con el mismo nombre de Outlet se unen según su **Order**, separadas por saltos de línea. Solo se insertan en la macro; no se añaden también en una posición normal del lorebook. Un chat de Conversation es la excepción: si su prompt nunca usa un Outlet, las entradas de ese Outlet se añaden al bloque del lorebook en lugar de omitirse.
 
 Usa las macros Outlet en secciones de prompt de los presets y en el prompt de un chat de Conversation (el prompt **Conversation Mode** del preset o la edición propia del chat). Los chats de Game no las rellenan. La macro funciona aunque aparezca antes del marcador de lorebook del preset, y un preset no necesita un marcador de lorebook si solo utiliza entradas Outlet. Un Outlet desconocido o inactivo se resuelve como texto vacío. Una entrada Outlet no puede expandir otra macro Outlet, por lo que los Outlets anidados no son recursivos.
 
@@ -157,7 +157,7 @@ Usa esta macro en secciones de prompt, campos de tarjetas de personaje, contenid
 {{include::Shared lore::Rules of the arena}}
 ```
 
-La entrada incluida no tiene que activarse, y puede estar desactivada, así que puedes tener entradas que existan solo para ser incluidas. Las macros del texto incluido funcionan como siempre, y ese texto también puede incluir otras entradas. Si una inclusión lleva de vuelta a una entrada dentro de la que ya está, como una entrada que se incluye a sí misma, esa inclusión se resuelve a nada en lugar de repetirse indefinidamente. Una entrada o un lorebook que no se encuentra también se resuelve a nada.
+La entrada incluida no tiene que activarse, y puede estar desactivada, así que puedes tener entradas que existan solo para ser incluidas. Las macros del texto incluido funcionan como siempre, y ese texto también puede incluir otras entradas. Si una inclusión lleva de vuelta a una entrada dentro de la que ya está, como una entrada que se incluye a sí misma, esa inclusión se reemplaza por texto vacío en lugar de repetirse indefinidamente. La inclusión de una entrada o un lorebook que no se encuentre también se reemplaza por texto vacío.
 
 Escribe los nombres y los IDs como texto plano. Las macros dentro de ellos, como `{{include::{{char}}}}`, no se completan.
 
@@ -227,7 +227,7 @@ Las variables permiten que una parte de tu prompt almacene un valor y que una pa
 
 | Macro | Comportamiento |
 | --- | --- |
-| `{{setvar::name::value}}` | Almacena un valor y no deja nada en el texto. |
+| `{{setvar::name::value}}` | Almacena un valor y no inserta nada. |
 | `{{getvar::name}}` | Lee un valor almacenado (nada si nunca se definió). |
 | `{{addvar::name::value}}` | Suma los números si ambos valores son numéricos; de lo contrario, añade el texto nuevo al final. |
 | `{{addnumvar::name::value}}` | Extensión de Marinara: siempre suma un número a un valor numérico almacenado. Los números ausentes o no válidos cuentan como 0; una suma que se desborda se ignora. |
@@ -306,9 +306,9 @@ Los bloques condicionales (`{{#if ...}}`) conservan o descartan texto según mac
 
 ## Hacer referencia a otra tarjeta por su ID
 
-Para referirte a otro personaje, copia el ID de su tarjeta y colócalo directamente entre llaves dobles, como `{{V1StGXR8_Z5jdHi6B-myT}}`. No incluyas los caracteres literales `<` o `>`. Marinara reemplaza la macro por el nombre del personaje. En los chats de Roleplay que usan un preset de prompt, también añade la tarjeta referenciada al prompt de sistema, en el marcador **ID Macro Cards** del preset cuando lo tiene. En los demás chats, la macro solo se convierte en el nombre. Funciona en mensajes del chat, campos de prompt y **Author's Notes** (Notas del autor), y en los chats de Roleplay con preset también en entradas activadas de lorebook.
+Para referirte a otro personaje, copia el ID de su tarjeta y colócalo directamente entre llaves dobles, como `{{V1StGXR8_Z5jdHi6B-myT}}`. No incluyas los caracteres literales `<` o `>`. Marinara reemplaza la macro por el nombre del personaje. En los chats de Roleplay que usan un preset de prompt, también añade la tarjeta referenciada al prompt de sistema, en el marcador **ID Macro Cards** del preset cuando lo tiene. En los demás chats, la macro solo se reemplaza por el nombre. Funciona en mensajes del chat, campos de prompt y **Author's Notes** (Notas del autor), y en los chats de Roleplay con preset también en entradas activadas de lorebook.
 
-Añade un punto y una palabra después del ID para elegir lo que da la macro:
+Añade un punto y una palabra después del ID para elegir lo que inserta la macro:
 
 | Macro | Se resuelve como | Tarjeta añadida |
 | --- | --- | --- |
@@ -317,7 +317,7 @@ Añade un punto y una palabra después del ID para elegir lo que da la macro:
 | `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | El texto de ese único campo | Ninguna |
 | `{{V1StGXR8_Z5jdHi6B-myT.all}}` | El nombre | Todos los campos anteriores, más System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, los atributos RPG y los valores predeterminados de los trackers |
 
-Las palabras de campo son `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace` y `example` (o `example_dialogue`). No distinguen mayúsculas de minúsculas. Las macros dentro del campo se completan como si estuvieran en esa tarjeta, así que `{{char}}` en el campo se convierte en el nombre del personaje referenciado. Una palabra que Marinara no conoce, como `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, se queda exactamente como la escribiste.
+Las palabras de campo son `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace` y `example` (o `example_dialogue`). No distinguen mayúsculas de minúsculas. Las macros dentro del campo se resuelven como si estuvieran en esa tarjeta, así que `{{char}}` en el campo se convierte en el nombre del personaje referenciado. Una palabra que Marinara no conoce, como `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, se queda exactamente como la escribiste.
 
 No se añaden los saludos iniciales de la tarjeta referenciada. Los lorebooks activados vinculados a esa tarjeta se añaden con ella y conservan sus reglas normales de palabras clave, constant, filtros, probabilidad y presupuesto de tokens. Un prompt añade como máximo ocho tarjetas de personaje referenciadas; los IDs que pasen de ese número se siguen convirtiendo en nombres.
 
@@ -332,7 +332,7 @@ En un grupo Individual, una referencia añade la tarjeta solo a los turnos que l
 | Una entrada de lorebook limitada a ciertos personajes o etiquetas de personaje | Los turnos de esos personajes |
 | Un mensaje del chat | Los turnos de los personajes que ven el mensaje |
 
-Un personaje no ve un mensaje que está oculto para él ni uno anterior al inicio de su intervalo de conocimiento. Cada turno recibe una sola copia de una tarjeta, por muchas referencias que lea.
+Un personaje no ve un mensaje que está oculto para él ni uno anterior al inicio de su intervalo de conocimiento. Un turno recibe una sola copia de una tarjeta, aunque lea varias referencias a esa tarjeta.
 
 Para referirte a una persona distinta de la activa, antepón `persona-` a su ID copiado, por ejemplo `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara reemplaza la macro por el nombre de la persona y añade Description, Personality, Backstory, Appearance y Scenario de esa tarjeta al mismo contexto de ID Macro Cards. Las mismas palabras funcionan después del ID de una persona: `.name` y una palabra de campo no añaden ninguna tarjeta, y `.all` añade además Example Dialogue, Creator, Version y About Me. Dentro de un campo de la persona, `{{user}}` se convierte en el nombre de esa persona. Los lorebooks activados vinculados a esa persona conservan sus reglas normales de activación.
 

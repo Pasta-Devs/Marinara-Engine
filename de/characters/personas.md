@@ -119,14 +119,14 @@ Zum Löschen klick in einer Zeile auf **Delete** oder im Editor auf **Delete per
 
 ## Eine Karte zwischen Characters und Personas verschieben
 
-**Move to Characters** im Menü **…** des Persona-Editors und **Move to Personas** (zu den Personas verschieben) im Character Editor legen dieselbe Karte in der anderen Bibliothek ab. Nichts wird kopiert: Die Karte behält ihre Chats, Galerie, Versionen, Lorebooks und Stimme, und der Editor bleibt mit ihr geöffnet.
+**Zu Charakteren verschieben** im Menü **…** des Persona-Editors und **Zu Personas verschieben** im Character Editor verschieben dieselbe Karte in die andere Bibliothek. Nichts wird kopiert. Die Karte behält ihre Chats, Galerie, Versionen, Lorebooks und Stimme, und der Editor bleibt mit ihr geöffnet.
 
 - Ungespeicherte Änderungen werden zuerst gespeichert. Schlägt das Speichern fehl, bleibt die Karte an ihrer Stelle.
-- Ordner gehören zu einer Bibliothek, die Karte verlässt also ihre Ordner.
-- Eine Meldung bietet für ein paar Sekunden **Undo** (rückgängig) an. Es verschiebt die Karte zurück in die Ordner, die sie verlassen hat.
+- Jede Bibliothek hat eigene Ordner, deshalb wird die Karte aus ihren bisherigen Ordnern entfernt.
+- Eine Meldung bietet für ein paar Sekunden **Rückgängig** an. Damit verschiebst du die Karte zurück in die Ordner, in denen sie vorher war.
 - Professor Mari bleibt ein Charakter.
-- In einem Chat, in dem du die Karte spielst, spielst du sie weiter, jetzt als Karte aus ihrer neuen Bibliothek. Ihre Lorebooks, ihr Outfit und der Nachrichtenverlauf in diesem Chat bleiben bei ihr.
-- Ein Game behält seinen Spieler nach einem Umzug. Ein neu gewählter Spieler für Game Mode muss weiterhin aus deinen Personas kommen.
+- Wenn du in einem Chat die Karte spielst, spielst du sie auch nach dem Verschieben weiter. Ihre Lorebooks, ihr Outfit und der Nachrichtenverlauf in diesem Chat bleiben erhalten.
+- Ein bestehendes Spiel behält nach dem Verschieben seinen Spieler. Für ein neues Spiel kannst du nur einen Spieler aus deinen Personas wählen.
 
 Um die Karte stattdessen zu behalten und in der anderen Bibliothek eine unabhängige Kopie anzulegen, nutze **Add persona as character** oder **Import character as persona** (Charakter als Persona importieren).
 

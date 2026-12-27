@@ -55,7 +55,7 @@ Settings를 닫아도 지우기는 계속됩니다. 라이브러리가 크면 �
 - **Media & Assets**는 에셋 목록과 채팅 이미지도 함께 삭제합니다.
 - 지식 소스 파일은 지식 에이전트용으로 업로드한 파일입니다. 동기화된 테마는 Marinara에 저장한 사용자 지정 테마입니다.
 
-일부 항목은 이름과 다른 파일까지 지웁니다. **Chats & Messages**는 **Characters**나 **Personas**를 체크하지 않았더라도 캐릭터와 페르소나의 갤러리 이미지를 포함한 `gallery` 폴더 전체를 삭제합니다.
+일부 범주는 이름만으로는 알기 어려운 파일까지 삭제합니다. **Chats & Messages**는 **Characters**나 **Personas**를 체크하지 않았더라도 캐릭터와 페르소나의 갤러리 이미지를 포함한 `gallery` 폴더 전체를 삭제합니다.
 
 지우기는 나머지 설정, `backups/` 폴더, `.encryption-key` 파일을 건드리지 않습니다. Personal Extensions, Game Mode 에셋, 사용자 지정 이모지와 스티커, 알림 소리, 로어북, 프리셋, 에이전트, 계정의 이미지, 장기 기억 파일도 그대로 남습니다. [Marinara가 데이터를 저장하는 위치](where-data-is-stored.md)를 참고하세요.
 

@@ -33,7 +33,7 @@ Mude essas opções depois em **Chat Settings → Autonomous Messaging**. Se os 
 
 ## Escolha quais Commands um personagem pode usar
 
-Commands são ações que o personagem decide fazer sozinho. Você não os digita. Depois da configuração, abra **Chat Settings → Agents → Commands**. A chave geral **Commands** controla todas as famílias: quando ela está desativada, nenhuma família funciona.
+Commands são ações que o personagem decide fazer sozinho. Você não os digita. Depois da configuração, abra **Chat Settings → Agents → Commands**. A chave geral **Commands** controla todas as famílias de comandos: quando ela está desativada, nenhuma família funciona.
 
 Cada família tem a sua própria chave. Todas começam ativadas, exceto **Videos** e **Gallery Pictures**, que você mesmo precisa ativar. As famílias que pertencem a um agente opcional só aparecem quando você instala esse agente em **Agents → Agent Organizer**.
 

@@ -37,7 +37,7 @@ Die Optionen für **Resolution** sind 512x512, 512x768, 768x768, 768x1024, 896x1
 
 Wenn eine Karte oder Persona **Bild-Tags** verwendet (im Editor im Tab **Bild-Tags** unter **Aussehen**, mit angehaktem **Für Bild-Prompts verwenden**), sendet Marinara diese statt der Prosa aus **Aussehen**. Eine im Chat aktive Alternative für Aussehen verwendet ihre eigenen Tags oder ihre Prosa. Nutze das, wenn **Aussehen** für die Geschichte und nicht für Bilder geschrieben ist. Ist **Attach Card Appearance** an und zeigt das Selfie nur einen Charakter, kommen dessen **Negative tags** in den negativen Prompt. Ein Gruppen-Selfie lässt sie weg.
 
-Ein Selfie, das ein Charakter in einer Antwort schickt, bringt außerdem die Bilder unter **Reference images** (Referenzbilder) der Lorebook-Einträge mit, die für diese Antwort aktiv sind, sofern der Bilddienst Referenzbilder annimmt. Du musst dafür nichts einschalten. Stability AI, Arli AI, SD Web UI und Draw Things bekommen keine, weil sie das Selfie sonst ausgehend vom Bild des Eintrags zeichnen würden. Die Schaltfläche **Selfie** der Gallery sendet keine.
+Ein Selfie, das ein Charakter in einer Antwort schickt, enthält außerdem die Bilder unter **Referenzbilder** der Lorebook-Einträge, die für diese Antwort aktiv sind, sofern der Bilddienst Referenzbilder annimmt. Dafür gibt es keine Einstellung zum Einschalten. Stability AI, Arli AI, SD Web UI und Draw Things bekommen keine, weil sie das Bild des Eintrags als Ausgangsbild für das Selfie verwenden würden. Ein Selfie, das du von Hand anforderst, sendet keine.
 
 <a id="ask-for-a-selfie-by-hand"></a>
 
@@ -49,17 +49,17 @@ Tippe `/selfie` ins Nachrichtenfeld oder klicke in der **Gallery** des Chats auf
    - `/selfie at the beach`: der erste Charakter im Chat am Strand.
    - `/selfie Emma at the beach`: der Charakter Emma. Ein Vorname reicht, wenn nur ein Charakter ihn trägt. Gib sonst den vollständigen Namen ein.
    - `/selfie me in the rain`: deine Persona. `myself` und der Name deiner Persona funktionieren ebenfalls.
-   - `/selfie Emma with="James, me" at the beach`: ein Gruppen-Selfie. Emma macht es, und James und du seid darauf zu sehen. `with=` steht nach dem Namen und nimmt bis zu 6 Beteiligte auf. Verwende einen vollständigen Namen, einen eindeutigen Vornamen oder `me`.
+   - `/selfie Emma with="James, me" at the beach`: ein Gruppen-Selfie. Emma macht es, und James und du seid darauf zu sehen. `with=` steht nach dem Namen und nimmt bis zu 6 Beteiligte auf. Verwende für jede Person einen vollständigen Namen, einen Vornamen, den nur ein Charakter hat, oder `me`.
 2. Klicke auf **Send** oder drücke <kbd>Enter</kbd>, wenn **Send on Enter** in deinem Chatmodus aktiv ist. Wenn das Befehlsmenü noch offen ist, drück <kbd>Enter</kbd> erneut zum Senden.
-3. Ist **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an, prüfe oder bearbeite den Prompt und klicke auf **Generate**. Beim Abbrechen wird keine Anfrage gesendet.
+3. Ist **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an, prüfe oder bearbeite den Prompt und klick auf **Generieren**. Beim Abbrechen wird keine Bildanfrage gesendet.
 
-Das Selfie erscheint als neue Nachricht der Person, die es macht, und wird in der Gallery gespeichert. Dein eigenes Selfie erscheint als deine Nachricht und löst keine Antwort aus. Sende eine Nachricht, wenn die Charaktere antworten sollen. Spätere Antworten erhalten wie bei einem automatisch gesendeten Selfie eine kurze Notiz zum Bildinhalt.
+Das Selfie erscheint als neue Nachricht der Person, die darauf zu sehen ist, und wird in der Gallery gespeichert. Dein eigenes Selfie erscheint als deine Nachricht und fordert keine Antwort an. Sende eine Nachricht, wenn die Charaktere antworten sollen. Spätere Antworten erhalten wie bei einem Selfie, das ein Charakter sendet, eine kurze Notiz zum Bildinhalt.
 
 Das Modell, das den Bildprompt schreibt, fügt einen einfachen Satz zum Bildinhalt hinzu. Klicke auf das Bild, um ihn über dem Prompt zu lesen. Spätere Antworten lesen diesen Satz. Ist **Image captioning** aktiv, lesen sie die Beschreibung des Modells für Bildbeschreibungen. Fehlt der Satz, lesen sie den Anfang des Prompts.
 
-Das Modell für die Bildbeschreibung liest so viele der letzten Nachrichten wie Illustrator für ein Bild (**Agent Budget**). Was du nach dem Namen tippst, steht am Ende und steuert das Bild. Mit `/selfie me group selfie with everyone` bittest du um ein Gruppen-Selfie mit allen Charakteren. Bei deinem eigenen bist du ebenfalls dabei.
+Das Modell für die Bildbeschreibung liest so viele der letzten Nachrichten wie Illustrator für ein Bild (**Agenten-Budget**). Was du nach dem Namen tippst, steht am Ende und steuert das Bild. Mit `/selfie me group selfie with everyone` bittest du um ein Gruppen-Selfie mit allen Charakteren. Bei deinem eigenen bist du ebenfalls dabei.
 
-Der Eintrag **Selfie** im Plus-Menü öffnet ein Formular für denselben Befehl. Wähle unter **Who's in it** (Wer zu sehen ist) bis zu sieben Personen, einschließlich **Me**, wenn du selbst dabei sein willst. Wer zuerst ausgewählt ist, sendet das Selfie. Die anderen sind darauf zu sehen. Das Formular zeigt die ausgeführte Zeile etwa als `/selfie "Emma" with="James, me"`. Ein Charakter mit einem Komma oder Anführungszeichen im Namen kann es senden, wenn du ihn zuerst auswählst. In der Liste `with="..."` kann das Formular den Namen nicht schreiben und weist darauf hin. Wenn der Absender erneut in `with=` steht, kommt niemand dazu.
+Der Eintrag **Selfie** im Plus-Menü öffnet ein Formular für denselben Befehl. Wähle unter **Wer ist auf dem Bild** beliebig viele Charaktere und **Me**. Wer zuerst ausgewählt ist, sendet das Selfie. Die anderen sind darauf zu sehen. Das Formular zeigt die ausgeführte Zeile als `/selfie "Emma" with="James, me"`. Ein Charakter mit einem Komma oder Anführungszeichen im Namen kann das Selfie senden, wenn du ihn zuerst auswählst, aber nicht als weitere Person dabei sein, weil die Liste `with="..."` diesen Namen nicht enthalten kann. Das Formular weist darauf hin. Den Absender erneut in `with=` zu nennen, hat keine Wirkung.
 
 Ein Gruppen-Selfie wird von der Person gepostet, die es macht. Das Modell erfährt, wer noch dabei ist. Die weiteren Beteiligten zeichnet es anhand ihres eigenen Aussehens und Referenzbilds gemäß **Send Avatar References** und **Attach Card Appearance**. Die **Negative tags** der weiteren Beteiligten werden weggelassen. Spätere Antworten sehen eine Notiz wie `[Emma sent a selfie with James and Fel: …]`.
 
@@ -77,11 +77,11 @@ Wenn es nicht geklappt hat: Kann das erzeugte Bild nicht gepostet werden, bleibt
 
 ## Wie Charaktere Selfies senden
 
-Ein Charakter entscheidet selbst, wann er ein Selfie sendet. Du musst nichts tippen. Marinara erzeugt das Bild und stellt es ein, und spätere Antworten sehen eine kurze Notiz darüber, was es zeigte.
+Ein Charakter entscheidet selbst, wann er ein Selfie sendet. Du musst nichts tippen. Marinara erzeugt das Bild und stellt es ein, und spätere Antworten erhalten eine kurze Notiz zum Bildinhalt.
 
 Hat der Chat [eigene Agenten](../agents/custom-agents.md), die vor der Antwort laufen und Text dafür beisteuern, liest das Modell, das die Bildbeschreibung schreibt, auch das, was sie für diese Antwort geschrieben haben. Gemeint sind Agenten mit **Pre-Generation** (vor der Generierung) und **Context Injection**. Ein Agent, der festhält, wo der Charakter ist und was er trägt oder in der Hand hält, prägt also auch das Bild. Widersprechen sich beide, gilt die eigene Beschreibung des Selfies. Ein Selfie, das du von Hand anforderst, liest diese Notizen nicht.
 
-Ist **Character Exchanges** (Charakteraustausch) im Gruppen-Chat unter **Chat Settings → Autonomous Messaging** an, kann ein Charakter auch ein Selfie mit anderen Charakteren des Chats machen. Das Tag nennt sie, und alle sind auf dem Bild zu sehen. Ist **Character Exchanges** aus oder nennt das Tag jemanden, der nicht zum Chat gehört, zeigt das Selfie nur den Absender. Das gilt auch für die eigene Bitte eines Charakters um ein „group selfie with everyone“. Wenn du selbst so fragst, ist weiterhin der ganze Chat gemeint.
+Ist **Austausch zwischen Charakteren** im Gruppen-Chat unter **Chat-Einstellungen → Autonome Nachrichten** an, kann ein Charakter auch ein Selfie mit anderen Charakteren des Chats machen. Das Tag nennt sie, und alle sind auf dem Bild zu sehen. Ist **Austausch zwischen Charakteren** aus oder nennt das Tag jemanden, der nicht zum Chat gehört, zeigt das Selfie nur den Absender. Wenn **Austausch zwischen Charakteren** aus ist, gilt das auch, wenn ein Charakter in seiner eigenen Antwort um ein „group selfie with everyone“ bittet. Wenn du selbst so fragst, umfasst das weiterhin den ganzen Chat.
 
 Wenn es nicht funktioniert hat: Siehst du den Text `[selfie...]` wörtlich in einer Nachricht, prüfe, ob der Chat in Conversation Mode ist, **Commands** und **Selfies** an sind, **Generated Selfies** an ist und **Selfie model** oder dein Standard-Bildmodell gesetzt ist. Beginnt die Generierung und schlägt dann fehl, lies die Fehlermeldung zum Bild-Konto.
 
@@ -109,7 +109,7 @@ Lässt sich ein Clip nicht zum Chat hinzufügen, ist er trotzdem unter dem Tab *
 Öffne **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
 
 - **Generated Videos**: lässt Charaktere von sich aus Videonachrichten senden. In neuen Chats standardmäßig aus, weil jeder Clip eine Videoanfrage ist. Sie zeigt auch **Videos** in der Liste **Commands**.
-- **Video Run Interval**: erscheint, sobald **Generated Videos** an ist. Wie viele Nachrichten zwischen Clips liegen müssen. **0** stoppt es.
+- **Video-Ausführungsintervall**: erscheint, sobald **Generierte Videos** an ist. Wie viele Nachrichten zwischen Clips liegen müssen. Mit **0** stoppst du automatische Clips.
 - **Video model**: das Video-Konto. **Default video provider** nutzt deinen Standard.
 - **First frame**: das Bild, mit dem der Clip beginnt (siehe unten).
 

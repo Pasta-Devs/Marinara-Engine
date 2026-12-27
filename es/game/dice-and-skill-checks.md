@@ -25,7 +25,7 @@ Con más de un dado, o con un bono, también se muestran las partes:
 [dice: 3d8+2 = 18 (4, 6, 6 +2)]
 ```
 
-El GM también puede pedir una tirada en su narración con `[dice: 3d8+2]`. Marinara proporciona los números reales y muestra la misma tarjeta animada. Funciona en conexiones que solo admiten texto, incluidas las suscripciones de Claude y Grok. Cuando el GM tira varias veces en un turno, cada tarjeta de dados espera su turno: cierra una para ver la siguiente. Todas las tiradas se guardan en el swipe (respuesta alternativa) activo de ese turno y siguen en **Logs** (Registros) después de recargar. Continuar un turno conserva sus tiradas anteriores. Regenerarlo crea un conjunto nuevo para el nuevo swipe.
+El GM también puede pedir una tirada en su narración con `[dice: 3d8+2]`. Marinara proporciona los números reales y muestra la misma tarjeta animada. Funciona en conexiones que solo admiten texto, incluidas las suscripciones de Claude y Grok. Cuando el GM tira varias veces en un turno, las tarjetas de dados aparecen una a la vez. Cierra una tarjeta para ver la siguiente. Todas las tiradas se guardan en el swipe (respuesta alternativa) activo de ese turno y siguen en **Logs** (Registros) después de recargar. Continuar un turno conserva sus tiradas anteriores. Regenerarlo crea un conjunto nuevo para el nuevo swipe.
 
 ## Tirar dados personalizados
 
@@ -47,7 +47,7 @@ El menú de dados tiene un campo de texto para una tirada personalizada en notac
 
 Si no funcionó: un texto que no sea `NdM` o un simple `dM`, seguido opcionalmente de `kh`, `kl`, `dh` o `dl` y un número, falla con un error que indica el formato esperado.
 
-Puedes tirar como máximo 100 dados a la vez, y cada dado puede tener como máximo 1000 caras. Una tirada simple que los supere se reduce a esos límites y la tarjeta muestra la notación reducida, así que `500d6` da una tarjeta `100d6`. Una tirada que conserva o descarta dados y supera los límites, como `101d6kh3`, se rechaza con un error de fuera de rango, porque reducirla cambiaría qué dados se conservan.
+Puedes tirar como máximo 100 dados a la vez, y cada dado puede tener como máximo 1000 caras. Una tirada simple que los supere se reduce a esos límites y la tarjeta muestra la notación reducida, así que `500d6` se muestra como `100d6` en la tarjeta. Una tirada que conserva o descarta dados y supera los límites, como `101d6kh3`, se rechaza con un error de fuera de rango, porque reducirla cambiaría qué dados se conservan.
 
 <a id="skill-checks"></a>
 
@@ -62,7 +62,7 @@ Una prueba de habilidad pone a prueba algo arriesgado, como escabullirte, detect
 La prueba tira un d20 y suma dos modificadores:
 
 - Un modificador de habilidad, a partir del nivel de habilidad que el juego lleva para tu personaje. Es 0 si el juego todavía no tiene un nivel para esa habilidad.
-- Un modificador de estadística, a partir de la estadística en la que se apoya la habilidad. Las estadísticas dependen de la partida, como se explica abajo.
+- Un modificador de estadística, a partir de la estadística en la que se apoya la habilidad. Las estadísticas dependen del tipo de partida, como se explica abajo.
 
 En una partida compartida, cada prueba lee las estadísticas del personaje al que nombra.
 
@@ -70,7 +70,7 @@ En una partida compartida, cada prueba lee las estadísticas del personaje al qu
 
 #### Partidas MRPG
 
-En una partida con clases **MRPG**, como todas las partidas nuevas, el modificador de estadística procede de las estadísticas MRPG del personaje, las que le da su clase activa (consulta [Clases MRPG](mrpg-classes.md#what-the-stats-mean)). No se usa ningún atributo Legacy que siga en una tarjeta actualizada. Cada habilidad se apoya en una estadística:
+En una partida con clases **MRPG**, como todas las partidas nuevas, el modificador de estadística procede de las estadísticas MRPG del personaje, las que le da su clase activa (consulta [Clases MRPG](mrpg-classes.md#what-the-stats-mean)). No se usa ningún atributo Legacy que siga en una tarjeta actualizada. Cada habilidad se basa en una estadística:
 
 | Estadística | Habilidades |
 | --- | --- |
@@ -82,7 +82,7 @@ En una partida con clases **MRPG**, como todas las partidas nuevas, el modificad
 | Resistance | Insight, Religion, Wisdom |
 | Luck | Persuasion, Deception, Performance, Charisma |
 
-La prueba suma la quinta parte de lo que esa estadística supere 3, redondeada hacia abajo, de -1 a +5. Una estadística baja (2 o menos) resta 1, una normal no suma nada, la mejor estadística de un personaje nuevo suma aproximadamente +1, una de nivel 10 suma +2 y la mejor en el nivel máximo suma +5. Como las estadísticas dependen de la clase activa, cambiar de clase también cambia estos bonos.
+La prueba suma la quinta parte de lo que esa estadística supere 3, redondeada hacia abajo, de -1 a +5. Una estadística baja (2 o menos) resta 1, y una normal no suma nada. La mejor estadística de un personaje nuevo suma aproximadamente +1, la mejor estadística en el nivel 10 suma +2 y las mejores estadísticas en los niveles más altos suman +5. Como las estadísticas dependen de la clase activa, cambiar de clase también cambia estos bonos.
 
 <a id="legacy-games"></a>
 
@@ -108,13 +108,13 @@ El banner muestra **CRITICAL SUCCESS**, **SUCCESS** (Éxito), **FAILURE** (Fallo
 En una partida con el estilo de historia **Gentle** (Suave), el GM pide menos pruebas, y la tirada en sí funciona igual. Consulta [El estilo de historia Gentle](story-settings.md#the-gentle-story-style).
 
 - El GM pide una prueba solo cuando la habilidad o la elección de tu propio personaje puede cambiar el resultado.
-- Nunca hace tiradas contra algo que tu personaje no puede controlar o que forma parte de quien es, como una discapacidad, una condición crónica, su cuerpo o su trasfondo. La historia lo muestra como parte del personaje, junto con las formas en que ya se adapta.
+- El GM nunca hace tiradas contra algo que tu personaje no puede controlar o que forma parte de quien es, como una discapacidad, una condición crónica, su cuerpo o su trasfondo. La historia lo trata como parte de tu personaje, incluidas las formas en que ya se ha adaptado.
 - La amabilidad, la confianza y el crecimiento entre personajes nacen de lo que hacen juntos, no de una tirada.
-- Una prueba fallida supone un contratiempo para el intento, no para el personaje: el intento falla, tarda más, cuesta algo o llama la atención. Un **CRITICAL FAILURE** es una complicación mayor, no una catástrofe.
+- Una prueba fallida supone un contratiempo para el intento, no para el personaje. El intento falla, tarda más, cuesta algo o llama la atención. Un **CRITICAL FAILURE** es una complicación mayor, no una catástrofe.
 
 ### Ventaja y desventaja
 
-El GM puede pedir una prueba con ventaja (se tiran dos d20 y se conserva el más alto) o con desventaja (se conserva el más bajo). El banner muestra el modo junto a la DC y marca el dado usado. Si el GM pide ambas a la vez, Marinara deja esa prueba sin tocar en vez de adivinar, así que no recibes ningún banner para ella.
+El GM puede pedir una prueba con ventaja (se tiran dos d20 y se conserva el más alto) o con desventaja (se conserva el más bajo). El banner muestra el modo junto a la DC y marca el dado usado. Si el GM pide ambas a la vez, Marinara no hace esa tirada porque no va a adivinar qué modo usar, así que no recibes ningún banner para ella.
 
 ### Tirar tu propio d20 por adelantado
 
@@ -152,13 +152,13 @@ En una conexión compatible con la herramienta de dados, el GM puede obtener en 
 
 Sin esta opción, un turno con tiradas cuesta dos solicitudes. **Finish rolled turns in one request** elimina la segunda. Está activado de forma predeterminada. Desactívalo en un chat para que ese chat reescriba en su lugar cada turno con tiradas usando los números reales.
 
-Funciona porque el GM fija su texto antes de que exista ningún número. Nunca ve una tirada antes de decidir qué ocurre, así que no puede orientar el desenlace. Marinara tira después y guarda su propio registro. Mientras el interruptor está activado, el GM escribe una prueba de una de estas tres formas:
+Funciona porque el GM termina de escribir antes de que se tire ningún dado. Nunca ve una tirada antes de decidir qué ocurre, así que no puede orientar el desenlace. Marinara tira después y guarda su propio registro. Mientras el interruptor está activado, el GM escribe una prueba de una de estas tres formas:
 
-- **Dos desenlaces.** El GM escribe la prueba sin números, seguida de una línea de éxito y otra de fracaso. Marinara tira, conserva la mitad que eligió la tirada y elimina la otra antes de que leas el turno.
+- **Dos desenlaces.** El GM escribe la prueba sin números, seguida de una línea de éxito y otra de fracaso. Marinara tira, conserva la línea que coincide con el resultado y elimina la otra línea antes de que leas el turno.
 - **Solo un número.** Para daño, curación, oro, una duración, una cantidad o una distancia, el GM escribe un marcador de posición como `[[roll: 2d6+3]]` en mitad de la frase, y Marinara pone el número en su lugar. Un marcador puede nombrar un modificador de la ficha, como en `[[roll: 1d8+STR]]`. Esa forma solo se ofrece cuando tu partida tiene una ficha que leer, y un nombre que Marinara no puede resolver se rechaza en lugar de tratarse como cero. Pasa el puntero sobre un número de un marcador para ver sus dados. Cada uno aparece también en **Logs** como su propia línea de tirada.
-- **Tres o más finales.** El GM pide el valor y se detiene. Marinara tira y lo registra, el turno termina sin el desenlace, y el GM narra lo que significó el número al principio del siguiente turno.
+- **Tres o más finales.** El GM pide el valor y se detiene. Marinara tira y lo registra, el turno termina sin el desenlace, y el GM narra lo que significa el número al principio del siguiente turno.
 
-Una prueba que no se escriba de ninguna de estas formas recurre al último comportamiento, así que nada queda sin resolver y nada se inventa.
+Si el GM escribe una prueba que no sigue ninguna de estas formas, Marinara la procesa como la tercera, así que ninguna prueba queda sin resolver y no se inventa ningún resultado.
 
 - **Narrate dice outcomes immediately** no se usa mientras esta opción está activada. Sigue visible pero desactivado, y su valor guardado se conserva para cuando desactives esta opción.
 - Los turnos existentes no cambian. El interruptor solo afecta a los turnos generados después de activarlo.
@@ -182,25 +182,25 @@ Una reserva de éxitos debe indicar tanto el umbral por dado como el número de 
 
 Esta es la reserva que recibe una partida sin conjunto de reglas. Una partida con un conjunto de reglas basado en reservas de dados es distinta: consulta [Pruebas con un conjunto de reglas](rulesets.md#checks-on-a-ruleset).
 
-El atributo `dice=` de una prueba solo acepta `NdM` simple. Las solicitudes como `4d6kh3`, `3d6!` o `4dF` no se tiran: Marinara registra la notación no compatible y elimina los números inventados, y el desenlace queda abierto.
+El atributo `dice=` de una prueba solo acepta `NdM` simple. Las solicitudes como `4d6kh3`, `3d6!` o `4dF` no se tiran: Marinara registra la notación no compatible y elimina los números inventados, y la prueba queda sin resolver.
 
 ### Dejar que el Game Master vea un dado de cada tamaño
 
-**Let the Game Master see one die of each size** (Dejar que el Game Master vea un dado de cada tamaño) está debajo de **Finish rolled turns in one request**. Está desactivado de forma predeterminada. Atiende un caso que las formas a ciegas no pueden resolver: un número que debe elegir entre tres o más finales, como un margen de éxito o una tabla de localización de impactos. Sin él, esa prueba termina el turno y se narra en el siguiente.
+**Let the Game Master see one die of each size** (Dejar que el Game Master vea un dado de cada tamaño) está debajo de **Finish rolled turns in one request**. Está desactivado de forma predeterminada. Ayuda en un caso que las pruebas a ciegas no pueden resolver: un número que debe elegir entre tres o más finales, como un margen de éxito o una tabla de localización de impactos. Sin este ajuste, esa prueba termina el turno y se narra en el siguiente.
 
-Al activarlo, Marinara tira un dado de cada tamaño estándar antes del turno y muestra al GM el siguiente valor de cada uno, para que pueda escribir lo que significa en la misma pasada.
+Al activarlo, Marinara tira un dado de cada tamaño estándar antes del turno y muestra al GM el siguiente valor de cada uno, para que pueda escribir lo que significa en la misma respuesta.
 
-> **Advertencia:** El GM ve entonces el número antes de decidir qué probar y con qué dificultad. Puede elegir una dificultad que el dado que tiene vaya a superar, o evitar pedir una prueba mientras tenga un número malo. Marinara no puede saber si una dificultad encaja con la ficción, así que no puede detectarlo. Una sesión sospechosamente heroica puede deberse a que el GM está moldeando la suerte.
+> **Advertencia:** El GM ve entonces el número antes de decidir qué probar y con qué dificultad. Puede elegir una dificultad que la siguiente tirada vaya a superar, o evitar pedir una prueba cuando la siguiente tirada sea baja. Marinara no puede saber si una dificultad encaja con la ficción, así que no puede detectarlo. Si una sesión va sospechosamente bien, puede que el GM esté eligiendo pruebas que se ajusten a las tiradas.
 
 Lo que Marinara impone sin depender de la cooperación del GM:
 
-- Los valores salen en orden y ninguno sale dos veces.
+- Marinara usa los valores en orden y nunca usa uno dos veces.
 - Todos los números del registro son de Marinara. La tirada, el modificador, el total y el resultado se recalculan a partir de la cola y de tu ficha. Un número que no coincide se sustituye, y **Logs** lo indica.
-- La dificultad se mantiene entre 1 y 40. Una partida con un conjunto de reglas puede llegar hasta donde llegue la escala de dificultad de su conjunto.
-- Un swipe, una regeneración o una continuación del mismo turno se enfrenta a los mismos valores, así que no se puede volver a tirar para tener suerte.
+- La dificultad está limitada a valores entre 1 y 40. Una partida con un conjunto de reglas puede llegar hasta donde llegue la escala de dificultad de su conjunto.
+- Un swipe, una regeneración o una continuación del mismo turno usa los mismos valores, así que no puedes volver a tirar para obtener un número mejor.
 - **Values shown per size** (Valores mostrados por tamaño) fija cuántos valores ve el GM por tamaño. El valor predeterminado es 1. Las tiradas posteriores de ese tamaño en un turno no se ven y se narran en el siguiente turno.
-- **Rethrow after idle turns** (Volver a tirar tras turnos sin uso), con valor predeterminado 3, vuelve a tirar un dado sin gastar después de esa cantidad de turnos. Sin ello, un valor bajo podría quedarse al frente durante el resto del chat. Pon 0 para desactivar esta nueva tirada.
-- Si el GM pide más tiradas de las que contiene la cola, la prueba conserva su pregunta, pierde todos los números y se narra en el siguiente turno. **Logs** indica en qué turno.
+- **Rethrow after idle turns** (Volver a tirar tras turnos sin uso), con valor predeterminado 3, vuelve a tirar un valor sin usar después de esa cantidad de turnos. Sin ello, un valor bajo podría seguir siendo el siguiente de la cola durante el resto del chat. Pon 0 para desactivar esta nueva tirada.
+- Si el GM pide más tiradas de las que contiene la cola, Marinara elimina todos los números de la prueba, conserva la pregunta y hace que el GM la narre en el siguiente turno. **Logs** indica en qué turno.
 
 ## Guías relacionadas
 

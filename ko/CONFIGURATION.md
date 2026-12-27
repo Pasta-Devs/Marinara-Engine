@@ -102,7 +102,7 @@ Marinara는 실행 중에 `.env`를 지켜봅니다. 대부분의 설정은 재�
 | `DATA_DIR` | `packages/server/data` | 모든 사용자 데이터의 최상위 폴더입니다. Docker 이미지는 `/app/data`로 설정합니다. 데스크톱 앱에는 [자체 폴더](data/where-data-is-stored.md#find-the-data-folder)가 있으며, 앱은 `.env`의 이 줄을 무시합니다. |
 | `FILE_STORAGE_DIR` | `DATA_DIR` 안의 `storage` | 파일 저장 폴더를 따로 지정합니다. |
 | `ENCRYPTION_KEY` | 비어 있음 | 저장된 API 키를 암호화하는 키입니다. |
-| `MARINARA_MAX_RESIDENT_CHATS` | `32`, SteamOS와 Termux에서는 `8` | 한 번에 메모리에 유지하는 채팅 수의 상한입니다. 상한을 넘으면 저장하지 않은 변경 사항이 없는 채팅 중 가장 오래전에 사용한 것을 잠시 후 메모리에서 내립니다. 디스크에서는 절대 지우지 않습니다. 백업이나 전체 채팅 검색으로 읽어 들인 라이브러리는 5분 동안 사용하지 않으면 전체를 메모리에서 내립니다. 잘못된 텍스트는 플랫폼 기본값으로 돌아갑니다. `2`보다 작은 양수는 `2`가 됩니다. `0`이면 메모리에서 내리지 않고 재시작할 때까지 모든 채팅을 메모리에 유지합니다. |
+| `MARINARA_MAX_RESIDENT_CHATS` | `32`, SteamOS와 Termux에서는 `8` | 한 번에 메모리에 유지하는 채팅 수의 상한입니다. 상한을 넘으면 저장하지 않은 변경 사항이 없는 채팅 중 가장 오래전에 사용한 것을 잠시 후 메모리에서 내립니다. 디스크에서는 절대 지우지 않습니다. 백업이나 전체 채팅 검색은 라이브러리 전체를 메모리로 읽어 들이며, 5분 동안 사용하지 않으면 다시 메모리에서 내립니다. 잘못된 텍스트는 플랫폼 기본값으로 돌아갑니다. `2`보다 작은 양수는 `2`가 됩니다. `0`이면 메모리에서 내리지 않고 재시작할 때까지 모든 채팅을 메모리에 유지합니다. |
 | `MARINARA_NODE_HEAP_MB` | 메모리의 절반(최대 `4096`), Node 자체의 기본 힙 한도가 이 값보다 낮을 때만 적용, 그 외에는 Node 기본값 유지 | 서버의 메모리 한도이며 단위는 MiB입니다. 런처가 환경 변수나 `.env`에서 읽습니다. `NODE_OPTIONS`에 명시한 `--max-old-space-size`가 우선합니다. 그래도 서버의 메모리가 부족해지면 런처가 알기 쉬운 말로 알리고 서버를 다시 시작합니다. 단, 시작한 지 1분 안에 메모리가 부족해졌거나 해당 시간대에 이미 3번 재시작했다면 직접 다시 시작하세요. |
 | `MARINARA_EAGER_STORAGE` | 꺼짐 | `1`로 설정하면 시작할 때 모든 채팅을 읽어 들입니다. 프로필이 크면 메모리를 훨씬 많이 씁니다. 재시작이 필요합니다. |
 
@@ -153,7 +153,7 @@ Marinara는 데이터를 일반 JSON 파일로 보관하므로 백업을 복사�
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000`(5분) | Conversation, Roleplay, Game 응답에서 첫 토큰까지의 시간과 청크 사이의 간격입니다. 자체 타임아웃이 없는 백그라운드 작업(Professor Mari, Noodle 새로고침, Slurp 답장)의 시간 예산으로도 쓰입니다. 범위는 `10000`-`3600000`입니다. 에이전트, 미디어, 임베딩, 도구 타임아웃은 바꾸지 않습니다. |
 | `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000`(90초) | **If it fails**(실패하면) 모델이 있는 모델에만 적용됩니다. 첫 단어가 나오기 전까지 응답 없이 있을 수 있는 시간입니다. 이 시간이 지나면 **If it fails** 모델이 대신 답합니다. 모델이 스트리밍하는 추론도 단어로 칩니다. 이 기한은 스트리밍되는 답변에만 적용되며, 스트리밍되지 않는 답변에는 일반 타임아웃이 그대로 적용됩니다. 범위는 `10000`-`3600000`입니다. **If it fails** 모델이 없는 모델에는 `CHAT_GENERATION_TIMEOUT_MS`가 그대로 적용됩니다. |
-| `AGENT_CALL_TIMEOUT_MS` | `300000`(5분) | 다운로드한 에이전트를 포함해 에이전트 모델 호출 한 번이 시작되기 전이나 실행 중에 허용하는 최장 무응답 시간입니다. 데이터가 들어오면 다시 시작됩니다. 범위는 `10000`-`3600000`입니다. Illustrator에는 내장된 30분 유휴 시간이 최소한 보장됩니다. |
+| `AGENT_CALL_TIMEOUT_MS` | `300000`(5분) | 다운로드한 에이전트를 포함해 에이전트 모델 호출 한 번이 시작되기 전이나 실행 중에 허용하는 최장 무응답 시간입니다. 데이터가 들어오면 타이머가 다시 시작됩니다. 범위는 `10000`-`3600000`입니다. Illustrator에는 항상 최소 30분의 내장 유휴 타임아웃이 적용됩니다. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000`(45초) | Game 장면을 이미지 프롬프트로 바꾸는 모델 호출의 전체 시간 상한입니다. 범위는 `10000`-`3600000`입니다. |
 | `EMBEDDING_TIMEOUT_MS` | `300000`(5분) | 임베딩 요청 한 번에 허용하는 시간입니다. |
 | `IMAGE_GEN_TIMEOUT_MS` | `1800000`(30분) | 이미지 생성 요청 한 번에 허용하는 시간입니다. |
@@ -177,7 +177,7 @@ Marinara는 데이터를 일반 JSON 파일로 보관하므로 백업을 복사�
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-서버가 실행 중인 컴퓨터에서는 이런 동작이 대개 시크릿 없이 됩니다. 그 컴퓨터의 프록시나 터널이 전달한 요청은 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`가 아닌 한 원격으로 간주합니다. 다른 기기에서 직접 보내는 요청에는 시크릿이 필요합니다. **Settings → Advanced → Admin Access**에 같은 값을 붙여넣으면 앱이 대신 보냅니다. `.env`의 `ADMIN_SECRET`은 앱에서 만든 시크릿보다 우선합니다. 관리자 시크릿이 없으면 서버 컴퓨터를 제외한 모든 기기에서 권한이 필요한 동작이 실패하며, 오류 메시지가 시크릿을 설정하라고 안내합니다. 설치된 에이전트는 로그인한 모든 기기에서 동작하지만, 에이전트를 설치, 업데이트, 제거하려면 시크릿이 필요합니다.
+서버가 실행 중인 컴퓨터에서는 이런 동작이 대개 시크릿 없이 됩니다. 그 컴퓨터의 프록시나 터널이 전달한 요청은 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`가 아닌 한 원격으로 간주합니다. 다른 기기에서 직접 보내는 요청에는 시크릿이 필요합니다. 브라우저에 관리자 접근 권한을 기억시키려면 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 그 값을 저장하세요. `.env`의 `ADMIN_SECRET`은 앱에서 만든 시크릿보다 우선합니다. 관리자 시크릿이 없으면 서버 컴퓨터를 제외한 모든 기기에서 권한이 필요한 동작이 실패하며, 오류 메시지가 시크릿을 설정하라고 안내합니다. 설치된 에이전트는 로그인한 모든 기기에서 동작하지만, 에이전트를 설치, 업데이트, 제거하려면 시크릿이 필요합니다.
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 사용자 지정 스크립트 도구를 켭니다. 신뢰할 수 없거나 가져온 도구라면 꺼 두세요. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Custom Script Tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 사용하세요. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | OS 샌드박스(macOS Seatbelt 또는 Linux Bubblewrap, 있으면 사용)가 없는 호스트에서도 Professor Mari의 데이터베이스 변환 스크립트를 실행할 수 있게 합니다. 스크립트를 검토하지 않았다면 꺼 두세요. |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent Organizer에서 GitHub 에이전트 저장소를 수동으로 미리 보고 동기화할 수 있게 합니다. [사용자 지정 에이전트 저장소 추가하기](agents/agent-repositories.md#add-a-custom-agent-repository)를 참고하세요. |
-| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | 서드파티 확장 가져오기를 여는 두 관문 중 첫 번째입니다. [서드파티 가져오기 허용하기](extending/personal-extensions.md#allow-third-party-imports)를 참고하세요. |
+| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | 서드파티 확장을 가져오는 데 필요한 두 설정 중 첫 번째입니다. [서드파티 가져오기 허용하기](extending/personal-extensions.md#allow-third-party-imports)를 참고하세요. |
 | `IMPORT_ALLOWED_ROOTS` | 비어 있음 | 선택기 토큰 없이 일괄 가져오기가 읽을 수 있는 폴더입니다. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456`(256 MiB) | 서버가 만드는 단일 JSON 프로필 내보내기의 최대 크기입니다. |
 

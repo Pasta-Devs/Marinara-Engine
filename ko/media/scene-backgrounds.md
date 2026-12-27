@@ -18,7 +18,7 @@ Scene background generation is available in Roleplay and Game modes.
 
 **Gallery**에는 채팅의 이미지와 동영상이 모여 있습니다. **Chat Settings**(채팅 설정)의 한 섹션입니다. 컴퓨터에서는 별도 창으로 꺼낼 수 있습니다([섹션을 별도 창으로 꺼내기](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window) 참고). **Background**(배경) 버튼은 현재 장면에 맞는 배경 그림을 만듭니다.
 
-Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Background** 버튼이 나타납니다. Illustrator를 채팅에 추가하거나 에이전트를 켤 필요는 없습니다. **Illustrate**(이미지 생성) 버튼과 마찬가지로 한 번만 실행되며 자동 실행을 시작하지 않습니다.
+Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Background** 버튼이 나타납니다. Illustrator를 채팅에 추가하거나 에이전트를 켤 필요는 없습니다. **Illustrate**(이미지 생성)와 마찬가지로 **Background** 버튼은 Illustrator를 한 번 실행하며 자동 실행을 시작하지 않습니다.
 
 배경을 생성하는 방법은 다음과 같습니다.
 
@@ -63,7 +63,7 @@ Marinara는 **Illustrator** 에이전트의 이미지 모델을 먼저 쓰고, �
 **Images** 탭에서 이미지 위에 포인터를 올리거나, 모바일에서는 이미지를 탭하면 사용할 수 있는 동작이 나타납니다.
 
 - 이미지를 원래 크기로 열기(**Open gallery image**).
-- **Pin to chat**(채팅에 고정): 이미지를 떠 있는 그림으로 채팅에 고정합니다. 끌어서 옮기고 모서리 핸들로 크기를 바꿀 수 있습니다. 이 브라우저에서 페이지를 다시 불러와도 위치와 크기가 유지됩니다. 닫기 버튼 옆의 잠금 버튼을 누르면 잠금을 풀 때까지 옮기거나 크기를 바꿀 수 없습니다.
+- **Pin to chat**(채팅에 고정): 이미지를 떠 있는 그림으로 채팅에 고정합니다. 끌어서 옮기고 모서리 핸들로 크기를 바꿀 수 있습니다. 이 브라우저에서 페이지를 다시 불러와도 고정한 그림의 위치와 크기가 유지됩니다. 닫기 버튼 옆의 잠금 버튼을 누르면 잠금을 풀 때까지 그림을 옮기거나 크기를 바꿀 수 없습니다.
 - **Download image**(이미지 다운로드): 이미지를 기기에 저장합니다.
 - **Animate illustration**(삽화 애니메이션 만들기): 그 이미지를 장면 동영상으로 만듭니다.
 - **Copy prompt**(프롬프트 복사): 저장된 이미지 프롬프트를 복사합니다. 저장된 프롬프트가 없으면 **No prompt saved**로 표시되고 사용할 수 없습니다.

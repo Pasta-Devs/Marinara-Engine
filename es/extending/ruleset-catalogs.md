@@ -1,10 +1,10 @@
 # Catálogos de conjuntos de reglas
 
-Usa esta página para distribuir entradas ya preparadas (conjuros, equipo, rasgos de clase) que el editor de fichas ofrece en un selector, para que los jugadores no escriban listas largas a mano. Trata la cabecera del catálogo, las entradas, los valores que mantiene el conjunto de reglas, los comandos de ficha y el comando de uso. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md).
+Usa esta página para distribuir entradas ya preparadas (conjuros, equipo, rasgos de clase) que el editor de fichas ofrece en un selector, para que los jugadores no escriban listas largas a mano. Trata la cabecera del catálogo, las entradas, los valores que mantiene actualizados el conjunto de reglas, los comandos de ficha y el comando de uso. Es para quienes escriben conjuntos de reglas. Antes de empezar, lee [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md).
 
 Escribir fila por fila una lista larga de conjuros o una tabla de equipo es lento. Un catálogo es una colección con nombre de entradas preparadas que distribuyes con el conjunto. El editor las ofrece en un selector de cada lista que alimenta el catálogo; elegir una rellena la fila.
 
-Los catálogos son opcionales. Puede haber hasta doce por conjunto; el motor no conoce su temática: todos los IDs, columnas, filtros y palabras proceden del archivo.
+Los catálogos son opcionales. Puede haber hasta doce por conjunto; Engine no hace suposiciones sobre su contenido: todos los IDs, columnas, filtros y palabras proceden del archivo.
 
 ## La cabecera
 
@@ -28,9 +28,9 @@ La cabecera va en `catalogs`, en el nivel superior del archivo, junto a `gm`.
 ```
 
 - `id` y `label`: el ID sigue las reglas de IDs de ficha; la etiqueta da nombre al selector.
-- `holds`: `"rows"` (predeterminado), `"creatures"` o `"items"`. Un catálogo de criaturas es un bestiario que lee el combate, y un catálogo de objetos enumera cosas que lleva el grupo. Ninguno de los dos escribe en fichas, declara `feeds` ni aparece nunca en el selector. Consulta [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) y [Objetos](ruleset-items.md) más abajo.
+- `holds`: `"rows"` (predeterminado), `"creatures"` o `"items"`. Un catálogo de criaturas es un bestiario que usan los combates, y un catálogo de objetos enumera cosas que lleva el grupo. Ninguno de los dos escribe en fichas, declara `feeds` ni aparece nunca en el selector. Consulta [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) y [Objetos](ruleset-items.md) más abajo.
 - `feeds`: de una a ocho listas de ficha donde pueden escribir las entradas. Obligatorio para filas y rechazado para criaturas u objetos. Una entrada no puede escribir en otra lista ni colocar un valor que sus columnas no admitan.
-- `filters`: opcional, hasta ocho. Define cómo acotar el selector: `number`, un valor `text` o `tags` (varias palabras). `startFrom` nombra un campo con el que se abre el selector: un personaje con Calling Tinker ve primero las entradas Tinker.
+- `filters`: opcional, hasta ocho. Define cómo acotar el selector: `number`, un valor `text` o `tags` (varias palabras). `startFrom` nombra un campo de la ficha cuyo valor usa el selector para filtrar al abrirse: un personaje con Calling Tinker ve primero las entradas Tinker.
 - `units`: opcional. Define qué significa en el sistema un alcance o tamaño de área del bloque `mechanics`.
 - `entries`: las propias entradas, hasta 2.000 (consulta [Una entrada](#an-entry)).
 - `asset`: opcional, en un paquete en lugar de `entries`. La ruta del archivo propio del catálogo, `catalogs/<catalog id>.json`, para una lista demasiado larga para el archivo de reglas de 512 KB (consulta [Como archivo de paquete](writing-rulesets.md#as-a-package-file)).
@@ -58,14 +58,14 @@ La cabecera va en `catalogs`, en el nivel superior del archivo, junto a `gm`.
 - `id`: minúsculas, dígitos y guiones simples, único dentro del catálogo.
 - `label` y `summary`: lo que muestra el selector. El resumen es opcional, de una línea y hasta 300 caracteres.
 - `filters`: valores de los filtros de la cabecera. Un filtro `number` recibe un número; `text`, una cadena; `tags`, una lista de cadenas.
-- `rows`: lo que escribe la selección, entre una y seis filas. `list` pertenece a `feeds`; las claves de `values` son los IDs de columnas de esa lista.
+- `rows`: las filas que se añaden a la ficha al elegir la entrada, entre una y seis. `list` pertenece a `feeds`; las claves de `values` son los IDs de columnas de esa lista.
 - `creature`: un adversario en vez de filas, para catálogos cuyo `holds` indica criaturas. Cada entrada tiene exactamente uno entre `rows` y `creature`; una criatura no lleva `mechanics`, pues define lo que hace en sus acciones.
 
 Cada valor se valida contra las columnas de destino. Los nombres mal escritos o números fuera de rango se notifican con su entrada de origen. Las entradas incluidas en el archivo de reglas se validan al cargarlo, que para un archivo importado es durante la importación. Un catálogo separado de paquete se valida junto con el archivo de reglas que lo acompaña cuando se instala el paquete o se importa su archivo de paquete, y de nuevo la primera vez que lo solicita el selector; si contiene un error, muestra allí sus motivos en vez de entradas.
 
 ## Una entrada, varias listas
 
-Un rasgo de usos limitados ocupa dos filas: el rasgo y su contador. Sigue siendo una sola selección.
+Un rasgo de usos limitados ocupa dos filas: el rasgo y su contador. El jugador sigue eligiéndolo una sola vez.
 
 ```json
 {
@@ -83,7 +83,7 @@ Un rasgo de usos limitados ocupa dos filas: el rasgo y su contador. Sigue siendo
 
 ## Valores que mantiene actualizados el conjunto
 
-Los números de una fila pertenecen al jugador desde que la elige. Hay una excepción útil: máximos que dependen del personaje, como usos iguales a un atributo o un recurso de clase que crece por nivel. Una fila puede nombrar hasta cuatro columnas numéricas propias en un mapa `scaled`; el editor mantiene esas celdas actualizadas.
+El jugador controla los números de una fila desde que la elige. Hay una excepción útil: máximos que dependen del personaje, como usos iguales a un atributo o un recurso de clase que crece por nivel. Una fila puede nombrar hasta cuatro columnas numéricas propias en un mapa `scaled`; el editor mantiene esas celdas actualizadas.
 
 ```json
 {
@@ -96,10 +96,10 @@ Los números de una fila pertenecen al jugador desde que la elige. Hay una excep
 - La clave es una columna `number` de la lista.
 - `from` es una referencia de valor ordinaria, con el mismo vocabulario cerrado del resto del formato. Para algo más complejo, declara un valor `derived` y apúntalo desde `from` (`"from": { "derived": "lay_on_hands_max" }`). Aquí no se añade aritmética nueva.
 - `table` es opcional. Consulta el valor de la referencia en una tabla por peldaños, como cuando un nivel determina un número: `"scaled": { "max": { "from": { "field": "level" }, "table": [[1, 2], [3, 3], [6, 4]] } }`.
-- `values` debe seguir incluyendo un número ordinario para la columna; omitirlo se rechaza. Es el valor antes de conocer la ficha y el que conserva una ficha sin esa referencia.
+- `values` debe seguir incluyendo un número ordinario para la columna; omitirlo se rechaza. La fila usa ese número antes de conocer la ficha y lo conserva en una ficha que no tenga esa referencia.
 - Una fila con `scaled` debe ser la única de la entrada para esa lista; así, una fila marcada siempre coincide con una sola especificación. O bien (Capability API 1.92) cada fila que la entrada escribe en esa lista debe llevar su propio nombre en la columna de nombre de la lista (la `nameColumn` de sus reservas o, si no, su primera columna de texto). Entonces la fila de la ficha se empareja con su especificación por ese nombre, de modo que un rasgo puede dar dos usos que crecen cada uno por su cuenta; una fila que el jugador renombra se deja como está.
 
-El valor se calcula al editar la ficha, nunca al leerla: una fila guardada siempre contiene el número que declara. Se adapta a su columna: se limita entre `min` y `max` y se redondea hacia abajo si admite enteros. En el ejemplo, Heart 3 da tres usos y Heart 0 o menor, ninguno. La fila permanece con 0 usos; un contador con máximo 0 no es una reserva, por lo que no hay nada que gastar.
+El valor se calcula al editar la ficha, nunca al leerla: el número guardado en una fila siempre es el que se muestra. El valor se ajusta a su columna: se limita entre `min` y `max` y se redondea hacia abajo si admite enteros. En el ejemplo, Heart 3 da tres usos y Heart 0 o menor, ninguno. La fila permanece con 0 usos; un contador con máximo 0 no es una reserva, por lo que no hay nada que gastar.
 
 Las columnas escaladas requieren Capability API 1.23 para conjuntos empaquetados. Los comunitarios importados los valida el motor que los lee, sin requisitos adicionales.
 
@@ -107,21 +107,21 @@ Las columnas escaladas requieren Capability API 1.23 para conjuntos empaquetados
 
 Cada fila elegida se copia a la ficha con la clave adicional `_catalog`, que contiene `<catalog id>/<entry id>`. Los IDs de columna empiezan por letra, así que esta clave nunca puede ser una tuya.
 
-La copia pertenece al personaje. El jugador puede editarla, la ficha sigue funcionando sin el conjunto instalado y publicar una versión nueva nunca reescribe personajes. La marca permite al selector mostrar lo que ya tiene la ficha y a la función de actualización identificarlo.
+La copia pertenece al personaje. El jugador puede editarla, la ficha sigue funcionando sin el conjunto instalado y publicar una versión nueva nunca reescribe personajes. El selector lee la marca `_catalog` para mostrar qué entradas ya tiene la ficha, y la función de actualización que se explica más abajo también la usa.
 
 ## Actualizar desde el conjunto
 
-La marca permite al editor avisar si el texto nuevo difiere de la fila. Una línea bajo la lista indica cuántas filas tienen texto nuevo; **Review** (Revisar) muestra el contenido guardado junto al del conjunto, con una casilla por fila. Nada se escribe hasta pulsar **Update selected** (Actualizar seleccionadas); solo cambian las columnas diferentes de las filas marcadas. Todo lo demás se conserva, incluida la marca.
+La marca permite al editor avisar si el texto nuevo difiere de la fila. Una línea bajo la lista indica cuántas filas tienen texto nuevo; **Review** (Revisar) muestra el valor actual de la ficha junto al valor del conjunto de reglas, con una casilla por fila. Nada se escribe hasta pulsar **Update selected** (Actualizar seleccionadas); solo cambian las columnas diferentes de las filas marcadas. Todo lo demás se conserva, incluida la marca.
 
 La comparación es deliberadamente limitada:
 
 - Solo compara valores existentes de columnas `text`, `longtext`, `dice` y `enum`. Los valores `number` y `boolean` pertenecen al jugador y se conservan, incluidos 0 y false. Una columna aún ausente puede ofrecerse con su valor tipado, incluidos números e interruptores. Se excluyen las columnas escaladas, porque ya siguen la ficha.
 - Solo compara columnas definidas por la entrada. Las omitidas no se tocan, contengan lo que contengan.
 - Se omiten valores que la propia columna rechazaría, como un `enum` retirado o texto superior a `maxLength`.
-- La fila se relaciona con su fila de origen por posición entre las que comparten marca en esa lista, mientras la ficha conserve tantas como escribe la entrada. Si no, solo funciona si la entrada escribe una sola fila en esa lista. Si el jugador borra una de dos filas, se deja la entrada intacta en vez de adivinar.
+- La fila se relaciona con su fila de origen por posición entre las que comparten marca en esa lista, mientras la ficha conserve tantas como escribe la entrada. Si no, solo funciona si la entrada escribe una sola fila en esa lista. Si el jugador borra una de las dos filas de una entrada, Marinara no actualiza esa entrada, porque tendría que adivinar cuál es cada fila.
 - Si el catálogo ya no tiene la entrada, la fila se deja intacta sin avisos.
 
-Así, reformular o renombrar puede llegar a personajes que ya eligieron la entrada, si lo aceptan. Cambiar el significado de un número no llega ni llegará: la columna pertenece al jugador desde que la fila es suya.
+Así, reformular o renombrar puede llegar a personajes que ya eligieron la entrada, si lo aceptan. Cambiar el significado de un número no actualiza ni actualizará esa columna: el jugador controla sus valores desde que elige la fila.
 
 ## Comandos de ficha: avance permanente
 
@@ -165,16 +165,16 @@ Mientras narra, el GM actualiza fichas con comandos `[sheet: ...]`: `spend`, `re
 [sheet: who="Mira" op="use" name="Fireball" pool="3rd-level slots"]
 ```
 
-`op="cast"` equivale a `op="use"` y `spell=` a `name=`; así funciona la expresión que elige el GM sin que el formato deba conocer la palabra "spell".
+`op="cast"` equivale a `op="use"` y `spell=` a `name=`; así el Game Master puede usar cualquiera de las dos formas y el formato no necesita definir la palabra "spell".
 
-El nombre se compara sin distinguir mayúsculas con las filas del personaje procedentes de tus catálogos. La fila responde al nombre mostrado al GM (columna de nombre de `sheetSummary`, después `pools.nameColumn` y después la primera columna de texto) y al `label` de su entrada de origen. Así, renombrar una fila no hace perder su acceso. Se rechazan tanto nombres sin coincidencia como nombres compartidos por dos entradas distintas.
+El nombre se compara sin distinguir mayúsculas con las filas del personaje procedentes de tus catálogos. La fila coincide con el nombre mostrado al Game Master (columna de nombre de `sheetSummary`, después `pools.nameColumn` y después la primera columna de texto) y con el `label` de su entrada de origen. Así se puede seguir encontrando una fila aunque el jugador le cambie el nombre. Se rechazan tanto nombres sin coincidencia como nombres compartidos por dos entradas distintas.
 
 Lo que gasta:
 
 - Cada término de `mechanics.cost`. Si nombra una reserva viva, paga de ella. Si nombra un GRUPO, paga de la primera reserva del grupo que pueda costearlo, por orden de declaración. No sube automáticamente a otra reserva superior, porque un grupo no siempre es una escala.
 - Además, uno de cada reserva de fila escrita por la misma entrada, como el contador de usos de un rasgo: la segunda fila de `Last Ember`. Un contador con máximo 0 no tiene usos; se rechaza el comando en vez de ejecutarlo gratis.
 
-`pool=` es el lanzamiento a nivel superior: el mismo precio único, pagado desde otra reserva del grupo. Solo se acepta si el coste tiene un único término y la reserva nombrada comparte su grupo o paga por él. Lo demás se rechaza sin reinterpretarlo.
+`pool=` sirve para lanzar a un nivel superior: el mismo precio único, pagado desde otra reserva del grupo. Solo se acepta si el coste tiene un único término y la reserva nombrada comparte su grupo o paga por él. Lo demás se rechaza sin reinterpretarlo.
 
 **Una reserva que paga por otro grupo** (Capability API 1.171). El `pays` de una reserva viva nombra hasta otros cuatro grupos cuyos costes también puede pagar, a su propio nivel (su `level`, o su posición en su propio grupo), y nunca un coste de nivel superior al suyo. Los espacios de pacto de 5e pagan conjuros cuyo coste se expresa en espacios de conjuro, como puede hacer un brujo multiclase:
 
@@ -189,9 +189,9 @@ Lo que gasta:
 }
 ```
 
-Un combate ofrece una reserva así junto a las reservas superiores del propio grupo del conjuro, y un pago con ella hace crecer el conjuro tantos pasos como su nivel supere al del conjuro: un espacio de pacto de nivel 3 paga Magic Missile como lo haría un espacio de nivel 3. Un uso cuya propia reserva está vacía se sigue ofreciendo, pagado solo con una reserva superior o con una que pague por ella, así que un conjuro de nivel 1 se lanza con un espacio de nivel 2 cuando se acaban los espacios de nivel 1. `targetsPerCostStep` (1.171, de 1 a 10) en las `mechanics` de una entrada añade esa cantidad de objetivos por cada paso que se paga por encima, hasta 20 como máximo: Hold Person es `"targetCount": 1, "targetsPerCostStep": 1`.
+Un combate ofrece una reserva así junto a las reservas superiores del propio grupo del conjuro, y un pago con ella hace crecer el conjuro tantos pasos como su nivel supere al del conjuro: un espacio de pacto de nivel 3 paga Magic Missile como lo haría un espacio de nivel 3. Un uso cuya propia reserva está vacía se sigue ofreciendo, pagado solo con una reserva superior o con una que pague por ella, así que un conjuro de nivel 1 se lanza con un espacio de nivel 2 cuando se acaban los espacios de nivel 1. `targetsPerCostStep` (1.171, de 1 a 10) en las `mechanics` de una entrada añade esa cantidad de objetivos por cada nivel por encima del suyo al que se paga la entrada, hasta 20 como máximo: Hold Person es `"targetCount": 1, "targetsPerCostStep": 1`.
 
-Es todo o nada. Si no puede pagarse alguna parte, se rechaza el comando entero, no cambia nada y se avisa al jugador. Una entrada sin coste, como un truco o rasgo pasivo, se acepta sin cambiar nada.
+El comando es todo o nada. Si no puede pagarse alguna parte, se rechaza el comando entero, no cambia nada y se avisa al jugador. Una entrada sin coste, como un truco o rasgo pasivo, se acepta sin cambiar nada.
 
 ## Incluido en el archivo o en uno propio
 
@@ -207,6 +207,6 @@ La ruta siempre es `catalogs/<the catalog's id>.json`. El archivo tiene esta for
 { "schemaVersion": 1, "catalog": "knacks", "entries": [] }
 ```
 
-Los archivos de catálogo separados van en un paquete: uno publicado mediante el catálogo oficial o un archivo de paquete de conjunto de reglas que importas tú (consulta [Compartir tu conjunto de reglas](writing-rulesets.md#sharing-your-ruleset)). El paquete los incluye en `contributions.assets.paths` junto a `ruleset.json` y necesita Capability API 1.21. Un catálogo de criaturas, incluido o separado, necesita Capability API 1.27, y uno de objetos, 1.49. **Un conjunto importado como archivo único o compartido mediante GitHub incluye sus catálogos dentro del archivo**, de modo que deben caber en el límite total de 512 KB. Eso permite unos cientos de entradas breves.
+Los archivos de catálogo separados van en un paquete: uno publicado mediante el catálogo oficial o un archivo de paquete de conjunto de reglas que importas tú (consulta [Compartir tu conjunto de reglas](writing-rulesets.md#sharing-your-ruleset)). El paquete los incluye en `contributions.assets.paths` junto a `ruleset.json` y necesita Capability API 1.21. Un catálogo de criaturas, incluido o separado, necesita Capability API 1.27, y uno de objetos, 1.49. **Un conjunto importado como archivo único o compartido mediante GitHub debe incluir sus catálogos dentro del archivo**, de modo que deben caber en el límite total de 512 KB. Eso permite unos cientos de entradas breves.
 
 Los límites son doce catálogos por conjunto, 2000 entradas por catálogo en ambas formas y 2 MB por archivo de catálogo. Un paquete cuyo `ruleset.json` supere los 256 KB, o con un archivo de catálogo de más de 1 MB, necesita Capability API 1.340, que subió ambos límites.

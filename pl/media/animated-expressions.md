@@ -1,8 +1,8 @@
 # Animowane wyrazy twarzy
 
-Animowane wyrazy twarzy to krótkie zapętlone animacje używane jako portretowe sprite'y postaci. Sprite to grafika przedstawiająca postać, którą Marinara pokazuje w trakcie czatu. Zwykły sprite wyrazu twarzy to nieruchomy obrazek, na przykład uśmiechnięta twarz. Animowany wyraz twarzy odtwarza się w jego miejsce i jest zapisywany jako GIF, czyli plik graficzny, który sam odtwarza krótką animację w pętli.
+Animowane wyrazy twarzy to krótkie zapętlone animacje, których możesz używać jako portretowych sprite'ów postaci. Sprite to grafika przedstawiająca postać, którą Marinara pokazuje w trakcie czatu. Zwykły sprite wyrazu twarzy to nieruchomy obrazek, na przykład uśmiechnięta twarz. Animowany wyraz twarzy odtwarza się w jego miejsce i jest zapisywany jako GIF, czyli plik graficzny, który sam odtwarza krótką animację w pętli.
 
-Marinara tworzy go w dwóch krokach. Prosi konto **Video Generation** (generowanie wideo) o krótki klip z danym wyrazem twarzy, a potem zamienia ten klip na zapętlony GIF na twoim komputerze. Po zapisaniu działa on jak każdy inny sprite. Agent do pobrania **Expression Engine** pokazuje go wtedy, gdy scena wymaga danej emocji. Zobacz [Sprite'y postaci](../characters/sprites.md) i [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).
+Marinara tworzy animowany wyraz twarzy w dwóch krokach. Prosi konto **Video Generation** (generowanie wideo) o krótki klip z danym wyrazem twarzy, a potem zamienia ten klip na zapętlony GIF na twoim komputerze. Po zapisaniu działa on jak każdy inny sprite. Agent do pobrania **Expression Engine** pokazuje go wtedy, gdy scena wymaga danej emocji. Zobacz [Sprite'y postaci](../characters/sprites.md) i [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).
 
 <a id="before-you-start"></a>
 
@@ -34,7 +34,7 @@ Używasz tego samego okna co przy nieruchomych sprite'ach.
 7. Wybierz wyrazy twarzy do wygenerowania.
 8. Kliknij **Generate Animated Portrait** dla jednego wyrazu twarzy albo **Generate Animated Portraits** dla kilku.
 
-W trakcie pracy widać komunikat "Generating animated portrait GIFs...". Po zakończeniu obejrzyj wyniki i kliknij przycisk zapisu, żeby dodać je do postaci albo persony. Jeśli któryś wyraz twarzy się nie uda, Marinara zachowuje gotowe i wypisuje nazwy nieudanych, żeby dało się spróbować ponownie.
+W trakcie generowania widać komunikat "Generating animated portrait GIFs...". Po zakończeniu obejrzyj wyniki i kliknij przycisk zapisu, żeby dodać je do postaci albo persony. Jeśli któryś wyraz twarzy się nie uda, Marinara zachowuje gotowe i wypisuje nazwy nieudanych, żeby dało się spróbować ponownie.
 
 Animowane wyrazy twarzy powstają dłużej niż nieruchome sprite'y, bo Marinara tworzy je po jednym. Zacznij od kilku.
 

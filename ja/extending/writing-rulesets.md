@@ -47,7 +47,7 @@
 
 判定、シート、アイテム、戦闘など、ルールセットを動かすために必要な機能がEngineに足りない場合も同じです。ルールを曲げて合わせるのではなく、Engineリポジトリーに[Issueを開き](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)、ルールに何が必要かを伝えてください。
 
-Game Modeは、Marinara独自の戦闘か、ルールセットの規則のどちらかで戦闘を解決します。任意の`battle`ブロックは、キャラクターシートの数値をMarinaraの戦闘へ貸し出します。[戦闘への橋渡し](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)を参照してください。任意の`combat`ブロックは、ルールセットが戦闘そのものを解決する方法を定義します。[独自ルールの戦闘](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)を参照してください。ゲームの**Combat Preference**(戦闘の好み)は、**Turn-Based**表示か、ルールセットが距離を定義する場合は**Tactical**の戦場を選びます。ルールセットは`combat.styles`で、そのルールセットを使うゲームがこれらのどれを使えるかを制限できます。ここで`classic`は**Turn-Based**のIDです([位置: 盤面上の戦闘](ruleset-combat.md#positions-a-fight-on-a-board)を参照してください)。ルールセットが戦闘をどこまで詳しく扱うべきかは、作者向けガイドの[戦闘](ruleset-design-guide.md#combat)を参照してください。
+Game Modeは、Marinara独自の戦闘か、ルールセットの規則のどちらかで戦闘を解決します。任意の`battle`ブロックは、キャラクターシートの数値をMarinaraの戦闘で使えるようにします。[戦闘への橋渡し](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)を参照してください。任意の`combat`ブロックは、ルールセットが戦闘そのものを解決する方法を定義します。[独自ルールの戦闘](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)を参照してください。ゲームの**Combat Preference**(戦闘の好み)は、**Turn-Based**表示か、ルールセットが距離を定義する場合は**Tactical**の戦場を選びます。ルールセットは`combat.styles`で、そのルールセットを使うゲームがこれらのどれを使えるかを制限できます。ここで`classic`は**Turn-Based**のIDです([位置: 盤面上の戦闘](ruleset-combat.md#positions-a-fight-on-a-board)を参照してください)。ルールセットが戦闘をどこまで詳しく扱うべきかは、作者向けガイドの[戦闘](ruleset-design-guide.md#combat)を参照してください。
 
 <a id="parts-of-the-file"></a>
 
@@ -71,7 +71,7 @@ Game Modeは、Marinara独自の戦闘か、ルールセットの規則のどち
 | `catalogs` | 任意です。長いリストを手入力せずに済む、シートエディターが提示する既製のエントリーです。 |
 | `items` | 任意です。アイテムを記述する語彙です。カテゴリー、レアリティー、ステータス、スロット、お金です。 |
 | `battle` | 任意です。戦闘がシートから読むものと、終了後に書き戻すものです。 |
-| `combat` | 任意です。独自の規則で戦闘を解決する方法と、そのうえで戦闘画面が実行する内容です。 |
+| `combat` | 任意です。独自の規則で戦闘を解決する方法と、そのうえで戦闘画面に表示する内容です。 |
 | `layers` | 任意です。ゲーム作成時にプレイヤーがオンにする、ルールセットのバリエーションです。 |
 
 [ルールセットのシート](ruleset-sheets.md)で、`sheet`、`party`、`clocks`、`rests`、`gm`、`gmReference`を説明します。ほかのキーには、それぞれ専用のページがあります([リファレンスのページ](#reference-pages)を参照してください)。
@@ -155,7 +155,7 @@ JSONファイルを友人に送ります。友人は同じ方法でインポー�
 
 マニフェストは、`ruleset.json`、各`catalogs/<id>.json`、`locales/<language>.json`の各翻訳を`contributions.assets.paths`と`files`に、それぞれのサイズとsha256(ファイルの指紋)とともに列挙します。Pixelforgeのようなルールセットエディターがこれを作ります。**Import agents**(エージェントをインポート) → **Game Mode ruleset**(Game Modeのルールセット)がファイルを受け取り、ルールセットファイルと同じ確認画面を、各カタログとその項目数とともに表示します。言語パック(翻訳1つを専用ファイルにしたもの)は、同じインポート操作で`.ruleset.json`ファイルと一緒に選びます。使われるのは、Marinaraの現在の言語のパックか、その元になる言語のパック(`pt-BR`に対する`pt`)だけです。
 
-このファイルはデータとして読まれ、パッケージとしてインストールされることはありません。中身は圧縮されていないため、自身のサイズを超えるものを持つことはありません。制限は次のとおりです。
+このファイルはデータとして読まれ、パッケージとしてインストールされることはありません。中身は圧縮されていないため、内容がファイル自体のサイズを超えることはありません。制限は次のとおりです。
 
 - ルールセットファイルと同じく、`local/<its id>`として登録されます。
 - 上限は132 MBで、カタログファイルは12個まで(各2 MBまで)、翻訳は40個まで(各8 MBまで)です([翻訳](ruleset-layers-and-translations.md#translations)を参照してください)。
@@ -168,7 +168,7 @@ JSONファイルを友人に送ります。友人は同じ方法でインポー�
 - マニフェストが、ルールセットに必要な範囲を超えるもの(コード、権限、ほかの提供物)を求めている
 - ファイルが、マニフェストの列挙するものと異なる
 - `$comment`が2,000文字を超えるか、`$schema`がEngine自身のスキーマ以外を指定している
-- ルールセットかカタログを読み取れない
+- ルールセットかカタログが検証に通らない
 
 ### GitHubリポジトリーから
 

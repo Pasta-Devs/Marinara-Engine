@@ -2,7 +2,7 @@
 
 Model decyzyjny to mały model, który odpowiada dla aplikacji Marinara Engine na krótkie pytania o twój czat, na przykład "Czy ostatnia wiadomość przenosi scenę w nowe miejsce?" albo "Jaki nastrój ma Kaelen: zły, smutny czy spokojny?". Niektóre potrafią też oglądać obrazy i klipy z czatu. Korzystają z niego lorebooki, własni agenci, prompty, czaty grupowe i agent Illustrator. Jest opcjonalny. Bez niego czaty nadal działają, a każda funkcja korzysta z zachowania zastępczego opisanego w sekcji [Gdzie Marinara go używa](#where-marinara-uses-it).
 
-Jego odpowiedzi sterują działaniem aplikacji Marinara Engine i nigdy nie pojawiają się na czacie. Rodzaje pytań i przykłady znajdziesz w sekcji [Na co może odpowiedzieć model decyzyjny](#what-a-decision-model-can-answer).
+Marinara korzysta z odpowiedzi modelu decyzyjnego, żeby ustalić, co zrobić, i nigdy nie publikuje ich na czacie. Rodzaje pytań i przykłady znajdziesz w sekcji [Na co może odpowiedzieć model decyzyjny](#what-a-decision-model-can-answer).
 
 Nasza rada: jeśli nie masz pewności, zostaw ustawienie **None** (brak). Jeśli chcesz korzystać z decyzji, użyj modelu wbudowanego, który być może już masz, albo modelu czatu na serwerze, który już uruchamiasz. Żadna z tych opcji nie kosztuje nic dodatkowo.
 
@@ -63,9 +63,9 @@ Ustawienie **Thinking** (rozumowanie) określa, co się dzieje, gdy model nie po
 | **Off (always answer in one word)** (wyłączone: zawsze odpowiedź jednym słowem) | Model, który nie potrafi odpowiedzieć jednym słowem, nie daje odpowiedzi. |
 | **Allowed (let the model think first)** (dozwolone: model może najpierw rozumować) | Nigdy nie prosi modelu o pominięcie rozumowania. |
 
-Model, który najpierw rozumuje, potrzebuje kilku sekund, więc domyślnie odpowiada tylko na potrzeby sprawdzeń wykonywanych po wyświetleniu odpowiedzi, na przykład agentów przetwarzania końcowego. Żeby decydował też o agentach działających przed odpowiedzią, włącz **Also gate agents that run before the reply** (sprawdzaj także agentów działających przed odpowiedzią). Każda odpowiedź czeka wtedy na niego.
+Model, który najpierw rozumuje, potrzebuje kilku sekund, więc domyślnie odpowiada tylko na potrzeby sprawdzeń wykonywanych po wyświetleniu odpowiedzi, na przykład agentów przetwarzania końcowego. Żeby model decydował też, czy uruchomić agentów działających przed odpowiedzią, włącz **Also gate agents that run before the reply** (sprawdzaj także agentów działających przed odpowiedzią). Każda odpowiedź czeka wtedy na wynik modelu.
 
-Prawdopodobieństwa tak/nie ogólnego modelu czatu nadają się do porównania z progiem, ale model nie był uczony ich kalibracji tak jak wyspecjalizowany model decyzyjny. Środowisko, które nie zwraca logarytmów prawdopodobieństw, odpowiada po prostu 1 albo 0. Dostosuj progi na podstawie własnych czatów.
+Możesz porównywać prawdopodobieństwa tak/nie ogólnego modelu czatu z progiem, ale model nie był uczony wyznaczania ich tak dokładnie jak wyspecjalizowany model decyzyjny. Jeśli środowisko wykonawcze nie zwraca logarytmów prawdopodobieństw, każda odpowiedź wynosi dokładnie 1 albo 0. Dostosuj progi na podstawie własnych czatów.
 
 <a id="on-a-server-you-already-run"></a>
 
@@ -77,13 +77,13 @@ Jeśli twój model czatu działa na serwerze Ollama, LM Studio, llama.cpp albo i
 2. Kliknij koło zębate w wierszu **Decision**, a potem **Test**. Udany test podaje, czy serwer zwrócił logarytmy prawdopodobieństw i czy model musiał najpierw rozumować. Kliknij **Done**.
 Możesz też utworzyć je samodzielnie. Użyj konta Decision ze źródłem **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)** (model czatu zgodny z OpenAI), tym samym adresem co konto czatu (na przykład `http://localhost:11434/v1` dla serwera Ollama) i nazwą modelu, której używa serwer.
 
-Odpytywanie wygląda tak samo jak przy modelu wbudowanym: jedno słowo tak/nie na stwierdzenie. Stwierdzenia są wysyłane pojedynczo, bo Marinara nie może wiedzieć, ile żądań naraz obsługuje twój serwer. **Thinking** dla konta to zawsze **Auto** (automatycznie). Serwer na innym komputerze wymaga `PROVIDER_LOCAL_URLS_ENABLED`. Zobacz [Podłączanie modelu lokalnego lub samodzielnie hostowanego](local-self-hosted.md).
+Marinara pyta ten model tak samo jak model wbudowany: jedno słowo tak/nie na stwierdzenie. Stwierdzenia są wysyłane pojedynczo, bo Marinara nie może wiedzieć, ile żądań naraz obsługuje twój serwer. **Thinking** dla konta to zawsze **Auto** (automatycznie). Serwer na innym komputerze wymaga `PROVIDER_LOCAL_URLS_ENABLED`. Zobacz [Podłączanie modelu lokalnego lub samodzielnie hostowanego](local-self-hosted.md).
 
 <a id="let-marinara-install-a-decision-model"></a>
 
 ## Instalacja modelu decyzyjnego przez aplikację Marinara
 
-**Wbudowany model decyzyjny** to model przeznaczony specjalnie do decyzji, który Marinara pobiera i uruchamia na twoim komputerze obok modelu czatu. Nic nie opuszcza twojego komputera. Jego zużycie pamięci dodaje się do zużycia modelu czatu. Jeśli już uruchamiasz model lokalny, najpierw wypróbuj jego decyzje.
+**Wbudowany model decyzyjny** to model przeznaczony specjalnie do decyzji, który Marinara pobiera i uruchamia na twoim komputerze obok modelu czatu. Nic nie opuszcza twojego komputera. Model decyzyjny potrzebuje dodatkowej pamięci poza tą, której używa model czatu. Jeśli już uruchamiasz model lokalny, najpierw wypróbuj jego decyzje.
 
 <a id="install-one"></a>
 
@@ -139,7 +139,7 @@ TypeSafe wysyła żądania do `https://api.typesafe.ai`. Jego pole **Base URL** 
 
 ### Przez usługę NanoGPT
 
-NanoGPT udostępnia własne modele decyzyjne, takie jak Jev Latest, i odpowiada na pytania przez własne API Decisions z użyciem twojego klucza NanoGPT. Część modeli obejmuje subskrypcja, a pozostałe obciążają saldo.
+NanoGPT udostępnia własne modele decyzyjne, takie jak Jev Latest, i odpowiada na pytania przez własne API Decisions z użyciem twojego klucza NanoGPT. Część modeli obejmuje subskrypcja NanoGPT. Opłaty za pozostałe są pobierane z twojego salda.
 
 1. Połącz usługę NanoGPT jak zwykle. W **Add** znajdziesz ją też pod filtrem typu **Decision**.
 2. Pod **Found in NanoGPT — use it for:** (znaleziono w NanoGPT – użyj do) zaznacz **Decision**. Marinara wybierze model decyzyjny z twojego planu, dając pierwszeństwo Jev Latest.
@@ -173,11 +173,11 @@ Usunięcie konta, którego klucz służy do decyzji, pokazuje ostrzeżenie. Kont
 
 ## Gdzie Marinara go używa
 
-- [Pytania aktywacyjne](../agents/custom-agents.md#activation-questions) decydują, czy niestandardowy agent się uruchomi. Bez odpowiedzi: pytanie go nie zatrzymuje. Nadal obowiązują słowa kluczowe i **Trigger Cadence** (częstotliwość uruchamiania).
+- [Pytania aktywacyjne](../agents/custom-agents.md#activation-questions) decydują, czy niestandardowy agent się uruchomi. Bez odpowiedzi: pytanie nie blokuje uruchomienia agenta. Nadal obowiązują słowa kluczowe i **Trigger Cadence** (częstotliwość uruchamiania).
 - [Stwierdzenia w promptach](../prompts/conditional-prompts.md#asking-the-decision-model) wybierają tekst podczas budowania promptu czatu lub agenta. Bez odpowiedzi: decyzja oznacza nie, więc blok decyzyjny używa swojej gałęzi `{{else}}`, jeśli ją ma.
-- [Pola Decision w lorebooku](../lorebooks/entries.md#decision-activation) sprawdzają Require lub Trigger podczas skanowania lorebooka. Bez odpowiedzi: Require nie może dopuścić nowego wpisu, a Trigger nie dodaje drogi aktywacji. Nadal obowiązują okresy Sticky i zwykłe drogi aktywacji Trigger.
+- [Pola Decision w lorebooku](../lorebooks/entries.md#decision-activation) sprawdzają Require lub Trigger podczas skanowania lorebooka. Bez odpowiedzi: wpis Require nie może się na nowo aktywować, a stwierdzenie Trigger nie aktywuje wpisu. Wpis utrzymywany już przez **Przyklejony** pozostaje aktywny, a wpis Trigger nadal może się aktywować dzięki słowom kluczowym.
 - [Smart response order](../chats/group-chats.md#response-order-individual-only) ocenia, kto mówi następny w czacie grupowym, jeśli ta opcja jest włączona. Bez odpowiedzi: kolejność Smart wykonuje zwykłe wywołanie AI.
-- [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) przed każdą odpowiedzią w grupie Merged w trybie Roleplay pyta, kto jest w scenie, jeśli ustawiono **Decision model** (model decyzyjny). Bez odpowiedzi: jeśli żadna postać nie dostanie odpowiedzi, funkcja używa ostatniej sceny agenta Character Tracker albo zostawia listę bez zmian.
+- [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) przed każdą odpowiedzią w grupie Merged w trybie Roleplay pyta, kto jest w scenie, jeśli ustawiono **Decision model** (model decyzyjny). Bez odpowiedzi: jeśli żadna postać nie dostanie odpowiedzi, Marinara używa ostatniej sceny agenta Character Tracker albo zachowuje bieżącą listę.
 - [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) może używać własnego modelu decyzyjnego do wykrywania granic scen i wybierania wspomnień w trybie Roleplay. Włącz **Use Decision model** (używaj modelu decyzyjnego) w ustawieniach Advanced Memory tego czatu. Bez odpowiedzi: nieudane decyzje przechodzą na zwykłe przywoływanie lub sprawdzenia scen. Podsumowania nadal pisze model pomocniczy.
 
 - [Funkcje oglądające obrazy](#features-that-look-at-pictures) po włączeniu sprawdzają nowe obrazy, pomijają powtórki, ponownie wykorzystują tła i oznaczają twarze sprite'ów. Wymagają modelu decyzyjnego odczytującego obrazy.
@@ -265,9 +265,9 @@ Strona każdego wbudowanego modelu decyzyjnego pokazuje dwa wiersze:
 
 Każdy model może odpowiedzieć błędnie, a poprawne odpowiedzi tak mogą wypadać blisko progu.
 
-- Używaj decyzji do dopracowania odpowiedzi, nigdy do czegoś niezbędnego dla czatu. Pominięta decyzja powinna uczynić odpowiedź mniej dopasowaną, a nie ją zepsuć.
+- Używaj decyzji do dopracowania odpowiedzi, nigdy do czegoś niezbędnego dla czatu. Jeśli decyzja jest błędna lub jej brakuje, odpowiedź powinna być mniej dopasowana, a nie zepsuta.
 - Nie uzależniaj zgody, ostrzeżeń o treści ani instrukcji bezpieczeństwa od decyzji.
-- Dla agenta działającego tylko na podstawie pytania aktywacyjnego ustaw **Bypass the question after this many messages** (pomiń pytanie po tylu wiadomościach), żeby model, który ciągle odpowiada przecząco, nie mógł go wyciszyć na zawsze.
+- Dla agenta działającego tylko na podstawie pytania aktywacyjnego ustaw **Bypass the question after this many messages** (pomiń pytanie po tylu wiadomościach), żeby model, który ciągle odpowiada przecząco, nie mógł na zawsze zablokować uruchamiania agenta.
 
 <a id="troubleshooting"></a>
 
@@ -302,7 +302,7 @@ Przy pytaniach aktywacyjnych oraz stwierdzeniach w promptach i lorebookach model
 
 **Smart response order** wysyła też listę postaci: imię, status, aktywność i rozmowność każdego kandydata, jeśli są znane, oraz do 300 znaków osobowości albo, jeśli jest pusta, opisu.
 
-**Automate active characters** wysyła też listę postaci: imię każdej postaci i do 300 znaków opisu albo, jeśli jest pusty, osobowości, skrócone do 100 znaków albo do samych imion, gdy duża obsada się nie mieści, a do tego imiona, które Character Tracker ostatnio widział. Jeśli nawet same imiona zostawiają za mało miejsca na wiadomości, model nie jest pytany, a jego miejsce zajmuje Character Tracker. Odpowiedzi w grupie Merged są oznaczane jako "the narrator", ponieważ jedna odpowiedź mówi głosem wszystkich.
+**Automate active characters** wysyła też listę postaci: imię każdej postaci i do 300 znaków opisu albo, jeśli jest pusty, osobowości, skrócone do 100 znaków albo do samych imion, gdy duża obsada się nie mieści, a do tego imiona, które Character Tracker ostatnio widział. Jeśli nawet same imiona zostawiają za mało miejsca na wiadomości, Marinara nie pyta modelu i zamiast niego korzysta z agenta Character Tracker. Odpowiedzi w grupie Merged są oznaczane jako "the narrator", ponieważ jedna odpowiedź obejmuje wypowiedzi wszystkich postaci.
 
 Hostowana usługa decyzyjna otrzymuje te listy postaci razem z wiadomościami.
 
@@ -326,13 +326,13 @@ Samodzielnie hostowany Open-Jev za kontem Custom System One nadal używa progu 0
 
 ## Limity czasu
 
-Decyzja, która nie dotrze na czas, oznacza brak odpowiedzi, a generowanie trwa dalej z zachowaniem zastępczym danej funkcji (zobacz [Gdzie Marinara go używa](#where-marinara-uses-it)). Każdy limit dotyczy pojedynczego stwierdzenia. Żądanie z kilkoma stwierdzeniami dostaje limit na każde z nich, a każda odpowiedź Choice liczy się jako stwierdzenie. Model lokalny obsługuje naraz tylko kilka żądań, więc stwierdzenia czekają w kolejce, a czas stwierdzenia zaczyna biec, gdy model zaczyna je przetwarzać.
+Decyzja, która nie dotrze na czas, oznacza brak odpowiedzi, a generowanie trwa dalej z zachowaniem zastępczym danej funkcji (zobacz [Gdzie Marinara go używa](#where-marinara-uses-it)). Każdy limit dotyczy pojedynczego stwierdzenia. Żądanie z kilkoma stwierdzeniami dostaje limit na każde z nich, a każda odpowiedź Choice liczy się jako stwierdzenie. Model lokalny obsługuje naraz tylko kilka żądań, więc stwierdzenia czekają w kolejce. Limit czasu dla stwierdzenia zaczyna biec, gdy model zaczyna je przetwarzać.
 
 - **Konto TypeSafe, OpenRouter, Google Gemini lub Custom System One:** 1,5 sekundy albo wartość **Time limit**. W pomiarach OpenRouter i Google Gemini odpowiadały w ciągu 0,2–0,5 sekundy.
 - **Model decyzyjny NanoGPT:** 4 sekundy albo wartość **Time limit**. W pomiarach odpowiadał w ciągu 1,1–2,5 sekundy.
 - **Konto z modelem czatu zgodnym z OpenAI:** 4 sekundy albo twój **Time limit**. Model, który musi najpierw rozumować, dostaje co najmniej 20 sekund.
 - **Built-in model:** 4 sekundy. Model, który musi najpierw rozumować, dostaje 20 sekund.
-- **Wbudowany model decyzyjny:** Open-Jev dostaje 4 sekundy na pierwsze stwierdzenie, a na każde kolejne zmierzony czas: 0,35 sekundy dla 2B i 0,8 sekundy dla 9B. Pozostałe modele mierzą szybkość odczytu przy każdym uruchomieniu i dostosowują do niej limity, więc wolny procesor dostaje więcej czasu. Każdy obraz lub klip, o który prosi stwierdzenie, dodaje kolejny czas. Przed pierwszym uruchomieniem model dostaje po 4 sekundy na stwierdzenie, 30 sekund na obraz i 60 na klip.
+- **Wbudowany model decyzyjny:** Open-Jev dostaje 4 sekundy na pierwsze stwierdzenie, a na każde kolejne zmierzony czas: 0,35 sekundy dla 2B i 0,8 sekundy dla 9B. Pozostałe modele mierzą szybkość odczytu przy każdym uruchomieniu i dostosowują do niej limity, więc wolny procesor dostaje więcej czasu. Każdy obraz lub klip, o który prosi stwierdzenie, dodaje kolejny czas. Przed pierwszym uruchomieniem model dostaje po 4 sekundy na stwierdzenie, 30 sekund na obraz i 60 sekund na klip.
 
 Anulowanie generowania zatrzymuje żądania decyzyjne.
 

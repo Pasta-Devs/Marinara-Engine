@@ -40,8 +40,8 @@ Najczęściej chodzi o jedną z tych trzech rzeczy:
 
 Więcej przyczyn:
 
-- **Proxy albo tunel na tym samym komputerze.** Odwrotne proxy albo tunel na tym samym komputerze wymaga logowania i musi dodawać nagłówek przekazywania, na przykład `X-Forwarded-For`. nginx i HAProxy domyślnie go nie dodają; zobacz [Dodawanie nagłówka przekazywania](REMOTE_ACCESS.md#add-a-forwarding-header). Bezpośredni ruch przez Tailscale jest domyślnie zaufany. Tailscale Serve lub Funnel liczą się jako ruch przekazywany i wymagają logowania. Ruch przez mostek Docker na tym samym hoście jest zaufany tylko dopóty, dopóki nie ustawiono logowania, `IP_ALLOWLIST` ani `TRUSTED_AUTH_PROXY`.
-- **Własna nazwa tego komputera.** Nazwa, która w `/etc/hosts` wskazuje na `127.0.0.1`, liczy się jako ruch przekazywany. Zamiast niej użyj `localhost`, `127.0.0.1`, nazwy hosta komputera albo nazwy `*.localhost`.
+- **Proxy albo tunel na tym samym komputerze.** Odwrotne proxy albo tunel na tym samym komputerze wymaga logowania i musi dodawać nagłówek przekazywania, na przykład `X-Forwarded-For`. nginx i HAProxy domyślnie go nie dodają; zobacz [Dodawanie nagłówka przekazywania](REMOTE_ACCESS.md#add-a-forwarding-header). Bezpośredni ruch przez Tailscale jest domyślnie zaufany. Ruch od osób korzystających z Tailscale Serve lub Funnel jest traktowany jako przekazywany przez proxy i wymaga logowania. Ruch przez mostek Docker na tym samym hoście jest zaufany tylko dopóty, dopóki nie ustawiono logowania, `IP_ALLOWLIST` ani `TRUSTED_AUTH_PROXY`.
+- **Własna nazwa tego komputera.** Wejście przez nazwę, która w `/etc/hosts` wskazuje na `127.0.0.1`, jest traktowane jako ruch przekazywany przez proxy. Zamiast niej użyj `localhost`, `127.0.0.1`, nazwy hosta komputera albo nazwy `*.localhost`.
 - **Too many wrong passwords** (zbyt wiele błędnych haseł). Odczekaj 15 minut, a potem się zaloguj. Nie pamiętasz hasła? Uruchom `node scripts/reset-login.mjs` w folderze aplikacji Marinara na komputerze, na którym działa Marinara. W kontenerze Docker uruchom `docker exec <container> node scripts/reset-login.mjs`. Ponowną próbę umożliwia też restart serwera.
 - **Untrusted request host** (niezaufany host żądania). W przypadku domeny publicznej albo domeny odwrotnego proxy dopisz jej dokładną nazwę hosta do `TRUSTED_HOSTS` w pliku `.env`. Bezpośrednie adresy IP są nadal akceptowane.
 - **Prośba o logowanie przy lokalnej nazwie.** Urządzenie z `IP_ALLOWLIST`, z sieci Tailscale albo wpuszczone przez flagę [pominięcia ochrony w sieci prywatnej](REMOTE_ACCESS.md#private-network-bypass-reference) pomija hasło tylko wtedy, gdy otwiera aplikację Marinara przez adres IP, własną nazwę tego komputera albo nazwę z `TRUSTED_HOSTS`. Inne nazwy `.local` i `.home.arpa` oraz jednoczłonowe nazwy wymagają logowania. Otwórz aplikację Marinara przez adres IP albo dopisz tę nazwę do `TRUSTED_HOSTS` w pliku `.env`. W kontenerze Docker dopisz nazwę w sieci LAN, której używasz. Dziennik serwera podaje urządzenie i nazwę.
@@ -122,7 +122,7 @@ Nie usuwaj żadnych folderów z danymi. Marinara trzyma bieżące dane w folderz
 
 Nowsze wersje aplikacji Marinara przechowują rekordy każdego czatu (wiadomości, swipe'y, wspomnienia, obrazy) w osobnych plikach, dzięki czemu zapisywanie długich czatów jest szybsze. Starsze wersje nie potrafią odczytać takiego układu, więc czaty wyglądają na puste. Dane nadal są na dysku.
 
-Marinara blokuje oczywiste obniżenia wersji. Program uruchamiający pomija automatyczną aktualizację, która prowadziłaby do niezgodnej wersji, a aktualizator w aplikacji pokazuje błąd odsyłający tutaj.
+Marinara blokuje oczywiste obniżenia wersji. Program uruchamiający pomija automatyczną aktualizację, która zainstalowałaby niezgodną wersję, a aktualizator w aplikacji pokazuje błąd odsyłający tutaj.
 
 Jeśli po aktualizacji wrócono do starszej wersji, przywróć kopię zapasową zrobioną przed tą aktualizacją. Zobacz [Powrót do starszej wersji](UPGRADING.md#downgrading-to-an-older-version), gdzie opisano też formaty przechowywania danych.
 
@@ -368,14 +368,14 @@ Ta sekcja dotyczy [aplikacji desktopowej](installation/desktop-app.md). Jej komu
 | --- | --- |
 | **Marinara Engine could not start** (Nie udało się uruchomić aplikacji Marinara Engine), a port jest już zajęty | Działa inna aplikacja Marinara. Zamknij ją. Możesz też ustawić inny numer w `PORT` w pliku `.env`, który podaje komunikat. |
 | **Marinara Engine cannot copy this data** (Aplikacja Marinara Engine nie może skopiować tych danych) | Komunikat podaje przyczynę. Najczęściej wcześniejsza aplikacja Marinara nadal działa. Zamknij ją, a potem spróbuj ponownie. |
-| **Marinara Engine cannot find its data folder** (Aplikacja Marinara Engine nie może znaleźć swojego folderu danych) | Podłącz dysk, na którym jest ten folder, a potem kliknij **Try again** (Spróbuj ponownie). Jeśli folder został przeniesiony, kliknij **Choose where it is now** (Wskaż, gdzie jest teraz). |
+| **Marinara Engine cannot find its data folder** (Aplikacja Marinara Engine nie może znaleźć swojego folderu danych) | Podłącz dysk, na którym jest ten folder, a potem kliknij **Try again** (Spróbuj ponownie). Jeśli folder został przeniesiony, kliknij **Wybierz jego obecną lokalizację**. |
 | **Marinara Engine was not updated** (Aplikacja Marinara Engine nie została zaktualizowana) | Komunikat podaje przyczynę. Nadal masz poprzednią wersję i nic się w niej nie zmieniło. |
 | **The newest release has no update file for this app** (Najnowsze wydanie nie ma pliku aktualizacji dla tej aplikacji) | W wydaniu nie ma jeszcze pliku dla twojego systemu. Spróbuj ponownie później. |
 | Telefon nie może otworzyć aplikacji Marinara | Aplikacja odpowiada na początku tylko własnemu komputerowi. Zobacz [Dostęp dla innych urządzeń](installation/desktop-app.md#let-other-devices-connect). |
 | Okno jest zamknięte, a w zasobniku nie ma ikony | Uruchom aplikację jeszcze raz. Okno wróci. |
 | Po użyciu przycisku mikrofonu pojawia się błąd | Zamiana mowy na tekst nie działa w oknie aplikacji. Wybierz **Open in browser** (Otwórz w przeglądarce) w menu ikony w zasobniku i dyktuj tam. |
 
-> **Ostrzeżenie:** **Use the default folder** (Użyj domyślnego folderu) w komunikacie o folderze danych uruchamia aplikację z tym, co jest w domyślnym folderze, a może nie być w nim nic. Aplikacja zapomina wtedy o tamtym drugim folderze.
+> **Ostrzeżenie:** **Use the default folder** (Użyj domyślnego folderu) w komunikacie o folderze danych uruchamia aplikację z tym, co jest w domyślnym folderze, a może nie być w nim nic. Aplikacja przestaje wtedy używać drugiego folderu.
 
 <a id="android-app-problems"></a>
 
@@ -536,7 +536,7 @@ Jeśli obraz lite restartuje się przy każdym żądaniu do AI na Raspberry Pi 4
 
 ### W sekcji Addons brakuje External Extensions
 
-Sekcja pozostaje ukryta, dopóki obie blokady nie zostaną otwarte.
+Sekcja pozostaje ukryta, dopóki nie włączysz obu poniższych ustawień.
 
 1. Ustaw `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env` hosta.
 2. Odczekaj chwilę, potem otwórz **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia), przewiń poniżej opcji usuwania danych i włącz **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich).
@@ -545,7 +545,7 @@ Jeśli przełącznik jest nieaktywny, flaga hosta nadal ma wartość false albo 
 
 Gdy Marinara działa na telefonie w [aplikacji na system Android](installation/android-app.md), przełącznik jest zawsze nieaktywny, a sekcja **External Extensions** zamiast przycisków importu pokazuje komunikat. Żeby używać rozszerzeń od innych osób, otwórz **Settings → Advanced → Engine in This App** (ustawienia, zaawansowane, Marinara Engine w tej aplikacji), dotknij **Connect to another device** (połączenie z innym urządzeniem) i połącz się z aplikacją Marinara na komputerze.
 
-Gdy któraś blokada jest zamknięta, wpisy rozszerzeń zewnętrznych się nie pojawiają i nie mogą działać. Ponowne otwarcie blokad nie włącza ich z powrotem.
+Gdy którekolwiek z tych ustawień jest wyłączone, wpisy rozszerzeń zewnętrznych się nie pojawiają i nie mogą działać. Ponowne włączenie ustawień nie włącza rozszerzeń z powrotem.
 
 ### Zaimportowane rozszerzenie przeglądarki jest widoczne, ale nie działa
 

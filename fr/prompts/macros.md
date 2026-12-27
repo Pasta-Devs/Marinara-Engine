@@ -120,13 +120,13 @@ La macro `{{agent::TYPE}}` insère le résultat enregistré d'un agent, c'est-à
 
 Dans le **Prompt Template** (modèle de prompt) d'un agent, `{{agent::TYPE}}` insère l'état enregistré d'un tracker actif dans le chat : `world-state`, `character-tracker`, `persona-stats`, `quest`, `custom-tracker`, `inventory-tracker` ou `beholder`. C'est le même texte que celui que la section de ce tracker ajoute à un preset, sauf qu'avec un preset au format Markdown, la ligne qui demande au narrateur de ne pas redécrire l'état est omise. Lors d'une réponse normale, l'agent voit l'état d'avant cette réponse. Quand tu relances un agent de post-traitement sur un message, il voit l'état enregistré sur ce message.
 
-Le propre type d'un agent n'insère sa dernière sortie que si **Previous output** (sortie précédente) est activé sous **Context Sources** (sources de contexte). Les autres types d'agent n'insèrent rien dans le prompt d'un agent, et les agents dont le type de résultat est **Character Activity** ne lisent pas l'état des trackers. Nommer le propre type de l'agent dans un énoncé de décision n'est pas pris en charge : les décisions sont planifiées une seule fois pour tous les agents, si bien que cet énoncé peut rester sans réponse et valoir non.
+Le propre type d'un agent n'insère sa dernière sortie que si **Sortie précédente** est activé sous **Sources de contexte**. Les autres types d'agent n'insèrent rien dans le prompt d'un agent, et les agents dont le type de résultat est **Activité des personnages** ne lisent pas l'état des trackers. Nommer le propre type de l'agent dans un énoncé de décision n'est pas pris en charge : les décisions sont planifiées une seule fois pour tous les agents, si bien que cet énoncé peut rester sans réponse et valoir non.
 
 ## Macros d'outlet de lorebook
 
 `{{outlet::name}}` insère le contenu des entrées de lorebook dont le champ **Position** vaut **Outlet** et dont le champ **Outlet name** correspond exactement à `name`. Les noms d'outlet (points d'insertion nommés) sont sensibles à la casse. Ainsi, `{{outlet::character_rules}}` ne correspond pas à un outlet nommé `Character_Rules`.
 
-Les entrées d'outlet suivent toujours l'activation normale des lorebooks. Les mots-clés, le mode Constant, la probabilité, les filtres, le timing, les limites d'entrées et les budgets de tokens décident si une entrée est active pour la génération en cours. Les entrées actives portant le même nom d'outlet sont assemblées selon leur champ **Order**, séparées par des retours à la ligne. Elles sont insérées uniquement à l'emplacement de la macro, et pas en plus à une position de lorebook classique. Un chat Conversation fait exception : un outlet que son prompt n'utilise jamais rejoint le bloc du lorebook au lieu d'être abandonné.
+Les entrées d'outlet suivent toujours l'activation normale des lorebooks. Les mots-clés, le mode Constant, la probabilité, les filtres, le timing, les limites d'entrées et les budgets de tokens décident si une entrée est active pour la génération en cours. Les entrées actives portant le même nom d'outlet sont assemblées selon leur champ **Ordre**, séparées par des retours à la ligne. Elles sont insérées uniquement à l'emplacement de la macro, et pas en plus à une position de lorebook classique. Un chat Conversation fait exception : si son prompt n'utilise jamais un outlet, les entrées de cet outlet sont ajoutées au bloc du lorebook au lieu d'être écartées.
 
 Les macros d'outlet s'utilisent dans les sections de prompt des presets et dans le prompt d'un chat Conversation (le prompt **Conversation Mode** du preset ou la modification propre au chat). Les chats Game ne les remplissent pas. La macro fonctionne même si elle apparaît avant le marqueur de lorebook du preset, et un preset n'a pas besoin de marqueur de lorebook s'il n'utilise que des entrées d'outlet. Un outlet inconnu ou inactif donne un résultat vide. Une entrée d'outlet ne peut pas développer une autre macro d'outlet : les outlets imbriqués ne sont donc pas récursifs.
 
@@ -157,7 +157,7 @@ Utilise cette macro dans les sections de prompt, les champs de fiches de personn
 {{include::Shared lore::Rules of the arena}}
 ```
 
-L'entrée incluse n'a pas besoin de se déclencher, et elle peut être désactivée : tu peux donc garder des entrées qui n'existent que pour être incluses. Les macros du texte inclus fonctionnent normalement, et ce texte peut lui aussi inclure d'autres entrées. Si une inclusion ramène à une entrée dans laquelle elle se trouve déjà, par exemple une entrée qui s'inclut elle-même, cette inclusion donne un résultat vide au lieu de se répéter à l'infini. Une entrée ou un lorebook introuvable donne aussi un résultat vide.
+L'entrée incluse n'a pas besoin de se déclencher, et elle peut être désactivée : tu peux donc garder des entrées qui n'existent que pour être incluses. Les macros du texte inclus fonctionnent normalement, et ce texte peut lui aussi inclure d'autres entrées. Si une inclusion ramène à une entrée dans laquelle elle se trouve déjà, par exemple une entrée qui s'inclut elle-même, cette inclusion est remplacée par du vide au lieu de se répéter à l'infini. Une inclusion visant une entrée ou un lorebook introuvable est elle aussi remplacée par du vide.
 
 Écris les noms et les identifiants en texte brut. Les macros qu'ils contiennent, comme dans `{{include::{{char}}}}`, ne sont pas résolues.
 
@@ -227,12 +227,12 @@ Les variables permettent à une partie du prompt de stocker une valeur qu'une pa
 
 | Macro | Comportement |
 | --- | --- |
-| `{{setvar::name::value}}` | Stocke une valeur et ne laisse rien dans le texte. |
+| `{{setvar::name::value}}` | Stocke une valeur et n'insère rien. |
 | `{{getvar::name}}` | Lit une valeur stockée (rien si elle n'a jamais été définie). |
 | `{{addvar::name::value}}` | Additionne si les deux valeurs sont numériques ; sinon, ajoute le nouveau texte à la suite. |
 | `{{addnumvar::name::value}}` | Extension Marinara : ajoute toujours un nombre à une valeur numérique stockée. Un nombre absent ou invalide compte pour 0 ; une addition qui déborde est ignorée. |
 | `{{incvar::name}}` | Ajoute 1 à une variable numérique et insère la nouvelle valeur. |
-| `{{decvar::name}}` | Retire 1 à une variable numérique et insère la nouvelle valeur. |
+| `{{decvar::name}}` | Soustrait 1 à une variable numérique et insère la nouvelle valeur. |
 
 Les variables se résolvent de gauche à droite au cours d'une même construction du prompt. Une valeur définie tôt, par exemple dans une entrée de lorebook placée en premier, se relit plus loin dans le même prompt. Marinara les enregistre aussi dans le chat en cours, comme les variables locales de SillyTavern : elles sont conservées aux tours suivants et après un redémarrage de l'application, tandis qu'un autre chat a ses propres valeurs.
 
@@ -306,9 +306,9 @@ Les blocs conditionnels (`{{#if ...}}`) gardent ou retirent du texte selon des m
 
 ## Faire référence à une autre fiche par son identifiant
 
-Pour faire référence à un autre personnage, copie l'identifiant de sa fiche directement entre doubles accolades, comme `{{V1StGXR8_Z5jdHi6B-myT}}`. N'inclus pas les caractères littéraux `<` ou `>`. Marinara remplace la macro par le nom du personnage. Dans les chats Roleplay qui utilisent un preset de prompt, Marinara ajoute aussi la fiche référencée au prompt système, au marqueur **ID Macro Cards** du preset s'il en a un. Dans les autres chats, la macro est seulement remplacée par le nom. Cela fonctionne dans les messages, les champs de prompt et les **Author's Notes** (notes de l'auteur), ainsi que dans les entrées de lorebook activées des chats Roleplay avec un preset.
+Pour faire référence à un autre personnage, copie l'identifiant de sa fiche directement entre doubles accolades, comme `{{V1StGXR8_Z5jdHi6B-myT}}`. N'inclus pas les caractères littéraux `<` ou `>`. Marinara remplace la macro par le nom du personnage. Dans les chats Roleplay qui utilisent un preset de prompt, Marinara ajoute aussi la fiche référencée au prompt système, au marqueur **Fiches par macro d'ID** du preset s'il en a un. Dans les autres chats, la macro est seulement remplacée par le nom. Cela fonctionne dans les messages, les champs de prompt et les **Notes de l'auteur**, ainsi que dans les entrées de lorebook activées des chats Roleplay avec un preset.
 
-Ajoute un point et un mot après l'identifiant pour choisir ce que donne la macro :
+Ajoute un point et un mot après l'identifiant pour choisir ce que la macro insère :
 
 | Macro | Valeur obtenue | Fiche ajoutée |
 | --- | --- | --- |
@@ -332,7 +332,7 @@ Dans un groupe Individual, une référence n'ajoute la fiche qu'aux tours qui li
 | Une entrée de lorebook limitée à certains personnages ou à certains tags de personnage | Les tours de ces personnages |
 | Un message du chat | Les tours des personnages qui voient le message |
 
-Un personnage ne voit pas un message qui lui est masqué ou qui précède le début de sa plage de connaissance. Chaque tour reçoit une seule copie d'une fiche, quel que soit le nombre de références qu'il lit.
+Un personnage ne voit pas un message qui lui est masqué ou qui précède le début de sa plage de connaissance. Un tour reçoit une seule copie d'une fiche, même s'il lit plusieurs références à cette fiche.
 
 Pour faire référence à un persona autre que le persona actif, ajoute `persona-` devant son identifiant copié, par exemple `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara remplace la macro par le nom du persona et ajoute les champs Description, Personality, Backstory, Appearance et Scenario de cette fiche au même contexte ID Macro Cards. Les mêmes mots fonctionnent après l'identifiant d'un persona : `.name` et un mot de champ n'ajoutent aucune fiche, et `.all` ajoute en plus Example Dialogue, Creator, Version et About Me. Dans un champ du persona, `{{user}}` devient le nom de ce persona. Les lorebooks activés rattachés à ce persona gardent leurs règles d'activation habituelles.
 

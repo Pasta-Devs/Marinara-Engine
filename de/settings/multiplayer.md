@@ -1,6 +1,6 @@
 # Mehrspieler
 
-Teile eine neue Sitzung in Conversation, Roleplay oder Game Mode mit Freunden. Jeder betreibt seine eigene Marinara-Installation. Nur der Host braucht ein KI-Konto für Antworten. Ein vorhandener Chat kann die Einrichtung liefern, aber seine Nachrichten, Notizen und Erinnerungen bleiben privat.
+Teile eine neue Sitzung in Conversation, Roleplay oder Game Mode mit Freunden. Jeder betreibt seine eigene Marinara-Installation. Nur der Host braucht ein KI-Konto für Antworten. Du kannst für die Einrichtung einen vorhandenen Chat verwenden, aber seine Nachrichten, Notizen und Erinnerungen bleiben privat.
 
 > **Warnung:** Spiele nur mit Menschen, denen du vertraust. Der Host kann deine Netzwerkadresse sehen, geteilte Inhalte aufbewahren und an seine KI-Dienste senden. Teile niemals Anmeldedaten, API-Schlüssel oder persönliche Informationen und installiere weder Dateien noch Erweiterungen oder Clients von einem Host.
 
@@ -73,7 +73,7 @@ Der Game Master wertet die Runde aus, sobald alle bereit sind. Neue Spieler und 
 
 Der Host steuert automatische Antworten, **Sitzung pausieren** und **Sitzung fortsetzen**. Das Standardlimit beträgt 100 Generierungszüge pro Hosting-Sitzung. Ein Gruppenzug oder die Spieleinrichtung kann mehrere Modellaufrufe auslösen.
 
-Hält eine Runde mittendrin an, wartet sie auf den Host. **Runde erneut versuchen** verwendet die übermittelten Aktionen erneut, wenn der Game Master noch nicht geantwortet hat. Andernfalls startet **Sitzung fortsetzen** die nächste Runde.
+Hält eine Runde mittendrin an, wartet das Spiel auf den Host. **Runde erneut versuchen** verwendet die übermittelten Aktionen erneut, wenn der Game Master noch nicht geantwortet hat. Andernfalls startet **Sitzung fortsetzen** die nächste Runde.
 
 Wähle **Verlassen**, um dich als Gast zu trennen, oder **Hosten beenden**, um den Raum für alle zu beenden. Wenn du Mehrspieler ausschaltest oder deine Engine neu startest, endet ihre laufende Verbindung. Marinara verbindet sich nach einem Neustart nie automatisch erneut.
 
@@ -111,7 +111,7 @@ Die Originaldatei bleibt auf deinem Gerät. Die Engine des Hosts behält eine Vo
 
 ## Was in einem gemeinsamen Raum funktioniert
 
-Alles läuft auf der Engine des Hosts. Ein Gast führt für den Raum nie einen Befehl oder Code auf seiner eigenen Engine aus. Ein Befehl, den der Raum nicht erlaubt, wird in der Nachrichtenbox erklärt, statt ausgeführt zu werden.
+Alles läuft auf der Engine des Hosts. Ein Gast führt für den Raum nie einen Befehl oder Code auf seiner eigenen Engine aus. Erlaubt der Raum einen Befehl nicht, wird er nicht ausgeführt, und die Nachrichtenbox erklärt den Grund.
 
 | Funktion | Im gemeinsamen Raum |
 | --- | --- |

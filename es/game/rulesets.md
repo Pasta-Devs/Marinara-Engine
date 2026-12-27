@@ -1,6 +1,6 @@
 # Game Mode: jugar con un conjunto de reglas
 
-Un conjunto de reglas explica a Marinara cómo funciona un sistema de mesa: qué dados tira una prueba, qué contiene la ficha de personaje, qué recursos se gastan, qué recupera un descanso y, en algunos conjuntos de reglas, cómo se libra una pelea completa. Esta guía explica cómo obtener o crear un conjunto de reglas y usar sus pruebas y fichas, en Game Mode y en Roleplay. Una partida sin conjunto de reglas usa las reglas propias de Marinara, descritas en las demás guías de Game Mode.
+Un conjunto de reglas explica a Marinara cómo funciona un sistema de mesa: qué dados tira una prueba, qué contiene la ficha de personaje, qué recursos se gastan, qué recupera un descanso y, en algunos conjuntos de reglas, cómo se resuelve una pelea completa. Esta guía explica cómo obtener o crear un conjunto de reglas y usar sus pruebas y fichas, en Game Mode y en Roleplay. Una partida sin conjunto de reglas usa las reglas propias de Marinara, descritas en las demás guías de Game Mode.
 
 Para jugar un chat de Roleplay con un conjunto de reglas, consulta [Roleplay: jugar con un conjunto de reglas](../roleplay/rulesets.md).
 
@@ -18,7 +18,7 @@ Para instalar un conjunto de reglas oficial, como 5e (SRD 5.1):
 Después, empieza una partida nueva y elígelo (consulta más abajo). Los conjuntos de reglas vienen de tres lugares:
 
 - Los conjuntos de reglas **oficiales** se instalan como se indica arriba.
-- Los conjuntos de reglas **de la comunidad** se importan desde un archivo o desde el repositorio de GitHub de quien los creó. Se archivan según su origen, como `local/ember-roads` o `alice/v20`.
+- Los conjuntos de reglas **de la comunidad** se importan desde un archivo o desde el repositorio de GitHub de quien los creó. Se organizan según su origen, como `local/ember-roads` o `alice/v20`.
 - **Tus propios** conjuntos de reglas se crean con el [creador de conjuntos de reglas](#make-your-own-ruleset).
 
 Cualquiera de estos también funciona en un chat de Roleplay. Consulta [Roleplay: jugar con un conjunto de reglas](../roleplay/rulesets.md).
@@ -49,7 +49,7 @@ El texto propio de un conjunto de reglas, como los nombres de las habilidades, l
 
 El conjunto de reglas se fija al crear la partida. No puedes cambiarlo ni añadir uno más tarde.
 
-Las **Layers** son variantes con nombre de un conjunto de reglas, como Low magic o Hard winter. Se muestran como interruptores debajo del conjunto de reglas, con una línea sobre lo que hace cada una. Una capa puede:
+Las **Layers** son variantes con nombre de un conjunto de reglas, como Low magic o Hard winter. Se muestran como interruptores debajo del conjunto de reglas, con una breve descripción de cada una. Una capa puede:
 
 - endurecer las dificultades,
 - limitar una opción de la ficha,
@@ -57,11 +57,11 @@ Las **Layers** son variantes con nombre de un conjunto de reglas, como Low magic
 - cambiar lo que venden las tiendas y los tesoros que se sueltan,
 - darle al GM instrucciones adicionales, también para el mundo que construye.
 
-Algunas capas se excluyen entre sí, y el asistente desactiva la que no puedes tener. Las capas quedan fijadas cuando empieza la partida. Una ficha que ya usa algo que una capa retira lo conserva.
+Algunas capas son incompatibles entre sí, y el asistente desactiva las que no puedes combinar. Las capas quedan fijadas cuando empieza la partida. Una ficha que ya usa algo que una capa retira lo conserva.
 
 Una ficha se añade en **Stats** (Estadísticas), en el editor de personajes o de personas (consulta [Fichas de conjuntos de reglas](../characters/colors-and-stats.md#ruleset-sheets)). La partida copia cada ficha cuando genera el mundo, y nada de lo que cambias en la partida vuelve al personaje o a la persona. Un miembro sin ficha recibe una vacía con todos los valores en el predeterminado del conjunto de reglas. La generación del mundo nunca inventa puntuaciones.
 
-Un archivo de configuración compartido recuerda su conjunto de reglas. Si importas uno y no tienes ese conjunto de reglas, o tienes una versión más antigua, el asistente te dice qué conjunto de reglas era y la partida usa las reglas propias de Marinara, salvo que lo instales y lo elijas.
+Un archivo de configuración compartido registra su conjunto de reglas. Si importas uno y no tienes ese conjunto de reglas, o tienes una versión más antigua, el asistente muestra qué conjunto de reglas usó el archivo y la partida usa las reglas propias de Marinara, salvo que lo instales y lo elijas.
 
 <a id="what-happens-in-battles"></a>
 
@@ -72,19 +72,19 @@ Lo que hace un conjunto de reglas en una pelea depende de cómo se haya escrito.
 | El conjunto de reglas | Batallas |
 | --- | --- |
 | Resuelve sus propias peleas, como 5e (SRD 5.1) | Se libran con las reglas propias del conjunto de reglas, en su propia pantalla de batalla. Consulta [Peleas con un conjunto de reglas](fighting-on-a-ruleset.md). |
-| Presta su ficha a las batallas | El combate propio de Marinara, usando la salud, los espacios de conjuro y las capacidades de la ficha (consulta más abajo). |
-| No dice nada sobre las batallas | El combate propio de Marinara, exactamente como sin conjunto de reglas. Consulta [Combate](combat.md). |
+| Usa su ficha de personaje en las batallas de Marinara | El combate propio de Marinara, usando la salud, los espacios de conjuro y las capacidades de la ficha (consulta más abajo). |
+| No tiene reglas de batalla | El combate propio de Marinara, exactamente como sin conjunto de reglas. Consulta [Combate](combat.md). |
 
-Con **Combat Preference** (Preferencia de combate) en **Narrated** (Narrada), nada de esto se aplica: el GM cuenta las batallas en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
+Con **Combat Preference** (Preferencia de combate) en **Narrated** (Narrada), nada de esto se aplica: el GM narra las batallas en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
 
-Cuando un conjunto de reglas presta su ficha, el combate de Marinara usa la ficha así:
+Cuando un conjunto de reglas usa su ficha de personaje en el combate de Marinara, el combate usa la ficha así:
 
 - Cada miembro del grupo empieza la pelea con la reserva de recursos y los espacios de conjuro que el conjunto de reglas haya configurado para las batallas, tal como los tiene en su ficha en ese momento.
-- Las capacidades elegidas de los catálogos del conjunto de reglas pasan a ser habilidades cuando el combate de Marinara puede usarlas. Se omite una entrada que solo describe algo fuera del combate, una reacción o una cuyo coste la batalla no puede cobrar.
-- Los puntos de vida se transfieren como proporción del máximo, no como el número de la ficha. Un personaje a media salud empieza con media barra de salud en la pantalla de batalla, así que una ficha con 9 de salud nunca entra en una pelea en la que un golpe hace 12.
+- Las capacidades elegidas de los catálogos del conjunto de reglas pasan a ser habilidades cuando el combate de Marinara puede usarlas. Se omite una entrada que solo describe algo fuera del combate, una reacción o una cuyo costo no se pueda pagar en una batalla de Marinara.
+- Los puntos de vida se transfieren como proporción del máximo, no como el número de la ficha. Un personaje a media salud empieza con media barra de salud en la pantalla de batalla, así que un personaje con 9 de salud en la ficha nunca entra en una pelea en la que un golpe causa 12 de daño.
 - Cuando termina la pelea, la salud perdida o recuperada se devuelve de la misma forma, y los espacios y recursos gastados se escriben de vuelta tal cual.
 
-El resto no cambia. El cálculo de los dados sigue siendo el de Marinara (consulta [Cómo funciona el cálculo del combate](combat.md#how-combat-math-works)), y no se aplican las tiradas de ataque, las tiradas de salvación ni la concentración del sistema de mesa. Una pelea de la que sales borrando el mensaje en el que empezó no devuelve nada a la ficha.
+El resto no cambia. El cálculo de los dados sigue siendo el de Marinara (consulta [Cómo funciona el cálculo del combate](combat.md#how-combat-math-works)), y no se aplican las tiradas de ataque, las tiradas de salvación ni la concentración del sistema de mesa. Si sales de una pelea borrando el mensaje en el que empezó, no se guarda ningún cambio en la ficha.
 
 <a id="checks-on-a-ruleset"></a>
 
@@ -103,7 +103,7 @@ Marinara no se fía de los números que escribe el GM. Una etiqueta que parece t
 
 | El GM escribe | Efecto |
 | --- | --- |
-| `who="Name"` | La prueba usa la ficha de ese miembro del grupo. Sin él, la prueba es del jugador. Un miembro sin ficha tira con una vacía. Un nombre que no coincide con nadie, o que comparten dos miembros, tira sin modificador. Si un miembro comparte el nombre de tu propio personaje, ese nombre sigue refiriéndose a ti. Marinara nunca toma prestada la ficha de otro. |
+| `who="Name"` | La prueba usa la ficha de ese miembro del grupo. Sin él, la prueba es del jugador. Un miembro sin ficha tira con una vacía. Un nombre que no coincide con nadie, o que comparten dos miembros, tira sin modificador. Si un miembro comparte el nombre de tu propio personaje, ese nombre sigue refiriéndose a ti. Marinara nunca usa la ficha de otro personaje. |
 | `with="Ability"` | Tira la habilidad o la salvación con un atributo distinto. Solo cuenta un atributo que declare el conjunto de reglas. Cualquier otro se ignora. |
 | `difficulty="Hard"` | Nombra un escalón de la escala en lugar de un número. Marinara tira contra el número de ese escalón, y la prueba guardada muestra el número. Un nombre desconocido se ignora. |
 | Marcadores de tirada | Pueden nombrar los atributos, las habilidades y las salvaciones del conjunto de reglas, y `PROF` para la bonificación de competencia cuando el conjunto de reglas la tiene. |
@@ -113,8 +113,8 @@ Un dado que tiraste tú antes de la prueba solo se usa cuando el conjunto de reg
 ### Efectos de la ficha en una tirada
 
 - **Amuletos que cambian una tirada.** El GM nombra el amuleto en la prueba, y Marinara cobra su coste, aplica su efecto y tira. Un amuleto que no has elegido, o que no puedes pagar, no hace nada y no cuesta nada.
-- **Gastar un recurso para afianzar una tirada.** El GM lo indica en la prueba. Marinara cobra los puntos, añade lo comprado y tira. Si la reserva no alcanza, no se gasta nada. El registro muestra lo que realmente se pagó. El conjunto de reglas fija cuánto puede comprar una prueba: un número fijo, un número de tu ficha o tantos como dados tenga la prueba.
-- **Números que acompañan a la tirada.** Si el conjunto de reglas indica que un número de la ficha se aplica a ciertas tiradas, como una mochila pesada en cada tirada de Brawn, Marinara lo suma a cada prueba a la que se aplica, y la tarjeta de dados indica lo que añadió la ficha.
+- **Gastar un recurso para mejorar una tirada.** El GM indica el gasto en la prueba. Marinara descuenta los puntos, añade la bonificación que se compró con ellos y tira. Si la reserva no tiene suficientes puntos, no se gasta nada. El registro muestra lo que realmente se pagó. El conjunto de reglas fija cuánto puede comprar una prueba: un número fijo, un número de tu ficha o tantos como dados tenga la prueba.
+- **Modificadores automáticos de la ficha.** Si el conjunto de reglas indica que un número de la ficha se aplica a ciertas tiradas, como una mochila pesada en cada tirada de Brawn, Marinara lo suma a cada prueba a la que se aplica, y la tarjeta de dados indica lo que añadió la ficha.
 - **Habilidades sin entrenamiento.** Un conjunto de reglas puede hacer que una prueba sin entrenamiento cueste dados o puntos, sea un escalón más difícil o sea imposible. Una prueba que no puedes intentar no se tira, y la narración lo dice. Tu ficha no muestra ningún número para esa habilidad hasta que la entrenas.
 - **Heridas.** Si el conjunto de reglas tiene un contador de heridas y dice que su penalización se aplica a las tiradas, estar herido hace más difícil cada prueba. En un conjunto de reglas de reservas, quita esa cantidad de dados de la reserva, sin bajar nunca de la reserva más pequeña que permite el conjunto de reglas (algunos permiten que no quede ninguno). En un conjunto de reglas que suma los dados, es una penalización fija. La prueba indica cuánto se aplicó. Consulta [La ficha del conjunto](#the-ruleset-sheet).
 
@@ -122,23 +122,23 @@ El GM también mantiene al día en la ficha los recursos, estados y descansos de
 
 ### Conjuntos de reglas que tiran una reserva de dados
 
-Algunos sistemas cuentan dados en lugar de sumar una bonificación. El número de la ficha es cuántos dados tiras, y cuentas los que salen lo bastante altos.
+Algunos sistemas cuentan los dados que obtuvieron éxitos en lugar de sumar una bonificación. El número de la ficha es cuántos dados tiras, y cuentas los que salen lo bastante altos.
 
-- **El número de la ficha son dados.** Un atributo de 3 y un oficio que vale 2 tiran cinco dados. La ficha muestra "5 dice" en lugar de "+5".
+- **El número de la ficha indica cuántos dados se tiran.** Un atributo de 3 y un oficio que vale 2 tiran cinco dados. La ficha muestra "5 dice" en lugar de "+5".
 - **La dificultad es un número de éxitos.** Un trabajo difícil pide tres éxitos, no un total de 15. La escala del conjunto de reglas indica cuántos necesita cada escalón.
-- **Marinara tira y cuenta.** El conjunto de reglas decide qué caras cuentan, si una cara alta tira otro dado o cuenta doble, si las caras bajas cancelan éxitos y qué cuenta como pifia o como éxito excepcional. La tarjeta de dados muestra todos los dados, con los que alcanzaron el objetivo destacados, y compara los éxitos con el número necesario. Una reserva grande ocupa más filas, y la tarjeta nunca muestra un total si los dados no se sumaron.
+- **Marinara tira y cuenta.** El conjunto de reglas decide qué caras cuentan, si una cara alta tira otro dado o cuenta doble, si las caras bajas cancelan éxitos y qué cuenta como pifia o como éxito excepcional. La tarjeta de dados muestra todos los dados, con los que alcanzaron el objetivo destacados, y compara los éxitos con el número necesario. Una reserva grande ocupa más filas. La tarjeta no muestra la suma de los dados, porque una prueba de reserva no los suma.
 - **El GM puede ajustar una prueba**, si el conjunto de reglas lo permite: un objetivo por dado más difícil o más fácil, dados añadidos o quitados por las circunstancias, y una cara más baja a partir de la cual los dados se vuelven a tirar o cuentan doble. Cada ajuste se mantiene dentro del rango del conjunto de reglas. Un escalón de la escala puede llevar su propio objetivo por dado. La tarjeta de dados indica cuándo una prueba usó una cara distinta de la habitual del conjunto de reglas.
-- **Los dados se pueden volver a tirar**, si el conjunto de reglas tiene una regla para ello. El GM la nombra en la prueba, y los dados que salieron bajos se vuelven a tirar, una vez o hasta que salgan más altos. Un recurso que gastas puede comprar lo mismo. Una tirada solo se repite de una forma. Cuando se aplican dos, se usa la que alcanza más dados.
+- **Los dados se pueden volver a tirar**, si el conjunto de reglas tiene una regla para ello. El GM la nombra en la prueba, y los dados que salieron bajos se vuelven a tirar, una vez o hasta que salgan más altos. También puedes gastar un recurso para volver a tirar. Solo se aplica una regla de repetición por tirada. Si se aplican dos reglas, Marinara usa la que repite más dados.
 - **Se pueden tirar dos atributos juntos**, si el conjunto de reglas lo indica: dos puntuaciones se tiran como una sola reserva.
-- **Una pifia puede venir con un resultado.** En un conjunto de reglas que cuenta como pifia que la mitad de los dados o más saquen caras bajas, una prueba que aun así consiguió sus éxitos conserva su resultado, y la tarjeta añade que algo salió mal. Sin ningún éxito, es un fallo crítico.
+- **Una prueba exitosa también puede incluir una pifia.** Algunos conjuntos de reglas cuentan una pifia cuando la mitad de los dados o más muestran caras bajas. En ese caso, una prueba que aun así obtuvo suficientes éxitos conserva su resultado, y la tarjeta añade que algo salió mal. Sin ningún éxito, es un fallo crítico.
 - **El GM nunca aporta los números.** Un resultado de reserva escrito en la narración se sustituye por la tirada propia de Marinara. No se aplican la ventaja ni un dado tirado de antemano.
-- **Ver un dado de cada tamaño no se aplica.** Los dados que se le muestran al GM son de veinte caras. Una prueba de reserva se tira a ciegas y se narra como cualquier tirada a ciegas.
+- **Dejar que el Game Master vea un dado de cada tamaño no se aplica.** Los dados que se le muestran al GM son de veinte caras. Una prueba de reserva se tira a ciegas y se narra como cualquier tirada a ciegas.
 
 ### Otras formas en que un conjunto de reglas puede tirar
 
 Marinara sigue tirando los dados, y la tarjeta de dados sigue al conjunto de reglas:
 
-- **Quedarse con los dados más altos.** Tira un puñado y lee el más alto, los dos más altos o los tres más altos.
+- **Quedarse con los dados más altos.** Tira varios dados y lee el más alto, los dos más altos o los tres más altos.
 - **Tirar contra tu ficha.** Saca un resultado igual o inferior a un número de tu ficha, como un porcentaje de habilidad.
 - **Dados con sus propias caras.** Las caras pueden valer algo distinto de su número, como menos, blanco y más, o llevar símbolos como éxito, ventaja y sus opuestos.
 - **Resultados por franjas.** Una prueba puede caer en una franja, como un éxito crítico o un éxito con un coste, en lugar de un simple acierto o fallo. La tarjeta nombra la franja y el GM la narra.
@@ -153,27 +153,27 @@ En una partida con un conjunto de reglas, cada hoja de personaje empieza con un 
 | Parte | Cómo funciona |
 | --- | --- |
 | **Resources** (Recursos) | Los puntos de vida, los espacios de conjuro o un recurso de clase muestran lo que queda del máximo. Usa los botones de menos y más, o escribe un número. Un recurso con un margen temporal también muestra **Temp**. |
-| **Tracks** (Contadores) | Como el agotamiento. Suben y bajan dentro de su rango. |
+| **Tracks** (Contadores) | Como el agotamiento. Puedes subir y bajar cada contador dentro de su rango. |
 | **Notes** (Notas) | Cuadros de texto cortos, como aquello en lo que se concentra un personaje. |
 | **Conditions** (Condiciones) | Botones que activas y desactivas. |
 | **States** (Estados) | Una forma o una postura: un solo valor de una lista cada vez. Un estado puede cambiar los números que lo siguen, como los dados que se añaden a las tiradas, y un descanso puede restablecerlo. |
-| **Botones de descanso** | Aplican uno de los descansos del conjunto de reglas. El conjunto de reglas define lo que recupera un descanso. También puede devolver las cargas de los objetos, como las de una varita, y la línea bajo los botones indica lo que volvió. En 5e (SRD 5.1), un descanso largo recupera los puntos de vida y los espacios de conjuro y devuelve la mitad de los dados de golpe, con un mínimo de uno. |
+| **Botones de descanso** | Aplican uno de los descansos del conjunto de reglas. El conjunto de reglas define lo que recupera un descanso. También puede devolver las cargas de los objetos, como las de una varita, y la línea bajo los botones indica lo que se recuperó. En 5e (SRD 5.1), un descanso largo recupera los puntos de vida y los espacios de conjuro y devuelve la mitad de los dados de golpe, con un mínimo de uno. |
 | Resumen de la construcción | Los modificadores de atributo, las habilidades y salvaciones entrenadas y los valores que elige el conjunto de reglas, como la clase de armadura. |
 
-Los **Wound tracks** (Contadores de heridas) son una fila de casillas en vez de un número, para sistemas que marcan el daño en vez de contarlo. Cada casilla indica el nombre de ese grado de herida y cuánto resta a tus tiradas.
+Los **Wound tracks** (Contadores de heridas) son una fila de casillas en vez de un número, para sistemas que marcan heridas en vez de contar puntos de vida. Cada casilla indica un grado de herida y muestra la penalización que ese grado aplica a tus tiradas.
 
 1. Si el conjunto de reglas tiene más de un tipo de daño, elige primero el tipo.
-2. Haz clic en **Mark** (Marcar) o **Clear one** (Borrar una). También puedes hacer clic en la siguiente casilla vacía para añadir una marca, o en la última casilla marcada para quitar una. Las demás casillas no responden a los clics.
+2. Haz clic en **Mark** (Marcar) o **Borrar una marca**. También puedes hacer clic en la siguiente casilla vacía para añadir una marca, o en la última casilla marcada para quitar una. Las demás casillas no responden a los clics.
 
-Una marca más grave ocupa la casilla superior y desplaza hacia abajo las más leves. La línea inferior indica qué penalización está activa y lo que no haya cabido en el contador. Algunos conjuntos de reglas numeran sus casillas en lugar de nombrarlas, a veces tantas como tu propia puntuación, y algunos ponen cada marca en la casilla a la que apunta. En esos puedes hacer clic en cualquier casilla libre, **Clear one** quita la marca más leve de la casilla más alta, y un contador lleno rechaza otra marca en lugar de agravar una antigua. Un conjunto de reglas puede añadir casillas a partir de una lista de tu ficha, y hacer que un descanso o una curación borre solo un tipo de daño.
+Una marca más grave ocupa la casilla superior y desplaza hacia abajo las más leves. La línea bajo el contador muestra qué penalización se aplica actualmente y el daño que no haya cabido en él. Algunos conjuntos de reglas numeran las casillas en lugar de nombrarlas, y el número de casillas puede ser igual a una de tus puntuaciones. Algunos conjuntos de reglas ponen cada marca en la casilla específica a la que se dirige el daño. Con estos conjuntos de reglas, puedes hacer clic en cualquier casilla libre, **Borrar una marca** quita la marca más leve de la casilla más alta, y un contador lleno rechaza otra marca en lugar de agravar una antigua. Un conjunto de reglas puede añadir casillas a partir de una lista de tu ficha, y hacer que un descanso o una curación borre solo un tipo de daño.
 
 ### Cómo cambia el GM la ficha
 
-El GM mantiene la ficha al día mientras narra. Cuando un personaje gasta un recurso, recibe daño, se cura, gana o pierde una condición, cambia de estado o descansa, registra el cambio y Marinara lo comprueba con la ficha. Un cambio imposible, como lanzar un conjuro sin espacios libres, se rechaza. No cambia nada, y un aviso te lo indica.
+El GM mantiene la ficha al día mientras narra. Cuando un personaje gasta un recurso, recibe daño, se cura, gana o pierde una condición, cambia de estado o descansa, el GM registra el cambio y Marinara lo comprueba con la ficha. Un cambio imposible, como lanzar un conjuro sin espacios libres, se rechaza. No cambia nada, y un aviso te lo indica.
 
-Cuando un personaje usa algo elegido de los catálogos del conjunto de reglas, como un conjuro o un rasgo de clase, el GM lo nombra y Marinara paga el precio completo: lo que el conjunto de reglas dice que cuesta, más un uso de cada contador que venía con ello. Un conjuro que cuesta un espacio se paga con el nivel de espacio que indica el conjunto de reglas, y el GM puede pedir uno superior. Marinara nunca sube por su cuenta a un espacio superior. Si alguna parte del precio no se puede pagar, se rechaza todo y no se gasta nada. Algo gratuito, como un truco, solo se narra.
+Cuando un personaje usa algo elegido de los catálogos del conjunto de reglas, como un conjuro o un rasgo de clase, el GM lo nombra y Marinara paga el precio completo: lo que el conjunto de reglas dice que cuesta, más un uso de cada contador que venía con ello. Un conjuro que cuesta un espacio se paga con el nivel de espacio que indica el conjunto de reglas, y el GM puede pedir uno superior. Marinara nunca sube por su cuenta a un espacio superior. Si alguna parte del precio no se puede pagar, se rechaza todo y no se gasta nada. Si algo no cuesta nada, como un truco, el GM solo lo narra.
 
-Algunos números de la ficha pertenecen al conjunto de reglas: un recurso de clase cuyo máximo sigue a tu nivel, o unos usos que siguen a una puntuación de atributo, los fija el conjunto de reglas y se mantienen correctos cuando editas la ficha. Un conjunto de reglas también puede calcular un número a partir de un recurso o de un contador tal como están, dar un número para cada valor de un estado, sumar una columna de una lista (como el peso del equipo que llevas) o limitar una habilidad a un número así, de modo que una habilidad puede reducirse mientras un recurso está bajo. La ficha de la partida muestra estos valores actuales, y una prueba o un combate usa el valor de ese momento. El editor de fichas de una tarjeta de personaje no tiene partida que leer, así que los muestra como al inicio del juego.
+Algunos números de la ficha pertenecen al conjunto de reglas: un recurso de clase cuyo máximo sigue a tu nivel, o unos usos que siguen a una puntuación de atributo, los fija el conjunto de reglas y se mantienen correctos cuando editas la ficha. Un conjunto de reglas también puede calcular un número a partir del valor actual de un recurso o de un contador, dar un número para cada valor de un estado, sumar una columna de una lista (como el peso del equipo que llevas) o limitar una habilidad a un número así, de modo que una habilidad puede reducirse mientras un recurso está bajo. La ficha de la partida muestra estos valores actuales, y una prueba o un combate usa el valor de ese momento. El editor de fichas de una tarjeta de personaje no está conectado a una partida, así que muestra los valores tal como están al inicio del juego.
 
 Los valores vivos pertenecen al mensaje en el que ocurrieron. Si cambias a otra versión de un turno con un swipe (respuesta alternativa), o lo regeneras, la ficha vuelve a como estaba antes de ese turno, así que nada se gasta dos veces.
 
@@ -212,12 +212,12 @@ Antes de empezar: activa **Allow custom Agent imports** (**Settings → Advanced
 1. Abre un chat de Roleplay, luego **Chat Settings → Ruleset**, y haz clic en **New ruleset…** (Nuevo conjunto de reglas…).
 2. Escribe un **Name** (Nombre).
 3. En **Dice** (Dados), elige cómo se tiran las pruebas (consulta la tabla de abajo). Al elegir uno se rellenan los atributos, las reservas y los contadores iniciales, que puedes cambiar.
-4. Cambia **Difficulties** (Dificultades), **Stats** (Atributos), **Skills** (Habilidades) y el resto del formulario. La mayoría de las secciones se explican en una línea bajo su título.
+4. Cambia **Difficulties** (Dificultades), **Stats** (Atributos), **Skills** (Habilidades) y el resto del formulario. La mayoría de las secciones tienen una breve explicación bajo su título.
 5. Haz clic en **Create ruleset** (Crear conjunto de reglas).
 
 Marinara guarda el conjunto de reglas. En un chat sin conjunto de reglas, además activa el nuevo. Un chat que ya tiene un conjunto de reglas lo conserva junto con sus fichas; para cambiar, elige el nuevo conjunto de reglas en la lista.
 
-Si un conjunto de reglas instalado ya tira de la forma que elegiste, la sección **Dice** lo nombra. Cada conjunto de reglas es una ficha aparte en cada personaje, así que, para mantener una sola ficha por personaje, juega o edita ese conjunto de reglas en lugar de crear otro.
+Si un conjunto de reglas instalado ya tira de la forma que elegiste, la sección **Dice** lo nombra. Cada conjunto de reglas añade una ficha separada a cada personaje, así que, para mantener una sola ficha por personaje, juega o edita ese conjunto de reglas en lugar de crear otro.
 
 | Dados | Cómo se tira una prueba |
 | --- | --- |
@@ -239,7 +239,7 @@ Si un conjunto de reglas instalado ya tira de la forma que elegiste, la sección
 
 El chat pasa a la versión nueva y conserva todas las fichas. Renombrar un atributo, una habilidad, una reserva o una columna de lista conserva lo que cada personaje tiene en ella. Otro chat con el mismo conjunto de reglas pasa a la versión nueva cuando haces clic en **Add missing sheets** (Añadir las fichas que faltan) en ese chat. Una partida de Game Mode conserva la versión exacta con la que se creó.
 
-**Edit ruleset** aparece para un conjunto de reglas que creaste o importaste desde un archivo, cuando el formulario puede contenerlo entero: uno que hizo el constructor, o un archivo escrito a mano que solo usa lo que muestra el formulario. No aparece para un conjunto de reglas de un paquete o de un repositorio. El constructor nunca abre un conjunto de reglas que tenga algo más, como reglas de combate o comentarios, así que no puede perder lo que no muestra. Además, solo aparece en un chat que juega la versión más nueva; en un chat con una más antigua, haz clic primero en **Add missing sheets**.
+**Edit ruleset** aparece para un conjunto de reglas que creaste o importaste desde un archivo, cuando el formulario puede contenerlo entero: uno que hizo el constructor, o un archivo escrito a mano que solo usa lo que muestra el formulario. No aparece para un conjunto de reglas de un paquete o de un repositorio. El constructor nunca abre un conjunto de reglas que tenga algo que el formulario no pueda mostrar, como reglas de combate o comentarios, así que al guardar no se pueden eliminar esas partes. Además, solo aparece en un chat que juega la versión más nueva; en un chat con una más antigua, haz clic primero en **Add missing sheets**.
 
 <a id="lay-out-the-sheet"></a>
 

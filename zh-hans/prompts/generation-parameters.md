@@ -131,7 +131,7 @@ Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的�
 3. 当前聊天的 **Advanced Parameters**。
 4. 输出上限。Game 会应用模型已知的输出上限，账号的 **Max output tokens override**(最大输出 Token 数覆盖) 在所有模式下限制请求。可用上下文还可能进一步缩减预算。
 
-参数旁边的 **Effective** 一行显示最终胜出的值，以及它来自哪一层，例如 **Effective: 16384 · this chat**；账号上限生效时则显示 **Effective: 4096 · output token cap**。关闭的 Send 开关会显示 **not sent**。服务仍然可能强制要求某些参数，或者调整不支持的值。Custom Parameters 和上下文适配也可能改变最终请求。重置聊天参数只会移除这个聊天的覆盖值（第 3 项）。之后如果账号设置了 **Default chat parameters**，值就来自它，否则来自预设。输出上限（第 4 项）之后仍然适用。
+参数旁边的 **Effective** 一行显示实际使用的值，以及它来自哪一层，例如 **Effective: 16384 · this chat**；账号上限生效时则显示 **Effective: 4096 · output token cap**。关闭的 Send 开关会显示 **not sent**。服务仍然可能强制要求某些参数，或者调整不支持的值。Custom Parameters 和上下文适配也可能改变最终请求。重置聊天参数只会移除这个聊天的覆盖值（第 3 项）。之后如果账号设置了 **Default chat parameters**，值就来自它，否则来自预设。输出上限（第 4 项）之后仍然适用。
 
 没有哪个模式会在此之上再加自己的值。[场景](../roleplay/scenes.md)和任何 Roleplay 聊天一样遵循这些层级。Game 使用账号和聊天保存的参数，不强制设置采样、推理或最小输出长度。
 
@@ -155,7 +155,7 @@ Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的�
 - **不发送给智能体的设置**：Max Output Tokens、停止序列、预填、Thinking Tags 和其他提示词格式设置。每个智能体保留自己的 **Max Output Tokens**。
 - **Temperature**：智能体使用账号的温度，没有保存值时使用 0.7。Beholder 始终使用 0，Illustrator 的提示词编写器使用自己的值。生成聊天回复期间，使用聊天账号的智能体会沿用聊天最终确定的温度和 Send 开关。重试时使用账号保存的值。
 - **Reasoning Effort**：你选的级别或 **Off**，会应用到该账号上所有模型支持它的智能体。**Use custom defaults for this model**(为此模型使用自定义默认值) 在大多数账号上让 Reasoning Effort 从 **Maximum** 起步（Codex 上是 **Default**），所以智能体会以最高级别思考，速度更慢，费用也更高。想让它们少思考一些，就选一个较低的级别，或者关闭它的 Send 开关。没有保存级别时，以 JSON 作答的智能体会请求关闭思考，其他智能体则保留模型的默认行为。Gemini 4 Argon 和 Carbon 无法关闭思考，所以在 Google AI Studio 和 Vertex 上，它们的智能体会改为发送 **Medium**，Gemini 4 Hydrogen 和 Neon 的智能体则发送 **High**。
-- **思考余量**：账号保存了 Reasoning Effort，或者模型是 Gemini 4 Argon、Carbon、Hydrogen 或 Neon 时，Marinara 会在智能体的 **Max Output Tokens** 之上增加思考余量，但不超出账号的输出上限、模型的限制和剩余的上下文。自定义端点即使不发送这个级别，也会获得这部分余量。
+- **额外的思考空间**：账号保存了 Reasoning Effort，或者模型是 Gemini 4 Argon、Carbon、Hydrogen 或 Neon 时，Marinara 会在智能体的 **Max Output Tokens** 之上增加思考余量，但不超出账号的输出上限、模型的限制和剩余的上下文。自定义端点即使不发送这个级别，也会获得这部分余量。
 
 已安装的智能体资源包遵循同样的账号值。账号保存并发送的值会替代资源包请求的值，没设置的项则保留资源包自己的设置。账号上关闭了开关的 **Reasoning Effort** 或 **Max Output Tokens** 不会发送，即使资源包请求也一样。Temperature 和 Verbosity 初始是关闭的，所以会保留资源包自己的值。
 
@@ -184,7 +184,7 @@ Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的�
 - **限制上下文消息数**。
 - 连接的上下文大小限制，也就是提示词太长、放不下时。
 - 预设中 Chat History 的 **最大消息数**。
-- 开启 **隐藏已摘要消息** 时的已摘要消息。这里以摘要本身作为批次：只有保存新摘要的那个回合，这些消息才会离开 Chat History；那个回合 Past Events 本来也会变化。两次摘要之间，历史记录的开头保持不变。
+- 开启 **隐藏已摘要消息** 时的已摘要消息。这里以摘要本身作为批次：只有保存新摘要的那个回合，这些已摘要的消息才会从 Chat History 中移除；那个回合 Past Events 本来也会变化。两次摘要之间，历史记录的开头保持不变。
 
 代价是：刚移除一批消息后，AI 能看到的旧消息会比原本放得下的少，最多相差一个批次的数量。批量大小如果超过 **限制上下文消息数** 的一半，就按上限的一半计算，避免移除后只剩几条消息。高级记忆回忆则按场景决定历史记录的大小，因此开启它时，这项设置会隐藏。
 

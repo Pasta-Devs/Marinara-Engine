@@ -49,7 +49,7 @@ Marinara 内置了 10 套风格方案，默认使用 **Auto**。每一套都可�
 2. 点击 **Clone**(克隆)。Marinara 会创建一个副本并打开它供你编辑。默认风格不变。
 3. 在 **General**(常规) 选项卡的 **Name**(名称) 里，改用一个你认得出的名字。
 4. 选择 **Prompt grammar**(提示词语法)，下一节会讲。
-5. 在 **Style text**(风格描述) 里用大白话写出想要的观感。由 AI 撰写图像提示词时（Illustrator、自拍和 Noodle 都是这样），AI 会参照你的 Style text 来写，而不是照抄。其他图像（比如头像）可能会按原样加入 Style text。
+5. 在 **Style text**(风格文本) 里用大白话写出想要的观感。由 AI 撰写图像提示词时（Illustrator、自拍和 Noodle 都是这样），AI 会参照你的 Style text 来写，而不是照抄。对于其他图像（比如头像），Marinara 可能会把 Style text 原样加进提示词。
 6. 在 **Base tags**(基础标签) 下，把想包含的词加到 **Positive**(正面) 选项卡，把想避开的词加到 **Negative**(负面) 选项卡。已有标签的选项卡上会显示一个圆点。
 7. 打开 **Per-image tags**(单图标签) 选项卡，给每种图像（头像、肖像、自拍、背景、插图、立绘）补充各自的标签。
 8. 要把副本设为整个应用的默认风格，点击 **Use as default**。单独指定过风格方案的聊天或图像模型会继续使用自己的方案。
@@ -136,15 +136,15 @@ Marinara 会从三个地方挑选风格方案，越具体的选择优先级越�
 2. 图像模型上设置的风格方案，位于它编辑器里的 **Local image defaults**(本地图像默认值) 下面。
 3. **Settings** 里的全局 **Default style**。
 
-**Local image defaults** 部分只对 AUTOMATIC1111 / SD Web UI、ComfyUI 和 NovelAI 出现。其余服务一律回落到全局 **Default style**。要给单个模型指定风格方案，打开该图像模型，展开 **Local image defaults**，在风格方案列表里选一个方案。保持 **Use global default** 就是跟随全局选择。当 Marinara 能从模型名猜出合适的方案时，会显示一个“Use ...”按钮，点一下即可套用。
+**Local image defaults** 部分只对 AUTOMATIC1111 / SD Web UI、ComfyUI 和 NovelAI 出现。其他所有服务的图像模型会优先使用聊天的风格方案；聊天没有设置方案时，则使用全局 **Default style**。要给单个模型指定风格方案，打开该图像模型，展开 **Local image defaults**，在风格方案列表里选一个方案。保持 **Use global default** 就是跟随全局选择。当 Marinara 能从模型名猜出合适的方案时，会显示一个“Use ...”按钮，点一下即可套用。
 
 ## Professor Mari 生成的图片
 
-Professor Mari 自己编写图片提示词，因此她的 `mari images` 命令会原样发给图像模型。风格方案、单张图片的标签和连接的提示词前缀都不会附加。请她使用你的风格时，她会加上 `--style`，应用上面选定的方案（先用图像模型自己的方案，再用全局 **Default style**），或加上 `--style <name>` 来指定某个方案。她可以先列出你的方案，读完其中一个的完整内容再选择。
+Professor Mari 自己编写图片提示词，因此她的 `mari images` 命令会原样发给图像模型。风格方案、单张图片的标签和连接的提示词前缀都不会附加。请她使用你的风格时，她会加上 `--style`，应用图像模型自己的方案；模型没有设置方案时，则使用全局 **Default style**。她也可以加上 `--style <name>` 来指定某个方案。她可以先列出你的方案，读完其中一个的完整内容再选择。
 
 她生成的每张图片都会记录原始提示词、用过的方案（如果有）以及实际发送的提示词，因此她可以告诉你风格改动了什么。
 
-使用 NovelAI V4 或更新的模型时，她会按照与 Illustrator 相同的规则，为图片里的每个角色分别编写提示词，避免混淆角色的外貌。即使模型开启了 **Choose resolution from character count**(根据角色数量选择分辨率) 设置，也会保留她要求的尺寸；只有她把尺寸交给模型决定时，这项设置才会选择尺寸。
+使用 NovelAI V4 或更新的模型时，她会按照与 Illustrator 相同的规则，为图片里的每个角色分别编写提示词，避免混淆角色的外貌。即使模型开启了 **Choose resolution from character count**(根据角色数量选择分辨率) 设置，也会保留她要求的尺寸；只有她没有指定尺寸时，这项设置才会选择尺寸。
 
 ## 相关指南
 

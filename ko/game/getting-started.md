@@ -66,8 +66,8 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 
 | 옵션 | 기본값 | 하는 일 |
 |---|---|---|
-| **GM directs bosses**(GM이 보스를 지휘함) | 켜짐 | GM 연결을 사용해 GM이 보스의 턴을 결정하므로 시간이 조금 걸릴 수 있습니다. 게임의 규칙 집합이 상대 조작을 Game Master에게 맡기지 않는 한 일반 적은 스스로 결정합니다([Game Master 텍스트](../extending/ruleset-sheets.md#game-master-text) 참고). |
-| **Game Master also plays named and brilliant opponents**(게임 마스터가 이름이 있거나 지능이 뛰어난 상대도 조작) | 켜짐 | **GM directs bosses**가 켜져 있을 때 표시됩니다. GM이 이름이 있는 캐릭터와 매우 영리한 적도 조작합니다. |
+| **GM directs bosses**(GM이 보스를 지휘함) | 켜짐 | GM 연결을 사용해 GM이 보스의 턴을 결정하므로 시간이 조금 걸릴 수 있습니다. 게임의 규칙 집합이 상대 조작을 Game Master에게 맡기지 않는 한 일반 적은 게임이 조작합니다([Game Master 텍스트](../extending/ruleset-sheets.md#game-master-text) 참고). |
+| **Game Master also controls named and brilliant opponents**(게임 마스터가 이름이 있거나 지능이 뛰어난 상대도 조작) | 켜짐 | **GM directs bosses**가 켜져 있을 때 표시됩니다. GM이 이름이 있는 캐릭터와 매우 영리한 적도 조작합니다. |
 | **Companions fight on their own**(동료 자율 전투) | 켜짐 | 파티 전체를 직접 조작하려면 끄세요. |
 | **Let cruel opponents strike the fallen**(잔혹한 상대가 쓰러진 캐릭터를 공격하도록 허용) | 꺼짐 | 구울이나 악마처럼 잔혹하다고 표시된 상대는 이미 쓰러져 죽어 가는 캐릭터를 공격할 수 있습니다. |
 | **Permadeath**(영구 사망) | 꺼짐 | 새 게임에만 해당합니다. 전투에서 쓰러진 파티원을 전투가 끝나기 전에 구하지 못하면 영원히 잃습니다. [캐릭터 시트](mrpg-classes.md#the-character-sheet)를 참고하세요. |
@@ -150,12 +150,12 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 
 ### GM에게 개입하기
 
-GM이 글을 쓰는 동안 **Interrupt**(개입) 버튼으로 끼어들 수 있습니다. 입력한 내용은 전송하기 전까지 확정되지 않습니다.
+GM이 글을 쓰는 동안 **Interrupt**(개입) 버튼으로 끼어들 수 있습니다. 입력한 내용은 전송하기 전까지 보내지지 않습니다.
 
 1. **Interrupt**를 클릭하세요. **Attempt to Interrupt?**(개입하시겠습니까?)라는 제목의 창이 열립니다.
 2. 하나를 고르세요.
    - **No**(아니요)는 취소하고 GM이 계속 글을 쓰게 합니다.
-   - **Force interrupt**(강제 개입)는 자연스럽게 끼어듭니다. GM에게는 개입했다는 사실을 알리지 않습니다. 입력란에 초록색 테두리가 생깁니다.
+   - **Force interrupt**(강제 개입)는 서술을 즉시 멈춥니다. GM에게는 개입했다는 사실을 알리지 않습니다. 입력란에 초록색 테두리가 생깁니다.
    - **Yes**(예)는 이야기 안에서 개입을 시도하며, GM이 저지할 수도 있습니다. 입력란이 빨간색으로 바뀌고, 주사위 버튼이 깜박이며 앱에 "using dice recommended"라는 힌트가 표시됩니다. 주사위를 굴리면 도움이 될 수 있습니다.
 3. 메시지를 입력하고 전송하세요.
 

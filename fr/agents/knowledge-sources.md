@@ -18,7 +18,7 @@ Ces agents utilisent le RAG (retrieval-augmented generation, génération augmen
 | Idéal pour | Les sources modestes, ou un résumé bien net | Les gros lorebooks dont les entrées sont bien décrites |
 
 - **Knowledge Retrieval** lit chaque entrée activée des lorebooks que tu as choisis, plus les fichiers téléversés, et demande à l'IA de résumer les faits qui collent aux messages récents. Il coûte plus cher, car l'IA lit tout le texte source.
-- **Knowledge Router** construit un petit catalogue de tes entrées. Chaque ligne contient un identifiant, un nom, quelques mots-clés et un court résumé. L'IA choisit des entrées dans le catalogue, et Marinara les ajoute en entier. L'IA ne lit jamais toutes les entrées : l'agent Router reste donc économique avec un gros lorebook.
+- **Knowledge Router** construit un petit catalogue de tes entrées. Chaque ligne du catalogue contient un identifiant, un nom, quelques mots-clés et un court résumé. L'IA choisit des entrées dans le catalogue, et Marinara les ajoute en entier. L'IA ne lit jamais toutes les entrées : l'agent Router reste donc économique avec un gros lorebook.
 
 Tu peux ajouter les deux à un même chat, mais ils se recoupent et font grimper le coût. L'éditeur d'agents t'avertit quand les deux sont configurés. Choisis-en un.
 
@@ -82,7 +82,7 @@ C'est surtout important pour Knowledge Router, qui choisit les entrées d'après
 
 L'agent Router se sert de la description uniquement pour choisir les entrées. Elle n'est pas envoyée à l'IA principale comme contenu narratif. Sans description, l'agent Router se rabat sur le début du contenu de l'entrée, ce qui est moins précis.
 
-Quand tu choisis des lorebooks source pour l'agent Router, une étiquette de couverture apparaît à côté de **Fixed source override**, par exemple **75% described (9/12)**. Le point est vert à partir de 75 %, orange de 25 % à 74 %, et rouge en dessous de 25 %. Elle affiche **No entries yet** pour des lorebooks vides. Vise le vert.
+Quand tu choisis des lorebooks source pour l'agent Router, une étiquette de couverture apparaît à côté de **Fixed source override**, par exemple **75% described (9/12)**. Le point est vert à partir de 75 %, orange de 25 % à 74 %, et rouge en dessous de 25 %. L'étiquette affiche **Pas encore d'entrées** pour des lorebooks vides. Vise le vert.
 
 ## Facultatif : présélectionner par le sens
 

@@ -120,7 +120,7 @@ Ein Modellwechsel ist sicher: Marinara vermischt nie Vektoren zweier Modelle. Ve
 
 ## Das eingebaute Decision-Modell installieren
 
-Das **Built-in decision model** ist ein speziell für Entscheidungen entwickeltes Modell, das Marinara herunterlädt und neben dem eingebauten Modell auf deinem Rechner ausführt. Nichts verlässt deinen Rechner. Sein Arbeitsspeicherverbrauch kommt zu dem deines Chat-Modells hinzu. Welches du installieren möchtest, kannst du unter [Welches eingebaute Decision-Modell](decision-models.md#which-built-in-decision-model) entscheiden.
+Das **Built-in decision model** ist ein speziell für Entscheidungen entwickeltes Modell, das Marinara herunterlädt und neben dem eingebauten Modell auf deinem Rechner ausführt. Nichts verlässt deinen Rechner. Das Decision-Modell braucht zusätzlichen Arbeitsspeicher neben dem, den dein Chat-Modell nutzt. Welches du installieren möchtest, kannst du unter [Welches eingebaute Decision-Modell](decision-models.md#which-built-in-decision-model) entscheiden.
 
 1. Klick in der oberen Leiste auf **Verbindungen** und dann auf den Tab **Built-in**.
 2. Klick auf **Integriertes Modell** und scrolle dann zu **Built-in model (decisions)**. In einer Lite-Installation hat das Decision-Modell diese Seite für sich allein.
@@ -137,9 +137,9 @@ Zum Wechseln wähl ein anderes Modell aus der Liste. Ein bereits heruntergeladen
 Weitere Bedienelemente auf der Seite:
 
 - **Ausschalten** stoppt das Modell und behält seine Dateien. **Einschalten** startet es wieder.
-- **Läuft auf** wählt auf einem Rechner mit mehreren NVIDIA-Karten die Karte aus. Eine Änderung stoppt das Modell, das anschließend auf der neuen Karte wieder startet.
+- **Läuft auf** wählt auf einem Rechner mit mehreren NVIDIA-Karten die Karte aus. Wenn du die Karte wechselst, stoppt das Modell und startet anschließend auf der neuen Karte neu.
 - **Startet** steht standardmäßig auf **Wenn ein Agent es zum ersten Mal braucht**, alternativ auf **Mit Marinara**.
-- **Aus einem Repository installieren** nimmt ein Decision-Modell auf Hugging Face als `owner/model-name` entgegen: einen Open-Jev-Checkpoint, eine GGUF-Datei, die sich als Decision-Modell ausweist, oder ein Valen-GGUF-Paket. Häng `:Q8_0` an den Namen an, um eine bestimmte Größe einer GGUF-Datei zu wählen. Klick auf **Prüfen**. Marinara liest die Angaben der Dateien über sich selbst und zeigt Größe und Lizenzen. Ein Repository, dessen Eignung es nicht bestätigen kann, wird mit einer Begründung abgelehnt. Klick dann auf **Dieses herunterladen und installieren**.
+- **Aus einem Repository installieren** nimmt ein Decision-Modell auf Hugging Face als `owner/model-name` entgegen: einen Open-Jev-Checkpoint, eine GGUF-Datei, die sich als Decision-Modell ausweist, oder ein Valen-GGUF-Paket. Häng `:Q8_0` an den Namen an, um eine bestimmte Größe einer GGUF-Datei zu wählen. Klick auf **Prüfen**. Marinara liest die Angaben der Dateien über sich selbst und zeigt Größe und Lizenzen. Kann Marinara ein Repository nicht überprüfen, lehnt es das Repository ab und nennt den Grund. Klick dann auf **Dieses herunterladen und installieren**.
 - **Dateien entfernen** löscht das Modell und seine Runtime.
 - **Neu installieren** erscheint, wenn das installierte Modell nicht starten kann, weil seine Dateien oder seine Runtime fehlen oder veraltet sind, meist nach einem Update. Das Modell trägt die Kennzeichnung **Neuinstallation nötig**. Die Neuinstallation behält bereits vollständig heruntergeladene Dateien, sodass meist nur die Runtime erneut heruntergeladen wird.
 
@@ -177,7 +177,7 @@ Um sie zu öffnen, klick auf der Seite des Modells auf **Runtime settings** (Run
 | Einstellung | Standard | Funktion |
 | --- | --- | --- |
 | **Native tool calls** | On | Erlaubt dem Modell, Tools zu nutzen. Professor Mari und eigene Agenten brauchen die Option eingeschaltet. |
-| **Gleichzeitig** | Automatisch | Wie viele Anfragen das Modell gleichzeitig bearbeitet. Jede hält eine eigene Kopie des Kontexts im Arbeitsspeicher. **Automatisch** wählt 2, wenn genug Platz für beide ist, sonst 1, und zeigt die Auswahl an, etwa **Automatisch (derzeit 2)**. Du kannst auch 1, 2, 3, 4, 6 oder 8 wählen. |
+| **Gleichzeitig** | Automatisch | Wie viele Anfragen das Modell gleichzeitig bearbeitet. Jede Anfrage hält eine eigene Kopie des Kontexts im Arbeitsspeicher. **Automatisch** wählt 2, wenn genug Platz für beide ist, sonst 1, und zeigt die Auswahl an, etwa **Automatisch (derzeit 2)**. Du kannst auch 1, 2, 3, 4, 6 oder 8 wählen. |
 | **Pooling type** | None | Wie das Modell Text für die Lorebook-Suche in Zahlen umwandelt. Wähl **Mean** für Lorebook-Embeddings. |
 | **Physical batch size** | 512 | Textmenge pro Batch für Lorebook-Embeddings. 128 bis 32768. Erhöhe den Wert, wenn lange Einträge scheitern. Gemma funktioniert oft mit 1024. |
 

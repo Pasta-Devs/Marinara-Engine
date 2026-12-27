@@ -118,7 +118,7 @@ NanoGPT의 MiniMax M3.1 Flash는 항상 추론합니다. **Low**(낮음)부터 *
 
 ## Save as Connection Default
 
-**Advanced Parameters** 맨 아래의 **Save as Connection Default**는 현재 값을 계정에 기록합니다. 그 뒤로 그 계정을 쓰는 새 채팅은 이 값에서 시작합니다. 이 버튼은 저장된 일반 계정에만 나타납니다. 무작위 풀과 내장 모델에서는 보이지 않습니다.
+**Advanced Parameters** 맨 아래의 **Save as Connection Default**는 현재 값을 계정에 저장합니다. 그 뒤로 그 계정을 쓰는 새 채팅은 이 값에서 시작합니다. 이 버튼은 저장된 일반 계정에만 나타납니다. 무작위 풀과 내장 모델에서는 보이지 않습니다.
 
 **Reset to Defaults**(기본값으로 초기화)는 채팅별 변경을 모두 지우고 채팅을 상속된 설정으로 되돌립니다. 상속된 전송 스위치는 선택한 계정을 따릅니다. 직접 바꾼 전송 스위치는 초기화할 때까지 채팅별 덮어쓰기로 남습니다.
 
@@ -155,7 +155,7 @@ Roleplay에서 채팅의 **Reasoning Effort**(추론 강도)와 전송 스위치
 - **에이전트에 전송하지 않는 설정:** Max Output Tokens, 정지 시퀀스, 프리필, Thinking Tags와 그 밖의 프롬프트 형식 설정입니다. 각 에이전트는 자신의 **Max Output Tokens**를 유지합니다.
 - **Temperature:** 에이전트는 계정의 온도를 쓰며, 저장된 값이 없으면 0.7을 씁니다. Beholder는 항상 0을 쓰고, Illustrator의 프롬프트 작성기는 자체 값을 씁니다. 채팅 답변 중에는 채팅 계정을 쓰는 에이전트가 채팅에서 결정된 온도와 전송 스위치를 따릅니다. 재시도에는 계정에 저장된 값을 씁니다.
 - **Reasoning Effort:** 고른 단계나 **Off**는 그 계정에서 이 설정을 받는 모델을 쓰는 모든 에이전트에 적용됩니다. **Use custom defaults for this model**(이 연결에 사용자 지정 기본값 사용)을 쓰면 대부분의 계정에서 Reasoning Effort가 **Maximum**으로 시작합니다(Codex에서는 **Default**). 그래서 에이전트가 가장 높은 단계로 사고하며, 시간이 더 걸리고 비용도 더 듭니다. 사고를 줄이려면 더 낮은 단계를 고르거나 전송 스위치를 끄세요. 저장된 단계가 없으면 JSON으로 답하는 에이전트는 사고를 끄도록 요청하고, 다른 에이전트는 모델 기본값을 그대로 둡니다. Gemini 4 Argon과 Carbon은 사고를 끌 수 없으므로 Google AI Studio와 Vertex에서는 해당 에이전트가 대신 **Medium**을 전송하고, Gemini 4 Hydrogen과 Neon의 에이전트는 **High**를 전송합니다.
-- **추론용 여유 공간:** 계정에 Reasoning Effort가 저장되어 있거나 모델이 Gemini 4 Argon, Carbon, Hydrogen 또는 Neon이면, Marinara는 계정의 출력 상한, 모델 한도, 남은 컨텍스트 범위 안에서 에이전트의 **Max Output Tokens**에 추론용 여유를 더합니다. 사용자 지정 엔드포인트는 단계를 전송하지 않을 때도 이 여유를 받습니다.
+- **추론용 추가 여유 공간:** 계정에 Reasoning Effort가 저장되어 있거나 모델이 Gemini 4 Argon, Carbon, Hydrogen 또는 Neon이면, Marinara는 계정의 출력 상한, 모델 한도, 남은 컨텍스트 범위 안에서 에이전트의 **Max Output Tokens**에 추론용 여유를 더합니다. 사용자 지정 엔드포인트는 단계를 전송하지 않을 때도 이 여유를 받습니다.
 
 설치한 에이전트 패키지도 같은 계정 값을 따릅니다. 계정이 저장하고 전송하는 값은 패키지가 요청한 값을 대신하며, 설정하지 않은 항목은 패키지 자체 설정을 유지합니다. 계정에서 꺼 둔 **Reasoning Effort**나 **Max Output Tokens**는 패키지가 요청해도 전송하지 않습니다. Temperature와 Verbosity는 꺼진 상태로 시작하므로 패키지 자체 값이 유지됩니다.
 
@@ -184,7 +184,7 @@ Roleplay에서 채팅의 **Reasoning Effort**(추론 강도)와 전송 스위치
 - **Limit Context Messages**.
 - 프롬프트가 너무 길어 들어가지 않을 때 연결의 컨텍스트 크기.
 - 프리셋의 Chat History에 있는 **Max messages**(최대 메시지 수).
-- **Hide summarised messages**(요약된 메시지 숨기기)가 켜져 있을 때 요약된 메시지. 이때는 요약 자체가 묶음의 단위입니다. 새 요약이 저장되는 턴에만 Chat History에서 빠집니다. 어차피 그 턴에는 Past Events도 바뀌며, 그 사이에는 기록의 시작 부분이 유지됩니다.
+- **Hide summarised messages**(요약된 메시지 숨기기)가 켜져 있을 때 요약된 메시지. 이때는 요약 자체가 묶음의 단위입니다. 요약된 메시지는 새 요약이 저장되는 턴에만 Chat History에서 제거됩니다. 그 턴에는 Past Events도 바뀝니다. 요약과 다음 요약 사이에는 기록의 시작 지점이 그대로 유지됩니다.
 
 대신 한 묶음을 제외한 직후에는 AI가 볼 수 있는 오래된 메시지가 들어갈 수 있는 양보다 최대 묶음 크기만큼 적어집니다. 묶음 크기가 **Limit Context Messages**의 절반보다 크면 한도의 절반으로 계산하므로, 메시지가 몇 개만 남는 일은 없습니다. Advanced Memory Recall은 장면 단위로 기록의 크기를 정하므로, 켜져 있는 동안에는 이 설정이 숨겨집니다.
 

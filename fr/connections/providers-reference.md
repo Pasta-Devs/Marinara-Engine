@@ -52,7 +52,7 @@ Toutes les pages de clés commencent par `https://`.
 
 Les trois services par abonnement masquent le champ **API key** (clé API) et le champ d'adresse. Ils ne proposent pas d'embeddings. Les étapes d'installation et d'identification se trouvent dans [Connexions par abonnement Claude, ChatGPT et Grok](subscription-clis.md), qui traite aussi de la consommation du forfait.
 
-Un agrégateur est un service où une seule clé donne accès aux modèles de nombreuses entreprises. OpenRouter et NanoGPT sont des agrégateurs. Une passerelle repose sur la même idée, pour un proxy que tu fais tourner ou que tu loues.
+Un agrégateur est un service où une seule clé donne accès aux modèles de nombreuses entreprises. OpenRouter et NanoGPT sont des agrégateurs. Une passerelle est un proxy que tu fais tourner ou que tu loues et qui fonctionne de la même façon.
 
 ## Notes par service
 
@@ -97,7 +97,7 @@ Un agrégateur est un service où une seule clé donne accès aux modèles de no
 
 Marinara demande aussi à OpenRouter de garder chaque chat sur le même backend, pour que le cache de ton dernier message soit toujours là. Cela fonctionne aussi quand l'interrupteur est désactivé. **Fournisseur préféré** fixe plutôt le backend à utiliser.
 
-Quand OpenAI exécute lui-même GPT-5.6 ou une version ultérieure, l'historique du chat reste en cache. Quand c'est Google Vertex qui l'exécute, un nouveau message ne lit que le prompt système dans le cache, et seul un prompt renvoyé sans modification est lu en entier. Les autres services vers lesquels OpenRouter envoie GPT, comme Azure et Amazon Bedrock, n'ont pas été testés. Pour qu'OpenRouter essaie d'abord OpenAI, définis le **Fournisseur préféré** du modèle sur `openai`. Quand OpenAI ne peut pas prendre une requête, OpenRouter peut quand même l'envoyer à un autre service, et ce message relit l'historique du chat sans le cache.
+Quand OpenAI exécute lui-même GPT-5.6 ou une version ultérieure, l'historique du chat reste en cache. Quand c'est Google Vertex qui l'exécute, un nouveau message ne lit que le prompt système dans le cache. Le prompt entier n'est lu dans le cache que si tu le renvoies à l'identique. Les autres services vers lesquels OpenRouter envoie GPT, comme Azure et Amazon Bedrock, n'ont pas été testés. Pour qu'OpenRouter essaie d'abord OpenAI, définis le **Fournisseur préféré** du modèle sur `openai`. Quand OpenAI ne peut pas prendre une requête, OpenRouter peut quand même l'envoyer à un autre service, et ce message relit l'historique du chat sans le cache.
 
 La mise en cache économise le plus quand le début du prompt reste identique entre les messages. Voir [Ordonner les sections pour la mise en cache du prompt](../prompts/presets.md#order-sections-for-prompt-caching).
 
@@ -149,9 +149,9 @@ GLM 5.3 et GLM 5.4 réfléchissent toujours : Marinara envoie donc leur **Effort
 
 ### DeepSeek
 
-**DeepSeek** sert `deepseek-flash` et `deepseek-v4-pro`. DeepSeek réfléchit par défaut. Son réglage **Reasoning Effort** utilise les niveaux propres à DeepSeek, et **Off** coupe la réflexion pour cette requête. DeepSeek traite une requête de niveau moyen comme High. La réflexion apparaît dans la réponse, avec l'affichage habituel des pensées.
+**DeepSeek** sert `deepseek-flash` et `deepseek-v4-pro`. DeepSeek réfléchit par défaut. Son réglage **Effort de raisonnement** utilise les niveaux propres à DeepSeek, et **Désactivé** coupe la réflexion pour cette requête. DeepSeek traite une requête au niveau **Moyen** comme une requête au niveau **Élevé**. La réflexion apparaît dans la réponse, avec l'affichage habituel des pensées.
 
-Certains paramètres ne s'appliquent pas : le panneau les omet donc. **Verbosity** (verbosité), **Top K** et les pénalités sont abandonnés et ignorés. **Temperature** (température) et **Top P** forment une paire, car DeepSeek n'en utilise qu'un à la fois. Tu vois **Temperature** quand la réflexion est désactivée et **Top P** quand elle est active.
+Certains paramètres ne s'appliquent pas : le panneau les omet donc. **Verbosité**, **Top K** et les pénalités sont abandonnés et ignorés. DeepSeek n'utilise qu'un seul des paramètres **Température** et **Top P** à la fois. Tu vois **Température** quand la réflexion est désactivée et **Top P** quand elle est active.
 
 Connecte DeepSeek avec sa propre tuile, plutôt que de diriger **OpenAI** vers l'adresse de DeepSeek. Le service OpenAI attend les modèles d'OpenAI : avec un modèle DeepSeek, il masque donc les commandes de génération et n'envoie presque aucun de tes réglages.
 
@@ -228,7 +228,7 @@ Les embeddings transforment le texte en listes de nombres pour que Marinara puis
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** et **Grok CLI (Subscription)** ne savent pas produire d'embeddings. Pour ceux-là, utilise le menu déroulant **Embedding provider** (fournisseur d'embeddings) pour emprunter un autre compte, comme un compte compatible OpenAI, **Google Gemini** ou le **Built-in model** (modèle intégré).
 
-Pour utiliser une même source d'embeddings pour tous les comptes qui n'ont pas leurs propres réglages d'embedding, clique sur **Embeddings** sur l'onglet **Jobs**. L'option **Marinara's own search** (recherche propre à Marinara) garde le modèle d'embedding intégré. Le modèle d'embedding propre à un compte, ou son **Embedding provider**, reste prioritaire. Revectorise tes lorebooks et tes souvenirs après ce changement. Consulte [Recherche sémantique pour les lorebooks](../lorebooks/semantic-search.md).
+Pour utiliser une même source d'embeddings pour tous les comptes qui n'ont pas leurs propres réglages d'embedding, clique sur **Embeddings** sur l'onglet **Tâches**. L'option **Aucun (modèle local intégré)** garde le modèle d'embedding intégré. Le modèle d'embedding propre à un compte, ou son réglage **Connexion d'embedding**, reste prioritaire. Revectorise tes lorebooks et tes souvenirs après ce changement. Consulte [Recherche sémantique pour les lorebooks](../lorebooks/semantic-search.md).
 
 <a id="built-in-embedding-model"></a>
 

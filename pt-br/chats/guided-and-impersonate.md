@@ -1,6 +1,6 @@
 # Geração guiada e Impersonate
 
-Duas formas de conduzir um chat. A geração guiada aponta a próxima resposta em uma direção sem publicar uma mensagem visível. O Impersonate faz o modelo escrever a sua própria resposta. O menu Quick replies (respostas rápidas) coloca os dois ao lado de **Send** (enviar).
+Você pode conduzir um chat de duas formas. Com a geração guiada, você dá uma direção à próxima resposta sem publicar uma mensagem visível. O Impersonate faz o modelo escrever a sua própria resposta. O menu Quick replies (respostas rápidas) coloca os dois ao lado de **Send** (enviar).
 
 ## Conduzir uma resposta com /guided
 
@@ -23,7 +23,7 @@ Você pode digitar `/narrator`, `/narrate` ou `/nar` no lugar de `/guided`. Em u
 
 ## Guiar uma regeneração
 
-Isto reaproveita o texto da sua caixa de mensagem como uma direção de uso único para uma regeneração.
+Quando você regenera, Marinara pode usar o texto da sua caixa de mensagem como direção para a nova resposta.
 
 1. Abra **Settings → Advanced → Message Tools** (Configurações → Avançado → Ferramentas de mensagem) e ative **Guide swipes/regens with chat input** (guiar swipes e novas gerações com a caixa de mensagem). A opção vem desativada por padrão.
 2. Em um chat, digite uma direção na caixa de mensagem, mas não envie.
@@ -93,7 +93,7 @@ O rascunho aparece aos poucos na caixa de mensagem. Uma linha acima mostra **Esc
 | **Refazer** | Escreve o rascunho de novo com a mesma orientação e substitui o da caixa. |
 | **Desfazer** | Descarta o rascunho e restaura o conteúdo anterior da caixa. |
 
-A escrita continua se você mudar de chat ou aba. Ao voltar, o rascunho estará na caixa daquele chat. Cada chat tem seu próprio rascunho.
+Marinara continua escrevendo o rascunho se você mudar de chat ou aba. Ao voltar, o rascunho estará na caixa de mensagem daquele chat. Cada chat tem seu próprio rascunho.
 
 Para escolher uma vez sem mudar a configuração:
 
@@ -118,8 +118,8 @@ Estas configurações se aplicam a todo `/impersonate` em todos os seus chats, j
 | **Prompt Template** (modelo de prompt) | Uma instrução opcional enviada toda vez que você usa o Impersonate. Se ficar vazio, usa o prompt do próprio chat ou o padrão embutido. Ele aceita `{{user}}`, `{{persona_description}}` e `{{impersonate_direction}}`, marcadores que Marinara substitui por texto real. Escolha **Built-in default** (padrão embutido) para ler o padrão. **Copy built-in default to edit** (copiar o padrão embutido para editar) começa uma cópia. **Save as** (salvar como) salva um modelo com nome, e **Delete template** (excluir o modelo) remove um. |
 | **Preset** | Um preset de prompt só para as respostas do Impersonate. Padrão: **Use chat default** (usar o padrão do chat). Veja [Presets](../prompts/presets.md). |
 | **Connection** (conexão) | O modelo das respostas do Impersonate, por exemplo um mais barato ou mais rápido. Padrão: **Use chat default**. Você também pode escolher **Random** (aleatório). Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md). |
-| **Pular os agentes** | Pula os agentes (trackers, roteadores de lorebook e ajudantes semelhantes) durante impersonate. Isso mantém a rapidez e evita mudar o estado do mundo. Desativado por padrão. Um rascunho sempre os pula. Veja [Agentes](../agents/agents-overview.md). |
-| **Send Public Faces** (enviar faces públicas) | Em chats de Roleplay, um personagem com **Public Face** preenchido aparece no prompt do Impersonate só com o nome e a face pública. Assim, sua resposta se baseia apenas no que você poderia saber. Isso substitui todo o resto do card: Description, Personality, Backstory, Appearance, Scenario, System Prompt, diálogo de exemplo, atributos de RPG, Post-History Instructions e Depth Prompt. Um personagem com Public Face vazio mantém o card completo. As macros que você coloca em um preset ou modelo de prompt do Impersonate, como `{{description}}`, ainda enviam o conteúdo que indicam. A opção **Send Public Face** (enviar face pública) do chat não vale aqui, então a sua própria persona é enviada completa. **Regenerate** mantém a configuração usada para escrever a mensagem. Desativado por padrão. Veja [Personalidade e história](../characters/creating-and-editing-characters.md#personality--story). |
+| **Pular os agentes** | Pula os agentes (trackers, roteadores de lorebook e ajudantes semelhantes) durante impersonate. Isso torna o Impersonate mais rápido e impede que ele mude o estado do mundo. Desativado por padrão. Um rascunho sempre os pula. Veja [Agentes](../agents/agents-overview.md). |
+| **Send Public Faces** (enviar faces públicas) | Em chats de Roleplay, um personagem com **Public Face** preenchido aparece no prompt do Impersonate só com o nome e a face pública. Assim, a resposta se baseia apenas no que a sua persona poderia saber. A face pública substitui todo o resto que o card envia: Description, Personality, Backstory, Appearance, Scenario, System Prompt, diálogo de exemplo, atributos de RPG, Post-History Instructions e Depth Prompt. Um personagem com Public Face vazio mantém o card completo. As macros que você coloca em um preset ou modelo de prompt do Impersonate, como `{{description}}`, ainda enviam o conteúdo que indicam. A opção **Send Public Face** (enviar face pública) do chat não vale aqui, então a sua própria persona é enviada completa. **Regenerate** mantém a configuração usada para escrever a mensagem. Desativado por padrão. Veja [Personalidade e história](../characters/creating-and-editing-characters.md#personality--story). |
 | **Use CYOA as direction** (usar o CYOA como direção) | Clicar em uma opção CYOA (choose your own adventure, escolha a sua própria aventura) usa essa opção como direção do Impersonate em vez de publicá-la. Desativado por padrão. Se **Add CYOA choices to draft** (adicionar as escolhas CYOA à caixa de mensagem em vez de enviá-las) estiver ativado em **Settings → General → Input & Editing**, um clique só acrescenta o texto à sua caixa de mensagem, e esta configuração não tem efeito. |
 
 ### Definir um prompt para um chat

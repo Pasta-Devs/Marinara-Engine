@@ -6,7 +6,7 @@ Sur un ordinateur, le panneau **Connections** peut flotter dans sa propre fenêt
 
 ## La liste des comptes
 
-L'onglet **Comptes** du panneau liste tes comptes. Chaque compte affiche son image, son nom, son nombre de modèles et son adresse. Quand un compte demande ton attention, il l'indique à côté de son nom : **Off** s'il est désactivé, **Needs key** s'il lui manque une clé, **Low balance** quand son solde est inférieur à 1 dans sa devise, ou **No credit left** quand il n'a plus de crédit. Quand Marinara peut lire le solde d'un compte ou la consommation de son forfait, ces informations s'affichent dans **Edit account** (modifier le compte), sous **Usage and balance** (utilisation et solde). Une ligne de modèle affiche l'image du modèle, son nom et des badges, comme la tâche dont il s'occupe (**Main**, **Agents**, **Images**), **Custom settings** (réglages personnalisés), son prix, ou **Plan** (forfait) pour les modèles inclus dans un abonnement. Les modèles que Marinara fait tourner sur cet appareil se trouvent dans l'onglet **Built-in** (intégré). Voir [Configuration du modèle intégré](local-model.md).
+L'onglet **Comptes** du panneau liste tes comptes. Chaque compte affiche son image, son nom, son nombre de modèles et son adresse. Quand un compte demande ton attention, une étiquette à côté de son nom en indique la raison : **Off** s'il est désactivé, **Needs key** s'il lui manque une clé, **Low balance** quand son solde est inférieur à 1 dans sa devise, ou **No credit left** quand il n'a plus de crédit. Quand Marinara peut lire le solde d'un compte ou la consommation de son forfait, ces informations s'affichent dans **Edit account** (modifier le compte), sous **Usage and balance** (utilisation et solde). Une ligne de modèle affiche l'image du modèle, son nom et des badges, comme la tâche dont il s'occupe (**Main**, **Agents**, **Images**), **Custom settings** (réglages personnalisés), son prix, ou **Plan** (forfait) pour les modèles inclus dans un abonnement. Les modèles que Marinara fait tourner sur cet appareil se trouvent dans l'onglet **Built-in** (intégré). Voir [Configuration du modèle intégré](local-model.md).
 
 Clique sur la ligne d'un compte pour replier ses modèles, et clique de nouveau pour les afficher. Marinara se souvient des comptes que tu as repliés.
 
@@ -20,7 +20,7 @@ En haut de l'onglet **Comptes**, **Ajouter** ouvre **Ajouter un compte** et **Im
 | **Exporter tous les comptes** | Voir [Exporter et importer](#export-and-import). |
 | **Fold all accounts** (replier tous les comptes), **Open all accounts** (ouvrir tous les comptes) | Replie ou ouvre tous les comptes. |
 | **Group by account** (regrouper par compte), **Group by folder** (regrouper par dossier) | Change la façon dont les modèles sont regroupés. Voir [Dossiers](#folders). |
-| **Show only Off or Needs key** (afficher seulement les comptes Off ou Needs key) | Ne liste que les comptes qui demandent ton attention. Cet élément apparaît quand un compte demande ton attention. |
+| **Show only Off or Needs key** (afficher seulement les comptes Off ou Needs key) | Ne liste que les comptes qui demandent ton attention. Cette option apparaît uniquement quand un compte demande ton attention. |
 | **Afficher les badges de coût**, **Prices, plan badges and balances** (prix, badges de forfait et soldes) | Affiche le prix de chaque modèle, ainsi que les badges de forfait et les soldes que Marinara lit auprès de tes services. |
 
 Certains comptes donnent accès aux modèles de plusieurs créateurs, comme NanoGPT ou un proxy. Leurs modèles sont regroupés sous des intitulés comme **via NanoGPT**.
@@ -84,7 +84,7 @@ Sur un ordinateur, tu peux faire glisser une ligne de modèle sur un chat pour u
 Sur un ordinateur, les réglages d'un modèle s'ouvrent dans une fenêtre flottante, sans assombrir le reste de l'écran. Tu peux continuer à utiliser le reste de Marinara pendant qu'elle est ouverte.
 
 - Fais glisser la fenêtre par son en-tête et redimensionne-la par ses bords. Dépose-la sur le bord gauche ou droit de l'écran pour l'y ancrer, ou sur le bord supérieur pour remplir l'écran. Elle s'ouvre là où tu l'as laissée, quel que soit le modèle.
-- Ouvre un modèle depuis une fenêtre **Connections** flottante : cette fenêtre rejoint la barre latérale pendant que les réglages sont ouverts. La liste y reste pour que tu puisses changer de modèle.
+- Ouvre un modèle depuis une fenêtre **Connections** flottante : cette fenêtre rejoint la barre latérale pendant que les réglages sont ouverts. La liste des modèles reste visible dans la barre latérale pour que tu puisses changer de modèle.
 - Clique sur un autre modèle dans la liste pour afficher ses réglages à la place. Si tu as des modifications non enregistrées, Marinara te demande d'abord quoi faire : **Keep editing** (continuer à modifier), **Discard** (abandonner) ou **Save & close** (enregistrer et fermer).
 - Quand la fenêtre est large, les réglages se présentent sur deux colonnes pour limiter le défilement.
 - **Escape** ou **×** la ferme. Si la fenêtre **Connections** avait rejoint la barre latérale, elle revient dans sa propre fenêtre, ouverte là où tu l'avais laissée, et la barre latérale affiche ce qu'elle affichait avant. Sur un téléphone, les réglages d'un modèle s'ouvrent toujours dans un panneau.
@@ -95,9 +95,9 @@ Sur un ordinateur, les réglages d'un modèle s'ouvrent dans une fenêtre flotta
 
 Les dossiers regroupent tes comptes et tes modèles, par exemple **RP** et **Work**. Choisis **Group by folder** dans **More actions** pour les afficher.
 
-Pour ranger un compte entier, fais glisser sa carte sur un dossier, ou clique sur **⋯** sur le compte et choisis **Folder**. Ses modèles le suivent, et les modèles que tu y ajoutes plus tard atterrissent dans le même dossier. Un compte qui n'a pas encore de modèles peut aussi aller dans un dossier.
+Pour ranger un compte entier, fais glisser sa carte sur un dossier, ou clique sur **⋯** sur le compte et choisis **Folder**. Les modèles du compte sont déplacés avec lui, et ceux que tu ajoutes au compte plus tard vont dans le même dossier. Un compte qui n'a pas encore de modèles peut aussi aller dans un dossier.
 
-Un modèle peut aussi se trouver dans un dossier à lui, à part de son compte. Ce dossier affiche alors une deuxième carte du compte avec seulement ce modèle, et le sélecteur de modèle du chat le liste lui aussi là. Déplacer le compte plus tard le laisse où il est. Pour le remettre sur la carte principale, choisis pour lui le dossier du compte, ou fais glisser sa carte sur ce dossier.
+Un modèle peut aussi se trouver dans un dossier à lui, à part de son compte. Ce dossier affiche alors une deuxième carte du compte avec seulement ce modèle, et le sélecteur de modèle du chat le liste lui aussi là. Si tu déplaces le compte plus tard, ce modèle reste dans son propre dossier. Pour remettre le modèle sur la carte principale, choisis pour lui le dossier du compte, ou fais glisser sa carte sur ce dossier.
 
 1. Clique sur **⋯** sur un modèle et choisis **Folder**.
 2. Choisis un dossier, ou clique sur **New folder…** (nouveau dossier…), tape un nom et clique sur **Create** (créer).

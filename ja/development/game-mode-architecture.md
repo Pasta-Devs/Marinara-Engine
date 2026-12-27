@@ -9,7 +9,7 @@ Game Modeのルールに関するコードを変更する際の案内です。�
 | ルールセットの形式 | `packages/shared/src/schemas/ruleset.schema.ts`: zodスキーマ、`RulesetRef`(固定情報)、インポート時に実行する相互検証です。エディター用のJSON Schemaである`docs/extending/ruleset.schema.json`は、`pnpm ruleset:schema`でこのスキーマから生成します。 |
 | Capability API | `packages/shared/src/schemas/capability-package.schema.ts`内の`supportedCapabilityApi`です。マイナーバージョンごとに、追加内容を記したコメント行があります。 |
 | シートの計算とライブステート | `packages/shared/src/features/rulesets/`: `sheet-math.ts`、`live-state.ts`(`[sheet:]`操作)、`sheet-commands.ts`、`sheet-builder.ts`、`layers.ts`、`item-*.ts`、`loot.ts`、`market.ts`、`combat-bridge.ts`(`battle`ブロック)です。 |
-| ルールセットの戦闘 | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`、`options.ts`(メニューの内容)、`grid.ts`、`sight.ts`、`zones.ts`、`creatures.ts`、`pool.ts`、`symbols.ts`、`dice.ts`です。すべて`(definition, state)`に対する純粋な処理です。 |
+| ルールセットの戦闘 | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`、`options.ts`(戦闘メニューに表示する選択肢)、`grid.ts`、`sight.ts`、`zones.ts`、`creatures.ts`、`pool.ts`、`symbols.ts`、`dice.ts`です。すべて`(definition, state)`に対する純粋な処理です。 |
 | Marinara独自の戦闘 | `packages/shared/src/features/tactical-combat/`(Tacticalのエンジン、グリッド生成、AI)、`combat-director.ts`、`combat-conditions.ts`です。 |
 | 戦闘AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`です。[Game Modeの戦闘AI](game-combat-ai.md)を参照してください。 |
 | サーバー: ルールセット | `packages/server/src/services/game/ruleset-registry.service.ts`(インストール済みとインポート済みのルールセットを読み取り、ゲームの固定情報を解決)、`ruleset-catalog.service.ts`、`ruleset-sheet-turn.service.ts`(ターンの`[sheet:]`コマンドを適用)、`game-ruleset-version.service.ts`、`routes/game-rulesets.routes.ts`です。 |
@@ -54,10 +54,10 @@ Game Masterは`[sheet: who="Name" op="…"]`でシートを変更します。タ
 | ルールセット | 形式 | サーバー |
 | --- | --- | --- |
 | なし、または`battle`/`combat`ブロックなし | MarinaraのClassicまたはTacticalの戦闘 | `combat-director.service.ts` |
-| `battle`ブロック | シートのプール、スロット、カタログのスキルを借りて使うMarinaraの戦闘。体力は最大値に対する割合で引き継ぎ、書き戻す | `combat-director.service.ts`と`combat-bridge.ts` |
+| `battle`ブロック | シートのプール、スロット、カタログのスキルを使うMarinaraの戦闘。体力は最大値に対する割合に変換し、書き戻す | `combat-director.service.ts`と`combat-bridge.ts` |
 | `combat`ブロック | ルールセット独自の戦闘。`combat`がマスの距離を指定し、ゲームがTacticalの場合は盤面上で行う | `ruleset-combat-director.service.ts` |
 
-三種類とも、ディレクターの台帳を共有します。チャットごとに一つの保存行、一つのリビジョン、リクエストIDによるガード、チャット単位のキューです。台帳の対象は、ディレクターが管理する戦闘だけです。`game.routes.ts`にある旧来のルート、`POST /game/combat/round`(受け取った戦闘参加者に対して`resolveCombatRound`を呼び出す)、`/game/combat/tactical/start`、`/game/combat/tactical/action`は台帳を保持しません。クライアントが戦闘の状態を保持し、呼び出しのたびに送り返します。ルールセットの戦闘では、メニューが合法性を決め(`options.ts`)、リゾルバーが選択を適用し(`resolve.ts`)、ダイスは戦闘のシードとカーソルから生成します。パーティーメンバーが消費したものや失ったものはすべてシート自体のルールを通じて書き込むため、戦闘中にタブを閉じても何も失われません。誰も記述していない相手は、ルールセットのクリーチャー図鑑と遭遇の行動枠から構築します。Game Masterは、Engineが順位付けした提案から選び、名前付きの相手やボスを操作できます。
+三種類とも、ディレクターの台帳を共有します。チャットごとに一つの保存行、一つのリビジョン、リクエストIDによるガード、チャット単位のキューです。台帳の対象は、ディレクターが管理する戦闘だけです。`game.routes.ts`にある旧来のルート、`POST /game/combat/round`(受け取った戦闘参加者に対して`resolveCombatRound`を呼び出す)、`/game/combat/tactical/start`、`/game/combat/tactical/action`は台帳を保持しません。クライアントが戦闘の状態を保持し、呼び出しのたびに送り返します。ルールセットの戦闘では、メニューが実行できる選択肢を決め(`options.ts`)、リゾルバーが選択を適用し(`resolve.ts`)、ダイスは戦闘のシードとカーソルから生成します。パーティーメンバーが消費したものや失ったものはすべてシート自体のルールを通じて書き込むため、戦闘中にタブを閉じても何も失われません。ステータスが設定されていない相手は、ルールセットのクリーチャー図鑑と遭遇の行動枠から構築します。Game Masterは、Engineが順位付けした提案から選び、名前付きの相手やボスを操作できます。
 
 ## ルールセットキーの追加
 

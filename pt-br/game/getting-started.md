@@ -66,11 +66,11 @@ A etapa **World** também tem opções de combate. Veja [Combate](combat.md).
 
 | Opção | Padrão | O que faz |
 |---|---|---|
-| **GM directs bosses** (o GM dirige os chefes) | Ativado | O GM decide os turnos dos chefes usando a conexão do GM, o que pode levar um momento. Os inimigos comuns decidem por conta própria, a menos que o conjunto de regras do jogo entregue a oposição ao Game Master (veja [Texto do Game Master](../extending/ruleset-sheets.md#game-master-text)). |
-| **Game Master also plays named and brilliant opponents** (o mestre do jogo também controla oponentes com nome próprio e oponentes geniais) | Ativado | Aparece enquanto **GM directs bosses** está ativado. O GM também joga por personagens nomeados e inimigos muito inteligentes. |
+| **GM directs bosses** (o GM dirige os chefes) | Ativado | O GM decide os turnos dos chefes usando a conexão do GM, o que pode levar um momento. O jogo controla os inimigos comuns, a menos que o conjunto de regras do jogo permita ao Game Master controlar os oponentes (veja [Texto do Game Master](../extending/ruleset-sheets.md#game-master-text)). |
+| **O mestre do jogo também controla oponentes com nome próprio e oponentes geniais** | Ativado | Aparece enquanto **GM directs bosses** está ativado. O GM também controla personagens nomeados e inimigos muito inteligentes. |
 | **Companions fight on their own** (companheiros lutam por conta própria) | Ativado | Desative para jogar com toda a equipe por conta própria. |
 | **Let cruel opponents strike the fallen** (permitir que oponentes cruéis golpeiem os caídos) | Desativado | Oponentes marcados como cruéis, como carniçais ou diabos, podem atacar um personagem que já esteja caído e morrendo. |
-| **Permadeath** (morte permanente) | Desativado | Só em jogos novos. Um integrante da equipe que cai numa luta e não é salvo antes do fim desaparece para sempre. Veja [A ficha de personagem](mrpg-classes.md#the-character-sheet). |
+| **Permadeath** (morte permanente) | Desativado | Só em jogos novos. Um integrante da equipe que cai numa luta e não é salvo antes do fim da luta morre permanentemente. Veja [A ficha de personagem](mrpg-classes.md#the-character-sheet). |
 
 Com o agente [World Maps](../agents/hierarchical-maps.md) baixado e **Enable Agents** ativado, a etapa **Features** também pode esboçar um **Hierarchical world map** (mapa hierárquico do mundo), usar um modelo de mapa salvo ou ligar um mundo compartilhado.
 
@@ -104,7 +104,7 @@ Com o agente [World Maps](../agents/hierarchical-maps.md) baixado e **Enable Age
 
 ### Estilo da história, violência e limites de conteúdo
 
-A etapa **World** tem quatro configurações que decidem o que a história pode conter e qual o peso disso: **Content Rating (sexual content)**, **Story style** (**Standard** ou **Gentle**, que gera menos tensão), **Violence** e **Content boundaries** (assuntos que o GM mantém fora da história). Você pode mudar todas, exceto a classificação de conteúdo, depois que o jogo começa, em **Chat Settings → Prompt Preset**. Veja [Game Mode: configurações da história](story-settings.md), incluindo [Limites de conteúdo](story-settings.md#content-boundaries) e [Editar as diretrizes da classificação](story-settings.md#edit-the-rating-guidelines).
+A etapa **World** tem quatro configurações que decidem o que a história pode conter e o quanto ela pode ser pesada: **Content Rating (sexual content)**, **Story style** (**Standard** ou **Gentle**, que gera menos tensão), **Violence** e **Content boundaries** (assuntos que o GM mantém fora da história). Você pode mudar todas, exceto a classificação de conteúdo, depois que o jogo começa, em **Chat Settings → Prompt Preset**. Veja [Game Mode: configurações da história](story-settings.md), incluindo [Limites de conteúdo](story-settings.md#content-boundaries) e [Editar as diretrizes da classificação](story-settings.md#edit-the-rating-guidelines).
 
 <a id="choose-rules"></a>
 
@@ -150,16 +150,16 @@ O modo ativo mostra **On** no menu. Clique de novo na mesma entrada para desativ
 
 ### Interromper o GM
 
-Enquanto o GM escreve, você pode interrompê-lo com o botão **Interrupt** (interromper). Nada do que você digita é confirmado até você enviar.
+Enquanto o GM escreve, você pode interrompê-lo com o botão **Interrupt** (interromper). Nada do que você digita é enviado até você mandar a mensagem.
 
 1. Clique em **Interrupt**. Abre uma janela chamada **Attempt to Interrupt?** (Tentar interromper?).
 2. Escolha uma opção:
    - **No** (não) cancela e deixa o GM continuar escrevendo.
-   - **Force interrupt** (forçar a interrupção) interrompe diretamente. O GM não é avisado de que você interrompeu. A caixa de entrada ganha um contorno verde.
+   - **Force interrupt** (forçar a interrupção) para a narração imediatamente. O GM não é avisado de que você interrompeu. A caixa de entrada ganha um contorno verde.
    - **Yes** (sim) tenta uma interrupção dentro da história, à qual o GM pode resistir. A caixa de entrada fica vermelha e o aplicativo mostra a dica "using dice recommended" enquanto o botão de dados pulsa. Rolar dados pode ajudar.
 3. Digite a mensagem e envie.
 
-Se mudar de ideia, pressione **Resume** (retomar). A interrupção pendente é descartada e a narração continua.
+Se mudar de ideia, pressione **Resume** (retomar). A interrupção pendente é cancelada e a narração continua.
 
 <a id="the-games-controls"></a>
 
@@ -247,7 +247,7 @@ Confira se o **Story style** do jogo está em **Standard**: **Gentle** mantém o
 
 ### O modelo recusa um turno
 
-Uma notificação mostra **The model declined this request** quando o modelo se recusa a escrever o turno. Alguns modelos recusam certos termos nas diretrizes da classificação de um jogo, em um preset ou em um card de personagem. Tente o seguinte, nesta ordem:
+Uma notificação mostra **The model declined this request** quando o modelo se recusa a escrever o turno. Alguns modelos recusam o pedido por causa de certos termos nas diretrizes da classificação de um jogo, em um preset ou em um card de personagem. Tente o seguinte, nesta ordem:
 
 1. Tente o turno de novo. Algumas recusas acontecem uma vez só.
 2. Se você editou as diretrizes da classificação, abra **Chat Settings → Prompt Preset** e redefina **Rating guidelines** para o texto embutido.

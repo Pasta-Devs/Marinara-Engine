@@ -1,6 +1,6 @@
 # Repositorios de agentes y extensiones externas
 
-Marinara instala sus agentes oficiales desde un catálogo de confianza. Esta guía cubre las otras fuentes: archivos de agentes de otras personas, repositorios de GitHub de agentes y conjuntos de reglas de Game Mode, y extensiones de terceros. Cada una está bloqueada hasta que la habilitas a propósito, porque ejecuta prompts (las instrucciones enviadas a la IA) o código que nadie ha revisado.
+Marinara instala sus agentes oficiales desde un catálogo de confianza. Esta guía cubre las otras fuentes: archivos de agentes de otras personas, repositorios de GitHub de agentes y conjuntos de reglas de Game Mode, y extensiones de terceros. Todas están desactivadas hasta que las permites, porque ejecutan prompts (las instrucciones enviadas a la IA) o código que nadie ha revisado.
 
 <a id="how-installed-agent-packages-are-kept"></a>
 
@@ -8,7 +8,7 @@ Marinara instala sus agentes oficiales desde un catálogo de confianza. Esta gu�
 
 Instala los agentes oficiales opcionales en la app: **Agents → Agent Organizer** (Agentes → Organizador de agentes). Marinara elige el catálogo [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) que corresponde a su versión principal.
 
-- **Actualizaciones:** Marinara pregunta antes de descargar una versión nueva de un paquete instalado. **Not now** (Ahora no) conserva la versión actual y deja **Update** (Actualizar) en Agent Organizer. Una instalación nueva no tiene paquetes.
+- **Actualizaciones:** Marinara pregunta antes de descargar una versión nueva de un paquete instalado. **Not now** (Ahora no) conserva la versión actual, y puedes hacer clic en **Update** (Actualizar) más tarde en Agent Organizer. Una instalación nueva no tiene paquetes.
 - **Dónde están los paquetes:** `DATA_DIR/capability-packages`. Los volúmenes de Docker, las carpetas de datos personalizadas, las copias de seguridad y las actualizaciones normales los conservan. Esto se aplica a escritorio, Docker y Termux. iOS y otros navegadores usan los paquetes de su servidor anfitrión.
 - **Uso del disco:** Marinara conserva la versión actual y la anterior de cada paquete, y elimina las versiones más antiguas y las copias temporales de `DATA_DIR/capability-runtime-snapshots`. Los datos del paquete nunca se eliminan.
 - **Sin conexión:** Los paquetes instalados siguen funcionando con su versión cuando GitHub es inalcanzable, se rechaza una actualización o falla la verificación.
@@ -36,7 +36,7 @@ La sincronización es manual. Marinara nunca clona ni consulta repositorios en s
 
 ### Qué puede contener un repositorio
 
-Un repositorio publica agentes, conjuntos de reglas de Game Mode o ambos. En la raíz:
+Un repositorio puede contener agentes, conjuntos de reglas de Game Mode o ambos. En la raíz:
 
 - `agents.json` es una matriz en el formato de agentes descargables:
 
@@ -56,11 +56,11 @@ Un repositorio publica agentes, conjuntos de reglas de Game Mode o ambos. En la 
 
 - `rulesets` contiene un conjunto de reglas por archivo `.json`, hasta 32 archivos de 512 KB. Solo se leen los archivos directamente dentro de esa carpeta. La vista previa enumera el nombre, la versión y la cobertura de cada conjunto de reglas. El texto para el Game Master de un conjunto de reglas se envía al modelo en cada partida que lo usa, así que instala solo contenido de personas en las que confíes.
 
-Los conjuntos de reglas importados llevan el nombre de quien posee el repositorio, como `alice/my-5e`, así que nunca usan un nombre oficial. Se conservan todas las versiones, y una partida usa la versión exacta con la que empezó. Si llega la misma versión con un contenido distinto, Marinara conserva la instalada y te indica que pidas a quien la creó que aumente el número de versión. Un archivo que Marinara no puede leer se muestra en la lista con el motivo y se omite.
+Los conjuntos de reglas importados llevan el nombre de quien posee el repositorio, como `alice/my-5e`, así que nunca usan un nombre oficial. Se conservan todas las versiones, y una partida sigue usando la versión exacta con la que empezó. Si llega la misma versión con un contenido distinto, Marinara conserva la instalada y te indica que pidas a quien la creó que aumente el número de versión. Un archivo que Marinara no puede leer se muestra en la lista con el motivo y se omite.
 
 ### Qué cambia una sincronización
 
-Al sincronizar, los valores remotos de prompts, ajustes y herramientas reemplazan los valores administrados por el repositorio que se muestran en la vista previa. Tus elecciones de cuenta e ilustraciones se mantienen locales. Si un agente desaparece de la fuente, permanece como un agente local normal y solo pierde su vínculo con el repositorio. Eliminar una fuente funciona de la misma forma, y sus conjuntos de reglas siguen instalados.
+Al sincronizar, los valores remotos de prompts, ajustes y herramientas reemplazan los valores administrados por el repositorio que se muestran en la vista previa. Tus elecciones de cuenta e ilustraciones se mantienen locales. Si se elimina un agente del repositorio, tu copia permanece como un agente local normal y solo pierde su vínculo con el repositorio. Eliminar una fuente hace lo mismo con sus agentes, y sus conjuntos de reglas siguen instalados.
 
 ## Permitir que un agente lea su última salida
 

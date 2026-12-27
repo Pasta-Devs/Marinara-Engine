@@ -21,7 +21,7 @@ Le GM choisit un type pour chaque widget qu'il crée. Tu peux choisir les types 
 
 ## Vérifier les widgets avant le début de la partie
 
-Quand des widgets personnalisés existent, un bouton **Review Starting Widgets** (vérifier les widgets de départ) se trouve sous **Start Game** (démarrer la partie) sur l'écran de jeu. Un clic dessus ouvre la fenêtre **Review Starting Widgets** avant que tu commences. Elle liste chaque widget de départ pour que tu puisses les ajuster avant que la partie ne les fige.
+Quand des widgets personnalisés existent, un bouton **Vérifier les widgets de départ** se trouve sous **Lancer le jeu** sur l'écran de jeu. Un clic dessus ouvre la fenêtre **Vérifier les widgets de départ** avant que tu commences. Elle liste chaque widget de départ pour que tu puisses les ajuster avant le début de la partie.
 
 1. Appuie sur **Edit** (modifier) sur un widget pour changer ses valeurs de départ ou renommer les champs d'un **Stat Block**.
 2. Appuie sur **Remove** (supprimer) pour retirer un widget dont tu ne veux pas.

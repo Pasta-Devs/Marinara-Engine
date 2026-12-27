@@ -1,6 +1,6 @@
 # Thèmes CSS personnalisés (Theme Library)
 
-Un thème CSS personnalisé repeint l'ensemble de Marinara. Utilise la **Theme Library** (bibliothèque de thèmes) pour créer, importer, exporter et changer de thème. Ce guide liste aussi les variables et les classes CSS qu'un thème peut utiliser, et explique comment les thèmes cohabitent avec le CSS de fiche. Pour un changement rapide sans CSS, voir [Style des widgets de chat](appearance-settings.md#chat-widget-style).
+Un thème CSS personnalisé change l'apparence de toute l'application Marinara. Utilise la **Bibliothèque de thèmes** pour créer, importer, exporter et changer de thème. Ce guide liste aussi les variables et les classes CSS qu'un thème peut utiliser, et explique comment les thèmes cohabitent avec le CSS de fiche. Pour un changement rapide sans CSS, voir [Style des widgets de chat](appearance-settings.md#chat-widget-style).
 
 Avant de commencer : si tu ouvres Marinara depuis un autre appareil, comme un téléphone, le serveur a besoin d'un secret d'administration avant que tu puisses créer, modifier, importer ou supprimer des thèmes. Passer à un thème déjà installé ne demande aucun secret. Sur l'ordinateur qui fait tourner le serveur, aucun secret n'est nécessaire.
 
@@ -72,7 +72,7 @@ Si ça n'a pas marché : quand l'application a une drôle d'allure, vérifie à 
 
 <a id="carry-the-style-into-the-chat"></a>
 
-**Style des widgets du chat** modifie l'apparence des boutons, fenêtres et sections du chat sans CSS. Voir [Style des widgets de chat](appearance-settings.md#chat-widget-style) et [Appliquer le style au chat](appearance-settings.md#carry-the-style-into-the-chat).
+**Style des widgets du chat** modifie l'apparence des boutons, fenêtres et sections du chat sans CSS. Voir [Style des widgets de chat](appearance-settings.md#chat-widget-style) et [Utiliser le style des widgets dans le chat](appearance-settings.md#use-the-widget-style-in-the-chat).
 
 Un thème personnalisé peut toujours remplacer les styles. Les variables de fenêtres et de tiroirs dans [Styliser les fenêtres et tiroirs de chat](#styling-chat-windows-and-drawers) ont la priorité sur les couleurs du style. Utilise `--mari-window-font-family` pour la police des fenêtres, `--mari-drawer-radius` pour les coins des sections et `--mari-window-ornament: none` pour masquer l'ornement du titre. Pour retirer toute la décoration du style, choisis d'abord **Default**.
 
@@ -82,7 +82,7 @@ Un thème personnalisé peut toujours remplacer les styles. Les variables de fen
 
 Marinara propose deux façons d'ajouter du CSS personnalisé, et les deux peuvent être actives en même temps.
 
-- Un thème personnalisé repeint toute l'application. Il a le droit de redéfinir les variables fondamentales de Marinara, d'employer `!important` et d'employer `position: fixed`.
+- Un thème personnalisé change l'apparence de toute l'application. Il a le droit de redéfinir les variables fondamentales de Marinara, d'employer `!important` et d'employer `position: fixed`.
 - Le CSS de fiche est intégré dans une fiche de personnage ou de persona et s'active chat par chat. Il est nettoyé plus sévèrement : il ne peut pas redéfinir les variables fondamentales, `!important` est retiré, et `position: fixed` devient `position: absolute`. Il met en forme les messages du chat, pas l'application entière. Voir le [Guide du CSS de fiche](card-css-theming.md).
 
 ## Limites de taille et de nom
@@ -114,21 +114,21 @@ L'éditeur de thème contient une section dépliable **CSS Variable Reference** 
 
 Un thème peut définir n'importe quelle variable CSS utilisée par Marinara, pas seulement celles-ci. Certains effets ont leurs propres variables. Par exemple, `--marinara-theme-accent-pulse: enabled` demande l'animation de pulsation de l'accentuation.
 
-## Quelle variable peint quelle surface
+## Quelle variable colore quelle partie de l'application
 
-Certaines variables peignent plus que ne le laisse penser leur nom dans le tableau, et dans Settings deux d'entre elles sont remplacées par une autre. Si un changement semble ne rien faire, cherche la surface ici.
+Certaines variables colorent plus de parties de l'application que ne le laisse penser leur nom dans le tableau, et dans Paramètres deux d'entre elles prennent la valeur d'une troisième. Si un changement semble ne rien faire, cherche la partie de l'application concernée ici.
 
-| Surface | Peinte par |
+| Partie de l'application | Colorée par |
 | --- | --- |
 | La barre latérale, et un panneau ouvert à côté d'elle ou flottant dans sa propre fenêtre (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | Les pages d'éditeur (éditeurs de personnage, de persona, de preset, de lorebook, de connexion et d'agent) | `--sidebar` en Dark avec le style visuel **Default (Marinara)**, sinon `--background` |
 | Les cartes, les boîtes à l'intérieur des éditeurs, et les panneaux et boutons des contrôles du chat | `--card` |
 | Les menus : menus contextuels, listes et sélecteurs, menus de la zone de saisie du chat et de Professor Mari, fenêtres contextuelles, infobulles et bulles d'aide | `--mari-menu-bg`. Sans valeur, elle se rabat sur `--mari-window-bg`, puis sur `--card` (voir [Habiller les menus](#styling-menus)) |
 | Les boutons pour répondre à un appel entrant ou le refuser, et quelques autres petits boutons posés par-dessus autre chose | `--popover` |
-| Chat Settings et les autres fenêtres du chat | `--mari-window-bg`. Sans valeur, elle se rabat sur la couleur propre au style des widgets du chat (les styles **Prof. Mari** et **Dottore** en définissent une), puis sur `--card`. Avec ces styles, `--card` seule ne repeint pas les fenêtres ; définis `--mari-window-bg` (voir [Habiller les fenêtres et tiroirs du chat](#styling-chat-windows-and-drawers)) |
+| Réglages du chat et les autres fenêtres du chat | `--mari-window-bg`. Sans valeur, elle se rabat sur la couleur propre au style des widgets du chat (les styles **Prof. Mari** et **Dottore** en définissent une), puis sur `--card`. Avec ces styles, `--card` seule ne change pas la couleur des fenêtres ; définis `--mari-window-bg` (voir [Habiller les fenêtres et tiroirs du chat](#styling-chat-windows-and-drawers)) |
 | La page derrière tout | `--background` |
 
-**Dans Settings**, `--background` et `--secondary` sont toutes deux réglées sur `--sidebar`, donc modifier `--background` n'y change rien. Les cartes de section de Settings sont dessinées à 55 % de cette couleur, si bien qu'un `--sidebar` translucide transparaît deux fois : avec une opacité de 0.65, les cartes tombent à environ 0.36.
+**Dans Paramètres**, `--background` et `--secondary` sont toutes deux réglées sur `--sidebar`, donc modifier `--background` n'y change rien. Les cartes de section de Paramètres sont dessinées à 55 % de l'opacité de cette couleur, si bien qu'un `--sidebar` translucide rend les cartes encore plus translucides : avec une opacité de 0,65, les cartes ont une opacité d'environ 0,36.
 
 **Pour un thème translucide (effet de verre)**, garde `--background` opaque et rends translucides les surfaces posées dessus. Un panneau qui flotte au-dessus d'autres contenus a besoin de plus d'opacité pour rester lisible qu'un panneau placé à côté. Quand des panneaux sont difficiles à lire, augmente d'abord l'opacité de `--sidebar`, puis celle de `--card`, puis celle des couleurs `--mari-window-*` :
 
@@ -261,10 +261,10 @@ Par exemple, ceci rend tous les menus plus transparents que les fenêtres, avec 
 }
 ```
 
-Quand **Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation) est activé dans **Settings → Appearance**, un voile de l'accentuation recouvre l'arrière-plan de tes menus. Pour utiliser une autre couleur, définis `--mari-menu-tint` dans `:root`, par exemple `--mari-menu-tint: #7cc8ff;`. Elle accepte une seule couleur, pas un dégradé, et ne fait rien tant que l'interrupteur est désactivé. Ta couleur est utilisée telle que tu l'écris : vérifie donc que le texte gris dessus reste lisible.
+Quand **Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation) est activé dans **Paramètres → Apparence**, une couche translucide de la couleur d'accentuation recouvre l'arrière-plan de tes menus. Pour utiliser une autre couleur, définis `--mari-menu-tint` dans `:root`, par exemple `--mari-menu-tint: #7cc8ff;`. Elle accepte une seule couleur, pas un dégradé, et ne fait rien tant que l'interrupteur est désactivé. Ta couleur est utilisée telle que tu l'écris : vérifie donc que le texte gris dessus reste lisible.
 
 - **Model for this chat** (modèle pour ce chat) reste opaque, pour qu'un arrière-plan de chat chargé ne transparaisse jamais derrière les noms de modèles. Quand **Use widget colors in chat** est activé, il suit `--mari-menu-bg` et `--mari-window-bg` comme les autres menus.
-- Quand **Use widget colors in chat** est activé, les menus du chat prennent les couleurs du style des widgets du chat si le thème ne définit aucune des deux variables. Les variables `--mari-chat-*` peignent les messages et les champs de saisie, pas les menus.
+- Quand **Appliquer les couleurs du preset** est activé, les menus du chat prennent les couleurs du style des widgets du chat si le thème ne définit aucune des deux variables. Les variables `--mari-chat-*` colorent les messages et les champs de saisie, pas les menus.
 - Là où les effets sont réduits, il n'y a pas de flou : un arrière-plan de menu translucide repose alors sur la couleur de page opaque.
 - La ligne sous le pointeur prend une légère teinte de la couleur de texte du menu, ce qui convient à tout arrière-plan de menu. `--accent` ne la modifie pas.
 - Un arrière-plan défini pour **Menus and pop-ups** (menus et fenêtres contextuelles) dans **UI Editor** (éditeur d'interface) remplace tout l'arrière-plan du menu, y compris celui des menus opaques évoqués plus haut et le voile d'accentuation. Une couleur translucide à cet endroit rend aussi **Model for this chat** translucide.
@@ -281,7 +281,7 @@ Sur ordinateur, Settings, Chats, Characters, Personas, Lorebooks, Presets, Conne
 | Sa barre de titre | `.mari-snap-float__header` |
 | L'emplacement de la fenêtre | `data-snap-float` sur `.mari-snap-float` : `"free"` quand elle est placée n'importe où, `"left"` ou `"right"` quand elle est ancrée au bord de l'écran, `"max"` quand elle remplit l'écran |
 
-L'arrière-plan de la fenêtre est `--sidebar` : un thème qui définit `--sidebar` la repeint donc déjà. Utilise les classes pour les bordures, les arrondis, les ombres ou un flou derrière la fenêtre. Les règles de ton thème remplacent les valeurs par défaut sans `!important` :
+L'arrière-plan de la fenêtre est `--sidebar` : un thème qui définit `--sidebar` change donc déjà son arrière-plan. Utilise les classes pour les bordures, les arrondis, les ombres ou un flou derrière la fenêtre. Les règles de ton thème remplacent les valeurs par défaut sans `!important` :
 
 ```css
 .mari-snap-float__panel {

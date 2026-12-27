@@ -42,7 +42,7 @@ Uma chamada ao modelo que falha mantém a memória válida anterior e mostra um 
 
 Se o histórico recuperado mudar uma cena coberta por uma correção manual, desative essa memória para manter o texto dela como referência, ou exclua-a, e depois prepare de novo. **Fix** (corrigir) pula essa cena e a coloca na lista, em vez de parar.
 
-Uma ramificação criada a partir de um chat preparado, por exemplo com **Branch from here** (ramificar a partir daqui), mantém o Advanced Memory. Uma ramificação criada dentro de uma cena reabre essa cena: o resumo antigo dela é descartado, e um novo é escrito quando ela termina. Um chat de Roleplay importado de um arquivo **JSONL** do Marinara com o chat inteiro também mantém o Advanced Memory. Os outros chats importados são preparados normalmente. Veja [Exportar e importar chats](../chats/export-import.md).
+Uma ramificação criada a partir de um chat preparado, por exemplo com **Branch from here** (ramificar a partir daqui), mantém o Advanced Memory. Se você criar uma ramificação dentro de uma cena, a ramificação reabre essa cena. O resumo antigo é removido, e um novo é escrito quando a cena termina. Um chat de Roleplay importado de um arquivo **JSONL** do Marinara com o chat inteiro também mantém o Advanced Memory. Os outros chats importados são preparados normalmente. Veja [Exportar e importar chats](../chats/export-import.md).
 
 Excluir mensagens em um chat de Roleplay atualiza o Advanced Memory do mesmo jeito, sem chamada ao modelo, quer as mensagens vão para a aba **Trash** (lixeira) ou não:
 
@@ -50,7 +50,7 @@ Excluir mensagens em um chat de Roleplay atualiza o Advanced Memory do mesmo jei
 - Excluir as últimas mensagens do chat dentro de uma cena encerrada reabre essa cena, mesmo que ela já tenha perdido mensagens em uma exclusão anterior. O resumo antigo dela é descartado, e um novo é escrito quando ela termina. Cenas anteriores mantêm os seus resumos.
 - Uma cena que perde parte das suas mensagens enquanto mensagens posteriores permanecem mantém o resumo e aparece como um problema de memória. Veja [Corrigir problemas de memória](#fixing-memory-problems).
 
-Restaurar mensagens da aba **Trash** não traz de volta as memórias que a exclusão removeu. Mensagens restauradas no fim do chat entram na cena em andamento e são processadas como mensagens novas. Uma mensagem restaurada antes no chat não é verificada de novo para mudança de cena. Memórias que uma cena manteve enquanto algumas das suas mensagens estavam excluídas podem voltar a contar assim que todas essas mensagens retornarem.
+Restaurar mensagens da aba **Trash** não traz de volta as memórias que a exclusão removeu. Mensagens restauradas no fim do chat entram na cena em andamento e são processadas como mensagens novas. Uma mensagem restaurada antes no chat não é verificada de novo para mudança de cena. Se uma cena manteve memórias enquanto algumas das suas mensagens estavam excluídas, essas memórias podem ser usadas de novo assim que todas essas mensagens forem restauradas.
 
 <a id="fixing-memory-problems"></a>
 
@@ -60,7 +60,7 @@ Quando algo na memória de um chat está quebrado, um pontinho fixo na sua cor d
 
 Pressione **Fix**, no aviso ou na lista, para consertar todas as cenas sinalizadas de uma só vez. Ele usa o **Helper model**. **Pause processing** (pausar o processamento) o interrompe e **Resume processing** (retomar o processamento) continua. Fix:
 
-- pergunta de novo ao auxiliar quem estava nas cenas marcadas com **Check who was there** (conferir quem estava lá). Se ele ainda não souber dizer, ninguém ganha acesso e a cena entra na lista para você;
+- pergunta de novo ao auxiliar quem estava nas cenas marcadas com **Check who was there** (conferir quem estava lá). Se ele ainda não souber dizer, nenhum personagem ganha acesso, e Fix lista a cena para você;
 - verifica quem estava nas cenas antigas salvas antes de existir a verificação de participantes;
 - escreve novos resumos para cenas cujas mensagens, mensagens ocultas, nomes de personagens ou resumos de apoio mudaram, e para cenas encerradas sem resumo. Resumos que você excluiu continuam excluídos;
 - retoma o trabalho de memória que parou com um erro.
@@ -73,7 +73,7 @@ Quando termina, Fix mostra "Advanced Memory fixed N scenes" e os números das ce
 
 Se alguma mudança de cena passou despercebida, por exemplo quando uma cena nunca terminou, use **Re-scan scenes** (reanalisar as cenas) em **Chat Settings → Memory Recall**.
 
-1. Informe o número da primeira e da última mensagem a verificar. Por padrão, o intervalo é o da cena em andamento.
+1. Informe o número da primeira e da última mensagem a verificar. Os campos começam preenchidos com os números das mensagens da cena em andamento.
 2. Pressione **Re-scan** (reanalisar).
 
 Advanced Memory volta a procurar as mudanças de cena nessas mensagens e resume as cenas que mudaram. Ele usa o modelo de decisão quando **Use Decision model** está ativado e, caso contrário, o modelo auxiliar. As cenas fora do intervalo mantêm os limites e os resumos. Se um resumo que você editou fosse mudar, a reanálise é interrompida e indica essa cena.
@@ -85,7 +85,7 @@ Advanced Memory volta a procurar as mudanças de cena nessas mensagens e resume 
 Um modelo de decisão é um modelo pequeno que responde a perguntas de sim ou não. Ele vem desativado por padrão e é salvo para cada chat de Roleplay.
 
 1. Ative **Use Decision model** no Advanced Memory.
-2. Escolha um modelo em **Memory Decision connection** (conexão de decisão para memória). Em **Built-in model** (modelo embutido), ele lista os mesmos modelos que o **Decision model** (modelo de decisão) global. Um modelo que ainda não pode responder aparece acinzentado com o motivo, e um modelo parado é iniciado quando recebe uma pergunta. Em **Connections**, ele lista as suas contas de decisão salvas. Veja [Modelos de decisão](../connections/decision-models.md).
+2. Escolha um modelo em **Memory Decision connection** (conexão de decisão para memória). Em **Built-in model** (modelo embutido), ele lista os mesmos modelos que o **Decision model** (modelo de decisão) global. Um modelo que ainda não pode responder aparece acinzentado com o motivo, e um modelo parado é iniciado quando necessário. Em **Connections**, ele lista as suas contas de decisão salvas. Veja [Modelos de decisão](../connections/decision-models.md).
 
 Essa escolha é independente do padrão global de decisão.
 
@@ -104,7 +104,7 @@ Em um chat em grupo de Roleplay em que os personagens respondem um de cada vez, 
 Cada nova mensagem, sua ou de um personagem, fica oculta para os personagens que não estão na cena. Ela usa o mesmo **Hide from AI** (ocultar da IA) por personagem do botão da própria mensagem, então o marcador de olho riscado mostra quem não pode vê-la. A sua mensagem é decidida assim que você a envia. As mensagens anteriores são decididas antes de o próximo personagem responder.
 
 - O **Narrator** (narrador) escolhido aqui e o **Narrator character** (personagem narrador) escolhido nas configurações de comandos de Roleplay veem todas as mensagens. O autor de uma mensagem sempre vê a própria mensagem. O destinatário de um sussurro que não está na cena ainda recebe o sussurro.
-- Com **Use Decision model** ativado, pergunta-se a esse modelo, para cada personagem, se ele claramente não pode ver nem ouvir a mensagem. Um personagem que a história nunca coloca na cena conta como estando em outro lugar. Caso contrário, quem decide é o **Helper model**. Uma mensagem só é ocultada quando o modelo tem certeza.
+- Com **Use Decision model** ativado, pergunta-se a esse modelo, para cada personagem, se ele claramente não pode ver nem ouvir a mensagem. Um personagem que nunca aparece na cena é tratado como estando em outro lugar. Caso contrário, quem decide é o **Helper model**. Uma mensagem só é ocultada quando o modelo tem certeza.
 - O modelo lê as mensagens da cena atual até o momento e pelo menos as últimas mensagens anteriores a ela. Ele também recebe uma lista dos personagens que falaram desde o início da cena. Essa lista é só uma dica: um personagem que ouve em silêncio continua contando como presente.
 - Se você mesmo mudar o **Hide from AI** de uma mensagem, ou usar `/hide` ou `/unhide`, a sua escolha permanece e Advanced Memory nunca mais altera essa mensagem.
 - Cada mensagem é decidida uma única vez. Se o modelo falhar ou esgotar o tempo limite, nada é ocultado e o erro vai para o log do servidor.
@@ -115,7 +115,7 @@ Com Advanced Memory ativado, uma nova resposta de personagem pode mudar de cena 
 - O autor continua vendo todas as partes. Se ele não deve ver uma parte, oculte-a dele você mesmo.
 - A linha de quebra fica no topo da parte que vem depois dela. Uma quebra dentro de um bloco de código ou de um bloco HTML, como `<details>`, não conta.
 - O raciocínio da resposta aparece na primeira parte. Ele não é enviado de volta ao modelo, mesmo com **Exclude Past Reasoning** (excluir o raciocínio anterior) desativado.
-- As informações da mensagem, os trackers e os resultados dos agentes ficam com a última parte.
+- As informações da mensagem, os trackers e os resultados dos agentes são anexados à última parte.
 - Agentes de reescrita, como o Prose Guardian, reescrevem cada parte separadamente. Com **Hold Message Until Rewrite** (segurar a mensagem até a reescrita) ativado, cada parte espera a própria reescrita. Se uma reescrita falhar, essa parte fica como foi escrita.
 - A leitura automática em voz alta lê todas as partes, em ordem.
 - Dar swipe ou regenerar uma parte gera uma nova versão só daquela mensagem. Em uma parte anterior, a nova versão mantém o texto antes da primeira quebra.
@@ -125,20 +125,20 @@ Com Advanced Memory ativado, uma nova resposta de personagem pode mudar de cena 
 
 Ative **Character recollections** para dar a cada personagem a própria memória de uma cena. A opção vem desativada por padrão.
 
-- Cada personagem que estava em uma cena encerrada ganha uma memória curta, com cerca de 50 a 100 palavras, em primeira pessoa e com a voz dele. O card de personagem dele decide o que ele percebe. O **Narrator**, a sua persona e os personagens que estavam em outro lugar não ganham nenhuma.
-- O modelo só pode usar o que cada personagem poderia saber. Uma recordação que copia quatro palavras seguidas de algo que o personagem dela não poderia saber fica de fora. Um fato recontado com outras palavras só é protegido pelas instruções.
+- Cada personagem que estava em uma cena encerrada ganha uma memória curta, com cerca de 50 a 100 palavras, em primeira pessoa e com a voz dele. O card de cada personagem determina o que esse personagem percebe. O **Narrator**, a sua persona e os personagens que estavam em outro lugar não ganham nenhuma.
+- O modelo só pode usar o que cada personagem poderia saber. Uma recordação que copia quatro palavras seguidas de algo que o personagem dela não poderia saber fica de fora. Se o modelo reformular um fato desse tipo, só as instruções do prompt protegem contra isso.
 
 Como elas continuam corretas:
 
 - Uma recordação só vale enquanto o personagem dela puder ler exatamente o que podia quando ela foi escrita. Se depois uma mensagem da cena for ocultada dele ou mostrada a ele, uma recordação gerada é escrita de novo. Uma que você editou fica fora dos prompts até você conferi-la e salvá-la de novo.
-- As recordações de uma cena nova vêm da mesma requisição do resumo dela. Se um card de personagem for grande demais para isso, elas vêm depois, em requisições próprias. Um personagem cujo card ocupa mais da metade do espaço que o modelo auxiliar tem para a cena não ganha nenhuma.
+- As recordações de uma cena nova vêm da mesma requisição do resumo dela. Se um card de personagem for grande demais para isso, as recordações são solicitadas separadamente depois. Se um card de personagem ocupa mais da metade do espaço que o modelo auxiliar tem para a cena, esse personagem não ganha nenhuma recordação.
 - Ativar a opção em um chat com cenas já resumidas acrescenta recordações uma cena de cada vez, e o progresso aparece como **Writing character recollections** (escrevendo recordações dos personagens). Os resumos das cenas nunca mudam. **Resume** tenta de novo as cenas que falharam.
 - Se o modelo não escrever nada aproveitável, a cena guarda uma recordação vazia até que mude o resumo dela ou o texto que pode ser lido. Você pode escrever uma em **Access memories for this chat**.
 
 Onde elas aparecem e quanto custam:
 
 - As recordações só aparecem com cenas recuperadas, abaixo do resumo da cena e antes do trecho dela, uma linha por personagem. Em um chat em grupo em que os personagens respondem um de cada vez, cada personagem vê apenas a própria. Em uma resposta mesclada, aparece a recordação de cada personagem presente que se lembra da cena, com o nome dele.
-- Elas entram na conta de **Summary and recall budget**. Primeiro vêm os resumos, depois as recordações e, por fim, os trechos. Os trechos diminuem primeiro, depois recordações inteiras ficam de fora. Uma recordação nunca é encurtada.
+- Elas entram na conta de **Summary and recall budget**. Primeiro vêm os resumos, depois as recordações e, por fim, os trechos. Quando o espaço acaba, os trechos são encurtados primeiro, depois recordações inteiras ficam de fora. Uma recordação nunca é encurtada.
 - As recordações nunca vão para os **Chat Summaries** e nunca decidem quais cenas são recuperadas.
 - Depois que o resumo de uma cena muda, as recordações geradas dela são escritas de novo, para até três cenas depois de cada resposta, começando pelas mais recentes. **Prepare existing history**, **Re-scan scenes** e **Resume** refazem todas.
 
@@ -151,11 +151,11 @@ Editar e desativar:
 
 ## No Game Mode
 
-Os chats de Game Mode ativam o Advanced Memory Recall em **Chat Settings → Memory Recall**, da mesma forma. Sem ele, uma sessão de Game envia todo o histórico a cada turno até o limite de contexto, então uma sessão longa custa muito mais tokens de entrada por turno. Com ele, o prompt fica abaixo de **Maximum allowed context before compression**. A cena atual vai como mensagens do histórico atual, e as cenas anteriores vão como recapitulações e os momentos que a recuperação escolhe.
+Os chats de Game Mode ativam o Advanced Memory Recall em **Chat Settings → Memory Recall**, da mesma forma. Sem ele, uma sessão de Game envia todo o histórico a cada turno até o limite de contexto, então uma sessão longa custa muito mais tokens de entrada por turno. Com ele, o prompt fica abaixo de **Maximum allowed context before compression**. A cena atual é enviada como mensagens do histórico atual, e as cenas anteriores são enviadas como recapitulações e os momentos que a recuperação escolhe.
 
 - **O Game Master lê todas as memórias.** Não há escolha de Narrator, intervalos de conhecimento, visibilidade automática de mensagens nem recordações dos personagens.
 - **Posição.** As recapitulações e as cenas recuperadas entram depois do histórico, logo antes das instruções de turno do GM. As instruções e o histórico que vêm antes ficam iguais de um turno para o outro, então uma conexão com cache de prompt pode reutilizá-los. Quando uma cena termina, uma requisição não aproveita o cache.
-- **Fonte.** As recapitulações seguem a história como você a vê: as suas edições de segmentos são aplicadas e as tags de comando do GM ficam de fora.
+- **Fonte.** As recapitulações se baseiam na história como você a vê: as suas edições de segmentos são aplicadas e as tags de comando do GM ficam de fora.
 - **Sessões.** Uma sessão nova mantém as suas configurações, mas começa o próprio arquivo. O GM continua recebendo as recapitulações das sessões anteriores.
 - **Modelo de decisão.** Opcional e desativado por padrão. Veja [Modelo de decisão opcional](#optional-decision-model). Ele acrescenta pequenas requisições a cada turno.
 - **Custo.** O modelo auxiliar escreve uma recapitulação por cena e verifica se a cena mudou a cada poucos turnos. Essas requisições são pequenas em comparação com reenviar uma sessão longa.
@@ -178,12 +178,12 @@ Detalhes de que a maioria dos leitores não precisa. As configurações acima fu
 ### Como as cenas são detectadas e resumidas
 
 - A detecção de cenas roda depois que a resposta principal de Roleplay é salva. Quando chega o número de mensagens novas do intervalo, o verificador recebe todas as mensagens desde a última verificação (até o dobro do intervalo), a mensagem em que a última verificação terminou, as instruções de cena e o formato de saída. Ele retorna a mensagem exata que encerra cada cena, ou nenhuma quando a cena continua. Contam as mensagens de personas e de personagens.
-- Com o modo de decisão desativado, uma verificação programada compartilha uma chamada elegível de tracker de pós-processamento quando a visibilidade e o orçamento de contexto permitem. Caso contrário, o auxiliar faz uma chamada própria. Transições incertas deixam a cena aberta.
+- Com o modo de decisão desativado, quando chega a hora de verificar uma cena, a verificação é incluída em uma chamada elegível de tracker de pós-processamento se a visibilidade e o orçamento de contexto permitirem. Caso contrário, o auxiliar faz uma chamada própria. Transições incertas deixam a cena aberta.
 - Só um final detectado dispara a preparação, em segundo plano, do resumo e do índice de mensagens daquela cena. **Chat Settings → Agent activity** (Configurações do chat → Atividade dos agentes) mostra o progresso como **Advanced Recall** (recuperação avançada), mesmo com os agentes comuns desativados.
 - Cada requisição de resumo de cena leva as instruções de resumo, as mensagens elegíveis da cena, as correções por intervalo aplicáveis e o formato de saída JSON. Cenas grandes demais para uma requisição são processadas em lotes salvos e depois combinadas. As recapitulações usam o prompt escolhido em **Summaries**, inclusive o padrão. Cada requisição de recapitulação também pede uma recapitulação histórica, sem seção de situação atual.
 - A detecção inicial no histórico pode usar o modelo principal ou o auxiliar. Os resumos sempre usam o auxiliar.
-- Cada resumo também registra quem participou. Um nome de participante diferente do card, como "Kaito" para **Kaito Nakamura**, conta quando corresponde a exatamente um personagem e não é o nome da sua persona. Nomes compartilhados, descrições como "Kaito's sister" e nomes com observações como "(mentioned)" não dão acesso. Quando o auxiliar não diz quem participou, a cena vai para todos os personagens e, em um chat em grupo, é marcada com **Check who was there**. Uma cena que lista só você continua restrita ao narrador. Cenas salvas antes de existir a verificação de participantes continuam restritas ao narrador até que **Fix** ou **Prepare existing history** as verifiquem. Cada resposta que encerra uma cena também verifica até três.
-- Em um chat em grupo antigo em que os personagens respondem um de cada vez, confirme uma vez os intervalos de conhecimento que faltam. A primeira fala de um personagem não prova que ele sabia de tudo o que aconteceu antes. Escolha um personagem real como **Narrator** apenas se ele precisar ignorar os limites de participação. O **Hide from AI** global só remove um turno da transcrição atual. Advanced Memory continua analisando, resumindo e indexando esse turno. Os marcadores de início recortam a transcrição atual.
+- Cada resumo também registra quem participou. Um nome de participante diferente do card, como "Kaito" para **Kaito Nakamura**, é aceito quando corresponde a exatamente um personagem e não é o nome da sua persona. Nomes compartilhados, descrições como "Kaito's sister" e nomes com observações como "(mentioned)" não dão acesso. Quando o auxiliar não diz quem participou, a cena vai para todos os personagens e, em um chat em grupo, é marcada com **Check who was there**. Uma cena que lista só você continua restrita ao narrador. Cenas salvas antes de existir a verificação de participantes continuam restritas ao narrador até que **Fix** ou **Prepare existing history** as verifiquem. Cada resposta que encerra uma cena também verifica até três.
+- Em um chat em grupo antigo em que os personagens respondem um de cada vez, confirme uma vez os intervalos de conhecimento que faltam. A primeira fala de um personagem não prova que ele sabia de tudo o que aconteceu antes. Escolha um personagem real como **Narrator** apenas se ele precisar ignorar os limites de participação. O **Hide from AI** global só remove um turno da transcrição atual. Advanced Memory continua analisando, resumindo e indexando esse turno. Os marcadores de início também encurtam a transcrição atual.
 
 ### A janela atual e o orçamento
 
@@ -226,14 +226,14 @@ Para manter uma cena fora da recuperação, desative o registro de memória dela
 
 ### Como funciona a recuperação por decisão
 
-- A recuperação normal primeiro pré-seleciona até 24 recapitulações de cena, ou o valor de **Maximum recalled scenes**, se for maior. A pré-seleção combina a correspondência de texto e os embeddings. Os embeddings comparam cada cena com até seis das suas mensagens desde a última vez que o personagem que responde falou. A primeira resposta usa a sua mensagem mais recente. Até que quase todas as cenas tenham embeddings, a pré-seleção usa a classificação da recuperação normal. A cena logo depois de cada uma das três melhores também ganha uma vaga.
-- Cada recapitulação que o modelo avalia começa com uma linha: o intervalo de mensagens, a data na história e quem falou. O modelo escolhe as cenas relevantes e depois avalia até 12 das mensagens originais de melhor correspondência de cada cena escolhida, para escolher o trecho dela. A melhor escolha fica no centro, e as outras estendem o trecho até **Maximum messages per excerpt** (máximo de mensagens por trecho).
+- A recuperação normal primeiro pré-seleciona até 24 recapitulações de cena, ou o valor de **Maximum recalled scenes**, se for maior. A pré-seleção combina a correspondência de texto e os embeddings. Os embeddings comparam cada cena com até seis das suas mensagens desde a última vez que o personagem que responde falou. A primeira resposta usa a sua mensagem mais recente. Até que quase todas as cenas tenham embeddings, a pré-seleção usa a classificação da recuperação normal. A cena logo depois de cada uma das três melhores também é acrescentada à pré-seleção.
+- Cada recapitulação que o modelo avalia começa com uma linha: o intervalo de mensagens, a data na história e quem falou. O modelo escolhe as cenas relevantes e depois avalia até 12 das mensagens originais de melhor correspondência de cada cena escolhida, para escolher o trecho dela. O trecho fica centrado na melhor correspondência, e as outras correspondências o estendem até **Maximum messages per excerpt** (máximo de mensagens por trecho).
 - A cada nova mensagem, o modelo também verifica se a história passa para outro lugar ou outro momento, muda para personagens que estão em outro lugar ou vem depois de uma linha de quebra de cena. Ele vê as três mensagens anteriores e quem as escreveu. Limites incertos deixam a cena aberta. Uma decisão válida pode não selecionar nada.
-- Limites de tempo: cada etapa recebe mais ou menos o que o modelo precisa por pergunta, vezes o número de perguntas, mais a metade disso, no mínimo 10 e no máximo 25 segundos. As duas etapas juntas recebem no máximo 40 segundos por resposta. Quando um modelo não consegue responder a todas as perguntas, ele avalia menos, começando pelas melhores correspondências. As requisições são curtas, então as respostas que chegam a tempo continuam valendo. Enquanto isso, a resposta mostra o texto provisório de sempre, **Thinking…** (pensando).
+- Limites de tempo: cada etapa recebe mais ou menos o que o modelo precisa por pergunta, vezes o número de perguntas, mais a metade disso, no mínimo 10 e no máximo 25 segundos. As duas etapas juntas recebem no máximo 40 segundos por resposta. Se um modelo não consegue responder a todas as perguntas dentro do limite, ele avalia menos cenas, começando pelas melhores correspondências. Cada requisição é curta, então as respostas que chegam antes do tempo limite ainda são usadas. Enquanto isso, a resposta mostra o texto provisório de sempre, **Thinking…** (pensando).
 - Quando uma requisição falha, esgota o tempo limite ou é grande demais, só essas memórias recorrem à recuperação normal, depois das cenas que o modelo escolheu, e o recibo informa isso. Uma conexão ausente ou uma etapa sem nenhuma resposta recorre por completo à classificação da pré-seleção e à correspondência de texto. Decisões de cena indisponíveis recorrem à verificação de cena padrão.
 - Os embeddings também são criados neste modo. Uma cena recém-resumida os recebe na hora. As cenas mais antigas e as criadas com outro modelo de embeddings os recebem depois das respostas, algumas de cada vez. **Reindex** cria todos de uma vez.
 - **Peek Prompt → Decision diagnostics → Advanced Memory activity** (Peek Prompt → diagnóstico de decisões → atividade do Advanced Memory) mostra os resultados salvos da última recuperação e da última verificação de cena: modelo, tempo, pontuações, memórias ou inícios de cena selecionados, estado do mecanismo alternativo e o motivo de uma cena não ter trecho. Ele guarda até 128 resultados. Eles representam atividade passada, não previsões. Abrir o painel não executa as decisões de novo. Os swipes compatíveis reutilizam as seleções salvas. Uma continuação escolhe as memórias de novo.
-- As contas de decisão hospedadas recebem lotes limitados pelo orçamento de contexto delas. Os modelos Open-Jev gerenciados usam o tempo medido por pergunta, e uma conta de decisão responde às perguntas de uma requisição todas juntas, então conta cada requisição uma vez só.
+- As contas de decisão hospedadas recebem lotes limitados pelo orçamento de contexto delas. Os modelos Open-Jev gerenciados usam o tempo medido por pergunta, e uma conta de decisão responde às perguntas de uma requisição todas juntas, então o tempo é contado uma vez por requisição.
 
 <a id="preset-placement"></a>
 
@@ -253,7 +253,7 @@ Cada um segue o formato **XML**, **Markdown** ou **None** do preset. Componentes
 
 A recuperação é seletiva, e os resumos podem perder nuances. Guarde as correções importantes na transcrição de origem ou no editor de resumos. Se os embeddings falharem, a recuperação limitada por texto e a continuidade válida continuam disponíveis. O arquivo nunca é inserido inteiro. Se as instruções ou um anexo não couberem no teto, reduza-os ou aumente o teto. Se a reserva de resposta não couber no contexto total do modelo, reduza o tamanho da saída ou escolha um modelo com contexto maior. Advanced Memory para em vez de excluir instruções silenciosamente.
 
-O modo avançado assume a recuperação enquanto está ativado, então o Standard Recall não insere uma segunda cópia. Ele também substitui, nesse chat, a programação normal de resumos automáticos de Roleplay. Desativá-lo restaura as configurações normais. Lorebooks existentes e agentes baixáveis mantêm as próprias regras de escopo.
+Enquanto o modo avançado está ativado, ele cuida de toda a recuperação, então o Standard Recall não insere uma segunda cópia. Ele também substitui, nesse chat, a programação normal de resumos automáticos de Roleplay. Desativá-lo restaura as configurações normais. Lorebooks existentes e agentes baixáveis mantêm as próprias regras de escopo.
 
 ## Guias relacionados
 

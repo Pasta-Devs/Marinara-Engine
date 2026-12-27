@@ -126,7 +126,7 @@ Własny typ agenta wstawia jego ostatni wynik tylko wtedy, gdy w sekcji **Contex
 
 Makro `{{outlet::name}}` wstawia treść z tych wpisów lorebooka, które mają pole **Position** ustawione na **Outlet**, a w polu **Outlet name** dokładnie wartość `name`. Wielkość liter w nazwach outletów ma znaczenie. Przykładowo `{{outlet::character_rules}}` nie pasuje do outletu o nazwie `Character_Rules`.
 
-Wpisy outletu nadal aktywują się na zwykłych zasadach lorebooka. O tym, czy wpis jest aktywny przy danym generowaniu, decydują słowa kluczowe, tryb Constant, prawdopodobieństwo, filtry, czas, limity wpisów i limity tokenów. Aktywne wpisy o tej samej nazwie outletu łączą się w kolejności z pola **Order**, oddzielone znakami nowej linii. Trafiają wyłącznie w miejsce makra i nie są dodatkowo wstawiane na zwykłej pozycji lorebooka. Wyjątkiem jest czat Conversation: outlet, którego prompt nigdy nie używa, trafia do bloku lorebooka zamiast zostać pominięty.
+Wpisy outletu nadal aktywują się na zwykłych zasadach lorebooka. O tym, czy wpis jest aktywny przy danym generowaniu, decydują słowa kluczowe, tryb Constant, prawdopodobieństwo, filtry, czas, limity wpisów i limity tokenów. Aktywne wpisy o tej samej nazwie outletu łączą się w kolejności z pola **Order**, oddzielone znakami nowej linii. Trafiają wyłącznie w miejsce makra i nie są dodatkowo wstawiane na zwykłej pozycji lorebooka. Wyjątkiem jest czat Conversation: jeśli jego prompt nigdy nie używa danego outletu, wpisy tego outletu trafiają do bloku lorebooka zamiast zostać pominięte.
 
 Makr outletów używa się w sekcjach promptu presetów oraz w prompcie czatu Conversation (prompt **Conversation Mode** z presetu albo własna edycja czatu). Czaty Game ich nie wypełniają. Makro działa nawet wtedy, gdy stoi przed znacznikiem lorebooka w presecie, a preset korzystający wyłącznie z wpisów outletu wcale nie potrzebuje takiego znacznika. Nieznany lub nieaktywny outlet daje pusty tekst. Wpis outletu nie rozwija kolejnego makra outletu, więc zagnieżdżone outlety nie działają rekurencyjnie.
 
@@ -157,7 +157,7 @@ Używaj makra w sekcjach promptu, polach kart postaci, treści wpisów lorebooka
 {{include::Shared lore::Rules of the arena}}
 ```
 
-Dołączany wpis nie musi się aktywować i może być wyłączony, więc możesz trzymać wpisy, które istnieją tylko po to, żeby je dołączać. Makra w dołączanym tekście działają jak zwykle, a sam tekst może też dołączać inne wpisy. Jeśli dołączenie prowadzi z powrotem do wpisu, wewnątrz którego już się znajduje, na przykład gdy wpis dołącza sam siebie, to takie dołączenie daje pusty tekst zamiast powtarzać się bez końca. Wpis lub lorebook, którego nie znaleziono, również daje pusty tekst.
+Dołączany wpis nie musi się aktywować i może być wyłączony, więc możesz trzymać wpisy, które istnieją tylko po to, żeby je dołączać. Makra w dołączanym tekście działają jak zwykle, a sam tekst może też dołączać inne wpisy. Jeśli dołączenie prowadzi z powrotem do wpisu, wewnątrz którego już się znajduje, na przykład gdy wpis dołącza sam siebie, to takie dołączenie daje pusty tekst zamiast powtarzać się bez końca. Dołączenie wpisu lub lorebooka, którego nie znaleziono, również jest zastępowane pustym tekstem.
 
 Nazwy i ID wpisuj zwykłym tekstem. Makra wewnątrz nich, takie jak `{{include::{{char}}}}`, nie są rozwijane.
 
@@ -227,7 +227,7 @@ Dzięki zmiennym jedna część promptu zapisuje wartość, a dalsza część mo
 
 | Makro | Działanie |
 | --- | --- |
-| `{{setvar::name::value}}` | Zapisuje wartość i nie zostawia nic w tekście. |
+| `{{setvar::name::value}}` | Zapisuje wartość i niczego nie wstawia. |
 | `{{getvar::name}}` | Odczytuje zapisaną wartość (pusty tekst, jeśli nigdy jej nie ustawiono). |
 | `{{addvar::name::value}}` | Dodaje liczby, jeśli obie wartości są liczbowe; w przeciwnym razie dopisuje nowy tekst. |
 | `{{addnumvar::name::value}}` | Rozszerzenie aplikacji Marinara Engine: zawsze dodaje liczbę do zapisanej wartości liczbowej. Brakujące lub nieprawidłowe liczby liczą się jako 0; dodawanie, które powoduje przepełnienie, jest ignorowane. |
@@ -308,7 +308,7 @@ Bloki warunkowe (`{{#if ...}}`) zachowują lub usuwają tekst na podstawie makr,
 
 Aby odwołać się do innej postaci, skopiuj ID jej karty i umieść je bezpośrednio w podwójnych nawiasach klamrowych, na przykład `{{V1StGXR8_Z5jdHi6B-myT}}`. Nie dodawaj dosłownych znaków `<` ani `>`. Marinara zastępuje makro imieniem postaci. W czatach Roleplay korzystających z presetu promptu dodaje też wskazaną kartę do promptu systemowego, w miejscu znacznika **ID Macro Cards** (karty wstawiane makrem identyfikatora), jeśli preset go ma. W pozostałych czatach makro zamienia się tylko w imię. Działa to w wiadomościach, polach promptu i sekcji **Author's Notes** (notatki autora), a w czatach Roleplay z presetem także w aktywowanych wpisach lorebooka.
 
-Aby wybrać, co daje makro, dodaj po ID kropkę i słowo:
+Aby wybrać, co wstawia makro, dodaj po ID kropkę i słowo:
 
 | Makro | Wynik | Dodana karta |
 | --- | --- | --- |
@@ -332,7 +332,7 @@ W grupie Individual odwołanie dodaje kartę tylko do tur, które je czytają. T
 | Wpis lorebooka ograniczony do wybranych postaci lub tagów postaci | Tury tych postaci |
 | Wiadomość w czacie | Tury tych postaci, które widzą tę wiadomość |
 
-Postać nie widzi wiadomości ukrytej przed nią ani wiadomości sprzed początku jej zakresu wiedzy. Każda tura dostaje jedną kopię karty bez względu na to, ile odwołań czyta.
+Postać nie widzi wiadomości ukrytej przed nią ani wiadomości sprzed początku jej zakresu wiedzy. Tura dostaje tylko jedną kopię karty, nawet jeśli odczytuje kilka odwołań do tej karty.
 
 Aby odwołać się do persony innej niż aktywna, dodaj `persona-` przed skopiowanym ID, na przykład `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara zamienia makro na nazwę persony i dodaje pola Description, Personality, Backstory, Appearance i Scenario jej karty do tego samego kontekstu ID Macro Cards. Po ID persony działają te same słowa: `.name` i słowo pola nie dodają karty, a `.all` dodaje też Example Dialogue, Creator, Version i About Me. W polu persony `{{user}}` staje się nazwą tej persony. Włączone lorebooki podpięte do tej persony zachowują swoje zwykłe reguły aktywacji.
 

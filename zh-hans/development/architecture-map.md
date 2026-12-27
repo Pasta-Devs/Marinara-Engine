@@ -27,7 +27,7 @@
 | `FEATURE-IMPORT` | SillyTavern 和 Marinara 的导入器与迁移辅助逻辑 | 导入路由与服务 |
 | `TEST` | 纳入版本管理的回归与浏览器冒烟覆盖，必要时再加临时验证测试 | `scripts/regressions`、`e2e`，以及用完即删的临时 `packages/server/src/**/__tests__/` 文件 |
 
-尽量让路径本身说明它属于哪个分区。`// Section: MODE-GAME` 这样的注释只在文件还待在混杂目录里时才有意义。
+尽量用文件路径表明代码属于哪个分区。`// Section: MODE-GAME` 这样的注释只在文件还待在混杂目录里时才有意义。
 
 ## 包边界
 
@@ -69,7 +69,7 @@ React 19 加 Vite PWA，目前有好几百个源文件。
 
 当前需要注意的交叉依赖：
 
-- `components/game` 会从 `components/chat` 导入天气效果、固定图片浮层、聊天工具栏和控制窗口等共享界面组件。图库位于 Chat Settings（`features/chat-settings/ChatGalleryPanel.tsx`）中，Game Mode 通过 `hooks/use-chat-gallery-actions.ts` 向图库提供内容。
+- `components/game` 会从 `components/chat` 导入天气效果、固定图片浮层、聊天工具栏和控制窗口等共享界面组件。图库位于 Chat Settings（`features/chat-settings/ChatGalleryPanel.tsx`）中，Game Mode 通过 `hooks/use-chat-gallery-actions.ts` 向图库传递图片。
 - `components/chat` 为了 roleplay 功能引入了 game state 和遭遇战状态。
 - `hooks/use-generate.ts` 同时碰了聊天状态、智能体状态、game state、game mode 状态、翻译状态和 UI 设置。
 - `lib/game-*` 系列辅助函数只服务于 Game Mode，却和全局辅助函数放在一起。
@@ -112,7 +112,12 @@ Fastify API、文件原生存储和服务商集成，目前有好几百个源文
 
 - 聊天与消息持久化：`packages/server/src/routes/chats.routes.ts`、`packages/server/src/services/storage/chats.storage.ts`，以及共享的聊天类型和 schema。
 - 角色与用户角色：角色路由、存储、schema，以及客户端的角色 hook 和编辑器。
-  - 聊天的玩家是任一库中的一张卡片 id(#10015)。用 `chatPlayerCardId(chat)` 读取，绝不要单独读取两个存储字段中的一个（从 Characters 里扮演的卡片用 `personaCharacterId`，用户角色用 `personaId`）：卡片移到另一个库后，id 仍留在原本归类时使用的字段里，由 `library` 表明当前如何读取。服务器用 `resolveChatUserIdentity` 解析它，客户端用 `findChatPlayerCard` 在卡片列表中查找它，世界书关联用 `lorebookLinkedToCards` 匹配。写入发送 `playerCardId`，服务器按卡片的库归类。包读取聊天记录上的 `player`（Capability API 1.844）。
+  - 聊天的玩家是任一库中的一张卡片 id(#10015)。用 `chatPlayerCardId(chat)` 读取，绝不要单独读取
+    两个存储字段中的一个（从 Characters 里扮演的卡片用 `personaCharacterId`，用户角色用 `personaId`）：
+    卡片移到另一个库后，id 仍留在原本存储它的字段里，由 `library` 表明它当前被视为
+    角色还是用户角色。服务器用 `resolveChatUserIdentity` 解析它，客户端用
+    `findChatPlayerCard` 在卡片列表中查找它，世界书关联用 `lorebookLinkedToCards` 匹配。写入发送 `playerCardId`，
+    服务器会将它存入与卡片所属库对应的字段。包读取聊天记录上的 `player`（Capability API 1.844）。
 - 连接与服务商：连接路由、存储、共享的服务商常量，以及 `services/llm`。
 - 提示词预设、世界书、正则脚本、自定义工具：共用的创作和提示词注入基础层。
 - 生成传输：`packages/client/src/hooks/use-generate.ts`、`packages/server/src/routes/generate.routes.ts`、`packages/server/src/services/generation/run-generation.ts` 和服务商注册表。
@@ -261,7 +266,7 @@ packages/shared/src/
   utils/
 ```
 
-过去那套扁平的 `types`、`schemas`、`constants` 布局已经不能概括全部了。`packages/shared/src/features/` 现在还装着智能体、函数调用、文件夹包、回合制游戏、规则集和战斗，以及世界生成器。共享包的第一轮清理仍然应该停留在类型层面、小步推进，不要搞大规模文件搬迁。
+这个包已经不再只有过去那几个扁平的 `types`、`schemas`、`constants` 文件夹。`packages/shared/src/features/` 现在还装着智能体、函数调用、文件夹包、回合制游戏、规则集和战斗，以及世界生成器。共享包的第一轮清理仍然应该停留在类型层面、小步推进，不要搞大规模文件搬迁。
 
 ## 迁移规则
 

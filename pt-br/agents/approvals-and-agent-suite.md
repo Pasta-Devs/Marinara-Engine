@@ -1,6 +1,6 @@
 # Aprovações de agentes e o Agent Suite
 
-Os agentes podem escrever no seu chat: entradas de lorebook, resumos e edições de card de personagem. Este guia mostra como revisar essas escritas antes que elas sejam salvas e como ler e corrigir o que os agentes salvaram, com o **Agent Suite** (conjunto de agentes).
+Os agentes podem escrever entradas de lorebook, resumos e edições de card de personagem. Este guia mostra como revisar essas escritas antes que elas sejam salvas e como ler e corrigir o que os agentes salvaram, com o **Agent Suite** (conjunto de agentes).
 
 ## Revise as escritas dos agentes antes de salvar
 
@@ -11,7 +11,7 @@ Por padrão, algumas escritas dos agentes são salvas sozinhas. **Review Agent O
 3. Em um chat de Roleplay, abra **Trackers Control** (controle dos trackers). No Game Mode, pule esta etapa.
 4. Ative **Review Agent Outputs**.
 
-Com a opção ativada, as atualizações de lorebook, as atualizações de resumo e as demais saídas revisáveis dos agentes de escrita esperam por você. Com ela desativada, as atualizações de lorebook e de resumo podem ser salvas automaticamente.
+Com a opção ativada, as atualizações de lorebook, as atualizações de resumo e as demais saídas revisáveis dos agentes de escrita esperam pela sua aprovação. Com ela desativada, as atualizações de lorebook e de resumo podem ser salvas automaticamente.
 
 As edições no card de personagem sempre pedem a sua aprovação antes, mesmo com **Review Agent Outputs** desativado. Essa verificação não pode ser desligada.
 
@@ -49,7 +49,7 @@ O **Agent Suite** mostra tudo o que os agentes deste chat salvaram: os dados dos
 
 O lado direito mostra blocos editáveis em até três grupos: **Stored Memory**, **Tracker Data** (só para agentes tracker) e **Recent Outputs** (só para agentes personalizados). Os agentes que não acompanham dados mostram apenas **Stored Memory**.
 
-Cada bloco é um editor de texto ou de JSON. Os blocos JSON mostram números de linha e avisam na hora quando o JSON é inválido. **Save** (salvar) fica desativado até o JSON poder ser lido. Para buscar em todos os dados do tracker ou editá-los como campos, clique em **Open in State Editor** no cabeçalho de **Tracker Data**. Veja [O State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Cada bloco é um editor de texto ou de JSON. Os blocos JSON mostram números de linha e avisam na hora quando o JSON é inválido. **Save** (salvar) fica desativado até o JSON ser válido. Para buscar em todos os dados do tracker ou editá-los como campos, clique em **Open in State Editor** no cabeçalho de **Tracker Data**. Veja [O State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 Depois de alterar um bloco, clique em **Save** para manter a alteração ou em **Reset** para voltar ao valor salvo.
 

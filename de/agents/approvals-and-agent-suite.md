@@ -1,6 +1,6 @@
 # Agent-Freigaben und die Agent Suite
 
-Agenten können in deinen Chat schreiben: Lorebook-Einträge, Zusammenfassungen und Änderungen an Charakterkarten. In dieser Anleitung erfährst du, wie du diese Schreibvorgänge prüfst, bevor sie gespeichert werden, und wie du mit der **Agent Suite** liest und korrigierst, was Agenten gespeichert haben.
+Agenten können Lorebook-Einträge, Zusammenfassungen und Änderungen an Charakterkarten schreiben. In dieser Anleitung erfährst du, wie du diese Schreibvorgänge prüfst, bevor sie gespeichert werden, und wie du mit der **Agent Suite** liest und korrigierst, was Agenten gespeichert haben.
 
 ## Agent-Schreibvorgänge vor dem Speichern prüfen
 
@@ -11,7 +11,7 @@ Standardmäßig werden manche Schreibvorgänge von Agenten von selbst gespeicher
 3. Öffne in einem Roleplay-Chat **Trackers Control** (Tracker-Steuerung). In einem Game-Chat überspringst du diesen Schritt.
 4. Schalte **Review Agent Outputs** an.
 
-Ist der Schalter an, warten Lorebook-Updates, Zusammenfassungs-Updates und andere prüfbare Ausgaben schreibender Agenten auf dich. Ist er aus, können Lorebook- und Zusammenfassungs-Updates automatisch gespeichert werden.
+Ist der Schalter an, warten Lorebook-Updates, Zusammenfassungs-Updates und andere prüfbare Ausgaben schreibender Agenten auf deine Freigabe. Ist er aus, können Lorebook- und Zusammenfassungs-Updates automatisch gespeichert werden.
 
 Änderungen an Charakterkarten fragen immer zuerst nach, selbst wenn **Review Agent Outputs** aus ist. Diese Abfrage lässt sich nicht abschalten.
 
@@ -37,7 +37,7 @@ Zu jeder vorgeschlagenen Änderung zeigt das Fenster das betroffene Kartenfeld, 
 - **Regenerate** lässt den Agenten noch einmal laufen und liefert neue Vorschläge.
 - **Reject** (ablehnen) verwirft sie, ohne die Karte zu ändern.
 
-Hat sich die Karte geändert, nachdem der Agent seinen Vorschlag geschrieben hat, wird die Änderung als veraltet markiert und abgedunkelt. Dann erscheint eine Schaltfläche **Override stale** mit der Anzahl. Nutze sie nur, wenn du diesen Text trotzdem willst. Marinara bittet dich um eine Bestätigung und hängt den veralteten Text dann an das Feld an, statt Text zu ersetzen, der nicht mehr passt.
+Hat sich die Karte geändert, nachdem der Agent seinen Vorschlag geschrieben hat, wird die Änderung als veraltet markiert und abgedunkelt. Dann erscheint eine Schaltfläche **Veraltete trotzdem übernehmen** mit der Anzahl. Nutze sie nur, wenn du diesen Text trotzdem willst. Marinara bittet dich um eine Bestätigung und hängt den veralteten Text dann an das Feld an, statt Text zu ersetzen, der nicht mehr passt.
 
 ## Gespeicherte Agentendaten ansehen und bearbeiten
 
@@ -49,7 +49,7 @@ Die **Agent Suite** zeigt alles, was die Agenten in diesem Chat gespeichert habe
 
 Rechts erscheinen bearbeitbare Blöcke in bis zu drei Gruppen: **Stored Memory** (gespeichertes Gedächtnis), **Tracker Data** (nur bei Tracker-Agenten) und **Recent Outputs** (nur bei eigenen Agenten). Agenten ohne Tracker-Daten zeigen nur **Stored Memory**.
 
-Jeder Block ist ein Text- oder JSON-Editor. JSON-Blöcke zeigen Zeilennummern und melden ungültiges JSON sofort. **Save** (Speichern) bleibt deaktiviert, bis sich das JSON parsen lässt. Um alle Tracker-Daten zu durchsuchen oder als Felder zu bearbeiten, klick in der Kopfzeile von **Tracker Data** auf **Open in State Editor**. Siehe [Der State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Jeder Block ist ein Text- oder JSON-Editor. JSON-Blöcke zeigen Zeilennummern und melden ungültiges JSON sofort. **Speichern** bleibt deaktiviert, bis das JSON gültig ist. Um alle Tracker-Daten zu durchsuchen oder als Felder zu bearbeiten, klick in der Kopfzeile von **Tracker-Daten** auf **Im State Editor öffnen**. Siehe [Der State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 Hast du einen Block geändert, klick auf **Save**, um die Änderung zu behalten, oder auf **Reset** (zurücksetzen), um zum gespeicherten Wert zurückzukehren.
 

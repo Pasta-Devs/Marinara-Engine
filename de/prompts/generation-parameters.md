@@ -118,7 +118,7 @@ Ein Wert bleibt im Feld sichtbar, auch wenn sein Send-Schalter aus ist. Gesendet
 
 ## Save as Connection Default
 
-Ganz unten in **Advanced Parameters** schreibt **Save as Connection Default** deine aktuellen Werte in das Konto. Neue Chats mit diesem Konto starten danach mit diesen Werten. Die Schaltfläche erscheint nur bei einem gespeicherten, normalen Konto. Beim Zufallspool und beim eingebauten Modell bleibt sie ausgeblendet.
+Ganz unten in **Erweiterte Parameter** speichert **Als Verbindungsstandard speichern** deine aktuellen Werte im Konto. Neue Chats mit diesem Konto starten danach mit diesen Werten. Die Schaltfläche erscheint nur bei einem gespeicherten, normalen Konto. Beim Zufallspool und beim eingebauten Modell bleibt sie ausgeblendet.
 
 **Reset to Defaults** (auf Standard zurücksetzen) verwirft jede Änderung dieses Chats und stellt seine geerbten Einstellungen wieder her. Geerbte Send-Schalter folgen dem gewählten Konto. Ein Send-Schalter, den du selbst geändert hast, bleibt bis zum Zurücksetzen eine Chat-Überschreibung.
 
@@ -131,7 +131,7 @@ Marinara löst jeden Parameter über diese Liste auf. Spätere Punkte überschre
 3. Die **Advanced Parameters** dieses Chats.
 4. Ausgabelimits. Game wendet das bekannte Ausgabelimit des Modells an, und **Max output tokens override** des Kontos begrenzt Anfragen in jedem Modus. Der verfügbare Kontext kann das Budget weiter verringern.
 
-Die Zeile **Effective** neben einem Parameter zeigt den Wert, der sich durchsetzt, und aus welcher Schicht er stammt, zum Beispiel **Effective: 16384 · this chat** oder **Effective: 4096 · output token cap**, wenn ein Limit des Kontos greift. Ein ausgeschalteter Send-Schalter erscheint als **not sent**. Dienste können trotzdem Parameter verlangen oder nicht unterstützte Werte anpassen. Custom Parameters und die Anpassung an den Kontext können die endgültige Anfrage verändern. Das Zurücksetzen der Chat-Parameter entfernt nur die Überschreibung dieses Chats (Punkt 3). Der Wert kommt dann aus den **Standard-Chatparameter** des Kontos, falls gesetzt, sonst aus dem Preset. Ausgabelimits (Punkt 4) gelten danach weiterhin.
+Die Zeile **Wirksam** neben einem Parameter zeigt den verwendeten Wert und die Ebene, aus der er stammt, zum Beispiel **Wirksam: 16384 · dieser Chat** oder **Wirksam: 4096 · Obergrenze für Ausgabe-Tokens**, wenn ein Limit des Kontos greift. Ein ausgeschalteter Send-Schalter erscheint als **nicht gesendet**. Dienste können trotzdem Parameter verlangen oder nicht unterstützte Werte anpassen. Custom Parameters und die Anpassung an den Kontext können die endgültige Anfrage verändern. Das Zurücksetzen der Chat-Parameter entfernt nur die Überschreibung dieses Chats (Punkt 3). Der Wert kommt dann aus den **Standard-Chatparameter** des Kontos, falls gesetzt, sonst aus dem Preset. Ausgabelimits (Punkt 4) gelten danach weiterhin.
 
 Kein Modus setzt eigene Werte obendrauf. Eine [Szene](../roleplay/scenes.md) folgt diesen Schichten wie jeder Roleplay-Chat. Game nutzt die gespeicherten Konto- und Chat-Parameter, ohne Sampling, Reasoning oder eine Mindestgröße für die Ausgabe zu erzwingen.
 
@@ -155,7 +155,7 @@ In Roleplay gelten **Reasoning Effort** des Chats und der zugehörige Send-Schal
 - **Nicht an Agenten gesendet:** Max Output Tokens, Stoppsequenzen, Prefills, Thinking Tags und andere Einstellungen für das Promptformat. Jeder Agent behält seinen eigenen Wert für **Max Output Tokens**.
 - **Temperature:** Ein Agent nutzt die Temperatur des Kontos oder 0,7, wenn keine gespeichert ist. Beholder nutzt immer 0, und der Prompt-Autor von Illustrator nutzt seinen eigenen Wert. Während einer Chat-Antwort übernehmen Agenten auf dem Konto des Chats die Temperatur und die Send-Schalter, die der Chat ermittelt hat. Wiederholungen nutzen die gespeicherten Werte des Kontos.
 - **Reasoning Effort:** Eine gewählte Stufe oder **Off** gilt für jeden Agenten auf diesem Konto, dessen Modell sie annimmt. **Use custom defaults for this model** (eigene Standardwerte für dieses Modell verwenden) lässt Reasoning Effort bei den meisten Konten auf **Maximum** beginnen, bei Codex auf **Default** (Standard). Die Agenten denken dann auf der höchsten Stufe nach, was langsamer ist und mehr kostet. Wähl eine niedrigere Stufe oder schalte den Send-Schalter aus, damit sie weniger nachdenken. Ist keine Stufe gespeichert, fordern Agenten, die in JSON antworten, ausgeschaltetes Denken an, und andere Agenten belassen den Standard des Modells. Bei Gemini 4 Argon und Carbon lässt sich das Denken nicht abschalten, deshalb senden ihre Agenten bei Google AI Studio und Vertex stattdessen **Medium** und die von Gemini 4 Hydrogen und Neon **High**.
-- **Platz zum Nachdenken:** Speichert das Konto einen Reasoning Effort, oder läuft der Agent auf Gemini 4 Argon, Carbon, Hydrogen oder Neon, gibt Marinara zusätzlich zu **Max Output Tokens** des Agenten Platz zum Nachdenken – innerhalb der Ausgabegrenze des Kontos, des Modelllimits und des freien Kontexts. Ein eigener Endpunkt bekommt diesen Platz auch dann, wenn er die Stufe nicht sendet.
+- **Zusätzlicher Platz zum Nachdenken:** Speichert das Konto einen Reasoning Effort, oder läuft der Agent auf Gemini 4 Argon, Carbon, Hydrogen oder Neon, gibt Marinara zusätzlich zu **Maximale Ausgabe-Tokens** des Agenten Platz zum Nachdenken – innerhalb der Ausgabegrenze des Kontos, des Modelllimits und des freien Kontexts. Ein eigener Endpunkt bekommt diesen Platz auch dann, wenn er die Stufe nicht sendet.
 
 Installierte Agentenpakete folgen denselben Kontowerten. Ein Wert, den das Konto speichert und sendet, ersetzt die Vorgabe des Pakets; alles, was nicht gesetzt ist, behält die eigene Einstellung des Pakets. Sind **Reasoning Effort** oder **Max Output Tokens** im Konto ausgeschaltet, werden sie nicht gesendet, auch wenn das Paket sie anfordert. Temperature und Verbosity sind anfangs ausgeschaltet, daher bleibt bei ihnen der eigene Wert des Pakets.
 
@@ -175,7 +175,7 @@ In einem Roleplay-Chat mit eingeschaltetem **Advanced Memory Recall** (erweitert
 
 ### Alte Nachrichten schrittweise entfernen
 
-**Alte Nachrichten schrittweise entfernen** ist standardmäßig aus. Ist die Option an, werden so viele alte Nachrichten auf einmal aus dem Prompt entfernt statt einer pro Antwort. Die Anzahl beginnt bei 10; möglich sind 2 bis 100.
+**Alte Nachrichten schrittweise entfernen** ist standardmäßig aus. Ist die Option an, entfernt Marinara alte Nachrichten in Gruppen dieser Größe aus dem Prompt statt einer Nachricht pro Antwort. Die Anzahl beginnt bei 10; möglich sind 2 bis 100.
 
 Ohne diese Option fällt in einem langen Chat bei jeder Antwort die älteste Nachricht weg, sobald eine Grenze erreicht ist. Der Anfang des Verlaufs ändert sich dann in jedem Zug, sodass das Prompt-Caching ihn nicht wiederverwenden kann. Bei einer Schrittgröße von 10 bleibt der Anfang etwa zehn neue Nachrichten lang gleich, dann fallen zehn auf einmal weg. Die meisten Antworten verwenden den zwischengespeicherten Verlauf erneut; etwa jede zehnte Antwort schreibt einen neuen Cache. Für den übrigen Prompt siehe [Abschnitte für Prompt-Caching anordnen](presets.md#order-sections-for-prompt-caching).
 
@@ -184,7 +184,7 @@ Das gilt überall, wo alte Nachrichten abgeschnitten werden:
 - **Kontextnachrichten begrenzen**.
 - Die Kontextgröße der Verbindung, wenn der Prompt zu lang ist.
 - **Max messages** im Chatverlauf des Presets.
-- Zusammengefasste Nachrichten, wenn **Zusammengefasste Nachrichten ausblenden** an ist. Hier bildet die Zusammenfassung selbst den Schritt: Die Nachrichten verlassen den Chatverlauf nur in dem Zug, in dem eine neue Zusammenfassung gespeichert wird und sich die vergangenen Ereignisse ohnehin ändern. Dazwischen bleibt der Anfang des Verlaufs gleich.
+- Zusammengefasste Nachrichten, wenn **Zusammengefasste Nachrichten ausblenden** an ist. Hier bildet die Zusammenfassung selbst den Schritt: Zusammengefasste Nachrichten werden nur in dem Zug aus dem Chatverlauf entfernt, in dem eine neue Zusammenfassung gespeichert wird. In diesem Zug ändern sich die vergangenen Ereignisse ohnehin. Zwischen den Zusammenfassungen bleibt der Anfang des Verlaufs gleich.
 
 Der Nachteil: Direkt nach einem Schritt sieht die KI bis zu so viele alte Nachrichten weniger, als eigentlich hineinpassen würden. Eine Schrittgröße über der Hälfte von **Kontextnachrichten begrenzen** wird auf die Hälfte des Limits begrenzt, damit nach einem Schritt nie nur wenige Nachrichten übrig bleiben. Advanced Memory Recall bemisst den Verlauf stattdessen nach Szenen; solange es an ist, wird diese Einstellung ausgeblendet.
 

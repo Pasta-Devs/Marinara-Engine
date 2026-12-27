@@ -10,7 +10,7 @@ Ejemplo: algunos modelos envuelven las acciones entre asteriscos.
 *She smiles* Hello there.
 ```
 
-Copia este patrón tal cual: `\*([^*]+)\*`. Reemplázalo por `$1`, y los asteriscos desaparecen mientras el texto de dentro se conserva:
+Copia este patrón tal cual: `\*([^*]+)\*`. Reemplázalo por `$1` para quitar los asteriscos y conservar el texto de dentro:
 
 ```text
 She smiles Hello there.
@@ -52,7 +52,7 @@ Para encontrar un script, escribe en **Search regexes** (Buscar regexes). Busca 
 2. Haz clic en el icono de carpeta de la fila de un script para abrir **Move to folder** (Mover a una carpeta).
 3. Elige la carpeta. Para sacar un script de una carpeta, selecciona **No folder (top level)** (Sin carpeta, nivel superior).
 
-Haz clic en su nombre para desplegarla o contraerla. Desactiva su interruptor para pausar sus scripts en todos los chats. El encabezado dice **Paused** (En pausa). Cada script conserva el estado guardado de su interruptor. Un script activado en una carpeta en pausa muestra un interruptor gris y la etiqueta **Paused by folder** (En pausa por la carpeta). Una carpeta dentro de una carpeta en pausa también queda en pausa. Al borrar la carpeta, sus scripts pasan a la carpeta que la contenía, o al nivel superior, y siguen el estado de sus propios interruptores. Las carpetas pueden contener carpetas: consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders).
+Haz clic en su nombre para desplegarla o contraerla. Desactiva su interruptor para pausar sus scripts en todos los chats. El encabezado dice **Paused** (En pausa). Cada script conserva el estado guardado de su interruptor. Un script activado en una carpeta en pausa muestra un interruptor gris y la etiqueta **Paused by folder** (En pausa por la carpeta). Una carpeta dentro de una carpeta en pausa también queda en pausa. Al borrar la carpeta, sus scripts pasan a la carpeta que la contenía, o al nivel superior, y siguen el estado de sus propios interruptores. Puedes poner carpetas dentro de otras carpetas: consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders).
 
 Las carpetas agrupan los scripts sin cambiar cuándo se ejecutan. Haz clic en **Execution order** (Orden de ejecución) para ver la lista completa en el orden en que se ejecutan. Arrastra un script por su asa para cambiar el orden. Si no hay carpetas, la lista ya muestra el orden de ejecución.
 
@@ -118,7 +118,7 @@ Pega un texto de ejemplo, y el resultado aparece bajo **Result:**. **Live Test**
 
 ### Apply To
 
-**Apply To** decide qué lado del chat vigila un script. Mantén al menos una opción seleccionada. Puedes elegir ambas.
+**Apply To** decide en qué lado del chat se ejecuta un script. Mantén al menos una opción seleccionada. Puedes elegir ambas.
 
 - **AI Output**: se ejecuta en las respuestas de la IA antes de que se muestren.
 - **User Input** (Entrada del usuario): se ejecuta en tus mensajes antes de que se envíen.

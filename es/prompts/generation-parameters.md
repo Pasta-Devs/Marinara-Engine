@@ -118,7 +118,7 @@ Un valor sigue mostrándose en la casilla cuando su interruptor de envío está 
 
 ## Save as Connection Default
 
-En la parte inferior de **Advanced Parameters**, **Save as Connection Default** escribe tus valores actuales en la cuenta. Los chats nuevos que usan esa cuenta parten entonces de ellos. Solo aparece para una cuenta normal y guardada. Está oculto para el grupo aleatorio y para el modelo integrado.
+En la parte inferior de **Advanced Parameters**, **Save as Connection Default** guarda tus valores actuales en la cuenta. Los chats nuevos que usan esa cuenta parten entonces de ellos. Solo aparece para una cuenta normal y guardada. Está oculto para el grupo aleatorio y para el modelo integrado.
 
 **Reset to Defaults** (Restablecer valores predeterminados) borra todos los cambios por chat y devuelve el chat a sus ajustes heredados. Los interruptores de envío heredados siguen la cuenta seleccionada. Un interruptor de envío que cambiaste tú sigue siendo una sustitución del chat hasta que lo restablezcas.
 
@@ -131,7 +131,7 @@ Marinara resuelve cada parámetro recorriendo esta lista. Los elementos posterio
 3. Los **Advanced Parameters** de este chat.
 4. Límites de salida. Game aplica el límite de salida conocido del modelo, y el **Max output tokens override** (Sustitución del máximo de tokens de salida) de la cuenta limita las solicitudes en todos los modos. El contexto disponible puede reducir aún más el presupuesto.
 
-La línea **Effective** junto a un parámetro muestra el valor que gana y de qué capa viene, por ejemplo **Effective: 16384 · this chat**, o **Effective: 4096 · output token cap** cuando se aplica un límite de la cuenta. Un interruptor de envío desactivado muestra **not sent**. Los proveedores todavía pueden exigir parámetros o ajustar valores no compatibles. Custom Parameters y el ajuste al contexto pueden cambiar la solicitud final. Restablecer los parámetros del chat solo quita la sustitución de este chat (elemento 3). El valor viene entonces de los **Default chat parameters** de la cuenta, si están configurados, o si no, del preset. Los límites de salida (elemento 4) se siguen aplicando después.
+La línea **Effective** junto a un parámetro muestra el valor que se usa y de qué capa viene, por ejemplo **Effective: 16384 · this chat**, o **Effective: 4096 · output token cap** cuando se aplica un límite de la cuenta. Un interruptor de envío desactivado muestra **not sent**. Los proveedores todavía pueden exigir parámetros o ajustar valores no compatibles. Custom Parameters y el ajuste al contexto pueden cambiar la solicitud final. Restablecer los parámetros del chat solo quita la sustitución de este chat (elemento 3). El valor viene entonces de los **Default chat parameters** de la cuenta, si están configurados, o si no, del preset. Los límites de salida (elemento 4) se siguen aplicando después.
 
 Ningún modo añade sus propios valores por encima. Una [escena](../roleplay/scenes.md) sigue estas capas como cualquier chat de Roleplay. Game usa los parámetros guardados de la cuenta y del chat sin forzar el muestreo, el razonamiento ni un tamaño mínimo de salida.
 
@@ -155,7 +155,7 @@ En Roleplay, **Reasoning Effort** del chat y su interruptor de envío también s
 - **No se envían a los agentes:** Max Output Tokens, secuencias de parada, prefills, Thinking Tags y otros ajustes de formato del prompt. Cada agente conserva su propio **Max Output Tokens**.
 - **Temperature:** un agente usa la temperatura de la cuenta, o 0.7 si no hay ninguna guardada. Beholder siempre usa 0, y el escritor de prompts de Illustrator usa su propio valor. Durante una respuesta del chat, los agentes que usan la cuenta del chat toman la temperatura y los interruptores de envío que resolvió el chat. Los reintentos usan los valores guardados de la cuenta.
 - **Reasoning Effort:** el nivel que eliges, o **Off** (Desactivado), se aplica a todos los agentes de esa cuenta cuyo modelo lo admite. **Use custom defaults for this model** (Usar valores predeterminados personalizados para este modelo) inicia Reasoning Effort en **Maximum** en la mayoría de las cuentas (**Default** en Codex), así que los agentes razonan al nivel más alto, lo que es más lento y cuesta más. Elige un nivel inferior, o desactiva su interruptor de envío, para que razonen menos. Si no hay ningún nivel guardado, los agentes que responden en JSON piden desactivar el razonamiento, y los demás agentes dejan el valor predeterminado del modelo. Gemini 4 Argon y Carbon no pueden desactivar el razonamiento, así que en Google AI Studio y Vertex sus agentes envían **Medium** en su lugar, y los de Gemini 4 Hydrogen y Neon envían **High**.
-- **Espacio para razonar:** cuando la cuenta guarda un Reasoning Effort, o el modelo es Gemini 4 Argon, Carbon, Hydrogen o Neon, Marinara agrega espacio para razonar además del **Max Output Tokens** del agente, dentro del límite de salida de la cuenta, el límite del modelo y el contexto libre. Un endpoint personalizado lo recibe incluso cuando no envía el nivel.
+- **Espacio adicional para razonar:** cuando la cuenta guarda un Reasoning Effort, o el modelo es Gemini 4 Argon, Carbon, Hydrogen o Neon, Marinara agrega espacio para razonar además del **Max Output Tokens** del agente, dentro del límite de salida de la cuenta, el límite del modelo y el contexto libre. Un endpoint personalizado lo recibe incluso cuando no envía el nivel.
 
 Los paquetes de agentes instalados siguen los mismos valores de la cuenta. Un valor que la cuenta guarda y envía sustituye lo que pide el paquete, y cualquier ajuste sin configurar conserva el valor propio del paquete. Si **Reasoning Effort** o **Max Output Tokens** están desactivados en la cuenta, no se envían, aunque el paquete los pida. Temperature y Verbosity empiezan desactivados, así que se conserva el valor propio del paquete.
 
@@ -175,7 +175,7 @@ En un chat de Roleplay con **Advanced Memory Recall** (Recuperación avanzada de
 
 ### Descartar mensajes antiguos por bloques
 
-**Descartar mensajes antiguos por bloques** está desactivado de forma predeterminada. Al activarlo, los mensajes antiguos salen del prompt en bloques de esta cantidad en lugar de uno por respuesta. El conteo empieza en 10, y puedes fijar de 2 a 100.
+**Descartar mensajes antiguos por bloques** está desactivado de forma predeterminada. Al activarlo, Marinara elimina los mensajes antiguos del prompt en grupos de este tamaño en lugar de uno por respuesta. El conteo empieza en 10, y puedes fijar de 2 a 100.
 
 Sin este ajuste, un chat largo descarta su mensaje más antiguo en cada respuesta una vez que alcanza un límite. El inicio del historial cambia entonces en cada turno, así que la caché de prompts no puede reutilizarlo. Con un bloque de 10, el historial mantiene el mismo inicio durante unos diez mensajes nuevos y luego descarta diez a la vez. La mayoría de las respuestas reutilizan el historial en caché, y aproximadamente una de cada diez escribe una caché nueva. Para el resto del prompt, consulta [Ordenar las secciones para la caché de prompts](presets.md#order-sections-for-prompt-caching).
 
@@ -184,7 +184,7 @@ Se aplica en todos los casos en que se recortan mensajes antiguos:
 - **Limitar los mensajes de contexto**.
 - El tamaño de contexto de la conexión, cuando el prompt es demasiado largo para caber.
 - **Máximo de mensajes** en el Historial del chat del preset.
-- Los mensajes resumidos, cuando **Ocultar los mensajes resumidos** está activado. Aquí el bloque es el propio resumen: salen del Historial del chat solo en el turno en que se guarda un resumen nuevo, cuando Past Events cambia de todos modos, y el inicio del historial se mantiene igual entre resúmenes.
+- Los mensajes resumidos, cuando **Ocultar los mensajes resumidos** está activado. Aquí el bloque es el propio resumen: los mensajes resumidos se eliminan del Historial del chat solo en el turno en que se guarda un resumen nuevo, que es un turno en el que Past Events cambia de todos modos. Entre resúmenes, el historial mantiene el mismo punto de inicio.
 
 La contrapartida: justo después de descartar un bloque, la IA ve hasta esa cantidad de mensajes antiguos menos de los que cabrían. Un bloque mayor que la mitad de **Limitar los mensajes de contexto** se reduce a la mitad del límite, para que nunca queden solo unos pocos mensajes. Advanced Memory Recall ajusta el tamaño del historial por escenas, así que este ajuste se oculta mientras está activado.
 

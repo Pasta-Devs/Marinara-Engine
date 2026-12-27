@@ -61,7 +61,7 @@ Der Launcher aktualisiert Marinara, wenn du es startest.
 1. Beende Marinara Engine.
 2. Öffne es erneut über die Verknüpfung auf dem Desktop oder im Startmenü, oder führ `start.bat` aus.
 
-Der Launcher holt den neuesten Code, installiert Geändertes neu, baut die App neu und startet die neue Version. Hast du den Code selbst geändert, legt er deine Änderungen beiseite und holt sie nach dem Update zurück. Gelingt das nicht, behält er deine aktuelle Version und gibt einen Hinweis aus. Vor dem Update kopiert er deine Daten, und er überspringt ein Update, das auf einer Version landen würde, die älter ist als deine Daten (siehe [Downgrade auf eine ältere Version](#downgrading-to-an-older-version)). Die Kopie lässt deine automatischen Backups aus (die ZIP-Dateien `marinara-automatic-backup` im Ordner `backups/` innerhalb des Datenordners). Andere Backups in diesem Ordner werden trotzdem kopiert.
+Der Launcher holt den neuesten Code, installiert Geändertes neu, baut die App neu und startet die neue Version. Hast du den Code selbst geändert, legt er deine Änderungen beiseite und holt sie nach dem Update zurück. Gelingt das nicht, behält er deine aktuelle Version und gibt einen Hinweis aus. Vor dem Update kopiert er deine Daten, und er überspringt ein Update, das eine Version installieren würde, die zu alt ist, um deine Daten zu lesen (siehe [Downgrade auf eine ältere Version](#downgrading-to-an-older-version)). Die Kopie lässt deine automatischen Backups aus (die ZIP-Dateien `marinara-automatic-backup` im Ordner `backups/` innerhalb des Datenordners). Andere Backups in diesem Ordner werden trotzdem kopiert.
 
 Um das Update einmal zu überspringen, führ `start.bat --skip-update` aus. Soll deine installierte Version über mehrere Starts hinweg bleiben, setz `AUTO_UPDATE_ENABLED=false` in der `.env` des Projekts. Das schaltet nur die automatischen Updates ab. Manuelle Befehle und **Einstellungen → Erweitert → Server & Updates → Nach Updates suchen** funktionieren weiterhin.
 
@@ -293,7 +293,7 @@ Die Update-Schritte sind für einen Server, den andere Geräte oder Personen nut
 
 Ein älterer Build kann keine Daten öffnen, die in einem neueren Speicherformat gespeichert wurden. Das Speicherformat ist eine Nummer für die Art, wie Marinara deine Daten auf der Festplatte anordnet. Sie ist unabhängig von der Versionsnummer und ändert sich nur, wenn sich diese Anordnung ändert. Version 2.5.4 verwendet Speicherformat 13, und 2.5.3 kann es nicht öffnen.
 
-Der Launcher überspringt ein Auto-Update, das auf einer inkompatiblen Version landen würde, und der Updater in der App verweigert das Einspielen. Um zu einem älteren Build zurückzukehren:
+Der Launcher überspringt ein Auto-Update, das eine inkompatible Version installieren würde, und der Updater in der App verweigert das Einspielen. Um zu einem älteren Build zurückzukehren:
 
 1. Stoppe Marinara.
 2. Stelle ein vollständiges Backup wieder her, das du vor dem Upgrade erstellt hast. Siehe [Marinara sichern und wiederherstellen](data/backup-and-restore.md).

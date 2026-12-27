@@ -1,13 +1,13 @@
 # Lier des lorebooks à des personnages et à des personas
 
-Lie un lorebook à un personnage ou à un persona (le personnage que tu incarnes), et il s'active tout seul dans les bons chats. Tu peux aussi intégrer un lorebook dans une fiche de personnage, et gérer les lorebooks d'un seul chat. Tu débutes avec les lorebooks ? Commence par [Vue d'ensemble des lorebooks](overview.md).
+Quand tu lies un lorebook à un personnage ou à un persona (le personnage que tu incarnes), il s'active automatiquement dans les chats qui les utilisent. Tu peux aussi intégrer un lorebook dans une fiche de personnage, et gérer les lorebooks d'un seul chat. Tu débutes avec les lorebooks ? Commence par [Vue d'ensemble des lorebooks](overview.md).
 
 ## Lier ou intégrer
 
 | Fonction | Lier (assigner) | Intégrer |
 | --- | --- | --- |
 | Ce qui se passe | Le personnage ou le persona pointe vers un lorebook de ta bibliothèque. | Le lorebook est écrit dans la fiche de personnage. |
-| S'active | Dans les chats avec ce personnage ou ce persona. | Pareil, et il voyage avec la fiche. |
+| S'active | Dans les chats avec ce personnage ou ce persona. | Pareil, et il fait partie de la fiche. |
 | S'exporte avec la fiche | Non | Oui |
 | Disponible pour | Les personnages et les personas | Les personnages uniquement |
 
@@ -40,7 +40,7 @@ Un lorebook global ne peut pas être lié en plus. Voir [Vue d'ensemble des lore
 
 ### Scope
 
-**Scope** détermine quels chats peuvent utiliser le lorebook lié. Seuls les chats avec ce personnage, ou qui utilisent ce persona, sont pris en compte.
+**Portée** détermine quels chats peuvent utiliser le lorebook lié. Le lorebook ne peut s'activer que dans les chats qui incluent ce personnage ou utilisent ce persona.
 
 | Portée | Résultat |
 | --- | --- |
@@ -59,7 +59,7 @@ Avant de commencer : assigne d'abord le lorebook au personnage (voir plus haut).
 
 Un badge **Embedded** apparaît sur la ligne, et les entrées s'exportent désormais avec la fiche.
 
-Une fiche contient un seul lorebook intégré. Si elle en a déjà un, le bouton **Embed into card** est désactivé, et son infobulle indique de retirer d'abord le lorebook intégré actuel.
+Une fiche ne peut contenir qu'un seul lorebook intégré. Si elle en a déjà un, le bouton **Intégrer à la fiche** est désactivé, et son infobulle indique de retirer d'abord le lorebook intégré actuel.
 
 Après avoir modifié le lorebook lié, clique sur **Refresh** (actualiser) sur sa ligne pour réécrire la copie intégrée à partir des entrées actuelles.
 

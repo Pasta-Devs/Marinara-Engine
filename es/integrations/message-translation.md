@@ -78,7 +78,7 @@ Debajo de los ajustes del proveedor hay cuatro interruptores. Todos empiezan des
 - **Show Draft Translate Button** (Mostrar el botón de traducir borrador): añade un botón **Translate draft** junto a **Send** (Enviar), para que puedas revisar y editar la traducción antes de enviar. Es la alternativa manual a **Translate My Messages**.
 - **Show Only Translation** (Mostrar solo la traducción): muestra la traducción de un mensaje traducido en lugar del original, en vez de ambos juntos.
 
-En Conversation siempre puedes traducir un borrador sin enviar desde el botón de la cara sonriente del cuadro de mensaje y luego **Tools → Translate draft** (Herramientas → Traducir borrador), en computadora o en el teléfono. No necesitas ninguno de los dos interruptores. Usa los ajustes de traducción de entrada de este chat y reemplaza el borrador para que lo revises. No envía nada. Si la traducción falla, el borrador queda como estaba.
+En Conversation siempre puedes traducir un borrador sin enviar desde el botón de la cara sonriente del cuadro de mensaje y luego **Tools → Translate draft** (Herramientas → Traducir borrador), en computadora o en el teléfono. No necesitas ninguno de los dos interruptores. Esta opción del menú usa los ajustes de traducción de entrada del chat y reemplaza el borrador con la traducción para que puedas revisarla. No envía nada. Si la traducción falla, el borrador queda como estaba.
 
 <a id="translator-defaults-for-new-chats"></a>
 

@@ -5,7 +5,6 @@
 Marinara 分两步做出一个动态表情：先让一个 **Video Generation**(视频生成) 账号生成一小段表情视频，再在你的电脑上把这段视频转成循环播放的 GIF。存好之后，它和其他立绘用起来完全一样。可下载的 **Expression Engine** 智能体会在场景需要某种情绪时显示它。见[角色立绘](../characters/sprites.md)和[可下载智能体参考](../agents/built-in-agents.md)。
 
 <a id="before-you-start"></a>
-
 ## 开始之前
 
 需要准备两样东西。
@@ -34,9 +33,9 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 7. 选择要生成的表情。
 8. 生成单个表情点击 **Generate Animated Portrait**，一次生成多个则点击 **Generate Animated Portraits**。
 
-运行过程中会显示“Generating animated portrait GIFs...”生成结束后，检查结果，点击保存按钮把它们加到角色或用户角色上。如果某个表情失败，Marinara 会保留已完成的部分，并列出失败的表情名，方便重试。
+生成过程中会显示“Generating animated portrait GIFs...”生成结束后，检查结果，点击保存按钮把它们加到角色或用户角色上。如果某个表情失败，Marinara 会保留已完成的部分，并列出失败的表情名，方便重试。
 
-动态表情一次只生成一个，所以比静态立绘慢。先从少量开始。
+Marinara 一次只生成一个动态表情，所以比生成静态立绘慢。先从少量开始。
 
 在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 总体生成) 里开启 **Review image and video prompts**(发送前显示媒体提示词) 后，Marinara 会暂停，让你在每条提示词发给服务之前先读一遍、改一改。
 
@@ -45,7 +44,6 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 每个动态表情都是 9:16 的竖版立绘片段，这个比例无法更改。要调整每段片段的时长，打开 **Settings → Images & Video**(设置 → 图像与视频)，找到 **Video Generation**，设置 **Animated expression length**(动态表情时长)。默认 3 秒，范围是 1 到 8 秒。Marinara 保存的是一个宽 512 像素的小体积循环 GIF。片段越短，文件越小，循环也越紧凑。
 
 <a id="backgrounds-are-not-removed"></a>
-
 ## 背景不会被去除
 
 静态立绘可以清除背景，让角色像浮在场景上一样。动态表情会跳过这一步清理。在动态模式下，**Prefer clean transparent-style background**(倾向于干净的透明风格背景) 复选框只是往视频提示词里加一句提示。它的帮助文字写着“GIF transparency is not guaranteed.”检查环节也会注明：GIF 输出会跳过背景清除、立绘表切分和帧裁剪。所以动态表情可能保留可见的背景。想要画面干净一些，就在 **Appearance Description** 里要求纯色背景。

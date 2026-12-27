@@ -40,8 +40,8 @@ Meistens liegt es an einem dieser drei Punkte:
 
 Weitere Ursachen:
 
-- **Proxy oder Tunnel auf demselben Rechner.** Ein Reverse-Proxy oder Tunnel auf demselben Rechner braucht die Anmeldung, und er muss einen Weiterleitungs-Header wie `X-Forwarded-For` hinzufügen. nginx und HAProxy fügen standardmäßig keinen hinzu, siehe [Einen Weiterleitungs-Header hinzufügen](REMOTE_ACCESS.md#add-a-forwarding-header). Direkter Tailscale-Datenverkehr gilt standardmäßig als vertrauenswürdig. Tailscale Serve oder Funnel zählen als weitergeleitet und brauchen die Anmeldung. Datenverkehr über die Docker-Bridge auf demselben Host gilt nur so lange als vertrauenswürdig, wie weder eine Anmeldung noch `IP_ALLOWLIST` oder `TRUSTED_AUTH_PROXY` gesetzt ist.
-- **Eigener Name für diesen Computer.** Ein Name, der in `/etc/hosts` auf `127.0.0.1` zeigt, zählt als weitergeleitet. Verwende stattdessen `localhost`, `127.0.0.1`, den Hostnamen des Rechners oder einen `*.localhost`-Namen.
+- **Proxy oder Tunnel auf demselben Rechner.** Ein Reverse-Proxy oder Tunnel auf demselben Rechner braucht die Anmeldung, und er muss einen Weiterleitungs-Header wie `X-Forwarded-For` hinzufügen. nginx und HAProxy fügen standardmäßig keinen hinzu, siehe [Einen Weiterleitungs-Header hinzufügen](REMOTE_ACCESS.md#add-a-forwarding-header). Direkter Tailscale-Datenverkehr gilt standardmäßig als vertrauenswürdig. Zugriffe über Tailscale Serve oder Funnel gelten als von einem Proxy weitergeleitet und brauchen die Anmeldung. Datenverkehr über die Docker-Bridge auf demselben Host gilt nur so lange als vertrauenswürdig, wie weder eine Anmeldung noch `IP_ALLOWLIST` oder `TRUSTED_AUTH_PROXY` gesetzt ist.
+- **Eigener Name für diesen Computer.** Ein Zugriff über einen Namen, der in `/etc/hosts` auf `127.0.0.1` zeigt, gilt als von einem Proxy weitergeleitet. Verwende stattdessen `localhost`, `127.0.0.1`, den Hostnamen des Rechners oder einen `*.localhost`-Namen.
 - **Too many wrong passwords.** Warte 15 Minuten und melde dich dann an. Passwort vergessen? Führ `node scripts/reset-login.mjs` im Marinara-Ordner auf dem Computer aus, auf dem Marinara läuft. Unter Docker führst du `docker exec <container> node scripts/reset-login.mjs` aus. Auch nach einem Neustart des Servers kann das Gerät es erneut versuchen.
 - **Untrusted request host.** Bei einer öffentlichen Domain oder einer Domain hinter einem Reverse-Proxy trag ihren exakten Hostnamen in `TRUSTED_HOSTS` in der `.env` ein. Direkte IP-Adressen werden weiterhin akzeptiert.
 - **Anmeldung bei einem lokalen Namen verlangt.** Ein Gerät, das in `IP_ALLOWLIST` steht, über Tailscale kommt oder durch einen Schalter aus der [Ausnahme für private Netzwerke](REMOTE_ACCESS.md#private-network-bypass-reference) hereingelassen wird, überspringt das Passwort nur, wenn es Marinara über eine IP-Adresse, den eigenen Namen dieses Computers oder einen Namen aus `TRUSTED_HOSTS` öffnet. Andere `.local`-, `.home.arpa`- und einteilige Namen brauchen die Anmeldung. Öffne Marinara über seine IP-Adresse oder trag den Namen in `TRUSTED_HOSTS` in der `.env` ein. Unter Docker trag den LAN-Namen ein, den du verwendest. Das Server-Log nennt das Gerät und den Namen.
@@ -122,7 +122,7 @@ Lösch keine Datenordner. Marinara legt die aktiven Daten in einem Ordner `stora
 
 Neuere Marinara-Versionen speichern die Einträge jedes Chats (Nachrichten, Swipes, Erinnerungen, Bilder) in eigenen Dateien, wodurch lange Chats schneller gespeichert werden. Ältere Versionen können dieses Layout nicht lesen, deshalb wirken Chats leer. Die Daten liegen weiterhin auf der Festplatte.
 
-Marinara verhindert offensichtliche Downgrades. Der Launcher überspringt ein Auto-Update, das auf einer inkompatiblen Version landen würde, und der Updater in der App zeigt einen Fehler, der hierher verweist.
+Marinara verhindert offensichtliche Downgrades. Der Launcher überspringt ein Auto-Update, das eine inkompatible Version installieren würde, und der Updater in der App zeigt einen Fehler, der hierher verweist.
 
 Hast du aktualisiert und bist dann zu einer älteren Version zurückgekehrt, stell das Backup wieder her, das du vor dem Update angelegt hast. Siehe [Downgrade auf eine ältere Version](UPGRADING.md#downgrading-to-an-older-version), wo auch die Speicherformate erklärt werden.
 
@@ -368,14 +368,14 @@ Hier geht es um die [Desktop-App](installation/desktop-app.md). Ihre Fehlermeldu
 | --- | --- |
 | **Marinara Engine could not start**, und der Port ist schon belegt | Ein anderes Marinara läuft. Schließ es. Oder setz `PORT` in der `.env`-Datei, die die Meldung nennt, auf eine andere Nummer. |
 | **Marinara Engine cannot copy this data** | Die Meldung nennt den Grund. Meistens läuft das frühere Marinara noch. Schließ es und versuch es dann erneut. |
-| **Marinara Engine cannot find its data folder** | Schließ das Laufwerk an, auf dem der Ordner liegt, und klick dann auf **Try again** (erneut versuchen). Hast du den Ordner verschoben, klick auf **Choose where it is now** (zeigen, wo er jetzt ist). |
+| **Marinara Engine findet seinen Datenordner nicht** | Schließ das Laufwerk an, auf dem der Ordner liegt, und klick dann auf **Erneut versuchen**. Hast du den Ordner verschoben, klick auf **Aktuellen Speicherort auswählen**. |
 | **Marinara Engine was not updated** | Die Meldung nennt den Grund. Du hast weiterhin die vorherige Version, und daran hat sich nichts geändert. |
 | **The newest release has no update file for this app** | Das Release hat noch keine Datei für dein System. Versuch es später erneut. |
 | Dein Handy kann Marinara nicht öffnen | Die App antwortet zuerst nur dem eigenen Computer. Siehe [Andere Geräte verbinden](installation/desktop-app.md#let-other-devices-connect). |
 | Das Fenster ist geschlossen, und es gibt kein Tray-Symbol | Starte die App noch einmal. Das holt das Fenster zurück. |
 | Ein Klick auf die Mikrofon-Schaltfläche führt zu einem Fehler | Speech-to-Text funktioniert im Fenster der App nicht. Wähl im Menü des Tray-Symbols **Open in browser** (im Browser öffnen) und diktier dort. |
 
-> **Warnung:** **Use the default folder** (Standardordner verwenden) in der Meldung zum Datenordner startet mit dem, was gerade in diesem Ordner liegt, vielleicht also mit nichts. Den anderen Ordner vergisst die App dann.
+> **Warnung:** **Standardordner verwenden** in der Meldung zum Datenordner öffnet Marinara mit dem Inhalt des Standardordners, der möglicherweise leer ist. Die App verwendet den anderen Ordner dann nicht mehr.
 
 <a id="android-app-problems"></a>
 
@@ -536,7 +536,7 @@ Startet das Lite-Image auf einem Raspberry Pi 4 oder einem ähnlichen ARM-Gerät
 
 ### External Extensions fehlt unter Addons
 
-Der Abschnitt bleibt verborgen, bis beide Sicherheitssperren offen sind.
+Der Abschnitt bleibt verborgen, bis du die beiden folgenden Einstellungen einschaltest.
 
 1. Setz `ENABLE_EXTERNAL_EXTENSIONS=true` in der `.env` des Hosts.
 2. Warte einen Moment, öffne dann **Settings → Advanced → Danger Zone**, scroll unter die Bedienelemente zum Löschen von Daten und schalte **Allow third-party extension imports** ein.
@@ -545,7 +545,7 @@ Lässt sich der Schalter nicht bedienen, steht das Host-Flag noch auf false oder
 
 Läuft Marinara auf deinem Handy in der [Android-App](installation/android-app.md), lässt sich der Schalter nie bedienen, und **External Extensions** zeigt statt der Import-Schaltflächen eine Meldung. Um Erweiterungen von anderen Leuten zu nutzen, öffne **Settings → Advanced → Engine in This App** (Einstellungen → Erweitert → Engine in dieser App), tipp auf **Connect to another device** (mit einem anderen Gerät verbinden) und verbinde dich mit einem Marinara auf einem Computer.
 
-Solange eine der beiden Sicherheitssperren geschlossen ist, erscheinen Einträge externer Erweiterungen nicht und können nicht laufen. Öffnest du die Sicherheitssperren wieder, werden sie dadurch nicht wieder eingeschaltet.
+Solange eine der beiden Einstellungen aus ist, erscheinen Einträge externer Erweiterungen nicht und können nicht laufen. Schaltest du die Einstellungen wieder ein, werden die Erweiterungen dadurch nicht wieder eingeschaltet.
 
 ### Eine importierte Browser-Erweiterung erscheint, funktioniert aber nicht
 

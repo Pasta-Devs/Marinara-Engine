@@ -11,7 +11,7 @@ Zapisz kopię danych aplikacji Marinara Engine, aby móc je później przywróci
 
 Plik `.zip` mieści wiele plików. Pobieranie, eksport i przywracanie są w sekcji **Settings → Data → Backup & Restore** (ustawienia, dane, kopia zapasowa i przywracanie).
 
-**Zanim zaczniesz:** na komputerze, na którym działa aplikacja Marinara Engine, te narzędzia działają od razu. Aby użyć ich z telefonu, tabletu lub innego urządzenia, ustaw sekret administratora na serwerze i wpisz tę samą wartość w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administratora). Sekret administratora to hasło w pliku `.env` serwera, zapisane jako `ADMIN_SECRET`. Zobacz sekcję "Privileged APIs (ADMIN_SECRET)" w dokumencie [Konfiguracja serwera](../CONFIGURATION.md) oraz przewodnik [Dostęp zdalny](../REMOTE_ACCESS.md).
+**Zanim zaczniesz:** na komputerze, na którym działa aplikacja Marinara Engine, te narzędzia działają bez dodatkowej konfiguracji. Aby użyć ich z telefonu, tabletu lub innego urządzenia, ustaw sekret administratora na serwerze i wpisz tę samą wartość w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administratora). Sekret administratora to hasło w pliku `.env` serwera, zapisane jako `ADMIN_SECRET`. Zobacz sekcję "Privileged APIs (ADMIN_SECRET)" w dokumencie [Konfiguracja serwera](../CONFIGURATION.md) oraz przewodnik [Dostęp zdalny](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
@@ -94,7 +94,7 @@ Jeśli zaimportujesz ten sam profil dwukrotnie, Marinara zaktualizuje istniejąc
 
 ### Dodawanie tylko brakujących danych
 
-Aby odzyskać coś usuniętego bez utraty późniejszych zmian, włącz opcję **Keep my current versions, only add what's missing** (zachowanie bieżących wersji i dodanie tylko brakujących danych) nad przyciskiem **Import Profile (JSON/ZIP)**, a potem zaimportuj profil jak wyżej. Każdy element i plik, który już jest w aplikacji Marinara Engine, pozostaje bez zmian, a dodawane jest tylko to, czego w niej brakuje. Obejmuje to wszystko, co zostało usunięte od zapisania pliku, na przykład pojedyncze wiadomości lub wpisy lorebooka, a nie tylko element, który chcesz odzyskać. Pamięć długoterminowa liczy się jako jeden element: jeśli w aplikacji Marinara Engine jest już jakaś pamięć długoterminowa, ta z pliku nie zostanie dodana.
+Aby odzyskać coś usuniętego bez utraty późniejszych zmian, włącz opcję **Keep my current versions, only add what's missing** (zachowanie bieżących wersji i dodanie tylko brakujących danych) nad przyciskiem **Import Profile (JSON/ZIP)**, a potem zaimportuj profil jak wyżej. Każdy element i plik, który już jest w aplikacji Marinara Engine, pozostaje bez zmian, a dodawane jest tylko to, czego w niej brakuje. Obejmuje to wszystko, co zostało usunięte od zapisania pliku, na przykład pojedyncze wiadomości lub wpisy lorebooka, a nie tylko element, który chcesz odzyskać. Pamięć długoterminowa liczy się jako jeden element. Jeśli w aplikacji Marinara Engine jest już pamięć długoterminowa, pamięć z pliku nie zostanie dodana.
 
 Nic nie jest zastępowane, więc Marinara nie zapisuje kopii bezpieczeństwa, a **Undo Last Import** (cofnięcie ostatniego importu) nadal cofa poprzedni import.
 
@@ -110,7 +110,7 @@ Przed każdym importem, który zastępuje elementy, Marinara zapisuje pełną ko
 
 Cofnięcie przywraca twoje wersje elementów i plików zastąpionych przez ostatni import. Jeśli po imporcie któryś z tych elementów został zmieniony, ta zmiana przepada. Wszystko inne pozostaje bez zmian, w tym elementy dodane przez import. Import można cofnąć raz, a potem kopia bezpieczeństwa jest usuwana.
 
-Cofnięcie nie włącza ponownie tego, co import wyłączył ze względów bezpieczeństwa. Te elementy włącz ponownie ręcznie:
+Import wyłącza niektóre elementy ze względów bezpieczeństwa, a cofnięcie importu nie włącza ich ponownie. Te elementy włącz ponownie ręcznie:
 
 - aktywny motyw;
 - rozszerzenia Personal Extension (przejrzyj je ponownie w **Settings → Addons**);

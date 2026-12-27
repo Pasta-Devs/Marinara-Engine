@@ -21,7 +21,7 @@ Intiface Central이 실행 중이고 서버가 시작되어 있지 않으면 Mar
 3. **Haptic Feedback** 에이전트를 추가하세요. **Agents** 목록에 **Haptic Feedback** 카드가 나타납니다.
 4. 카드 위쪽의 **Haptic Feedback** 토글을 켜세요.
 
-이 토글은 기본값이 꺼짐입니다. 꺼져 있으면 설명에 "Allow this agent to send touch cues during the chat."이라고 표시되고, 켜져 있으면 "Touch cues are enabled for this chat."이라고 표시됩니다. 토글을 켜면 AI가 글을 쓰는 동안 숨은 촉감 신호를 보냅니다. 이 신호는 채팅 텍스트로 표시되지 않으며, 연결된 모든 기기로 전달됩니다.
+이 토글은 기본값이 꺼짐입니다. 꺼져 있으면 설명에 "Allow this agent to send touch cues during the chat."이라고 표시되고, 켜져 있으면 "Touch cues are enabled for this chat."이라고 표시됩니다. 토글을 켜면 AI가 글을 쓰는 동안 숨은 촉감 신호를 보냅니다. 이 신호는 채팅 텍스트로 표시되지 않습니다. Marinara는 이 신호를 연결된 모든 기기로 보냅니다.
 
 ## 연결과 검색
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## 터치 감도
 
-카드에는 모든 채팅 모드에서 **Touch sensitivity**(터치 감도) 컨트롤이 표시됩니다. 이 컨트롤은 에이전트가 부드러운 출력과 강한 출력을 얼마나 쉽게 고를지 안내합니다. 상한은 아닙니다. 동작에 필요하면 어느 선택지든 전체 `0.0-1.0` 강도 범위를 사용할 수 있습니다. Marinara는 모든 명령을 Intiface의 물리적 범위에 맞춰 검증합니다.
+카드에는 모든 채팅 모드에서 **Touch sensitivity**(터치 감도) 컨트롤이 표시됩니다. 이 컨트롤은 에이전트가 부드러운 출력과 강한 출력을 얼마나 쉽게 고를지 정합니다. 강도를 제한하지는 않습니다. 동작에 필요하면 어느 선택지든 전체 `0.0-1.0` 강도 범위를 사용할 수 있습니다. Marinara는 모든 명령을 Intiface의 물리적 범위에 맞춰 검증합니다.
 
 | 선택지 | 느낌 |
 |---|---|
@@ -89,7 +89,7 @@ AI가 기기를 전혀 작동시키지 않으면 다음을 순서대로 확인�
 3. 상태 점이 초록색이고 **Haptic Feedback** 토글이 켜져 있는지 확인하세요.
 4. 휴대폰이나 원격 기기에서 쓰고 있다면 [다른 기기에서 사용하기](#use-it-from-another-device)를 참고하세요.
 
-Intiface Central이 연결되지 않았거나 연결된 기기가 없으면 Marinara는 신호를 조용히 건너뛰고 채팅에 오류를 표시하지 않습니다.
+Intiface Central이 연결되지 않았거나 연결된 기기가 없으면 Marinara는 신호를 건너뛰고 채팅에 오류를 표시하지 않습니다.
 
 ## 관련 가이드
 

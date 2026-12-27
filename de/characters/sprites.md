@@ -1,6 +1,6 @@
 # Charakter-Sprites (Gesichtsausdrücke und Ganzkörper)
 
-Ein Sprite ist ein Bild deines Charakters für eine Stimmung, etwa fröhlich oder traurig. Marinara lässt es über der Chat-Szene schweben. Du kannst eigene Sprites hochladen, sie per KI generieren, ihre Hintergründe bereinigen und steuern, wie sie erscheinen.
+Ein Sprite ist ein Bild deines Charakters für eine Stimmung, etwa fröhlich oder traurig. Marinara zeigt es über der Chat-Szene an. Du kannst eigene Sprites hochladen, sie per KI generieren, ihre Hintergründe bereinigen und steuern, wie sie erscheinen.
 
 Bevor du anfängst: Benenne jede Datei nach der Stimmung, etwa `happy.png`, damit Marinara sie auswählen kann. In einem Roleplay-Chat brauchen Sprites außerdem den eingeschalteten Agenten **Expression Engine** (ein Helfer, der das Sprite auswählt). Siehe [Wie Sprites im Chat erscheinen](#how-sprites-show-up-in-your-chat).
 
@@ -9,7 +9,7 @@ Es gibt zwei Arten von Sprites:
 - **Facial Expressions** (Gesichtsausdrücke) sind Porträtbilder für Stimmungen wie fröhlich, traurig oder wütend.
 - **Full-body** (Ganzkörper) sind Ganzkörperbilder für Posen wie Ruhehaltung, Gehen oder Kampfstellung.
 
-Auf dem Bildschirm erscheinen Sprites im Roleplay Mode und im Game Mode, nicht in Conversation-Chats. Hochladen kannst du sie in jedem Modus, denn ein Charakter behält seine Sprites in jedem Chat. Eine Persona hat denselben Bereich **Sprites**, und er funktioniert genauso.
+Auf dem Bildschirm erscheinen Sprites im Roleplay Mode und im Game Mode, nicht in Conversation-Chats. Hochladen kannst du sie in jedem Modus, denn die Sprites eines Charakters sind in jedem Chat verfügbar. Eine Persona hat denselben Bereich **Sprites**, und er funktioniert genauso.
 
 ## Die Sprites finden
 
@@ -107,7 +107,7 @@ Bevor du anfängst: Füg eine Verbindung zur Bildgenerierung hinzu. Für animier
 8. Optional für Gesichtsausdrücke: Hak **Gesichter markieren, die nicht zum Ausdruck passen** an. Ein [Decision-Modell, das Bilder liest](../connections/decision-models.md#features-that-look-at-pictures), sieht sich jedes gezeichnete Gesicht an und markiert diejenigen, die ihren Ausdruck möglicherweise nicht zeigen, mit **Prüfen**. So kannst du sie abwählen oder neu zeichnen lassen. Jedes Gesicht braucht einen Moment. Ohne ein solches Modell ist das Kästchen ausgegraut.
 9. Klick auf **Generate** (Generieren).
 
-Sind die Bilder da, schaltest du jedes ein oder aus, benennst es um und schneidest es zu. Danach speicherst du die ausgewählten Bilder in die Sprites des Charakters. Hat genau ein gespeichertes Sprite dieser Kategorie den generierten Namen, ersetzt das Speichern sein Bild und behält seinen Ordner und sein Handle. Ein Sprite, das du von diesem Namen weg umbenannt hast, bleibt erhalten. Kommt derselbe Name in verschiedenen Ordnern mehrfach vor, ersetz das gemeinte Sprite von Hand.
+Sind die Bilder da, schaltest du jedes ein oder aus, benennst es um und schneidest es zu. Danach speicherst du die ausgewählten Bilder in die Sprites des Charakters. Hat genau ein gespeichertes Sprite dieser Kategorie den generierten Namen, ersetzt das Speichern sein Bild und behält seinen Ordner und sein Handle. Ein Sprite, dem du einen anderen Namen gegeben hast, wird nicht ersetzt. Kommt derselbe Name in verschiedenen Ordnern mehrfach vor, ersetz das gemeinte Sprite von Hand.
 
 Hat der Charakter bereits Porträt-Gesichtsausdrücke, kreuz bei der Quelle **Full-body** das Kästchen **Match existing expression sprites** an, um Ganzkörperposen passend zu jedem Namen eines Gesichtsausdrucks zu erstellen.
 
@@ -125,7 +125,7 @@ Ein Bild mit bereits transparentem Hintergrund wird nie erneut bereinigt: Eine H
 
 ### Ein Sprite von Hand bereinigen
 
-Öffne die Sprite-Vorschau und nutz dort die Bereinigung mit dem Zauberstab. Im Bereinigungs-Editor radierst du den Hintergrund weg, malst Bereiche wieder zurück und prüfst das Ergebnis vor dunklem, hellem und kariertem Untergrund. Du kannst Schritte rückgängig machen, auf das Original zurücksetzen und die Änderungen zum Schluss übernehmen.
+Öffne die Sprite-Vorschau und klick zum Bereinigen auf die Zauberstab-Schaltfläche. Im Bereinigungs-Editor radierst du den Hintergrund weg, malst Bereiche wieder zurück und prüfst das Ergebnis vor dunklem, hellem und kariertem Untergrund. Du kannst Schritte rückgängig machen, auf das Original zurücksetzen und die Änderungen zum Schluss übernehmen.
 
 ### Viele Sprites auf einmal bereinigen
 
@@ -157,7 +157,7 @@ Die automatische Bereinigung analysiert zuerst das Bild. Die schnelle eingebaute
 
 Klick auf **New folder**, um einen eingeklappten Ordner namens **unnamed** anzulegen. Mit Doppelklick oder Doppeltippen auf den Namen benennst du ihn um, über den Pfeil klappst du ihn auf. Gesichtsausdrücke und Ganzkörper-Sprites haben getrennte Ordner. Ordner stehen über den Sprites ohne Ordner und lassen sich durch Ziehen umsortieren.
 
-Zieh Sprites in einen Ordner, oder zieh ein einsortiertes Sprite in den Bereich ohne Ordner, um es aus seinem Ordner zu nehmen. Auf dem Smartphone hältst du eine Kachel gedrückt, um das Ziehen zu beginnen. Normales Wischen scrollt weiterhin. Ordner dienen nur der Ordnung: Sie legen nie einen aktiven Satz fest und verbergen keine Bilder vor Chats oder Agenten. Wird ein Ordner gelöscht, bleiben seine Sprites ohne Ordner erhalten.
+Zieh Sprites in einen Ordner, oder zieh ein einsortiertes Sprite in den Bereich ohne Ordner, um es aus seinem Ordner zu nehmen. Auf dem Smartphone hältst du eine Kachel gedrückt, um das Ziehen zu beginnen. Normales Wischen scrollt weiterhin. Ordner dienen nur der Ordnung: Sie bestimmen nicht, welche Sprites aktiv sind, und verbergen keine Bilder vor Chats oder Agenten. Wird ein Ordner gelöscht, bleiben seine Sprites ohne Ordner erhalten.
 
 Klick auf **Select**, um Kontrollkästchen und **Select all sprites** (alle Sprites auswählen) einzublenden. Danach ziehst du die ausgewählten Sprites gemeinsam oder nutzt Bereinigen und Löschen. **Cancel** beendet den Auswahlmodus. Die Suche filtert die sichtbaren Sprites. Eine Suche ohne Treffer bedeutet nicht, dass die Sammlung leer ist.
 

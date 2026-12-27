@@ -2,9 +2,9 @@
 
 > **Uwaga:** Skrypty fabuły należą do gier Overworld, które nie zostały jeszcze wydane. To strona dla deweloperów, niedostępna w dokumentacji w aplikacji ani dla asystentki Professor Mari. Zobacz [Gry Overworld (jeszcze niewydane)](overworld-games.md).
 
-Skrypt fabuły kieruje tym, jak toczy się gra w trybie Game Mode: scenami, które odtwarzają się, gdy drużyna gdzieś dotrze, rzeczami, o które Mistrz Gry zostaje poproszony po spełnieniu warunku, celami, które gracz śledzi w dzienniku, i momentami, które Mistrz Gry może oznaczyć samodzielnie. Napisz go, jeśli tworzysz światy dla innych osób. Jeśli chcesz zagrać w świat, który ma fabułę, zobacz sekcję [Tworzenie świata](overworld-games.md#making-a-world).
+Skrypt fabuły kieruje tym, jak toczy się gra w trybie Game Mode: scenami, które odtwarzają się, gdy drużyna gdzieś dotrze, rzeczami, o które Mistrz Gry zostaje poproszony po spełnieniu warunku, celami, które gracz śledzi w dzienniku, i wydarzeniami fabularnymi, które Mistrz Gry może uruchomić samodzielnie. Napisz go, jeśli tworzysz światy dla innych osób. Jeśli chcesz zagrać w świat, który ma fabułę, zobacz sekcję [Tworzenie świata](overworld-games.md#making-a-world).
 
-Skrypt fabuły to dane, nie kod. Nic się w nim nie wykonuje. Engine sprawdza go względem świata, dla którego powstał, odtwarza go tura po turze i odrzuca wszystko, co nie pasuje.
+Skrypt fabuły to dane, nie kod. Engine nigdy nie wykonuje go jak kodu. Engine sprawdza go względem świata, dla którego powstał, odtwarza go tura po turze i odrzuca wszystko, co nie pasuje.
 
 Zanim zaczniesz, potrzebujesz świata, do którego dołączysz fabułę, oraz identyfikatorów jego miejsc i osób. Zapisanie fabuły korzysta z API gry, więc wysyłanie żądania JSON nie powinno sprawiać ci trudności; zobacz [Wypróbuj fabułę](#try-a-story).
 
@@ -50,7 +50,7 @@ Najmniejsza działająca fabuła ma jedną flagę i jedno zdarzenie. Ta przekazu
 }
 ```
 
-Identyfikatory mają od 1 do 40 znaków (małe litery, cyfry, `_` lub `-`) i są unikalne w obrębie swojej listy. Fabuła zawiera najwyżej 256 flag, 64 wytyczne, 256 zdarzeń, 64 przerywniki, 32 walki, 16 zakończeń i 600 wpisów wiedzy. Żaden tekst w niej nie może zawierać znaku nowej linii, nawiasów kwadratowych ani `{{`, a nazwy wpisywane do znacznika (grupa, tło) nie mogą zawierać podwójnego cudzysłowu: nic, co mówi fabuła, nie może udawać jednego ze znaczników Mistrza Gry.
+Identyfikatory mają od 1 do 40 znaków (małe litery, cyfry, `_` lub `-`) i są unikalne w obrębie swojej listy. Fabuła zawiera najwyżej 256 flag, 64 wytyczne, 256 zdarzeń, 64 przerywniki, 32 walki, 16 zakończeń i 600 wpisów wiedzy. Żaden tekst w niej nie może zawierać znaku nowej linii, nawiasów kwadratowych ani `{{`, a nazwy wpisywane do znacznika (grupa, tło) nie mogą zawierać podwójnego cudzysłowu: żaden tekst fabuły nie może zostać pomylony ze znacznikiem Mistrza Gry.
 
 ### Flagi
 
@@ -94,7 +94,7 @@ Flaga liczbowa może być **zegarem**, którego zapełnianie obserwuje gracz: ko
 }
 ```
 
-Ustawiaj ją, dodawaj do niej i sprawdzaj ją w warunkach tak jak każdą flagę liczbową. Mistrz Gry dostaje informacje o zegarach w każdej turze, a raz, gdy któryś się zapełni (przez zdarzenie albo przez jego własny znacznik w następnej turze), także o tym, co ma nastąpić. Zegar z `"hidden": true` pozostaje ukryty, dopóki zdarzenie nie pokaże go przez `show`.
+Ustawiaj ją, dodawaj do niej i sprawdzaj ją w warunkach tak jak każdą flagę liczbową. Mistrz Gry dostaje informacje o stanie zegarów w każdej turze. Gdy zegar się zapełni, Mistrz Gry dostaje jednorazowo informację o tym, co ma się wydarzyć: w tej samej turze, jeśli zapełniło go zdarzenie, albo w następnej, jeśli zrobił to własny znacznik Mistrza Gry. Zegar z `"hidden": true` pozostaje ukryty, dopóki zdarzenie nie pokaże go przez `show`.
 
 ### Wytyczne
 
@@ -114,7 +114,7 @@ Wytyczna to stała instrukcja dla Mistrza Gry, obowiązująca, dopóki spełnion
 
 `{ "partySize": { "is": "=" | "!=" | ">" | ">=" | "<" | "<=", "value": <1 to 32> } }` sprawdza liczebność drużyny: postać gracza i wszystkich podróżujących z nią towarzyszy, poza tymi, którzy nigdy nie walczą. Warunek jest spełniony tylko wtedy, gdy Engine zna liczebność drużyny.
 
-`{ "any": [<condition>, <condition>, ...] }` jest spełniony, gdy spełniony jest którykolwiek z jego 2 do 8 warunków: alternatywa na jednej liście zamiast dwóch zdarzeń.
+`{ "any": [<condition>, <condition>, ...] }` jest spełniony, gdy spełniony jest którykolwiek z jego 2 do 8 warunków. Użyj go, żeby zapisać alternatywę w jednym zdarzeniu zamiast tworzyć dwa zdarzenia.
 
 ```json
 "if": [{ "any": [{ "flag": "won_granary", "is": "=", "value": true }, { "party": "p11-3", "is": "in" }] }]
@@ -122,13 +122,13 @@ Wytyczna to stała instrukcja dla Mistrza Gry, obowiązująca, dopóki spełnion
 
 ### Wiedza
 
-To, co ludzie wiedzą i mówią o sobie, o innych i o świecie, zmieniające się wraz z fabułą. Każdy wpis trafia do Mistrza Gry jako coś, co dana osoba może powiedzieć, jeśli pojawi się taki temat, w turze, w której:
+Wiedza to to, co ludzie wiedzą i mówią o sobie, o innych i o świecie. Może się zmieniać wraz z rozwojem fabuły. Każdy wpis trafia do Mistrza Gry jako coś, co dana osoba może powiedzieć, jeśli pojawi się taki temat, w turze, w której:
 
 - jego warunki są spełnione,
 - jego `person` jest w scenie: wymieniona w ostatniej odpowiedzi lub wiadomości gracza albo podróżująca z drużyną,
 - a jeśli ma `keys`, pada tam także jedno z nich. Wpis bez osoby wymaga słów kluczowych i trafia do promptu wyłącznie przez nie.
 
-W jednej turze trafia do niego najwyżej 12 wpisów. Mają ustaloną kolejność pierwszeństwa: najpierw ludzie wymienieni w scenie, potem wpisy bez osoby przywołane przez jej słowa, a następnie towarzysze, którzy tylko podróżują z drużyną. W każdej kategorii wpisy są rozdzielane kolejno między osoby, aby jeden rozmowny towarzysz nie wypierał pozostałych. Towarzysze podróżujący z drużyną zawsze zachowują dwa z 12 miejsc, niezależnie od liczby osób w scenie, rozdzielane w ten sam sposób.
+W każdej turze Mistrz Gry dostaje najwyżej 12 wpisów. Najpierw trafiają do niego wpisy o osobach wymienionych w scenie, potem wpisy bez osoby dopasowane przez słowa kluczowe, a następnie wpisy o towarzyszach, którzy tylko podróżują z drużyną. W każdej grupie miejsca są rozdzielane równomiernie między osoby, żeby jeden towarzysz z wieloma wpisami nie wypierał pozostałych. Dwa z 12 miejsc są zawsze zarezerwowane dla podróżujących towarzyszy, niezależnie od liczby osób w scenie, i rozdzielane w ten sam sposób.
 
 ```json
 "knowledge": [
@@ -167,7 +167,7 @@ Zdarzenie zachodzi raz, chyba że ma `"repeat": true` (co `start`, `turn` i `day
 | `arrive` | Gdy drużyna jest w miejscu `place` (identyfikator miejsca) albo w miejscu wewnątrz niego i znalazła się tam, rozpoczynając tam grę, wędrując po mapie świata, odwiedzając miasto albo dlatego, że Mistrz Gry wskazał to miejsce. Z `repeat` – ponownie przy każdym powrocie z innego miejsca. |
 | `meet` | Gdy odpowiedź wymieni pełne imię osoby `person` (identyfikator osoby, np. `p11-3`, albo `p11-e1` dla osoby dodanej ręcznie). Z `repeat` – ponownie przy każdej odpowiedzi, która ją wymienia. Imiona są wyszukiwane tylko w odpowiedziach z bieżącej sesji. |
 | `deed` | Gdy świat zapisze czyn drużyny rodzaju `deed`, a jeśli podano `place`, to w tym miejscu. Z `repeat` – ponownie przy każdej odpowiedzi, która zapisuje taki czyn. |
-| `fight` | Gdy walka zakończy się wynikiem `outcome`: `victory`, `defeat` lub `flee`. Z `fight` (wskazującym jedną z walk skryptu) tylko wtedy, gdy tak zakończyła się ta walka: walka rozpoczęta przez ostatnią odpowiedź Mistrza Gry, przez akcję `fight` fabuły albo uruchomienie przez samego Mistrza Gry. |
+| `fight` | Gdy walka zakończy się wynikiem `outcome`: `victory`, `defeat` lub `flee`. Z `fight` (wskazującym jedną z walk skryptu) tylko wtedy, gdy tak zakończyła się ta konkretna walka. Musi to być walka rozpoczęta przez ostatnią odpowiedź Mistrza Gry: przez akcję `fight` fabuły albo przez uruchomienie zdarzenia `gm` przez Mistrza Gry. |
 | `leave` | Gdy drużyna opuści `place` (identyfikator miejsca) i wszystkie miejsca w jego obrębie: przez wędrówkę, wizytę, miejsce wskazane przez Mistrza Gry albo fabularne `move`, w ostatniej odpowiedzi lub tej turze. Z `repeat` – ponownie za każdym razem, gdy je opuszcza. |
 | `broke` | Gdy walka zniszczy obiekt o nazwie `prop`; wielkość liter nie ma znaczenia. Wskazać można tylko obiekt namalowany na jednym z pól bitwy świata. |
 | `flags` | Gdy jego warunki są spełnione. Z `repeat` – ponownie za każdym razem, gdy z niespełnionych znów staną się spełnione. |
@@ -190,16 +190,16 @@ Powtarzalne zdarzenie `meet`, którego własna scena wymienia tę osobę, albo p
 | `{ "tell": "<text>" }` | Prosi Mistrza Gry o coś, jednorazowo, w tej turze. |
 | `{ "cutscene": "<id>" }` | Odtwarza przerywnik. |
 | `{ "show": "<flag>" }` | Pokazuje w dzienniku ukryty cel zadania. |
-| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Zapisuje czyn w świecie i dostaje taką odpowiedź, jaką dostałby czyn zapisany przez samego Mistrza Gry. |
+| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Zapisuje czyn w świecie. Jest on obsługiwany tak samo jak czyn zapisany przez Mistrza Gry. |
 | `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Daje przedmiot: przedmiot z zestawu zasad gry według identyfikatora albo dowolny inny według nazwy (z `summary` opisującym, czym jest), do torby gracza lub członka drużyny wskazanego przez `who`. Trafia tam tak samo jak przedmiot od Mistrza Gry, więc obowiązują zasady ekwipunku. Identyfikator, którego zestaw zasad gry nie oferuje, zostaje odrzucony z powodem w odpowiedzi. |
 | `{ "fight": "<fight id>" }` | Rozpoczyna jedną z walk skryptu. Mistrz Gry dostaje prośbę o wprowadzenie do niej, a następująca walka ma przeciwników wskazanych przez fabułę. |
 | `{ "move": "<place id>" }` | Umieszcza drużynę w miejscu świata, tak jak wędrówka; wywołane przez to zdarzenie `arrive` zachodzi w tej samej turze. |
 | `{ "ending": "<ending id>" }` | Kończy grę jednym z zakończeń skryptu: odtwarza się jego scena, Mistrz Gry kończy epilogiem, a gracz widzi zakończenie i propozycję zakończenia sesji. Po nim w fabule nic więcej się nie dzieje. |
 | `{ "music": "<track id>" }` lub `{ "music": null }` | Włącza utwór danego Experience zamiast muzyki miejsca, aż do następnego wskazania; `null` przywraca muzykę miejsca. Utwór musi należeć do `music` pakietu map. |
 | `{ "recruit": "<person id>" }` | Przyjmuje do drużyny jednego z towarzyszy danego Experience, z jego arkuszem dla zestawu zasad gry. Mistrz Gry dostaje prośbę o pokazanie jego dołączenia. |
-| `{ "dismiss": "<person id>" }` | Pozwala towarzyszowi odejść z drużyny. |
+| `{ "dismiss": "<person id>" }` | Usuwa towarzysza z drużyny. |
 | `{ "season": { "place": "<place id>", "to": "winter" } }` | Utrzymuje w miejscu i wszystkich miejscach w jego obrębie jedną porę roku niezależnie od daty; bez `place` – w całym świecie. `"to": null` przywraca własne `seasons` skryptu albo porę wynikającą z daty. |
-| `{ "sheet": { "condition": "<id>", "state": "on" }` lub `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Nakłada na każdego członka drużyny stan arkusza albo go usuwa (`"off"`) lub przesuwa tor na każdym arkuszu, zatrzymując się na `upTo`: chłód Rime Edge, którego nie leczy żaden odpoczynek, przez stan, którego stan walki ma `cannot-heal-nonmagical`. Zdarzenie uruchomione przez Engine stosuje go wraz z pisaną odpowiedzią; uruchomione przez Mistrza Gry – w turze po jego oznaczeniu. |
+| `{ "sheet": { "condition": "<id>", "state": "on" }` lub `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Nakłada na każdego członka drużyny stan arkusza albo go usuwa (`"off"`) lub przesuwa tor na każdym arkuszu, zatrzymując się na `upTo`: chłód Rime Edge, którego nie leczy żaden odpoczynek, przez stan, którego stan walki ma `cannot-heal-nonmagical`. Gdy zdarzenie uruchamia Engine, zmiana jest stosowana wraz z pisaną przez niego odpowiedzią. Gdy uruchamia je Mistrz Gry, zmiana jest stosowana w następnej turze. |
 
 Każda akcja może mieć własne `if`: jest wykonywana tylko wtedy, gdy jej warunki są spełnione w chwili, gdy zdarzenie do niej dotrze, po wykonaniu wcześniejszych akcji zdarzenia. Dzięki temu jedno zdarzenie może się rozgałęziać.
 
@@ -211,7 +211,7 @@ Każda akcja może mieć własne `if`: jest wykonywana tylko wtedy, gdy jej waru
 ]
 ```
 
-Zapis uruchomienia obejmuje to, które akcje wykonano, więc sceny i prośby zdarzenia `gm` przychodzą w następnej turze w postaci wykonanej, gdy Mistrz Gry je oznaczył.
+Engine zapisuje, które akcje zostały wykonane w chwili uruchomienia zdarzenia. Dlatego sceny i prośby zdarzenia `gm` pojawiają się w następnej turze w postaci odpowiadającej akcjom wykonanym, gdy Mistrz Gry je oznaczył.
 
 Towarzysz to osoba oznaczona w ten sposób w pliku ludzi pakietu (zobacz opis ludzi w pakiecie map w przewodniku [Opcjonalne pakiety agentów i możliwości](optional-agent-packages.md)).
 
@@ -219,7 +219,7 @@ Spośród zdarzeń `rest`, `travel` i `idle`, które mogłyby zajść w jednej t
 
 ### Ekspozycje
 
-Wpływ przebywania w miejscu na drużynę z upływem czasu, na przykład pole południowego światła, które wyczerpuje podróżnych poza walką tak jak zasada światła planszy podczas walki:
+Ekspozycja to wpływ przebywania w danym miejscu na drużynę z upływem czasu. Na przykład pole południowego światła może wyczerpywać podróżnych poza walką tak jak zasada światła planszy podczas walki:
 
 ```json
 "exposures": [
@@ -232,19 +232,19 @@ Wpływ przebywania w miejscu na drużynę z upływem czasu, na przykład pole po
 
 Według zegara gry: pierwsza tura, w której drużyna jest w `place` (lub w jego obrębie), gdy spełnione jest `if`, rozpoczyna ekspozycję. Każda kolejna liczy, ile okresów `hours` odtąd tam upłynęło. Za każdym razem Engine przesuwa `tracks` o `by`, nakłada stany `applies` na każdego członka drużyny, stosując własne polecenia arkusza wraz z poleceniami odpowiedzi, i informuje Mistrza Gry (przez `tell`). Opuszczenie miejsca lub niespełnienie `if` kończy ekspozycję; następnym razem zaczyna się od nowa. Jest zapisywana w odpowiedzi (`[story: exposure="<id>" ...]`) jeden raz.
 
-Tor może zatrzymywać się na górnej granicy: `{ "track": "exhaustion", "by": 1, "upTo": 3 }` nigdy nie przesuwa go powyżej 3 ani nie rusza toru, który już przekroczył tę wartość. Ekspozycja może wymagać rzutu obronnego zamiast dotykać wszystkich, w tym samym formacie co `save` zasady światła planszy walki:
+Zmiana toru może mieć górną granicę: `{ "track": "exhaustion", "by": 1, "upTo": 3 }` nigdy nie przesuwa go powyżej 3 ani nie rusza toru, który już przekroczył tę wartość. Ekspozycja może wymagać rzutu obronnego zamiast działać na wszystkich, w tym samym formacie co `save` zasady światła planszy walki:
 
 ```json
 "save": { "save": "con_save", "difficulty": 12, "against": { "conditions": ["noon_light"] } }
 ```
 
-Za każdym razem Engine wykonuje ten rzut obronny dla każdego członka drużyny na podstawie jego arkusza. Tylko ci, którym się nie powiedzie, otrzymują zmiany torów i stany, każdy przez własne polecenie arkusza. `against` określa, przeciw czemu wykonuje się rzut, więc ograniczony do tego modyfikator rzutu obronnego działa poza walką tak samo jak w walce: słomkowy kapelusz z nakładki z `{ "to": "saves", "mode": "advantage", "against": { "conditions": ["noon_light"] } }` daje noszącej go postaci przewagę. Mistrz Gry dostaje informację, komu się udało, komu nie, i jakie były sumy.
+Za każdym razem, gdy ekspozycja zaczyna działać, Engine wykonuje ten rzut obronny dla każdego członka drużyny na podstawie jego arkusza. Tylko ci, którym się nie powiedzie, otrzymują zmiany torów i stany, każdy przez własne polecenie arkusza. `against` określa, przeciw czemu wykonuje się rzut, więc ograniczony do tego modyfikator rzutu obronnego działa poza walką tak samo jak w walce: słomkowy kapelusz z nakładki z `{ "to": "saves", "mode": "advantage", "against": { "conditions": ["noon_light"] } }` daje noszącej go postaci przewagę. Mistrz Gry dostaje informację, komu się udało, komu nie, i jakie były sumy.
 
 Z `"sparedByShade": true` zapalone źródło cienia niesione przez kogokolwiek z drużyny powstrzymuje ekspozycję, tak jak niespełnienie `if`: przedmiot z `"shade": true` w swoim `light` noszonym lub trzymanym (Lantern of Dusk z przykładu pokazowego), a jeśli ma przełącznik – tylko gdy jest włączony. Zapalenie kończy ekspozycję; zgaszenie rozpoczyna ją od nowa.
 
 ### Held Ground
 
-Miejsce powstrzymujące śmierć, tak jak dolina z przykładu pokazowego:
+Held Ground to miejsce powstrzymujące śmierć, takie jak dolina w pokazowym Experience:
 
 ```json
 "heldGround": [
@@ -255,15 +255,15 @@ Miejsce powstrzymujące śmierć, tak jak dolina z przykładu pokazowego:
 ]
 ```
 
-Gdy drużyna jest w `place` (lub w jego obrębie; bez niego w całym świecie) i spełnione jest `if`, rozpoczęta tam walka według zestawu zasad odbywa się na Held Ground: postać, której zdrowie spadnie do zera, zostaje powalona, wypada z walki, jest stabilna i nie umiera, a później znów wstaje, chyba że powaliło ją coś, co kosi. Powalona postać otrzymuje `condition`, a tory `marks` każdej powalonej postaci przesuwają się (znak Owing). Obowiązuje pierwszy pasujący wpis. Fabuła zapisuje wejście drużyny na taki teren i zejście z niego (`[story: held="<id>" ...]`; zejście zapisuje pusty identyfikator), za każdym razem informując Mistrza Gry (przez `tell`); w każdej turze, gdy teren działa, przypomina mu jego znaczenie.
+Gdy drużyna jest w `place` (lub w jego obrębie; bez niego w całym świecie) i spełnione jest `if`, rozpoczęta tam walka według zestawu zasad odbywa się na Held Ground: każda postać, której zdrowie spadnie do zera, zostaje powalona. Powalona postać wypada z walki, jest stabilna i nie umiera, a później znów wstaje, chyba że powaliło ją coś, co zabija powalonych. Powalona postać otrzymuje `condition`, a tory `marks` każdej powalonej postaci przesuwają się (znak Owing). Jeśli pasuje kilka wpisów, obowiązuje pierwszy. Fabuła zapisuje wejście drużyny na taki teren i zejście z niego (`[story: held="<id>" ...]`; zejście zapisuje pusty identyfikator), za każdym razem informując Mistrza Gry (przez `tell`); w każdej turze, gdy teren działa, przypomina mu jego znaczenie.
 
-Held Ground może przestać działać: w przykładzie pokazowym następuje zmiana roku. `release` określa, co wtedy trzeba rozliczyć:
+Held Ground może przestać działać, tak jak przy zmianie roku w przykładzie pokazowym. `release` określa, co się wtedy dzieje:
 
 ```json
 "release": { "felled": "die", "owing": { "track": "owing", "bonus": { "flag": "hymn_bonus" } } }
 ```
 
-`felled` określa los powalonych: umierają (`"die"`, domyślnie) albo padają i zaczynają umierać według własnej zasady zestawu zasad (`"down"`). `owing` każe każdemu członkowi drużyny wykonać jeden rzut obronny przeciw śmierci z zestawu zasad za każde znamię na `track` (pierwszym oznaczonym torze Held Ground, jeśli go nie podano), dodając do każdego `bonus` (liczbę albo flagę liczbową odczytaną w chwili uwolnienia), aż zabraknie znaków albo wynik zostanie rozstrzygnięty. Znaki zostają zużyte, a trzy porażki oznaczają śmierć. W trwającej tam walce według zestawu zasad uwolnienie następuje w kroku, który je wywoła: użyciu przedmiotu zużywającym liczbę fabuły odczytywaną przez `if`, zniszczeniu obiektu obsługiwanym przez zdarzenie `broke` i zdarzeniach flag, które one uruchomią. Powaleni i Owing zostają rozliczeni w tej rundzie według własnego uwolnienia walki. Poza walką tura fabuły zapisująca uwolnienie wykonuje rzuty Owing każdego członka na podstawie jego arkusza i mówi Mistrzowi Gry, kto przeżył, a kto umarł. Niedokończona walka na takim terenie uwalnia go w następnym kroku. To, co rozliczyła walka, nigdy nie jest losowane ponownie.
+`felled` określa los powalonych: umierają (`"die"`, domyślnie) albo padają i zaczynają umierać według własnej zasady zestawu zasad (`"down"`). `owing` każe każdemu członkowi drużyny wykonać jeden rzut obronny przeciw śmierci z zestawu zasad za każde znamię na `track` (pierwszym oznaczonym torze Held Ground, jeśli go nie podano), dodając do każdego `bonus` (liczbę albo flagę liczbową odczytaną w chwili uwolnienia), aż zabraknie znaków albo wynik zostanie rozstrzygnięty. Znaki zostają zużyte, a trzy porażki oznaczają śmierć. Jeśli walka według zestawu zasad nadal tam trwa, teren zostaje uwolniony w kroku walki, który wywołuje zmianę: po użyciu przedmiotu zużywającym wartość liczbową fabuły odczytywaną przez jego `if` albo po zniszczeniu obiektu, na które reaguje zdarzenie `broke`, z uwzględnieniem uruchomionych przez nie zdarzeń `flags`. Powaleni i Owing zostają rozliczeni w tej rundzie według własnego uwolnienia walki. Poza walką tura fabuły zapisująca uwolnienie wykonuje rzuty Owing każdego członka na podstawie jego arkusza i mówi Mistrzowi Gry, kto przeżył, a kto umarł. Niedokończona walka na takim terenie uwalnia go w następnym kroku. Znamiona rozliczone przez walkę nigdy nie powodują ponownych rzutów.
 
 <a id="seasons"></a>
 
@@ -275,13 +275,13 @@ Pory roku świata podążają za kalendarzem, każda trwa 90 dni. Fabuła może 
 "seasons": [{ "place": "p3", "season": "autumn" }, { "season": "summer" }]
 ```
 
-Każdy wpis obejmuje miejsce i wszystkie miejsca w jego obrębie; bez `place` obejmuje cały świat. Decyduje najbliższe utrzymywane miejsce: wieś z zimą wewnątrz regionu z jesienią ma zimę. Akcja `season` zmienia utrzymywaną porę podczas gry albo ją zwalnia. Wyjątkiem jest utrzymanie przez `over` obejmujące wszystko w swoim obrębie: ma pierwszeństwo przed każdą tamtejszą porą roku, zarówno ze skryptu, jak i z innych utrzymań (najpierw najbardziej zewnętrzne takie utrzymanie), więc `{ "season": { "to": "spring", "over": true } }` zmienia cały świat naraz. Gdy drużyna jest w takim miejscu, Mistrz Gry dostaje informację o porze roku i jej utrzymywaniu; pogoda jest do niej dobierana; mapa świata rysuje każdą komórkę w porze roku najbliższego miejsca (kafelki `<id>@<season>` pakietu kafelków), a miasto we własnej.
+Każdy wpis ustala porę roku miejsca i wszystkich miejsc w jego obrębie; wpis bez `place` obejmuje cały świat. Obowiązuje wpis dla najbliższego obszaru obejmującego dane miejsce: we wsi z zimą wewnątrz regionu z jesienią panuje zima. Akcja `season` zmienia tak ustaloną porę roku podczas gry albo usuwa to ustawienie. Wyjątkiem jest ustawienie z `over`, które obejmuje wszystko w swoim obrębie: zastępuje każdą tamtejszą porę roku, zarówno ze skryptu, jak i z innych ustawień (jeśli jest kilka ustawień z `over`, obowiązuje najbardziej zewnętrzne). Dlatego `{ "season": { "to": "spring", "over": true } }` zmienia cały świat naraz. Gdy drużyna jest w takim miejscu, Mistrz Gry dostaje informację o porze roku i jej utrzymywaniu; pogoda jest generowana zgodnie z nią; mapa świata rysuje każdą komórkę w porze roku najbliższego miejsca (kafelki `<id>@<season>` pakietu kafelków), a miasto we własnej.
 
 Ręcznie malowane pole bitwy świata również może mieć namalowane pory roku: wiersz `seasons` na każdy wiersz kafelków, z literą lub `.` na kafelek, a `seasonKeys` nadaje literom znaczenie (`{ "a": "autumn", "w": "winter" }`). Kafelek pozostawiony jako `.` ma porę roku miejsca walki. Kafelki walki zaczynają z tymi porami roku, a zdarzenia mapy w jej rundach mogą je zmieniać, jak rozprzestrzeniający się pierścień mrozu albo przesuwająca się linia wiosny.
 
 ### Walki
 
-Walka określona przez fabułę: z kim się walczy i gdzie, jeśli świat ma namalowaną dla niej planszę.
+Walka fabularna określa, z kim walczy drużyna i gdzie, jeśli świat ma namalowaną dla niej planszę.
 
 ```json
 {
@@ -298,7 +298,7 @@ Walka określona przez fabułę: z kim się walczy i gdzie, jeśli świat ma nam
 
 Każde stworzenie pochodzi z bestiariusza zestawu zasad gry, wskazane identyfikatorem (`catalog/entry`) albo nazwą, w liczbie `count` (z numerami, jeśli jest ich kilka), a podczas walki nosi nazwę `name`, jeśli ją podano. `battlefield` to ręcznie namalowana plansza świata (`b<n>`), używana niezależnie od miejsca rozpoczęcia walki. Bez niej walka odbywa się tam, gdzie się zaczyna, jak każda inna. `note` mówi Mistrzowi Gry, jak do niej dochodzi. Identyfikator, którego nie ma w zestawie zasad gry, zostaje odrzucony: te stworzenia pomija się w walce, a odmowa trafia do dziennika. Walka pozbawiona w ten sposób wszystkich stworzeń nadal zaczyna się zgodnie z fabułą, na swoim polu bitwy, ale wrogów dobiera Mistrz Gry.
 
-Walkę można przygotować dla drużyn różnej wielkości. Drużyna to postać gracza i każdy podróżujący z nią towarzysz, poza towarzyszem oznaczonym jako `noncombatant`.
+Walka może mieć warianty dla drużyn o różnej liczebności. Drużyna to postać gracza i każdy podróżujący z nią towarzysz, poza towarzyszem oznaczonym jako `noncombatant`.
 
 ```json
 "variants": [
@@ -310,7 +310,7 @@ Walkę można przygotować dla drużyn różnej wielkości. Drużyna to postać 
 
 Używany jest wariant, którego `party` obejmuje liczebność drużyny, z jego własnymi stworzeniami oraz `battlefield` i `note`, jeśli je podaje (w przeciwnym razie z walki). Drużyna, do której nie pasuje żaden wariant, rozgrywa walkę w zapisanej postaci. Dwa warianty nie mogą obejmować tej samej liczebności.
 
-Wpis stworzenia w walce albo wariancie może mieć `adjust` zmieniające je na tę walkę, dzięki czemu boss skaluje się z drużyną bez osobnego stworzenia: `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` nadaje mu taką Legendary Resistance (0 ją odbiera) i takie zdrowie (stałą liczbę zamiast całego zapisu z bloku, łącznie z kośćmi). Mistrz Gry dostaje tę informację obok stworzenia. `calls` w korekcie zmienia to, kogo przywołują akcje stworzenia: `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, według identyfikatora lub nazwy akcji, dla akcji przywołującej. `levels` zmienia dowolne z tych ustawień od danego poziomu drużyny wzwyż, każde nakładając na poprzednie: `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. Poziom drużyny to najwyższy poziom osiągnięty przez jej członka, odczytany z pól poziomu wskazanych w arkuszach towarzyszy Experience dla zestawu zasad gry. Bez nich `levels` nie jest odczytywane. `party` wskazuje liczebności do 32; zakres bez `max` (`{ "min": 7 }`, Capability API 1.360) obejmuje każdą drużynę od `min` wzwyż, niezależnie od wielkości. Mistrz Gry dostaje informację o liczebności drużyny, dla której przygotowano walkę, na jej początku i ponownie po jej podsumowaniu.
+Wpis stworzenia w walce albo wariancie może mieć `adjust` zmieniające je na tę walkę, dzięki czemu boss skaluje się z drużyną bez osobnego stworzenia: `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` nadaje mu taką Legendary Resistance (0 ją odbiera) i takie zdrowie (stałą liczbę zastępującą zdrowie z bloku statystyk, łącznie z ewentualnymi kośćmi). Mistrz Gry dostaje tę informację obok stworzenia. `calls` w korekcie zmienia to, kogo przywołują akcje stworzenia: `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, według identyfikatora lub nazwy akcji, dla akcji przywołującej. `levels` zmienia dowolne z tych ustawień od danego poziomu drużyny wzwyż, każde nakładając na poprzednie: `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. Poziom drużyny to najwyższy poziom osiągnięty przez jej członka, odczytany z pól poziomu wskazanych w arkuszach towarzyszy Experience dla zestawu zasad gry. Bez nich `levels` nie jest odczytywane. `party` wskazuje liczebności do 32; zakres bez `max` (`{ "min": 7 }`, Capability API 1.360) obejmuje każdą drużynę od `min` wzwyż, niezależnie od wielkości. Mistrz Gry dostaje informację o liczebności drużyny, dla której przygotowano walkę, na jej początku i ponownie po jej podsumowaniu.
 
 ### Zakończenia
 
@@ -367,20 +367,20 @@ Przerywnik `beats` Mistrz Gry opowiada własnymi słowami, punkt po punkcie, w t
 
 ## Jak przebiega fabuła
 
-Raz na turę, zanim Mistrz Gry odpowie, Engine odczytuje, co fabuła zrobiła do tej pory i co przynosi ta tura (wędrówka, wizyta, koniec walki), i pozwala zajść zdarzeniom. To, co zaszło, zostaje zapisane na początku tej odpowiedzi: znacznik dla każdego zdarzenia i tego, co ustawiło, oraz każda scena pokazana w zapisanej postaci. Ponieważ fabuła jest odczytywana z powrotem z odpowiedzi, swipe albo ponowne wygenerowanie cofa to, co zrobiła dana odpowiedź, a fabuła zmieniona w trakcie gry nigdy nie przepisuje tego, co już się wydarzyło. Fabuła przechodzi do następnej sesji gry.
+Raz na turę, zanim Mistrz Gry odpowie, Engine odczytuje, co fabuła zrobiła do tej pory i co przynosi ta tura (wędrówka, wizyta, koniec walki), i uruchamia zdarzenia. To, co zaszło, zostaje zapisane na początku tej odpowiedzi: znacznik dla każdego zdarzenia i tego, co ustawiło, oraz każda scena pokazana w zapisanej postaci. Ponieważ fabuła jest odczytywana z powrotem z odpowiedzi, swipe albo ponowne wygenerowanie cofa to, co zrobiła dana odpowiedź, a fabuła zmieniona w trakcie gry nigdy nie przepisuje tego, co już się wydarzyło. Fabuła przechodzi do następnej sesji gry.
 
 <a id="the-game-masters-tags"></a>
 
 ### Znaczniki Mistrza Gry
 
-W każdej turze Mistrz Gry dostaje wartości fabuły (ukryte przed graczem) i obowiązujące wytyczne. Z reszty skryptu dostaje tylko to, co skrypt mu powierza: zdarzenia `gm` (z ich `note` i ewentualnymi `beats` do opowiedzenia razem z nimi) oraz flagi `gm`, a także informację, których z tych zdarzeń nie może teraz oznaczyć (bo już zaszły albo blokują je warunki). Oznacza je w swojej odpowiedzi:
+W każdej turze Mistrz Gry dostaje wartości fabuły (ukryte przed graczem) i obowiązujące wytyczne. Z reszty skryptu dostaje tylko przeznaczone dla niego części: zdarzenia `gm` (z ich `note` i ewentualnymi `beats` do opowiedzenia razem z nimi) oraz flagi `gm`, a także informację, których z tych zdarzeń nie może teraz oznaczyć (bo już zaszły albo blokują je warunki). Oznacza je w swojej odpowiedzi:
 
 - `[story: event="<id>"]` uruchamia zdarzenie `gm`, którego warunki są spełnione (raz, chyba że jest powtarzalne).
 - `[story: flag="<id>" value="<value>"]` albo `add="<number>"` dla flagi liczbowej ustawia flagę `gm`.
 
 Podarunki, walka i przemieszczenie zdarzenia `gm` trafiają do odpowiedzi wraz z jego znacznikiem; scena zakończenia i epilog pojawiają się na początku następnej odpowiedzi.
 
-Engine odpowiada na każdy znacznik w miejscu jego wystąpienia, na zdarzenie najwyżej raz na turę, a wszystko inne odrzuca z podaniem powodu. W grze bez fabuły odrzucany jest każdy znacznik fabuły. To, co uruchomi Mistrz Gry, działa od razu (flagi, czyny); sceny zdarzenia i jego prośby pojawiają się na początku następnej odpowiedzi, z wyjątkiem `beats` (Mistrz Gry miał je opowiedzieć razem z danym momentem). `pages` zdarzenia `gm` pisz jako to, co następuje po danym momencie, bo sam moment Mistrz Gry już opowiedział.
+Engine odpowiada na każdy znacznik w miejscu jego wystąpienia, na zdarzenie najwyżej raz na turę, a wszystko inne odrzuca z podaniem powodu. W grze bez fabuły odrzucany jest każdy znacznik fabuły. Gdy Mistrz Gry uruchamia zdarzenie, jego zmiany flag i czyny działają od razu. Sceny i prośby zdarzenia pojawiają się na początku następnej odpowiedzi, z wyjątkiem `beats`, które Mistrz Gry miał opowiedzieć razem z danym momentem. `pages` zdarzenia `gm` pisz jako to, co następuje po danym momencie, bo sam moment Mistrz Gry już opowiedział.
 
 <a id="try-a-story"></a>
 

@@ -4,7 +4,7 @@ Dzięki wyszukiwaniu semantycznemu wpis lorebooka aktywuje się na podstawie zna
 
 Działa to dzięki embeddingom, czyli listom liczb, które oddają znaczenie tekstu. Marinara przechowuje jeden embedding, nazywany też wektorem, dla każdego wpisu. Budowanie ich nazywa się wektoryzacją. Podczas czatu Marinara tworzy embedding ostatnich wiadomości i szuka najbliższych wpisów.
 
-Wyszukiwanie semantyczne dokłada dopasowania. Słowa kluczowe działają dalej. Dopasowania po słowach kluczowych i dopasowania semantyczne mają równy priorytet w limitach, więc gdy nie wszystko się mieści, decyduje ustawienie **Order** (kolejność) wpisu.
+Wyszukiwanie semantyczne dokłada dopasowania. Słowa kluczowe działają dalej. Dopasowania po słowach kluczowych i dopasowania semantyczne mają równy priorytet w ramach limitów. Gdy nie wszystkie dopasowania się mieszczą, ustawienie **Kolejność** wpisu decyduje, które zostaną dodane.
 
 ## Konfiguracja wyszukiwania semantycznego
 
@@ -65,7 +65,7 @@ Po włączeniu przełącznika **Vectors** panel pojawia się na zakładce **Over
 
 **Include character context** (uwzględnianie kontekstu postaci) przeszukuje też ostatnie odpowiedzi postaci, osobno od twoich wiadomości, i zachowuje silniejsze dopasowanie. Tworzy embedding dodatkowego tekstu i domyślnie jest wyłączone. **Query Messages** obejmuje wtedy także odpowiedzi postaci.
 
-Niski **Score Threshold**, na przykład 0.2, przepuszcza więcej wpisów, ale grozi dopasowaniami nie na temat. Wysoki, na przykład 0.5, łapie tylko bliskie znaczenia. Zacznij od wartości domyślnej.
+Niski **Score Threshold**, na przykład 0,2, przepuszcza więcej wpisów, ale grozi dopasowaniami nie na temat. Wysoki, na przykład 0,5, dopasowuje tylko bliskie znaczenia. Zacznij od wartości domyślnej.
 
 **Vector Limit** liczy tylko dopasowania po znaczeniu. Zwykłe limity tokenów nadal obowiązują.
 

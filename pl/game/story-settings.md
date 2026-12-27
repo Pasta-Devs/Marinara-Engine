@@ -10,7 +10,7 @@ Ustawienia znajdują się w kroku **World** (Świat) kreatora konfiguracji, raze
 
 | Ustawienie | Domyślnie | O czym decyduje |
 | --- | --- | --- |
-| **Content Rating (sexual content)** | SFW | **SFW**: romans i czułość, a sceny seksu kończą się przed opisem szczegółów. **NSFW**: sceny seksu mogą być opisane dosłownie. Nie decyduje o niczym innym. |
+| **Content Rating (sexual content)** | SFW | **SFW**: romans i czułość, a sceny seksu kończą się przed opisem szczegółów. **NSFW**: sceny seksu mogą być opisane dosłownie. To ustawienie dotyczy tylko treści seksualnych. |
 | **Story style** (Styl historii) | Standardowy | **Standard** (Standardowy): błędy i pech mają rzeczywiste konsekwencje. **Gentle** (Łagodny): prawdziwe wyzwania, ale niepowodzenia nie przeradzają się w karę lub traumę. |
 | **Violence** (Przemoc) | Poważna (SFW) lub Dosłowna (NSFW) | **Mild** (Łagodna), **Serious** (Poważna) lub **Graphic** (Dosłowna): sposób przedstawiania przemocy. Początkowo to **Serious** dla SFW i **Graphic** dla NSFW, zgodnie z dotychczasowym znaczeniem obu kategorii. |
 | **Content boundaries** (Granice treści) | Brak | Tematy, których nigdy nie chcesz w historii, po jednym w wierszu, na przykład `harm to animals`. |
@@ -23,7 +23,7 @@ Wybierz **Gentle**, jeśli chcesz cieszyć się historią i jej postaciami bez k
 
 - Niepowodzenia kosztują czas, utratę twarzy, zasoby lub konieczność obrania okrężnej drogi. Mistrz gry nie odpowiada na nie obrażeniami, upokorzeniem, utratą kogoś bliskiego ani traumą, ku której nie kierujesz historii.
 - Mistrz gry prosi o test umiejętności tylko wtedy, gdy znaczenie ma umiejętność lub wybór twojej postaci. Nigdy nie rzuca przeciw czemuś, czego postać nie kontroluje, na przykład niepełnosprawności, schorzeniu, swojemu ciału czy pochodzeniu. Zobacz [Testy umiejętności w grze Gentle](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
-- Świat jest planowany z ciepłem: wątki wyrastają z nadziei i relacji równie często jak z ran, a zwroty akcji zaskakują cię, zamiast zdradzać twoje zaufanie.
+- Świat jest planowany z ciepłem: wątki wyrastają z nadziei i relacji równie często jak z bólu z przeszłości, a zwroty akcji zaskakują cię, zamiast zdradzać twoje zaufanie.
 
 **Gentle** zastępuje tylko wbudowane instrukcje mistrza gry. Jeśli masz własny **GM Prompt** (Prompt mistrza gry), mistrz gry zachowuje twój tekst. Walka, obrażenia i ustawienie trudności działają tak samo w obu stylach.
 

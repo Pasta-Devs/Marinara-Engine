@@ -33,7 +33,7 @@ Antes de empezar, pídele a [Professor Mari](../home/professor-mari.md) que cree
 
 Cada borrador empieza desactivado. Cualquier edición del código, cambio de permisos o revisión restaurada desactiva la extensión y necesita una nueva aprobación.
 
-> **Advertencia:** un sandbox limita lo que puede hacer el código, pero no hace que el código sea confiable. Una extensión dañina todavía puede malgastar tiempo de procesador hasta que un watchdog (un temporizador que detiene el código descontrolado) la detenga, llenar su propio almacenamiento hasta el límite o engañarte a través de los registros. Las extensiones de página completa renuncian al sandbox a propósito. Lee el código antes de activarlo e inspecciona cada línea del código de terceros.
+> **Advertencia:** un sandbox limita lo que puede hacer el código, pero no hace que el código sea confiable. Una extensión dañina todavía puede malgastar tiempo de procesador hasta que un watchdog (un temporizador que detiene el código descontrolado) la detenga, llenar su propio almacenamiento hasta el límite o engañarte a través de los registros. Las extensiones de página completa se ejecutan sin el sandbox de forma intencionada. Lee el código antes de activarlo e inspecciona cada línea del código de terceros.
 
 Si no funcionó: las ediciones de Professor Mari y cualquier revisión restaurada devuelven el borrador al estado desactivado. Revísalo de nuevo y comprueba que el hash del cuadro de diálogo es el que leíste.
 
@@ -90,7 +90,7 @@ Entonces **Settings → Addons** muestra **External Extensions** con controles p
 - `.js`, `.mjs` y `.cjs`
 - `.server.js`, `.server.mjs` y `.server.cjs`
 
-Las importaciones nunca traen aprobación y no pueden activarse por sí mismas. La mayoría de las Browser Extensions deberían quedarse en el sandbox seguro. Un paquete marcado con **Full page access** (Acceso completo a la página) es diferente:
+Una extensión importada nunca viene aprobada y no puede activarse por sí misma. La mayoría de las Browser Extensions deberían quedarse en el sandbox seguro. Un paquete marcado con **Full page access** (Acceso completo a la página) es diferente:
 
 - Su código se ejecuta en la página de Marinara, sin sandbox.
 - Puede leer chats y tarjetas, usar el almacenamiento del navegador, hacer peticiones de red y llamar a las propias APIs de Marinara.

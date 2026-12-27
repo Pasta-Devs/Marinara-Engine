@@ -35,7 +35,7 @@ O editor de personagens substitui a área do chat por um espaço de trabalho de 
 | **Their world** (o mundo deles) | **Lorebook**, **Game stats** (estatísticas de jogo) |
 | **Behind the scenes** (bastidores) | **Prompts & scripts** (prompts e scripts), **Card details** (detalhes do card) |
 
-O cabeçalho reúne as partes que você mais usa:
+O cabeçalho reúne os controles que você mais usa:
 
 - A seta **Back**, o quadro do avatar, um campo de nome e um campo de título ou comentário para uma etiqueta curta, como `Modern AU version`. Uma linha logo abaixo mostra o criador e a versão.
 - **Save**. O botão fica desligado até você mudar alguma coisa. Enquanto trabalha, ele mostra **Uploading…** (um avatar está sendo enviado), **Embedding…** (um lorebook está sendo adicionado ao card) ou **Saving…**.
@@ -44,7 +44,7 @@ O cabeçalho reúne as partes que você mais usa:
   - **Ask Professor Mari** (falar com a Professor Mari) abre uma conversa sobre este card.
   - **Export character**. Veja [Importar e exportar cards de personagem](import-export.md).
   - **Update from card file…** (atualizar por arquivo de card…) e, para um card do Card Browser, **Check for update** (procurar atualização). Veja [Atualizar um personagem que você já tem](import-export.md#update-a-character-you-already-have).
-  - **Move to Personas** (mover para Personas), que coloca este mesmo card entre as suas personas. Veja [Mover um card entre Characters e Personas](personas.md#move-a-card-between-characters-and-personas).
+  - **Move to Personas** (mover para Personas), que move este card para as suas personas. Veja [Mover um card entre Characters e Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona**, que copia este card para uma nova persona. Veja [Personas](personas.md).
   - **Duplicate character**.
   - **Delete character**.
@@ -103,9 +103,9 @@ A seção **Personality & story** reúne os campos que definem como o modelo vê
 
 ## Aparência
 
-A seção **Appearance** reúne o campo **Appearance** (aparência física, roupas, detalhes visuais), que é enviado à IA e também serve de base para o prompt de avatar por IA, e o [guarda-roupa](#dress-a-character-with-the-wardrobe).
+A seção **Appearance** reúne o campo **Appearance** (aparência física, roupas, detalhes visuais) e o [guarda-roupa](#dress-a-character-with-the-wardrobe). O campo é enviado à IA e também é usado para preencher o prompt de avatar por IA.
 
-**Aparência** tem duas abas, **Prosa** e **Tags de imagem**. **Prosa** é o texto da aparência em si. **Tags de imagem** guarda tags curtas para prompts de imagem, como uma palavra de ativação de LoRA (uma palavra-chave que ativa um estilo de imagem personalizado). Digitar tags marca **Usar nos prompts de imagem**, e um ponto na aba indica que elas estão em uso. Enquanto a opção está marcada e as tags estão preenchidas, os prompts de imagem usam essas tags exatamente como foram escritas, mantendo a prosa como contexto. Desmarque a opção para manter as tags sem usá-las: os prompts de imagem passam a usar **Prosa**. O prompt de avatar por IA também parte das tags. O narrador sempre vê o texto de **Prosa**. A seção **Imagens** leva até aqui com **Ir para Aparência**. A aba **Tags de imagem** tem sua própria varinha. Veja [Tags de imagem pela varinha](#image-tags-from-the-wand).
+**Aparência** tem duas abas, **Prosa** e **Tags de imagem**. **Prosa** é o texto da aparência em si. **Tags de imagem** guarda tags curtas para prompts de imagem, como uma palavra de ativação de LoRA (uma palavra-chave que ativa um estilo de imagem personalizado). Digitar tags marca **Usar nos prompts de imagem**, e um ponto na aba indica que elas estão em uso. Enquanto a opção está marcada e as tags estão preenchidas, os prompts de imagem usam essas tags exatamente como foram escritas, e a prosa é incluída apenas como informação de contexto. Desmarque a opção para manter as tags sem usá-las: os prompts de imagem passam a usar **Prosa**. O prompt de avatar por IA também é preenchido a partir das tags. O narrador sempre vê o texto de **Prosa**. A seção **Imagens** leva até aqui com **Ir para Aparência**. A aba **Tags de imagem** tem sua própria varinha. Veja [Tags de imagem pela varinha](#image-tags-from-the-wand).
 
 Abaixo das tags, **Negative tags** lista aquilo com que o personagem nunca deve ser desenhado, como `bangs` para um personagem cujo cabelo comprido sempre ganha franja nas imagens. Elas compartilham **Usar nos prompts de imagem**: digitá-las também marca a opção. Com as tags acima vazias, os prompts de imagem ainda usam a **Prosa**, mais as tags negativas. O destino delas depende da imagem:
 
@@ -208,7 +208,7 @@ O tamanho da imagem vem do tamanho de imagem **Portraits**, nas configurações 
 
 A seção **Voice** define como o personagem soa quando o Text to Speech lê as falas dele em voz alta.
 
-- **Voice**. A voz deste personagem. Uma mudança é salva na hora, sem **Save**. É a mesma configuração da linha deste personagem nas configurações da tarefa **Voice** em **Connections**. Deixe em branco para usar a voz padrão. Quando um card com nome correspondente tem uma voz, como o original de uma cópia AU, o campo vazio mostra o nome dessa voz, porque este card também a usa.
+- **Voice**. A voz deste personagem. Uma mudança é salva na hora, sem **Save**. É a mesma configuração da linha deste personagem nas configurações da tarefa **Voice** em **Connections**. Deixe em branco para usar a voz padrão. Se outro card com nome correspondente tem uma voz (por exemplo, se este card é uma cópia dele em um universo alternativo, ou AU), o campo vazio mostra o nome dessa voz, porque este card também a usa.
 - **Preview** (ouvir). Toca uma frase curta com essa voz. A frase diz o nome do personagem, ou o **Phonetic name**, quando houver um definido.
 - **Phonetic name**. Uma grafia opcional, usada apenas para corrigir a pronúncia. Ele faz parte do card, então clique em **Save** para mantê-lo.
 
@@ -261,7 +261,7 @@ O **Wardrobe** fica abaixo do campo **Appearance**, na seção **Appearance**. E
 
 ## Detalhes do card
 
-A seção **Card details** reúne o que você precisa para acompanhar e compartilhar um card. Nada disso é enviado à IA.
+A seção **Card details** reúne as informações que você usa para acompanhar e compartilhar um card. Nada disso é enviado à IA.
 
 - **Character ID**. Somente leitura. Aparece depois que o card é salvo. Clique em **Copy** para copiá-lo.
 - **Version**. Um número de versão que você define, como `1.0`. O botão liga/desliga **Automatic versioning** ao lado mantém as versões anteriores e aumenta esse número quando o card muda. Salvamentos comuns só adicionam um instantâneo ao histórico de versões enquanto esse botão está ligado.

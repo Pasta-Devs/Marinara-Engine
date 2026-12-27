@@ -94,7 +94,7 @@ GPT Image 2.6は、短いループGIFも作れます。MarinaraがGIFを依頼�
 | 送る画像 | なし。GIFはプロンプトだけから描かれます |
 | 透過背景 | 非対応 |
 
-OpenAIはもっと多くのフレームを認めていますが、1つのGIFに使えるピクセル数を公開していないため、Marinaraは小さなフレーム12枚までにとどめます。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT**、その他のサービスはGIFを作れません。Marinaraはこうしたリクエストを何も送らないうちに拒否するので、料金はかかりません。**OpenAI-compatible**(OpenAI互換)のアカウントは、OpenAIと同じように試します。
+OpenAIはもっと多くのフレームを認めていますが、1つのGIFに使えるピクセル数を公開していないため、Marinaraは小さなフレーム12枚までにとどめます。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT**、その他のサービスはGIFを作れません。Marinaraはこうしたリクエストを何も送らないうちに拒否するので、料金はかかりません。Marinaraは**OpenAI-compatible**(OpenAI互換)のアカウントにも、OpenAIと同じ方法でGIFのリクエストを送ります。
 
 失敗したGIFが静止画に置き換えられることはありません。サービスが静止画を返した場合、リクエストは失敗します。**Images**(画像)の役割の**If it fails**(失敗したとき)のモデルは、GIFを作れる場合にだけ試されます。
 
@@ -193,7 +193,7 @@ Marinaraに値を入れてほしい位置に、ワークフロー内で次のテ
 
 **SD Web UI (AUTOMATIC1111 / Forge)**、**ComfyUI**、**NovelAI**、**Draw Things**、**Arli AI**、**SwarmUI**、**RunPod Serverless (ComfyUI)**の画像モデルには、**Local image defaults**(ローカル画像のデフォルト設定)パネルが表示されます。Draw ThingsとArli AIにはSD Web UIの欄が、SwarmUIとRunPodにはComfyUIの欄が表示されます。これらの設定は、このモデルで画像を作るときにだけ適用されます。**Reset**(リセット)で組み込みの値に戻せます。
 
-どのサービスにも**Seed**欄があります。-1にすると、毎回ランダムな画像になります。ほかの数値を入れると、毎回そのシードを使います。そのほかの欄はサービスによって異なります。
+どのサービスにも**シード**欄があります。-1にすると、画像ごとにランダムなシードを使います。ほかの数値を入れると、毎回そのシードを使います。そのほかの欄はサービスによって異なります。
 
 | サービス | 欄 | デフォルト |
 | --- | --- | --- |
@@ -254,7 +254,7 @@ NovelAIには、専用のタグ`transparent background, alpha transparency`を�
 
 NovelAIの精密な参照画像は、`nai-diffusion-4-5-full`や`nai-diffusion-5-full`のようなV4.5とV5のモデルで動作します。それより古いモデルでは、Marinaraは参照画像なしで画像を生成し、サーバーに警告を記録します。V5にはスタイルの忠実度がないため、**Style fidelity (V4.5 only)**は無視されます。参照画像には、画像を生成するたびに1枚ごとに、NovelAI自身の料金として5 Anlasがかかります。
 
-この料金に上限を設けるには、接続のNovelAI設定で**Reference pictures per image**(画像1枚あたりの参照画像数)を設定します。空欄のままなら無制限です。スタイルの参照画像も数に含まれます。チャットの画像(Illustrator、自撮り写真、Regenerate)の参照画像が上限を超えると、Marinaraはロアブックの画像、Mapsの場所の画像、衣装の画像の順に外し、キャラクター自身の画像を最も長く残します。Game Modeやエージェントパッケージなど、同じ接続へ送るほかの機能では、先頭の画像を残します。0にすると参照画像をまったく送りません。
+この料金に上限を設けるには、接続のNovelAI設定で**Reference pictures per image**(画像1枚あたりの参照画像数)を設定します。空欄のままなら無制限です。スタイルの参照画像も数に含まれます。チャットの画像(Illustrator、自撮り写真、Regenerate)の参照画像が上限を超えると、Marinaraはロアブックの画像、Mapsの場所の画像、衣装の画像の順に外し、キャラクター自身の画像を最も長く残します。Game Modeやエージェントパッケージなど、同じ接続を使うほかの機能では、リストの先頭から上限までの画像を残し、残りを外します。0にすると参照画像をまったく送りません。
 
 V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で、それぞれの参照画像の用途をNovelAIに伝えます。アバター、Character Sheet、変身の画像はキャラクターが誰かを示すため、**Prefer same outfit**(同じ衣装を優先)をオフにして送り、プロンプトの服装を優先します。着用中の衣装の画像ではオンにして、衣装を保ちます。ワードローブで**Only the outfit**(衣装のみ)と指定した画像は、NovelAIのOutfit referenceとして送り、顔ではなく服を取り込みます。プロンプトに1語か2語でも服装を記すと、よりうまく働きます。プロンプトに服装がない場合でも、NovelAIは参照画像から衣装をコピーします。場所とロアブックの画像は、通常の設定のまま送ります。
 

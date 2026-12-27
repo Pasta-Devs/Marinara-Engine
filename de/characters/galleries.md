@@ -1,6 +1,6 @@
 # Galerien für Charaktere und Personas
 
-Der Bereich **Gallery** (Galerie) im Bereich **Bilder** der Editoren für Charaktere und Personas bewahrt Bilder und Videos auf, die an einem Charakter oder einer Persona hängen. So bleiben sie erhalten, auch wenn du Chats löschst. Nutze ihn für Referenzbögen, Outfit-Varianten und importierte Bildpakete. Außerdem kannst du mit KI neue Bilder erstellen und ein Galerie-Bild als eigenes Emoji oder als Sticker markieren.
+Der Bereich **Galerie** im Bereich **Bilder** der Editoren für Charaktere und Personas bewahrt Bilder und Videos auf, die an einem Charakter oder einer Persona hängen. So bleiben sie erhalten, auch wenn du Chats löschst. Nutze ihn für Referenzbögen, Outfit-Varianten und importierte Bildpakete. Außerdem kannst du mit KI neue Bilder erstellen und ein Galerie-Bild als eigenes Emoji oder als Sticker markieren.
 
 ## Die Galerie finden
 
@@ -8,7 +8,7 @@ Jeder Charakter und jede Persona hat eine eigene Galerie. Öffne den Charakter i
 
 Die Galerie hat zwei Unter-Tabs:
 
-- **Images** (Bilder) enthält Bilder, die du hochlädst.
+- **Bilder** enthält Bilder, die du hochlädst.
 - **Videos** enthält Videos, die du hochlädst, dazu Szenenvideos und Clips von Videoanrufen, die zu diesem Charakter gehören.
 
 Die eigene **Galerie** eines Chats unter **Chat-Einstellungen** ist eine andere Funktion. Sie enthält Szenenillustrationen und generierte Anhänge für genau diesen einen Chat. Kurzlebige Szenenbilder gehören dorthin, dauerhafte Bilder hierher. Siehe [Der Bereich Gallery](../media/scene-backgrounds.md#the-gallery-section).
@@ -74,7 +74,7 @@ Ein in der Galerie markiertes Emoji oder Sticker gilt nur für genau diesen eine
 
 ## Bilder beschreiben
 
-Jedes Galerie-Bild kann eine kurze Beschreibung dessen haben, was es zeigt. Conversation-Chats nutzen die Beschreibungen markierter Emojis und Sticker, um auszuwählen, welche angeboten werden (siehe [Emojis und Sticker beschreiben](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). Eine Beschreibung wird mit dem Bild gespeichert und bei einem Export als **Marinara Native** mitgenommen.
+Jedes Galerie-Bild kann eine kurze Beschreibung dessen haben, was es zeigt. Conversation-Chats nutzen die Beschreibungen markierter Emojis und Sticker, um auszuwählen, welche angeboten werden (siehe [Emojis und Sticker beschreiben](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). Eine Beschreibung wird mit dem Bild gespeichert und in einen Export als **Marinara Native** aufgenommen.
 
 - Um selbst eine zu schreiben, klick auf die Tag-Schaltfläche oben links im Bild und wähle **Add description** (Beschreibung hinzufügen) oder **Edit description** (Beschreibung bearbeiten), um sie zu ändern.
 - Um die Beschreibungen von der KI schreiben zu lassen, klick auf **Select images** (Bilder auswählen), wähle die Bilder aus und klick dann auf **Describe with AI** (Mit KI beschreiben). Das Modell unter **Image reading** (Bildbeschreibungen) sieht sich jedes Bild an und schreibt eine kurze Beschreibung. Wenn einige schon eine haben, kannst du entweder nur die ohne Beschreibung oder alle erneut beschreiben lassen.
@@ -107,7 +107,7 @@ Es funktioniert nicht:
 - **In Systemnachrichten**. Sie zeigen keine Markdown-Bilder, deshalb erscheint der Verweis als Text.
 - **In Persona-Galerien**. Deine Nachrichten haben keinen Sprecher, verwende deshalb die Persona-Form `card://personas/<id>/gallery/<file>`.
 
-Ein vollständiger Link enthält die interne ID des Charakters, und IDs werden beim Import eines Charakters neu erzeugt. Vollständige Links brechen deshalb bei allen, mit denen du den Charakter teilst. Die Form mit `self` enthält keine ID. Sie überlebt einen Export und Import als **Marinara Native**, weil die Galerie-Bilder mit ihren Dateinamen im Export mitreisen. Exporte als **Compatible PNG Card** und **Compatible JSON** enthalten die Galerie nicht, sodass nach dem Teilen auf diesem Weg kein Galerie-Verweis funktionieren kann. Außerdem wandeln sie lokal gespeicherte Begrüßungsbilder wieder in ihre ursprünglichen Weblinks um. Nimm **Marinara Native**, wenn ein Charakter Galerie-Bilder verwendet.
+Ein vollständiger Link enthält die interne ID des Charakters, und IDs werden beim Import eines Charakters neu erzeugt. Vollständige Links brechen deshalb bei allen, mit denen du den Charakter teilst. Die Form mit `self` enthält keine ID. Sie funktioniert auch nach einem Export und Import als **Marinara Native**, weil der Export die Galerie-Bilder mit ihren Dateinamen enthält. Exporte als **Compatible PNG Card** und **Compatible JSON** enthalten die Galerie nicht, sodass nach dem Teilen auf diesem Weg kein Galerie-Verweis funktionieren kann. Außerdem wandeln sie lokal gespeicherte Begrüßungsbilder wieder in ihre ursprünglichen Weblinks um. Nimm **Marinara Native**, wenn ein Charakter Galerie-Bilder verwendet.
 
 <a id="save-web-images-from-greetings"></a>
 
@@ -127,7 +127,7 @@ Heruntergeladen wird erst, wenn du auf die Schaltfläche klickst. Gespeichert we
 
 ## Welche Videos aufgelistet werden
 
-Der Unter-Tab **Videos** listet Szenenvideos auf, die in Chats mit diesem Charakter erzeugt wurden, sowie Clips von Videoanrufen. Bei welchem Charakter ein Video erscheint, hängt davon ab, woher es stammt:
+Der Unter-Tab **Videos** listet Szenenvideos auf, die in Chats mit diesem Charakter erzeugt wurden, sowie Clips von Videoanrufen. In welchen Galerien ein Video erscheint, hängt davon ab, woher es stammt:
 
 - Eine Videonachricht in einem Conversation-Chat erscheint bei den Charakteren, die sie zeigt: beim Charakter, der sie geschickt hat, und bei allen, die sie namentlich nennt. Ein Vorname genügt, wenn ihn niemand sonst im Chat trägt und er großgeschrieben ist. Bittet der Text um ein Gruppenfoto oder Gruppen-Selfie, gehören alle im Chat dazu. Namen in Anführungszeichen zählen nicht.
 - Die Galerie deiner Persona listet einen Clip nur, wenn er deine Persona nennt.

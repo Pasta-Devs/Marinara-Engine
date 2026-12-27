@@ -4,7 +4,7 @@ Una escena es un roleplay breve que se ramifica a partir de otro chat, normalmen
 
 Cada escena es su propio chat de Roleplay, con su propio fondo, sus propios personajes y su propio mensaje de apertura. Mientras está abierta, el chat de Conversation original muestra una tarjeta que dice **A scene is in progress** (Hay una escena en curso), con un botón **Go to Scene** (Ir a la escena).
 
-Mientras una escena está en curso, sus personajes no responden en el chat de Conversation, y un aviso indica que están en una escena activa. Para que te respondan allí de todos modos, activa **Allow replies here** (Permitir respuestas aquí) en la tarjeta. Empieza desactivado. Con él activado, los personajes de la escena responden cuando les escribes, pero siguen sin enviar mensajes por su cuenta.
+Mientras una escena está en curso, sus personajes no responden en el chat de Conversation, y un aviso indica que están en una escena activa. Para que te respondan allí de todos modos, activa **Allow replies here** (Permitir respuestas aquí) en la tarjeta. El ajuste está desactivado de forma predeterminada. Con él activado, los personajes de la escena responden cuando les escribes, pero siguen sin enviar mensajes por su cuenta.
 
 ## Iniciar una escena
 
@@ -29,17 +29,17 @@ Un personaje también puede pedir iniciar una escena. Junto a su respuesta apare
 Cómo se abre la escena:
 
 - Parte de tu perfil de ajustes predeterminado de Roleplay, como cualquier chat nuevo de Roleplay. Un [perfil de ajustes](../chats/settings-profiles.md) es un conjunto guardado de ajustes del chat.
-- Cuando el plan de la escena los incluye, primero se publica una nota breve sobre cómo jugar la escena como mensaje del narrador, y luego la descripción de la escena como un segundo mensaje del narrador. Un plan sin nota se la salta.
+- Marinara publica primero hasta dos mensajes del narrador: una nota breve sobre cómo jugar la escena y luego la descripción de la escena. Si el plan de la escena no tiene nota o descripción, se omite el mensaje correspondiente.
 - Con un solo personaje, la apertura está escrita con la voz de ese personaje, con las palabras habladas entre comillas dobles salvo que tus instrucciones de escritura fijen otro estilo.
 - En una escena de grupo, la apertura sigue el modo de grupo del perfil. **Merged (Narrator)** (Fusionado: narrador) es el predeterminado: una sola respuesta da voz a todos los personajes. En el modo **Individual**, la escribe el personaje que abre la escena. Consulta [Chats grupales](../chats/group-chats.md#choose-who-speaks).
 
 ## Usar la barra de escena
 
-Dentro de una escena, una barra encima del cuadro de mensaje decide qué pasa con ella. Los botones que aparecen dependen de si la escena tiene una conversación de origen.
+Dentro de una escena, los botones de una barra encima del cuadro de mensaje controlan lo que pasa con la escena. Los botones que aparecen dependen de si la escena empezó desde un chat de Conversation.
 
 | Botón | Qué hace |
 | --- | --- |
-| **Back to conversation** (Volver a la conversación) | Vuelve al chat de Conversation que inició la escena. La escena sigue abierta. Solo aparece cuando hay una conversación de origen. |
+| **Back to conversation** (Volver a la conversación) | Vuelve al chat de Conversation que inició la escena. La escena sigue abierta. Solo aparece cuando la escena empezó desde un chat de Conversation. |
 | **End Scene** (Terminar escena) | Guarda un resumen y termina la escena. Primero se abre la ventana **End Scene**. |
 | **Discard** (Descartar) | Borra la escena y no guarda nada. Haz clic en **Yes** en **Discard scene?** (¿Descartar la escena?). |
 | **Convert** (Convertir) | Convierte la escena en un Roleplay independiente propio. Consulta más abajo. |

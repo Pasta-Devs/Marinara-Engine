@@ -1,8 +1,8 @@
 # Animierte Gesichtsausdrücke
 
-Animierte Gesichtsausdrücke sind kurze Animationen in Endlosschleife, die als Porträt-Sprites eines Charakters dienen. Ein Sprite ist das stehende Charakterbild, das Marinara während eines Chats anzeigt. Ein normales Sprite für einen Gesichtsausdruck ist ein Standbild, etwa ein fröhliches Gesicht. Ein animierter Gesichtsausdruck läuft an seiner Stelle und wird als GIF gespeichert, eine Bilddatei, die eine kurze Animation von allein wiederholt.
+Animierte Gesichtsausdrücke sind kurze Animationen in Endlosschleife, die du als Porträt-Sprites eines Charakters verwenden kannst. Ein Sprite ist das stehende Charakterbild, das Marinara während eines Chats anzeigt. Ein normales Sprite für einen Gesichtsausdruck ist ein Standbild, etwa ein fröhliches Gesicht. Ein animierter Gesichtsausdruck läuft an seiner Stelle und wird als GIF gespeichert, eine Bilddatei, die eine kurze Animation von allein wiederholt.
 
-Marinara erstellt ihn in zwei Schritten. Es bittet ein Konto für **Video Generation** (Videogenerierung) um einen kurzen Clip des Gesichtsausdrucks und wandelt den Clip dann auf deinem Computer in ein GIF in Endlosschleife um. Einmal gespeichert, verhält er sich wie jedes andere Sprite. Der herunterladbare Agent **Expression Engine** zeigt ihn, sobald die Szene diese Emotion verlangt. Siehe [Charakter-Sprites](../characters/sprites.md) und [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).
+Marinara erstellt einen animierten Gesichtsausdruck in zwei Schritten. Es bittet ein Konto für **Videogenerierung** um einen kurzen Clip des Gesichtsausdrucks und wandelt den Clip dann auf deinem Computer in ein GIF in Endlosschleife um. Einmal gespeichert, verhält er sich wie jedes andere Sprite. Der herunterladbare Agent **Expression Engine** zeigt ihn, sobald die Szene diese Emotion verlangt. Siehe [Charakter-Sprites](../characters/sprites.md) und [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).
 
 <a id="before-you-start"></a>
 
@@ -34,9 +34,9 @@ Du nutzt dasselbe Fenster wie für statische Sprites.
 7. Wähl die Gesichtsausdrücke aus, die entstehen sollen.
 8. Klick auf **Generate Animated Portrait** für einen Gesichtsausdruck oder auf **Generate Animated Portraits** für mehrere.
 
-Während des Vorgangs siehst du „Generating animated portrait GIFs...“. Ist er fertig, prüf die Ergebnisse und klick auf die Speichern-Schaltfläche, um sie dem Charakter oder der Persona hinzuzufügen. Scheitert ein Gesichtsausdruck, behält Marinara die fertigen und listet die gescheiterten Namen auf, damit du sie erneut versuchen kannst.
+Während der Generierung siehst du „Animierte Porträt-GIFs werden generiert…“. Ist sie abgeschlossen, prüf die Ergebnisse und klick auf die Speichern-Schaltfläche, um sie dem Charakter oder der Persona hinzuzufügen. Scheitert ein Gesichtsausdruck, behält Marinara die fertigen und listet die gescheiterten Namen auf, damit du sie erneut versuchen kannst.
 
-Animierte Gesichtsausdrücke dauern länger als statische Sprites, weil sie einzeln nacheinander entstehen. Fang mit wenigen an.
+Animierte Gesichtsausdrücke dauern länger als statische Sprites, weil Marinara sie einzeln nacheinander generiert. Fang mit wenigen an.
 
 Ist **Medien-Prompts vor dem Senden aussetzen** an – zu finden unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** –, hält Marinara an, damit du jeden Prompt lesen und bearbeiten kannst, bevor er an den Dienst geht.
 

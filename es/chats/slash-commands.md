@@ -34,9 +34,9 @@ Funcionan en Conversation y Roleplay.
 | `/hide` | Oculta mensajes al modelo en los turnos siguientes. Formato: `/hide [range] [name (optional)]`. |
 | `/unhide` | Vuelve a mostrar los mensajes ocultos globalmente. Formato: `/unhide [range]`. |
 | `/sys` | Añade un mensaje de sistema. Aparece en el chat y guía al modelo, pero ningún personaje lo dice. También `/system`. Formato: `/sys [message]`. |
-| `/macros` | Enumera las macros de prompt, como `{{user}}` y `{{char}}`. También `/macro`. |
-| `/photo` | Abre **Generate a picture** (Generar una imagen) para crear una imagen y adjuntarla al próximo mensaje. Lo que escribas después del comando se usa como descripción. Necesita el agente Illustrator. Consulta [Generar una imagen](sending-and-streaming.md#generate-a-picture). Formato: `/photo [what it shows (optional)]`. |
 | `/prompt` | Abre la vista previa del prompt de este chat sin enviar un mensaje. Escribir `{{prompt}}` hace lo mismo. Consulta [Peek Prompt](peek-prompt.md). |
+| `/macros` | Enumera las macros de prompt, como `{{user}}` y `{{char}}`. También `/macro`. |
+| `/photo` | Abre **Generate a picture** (Generar una imagen) para crear una imagen y adjuntarla al próximo mensaje. El texto que escribas después del comando se usa como descripción de la imagen. Necesita el agente Illustrator. Consulta [Generar una imagen](sending-and-streaming.md#generate-a-picture). Formato: `/photo [what it shows (optional)]`. |
 | `/remind` | Configura un temporizador y luego publica un recordatorio en el chat. También `/reminder`, `/timer`. Formato: `/remind [time] [message]`. |
 
 Ejemplos:
@@ -49,7 +49,7 @@ Ejemplos:
 
 `/hide` y `/unhide` aceptan un número, un rango o una mezcla: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. Los mensajes ocultos siguen en el chat, pero el modelo no los lee.
 
-En Roleplay, añade un nombre de personaje después del rango para ocultar los mensajes solo a ese personaje. Los demás personajes conservan el acceso.
+En Roleplay, añade un nombre de personaje después del rango para ocultar los mensajes solo a ese personaje. Los demás personajes pueden seguir viendo los mensajes.
 
 ```text
 /hide 3-8 Maukie
@@ -58,15 +58,15 @@ En Roleplay, añade un nombre de personaje después del rango para ocultar los m
 
 Escribe entre comillas los nombres que contienen espacios. Las formas anteriores con el nombre primero, como `/hide Maukie 3-8`, siguen funcionando. Si un nombre coincide con varios personajes, usa el nombre completo. Escribe entre comillas los nombres numéricos para distinguirlos de los números de mensaje, por ejemplo `/hide 1 "123"`. Para revisar o deshacer la ocultación por personaje, usa el selector de avatares **Hide from AI** (Ocultar a la IA) del mensaje en un chat grupal de Roleplay, o **Unhide from AI** (Mostrar a la IA) en un chat con un solo personaje. `/unhide` solo deshace la ocultación global.
 
-`/remind` toma un tiempo con `h` (horas), `m` (minutos) o `s` (segundos) y luego un mensaje. El recordatorio vive en la sesión de tu navegador, así que mantén la pestaña abierta hasta que se active.
+`/remind` toma un tiempo con `h` (horas), `m` (minutos) o `s` (segundos) y luego un mensaje. El recordatorio se guarda solo en la sesión de tu navegador, así que mantén la pestaña abierta hasta que aparezca.
 
 ## Comandos de historia y roleplay
 
 | Comando | Qué hace |
 | --- | --- |
 | `/guided` | Guía la siguiente respuesta. También `/narrator`, `/narrate`, `/nar`. Formato: `/guided [direction]`. |
-| `/as` | Publica un mensaje como un personaje, o pide a ese personaje que responda. Los archivos adjuntos en el cuadro de mensaje van con el mensaje del personaje. También `/respond`. Formato: `/as [name] [message (optional)]`. |
-| `/dm` | Solo en Roleplay. Escribe a un personaje de la historia: en la Conversation enlazada, o con `private`, en un chat privado con él. Con `group` va a todos en la Conversation enlazada, sin elegir a ningún personaje. El personaje responde allí; el Roleplay no responde. También `/text`. Consulta [Escribir a un personaje desde la historia](connected-chats.md#text-a-character-from-the-story). Formatos: `/dm [name] [message]`, `/dm private [name] [message]`, `/dm group [message]` (sin nombre). |
+| `/as` | Publica un mensaje como un personaje, o pide a ese personaje que responda. Los archivos adjuntos en el cuadro de mensaje se publican con el mensaje del personaje. También `/respond`. Formato: `/as [name] [message (optional)]`. |
+| `/dm` | Solo en Roleplay. Escribe a un personaje de la historia: en la Conversation enlazada, o con `private`, en un chat privado con él. Con `group` el texto se envía a todos en la Conversation enlazada, sin elegir a ningún personaje. El personaje responde allí; el Roleplay no responde. También `/text`. Consulta [Escribir a un personaje desde la historia](connected-chats.md#text-a-character-from-the-story). Formatos: `/dm [name] [message]`, `/dm private [name] [message]`, `/dm group [message]` (sin nombre). |
 | `/emote` | Enumera o cambia una expresión del sprite. También `/emotion`, `/sprite`. Formato: `/emote [expression]`. |
 | `/roll` | Tira dados y publica el resultado. También `/r`, `/dice`. Formato: `/roll [dice (optional)]`. |
 | `/random` | Pide al modelo que añada un evento sorpresa. También `/rand`, `/event`. |
@@ -101,7 +101,7 @@ Omite el mensaje para que el modelo escriba la siguiente respuesta de ese person
 
 ### Tirar dados
 
-`/roll 2d6` tira dos dados de seis caras. Añade un modificador, como en `/roll 1d20+5`. Sin nada después, `/roll` tira `1d20`. Para conservar solo algunos dados, añade `kh` (conservar los más altos) o `kl` (conservar los más bajos) y un número: `/roll 4d6kh3` suma los tres más altos, y `/roll 2d20kl1` conserva el menor de dos. En cambio, `dl` y `dh` eliminan los más bajos o los más altos, como en `/roll 4d6dl1`. Los dados que no cuentan se siguen mostrando, atenuados.
+`/roll 2d6` tira dos dados de seis caras. Añade un modificador, como en `/roll 1d20+5`. Sin nada después, `/roll` tira `1d20`. Para conservar solo algunos dados, añade `kh` (conservar los más altos) o `kl` (conservar los más bajos) y un número: `/roll 4d6kh3` suma los tres más altos, y `/roll 2d20kl1` conserva el menor de dos. En cambio, `dl` y `dh` eliminan los más bajos o los más altos, como en `/roll 4d6dl1`. Los dados que no cuentan para el total se siguen mostrando, atenuados.
 
 ### Cambiar un sprite
 

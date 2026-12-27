@@ -2,7 +2,7 @@
 
 Una rama es una copia de un chat hasta un mensaje. Úsala para probar un camino distinto mientras el original sigue a salvo.
 
-Todas las ramas de un chat se agrupan. En la lista de chats, el chat conserva una sola fila y muestra un contador de ramas. Cuando al menos una rama del grupo registra de qué chat se creó, haz clic en el contador para abrir el árbol; una rama sin ese registro aparece directamente debajo del chat. Si ninguna rama del grupo tiene ese registro (ramas antiguas o importadas), el grupo se queda en una sola fila; abre sus ramas desde **Chat Branches** (Ramas de chat). Una rama creada a partir de otra se anida debajo de ella, así que ves un árbol. Cada rama tiene un nombre para mostrar y una hora de última actividad, así que puedes etiquetarlas como "final amistoso" y "final oscuro". El nombre para mostrar es distinto del nombre del chat. Un grupo de Game conserva una sola fila, porque las sesiones de Game son sesiones numeradas, no ramas.
+Todas las ramas de un chat se agrupan. En la lista de chats, el chat tiene una sola fila que muestra un contador de ramas. Cuando al menos una rama del grupo registra de qué chat se creó, haz clic en el contador para abrir el árbol; una rama sin ese registro aparece directamente debajo del chat. Si ninguna rama del grupo tiene ese registro (ramas antiguas o importadas), el grupo se queda en una sola fila; abre sus ramas desde **Chat Branches** (Ramas de chat). Una rama creada a partir de otra aparece anidada debajo de ella en el árbol. Cada rama tiene un nombre para mostrar y una hora de última actividad, así que puedes etiquetarlas como "final amistoso" y "final oscuro". El nombre para mostrar es distinto del nombre del chat. Un grupo de Game siempre tiene una sola fila, porque sus entradas son sesiones de juego numeradas, no ramas.
 
 ## Ramificar desde aquí
 
@@ -17,10 +17,10 @@ La rama:
 - Usa las mismas **Card Field Alternatives** (Alternativas de campos de la tarjeta) que el chat de origen. Si cambias una en la rama, el chat de origen queda como estaba. Consulta [Usar un campo alternativo en chats seleccionados](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copia todos los mensajes con todos sus swipes (respuestas alternativas) y cuál swipe estaba activo. Consulta [Acciones de mensaje](messages.md).
 - Copia el estado del tracker y del juego ligado a los mensajes copiados.
-- Conserva el trabajo de Advanced Memory en un chat de Roleplay. Las memorias de escenas anteriores ya terminadas siguen listas para recuperarse. La escena desde la que creas la rama vuelve a ser la escena en curso, y sus memorias anteriores se eliminan. Consulta [Recuperación de memoria avanzada](../agents/advanced-memory.md#prepare-existing-history).
+- Conserva los datos de Advanced Memory en un chat de Roleplay. Las memorias de escenas anteriores ya terminadas se pueden seguir recuperando. La escena desde la que creas la rama vuelve a ser la escena en curso, y sus memorias anteriores se eliminan. Consulta [Recuperación de memoria avanzada](../agents/advanced-memory.md#prepare-existing-history).
 - Se queda en la misma carpeta de chats que el chat de origen.
 
-Los resúmenes diarios y semanales no se traspasan. Los resúmenes continuos que quedan completamente dentro de los mensajes copiados sí se traspasan. Los resúmenes que cruzan el punto de ramificación, y los resúmenes antiguos sin datos de mensajes, se omiten, y la rama empieza esos resúmenes desde cero.
+Los resúmenes diarios y semanales no se copian. Los resúmenes continuos que abarcan solo mensajes copiados sí se copian. Los resúmenes que se extienden más allá del punto de ramificación, y los resúmenes antiguos sin datos de mensajes, se omiten, y la rama crea otros nuevos.
 
 Si no funcionó: **Branch from here** no aparece en un chat de escena. Los chats de escena tienen **Clone from here** (Clonar desde aquí) en su lugar. Consulta [Escenas: ramificar un roleplay](../roleplay/scenes.md).
 
@@ -49,7 +49,7 @@ El gráfico muestra dónde se separó cada rama, algo que la lista no puede most
 El gráfico se abre en una ventana propia que puedes mover y redimensionar. En un teléfono, se abre como un panel. Cada chat del grupo tiene una fila, en el mismo orden que la lista de chats. Los mensajes van de izquierda a derecha, un punto por mensaje.
 
 - Los puntos grises son tus mensajes, los puntos del color de acento son respuestas de personajes y los círculos huecos son mensajes del narrador o del sistema.
-- Una rama solo dibuja sus propios mensajes. Una línea la une al mensaje a partir del cual se creó.
+- La fila de una rama muestra solo sus propios mensajes. Una línea la conecta con el mensaje a partir del cual se creó.
 - Una rama sin un punto de ramificación registrado se dibuja desde el chat superior con una línea discontinua, y la leyenda muestra **Fork not recorded** (Punto de ramificación no registrado). Esto incluye las ramas antiguas y las ramas cuyo chat de origen se eliminó.
 - Los tramos largos sin ramificación se pliegan en un marcador **··· N ···**, donde N es el número de mensajes ocultos. Haz clic en él para mostrarlos. **Expand all** (Expandir todo) despliega todos los tramos y **Collapse long runs** (Plegar tramos largos) vuelve a plegarlos.
 - Los puntos de ramificación y el último mensaje de cada rama tienen un círculo. Tócalo, pasa el cursor sobre él o enfócalo con el teclado para ver el número del mensaje, quién lo escribió y el inicio de su texto.

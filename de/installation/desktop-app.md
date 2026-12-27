@@ -87,7 +87,7 @@ Gut zu wissen:
 
 - Das Laufwerk mit den Daten der App braucht Platz für die Kopie und zusätzlich ein Zehntel ihrer Größe oder 512 MiB, je nachdem, was mehr ist.
 - Gespeicherte API-Keys funktionieren weiter, wenn die frühere Installation ihren Verschlüsselungsschlüssel hat. Meldet die App, dass sie keinen Schlüssel gefunden hat, gib deine API-Keys neu ein.
-- Die Einstellungen aus der `.env`-Datei der früheren Installation kommen mit, Marinara nutzt also denselben Port wie vorher. Deshalb kann immer nur eine der beiden Installationen laufen.
+- Die Einstellungen aus der `.env`-Datei der früheren Installation werden ebenfalls kopiert, Marinara nutzt also denselben Port wie vorher. Deshalb kann immer nur eine der beiden Installationen laufen.
 - Nennt die Meldung **Your data is in the app** Einstellungen, die noch Dateien in der früheren Installation verwenden, behalte diese Dateien.
 
 Hat es nicht funktioniert, sagt dir die Meldung, was zu tun ist, etwa das frühere Marinara zu schließen oder Platz zu schaffen. Ein abgebrochenes oder fehlgeschlagenes Kopieren hinterlässt nichts, und die App stellt ihre Frage erneut.
@@ -121,7 +121,7 @@ Solange die App läuft, findest du ihr Symbol unter Windows im Infobereich der T
 | **Move data folder…** (Datenordner verschieben…) | Verschiebt deine Daten in einen anderen Ordner oder auf ein anderes Laufwerk. |
 | **Quit Marinara Engine** | Beendet Marinara. |
 
-Wenn du auf diesem Computer ein Modell ausführst, schalte **Hardware acceleration** aus, damit der Speicher der Grafikkarte für das Modell frei bleibt. Dein Prozessor zeichnet dann das Fenster, deshalb schaltet die App auch [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (Umgebungsanimationen und Effekte reduzieren) ein. Andere Geräte, die dieses Marinara öffnen, teilen diese Einstellung.
+Wenn du auf diesem Computer ein Modell ausführst, schalte **Hardwarebeschleunigung** aus, damit das Modell den Speicher der Grafikkarte nutzen kann. Dein Prozessor zeichnet dann das Fenster, deshalb schaltet die App auch [**Umgebungsanimationen & -effekte reduzieren**](../appearance/appearance-settings.md#other-app-style-controls) ein. Andere Geräte, die dieses Marinara öffnen, teilen diese Einstellung.
 
 Um die Effekte zu behalten, schalte **Reduce motion and effects** in **Settings → Appearance → App Style** (Einstellungen → Erscheinungsbild → App-Stil) aus. Die App schaltet die Einstellung erst wieder ein, wenn du **Hardware acceleration** das nächste Mal ausschaltest. Wenn du **Hardware acceleration** wieder einschaltest, kommen auch die Effekte zurück, außer du hast die Einstellung selbst geändert.
 
@@ -171,7 +171,7 @@ Du kannst deine Daten verschieben, zum Beispiel auf ein zweites Laufwerk.
 
 1. Wähl im Menü des Tray-Symbols **Move data folder…**.
 2. Wähl einen leeren Ordner. Du kannst auch ein Laufwerk wählen oder einen Ordner, in dem schon andere Dateien liegen. Dann bietet die App an, dort einen neuen Ordner namens `Marinara Engine Data` anzulegen. Klick dann auf **Make the folder** (Ordner anlegen).
-3. Prüf beide Ordner und klick dann auf **Move** (Verschieben). Marinara hält an, und eine Antwort, die es gerade schreibt, bricht ab. Die App kopiert deine Daten, prüft die Kopie und startet mit dem neuen Ordner wieder.
+3. Prüf beide Ordner und klick dann auf **Verschieben**. Marinara hält an, und eine Antwort, die es gerade schreibt, bricht ab. Die App kopiert deine Daten, prüft die Kopie und startet mit dem neuen Ordner wieder.
 4. Die App fragt **Do you want to remove the old folder?** (Möchtest du den alten Ordner entfernen?) Klick auf **No** (Nein), um ihn zu behalten. Du kannst ihn später selbst löschen.
 
 > **Warnung:** **Yes** (Ja) löscht den alten Ordner und alles, was darin ist.
@@ -220,13 +220,13 @@ Prüf vorher, ob auf dem Laufwerk, auf dem `desktop-settings.json` liegt, 4 GB f
 
 Deine Charaktere, Chats und Einstellungen bleiben, wie sie sind. Beide Versionen verwenden denselben Datenordner.
 
-Hat es nicht geklappt, nennt die App den Grund, und Marinara läuft mit der eingebauten Version weiter. Schalte den Modus wieder ein, um dort weiterzumachen.
+Hat es nicht geklappt, nennt die App den Grund, und Marinara läuft mit der eingebauten Version weiter. Schalte den Modus wieder ein, um dort weiterzumachen, wo der Vorgang abgebrochen wurde.
 
 ### Den Modus über Professor Mari einschalten
 
 Bitte Professor Mari um eine Änderung am Code von Marinara selbst, zum Beispiel um eine andere Farbe für eine Schaltfläche. Die App zeigt dieselbe Frage auf dem Computer, auf dem sie läuft, und darüber die Begründung von Professor Mari. Klick auf **Accept** oder **Decline**.
 
-Nach dem Neustart macht sie nicht von selbst weiter. Schreib ihr noch einmal, wenn Marinara wieder da ist. Nach **Decline** zeigen ihre Anfragen zehn Minuten lang keine neue Frage. Der Schalter in **Settings** funktioniert sofort.
+Nach dem Neustart macht sie nicht von selbst weiter. Schreib ihr noch einmal, wenn Marinara wieder da ist. Nach **Decline** zeigen ihre Anfragen zehn Minuten lang keine neue Frage. Der Schalter in **Einstellungen** funktioniert sofort.
 
 ### Die Kopie nach einer Änderung bauen
 
@@ -247,7 +247,7 @@ Die App lehnt eine Änderung ab, die deine Daten so speichern würde, dass die e
 
 ### Wenn die App ein Update erhält
 
-Die App erhält ihre Updates wie gewohnt, und die Änderungen in deiner Kopie kommen mit. Ist der Quellcode-Modus an, passiert nach dem Update Folgendes:
+Die App erhält ihre Updates wie gewohnt, und die Änderungen in deiner Kopie werden auf die neue Version angewendet. Ist der Quellcode-Modus an, passiert nach dem Update Folgendes:
 
 1. Marinara startet mit der eingebauten Version, damit du sofort weitermachen kannst.
 2. Die App lädt den Quellcode der neuen Version herunter und übernimmt deine Änderungen darin. Ein Fortschrittsfenster zeigt, wie weit sie ist. **Abbrechen** stoppt den Vorgang vorerst.
@@ -255,19 +255,19 @@ Die App erhält ihre Updates wie gewohnt, und die Änderungen in deiner Kopie ko
 
 Dabei werden etwa 150 MB und die Bibliotheken heruntergeladen, die in dieser Version neu sind. Dafür müssen 2 GB frei sein. Bist du offline oder klickst auf **Abbrechen**, behält die App deine alte Kopie und versucht es beim nächsten Start erneut.
 
-Ist der Quellcode-Modus aus, lädt die App nach einem Update nichts herunter. Die Änderungen kommen mit, wenn du den Quellcode-Modus wieder einschaltest.
+Ist der Quellcode-Modus aus, lädt die App nach einem Update nichts herunter. Deine Änderungen werden angewendet, wenn du den Quellcode-Modus wieder einschaltest.
 
-### Wenn eine Änderung nicht zur neuen Version passt
+### Wenn eine Änderung mit der neuen Version in Konflikt steht
 
-Eine neue Version kann in denselben Zeilen, die du oder Professor Mari geändert habt, anderen Text enthalten. Die App nennt dann bis zu zehn dieser Dateien und übernimmt nichts. `logs/server.log` im Datenordner nennt sie alle. Marinara führt die eingebaute Version aus, der Quellcode-Modus ist aus, und deine alte Kopie bleibt unverändert.
+Eine neue Version kann in denselben Zeilen, die du oder Professor Mari geändert habt, anderen Text enthalten. Die App nennt dann bis zu zehn dieser Dateien und übernimmt keine deiner Änderungen. `logs/server.log` im Datenordner nennt sie alle. Marinara führt die eingebaute Version aus, der Quellcode-Modus ist aus, und deine alte Kopie bleibt unverändert.
 
-1. Klick in dieser Meldung auf **Accept**, um ohne die Änderungen an diesen Dateien weiterzumachen. Alle anderen Änderungen kommen mit. Wenn du das später machen willst, schalte den Quellcode-Modus wieder ein. Die App nennt dieselben Dateien, bevor du zustimmst.
+1. Klick in dieser Meldung auf **Accept**, um ohne die Änderungen an diesen Dateien weiterzumachen. Alle anderen Änderungen werden übernommen. Wenn du das später machen willst, schalte den Quellcode-Modus wieder ein. Die App nennt dieselben Dateien, bevor du zustimmst.
 2. Wenn Marinara aus der neuen Kopie läuft, bitte Professor Mari, die fehlenden Änderungen noch einmal vorzunehmen. Sie findet sie im Ordner `left-out-changes` der neuen Kopie, neben den Dateien in ihrem Zustand vor der Änderung. **Settings → Advanced → Source mode** zeigt, wo dieser Ordner ist.
 3. Lösch den Ordner `left-out-changes`, wenn du ihn nicht mehr brauchst.
 
 Die App behält außerdem die alte Kopie mit all ihren Änderungen im Ordner `source` neben `desktop-settings.json`. Der Ordner trägt die alte Versionsnummer im Namen. Du kannst ihn zusammen mit dem gleichnamigen Ordner löschen, dessen Name auf `.tools` endet.
 
-Eine Änderung kann auch passen, aber mit der neuen Version nicht funktionieren, sodass sich die neue Kopie zunächst nicht bauen oder starten lässt. Dann behält die App die alte Kopie ebenfalls. Siehe [Wenn das Bauen fehlschlägt](#if-a-build-fails).
+Eine Änderung kann sich auch ohne Konflikt übernehmen lassen, aber mit der neuen Version nicht funktionieren, sodass sich die neue Kopie zunächst nicht bauen oder starten lässt. Dann behält die App die alte Kopie ebenfalls. Siehe [Wenn das Bauen fehlschlägt](#if-a-build-fails).
 
 ### Quellcode-Modus ausschalten
 

@@ -121,13 +121,13 @@ In diesem Panel kannst du einem Chat keine Tags hinzufügen.
 
 ### Ein Profil auf mehrere Chats anwenden
 
-Auf den Tabs Conversation und Roleplay wendet **Profile** (Profil) ein [Einstellungsprofil](settings-profiles.md) auf jeden ausgewählten Chat an. Wähl **Default** (Standard), um sie auf die Standardeinstellungen zurückzusetzen, wodurch autonome Nachrichten ausgeschaltet werden. Das chatübergreifende Erinnern ist standardmäßig an, daher lässt Default es an. Um beides in vielen Chats auf einmal auszuschalten, speichere ein Profil, in dem beides aus ist, und wende dieses an.
+Auf den Tabs Conversation und Roleplay wendet **Profil** ein [Einstellungsprofil](settings-profiles.md) auf jeden ausgewählten Chat an. Wähl **Standard**, um sie auf die Standardeinstellungen zurückzusetzen, wodurch autonome Nachrichten ausgeschaltet werden. Das chatübergreifende Erinnern ist standardmäßig an, daher bleibt es beim Anwenden von **Standard** eingeschaltet. Um beides in vielen Chats auf einmal auszuschalten, speichere ein Profil, in dem beides aus ist, und wende dieses an.
 
 1. Wähl die Chats aus und klick dann auf **Profile**.
 2. Wähl ein Profil aus der Liste.
 3. Bestätige im Dialogfenster.
 
-Die Chats übernehmen die Einstellungen des Profils und folgen von da an dem Profil. Ihre Nachrichten, Charaktere, Modell, Prompt-Preset und Persona bleiben, wie sie sind. Um auch Modell, Prompt-Preset und Persona auf die des Profils umzustellen, setz vor dem Bestätigen den Haken bei **Also switch their Model, prompt preset and persona to the profile's**. Die Lorebooks des Profils werden jedem Chat hinzugefügt.
+Die Chats übernehmen die Einstellungen des Profils und verwenden dieses Profil von da an. Ihre Nachrichten, Charaktere, Modell, Prompt-Preset und Persona bleiben, wie sie sind. Um auch Modell, Prompt-Preset und Persona auf die des Profils umzustellen, setz vor dem Bestätigen den Haken bei **Also switch their Model, prompt preset and persona to the profile's**. Die Lorebooks des Profils werden jedem Chat hinzugefügt.
 
 Lässt sich ein Chat nicht ändern, bleibt er ausgewählt, und eine Meldung nennt, wie viele Chats geändert wurden, damit du es noch einmal versuchen kannst.
 

@@ -37,7 +37,7 @@ Aus: Der Gewinner wird bei jeder Generierung neu ausgelost.
 
 Einstellungsschlüssel: `providerRetry`. Umgebungsvariable: `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
-An: Abgelehnte oder nicht erreichbare Verbindungen sowie Gateway-Fehler 502/503 werden höchstens zweimal nach einer kurzen zufällig variierten Wartezeit wiederholt, und nur bevor Text bei dir angekommen ist. 504 und abgebrochene Verbindungen werden nie wiederholt. Hat die Verbindung einen Fallback, wird stattdessen sofort dieser versucht.
+An: Abgelehnte oder nicht erreichbare Verbindungen sowie Gateway-Fehler 502/503 werden höchstens zweimal nach einer kurzen zufällig variierten Wartezeit wiederholt, und nur bevor Text bei dir angekommen ist. 504 und abgebrochene Verbindungen werden nie wiederholt. Hat die Verbindung einen Fallback, wiederholt Marinara den Versuch nicht und verwendet sofort den Fallback.
 
 Aus: Es werden nur Anfragen mit Ratenbegrenzung wiederholt.
 
@@ -45,7 +45,7 @@ Aus: Es werden nur Anfragen mit Ratenbegrenzung wiederholt.
 
 Einstellungsschlüssel: `usageAndActivationStats`. Keine Umgebungsvariable.
 
-An: Sobald eine Antwort erfolgreich gespeichert ist, hält Marinara fest, welche Lorebook-Einträge aktiviert wurden, sodass du Einträge im Lorebook-Editor nach ihrer Nutzung sortieren und filtern kannst. Textstücke, die über Continue angehängt werden, legen keine Aktivierungseinträge an.
+An: Sobald eine Antwort erfolgreich gespeichert ist, hält Marinara fest, welche Lorebook-Einträge aktiviert wurden, sodass du Einträge im Lorebook-Editor nach ihrer Nutzung sortieren und filtern kannst. Text, der mit **Fortsetzen** hinzugefügt wird, legt keine Aktivierungseinträge an.
 
 Aus: Es wird nichts festgehalten, und der Lorebook-Editor blendet seine Aktivierungsstatistik aus.
 
@@ -69,7 +69,7 @@ An: Ein neues Lorebook startet mit eingeschalteten **Vektoren**, damit seine Ein
 
 Aus: Ein neues Lorebook startet mit ausgeschalteten **Vektoren**. Schlüsselwörter funktionieren weiterhin, und du kannst **Vektoren** später im Lorebook einschalten.
 
-Dies bestimmt nur den Anfangswert für Lorebooks, die ohne einen solchen erstellt werden: **Lorebook erstellen** (zeigt den Schalter, damit du ihn für dieses Buch ändern kannst), Importe ohne eigene Einstellung in der Datei und Bücher, die Game Mode oder der Lorebook Keeper anlegt. Bestehende Lorebooks behalten ihre eigene Einstellung. Von Professor Mari erstellte Lorebooks starten bereits mit eingeschalteten **Vektoren**.
+Dieser Schalter legt nur den Anfangswert für Lorebooks fest, die ohne eigenen Wert für **Vektoren** erstellt werden: **Lorebook erstellen** (zeigt den Schalter, damit du ihn für dieses Buch ändern kannst), Importe ohne eigene Einstellung in der Datei und Bücher, die Game Mode oder der Lorebook Keeper anlegt. Bestehende Lorebooks behalten ihre eigene Einstellung. Von Professor Mari erstellte Lorebooks starten bereits mit eingeschalteten **Vektoren**.
 
 ### Gewichtete Zufallsauswahl
 
@@ -81,7 +81,7 @@ Aus: Es hat jedes Modell im Pool dieselbe Chance. Gespeicherte Gewichte bleiben 
 
 ## Vorrang
 
-1. **Umgebungsvariable.** Ist sie gesetzt, überschreibt sie den gespeicherten Schalter sowohl beim Ein- als auch beim Ausschalten. Settings zeigt den Schalter mit dem Variablennamen gesperrt. Ein leerer Wert gilt als nicht gesetzt.
+1. **Umgebungsvariable.** Ist sie gesetzt, überschreibt sie den gespeicherten Schalter unabhängig davon, ob sie die Funktion ein- oder ausschaltet. Settings zeigt den Schalter mit dem Variablennamen gesperrt. Ein leerer Wert gilt als nicht gesetzt.
 2. **Gespeicherter Schalter.** Der unter **Einstellungen → Erweitert → Funktionen** gespeicherte Wert.
 3. **Standard.** Aus.
 

@@ -23,7 +23,7 @@
 
 ## 引导式重新生成
 
-这种方式会把消息框里的文字当成一次性的方向说明，用于重新生成。
+重新生成时，Marinara 可以用消息框里的文字引导新回复。
 
 1. 打开 **Settings → Advanced → Message Tools**(设置 → 高级 → 消息工具)，开启 **Guide swipes/regens with chat input**(用聊天输入引导备选回复和重新生成)。它默认关闭。
 2. 在聊天里，往消息框里写下方向说明，但不要发送。
@@ -93,7 +93,7 @@ Impersonate 让模型用你的用户角色的口吻写出你的下一条消息�
 | **重做** | 按同一方向说明重写草稿，替换消息框中的草稿。 |
 | **撤销** | 丢弃草稿，恢复消息框原来的内容。 |
 
-切换到其他聊天或标签页后，草稿仍会继续撰写。回来时，它就在原聊天的消息框中。每个聊天都有自己的草稿。
+切换到其他聊天或标签页后，Marinara 仍会继续撰写草稿。回来时，它就在原聊天的消息框中。每个聊天都有自己的草稿。
 
 要只选择这一次的行为，而不修改设置：
 
@@ -119,7 +119,7 @@ Impersonate 让模型用你的用户角色的口吻写出你的下一条消息�
 | **Preset**(预设) | 只用于 impersonate 回复的提示词预设。默认：**Use chat default**(使用聊天默认值)。见[预设](../prompts/presets.md)。 |
 | **Connection**(连接) | 用于 impersonate 回复的模型，比如更便宜或更快的模型。默认：**Use chat default**。也可以选 **Random**(随机)。见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。 |
 | **跳过智能体** | 代写时跳过智能体（追踪器、世界书路由等辅助程序），让生成更快，也避免改变世界状态。默认关闭。草稿始终跳过它们。见[智能体](../agents/agents-overview.md)。 |
-| **Send Public Faces**(发送公开形象) | 在 Roleplay 聊天中，填写了 **Public Face** 的角色在 Impersonate 提示词中只显示名字和公开形象，让回复只依据你可能知道的信息。它替代卡片发送的其他所有内容：Description、Personality、Backstory、Appearance、Scenario、System Prompt、示例对话、RPG 属性、Post-History Instructions 和 Depth Prompt。Public Face 为空的角色仍会发送完整角色卡。放在 Impersonate 预设或提示词模板里的宏（如 `{{description}}`）仍会发送各自指定的内容。聊天的 **Send Public Face** 开关在这里不起作用，所以你自己的用户角色会完整发送。**Regenerate** 保留写这条消息时使用的设置。默认关闭。见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。 |
+| **Send Public Faces**(发送公开形象) | 在 Roleplay 聊天中，填写了 **Public Face** 的角色在 Impersonate 提示词中只显示名字和公开形象，让回复只依据你的用户角色可能知道的信息。公开形象替代卡片发送的其他所有内容：Description、Personality、Backstory、Appearance、Scenario、System Prompt、示例对话、RPG 属性、Post-History Instructions 和 Depth Prompt。Public Face 为空的角色仍会发送完整角色卡。放在 Impersonate 预设或提示词模板里的宏（如 `{{description}}`）仍会发送各自指定的内容。聊天的 **Send Public Face** 开关在这里不起作用，所以你自己的用户角色会完整发送。**Regenerate** 保留写这条消息时使用的设置。默认关闭。见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。 |
 | **Use CYOA as direction**(把 CYOA 选项当作方向说明) | 点击一个 CYOA(自选冒险) 选项时，把它当作 impersonate 的方向说明，而不是直接发出去。默认关闭。如果在 **Settings → General → Input & Editing** 里开启了 **Add CYOA choices to draft**(把 CYOA 选项加入草稿)，点击只会把文字加进你的消息框，这个设置也就不起作用。 |
 
 ### 为单个聊天设置提示词

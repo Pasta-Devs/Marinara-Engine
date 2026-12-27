@@ -16,9 +16,9 @@ Sur téléphone, le bouton flotte au-dessus du chat et tu peux le faire glisser 
 
 Sur ordinateur, le bouton de curseurs se trouve au départ en haut à droite du chat. Si le Tracker Panel est affiché à droite, il se trouve au départ à gauche de ce panneau. Le Tracker Panel est un panneau latéral de Roleplay qui montre ce que suivent les agents (des aides qui s'exécutent en parallèle des réponses), comme les personnages présents dans la scène.
 
-Tu peux faire glisser le bouton de curseurs à un endroit plus pratique. Il s'aligne sur les boutons voisins du chat pendant le déplacement. Sur ordinateur, maintiens <kbd>Alt</kbd> pour le placer librement. Chaque chat mémorise sa position. Un petit point sur le bouton indique que les agents travaillent. Dans un chat Roleplay avec Advanced Memory Recall, un point fixe dans l'autre coin signale que certains souvenirs de scène demandent ton attention. Voir [Corriger les problèmes de mémoire](../agents/advanced-memory.md#fixing-memory-problems).
+Tu peux faire glisser le bouton de curseurs à un endroit plus pratique. Il s'aligne automatiquement sur les boutons voisins du chat pendant le déplacement. Sur ordinateur, maintiens <kbd>Alt</kbd> pour le placer librement. Chaque chat mémorise sa position. Un petit point sur le bouton indique que les agents travaillent. Dans un chat Roleplay avec Advanced Memory Recall, un point fixe dans l'autre coin signale que certains souvenirs de scène demandent ton attention. Voir [Corriger les problèmes de mémoire](../agents/advanced-memory.md#fixing-memory-problems).
 
-La première fois que tu ouvres un chat, une courte vidéo montre comment disposer les boutons et les fenêtres. Clique sur **Got it** (compris). Elle reste masquée dans tes autres chats et après une actualisation de la page. Pour garder les conseils de disposition masqués dans un chat, clique sur le **X** à côté d'eux (**Hide these tips for this chat**, masquer ces conseils pour ce chat).
+La première fois que tu ouvres un chat, une courte vidéo montre comment disposer les boutons et les fenêtres. Clique sur **Compris**. La vidéo reste masquée dans tes autres chats et après une actualisation de la page. Pour garder les conseils de disposition masqués dans un chat, clique sur le **X** à côté d'eux (**Masquer ces astuces pour ce chat**, masquer ces conseils pour ce chat).
 
 ## Trouver un réglage
 
@@ -27,7 +27,7 @@ Le champ de recherche en haut de Chat Settings trouve les sections et les régla
 1. Tape quelques mots dans **Search settings…** (rechercher dans les réglages), par exemple `recollections`.
 2. Choisis un résultat. Sous chacun, tu vois la section où il se trouve.
 
-Ce que tu vois : la section s'ouvre, Chat Settings défile jusqu'au réglage, et un contour le signale un instant. Si un interrupteur désactivé masque le réglage, le contour signale cet interrupteur, et une note indique quel interrupteur activer. Une recherche ne modifie jamais un réglage.
+Ce que tu vois : la section s'ouvre, Chat Settings défile jusqu'au réglage, et un contour le signale un instant. Si le réglage est masqué parce qu'un interrupteur est désactivé, le contour signale cet interrupteur, et une note indique quel interrupteur activer. Une recherche ne modifie jamais un réglage.
 
 Au clavier, appuie sur <kbd>↓</kbd> pour atteindre les résultats et sur <kbd>Enter</kbd> pour en choisir un. <kbd>Esc</kbd> efface la recherche.
 
@@ -44,7 +44,7 @@ Les sections visibles dépendent du mode du chat. La section **Impersonate** est
 
 - Barre de profil de réglages : applique ou enregistre un lot de réglages de chat. Voir [Profils de réglages](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages** (rechercher des messages) : trouve des messages par mots, ou par `#` suivi d'un numéro de message. Ses onglets **Bookmarks** (signets) et **Trash** (corbeille) listent les messages marqués d'un signet et les messages supprimés. (Pas en Game.)
-- **Chat Name** (nom du chat) : le nom affiché dans ta liste de chats. Clique dessus pour le renommer. Il n'est jamais envoyé au modèle.
+- **Nom du chat** : le nom affiché dans ta liste de chats. Clique dessus pour le renommer. Ce nom n'est jamais envoyé au modèle.
 - **Chat Branches** (branches du chat) : change de branche, renomme, exporte et importe des branches. Voir [Branches de chat](branches.md).
 - **Connection** (connexion) : le modèle qui répond dans ce chat. Voir plus bas.
 - **Alternatives des champs de la fiche** : choisit une version alternative d'un champ de fiche pour ce chat. Voir [Utiliser un champ alternatif dans certains chats](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
@@ -53,7 +53,7 @@ Les sections visibles dépendent du mode du chat. La section **Impersonate** est
 - **Advanced Parameters** (paramètres avancés) : remplace pour ce chat des réglages de génération comme la température. Voir [Paramètres de génération](../prompts/generation-parameters.md).
 - **Persona** : le personnage que tu incarnes. Voir [Choisir ton persona dans un chat](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters** (personnages) : les personnages du chat. (Conversation, Roleplay.)
-- **Wardrobe** (garde-robe) : la tenue et la Form (forme) que chaque personnage et ton persona portent dans ce chat. Le menu de chaque élément affiche sa description. Sans tenue choisie, la tenue par défaut d'une fiche est portée et le menu affiche **Default (name)** (par défaut (nom)) ; **None** (aucun) la retire. Une Form avec son propre texte retire aussi la tenue par défaut. La tenue par défaut est aussi listée sous son nom : la choisir à cet endroit la fait porter comme une tenue complète, avec son rappel après l'historique du chat, par-dessus toute Form. Le bouton de déploiement à côté d'un élément porté l'affiche en entier, et **Edit in card** (modifier dans la fiche) ouvre la fiche à cet élément. Voir [Garde-robe : tenues et transformations](../characters/wardrobe.md#wear-an-item-in-a-chat). (Affiché seulement quand une fiche du chat a une garde-robe.)
+- **Garde-robe** : la tenue et la Forme que chaque personnage et ton persona portent dans ce chat. Le menu de chaque élément affiche sa description. Si tu ne choisis aucune tenue, le personnage porte la tenue par défaut de sa fiche et le menu affiche **Par défaut (nom)**. Choisis **Aucun** pour la retirer. Une Forme avec son propre texte retire aussi la tenue par défaut. La tenue par défaut est aussi listée sous son nom. Si tu la choisis par son nom, elle est appliquée comme une tenue complète, avec son rappel après l'historique du chat, par-dessus toute Forme. Le bouton de déploiement à côté d'un élément porté l'affiche en entier, et **Modifier dans la fiche** ouvre la fiche à cet élément. Voir [Garde-robe : tenues et transformations](../characters/wardrobe.md#wear-an-item-in-a-chat). (Affiché seulement quand une fiche du chat a une garde-robe.)
 - **Ruleset** (ensemble de règles) : joue le chat avec un ensemble de règles sur table, avec des tests de dés et des fiches de personnage. Voir [Roleplay : jouer avec un ensemble de règles](../roleplay/rulesets.md). (Roleplay.)
 - **Party** (équipe) : remplace **Persona** et **Characters** et les réunit au même endroit. (Game.)
 - **Group Chat** (chat de groupe) : qui parle dans un groupe. Voir [Chats de groupe](group-chats.md). (Chats avec plus d'un personnage.)
@@ -87,7 +87,7 @@ La section **Connection** choisit le modèle qui répond dans ce chat. Un choix 
 3. Regarde s'il indique que le chat suit **Main** (principal). Main est le modèle par défaut que tu définis dans **Connections** (Connexions).
 4. Choisis un modèle. Le sélecteur est le même que celui du bouton de modèle de la zone de saisie du chat. Le modèle actuel s'affiche en haut quand l'écran a assez de place, avec les modèles favoris et récents en dessous. Cherche parmi les modèles et les comptes, ou clique sur un compte pour voir ses modèles. Une longue liste est d'abord repliée derrière **Browse all N models** (parcourir les N modèles).
 
-**Follow Main** (suivre Main) efface le choix propre au chat : le chat change alors quand tu changes Main. **Shuffle** (mélange) choisit pour chaque réponse un modèle différent parmi ceux de ton pool. Voir [Shuffle](../connections/organizing-connections.md#shuffle). Si un compte a besoin d'une clé ou est désactivé, son modèle mène à l'action de réparation. Pour ajouter un compte, voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
+**Suivre Main** efface le choix propre au chat : le chat change alors quand tu changes Main. **Shuffle** choisit pour chaque réponse un modèle différent parmi ceux de ton pool. Voir [Shuffle](../connections/organizing-connections.md#shuffle). Si un compte a besoin d'une clé ou est désactivé, choisir son modèle te mène là où tu peux corriger le problème. Pour ajouter un compte, voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
 ## Utiliser les variables du chat
 
@@ -97,7 +97,7 @@ Une variable de chat est un nom donné à un morceau de texte. Par exemple, ajou
 2. Appuie sur **Add variable** (ajouter une variable), puis remplis le **name** (nom) et la **value** (valeur) de la ligne.
 3. Appuie sur <kbd>Enter</kbd> ou clique hors du champ pour enregistrer. Le bouton de corbeille supprime une variable.
 
-Ton message continue d'afficher la balise que tu as saisie ; seul le modèle voit la valeur. Pour les règles de nommage et le fonctionnement des variables avec `{{setvar}}`, voir [Variables de chat](../prompts/macros.md#chat-variables).
+Ton message affiche toujours la balise que tu as saisie. Seul le modèle voit la valeur. Pour les règles de nommage et le fonctionnement des variables avec `{{setvar}}`, voir [Variables de chat](../prompts/macros.md#chat-variables).
 
 Si tu as beaucoup de variables, clique sur **Search and edit all in the State Editor** (tout chercher et modifier dans le State Editor). Il liste toutes les variables pour que tu puisses chercher, modifier, en coller plusieurs en JSON et relire les changements avant d'enregistrer. Voir [Le State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 

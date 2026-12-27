@@ -36,7 +36,7 @@ Encerre uma sessão quando quiser fechar um capítulo e deixar o GM resumi-lo.
 1. Abra **Session** e fique em **Session History**.
 2. Encontre a sessão atual no topo, com o rótulo **Session N (Current)**.
 3. Nessa linha, clique no botão **End session** (encerrar sessão), o ícone quadrado pequeno. A linha tem vários botões pequenos de ícone, então passe o ponteiro sobre eles para ler as dicas. Uma janela chamada **End session** pede confirmação.
-4. Opcional: escreva uma nota em **What do you want to happen in the next session (optional)?** (até 5.000 caracteres). Deixe a caixa vazia para que o GM conduza a história.
+4. Opcional: escreva uma nota em **What do you want to happen in the next session (optional)?** (até 5.000 caracteres). Deixe a caixa vazia para que o GM decida.
 5. Clique em **End session** na janela. Clique em **Cancel** (cancelar) para desistir.
 
 O título da janela muda para **Ending session** enquanto o GM escreve o resumo. Espere nesta tela até terminar. A sessão é então marcada como concluída e entra no histórico.
@@ -131,17 +131,17 @@ Quando o GM erra alguma coisa, como a reputação de um NPC ou uma missão que c
 4. Altere os valores em **Fields** (campos) ou mude para **JSON** para ver os dados brutos.
 5. Clique em **Review changes** (revisar alterações) para ver exatamente o que muda e depois clique em **Save changes** (salvar alterações).
 
-> **Aviso:** edições manuais podem corromper um jogo. Antes de cada salvamento, Marinara tenta criar um checkpoint marcado como **Before a State Editor save** (veja [Como o jogo salva](#how-your-game-saves)). Carregue esse checkpoint para desfazer uma edição ruim. Um jogo tão novo que ainda não tem o primeiro turno salvo ainda não tem nada para guardar em checkpoint.
+> **Aviso:** edições manuais podem corromper um jogo. Antes de cada salvamento, Marinara tenta criar um checkpoint marcado como **Before a State Editor save** (veja [Como o jogo salva](#how-your-game-saves)). Carregue esse checkpoint para desfazer uma edição ruim. Um jogo novo que ainda não tem o primeiro turno salvo ainda não pode ter um checkpoint.
 
 Se não funcionou, o editor diz por quê e mantém o seu rascunho para você corrigi-lo. Se o jogo alterou os mesmos dados enquanto você editava, o salvamento é recusado para não desfazer a alteração do jogo. **Reload** (recarregar) mostra a versão do jogo e descarta os seus rascunhos.
 
-Você pode alterar estas seções: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** e **HUD Widgets**. Uma seção só aparece quando o jogo tem esses dados, então um jogo sem ficha de equipe não tem **Party Sheet**. Seções como **Maps & Position**, **Time, Weather & Morale**, **Combat** e **Settings** são marcadas como **Read-only** (somente leitura): você pode lê-las e buscar nelas, mas o próprio jogo cuida delas. Preferências de prompt, imagem, música e dados são alteradas em **Chat Settings** (configurações do chat).
+Você pode alterar estas seções: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** e **HUD Widgets**. Uma seção só aparece quando o jogo tem esses dados, então um jogo sem ficha de equipe não tem **Party Sheet**. Seções como **Maps & Position**, **Time, Weather & Morale**, **Combat** e **Settings** são marcadas como **Read-only** (somente leitura): você pode lê-las e buscar nelas, mas só o jogo pode alterá-las. Preferências de prompt, imagem, música e dados são alteradas em **Chat Settings** (configurações do chat).
 
 Regras que as verificações aplicam:
 
 - Os nomes não podem mudar, porque cards, NPCs, a equipe e as bolsas se encontram pelo nome. Não dá para adicionar nem remover integrantes da equipe aqui.
 - A reputação de um NPC vai de -100 a 100.
-- Em **Inventory**, você pode alterar a quantidade, o apelido e o portador de um item, e se ele está vestido, sintonizado ou ligado. Deixe uma pilha de fora para removê-la, ou adicione uma sem id para adicionar um item.
+- Em **Inventory**, você pode alterar a quantidade, o apelido e o portador de um item, e se ele está vestido, sintonizado ou ligado. Exclua uma pilha dos dados para removê-la, ou adicione uma pilha sem id para adicionar um item.
 - Em **Session Summaries**, só o texto de uma sessão pode mudar.
 
 A janela funciona como o State Editor do Roleplay. Veja [O State Editor](../roleplay/hud-and-trackers.md#the-state-editor).

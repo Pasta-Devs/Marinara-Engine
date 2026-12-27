@@ -97,7 +97,7 @@ La notification indique qui a écrit et affiche "Open Marinara to read it.", une
 
 Quand l'application affiche un Marinara qui tourne sur un autre appareil, tu ne reçois cette notification que si la réponse est prête dans les quelques secondes après ton départ de l'application. Pour les réponses plus longues, utilise les [notifications push](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed).
 
-Ne balaie pas l'application hors de la liste des applications récentes, et ne touche pas **Stop** (arrêter) dans la liste des applications actives d'Android. La réponse inachevée serait perdue. Une réponse peut aussi s'interrompre quand l'utilisation de la batterie de l'application est réglée sur **Restricted** (limitée) dans les réglages d'Android.
+Ne balaie pas l'application hors de la liste des applications récentes, et ne touche pas **Arrêter** (arrêter) dans la liste des applications actives d'Android. La réponse inachevée serait perdue. Une réponse peut aussi s'interrompre quand l'utilisation de la batterie de l'application est réglée sur **Restricted** (limitée) dans les réglages d'Android.
 
 ## Mettre à jour l'application
 
@@ -124,32 +124,32 @@ Tes données sont dans le stockage privé de l'application, qu'aucune autre appl
 
 ### Passer à un nouveau téléphone
 
-À partir d'Android 12, le transfert d'un téléphone à l'autre intégré à Android emporte tes données, jusqu'à 2 Go. Au-delà, il ne transfère rien et ne te le dit pas. La sauvegarde dans le cloud de Google ne contient jamais tes données. Fais d'abord une sauvegarde, et garde l'ancien téléphone jusqu'à ce que tu voies tes chats sur le nouveau.
+À partir d'Android 12, le transfert d'un téléphone à l'autre intégré à Android transfère aussi tes données, jusqu'à 2 Go. Au-delà, il ne transfère rien et ne te le dit pas. La sauvegarde dans le cloud de Google ne contient jamais tes données. Fais d'abord une sauvegarde, et garde l'ancien téléphone jusqu'à ce que tu voies tes chats sur le nouveau.
 
-L'adresse d'un Marinara sur un autre appareil et tes identifiants de connexion ne suivent pas. Connecte-toi à nouveau sur le nouveau téléphone.
+L'adresse d'un Marinara sur un autre appareil et tes identifiants de connexion ne sont pas transférés. Connecte-toi à nouveau sur le nouveau téléphone.
 
 <a id="move-your-data-over-from-termux"></a>
 
 ## Reprendre tes données depuis Termux
 
-Tes données de Termux arrivent dans l'application sous la forme d'un fichier de sauvegarde. Les deux applications peuvent être sur le téléphone en même temps : rien n'est donc perdu si tu dois recommencer.
+Tu transfères tes données de Termux vers l'application à l'aide d'un fichier de sauvegarde. Les deux applications peuvent être sur le téléphone en même temps : rien n'est donc perdu si tu dois recommencer.
 
 Avant de commencer, [installe l'application](#install-the-app). Libère de la place : l'import a besoin d'environ deux fois la taille du fichier de sauvegarde, en plus du fichier lui-même.
 
 1. Démarre Marinara dans Termux et ouvre `http://127.0.0.1:7860` dans Chrome sur le même téléphone. Si tu as modifié `PORT` ou `HOST`, ou défini un certificat (`SSL_CERT`), ouvre plutôt l'adresse que Termux affiche après `Local browser URL`. Si cette ligne manque, ouvre celle qui suit `Starting Marinara Engine on`.
    Si tu utilises l'APK Termux, touche **Open in browser** (ouvrir dans le navigateur) dans son lanceur, puis **Retry connection** (réessayer la connexion). N'utilise pas la fenêtre de l'APK elle-même, car elle ne peut pas enregistrer la sauvegarde.
 2. Attends que Marinara ait terminé ses réponses et ses images. Ouvre ensuite **Settings → Data → Backup & Restore** et touche **Download Backup**. Chrome enregistre dans Téléchargements un fichier dont le nom est `marinara-backup-` suivi de la date.
-3. Ouvre l'application Android et touche **Start Marinara Engine**. Va dans **Settings → Data → Backup & Restore**, touche **Import Profile (JSON/ZIP)** et choisis le fichier. L'application liste ce qu'elle a trouvé. Touche **Import** (importer) et attends **Profile import complete with warnings**. L'import est alors terminé, et les avertissements nomment ce qui est arrivé désactivé.
+3. Ouvre l'application Android et touche **Start Marinara Engine**. Va dans **Paramètres → Données → Sauvegarde et export**, touche **Importer un profil (JSON/ZIP)** et choisis le fichier. L'application liste ce qu'elle a trouvé. Touche **Importer** et attends **Import du profil terminé avec des avertissements**. Les avertissements indiquent les éléments importés qui sont désactivés.
 4. Saisis à nouveau tes clés API, active ce que tu veux utiliser et réinstalle tes agents.
-5. Avant de supprimer Termux, vérifie que tout est arrivé, car ses données partent avec lui. Regarde tes chats et tes images. Ouvre ensuite le fichier de sauvegarde dans une application de gestion de fichiers et lis le `RESTORE.txt` qu'il contient. Si Marinara n'a pas pu lire un fichier ou un dossier, la note se termine par un avertissement qui le nomme, et cette partie n'est pas arrivée. Quand rien ne manque, supprime le fichier de sauvegarde de Téléchargements ou déplace-le en lieu sûr. Il contient tous tes chats et tes clés API enregistrées.
+5. Avant de supprimer Termux, vérifie que tout a été importé, car supprimer Termux supprime aussi ses données. Regarde tes chats et tes images. Ouvre ensuite le fichier de sauvegarde dans une application de gestion de fichiers et lis le `RESTORE.txt` qu'il contient. Si Marinara n'a pas pu lire un fichier ou un dossier, la note se termine par un avertissement qui le nomme, et cette partie n'a pas été importée. Quand rien ne manque, supprime le fichier de sauvegarde de Téléchargements ou déplace-le en lieu sûr. Il contient tous tes chats et tes clés API enregistrées.
 
 Si ça n'a pas marché :
 
-- **L'application dit qu'il manque un fichier de ressource dans le ZIP.** Touche **Cancel** (annuler) et fais une nouvelle sauvegarde. Si l'application nomme à nouveau le même fichier, Marinara dans Termux n'arrive pas à le lire. Importe quand même. Le reste arrive.
+- **L'application dit qu'il manque un fichier de ressource dans le ZIP.** Touche **Annuler** et fais une nouvelle sauvegarde. Si l'application nomme à nouveau le même fichier, Marinara dans Termux n'arrive pas à le lire. Importe quand même. Tout le reste est importé.
 - **`Import failed: ENOSPC: no space left on device`.** Le téléphone est plein. Tes données dans l'application sont comme avant. Libère de la place, puis relance l'import.
 - **Le fichier JSON est trop volumineux.** Tu as choisi un fichier créé avec **Export Profile** (exporter le profil). Utilise plutôt **Download Backup**.
 
-### Ce qui arrive
+### Ce qui est importé
 
 - Les personnages, les personas et les groupes.
 - Tous les chats avec leurs messages, leurs swipes et leurs branches, ainsi que leurs résumés et leurs souvenirs.
@@ -157,21 +157,21 @@ Si ça n'a pas marché :
 - Les galeries, les arrière-plans, les sprites, les avatars, les polices, les emojis, les stickers, les sons et les sources de connaissances.
 - Tes réglages, sauf les quelques-uns qui appartiennent à une seule installation, comme les notifications push et l'adresse de ton serveur vocal. Voir [la liste](../data/backup-and-restore.md#enter-your-keys-again).
 
-### Ce qui arrive désactivé
+### Ce qui est importé mais désactivé
 
 Un fichier peut venir de quelqu'un d'autre : chaque import désactive donc les éléments suivants. Vérifie-les, puis active ceux que tu veux.
 
-- Tes comptes dans **Connections** (Connexions). Chacun attend que tu l'ouvres, le vérifies et l'enregistres, et aucun n'est le compte par défaut.
+- Tes comptes dans **Connexions**. Chaque compte reste désactivé jusqu'à ce que tu l'ouvres, le vérifies et l'enregistres, et aucun n'est le compte par défaut.
 - Les outils personnalisés qui exécutent un script ou appellent un webhook. Un outil qui exécute un script a aussi besoin de **Run custom script tools** dans **Settings → Advanced → Custom Script Tools**. Voir [Script](../extending/custom-tools.md#script).
 - Les instructions de Professor Mari.
 - Les extensions. Tu ne peux pas les activer tant que Marinara tourne sur le téléphone, même si Professor Mari les a écrites pour toi. Marinara traite chaque extension importée comme celle de quelqu'un d'autre.
 - Le thème que tu utilisais.
 
-### Ce qui n'arrive pas
+### Ce qui n'est pas importé
 
 - Les clés API, les valeurs des en-têtes propres à un compte, les adresses de webhook et les clés des agents.
 - Le lien entre une branche et le chat dont elle vient. Les branches sont là, avec leurs noms.
-- Les agents installés. La plupart de leurs données arrivent, et tu les retrouves quand tu installes l'agent. Celles de Slurp n'arrivent pas.
+- Les agents installés. La plupart de leurs données sont importées, et tu les retrouves quand tu installes l'agent. Celles de Slurp ne sont pas importées.
 - Les modèles que tu as téléchargés, les anciennes sauvegardes et les logs.
 
 ## Guides associés

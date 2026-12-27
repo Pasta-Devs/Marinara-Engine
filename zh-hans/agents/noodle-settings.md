@@ -25,7 +25,7 @@ Noodle 的所有设置都是全局的，对每一个用户角色、每一个聊�
 
 刷新就是 AI 替受邀账号写出一批帖子、回复、转发和点赞。这一节设置 Noodle 用来写内容的模型，以及它自己多久刷新一次。
 
-- **Generation model**(生成模型)：Noodle 用来写帖子、回复、转发、点赞和资料文本的模型。初始未设置，占位文字是 **Choose connection**。不选一个的话，任何刷新都跑不起来。能看图的模型还会收到最多八张来自帖子和评论的近期相关图片。纯文本模型如果拒绝这些图片，会去掉图片重试。
+- **Generation model**(生成模型)：Noodle 用来写帖子、回复、转发、点赞和资料文本的模型。初始未设置，占位文字是 **Choose connection**。不选一个的话，任何刷新都跑不起来。能看图的模型还会收到最多八张来自帖子和评论的近期相关图片。纯文本模型如果拒绝这些图片，Noodle 会去掉图片重试。
 - **Refreshes/day**(每天刷新次数)：0 到 24，默认 **2**。每天自动刷新的次数。设为 0 就关闭自动刷新。它不限制手动刷新。
 
 ### Automatic schedule(自动日程)
@@ -118,7 +118,7 @@ Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没�
 
 这一节决定时间线写手怎样看到时间线上已有的图片。
 
-- **Show images to the writer**(把图片给写手看)：默认 **on**。写手的模型接受图片时，最多会收到八张近期的时间线图片。关闭后，什么图片都收不到。
+- **Show images to the writer**(把图片给写手看)：默认 **on**。写手的模型接受图片时，最多会收到八张近期的时间线图片。关闭后，写手不会收到任何图片。
 - **Image captioning**(图像描述)：由一个能看图的模型描述时间线图片，这样纯文本的写手也能跟上。在你改动之前，它跟随 **Generation model** 的图像描述设置。**Use connection default**(使用连接默认值) 会恢复成跟随。
 - **Captioning model**(描述用模型)：开启图像描述时出现。**Use Noodle generation connection**(使用 Noodle 生成连接) 会使用 **Generation model**。那个模型看不了图片时，就另选一个。
 
@@ -149,7 +149,7 @@ Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没�
 
 ## Carryover(延续)
 
-**Carryover** 把近期的 Noodle 动态推送进你的聊天。开启后，聊天的提示词里会多出一段“Recent Social Media Activity”内容，说明你的角色们在 Noodle 上做了什么。
+**Carryover** 把近期的 Noodle 动态加入你的聊天。开启后，聊天的提示词里会多出一段“Recent Social Media Activity”内容，说明你的角色们在 Noodle 上做了什么。
 
 - **Carryover to chats**：三个开关，默认全部 **off**：**Conversations**、**Roleplays** 和 **Games**。哪些模式应该收到 Noodle 动态，就开启哪些。
 - **Carry hours**(延续时长)：1 到 720，默认 **48**。Noodle 往回追溯多少小时。

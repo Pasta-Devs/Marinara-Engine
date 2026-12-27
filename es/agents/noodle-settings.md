@@ -23,14 +23,14 @@ Todos los ajustes de Noodle son globales. Se aplican a todas las personas y a to
 
 Un refresco es cuando la IA escribe un lote de publicaciones, respuestas, reposts y likes para las cuentas invitadas. Esta sección define el modelo con el que escribe Noodle y con qué frecuencia se refresca por su cuenta.
 
-- **Generation model** (Modelo de generación): el modelo que Noodle usa para escribir publicaciones, respuestas, reposts, likes y texto de perfil. Empieza sin definir, con el marcador de posición **Choose connection** (Elige una conexión). Debes elegir uno antes de que se ejecute cualquier refresco. Un modelo que puede ver imágenes también recibe hasta ocho imágenes recientes relevantes de publicaciones y comentarios. Si un modelo de solo texto las rechaza, se reintenta sin las imágenes.
+- **Generation model** (Modelo de generación): el modelo que Noodle usa para escribir publicaciones, respuestas, reposts, likes y texto de perfil. Empieza sin definir, con el marcador de posición **Choose connection** (Elige una conexión). Debes elegir uno antes de que se ejecute cualquier refresco. Un modelo que puede ver imágenes también recibe hasta ocho imágenes recientes relevantes de publicaciones y comentarios. Si un modelo de solo texto las rechaza, Noodle vuelve a intentarlo sin ellas.
 - **Refreshes/day** (Refrescos/día): de 0 a 24, predeterminado **2**. Cuántos refrescos automáticos se ejecutan por día. 0 los desactiva. No limita los refrescos manuales.
 
 ### Horario automático
 
 Cuando **Refreshes/day** está por encima de 0, Marinara divide el día en ventanas iguales y elige un momento aleatorio en cada una. Los momentos planificados, con su zona horaria, aparecen bajo **Automatic schedule** (Horario automático). Haz clic en el lápiz junto a un momento futuro para moverlo a otra hora. Los momentos pasados, los completados y los duplicados no se pueden elegir.
 
-Los refrescos automáticos se ejecutan dentro del servidor, así que la página de Noodle puede estar cerrada, pero Marinara debe estar en ejecución. Si un refresco falla, el horario muestra el error y reintenta más tarde, esperando más tras fallos repetidos. Si se pierden varios momentos planificados, un solo refresco de recuperación con éxito los cubre.
+Los refrescos automáticos se ejecutan dentro del servidor, así que la página de Noodle puede estar cerrada, pero Marinara debe estar en ejecución. Si un refresco falla, el horario muestra el error y reintenta más tarde, esperando más tras fallos repetidos. Si se pierden varios momentos planificados, un solo refresco de recuperación exitoso compensa todos los omitidos.
 
 ## Translation
 
@@ -102,7 +102,7 @@ La plantilla de estos prompts de imagen es **Noodle Post Image**. Edítala en **
 
 Esta sección decide cómo ve el escritor de la línea de tiempo las imágenes que ya están en la línea de tiempo.
 
-- **Show images to the writer** (Mostrar las imágenes al escritor): **activado** de forma predeterminada. El escritor recibe hasta ocho imágenes recientes de la línea de tiempo cuando su modelo acepta imágenes. Desactivado, no recibe ninguna.
+- **Show images to the writer** (Mostrar las imágenes al escritor): **activado** de forma predeterminada. El escritor recibe hasta ocho imágenes recientes de la línea de tiempo cuando su modelo acepta imágenes. Cuando está desactivado, el escritor no recibe imágenes.
 - **Image captioning** (Descripción de imágenes): un modelo con visión describe las imágenes de la línea de tiempo, así que un escritor de solo texto también puede seguirlas. Hasta que lo cambies, sigue el ajuste de descripción de imágenes del **Generation model**. **Use connection default** (Usar el valor predeterminado de la conexión) vuelve a ese ajuste.
 - **Captioning model** (Modelo de descripción): aparece cuando la descripción de imágenes está activada. **Use Noodle generation connection** (Usar la conexión de generación de Noodle) usa el **Generation model**. Elige otro cuando ese modelo no pueda ver imágenes.
 
@@ -123,11 +123,11 @@ Esta sobrescritura solo cubre voz y tono. Las reglas que mantienen válido un re
 
 ## World / Lore
 
-**Lorebook context** (Contexto de lorebook), **desactivado** de forma predeterminada, permite a un refresco usar entradas de lorebook. Cuando está activado, cada refresco escanea el texto reciente de publicaciones y respuestas de Noodle, más los perfiles de los personajes activos, en busca de coincidencias de palabras clave de lorebook. Las entradas coincidentes entran como contexto de mundo para las cuentas de ese refresco. Solo pueden activarse los lorebooks vinculados a un personaje activo o marcados como globales. El contenido activado tiene un presupuesto rígido de 8.192 tokens por refresco.
+**Lorebook context** (Contexto de lorebook), **desactivado** de forma predeterminada, permite a un refresco usar entradas de lorebook. Cuando está activado, cada refresco escanea el texto reciente de publicaciones y respuestas de Noodle, más los perfiles de los personajes activos, en busca de coincidencias de palabras clave de lorebook. Las entradas coincidentes se añaden como contexto de mundo para las cuentas de ese refresco. Solo pueden activarse los lorebooks vinculados a un personaje activo o marcados como globales. El contenido activado tiene un presupuesto rígido de 8.192 tokens por refresco.
 
 ## Carryover
 
-**Carryover** (Traspaso) empuja la actividad reciente de Noodle a tus chats. Cuando está activado, el prompt de un chat recibe un bloque "Recent Social Media Activity" sobre lo que tus personajes hicieron en Noodle.
+**Carryover** (Traspaso) añade la actividad reciente de Noodle a tus chats. Cuando está activado, el prompt de un chat recibe un bloque "Recent Social Media Activity" sobre lo que tus personajes hicieron en Noodle.
 
 - **Carryover to chats**: tres interruptores, todos **desactivados** de forma predeterminada: **Conversations**, **Roleplays** y **Games**. Activa los modos que deban recibir actividad de Noodle.
 - **Carry hours** (Horas de traspaso): de 1 a 720, predeterminado **48**. Cuánto tiempo atrás mira Noodle.

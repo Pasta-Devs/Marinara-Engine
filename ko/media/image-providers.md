@@ -68,7 +68,7 @@ Roleplay 채팅에서는 `/illustrate` 명령어를 써도 됩니다. [슬래시
 - **xAI / Grok Imagine**: Grok Imagine을 사용합니다.
 - **NanoGPT**: 여러 제공자를 모아 주는 중개 서비스이므로 NanoGPT의 모델 목록을 사용하세요. Marinara는 각 모델에 NanoGPT가 그 모델에 대해 제시하는 크기를 보냅니다. 예를 들어 `1344x768` 대신 화면비와 함께 `1.5k`를 보내며, 참조 이미지도 모델이 받는 장수만큼만 보냅니다. 모델이 네거티브 프롬프트를 거부하면 Marinara는 네거티브 프롬프트 없이 그림을 그리고 서버에 경고 로그를 남깁니다.
 - **Pollinations**: 이미지 생성을 가장 빠르게 시험해 볼 수 있는 방법입니다. 계정이 필요 없습니다.
-- **Stable Horde**: 여러 사람이 컴퓨터 자원을 나눠 쓰는 네트워크입니다. 무료 키를 발급받으면 대기열 우선순위가 높아집니다.
+- **Stable Horde**: 여러 사람이 컴퓨터 자원을 나눠 쓰는 네트워크입니다. 무료 API 키를 발급받으면 요청의 대기열 우선순위가 높아집니다.
 - **SD Web UI**와 **Draw Things**: 소프트웨어를 프로그램 인터페이스가 켜진 상태로 실행하세요. Marinara는 Draw Things를 AUTOMATIC1111 서버처럼 다룹니다(이 앱은 macOS나 iOS에서 실행됩니다).
 - **Block Entropy**: Marinara에는 전용 처리 방식이 없어서 OpenAI 호환 요청을 보냅니다. 호환 여부는 확인되지 않았습니다. 본격적으로 쓰기 전에 **Test image**로 시험해 보세요.
 
@@ -78,7 +78,7 @@ Roleplay 채팅에서는 `/illustrate` 명령어를 써도 됩니다. [슬래시
 
 ### GPT Image 2.6
 
-GPT Image 2.6은 **OpenAI (DALL-E)** 계정에서 실행됩니다. **GPT Image 2.6 Flare**는 더 빠른 모델입니다. **GPT Image 2.6 Sunburst**는 품질이 더 높고 여러 번 편집해도 더 안정적으로 유지됩니다. 두 모델 모두 GPT Image 2.5와 같은 크기와 투명 배경을 지원하며, **Image quality**(이미지 품질)는 **Max**(최대)까지 올릴 수 있습니다.
+GPT Image 2.6은 **OpenAI (DALL-E)** 계정에서 실행됩니다. **GPT Image 2.6 Flare**는 더 빠른 모델입니다. **GPT Image 2.6 Sunburst**는 품질이 더 높고 여러 번 편집해도 더 일관된 결과를 냅니다. 두 모델 모두 GPT Image 2.5와 같은 크기와 투명 배경을 지원하며, **Image quality**(이미지 품질)는 **Max**(최대)까지 올릴 수 있습니다.
 
 모델은 그림을 그리기 전에 그림마다 계획을 세웁니다. 계획을 덜 세우게 하려면 이미지 모델의 **Custom Parameters**(사용자 지정 매개변수)에 `{"complexity": "low"}`나 `{"complexity": "medium"}`을 추가하세요. 기본값은 `high`입니다. 복잡도가 높을수록 시간이 더 걸릴 수 있고, 편집할 때 요청한 것보다 더 많이 바뀔 수 있습니다.
 
@@ -94,7 +94,7 @@ GPT Image 2.6은 짧게 반복 재생되는 GIF도 만들 수 있습니다. Mari
 | 보내는 그림 | 없음. GIF는 프롬프트만으로 그립니다 |
 | 투명 배경 | 지원하지 않음 |
 
-OpenAI는 더 많은 프레임을 허용하지만 GIF 하나에 허용되는 픽셀 수는 공개하지 않으므로, Marinara는 작은 프레임 12개까지만 씁니다. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**와 그 밖의 서비스는 GIF를 만들 수 없습니다. Marinara는 아무것도 보내기 전에 이런 요청을 거부하므로 비용이 전혀 들지 않습니다. **OpenAI-compatible** 계정에는 OpenAI와 같은 방식으로 요청을 보내 봅니다.
+OpenAI는 더 많은 프레임을 허용하지만 GIF 하나에 허용되는 픽셀 수는 공개하지 않으므로, Marinara는 작은 프레임 12개까지만 씁니다. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**와 그 밖의 서비스는 GIF를 만들 수 없습니다. Marinara는 아무것도 보내기 전에 이런 요청을 거부하므로 비용이 전혀 들지 않습니다. Marinara는 **OpenAI-compatible** 계정에도 OpenAI와 같은 방식으로 GIF 요청을 보냅니다.
 
 실패한 GIF를 정지 이미지로 대신하는 일은 없습니다. 서비스가 정지 이미지로 응답하면 요청은 실패합니다. **Images** 작업의 **If it fails**(실패하면) 모델은 GIF를 만들 수 있을 때만 시도합니다.
 
@@ -193,7 +193,7 @@ Marinara가 값을 채워 넣을 자리마다 워크플로에 다음 문자열�
 
 **SD Web UI (AUTOMATIC1111 / Forge)**, **ComfyUI**, **NovelAI**, **Draw Things**, **Arli AI**, **SwarmUI**, **RunPod Serverless (ComfyUI)**의 이미지 모델에는 **Local image defaults**(로컬 이미지 기본값) 패널이 나타납니다. Draw Things와 Arli AI에는 SD Web UI의 입력란이 표시됩니다. SwarmUI와 RunPod에는 ComfyUI의 입력란이 표시됩니다. 이 설정은 이 모델로 이미지를 만들 때만 적용됩니다. **Reset**(초기화)은 내장된 값으로 되돌립니다.
 
-모든 서비스에 **Seed**(시드) 입력란이 있습니다. -1이면 이미지마다 무작위로 생성합니다. 다른 숫자를 넣으면 매번 그 시드를 다시 씁니다. 나머지 입력란은 서비스마다 다릅니다.
+모든 서비스에 **Seed**(시드) 입력란이 있습니다. -1이면 이미지마다 무작위 시드를 사용합니다. 다른 숫자를 넣으면 매번 그 시드를 다시 씁니다. 나머지 입력란은 서비스마다 다릅니다.
 
 | 서비스 | 입력란 | 기본값 |
 | --- | --- | --- |
@@ -252,9 +252,9 @@ NovelAI에는 전용 태그인 `transparent background, alpha transparency`로 �
 | Venice.ai, Z.AI | 텍스트-이미지 생성에서는 지원하지 않음 |
 | Together AI, Pollinations, Stable Horde, fal.ai | 지원하지 않음 |
 
-NovelAI 정밀 참조는 `nai-diffusion-4-5-full`이나 `nai-diffusion-5-full` 같은 V4.5와 V5 모델에서 작동합니다. 그보다 오래된 모델에서는 Marinara가 참조 없이 이미지를 생성하고 서버에 경고 로그를 남깁니다. V5에는 스타일 충실도가 없으므로 **Style fidelity (V4.5 only)** 설정을 무시합니다. 이미지마다 참조 그림 한 장에 NovelAI 자체 요금인 5 Anlas가 듭니다.
+NovelAI 정밀 참조는 `nai-diffusion-4-5-full`이나 `nai-diffusion-5-full` 같은 V4.5와 V5 모델에서 작동합니다. 그보다 오래된 모델에서는 Marinara가 참조 없이 이미지를 생성하고 서버에 경고 로그를 남깁니다. V5에는 스타일 충실도가 없으므로 **Style fidelity (V4.5 only)** 설정을 무시합니다. 이미지를 생성할 때마다 참조 그림 한 장당 NovelAI 요금 5 Anlas가 부과됩니다.
 
-이 비용을 제한하려면 연결의 NovelAI 설정에서 **Reference pictures per image**(이미지당 참조 이미지 수)를 설정하세요. 비워 두면 제한이 없습니다. 스타일 참조도 이 수에 포함됩니다. 채팅 그림(Illustrator, 셀카, Regenerate)의 참조가 한도보다 많으면 Marinara는 로어북 그림, Maps 장소, 의상 그림 순으로 제외하고 캐릭터 자체 그림을 가장 오래 유지합니다. Game Mode나 에이전트 패키지처럼 같은 연결로 보내는 다른 기능은 앞쪽 그림을 유지합니다. 한도가 0이면 참조 이미지를 전혀 보내지 않습니다.
+이 비용을 제한하려면 연결의 NovelAI 설정에서 **Reference pictures per image**(이미지당 참조 이미지 수)를 설정하세요. 비워 두면 제한이 없습니다. 스타일 참조도 이 수에 포함됩니다. 채팅 그림(Illustrator, 셀카, Regenerate)의 참조가 한도보다 많으면 Marinara는 로어북 그림, Maps 장소, 의상 그림 순으로 제외하고 캐릭터 자체 그림을 가장 오래 유지합니다. Game Mode나 에이전트 패키지처럼 같은 연결을 사용하는 다른 기능은 목록의 앞쪽 그림을 유지하고 나머지는 제외합니다. 한도가 0이면 참조 이미지를 전혀 보내지 않습니다.
 
 V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용도를 NovelAI에 알려 줍니다. 아바타, Character Sheet, 변신 그림은 캐릭터가 누구인지 보여 주므로 **Prefer same outfit**을 끄고 보내며 프롬프트의 옷차림이 우선합니다. 착용한 의상의 그림은 이를 켜고 보내므로 의상이 유지됩니다. 옷장에서 **Only the outfit**(의상만)으로 지정한 그림은 NovelAI의 Outfit 참조로 보내 얼굴이 아니라 옷만 가져옵니다. 프롬프트에 한두 단어라도 옷차림을 적으면 가장 잘 작동합니다. 프롬프트에 옷차림이 없으면 NovelAI는 여전히 참조 이미지에서 의상을 복사합니다. 장소와 로어북 그림은 기존 설정을 유지합니다.
 

@@ -18,7 +18,7 @@ Każdy wiersz pokazuje awatar, nazwę, opcjonalną linię z tytułem, autora i w
 
 ### Pływające okno panelu Characters (komputer)
 
-Kliknij **Float Characters** (pływające okno Characters) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Kliknij **Float Characters** (pływające okno Characters) w nagłówku panelu (przycisk obrazu w obrazie) albo zdecydowanie przeciągnij nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -67,7 +67,7 @@ Foldery grupują pokrewne postacie, na przykład według historii albo serii, dz
 
 Na ekranie dotykowym naciśnij i przytrzymaj wiersz, żeby go podnieść, a potem przeciągnij. Zwykłe przesunięcie palcem nadal przewija listę.
 
-Żeby przenieść kilka postaci naraz, przytrzymaj jeden wiersz i stuknij drugim palcem inne wiersze, żeby zabrać je razem jako stos. Potem upuść stos na folder.
+Żeby przenieść kilka postaci naraz, przytrzymaj jeden wiersz i stuknij drugim palcem inne wiersze, żeby dodać je do stosu. Potem przeciągnij stos na folder.
 
 Żeby usunąć folder, najedź na niego i kliknij jego przycisk kosza. Folder z postaciami prosi o potwierdzenie: **Delete "name"? Its N characters will stay in the library and move out of the folder.** Pusty folder znika od razu. Usunięcie folderu nigdy nie usuwa postaci, które są w środku.
 
@@ -79,7 +79,7 @@ Folder może zawierać inne foldery, do sześciu poziomów zagnieżdżenia. Na p
 
 - Żeby utworzyć folder w innym folderze, najedź na folder, w którym ma się znaleźć, kliknij **New subfolder** (nowy podfolder) i wpisz nazwę. W panelu **Connections** opcje **New subfolder** i **Move folder** (przeniesienie folderu) są w menu **⋯** folderu.
 - Żeby umieścić folder w innym, przeciągnij go na nazwę tamtego folderu. Jeśli zamiast tego upuścisz go nad innym folderem albo pod nim, trafi obok tego folderu, na ten sam poziom.
-- Możesz też najechać na folder, kliknąć **Move folder** i wybrać, dokąd ma trafić. **Top level** (poziom główny) wyjmuje go ze wszystkich folderów. Foldery skryptów regex, narzędzi i profili przenosi się tylko w ten sposób.
+- Możesz też najechać na folder, kliknąć **Move folder** i wybrać, dokąd ma trafić. **Top level** (poziom główny) wyjmuje go ze wszystkich folderów. Foldery skryptów regex, narzędzi i profili można przenosić tylko przy użyciu **Move folder**.
 
 Zwinięcie folderu ukrywa też foldery w jego środku. Liczba obok folderu obejmuje wszystko, co jest w nim i w jego podfolderach. Wyszukiwanie rozwija wszystkie foldery na ścieżce do znalezionego elementu. Selektory, na przykład selektory presetów i lorebooków w ustawieniach czatu, też pokazują podfoldery pod folderem nadrzędnym.
 

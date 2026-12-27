@@ -29,17 +29,17 @@ Postać też może zaproponować scenę. Obok jej odpowiedzi pojawia się zapros
 Jak zaczyna się scena:
 
 - Przejmuje ustawienia z twojego domyślnego profilu ustawień Roleplay, tak jak każdy nowy czat Roleplay. [Profil ustawień](../chats/settings-profiles.md) to zapisany zestaw ustawień czatu.
-- Gdy plan sceny je zawiera, krótka notatka o tym, jak poprowadzić scenę, pojawia się najpierw jako wiadomość narratora, a opis sceny – jako druga wiadomość narratora. Jeśli plan nie ma takiej notatki, ten krok jest pomijany.
+- Marinara najpierw dodaje maksymalnie dwie wiadomości narratora: krótką notatkę o tym, jak rozegrać scenę, a potem jej opis. Jeśli plan sceny nie ma notatki albo opisu, odpowiadająca im wiadomość jest pomijana.
 - Przy jednej postaci wiadomość otwierająca jest napisana jej głosem, a wypowiadane słowa są ujęte w podwójne cudzysłowy, chyba że twoje instrukcje pisania określają inny styl.
 - W scenie grupowej początek jest zgodny z trybem grupy w profilu. Domyślny jest tryb **Merged (Narrator)** (odpowiedź scalona z narracją): jedna odpowiedź mówi głosem każdej postaci. W trybie **Individual** (osobno) wiadomość otwierającą pisze postać rozpoczynająca scenę. Zobacz [Czaty grupowe](../chats/group-chats.md#choose-who-speaks).
 
 ## Użyj paska sceny
 
-W scenie nad polem wiadomości znajduje się pasek, który decyduje o jej losie. To, które przyciski są widoczne, zależy od tego, czy scena ma czat Conversation, z którego wyszła.
+Przyciski na pasku nad polem wiadomości pozwalają sterować sceną. To, które przyciski są widoczne, zależy od tego, czy scena rozpoczęła się z czatu Conversation.
 
 | Przycisk | Co robi |
 | --- | --- |
-| **Back to conversation** (powrót do czatu Conversation) | Przenosi z powrotem do czatu Conversation, z którego wyszła scena. Scena zostaje otwarta. Widoczny tylko wtedy, gdy scena ma czat źródłowy. |
+| **Back to conversation** (powrót do czatu Conversation) | Przenosi z powrotem do czatu Conversation, z którego wyszła scena. Scena zostaje otwarta. Widoczny tylko wtedy, gdy scena rozpoczęła się z czatu Conversation. |
 | **End Scene** (zakończenie sceny) | Zapisuje podsumowanie i kończy scenę. Najpierw otwiera okno **End Scene**. |
 | **Discard** (odrzucenie) | Usuwa scenę i niczego nie zapisuje. Kliknij **Yes** (tak) przy pytaniu **Discard scene?**. |
 | **Convert** (przekształcenie) | Zamienia scenę w osobny, samodzielny czat Roleplay. Opis niżej. |

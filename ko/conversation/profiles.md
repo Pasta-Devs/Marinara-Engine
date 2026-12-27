@@ -21,7 +21,7 @@
 
 ## About Me 쓰기
 
-**About Me**는 짧은 소개글입니다. 한두 줄이어도 되고, 이모지 하나나 농담 한마디여도 되고, 비워 두어도 됩니다. Marinara는 매 턴마다 그 자리에 있는 모든 캐릭터와 페르소나의 **About Me**를 프롬프트에 추가합니다. 그래서 모델은 각자가 스스로를 어떻게 소개하는지 알 수 있습니다. 이 동작을 위해 따로 할 일은 없습니다.
+**About Me**는 짧은 소개글입니다. 한두 줄이어도 되고, 이모지 하나나 농담 한마디여도 되고, 비워 두어도 됩니다. Marinara는 매 턴마다 그 자리에 있는 모든 캐릭터와 페르소나의 **About Me**를 프롬프트에 추가합니다. 그래서 모델은 각자가 스스로를 어떻게 소개하는지 알 수 있습니다. 이 작업은 자동으로 이루어집니다.
 
 채우는 방법은 다음과 같습니다.
 
@@ -29,7 +29,7 @@
 - 저장된 캐릭터에서 마술봉 버튼(**Generate About Me from this card**(이 카드를 바탕으로 내 소개 생성))을 클릭하세요.
 - 홈 화면에서 **Professor Mari**에게 요청하세요. 예를 들어 `Write Luna's About Me as a cryptic one-line bio.`라고 하면 됩니다. Professor Mari는 저장된 프로필을 읽고, 그 캐릭터의 말투로 소개글을 쓴 다음 저장합니다. 평소와 같은 검토 흐름에서 그 변경을 그대로 두거나 되돌릴 수 있습니다.
 
-[Player Setup](../characters/interactive-onboarding.md#character-questions)이 있는 카드에서는 **About Me**와 **Convo Behavior**에 캐릭터 질문의 `{{name}}`을 쓸 수 있어서, 채팅마다 플레이어 자신의 답변을 읽습니다.
+[Player Setup](../characters/interactive-onboarding.md#character-questions)이 있는 카드에서는 **About Me**와 **Convo Behavior**에 캐릭터 질문의 `{{name}}`을 쓸 수 있어서, 각 채팅에서 플레이어가 입력한 답변을 사용합니다.
 
 작동하지 않는 경우: 아직 저장하지 않은 카드에는 마술봉 버튼이 없습니다. 먼저 카드를 저장하세요.
 

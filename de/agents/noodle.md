@@ -99,7 +99,7 @@ Deine Persona kann jedem eingeladenen Charakter folgen, der ein Noodle-Profil ha
 
 ### Konto wechseln
 
-Jede Persona hat ein eigenes Noodle-Konto. Unten in der linken Seitenleiste bilden Name und Avatar deiner Persona eine Schaltfläche. Klick darauf, um **Switch account** (Konto wechseln) zu öffnen und eine andere Persona zu wählen. Damit änderst du, als wer du innerhalb von Noodle postest, likest, antwortest und folgst. Jeder Chat behält seine eigene Persona.
+Jede Persona hat ein eigenes Noodle-Konto. Unten in der linken Seitenleiste bilden Name und Avatar deiner Persona eine Schaltfläche. Klick darauf, um **Konto wechseln** zu öffnen und eine andere Persona zu wählen. Damit änderst du, mit welcher Persona du innerhalb von Noodle postest, likest, antwortest und folgst. Deine Chats behalten ihre eigenen Personas.
 
 ## Die Timeline aktualisieren
 

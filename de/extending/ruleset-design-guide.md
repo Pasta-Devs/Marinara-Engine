@@ -51,7 +51,7 @@ Ergänze dann, was dein System braucht. Alles steht unter [Proben im Regelsatz](
 - **Pools** wie Trefferpunkte, Willenskraft, Essenz oder Zauberplätze, die durch Bogenbefehle und Rasten verbraucht und wiederhergestellt werden.
 - **Leisten** wie Stress, Ruin oder XP, mit Auslösern, wenn sie sich füllen.
 - **Wundleisten** für Gesundheit, die aus benannten Stufen oder nummerierten Kästchen statt einer Zahl besteht, mit Abzügen auf Würfe.
-- **Live-Zustände** wie eine Gestalt, eine Haltung oder Anima, die Würfe verändern können, solange sie gelten.
+- **Live-Zustände** wie eine Gestalt, eine Haltung oder Anima, die Würfe verändern können, solange sie aktiv sind.
 - **Gruppenbogen und Uhren**: eine Crew, ein Schiff oder gemeinsame Geschichtenpunkte und Fortschrittsuhren (standardmäßig 4, 6 oder 8 Segmente, möglich sind 2 bis 12).
 
 Der Game Master ändert den Bogen durch Bogenbefehle, die ihm die Engine automatisch mit deinen eigenen IDs beibringt. Du erklärst sie also nicht in `gm.sheetGuidance`. Dauerhafte Entwicklung (XP, neue Punkte, Stufenaufstiege) nutzt Katalog-Bogenbefehle; siehe [Kataloge im Regelsatz](ruleset-catalogs.md).
@@ -69,7 +69,7 @@ Ein Regelsatz beteiligt sich auf einer von drei Stufen am Kampf. Du kannst einfa
 | Umfang | Was du schreibst | Was im Kampf geschieht | Geeignet für |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Turn-Based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
-| Den Bogen bereitstellen | Ein `battle`-Block: Gesundheitspool, optionaler Energiepool, Zauberplätze, bis zu 8 Fertigkeitslisten | Marinaras Berechnungen und Würfel, aber die Gesundheit beginnt beim gleichen Anteil des Balkens wie auf dem Bogen, und das Ergebnis wird zurückgeschrieben | Einfache Systeme, in denen Folgen bestehen bleiben sollen |
+| Den Bogen bereitstellen | Ein `battle`-Block: Gesundheitspool, optionaler Energiepool, Zauberplätze, bis zu 8 Fertigkeitslisten | Marinaras Berechnungen und Würfel, aber jede Gesundheitsleiste beginnt mit dem Füllstand, der der Gesundheit auf dem Bogen entspricht, und das Ergebnis wird zurückgeschrieben | Einfache Systeme, in denen Folgen bestehen bleiben sollen |
 | Eigene Regeln | Ein `combat`-Block | Deine Würfel lösen jeden Angriff, Rettungswurf und jede vergleichende Probe auf. Gegner stammen aus deinem Bestiarium oder deiner Bedrohungsskala, und alle Kosten werden sofort auf dem Bogen verbucht | Taktische Systeme mit vielen Detailregeln (5e, Pathfinder, Storyteller, Genesys) |
 
 **Der `combat`-Block** legt die Parameter für eine von drei Arten fest, die die Engine kennt: `attack-vs-defense` (Würfel gegen einen Verteidigungswert), `dice-pool` (deine Pools, Erfolge zählen) oder `symbol-pool` (Erzählwürfel mit Ressourcenausgaben, 1.382). Die Grundlagen sind `health` (ein Pool, der heruntergezählt wird, eine Wundleiste, die markiert wird, oder eine gewöhnliche Leiste, die sich füllt, 1.383), `defense`, `initiative`, `attackRoll` (nur für `attack-vs-defense`; `dice-pool` lehnt es ab), eine Aktionsökonomie unter `economy` und die Listen, aus denen `attacks` und `abilities` werden. Ein kleiner Block kann ungefähr 25 Zeilen umfassen; der gekürzte Ember-Roads-Block unter [Kämpfe im Regelsatz](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) ist eine gute Vorlage.
@@ -77,30 +77,30 @@ Ein Regelsatz beteiligt sich auf einer von drei Stufen am Kampf. Du kannst einfa
 Ergänze über die Grundlagen hinaus, was dein System braucht:
 
 - **Zustände**, mit Wirkungen aus einer geschlossenen Liste (Verteidigung, Angriffswürfe, Rettungswürfe, vergleichende Proben, Geschwindigkeit, maximale Gesundheit, verursachter und erlittener Schaden).
-- **Rettungswürfe**, Konzentration, Sterberegeln und Reaktionen, die für bestimmte **Fenster** bereitgehalten werden (ein Eintrag kann auf `used`, `aimed`, `hit`, `harmed`, `falls` oder `turn-start` warten).
+- **Rettungswürfe**, Konzentration, Sterberegeln und Reaktionen, die in bestimmten **Fenstern** ausgelöst werden (ein Eintrag kann auf `used`, `aimed`, `hit`, `harmed`, `falls` oder `turn-start` warten).
 - **Vergleichende Proben** für Packen, Stoßen und Losreißen.
 - **Kreaturen**: ein Bestiariumskatalog, den der Kampf liest, mit Werteblöcken, Aktionen, Sinnen und Zauberwirken. Eine **Bedrohungsskala** lässt den Game Master einen Gegner für einen einzelnen Kampf erfinden, und `combat.threat.budget` (1.803) erstellt Begegnungen mit einem Erfahrungspunktebudget pro Schwierigkeit.
 - **Eintragsmechanik** an Katalogeinträgen: Flächenformen, bleibende Zonen, Wände, Beschwörungen, Kuren und Sinne. Siehe [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md).
 
-**Turn-Based oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel deine Regeln im Kopfkino. Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
+**Turn-Based oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel nach deinen Regeln ohne Brett (im Kopfkino). Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
 
 **Kreaturengrafiken** sind von den Regeln getrennt: Ein [Kreaturenpaket](writing-creature-packs.md) (`.creatures.json`, am einfachsten in Pixelforge erstellt) zeichnet dein Bestiarium auf das Tactical-Brett, indem es Kreaturen-IDs zuordnet. Alles ohne Grafik behält einen Spielstein.
 
-**Bekannte Grenzen** stehen unter [Noch nicht](ruleset-combat.md#not-yet). Bei den Umsetzungen betraf das am häufigsten vergleichende Verteidigungswürfe (Dodge und Fight Back, Parry und Block), Trefferzonen, Initiative pro Seite und Reaktionen auf Reaktionen. Der Game Master erzählt diese Dinge um den Kampf der Engine herum.
+**Bekannte Grenzen** stehen unter [Noch nicht](ruleset-combat.md#not-yet). Bei den Umsetzungen betraf das am häufigsten vergleichende Verteidigungswürfe (Dodge und Fight Back, Parry und Block), Trefferzonen, Initiative pro Seite und Reaktionen auf Reaktionen. Der Game Master erzählt diese Dinge neben dem Kampf, den die Engine abwickelt.
 
 ## Die Kampf-KI: Denkweisen, Temperamente und wer die Gegner spielt
 
-Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Damit kämpfen deine Kreaturen jedoch ihrer Eigenart entsprechend. Alle stehen unter [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md), das Design unter [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Diese Schlüssel sorgen jedoch dafür, dass jede Kreatur auf ihre eigene Art kämpft. Alle stehen unter [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md), das Design unter [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Schlüssel | Was er steuert | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `mind` an einer Kreatur oder die an ein Attribut geknüpften Stufen in `combat.minds` | Wie überlegt sie vorgeht: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. Bestien handeln standardmäßig instinktiv, Konstrukte und Schleime gedankenlos | 1.761 |
+| `mind` an einer Kreatur oder die an ein Attribut geknüpften Stufen in `combat.minds` | Wie überlegt sie kämpft: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. Bestien handeln standardmäßig instinktiv, Konstrukte und Schleime gedankenlos | 1.761 |
 | `behavior.temperament` | Wie sie kämpft: reckless, cautious, opportunistic, protective, supportive, disciplined, cowardly, patient, methodical, coordinated | 1.763 |
 | Nur für die Geschichte vergebene Temperamente | `fanatical` (verliert nie den Mut), `arrogant` (hält sich zurück, erhebt sich bei legendären Kreaturen in die Luft, wenn sie verlieren), `territorial`, `cruel`, `honourable` (bietet der Gruppe **Surrender** (Aufgeben) an), `hungry` (schleppt ein Opfer davon). Werden nie zufällig vergeben | 1.778 bis 1.784 |
 | `behavior.role` | bruiser, bulwark, skirmisher, marksman, spellcaster, supporter, controller, `solo` (1.776). Wird aus ihren Fähigkeiten abgeleitet, wenn nicht angegeben | 1.763 |
 | `behavior.targets`, `opens`, `pack`, `ambush` | Zielprioritäten, eine Eröffnungsaktion, Rudeltaktik, im Versteck warten | 1.763 |
 | `behavior.shifts` | Ein Temperament, das sich bei schwerer Verwundung ändert, wenn ein Verbündeter oder der Anführer fällt oder wenn die Kreatur in die Enge getrieben wird | 1.779 |
-| `combat.morale` | Wann und wie Gegner ihren Mut prüfen (2d6 unter einen Wert oder ein Rettungswurf) und wer sich ergibt | 1.762, 1.775 |
+| `combat.morale` | Wann und wie Gegner Moralproben ablegen (2d6 unter einen Wert oder ein Rettungswurf) und wer sich ergibt | 1.762, 1.775 |
 | `gm.opposition: "game-master"` | Der Game Master spielt jeden Gegner und wählt aus den zulässigen Optionen der Engine. Die Engine springt bei Bedarf ein | 1.774 |
 
 `behavior` kann am gesamten `combat`-Block stehen, an einem Kreaturentyp oder an einem einzelnen Werteblock. Jede dieser Angaben überschreibt die vorherige. Beispiele aus dem SRD: ein Wolf `{"targets": ["wounded"], "pack": true}`, ein Goblin `{"temperament": "cowardly", "targets": ["weakest"]}`, ein Ghul `{"ambush": true}`.
@@ -109,9 +109,9 @@ Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne
 
 **Narrative Systeme.** Standardmäßig spielt die Engine gewöhnliche Gegner und der Game Master die Bosse. Bei einem System, dessen Gegenspiel über die Erzählung statt über Schaden funktioniert (Fate, Blades, Trophy, Lasers & Feelings), lässt `gm.opposition: "game-master"` das Modell jeden Gegner seiner Rolle entsprechend spielen. Das gilt nur, wenn der Spieler bei der Einrichtung „GM directs bosses“ eingeschaltet hat, denn damit stimmt er Modellaufrufen während der Kämpfe zu.
 
-**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Turn-Based- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Denkende Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
+**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Turn-Based- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Intelligente Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
 
-**Temperament der Gruppe.** Jedes Gruppenmitglied erhält beim Spielstart anhand seiner **Description** (Beschreibung) ein Temperament. Dieses ändert sich nur aus Gründen der Geschichte bei der Nachbesprechung am Ende der Spielsitzung. KI-Begleiter kämpfen danach. Ein Regelsatz legt es nicht fest, aber dein Text für den Game Master kann darauf aufbauen.
+**Temperament der Gruppe.** Jedes Gruppenmitglied erhält beim Spielstart anhand seiner **Description** (Beschreibung) ein Temperament. Dieses ändert sich nur aus Gründen der Geschichte bei der Nachbesprechung am Ende der Spielsitzung. KI-Begleiter kämpfen danach. Ein Regelsatz legt es nicht fest, aber dein Text für den Game Master kann sich darauf beziehen.
 
 <a id="layers-overlays-and-migrations"></a>
 ## Ebenen, Overlays und Migrationen
@@ -184,7 +184,7 @@ Wir haben 16 Systeme aus einer Community-Sammlung in dieses Format umgesetzt, vo
 **Praktische Ratschläge aus diesen Umsetzungen:**
 
 1. **Beginne mit den Würfeln, dann dem Bogen, dann dem Text für den Game Master.** Sorge dafür, dass eine Probe richtig würfelt, bevor du Kataloge oder Kämpfe ergänzt.
-2. **Nutze Ergebnisbereiche überall dort, wo dein System sie hat.** Der `text` jedes Bereichs erklärt dem Modell, was am Spieltisch geschieht. Darauf kommt es bei narrativen Systemen an.
+2. **Nutze Ergebnisbereiche überall dort, wo dein System sie hat.** Der `text` jedes Bereichs erklärt dem Modell, was am Spieltisch geschieht. Das ist bei narrativen Systemen besonders wichtig.
 3. **Verzichte lieber auf einen Kampfblock, als einen nur halb passenden zu verwenden.** Ein narratives System spielt sich mit Marinaras eigenen Kämpfen (oder vom Game Master gespielten Gegnern) besser als mit einem Kampfblock, der seine Regeln nur halb abbildet.
 4. **Wenn du Kämpfe definierst, gib ihnen die Grundlagen für das Brett**: `distance`, Bewegung, Reichweiten an Fernkampfwaffen und mindestens einen Flächenangriff. Bei jeder Umsetzung, die wir mit KI getestet haben, fehlte ein Teil davon. Die Kämpfe kamen dadurch zum Stillstand oder nutzten nie die Positionierung.
 5. **Prüfe Bewegung im Verhältnis zu deinem Maßstab.** Bei 2 Metern pro Feld konnte eine Kreatur mit Geschwindigkeit 2 keine Hügel erklimmen, und Kämpfe kamen zum Stillstand.

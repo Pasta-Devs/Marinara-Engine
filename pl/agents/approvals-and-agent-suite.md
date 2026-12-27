@@ -1,6 +1,6 @@
 # Zatwierdzanie zapisów agentów i Agent Suite
 
-Agenci mogą zapisywać dane w twoim czacie: wpisy lorebooków, podsumowania i zmiany w kartach postaci. Ten przewodnik pokazuje, jak sprawdzać te zapisy, zanim zostaną zapisane, oraz jak w **Agent Suite** przeglądać i poprawiać to, co agenci przechowują.
+Agenci mogą zapisywać wpisy lorebooków, podsumowania i zmiany w kartach postaci. Ten przewodnik pokazuje, jak sprawdzać te zapisy, zanim zostaną zapisane, oraz jak w **Agent Suite** przeglądać i poprawiać to, co agenci przechowują.
 
 ## Sprawdzanie zapisów agentów przed zapisem
 
@@ -11,7 +11,7 @@ Domyślnie część zapisów agentów zapisuje się sama. Przełącznik **Review
 3. W czacie Roleplay otwórz **Trackers Control** (sterowanie trackerami). W trybie Game Mode pomiń ten krok.
 4. Włącz **Review Agent Outputs**.
 
-Kiedy przełącznik jest włączony, aktualizacje lorebooków, aktualizacje podsumowań i inne wyniki agentów zapisujących dane, które podlegają sprawdzeniu, czekają na ciebie. Kiedy jest wyłączony, aktualizacje lorebooków i podsumowań mogą zapisywać się automatycznie.
+Kiedy przełącznik jest włączony, aktualizacje lorebooków, aktualizacje podsumowań i inne wyniki agentów zapisujących dane, które podlegają sprawdzeniu, czekają na twoją zgodę. Kiedy jest wyłączony, aktualizacje lorebooków i podsumowań mogą zapisywać się automatycznie.
 
 Zmiany w karcie postaci zawsze najpierw wymagają twojej zgody, nawet przy wyłączonym **Review Agent Outputs**. Tego zabezpieczenia nie da się wyłączyć.
 
@@ -23,7 +23,7 @@ Kiedy agent proponuje zapis, otwiera się okno zatytułowane **Review Lorebook U
 - **Regenerate** uruchamia ponownie tylko tego agenta po nową propozycję.
 - **Discard** odrzuca propozycję bez zapisywania.
 
-Jeśli czeka więcej propozycji, okno pokazuje, ile ich jest. Po zakończeniu bieżącej otwiera się ponownie dla następnej.
+Jeśli czeka więcej propozycji, okno pokazuje, ile ich jest. Gdy skończysz przeglądać bieżącą propozycję, okno otworzy się ponownie z następną.
 
 Agent ze zdolnością **Create character cards** (tworzenie kart postaci) może też zaproponować nową kartę postaci. Otwiera się wtedy okno przeglądu z tekstem karty. Nic nie zostaje zapisane, dopóki nie zaakceptujesz.
 
@@ -49,7 +49,7 @@ Jeśli karta zmieniła się po tym, jak agent przygotował propozycję, zmiana z
 
 Po prawej stronie widać bloki do edycji, w maksymalnie trzech grupach: **Stored Memory** (zapisana pamięć), **Tracker Data** (tylko agenci trackerów) i **Recent Outputs** (tylko własni agenci). Agenci, którzy nie śledzą danych, mają tylko **Stored Memory**.
 
-Każdy blok to edytor tekstu albo JSON. Bloki JSON mają numery wierszy i od razu zgłaszają niepoprawny JSON. **Save** pozostaje wyłączony, dopóki JSON nie da się sparsować. Aby przeszukać wszystkie dane trackerów albo edytować je jako pola, kliknij **Open in State Editor** w nagłówku **Tracker Data**. Zobacz [State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Każdy blok to edytor tekstu albo JSON. Bloki JSON mają numery wierszy i od razu zgłaszają niepoprawny JSON. **Save** pozostaje wyłączony, dopóki JSON nie będzie poprawny. Aby przeszukać wszystkie dane trackerów albo edytować je jako pola, kliknij **Open in State Editor** w nagłówku **Tracker Data**. Zobacz [State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 Po zmianie bloku kliknij **Save**, żeby go zachować, albo **Reset**, żeby wrócić do zapisanej wartości.
 

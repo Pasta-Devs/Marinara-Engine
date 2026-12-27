@@ -1,13 +1,13 @@
 # Lorebooks mit Charakteren und Personas verknüpfen
 
-Verknüpfe ein Lorebook mit einem Charakter oder einer Persona, und es schaltet sich in den richtigen Chats von selbst ein. Du kannst ein Lorebook auch in eine Charakterkarte einbetten und Lorebooks für einen einzelnen Chat steuern. Neu bei Lorebooks? Fang mit [Lorebooks – Überblick](overview.md) an.
+Wenn du ein Lorebook mit einem Charakter oder einer Persona verknüpfst, schaltet es sich in Chats, die diesen Charakter oder diese Persona verwenden, automatisch ein. Du kannst ein Lorebook auch in eine Charakterkarte einbetten und Lorebooks für einen einzelnen Chat steuern. Neu bei Lorebooks? Fang mit [Lorebooks – Überblick](overview.md) an.
 
 ## Verknüpfen oder einbetten
 
 | Merkmal | Verknüpfen (zuweisen) | Einbetten |
 | --- | --- | --- |
 | Was passiert | Der Charakter oder die Persona verweist auf ein Lorebook in deiner Bibliothek. | Das Lorebook wird in die Charakterkarte geschrieben. |
-| Schaltet sich ein | In Chats mit diesem Charakter oder dieser Persona. | Ebenso, und es reist mit der Karte mit. |
+| Schaltet sich ein | In Chats mit diesem Charakter oder dieser Persona. | Ebenso, und es ist Teil der Karte. |
 | Wird mit der Karte exportiert | Nein | Ja |
 | Verfügbar für | Charaktere und Personas | Nur Charaktere |
 
@@ -40,7 +40,7 @@ Ein globales Lorebook kann nicht zusätzlich verknüpft werden. Siehe [Lorebooks
 
 ### Scope
 
-**Scope** legt fest, welche Chats das verknüpfte Lorebook nutzen dürfen. Infrage kommen immer nur Chats mit diesem Charakter oder mit dieser Persona.
+**Geltungsbereich** legt fest, welche Chats das verknüpfte Lorebook nutzen dürfen. Es kann sich nur in Chats einschalten, in denen dieser Charakter dabei ist oder diese Persona verwendet wird.
 
 | Scope | Ergebnis |
 | --- | --- |
@@ -59,7 +59,7 @@ Bevor du anfängst: Weise das Lorebook zuerst dem Charakter zu (siehe oben).
 
 In der Zeile erscheint ein **Embedded**-Badge, und die Einträge werden ab jetzt mit der Karte exportiert.
 
-Eine Karte fasst ein eingebettetes Lorebook. Hat sie schon eines, ist **Embed into card** deaktiviert, und der Tooltip weist darauf hin, zuerst das aktuelle eingebettete Lorebook zu entfernen.
+Eine Karte kann nur ein eingebettetes Lorebook enthalten. Hat sie schon eines, ist **In die Karte einbetten** deaktiviert, und der Tooltip weist darauf hin, zuerst das aktuelle eingebettete Lorebook zu entfernen.
 
 Nachdem du das verknüpfte Lorebook bearbeitet hast, klick in seiner Zeile auf **Refresh** (aktualisieren), um die eingebettete Kopie aus den aktuellen Einträgen neu zu schreiben.
 

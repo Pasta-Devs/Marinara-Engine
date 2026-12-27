@@ -13,9 +13,9 @@ The Shattered Coast
     └── Old Sewers
 ```
 
-Marinara mantém um local atual oficial dentro dessa hierarquia. A trilha de navegação atual, os detalhes exatos do local, os destinos próximos e o lore vinculado elegível servem de base para a próxima resposta. O mapa também pode acompanhar o movimento explícito ou a descoberta estabelecidos na última mensagem do usuário. A narração visível da IA pode descrever o resultado, mas não move o mapa nem inventa locais sozinha.
+Marinara mantém um local atual oficial dentro dessa hierarquia. A trilha de navegação atual, os detalhes exatos do local, os destinos próximos e o lore vinculado elegível podem servir de contexto para a próxima resposta. O mapa também pode acompanhar o movimento explícito ou a descoberta estabelecidos na última mensagem do usuário. A narração visível da IA pode descrever o resultado, mas não move o mapa nem inventa locais sozinha.
 
-Os mapas podem ser independentes em cada chat ou ficar vinculados a um mundo compartilhado da conta. Os modelos criam cópias limpas que podem seguir caminhos diferentes. Já um mundo compartilhado mantém uma única hierarquia oficial e um único conjunto de artes, enquanto cada chat vinculado guarda o próprio local atual, o histórico de viagem, os instantâneos e os vínculos com o Game.
+Os mapas podem ser independentes em cada chat ou ficar vinculados a um mundo compartilhado da conta. Os modelos criam cópias independentes que você pode alterar separadamente. Já um mundo compartilhado mantém uma única hierarquia oficial e um único conjunto de artes, enquanto cada chat vinculado guarda o próprio local atual, o histórico de viagem, os instantâneos e os vínculos com o Game.
 
 ## Visão geral do recurso
 
@@ -35,7 +35,7 @@ Os destinos disponíveis estão no contexto do modelo. Com as escolhas CYOA ativ
 
 ## Escolher a relação certa entre o chat e o mapa
 
-A biblioteca guarda dois recursos reutilizáveis que pertencem à conta, enquanto cada chat mantém o próprio local em tempo de execução e o próprio histórico. O nome amigável de um recurso não é a identidade dele: o World Maps acrescenta **(copy)** ou um número quando um recurso recém-salvo ficaria com um nome já usado.
+A biblioteca guarda dois recursos reutilizáveis que pertencem à conta, enquanto cada chat mantém o próprio local em tempo de execução e o próprio histórico. O World Maps distingue os recursos por um ID interno, não pelo nome. Quando um recurso recém-salvo teria o mesmo nome de outro, o World Maps acrescenta **(copy)** ou um número.
 
 | Recurso ou estado | Pertence a | Escolha quando | O que as edições posteriores afetam |
 | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ Os mundos compartilhados e os modelos mantêm as referências de arte da Global 
 
 ## Desvincular, substituir ou recomeçar
 
-Cada uma dessas ações responde a uma pergunta diferente:
+Escolha a ação que corresponde ao que você quer fazer:
 
 - Para parar de compartilhar preservando a hierarquia atual do chat vinculado, salve ou descarte as alterações pendentes do editor e escolha **Detach and keep copy**. O chat vira independente e deixa de receber as atualizações oficiais.
 - Para continuar compartilhando, mas com outro mundo oficial, abra a biblioteca de mundos com o chat de destino indicado e escolha **Link to chat** no mundo substituto. As verificações de compatibilidade com o histórico continuam valendo.
@@ -213,7 +213,7 @@ Toda geração feita com um mapa salvo e ativado recebe um bloco oficial de cont
 
 O índice de locais conhecidos permite que a resposta reconheça uma chegada em outro ponto do mundo salvo. Os destinos próximos também podem alimentar a prosa comum ou as escolhas CYOA.
 
-Os nomes dos pais dão orientação, mas as descrições, a memória privada, a arte e o lore vinculado dos pais não são herdados. Se o local atual for `Tower → Floor 7 → Alchemy Lab`, os detalhes do laboratório ficam ativos, enquanto a torre e o andar contribuem apenas com os nomes na trilha de navegação.
+Os nomes dos pais dão orientação, mas as descrições, a memória privada, a arte e o lore vinculado dos pais não são herdados. Se o local atual for `Tower → Floor 7 → Alchemy Lab`, o modelo recebe os detalhes do laboratório, mas só os nomes da torre e do andar.
 
 <a id="which-location-text-the-model-reads"></a>
 
@@ -233,7 +233,7 @@ A **Private model memory** é uma nota salva só para a IA, e não uma memória 
 
 ## Mover-se durante a história
 
-O Maps move a equipe de duas formas: pela viagem que você escolhe no mapa e pela chegada que a sua mensagem descreve. O movimento é salvo junto com o turno, então o local acompanha o histórico de mensagens selecionado e o swipe. Reiniciar Marinara não foi pensado para zerar o local atual; ao trocar de ramificação ou de swipe, o Maps restaura o instantâneo espacial salvo com aquele histórico selecionado.
+O Maps move a equipe de duas formas: pela viagem que você escolhe no mapa e pela chegada que a sua mensagem descreve. O movimento é salvo junto com o turno, então o local corresponde ao histórico de mensagens e ao swipe que você seleciona. Reiniciar Marinara não deve zerar o local atual; ao trocar de ramificação ou de swipe, o Maps restaura o instantâneo espacial salvo com aquele histórico selecionado.
 
 <a id="choose-a-destination-and-how-to-travel"></a>
 
@@ -246,7 +246,7 @@ Selecione um lugar no **Story map** ou na barra **Story location** e escolha com
 | **Step by step** | A equipe avança uma parada pela rota mais curta. Cada mensagem seguinte a leva mais uma parada adiante, até a chegada. |
 | **Travel now** | A equipe percorre a rota inteira e chega ao destino naquele turno. |
 
-Nada se move até você enviar uma mensagem, o que mantém local e turno em sincronia. Ao responder, o modelo sabe qual rota a equipe fez e, na viagem passo a passo, quais paradas faltam.
+A equipe não se move até você enviar uma mensagem, o que mantém local e turno em sincronia. Ao responder, o modelo sabe qual rota a equipe fez e, na viagem passo a passo, quais paradas faltam.
 
 Uma rota pode usar pais, filhos e ligações diretas disponíveis. Quando o destino está a mais de um movimento de distância, o mapa da história lista as paradas em **Shortest route** (rota mais curta). Quando nenhuma rota liga os dois lugares, ele mostra **No available route from here**.
 
@@ -258,11 +258,11 @@ Por exemplo, ir do Floor 1 até o irmão Floor 25 com **Step by step** leva dois
 
 ### Acompanhar a viagem conduzida pelo usuário e descobrir lugares novos
 
-A última mensagem do usuário é a autoridade para as mudanças automáticas no mapa:
+As mudanças automáticas no mapa se baseiam na sua última mensagem:
 
 - Um movimento direto da equipe em foco, no presente ou no imperativo, estabelece a chegada. "Vamos para a Kitchen" e "Ela entra na área externa; nós vamos atrás dela" podem levar a história a locais conhecidos correspondentes.
 - A chegada explícita a um lugar significativo, com nome, duradouro e que pode ser visitado de novo, ou a descoberta dele, pode acrescentá-lo ao mundo. "Descobrimos um cômodo escondido" pode criar esse local e entrar nele.
-- A resposta visível pode narrar a consequência, mas a narração da IA sozinha nunca autoriza um movimento nem um local novo.
+- A resposta visível pode narrar a consequência, mas a narração da IA sozinha nunca move a equipe nem acrescenta um local.
 - Intenções futuras, viagens que falharam ou não terminaram, menções, movimento só de NPCs, lugares imaginários, acampamentos temporários, corredores, veículos e outros detalhes passageiros não criam nem movem locais.
 
 Ainda cabe ao modelo interpretar a frase do usuário e emitir uma diretriz oculta do Maps, que o aplicativo valida. Modelos de linguagem diferentes podem reagir de formas distintas a uma prosa ambígua. Use **Travel now** para um movimento que não dependa do modelo, ou **Set current story location** para corrigir um estado já salvo.
@@ -290,13 +290,13 @@ A barra **Story location** aparece acima da caixa de mensagem e mostra onde a hi
 
 No celular, a barra é um botão de mapa. Toque nele para abrir o mapa da história e depois toque no alfinete no topo do mapa para ver a lista de lugares próximos.
 
-A barra mantém o local atual à vista em um mapa profundo e começa com "…" quando os lugares acima dele não cabem. Clique na barra e escolha o que ela mostra em **Show in bar** (mostrar na barra): **As much as fits**, **Current place only**, **Current and two above** ou **Full path**. A escolha fica salva neste dispositivo, e o caminho completo sempre aparece em **Full path** no mesmo painel.
+Em um mapa com muitos níveis, a barra sempre mostra o local atual. Ela começa com "…" quando os lugares acima não cabem. Clique na barra e escolha o que ela mostra em **Show in bar** (mostrar na barra): **As much as fits**, **Current place only**, **Current and two above** ou **Full path**. A escolha fica salva neste dispositivo, e o caminho completo sempre aparece em **Full path** no mesmo painel.
 
 ### Viagem no Game
 
 O Game Mode acrescenta um **Hierarchical world map**. A marcação **You are here** indica o local atual da história. Explorar, centralizar e examinar não movem a equipe. Selecione um lugar, escolha **Step by step** ou **Travel now** e depois envie o próximo turno do Game com **Talk to Party** e **Talk to GM** desligados.
 
-Quando a última mensagem do usuário estabelece a chegada da equipe, a resposta gerada do Game pode emitir o comando oculto que atualiza o local hierárquico. Os detalhes do local atual passam então a embasar o GM, a equipe, a arte da cena e a referência elegível do Storyboard.
+Quando a última mensagem do usuário estabelece a chegada da equipe, a resposta gerada do Game pode emitir o comando oculto que atualiza o local hierárquico. O GM, a equipe, a arte da cena e a referência elegível do Storyboard passam então a usar os detalhes do local atual.
 
 <a id="hierarchical-world-map-versus-the-regular-game-map"></a>
 
@@ -307,7 +307,7 @@ O Game pode conter dois sistemas de mapa:
 - O **World Maps** é o local oficial da história ou do mundo, como em `The Shattered Coast → Brinewatch → Tideglass Inn`.
 - Um mapa comum do Game, em grade ou em nós, traz o detalhe local ou tático dentro daquele local da história e também participa do tempo e do clima do Game.
 
-Quando o World Maps comanda a abertura do Game, o modelo de mapa selecionado ou o rascunho revisado é que fornece o mundo inicial. O mapa comum do Game não é reaproveitado como entrada de prompt nem promovido a hierarquia alternativa.
+Quando o World Maps comanda a abertura do Game, o modelo de mapa selecionado ou o rascunho revisado é que fornece o mundo inicial. O mapa comum do Game não é enviado ao modelo nem usado como hierarquia alternativa.
 
 Em configurações avançadas, um local hierárquico pode ser vinculado a um mapa de Game inteiro, a uma célula da grade ou a um nó. Selecionar uma posição vinculada do Game prepara o movimento hierárquico correspondente; as posições sem vínculo mantêm o comportamento tático normal. Salve a hierarquia antes de editar os vínculos. Limpar um vínculo não exclui nenhum dos dois mapas.
 
@@ -320,7 +320,7 @@ As referências de local e os planos de fundo do mapa de filhos são independent
 | **Location reference image** | Fixa a identidade visual do lugar atual exato. Escolha uma arte do chat ou da Global Gallery compartilhada, ou crie com IA. | Sim, quando **Use for Roleplay illustrations and Game storyboards** está ativado e o pedido é elegível. |
 | **Child map background** | Aparece atrás dos locais filhos móveis de um pai que usa a apresentação Map. Cada camada do mapa pode ter o próprio plano de fundo. | Não. Serve só para exibição. |
 
-As referências de personagem ou de persona preservam quem está presente; a referência de local preserva onde a cena acontece. Quando o provedor tem suporte a isso, combinar as duas ajuda a manter personagens e planos de fundo coerentes entre as imagens.
+As referências de personagem ou de persona mantêm a aparência das pessoas da cena consistente. A referência de local mantém a aparência do lugar consistente. Quando o provedor tem suporte a isso, combinar as duas ajuda a manter personagens e planos de fundo coerentes entre as imagens.
 
 O pipeline de imagens acrescenta esta instrução quando há uma referência de local elegível anexada:
 
@@ -406,7 +406,7 @@ O lore do local atual não precisa de correspondência de palavra-chave, mas tam
 A página principal **Agents → World Maps** controla dois sistemas globais de prompt:
 
 - **Generation prompt** é uma biblioteca nomeada de Roleplay/Game para rascunhos e expansões de mapa com IA. Cada chat pode escolher uma opção de forma independente. A pré-visualização resolvida usa a configuração, os personagens, o lore e o contexto de mapa atuais, sem fazer um pedido ao modelo.
-- **Turn prompt insert** controla o texto de sistema global de Roleplay/Game que apresenta o local atual nos turnos comuns. Marinara mantém em volta dele o invólucro `<spatial_context>`, que pertence ao aplicativo, e as variáveis oficiais obrigatórias.
+- **Turn prompt insert** controla o texto de sistema global de Roleplay/Game que apresenta o local atual nos turnos comuns. Marinara mantém em volta dele seu próprio invólucro `<spatial_context>` e as variáveis obrigatórias.
 
 A opção **Connection Override** dessa mesma página afeta os rascunhos e as expansões de mapa com IA. Deixe o campo vazio para usar a conexão do chat atual. Essas configurações não substituem a opção **Maps location artwork**, que fica à parte nas configurações globais de geração.
 
@@ -416,7 +416,7 @@ Esses controles são feitos para personalização avançada. Preserve as variáv
 
 ### Exportar um mapa portátil
 
-Use **Export** no editor de um chat, de um modelo ou de um mundo compartilhado para baixar a hierarquia de trabalho como um arquivo `.world-map.json`. Antes de baixar, escolha quanto lore vinculado deve acompanhar o mapa:
+Use **Export** no editor de um chat, de um modelo ou de um mundo compartilhado para baixar a hierarquia de trabalho como um arquivo `.world-map.json`. Antes de baixar, escolha quanto lore vinculado incluir no arquivo:
 
 | Opção de lore | Conteúdo do arquivo |
 | --- | --- |
@@ -512,7 +512,7 @@ Abra o editor e escolha **Replace / start over**. Se precisar, salve antes um mo
 
 ### Um lugar mostra No available route from here
 
-Nenhum caminho de pais e filhos ativos e de ligações diretas disponíveis liga o local atual a esse lugar. Acrescente uma ligação direta no editor ou restaure um lugar arquivado no caminho. Explorar nunca move a história.
+Nenhum caminho de pais e filhos ativos e de ligações diretas disponíveis liga o local atual a esse lugar. Acrescente uma ligação direta no editor ou restaure um lugar arquivado no caminho. Explorar o mapa nunca move a equipe.
 
 ### Os prompts automáticos de arte incluem material indesejado
 

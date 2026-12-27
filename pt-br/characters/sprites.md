@@ -1,6 +1,6 @@
 # Sprites de personagem (expressões e corpo inteiro)
 
-O sprite é uma imagem do seu personagem para um humor, como feliz ou triste. Marinara mostra o sprite flutuando sobre a cena do chat. Faça upload dos seus próprios sprites, gere sprites com IA, limpe o plano de fundo deles e controle como eles aparecem.
+O sprite é uma imagem do seu personagem para um humor, como feliz ou triste. Marinara mostra o sprite sobre a cena do chat. Faça upload dos seus próprios sprites, gere sprites com IA, limpe o plano de fundo deles e controle como eles aparecem.
 
 Antes de começar: dê a cada arquivo o nome do humor, como `happy.png`, para que Marinara consiga escolhê-lo. Em um chat de Roleplay, os sprites também precisam do agente **Expression Engine** (um ajudante que escolhe o sprite) ativado. Veja [Como os sprites aparecem no chat](#how-sprites-show-up-in-your-chat).
 
@@ -9,7 +9,7 @@ Existem dois tipos de sprite:
 - **Facial Expressions** (expressões faciais) são retratos para humores como feliz, triste ou bravo.
 - **Full-body** (corpo inteiro) são imagens do corpo todo para poses como parado, andando ou em posição de combate.
 
-Os sprites aparecem na tela no Roleplay Mode e no Game Mode, não nos chats de Conversation. Você pode fazer upload deles em qualquer modo, porque o personagem mantém os sprites dele em todos os chats. A persona tem a mesma parte **Sprites**, e ela funciona do mesmo jeito.
+Os sprites aparecem na tela no Roleplay Mode e no Game Mode, não nos chats de Conversation. Você pode fazer upload deles em qualquer modo, porque os sprites de um personagem estão disponíveis em todos os chats. A persona tem a mesma parte **Sprites**, e ela funciona do mesmo jeito.
 
 ## Encontre os sprites
 
@@ -100,14 +100,14 @@ Antes de começar: adicione uma conexão de geração de imagens. Para sprites a
 1. Abra **Add sprites** e clique em **Generate Sprite**. A janela **Generate Sprites** abre.
 2. Escolha uma origem no topo: **Expressions (Portrait)** ou **Full-body**.
 3. Escolha uma **Image Generation Connection** (conexão de geração de imagens).
-4. Se quiser, adicione até quatro **Reference Images** (imagens de referência), ou marque uma caixa para usar o avatar atual ou a ficha de personagem como referência. Quando o personagem já tem sprites, **Usar um sprite salvo como imagem de referência** fica ativado: o rosto em repouso (neutro, quando houver) acompanha a requisição, para que os novos sprites se pareçam com os que você já tem.
+4. Se quiser, adicione até quatro **Reference Images** (imagens de referência), ou marque uma caixa para usar o avatar atual ou a ficha de personagem como referência. Quando o personagem já tem sprites, **Usar um sprite salvo como imagem de referência** fica ativado: o rosto em repouso (neutro, quando houver) é enviado com a requisição, para que os novos sprites se pareçam com os que você já tem.
 5. Escreva uma **Appearance Description** (descrição da aparência). Ela é obrigatória.
 6. Se quiser, ative **Transparent sprite background** (fundo transparente do sprite). Marinara deixa o plano de fundo transparente. Um modelo que desenha imagens transparentes recebe esse pedido, e as bordas são mantidas exatamente como foram desenhadas. Qualquer outro modelo desenha um fundo liso verde, magenta ou ciano, diferente das cores da **Appearance Description**, e Marinara o remove. A linha abaixo da caixa informa qual caso se aplica. A conexão define quais modelos desenham imagens transparentes: veja [Fundos transparentes](../media/image-providers.md#transparent-backgrounds).
 7. Defina **Expression Count** (ou **Pose Count**, para corpo inteiro) e escolha quais expressões ou poses criar.
 8. Opcional, para expressões: marque **Flag faces that don't match their expression** (sinalizar rostos que não correspondem à expressão). Um [modelo de decisão que lê imagens](../connections/decision-models.md#features-that-look-at-pictures) analisa cada rosto depois de desenhado e marca com **Check** (verificar) os que talvez não mostrem a expressão esperada, para você desmarcar ou redesenhar. Cada rosto leva um instante. Sem um modelo assim, a caixa fica desativada.
 9. Clique em **Generate**.
 
-Quando as imagens chegarem, ative ou desative cada uma, renomeie e corte. Depois, salve as imagens selecionadas nos sprites do personagem. Se exatamente um sprite salvo naquela categoria tiver o rótulo gerado, salvar substitui a imagem dele e mantém a pasta e o identificador. Um sprite que você renomeou para outro rótulo é mantido. Com rótulos duplicados em pastas diferentes, substitua à mão o sprite que você quer.
+Quando as imagens chegarem, ative ou desative cada uma, renomeie e corte. Depois, salve as imagens selecionadas nos sprites do personagem. Se exatamente um sprite salvo naquela categoria tiver o rótulo gerado, salvar substitui a imagem dele e mantém a pasta e o identificador. Um sprite que você renomeou para outro rótulo não é substituído. Com rótulos duplicados em pastas diferentes, substitua à mão o sprite que você quer.
 
 Na origem **Full-body**, se o personagem já tiver expressões em retrato, marque **Match existing expression sprites** para criar poses de corpo inteiro correspondentes a cada nome de expressão.
 
@@ -121,11 +121,11 @@ Na origem **Expressions (Portrait)**, **Generate animated portraits** cria clipe
 
 O sprite fica melhor quando só o personagem aparece. Os sprites gerados usam transparência nativa quando o modelo tem suporte a ela. Caso contrário, Marinara remove uma cor de fundo uniforme e adaptativa, com borda suave, e limpa essa cor do cabelo, do tecido e de outros pixels parcialmente transparentes. Sprites antigos com fundo branco continuam funcionando.
 
-Uma imagem que já tem fundo transparente nunca passa pela limpeza de novo: a remoção do fundo só suavizaria bordas que já estão boas. Quando um modelo que desenha imagens transparentes ainda assim retorna uma com fundo sólido, Marinara a mantém como foi desenhada e informa isso na etapa de revisão. Clique em **Aplicar a limpeza** para remover esse fundo, ou mantenha as imagens como estão.
+Uma imagem que já tem fundo transparente nunca passa pela limpeza de novo: remover o fundo de novo só borraria bordas que já estão limpas. Quando um modelo que desenha imagens transparentes ainda assim retorna uma com fundo sólido, Marinara a mantém como foi desenhada e informa isso na etapa de revisão. Clique em **Aplicar a limpeza** para remover esse fundo, ou mantenha as imagens como estão.
 
 ### Limpe um sprite à mão
 
-Abra a prévia do sprite e use a ação de limpeza com a varinha. O editor de limpeza permite apagar o plano de fundo, pintar áreas de volta e conferir o resultado sobre fundos escuro, claro e xadrez. Você pode desfazer, voltar ao original e aplicar quando terminar.
+Abra a prévia do sprite e clique no botão da varinha para limpá-lo. O editor de limpeza permite apagar o plano de fundo, pintar áreas de volta e conferir o resultado sobre fundos escuro, claro e xadrez. Você pode desfazer, voltar ao original e aplicar quando terminar.
 
 ### Limpe vários sprites de uma vez
 
@@ -157,7 +157,7 @@ Abra um sprite para ver a prévia e suas ações.
 
 Clique em **New folder** para criar uma pasta recolhida chamada **unnamed**. Dê dois cliques ou dois toques no nome para renomeá-la e use a seta para expandi-la. Expressões e sprites de corpo inteiro têm pastas separadas. As pastas ficam acima dos sprites soltos e podem ser arrastadas para mudar a ordem.
 
-Arraste sprites para uma pasta, ou arraste um sprite que está numa pasta para a área solta para tirá-lo da pasta. No celular, mantenha um bloco pressionado para começar a arrastar. Deslizar o dedo normalmente continua rolando a tela. As pastas só organizam: nunca escolhem um conjunto ativo nem escondem imagens dos chats ou agentes. Excluir uma pasta deixa os sprites dela soltos.
+Arraste sprites para uma pasta, ou arraste um sprite que está numa pasta para a área solta para tirá-lo da pasta. No celular, mantenha um bloco pressionado para começar a arrastar. Deslizar o dedo normalmente continua rolando a tela. As pastas servem apenas para organizar. Elas não escolhem quais sprites ficam ativos nem ocultam imagens dos chats ou agentes. Se você excluir uma pasta, os sprites dela são mantidos fora de qualquer pasta.
 
 Clique em **Select** para mostrar as caixas de seleção e **Select all sprites** (selecionar todos os sprites). Depois, arraste juntos os sprites selecionados ou use a limpeza e a exclusão. **Cancel** sai do modo de seleção. A busca filtra os sprites visíveis. Uma busca sem resultados não significa que a biblioteca está vazia.
 

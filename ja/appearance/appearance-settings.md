@@ -99,9 +99,11 @@
 
 <a id="carry-the-style-into-the-chat"></a>
 
-#### チャットにもスタイルを適用する
+<a id="use-the-widget-style-in-the-chat"></a>
 
-カラーピッカーの下の3つのスイッチで、スタイルを広く適用できます。それぞれ最初はオフで、独立して動きます。オフにするとその部分は通常のチャットの見た目に戻り、別のスタイルを選んでもスイッチの選択は保持されます。
+#### チャットでウィジェットのスタイルを使う
+
+カラーピッカーの下の3つのスイッチで、チャットにスタイルを適用できます。それぞれ最初はオフで、独立して動きます。オフにするとその部分は通常のチャットの見た目に戻り、別のスタイルを選んでもスイッチの選択は保持されます。
 
 | スイッチ | 適用する内容 |
 | --- | --- |
@@ -146,7 +148,7 @@
 同じ**Text & Scale**セクションには、次の設定もあります。
 
 - **Chat Text Color**(チャットの文字色)は、メッセージの基本の文字色です。デフォルトはDarkでは`#d4d4d4`、Lightでは`#1a1025`です。
-- **Default Dialogue Color**(セリフのデフォルト色)は、キャラクターやペルソナが独自のDialogue Highlight Colorを持たないときに、引用符で囲まれたセリフを着色します。カード側の色が優先されます。**Use widget colors in chat**(チャットでウィジェットの色を使う)がオンの間は、セリフにチャットのスタイルの文字色を使います。
+- **Default Dialogue Color**(セリフのデフォルト色)は、キャラクターやペルソナが独自のDialogue Highlight Colorを持たないときに、引用符で囲まれたセリフを着色します。キャラクターやペルソナの色が優先されます。**Use widget colors in chat**(チャットでウィジェットの色を使う)がオンの間は、セリフにチャットのスタイルの文字色を使います。
 - **Chat Chrome Text Color**は、チャットの周りの操作部品の文字色を決めます。対象は、トラッカーのウィジェット、フォルダーのラベル、設定の説明文です。デフォルトは**Chat Text Color**と同じです。
 - **Text Outline / Stroke**(文字の縁取り)は、文字に縁取りを付け、模様の多い背景の上でも読みやすくします。縁取りの色と、0から5 pxまでの**Width**(太さ)を指定します。デフォルトは0.5 pxで、0にするとオフになります。
 
@@ -188,7 +190,7 @@
 | **Message avatar scale** | 75%から250%までのスライダーです。このデバイスにだけ保存されます。 | 100% |
 | **Default sprite scale** | 50%から175%までのスライダーです。チャットごとのスプライトのサイズのほうが優先されます。 | 100% |
 
-このセクションには、**Custom chat width**(チャットの幅を指定)、**Always display swipe menu**(スワイプメニューを常に表示)、**Simplify Roleplay effects**(描画エフェクトを減らす。負荷の大きい透過と影を平らにして、画面の移動をなめらかに保ちます)、**Show reasoning in messages**(メッセージ内に思考を表示)、**Keep reasoning expanded**(思考を折りたたまない)、**Cycle Narrator avatars**(ナレーターのアバターを順に切り替え)、**Color Narrator avatar borders**(ナレーターのアバターの枠線。各キャラクターの名前の色、グラデーションなら最初の色を使います)もあります。**Visual Novel display**をオンにすると、**Paragraph delay**(段落の間隔)付きの**Auto-play paragraphs**(段落を自動再生)、**Dialogue portrait scale**、**Full-body sprite scale**も表示されます。
+このセクションには、**Custom chat width**(チャットの幅を指定)、**Always display swipe menu**(スワイプメニューを常に表示)、**Simplify Roleplay effects**(描画エフェクトを減らす。描画を遅くする透過と影を取り除いて、画面の移動をなめらかに保ちます)、**Show reasoning in messages**(メッセージ内に思考を表示)、**Keep reasoning expanded**(思考を折りたたまない)、**Cycle Narrator avatars**(ナレーターのアバターを順に切り替え)、**Color Narrator avatar borders**(ナレーターのアバターの枠線。各キャラクターの名前の色、グラデーションなら最初の色を使います)もあります。**Visual Novel display**をオンにすると、**Paragraph delay**(段落の間隔)付きの**Auto-play paragraphs**(段落を自動再生)、**Dialogue portrait scale**、**Full-body sprite scale**も表示されます。
 
 ## Gameボタン
 

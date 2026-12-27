@@ -23,7 +23,7 @@ Alle Noodle-Einstellungen gelten global, also für jede Persona und jeden Chat. 
 
 Ein Refresh ist der Durchlauf, bei dem die KI für die eingeladenen Accounts einen Schwung Posts, Antworten, Reposts und Likes schreibt. Dieser Abschnitt legt fest, mit welchem Modell Noodle schreibt und wie oft Noodle von allein aktualisiert.
 
-- **Generation model**: das Modell, mit dem Noodle Posts, Antworten, Reposts, Likes und Profiltexte schreibt. Anfangs ist nichts gewählt, im Feld steht der Platzhalter **Choose connection**. Bevor ein Refresh läuft, musst du eines wählen. Ein Modell, das Bilder sehen kann, bekommt zusätzlich bis zu acht neuere, passende Bilder aus Posts und Kommentaren. Ein reines Textmodell, das sie ablehnt, wird ohne die Bilder erneut angefragt.
+- **Generation model**: das Modell, mit dem Noodle Posts, Antworten, Reposts, Likes und Profiltexte schreibt. Anfangs ist nichts gewählt, im Feld steht der Platzhalter **Choose connection**. Bevor ein Refresh läuft, musst du eines wählen. Ein Modell, das Bilder sehen kann, bekommt zusätzlich bis zu acht neuere, passende Bilder aus Posts und Kommentaren. Lehnt ein reines Textmodell die Bilder ab, versucht Noodle es erneut ohne sie.
 - **Refreshes/day**: 0 bis 24, Standard **2**. So viele automatische Refreshes laufen pro Tag. 0 schaltet sie aus. Manuelle Refreshes begrenzt der Wert nicht.
 
 ### Automatic schedule
@@ -102,7 +102,7 @@ Die Vorlage für diese Bild-Prompts heißt **Noodle Post Image**. Bearbeiten kan
 
 Dieser Abschnitt legt fest, wie der Timeline-Schreiber Bilder sieht, die schon auf der Timeline sind.
 
-- **Show images to the writer**: standardmäßig **on**. Der Schreiber bekommt bis zu acht neuere Timeline-Bilder, wenn sein Modell Bilder annimmt. Ist es aus, bekommt er keine.
+- **Show images to the writer**: standardmäßig **on**. Der Schreiber bekommt bis zu acht neuere Timeline-Bilder, wenn sein Modell Bilder annimmt. Ist die Option aus, bekommt der Schreiber keine Bilder.
 - **Image captioning**: Ein bildfähiges Modell beschreibt die Timeline-Bilder, sodass auch ein reiner Text-Schreiber ihnen folgen kann. Solange du es nicht änderst, folgt es der Einstellung zur Bildbeschreibung des **Generation model**. **Use connection default** kehrt dorthin zurück.
 - **Captioning model**: erscheint, wenn die Bildbeschreibung an ist. **Use Noodle generation connection** nutzt das **Generation model**. Wähl ein anderes, wenn dieses Modell keine Bilder sehen kann.
 
@@ -123,11 +123,11 @@ Dieses Override betrifft nur Stimme und Ton. Die Regeln, die einen Refresh gült
 
 ## World / Lore
 
-**Lorebook context** (standardmäßig **off**) erlaubt einem Refresh, Lorebook-Einträge zu nutzen. Ist es an, durchsucht jeder Refresh die jüngsten Noodle-Post- und -Antworttexte sowie die Profile der aktiven Charaktere nach Lorebook-Schlüsselwörtern. Passende Einträge gehen als Weltkontext an die Accounts in diesem Refresh. Auslösen können nur Lorebooks, die mit einem aktiven Charakter verknüpft oder als global markiert sind. Für ausgelöste Inhalte gilt pro Refresh ein hartes Budget von 8.192 Tokens.
+**Lorebook context** (standardmäßig **off**) erlaubt einem Refresh, Lorebook-Einträge zu nutzen. Ist es an, durchsucht jeder Refresh die jüngsten Noodle-Post- und -Antworttexte sowie die Profile der aktiven Charaktere nach Lorebook-Schlüsselwörtern. Passende Einträge werden den Accounts in diesem Refresh als Weltkontext hinzugefügt. Auslösen können nur Lorebooks, die mit einem aktiven Charakter verknüpft oder als global markiert sind. Für ausgelöste Inhalte gilt pro Refresh ein hartes Budget von 8.192 Tokens.
 
 ## Carryover
 
-**Carryover** (Übernahme) schiebt aktuelle Noodle-Aktivität in deine Chats. Ist es an, bekommt der Prompt eines Chats einen Block „Recent Social Media Activity“ darüber, was deine Charaktere auf Noodle getan haben.
+**Übernahme** fügt deinen Chats aktuelle Noodle-Aktivitäten hinzu. Ist es an, bekommt der Prompt eines Chats einen Block „Recent Social Media Activity“ darüber, was deine Charaktere auf Noodle getan haben.
 
 - **Carryover to chats**: drei Schalter, alle standardmäßig **off**: **Conversations**, **Roleplays** und **Games**. Schalte die Modi ein, die Noodle-Aktivität bekommen sollen.
 - **Carry hours**: 1 bis 720, Standard **48**. So viele Stunden schaut Noodle zurück.

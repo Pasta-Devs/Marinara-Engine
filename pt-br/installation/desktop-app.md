@@ -87,7 +87,7 @@ Bom saber:
 
 - O disco que guarda os dados do aplicativo precisa de espaço para a cópia e de uma folga a mais: um décimo do tamanho dela ou 512 MiB, o que for maior.
 - As chaves de API salvas continuam funcionando quando a instalação antiga tem a chave de criptografia dela. Se o aplicativo disser que não encontrou nenhuma chave, informe as suas chaves de API de novo.
-- As configurações do arquivo `.env` da instalação antiga também vêm, então Marinara usa a mesma porta de antes. Só uma das duas instalações pode rodar por vez.
+- As configurações do arquivo `.env` da instalação antiga também são copiadas, então Marinara usa a mesma porta de antes. Só uma das duas instalações pode rodar por vez.
 - Se a mensagem **Your data is in the app** citar configurações que ainda usam arquivos da instalação antiga, guarde esses arquivos.
 
 Se não funcionou, a mensagem diz o que fazer, como fechar o Marinara antigo ou liberar espaço. Uma cópia cancelada ou que falhou não deixa nada para trás, e o aplicativo volta a fazer a pergunta inicial.
@@ -136,7 +136,7 @@ O menu e as mensagens do próprio aplicativo usam o idioma que você escolhe em 
 O aplicativo procura uma versão nova quando inicia. Se você o deixa rodando, **Check for updates now**, no menu do ícone da bandeja, procura na hora. O aplicativo não baixa nada até você concordar, e uma atualização não mexe na sua pasta de dados.
 
 1. Quando o aplicativo disser que há uma versão nova disponível, clique em **Install and restart** (instalar e reiniciar). Com **Later** (mais tarde), a versão nova continua no menu do ícone da bandeja.
-2. Espere enquanto o aplicativo a baixa. Marinara continua rodando. Depois ele para, o que corta uma resposta que ele esteja escrevendo, e inicia de novo na versão nova.
+2. Espere enquanto o aplicativo a baixa. Marinara continua rodando. Depois ele para, o que interrompe qualquer resposta que ele esteja escrevendo, e inicia de novo na versão nova.
 
 Para interromper as verificações automáticas, desligue **Check for updates automatically** no menu do ícone da bandeja. A partir daí, o aplicativo só procura quando você escolhe **Check for updates now**.
 
@@ -171,7 +171,7 @@ Você pode mover os seus dados, por exemplo para uma segunda unidade.
 
 1. Escolha **Move data folder…** no menu do ícone da bandeja.
 2. Escolha uma pasta vazia, ou então uma unidade ou uma pasta que já tenha outros arquivos. No segundo caso, o aplicativo oferece criar ali uma pasta nova chamada `Marinara Engine Data`. Clique em **Make the folder** (criar a pasta).
-3. Confira as duas pastas e clique em **Move** (mover). Marinara para, o que corta uma resposta que ele esteja escrevendo. O aplicativo copia os seus dados, confere a cópia e inicia de novo com a pasta nova.
+3. Confira as duas pastas e clique em **Move** (mover). Marinara para, o que interrompe qualquer resposta que ele esteja escrevendo. O aplicativo copia os seus dados, confere a cópia e inicia de novo com a pasta nova.
 4. O aplicativo pergunta **Do you want to remove the old folder?** (Quer remover a pasta antiga?) Clique em **No** (não) para mantê-la. Você pode excluí-la por conta própria mais tarde.
 
 > **Aviso:** **Yes** (sim) exclui a pasta antiga e tudo o que há nela.
@@ -186,7 +186,7 @@ No Windows, uma pasta nova em uma segunda unidade recebe as permissões do lugar
 
 ## Permitir que outros dispositivos se conectem
 
-O aplicativo para computador só responde ao próprio computador, a menos que a linha `HOST` do arquivo `.env` dele diga outra coisa. Os inicializadores das instalações antigas abrem Marinara para a sua rede sem essa linha. Por isso, talvez você precise destes passos mesmo que o celular já conseguisse se conectar antes. Se você trouxe os seus dados e o `.env` deles tinha uma linha `HOST`, o aplicativo a usa.
+O aplicativo para computador só responde ao próprio computador, a menos que a linha `HOST` do arquivo `.env` dele diga outra coisa. Os inicializadores das instalações antigas permitem conexões da sua rede sem essa linha. Por isso, talvez você precise destes passos mesmo que o celular já conseguisse se conectar antes. Se você trouxe os seus dados e o `.env` deles tinha uma linha `HOST`, o aplicativo a usa.
 
 1. Abra o arquivo `.env` da pasta de dados em um editor de texto.
 2. Adicione esta linha ou altere a linha `HOST` que já está lá. Depois salve o arquivo.
@@ -216,7 +216,7 @@ Antes de começar, confira se o disco onde está `desktop-settings.json` tem 4 G
 2. Ative **Run Marinara Engine from its source** (rodar o Marinara Engine a partir do código-fonte). O aplicativo pergunta **Turn on source mode?** (ativar o modo de código-fonte?) e diz o que vai baixar.
 3. Clique em **Accept** (aceitar). O aplicativo não baixa nada antes disso, e **Decline** (recusar) não muda nada.
 4. Espere. O aplicativo baixa o código-fonte do GitHub e as bibliotecas dele do registro npm, um repositório público de bibliotecas para programas, cerca de 650 MB ao todo. Depois, compila a cópia. Isso pode levar dez minutos ou mais. Enquanto isso, Marinara continua funcionando, e **Cancel** na janela de progresso interrompe tudo.
-5. Quando termina, Marinara reinicia, o que corta uma resposta que ele esteja escrevendo. A seção passa a mostrar **On. Marinara Engine runs from the copy of its source.** (ativado, Marinara Engine roda a partir da cópia do código-fonte).
+5. Quando termina, Marinara reinicia, o que interrompe qualquer resposta que ele esteja escrevendo. A seção passa a mostrar **On. Marinara Engine runs from the copy of its source.** (ativado, Marinara Engine roda a partir da cópia do código-fonte).
 
 Os seus personagens, chats e configurações continuam iguais. As duas versões usam a mesma pasta de dados.
 
@@ -247,27 +247,27 @@ O aplicativo recusa uma mudança que salvaria os seus dados de um jeito que a ve
 
 ### Quando o aplicativo é atualizado
 
-O aplicativo é atualizado como sempre, e as mudanças na sua cópia vão junto. Se o modo de código-fonte estiver ativado, isto acontece depois da atualização:
+O aplicativo é atualizado como sempre, e as mudanças na sua cópia são aplicadas à nova versão. Se o modo de código-fonte estiver ativado, isto acontece depois da atualização:
 
 1. Marinara inicia com a versão embutida, para que você possa continuar na hora.
 2. O aplicativo baixa o código-fonte da nova versão e aplica as mudanças sobre ele. Uma janela de progresso mostra o andamento. **Cancel** interrompe o processo por enquanto.
-3. Quando a nova cópia está compilada, Marinara reinicia, o que corta uma resposta que ele esteja escrevendo. Depois, roda a partir da nova cópia, e o aplicativo exclui a antiga.
+3. Quando a nova cópia está compilada, Marinara reinicia, o que interrompe qualquer resposta que ele esteja escrevendo. Depois, roda a partir da nova cópia, e o aplicativo exclui a antiga.
 
 Isso baixa cerca de 150 MB e as bibliotecas novas nesta versão. São necessários 2 GB de espaço livre. Se você estiver sem conexão com a internet ou clicar em **Cancel**, o aplicativo mantém a cópia antiga e tenta de novo na próxima inicialização.
 
-Se o modo de código-fonte estiver desativado, o aplicativo não baixa nada depois de uma atualização. As mudanças vão junto quando você ativa o modo de código-fonte de novo.
+Se o modo de código-fonte estiver desativado, o aplicativo não baixa nada depois de uma atualização. As mudanças são aplicadas quando você ativa o modo de código-fonte de novo.
 
-### Se uma mudança não se encaixar na nova versão
+### Se uma mudança entrar em conflito com a nova versão
 
-Uma nova versão pode ter outro texto nas mesmas linhas que você ou a Professor Mari alteraram. Nesse caso, o aplicativo lista esses arquivos, até dez deles, e não aplica nada. O arquivo `logs/server.log` na pasta de dados lista todos eles. Marinara roda a versão embutida, o modo de código-fonte fica desativado, e a cópia antiga continua como estava.
+Uma nova versão pode ter outro texto nas mesmas linhas que você ou a Professor Mari alteraram. Nesse caso, o aplicativo lista esses arquivos, até dez deles, e não aplica nenhuma das suas mudanças. O arquivo `logs/server.log` na pasta de dados lista todos eles. Marinara roda a versão embutida, o modo de código-fonte fica desativado, e a cópia antiga continua como estava.
 
-1. Clique em **Accept** nessa mensagem para continuar sem as mudanças nesses arquivos. Todas as outras mudanças vão junto. Para fazer isso depois, ative o modo de código-fonte de novo. O aplicativo lista os mesmos arquivos antes de você aceitar.
+1. Clique em **Accept** nessa mensagem para continuar sem as mudanças nesses arquivos. Todas as outras mudanças são aplicadas. Para fazer isso depois, ative o modo de código-fonte de novo. O aplicativo lista os mesmos arquivos antes de você aceitar.
 2. Quando Marinara rodar a partir da nova cópia, peça à Professor Mari para refazer as mudanças que ficaram de fora. Ela as encontra na pasta `left-out-changes` da nova cópia, ao lado dos arquivos como estavam antes da mudança. **Settings → Advanced → Source mode** mostra onde essa pasta está.
 3. Exclua a pasta `left-out-changes` quando não precisar mais dela.
 
 O aplicativo também mantém a cópia antiga com todas as mudanças, na pasta `source` ao lado de `desktop-settings.json`. A pasta tem o número da versão antiga no nome. Você pode excluí-la, junto com a pasta de mesmo nome que termina em `.tools`.
 
-Uma mudança também pode se encaixar, mas não funcionar com a nova versão, impedindo que a nova cópia seja compilada ou inicie de primeira. Nesse caso, o aplicativo também mantém a cópia antiga. Veja [Se uma compilação falhar](#if-a-build-fails).
+Uma mudança também pode ser aplicada sem conflito, mas não funcionar com a nova versão, impedindo que a nova cópia seja compilada ou inicie de primeira. Nesse caso, o aplicativo também mantém a cópia antiga. Veja [Se uma compilação falhar](#if-a-build-fails).
 
 ### Desativar o modo de código-fonte
 

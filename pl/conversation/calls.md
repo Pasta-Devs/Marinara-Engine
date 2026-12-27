@@ -1,6 +1,6 @@
 # Rozmowy audio i wideo w trybie Conversation
 
-Rozmowa to ekran na żywo, podobny do komunikatora głosowego, na którym rozmawiasz z jedną postacią lub kilkoma przez mikrofon albo pisząc. Gdy trwa, leży na wierzchu zwykłego czatu Conversation. Rozmowy istnieją tylko w trybie Conversation.
+Rozmowa to ekran na żywo, podobny do komunikatora głosowego, na którym rozmawiasz z jedną postacią lub kilkoma przez mikrofon albo pisząc. Podczas rozmowy jej ekran pojawia się nad zwykłym czatem Conversation. Rozmowy istnieją tylko w trybie Conversation.
 
 Rozmowy to opcjonalny pakiet. Zainstaluj **Calls** z **Agents → Agent Organizer** (organizator agentów). Jeśli katalog poprosi o ponowne uruchomienie, zatrzymaj aplikację Marinara Engine i uruchom ją tak, jak zwykle (zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md)).
 
@@ -44,7 +44,7 @@ Text to Speech decyduje, które postacie mogą mówić i jakim głosem. Pełny o
 4. W **Who speaks** (kto mówi) wybierz **Shared voice** (wspólny głos) albo przypisz postaciom i personom ich własne głosy w **Character and persona voices** (głosy postaci i person). Osobne głosy ułatwiają śledzenie rozmów grupowych.
 5. Kliknij **Preview** (Odsłuchaj), aby sprawdzić, czy słychać dźwięk.
 
-Jeśli postać nie ma głosu, który aplikacja potrafi ustalić, ta postać jest w rozmowie tylko tekstowa.
+Jeśli Marinara nie znajdzie głosu dla postaci, ta postać odpowiada podczas rozmowy tylko tekstowo.
 
 ### Wybór trybu wejścia audio
 
@@ -114,14 +114,14 @@ Zanim zaczniesz: dodaj konto do generowania wideo w panelu **Połączenia** i us
 4. W oknie **Generuj klipy rozmów** wybierz **Video generation model** (model generowania wideo) i zaznacz **Use avatar as reference**.
 5. Wybierz standardowe klipy do wykonania: **Idle**, **Talking**, **Laughing**, **Angry**, **Crying**, **Sighing**. Możesz też zdefiniować jeden własny klip, podając **Clip name** i opis działania.
 
-Podczas mówionej tury aplikacja czyta w linii wskazówki głosowe, takie jak `[sighs]`, wybiera pasujący klip reakcji, a potem wraca do klipu Idle. Brakujący klip nigdy nie blokuje rozmowy: postać pokazuje wtedy nieruchomy awatar. Przycięty klip zapętla się w swoim zakresie przycięcia. Zobacz [Sprite'y postaci (wyrazy twarzy i całe sylwetki)](../characters/sprites.md).
+Podczas mówionej tury aplikacja czyta w linii wskazówki głosowe, takie jak `[sighs]`, wybiera pasujący klip reakcji, a potem wraca do klipu Idle. Brakujący klip nigdy nie blokuje rozmowy: postać pokazuje wtedy nieruchomy awatar. Przycięty klip odtwarza w pętli tylko przycięty fragment. Zobacz [Sprite'y postaci (wyrazy twarzy i całe sylwetki)](../characters/sprites.md).
 
 Dwa kolejne przełączniki pojawiają się pod **Character video presence**, gdy ta opcja jest włączona:
 
 - **Automatic video clips generation** (domyślnie wyłączone) tworzy tylko klipy **Idle** i **Talking** dla uczestnika, który ich potrzebuje. Klipy reakcji i własne nigdy nie powstają automatycznie.
 - **Custom clips** (domyślnie wyłączone) pozwala postaci rzadko poprosić o jednorazowy klip w rozmowie na żywo i odtworzyć gotowy własny klip. Służy do szczególnych próśb, a nie do każdego nastroju.
 
-Wyłączenie **Character video presence** wyłącza też oba te przełączniki. Klipy tutaj to wielokrotnego użytku pętle obecności, a nie pozycje **Videos** w galerii, które zawierają filmy scen.
+Wyłączenie **Character video presence** wyłącza też oba te przełączniki. Te klipy to zapętlone filmy postaci do wielokrotnego użytku. Są oddzielone od sekcji **Videos** w galerii, która zawiera filmy scen.
 
 ## Konfiguracja zamiany mowy na tekst (zaawansowana)
 

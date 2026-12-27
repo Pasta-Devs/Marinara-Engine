@@ -31,7 +31,7 @@ Um einen ganzen Ordner auf einmal hinzuzufügen, klick in der Ordnerzeile der Au
 | Umsortieren | Zieh den Ziehpunkt (**Drag to reorder**). Bei der Reihenfolge **Sequential** antworten die Charaktere in dieser Reihenfolge. |
 | Vorübergehend ausschalten | Klick auf das Auge (**Disable in chat**). Ein erneuter Klick schaltet ihn wieder ein (**Enable in chat**). |
 
-Ein deaktivierter Charakter bleibt in der Liste, wird aber bei jeder Antwort ausgelassen. Seine Karte wird nicht an das Modell gesendet, und er kann nicht als Sprecher gewählt werden. Deaktivierst du alle Charaktere, behandelt Marinara alle als aktiv, damit eine Antwort nie leer bleibt. Das wird pro Chat gespeichert und ändert an keiner anderen Stelle etwas. In einer Roleplay-Gruppe im Modus Merged kann [Automate active characters](#automate-active-characters-merged-only) (aktive Charaktere automatisieren) das für dich übernehmen.
+Ein deaktivierter Charakter bleibt in der Liste, wird aber bei jeder Antwort ausgelassen. Seine Karte wird nicht an das Modell gesendet, und er kann nicht als Sprecher gewählt werden. Deaktivierst du alle Charaktere, behandelt Marinara alle als aktiv, damit eine Antwort nie leer bleibt. Diese Einstellung wird pro Chat gespeichert und wirkt sich nicht auf andere Chats aus. In einer Roleplay-Gruppe im Modus Merged kann [Automate active characters](#automate-active-characters-merged-only) (aktive Charaktere automatisieren) das für dich übernehmen.
 
 <a id="choose-who-speaks"></a>
 
@@ -60,7 +60,7 @@ Steht **Mode** auf **Individual**, erscheint **Response Order** (Antwortreihenfo
 | **Smart** | Ein kurzer, verborgener Modellaufruf wählt, wer als Nächstes antwortet, meist ein einzelner Charakter. Eine Erwähnung wie `@Alice` in deiner Nachricht hat Vorrang. In Conversation berücksichtigt er das Gespräch, den Zeitplanstatus und die Gesprächigkeit. |
 | **Manual** | Niemand antwortet von selbst. In Roleplay nutzt du die Auswahl **Trigger Response** (Antwort auslösen). In Conversation erwähnst du einen oder mehrere Charaktere per `@mention` oder nutzt die Auswahl. |
 
-Bei der Reihenfolge **Smart** kann das Modell mehrere Charaktere in eine Warteschlange stellen. Nur der erste antwortet sofort. Nutze die Auswahl **Trigger Response** oder schick eine leere Nachricht, um den nächsten Charakter aus der Warteschlange antworten zu lassen.
+Bei der Reihenfolge **Intelligent** kann das Modell mehrere Charaktere in eine Warteschlange stellen. Nur der erste antwortet sofort. Nutze die Auswahl **Antwort auslösen** oder schick eine leere Nachricht, um den nächsten Charakter aus der Warteschlange antworten zu lassen.
 
 Hast du ein [Decision-Modell](../connections/decision-models.md) gewählt, kannst du darunter **Also use it to pick who speaks in Smart response order** (auch die Sprecherwahl bei Smart-Reihenfolge übernehmen) einschalten. Die Smart-Reihenfolge fragt dann für jeden Kandidaten eine Ja-oder-Nein-Bewertung ab.
 
@@ -73,7 +73,7 @@ In Roleplay im Modus **Individual** mit der Reihenfolge **Smart** oder **Manual*
 
 ### Eine Antwort von Hand auslösen
 
-Mit der Auswahl **Trigger Response** wählst du einen Sprecher. Am Computer und am Telefon ist das eine Schaltfläche neben **Send** (Senden) mit der Beschriftung **Trigger character response**. Um einen Sprecher im Text zu nennen, tipp `@` und den Namen des Charakters. Eine Vorschlagsliste erscheint.
+Mit der Auswahl **Antwort auslösen** wählst du einen Sprecher. Am Computer und am Telefon ist das eine Schaltfläche neben **Senden** mit der Beschriftung **Antwort eines Charakters auslösen**. Um einen Sprecher in deiner Nachricht zu nennen, tipp `@` und den Namen des Charakters. Eine Vorschlagsliste erscheint.
 
 <a id="more-individual-settings"></a>
 
@@ -81,7 +81,7 @@ Mit der Auswahl **Trigger Response** wählst du einen Sprecher. Am Computer und 
 
 - **Add Turn To Prompt** ist standardmäßig an. Der Schalter ergänzt eine kurze Anweisung, die nennt, welcher Charakter antworten soll.
 - **Name Prefix History** (nur Roleplay) ist standardmäßig aus. Der Schalter ändert, wie vergangene Nachrichten mit Sprechernamen versehen werden. Lass ihn aus, solange kein Charakter immer wieder durcheinanderbringt, wer was gesagt hat.
-- **Others' Public Faces** (Öffentliche Profile der anderen) ist nur in Roleplay verfügbar und standardmäßig aus. Jeder Charakter bekommt nur seine eigene Charakterkarte und kennt die anderen daher nur aus dem Chat. Schaltest du die Einstellung ein, bekommt jeder Charakter in seinem Zug den **Public Face**-Text der anderen aktiven Charaktere. Das sind Dinge, die jeder in der Szene über sie wissen könnte, ohne ihre Geheimnisse. Charaktere mit leerem Public Face und inaktive Charaktere bleiben außen vor. Sie stehen direkt nach der ersten Systemnachricht, es sei denn, dein Preset hat einen Marker **Others' Public Faces**; dann stehen sie dort, wo dieser sitzt. Siehe [Persönlichkeit und Geschichte](../characters/creating-and-editing-characters.md#personality--story), um das Feld auszufüllen. Zum Marker siehe [Preset-Editor und Prompt-Manager](../prompts/presets.md).
+- **Public Faces der anderen** ist nur in Roleplay verfügbar und standardmäßig aus. Jeder Charakter bekommt nur seine eigene Charakterkarte und kennt die anderen daher nur durch das Geschehen im Chat. Schaltest du die Einstellung ein, bekommt jeder Charakter in seinem Zug den **Public Face**-Text der anderen aktiven Charaktere. Das sind Dinge, die jeder in der Szene über sie wissen könnte, ohne ihre Geheimnisse. Charaktere mit leerem Public Face und inaktive Charaktere bleiben außen vor. Marinara fügt diese Texte direkt nach der ersten Systemnachricht ein. Hat dein Preset einen Marker **Public Faces der anderen**, werden sie an dessen Stelle eingefügt. Siehe [Persönlichkeit und Geschichte](../characters/creating-and-editing-characters.md#personality--story), um das Feld auszufüllen. Zum Marker siehe [Preset-Editor und Prompt-Manager](../prompts/presets.md).
 
 In Roleplay im Modus Individual sendet Marinara in jedem Zug nur die eigene Charakterkarte des Charakters, der gerade dran ist, mit seinem Example Dialogue, Depth Prompt und seinen Post-History Instructions. Die Lorebook-Einträge, die für diesen Charakter gelten, die Author's Notes und die Preset-Abschnitte bleiben vollständig, auch wenn sie einen anderen Charakter beschreiben. Nutze sie also für alles, was jeder Charakter wissen soll. Willst du den Charakteren die Karte eines anderen Mitglieds geben, setz das Karten-ID-Makro dieses Mitglieds in einen Preset-Abschnitt. Dafür braucht der Chat ein Prompt-Preset. Siehe [Auf eine andere Karte per ID verweisen](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -89,7 +89,7 @@ In Conversation im Modus Individual lässt jeder Zug außerdem Text weg, der als
 
 ### Scenario Override (Roleplay)
 
-**Scenario Override** (Szenario überschreiben) gibt der ganzen Gruppe ein gemeinsames Szenario. Text im Feld ersetzt im Prompt das eigene Szenario jedes Charakters. Ein leeres Feld lässt jedes Szenario, wie es ist. Einen Schalter gibt es nicht. Um in einem größeren Fenster zu bearbeiten, klick auf das Symbol zum Aufklappen (**Expand editor**, mit dem Titel **Group Scenario Override**). Dieser Text bleibt bei einem einzelnen Chat und wird nicht in Einstellungsprofile übernommen.
+**Szenario überschreiben** gibt der ganzen Gruppe ein gemeinsames Szenario. Text im Feld ersetzt im Prompt das eigene Szenario jedes Charakters. Ein leeres Feld lässt jedes Szenario, wie es ist. Einen Schalter gibt es nicht. Um in einem größeren Fenster zu bearbeiten, klick auf das Symbol zum Aufklappen (**Editor vergrößern**, mit dem Titel **Gruppen-Szenario überschreiben**). Dieser Text gilt nur für diesen Chat und wird nicht in Einstellungsprofilen gespeichert.
 
 ### Character Exchanges (Conversation)
 
@@ -125,17 +125,17 @@ Im Modus Merged steckt die Karte jedes aktiven Charakters bei jeder Antwort im P
 | --- | --- |
 | **Off** | Du wählst mit den Augen-Schaltern, wer aktiv ist. |
 | **Decision model** (Entscheidungsmodell) | Vor jeder Antwort beantwortet dein [Decision-Modell](../connections/decision-models.md) pro Charakter eine Ja-oder-Nein-Frage: Ist dieser Charakter in der Szene, die die Antwort fortsetzt, oder betritt er sie? Ein Charakter, der nur erwähnt wird oder an den nur jemand zurückdenkt, bleibt aus. |
-| **Character Tracker** | Die anwesenden Charaktere aus der letzten Antwort laut [Character Tracker](../agents/built-in-agents.md#character-tracker) bestimmen, wer aktiv ist. Das braucht keinen zusätzlichen Modellaufruf, läuft aber eine Runde hinterher: Ein Charakter, der jetzt hereinkommt, wird erst für die nächste Antwort eingeschaltet. |
+| **Character Tracker** | Die anwesenden Charaktere aus der letzten Antwort laut [Character Tracker](../agents/built-in-agents.md#character-tracker) bestimmen, wer aktiv ist. Das braucht keinen zusätzlichen Modellaufruf, läuft aber eine Runde hinterher: Ein Charakter, der jetzt die Szene betritt, wird erst für die nächste Antwort eingeschaltet. |
 
 Ein Hinweis unter der Einstellung sagt dir, wenn etwas fehlt: kein Decision-Modell gewählt, der Character Tracker in diesem Chat aus oder ein Tracker, der manuell läuft und die Liste erst ändert, nachdem du ihn ausgeführt hast.
 
-- **Anheftungen.** Solange die Automatik an ist, zeigt jede Charakterzeile links neben dem Auge eine Stecknadel. Klick darauf, um den Charakter so anzuheften, wie er gerade ist, an oder aus; die Automatik lässt ihn dann in Ruhe. Schaltest du ein Auge von Hand um, wird dieser Charakter ebenfalls angeheftet. Klick erneut auf eine Stecknadel, um die Anheftung zu lösen. Schaltest du die Automatik auf **Off**, werden alle Anheftungen gelöscht.
+- **Anheftungen.** Solange die Automatik an ist, zeigt jede Charakterzeile links neben dem Auge eine Stecknadel. Klick darauf, um den aktuellen Zustand des Charakters, an oder aus, festzuhalten, damit die Automatik ihn nicht ändert. Schaltest du ein Auge von Hand um, wird dieser Charakter ebenfalls angeheftet. Klick erneut auf eine Stecknadel, um die Anheftung zu lösen. Schaltest du die Automatik auf **Aus**, werden alle Anheftungen gelöscht.
 - **Der Erzähler bleibt aktiv.** Der ernannte Narrator (Erzähler) wird nie ausgeschaltet.
 - **Ohne Antwort bleibt die Liste.** Liefert das Modell im Modus **Decision model** keine Antwort, wird die letzte Szene des Character Trackers verwendet, sofern es eine gibt. Das gilt auch für ein Modell, das zuerst nachdenkt, außer **Also gate agents that run before the reply** (auch Agenten vor der Antwort prüfen) ist eingeschaltet, und für eine Besetzung, die zu groß für die Eingabe des Decision-Modells ist. Kommt von keinem der beiden eine Antwort, bleibt die Liste, wie sie ist.
-- **Niemand aktiv wird ignoriert.** Ein Ergebnis, das alle ausschalten würde, wird nicht übernommen.
-- **Ein Character-Activity-Agent hat Vorrang.** Hat ein Chat einen eigenen Agenten mit dem Ergebnistyp **Character Activity**, bleibt dieser Agent zuständig.
+- **Mindestens ein Charakter bleibt aktiv.** Ein Ergebnis, das alle ausschalten würde, wird nicht übernommen.
+- **Ein Character-Activity-Agent hat Vorrang.** Hat ein Chat einen eigenen Agenten mit dem Ergebnistyp **Character Activity**, bestimmt dieser Agent, wer aktiv ist.
 
-Der Character Tracker schreibt für jeden Charakter einen eigenen Namen. Marinara ordnet ihn einer Karte zu, zuerst über die ID der Karte, dann über den Namen und dann über die **Other names** (Weitere Namen) im Abschnitt **Basics** der Karte. Eine Tracker-Liste, die keinen der Charaktere des Chats nennt, lässt die aktuelle Liste unverändert. Die Automatik läuft vor jeder Antwort, jedem Swipe und jedem Neugenerieren und überspringt **Continue** und Impersonation. Die Einstellung wird in Einstellungsprofilen gespeichert. Anheftungen bleiben bei dem einen Chat.
+Der Character Tracker schreibt für jeden Charakter einen eigenen Namen. Marinara ordnet ihn einer Karte zu, zuerst über die ID der Karte, dann über den Namen und dann über die **Other names** (Weitere Namen) im Abschnitt **Basics** der Karte. Eine Tracker-Liste, die keinen der Charaktere des Chats nennt, lässt die aktuelle Liste unverändert. Die Automatik läuft vor jeder Antwort, jedem Swipe und jedem Neugenerieren und überspringt **Fortsetzen** und Impersonation. Die Einstellung wird in Einstellungsprofilen gespeichert. Anheftungen gelten nur für den aktuellen Chat.
 
 ## Weiterführende Anleitungen
 

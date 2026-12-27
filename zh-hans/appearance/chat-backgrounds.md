@@ -117,7 +117,7 @@
 
 | 设置 | 保存方式 |
 | --- | --- |
-| 某个聊天的 **Chat Background** | 随该聊天保存在服务器上，在任何设备上都跟着这个聊天走。 |
+| 某个聊天的 **Chat Background** | 随该聊天保存在服务器上。在任何设备上打开这个聊天，都能看到它。 |
 | 文件夹和归属关系 | 保存在服务器上，与背景库放在一起。 |
 | 默认 Roleplay 背景和 **Background Blur** | 随应用设置保存，会同步到使用同一服务器的其他浏览器和设备。 |
 
@@ -126,5 +126,5 @@
 ## 相关指南
 
 - [Roleplay 背景](../roleplay/backgrounds.md)：每回合挑选背景的 Background 智能体。
-- [场景背景与 Gallery](../media/scene-backgrounds.md)：在 Gallery 里用 AI 生成的场景背景。它们也会进入这个背景库。
+- [场景背景与 Gallery](../media/scene-backgrounds.md)：在 Gallery 里用 AI 生成的场景背景。它们也会保存到这个背景库。
 - [外观设置](appearance-settings.md)：完整的 Appearance 选项卡。

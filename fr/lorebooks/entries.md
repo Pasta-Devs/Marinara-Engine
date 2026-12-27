@@ -1,6 +1,6 @@
 # Les entrées de lorebook : mots-clés, position et déclenchement
 
-Une entrée, c'est un fait dans un lorebook (un recueil de faits sur ton univers), accompagné des règles qui décident quand Marinara l'ajoute au prompt, le texte que Marinara envoie à l'IA. Ce guide explique comment ajouter des entrées, choisir les clés et les types d'entrée, décider où une entrée se place, et régler le déclenchement.
+Une entrée, c'est un fait dans un lorebook (un recueil de faits sur ton univers), accompagné des règles qui décident quand Marinara l'ajoute au prompt, le texte que Marinara envoie à l'IA. Ce guide explique comment ajouter des entrées, choisir les clés et les types d'entrée, décider où une entrée se place dans le prompt, et régler le déclenchement.
 
 Avant de commencer : crée un lorebook et ouvre-le. Voir [Vue d'ensemble des lorebooks](overview.md).
 
@@ -11,7 +11,7 @@ Ouvre un lorebook depuis le panneau **Lorebooks**. L'éditeur a deux onglets, **
 La barre d'outils propose ces contrôles.
 
 - **Search entries…** filtre par nom, par clés ou par contenu.
-- Le menu de tri propose **Ordre du prompt** (l'emplacement des entrées dans le prompt, puis **Ordre** au sein de chaque emplacement), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** et **Oldest**. Les options ↓ trient du plus grand au plus petit.
+- Le menu de tri propose **Ordre du prompt** (par emplacement dans le prompt, puis **Ordre** au sein de chaque emplacement), **Entrées**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Plus récents** et **Plus anciens**. Les options ↓ trient du plus grand au plus petit.
 - **Sélectionner** active l'édition groupée, pour modifier, copier, déplacer ou supprimer plusieurs entrées à la fois. Voir [Modifier plusieurs entrées à la fois](#edit-many-entries-at-once).
 - **Add Folder** (ajouter un dossier) crée un dossier (voir [Les dossiers d'entrées](#entry-folders)).
 - **Add Entry** (ajouter une entrée) ajoute une entrée vide en haut de la liste.
@@ -59,7 +59,7 @@ N'utilise **Regex** que si tu connais les expressions régulières. Chaque motif
 Clique sur le point coloré de la ligne pour ouvrir le menu des types.
 
 - **Normal** (point vert, le type par défaut) : s'active quand une clé principale correspond. Utilise-le pour la plupart des entrées : personnes, lieux, objets. Donne à chacune trois à huit clés précises.
-- **Constant** (point jaune) : s'active à chaque fois que le lorebook est actif, sans aucune clé. Utilise-le pour les quelques faits qui doivent toujours être présents, comme l'année ou le ton. Le déclenchement, la probabilité et les filtres s'appliquent toujours.
+- **Constante** (point jaune) : s'active à chaque fois que le lorebook est actif, sans aucune clé. Utilise-le pour les quelques faits qui doivent toujours être présents, comme l'année ou le ton. Le déclenchement, la probabilité et les filtres s'appliquent toujours.
 - **Selective** (point rouge) : s'active quand une clé principale correspond et que la logique des clés secondaires passe. Utilise-le quand une clé courante partirait dans la mauvaise scène.
 
 Chaque entrée **Constant** coûte des tokens à chaque message : garde-en peu.
@@ -79,7 +79,7 @@ Si ça n'a pas marché : une entrée **Normal** sans clé n'a rien à faire corr
 
 ## Position, Depth et Order
 
-Ces contrôles décident de l'endroit où une entrée activée atterrit dans le prompt. Sur un écran large, ils se trouvent sur la ligne compacte. Sur un écran étroit, touche le bouton **Entry quick controls** (contrôles rapides de l'entrée) de la ligne.
+Ces contrôles décident de l'endroit où une entrée activée est placée dans le prompt. Sur un écran large, ils se trouvent sur la ligne compacte. Sur un écran étroit, touche le bouton **Commandes rapides de l'entrée** de la ligne.
 
 | Contrôle | Ce qu'il fait |
 | --- | --- |
@@ -89,13 +89,13 @@ Ces contrôles décident de l'endroit où une entrée activée atterrit dans le 
 | **@ Depth** | À l'intérieur de l'historique du chat. Étiquette de la ligne : **@Depth**. |
 | **Outlet** | Nulle part automatiquement (voir plus bas). |
 | **Depth** (profondeur) | N'apparaît que pour **@ Depth**. Le nombre de messages à remonter, depuis le dernier, pour placer l'entrée. 4 par défaut. |
-| **Order** (ordre) | L'ordre quand plusieurs entrées s'activent. Un nombre plus petit passe en premier et survit à la coupe quand le budget est serré. 100 par défaut. |
+| **Ordre** | L'ordre quand plusieurs entrées s'activent. Un nombre plus petit passe en premier et est conservé quand le budget est trop petit pour toutes les entrées. 100 par défaut. |
 
-**Avant les définitions du personnage** et **Après les définitions du personnage** placent les entrées là où le preset situe ses marqueurs de lorebook. Un **Lorebook Marker (All)** place les entrées de ces deux catégories qu'un marqueur précédent n'a pas déjà placées : utilisé seul, il regroupe donc les deux à un même endroit. Le preset intégré **Marinara's Universal Preset** en contient un avant l'historique du chat. Voir [Sections et marqueurs](../prompts/presets.md#sections-and-markers).
+**Avant les définitions du personnage** et **Après les définitions du personnage** placent les entrées là où le preset situe ses marqueurs de lorebook. Un **Lorebook Marker (All)** ajoute les positions qu'aucun marqueur précédent n'a ajoutées. S'il est le seul marqueur, il ajoute les deux ensemble. Le preset intégré **Marinara's Universal Preset** en contient un avant l'historique du chat. Voir [Sections et marqueurs](../prompts/presets.md#sections-and-markers).
 
 **Role** (rôle) se trouve dans le panneau déplié de l'entrée, pas dans les contrôles rapides. Il étiquette le texte inséré **System**, **User** ou **Assistant**, ne compte que pour **@ Depth**, et vaut **System** par défaut.
 
-Laisse ces contrôles sur leurs valeurs par défaut, sauf si une entrée a besoin de plus. Utilise **@ Depth** avec parcimonie. Le texte atterrit entre les messages récents, comme une interruption : réserve-le à une règle que le modèle oublie sans cesse ou à un fait qui vient de changer. Par exemple, "The tavern is now on fire." en **@ Depth** 1.
+Laisse ces contrôles sur leurs valeurs par défaut, sauf si une entrée a besoin de plus. Utilise **@ Profondeur** avec parcimonie. Le texte est inséré entre les messages récents et interrompt la conversation : réserve-le à une règle que le modèle oublie sans cesse ou à un fait qui vient de changer. Par exemple, "The tavern is now on fire." en **@ Profondeur** 1.
 
 ### Outlet
 
@@ -105,7 +105,7 @@ Une entrée **Outlet** n'apparaît qu'à l'endroit où tu places une macro.
 2. Saisis un nom exact, sensible à la casse, par exemple `character_rules`.
 3. Place `{{outlet::character_rules}}` dans une section de prompt de ton [preset](../prompts/presets.md), un modèle de prompt enregistré, ou dans le prompt d'un [chat Conversation](../prompts/presets.md#conversation-and-game-chats).
 
-Les entrées qui partagent un même nom sont réunies dans l'ordre défini par **Order**, séparées par des sauts de ligne. Les macros outlet fonctionnent dans les sections de prompt des presets et dans le prompt Conversation. Les chats Game les laissent vides. Dans un chat Conversation, une entrée Outlet dont le nom n'est jamais utilisé par le prompt va dans le bloc du lorebook avec les autres entrées, et atteint donc quand même le modèle. Seules les entrées activées pour cette réponse apparaissent. Elles suivent toujours les clés, la probabilité, les filtres, le déclenchement, **Entry Limit** (limite d'entrées) et **Token Budget** (budget de tokens). Sans entrée active, la macro n'ajoute rien. Une entrée Outlet ne peut pas appeler une autre macro outlet. Pour la macro, voir [les macros](../prompts/macros.md).
+Les entrées qui partagent un même nom sont réunies dans l'ordre défini par **Ordre**, séparées par des sauts de ligne. Les macros outlet fonctionnent dans les sections de prompt des presets et dans le prompt Conversation. Les chats Game les laissent vides. Dans un chat Conversation, une entrée Outlet dont le nom n'est jamais utilisé par le prompt est ajoutée au bloc du lorebook avec les autres entrées, et est donc quand même envoyée au modèle. Seules les entrées activées pour cette réponse apparaissent. Elles suivent toujours les clés, la probabilité, les filtres, le déclenchement, **Limite d'entrées** et **Budget de tokens**. Sans entrée active, la macro n'ajoute rien. Une entrée Outlet ne peut pas appeler une autre macro outlet. Pour la macro, voir [les macros](../prompts/macros.md).
 
 ## Probabilité et déclenchement
 
@@ -120,7 +120,7 @@ Les champs **Timing** (déclenchement) règlent le comportement sur plusieurs me
 | **Delay** | Elle ne peut pas partir avant ce nombre de messages dans le chat. | Un rebondissement réglé sur 20 reste caché au début. |
 | **Ephemeral** | Elle se désactive d'elle-même après ce nombre d'activations. 0 signifie illimité. | Une note d'introduction réglée sur 1 part une seule fois. |
 
-**Sticky**, **Cooldown** et **Delay** comptent des messages. **Ephemeral** compte des activations. Régénérer une réponse (un nouveau swipe) ne fait avancer aucun de ces compteurs. Régénérer la dernière réponse fait partir son nouveau swipe du déclenchement tel qu'il était avant cette réponse, à condition que celle-ci ait enregistré cet état, et le chat garde l'état du swipe que tu regardes. Toute autre régénération garde l'état actuel du chat : celle d'une réponse plus ancienne, ou d'une réponse qui n'avait rien enregistré (une réponse enregistrée avant que cet état soit conservé, ou une réponse après la première d'un tour qui en avait enregistré plusieurs, comme les répondants suivants d'un chat de groupe). Supprimer une réponse annule ses effets sur le déclenchement.
+**Persistant**, **Temps de recharge** et **Délai** comptent des messages. **Éphémère** compte des activations. Régénérer une réponse (un nouveau swipe) ne fait avancer aucun de ces compteurs. Régénérer la dernière réponse fait partir son nouveau swipe du déclenchement tel qu'il était avant cette réponse, à condition que celle-ci ait enregistré cet état, et le chat garde l'état du swipe que tu regardes. Toute autre régénération garde l'état actuel du chat : celle d'une réponse plus ancienne, ou d'une réponse qui n'avait rien enregistré (une réponse enregistrée avant que cet état soit conservé, ou une réponse après la première d'un tour qui en avait enregistré plusieurs, comme les répondants suivants d'un chat de groupe). Supprimer une réponse annule ses effets sur le déclenchement.
 
 <a id="decision-activation"></a>
 
@@ -131,29 +131,29 @@ Le champ **Decision** (décision) laisse ton modèle de décision, un petit mod�
 | Mode | Effet |
 | --- | --- |
 | **Off** (désactivé) | L'entrée s'active normalement. C'est la valeur par défaut. |
-| **Require** (exiger) | L'entrée s'active normalement, et seulement si l'énoncé est aussi vrai. Cela filtre les mentions passagères. |
-| **Trigger** (déclencher) | L'énoncé est une autre façon d'activer l'entrée, même sans clé présente. Cela détecte les reformulations et les situations. |
+| **Exiger** | L'entrée s'active normalement, et seulement si l'énoncé est aussi vrai. Cela exclut les mentions passagères. |
+| **Déclencher** | L'énoncé est une autre façon d'activer l'entrée, même sans clé présente. Il peut activer l'entrée pour des reformulations et des situations que les clés ne détectent pas. |
 
 Tu peux utiliser des macros comme `{{user}}` et `{{char}}` dans l'énoncé.
 
 Avant de commencer : choisis un modèle de décision sous **Decision model** (modèle de décision) dans le panneau **Connections** (Connexions). Sans modèle de décision, ou sans réponse, l'énoncé compte comme non. L'éditeur t'avertit quand aucun n'est défini.
 
-- **Require** n'admet alors jamais de nouvelle entrée, même si un maintien **Sticky** existant peut en garder une active.
-- **Trigger** n'ajoute aucune voie, et l'entrée peut toujours s'activer par ses clés.
+- Une entrée **Exiger** ne s'active alors pas de nouveau, mais une entrée encore **Persistant** reste active.
+- Un énoncé **Déclencher** n'active alors pas l'entrée, mais ses clés peuvent toujours l'activer.
 
-Donne aussi une voie ordinaire aux entrées importantes, et n'utilise **Require** que pour filtrer du lore facultatif.
+Donne aux entrées importantes des clés ou un autre moyen normal de s'activer, et n'utilise **Exiger** que pour filtrer du lore facultatif.
 
-**Require** ne vérifie qu'une entrée déjà admissible par ses clés, une correspondance sémantique, **Constant** ou un lieu de carte, et l'entrée ne passe alors que si l'énoncé est aussi vrai. Sur une entrée **Constant**, il rend l'entrée contextuelle, par exemple des règles de combat avec `A fight is happening in the latest message`. Il n'analyse pas chaque entrée inutilisée.
+**Exiger** ne vérifie qu'une entrée déjà admissible par ses clés, une correspondance sémantique, **Constante** ou un lieu de carte, et l'entrée ne passe alors que si l'énoncé est aussi vrai. Sur une entrée **Constante**, il limite l'entrée à certaines situations, par exemple des règles de combat avec `A fight is happening in the latest message`. Il ne vérifie pas les entrées qui ne sont pas déjà admissibles.
 
 Les énoncés de décision ajoutent des requêtes au modèle et partagent la limite **Decision statements per turn** (énoncés de décision par tour). Pour les conseils de formulation, les limites, le coût et la réutilisation des réponses, voir [Rédiger les énoncés](../prompts/conditional-prompts.md#writing-statements), [Limites et coût](../prompts/conditional-prompts.md#limits-and-cost) et [Réutilisation des réponses](../prompts/conditional-prompts.md#answer-reuse). Pour la configuration du modèle, voir [Modèles de décision](../connections/decision-models.md).
 
 Plus de détails :
 
-- Une entrée **sticky** n'est pas interrogée à nouveau tant que son maintien dure, et une entrée en cooldown n'est pas interrogée du tout.
+- L'énoncé n'est pas soumis à nouveau tant qu'une entrée est **Persistant**, et il n'est pas soumis pendant son temps de recharge.
 - La liste des lorebooks actifs affiche **decision** pour une entrée activée par un énoncé **Trigger**.
 - **Peek Prompt** n'interroge jamais. Il affiche les réponses dont le tour dispose déjà.
-- L'activation par décision ne s'applique qu'aux tours du chat. La configuration Game et les analyses que les agents font pour eux-mêmes interprètent les entrées de décision comme non.
-- Un `{{#if decision:"..."}}` dans le contenu de l'entrée, c'est autre chose. Il raccourcit le texte d'une entrée déjà activée.
+- L'activation par décision ne s'applique qu'aux tours du chat. Pendant la configuration d'une partie et quand les agents analysent des lorebooks pour eux-mêmes, chaque énoncé de décision compte comme un non.
+- Un `{{#if decision:"..."}}` dans le contenu de l'entrée, c'est autre chose. Il détermine quelles parties du texte sont incluses dans une entrée déjà activée.
 
 ### Laisser le modèle de décision voir les images
 
@@ -176,7 +176,7 @@ Le tiroir déplié contient d'autres champs.
 | **No Vector** | Exclut l'entrée de la recherche sémantique. Voir [Recherche sémantique pour les lorebooks](semantic-search.md). |
 | **Recursion** (récursivité) | Permet au contenu de cette entrée de déclencher d'autres entrées. Désactivé par défaut. Voir [Budgets de tokens et récursivité des lorebooks](token-budgets.md). |
 
-La section **Context filters & matching sources** (filtres de contexte et sources analysées) limite une entrée à certains personnages, à certains tags de personnage ou à certains types de génération. Elle permet aussi d'analyser des champs supplémentaires de la fiche, comme la description du personnage, à la recherche des clés de l'entrée. Dans un chat de groupe en mode **Individual** (individuel), chaque réponse ne compte que le personnage qui l'écrit : un filtre de personnage tient donc l'entrée à l'écart des réponses des autres personnages. Dans une réponse **Merged (Narrator)** (fusionné, avec narrateur), tous les personnages du chat comptent : l'entrée reste donc présente si l'un des personnages filtrés est dans le chat. Sers-t'en pour les secrets qu'un seul personnage connaît.
+La section **Filtres de contexte et sources de correspondance** limite une entrée à certains personnages, à certains tags de personnage ou à certains types de génération. Elle permet aussi d'analyser des champs supplémentaires de la fiche, comme la description du personnage, à la recherche des clés de l'entrée. Dans un chat de groupe en mode **Individuel**, chaque réponse ne compte que le personnage qui l'écrit : un filtre de personnage tient donc l'entrée à l'écart des réponses des autres personnages. Dans une réponse **Fusionné (narrateur)**, tous les personnages du chat comptent : l'entrée reste donc présente si l'un des personnages filtrés est dans le chat. Utilise ce filtre pour les secrets qu'un seul personnage connaît.
 
 ## Choisir les réglages d'un fait
 
@@ -198,9 +198,9 @@ Les habitudes qui gardent un lorebook léger :
 - Construis les grands univers en arbre. Ajoute une entrée pivot pour un ensemble, par exemple une entrée The Empire qui liste ses membres, à côté d'une entrée pour chaque membre.
 - Laisse **Recursion** désactivé sur les pivots. Sinon, nommer l'ensemble tire d'un coup l'entrée complète de chaque membre dans le prompt.
 
-Prends par exemple la règle qui dit comment le méchant peut être tué, un fait que l'IA a tendance à oublier. Passe l'entrée en **Selective** avec **AND Any**, **Whole Words** activé et **Order** 10. Utilise les clés principales `weakness`, `kill`, `destroy`, `stake` et les clés secondaires `Vlad`, `the count`. Les clés secondaires la gardent muette quand l'équipe tue un loup. **Whole Words** empêche `stake` de correspondre à "mistake". L'ordre bas lui évite d'être coupée dans une scène chargée.
+Prends par exemple la règle qui dit comment le méchant peut être tué, un fait que l'IA a tendance à oublier. Passe l'entrée en **Sélectif** avec **AND Any**, **Mots entiers** activé et **Ordre** 10. Utilise les clés principales `weakness`, `kill`, `destroy`, `stake` et les clés secondaires `Vlad`, `the count`. Les clés secondaires la gardent muette quand l'équipe tue un loup. **Mots entiers** empêche `stake` de correspondre à "mistake". La faible valeur de **Ordre** lui évite d'être écartée quand de nombreuses entrées s'activent.
 
-L'endroit où vit un lorebook décide quels chats le voient. Pour les lorebooks globaux, liés et intégrés, voir [Vue d'ensemble des lorebooks](overview.md) et [Lier des lorebooks à des personnages et à des personas](linking-to-characters.md).
+La configuration d'un lorebook (global, lié ou intégré) détermine quels chats l'utilisent. Pour les détails, voir [Vue d'ensemble des lorebooks](overview.md) et [Lier des lorebooks à des personnages et à des personas](linking-to-characters.md).
 
 ## Les macros dans le contenu d'une entrée
 
@@ -208,13 +208,13 @@ L'endroit où vit un lorebook décide quels chats le voient. Pour les lorebooks 
 
 - `{{char}}` et `{{user}}` donnent les noms, pour qu'une entrée partagée se lise bien dans n'importe quel chat.
 - `{{roll:1d6}}` lance un dé. `{{setvar::mood::angry}}` enregistre une valeur pour ce chat, et `{{getvar::mood}}` la relit.
-- `{{random::a::b::c}}` tire une option au hasard. Ajoute des poids, comme dans `{{random::common@3::rare@1}}`. Associe-le à une **Probability** basse pour faire tenir toute une table de rencontres dans une seule entrée.
+- `{{random::a::b::c}}` tire une option au hasard. Ajoute des poids, comme dans `{{random::common@3::rare@1}}`. Associe-le à une **Probabilité** basse pour faire tenir toute une table de rencontres aléatoires dans une seule entrée.
 - `{{include::Entry name}}` insère le texte d'une autre entrée du même lorebook, même désactivée. Voir [Macro d'inclusion de lorebook](../prompts/macros.md#lorebook-include-macro).
 - `{{// note}}` est un commentaire. Il est retiré avant que l'IA le voie, et avant les analyses de récursivité : il ne peut donc jamais rien déclencher.
 
 Pour la liste complète, voir [Macros de prompt](../prompts/macros.md).
 
-Quand **Recursive** (récursif) est activé, Marinara réanalyse le contenu développé des entrées activées. Le texte produit par une macro peut déclencher d'autres entrées.
+Quand **Récursif** est activé, Marinara réanalyse le contenu développé des entrées activées. Le texte produit par une macro peut déclencher d'autres entrées.
 
 <a id="edit-many-entries-at-once"></a>
 
@@ -251,7 +251,7 @@ Le panneau **Vérifier le lorebook**, en haut de l'onglet **Entrées**, liste le
 - une clé **Regex** invalide ou très lente, qui est comparée comme du texte brut
 - une entrée qui dépasse la limite de tokens, ou qui est désactivée
 
-Filtre la liste par **Erreurs**, **Avertissements** ou **Remarques**, puis clique sur **Aller à l'entrée** pour ouvrir une entrée. Quand tout va bien, le panneau le dit.
+Filtre la liste par **Erreurs**, **Avertissements** ou **Remarques**, puis clique sur **Aller à l'entrée** pour ouvrir une entrée. Quand il n'y a aucun problème, le panneau le dit.
 
 ## L'outil Keyword test
 
@@ -275,9 +275,9 @@ Les dossiers regroupent des entrées à l'intérieur d'un même lorebook. Ils so
 - Fais glisser un dossier sur un autre pour l'imbriquer, ou sur la bande du haut pour le sortir de son parent.
 - Chaque dossier a un interrupteur d'activation (infobulle "Folder enabled"). Quand il est désactivé, toutes les entrées qu'il contient cessent de s'activer.
 - **Clone folder** (cloner le dossier) copie le dossier avec toutes ses entrées et ses sous-dossiers.
-- **Delete folder** (supprimer le dossier) ne supprime que le dossier. Son contenu remonte au niveau supérieur.
+- **Supprimer le dossier** ne supprime que le dossier. Son contenu passe au premier niveau.
 
-Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prompt** sans recherche. Sinon, tu vois une liste à plat et la note **Folder view paused (clear search and sort by Order)**.
+Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prompt** sans recherche. Sinon, tu vois une liste à plat et la note **Vue par dossiers en pause (efface la recherche et trie par Ordre)**.
 
 ## Dépannage
 
@@ -287,7 +287,7 @@ Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prom
 | Une clé fonctionnait, puis a cessé. | Marinara n'analyse que les derniers messages (**Scan Depth**, profondeur d'analyse, 2 par défaut). Augmente **Scan Depth**, ajoute du **Sticky**, ou passe l'entrée en **Constant**. |
 | Une entrée part dans les mauvaises scènes. | Utilise **Whole Words**, des clés secondaires **Selective**, ou un filtre de personnage. |
 | Du lore important est écarté. | Donne-lui un **Order** plus bas ou augmente le **Token Budget**. **Active Context** (contexte actif), dans **Chat Settings** (réglages du chat), montre ce qui a été écarté, et pourquoi. Voir [Budgets de tokens et récursivité des lorebooks](token-budgets.md). |
-| L'IA ignore une entrée. | Vérifie dans **Active Context** qu'elle s'est bien activée. Un fait loin du dernier message pèse moins qu'un fait placé près du dernier message avec **@ Depth**. |
+| L'IA ignore une entrée. | Vérifie dans **Contexte actif** qu'elle s'est bien activée. Un fait placé loin du dernier message a moins d'influence qu'un fait placé près de celui-ci avec **@ Profondeur**. |
 
 ## Guides associés
 

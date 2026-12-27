@@ -92,7 +92,7 @@ Marinara 启动 Claude Code 时，会关闭它的使用统计、错误报告和�
 
 在模型编辑器里，**Use the Grok CLI default**(使用 Grok CLI 默认值) 会把模型留空，让 CLI 自己选。编辑器指出，角色扮演时最稳妥的通常是 `grok-composer-2.5-fast`，因为 Marinara 以无界面方式运行 CLI，并关闭了 Grok 自带的工具、记忆、网络搜索、计划和子智能体。
 
-Marinara 也会排除 CLI 原本会从主目录加载的编程内容：Claude Code 和 Cursor 规则、`CLAUDE.md` 文件、技能、钩子和 MCP 服务器。发给 xAI 的聊天请求不会携带这些内容，每次请求也更小。Grok 回复的 Token 计数来自 CLI 本身，包括 xAI 从缓存读取的 Token。
+Marinara 也会阻止 CLI 加载主目录里用于编程的文件和设置：Claude Code 和 Cursor 规则、`CLAUDE.md` 文件、技能、钩子和 MCP 服务器。发给 xAI 的聊天请求不会携带这些内容，每次请求也更小。Grok 回复的 Token 计数来自 CLI 本身，包括 xAI 从缓存读取的 Token。
 
 ## 套餐用量
 

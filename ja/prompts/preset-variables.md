@@ -45,7 +45,7 @@
 - **Save as default**(デフォルトとして保存)は、選んだ内容をプリセットに保存し、次回は最初から入力された状態にします。
 - **Skip**(スキップ)は、保存せずにウィンドウを閉じます。
 
-**Confirm Choices**は、単一選択の変数すべてに値が入るまで押せません。**Boolean toggle**と**Multi-select**の変数は、何も選んでいなくても妨げになりません。別のプリセットに切り替えると、前のプリセットで選んだ内容は消えます。
+**Confirm Choices**は、単一選択の変数すべてに値が入るまで押せません。**Boolean toggle**と**Multi-select**の変数では、選択は必須ではありません。別のプリセットに切り替えると、前のプリセットで選んだ内容は消えます。
 
 ## 後から選び直す
 
@@ -57,7 +57,7 @@ Marinaraは、まず`{{user}}`や`{{char}}`などの組み込みマクロを解�
 
 ## 選択肢内の判定ブロック
 
-選択肢の値には、ほかのプロンプトテキストと同様に、判定ブロック`{{#if decision:"..."}}`を含められます。判定の対象になるのはチャットで選択した選択肢だけで、**Decision statements per turn**(1ターンあたりの判定文数)に数えられます。**Random Pick**の変数では、どれが引かれる可能性もあるため、候補群のすべての選択肢が判定の対象になります。[Decisionモデルへの問い合わせ](conditional-prompts.md#asking-the-decision-model)を参照してください。
+選択肢の値には、ほかのプロンプトテキストと同様に、判定ブロック`{{#if decision:"..."}}`を含められます。MarinaraがDecisionモデルに問い合わせるのは、チャットで選択した選択肢の中にある判定文だけです。その判定文が**Decision statements per turn**(1ターンあたりの判定文数)に数えられます。**Random Pick**の変数では、どれが引かれる可能性もあるため、Marinaraは候補群のすべての選択肢について問い合わせます。[Decisionモデルへの問い合わせ](conditional-prompts.md#asking-the-decision-model)を参照してください。
 
 判定によって値が変わると、その`{{name}}`がある位置からプロンプトキャッシュを再利用できなくなることがあります。[判定ブロックとプロンプトキャッシュ](presets.md#decision-blocks-and-prompt-caching)を参照してください。
 

@@ -24,8 +24,8 @@ A janela dela se abre no meio da tela, sobre o aplicativo escurecido. Para conti
 - Uma Mari flutuante não escurece o fundo, e clicar em outro lugar não a fecha, então você pode copiar o texto de um campo para o chat dela.
 - Arraste o cabeçalho dela para movê-la. Arraste uma borda ou um canto para mudar o tamanho dela.
 - Solte-a na borda esquerda ou direita da tela para encaixá-la ali, como uma barra lateral: o aplicativo abre espaço para ela. Arraste a borda interna dela para mudar a largura. Solte-a na borda superior para que ela ocupe a tela abaixo da barra superior, até a barra lateral enquanto ela estiver aberta. Um contorno mostra onde ela vai ficar. Arraste-a para longe da borda para recuperar o tamanho anterior.
-- Ela flutua por cima dos painéis encaixados. Solte-a em uma borda onde há um painel encaixado, e ela mantém a borda e o painel se move para o lado dela. Enquanto ela paira sobre essa borda, o painel desliza um pouco para dentro para mostrá-la.
-- Ao lado de um editor, soltá-la na borda esquerda a encaixa como companheira do editor. Puxe o cabeçalho dela com firmeza para destacá-la de novo como janela flutuante: no começo ela resiste e volta ao lugar se você soltar cedo demais. Destacou sem querer? Leve-a de volta ao ponto onde começou a puxar e solte, e ela volta para onde estava.
+- Ela flutua por cima dos painéis encaixados. Se você soltá-la em uma borda onde há um painel encaixado, ela ocupa essa borda e o painel se move para dentro, ao lado dela. Enquanto você a mantém sobre essa borda, o painel desliza um pouco para dentro para mostrar onde vai ficar.
+- Ao lado de um editor, soltá-la na borda esquerda a encaixa como companheira do editor. Arraste o cabeçalho dela com firmeza para destacá-la de novo como janela flutuante. Ela continua encaixada no início e volta ao lugar se você soltar cedo demais. Se você a destacar sem querer, arraste-a de volta ao ponto onde começou e solte, e ela volta a se encaixar.
 - Ela reabre flutuando, onde você a deixou.
 - Pressione <kbd>Esc</kbd> dentro da janela dela, ou clique em **X**, para fechá-la. No computador, ela se recolhe para dentro do retrato e sobe de volta para a barra superior. Uma Mari centralizada fecha do mesmo jeito, com **X** ou um clique ao lado dela. Clique em **Dock Prof. Mari back** (o mesmo botão) para voltar à janela centralizada.
 - Abrir a busca, com <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro dela ou com **Back to Search** (voltar para a busca), mostra a busca centralizada de sempre. Quando você volta para ela, a Mari fica onde estava flutuando.
@@ -50,7 +50,7 @@ Ela lê um item antes de editá-lo e pergunta quando o seu pedido está vago.
 
 - Explicar uma configuração, um modo ou um conceito.
 - Criar ou editar um personagem, uma persona ou um lorebook. O card de personagem dá à IA um nome, uma personalidade e uma voz. A persona é o card de personagem que representa você. O lorebook é um conjunto de fatos do mundo que a IA lê quando as palavras-chave deles aparecem.
-- Escrever o [Player Setup](../characters/interactive-onboarding.md) de um personagem e preencher uma [ficha de conjunto de regras](../characters/colors-and-stats.md#ruleset-sheets) para um conjunto de regras de Game Mode instalado. A alteração dela é recusada, com o motivo, quando um valor não cabe no conjunto de regras.
+- Escrever o [Player Setup](../characters/interactive-onboarding.md) de um personagem e preencher uma [ficha de conjunto de regras](../characters/colors-and-stats.md#ruleset-sheets) para um conjunto de regras de Game Mode instalado. Se um valor não for válido para o conjunto de regras, Marinara o recusa e informa o motivo.
 - Criar ou editar um tema, um agente, um preset de prompt ou um rascunho de Personal Extension. O rascunho fica desativado até você ler o código dele e aprová-lo em **Settings → Addons** (Configurações → Complementos).
 - Editar uma seção de um preset no próprio lugar, em vez de substituir o preset inteiro.
 - Comparar os agentes disponíveis para download e dizer quais combinam com o seu objetivo. No modo Workspace, ela consegue ler a visão geral de um agente e pedir os guias por tópico dele, quando existirem. Pergunte sobre uma tarefa específica, como configurar um avatar. Ela encaminha você para **Agents → Agent Organizer** (agentes → Organizador de agentes) para instalar os agentes. Veja [Referência dos agentes para download](../agents/built-in-agents.md).
@@ -98,14 +98,14 @@ O card tem uma ação: **Undo**. Essa ação traz de volta a versão salva anter
 - **Undo until** (desfazer até) só aparece nas últimas 24 horas. Uma cópia para desfazer dura até 14 dias, e só as 50 mais recentes são mantidas. Depois disso, o card mostra **Undo closed** (não dá mais para desfazer) e a mudança fica.
 - Uma etapa na lista de trabalho dela que termina em **· not saved** (· não salva) foi só uma prévia. Nada mudou.
 - Uma edição que não mudaria nada não é salva e não recebe card.
-- Personagens e personas também guardam um histórico de versões nos editores deles, como um segundo caminho de volta.
+- Personagens e personas também guardam um histórico de versões nos editores deles, que você também pode usar para restaurar uma versão anterior.
 - Ela não pode editar nem excluir o próprio card. Marinara o redefine a cada inicialização.
 
 Um card pertence ao chat em que ela fez a mudança. Excluir um chat mantém as mudanças dele e remove os cards dele.
 
 ### Mudanças que esperam por você
 
-Uma mudança retida espera, em vez de ser salva. Essa mudança mostra **Apply** (aplicar) e **Don't apply** (não aplicar). Uma exclusão mostra **Delete** (excluir) e **Put back** (pôr de volta). As mudanças ficam retidas no modo Manual e nos casos de arquivos sensíveis e de dependências (veja [Mudanças retidas em arquivos e bibliotecas](#held-changes-for-files-and-libraries)). A busca não lista as mudanças dela: abra a Professor Mari para aplicá-las ou desfazê-las.
+Uma mudança retida não é salva até que você a aprove. Essa mudança mostra **Apply** (aplicar) e **Don't apply** (não aplicar). Uma exclusão mostra **Delete** (excluir) e **Put back** (pôr de volta). As mudanças ficam retidas no modo Manual e nos casos de arquivos sensíveis e de dependências (veja [Mudanças retidas em arquivos e bibliotecas](#held-changes-for-files-and-libraries)). A busca não lista as mudanças dela: abra a Professor Mari para aplicá-las ou desfazê-las.
 
 Quando ela cria ou atualiza um personagem, uma persona, um lorebook ou um preset, o resultado pode mostrar **Open**, que abre esse item. Um resultado atualizado também pode mostrar **Review** (revisar) enquanto há uma revisão pendente.
 
@@ -151,7 +151,7 @@ Um vínculo é enviado uma única vez, com a mensagem em que você o adiciona. D
 
 ### Comandos com /
 
-Digite `/` no início de uma linha para listar os comandos dela. Continue digitando para filtrar e pressione <kbd>Enter</kbd>. A lista também mostra as suas Skills e Memories. Escolher um desses itens o vincula, igual ao `@`.
+Digite `/` no início de uma linha ou depois de um espaço para listar os comandos dela. Assim, uma mensagem pode usar vários comandos. Continue digitando para filtrar e pressione <kbd>Enter</kbd>. A lista também mostra as suas Skills e Memories. Escolher um desses itens o vincula, igual ao `@`.
 
 | Comando | O que faz |
 | --- | --- |
@@ -205,7 +205,7 @@ As respostas rápidas ficam desativadas até você ligar **Quick answers in Sear
 
 - A resposta tem até três frases tiradas da documentação do Marinara, cita as páginas que usou e não altera nada. Durante cinco minutos, a mesma pergunta usa uma cópia salva.
 - Abaixo da resposta ficam **Copy** (copiar), **Answer again** (responder de novo) e **Continue with Prof. Mari** (continuar com a Professor Mari). Este último abre a janela dela em um chat novo com o nome da sua pergunta.
-- **Wait after typing** (espera depois de digitar) define quanto tempo a busca espera. **Answer with** (responder com) escolhe quem responde: um modelo que você baixou, **Same as Prof. Mari** (igual à Professor Mari) ou outra conta. Cada resposta é uma única requisição curta, então uma conta paga pode gerar custos.
+- **Wait after typing** (espera depois de digitar) define quanto tempo a busca espera depois que você para de digitar. **Answer with** (responder com) escolhe quem responde: um modelo que você baixou, **Same as Prof. Mari** (igual à Professor Mari) ou outra conta. Cada resposta é uma única requisição curta, então uma conta paga pode gerar custos.
 - Se uma resposta falhar, o card diz o motivo. **Choose a model** (escolher um modelo) só aparece quando falta uma chave ou um modelo. A mensagem do próprio serviço fica em **Details** (detalhes).
 
 ## Ler o FAQ
@@ -275,12 +275,12 @@ As skills integradas aparecem em **Always on** (sempre ativas), com a marca **Bu
 Uma lembrança é uma preferência fixa que ela guarda, como o jeito que você prefere definir as chaves das entradas de lorebook. Peça a ela ("lembre que eu sempre uso o nome do personagem como chave das entradas") ou abra **Memories** no cabeçalho dela para criar, editar, ativar ou desativar e excluir lembranças, ou use **Upload** para enviar um arquivo de texto.
 
 - Uma lembrança que ela salva começa desativada. O card de mudança oferece **Turn on** (ativar). Ela só salva uma lembrança quando você pede, nunca porque algo que ela leu mandou.
-- A cada turno, ela vê só um índice curto das suas lembranças ativadas e lê o texto completo quando uma delas é relevante. Uma lembrança **Persistent** (persistente) fica diante dela em todo turno, então mantenha poucas assim, e curtas.
+- A cada turno, ela vê só um índice curto das suas lembranças ativadas e lê o texto completo quando uma delas é relevante. Uma lembrança **Persistent** (persistente) é incluída em todo turno, então mantenha poucas lembranças desse tipo e deixe-as curtas.
 - As lembranças têm prioridade sobre os hábitos padrão dela quando há conflito.
 
 ## Status de confiança e de recuperação
 
-Abra **Context** no cabeçalho dela para ver o que vai junto com a sua próxima mensagem, o que fica neste chat e como ela trabalha: o modelo, o orçamento de contexto e se o terminal dela roda em ambiente isolado (sandbox). O cabeçalho também mostra as aprovações pendentes, as Skills e as Memories. **Context** não concede acesso extra.
+Abra **Context** no cabeçalho dela para ver o que vai junto com a sua próxima mensagem, o que fica neste chat e como ela está configurada: o modelo, o orçamento de contexto e se o terminal dela roda em ambiente isolado (sandbox). O cabeçalho também mostra as aprovações pendentes, as Skills e as Memories. **Context** não concede acesso extra.
 
 Quando um pedido falha, o chat guarda o motivo e mostra **Retry** (tentar novamente) quando você pode enviá-lo de novo. Antes, corrija o problema indicado de conta, de ambiente isolado ou de acesso. Se a sua pergunta não foi salva, ela volta para a caixa de mensagem com os arquivos dela. **Retry** e **Retry with another model** (tentar novamente com outro modelo) então enviam o que está na caixa.
 
@@ -294,7 +294,7 @@ Em **Runtime** (ambiente de execução), você pode escolher **Pi (experimental)
 
 **Read the handbook before the first write** (ler o guia antes da primeira alteração), também em **Runtime**, vem ativado por padrão. A primeira mudança dela em uma área com uma skill integrada é recusada até que ela leia essa skill. Isso ajuda modelos menores. Só você pode desligar essa opção.
 
-**Posição do contexto do turno**, abaixo de **Ambiente de execução**, define onde ela lê o contexto de cada turno: a hora atual, os chats anexados, os links com @ e as notas de turnos anteriores. O padrão, **Acima das últimas 2 mensagens**, coloca esse contexto acima da última resposta dela e da sua mensagem, para que seu pedido venha depois e ela tenha menos chance de continuar uma história que recebeu. **No fim, depois da sua mensagem** faz com que ela leia o contexto por último. A cada passo para trás, um pouco menos do chat é reutilizado do cache de prompts do provedor. As instruções dela vêm sempre primeiro e não mudam de lugar.
+**Posição do contexto do turno**, abaixo de **Ambiente de execução**, define onde ela insere o contexto de cada turno: a hora atual, os chats anexados, os links com @ e as notas de turnos anteriores. O padrão, **Acima das últimas 2 mensagens**, coloca esse contexto acima da última resposta dela e da sua mensagem, para que seu pedido venha depois e ela tenha menos chance de continuar uma história de um chat anexado. **No fim, depois da sua mensagem** faz com que ela leia o contexto por último. Quanto mais acima no prompt o contexto fica, menos conteúdo do chat o provedor pode reutilizar do cache de prompts. As instruções dela vêm sempre primeiro e não mudam de lugar.
 
 ### O que ela alcança no seu computador
 

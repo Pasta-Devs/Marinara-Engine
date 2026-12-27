@@ -19,19 +19,19 @@ Das Zahnrad und alle Links zu den Einstellungen öffnen dann das schwebende Fens
 
 ### Ein Panel durch Ziehen herauslösen
 
-- Aus der Seitenleiste: Zieh die Kopfzeile des Panels kräftig weg. Zuerst hält sie noch fest, dann löst sie sich in ein Fenster unter deinem Mauszeiger. Lässt du vorher los, springt sie zurück.
-- Über die Schaltfläche in der oberen Leiste: Drück auf die Schaltfläche und zieh kräftig von ihr weg. Sie dehnt sich in Richtung deines Mauszeigers, dann wächst das Panel aus ihr zu einem Fenster, unabhängig von seiner vorherigen Position. Ein schneller Wisch muss weiter gehen, damit ein Streifen über die obere Leiste kein Panel herauszieht. Ein Klick auf die Schaltfläche öffnet und schließt das Panel weiterhin.
+- Aus der Seitenleiste: Zieh die Kopfzeile des Panels kräftig weg. Das Panel leistet zunächst Widerstand und löst sich dann als Fenster unter deinem Mauszeiger. Lässt du los, bevor es sich löst, springt es zurück.
+- Über die Schaltfläche in der oberen Leiste: Drück auf die Schaltfläche und zieh kräftig von ihr weg. Sie dehnt sich in Richtung deines Mauszeigers, dann öffnet sich daraus das Panel als Fenster an seiner vorherigen Position. Ein schneller Wisch muss eine längere Strecke zurücklegen, damit ein Streifen über die obere Leiste kein Panel herauszieht. Ein Klick auf die Schaltfläche öffnet und schließt das Panel weiterhin.
 
 Aus Versehen herausgelöst? Zieh es, solange du es noch festhältst, zum Ausgangspunkt zurück und lass los, oder leg es am Rand der Seitenleiste ab. Dann kehrt es in die Seitenleiste zurück. Ziehst du es erst später an diesen Rand, dockt es stattdessen neben der Seitenleiste an.
 
 ### Ein Panel verschieben, vergrößern und andocken
 
-- Zieh die Kopfzeile, um es zu verschieben. Zieh einen Rand oder eine Ecke, um die Größe zu ändern. Ein schwebendes Fenster bewegt sich über angedockten Panels wie der Seitenleiste.
-- Leg es am linken oder rechten Bildschirmrand ab, um es dort anzudocken. Die App macht Platz dafür. Zieh seinen inneren Rand, um seine Breite zu ändern. Ein Umriss zeigt, wo es landen wird. Gemeint sind die Bildschirmränder, auch wenn dort bereits andere Panels angedockt sind.
+- Zieh die Kopfzeile, um es zu verschieben. Zieh einen Rand oder eine Ecke, um die Größe zu ändern. Ein schwebendes Fenster lässt sich über angedockte Panels wie die Seitenleiste bewegen.
+- Leg es am linken oder rechten Bildschirmrand ab, um es dort anzudocken. Die App passt die Größe der übrigen Bildschirmbereiche an, um Platz zu schaffen. Zieh seinen inneren Rand, um seine Breite zu ändern. Ein Umriss zeigt, wo das Fenster andocken wird. Gemeint sind die Bildschirmränder, auch wenn dort bereits andere Panels angedockt sind.
 - Leg es am oberen Rand ab, damit es den Bildschirm unterhalb der oberen Leiste ausfüllt – bei geöffneter Seitenleiste bis zu deren Rand. Zieh seinen Rand über die Seitenleiste, wenn du es größer haben möchtest.
-- Jeder Bildschirmrand nimmt ein Panel auf. Legst du ein Panel an einem bereits belegten Rand ab oder öffnest eines, das dort angedockt war, gleitet das andere vom Rand in ein eigenes Fenster.
-- [Professor Mari](../home/professor-mari.md#float-her-beside-your-work-computer) behält ihren Rand: Ein Panel dockt neben ihr an. Angedockt bleibt sie auch über schwebenden Fenstern.
-- Angedockte Fenster lassen immer Platz für jede Schaltfläche der oberen Leiste. Dort lässt sich ein angedocktes Fenster nicht weiter verbreitern. Ein Rand ohne freien Platz bleibt dunkel, und das Fenster bleibt dort, wo du loslässt. Wird der Platz später selbst für die schmalste Größe der angedockten Fenster zu klein (weil das App-Fenster kleiner wird oder sich die Seitenleiste öffnet), gleitet das zuletzt angedockte Panel in ein eigenes Fenster.
+- Jeder Bildschirmrand nimmt ein Panel auf. Legst du ein Panel an einem bereits belegten Rand ab oder öffnest eines, das dort angedockt war, löst sich das andere vom Rand und wird zu einem eigenen schwebenden Fenster.
+- [Professor Mari](../home/professor-mari.md#float-her-beside-your-work-computer) bleibt an ihrem Bildschirmrand, und ein Panel dockt neben ihr an. Angedockt bleibt sie auch über schwebenden Fenstern.
+- Angedockte Fenster lassen immer Platz für jede Schaltfläche der oberen Leiste. Dort lässt sich ein angedocktes Fenster nicht weiter verbreitern. An einem Rand ohne freien Platz erscheint kein Umriss, und das Fenster bleibt dort, wo du loslässt. Wird der Platz später selbst für die schmalste Größe der angedockten Fenster zu klein (weil das App-Fenster kleiner wird oder sich die Seitenleiste öffnet), löst sich das zuletzt angedockte Panel und wird zu einem eigenen schwebenden Fenster.
 - Mehrere Panels können gleichzeitig schweben. Klick auf ein Fenster, um es nach vorn zu holen. Angedockte Panels bleiben unter den schwebenden Fenstern.
 
 ### Was ein breites Fenster zeigt
@@ -43,14 +43,14 @@ Aus Versehen herausgelöst? Zieh es, solange du es noch festhältst, zum Ausgang
 
 ### Aus einem schwebenden Panel heraus bearbeiten
 
-Öffne einen Charakter, eine Persona, ein Lorebook, ein Preset, ein Modell oder einen Agenten aus dem jeweiligen schwebenden Fenster (oder einen Regex bzw. eine Funktion unter **Voreinstellungen** oder **Agenten durchsuchen** unter **Agenten**), oder erstelle dort einen Charakter, eine Persona oder ein Preset. Während du bearbeitest, weicht das Fenster aus: Es fliegt in die Seitenleiste, damit es den Editor nicht verdeckt. Die Liste bleibt sichtbar, sodass du zwischen Einträgen wechseln kannst.
+Öffne einen Charakter, eine Persona, ein Lorebook, ein Preset, ein Modell oder einen Agenten aus dem jeweiligen schwebenden Fenster (oder einen Regex bzw. eine Funktion unter **Voreinstellungen** oder **Agenten durchsuchen** unter **Agenten**), oder erstelle dort einen Charakter, eine Persona oder ein Preset. Während du bearbeitest, wechselt das Fenster in die Seitenleiste, damit es den Editor nicht verdeckt. Über die Liste kannst du weiterhin zwischen Einträgen wechseln.
 
-Schließt du den Editor, fliegt die Liste zurück in ihr Fenster, geöffnet an der bisherigen Stelle, und die Seitenleiste zeigt wieder ihren vorherigen Inhalt. Hast du während der Bearbeitung etwas anderes in der Seitenleiste geöffnet, bleibt das dort. Das Fenster bleibt dann geschlossen, bis du auf seine Schaltfläche klickst. Ein angedocktes Fenster oder ein Panel in der Seitenleiste bleibt an seinem Platz.
+Schließt du den Editor, kehrt die Liste in ihr Fenster an der bisherigen Stelle zurück, und die Seitenleiste zeigt wieder ihren vorherigen Inhalt. Hast du während der Bearbeitung etwas anderes in der Seitenleiste geöffnet, bleibt das dort. Das Fenster bleibt dann geschlossen, bis du auf seine Schaltfläche klickst. Ein angedocktes Fenster oder ein Panel in der Seitenleiste bleibt an seinem Platz.
 
 ### Ein Panel weglegen oder schließen
 
-- Leg es auf seiner eigenen Schaltfläche in der oberen Leiste ab. Während du ziehst, leuchtet diese Schaltfläche. In ihrer Nähe leuchtet sie heller und wackelt (bei reduzierter Bewegung leuchtet sie nur heller). Lass dort los, und das Panel wird geschlossen weggelegt. Die Seitenleiste zeigt weiterhin ihren bisherigen Inhalt. Wenn du direkt neben der Schaltfläche zu ziehen beginnst, zieh zuerst von ihr weg.
-- Klick auf **X** oder drück innerhalb des Fensters <kbd>Esc</kbd>. In einem Textfeld mit Text bleibt <kbd>Esc</kbd> beim Feld: Klick auf **X** oder verlasse zuerst das Feld. Das Fenster schrumpft in seine Schaltfläche in der oberen Leiste, damit du siehst, wo es geblieben ist. Ein Panel in der Seitenleiste macht beim Schließen dasselbe. Bei reduzierter Bewegung schließen beide sofort.
+- Leg es auf seiner eigenen Schaltfläche in der oberen Leiste ab. Während du ziehst, leuchtet diese Schaltfläche. In ihrer Nähe leuchtet sie heller und wackelt (bei reduzierter Bewegung leuchtet sie nur heller). Lass dort los, um das Panel zu schließen. Die Seitenleiste zeigt weiterhin ihren bisherigen Inhalt. Wenn du direkt neben der Schaltfläche zu ziehen beginnst, zieh zuerst von ihr weg.
+- Klick auf **X** oder drück innerhalb des Fensters <kbd>Esc</kbd>. In einem Textfeld mit Text wirkt <kbd>Esc</kbd> auf das Feld statt auf das Fenster: Klick auf **X** oder verlasse zuerst das Feld. Das Fenster schrumpft in seine Schaltfläche in der oberen Leiste, damit du siehst, wo du es wieder öffnen kannst. Ein Panel in der Seitenleiste macht beim Schließen dasselbe. Bei reduzierter Bewegung schließen beide sofort.
 - Klick auf **Dock Settings back into the sidebar** (dieselbe Schaltfläche wie **Float Settings**), um es in die Seitenleiste zurückzuholen. **Erscheinungsbild zurücksetzen** unter **Einstellungen → Erscheinungsbild** macht das für alle Panels.
 
 Nachdem du ein Panel auf seiner Schaltfläche weggelegt hast, öffnet ein Klick darauf es wieder in der Seitenleiste.
@@ -68,18 +68,18 @@ Ein so geschlossener Charakter-, Persona-, Lorebook- oder Preset-Editor speicher
 Die Editoren für Charaktere, Personas, Lorebooks, Presets, Funktionen, Regex und Agenten öffnen sich als ganze Seite, ebenso die Einstellungsseite eines Agenten aus seinem Paket. Lass den Editor schweben, um beim Bearbeiten weiter im Chat lesen zu können:
 
 1. Klick in der Kopfzeile des Editors auf **Float** (die Bild-in-Bild-Schaltfläche). Sie ist nach dem Editor benannt: **Float Character**, **Float Agent** und so weiter. Oder zieh die Kopfzeile kräftig nach unten.
-2. Der Editor löst sich in ein Fenster über dem Chat. Der Chat darunter bleibt aktiv, und dein eingegebener Text bleibt erhalten.
+2. Der Editor löst sich in ein Fenster über dem Chat. Der Chat darunter bleibt aktiv, und deine ungespeicherten Eingaben bleiben erhalten.
 
 So verhält sich der schwebende Editor:
 
-- Er lässt sich wie ein schwebendes Panel verschieben, in der Größe ändern und an den Bildschirmrändern andocken. Er liegt zusammen mit den Panel-Fenstern in einem Stapel: Klick auf eines, um es nach vorn zu holen.
+- Er lässt sich wie ein schwebendes Panel verschieben, in der Größe ändern und an den Bildschirmrändern andocken. Er kann sich mit den Panel-Fenstern überlappen: Klick auf eines, um es nach vorn zu holen.
 - Ein schmales Fenster zeigt das schmale Layout. In Editoren mit Abschnitten wählst du oben einen Abschnitt aus der Liste. Der Agenten-Editor ordnet seine Einstellungen in einer Spalte an.
 - Seine Kopfzeile zeigt, welcher Editor es ist (**Charakter**, **Persona** und so weiter), sowie **Back to a full page** (die Bild-in-Bild-Schaltfläche) und **Close the editor**.
-- Alle diese Editoren teilen sich ein Fenster: Öffnest du aus einem Charakter heraus ein Lorebook, öffnet es sich im selben Fenster. Der Editor merkt sich für den nächsten geöffneten Editor, dass er schwebt und wo.
+- Alle diese Editoren teilen sich ein Fenster: Öffnest du aus einem Charakter heraus ein Lorebook, öffnet es sich im selben Fenster. Der nächste Editor, den du öffnest, schwebt ebenfalls an derselben Position.
 - Wählst du bei schwebendem Editor einen anderen Chat, bleibt der Editor darüber offen. Angedockt an einem Rand oder bildschirmfüllend bleibt er auch offen, wenn du auf **Startseite** klickst.
 - <kbd>Esc</kbd> innerhalb des Fensters geht einen Schritt zurück, wie die Schaltfläche **Zurück** des Editors. **Close the editor** oder <kbd>Esc</kbd> im letzten Schritt verkleinert das Fenster in die Schaltfläche seines Panels in der oberen Leiste.
 - Leg das Fenster zum Schließen auf der Schaltfläche seines Panels in der oberen Leiste ab: **Charaktere**, **Personas**, **Lorebooks**, **Voreinstellungen** (für Presets, Funktionen und Regex-Skripte) oder **Agenten**. Der nächste Editor öffnet sich wieder als ganze Seite. Eine Funktion, ein Regex-Skript oder ein Agent mit ungespeicherten Änderungen lässt sich dort nicht ablegen: Speichere zuerst oder nutze **Close the editor**.
-- Eine Paketseite, die ihre eigene Kopfzeile zeichnet, hat keine Schaltfläche **Float**. Sie schwebt nur dann, wenn der zuletzt geöffnete Editor geschwebt hat.
+- Eine Paketseite, die eine eigene Kopfzeile hat, hat keine Schaltfläche **Float**. Sie schwebt nur dann, wenn der zuletzt geöffnete Editor geschwebt hat.
 - Professor Mari dockt nicht neben einem schwebenden Editor an. Sie behält ihr eigenes Fenster.
 
 Im Handy-Layout öffnen sich Editoren als Panel.
@@ -88,12 +88,12 @@ Im Handy-Layout öffnen sich Editoren als Panel.
 
 ## Ein Chatfenster verschieben, anheften und sperren
 
-Am Computer schweben die **Chat-Einstellungen** über dem Chat, und ihr Inhalt ordnet sich passend zur Größe an. Ein Fenster öffnet sich beim ersten Mal unter seiner Schaltfläche oder an seiner gespeicherten Position. Herausgelöste Abschnitte und Steuerungsfenster funktionieren genauso.
+Am Computer schweben die **Chat-Einstellungen** über dem Chat, und ihr Inhalt ordnet sich passend zur Größe an. Ein Fenster öffnet sich beim ersten Mal unter seiner Schaltfläche und danach an seiner gespeicherten Position. Herausgelöste Abschnitte und Steuerungsfenster funktionieren genauso.
 
 - Verschieben: Zieh die Titelleiste. Oder fokussiere sie und nutze die Pfeiltasten, mit <kbd>Shift</kbd> für größere Schritte.
 - Größe ändern: Zieh einen Rand oder eine Ecke. Oder fokussiere den Griff unten rechts und nutze die Pfeiltasten.
 - Anheften: Klick auf **Anheften**. Ein angeheftetes Fenster bleibt offen, wenn du woanders klickst, und öffnet sich nach einem Neuladen wieder. Ein nicht angeheftetes Fenster schließt sich beim Klicken außerhalb oder mit <kbd>Esc</kbd>, außer du tippst gerade oder verwendest ein offenes Menü.
-- Sperren: Klick auf **Sperren**. Das Fenster lässt sich nicht mehr verschieben oder in der Größe ändern, und seine Schaltfläche bleibt an ihrem Platz. Öffnen kannst du es weiterhin.
+- Sperren: Klick auf **Sperren**. Das Fenster lässt sich nicht mehr verschieben oder in der Größe ändern, und seine Schaltfläche lässt sich nicht verschieben. Öffnen kannst du es weiterhin.
 - Schließen: Klick auf **X**.
 
 Fenster bleiben innerhalb des Chatbereichs. Ein Fenster oder eine Schaltfläche kann neben der Nachrichtenbox liegen, verdeckt sie aber nie. Auf dem Handy öffnen sich die Chat-Einstellungen als Panel über die volle Breite, das über die Tastatur passt.
@@ -118,9 +118,9 @@ Auf dem Handy schließt das Herauslösen die Chat-Einstellungen und fügt den Ab
 
 ### Das Menü Chat-Tools auf dem Handy
 
-Die verschiebbare Drei-Punkte-Schaltfläche enthält die Tools, die du aus den Chat-Einstellungen herausgenommen hast. Tippe darauf, um die runden Symbolschaltflächen auszuklappen, und dann auf ein Tool. Tippe erneut auf die Punkte, um sie einzuklappen. Die Tracker-Schaltflächen, die Game-Kartenschaltfläche und die Charakterprofile bleiben separat.
+Die verschiebbare Drei-Punkte-Schaltfläche enthält die Tools, die du aus den Chat-Einstellungen herausgenommen hast. Tippe darauf, um die runden Symbolschaltflächen auszuklappen, und dann auf ein Tool. Tippe erneut auf die Punkte, um sie einzuklappen. Die Tracker-Schaltflächen, die Game-Kartenschaltfläche und die Charakterprofile gehören nicht zu diesem Menü.
 
-Zieh die Drei-Punkte-Schaltfläche, um das Menü zu verschieben. Öffne es und nutze das Schloss oben, um es an seinem Platz zu fixieren. Solange es entsperrt ist, kannst du ein Tool nach oben oder unten ziehen, um die Reihenfolge zu ändern, oder es fokussieren und die Pfeiltasten nutzen. Die Sperre verhindert sowohl das Verschieben als auch das Umsortieren. Das Menü folgt deinem Chat-Widget-Stil.
+Zieh die Drei-Punkte-Schaltfläche, um das Menü zu verschieben. Öffne es und nutze das Schloss oben, um es an seinem Platz zu fixieren. Solange es entsperrt ist, kannst du ein Tool nach oben oder unten ziehen, um die Reihenfolge zu ändern, oder es fokussieren und die Pfeiltasten nutzen. Die Sperre verhindert sowohl das Verschieben als auch das Umsortieren. Das Menü verwendet deinen Chat-Widget-Stil.
 
 <a id="control-windows-and-their-buttons"></a>
 
@@ -140,7 +140,7 @@ Zieh eine Schaltfläche, um sie zu verschieben. Nahe Schaltflächen richten sich
 
 Jeder Chat merkt sich Fenstergrößen und -positionen, Anheftungen und Sperren, herausgelöste Abschnitte und Schaltflächenpositionen. Handy-Positionen sowie Reihenfolge und Sperre der Chat-Tools werden getrennt von den Desktop-Positionen gespeichert.
 
-Um in einem Chat neu anzufangen, klick in der Titelleiste der Chat-Einstellungen auf **Ansicht zurücksetzen** (der kreisförmige Pfeil) und bestätige. Herausgelöste Abschnitte kehren zurück, und Fenstergrößen, Positionen, Anheftungen und Sperren werden auf das Ausgangslayout des Chats zurückgesetzt.
+Um in einem Chat neu anzufangen, klick in der Titelleiste der Chat-Einstellungen auf **Ansicht zurücksetzen** (der kreisförmige Pfeil) und bestätige. Herausgelöste Abschnitte kehren in die Chat-Einstellungen zurück, und Fenstergrößen, Positionen, Anheftungen und Sperren werden auf das Ausgangslayout des Chats zurückgesetzt.
 
 <a id="choose-a-layout-for-new-chats"></a>
 
@@ -152,7 +152,7 @@ Der Stern neben **Ansicht zurücksetzen** (**Favorite layout**) macht deine aktu
 2. Blende die Layout-Tipps aus, wenn sie auch in neuen Chats ausgeblendet sein sollen.
 3. Klick auf den Stern. Er ist ausgefüllt, wenn das aktuelle Layout, die Tipps und der Modus für Scoped Regex Scripts deinem gespeicherten Favoriten entsprechen.
 
-Der Favorit speichert Positionen, Größen, Anheftungen, Sperren, herausgelöste oder angedockte Tools, die Auswahl für Layout-Tipps und den Modus des Chats für [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). Ein Chat mit **Preset-Standard verwenden** speichert keinen Modus, sodass neue Chats ihrem Prompt-Preset folgen. Charaktere, Modell, KI-Einstellungen und Nachrichten bleiben beim Chat.
+Der Favorit speichert Positionen, Größen, Anheftungen, Sperren, herausgelöste oder angedockte Tools, die Auswahl für Layout-Tipps und den Modus des Chats für [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). Ein Chat mit **Preset-Standard verwenden** speichert keinen Modus, sodass neue Chats ihrem Prompt-Preset folgen. Der Favorit enthält keine Charaktere, kein Modell, keine KI-Einstellungen und keine Nachrichten.
 
 Um den Favoriten zu ersetzen, ändere die Anordnung und klick erneut auf den Stern. Um ihn nicht mehr zu verwenden, klick auf den ausgefüllten Stern. Das betrifft nur Chats, die du danach erstellst. Bei einer frischen Installation liegen die Tools in den Chat-Einstellungen, und es gibt keinen Favoriten.
 

@@ -89,13 +89,13 @@ Esses controles decidem onde uma entrada ativada entra no prompt. Em uma tela la
 | **@ Depth** | Dentro do histórico do chat. Etiqueta na linha: **@Depth**. |
 | **Outlet** | Em nenhum lugar automaticamente (veja abaixo). |
 | **Depth** (profundidade) | Aparece só com **@ Depth**. Quantas mensagens antes da mais recente a entrada fica. Padrão 4. |
-| **Order** (ordem) | A sequência quando várias entradas são ativadas. Um número menor vem primeiro e sobrevive ao corte quando o orçamento está apertado. Padrão 100. |
+| **Order** (ordem) | A sequência quando várias entradas são ativadas. Uma entrada com um número menor vem primeiro e é mantida quando o orçamento não comporta todas as entradas. Padrão 100. |
 
-**Antes das definições dos personagens** e **Depois das definições dos personagens** entram onde o preset coloca os marcadores de lorebook. Um **Lorebook Marker (All)** (marcador de lorebook: todos) coloca as opções que um marcador anterior ainda não colocou; por isso, quando usado sozinho, coloca as duas juntas. O preset embutido **Marinara's Universal Preset** tem um desses marcadores antes do histórico do chat. Veja [Seções e marcadores](../prompts/presets.md#sections-and-markers).
+**Antes das definições dos personagens** e **Depois das definições dos personagens** entram onde o preset coloca os marcadores de lorebook. Um **Lorebook Marker (All)** (marcador de lorebook: todos) adiciona as posições que nenhum marcador anterior adicionou. Se for o único marcador, adiciona as duas juntas. O preset embutido **Marinara's Universal Preset** tem um desses marcadores antes do histórico do chat. Veja [Seções e marcadores](../prompts/presets.md#sections-and-markers).
 
 **Role** (papel) fica no painel expandido da entrada, não nos controles rápidos. Ele marca o texto inserido como **System**, **User** ou **Assistant**, só importa com **@ Depth** e tem **System** como padrão.
 
-Deixe esses controles nos valores padrão, a menos que uma entrada precise de mais. Use **@ Depth** com moderação. O texto cai entre as mensagens recentes como uma interrupção, então reserve essa opção para uma regra que o modelo vive esquecendo ou um fato que acabou de mudar. Por exemplo, "A taverna agora está pegando fogo." em **@ Depth** 1.
+Deixe esses controles nos valores padrão, a menos que uma entrada precise de mais. Use **@ Depth** com moderação. O texto é inserido entre as mensagens recentes e interrompe a conversa, então use essa opção só para uma regra que o modelo vive esquecendo ou um fato que acabou de mudar. Por exemplo, "A taverna agora está pegando fogo." em **@ Depth** 1.
 
 ### Outlet
 
@@ -105,7 +105,7 @@ Uma entrada **Outlet** só aparece onde você coloca uma macro.
 2. Digite um nome exato, que diferencia maiúsculas de minúsculas, como `character_rules`.
 3. Coloque `{{outlet::character_rules}}` em uma seção de prompt do seu [preset](../prompts/presets.md) ou no prompt de um [chat de Conversation](../prompts/presets.md#conversation-and-game-chats).
 
-As entradas que compartilham um nome são unidas na ordem de **Order**, separadas por quebras de linha. As macros de Outlet funcionam nas seções de prompt dos presets e no prompt de Conversation. Os chats de Game as deixam vazias. Em um chat de Conversation, uma entrada Outlet cujo nome o prompt nunca usa vai para o bloco do lorebook junto com as outras entradas, então ainda chega ao modelo. Só aparecem as entradas que foram ativadas para esta resposta. Elas continuam seguindo as chaves, a probabilidade, os filtros, o momento de acionar, **Entry Limit** (limite de entradas) e **Token Budget** (orçamento de tokens). Sem entradas ativas, a macro não acrescenta nada. Uma entrada Outlet não pode chamar outra macro de Outlet. Veja [macros](../prompts/macros.md) para saber mais sobre a macro.
+As entradas que compartilham um nome são unidas na ordem de **Order**, separadas por quebras de linha. As macros de Outlet funcionam nas seções de prompt dos presets e no prompt de Conversation. Os chats de Game as deixam vazias. Em um chat de Conversation, uma entrada Outlet cujo nome o prompt nunca usa é adicionada ao bloco do lorebook junto com as outras entradas, então ainda é enviada ao modelo. Só aparecem as entradas que foram ativadas para esta resposta. Elas continuam seguindo as chaves, a probabilidade, os filtros, o momento de acionar, **Entry Limit** (limite de entradas) e **Token Budget** (orçamento de tokens). Sem entradas ativas, a macro não acrescenta nada. Uma entrada Outlet não pode chamar outra macro de Outlet. Veja [macros](../prompts/macros.md) para saber mais sobre a macro.
 
 ## Probabilidade e momento de acionar
 
@@ -120,7 +120,7 @@ Os campos de **Timing** (momento de acionar) controlam o comportamento ao longo 
 | **Delay** (atraso) | Ela não pode ser acionada até o chat chegar a esta quantidade de mensagens. | Uma reviravolta em 20 fica escondida no começo. |
 | **Ephemeral** (efêmera) | Ela se desliga depois desta quantidade de ativações. 0 significa sem limite. | Uma nota de introdução em 1 é acionada uma vez. |
 
-**Sticky**, **Cooldown** e **Delay** contam mensagens. **Ephemeral** conta ativações. Regenerar uma resposta (um novo swipe) não conta para nenhum deles. Ao regenerar a resposta mais recente, o novo swipe parte do momento de acionar anterior àquela resposta, desde que ela tenha registrado esse estado, e o chat mantém o estado do swipe que você está vendo. Qualquer outra regeneração mantém o estado atual do chat: uma resposta anterior, ou uma que não registrou esse estado (uma salva antes de esse registro existir, ou uma resposta depois da primeira em um turno que salvou várias, como as respostas seguintes em um chat em grupo). Excluir uma resposta reverte o momento de acionar dela.
+**Sticky**, **Cooldown** e **Delay** contam mensagens. **Ephemeral** conta ativações. Regenerar uma resposta (um novo swipe) não conta para nenhum deles. Ao regenerar a resposta mais recente, o novo swipe parte do momento de acionar anterior àquela resposta, desde que ela tenha registrado esse estado, e o chat mantém o estado do swipe que você está vendo. Qualquer outra regeneração mantém o estado atual do chat: uma resposta anterior, ou uma que não registrou esse estado (uma salva antes de esse registro existir, ou uma resposta depois da primeira em um turno que salvou várias, como as respostas seguintes em um chat em grupo). Excluir uma resposta desfaz as mudanças que ela fez no momento de acionar.
 
 <a id="decision-activation"></a>
 
@@ -131,29 +131,29 @@ O campo **Decision** (decisão) permite que o seu modelo de decisão, um modelo 
 | Modo | Efeito |
 | --- | --- |
 | **Off** (desativado) | A entrada é ativada normalmente. Este é o padrão. |
-| **Require** (exigir) | A entrada é ativada normalmente, e só quando a declaração também é verdadeira. Isso filtra menções passageiras. |
-| **Trigger** (acionar) | A declaração é outra forma de ativar a entrada, mesmo sem nenhuma chave presente. Ela capta paráfrases e situações. |
+| **Require** (exigir) | A entrada é ativada normalmente, e só quando a declaração também é verdadeira. Isso exclui menções passageiras. |
+| **Trigger** (acionar) | A declaração é outra forma de ativar a entrada, mesmo sem nenhuma chave presente. Ela pode ativar a entrada para paráfrases e situações que as chaves não identificam. |
 
 Você pode usar macros como `{{user}}` e `{{char}}` na declaração.
 
 Antes de começar: escolha um modelo de decisão em **Decision model**, no painel **Connections** (Conexões). Sem um modelo de decisão, ou sem resposta, a declaração conta como não. O editor avisa quando nenhum está definido.
 
-- **Require** nunca admite uma entrada nova nesse caso, embora uma retenção **Sticky** já existente possa manter uma entrada ativa.
-- **Trigger** não acrescenta nenhuma via, e a entrada ainda pode ser ativada pelas chaves.
+- Uma entrada **Require** não é ativada nesse caso, embora uma entrada que ainda esteja **Sticky** continue ativa.
+- Uma declaração **Trigger** não ativa a entrada nesse caso, mas as chaves ainda podem ativá-la.
 
-Dê também uma via comum às entradas importantes, e use **Require** só para filtrar lore opcional.
+Dê às entradas importantes chaves ou outra forma normal de ativação, e use **Require** só para filtrar lore opcional.
 
-**Require** verifica apenas uma entrada que já se qualifica por chaves, correspondência semântica, **Constant** ou um local de mapa e, mesmo assim, só se a declaração também for verdadeira. Em uma entrada **Constant**, ele torna a entrada situacional, por exemplo regras de combate com `A fight is happening in the latest message`. Ele não analisa toda entrada não usada.
+**Require** verifica apenas uma entrada que já se qualifica por chaves, correspondência semântica, **Constant** ou um local de mapa e, mesmo assim, só se a declaração também for verdadeira. Em uma entrada **Constant**, ele limita a entrada a determinadas situações, por exemplo regras de combate com `A fight is happening in the latest message`. Ele não verifica entradas que ainda não se qualificaram.
 
 As declarações de decisão acrescentam requisições ao modelo e dividem o limite de **Decision statements per turn** (declarações de decisão por turno). Para dicas de redação, limites, custo e reutilização de respostas, veja [Escrever declarações](../prompts/conditional-prompts.md#writing-statements), [Limites e custo](../prompts/conditional-prompts.md#limits-and-cost) e [Reutilização de respostas](../prompts/conditional-prompts.md#answer-reuse). Para configurar o modelo, veja [Modelos de decisão](../connections/decision-models.md).
 
 Mais detalhes:
 
-- Uma entrada **sticky** não é perguntada de novo enquanto a retenção dura, e uma entrada em cooldown não é perguntada de forma alguma.
+- A declaração não é perguntada de novo enquanto a entrada está **Sticky**, nem enquanto está em cooldown.
 - A lista de lorebooks ativos mostra **decision** para uma entrada que uma declaração **Trigger** ativou.
 - **Peek Prompt** nunca pergunta. Ele mostra as respostas que o turno já tem.
-- A ativação por decisão vale só para turnos de chat. A configuração de Game e as varreduras que os agentes fazem para si mesmos leem as entradas de decisão como não.
-- Um `{{#if decision:"..."}}` dentro do conteúdo da entrada é diferente. Ele corta o texto de uma entrada que já foi ativada.
+- A ativação por decisão vale só para turnos de chat. Durante a configuração da partida e quando os agentes fazem varreduras de lorebooks por conta própria, toda declaração de decisão conta como não.
+- Um `{{#if decision:"..."}}` dentro do conteúdo da entrada é diferente. Ele controla quais partes do texto são incluídas em uma entrada que já foi ativada.
 
 ### Deixe o modelo de decisão ver imagens
 
@@ -176,7 +176,7 @@ A gaveta expandida tem mais campos.
 | **No Vector** | Deixa a entrada fora da busca semântica. Veja [Busca semântica para lorebooks](semantic-search.md). |
 | **Recursion** (recursão) | Permite que o conteúdo desta entrada acione outras entradas. Desligado por padrão. Veja [Orçamento de tokens e recursão em lorebooks](token-budgets.md). |
 
-A seção **Context filters & matching sources** (filtros de contexto e fontes de correspondência) limita uma entrada a determinados personagens, tags de personagem ou tipos de geração. Ela também permite varrer campos extras do card, como a descrição do personagem, atrás das chaves da entrada. Em um chat em grupo no modo **Individual** (respostas individuais), cada resposta conta só o personagem que a escreve, então um filtro de personagem mantém a entrada fora das respostas dos outros personagens. Em uma resposta **Merged (Narrator)** (mesclado: narrador), todos os personagens do chat contam, então a entrada continua se qualquer personagem filtrado estiver no chat. Use isso para segredos que só um personagem conhece.
+A seção **Context filters & matching sources** (filtros de contexto e fontes de correspondência) limita uma entrada a determinados personagens, tags de personagem ou tipos de geração. Ela também permite varrer campos extras do card, como a descrição do personagem, atrás das chaves da entrada. Em um chat em grupo no modo **Individual** (respostas individuais), cada resposta conta só o personagem que a escreve, então um filtro de personagem mantém a entrada fora das respostas dos outros personagens. Em uma resposta **Merged (Narrator)** (mesclado: narrador), todos os personagens do chat contam, então a entrada continua se qualquer personagem filtrado estiver no chat. Use esse filtro para segredos que só um personagem conhece.
 
 ## Escolher as configurações de um fato
 
@@ -198,9 +198,9 @@ Hábitos que mantêm um lorebook enxuto:
 - Monte as ambientações grandes como uma árvore. Acrescente uma entrada central para um grupo, como uma para The Empire que lista os membros, ao lado de uma entrada para cada membro.
 - Deixe **Recursion** desligado nas entradas centrais. Caso contrário, citar o grupo puxa de uma vez a entrada completa de todos os membros para o prompt.
 
-Por exemplo, pense na regra de como um vilão pode ser morto, que a IA costuma esquecer. Torne a entrada **Selective** com **AND Any**, **Whole Words** ativado e **Order** 10. Use as chaves primárias `weakness`, `kill`, `destroy`, `stake` e as chaves secundárias `Vlad`, `the count`. As chaves secundárias a mantêm quieta quando a equipe mata um lobo. **Whole Words** impede que `stake` corresponda a "mistake". A ordem baixa evita que ela seja cortada em uma cena cheia.
+Por exemplo, pense na regra de como um vilão pode ser morto, que a IA costuma esquecer. Torne a entrada **Selective** com **AND Any**, **Whole Words** ativado e **Order** 10. Use as chaves primárias `weakness`, `kill`, `destroy`, `stake` e as chaves secundárias `Vlad`, `the count`. As chaves secundárias a mantêm quieta quando a equipe mata um lobo. **Whole Words** impede que `stake` corresponda a "mistake". O número baixo de **Order** evita que ela seja removida quando muitas entradas são ativadas.
 
-O lugar onde um lorebook fica decide quais chats o enxergam. Veja a [Visão geral dos lorebooks](overview.md) e [Vincular lorebooks a personagens e personas](linking-to-characters.md) para saber mais sobre lorebooks globais, vinculados e embutidos.
+A configuração de um lorebook (global, vinculado ou embutido) decide quais chats o usam. Veja a [Visão geral dos lorebooks](overview.md) e [Vincular lorebooks a personagens e personas](linking-to-characters.md) para saber mais.
 
 ## Macros no conteúdo da entrada
 
@@ -208,7 +208,7 @@ O lugar onde um lorebook fica decide quais chats o enxergam. Veja a [Visão gera
 
 - `{{char}}` e `{{user}}` dão os nomes, para uma entrada compartilhada soar bem em qualquer chat.
 - `{{roll:1d6}}` rola um dado. `{{setvar::mood::angry}}` guarda um valor para este chat, e `{{getvar::mood}}` o lê de volta.
-- `{{random::a::b::c}}` escolhe uma opção. Acrescente pesos, como em `{{random::common@3::rare@1}}`. Combine com uma **Probability** baixa para resumir uma tabela inteira de encontros em uma única entrada.
+- `{{random::a::b::c}}` escolhe uma opção. Acrescente pesos, como em `{{random::common@3::rare@1}}`. Combine com uma **Probability** baixa para colocar uma tabela inteira de encontros aleatórios em uma única entrada.
 - `{{include::Entry name}}` insere o texto de outra entrada do mesmo lorebook, mesmo de uma entrada desativada. Veja [Macro de inclusão de lorebook](../prompts/macros.md#lorebook-include-macro).
 - `{{// note}}` é um comentário. Ele é removido antes de a IA vê-lo, e antes das varreduras de recursão, então nunca aciona nada.
 
@@ -275,9 +275,9 @@ As pastas agrupam entradas dentro de um mesmo lorebook. Elas são independentes 
 - Arraste uma pasta para cima de outra para aninhá-la, ou para a faixa do topo para tirá-la do aninhamento.
 - Cada pasta tem um botão liga/desliga de ativação (dica "Folder enabled"). Quando ele está desligado, todas as entradas dentro dela param de ser ativadas.
 - **Clone folder** (clonar pasta) copia a pasta com todas as entradas e subpastas.
-- **Delete folder** (excluir pasta) remove só a pasta. O conteúdo dela sobe para o nível superior.
+- **Delete folder** (excluir pasta) remove só a pasta. O conteúdo dela é movido para o nível superior.
 
-As pastas só aparecem como grupos quando você ordena por **Prompt order** sem busca. Caso contrário, você vê uma lista simples e a nota **Folder view paused (clear search and sort by Order)** (visualização por pastas pausada: limpe a busca e ordene por Ordem).
+As pastas só aparecem como grupos quando você ordena por **Prompt order** sem busca. Caso contrário, você vê uma lista simples e a nota **Folder view paused (clear search and sort by Prompt order)** (visualização por pastas pausada: limpe a busca e ordene por Ordem).
 
 ## Solução de problemas
 
@@ -287,7 +287,7 @@ As pastas só aparecem como grupos quando você ordena por **Prompt order** sem 
 | Uma chave funcionava e parou. | Marinara varre só as últimas mensagens (**Scan Depth**, padrão 2). Aumente o **Scan Depth** (profundidade de varredura), acrescente **Sticky** ou torne a entrada **Constant**. |
 | Uma entrada é acionada nas cenas erradas. | Use **Whole Words**, chaves secundárias de **Selective** ou um filtro de personagem. |
 | A lore importante fica de fora. | Dê a ela um **Order** menor ou aumente o **Token Budget**. **Active Context** (contexto ativo), em **Chat Settings** (configurações do chat), mostra o que foi pulado e por quê. Veja [Orçamento de tokens e recursão em lorebooks](token-budgets.md). |
-| A IA ignora uma entrada. | Confira **Active Context** para confirmar que ela foi ativada. Um fato longe da última mensagem pesa menos que um fato colocado perto da última mensagem com **@ Depth**. |
+| A IA ignora uma entrada. | Confira **Active Context** para confirmar que ela foi ativada. Um fato colocado longe da última mensagem tem menos influência que um fato colocado perto dela com **@ Depth**. |
 
 ## Guias relacionados
 

@@ -1,6 +1,6 @@
 # Dépôts d'agents et extensions externes
 
-Marinara installe ses agents officiels depuis un catalogue de confiance. Ce guide couvre les autres sources : fichiers d'agents d'autres personnes, dépôts GitHub d'agents et d'ensembles de règles de Game Mode, et extensions tierces. Chacune est verrouillée tant que tu ne l'actives pas volontairement, car elle exécute des prompts ou du code que personne n'a vérifiés.
+Marinara installe ses agents officiels depuis un catalogue de confiance. Ce guide couvre les autres sources : fichiers d'agents d'autres personnes, dépôts GitHub d'agents et d'ensembles de règles de Game Mode, et extensions tierces. Toutes sont désactivées tant que tu ne les autorises pas, car elle exécute des prompts ou du code que personne n'a vérifiés.
 
 <a id="how-installed-agent-packages-are-kept"></a>
 
@@ -8,7 +8,7 @@ Marinara installe ses agents officiels depuis un catalogue de confiance. Ce guid
 
 Installe les agents officiels facultatifs dans l'application : **Agents → Agent Organizer**. Marinara choisit le catalogue [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) qui correspond à sa version majeure.
 
-- **Mises à jour :** Marinara te demande ton accord avant de télécharger une nouvelle version d'un package installé. **Pas maintenant** conserve la version actuelle et laisse **Mettre à jour** dans Agent Organizer. Une nouvelle installation n'a aucun package.
+- **Mises à jour :** Marinara te demande ton accord avant de télécharger une nouvelle version d'un package installé. **Pas maintenant** conserve la version actuelle et tu peux toujours cliquer sur **Mettre à jour** plus tard dans Agent Organizer. Une nouvelle installation n'a aucun package.
 - **Emplacement des packages :** `DATA_DIR/capability-packages`. Les volumes Docker, les dossiers de données personnalisés, les sauvegardes et les mises à jour ordinaires les conservent. Cela vaut sur ordinateur, Docker et Termux. iOS et les autres navigateurs utilisent les packages de leur serveur hôte.
 - **Espace disque :** Marinara garde la version actuelle et la version précédente de chaque package, et supprime les versions plus anciennes ainsi que les copies temporaires dans `DATA_DIR/capability-runtime-snapshots`. Les données des packages ne sont jamais supprimées.
 - **Hors ligne :** Les packages installés continuent de fonctionner dans leur version quand GitHub est inaccessible, qu'une mise à jour est refusée ou que la vérification échoue.
@@ -36,7 +36,7 @@ La synchronisation est manuelle. Marinara ne clone jamais les dépôts et ne les
 
 ### Ce qu'un dépôt peut contenir
 
-Un dépôt publie des agents, des ensembles de règles de Game Mode ou les deux. À la racine :
+Un dépôt peut contenir des agents, des ensembles de règles de Game Mode ou les deux. À la racine :
 
 - `agents.json` est un tableau au format des agents téléchargeables :
 
@@ -60,7 +60,7 @@ Les ensembles de règles importés portent le nom du propriétaire du dépôt, c
 
 ### Ce qu'une synchronisation change
 
-Lors de la synchronisation, les valeurs distantes des prompts, des réglages et des outils remplacent les valeurs gérées par le dépôt et affichées dans l'aperçu. Tes choix de compte et d'illustrations restent locaux. Si un agent disparaît du dépôt d'origine, il reste comme agent local ordinaire et perd seulement son lien au dépôt. Retirer une source fonctionne de la même façon, et ses ensembles de règles restent installés.
+Lors de la synchronisation, les valeurs distantes des prompts, des réglages et des outils remplacent les valeurs gérées par le dépôt et affichées dans l'aperçu. Tes choix de compte et d'illustrations restent locaux. Si un agent disparaît du dépôt d'origine, il reste comme agent local ordinaire et perd seulement son lien au dépôt. Retirer une source a le même effet sur ses agents, et ses ensembles de règles restent installés.
 
 ## Permettre à un agent de lire sa dernière sortie
 

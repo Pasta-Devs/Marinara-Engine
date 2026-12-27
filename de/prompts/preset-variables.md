@@ -45,7 +45,7 @@ Die anderen Schaltflächen:
 - **Save as default** (als Standard speichern) speichert deine Auswahl im Preset, sodass sie beim nächsten Mal schon eingetragen ist.
 - **Skip** (überspringen) schließt das Fenster, ohne zu speichern.
 
-**Confirm Choices** bleibt gesperrt, bis jede Variable mit Einfachauswahl einen Wert hat. Variablen vom Typ **Boolean toggle** und **Multi-select** blockieren die Schaltfläche nicht, auch wenn dort nichts gewählt ist. Wechselst du zu einem anderen Preset, verwirft Marinara deine Auswahl für das bisherige.
+**Auswahl bestätigen** bleibt deaktiviert, bis jede Variable mit Einfachauswahl einen Wert hat. Bei Variablen vom Typ **Ein/Aus-Schalter** und **Mehrfachauswahl** brauchst du keine Auswahl zu treffen. Wechselst du zu einem anderen Preset, verwirft Marinara deine Auswahl für das bisherige.
 
 ## Antworten nachträglich ändern
 
@@ -53,13 +53,13 @@ In **Chat Settings** (Chat-Einstellungen) zeigt der Abschnitt **Prompt Preset** 
 
 ## Namen, die keine Variablen sind
 
-Marinara löst zuerst eingebaute Makros wie `{{user}}` und `{{char}}` auf. Danach gleicht es jeden anderen Platzhalter `{{NAME}}` (Buchstaben, Ziffern und Unterstriche) mit deinen Preset-Variablen ab. Passt keine, probiert es die eigenen Variablen des Chats aus dem Abschnitt **Chat Variables** (Chat-Variablen) in **Chat Settings**. Haben beide denselben Namen, hat die Preset-Variable Vorrang. Kommt der Name in keiner der beiden vor, bleibt der Text genau so stehen, wie er eingegeben wurde, ohne Fehler. Siehe [Prompt-Makros](macros.md).
+Marinara löst zuerst eingebaute Makros wie `{{user}}` und `{{char}}` auf. Danach gleicht es jeden anderen Platzhalter `{{NAME}}` (Buchstaben, Ziffern und Unterstriche) mit deinen Preset-Variablen ab. Passt keine, probiert es die eigenen Variablen des Chats aus dem Abschnitt **Chat-Variablen** in **Chat-Einstellungen**. Haben beide denselben Namen, hat die Preset-Variable Vorrang. Kommt der Name in keiner der beiden vor, bleibt der Text genau so stehen, wie er eingegeben wurde, ohne Fehler. Siehe [Prompt-Makros](macros.md).
 
 ## Decision-Blöcke in Optionen
 
-Der Wert einer Option kann wie jeder andere Prompt-Text einen Decision-Block `{{#if decision:"..."}}` enthalten. Nur die Optionen, die im Chat ausgewählt sind, werden abgefragt, und sie zählen zu **Decision statements per turn** (Decision-Aussagen pro Zug). Bei einer Variable vom Typ **Random Pick** wird jede Option im Pool abgefragt, weil jede gezogen werden könnte. Siehe [Das Decision-Modell fragen](conditional-prompts.md#asking-the-decision-model).
+Der Wert einer Option kann wie jeder andere Prompt-Text einen Decision-Block `{{#if decision:"..."}}` enthalten. Marinara fragt das Decision-Modell nur nach Aussagen in den Optionen, die im Chat ausgewählt sind. Diese Aussagen zählen zu **Entscheidungsaussagen pro Zug**. Bei einer Variable vom Typ **Zufallsauswahl** fragt Marinara nach den Aussagen in jeder Option im Pool, weil jede gezogen werden könnte. Siehe [Das Decision-Modell fragen](conditional-prompts.md#asking-the-decision-model).
 
-Ein Wert, den eine Decision ändert, kann die Wiederverwendung des Prompt-Caches ab der Stelle verhindern, an der sein `{{name}}` steht. Siehe [Decision-Blöcke und Prompt-Caching](presets.md#decision-blocks-and-prompt-caching).
+Ändert eine Decision einen Wert, kann das Prompt-Caching den Prompt ab der Stelle seines `{{name}}` möglicherweise nicht mehr wiederverwenden. Siehe [Decision-Blöcke und Prompt-Caching](presets.md#decision-blocks-and-prompt-caching).
 
 ## Begrüßungen
 

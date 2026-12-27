@@ -18,7 +18,7 @@ Antes de empezar: necesitas un modelo de imagen. Configura uno primero si aún n
 
 La **Gallery** guarda las imágenes y los videos del chat. Es una sección de **Chat Settings** (Ajustes del chat). En una computadora puedes sacarla a su propia ventana (consulta [Abrir una sección en su propia ventana](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Su botón **Background** (Fondo) crea el fondo de la escena actual.
 
-En Roleplay, el botón **Background** aparece en cuanto el agente **Illustrator** está instalado. No necesitas añadirlo al chat ni activar los agentes. Igual que **Illustrate** (Ilustrar), se ejecuta una vez y no inicia ejecuciones automáticas.
+En Roleplay, el botón **Background** aparece en cuanto el agente **Illustrator** está instalado. No necesitas añadirlo al chat ni activar los agentes. Igual que **Illustrate** (Ilustrar), el botón **Fondo** ejecuta Illustrator una vez y no inicia ejecuciones automáticas.
 
 Para generar un fondo:
 
@@ -63,7 +63,7 @@ Debajo de los botones está la zona de arrastre **Upload Images** (Subir imágen
 Mueve el cursor sobre una imagen en la pestaña **Images**, o tócala en el teléfono, para ver sus acciones:
 
 - Abre la imagen a tamaño completo (**Open gallery image**).
-- **Pin to chat**: fija la imagen al chat como una imagen flotante. Arrástrala para moverla y usa el tirador de su esquina para cambiar su tamaño. Conserva su lugar y su tamaño cuando recargas la página en este navegador. El botón de candado junto al botón de descartar impide que se mueva o cambie de tamaño hasta que la desbloquees.
+- **Pin to chat**: fija la imagen al chat como una imagen flotante. Arrástrala para moverla y usa el tirador de su esquina para cambiar su tamaño. La imagen fijada conserva su posición y su tamaño cuando recargas la página en este navegador. El botón de candado junto al botón de descartar impide mover la imagen o cambiar su tamaño hasta que la desbloquees.
 - **Download image**: guarda la imagen en tu dispositivo.
 - **Animate illustration**: convierte esa imagen en un video de escena.
 - **Copy prompt**: copia el prompt (instrucciones enviadas a la IA) guardado de la imagen. Si la imagen no tiene un prompt guardado, esto muestra **No prompt saved** (Ningún prompt guardado) y queda desactivado.

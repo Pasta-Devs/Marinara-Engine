@@ -42,7 +42,7 @@ En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <
 
 ### Hacer flotar el panel Personas (computadora)
 
-Haz clic en **Float Personas** (Hacer flotar Personas) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Haz clic en **Float Personas** (Hacer flotar Personas) en la cabecera del panel, el botón de imagen en imagen, o arrastra con firmeza la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## El Persona Editor
 
@@ -119,14 +119,14 @@ Para eliminar, haz clic en **Delete** en una fila o en **Delete persona** en el 
 
 ## Mover una tarjeta entre Characters y Personas
 
-**Move to Characters**, en el menú **…** del Persona Editor, y **Move to Personas** (Mover a Personas), en el del Character Editor, archivan la misma tarjeta en la otra biblioteca. No se copia nada: la tarjeta conserva sus chats, su galería, sus versiones, sus lorebooks y su voz, y el editor sigue abierto en ella.
+**Move to Characters**, en el menú **…** del Persona Editor, y **Move to Personas** (Mover a Personas), en el del Character Editor, mueven la misma tarjeta en la otra biblioteca. No se copia nada. La tarjeta conserva sus chats, su galería, sus versiones, sus lorebooks y su voz, y el editor sigue abierto en ella.
 
 - Los cambios sin guardar se guardan primero. Si el guardado falla, la tarjeta se queda donde está.
-- Las carpetas pertenecen a una biblioteca, así que la tarjeta sale de sus carpetas.
-- Un mensaje ofrece **Undo** (Deshacer) durante unos segundos. Devuelve la tarjeta a las carpetas de las que salió.
+- Cada biblioteca tiene sus propias carpetas, así que la tarjeta se quita de las carpetas en las que estaba.
+- Un mensaje ofrece **Undo** (Deshacer) durante unos segundos. Devuelve la tarjeta a las carpetas en las que estaba antes.
 - Professor Mari sigue siendo un personaje.
-- En un chat donde interpretas la tarjeta, la sigues interpretando, ahora como tarjeta de su nueva biblioteca. Sus lorebooks, su atuendo y su historial de mensajes en ese chat se conservan.
-- Una partida de Game conserva a su jugador después de un traslado. Un nuevo jugador de Game sigue teniendo que venir de tus personas.
+- Si interpretas la tarjeta en un chat, la sigues interpretando después del traslado. Sus lorebooks, su atuendo y su historial de mensajes en ese chat se conservan.
+- Una partida existente conserva a su jugador después de un traslado. Para una partida nueva, solo puedes elegir un jugador de entre tus personas.
 
 Para conservar la tarjeta y crear una copia independiente en la otra biblioteca, usa **Add persona as character** o **Import character as persona** (Importar personaje como persona).
 

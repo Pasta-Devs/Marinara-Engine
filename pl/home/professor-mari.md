@@ -17,15 +17,15 @@ Wszystkie jej ustawienia są w **Settings → General → Search and Professor M
 <a id="float-her-beside-your-work-computer"></a>
 ### Pływające okno obok twojej pracy (komputer)
 
-Jej okno otwiera się na środku ekranu, nad przyciemnioną aplikacją. Żeby dalej korzystać z aplikacji, gdy asystentka jest otwarta, kliknij w jej nagłówku **Float Prof. Mari** (pływające okno Professor Mari), czyli przycisk obrazu w obrazie, albo pociągnij mocno za jej nagłówek, aż oderwie się jako okno pod wskaźnikiem myszy. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości.
+Jej okno otwiera się na środku ekranu, nad przyciemnioną aplikacją. Żeby dalej korzystać z aplikacji, gdy asystentka jest otwarta, kliknij w jej nagłówku **Otwórz Prof. Mari w pływającym oknie**, czyli przycisk obrazu w obrazie, albo zdecydowanie przeciągnij jej nagłówek, aż odłączy się do okna pod wskaźnikiem myszy. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości.
 
 - Pływające okno Professor Mari nie ma przyciemnionego tła, a kliknięcie poza nim go nie zamyka, więc możesz kopiować tekst z pola do jej czatu.
 - Przeciągnij jej nagłówek, żeby przesunąć okno. Przeciągnij krawędź albo róg, żeby zmienić jego rozmiar.
 - Upuść okno przy lewej albo prawej krawędzi ekranu, żeby zadokować je tam jak pasek boczny: aplikacja zrobi dla niego miejsce. Przeciągnij jego wewnętrzną krawędź, żeby zmienić szerokość. Upuść je przy górnej krawędzi, żeby wypełniło ekran pod górnym paskiem, aż do paska bocznego, gdy jest otwarty. Obrys pokazuje, gdzie okno wyląduje. Odciągnij je od krawędzi, żeby przywrócić poprzedni rozmiar.
-- Jej okno unosi się nad zadokowanymi panelami. Upuść je przy krawędzi, przy której zadokowany jest panel: Professor Mari zachowa krawędź, a panel przesunie się obok niej. Gdy jej okno unosi się nad tą krawędzią, panel lekko się wsuwa, żeby ją pokazać.
-- Gdy obok jest edytor, upuszczenie okna przy lewej krawędzi dokuje asystentkę jako towarzyszkę edytora. Pociągnij mocno za jej nagłówek, żeby z powrotem wyciągnąć ją do pływającego okna: najpierw stawia opór, a gdy puścisz zbyt wcześnie, wraca na miejsce. Oderwana przez przypadek? Przeciągnij ją z powrotem tam, gdzie zaczęło się ciągnięcie, i puść, a wróci tam, gdzie była.
+- Jej okno unosi się nad zadokowanymi panelami. Jeśli upuścisz je przy krawędzi, przy której zadokowany jest panel, Professor Mari zajmie tę krawędź, a panel przesunie się obok niej. Gdy trzymasz jej okno nad tą krawędzią, panel przesuwa się nieco do środka, żeby pokazać swoje przyszłe położenie.
+- Gdy obok jest edytor, upuszczenie okna przy lewej krawędzi dokuje asystentkę jako towarzyszkę edytora. Zdecydowanie przeciągnij jej nagłówek, żeby ponownie odłączyć ją do pływającego okna. Początkowo pozostaje zadokowana, a jeśli puścisz zbyt wcześnie, wraca na miejsce. Jeśli odłączysz ją przez przypadek, przeciągnij ją z powrotem do miejsca rozpoczęcia przeciągania i puść, a znów się zadokuje.
 - Asystentka otwiera się ponownie w pływającym oknie, w miejscu, w którym ją zostawiono.
-- Naciśnij <kbd>Esc</kbd> w jej oknie albo kliknij **X**, żeby ją zamknąć. Na komputerze składa się do swojego portretu i wraca w górę na górny pasek. Mari na środku ekranu zamyka się tak samo, po kliknięciu **X** albo obok niej. Kliknij **Dock Prof. Mari back** (powrót Professor Mari na środek ekranu; ten sam przycisk), żeby wrócić do okna na środku ekranu.
+- Naciśnij <kbd>Esc</kbd> w jej oknie albo kliknij **X**, żeby ją zamknąć. Na komputerze okno zmniejsza się do jej portretu i wraca na górny pasek. Mari na środku ekranu zamyka się tak samo, po kliknięciu **X** albo obok niej. Kliknij **Dock Prof. Mari back** (powrót Professor Mari na środek ekranu; ten sam przycisk), żeby wrócić do okna na środku ekranu.
 - Gdy otworzysz wyszukiwarkę Search klawiszami <kbd>Ctrl</kbd>+<kbd>J</kbd> w jej oknie albo przyciskiem **Back to Search** (powrót do wyszukiwarki), pojawi się zwykła wyszukiwarka Search na środku ekranu. Po powrocie do asystentki jej okno wraca tam, gdzie się unosiło.
 
 ## Tworzenie postaci z Mari
@@ -94,14 +94,14 @@ Karta ma jedną akcję: **Undo**. Przywraca ona poprzednią zapisaną wersję. D
 - **Undo until** (cofnięcie możliwe do) pojawia się tylko w ostatnich 24 godzinach. Kopia do cofnięcia zostaje maksymalnie przez 14 dni i przechowywanych jest tylko 50 najnowszych. Potem karta pokazuje **Undo closed** (cofnięcie niedostępne), a zmiana zostaje.
 - Krok na liście jej pracy zakończony **· not saved** był tylko podglądem. Nic się nie zmieniło.
 - Edycja, która niczego by nie zmieniła, nie jest zapisywana i nie dostaje karty.
-- Postacie i persony mają też historię wersji w swoich edytorach, która daje drugą drogę powrotu.
+- Postacie i persony mają też historię wersji w swoich edytorach, której też można użyć do przywrócenia wcześniejszej wersji.
 - Asystentka nie może edytować ani usuwać własnej karty postaci. Marinara przywraca ją przy każdym uruchomieniu.
 
 Karta należy do czatu, w którym asystentka wprowadziła zmianę. Usunięcie czatu zachowuje jego zmiany i usuwa jego karty.
 
 ### Zmiany, które czekają na ciebie
 
-Wstrzymana zmiana czeka, zamiast zostać zapisana. Pokazuje **Apply** (zastosowanie) i **Don't apply** (rezygnacja z zastosowania). Usunięcie pokazuje **Delete** (usunięcie) i **Put back** (przywrócenie). Zmiany są wstrzymywane w trybie Manual oraz przy plikach wrażliwych i zależnościach (zobacz [Wstrzymane zmiany plików i bibliotek](#held-changes-for-files-and-libraries)). Wyszukiwarka Search nie wyświetla jej zmian: otwórz asystentkę Professor Mari, żeby je zastosować albo cofnąć.
+Wstrzymana zmiana nie jest zapisywana, dopóki jej nie zatwierdzisz. Pokazuje **Apply** (zastosowanie) i **Don't apply** (rezygnacja z zastosowania). Usunięcie pokazuje **Delete** (usunięcie) i **Put back** (przywrócenie). Zmiany są wstrzymywane w trybie Manual oraz przy plikach wrażliwych i zależnościach (zobacz [Wstrzymane zmiany plików i bibliotek](#held-changes-for-files-and-libraries)). Wyszukiwarka Search nie wyświetla jej zmian: otwórz asystentkę Professor Mari, żeby je zastosować albo cofnąć.
 
 Kiedy asystentka tworzy albo aktualizuje postać, personę, lorebook lub preset, wynik może pokazywać przycisk **Open**, który otwiera ten element. Zaktualizowany wynik może też pokazywać **Review** (przejrzyj), dopóki czeka przegląd.
 
@@ -146,7 +146,7 @@ Powiązanie jest wysyłane jednorazowo, razem z wiadomością, w której je doda
 <a id="commands-with-"></a>
 ### Komendy z /
 
-Wpisz `/` na początku wiersza, żeby wyświetlić jej komendy. Pisz dalej, żeby filtrować, a potem naciśnij <kbd>Enter</kbd>. Lista pokazuje też twoje dokumenty Skill i wspomnienia. Wybranie pozycji wiąże ją, tak samo jak `@`.
+Wpisz `/` na początku wiersza albo po spacji, żeby wyświetlić jej komendy. Dzięki temu jedna wiadomość może zawierać kilka komend. Pisz dalej, żeby filtrować, a potem naciśnij <kbd>Enter</kbd>. Lista pokazuje też twoje dokumenty Skill i wspomnienia. Wybranie dokumentu Skill lub wspomnienia tworzy powiązanie, tak samo jak `@`.
 
 | Komenda | Co robi |
 | --- | --- |
@@ -173,7 +173,7 @@ Pole wiadomości zostaje otwarte, kiedy asystentka pracuje. Ty decydujesz, kiedy
 
 Na Macu zamiast <kbd>Ctrl</kbd> używaj <kbd>⌘</kbd>. Kiedy asystentka pracuje, puste pole wiadomości pokazuje tylko przycisk **Stop**, który anuluje bieżące zadanie. Kiedy zaczniesz pisać, **Stop** zmienia się w przycisk wysyłania. Kliknij go, żeby wybrać **Send now** albo **Send after her answer**, co przydaje się na telefonie.
 
-Send now służy tylko do samego tekstu. Wiadomość z plikami, powiązaniami `@` albo przekazanym polem trafia zamiast tego do kolejki. Podobnie wiadomość na inny temat albo wysłana po zmianie trybu uprawnień. Mówi o tym krótka informacja. Kliknij **X** przy wiadomości, żeby ją usunąć. W czacie może czekać do 20 wiadomości.
+Send now służy tylko do samego tekstu. Wiadomość trafia zamiast tego do kolejki, jeśli zawiera pliki, powiązania `@` lub pole przekazane z edytora, dotyczy innego tematu albo została wysłana po zmianie trybu uprawnień. Mówi o tym krótka informacja. Kliknij **X** przy wiadomości, żeby ją usunąć. W czacie może czekać do 20 wiadomości.
 
 Oczekujące wiadomości nie wysyłają się same w tych przypadkach:
 
@@ -199,7 +199,7 @@ Szybkie odpowiedzi są wyłączone, dopóki nie włączysz przełącznika **Quic
 
 - Odpowiedź ma do trzech zdań opartych na dokumentacji aplikacji Marinara Engine, wymienia strony, z których korzysta, i niczego nie zmienia. To samo pytanie przez pięć minut korzysta z zapisanej kopii.
 - Pod nią są przyciski **Copy** (kopiowanie), **Answer again** (ponowna odpowiedź) i **Continue with Prof. Mari** (kontynuacja z Professor Mari). Ostatni otwiera jej okno w nowym czacie nazwanym od twojego pytania.
-- **Wait after typing** (czas oczekiwania po wpisaniu) określa, jak długo wyszukiwarka Search czeka. **Answer with** (źródło odpowiedzi) wybiera, kto odpowiada: pobrany model, **Same as Prof. Mari** (to samo co Professor Mari) albo inne konto. Każda odpowiedź to jedno krótkie żądanie, więc płatne konto może generować koszty.
+- **Wait after typing** (czas oczekiwania po wpisaniu) określa, jak długo wyszukiwarka Search czeka po zakończeniu pisania. **Answer with** (źródło odpowiedzi) wybiera, kto odpowiada: pobrany model, **Same as Prof. Mari** (to samo co Professor Mari) albo inne konto. Każda odpowiedź to jedno krótkie żądanie, więc płatne konto może generować koszty.
 - Jeśli odpowiedź się nie uda, karta podaje przyczynę. **Choose a model** (wybór modelu) pojawia się tylko wtedy, gdy brakuje klucza albo modelu. Własny komunikat usługi znajduje się pod **Details** (szczegóły).
 
 ## Czytanie FAQ
@@ -269,12 +269,12 @@ Wbudowane umiejętności pojawiają się w sekcji **Always on** (zawsze włączo
 Wspomnienie to stała preferencja, którą asystentka zapamiętuje, na przykład to, jakich słów kluczowych chcesz używać we wpisach lorebooka. Poproś ją o to ("zapamiętaj, że jako słowa kluczowego wpisów zawsze używam imienia postaci") albo otwórz **Memories** w jej nagłówku, żeby tworzyć, edytować, włączać, wyłączać i usuwać wspomnienia lub wgrać plik tekstowy przyciskiem **Upload**.
 
 - Wspomnienie zapisane przez asystentkę jest na starcie wyłączone. Karta zmiany oferuje **Turn on** (włączenie). Asystentka zapisuje wspomnienie tylko wtedy, gdy ją o to poprosisz, nigdy dlatego, że kazała jej to zrobić przeczytana przez nią treść.
-- W każdej turze asystentka widzi tylko krótki spis twoich włączonych wspomnień, a pełną treść czyta, gdy któreś pasuje do sprawy. Wspomnienie **Persistent** (trwałe) ma przed sobą w każdej turze, więc takich wspomnień twórz niewiele i pisz je krótko.
+- W każdej turze asystentka widzi tylko krótki spis twoich włączonych wspomnień, a pełną treść czyta, gdy któreś pasuje do sprawy. Wspomnienie **Trwałe** jest dołączane w każdej turze, więc takich wspomnień twórz niewiele i pisz je krótko.
 - W razie konfliktu wspomnienia mają pierwszeństwo przed jej domyślnymi nawykami.
 
 ## Zaufanie i stan odzyskiwania
 
-Otwórz **Context** w jej nagłówku, żeby zobaczyć, co trafi do następnej wiadomości, co zostaje w tym czacie i jak asystentka działa: jaki ma model, jaki budżet kontekstu i czy jej powłoka działa w piaskownicy. Nagłówek pokazuje też oczekujące zatwierdzenia, dokumenty Skill i wspomnienia. **Context** nie daje dodatkowego dostępu.
+Otwórz **Context** w jej nagłówku, żeby zobaczyć, co jest wysyłane z następną wiadomością, co zostaje w tym czacie i jak asystentka jest skonfigurowana: jaki ma model, jaki budżet kontekstu i czy jej powłoka działa w piaskownicy. Nagłówek pokazuje też oczekujące zatwierdzenia, dokumenty Skill i wspomnienia. **Context** nie daje dodatkowego dostępu.
 
 Kiedy prośba się nie uda, czat zachowuje przyczynę i pokazuje **Retry** (ponów), jeśli prośbę da się wysłać ponownie. Najpierw usuń wskazany problem z kontem, piaskownicą albo dostępem. Jeśli twoje pytanie nie zostało zapisane, wraca do pola wiadomości razem z plikami. **Retry** i **Retry with another model** (ponów z innym modelem) wysyłają wtedy to, co jest w polu.
 
@@ -288,7 +288,7 @@ W ustawieniu **Runtime** (środowisko uruchomieniowe) możesz wybrać **Pi (expe
 
 **Read the handbook before the first write** (przeczytanie podręcznika przed pierwszym zapisem), również w sekcji **Runtime**, jest domyślnie włączone. Jej pierwsza zmiana w obszarze z wbudowaną umiejętnością jest odrzucana, dopóki asystentka nie przeczyta tej umiejętności. Pomaga to mniejszym modelom. Tylko ty możesz to wyłączyć.
 
-Ustawienie **Pozycja kontekstu tury**, pod sekcją **Silnik**, określa, gdzie asystentka czyta kontekst każdej tury: bieżący czas, dołączone czaty, odnośniki @ i swoje notatki z wcześniejszych tur. Domyślna opcja **Nad ostatnimi 2 wiadomościami** umieszcza go nad jej ostatnią odpowiedzią i twoją wiadomością, więc twoja prośba pojawia się po nim i asystentka rzadziej kontynuuje pokazaną jej historię. Opcja **Na końcu, po twojej wiadomości** sprawia, że czyta go na końcu. Każdy krok wstecz oznacza, że nieco mniejsza część czatu jest ponownie wykorzystywana z pamięci podręcznej promptów dostawcy. Jej instrukcje zawsze są pierwsze i nie zmieniają miejsca.
+Ustawienie **Pozycja kontekstu tury**, pod sekcją **Silnik**, określa, gdzie asystentka czyta kontekst każdej tury: bieżący czas, dołączone czaty, odnośniki @ i swoje notatki z wcześniejszych tur. Domyślna opcja **Nad ostatnimi 2 wiadomościami** umieszcza ten kontekst nad jej ostatnią odpowiedzią i twoją wiadomością. Twoja prośba pojawia się wtedy po nim, więc asystentka rzadziej kontynuuje historię z dołączonego czatu. Przy opcji **Na końcu, po twojej wiadomości** czyta kontekst na końcu. Im wyżej w prompcie znajduje się kontekst, tym mniejszą część czatu dostawca może ponownie wykorzystać z pamięci podręcznej promptów. Jej instrukcje zawsze są pierwsze i nie zmieniają miejsca.
 
 ### Do czego ma dostęp na twoim komputerze
 

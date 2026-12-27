@@ -37,7 +37,7 @@ SillyTavern 데이터를 Marinara Engine으로 가져옵니다. 파일을 하나
 
 ## SillyTavern 폴더 가져오기
 
-시작하기 전에 알아 둘 점이 있습니다. 마법사는 서버 컴퓨터에 있는 파일을 읽습니다. SillyTavern이 다른 컴퓨터에 있다면 먼저 SillyTavern을 설치한 폴더를 Marinara 컴퓨터로 복사하세요. Marinara 컴퓨터에서는 마법사가 바로 동작합니다. 다른 기기에서 쓰려면 관리자 시크릿을 설정하고 **Settings -> Advanced -> Admin Access**에 입력하세요. [Marinara 백업과 복원](backup-and-restore.md) 문서와 [서버 설정 참고 문서](../CONFIGURATION.md)의 "Privileged APIs (ADMIN_SECRET)" 섹션을 참고하세요.
+시작하기 전에 알아 둘 점이 있습니다. 마법사는 서버 컴퓨터에 있는 파일을 읽습니다. SillyTavern이 다른 컴퓨터에 있다면 먼저 SillyTavern을 설치한 폴더를 Marinara 컴퓨터로 복사하세요. Marinara 컴퓨터에서는 추가 설정 없이 마법사를 사용할 수 있습니다. 다른 기기에서 쓰려면 관리자 시크릿을 설정하고 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 입력하세요. [Marinara 백업과 복원](backup-and-restore.md) 문서와 [서버 설정 참고 문서](../CONFIGURATION.md)의 "Privileged APIs (ADMIN_SECRET)" 섹션을 참고하세요.
 
 1. **Settings → Data → SillyTavern Import**를 여세요.
 2. **Import from SillyTavern Folder**를 클릭하세요.
@@ -83,7 +83,7 @@ SillyTavern 데이터를 Marinara Engine으로 가져옵니다. 파일을 하나
 - 채팅의 **Author's Note**(작가 노트)는 깊이 설정과 함께 가져옵니다. SillyTavern에서 다른 빈도, 위치나 역할을 사용했더라도 Marinara는 매 답변마다 해당 깊이에 추가하며, 가져오기 결과에 이 사실을 알립니다. SillyTavern에서 꺼져 있던 노트는 꺼진 상태로 유지됩니다.
 - 채팅은 SillyTavern에서 사용한 페르소나에 연결됩니다. 고정한 페르소나가 있으면 그것을, 없으면 채팅 사용자와 이름이 같은 페르소나를 사용합니다. 페르소나를 같은 작업에서 함께 가져오거나, 먼저 그 이름의 페르소나를 만드세요. 일치하는 페르소나가 없으면 채팅에 페르소나가 지정되지 않으며, 가져오기 결과에 찾지 못한 페르소나의 이름이 표시됩니다.
 - 프리셋은 SillyTavern의 World Info 위치 두 곳을 유지합니다. **World Info (before)**와 **World Info (after)**가 각각 별도 섹션이 되므로, 캐릭터 뒤로 설정한 항목은 그대로 그 뒤에 놓입니다. 프리셋에서 둘 중 하나를 끄면 SillyTavern처럼 해당 항목을 제외합니다. World Info 위치가 하나뿐인 프리셋에는 두 종류를 모두 보내는 **World Info** 섹션 하나가 생깁니다. 이전 버전에서 가져온 프리셋에는 **World Info** 섹션이 하나만 있을 수 있습니다. 나누려면 다시 가져오거나, 섹션에서 원하는 위치에 **Lorebook Marker (Before)**와 **Lorebook Marker (After)**를 추가하고 기존 **World Info** 섹션을 제거하세요.
-- SillyTavern의 작가 노트 앞뒤에 놓인 World Info 항목은 작가 노트가 있는 깊이 4에 system으로 들어갑니다. 노트 뒤에 있던 항목은 앞에 있던 항목 바로 뒤에 들어갑니다. 예시 메시지 앞뒤에 놓인 항목은 캐릭터 정의 뒤로 들어갑니다. 가져오기 결과에 이동한 개수가 표시됩니다.
+- SillyTavern의 작가 노트 앞뒤에 놓인 World Info 항목은 작가 노트가 있는 깊이 4에 시스템 메시지로 삽입됩니다. 노트 뒤에 있던 항목은 앞에 있던 항목 바로 뒤에 들어갑니다. 예시 메시지 앞뒤에 놓인 항목은 캐릭터 정의 뒤로 들어갑니다. 가져오기 결과에 이동한 개수가 표시됩니다.
 - 프리셋은 온도, Top P, Top K, Min P, 빈도 및 존재 페널티, 추론 강도의 샘플러 설정을 가져옵니다. 이 값은 해당 프리셋을 쓰는 채팅의 시작값이며, 연결이나 채팅의 자체 값이 여전히 우선합니다. 최대 답변 길이와 컨텍스트 크기는 연결 설정을 유지합니다. Top A와 반복 페널티는 여기에서 설정할 수 없어 제외됩니다.
 
 ## 옮겨지지 않는 것

@@ -120,7 +120,7 @@ Zmiana modelu jest bezpieczna: Marinara nigdy nie miesza wektorów z dwóch mode
 
 ## Instalowanie wbudowanego modelu decyzyjnego
 
-**Built-in decision model** to wyspecjalizowany model decyzyjny, który Marinara pobiera i uruchamia na twoim komputerze obok modelu wbudowanego. Nic nie opuszcza twojego komputera. Zużywa pamięć dodatkowo, oprócz modelu czatu. W wyborze modelu do zainstalowania pomoże sekcja [Który wbudowany model decyzyjny wybrać](decision-models.md#which-built-in-decision-model).
+**Built-in decision model** to wyspecjalizowany model decyzyjny, który Marinara pobiera i uruchamia na twoim komputerze obok modelu wbudowanego. Nic nie opuszcza twojego komputera. Model decyzyjny potrzebuje dodatkowej pamięci poza tą, której używa model czatu. W wyborze modelu do zainstalowania pomoże sekcja [Który wbudowany model decyzyjny wybrać](decision-models.md#which-built-in-decision-model).
 
 1. Kliknij **Connections** na górnym pasku, a następnie kartę **Built-in**.
 2. Kliknij **Built-in model**, a następnie przewiń do **Built-in model (decisions)** (Wbudowany model (decyzje)). W instalacji Lite ta strona zawiera tylko model decyzyjny.
@@ -137,7 +137,7 @@ Aby zmienić model, wybierz inny z listy. Wcześniej pobrany model ma oznaczenie
 Pozostałe kontrolki na stronie:
 
 - **Turn off** (Wyłącz) zatrzymuje model i zachowuje jego pliki. **Turn on** (Włącz) uruchamia go ponownie.
-- **Runs on** wybiera kartę na komputerze z kilkoma kartami NVIDIA. Zmiana zatrzymuje model, który następnie uruchamia się na nowej karcie.
+- **Runs on** wybiera kartę na komputerze z kilkoma kartami NVIDIA. Gdy zmienisz kartę, model zatrzyma się, a następnie uruchomi ponownie na nowej karcie.
 - **Starts** (Uruchamia się) ma domyślną wartość **When an agent first needs it** (Gdy agent pierwszy raz go potrzebuje) lub **With Marinara** (Razem z Marinarą).
 - **Install from a repository** (Zainstaluj z repozytorium) przyjmuje model decyzyjny z serwisu Hugging Face w formacie `owner/model-name`: checkpoint Open-Jev, plik GGUF deklarujący się jako model decyzyjny lub pakiet Valen GGUF. Dodaj `:Q8_0` po nazwie, żeby wybrać jeden rozmiar GGUF. Kliknij **Check** (Sprawdź). Marinara odczytuje informacje zawarte w plikach i pokazuje rozmiar oraz licencje. Repozytorium, którego nie może zweryfikować, jest odrzucane z podaniem przyczyny. Następnie kliknij **Download and install this one** (Pobierz i zainstaluj ten).
 - **Remove files** usuwa model i jego środowisko uruchomieniowe.
@@ -177,7 +177,7 @@ Pierwsza odpowiedź modelu po uruchomieniu jest wolniejsza, więc podczas wczyty
 | Ustawienie | Domyślnie | Co robi |
 | --- | --- | --- |
 | **Native tool calls** | On | Pozwala modelowi używać narzędzi. Professor Mari i własni agenci wymagają, żeby było włączone. |
-| **At once** (Jednocześnie) | Automatycznie | Ile żądań model przetwarza jednocześnie. Każde przechowuje w pamięci własną kopię kontekstu. **Auto** (Automatycznie) wybiera 2, gdy jest miejsce na oba, a w przeciwnym razie 1, i pokazuje swój wybór, na przykład **Auto (2 now)** (Automatycznie (teraz 2)). Możesz też wybrać 1, 2, 3, 4, 6 lub 8. |
+| **At once** (Jednocześnie) | Automatycznie | Ile żądań model przetwarza jednocześnie. Każde żądanie przechowuje w pamięci własną kopię kontekstu. **Auto** (Automatycznie) wybiera 2, gdy jest miejsce na oba, a w przeciwnym razie 1, i pokazuje swój wybór, na przykład **Auto (2 now)** (Automatycznie (teraz 2)). Możesz też wybrać 1, 2, 3, 4, 6 lub 8. |
 | **Pooling type** | None | Jak model zamienia tekst na liczby na potrzeby wyszukiwania w lorebookach. Do embeddingów lorebooków wybierz **Mean**. |
 | **Physical batch size** | 512 | Ilość tekstu w jednej partii embeddingów lorebooka. Od 128 do 32768. Podnieś tę wartość, gdy długie wpisy się nie udają. Gemma często działa z 1024. |
 

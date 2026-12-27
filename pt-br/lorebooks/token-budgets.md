@@ -1,6 +1,6 @@
 # Orçamento de tokens e recursão em lorebooks
 
-Os orçamentos limitam quanto texto de lorebook chega à IA, para que os lorebooks não espremam o chat. Este guia cobre o **Token Budget** (orçamento de tokens) e o **Entry Limit** (limite de entradas) de cada lorebook e o **Lorebook Token Budget** do chat. Também mostra como Marinara corta as entradas e como funciona a varredura **Recursive** (recursiva).
+Os orçamentos limitam quanto texto de lorebook é enviado à IA, para que os lorebooks não ocupem o espaço de que o chat precisa. Este guia cobre o **Token Budget** (orçamento de tokens) e o **Entry Limit** (limite de entradas) de cada lorebook e o **Lorebook Token Budget** do chat. Também mostra como Marinara corta as entradas e como funciona a varredura **Recursive** (recursiva).
 
 Tokens são pedacinhos de texto que os modelos contam. A janela de contexto de um modelo é quanto texto ele consegue ler de uma vez, contado em tokens. O texto dos lorebooks divide essa janela com o resto do prompt.
 
@@ -64,7 +64,7 @@ Se entradas correspondentes foram puladas, um aviso no topo diz "N matching lore
 
 Uma entrada com texto vazio, ou com um texto que as macros transformam em nada, não aparece na lista. As macros dela continuam rodando; assim, um `{{setvar}}` nela ainda define a variável. Com os dois orçamentos em 0, só o limite do local pode listar entradas puladas.
 
-Se lorebooks grandes continuarem sendo pulados, **Active Context** sugere os agentes **Knowledge Retrieval** ou **Knowledge Router**. Veja [Fontes de conhecimento](../agents/knowledge-sources.md). Esses agentes costumam servir melhor para lorebooks grandes do que um limite maior.
+Se lorebooks grandes continuarem sendo pulados, **Active Context** sugere os agentes **Knowledge Retrieval** ou **Knowledge Router**. Veja [Fontes de conhecimento](../agents/knowledge-sources.md). Para lorebooks grandes, esses agentes costumam funcionar melhor do que um orçamento maior.
 
 ## Varredura recursiva
 
@@ -74,9 +74,9 @@ Normalmente Marinara procura as chaves só nas suas mensagens recentes. Com **Re
 2. Ative **Recursive**. Ele vem desativado por padrão.
 3. Defina **Max Depth** (profundidade máxima) se quiser mudar até onde vai o encadeamento.
 
-**Max Depth** é o número de passagens extras de varredura. O padrão é 3, e o valor vai de 1 a 10. Valores maiores encontram mais lore conectada e usam mais processamento.
+**Max Depth** é o número de passagens extras de varredura. O padrão é 3, e o valor vai de 1 a 10. Valores maiores encontram mais entradas relacionadas e usam mais tempo de processamento.
 
-Cada entrada também tem o próprio botão liga/desliga **Recursion** (recursão), desativado por padrão, que define se o conteúdo daquela entrada pode acionar outras entradas. Deixe-o desativado, a menos que a entrada deva se encadear. Veja [Entradas de lorebook: chaves, posição e momento de acionar](entries.md).
+Cada entrada também tem o próprio botão liga/desliga **Recursion** (recursão), desativado por padrão, que define se o conteúdo daquela entrada pode acionar outras entradas. Deixe-o desativado, a menos que a entrada deva acionar outras entradas. Veja [Entradas de lorebook: chaves, posição e momento de acionar](entries.md).
 
 A recursão não escapa dos orçamentos. As entradas encontradas em uma passagem recursiva contam no **Token Budget**, no **Entry Limit** e no **Lorebook Token Budget** do chat.
 

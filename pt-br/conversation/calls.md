@@ -1,6 +1,6 @@
 # Chamadas de áudio e vídeo no Conversation
 
-Uma chamada é uma tela ao vivo, como em um aplicativo de bate-papo por voz, em que você fala com um ou mais personagens pelo microfone ou digitando. Ela fica sobre o chat normal de Conversation enquanto está em andamento. As chamadas existem só no Conversation Mode.
+Uma chamada é uma tela ao vivo, como em um aplicativo de bate-papo por voz, em que você fala com um ou mais personagens pelo microfone ou digitando. A tela da chamada aparece sobre o chat normal de Conversation enquanto a chamada está ativa. As chamadas existem só no Conversation Mode.
 
 Calls é um pacote opcional. Instale **Calls** em **Agents → Agent Organizer**. Se o catálogo pedir para reiniciar, pare o Marinara e inicie-o de novo do jeito que você costuma iniciá-lo (veja [Instalação](../INSTALLATION.md)).
 
@@ -44,7 +44,7 @@ O Text to Speech decide quais personagens podem falar e com qual voz. Leia [Conf
 4. Em **Who speaks** (quem fala), escolha **Shared voice** (voz compartilhada) ou atribua vozes a personagens e personas em **Character and persona voices** (vozes de personagens e personas). Vozes individuais facilitam acompanhar chamadas em grupo.
 5. Clique em **Preview** (ouvir) para confirmar que você ouve áudio.
 
-Se um personagem não tem uma voz que o Marinara consiga resolver, esse personagem fica só em texto na chamada.
+Se Marinara não encontrar uma voz para um personagem, esse personagem responde só em texto durante a chamada.
 
 ### Escolha um Audio input mode
 
@@ -121,7 +121,7 @@ Mais duas chaves aparecem em **Character video presence** quando ela está ativa
 - **Automatic video clips generation** (desativada por padrão) cria só **Idle** e **Talking** para um participante que precisa deles. Os clipes de reação e os personalizados nunca são criados automaticamente.
 - **Custom clips** (desativada por padrão) deixa um personagem pedir raramente um clipe avulso em uma chamada ao vivo e reproduzir um clipe personalizado já pronto. Ela serve para pedidos especiais, não para todo humor.
 
-Desativar **Character video presence** também desativa as duas. Os clipes aqui são loops de presença reutilizáveis, não os **Videos** da Gallery, que guardam vídeos de cena.
+Desativar **Character video presence** também desativa as duas. Esses clipes são vídeos reutilizáveis do personagem, reproduzidos em loop. Eles são separados dos **Videos** da Gallery, que contêm vídeos de cena.
 
 ## Configuração de speech-to-text (avançado)
 

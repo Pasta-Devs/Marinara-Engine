@@ -31,7 +31,7 @@ Ouvre **Chat Settings** (réglages du chat) et repère la section **Characters**
 | Réordonner | Fais glisser la poignée (**Drag to reorder**, glisser pour réordonner). Avec l'ordre **Sequential** (séquentiel), les personnages répondent dans cet ordre. |
 | Mettre en pause un moment | Clique sur l'œil (**Disable in chat**, désactiver dans le chat). Clique à nouveau pour le réactiver (**Enable in chat**, activer dans le chat). |
 
-Un personnage désactivé reste dans la liste, mais il est écarté de toutes les réponses. Sa fiche de personnage n'est pas envoyée au modèle et il ne peut pas être choisi pour parler. Si tu désactives tous les personnages, Marinara les considère tous comme actifs pour qu'une réponse ne soit jamais vide. Ce choix est enregistré chat par chat et ne change rien ailleurs. Dans un groupe Roleplay en mode Merged, [Automate active characters](#automate-active-characters-merged-only) peut le régler à ta place.
+Un personnage désactivé reste dans la liste, mais il est écarté de toutes les réponses. Sa fiche de personnage n'est pas envoyée au modèle et il ne peut pas être choisi pour parler. Si tu désactives tous les personnages, Marinara les considère tous comme actifs pour qu'une réponse ne soit jamais vide. Ce réglage est enregistré pour chaque chat et n'affecte pas les autres chats. Dans un groupe Roleplay en mode Merged, [Automate active characters](#automate-active-characters-merged-only) peut le régler à ta place.
 
 <a id="choose-who-speaks"></a>
 
@@ -73,7 +73,7 @@ En Roleplay, en mode **Individual** avec l'ordre **Smart** ou **Manual** (manuel
 
 ### Déclencher une réponse à la main
 
-Utilise le sélecteur **Trigger Response** pour choisir un intervenant. C'est un bouton à côté de **Send** (envoyer), avec l'étiquette **Trigger character response** (déclencher la réponse d'un personnage), sur ordinateur comme sur téléphone. Pour nommer un intervenant par écrit, tape `@` suivi du nom du personnage. Une liste d'autocomplétion apparaît.
+Utilise le sélecteur **Trigger Response** pour choisir un intervenant. C'est un bouton à côté de **Send** (envoyer), avec l'étiquette **Trigger character response** (déclencher la réponse d'un personnage), sur ordinateur comme sur téléphone. Pour nommer un intervenant dans ton message, tape `@` suivi du nom du personnage. Une liste d'autocomplétion apparaît.
 
 <a id="more-individual-settings"></a>
 
@@ -81,7 +81,7 @@ Utilise le sélecteur **Trigger Response** pour choisir un intervenant. C'est un
 
 - **Add Turn To Prompt** (ajouter le tour au prompt) est activé par défaut. Il ajoute une courte instruction qui indique quel personnage doit répondre.
 - **Name Prefix History** (préfixer l'historique par les noms ; Roleplay uniquement) est désactivé par défaut. Il change la façon dont les messages passés sont étiquetés avec le nom de leur auteur. Laisse-le désactivé, sauf si un personnage confond sans arrêt qui a dit quoi.
-- **Others' Public Faces** (images publiques des autres) est réservé à Roleplay et désactivé par défaut. Chaque personnage reçoit seulement sa propre fiche, donc il ne connaît les autres que par le chat. Active ce réglage pour ajouter le texte **Public Face** des autres personnages actifs à chaque tour d'un personnage. Il décrit ce que chacun dans la scène pourrait savoir d'eux, sans leurs secrets. Les personnages inactifs ou dont le champ Public Face est vide sont exclus. Ces images publiques se placent juste après le premier message système, sauf si ton preset contient un marqueur **Others' Public Faces**, qui les place là où il se trouve. Pour remplir ce champ, voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). Pour le marqueur, voir [Éditeur de presets et gestionnaire de prompts](../prompts/presets.md).
+- **Profils publics des autres** est réservé à Roleplay et désactivé par défaut. Chaque personnage reçoit seulement sa propre fiche, donc il ne connaît les autres que par ce qui se passe dans le chat. Active ce réglage pour ajouter le texte **Public Face** des autres personnages actifs à chaque tour d'un personnage. Il décrit ce que chacun dans la scène pourrait savoir d'eux, sans leurs secrets. Les personnages inactifs ou dont le champ Public Face est vide sont exclus. Marinara ajoute ces textes juste après le premier message système. Si ton preset contient un marqueur **Profils publics des autres**, ils sont ajoutés à l'emplacement du marqueur. Pour remplir ce champ, voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). Pour le marqueur, voir [Éditeur de presets et gestionnaire de prompts](../prompts/presets.md).
 
 En Roleplay, en mode Individual, le tour de chaque personnage n'envoie que sa propre fiche de personnage, avec son Example Dialogue, son Depth Prompt et ses Post-History Instructions. Les entrées de lorebook qui s'appliquent à ce personnage, les Author's Notes et les sections du preset restent entières, même quand elles décrivent un autre personnage : sers-t'en pour ce que tous les personnages doivent savoir. Pour donner aux personnages la fiche d'un autre membre, place la macro d'identifiant de fiche de ce membre dans une section du preset. Il faut pour cela un chat avec un preset de prompt. Voir [Faire référence à une autre fiche par son identifiant](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -89,7 +89,7 @@ En Conversation, en mode Individual, chaque tour laisse aussi de côté le texte
 
 ### Scenario Override (Roleplay)
 
-**Scenario Override** (remplacement du scénario) donne un scénario commun à tout le groupe. Le texte du champ remplace dans le prompt le scénario propre à chaque personnage. Un champ vide laisse chaque scénario tel quel. Il n'y a pas d'interrupteur. Pour éditer dans une fenêtre plus grande, clique sur l'icône d'agrandissement (**Expand editor**, agrandir l'éditeur) : l'éditeur qui s'ouvre s'intitule **Group Scenario Override**. Ce texte reste attaché à un seul chat et n'est pas repris dans les profils de réglages.
+**Scenario Override** (remplacement du scénario) donne un scénario commun à tout le groupe. Le texte du champ remplace dans le prompt le scénario propre à chaque personnage. Un champ vide laisse chaque scénario tel quel. Il n'y a pas d'interrupteur. Pour éditer dans une fenêtre plus grande, clique sur l'icône d'agrandissement (**Expand editor**, agrandir l'éditeur) : l'éditeur qui s'ouvre s'intitule **Group Scenario Override**. Ce texte s'applique uniquement à ce chat et n'est pas enregistré dans les profils de réglages.
 
 ### Character Exchanges (Conversation)
 
@@ -125,17 +125,17 @@ En mode Merged, la fiche de chaque personnage actif figure dans le prompt à cha
 | --- | --- |
 | **Off** | Tu choisis qui est actif avec les icônes d'œil. |
 | **Decision model** | Avant chaque réponse, ton [Decision model](../connections/decision-models.md) répond à une question oui/non par personnage : ce personnage est-il dans la scène que la réponse prolonge, ou y entre-t-il ? Un personnage qui est seulement mentionné ou évoqué reste désactivé. |
-| **Character Tracker** | Les personnages présents selon [Character Tracker](../agents/built-in-agents.md#character-tracker) dans la dernière réponse déterminent qui est actif. Cela ne demande aucun appel de modèle supplémentaire, mais il a un tour de retard : un personnage qui entre maintenant est activé pour la réponse suivante. |
+| **Character Tracker** | Les personnages présents selon [Character Tracker](../agents/built-in-agents.md#character-tracker) dans la dernière réponse déterminent qui est actif. Cela ne demande aucun appel de modèle supplémentaire, mais il a un tour de retard : un personnage qui entre dans la scène maintenant est activé pour la réponse suivante. |
 
 Une indication sous le réglage te signale ce qui manque : aucun Decision model choisi, Character Tracker désactivé dans ce chat, ou un tracker exécuté manuellement, qui ne change la liste qu'après que tu l'as lancé.
 
-- **Épingles.** Tant que l'automatisation est active, chaque ligne de personnage affiche une épingle à gauche de son œil. Clique dessus pour épingler le personnage tel qu'il est maintenant, activé ou désactivé : l'automatisation le laisse alors tranquille. Basculer un œil à la main épingle aussi ce personnage. Clique de nouveau sur une épingle pour la retirer. Passer l'automatisation sur **Off** retire toutes les épingles.
+- **Épingles.** Tant que l'automatisation est active, chaque ligne de personnage affiche une épingle à gauche de son œil. Clique dessus pour épingler le personnage dans son état actuel, activé ou désactivé, pour que l'automatisation ne le modifie pas. Basculer un œil à la main épingle aussi ce personnage. Clique de nouveau sur une épingle pour la retirer. Passer l'automatisation sur **Off** retire toutes les épingles.
 - **Le narrateur reste actif.** Le Narrator (narrateur) désigné n'est jamais désactivé.
-- **Sans réponse, la liste reste.** En mode **Decision model**, si le modèle ne donne aucune réponse, la dernière scène de Character Tracker est utilisée quand il y en a une. Cela couvre aussi un modèle qui raisonne d'abord, sauf si **Also gate agents that run before the reply** (évaluer aussi les agents exécutés avant la réponse) est activé, ainsi qu'un casting trop grand pour l'entrée du Decision model. Si aucun des deux ne répond, la liste reste telle quelle.
-- **Aucun personnage actif : résultat ignoré.** Un résultat qui désactiverait tout le monde n'est pas appliqué.
-- **Un agent Character Activity prime.** Un chat avec un agent personnalisé qui utilise le type de résultat **Character Activity** laisse cet agent aux commandes.
+- **La liste reste inchangée en l'absence de réponse.** En mode **Decision model**, si le modèle ne donne aucune réponse, la dernière scène de Character Tracker est utilisée quand il y en a une. Cela couvre aussi un modèle qui raisonne d'abord, sauf si **Also gate agents that run before the reply** (évaluer aussi les agents exécutés avant la réponse) est activé, ainsi qu'un casting trop grand pour l'entrée du Decision model. Si aucun des deux ne répond, la liste reste telle quelle.
+- **Au moins un personnage reste actif.** Un résultat qui désactiverait tout le monde est ignoré.
+- **Un agent Character Activity est prioritaire.** Si le chat a un agent personnalisé avec le type de résultat **Character Activity**, cet agent détermine qui est actif.
 
-Character Tracker écrit son propre nom pour chaque personnage. Marinara le relie à une fiche d'abord par l'identifiant de la fiche, puis par le nom, puis par les **Other names** (autres noms) de la section **Basics** (informations de base) de la fiche. Une liste du tracker qui ne nomme aucun des personnages du chat conserve la liste actuelle. L'automatisation s'exécute avant chaque réponse, chaque swipe et chaque régénération, et ignore **Continue** (continuer) et l'impersonation. Le réglage est enregistré dans les profils de réglages. Les épingles restent attachées à ce seul chat.
+Character Tracker écrit son propre nom pour chaque personnage. Marinara le relie à une fiche d'abord par l'identifiant de la fiche, puis par le nom, puis par les **Other names** (autres noms) de la section **Basics** (informations de base) de la fiche. Si le tracker ne nomme aucun des personnages du chat, la liste actuelle est conservée. L'automatisation s'exécute avant chaque réponse, chaque swipe et chaque régénération, et ignore **Continue** (continuer) et l'impersonation. Le réglage est enregistré dans les profils de réglages. Les épingles s'appliquent uniquement au chat actuel.
 
 ## Guides associés
 

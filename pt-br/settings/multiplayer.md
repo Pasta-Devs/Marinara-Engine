@@ -1,6 +1,6 @@
 # Multiplayer
 
-Compartilhe uma nova sessão de Conversation, Roleplay ou Game Mode com amigos. Cada um executa o próprio Marinara. Só o anfitrião precisa de uma conta de IA para as respostas. Um chat existente pode fornecer a configuração, mas as mensagens, notas e memórias dele continuam privadas.
+Compartilhe uma nova sessão de Conversation, Roleplay ou Game Mode com amigos. Cada um executa o próprio Marinara. Só o anfitrião precisa de uma conta de IA para as respostas. Você pode usar um chat existente para a configuração, mas as mensagens, notas e memórias dele continuam privadas.
 
 > **Aviso:** Jogue apenas com pessoas em quem você confia. O anfitrião pode ver o seu endereço de rede, guardar o que você compartilha e enviar esse conteúdo aos serviços de IA dele. Nunca compartilhe dados de login, chaves de API ou informações pessoais, nem instale um arquivo, extensão ou cliente de um anfitrião.
 
@@ -73,7 +73,7 @@ O Game Master resolve a rodada quando todos estão prontos. Novos jogadores e mu
 
 O anfitrião controla as respostas automáticas, **Pause session** (pausar a sessão) e **Resume session** (retomar a sessão). O limite padrão é de 100 turnos de geração por sessão de hospedagem. Um turno de grupo ou a preparação do jogo pode fazer várias chamadas ao modelo.
 
-Se uma rodada parar no meio, ela espera pelo anfitrião. **Try the round again** (tentar a rodada de novo) reutiliza as ações enviadas quando o Game Master ainda não respondeu. Caso contrário, **Resume session** inicia a próxima rodada.
+Se uma rodada parar no meio, o jogo espera pelo anfitrião. **Try the round again** (tentar a rodada de novo) reutiliza as ações enviadas quando o Game Master ainda não respondeu. Caso contrário, **Resume session** inicia a próxima rodada.
 
 Escolha **Leave** (sair) para desconectar como convidado ou **Stop hosting** (parar de hospedar) para encerrar a sala para todos. Desligar o multiplayer ou reiniciar o Engine encerra a conexão ativa dele. Marinara nunca se reconecta automaticamente depois de reiniciar.
 
@@ -86,7 +86,7 @@ Como convidado, você pode fazer mudanças entre turnos enquanto a equipe decide
 - Em **Character sheet**, mude a descrição, classe, habilidades, pontos fortes ou fraquezas. Selecione **Save sheet** (salvar a ficha). Isso muda o personagem neste jogo.
 - Em **Character progression** (progressão do personagem), selecione um campo e um valor, depois selecione **Apply change** (aplicar alteração). As opções dependem do conjunto de regras e do nível do personagem.
 - Em **Your bag**, escolha um item. Você pode renomeá-lo ou dividir uma pilha. Para compartilhar um item simples, defina **Quantity** (quantidade), escolha um jogador e selecione **Give** (dar). Para dar equipamento, tire-o e desvincule-o primeiro. Escolha um jogador e selecione **Offer** (oferecer).
-- Quando alguém oferecer equipamento a você, selecione **Accept gear** (aceitar equipamento) ou **Decline** (recusar). Um item pode parecer inofensivo e ainda causar dano quando você o recebe. A oferta expira quando um dos dois envia uma ação ou passa.
+- Quando alguém oferecer equipamento a você, selecione **Accept gear** (aceitar equipamento) ou **Decline** (recusar). Um item que parece inofensivo ainda pode causar dano quando você o aceita. A oferta expira quando um dos dois envia uma ação ou passa.
 - As regras do jogo decidem quais itens você pode equipar, vincular ou ativar. Essas mudanças deixam o turno em aberto.
 - **Use and submit turn** (usar e enviar o turno) gasta o item ou uma carga imediatamente e informa ao Game Master o que aconteceu. Você não pode editar essa jogada depois. Para descrever uma jogada primeiro, escolha o item em **Game status**.
 
@@ -111,7 +111,7 @@ O arquivo original fica no seu dispositivo. O Engine do anfitrião mantém uma p
 
 ## O que funciona em uma sala compartilhada
 
-Tudo roda no Engine do anfitrião. Um convidado nunca executa um comando ou código no próprio Engine para a sala, e um comando que a sala não permite é explicado na caixa de mensagem em vez de ser executado.
+Tudo roda no Engine do anfitrião. Um convidado nunca executa um comando ou código no próprio Engine para a sala, e, se a sala não permitir um comando, ele não é executado e a caixa de mensagem explica o motivo.
 
 | Recurso | Em uma sala compartilhada |
 | --- | --- |
@@ -122,7 +122,7 @@ Tudo roda no Engine do anfitrião. Um convidado nunca executa um comando ou cód
 | Chats em grupo | O anfitrião escolhe os personagens de IA. `{{user}}` significa a persona do anfitrião, não o último convidado que falou. |
 | Agendamentos de Conversation | Só o anfitrião os executa. Eles pausam quando nenhum jogador é visto por 45 segundos e nunca rodam no Game Mode. |
 | Memórias, mudanças de agendamento, reações | Ficam no chat desta sala. Nunca mudam as memórias de um personagem em outros chats. |
-| Notas e sussurros de Roleplay | Notas privadas continuam privadas. Um sussurro aparece só para o jogador a quem se destina, mas o anfitrião ainda o armazena. Os agentes nunca leem sussurros. |
+| Notas e sussurros de Roleplay | Notas privadas continuam privadas. Um sussurro aparece só para o jogador a quem se destina, mas o anfitrião ainda armazena o sussurro. Os agentes nunca leem sussurros. |
 | Cenas entre chats e lembretes do navegador | Não disponíveis. Descreva uma cena no chat ou use os agendamentos de Conversation. |
 | Lorebooks | Só os livros que o anfitrião anexou à sala. Lorebooks globais e memórias de outros chats ficam de fora. |
 | Trackers, resumos e estado do Game | Os jogadores veem apenas as partes públicas. Raciocínio oculto, prompts de depuração e notas privadas do Game Master ficam com o anfitrião. |

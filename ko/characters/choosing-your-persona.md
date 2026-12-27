@@ -30,7 +30,7 @@
 
 작동하지 않는 경우: 이미 만든 페르소나만 고를 수 있습니다. 먼저 페르소나를 만들거나, 선택 창의 **Create your persona**(내 페르소나 만들기)를 사용하세요([Player Setup](interactive-onboarding.md) 참고).
 
-Game Mode에서는 이 섹션이 게임 속 파티로 표현되지만, 라벨은 그대로 **Persona**입니다.
+Game Mode에서는 이 섹션이 게임 속 파티를 설명하지만, 라벨은 그대로 **Persona**입니다.
 
 <a id="color-your-name-in-messages"></a>
 

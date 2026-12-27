@@ -108,7 +108,7 @@ Podczas generowania harmonogramów kilku postaci naraz przyciskiem **Generate** 
 1. **Schedule AI** najpierw ustala, co każda połączona grupa robi razem, na przykład trening drużyny lub kolację, o jednej godzinie dla wszystkich. W tym czasie **Character Schedule Manager** pokazuje w wierszach **Planning shared time** (planowanie wspólnego czasu).
 2. Następnie układa tydzień każdej postaci wokół tych planów. Najpierw układa harmonogramy postaci, do których dopasowują się inne. Potem układa harmonogramy tych, które się dopasowują, na podstawie nowych planów.
 
-Plany, w których uczestniczy dany harmonogram, są w edytorze w sekcji **Shared time**, po **Planned with the group** (zaplanowane z grupą). Nie można ich edytować. Aby je zmienić, wygeneruj harmonogramy grupy ponownie.
+Wspólne plany zapisane w harmonogramie są wymienione w jego edytorze w sekcji **Shared time**, po **Planned with the group** (zaplanowane z grupą). Nie można ich edytować. Aby je zmienić, wygeneruj harmonogramy grupy ponownie.
 
 Karta **Weekly schedule** w **Character Editor** (sekcja **Conversation**) podsumowuje harmonogram, a pod podsumowaniem po **Shared time with** (wspólny czas z) wymienia połączone postacie. Wymieniają je też wiersze pod **Edit schedules** w **Chat Settings** i w **Character Schedule Manager**.
 
@@ -120,7 +120,7 @@ Harmonogram zapamiętuje połączone harmonogramy, na których się opiera. Jeś
 - wiersz tekstu przy tej postaci w sekcji **Shared time** edytora,
 - wiersz tekstu na karcie **Weekly schedule** w **Character Editor**.
 
-Nowe połączenie dodane po ułożeniu harmonogramu ani połączona postać bez harmonogramu nie oznaczają harmonogramu jako nieaktualnego.
+Dodanie połączenia po ułożeniu harmonogramu lub połączenie z postacią bez harmonogramu nie oznacza niczego jako nieaktualnego.
 
 #### Ułóż ponownie połączone harmonogramy
 
@@ -210,14 +210,14 @@ Gdy **Schedule Updates** jest włączone w **Chat Settings → Agents → Comman
 | Reguła | Szczegóły |
 | --- | --- |
 | Pierwsze odezwanie | Postać czeka, aż będziesz milczeć przez czas z ustawienia **Wait before checking in** (domyślnie 120 minut). |
-| Reakcja | Twoja reakcja bez nowej wiadomości otwiera krótsze oczekiwanie. |
+| Reakcja | Jeśli dodasz reakcję bez wysyłania nowej wiadomości, czas oczekiwania na odezwanie postaci jest krótszy. |
 | Status **Offline** | Brak odezwań. |
 | Status **Busy** | Oczekiwanie jest trzy razy dłuższe. |
 | Kolejne odezwania | Do dwóch więcej, gdy nadal milczysz, czyli trzy w sumie. Pierwsze kolejne przychodzi po dwukrotności czasu oczekiwania, drugie po czterokrotności. |
 | Twoja odpowiedź | Licznik się zeruje. |
 | Kilka postaci gotowych | Pierwsza idzie ta z największą gadatliwością i najlepszym momentem. Postać ze statusem **Online** ma wyższą pozycję. |
 
-W czacie grupowym, w którym każda postać odpowiada osobną wiadomością (zobacz [Czaty grupowe w trybach Conversation i Roleplay](../chats/group-chats.md)), postacie dzielą jeden dzienny limit i jedno tempo. Gdy którakolwiek postać się odezwie, następne odezwanie dowolnej z nich czeka tak jak kolejne odezwanie. Wysłać je może każda postać, której własny czas oczekiwania minął, a pierwsza idzie ta, która danego dnia odezwała się najmniej razy. Po długiej nieobecności odzywa się tylko jedna postać.
+W czacie grupowym, w którym każda postać odpowiada osobną wiadomością (zobacz [Czaty grupowe w trybach Conversation i Roleplay](../chats/group-chats.md)), postacie dzielą jeden dzienny limit i wspólny czas oczekiwania na odezwanie. Gdy którakolwiek postać się odezwie, następne odezwanie dowolnej z nich czeka tak jak kolejne odezwanie. Wysłać je może każda postać, której własny czas oczekiwania minął, a pierwsza odzywa się ta, która danego dnia odezwała się najmniej razy. Po długiej nieobecności odzywa się tylko jedna postać.
 
 <a id="let-group-characters-talk-to-each-other"></a>
 
@@ -226,8 +226,8 @@ W czacie grupowym, w którym każda postać odpowiada osobną wiadomością (zob
 Włącz **Wymiany między postaciami** w **Chat Settings → Autonomous Messaging** (ustawienia czatu, wiadomości autonomiczne), żeby postacie rozmawiały ze sobą, a nie tylko z tobą. Opcja jest domyślnie wyłączona i pojawia się tylko w czacie grupowym. Działa zarówno z harmonogramami postaci, jak i bez nich.
 
 - **Po twojej wiadomości.** W czacie **Indywidualnie**, gdy postacie odpowiedzą tobie, inna postać po krótkiej przerwie odpowiada ostatniej z nich. Im bardziej gadatliwa postać, tym większa szansa, że to ona odpowie. Mogą nastąpić jeszcze maksymalnie dwie odpowiedzi, każda zależna od gadatliwości odpowiadającej postaci. Wysłanie nowej wiadomości lub naciśnięcie **Stop** kończy wymianę. Działa to niezależnie od tego, czy **Autonomous Messages** jest włączone, tylko w otwartym czacie, i nie wlicza się do dziennego limitu wiadomości. W czacie **Wspólnie** postacie już rozmawiają ze sobą w obrębie jednej odpowiedzi.
-- **Z własnej inicjatywy.** Tylko gdy włączone jest także **Autonomous Messages**. Gdy cisza w czacie trwa przez czas oczekiwania danej postaci na odezwanie, może ona zacząć rozmowę z pozostałymi. Bardziej gadatliwe postacie zaczynają częściej. Postać, która jest offline, zajęta, wstrzymana w grupie albo w scenie, nie bierze udziału. Postacie zaczynają dopiero wtedy, gdy przynajmniej raz napiszesz coś w czacie.
-- **Jak to brzmi.** W czacie **Wspólnie** postać rozpoczynająca i pozostałe rozmawiają w jednej odpowiedzi. W czacie **Indywidualnie** pozostałe odpowiadają pojedynczo, do trzech odpowiedzi na wymianę. Po odezwaniu pozostałe postacie nadal mogą odpowiedzieć w ten sam sposób.
+- **Z własnej inicjatywy.** Tylko gdy włączone jest także **Autonomous Messages**. Gdy cisza w czacie trwa przez czas oczekiwania danej postaci na odezwanie, może ona zacząć rozmowę z pozostałymi. Bardziej gadatliwe postacie zaczynają częściej. Postać, która jest offline, zajęta, wstrzymana w grupie albo w scenie, nie bierze udziału. Postacie zaczynają rozmawiać dopiero wtedy, gdy przynajmniej raz napiszesz coś w czacie.
+- **Jak powstają odpowiedzi.** W czacie **Wspólnie** postać rozpoczynająca i pozostałe rozmawiają w jednej odpowiedzi. W czacie **Indywidualnie** pozostałe odpowiadają pojedynczo, do trzech odpowiedzi na wymianę. Po odezwaniu pozostałe postacie nadal mogą odpowiedzieć w ten sam sposób.
 - **Kiedy następuje przerwa.** Po dwóch wymianach, których nie zobaczysz, postacie czekają, aż otworzysz czat. Po sześciu wymianach od twojej ostatniej wiadomości czekają, aż coś napiszesz, niezależnie od tego, czy je czytasz. Każda wymiana bez twojej odpowiedzi także nieco wydłuża oczekiwanie na następną.
 - **Limity.** Wymiany rozpoczynane z własnej inicjatywy i odpowiedzi na odezwanie dzielą dzienny limit wiadomości autonomicznych. W grupie **Indywidualnie** wymiany i odpowiedzi na `@mention` nigdy nie wykorzystują ostatniego odezwania grupy w danym dniu.
 - **Gdzie to działa.** Wymiany rozpoczynane z własnej inicjatywy działają, gdy aplikacja Marinara Engine jest otwarta, w tym czacie lub w tle, a także na serwerze, gdy żadna przeglądarka nie ma otwartej aplikacji.

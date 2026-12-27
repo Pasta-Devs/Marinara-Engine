@@ -2,9 +2,9 @@
 
 La búsqueda semántica permite que una entrada de un lorebook (libro de trasfondo) se active por su significado, no solo por palabras clave exactas. Así, una entrada asociada a "sword" (espada) puede coincidir con un mensaje que diga "blade" (hoja). Úsala cuando tu escritura use muchas palabras distintas para la misma idea.
 
-Funciona con embeddings, listas de números que capturan el significado de un texto. Marinara guarda un embedding, también llamado vector, para cada entrada. Construirlos se llama vectorizar. Al momento del chat, Marinara genera el embedding de tus mensajes recientes y encuentra las entradas más cercanas.
+Funciona con embeddings, listas de números que representan el significado de un texto. Marinara guarda un embedding, también llamado vector, para cada entrada. Construirlos se llama vectorizar. Al momento del chat, Marinara genera el embedding de tus mensajes recientes y encuentra las entradas más cercanas.
 
-La búsqueda semántica añade coincidencias. Tus palabras clave siguen funcionando. Las coincidencias por palabra clave y las semánticas tienen la misma prioridad dentro de los presupuestos, así que, cuando no cabe todo, decide el **Order** (Orden) de las entradas.
+La búsqueda semántica añade coincidencias. Tus palabras clave siguen funcionando. Las coincidencias por palabra clave y las semánticas tienen la misma prioridad dentro de los presupuestos. Cuando no caben todas las coincidencias, el **Order** (Orden) de las entradas decide cuáles se añaden.
 
 ## Configurar la búsqueda semántica
 
@@ -65,7 +65,7 @@ Tras activar **Vectors**, el panel aparece en la pestaña **Overview** con estos
 
 **Include character context** (Incluir el contexto de los personajes) también busca en las respuestas recientes de los personajes, por separado de tus mensajes, y conserva la coincidencia más fuerte. Genera embeddings de texto adicional y está desactivado de forma predeterminada. En ese caso, **Query Messages** también se aplica a las respuestas de los personajes.
 
-Un **Score Threshold** bajo, como 0,2, deja entrar más entradas, pero arriesga coincidencias fuera de tema. Uno alto, como 0,5, solo coincide con significados cercanos. Empieza con el valor predeterminado.
+Un **Score Threshold** bajo, como 0,2, encuentra más entradas, pero puede incluir coincidencias ajenas al tema. Uno alto, como 0,5, solo coincide con significados cercanos. Empieza con el valor predeterminado.
 
 **Vector Limit** solo cuenta las coincidencias por significado. Tus presupuestos de tokens (fragmentos de texto) normales siguen aplicándose.
 

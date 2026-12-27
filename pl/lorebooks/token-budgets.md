@@ -1,6 +1,6 @@
 # Limity tokenów i rekurencja w lorebookach
 
-Limity ograniczają, ile tekstu z lorebooków trafia do AI, żeby lorebooki nie wypierały samego czatu. Ten przewodnik omawia pola **Token Budget** (limit tokenów) i **Entry Limit** (limit wpisów) każdego lorebooka, pole **Lorebook Token Budget** (limit tokenów lorebooków) czatu, sposób, w jaki Marinara przycina wpisy, oraz skanowanie **Recursive** (rekurencyjne).
+Limity ograniczają, ile tekstu z lorebooków trafia do AI, żeby lorebooki nie zajmowały miejsca potrzebnego na czat. Ten przewodnik omawia pola **Token Budget** (limit tokenów) i **Entry Limit** (limit wpisów) każdego lorebooka, pole **Lorebook Token Budget** (limit tokenów lorebooków) czatu, sposób, w jaki Marinara przycina wpisy, oraz skanowanie **Recursive** (rekurencyjne).
 
 Tokeny to małe kawałki tekstu, które liczą modele. Okno kontekstu modelu to ilość tekstu, jaką model potrafi przeczytać naraz, liczona w tokenach. Tekst z lorebooków dzieli to okno z resztą promptu (tekstu, który Marinara wysyła do AI).
 
@@ -74,9 +74,9 @@ Normalnie Marinara szuka słów kluczowych tylko w twoich ostatnich wiadomościa
 2. Włącz przełącznik **Recursive**. Domyślnie jest wyłączony.
 3. Ustaw pole **Max Depth** (maksymalna głębokość), jeśli chcesz zmienić zasięg łańcucha.
 
-Pole **Max Depth** to liczba dodatkowych przebiegów skanowania. Domyślnie wynosi 3, a zakres to od 1 do 10. Wyższe wartości wyłapują więcej powiązanej wiedzy i wymagają więcej przetwarzania.
+Pole **Max Depth** to liczba dodatkowych przebiegów skanowania. Domyślnie wynosi 3, a zakres to od 1 do 10. Wyższe wartości znajdują więcej powiązanych wpisów i wymagają więcej czasu przetwarzania.
 
-Każdy wpis ma też własny przełącznik **Recursion** (rekurencja), domyślnie wyłączony, który decyduje, czy treść tego wpisu może wyzwalać kolejne wpisy. Zostaw go wyłączony, chyba że wpis ma prowadzić do kolejnych wpisów. Zobacz [Wpisy lorebooka: słowa kluczowe, pozycja i czas działania](entries.md).
+Każdy wpis ma też własny przełącznik **Recursion** (rekurencja), domyślnie wyłączony, który decyduje, czy treść tego wpisu może wyzwalać kolejne wpisy. Zostaw go wyłączony, chyba że wpis ma wyzwalać inne wpisy. Zobacz [Wpisy lorebooka: słowa kluczowe, pozycja i czas działania](entries.md).
 
 Rekurencja nie omija limitów. Wpisy znalezione w przebiegu rekurencyjnym liczą się do pól **Token Budget** i **Entry Limit** oraz do pola **Lorebook Token Budget** czatu.
 

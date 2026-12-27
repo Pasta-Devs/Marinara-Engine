@@ -49,7 +49,7 @@ Marinara에는 기본 제공 스타일 프로필이 10가지 있습니다. 기�
 2. **Clone**(복제)을 클릭하세요. Marinara가 사본을 만들어 편집할 수 있도록 엽니다. 기본 스타일은 그대로입니다.
 3. **General**(일반) 탭에서 **Name**(이름) 필드를 나중에 알아보기 쉬운 이름으로 바꾸세요.
 4. **Prompt grammar**(프롬프트 문법)를 고르세요. 자세한 설명은 다음 절에 있습니다.
-5. **Style text**(스타일 텍스트)에 원하는 그림체를 평범한 문장으로 적으세요. Illustrator, 셀카, Noodle처럼 AI가 이미지 프롬프트를 쓰는 경우에는 Style text를 그대로 복사하지 않고 그 내용을 따릅니다. 아바타 같은 다른 이미지에는 Style text가 적힌 그대로 추가될 수 있습니다.
+5. **Style text**(스타일 텍스트)에 원하는 그림체를 평범한 문장으로 적으세요. Illustrator, 셀카, Noodle처럼 AI가 이미지 프롬프트를 쓰는 경우에는 Style text를 그대로 복사하지 않고 그 내용을 따릅니다. 아바타 같은 다른 이미지에는 Marinara가 Style text를 적힌 그대로 프롬프트에 추가할 수 있습니다.
 6. **Base tags**(기본 태그) 아래에서 포함할 단어는 **Positive**(긍정) 탭에, 피할 단어는 **Negative**(부정) 탭에 추가하세요. 태그가 있는 탭에는 점이 표시됩니다.
 7. **Per-image tags**(이미지별 태그) 탭을 열어 이미지 종류별(아바타, 초상화, 셀카, 배경, 일러스트, 스프라이트)로 태그를 더 넣으세요.
 8. 사본을 앱 전체의 기본값으로 쓰려면 **Use as default**를 클릭하세요. 별도로 스타일 프로필을 지정한 채팅과 이미지 모델은 계속 해당 프로필을 사용합니다.
@@ -136,15 +136,15 @@ Marinara는 세 곳에서 스타일 프로필을 가져올 수 있습니다. 가
 2. 이미지 모델에 설정한 스타일 프로필. 모델 편집기의 **Local image defaults**(로컬 이미지 기본값) 안에 있습니다.
 3. **Settings**의 전역 **Default style**.
 
-**Local image defaults** 섹션은 AUTOMATIC1111 / SD Web UI, ComfyUI, NovelAI에서만 나타납니다. 그 밖의 서비스에서는 선택이 전역 **Default style**로 넘어갑니다. 모델별 프로필을 지정하려면 이미지 모델을 열고 **Local image defaults**를 펼친 다음 스타일 프로필 목록에서 프로필을 고르세요. 전역 선택을 따르려면 **Use global default**(전역 기본값 사용)로 두세요. 모델 이름으로 적절한 프로필을 짐작할 수 있으면 Marinara가 한 번에 그 프로필을 적용하는 "Use ..." 버튼을 표시합니다.
+**Local image defaults** 섹션은 AUTOMATIC1111 / SD Web UI, ComfyUI, NovelAI에서만 나타납니다. 그 밖의 서비스의 이미지 모델은 채팅에 프로필이 있으면 그 프로필을 쓰고, 없으면 전역 **Default style**을 씁니다. 모델별 프로필을 지정하려면 이미지 모델을 열고 **Local image defaults**를 펼친 다음 스타일 프로필 목록에서 프로필을 고르세요. 전역 선택을 따르려면 **Use global default**(전역 기본값 사용)로 두세요. 모델 이름으로 적절한 프로필을 짐작할 수 있으면 Marinara가 한 번에 그 프로필을 적용하는 "Use ..." 버튼을 표시합니다.
 
 ## Professor Mari가 만드는 이미지
 
-Professor Mari는 이미지 프롬프트를 직접 작성합니다. `mari images` 명령은 작성한 그대로 이미지 모델에 보냅니다. 스타일 프로필, 이미지별 태그, 연결의 프롬프트 접두어는 덧붙이지 않습니다. 내 스타일을 써 달라고 요청하면 `--style`을 붙여 위에서 정한 프로필(이미지 모델 자체의 프로필, 없으면 전역 **Default style**)을 적용하거나, `--style <name>`으로 특정 프로필을 적용합니다. 고르기 전에 프로필 목록을 보고 하나의 전체 내용을 읽을 수 있습니다.
+Professor Mari는 이미지 프롬프트를 직접 작성합니다. `mari images` 명령은 작성한 그대로 이미지 모델에 보냅니다. 스타일 프로필, 이미지별 태그, 연결의 프롬프트 접두어는 덧붙이지 않습니다. 내 스타일을 써 달라고 요청하면 `--style`을 붙여 이미지 모델 자체의 프로필을 적용하며, 모델에 프로필이 없으면 전역 **Default style**을 적용합니다. `--style <name>`으로 특정 프로필을 적용할 수도 있습니다. 고르기 전에 프로필 목록을 보고 하나의 전체 내용을 읽을 수 있습니다.
 
 각 이미지에는 원래 프롬프트, 사용한 프로필(있는 경우), 실제로 보낸 프롬프트가 기록됩니다. Professor Mari는 스타일이 무엇을 바꿨는지 보여 줄 수 있습니다.
 
-NovelAI V4 이상 모델에서는 Professor Mari가 Illustrator와 같은 규칙에 따라 그림 속 캐릭터마다 별도의 프롬프트를 작성하므로 캐릭터의 외모가 뒤섞이지 않습니다. 모델의 **Choose resolution from character count**(캐릭터 수에 따라 해상도 선택) 설정이 켜져 있어도 Professor Mari가 요청한 크기는 유지됩니다. 이 설정은 Professor Mari가 크기를 모델에 맡길 때만 크기를 정합니다.
+NovelAI V4 이상 모델에서는 Professor Mari가 Illustrator와 같은 규칙에 따라 그림 속 캐릭터마다 별도의 프롬프트를 작성하므로 캐릭터의 외모가 뒤섞이지 않습니다. 모델의 **Choose resolution from character count**(캐릭터 수에 따라 해상도 선택) 설정이 켜져 있어도 Professor Mari가 요청한 크기는 유지됩니다. 이 설정은 Professor Mari가 크기를 요청하지 않을 때만 크기를 정합니다.
 
 ## 관련 가이드
 

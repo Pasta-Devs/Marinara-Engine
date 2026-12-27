@@ -152,7 +152,7 @@ Ta usługa uruchamia odpowiedź AI bez widocznej wiadomości.
 
 ### Formularz konfiguracji zgłasza brak połączenia
 
-Sprawdź, czy aplikacja Marinara Engine działa i czy **Host** i **Port** odpowiadają temu, gdzie nasłuchuje (domyślnie `localhost` i `7860`). Jeśli Home Assistant działa na innym urządzeniu, Marinara je blokuje, chyba że urządzenie jest wpisane do `IP_ALLOWLIST`. Integracja nie potrafi wysłać hasła, więc aplikacja Marinara Engine chroniona logowaniem także ją odrzuca. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md). Te zasady obowiązują także po konfiguracji. Jeśli Marinara później zablokuje urządzenie, czujniki i lista czatów po cichu przestają się aktualizować.
+Sprawdź, czy aplikacja Marinara Engine działa i czy **Host** i **Port** odpowiadają temu, gdzie nasłuchuje (domyślnie `localhost` i `7860`). Jeśli Home Assistant działa na innym urządzeniu, Marinara je blokuje, chyba że urządzenie jest wpisane do `IP_ALLOWLIST`. Integracja nie potrafi wysłać hasła, więc aplikacja Marinara Engine chroniona logowaniem także ją odrzuca. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md). Te zasady obowiązują także po konfiguracji. Jeśli Marinara później zablokuje urządzenie, czujniki i lista czatów przestają się aktualizować bez wyświetlania błędu.
 
 ### AI próbuje użyć narzędzia urządzenia, ale nic się nie dzieje
 
@@ -168,7 +168,7 @@ Sprawdź, czy agent istnieje w aplikacji Marinara Engine w sekcji Agents. Jeśli
 
 ### Ręczne odszukanie adresu webhooka
 
-Rzadko jest to potrzebne, bo każde narzędzie ma już ten adres. Otwórz w platformie Home Assistant **Settings → Devices & Services → Marinara Engine**. Webhook korzysta z takiego wzorca, gdzie 8123 to domyślny port platformy Home Assistant:
+Rzadko potrzebujesz tego adresu, bo każde narzędzie już go ma. Otwórz w platformie Home Assistant **Settings → Devices & Services → Marinara Engine**. Webhook korzysta z takiego wzorca, gdzie 8123 to domyślny port platformy Home Assistant:
 
 ```text
 http://<homeassistant-ip>:8123/api/webhook/<webhook-id>

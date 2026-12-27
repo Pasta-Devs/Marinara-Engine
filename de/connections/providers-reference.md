@@ -53,7 +53,7 @@ Alle Key-Seiten beginnen mit `https://`.
 
 Die drei Abo-Dienste blenden die Felder **API key** und Adresse aus. Embeddings bieten sie nicht. Installation und Anmeldung beschreibt [Abo-Verbindungen für Claude, ChatGPT und Grok](subscription-clis.md); dort steht auch der Planverbrauch.
 
-Ein Aggregator ist ein Dienst, bei dem ein einziger Key Modelle vieler Firmen erreicht. OpenRouter und NanoGPT sind Aggregatoren. Ein Gateway ist dieselbe Idee für einen Proxy, den du betreibst oder mietest.
+Ein Aggregator ist ein Dienst, bei dem ein einziger Key Modelle vieler Firmen erreicht. OpenRouter und NanoGPT sind Aggregatoren. Ein Gateway ist ein Proxy, den du betreibst oder mietest und der genauso funktioniert.
 
 ## Hinweise zu den Diensten
 
@@ -98,7 +98,7 @@ Ein Aggregator ist ein Dienst, bei dem ein einziger Key Modelle vieler Firmen er
 
 Marinara bittet OpenRouter außerdem, jeden Chat beim selben Backend zu belassen, damit der Cache deiner letzten Nachricht noch da ist. Das funktioniert auch bei ausgeschaltetem Schalter. **Bevorzugter Anbieter** legt stattdessen das Backend fest.
 
-Wenn OpenAI selbst GPT-5.6 oder neuer ausführt, bleibt der Chatverlauf im Cache. Wenn Google Vertex das Modell ausführt, liest eine neue Nachricht nur den System-Prompt aus dem Cache, und nur ein unverändert erneut gesendeter Prompt wird vollständig daraus gelesen. Andere Dienste, an die OpenRouter GPT weiterleitet, etwa Azure und Amazon Bedrock, wurden nicht getestet. Damit OpenRouter zuerst OpenAI versucht, setze das Feld **Bevorzugter Anbieter** des Modells auf `openai`. Wenn OpenAI eine Anfrage nicht annehmen kann, schickt OpenRouter sie unter Umständen trotzdem an einen anderen Dienst, und diese Nachricht liest den Chatverlauf erneut ohne Cache ein.
+Wenn OpenAI selbst GPT-5.6 oder neuer ausführt, bleibt der Chatverlauf im Cache. Wenn Google Vertex das Modell ausführt, liest eine neue Nachricht nur den System-Prompt aus dem Cache. Der vollständige Prompt wird nur dann aus dem Cache gelesen, wenn du denselben Prompt unverändert erneut sendest. Andere Dienste, an die OpenRouter GPT weiterleitet, etwa Azure und Amazon Bedrock, wurden nicht getestet. Damit OpenRouter zuerst OpenAI versucht, setze das Feld **Bevorzugter Anbieter** des Modells auf `openai`. Wenn OpenAI eine Anfrage nicht annehmen kann, schickt OpenRouter sie unter Umständen trotzdem an einen anderen Dienst, und diese Nachricht liest den Chatverlauf erneut ohne Cache ein.
 
 Caching spart am meisten, wenn der Anfang des Prompts zwischen Nachrichten gleich bleibt. Siehe [Abschnitte für Prompt-Caching anordnen](../prompts/presets.md#order-sections-for-prompt-caching).
 
@@ -150,9 +150,9 @@ GLM 5.3 und GLM 5.4 denken immer nach. Deshalb sendet Marinara ihren **Reasoning
 
 ### DeepSeek
 
-**DeepSeek** stellt `deepseek-flash` und `deepseek-v4-pro` bereit. DeepSeek denkt standardmäßig nach. **Reasoning Effort** nutzt hier die eigenen Stufen von DeepSeek, und **Off** schaltet das Nachdenken für diese Anfrage ab. Eine Anfrage mit mittlerer Stufe behandelt DeepSeek wie High. Das Nachdenken erscheint in der Antwort mit der üblichen Gedankenanzeige.
+**DeepSeek** stellt `deepseek-flash` und `deepseek-v4-pro` bereit. DeepSeek denkt standardmäßig nach. **Reasoning-Aufwand** nutzt hier die eigenen Stufen von DeepSeek, und **Off** schaltet das Nachdenken für diese Anfrage ab. Eine Anfrage mit **Mittel** behandelt DeepSeek wie **Hoch**. Die Gedanken des Modells erscheinen in der Antwort in der üblichen Gedankenanzeige.
 
-Manche Parameter gelten nicht, deshalb lässt das Panel sie weg: **Verbosity**, **Top K** und die Wiederholungsstrafen sind abgeschafft und werden ignoriert. **Temperature** und **Top P** bilden ein Paar, weil DeepSeek jeweils nur einen davon nutzt. **Temperature** siehst du, wenn das Nachdenken aus ist, **Top P**, wenn es an ist.
+Manche Parameter gelten nicht, deshalb lässt das Panel sie weg: **Ausführlichkeit**, **Top K** und die Wiederholungsstrafen sind abgeschafft und werden ignoriert. DeepSeek nutzt jeweils nur einen der beiden Parameter **Temperatur** und **Top P**. **Temperatur** siehst du, wenn das Nachdenken aus ist, **Top P**, wenn es an ist.
 
 Verbinde DeepSeek über seine eigene Kachel, statt **OpenAI** auf die Adresse von DeepSeek zu richten. Der OpenAI-Dienst erwartet die Modelle von OpenAI. Bei einem DeepSeek-Modell blendet er deshalb die Regler für die Generierung aus und sendet fast keine deiner Einstellungen mit.
 

@@ -18,7 +18,7 @@ Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créat
 
 ### Faire flotter le panneau Characters (ordinateur)
 
-Clique sur **Float Characters** (faire flotter Characters) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Clique sur **Float Characters** (faire flotter Characters) dans l'en-tête du panneau (le bouton image dans l'image), ou fais glisser fermement l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -51,7 +51,7 @@ Choisis un ordre dans le menu déroulant de tri, à côté du champ de recherche
 | **Most tokens** (le plus de tokens) | Les cartes les plus volumineuses d'abord, selon l'estimation affichée sur chaque ligne. Les dossiers sont triés selon le total de leurs cartes. |
 | **Fewest tokens** (le moins de tokens) | Les cartes les moins volumineuses d'abord. |
 
-Le tri par taille t'aide à repérer les cartes à alléger ou à étoffer. Le nombre estime la taille du texte propre à la carte sans passer par le tokenizer de ton modèle. Les personas, les lorebooks et les presets de prompt proposent les deux mêmes tris.
+Le tri par taille t'aide à repérer les fiches à raccourcir ou à développer. Le nombre estime la taille du texte propre à la fiche sans passer par le tokenizer de ton modèle. Les personas, les lorebooks et les presets de prompt proposent les deux mêmes tris.
 
 Pour définir un ordre manuel, fais glisser une ligne vers le haut ou vers le bas, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne qui a le focus. Dans les deux cas, le tri passe sur **Manual order**.
 
@@ -67,7 +67,7 @@ Pour ressortir un personnage, passe le pointeur sur sa ligne dans le dossier et 
 
 Sur écran tactile, appuie longuement sur une ligne pour la saisir, puis fais-la glisser. Un balayage normal fait toujours défiler la liste.
 
-Pour en déplacer plusieurs à la fois, maintiens une ligne et touche d'autres lignes avec un deuxième doigt pour les emporter en pile. Dépose ensuite la pile sur un dossier.
+Pour en déplacer plusieurs à la fois, maintiens une ligne et touche d'autres lignes avec un deuxième doigt pour les ajouter à une pile. Fais ensuite glisser la pile sur un dossier.
 
 Pour supprimer un dossier, passe le pointeur dessus et clique sur son bouton corbeille. Un dossier qui contient des personnages te demande de confirmer : **Delete "name"? Its N characters will stay in the library and move out of the folder.** Un dossier vide est supprimé immédiatement. Supprimer un dossier ne supprime jamais les personnages qu'il contient.
 
@@ -79,9 +79,9 @@ Un dossier peut contenir d'autres dossiers, sur six niveaux au maximum. Par exem
 
 - Pour créer un dossier dans un autre, passe le pointeur sur le dossier, clique sur **New subfolder** (nouveau sous-dossier) et saisis un nom. Dans **Connections**, **New subfolder** et **Move folder** (déplacer le dossier) se trouvent dans le menu **⋯** du dossier.
 - Pour ranger un dossier dans un autre, fais-le glisser sur le nom de cet autre dossier. Pour le placer à côté d'un dossier, au même niveau, dépose-le plutôt au-dessus ou au-dessous de ce dossier.
-- Tu peux aussi passer le pointeur sur le dossier, cliquer sur **Move folder** et choisir sa destination. **Top level** (premier niveau) le sort de tous les dossiers. Les dossiers de regex, d'outils et de profils ne se déplacent que de cette façon.
+- Tu peux aussi passer le pointeur sur le dossier, cliquer sur **Move folder** et choisir sa destination. **Top level** (premier niveau) le sort de tous les dossiers. Tu peux déplacer les dossiers de regex, d'outils et de profils uniquement avec **Déplacer le dossier**.
 
-Replier un dossier masque les dossiers qu'il contient. Le nombre à côté d'un dossier compte ce que contiennent ce dossier et ses sous-dossiers. Une recherche déplie tous les dossiers qui mènent à un résultat. Les sélecteurs, comme ceux des presets et des lorebooks dans les réglages d'un chat, affichent eux aussi les sous-dossiers sous leur dossier parent.
+Replier un dossier masque les dossiers qu'il contient. Le nombre à côté d'un dossier compte les éléments de ce dossier et de ses sous-dossiers. Une recherche déplie tous les dossiers qui mènent à un résultat. Les sélecteurs, comme ceux des presets et des lorebooks dans les réglages d'un chat, affichent eux aussi les sous-dossiers sous leur dossier parent.
 
 Supprimer un dossier rangé dans un autre fait passer son contenu, sous-dossiers compris, dans son dossier parent. Supprimer un dossier de premier niveau fait remonter ses sous-dossiers au premier niveau.
 

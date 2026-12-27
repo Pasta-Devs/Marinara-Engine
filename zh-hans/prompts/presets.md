@@ -6,7 +6,7 @@
 
 ## 把预设指派给聊天
 
-预设只有被聊天使用才会起作用。在 **Roleplay** 聊天里，下面两种做法都可以。要选用一个预设，就指派它。要自己做一个，见[新建预设](#create-a-preset)。
+预设只有被聊天使用才会起作用。在 **Roleplay** 聊天里，可以在下面两个位置之一指定预设。要自己做一个，见[新建预设](#create-a-preset)。
 
 从 **Presets**(预设) 面板：
 
@@ -136,7 +136,7 @@
 
 - **Current Scene Summary**(当前场景摘要) 和 **Recalled Scenes**(召回的场景) 用来放置 Advanced Memory Recall(高级记忆功能) 生成的摘要。没有 **Recalled Scenes** 标记时，它们会出现在聊天记录之前。见[Advanced Memory Recall](../agents/advanced-memory.md#preset-placement)。
 - **Others' Public Faces**(其他角色的公开形象) 用来放置 Individual 模式的 Roleplay 群聊中其他角色的公开形象，前提是开启了 **Others' Public Faces**。把它放在 **Character Info** 或 **Persona** 旁边，可以让角色信息集中在一起。没有这个标记或标记被隐藏时，它们会紧跟在第一条系统消息之后。见[群聊](../chats/group-chats.md)。
-- **Current Wardrobe**(当前衣橱) 用来放置此聊天中大家穿着什么的提醒。没有这个标记时，它会紧跟在聊天历史之后。隐藏标记即可省略提醒。见[创建和编辑角色](../characters/creating-and-editing-characters.md)。
+- **Current Wardrobe**(当前衣橱) 用来放置说明此聊天中每个角色穿着什么的备注。没有这个标记时，它会紧跟在聊天历史之后。隐藏标记即可省略备注。见[创建和编辑角色](../characters/creating-and-editing-characters.md)。
 - **ID Macro Cards**(ID 宏卡片) 用来放置你在双大括号里写上角色卡 ID、引入提示词的那些角色卡。没有这个标记时，它们会放在默认位置。见[提示词宏](macros.md)。
 
 如果没有启用的 **Dialogue Examples** 标记，非空的对话示例会以预设的包装格式，接在 **Character Info** 里场景设定的后面。想自己决定放在哪里，就加上这个标记。Marinara 永远不会把它放两遍。
@@ -219,7 +219,7 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 
 以下文字经常随消息变化：
 
-- **召回的记忆。** 放在聊天历史之前时，整段历史都无法使用缓存。要自行安排记忆的位置，在预设中添加 **Memory Recall** 标记。把它拖到 **Chat History** 下方，或把 **Position** 设为 **Depth (from end of chat)**，将它放进历史中。在故事之前读到记忆，回复会更贴近这些记忆，所以默认位置仍在历史之前。
+- **召回的记忆。** 默认放在聊天历史之前，因此当记忆变化时，服务就无法复用缓存的历史。要自行安排记忆的位置，在预设中添加 **Memory Recall** 标记。把它拖到 **Chat History** 下方，或把 **Position** 设为 **Depth (from end of chat)**，将它放进历史中。模型先读记忆再读故事时，回复会更贴近记忆，这就是默认把记忆放在历史之前的原因。
 - **回忆出的摘要。** **Semantic retrieval** 回忆出的摘要也会这样变化。**Older Summaries** 标记可以把它们移到历史下方。见[用 Older Summaries 移动回忆出的摘要](#move-recalled-summaries-with-older-summaries)。
 - **故事过程中会变化的细节**，比如世界书条目或智能体小节。把它们放在 **Chat History** 和 **Recent History** 之间。见[用 Recent History 拆分历史](#split-the-history-with-recent-history)。
 - **判定块和预设变量。** 判定分支发生变化，或判定改变了变量值，都会让服务商无法复用从该位置开始的提示词。前面没有变化的部分仍然可以复用。见[判定块与提示词缓存](#decision-blocks-and-prompt-caching)。
@@ -245,7 +245,7 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 
 ## 用 Recent History 拆分历史
 
-**Recent History** 在它所在的位置发送最新的聊天消息，**Chat History** 则发送较早的消息。放在两个标记之间的小节会出现在较早和较新的消息之间。故事过程中会变化的细节，比如场景发生在哪里、谁在场，都可以放在这里。始终不变的细节仍放在 **Chat History** 上方。
+**Recent History** 在列表中它所在的位置插入最新的聊天消息，**Chat History** 则插入较早的消息。放在两个标记之间的小节会出现在较早和较新的消息之间。故事过程中会变化的细节，比如场景发生在哪里、谁在场，都可以放在这里。始终不变的细节仍放在 **Chat History** 上方。
 
 1. 在 **Sections** 选项卡里点击 **Add Section**，再点 **Recent History**。它会紧接着放在 **Chat History** 后面。
 2. 展开它，设置 **Recent messages**(近期消息数)。默认值为 4。
@@ -256,7 +256,7 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 
 - **Chat History** 的 **Max messages**(最大消息数) 计算的是两部分的消息总数。留空就发送所有消息。
 - 消息总数少于 **Recent messages** 时，所有消息都会放进 **Recent History**。
-- 设为 **Depth (from end of chat)** 的小节只按聊天消息计数。深度大于 **Recent messages** 时，小节会落在较早的消息之间，使它们无法被复用。
+- 设为 **Depth (from end of chat)** 的小节只按聊天消息计数。深度大于 **Recent messages** 时，小节会落在较早的消息之间，使缓存无法复用这些消息。
 - 没有 **Chat History** 时，**Recent History** 会发送全部历史。放在 **Chat History** 上方的 **Recent History**，或第二个 **Recent History**，都不会发送任何内容。这几种情况下，所在行都会显示警告。
 - 使用 **XML** 时，较早的消息用 `<chat_history>` 包住，较新的消息用 `<recent_history>` 包住，最新的一条消息用 `<last_message>` 包住。
 - 旧版 Marinara 不认识 **Recent History**，导入时可能会拒绝包含它的预设。
@@ -265,13 +265,13 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 
 ## 用 Older Summaries 移动回忆出的摘要
 
-在开启 **Semantic retrieval** 的长 Roleplay 聊天里，一条回复会拿到最新的摘要，加上与当前情况相符的较早摘要。没有这个标记时，**Chat Summary** 同时包含两者。有了它，**Chat Summary** 保留近期摘要，**Older Summaries** 则在它所在的位置发送回忆出的摘要。见 [Semantic retrieval](../agents/memory.md#semantic-retrieval)。
+在开启 **Semantic retrieval** 的长 Roleplay 聊天里，一条回复会拿到最新的摘要，加上与当前情况相符的较早摘要。没有这个标记时，**Chat Summary** 同时包含两者。有了它，**Chat Summary** 保留近期摘要，**Older Summaries** 则在它所在的位置插入回忆出的摘要。见 [Semantic retrieval](../agents/memory.md#semantic-retrieval)。
 
-这样的顺序让各部分各得其所：
+可以采用下面的顺序：
 
-1. **Chat Summary**：近期摘要，紧挨在它们所铺垫的消息前面。
+1. **Chat Summary**：近期摘要，放在这些摘要之后发生的消息前面。
 2. **Chat History**：较早的消息。
-3. **Older Summaries**：故事此刻回顾的内容。
+3. **Older Summaries**：与当前情况相符的较早摘要。
 4. 世界书标记和其他会变化的小节。
 5. **Recent History**：最新的消息。
 

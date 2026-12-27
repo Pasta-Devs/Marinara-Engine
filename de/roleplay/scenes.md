@@ -4,7 +4,7 @@ Eine Szene ist ein kurzes Roleplay, das von einem anderen Chat, meist einem Conv
 
 Jede Szene ist ein eigener Roleplay-Chat mit eigenem Hintergrund, eigenen Charakteren und eigener Eröffnungsnachricht. Solange sie offen ist, zeigt der ursprüngliche Conversation-Chat eine Karte mit dem Text **A scene is in progress** und der Schaltfläche **Go to Scene** (zur Szene springen).
 
-Solange eine Szene läuft, antworten ihre Charaktere im Conversation-Chat nicht, und ein Hinweis sagt, dass sie in einer aktiven Szene sind. Damit sie dir dort trotzdem antworten, schalte auf der Karte **Allow replies here** (Antworten hier erlauben) ein. Anfangs ist das aus. Ist es an, antworten Szenen-Charaktere, wenn du ihnen schreibst, schicken aber weiterhin nicht von sich aus Nachrichten.
+Solange eine Szene läuft, antworten ihre Charaktere im Conversation-Chat nicht, und ein Hinweis sagt, dass sie in einer aktiven Szene sind. Damit sie dir dort trotzdem antworten, schalte auf der Karte **Antworten hier erlauben** ein. Die Einstellung ist standardmäßig aus. Ist es an, antworten Szenen-Charaktere, wenn du ihnen schreibst, schicken aber weiterhin nicht von sich aus Nachrichten.
 
 ## Eine Szene starten
 
@@ -29,17 +29,17 @@ Ein Charakter kann auch vorschlagen, eine Szene zu starten. Neben seiner Antwort
 So beginnt die Szene:
 
 - Sie geht von deinem Standard-Einstellungsprofil für Roleplay aus, wie jeder neue Roleplay-Chat. Ein [Einstellungsprofil](../chats/settings-profiles.md) ist ein gespeicherter Satz von Chat-Einstellungen.
-- Wenn der Szenenplan sie enthält, wird zuerst ein kurzer Hinweis, wie die Szene zu spielen ist, als Erzählernachricht gepostet und danach die Beschreibung der Szene als zweite Erzählernachricht. Fehlt eines davon im Plan, entfällt es.
+- Marinara postet zuerst bis zu zwei Erzählernachrichten: einen kurzen Hinweis, wie die Szene zu spielen ist, und danach die Beschreibung der Szene. Enthält der Szenenplan keinen Hinweis oder keine Beschreibung, entfällt die jeweilige Nachricht.
 - Bei einem einzelnen Charakter ist die Eröffnung im Tonfall dieses Charakters verfasst, mit gesprochenen Worten in doppelten Anführungszeichen, sofern deine Schreibanweisungen keinen anderen Stil vorgeben.
 - In einer Gruppenszene richtet sich die Eröffnung nach dem Gruppenmodus des Profils. **Merged (Narrator)** ist der Standard: Eine Antwort spricht für alle Charaktere. Im Modus **Individual** (einzeln) schreibt der Charakter die Eröffnung, der die Szene beginnt. Siehe [Gruppenchats](../chats/group-chats.md#choose-who-speaks).
 
 ## Die Szenenleiste nutzen
 
-In einer Szene sitzt über dem Nachrichtenfeld eine Leiste, mit der du entscheidest, was mit der Szene passiert. Welche Schaltflächen erscheinen, hängt davon ab, ob die Szene eine Ursprungs-Conversation hat.
+In einer Szene steuern die Schaltflächen in der Leiste über dem Nachrichtenfeld, was mit der Szene passiert. Welche Schaltflächen erscheinen, hängt davon ab, ob die Szene aus einem Conversation-Chat gestartet wurde.
 
 | Schaltfläche | Was sie bewirkt |
 | --- | --- |
-| **Back to conversation** (zurück zur Conversation) | Bringt dich zurück in den Conversation-Chat, der die Szene gestartet hat. Die Szene bleibt offen. Erscheint nur, wenn es eine Ursprungs-Conversation gibt. |
+| **Zurück zur Unterhaltung** | Bringt dich zurück in den Conversation-Chat, der die Szene gestartet hat. Die Szene bleibt offen. Erscheint nur, wenn die Szene aus einem Conversation-Chat gestartet wurde. |
 | **End Scene** (Szene beenden) | Speichert eine Zusammenfassung und schließt die Szene ab. Öffnet zuerst das Fenster **End Scene**. |
 | **Discard** (verwerfen) | Löscht die Szene und speichert nichts. Klick bei **Discard scene?** auf **Yes**. |
 | **Convert** (umwandeln) | Macht aus der Szene ein eigenständiges Roleplay. Siehe unten. |

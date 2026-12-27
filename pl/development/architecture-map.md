@@ -27,7 +27,7 @@ Używaj tych kodów przy planowaniu przenosin, opisywaniu zgłoszeń i dodawaniu
 | `FEATURE-IMPORT` | Importery SillyTavern i Marinara oraz pomocniki migracji | trasy i usługi importu |
 | `TEST` | Śledzone testy regresyjne i przeglądarkowe testy dymne, a w razie potrzeby tymczasowe testy dowodowe | `scripts/regressions`, `e2e` oraz tymczasowe pliki `packages/server/src/**/__tests__/` usuwane po użyciu |
 
-Najlepiej, żeby sekcję komunikowała sama ścieżka pliku. Komentarz w stylu `// Section: MODE-GAME` przydaje się tylko wtedy, gdy plik nadal leży w mieszanym folderze.
+Najlepiej użyć ścieżki pliku, która wskazuje, do której sekcji należy kod. Komentarz w stylu `// Section: MODE-GAME` przydaje się tylko wtedy, gdy plik nadal leży w mieszanym folderze.
 
 ## Granice pakietów
 
@@ -69,7 +69,7 @@ Obecny kształt najwyższego poziomu:
 
 Ważne obecne powiązania między obszarami:
 
-- `components/game` importuje `components/chat` na potrzeby wspólnych elementów wizualnych, takich jak efekty pogody, nakładka z przypiętym obrazem, pasek narzędzi czatu i okna sterowania. Galeria jest w ustawieniach czatu (`features/chat-settings/ChatGalleryPanel.tsx`). Game Mode zasila ją przez `hooks/use-chat-gallery-actions.ts`.
+- `components/game` importuje `components/chat` na potrzeby wspólnych elementów wizualnych, takich jak efekty pogody, nakładka z przypiętym obrazem, pasek narzędzi czatu i okna sterowania. Galeria jest w ustawieniach czatu (`features/chat-settings/ChatGalleryPanel.tsx`). Tryb Game Mode przekazuje do niej obrazy przez `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importuje stan gry i stan starcia na potrzeby funkcji trybu Roleplay.
 - `hooks/use-generate.ts` sięga do stanu czatu, agentów, gry, trybu Game Mode, tłumaczenia oraz ustawień interfejsu.
 - Pomocniki `lib/game-*` służą tylko trybowi Game Mode, ale leżą obok pomocników globalnych.
@@ -112,7 +112,7 @@ To są fundamenty globalne:
 
 - Utrwalanie czatów i wiadomości: `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, wspólne typy i schematy czatu.
 - Postacie i persony: trasy postaci, magazyn, schematy oraz klienckie hooki i edytory postaci.
-  - Gracz czatu to identyfikator jednej karty z dowolnej biblioteki (#10015). Odczytuj go przez `chatPlayerCardId(chat)`, nigdy tylko jedno z dwóch zapisanych pól (`personaCharacterId` dla karty odgrywanej z Characters, `personaId` dla persony): karta przeniesiona do drugiej biblioteki zachowuje identyfikator w polu odpowiadającym poprzedniemu przypisaniu, a jej `library` określa sposób odczytu. Serwer ustala ją przez `resolveChatUserIdentity`, klient znajduje na listach kart przez `findChatPlayerCard`, a powiązania lorebooków dopasowuje `lorebookLinkedToCards`. Zapisy wysyłają `playerCardId`, który serwer przypisuje według biblioteki karty. Pakiety odczytują `player` w rekordach czatu (Capability API 1.844).
+  - Gracz czatu to identyfikator jednej karty z dowolnej biblioteki (#10015). Odczytuj go przez `chatPlayerCardId(chat)`, nigdy tylko jedno z dwóch zapisanych pól (`personaCharacterId` dla karty odgrywanej z Characters, `personaId` dla persony): karta przeniesiona do drugiej biblioteki zachowuje identyfikator w polu, w którym był zapisany, a jej `library` określa, czy jest traktowana jako postać, czy jako persona. Serwer ustala ją przez `resolveChatUserIdentity`, klient znajduje na listach kart przez `findChatPlayerCard`, a powiązania lorebooków dopasowuje `lorebookLinkedToCards`. Zapisy wysyłają `playerCardId`, który serwer zapisuje w polu odpowiadającym bibliotece karty. Pakiety odczytują `player` w rekordach czatu (Capability API 1.844).
 - Połączenia i dostawcy: trasy połączeń, magazyn, wspólne stałe dostawców i `services/llm`.
 - Presety promptów, lorebooki, regex i własne narzędzia: wspólne fundamenty tworzenia treści i wstawiania ich do promptu.
 - Transport generowania: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts` oraz rejestr dostawców.
@@ -261,7 +261,7 @@ packages/shared/src/
   utils/
 ```
 
-Dawny płaski układ `types`, `schemas` i `constants` to już nie cała historia. W `packages/shared/src/features/` mieszkają teraz agenci, wywołania funkcji, pakiety folderów, gry turowe, zestawy zasad z walką oraz generator świata. Pierwsze porządki w pakiecie shared nadal powinny dotyczyć typów i przebiegać stopniowo, bez masowego przenoszenia plików.
+Pakiet nie składa się już tylko z dawnych płaskich folderów `types`, `schemas` i `constants`. W `packages/shared/src/features/` znajdują się teraz agenci, wywołania funkcji, pakiety folderów, gry turowe, zestawy zasad i walka oraz generator świata. Pierwsze porządki w pakiecie shared nadal powinny dotyczyć typów i przebiegać stopniowo, bez masowego przenoszenia plików.
 
 ## Zasady migracji
 

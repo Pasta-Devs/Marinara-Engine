@@ -2,9 +2,9 @@
 
 > **Note :** Les scripts d'histoire appartiennent aux parties Overworld, qui ne sont pas encore disponibles. Cette page est destinée aux développeurs ; elle est exclue de la documentation intégrée et de Professor Mari. Voir [Parties Overworld (non disponibles)](overworld-games.md).
 
-Un script d'histoire oriente le déroulement d'une partie Game Mode : des scènes qui se jouent quand l'équipe arrive quelque part, des choses que le Game Master (le maître du jeu) doit faire une fois une condition remplie, des objectifs que le joueur suit dans le journal, et des moments que le Game Master peut marquer lui-même. Écris-en un si tu crées des mondes pour d'autres. Pour jouer dans un monde qui a une histoire, consulte [Créer un monde](overworld-games.md#making-a-world).
+Un script d'histoire oriente le déroulement d'une partie Game Mode : des scènes qui se jouent quand l'équipe arrive quelque part, des choses que le Game Master (le maître du jeu) doit faire une fois une condition remplie, des objectifs que le joueur suit dans le journal, et des moments de l'histoire que le Game Master peut déclencher lui-même. Écris-en un si tu crées des mondes pour d'autres. Pour jouer dans un monde qui a une histoire, consulte [Créer un monde](overworld-games.md#making-a-world).
 
-Un script d'histoire, ce sont des données, pas du code. Rien ne s'y exécute. Le moteur le vérifie par rapport au monde auquel il est destiné, le joue tour par tour et refuse tout ce qui ne convient pas.
+Un script d'histoire, ce sont des données, pas du code. Le moteur ne l'exécute jamais. Le moteur le vérifie par rapport au monde auquel il est destiné, le joue tour par tour et refuse tout ce qui ne convient pas.
 
 Avant de commencer, il te faut un monde auquel rattacher l'histoire, ainsi que les identifiants de ses lieux et de ses personnes. Enregistrer une histoire passe par l'API de la partie : tu dois donc être à l'aise pour envoyer une requête JSON ; consulte [Essayer une histoire](#try-a-story).
 
@@ -50,11 +50,11 @@ La plus petite histoire qui fonctionne a un drapeau et un événement. Celle-ci 
 }
 ```
 
-Les identifiants comptent de 1 à 40 lettres minuscules, chiffres, `_` ou `-`, et sont uniques dans leur liste. Une histoire contient au plus 256 drapeaux, 64 consignes, 256 événements, 64 cinématiques, 32 combats, 16 fins et 600 entrées de connaissance. Aucun de ses textes ne peut contenir de saut de ligne, de crochets ni `{{`, et les noms écrits dans une balise (un groupe, un arrière-plan) ne peuvent pas contenir de guillemet double : rien de ce que dit une histoire ne peut passer pour une balise du Game Master.
+Les identifiants comptent de 1 à 40 lettres minuscules, chiffres, `_` ou `-`, et sont uniques dans leur liste. Une histoire contient au plus 256 drapeaux, 64 consignes, 256 événements, 64 cinématiques, 32 combats, 16 fins et 600 entrées de connaissance. Aucun de ses textes ne peut contenir de saut de ligne, de crochets ni `{{`, et les noms écrits dans une balise (un groupe, un arrière-plan) ne peuvent pas contenir de guillemet double : aucun texte de l'histoire ne peut donc être confondu avec une balise du Game Master.
 
 ### Drapeaux
 
-Un drapeau est une valeur que l'histoire garde : `"bool"` (vrai ou faux) ou `"number"`.
+Un drapeau est une valeur que l'histoire enregistre : `"bool"` (vrai ou faux) ou `"number"`.
 
 ```json
 { "id": "trust", "kind": "number", "initial": 0, "gm": true, "note": "How far the town trusts the party" }
@@ -78,7 +78,7 @@ Un drapeau numérique peut avoir un `min` et un `max` : chaque `set` et `add` le
 { "id": "approval", "kind": "number", "initial": 0, "min": -10, "max": 10, "gm": true }
 ```
 
-Un objectif oui/non est atteint quand son drapeau est vrai ; un objectif numérique, quand son drapeau atteint son `goal` (1 s'il n'est pas indiqué). Quand un `goal` est écrit, le journal montre où en est la progression. Un objectif avec `"hidden": true` attend dans le journal qu'un événement le montre.
+Un objectif oui/non est atteint quand son drapeau est vrai ; un objectif numérique, quand son drapeau atteint son `goal` (1 s'il n'est pas indiqué). Quand un `goal` est écrit, le journal montre où en est la progression. Un objectif avec `"hidden": true` reste masqué dans le journal jusqu'à ce qu'un événement le montre.
 
 #### Horloges
 
@@ -94,7 +94,7 @@ Un drapeau numérique peut être une **horloge** que le joueur voit se remplir :
 }
 ```
 
-Définis sa valeur, ajoute-lui des points et teste-la dans les conditions comme tout drapeau numérique. À chaque tour, le Game Master reçoit les horloges et, une seule fois lorsqu'une se remplit (par un événement, ou au tour suivant si sa propre balise l'a remplie), ce qu'il doit faire arriver. Une horloge avec `"hidden": true` reste cachée jusqu'à ce qu'un événement la montre avec `show`.
+Définis sa valeur, ajoute-lui des points et teste-la dans les conditions comme tout drapeau numérique. À chaque tour, le Game Master reçoit l'état des horloges. Quand une horloge se remplit, il reçoit une seule fois les indications sur ce qu'il doit faire arriver : au même tour si un événement l'a remplie, ou au tour suivant si sa propre balise l'a remplie. Une horloge avec `"hidden": true` reste cachée jusqu'à ce qu'un événement la montre avec `show`.
 
 ### Consignes
 
@@ -110,9 +110,9 @@ Une consigne est une instruction permanente donnée au Game Master, en vigueur t
 
 `{ "party": "<person id>", "is": "in" | "out" }` demande si une personne du monde voyage actuellement avec l'équipe, par exemple un compagnon recruté par l'histoire.
 
-`{ "partySize": { "is": "=" | "!=" | ">" | ">=" | "<" | "<=", "value": <1 to 32> } }` demande combien de membres compte l'équipe : le personnage du joueur et chaque compagnon qui voyage avec lui, sauf ceux qui ne combattent jamais. Cette condition n'est remplie que si le moteur connaît la taille de l'équipe.
+`{ "partySize": { "is": "=" | "!=" | ">" | ">=" | "<" | "<=", "value": <1 to 32> } }` vérifie la taille de l'équipe : le personnage du joueur et chaque compagnon qui voyage avec lui, sauf ceux qui ne combattent jamais. Cette condition n'est remplie que si le moteur connaît la taille de l'équipe.
 
-`{ "any": [<condition>, <condition>, ...] }` est remplie dès qu'une de ses 2 à 8 conditions l'est : un choix entre plusieurs possibilités dans une seule liste, au lieu de deux événements.
+`{ "any": [<condition>, <condition>, ...] }` est remplie dès qu'une de ses 2 à 8 conditions l'est. Utilise-la pour une logique "ou" dans un seul événement au lieu d'en écrire deux.
 
 ```json
 "if": [{ "any": [{ "flag": "won_granary", "is": "=", "value": true }, { "party": "p11-3", "is": "in" }] }]
@@ -120,13 +120,13 @@ Une consigne est une instruction permanente donnée au Game Master, en vigueur t
 
 ### Connaissances
 
-Ce que les personnes savent et disent sur elles-mêmes, les autres et l'univers évolue avec l'histoire. Chaque entrée est transmise au Game Master comme quelque chose que cette personne peut dire si le sujet se présente, lors d'un tour où :
+Les connaissances sont ce que les personnes savent et disent sur elles-mêmes, les autres et l'univers, et elles peuvent évoluer avec l'histoire. Chaque entrée est transmise au Game Master comme quelque chose que cette personne peut dire si le sujet se présente, lors d'un tour où :
 
 - ses conditions sont remplies,
 - sa `person` est dans la scène : nommée dans la dernière réponse ou le message du joueur, ou voyageant avec l'équipe,
 - et, si elle a des `keys`, l'une d'elles y est aussi mentionnée. Une entrée sans personne a besoin de mots-clés et n'est sélectionnée que par eux.
 
-Au plus 12 entrées sont transmises par tour. Elles sont classées : les personnes nommées dans la scène viennent d'abord, puis les entrées sans personne déclenchées par ses mots, puis les compagnons qui ne font que voyager avec l'équipe ; dans chaque catégorie, les entrées sont réparties personne par personne, pour qu'un compagnon bavard n'écarte jamais les autres. Les compagnons qui voyagent avec l'équipe gardent toujours deux des 12 places, même si la scène est chargée, réparties de la même façon.
+Au plus 12 entrées sont transmises au Game Master à chaque tour. Les entrées des personnes nommées dans la scène viennent d'abord, puis les entrées sans personne sélectionnées par leurs mots-clés, puis celles des compagnons qui ne font que voyager avec l'équipe. Dans chaque catégorie, les places sont réparties équitablement entre les personnes, pour qu'un compagnon avec de nombreuses entrées n'écarte jamais les autres. Deux des 12 places sont toujours réservées aux compagnons qui voyagent avec l'équipe, même si la scène est chargée, et réparties de la même façon.
 
 ```json
 "knowledge": [
@@ -165,15 +165,15 @@ Un événement ne se produit qu'une fois, sauf s'il a `"repeat": true` (que `sta
 | `arrive` | Tant que l'équipe se trouve dans `place` (un identifiant de lieu) ou dans un lieu qu'il contient, après y être arrivée en y commençant la partie, par un trajet sur la carte du monde, par une visite en ville ou parce que le Game Master nomme ce lieu. Avec `repeat`, de nouveau chaque fois qu'elle y revient d'ailleurs. |
 | `meet` | Dès qu'une réponse a nommé `person` (un identifiant de personne comme `p11-3`, ou `p11-e1` pour une personne ajoutée à la main) par son nom complet. Avec `repeat`, de nouveau pour chaque réponse qui la nomme. Seules les réponses de cette session sont lues pour trouver les noms. |
 | `deed` | Dès que le monde a enregistré un acte de l'équipe, du type `deed`, et à `place` si ce champ est indiqué. Avec `repeat`, de nouveau pour chaque réponse qui en enregistre un. |
-| `fight` | Quand un combat se termine par `outcome` : `victory`, `defeat` ou `flee`. Avec `fight` (un des combats du script), seulement si ce combat précis s'est terminé ainsi : celui que la dernière réponse du Game Master a lancé, par l'action `fight` de l'histoire ou son propre déclenchement. |
+| `fight` | Quand un combat se termine par `outcome` : `victory`, `defeat` ou `flee`. Avec `fight` (un des combats du script), seulement si ce combat précis s'est terminé ainsi. Il doit s'agir du combat lancé par la dernière réponse du Game Master, par l'action `fight` de l'histoire ou par le déclenchement d'un événement `gm` par le Game Master. |
 | `leave` | Quand l'équipe quitte `place` (un identifiant de lieu) et tous les lieux qu'il contient : par un trajet, une visite, un lieu que nomme le Game Master ou le `move` de l'histoire, dans la dernière réponse ou pendant ce tour. Avec `repeat`, de nouveau à chaque départ. |
-| `broke` | Quand un combat a brisé l'élément de décor appelé `prop`, sans tenir compte de la casse. Seul un élément de décor peint sur l'un des champs de bataille du monde peut être nommé. |
+| `broke` | Quand un combat a brisé l'élément de décor nommé `prop` (la comparaison du nom ignore la casse). Seul un élément de décor peint sur l'un des champs de bataille du monde peut être nommé. |
 | `flags` | Quand ses conditions sont remplies. Avec `repeat`, de nouveau chaque fois qu'elles redeviennent vraies après avoir été fausses. |
 | `gm` | Seulement quand le Game Master le déclenche (l'événement doit avoir `"gm": true`). |
 | `rest` | Après une réponse pendant laquelle l'équipe s'est reposée : un `[sheet: op="rest"]` accepté dans la réponse du Game Master, du repos de l'ensemble de règles nommé par `rest` (son identifiant ou son libellé, comme `long`) ou de n'importe quel repos. |
 | `travel` | Lors d'un tour où l'équipe part d'un lieu vers un autre, depuis l'intérieur de `from` et vers l'intérieur de `to` si ces champs sont indiqués. |
 | `idle` | Après `turns` réponses consécutives sans rien : aucun événement d'histoire, trajet ni combat. |
-| `step` | Quand un trajet passe sur la case `x`, `y` (comptée à partir de 0 depuis le coin supérieur gauche) de `place` : la ville d'une agglomération (le chemin d'une visite, de porte à porte) ou la carte d'un lieu faite à la main (un trajet sur celle-ci). La case doit être accessible à pied pour l'équipe : dans une ville, un sol accessible depuis la place, et non une parcelle libre, où l'histoire pourrait construire ; sur une carte, un sol accessible depuis son entrée. Une carte générée n'a pas de cases à nommer. Avec `repeat`, de nouveau à chaque tour dont le trajet passe dessus. |
+| `step` | Quand un trajet passe sur la case `x`, `y` (comptée à partir de 0 depuis le coin supérieur gauche) de `place` : la ville d'une agglomération (le chemin d'une visite, de porte à porte) ou la carte d'un lieu faite à la main (un trajet sur celle-ci). La case doit être accessible à pied pour l'équipe : dans une ville, un sol relié à la place qui n'est pas une parcelle libre (l'histoire peut construire sur ces parcelles) ; sur une carte, un sol accessible depuis son entrée. Une carte générée n'a pas de cases à nommer. Avec `repeat`, de nouveau à chaque tour dont le trajet passe dessus. |
 
 Les modifications manuelles qui retirent la case d'un événement step (un bâtiment posé dessus, le sol d'une carte muré) sont refusées à l'enregistrement, avec le nom de l'événement.
 
@@ -188,16 +188,16 @@ Un événement `meet` répétable dont la propre scène nomme cette personne, ou
 | `{ "tell": "<text>" }` | Demande quelque chose au Game Master, une seule fois, pendant ce tour. |
 | `{ "cutscene": "<id>" }` | Joue une cinématique. |
 | `{ "show": "<flag>" }` | Montre dans le journal un objectif de quête caché. |
-| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Enregistre un acte dans le monde, traité comme le serait un acte du Game Master lui-même. |
-| `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Donne un objet : un des objets de l'ensemble de règles de la partie par son identifiant, ou un autre par son nom (avec `summary` pour le décrire), dans le sac du joueur ou du membre de l'équipe nommé par `who`. Il est ajouté comme le serait celui du Game Master : les règles de l'inventaire s'appliquent. Un identifiant absent de l'ensemble de règles de la partie est refusé, avec la raison dans la réponse. |
+| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Enregistre un acte dans le monde. Il est traité de la même façon qu'un acte consigné par le Game Master. |
+| `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Donne un objet : un des objets de l'ensemble de règles de la partie par son identifiant, ou un autre par son nom (avec `summary` pour le décrire), dans le sac du joueur ou du membre de l'équipe nommé par `who`. Il est ajouté de la même façon qu'un objet donné par le Game Master : les règles de l'inventaire s'appliquent. Un identifiant absent de l'ensemble de règles de la partie est refusé, avec la raison dans la réponse. |
 | `{ "fight": "<fight id>" }` | Lance un des combats du script. Le Game Master reçoit pour consigne de l'amener dans le récit, et le combat qui suit a les adversaires de l'histoire. |
 | `{ "move": "<place id>" }` | Place l'équipe dans un lieu du monde, comme un trajet ; un événement `arrive` ainsi déclenché se produit pendant le même tour. |
 | `{ "ending": "<ending id>" }` | Termine la partie avec une des fins du script : sa scène se joue, le Game Master conclut sur son épilogue, puis le joueur voit la fin et peut terminer la session. Rien d'autre ne se produit dans l'histoire après cela. |
-| `{ "music": "<track id>" }` ou `{ "music": null }` | Lance une piste de son Experience à la place de la musique du lieu, jusqu'au prochain changement ou jusqu'à ce que `null` rende la main à celle du lieu. La piste doit faire partie de `music` dans le pack de carte. |
+| `{ "music": "<track id>" }` ou `{ "music": null }` | Lance une piste de son Experience à la place de la musique du lieu, jusqu'au prochain changement. `null` rétablit la musique du lieu. La piste doit faire partie de `music` dans le pack de carte. |
 | `{ "recruit": "<person id>" }` | Fait entrer un compagnon de son Experience dans l'équipe, avec sa fiche pour l'ensemble de règles de la partie. Le Game Master reçoit pour consigne de montrer son arrivée. |
-| `{ "dismiss": "<person id>" }` | Laisse un compagnon quitter l'équipe. |
+| `{ "dismiss": "<person id>" }` | Retire un compagnon de l'équipe. |
 | `{ "season": { "place": "<place id>", "to": "winter" } }` | Maintient un lieu, et tous les lieux qu'il contient, dans une saison quelle que soit la date ; sans `place`, le monde entier. `"to": null` le ramène aux `seasons` propres au script, ou à la saison de la date. |
-| `{ "sheet": { "condition": "<id>", "state": "on" }` ou `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Applique un état de fiche à chaque membre de l'équipe ou le retire (`"off"`), ou déplace une piste de la fiche de chacun en s'arrêtant à `upTo` : le froid de Rime Edge qu'aucun repos ne soigne, via un état dont l'état de combat a `cannot-heal-nonmagical`. Le déclenchement du moteur l'applique avec la réponse qu'il écrit ; celui du Game Master, au tour suivant le marquage. |
+| `{ "sheet": { "condition": "<id>", "state": "on" }` ou `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Applique un état de fiche à chaque membre de l'équipe ou le retire (`"off"`), ou déplace une piste de la fiche de chacun en s'arrêtant à `upTo` : le froid de Rime Edge qu'aucun repos ne soigne, via un état dont l'état de combat a `cannot-heal-nonmagical`. Quand le moteur déclenche l'événement, la modification est appliquée avec la réponse qu'il écrit. Quand le Game Master le déclenche, la modification est appliquée au tour suivant. |
 
 Toute action peut avoir son propre `if` : elle n'est exécutée que si ses conditions sont remplies au moment où l'événement l'atteint, après les actions précédentes de cet événement. Un seul événement peut donc se ramifier.
 
@@ -209,7 +209,7 @@ Toute action peut avoir son propre `if` : elle n'est exécutée que si ses condi
 ]
 ```
 
-Les actions exécutées sont consignées avec le déclenchement : les scènes et demandes d'un événement `gm` arrivent donc au tour suivant telles qu'elles ont été exécutées quand le Game Master l'a marqué.
+Le moteur consigne les actions exécutées au déclenchement de l'événement. Les scènes et demandes d'un événement `gm` arrivent donc au tour suivant en fonction des actions exécutées quand le Game Master l'a marqué.
 
 Un compagnon est une personne marquée comme telle dans le fichier de personnes du pack (voir les personnes du pack de carte dans [Packages d'agents et de capacités optionnels](optional-agent-packages.md)).
 
@@ -217,7 +217,7 @@ Parmi les événements `rest`, `travel` et `idle` qui pourraient se produire pen
 
 ### Expositions
 
-Les effets d'un lieu sur l'équipe au fil du temps, par exemple un champ de lumière de midi qui épuise les voyageurs hors combat comme la règle de lumière d'un plateau le fait pendant un combat :
+Une exposition désigne les effets d'un lieu sur l'équipe au fil du temps. Par exemple, un champ de lumière de midi peut fatiguer les voyageurs hors combat, comme la règle de lumière d'un plateau le fait pendant un combat :
 
 ```json
 "exposures": [
@@ -230,7 +230,7 @@ Les effets d'un lieu sur l'équipe au fil du temps, par exemple un champ de lumi
 
 Selon l'horloge de la partie : le premier tour où l'équipe se trouve dans `place` (ou à l'intérieur) et où `if` est rempli lance l'exposition. Chaque tour suivant compte combien d'heures (`hours`) s'y sont écoulées depuis. Chaque fois que cette durée passe, le moteur déplace les `tracks` de `by` et applique les états `applies` à chaque membre de l'équipe, avec ses propres commandes de fiche appliquées avec celles de la réponse, et en informe le Game Master (avec `tell`). Quitter le lieu, ou ne plus remplir `if`, met fin à l'exposition ; elle repart de zéro la fois suivante. Elle est consignée une seule fois dans la réponse (`[story: exposure="<id>" ...]`).
 
-Une piste peut s'arrêter à un maximum : `{ "track": "exhaustion", "by": 1, "upTo": 3 }` ne la fait jamais dépasser 3 et ne déplace jamais une piste déjà au-delà. Une exposition peut demander un jet de sauvegarde au lieu de frapper tout le monde, de la même forme que le `save` de la règle de lumière d'un plateau de combat :
+Une modification de piste peut avoir un maximum : `{ "track": "exhaustion", "by": 1, "upTo": 3 }` ne la fait jamais dépasser 3 et ne modifie jamais une piste déjà au-delà de 3. Une exposition peut demander un jet de sauvegarde au lieu de toucher tout le monde, de la même forme que le `save` de la règle de lumière d'un plateau de combat :
 
 ```json
 "save": { "save": "con_save", "difficulty": 12, "against": { "conditions": ["noon_light"] } }
@@ -242,7 +242,7 @@ Avec `"sparedByShade": true`, une source d'ombre portée allumée par n'importe 
 
 ### Terrain retenu
 
-Là où la mort est retenue, comme dans la vallée de la démonstration :
+Un terrain retenu est un lieu où la mort est suspendue, comme la vallée de l'Experience de démonstration :
 
 ```json
 "heldGround": [
@@ -253,15 +253,15 @@ Là où la mort est retenue, comme dans la vallée de la démonstration :
 ]
 ```
 
-Tant que l'équipe se trouve dans `place` (ou à l'intérieur ; le monde entier si ce champ est omis) et que `if` est rempli, un combat par ensemble de règles commencé là se joue sur Held Ground (terrain retenu) : celui qui n'a plus de santé est abattu à la place, hors combat, stable et sans jamais agoniser, puis se relève plus tard, sauf si quelque chose qui fauche l'a abattu. `condition` s'applique aux abattus et les pistes `marks` de chaque personnage abattu avancent (une marque de dette, Owing). La première entrée dont les conditions sont remplies s'applique. L'histoire consigne l'arrivée et le départ de l'équipe (`[story: held="<id>" ...]` ; un départ consigne un identifiant vide) et en informe chaque fois le Game Master (avec `tell`) ; à chaque tour où le terrain reste retenu, le Game Master reçoit un rappel de ce que cela signifie.
+Tant que l'équipe se trouve dans `place` (ou à l'intérieur ; le monde entier si ce champ est omis) et que `if` est rempli, un combat par ensemble de règles commencé là se joue sur Held Ground (terrain retenu) : quiconque atteint zéro point de santé est abattu à la place. Un personnage abattu est hors combat, stable et n'agonise jamais. Il se relève plus tard, sauf s'il a été abattu par quelque chose qui fauche les personnages abattus. `condition` s'applique aux abattus et les pistes `marks` de chaque personnage abattu avancent (une marque de dette, Owing). La première entrée dont les conditions sont remplies s'applique. L'histoire consigne l'arrivée et le départ de l'équipe (`[story: held="<id>" ...]` ; un départ consigne un identifiant vide) et en informe chaque fois le Game Master (avec `tell`) ; à chaque tour où le terrain reste retenu, le Game Master reçoit un rappel de ce que cela signifie.
 
-Le terrain retenu peut être libéré : le passage à l'année suivante dans la démonstration. Son `release` indique ce qui devient alors exigible :
+Le terrain retenu peut prendre fin, par exemple au passage à l'année suivante dans la démonstration. Son `release` définit ce qui se passe alors :
 
 ```json
 "release": { "felled": "die", "owing": { "track": "owing", "bonus": { "flag": "hymn_bonus" } } }
 ```
 
-`felled` indique le sort de ceux qui sont abattus : ils meurent (`"die"`, par défaut), ou tombent et commencent à agoniser selon la règle propre à l'ensemble de règles (`"down"`). `owing` fait lancer à chaque membre de l'équipe une sauvegarde contre la mort de l'ensemble de règles par marque sur `track` (la première piste marquée du terrain retenu si elle est omise), avec `bonus` ajouté à chaque jet (un nombre, ou un drapeau numérique lu au moment de la libération), jusqu'à épuisement des marques ou décision du résultat ; les marques sont dépensées, et trois échecs causent la mort. Dans un combat par ensemble de règles toujours sur ce terrain, la libération a lieu à l'étape qui la provoque : l'utilisation d'un objet qui dépense le nombre d'histoire lu par son `if`, ou un élément de décor brisé auquel répond un événement `broke`, et les événements de drapeaux qu'ils déclenchent. Le sort des abattus et les dettes Owing sont réglés pendant ce round, selon la libération propre au combat. Hors combat, le tour d'histoire qui consigne la libération lance les dettes Owing de chacun à partir de sa propre fiche et dit au Game Master qui a vécu et qui est mort ; un combat laissé inachevé sur ce terrain le libère à son étape suivante. Ce qu'un combat a déjà réglé n'est jamais relancé.
+`felled` indique le sort de ceux qui sont abattus : ils meurent (`"die"`, par défaut), ou tombent et commencent à agoniser selon la règle propre à l'ensemble de règles (`"down"`). `owing` fait lancer à chaque membre de l'équipe une sauvegarde contre la mort de l'ensemble de règles par marque sur `track` (la première piste marquée du terrain retenu si elle est omise), avec `bonus` ajouté à chaque jet (un nombre, ou un drapeau numérique lu au moment de la libération), jusqu'à épuisement des marques ou jusqu'à ce que le résultat soit déterminé. Les marques sont consommées, et trois échecs causent la mort. Dans un combat par ensemble de règles toujours sur ce terrain, la libération a lieu à l'étape qui la provoque : l'utilisation d'un objet qui dépense le nombre d'histoire lu par son `if`, ou un élément de décor brisé auquel répond un événement `broke`, y compris les événements `flags` qu'ils déclenchent. Le sort des abattus et les dettes Owing sont réglés pendant ce round, selon la libération propre au combat. Hors combat, le tour d'histoire qui consigne la libération lance les dettes Owing de chacun à partir de sa propre fiche et dit au Game Master qui a survécu et qui est mort. Pour un combat laissé inachevé sur ce terrain, la libération s'applique à son étape suivante. Les marques qu'un combat a déjà résolues ne donnent jamais lieu à de nouveaux jets.
 
 <a id="seasons"></a>
 
@@ -273,13 +273,13 @@ Les saisons d'un monde suivent son calendrier et durent 90 jours chacune. Une hi
 "seasons": [{ "place": "p3", "season": "autumn" }, { "season": "summer" }]
 ```
 
-Chaque entrée maintient un lieu et tous ceux qu'il contient ; sans `place`, elle maintient le monde entier. Le lieu maintenu le plus proche décide : un village maintenu en hiver dans une région maintenue en automne est en hiver. L'action `season` change ce maintien pendant la partie, ou le lève. Un maintien passant `over` tout ce qu'il contient est l'exception : il l'emporte sur toutes les saisons à l'intérieur, celles du script comme tous les autres maintiens (le plus extérieur de ces maintiens d'abord). Ainsi, `{ "season": { "to": "spring", "over": true } }` fait passer le monde entier d'un coup au printemps. Là où l'équipe est dans une saison maintenue, le Game Master reçoit la saison et le fait qu'elle est maintenue ; la météo est créée pour elle ; la carte du monde dessine chaque case dans la saison du lieu le plus proche (les tuiles `<id>@<season>` d'un pack de tuiles), et chaque ville dans la sienne.
+Chaque entrée définit la saison d'un lieu et de tous ceux qu'il contient ; une entrée sans `place` couvre le monde entier. L'entrée englobante la plus proche l'emporte : un village maintenu en hiver dans une région maintenue en automne est en hiver. L'action `season` change ce maintien pendant la partie, ou le lève. Un maintien passant `over` tout ce qu'il contient est l'exception : il l'emporte sur toutes les saisons à l'intérieur, celles du script comme tous les autres maintiens (s'il y a plusieurs maintiens `over`, le plus extérieur l'emporte). Ainsi, `{ "season": { "to": "spring", "over": true } }` fait passer le monde entier d'un coup au printemps. Là où l'équipe est dans une saison maintenue, le Game Master reçoit la saison et le fait qu'elle est maintenue ; la météo est générée en fonction de cette saison ; la carte du monde dessine chaque case dans la saison du lieu le plus proche (les tuiles `<id>@<season>` d'un pack de tuiles), et chaque ville dans la sienne.
 
 Le champ de bataille d'un monde, peint à la main, peut aussi être peint avec des saisons : une ligne `seasons` par ligne de tuiles, une lettre ou `.` par tuile, et `seasonKeys` pour nommer les lettres (`{ "a": "autumn", "w": "winter" }`). Une tuile laissée à `.` suit la saison du lieu du combat. Les tuiles d'un combat commencent dans ces saisons, et les événements de carte de ses rounds peuvent les changer, comme un anneau de gel qui s'étend ou une ligne de printemps qui balaie le terrain.
 
 ### Combats
 
-Un combat défini par l'histoire : les adversaires, et le lieu si le monde a un plateau peint pour lui.
+Un combat de l'histoire définit qui l'équipe affronte, et où, si le monde possède un plateau peint pour ce combat.
 
 ```json
 {
@@ -296,7 +296,7 @@ Un combat défini par l'histoire : les adversaires, et le lieu si le monde a un 
 
 Chaque créature vient du bestiaire de l'ensemble de règles de la partie, par son identifiant (`catalog/entry`) ou son nom, avec `count` exemplaires (numérotés s'il y en a plusieurs), appelés `name` pendant le combat si ce champ est indiqué. `battlefield` est un plateau peint à la main dans le monde (`b<n>`), utilisé quel que soit le lieu où commence le combat ; sans lui, le combat se joue là où il commence, comme tout autre. `note` indique au Game Master comment il survient. Un identifiant absent de l'ensemble de règles de la partie est refusé : ces créatures sont exclues du combat et le refus est journalisé. Un combat ainsi privé de toute créature commence quand même selon l'histoire, sur son champ de bataille, mais le Game Master choisit ses ennemis.
 
-Un combat peut être adapté à des équipes d'autres tailles. L'équipe comprend le personnage du joueur et tous les compagnons qui voyagent avec lui, sauf un compagnon marqué `noncombatant`.
+Un combat peut avoir des variantes pour différentes tailles d'équipe. L'équipe comprend le personnage du joueur et tous les compagnons qui voyagent avec lui, sauf un compagnon marqué `noncombatant`.
 
 ```json
 "variants": [
@@ -306,9 +306,9 @@ Un combat peut être adapté à des équipes d'autres tailles. L'équipe compren
 ]
 ```
 
-La variante dont `party` inclut la taille de l'équipe est jouée, avec ses propres créatures, et ses propres `battlefield` et `note` lorsqu'elle les indique (ceux du combat sinon). Une équipe qu'aucune variante ne couvre joue le combat tel qu'il est écrit. Aucune taille ne peut être couverte par deux variantes.
+La variante dont `party` inclut la taille de l'équipe est jouée, avec ses propres créatures, et ses propres `battlefield` et `note` lorsqu'elle les indique (ceux du combat sinon). Si aucune variante ne couvre la taille de l'équipe, le combat est utilisé tel qu'il est écrit. Deux variantes ne peuvent pas couvrir la même taille.
 
-Une entrée de créature d'un combat ou d'une variante peut l'ajuster avec `adjust` pour ce combat, afin qu'un boss s'adapte à l'équipe sans créature distincte : `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` lui donne cette résistance légendaire (0 la retire) et cette santé (un nombre fixe à la place de celle de son bloc, dés compris). Le Game Master reçoit ces informations à côté de la créature. Le `calls` d'un ajustement change les créatures appelées par ses actions : `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, par l'identifiant ou le nom de l'action, pour une action qui appelle. Ses `levels` changent ces valeurs à partir d'un niveau d'équipe, chacun s'appliquant par-dessus le précédent : `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. Le niveau de l'équipe est le plus élevé atteint par l'un de ses membres, lu dans les champs de niveau que les fiches de compagnons de l'Experience nomment pour l'ensemble de règles de la partie ; sans ce champ, `levels` n'est pas lu. Un `party` nomme des tailles jusqu'à 32 ; une plage sans `max` (`{ "min": 7 }`, Capability API 1.360) couvre toutes les équipes à partir de son `min`, sans limite. Le Game Master reçoit la taille d'équipe prévue au début du combat, puis après son récapitulatif.
+Une entrée de créature d'un combat ou d'une variante peut l'ajuster avec `adjust` pour ce combat, afin qu'un boss s'adapte à l'équipe sans créature distincte : `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` lui donne cette résistance légendaire (0 la retire) et cette santé (un nombre fixe qui remplace la santé du bloc de caractéristiques, y compris les dés éventuels). Le Game Master reçoit ces informations à côté de la créature. Le `calls` d'un ajustement change les créatures appelées par ses actions : `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, par l'identifiant ou le nom de l'action, pour une action qui appelle. Ses `levels` changent ces valeurs à partir d'un niveau d'équipe, chacun s'appliquant par-dessus le précédent : `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. Le niveau de l'équipe est le plus élevé atteint par l'un de ses membres, lu dans les champs de niveau que les fiches de compagnons de l'Experience nomment pour l'ensemble de règles de la partie ; sans ce champ, `levels` n'est pas lu. Un `party` nomme des tailles jusqu'à 32 ; une plage sans `max` (`{ "min": 7 }`, Capability API 1.360) couvre toutes les équipes à partir de son `min`, sans limite. Le Game Master reçoit la taille d'équipe prévue au début du combat, puis après son récapitulatif.
 
 ### Fins
 
@@ -316,7 +316,7 @@ Une entrée de créature d'un combat ou d'une variante peut l'ajuster avec `adju
 { "id": "kept", "title": "The Year Kept", "cutscene": "bells", "epilogue": "The valley stays held." }
 ```
 
-`cutscene` est une des scènes du script, jouée au début de la fin ; `epilogue` est ce sur quoi le Game Master conclut la partie, et ce que le joueur lit lorsque la fin est affichée.
+`cutscene` est une des scènes du script, jouée au début de la fin ; `epilogue` est le texte avec lequel le Game Master conclut la partie, et ce que le joueur lit lorsque la fin est affichée.
 
 ### Cinématiques
 
@@ -365,20 +365,20 @@ Une cinématique `beats` est racontée par le Game Master avec ses propres mots,
 
 ## Déroulement d'une histoire
 
-Une fois par tour, avant que le Game Master réponde, le moteur lit ce que l'histoire a fait jusque-là et ce qu'apporte ce tour (un trajet, une visite, la fin d'un combat), puis laisse les événements se produire. Ce qui se produit est écrit au début de cette réponse : une balise qui consigne chaque événement et ce qu'il a défini, et toute scène montrée telle qu'elle est écrite. Comme l'histoire est relue à partir des réponses, un swipe (une réponse alternative) ou une régénération reprend ce que sa réponse avait fait, et une histoire modifiée en cours de partie ne réécrit jamais ce qui s'est déjà passé. L'histoire se poursuit dans la session suivante de la partie.
+Une fois par tour, avant que le Game Master réponde, le moteur lit ce que l'histoire a fait jusque-là et ce qu'apporte ce tour (un trajet, une visite, la fin d'un combat), puis exécute les événements. Ce qui se produit est écrit au début de cette réponse : une balise qui consigne chaque événement et ce qu'il a défini, et toute scène montrée telle qu'elle est écrite. Comme l'histoire est relue à partir des réponses, un swipe (une réponse alternative) ou une régénération annule ce que sa réponse avait fait, et une histoire modifiée en cours de partie ne réécrit jamais ce qui s'est déjà passé. L'histoire se poursuit dans la session suivante de la partie.
 
 <a id="the-game-masters-tags"></a>
 
 ### Les balises du Game Master
 
-À chaque tour, le Game Master reçoit les valeurs de l'histoire (cachées au joueur) et les consignes en vigueur. Du reste du script, il ne reçoit que ce que le script lui confie : les événements `gm` (avec leur `note` et les éventuels `beats` à raconter avec eux), les drapeaux `gm`, et ceux de ces événements qu'il ne peut pas marquer pour l'instant (déjà faits, ou retenus par leurs conditions). Il les marque dans sa réponse :
+À chaque tour, le Game Master reçoit les valeurs de l'histoire (cachées au joueur) et les consignes en vigueur. Du reste du script, il ne reçoit que les parties qui lui sont destinées : les événements `gm` (avec leur `note` et les éventuels `beats` à raconter avec eux), les drapeaux `gm`, et ceux de ces événements qu'il ne peut pas marquer pour l'instant (déjà faits, ou retenus par leurs conditions). Il les marque dans sa réponse :
 
 - `[story: event="<id>"]` déclenche un événement `gm` dont les conditions sont remplies (une fois, sauf s'il se répète).
 - `[story: flag="<id>" value="<value>"]`, ou `add="<number>"` pour un drapeau numérique, définit un drapeau `gm`.
 
 Les cadeaux, le combat et le déplacement d'un événement `gm` entrent dans la réponse avec sa balise ; sa scène de fin et son épilogue arrivent au début de la réponse suivante.
 
-Le moteur répond sur place à chaque balise (à un même événement, une fois par tour au plus) et refuse tout le reste en donnant la raison. Dans une partie sans histoire, toute balise d'histoire est refusée. Ce que le Game Master déclenche prend effet immédiatement (ses drapeaux, ses actes) ; ses scènes et ses demandes arrivent au début de la réponse suivante, sauf ses `beats` (le Game Master a reçu pour consigne de les raconter avec le moment). Écris les `pages` d'un événement `gm` comme la suite du moment, puisque le Game Master a déjà raconté le moment lui-même.
+Le moteur répond sur place à chaque balise (à un même événement, une fois par tour au plus) et refuse tout le reste en donnant la raison. Dans une partie sans histoire, toute balise d'histoire est refusée. Quand le Game Master déclenche un événement, ses modifications de drapeaux et ses actes prennent effet immédiatement. Ses scènes et ses demandes arrivent au début de la réponse suivante, sauf ses `beats`, que le Game Master a reçu pour consigne de raconter avec le moment. Pour un événement `gm`, écris ses `pages` comme ce qui se passe après le moment, puisque le Game Master a déjà raconté le moment lui-même.
 
 <a id="try-a-story"></a>
 

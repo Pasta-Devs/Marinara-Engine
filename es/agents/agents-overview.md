@@ -1,6 +1,6 @@
 # Agentes: ayudantes de IA para tus chats
 
-Los agentes son pequeños ayudantes de IA que se ejecutan alrededor de la respuesta principal de tu chat. Uno lleva el control de la hora y el clima, otro elige una expresión del personaje y otro dibuja una imagen para un momento importante. Esta guía muestra cómo instalar agentes, activarlos para un chat y comprobar que se ejecutaron.
+Los agentes son pequeños ayudantes de IA que se ejecutan antes, durante o después de la respuesta principal de tu chat. Uno lleva el control de la hora y el clima, otro elige una expresión del personaje y otro dibuja una imagen para un momento importante. Esta guía muestra cómo instalar agentes, activarlos para un chat y comprobar que se ejecutaron.
 
 ## Qué son los agentes
 
@@ -28,14 +28,14 @@ Si un agente no se ejecutó, comprueba que **Enable Agents** esté activado, que
 Estos controles están en la misma sección **Agents**.
 
 - **Agent Menus** (Menús de agentes, solo en Roleplay): haz clic en el nombre de un agente para ir directamente a sus ajustes.
-- **Trackers Control** (Control de trackers, solo en Roleplay): una tarjeta cerrada con las opciones de los trackers (agentes de seguimiento) que se indican abajo.
+- **Trackers Control** (Control de trackers, solo en Roleplay): una tarjeta plegada con las opciones de los trackers (agentes de seguimiento) que se indican abajo.
 - **Agent Suite**: abre un visor donde lees y editas lo que los agentes guardaron para este chat.
 - **Review Agent Outputs** (Revisar resultados de los agentes): hace que los cambios en el lorebook (libro de trasfondo), el resumen y la tarjeta de personaje esperen tu aprobación. En Roleplay está dentro de **Trackers Control**. Consulta [Aprobaciones de agentes y el Agent Suite](approvals-and-agent-suite.md).
 
 Opciones dentro de **Trackers Control**:
 
 - **Attach chat summaries** (Adjuntar resúmenes del chat): desactivado de forma predeterminada. Añade los resúmenes guardados del chat a las solicitudes de los agentes, incluidos los reintentos. No elimina los resúmenes de la respuesta principal ni detiene la generación de resúmenes. Los agentes con acceso completo al prompt principal (las instrucciones enviadas a la IA) pueden seguir leyendo los resúmenes ahí.
-- **Attach Lorebooks to Trackers** (Adjuntar lorebooks a los trackers): los trackers también reciben las entradas de lorebook usadas para la respuesta principal. Aparece en cuanto el chat tiene un tracker.
+- **Attach Lorebooks to Trackers** (Adjuntar lorebooks a los trackers): los trackers también reciben las entradas de lorebook usadas para la respuesta principal. Esta opción aparece en cuanto el chat tiene un agente tracker.
 - **Individual tracker schedule** (Programación individual de trackers): impide que un tracker se ejecute después de cada respuesta. Lo ejecutas a mano desde el HUD (la superposición de estado en pantalla en Roleplay).
 
 ### Dar a un agente un lorebook de referencia
@@ -65,8 +65,8 @@ Si vuelves a ejecutar un agente en una respuesta anterior, el motor parte de las
 ## Saber si un agente se ejecutó
 
 - Los trackers escriben en el HUD y en los paneles de tracker. Si la hora, la ubicación, el estado de ánimo o las estadísticas cambiaron, un tracker se ejecutó.
-- **Agent activity** (Actividad de los agentes) en **Chat Settings** enumera notas breves de los agentes. Su icono gira mientras trabajan y muestra un punto cuando uno falla. Consulta [Agent activity](../roleplay/getting-started.md#agent-activity).
-- **Prose Guardian** y **Continuity Checker** cambian el texto de la respuesta. Una respuesta limpiada o corregida significa que se ejecutaron.
+- **Agent activity** (Actividad de los agentes) en **Chat Settings** enumera notas breves de los agentes. El icono de **Actividad de los agentes** gira mientras los agentes trabajan y muestra un punto cuando un agente falla. Consulta [Agent activity](../roleplay/getting-started.md#agent-activity).
+- **Prose Guardian** y **Continuity Checker** cambian el texto de la respuesta. Si la respuesta se limpió o corrigió, se ejecutaron.
 - Para un rastro completo, activa **Debug mode** (Modo de depuración) en **Settings → Advanced → Message Tools** (Configuración → Avanzado → Herramientas de mensaje). Registra el prompt y la respuesta de cada agente en la consola del servidor, y las entradas de depuración de los agentes también aparecen en la consola del navegador. Las inyecciones de prompt guardadas en caché se muestran en la pestaña **Injections** (Inyecciones) de **Agent activity**.
 
 ### Leer lo que pensó un agente
@@ -80,7 +80,7 @@ Algunos modelos piensan antes de responder. Sus pensamientos muestran por qué u
 
 Si la lista dice que un agente no envió pensamientos, su modelo no pensó o no compartió lo que pensó. La mayoría de los agentes solo piensan cuando la cuenta que usan tiene un nivel de **Reasoning Effort** (Esfuerzo de razonamiento). Consulta [Parámetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
 
-Marinara muestra los últimos 20.000 caracteres de los pensamientos de cada llamada y no los guarda con el chat. Desaparecen cuando empieza la siguiente respuesta, cuando usas **Clear all** (Borrar todo), cuando abres otro chat y cuando recargas la página. La consola del servidor también los muestra.
+Marinara muestra los últimos 20.000 caracteres de los pensamientos de cada llamada y no los guarda con el chat. Los pensamientos se borran cuando empieza la siguiente respuesta, cuando usas **Clear all** (Borrar todo), cuando abres otro chat y cuando recargas la página. La consola del servidor también los muestra.
 
 <a id="see-which-model-each-agent-uses"></a>
 
@@ -100,7 +100,7 @@ Cuando el modelo de un agente falla y su modelo **If it fails** toma el relevo, 
 
 Cada agente añade sus propias instrucciones y a menudo su propia llamada al modelo. Marinara agrupa en una sola llamada los agentes que comparten una conexión cuando puede.
 
-Un indicador encima de la lista de agentes estima los tokens (fragmentos de texto) y las llamadas adicionales por turno. Toca el icono de ayuda junto a él para ver los detalles. Se pone ámbar con un icono de advertencia cuando la carga es pesada. El costo real es más alto, porque el historial del chat y los detalles del personaje van con cada llamada.
+Un indicador encima de la lista de agentes estima los tokens (fragmentos de texto) y las llamadas adicionales por turno. Toca el icono de ayuda junto a él para ver los detalles. Se pone ámbar con un icono de advertencia cuando la carga es pesada. El costo real es más alto que la estimación, porque cada llamada también envía el historial del chat y los detalles del personaje.
 
 Si ves la advertencia, quita los agentes que no necesites o mueve algunos a una conexión más barata o local. Un **Reasoning Effort** (Esfuerzo de razonamiento) guardado en una conexión también se aplica a los agentes que la usan. Consulta [Parámetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
 
@@ -110,7 +110,7 @@ Si ves la advertencia, quita los agentes que no necesites o mueve algunos a una 
 
 Abre el panel **Agents** (el icono de las estrellas, Sparkles, en las pestañas del lado derecho) y haz clic en **Agent Organizer**. Funciona en computadora y en el teléfono.
 
-En una computadora, el panel **Agents** puede flotar en su propia ventana, para permanecer abierto junto al chat mientras Chats conserva la barra lateral. Una ventana ancha muestra sus tarjetas en columnas. Abre un agente o **Browse agents** (Explorar agentes) desde la ventana, y el panel pasa a la barra lateral hasta que cierres lo que abriste; entonces vuelve a su propia ventana. Consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+En una computadora, el panel **Agents** puede flotar en su propia ventana, para permanecer abierto junto al chat mientras la barra lateral sigue mostrando Chats. Una ventana ancha muestra sus tarjetas en columnas. Abre un agente o **Browse agents** (Explorar agentes) desde la ventana, y el panel pasa a la barra lateral hasta que cierres lo que abriste; entonces vuelve a su propia ventana. Consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 - **Home** (Inicio) muestra agentes destacados, **Starter kits** (Kits de inicio: conjuntos de agentes para un tipo de juego) y un estante para cada sección, como **Apps**, **Chat games** (Juegos de chat), **Writing help** (Ayuda para escribir), **Memory & lore** (Memoria y trasfondo) y **Trackers** (Agentes de seguimiento).
 - **Not installed** (No instalados) enumera los agentes que aún puedes obtener.

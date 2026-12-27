@@ -30,7 +30,6 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
 如果没有成功：看文件旁边的红色提示。本批次的其他文件仍会照常导入。
 
 <a id="import-options"></a>
-
 ### 导入选项
 
 | 选项 | 可选值 |
@@ -45,7 +44,6 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
 正则脚本就是一些小的文本替换规则。除非确实想让这些规则处处生效，否则就保留 **Character only**。拆分不会改动旁白类、世界设定类和多角色的角色卡，它们保持原样。
 
 <a id="cards-with-a-built-in-lorebook"></a>
-
 ### 自带世界书的角色卡
 
 世界书是一组背景设定条目，AI 会在聊天过程中查阅它。如果角色卡内置了世界书，导入会暂停，并显示 **Embedded lorebook found**(发现内嵌世界书)。这里会逐个列出文件，以及每个文件包含多少条目。为整批文件选一种处理方式：
@@ -58,7 +56,6 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
 要搬走整个 SillyTavern 安装，请使用 **Settings → Data**(设置 → 数据) 中的批量导入工具。它会把角色、聊天、预设和世界书一起搬过来。见[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
 
 <a id="update-a-character-you-already-have"></a>
-
 ## 更新已有角色
 
 角色卡作者发布新版后，可以就地更新现有角色，不必再添加一个。角色会保留 **Title / comment**(标题/备注)、聊天、记忆、图库、立绘、文件夹、收藏星标、颜色和你自己的标签。当前角色卡会先保存到 **Version history**(版本历史)（即使自动版本管理已关闭），方便恢复。
@@ -119,7 +116,6 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 角色卡的 [Player Setup](interactive-onboarding.md) 会由 **Marinara Native** 和 **Compatible PNG Card** 保留，所以别人把这张卡导入 Marinara 后，它仍会提出这些问题。**Compatible JSON** 则不会保留。
 
 <a id="export-many-characters-at-once"></a>
-
 ## 一次导出多个角色
 
 1. 点击顶部导航栏里的 **Characters**。如果没显示，先点 **More**。
@@ -130,7 +126,6 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 只选中一个角色时，下载的是该角色的文件，不打包成 zip。更多选择角色的方法，见[整理角色库](library-organization.md#export-or-delete-many-characters)。
 
 <a id="import-and-export-personas"></a>
-
 ## 导入和导出用户角色
 
 用户角色与角色使用相同的导入工具和导出格式。

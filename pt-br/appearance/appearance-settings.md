@@ -52,7 +52,7 @@ Dois botões liga/desliga mudam o comportamento da cor de destaque. Só um pode 
 
 Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 
-**Tint menus with the accent color** (tingir os menus com a cor de destaque; desligado por padrão) coloca uma película translúcida do seu destaque sobre todos os menus, listas e pop-ups, também no celular. A película é mais forte no canto superior esquerdo e vai sumindo em direção ao canto inferior direito. Ela muda de cor junto com **Pulse accent colors** e **RGB Mode**. Se nenhum dos dois estiver ligado e o destaque for um gradiente, a película usa a cor principal do gradiente. Destaques muito claros são suavizados no Dark, e os muito escuros no Light, para o texto continuar legível. As janelas flutuantes mantêm a própria cor.
+**Tint menus with the accent color** (tingir os menus com a cor de destaque; desligado por padrão) adiciona um tom translúcido da cor de destaque a todos os menus, listas e pop-ups, também no celular. O tom é mais forte no canto superior esquerdo e vai sumindo em direção ao canto inferior direito. Ele muda de cor junto com **Pulse accent colors** e **RGB Mode**. Se nenhum dos dois estiver ligado e o destaque for um gradiente, o tom usa a cor principal do gradiente. Destaques muito claros são suavizados no Dark, e os muito escuros no Light, para o texto continuar legível. As janelas flutuantes mantêm a própria cor.
 
 <a id="other-app-style-controls"></a>
 
@@ -97,11 +97,12 @@ Cada cor tem um seletor de cor sólida e uma opção de gradiente. **Reset color
 
 Essas escolhas sincronizam com todos os navegadores que usam o mesmo servidor do Marinara. No celular, o menu **Chat tools** (ferramentas do chat) também segue o estilo dos widgets.
 
+<a id="use-the-widget-style-in-the-chat"></a>
+
 <a id="carry-the-style-into-the-chat"></a>
+#### Usar o estilo dos widgets no chat
 
-#### Levar o estilo para o chat
-
-Três botões liga/desliga abaixo dos seletores de cor estendem o estilo. Cada um começa desativado e funciona por conta própria. Desativar um restaura o estilo habitual do chat para aquela parte, e escolher outro estilo mantém as suas escolhas dos botões liga/desliga.
+Três botões liga/desliga abaixo dos seletores de cor aplicam o estilo ao chat. Cada um começa desativado e funciona por conta própria. Desativar um restaura o estilo habitual do chat para aquela parte, e escolher outro estilo mantém as suas escolhas dos botões liga/desliga.
 
 | Botão liga/desliga | O que aplica |
 | --- | --- |
@@ -146,7 +147,7 @@ O menu suspenso **Font** fica na mesma seção. Veja [Fontes personalizadas e Go
 Também em **Text & Scale**:
 
 - **Chat Text Color** (cor do texto do chat) é a cor principal do texto das mensagens. O padrão é `#d4d4d4` no Dark e `#1a1025` no Light.
-- **Default Dialogue Color** (cor padrão do diálogo) colore as falas entre aspas quando um personagem ou uma persona não tem uma Dialogue Highlight Color própria. As cores do card têm prioridade. Com **Use widget colors in chat** (usar as cores do widget no chat) ativado, as falas usam a cor de texto do estilo do chat.
+- **Default Dialogue Color** (cor padrão do diálogo) colore as falas entre aspas quando um personagem ou uma persona não tem uma Dialogue Highlight Color própria. A cor do personagem ou da persona tem prioridade. Com **Use widget colors in chat** (usar as cores do widget no chat) ativado, as falas usam a cor de texto do estilo do chat.
 - **Chat Chrome Text Color** define o texto dos controles ao redor do chat: widgets de tracker, nomes das pastas e descrições das configurações. Tem os mesmos padrões da **Chat Text Color**.
 - **Text Outline / Stroke** (contorno do texto) acrescenta um contorno para o texto continuar legível sobre planos de fundo carregados. Defina a cor e a espessura em **Width**, de 0 a 5 px. O padrão é 0.5 px, e 0 desativa o contorno.
 
@@ -180,7 +181,7 @@ A seção **Backgrounds** reúne o seletor **Chat Background** (plano de fundo d
 
 | Configuração | O que faz | Padrão |
 | --- | --- | --- |
-| **Chat position** (posição do chat) | Onde as mensagens e a caixa de entrada ficam em telas largas: **Left**, **Center** ou **Right**. Uma barra lateral aberta ou um Tracker Panel do mesmo lado as empurra junto (veja **Lado da barra lateral**). No celular, o chat continua com a largura toda. | **Center** |
+| **Chat position** (posição do chat) | Onde as mensagens e a caixa de entrada ficam em telas largas: **Left**, **Center** ou **Right**. Uma barra lateral aberta ou um Tracker Panel do mesmo lado as empurra para o lado (veja **Lado da barra lateral**). No celular, o chat continua com a largura toda. | **Center** |
 | **Visual Novel display** (exibição Visual Novel) | Mostra um parágrafo terminado por vez, com um retrato de diálogo e os seus sprites. Muda o Roleplay atual e o padrão dos chats sem estilo salvo. | Desativado |
 | **Roleplay Messages Background Opacity** | Um controle deslizante de 0% a 100%. Diminua para deixar o plano de fundo aparecer através dos balões de mensagem. | 90% |
 | **Roleplay Avatars** | O estilo do avatar ao lado de cada mensagem: **None**, **Small Circles**, **Small Rectangles** ou **Glued Side Panel**. Salvo apenas neste dispositivo. | **Small Circles** |
@@ -188,7 +189,7 @@ A seção **Backgrounds** reúne o seletor **Chat Background** (plano de fundo d
 | **Message avatar scale** | Um controle deslizante de 75% a 250%. Salvo apenas neste dispositivo. | 100% |
 | **Default sprite scale** | Um controle deslizante de 50% a 175%. O tamanho de sprite definido no próprio chat continua prevalecendo. | 100% |
 
-Esta seção também tem **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (achata transparências e sombras pesadas para manter a navegação fluida), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** e **Color Narrator avatar borders** (usa a cor do nome de cada personagem, ou a primeira cor de um gradiente). Com **Visual Novel display** ativado, também aparecem **Auto-play paragraphs** com um **Paragraph delay**, **Dialogue portrait scale** e **Full-body sprite scale**.
+Esta seção também tem **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (remove transparências e sombras que deixam a renderização lenta, para manter a navegação fluida), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** e **Color Narrator avatar borders** (usa a cor do nome de cada personagem, ou a primeira cor de um gradiente). Com **Visual Novel display** ativado, também aparecem **Auto-play paragraphs** com um **Paragraph delay**, **Dialogue portrait scale** e **Full-body sprite scale**.
 
 ## Botão Game
 

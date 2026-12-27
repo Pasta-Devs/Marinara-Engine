@@ -54,7 +54,7 @@ Fais glisser un outil par sa poignée pour réorganiser la liste. Cet ordre ne s
 2. Clique sur l'icône de dossier sur la ligne d'un outil pour ouvrir **Move to folder** (déplacer vers un dossier).
 3. Choisis le dossier. Pour sortir un outil de son dossier, choisis **No folder (top level)** (aucun dossier, premier niveau).
 
-Clique sur le nom d'un dossier pour le déplier ou le replier. Désactive son interrupteur pour mettre ses outils en pause. Ils ne sont alors proposés à l'IA dans aucun chat et tu ne peux les sélectionner dans la liste d'outils d'aucun chat ni agent. L'en-tête affiche **Paused** (en pause). Chaque outil conserve la position de son interrupteur. Un outil activé dans un dossier en pause affiche un interrupteur grisé et la mention **Paused by folder** (mis en pause par le dossier). Quand tu réactives le dossier, ses outils activés sont à nouveau proposés et ses outils désactivés le restent. Un dossier rangé dans un dossier en pause est lui aussi en pause. Si tu supprimes le dossier, ses outils passent dans son dossier parent, ou au premier niveau, et suivent leurs propres interrupteurs. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
+Clique sur le nom d'un dossier pour le déplier ou le replier. Désactive son interrupteur pour mettre ses outils en pause. Ils ne sont alors proposés à l'IA dans aucun chat et tu ne peux les sélectionner dans la liste d'outils d'aucun chat ni agent. L'en-tête affiche **En pause**. Chaque outil conserve la position de son interrupteur. Un outil activé dans un dossier en pause affiche un interrupteur grisé et la mention **En pause via le dossier**. Quand tu réactives le dossier, ses outils activés sont à nouveau proposés et ses outils désactivés le restent. Un dossier rangé dans un dossier en pause est lui aussi en pause. Si tu supprimes le dossier, ses outils passent dans son dossier parent, ou au premier niveau, et suivent leurs propres interrupteurs. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
 
 Les outils sont rangés par dossier. Clique sur **Manual order** (ordre manuel) pour voir la liste complète et faire glisser les outils par leur poignée.
 
@@ -112,7 +112,7 @@ Le seul champ est **Webhook URL** (URL du webhook). L'application envoie une req
 
 Si tu actives **Include hidden chat context** (inclure le contexte caché du chat), le corps contient aussi une valeur `context`. Le service répond en JSON ou en texte brut, et cette réponse est transmise à l'IA.
 
-Une adresse de webhook contient souvent un jeton secret : après l'enregistrement, **Webhook URL** affiche donc des points à la place de l'adresse. Laisse les points pour garder l'adresse enregistrée, ou remplace-les par une nouvelle.
+Une adresse de webhook contient souvent un jeton secret : après l'enregistrement, **URL du webhook** affiche donc des points à la place de l'adresse. Laisse les points pour garder l'adresse enregistrée, ou remplace-les par une nouvelle.
 
 Exemple : un outil nommé `check_weather` avec un paramètre obligatoire de type chaîne, `city`, et cette **Webhook URL** :
 

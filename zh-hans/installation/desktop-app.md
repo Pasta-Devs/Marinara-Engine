@@ -75,7 +75,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 应用只复制你的数据。它从不更改、移动或删除旧安装里的任何东西。
 
-开始之前，先关闭旧的 Marinara。如果在它保存数据时复制，得到的副本可能是坏的。
+开始之前，先关闭旧的 Marinara。如果在它保存数据时复制，得到的副本可能会损坏。
 
 1. 点击 **Bring my data**。
 2. 选择你安装 Marinara 的文件夹，也就是里面有 `start.bat` 或 `start.sh` 的那个。也可以选择它的数据文件夹。在 Windows 上，如果有 Windows 安装程序建的文件夹，选择窗口一开始就会显示它。
@@ -121,7 +121,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 | **Move data folder…**(移动数据文件夹…) | 把你的数据移到另一个文件夹或驱动器。 |
 | **Quit Marinara Engine** | 停止 Marinara。 |
 
-如果你在这台电脑上运行模型，就关闭 **Hardware acceleration**，把显卡的内存留给模型。这时窗口由处理器绘制，所以应用还会开启 [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(减少环境动画和特效)。打开这个 Marinara 的其他设备也共用这项设置。
+如果你在这台电脑上运行模型，就关闭 **Hardware acceleration**，让模型能使用显存。这时窗口由处理器绘制，所以应用还会开启 [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(减少环境动画和特效)。打开这个 Marinara 的其他设备也共用这项设置。
 
 想保留特效，就在 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式) 里关闭 **Reduce motion and effects**。只有你下次再关闭 **Hardware acceleration** 时，应用才会重新开启它。重新开启 **Hardware acceleration** 后，特效也会恢复，除非你自己改过这项设置。
 
@@ -257,7 +257,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 如果源码模式已关闭，应用更新后不会下载任何东西。再次开启源码模式时，改动才会一起带到新版本。
 
-### 改动不适用于新版本时
+### 改动与新版本冲突时
 
 你或 Professor Mari 修改过的行，在新版本里可能已经有了其他内容。这时应用会列出这些文件，最多显示十个，并且不应用任何改动。数据文件夹里的 `logs/server.log` 会列出全部文件。Marinara 会运行内置版本，源码模式会关闭，旧副本保持原样。
 
@@ -267,7 +267,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 应用还会保留带有全部改动的旧副本，放在 `desktop-settings.json` 旁边的 `source` 文件夹里。文件夹名称里有旧版本号。可以把它和名称相同但以 `.tools` 结尾的文件夹一起删除。
 
-有些改动虽然能加到新版本上，却无法正常工作，导致新副本一开始无法构建或启动。这时应用也会保留旧副本。见[构建失败时](#if-a-build-fails)。
+有些改动虽然应用时没有冲突，却无法在新版本中正常工作，导致新副本一开始无法构建或启动。这时应用也会保留旧副本。见[构建失败时](#if-a-build-fails)。
 
 ### 关闭源码模式
 

@@ -1,6 +1,6 @@
 # Écrire des ensembles de règles Game Mode
 
-Un ensemble de règles explique à Game Mode le fonctionnement d'un système sur table : les dés d'un test, le contenu de la fiche de personnage, les ressources dépensées et ce qu'un repos rend. Écris-en un pour faire entrer ton propre système dans Game Mode et le partager. Pour jouer avec un ensemble de règles créé par quelqu'un d'autre, consulte [Jouer avec un ensemble de règles](../game/rulesets.md).
+Un ensemble de règles explique à Game Mode le fonctionnement d'un système sur table : les dés d'un test, le contenu de la fiche de personnage, les ressources dépensées et ce qu'un repos restaure. Écris-en un pour faire entrer ton propre système dans Game Mode et le partager. Pour jouer avec un ensemble de règles créé par quelqu'un d'autre, consulte [Jouer avec un ensemble de règles](../game/rulesets.md).
 
 Un ensemble de règles est un fichier JSON. Ce sont des données, pas du code : rien ne s'y exécute, et l'importer ne peut pas nuire à ton ordinateur. Lis le texte du Game Master avant d'importer le fichier de quelqu'un d'autre, car ce texte est envoyé au modèle dans toutes les parties qui utilisent cet ensemble de règles.
 
@@ -47,7 +47,7 @@ Une mécanique qui n'entre pas dans ces formes, comme les réserves opposées ou
 
 Il en va de même pour tout ce qui manque au moteur pour faire fonctionner ton ensemble de règles, que ce soit dans les tests, les fiches, les objets ou les combats : [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) sur le dépôt du moteur et explique ce dont tes règles ont besoin, plutôt que de les modifier pour les faire rentrer dans le cadre.
 
-Game Mode résout un combat soit avec le combat propre à Marinara, soit avec les règles de ton ensemble. Le bloc facultatif `battle` prête au combat de Marinara les nombres de tes fiches de personnage : consulte [Batailles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Le bloc facultatif `combat` définit comment l'ensemble de règles résout lui-même le combat : consulte [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Le réglage **Préférence de combat** de la partie choisit la présentation **Turn-Based** ou, si l'ensemble de règles définit une distance, un champ de bataille **Tactical**. Un ensemble de règles peut limiter ceux que ses parties utilisent avec `combat.styles`, où `classic` est l'identifiant de **Turn-Based** (voir [Positions : un combat sur un plateau](ruleset-combat.md#positions-a-fight-on-a-board)). La section [Combat](ruleset-design-guide.md#combat) du guide de création explique jusqu'où détailler les combats d'un ensemble de règles.
+Game Mode résout un combat soit avec le combat propre à Marinara, soit avec les règles de ton ensemble. Le bloc facultatif `battle` permet au combat de Marinara d'utiliser les nombres de tes fiches de personnage : consulte [Batailles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Le bloc facultatif `combat` définit comment l'ensemble de règles résout lui-même le combat : consulte [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Le réglage **Préférence de combat** de la partie choisit la présentation **Turn-Based** ou, si l'ensemble de règles définit une distance, un champ de bataille **Tactical**. Un ensemble de règles peut limiter ceux que ses parties utilisent avec `combat.styles`, où `classic` est l'identifiant de **Turn-Based** (voir [Positions : un combat sur un plateau](ruleset-combat.md#positions-a-fight-on-a-board)). La section [Combat](ruleset-design-guide.md#combat) du guide de création explique jusqu'où détailler les combats d'un ensemble de règles.
 
 <a id="parts-of-the-file"></a>
 
@@ -69,9 +69,9 @@ Game Mode résout un combat soit avec le combat propre à Marinara, soit avec le
 | `gm` | Le texte donné au modèle du Game Master, et les valeurs de fiche qu'il voit pour chaque personnage. |
 | `gmReference`   | Facultatif. Des règles plus complètes pour le Game Master, jusqu'à 16 000 caractères. |
 | `catalogs` | Facultatif. Des entrées toutes prêtes que propose l'éditeur de fiche, pour que les joueurs ne saisissent pas de longues listes à la main. |
-| `items` | Facultatif. Les mots dans lesquels tes objets sont écrits : catégories, raretés, statistiques, emplacements, monnaie. |
+| `items` | Facultatif. Les termes utilisés par tes objets : catégories, raretés, statistiques, emplacements, monnaie. |
 | `battle` | Facultatif. Ce qu'une bataille peut lire dans la fiche, et ce qu'elle y réécrit ensuite. |
-| `combat` | Facultatif. Comment un combat est résolu par tes propres règles, et ce que joue ensuite l'écran de bataille. |
+| `combat` | Facultatif. Comment tes propres règles résolvent un combat, et ce qu'affiche ensuite l'écran de bataille. |
 | `layers` | Facultatif. Des variantes de ton ensemble de règles qu'un joueur active à la création d'une partie. |
 
 [Fiches des ensembles de règles](ruleset-sheets.md) explique `sheet`, `party`, `clocks`, `rests`, `gm` et `gmReference`. Les autres clés ont chacune leur page (voir [Pages de référence](#reference-pages)).
@@ -138,7 +138,7 @@ Envoie le fichier JSON à un ami. Il l'importe de la même façon que toi.
 
 ### Sous forme de fichier de package
 
-Un ensemble de règles trop gros pour un seul fichier, avec des catalogues dans leurs propres fichiers, voyage sous la forme d'un simple fichier JSON nommé `<name>.ruleset.json`. Il contient le manifeste du package et les documents de l'ensemble de règles, chacun stocké en base64 (une façon d'écrire un fichier en texte brut) :
+Un ensemble de règles trop gros pour un seul fichier, avec des catalogues dans leurs propres fichiers, se partage sous la forme d'un simple fichier JSON nommé `<name>.ruleset.json`. Il contient le manifeste du package et les documents de l'ensemble de règles, chacun stocké en base64 (une façon d'écrire un fichier en texte brut) :
 
 ```json
 {
@@ -153,13 +153,13 @@ Un ensemble de règles trop gros pour un seul fichier, avec des catalogues dans 
 }
 ```
 
-Le manifeste liste `ruleset.json`, chaque `catalogs/<id>.json` et chaque traduction dans `locales/<language>.json` dans `contributions.assets.paths` et dans `files`, avec la taille et le sha256 (une empreinte du fichier) de chacun. Un éditeur d'ensembles de règles comme Pixelforge en crée un. **Import agents** → **Game Mode ruleset** prend le fichier et affiche le même examen que pour un fichier d'ensemble de règles, avec chaque catalogue et son nombre d'entrées. Un pack de langue (une traduction dans son propre fichier) se sélectionne avec son fichier `.ruleset.json` lors du même import. Seul le pack dans la langue actuelle de Marinara est utilisé, ou celui dont elle est une variante (`pt` pour `pt-BR`).
+Le manifeste liste `ruleset.json`, chaque `catalogs/<id>.json` et chaque traduction dans `locales/<language>.json` dans `contributions.assets.paths` et dans `files`, avec la taille et le sha256 (une empreinte du fichier) de chacun. Un éditeur d'ensembles de règles comme Pixelforge en crée un. **Import agents** → **Game Mode ruleset** prend le fichier et affiche le même examen que pour un fichier d'ensemble de règles, avec chaque catalogue et son nombre d'entrées. Un pack de langue (une traduction dans son propre fichier) se sélectionne avec son fichier `.ruleset.json` lors du même import. Seul le pack dans la langue actuelle de Marinara est utilisé, ou celui de sa langue de base (`pt` pour `pt-BR`).
 
-Le fichier est lu comme des données et n'est jamais installé comme un package. Rien n'y est compressé : il ne contient donc jamais plus que sa propre taille. Limites :
+Le fichier est lu comme des données et n'est jamais installé comme un package. Rien n'y est compressé : son contenu n'est donc jamais plus volumineux que le fichier lui-même. Limites :
 
 - Il est classé sous `local/<its id>`, comme un fichier d'ensemble de règles.
 - Il fait au plus 132 MB, avec au plus 12 fichiers de catalogue de 2 MB chacun et 40 traductions de 8 MB chacune (voir [Traductions](ruleset-layers-and-translations.md#translations)).
-- Une version, c'est son ensemble de règles et ses catalogues réunis : un catalogue modifié exige donc aussi une `version` plus élevée.
+- Une version couvre à la fois l'ensemble de règles et ses catalogues : un catalogue modifié exige donc aussi une `version` plus élevée.
 - Les packages d'ensembles de règles ne sont pas acceptés sous forme de zip.
 
 Il est refusé, avec la raison, si :
@@ -168,7 +168,7 @@ Il est refusé, avec la raison, si :
 - son manifeste demande plus que ce dont un ensemble de règles a besoin (du code, des permissions ou d'autres contributions)
 - un fichier n'est pas celui que liste le manifeste
 - un `$comment` dépasse 2 000 caractères, ou `$schema` nomme autre chose que le propre schéma du moteur
-- l'ensemble de règles ou un catalogue ne peut pas être lu
+- l'ensemble de règles ou un catalogue échoue à la validation
 
 ### Depuis un dépôt GitHub
 

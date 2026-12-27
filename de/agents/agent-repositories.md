@@ -1,6 +1,6 @@
 # Agenten-Repositorys und External Extensions
 
-Marinara installiert seine offiziellen Agenten aus einem Katalog, dem es vertraut. In dieser Anleitung erfährst du, wie du andere Quellen nutzt: Agentendateien von anderen Personen, GitHub-Repositorys mit Agenten und Game-Mode-Regelsätzen sowie Erweiterungen von Drittanbietern. Jede dieser Quellen ist gesperrt, bis du sie bewusst freischaltest, denn sie führt Prompts oder Code aus, die niemand geprüft hat.
+Marinara installiert seine offiziellen Agenten aus einem Katalog, dem es vertraut. In dieser Anleitung erfährst du, wie du andere Quellen nutzt: Agentendateien von anderen Personen, GitHub-Repositorys mit Agenten und Game-Mode-Regelsätzen sowie Erweiterungen von Drittanbietern. Alle diese Quellen sind ausgeschaltet, bis du sie erlaubst, denn sie führen Prompts oder Code aus, die niemand geprüft hat.
 
 <a id="how-installed-agent-packages-are-kept"></a>
 
@@ -8,7 +8,7 @@ Marinara installiert seine offiziellen Agenten aus einem Katalog, dem es vertrau
 
 Installiere optionale offizielle Agenten in der App unter **Agenten → Agent Organizer**. Marinara wählt den Katalog [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents), der zu seiner Hauptversion passt.
 
-- **Updates:** Marinara fragt nach, bevor es eine neue Version eines installierten Pakets herunterlädt. **Nicht jetzt** behält die aktuelle Version bei und lässt **Aktualisieren** im Agent Organizer stehen. Eine frische Installation enthält keine Pakete.
+- **Updates:** Marinara fragt nach, bevor es eine neue Version eines installierten Pakets herunterlädt. **Nicht jetzt** behält die aktuelle Version bei, und du kannst später weiterhin im Agent Organizer auf **Aktualisieren** klicken. Eine frische Installation enthält keine Pakete.
 - **Speicherort der Pakete:** `DATA_DIR/capability-packages`. Docker-Volumes, eigene Datenordner, Backups und normale Updates behalten sie bei. Das gilt für Desktop, Docker und Termux. iOS und andere Browser nutzen die Pakete auf ihrem Host-Server.
 - **Speicherplatz:** Marinara behält die aktuelle und die vorherige Version jedes Pakets und löscht ältere Versionen sowie die temporären Kopien in `DATA_DIR/capability-runtime-snapshots`. Paketdaten werden nie gelöscht.
 - **Offline:** Installierte Pakete laufen mit ihrer Version weiter, wenn GitHub nicht erreichbar ist, ein Update abgelehnt wird oder die Überprüfung fehlschlägt.
@@ -36,7 +36,7 @@ Die Synchronisierung erfolgt manuell. Marinara klont Repositorys nie im Hintergr
 
 ### Was ein Repository enthalten kann
 
-Ein Repository veröffentlicht Agenten, Game-Mode-Regelsätze oder beides. Im Stammverzeichnis:
+Ein Repository kann Agenten, Game-Mode-Regelsätze oder beides enthalten. Im Stammverzeichnis:
 
 - `agents.json` ist ein Array im herunterladbaren Agentenformat:
 
@@ -60,7 +60,7 @@ Importierte Regelsätze werden nach dem Eigentümer des Repositorys benannt, etw
 
 ### Was eine Synchronisierung ändert
 
-Bei der Synchronisierung ersetzen die Prompt-, Einstellungs- und Tool-Werte aus dem Repository die in der Vorschau gezeigten, vom Repository verwalteten Werte. Deine Auswahl für Konten und Bilder bleibt lokal. Verschwindet ein Agent aus dem Repository, bleibt er als normaler lokaler Agent erhalten und verliert nur seine Repository-Verknüpfung. Das Entfernen einer Quelle funktioniert genauso; ihre Regelsätze bleiben installiert.
+Bei der Synchronisierung ersetzen die Prompt-, Einstellungs- und Tool-Werte aus dem Repository die in der Vorschau gezeigten, vom Repository verwalteten Werte. Deine Auswahl für Konten und Bilder bleibt lokal. Wird ein Agent aus dem Repository entfernt, bleibt deine Kopie als normaler lokaler Agent erhalten und verliert nur ihre Verknüpfung zum Repository. Entfernst du eine Quelle, gilt dasselbe für ihre Agenten; ihre Regelsätze bleiben installiert.
 
 ## Einen Agenten seine eigene letzte Ausgabe lesen lassen
 

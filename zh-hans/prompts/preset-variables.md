@@ -45,7 +45,7 @@
 - **Save as default**(保存为默认) 把你的选择存到预设上，下次会预先填好。
 - **Skip**(跳过) 关闭窗口，不保存。
 
-只要还有单选变量没有取值，**Confirm Choices** 就一直不可用。**Boolean toggle** 和 **Multi-select** 变量不会挡住它，一个都没选也一样。切换到别的预设，会清空你对旧预设做的选择。
+只要还有单选变量没有取值，**Confirm Choices** 就一直不可用。**Boolean toggle** 和 **Multi-select** 变量无需选择。切换到别的预设，会清空你对旧预设做的选择。
 
 ## 之后再改答案
 
@@ -57,7 +57,7 @@ Marinara 会先解析 `{{user}}` 和 `{{char}}` 这类内置宏。然后，它�
 
 ## 选项里的判定块
 
-选项值和其他提示词文本一样，可以包含判定块 `{{#if decision:"..."}}`。只会询问聊天已选中的选项，它们会计入 **Decision statements per turn**(每回合判定陈述数)。对于 **Random Pick** 变量，池子里的每个选项都会被询问，因为任何一个都可能被抽中。见[询问 Decision 模型](conditional-prompts.md#asking-the-decision-model)。
+选项值和其他提示词文本一样，可以包含判定块 `{{#if decision:"..."}}`。Marinara 只会就聊天已选中选项里的语句询问 Decision 模型，这些语句会计入 **Decision statements per turn**(每回合判定陈述数)。对于 **Random Pick** 变量，Marinara 会询问池子里每个选项的语句，因为任何一个都可能被抽中。见[询问 Decision 模型](conditional-prompts.md#asking-the-decision-model)。
 
 由判定改变的值，可能会使提示词缓存从其 `{{name}}` 所在的位置起无法复用。见[判定块与提示词缓存](presets.md#decision-blocks-and-prompt-caching)。
 

@@ -41,7 +41,7 @@ Para usar um modelo de vídeo quando o chat não tem um próprio, ajuste a taref
 
 ### Video prompting instructions
 
-Cada modelo de vídeo tem uma caixa **Video prompting instructions** (instruções de prompt de vídeo). Diga ali à IA que escreve os seus prompts de vídeo o que o seu modelo de vídeo espera, como movimentos de câmera, tamanho do prompt ou som. Ela orienta as animações da galeria no Roleplay, as mensagens de vídeo do Conversation e o **Image-aware shot planning** (planejamento de tomadas com base na imagem) do Storyboard. Se a IA copiar uma frase inteira dela para o prompt, Marinara remove essa frase. Os vídeos de cena do Game Mode, os clipes das chamadas e as expressões animadas escrevem os prompts deles separadamente e a ignoram.
+Cada modelo de vídeo tem uma caixa **Video prompting instructions** (instruções de prompt de vídeo). Use essa caixa para dizer à IA que escreve os seus prompts de vídeo o que o seu modelo de vídeo espera, como movimentos de câmera, tamanho do prompt ou som. Essas instruções orientam as animações da galeria no Roleplay, as mensagens de vídeo do Conversation e o **Image-aware shot planning** (planejamento de tomadas com base na imagem) do Storyboard. Se a IA copiar uma frase inteira dessas instruções para o prompt, Marinara remove essa frase. Os vídeos de cena do Game Mode, os clipes das chamadas e as expressões animadas escrevem os prompts deles separadamente e ignoram essas instruções.
 
 ### Padrões de vídeo por modelo
 
@@ -80,7 +80,7 @@ Os chats de Roleplay e de Game Mode podem criar vídeos de cena pela galeria. Ab
 **Video**, na linha de ações no topo da galeria, cria um clipe da resposta mais recente, como `/video`. Acrescente uma descrição depois de `/video` para dizer o que o clipe deve mostrar.
 
 - **First frame**: segue a configuração **First frame** do Illustrator. Pode ser uma nova imagem do Illustrator da resposta mais recente (desenhada primeiro e depois animada), o avatar ou sprite do personagem, ou nenhuma imagem. Sem nenhuma escolhida, o clipe é criado só a partir da história.
-- **Avatar**: o clipe parte de quem a sua descrição mencionar primeiro, incluindo a sua persona. Basta uma parte do nome que ninguém mais compartilhe, com inicial maiúscula ("Lena" para "Dr. Lena Kowalski"). Sem ninguém mencionado, ele parte do personagem do chat.
+- **Avatar**: o clipe parte de quem a sua descrição mencionar primeiro, incluindo a sua persona. Você pode usar uma parte do nome que ninguém mais compartilhe, escrita com inicial maiúscula ("Lena" para "Dr. Lena Kowalski"). Se a descrição não mencionar ninguém, o clipe parte do personagem do chat.
 - **Revisão**: com **Review image and video prompts** (mostrar os prompts de mídia antes de enviar) ativado, você pode revisar e editar o prompt do clipe antes.
 - **Contexto**: a IA lê a mesma quantidade de mensagens recentes que o Illustrator lê para uma imagem (o **Context Size** do Illustrator, em **Agent Budget**, na tela de configuração dele).
 - **Sem imagem**: quando o clipe parte de nenhuma imagem ou de um avatar, a IA descreve a própria cena. As instruções dela são o **Roleplay Clip Director**, em **Settings → Images & Video → Prompt Overrides → Video prompt templates** (Configurações → Imagens e vídeo → Substituições de prompt → Substituições de prompt de geração de vídeos).
@@ -127,10 +127,10 @@ Os trabalhos de vídeo demoram. O serviço inicia o trabalho, e Marinara aguarda
 
 Os modelos do Atlas Cloud não aceitam todos as mesmas configurações. Antes de cada requisição, Marinara lê o esquema de entrada publicado do modelo em `static.atlascloud.ai` e adapta os seus padrões a ele.
 
-- A imagem de origem vai no campo de imagem que aquele modelo usa.
-- A duração do clipe muda para a duração mais próxima que o modelo oferece. Um modelo limitado a 5 ou 10 segundos transforma um padrão de 8 segundos em 10.
-- A resolução muda para o nível mais próximo que o modelo oferece. Os modelos que recebem um tamanho em pixels recebem o `width*height` mais próximo da sua proporção e resolução.
-- Uma configuração que o modelo não tem fica de fora, então vale o padrão do próprio modelo.
+- Marinara coloca a imagem de origem no campo de imagem que o modelo usa.
+- Marinara muda a duração do clipe para a duração mais próxima que o modelo oferece. Para um modelo limitado a 5 ou 10 segundos, um padrão de 8 segundos vira 10.
+- Marinara muda a resolução para o nível mais próximo que o modelo oferece. Os modelos que recebem um tamanho em pixels recebem o `width*height` mais próximo da sua proporção e resolução.
+- Marinara deixa de fora uma configuração à qual o modelo não tem suporte, então vale o padrão do próprio modelo.
 
 O log do servidor lista cada valor alterado em uma linha que começa com `[video-gen/atlas-cloud] fitted request`. Se não for possível ler o esquema, Marinara envia a mesma requisição geral de antes.
 
@@ -161,7 +161,7 @@ O Game Mode tem um segundo lugar para criar um vídeo de cena, o **Game Assets**
 Cada chat escolhe o próprio modelo de vídeo em **Chat Settings → Agents → Scene Videos** (configurações do chat → agentes → vídeos de cena).
 
 - O **Roleplay** mostra um cartão **Scene Videos** ("Generate manual MP4 scene videos from gallery images"). Ele tem um controle só, a lista de modelos de vídeo.
-- O **Game Mode** mostra um cartão **Scene Videos** ("Generate MP4 scene videos from game illustrations") com mais controles. A lista de modelos de vídeo escolhe o modelo. **Game Video Prompt** é o modelo de prompt que decide como a imagem se anima. O padrão embutido é **Cinematic Scene Video**. **Edit Video Prompt Presets** (editar os presets de prompt de vídeo) adiciona e edita as suas próprias cópias para este chat.
+- O **Game Mode** mostra um cartão **Scene Videos** ("Generate MP4 scene videos from game illustrations") com mais controles. A lista de modelos de vídeo escolhe o modelo. **Game Video Prompt** é o modelo de prompt que decide como a imagem se anima. O padrão embutido é **Cinematic Scene Video**. Use **Edit Video Prompt Presets** (editar os presets de prompt de vídeo) para adicionar e editar as suas próprias cópias para este chat.
 
 **Game Video Prompt** controla os vídeos manuais da galeria e do Game Assets no Game Mode. As animações da galeria no Roleplay usam o **Roleplay Gallery Animation Director**. O agente Storyboard tem o próprio **Storyboard Video Prompt** padrão. Cada chat pode substituí-lo em **Chat Settings → Agents → Storyboards**. Redefinir volta ao padrão do agente Storyboard.
 
@@ -173,7 +173,7 @@ Alguns padrões de vídeo valem para o aplicativo inteiro. Abra **Settings → I
 
 - **Scene video fallback length** (duração de reserva do vídeo de cena): usada só quando o modelo de vídeo selecionado não tem duração própria. O padrão é 10 segundos. A faixa vai de 1 a 60.
 - **Video prompt templates** (substituições de prompt de geração de vídeos), na seção **Prompt Overrides** da mesma aba: edita os prompts de vídeo reaproveitáveis. **Roleplay Gallery Animation Director** define as instruções enviadas ao Prompt Model antes de um clipe da galeria no Roleplay. A variável `${durationSeconds}` dele vira a duração do clipe.
-- **Max videos per reply** (vídeos por resposta): quantas mensagens de vídeo os personagens de Conversation podem enviar em uma resposta e quantos clipes o Illustrator acrescenta a uma resposta de Roleplay. O padrão é 3. A faixa vai de 1 a 10. Cada personagem de Conversation envia no máximo um. A opção existe para chats em grupo e para quando você pede vários vídeos de uma vez. Aumente para deixar mais personagens enviarem um clipe. Diminua para economizar requisições. Os clipes acima do limite são ignorados. `/video` e o botão **Video** da galeria não entram nessa contagem.
+- **Max videos per reply** (vídeos por resposta): quantas mensagens de vídeo os personagens de Conversation podem enviar em uma resposta e quantos clipes o Illustrator acrescenta a uma resposta de Roleplay. O padrão é 3. A faixa vai de 1 a 10. Cada personagem de Conversation envia no máximo um. Esse limite importa em chats em grupo e quando você pede vários vídeos de uma vez. Aumente para deixar mais personagens enviarem um clipe. Diminua para economizar requisições. Os clipes acima do limite são ignorados. `/video` e o botão **Video** da galeria não entram nessa contagem.
 - **Animated expression length** pertence aos sprites animados de retrato. Veja [Expressões animadas](animated-expressions.md).
 
 ## Storyboards

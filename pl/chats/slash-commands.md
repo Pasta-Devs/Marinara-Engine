@@ -58,7 +58,7 @@ W trybie Roleplay dopisz imię postaci po zakresie, aby ukryć wiadomości tylko
 
 Imiona zawierające spacje ujmij w cudzysłów. Starsze formy z imieniem na początku, takie jak `/hide Maukie 3-8`, nadal działają. Jeśli imię pasuje do kilku postaci, podaj je w całości. Imiona złożone z cyfr ujmij w cudzysłów, aby odróżnić je od numerów wiadomości, na przykład `/hide 1 "123"`. Aby sprawdzić lub cofnąć ukrycie przed konkretnymi postaciami, użyj na wiadomości wyboru awatarów **Hide from AI** (ukrycie przed AI) w grupowym czacie Roleplay albo przycisku **Unhide from AI** (odkrycie przed AI) w czacie z jedną postacią. `/unhide` cofa tylko ukrycie globalne.
 
-Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s` (sekundy), a potem treść. Przypomnienie żyje w sesji przeglądarki, więc trzymaj kartę przeglądarki otwartą, aż się odezwie.
+Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s` (sekundy), a potem treść. Przypomnienie jest przechowywane tylko w sesji przeglądarki, więc zostaw kartę otwartą, aż się pojawi.
 
 ## Komendy fabuły i roleplayu
 
@@ -101,7 +101,7 @@ Pomiń wiadomość, a model napisze kolejną odpowiedź tej postaci. Pliki zał�
 
 ### Rzut kośćmi
 
-Komenda `/roll 2d6` rzuca dwiema sześciościennymi kośćmi. Można dodać modyfikator, jak w `/roll 1d20+5`. Samo `/roll` bez niczego dalej rzuca `1d20`. Aby zachować tylko część kości, dopisz `kh` (zachowaj najwyższe) albo `kl` (zachowaj najniższe) i liczbę: `/roll 4d6kh3` sumuje trzy najwyższe wyniki, a `/roll 2d20kl1` zachowuje niższy z dwóch. `dl` i `dh` zamiast tego odrzucają najniższe lub najwyższe wyniki, jak w `/roll 4d6dl1`. Kości, które się nie liczą, nadal są widoczne, ale przyciemnione.
+Komenda `/roll 2d6` rzuca dwiema sześciościennymi kośćmi. Można dodać modyfikator, jak w `/roll 1d20+5`. Samo `/roll` bez niczego dalej rzuca `1d20`. Aby zachować tylko część kości, dopisz `kh` (zachowaj najwyższe) albo `kl` (zachowaj najniższe) i liczbę: `/roll 4d6kh3` sumuje trzy najwyższe wyniki, a `/roll 2d20kl1` zachowuje niższy z dwóch. `dl` i `dh` zamiast tego odrzucają najniższe lub najwyższe wyniki, jak w `/roll 4d6dl1`. Kości, które nie wliczają się do sumy, nadal są widoczne, ale przyciemnione.
 
 ### Przełączanie sprite'a
 
@@ -129,7 +129,7 @@ Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-1
 
 Przy `template=` wpisany tekst (do 2 000 znaków) mówi modelowi piszącemu prompt, co pokazać, a styl nadal pochodzi z trybu. **Attach Card Appearance** (dołączenie wyglądu z karty) i **Send Avatar References** (wysyłanie awatarów jako referencji) działają tak samo jak przy przycisku **Illustrate** (zilustruj) w galerii. Umieść `range=` i `template=` przed swoim tekstem, w dowolnej kolejności. Gdy nazwa nie pasuje do żadnego stylu, komenda wypisuje te, których możesz użyć. Jeśli dwa style mają tę samą nazwę, wpisz identyfikator, który komunikat pokazuje w nawiasie.
 
-W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazwy znanej w czacie albo samego imienia, a dla swojej persony wpisz `me`. Jeśli postać ma imię twojej persony, komenda odrzuci `me`. Wpisz imię postaci albo pomiń tę pozycję. Model piszący prompt otrzyma tylko wygląd i obrazy referencyjne wskazanych osób, a w NovelAI także ich opisy postaci. Bez `characters=` o doborze postaci decyduje scena. Jeśli podasz tekst z `characters=`, do 2 000 znaków trafi do twórcy promptu jako wskazówka. Możesz podać najwyżej 12 imion.
+W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazwy znanej w czacie albo samego imienia, a dla swojej persony wpisz `me`. Jeśli postać ma imię twojej persony, komenda odrzuci `me`. Wpisz imię postaci albo pomiń tę pozycję. Model piszący prompt otrzyma tylko wygląd i obrazy referencyjne wskazanych osób, a w NovelAI także ich opisy postaci. Bez `characters=` o doborze postaci decyduje scena. Jeśli podasz tekst z `characters=`, do 2 000 znaków trafi do modelu piszącego prompt jako wskazówka, zamiast zostać użyte dosłownie. Możesz podać najwyżej 12 imion.
 
 ```text
 /illustrate characters="Raven, Beast Boy"

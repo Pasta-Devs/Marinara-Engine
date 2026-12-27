@@ -37,7 +37,7 @@ Desligada: o vencedor é sorteado novamente a cada geração.
 
 Identificador: `providerRetry`. Variável de ambiente: `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
-Ligada: conexão recusada ou inacessível, ou erro de gateway 502/503, é repetido até duas vezes após breve espera com variação aleatória, somente antes de qualquer texto chegar. Um 504 ou conexão interrompida nunca é repetido. Se a conexão tem fallback, ele é tentado imediatamente em vez disso.
+Ligada: conexão recusada ou inacessível, ou erro de gateway 502/503, é repetido até duas vezes após uma breve espera aleatória, somente antes de qualquer texto chegar. Um 504 ou conexão interrompida nunca é repetido. Se a conexão tem fallback, Marinara não tenta de novo e usa o fallback imediatamente.
 
 Desligada: apenas limites de taxa são repetidos.
 
@@ -45,7 +45,7 @@ Desligada: apenas limites de taxa são repetidos.
 
 Identificador: `usageAndActivationStats`. Sem variável de ambiente.
 
-Ligada: depois que uma resposta é salva com sucesso, Marinara registra quais entradas de lorebook foram ativadas, para você poder ordenar e filtrar as entradas pelo uso no editor de lorebooks. Os trechos de Continue não acrescentam registros de ativação.
+Ligada: depois que uma resposta é salva com sucesso, Marinara registra quais entradas de lorebook foram ativadas, para você poder ordenar e filtrar as entradas pelo uso no editor de lorebooks. O texto adicionado com **Continuar** não acrescenta registros de ativação.
 
 Desligada: nada é registrado, e o editor de lorebooks esconde as estatísticas de ativação.
 
@@ -69,7 +69,7 @@ Ligado: um novo lorebook começa com **Vetores** ativados, para que as entradas 
 
 Desligado: um novo lorebook começa com **Vetores** desativados. As palavras-chave continuam funcionando, e você pode ativar **Vetores** no lorebook depois.
 
-A opção decide apenas o valor inicial dos lorebooks criados sem um: **Criar lorebook** (que mostra o botão liga/desliga para você poder alterá-lo para aquele lorebook), importações cujo arquivo não tem configuração própria e lorebooks feitos pelo Game Mode ou pelo Lorebook Keeper. Os lorebooks existentes mantêm a própria configuração. Os lorebooks que a Professor Mari cria já começam com **Vetores** ativados.
+Esse botão liga/desliga define apenas o valor inicial dos lorebooks criados sem um valor próprio de **Vetores**: **Criar lorebook** (que mostra o botão liga/desliga para você poder alterá-lo para aquele lorebook), importações cujo arquivo não tem configuração própria e lorebooks feitos pelo Game Mode ou pelo Lorebook Keeper. Os lorebooks existentes mantêm a própria configuração. Os lorebooks que a Professor Mari cria já começam com **Vetores** ativados.
 
 ### Shuffle com pesos
 

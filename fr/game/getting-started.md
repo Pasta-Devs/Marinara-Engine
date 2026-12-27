@@ -66,11 +66,11 @@ L'étape **World** propose aussi des options de combat. Voir [Combat](combat.md)
 
 | Option | Par défaut | Ce qu'elle fait |
 | --- | --- | --- |
-| **Le GM dirige les boss** | Activé | Le GM décide des tours des boss avec ta connexion de GM, ce qui peut prendre un moment. Les ennemis ordinaires décident seuls, sauf si l'ensemble de règles de la partie confie l'opposition au Game Master (voir [Texte du Game Master](../extending/ruleset-sheets.md#game-master-text)). |
-| **Le GM joue aussi les adversaires nommés et très intelligents** | Activé | Affiché quand **Le GM dirige les boss** est activé. Le GM joue aussi les personnages nommés et les ennemis très intelligents. |
+| **Le GM dirige les boss** | Activé | Le GM décide des tours des boss avec ta connexion de GM, ce qui peut prendre un moment. Le jeu contrôle les ennemis ordinaires, sauf si l'ensemble de règles de la partie permet au Game Master de contrôler les adversaires (voir [Texte du Game Master](../extending/ruleset-sheets.md#game-master-text)). |
+| **Le GM contrôle aussi les adversaires nommés et très intelligents** | Activé | Affiché quand **Le GM dirige les boss** est activé. Le GM contrôle aussi les personnages nommés et les ennemis très intelligents. |
 | **Les compagnons combattent seuls** | Activé | Désactive cette option pour jouer toute l'équipe toi-même. |
 | **Laisser les adversaires cruels frapper les personnages à terre** | Désactivé | Les adversaires marqués comme cruels, comme les goules ou les diables, peuvent attaquer un personnage déjà à terre et mourant. |
-| **Mort permanente** | Désactivé | Nouvelles parties uniquement. Un membre de l'équipe qui tombe au combat et n'est pas sauvé avant la fin disparaît définitivement. Voir [La fiche de personnage](mrpg-classes.md#the-character-sheet). |
+| **Mort permanente** | Désactivé | Nouvelles parties uniquement. Un membre de l'équipe qui tombe au combat et n'est pas sauvé avant la fin du combat meurt définitivement. Voir [La fiche de personnage](mrpg-classes.md#the-character-sheet). |
 
 Avec l'agent [World Maps](../agents/hierarchical-maps.md) téléchargé et **Enable Agents** activé, l'étape **Features** peut aussi esquisser une **Hierarchical world map** (carte hiérarchique du monde), utiliser un modèle de carte enregistré ou lier un monde partagé.
 
@@ -81,9 +81,9 @@ Avec l'agent [World Maps](../agents/hierarchical-maps.md) téléchargé et **Ena
 | Genre | Fantasy | Choix multiple, avec tes propres entrées. |
 | Tone | Heroic | Choix multiple. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard** ou **Brutal**. Plus le niveau est élevé, plus les combats sont difficiles : des ennemis plus nombreux et plus puissants dans une partie MRPG (voir [Batailles dans une partie MRPG](combat.md#battles-in-an-mrpg-game)), et des ennemis qui frappent plus fort dans une partie Legacy (voir [L'ajustement selon la difficulté](combat.md#difficulty-scaling)). |
-| Content Rating (sexual content) (classification du contenu (contenu sexuel)) | SFW | **SFW** ou **NSFW**. Concerne uniquement le contenu sexuel. NSFW l'autorise, sans l'imposer. |
+| Content Rating (sexual content) (classification du contenu (contenu sexuel)) | SFW | **SFW** ou **NSFW**. Concerne uniquement le contenu sexuel. NSFW autorise le contenu sexuel, sans l'imposer. |
 | Story style (style de l'histoire) | Standard | **Gentle** : un GM plus doux et moins stressant. Voir [Game Mode : réglages de l'histoire](story-settings.md). |
-| Violence | Serious (SFW) ou Graphic (NSFW) | **Mild** : légère, **Serious** : grave ou **Graphic** : explicite. Réglage distinct de la classification du contenu. |
+| Violence | Grave (SFW) ou Explicite (NSFW) | **Légère**, **Grave** ou **Explicite**. Réglage distinct de la classification du contenu. |
 | Content boundaries (limites de contenu) | Aucune | Sujets que le GM exclut de l'histoire. |
 | Language | English | Tout le texte en jeu est écrit dans cette langue. |
 | Game Master Mode | Standalone GM | **Character GM** prend une de tes fiches de personnage comme GM. |
@@ -104,13 +104,13 @@ Avec l'agent [World Maps](../agents/hierarchical-maps.md) téléchargé et **Ena
 
 ### Style de l'histoire, violence et limites de contenu
 
-L'étape **World** propose quatre réglages qui déterminent ce que l'histoire peut contenir et à quel point elle peut être éprouvante : **Classification du contenu (contenu sexuel)**, **Style de l'histoire** (**Standard** ou **Doux**, moins stressant), **Violence** et **Limites de contenu** (les sujets que le GM exclut de l'histoire). Tu peux tous les modifier sauf la classification du contenu après le début de la partie, dans **Réglages du chat → Preset de prompt**. Voir [Game Mode : réglages de l'histoire](story-settings.md), notamment [Limites de contenu](story-settings.md#content-boundaries) et [Modifier les directives de classification](story-settings.md#edit-the-rating-guidelines).
+L'étape **Monde** propose quatre réglages qui déterminent ce que l'histoire peut contenir et à quel point elle peut être éprouvante : **Classification du contenu (contenu sexuel)**, **Style de l'histoire** (**Standard** ou **Doux**, moins stressant), **Violence** et **Limites de contenu** (les sujets que le GM exclut de l'histoire). Tu peux tous les modifier sauf la classification du contenu après le début de la partie, dans **Réglages du chat → Preset de prompt**. Voir [Game Mode : réglages de l'histoire](story-settings.md), notamment [Limites de contenu](story-settings.md#content-boundaries) et [Modifier les directives de classification](story-settings.md#edit-the-rating-guidelines).
 
 <a id="choose-rules"></a>
 
 ### Choisir les règles
 
-**Rules** n'apparaît que pour une nouvelle partie, et seulement si au moins un ensemble de règles est installé. **Marinara's own rules** (règles propres à Marinara) est le choix par défaut : les tests intégrés au d20 et la fiche à six attributs. Un ensemble de règles comme **5e (SRD 5.1)** les remplace par les tests et la fiche de personnage propres à un système de jeu de rôle sur table, et peut aussi résoudre les combats selon ses propres règles. L'assistant montre ce que couvre chaque ensemble de règles. Le choix est fixé une fois la partie créée. Voir [Jouer avec un ensemble de règles](rulesets.md).
+**Règles** n'apparaît que pour une nouvelle partie, et seulement si au moins un ensemble de règles est installé. **Règles propres à Marinara** est le choix par défaut : les tests intégrés au d20 et la fiche à six attributs. Un ensemble de règles comme **5e (SRD 5.1)** les remplace par les tests et la fiche de personnage propres à un système de jeu de rôle sur table, et peut aussi résoudre les combats selon ses propres règles. L'assistant montre ce que couvre chaque ensemble de règles. Le choix est fixé une fois la partie créée. Voir [Jouer avec un ensemble de règles](rulesets.md).
 
 <a id="the-gm-intro-message"></a>
 
@@ -150,12 +150,12 @@ Le mode actif affiche **On** dans le menu. Clique de nouveau sur la même entré
 
 ### Interrompre le GM
 
-Pendant que le GM écrit, tu peux intervenir avec le bouton **Interrompre**. Rien de ce que tu saisis n'est validé avant l'envoi.
+Pendant que le GM écrit, tu peux intervenir avec le bouton **Interrompre**. Rien de ce que tu saisis n'est envoyé avant que tu l'envoies.
 
 1. Clique sur **Interrompre**. Une fenêtre intitulée **Tenter d'interrompre ?** s'ouvre.
 2. Choisis une option :
    - **Non** annule et laisse le GM continuer à écrire.
-   - **Forcer l'interruption** intervient proprement. Le GM n'est pas informé de ton interruption. Ta zone de saisie prend un contour vert.
+   - **Forcer l'interruption** arrête immédiatement la narration. Le GM n'est pas informé de ton interruption. Ta zone de saisie prend un contour vert.
    - **Oui** tente une interruption dans l'histoire à laquelle le GM peut résister. Ta zone de saisie devient rouge et l'application indique "lancer les dés recommandé" pendant que le bouton des dés clignote. Lancer les dés peut aider.
 3. Saisis ton message et envoie-le.
 

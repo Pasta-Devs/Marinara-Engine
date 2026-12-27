@@ -39,7 +39,7 @@
 
 - **Name (optional)**(名称，可选)：面板里显示的名称。留空就用服务的名字。同一个服务的第二个账号，名字后面会带上密钥的最后 4 个字符，比如 `OpenAI · …a1b2`。
 - **Address**(地址)：Marinara 发送请求的地址。留空时，Marinara 用服务自己的地址。只有使用代理、网关或你自己运行的服务器时才需要填写。在你电脑上登录的服务不显示这一项。对于使用 OpenAI 聊天格式的服务，填写以 `/chat/completions` 结尾的完整地址也可以。Marinara 会用它前面的部分发送每个请求。
-- **Requests per minute**(每分钟请求数)：让 Marinara 放慢在这个账号上的请求速度。留空表示不限。允许的值是 1 到 600。
+- **Requests per minute**(每分钟请求数)：限制 Marinara 每分钟向这个账号发送的请求数量。留空表示不限。允许的值是 1 到 600。
 - **Parallel jobs**(并行任务数)：同时运行多少个请求。留空表示不限，但连接到自己电脑或家庭网络的 Custom 账号（或标记为自托管的账号）除外，这些账号留空时表示同时运行两个请求。允许的值是 1 到 16。在 **Edit account**(编辑账号) 里，同一项设置叫 **Parallel requests**(并行请求数)。请求等待空位时，回复会排在后台工作之前。见[请求按任务顺序处理](local-self-hosted.md#requests-go-in-task-order)。
 
 有些服务用你电脑上的登录代替密钥。它们带有 **Sign in**(登录) 标签，没有密钥输入框。见 [Claude、ChatGPT 和 Grok 订阅连接](subscription-clis.md)。服务器在你自己的电脑上时，见[连接本地或自托管模型](local-self-hosted.md)。测试失败后会出现 **Continue anyway**(仍然继续)，它会在测试没通过的情况下保存账号。
@@ -98,7 +98,7 @@
 
 除了 Main、Agents 和媒体工作，页面上还有 **Image reading**(读图) 和 **Schedules**(日程)。**Schedules** 是编写角色日程的模型（见[日程](../conversation/schedules.md)）；没选模型时，它先跟随聊天的模型，再跟随 Main。每项工作在页面上只出现一次。点击 **Accounts** 选项卡可以回到列表。
 
-要更改某项工作的模型，点击它那一行或它的按钮。除了三行以外，都会打开这项工作的 **Model for**(用于……的模型) 窗口。**Decision**(判定) 和 **Embeddings**(嵌入) 会打开它们自己的控件（见 [Decision 模型](decision-models.md)和[支持的 AI 服务商](providers-reference.md#embeddings)）。**Dictation**(语音识别) 打开语音设置。**Voice**、**Dictation** 和 **Image reading**(读图) 的行也各有一个齿轮，可打开各自的设置窗口；Image reading 的窗口可以设置向模型提出的要求（见[图像描述](../prompts/generation-parameters.md#what-the-reading-model-is-asked)）。选择 **Voice** 模型后就会启用语音合成。
+要更改某项工作的模型，点击它那一行或它的按钮。除了三行以外，都会打开这项工作的 **Model for**(用于……的模型) 窗口。**Decision**(判定) 和 **Embeddings**(嵌入) 会打开它们自己的控件（见 [Decision 模型](decision-models.md)和[支持的 AI 服务商](providers-reference.md#embeddings)）。**Dictation**(语音识别) 打开语音设置。**Voice**、**Dictation** 和 **Image reading**(读图) 的行也各有一个齿轮，可打开各自的设置窗口；**Image reading** 的设置窗口包含 Marinara 发给模型的指令（见[图像描述](../prompts/generation-parameters.md#what-the-reading-model-is-asked)）。选择 **Voice** 模型后就会启用语音合成。
 
 在 **Model for** 窗口里：
 
@@ -121,7 +121,7 @@
 
 新聊天使用你的 **Main** 模型。要给某一个聊天换个模型，点击聊天输入框里的模型按钮（链接图标，上面标着当前模型），或者用 **Chat Settings → Connection**(聊天设置 → 连接) 里的 **Model**(模型) 字段。两者都会打开 **Model for this chat**(此聊天的模型)：
 
-- **Now** 显示聊天正在使用的模型。完整名称旁列出它负责的工作（如 **Main**），下方显示所属账号。打开某个账号或 **Starred** 时，这一行依然可见。在手机上，如果屏幕较矮、文字较大或键盘已打开，从 **Chat Settings** 打开的选择器会隐藏 **Now**，以便显示更多模型。列表中仍会标出当前模型。
+- **Now** 显示聊天正在使用的模型。完整名称旁列出它负责的工作（如 **Main**），下方显示所属账号。打开某个账号或 **Starred** 时，**Now** 依然可见。在手机上，如果屏幕较矮、文字较大或键盘已打开，从 **Chat Settings** 打开的选择器会隐藏 **Now**，以便显示更多模型。列表中仍会标出当前模型。
 - **Starred** 列出加了星标的模型，**Recent**(最近) 列出你在这台设备上最近选过的模型。用 **Edit order**(编辑顺序) 调整 **Starred** 的顺序，见[星标模型](organizing-connections.md#starred-models)。
 - **Search models or paste an ID…**(搜索模型或粘贴 ID…) 会搜索所有账号。打开某个账号后，只在该账号里搜索。点击 **Search all accounts**(搜索所有账号) 可搜索其他账号。
 - 点击一个账号即可查看它的模型：最前面是 **Starred**，然后是 **Saved**(已保存，即你保存过、各有自己设置的模型)，最后是其余模型。列表较长时会先折叠起来，收在 **Browse all N models**(浏览全部 N 个模型) 后面。点击它即可显示所有模型。

@@ -25,7 +25,7 @@ Danach siehst du den Chat mit einem Nachrichtenfeld. Tipp deine erste Nachricht 
 ## Die Bühne: Hintergrund, Sprites und HUD
 
 - **Hintergrund**: ein Bild über die ganze Szene hinter deinen Nachrichten, das bei einem Wechsel weich überblendet. Der Agent **Background** kann in jedem Zug eines auswählen, oder du legst pro Chat einen festen Hintergrund fest. Siehe [Roleplay-Hintergründe](backgrounds.md).
-- **Sprites**: Charakterbilder auf der Bühne. Jeder Charakter mit aktivierten Sprites kann erscheinen. Ein Charakter braucht eine Sprite-Bibliothek auf seiner Karte, sonst bleibt sein Platz leer. Siehe [Charakter-Sprites](../characters/sprites.md).
+- **Sprites**: Charakterbilder auf der Bühne. Jeder Charakter mit aktivierten Sprites kann erscheinen. Auf die Karte eines Charakters müssen Sprites hochgeladen sein. Ohne sie bleibt sein Platz leer. Siehe [Charakter-Sprites](../characters/sprites.md).
 - **HUD**: deine Tracker (Datum, Uhrzeit, Wetter, Ort, wer anwesend ist, Inventar, Quests, Werte). Schalte sie unter **Chat Settings → Agents** ein. Siehe [Roleplay-HUD und Tracker](hud-and-trackers.md).
 
 ### Steuerung der Sprite-Darstellung
@@ -108,10 +108,10 @@ Befehle sind optionale Aktionen, die ein Charakter selbst ausführen kann. Er sc
 
 ## Echo Chamber
 
-**Echo Chamber** ist ein optionaler Agent, der ein Live-Publikum hinzufügt, das auf deine Szene reagiert, wie ein Streaming-Chat, der in festen Zeitabständen eine neue Reaktion postet. Schalte ihn unter **Chat Settings → Agents** auf der Karte **Echo Chamber** ein.
+**Echo Chamber** ist ein optionaler Agent, der ein simuliertes Live-Publikum hinzufügt, das auf deine Szene reagiert. Er funktioniert wie ein Livestream-Chat und postet in festen Zeitabständen eine neue Reaktion. Schalte ihn unter **Chat-Einstellungen → Agenten** auf der Karte **Echo Chamber** ein.
 
 - Am Computer verschiebst du das Fenster an seiner Titelleiste und änderst seine Größe an einem Rand. Hefte es an, damit es offen bleibt. **X** verkleinert es zu einer verschiebbaren Schaltfläche.
-- Am Telefon startet Echo Chamber als kompaktes Fenster über den Nachrichten. Zieh seine Titelleiste, um es zu verschieben, oder eine Kante oder Ecke, um seine Größe zu ändern. Anheften hält es offen, wenn du woanders tippst, und Sperren verhindert versehentliches Verschieben.
+- Am Telefon startet Echo Chamber als kompaktes Fenster über den Nachrichten. Zieh seine Titelleiste, um es zu verschieben, oder eine Kante oder Ecke, um seine Größe zu ändern. **Fenster anheften** hält das Fenster offen, wenn du woanders tippst. **Fenster sperren** verhindert, dass du es versehentlich verschiebst.
 - Echo Chamber folgt deinem **Chat widget style** (Chat-Widget-Stil) unter **Settings → Appearance → App** (Einstellungen → Darstellung → App). Jeder Chat merkt sich sein Layout.
 
 ## CYOA-Auswahlmöglichkeiten
@@ -122,7 +122,7 @@ CYOA steht für Choose Your Own Adventure, also „Wähle dein eigenes Abenteuer
 
 | Symptom | Lösung |
 | --- | --- |
-| Ein HUD-Wert ist falsch. | Bearbeite ihn von Hand und sperre ihn, damit der nächste Durchlauf ihn in Ruhe lässt. Siehe [Roleplay-HUD und Tracker](hud-and-trackers.md). Driften die Werte immer wieder ab, nimm ein stärkeres Modell für die Agenten. |
+| Ein HUD-Wert ist falsch. | Bearbeite ihn von Hand und sperre ihn, damit der nächste Durchlauf ihn nicht ändert. Siehe [Roleplay-HUD und Tracker](hud-and-trackers.md). Sind die Werte häufig falsch, nimm ein stärkeres Modell für die Agenten. |
 | Sprites ändern sich nicht. | Prüf, ob der Charakter eine Sprite-Bibliothek hat. Du kannst auch `/emote` nutzen. |
 | Der Hintergrund wechselt nie. | Der Agent **Background** wählt aus deiner Bibliothek aus, also füg weitere Hintergründe hinzu. Siehe [Roleplay-Hintergründe](backgrounds.md). |
 | Eine neu generierte Antwort schlägt weiter die falsche Richtung ein. | Schalte **Debug mode** ein, öffne **Agent activity → Injections** und bearbeite oder wiederhole den gespeicherten Schnipsel, bevor du neu generierst. |

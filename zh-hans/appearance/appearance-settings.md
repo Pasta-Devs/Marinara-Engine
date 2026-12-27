@@ -55,7 +55,6 @@
 **Tint menus with the accent color**(用强调色给菜单着色) 默认关闭，开启后会在每个菜单、列表和弹出窗口上盖一层薄薄的半透明强调色，手机上也一样。这层颜色在左上角更浓，向右下角逐渐淡去。它会跟随 **Pulse accent colors** 和 **RGB Mode** 一起变色。如果两者都没开，而你的强调色是渐变，就使用渐变的主色。特别亮的强调色在 Dark 下会被调暗一些，特别暗的强调色在 Light 下会被调亮一些，以保证文字清晰可读。浮动窗口保持自己的颜色。
 
 <a id="other-app-style-controls"></a>
-
 ### 其他 App Style 控件
 
 - **Marinara mouse pointer**(自定义鼠标指针，默认开启) 使用 Marinara 的强调色光标。关闭它就改用系统光标，也可以把光标交给自定义主题控制。
@@ -69,7 +68,6 @@
 - **Chat Settings in the top bar**(将聊天设置放到顶栏，默认关闭) 在手机或不足 768 像素宽的窗口上，把 **Chat Settings** 按钮从聊天上方移到顶栏，放在 **More** 旁边。所有聊天模式都适用。窗口较宽时，按钮仍然浮在聊天上方。
 
 <a id="chat-widget-style"></a>
-
 ### 聊天组件样式
 
 **Chat widget style**(聊天小组件样式) 可以改变可移动聊天按钮、窗口和区域的样式，无需 CSS。
@@ -99,11 +97,11 @@
 
 这些选择会同步到使用同一个 Marinara 服务器的所有浏览器。手机上的 **Chat tools**(聊天工具) 菜单也会跟随小组件样式。
 
+<a id="use-the-widget-style-in-the-chat"></a>
 <a id="carry-the-style-into-the-chat"></a>
+#### 在聊天中使用小组件样式
 
-#### 将样式应用到聊天
-
-颜色选择器下方有三个开关，可将样式应用到更多地方。它们初始都关闭，各自独立生效。关闭某个开关会恢复对应部分原本的聊天样式，切换样式则会保留开关的选择。
+颜色选择器下方有三个开关，可将小组件样式应用到聊天。它们初始都关闭，各自独立生效。关闭某个开关会恢复对应部分原本的聊天样式，切换样式则会保留开关的选择。
 
 | 开关 | 应用内容 |
 | --- | --- |
@@ -116,7 +114,6 @@
 自定义主题可以覆盖这些样式。见[现成的聊天窗口样式](custom-css-themes.md#ready-made-chat-window-styles)。
 
 <a id="display-size-and-chat-font-size"></a>
-
 ### Display Size 和 Chat Font Size
 
 在 **Text & Scale** 里：
@@ -148,7 +145,7 @@
 同样在 **Text & Scale** 里：
 
 - **Chat Text Color**(聊天文字颜色) 是消息正文的主色。默认值在 Dark 下是 `#d4d4d4`，在 Light 下是 `#1a1025`。
-- **Default Dialogue Color**(默认对白颜色) 决定引号内对白的颜色，前提是角色或用户角色没有自己的 Dialogue Highlight Color。卡片上的颜色优先。开启 **Use widget colors in chat**(在聊天中使用组件颜色) 时，对白使用聊天组件样式的文字颜色。
+- **Default Dialogue Color**(默认对白颜色) 决定引号内对白的颜色，前提是角色或用户角色没有自己的 Dialogue Highlight Color。角色或用户角色自己的颜色优先。开启 **Use widget colors in chat**(在聊天中使用组件颜色) 时，对白使用聊天组件样式的文字颜色。
 - **Chat interface text color**(聊天界面文字颜色) 决定聊天周围各控件的文字：追踪器小组件、文件夹标签和设置项说明。它的默认值与 **Chat Text Color** 相同。
 - **Text Outline / Stroke**(文字描边) 会加一圈描边，背景再花也能看清文字。可以设置颜色和 **Width**(宽度)，范围 0 到 5 px。默认 0.5 px，设为 0 就是关闭描边。
 
@@ -159,7 +156,6 @@
 **Weather effects**(天气效果) 默认开启。它会根据故事里的天气和时段显示天气粒子。这个聊天开启了 **World State**(世界状态) 智能体时，智能体会从故事里读取天气，效果也会随之自动变化。见[智能体：聊天里的 AI 帮手](../agents/agents-overview.md)。在 Roleplay 中，你也可以在 **Chat Settings → Background**(聊天设置 → 背景) 的 **Weather effect**(天气效果) 里自己选择效果。故事里的天气发生变化时，World State 智能体会替换你选的效果。
 
 <a id="backgrounds"></a>
-
 ### 背景
 
 在 **Backgrounds** 中选择图片并设置 **Background Blur**(背景模糊)。**Chat List Backgrounds**(聊天列表背景) 会在聊天列表里，把每个聊天的背景作为一条淡化的横幅显示在该行后面。可选 **Active & Hovered**(当前和悬停的行)、**Every Row**(每一行) 或 **Off**(关闭)。见[聊天背景](chat-backgrounds.md)。
@@ -192,7 +188,7 @@
 | **Message avatar scale**(消息头像缩放) | 75% 到 250% 的滑块。仅保存在本设备上。 | 100% |
 | **Default sprite scale**(默认立绘缩放) | 50% 到 175% 的滑块。聊天自己设置的立绘尺寸依然优先。 | 100% |
 
-这个板块还有 **Custom chat width**(自定义聊天宽度)、**Always show swipe controls**、**Simplify Roleplay effects**(降低绘制特效：把开销大的透明和阴影效果压平，让导航保持流畅)、**Show reasoning in messages**(在消息中显示推理)、**Keep reasoning expanded**(保持推理展开)、**Cycle Narrator avatars**(旁白头像轮换) 和 **Color Narrator avatar borders**(旁白头像边框)（使用各角色的名字颜色，渐变则使用第一种颜色）。开启 **Visual Novel display** 后，还会出现 **Auto-play paragraphs**(自动播放段落) 及其 **Paragraph delay**(段落间隔)、**Dialogue portrait scale**(对白半身像缩放) 和 **Full-body sprite scale**(全身立绘缩放)。
+这个板块还有 **Custom chat width**(自定义聊天宽度)、**Always show swipe controls**、**Simplify Roleplay effects**(降低绘制特效：移除会拖慢绘制的透明和阴影效果，让导航保持流畅)、**Show reasoning in messages**(在消息中显示推理)、**Keep reasoning expanded**(保持推理展开)、**Cycle Narrator avatars**(旁白头像轮换) 和 **Color Narrator avatar borders**(旁白头像边框)（使用各角色的名字颜色，渐变则使用第一种颜色）。开启 **Visual Novel display** 后，还会出现 **Auto-play paragraphs**(自动播放段落) 及其 **Paragraph delay**(段落间隔)、**Dialogue portrait scale**(对白半身像缩放) 和 **Full-body sprite scale**(全身立绘缩放)。
 
 ## Game 外观
 

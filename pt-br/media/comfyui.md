@@ -2,7 +2,7 @@
 
 Marinara Engine pode enviar pedidos de imagem e de vídeo para um servidor ComfyUI local, e pedidos de imagem para um endpoint RunPod Serverless que roda ComfyUI. Um modelo de imagem local pode usar o workflow básico embutido no Marinara. As configurações de vídeo e as configurações avançadas de imagem usam um workflow seu em formato de API, que é um workflow exportado do ComfyUI como JSON.
 
-O JSON que você cola no Marinara é um instantâneo. Marinara não mantém nenhum vínculo ativo com o workflow aberto no ComfyUI. Quando você mudar o workflow no ComfyUI, teste-o, exporte-o de novo e substitua o JSON salvo no Marinara.
+O JSON que você cola no Marinara é um instantâneo. O JSON salvo não fica sincronizado com o workflow aberto no ComfyUI. Quando você mudar o workflow no ComfyUI, teste-o, exporte-o de novo e substitua o JSON salvo no Marinara.
 
 ## Antes de começar
 
@@ -171,7 +171,7 @@ Os workflows do RunPod aceitam os marcadores de base64 puro. Já os marcadores d
 
 Você pode criar um workflow exportado e uma conexão de imagem no Marinara para cada personagem que precise de um checkpoint específico, de uma pilha de LoRAs, de uma configuração de ControlNet ou de um arranjo próprio de imagens de referência. Selecione o modelo de imagem correspondente onde quer que aquele personagem ou recurso de imagem permita escolher um.
 
-Isso pode dar resultados mais consistentes do que um workflow genérico único, mas cada modelo continua guardando a própria cópia do JSON. Depois de mudar no ComfyUI o workflow de um personagem, repita para aquela conexão os passos de exportar, editar, copiar e colar.
+Isso pode dar resultados mais consistentes do que um workflow genérico único, mas cada modelo de imagem guarda a própria cópia do JSON. Depois de mudar no ComfyUI o workflow de um personagem, repita para aquela conexão os passos de exportar, editar, copiar e colar.
 
 <a id="troubleshooting"></a>
 

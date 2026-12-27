@@ -12,7 +12,7 @@ Tryb pozostaje zablokowany, dopóki serwer nie ustawi tej flagi. Nie opisuj jej 
 
 ### VN czy Overworld
 
-Nowa gra toczy się w jednym z dwóch trybów gry, wybieranym w pierwszym kroku i zachowywanym we wszystkich jej sesjach:
+Nowa gra toczy się w jednym z dwóch trybów gry. Wybierasz tryb w pierwszym kroku, a gra zachowuje go we wszystkich sesjach:
 
 - **Overworld** to świat stworzony dla twojego realiów, przemierzany na mapie świata, z miastami, miejscami do zbadania i lochami. Wymaga zestawu realiów i świata. Dopóki nie wybierzesz zestawu, używany jest zestaw dla pierwszego wybranego gatunku (High fantasy, jeśli gatunek nie ma własnego), a świat jest dla niego losowany.
 - **VN** to Game Mode w dotychczasowej postaci, opowiadany jak powieść wizualna: scena po scenie, z mapą sceny i walkami, bez zestawu realiów, świata, mapy świata, miast i map lochów.
@@ -23,14 +23,14 @@ Overworld jest zablokowany, dopóki właściciel serwera nie ustawi `MARINARA_OV
 
 ### Wybór zestawu realiów
 
-**Zestaw realiów** daje postaci GM słownictwo, którym opisany jest twój rodzaj świata: nazwy miejsc i wielkości osad, rodzaje grup, sposoby podróżowania, nazwy roku i dnia, to, jak ludy nazywają same siebie, pieniądze i towary, żywioły, miejsca walk oraz rodzinę grafiki i muzyki, z której korzysta (zobacz [Zasoby gry](#art-and-music-families)). Określa też, jakie rodzaje zmian dopuszcza świat, na przykład rywalizacje, przestępczość, wojny albo katastrofy, i jak szybko się zmienia. Wyłączony rodzaj zmian nigdy się nie pojawia, więc kłótnia może pozostać kłótnią.
+**Zestaw realiów** daje postaci GM słownictwo, którym opisany jest twój rodzaj świata: nazwy miejsc i wielkości osad, rodzaje grup, sposoby podróżowania, nazwy roku i dnia, to, jak ludy nazywają same siebie, pieniądze i towary, żywioły, miejsca walk oraz rodzinę grafiki i muzyki, z której korzysta (zobacz [Zasoby gry](#art-and-music-families)). Określa też, jakie rodzaje zmian dopuszcza świat, na przykład rywalizacje, przestępczość, wojny albo katastrofy, i jak szybko się zmienia. Wyłączony rodzaj zmian nigdy się nie pojawia, więc kłótnia nie musi się zaostrzyć.
 
 Jest osiem zestawów: high fantasy, wuxia i xianxia, współczesność, współczesność z elementami nadprzyrodzonymi, lata dwudzieste XX wieku, cyberpunk, space opera i postapokalipsa. Współczesność jest domyślnie łagodna, bez przestępczości, konfliktów i katastrof, w wolnym tempie.
 
 - Wybór zestawu przed wyborem gatunku ustawia pasujący gatunek. Gatunek wybrany samodzielnie pozostaje bez zmian.
-- **Napisz go dla moich realiów** prosi twój model GM o przepisanie zestawu pod wybrany gatunek, realia i ton. Jeśli wynik nie jest spójny, model dostaje jeszcze jedną prośbę z podanymi powodami. Jeśli i wtedy się nie uda, kreator informuje, co było nie tak, i zachowuje dotychczasowy zestaw.
-- **Zmień jego słowa** otwiera do edycji każde słowo zestawu. Listę wpisuje się w jednej linii, oddzielając elementy przecinkami. Zestaw z problemem, na przykład z pustą nazwą albo bez osad, informuje, co jest nie tak, a gry nie da się rozpocząć, dopóki problem nie zostanie naprawiony.
-- **Pobierz ten zestaw** zapisuje plik `.worldkit.json` do udostępnienia. **Importuj plik zestawu** wczytuje go z powrotem.
+- **Wygeneruj dla moich realiów** prosi twój model GM o przepisanie zestawu pod wybrany gatunek, realia i ton. Jeśli wynik nie jest spójny, model dostaje jeszcze jedną prośbę z podanymi powodami. Jeśli i wtedy się nie uda, kreator informuje, co było nie tak, i zachowuje dotychczasowy zestaw.
+- **Edytuj jego terminy** pozwala edytować każdy termin w zestawie. Listę wpisuje się w jednej linii, oddzielając elementy przecinkami. Zestaw z problemem, na przykład z pustą nazwą albo bez osad, informuje, co jest nie tak, a gry nie da się rozpocząć, dopóki problem nie zostanie naprawiony.
+- **Pobierz ten zestaw** zapisuje plik `.worldkit.json` do udostępnienia. **Importuj plik zestawu** wczytuje taki plik.
 
 Gra zachowuje zestaw, z którym ją utworzono, a udostępniony plik konfiguracji go zawiera. Experience może dostarczać własny pakiet map (zestaw realiów, gotowe mapy i kafelki). Gdy to Experience jest włączone, konfiguracja pokazuje jego zestaw jako ustawiony, a jeśli dostarcza mapy – pole **Mapa** do wyboru. Wyłączenie Experience przywraca twoje wybory.
 
@@ -38,26 +38,26 @@ Gra zachowuje zestaw, z którym ją utworzono, a udostępniony plik konfiguracji
 
 ### Tworzenie świata
 
-Po wybraniu zestawu sekcja **Twój świat** rozkłada przed startem gry świat w słownictwie zestawu: regiony, osady każdej wielkości, to, z czego słynie każde miejsce, oraz szlaki między nimi (drogi, rzeki, szlaki morskie, korytarze skokowe) wraz z czasem podróży w dniach.
+Po wybraniu zestawu sekcja **Twój świat** generuje przed startem gry świat z użyciem terminów zestawu: regiony, osady każdej wielkości, to, z czego słynie każde miejsce, oraz szlaki między nimi (drogi, rzeki, szlaki morskie, korytarze skokowe) wraz z czasem podróży w dniach.
 
-Świat powstaje na podstawie wartości w polu **Ziarno świata**. To samo ziarno, zestaw i opis świata zawsze dają ten sam świat. **Losuj** daje inny, a wpisanie liczby z powrotem przywraca dawny. Podgląd pokazuje małą mapę terenu i osad, miejsce startu drużyny oraz listę osad według regionów.
+Świat powstaje na podstawie wartości w polu **Ziarno świata**. To samo ziarno, zestaw i opis świata zawsze dają ten sam świat. **Losuj** wybiera nowe ziarno, a wpisanie wcześniejszego ziarna przywraca tamten świat. Podgląd pokazuje małą mapę terenu i osad, miejsce startu drużyny oraz listę osad według regionów.
 
-- **Zacznij od tej wiedzy** odczytuje z zaznaczonych lorebooków podane w nich miejsca i datowane wydarzenia, zachowane dokładnie tak, jak je zapisano. **Buduj wokół wiedzy** uzupełnia świat wokół nich. **Tylko miejsca z wiedzy** nie tworzy niczego poza nimi.
-- **Napisz opis świata** prosi twój model GM o teraźniejszość, najważniejsze miejsca, grupy, wokół których toczy się teraźniejszość (czego chce każda z nich, kto jest jej sojusznikiem, a kto rywalem), oraz nazwy miejsc i ludzi zgodne z brzmieniem nazw każdego ludu. Miejsca z lore zostają zachowane bez względu na to, co napisze model. Wszystko, co nie pasuje do zestawu, jest pomijane i liczone. **Zmień opis** otwiera jego słowa do edycji, łącznie z imionami i nazwiskami każdego ludu. Bez opisu świata miejsca są numerowane, a ludzie występują pod nazwą swojego zajęcia.
+- **Zacznij od tej wiedzy** odczytuje z zaznaczonych lorebooków podane w nich miejsca i datowane wydarzenia, zachowane dokładnie tak, jak je zapisano. **Buduj wokół wiedzy** uzupełnia świat wokół nich. **Tylko miejsca z wiedzy** nie dodaje innych miejsc.
+- **Napisz opis świata** prosi twój model GM o teraźniejszość, najważniejsze miejsca, główne grupy działające obecnie (czego chce każda z nich, kto jest jej sojusznikiem, a kto rywalem), oraz nazwy miejsc i ludzi zgodne ze stylem nazewnictwa każdego ludu. Miejsca z lore zostają zachowane bez względu na to, co napisze model. Wszystko, co nie pasuje do zestawu, jest pomijane i liczone. **Zmień opis** pozwala edytować jego tekst, łącznie z imionami i nazwiskami każdego ludu. Bez opisu świata miejsca są numerowane, a ludzie występują pod nazwą swojego zajęcia.
 
-**Świat ma przeszłość.** Przed rozpoczęciem gry świat przewija się rok po roku od swojego założenia. Osady rosną, grupy powstają, zyskują i tracą przywódców, zbliżają się do siebie i skłócają. Tam, gdzie świat je ma, bandyci, wojny i klęski głodu zostawiają ślady. Poważna zmiana przychodzi dopiero wtedy, gdy przez jakiś czas narastała, i tylko w rodzajach, na które pozwala zestaw. Datowane wydarzenia z twojego lore albo z opisu świata dzieją się wtedy i tam, gdzie mówią. To samo ziarno i opis dają tę samą przeszłość.
+**Historia świata.** Przed rozpoczęciem gry świat jest symulowany rok po roku od swojego powstania. Osady rosną, a grupy powstają, zyskują i tracą przywódców oraz nawiązują przyjazne lub wrogie stosunki. Jeśli w świecie występują bandyci, wojny i klęski głodu, mają one trwałe skutki. Poważna zmiana przychodzi dopiero wtedy, gdy przez jakiś czas narastała, i tylko w rodzajach, na które pozwala zestaw. Datowane wydarzenia z twojego lore albo z opisu świata dzieją się w podanym czasie i miejscu. To samo ziarno i opis dają tę samą przeszłość.
 
-**Co wie postać GM.** Postać GM zawsze wie, gdzie jest drużyna, dokąd może się udać i ile trwa każda droga. Dowiaduje się o najważniejszych wydarzeniach z przeszłości, o tym, kto przewodzi bieżącemu miejscu, i o historii tego miejsca. O każde inne miejsce albo grupę może zapytać i dostaje odpowiedź w następnej turze. Miejsce, do którego idzie drużyna, wskazuje znacznikiem miejsca. Miejsce wymienione przez świat zachowuje wielkość nadaną mu przez świat. Miejsce, którego świat nie wymienia, na przykład zagroda, zachowuje nazwę nadaną przez postać GM. Każda osada ma mieszkańców losowanych z ziarna, gdy drużyna tam dotrze: z imieniem z własnej kultury, zajęciem pasującym do miejsca, temperamentem, sposobem mówienia i wyglądem. Gdy postać GM nazwie kogoś pełnym imieniem, ta osoba dołącza do śledzonych postaci.
+**Co wie postać GM.** Postać GM zawsze wie, gdzie jest drużyna, dokąd może się udać i ile trwa każda droga. Dowiaduje się o najważniejszych wydarzeniach z przeszłości, o tym, kto przewodzi bieżącemu miejscu, i o historii tego miejsca. O każde inne miejsce albo grupę może zapytać i dostaje odpowiedź w następnej turze. Miejsce, do którego idzie drużyna, wskazuje znacznikiem miejsca. Miejsce wymienione przez świat zachowuje wielkość nadaną mu przez świat. Miejsce, którego świat nie wymienia, na przykład zagroda, zachowuje nazwę nadaną przez postać GM. Gdy drużyna przybywa do osady, jej mieszkańcy są generowani na podstawie ziarna. Każdy ma imię z własnej kultury, zajęcie pasujące do miejsca, temperament, sposób mówienia i wygląd. Gdy postać GM nazwie kogoś pełnym imieniem, ta osoba dołącza do śledzonych postaci.
 
-**To, co zrobi drużyna, pozostaje.** Gdy drużyna pomaga jakiejś grupie albo jej szkodzi, zmienia stosunek dwóch grup do siebie, zdobywa albo rujnuje jakieś miejsce lub stawia kogoś na czele grupy, postać GM zapisuje to w swojej odpowiedzi. Każda zmiana jest sprawdzana względem świata. Zmiana rodzaju wyłączonego w zestawie albo zmiana dotycząca miejsca lub grupy, których świat nie ma, jest odrzucana. Od tej chwili postać GM dostaje świat w stanie, w jakim zostawiła go opowieść. Miejsce dodane przez opowieść jest miejscem, do którego drużyna może się udać. Swipe, ponowne wygenerowanie albo usunięta wiadomość cofają zmianę razem z jej odpowiedzią.
+**Działania drużyny mają trwałe skutki.** Gdy drużyna pomaga jakiejś grupie albo jej szkodzi, zmienia stosunek dwóch grup do siebie, zdobywa albo rujnuje jakieś miejsce lub stawia kogoś na czele grupy, postać GM zapisuje to w swojej odpowiedzi. Każda zmiana jest sprawdzana względem świata. Zmiana rodzaju wyłączonego w zestawie albo zmiana dotycząca miejsca lub grupy, których świat nie ma, jest odrzucana. Od tej chwili postać GM otrzymuje informacje o świecie uwzględniające te zmiany. Drużyna może udać się do miejsca dodanego przez fabułę. Zmiana wariantu odpowiedzi przez swipe, jej ponowne wygenerowanie lub usunięcie cofa też zmiany wprowadzone przez tę odpowiedź.
 
-**Świat żyje też bez drużyny.** Gdy postać GM mówi, że mija czas, świat wykonuje kroki po tygodniu naraz, tylko w rodzajach zmian, które ma zestaw. Katastrofy nigdy nie przychodzą same: tylko postać GM może opowiedzieć o katastrofie, a ta jest odrzucana, jeśli jej rodzaj jest wyłączony. Nic nie rozstrzyga się tam, gdzie jest drużyna. Wieści podróżują: postać GM dowiaduje się o odległej zmianie, gdy miną dni potrzebne na drogę. Czyny drużyny ważą tym więcej, im bardziej jest znana.
+**Świat zmienia się z czasem.** Gdy postać GM mówi, że mija czas, symulacja świata posuwa się naprzód po tygodniu, uwzględniając tylko rodzaje zmian dostępne w zestawie. Katastrofy nigdy nie przychodzą same: tylko postać GM może opowiedzieć o katastrofie, a ta jest odrzucana, jeśli jej rodzaj jest wyłączony. Symulacja niczego nie rozstrzyga w bieżącej lokalizacji drużyny. Rozchodzenie się wieści wymaga czasu: postać GM dowiaduje się o odległej zmianie, gdy minie wystarczająco dużo dni, żeby wieść dotarła drogą. Działania drużyny mają większy wpływ, im bardziej jest ona znana.
 
 **Ręczne zmiany.** W edytorze świata możesz zmieniać nazwy miejsc i je przenosić, malować teren, dodawać miejsca i ludzi, namalować taktyczne pole bitwy dla miejsca (zobacz [Game Mode: walka](../game/combat.md#tactical-battles-and-terrain)) i ułożyć miasto (zobacz [Miasto](#the-town)). Każda część gry widzi zmiany od razu. Miejsce o zmienionej nazwie nadal reaguje na starą nazwę. Zmiany wpływają na świat od teraz, nigdy na jego przeszłość. Miasto zachowuje swój układ, więc dodane przez ciebie miejsca i ludzie trafiają na jego następne wolne działki i do następnych wolnych domów.
 
 **Pliki świata.** **Pobierz ten świat** (w sekcji **Twój świat**) zapisuje tworzony świat, a **Pobierz świat** na zakładce Świat gry zapisuje świat tej gry razem z ręcznymi zmianami jako plik `.world.json`. **Importuj plik świata** (obok zestawu realiów) wczytuje taki plik do konfiguracji nowej gry: wybiera zestaw realiów z pliku i tworzy jego świat. **Twoje światy** robi to samo ze światem z twojej biblioteki. Plik może też zawierać fabułę świata: wydarzenia i sceny napisane przez twórcę. Sceny fabuły pojawiają się w narracji przed odpowiedzią postaci GM, dokładnie tak, jak je napisano, a cele zadań z fabuły są wymienione w sekcji **Historia** na zakładce Świat dziennika. Jak napisać fabułę, opisuje przewodnik [Pisanie skryptów fabuły Game Mode](writing-story-scripts.md). Ręczne zmiany i fabuła należą do określonego ziarna i opisu świata, więc są pomijane, jeśli zmienisz którekolwiek z nich. Plik, którego nie da się odczytać, jest odrzucany, a kreator podaje powód. Z pliku, którego treść nie pasuje do zestawu, część zostaje pominięta, a kreator mówi, co to było.
 
-**Dodawanie świata później i zapis.** Grze utworzonej bez świata można później dodać świat na zakładce **Świat** dziennika przyciskiem **Utwórz świat dla tej gry**. Świat działa od następnej tury, a wcześniejsze tury, mapa i ludzie pozostają. Przycisk jest wyszarzony, dopóki Overworld RPG jest zablokowany. Gra zachowuje swój świat w postaci, w jakiej powstał, więc nowa sesja, gałąź i wyeksportowany czat zachowują ten sam świat. Świat utworzony przez wcześniejszą wersję generatora działa dalej, ale nie da się go już edytować.
+**Dodawanie świata później i zapis.** Grze utworzonej bez świata można później dodać świat na zakładce **Świat** dziennika przyciskiem **Wygeneruj świat dla tej gry**. Świat działa od następnej tury, a wcześniejsze tury, mapa i ludzie pozostają. Przycisk jest wyszarzony, dopóki Overworld RPG jest zablokowany. Gra zachowuje swój świat w postaci, w jakiej powstał, więc nowa sesja, gałąź i wyeksportowany czat zachowują ten sam świat. Świat utworzony przez wcześniejszą wersję generatora działa dalej, ale nie da się go już edytować.
 
 Gra ze światem otwiera się na **mapie świata** (overworld), czyli mapie pikselowej, na której prowadzisz drużynę od osady do osady i wchodzisz do miast. Zobacz [Mapa świata](#the-overworld).
 
@@ -71,7 +71,7 @@ Gra z wygenerowanym światem (zobacz [Tworzenie świata](#making-a-world)) otwie
 
 1. Dotknij albo kliknij osadę albo wybierz ją z listy **Miejsca** (najbliższe są na początku, z czasem drogi).
 2. Sprawdź jej wielkość i podróż z miejsca, w którym jesteś: ile dni albo godzin zajmuje i którędy prowadzi.
-3. Kliknij **Idź tam**. Drużyna idzie drogami świata najszybszą trasą, a dni marszu od razu mijają na zegarze.
+3. Kliknij **Idź tam**. Drużyna wybiera najszybszą trasę, a dni marszu od razu mijają na zegarze.
 
 Twoja następna tura informuje GM, dokąd drużyna przeszła, ile to trwało i którędy, żeby GM mógł opisać przybycie. Drugi marsz przed twoją następną turą zaczyna się tam, gdzie skończył się pierwszy.
 
@@ -87,9 +87,9 @@ Pakiety kafelków przechowują paletę i każdy kafelek (każdy rodzaj terenu, o
 
 - wybrać, którym pakietem rysowany jest każdy zestaw realiów (**Wbudowane** to jego własny pakiet),
 - zaimportować pakiet przyciskiem **Importuj pakiet kafelków** z pliku `.tilepack.json`,
-- wyeksportować pakiet przyciskiem **Eksportuj**, żeby go udostępnić, albo usunąć go przyciskiem **Usuń**, co przywraca każdemu realiom rysowanemu tym pakietem jego własne kafelki.
+- wyeksportować pakiet przyciskiem **Eksportuj**, żeby go udostępnić, albo usunąć go przyciskiem **Usuń**, co przywraca własne kafelki wszystkim realiom korzystającym z tego pakietu.
 
-Pakiet potrzebuje tylko tych kafelków, które zmienia, a wszystko, czego nie zawiera, jest rysowane w zwykły sposób. Pakiet, który podaje kafelek nierysowany przez aplikację Marinara Engine, zachowuje resztę i informuje, co pominął.
+Pakiet potrzebuje tylko tych kafelków, które zmienia, a wszystko, czego nie zawiera, jest rysowane zwykłymi kafelkami. Jeśli pakiet podaje kafelek, którego Marinara nie rysuje, Marinara importuje resztę i wyświetla listę pominiętych elementów.
 
 ### Wybór ikon w ekwipunku
 
@@ -117,8 +117,8 @@ Miasto można **ułożyć ręcznie** w edytorze świata takim jak Pixelforge, w 
 
 - Budynki można przenosić na inne działki. Budynek przeniesiony na działkę innego zamienia się z nim miejscami, a każdy budynek nadal stoi frontem do ulicy.
 - Grunt można pomalować ulicami, brukiem, otwartym terenem, drzewami albo studnią, ale nigdy pod budynkiem, przed jego drzwiami, na środku placu ani pod straganem.
-- To, kto gdzie mieszka i pracuje, nigdy się nie zmienia, a czas dojścia do przeniesionego budynku liczy się od jego nowych drzwi.
-- Edytor odrzuca układ, który nie pasuje do miasta, i podaje powód. Miejsca dodane przez opowieść w trakcie gry nadal znajdują działkę.
+- Układ nigdy nie zmienia tego, kto gdzie mieszka i pracuje, a czas dojścia do przeniesionego budynku liczy się od jego nowych drzwi.
+- Edytor odrzuca układ, który nie pasuje do miasta, i podaje powód. Miejsca dodane przez opowieść w trakcie gry nadal otrzymują działkę.
 - Układ może też stawiać budynki poza działkami, malować pola, polne drogi, wodę z mostami i żywopłoty oraz rozmieszczać ozdoby. Widok miasta rysuje je wszystkie (ozdoby tylko z pakietem obrazów, który je zawiera).
 
 <a id="dungeons-caves-and-stations"></a>
@@ -143,7 +143,7 @@ W grze ze światem czas płynie też sam:
 
 - Gdy na pierwszym planie jest mapa świata, a gra czeka na ciebie, co pięć sekund rzeczywistych mija minuta gry. Zegar staje, gdy GM pisze, zanim przeczytasz jego odpowiedź, gdy na pierwszym planie jest widok sceny i gdy aplikacja działa w tle.
 - Podczas marszu po mapie świata mija tyle dni, ile zajmuje jego trasa.
-- Gdy Game Master (GM, mistrz gry) mówi, że mijają dni (podróż, długi odpoczynek, oczekiwanie), zegar przesuwa się o te dni. Ponownie wygenerowana odpowiedź nie przesuwa go drugi raz. Jeśli nowa wersja opowieści zajmuje inny czas, ustaw dzień ręcznie.
+- Gdy Game Master (GM, mistrz gry) mówi, że mijają dni (podróż, długi odpoczynek, oczekiwanie), zegar przesuwa się o te dni. Ponownie wygenerowana odpowiedź nie przesuwa go drugi raz. Jeśli nowa odpowiedź opisuje inny upływ czasu, ustaw dzień ręcznie.
 
 ## Walka
 
@@ -152,43 +152,43 @@ W grze ze światem czas płynie też sam:
 To, jakie żywioły istnieją, zależy od realiów:
 
 - Brak zestawu realiów albo zestaw, który żadnych nie wymienia: klasyczna szóstka (ogień, lód, błyskawica, trucizna, świętość, cień).
-- Wuxia: pięć faz (drewno, ogień, ziemia, metal, woda), z których każda pokonuje następną.
+- Wuxia: pięć faz (drewno, ogień, ziemia, metal, woda), z których każda ma przewagę nad następną.
 - Cyberpunk i space opera: żywioł kinetyczny, termiczny, EM oraz chemiczny lub plazmowy.
 - Współczesność i lata dwudzieste XX wieku: brak.
 
-Deszcz i burze na otwartym terenie osłabiają żywioły podobne do ognia i wzmacniają te podobne do błyskawicy. W walce taktycznej żywioł uderza mocniej w żywioł, który pokonuje, i słabiej w taki, który pokonuje jego. Żywioły i reakcje zestawu zmienisz w opcji **Zmień jego słowa**. Zobacz [Wybór zestawu realiów](#choosing-a-setting-kit).
+Deszcz i burze na otwartym terenie osłabiają żywioły podobne do ognia i wzmacniają te podobne do błyskawicy. W walce taktycznej żywioł zadaje większe obrażenia żywiołowi, nad którym ma przewagę, a mniejsze takiemu, który ma przewagę nad nim. Żywioły i reakcje zestawu zmienisz w opcji **Edytuj jego terminy**. Zobacz [Wybór zestawu realiów](#choosing-a-setting-kit).
 
 ### Łupy
 
-To, co wypada, zależy od realiów. Gra z zestawem realiów daje łupy z tego zestawu (gra współczesna daje kartę podarunkową albo apteczkę, nigdy zaczarowany miecz), a te słowa zmienisz w opcji **Zmień jego słowa**. Gra bez zestawu daje to, co zwykle ma jej gatunek. Gatunek bez startowego zestawu, taki jak Steampunk, daje zwykłe rzeczy, które nie należą do żadnego realiów. W grze, której zestaw zasad ma własne tabele łupów, przeciwnicy zostawiają zamiast tego przedmioty zestawu zasad, a zestaw zasad, który wyłącza własne przedmioty trybu Game Mode, daje tylko własne.
+To, co wypada, zależy od realiów. Gra z zestawem realiów daje łupy z tego zestawu (gra współczesna daje kartę podarunkową albo apteczkę, nigdy zaczarowany miecz), a nazwy tych przedmiotów zmienisz w opcji **Edytuj jego terminy**. Gra bez zestawu daje to, co zwykle ma jej gatunek. Gatunek bez startowego zestawu, taki jak Steampunk, daje przedmioty ogólnego rodzaju. W grze, której zestaw zasad ma własne tabele łupów, przeciwnicy zostawiają zamiast tego przedmioty zestawu zasad, a zestaw zasad, który wyłącza własne przedmioty trybu Game Mode, daje tylko własne.
 
 ### Ręcznie wykonane pola bitwy
 
 Świat może też mieć ręcznie wykonane pola bitwy: plansze malowane pole po polu dla jednego z jego miejsc w edytorze świata, takim jak Pixelforge. Gdy walka zaczyna się w tym miejscu albo wewnątrz niego, korzysta z jednej z tych plansz zamiast z wygenerowanej.
 
-- Plansza jest używana dokładnie tak, jak ją namalowano. Jeśli miejsce ma kilka plansz, wybiera ziarno walki (liczba, która wskazuje jedną z nich).
+- Plansza jest używana dokładnie tak, jak ją namalowano. Jeśli miejsce ma kilka plansz, jedną z nich wybiera ziarno walki (losowa liczba).
 - Opis terenu od GM nie jest wtedy używany, ale formacja nadal decyduje, gdzie zaczyna każda ze stron. GM dowiaduje się, że plansza powstała dla tego miejsca.
 - Ręcznie wykonana plansza musi spełniać trzy zasady: ma jeden z trzech rozmiarów plansz, dwie kolumny po każdej stronie to równiny, na których ustawiają się strony, a każde pole, na którym może stanąć walczący, łączy się z resztą. Edytor odrzuca planszę łamiącą którąś z zasad i podaje powód.
 
-Te plansze są przechowywane razem z ręcznymi zmianami świata, więc wędrują w plikach świata, pakietach map i bibliotece.
+Te plansze są przechowywane razem z ręcznymi zmianami świata, więc pliki świata, pakiety map i biblioteka je zawierają.
 
 ### Sceny pól bitwy
 
-Gra z zestawem realiów nazywa własne sceny jego słowami, więc walka cyberpunkowa toczy się na dachu albo w korytarzu megabloku, a walka wuxia w bambusowym lesie albo w herbaciarni. Pola planszy też noszą nazwy ze słownictwa realiów (osłona i gruz zamiast lasu i ruin). Sceny zestawu i nazwy pól zmienisz w opcji **Zmień jego słowa**.
+Zestaw realiów ma własne nazwy scen, więc walka cyberpunkowa toczy się na dachu albo w korytarzu megabloku, a walka wuxia w bambusowym lesie albo w herbaciarni. Pola planszy też noszą nazwy ze słownictwa realiów (osłona i gruz zamiast lasu i ruin). Sceny zestawu i nazwy pól zmienisz w opcji **Edytuj jego terminy**.
 
 ## Dziennik, pieniądze i sesje
 
-Zakładka **Świat** pokazuje, gdzie jesteś i jak dobrze znana jest drużyna, jej pozycję wobec każdej grupy, czego dokonała, wieści, które do niej dotarły (plotki są oznaczone), nadciągające kłopoty, o których słyszała, oraz przeszłość, o której opowiedziałby każdy miejscowy. Pokazuje tylko to, co drużyna mogła wiedzieć. Sekrety znane tylko GM pozostają ukryte. Podąża za opowieścią przez swipe'y i gałęzie.
+Zakładka **Świat** pokazuje, gdzie jesteś i jak dobrze znana jest drużyna, jej pozycję wobec każdej grupy, czego dokonała, wieści, które do niej dotarły (plotki są oznaczone), nadciągające kłopoty, o których słyszała, oraz historię, którą zna każdy miejscowy. Pokazuje tylko to, co drużyna mogła wiedzieć. Sekrety znane tylko GM pozostają ukryte. Podąża za opowieścią przez swipe'y i gałęzie.
 
-Gra bez zestawu zasad też ma pieniądze i rynek, gdy ma je jej zestaw realiów. Ma je każdy startowy zestaw realiów, na przykład miedź, srebro i złoto w high fantasy, miedziane monety i taele srebra w wuxia, dolary i centy we współczesności oraz kredyty w cyberpunku i space operze. Sklep zestawu realiów wymienia codzienne towary z ceną i najmniejszym miejscem, w którym sprzedaje się każdy z nich, więc wioska ma kawiarnię, ale apteczkę ma dopiero miasteczko. Pieniądze i sklep możesz zmienić w opcji **Zmień jego słowa** zestawu albo usunąć pieniądze. Zobacz [Wybór zestawu realiów](#choosing-a-setting-kit).
+Gra bez zestawu zasad też ma pieniądze i rynek, gdy ma je jej zestaw realiów. Ma je każdy startowy zestaw realiów, na przykład miedź, srebro i złoto w high fantasy, miedziane monety i taele srebra w wuxia, dolary i centy we współczesności oraz kredyty w cyberpunku i space operze. Sklep zestawu realiów wymienia codzienne towary z ceną i najmniejszym miejscem, w którym sprzedaje się każdy z nich, więc wioska ma kawiarnię, ale apteczkę ma dopiero miasteczko. Pieniądze i sklep możesz zmienić w opcji **Edytuj jego terminy** zestawu albo usunąć pieniądze. Zobacz [Wybór zestawu realiów](#choosing-a-setting-kit).
 
-W grze z wygenerowanym światem świat toczy się dalej od miejsca, w którym go zostawiono: dni, które minęły, czyny i reputacja drużyny, miejsca i grupy dodane przez opowieść oraz to, dokąd drużyna dotarła.
+W grze z wygenerowanym światem nowa sesja kontynuuje świat od stanu, w którym go pozostawiono. Zachowuje dni, które minęły, czyny i reputację drużyny, miejsca i grupy dodane przez fabułę oraz to, dokąd drużyna dotarła.
 
 <a id="art-and-music-families"></a>
 
 ## Rodziny stylistyczne grafiki i muzyki
 
-Gra rozpoczęta z zestawem realiów ma rodzinę stylistyczną, widoczną w sekcji **Grafika i muzyka**, gdy zmieniasz słownictwo zestawu: `fantasy`, `scifi`, `modern`, `wuxia`, `jazz_age`, `wasteland` albo jedną z własnych rodzin zestawu. Gra korzysta z folderów nazwanych tak jak jej rodzina i z każdego folderu, którego nazwa nie jest nazwą żadnej rodziny, a foldery innych rodzin pomija. Gra cyberpunkowa nigdy nie zagra muzyki do bitew fantasy ani nie pokaże zaczarowanego lasu. Gdy nic z jej rodziny ani ze wspólnych folderów nie pasuje, nic nie gra – gra nie sięga po ścieżkę innej rodziny. Gra bez zestawu realiów korzysta ze wszystkich folderów.
+Gra rozpoczęta z zestawem realiów ma rodzinę stylistyczną, widoczną w sekcji **Grafika i muzyka**, gdy zmieniasz słownictwo zestawu: `fantasy`, `scifi`, `modern`, `wuxia`, `jazz_age`, `wasteland` albo jedną z własnych rodzin zestawu. Gra korzysta z folderów nazwanych tak jak jej rodzina i z każdego folderu, którego nazwa nie jest nazwą żadnej rodziny, a foldery innych rodzin pomija. Gra cyberpunkowa nigdy nie zagra muzyki do bitew fantasy ani nie pokaże zaczarowanego lasu. Jeśli żaden utwór z folderów jej rodziny ani folderów wspólnych nie pasuje, nic nie gra. Gra nigdy nie wybiera w zamian utworu z innej rodziny. Gra bez zestawu realiów korzysta ze wszystkich folderów.
 
 - **Muzyka**: ścieżki realiów umieść w `music/<state>/<family>/<intensity>`, na przykład `combat/wuxia/intense`. Mają pierwszeństwo przed wspólnymi ścieżkami.
 - **Tła**: `backgrounds/<family>`. Tła wygenerowane w grze z zestawem realiów też trafiają do tego folderu.
@@ -198,7 +198,7 @@ Wbudowane tła startowe liczą się jako wspólne, z wyjątkiem teł fantasy (`a
 
 ## World Maps: Ze świata
 
-- **Ze świata** pojawia się, gdy gra tworzy świat (zobacz [Tworzenie świata](#making-a-world)). Układa ten świat jako mapę: jego regiony, osady i miejsca oraz drogi między nimi wraz z czasem podróży. Przed zapisaniem możesz to sprawdzić. Ta droga nie wymaga generowania przez AI, a miejsca na mapie są miejscami świata. W trakcie gry jedno i drugie pozostaje zgodne. Mistrz gry i rynki używają miejsca, w którym mapa umieszcza drużynę. Gdy mistrz gry nazwie miejsce ze świata, mapa przenosi tam drużynę. W World Maps 1.6.0 lub nowszym wybiera najkrótszą trasę. Wcześniejsze wersje przenoszą drużynę tylko o jeden krok: do miejsca wewnątrz, do miejsca, które je otacza, albo do miejsca, z którym łączy je droga.
+- **Ze świata** pojawia się, gdy gra tworzy świat (zobacz [Tworzenie świata](#making-a-world)). Układa ten świat jako mapę: jego regiony, osady i miejsca oraz drogi między nimi wraz z czasem podróży. Przed zapisaniem możesz to sprawdzić. Nie wymaga to generowania przez AI, a miejsca na mapie są miejscami świata. W trakcie gry jedno i drugie pozostaje zgodne. Mistrz gry i rynki używają miejsca, w którym mapa umieszcza drużynę. Gdy mistrz gry nazwie miejsce ze świata, mapa przenosi tam drużynę. W World Maps 1.6.0 lub nowszym wybiera najkrótszą trasę. Wcześniejsze wersje przenoszą drużynę tylko o jeden krok: do miejsca wewnątrz, do miejsca, które je otacza, albo do miejsca, z którym łączy je droga.
 
 ## Skrypty fabuły
 

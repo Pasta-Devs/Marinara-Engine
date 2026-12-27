@@ -24,13 +24,13 @@ Agora um botão **Push Story** aparece acima da caixa de mensagem, e um cartão 
 
 Você escolhe o modo nesse menu toda vez. Não existe modo padrão nem configuração de modo em **Chat Settings**.
 
-Para cancelar antes de enviar, clique de novo no botão armado. Aparece a mensagem "Push Story disarmed."
+Para cancelar antes de enviar, clique de novo no botão **Impulsionar a história**. Aparece a mensagem "Push Story disarmed."
 
 Se não funcionou: **Push Story** não responde enquanto uma resposta está sendo gerada. Espere a resposta terminar e depois clique nele.
 
 ## Ativar o Secret Plot
 
-**Secret Plot** é um arco de longo prazo escondido. A IA mantém um plano secreto sobre o rumo da história. O plano é acrescentado ao prompt, mas fica escondido de você, a não ser que você o revele. Vem desativado por padrão. Diferente do **Push Story**, ele funciona ao longo de várias respostas e atualiza o plano em intervalos definidos.
+**Secret Plot** é um arco de longo prazo escondido. A IA mantém um plano secreto sobre o rumo da história. Marinara acrescenta o plano ao prompt, mas o esconde de você, a não ser que você o revele. **Enredo secreto** vem desativado por padrão. Diferente do **Push Story**, ele funciona ao longo de várias respostas e atualiza o plano em intervalos definidos.
 
 1. Abra **Chat Settings → Agents** e encontre o cartão **Narrative Director**.
 2. Ative o botão liga/desliga **Secret Plot**. O rótulo dele diz "Maintain a hidden long-term arc for this roleplay."
@@ -54,7 +54,7 @@ O arco fica guardado com o agente **Narrative Director**. Limpar os resultados d
 
 ## Mudar o prompt do Secret Plot
 
-O **Secret Plot Prompt** (prompt do enredo secreto) guarda as instruções que o Narrative Director segue ao escrever e atualizar o arco. O prompt embutido trata cada arco como um mistério a desvendar. Isso combina com aventura e intriga, mas pode não servir para uma história movida pelos personagens.
+O **Secret Plot Prompt** (prompt do enredo secreto) guarda as instruções que o Narrative Director segue ao escrever e atualizar o arco. O prompt embutido trata cada arco como um mistério a desvendar. Isso combina com histórias de aventura e intriga, mas pode não combinar com uma história movida pelos personagens.
 
 1. Abra **Agents** e edite o **Narrative Director**.
 2. Na seção **Secret Plot**, clique em **Copy default to edit** (copiar o padrão para editar).

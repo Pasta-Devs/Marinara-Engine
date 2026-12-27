@@ -2,7 +2,7 @@
 
 Eine Verzweigung ist eine Kopie eines Chats bis zu einer bestimmten Nachricht. Damit probierst du einen anderen Weg aus, während das Original sicher bleibt. In dieser Anleitung erfährst du, wie du Verzweigungen anlegst, zwischen ihnen wechselst, sie ansiehst, umbenennst, löschst, exportierst und importierst.
 
-Alle Verzweigungen eines Chats sind gruppiert. In der Chatliste behält der Chat eine Zeile und zeigt die Anzahl seiner Verzweigungen. Ist bei mindestens einer Verzweigung der Gruppe festgehalten, aus welchem Chat sie stammt, öffnet ein Klick auf die Zahl den Baum; eine Verzweigung ohne diese Angabe steht direkt unter dem Chat. Hat keine Verzweigung der Gruppe diese Angabe (ältere oder importierte Verzweigungen), bleibt die Gruppe bei einer Zeile; ihre Verzweigungen öffnest du dann über **Chat Branches** (Chat-Verzweigungen). Eine Verzweigung, die von einer Verzweigung abgeht, ist unter dieser eingerückt, sodass du einen Baum siehst. Jede Verzweigung hat einen Anzeigenamen und eine Zeit der letzten Aktivität, sodass du sie etwa „freundliches Ende“ und „düsteres Ende“ nennen kannst. Der Anzeigename ist unabhängig vom Chatnamen. Eine Game-Gruppe behält eine Zeile, weil Game-Sitzungen nummerierte Sitzungen sind und keine Verzweigungen.
+Alle Verzweigungen eines Chats sind gruppiert. In der Chatliste behält der Chat eine Zeile und zeigt die Anzahl seiner Verzweigungen. Ist bei mindestens einer Verzweigung der Gruppe festgehalten, aus welchem Chat sie stammt, öffnet ein Klick auf die Zahl den Baum; eine Verzweigung ohne diese Angabe steht direkt unter dem Chat. Hat keine Verzweigung der Gruppe diese Angabe (ältere oder importierte Verzweigungen), bleibt die Gruppe bei einer Zeile; ihre Verzweigungen öffnest du dann über **Chat-Verzweigungen**. Eine Verzweigung, die aus einer anderen Verzweigung erstellt wurde, erscheint im Baum unter dieser eingerückt. Jede Verzweigung hat einen Anzeigenamen und eine Zeit der letzten Aktivität, sodass du sie etwa „freundliches Ende“ und „düsteres Ende“ nennen kannst. Der Anzeigename ist unabhängig vom Chatnamen. Eine Game-Gruppe behält eine Zeile, weil Game-Sitzungen nummerierte Sitzungen sind und keine Verzweigungen.
 
 ## Die Schaltfläche „Branch from here“
 
@@ -17,10 +17,10 @@ Die Verzweigung:
 - Verwendet dieselben **Card Field Alternatives** (Alternativen für Kartenfelder) wie die Quelle. Änderst du eine davon in der Verzweigung, bleibt der Quell-Chat unverändert. Siehe [Ein alternatives Feld in ausgewählten Chats verwenden](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Kopiert jede Nachricht samt allen Swipes und der Angabe, welcher Swipe aktiv war. Siehe [Aktionen für Nachrichten](messages.md).
 - Kopiert den Tracker- und Spielzustand, der an den kopierten Nachrichten hängt.
-- Behält in einem Roleplay-Chat die Arbeit von Advanced Memory bei. Erinnerungen an frühere, abgeschlossene Szenen bleiben abrufbereit. Die Szene, von der du abzweigst, wird wieder zur laufenden Szene, und ihre alten Erinnerungen werden verworfen. Siehe [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
+- Behält in einem Roleplay-Chat die Daten von Advanced Memory bei. Erinnerungen an frühere, abgeschlossene Szenen bleiben abrufbereit. Die Szene, von der du abzweigst, wird wieder zur laufenden Szene, und ihre alten Erinnerungen werden verworfen. Siehe [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Bleibt im selben Chat-Ordner wie die Quelle.
 
-Tages- und Wochenzusammenfassungen wandern nicht mit. Laufende Zusammenfassungen, die vollständig innerhalb der kopierten Nachrichten liegen, werden übernommen. Zusammenfassungen, die über den Verzweigungspunkt hinausreichen, und alte Zusammenfassungen ohne Nachrichtendaten werden ausgelassen; die Verzweigung beginnt diese neu.
+Tages- und Wochenzusammenfassungen wandern nicht mit. Laufende Zusammenfassungen, die vollständig innerhalb der kopierten Nachrichten liegen, werden übernommen. Zusammenfassungen, die über den Verzweigungspunkt hinausreichen, und alte Zusammenfassungen ohne Nachrichtendaten werden ausgelassen; die Verzweigung erstellt neue Zusammenfassungen.
 
 Wenn es nicht funktioniert hat: In einem Szenen-Chat erscheint **Branch from here** nicht. Szenen-Chats haben stattdessen **Clone from here** (ab hier klonen). Siehe [Szenen: Ein Roleplay verzweigen](../roleplay/scenes.md).
 
@@ -49,9 +49,9 @@ Der Graph zeigt, wo jede Verzweigung abgezweigt ist – das kann die Liste nicht
 Der Graph öffnet sich in einem eigenen Fenster, das du verschieben und in der Größe ändern kannst. Auf dem Handy öffnet er sich als Panel. Jeder Chat der Gruppe bekommt eine Zeile, in derselben Reihenfolge wie in der Chatliste. Nachrichten laufen von links nach rechts, ein Punkt pro Nachricht.
 
 - Graue Punkte sind deine Nachrichten, Punkte in Akzentfarbe sind Charakterantworten und hohle Ringe sind Erzähler- oder Systemnachrichten.
-- Eine Verzweigung zeichnet nur ihre eigenen Nachrichten. Eine Linie verbindet sie mit der Nachricht, von der sie abgezweigt wurde.
+- Die Zeile einer Verzweigung zeigt nur ihre eigenen Nachrichten. Eine Linie verbindet sie mit der Nachricht, von der sie abgezweigt wurde.
 - Eine Verzweigung ohne gespeicherten Verzweigungspunkt wird mit einer gestrichelten Linie vom obersten Chat aus gezeichnet, und in der Legende steht **Fork not recorded**. Das betrifft ältere Verzweigungen und Verzweigungen, deren Quellchat gelöscht wurde.
-- Lange Abschnitte ohne Verzweigungspunkt werden zu einer Markierung **··· N ···** zusammengeklappt; N ist die Anzahl der verborgenen Nachrichten. Klick darauf, um sie anzuzeigen. **Expand all** (alle aufklappen) klappt jeden Abschnitt auf, **Collapse long runs** (lange Abschnitte zusammenklappen) klappt sie wieder zusammen.
+- Lange Abschnitte ohne Verzweigungspunkt werden zu einer Markierung **··· N ···** zusammengeklappt; N ist die Anzahl der verborgenen Nachrichten. Klick darauf, um sie anzuzeigen. **Alle aufklappen** klappt jeden Abschnitt auf, **Lange Abschnitte zusammenklappen** klappt sie wieder zusammen.
 - Verzweigungspunkte und die neueste Nachricht jeder Verzweigung haben einen Ring. Tipp ihn an, zeig darauf oder fokussiere ihn mit der Tastatur, um die Nachrichtennummer, den Verfasser und den Textanfang zu sehen.
 - Klick auf den Namen oder die Zeile einer Verzweigung, um zu ihr zu wechseln. Die Verzweigung, die du gerade siehst, ist hervorgehoben.
 

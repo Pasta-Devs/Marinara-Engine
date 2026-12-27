@@ -66,9 +66,7 @@ DEEPLX_LOCAL_URLS_ENABLED=true
 - **Outgoing Message Prompt** (промпт для исходящих сообщений) и **Incoming Response Prompt** (промпт для входящих ответов): указания, которые получает ИИ, когда переводит ваши сообщения и свои ответы. В обоих сначала стоит встроенный текст по умолчанию, который можно изменить для этого чата. `{{targetLanguage}}` превращается в **Model Language** или **My Language**. После изменения промпта **Restore** (восстановить) возвращает его к исходному. Промпт по умолчанию:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## Включение автоматического перевода
@@ -80,7 +78,7 @@ Output ONLY the translated text, nothing else -- no explanations, no extra comme
 - **Show Draft Translate Button** (показывать кнопку перевода черновика): добавляет кнопку **Translate draft** рядом с **Send** (отправить), чтобы вы могли проверить и поправить перевод до отправки. Это ручная замена **Translate My Messages**.
 - **Show Only Translation** (показывать только перевод): показывает перевод переведенного сообщения вместо оригинала, а не оригинал и перевод вместе.
 
-В режиме Conversation всегда можно перевести неотправленный черновик через кнопку со смайликом у поля ввода, затем **Tools → Translate draft** (инструменты → перевести черновик), на компьютере или телефоне. Ни один из этих переключателей для этого не нужен. Действие использует настройки перевода исходящих сообщений этого чата и заменяет черновик, чтобы вы его проверили. Оно ничего не отправляет. При ошибке перевода черновик остается как был.
+В режиме Conversation всегда можно перевести неотправленный черновик через кнопку со смайликом у поля ввода, затем **Tools → Translate draft** (инструменты → перевести черновик), на компьютере или телефоне. Ни один из этих переключателей для этого не нужен. Этот пункт меню использует настройки перевода исходящих сообщений чата и заменяет черновик переводом, чтобы вы могли его проверить. Оно ничего не отправляет. При ошибке перевода черновик остается как был.
 
 <a id="translator-defaults-for-new-chats"></a>
 

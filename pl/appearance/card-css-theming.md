@@ -120,11 +120,11 @@ Zamknij reguły w `@chat-mode roleplay`, `@chat-mode conversation` albo `@chat-m
 </style>
 ```
 
-Tryb Game Mode ma wsparcie podstawowe. W trybie **Chat** CSS karty sięga całej powierzchni gry, więc `[data-card-css]` nadaje styl obszarowi gry. Gra ma własny układ i nie ma dymków wiadomości, więc celuj szeroko, na przykład w tło obszaru. Stylowanie narracji w grze osobno dla każdej postaci (tryb **Exclusive**) nie jest jeszcze dostępne.
+Tryb Game Mode ma wsparcie podstawowe. W trybie **Chat** CSS karty sięga całej powierzchni gry, więc `[data-card-css]` nadaje styl obszarowi gry. Gra ma własny układ i nie ma dymków wiadomości, więc stylizuj duże obszary, na przykład tło gry. Stylowanie narracji w grze osobno dla każdej postaci (tryb **Exclusive**) nie jest jeszcze dostępne.
 
 ## Co da się ostylować
 
-Tryby Roleplay i Conversation mają ten sam szkielet. Trzymaj się klas `mari-*` i atrybutów `data-*` wymienionych niżej. Inne klasy zmieniają się między wersjami.
+Tryby Roleplay i Conversation mają tę samą strukturę. Trzymaj się klas `mari-*` i atrybutów `data-*` wymienionych niżej. Inne klasy zmieniają się między wersjami.
 
 | Selektor | Co obejmuje |
 | --- | --- |
@@ -168,7 +168,7 @@ W układzie **Linear** trybu Conversation wiersz "(name) is typing..." jest wido
 | --- | --- |
 | `[data-card-css] .mari-typing-text` | Napis. |
 | `[data-card-css] .mari-typing-dots span` | Animowane kropki. |
-| `[data-card-css] .mari-typing-indicator` | Wiersz. Niesie nazwę w atrybucie `data-typing-name`. |
+| `[data-card-css] .mari-typing-indicator` | Wiersz. Jego atrybut `data-typing-name` zawiera imię postaci. |
 
 ```css
 [data-card-css] .mari-typing-text {
@@ -243,15 +243,15 @@ Filtr oczyszczający usuwa te rzeczy ze względów bezpieczeństwa.
 | `url(https://...)` | Żadnych zapytań sieciowych, żeby nie dało się śledzić użytkownika ani wyprowadzać danych. Dozwolone jest tylko `url(data:...)`, do obrazów i krojów pisma osadzonych w kodzie. |
 | `@font-face` z zewnętrznymi adresami URL lub `local()` | Zostają wyłącznie źródła krojów pisma w formie `data:`, a reguła używająca `local()` jest odrzucana. Nazwa rodziny zostaje zmieniona, żeby nie mogła nadpisać krojów aplikacji. |
 | `@import` | Żadnego wczytywania zewnętrznych arkuszy stylów. |
-| selektory `:has()` | Nie mogą badać elementów spoza czatu. |
+| selektory `:has()` | Mogłyby sprawdzać elementy spoza czatu. |
 | Zagnieżdżone reguły, `@scope` wewnątrz reguły, deklaracje umieszczone bezpośrednio w `@scope` oraz selektory zaczynające się od `~` lub `+` | Usuwane, żeby CSS karty nie mógł sięgnąć poza swój zakres. Pisz zwykłe selektory. |
 | Nawiasy kwadratowe, nawiasy klamrowe lub średnik w warunku `@media`, `@supports` lub `@container`, poza cudzysłowem | Usuwany jest cały blok, na przykład przy `@supports selector([data-grouped])`. Nawiasy okrągłe są dozwolone. |
 | HTML w `content:` | Tekst ozdobny jest dozwolony, ale znaki `<` i `>` są usuwane, a długość tekstu ograniczona do 200 znaków. Zapisy `attr()` i `counter()` są dozwolone. |
 | `position: fixed` lub `position` z wartością, która nie jest podana wprost | Wartość `fixed` jest zamieniana na `absolute`, więc nie da się przykryć całego ekranu. Zmienne, funkcje i słowa kluczowe, takie jak `inherit`, są zamieniane na `static`. Wpisz `static`, `relative`, `absolute` lub `sticky`. |
 | `!important` | Usuwane, więc CSS karty nie może na siłę nadpisać stylów aplikacji. |
-| Tokeny motywu aplikacji | Tokeny takie jak `--primary` czy `--background` są usuwane, więc CSS karty nie przemaluje interfejsu aplikacji. |
+| Tokeny motywu aplikacji | Tokeny takie jak `--primary` czy `--background` są usuwane, więc CSS karty nie może zmienić kolorów interfejsu aplikacji. |
 
-CSS karty ma pierwszeństwo przed własnymi stylami wiadomości w aplikacji przy kolorach, tłach, obramowaniach i krojach pisma wewnątrz czatu. Nie przebije tego, co usuwa filtr oczyszczający, niczego poza czatem ani stylów, które aplikacja nakłada w linii albo z `!important`. Przykładem są globalny kolor i rozmiar czcionki czatu ustawione w **Settings**.
+CSS karty ma pierwszeństwo przed własnymi stylami wiadomości w aplikacji przy kolorach, tłach, obramowaniach i krojach pisma wewnątrz czatu. Nie może przywrócić niczego, co usuwa filtr oczyszczający, stylizować niczego poza czatem ani nadpisywać stylów, które aplikacja nakłada bezpośrednio na elementy albo z `!important`. Przykładem są globalny kolor i rozmiar czcionki czatu ustawione w **Settings**.
 
 Własny krój pisma osadź jako identyfikator `data:` w kodowaniu base64 albo użyj zestawu krojów systemowych.
 

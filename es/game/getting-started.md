@@ -66,11 +66,11 @@ El paso **World** también tiene opciones de combate. Consulta [Combate](combat.
 
 | Opción | Valor predeterminado | Qué hace |
 | --- | --- | --- |
-| **GM directs bosses** (El GM dirige a los jefes) | Activado | El GM decide los turnos de los jefes usando tu conexión del GM, lo que puede tardar un momento. Los enemigos normales deciden por su cuenta, a menos que el conjunto de reglas de la partida deje la oposición en manos del Game Master (consulta [Texto del Game Master](../extending/ruleset-sheets.md#game-master-text)). |
-| **Game Master also plays named and brilliant opponents** (El director de juego también controla a los oponentes con nombre propio y de inteligencia excepcional) | Activado | Se muestra mientras **GM directs bosses** está activado. El GM también controla a personajes con nombre y enemigos muy inteligentes. |
+| **GM directs bosses** (El GM dirige a los jefes) | Activado | El GM decide los turnos de los jefes usando tu conexión del GM, lo que puede tardar un momento. El juego controla a los enemigos normales, a menos que el conjunto de reglas de la partida permita al Game Master controlar a los oponentes (consulta [Texto del Game Master](../extending/ruleset-sheets.md#game-master-text)). |
+| **Game Master also controls named and brilliant opponents** (El director de juego también controla a los oponentes con nombre propio y de inteligencia excepcional) | Activado | Se muestra mientras **GM directs bosses** está activado. El GM también controla a personajes con nombre y enemigos muy inteligentes. |
 | **Companions fight on their own** (Los acompañantes combaten por su cuenta) | Activado | Desactívalo para controlar tú a todo el grupo. |
 | **Let cruel opponents strike the fallen** (Permitir que los oponentes crueles golpeen a los caídos) | Desactivado | Los oponentes marcados como crueles, como los gules o los diablos, pueden atacar a un personaje que ya está caído y agonizando. |
-| **Permadeath** (Muerte permanente) | Desactivado | Solo en partidas nuevas. Un miembro del grupo que cae en un combate y no es salvado antes de que termine se pierde para siempre. Consulta [La hoja de personaje](mrpg-classes.md#the-character-sheet). |
+| **Permadeath** (Muerte permanente) | Desactivado | Solo en partidas nuevas. Un miembro del grupo que cae en un combate y no es salvado antes de que termine muere de forma permanente. Consulta [La hoja de personaje](mrpg-classes.md#the-character-sheet). |
 
 Con el agente [World Maps](../agents/hierarchical-maps.md) descargado y **Enable Agents** activado, el paso **Features** también puede crear un borrador de **Hierarchical world map** (Mapa jerárquico del mundo), usar una plantilla de mapa guardada o enlazar un mundo compartido.
 
@@ -81,7 +81,7 @@ Con el agente [World Maps](../agents/hierarchical-maps.md) descargado y **Enable
 | Genre | Fantasy | Se permiten varios, además de los tuyos propios. |
 | Tone | Heroic | Se permiten varios. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard** o **Brutal**. Los ajustes más altos hacen las peleas más difíciles: más enemigos y más fuertes en una partida MRPG (consulta [Batallas en una partida MRPG](combat.md#battles-in-an-mrpg-game)), y enemigos que golpean más fuerte en una partida Legacy (consulta [Escalado de dificultad](combat.md#difficulty-scaling)). |
-| Content Rating (sexual content) (Clasificación del contenido: contenido sexual) | SFW | **SFW** o **NSFW**. Solo abarca el contenido sexual. NSFW lo permite, no lo obliga. |
+| Content Rating (sexual content) (Clasificación del contenido: contenido sexual) | SFW | **SFW** o **NSFW**. Solo abarca el contenido sexual. NSFW permite el contenido sexual, pero no lo impone. |
 | Story style (Estilo de historia) | Standard (Estándar) | **Gentle** (Suave) ofrece un GM que genera menos estrés. Consulta [Game Mode: ajustes de historia](story-settings.md). |
 | Violence (Violencia) | Serious (Seria; SFW) o Graphic (Gráfica; NSFW) | **Mild** (Leve), **Serious** o **Graphic**. Se configura aparte de la clasificación del contenido. |
 | Content boundaries (Límites de contenido) | Ninguno | Temas que el GM mantiene fuera de la historia. |
@@ -148,12 +148,12 @@ El modo activo muestra **On** en el menú. Haz clic otra vez en la misma entrada
 
 ### Interrumpir al GM
 
-Mientras el GM escribe, puedes intervenir con el botón **Interrupt** (Interrumpir). Nada de lo que escribas se confirma hasta que lo envías.
+Mientras el GM escribe, puedes intervenir con el botón **Interrupt** (Interrumpir). Nada de lo que escribas se envía hasta que lo envías.
 
 1. Haz clic en **Interrupt**. Se abre una ventana titulada **Attempt to Interrupt?** (¿Intentar interrumpir?).
 2. Elige una opción:
    - **No** cancela y deja que el GM siga escribiendo.
-   - **Force interrupt** (Forzar interrupción) interrumpe limpiamente. No se le dice al GM que lo interrumpiste. El cuadro de entrada adquiere un borde verde.
+   - **Force interrupt** (Forzar interrupción) detiene la narración de inmediato. No se le dice al GM que lo interrumpiste. El cuadro de entrada adquiere un borde verde.
    - **Yes** (Sí) intenta una interrupción dentro de la historia que el GM puede resistir. El cuadro de entrada se vuelve rojo y la app indica "using dice recommended" (se recomienda usar dados) mientras el botón de dados parpadea. Tirar dados puede ayudar.
 3. Escribe tu mensaje y envíalo.
 

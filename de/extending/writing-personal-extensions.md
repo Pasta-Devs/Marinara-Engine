@@ -118,7 +118,7 @@ Browser-Erweiterungen in der Sandbox erhalten ein einziges unveränderliches glo
 | `context.subscribe(listener)` | Kontextänderungen empfangen; gibt eine Funktion zum Abbestellen zurück |
 | `ui.registerContribution(options)` | Sichere Schaltfläche, Eintrag im Extensions-Menü oder von Marinara gerendertes Panel hinzufügen |
 | `ui.showWindow(options)` | Eingeschränktes iframe-Fenster öffnen |
-| `dice.registerFormat(options)` | `/roll` eine Notation beibringen; Marinara wirft die darin benannten Würfel |
+| `dice.registerFormat(options)` | Eine Notation zu `/roll` hinzufügen; Marinara wirft die darin angeforderten Würfel |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Verwaltete Timer, die beim Stoppen der Erweiterung entfernt werden |
 | `onCleanup(callback)` | Zusätzliche Bereinigungslogik registrieren |
 
@@ -272,7 +272,7 @@ Marinara übergibt niemals Nachrichten, Creator Notes, System-Prompts, Post-Hist
 
 ### Ein Würfelformat hinzufügen
 
-`marinara.dice.registerFormat` lässt eine Erweiterung `/roll` eine eigene Notation beibringen, etwa für einen Erzählwürfelpool. Die Erweiterung liest die Notation und benennt die zu werfenden Würfel; Marinara wirft sie mit seinem eigenen sicheren Würfelgenerator und gibt die gewürfelten Seiten zurück. Eine Erweiterung darf sagen, was ein Wurf bedeutet, aber nie, was gewürfelt wurde.
+`marinara.dice.registerFormat` lässt eine Erweiterung `/roll` eine eigene Notation beibringen, etwa für einen Erzählwürfelpool. Die Erweiterung liest die Notation und benennt die zu werfenden Würfel; Marinara wirft sie mit seinem eigenen sicheren Würfelgenerator und gibt die gewürfelten Seiten zurück. Eine Erweiterung kann einen Wurf auswerten, aber niemals seine Ergebnisse bestimmen.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -311,7 +311,7 @@ Würfelformate gelten für `/roll` im Browser. Das Tool `roll_dice` des Game Mas
 
 Wetter-Steuerungen, Prompt-Editoren und andere umfangreiche Abläufe sind legitime Einsatzzwecke für Beiträge. Ihre sicheren Portierungen können einen Einstiegspunkt im Menü oder in der oberen Leiste mit Panels kombinieren, die sich schrittweise aktualisieren. Bestehende Pakete, die DOM-Overlays einfügen, Marinaras CSS-Selektoren abfragen, React-Interna durchlaufen oder `/api`-Routen derselben Origin aufrufen, lassen sich nicht unverändert in die sichere Laufzeitumgebung importieren.
 
-Beiträge zur Oberfläche liefern die Bedienoberfläche, keine allgemeinen Rechte im Hintergrund. Die Kontext-API gibt immer die IDs des aktiven Chats und der Charaktere heraus und darüber hinaus nur die oben aufgeführten, deklarierten Felder der aktiven Datensätze. Funktionen, die Nachrichten, Presets, Lorebooks, nicht deklarierte Charakter- oder Persona-Daten oder visuelle Szeneneffekte brauchen, benötigen weiterhin eine eigene, eng zugeschnittene Broker-Fähigkeit, die Marinara bereitstellt. Eine Erweiterung darf eine solche Fähigkeit nicht über Zugriffe auf das Host-DOM oder uneingeschränkte Netzwerkanfragen nachbilden.
+Beiträge zur Oberfläche stellen nur die Bedienoberfläche bereit. Sie geben der Erweiterung keine zusätzlichen Zugriffsrechte. Die Kontext-API gibt immer die IDs des aktiven Chats und der Charaktere heraus und darüber hinaus nur die oben aufgeführten, deklarierten Felder der aktiven Datensätze. Funktionen, die Nachrichten, Presets, Lorebooks, nicht deklarierte Charakter- oder Persona-Daten oder visuelle Szeneneffekte brauchen, benötigen weiterhin eine eigene, eng zugeschnittene Broker-Fähigkeit, die Marinara bereitstellt. Eine Erweiterung darf eine solche Fähigkeit nicht über Zugriffe auf das Host-DOM oder uneingeschränkte Netzwerkanfragen nachbilden.
 
 Hängt eine External Extension vom Zugriff auf das Host-DOM ab, darf sie Folgendes anfordern:
 
@@ -328,7 +328,7 @@ Erweiterungen mit Vollzugriff auf die Seite sollten für Netzwerkanfragen `marin
 
 Marinara erkennt die ältere v1-Hülle mit `kind: "marinara.extension"` ohne ausdrückliches Feld `capabilities` als Paket aus der Zeit vor der Sandbox und vergibt beim Import **Full page access**. So landen ältere Pakete wie WeatherTweaker im richtigen Prüfablauf, statt still in einem Worker zu scheitern. Ein modernes Paket, das diese Hülle nutzt, aber die sichere Laufzeitumgebung will, muss `"capabilities": []` enthalten.
 
-Die beiden Sicherheitssperren für External Extensions und die Freigabe per exaktem Hash gelten weiterhin. Eine Änderung an Code, CSS oder Berechtigungen deaktiviert die Erweiterung und verlangt eine neue Freigabe. Beim Deaktivieren entfernt Marinara die eigenen Script- und Stylesheet-Knoten, bricht die über die Kompatibilitäts-API angelegten Timer ab und ruft die mit `marinara.onCleanup(...)` registrierten Callbacks auf. Weil Seitencode nicht registrierte Listener, Timer, globale Variablen oder DOM-Änderungen anlegen kann, ist das Aufräumen nur ein Versuch nach bestem Wissen; lade die Seite nach dem Deaktivieren einer Erweiterung neu, falls etwas übrig bleibt.
+Die beiden Sicherheitsschritte für External Extensions und die Freigabe per exaktem Hash gelten weiterhin. Eine Änderung an Code, CSS oder Berechtigungen deaktiviert die Erweiterung und verlangt eine neue Freigabe. Beim Deaktivieren entfernt Marinara die eigenen Script- und Stylesheet-Knoten, bricht die über die Kompatibilitäts-API angelegten Timer ab und ruft die mit `marinara.onCleanup(...)` registrierten Callbacks auf. Weil Seitencode nicht registrierte Listener, Timer, globale Variablen oder DOM-Änderungen anlegen kann, ist das Aufräumen nur ein Versuch nach bestem Wissen; lade die Seite nach dem Deaktivieren einer Erweiterung neu, falls etwas übrig bleibt.
 
 ## Schnellstart für Server-Erweiterungen
 
@@ -434,7 +434,7 @@ Versionsverlauf, Wiederherstellen, Löschen und das Retten einer defekten Erweit
 
 | Symptom | Prüfen |
 | --- | --- |
-| Bedienelemente für externe Importe fehlen | Öffne beide oben beschriebenen Sicherheitssperren für External Extensions |
+| Bedienelemente für externe Importe fehlen | Führe beide oben beschriebenen Sicherheitsschritte für External Extensions aus |
 | Die Verwaltung meldet, dass localhost oder Admin Access erforderlich ist | Richte `ADMIN_SECRET` ein und speichere es unter **Admin Access** |
 | Beim Import wird keine Erweiterung gefunden | Prüfe `manifest.json` und die relativen Pfade darin; Server braucht JS, Browser dagegen CSS oder JS |
 | Die Erweiterung wird nach einer Änderung deaktiviert | Erwartetes Verhalten: Prüfe den neuen exakten Hash und gib ihn frei |

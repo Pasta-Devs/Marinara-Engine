@@ -1,6 +1,6 @@
 # Agenten: KI-Helfer für deine Chats
 
-Agenten sind kleine KI-Helfer, die rund um die Hauptantwort in deinem Chat mitlaufen. Einer führt Uhrzeit und Wetter mit, ein anderer wählt einen Gesichtsausdruck für den Charakter, wieder ein anderer zeichnet ein Bild für einen wichtigen Moment. In dieser Anleitung erfährst du, wie du Agenten installierst, für einen Chat einschaltest und prüfst, ob sie gelaufen sind.
+Agenten sind kleine KI-Helfer, die vor, während oder nach der Hauptantwort in deinem Chat laufen. Einer führt Uhrzeit und Wetter mit, ein anderer wählt einen Gesichtsausdruck für den Charakter, wieder ein anderer zeichnet ein Bild für einen wichtigen Moment. In dieser Anleitung erfährst du, wie du Agenten installierst, für einen Chat einschaltest und prüfst, ob sie gelaufen sind.
 
 ## Was Agenten sind
 
@@ -28,14 +28,14 @@ Ist ein Agent nicht gelaufen, prüf, ob **Enable Agents** an ist, ob der Agent i
 Diese Bedienelemente stehen im selben Abschnitt **Agents**.
 
 - **Agent Menus** (Agent-Menüs, nur in Roleplay): Ein Klick auf den Namen eines Agenten bringt dich zu seinen Einstellungen.
-- **Trackers Control** (Tracker-Steuerung, nur in Roleplay): eine zugeklappte Karte mit den unten aufgeführten Tracker-Optionen.
+- **Tracker-Steuerung** (nur in Roleplay): eine zugeklappte Karte mit den unten aufgeführten Tracker-Optionen.
 - **Agent Suite**: öffnet eine Ansicht, in der du liest und bearbeitest, was die Agenten für diesen Chat gespeichert haben.
 - **Review Agent Outputs** (Agent-Ausgaben prüfen): Änderungen an Lorebook, Zusammenfassung und Charakterkarte warten auf deine Freigabe. In Roleplay steckt die Option in **Trackers Control**. Siehe [Agent-Freigaben und die Agent Suite](approvals-and-agent-suite.md).
 
 Optionen in **Trackers Control**:
 
 - **Attach chat summaries** (Chat-Zusammenfassungen anhängen): standardmäßig aus. Hängt gespeicherte Chat-Zusammenfassungen an Agent-Anfragen an, auch bei Wiederholungen. Aus der Hauptantwort verschwinden die Zusammenfassungen dadurch nicht, und sie werden weiterhin erzeugt. Agenten mit vollem Zugriff auf den Hauptprompt können Zusammenfassungen dort weiterhin lesen.
-- **Attach Lorebooks to Trackers** (Lorebooks an Tracker anhängen): Tracker-Agenten bekommen zusätzlich die Lorebook-Einträge, die für die Hauptantwort verwendet wurden. Erscheint, sobald der Chat einen Tracker-Agenten hat.
+- **Lorebooks an Tracker anhängen**: Tracker-Agenten bekommen zusätzlich die Lorebook-Einträge, die für die Hauptantwort verwendet wurden. Erscheint, sobald der Chat einen Tracker-Agenten hat.
 - **Individual tracker schedule** (Zeitplan pro Tracker): Ein Tracker läuft dann nicht mehr nach jeder Antwort. Du startest ihn von Hand über das HUD (die Statusanzeige auf dem Bildschirm in Roleplay).
 
 ### Einem Agenten ein Referenz-Lorebook geben
@@ -65,8 +65,8 @@ Wenn du einen Agenten für eine frühere Antwort erneut ausführst, macht die En
 ## Erkennen, ob ein Agent gelaufen ist
 
 - Tracker-Agenten schreiben ins HUD und in die Tracker-Panels. Haben sich Zeit, Ort, Stimmung oder Werte geändert, ist ein Tracker gelaufen.
-- **Agent activity** (Agentenaktivität) in **Chat Settings** listet kurze Notizen der Agenten auf. Das Symbol dreht sich, während sie arbeiten, und zeigt einen Punkt, wenn einer fehlschlägt. Siehe [Agent activity](../roleplay/getting-started.md#agent-activity).
-- **Prose Guardian** und **Continuity Checker** verändern den Antworttext. Eine geglättete oder korrigierte Antwort heißt, dass sie gelaufen sind.
+- **Agentenaktivität** in **Chat-Einstellungen** listet kurze Notizen der Agenten auf. Das Symbol **Agentenaktivität** dreht sich, während Agenten arbeiten, und zeigt einen Punkt, wenn ein Agent fehlschlägt. Siehe [Agent activity](../roleplay/getting-started.md#agent-activity).
+- **Prose Guardian** und **Continuity Checker** verändern den Antworttext. Wurde der Antworttext bereinigt oder korrigiert, sind sie gelaufen.
 - Für eine lückenlose Spur schalte **Debug mode** (Debug-Modus) unter **Settings → Advanced → Message Tools** ein. Er protokolliert Prompt und Antwort jedes Agenten in der Server-Konsole, und Debug-Einträge der Agenten erscheinen zusätzlich in der Browser-Konsole. Zwischengespeicherte Prompt-Injektionen zeigt der Tab **Injections** (Injektionen) von **Agent activity**.
 
 ### Lesen, was ein Agent gedacht hat
@@ -80,7 +80,7 @@ Manche Modelle denken nach, bevor sie antworten. Ihre Gedanken zeigen, warum sic
 
 Steht in der Liste, dass ein Agent keine Gedanken gesendet hat, dann hat sein Modell nicht nachgedacht oder seine Gedanken nicht mitgeschickt. Die meisten Agenten denken nur nach, wenn für das Konto, das sie nutzen, ein **Reasoning Effort** (Denkaufwand) eingestellt ist. Siehe [Parameter für Agenten](../prompts/generation-parameters.md#parameters-for-agents).
 
-Marinara zeigt die letzten 20.000 Zeichen der Gedanken jedes Aufrufs und speichert sie nicht mit dem Chat. Sie verschwinden, wenn die nächste Antwort beginnt, wenn du **Clear all** (alle löschen) nutzt, wenn du einen anderen Chat öffnest und wenn du die Seite neu lädst. Auch die Server-Konsole zeigt sie.
+Marinara zeigt die letzten 20.000 Zeichen der Gedanken jedes Aufrufs und speichert sie nicht mit dem Chat. Die Gedanken werden gelöscht, wenn die nächste Antwort beginnt, wenn du **Alle leeren** nutzt, wenn du einen anderen Chat öffnest und wenn du die Seite neu lädst. Auch die Server-Konsole zeigt sie.
 
 ## Sehen, welches Modell jeder Agent nutzt
 
@@ -108,7 +108,7 @@ Erscheint die Warnung, entferne Agenten, die du nicht brauchst, oder verschiebe 
 
 Öffne das Panel **Agents** über das Symbol mit den Funkeln in den Tabs rechts und klick auf **Agent Organizer**. Das funktioniert am Rechner wie am Handy.
 
-Am Computer kann das Panel **Agents** in einem eigenen Fenster schweben. So bleibt es neben dem Chat offen, und Chats behält die Seitenleiste. Ein breites Fenster zeigt seine Karten in Spalten. Öffnest du einen Agenten oder **Browse agents** (Agenten durchsuchen) aus dem Fenster, wandert das Panel in die Seitenleiste, bis du das Geöffnete schließt, und kehrt dann in sein eigenes Fenster zurück. Siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Am Computer kann das Panel **Agenten** in einem eigenen Fenster schweben. So bleibt es neben dem Chat offen, während die Seitenleiste weiterhin Chats zeigt. Ein breites Fenster zeigt seine Karten in Spalten. Öffnest du einen Agenten oder **Agenten durchstöbern** aus dem Fenster, wandert das Panel in die Seitenleiste, bis du das Geöffnete schließt, und kehrt dann in sein eigenes Fenster zurück. Siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 - **Startseite** zeigt empfohlene Agenten, **Einsteigerpakete** (Agentensammlungen für eine bestimmte Art zu spielen) und eine Reihe für jeden Bereich, etwa **Apps**, **Chat-Spiele**, **Schreibhilfe**, **Erinnerungen & Weltwissen** und **Tracker**.
 - **Nicht installiert** listet die Agenten auf, die du noch installieren kannst.

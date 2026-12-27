@@ -117,7 +117,7 @@ Bei 0 zeigt er **Off**, und die Hintergründe bleiben scharf. Der Standard ist 0
 
 | Einstellung | Gespeichert |
 | --- | --- |
-| Der **Chat Background** eines Chats | Mit diesem Chat auf dem Server. Er begleitet den Chat auf jedes Gerät. |
+| Der **Chat Background** eines Chats | Mit diesem Chat auf dem Server. Du siehst ihn auf jedem Gerät, auf dem du den Chat öffnest. |
 | Ordner und ihre Zuordnungen | Auf dem Server, zusammen mit der Bibliothek. |
 | Der Standardhintergrund für Roleplay und **Background Blur** | In deinen App-Einstellungen. Sie werden mit anderen Browsern und Geräten synchronisiert, die denselben Server nutzen. |
 
@@ -126,5 +126,5 @@ Wie die Synchronisierung insgesamt funktioniert, steht unter [Wie Einstellungen 
 ## Verwandte Anleitungen
 
 - [Roleplay-Hintergründe](../roleplay/backgrounds.md): der Background-Agent, der in jedem Zug einen Szenen-Hintergrund aussucht.
-- [Szenen-Hintergründe und die Gallery](../media/scene-backgrounds.md): KI-generierte Szenen-Hintergründe aus der Gallery. Sie landen auch in dieser Bibliothek.
+- [Szenen-Hintergründe und die Gallery](../media/scene-backgrounds.md): KI-generierte Szenen-Hintergründe aus der Gallery. Sie werden auch in dieser Bibliothek gespeichert.
 - [Darstellungseinstellungen](appearance-settings.md): der komplette Tab **Appearance**.

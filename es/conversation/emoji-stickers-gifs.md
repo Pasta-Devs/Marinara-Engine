@@ -98,9 +98,9 @@ Un emoji o sticker de la galería es independiente de las colecciones globales d
 
 Marinara le dice al personaje que responde qué emojis y stickers personalizados puede usar. Para cambiar cómo los elige, haz clic en el engranaje **Selection preferences** en la parte superior de la pestaña **Custom emojis** o **Stickers**. Ambos abren el mismo ajuste, guardado por chat.
 
-- **Semantic** (predeterminada): ofrece los que mejor encajan con la conversación reciente. Usa un modelo pequeño en tu propia computadora. Si eso no está disponible, elige al azar. Cuando responde un solo personaje, sus propios emojis y stickers se clasifican junto con los compartidos, y los propios tienen prioridad cuando la diferencia es pequeña.
+- **Semantic** (predeterminada): ofrece los que mejor encajan con la conversación reciente. Usa un modelo pequeño en tu propia computadora. Si eso no está disponible, elige al azar. Cuando responde un solo personaje, sus propios emojis y stickers se clasifican junto con los compartidos, y se prefieren los del personaje cuando las puntuaciones son parecidas.
 - **Random**: ofrece un conjunto aleatorio en cada respuesta.
-- **Tool-call**: un modelo elige los adecuados en cada respuesta. Elige un modelo en **Select a model...**. Si no hay ninguno definido o falla, usa el modo semántico. Se omite cuando varios personajes responden en un mismo turno grupal.
+- **Tool-call**: un modelo elige los adecuados en cada respuesta. Elige un modelo en **Select a model...**. Si no hay un modelo configurado o falla la llamada al modelo, Marinara usa **Semantic**. **Tool-call** también se omite cuando varios personajes responden en un mismo turno grupal.
 
 **Max offered (each)** es cuántos nombres de emoji y cuántos nombres de sticker se ofrecen por turno. El valor predeterminado es 20, de 1 a 100.
 
@@ -119,10 +119,10 @@ Antes de empezar: las descripciones de IA necesitan un modelo que pueda leer im�
 
 Dos ajustes de **Selection preferences** las usan:
 
-- **Use descriptions** (Usar descripciones, activado de forma predeterminada): clasifica por la descripción además del nombre al elegir cuáles ofrecer, en **Semantic** y **Tool-call**. No agrega nada al prompt.
+- **Use descriptions** (Usar descripciones, activado de forma predeterminada): usa la descripción además del nombre para elegir qué emojis y stickers ofrecer, en **Semantic** y **Tool-call**. No agrega nada al prompt.
 - **Show descriptions to the model** (Mostrar descripciones al modelo, desactivado de forma predeterminada): también muestra la descripción de cada emoji o sticker ofrecido junto a su nombre, para que el modelo sepa qué significa. Agrega aproximadamente entre 1.000 y 1.800 tokens de entrada por respuesta con el valor predeterminado de 20 ofrecidos.
 
-Las descripciones que solo se usan para elegir cuáles ofrecer no enseñan al modelo qué significa un nombre. Si un nombre dice lo contrario de la sensación que transmite, como un `:fine:` sarcástico, activa **Show descriptions to the model** o **Show them to the model**.
+Si las descripciones solo se usan para elegir qué emojis y stickers ofrecer, el modelo no aprende qué significa un nombre. Si un nombre dice lo contrario de la sensación que transmite, como un `:fine:` sarcástico, activa **Show descriptions to the model** o **Show them to the model**.
 
 ### Mostrárselos al modelo
 
@@ -132,7 +132,7 @@ Normalmente, el modelo solo ve los nombres de tus emojis y stickers personalizad
 - **Last message** (Último mensaje): muestra los emojis y stickers personalizados del mensaje más reciente.
 - **Recent** (Recientes): muestra los de los últimos mensajes. **Messages to look at** (Mensajes que revisar) establece cuántos, de 2 a 20. El valor predeterminado es 6.
 
-**Offered ones on the sheet** (Ofrecidos en la hoja) agrega esa cantidad de los emojis ofrecidos y esa cantidad de los stickers ofrecidos a las imágenes, de 0 a 30. El valor predeterminado es 6. Una hoja contiene hasta 30 emojis y 12 stickers; los del chat van primero, así que los ofrecidos ocupan el espacio que queda.
+**Offered ones on the sheet** (Ofrecidos en la hoja) agrega esa cantidad de los emojis ofrecidos y esa cantidad de los stickers ofrecidos a las imágenes, de 0 a 30. El valor predeterminado es 6. En una hoja caben hasta 30 emojis y 12 stickers. Primero se añaden los que se usan en el chat, y los ofrecidos llenan el espacio restante.
 
 El modelo recibe una imagen de emojis numerados y otra de stickers numerados en cada respuesta, con los nombres exactos en texto. Esto consume tokens de entrada adicionales en cada respuesta (los tokens son los pequeños fragmentos de texto e imágenes por los que cobra un servicio), aproximadamente 1.000 con los valores predeterminados. No tiene efecto cuando el modelo del chat no puede leer imágenes o **Image captioning** (Descripción de imágenes) está activado. Si el modelo rechaza las imágenes, Marinara envía solo los nombres.
 

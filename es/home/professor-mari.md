@@ -19,15 +19,15 @@ Todos sus ajustes están en **Settings → General → Search and Professor Mari
 
 ### Hacerla flotar junto a tu trabajo (computadora)
 
-Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para seguir usando la app mientras está abierta, haz clic en **Float Prof. Mari** (Hacer flotar a Prof. Mari), el botón de imagen en imagen de su cabecera, o tira con firmeza de su cabecera hasta que se separe como una ventana bajo el puntero. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho.
+Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para seguir usando la app mientras está abierta, haz clic en **Float Prof. Mari** (Hacer flotar a Prof. Mari), el botón de imagen en imagen de su cabecera, o arrastra con firmeza su cabecera hasta que se separe como una ventana bajo el puntero. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho.
 
 - Una Mari flotante no tiene el fondo atenuado y no se cierra al hacer clic en otro lugar, así que puedes copiar texto de un campo a su chat.
 - Arrastra su cabecera para moverla. Arrastra un borde o una esquina para cambiar su tamaño.
 - Suéltala en el borde izquierdo o derecho de la pantalla para acoplarla ahí, como una barra lateral: la app le hace sitio. Arrastra su borde interior para cambiar su ancho. Suéltala en el borde superior para que ocupe la pantalla por debajo de la barra superior, hasta la barra lateral mientras esté abierta. Un contorno muestra dónde va a quedar. Arrástrala lejos del borde para recuperar su tamaño anterior.
-- Flota por encima de los paneles acoplados. Si la sueltas en un borde donde hay un panel acoplado, conserva el borde y el panel se coloca junto a ella. Mientras se mantiene sobre ese borde, el panel se desliza un poco hacia dentro para mostrarlo.
-- Junto a un editor, si la sueltas en el borde izquierdo, se acopla como acompañante del editor. Tira con firmeza de su cabecera para sacarla de nuevo a una ventana flotante: al principio se resiste, y vuelve a su sitio si la sueltas demasiado pronto. ¿La separaste sin querer? Llévala de vuelta al punto donde empezaste a tirar y suéltala, y vuelve a donde estaba.
+- Flota por encima de los paneles acoplados. Si la sueltas en un borde donde hay un panel acoplado, ocupa ese borde y el panel se desplaza hacia dentro para colocarse junto a ella. Mientras la mantienes sobre ese borde, el panel se desliza un poco hacia dentro para mostrar dónde quedará.
+- Junto a un editor, si la sueltas en el borde izquierdo, se acopla como acompañante del editor. Arrastra con firmeza su cabecera para separarla de nuevo en una ventana flotante. Al principio sigue acoplada y vuelve a su sitio si la sueltas demasiado pronto. Si la separas sin querer, arrástrala de vuelta al punto donde empezaste y suéltala para que vuelva a acoplarse.
 - Vuelve a abrirse flotando, donde la dejaste.
-- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. En una computadora se pliega hasta su retrato y sube a la barra superior. Una Mari centrada se cierra de la misma forma, con **X** o un clic a su lado. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
+- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. En una computadora, la ventana se reduce hasta convertirse en su retrato y vuelve a la barra superior. Una Mari centrada se cierra de la misma forma, con **X** o un clic a su lado. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
 - Abrir Search con <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro de ella o con **Back to Search** (Volver a la búsqueda) muestra la Search centrada de siempre. Al volver con ella, aparece donde flotaba.
 
 ## Crear un personaje con Mari
@@ -50,7 +50,7 @@ Lee un elemento antes de editarlo, y pregunta cuando tu solicitud es vaga.
 
 - Explicar un ajuste, un modo o un concepto.
 - Crear o editar un personaje, una persona o un lorebook. Una tarjeta de personaje le da a la IA un nombre, una personalidad y una voz. Una persona es la tarjeta de personaje que te representa. Un lorebook es un conjunto de datos del mundo que la IA lee cuando aparecen sus palabras clave.
-- Escribir el [Player Setup](../characters/interactive-onboarding.md) de un personaje y rellenar una [ficha de conjunto de reglas](../characters/colors-and-stats.md#ruleset-sheets) para un conjunto de reglas de Game Mode instalado. Su cambio se rechaza, con un motivo, cuando un valor no encaja con el conjunto de reglas.
+- Escribir el [Player Setup](../characters/interactive-onboarding.md) de un personaje y rellenar una [ficha de conjunto de reglas](../characters/colors-and-stats.md#ruleset-sheets) para un conjunto de reglas de Game Mode instalado. Si un valor no encaja con el conjunto de reglas, Marinara lo rechaza e indica el motivo.
 - Crear o editar un tema, un agente, un preset de prompt o un borrador de Personal Extension (Extensión personal). Un borrador permanece desactivado hasta que lees su código y lo apruebas en **Settings → Addons** (Configuración → Complementos).
 - Editar una sección de un preset directamente, en lugar de reemplazar el preset entero.
 - Comparar los agentes descargables y decirte cuáles encajan con tu objetivo. En el modo Workspace, puede leer la descripción general de un agente y pedir sus guías por tema cuando las hay. Pregúntale por una tarea concreta, como configurar un avatar. Te envía a **Agents → Agent Organizer** (Agentes → Organizador de agentes) para instalar agentes. Consulta [Referencia de agentes descargables](../agents/built-in-agents.md).
@@ -92,20 +92,20 @@ En un teléfono, toca una cuenta para usarla, o toca la flecha del final de su f
 
 Cuando cambia algo, lo guarda de inmediato y muestra una tarjeta de cambios debajo de su respuesta. La tarjeta enumera cada campo que cambió. Una edición de texto muestra las palabras antiguas y las nuevas. **Show all** (Mostrar todo) muestra todos los campos, y **Technical details** (Detalles técnicos) muestra el comando sin procesar.
 
-La tarjeta tiene una sola acción: **Undo**. Vuelve a poner la versión guardada anterior. Mientras se conserve su copia para deshacer, todos los cambios se pueden deshacer en cualquier modo de permisos. El modo de permisos solo decide si ella pregunta primero.
+La tarjeta tiene una sola acción: **Undo**. **Undo** restaura la versión guardada anterior. Puedes deshacer cualquier cambio, en cualquier modo de permisos, mientras Marinara conserve su copia para deshacer. El modo de permisos solo decide si ella pregunta primero.
 
 - **Not saved** (No guardado) con un motivo significa que el cambio falló. **Try again** se lo vuelve a pedir.
 - **Undo until** (Deshacer hasta) solo aparece durante las últimas 24 horas. Una copia para deshacer dura hasta 14 días, y solo se conservan las 50 más recientes. Después, la tarjeta dice **Undo closed** (Ya no se puede deshacer) y el cambio se mantiene.
 - Un paso de su lista de trabajo que termina en **· not saved** (· no guardado) solo fue una vista previa. No cambió nada.
 - Una edición que no cambiaría nada no se guarda ni recibe tarjeta.
-- Los personajes y las personas también conservan un historial de versiones en sus editores, como segunda forma de volver atrás.
+- Los personajes y las personas también conservan un historial de versiones en sus editores, que también puedes usar para restaurar una versión anterior.
 - No puede editar ni eliminar su propia tarjeta de personaje. Marinara la restablece en cada inicio.
 
 Una tarjeta pertenece al chat donde ella hizo el cambio. Eliminar un chat conserva sus cambios y elimina sus tarjetas.
 
 ### Cambios que te esperan
 
-Un cambio retenido espera en lugar de guardarse. Muestra **Apply** (Aplicar) y **Don't apply** (No aplicar). Una eliminación muestra **Delete** (Eliminar) y **Put back** (Devolver a su lugar). Los cambios se retienen en modo Manual, y también los de archivos sensibles y dependencias (consulta [Cambios retenidos para archivos y bibliotecas](#held-changes-for-files-and-libraries)). Search no enumera sus cambios: abre Professor Mari para aplicarlos o deshacerlos.
+Un cambio retenido no se guarda hasta que lo apruebas. Muestra **Apply** (Aplicar) y **Don't apply** (No aplicar). Una eliminación muestra **Delete** (Eliminar) y **Put back** (Devolver a su lugar). Los cambios se retienen en modo Manual, y también los de archivos sensibles y dependencias (consulta [Cambios retenidos para archivos y bibliotecas](#held-changes-for-files-and-libraries)). Search no enumera sus cambios: abre Professor Mari para aplicarlos o deshacerlos.
 
 Cuando crea o actualiza un personaje, una persona, un lorebook o un preset, el resultado puede mostrar **Open**, que abre ese elemento. Un resultado actualizado también puede mostrar **Review** (Revisar) mientras hay una revisión pendiente.
 
@@ -181,7 +181,7 @@ El cuadro de mensaje sigue abierto mientras ella trabaja. Tú eliges cuándo le 
 
 En un Mac, usa <kbd>⌘</kbd> en lugar de <kbd>Ctrl</kbd>. Mientras ella trabaja, un cuadro de mensaje vacío solo muestra un botón **Stop** (Detener), que cancela la tarea actual. Cuando escribes, **Stop** cambia al botón de enviar. Haz clic en él para elegir **Send now** o **Send after her answer**, lo que ayuda en un teléfono.
 
-Send now es solo para palabras. Un mensaje con archivos, vínculos con `@` o un campo que le pasaste se pone en cola en su lugar. Lo mismo pasa con un mensaje sobre un tema distinto, o con uno enviado después de cambiar el modo de permisos. Un breve aviso lo indica. Haz clic en la **X** de un mensaje para quitarlo. Un chat puede contener hasta 20 mensajes en espera.
+Send now es solo para palabras. Un mensaje con archivos, vínculos con `@` o un campo que le pasaste desde un editor se pone en cola en su lugar. Lo mismo pasa con un mensaje sobre un tema distinto, o con uno enviado después de cambiar el modo de permisos. Un breve aviso lo indica. Haz clic en la **X** de un mensaje para quitarlo. Un chat puede contener hasta 20 mensajes en espera.
 
 Los mensajes en espera no se envían solos en estos casos:
 
@@ -207,7 +207,7 @@ Las respuestas breves están desactivadas hasta que activas **Quick answers in S
 
 - Tiene hasta tres frases sacadas de la documentación de Marinara, nombra las páginas que usó y no cambia nada. La misma pregunta reutiliza una copia guardada durante cinco minutos.
 - Debajo: **Copy** (Copiar), **Answer again** (Responder de nuevo) y **Continue with Prof. Mari** (Continuar con Professor Mari). La última abre su ventana en un chat nuevo con el nombre de tu pregunta.
-- **Wait after typing** (Esperar después de escribir) define cuánto espera Search. **Answer with** (Responder con) elige quién responde: un modelo que hayas descargado, **Same as Prof. Mari** (Igual que Professor Mari) u otra cuenta. Cada respuesta es una solicitud breve, así que una cuenta de pago puede costar dinero.
+- **Wait after typing** (Esperar después de escribir) define cuánto espera Search después de que dejas de escribir. **Answer with** (Responder con) elige quién responde: un modelo que hayas descargado, **Same as Prof. Mari** (Igual que Professor Mari) u otra cuenta. Cada respuesta es una solicitud breve, así que una cuenta de pago puede costar dinero.
 - Si una respuesta falla, la tarjeta dice por qué. **Choose a model** (Elegir un modelo) solo aparece cuando falta una clave o un modelo. El mensaje del propio servicio está en **Details** (Detalles).
 
 ## Leer la FAQ
@@ -277,12 +277,12 @@ Los skills integrados aparecen en **Always on** (Siempre activos), marcados con 
 Una memoria es una preferencia fija que ella conserva, como la forma en que te gusta poner las palabras clave de las entradas de lorebook. Pídeselo ("recuerda que siempre pongo como palabra clave de las entradas el nombre del personaje"), o abre **Memories** en su cabecera para crear, editar, activar o desactivar y eliminar memorias, o usa **Upload** para subir un archivo de texto.
 
 - Una memoria que ella guarda empieza desactivada. La tarjeta de cambios ofrece **Turn on** (Activar). Solo guarda una cuando tú se lo pides, nunca porque algo que leyó se lo haya dicho.
-- En cada turno solo ve un índice corto de tus memorias activadas, y lee el texto completo cuando una es relevante. Una memoria **Persistent** (Persistente) está delante de ella en cada turno, así que conviene que esas sean pocas y pequeñas.
+- En cada turno solo ve un índice corto de tus memorias activadas, y lee el texto completo cuando una es relevante. Una memoria **Persistent** (Persistente) se incluye en cada turno, así que conviene que esas memorias sean pocas y breves.
 - Las memorias tienen prioridad sobre sus costumbres predeterminadas cuando entran en conflicto.
 
 ## Estado de confianza y recuperación
 
-Abre **Context** en su cabecera para ver qué acompaña a tu próximo mensaje, qué se queda en este chat y cómo trabaja: el modelo, el presupuesto de contexto y si su shell se ejecuta en un entorno aislado. La cabecera también muestra las aprobaciones pendientes, los Skills y las Memories. **Context** no concede acceso adicional.
+Abre **Context** en su cabecera para ver qué se envía con tu próximo mensaje, qué se queda en este chat y cómo está configurada: el modelo, el presupuesto de contexto y si su shell se ejecuta en un entorno aislado. La cabecera también muestra las aprobaciones pendientes, los Skills y las Memories. **Context** no concede acceso adicional.
 
 Cuando una solicitud falla, el chat conserva el motivo y muestra **Retry** (Reintentar) cuando puedes volver a enviarla. Corrige primero el problema de cuenta, entorno aislado o acceso que se indique. Si tu pregunta no se guardó, vuelve al cuadro de mensaje con sus archivos. **Retry** y **Retry with another model** (Reintentar con otro modelo) envían entonces lo que hay en el cuadro.
 
@@ -296,13 +296,13 @@ En **Runtime** (Entorno de ejecución) puedes elegir **Pi (experimental)**, la o
 
 **Read the handbook before the first write** (Leer el manual antes de la primera escritura), también en **Runtime**, está activado de forma predeterminada. Su primer cambio en un área con un skill integrado se rechaza hasta que haya leído ese skill. Esto ayuda a los modelos más pequeños. Solo tú puedes desactivarlo.
 
-**Turn context placement** (Ubicación del contexto del turno), debajo de **Runtime**, establece dónde lee el contexto de cada turno: la hora actual, los chats adjuntos, los enlaces @ y sus notas de turnos anteriores. El valor predeterminado, **Above the last 2 messages** (Encima de los últimos 2 mensajes), lo coloca encima de su última respuesta y de tu mensaje, para que tu solicitud vaya después y sea menos probable que continúe una historia que se le mostró. **At the end, after your message** (Al final, después de tu mensaje) hace que lo lea al final. Cada paso hacia atrás reduce un poco la parte del chat que se reutiliza desde la caché de prompts de tu proveedor. Sus instrucciones siempre van primero y no se mueven.
+**Context placement in Mari’s prompt** (Ubicación del contexto del turno), debajo de **Runtime**, establece dónde inserta la hora actual, los chats adjuntos, los enlaces @ y sus notas de turnos anteriores. El valor predeterminado, **Above the last 2 messages** (Encima de los últimos 2 mensajes), coloca este contexto encima de su última respuesta y de tu mensaje. Tu solicitud queda después del contexto, por lo que es menos probable que ella continúe una historia de un chat adjunto. Con **At the end, after your message** (Al final, después de tu mensaje), lee el contexto al final. Cuanto más arriba esté el contexto en el prompt, menor será la parte del chat que tu proveedor pueda reutilizar desde su caché de prompts. Sus instrucciones siempre van primero y no se mueven.
 
 ### Qué puede alcanzar en tu computadora
 
 Puede leer y cambiar los propios archivos de programa de Marinara y ejecutar comandos en un entorno aislado, así que puede reparar la app. La mayoría de las personas nunca necesitan esto.
 
-En la app de escritorio instalada, solo puede hacerlo en el modo de código fuente, en el que la app ejecuta Marinara desde una copia de su código fuente. Cuando le pides un cambio en el código del propio Marinara, primero solicita ese modo. La app muestra una pregunta con el motivo de ella, y no se descarga nada hasta que haces clic en **Accept** (Aceptar). Marinara se reinicia cuando la copia está lista, y otra vez después de compilar un cambio de ella. Escríbele cuando vuelva, porque no continúa por su cuenta. Allí no puede añadir bibliotecas. Después de una actualización de la app, los cambios de ella pasan a la versión nueva. Si alguno ya no encaja, la app nombra el archivo, y puedes pedirle a ella que vuelva a hacer el cambio. Consulta [Dejar que Professor Mari cambie el código de Marinara](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+En la app de escritorio instalada, solo puede hacerlo en el modo de código fuente, en el que la app ejecuta Marinara desde una copia de su código fuente. Cuando le pides un cambio en el código del propio Marinara, primero solicita ese modo. La app muestra una pregunta con el motivo de ella, y no se descarga nada hasta que haces clic en **Accept** (Aceptar). Marinara se reinicia cuando la copia está lista, y otra vez después de compilar un cambio de ella. Envíale un mensaje cuando Marinara vuelva a estar en ejecución, porque ella no continúa por su cuenta. Allí no puede añadir bibliotecas. Después de una actualización de la app, los cambios de ella pasan a la versión nueva. Si alguno ya no encaja, la app nombra el archivo, y puedes pedirle a ella que vuelva a hacer el cambio. Consulta [Dejar que Professor Mari cambie el código de Marinara](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
 
 - Sus herramientas de archivos permanecen dentro de la carpeta donde está instalado Marinara. Los comandos de shell sin procesar no pueden leer tus otros archivos personales, no tienen acceso a la red y no heredan los secretos del servidor.
 - `.env`, el archivo de clave que protege tus API keys (claves de API) guardadas y los archivos internos de Git no están disponibles para ella.

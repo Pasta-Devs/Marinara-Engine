@@ -21,7 +21,7 @@ Jeśli aplikacja Intiface Central nie działa z uruchomionym serwerem, Marinara 
 3. Dodaj agenta **Haptic Feedback**. Na liście **Agents** pojawi się karta **Haptic Feedback**.
 4. Włącz przełącznik **Haptic Feedback** na górze karty.
 
-Domyślnie przełącznik jest wyłączony. Gdy jest wyłączony, opis brzmi "Allow this agent to send touch cues during the chat." Gdy jest włączony, opis brzmi "Touch cues are enabled for this chat." Po jego włączeniu AI wysyła w trakcie pisania ukryte sygnały dotykowe. Nie pojawiają się one w czacie jako tekst. Trafiają do wszystkich podłączonych urządzeń.
+Domyślnie przełącznik jest wyłączony. Gdy jest wyłączony, opis brzmi "Allow this agent to send touch cues during the chat." Gdy jest włączony, opis brzmi "Touch cues are enabled for this chat." Po jego włączeniu AI wysyła w trakcie pisania ukryte sygnały dotykowe. Nie pojawiają się one w czacie jako tekst. Marinara wysyła je do wszystkich podłączonych urządzeń.
 
 ## Połączenie i skanowanie
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## Czułość dotyku
 
-W każdym trybie czatu karta pokazuje kontrolkę **Touch sensitivity** (czułość dotyku). Wskazuje ona agentowi, jak chętnie ma wybierać łagodny albo mocny sygnał. Nie jest to górny limit: każda opcja może wykorzystać pełny zakres intensywności `0.0-1.0`, gdy wymaga tego działanie. Marinara sprawdza każdą komendę względem fizycznego zakresu Intiface.
+W każdym trybie czatu karta pokazuje kontrolkę **Touch sensitivity** (czułość dotyku). Określa ona, jak chętnie agent wybiera łagodny albo mocny sygnał. Nie ogranicza intensywności: każda opcja może wykorzystać pełny zakres intensywności `0.0-1.0`, gdy wymaga tego działanie. Marinara sprawdza każdą komendę względem fizycznego zakresu Intiface.
 
 | Opcja | Odczucie |
 | --- | --- |
@@ -89,7 +89,7 @@ Jeśli AI nigdy nie uruchamia urządzenia, sprawdź kolejno:
 3. Kropka stanu jest zielona, a przełącznik **Haptic Feedback** jest włączony.
 4. Jeśli korzystasz z telefonu lub urządzenia zdalnego, zobacz [Korzystanie z innego urządzenia](#use-it-from-another-device).
 
-Kiedy nie ma połączenia z aplikacją Intiface Central albo nie jest podłączone żadne urządzenie, Marinara po cichu pomija sygnał i nie pokazuje w czacie żadnego błędu.
+Kiedy nie ma połączenia z aplikacją Intiface Central albo nie jest podłączone żadne urządzenie, Marinara pomija sygnał i nie pokazuje w czacie żadnego błędu.
 
 ## Powiązane przewodniki
 

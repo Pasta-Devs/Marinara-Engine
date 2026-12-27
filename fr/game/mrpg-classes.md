@@ -26,15 +26,15 @@ Pour savoir comment se déroule un combat avec les classes MRPG, voir [Batailles
 | Arbre | Ligne | Style de combat | Arbre frère pour ces tempéraments |
 | --- | --- | --- | --- |
 | **Blade** | Première | Combattants armés qui affrontent l'ennemi de front. | Reckless |
-| **Guard** | Première | Porte-boucliers qui encaissent les coups destinés à leurs alliés et forcent l'ennemi à venir à eux. | Protective, Honourable |
+| **Guard** | Première | Porte-boucliers qui encaissent les coups destinés à leurs alliés et forcent l'ennemi à les attaquer. | Protective, Honourable |
 | **Scout** | Première | Opportunistes rapides qui frappent, esquivent et volent. | Opportunistic, Cowardly |
 | **Marksman** | Seconde | Archers qui changent de munitions selon la cible. | Patient, Cautious |
 | **Channeler** | Seconde | Mages du feu, de la glace, de la foudre, du vent, du bois, de la terre, de l'eau et du métal. | Arrogant, Methodical |
 | **Hexer** | Seconde | Lanceurs de malédictions qui affaiblissent les ennemis et drainent leurs HP. | Cruel |
-| **Mender** | Seconde | Soigneurs qui maintiennent l'équipe debout et guérissent ses maux. | Supportive |
+| **Mender** | Seconde | Soigneurs qui maintiennent l'équipe en vie et soignent ses altérations d'état. | Supportive |
 | **Herald** | Seconde | Meneurs de combat qui donnent des ordres et chantent des airs qui renforcent l'équipe. | Coordinated, Disciplined |
 
-Une équipe composée d'un mélange d'arbres est plus efficace. Les coups de mêlée portés sur la seconde ligne infligent moitié moins de dégâts : les arbres de seconde ligne comptent donc sur la première pour tenir le front (voir [Lignes](combat.md#rows)).
+Une équipe composée d'un mélange d'arbres est plus efficace. Les coups de mêlée portés sur la seconde ligne infligent moitié moins de dégâts : les arbres de seconde ligne comptent donc sur les personnages de première ligne pour les protéger (voir [Lignes](combat.md#rows)).
 
 <a id="classes-in-each-tree"></a>
 
@@ -59,13 +59,13 @@ L'onglet **Classes** de la fiche du personnage décrit chaque classe et liste se
 
 ## Choisir les arbres d'un personnage
 
-**Arbre principal.** Choisis-le avant la partie, dans la section **Game Mode** de la section **Game stats** (caractéristiques de jeu) d'une fiche de personnage ou de persona de la bibliothèque (voir [Choix MRPG sur une fiche](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Laisse-le sur **Auto** (automatique) pour qu'il soit déduit de la description du personnage et, dans la partie, de sa classe et de ses capacités aussi. Un personnage dont la fiche ne nomme aucun arbre commence comme Blade. Tant qu'un personnage n'a pas gagné sa première expérience, tu peux aussi le modifier dans la partie, dans l'onglet **Classes** de sa fiche, sous **Main tree** (arbre principal).
+**Arbre principal.** Choisis-le avant la partie, dans la section **Game Mode** de la section **Game stats** (caractéristiques de jeu) d'une fiche de personnage ou de persona de la bibliothèque (voir [Choix MRPG sur une fiche](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Si tu le laisses sur **Auto**, Marinara choisit l'arbre à partir de la description du personnage et, dans une partie, de sa classe et de ses capacités aussi. Un personnage dont la fiche ne nomme aucun arbre commence comme Blade. Tant qu'un personnage n'a pas gagné sa première expérience, tu peux aussi le modifier dans la partie, dans l'onglet **Classes** de sa fiche, sous **Arbre principal**.
 
-**Caractéristiques fortes et faibles.** La même section de la fiche te permet de choisir jusqu'à deux caractéristiques dans lesquelles le personnage est **Strong in** (fort) et une dans laquelle il est **Weak in** (faible). Chaque partie tire à nouveau la progression cachée de chaque personnage, et ces choix orientent ce tirage. Ils ne définissent aucun nombre.
+**Caractéristiques fortes et faibles.** La même section de la fiche te permet de choisir jusqu'à deux caractéristiques fortes sous **Fort en** et une caractéristique faible sous **Faible en**. Chaque partie tire à nouveau les taux de progression cachés de chaque personnage, et ces choix rendent le tirage plus ou moins favorable aux caractéristiques choisies. Ils ne définissent aucune valeur de caractéristique.
 
-**Arbre frère.** Quand la partie crée la fiche de jeu d'un personnage, le Game Master déduit son tempérament de sa Description et de sa personnalité : sa façon d'aborder un combat. Ce tempérament ouvre l'arbre frère du tableau ci-dessus. Rédige la Description en le gardant à l'esprit si tu veux un arbre frère précis. La fiche affiche le tempérament à côté de l'arbre frère, par exemple "from Cautious". L'histoire peut faire évoluer le tempérament d'un personnage par la suite, mais son arbre frère reste celui avec lequel il a commencé.
+**Arbre frère.** Quand la partie crée la fiche de jeu d'un personnage, le Game Master évalue son tempérament (sa façon de se comporter au combat) à partir de sa Description et de sa personnalité. Ce tempérament ouvre l'arbre frère du tableau ci-dessus. Rédige la Description en le gardant à l'esprit si tu veux un arbre frère précis. La fiche affiche le tempérament à côté de l'arbre frère, par exemple "from Cautious". L'histoire peut faire évoluer le tempérament d'un personnage par la suite, mais son arbre frère reste celui avec lequel il a commencé.
 
-Un personnage dont le tempérament ouvre son propre arbre principal, par exemple un Reckless Blade, est **Pure** : il s'entraîne dans un seul arbre, dont la branche réservée aux personnages Pure lui est ouverte.
+Un personnage dont le tempérament ouvre son propre arbre principal, par exemple un Reckless Blade, est **Pure** : il s'entraîne dans un seul arbre, et peut utiliser les classes de cet arbre réservées aux personnages Pure.
 
 <a id="what-the-stats-mean"></a>
 
@@ -73,7 +73,7 @@ Un personnage dont le tempérament ouvre son propre arbre principal, par exemple
 
 | Caractéristique | Effet |
 | --- | --- |
-| **HP** | Santé. Un personnage qui atteint 0 tombe. La barre de HP d'un combat est plus grande que cette caractéristique et augmente avec le niveau. |
+| **HP** | Santé. Un personnage qui atteint 0 est mis à terre. La barre de HP d'un combat est plus grande que cette caractéristique et augmente avec le niveau. |
 | **Strength** (Force, Str) | Dégâts avec les armes. Augmente aussi la Stamina. |
 | **Magic** (Magie, Mag) | Dégâts des sorts et des bâtons, baguettes et focus, ainsi que la puissance des soins. Définit aussi les MP. |
 | **Skill** (Compétence, Skl) | Précision et coups critiques. |
@@ -84,8 +84,8 @@ Un personnage dont le tempérament ouvre son propre arbre principal, par exemple
 
 Deux ressources servent à payer les compétences :
 
-- Les **MP** paient la magie. Leur valeur est égale à 8 plus deux fois la Magie, et ils ne reviennent pas pendant un combat.
-- La **Stamina** (ST) paie tout le reste. Sa valeur est égale à 10 plus la Force plus la moitié de la Vitesse, et une partie revient à chaque tour, davantage lors d'un tour passé à défendre.
+- Les **MP** paient la magie. Leur valeur est égale à 8 plus deux fois la Magie, et ils ne se régénèrent pas pendant un combat.
+- La **Stamina** (ST) paie tout le reste. Sa valeur est égale à 10 plus la Force plus la moitié de la Vitesse, et une partie se régénère à chaque tour, davantage lors d'un tour passé à défendre.
 
 Les mêmes caractéristiques servent aux jets de compétence hors combat. Voir [Jets de compétence](#skill-checks).
 
@@ -93,13 +93,13 @@ Les mêmes caractéristiques servent aux jets de compétence hors combat. Voir [
 
 ## Niveaux et expérience
 
-**Expérience.** Un combat remporté rapporte de l'expérience pour chaque ennemi vaincu par l'équipe, y compris ceux qui se sont rendus ou ont fui. La moitié est répartie également entre tous les participants, et l'autre selon la contribution de chacun : dégâts, soins et soutien. Les ennemis sous le niveau d'un personnage rapportent moins, ceux au-dessus rapportent davantage, et un personnage sous le niveau moyen de l'équipe gagne 50 pour cent d'expérience en plus. Un combat perdu ou fui ne rapporte rien, et une [bataille Narrated](combat.md#narrated-battles) non plus.
+**Expérience.** Quand l'équipe remporte un combat, elle gagne de l'expérience pour chaque ennemi qu'elle a vaincu, y compris ceux qui se sont rendus ou ont fui. La moitié est répartie également entre tous les participants, et l'autre selon la contribution de chacun : dégâts, soins et soutien. Les ennemis sous le niveau d'un personnage rapportent moins d'expérience, et ceux au-dessus en rapportent davantage. Un personnage sous le niveau moyen de l'équipe gagne 50 % d'expérience en plus. Tu ne gagnes aucune expérience lors d'un combat perdu ou fui, ni lors d'une [bataille Narrated](combat.md#narrated-battles).
 
-**Niveau du personnage.** Chaque tranche de 100 points d'expérience donne un niveau, jusqu'à 30. Le panneau de fin de l'écran de combat, **What the party gained** (ce que l'équipe a gagné), affiche l'expérience, chaque niveau gagné et les caractéristiques qui ont augmenté.
+**Niveau du personnage.** Un personnage gagne un niveau tous les 100 points d'expérience, jusqu'à 30. Le panneau de fin de l'écran de combat, **Ce que l'équipe a gagné**, affiche l'expérience, chaque niveau gagné et les caractéristiques qui ont augmenté.
 
-**Niveau de classe.** La classe active reçoit la même expérience pour son propre niveau de classe. Une classe entraînée sous la moitié du niveau du personnage en gagne le double, afin qu'une classe adoptée tardivement rattrape son retard. Les caractéristiques d'un personnage viennent de sa classe active à son niveau de classe : chaque niveau de classe tire une augmentation pour chaque caractéristique selon la progression de la classe et les aptitudes cachées du personnage, et au moins deux caractéristiques augmentent à chaque fois.
+**Niveau de classe.** La classe active reçoit la même expérience pour son propre niveau de classe. Une classe entraînée sous la moitié du niveau du personnage en gagne le double, afin qu'une classe que tu commences tard puisse rattraper son retard. Les caractéristiques d'un personnage viennent de sa classe active à son niveau de classe : chaque niveau de classe tire une augmentation pour chaque caractéristique selon la progression de la classe et les aptitudes cachées du personnage, et au moins deux caractéristiques augmentent à chaque fois.
 
-Une classe tout juste adoptée commence donc avec les caractéristiques d'un niveau 1. Passe à une nouvelle classe entre les combats que tu peux te permettre d'affronter ainsi, puis reviens à une classe déjà développée quand tu as besoin de ta puissance acquise.
+Un personnage qui passe à une nouvelle classe a donc les caractéristiques d'un personnage de niveau 1 dans cette classe. Entraîne une nouvelle classe quand les combats sont assez faciles, puis reviens à ta classe plus forte quand tu en as besoin.
 
 **Promotion.** Quand une classe atteint le niveau de classe 10, ses classes avancées s'ouvrent ; au niveau de classe 20, sa classe de maître s'ouvre. Le panneau de fin indique **A promotion is open**. Effectue la promotion depuis l'onglet **Classes** avec **Promote to** (promouvoir en) et le nom de la classe. La classe promue commence au niveau de classe de sa classe parente, ajoute un bonus de caractéristiques unique et remplit les éventuels emplacements de compétences conservées encore libres avec les compétences actives des classes dont elle provient.
 
@@ -109,9 +109,9 @@ Les taux de progression sont masqués. Quand **Debug** (débogage) est activé, 
 
 ## Changer de classe et conserver des compétences
 
-Le changement de classe se fait hors combat, dans l'onglet **Classes**. Choisis une classe pour voir ses compétences et ce que le changement laisserait de côté, puis sélectionne **Take up** (adopter), pour une classe jamais entraînée, ou **Switch to** (passer à), pour une classe déjà entraînée, au niveau de classe qu'elle avait atteint.
+Le changement de classe se fait hors combat, dans l'onglet **Classes**. Choisis une classe pour voir ses compétences et les compétences que tu perdrais en changeant de classe, puis sélectionne **Adopter**, pour une classe jamais entraînée, ou **Passer à**, pour une classe déjà entraînée, au niveau de classe qu'elle avait atteint.
 
-Un personnage utilise uniquement les compétences de sa classe active, plus jusqu'à quatre compétences **conservées** issues d'autres classes dans lesquelles il s'est entraîné. Choisis-les dans l'onglet **Skills** (compétences), sous **Carry from other classes** (conserver depuis d'autres classes). Une compétence conservée fonctionne avec les propres caractéristiques du personnage. Certaines compétences appartiennent à tout un arbre, comme Cover d'un Guard, et chaque classe de cet arbre les garde sans occuper d'emplacement. Si un changement de classe doit retirer une compétence que tu utilisais, la fiche te prévient d'abord pour que tu puisses la conserver.
+Un personnage utilise uniquement les compétences de sa classe active, plus jusqu'à quatre compétences **conservées** issues d'autres classes dans lesquelles il s'est entraîné. Choisis-les dans l'onglet **Compétences**, sous **Conserver depuis d'autres classes**. Une compétence conservée fonctionne avec les propres caractéristiques du personnage. Certaines compétences appartiennent à tout un arbre, comme Cover d'un Guard, et chaque classe de cet arbre les garde sans occuper d'emplacement. Si un changement de classe doit retirer une compétence que tu utilisais, la fiche te prévient d'abord pour que tu puisses la conserver.
 
 <a id="the-character-sheet"></a>
 
@@ -119,28 +119,28 @@ Un personnage utilise uniquement les compétences de sa classe active, plus jusq
 
 Ouvre la fiche d'un membre de l'équipe depuis **Character Profiles**. Elle comporte quatre onglets :
 
-- **Status** : le niveau, l'expérience, la classe active, les caractéristiques avec l'équipement pris en compte, et les HP, MP et Stamina au début d'un combat. **Row** (ligne) détermine s'il se tient sur la première ou la seconde ligne dans les batailles Turn-Based ; chaque classe a une valeur par défaut.
+- **Statut** : le niveau, l'expérience, la classe active, les caractéristiques incluant les bonus de l'équipement, et les HP, MP et Stamina au début d'un combat. **Ligne** détermine s'il se tient sur la première ou la seconde ligne dans les batailles Turn-Based ; chaque classe a une valeur par défaut.
 - **Classes** : les deux arbres et toutes leurs classes, avec celles qui sont ouvertes, les prérequis de chacune et les promotions.
 - **Skills** : les compétences de la classe active et celles qui sont conservées, avec leur coût.
-- **Gear** (équipement) : un emplacement **Weapon** (arme), un **Armour** (armure) et deux **Accessory** (accessoire), remplis parmi ce que transporte l'équipe et ce que la classe peut utiliser. Chaque objet affiche ses caractéristiques avant que tu l'équipes. Avec un emplacement d'arme ou d'armure vide, le personnage combat avec l'objet standard de sa classe pour son niveau.
+- **Équipement** : un emplacement **Arme**, un **Armure** et deux **Accessoire**, remplis parmi ce que transporte l'équipe et ce que la classe peut utiliser. Chaque objet affiche ses caractéristiques avant que tu l'équipes. Avec un emplacement d'arme ou d'armure vide, le personnage combat avec l'objet standard de sa classe pour son niveau.
 
-L'arme détermine les caractéristiques d'une attaque : un bâton, une baguette ou un focus utilise la Magie contre la Résistance, et toute autre arme la Force contre la Défense.
+L'arme détermine les caractéristiques utilisées par une attaque : un bâton, une baguette ou un focus utilise la Magie contre la Résistance, et toute autre arme la Force contre la Défense.
 
-**Compagnons apprivoisés.** Un Tracker peut apprivoiser une bête sauvage affaiblie pendant un combat. Elle rejoint ses compagnons, affichés dans l'onglet **Status**, jusqu'à un maximum de huit. Le compagnon actif renforce la caractéristique dans laquelle il excelle tant qu'une classe Tracker ou Huntsmaster est active, davantage pour les bêtes de haut niveau et d'élite. Quand l'étable est pleine, libère un compagnon pour garder le nouveau venu. Tu peux changer de compagnon hors combat.
+**Compagnons apprivoisés.** Un Tracker peut apprivoiser une bête sauvage affaiblie pendant un combat. Elle rejoint ses compagnons, affichés dans l'onglet **Statut**, jusqu'à un maximum de huit. Tant qu'une classe Tracker ou Huntsmaster est active, le compagnon actif renforce la caractéristique du personnage qui correspond à la caractéristique la plus élevée du compagnon. Les bêtes de haut niveau et d'élite la renforcent davantage. Si tu as déjà huit compagnons, libère-en un pour garder un nouveau venu. Tu peux changer de compagnon actif hors combat.
 
-**Mort permanente.** Quand tu actives **Permadeath** (mort permanente), une option désactivée par défaut à l'étape **World** (monde) de l'assistant, un membre de l'équipe qui tombe au combat et n'est pas sauvé avant la fin disparaît définitivement. Quand cette option est désactivée, les personnages à terre se relèvent après le combat.
+**Mort permanente.** Quand tu actives **Mort permanente**, une option désactivée par défaut à l'étape **Monde** de l'assistant, un membre de l'équipe qui tombe au combat et n'est pas sauvé avant la fin du combat meurt définitivement. Quand cette option est désactivée, les membres de l'équipe à terre se relèvent après le combat.
 
 <a id="skill-checks"></a>
 
 ## Jets de compétence
 
-Les jets hors combat utilisent les caractéristiques MRPG du personnage, celles que lui donne sa classe active. Chaque compétence s'appuie sur une caractéristique, par exemple Stealth sur la Vitesse ou Persuasion sur la Chance. Voir [Jets de dés et jets de compétence](dice-and-skill-checks.md#how-the-result-is-decided) pour la liste complète et le bonus accordé par chaque caractéristique.
+Les jets hors combat utilisent les caractéristiques MRPG du personnage, celles que lui donne sa classe active. Chaque compétence repose sur une caractéristique. Par exemple, Stealth utilise la Vitesse et Persuasion utilise la Chance. Voir [Jets de dés et jets de compétence](dice-and-skill-checks.md#how-the-result-is-decided) pour la liste complète et le bonus accordé par chaque caractéristique.
 
 <a id="new-party-members-and-shared-games"></a>
 
 ## Nouveaux membres de l'équipe et parties partagées
 
-**Un personnage qui rejoint une partie en cours.** Un compagnon qui rejoint l'équipe après le début de la partie arrive au niveau que lui attribue le Game Master. La plupart commencent à un niveau faible, tandis qu'un combattant aguerri peut commencer près du niveau de l'équipe. Le Game Master peut aussi lui donner une progression plus rapide de certaines caractéristiques, pour un talent brut qui rattrapera son retard, ou de meilleures caractéristiques dès le départ, pour quelqu'un qui a déjà un bon niveau. Un nouveau venu au sujet duquel le Game Master ne précise rien commence au niveau 1.
+**Un personnage qui rejoint une partie en cours.** Un compagnon qui rejoint l'équipe après le début de la partie arrive au niveau que lui attribue le Game Master. La plupart commencent à un niveau faible, tandis qu'un combattant aguerri peut commencer près du niveau de l'équipe. Le Game Master peut aussi donner à un nouveau venu talentueux une progression plus rapide de certaines caractéristiques pour qu'il rattrape son retard, ou de meilleures caractéristiques dès le départ à quelqu'un qui a déjà un bon niveau. Si le Game Master ne définit pas de niveau, le nouveau venu commence au niveau 1.
 
 **Invités dans une partie partagée.** Les parties partagées sont désactivées tant que la personne qui gère le serveur n'active pas le multijoueur. Voir [Multijoueur](../settings/multiplayer.md). Chaque invité construit son propre personnage lorsqu'il rejoint le salon : un nom, une description, un **concept de personnage** pour le Game Master et les mêmes choix de **Game Mode** qu'une fiche (arbre de départ, caractéristiques fortes et caractéristique faible). Choisir l'un de tes personas renseigne ces champs à partir de celui-ci. Utilise le concept pour indiquer au Game Master qui est ton personnage et comment tu aimerais qu'il entre dans l'histoire. Le Game Master intègre le personnage à l'histoire et choisit son arbre frère.
 
@@ -154,18 +154,18 @@ Les jets de compétence de chaque joueur utilisent les caractéristiques de son 
 
 ## Faire passer une partie Legacy à MRPG
 
-Une partie Legacy conserve ses fiches Legacy aussi longtemps que tu le souhaites. Pour la faire passer à MRPG, ouvre **Journal**, puis trouve l'encart **MRPG classes** (classes MRPG) dans l'onglet **Timeline** (chronologie). Sélectionne **Upgrade** (mettre à niveau).
+Une partie Legacy conserve ses fiches Legacy aussi longtemps que tu le souhaites. Pour faire passer la partie aux classes MRPG, ouvre **Journal**, puis trouve l'encart **Classes MRPG** dans l'onglet **Timeline** (chronologie). Sélectionne **Mettre à niveau**.
 
 Pour chaque membre de l'équipe, l'encart affiche :
 
 - **Class** (classe). L'arbre dans lequel il commence, renseigné à partir du choix de sa fiche dans la bibliothèque ou, à défaut, de sa classe Legacy. Tu peux le modifier.
 - **Sister tree** (arbre frère). L'arbre ouvert par son tempérament. Un personnage qui n'a pas encore de tempérament en reçoit un déduit de sa Description lors de la mise à niveau.
-- **Gear**. Chaque arme et pièce d'armure Legacy qu'il transporte, ainsi que son équivalent MRPG. Décoche la case pour laisser un objet tel quel.
+- **Équipement**. Chaque arme et pièce d'armure Legacy qu'il transporte, ainsi que son équivalent MRPG. Décoche la case d'un objet pour le laisser tel quel.
 
 Quand tu confirmes avec **Upgrade the party** (mettre l'équipe à niveau) :
 
 - Chaque membre de l'équipe commence au niveau 10, le niveau maximal de sa classe de départ, avec les caractéristiques de chaque niveau tirées comme lors d'un gain de niveau. Sa première promotion est immédiatement ouverte.
-- La classe de sa fiche devient sa classe MRPG. Sa classe et ses capacités Legacy passent dans une note **Before the upgrade** (avant la mise à niveau) sur la fiche, afin que l'histoire en garde connaissance. Ses caractéristiques Legacy restent également sur la fiche, mais les jets et les combats ne les utilisent plus.
+- La classe de sa fiche devient sa classe MRPG. Sa classe et ses capacités Legacy passent dans une note **Before the upgrade** (avant la mise à niveau) sur la fiche, afin que l'histoire puisse encore les utiliser. Ses caractéristiques Legacy restent également sur la fiche, mais les jets et les combats ne les utilisent plus.
 - Chaque arme ou pièce d'armure acceptée devient son équivalent MRPG et garde son nom ; le personnage l'équipe si sa classe le permet.
 
 > **Avertissement :** la mise à niveau est irréversible. Une partie passée aux classes MRPG ne peut pas revenir aux fiches Legacy.

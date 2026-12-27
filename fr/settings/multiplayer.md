@@ -1,6 +1,6 @@
 # Multijoueur
 
-Partage une nouvelle session Conversation, Roleplay ou Game Mode avec des amis. Chacun fait tourner son propre Marinara. Seul l'hôte a besoin d'un compte IA pour les réponses. Un chat existant peut fournir la configuration, mais ses messages, ses notes et ses souvenirs restent privés.
+Partage une nouvelle session Conversation, Roleplay ou Game Mode avec des amis. Chacun fait tourner son propre Marinara. Seul l'hôte a besoin d'un compte IA pour les réponses. Tu peux utiliser un chat existant pour la configuration, mais ses messages, ses notes et ses souvenirs restent privés.
 
 > **Attention :** Joue uniquement avec des personnes de confiance. L'hôte peut voir ton adresse réseau, conserver ce que tu partages et l'envoyer à ses services d'IA. Ne partage jamais d'identifiants, de clés API ni d'informations personnelles, et n'installe jamais de fichier, d'extension ou de client provenant d'un hôte.
 
@@ -73,7 +73,7 @@ Le Game Master (le maître du jeu, ou GM) résout le round quand tout le monde e
 
 L'hôte contrôle les réponses automatiques, **Mettre la session en pause** et **Reprendre la session**. La limite par défaut est de 100 tours de génération par session hébergée. Un tour de groupe ou la configuration d'une partie peut faire plusieurs appels au modèle.
 
-Si un round s'arrête en cours de route, il attend l'hôte. **Réessayer le round** réutilise les actions envoyées si le GM n'a pas encore répondu. Sinon, **Reprendre la session** commence le round suivant.
+Si un round s'arrête en cours de route, la partie attend l'hôte. **Réessayer le round** réutilise les actions envoyées si le GM n'a pas encore répondu. Sinon, **Reprendre la session** commence le round suivant.
 
 Choisis **Quitter** pour te déconnecter en tant qu'invité ou **Arrêter l'hébergement** pour fermer le salon pour tout le monde. Désactiver le multijoueur ou redémarrer ton Engine met fin à sa connexion active. Marinara ne se reconnecte jamais automatiquement après un redémarrage.
 
@@ -86,7 +86,7 @@ En tant qu'invité, tu peux faire des changements entre les tours, pendant que l
 - Dans **Fiche de personnage**, change ta description, ta classe, tes capacités, tes forces ou tes faiblesses. Sélectionne **Enregistrer la fiche**. Cela modifie le personnage dans cette partie.
 - Dans **Character progression** (progression du personnage), sélectionne un champ et une valeur, puis sélectionne **Appliquer la modification**. Tes options dépendent de l'ensemble de règles et du niveau de ton personnage.
 - Dans **Ton sac**, choisis un objet. Tu peux le renommer ou diviser une pile. Pour partager un objet ordinaire, définis **Quantité**, choisis un joueur et sélectionne **Donner**. Pour donner un équipement, retire-le et délie-le d'abord. Choisis un joueur et sélectionne **Offer** (proposer).
-- Quand quelqu'un te propose de l'équipement, sélectionne **Accept gear** (accepter l'équipement) ou **Refuser**. Un objet peut sembler inoffensif et pourtant infliger des dégâts quand tu le prends. La proposition expire dès que l'un de vous envoie son action ou passe.
+- Quand quelqu'un te propose de l'équipement, sélectionne **Accept gear** (accepter l'équipement) ou **Refuser**. Un objet qui semble inoffensif peut quand même infliger des dégâts quand tu l'acceptes. La proposition expire dès que l'un de vous envoie son action ou passe.
 - Les règles du jeu décident quels objets tu peux équiper, lier ou activer. Ces changements laissent ton tour ouvert.
 - **Use and submit turn** (utiliser et envoyer le tour) consomme immédiatement l'objet ou une charge et indique au GM ce qui s'est passé. Tu ne peux pas modifier cette action ensuite. Pour décrire d'abord une action, choisis plutôt l'objet dans **État du jeu**.
 
@@ -111,7 +111,7 @@ Le fichier original reste sur ton appareil. L'Engine de l'hôte conserve un aper
 
 ## Ce qui fonctionne dans un salon partagé
 
-Tout s'exécute sur l'Engine de l'hôte. Un invité n'exécute jamais de commande ni de code sur son propre Engine pour le salon, et une commande que le salon n'autorise pas est expliquée dans la zone de message au lieu d'être exécutée.
+Tout s'exécute sur l'Engine de l'hôte. Un invité n'exécute jamais de commande ni de code sur son propre Engine pour le salon, et si le salon n'autorise pas une commande, elle ne s'exécute pas et la zone de message explique pourquoi.
 
 | Fonctionnalité | Dans un salon partagé |
 | --- | --- |
@@ -122,7 +122,7 @@ Tout s'exécute sur l'Engine de l'hôte. Un invité n'exécute jamais de command
 | Chats de groupe | L'hôte choisit les personnages IA. `{{user}}` désigne le persona de l'hôte, pas le dernier invité qui a parlé. |
 | Emplois du temps de Conversation | Seul l'hôte les exécute. Ils se mettent en pause quand aucun joueur n'a été vu depuis 45 secondes et ne s'exécutent jamais en Game Mode. |
 | Souvenirs, changements d'emploi du temps, réactions | Ils restent dans le chat de ce salon. Ils ne modifient jamais les souvenirs d'un personnage dans d'autres chats. |
-| Notes et chuchotements de Roleplay | Les notes privées restent privées. Un chuchotement n'est visible que par le joueur auquel il est destiné, mais l'hôte le stocke quand même. Les agents ne lisent jamais les chuchotements. |
+| Notes et chuchotements de Roleplay | Les notes privées restent privées. Un chuchotement n'est visible que par le joueur auquel il est destiné, mais l'hôte stocke quand même ce chuchotement. Les agents ne lisent jamais les chuchotements. |
 | Scènes entre chats et rappels du navigateur | Indisponibles. Décris une scène dans le chat, ou utilise plutôt les emplois du temps de Conversation. |
 | Lorebooks | Uniquement les recueils de faits sur ton univers que l'hôte a associés au salon. Les lorebooks globaux et les souvenirs d'autres chats sont exclus. |
 | Trackers, résumés et état de Game | Les joueurs ne voient que les parties publiques. Le raisonnement caché, les prompts de débogage et les notes privées du GM restent chez l'hôte. |

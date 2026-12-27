@@ -45,7 +45,7 @@ Pozostałe przyciski:
 - **Save as default** (zapisanie jako domyślne) zapisuje wybory w presecie, więc następnym razem są już wypełnione.
 - **Skip** (pominięcie) zamyka okno bez zapisywania.
 
-**Confirm Choices** pozostaje nieaktywny, dopóki każda zmienna pojedynczego wyboru nie ma wartości. Zmienne **Boolean toggle** i **Multi-select** go nie blokują, nawet gdy nic nie jest wskazane. Przełączenie na inny preset kasuje wybory dla poprzedniego.
+**Confirm Choices** pozostaje nieaktywny, dopóki każda zmienna pojedynczego wyboru nie ma wartości. Zmienne **Przełącznik tak/nie** i **Wielokrotny wybór** nie wymagają wyboru. Przełączenie na inny preset kasuje wybory dla poprzedniego.
 
 ## Późniejsza zmiana odpowiedzi
 
@@ -57,9 +57,9 @@ Marinara najpierw rozwiązuje wbudowane makra, takie jak `{{user}}` i `{{char}}`
 
 ## Bloki decyzyjne w opcjach
 
-Wartość opcji może zawierać blok decyzyjny, `{{#if decision:"..."}}`, jak każdy tekst promptu. Pytane są tylko opcje wybrane w czacie i liczą się do **Decision statements per turn** (stwierdzenia decyzyjne na turę). Dla zmiennej **Random Pick** pytane są wszystkie opcje z puli, bo każda może zostać wylosowana. Zobacz [Pytanie modelu decyzyjnego](conditional-prompts.md#asking-the-decision-model).
+Wartość opcji może zawierać blok decyzyjny, `{{#if decision:"..."}}`, jak każdy tekst promptu. Marinara pyta model decyzyjny tylko o stwierdzenia w opcjach wybranych w czacie, a te stwierdzenia wliczają się do limitu **Stwierdzenia decyzyjne na turę**. Dla zmiennej **Losowy wybór** Marinara pyta o każdą opcję z puli, bo każda może zostać wylosowana. Zobacz [Pytanie modelu decyzyjnego](conditional-prompts.md#asking-the-decision-model).
 
-Wartość zmieniana przez decyzję może uniemożliwić ponowne użycie pamięci podręcznej promptu od miejsca, w którym stoi jej `{{name}}`. Zobacz [Bloki decyzyjne i pamięć podręczna promptu](presets.md#decision-blocks-and-prompt-caching).
+Jeśli decyzja zmieni wartość, może nie być możliwe ponowne wykorzystanie promptu z pamięci podręcznej od miejsca, w którym znajduje się jej `{{name}}`. Zobacz [Bloki decyzyjne i pamięć podręczna promptu](presets.md#decision-blocks-and-prompt-caching).
 
 ## Powitania
 

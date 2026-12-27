@@ -77,12 +77,12 @@ GM 通过 Engine 自动教给它的人物卡命令来修改人物卡，使用的
 在基本内容之外，再添加系统需要的部分：
 
 - **状态**，效果从固定列表中选择（防御、攻击掷骰、豁免、对抗、速度、最大生命值、造成和受到的伤害）。
-- **豁免**、专注、濒死规则，以及在**窗口**中等待的反应（条目可以等待 `used`、`aimed`、`hit`、`harmed`、`falls` 或 `turn-start`）。
+- **豁免**、专注、濒死规则，以及在**窗口**中触发的反应（条目可以等待 `used`、`aimed`、`hit`、`harmed`、`falls` 或 `turn-start`）。
 - **对抗**，用于擒抱、推撞和挣脱。
 - **生物**：战斗会读取的生物图鉴目录，包含属性块、行动、感官和施法。**威胁尺度**让 GM 为单场战斗临时创造对手，`combat.threat.budget`(1.803) 则按每种难度的经验预算构建遭遇。
 - 目录条目上的**条目机制**：范围形状、持续区域、墙、召唤物、治愈和感官。见[规则集条目机制](ruleset-mechanics.md)。
 
-**Turn-Based 或 Tactical。**只有 `combat` 声明了 `distance`（`label`、`perCell`），且人物卡或生物提供了移动能力，按你自己的规则运行的战斗才会有棋盘。缺少这些内容时，即使选择 Tactical，游戏仍会在想象中按你的规则战斗。如果规则依赖站位（范围、触及、夹击），就设置 `"styles": ["tactical"]`(1.379)，让使用该规则集的每场游戏都有棋盘。
+**Turn-Based 或 Tactical。**只有 `combat` 声明了 `distance`（`label`、`perCell`），且人物卡或生物提供了移动能力，按你自己的规则运行的战斗才会有棋盘。缺少这些内容时，即使选择 Tactical，游戏仍会按你的规则战斗，只是没有棋盘，需在想象中进行。如果规则依赖站位（范围、触及、夹击），就设置 `"styles": ["tactical"]`(1.379)，让使用该规则集的每场游戏都有棋盘。
 
 **生物美术资源**与规则分开：[生物包](writing-creature-packs.md)（`.creatures.json`，用 Pixelforge 制作最方便）通过匹配生物 ID，在 Tactical 棋盘上绘制生物图鉴中的生物。没有美术资源的生物仍以标记表示。
 
@@ -94,13 +94,13 @@ Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模
 
 | 键 | 控制什么 | API |
 | --- | --- | --- |
-| 生物上的 `mind`，或按某项属性划分档位的 `combat.minds` | 思考程度：`mindless`、`instinct`、`cunning`、`tactical`、`genius`。野兽默认使用本能，构装体和软泥怪默认无心智。 | 1.761 |
+| 生物上的 `mind`，或按某项属性划分档位的 `combat.minds` | 战斗时的智能程度：`mindless`、`instinct`、`cunning`、`tactical`、`genius`。野兽默认使用本能，构装体和软泥怪默认无心智。 | 1.761 |
 | `behavior.temperament` | 战斗方式：reckless、cautious、opportunistic、protective、supportive、disciplined、cowardly、patient、methodical、coordinated。 | 1.763 |
 | 仅由故事指定的性格 | `fanatical`（从不溃逃）、`arrogant`（保留实力，拥有传奇能力且处于劣势时飞上天空）、`territorial`、`cruel`、`honourable`（向队伍提供 Surrender(投降)）、`hungry`（拖走猎物）。从不随机分配。 | 1.778 到 1.784 |
 | `behavior.role` | bruiser、bulwark、skirmisher、marksman、spellcaster、supporter、controller、`solo`(1.776)。未指定时按其能力分配。 | 1.763 |
 | `behavior.targets`, `opens`, `pack`, `ambush` | 目标优先级、开场动作、群体战术和隐藏待伏。 | 1.763 |
 | `behavior.shifts` | 在重伤、盟友倒下、首领倒下或走投无路时转变的性格。 | 1.779 |
-| `combat.morale` | 敌人何时、如何检定勇气（2d6 掷出低于某个分值的结果，或进行豁免），以及谁会投降。 | 1.762, 1.775 |
+| `combat.morale` | 敌人何时、如何进行士气检定（2d6 掷出低于某个分值的结果，或进行豁免），以及谁会投降。 | 1.762, 1.775 |
 | `gm.opposition: "game-master"` | GM 从 Engine 的合法选项中选择，操控每个对手，Engine 作为后备。 | 1.774 |
 
 `behavior` 可以放在整个 `combat` 块、生物类型或单个属性块上，后者依次覆盖前者。SRD 中的例子：狼 `{"targets": ["wounded"], "pack": true}`、地精 `{"temperament": "cowardly", "targets": ["weakest"]}`、食尸鬼 `{"ambush": true}`。
@@ -111,7 +111,7 @@ Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模
 
 **没有战斗块时**，Turn-Based 和 Tactical 战斗中仍然有士气：每个非首领、非无心智的敌人都会按心智和性格获得一个 2 到 12 的分值，能够思考的敌人可能投降。遭遇的编写者可以标记一方的 `leader`。
 
-**队伍性格。**游戏开始时，每个队员都会根据其 Description(描述) 获得一种性格，之后只会在会话结束回顾时因故事原因而改变。AI 同伴按此性格战斗。规则集不设置性格，但 GM 文本可以利用它。
+**队伍性格。**游戏开始时，每个队员都会根据其 Description(描述) 获得一种性格，之后只会在会话结束回顾时因故事原因而改变。AI 同伴按此性格战斗。规则集不设置性格，但 GM 文本可以参考它。
 
 <a id="layers-overlays-and-migrations"></a>
 ## 层、叠加层与迁移
@@ -127,7 +127,7 @@ Engine 操控所有无人控制的对手和 AI 同伴，每回合无需调用模
 
 层不能添加字段、值、技能、资源池、休息、卖家或战利品表，不能改变结算类型，也不能修改战斗数值。角色会保留层所移除的任何东西。SRD 的 **Low magic**(低魔) 层就是很好的范例：法术最高 5 级、高于非普通稀有度的物品更罕见且通常不出售、高魔生物不会进入随机遭遇，世界指引则要求 GM 解释魔法为何罕见。其他作者可以复制它。目前尚不支持为别人的规则集编写层。
 
-**叠加层**(1.355) 让 Experience 的地图包在该 Experience 启用期间，为规则集添加生物、状态、人物卡状态、物品和轨道（1.367）。把冒险专用的怪物和战利品放在叠加层中，不要放进基础规则集。若叠加层复用了已有 ID，或与规则集不兼容，整个叠加层都会被丢弃，这也是保持 ID 稳定的另一个原因。参考：[规则集叠加层](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays)。
+**叠加层**(1.355) 让 Experience 的地图包在该 Experience 启用期间，为规则集添加生物、状态、人物卡状态、物品和轨道（1.367）。把冒险专用的怪物和战利品放在叠加层中，不要放进基础规则集。若叠加层复用了已有 ID，或与规则集不兼容，整个叠加层都会被忽略，这也是保持 ID 稳定的另一个原因。参考：[规则集叠加层](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays)。
 
 **迁移**（`sheet.migrations`，1.77）说明重命名字段、把单一等级拆成各职业等级，或拆分资源池时，已保存的角色如何转移数据。添加内容无需迁移；人物卡结构改变时，提高 `sheet.version`。参考：[层、翻译与迁移](ruleset-layers-and-translations.md)。
 
@@ -184,7 +184,7 @@ Marinara-Agents 中的 [ruleset-5e-2014 包](https://github.com/Pasta-Devs/Marin
 **这些转换带来的实用建议：**
 
 1. **先从骰子开始，再做人物卡，最后写 GM 文本。**先让一次检定正确掷出，再添加目录或战斗。
-2. **系统哪里有结果档，就在哪里使用。**每档的 `text` 告诉模型实际游玩中会发生什么，而这正是叙事系统的核心。
+2. **系统哪里有结果档，就在哪里使用。**每档的 `text` 告诉模型实际游玩中会发生什么，这对叙事系统尤其重要。
 3. **没有战斗块，也好过只有一半正确的战斗块。**叙事系统使用 Marinara 自身的战斗（或由 GM 操控对手），会比用只实现了一半规则的战斗块玩得更好。
 4. **如果编写战斗块，就补齐棋盘基础内容**：`distance`、移动能力、远程武器的射程，以及至少一种范围攻击。我们用 AI 测试的每个转换版本都缺少其中一些内容，导致战斗停滞，或始终不利用站位。
 5. **按距离比例检查移动能力。**每格 2 米时，速度为 2 的生物爬不上山坡，战斗因而停滞。

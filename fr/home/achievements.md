@@ -7,13 +7,13 @@ Les succès sont des badges décoratifs qui se débloquent au fil de ton utilisa
 1. Va sur l'écran d'accueil.
 2. Clique sur le marque-page **Achievements** (succès), avec son icône de trophée. Sur téléphone, touche d'abord le bouton des marque-pages à gauche des onglets.
 
-La fenêtre **Achievements** s'ouvre. En haut figure un résumé, par exemple **12 of 24 achievements unlocked in this profile.** Un profil, c'est l'ensemble de tes données Marinara enregistrées. En dessous s'affiche une grille de cartes.
+La fenêtre **Succès** s'ouvre. En haut figure un résumé, par exemple **12 succès débloqués sur 24 dans ce profil.** Un profil, c'est l'ensemble de tes données Marinara enregistrées. En dessous s'affiche une grille de cartes.
 
-- Une carte verrouillée affiche **?????** et une icône de cadenas. Impossible de la lire avant de l'avoir débloquée.
+- Une carte verrouillée affiche **?????** et une icône de cadenas. Tu ne peux pas lire la carte avant d'avoir débloqué son succès.
 - Une carte débloquée porte l'étiquette **unlocked**.
-- Une carte avec un objectif affiche aussi une ligne **Progress** (progression) et une barre.
+- Une carte de succès avec un objectif chiffré affiche aussi une ligne **Progression** et une barre.
 
-Tu peux aussi ajouter le widget **Achievements** à l'accueil. Clique sur **Widgets** dans les marque-pages et active-le. Il affiche un compteur du type **12 of 24 unlocked**, ton succès **Last obtained** (dernier obtenu) et ton succès **Closest next** (prochain le plus proche). Pendant le chargement, il indique **Checking the collection...**. Clique dessus pour ouvrir la fenêtre. Voir [Les widgets de l'accueil](welcome.md#home-widgets).
+Tu peux aussi ajouter le widget **Succès** à l'accueil. Clique sur **Widgets** dans les marque-pages et active-le. Il affiche un compteur du type **12 débloqués sur 24**, ton succès **Dernier obtenu** et ton succès **Le plus proche**. Pendant le chargement, il indique **Vérification de la collection...**. Clique dessus pour ouvrir la fenêtre. Voir [Les widgets de l'accueil](welcome.md#home-widgets).
 
 Si ça n'a pas marché : le marque-page, le widget et la fenêtre n'apparaissent que si le réglage **Achievements** est activé. Voir [Activer ou désactiver les succès](#turn-achievements-on-or-off).
 
@@ -46,7 +46,7 @@ Il y en a 24, répartis en quatre catégories : **Milestone**, **Community**, **
 
 Les agents installés peuvent ajouter leurs propres succès. Ils apparaissent dans la même fenêtre, après les succès intégrés, sous un titre tel que **From Noodle** (de Noodle). Ils suivent les mêmes règles, et un agent peut afficher ses propres illustrations de badges.
 
-Si tu supprimes un agent, sa section disparaît et tes déblocages sont conservés. Si tu le réinstalles, ils réapparaissent comme débloqués. Le compteur en haut inclut les agents que tu as installés.
+Si tu supprimes un agent, sa section disparaît et tes déblocages sont conservés. Si tu réinstalles l'agent, ses succès s'affichent de nouveau comme débloqués. Le compteur en haut inclut les agents que tu as installés.
 
 <a id="turn-achievements-on-or-off"></a>
 
@@ -63,9 +63,9 @@ Si tu supprimes un agent, sa section disparaît et tes déblocages sont conserv�
 Marinara vérifie tes compteurs quand une action suivie se produit, par exemple créer un chat ou cliquer sur un marque-page, et quand tu ouvres la fenêtre.
 
 - Quand une action débloque un badge et que le réglage est activé, une notification intitulée **Achievement unlocked** nomme le badge, par exemple **Hoarder II**.
-- Ouvrir la fenêtre peut débloquer des badges que tu avais déjà mérités autrement. Ces déblocages sont silencieux : la carte s'affiche comme débloquée, sans notification.
+- Ouvrir la fenêtre peut débloquer des badges que tu avais déjà mérités autrement. Aucune notification ne s'affiche pour ces badges ; la carte apparaît comme débloquée.
 - Un badge débloqué le reste, même si tu supprimes ensuite des chats, des personnages, des lorebooks ou des personas.
-- Sur une carte débloquée, la barre **Progress** affiche ton compteur actuel : une carte peut donc indiquer **2 / 5** alors que le badge est acquis. C'est normal.
+- Sur une carte débloquée, la barre **Progression** affiche ton compteur actuel : une carte peut donc indiquer **2 / 5** alors que le badge est acquis. C'est normal.
 
 Aucun bouton ne permet de réinitialiser les succès.
 

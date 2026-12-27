@@ -53,7 +53,7 @@ Wszystkie strony z kluczami zaczynają się od `https://`.
 
 Trzy usługi subskrypcyjne ukrywają pola **API key** (klucz API) i adresu. Nie oferują embeddingów. Kroki instalacji i logowania opisuje przewodnik [Połączenia abonamentowe z Claude, ChatGPT i Grok](subscription-clis.md), który omawia też zużycie planu.
 
-Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. Agregatorami są OpenRouter i NanoGPT. Bramka to ten sam pomysł w wersji serwera proxy, który uruchamiasz samodzielnie albo wynajmujesz.
+Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. Agregatorami są OpenRouter i NanoGPT. Bramka to serwer proxy, który uruchamiasz samodzielnie albo wynajmujesz i który działa w ten sam sposób.
 
 ## Uwagi o usługach
 
@@ -98,7 +98,7 @@ Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. A
 
 Marinara prosi też usługę OpenRouter o kierowanie każdego czatu do tego samego backendu, żeby pamięć podręczna z ostatniej wiadomości nadal była dostępna. Działa to także przy wyłączonym przełączniku. Opcja **Preferowany dostawca** przypina backend zamiast tego mechanizmu.
 
-Gdy GPT-5.6 lub nowszy uruchamia sama firma OpenAI, historia czatu pozostaje w pamięci podręcznej. Gdy model uruchamia usługa Google Vertex, nowa wiadomość odczytuje z pamięci podręcznej tylko prompt systemowy, a w całości odczytywany jest tylko niezmieniony prompt wysłany ponownie. Inne usługi, do których OpenRouter kieruje GPT, takie jak Azure i Amazon Bedrock, nie zostały przetestowane. Żeby OpenRouter najpierw próbował usługi OpenAI, ustaw opcję **Preferowany dostawca** modelu na `openai`. Gdy OpenAI nie może przyjąć żądania, OpenRouter może mimo to wysłać je do innej usługi, a ta wiadomość ponownie odczyta historię czatu bez pamięci podręcznej.
+Gdy GPT-5.6 lub nowszy uruchamia sama firma OpenAI, historia czatu pozostaje w pamięci podręcznej. Gdy model uruchamia usługa Google Vertex, nowa wiadomość odczytuje z pamięci podręcznej tylko prompt systemowy. Cały prompt jest odczytywany z pamięci podręcznej tylko wtedy, gdy wyślesz go ponownie bez zmian. Inne usługi, do których OpenRouter kieruje GPT, takie jak Azure i Amazon Bedrock, nie zostały przetestowane. Żeby OpenRouter najpierw próbował usługi OpenAI, ustaw opcję **Preferowany dostawca** modelu na `openai`. Gdy OpenAI nie może przyjąć żądania, OpenRouter może mimo to wysłać je do innej usługi, a ta wiadomość ponownie odczyta historię czatu bez pamięci podręcznej.
 
 Pamięć podręczna daje największe oszczędności, gdy początek promptu pozostaje taki sam między wiadomościami. Zobacz [Układanie sekcji pod kątem pamięci podręcznej promptów](../prompts/presets.md#order-sections-for-prompt-caching).
 
@@ -150,9 +150,9 @@ Modele GLM 5.3 i GLM 5.4 zawsze myślą, więc Marinara wysyła ich ustawienie *
 
 ### DeepSeek
 
-**DeepSeek** udostępnia modele `deepseek-flash` i `deepseek-v4-pro`. Usługa DeepSeek domyślnie korzysta z myślenia. Jej ustawienie **Reasoning Effort** używa własnych poziomów usługi DeepSeek, a **Off** wyłącza myślenie w danym żądaniu. Żądanie o średni poziom usługa DeepSeek obsługuje jak High. Myślenie widać w odpowiedzi, w zwykłym podglądzie myśli.
+**DeepSeek** udostępnia modele `deepseek-flash` i `deepseek-v4-pro`. Usługa DeepSeek domyślnie korzysta z myślenia. Jej ustawienie **Reasoning Effort** używa własnych poziomów usługi DeepSeek, a **Off** wyłącza myślenie w danym żądaniu. Usługa DeepSeek traktuje żądanie z poziomem **Średni** jak żądanie z poziomem **Wysoki**. Myślenie widać w odpowiedzi, w zwykłym podglądzie myśli.
 
-Część parametrów nie ma zastosowania, więc panel je pomija: ustawienia **Verbosity**, **Top K** i kary za powtórzenia zostały wycofane i są ignorowane. Parametry **Temperature** (losowość) i **Top P** tworzą parę, bo usługa DeepSeek używa naraz tylko jednego z nich. **Temperature** widzisz przy wyłączonym myśleniu, a **Top P** przy włączonym.
+Część parametrów nie ma zastosowania, więc panel je pomija: ustawienia **Verbosity**, **Top K** i kary za powtórzenia zostały wycofane i są ignorowane. Usługa DeepSeek używa naraz tylko jednego z parametrów **Temperature** (losowość) i **Top P**. **Temperature** widzisz przy wyłączonym myśleniu, a **Top P** przy włączonym.
 
 Połącz się z usługą DeepSeek przez jej własny kafelek, a nie przez skierowanie **OpenAI** na adres usługi DeepSeek. Usługa OpenAI oczekuje modeli OpenAI, więc przy modelu DeepSeek ukrywa opcje generowania i nie wysyła prawie żadnego z twoich ustawień.
 

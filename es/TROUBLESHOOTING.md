@@ -40,8 +40,8 @@ Lo más frecuente es una de estas tres causas:
 
 Más causas:
 
-- **Proxy o túnel en la misma máquina.** Un proxy inverso o un túnel en la misma máquina necesita el inicio de sesión, y debe añadir un encabezado de reenvío como `X-Forwarded-For`. nginx y HAProxy no añaden uno de forma predeterminada; consulta [Añadir un encabezado de reenvío](REMOTE_ACCESS.md#add-a-forwarding-header). El tráfico directo por Tailscale es de confianza de forma predeterminada. Tailscale Serve o Funnel cuentan como reenviados y necesitan el inicio de sesión. El tráfico del puente Docker del mismo host solo es de confianza mientras no haya ningún inicio de sesión, `IP_ALLOWLIST` ni `TRUSTED_AUTH_PROXY` configurados.
-- **Nombre personalizado para esta computadora.** Un nombre que apunta a `127.0.0.1` en `/etc/hosts` cuenta como reenviado. Usa en su lugar `localhost`, `127.0.0.1`, el nombre de host de la máquina o un nombre `*.localhost`.
+- **Proxy o túnel en la misma máquina.** Un proxy inverso o un túnel en la misma máquina necesita el inicio de sesión, y debe añadir un encabezado de reenvío como `X-Forwarded-For`. nginx y HAProxy no añaden uno de forma predeterminada; consulta [Añadir un encabezado de reenvío](REMOTE_ACCESS.md#add-a-forwarding-header). El tráfico directo por Tailscale es de confianza de forma predeterminada. Las visitas a través de Tailscale Serve o Funnel cuentan como reenviadas por un proxy y necesitan el inicio de sesión. El tráfico del puente Docker del mismo host solo es de confianza mientras no haya ningún inicio de sesión, `IP_ALLOWLIST` ni `TRUSTED_AUTH_PROXY` configurados.
+- **Nombre personalizado para esta computadora.** Una visita a través de un nombre que apunta a `127.0.0.1` en `/etc/hosts` cuenta como reenviada por un proxy. Usa en su lugar `localhost`, `127.0.0.1`, el nombre de host de la máquina o un nombre `*.localhost`.
 - **Too many wrong passwords (Demasiadas contraseñas incorrectas).** Espera 15 minutos y luego inicia sesión. ¿Olvidaste la contraseña? Ejecuta `node scripts/reset-login.mjs` en la carpeta de Marinara de la computadora que ejecuta Marinara. En Docker, ejecuta `docker exec <container> node scripts/reset-login.mjs`. Reiniciar el servidor también le permite volver a intentarlo.
 - **Untrusted request host (Host de solicitud no confiable).** Para un dominio público o de proxy inverso, añade su nombre de host exacto a `TRUSTED_HOSTS` en `.env`. Las direcciones IP directas se siguen aceptando.
 - **Marinara pide iniciar sesión con un nombre local.** Un dispositivo de `IP_ALLOWLIST`, de Tailscale o que deja entrar un indicador de [bypass de red privada](REMOTE_ACCESS.md#private-network-bypass-reference) se salta la contraseña solo cuando abre Marinara con una dirección IP, el propio nombre de esta computadora o un nombre de `TRUSTED_HOSTS`. Los demás nombres `.local`, `.home.arpa` y de una sola etiqueta necesitan el inicio de sesión. Abre Marinara con su dirección IP, o añade el nombre a `TRUSTED_HOSTS` en `.env`. En Docker, añade el nombre de LAN que uses. El registro del servidor indica el dispositivo y el nombre.
@@ -122,7 +122,7 @@ No borres ninguna carpeta de datos. Marinara guarda los datos activos en una car
 
 Las versiones nuevas de Marinara guardan los registros de cada chat —mensajes, swipes (respuestas alternativas), recuerdos, imágenes— en archivos propios, lo que acelera el guardado de chats largos. Las versiones antiguas no pueden leer esa estructura, así que los chats se ven vacíos. Los datos siguen en el disco.
 
-Marinara bloquea los cambios evidentes a versiones anteriores. El lanzador omite una actualización automática que llevaría a una versión incompatible, y el actualizador de la app muestra un error que apunta aquí.
+Marinara bloquea los cambios evidentes a versiones anteriores. El lanzador omite una actualización automática que instalaría una versión incompatible, y el actualizador de la app muestra un error que apunta aquí.
 
 Si actualizaste y luego volviste a una versión anterior, restaura la copia de seguridad que hiciste antes de la actualización. Consulta [Volver a una versión anterior](UPGRADING.md#downgrading-to-an-older-version), donde también se explican los formatos de almacenamiento.
 
@@ -364,14 +364,14 @@ Estos problemas son de la [app de escritorio](installation/desktop-app.md). Sus 
 | --- | --- |
 | **Marinara Engine could not start** (Marinara Engine no pudo iniciarse), y el puerto ya está en uso | Hay otro Marinara en ejecución. Ciérralo. O fija `PORT` en otro número en el archivo `.env` que nombra el mensaje. |
 | **Marinara Engine cannot copy this data** (Marinara Engine no puede copiar estos datos) | El mensaje indica el motivo. Lo más frecuente es que el Marinara anterior siga en ejecución. Ciérralo y vuelve a intentarlo. |
-| **Marinara Engine cannot find its data folder** (Marinara Engine no encuentra su carpeta de datos) | Conecta la unidad que contiene la carpeta y luego haz clic en **Try again** (Intentar de nuevo). Si moviste la carpeta, haz clic en **Choose where it is now** (Indicar dónde está ahora). |
+| **Marinara Engine cannot find its data folder** (Marinara Engine no encuentra su carpeta de datos) | Conecta la unidad que contiene la carpeta y luego haz clic en **Try again** (Intentar de nuevo). Si moviste la carpeta, haz clic en **Indicar dónde está ahora**. |
 | **Marinara Engine was not updated** (Marinara Engine no se actualizó) | El mensaje indica el motivo. Sigues teniendo la versión de antes, y nada en ella cambió. |
 | **The newest release has no update file for this app** (La versión más reciente no tiene un archivo de actualización para esta app) | La versión todavía no tiene un archivo para tu sistema. Vuelve a intentarlo más tarde. |
 | Tu teléfono no puede abrir Marinara | Al principio, la app solo responde a su propia computadora. Consulta [Permitir que otros dispositivos se conecten](installation/desktop-app.md#let-other-devices-connect). |
 | La ventana está cerrada y no hay ningún icono en la bandeja | Vuelve a iniciar la app. Eso recupera la ventana. |
 | Al usar el botón del micrófono aparece un error | La función Speech-to-text (voz a texto) no funciona en la ventana de la app. Elige **Open in browser** (Abrir en el navegador) en el menú del icono de la bandeja y dicta allí. |
 
-> **Advertencia:** **Use the default folder** (Usar la carpeta predeterminada), en el mensaje sobre la carpeta de datos, inicia la app con lo que haya en esa carpeta, quizá nada. Después, la app olvida la otra carpeta.
+> **Advertencia:** **Use the default folder** (Usar la carpeta predeterminada), en el mensaje sobre la carpeta de datos, abre Marinara con lo que haya en la carpeta predeterminada, que puede estar vacía. Después, la app deja de usar la otra carpeta.
 
 <a id="android-app-problems"></a>
 
@@ -530,7 +530,7 @@ Si la imagen lite se reinicia cada vez que envía una petición de IA en una Ras
 
 ### External Extensions no aparece en Addons
 
-La sección permanece oculta hasta que se abran ambas puertas.
+La sección permanece oculta hasta que actives los dos ajustes siguientes.
 
 1. Fija `ENABLE_EXTERNAL_EXTENSIONS=true` en el `.env` del host.
 2. Espera un momento y luego abre **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro), desplázate por debajo de los controles de borrado de datos y activa **Allow third-party extension imports**.
@@ -539,7 +539,7 @@ Si el interruptor está desactivado, la marca del host sigue siendo falsa o la a
 
 Cuando Marinara se ejecuta en tu teléfono con la [app de Android](installation/android-app.md), el interruptor siempre está desactivado y **External Extensions** muestra un mensaje en lugar de los botones de importación. Para usar extensiones de otras personas, abre **Settings → Advanced → Engine in This App** (Configuración → Avanzado → Engine en esta app), toca **Connect to another device** (Conectar a otro dispositivo) y conéctate a un Marinara en una computadora.
 
-Mientras alguna de las puertas esté cerrada, las extensiones externas registradas no aparecen ni pueden ejecutarse. Volver a abrir las puertas no las vuelve a activar.
+Mientras alguno de los ajustes esté desactivado, las extensiones externas registradas no aparecen ni pueden ejecutarse. Volver a activar los ajustes no vuelve a activar las extensiones.
 
 ### Una extensión de navegador importada aparece pero no funciona
 

@@ -35,9 +35,9 @@ W trybie Roleplay opcja jest domyślnie wyłączona, bo wiadomości w tym trybie
 
 Możesz też wkleić lub upuścić obraz albo plik w polu wiadomości bez otwierania menu.
 
-Marinara przyjmuje obrazy, pliki PDF i zwykłe pliki tekstowe (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Każdy plik może mieć najwyżej 20 MB. Większy plik albo nieobsługiwany typ pliku Marinara odrzuca z krótką informacją.
+Marinara przyjmuje obrazy, pliki PDF i zwykłe pliki tekstowe (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Każdy plik może mieć najwyżej 20 MB. Marinara odrzuca większy plik albo nieobsługiwany typ pliku i wyświetla komunikat.
 
-Jeśli chcesz wysłać nowy obraz, zobacz [Wygeneruj obraz](#generate-a-picture).
+Żeby wygenerować obraz do wysłania, zobacz [Wygeneruj obraz](#generate-a-picture).
 
 Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, który pracuje wyłącznie na tekście, włącz **Image captioning** (opisywanie obrazów) w **Chat Settings → Advanced Parameters** (ustawienia czatu, parametry zaawansowane). Domyślnie ta opcja jest wyłączona. Marinara opisuje wtedy słowami każdy obraz, korzystając z wybranego modelu, i wysyła ten opis zamiast obrazu.
 
@@ -47,19 +47,19 @@ Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, kt�
 
 **Generate a picture** (wygeneruj obraz) w sekcji **Attach** (dołączanie) menu plusa tworzy obraz przez twoje połączenie do obrazów i dołącza go do następnej wiadomości. Możesz też wpisać `/photo`. Tekst po komendzie posłuży za opis.
 
-1. W **What it shows** (co przedstawia) opisz obraz. Model obrazów dostaje opis w podanej postaci, razem z profilem stylu i stylem artystycznym czatu.
-2. Opcjonalnie: w **Who's in it** (kto jest na obrazie) zaznacz postacie, które mają się pojawić, a dla swojej persony wybierz **Me** (ja). Ich wygląd zostanie dodany do opisu.
-3. Opcjonalnie: włącz **Write the prompt for me** (napisz za mnie prompt). Model Prompt Model czatu utworzy prompt obrazu z opisu i wyglądu wybranych osób zamiast przekazywać twoje słowa wprost. Czyta tylko te informacje, bez rozmowy. Ustawienie jest zapamiętywane dla wszystkich czatów. Jeśli czat nie ma modelu Prompt Model lub model zawiedzie, formularz pokaże powód i nic nie narysuje.
-4. Wybierz **Shape** (kształt): **Square** (kwadratowy), **Wide** (poziomy) lub **Tall** (pionowy). Używają odpowiednio rozmiarów **Portraits**, **Backgrounds** i **Illustrations** z sekcji **Settings → Images & Video → Canvases** (ustawienia, obrazy i wideo, obszary robocze), zachowując wybrany kształt.
+1. W **What it shows** (co przedstawia) opisz obraz. Marinara wysyła twój opis bez zmian do modelu obrazów, razem z profilem stylu i stylem artystycznym czatu.
+2. Opcjonalnie: w **Kto jest na zdjęciu** zaznacz postacie, które mają się pojawić, a dla swojej persony wybierz **Me** (ja). Ich wygląd zostanie dodany do opisu.
+3. Opcjonalnie: włącz **Write the prompt for me** (napisz za mnie prompt). Model Prompt Model czatu utworzy prompt obrazu z opisu i wyglądu wybranych osób zamiast przekazywać twoje słowa wprost. Czyta tylko te informacje, bez rozmowy. Marinara zapamiętuje to ustawienie dla wszystkich czatów. Jeśli czat nie ma modelu Prompt Model lub model zawiedzie, formularz pokaże powód i obraz nie zostanie wygenerowany.
+4. Wybierz **Shape** (kształt): **Square** (kwadratowy), **Wide** (poziomy) lub **Tall** (pionowy). Te trzy kształty korzystają odpowiednio z rozmiarów **Portraits**, **Backgrounds** i **Illustrations** z sekcji **Settings → Images & Video → Canvases** (ustawienia, obrazy i wideo, obszary robocze), dostosowanych tak, żeby zachować wybrany kształt.
 5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w **Ustawienia → Obrazy i wideo → Ogólne generowanie** włączysz **Pokazuj polecenia mediów przed wysłaniem**, najpierw zobaczysz prompt i możesz go edytować.
-6. W **How it's sent** (jak zostanie wysłany) wybierz, jak model odczyta obraz. Przy **Sent in the chat** (wysłany na czacie) model odczyta, że to ty go wysyłasz. Przy **Reference for the narrator** (referencja dla narratora) potraktuje go jako referencję od ciebie, poza fabułą. Po każdym otwarciu formularza Conversation wybiera **Sent in the chat**, a Roleplay **Reference for the narrator**. Model odczytuje twój opis obrazu.
+6. W **How it's sent** (jak zostanie wysłany) wybierz, jak model odczyta obraz. Przy **Sent in the chat** (wysłany na czacie) model odczyta, że to ty go wysyłasz. Przy **Reference for the narrator** (referencja dla narratora) potraktuje go jako referencję od ciebie, poza fabułą. Po każdym otwarciu formularza Conversation wybiera **Sent in the chat**, a Roleplay **Reference for the narrator**. Model odczytuje twój opis, żeby dowiedzieć się, co przedstawia obraz.
 7. Wybierz **Attach**. Obraz pojawi się jako znacznik nad polem wpisywania, tak jak załączony plik, i zostanie wysłany z następną wiadomością.
 
-Przed dołączeniem **Edit** otwiera obraz w pełnym podglądzie. Możesz wygenerować go ponownie z innym promptem lub, jeśli połączenie to obsługuje, zamalować obszar w celu edycji. **Attach** użyje obrazu, który zostawisz w podglądzie. **Change description** (zmień opis) wraca do pierwszego kroku.
+Przed dołączeniem **Edit** otwiera obraz w pełnym podglądzie. Możesz wygenerować go ponownie z innym promptem lub, jeśli połączenie to obsługuje, zamalować obszar w celu edycji. **Dołącz** użyje obrazu widocznego w chwili zamknięcia podglądu. **Change description** (zmień opis) wraca do pierwszego kroku.
 
-Po zamknięciu formularza wszystkie niedołączone obrazy są usuwane, także po zmianie czatu lub odświeżeniu strony. Dzięki temu próby nie zapełniają galerii czatu. Dołączony obraz pozostaje w galerii.
+Po zamknięciu formularza wszystkie niedołączone obrazy są usuwane, także po zmianie czatu lub odświeżeniu strony. Dzięki temu odrzucone próby nie zapełniają galerii czatu. Dołączony obraz pozostaje w galerii.
 
-W modelu obrazów NovelAI prompt zawiera osobny opis każdej wybranej osoby, która ma tagi obrazów. Jeśli włączysz **Write the prompt for me**, Prompt Model napisze także te opisy. Widać je na podglądzie promptu, a zatwierdzenie wysyła je razem z promptem.
+W modelu obrazów NovelAI prompt zawiera osobny opis każdej wybranej osoby, która ma tagi obrazów. Jeśli włączysz **Write the prompt for me**, Prompt Model napisze także te opisy. Widać je na podglądzie promptu, a Marinara wysyła je razem z zatwierdzonym promptem.
 
 O tym, czy awatary osób trafią do modelu obrazów jako obrazy referencyjne, decyduje ustawienie czatu: w Conversation ustawienie selfie, w Roleplay ustawienie Illustratora, a w Game ustawienie tego trybu. Jeśli zostały wysłane, pod obrazem pojawia się o tym informacja.
 
@@ -81,22 +81,22 @@ Oprócz **Attach files or photos** i **Generate a picture** menu plusa pokazuje 
 | **Chat** (czat) | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **Text a character**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
 - **Games**, **Random event**, **Peek prompt** i **Help** działają od razu, tak jak po wpisaniu `/games`, `/random`, `/prompt` lub `/help`. Tekst wpisany w polu zostaje na miejscu. **Peek prompt** otwiera [podgląd promptu](peek-prompt.md).
-- Pozostałe wiersze komend otwierają formularz w oknie na komputerze lub na arkuszu wysuwanym od dołu ekranu na telefonie. Formularz pyta o szczegóły i w **Same as typing** (odpowiednik wpisania) pokazuje komendę, którą uruchomi. Główny przycisk uruchamia ją tak, jak po ręcznym wpisaniu. Tekst wpisany w polu zostaje.
+- Pozostałe wiersze komend otwierają formularz w oknie na komputerze lub na panelu wysuwanym od dołu ekranu na telefonie. Formularz pyta o szczegóły i w **Same as typing** (odpowiednik wpisania) pokazuje komendę, którą uruchomi. Główny przycisk uruchamia ją tak, jak po ręcznym wpisaniu. Tekst wpisany w polu zostaje.
   - **Video message** (wiadomość wideo) pyta, kogo pokazać. W **Selfie** wybierz dowolną liczbę postaci z czatu i **Me** dla swojej persony. Pierwsza wybrana osoba wysyła selfie, a na obrazie widać pozostałe osoby. Formularz pyta też, co ma przedstawiać obraz.
   - **Guide the reply** (pokieruj odpowiedzią) pyta, kto odpowiada, lub pozwala wybrać **Anyone** (dowolna osoba). Pyta też, w którą stronę ma pójść fabuła.
   - **Status** pyta o stan, a w czacie z wieloma postaciami również o postać.
   - **Roll dice** (rzuć kośćmi) zaczyna od `1d20` i udostępnia przyciski od d4 do d100. Możesz wpisać dowolne kości, na przykład `2d6+3`.
   - **Remind me** (przypomnij mi) pyta, po jakim czasie przypomnieć (w godzinach i minutach albo przyciskiem takim jak **15 min**) oraz czego ma dotyczyć przypomnienie.
-  - **Impersonate** w Roleplay jest podmenu. Zobacz [Podmenu](#submenus-and-more). **Write it as a draft** (napisz szkic) umieszcza odpowiedź w polu wiadomości, aby można ją było najpierw zmienić. **Post it** (opublikuj) pisze odpowiedź i od razu ją wysyła. W obu przypadkach możesz podać opcjonalną wskazówkę. **Impersonate prompt** (prompt Impersonate) pokazuje instrukcję używaną w tym czacie. Możesz ją zmienić lub przywrócić przez **Reset to default** (przywróć ustawienie domyślne). Zobacz [Kierowane generowanie i Impersonate](guided-and-impersonate.md).
+  - **Impersonate** w Roleplay jest podmenu. Zobacz [Podmenu](#submenus-and-more). **Write it as a draft** (napisz szkic) umieszcza odpowiedź w polu wiadomości, aby można ją było najpierw zmienić. **Wyślij** pisze odpowiedź i od razu ją wysyła. W obu przypadkach możesz podać opcjonalną wskazówkę. **Impersonate prompt** (prompt Impersonate) pokazuje instrukcję używaną w tym czacie. Możesz ją zmienić lub przywrócić przez **Reset to default** (przywróć ustawienie domyślne). Zobacz [Kierowane generowanie i Impersonate](guided-and-impersonate.md).
   - **Speak as** (mów jako) w Roleplay pyta, kto mówi, i prosi o wiadomość. Pliki załączone w polu wiadomości trafiają razem z wiadomością tej postaci, tak jak przy `/as`. Zostaw wiadomość pustą i nic nie załączaj, aby ta postać napisała własną odpowiedź.
   - **Text a character** (napisz do postaci) w Roleplay pyta, do kogo piszesz, o treść wiadomości i, przy połączonym czacie Conversation, czy ma trafić do połączonego czatu, czy do czatu prywatnego. Zobacz [Pisanie do postaci z fabuły](connected-chats.md#text-a-character-from-the-story).
   - **New scene** (nowa scena) pyta, co się dzieje. Bez opisu scena kontynuuje dotychczasową rozmowę. Funkcja tworzy scenę Roleplay jako odgałęzienie czatu, tak jak `/scene`.
-  - **HTML panel** (panel HTML) w Roleplay pyta, co ma pokazać panel, i daje cztery punkty wyjścia: **Map** (mapa), **Letter** (list), **Notice board** (tablica ogłoszeń) i **Character sheet** (karta postaci). Panel jest rysowany bez skryptów i pokazuje statyczny obraz.
+  - **HTML panel** (panel HTML) w Roleplay pyta, co ma pokazać panel, i daje cztery punkty wyjścia: **Map** (mapa), **Letter** (list), **Notice board** (tablica ogłoszeń) i **Character sheet** (karta postaci). Panel jest wyświetlany jako statyczny obraz bez skryptów, więc nie jest interaktywny.
   - **Messages** (wiadomości) to podmenu z **Hide messages** (ukryj wiadomości), **Unhide messages** (odkryj wiadomości) i **Go to message** (przejdź do wiadomości). Pierwsze dwie komendy proszą o numer jednej wiadomości lub pierwszej i ostatniej w zakresie. Liczenie zaczyna się od pierwszej wiadomości w czacie. W Roleplay **Hide messages** może je ukryć tylko przed jedną postacią. **Go to message** prosi o jeden numer i przewija czat do tej wiadomości.
   - W **Illustrate** (zilustruj) podaj, co ma przedstawiać obraz, i opcjonalnie zakres wiadomości, na przykład od 4 do 9. Wybierz dowolną liczbę osób spośród postaci z czatu i **Me** albo pozostaw wybór scenie. Zostaw zakres pusty, aby użyć najnowszych wiadomości.
-  - Zanim formularz coś uruchomi, pokaże obok pola, czego brakuje, na przykład tekstu przypomnienia.
+  - Jeśli czegoś brakuje, na przykład tekstu przypomnienia, formularz informuje o tym obok pola i nie uruchamia komendy.
   - Po zamknięciu formularza dane pozostają w tym czacie do chwili uruchomienia komendy.
-  - Gdy odpowiedź wciąż napływa, przycisk formularza czeka na jej zakończenie.
+  - Gdy odpowiedź jest jeszcze generowana, przycisku formularza nie można użyć, dopóki odpowiedź się nie zakończy.
   - Jeśli dwie postacie mają to samo imię, nie można wybrać żadnej z nich, bo komenda nie potrafi ich odróżnić. To samo dotyczy imienia, które komenda odczyta jako inną osobę, na przykład Me w **Selfie**. **Illustrate** zapisuje osoby w formie listy. Nie można tam wybrać imienia z przecinkiem lub cudzysłowem, ani **Me**, jeśli postać ma imię twojej persony. W **Selfie** postać z przecinkiem lub cudzysłowem w imieniu może wysłać selfie, ale nie może znaleźć się na liście pozostałych osób. Formularz wyjaśnia to i prosi, by wybrać tę postać jako pierwszą. **Illustrate** odrzuca też imiona dłuższe niż 100 znaków.
 - **Link with @** (połącz przez @) wpisuje `@` i otwiera listę postaci w czacie, tak samo jak ręczne wpisanie `@`.
 

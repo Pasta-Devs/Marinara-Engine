@@ -33,7 +33,7 @@ Um servidor local ou auto-hospedado pode responder com o modelo que está carreg
 - Use **Padrão** como qualquer outro modelo: atribua a ele uma tarefa como **Principal** na aba **Jobs** (tarefas), ou escolha-o em **Modelo para este chat**.
 - Clique em **Padrão** no painel para definir configurações próprias para ele, como os parâmetros e o preset de prompt, do mesmo modo que faria com um modelo com nome.
 
-**Padrão** aparece para um servidor no seu computador ou na sua rede e para o Grok CLI, que tem um padrão próprio (veja [CLIs de assinatura](subscription-clis.md)). Um serviço de API hospedado precisa de um nome de modelo.
+**Padrão** está disponível para um servidor no seu computador ou na sua rede e para o Grok CLI, que tem um padrão próprio (veja [CLIs de assinatura](subscription-clis.md)). Um serviço de API hospedado precisa de um nome de modelo.
 
 ## Endereços dos servidores locais mais comuns
 
@@ -84,7 +84,7 @@ No Android, essa configuração já vem ativada quando você não a define.
 
 ## Usar o modelo para decisões
 
-O mesmo modelo pode responder às perguntas de decisão, como as verificações de ativação de agentes, sem carregar uma segunda cópia. Clique em **⋯** no modelo, no painel, e escolha **Use for…** → **Decision**. Essa opção aparece para um modelo OpenAI-compatible que tem um nome de modelo. Veja [Modelos de decisão](decision-models.md#on-a-server-you-already-run).
+O mesmo modelo pode responder às perguntas de decisão, como as verificações de ativação de agentes, sem carregar uma segunda cópia. Clique em **⋯** no modelo, no painel, e escolha **Use for…** → **Decision**. A opção **Decision** aparece para um modelo OpenAI-compatible que tem um nome de modelo. Veja [Modelos de decisão](decision-models.md#on-a-server-you-already-run).
 
 <a id="requests-go-in-task-order"></a>
 
@@ -92,11 +92,11 @@ O mesmo modelo pode responder às perguntas de decisão, como as verificações 
 
 Uma conexão Custom com um servidor no seu próprio computador ou na rede de casa recebe duas requisições por vez do Marinara, na ordem das tarefas: agentes que rodam antes da resposta, depois a resposta, depois agentes que rodam em paralelo ou após ela e, por fim, todo o resto. Uma das duas vagas fica reservada para a resposta, para que um tracker ou um auxiliar de memória nunca faça a resposta esperar atrás dele.
 
-Se o seu servidor roda um número diferente de requisições ao mesmo tempo (por exemplo, `OLLAMA_NUM_PARALLEL` no Ollama, ou a configuração de paralelismo no LM Studio ou KoboldCpp), abra **Edit account** (editar conta) → **More options** (mais opções) e defina **Parallel requests** (requisições em paralelo) com o mesmo número. Com duas ou mais, os trackers e as tarefas em segundo plano deixam uma vaga livre para a resposta. Com 1, tudo roda estritamente uma requisição por vez, então uma resposta pode esperar até que um tracker em execução termine.
+Se o seu servidor roda um número diferente de requisições ao mesmo tempo (por exemplo, `OLLAMA_NUM_PARALLEL` no Ollama, ou a configuração de paralelismo no LM Studio ou KoboldCpp), abra **Edit account** (editar conta) → **More options** (mais opções) e defina **Parallel requests** (requisições paralelas) com o mesmo número. Com duas ou mais, os trackers e as tarefas em segundo plano deixam uma vaga livre para a resposta. Com 1, Marinara envia uma requisição por vez, então uma resposta pode esperar até que um tracker em execução termine.
 
 ## O botão Treat as local/custom endpoint
 
-Em **Edit model**, um botão liga/desliga chamado **Treat as local/custom endpoint** (tratar como endpoint local ou personalizado) fica em **Local / custom endpoint**. Ele vem desativado por padrão. Ele só aparece em modelos antigos que não estão ligados a uma conta. Os modelos que você adiciona agora nunca o mostram.
+Em **Edit model**, um botão liga/desliga chamado **Treat as local/custom endpoint** (tratar como endpoint local ou personalizado) fica em **Local / custom endpoint**. Ele vem desativado por padrão. Esse botão só aparece em modelos antigos que não estão ligados a uma conta. Os modelos que você adiciona agora nunca o mostram.
 
 Ative para um proxy ou um servidor auto-hospedado que não é um serviço conhecido. Ele faz Marinara sempre tentar as chamadas de ferramenta e permite que a Professor Mari use um método de ferramenta reserva (um protocolo de ferramentas em JSON) em vez de depender só das chamadas de ferramenta nativas. Ative se a Professor Mari parar depois de usar uma ferramenta, ou se o seu servidor diz ser compatível com a OpenAI mas não lida bem com chamadas de ferramenta. Se o seu modelo funciona sem ele, deixe desativado.
 

@@ -94,7 +94,7 @@ GPT Image 2.6 还能生成一小段循环播放的 GIF。只有在某个功能�
 | 发送的图片 | 无。GIF 只根据提示词绘制 |
 | 透明背景 | 不支持 |
 
-OpenAI 允许更多帧，但没有公布一个 GIF 最多可以有多少像素，所以 Marinara 把 GIF 控制在最多 12 帧，每帧尺寸也较小。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT** 和其他服务都不能生成 GIF。Marinara 会在发出任何内容之前就拒绝这些请求，所以你不用付任何费用。**OpenAI-compatible** 账号则按 OpenAI 的方式尝试。
+OpenAI 允许更多帧，但没有公布一个 GIF 最多可以有多少像素，所以 Marinara 把 GIF 控制在最多 12 帧，每帧尺寸也较小。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT** 和其他服务都不能生成 GIF。Marinara 会在发出任何内容之前就拒绝这些请求，所以你不用付任何费用。Marinara 会用向 OpenAI 发送 GIF 请求的相同方式，向 **OpenAI-compatible** 账号发送这类请求。
 
 生成失败的 GIF 绝不会换成静态图。如果服务返回的是静态图，这次请求就失败。只有当 **Images** 这项工作的 **If it fails**(失败时) 模型能生成 GIF 时，才会转而尝试它。
 
@@ -195,7 +195,7 @@ SwarmUI 可以把 ComfyUI 任务分配到自己的队列中处理。没有账号
 
 服务为 **SD Web UI (AUTOMATIC1111 / Forge)**、**ComfyUI**、**NovelAI**、**Draw Things**、**Arli AI**、**SwarmUI** 或 **RunPod Serverless (ComfyUI)** 时，图像模型上会出现 **Local image defaults** 面板。Draw Things 和 Arli AI 显示的是 SD Web UI 的字段，SwarmUI 和 RunPod 显示的是 ComfyUI 的字段。这些设置只在这个模型生成图像时生效。**Reset**(重置) 会恢复内置值。
 
-每个服务都有 **Seed**(种子) 字段。填 -1 表示每张图都随机，填其他数字则每次都复用同一个种子。其余字段因服务而异。
+每个服务都有 **Seed**(种子) 字段。填 -1 表示每张图都使用随机种子，填其他数字则每次都用这个数字作为种子。其余字段因服务而异。
 
 | 服务 | 字段 | 默认值 |
 | --- | --- | --- |
@@ -254,11 +254,11 @@ NovelAI 还有 **Background dataset for backgrounds**(背景图使用背景数�
 | Venice.ai、Z.AI | 文生图不支持 |
 | Together AI、Pollinations、Stable Horde、fal.ai | 不支持 |
 
-NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-diffusion-4-5-full` 或 `nai-diffusion-5-full`。在更早的模型上，Marinara 会在不使用参考图的情况下生成图像，并在服务器上记录一条警告。V5 没有风格保真度，因此会忽略 **Style fidelity (V4.5 only)**。每次生成图片都会按 NovelAI 自己的价格计算每张参考图的费用，即每张 5 Anlas。
+NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-diffusion-4-5-full` 或 `nai-diffusion-5-full`。在更早的模型上，Marinara 会在不使用参考图的情况下生成图像，并在服务器上记录一条警告。V5 没有风格保真度，因此会忽略 **Style fidelity (V4.5 only)**。每次生成图片时，NovelAI 都会对每张参考图收取 5 Anlas。
 
-想限制这项开销，在连接的 NovelAI 设置里设置 **Reference pictures per image**(每张生成图片的参考图数)。留空表示不限。风格参考图也计入其中。聊天图片（Illustrator、自拍、Regenerate）的参考图超过上限时，Marinara 会先丢弃世界书图片，再丢弃 Maps 地点图片，然后丢弃服装图片，尽可能保留角色自己的图片。发送到该连接的其他功能，例如 Game mode 和智能体包，会保留最前面的图片。上限为 0 时不发送任何参考图。
+想限制这项开销，在连接的 NovelAI 设置里设置 **Reference pictures per image**(每张生成图片的参考图数)。留空表示不限。风格参考图也计入其中。聊天图片（Illustrator、自拍、Regenerate）的参考图超过上限时，Marinara 会先丢弃世界书图片，再丢弃 Maps 地点图片，然后丢弃服装图片，尽可能保留角色自己的图片。使用该连接的其他功能，例如 Game mode 和智能体包，会保留列表最前面的图片，丢弃其余图片。上限为 0 时不发送任何参考图。
 
-在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character Sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，让提示词里的衣着优先。穿着服装的图片则会开启它，让服装保持不变。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片保持原有设置。
+在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character Sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，使用提示词里描述的衣服。发送当前穿着的服装图片时，Marinara 则会开启 **Prefer same outfit**，让角色保持穿着这套服装。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片保持原有设置。
 
 **Character references without their art style**(仅参考角色，不参考画风) 会把这些图片作为 NovelAI 的 Character 参考图发送，代替 Character & Style，让图片提供角色身份和穿着，由提示词的风格标签决定画风。它也适用于在角色衣橱里生成服装时发送的头像图片，以及 Otome Hearth 等智能体包绘制的角色。它默认关闭，仅对 V5 生效。
 

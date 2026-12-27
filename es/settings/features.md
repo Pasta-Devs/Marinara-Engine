@@ -37,7 +37,7 @@ Desactivado: se vuelve a sortear el ganador en cada generación.
 
 Clave: `providerRetry`. Variable de entorno: `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
-Activado: se reintenta una conexión rechazada o inaccesible, o un error de puerta de enlace 502/503, como máximo dos veces con una espera breve de variación aleatoria, y solo antes de recibir texto. Nunca se reintenta un 504 ni una conexión interrumpida. Si la conexión tiene fallback, se prueba inmediatamente ese fallback en su lugar.
+Activado: se reintenta una conexión rechazada o inaccesible, o un error de puerta de enlace 502/503, como máximo dos veces tras una breve espera aleatoria, y solo antes de recibir texto. Nunca se reintenta un 504 ni una conexión interrumpida. Si la conexión tiene fallback, Marinara no reintenta la conexión y usa el fallback de inmediato.
 
 Desactivado: solo se reintentan los límites de frecuencia.
 
@@ -45,7 +45,7 @@ Desactivado: solo se reintentan los límites de frecuencia.
 
 Clave: `usageAndActivationStats`. Sin variable de entorno.
 
-Activado: después de que una respuesta se guarda correctamente, Marinara registra qué entradas del lorebook se activaron, para que puedas ordenar y filtrar las entradas por uso en el editor del lorebook. Las continuaciones de una respuesta no añaden registros de activación.
+Activado: después de que una respuesta se guarda correctamente, Marinara registra qué entradas del lorebook se activaron, para que puedas ordenar y filtrar las entradas por uso en el editor del lorebook. El texto añadido con **Continuar** no añade registros de activación.
 
 Desactivado: no se registra nada, y el editor del lorebook oculta sus estadísticas de activación.
 
@@ -69,7 +69,7 @@ Activado: un lorebook nuevo empieza con **Vectores** activado, para que sus entr
 
 Desactivado: un lorebook nuevo empieza con **Vectores** desactivado. Las palabras clave siguen funcionando, y puedes activar **Vectores** en el lorebook más adelante.
 
-Solo decide el valor inicial de los lorebooks creados sin uno: **Crear lorebook**, que muestra el interruptor para que puedas cambiarlo para ese libro, las importaciones cuyo archivo no tiene un ajuste propio y los libros creados por Game Mode o Lorebook Keeper. Los lorebooks existentes conservan su propio ajuste. Los lorebooks que crea Professor Mari ya empiezan con **Vectores** activado.
+Este interruptor solo establece el valor inicial de los lorebooks creados sin un valor propio de **Vectores**: **Crear lorebook**, que muestra el interruptor para que puedas cambiarlo para ese libro, las importaciones cuyo archivo no tiene un ajuste propio y los libros creados por Game Mode o Lorebook Keeper. Los lorebooks existentes conservan su propio ajuste. Los lorebooks que crea Professor Mari ya empiezan con **Vectores** activado.
 
 ### Aleatorio ponderado
 
@@ -81,7 +81,7 @@ Desactivado: todos los modelos del grupo tienen la misma probabilidad. Los pesos
 
 ## Prioridad
 
-1. **Variable de entorno.** Cuando está definida, prevalece sobre el interruptor guardado tanto para activarlo como para desactivarlo. Settings muestra el interruptor bloqueado con el nombre de la variable. Un valor vacío cuenta como no definido.
+1. **Variable de entorno.** Cuando la variable del interruptor está definida, tiene prioridad sobre el interruptor guardado, tanto si activa la función como si la desactiva. Settings muestra el interruptor bloqueado con el nombre de la variable. Un valor vacío cuenta como no definido.
 2. **Interruptor guardado.** El valor guardado en **Settings → Advanced → Features**.
 3. **Valor predeterminado.** Desactivado.
 

@@ -30,7 +30,7 @@
 
 如果没有成功：只能选已经创建好的用户角色。先创建一个，或者使用选择器里的 **Create your persona**(创建你的用户角色)（见 [Player Setup](interactive-onboarding.md)）。
 
-在 Game Mode 里，这一区域会用游戏里队伍的说法来表述，但标签仍然是 **Persona**。
+在 Game Mode 里，这一区域描述游戏中的队伍，但标签仍然是 **Persona**。
 
 <a id="color-your-name-in-messages"></a>
 

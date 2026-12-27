@@ -72,21 +72,21 @@ Eine Experience kann eigene Gefährten mitbringen: Leute aus ihrer Welt, die sic
 
 ## Das Inventar
 
-Klick über dem Erzähltext auf die Schaltfläche **Inventory**. Ein Raster aus Quadraten öffnet sich. Jedes Quadrat ist ein Stapel: ein Gegenstand und wie viele davon es gibt. Klick auf einen Stapel, um ihn auszuwählen.
+Klick über dem Erzähltext auf die Schaltfläche **Inventar**. Ein Raster aus Quadraten öffnet sich. Jedes Quadrat ist ein Stapel, der einen Gegenstand und seine Anzahl zeigt. Klick auf einen Stapel, um ihn auszuwählen.
 
 Jeder in der Party hat eine eigene Tasche. Das Inventar öffnet sich auf **All** (alle). Dort siehst du alle Taschen zusammen, mit dem Namen des Trägers auf jedem Stapel. Klick auf den Tab eines Partymitglieds, um nur seine Tasche zu sehen. Solange niemand sonst etwas trägt, gibt es keine Tabs.
 
 - **Menge ändern.** Mit **-** und **+** nimmst du einen weg oder fügst einen hinzu. Oder tipp eine Zahl zwischen die beiden und drück <kbd>Enter</kbd>.
   - Eine Zahl setzt die Anzahl: `300`.
   - Ein Vorzeichen fügt so viele hinzu oder nimmt so viele weg: `+100`, `-50`.
-  - 0 entfernt den Stapel; bei mehr als einem Stück wirst du vorher gefragt.
-- **Stapel teilen.** Klick auf **Split** (teilen), gib ein, wie viele in den neuen Stapel sollen, und klick noch einmal auf **Split**.
+  - 0 entfernt den Stapel. Enthält er mehr als einen Gegenstand, bittet Marinara vorher um Bestätigung.
+- **Stapel teilen.** Klick auf **Teilen**, gib ein, wie viele in den neuen Stapel sollen, und klick noch einmal auf **Teilen**.
 - **Geben.** Klick auf **Give** (geben), wähl, wer es bekommt und wie viele, und klick noch einmal auf **Give**. Oder zieh einen ganzen Stapel auf den Tab dieser Person.
 - **Hinzufügen.** Gib den Namen des Gegenstands ein und klick auf **Add**. Er landet in der Tasche des geöffneten Tabs, von **All** aus in deiner eigenen Tasche. Fügst du einen Gegenstand hinzu, den die Tasche schon hat, kommt einer zu seinem ersten Stapel dazu.
 - **Zusammenlegen.** Zieh einen Stapel auf einen anderen Stapel desselben Gegenstands. Der zusammengelegte Stapel bleibt bei dem, der den Stapel getragen hat, auf den du ihn gezogen hast.
 - **Tauschen.** Zieh einen Stapel auf einen anderen Gegenstand, um die beiden zu tauschen.
 - **Benutzen.** Klick auf **Use** (benutzen), um dem GM zu sagen, dass du den Gegenstand benutzt.
-- **Spitzname.** Gib einen neuen Namen ein und klick auf **Save** (Speichern). Der Gegenstand behält seinen eigenen Namen, der daneben steht, und ein Spitzname legt nie Stapel zusammen. Tipp den eigenen Namen wieder ein, um den Spitznamen zu entfernen.
+- **Spitzname.** Gib einen neuen Namen ein und klick auf **Speichern**. Der ursprüngliche Name des Gegenstands steht weiterhin neben dem Spitznamen. Spitznamen führen nicht dazu, dass Stapel zusammengelegt werden. Gib den ursprünglichen Namen wieder ein, um den Spitznamen zu entfernen.
 
 ### So ändert der GM dein Inventar
 
@@ -94,9 +94,9 @@ Der GM fügt im Lauf der Geschichte Gegenstände hinzu, entfernt sie und übergi
 
 - Nimmt er einen Gegenstand, ohne zu sagen, von wem, kommt er zuerst aus deiner Tasche, dann aus der Party.
 - Eine Änderung, die nicht möglich ist, etwa etwas wegzunehmen, das niemand hat, wird abgelehnt, und der GM erfährt es.
-- Änderungen werden vorgenommen, wenn die Antwort gespeichert wird. Generierst du eine Antwort neu, setzen ihre Änderungen wieder dort an, wo dieser Zug begonnen hat. Ein Swipe zurück zeigt, was diese Version hinterlassen hat. Eine Verzweigung behält das Inventar jeder Version.
+- Änderungen werden vorgenommen, wenn die Antwort gespeichert wird. Generierst du eine Antwort neu, setzen ihre Änderungen wieder dort an, wo dieser Zug begonnen hat. Ein Swipe zurück zeigt das Inventar in dem Zustand, den diese Version der Antwort hinterlassen hat. Eine Verzweigung behält das Inventar jeder Version.
 - Änderst du selbst etwas, setzt eine neue Antwort ihre Änderungen obendrauf, und nichts, was du getan hast, wird rückgängig gemacht.
-- Ein Kampf nutzt Gegenstände über die Aktion **Items** (Gegenstände) und zählt alle Stapel eines Gegenstands zusammen.
+- Im Kampf benutzt du Gegenstände über die Aktion **Gegenstände**; dabei werden alle Stapel desselben Gegenstands zusammengezählt.
 - Jede Tasche, jede Teilung und jeder Spitzname wird in die nächste Sitzung übernommen.
 
 ## Das Adventure Journal
@@ -159,7 +159,7 @@ Ist die Sprachausgabe eingeschaltet, zeigt jede NPC-Zeile **Voice:** (Stimme) un
 
 Um zurückzukehren, wähl **Use automatic voice** (automatische Stimme verwenden).
 
-Eine gewählte Stimme gehört zu dem Voice-Modell, auf dem du sie gewählt hast. Wählst du für die Aufgabe **Voice** ein anderes Modell, spricht der NPC mit der automatischen Stimme, und die Zeile zeigt **The picked voice belongs to another voice model, so the automatic voice plays.** Wähl erneut eine Stimme oder kehr zum vorherigen Modell zurück.
+Eine gewählte Stimme funktioniert nur mit dem Voice-Modell, auf dem du sie gewählt hast. Wählst du für die Aufgabe **Stimme** ein anderes Modell, spricht der NPC mit der automatischen Stimme, und die Zeile zeigt **Die gewählte Stimme gehört zu einem anderen Voice-Modell, daher wird die automatische Stimme verwendet.** Wähl erneut eine Stimme oder kehr zum vorherigen Modell zurück.
 
 ## Game-Master-Modi
 
@@ -182,21 +182,21 @@ Mit **Use global narrator** (globalen Erzähler verwenden) gelten wieder deine E
 
 ## Referenz: Inventar mit Regelsatz
 
-Siehe [Mit einem Regelsatz spielen](rulesets. md).
+Diese Abschnitte gelten nur für Spiele, die einen Regelsatz verwenden. Siehe [Mit einem Regelsatz spielen](rulesets.md).
 
 ### Gegenstände aus dem Regelsatz
 
 Diese Bedienelemente erscheinen nur, wenn das Spiel mit einem Regelsatz läuft, der Gegenstände hat.
 
-- **From the ruleset** (aus dem Regelsatz) öffnet eine Auswahl der Gegenstände des Regelsatzes, mit seiner Suche und seinen Filtern. Hak Gegenstände an und klick auf **Add**: Je einer davon landet dort, wo **Add** einen Gegenstand ablegt. Ein eingetippter Name, der zu einem Gegenstand des Regelsatzes gehört, fügt diesen Gegenstand hinzu. Manche Regelsätze lassen nur ihre eigenen Gegenstände zu; dann gibt es keinen Namen zum Eintippen.
+- **Aus dem Regelsatz** öffnet eine Auswahl der Gegenstände des Regelsatzes, mit seiner Suche und seinen Filtern. Hak Gegenstände an und klick auf **Hinzufügen**: Je einer davon landet dort, wo **Hinzufügen** einen Gegenstand ablegt. Ein eingetippter Name, der zu einem Gegenstand des Regelsatzes gehört, fügt diesen Gegenstand hinzu. Manche Regelsätze lassen nur ihre eigenen Gegenstände zu; dann gibt es keinen Namen zum Eintippen.
 - **Starting gear** (Startausrüstung) öffnet die Ausrüstung, die der Regelsatz für den Start anbietet. Wähl unter **For** (für), für wen sie ist, triff die Entscheidungen, die das Ausrüstungspaket verlangt, und klick auf **Take** (nehmen). Ausrüstung, die zum Bogen des Charakters passt, steht zuerst. Das Nehmen ist freiwillig. Ist alles genommen, heißt die Schaltfläche **Starting gear (taken)**.
 - Klickst du bei einem Gegenstand des Regelsatzes, der sagt, was er bewirkt, etwa einem Heilumschlag, auf **Use**, wendet Marinara ihn zuerst an:
-  - Marinara würfelt, was der Gegenstand zurückgibt, und trägt das auf dem Bogen des Trägers ein.
+  - Marinara würfelt, wie viel der Gegenstand wiederherstellt, und trägt das Ergebnis auf dem Bogen des Trägers ein.
   - Es nimmt einen vom Stapel oder verbraucht eine Ladung und sagt dem GM, was passiert ist.
   - Was der Gegenstand bei jemand anderem bewirkt, bleibt dem GM überlassen.
   - Ein Gegenstand, von dem nichts übrig ist, wird abgelehnt, und ein Gegenstand, der getragen werden muss, wirkt nur, solange er getragen wird.
-  - Manche Gegenstände verlangen zuerst eine Probe, etwa eine Schriftrolle über deiner Lesestufe. Marinara würfelt sie, und misslingt sie, ist der Gegenstand umsonst verbraucht.
-- Wählst du einen Gegenstand des Regelsatzes aus, siehst du Art, Seltenheit, Tags, Werte und Beschreibung. Ein Stapel fasst nur so viele, wie der Regelsatz sagt; weitere Stücke beginnen einen neuen Stapel.
+  - Manche Gegenstände verlangen zuerst eine Probe, etwa eine Schriftrolle über deiner Lesestufe. Marinara würfelt die Probe. Misslingt sie, wird der Gegenstand ohne Wirkung verbraucht.
+- Wählst du einen Gegenstand des Regelsatzes aus, siehst du Art, Seltenheit, Tags, Werte und Beschreibung. Ein Stapel fasst nur so viele Gegenstände, wie der Regelsatz erlaubt; weitere Gegenstände kommen in einen neuen Stapel.
 - Der GM kann einen Gegenstand in den Worten des Regelsatzes erfinden, etwa eine benannte Klinge. Er funktioniert wie ein Gegenstand des Regelsatzes, und seine Details sagen, dass er erfunden wurde und was Marinara angepasst hat, damit er zum Regelsatz passt, etwa einen Bonus, der auf das begrenzt ist, was seine Seltenheit erlaubt.
 - Manche Regelsätze schalten die eigenen Gegenstände von Game Mode ab. Der GM gibt dann nur die Gegenstände des Regelsatzes und die, die er erfindet, und du kannst weiterhin eigene Gegenstände eintippen, außer der Regelsatz lässt nur seine eigenen zu.
 
@@ -206,25 +206,25 @@ Ein Regelsatz kann festlegen, wie seine Gegenstände getragen und mitgeführt we
 
 - **Angelegt.** Ein Gegenstand, der Trageplätze belegt, etwa eine Rüstung am Körper oder ein Bogen in beiden Händen, hat eine Schaltfläche **Equipped** (angelegt). Sein Träger kann ihn anlegen, solange diese Trageplätze frei sind. Der Tab der Tasche zeigt die belegten Trageplätze, etwa **Hands 2/2**. Legst du einen Gegenstand aus einem größeren Stapel an, kommt er in einen eigenen Stapel, der als getragen markiert ist.
 - **Binden.** Ein Gegenstand, der gebunden sein muss, um zu wirken (eingestimmt, investiert), hat eine Schaltfläche, die nach dem Wort des Regelsatzes benannt ist, etwa **Bound** (gebunden). Ein Charakter kann nur so viele binden, wie sein Bogen erlaubt, angezeigt als **Bound 1/3**. Ein verfluchter Gegenstand lässt sich, sobald er gebunden ist, weder lösen noch ablegen, weggeben oder wegwerfen. Nur die Geschichte kann den Fluch über den GM beenden.
-- **Mitführen.** Legt der Regelsatz Gewichte und Tragfähigkeit fest, zeigt jede Tasche ihre Last, etwa **Load 5/6, at most 12**, und **Encumbered** (belastet), sobald sie überschreitet, was ihr Träger mühelos trägt. Ein Gegenstand, der von **All** aus hinzugefügt wird, geht an jemanden, der ihn tragen kann, ohne belastet zu werden: zuerst an dich, dann der Reihe nach an die Party. Kann das niemand, wird er nach dem verbleibenden Platz jedes Einzelnen verteilt, und niemand bekommt mehr, als er überhaupt tragen kann. Was niemand tragen kann, bleibt zurück, und du wirst informiert. **Give** oder das Ziehen eines Stapels auf eine Tasche, deren Grenze dadurch überschritten würde, wird abgelehnt.
+- **Mitführen.** Legt der Regelsatz Gewichte und Tragfähigkeit fest, zeigt jede Tasche ihre Last, etwa **Load 5/6, at most 12**, und **Belastet**, sobald sie überschreitet, was ihr Träger mühelos trägt. Ein Gegenstand, der von **Alle** aus hinzugefügt wird, geht an jemanden, der ihn tragen kann, ohne belastet zu werden. Zuerst wirst du geprüft, dann die anderen Party-Mitglieder der Reihe nach. Kann das niemand, werden die Gegenstände nach der verbleibenden Tragfähigkeit jedes Mitglieds verteilt. Niemand erhält mehr als seine maximale Traglast. Gegenstände, die niemand tragen kann, bleiben zurück, und Marinara informiert dich. **Geben** oder das Ziehen eines Stapels auf eine Tasche, deren Grenze dadurch überschritten würde, wird abgelehnt.
 
 Gibst du einen getragenen oder gebundenen Gegenstand jemand anderem, wird er abgelegt und die Bindung gelöst. In einem Regelsatz mit diesen Regeln legt auch der GM Gegenstände an und ab, bindet sie und löst Bindungen und sieht die Last, die Trageplätze und die gebundenen Gegenstände jedes Charakters.
 
 ### Geld und Märkte
 
-Ein Regelsatz kann eigenes Geld haben: Münzfamilien, etwa Pennys, Schillinge und Kronen, in denen jede größere Münze eine bestimmte Zahl der kleinsten wert ist. Münzen sind Stapel wie jeder Gegenstand. Sie wiegen, was der Regelsatz sagt, zählen zur Last ihres Trägers, und du kannst sie teilen, geben und zusammenlegen. **From the ruleset** hat eine Liste **Coins** (Münzen), um sie von Hand hinzuzufügen. Über den Stapeln zeigt eine Zeile jede Münzfamilie im geöffneten Tab und ihre Summe, etwa **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
+Ein Regelsatz kann eigenes Geld haben: Münzfamilien, etwa Pennys, Schillinge und Kronen, in denen jede größere Münze eine bestimmte Zahl der kleinsten wert ist. Münzen werden wie andere Gegenstände in Stapeln aufbewahrt. Der Regelsatz legt ihr Gewicht fest. Sie zählen zur Last ihres Trägers, und du kannst sie teilen, geben und zusammenlegen. **Aus dem Regelsatz** hat eine Liste **Münzen**, um sie von Hand hinzuzufügen. Über den Stapeln zeigt eine Zeile jede Münzfamilie im geöffneten Tab und ihre Summe, etwa **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
 
-- Der GM verlangt und zahlt in diesen Münzen. Auch ein gewonnener Kampf oder ein ausgewürfelter Schatz kann sie abwerfen. Eine Zahlung kommt aus dem Geldbeutel eines Charakters, aus deinem, sofern er nicht sagt, aus wessen.
+- Der GM verlangt und zahlt in diesen Münzen. Auch ein gewonnener Kampf oder ein ausgewürfelter Schatz kann sie abwerfen. Eine Zahlung kommt aus dem Geldbeutel eines Charakters – aus deinem, sofern der GM keinen anderen Charakter nennt.
 - Ein Preis wird nur in der Familie bezahlt, in der er genannt ist; ein Preis in Salz wird also in Salz bezahlt. Die größten Münzen gehen zuerst, und ist der genaue Betrag nicht da, wird eine größere Münze gewechselt, mit Wechselgeld in kleineren Münzen.
 - Ein Preis, den der Geldbeutel nicht aufbringen kann, wird abgelehnt, und der GM erfährt es. Jede Zahlung und jede Einnahme erscheint als Benachrichtigung.
 - Eine Variante des Regelsatzes kann eine Münze weglassen. Dann zahlt niemand mit dieser Münze oder wird in ihr bezahlt, und ein Preis, der in ihr genannt ist, wird zum selben Wert in den verbleibenden Münzen angezeigt.
 
 Ein Regelsatz kann auch Märkte haben, sodass davon, wo du bist, abhängt, was du kaufen kannst.
 
-- Der GM sagt, an welchem Ort eine Szene spielt und wie groß er ist, ein Weiler oder eine Stadt in den Worten des Regelsatzes. Ein kleiner Ort verkauft weniger: Seltene Dinge gibt es vielleicht nur in einer Stadt, und manche Händler haben nur an größeren Orten einen Laden oder bedienen nur manche Käufer, etwa eine Kapelle, die nur an Gläubige verkauft.
+- Der GM sagt, an welchem Ort eine Szene spielt und wie groß er ist, ein Weiler oder eine Stadt in den Worten des Regelsatzes. Ein kleiner Ort verkauft weniger: Seltene Dinge gibt es vielleicht nur in einer Stadt, und manche Händler handeln nur an größeren Orten oder bedienen nur manche Käufer, etwa eine Kapelle, die nur an Gläubige verkauft.
 - Kaufst du etwas, errechnet Marinara den Preis aus den Kosten des Gegenstands und daraus, wie günstig oder teuer das Geschäft ist, nimmt ihn aus dem Geldbeutel des Käufers und legt den Gegenstand in seine Tasche. Unterkunft, Überfahrt und andere Dienste werden nur bezahlt.
 - Ein Kauf, den der Ort, der Händler oder der Geldbeutel nicht zulässt, wird abgelehnt, und der GM erfährt den Grund.
-- Ein Regelsatz kann jeden Tag an einem Ort anders machen: Ein Ort hat vielleicht nur wenige Stück von etwas Seltenem, ein Händler bietet vielleicht etwas Ungewöhnliches an, und du kannst Dinge zu einem Teil des Preises zurückverkaufen, bis die Händler ausgegeben haben, was sie an einem Tag auszahlen. Ein neuer Markttag am selben Ort, den der GM beginnt, wenn die Party bleibt, füllt die Regale und Kassen wieder.
+- Ein Regelsatz kann jeden Tag an einem Ort anders machen: Ein Ort hat vielleicht nur wenige Stück von etwas Seltenem, ein Händler bietet vielleicht etwas Ungewöhnliches an, und du kannst Dinge zu einem Teil des Preises zurückverkaufen, bis die Händler ihre tägliche Auszahlungsgrenze erreichen. Bleibt die Party am selben Ort, kann der GM einen neuen Tag beginnen. Dadurch werden die Vorräte der Händler aufgefüllt und ihre verfügbaren Auszahlungsbeträge zurückgesetzt.
 
 ## Verwandte Anleitungen
 

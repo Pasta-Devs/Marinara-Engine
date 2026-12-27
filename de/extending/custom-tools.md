@@ -54,7 +54,7 @@ Zieh ein Tool an seinem Anfasser, um die Liste neu zu ordnen. Die Reihenfolge di
 2. Klick in der Zeile eines Tools auf das Ordnersymbol, um **Move to folder** (In Ordner verschieben) zu öffnen.
 3. Wähl den Ordner. Um ein Tool aus einem Ordner zu verschieben, wähl **No folder (top level)** (Kein Ordner, oberste Ebene).
 
-Klick auf den Ordnernamen, um den Ordner auf- oder zuzuklappen. Schalte den Ordner aus, um seine Tools zu pausieren. Die KI bekommt sie dann in keinem Chat angeboten, und sie sind in keiner Tool-Liste eines Chats oder Agenten auswählbar. In der Kopfzeile steht **Paused** (Pausiert). Jedes Tool behält seine eigene Schalterstellung. Ein eingeschaltetes Tool in einem pausierten Ordner zeigt einen grauen Schalter und den Hinweis **Paused by folder** (Durch Ordner pausiert). Schaltest du den Ordner wieder ein, stehen eingeschaltete Tools wieder zur Verfügung und ausgeschaltete bleiben aus. Ein Ordner in einem pausierten Ordner ist ebenfalls pausiert. Löschst du den Ordner, wandern seine Tools in den Ordner darüber oder auf die oberste Ebene und folgen ihren eigenen Schaltern. Ordner können weitere Ordner enthalten: Siehe [Ordner in Ordnern](../characters/library-organization.md#folders-inside-folders).
+Klick auf den Ordnernamen, um den Ordner auf- oder zuzuklappen. Schalte den Ordner aus, um seine Tools zu pausieren. Die KI bekommt sie dann in keinem Chat angeboten, und sie sind in keiner Tool-Liste eines Chats oder Agenten auswählbar. In der Kopfzeile steht **Pausiert**. Jedes Tool behält seine eigene Schalterstellung. Ein eingeschaltetes Tool in einem pausierten Ordner zeigt einen grauen Schalter und den Hinweis **Durch Ordner pausiert**. Schaltest du den Ordner wieder ein, stehen eingeschaltete Tools wieder zur Verfügung und ausgeschaltete bleiben aus. Ein Ordner in einem pausierten Ordner ist ebenfalls pausiert. Löschst du den Ordner, wandern seine Tools in den Ordner darüber oder auf die oberste Ebene und folgen ihren eigenen Schaltern. Ordner können weitere Ordner enthalten: Siehe [Ordner in Ordnern](../characters/library-organization.md#folders-inside-folders).
 
 Mit Ordnern ist die Liste nach Ordnern gruppiert. Klick auf **Manual order** (manuelle Reihenfolge), um die vollständige Liste anzuzeigen und Tools an ihren Griffen zu verschieben.
 
@@ -112,7 +112,7 @@ Das einzige Feld ist **Webhook URL**. Die App schickt eine POST-Anfrage, eine Ar
 
 Schaltest du **Include hidden chat context** (verborgenen Chat-Kontext mitgeben) ein, enthält der Rumpf zusätzlich einen Wert `context`. Der Dienst antwortet mit JSON oder reinem Text, und diese Antwort geht an die KI zurück.
 
-Eine Webhook-Adresse enthält oft ein geheimes Token, deshalb zeigt **Webhook URL** nach dem Speichern Punkte statt der Adresse. Lass die Punkte stehen, um die gespeicherte Adresse zu behalten, oder ersetze sie durch eine neue.
+Eine Webhook-Adresse enthält oft ein geheimes Token, deshalb zeigt **Webhook-URL** nach dem Speichern Punkte statt der Adresse. Lass die Punkte stehen, um die gespeicherte Adresse zu behalten, oder ersetze sie durch eine neue.
 
 Beispiel: ein Tool namens `check_weather` mit einem erforderlichen String-Parameter `city` und dieser **Webhook URL**:
 

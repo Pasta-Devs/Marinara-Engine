@@ -52,10 +52,9 @@
 
 기기에 모션 줄이기가 설정되어 있으면 두 애니메이션 모두 나타나지 않습니다.
 
-**Tint menus with the accent color**(강조 색상으로 메뉴 색 입히기)는 기본값이 꺼짐이며, 켜면 모든 메뉴, 목록, 팝업 위에 강조 색상의 얇고 반투명한 막을 깔아 줍니다. 휴대폰에서도 같습니다. 이 막은 왼쪽 위가 더 진하고 오른쪽 아래로 갈수록 옅어집니다. 색은 **Pulse accent colors**와 **RGB Mode**를 따라 바뀝니다. 둘 다 꺼져 있고 강조 색상이 그라데이션이면 그라데이션의 주된 색을 씁니다. 아주 밝은 강조 색상은 Dark에서 밝기가 낮아지고, 아주 어두운 강조 색상은 Light에서 밝기가 높아지므로 글자를 계속 읽기 쉽습니다. 떠 있는 창은 자기 색을 유지합니다.
+**Tint menus with the accent color**(강조 색상으로 메뉴 색 입히기)는 기본값이 꺼짐이며, 켜면 모든 메뉴, 목록, 팝업에 강조 색상을 반투명하게 입힙니다. 휴대폰에서도 같습니다. 입힌 색상은 왼쪽 위가 더 진하고 오른쪽 아래로 갈수록 옅어집니다. 색은 **Pulse accent colors**와 **RGB Mode**를 따라 바뀝니다. 둘 다 꺼져 있고 강조 색상이 그라데이션이면 그라데이션의 주된 색을 씁니다. 아주 밝은 강조 색상은 Dark에서 밝기가 낮아지고, 아주 어두운 강조 색상은 Light에서 밝기가 높아지므로 글자를 계속 읽기 쉽습니다. 떠 있는 창은 자기 색을 유지합니다.
 
 <a id="other-app-style-controls"></a>
-
 ### 그 밖의 App Style 컨트롤
 
 - **Marinara mouse pointer**(사용자 지정 마우스 포인터, 기본값 켜짐)는 Marinara의 강조 색상 커서를 사용합니다. 시스템 커서를 쓰거나 사용자 지정 테마에 커서를 맡기려면 끄세요.
@@ -69,7 +68,6 @@
 - **Chat Settings in the top bar**(상단 바에 채팅 설정 표시, 기본값 꺼짐)를 켜면 휴대폰이나 너비 768픽셀 미만의 창에서 **Chat Settings** 버튼이 채팅 위에 뜨는 대신 상단 바의 **More** 버튼 옆에 놓입니다. 모든 채팅 모드에서 작동합니다. 넓은 창에서는 계속 떠 있는 버튼을 사용합니다.
 
 <a id="chat-widget-style"></a>
-
 ### 채팅 위젯 스타일
 
 **Chat widget style**(채팅 위젯 스타일)은 이동 가능한 채팅 버튼, 창, 섹션의 모양을 바꿉니다. CSS는 필요하지 않습니다.
@@ -99,11 +97,11 @@
 
 이 선택은 같은 Marinara 서버를 사용하는 모든 브라우저에 동기화됩니다. 휴대폰에서는 **Chat tools**(채팅 도구) 메뉴도 위젯 스타일을 따릅니다.
 
+<a id="use-the-widget-style-in-the-chat"></a>
 <a id="carry-the-style-into-the-chat"></a>
+#### 채팅에 위젯 스타일 사용하기
 
-#### 채팅에도 스타일 적용하기
-
-색상 선택기 아래의 스위치 세 개는 스타일의 적용 범위를 넓힙니다. 각 스위치는 처음에는 꺼져 있고 독립적으로 작동합니다. 하나를 끄면 해당 부분이 평소 채팅 스타일로 돌아가며, 다른 스타일을 골라도 스위치 선택은 유지됩니다.
+색상 선택기 아래의 스위치 세 개는 채팅에 스타일을 적용합니다. 각 스위치는 처음에는 꺼져 있고 독립적으로 작동합니다. 하나를 끄면 해당 부분이 평소 채팅 스타일로 돌아가며, 다른 스타일을 골라도 스위치 선택은 유지됩니다.
 
 | 스위치 | 적용 내용 |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,7 +114,6 @@
 사용자 지정 테마가 이 스타일보다 우선할 수 있습니다. [미리 만들어진 채팅 창 스타일](custom-css-themes.md#ready-made-chat-window-styles)을 참고하세요.
 
 <a id="display-size-and-chat-font-size"></a>
-
 ### 디스플레이 사이즈와 채팅 폰트 사이즈
 
 **Text & Scale** 섹션에 있는 설정입니다.
@@ -148,7 +145,7 @@
 역시 **Text & Scale** 섹션에 있는 설정입니다.
 
 - **Chat Text Color**(채팅 글자색)는 메시지 본문의 기본 글자 색입니다. 기본값은 Dark에서 `#d4d4d4`, Light에서 `#1a1025`입니다.
-- **Default Dialogue Color**(기본 대사 색상)는 캐릭터나 페르소나에 자체 Dialogue Highlight Color가 없을 때 따옴표 안의 대사에 쓰입니다. 카드에 지정된 색상이 우선합니다. **Use widget colors in chat**(채팅에서 위젯 색상 사용)이 켜져 있는 동안에는 대사에 채팅 스타일의 글자 색상이 쓰입니다.
+- **Default Dialogue Color**(기본 대사 색상)는 캐릭터나 페르소나에 자체 Dialogue Highlight Color가 없을 때 따옴표 안의 대사에 쓰입니다. 캐릭터나 페르소나에 지정된 색상이 우선합니다. **Use widget colors in chat**(채팅에서 위젯 색상 사용)이 켜져 있는 동안에는 대사에 채팅 스타일의 글자 색상이 쓰입니다.
 - **Chat Chrome Text Color**(채팅 UI 텍스트 색상)는 트래커 위젯, 폴더 라벨, 설정 설명문처럼 채팅 주변 컨트롤의 글자 색을 정합니다. 기본값은 **Chat Text Color**와 같습니다.
 - **Text Outline / Stroke**(텍스트 윤곽선 / 스트로크)는 글자에 윤곽선을 넣어 복잡한 배경 위에서도 읽기 쉽게 합니다. 색상을 정하고 **Width**(굵기)를 0에서 5 px 사이로 지정하세요. 기본값은 0.5 px이고, 0으로 두면 윤곽선이 꺼집니다.
 
@@ -159,7 +156,6 @@
 **Weather effects**(동적 날씨 효과(비, 눈, 안개 등))는 기본값이 켜짐입니다. 이야기 속 날씨와 시간대에 맞춰 날씨 파티클을 보여 줍니다. 해당 채팅에서 **World State**(월드 트래커) 에이전트가 켜져 있으면 에이전트가 이야기에서 날씨를 읽고, 효과도 저절로 바뀝니다. [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)를 참고하세요. Roleplay에서는 **Chat Settings → Background**(채팅 설정 → 배경)의 **Weather effect**에서 효과를 직접 고를 수도 있습니다. 이야기 속 날씨가 바뀌면 World State 에이전트가 직접 고른 효과를 덮어씁니다.
 
 <a id="backgrounds"></a>
-
 ### 배경
 
 **Backgrounds** 섹션에는 **Chat Background**(채팅 배경화면) 선택기와 **Background Blur**(배경 흐림)가 있습니다. 컨트롤이 두 개 더 있습니다. **Conversation background image opacity**(대화 배경 이미지 불투명도)는 Conversation 모드에서 그라데이션이 보이는 상태로 채팅 배경이 얼마나 진하게 보일지 정합니다. **Chat List Backgrounds**(채팅 목록 배경)는 채팅 목록에서 각 채팅의 배경을 행 뒤에 은은한 배너로 보여 줍니다. **Active & Hovered**, **Every Row**, **Off** 중에서 고르세요. [채팅 배경](chat-backgrounds.md)을 참고하세요.
@@ -192,7 +188,7 @@
 | **Message avatar scale**(메시지 아바타 크기) | 75%에서 250%까지의 슬라이더입니다. 이 기기에만 저장됩니다. | 100% |
 | **Default sprite scale**(기본 스프라이트 배율) | 50%에서 175%까지의 슬라이더입니다. 채팅별로 지정한 스프라이트 크기가 계속 우선합니다. | 100% |
 
-이 섹션에는 **Custom chat width**(사용자 지정 채팅 너비), **Always show swipe controls**, **Simplify Roleplay effects**(렌더링 효과 간소화), **Show reasoning in messages**(메시지에 추론 표시), **Keep reasoning expanded**(생각 접지 않기), **Cycle Narrator avatars**(내레이터 아바타 순환), **Color Narrator avatar borders**(내레이터 아바타 테두리)도 있습니다. **Simplify Roleplay effects**는 부담이 큰 투명 효과와 그림자를 단순하게 바꿔 화면 이동을 매끄럽게 유지합니다. **Color Narrator avatar borders**는 각 캐릭터의 이름 색상이나 그라데이션의 첫 번째 색상을 사용합니다. **Visual Novel display**를 켜면 **Paragraph delay**(문단 지연 시간)를 정할 수 있는 **Auto-play paragraphs**(VN 문단 자동 재생), **Dialogue portrait scale**(대화 초상화 배율), **Full-body sprite scale**(전신 스프라이트 크기)도 나타납니다.
+이 섹션에는 **Custom chat width**(사용자 지정 채팅 너비), **Always show swipe controls**, **Simplify Roleplay effects**(렌더링 효과 간소화), **Show reasoning in messages**(메시지에 추론 표시), **Keep reasoning expanded**(생각 접지 않기), **Cycle Narrator avatars**(내레이터 아바타 순환), **Color Narrator avatar borders**(내레이터 아바타 테두리)도 있습니다. **Simplify Roleplay effects**는 화면을 그리는 속도를 늦추는 투명 효과와 그림자를 제거해 화면 이동을 매끄럽게 유지합니다. **Color Narrator avatar borders**는 각 캐릭터의 이름 색상이나 그라데이션의 첫 번째 색상을 사용합니다. **Visual Novel display**를 켜면 **Paragraph delay**(문단 지연 시간)를 정할 수 있는 **Auto-play paragraphs**(VN 문단 자동 재생), **Dialogue portrait scale**(대화 초상화 배율), **Full-body sprite scale**(전신 스프라이트 크기)도 나타납니다.
 
 ## Game 버튼
 

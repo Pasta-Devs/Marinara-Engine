@@ -629,7 +629,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 
 - 매니페스트: `public/manifest.json`. 앱 이름은 "Marinara Engine", 표시 모드는 standalone, 테마는 다크입니다.
 - 아이콘: 64px 파비콘, 192px과 512px maskable 아이콘, 스플래시 로고.
-- 서비스 워커: 직접 작성한 `public/sw.js`이며 `main.tsx`에서 등록합니다. 페이지가 알림을 띄울 수 없는 곳(Android용 Chrome, iPhone에 설치한 앱)에서 메시지 알림을 표시하고, 알림을 클릭하면 앱을 엽니다. 파일을 보관하지 않으며 `fetch` 핸들러도 없습니다. 새 버전은 묻지 않고 바로 넘겨받고, 2.5.4까지의 버전이 같은 주소에 두었던 Workbox 워커의 캐시를 지웁니다.
+- 서비스 워커: 직접 작성한 `public/sw.js`이며 `main.tsx`에서 등록합니다. 페이지가 알림을 띄울 수 없는 곳(Android용 Chrome, iPhone에 설치한 앱)에서 메시지 알림을 표시하고, 알림을 클릭하면 앱을 엽니다. 파일을 캐시하지 않으며 `fetch` 핸들러도 없습니다. 서비스 워커의 새 버전은 확인을 요청하지 않고 기존 버전을 대체하며, 2.5.4까지의 버전이 같은 주소에 두었던 Workbox 워커의 캐시를 지웁니다.
 - 캐싱: 브라우저 자체 캐시를 쓰며, 서버의 `platform/client-static-config.ts`에 있는 헤더를 따릅니다. `assets/` 아래 파일은 이름에 지문이, Professor Mari의 스프라이트 팩은 주소에 버전이 들어 있어 둘 다 1년 동안 남습니다. 다른 이미지는 하루 동안 남습니다. 교체한 이미지는 업데이트 후 하루 안에 표시됩니다. `index.html`은 브라우저가 매번 요청합니다.
 - 워커가 없는 곳: 휴대폰 앱에는 이 파일이 들어 있지 않고, Vite 개발 서버에서는 클라이언트가 등록하지 않으며, 데스크톱 앱의 창에는 서비스 워커가 없습니다(`desktop/preload.cjs`).
 - 연결 유지: `lib/keep-alive.ts`가 Web Locks API와 BroadcastChannel 핑으로 탭이 잠들지 않게 합니다.

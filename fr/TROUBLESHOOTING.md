@@ -40,8 +40,8 @@ Le plus souvent, c'est l'une de ces trois causes :
 
 Autres causes :
 
-- **Proxy ou tunnel sur la même machine.** Un reverse proxy ou un tunnel sur la même machine exige la connexion, et il doit ajouter un en-tête de transmission comme `X-Forwarded-For`. nginx et HAProxy n'en ajoutent pas par défaut ; voir [Ajouter un en-tête de transmission](REMOTE_ACCESS.md#add-a-forwarding-header). Le trafic Tailscale direct est approuvé par défaut. Tailscale Serve ou Funnel comptent comme relayés et exigent la connexion. Le trafic Docker de pont sur le même hôte n'est approuvé que tant que tu n'as défini ni connexion, ni `IP_ALLOWLIST`, ni `TRUSTED_AUTH_PROXY`.
-- **Nom personnalisé pour cet ordinateur.** Un nom associé à `127.0.0.1` dans `/etc/hosts` compte comme relayé. Utilise plutôt `localhost`, `127.0.0.1`, le nom d'hôte de la machine ou un nom `*.localhost`.
+- **Proxy ou tunnel sur la même machine.** Un reverse proxy ou un tunnel sur la même machine exige la connexion, et il doit ajouter un en-tête de transmission comme `X-Forwarded-For`. nginx et HAProxy n'en ajoutent pas par défaut ; voir [Ajouter un en-tête de transmission](REMOTE_ACCESS.md#add-a-forwarding-header). Le trafic Tailscale direct est approuvé par défaut. Les visiteurs de Tailscale Serve ou Funnel comptent comme transmis par un proxy et exigent la connexion. Le trafic Docker de pont sur le même hôte n'est approuvé que tant que tu n'as défini ni connexion, ni `IP_ALLOWLIST`, ni `TRUSTED_AUTH_PROXY`.
+- **Nom personnalisé pour cet ordinateur.** Une visite par un nom associé à `127.0.0.1` dans `/etc/hosts` compte comme transmise par un proxy. Utilise plutôt `localhost`, `127.0.0.1`, le nom d'hôte de la machine ou un nom `*.localhost`.
 - **Too many wrong passwords.** Attends 15 minutes, puis connecte-toi. Tu as oublié le mot de passe ? Lance `node scripts/reset-login.mjs` dans le dossier Marinara, sur l'ordinateur qui fait tourner Marinara. Dans Docker, lance `docker exec <container> node scripts/reset-login.mjs`. Redémarrer le serveur permet aussi de réessayer.
 - **Untrusted request host.** Pour un domaine public ou un domaine de reverse proxy, ajoute son nom d'hôte exact à `TRUSTED_HOSTS` dans `.env`. Les adresses IP directes restent acceptées.
 - **Connexion demandée sur un nom local.** Un appareil présent dans `IP_ALLOWLIST`, sur Tailscale ou admis par un indicateur de [contournement du réseau privé](REMOTE_ACCESS.md#private-network-bypass-reference) n'évite le mot de passe que s'il ouvre Marinara par une adresse IP, le nom propre de cet ordinateur ou un nom présent dans `TRUSTED_HOSTS`. Les autres noms en `.local`, en `.home.arpa` ou en un seul mot exigent la connexion. Ouvre Marinara par son adresse IP, ou ajoute le nom à `TRUSTED_HOSTS` dans `.env`. Dans Docker, ajoute le nom LAN que tu utilises. Le journal du serveur indique l'appareil et le nom.
@@ -122,7 +122,7 @@ Ne supprime aucun dossier de données. Marinara conserve les données actives da
 
 Les versions récentes de Marinara stockent les enregistrements de chaque chat (messages, swipes, souvenirs, images) dans leurs propres fichiers, ce qui accélère l'enregistrement des longs chats. Les anciennes versions ne savent pas lire cette organisation, donc les chats paraissent vides. Les données sont toujours sur le disque.
 
-Marinara bloque les retours en arrière évidents. Le lanceur saute une mise à jour automatique qui mènerait à une version incompatible, et le programme de mise à jour intégré affiche une erreur qui renvoie ici.
+Marinara bloque les retours en arrière évidents. Le lanceur saute une mise à jour automatique qui installerait une version incompatible, et le programme de mise à jour intégré affiche une erreur qui renvoie ici.
 
 Si tu as fait une mise à jour puis es revenu à une ancienne version, restaure la sauvegarde faite avant la mise à jour. Voir [Revenir à une ancienne version](UPGRADING.md#downgrading-to-an-older-version), qui explique aussi les formats de stockage.
 
@@ -364,14 +364,14 @@ Cette section concerne l'[application de bureau](installation/desktop-app.md). S
 | --- | --- |
 | **Marinara Engine could not start**, et le port est déjà utilisé | Un autre Marinara tourne. Ferme-le. Ou change le numéro de `PORT` dans le fichier `.env` que le message indique. |
 | **Marinara Engine cannot copy this data** | Le message donne la raison. Le plus souvent, l'ancien Marinara tourne encore. Ferme-le, puis réessaie. |
-| **Marinara Engine cannot find its data folder** | Connecte le disque qui contient le dossier, puis clique sur **Try again** (réessayer). Si tu as déplacé le dossier, clique sur **Choose where it is now** (indiquer où il est maintenant). |
+| **Marinara Engine ne trouve pas son dossier de données** | Connecte le disque qui contient le dossier, puis clique sur **Réessayer**. Si tu as déplacé le dossier, clique sur **Choisir son emplacement actuel**. |
 | **Marinara Engine was not updated** | Le message donne la raison. Tu as toujours la version précédente, et rien n'y a été modifié. |
 | **The newest release has no update file for this app** | Cette version n'a pas encore de fichier pour ton système. Réessaie plus tard. |
 | Ton téléphone ne peut pas ouvrir Marinara | L'application ne répond d'abord qu'à son propre ordinateur. Voir [Laisser d'autres appareils se connecter](installation/desktop-app.md#let-other-devices-connect). |
 | La fenêtre est fermée et il n'y a pas d'icône de notification | Relance l'application. La fenêtre revient. |
 | Le bouton du microphone affiche une erreur | La reconnaissance vocale ne fonctionne pas dans la fenêtre de l'application. Choisis **Open in browser** (ouvrir dans le navigateur) dans le menu de l'icône de notification et dicte ton texte là. |
 
-> **Avertissement :** **Use the default folder** (utiliser le dossier par défaut), dans le message sur le dossier de données, démarre avec ce que contient ce dossier à ce moment-là, peut-être rien. L'application oublie alors l'autre dossier.
+> **Avertissement :** **Utiliser le dossier par défaut**, dans le message sur le dossier de données, ouvre Marinara avec ce que contient le dossier par défaut, qui peut être vide. L'application cesse alors d'utiliser l'autre dossier.
 
 <a id="android-app-problems"></a>
 
@@ -530,7 +530,7 @@ Si l'image lite redémarre dès qu'elle envoie une requête à l'IA sur un Raspb
 
 ### External Extensions n'apparaît pas dans Addons
 
-La section reste masquée tant que les deux verrous ne sont pas ouverts.
+La section reste masquée tant que tu n'as pas activé les deux réglages ci-dessous.
 
 1. Définis `ENABLE_EXTERNAL_EXTENSIONS=true` dans le `.env` de l'hôte.
 2. Patiente un instant, puis ouvre **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger), fais défiler sous les commandes de suppression des données et active **Allow third-party extension imports** (autoriser les imports d'extensions tierces).
@@ -539,7 +539,7 @@ Si l'interrupteur est désactivé, l'indicateur de l'hôte est encore à faux, o
 
 Quand Marinara tourne sur ton téléphone dans l'[application Android](installation/android-app.md), l'interrupteur reste toujours désactivé, et **External Extensions** affiche un message à la place des boutons d'import. Pour utiliser les extensions d'autres personnes, ouvre **Settings → Advanced → Engine in This App** (Paramètres → Avancé → Engine dans cette application), touche **Connect to another device** (se connecter à un autre appareil) et connecte-toi à un Marinara sur un ordinateur.
 
-Tant que l'un des verrous est fermé, les enregistrements d'extensions externes n'apparaissent pas et ne peuvent pas s'exécuter. Rouvrir les verrous ne les réactive pas.
+Tant que l'un des deux réglages est désactivé, les enregistrements d'extensions externes n'apparaissent pas et ne peuvent pas s'exécuter. Réactiver les réglages ne réactive pas les extensions.
 
 ### Une extension de navigateur importée s'affiche mais ne fonctionne pas
 

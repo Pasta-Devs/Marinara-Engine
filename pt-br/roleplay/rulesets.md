@@ -1,6 +1,6 @@
 # Roleplay: jogar com um conjunto de regras
 
-Um chat de Roleplay pode ser jogado com um conjunto de regras de mesa, do mesmo tipo que o Game Mode usa. O narrador pede um teste quando acontece algo incerto, o Marinara rola os dados a partir da ficha do personagem e a resposta conta o que a rolagem decidiu. Use isso quando quiser dados de verdade e uma ficha de personagem em um roleplay sem começar uma partida de Game Mode.
+Um chat de Roleplay pode ser jogado com um conjunto de regras de mesa, do mesmo tipo que o Game Mode usa. O narrador pede um teste quando acontece algo incerto, o Marinara rola os dados a partir da ficha do personagem e a resposta descreve o resultado da rolagem. Use isso quando quiser dados de verdade e uma ficha de personagem em um roleplay sem começar uma partida de Game Mode.
 
 Qualquer conjunto de regras que você tenha instalado para o Game Mode funciona, como 5e (SRD 5.1), e as fichas que você já fez para ele no editor de personagens e de personas também.
 
@@ -13,7 +13,7 @@ Antes de começar: instale um conjunto de regras. Veja [Obter um conjunto de reg
 3. Escolha um conjunto de regras na lista. Ela mostra os conjuntos que você tem instalados.
 4. O Marinara dá uma ficha a cada membro do chat e diz quantas acrescentou. Cada membro aparece listado abaixo do conjunto de regras.
 
-Cada membro recebe uma cópia da própria ficha para esse conjunto de regras, vinda do editor de personagens ou de personas (veja [Fichas de conjuntos de regras](../characters/colors-and-stats.md#ruleset-sheets)). Um membro sem ficha recebe uma em branco, marcada como **blank sheet** (ficha em branco) na lista, para montar no chat. Sua persona vem primeiro. As mudanças no chat ficam no chat e nunca voltam para o personagem ou a persona.
+Cada membro recebe uma cópia da própria ficha para esse conjunto de regras, vinda do editor de personagens ou de personas (veja [Fichas de conjuntos de regras](../characters/colors-and-stats.md#ruleset-sheets)). Um membro sem ficha recebe uma em branco, marcada como **blank sheet** (ficha em branco) na lista, para montar no chat. Sua persona vem primeiro. As mudanças que você faz no chat valem só para esse chat. Elas nunca são copiadas de volta para o personagem ou a persona.
 
 Se não funcionou: um conjunto de regras importado precisa de **Allow custom Agent imports** (permitir importações de agentes personalizados) ativado. Veja [Obter um conjunto de regras](../game/rulesets.md#get-a-ruleset).
 
@@ -29,23 +29,23 @@ Quando um personagem entrar no chat mais tarde, clique em **Add missing sheets**
 
 ### Remover uma ficha
 
-Um membro que não deveria ter ficha, como um card de narrador, pode perdê-la.
+Você pode remover a ficha de um membro que não deveria ter uma, como um card de narrador.
 
 1. Na seção **Ruleset**, clique no ícone de lixeira ao lado do membro.
 2. Clique em **Remove sheet** (remover ficha).
 
-O chat lembra disso, então **Add missing sheets** e uma versão mais nova do conjunto de regras deixam esse membro de fora. Para dar uma ficha de novo, clique no botão dele depois de **No sheet:** (Sem ficha), como **Give Mira a sheet** (Dar uma ficha a Mira).
+O chat lembra que você removeu a ficha, então **Add missing sheets** e uma versão mais nova do conjunto de regras não dão uma ficha nova a esse membro. Para dar uma ficha de novo, clique no botão dele depois de **No sheet:** (Sem ficha), como **Give Mira a sheet** (Dar uma ficha a Mira).
 
 ### Trocar o conjunto de regras ou desligá-lo
 
-- Escolha **None** (Nenhum) para parar de jogar com o conjunto de regras. As fichas são mantidas, então escolher o mesmo conjunto outra vez continua de onde você parou.
-- Escolher outro conjunto recomeça todas as fichas, porque uma ficha feita para um conjunto não significa nada para outro.
+- Escolha **None** (Nenhum) para parar de jogar com o conjunto de regras. As fichas são mantidas, então, se você escolher o mesmo conjunto outra vez, continua de onde parou.
+- Escolher outro conjunto reinicia todas as fichas, porque uma ficha feita para um conjunto não funciona com outro.
 
 ## Testes durante o jogo
 
-Você escreve seu turno como de costume. Quando seu personagem tenta algo incerto cujo resultado importa, o narrador escreve um teste em vez de decidir o resultado. O Marinara rola o teste a partir da ficha, e então o narrador escreve o que a rolagem decidiu.
+Você escreve seu turno como de costume. Quando seu personagem tenta algo que pode falhar e o resultado importa, o narrador pede um teste em vez de decidir o resultado. Marinara rola os dados usando a ficha, e então o narrador descreve o resultado.
 
-A mensagem pronta mostra um cartão de dados onde o teste aconteceu, com a perícia, a dificuldade, os dados e **Success** (Sucesso) ou **Failure** (Falha). Ações comuns que não podem falhar de verdade não recebem teste.
+A mensagem pronta mostra um cartão de dados onde o teste aconteceu, com a perícia, a dificuldade, os dados e **Success** (Sucesso) ou **Failure** (Falha). Ações comuns que não podem falhar não recebem teste.
 
 > **Dica:** Alguns modelos ignoram a instrução de pedir testes e decidem o resultado sozinhos. Se nenhum teste aparecer, tente um modelo mais forte na **Connection** (Conexão) do chat.
 
@@ -53,9 +53,9 @@ Testes não são rolados em turnos de **Impersonate** (Personificar). Uma sala m
 
 ## Usar as fichas de personagem
 
-Clique em **Open sheet** ao lado de um integrante na seção **Ruleset**. O botão de pergaminho no topo do painel de trackers abre a ficha da sua persona. A ficha é a mesma que o Game Mode mostra, com os mesmos botões **−** e **+** e **Edit ruleset sheet** (editar a ficha do conjunto). Veja [A ficha do conjunto de regras](../game/rulesets.md#the-ruleset-sheet) e [Editar a ficha do conjunto de regras](../game/rulesets.md#edit-the-ruleset-sheet). Uma mudança é salva com a mensagem atual, então acompanha os swipes e as ramificações.
+Clique em **Open sheet** ao lado de um integrante na seção **Ruleset**. O botão de pergaminho no topo do painel de trackers abre a ficha da sua persona. A ficha é a mesma que o Game Mode mostra, com os mesmos botões **−** e **+** e **Edit ruleset sheet** (editar a ficha do conjunto). Veja [A ficha do conjunto de regras](../game/rulesets.md#the-ruleset-sheet) e [Editar a ficha do conjunto de regras](../game/rulesets.md#edit-the-ruleset-sheet). Uma mudança é salva com a mensagem atual, então cada swipe e ramificação mantém os próprios valores.
 
-O narrador lê as fichas em cada turno e as muda com comandos de ficha na resposta, que o Marinara aplica e esconde da mensagem. Para descansar, diga isso no seu turno, por exemplo "a gente faz um descanso longo". O narrador registra o descanso, e as fichas recuperam o que o descanso do conjunto de regras restaura. Você também pode clicar em **Rest** (Descanso) em uma ficha.
+O narrador lê as fichas em cada turno e as muda com comandos de ficha na resposta, que o Marinara aplica e esconde da mensagem. Para descansar, diga isso no seu turno, por exemplo "a gente faz um descanso longo". O narrador registra o descanso, e as fichas recuperam tudo o que o conjunto de regras diz que um descanso restaura. Você também pode clicar em **Rest** (Descanso) em uma ficha.
 
 ## Criar seu próprio conjunto de regras
 

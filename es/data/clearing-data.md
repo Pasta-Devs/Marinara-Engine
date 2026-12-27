@@ -1,6 +1,8 @@
 # Borrar o restablecer tus datos
 
-Borra de forma permanente una parte o la totalidad de tus datos con la **Danger Zone** (Zona de peligro). No se puede deshacer. Para borrar un chat o un personaje, usa su propio botón de borrar. Consulta [Administrar chats](../chats/managing-chats.md) y [Crear y editar personajes](../characters/creating-and-editing-characters.md).
+Borra de forma permanente una parte o la totalidad de tus datos con la **Danger Zone** (Zona de peligro). No se puede deshacer.
+
+Para borrar un chat o un personaje, usa su propio botón de borrar. Consulta [Administrar chats](../chats/managing-chats.md) y [Crear y editar personajes](../characters/creating-and-editing-characters.md).
 
 **Antes de empezar:** conserva una copia de seguridad. No hay papelera ni papelera de reciclaje. El paso de confirmación puede guardar una por ti, o puedes descargar una antes. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md). Si usas Marinara desde otro dispositivo, también necesitas el secreto de administrador. Consulta [Acceso remoto](../REMOTE_ACCESS.md).
 
@@ -38,7 +40,7 @@ Cada categoría borra solo lo que indica la lista de su fila, salvo la carpeta d
 | **Characters** | Todos los personajes y grupos, salvo Professor Mari, con sus avatares. |
 | **Personas** | Todas las personas y grupos, con sus avatares. |
 | **Lorebooks** | Todos los lorebooks, entradas y carpetas. |
-| **Presets** | Todos los presets de prompts y carpetas de presets, salvo el **Marinara's Universal Preset**, que vuelve a su versión integrada. |
+| **Presets** | Todos los presets de prompts y carpetas de presets, salvo el **Marinara's Universal Preset**, que se restablece a su versión integrada. |
 | **Connections** | Todas las cuentas guardadas, y las elecciones de modelo y los ajustes de voz vinculados a ellas. |
 | **Automation & Addons** | Todos los ajustes de agentes, herramientas personalizadas, scripts de regex y sus carpetas, y temas sincronizados. No las Personal Extensions ni las External Extensions. |
 | **Media & Assets** | Fondos, avatares, sprites, galería, videos de escenas, fuentes y archivos de fuentes de conocimiento. |
@@ -53,7 +55,7 @@ Más detalles:
 - **Media & Assets** también borra la lista de recursos y las imágenes de los chats.
 - Las fuentes de conocimiento son archivos que subiste para los agentes de conocimiento. Los temas sincronizados son tus temas personalizados guardados en Marinara.
 
-Algunas categorías llegan a archivos fuera de su propio nombre. **Chats & Messages** borra toda la carpeta `gallery`, incluidas las imágenes de galería de personajes y personas, aunque no hayas marcado **Characters** ni **Personas**.
+Algunas categorías borran archivos que sus nombres no sugieren. **Chats & Messages** borra toda la carpeta `gallery`, incluidas las imágenes de galería de personajes y personas, aunque no hayas marcado **Characters** ni **Personas**.
 
 Borrar no toca tus otros ajustes, la carpeta `backups/` ni el archivo `.encryption-key`. También deja intactos las Personal Extensions, los recursos de Game Mode, los emoji y stickers personalizados, tu sonido de notificación, las imágenes de lorebooks, presets, agentes y cuentas, y los archivos de memoria a largo plazo. Consulta [Dónde guarda Marinara tus datos](where-data-is-stored.md).
 

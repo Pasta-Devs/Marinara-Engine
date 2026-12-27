@@ -92,7 +92,7 @@ Ta usługa uruchamia Grok CLI na komputerze z aplikacją Marinara Engine. Od inn
 
 W edytorze modelu **Use the Grok CLI default** (użyj ustawienia domyślnego Grok CLI) zostawia model pusty, żeby narzędzie CLI samo wybrało model. Edytor wskazuje `grok-composer-2.5-fast` jako zwykle najbezpieczniejszy model do roleplayu, bo Marinara uruchamia narzędzie CLI bez interfejsu (headless), z wyłączonymi własnymi narzędziami, pamięcią, wyszukiwaniem w sieci, planami i podagentami Grok.
 
-Marinara pomija też to, co CLI wczytałoby z twojego folderu domowego na potrzeby programowania: reguły Claude Code i Cursor, pliki `CLAUDE.md`, umiejętności, hooki i serwery MCP. Żądania czatu do xAI nie zawierają tych elementów, więc każde żądanie jest mniejsze. Liczby tokenów odpowiedzi Grok pochodzą bezpośrednio z CLI, w tym liczba tokenów odczytanych przez xAI z pamięci podręcznej.
+Marinara blokuje też wczytywanie przez CLI plików i ustawień do programowania z twojego folderu domowego: reguły Claude Code i Cursor, pliki `CLAUDE.md`, umiejętności, hooki i serwery MCP. Żądania czatu do xAI nie zawierają tych elementów, więc każde żądanie jest mniejsze. Liczby tokenów odpowiedzi Grok pochodzą bezpośrednio z CLI, w tym liczba tokenów odczytanych przez xAI z pamięci podręcznej.
 
 ## Zużycie planu
 

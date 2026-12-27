@@ -68,7 +68,7 @@ Remarques sur les services simples :
 - **xAI / Grok Imagine** : utilise Grok Imagine.
 - **NanoGPT** : un agrégateur ; utilise donc sa liste de modèles. Marinara envoie à chaque modèle les tailles que NanoGPT indique pour lui, par exemple `1.5k` avec un rapport d'aspect au lieu de `1344x768`, et seulement autant d'images de référence que le modèle en accepte. Si un modèle refuse un prompt négatif, Marinara dessine l'image sans prompt négatif et inscrit un avertissement dans le log du serveur.
 - **Pollinations** : le moyen le plus rapide d'essayer la génération d'images. Aucun compte n'est nécessaire.
-- **Stable Horde** : un réseau alimenté par la communauté. Une clé gratuite donne une meilleure priorité dans la file d'attente.
+- **Stable Horde** : un réseau alimenté par la communauté. Une clé API gratuite donne à tes requêtes une meilleure priorité dans la file d'attente.
 - **SD Web UI** et **Draw Things** : démarre le logiciel avec son interface applicative activée. Marinara traite Draw Things comme un serveur AUTOMATIC1111 (l'application tourne sur macOS ou iOS).
 - **Block Entropy** : Marinara n'a pas de gestionnaire dédié et envoie donc des requêtes compatibles OpenAI. La compatibilité n'est pas confirmée. Teste-le avec **Test image** avant de compter dessus.
 
@@ -78,7 +78,7 @@ Pour les comptes **OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** et
 
 ### GPT Image 2.6
 
-GPT Image 2.6 fonctionne avec un compte **OpenAI (DALL-E)**. **GPT Image 2.6 Flare** est le modèle le plus rapide. **GPT Image 2.6 Sunburst** offre une meilleure qualité et reste plus stable d'une édition à l'autre. Les deux acceptent les mêmes tailles et les mêmes arrière-plans transparents que GPT Image 2.5, et **Image quality** (qualité d'image) monte jusqu'à **Max**.
+GPT Image 2.6 fonctionne avec un compte **OpenAI (DALL-E)**. **GPT Image 2.6 Flare** est le modèle le plus rapide. **GPT Image 2.6 Sunburst** offre une meilleure qualité et des résultats plus cohérents d'une édition à l'autre. Les deux acceptent les mêmes tailles et les mêmes arrière-plans transparents que GPT Image 2.5, et **Image quality** (qualité d'image) monte jusqu'à **Max**.
 
 Le modèle planifie chaque image avant de la dessiner. Pour qu'il planifie moins, ajoute `{"complexity": "low"}` ou `{"complexity": "medium"}` dans les **Custom Parameters** (paramètres personnalisés) du modèle d'images. La valeur par défaut est `high`. Une complexité plus élevée peut prendre plus de temps et, lors d'une édition, changer davantage que ce que tu as demandé.
 
@@ -94,7 +94,7 @@ GPT Image 2.6 peut aussi générer un court GIF en boucle. Marinara n'en demande
 | Images envoyées | Aucune. Un GIF est dessiné à partir du seul prompt |
 | Arrière-plan transparent | Non |
 
-OpenAI autorise davantage d'images, mais ne publie pas le nombre de pixels qu'un GIF peut contenir : Marinara s'en tient donc à 12 petites images. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT** et les autres services ne peuvent pas générer de GIF. Marinara refuse ces requêtes avant d'envoyer quoi que ce soit : tu ne paies donc rien. Un compte **OpenAI-compatible** (compatible OpenAI) est essayé comme un compte OpenAI.
+OpenAI autorise davantage d'images, mais ne publie pas le nombre de pixels qu'un GIF peut contenir : Marinara s'en tient donc à 12 petites images. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT** et les autres services ne peuvent pas générer de GIF. Marinara refuse ces requêtes avant d'envoyer quoi que ce soit : tu ne paies donc rien. Marinara envoie les requêtes de GIF à un compte **OpenAI-compatible** (compatible OpenAI) de la même façon qu'à OpenAI.
 
 Un GIF qui échoue n'est jamais remplacé par une image fixe. Si le service répond avec une image fixe, la requête échoue. Le modèle **If it fails** (en cas d'échec) de la tâche **Images** n'est essayé que s'il peut générer des GIF.
 
@@ -115,7 +115,7 @@ Ce service fait tourner des modèles Stable Diffusion hébergés. Un modèle est
 
 ### NovelAI
 
-NovelAI se concentre sur le style anime. Avec les modèles V4, V4.5 et V5, Marinara envoie des prompts de personnage natifs pour les storyboards, les scènes de l'Illustrator et les images de Professor Mari, un par personnage visible, même un personnage seul. Un prompt ne porte une position que lorsque la scène a une disposition claire ; sinon, NovelAI place lui-même les personnages. Les images de référence précises fonctionnent sur les modèles V4.5 et V5.
+NovelAI se concentre sur le style anime. Avec les modèles V4, V4.5 et V5, Marinara envoie des prompts de personnage natifs pour les storyboards, les scènes de l'Illustrator et les images de Professor Mari, un par personnage visible, même quand un seul personnage est visible. Un prompt de personnage n'inclut une position que lorsque la scène a une disposition claire ; sinon, NovelAI place lui-même les personnages. Les images de référence précises fonctionnent sur les modèles V4.5 et V5.
 
 ### Venice.ai
 
@@ -193,7 +193,7 @@ La marche à suivre complète pour l'export, des exemples, les règles de guille
 
 Un panneau **Local image defaults** apparaît sur un modèle d'images pour **SD Web UI (AUTOMATIC1111 / Forge)**, **ComfyUI**, **NovelAI**, **Draw Things**, **Arli AI**, **SwarmUI** et **RunPod Serverless (ComfyUI)**. Draw Things et Arli AI affichent les champs de SD Web UI. SwarmUI et RunPod affichent les champs de ComfyUI. Ces réglages ne s'appliquent que lorsque ce modèle génère une image. **Reset** (réinitialiser) rétablit les valeurs intégrées.
 
-Chaque service a un champ **Seed** (graine aléatoire). La valeur -1 garde chaque image aléatoire. Tout autre nombre réutilise cette graine à chaque fois. Les autres champs dépendent du service.
+Chaque service a un champ **Seed** (graine aléatoire). La valeur -1 attribue une graine aléatoire à chaque image. Tout autre nombre sert de graine à chaque fois. Les autres champs dépendent du service.
 
 | Service | Champ | Par défaut |
 | --- | --- | --- |
@@ -254,7 +254,7 @@ Une image de référence est une image existante que tu envoies avec ton prompt,
 
 La référence précise de NovelAI fonctionne sur les modèles V4.5 et V5, comme `nai-diffusion-4-5-full` ou `nai-diffusion-5-full`. Sur un modèle plus ancien, Marinara génère l'image sans les références et inscrit un avertissement dans le journal du serveur. V5 n'a pas de fidélité au style : il ignore donc **Style fidelity (V4.5 only)**. Chaque référence coûte le prix fixé par NovelAI, soit 5 Anlas par image, pour chaque image générée.
 
-Pour limiter ce coût, règle **Reference pictures per image** (images de référence par image) dans les réglages NovelAI de la connexion. Laissé vide, ce champ n'impose aucune limite. La référence de style compte dans cette limite. Quand une image de chat (Illustrator, selfies, Regenerate) a plus de références que la limite, Marinara retire d'abord les images de lorebook, puis le lieu de Maps, puis les images de tenue, et garde le plus longtemps les images propres aux personnages. Les autres fonctionnalités qui envoient des images à cette connexion, comme le Game Mode et les packages d'agents, gardent leurs premières images. Une limite de 0 n'envoie aucune référence.
+Pour limiter ce coût, règle **Reference pictures per image** (images de référence par image) dans les réglages NovelAI de la connexion. Laissé vide, ce champ n'impose aucune limite. La référence de style compte dans cette limite. Quand une image de chat (Illustrator, selfies, Regenerate) a plus de références que la limite, Marinara retire d'abord les images de lorebook, puis le lieu de Maps, puis les images de tenue, et garde le plus longtemps les images propres aux personnages. Pour les autres fonctionnalités qui utilisent cette connexion, comme le Game Mode et les packages d'agents, Marinara garde les premières images de la liste et retire les autres. Une limite de 0 n'envoie aucune référence.
 
 Sur V5, les images de chat (Illustrator, selfies, Regenerate) indiquent à NovelAI à quoi sert chaque référence. Un avatar, une Character Sheet ou une image de transformation montre qui est le personnage : l'option **Prefer same outfit** (préférer la même tenue) est donc désactivée pour cette image, et les vêtements du prompt l'emportent. Elle est activée pour une image de tenue portée, afin que la tenue reste. Une image marquée **Only the outfit** (uniquement la tenue) dans la garde-robe est envoyée comme référence Outfit de NovelAI, qui prend les vêtements et pas le visage. Cela fonctionne mieux quand le prompt nomme les vêtements, même en un ou deux mots : sans vêtements dans le prompt, NovelAI copie tout de même la tenue des références. Les images de lieu et de lorebook gardent leurs réglages habituels.
 
@@ -266,7 +266,7 @@ Sur V5, les images de chat (Illustrator, selfies, Regenerate) indiquent à Novel
 
 L'interrupteur **Mettre les requêtes de génération de médias en file d'attente** se trouve dans **Paramètres → Images et vidéo → Générations en général**. Il est activé par défaut.
 
-Quand il est activé, Marinara envoie les tâches d'image à chaque compte d'images une par une, et les tâches de vidéo à chaque compte de vidéos une par une, dans des files séparées. Une image et une vidéo pour le même compte peuvent s'exécuter en même temps. Cela vaut pour toutes les fonctionnalités qui les demandent : l'Illustrator, les trackers, les commandes, la galerie, les ressources de Game Mode et les agents téléchargés comme Slurp. Deux modèles qui ont la même adresse et la même clé API partagent une file. Des comptes différents s'exécutent toujours en même temps. NovelAI bénéficie aussi d'une courte pause entre deux tâches, et quand il répond qu'il est occupé, Marinara attend et réessaie deux fois.
+Quand il est activé, Marinara envoie les tâches d'image à chaque compte d'images une par une, et les tâches de vidéo à chaque compte de vidéos une par une, dans des files séparées. Une image et une vidéo pour le même compte peuvent s'exécuter en même temps. Ces files s'appliquent à toutes les fonctionnalités qui demandent des images ou des vidéos : l'Illustrator, les trackers, les commandes, la galerie, les ressources de Game Mode et les agents téléchargés comme Slurp. Deux modèles qui ont la même adresse et la même clé API partagent une file. Des comptes différents s'exécutent toujours en même temps. NovelAI bénéficie aussi d'une courte pause entre deux tâches, et quand il répond qu'il est occupé, Marinara attend et réessaie deux fois.
 
 Garde-le activé pour les services qui refusent deux requêtes simultanées. Désactive-le seulement si ton service gère beaucoup de requêtes à la fois et que tu veux aller plus vite.
 

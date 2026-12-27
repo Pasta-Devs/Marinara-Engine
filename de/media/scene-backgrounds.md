@@ -18,7 +18,7 @@ Bevor du loslegst: Du brauchst ein Bildmodell. Richte zuerst eines ein, falls no
 
 Die **Gallery** enthält die Bilder und Videos eines Chats. Sie ist ein Abschnitt von **Chat Settings** (Chat-Einstellungen). Am Computer kannst du sie in ein eigenes Fenster auslagern (siehe [Einen Abschnitt in ein eigenes Fenster auslagern](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Mit ihrer Schaltfläche **Background** (Hintergrund) erstellst du ein Hintergrundbild für die aktuelle Szene.
 
-In Roleplay erscheint die Schaltfläche **Background**, sobald der Agent **Illustrator** installiert ist. Du musst ihn weder dem Chat hinzufügen noch Agenten aktivieren. Wie **Illustrate** (Illustrieren) startet sie einen einzelnen Lauf und keine automatischen Läufe.
+In Roleplay erscheint die Schaltfläche **Hintergrund**, sobald der Agent **Illustrator** installiert ist. Du musst ihn weder dem Chat hinzufügen noch Agenten aktivieren. Wie **Illustrieren** führt die Schaltfläche **Hintergrund** den Illustrator einmal aus und startet keine automatischen Läufe.
 
 So generierst du einen Hintergrund:
 
@@ -63,7 +63,7 @@ Unter den Schaltflächen liegt die Ablagefläche **Upload Images** (Bilder hochl
 Zeig mit dem Mauszeiger auf ein Bild im Tab **Images** oder tipp es auf dem Handy an, um seine Aktionen zu sehen:
 
 - Bild in voller Größe öffnen (**Open gallery image**).
-- **Pin to chat**: heftet das Bild als schwebendes Bild an den Chat. Zieh es, um es zu verschieben, und nutze den Griff an seiner Ecke, um die Größe zu ändern. Es behält Platz und Größe, wenn du die Seite in diesem Browser neu lädst. Die Schloss-Schaltfläche neben der Schaltfläche zum Schließen verhindert, dass es sich verschieben oder in der Größe ändern lässt, bis du es entsperrst.
+- **An den Chat anheften**: heftet das Bild als schwebendes Bild an den Chat. Zieh es, um es zu verschieben, und nutze den Griff an seiner Ecke, um die Größe zu ändern. Das angeheftete Bild behält seine Position und Größe, wenn du die Seite in diesem Browser neu lädst. Die Schloss-Schaltfläche neben der Schaltfläche zum Schließen verhindert, dass das Bild verschoben oder seine Größe geändert wird, bis du es entsperrst.
 - **Download image**: speichert das Bild auf deinem Gerät.
 - **Animate illustration**: macht aus dem Bild ein Szenenvideo.
 - **Copy prompt**: kopiert den gespeicherten Bild-Prompt. Hat das Bild keinen gespeicherten Prompt, steht dort **No prompt saved**, und die Aktion ist deaktiviert.

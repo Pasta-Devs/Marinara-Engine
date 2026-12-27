@@ -2,7 +2,7 @@
 
 Decision 模型是一种小模型，替 Marinara 回答关于聊天的简短问题，例如“最新消息是否把场景移到了新地点？”或“Kaelen 现在的心情是愤怒、悲伤还是平静？”。有些模型还可以查看聊天里的图片和视频片段。世界书、自定义智能体、提示词、群聊和 Illustrator 都会用到它。它是可选的。没有它，聊天照常进行，各功能会采用[Marinara 在哪里使用它](#where-marinara-uses-it)中说明的备用行为。
 
-它的答案控制 Marinara 的行为，从不会发到聊天里。问题类型和示例见[判定模型能回答什么](#what-a-decision-model-can-answer)。
+Marinara 根据判定模型的答案决定要做什么，从不会把这些答案发到聊天里。问题类型和示例见[判定模型能回答什么](#what-a-decision-model-can-answer)。
 
 我们的建议：拿不准就保持 **None**(无)。想用判定的话，就用你可能已经有的内置模型，或者你已在运行的服务器上的聊天模型。两者都不产生额外费用。
 
@@ -63,9 +63,9 @@ Marinara 向模型提一个是或否的问题，让它只写一个 Token，再�
 | **Off (always answer in one word)**(关闭：始终用一个词作答) | 无法用一个词作答的模型不会给出答案。 |
 | **Allowed (let the model think first)**(允许：让模型先推理) | 从不要求模型跳过推理。 |
 
-先推理的模型需要好几秒，所以默认只回答回复显示之后才运行的检查，例如后处理智能体。要让它也判定回复之前运行的智能体，开启 **Also gate agents that run before the reply**(也判定回复前运行的智能体)。这样每条回复都会等它。
+先推理的模型需要好几秒，所以默认只回答回复显示之后才运行的检查，例如后处理智能体。要让模型也决定回复前的智能体是否运行，开启 **Also gate agents that run before the reply**(也判定回复前运行的智能体)。这样每条回复都会等待模型的答案。
 
-通用聊天模型给出的是或否概率可以拿来和阈值比较，但它们不像专用判定模型那样经过校准训练。不返回对数概率的运行时只会给出固定的 1 或 0。请用自己的聊天来调整阈值。
+通用聊天模型给出的是或否概率可以拿来和阈值比较，但模型没有经过让这些概率像专用判定模型那样准确的训练。不返回对数概率的运行时只会给出固定的 1 或 0。请用自己的聊天来调整阈值。
 
 <a id="on-a-server-you-already-run"></a>
 
@@ -77,13 +77,13 @@ Marinara 向模型提一个是或否的问题，让它只写一个 Token，再�
 2. 点击 **Decision** 行的齿轮，再点击 **Test**。测试通过时会说明服务器是否返回了对数概率，以及模型是否需要先推理。点击 **Done**。
 也可以自己创建一个。使用来源为 **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**(OpenAI 兼容聊天模型) 的 Decision 账号，填写与聊天账号相同的地址（例如 Ollama 的 `http://localhost:11434/v1`），以及服务器使用的模型名称。
 
-询问方式与内置模型相同：每条陈述要一个表示是或否的词。陈述逐条发送，因为 Marinara 无法知道你的服务器一次能处理多少请求。对账号来说，**Thinking** 始终是 **Auto**(自动)。另一台电脑上的服务器需要 `PROVIDER_LOCAL_URLS_ENABLED`。见[连接本地或自托管模型](local-self-hosted.md)。
+Marinara 询问这个模型的方式与内置模型相同：每条陈述要一个表示是或否的词。陈述逐条发送，因为 Marinara 无法知道你的服务器一次能处理多少请求。对账号来说，**Thinking** 始终是 **Auto**(自动)。另一台电脑上的服务器需要 `PROVIDER_LOCAL_URLS_ENABLED`。见[连接本地或自托管模型](local-self-hosted.md)。
 
 <a id="let-marinara-install-a-decision-model"></a>
 
 ## 让 Marinara 安装判定模型
 
-**Built-in decision model** 是一个专用判定模型，由 Marinara 下载并在你的电脑上与聊天模型一起运行。所有内容都不会离开电脑。它占用的内存会叠加在聊天模型之上。如果已经在运行本地模型，先试试它的判定能力。
+**Built-in decision model** 是一个专用判定模型，由 Marinara 下载并在你的电脑上与聊天模型一起运行。所有内容都不会离开电脑。除了聊天模型占用的内存，判定模型还需要额外的内存。如果已经在运行本地模型，先试试它的判定能力。
 
 <a id="install-one"></a>
 
@@ -175,7 +175,7 @@ OpenRouter 和 Google Gemini 账号也会列出各自的判定模型，Marinara 
 
 - [激活问题](../agents/custom-agents.md#activation-questions)决定自定义智能体是否运行。没有答案时：问题不会阻止它运行。关键词和 **Trigger Cadence**(触发频率) 仍然适用。
 - [提示词陈述](../prompts/conditional-prompts.md#asking-the-decision-model)在组装聊天或智能体提示词时选择文本。没有答案时：判定按否处理，因此判定块会使用它的 `{{else}}` 分支（如果有）。
-- [世界书 Decision 字段](../lorebooks/entries.md#decision-activation)在世界书扫描期间检查 Require 或 Trigger。没有答案时：Require 无法放行新条目，Trigger 也不会增加激活路径。Sticky 保持和普通的 Trigger 激活路径仍然适用。
+- [世界书 Decision 字段](../lorebooks/entries.md#decision-activation)在世界书扫描期间检查 Require 或 Trigger。没有答案时：Require 条目无法新激活，Trigger 陈述也不会激活条目。已经由 **Sticky**(粘性) 保持激活的条目会继续生效，Trigger 条目仍可通过关键词激活。
 - [Smart 回复顺序](../chats/group-chats.md#response-order-individual-only)开启后，会为群聊里的下一位发言者打分。没有答案时：Smart 顺序照常执行它原有的 AI 调用。
 - [自动管理活跃角色](../chats/group-chats.md#automate-active-characters-merged-only)设为 **Decision model**(判定模型) 时，会在 Merged 模式的 Roleplay 群聊里每次回复前询问谁在场景中。没有答案时：如果没有一个角色得到答案，它会使用 Character Tracker 记录的最近一个场景，或保留原有列表。
 - [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) 可以为 Roleplay 的场景边界和记忆选择使用它自己的 Decision 模型。在该聊天的 Advanced Memory 设置里开启 **Use Decision model**。没有答案时：失败的判定会回退到普通回忆或场景检查。摘要仍然使用 Helper model(辅助模型)。
@@ -265,9 +265,9 @@ Kaelen speaks normally.
 
 任何模型都可能答错，而且正确的“是”答案也可能离阈值很近。
 
-- 用判定来微调回复，不要用它控制聊天离不开的东西。漏掉一次判定应当只让回复少些针对性，而不是破坏回复。
+- 用判定来微调回复，不要用它控制聊天离不开的东西。判定错误或没有结果时，应当只让回复少些针对性，而不是导致回复出错。
 - 不要让同意、内容警告或安全指示取决于判定。
-- 对只靠激活问题运行的智能体，设置 **Bypass the question after this many messages**(经过指定消息数后跳过问题)，这样一直回答否的模型也没法让它永远沉默。
+- 对只靠激活问题运行的智能体，设置 **Bypass the question after this many messages**(经过指定消息数后跳过问题)，这样即使模型一直回答否，也不会让智能体永远无法运行。
 
 <a id="troubleshooting"></a>
 
@@ -302,7 +302,7 @@ Kaelen speaks normally.
 
 **Smart 回复顺序**还会发送一份角色名单：每位候选角色的名字，已知时还有状态、活动和话多程度，外加最多 300 个字符的性格；性格为空时改用描述。
 
-**自动管理活跃角色**也会发送一份角色名单：每个角色的名字，以及最多 300 个字符的描述；描述为空时改用性格。角色阵容太大放不下时，会裁到 100 个字符，或只留名字。名单里还有 Character Tracker 最近看到的名字。如果只放名字也给消息留不出足够空间，就不会询问模型，改由 Character Tracker 顶替。Merged 群聊里的回复会标成“the narrator”，因为一条回复替所有人发言。
+**自动管理活跃角色**也会发送一份角色名单：每个角色的名字，以及最多 300 个字符的描述；描述为空时改用性格。角色阵容太大放不下时，会裁到 100 个字符，或只留名字。名单里还有 Character Tracker 最近看到的名字。如果只放名字也给消息留不出足够空间，Marinara 就不会询问模型，而会使用 Character Tracker。Merged 群聊里的回复会标成“the narrator”，因为一条回复替所有人发言。
 
 托管的判定服务除了消息，也会收到这些名单。
 

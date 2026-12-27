@@ -147,12 +147,11 @@ automation:
 - `user_message`：可选，随这一轮回复一起带上的消息。
 
 <a id="troubleshooting"></a>
-
 ## 故障排查
 
 ### 设置表单提示连不上
 
-确认 Marinara 正在运行，并且 **Host** 和 **Port** 与它实际监听的地址一致（默认是 `localhost` 和 `7860`）。如果 Home Assistant 在另一台设备上，除非这台设备在 `IP_ALLOWLIST` 里，否则 Marinara 会拦截它。集成没办法发送密码，所以设了登录保护的 Marinara 也会拒绝它。见[远程访问](../REMOTE_ACCESS.md)。设置完成之后，这些规则依然有效。如果 Marinara 后来拦截了这台设备，传感器和聊天列表会悄无声息地停止更新。
+确认 Marinara 正在运行，并且 **Host** 和 **Port** 与它实际监听的地址一致（默认是 `localhost` 和 `7860`）。如果 Home Assistant 在另一台设备上，除非这台设备在 `IP_ALLOWLIST` 里，否则 Marinara 会拦截它。集成没办法发送密码，所以设了登录保护的 Marinara 也会拒绝它。见[远程访问](../REMOTE_ACCESS.md)。设置完成之后，这些规则依然有效。如果 Marinara 后来拦截了这台设备，传感器和聊天列表会停止更新，但不会显示错误。
 
 ### AI 调用了设备工具，却什么都没发生
 
@@ -168,7 +167,7 @@ automation:
 
 ### 手动查找 webhook 地址
 
-每个工具都已经填好了地址，一般用不上这一步。在 Home Assistant 里打开 **Settings → Devices & Services → Marinara Engine**(设置 → 设备与服务 → Marinara Engine)。webhook 地址的格式如下，其中 8123 是 Home Assistant 的默认端口：
+一般不需要手动查找地址，因为每个工具都已经填好了。在 Home Assistant 里打开 **Settings → Devices & Services → Marinara Engine**(设置 → 设备与服务 → Marinara Engine)。webhook 地址的格式如下，其中 8123 是 Home Assistant 的默认端口：
 
 ```text
 http://<homeassistant-ip>:8123/api/webhook/<webhook-id>

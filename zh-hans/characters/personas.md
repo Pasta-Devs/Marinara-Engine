@@ -42,7 +42,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ### 让 Personas 面板浮动（电脑）
 
-点击面板标题栏里的 **Float Personas**(让 Personas 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
+点击面板标题栏里的 **Float Personas**(让 Personas 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在工作区域旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
 ## Persona Editor
 
@@ -60,7 +60,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 | 分区 | 用户角色的特别说明 |
 | --- | --- |
-| **Basics**(基本信息) | 头像、**Name**、**Creator**(作者)、**Title / comment**(标题/备注)、**Phonetic name**(读音名)（只在语音合成朗读你的名字时使用）、**Other names**(其他名字) 和 **Tags**。在 Roleplay 聊天中，其他名字也可以显示为名字颜色。见[为消息中的用户角色名字着色](choosing-your-persona.md#color-your-name-in-messages)。 |
+| **Basics**(基本信息) | 头像、**Name**、**Creator**(作者)、**Title / comment**(标题/备注)、**Phonetic name**(名称读音)（只在语音合成朗读你的名字时使用）、**Other names**(其他名称) 和 **Tags**。在 Roleplay 聊天中，其他名字也可以显示为名字颜色。见[为消息中的用户角色名字着色](choosing-your-persona.md#color-your-name-in-messages)。 |
 | **Personality & story** | 见下文的[性格与故事](#personality--story)。 |
 | **Appearance**(外观) | 你的长相，包含 **Image tags**(图片标签) 和 **Wardrobe**(衣橱)，与角色相同。 |
 | **Colors** | 名字、对话和消息框的颜色。见[角色颜色与角色扮演属性](colors-and-stats.md)。 |
@@ -119,14 +119,14 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ## 在 Characters 和 Personas 之间移动卡片
 
-Persona Editor 的 **…** 菜单里的 **Move to Characters**，以及 Character Editor 的 **…** 菜单里的 **Move to Personas**(移至用户角色)，会把同一张卡归入另一个库。不复制任何内容：卡片保留聊天、图库、版本、世界书和声音，编辑器也会继续开着这张卡。
+Persona Editor 的 **…** 菜单里的 **Move to Characters**，以及 Character Editor 的菜单里的 **Move to Personas**(移至人设)，会把同一张卡移到另一个库。不复制任何内容：卡片保留聊天、图库、版本、世界书和声音，编辑器也会继续开着这张卡。
 
 - 先保存未保存的改动。如果保存失败，卡片留在原处。
 - 文件夹属于各自的库，所以卡片会离开原来的文件夹。
 - 提示消息会提供 **Undo**(撤销)，持续几秒。它会把卡片移回去，放回原来的文件夹。
 - Professor Mari 始终是角色。
-- 在你扮演这张卡的聊天里，你会继续扮演它，只是它现在来自新的库。它在该聊天里的世界书、服装和消息历史都仍然保留。
-- Game 在移动后保留原来的玩家。为 Game 另选玩家时，仍然必须从用户角色库选择。
+- 如果在某个聊天里扮演这张卡，移动后仍会继续扮演它。它在该聊天里的世界书、服装和消息历史都仍然保留。
+- 已有游戏在移动后保留原来的玩家。新游戏只能从用户角色库选择玩家。
 
 想保留原卡，并在另一个库创建独立副本，则使用 **Add persona as character** 或 **Import character as persona**(导入为用户角色)。
 

@@ -33,7 +33,7 @@ Zmienisz je później w **Chat Settings → Autonomous Messaging**. Jeśli posta
 
 ## Wybierz, których komend może używać postać
 
-Komendy to działania, które postać podejmuje sama. Nie wpisujesz ich. Po konfiguracji otwórz **Chat Settings → Agents → Commands**. Główny przełącznik **Commands** steruje wszystkimi rodzinami: gdy jest wyłączony, żadna rodzina nie działa.
+Komendy to działania, które postać podejmuje sama. Nie wpisujesz ich. Po konfiguracji otwórz **Chat Settings → Agents → Commands**. Główny przełącznik **Commands** steruje wszystkimi rodzinami komend: gdy jest wyłączony, żadna z nich nie działa.
 
 Każda rodzina ma własny przełącznik. Wszystkie są na początku włączone z wyjątkiem **Videos** i **Gallery Pictures**, które musisz włączyć samodzielnie. Rodziny należące do opcjonalnego agenta pokazują się dopiero po zainstalowaniu tego agenta w **Agents → Agent Organizer**.
 

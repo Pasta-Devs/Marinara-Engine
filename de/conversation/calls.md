@@ -1,6 +1,6 @@
 # Audio- und Videoanrufe in Conversation
 
-Ein Anruf ist ein Live-Bildschirm, wie in einer Voice-Chat-App, in dem du per Mikrofon oder Tippen mit einem oder mehreren Charakteren sprichst. Er liegt über dem normalen Conversation-Chat, solange er läuft. Anrufe gibt es nur in Conversation Mode.
+Ein Anruf ist ein Live-Bildschirm, wie in einer Voice-Chat-App, in dem du per Mikrofon oder Tippen mit einem oder mehreren Charakteren sprichst. Der Anrufbildschirm liegt über dem normalen Conversation-Chat, solange der Anruf läuft. Anrufe gibt es nur in Conversation Mode.
 
 Anrufe sind ein optionales Paket. Installiere **Calls** über **Agents → Agent Organizer**. Fordert der Katalog dich zu einem Neustart auf, stoppe Marinara und starte es so wieder, wie du es normalerweise startest (siehe [Installation](../INSTALLATION.md)).
 
@@ -21,7 +21,7 @@ Bevor du anfängst: Installiere **Calls** und öffne einen Conversation-Chat mit
 5. Wähle einen **Audio input mode** (unten).
 6. Klicke auf **Start call**.
 
-Wenn es nicht funktioniert hat: Siehst du „Conversation call audio is not enabled in Chat Settings“, ist **Call Audio Pipeline** aus. Es ist eine globale Einstellung, also schaltet sie das Einschalten in einem Chat für alle Conversation-Anrufe ein.
+Wenn es nicht funktioniert hat: Siehst du „Conversation call audio is not enabled in Chat Settings“, ist **Call Audio Pipeline** aus. Das ist eine globale Einstellung: Schaltest du sie in einem Chat ein, gilt das für alle Conversation-Anrufe.
 
 Schließe bei einem neuen Chat zuerst den Einrichtungsassistenten ab und öffne dann die **Chat Settings** dieses Chats. Die Einstellungen für Calls erscheinen nur, wenn Calls installiert ist.
 
@@ -44,7 +44,7 @@ Text to Speech legt fest, welche Charaktere mit welcher Stimme sprechen können.
 4. Wähl unter **Who speaks** (Wer spricht) eine **Shared voice** (Gemeinsame Stimme) oder gib Charakteren und Personas unter **Character and persona voices** eigene Stimmen. So lassen sich Gruppenanrufe leichter verfolgen.
 5. Klick auf **Preview** (Vorschau), um die Wiedergabe zu prüfen.
 
-Findet Marinara für einen Charakter keine Stimme, die es auflösen kann, nimmt dieser Charakter nur als Text am Anruf teil.
+Findet Marinara für einen Charakter keine Stimme, antwortet dieser Charakter während des Anrufs nur per Text.
 
 ### Einen Audio input mode wählen
 
@@ -84,7 +84,7 @@ Das Eingabefeld im Anruf hat ein Feld **Message in call**, **Send**, eine Auswah
 
 Bleibst du eine Weile stummgeschaltet, siehst du „You are muted! Remember to unmute yourself first if you want to talk.“
 
-Verlässt du die Conversation während eines Anrufs, schrumpft sie zu einem schwebenden Popout mit dem Chat-Namen, der verstrichenen Zeit und **End call**. Klicke auf das Popout, um zurückzukehren. Der Anruf läuft weiter, während du stöberst.
+Verlässt du die Conversation während eines Anrufs, schrumpft der Anruf zu einem schwebenden Popout mit dem Chat-Namen, der verstrichenen Zeit und **End call**. Klick auf das Popout, um zurückzukehren. Der Anruf läuft weiter, während du stöberst.
 
 Marinara versucht, gesprochene Antworten auch dann abzuspielen, wenn du in einem anderen Tab bist. Wenn dein Browser die Wiedergabe anhält, wechsle zurück zum Anruf-Tab und klicke oder tippe dort, um sie fortzusetzen.
 
@@ -114,14 +114,14 @@ Bevor du anfängst: Füge unter **Verbindungen** ein Konto für die Videogenerie
 4. Wähle im Fenster **Anruf-Clips generieren** ein **Video generation model** und dann **Avatar als Referenz verwenden**.
 5. Wähle die Standard-Clips, die entstehen sollen: **Idle**, **Talking**, **Laughing**, **Angry**, **Crying**, **Sighing**. Du kannst auch einen eigenen Clip mit einem **Clip name** und einer Aktionsbeschreibung festlegen.
 
-Während eines gesprochenen Zugs liest Marinara Sprachhinweise in einer Zeile, etwa `[sighs]`, wählt einen passenden Reaktionsclip und kehrt dann zu Idle zurück. Ein fehlender Clip blockiert nie einen Anruf: Der Charakter zeigt stattdessen einen statischen Avatar. Ein zugeschnittener Clip wiederholt sich innerhalb seines Schnittbereichs. Siehe [Charakter-Sprites (Ausdrücke und Ganzkörper)](../characters/sprites.md).
+Während eines gesprochenen Zugs liest Marinara Sprachhinweise in einer Zeile, etwa `[sighs]`, wählt einen passenden Reaktionsclip und kehrt dann zu Idle zurück. Ein fehlender Clip blockiert nie einen Anruf: Der Charakter zeigt stattdessen einen statischen Avatar. Ein zugeschnittener Clip wiederholt nur den zugeschnittenen Teil. Siehe [Charakter-Sprites (Ausdrücke und Ganzkörper)](../characters/sprites.md).
 
 Zwei weitere Schalter erscheinen unter **Character video presence**, wenn sie an ist:
 
 - **Automatic video clips generation** (standardmäßig aus) erzeugt nur **Idle** und **Talking** für einen Teilnehmer, der sie braucht. Reaktions- und eigene Clips entstehen nie automatisch.
 - **Custom clips** (standardmäßig aus) lässt einen Charakter selten einen einmaligen Clip in einem Live-Anruf anfordern und einen fertigen eigenen Clip wiedergeben. Er ist für besondere Anfragen, nicht für jede Stimmung.
 
-Schaltest du **Character video presence** aus, schaltet das auch beide aus. Clips sind hier wiederverwendbare Präsenzschleifen, nicht Gallery-**Videos**, die Szenenvideos enthalten.
+Schaltest du **Character video presence** aus, schaltet das auch beide aus. Diese Clips sind wiederverwendbare Videos des Charakters, die in Schleife laufen. Sie sind von den **Videos** in der Gallery getrennt, die Szenenvideos enthalten.
 
 ## Speech-to-Text einrichten (fortgeschritten)
 
@@ -193,7 +193,7 @@ Zwei Extras funktionieren in einem Anruf: **Soundboard** (ein Charakter spielt e
 
 ## Die Zusammenfassung nach dem Anruf
 
-Endet ein Anruf, erscheint in der Conversation eine Karte. Ihr Titel lautet **Call Started**, **Incoming Call**, **Call Ended** (mit der Länge), **Call Declined** oder **Missed Call**. Ist nach **Call Ended** etwas Bedeutsames passiert, schreibt Marinara im Hintergrund eine kurze Zusammenfassung und fügt sie als verborgenen Kontext hinzu, den das Modell lesen kann. So bleibt das Modell über den Anruf im Bild, ohne ihn in den sichtbaren Chat zu kopieren.
+Endet ein Anruf, erscheint in der Conversation eine Karte. Ihr Titel lautet **Call Started**, **Incoming Call**, **Call Ended** (mit der Länge), **Call Declined** oder **Missed Call**. Ist während des Anrufs etwas Bedeutsames passiert, schreibt Marinara im Hintergrund eine kurze Zusammenfassung und fügt sie als verborgenen Kontext hinzu, den das Modell lesen kann. So bleibt das Modell über den Anruf im Bild, ohne ihn in den sichtbaren Chat zu kopieren.
 
 ## Fehlerbehebung
 

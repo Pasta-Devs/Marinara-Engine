@@ -100,7 +100,7 @@ Marinara dit au personnage qui répond quels emojis et stickers personnalisés i
 
 - **Semantic** (par défaut) : propose ceux qui correspondent le mieux à la conversation récente. Il utilise un petit modèle sur ton propre ordinateur. Si ce n'est pas disponible, il en choisit au hasard. Quand un seul personnage répond, ses propres emojis et stickers sont classés avec ceux qui sont partagés, et les siens l'emportent si les résultats sont proches.
 - **Random** : propose un ensemble aléatoire à chaque réponse.
-- **Tool-call** : un modèle choisit ceux qui conviennent à chaque réponse. Choisis un modèle dans **Select a model...**. Si aucun n'est défini ou s'il échoue, il utilise Semantic. Il est ignoré quand plusieurs personnages répondent dans un même tour de groupe.
+- **Tool-call** : un modèle choisit ceux qui conviennent à chaque réponse. Choisis un modèle dans **Choisir une connexion…**. Si aucun modèle n'est défini ou si l'appel au modèle échoue, Marinara utilise **Semantic**. **Tool-call** est aussi ignoré quand plusieurs personnages répondent dans un même tour de groupe.
 
 **Max offered (each)** est le nombre de noms d'emojis et de noms de stickers proposés par tour. La valeur par défaut est 20, de 1 à 100.
 
@@ -119,10 +119,10 @@ Avant de commencer : les descriptions par l'IA nécessitent un modèle capable d
 
 Deux réglages dans **Selection preferences** les utilisent :
 
-- **Use descriptions** (utiliser les descriptions, activé par défaut) : tient compte de la description en plus du nom pour classer les emojis et stickers à proposer, en **Semantic** et en **Tool-call**. Cela n'ajoute rien au prompt.
+- **Utiliser les descriptions** (activé par défaut) : tient compte de la description en plus du nom pour choisir les emojis et stickers à proposer, en **Semantic** et en **Tool-call**. Cela n'ajoute rien au prompt.
 - **Show descriptions to the model** (montrer les descriptions au modèle, désactivé par défaut) : ajoute aussi la description de chaque emoji ou sticker proposé à côté de son nom, pour que le modèle sache ce qu'il signifie. Cela ajoute environ 1 000 à 1 800 tokens d'entrée par réponse avec le nombre proposé par défaut de 20.
 
-Les descriptions qui servent seulement à choisir les emojis et stickers proposés n'apprennent pas au modèle ce qu'un nom signifie. Si un nom dit le contraire du sentiment exprimé, comme un `:fine:` sarcastique, active **Show descriptions to the model** ou **Show them to the model**.
+Les descriptions qui servent seulement à choisir les emojis et stickers proposés n'apprennent pas au modèle ce qu'un nom signifie. Si un nom dit le contraire du sentiment exprimé, comme un `:fine:` sarcastique, active **Montrer les descriptions au modèle** ou **Les montrer au modèle**.
 
 ### Les montrer au modèle
 
@@ -132,7 +132,7 @@ Normalement, le modèle ne voit que les noms de tes emojis et stickers personnal
 - **Last message** (dernier message) : montre les emojis et stickers personnalisés du message le plus récent.
 - **Recent** (récents) : montre ceux des derniers messages. **Messages to look at** (messages à examiner) définit leur nombre, de 2 à 20. La valeur par défaut est 6.
 
-**Offered ones on the sheet** (éléments proposés sur la planche) ajoute aux images ce nombre d'emojis proposés et ce nombre de stickers proposés, de 0 à 30. La valeur par défaut est 6. Une planche contient au plus 30 emojis et 12 stickers ; ceux du chat sont prioritaires, et les éléments proposés occupent la place restante.
+**Éléments proposés sur la planche** ajoute aux images ce nombre d'emojis proposés et ce nombre de stickers proposés, de 0 à 30. La valeur par défaut est 6. Une planche peut contenir jusqu'à 30 emojis et 12 stickers. Ceux utilisés dans le chat sont ajoutés en premier, et les éléments proposés occupent la place restante.
 
 À chaque réponse, le modèle reçoit une image d'emojis numérotés et une image de stickers numérotés, avec leurs noms exacts sous forme de texte. Cela consomme des tokens d'entrée supplémentaires à chaque réponse (les tokens sont les petits morceaux de texte et d'images qu'un service facture), environ 1 000 avec les réglages par défaut. Ce réglage n'a aucun effet si le modèle du chat ne peut pas lire les images ou si **Description des images** est activé. Si le modèle refuse les images, Marinara envoie seulement les noms.
 

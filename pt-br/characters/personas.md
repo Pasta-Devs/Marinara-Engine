@@ -42,7 +42,7 @@ Em **Manual order**, arraste uma linha ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd>
 
 ### Deixar o painel Personas flutuando (computador)
 
-Clique em **Float Personas** (deixar Personas flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou puxe o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Clique em **Float Personas** (deixar Personas flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou arraste o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## O Persona Editor
 
@@ -119,14 +119,14 @@ Para excluir, clique em **Delete** em uma linha ou em **Delete persona** no menu
 
 ## Mover um card entre Characters e Personas
 
-**Move to Characters** no menu **…** do Persona Editor, e **Move to Personas** (mover para Personas) no do Character Editor, colocam o mesmo card na outra biblioteca. Nada é copiado: o card mantém os chats, a galeria, as versões, os lorebooks e a voz, e o editor continua aberto nele.
+**Move to Characters** no menu **…** do Persona Editor, e **Move to Personas** (mover para Personas) no do Character Editor, movem o mesmo card para a outra biblioteca. Nada é copiado. O card mantém os chats, a galeria, as versões, os lorebooks e a voz, e o editor continua aberto nele.
 
 - As mudanças não salvas são salvas primeiro. Se o salvamento falhar, o card fica onde está.
-- As pastas pertencem a uma biblioteca só, então o card sai das pastas dele.
+- Cada biblioteca tem as próprias pastas, então o card é removido das pastas dele.
 - Uma mensagem oferece **Undo** (desfazer) por alguns segundos. Ele move o card de volta para as pastas de onde saiu.
 - Professor Mari continua como personagem.
-- Em um chat em que você interpreta o card, continua interpretando-o, agora como um card da nova biblioteca. Os lorebooks, a roupa e o histórico de mensagens dele nesse chat continuam com ele.
-- Um Game mantém o jogador depois de uma movimentação. Um novo jogador de Game ainda precisa vir das suas personas.
+- Se você interpreta o card em um chat, continua interpretando-o depois da movimentação. Os lorebooks, a roupa e o histórico de mensagens dele nesse chat são mantidos.
+- Uma partida existente mantém o jogador depois de uma movimentação. Para uma nova partida, você só pode escolher um jogador entre as suas personas.
 
 Para manter o card e fazer uma cópia independente na outra biblioteca, use **Add persona as character** ou **Import character as persona**.
 

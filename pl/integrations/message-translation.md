@@ -66,9 +66,7 @@ Wybierz **AI (via connection)**, żeby tłumaczył jeden z twoich modeli AI. Poj
 - **Outgoing Message Prompt** (prompt dla wiadomości wychodzących) i **Incoming Response Prompt** (prompt dla odpowiedzi przychodzących): instrukcje, które AI dostaje, gdy tłumaczy twoje wiadomości i własne odpowiedzi. Oba zaczynają od wbudowanego promptu domyślnego, który da się zmienić na potrzeby tego czatu. `{{targetLanguage}}` zamienia się w wartość pola **Model Language** albo **My Language**. Po zmianie promptu przycisk **Restore** (przywrócenie) cofa go do wartości domyślnej. Domyślny prompt brzmi:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## Włączanie tłumaczenia automatycznego
@@ -80,7 +78,7 @@ Pod ustawieniami dostawcy są cztery przełączniki. Wszystkie są domyślnie wy
 - **Show Draft Translate Button**: dodaje przycisk **Translate draft** obok przycisku **Send** (wysłanie), żeby można było przejrzeć i poprawić tłumaczenie przed wysłaniem. To ręczna alternatywa dla **Translate My Messages**.
 - **Show Only Translation** (pokazywanie tylko tłumaczenia): pokazuje tłumaczenie przetłumaczonej wiadomości w miejscu oryginału, zamiast obu tekstów razem.
 
-W trybie Conversation zawsze możesz przetłumaczyć niewysłany szkic: kliknij przycisk buźki przy polu wiadomości, a następnie **Tools → Translate draft** (narzędzia, przetłumacz szkic), na komputerze lub telefonie. Nie musisz włączać żadnego z tych przełączników. Akcja używa ustawień tłumaczenia wiadomości wychodzących tego czatu i zastępuje szkic do sprawdzenia. Niczego nie wysyła. Nieudane tłumaczenie pozostawia szkic bez zmian.
+W trybie Conversation zawsze możesz przetłumaczyć niewysłany szkic: kliknij przycisk buźki przy polu wiadomości, a następnie **Tools → Translate draft** (narzędzia, przetłumacz szkic), na komputerze lub telefonie. Nie musisz włączać żadnego z tych przełączników. Ta pozycja menu używa ustawień tłumaczenia wiadomości wychodzących tego czatu i zastępuje szkic tłumaczeniem, które możesz sprawdzić. Niczego nie wysyła. Nieudane tłumaczenie pozostawia szkic bez zmian.
 
 <a id="translator-defaults-for-new-chats"></a>
 

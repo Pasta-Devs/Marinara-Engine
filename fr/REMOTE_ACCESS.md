@@ -72,7 +72,7 @@ Pour protéger tes données, une installation neuve de Marinara refuse les conne
 
 Tout le reste est bloqué tant que tu n'as pas défini de connexion : ton téléphone sur le même Wi-Fi, un client venant d'Internet, etc. Un appareil bloqué qui ouvre Marinara dans un navigateur tombe sur une page de configuration sombre. Son titre indique **This Marinara Engine install needs a login before remote devices can connect.** La page contient un formulaire pour le code de configuration à usage unique du log du serveur : tu peux ainsi définir la connexion depuis cet appareil.
 
-Si tu ne fais rien et ne définis jamais de mot de passe, Marinara reste verrouillé sur ces trois sources fiables. C'est le comportement par défaut, et il est sûr.
+Si tu ne fais rien et ne définis jamais de mot de passe, Marinara n'accepte que ces trois sources fiables. C'est le comportement par défaut, et il est sûr.
 
 <a id="where-the-env-file-lives"></a>
 
@@ -140,7 +140,7 @@ Ensuite, procède ainsi depuis l'appareil distant.
 2. Connecte-toi sur la page de connexion avec ton nom d'utilisateur et ton mot de passe.
 3. L'application doit se charger. Le navigateur reste connecté jusqu'à un an, jusqu'à ce que tu te déconnectes. Les scripts et les clients d'API envoient le nom d'utilisateur et le mot de passe à chaque requête (Basic Auth).
 
-Pour connecter un autre appareil sans retaper le mot de passe, utilise un code d'appairage. Sur un appareil déjà connecté, ouvre **Settings → Advanced → Access** et choisis **Add a device** (ajouter un appareil). Saisis ensuite le code sur la page de connexion du nouvel appareil. Le code ne fonctionne qu'une fois, pendant quelques minutes. Un code expiré reçoit son propre message ; il faut en créer un nouveau. Sous **Signed-in devices** (appareils connectés), tu vois chaque appareil avec sa méthode de connexion et la date de sa première connexion. Tu peux déconnecter n'importe quel appareil, y compris celui que tu utilises. Tu peux aussi modifier ou supprimer le mot de passe. Pour cela, Marinara demande le mot de passe actuel, sauf si tu travailles sur l'ordinateur qui fait tourner Marinara ou si `ADMIN_SECRET` est défini.
+Pour connecter un autre appareil sans retaper le mot de passe, utilise un code d'appairage. Sur un appareil déjà connecté, ouvre **Settings → Advanced → Access** et choisis **Add a device** (ajouter un appareil). Saisis ensuite le code sur la page de connexion du nouvel appareil. Le code ne fonctionne qu'une fois, pendant quelques minutes. Si le code a expiré, un message te l'indique. Crée un nouveau code. Sous **Signed-in devices** (appareils connectés), tu vois chaque appareil avec sa méthode de connexion et la date de sa première connexion. Tu peux déconnecter n'importe quel appareil, y compris celui que tu utilises. Tu peux aussi modifier ou supprimer le mot de passe. Pour cela, Marinara demande le mot de passe actuel, sauf si tu travailles sur l'ordinateur qui fait tourner Marinara ou si `ADMIN_SECRET` est défini.
 
 Si tu oublies le mot de passe, lance `node scripts/reset-login.mjs` dans le dossier de Marinara, sur l'ordinateur qui fait tourner Marinara. Dans Docker, lance `docker exec <container> node scripts/reset-login.mjs`. Cette commande supprime la connexion définie dans l'application et déconnecte chaque navigateur. Si le serveur écoute au-delà du loopback, elle affiche ensuite un nouveau code de configuration. Seulement si cette commande ne fonctionne pas, supprime plutôt `.remote-login.json` et `.remote-sessions.json` du dossier de données. Avec le `/app/data` par défaut, lance `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json` ; si tu as changé `DATA_DIR`, utilise ce dossier. Une connexion dans `.env` se modifie dans `.env`.
 
@@ -196,7 +196,7 @@ IP_ALLOWLIST_ENABLED=false
 
 ## Contournement du réseau privé (référence)
 
-Quelques indicateurs suppriment le verrouillage pour un réseau privé de confiance. Ils sont réservés à des configurations particulières. Une connexion est le meilleur choix. Comme la liste d'autorisation d'IP, ils exigent dans la barre d'adresse une adresse IP, `localhost`, le nom propre de cet ordinateur ou un nom présent dans `TRUSTED_HOSTS` (voir l'[option 2](#option-2-ip-allowlist)). Voir [Contrôle d'accès](CONFIGURATION.md#access-control) pour les indicateurs et leurs risques.
+Quelques indicateurs suppriment ces restrictions d'accès pour un réseau privé de confiance. Ils sont réservés à des configurations particulières. Une connexion est le meilleur choix. Comme la liste d'autorisation d'IP, ils exigent dans la barre d'adresse une adresse IP, `localhost`, le nom propre de cet ordinateur ou un nom présent dans `TRUSTED_HOSTS` (voir l'[option 2](#option-2-ip-allowlist)). Voir [Contrôle d'accès](CONFIGURATION.md#access-control) pour les indicateurs et leurs risques.
 
 <a id="tailscale-and-docker-bypass"></a>
 

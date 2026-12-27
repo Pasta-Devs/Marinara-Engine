@@ -36,7 +36,7 @@ Game Mode(游戏模式) 把一场冒险切分成带编号的会话，相当于�
 1. 打开 **Session**，停留在 **Session History**。
 2. 顶部就是当前会话，标为 **Session N (Current)**。
 3. 在这一行点击 **End session**(结束会话) 按钮（小方块图标）。这一行有好几个小图标按钮，把指针悬停在上面就能看到提示文字。随后会弹出标题为 **End session** 的窗口，要求确认。
-4. 可选：在 **What do you want to happen in the next session (optional)?** 里写一条备注（最多 5,000 个字符）。留空则由 GM 来引导。
+4. 可选：在 **What do you want to happen in the next session (optional)?** 里写一条备注（最多 5,000 个字符）。留空则由 GM 决定。
 5. 点击窗口里的 **End session**。点击 **Cancel**(取消) 则退出。
 
 GM 写摘要期间，窗口标题会变成 **Ending session**。请留在这个界面上等它完成。之后该会话会被标记为已结束，并出现在历史记录里。
@@ -131,17 +131,17 @@ GM 会根据上一份摘要，以及你结束会话时写下的备注，接着�
 4. 在 **Fields**(字段) 里修改值，或者切换到 **JSON** 编辑原始数据。
 5. 点击 **Review changes**(查看改动)，看清楚具体改了什么，再点击 **Save changes**(保存改动)。
 
-> **警告：** 手动编辑可能损坏游戏。每次保存之前，Marinara 都会尝试记录一个标为 **Before a State Editor save** 的检查点（见[游戏怎么保存](#how-your-game-saves)）。读取它就能撤销一次糟糕的编辑。游戏如果太新，连第一回合都还没保存，就还没有可以记录检查点的内容。
+> **警告：** 手动编辑可能损坏游戏。每次保存之前，Marinara 都会尝试记录一个标为 **Before a State Editor save** 的检查点（见[游戏怎么保存](#how-your-game-saves)）。读取它就能撤销一次糟糕的编辑。新游戏如果还没保存第一回合，就还不能创建检查点。
 
 如果没有成功，编辑器会说明原因，并保留你的草稿，方便你修正。如果你编辑期间游戏改动了同一份数据，保存会被拒绝，以免撤销游戏的改动。**Reload**(重新加载) 会显示游戏的版本，并丢弃你的草稿。
 
-可以修改的分区有 **Party Cards**(队伍卡片)、**Party Sheet**(队伍人物卡)、**NPCs**、**Journal**、**Player Notes**(玩家笔记)、**Inventory**(物品栏)、**Story**(故事)、**Session Summaries**(会话摘要) 和 **HUD Widgets**(HUD 小组件)。只有游戏里有对应数据时才会显示这个分区，所以没有队伍人物卡的游戏没有 **Party Sheet**。**Maps & Position**(地图与位置)、**Time, Weather & Morale**(时间、天气与士气)、**Combat**(战斗) 和 **Settings**(设置) 等分区标为 **Read-only**(只读)：你可以阅读和搜索它们，但它们由游戏自己维护。提示词、图像、音乐和骰子偏好在 **Chat Settings**(聊天设置) 里修改。
+可以修改的分区有 **Party Cards**(队伍卡片)、**Party Sheet**(队伍人物卡)、**NPCs**、**Journal**、**Player Notes**(玩家笔记)、**Inventory**(物品栏)、**Story**(故事)、**Session Summaries**(会话摘要) 和 **HUD Widgets**(HUD 小组件)。只有游戏里有对应数据时才会显示这个分区，所以没有队伍人物卡的游戏没有 **Party Sheet**。**Maps & Position**(地图与位置)、**Time, Weather & Morale**(时间、天气与士气)、**Combat**(战斗) 和 **Settings**(设置) 等分区标为 **Read-only**(只读)：你可以阅读和搜索它们，但只有游戏能修改它们。提示词、图像、音乐和骰子偏好在 **Chat Settings**(聊天设置) 里修改。
 
 检查会执行这些规则：
 
 - 名称不能改，因为卡片、NPC、队伍和背包是靠名称互相找到的。这里不能添加或移除队伍成员。
 - NPC 的好感度范围是 -100 到 100。
-- 在 **Inventory** 里，可以修改物品的数量、昵称、携带者，以及它是否穿戴着、是否已同调、是否已开启。去掉一叠就会移除它，添加一叠不带 id 的就会添加一件物品。
+- 在 **Inventory** 里，可以修改物品的数量、昵称、携带者，以及它是否穿戴着、是否已同调、是否已开启。从数据中删除一叠物品就会移除它；添加一叠不带 id 的物品就会添加一件物品。
 - 在 **Session Summaries** 里，只能修改会话的文字。
 
 这个窗口的用法与 Roleplay 的 State Editor 相同。见 [State Editor](../roleplay/hud-and-trackers.md#the-state-editor)。

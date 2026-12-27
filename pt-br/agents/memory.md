@@ -27,7 +27,7 @@ O Memory Recall usa embeddings. Um embedding é uma impressão digital numérica
 2. Localize a seção **Memory Recall**.
 3. Ative **Enable Memory Recall** (ativar o Memory Recall).
 
-A configuração vale para cada chat. Ela começa ativada nos chats de Conversation e nos chats de Roleplay ou Game que têm uma cena ativa. Nos outros chats, ela começa desativada.
+A configuração vale para cada chat. Ela fica ativada por padrão nos chats de Conversation e nos chats de Roleplay ou Game que têm uma cena ativa. Nos outros chats, ela fica desativada por padrão.
 
 Enquanto o Memory Recall está desativado, Marinara não cria blocos novos para o chat, a menos que um dos agentes personalizados dele os leia. Os blocos que já existem são mantidos. Quando você o ativa, Marinara põe tudo em dia em segundo plano e cria blocos com as mensagens escritas enquanto ele estava desativado. Você pode continuar conversando. Em um chat longo, isso leva um momento. Se você usa uma conta para embeddings, essas mensagens antigas são enviadas a esse serviço.
 
@@ -82,7 +82,7 @@ A barra de ferramentas tem ícones para exportar, importar, reconstruir e limpar
 Memory Recall recupera apenas mensagens que já não estão no prompt. Enquanto o chat inteiro cabe na janela de contexto, ele não acrescenta nada, porque a IA já lê todas as mensagens. Quando as mensagens antigas ficam de fora para que o prompt caiba, a recuperação passa a buscar nelas.
 
 - Um bloco só é recuperado quando nenhuma das suas mensagens está no prompt.
-- As lembranças também ocupam espaço. Quando são acrescentadas, as mensagens mais antigas que ainda caberiam podem ficar de fora para abrir esse espaço. A recuperação também pode trazê-las de volta.
+- As lembranças recuperadas também ocupam espaço. Quando são acrescentadas, as mensagens mais antigas que ainda caberiam podem ficar de fora para abrir esse espaço. A recuperação também pode trazê-las de volta.
 - As mensagens deixadas de fora pelo **Limite de mensagens de contexto** contam como fora do prompt.
 - As lembranças importadas de outro chat podem ser recuperadas a qualquer momento.
 
@@ -138,8 +138,8 @@ Cada resumo automático cobre apenas mensagens que nenhum resumo cobre ainda. A 
 
 O que o modelo de resumo recebe além do prompt e das mensagens que ele resume, escolhido como as fontes de contexto de um agente. Toda requisição de resumo também lista pelo nome todos os personagens do chat, inclusive os que não estão na cena atual, para que o resumo use os nomes certos. Isso vale para **Generate**, **Range**, **Backfill** e Automatic Summaries; **Combine** não recebe nada disso.
 
-- **Characters** (personagens): os cards de todos os personagens do chat. **Public Face** (face pública) envia só o nome e o Public Face de cada um. Ativado por padrão, em Public Face.
-- **Persona**: o card da sua persona, em **Public Face** ou **Full card** (card completo). Ativado por padrão, em Public Face.
+- **Characters** (personagens): os cards de todos os personagens do chat. **Public Face** (face pública) envia só o nome e o Public Face de cada um. Ativado por padrão, com **Face pública** selecionado.
+- **Persona**: o card da sua persona, em **Public Face** ou **Full card** (card completo). Ativado por padrão, com **Face pública** selecionado.
 - **Tracker data**: o tracker como estava na última mensagem resumida, ou só as seções que você escolher, mais a data, a hora e o local onde mudaram dentro dessas mensagens. Desativado por padrão.
 - **Lorebook entries**: as entradas sempre ativas e as entradas cujas palavras-chave aparecem em qualquer lugar das mensagens resumidas, qualquer que seja o Scan Depth do lorebook. Desativado por padrão.
 - **Author notes** (notas do autor): as notas do autor atuais do chat. Desativado por padrão.
@@ -164,15 +164,15 @@ Com **Remover mensagens antigas em blocos** ativado (Configurações do chat →
 
 Alguns fatos pertencem só a alguns personagens: um segredo, uma mentira que só o mentiroso conhece, uma cena que outro personagem não presenciou. Com **Private notes** ativado, o modelo de resumo pode acrescentar esses fatos a uma entrada como notas privadas, cada uma com os personagens que a conhecem. Uma nota cita os personagens pelo nome; um nome que não corresponde a nenhum personagem do chat é ignorado, e uma nota sem nenhum nome conhecido é ignorada junto com ele.
 
-No prompt da resposta, cada personagem vê apenas as notas que o citam, depois do texto de resumo compartilhado, em um bloco por grupo de personagens, por exemplo `[Known only to Kaito: Kaito took the key from the desk.]`. Em um chat em grupo mesclado, os personagens que respondem juntos compartilham um só prompt: cada bloco aparece uma vez, marcado com os personagens que ele cita, e o modelo é informado de quem o conhece, em vez de o bloco ser mostrado só a esses personagens. As notas seguem o nome do personagem, então dois personagens com o mesmo nome as compartilham. Os agentes que recebem o resumo do chat, o Advanced Memory e os embeddings do resumo nunca veem notas privadas. Um agente que edita o prompt da resposta lê esse prompt como está, notas incluídas.
+No prompt da resposta, cada personagem vê apenas as notas que o citam, depois do texto de resumo compartilhado, em um bloco por grupo de personagens, por exemplo `[Known only to Kaito: Kaito took the key from the desk.]`. Em um chat em grupo mesclado, os personagens que respondem juntos compartilham um só prompt: cada bloco aparece uma vez, marcado com os personagens que ele cita, e o modelo é informado de quem o conhece, em vez de o bloco ser mostrado só a esses personagens. As notas são associadas pelo nome do personagem, então dois personagens com o mesmo nome as compartilham. Os agentes que recebem o resumo do chat, o Advanced Memory e os embeddings do resumo nunca veem notas privadas. Um agente que edita o prompt da resposta lê esse prompt como está, notas incluídas.
 
 Enquanto **Private notes** está ativado, o cartão **Summary Prompt** ganha uma aba **Private notes**. O prompt dela diz ao modelo de resumo o que conta como privado e como escrever cada nota. O prompt integrado pede fatos na terceira pessoa, com uma frase curta que o personagem realmente disse quando ela mostra como ele fala, para que a voz dele possa ser imitada depois. Selecione **Edit** para mudar o prompt ali mesmo, por exemplo para que cada personagem guarde uma lembrança em primeira pessoa; isso também funciona em um chat com um só personagem. **Reset to default** (voltar ao padrão) restaura o prompt integrado. O aplicativo acrescenta o formato da resposta depois do seu prompt, então editá-lo não pode quebrar a leitura das notas. O prompt vale para todos os chats, e o prompt de importação do Long-Term Memory nunca o recebe.
 
 Expanda uma entrada para ler as notas dela. Em **Edit**, altere o texto de uma nota, escolha quem a conhece, adicione uma nota com **Add private note** ou exclua uma. Uma entrada pode ter notas e nenhum texto de resumo.
 
-Quando as entradas são combinadas, só o texto do resumo é encurtado. As notas passam sem alteração, cada uma identificada com a entrada de onde veio, como `Messages #12–#20 — The harbor`. Entradas que juntas têm mais de 50 notas não podem ser combinadas; exclua algumas notas primeiro.
+Quando as entradas são combinadas, só o texto do resumo é encurtado. As notas passam sem alteração, cada uma identificada com a entrada de onde veio, como `Messages #12–#20 — The harbor`. Entradas com mais de 50 notas no total não podem ser combinadas. Exclua algumas notas primeiro.
 
-Desativar **Private notes** interrompe as notas novas. As notas já salvas continuam nas entradas delas e continuam chegando aos personagens; exclua-as em **Edit** para removê-las. Com o Advanced Memory ativado, as respostas recebem os resumos pelo Advanced Memory, que usa só o texto compartilhado deles, então as notas privadas não chegam a ninguém.
+Desativar **Private notes** interrompe as notas novas. As notas já salvas continuam nas entradas delas e continuam chegando aos personagens; exclua-as em **Edit** para removê-las. Com o Advanced Memory ativado, as respostas recebem os resumos pelo Advanced Memory, que usa só o texto compartilhado deles, então nenhum personagem recebe as notas privadas.
 
 ### Semantic retrieval
 
@@ -234,7 +234,7 @@ Em um chat em grupo mesclado, uma única resposta fala por todos os personagens.
 
 ## Automatic Summarization (Conversation)
 
-Os chats de Conversation resumem cada dia do calendário e depois juntam as semanas concluídas em um resumo semanal. O prompt então leva só os resumos semanais, os resumos diários da semana atual e as mensagens de hoje. Isso roda sozinho e não pode ser desativado.
+Os chats de Conversation resumem cada dia do calendário e depois juntam as semanas concluídas em um resumo semanal. O prompt então inclui só os resumos semanais, os resumos diários da semana atual e as mensagens de hoje. Isso roda sozinho e não pode ser desativado.
 
 ### Editar os resumos
 
@@ -242,7 +242,7 @@ Os chats de Conversation resumem cada dia do calendário e depois juntam as sema
 2. Localize **Automatic Summarization**.
 3. Clique em **Edit Summaries** (editar resumos).
 
-A janela lista primeiro as semanas e depois os dias que ainda não entraram em uma semana. Expanda uma entrada para editar o texto de **Summary** (resumo) e as linhas de **Key Details** (detalhes principais).
+A janela lista primeiro as semanas e depois os dias que ainda não foram combinados em uma semana. Expanda uma entrada para editar o texto de **Summary** (resumo) e as linhas de **Key Details** (detalhes principais).
 
 ### Definir quando um dia termina
 

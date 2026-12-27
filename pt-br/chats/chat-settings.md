@@ -16,9 +16,9 @@ No celular, o botão flutua sobre o chat, e você pode arrastá-lo para onde qui
 
 No computador, o botão de controles deslizantes começa no canto superior direito do chat. Com o Tracker Panel exibido à direita, ele começa à esquerda desse painel. O Tracker Panel é um painel lateral do Roleplay que mostra o que os agentes (ajudantes que rodam junto com as respostas) acompanham, como os personagens que estão na cena.
 
-Você pode arrastar o botão de controles deslizantes para um lugar melhor. Ele se alinha aos botões próximos do chat enquanto você arrasta. No computador, segure <kbd>Alt</kbd> para posicioná-lo livremente. Cada chat lembra a posição. Um pontinho no botão indica que os agentes estão trabalhando. Em um chat de Roleplay com o Advanced Memory Recall, um pontinho fixo no outro canto indica que algumas memórias de cena precisam de atenção. Veja [Corrigir problemas de memória](../agents/advanced-memory.md#fixing-memory-problems).
+Você pode arrastar o botão de controles deslizantes para um lugar melhor. Ele se alinha automaticamente aos botões próximos do chat enquanto você arrasta. No computador, segure <kbd>Alt</kbd> para posicioná-lo livremente. Cada chat lembra a posição. Um pontinho no botão indica que os agentes estão trabalhando. Em um chat de Roleplay com o Advanced Memory Recall, um pontinho fixo no outro canto indica que algumas memórias de cena precisam de atenção. Veja [Corrigir problemas de memória](../agents/advanced-memory.md#fixing-memory-problems).
 
-Na primeira vez que você abre um chat, um vídeo curto mostra como organizar os botões e as janelas. Clique em **Got it** (entendi). Ele continua dispensado nos seus outros chats e depois de recarregar a página. Para manter as dicas de layout ocultas em um chat, clique no **X** ao lado delas (**Hide these tips for this chat**).
+Na primeira vez que você abre um chat, um vídeo curto mostra como organizar os botões e as janelas. Clique em **Got it** (entendi). O vídeo continua dispensado nos seus outros chats e depois de recarregar a página. Para manter as dicas de layout ocultas em um chat, clique no **X** ao lado delas (**Hide these tips for this chat**).
 
 ## Encontrar uma configuração
 
@@ -27,7 +27,7 @@ O campo de busca no topo de Chat Settings encontra seções e as configurações
 1. Digite algumas palavras em **Search settings…** (buscar nas configurações), como `recollections`.
 2. Escolha um resultado. Embaixo de cada um aparece a seção em que ele está.
 
-O que você vê: a seção abre, Chat Settings rola até a configuração e um contorno a destaca por um instante. Se um botão liga/desliga desligado esconder a configuração, o contorno marca esse botão, e uma nota diz qual botão ligar. A busca nunca muda uma configuração.
+O que você vê: a seção abre, Chat Settings rola até a configuração e um contorno a destaca por um instante. Se a configuração estiver oculta porque um botão liga/desliga está desligado, o contorno marca esse botão, e uma nota diz qual botão ligar. A busca nunca muda uma configuração.
 
 Com o teclado, pressione <kbd>↓</kbd> para chegar aos resultados e <kbd>Enter</kbd> para escolher um. <kbd>Esc</kbd> limpa a busca.
 
@@ -44,7 +44,7 @@ As seções que você vê dependem do modo do chat. A seção **Impersonate** é
 
 - Barra de perfil de configurações: aplica ou salva um pacote de configurações de chat. Veja [Perfis de configurações](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages** (buscar mensagens): encontra mensagens por palavras, ou por `#` e um número de mensagem. As abas **Bookmarks** (favoritos) e **Trash** (lixeira) listam as mensagens marcadas e as excluídas. (Exceto Game.)
-- **Chat Name** (nome do chat): o nome que aparece na lista de chats. Clique nele para renomear. Ele nunca é enviado ao modelo.
+- **Chat Name** (nome do chat): o nome que aparece na lista de chats. Clique nele para renomear. O nome nunca é enviado ao modelo.
 - **Chat Branches** (ramificações do chat): troque, renomeie, exporte e importe ramificações. Veja [Ramificações de chat](branches.md).
 - **Connection** (conexão): qual modelo responde neste chat. Veja abaixo.
 - **Card Field Alternatives** (alternativas dos campos do card): escolhe uma versão alternativa de um campo do card para este chat. Veja [Usar um campo alternativo em chats selecionados](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
@@ -53,7 +53,7 @@ As seções que você vê dependem do modo do chat. A seção **Impersonate** é
 - **Advanced Parameters** (parâmetros avançados): substitui configurações de geração, como a temperatura, neste chat. Veja [Parâmetros de geração](../prompts/generation-parameters.md).
 - **Persona**: quem você interpreta. Veja [Escolhendo a persona de um chat](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters** (personagens): os personagens do chat. (Conversation, Roleplay.)
-- **Wardrobe** (guarda-roupa): a roupa e a Form (forma) que cada personagem e a sua persona usam neste chat. O menu de cada item mostra a descrição dele. Sem roupa escolhida, a roupa padrão do card é usada e o menu mostra **Default (name)** (padrão: nome); **None** (nenhuma) a retira. Uma Form com texto próprio também retira a padrão. A padrão também é listada pelo nome: escolhê-la ali a usa como roupa completa, com lembrete depois do histórico do chat, sobre qualquer Form. O botão de expandir ao lado de um item em uso o mostra por completo, e **Edit in card** (editar no card) abre o card nesse item. Veja [Guarda-roupa: roupas e transformações](../characters/wardrobe.md#wear-an-item-in-a-chat). (Aparece só quando um card do chat tem guarda-roupa.)
+- **Wardrobe** (guarda-roupa): a roupa e a Form (forma) que cada personagem e a sua persona usam neste chat. O menu de cada item mostra a descrição dele. Se você não escolher uma roupa, o personagem usa a roupa padrão do card e o menu mostra **Default (name)** (padrão: nome). Escolha **None** (nenhuma) para removê-la. Uma Form com texto próprio também remove a roupa padrão. A roupa padrão também é listada pelo nome. Se você a escolher pelo nome, ela é aplicada como roupa completa, com lembrete depois do histórico do chat, sobre qualquer Form. O botão de expandir ao lado de um item em uso o mostra por completo, e **Edit in card** (editar no card) abre o card nesse item. Veja [Guarda-roupa: roupas e transformações](../characters/wardrobe.md#wear-an-item-in-a-chat). (Aparece só quando um card do chat tem guarda-roupa.)
 - **Ruleset** (Conjunto de regras): joga o chat com um conjunto de regras de mesa, com testes de dados e fichas de personagem. Veja [Roleplay: jogar com um conjunto de regras](../roleplay/rulesets.md). (Roleplay.)
 - **Party** (equipe): substitui **Persona** e **Characters** e junta as duas em um lugar só. (Game.)
 - **Group Chat** (chat em grupo): quem fala em um grupo. Veja [Chats em grupo](group-chats.md). (Chats com mais de um personagem.)
@@ -87,7 +87,7 @@ A seção **Connection** escolhe o modelo que responde neste chat. Uma escolha m
 3. Confira se ele diz que o chat segue o **Main** (principal). O Main é o modelo padrão que você define em **Connections** (Conexões).
 4. Escolha um modelo. O seletor é o mesmo do botão de modelo na caixa de mensagem. O modelo atual fica no topo quando há espaço na tela, com os modelos com estrela e os recentes logo abaixo. Busque entre modelos e contas, ou clique em uma conta para ver os modelos dela. Uma lista longa começa recolhida em **Browse all N models** (ver todos os N modelos).
 
-**Follow Main** (seguir o principal) desfaz a escolha própria do chat, então o chat muda quando você muda o Main. **Shuffle** (sortear) escolhe um modelo diferente do seu conjunto a cada resposta. Veja [Shuffle](../connections/organizing-connections.md#shuffle). Se uma conta precisa de chave ou está desligada, o modelo dela leva à ação de reparo. Para adicionar uma conta, veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
+**Follow Main** (seguir o principal) desfaz a escolha própria do chat, então o chat muda quando você muda o Main. **Shuffle** (sortear) escolhe um modelo diferente do seu conjunto a cada resposta. Veja [Shuffle](../connections/organizing-connections.md#shuffle). Se uma conta precisa de chave ou está desligada, escolher o modelo dela leva você ao local onde pode corrigir isso. Para adicionar uma conta, veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
 ## Use as variáveis do chat
 
@@ -97,7 +97,7 @@ Uma variável do chat é um nome para um trecho de texto. Por exemplo, adicione 
 2. Toque em **Add variable** (adicionar variável) e preencha o **name** (nome) e o **value** (valor) da linha.
 3. Pressione <kbd>Enter</kbd> ou clique fora do campo para salvar. O botão de lixeira remove uma variável.
 
-A sua mensagem continua mostrando a etiqueta que você digitou; só o modelo vê o valor. Para as regras de nomes e como as variáveis funcionam com `{{setvar}}`, veja [Variáveis do chat](../prompts/macros.md#chat-variables).
+A sua mensagem continua mostrando a etiqueta que você digitou. Só o modelo vê o valor. Para as regras de nomes e como as variáveis funcionam com `{{setvar}}`, veja [Variáveis do chat](../prompts/macros.md#chat-variables).
 
 Com muitas variáveis, clique em **Search and edit all in the State Editor** (buscar e editar tudo no State Editor). Ele lista todas as variáveis para você buscar, editar, colar várias de uma vez como JSON e revisar as alterações antes de salvar. Veja [O State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 

@@ -6,7 +6,7 @@
 
 ## 채팅에 프리셋 지정하기
 
-프리셋은 채팅이 사용해야 비로소 동작합니다. **Roleplay** 채팅에서는 아래 두 방법 중 하나를 쓰세요. 프리셋을 고르려면 채팅에 지정하세요. 직접 만들려면 [프리셋 만들기](#create-a-preset)를 참고하세요.
+프리셋은 채팅이 사용해야 비로소 동작합니다. **Roleplay** 채팅에서는 아래 두 곳 중 한 곳에서 프리셋을 지정할 수 있습니다. 직접 만들려면 [프리셋 만들기](#create-a-preset)를 참고하세요.
 
 **Presets**(프리셋) 패널에서 지정하기:
 
@@ -48,7 +48,7 @@
 
 ### Presets 패널 띄우기(컴퓨터)
 
-패널 머리글의 **Float Presets**(Presets를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 각 탭의 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+패널 머리글의 **Float Presets**(Presets를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 별도 창에서 열립니다. 넓게 늘리면 각 탭의 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
 
 ## Preset Editor의 탭
 
@@ -99,7 +99,7 @@
 
 **Presets** 패널에서 이 프리셋을 삭제해도 프리셋이 지워지지 않고 기본값으로 복원되므로, 이 프리셋을 쓰는 채팅은 프리셋을 그대로 유지합니다.
 
-업데이트로 이 프리셋의 새 버전이 나오면, Marinara는 프리셋을 편집하지 않은 경우에만 새 버전을 적용합니다. 편집했다면 편집 내용이 유지되며, **Restore defaults**로 새 버전을 불러올 수 있습니다.
+업데이트로 이 프리셋의 새 버전이 나오면, Marinara는 프리셋을 편집하지 않은 경우에만 새 버전을 적용합니다. 편집했다면 편집 내용이 유지되며, **Restore defaults**는 현재 프리셋을 새 버전으로 교체합니다.
 
 이 프리셋은 프롬프트 텍스트는 제공하지만 생성 파라미터는 제공하지 않으므로, **Parameters** 탭에는 설정이 없습니다. 예전에 저장된 샘플링, 추론, 서식, 토큰 설정은 무시되고, 대신 계정 설정, 채팅별 덮어쓰기, 앱 기본값이 적용됩니다.
 
@@ -134,7 +134,7 @@
 
 - **Current Scene Summary**(현재 장면 요약)와 **Recalled Scenes**(회상된 장면)는 Advanced Memory Recall이 만든 요약을 배치합니다. **Recalled Scenes** 마커가 없으면 요약은 채팅 기록 앞에 나타납니다. [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement)을 참고하세요.
 - **Others' Public Faces**(다른 캐릭터의 Public Face)는 Individual 모드의 그룹 Roleplay 채팅에서 **Others' Public Faces**가 켜져 있을 때 다른 캐릭터의 Public Face를 배치합니다. 등장인물 정보를 한데 모으려면 **Character Info**나 **Persona** 옆에 두세요. 이 마커가 없거나 숨겨져 있으면 첫 번째 시스템 메시지 바로 뒤에 들어갑니다. [그룹 채팅과 여럿이 나누는 대화](../chats/group-chats.md)를 참고하세요.
-- **Current Wardrobe**(현재 옷장)는 이 채팅에서 모두가 착용하는 옷차림에 관한 메모를 배치합니다. 이 마커가 없으면 채팅 기록 바로 뒤에 들어갑니다. 메모를 빼려면 마커를 숨기세요. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
+- **Current Wardrobe**(현재 옷장)는 이 채팅에서 각 캐릭터가 무엇을 입고 있는지 알려 주는 메모를 배치합니다. 이 마커가 없으면 채팅 기록 바로 뒤에 들어갑니다. 메모를 빼려면 마커를 숨기세요. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
 - **ID Macro Cards**(ID 매크로 카드)는 캐릭터의 카드 ID를 이중 중괄호 안에 입력해 프롬프트로 불러온 캐릭터 카드를 배치합니다. 이 마커가 없으면 기본 위치에 들어갑니다. [프롬프트 매크로](macros.md)를 참고하세요.
 
 활성화된 **Dialogue Examples** 마커가 없으면, 비어 있지 않은 예시 대화가 프리셋의 래핑 형식에 맞춰 **Character Info**의 시나리오 뒤에 덧붙습니다. 위치를 직접 정하려면 이 마커를 추가하세요. Marinara가 예시 대화를 두 번 넣는 일은 없습니다.
@@ -217,7 +217,7 @@ Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, 
 
 메시지마다 자주 바뀌는 텍스트:
 
-- **회상한 기억.** 채팅 기록 앞에 있으면 기록 전체가 캐시에서 제외됩니다. 기억을 직접 배치하려면 프리셋에 **Memory Recall** 마커를 추가하세요. **Chat History** 아래로 끌거나 **Position**을 **Depth (from end of chat)**로 설정해 기록 안에 넣으세요. 이야기보다 먼저 읽은 기억은 답변이 그 기억을 더 잘 따르게 하므로, 기본 위치는 기록 앞을 유지합니다.
+- **회상한 기억.** 기본적으로 채팅 기록 앞에 배치되므로, 기억이 바뀌면 서비스가 캐시된 기록을 재사용할 수 없습니다. 기억을 직접 배치하려면 프리셋에 **Memory Recall** 마커를 추가하세요. **Chat History** 아래로 끌거나 **Position**을 **Depth (from end of chat)**로 설정해 기록 안에 넣으세요. 모델이 이야기보다 기억을 먼저 읽으면 답변이 기억을 더 잘 따르므로, 기본적으로 기록 앞에 배치합니다.
 - **회상한 요약.** **Semantic retrieval**이 회상하는 요약도 같은 식으로 바뀝니다. **Older Summaries** 마커를 쓰면 그 요약을 기록 아래로 옮길 수 있습니다. [회상된 요약을 Older Summaries로 옮기기](#move-recalled-summaries-with-older-summaries)를 참고하세요.
 - 로어북 항목이나 에이전트 섹션처럼 **이야기 도중 바뀌는 세부 정보**. **Chat History**와 **Recent History** 사이에 두세요. [Recent History로 기록 나누기](#split-the-history-with-recent-history)를 참고하세요.
 - **판정 블록과 프리셋 변수.** 판정 분기나 판정이 바꾼 변수 값이 달라지면 그 지점부터 재사용이 중단됩니다. 바뀌지 않은 앞부분은 여전히 재사용할 수 있습니다. [판정 블록과 프롬프트 캐시](#decision-blocks-and-prompt-caching)를 참고하세요.
@@ -243,7 +243,7 @@ Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, 
 
 ## Recent History로 기록 나누기
 
-**Recent History**는 자신이 놓인 위치에서 최신 채팅 메시지를 보내고, **Chat History**는 그보다 오래된 메시지를 보냅니다. 두 마커 사이에 놓은 섹션은 오래된 메시지와 최신 메시지 사이에 들어갑니다. 장면의 장소나 등장인물처럼 이야기 도중 바뀌는 정보에 쓰세요. 바뀌지 않는 정보는 **Chat History** 위에 두세요.
+**Recent History**는 목록에서 자신이 놓인 위치에 최신 채팅 메시지를 삽입하고, **Chat History**는 그보다 오래된 메시지를 삽입합니다. 두 마커 사이에 놓은 섹션은 오래된 메시지와 최신 메시지 사이에 들어갑니다. 장면의 장소나 등장인물처럼 이야기 도중 바뀌는 정보에 쓰세요. 바뀌지 않는 정보는 **Chat History** 위에 두세요.
 
 1. **Sections** 탭에서 **Add Section**을 클릭한 다음 **Recent History**를 클릭하세요. **Chat History** 바로 뒤에 배치됩니다.
 2. 펼친 다음 **Recent messages**를 설정하세요. 기본값은 4입니다.
@@ -254,7 +254,7 @@ Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, 
 
 - **Chat History**의 **Max messages**는 두 부분을 합쳐서 셉니다. 모든 메시지를 보내려면 비워 두세요.
 - 메시지 수가 **Recent messages**보다 적으면 모두 **Recent History**로 들어갑니다.
-- **Depth (from end of chat)**로 설정한 섹션은 채팅 메시지만 셉니다. 깊이가 **Recent messages**보다 크면 오래된 메시지 사이에 들어가므로 그 메시지를 재사용할 수 없게 됩니다.
+- **Depth (from end of chat)**로 설정한 섹션은 채팅 메시지만 셉니다. 깊이가 **Recent messages**보다 크면 오래된 메시지 사이에 들어가므로 캐시에서 그 메시지를 재사용할 수 없게 됩니다.
 - **Chat History**가 없으면 **Recent History**가 기록 전체를 보냅니다. **Recent History**가 **Chat History** 위에 있거나 두 번째로 추가된 것이면 아무것도 보내지 않습니다. 각 경우에 해당 행에 경고가 표시됩니다.
 - **XML**에서는 오래된 메시지를 `<chat_history>`, 최신 메시지를 `<recent_history>`, 가장 최신 메시지를 `<last_message>`로 감쌉니다.
 - 예전 Marinara 버전은 **Recent History**를 인식하지 못하므로, 이 마커가 들어 있는 프리셋을 가져올 때 거부할 수 있습니다.
@@ -263,13 +263,13 @@ Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, 
 
 ## 회상된 요약을 Older Summaries로 옮기기
 
-**Semantic retrieval**을 켠 긴 Roleplay 채팅에서는 답변에 최신 요약과, 지금 일어나는 일과 맞는 오래된 요약이 함께 들어갑니다. 이 마커가 없으면 **Chat Summary**가 둘 다 담습니다. 마커가 있으면 **Chat Summary**에는 최근 요약이 남고, **Older Summaries**는 자신이 놓인 위치에서 회상된 요약을 보냅니다. [Semantic retrieval](../agents/memory.md#semantic-retrieval)을 참고하세요.
+**Semantic retrieval**을 켠 긴 Roleplay 채팅에서는 답변에 최신 요약과, 지금 일어나는 일과 맞는 오래된 요약이 함께 들어갑니다. 이 마커가 없으면 **Chat Summary**가 둘 다 담습니다. 마커가 있으면 **Chat Summary**에는 최근 요약이 남고, **Older Summaries**는 자신이 놓인 위치에 회상된 요약을 삽입합니다. [Semantic retrieval](../agents/memory.md#semantic-retrieval)을 참고하세요.
 
-이 순서에서는 각 부분이 제자리를 갖습니다.
+다음 순서를 권장합니다.
 
 1. **Chat Summary**: 최근 요약. 이어지는 메시지 바로 앞에 옵니다.
 2. **Chat History**: 오래된 메시지.
-3. **Older Summaries**: 이야기가 지금 다시 떠올리는 내용.
+3. **Older Summaries**: 지금 일어나는 일과 맞는 오래된 요약.
 4. 로어북 마커와 내용이 바뀌는 다른 섹션.
 5. **Recent History**: 최신 메시지.
 

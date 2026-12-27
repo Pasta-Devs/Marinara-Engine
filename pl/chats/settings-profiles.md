@@ -22,7 +22,7 @@ Jeśli to nie zadziałało: gdy wartości czatu nie odpowiadają żadnemu zapisa
 
 1. Obok listy rozwijanej dotknij **New** (nowy) z podpowiedzią "New profile from this chat's settings". Otworzy się kreator profili z ustawieniami tego czatu w polach. Aby zmienić zapisany profil, wybierz go i kliknij **Edit** (edycja). Profilu Default nie można edytować.
 2. Wpisz **Profile name** (nazwa profilu).
-3. Wypełnij pola (zobacz listę niżej).
+3. Wypełnij pola (zobacz tabelę niżej).
 4. Dotknij **Save and choose chats…** (zapisanie i wybór czatów).
 5. Aby używać profilu w nowych czatach, zaznacz **Make this the default** (ustaw jako domyślny). Lista zaczyna się od pozycji **New conversation chats** (nowe czaty Conversation) albo **New roleplay chats** (nowe czaty Roleplay).
 6. Zaznacz istniejące czaty, które mają dostać profil teraz.
@@ -108,7 +108,7 @@ Profil z zapisanym układem ma pierwszeństwo przed ulubionym układem (gwiazdka
 Profil zapisuje sposób, w jaki czat rozmawia z modelem:
 
 - Połączenie.
-- Preset promptu (w trybie Conversation nazywany źródłem promptu) wraz z twoimi wyborami jego [zmiennych presetu](../prompts/preset-variables.md). Zastosowanie profilu przenosi te wybory do czatu. Profil zapisany, zanim zaczął je przechowywać, zostawia własne wybory czatu.
+- Preset promptu (w trybie Conversation nazywany źródłem promptu) wraz z twoimi wyborami jego [zmiennych presetu](../prompts/preset-variables.md). Zastosowanie profilu przenosi te wybory do czatu. Jeśli profil zapisano, zanim profile zaczęły przechowywać te wybory, czat zachowuje swoje bieżące wybory.
 - Agenci i narzędzia.
 - Tłumaczenie, Memory Recall i Advanced Parameters.
 - Układ okien i przycisków: położenia, rozmiary, przypięcia, blokady, to, które narzędzia są wewnątrz Chat Settings, a które wydzielone, otwarte okna narzędzi oraz położenia przycisków na komputerach i telefonach. Profile bez zapisanego układu, takie jak **Default**, zostawiają układ czatu bez zmian.
@@ -117,9 +117,9 @@ Profil zapisuje sposób, w jaki czat rozmawia z modelem:
 
 Profil może też przechowywać **wybory początkowe**: personę, lorebooki do włączenia i tło.
 
-- Zastosowanie profilu kopiuje te wybory do czatu. Jeśli któryś z nich jest w profilu pusty, czat zachowuje własny.
+- Zastosowanie profilu kopiuje te wybory do czatu. Jeśli któregoś z nich nie zapisano w profilu, czat zachowuje swój dotychczasowy wybór.
 - Pozostałe ustawienia profilu nadal zastępują ustawienia czatu.
-- Wybory nie pozostają powiązane. Późniejsza zmiana w czacie zostaje tylko w tym czacie.
+- Wybory nie są powiązane z profilem. Późniejsze zmiany w czacie nie zmieniają profilu.
 - **Save current chat settings into this profile** zastępuje lorebooki profilu tymi, które dodano do czatu za pomocą **Add Lorebook** (dodanie lorebooka) albo przez zastosowanie profilu. Lorebook utworzony dla czatu przez agenta Lorebook Keeper nie zostaje zapisany. Jeśli nie dodano żadnych lorebooków, po zapisie profil nie ma żadnego lorebooka. Profil zachowuje własną personę i tło. Profil bez tła przejmuje tło czatu, gdy zapisujesz do niego ustawienia.
 - Aktualizacja innych czatów nigdy nie zmienia ich persony, lorebooków ani tła.
 
@@ -138,16 +138,16 @@ Profil nie zastępuje treści należących do czatu: postaci, sprite'ów, podsum
 - Układ okien.
 - Wybory zmiennych presetu, tylko w czatach korzystających z tego samego presetu promptu co profil.
 
-Wszystko inne zostaje tak, jak jest w danym czacie:
+Każdy czat zachowuje własne:
 
-- Połączenie, preset promptu i własny prompt czatu.
-- Fabuła i postacie czatu.
-- Lorebooki i tło czatu.
-- **Author's Notes** i postęp czatu.
-- To, których komend Roleplay może używać tylko narrator czatu.
-- To, czy Noodle może korzystać z wiadomości czatu.
+- Połączenie, preset promptu i własny prompt.
+- Fabułę i postacie.
+- Lorebooki i tło.
+- **Notatki autora** i postęp.
+- Ustawienie określające, których komend Roleplay może używać tylko jego narrator.
+- Ustawienie określające, czy Noodle może korzystać z jego wiadomości.
 
-Advanced Parameters i opisywanie obrazów (włączenie lub wyłączenie oraz wybór połączenia, które opisuje obrazy) zmieniają się tylko w czatach korzystających z połączenia profilu, bo ustawia się je dla tego połączenia. Harmonogramy postaci zmieniają się tylko wtedy, gdy w czacie, z którego zapisujesz, zostały włączone lub wyłączone. Agenci Knowledge Retrieval, Knowledge Router, Lorebook Keeper i Expression Engine pozostają włączeni lub wyłączeni, razem ze swoimi szablonami promptu, tak jak w danym czacie. Każdy czat sam wybiera dla nich źródła, lorebook czy sprite'y.
+Advanced Parameters i opisywanie obrazów (włączenie lub wyłączenie oraz wybór połączenia, które opisuje obrazy) zmieniają się tylko w czatach korzystających z połączenia profilu, bo ustawia się je dla tego połączenia. Harmonogramy postaci zmieniają się tylko wtedy, gdy w czacie, z którego zapisujesz, zostały włączone lub wyłączone. Agenci Knowledge Retrieval, Knowledge Router, Lorebook Keeper i Expression Engine pozostają w każdym czacie włączeni lub wyłączeni tak jak wcześniej, z tymi samymi szablonami promptu. Każdy czat zachowuje własny wybór źródeł, lorebooka lub sprite'ów dla tych agentów.
 
 ## Powiązane przewodniki
 

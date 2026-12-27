@@ -33,7 +33,7 @@ Avant de commencer, demande à [Professor Mari](../home/professor-mari.md) de cr
 
 Tout brouillon arrive désactivé. Toute modification du code, tout changement de permission ou toute révision restaurée désactive l'extension et demande une nouvelle approbation.
 
-> **Avertissement :** un bac à sable limite ce que le code peut faire, mais il ne rend pas ce code digne de confiance. Une extension nuisible peut encore gaspiller du temps processeur jusqu'à ce qu'un chien de garde (un minuteur qui arrête le code qui s'emballe) y mette fin, remplir son propre stockage jusqu'à la limite, ou t'induire en erreur par ses logs (son journal de messages). Les extensions pleine page renoncent volontairement au bac à sable. Lis le code avant de l'activer, et inspecte chaque ligne du code tiers.
+> **Avertissement :** un bac à sable limite ce que le code peut faire, mais il ne rend pas ce code digne de confiance. Une extension nuisible peut encore gaspiller du temps processeur jusqu'à ce qu'un chien de garde (un minuteur qui arrête le code qui s'emballe) y mette fin, remplir son propre stockage jusqu'à la limite, ou t'induire en erreur par ses logs (son journal de messages). Les extensions pleine page fonctionnent volontairement sans bac à sable. Lis le code avant de l'activer, et inspecte chaque ligne du code tiers.
 
 Si ça n'a pas marché : les modifications de Professor Mari et toute révision restaurée remettent le brouillon à l'état désactivé. Examine-le de nouveau et vérifie que l'empreinte affichée dans la boîte de dialogue est bien celle que tu as lue.
 
@@ -75,7 +75,7 @@ Sous Windows et Android, il n'existe aucun bac à sable de processus pris en cha
 
 ## Autoriser les imports tiers
 
-Les imports tiers sont verrouillés et masqués par défaut, parce qu'ils exécutent du code écrit par d'autres personnes. Deux étapes les ouvrent. La première est l'autorisation de la personne qui gère le serveur, la seconde est ton acceptation :
+Les imports tiers sont verrouillés et masqués par défaut, parce qu'ils exécutent du code écrit par d'autres personnes. Deux étapes les déverrouillent. La première est l'autorisation de la personne qui gère le serveur, la seconde est ton acceptation :
 
 1. Sur l'ordinateur qui exécute Marinara, définis `ENABLE_EXTERNAL_EXTENSIONS=true` dans le fichier `.env`, puis redémarre Marinara. Consulte la [référence de configuration du serveur](../CONFIGURATION.md).
 2. Ouvre **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger), descends sous les contrôles de suppression des données, lis l'avertissement, puis active **Allow third-party extension imports** (autoriser les imports d'extensions tierces).
@@ -90,7 +90,7 @@ Les imports tiers sont verrouillés et masqués par défaut, parce qu'ils exécu
 - `.js`, `.mjs` et `.cjs` ;
 - `.server.js`, `.server.mjs` et `.server.cjs`.
 
-Un import n'apporte jamais d'approbation et ne peut pas s'activer tout seul. La plupart des Browser Extensions devraient rester dans le bac à sable sûr. Un package marqué **Full page access** est différent :
+Une extension importée n'est jamais déjà approuvée et ne peut pas s'activer toute seule. La plupart des Browser Extensions devraient rester dans le bac à sable sûr. Un package marqué **Accès complet à la page** est différent :
 
 - Son code s'exécute dans la page de Marinara, sans bac à sable.
 - Il peut lire les chats et les fiches, utiliser le stockage du navigateur, lancer des requêtes réseau et appeler les propres API de Marinara.
