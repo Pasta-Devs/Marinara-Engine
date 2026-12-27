@@ -114,8 +114,7 @@ export async function addGamePartyCards(
  * The game's party list (`gamePartyCharacterIds`) as members join or leave a game from the
  * Characters panel or Chat Settings: added ones join it and removed ones leave it, so the Game
  * Master's prompt and a fight read the party the chat holds before the next session's start
- * reconciles it (six in the chat, four in the party). The party's NPCs
- * stay, and a game with no list yet is left to build one as it always has.
+ * reconciles it. The party's NPCs stay, and a game with no list yet is left to build one.
  */
 export async function syncGamePartyIds(
   db: DB,

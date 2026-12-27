@@ -87,9 +87,8 @@ export interface MarinaraDirectorState {
   /** The fight's loot seed, so a stolen thing is the one the loot would have rolled. */
   lootSeed?: string;
   /**
-   * Why the Engine's AI picked each action, newest last: ALWAYS kept, whoever asked for the pick
-   * (the AI reasons log MUST be on for ALL playtesting, sims and balance runs; a
-   * harness can't forget it). The director also writes them to its log as "marinara:reasoning".
+   * Why the Engine's AI picked each action, newest last: always kept, whoever asked for the pick.
+   * The director also writes them to its log as "marinara:reasoning".
    */
   aiReasons?: Array<{ unitId: string; round: number; text: string }>;
   /** Lab and panel harnesses only: when set, every recorded event is copied here (who did what, with
@@ -97,7 +96,6 @@ export interface MarinaraDirectorState {
   eventTap?: MarinaraEvent[];
 }
 
-/** How many AI reasons a fight keeps. */
 export const MARINARA_AI_REASONS_KEPT = 600;
 
 /** Keeps one AI pick's reasons on the fight state. */

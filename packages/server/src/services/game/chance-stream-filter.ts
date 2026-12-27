@@ -1,36 +1,21 @@
 // Game: the one-request dice stream filter
 //
-// A placeholder and a branch block both stream to the player before the chance pass
-// runs. Without a guard the player watches `[[roll: 2d6+3]]` appear and then silently
-// become `14`, and watches both halves of a branch appear before one of them is
-// deleted. Neither is a view of the turn that ever existed.
+// A placeholder and a branch block stream to the player before the chance pass runs, so without a
+// guard the player would watch `[[roll: 2d6+3]]` turn into `14`, or both halves of a branch appear
+// before one is deleted. The stream therefore holds a `[[roll:` candidate until its closing `]]`,
+// and everything from `[branch:` to `[/branch]`, and emits nothing for them. The real text arrives
+// through the `content_replace` frame the pass sets `contentReplaced` for, or through the rewrite
+// path in a chat with a text-rewrite agent.
 //
-// So the stream holds them. A `[[roll:` candidate is held until its closing `]]` and
-// then emitted as nothing; everything from `[branch:` to `[/branch]` is held the same
-// way. The real text arrives a moment later through the `content_replace` frame the
-// pass already sets `contentReplaced` for, or through the rewrite path in a chat with
-// a text-rewrite agent. A short gap in the streamed sentence is better than a
-// placeholder that mutates in front of the player.
+// - A candidate is never partially emitted. Tokens arrive six characters at a time, so a `[` that
+//   could still grow into a claimed opener is held until it provably cannot.
+// - A malformed candidate is released verbatim. A `[[roll:` with no closer before the line ends or
+//   the scanner's cap stops being a candidate and is handed back as written; the pass still
+//   corrects the saved content to a visible notice.
+// - The filter decides nothing: it reads no die, resolves no body and changes no saved content.
 //
-// Three properties are load-bearing, and each one is why this is a filter rather than
-// a regex over the finished text:
-//
-//   1. A CANDIDATE IS NEVER PARTIALLY EMITTED. Tokens arrive six characters at a time,
-//      so `[[ro` is a whole token on its own. The moment a `[` could still grow into a
-//      claimed opener it is held, and it is released only when it provably cannot.
-//   2. A MALFORMED CANDIDATE IS RELEASED VERBATIM. A placeholder never spans a line and
-//      is bounded by the same cap the scanner bounds its span with, so a `[[roll:` with
-//      no closer before the line ends stops being a candidate and the held text is
-//      handed back exactly as the model wrote it. The streamed view is then the only
-//      place a raw span is ever visible, and only until the replace frame lands: the
-//      saved content is still corrected to a visible notice by the pass.
-//   3. NOTHING HERE DECIDES ANYTHING. The filter reads no die, resolves no body and
-//      changes no saved content. It only decides what the player watches while the
-//      draft is still being written.
-//
-// The filter is inert in a chat with a text-rewrite agent, because `writeContentChunked`
-// skips the token stream entirely in that case and the finished text reaches the player
-// through the rewrite frame instead.
+// It is inert in a chat with a text-rewrite agent, because `writeContentChunked` skips the token
+// stream there.
 
 import {
   BRANCH_BLOCK_OPENER,
@@ -49,11 +34,11 @@ const BRANCH_OPENER = BRANCH_BLOCK_OPENER;
 const CLAIMED_OPENERS = [ROLL_OPENER, BRANCH_OPENER] as const;
 
 /**
- * A placeholder never spans a line, so its hold is bounded the way the scanner bounds its
- * span: the opener plus the body cap, with a little slack because the scanner trims the
- * whitespace around a body before measuring it. A `]]` past this OFFSET closes nothing —
- * bounding by a position rather than by how much text has arrived is what keeps the
- * filter's output identical however the provider chunks its tokens.
+ * A placeholder never spans a line, so its hold is bounded the way the scanner bounds its span: the
+ * opener plus the body cap, with a little slack because the scanner trims the whitespace around a
+ * body before measuring it. A `]]` past this offset closes nothing: bounding by position rather
+ * than by how much text has arrived keeps the output the same however the provider chunks its
+ * tokens.
  */
 const ROLL_BODY_WHITESPACE_SLACK = 16;
 const ROLL_HOLD_MAX = ROLL_OPENER.length + PLACEHOLDER_BODY_MAX + ROLL_BODY_WHITESPACE_SLACK;
@@ -87,11 +72,9 @@ export function createGameChanceStreamFilter(): GameChanceStreamFilter {
   let mode: ChanceStreamMode = "idle";
 
   /**
-   * Walk the carry as far as it can be decided.
-   *
-   * `final` is the end of the stream, and it is the only thing that turns "wait for more
-   * input" into a decision: a partial candidate is released verbatim, and a span that
-   * closed on the very last character is dropped rather than held forever.
+   * Walk the carry as far as it can be decided. `final` is the end of the stream: a partial
+   * candidate is then released verbatim, and a span that closed on the very last character is
+   * dropped rather than held forever.
    */
   function drain(final: boolean): string {
     let visible = "";
@@ -144,16 +127,10 @@ export function createGameChanceStreamFilter(): GameChanceStreamFilter {
           continue;
         }
         if (lineBreak !== -1 || carry.length > ROLL_HOLD_MAX || final) {
-          // Released verbatim, but only the failed candidate's OWN bounded prefix — the
-          // same offset the scanner bounds a refused span with. Releasing the whole carry
-          // and returning would hand back everything that happened to arrive in the same
-          // chunk after it, so a well-formed placeholder behind a malformed one would
-          // stream raw and then mutate, and the filter's output would depend on how the
-          // provider chunked its tokens. The remainder stays in the carry and is
-          // re-scanned. The pass still replaces this span in the saved content, so the
-          // streamed view is the only place it is ever seen. Bounded by BOTH the line
-          // break and the cap, the way the scanner bounds a refused span: a line break far
-          // past the cap must not widen the release to everything before it.
+          // Released verbatim, but only the failed candidate's own prefix, bounded by the line
+          // break and the cap as the scanner bounds a refused span. Releasing the whole carry would
+          // let a well-formed placeholder behind a malformed one stream raw. The remainder stays in
+          // the carry and is re-scanned.
           const cut = Math.max(1, Math.min(lineBreak !== -1 ? lineBreak : carry.length, ROLL_HOLD_MAX));
           visible += carry.slice(0, cut);
           carry = carry.slice(cut);

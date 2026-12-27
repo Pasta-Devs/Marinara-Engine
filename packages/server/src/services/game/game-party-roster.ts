@@ -165,13 +165,9 @@ export interface MergeRecruitResult {
 }
 
 /**
- * Merge a single recruit into the freshest committed game metadata.
- *
- * Called from inside the `/party/recruit` patchMetadata updater so the recruit's party / card /
- * setup-config additions reconcile against metadata committed during the (multi-second) recruit-card
- * LLM window, rather than the pre-LLM snapshot. Re-reading gamePartyCharacterIds / gameCharacterCards /
- * gameSetupConfig from `current` keeps a concurrent /party/recruit or /party/remove on the same chat
- * from being reverted on the blob-level metadata write (#2627, residual concurrency facet of #2613).
+ * Merge a single recruit into the freshest committed game metadata. Called from inside the
+ * `/party/recruit` patchMetadata updater, so a concurrent /party/recruit or /party/remove that
+ * committed during the recruit-card LLM call is not reverted by the blob-level metadata write (#2627).
  */
 export function mergeRecruitIntoGameMetadata(input: MergeRecruitInput): MergeRecruitResult {
   const {
@@ -254,14 +250,9 @@ export interface RemoveMemberResult {
 }
 
 /**
- * Drop a single party member from the freshest committed game metadata.
- *
- * Mirror of mergeRecruitIntoGameMetadata for the /party/remove handler: the prune is applied to the
- * fresh `current` party read inside the patchMetadata queue rather than the request-time snapshot, so a
- * concurrent /party/recruit (or another /party/remove) that committed first is not reverted by a stale
- * blob write. gameCharacterCards is intentionally left out of the patch — removing a member from the
- * party never deletes its card — so the fresh card array is preserved untouched (#2627, residual
- * concurrency facet of #2613).
+ * Drop a single party member from the freshest committed game metadata: mergeRecruitIntoGameMetadata's
+ * mirror for /party/remove (#2627). gameCharacterCards is left out of the patch, because removing a
+ * member from the party never deletes its card.
  */
 export function removeMemberFromGameMetadata(input: RemoveMemberInput): RemoveMemberResult {
   const { current, removedId, fallbackSetupConfig, chatCharacterIds } = input;

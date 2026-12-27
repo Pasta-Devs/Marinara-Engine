@@ -9,7 +9,6 @@
 export interface PerceptionContext {
   /** Player's Perception skill modifier (from playerStats.skills) */
   perceptionMod: number;
-  /** Wisdom attribute score (for the attribute modifier) */
   wisdomScore: number;
   gameState: string;
   /** Current location (may contain keywords) */
@@ -127,7 +126,6 @@ export function generatePerceptionHints(ctx: PerceptionContext): PerceptionHint[
     }
   }
 
-  // Danger hints
   const danger = ctx.dangerLevel ?? 0;
   for (const h of DANGER_HINTS) {
     if (danger >= h.minDanger && pp >= h.dc) {
@@ -135,7 +133,6 @@ export function generatePerceptionHints(ctx: PerceptionContext): PerceptionHint[
     }
   }
 
-  // Social hints (only in dialogue state with NPCs present)
   if (ctx.gameState === "dialogue" && ctx.presentNpcNames.length > 0) {
     // Use a deterministic-ish pick (based on first NPC name length as seed)
     const seedIdx = ctx.presentNpcNames[0]!.length % SOCIAL_HINTS.length;

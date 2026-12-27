@@ -17,7 +17,6 @@ export interface WeatherState {
 
 // Weather Tables
 
-/** Weighted weather distribution per biome. */
 const BIOME_WEATHER: Record<Biome, Partial<Record<WeatherType, number>>> = {
   temperate: { clear: 30, cloudy: 25, overcast: 15, rain: 15, fog: 5, wind: 5, storm: 3, snow: 2 },
   tropical: { clear: 25, cloudy: 20, rain: 25, heavy_rain: 15, storm: 10, fog: 3, heat_wave: 2 },
@@ -49,7 +48,6 @@ const BASE_TEMP: Record<Biome, [number, number]> = {
   urban: [8, 32],
 };
 
-/** Weather → description templates. */
 const DESCRIPTIONS: Record<WeatherType, string[]> = {
   clear: ["Clear skies stretch overhead.", "The sky is bright and cloudless.", "A beautiful clear day."],
   cloudy: ["Scattered clouds drift across the sky.", "A partly cloudy sky hangs above."],
@@ -66,7 +64,6 @@ const DESCRIPTIONS: Record<WeatherType, string[]> = {
   heat_wave: ["The air shimmers with oppressive heat.", "A relentless heat wave bakes the land."],
 };
 
-/** Weather → wind intensity mapping. */
 const WEATHER_WIND: Record<WeatherType, Array<"calm" | "breezy" | "windy" | "gale">> = {
   clear: ["calm", "breezy"],
   cloudy: ["calm", "breezy"],
@@ -83,7 +80,6 @@ const WEATHER_WIND: Record<WeatherType, Array<"calm" | "breezy" | "windy" | "gal
   heat_wave: ["calm", "breezy"],
 };
 
-/** Weather → visibility mapping. */
 const WEATHER_VIS: Record<WeatherType, Array<"clear" | "reduced" | "poor">> = {
   clear: ["clear"],
   cloudy: ["clear"],
@@ -102,7 +98,6 @@ const WEATHER_VIS: Record<WeatherType, Array<"clear" | "reduced" | "poor">> = {
 
 // Core Functions
 
-/** Pick a random element from an array. */
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
 }
@@ -111,7 +106,6 @@ export function generateWeather(biome: Biome, season: Season = "summer", forcedT
   const baseWeights = { ...BIOME_WEATHER[biome] };
   const mods = SEASON_MODIFIERS[season] ?? {};
 
-  // Apply seasonal modifiers
   for (const [type, mod] of Object.entries(mods)) {
     const key = type as WeatherType;
     if (baseWeights[key] !== undefined) {
@@ -119,7 +113,6 @@ export function generateWeather(biome: Biome, season: Season = "summer", forcedT
     }
   }
 
-  // Weighted random selection
   const entries = Object.entries(baseWeights).filter(([, w]) => w && w > 0);
   const total = entries.reduce((s, [, w]) => s + (w ?? 0), 0);
   let roll = Math.random() * total;
@@ -135,7 +128,6 @@ export function generateWeather(biome: Biome, season: Season = "summer", forcedT
 
   if (forcedType) weatherType = forcedType;
 
-  // Temperature
   const [minT, maxT] = BASE_TEMP[biome] ?? [10, 25];
   const seasonTempMod: Record<Season, number> = { spring: 0, summer: 5, autumn: -3, winter: -10 };
   const weatherTempMod: Partial<Record<WeatherType, number>> = {
@@ -177,7 +169,6 @@ export function shouldWeatherChange(action: string): boolean {
   return Math.random() < (chances[action] ?? chances.default!);
 }
 
-/** Infer biome from location string (heuristic). */
 export function inferBiome(location: string): Biome {
   const lower = location.toLowerCase();
   if (/arctic|tundra|frozen|ice|glacier/.test(lower)) return "arctic";

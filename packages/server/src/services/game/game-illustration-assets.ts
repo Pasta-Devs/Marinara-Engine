@@ -288,14 +288,10 @@ function readCharacterRowName(character: IllustrationLibraryCharacterRow): strin
 }
 
 /**
- * Library characters an illustration's character names could resolve to (#9673).
- *
- * The illustration lookups used to load every character in the library, reading each one's
- * reference picture as base64, so a big library pulled tens of GB into memory for one scene.
- * Only a character whose name the lookup would match for one of the requested names can end
- * up in the picture, so only those are worth loading. Matching runs through the same
- * `findCharAvatarFuzzy` the lookup uses, one character at a time, so the result for each name
- * is the same as with the whole library loaded (characters that match no name never affect it).
+ * Library characters an illustration's character names could resolve to (#9673). Loading every
+ * character reads each one's reference picture as base64, tens of GB for one scene in a big
+ * library. Matching runs through the same `findCharAvatarFuzzy` the lookup uses, one character at a
+ * time, so each name resolves as it would with the whole library loaded.
  */
 export function selectIllustrationCandidateCharacters<T extends IllustrationLibraryCharacterRow>(
   characters: readonly T[],
@@ -399,12 +395,9 @@ export async function addPersonaIllustrationAssets(
 }
 
 /**
- * Loads the chat's selected persona into the illustration asset maps.
- *
- * #7053: the persona is a visible participant like any character, but both Game
- * illustration routes built their lookups from character rows only, so the
- * persona produced no appearance line at all — with or without an override.
- * Shared so `/generate-assets` and `/generate-assets/preview` cannot drift apart.
+ * Loads the chat's selected persona into the illustration asset maps (#7053): the persona is a
+ * visible participant like any character. Shared so `/generate-assets` and
+ * `/generate-assets/preview` cannot drift apart.
  */
 export async function addChatPersonaIllustrationAssets(args: {
   maps: IllustrationCharacterAssetMaps;

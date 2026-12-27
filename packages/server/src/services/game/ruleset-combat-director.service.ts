@@ -2572,12 +2572,10 @@ export function rulesetDeploySpread(
 
 /**
  * The board, from the tactical style's OWN path: its generator, its terrain, its board sizes, its
- * formations and the same bounded brief the Game Master may propose. Nothing here draws a grid.
+ * formations and the same bounded brief the Game Master may propose.
  *
- * The units it places are stand-ins. A ruleset fight has no tactical units at all, because the
- * tactical engine's stats and arithmetic are the Engine's own and this fight runs on the ruleset's;
- * what placement reads off a unit is its side, whether it anchors the group and the tile it lands
- * on, and a stand-in carries exactly that.
+ * The units it places are stand-ins. A ruleset fight has no tactical units, and placement reads
+ * only a unit's side, whether it anchors the group and the tile it lands on.
  *
  * Null is a fight that stays theatre of the mind: the game did not ask for a board, or the ruleset
  * says nothing about what a cell is worth.
@@ -4959,12 +4957,11 @@ function mindlessCandidates(
 /**
  * The cells the actor may walk to, exactly as its own menu offers them, nearest an opponent first.
  *
- * Read off the MENU, never worked out again here: the menu is where a creature that cannot move,
- * or that has to stand up before it walks, is told so, and a picker with its own idea of where it
- * can go would choose a walk the rules then refuse and lose its turn to the refusal.
+ * Read off the MENU, never worked out again here: the menu is where a creature that cannot move, or
+ * that has to stand up before it walks, is told so, and a walk it does not offer would be refused.
  *
- * Nearest an opponent first, because that is where the cells worth scoring are: a creature that can
- * cover eight cells has hundreds to choose from, and the ones next to it are the ones it least wants.
+ * Nearest an opponent first, because those cells are the ones worth scoring: a creature that can
+ * cover eight cells has hundreds to choose from.
  */
 export function rulesetWalkableCells(
   definition: RulesetDefinition,
@@ -5166,10 +5163,9 @@ function rulesetAfterPrice(
 /**
  * Every option on a menu, and every BIGGER way of paying for one, each with what that costs.
  *
- * A player is offered the pools an ability could be paid from and picks one. A party member the
- * Engine plays was not: the picker only ever saw the base cost, so a character handed to the Engine
- * never cast a spell that grows any bigger, on a turn or in a window. Each way of paying is its own
- * candidate now, so casting it bigger is weighed against casting it at all.
+ * A player picks which pool an ability is paid from, and the picker needs the same choice for a
+ * party member the Engine plays. So each way of paying is its own candidate, and casting it bigger
+ * is weighed against casting it at all.
  *
  * Only somebody with a SHEET has pools to pay out of. A plain stat block's actions cost nothing off
  * any pool (see `planRulesetCombatCost`), so an opponent without a sheet, a Game Master's invented
@@ -5751,7 +5747,7 @@ function rulesetCandidatesFrom(
             Math.max(1, rulesetSideHealthMean(definition, combat, encounter, rulesetOtherSide(encounter, actor))),
         );
       } else {
-        // What it puts on itself, where that can be read; else the old modest guess.
+        // What it puts on itself, where that can be read; else a modest guess.
         const own =
           option.targets.side === "self"
             ? rulesetEffectWorth(definition, combat, encounter, actor, fallingAction, actor)
@@ -5958,14 +5954,11 @@ function rulesetCandidatesFrom(
             ...others.map((other) => other.id),
             ...Array.from({ length: again }, () => targetId),
           ];
-        // Weighed against what its side stands up with as well as what the target has: a scratch on
-        // the frail one is still a scratch, and a full Multiattack on the one beside it is worth more
-        // than a dagger thrown far at disadvantage. Nobody counts as frailer than its side's mean, so
-        // two daggers thrown at long range at the wizard do not beat the Multiattack on the fighter
-        // two steps away. By what it does, not by who takes it: the knight's
-        // greater health makes a Multiattack on him worth no less than the same harm on the wizard.
-        // Finishing one off is weighed by its own health, though never as frailer than three quarters
-        // of its side's mean.
+        // Weighed against what its side stands up with as well as what the target has: nobody counts
+        // as frailer than its side's mean, so a dagger thrown far at the frail one does not beat a
+        // full Multiattack on the one beside it. By what it does, not by who takes it: greater health
+        // makes the same harm worth no less. Finishing one off is weighed by its own health, though
+        // never as frailer than three quarters of its side's mean.
         const mean = rulesetSideHealthMean(definition, combat, encounter, target.side);
         const weighed = average >= pool ? Math.max(pool, mean * 0.75) : mean;
         // A symbol fight's hit is weighed with what either side's spends buy (1.382). Harm past what
@@ -10020,13 +10013,8 @@ function weighRulesetMindFocus(
     // Shrunk by how far short of its best this falls: liking the look of a target never makes a token
     // blow (a long-range dagger at a healer) beat stepping in for a full Multiattack.
     if (best > 0) focus *= Math.min(1, worth(candidate) / best);
-    // Nor a blow that does much less harm than its hardest, whoever takes it: two daggers thrown at
-    // disadvantage at a wizard do some six tenths of a Multiattack on the knight beside it, and win
-    // nothing by its liking. Full only for its hardest, none below 85 hundredths: two
-    // daggers worth nine tenths of a Multiattack on the fighter two steps off no longer walk it away
-    // from him. Nor at all for a blow weaker than its hardest: the lean picks
-    // between blows that hurt alike, and never lets two daggers worth 94 hundredths of a Multiattack
-    // win over it.
+    // Nor a blow weaker than its hardest, whoever takes it: the lean picks between blows that hurt
+    // alike, so daggers thrown at a wizard never win over a Multiattack on the knight beside it.
     const expected = candidate.action.expected === undefined ? undefined : perAction(candidate);
     if (expected !== undefined && hardest > 0 && expected < hardest * RULESET_FOCUS_ALIKE) focus = 0;
     if (focus > 0) candidate.focus = (candidate.focus ?? 0) + focus;
@@ -11308,8 +11296,8 @@ function dragOffPrey(
   const actor = rulesetCombatant(fight.encounter, actorId);
   const tactics = [...state.party, ...state.enemies].find((one) => one.id === actorId)?.tactics;
   if (!actor || tactics?.adjective !== "hungry" || !fight.encounter.board?.grid) return false;
-  // Only prey still fighting it: one lying down is no longer worth hauling off, and dragging it on
-  // round after round kept a fight going for twenty-five rounds.
+  // Only prey still fighting it: one lying down is not worth hauling off, and doing so only drags
+  // the fight on.
   const prey = rulesetDragging(definition, fight.encounter, actor).ids.filter((id) => {
     const one = rulesetCombatant(fight.encounter, id);
     return !!one && one.side !== actor.side && !one.down && rulesetCombatStanding(one);
@@ -12127,7 +12115,6 @@ export function releaseRulesetHeldGround(
   return settled(definition, state);
 }
 
-// Commands
 // Commands
 
 /**

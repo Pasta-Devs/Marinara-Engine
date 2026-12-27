@@ -3,15 +3,10 @@ import { currentRoomGeneration, type RoomGenerationPolicy } from "../multiplayer
 import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 // Service: Skill Check Resolution (chat-scoped)
 //
-// The modifier lookup a check needs — the skill bonus
-// from the game-state snapshot and the governing
-// attribute from either playerStats or the player's
-// character sheet — used to be 27 lines inlined in the
-// POST /game/skill-check handler, so nothing else could
-// roll a check the way the shipped endpoint rolls one.
-// It lives here now: the endpoint is a thin caller, and
-// generation post-processing rolls the GM's sparse tags
-// through the same path.
+// The modifier lookup a check needs: the skill bonus from the game-state snapshot, and the
+// governing attribute from either playerStats or the player's character sheet. The POST
+// /game/skill-check endpoint and generation post-processing, which rolls the GM's sparse tags,
+// share it.
 
 import {
   normalizeCharacterLookupName,
@@ -112,7 +107,6 @@ import {
 import { readPersonaFields } from "@marinara-engine/shared";
 import { trimmedStringOrEmpty } from "../../utils/large-json.js";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -162,9 +156,9 @@ export interface SkillCheckModifierContext {
   /** The player card's free-form `rpgStats.attributes`, mapped to the strict shape. */
   sheetAttributes: Partial<RPGAttributes>;
   /**
-   * Present only when the game pinned a ruleset the install can honour. Every check then comes
-   * from the ruleset's resolution kind and the party's ruleset sheets, and nothing above is read.
-   * Absent is `engine-legacy`: the arithmetic this service has always done.
+   * Present only when the game pinned a ruleset the install can honour. Every check then comes from
+   * the ruleset's resolution kind and the party's ruleset sheets, and nothing above is read. Absent
+   * is `engine-legacy`.
    */
   ruleset?: SkillCheckRulesetContext;
   /**
@@ -308,26 +302,15 @@ function parseChatMetadata(raw: unknown, chatId: string): Record<string, unknown
 }
 
 /**
- * The player's card, found by who the player IS rather than where they sit.
+ * The player's card, found by the persona's name rather than by position.
  *
- * `gameCharacterCards[0]` used to be the answer, and position is not identity.
- * The setup prompt asks the model for the player's card first and the party's
- * after it, which is a convention the model usually follows, not a guarantee
- * anything enforces: the array is the model's own emission order from setup (and
- * from any later setup-style rewrite), and nothing in the engine pins the player
- * to the front. The moment an emission leads with someone else, every check silently
- * starts scoring against a *party member's* sheet — a wrong DEX quietly changes
- * whether the player got past the guard, and nothing in the turn says so.
+ * The setup prompt asks the model for the player's card first and the party's after it, but nothing
+ * enforces that order, and a wrong card would score every check against a party member's sheet with
+ * nothing in the turn saying so. The persona's name is what `characterCards` is told to use for the
+ * player's entry, and the chat carries the persona id.
  *
- * What the setup data actually marks the player with is the name: the persona's
- * name is what `characterCards` is told to use for the player's entry, and the
- * chat carries the persona id. So the persona's card is looked up by name.
- *
- * The first card stays the last resort, unchanged, for the chats that give this
- * nothing to match on — no persona set, a persona that no longer exists, or a
- * game whose cards never included one for the player. Those were served by
- * position before and still are; the fix is that a chat which CAN say who the
- * player is no longer guesses.
+ * The first card is the last resort for the chats that give this nothing to match on: no persona
+ * set, a persona that no longer exists, or a game whose cards never included one for the player.
  */
 async function findPlayerCharacterCard(
   db: DB,
@@ -459,21 +442,17 @@ export function uniqueCardKeyFor(keys: Iterable<string>, name: string): string |
 }
 
 /**
- * Read the chat's modifier sources: the game-state snapshot's playerStats, and
- * the player character card's sheet attributes as the fallback the shipped
- * endpoint has always used (playerStats.attributes is never seeded today).
+ * Read the chat's modifier sources: the game-state snapshot's playerStats, and the player character
+ * card's sheet attributes as the fallback (playerStats.attributes is never seeded today).
  */
 export async function loadSkillCheckModifierContext(
   db: DB,
   chatId: string,
   /**
-   * The live state this TURN starts from, when the caller knows it. A generating turn does: it is
-   * the row the turn follows, or a continuation's own row, and it is what the sheet-command pass
-   * later starts from too. Without it this reads the newest row instead, which is a different
-   * balance whenever the turn does not follow the newest one — a regenerate or a swipe — and the
-   * two passes of one turn would then spend from two different starting points. Left out, the
-   * newest stored state stands, which is right for a caller with no turn of its own, such as the
-   * `POST /game/skill-check` endpoint.
+   * The live state this TURN starts from, when the caller knows it: the row the turn follows, or a
+   * continuation's own row, which is what the sheet-command pass later starts from too. Left out,
+   * the newest stored state stands. That is right for a caller with no turn of its own, such as the
+   * `POST /game/skill-check` endpoint, but a different balance for a regenerate or a swipe.
    */
   turnStartLive?: RulesetLiveStates | null,
   regenerateMessageId?: string | null,
@@ -724,11 +703,9 @@ const MAX_ENTRY_CHECK_STEPS = 5;
 /**
  * What the catalog entry the Game Master named with `use=` does to this check, and what it costs.
  *
- * The entry is matched by `planRulesetUse`'s own rules, through `planRulesetUse` itself, so one
- * name means the same thing here as it does in a `[sheet:]` command: the name the sheet shows a
- * row under, or the label of the entry it came from, and an ambiguous one is refused rather than
- * guessed at. What it COSTS is the plan's own steps, which is the same machinery that upcasts a
- * spell, so nothing about paying for something is reinvented here.
+ * The entry is matched through `planRulesetUse` itself, so one name means the same thing here as it
+ * does in a `[sheet:]` command: the name the sheet shows a row under, or the label of the entry it
+ * came from, and an ambiguous one is refused. What it COSTS is the plan's own steps.
  *
  * `spend=` beside `use=` is what pays for a HIGHER use of it, exactly as a spell paid out of a
  * bigger slot: an entry that declares `perCostStep` scales with how many times over the price was
@@ -1799,10 +1776,10 @@ function whoReadsAsPartyMember(ruleset: SkillCheckRulesetContext, who: string): 
 }
 
 /**
- * Whether a ruleset check is refused for want of one party member to roll it: its `who=` reads as a party member but picks out no one card (a name or nickname
- * several share, a name half-right, the party), which used to roll a silent flat die for a hero; or
- * it names nobody where nobody is the player's own and the party has several members, which used to
- * pick one. A `who=` naming somebody outside the party (an NPC) is still rolled, on a plain die.
+ * Whether a ruleset check is refused for want of one party member to roll it: its `who=` reads as a party member but
+ * picks out no one card (a name or nickname several share, a name half-right, the party); or it names nobody where
+ * nobody is the player's own and the party has several members. A `who=` naming somebody outside the party (an NPC) is
+ * still rolled, on a plain die.
  * Never for a game with no party cards at all.
  */
 export function rulesetCheckRollerRefused(ruleset: SkillCheckRulesetContext, who?: string): boolean {
@@ -2269,39 +2246,31 @@ export interface SkillCheckTagResolutionOptions {
    * True when the chat carries a `gameRuleset` pin. The context, which is where the ruleset
    * actually lives, is loaded lazily and only when a tag owes a roll; this hint is what lets a
    * ruleset game load it for a tag that LOOKS finished too, so the GM's own modifier is checked
-   * against the sheet. Absent or false is `engine-legacy`, byte for byte.
+   * against the sheet. Absent or false is `engine-legacy`.
    */
   rulesetPinned?: boolean;
   /**
-   * The sighted pool, supplied by exactly ONE caller: generation post-processing, for the
-   * newly generated segment only.
-   *
-   * A record the model just wrote and a record read back out of a saved message are the
-   * same bytes; no regex, marker or heuristic on the text can tell them apart, and adding
-   * one would change how an already-saved transcript reads. So freshness is carried out of
-   * band, here. Every other caller — the client's parser, the segment editor, any re-read —
-   * passes nothing and behaves byte for byte as it does today.
+   * The sighted pool, supplied only by generation post-processing, for the newly generated segment.
+   * A record the model just wrote and a record read back out of a saved message are the same bytes,
+   * so freshness is carried out of band, here. Every other caller passes nothing.
    */
   pool?: GameDicePoolSession;
   /**
    * The ruleset's catalog entries, fetched lazily and ONLY when a check in this reply names one
-   * with `use=`.
-   *
-   * It is separate from `loadContext` because reading a catalog is file work, and the overwhelming
-   * majority of turns never need it. A caller that supplies none, or one whose fetch fails, leaves
-   * the context's catalogs empty, which reads as the character not having the entry: the Engine
-   * cannot know what a charm costs and will not guess, so the roll is the one it would have been.
+   * with `use=`: reading a catalog is file work that most turns never need. A caller that supplies
+   * none, or one whose fetch fails, leaves the character as not having the entry, so the roll is
+   * the one it would have been.
    */
   loadCatalogs?: () => Promise<RulesetCatalogEntriesById>;
   /**
    * The d20 faces somebody other than the Game Master threw for this turn: the player's own
    * `[dice: ...]` and the Engine's own rolls. Supplied by generation only.
    *
-   * A die the Game Master wrote was honoured whenever its sums held up, so it
-   * could pick its own face. With this given, a sparse `rolls="N"` is the player's die only when N
-   * is one of these, and a ruleset game's complete record is vouched for only when its dice are;
-   * each face answers one check. Anything else the Engine rolls. Absent, every written die is read
-   * as it always was, which is what a re-read of a saved turn needs.
+   * With this given, a sparse `rolls="N"` is the player's die only when N is one of these, and a
+   * ruleset game's complete record is vouched for only when its dice are; each face answers one
+   * check. Anything else the Engine rolls, so the Game Master cannot pick its own face. Absent,
+   * every written die whose sums hold up is honoured, which is what a re-read of a saved turn
+   * needs.
    */
   issuedD20s?: readonly number[];
   roomD20s?: ReadonlyMap<string, number[]>;
@@ -2332,12 +2301,8 @@ export interface SkillCheckTagResolution {
   /** How many tags it left alone because the GM's own numbers held up. */
   trusted: number;
   /**
-   * Every tag left standing, for any reason — the numbers held, the engine does
-   * not implement the system the tag names, the DC or skill was out of bounds,
-   * the body was not readable as a check at all, or the roll could not happen and
-   * the tag went back sparse. `resolved + left` is every `[skill_check:]` in the
-   * content, so a log line can say what happened to all of them instead of
-   * accounting for two of the five cases.
+   * Every tag left standing, for any reason. `resolved + left` is every `[skill_check:]` in the
+   * content, so a log line can account for all of them.
    */
   left: number;
   /**
@@ -2426,36 +2391,21 @@ export function checkRecordsAsHistoryNotes(content: string): string {
 }
 
 /**
- * Roll every `[skill_check:]` tag in a narration that still owes a real roll,
- * and rewrite it in place with the resolved form.
+ * Roll every `[skill_check:]` tag in a narration that still owes a real roll, and rewrite it in
+ * place with the resolved form: a **sparse** tag (skill + DC, no numbers), or a **full** tag whose
+ * plain-d20 arithmetic fails the audit, so an invented `rolls="7" total="19"` is never saved for
+ * the next turn to read back as fact.
  *
- * Two shapes need rolling and both are handled the same way, because the shared
- * reader collapses them: a **sparse** tag (skill + DC, no numbers) and a **full**
- * tag whose plain-d20 arithmetic fails the audit. The second is the case this
- * function exists for — before it, a GM that invented `rolls="7" total="19"` had
- * its numbers corrected on the dice card and left standing in the saved text, so
- * the next turn read back the invention as fact.
+ * Idempotent: what it writes parses back as an audited result. The one exception is a `dice-pool`
+ * RULESET's check, whose numbers are never vouched for and would be rolled again; generation only
+ * ever hands this function a freshly written segment. Pool systems (`resolution="successes"`,
+ * non-d20 `dice=`), malformed ones included, are never audited and never rewritten, because the
+ * engine does not implement those rules: `isEngineRollableSkillCheckTag` is asked before anything
+ * is rolled.
  *
- * Idempotent: what it writes parses back as an audited result, so a second pass
- * over the same content rewrites nothing and rolls no dice. The one exception is a
- * `dice-pool` RULESET's check, whose numbers are never vouched for and would be rolled
- * again; generation only ever hands this function a freshly written segment. Pool systems
- * (`resolution="successes"`, non-d20 `dice=`) are never audited and never
- * rewritten — the engine does not implement those rules and will not pretend to.
- * That holds for a malformed pool tag as much as a tidy one: the shared reader
- * refusing to vouch for a pool's numbers is not permission to answer it with a
- * d20, so `isEngineRollableSkillCheckTag` is asked before anything is rolled.
- *
- * **It does not throw, and that is the point.** The failure this owns is the
- * chat's modifiers not loading, and the caller's only two options used to be
- * losing the turn or saving it unchanged — and unchanged means saving the
- * model's invented `rolls="7" total="19"` on a check nobody rolled, which the
- * next turn reads back as fact. That is the exact dishonesty the engine took the
- * die away to end, arrived at through the error path instead of the happy one.
- * So a roll that cannot happen writes the tags back SPARSE: the ask the GM made,
- * the numbers dropped, nothing invented in their place. The turn survives, the
- * transcript stays honest, and the check reads back as still owing a roll — so
- * the client's own fallback can ask for one.
+ * It does not throw. When the chat's modifiers cannot be loaded it writes the tags back SPARSE: the
+ * ask the GM made stays and the model's numbers are dropped, so the client's own fallback can still
+ * ask for the roll.
  */
 export async function resolveSkillCheckTagsInContent(
   content: string,
@@ -3123,10 +3073,8 @@ export async function resolveSkillCheckTagsInContent(
         pending.length,
       );
     }
-    // Nothing was found to owe a roll before this failed, so there is nothing to
-    // strip and the text stands as the model wrote it — the same outcome the
-    // caller's own catch used to reach, kept only for the case where this
-    // function never got far enough to know better.
+    // Nothing was found to owe a roll before this failed, so there is nothing to strip and the text
+    // stands as the model wrote it.
     if (pending.length === 0) {
       if (stripped.length === 0) return { content, resolved: 0, trusted, left, sparse: 0 };
       return {
@@ -3180,12 +3128,9 @@ const POOL_CLAIM_KEPT_ATTRIBUTES = new Set([
 ]);
 
 /**
- * Write an unrollable pool check back without the numbers the model claimed for it.
- *
- * The attributes that describe the ask are kept exactly as written; `rolls=`, `used=`,
- * `modifier=`, `total=`, `result=` and `pool=` are dropped, so nothing the pool never
- * validated reaches the saved turn. The resolver cannot roll the tag, so this is the one
- * honest shape left for it: an ask with no answer, which the next turn narrates blind.
+ * Write an unrollable pool check back without the numbers the model claimed for it. The attributes
+ * that describe the ask are kept exactly as written; `rolls=`, `used=`, `modifier=`, `total=`,
+ * `result=` and `pool=` are dropped, so the next turn reads an ask with no answer.
  */
 export function stripPoolClaims(body: string): string {
   const kept = readGmTagAttributes(body)
@@ -3197,12 +3142,9 @@ export function stripPoolClaims(body: string): string {
 /**
  * A pool check's request, with the DC bounded rather than the tag refused.
  *
- * The numeric bound does not exist today for a written tag: `isResolvableSkillCheckRequest`
- * is only applied to tags entering the roll list, and a tag the reader trusted never gets
- * there. Under the pool the model chooses the DC after seeing the die, which makes an
- * unbounded DC the sharpest of its freedoms, so the bound is restored here — as a clamp
- * rather than a refusal, because refusing would leave the ask unrolled for a number the
- * model wrote rather than for anything the engine could not do.
+ * The model chooses the DC after seeing the die, and `isResolvableSkillCheckRequest` never sees a
+ * tag the reader trusted, so the numeric bound is applied here. It is a clamp rather than a
+ * refusal, which would leave the ask unrolled over a number the model wrote.
  *
  * Returns null only for a skill this path would never roll at all.
  */
@@ -3249,14 +3191,13 @@ export function boundPoolCheckRequest(tag: SkillCheckTag): SkillCheckRequest | n
 /**
  * Spend the pool for one d20 check and re-derive every number in its record.
  *
- * The engine COMPUTES the record here rather than checking it. It spends the next
- * unconsumed d20 value in reading order — two under advantage or disadvantage, which is
- * the same count the shipped roller throws — applies the sheet modifier through the same
- * resolver every other check uses, and re-serializes. What the model wrote in `pool=` and
- * `rolls=` is compared against what was spent and recorded as a mismatch, and never obeyed.
+ * It spends the next unconsumed d20 value in reading order (two under advantage or disadvantage, as
+ * the shipped roller throws), applies the sheet modifier through the same resolver every other
+ * check uses, and re-serializes. What the model wrote in `pool=` and `rolls=` is compared against
+ * what was spent and recorded as a mismatch, and never obeyed.
  *
- * Null means overflow: the allotment is exhausted and no value exists. The caller writes
- * the tag back sparse; nothing is invented and no second request is made.
+ * Null means the allotment is exhausted: the caller writes the tag back sparse and nothing is
+ * invented.
  */
 export function resolvePoolCheckTag(
   pool: GameDicePoolSession,
@@ -3319,24 +3260,13 @@ function readClaimedRolls(body: string): number[] {
 /**
  * Rewrite the first check tag in a saved message that still owes a real roll.
  *
- * "Owes a roll" is the shared reader's verdict, not a `result=` grep. The grep
- * was the bug: a GM that wrote a complete tag with broken arithmetic had its
- * numbers thrown out by the client audit and re-rolled here, and then this
- * function refused to touch the tag because it carried a `result=` — so the
- * honest roll reached the dice card while the invention stayed in the
- * transcript for the next turn to read back as fact. `parseSkillCheckTagBody`
- * returns `resolvedResult` only for numbers that survive that same audit, so a
- * tag it cannot vouch for is exactly the tag this may overwrite.
+ * "Owes a roll" is the shared reader's verdict, not a `result=` grep: `parseSkillCheckTagBody`
+ * returns `resolvedResult` only for numbers that survive the client's own audit, so a complete tag
+ * with broken arithmetic is overwritten too.
  *
- * A tag the shared reader cannot read at all is now left alone rather than
- * overwritten. The caller always arrives holding a tag the client parsed, so
- * the target is always readable; the old attribute-grep could reach past it and
- * clobber an unrelated malformed tag standing earlier in the same message.
- *
- * A tag naming a system the engine does not implement is left alone too. Failing
- * the audit is not permission to answer a dice pool with a d20 — this endpoint
- * only ever rolls one, so overwriting the pool would be the engine substituting
- * its own rules for the GM's in the saved message.
+ * A tag the shared reader cannot read is left alone, and so is one naming a system the engine does
+ * not implement: this endpoint only ever rolls one d20, and would put its own rules in place of the
+ * GM's in the saved message.
  */
 export function replaceFirstUnresolvedSkillCheckTag(
   content: string,

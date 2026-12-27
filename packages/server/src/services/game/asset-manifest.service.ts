@@ -91,11 +91,9 @@ export interface AssetEntry {
   category: string;
   /** Sub-category, e.g. "combat", "exploration", "generic-fantasy" */
   subcategory: string;
-  /** Filename without extension */
   name: string;
   /** Relative path from game-assets root */
   path: string;
-  /** File extension */
   ext: string;
   /** The note kept for this file in meta.json; a generated clip's prompt. */
   description?: string;
@@ -107,7 +105,6 @@ export interface AssetManifest {
   count: number;
   /** All assets indexed by tag */
   assets: Record<string, AssetEntry>;
-  /** Assets grouped by category for quick listing */
   byCategory: Record<string, AssetEntry[]>;
 }
 
@@ -298,7 +295,7 @@ export function buildAssetManifest(): AssetManifest {
     // Tag format: "backgrounds:user:<filename>" — path is relative to GAME_ASSETS_DIR
     // but served via /api/backgrounds/<filename> so we store a special marker
     const tag = `backgrounds:user:${file.name}`;
-    if (assets[tag]) continue; // skip if already exists
+    if (assets[tag]) continue;
     const entry: AssetEntry = {
       tag,
       category: "backgrounds",

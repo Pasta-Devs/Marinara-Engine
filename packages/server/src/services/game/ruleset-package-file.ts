@@ -1,11 +1,10 @@
-// A ruleset package file, read (RM): the one reader the import, the check and the ruleset editor's open
-// share. A ruleset package is one plain JSON file, `<name>.ruleset.json` (see the shared package-file
-// module): its manifest, and its ruleset.json and catalogs/<id>.json documents, each as its exact bytes in
-// base64. There is no archive to open and nothing compressed, so nothing in it is ever larger than the
-// file itself. It is read in memory and never written anywhere: what comes out is the text of its
-// manifest, its ruleset, its catalogs and its translations (1.811), each read through the strict schemas,
-// or the reasons it was refused. Nothing else in a file is accepted, and nothing in one is ever run, served or loaded as code:
-// a ruleset is data.
+// A ruleset package file, read: the one reader the import, the check and the ruleset editor's open share. A ruleset
+// package is one plain JSON file, `<name>.ruleset.json` (see the shared package-file module): its manifest, and its
+// ruleset.json and catalogs/<id>.json documents, each as its exact bytes in base64. There is no archive to open and
+// nothing compressed, so nothing in it is ever larger than the file itself. It is read in memory and never written
+// anywhere: what comes out is the text of its manifest, its ruleset, its catalogs and its translations (1.811), each
+// read through the strict schemas, or the reasons it was refused. Nothing else in a file is accepted, and nothing in
+// one is ever run, served or loaded as code: a ruleset is data.
 //
 // The file is held to what a ruleset package is:
 //   - exactly its four keys (format, version, manifest, files), of the one format and version;

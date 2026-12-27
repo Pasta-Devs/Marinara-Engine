@@ -109,7 +109,6 @@ function detectMilestone(npcName: string, oldReputation: number, newReputation: 
   };
 }
 
-/** Apply a reputation change to an NPC. Returns the updated NPC. */
 export function applyReputationChange(
   npc: GameNpc,
   action: string,
