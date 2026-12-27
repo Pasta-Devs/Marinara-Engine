@@ -277,8 +277,7 @@ export function marinaraBoardTurn(
   const board = decideTacticalAction(t, tu) as Extract<TacticalAction, { unitId: string }>;
   const boardTo = board.type === "move" ? board.to : "to" in board ? board.to : undefined;
   // A foe that has yielded or is running can't be targeted (marinaraTargetsFor): walking at it or
-  // standing beside it is no approach (Quill held beside a fleeing Scavenger while the
-  // Hold Guard that challenged it stood two tiles off).
+  // standing beside it is no approach.
   const targetable = (one: TacticalUnit) => one.hp > 0 && !s.marinara?.fighters.find((f) => f.id === one.id)?.yielded;
   const foes = t.units.filter((one) => one.side !== tu.side && targetable(one));
   const from = (at: TacticalCoord) => (id: string) => {
@@ -286,8 +285,7 @@ export function marinaraBoardTurn(
     return other ? Math.abs(other.x - at.x) + Math.abs(other.y - at.y) : Infinity;
   };
   // Provoked or challenged: bound to the one who drew it, which it walks toward and strikes, and no other
-  // foe (the skill's text: six testers called Provoke "a lie" when foes out of the
-  // tank's reach struck the back line instead).
+  // foe (as the skill specifies).
   const me = s.marinara?.fighters.find((one) => one.id === tu.id);
   const boundIds = !me
     ? []
@@ -299,7 +297,7 @@ export function marinaraBoardTurn(
   const bound = foes.filter((one) => boundIds.includes(one.id)).sort((a, b) => from(tu)(a.id) - from(tu)(b.id))[0];
   const goals = bound ? [bound] : foes;
   // Steps the unit would walk from a tile to stand beside its nearest foe, round walls and terrain (a
-  // breadth-first fill from the foes): closer by the board's own paths, not as the crow flies (0.8% of party turns walked away from, or no nearer to, a foe out of reach).
+  // breadth-first fill from the foes): closer by the board's own paths, not as the crow flies.
   const walk = (() => {
     const steps = new Map<string, number>();
     const queue: TacticalCoord[] = [];
@@ -440,8 +438,7 @@ export function marinaraBoardTurn(
   let to = boardTo;
   let picked = decide(to ?? { x: tu.x, y: tu.y });
   // Bound, and a blow on the provoker lands from a tile it can reach this turn but not from the board's
-  // pick: strike from that tile rather than brace and walk off (Ironbristle B left
-  // two targets beside it to "close in" on a provoker it could have struck).
+  // pick: strike from that tile rather than brace and walk off.
   if (picked?.type === "defend" && bound && hitsBound() && boundTile && !tu.hasMoved) {
     const kept = reasons;
     const tried = decide(boundTile);
@@ -451,9 +448,7 @@ export function marinaraBoardTurn(
     } else reasons = kept;
   }
   // A Guard weighs covering each friend from a tile beside that friend, not only from where the board's
-  // walk puts it (Rook covered the evasive scout from turn 1, "no other choice", while two foes
-  // tore into the caster two tiles out of its reach; 91% of Tactical deaths with a Guard covering
-  // someone else were of a friend taking more than the one covered).
+  // walk puts it.
   const covers = me
     ? marinaraUsable(me, s.marinara!.fighters)
         .filter((o) => o.effect.kind === "cover" && o.id !== null)
@@ -517,8 +512,7 @@ export function marinaraBoardTurn(
   }
   // A self skill worth nothing (a mindless golem's Harden, an ooze's Regenerate: their kind weighs only
   // blows) is no reason to stand still: it is treated as nothing to do, so the unit looks for a tile to
-  // strike from and otherwise walks in (2.5% of Tactical foe turns were "Harden (0.00); no
-  // other choice").
+  // strike from and otherwise walks in.
   let idle = false;
   if (
     picked?.type === "skill" &&
@@ -544,8 +538,7 @@ export function marinaraBoardTurn(
     const step = tiles.reduce((best, at) => (score(at) > score(best) ? at : best));
     // Where it stands, then the tiles nearest a foe in reach (the farthest first for a ranged unit), until
     // one has something to do: one look from the farthest tile alone missed a foe right beside it behind
-    // a wall or out of sight, and the board's walk led away (6.5% of party turns after
-    // contact were "advances" with a foe next to the unit).
+    // a wall or out of sight, and the board's walk led away.
     const key = (at: TacticalCoord) => `${at.x},${at.y}`;
     const looked = new Set([key(to ?? { x: tu.x, y: tu.y })]);
     const order = [{ x: tu.x, y: tu.y }, ...[...tiles].sort((a, b) => score(b) - score(a))].filter((at) => {
@@ -570,8 +563,7 @@ export function marinaraBoardTurn(
     if (again) {
       picked = again;
       to = at.x === tu.x && at.y === tu.y ? undefined : at;
-      // Nothing in reach from anywhere it can stand: the board's own walk, which paths round walls
-      // (a straight-line step stopped both sides at a wall for 60 rounds) - unless
+      // Nothing in reach from anywhere it can stand: the board's own walk, which paths round walls - unless
       // that walk doesn't close in and the straight step does: the board's walk for a self buff or a
       // kite drifted both sides of a duel round the edges for 60 rounds.
     } else {
@@ -587,8 +579,7 @@ export function marinaraBoardTurn(
   }
   if (!picked) return board;
   // A pick on the unit itself (a self or party buff) with every foe out of reach: walk in as Defend
-  // does, rather than the board's drift (a boss cast Rally and wandered the
-  // edges while the last party member did the same).
+  // does, rather than the board's drift.
   // Reach counts only its blows (foes play to win; one that buffed or healed in place
   // because a support skill's range reached a foe never closed in to strike it).
   const strikeRange = Math.max(
@@ -608,7 +599,7 @@ export function marinaraBoardTurn(
     }
   }
   // Bracing where it stands with nothing in reach to strike: foes play to win, so it closes in and
-  // braces there (out-of-range foes looped Defend, Harden and Self-Repair in place).
+  // braces there.
   if (
     picked.type === "defend" &&
     !bound &&
@@ -635,8 +626,7 @@ export function marinaraBoardTurn(
     const m = s.marinara!;
     m.aiReasons = [...(m.aiReasons ?? []), { unitId: tu.id, round: s.round, text }].slice(-MARINARA_AI_REASONS_KEPT);
     log(s, text, MARINARA_REASONING_KIND, tu.id, "ai");
-    // Closer by path if it can still step (a fast foe's second action came here without the walk-in
-    // and defended where it stood).
+    // Closer by path if it can still step.
     // With no board path to it (its own side boxes it in), as near as it can stand by the crow's flight:
     // the pull never lets go (a provoked foe works toward its provoker even when it
     // can't reach it this turn, and does its best to be ready; it doesn't act freely).
@@ -962,7 +952,7 @@ export function createCombatDirector(input: {
     for (const u of enemies) {
       const mind = marinaraMind(input.marinara, u.id);
       const base = mind === "none" ? undefined : moraleScore(u);
-      // An elite is a hardened fighter: harder to shake (elites gave up at half HP).
+      // An elite is a hardened fighter: harder to shake.
       const score = base === undefined ? undefined : Math.min(12, base + (mind === "elite" ? 2 : 0));
       s.morale[u.id] = {
         ...(score !== undefined ? { score } : {}),
@@ -996,7 +986,7 @@ export function createCombatDirector(input: {
     // Bosses act on the timeline like everyone else; extra actions come from their own skills.
     for (const u of directorUnits(s)) if (u.boss) u.boss = { ...u.boss, points: 0 };
     // Each party member's passives are named as the fight starts: the always-on ones (Fleet, Tailwind,
-    // Deep Well) have no moment of their own in the log (testers never saw them work).
+    // Deep Well) have no moment of their own in the log.
     for (const fighter of s.marinara.fighters.filter((one) => one.side === "party")) {
       const passives = fighter.skills.filter((one) => one.kind === "passive").map((one) => one.label);
       if (passives.length) log(s, `${fighter.name}'s active passives: ${passives.join(", ")}.`, "status", fighter.id);
@@ -1243,8 +1233,8 @@ function moraleTurn(s: CombatDirectorState, u: Unit): boolean {
       // Classic Marinara: it throws down its arms and waits on the party, who may spare
       // it (it pays as beaten when the fight is won) or finish it off.
       if (s.marinara) {
-        // Not while it is still mostly whole (a Bastion at 315/315 yielded when a
-        // partner fell). The broken nerve waits: the same roll lands once it drops under half HP.
+        // Not while it is still mostly whole. The broken nerve waits: the same roll lands once it drops
+        // under half HP.
         if (u.hp >= u.maxHp * MARINARA_YIELD_BELOW_HP) {
           mine.checked = mine.checked.filter((one) => one !== trigger);
           continue;
@@ -1262,9 +1252,10 @@ function moraleTurn(s: CombatDirectorState, u: Unit): boolean {
       leaveFight(s, u, "surrendered");
       return true;
     }
-    // Nor does a Classic Marinara foe run while still mostly whole, as it doesn't yield (a Reflex Champion at 230/230 ran): it is most sure of winning then. A coward, and
-    // a treasure foe that only ever runs, still may. A dragon or fiend, which runs rather than yields, holds
-    // too (a Crater Wyrm ran at 89% HP); a treasure foe never reaches this check.
+    // Nor does a Classic Marinara foe run while still mostly whole, as it doesn't yield: it is most sure of
+    // winning then. A coward, and a treasure foe that only ever runs, still may. A dragon or
+    // fiend, which runs rather than yields, holds
+    // too; a treasure foe never reaches this check.
     if (s.marinara && u.tactics?.adjective !== "cowardly" && u.hp >= u.maxHp * MARINARA_YIELD_BELOW_HP) {
       mine.checked = mine.checked.filter((one) => one !== trigger);
       continue;
@@ -1319,8 +1310,7 @@ function validate(s: CombatDirectorState, a: Action): void {
   if (a.tactical && s.tactical) {
     let board = a.tactical;
     // The board can't aim at the fallen, so a Marinara revive aimed at a downed ally is checked by its
-    // own rules plus support range, and the rest of the board's checks run as if aimed at the user
-    // (hand play got "Invalid skill target." for Revive).
+    // own rules plus support range, and the rest of the board's checks run as if aimed at the user.
     if (s.marinara && board.type === "skill" && board.targetId) {
       const fallen = get(s, board.targetId);
       if (fallen && fallen.hp <= 0 && side(fallen) === side(u)) {
@@ -1355,7 +1345,7 @@ function validate(s: CombatDirectorState, a: Action): void {
       if (problem && reachable) throw new Error(problem);
     }
     // A Marinara skill that isn't usable now (cooling down, its cost unpaid, used up) is refused, not
-    // played as a basic attack (Vanish on cooldown came out as a hit).
+    // played as a basic attack.
     if (s.marinara && board.type === "skill") {
       const skillName = board.skillName;
       const skillId = u.skills?.find((k) => k.name === skillName)?.id;

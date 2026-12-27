@@ -1,5 +1,5 @@
 /**
- * Honest and dishonest sellers (P1-7, Capability API 1.79).
+ * Honest and dishonest sellers (Capability API 1.79).
  *
  *   - Schema: an item's `risky` and `passesFor`, a seller's `honest: false`; a fake's target is a real,
  *     sellable item of the same kind, worn the same way. Gated at 1.79, catalog files read at install.

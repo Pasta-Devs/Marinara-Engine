@@ -196,9 +196,7 @@ function environmentOf(state: TacticalCombatState | null): string | undefined {
 
 // Class helpers
 //
-// R3-A adds `TacticalClass`, `CLASS_PROFILES`, and `TacticalUnit.unitClass?`. Old
-// snapshots predate `unitClass`, so every read goes through `unitClassOf`, which
-// falls back to "fighter" for absent/invalid values.
+// Old snapshots lack `unitClass`. Read it through `unitClassOf` so missing or invalid values default to "fighter".
 
 const CLASS_ICONS: Record<TacticalClass, typeof Sword> = {
   fighter: Sword,
@@ -2066,7 +2064,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Flee confirm */}
       {fleeConfirm && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div

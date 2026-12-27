@@ -3889,7 +3889,6 @@ function CombatantCard({
         </div>
       )}
 
-      {/* Damage popups */}
       {damagePopups.map((popup) => (
         <DamageNumber key={popup.id} popup={popup} />
       ))}

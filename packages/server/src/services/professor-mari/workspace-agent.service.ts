@@ -79,6 +79,8 @@ import {
 } from "./documentation-tools.js";
 import { QUICK_ANSWER_SETTINGS_LABELS } from "./quick-answer-settings-labels.js";
 import {
+  isMariReviewVisibleInChat,
+  mariWorkspaceSessionId,
   GENERATION_PARAMETER_SEND_KEYS,
   findKnownModel,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -141,7 +143,6 @@ import type {
 import { MARI_DRY_RUN_SENTINEL, modelReadsImages } from "@marinara-engine/shared";
 import { getMariDbService, isMariCodeHelpArgs, normalizeAppDataActionName } from "../mari-db/mari-db.service.js";
 import { describeReceived, noteArgument } from "../mari-db/tool-error.js";
-import { isMariReviewVisibleInChat } from "./mari-session.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -152,7 +153,6 @@ import { MARI_WRITABLE_DATA_FOLDERS, PACKAGE_STORE_WRITE_REFUSAL } from "./works
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
-import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
   type ComposerReferenceReader,
   composerReferenceBudget,
@@ -1165,8 +1165,6 @@ export function buildMariSystemPrompt(
 ): string {
   return `${workspaceInstructions(agentCatalogBlock)}\n\n${singleSpeakerPrompt(mariPresetId)}`;
 }
-
-export const MARI_SYSTEM_PROMPT = buildMariSystemPrompt();
 
 /**
  * Mari's working rules for the workspace tools (app_data reference, authoring guides, memories). Shared by both runtimes;

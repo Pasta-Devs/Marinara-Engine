@@ -110,7 +110,7 @@ const conversationMessageSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/chat/ConversationMessage.tsx"),
   "utf8",
 );
-// Both routes save sprite expressions through the shared effect since #9508 step 4; they pass the active cast to it.
+// Both routes save sprite expressions through the shared effect since #9508; they pass the active cast to it.
 const spriteEffectSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/generation/agent-result-effects/sprite-expressions.ts"),
   "utf8",

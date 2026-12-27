@@ -1,7 +1,7 @@
 // #9758: the Connections panel's quick wins. The panel shows search from 8 Models, the Jobs box is a summary with a
 // Jobs page, an account's long model list folds behind Browse and narrows by model family, and the chat's model
 // chooser lists this device's recent picks after Starred.
-import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";

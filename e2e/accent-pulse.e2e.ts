@@ -632,6 +632,13 @@ async function installAccentClock(page: Page) {
   return pauseAt;
 }
 
+async function pauseWhileActive(page: Page, pauseAt: number) {
+  await page.clock.pauseAt(pauseAt);
+  // Advancing the clock by 90 seconds puts the app to sleep. A user about to open a sidebar wakes it.
+  await page.mouse.move(2, 2);
+  await expect(page.locator("html")).not.toHaveAttribute("data-marinara-idle-rest");
+}
+
 async function waitForSidebarMotion(page: Page) {
   // The clock is fake, but the slide is a real 220 ms CSS transition and a tick skips while it runs. Advance the
   // clock only once the slide has ended, or every tick can still land inside it (run 46557669960).
@@ -679,7 +686,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
       });
       await page.goto("/");
       await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-      await page.clock.pauseAt(pauseAt);
+      await pauseWhileActive(page, pauseAt);
       await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setAppAccentRgbMode(true);
@@ -749,7 +756,7 @@ test("accent ticks wait throughout a sidebar resize drag and resume after releas
   const handle = page.getByRole("separator", { name: "Resize sidebar", exact: true });
   await expect(handle).toBeVisible();
   await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-  await page.clock.pauseAt(pauseAt);
+  await pauseWhileActive(page, pauseAt);
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().setAppAccentRgbMode(true);

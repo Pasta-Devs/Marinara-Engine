@@ -1036,7 +1036,6 @@ export function CardSpritesTab({
           </Modal>
         )}
 
-        {/* Sprite Generation Modal */}
         <SpriteGenerationModal
           open={spriteGenOpen}
           onClose={() => setSpriteGenOpen(false)}

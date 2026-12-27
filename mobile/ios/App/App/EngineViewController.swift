@@ -476,6 +476,9 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
             }
         }
         if response.isForMainFrame, mainFrameNavigationByEngine, Address.sameOrigin(response.response.url, origin) {
+            #if DEBUG
+            Trace.note("Accepted the response as a download")
+            #endif
             return decisionHandler(.download)
         }
         Trace.note("Refused a download that a frame offered")
@@ -487,6 +490,9 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
 
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        #if DEBUG
+        Trace.note("WebKit handed the download to the app")
+        #endif
         files.track(download)
     }
 
@@ -497,7 +503,12 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         ended(navigation)
         if closed { return left() }
         guard signingIn else { return }
-        if Address.sameOrigin(webView.url, origin) { return stopSigningIn() }
+        if Address.sameOrigin(webView.url, origin) {
+            #if DEBUG
+            Trace.note("WebKit committed the Engine page after sign-in")
+            #endif
+            return stopSigningIn()
+        }
         // Not from startSigningIn: a sign-in that ends by itself has no page of its own, and may lead back to a file.
         webView.configuration.preferences.isFraudulentWebsiteWarningEnabled = true
         if pagesBeforeSignIn == nil { pagesBeforeSignIn = webView.backForwardList.backList.count }
@@ -533,7 +544,12 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
             || error.domain == "WebKitErrorDomain" && error.code == 102 {
             // The way to a sign-in was broken off, and the Engine's page stayed.
-            if signingIn, !closed, showsEngine { stopSigningIn() }
+            if signingIn, !closed, showsEngine {
+                #if DEBUG
+                Trace.note("The sign-in ended on a cancelled or interrupted navigation")
+                #endif
+                stopSigningIn()
+            }
             return
         }
         if error.domain == WKError.errorDomain, error.code == WKError.Code.webContentProcessTerminated.rawValue { return }

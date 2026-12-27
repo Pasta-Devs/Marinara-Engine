@@ -6,7 +6,6 @@ import {
   evaluateRulesetSheetLive,
   gameInventoryNameKey,
   gameMarketDayStart,
-  lastGamePlace,
   readResolvedInventoryTags,
   rulesetMarketStockKey,
   rulesetMarketInspectKey,
@@ -126,21 +125,6 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
 }
 
 /**
- * The Game Master's own replies before a reply, as the player sees them (each its active swipe), from
- * the latest conversation start on, as the Game Master's own context is scoped; a regeneration reads
- * only what came before the telling it replaces. A tag a player types is never read.
- */
-async function gameMasterReplies(db: DB, chatId: string, replacing?: string | null): Promise<string[]> {
-  return (await gameRepliesBefore(db, chatId, replacing)).scoped;
-}
-
-/** The place the chat's scene is in before a reply: the last place tag the Engine answered in the Game
- *  Master's replies (`gameMasterReplies`). Null when none was said. */
-export async function gamePlaceBefore(db: DB, chatId: string, replacing?: string | null): Promise<GamePlace | null> {
-  return lastGamePlace(await gameMasterReplies(db, chatId, replacing));
-}
-
-/**
  * The market place a turn is at when the world put the party there and no place tag began a day there
  * (`world|<name>|<size>`), from the Game Master's replies before it and the reply's own answered place
  * tags; undefined when a place tag's day is the one in force. Saved on each such reply
@@ -159,7 +143,7 @@ export function gameMarketWorldPlace(
 
 /**
  * The place a reply happens at and its market day (#6934): from the Game Master's replies before it
- * (`gameMasterReplies`), then the reply's own answered place tags, if given. The day is named by the
+ * (`gameRepliesBefore`), then the reply's own answered place tags, if given. The day is named by the
  * chat, the place tag that began it and that place, so the same day always rolls the same shelf; what
  * it saw are the buys and sales the Engine answered after that tag, before the reply (the reply's own
  * are counted as it is read). A sale's worth is read back off its price in the book's coins.

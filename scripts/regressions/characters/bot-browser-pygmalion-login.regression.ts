@@ -111,9 +111,14 @@ const call = async (method: "GET" | "POST", path: string, payload?: object) => {
   return { status: response.statusCode, body: response.body };
 };
 const setToken = (token: string) => call("POST", "/set-token", { token });
-const sessionActive = async () => JSON.parse((await call("GET", "/session")).body).active as boolean;
 const assertNoSecret = (text: string, label: string) => {
   for (const secret of SECRETS) assert.ok(!text.includes(secret), `${label} must not contain the token: ${text}`);
+};
+const sessionActive = async () => {
+  const response = await call("GET", "/session");
+  assert.equal(response.status, 200);
+  assertNoSecret(response.body, "session");
+  return JSON.parse(response.body).active as boolean;
 };
 const login = async () => {
   mode = "ok";
@@ -143,7 +148,6 @@ try {
     assert.equal(JSON.parse(response.body).reason, reason);
     assertNoSecret(response.body, `set-token ${reason}`);
     assert.equal(await sessionActive(), false, `${token} must not be stored`);
-    assertNoSecret((await call("GET", "/validate")).body, "validate");
   }
 
   // 3. A stored token is checked with Pygmalion first, over a pinned, non-redirecting request.
@@ -156,8 +160,14 @@ try {
 
   // 4. Errors from requests that carry the token never echo it, in replies or logs.
   mode = "throw";
-  for (const path of ["/search?includeSensitive=true", "/character?id=c1", "/validate"]) {
+  const replacement = await setToken(LEAKY);
+  assert.equal(replacement.status, 502);
+  assert.match(replacement.body, /Couldn't reach Pygmalion/);
+  assertNoSecret(replacement.body, "set-token while logged in");
+  for (const path of ["/search?includeSensitive=true", "/character?id=c1"]) {
     const response = await call("GET", path);
+    assert.equal(response.status, 502, path);
+    assert.equal(requests.at(-1)?.authorization, `Bearer ${GOOD}`, "a failed replacement keeps the old token");
     assert.match(response.body, /Couldn't reach Pygmalion/, path);
     assertNoSecret(response.body, path);
   }

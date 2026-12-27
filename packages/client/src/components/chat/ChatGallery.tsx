@@ -1014,7 +1014,6 @@ export function ChatGallery({
               icon={<ImagePlus size="1rem" />}
             />
 
-            {/* Loading state */}
             {isLoading && (
               <p className="text-center text-xs text-[var(--muted-foreground)]">
                 {localizeUi("ui.chat.chatgallery.loadingGallery")}
@@ -1358,7 +1357,6 @@ export function ChatGallery({
         />
       )}
 
-      {/* Lightbox */}
       {lightbox && (
         <ChatImageLightbox
           image={lightbox}

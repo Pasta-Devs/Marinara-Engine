@@ -821,7 +821,6 @@ export function ColorPicker({
             </div>
           )}
 
-          {/* Gradient mode */}
           {mode === "gradient" && (
             <>
               {/* Gradient preview bar */}

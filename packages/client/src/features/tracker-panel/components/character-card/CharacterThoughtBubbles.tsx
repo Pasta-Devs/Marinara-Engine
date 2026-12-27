@@ -298,10 +298,7 @@ export function InlineThoughtBubble({
       ref={bubbleRef}
       data-component="InlineThoughtBubble"
       {...getInlineThoughtBubbleMotion(reducedMotion)}
-      className={cn(
-        "relative mx-1 mt-1 min-w-0 px-0 text-[var(--foreground)] will-change-transform [container-type:inline-size]",
-        className,
-      )}
+      className={cn("relative mx-1 mt-1 min-w-0 px-0 text-[var(--foreground)] [container-type:inline-size]", className)}
     >
       <div
         className={cn(
@@ -464,7 +461,7 @@ export function ExternalThoughtBubble({
       ref={bubbleRef}
       data-component="ExternalThoughtBubble"
       {...getFloatingThoughtBubbleMotion({ outsideSide: position.outsideSide, reducedMotion })}
-      className="pointer-events-auto fixed z-[60] drop-shadow-[0_8px_14px_rgba(0,0,0,0.24)] will-change-transform"
+      className="pointer-events-auto fixed z-[60] drop-shadow-[0_8px_14px_rgba(0,0,0,0.24)]"
       style={{
         left: position.left,
         top: position.top,

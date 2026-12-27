@@ -282,7 +282,7 @@ test("the guided builder applies picks, rolls and buys scores, and saves the she
     await steps.getByRole("button", { name: /^Race/ }).click();
 
     // A race: its info, its increase, its field.
-    await page.getByRole("button", { name: "Show what Dwarf is" }).click();
+    await page.getByRole("button", { name: "Show details for Dwarf" }).click();
     await expect(page.getByText("Stout and hardy, at home underground.")).toBeVisible();
     await page.getByRole("button", { name: "Select Dwarf" }).click();
     await expect(steps.getByRole("button", { name: "Race Nothing left to choose", exact: true })).toBeVisible();

@@ -199,17 +199,6 @@ try {
   } finally {
     db.update = originalUpdate;
   }
-
-  // Duplicate finder route: read-only grouping with side-by-side basics.
-  await storage.create(card("Alpha (copy)", []));
-  const duplicates = await app.inject({ method: "GET", url: "/api/characters/duplicates" });
-  assert.equal(duplicates.statusCode, 200);
-  const alphaGroup = duplicates.json().groups.find((group: { ids: string[] }) => group.ids.includes(alpha.id));
-  assert.ok(alphaGroup, "the copy is grouped with the original");
-  assert.deepEqual(alphaGroup.characters.map((character: { name: string }) => character.name).sort(), [
-    "Alpha",
-    "Alpha (copy)",
-  ]);
 } finally {
   await app?.close();
   for (const [key, value] of Object.entries(previous)) {

@@ -9,6 +9,7 @@ import {
 import { normalizeAvatarLookupName, addNameLookupEntry, findCharAvatarFuzzy } from "./npc-avatar-utils.js";
 import type { DB } from "../../db/connection.js";
 import {
+  escapeXmlAttribute,
   type MacroContext,
   type PersonaFields,
   readPersonaFields,
@@ -32,7 +33,6 @@ import { readPreferredFullBodySpriteBase64 } from "./sprite.service.js";
 import { isPartyNpcId } from "../generation/game-party-utils.js";
 import { readAvatarBase64 } from "./game-asset-generation.js";
 import { compactStoryboardTextAtWordBoundary } from "./storyboard-planner-fallback.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { parseStoredJson } from "./jsonish.js";
 import { parseChatCharacterIds } from "./game-chat-records.js";
 

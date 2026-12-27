@@ -1,11 +1,7 @@
-import { useMemo } from "react";
-import { resolvePersonaStatsFieldSettings } from "@marinara-engine/shared";
-import { useAgentConfigs } from "../../../hooks/use-agents";
+import { useChatStore } from "../../../stores/chat.store";
+import { useShownTrackers } from "./use-shown-trackers";
 
+/** The persona fields the open chat shows. */
 export function usePersonaStatsFieldSettings() {
-  const { data: agentConfigs } = useAgentConfigs();
-  const settings = Array.isArray(agentConfigs)
-    ? agentConfigs.find((agent) => agent.type === "persona-stats")?.settings
-    : undefined;
-  return useMemo(() => resolvePersonaStatsFieldSettings(settings), [settings]);
+  return useShownTrackers(useChatStore((state) => state.activeChatId)).personaFieldSettings;
 }

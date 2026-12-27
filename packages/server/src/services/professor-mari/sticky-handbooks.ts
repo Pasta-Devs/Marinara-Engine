@@ -1,10 +1,10 @@
+import { escapeXmlAttribute } from "@marinara-engine/shared";
 // #8391: a handbook Mari read stays in her context while she keeps working on its surface. #7827 drops its
 // text from history once the turn ends, but the read-first gate counted it as read for the whole chat, so
 // from turn 2 she could write from memory. Each assistant turn records `extra.mariHandbooks`; the next turn
 // works out the active set from those records, carries their whole text and re-arms the gate for the rest.
 
 import { normalizeAppDataActionName } from "../mari-db/mari-db.service.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { flattenLine } from "./mari-skills-prompt.js";
 import type { WorkspaceCommandCall, WorkspaceCommandResult } from "./workspace-agent.service.js";
 import { handbooksForAction } from "./workspace-commands.js";

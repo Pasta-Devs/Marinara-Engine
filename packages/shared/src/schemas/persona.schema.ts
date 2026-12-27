@@ -2,7 +2,7 @@ import { z } from "zod";
 import { wardrobeSchema } from "./wardrobe.schema.js";
 import { normalizeWardrobeItems } from "../utils/wardrobe.js";
 import { cardFieldAlternativesSchema } from "./card-field-alternative.schema.js";
-import { storedRulesetSheetsSchema } from "./ruleset.schema.js";
+import { storedRulesetSheetsSchema } from "./ruleset-storage.js";
 import { avatarCropSchema } from "./avatar-crop.schema.js";
 import { convoBehaviorInsertionStrategySchema } from "./character.schema.js";
 import { personaStatBarSchema, rpgStatsSchema } from "./persona-stats.schema.js";

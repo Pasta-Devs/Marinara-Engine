@@ -644,7 +644,7 @@ try {
   dnsMock.mock.restore();
 }
 
-// Precise Reference on V5 (2026-11-24): references fill V5's nearest bucket (cropped, alpha kept) instead of V4.5's
+// Precise Reference on V5: references fill V5's nearest bucket (cropped, alpha kept) instead of V4.5's
 // padding, "Prefer same outfit" can be turned off, and V5 sends no fidelity.
 {
   const sent: Array<{
@@ -795,8 +795,8 @@ try {
   assert.equal(budgetOf(40), 16);
 }
 
-// Automatic NovelAI settings: unset Steps and Prompt guidance send NovelAI's own default for the model (its client,
-// 2026-11-24), a saved value wins, and a profile saved before them reads its built-in 28 / 6 as automatic once.
+// Automatic NovelAI settings: unset Steps and Prompt guidance send NovelAI's own default for the model.
+// A saved value wins, and a profile saved before them reads its built-in 28 / 6 as automatic once.
 {
   const { normalizeImageGenerationProfile } =
     await import("../../../packages/shared/src/constants/image-generation-defaults.js");

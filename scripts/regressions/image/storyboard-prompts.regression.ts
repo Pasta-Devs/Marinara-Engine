@@ -55,7 +55,7 @@ import {
   buildStoryboardIllustratorMessages,
   selectStoryboardAppearanceCharacterNames,
 } from "../../../packages/server/src/services/game/game-storyboards.js";
-import { listPromptOverrideKeys } from "../../../packages/server/src/services/prompt-overrides/index.js";
+import { getPromptOverrideDef } from "../../../packages/server/src/services/prompt-overrides/index.js";
 import {
   normalizeIllustratorAppearance,
   readIllustratorAppearance,
@@ -710,8 +710,8 @@ const cases: RegressionCase[] = [
       assert.equal(normalizeGameStoryboardKeyframeCount(12), 12);
       assert.doesNotMatch(sharedPlannerSource, /You are Marinara's/u);
       assert.doesNotMatch(sharedImageSource, /promptTemplate:/u);
-      assert.equal(listPromptOverrideKeys().includes("game.storyboardIllustrationDirector"), false);
-      assert.equal(listPromptOverrideKeys().includes("game.storyboardAnimationDirector"), false);
+      assert.equal(getPromptOverrideDef("game.storyboardIllustrationDirector"), undefined);
+      assert.equal(getPromptOverrideDef("game.storyboardAnimationDirector"), undefined);
       for (const source of [drawerSource, roleplayAgentsSource, agentRenderersSource, chatAgentsSource]) {
         assert.doesNotMatch(source, /gameStoryboard/u);
       }

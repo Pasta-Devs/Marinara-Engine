@@ -47,9 +47,8 @@ export function buildFallbackGameCharacterCard(characterData: Record<string, any
 /**
  * Game cards for library characters added to a game on a ruleset outside the Game Master's own
  * recruiting (the Characters panel, Chat Settings' party), each with a copy of their card's sheet
- * for the ruleset, as recruiting gives them (they joined on a blank
- * level-1 sheet). One who already has a card, a game not set up yet, and a game with no ruleset are
- * left as they are. Returns whether any card was added.
+ * for the ruleset, as recruiting gives them. One who already has a card, a game not set up yet, and a game
+ * with no ruleset are left as they are. Returns whether any card was added.
  */
 export async function addGamePartyCards(
   db: DB,

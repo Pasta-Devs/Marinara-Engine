@@ -93,7 +93,7 @@ for (const width of [390, 768, 1440]) {
         );
         await composer.fill("Hello again");
         await page.getByRole("button", { name: "Send", exact: true }).click();
-        await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Alice: Offline;" })).toBeVisible();
+        await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Alice: Offline." })).toBeVisible();
         expect(errors).toEqual([]);
       } finally {
         await request.delete(`/api/chats/${sceneId}`);

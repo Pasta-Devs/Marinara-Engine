@@ -56,7 +56,7 @@ const IDLE: OmnibarAsideState = { status: "idle", answer: "", error: null, query
  * It fires only when the deterministic list has already given up and the
  * input has been idle for the delay, and it sends a payload built for an
  * unasked call - no memories, no field contents. The list is never blocked
- * on it and never degraded by its failure (R2).
+ * on it and never degraded by its failure.
  */
 export function useOmnibarAside(params: {
   /** The connection that answers, already resolved (never the "same as Mari" sentinel). */

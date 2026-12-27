@@ -1,4 +1,4 @@
-// Guards the persisted-embedding backing store for #4768 phase 2: content-hash
+// Guards the persisted-embedding backing store for #4768: content-hash
 // staleness (an edit to an embed-relevant field invalidates the stored vector
 // with no explicit hook), a narrow setter that never bumps updatedAt, and the
 // Professor-Mari self-exclusion.

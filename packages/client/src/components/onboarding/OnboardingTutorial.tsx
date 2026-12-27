@@ -288,14 +288,14 @@ const SIDEWAYS_MARI_X = 40;
 /** After this many frames without a move, a phone looks for one less often. */
 const PHONE_STILL_FRAMES = 30;
 const PHONE_STILL_CHECK_MS = 250;
-const TUTORIAL_CARD_CLASS =
+export const TUTORIAL_CARD_CLASS =
   "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 /** On a phone the card stands on top of the page, so its see-through panel color gets a solid base. */
-const PHONE_CARD_CLASS =
+export const PHONE_CARD_CLASS =
   "bg-[color:var(--background)] bg-[image:linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))]";
-const TUTORIAL_SECONDARY_BUTTON_CLASS =
+export const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
-const TUTORIAL_PRIMARY_BUTTON_CLASS =
+export const TUTORIAL_PRIMARY_BUTTON_CLASS =
   "flex items-center gap-1.5 rounded-lg border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-1.5 text-xs font-medium text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] active:scale-95";
 const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
   "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-2.5 text-sm font-semibold text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
@@ -340,7 +340,7 @@ function getSpotlightRect(target: string): SpotlightRect | null {
  * The ring around a highlighted element, and its glow. On a phone or tablet the ring stays inside the top bar's edges,
  * which are clear of the notch, and the glow reaches no further than the nearest edge of the screen.
  */
-function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSProperties {
+export function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSProperties {
   let top = rect.top - PAD;
   let left = rect.left - PAD;
   let right = rect.left + rect.width + PAD;
@@ -399,12 +399,12 @@ function getTopbarBottom(): number {
   return Math.max(TOPBAR_FALLBACK_HEIGHT, topbar?.getBoundingClientRect().bottom ?? TOPBAR_FALLBACK_HEIGHT);
 }
 
-function getTutorialTopOffset(): number {
+export function getTutorialTopOffset(): number {
   return getTopbarBottom() + TUTORIAL_TOP_GAP;
 }
 
 /** A phone, upright (or a window that narrow) or turned sideways: the card is centered below the top bar. */
-function getPhoneLayout(): "upright" | "sideways" | null {
+export function getPhoneLayout(): "upright" | "sideways" | null {
   if (isMobileShellViewport() && getViewportHeight() < SIDEWAYS_PHONE_HEIGHT) return "sideways";
   return getViewportWidth() < MOBILE_BREAKPOINT ? "upright" : null;
 }
@@ -472,7 +472,7 @@ function getCenteredStand(top: number, sideways: boolean): MariStand {
 }
 
 /** The pose that points from the card at a control above, below or beside it. */
-function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
+export function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
   // Rounded, so that a fraction of a pixel does not turn her on some phones.
   const offset = Math.round(control.left + control.width / 2 - stand.x);
   const flip = offset > 0;

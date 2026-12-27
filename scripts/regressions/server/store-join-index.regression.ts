@@ -166,6 +166,26 @@ try {
     [expected[3], expected[2]],
     "ordering and pagination follow the completed join",
   );
+  let rankReads = 0;
+  const byRank = {
+    ...desc(left.rank),
+    get value() {
+      rankReads++;
+      return left.rank;
+    },
+  };
+  assert.deepEqual(
+    await db
+      .select(projection)
+      .from(left)
+      .innerJoin(right, eq(left.key, right.key))
+      .orderBy(left.key, byRank)
+      .offset(1)
+      .limit(3),
+    [expected[2], expected[3], expected[0]],
+    "null comes first, descending rank breaks ties, and equal ranks keep their joined order",
+  );
+  assert.equal(rankReads, 1, "an ordered read resolves the sort column once for all comparisons");
   assert.deepEqual(
     await db
       .select(projection)

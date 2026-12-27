@@ -9,7 +9,6 @@ import { encryptApiKey } from "../utils/crypto.js";
 import {
   decryptStoredToken,
   fetchSpotifyApi,
-  refreshSpotifyCredentials,
   resolveSpotifyCredentials,
   SPOTIFY_SCOPES,
   spotifyHasScope,
@@ -391,22 +390,6 @@ export async function spotifyAuthRoutes(app: FastifyInstance) {
     const result = await completeExchange({ code, state });
     if (!result.ok) {
       return reply.status(result.status).send({ error: result.reason });
-    }
-    return { success: true };
-  });
-
-  /**
-   * POST /api/spotify/refresh
-   * Body: { agentId }
-   * Refreshes the Spotify access token using the stored refresh token.
-   */
-  app.post<{ Body: { agentId: string } }>("/refresh", async (req, reply) => {
-    const { agentId } = req.body ?? {};
-    if (!agentId) return reply.status(400).send({ error: "agentId is required" });
-
-    const result = await refreshSpotifyCredentials(storage, agentId);
-    if ("error" in result) {
-      return reply.status(result.status).send({ error: result.error });
     }
     return { success: true };
   });

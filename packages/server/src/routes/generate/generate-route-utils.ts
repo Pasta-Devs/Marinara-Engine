@@ -2150,12 +2150,20 @@ export function regeneratedSwipeTrackerBase(
     locks,
     {
       wholeState: true,
-      onPersonaStatSource: (sourceIndex, resultIndex) => {
-        personaStatSources[resultIndex] = sourceIndex;
-      },
-      onPersonaPoolSource: (sourceIndex, resultIndex) => {
-        personaPoolSources[resultIndex] = sourceIndex;
-      },
+      // Bars started from the card take its spelling, and finishPersonaTotals moves their lock keys to it. Bars the
+      // start row already has get no callback, so a locked one keeps the name its lock keys hold (#11760).
+      ...(start.personaStats == null &&
+        configuredPersonaBars && {
+          onPersonaStatSource: (sourceIndex: number, resultIndex: number) => {
+            personaStatSources[resultIndex] = sourceIndex;
+          },
+        }),
+      ...(start.personaPools == null &&
+        configuredPersonaPools && {
+          onPersonaPoolSource: (sourceIndex: number, resultIndex: number) => {
+            personaPoolSources[resultIndex] = sourceIndex;
+          },
+        }),
     },
   );
   let fieldLocks = locks;

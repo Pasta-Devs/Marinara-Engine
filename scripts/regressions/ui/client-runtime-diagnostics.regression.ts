@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
+import { startVisibleInterval } from "../../../packages/client/src/hooks/use-page-activity.js";
 import {
   getClientRuntimeDiagnostics,
   recordClientError,
@@ -236,6 +237,34 @@ try {
   mock.timers.tick(3_000);
   await settle();
   assert.equal(navigations.length, ++reloads);
+  mock.timers.reset();
+
+  // The party icon, tracker and flying sprites advance only while their document is visible.
+  mock.timers.enable({ apis: ["setInterval"] });
+  const visibility = (value: DocumentVisibilityState) => {
+    documentStub.visibilityState = value;
+    documentStub.dispatchEvent(new Event("visibilitychange"));
+  };
+  visibility("hidden");
+  let ticks = 0;
+  const stopCycling = startVisibleInterval(() => ticks++, 180);
+  mock.timers.tick(360);
+  assert.equal(ticks, 0, "a hidden chat starts still");
+  visibility("visible");
+  windowStub.dispatchEvent(new Event("pageshow"));
+  windowStub.dispatchEvent(new Event("blur"));
+  mock.timers.tick(180);
+  assert.equal(ticks, 1, "one clock keeps running in a visible window, even without focus");
+  visibility("hidden");
+  mock.timers.tick(360);
+  assert.equal(ticks, 1);
+  visibility("visible");
+  mock.timers.tick(180);
+  assert.equal(ticks, 2, "resume without catching up on hidden frames");
+  stopCycling();
+  windowStub.dispatchEvent(new Event("pageshow"));
+  mock.timers.tick(180);
+  assert.equal(ticks, 2, "a closed chat stays stopped");
   mock.timers.reset();
 
   // Bounded history, malformed/oversized storage, and no inferred crash cause.

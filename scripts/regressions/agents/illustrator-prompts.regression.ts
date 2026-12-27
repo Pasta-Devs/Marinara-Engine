@@ -1257,10 +1257,6 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/client/src/components/chat/ChatArea.tsx", import.meta.url),
         "utf8",
       );
-      const backgroundsRoutesSource = readFileSync(
-        new URL("../../../packages/server/src/routes/backgrounds.routes.ts", import.meta.url),
-        "utf8",
-      );
       assert.match(
         roleplayAgentsSource,
         /label=\{localizeUi\("ui\.chat\.chatsettingsdrawer\.generateSceneBackgrounds"\)\}/u,
@@ -1296,11 +1292,6 @@ const cases: RegressionCase[] = [
         /const cachedStyleInstruction = args\.agentContext\.memory\._illustratorImageStyleInstruction/u,
       );
       assert.match(retryAgentsSource, /typeof cachedStyleInstruction === "string"\s*\?\s*cachedStyleInstruction/u);
-      assert.doesNotMatch(backgroundsRoutesSource, /getByType\("background"\)/u);
-      assert.match(
-        backgroundsRoutesSource,
-        /Choose an image generation connection for the Illustrator agent, or mark one as the default image connection\./u,
-      );
     },
   },
   {

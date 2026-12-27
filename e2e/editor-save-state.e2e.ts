@@ -13,7 +13,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
   expect(res.ok(), await res.text()).toBeTruthy();
   const { id } = await res.json();
   const path = "/api/characters/personas/" + id;
-  // The persona editor saves through the card route, like the character editor (#10015 D4d-2a).
+  // The persona editor saves through the card route, like the character editor (#10015).
   const savePath = "/api/characters/" + id;
   try {
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });

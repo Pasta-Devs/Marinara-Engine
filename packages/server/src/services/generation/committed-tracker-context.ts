@@ -4,6 +4,7 @@ import {
   omitCharacterTrackerFields,
   parseTrackerHiddenFields,
   resolvePersonaStatsFieldSettings,
+  trackerReplyText,
   type CharacterTrackerField,
   type PersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
@@ -95,7 +96,8 @@ function formatNamedValueLine(field: unknown, reservedNames?: ReadonlySet<string
   const record = field as Record<string, unknown>;
   const name = trimmedStringOrNull(record.name);
   if (!name || reservedNames?.has(normalizeTrackerFieldName(name))) return null;
-  const value = trimmedStringOrNull(record.value);
+  // Data from before #11762 can hold a bare number.
+  const value = trimmedStringOrNull(trackerReplyText(record.value));
   return value ? `${name}: ${value}` : null;
 }
 

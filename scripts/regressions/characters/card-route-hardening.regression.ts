@@ -1,5 +1,5 @@
 // The card route takes and stores exactly what the persona route took and stored (#10321). Since the persona editor
-// saves through `PATCH /api/characters/:id` (#10015 D4d-2a), a crafted request there could store a non-string
+// saves through `PATCH /api/characters/:id` (#10015), a crafted request there could store a non-string
 // `phoneticName`, non-string-array `nameAliases` / `savedStatusOptions`, or tracker numbers the persona route clamps.
 // Each write door (create in both libraries, save, avatar upload with card data) refuses the bad types with a 400 that
 // names the path, clears on `null` / `""`, stores JSON-text arrays decoded, and stores tracker numbers clamped. A resave

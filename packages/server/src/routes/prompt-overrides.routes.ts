@@ -15,7 +15,6 @@ import {
   PROMPT_OVERRIDE_REGISTRY,
   getPromptOverrideDef,
   type PromptOverrideKeyDef,
-  renderTemplate,
   validateTemplate,
 } from "../services/prompt-overrides/index.js";
 import { notFound } from "../utils/not-found.js";
@@ -23,11 +22,6 @@ import { notFound } from "../utils/not-found.js";
 const upsertBodySchema = z.object({
   template: z.string(),
   enabled: z.boolean().optional().default(true),
-});
-
-const previewBodySchema = z.object({
-  template: z.string(),
-  context: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
 });
 
 function resolvePromptOverrideRow(
@@ -138,23 +132,5 @@ export async function promptOverridesRoutes(app: FastifyInstance) {
     if (!def) return notFound(reply, "Unknown prompt key");
     await removeStoredPromptOverride(storage, def);
     return reply.status(204).send();
-  });
-
-  /** Render an arbitrary template with optional caller-supplied context (defaults to example). */
-  app.post<{ Params: { key: string } }>("/:key/preview", async (req, reply) => {
-    const def = getPromptOverrideDef(req.params.key);
-    if (!def) return notFound(reply, "Unknown prompt key");
-    const input = previewBodySchema.parse(req.body);
-    const declared = def.variables.map((v) => v.name);
-    const validation = validateTemplate(input.template, declared);
-    if (!validation.valid) {
-      return reply.status(400).send({
-        error: "Template references unknown variables",
-        unknownVariables: validation.unknownVariables,
-        declaredVariables: declared,
-      });
-    }
-    const ctx = { ...def.exampleContext, ...(input.context ?? {}) };
-    return { rendered: renderTemplate(input.template, ctx, declared) };
   });
 }

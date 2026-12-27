@@ -1,5 +1,5 @@
 import { convoBehaviorInsertionStrategySchema } from "../schemas/character.schema.js";
-import { capImportedRulesetSheets } from "../schemas/ruleset.schema.js";
+import { capImportedRulesetSheets } from "../schemas/ruleset-storage.js";
 import { normalizeStatIcon } from "../constants/stat-icons.js";
 import type { ConvoBehaviorConfig, RPGStatPool, RPGStatsConfig } from "../types/character.js";
 import type {

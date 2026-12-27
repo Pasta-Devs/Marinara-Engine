@@ -998,7 +998,7 @@ export function RulesetCombatBoard({
                     ? "0 0 0 3px #ef4444, 0 0 12px 2px rgba(239,68,68,0.7)"
                     : caught.has(combatant.id)
                       ? "0 0 0 2px #f5c97a, 0 0 12px 2px rgba(245,201,122,0.6)"
-                      : // A prisoner reads at a glance (re-test 16): a white ring as well as its flag.
+                      : // Give prisoners a white ring as well as a flag.
                         combatant.surrendered
                         ? "0 0 0 2px rgba(255,255,255,0.9)"
                         : undefined;
@@ -1010,7 +1010,7 @@ export function RulesetCombatBoard({
                   aria-hidden="true"
                   className={cn(
                     "pointer-events-none absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-all duration-200",
-                    // A prisoner (re-test 15) is no corpse: dimmed, in its colours, under a white flag.
+                    // Keep prisoners in colour to distinguish them from defeated units.
                     combatant.defeated && !combatant.surrendered && "opacity-40 grayscale",
                     combatant.surrendered && "opacity-60",
                     !combatant.defeated && combatant.down && "opacity-70 grayscale",

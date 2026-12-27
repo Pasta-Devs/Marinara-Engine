@@ -69,6 +69,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
+import { t } from "./language.mjs";
 import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp as quit } from "./smoke-app.mjs";
 
 const packaged = resolve(process.argv[2] ?? "");
@@ -631,6 +632,20 @@ try {
   writeFileSync(join(outside, "secret.txt"), "Not part of the data.\n");
   symlinkSync(outside, join(fData, "outside-folder"), process.platform === "win32" ? "junction" : "dir");
   if (process.platform !== "win32") symlinkSync(join(outside, "secret.txt"), join(fData, "outside-file.txt"));
+  const outsideLinks = process.platform === "win32" ? ["outside-folder"] : ["outside-folder", "outside-file.txt"];
+  /** Directory order varies. Check the whole warning with every expected name in the order shown.
+   * @param {string} detail
+   * @param {"desktop.firstRun.foundLinks" | "desktop.move.linksStay"} key
+   * @param {string[]} links
+   */
+  function assertLinks(detail, key, links) {
+    const found = detail.split("\n").some((line) => {
+      if (!links.every((link) => line.includes(link))) return false;
+      const names = links.toSorted((a, b) => line.indexOf(a) - line.indexOf(b)).join(", ");
+      return line === t(key, { names });
+    });
+    assert.ok(found, detail);
+  }
 
   // ── The dialogs: Start fresh, then a later start that asks nothing ──
   {
@@ -697,7 +712,7 @@ try {
     assert.ok(shown[5].cancelledAt >= 20, `the copy was cancelled part-way: ${messages[5]}`);
     assert.match(shown[2].detail, /There is no Marinara Engine data in/u);
     assert.equal(shown[3].defaultPath, empty, "the picker opens where the person was");
-    assert.match(shown[4].detail, /Links are left out, because the app never follows one: outside-f/u);
+    assertLinks(shown[4].detail, "desktop.firstRun.foundLinks", outsideLinks);
     assert.doesNotMatch(shown[4].detail, /No encryption key/u);
     // The question after the cancelled copy: nothing was left, beside or in the data folder.
     assert.equal(shown[6].copy, false, "a cancelled copy is removed");
@@ -970,16 +985,18 @@ try {
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   };
   const notLogs = (/** @type {string} */ name) => name === "logs" || name.startsWith(`logs${sep}`);
-  /** Waits for a line of the app, or for a server that names its data folder. @param {RegExp | { usesFolder: string }} line */
+  /** Waits for a line of the app, or for a server that names its data folder. @param {string | RegExp | { usesFolder: string }} line */
   const says = async (line, timeout = 60_000) => {
+    const expected =
+      typeof line === "object" && "usesFolder" in line
+        ? `DATA_DIR=${JSON.stringify(line.usesFolder).slice(1, -1)}"`
+        : line;
     const there = () => {
       const output = running?.output() ?? "";
-      return line instanceof RegExp
-        ? line.test(output)
-        : output.includes(`DATA_DIR=${JSON.stringify(line.usesFolder).slice(1, -1)}"`);
+      return expected instanceof RegExp ? expected.test(output) : output.includes(expected);
     };
     for (let waited = 0; !there() && waited < timeout; waited += 100) await sleep(100);
-    assert.ok(there(), `the app says ${line instanceof RegExp ? line : `that it uses ${line.usesFolder}`}`);
+    assert.ok(there(), `the app says ${expected}`);
   };
   /**
    * A profile whose data folder holds the first old install's data, or the data in `source`, which moves there.
@@ -1077,7 +1094,7 @@ try {
     const [refusal, , offer, plan, question] = shown.filter((entry) => entry.buttons);
     assert.match(refusal.detail, /are the same folder, or one is inside the other/u);
     assert.ok(offer.detail.includes(`${full} is not empty`) && offer.detail.endsWith(to), offer.detail);
-    assert.match(plan.detail, /The data folder has links, and what they point to outside it stays where it is: /u);
+    assertLinks(plan.detail, "desktop.move.linksStay", [...outsideLinks, "inside-folder"]);
     assert.deepEqual(question.buttons, ["Yes", "No"]);
     assert.equal(question.buttons[question.defaultId], "No", "No is the default");
     assert.ok(question.detail.includes(`The old folder is ${data} (`), question.detail);
@@ -1158,8 +1175,11 @@ try {
     const to = join(places, "no");
     running = await launch(profile, ["--hidden", `--move-data-to=${to}`, "--remove-old-data=no"]);
     await serverAnswers(running, origin);
-    await says(/The old folder stays where it is\. It is in /u);
-    assert.ok(running.output().includes(`in ${store}. It stays there.`), "the store outside is named before the copy");
+    await says(`${t("desktop.oldFolder.kept")}. ${t("desktop.oldFolder.keptDetail", { folder: data })}`);
+    assert.ok(
+      running.output().includes(t("desktop.move.storeStays", { folder: store })),
+      "the store outside is named before the copy",
+    );
     unchanged(before, contents(data, notLogs), "a move answered no");
     await allThere(origin, seededA.made);
     await quit(running);
@@ -1437,11 +1457,13 @@ try {
     const gone = join(drive, "data");
     const remember = (/** @type {string} */ dataDir) =>
       writeFileSync(join(profile, "desktop-settings.json"), JSON.stringify({ dataDir }));
-    const question = "Marinara Engine cannot find its data folder";
+    const question = t("desktop.dataFolder.gone");
+    const chooseWhere = t("desktop.dataFolder.chooseWhere");
     remember(gone);
     const { code, output } = await runToExit(profile, []);
     assert.equal(code, 2, output);
-    assert.ok(output.includes(`${question}. The app keeps its data in ${gone}. It is not there.`), output);
+    const missing = t("desktop.dataFolder.goneDetail", { folder: gone, problem: t("desktop.dataFolder.missing") });
+    assert.ok(output.includes(`${question}. ${missing}`), output);
     assert.equal(existsSync(drive), false, "nothing is made at the missing folder's path");
 
     // Quit, on the empty folder a drive's mount point leaves.
@@ -1455,13 +1477,16 @@ try {
       [question, question],
     );
     const [{ detail, buttons }] = quits.shown();
-    assert.ok(detail.includes(`${gone}. It holds no data.`), detail);
-    assert.ok(detail.includes(`The default folder, ${data}, holds whatever was left there, possibly nothing.`), detail);
-    assert.deepEqual(buttons, ["Try again", "Choose where it is now", "Use the default folder", "Quit"]);
+    assert.ok(
+      detail.includes(t("desktop.dataFolder.goneDetail", { folder: gone, problem: t("desktop.dataFolder.empty") })),
+      detail,
+    );
+    assert.ok(detail.includes(t("desktop.dataFolder.defaultHolds", { folder: data })), detail);
+    assert.deepEqual(buttons, ["Try again", chooseWhere, "Use the default folder", "Quit"]);
     assert.deepEqual(readdirSync(gone), [], "nothing is made in the empty folder");
     rmSync(drive, { recursive: true });
 
-    // Choose where it is now: a folder without data is refused first, also when the environment names the store.
+    // Choosing the current location refuses a folder without data, including when the environment names the store.
     const found = join(places, "found");
     copyInstall(data, found);
     for (const store of ["", join(profile, "store")]) {
@@ -1469,7 +1494,7 @@ try {
       remember(gone);
       const chooses = (running = await launchWithDialogs(
         profile,
-        [...["Choose where it is now", outside, "Back"], ...["Choose where it is now", found]],
+        [chooseWhere, outside, "Back", chooseWhere, found],
         store ? { FILE_STORAGE_DIR: store } : {},
       ));
       await serverAnswers(chooses, origin);

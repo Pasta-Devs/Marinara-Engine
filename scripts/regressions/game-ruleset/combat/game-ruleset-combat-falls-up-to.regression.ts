@@ -11,18 +11,14 @@ import assert from "node:assert/strict";
 import { fiveEText, getCapabilityPackageInstallIssue, manifest, parsed } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
-  RULESET_PASS_OPTION,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
   rowsFromCatalogEntry,
-  readRulesetLive,
   rulesetCombatant,
   rulesetCombatConditions,
-  rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  rulesetWindowOptions,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
   type RulesetCombatEvent,

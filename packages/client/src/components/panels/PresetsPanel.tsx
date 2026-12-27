@@ -1488,7 +1488,6 @@ export function PresetsPanel() {
         )}
         <div className="flex flex-col gap-0.5">{presetFolderTree.roots.map(renderPresetFolder)}</div>
 
-        {/* Loading */}
         {isLoading && (
           <div className="flex flex-col gap-2 py-2">
             {[1, 2, 3].map((i) => (

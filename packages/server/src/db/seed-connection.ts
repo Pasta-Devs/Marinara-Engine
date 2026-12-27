@@ -8,7 +8,6 @@ import { eq } from "./file-query.js";
 import { DEFAULT_CONNECTION_ID } from "@marinara-engine/shared";
 
 export async function seedDefaultConnection(db: DB) {
-  // Check if it already exists
   const existing = await db.select().from(apiConnections).where(eq(apiConnections.id, DEFAULT_CONNECTION_ID));
 
   if (existing.length > 0) return;

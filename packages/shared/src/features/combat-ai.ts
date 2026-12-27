@@ -456,7 +456,7 @@ export type CombatAiScoreParts = Partial<
 
 /** What a turn must stand to gain for its wavering to be felt in full: about a third of a foe. */
 const COMBAT_AI_FULL_STAKES = 0.4;
-/** How close to the best gain on the table a blow must come to count as alike (re-test 13). */
+/** Minimum share of the best gain for an attack to count as comparable. */
 const COMBAT_AI_ALIKE = 0.97;
 
 /**
@@ -589,9 +589,8 @@ export function rankCombatCandidates<T>(
     weights.risk = Math.max(weights.risk, 5);
     weights.damage *= 0.25;
   }
-  // What is on the table: the most any candidate gains. Its wavering is a share of that, so against a
-  // party too sturdy for any one blow to dent, a trained captain still tells a full Multiattack from
-  // two daggers thrown at disadvantage (re-test 10), as it does against a frail one.
+  // Scale score noise to the best available gain so it does not swamp small differences
+  // against a party that takes little damage.
   const gains = (candidate: CombatAiCandidate<T>) =>
     (candidate.damage ?? 0) * weights.damage +
     (candidate.finish ?? 0) * weights.finish +
@@ -622,8 +621,7 @@ export function rankCombatCandidates<T>(
       score += part;
       if (part !== 0) parts[key] = part;
     }
-    // Sticking with its target is worth as much as the turn is, and less for a weaker blow at them:
-    // never two daggers at disadvantage past a Multiattack beside it (re-test 10).
+    // Reduce the bonus for keeping the same target when the attack is weaker.
     const extras: NonNullable<RankedCombatCandidate<T>["extras"]> = {};
     let nature = 0;
     if (adjective === "methodical" && profile.targetId !== undefined && candidate.targetId === profile.targetId)
@@ -645,8 +643,7 @@ export function rankCombatCandidates<T>(
   const leading = Math.max(...scored.map((one) => one.score));
   return scored
     .map((one, i) => {
-      // A blow that gains clearly less than the best one on the table, and is behind already, never
-      // wavers past it (re-test 13): two daggers worth 93 hundredths of a Multiattack stay behind it.
+      // Skip score noise for attacks that already trail and gain much less than the best one.
       const gained = gains(one.candidate);
       const weaker = one.score < leading && gained > 0 && gained < most * COMBAT_AI_ALIKE;
       if (weaker) return one;

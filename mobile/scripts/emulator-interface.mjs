@@ -81,6 +81,7 @@ import {
   whileDrawing,
 } from "./emulator-kit.mjs";
 import {
+  answerNo,
   api,
   arrived,
   avatar,
@@ -475,6 +476,7 @@ await part("data", "a connection to the stand-in provider, a character and a cha
 
 await part("cold start", "a cold start with data: the process anew", async () => {
   assert.ok(await click(page, "Skip Tutorial"), "the first start shows the tutorial");
+  await waitFor("the question after the tutorial", () => answerNo(page));
   // As a person leaves: the app goes to the background, and its process ends later.
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
   await sleep(6_000);

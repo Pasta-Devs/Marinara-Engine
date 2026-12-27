@@ -8,10 +8,7 @@ import {
   storedPersonaFromRow,
 } from "../../../packages/server/src/services/personas/persona-card-storage.js";
 import { migrateLegacyPersonaRow } from "../../../packages/server/src/db/persona-card-migration.js";
-import {
-  encodePersonaUpdate,
-  projectPersona,
-} from "../../../packages/server/src/services/personas/persona-projector.js";
+import { encodePersonaUpdate, projectPersona } from "../../../packages/shared/src/utils/persona-flat-view.js";
 import type { PersonaStorageRow } from "../../../packages/server/src/services/storage/characters.storage.js";
 
 const minimalRow: PersonaStorageRow = {

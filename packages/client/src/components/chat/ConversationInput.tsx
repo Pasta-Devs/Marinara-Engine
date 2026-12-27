@@ -1931,14 +1931,12 @@ export function ConversationInput({
         />
       )}
 
-      {/* Feedback toast */}
       {feedback && (
         <div className="absolute bottom-full left-3 right-3 z-50 mb-2">
           <SlashCommandFeedback feedback={feedback} onDismiss={() => setFeedback(null)} />
         </div>
       )}
 
-      {/* Attachment chips */}
       <ComposerAttachmentChips
         attachments={attachments}
         isReadingAttachments={isReadingAttachments}

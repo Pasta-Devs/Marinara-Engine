@@ -1,4 +1,4 @@
-// The persona editor's flat form over a card draft (#10015 D4d-2a). The editor holds the card; each persona field
+// The persona editor's flat form over a card draft (#10015). The editor holds the card; each persona field
 // writes back to its own card path and nothing else, so an edit can't move a field the user didn't touch, and the
 // form derived from the edited card reads the edit back.
 import assert from "node:assert/strict";

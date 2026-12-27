@@ -2426,7 +2426,6 @@ function SectionsTab({
         </p>
       )}
 
-      {/* Preset Variables */}
       <PresetVariablesEditor
         variables={choiceBlocks}
         onCreate={() =>

@@ -3176,7 +3176,7 @@ export function withNovelAiBackgroundDataset(
   return rest ? `${NOVELAI_BACKGROUND_DATASET_TAG}, ${rest}` : NOVELAI_BACKGROUND_DATASET_TAG;
 }
 
-/** Precise Reference ships on V4.5 and, since 2026-11-24, on V5. */
+/** Precise Reference ships on V4.5 and V5. */
 function isNovelAiPreciseReferenceModel(model: string): boolean {
   return /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim());
 }

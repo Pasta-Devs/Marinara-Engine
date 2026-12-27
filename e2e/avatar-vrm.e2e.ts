@@ -3,13 +3,12 @@
 // with no idle animation. The model is the file the withdrawn one-click Tripo generator made from a model built
 // in code (scripts/regressions/fixtures/avatar-3d-fixtures.ts), as users who made one still have it.
 import { expect, test } from "@playwright/test";
-import { TRIPO_MADE_VRM_COLOUR, tripoMadeVrm } from "../scripts/regressions/fixtures/avatar-3d-fixtures.js";
+import { tripoMadeVrm } from "../scripts/regressions/fixtures/avatar-3d-fixtures.js";
 import { serveWithServerCsp } from "./server-csp-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const RENDERER = process.env.VRM_RENDERER_URL ?? "/src/features/avatars/renderers/vrm/vrm-renderer.ts";
 const OWNER_ID = "e2e-vrm-generated";
-const COLOUR = TRIPO_MADE_VRM_COLOUR;
 
 interface PageVrm {
   renderer: { update(frame: unknown, dtMs: number): void; dispose(): void };

@@ -8,9 +8,6 @@ import { cn } from "../../lib/utils";
  * Small layout primitives shared by Professor Mari's workspace. Turns use
  * `TranscriptRow`, controls use `.mari-chrome-control`, and a risky prompt
  * is a `MariCard`.
- *
- * Direction A: text first, chrome last. The R numbers below (R41-R48) are rules
- * of the omnibar concept, which is not kept in the repository.
  */
 
 /** One muted line. Colour is its only variation. */

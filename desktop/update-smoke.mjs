@@ -54,6 +54,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
+import { t } from "./language.mjs";
 import { freePort, launchApp, ownFolders, quitApp } from "./smoke-app.mjs";
 import {
   DOWNLOAD_PAGE,
@@ -464,8 +465,8 @@ try {
     ["garbage", randomBytes(2_000), /update file could not be read/u],
     ["a page", "<!doctype html><title>Sign in to this Wi-Fi</title>", /update file could not be read/u],
     ["a pre-release", feedFile("99.0.0-beta.1", "x", Buffer.from("x")), /update file could not be read/u],
-    ["a rate limit", 429, /GitHub refused the request for now/u],
-    ["a refusal", 403, /GitHub refused the request for now/u],
+    ["a rate limit", 429, t("desktop.update.busy")],
+    ["a refusal", 403, t("desktop.update.busy")],
     ["an error", 503, /GitHub answered with an error/u],
     ["a dropped connection", 0, /GitHub could not be reached/u],
     ["the running version", feedFile(running, "x", Buffer.from("x")), /and the newest release is/u],
@@ -490,9 +491,10 @@ try {
     await click("check-now");
     const dialog = await nextDialog();
     assert.equal(asked().length > 0, true, "Check for updates now asks at once");
-    const upToDate = /newest release is/u.test(sentence.source);
+    const upToDate = sentence instanceof RegExp && /newest release is/u.test(sentence.source);
     assert.equal(dialog.message, upToDate ? "Marinara Engine is up to date" : checkFailed);
-    assert.match(dialog.detail, sentence, what);
+    if (typeof sentence === "string") assert.equal(dialog.detail, sentence, what);
+    else assert.match(dialog.detail, sentence, what);
     assert.equal(await entry("update"), null, `no update is offered (${what})`);
     assert.ok(await serverUp());
     await quit();
