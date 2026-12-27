@@ -1099,7 +1099,7 @@ function ConversationQuickSetup({
         updateChat.mutate({ id: chat.id, characterIds: current });
       }
     },
-    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, setChatCharIds, updateChat, userEditedName],
   );
 
   // Adds a folder's characters (from the picker's "Add all"), skipping ones already in the chat.
@@ -1115,7 +1115,7 @@ function ConversationQuickSetup({
         updateChat.mutate({ id: chat.id, characterIds: nextCharacterIds });
       }
     },
-    [buildAutoName, chat.id, chatCharIds, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, setChatCharIds, updateChat, userEditedName],
   );
 
   const addRandomCharacter = useCallback(() => {
@@ -2230,7 +2230,7 @@ function RoleplaySetupWizard({
         updateChat.mutate(updateData);
       }
     },
-    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, setChatCharIds, updateChat, userEditedName],
   );
 
   // Adds a folder's characters (from the picker's "Add all"), skipping ones already in the chat.
@@ -2247,7 +2247,7 @@ function RoleplaySetupWizard({
       if (!userEditedName) updateData.name = buildAutoName(nextCharacterIds);
       updateChat.mutate(updateData);
     },
-    [buildAutoName, chat.id, chatCharIds, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, setChatCharIds, updateChat, userEditedName],
   );
 
   const toggleLorebook = useCallback(
