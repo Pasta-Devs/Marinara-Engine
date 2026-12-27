@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 // Builds the phone bundle (#11270): the server's core for a phone app's web view, from packages/server/src/core-entry.ts
-// through the phone build's switch (scripts/web-core-switch.mjs) in build mode, so the build fails with the full list
+// through the phone build's switch (scripts/web-core-switch.mjs), so the build fails with the full list
 // when anything is left that a page cannot load. One ES module in one folder, for the app's page to import, with the
 // files the Engine ships with that the core reads (SHIPPED_FILES) beside it in shipped/ and their list in shipped.json,
 // and the worker a custom tool's script runs in (SCRIPT_WORKER_FILE) with its interpreter's WebAssembly file:
 //   node scripts/build-web-core.mjs [--out <folder>]     (default: packages/server/dist/web-core)
 // modules.json lists the files the bundle and that worker hold, for the app's third-party notices (scripts/third-party-notices.mjs).
-// No workflow builds or ships it yet.
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -27,7 +26,7 @@ import { resolveCommit } from "../packages/server/scripts/write-build-meta.mjs";
 import { gameAssetsBundleHash } from "../packages/server/src/platform/game-assets-bundle-hash.ts";
 import { isExcludedDevelopmentDoc } from "../packages/server/src/services/professor-mari/documentation-text.ts";
 import { interruptibleWasm } from "./interruptible-wasm.mjs";
-import { bundleWithSwitch, PLATFORM_WEB, SWITCH_NAMESPACES } from "./web-core-switch.mjs";
+import { bundleWithSwitch, NODE_ONLY_STUB, PLATFORM_WEB } from "./web-core-switch.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const WEB_CORE_ENTRY = "packages/server/src/core-entry.ts";
@@ -216,15 +215,6 @@ export function shippedParts(manifest) {
 }
 
 /**
- * Platform modules the phone bundle leaves out for now, relative to packages/server/src/platform/, with why: each
- * needs what the phone build cannot give yet, or a module that is left out. Every export of one throws, naming it,
- * when anything uses it, so the core loads and a feature that needs one fails loudly.
- * ponytail: a list instead of web versions. Its ceiling is that these features fail on a phone; each entry leaves the
- * list when its web version, or what it needs, lands.
- */
-export const LEFT_OUT_OF_PHONE_BUILD = {};
-
-/**
  * The phone bundle's text, built from the repository at `root`, and `modules`: every file esbuild read for it, relative
  * to `root`, with "<runtime>" for esbuild's own helper functions. `minify` is for the app; the regressions read it unminified.
  * `plugins` go after the switch.
@@ -246,11 +236,11 @@ export async function buildWebCore({ root = repositoryRoot, minify = true, plugi
       define: { "process.env.NODE_ENV": '"production"' },
       plugins,
     },
-    { root, mode: "build", leftOut: LEFT_OUT_OF_PHONE_BUILD },
+    { root },
   );
   const modules = new Set();
   for (const [path, { imports }] of Object.entries(result.metafile.inputs)) {
-    if (!SWITCH_NAMESPACES.some((namespace) => path.startsWith(`${namespace}:`))) modules.add(path);
+    if (!path.startsWith(`${NODE_ONLY_STUB}:`)) modules.add(path);
     if (imports.some((edge) => edge.path === "<runtime>")) modules.add("<runtime>");
   }
   return { text: result.outputFiles[0].text, found, modules: [...modules].sort() };
@@ -292,7 +282,7 @@ export async function buildScriptWorker({ root = repositoryRoot, minify = true, 
 async function main() {
   const at = process.argv.indexOf("--out");
   const out = resolve(at >= 0 ? process.argv[at + 1] : join(repositoryRoot, "packages/server/dist/web-core"));
-  const { text, found, modules } = await buildWebCore();
+  const { text, modules } = await buildWebCore();
   const worker = await buildScriptWorker();
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -310,8 +300,6 @@ async function main() {
     `A custom tool's script: ${SCRIPT_WORKER_FILE} ${mb(Buffer.byteLength(worker.text))} MB, ${SCRIPT_WASM_FILE} ` +
       `${mb(worker.wasm.byteLength)} MB, ${mb(gzipSync(worker.text).byteLength + gzipSync(worker.wasm).byteLength)} MB gzipped`,
   );
-  const leftOut = [...new Set(found.leftOut.map((use) => use.module))].sort();
-  console.log(`Left out for now (every use throws): ${leftOut.length ? leftOut.join(", ") : "nothing"}`);
   const manifest = await writeShippedFiles({ out });
   const parts = shippedParts(manifest);
   const total = parts.reduce((sum, part) => sum + part.bytes, 0);

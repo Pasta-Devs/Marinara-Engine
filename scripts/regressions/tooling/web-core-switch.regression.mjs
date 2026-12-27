@@ -1,7 +1,6 @@
 // The phone build's switch, scripts/web-core-switch.mjs (#11270): on a tiny server tree made in a temp folder, a build
 // swaps an import for its web version, stand-in or stub and supplies the Node globals, gives a repository file's
-// import.meta.url its place in the phone's tree, and stops with the full list of what is missing, which probe mode
-// records and bundles past.
+// import.meta.url its place in the phone's tree, and stops with the full list of what is missing.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -95,7 +94,7 @@ try {
     '{ "name": "place-package", "type": "module", "main": "index.js" }',
   );
   writeFileSync(join(placePackage, "index.js"), "export const ownPlace = () => import.meta.url;\n");
-  const bundle = (entry, mode) =>
+  const bundle = (entry) =>
     bundleWithSwitch(
       {
         entryPoints: [join(root, SERVER, entry)],
@@ -105,14 +104,14 @@ try {
         platform: "browser",
         logLevel: "silent",
       },
-      { root, mode },
+      { root },
     );
 
   await runNamedCases([
     {
       name: "a build runs the web version, the stand-in and the supplied globals, and the stub fails as a missing package",
       run: async () => {
-        const { result, found } = await bundle("services/phone-entry.ts", "build");
+        const { result, found } = await bundle("services/phone-entry.ts");
         assert.deepEqual(found.missing, []);
         const url = `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`;
         const phone = await import(url);
@@ -124,7 +123,7 @@ try {
     {
       name: "a repository file's import.meta.url reads as its place under the phone tree's root; a package's is its own",
       run: async () => {
-        const { result } = await bundle("routes/place-entry.ts", "build");
+        const { result } = await bundle("routes/place-entry.ts");
         const url = `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`;
         const phone = await import(url);
         assert.equal(phone.assets(), "file:///packages/server/src/assets/board-packs/");
@@ -138,21 +137,15 @@ try {
       },
     },
     {
-      name: "a build stops with the full list of what is missing, which probe mode records and bundles past",
+      name: "a build stops with the full list of what is missing",
       run: async () => {
-        await assert.rejects(bundle("services/broken-entry.ts", "build"), (error) => {
+        await assert.rejects(bundle("services/broken-entry.ts"), (error) => {
           const texts = error.errors.map((message) => message.text).join("\n");
           assert.match(texts, /platform\/files\.ts \(imported by .*uses-platform\.ts\): no web version/u);
           assert.match(texts, /node:child_process \(imported by .*local-model\.ts\): no stand-in/u);
           assert.match(texts, /No matching export in ".*crypto\.ts" for import "randomUUID"/u);
           return true;
         });
-        const { found } = await bundle("services/broken-entry.ts", "probe");
-        assert.deepEqual(found.missing.map((entry) => `${entry.module} ${entry.names?.join(",") ?? "-"}`).sort(), [
-          "node:child_process -",
-          "node:crypto randomUUID",
-          `${SERVER}platform/files.ts -`,
-        ]);
       },
     },
   ]);
