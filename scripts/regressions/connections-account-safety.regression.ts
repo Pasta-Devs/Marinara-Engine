@@ -13,7 +13,6 @@ import { errorHandler } from "../../packages/server/src/middleware/error-handler
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const modal = read("../../packages/client/src/components/modals/create-connection/CreateConnectionModalContent.tsx");
-const picker = read("../../packages/client/src/components/connections/ConnectionSelect.tsx");
 const access = read("../../packages/client/src/components/modals/create-connection/AccessStep.tsx");
 const connections = read("../../packages/server/src/routes/connections.routes.ts");
 const presence = read("../../packages/server/src/routes/generate/conversation-presence-runtime.ts");

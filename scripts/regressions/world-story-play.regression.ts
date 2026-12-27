@@ -25,7 +25,6 @@ import {
   createConnectionSchema,
   parseWorldKit,
   readStoryLedger,
-  readWorldLedger,
   storyFightOutcome,
   storyObjectives,
   storyScriptPromptText,

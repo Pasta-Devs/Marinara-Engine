@@ -9,7 +9,6 @@
  */
 import assert from "node:assert/strict";
 import {
-  advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -152,15 +151,6 @@ const cast = (
   );
   assert.equal(refused(step), undefined, JSON.stringify(refused(step)));
   return step;
-};
-const untilTurnOf = (state: RulesetEncounterState, id: string, events: RulesetCombatEvent[] = []) => {
-  let next = state;
-  do {
-    const step = advanceRulesetTurn(definition, next, roll);
-    events.push(...step.events);
-    next = step.state;
-  } while (next.order[next.turn] !== id);
-  return next;
 };
 const zoneEvents = (events: RulesetCombatEvent[], outcome: string) =>
   events.filter((one) => one.type === "zone" && one.outcome === outcome);
