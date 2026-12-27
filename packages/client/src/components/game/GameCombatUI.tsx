@@ -3966,7 +3966,7 @@ function CombatantCard({
 
         {/* Targeting ring */}
         {isTargetable && !isKo && (
-          <div className="absolute -inset-1 animate-pulse rounded-xl border-2 border-amber-400/40" />
+          <div className="absolute -inset-1 animate-pulse rounded-xl border-2 border-amber-400/40 at-rest:animate-none" />
         )}
 
         {/* Active turn indicator */}

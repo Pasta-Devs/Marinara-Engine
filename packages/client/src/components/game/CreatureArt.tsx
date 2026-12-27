@@ -16,7 +16,7 @@ import {
   type CreaturePackCreature,
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
-import { startVisibleInterval } from "../../hooks/use-page-activity";
+import { startDecorativeInterval } from "../../hooks/use-scene-pause";
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { gamePackKeys } from "../../lib/query-keys";
 
@@ -173,7 +173,7 @@ function useFlyStep(on: boolean): 0 | 1 | 2 | null {
   useEffect(() => {
     if (!on) return;
     if (matchesMediaQuery(REDUCED_MOTION_QUERY)) return;
-    return startVisibleInterval(() => setTick((value) => (value + 1) % CREATURE_FLY_STEPS.length), 180);
+    return startDecorativeInterval(() => setTick((value) => (value + 1) % CREATURE_FLY_STEPS.length), 180);
   }, [on]);
   return on ? CREATURE_FLY_STEPS[tick % CREATURE_FLY_STEPS.length]! : null;
 }

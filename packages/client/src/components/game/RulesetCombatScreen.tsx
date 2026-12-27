@@ -415,7 +415,10 @@ export function RulesetCombatScreen({
               disabled: boardStep && tab !== "board",
               badge:
                 tab === "pane" && asked && phoneTab !== "pane" ? (
-                  <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-[#f5c97a]" />
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 animate-pulse rounded-full bg-[#f5c97a] at-rest:animate-none"
+                  />
                 ) : undefined,
             }))}
             value={phoneTab}

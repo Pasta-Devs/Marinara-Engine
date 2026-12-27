@@ -10,6 +10,9 @@
 /* ── Tailwind v4: Wire dark: variant to our data-theme attribute ── */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* ── at-rest: the window is hidden or not focused, or nobody touched the app for 30 seconds (App.tsx sets both flags) ── */
+@custom-variant at-rest (html:is([data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"]) &);
+
 /* ═══════════════════════════════════════════════
    Marinara Engine — Master Stylesheet
    ═══════════════════════════════════════════════
@@ -5271,6 +5274,26 @@ html[data-marinara-idle-rest="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg, 
 html:is([data-marinara-reduced-effects="true"], [data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"])
   .mari-seasonal-home__sky {
   animation-play-state: paused !important;
+}
+
+/* Roleplay and Game chats: the same rest. A loop written in the markup has the at-rest: variant beside it instead. */
+html:is([data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"])
+  :is(
+    [class*="game-expression-reaction"],
+    .game-map-fog,
+    .game-party-marker,
+    [class*="anim-text-"]:not(.anim-text-expand)
+  ) {
+  animation-play-state: paused !important;
+}
+
+/* Held where it is, a label could stop halfway through its text, and a glitching word or a falling tear at a moment that
+   hides it, so these go back to their still form. A tracker field scrolls only under the pointer or the keyboard focus, which counts
+   as use in a window without focus too: it stops only for the 30 seconds without input. */
+html:is([data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"])
+  :is(.game-map-marquee-track, .anim-text-glitch, .game-expression-reaction__drop),
+html[data-marinara-idle-rest="true"] .roleplay-hud-scroll-track {
+  animation: none !important;
 }
 
 /* The animated logo is a GIF, which animation-play-state cannot hold, so a still of its first frame stands in. Left

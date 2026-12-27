@@ -12,7 +12,7 @@ import { useGameStateStore } from "../../stores/game-state.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStatePatcher } from "../../hooks/use-game-state-patcher";
 import { useUIStore } from "../../stores/ui.store";
-import { startVisibleInterval } from "../../hooks/use-page-activity";
+import { startDecorativeInterval } from "../../hooks/use-scene-pause";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import {
   partitionTrackerCapabilityPackages,
@@ -639,7 +639,7 @@ export function CustomTrackerMiniature({ fields }: { fields: CustomTrackerField[
   // Cycle through fields every 3 seconds
   useEffect(() => {
     if (reduceAmbientEffects || fields.length <= 1) return;
-    return startVisibleInterval(() => {
+    return startDecorativeInterval(() => {
       setCycleIdx((prev) => (prev + 1) % fields.length);
       setAnimKey((k) => k + 1);
     }, 3000);
@@ -686,8 +686,8 @@ export function QuestsMiniature({ quests }: { quests: QuestProgress[] }) {
   if (!currentObjective) return <Scroll size="0.875rem" className="max-md:h-3 max-md:w-3" />;
   return (
     <span className="widget-scroll-text w-full px-0.5 text-center text-[0.375rem] font-semibold leading-[1.15] max-md:text-[0.5rem]">
-      <span className="inline-flex animate-[widget-scroll_8s_linear_infinite] whitespace-nowrap">
-        <span className="px-3">{currentObjective.text}</span>
+      <span className="inline-flex animate-[widget-scroll_8s_linear_infinite] whitespace-nowrap at-rest:animate-none">
+        <span className="px-3 at-rest:pl-1">{currentObjective.text}</span>
         <span className="px-3" aria-hidden>
           {currentObjective.text}
         </span>

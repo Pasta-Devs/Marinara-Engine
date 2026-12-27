@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
-import { startVisibleInterval } from "../../../packages/client/src/hooks/use-page-activity.js";
+import { startDecorativeInterval } from "../../../packages/client/src/hooks/use-scene-pause.js";
 import {
   getClientRuntimeDiagnostics,
   recordClientError,
@@ -36,6 +36,7 @@ const storage = {
 };
 const documentStub = Object.assign(new EventTarget(), {
   visibilityState: "visible",
+  documentElement: { dataset: {} as DOMStringMap },
   getElementById: () => ({ getBoundingClientRect: () => ({ height: 800, top: 0 }) }),
 });
 const navigations: string[] = [];
@@ -239,7 +240,7 @@ try {
   assert.equal(navigations.length, ++reloads);
   mock.timers.reset();
 
-  // The party icon, tracker and flying sprites advance only while their document is visible.
+  // The party icon, tracker and flying sprites advance only while somebody uses the window.
   mock.timers.enable({ apis: ["setInterval"] });
   const visibility = (value: DocumentVisibilityState) => {
     documentStub.visibilityState = value;
@@ -247,24 +248,39 @@ try {
   };
   visibility("hidden");
   let ticks = 0;
-  const stopCycling = startVisibleInterval(() => ticks++, 180);
+  const stopCycling = startDecorativeInterval(() => ticks++, 180);
   mock.timers.tick(360);
   assert.equal(ticks, 0, "a hidden chat starts still");
   visibility("visible");
-  windowStub.dispatchEvent(new Event("pageshow"));
-  windowStub.dispatchEvent(new Event("blur"));
+  windowStub.dispatchEvent(new Event("marinara:effects-paused"));
   mock.timers.tick(180);
-  assert.equal(ticks, 1, "one clock keeps running in a visible window, even without focus");
+  assert.equal(ticks, 1, "one clock runs in a visible window, however often it hears that nothing is paused");
   visibility("hidden");
   mock.timers.tick(360);
   assert.equal(ticks, 1);
   visibility("visible");
   mock.timers.tick(180);
   assert.equal(ticks, 2, "resume without catching up on hidden frames");
+  // App.tsx's two flags, each with the event it sends: the window lost the focus, and 30 seconds without input.
+  for (const [flag, event] of [
+    ["marinaraEffectsPaused", "marinara:effects-paused"],
+    ["marinaraIdleRest", "marinara:idle-rest"],
+  ] as const) {
+    const before: number = ticks;
+    documentStub.documentElement.dataset[flag] = "true";
+    windowStub.dispatchEvent(new Event(event));
+    mock.timers.tick(360);
+    assert.equal(ticks, before, `${flag} holds the frame`);
+    delete documentStub.documentElement.dataset[flag];
+    windowStub.dispatchEvent(new Event(event));
+    mock.timers.tick(180);
+    assert.equal(ticks, before + 1, `${flag} is over, so the loop goes on`);
+  }
   stopCycling();
-  windowStub.dispatchEvent(new Event("pageshow"));
+  const last = ticks;
+  windowStub.dispatchEvent(new Event("marinara:idle-rest"));
   mock.timers.tick(180);
-  assert.equal(ticks, 2, "a closed chat stays stopped");
+  assert.equal(ticks, last, "a closed chat stays stopped");
   mock.timers.reset();
 
   // Bounded history, malformed/oversized storage, and no inferred crash cause.

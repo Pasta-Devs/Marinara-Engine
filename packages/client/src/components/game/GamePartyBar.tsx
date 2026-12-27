@@ -6,7 +6,7 @@ import { useGameModeStore } from "../../stores/game-mode.store";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { startVisibleInterval } from "../../hooks/use-page-activity";
+import { startDecorativeInterval } from "../../hooks/use-scene-pause";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useFloatingWindowStore } from "../../stores/floating-window.store";
@@ -131,7 +131,7 @@ export function GamePartyBar({
 
   useEffect(() => {
     if (reduceAmbientEffects || memberVisuals.length <= 1) return undefined;
-    return startVisibleInterval(() => {
+    return startDecorativeInterval(() => {
       setPreviewIndex((index) => (index + 1) % memberVisuals.length);
     }, 2500);
   }, [memberVisuals.length, reduceAmbientEffects]);

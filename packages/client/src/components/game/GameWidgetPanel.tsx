@@ -1013,7 +1013,10 @@ function ProgressBarWidget({ widget }: { widget: HudWidget }) {
       </div>
       <div className={cn("h-2 overflow-hidden rounded-full", GAME_WIDGET_TRACK_CLASS)}>
         <div
-          className={cn("h-full rounded-full transition-all duration-700", isDanger && "animate-pulse")}
+          className={cn(
+            "h-full rounded-full transition-all duration-700",
+            isDanger && "animate-pulse at-rest:animate-none",
+          )}
           style={{
             width: `${pct}%`,
             background: isDanger

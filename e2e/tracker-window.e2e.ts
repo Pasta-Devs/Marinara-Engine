@@ -213,6 +213,48 @@ test.describe("Roleplay trackers on desktop", () => {
     }
   });
 
+  test("a detached Tracker Panel in use does not take over the rest of the main window", async ({ page, request }) => {
+    const chat = await createTrackerChat(request);
+    try {
+      // Picture-in-Picture takes one window per tab and is missing in some browsers, so this uses the popup.
+      await page.addInitScript(() => Reflect.deleteProperty(window, "documentPictureInPicture"));
+      await prepareApp(page, {
+        chatId: chat.id,
+        ui: {
+          chatSettingsMoveTipDismissed: true,
+          trackerPanelEnabled: true,
+          trackerPanelOpen: true,
+          trackerPanelOpenByChatId: { [chat.id]: true },
+        },
+      });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Open tracker settings" }).click();
+      const opened = page.waitForEvent("popup");
+      await page.getByRole("button", { name: "Open tracker panel in a movable window" }).click();
+      const popup = await opened;
+      const setFocused = (target: typeof page, focused: boolean) =>
+        target.evaluate((hasFocus) => {
+          Object.defineProperty(document, "hasFocus", { configurable: true, value: () => hasFocus });
+          window.dispatchEvent(new Event(hasFocus ? "focus" : "blur"));
+        }, focused);
+      const paused = "data-marinara-effects-paused";
+
+      await setFocused(popup, true);
+      await setFocused(page, false);
+      await expect(page.locator("html")).toHaveAttribute(paused, "true");
+      await page.evaluate(() => document.documentElement.setAttribute("data-mirrored", "yes"));
+      await expect(popup.locator("html")).toHaveAttribute("data-mirrored", "yes");
+      await expect(popup.locator("html")).not.toHaveAttribute(paused);
+
+      await setFocused(popup, false);
+      await expect(popup.locator("html")).toHaveAttribute(paused, "true");
+      await setFocused(popup, true);
+      await expect(popup.locator("html")).not.toHaveAttribute(paused);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}?force=true`);
+    }
+  });
+
   test("the default Trackers window uses a free gutter and becomes a button when the chat is narrow", async ({
     page,
     request,

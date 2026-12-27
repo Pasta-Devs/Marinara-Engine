@@ -142,7 +142,7 @@ import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-pre
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { getDefaultChatTextColor, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
-import { useEffectsPaused, useOnScreen } from "../../hooks/use-scene-pause";
+import { useAtRest, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
@@ -1989,7 +1989,7 @@ function NameColorText({ color, children }: { color?: string; children: ReactNod
 // Keep visibility and streaming subscriptions off the rows that never cycle.
 // A pause leaves the visible avatar and its click target on the same character.
 function NarratorCycle({ row, onTick }: { row: React.RefObject<Element | null>; onTick: () => void }) {
-  const paused = useEffectsPaused();
+  const paused = useAtRest();
   const onScreen = useOnScreen(row, true);
   const streaming = useChatStore((state) => state.isStreaming);
   useEffect(() => {
