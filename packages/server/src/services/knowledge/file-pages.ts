@@ -17,6 +17,7 @@ import { dataPath } from "../../platform/data-layout.js";
 import { findFileInfoSync, makeFolderSync, readFileBytes } from "../../platform/files.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { getSharp } from "../../utils/sharp.js";
+import { shortVector } from "../../utils/short-vector.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
 import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
@@ -385,7 +386,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
         // of the prompt instead of sent whole. Throwing keeps no index, so the next turn tries again.
         if (!vector) throw new Error(`Could not embed ${isPdf(file.filename) ? "page" : "section"} ${entry.page}`);
       }
-      if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
+      if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector: shortVector(vector) });
       else if (withPictures) missingPages.push(entry.page);
       progress.set(`${file.id}:${embedder.space}`, { done: stored.length, total: pages.length });
     }
