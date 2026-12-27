@@ -87,10 +87,6 @@ function savePinnedImages(images: PinnedGalleryMedia[]) {
 interface GalleryState {
   /** Images and videos pinned to the chat area as floating overlays. */
   pinnedImages: PinnedGalleryMedia[];
-  /** One-shot media viewer shown on the chat surface without persisting as a pin. */
-  viewerMedia: PinnedGalleryMedia | null;
-  /** Chat whose latest gallery item should stay visible in the one-shot viewer. */
-  latestViewerChatId: string | null;
   /** Chat IDs with an in-flight manual gallery illustration request. */
   illustratingChatIds: Set<string>;
   /** Chat IDs with an in-flight manual selfie generation request. */
@@ -103,8 +99,6 @@ interface GalleryState {
   storyboardGeneratingChatIds: Set<string>;
   pinImage: (image: ChatImage) => void;
   pinVideo: (video: GeneratedSceneVideo) => void;
-  syncLatestViewer: (media: PinnedGalleryMedia) => void;
-  clearViewerMedia: () => void;
   unpinImage: (mediaId: string) => void;
   /** Saves where a pin sits, how big it is and whether it is locked, so a reload keeps it. */
   setPinnedLayout: (mediaId: string, layout: PinnedMediaLayout) => void;
@@ -117,8 +111,6 @@ interface GalleryState {
 
 export const useGalleryStore = create<GalleryState>((set) => ({
   pinnedImages: loadPinnedImages(),
-  viewerMedia: null,
-  latestViewerChatId: null,
   illustratingChatIds: new Set(),
   selfieGeneratingChatIds: new Set(),
   videoGeneratingChatIds: new Set(),
@@ -140,14 +132,6 @@ export const useGalleryStore = create<GalleryState>((set) => ({
       savePinnedImages(pinnedImages);
       return { pinnedImages };
     }),
-
-  syncLatestViewer: (media) =>
-    set((s) => {
-      if (s.latestViewerChatId !== media.chatId) return s;
-      return { viewerMedia: media };
-    }),
-
-  clearViewerMedia: () => set({ viewerMedia: null, latestViewerChatId: null }),
 
   unpinImage: (mediaId) =>
     set((s) => {
