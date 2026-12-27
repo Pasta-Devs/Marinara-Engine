@@ -95,7 +95,7 @@ test("the visible Narrator stops cycling during a reply, then resumes @desktop-o
     const avatars = row.locator(".mari-message-avatar img");
     await expect(avatars).toHaveCount(2);
     // Inspect the target opacities, so the clock need not wait for the CSS crossfade.
-    const expectActive = async (index: number) => {
+    const expectActive = async (index: number, panel = false) => {
       const expected = index === 0 ? ["1", "0"] : ["0", "1"];
       await expect
         .poll(() =>
@@ -103,13 +103,16 @@ test("the visible Narrator stops cycling during a reply, then resumes @desktop-o
             const opacities = (selector: string) =>
               Array.from(element.querySelectorAll<HTMLElement>(selector), (item) => item.style.opacity);
             return {
-              avatars: opacities(".mari-message-avatar img"),
-              borders: opacities(".mari-message-avatar button > span[aria-hidden]"),
+              avatars: opacities(".mari-message-avatar img, .rpg-avatar-panel-media img"),
+              tails: opacities(".rpg-avatar-panel-tail img"),
+              borders: opacities(
+                ".mari-message-avatar button > span[aria-hidden], .rpg-avatar-panel-media > span[aria-hidden]",
+              ),
               names: opacities("[data-cycle-name]"),
             };
           }),
         )
-        .toEqual({ avatars: expected, borders: expected, names: expected });
+        .toEqual({ avatars: expected, tails: panel ? expected : [], borders: expected, names: expected });
     };
     const stream = (streaming: boolean) =>
       page.evaluate(
@@ -132,11 +135,30 @@ test("the visible Narrator stops cycling during a reply, then resumes @desktop-o
     await page.clock.fastForward(2_100);
     await expectActive(1 - held);
 
-    // Replacing a character without changing the count resets all three layers before the next tick.
+    // Pause on Bea. Switching frames must keep both the portrait and its click target on her.
     if (held === 1) await page.clock.fastForward(2_100);
     await stream(true);
     await expect(page.locator('[data-message-id="__streaming__"]')).toBeVisible();
     await expectActive(1);
+    for (const style of ["panel", "circles"] as const) {
+      await page.evaluate(async (style) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().setRoleplayAvatarStyle(style);
+      }, style);
+      const button = row.locator(style === "panel" ? "button.rpg-avatar-panel-media" : ".mari-message-avatar button");
+      await expect(button).toBeVisible();
+      await expectActive(1, style === "panel");
+      await expect(button.locator("img").nth(1)).toHaveAttribute("src", second.avatarUrl!);
+      if (style === "panel")
+        await expect(row.locator(".rpg-avatar-panel-tail img").nth(1)).toHaveAttribute("src", second.avatarUrl!);
+      await button.click();
+      const preview = page.getByRole("dialog", { name: "Image preview", exact: true });
+      await expect(preview.locator("img")).toHaveAttribute("src", second.avatarUrl!);
+      await preview.getByRole("button", { name: "Close image" }).click();
+      await expect(preview).toBeHidden();
+    }
+
+    // Replacing a character without changing the count resets all three layers before the next tick.
     const change = await request.patch(`/api/chats/${chat.id}/messages/${message.id}/extra?swipeIndex=0`, {
       data: { mergedRosterCharacterIds: [first.id, third.id] },
     });
