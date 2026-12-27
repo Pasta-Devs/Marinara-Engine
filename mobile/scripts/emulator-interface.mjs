@@ -1013,7 +1013,9 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
   const folder = join(out, "phone");
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
-  const data = `run-as ${PACKAGE} tar -c -C files/engine/data --exclude backups --exclude game-assets .`;
+  // exec-out puts what a command says about errors into its data. The Engine may rename a file just then, and tar's word
+  // on the missing name would break the archive.
+  const data = `run-as ${PACKAGE} tar -c -C files/engine/data --exclude backups --exclude game-assets . 2>/dev/null`;
   execFileSync("tar", ["-x", "-C", folder], {
     input: execFileSync(ADB, ["exec-out", data], { maxBuffer: 256e6, stdio: ["ignore", "pipe", "ignore"] }),
   });
