@@ -12,6 +12,7 @@ import {
   desc,
   and,
   gt,
+  gte,
   lt,
   or,
   inArray,
@@ -3070,8 +3071,10 @@ export function createChatsStorage(db: DB) {
 
     /** Bounded message snapshots for surfaces that do not need cursors or swipe metadata. */
     /** The newest shown messages. With `wordlessAnchors`, also the hidden anchors of Game turns that stopped while
-     *  still thinking, so a room can say such a turn told nothing (their content is never shown). */
+     *  still thinking, so a room can say such a turn told nothing (their content is never shown). Those anchors don't
+     *  count toward `limit`: only the ones among the shown messages kept are added. */
     async listMessagePreviews(chatId: string, limit: number, options: { wordlessAnchors?: boolean } = {}) {
+      const max = Math.max(1, Math.floor(limit));
       const rows = await db
         .select()
         .from(messages)
@@ -3079,18 +3082,36 @@ export function createChatsStorage(db: DB) {
           and(
             eq(messages.chatId, chatId),
             ne(messages.role, "system"),
-            or(
-              and(
-                stringIsNonBlank(messages.content),
-                jsonFlagsNotTrue(messages.extra, ["hiddenFromUser", "commandOnly"]),
-              ),
-              options.wordlessAnchors ? like(messages.extra, '%"gameBrokenTurn":"wordless"%') : undefined,
-            ),
+            stringIsNonBlank(messages.content),
+            jsonFlagsNotTrue(messages.extra, ["hiddenFromUser", "commandOnly"]),
           ),
         )
         .orderBy(desc(messages.createdAt), desc(messages.id))
-        .limit(Math.max(1, Math.floor(limit)));
-      return rows.reverse();
+        .limit(max);
+      rows.reverse();
+      if (!options.wordlessAnchors) return rows;
+      // A full window starts at its oldest shown row; an anchor before it belongs to history that was cut.
+      const oldest = rows.length === max ? rows[0] : undefined;
+      const shown = new Set(rows.map((row) => row.id));
+      const anchors = (
+        await db
+          .select()
+          .from(messages)
+          .where(
+            and(
+              eq(messages.chatId, chatId),
+              ne(messages.role, "system"),
+              like(messages.extra, '%"gameBrokenTurn":"wordless"%'),
+              oldest ? gte(messages.createdAt, oldest.createdAt) : undefined,
+            ),
+          )
+          .orderBy(desc(messages.createdAt), desc(messages.id))
+          .limit(max)
+      ).filter((row) => !shown.has(row.id));
+      if (!anchors.length) return rows;
+      return [...rows, ...anchors].sort((a, b) =>
+        a.createdAt === b.createdAt ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.createdAt < b.createdAt ? -1 : 1,
+      );
     },
 
     async getMessage(id: string) {
