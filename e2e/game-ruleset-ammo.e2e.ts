@@ -75,7 +75,7 @@ test("a bow shoots what its archer carries, and a won fight picks some of it up"
     await page.goto("/");
     const bow = page.getByRole("button", { name: /Hunting bow/ });
     await expect(bow).toBeVisible({ timeout: 60_000 });
-    await expect(bow).toContainText("3 to shoot");
+    await expect(bow).toContainText("3 ammo");
     await bow.click();
     const response = page.waitForResponse(
       (r) =>
