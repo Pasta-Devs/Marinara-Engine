@@ -237,6 +237,8 @@ try {
   const zip = (files) => {
     const made = new AdmZip();
     for (const [name, content] of Object.entries(files)) made.addFile(name, Buffer.from(content));
+    // The same files give the same bytes, whenever they are packed.
+    for (const entry of made.getEntries()) entry.header.time = new Date(2026, 0, 1);
     return made.toBuffer();
   };
   const signature = { "META-INF/MANIFEST.MF": "1", "META-INF/MARINARA.SF": "2", "META-INF/MARINARA.RSA": "3" };

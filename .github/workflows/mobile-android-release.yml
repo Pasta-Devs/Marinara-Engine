@@ -146,11 +146,27 @@ jobs:
       bundle_sha256: ${{ steps.checked_bundle.outputs.sha256 }}
     env:
       UNSIGNED: ${{ github.workspace }}/unsigned/app-release-unsigned.apk
-      UNSIGNED_BUNDLE: ${{ github.workspace }}/unsigned-bundle/app-release.aab
-      FROM_BUNDLE: ${{ github.workspace }}/from-bundle/universal.apk
       BUNDLETOOL: https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
       BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
     steps:
+      # Google makes the APKs that phones get out of the bundle. Its own tool makes one APK of all of it here, for the
+      # checks below. It runs before the checkout, with none of the repository's files around, and outside the
+      # workspace, which the checkout empties.
+      - name: Download the unsigned bundle
+        if: env.BUNDLE == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-app-bundle-unsigned
+          path: ${{ runner.temp }}/unsigned-bundle
+
+      - name: Make an APK from the bundle
+        if: env.BUNDLE == 'true'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal --output-format=directory \
+            --bundle="$RUNNER_TEMP/unsigned-bundle/app-release.aab" --output="$RUNNER_TEMP/from-bundle"
+
       # The commit that was built, for its version and its checks.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -202,26 +218,10 @@ jobs:
         run: |
           echo "sha256=$(sha256sum < "$UNSIGNED" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
-      - name: Download the unsigned bundle
-        if: env.BUNDLE == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: android-app-bundle-unsigned
-          path: unsigned-bundle
-
-      # Google makes the APKs that phones get out of the bundle. Its own tool makes one APK of all of it here, for the
-      # same checks as above.
-      - name: Make an APK from the bundle
-        if: env.BUNDLE == 'true'
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
-          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
-          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal --output-format=directory \
-            --bundle="$UNSIGNED_BUNDLE" --output="$(dirname "$FROM_BUNDLE")"
-
       - name: Check the bundle's app id, version, build number, core and backup rules
         if: env.BUNDLE == 'true'
         env:
+          FROM_BUNDLE: ${{ runner.temp }}/from-bundle/universal.apk
           WANTED: ${{ steps.app.outputs.wanted }}
         run: |
           "$ANDROID_HOME/$BUILD_TOOLS/aapt2" dump badging "$FROM_BUNDLE" > "$RUNNER_TEMP/bundle-badging.txt"
@@ -235,6 +235,9 @@ jobs:
       # out of the APK that was checked, so there may be only the app's own.
       - name: Check that the bundle holds what the APK holds
         if: env.BUNDLE == 'true'
+        env:
+          FROM_BUNDLE: ${{ runner.temp }}/from-bundle/universal.apk
+          UNSIGNED_BUNDLE: ${{ runner.temp }}/unsigned-bundle/app-release.aab
         run: |
           others=$(unzip -Z1 "$UNSIGNED_BUNDLE" | grep -v -E '^(base/|BUNDLE-METADATA/|BundleConfig\.pb$)') || others=
           [ -z "$others" ] || { echo "::error::The bundle holds more than the app: ${others//$'\n'/ }"; exit 1; }
@@ -250,6 +253,8 @@ jobs:
       - name: Say which bundle passed
         id: checked_bundle
         if: env.BUNDLE == 'true'
+        env:
+          UNSIGNED_BUNDLE: ${{ runner.temp }}/unsigned-bundle/app-release.aab
         run: |
           echo "sha256=$(sha256sum < "$UNSIGNED_BUNDLE" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 

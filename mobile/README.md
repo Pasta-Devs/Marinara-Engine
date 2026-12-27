@@ -66,7 +66,7 @@ Google Play wants a higher `versionCode` for every upload, and the build number 
 
 - The APK and the bundle of one run have the same number, so with the same signing key either one installs over the other. Android refuses a lower number over a higher one.
 - A bundle made for a release in a later run has a higher number than the release's APK. Someone who has the app from Google Play can't install that APK over it and has to wait for the next release's. To give both the same number, tick **Replace the app's APK if the release has one already** as well.
-- **Re-run all jobs** keeps the number, and Google refuses one that it already has. Start a new run for another upload.
+- **Re-run all jobs** keeps the number, and Google refuses one that it already has. Start a new run for another upload. A retry of an old run with **Replace** on would also put a lower number back on the release.
 - Run numbers start at 1 again when the workflow file is renamed. Raise the build number then.
 - The check fails for a run above 99,999, and `pnpm version:sync` for a build number above 20,999. Google's limit is 2,100,000,000.
 
