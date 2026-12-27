@@ -472,6 +472,19 @@ for (const [matte, subject] of [
   }
 }
 
+// The soft band includes this 20% gray stroke on green. Estimate its opacity just once.
+const softPixels = solidImage(width, height, [0, 255, 0, 255]);
+for (let y = 10; y < 30; y++) {
+  for (let x = 10; x < 30; x++) setPixel(softPixels, width, x, y, [100, 100, 100, 255]);
+  for (const x of [9, 30]) setPixel(softPixels, width, x, y, [20, 224, 20, 255]);
+}
+const softOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(softPixels, width, height), 35)).buffer,
+);
+for (const x of [9, 30]) {
+  assert.deepEqual(pixelAt(softOutput.data, width, x, 20), { red: 100, green: 100, blue: 100, alpha: 51 });
+}
+
 // A one-pixel trim can touch the matte directly while the fabric behind it is dark.
 for (const [matte, trim] of [
   [
@@ -490,13 +503,20 @@ for (const [matte, trim] of [
   const pixels = solidImage(width, height, [...matte]);
   for (let y = 10; y < 30; y++) {
     for (let x = 11; x <= 28; x++) setPixel(pixels, width, x, y, [50, 50, 50, 255]);
-    for (const x of [10, 29]) setPixel(pixels, width, x, y, [...trim]);
+    setPixel(pixels, width, 10, y, [...trim]);
+    setPixel(pixels, width, 29, y, trim[0] === 36 && y % 2 ? [42, 170, 80, 255] : [...trim]);
   }
   const { data } = await decodeRaw(
     (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height), 35)).buffer,
   );
   for (const x of [10, 29]) {
-    assert.deepEqual(pixelAt(data, width, x, 20), pixelAt(pixels, width, x, 20), `keep the trim at ${x} on ${matte}`);
+    for (const y of [19, 20]) {
+      assert.deepEqual(
+        pixelAt(data, width, x, y),
+        pixelAt(pixels, width, x, y),
+        `keep the trim at ${x},${y} on ${matte}`,
+      );
+    }
   }
 }
 
