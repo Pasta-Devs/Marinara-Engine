@@ -1882,7 +1882,6 @@ export const ChatInput = memo(function ChatInput({
         />
       )}
 
-      {/* Feedback toast */}
       {feedback && <SlashCommandFeedback feedback={feedback} onDismiss={() => setFeedback(null)} className="mb-2" />}
 
       {impersonateDraft && activeChatId ? (
@@ -2020,7 +2019,6 @@ export const ChatInput = memo(function ChatInput({
         </div>
       )}
 
-      {/* Attachment chips */}
       <ComposerAttachmentChips
         attachments={attachments}
         isReadingAttachments={isReadingAttachments}

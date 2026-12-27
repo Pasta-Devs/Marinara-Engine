@@ -117,7 +117,6 @@ export function GameTransitionManager({ gameState, location, children }: Transit
           {/* Combat flash */}
           {transitionType === "flash-red" && <div className="h-full w-full animate-pulse bg-red-600/80" />}
 
-          {/* Flash white */}
           {transitionType === "flash-white" && <div className="h-full w-full bg-white/90" />}
 
           {/* Dissolve effect */}

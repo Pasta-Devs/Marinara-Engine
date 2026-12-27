@@ -1083,7 +1083,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const branchPendingRef = useRef(false);
   const { generate, retryAgents } = useGenerate();
   // A failed reply leaves a quiet "Failed · Retry" line under the user message that
-  // triggered it — conversation/roleplay only, derived from K1's lastAppError (no new storage).
+  // triggered it — conversation/roleplay only, derived from lastAppError (no new storage).
   // Dismissed on edit (see handleEdit/handleRoleplayEdit below) and on delete
   // (see handleDeleteConfirm below); also clears on the next successful reply
   // since lastAppError itself clears or moves on to a different action, and

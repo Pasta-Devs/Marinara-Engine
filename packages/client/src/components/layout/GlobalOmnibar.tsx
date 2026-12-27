@@ -187,7 +187,7 @@ const OmnibarAside = lazy(() => import("./omnibar/OmnibarAside").then((m) => ({ 
 const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 
 /**
- * K5's last flip, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
+ * The last settings change, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
  * as the toast. ponytail: one slot, cleared by either Undo; a flip made in the Settings panel itself
  * is not tracked here.
  */
@@ -513,7 +513,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     [activeChatId, deferredQuery, omnibarContext.surface, slashAvailability],
   );
   const queryClient = useQueryClient();
-  // R2: the checkup of the open chat's newest message when it is a reply, from the cached page only.
+  // The checkup of the open chat's newest message when it is a reply, from the cached page only.
   const lastReplyFindings = useMemo(() => {
     if (!activeChat || activeChat.id !== activeChatId) return [];
     const newest = queryClient.getQueryData<{ pages: Message[][] }>(chatKeys.messages(activeChat.id))?.pages[0]?.at(-1);

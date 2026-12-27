@@ -5997,7 +5997,6 @@ export function GameNarration({
         )}
       </div>
 
-      {/* Logs modal */}
       {logsOpen && showLogsButton && (
         <div
           className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80"

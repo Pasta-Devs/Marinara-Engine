@@ -717,7 +717,6 @@ export function GameMapPanel({
       >
         {hasLeadingStatus && (
           <div className="flex shrink-0 items-center gap-1.5">
-            {/* State icon */}
             {StateIcon && (
               <span
                 className={cn("relative shrink-0", stateCfg!.color)}

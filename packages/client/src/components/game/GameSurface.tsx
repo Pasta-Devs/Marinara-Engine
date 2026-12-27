@@ -1779,8 +1779,8 @@ function IntroTypewriter({ text, onComplete }: { text: string; onComplete?: () =
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
-  // The reveal is read off the clock: a re-render that cleared the next tick, or a hidden tab whose
-  // timers the browser slows to one a second, used to hold the Continue button for minutes (a playtest's 6-minute opening). A long overview types faster, never past 20 seconds.
+  // Use elapsed time so a re-render or a throttled background tab cannot stall Continue.
+  // Speed up long overviews to keep the reveal within 20 seconds.
   const startedAtRef = useRef<number | null>(null);
   useEffect(() => {
     if (visible >= text.length) {
@@ -10595,9 +10595,8 @@ function GameSurfaceComponent({
     }
     if (pendingEncounter || combatUiActive || combatGenerationPending || combatGenerationError) return;
     if (preparedCombatState?.messageId === queuedCombatGeneration.messageId) return;
-    // The setup reads the saved reply, not the scene: it starts as soon as the reply is in, while the
-    // scene and its pictures are still being prepared (a 6.5-minute wait in a playtest),
-    // and the fight is only shown once they are, below.
+    // Combat setup only needs the saved reply, so it can run while the scene and pictures load.
+    // Wait for both before showing the fight.
     if (isStreaming) return;
     // This turn's setup already failed: it waits for Retry Combat instead of a new model call.
     const failed = activeChatId ? recalledCombatSetupFailure(activeChatId, queuedCombatGeneration.messageId) : null;
@@ -13319,7 +13318,7 @@ function GameSurfaceComponent({
       setDismissedSetupWizardChatId(activeChatId);
       writeSetupDismissed(activeChatId, true);
       // A Start Game that failed made the game without this page reading it yet: read it now, so
-      // the closed setup shows as unfinished at once rather than only after a reload (re-test 10).
+      // the closed setup shows as unfinished at once rather than only after a reload.
       if (setupMadeGame) void queryClient.invalidateQueries({ queryKey: chatKeys.detail(activeChatId) });
       if (needsCreation || sessionStatus === "setup") {
         toast.info(localizeUi("ui.game.gamesurfacecomponent.gameSetupDismissedTheCampaignWasKept"));
@@ -15325,7 +15324,6 @@ function GameSurfaceComponent({
                   />
                 )}
 
-                {/* Inventory notifications */}
                 {inventoryNotifications.length > 0 && (
                   <div className="pointer-events-none absolute left-1/2 top-20 z-40 -translate-x-1/2 flex flex-col gap-1">
                     {inventoryNotifications.map((n, i) => (
@@ -15385,7 +15383,6 @@ function GameSurfaceComponent({
           </DirectionEngine>
         </GameTransitionManager>
 
-        {/* Character sheet modal */}
         {characterSheetOpen && characterSheetCharId && partyCards[characterSheetCharId] && (
           <GameCharacterSheet
             key={`${activeChatId}:${characterSheetCharId}`}

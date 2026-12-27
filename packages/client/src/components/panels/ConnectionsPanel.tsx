@@ -1182,7 +1182,7 @@ export function ConnectionsPanel() {
   const list = (
     <div className="flex flex-col gap-2">
       {loadFailed ? (
-        // ERR-1: a failed load never looks like an empty list.
+        // A failed load never looks like an empty list.
         <div className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3" role="alert">
           <div className="flex items-start gap-2.5">
             <CloudOff size="1rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />

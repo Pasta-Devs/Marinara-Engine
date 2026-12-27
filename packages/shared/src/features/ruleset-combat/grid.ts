@@ -1,9 +1,8 @@
 // The board, for a fight the ruleset resolves itself.
 //
-// Pure geometry over the tactical engine's OWN grid: this slice adds no second generator and no
-// second terrain table. What it does add is the way a tabletop grid is actually played, which is
-// not how the Engine's own tactical fights move: eight neighbours at one step each, distance as the
-// larger of the two axis differences, and real burst, cone and line shapes instead of one radius.
+// Tabletop combat uses the tactical map and terrain. Each of the eight neighbours is one step
+// away, so distance is the larger of the two axis differences. Bursts, cones and lines each
+// use their own shape.
 //
 // Every number in here is in CELLS. Turning a ruleset's own distance into cells happens once, when
 // the fight is built, through `rulesetInCells`.
@@ -1058,7 +1057,7 @@ export function rulesetBestWeapon(combatant: RulesetCombatant, kind: "melee" | "
     if (kind === "melee" ? action.reach === undefined && action.range : !action.range || action.toHit === undefined)
       continue;
     // Nor a strike again (1.428); and a blow or a shot is a weapon's, not a spell's: a cult fanatic's
-    // Inflict Wounds is no opportunity attack (playtest).
+    // Inflict Wounds is no opportunity attack.
     if (
       action.strikeAgain ||
       action.catalog ||
