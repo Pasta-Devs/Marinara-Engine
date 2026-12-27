@@ -278,10 +278,10 @@ export async function agentsRoutes(app: FastifyInstance) {
     "/beholder-state/:chatId",
     { config: { rateLimit: BEHOLDER_STATE_RATE_LIMIT } },
     async (req, reply) => {
-      // Deliberately NOT behind requirePrivilegedAccess: that gate admits only loopback or a
-      // request with an X-Admin-Secret header, so behind a reverse proxy, on a LAN or through a
-      // tunnel a correction would be refused. This writes one chat's own tracked state, like
-      // editing a message, and chats.routes.ts guards none of its writes this way.
+      // Deliberately NOT behind requirePrivilegedAccess: off loopback that gate asks for admin
+      // access, so behind a reverse proxy, on a LAN or through a tunnel a correction without the
+      // admin secret would be refused. This writes one chat's own tracked state, like editing a
+      // message, and chats.routes.ts guards none of its writes this way.
       //
       // What protects it: the app-wide Basic Auth hook registered in app.ts, the rate limit
       // configured above, and normalizeBeholderState below, which refuses a malformed body.
