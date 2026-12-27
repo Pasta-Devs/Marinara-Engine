@@ -15,30 +15,9 @@
 // The debugger stub holds Electron's source mode dialog open until smoke.press answers it. The app itself exposes
 // no way to answer for the user. The page in the app's window sends the same requests as Settings.
 //
-// The cases:
-// - an archive with one changed byte in a script that the install would run: nothing is started or kept, the built-in
-//   Engine runs, and the person is told;
-// - Cancel in the middle of the download leaves nothing;
-// - a request without the window's secret is refused and shows nothing. Declined, source mode stays off and nothing is
-//   requested. A second request while the question is open is answered "busy". Professor Mari's reason stands above the
-//   app's own sentences, and after a Decline her next request shows no question;
-// - turned on with Accept, the Engine runs from the copy, in-app restarts included, and the app's own folder is unchanged. The
-//   install and the build got nothing of the person's environment. Every native module for this system loads on the
-//   program that runs the copy. The step's summary has the sizes, the times and the memory;
-// - a change in the copy is in the page after a rebuild, and the built-in Engine runs meanwhile. Cancelled before the build
-//   began, the rebuild leaves the Engine on the copy as it was;
-// - a copy with a higher, a lower or an unreadable storage format is not built and not turned on, and the Engine that runs
-//   goes on;
-// - a rebuild whose copy then stops twice says that the built-in Engine runs, and why;
-// - turned off, the built-in Engine answers, and the copy stays, also when the setting cannot be saved. Turned on again,
-//   the copy runs with no request;
-// - a copy that stops early twice, one that does not build and one of another version: the built-in Engine runs, the
-//   person is told once, and the change in the copy is still there;
-// - after all its installs and builds the copy has no change but the test's own. Made the copy of an earlier version, in
-//   which three lines were others, it is brought to this one: the built-in Engine runs at once, then the new copy with her
-//   changes to a server file and to the page, and the earlier one is gone;
-// - a change that does not fit: nothing is in place, the person is told which file it is, and source mode is off;
-// - with source mode off, a start loads none of its code.
+// The cases: a damaged archive, a cancelled download, the question and its answers, a run from the copy, a rebuild, a
+// copy with another storage format, source mode off and on again, a copy that stops early, does not build or is of
+// another version, and an update of the app with changes that fit and with one that does not.
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";

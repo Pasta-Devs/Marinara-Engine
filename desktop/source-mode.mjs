@@ -845,14 +845,11 @@ export function createSourceMode(shell) {
     state() {
       const record = places && readRecord(places);
       return {
-        /** This app carries the list of its source files. */
         available: list !== null,
         on: settings.sourceMode,
-        /** The server that runs now is the copy's, and it can open the data. */
         running: running(),
         work: work?.kind ?? null,
         copy: places && record ? { ...record, folder: places.folder } : null,
-        /** Why the copy does not run, or what stopped the last run. */
         problem: why,
         /** Where the changes are that did not fit this version, while the copy has that folder. */
         ...(places && record && existsSync(join(places.folder, LEFT_OUT))

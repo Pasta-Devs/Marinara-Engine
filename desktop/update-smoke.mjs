@@ -1,34 +1,13 @@
 // @ts-check
-// Smoke test of the packaged app's updates (updates.mjs, README "Updates"), against a stand-in for the Engine's releases
-// on this computer. It never asks GitHub, and it installs nothing: the round trips are in install-smoke.mjs.
+// Smoke test of the packaged app's updates (updates.mjs, README "Updates"), against a stand-in for the Engine's
+// releases on this computer. It never asks GitHub, and it installs nothing: the round trips are in install-smoke.mjs.
 //
 // Usage: node update-smoke.mjs <packaged executable>
 //
 // Every start loads a stub through the inspector (smoke-app.mjs). It answers the dialogs and records what they say,
 // keeps the windows off the screen while the app takes them for visible, moves the app's clock, and records a page the
-// app opens in the browser. It checks:
-// - what an update may come from, which version counts as newer, and the update file rewritten after signing;
-// - the automatic check: one request at each start, with no cookie and no id, nothing on the screen when it fails (no
-//   release files, garbage, an error, a rate limit, a dropped connection), none a day later, none at a start with the
-//   switch off or when it is turned off before the server is ready, none when it is turned on while the app runs, and
-//   no second one when someone asked before the server was ready;
-// - "Check for updates now", which answers each of those in words;
-// - the notice of an AppImage that started without Chromium's sandbox, which offers the download page too: once on Linux,
-//   and never when the sandbox is on, for another kind of install or on another system. Only its starts have
-//   --no-sandbox;
-// - the notice: the tray entry names the version, one question for each version and only over a visible window, nothing
-//   downloaded before the click, and the download page for a copy that cannot replace itself;
-// - a download that fails or is cancelled: a wrong hash, an update file that names another file, another version or no
-//   hash, a redirect to another server, Cancel. The server keeps running, and nothing is left;
-// - the install, on a copy of the app that is made to look installed: refused while the data folder is being moved or
-//   when the server does not stop cleanly, and after a clean stop handed to the system's own way of changing the app
-//   (on Linux the new AppImage starts; macOS and Windows refuse the test's file, and the app comes back). The chat made
-//   before is there after each of them;
-// - data that an update would delete: an update is refused while the data is in the program's folder or in the folder
-//   for downloads, by what the running server said it opened, also when the .env changed between the app's reading of it
-//   and the server's and changed back since; no update either while the server has not said it. The same for a folder of
-//   the data or of the store that is a link into one of those folders. A start leaves data in the folder for downloads
-//   alone, and Move data folder does not put any there.
+// app opens in the browser. The install runs on a copy of the app that is made to look installed. On Linux the new
+// AppImage starts; macOS and Windows refuse the test's file, and the app comes back.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -389,7 +368,6 @@ async function until(check, what, milliseconds = 60_000) {
 
 const trayItem = (/** @type {string} */ id) =>
   `require(require("node:path").join(require("electron").app.getAppPath(), "main.mjs")).trayMenu.getMenuItemById("${id}")`;
-/** Clicks an entry of the tray menu. */
 const click = (/** @type {string} */ id) => act(`void ${trayItem(id)}.click()`);
 /** An entry's label, whether it can be clicked and whether it is checked, or null when it is not there. */
 const entry = (/** @type {string} */ id) =>

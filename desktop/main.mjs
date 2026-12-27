@@ -128,13 +128,9 @@ const flagValue = (name) => {
   const arg = process.argv[at];
   return arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : (process.argv[at + 1] ?? "");
 };
-/** --take-over-from=<folder>: the first run's copy without a dialog, or null. */
 const takeOverFrom = flagValue("--take-over-from");
-/** --move-data-to=<folder>: the data folder's move without a dialog, or null. */
 const moveDataTo = flagValue("--move-data-to");
-/** --remove-old-data=<yes or no>: the answer to the question after --move-data-to, or null, which leaves it open. */
 const removeOldData = flagValue("--remove-old-data");
-/** --source-mode=<on or off>: turns source mode on or off at this start, or null. */
 const sourceModeTo = flagValue("--source-mode");
 /** A start that shows no message: what it would say goes to stdout and the log only. */
 const quiet = hidden || moveDataTo !== null;
@@ -429,7 +425,6 @@ function loadConnection() {
 const STOP_MESSAGE = { type: "marinara:stop" };
 /** @type {BrowserWindow | null} */
 let window = null;
-/** The server address the window shows. */
 let windowOrigin = "";
 /** @type {import("node:child_process").ChildProcess | null} */
 let server = null;
@@ -472,7 +467,6 @@ let settlingMove = false;
 /** A move the person said yes to waits for the server to be ready. */
 let moveWaiting = false;
 const moving = () => settlingMove || moveWaiting || move !== null;
-/** The question about the old folder was asked in this run of the app. */
 let askedAboutOldFolder = false;
 /** @type {string | null} The folder this run of the app moved the data from. */
 let movedFrom = null;
@@ -594,7 +588,6 @@ function openOutside(/** @type {string} */ url) {
   if (/^https?:/u.test(url)) void shell.openExternal(url);
 }
 
-/** Runs an action now when the server is ready, or once it is (it is starting or restarting). */
 function whenServerReady(/** @type {() => void} */ action) {
   if (serverReady) action();
   else waitingForServer.add(action);
@@ -605,7 +598,6 @@ function openWindow() {
   whenServerReady(showWindow);
 }
 
-/** The tray's Open in browser: the server's address, the one the window loads, in the system browser. */
 function openInBrowser() {
   whenServerReady(() => openOutside(connection.origin));
 }
@@ -760,10 +752,7 @@ function updateTrayMenu() {
   tray?.setContextMenu(trayMenu);
 }
 
-/**
- * The tray menu's entries for updates: the new version once there is one, the check and its switch.
- * @returns {Electron.MenuItemConstructorOptions[]}
- */
+/** @returns {Electron.MenuItemConstructorOptions[]} */
 function updateItems() {
   const version = updating ?? newVersion;
   return [
@@ -816,7 +805,6 @@ function changeSetting(key, on) {
   return !error;
 }
 
-/** Saves the hardware acceleration switch and offers the restart it needs. */
 async function changeHardwareAcceleration(/** @type {boolean} */ on) {
   // Not saved, or back to what this run started with: there is nothing to restart for.
   if (!changeSetting("hardwareAcceleration", on) || on === hardwareAcceleration) return;
@@ -833,9 +821,8 @@ async function changeHardwareAcceleration(/** @type {boolean} */ on) {
 }
 
 /**
- * Starts the app again through the same graceful stop as Quit. The new copy starts once this process has exited, and this
- * process exits only after its server has (superviseServer), so the new copy finds the server's port and data folder
- * free.
+ * Starts the app again through the same graceful stop as Quit. The new copy starts once this process has exited, which
+ * it does only after its server has (superviseServer), so the server's port and data folder are free by then.
  */
 function restart() {
   const appImage = appImageFile();
@@ -1122,7 +1109,6 @@ export const turnOnSourceMode = async () => (await sourceMode()).turnOn();
 export const turnOffSourceMode = async () => (await sourceMode()).turnOff();
 /** Builds the copy again after a change in it, then runs the Engine from it. */
 export const rebuildSourceCopy = async () => (await sourceMode()).rebuild();
-/** Whether source mode is there, on and running, and how its copy is. */
 export const sourceModeState = async () => (await sourceMode()).state();
 
 /** Quit: closes the window and stops the server. The app exits once the server has (superviseServer). */
