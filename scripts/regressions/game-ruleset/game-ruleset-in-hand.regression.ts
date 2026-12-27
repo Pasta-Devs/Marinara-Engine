@@ -213,7 +213,7 @@ try {
     assert.deepEqual(said, { type: "drew", actorId: "ada", label: "Hunting bow", stowed: ["Hand axe", "Boar spear"] });
     assert.equal(
       rulesetCombatEventLine(said, rulesetCombatNames(ember, directedRulesetView(ember, state)!, t), t),
-      "Ada takes Hunting bow in hand, putting away Hand axe, Boar spear.",
+      "Ada draws Hunting bow and puts away Hand axe, Boar spear.",
     );
     const view = directedRulesetView(ember, state)!.combatants.find((one) => one.id === "ada")!.hands!;
     assert.deepEqual(view.holding, [{ item: 2, name: "Hunting bow", takes: 2 }]);
@@ -246,7 +246,7 @@ try {
   );
   assert.equal(
     rulesetRefusalText("ruleset_combat_interaction_spent", "x", t),
-    "Their free interaction with an object this turn is already spent.",
+    "This character already used their free object interaction this turn.",
   );
   refused(state, { type: "draw", unitId: "ada", item: 3 }, "ruleset_combat_not_carried");
   refused(state, { type: "draw", unitId: "foe", item: 0 }, "ruleset_combat_not-your-turn");
@@ -514,7 +514,7 @@ try {
       ]);
       assert.equal(
         rulesetCombatEventLine(said[0]!, rulesetCombatNames(ember, session.ruleset!, t), t),
-        "Ada takes Hunting bow in hand, putting away Hand axe, Boar spear.",
+        "Ada draws Hunting bow and puts away Hand axe, Boar spear.",
         "the answer's log says it",
       );
 

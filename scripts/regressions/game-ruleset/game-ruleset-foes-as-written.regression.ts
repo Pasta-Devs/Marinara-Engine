@@ -95,7 +95,7 @@ try {
   assert.equal(creatureOf(spears, "spear-1"), undefined, "no longer the bestiary's Bandit");
   assert.ok(
     spears.adjustments.includes(
-      "Spearman 1 was written with Spear, which the Bandit of the bestiary has none of, so it was built at CR 1/8 instead.",
+      "Spearman 1 was described with Spear, which the bestiary's Bandit doesn't have, so it was built at CR 1/8 instead.",
     ),
     said,
   );

@@ -48,7 +48,7 @@ async function readPage(page: Page, request: APIRequestContext, nerve: number, i
     await page.getByRole("button", { name: /^Page of the vigil litany/ }).click();
     await expect(
       page.getByText(
-        "needs a Ward check against 30 first unless Nerve is 3 or more, and a failed one uses it up for nothing",
+        "needs a Ward check against 30 first, unless Nerve is 3 or more. On a failure, it is used up with no effect",
         { exact: false },
       ),
     ).toBeVisible();

@@ -79,7 +79,7 @@ test("a bow asks how it is used, and a volley shoots two arrows", async ({ page,
     expect(loosed.request().postDataJSON().command.mode).toBe("volley");
     const fight = page.getByRole("region", { name: "Combat decisions" });
     await expect(fight.getByText(/^Juno attacks Cinder-moth with Hunting bow \(Volley\): /u)).toBeVisible();
-    await expect(fight.getByText("Hunting bow (Volley): 2 left to shoot.", { exact: true })).toBeVisible();
+    await expect(fight.getByText("Hunting bow (Volley): 2 remaining.", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("ruleset-modes-volley.png"), fullPage: true });
     await expect
       .poll(

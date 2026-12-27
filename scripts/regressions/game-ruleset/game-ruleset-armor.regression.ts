@@ -907,7 +907,7 @@ const ada = (state: RulesetEncounterState) => rulesetCombatant(state, "ada")!;
     hard.combat!.threat!.tiers[0]!.id,
   );
   assert.equal(invented.block.hardness, undefined);
-  assert.ok(invented.adjusted.some((line) => /has no hardness/.test(line)));
+  assert.ok(invented.adjusted.some((line) => /can't have hardness/.test(line)));
   // An area names nobody, so its spending forecast reads the first combatant any legal aim catches.
   const boarded = parsedOrThrow(
     variant(gravewatchText, (doc) => {
