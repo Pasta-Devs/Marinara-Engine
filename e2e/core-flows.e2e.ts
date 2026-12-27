@@ -6098,7 +6098,10 @@ test("character schedules export the live draft and import safely", async ({ pag
   }
 });
 
-test("agent connection warning borders follow the configured accent", async ({ page, request }, testInfo) => {
+test("agent connection warnings follow the accent and remember an explicit opt-out", async ({
+  page,
+  request,
+}, testInfo) => {
   const created = await request.post("/api/chats", {
     data: {
       name: "Agent connection warning",
@@ -6111,12 +6114,17 @@ test("agent connection warning borders follow the configured accent", async ({ p
   const chat = (await created.json()) as { id: string };
   const message =
     'Echo Chamber and Illustrator agents are using the default agent connection "Fixture model" (local-fixture). If this is a paid API model, agent calls may bill that provider.';
+  const failure = "Illustrator could not use the requested agent connection.";
+  let includeFailure = false;
   try {
     await page.route("**/api/generate", (route) =>
       route.fulfill({
         contentType: "text/event-stream",
         body: [
           { type: "agent_warning", data: { code: "default_agent_connection_active", message } },
+          ...(includeFailure
+            ? [{ type: "agent_warning", data: { code: "agent_connection_unavailable", message: failure } }]
+            : []),
           { type: "done", data: {} },
         ]
           .map((event) => `data: ${JSON.stringify(event)}\n\n`)
@@ -6126,8 +6134,11 @@ test("agent connection warning borders follow the configured accent", async ({ p
     await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
     await page.goto("/");
     await setAppAccentColor(page, "#14b8a6");
-    await page.locator("textarea.mari-chat-input-textarea").fill("Show the model warning");
-    await page.locator("button.mari-chat-send-btn").click();
+    const send = async () => {
+      await page.locator("textarea.mari-chat-input-textarea").fill("Show the model warning");
+      await page.locator("button.mari-chat-send-btn").click();
+    };
+    await send();
     const warning = page.locator('[data-sonner-toast][data-type="warning"]').filter({ hasText: message });
     await expect(warning).toBeVisible();
     await testInfo.attach(`agent-warning-initial-${testInfo.project.name}.png`, {
@@ -6152,6 +6163,39 @@ test("agent connection warning borders follow the configured accent", async ({ p
     }
     await warning.getByRole("button", { name: "Close toast", exact: true }).click();
     await expect(warning).toBeHidden();
+
+    // Closing once keeps the warning enabled. Only the explicit action changes the saved preference.
+    await page.reload();
+    await send();
+    const optOut = warning.getByRole("button", { name: "Do not show again" });
+    await expect(optOut).toBeVisible();
+    await optOut.click();
+    await expect(warning).toBeHidden();
+    await page.reload();
+    includeFailure = true;
+    await send();
+    const unavailable = page.locator("[data-sonner-toast]").filter({ hasText: failure });
+    await expect(unavailable).toBeVisible();
+    await expect(unavailable.getByRole("button", { name: "Do not show again" })).toHaveCount(0);
+    await expect(warning).toBeHidden();
+    await unavailable.getByRole("button", { name: "Close toast" }).click();
+
+    await clickTopbarPanel(page, "settings");
+    const search = page.getByRole("searchbox", { name: "Search all settings" });
+    await search.fill("paid agent");
+    await search.press("Enter");
+    const control = page.locator("#settings-control-paid-agent-connection-warning");
+    await expect(control).toHaveAttribute("data-settings-search-target", "true");
+    await expect(control.getByRole("switch")).not.toBeChecked();
+    await testInfo.attach(`agent-warning-settings-${testInfo.project.name}.png`, {
+      body: await page.screenshot({ animations: "disabled" }),
+      contentType: "image/png",
+    });
+    await control.getByText("Show paid agent connection warning").click();
+    await expect(control.getByRole("switch")).toBeChecked();
+    await page.getByRole("button", { name: "Close panel", exact: true }).click();
+    await send();
+    await expect(warning).toBeVisible();
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
   }

@@ -607,6 +607,16 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     kind: "Select",
   },
   {
+    id: "paid-agent-connection-warning",
+    sectionId: "notifications",
+    labelKey: "connections.defaults.paidWarning",
+    label: "Show paid agent connection warning",
+    description: "Warn when agents use your default agent connection. Your provider may charge for these calls.",
+    descriptionKey: "settings.notifications.paidAgentWarning.help",
+    aliases: ["paid account", "default agent connection", "billing", "tokens", "API charges", "popup"],
+    kind: "Toggle",
+  },
+  {
     id: "illustrator-reason-toasts",
     sectionId: "notifications",
     labelKey: "settings.notifications.illustratorReasonToasts.label",

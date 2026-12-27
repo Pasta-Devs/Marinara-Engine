@@ -737,11 +737,9 @@ function MainSettings() {
   );
 }
 
-/** The rest of the Agents job: the paid-model warning and a reset of every agent's own Model. */
+/** Reset every agent's own Model to the Agents job. */
 function AgentsSettings() {
   const { t } = useTranslation();
-  const showPaid = useUIStore((s) => s.showPaidAgentConnectionWarning);
-  const setShowPaid = useUIStore((s) => s.setShowPaidAgentConnectionWarning);
   const { data: agentConfigs } = useAgentConfigs();
   const updateAgent = useUpdateAgent();
   const [resetting, setResetting] = useState(false);
@@ -778,7 +776,6 @@ function AgentsSettings() {
   };
   return (
     <div className="flex flex-col gap-3 p-4">
-      <ToggleSetting label={t("connections.defaults.paidWarning")} checked={showPaid} onChange={setShowPaid} />
       <button
         type="button"
         onClick={() => void reset()}

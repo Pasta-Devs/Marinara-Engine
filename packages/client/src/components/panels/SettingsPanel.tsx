@@ -1963,6 +1963,8 @@ function GeneralSettings() {
   const enableStreaming = useUIStore((s) => s.enableStreaming);
   const notificationPosition = useUIStore((s) => s.notificationPosition);
   const setNotificationPosition = useUIStore((s) => s.setNotificationPosition);
+  const showPaidAgentConnectionWarning = useUIStore((s) => s.showPaidAgentConnectionWarning);
+  const setShowPaidAgentConnectionWarning = useUIStore((s) => s.setShowPaidAgentConnectionWarning);
   const showIllustratorReasonToasts = useUIStore((s) => s.showIllustratorReasonToasts);
   const setShowIllustratorReasonToasts = useUIStore((s) => s.setShowIllustratorReasonToasts);
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
@@ -2100,6 +2102,13 @@ function GeneralSettings() {
             className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)]"
           />
         </div>
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("paid-agent-connection-warning")}
+          label={localizeUi("connections.defaults.paidWarning")}
+          checked={showPaidAgentConnectionWarning}
+          onChange={setShowPaidAgentConnectionWarning}
+          help={localizeUi("settings.notifications.paidAgentWarning.help")}
+        />
         <ToggleSetting
           anchorId={getSettingsControlAnchorId("illustrator-reason-toasts")}
           label={localizeUi("settings.notifications.illustratorReasonToasts.label")}
