@@ -327,6 +327,7 @@ export const CHAT_PROFILE_FOLLOWER_SYNC_KEYS: readonly string[] = [
   "illustratorVideoUseAvatarReferences", // Illustrator: a Prompt only clip starts from the avatar
   "illustratorAutoBackgroundsEnabled", // Illustrator: make a background when the scene moves
   "illustratorWeatherBackgroundsEnabled", // Illustrator: weather versions of the background
+  "selfieDecisionCheck", // Selfies: Decision model check for a photo sent without the tag
   "illustratorDecisionLocationCheck", // Illustrator: Decision model checks for a new place
   "illustratorDecisionWeatherCheck", // Illustrator: Decision model checks for a weather change
   "illustratorTimeBackgroundsEnabled", // Illustrator: time of day versions of the background

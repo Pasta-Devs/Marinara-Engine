@@ -613,6 +613,7 @@ import {
 } from "./illustrator-background-generation.js";
 import { saveDecisionPicksIfNewest, showBackgroundIfUnchanged } from "./illustrator-background-reply-guard.js";
 import { askIllustratorDecisionChecks, illustratorDecisionChecks } from "./illustrator-decision-checks.js";
+import { recoverDecisionSelfieCommand } from "./selfie-decision-check.js";
 import {
   chatBackgroundPlainPicture,
   isChatBackgroundWeatherVersion,
@@ -11208,6 +11209,37 @@ export function createGenerationRunner(
             conversationCommandContent = parsed.commandContent;
             fullResponse = parsed.text;
             if (parsed.changed) contentReplaced = true;
+            const decisionSelfie =
+              chatMode === "conversation"
+                ? await recoverDecisionSelfieCommand({
+                    // Only what a speaker who may act this turn wrote, without its command tags.
+                    response:
+                      selfieRecoveryText === undefined
+                        ? parsed.text
+                        : parseCharacterCommands(selfieRecoveryText).cleanContent,
+                    latestUserMessage: input.userMessage,
+                    characterName: charInfo.find((character) => character.id === targetCharId)?.name ?? "Character",
+                    userName: personaName,
+                    chatMeta,
+                    existingCommands: parsedCommands,
+                    resolveBackend: () =>
+                      resolveDecisionBackend(
+                        {
+                          getLocalDefault: () => appSettings.get(DECISION_SETTINGS_KEYS.localDefault),
+                          getThinkingPreGeneration: async () => false,
+                          getDefaultConnection: () => connections.getDefaultForDecision(),
+                          getConnectionWithKey: (id) => connections.getWithKey(id),
+                          debugMode: requestDebug,
+                        },
+                        generationSignal,
+                      ),
+                  })
+                : null;
+            if (decisionSelfie) {
+              parsedCommands = [...parsedCommands, decisionSelfie];
+              if (parsedCommandCharacterIds) parsedCommandCharacterIds = [...parsedCommandCharacterIds, targetCharId];
+              logger.info("[generate] Decision model found a selfie for chat %s", input.chatId);
+            }
           }
           if (roleplayDmCommandsEnabled) {
             const parsed = await parseRoleplayDmReplyCommands(fullResponse, {

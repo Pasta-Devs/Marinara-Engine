@@ -1,6 +1,6 @@
 import type { CharacterCommand, SelfieCommand } from "../conversation/character-commands.js";
 
-const SELFIE_WORD_RE = /\b(?:selfie|photo|pic|picture|image)\b/i;
+const SELFIE_WORD_RE = /\b(?:selfie|photo|pic|picture|image|foto|bild)\b/i;
 const USER_SELFIE_REQUEST_RE =
   /\b(?:send|show|share|take|snap|give|attach|post|can\s+i\s+see|could\s+i\s+see|let\s+me\s+see|want|wanna)\b[\s\S]{0,120}\b(?:selfie|photo|pic|picture)\b|\b(?:selfie|photo|pic|picture)\b[\s\S]{0,80}\b(?:please|pls|send|show|share|take|snap)\b/i;
 const ASSISTANT_SELFIE_CLAIM_RE =
@@ -19,6 +19,16 @@ const HELD_BACK_PHOTO_RE =
 const FUTURE_RE = /\b(?:i['’]ll|will|gonna|going\s+to)\b/i;
 const NOW_RE = /\b(?:now|rn)\b/i;
 
+// German counterparts. A claim needs the character as the one sending, so "du schickst mir ein Foto" and the question
+// "schickst du mir ein Foto?" never count. "mir" between verb and photo is the figure of speech "mir ein Bild machen".
+const GERMAN_CLAIM_RE =
+  /\b(?:ich\s+(?:schicke?|sende|mache?|zeige?)|(?:schicke?|sende|mache?|zeige?)\s+ich)\b(?:(?!\bmir\b)[^.!?\n]){0,60}?\b(?:selfie|foto|photo|bild)\b|\bich\s+habe?\s+dir\b[^.!?\n]{0,60}?\b(?:selfie|foto|photo|bild)\b[^.!?\n]{0,60}?\b(?:geschickt|gesendet)\b|\bhier\s+(?:ist|hast\s+du|kommt)\s+(?:[^\s.!?]+\s+){0,3}?(?:selfie|foto|photo|bild)\b|\[[^\]]{0,80}\b(?:schickt|sendet|zeigt|macht)\b[^\]]{0,120}\b(?:selfie|foto|photo|bild)\b[^\]]*\]/i;
+// "guten Morgen" and "heute Morgen" are not "tomorrow".
+const GERMAN_HELD_BACK_RE =
+  /\b(?:später|(?<!\b(?:guten|heute|den|am)\s)morgen|nachher|heute\s+abend|bald|irgendwann|gestern|vielleicht|eventuell|falls|wenn|könnte|würde|soll\s+ich|willst\s+du|ich\s+werde|werde\s+ich|kein(?:e|en)?|nicht|nie)\b/i;
+const GERMAN_USER_REQUEST_RE =
+  /\b(?:schick(?:st|e)?|send(?:e|est)?|zeig(?:st|e)?|mach(?:st|e)?)\b[^.!?\n]{0,60}?\b(?:mir|mal)\b[^.!?\n]{0,60}?\b(?:selfie|foto|photo|bild)\b|\b(?:selfie|foto|bild)\b[^.!?\n]{0,40}?\b(?:bitte|schicken|zeigen|sehen)\b/i;
+
 /** Each bracketed action, then each sentence around them, that mentions a photo. */
 function photoMentions(response: string): string[] {
   const actions = response.match(/\[[^\]]*\]/g) ?? [];
@@ -31,15 +41,16 @@ function photoMentions(response: string): string[] {
 function sendsPhotoNow(part: string, userAskedForSelfie: boolean): boolean {
   const hereIs = HERE_IS_PHOTO_RE.exec(part);
   if (hereIs && !SENT_LATER_RE.test(hereIs[1] ?? "")) return true;
-  if (HELD_BACK_PHOTO_RE.test(part) || (FUTURE_RE.test(part) && !NOW_RE.test(part))) return false;
-  return userAskedForSelfie || ASSISTANT_SELFIE_CLAIM_RE.test(part);
+  if (HELD_BACK_PHOTO_RE.test(part) || GERMAN_HELD_BACK_RE.test(part)) return false;
+  if (FUTURE_RE.test(part) && !NOW_RE.test(part)) return false;
+  return userAskedForSelfie || ASSISTANT_SELFIE_CLAIM_RE.test(part) || GERMAN_CLAIM_RE.test(part);
 }
 
 /** The rest of the sentence or action after the photo word, when anything is left. */
 function inferSelfieContext(part: string): string | undefined {
   const context = part
     .replace(/^\[|\]$/g, "")
-    .replace(/^.*?\b(?:selfie|photo|pic|picture)\b[:\s-]*/i, "")
+    .replace(/^.*?\b(?:selfie|photo|pic|picture|foto|bild)\b[:\s-]*/i, "")
     .trim()
     .slice(0, 240);
   return /[\p{L}\p{N}]/u.test(context) ? context : undefined;
@@ -53,7 +64,8 @@ export function recoverImplicitSelfieCommand(args: {
 }): SelfieCommand | null {
   if (!args.imageGenerationEnabled) return null;
   if (args.existingCommands.some((command) => command.type === "selfie")) return null;
-  const userAskedForSelfie = USER_SELFIE_REQUEST_RE.test(args.latestUserMessage ?? "");
+  const asked = args.latestUserMessage ?? "";
+  const userAskedForSelfie = USER_SELFIE_REQUEST_RE.test(asked) || GERMAN_USER_REQUEST_RE.test(asked);
   const sent = photoMentions(args.response).find((part) => sendsPhotoNow(part, userAskedForSelfie));
   return sent === undefined ? null : { type: "selfie", context: inferSelfieContext(sent) };
 }

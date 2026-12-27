@@ -3,6 +3,8 @@ import {
   parseConversationReplyCommands,
   parseRoleplayDmReplyCommands,
 } from "../../packages/server/src/routes/generate/reply-commands.js";
+import { recoverDecisionSelfieCommand } from "../../packages/server/src/services/generation/selfie-decision-check.js";
+import type { DecisionBackend } from "../../packages/server/src/services/decision/decision-default.js";
 import { stripCopiedPassedOnLines } from "../../packages/server/src/services/conversation/character-commands.js";
 import { replaceBuiltInAgentDefinitions } from "../../packages/shared/dist/index.js";
 
@@ -219,6 +221,99 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   ] as const) {
     assert.deepEqual(commandsFor(text), [{ type: "selfie", context }], `a selfie for ${JSON.stringify(text)}`);
   }
+}
+
+// Implicit selfie in German: the same rules as in English. A photo sent now is recovered; a promised, conditional,
+// past or refused one is not, and neither is a figure of speech or the user's own photo.
+{
+  const commandsFor = (text: string, latestUserMessage?: string) =>
+    parseConversationReplyCommands(text, {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-2",
+      speakerAttribution: false,
+      latestUserMessage,
+    }).commands.map((command) => command.type);
+  for (const text of [
+    "ich schick dir ein photo von mir mit meiner Tasse und meinem tea-face 😏🍵",
+    "Ich schicke dir ein Foto vom Balkon.",
+    "da schick ich dir gleich ein Selfie",
+    "ich mach dir schnell ein Bild, warte",
+    "ich hab dir ein Foto geschickt 🫣",
+    "Hier ist ein Selfie von mir!",
+    "hier hast du das Foto",
+    "[schickt ein Foto von ihrem Frühstück]",
+  ]) {
+    assert.deepEqual(commandsFor(text), ["selfie"], `a selfie for ${JSON.stringify(text)}`);
+  }
+  for (const text of [
+    "vielleicht schick ich dir später ein Foto",
+    "morgen schick ich dir ein Selfie, versprochen",
+    "wenn du brav bist, schick ich dir ein Foto",
+    "soll ich dir ein Foto schicken?",
+    "ich schick dir kein Foto, vergiss es",
+    "ich werde dir ein Foto schicken",
+    "ich könnte dir ein Bild schicken",
+    "ich hab dir gestern ein Foto geschickt",
+    "ich mache mir gerade ein Bild von der Lage",
+    "du schickst mir nie ein Foto",
+    "schickst du mir ein Foto?",
+    "das Foto von deinem Hund ist süß",
+  ]) {
+    assert.deepEqual(commandsFor(text), [], `no selfie for ${JSON.stringify(text)}`);
+  }
+  // Asked in German: a reply that shows the photo without a claiming verb still sends one.
+  for (const asked of ["schickst du mir noch ein Foto von dir?", "zeig mal ein Selfie", "Foto bitte 🥺"]) {
+    assert.deepEqual(commandsFor("okay, das Selfie ist aber verschlafen 😂", asked), ["selfie"], asked);
+  }
+  assert.deepEqual(commandsFor("Guten Morgen! Hier ist ein Foto.", "Foto bitte"), ["selfie"], "a greeting");
+  assert.deepEqual(commandsFor("das Foto kommt später", "schick mir ein Foto"), [], "held back although asked");
+}
+
+// The optional Decision model check: per chat, asked only about a reply that mentions a photo and got no selfie yet.
+{
+  const asked: string[] = [];
+  const backend = (probability: number | null) =>
+    ({
+      maxStateTokens: 2000,
+      calibration: { defaultThreshold: 0.3, questionShape: "text" },
+      ask: async (state: unknown) => {
+        asked.push(JSON.stringify(state));
+        return probability === null ? null : new Map([["selfie", probability]]);
+      },
+    }) as unknown as DecisionBackend;
+  const options = {
+    response: "nicht lachen, hier ist mein Spiegelselfie 😳",
+    latestUserMessage: "zeig dich",
+    characterName: "Bob",
+    userName: "Cy",
+    chatMeta: { ...selfieMeta, selfieDecisionCheck: true },
+    existingCommands: [],
+    resolveBackend: async () => backend(0.8),
+  };
+  assert.deepEqual(await recoverDecisionSelfieCommand(options), { type: "selfie" });
+  assert.match(asked[0]!, /zeig dich.*Spiegelselfie/u, "the model reads the request and the reply");
+
+  for (const [why, change] of [
+    ["below the threshold", { resolveBackend: async () => backend(0.1) }],
+    ["no answer", { resolveBackend: async () => backend(null) }],
+    ["no Decision model", { resolveBackend: async () => null }],
+    ["a failing Decision model", { resolveBackend: async () => Promise.reject(new Error("down")) }],
+  ] as const) {
+    assert.equal(await recoverDecisionSelfieCommand({ ...options, ...change }), null, why);
+  }
+
+  asked.length = 0;
+  for (const [why, change] of [
+    ["the check is off", { chatMeta: selfieMeta }],
+    ["selfies are off", { chatMeta: { selfieDecisionCheck: true } }],
+    ["the reply has a selfie already", { existingCommands: [{ type: "selfie" as const }] }],
+    ["the reply mentions no photo", { response: "das war ein schönes Vorbild" }],
+  ] as const) {
+    assert.equal(await recoverDecisionSelfieCommand({ ...options, ...change }), null, why);
+  }
+  assert.equal(asked.length, 0, "none of these reach the model");
 }
 
 // Disabled commands are stripped from the text but leave no command content.

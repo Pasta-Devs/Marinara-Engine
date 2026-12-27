@@ -605,6 +605,8 @@ export interface ChatMetadata {
   illustratorWeatherBackgroundsEnabled?: boolean;
   /** Decision model reads every Roleplay reply for "the scene moves to a new place" (needs auto backgrounds). */
   illustratorDecisionLocationCheck?: boolean;
+  /** Conversation selfies: the Decision model also reads replies that mention a photo but carry no [selfie]. */
+  selfieDecisionCheck?: boolean;
   /** Decision model reads every Roleplay reply for "the weather changes" (needs weather versions). */
   illustratorDecisionWeatherCheck?: boolean;
   /** The weather the Decision model last picked, for chats without a World State weather. */

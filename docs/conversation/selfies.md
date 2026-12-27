@@ -122,6 +122,12 @@ With **Review image and video prompts** on, you review the selfie prompt togethe
 
 Pictures in other formats, such as WebP, are converted for the video service. One video message is one video request, plus one image request when it starts from a new selfie. Your **Prompt Model** writes the video prompt, and its instructions are in **Settings → Images & Video → Prompt Overrides**, under **Video prompt templates** (see [Prompt Overrides for Image and Video](../media/prompt-overrides.md)).
 
+## When a character mentions a photo but sends none
+
+Models sometimes write "here is a picture" and leave out the tag. Marinara recognizes common English and German announcements and takes the selfie anyway. Promised, conditional and refused photos send nothing.
+
+For other wordings and languages, turn on **Decision model check** in the chat's **Illustrator Settings**. The [Decision model](../connections/decision-models.md) then reads a reply that mentions a photo but carries no tag, and decides whether a selfie is sent. It is off by default and needs a Decision model.
+
 ## Reference: the selfie tag
 
 Characters ask for a selfie with a tag in their reply. You never type it. It looks like `[selfie]`, optionally with context:

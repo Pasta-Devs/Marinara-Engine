@@ -83,6 +83,7 @@ export function ConversationAgentsSection({
     callsSettingsMenuId,
     ltmPackage,
     setLtmEnabledForChat,
+    hasDecisionModel,
   } = agents;
   return (
     <Section
@@ -164,6 +165,18 @@ export function ConversationAgentsSection({
                     {renderIllustratorPromptConnectionSelect()}
                     {renderIllustratorImageStyleSelect()}
                     {renderIllustratorImagesPerGeneration()}
+                    <AgentSettingsToggle
+                      label={localizeUi("ui.chat.chatsettingsdrawer.selfieDecisionCheck")}
+                      description={localizeUi(
+                        hasDecisionModel
+                          ? "ui.chat.chatsettingsdrawer.selfieDecisionCheckHelp"
+                          : "ui.chat.chatsettingsdrawer.selfieDecisionCheckNoModel",
+                      )}
+                      enabled={metadata.selfieDecisionCheck === true}
+                      onToggle={() =>
+                        updateMeta.mutate({ id: chat.id, selfieDecisionCheck: metadata.selfieDecisionCheck !== true })
+                      }
+                    />
                     <p className="text-[0.55rem] text-[var(--muted-foreground)]">
                       {localizeUi("ui.chat.chatsettingsdrawer.usedForCharacterSelfiesWhenCommandsAreEnabledThe")}
                     </p>
