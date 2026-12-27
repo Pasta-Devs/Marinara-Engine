@@ -24,7 +24,7 @@ La configuration de Music DJ se fait à un seul endroit, partagé par toute l'ap
 
 ### Choisir une source de musique
 
-Dans l'éditeur de **Music DJ**, le champ **Music Player** propose trois boutons : **Spotify**, **YouTube** et **Custom**. Une ligne en dessous indique ce qui est actif, par exemple "Visible player: Spotify. Saved provider: Spotify." Ce choix vaut pour toute l'application ; il n'est pas enregistré chat par chat. Le dossier depuis lequel **Custom** joue peut être différent pour chaque chat ou personnage : voir [Utiliser un autre dossier pour un chat ou un personnage](#use-a-different-folder-for-a-chat-or-character).
+Dans l'éditeur de **Music DJ**, le champ **Music Player** propose trois boutons : **Spotify**, **YouTube** et **Custom**. Une ligne en dessous indique quel lecteur est actif, par exemple "Visible player: Spotify. Saved provider: Spotify." Ce choix vaut pour toute l'application ; il n'est pas enregistré chat par chat. Le dossier depuis lequel **Custom** joue peut être différent pour chaque chat ou personnage : voir [Utiliser un autre dossier pour un chat ou un personnage](#use-a-different-folder-for-a-chat-or-character).
 
 ## Configurer Spotify
 
@@ -71,7 +71,7 @@ Quand Music DJ tourne dans un chat Roleplay, sa carte propose une liste **Spotif
 - **Liked Songs** : puiser d'abord dans tes titres enregistrés.
 - **Playlist** : rester dans une seule playlist, choisie dans la liste **Playlist**.
 - **Artist** : chercher autour d'un artiste, saisi dans le champ **Artist**.
-- **Any Spotify** : laisser le DJ utiliser la recherche Spotify quand cela s'y prête.
+- **Any Spotify** : laisser le DJ utiliser la recherche Spotify quand une recherche convient à la scène.
 
 ## Configurer YouTube
 
@@ -122,7 +122,7 @@ Quand un chat lit la musique de Game Assets (il n'a pas son propre dossier sur c
 - **Use default** (utiliser le dossier par défaut) retire le dossier propre à ce chat. Le chat lit alors le dossier du personnage, ou le dossier par défaut.
 - **Unlink from** (dissocier de) suivi du nom du personnage retire le dossier du personnage de tous les chats.
 
-Le même choix **Apply to** apparaît quand tu ajoutes Music DJ à un chat. Les exports de chat, les profils de réglages et les fichiers **Export Profile** (exporter le profil) laissent de côté le dossier propre à un chat. Les exports d'agent laissent de côté le dossier par défaut et les dossiers de personnage. Chaque chemin pointe vers des fichiers de ce serveur : il n'a donc aucun sens sur un autre.
+Le même choix **Apply to** apparaît quand tu ajoutes Music DJ à un chat. Les exports de chat, les profils de réglages et les fichiers **Export Profile** (exporter le profil) laissent de côté le dossier propre à un chat. Les exports d'agent laissent de côté le dossier par défaut et les dossiers de personnage. Chaque chemin pointe vers des fichiers de ce serveur : le chemin ne fonctionnerait donc pas sur un autre serveur.
 
 ## Utiliser le lecteur de musique
 
@@ -191,7 +191,7 @@ Deux formats d'API sont pris en charge :
 
 N'active que ce que ton serveur implémente. Un point de terminaison de synthèse vocale compatible OpenAI ne signifie pas à lui seul que le serveur prend en charge la musique ou les effets sonores. Un service comme Infermatic doit proposer un de ces formats ou fournir un adaptateur. Pour la génération native ElevenLabs ou SunoAPI, utilise cette source sous **Musique et effets sonores**. Voir [la référence des comptes](../connections/providers-reference.md#music--sound-effects).
 
-La musique contextuelle générée est composée une seule fois par zone ou niveau de rencontre, puis réutilisée. Les effets sonores répétés utilisent le cache audio. Une erreur de génération laisse le cache disponible pour une nouvelle tentative.
+La musique contextuelle générée est composée une seule fois par zone ou niveau de rencontre, puis réutilisée. Les effets sonores répétés utilisent le cache audio. Après une erreur de génération, l'audio en cache reste disponible et tu peux réessayer.
 
 ## Dépannage
 
@@ -200,7 +200,7 @@ La musique contextuelle générée est composée une seule fois par zone ou nive
 - **La fenêtre de connexion Spotify échoue sur une autre machine** : utilise le champ de collage "Browser couldn't reach the callback?", ou définis `SPOTIFY_REDIRECT_URI` sur le serveur.
 - **La recherche YouTube échoue** : vérifie que **YouTube Data API v3** est activé pour ton projet et que la clé n'est pas restreinte par référent HTTP. Si tu atteins le quota quotidien, réessaie le lendemain ou utilise une autre clé.
 - **La musique Custom ne se lance pas depuis un dossier de l'appareil, ou un chemin de dossier saisi ne s'enregistre pas, en accès à distance** : les deux demandent un accès local au serveur. Voir [Accès à distance : connexion et liste d'autorisation d'IP](../REMOTE_ACCESS.md).
-- **Un chat lit le mauvais dossier** : vérifie **In use:** dans les réglages **Music DJ** du chat. **This chat** l'emporte sur le dossier du personnage : clique donc sur **Use default** pour revenir au dossier du personnage.
+- **Un chat lit le mauvais dossier** : vérifie **In use:** dans les réglages **Music DJ** du chat. Le dossier **This chat** l'emporte sur celui du personnage : clique donc sur **Use default** pour revenir au dossier du personnage.
 - **La commande de morceau d'un personnage ne fait rien en Conversation** : connecte Spotify ou enregistre une clé YouTube, et vérifie que les interrupteurs **Commands** et **Music** sont activés.
 
 ## Guides associés

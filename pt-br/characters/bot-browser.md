@@ -2,7 +2,7 @@
 
 O **Card Browser** (navegador de cards) encontra cards de personagem em sites públicos e os importa para a sua biblioteca de dentro do Marinara, então você não precisa baixar e fazer upload de arquivos à mão. Versões antigas o chamavam de **Bot Browser** ou **Browser**.
 
-O card de personagem é um arquivo que guarda o nome, a personalidade, a saudação e outros detalhes de um personagem. Nas configurações padrão, você não precisa de conta nem de chave de API para navegar e importar.
+O card de personagem é um arquivo que contém o nome, a personalidade, a saudação e outros detalhes de um personagem. Nas configurações padrão, você não precisa de conta nem de chave de API para navegar e importar.
 
 ## Abra o Card Browser
 
@@ -60,7 +60,7 @@ Alguns cards não podem ser baixados, por exemplo quando o criador não permite.
 
 Digite em **Search characters**. Não precisa apertar <kbd>Enter</kbd>. Marinara busca um instante depois que você para de digitar, e de novo quando você limpa a caixa ou muda um filtro. Cada fonte tem o próprio menu suspenso de ordenação. Clique no botão **Refresh** (atualizar), com a seta circular, para rodar a busca de novo.
 
-Abaixo dos resultados ficam **Previous** (anterior) e **Next** (próxima), com uma etiqueta como **Page 2**. Quando a fonte não consegue informar um total, aparece só a página atual. **PlotLight** nunca informa um total, então o cabeçalho mostra **Browsing PlotLight**. Uma página do PlotLight pode ter poucos cards, ou nenhum, e ainda ter mais páginas. **Next** continua ativado, para você poder seguir em frente.
+Abaixo dos resultados ficam **Previous** (anterior) e **Next** (próxima), com uma etiqueta como **Page 2**. Quando a fonte não consegue informar um total, aparece só a página atual. **PlotLight** nunca informa um total, então o cabeçalho mostra **Browsing PlotLight**. Uma página do PlotLight pode mostrar só alguns cards, ou nenhum, e ainda ter mais páginas depois dela. **Next** continua ativado, para você poder continuar navegando.
 
 ## Filtre por tags
 
@@ -73,9 +73,9 @@ Na maioria das fontes, a lista é montada a partir dos personagens das suas busc
 
 ## Mais filtros
 
-A maioria das fontes acrescenta um botão **Filters** (filtros), com um selo que conta os filtros ativos. Ele não aparece em **DataCat** nem em **PlotLight**. O painel pode ter:
+A maioria das fontes acrescenta um botão **Filters** (filtros), com um selo que conta os filtros ativos. Ele não aparece em **DataCat** nem em **PlotLight**. O painel pode conter:
 
-- Caixas de seleção de conteúdo, como **Lorebook** ou **Alt Greetings**, que mantêm só os personagens com esse recurso. O lorebook é um conjunto de informações de fundo que o personagem carrega.
+- Caixas de seleção de conteúdo, como **Lorebook** ou **Alt Greetings**, que mantêm só os personagens com esse recurso. O lorebook é um conjunto de informações de fundo que vem com o personagem.
 - **Sort Direction** (direção da ordenação), **Descending** ou **Ascending**, em **ChubAI** e **Pygmalion**.
 - As caixas **Min Tokens** e **Max Output Tokens**, que limitam os resultados por tamanho. Deixe-as em branco para usar o padrão da fonte.
 - Um botão liga/desliga **Show Low Quality** em **JannyAI**. Ele vem desativado, o que esconde os cards que JannyAI marcou como de baixa qualidade.
@@ -142,7 +142,7 @@ A janela tem uma seção de ajuda que repete esses passos e um link **Website** 
 
 Marinara verifica o token com Pygmalion primeiro. Se Pygmalion recusar o token, nada é salvo e uma mensagem explica o motivo. Se Pygmalion deixar de aceitá-lo mais tarde, Marinara tira você da conta e pede um novo login.
 
-O login fica guardado apenas na memória do servidor. Ele nunca é salvo em arquivo, então reiniciar o servidor do Marinara tira você da conta. Para sair por conta própria, abra a janela de novo e clique em **Log Out**. Para sair por completo, saia também da conta em pygmalion.chat.
+O login é mantido apenas na memória do servidor. Ele nunca é salvo em arquivo, então reiniciar o servidor do Marinara tira você da conta. Para sair por conta própria, abra a janela de novo e clique em **Log Out**. Para sair por completo, saia também da conta em pygmalion.chat.
 
 ## Guias relacionados
 

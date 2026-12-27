@@ -28,13 +28,13 @@ Der Abgleich über Schlüsselwörter funktioniert mit jedem Modell und braucht k
 12. Gib in **Primary Keys** (Hauptschlüsselwörter) `Eldoria` ein und drück <kbd>Enter</kbd>.
 13. Schreib in **Content** (Inhalt) den Text für die KI.
 
-Kurz nachdem du aufhörst zu tippen, speichert sich der Eintrag von selbst, und du siehst **Saved automatically**. Ab jetzt kommt der Eintrag in den Prompt, sobald sein Schlüsselwort passt. Schlüsselwörter, Position und Timing erklärt [Lorebook-Einträge: Schlüsselwörter, Position und Timing](entries.md).
+Kurz nachdem du aufhörst zu tippen, speichert sich der Eintrag automatisch, und du siehst **Saved automatically**. Ab jetzt kommt der Eintrag in den Prompt, sobald sein Schlüsselwort passt. Schlüsselwörter, Position und Timing erklärt [Lorebook-Einträge: Schlüsselwörter, Position und Timing](entries.md).
 
 Wenn es nicht funktioniert hat: Prüf, ob das Lorebook im Chat aktiv ist (siehe unten), ob sein Schalter **Enabled** (Aktiviert) an ist und ob das Schlüsselwort in den letzten Nachrichten vorkommt. Marinara durchsucht nur so viele Nachrichten, wie die Einstellung **Scan Depth** angibt.
 
 ## Ein Lorebook in einem Chat aktiv machen
 
-Ein Lorebook speist die KI nur, wenn es im geöffneten Chat aktiv ist. Dafür gibt es drei Wege.
+Die KI bekommt die Einträge eines Lorebooks nur, wenn das Lorebook im geöffneten Chat aktiv ist. Dafür gibt es drei Wege.
 
 | Weg | Wo du ihn einstellst | Aktiv in |
 | --- | --- | --- |
@@ -121,7 +121,7 @@ Ein Lorebook-Set ist eine benannte Gruppe von Lorebooks, die du zusammen nutzt, 
 
 1. Klick im Panel **Lorebooks** auf **New set** (neues Set). Das neue Set öffnet sich unter **Lorebook Sets** (Lorebook-Sets).
 2. Gib im Feld **Set name** (Name des Sets) einen Namen ein.
-3. Klick auf **Choose lorebooks** (Lorebooks auswählen) und hak die Lorebooks für das Set an. Jede Änderung speichert sich von selbst.
+3. Klick auf **Choose lorebooks** (Lorebooks auswählen) und hak die Lorebooks für das Set an. Jede Änderung wird automatisch gespeichert.
 
 Um ein Set später zu bearbeiten, klick unter **Lorebook Sets** darauf. Seine Schaltfläche **Delete set** (Set löschen) entfernt das Set, und seine Lorebooks bleiben in deiner Bibliothek. Ein Lorebook, das du löschst, verschwindet aus jedem Set.
 

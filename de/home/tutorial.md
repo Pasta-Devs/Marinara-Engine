@@ -14,17 +14,17 @@ Die Tour beginnt dann wieder beim ersten Schritt. Auf dem Handy tippst du links 
 Jede Karte hat eine Schaltfläche zum Überspringen. Auf der ersten Karte heißt sie **Skip Tutorial** (Tutorial überspringen), auf den späteren Karten **Skip** (Überspringen). Klick darauf oder drück <kbd>Esc</kbd>, um die Tour sofort zu beenden.
 
 - **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> und **Get Started** (Los geht’s) markieren die Tour alle als erledigt, sodass sie nicht mehr von allein startet. Außerdem können sie die Errungenschaft **Diligent Student** freischalten.
-- Nur **Get Started** speichert die Anleitungssprache, die du auf der letzten Karte gewählt hast (die Sprache der Anleitungen in der App). **Skip** lässt sie, wie sie war. Ändern kannst du sie später unter **Settings → General** (Einstellungen → Allgemein).
+- Nur **Get Started** speichert die Anleitungssprache, die du auf der letzten Karte gewählt hast (die Sprache der Anleitungen in der App). **Skip** ändert die Anleitungssprache nicht. Ändern kannst du sie später unter **Settings → General** (Einstellungen → Allgemein).
 
 ## So funktioniert die Tour
 
-Die Tour zeigt immer nur eine Karte auf einmal. Jede Karte hat einen Titel, eine kurze Erklärung und Fortschrittspunkte. Ein Ring hebt die Schaltfläche hervor, um die es auf der Karte geht. Der Ring pulsiert auf dem Computer und bleibt auf einem Touchscreen ruhig.
+Die Tour zeigt immer nur eine Karte auf einmal. Jede Karte hat einen Titel, eine kurze Erklärung und Fortschrittspunkte. Ein Ring hebt die Schaltfläche hervor, die die Karte beschreibt. Der Ring pulsiert auf dem Computer und bleibt auf einem Touchscreen ruhig.
 
 Manche Schritte öffnen außerdem gleich das passende Panel oder den passenden Tab für dich. Der Schritt **Connections** (Verbindungen) öffnet zum Beispiel das Panel **Connections**.
 
 Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen, oder auf **Back** (Zurück), um zur vorherigen zurückzukehren. Die erste Karte hat keine Schaltfläche **Back**. Im letzten Schritt heißt **Next** stattdessen **Get Started**.
 
-Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Bei **Chats** und den Panels liegt der Ring um die Schaltfläche **More** (Mehr, drei Striche) in der oberen Leiste, weil sie dort über deren Menü geöffnet werden. Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
+Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Bei **Chats** und den Panels liegt der Ring um die Schaltfläche **More** (Mehr, drei Striche) in der oberen Leiste, weil du sie auf dem Handy über das Menü dieser Schaltfläche öffnest. Die Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
 
 <a id="play-the-introduction-to-ai-roleplay"></a>
 
@@ -69,7 +69,7 @@ Steht auf der Karte **This step is on another screen.** (Dieser Schritt ist auf 
 | 4 | **Roleplay Mode** | Der Roleplay-Tab mit der Beschriftung **RP**. |
 | 5 | **Game Mode** | Der Game-Tab mit der Beschriftung **GM**. |
 | 6 | **Floating Windows** | Die Schaltfläche **Float Chats** (Chats schweben lassen) in der Kopfzeile von **Chats**, auf dem Computer. **Chats** und die Panels der nächsten Schritte können sich in eigenen Fenstern öffnen, die du verschieben, in der Größe ändern, an einem Bildschirmrand andocken oder zurück in die Seitenleiste bringen kannst. Auf dem Handy sagt die Karte, dass das auf dem Computer funktioniert. |
-| 7 | **Characters** | Die Panel-Schaltfläche **Characters** (Charaktere). Dort liegen deine Charaktere. |
+| 7 | **Characters** | Die Panel-Schaltfläche **Characters** (Charaktere). Dort sind deine Charaktere. |
 | 8 | **Personas** | Die Panel-Schaltfläche **Personas**. Dort legst du fest, wer du im Chat bist. |
 | 9 | **Lorebooks** | Die Panel-Schaltfläche **Lorebooks**. Lorebooks enthalten zusätzliche Details zur Welt und zu den Charakteren. |
 | 10 | **Presets** | Die Panel-Schaltfläche **Presets**. Presets steuern, wie der Prompt aufgebaut wird. |

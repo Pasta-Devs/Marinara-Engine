@@ -1,6 +1,6 @@
 # Game Mode: combate
 
-O combate no Game Mode tem três tipos: batalhas **Turn-Based** (por turnos), com menus, batalhas **Tactical** (táticas), em grade, e batalhas **Narrated** (narradas), contadas na história, sem tela de batalha. Em uma batalha Turn-Based ou Tactical, o Game Master (GM, a IA que conduz o jogo) monta a luta e narra o resultado, mas Marinara resolve cada ação com uma matemática de dados fixa, então a IA nunca decide quem acerta.
+O combate no Game Mode tem três tipos: batalhas **Turn-Based** (por turnos), com menus, batalhas **Tactical** (táticas), em grade, e batalhas **Narrated** (narradas), que o Game Master narra na história, sem tela de batalha. Em uma batalha Turn-Based ou Tactical, o Game Master (GM, a IA que conduz o jogo) monta a luta e narra o resultado, mas Marinara resolve cada ação com uma matemática de dados fixa, então a IA nunca decide quem acerta.
 
 <a id="which-combat-is-this"></a>
 
@@ -14,7 +14,7 @@ Marinara tem três tipos de combate, cada um com seu próprio guia:
 | Uma partida de Game Mode com as regras do próprio Marinara (MRPG ou Legacy) | A matemática de dados do Marinara | Esta página |
 | Uma partida de Game Mode com um conjunto de regras que resolve as próprias lutas, como 5e (SRD 5.1) | As regras do conjunto | [Lutas com um conjunto de regras](fighting-on-a-ruleset.md) |
 
-Um conjunto de regras que só empresta a ficha dele às batalhas mantém o combate desta página. Veja [O que acontece nas batalhas](rulesets.md#what-happens-in-battles).
+Um conjunto de regras que usa a própria ficha nas batalhas do Marinara mantém o combate desta página. Veja [O que acontece nas batalhas](rulesets.md#what-happens-in-battles).
 
 ## Escolher um sistema de batalha
 
@@ -49,13 +49,13 @@ No seu turno, escolha uma ação:
 
 Depois da escolha, a rodada acontece. Os resultados aparecem como números de dano flutuantes, mudanças nas barras de vida e linhas em **Combat Log** (registro de combate). Uma faixa **Victory!** aparece quando você vence, e uma faixa **Defeat...** se a sua equipe cair.
 
-Em uma partida com um conjunto de regras, **Items** faz o que o conjunto de regras diz para os itens do próprio conjunto: quanto eles curam ou ferem e quais condições acrescentam. Um item com cargas é oferecido enquanto restar um uso. Um item que pede um teste antes tem esse teste rolado, e, se o teste falhar, o item é gasto à toa. Um item ao qual o conjunto de regras não dá uso não é oferecido. Os outros itens fazem o que o GM avaliou quando a luta começou, a menos que o conjunto de regras desative os itens próprios do Game Mode.
+Em uma partida com um conjunto de regras, **Items** faz o que o conjunto de regras diz para os itens do próprio conjunto: quanto eles curam ou ferem e quais condições acrescentam. Você pode usar um item com cargas enquanto ele tiver usos. Se um item exigir um teste, Marinara rola o teste primeiro e, se o teste falhar, o item é gasto sem efeito. Itens para os quais o conjunto de regras não dá uso não são oferecidos. Os outros itens fazem o que o GM avaliou quando a luta começou, a menos que o conjunto de regras desative os itens próprios do Game Mode.
 
 ## Narração de batalha
 
-Em uma batalha Turn-Based, **Registro de combate** descreve cada golpe em uma frase curta, como "Os chifres de Xerneas brilham em prata antes de uma rajada de energia atingir o flanco de Houndoom". O dano, a cura e o acerto ou erro sempre vêm do jogo e aparecem em negrito após a frase. O modelo só descreve como o golpe parece.
+Em uma batalha Turn-Based, **Registro de combate** descreve cada ataque como uma frase curta em prosa, como "Os chifres de Xerneas brilham em prata antes de uma rajada de energia atingir o flanco de Houndoom". O dano, a cura e o acerto ou erro sempre vêm do jogo e aparecem em negrito após a frase. O modelo só descreve como o ataque se parece.
 
-A linha simples aparece primeiro e é substituída pela descrição logo depois. Marinara pede a rodada inteira em uma solicitação, não uma por golpe. As frases vêm da primeira fonte disponível:
+A linha simples aparece primeiro e é substituída pela descrição logo depois. Marinara pede a rodada inteira em uma solicitação, não uma por ataque. As frases vêm da primeira fonte disponível:
 
 1. O modelo integrado, que roda de graça no seu computador. Veja [Configuração do modelo integrado](../connections/local-model.md).
 2. O modelo do jogo definido em **Conexão dos efeitos de cena**.
@@ -63,12 +63,12 @@ A linha simples aparece primeiro e é substituída pela descrição logo depois.
 
 O modelo que executa o GM nunca é usado na narração de batalha.
 
-Para mudar a quantidade de descrição, abra **Configurações do chat**, expanda **Estilo de combate** e escolha uma opção de **Narração de combate**:
+Para mudar quantos ataques são narrados, abra **Configurações do chat**, expanda **Estilo de combate** e escolha uma opção de **Narração de combate**:
 
 | Opção | O que faz |
 | --- | --- |
-| **Cada golpe** | Descreve cada golpe em texto. É o padrão. |
-| **Momentos-chave: críticos, nocautes, reações** | Só pede ao modelo acertos críticos, nocautes, reações elementais e golpes superefetivos. Os demais usam as frases da Marinara. |
+| **Cada golpe** | Narra cada ataque em prosa. É o padrão. |
+| **Momentos-chave: críticos, nocautes, reações** | Só pede ao modelo acertos críticos, nocautes, reações elementais e ataques superefetivos. Os demais usam as frases da Marinara. |
 | **Desativado: registro de combate simples** | Mostra o registro de batalha simples. |
 
 Batalhas Tactical não usam narração de batalha.
@@ -91,32 +91,32 @@ Quem age e quando depende de **Turn order** (ordem dos turnos). Veja [Ordem dos 
 
 ## Batalhas Narrated
 
-Escolha **Narrated** (narrado) para passar por uma luta escrevendo, em vez de jogá-la em uma tela de batalha. O GM começa e termina a luta na história. Você continua escrevendo na mesma caixa de texto: diga o que o seu personagem faz, e o GM conta o que acontece e decide o resultado. Se a sua partida tem música, a música de batalha toca enquanto a luta dura.
+Escolha **Narrated** (narrado) para passar por uma luta escrevendo, em vez de jogá-la em uma tela de batalha. O GM começa e termina a luta na história. Você continua escrevendo na mesma caixa de texto: diga o que o seu personagem faz, e o GM narra o que acontece e decide o resultado. Se a sua partida tem música, a música de batalha toca durante a luta.
 
 - **Em uma partida nova**, escolha **Narrated** em **Combat Preference**, na etapa **World** do assistente.
-- **Em uma partida que você já joga**, abra **Chat Settings**, expanda **Combat Style** e defina **Battle system** como **Narrated: no battle screen, told in the story** (sem tela de batalha, contada na história). A mudança vale a partir da próxima batalha.
+- **Em uma partida que você já joga**, abra **Chat Settings**, expanda **Combat Style** e defina **Battle system** como **Narrated: no battle screen, the Game Master narrates fights** (sem tela de batalha, o Game Master narra as lutas). A mudança vale a partir da próxima batalha.
 
 Uma batalha Narrated deixa de fora tudo o que pertence à tela de batalha:
 
 - **Números.** Não há barras de vida, menu de ações, tabuleiro nem registro de combate, e Marinara não rola nenhum dado para a luta.
 - **Battle narration** (narração da batalha) e **Turn order** (ordem dos turnos). As duas configurações ficam ocultas enquanto Narrated está escolhido.
 - **Recompensas.** Marinara não solta loot nem concede experiência, então personagens com classes MRPG não sobem de nível com essas lutas. O GM ainda pode dar itens na história.
-- **As lutas próprias de um conjunto de regras.** Um conjunto de regras que resolve as próprias lutas as deixa com o GM. As fichas e os testes dele funcionam como antes.
+- **As lutas próprias de um conjunto de regras.** Se o conjunto de regras resolve as próprias lutas, é o GM que decide essas lutas. As fichas e os testes dele funcionam como antes.
 
-Se a música de batalha continuar tocando depois de uma luta, o GM ainda não a terminou. Escreva o que a termina, por exemplo: "O último bandido foge, e nós recuperamos o fôlego".
+Se a música de batalha continuar tocando depois de uma luta, o GM ainda não terminou a luta. Escreva o que termina a luta, por exemplo: "O último bandido foge, e nós recuperamos o fôlego".
 
 <a id="battles-in-an-mrpg-game"></a>
 
 ## Batalhas numa partida MRPG
 
-Numa partida com classes MRPG, cada integrante da equipe luta com a classe ativa: os status e as habilidades dela e o equipamento na ficha do personagem (veja [Classes MRPG](mrpg-classes.md)). Os oponentes lutam por categoria: capanga, padrão, elite ou chefe. Um painel ao lado da luta mostra quem age em seguida, a classe, o nível, a fileira e os recursos de cada combatente e, no fim, o que a equipe ganhou.
+Numa partida com classes MRPG, cada integrante da equipe luta com a classe ativa: os status e as habilidades dela e o equipamento na ficha do personagem (veja [Classes MRPG](mrpg-classes.md)). Cada oponente tem uma categoria: capanga, padrão, elite ou chefe. Um painel ao lado da luta mostra quem age em seguida, a classe, o nível, a fileira e os recursos de cada combatente e, no fim, o que a equipe ganhou.
 
 ### Turnos, habilidades e recursos
 
-- **Ordem dos turnos.** Não há rolagens de iniciativa. Os combatentes agem numa linha do tempo, e cada ação empurra o próximo turno de um combatente para trás; quanto maior a Velocidade, menor esse recuo, então combatentes rápidos agem com mais frequência.
-- **Habilidades.** **Skills** lista as habilidades da classe ativa e aquelas levadas de outras classes, cada uma com o custo e uma estimativa do que faria. Habilidades mágicas custam **MP**, que não volta durante a luta. As demais custam **Stamina**, que recupera um pouco a cada turno.
-- **Defender.** Aumenta a Defesa pela metade até o próximo turno do combatente e recupera mais Stamina.
-- **Munição e elementos.** Um Marksman carrega um tipo de munição, e um Channeler canaliza um elemento, pelo painel ao lado da luta. Trocar qualquer um dos dois é grátis. Se você não mexer nisso, a IA escolhe a melhor opção para o alvo.
+- **Ordem dos turnos.** Não há rolagens de iniciativa. Os combatentes agem numa linha do tempo, e cada ação atrasa o próximo turno de um combatente. Quanto maior a Velocidade do combatente, menor o atraso, então combatentes rápidos agem com mais frequência.
+- **Habilidades.** **Skills** lista as habilidades da classe ativa e quaisquer habilidades levadas de outras classes, cada uma com o custo e uma estimativa do que faria. Habilidades mágicas custam **MP**, que não se regenera durante a luta. As outras habilidades custam **Stamina**, que se regenera um pouco a cada turno.
+- **Defender.** Aumenta a Defesa pela metade até o próximo turno do combatente e restaura mais Stamina.
+- **Munição e elementos.** Um Marksman carrega um tipo de munição, e um Channeler canaliza um elemento, pelo painel ao lado da luta. Trocar a munição ou o elemento é grátis. Se você não escolher, a IA escolhe a melhor opção para o alvo.
 
 <a id="hitting-and-damage"></a>
 
@@ -124,40 +124,40 @@ Numa partida com classes MRPG, cada integrante da equipe luta com a classe ativa
 
 - **Chance de acertar** aumenta com a Habilidade e a Sorte do atacante e diminui com a Velocidade e a Sorte do alvo. Nunca cai abaixo de 25%.
 - **Acertos críticos** vêm da Habilidade do atacante contra a Sorte do alvo e causam o dobro do dano.
-- **Dano.** Um ataque com arma causa a Força mais o poder do ataque, menos a Defesa do alvo. Uma magia ou um golpe com cajado, varinha ou foco usa Magia contra Resistência. O poder aumenta um pouco com o nível, como aconteceria com equipamento melhor.
-- **Tipos de dano.** Todo acerto tem um tipo: corte, perfuração ou impacto para armas; um elemento (fogo, gelo, raio, vento, madeira, terra, água ou metal); luz, escuridão, veneno ou magia pura (com a qual um Channeler ataca depois de parar de canalizar). Um inimigo pode ser fraco contra um tipo (recebe metade a mais), resistente a ele (recebe metade), imune a ele ou capaz de absorvê-lo. Uma fraqueza ou resistência aparece no inimigo depois que um acerto a revela, e a equipe se lembra dela para todos os inimigos daquele tipo. As fraquezas elementais dos inimigos seguem o ciclo das cinco fases, no qual cada elemento supera o seguinte: madeira separa terra, terra represa água, água apaga fogo, fogo derrete metal e metal corta madeira.
+- **Dano.** Um ataque com arma causa dano igual à Força mais o poder do ataque, menos a Defesa do alvo. Uma magia ou um golpe com cajado, varinha ou foco usa Magia contra Resistência em vez de Força contra Defesa. O poder aumenta um pouco com o nível, como aconteceria com equipamento melhor.
+- **Tipos de dano.** Todo acerto tem um tipo: corte, perfuração ou impacto para armas; um elemento (fogo, gelo, raio, vento, madeira, terra, água ou metal); luz, escuridão, veneno ou magia pura (o dano que um Channeler causa depois de parar de canalizar). Um inimigo pode ser fraco contra um tipo (50% a mais de dano), resistente a ele (metade do dano), imune a ele ou capaz de absorvê-lo. Depois que um acerto revela uma fraqueza ou resistência, o jogo a mostra no inimigo, e a equipe se lembra dela para todos os inimigos daquele tipo. As fraquezas elementais dos inimigos seguem o ciclo das cinco fases, no qual cada elemento supera o seguinte: madeira fende terra, terra represa água, água apaga fogo, fogo derrete metal e metal corta madeira.
 
 <a id="rows"></a>
 
 ### Fileiras
 
-Uma batalha Turn-Based tem uma fileira da frente e uma de trás em cada lado. Um golpe corpo a corpo contra a fileira de trás causa metade do dano, nos dois sentidos, enquanto ataques à distância e magias causam dano integral em qualquer fileira. Quando ninguém ocupa a fileira da frente de um lado, a fileira de trás passa a ser a da frente. Cada classe tem uma fileira padrão, e você pode mudar a de um personagem na aba **Status** da ficha dele. As batalhas Tactical não têm fileiras: as posições no tabuleiro decidem quem alcança quem.
+Uma batalha Turn-Based tem uma fileira da frente e uma de trás em cada lado. Um golpe corpo a corpo causa metade do dano quando o atacante ou o alvo está na fileira de trás, enquanto ataques à distância e magias causam dano integral em qualquer fileira. Quando não resta ninguém na fileira da frente de um lado, a fileira de trás desse lado passa a ser a fileira da frente dele. Cada classe tem uma fileira padrão, e você pode mudar a de um personagem na aba **Status** da ficha dele. As batalhas Tactical não têm fileiras: as posições no tabuleiro decidem quem alcança quem.
 
 ### Provocações, rendição e doma
 
-- **Provoke.** A habilidade Provoke de um Sentinel faz todos os inimigos atacarem o Sentinel por 2 turnos. Num tabuleiro, um inimigo que não consegue alcançá-lo se aproxima o máximo possível e se prepara no lugar de atacar.
-- **Rendição.** Um inimigo inteligente que está perdendo pode se render ou fugir. Quando restam apenas inimigos que se renderam, a luta oferece **Spare them** (poupá-los) ou **Finish them** (dar cabo deles). De qualquer forma, a equipe recebe o loot e a experiência deles. Um inimigo que carrega um tesouro e foge escapa com o prêmio.
-- **Doma.** Um Tracker pode domar uma fera selvagem com menos de 30% de HP. Ela sai da luta e se torna uma companheira, mantida mesmo que a equipe perca a luta depois.
+- **Provoke.** A habilidade Provoke de um Sentinel faz todos os inimigos atacarem o Sentinel por 2 turnos. Num tabuleiro, um inimigo que não consegue alcançá-lo se aproxima o máximo possível e se prepara.
+- **Rendição.** Um inimigo inteligente que está perdendo pode se render ou fugir. Quando restam apenas inimigos que se renderam, a luta oferece **Spare them** (poupá-los) ou **Finish them** (dar cabo deles). Com qualquer uma das escolhas, a equipe recebe o loot e a experiência dos inimigos. Um inimigo carregando um tesouro que foge leva o tesouro consigo.
+- **Doma.** Um Tracker pode domar uma fera selvagem com menos de 30% de HP. A fera domada sai da luta e se torna uma companheira. Você fica com a companheira mesmo que depois perca a luta.
 
 ### Depois da luta
 
-Uma luta vencida concede experiência a todos que lutaram (veja [Níveis e experiência](mrpg-classes.md#levels-and-experience)). A tela de vitória lista o loot e a experiência que a luta rendeu, e o painel final mostra cada nível ganho em uma linha própria, indicando quanto o HP e o MP máximos aumentaram, quais outros status aumentaram e quais promoções estão disponíveis agora. Uma luta perdida ou da qual a equipe fugiu não concede nada. Com **Permadeath** (morte permanente) ativada, um integrante da equipe que estiver caído quando a luta terminar desaparece para sempre.
+Quando você vence uma luta, todos que lutaram ganham experiência (veja [Níveis e experiência](mrpg-classes.md#levels-and-experience)). A tela de vitória lista o loot e a experiência que você obteve na luta, e o painel final mostra cada nível ganho em uma linha própria, indicando quanto o HP e o MP máximos aumentaram, quais outros status aumentaram e quais promoções estão disponíveis agora. Se você perder ou fugir, não ganha experiência. Com **Permadeath** (morte permanente) ativada, um integrante da equipe que estiver caído quando a luta terminar morre permanentemente.
 
 Numa partida MRPG, **Difficulty** (dificuldade) determina quantos inimigos há e quão fortes eles são, em vez de multiplicar o dano deles. Em **Brutal**, os inimigos podem estar vários níveis acima da equipe.
 
 ## Mecânicas de chefe e loot
 
-Inimigos fortes podem ter mecânicas de chefe, regras especiais que o GM escreve para aquela luta. Uma mecânica é acionada em um intervalo definido, como a cada tantas rodadas, ou quando a vida do chefe cai abaixo de um valor definido. Ela pode atingir a equipe inteira, fortalecer o chefe ou aplicar um efeito de status. Quando uma é acionada, **Combat Log** mostra isso para você poder reagir.
+Inimigos fortes podem ter mecânicas de chefe, regras especiais que o GM escreve para aquela luta. Uma mecânica é acionada em um intervalo definido, como a cada tantas rodadas, ou quando a vida do chefe cai abaixo de um valor definido. Uma mecânica pode atingir a equipe inteira, fortalecer o chefe ou aplicar um efeito de status. Quando uma é acionada, **Combat Log** mostra isso para você poder reagir.
 
-Numa partida MRPG, todo chefe também muda uma única vez durante a luta. Quando seu HP cai abaixo da metade, ele se livra dos efeitos de status negativos e passa a lutar de outra forma. Um chefe rápido fica mais rápido, mas se defende menos, e um chefe de armadura se desfaz dela para ganhar velocidade. Um que luta à distância ou com magias passa um turno preparando um golpe contra a equipe inteira, para que você possa se defender ou derrotá-lo antes. Um curandeiro ergue um escudo.
+Numa partida MRPG, todo chefe também muda uma única vez durante a luta. Quando seu HP cai abaixo da metade, ele remove os próprios efeitos de status negativos e muda a forma de lutar. Um chefe rápido fica mais rápido, mas tem menos defesa, e um chefe de armadura larga a armadura para ganhar velocidade. Um chefe que usa ataques à distância ou magias gasta um turno preparando um ataque contra a equipe inteira, para que você possa se defender ou derrotar o chefe antes. Um curandeiro ergue um escudo.
 
-Quando você vence, os inimigos deixam loot (itens caídos), que vai direto para as bolsas da equipe. Os itens têm uma raridade, de common a uncommon, rare, epic e legendary. A dificuldade mais alta puxa os itens para as raridades maiores e entrega um pouco mais deles. Uma notificação diz o que caiu, e o GM fica sabendo que os itens já estão nas suas bolsas.
+Quando você vence, os inimigos deixam loot (itens caídos), e o loot vai direto para as bolsas da equipe. Os itens têm uma raridade, de common a uncommon, rare, epic e legendary. A dificuldade mais alta puxa os itens para as raridades maiores e entrega um pouco mais deles. Uma notificação diz o que caiu, e o GM fica sabendo que os itens já estão nas suas bolsas.
 
-O que cai depende do seu cenário. Em uma partida cujo conjunto de regras tem tabelas de loot próprias, os inimigos deixam os itens do conjunto, e um conjunto de regras que desativa os itens próprios do Game Mode deixa só os dele.
+Os itens que caem dependem da sua partida. Em uma partida cujo conjunto de regras tem tabelas de loot próprias, os inimigos deixam os itens do conjunto de regras, e um conjunto de regras que desativa os itens próprios do Game Mode deixa só os dele.
 
 ## Quick-Time Events
 
-O GM pode acionar um Quick-Time Event (QTE) em momentos rápidos, como desviar de um golpe ou perseguir alguém. O overlay mostra uma barra de contagem regressiva que encolhe, o aviso **React quickly!** (reaja rápido!) e um botão numerado para cada opção. Clique na ação que você quer antes de o tempo acabar para ganhar um bônus. Quanto mais rápida a reação, maior o bônus. Se o tempo acabar, você leva uma penalidade. Um QTE não usa dados.
+O GM pode acionar um Quick-Time Event (QTE) em momentos rápidos, como desviar de um golpe ou perseguir alguém. Um painel aparece sobre a tela com uma barra de contagem regressiva que encolhe, o aviso **React quickly!** (reaja rápido!) e um botão numerado para cada opção. Clique na ação que você quer antes de o tempo acabar para ganhar um bônus. Quanto mais rápida a reação, maior o bônus. Se o tempo acabar, você leva uma penalidade. Um QTE não usa dados.
 
 Para jogar com leitor de tela ou sem limite de tempo, desligue os QTEs: desative **Quick Time Events** na etapa **Features** (recursos) do assistente.
 
@@ -169,7 +169,7 @@ No celular, os botões de ação ficam fixos na parte de baixo da tela. Os pain�
 
 ## Referência: partidas Legacy
 
-As regras desta seção valem para partidas **Legacy** e para partidas cujo conjunto de regras empresta a própria ficha às batalhas do Marinara. Uma partida com classes **MRPG**, o que inclui toda partida nova, usa as regras de [Batalhas numa partida MRPG](#battles-in-an-mrpg-game).
+As regras desta seção valem para partidas **Legacy** e para partidas cujo conjunto de regras usa a própria ficha nas batalhas do Marinara. Uma partida com classes **MRPG**, o que inclui toda partida nova, usa as regras de [Batalhas numa partida MRPG](#battles-in-an-mrpg-game).
 
 <a id="how-combat-math-works"></a>
 
@@ -229,7 +229,7 @@ Não há configurações de campo de batalha para preencher ao criar uma partida
 
 Marinara verifica a descrição e a disposição. O terreno pedido é preservado, e o encontro continua alcançável.
 
-Se as restrições não couberem juntas, a batalha informa o problema. **Use generated terrain** (usar terreno gerado) então começa sem os elementos de terreno rejeitados. Eles nunca são removidos em silêncio.
+Se as restrições não couberem juntas, a batalha informa o problema. **Use generated terrain** (usar terreno gerado) então começa sem os elementos de terreno rejeitados. Marinara nunca remove elementos de terreno solicitados sem avisar você.
 
 | Terreno | Caminhada | Defesa e esquiva |
 | --- | --- | --- |
@@ -262,8 +262,8 @@ Para mudar, abra **Chat Settings**, expanda **Combat Style** e escolha uma **Tur
 ### Visão, cobertura e altura
 
 - **Visão.** Paredes e montanhas bloqueiam a visão. Uma unidade só pode atacar, usar uma habilidade ou usar um item em um alvo que consegue ver.
-- **Cobertura.** Algo entre o atacante e o alvo protege o alvo. Uma casa de floresta ou de ruínas no caminho, ou uma parede ou montanha que bloqueia parte da visão, dá meia cobertura. Uma parede ou montanha que bloqueia a maior parte da visão dá cobertura de três quartos. A meia cobertura tira 15 pontos percentuais da chance de acerto, e a de três quartos, 30. O bônus da própria casa do alvo e a cobertura dele não se somam: vale o melhor.
-- **Altura. ** Em um tabuleiro com montanhas, uma montanha tem dois níveis de altura, e o chão em volta dela, um nível. Subir um nível custa um ponto de movimento a mais, e descer não custa nada. Um degrau de dois níveis ou mais é um penhasco, que ninguém consegue atravessar a pé. Um terreno mais alto também bloqueia a visão entre duas casas mais baixas. Atacar de cima para baixo a partir de um terreno mais alto soma 10 à chance de acerto, um ataque à distância a partir de um terreno mais alto alcança uma casa a mais, e uma cobertura baixa, como uma floresta, não esconde um alvo visto de cima.
+- **Cobertura.** Algo entre o atacante e o alvo protege o alvo. Uma casa de floresta ou de ruínas no caminho, ou uma parede ou montanha que bloqueia parte da visão, dá meia cobertura. Uma parede ou montanha que bloqueia a maior parte da visão dá cobertura de três quartos. A meia cobertura tira 15 pontos percentuais da chance de acerto, e a cobertura de três quartos tira 30. O bônus da própria casa do alvo e a cobertura dele não se somam. Só o maior dos dois se aplica.
+- **Altura.** Em um tabuleiro com montanhas, uma montanha tem dois níveis de altura, e o chão em volta dela tem um nível. Subir um nível custa um ponto de movimento a mais, e descer não custa nada. Um degrau de dois níveis ou mais é um penhasco, que ninguém consegue subir nem descer a pé. Um terreno mais alto também bloqueia a visão entre duas casas mais baixas. Atacar de cima para baixo a partir de um terreno mais alto soma 10 à chance de acerto, um ataque à distância a partir de um terreno mais alto alcança uma casa a mais, e uma cobertura baixa, como uma floresta, não esconde um alvo visto de cima.
 
 ## Guias relacionados
 

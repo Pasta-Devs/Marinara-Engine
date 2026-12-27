@@ -207,7 +207,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 ## 그 밖의 설정
 
 - **Model override**(연결 재정의): 이 에이전트에 다른 모델을 씁니다. 예를 들어 더 저렴한 모델을 쓸 수 있습니다. 비워 두면 채팅의 모델을 씁니다. 에이전트는 해당 연결에 저장된 생성 파라미터를 전송합니다. [에이전트용 파라미터](../prompts/generation-parameters.md#parameters-for-agents)를 참고하세요.
-- **Agent Budget**(에이전트 예산): **Context Size**(컨텍스트 크기)는 에이전트가 읽는 최근 메시지 개수입니다(기본값 5). **Max Output Tokens**(최대 출력 토큰)는 출력에 확보하는 여유입니다(기본값 4096, 128에서 32768까지).
+- **Agent Budget**(에이전트 예산): **Context Size**(컨텍스트 크기)는 에이전트가 읽는 최근 메시지 개수입니다(기본값 5). **Max Output Tokens**(최대 출력 토큰)는 에이전트의 답변용으로 확보하는 토큰 수입니다(기본값 4096, 128에서 32768까지).
 - **Add as Prompt Section**(프롬프트 섹션으로 추가): 에이전트의 최신 출력을 프롬프트 프리셋에 배치할 수 있는 섹션으로 제공합니다.
 - **Context Sources**(컨텍스트 소스): 지침 외에 에이전트가 읽을 정보입니다. **Characters**(캐릭터)와 **Persona**(페르소나)에는 각각 **Off**(꺼짐), **Full card**, **Public Face**의 세 가지 선택지가 있습니다. **Public Face**는 이름과 카드의 **Public Face** 필드만 보냅니다. 이 필드가 비어 있으면 이름만 보냅니다. 작성 방법은 [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)을 참고하세요. 여러 에이전트가 요청 하나를 공유하면 각 소스는 그중 가장 넓은 범위의 선택지를 사용합니다. **Full card**, **Public Face**, **Off** 순입니다.
 - **Previous output**(이전 출력)(**Context Sources** 아래): 에이전트가 마지막으로 성공한 자신의 출력을 읽습니다. **JSON context output**(JSON 컨텍스트 출력)을 사용하면 `{"text":"main prompt content","agent-context":"private continuation context"}`를 반환하세요. `text`만 메인 프롬프트에 들어갑니다. **Hide output as spoilers**(출력을 스포일러로 숨기기)는 저장된 출력을 접어 둡니다. 재생성할 때는 교체되는 턴을 제외하며, 삭제된 메시지나 비활성 스와이프는 컨텍스트를 제공할 수 없습니다.
@@ -285,7 +285,7 @@ Marinara는 `editedText`를 답변에 갈아 끼웁니다. `changes`에 담긴 �
 
 ## 에이전트 프롬프트의 판정문
 
-활성화 질문은 에이전트를 실행할지 결정합니다. **Prompt Template**의 판정문은 실행 중인 에이전트에 무엇을 전달할지 결정합니다. 구문은 [조건부 프롬프트](../prompts/conditional-prompts.md#asking-the-decision-model)에 있습니다.
+활성화 질문은 에이전트를 실행할지 결정합니다. **Prompt Template**의 판정문은 실행 중인 에이전트가 어떤 지시를 받을지 결정합니다. 구문은 [조건부 프롬프트](../prompts/conditional-prompts.md#asking-the-decision-model)에 있습니다.
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -299,7 +299,7 @@ Leave the location as it is.
 
 - 생성 전 에이전트와 병렬 에이전트는 답변 전의 채팅을 읽고 메인 프롬프트와 답을 공유합니다. 후처리 에이전트는 완성된 답변을 읽으며, 그 답변을 포함해 판정문을 다시 묻습니다.
 - 에이전트를 다시 실행하면 같은 턴, 모델, 판정문에 대해 캐시에 남아 있는 성공한 답을 재사용합니다. [답 재사용](../prompts/conditional-prompts.md#answer-reuse)을 참고하세요.
-- 에이전트 프롬프트의 `{{char}}` 매크로는 채팅의 모든 캐릭터를 가리킵니다. 따라서 그룹에서 `{{char}} is angry`는 "Kaelen, Alyssa is angry"가 됩니다. 캐릭터 이름을 쓰거나 "한 캐릭터"라고 쓰세요.
+- 에이전트 프롬프트의 `{{char}}` 매크로는 채팅의 모든 캐릭터 이름으로 바뀝니다. 따라서 그룹에서 `{{char}} is angry`는 "Kaelen, Alyssa is angry"가 됩니다. 캐릭터 이름을 쓰거나 "한 캐릭터"라고 쓰세요.
 - 답이 없으면 판정문은 아니요로 읽힙니다. Decision 모델이 없는 사용자가 많으므로 `{{else}}` 분기도 합리적으로 작성하세요.
 
 Marinara-Agents에서 설치한 에이전트도 같은 방식으로 프롬프트를 렌더링합니다.

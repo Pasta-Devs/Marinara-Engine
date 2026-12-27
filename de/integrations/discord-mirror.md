@@ -49,7 +49,9 @@ Marinara spiegelt deine Nachrichten und die KI-Antworten, sobald sie entstehen.
 
 - Neu generierte Antworten und Swipes werden nicht noch einmal gespiegelt. Ein Swipe ist eine weitere Antwort, die an derselben Nachricht aufbewahrt wird. Pro Zug geht nur die erste Antwort raus.
 - Nachrichten aus Impersonate werden nicht gespiegelt. Impersonate ist die Funktion, bei der die KI eine Nachricht an deiner Stelle schreibt.
-- Schlägt ein Sendeversuch fehl, wird er nicht wiederholt. Auch ein Sendeversuch, den Discord mit einem Tempolimit (429) beantwortet, wird nicht wiederholt; siehe unten. Ein fehlgeschlagener Sendeversuch zeigt im Chat keinen Fehler. Fehlschläge, die kein Tempolimit sind, werden nur auf dem Server protokolliert.
+- Marinara sendet eine Nachricht, deren Versand fehlschlägt, nicht erneut, auch dann nicht, wenn Discord sie mit einem Tempolimit (429) ablehnt. Siehe [Tempolimit](#rate-limiting). Im Chat erscheint bei einer fehlgeschlagenen Nachricht kein Fehler. Fehlschläge, die kein Tempolimit sind, werden nur auf dem Server protokolliert.
+
+<a id="rate-limiting"></a>
 
 ## Tempolimit
 

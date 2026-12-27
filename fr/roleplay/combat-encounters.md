@@ -19,7 +19,7 @@ Si ça n'a pas marché : sans ce bouton, l'agent **Combat** n'est pas actif dans
 
 ## Lancer une rencontre
 
-1. Clique sur **Encounter**. La fenêtre **Configure Combat Narrative** s'ouvre. Elle règle le style d'écriture que l'IA emploie.
+1. Clique sur **Encounter**. La fenêtre **Configure Combat Narrative** s'ouvre. Dans cette fenêtre, tu règles le style d'écriture que l'IA emploie.
 2. Choisis le style de **Combat Narration** (pendant l'affrontement) et de **Summary Narration** (le résumé écrit dans le chat à la fin). Les deux groupes ont les quatre mêmes réglages, listés ci-dessous. Les valeurs par défaut conviennent : tu peux donc cliquer tout de suite sur **Begin Combat** (commencer le combat).
 3. Facultatif : choisis un **Spellbook** (grimoire). Un grimoire est un lorebook (un recueil enregistré de faits sur ton univers) qui liste les sorts et les capacités disponibles pendant l'affrontement. Laisse le réglage sur **None** (aucun) si tu n'en utilises pas.
 4. Clique sur **Begin Combat**. Clique sur **Cancel** (annuler) pour fermer la fenêtre sans affrontement.
@@ -31,7 +31,7 @@ Tu vois "Initializing combat encounter..." pendant que l'IA construit les ennemi
 | Temps | **Present Tense**, **Past Tense** |
 | Personne | **First Person**, **Second Person**, **Third Person** |
 | Narration | **Omniscient** : le narrateur sait tout. **Limited** : il sait ce que sait un seul personnage. |
-| Point de vue | Un champ de texte pour indiquer par les yeux de qui la scène est racontée. Laisse-le vide pour un narrateur neutre. |
+| Point de vue | Un champ de texte pour le personnage dont la narration suit le point de vue. Laisse-le vide pour un narrateur neutre. |
 
 ## Jouer ton tour
 

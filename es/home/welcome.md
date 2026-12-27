@@ -17,7 +17,7 @@ Lo que ves: se abre el chat nuevo y puedes escribir tu primer mensaje.
 
 Si todavía no tienes ninguna cuenta, primero se abre la ventana para añadir una cuenta, que termina con **Start chatting** (Empezar a chatear). Si una ventana **Set Up** (Configurar) te pide que elijas una cuenta, elige una de la lista y luego haz clic en **Create Chat**.
 
-Marinara no incluye una IA en línea. La mayoría de la gente se conecta a un servicio en línea. También puedes descargar el **Built-in model**, un modelo pequeño que se ejecuta en tu computadora sin API key. Sirve para tareas ligeras de ayuda, no para tu chat principal. Consulta [Configuración del modelo integrado](../connections/local-model.md).
+Marinara no incluye una IA en línea. La mayoría de la gente se conecta a un servicio en línea. También puedes descargar el **Built-in model**, un modelo pequeño que se ejecuta en tu computadora sin API key. Es bueno para pequeñas tareas de ayuda, no para tu chat principal. Consulta [Configuración del modelo integrado](../connections/local-model.md).
 
 La primera vez que abres Marinara, te pregunta tu idioma. Después empieza un breve recorrido guiado. Consulta [El tutorial de primera vez](tutorial.md). Cuando termina, Professor Mari te ofrece crear contigo tu primer personaje y tu primer chat, paso a paso. También puedes empezar eso más tarde: consulta [Hacer la introducción al roleplay con IA](tutorial.md#play-the-introduction-to-ai-roleplay). ¿Te atascaste en un paso? Pregúntale a Professor Mari, el asistente integrado: [Professor Mari, tu asistente dentro de la app](professor-mari.md).
 

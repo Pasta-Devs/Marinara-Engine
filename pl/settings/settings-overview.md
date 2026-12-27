@@ -66,7 +66,7 @@ Otwórz **General → Search and Professor Mari**, żeby zmienić te ustawienia 
 
 Języki interfejsu to arabski, chiński uproszczony, angielski, francuski, niemiecki, hindi, japoński, koreański, polski, portugalski brazylijski, rosyjski i hiszpański. Aby ulepszyć tłumaczenie albo dodać język, zobacz [Lokalizacja interfejsu](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) w serwisie GitHub.
 
-W przypadku **Documentation Language** angielski jest wbudowany. Wybierz inny język i kliknij **Download & Replace** (pobierz i zastąp). Aplikacja pobiera ten pakiet językowy jeden raz i usuwa poprzedni, więc przechowuje jeden pobrany język. Przewodniki, które nie zostały jeszcze przetłumaczone, otwierają się po angielsku z małą plakietką `EN`. Wyszukiwanie w dokumentacji działa w aktywnym języku. Twój wybór przetrwa aktualizacje, a pakiet odświeża się po aktualizacji, jeśli zmieniły się jego tłumaczenia. Jeśli pobrane przewodniki znikną lub przestaną działać, pojawia się przycisk **Fix documentation** (napraw dokumentację). Pobiera on pakiet ponownie albo przywraca przewodniki po angielsku, jeśli nie da się połączyć ze źródłem pobierania.
+W przypadku **Documentation Language** angielski jest wbudowany. Wybierz inny język i kliknij **Download & Replace** (pobierz i zastąp). Aplikacja pobiera ten pakiet językowy jeden raz i usuwa poprzedni, więc przechowuje tylko jeden pobrany język. Przewodniki, które nie zostały jeszcze przetłumaczone, otwierają się po angielsku z małą plakietką `EN`. Wyszukiwanie w dokumentacji działa w aktywnym języku. Twój wybór przetrwa aktualizacje, a pakiet odświeża się po aktualizacji, jeśli zmieniły się jego tłumaczenia. Jeśli pobrane przewodniki znikną lub przestaną działać, pojawia się przycisk **Fix documentation** (napraw dokumentację). Pobiera on pakiet ponownie albo przywraca przewodniki po angielsku, jeśli nie da się połączyć ze źródłem pobierania.
 
 ### Notifications
 
@@ -100,7 +100,7 @@ Dwa przełączniki decydują, o czym dostajesz powiadomienia:
 
 Powiadomienie podaje, kto napisał wiadomość, i zawiera tekst "Open Marinara to read it." Włącz **Show a message preview** (pokaż podgląd wiadomości), aby zamiast tego wysyłać początek odpowiedzi, najwyżej 200 znaków. Dotknięcie powiadomienia otwiera czat pod adresem z pola **Marinara address** (adres aplikacji Marinara), czyli pod adresem, którego użyto przy włączaniu powiadomień. Zmień go, jeśli telefon łączy się z aplikacją Marinara pod innym adresem.
 
-> **Uwaga:** Przy usłudze `ntfy.sh` tytuły i podglądy powiadomień przechodzą przez publiczny serwer, a każdy, kto zna temat, może je przeczytać. Jeśli temat wyciekł, kliknij **New topic** (nowy temat). Żeby wszystko zostało na twoich własnych urządzeniach, uruchom własny serwer ntfy i wpisz jego adres w polu **ntfy server** (serwer ntfy). Serwer w twojej sieci lokalnej też zadziała.
+> **Uwaga:** Przy usłudze `ntfy.sh` tytuły i podglądy powiadomień przechodzą przez publiczny serwer, a każdy, kto zna temat, może je przeczytać. Jeśli ktoś inny poznał temat, kliknij **New topic** (nowy temat). Żeby wszystko zostało na twoich własnych urządzeniach, uruchom własny serwer ntfy i wpisz jego adres w polu **ntfy server** (serwer ntfy). Serwer w twojej sieci lokalnej też zadziała.
 
 Jeśli test się nie uda, Marinara pokazuje komunikat, który wyjaśnia, co poszło nie tak. Najczęstsza przyczyna to adres w polu **ntfy server**, do którego twój serwer Marinara nie może dotrzeć.
 
@@ -132,7 +132,7 @@ Sekcja **Responses** zawiera **Enable streaming**, **Streaming speed**, **Trim i
 
 ### Automatically load external images
 
-Ten przełącznik znajdziesz w **Settings → General → App Behavior**. Gdy to ustawienie jest wyłączone, obraz z innej strony internetowej w wiadomości, powitaniu lub podglądzie karty pokazuje nazwę tej strony i przycisk **Load image** (wczytaj obraz). Dzięki temu wiadomość nie łączy się sama z innymi stronami. Wybierz **Load image**, aby pokazać ten obraz. Aplikacja zapamiętuje twój wybór na wszystkich urządzeniach. Włącz to ustawienie, aby od razu pokazywać każdy obraz. Obrazy zapisane w aplikacji Marinara Engine, takie jak obrazy z galerii, awatary i sprite'y, pokazują się zawsze.
+Ten przełącznik znajdziesz w **Settings → General → App Behavior**. Gdy to ustawienie jest wyłączone, obraz z innej strony internetowej w wiadomości, powitaniu lub podglądzie karty pokazuje nazwę tej strony i przycisk **Load image** (wczytaj obraz). Dzięki temu wiadomość nie łączy się automatycznie z innymi stronami. Wybierz **Load image**, aby pokazać ten obraz. Aplikacja zapamiętuje twój wybór na wszystkich urządzeniach. Włącz to ustawienie, aby natychmiast pokazywać każdy obraz. Obrazy zapisane w aplikacji Marinara Engine, takie jak obrazy z galerii, awatary i sprite'y, pokazują się zawsze.
 
 <a id="the-advanced-tab"></a>
 
@@ -186,7 +186,7 @@ Otwórz **Settings → Advanced → Debug & Support** (ustawienia, zaawansowane,
 
 ## Jak ustawienia synchronizują się między urządzeniami
 
-Aplikacja zapisuje większość ustawień na serwerze, więc podążają za tobą między przeglądarkami i urządzeniami.
+Aplikacja zapisuje większość ustawień na serwerze, więc te same ustawienia obowiązują w każdej przeglądarce i na każdym urządzeniu, z których korzystasz.
 
 1. Zmieniasz ustawienie w **Settings**.
 2. Mniej więcej sekundę później aplikacja zapisuje je na serwerze.

@@ -31,21 +31,21 @@ storage/
 
 ### 分片表
 
-从存储格式 5 开始，Engine 会把**每张文件后端表保存为按所有权键划分的分片文件**，不再重写整张表的单体 JSON 文件。子行会归入拥有其生命周期和访问方式的实体：消息、记忆、Agent 运行和游戏状态按聊天分组；卡片历史和图库按角色或 Persona 分组；世界书条目、文件夹和关联按世界书分组；提示词子项按预设分组；社交数据按账号或帖子分组。独立记录则按主键一条一个文件。`message_swipes` 是唯一的间接情况，它通过父消息确定所有者。`file-table-rows.ts` 中的 `FILE_BACKED_TABLES` 和 `getFileTableShardStrategy()` 是权威定义；为保证安全降级，`scripts/protect-launcher-data.mjs` 中的离线 `unshard` 命令会同步完整表列表，并由回归测试固定两者的一致性。
+从存储格式 5 开始，Engine 会把**每张文件后端表保存为按所有权键划分的分片文件**，不再重写整张表的单体 JSON 文件。子行会归入拥有其生命周期和访问方式的实体：消息、记忆、Agent 运行和游戏状态按聊天分组；卡片历史和图库按角色或 Persona 分组；世界书条目、文件夹和关联按世界书分组；提示词子项按预设分组；社交数据按账号或帖子分组。独立记录则按主键一条一个文件。`message_swipes` 是唯一的间接情况，它通过父消息确定所有者。`file-table-rows.ts` 中的 `FILE_BACKED_TABLES` 和 `getFileTableShardStrategy()` 是权威定义；为保证安全降级，`scripts/protect-launcher-data.mjs` 中的离线 `unshard` 命令会同步完整表列表，并由一项回归测试检查两份列表是否一致。
 
-脏数据跟踪在分片粒度上运行，因此刷新只会触碰发生变化的所有者。分片的行数降到零时会被删除，而不是写成空数组。文件名根据所有权键进行百分号编码；对于过长或保留名称则使用哈希后备方案。导入的配置可以携带任意 id，因此这种编码是安全边界。文件只是容器；每行仍携带自己的键。
+脏数据跟踪在分片粒度上运行，因此刷新只会触碰发生变化的所有者。分片的行数降到零时会被删除，而不是写成空数组。文件名根据所有权键进行百分号编码；对于过长或保留名称则使用哈希后备方案。导入的配置可以携带任意 id，因此这种编码是安全边界。文件名只用来给行分组；每一行各自保存自己的键。
 
-首次启动包含新分片表的构建时，现有单体文件会自动迁移：行按所有者分组并写成分片，然后单体文件**及其 `.bak`**会重命名为 `.pre-shard`。这些文件是迁移前的自动备份，Engine 永远不会删除它们。`.migrating` 哨兵让崩溃恢复的依据保持明确；哨兵清除之前，单体文件始终是权威来源。如果旧构建之后在分片旁重新创建单体文件，分片优先，冲突的单体文件会以带时间戳的 `.post-downgrade-` 后缀隔离，绝不会合并。失去父项的子行会进入 `orphaned-rows` 分片，而不会被丢弃。由更新存储格式写入的清单会拒绝加载。
+首次启动包含新分片表的构建时，现有单体文件会自动迁移：行按所有者分组并写成分片，然后单体文件**及其 `.bak`**会重命名为 `.pre-shard`。这些文件是迁移前的自动备份，Engine 永远不会删除它们。`.migrating` 哨兵告诉崩溃恢复该信任哪一份：哨兵移除之前，单体文件是权威来源。如果旧构建之后在分片旁重新创建单体文件，使用分片，冲突的单体文件会以带时间戳的 `.post-downgrade-` 后缀隔离，绝不会合并。失去父项的子行会进入 `orphaned-rows` 分片，而不会被丢弃。由更新存储格式写入的清单会拒绝加载。
 
 ### 卡片库（格式 12）
 
-角色和用户角色共用一组表：`characters`、`character_card_versions`、`character_images` 和 `character_groups`。`library` 列（`"character"` 或 `"persona"`）表示卡片或分组归在哪个库里。列表、搜索和按名称查找都会按它筛选，按 id 读取则不会，所以卡片不管归在哪个库里，都仍能解析到。用户角色 API(`/api/characters/personas/...`) 是用户角色库的一个视图：只响应用户角色卡，把已保存版本列为扁平的用户角色快照，用 `personaIds` 列出分组，并报告 `isActive: "false"`（当前启用的用户角色保存在设置中）。
+角色和用户角色共用一组表：`characters`、`character_card_versions`、`character_images` 和 `character_groups`。`library` 列（`"character"` 或 `"persona"`）表示卡片或分组归在哪个库里。列表、搜索和按名称查找都会按它筛选，按 id 读取则不会，所以卡片不管归在哪个库里，都仍能找到。用户角色 API(`/api/characters/personas/...`) 是用户角色库的一个视图：只响应用户角色卡，把已保存版本列为扁平的用户角色快照，用 `personaIds` 列出分组，并报告 `isActive: "false"`（当前启用的用户角色保存在设置中）。
 
 卡片列表路由（`GET /api/characters`、`/catalog`、`/catalog/tags`、`/groups/list`）接受 `?library=character|persona`，默认是 `character`。`POST /api/characters/:id/move` 会把卡片以相同 id 归入另一个库，所以版本、图库和聊天都仍然关联。每个库各自保存两类文件夹，并随卡片一起移动：`avatar-models/<library>/<id>` 和 `gallery/<library>-videos/<id>`（`services/storage/card-library-folders.ts`）。移动时先重命名文件夹，再写入 `library`；每次启动都会把归错库的文件夹放回卡片所属的库（`reconcileCardLibraryFolders`）。恢复已保存的用户角色版本时会恢复整张卡，除非该版本恰好等于从它的扁平字段重建出来的卡片，格式 11 迁移来的每个版本都属于这种情况；这些版本会保留当前卡片上仅角色卡才有的字段。
 
-按 id 访问的卡片路由（`/api/characters/:id/...`）为任一库中的卡片提供服务。用户角色路由（`/api/characters/personas/:id/...`）会保留到智能体包不再使用它们：图库、短片和版本路由使用相同处理器，通过用户角色入口注册（`characters.routes.ts` 中的 `registerCardMediaRoutes`），扁平格式的保存则经过用户角色编解码器，使用相同的队列和检查。对同一张卡的保存，无论来自哪个路由，都在同一个队列里等待（`characters.storage.ts` 中的 `withCardUpdateQueue`）；加锁顺序是先队列，再卡片锁或头像文件锁，最后存储事务。卡片 `data` 写入会替换整个设置值，不会合并（`WHOLE_VALUE_CARD_EXTENSIONS`，`null` 清除其中一项），并对两个库检查新写入的颜色、追踪器配色和头像裁剪；写入没有改动的值不会重新检查，所以带有旧存储值的卡片仍然可以整张保存。已保存版本的 JSON 无法读取时，会列为空白卡片，并拒绝恢复。卡片在聊天中拥有什么，取决于它在聊天里的角色，不取决于它所在的库：删除会清除它的世界书关联和两类 Noodle 账号；场景短片和 Card Field Alternatives 会统计它作为出场角色或玩家的聊天。创建（带 `library` 的 `POST /api/characters`）、复制和导出都采用卡片自己的库，所以通过卡片路由导出的用户角色，重新导入后仍是用户角色。
+按 id 访问的卡片路由（`/api/characters/:id/...`）为任一库中的卡片提供服务。用户角色路由（`/api/characters/personas/:id/...`）会保留到智能体包不再使用它们：图库、短片和版本路由使用相同处理器，为用户角色路由注册（`characters.routes.ts` 中的 `registerCardMediaRoutes`），扁平格式的保存则经过用户角色编解码器，使用相同的队列和检查。对同一张卡的保存，无论来自哪个路由，都在同一个队列里等待（`characters.storage.ts` 中的 `withCardUpdateQueue`）；加锁顺序是先队列，再卡片锁或头像文件锁，最后存储事务。卡片 `data` 写入会替换整个设置值，不会合并（`WHOLE_VALUE_CARD_EXTENSIONS`，`null` 清除其中一项），并对两个库检查新写入的颜色、追踪器配色和头像裁剪；写入没有改动的值不会重新检查，所以带有旧存储值的卡片仍然可以整张保存。已保存版本的 JSON 无法读取时，在列表中显示为空白卡片，且无法恢复。卡片在聊天中拥有什么，取决于它在聊天里的角色，不取决于它所在的库：删除会清除它的世界书关联和两类 Noodle 账号；场景短片和 Card Field Alternatives 会统计它作为出场角色或玩家的聊天。创建（带 `library` 的 `POST /api/characters`）、复制和导出都采用卡片自己的库，所以通过卡片路由导出的用户角色，重新导入后仍是用户角色。
 
-格式 11 和更早版本把用户角色保存在 `personas`、`persona_card_versions`、`persona_images` 和 `persona_groups` 中。这些表仍注册在 `RETIRED_FILE_BACKED_TABLES` 里，让常规的逐文件恢复能够加载它们；`mergeLegacyPersonaTables()` 会在启动时一次性合并它们，id 不变（`db/persona-library-migration.ts`）。如果某个 id 已被角色使用，启动会在任何写入之前被存储受阻页面拦下；否则，清单版本升到 12，行刷入角色表，`storage/persona-library-merge.done` 记录合并过的键，每个旧目录保留为 `tables/<name>.pre-v12`。档案备份仍把用户角色放在四张用户角色表里，采用格式 11 的结构，让旧版安装也能导入；导入时再映射回来（`services/backup/profile-card-tables.ts`）。
+格式 11 和更早版本把用户角色保存在 `personas`、`persona_card_versions`、`persona_images` 和 `persona_groups` 中。这些表仍注册在 `RETIRED_FILE_BACKED_TABLES` 里，让常规的逐文件恢复能够加载它们；`mergeLegacyPersonaTables()` 会在启动时一次性把它们合并进角色表，id 不变（`db/persona-library-migration.ts`）。如果某个 id 已被角色使用，启动会在任何写入之前被存储受阻页面拦下；否则，清单版本升到 12，行刷入角色表，`storage/persona-library-merge.done` 记录合并过的键，每个旧目录保留为 `tables/<name>.pre-v12`。档案备份仍把用户角色放在四张用户角色表里，采用格式 11 的结构，让旧版安装也能导入；导入时再映射回来（`services/backup/profile-card-tables.ts`）。
 
 ### 聊天摘要条目（格式 13）
 
@@ -71,7 +71,7 @@ storage/
 
 同一时间只有一个服务器进程写入某个存储目录。启动时，存储会在目录里创建 `.writer-lease` 目录，其中的 `owner.json` 记录写入者的 PID、主机 ID、启动 ID、PID 命名空间、主机名和一个随机 Token，关闭时再把它删除。第二个进程发现已有租约时，除非能证明前一个写入者已经不在了，否则会以 `StorageWriterLeaseError` 拒绝启动。
 
-证明首先要求是同一台机器：主机 ID 一致、Termux 的应用私有主目录，或者在某一方没有主机 ID 时，存储只有这台机器能访问到。在 Linux 和 Android 上，这指的是本地文件系统。在 Windows 上，它是一个 `Fixed` 驱动器（不是网络、可移动或 UNC 路径），而且租约必须来自这台电脑名下的原生 Windows 写入者。同一台机器上的租约会在以下情况被回收：它属于更早的一次启动（在 Windows 上，启动时间相差不超过 5 分钟算作同一次启动），它的存活套接字不再响应（Docker 和 Termux），或者它的 PID 已经退出，或（Windows 驱动器证明除外）现在属于一个更新的进程。共享存储或网络存储保持锁定，错误信息会指出在所有进程停止后需要手动删除的租约。
+要证明这一点，第二个进程首先要确认两者运行在同一台机器上：主机 ID 一致、Termux 的应用私有主目录，或者在某一方没有主机 ID 时，存储只有这台机器能访问到。在 Linux 和 Android 上，这指的是本地文件系统。在 Windows 上，它是一个 `Fixed` 驱动器（不是网络、可移动或 UNC 路径），而且租约必须来自这台电脑名下的原生 Windows 写入者。同一台机器上的租约会在以下情况被回收：它属于更早的一次启动（在 Windows 上，启动时间相差不超过 5 分钟算作同一次启动），它的存活套接字不再响应（Docker 和 Termux），或者它的 PID 已经退出，或（Windows 驱动器证明除外）现在属于一个更新的进程。共享存储或网络存储保持锁定，错误信息会指出在所有进程停止后需要手动删除的租约。
 
 `scripts/regressions/server/storage-writer-lock.regression.ts` 覆盖了这些证明。
 

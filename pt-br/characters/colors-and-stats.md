@@ -42,7 +42,7 @@ O controle deslizante multiplica a transparência salva na cor da caixa de mensa
 
 Com **Use widget colors in chat** (usar as cores do widget no chat) ativado, a cor de fundo escolhida para o widget do chat define o preenchimento do balão, e o controle deslizante determina a transparência desse preenchimento diretamente.
 
-Os pontos de personalização do plano de fundo dos temas personalizados e o Card CSS ainda podem substituir o estilo dos balões do aplicativo.
+As configurações de plano de fundo dos temas personalizados e o Card CSS ainda podem substituir o estilo dos balões do aplicativo.
 
 <a id="where-your-colors-show"></a>
 
@@ -96,19 +96,19 @@ Se o texto não for um JSON válido, ou se uma barra estiver sem algum desses va
 As duas seções **Game stats** têm uma seção **Game Mode** com um bloco **MRPG**, para partidas com classes MRPG (toda partida nova). Cada partida rola de novo os status MRPG de cada personagem, então o card não guarda números, só três escolhas. Um assistente guiado pede cada uma delas em uma etapa:
 
 1. **Árvore**: a árvore em que o personagem começa. **Auto** deduz a árvore a partir da descrição e da personalidade do card e mostra em qual árvore isso resulta.
-2. **Forte em**: até dois status nos quais o personagem progride bem. Cada status diz o que faz.
-3. **Fraco em**: um status no qual ele progride mal, ou nenhum.
+2. **Forte em**: até dois status que crescem mais rápido neste personagem. O assistente mostra o que cada status faz.
+3. **Fraco em**: um status que cresce mais devagar, ou nenhum.
 4. **Revisão**: a classe em que o personagem começa uma partida nova, no nível 1, com a fileira, todos os status, MP e Stamina.
 
 Cada escolha é preservada à medida que você a faz, e **Voltar**, **Avançar** e os nomes das etapas permitem mudar de etapa. Clique em **Concluir** na última etapa. Em seguida, o bloco mostra a revisão: a classe inicial e os status dela, com os fortes e o fraco marcados. Clique em **Editar** para passar pelo assistente de novo. Salve o card normalmente para manter as mudanças.
 
-As escolhas de pontos fortes e fracos influenciam o crescimento oculto do personagem em cada partida. A árvore irmã vem do temperamento dele na partida, e não do card. Veja [Game Mode: classes MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
+As escolhas **Forte em** e **Fraco em** tornam o crescimento de alguns status mais ou menos provável em cada partida. A árvore irmã do personagem depende do temperamento dele na partida, e não do card. Veja [Game Mode: classes MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
 
 Os **Status de Roleplay** abaixo do bloco são os pools e os atributos descritos acima. Os chats de Roleplay e as partidas Legacy usam esses valores. Uma partida MRPG usa o bloco MRPG e nunca cria uma ficha a partir deles.
 
 ### Ícone de Game Mode
 
-As duas seções **Game stats** têm um bloco **Game Mode Icon** (ícone de Game Mode). Ele define a imagem no token redondo deste personagem ou desta persona no tabuleiro durante um combate em Game Mode. Um pequeno token ao lado das opções mostra o que o tabuleiro vai desenhar.
+As duas seções **Game stats** têm um bloco **Game Mode Icon** (ícone de Game Mode). Ele define a imagem no token redondo deste personagem ou desta persona no tabuleiro durante um combate em Game Mode. Um pequeno token ao lado das opções mostra como ele vai ficar no tabuleiro.
 
 - **Avatar** é o padrão. Usa o avatar ou, quando não há avatar, as iniciais.
 - **Custom image** (imagem personalizada) usa uma imagem da própria galeria do card. Escolha uma das imagens exibidas ali ou envie uma nova, que é adicionada à galeria. Salve o card uma vez antes de usar esta opção.
@@ -132,7 +132,7 @@ Você também pode pedir à Professor Mari que preencha ou altere uma ficha, por
 
 Alguns conjuntos trazem magias, ataques e características prontas. As listas que eles preenchem têm um botão **Add from catalog** (adicionar do catálogo), que abre um seletor com busca. As linhas que ele adiciona são cópias que você edita como qualquer outra.
 
-- Uma célula que o conjunto mantém para você, como usos que acompanham um valor de atributo ou um recurso de classe que cresce com o nível, aparece no lugar, mas não aceita digitação. Ela traz a observação "Set by the ruleset" e é recalculada toda vez que você edita a ficha.
+- Algumas células são preenchidas pelo conjunto de regras, como um número de usos baseado em um valor de atributo ou um recurso de classe que cresce com o nível. Você vê essas células, mas não pode digitar nelas. Elas mostram a observação "Set by the ruleset" e são recalculadas toda vez que você edita a ficha.
 - Quando o texto do próprio conjunto para uma dessas linhas mudou desde que você a escolheu, uma linha abaixo da lista diz quantas linhas têm texto mais novo, com um botão **Review** (revisar). A revisão mostra cada linha com o seu texto ao lado do texto do conjunto, e uma marcação por linha. **Update selected** (atualizar as selecionadas) grava só as linhas marcadas. Só o texto é comparado. Números, botões liga/desliga e tudo o que você digitou em outra coluna ficam como estão.
 
 Uma ficha de um conjunto que você não tem instalado é mantida. Ela aparece como uma linha com um botão **Remove** (remover), nunca é enviada à IA, volta a ser editável quando você instala esse conjunto e vai junto com o card quando você o exporta. Uma ficha de um conjunto instalado que esta versão não consegue ler, por exemplo uma salva por uma versão mais nova, também é mantida como está. A entrada dela só oferece **Remove this sheet** (remover esta ficha), para que uma ficha nova nunca a sobrescreva por acidente. Cada ficha tem um limite de 64 KB.

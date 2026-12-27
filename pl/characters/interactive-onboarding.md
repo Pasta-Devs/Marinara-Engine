@@ -4,11 +4,11 @@ Ten przewodnik przyda się tylko wtedy, gdy tworzysz karty, w które grają inne
 
 ## Do czego służy
 
-Persona to karta postaci, która reprezentuje cię w czacie. Zobacz [Persony](personas.md). Zwykle piszesz ją samodzielnie przed rozpoczęciem gry. Z funkcją Player Setup karta dostarcza zamiast tego szablon persony: pięć pól persony – **Description** (opis), **Personality** (osobowość), **Backstory** (historia postaci), **Appearance** (wygląd) i **Scenario** (scenariusz) – z lukami dla gracza oraz pytania, które te luki wypełniają.
+Persona to karta postaci, która reprezentuje cię w czacie. Zobacz [Persony](personas.md). Zwykle piszesz ją samodzielnie przed rozpoczęciem gry. Z funkcją Player Setup karta zawiera zamiast tego szablon persony: pięć pól persony – **Description** (opis), **Personality** (osobowość), **Backstory** (historia postaci), **Appearance** (wygląd) i **Scenario** (scenariusz) – z lukami dla gracza oraz pytania, które te luki wypełniają.
 
-Kiedy gracz zaczyna czat Roleplay lub Conversation z tą kartą, może wybrać **Create your persona** (utworzenie własnej persony), odpowiedzieć na pytania i dostać nową, zwykłą personę. Odpowiedzi zostają wpisane do tekstu jeden raz. Gracz może edytować, zachować albo usunąć tę personę jak każdą inną. Karta się nie zmienia.
+Kiedy gracz zaczyna czat Roleplay lub Conversation z tą kartą, może wybrać **Create your persona** (utworzenie własnej persony), odpowiedzieć na pytania i dostać nową, zwykłą personę. Marinara wpisuje odpowiedzi do tekstu persony jeden raz. Gracz może edytować, zachować albo usunąć tę personę jak każdą inną. Karta się nie zmienia.
 
-Karta może też zadawać pytania o postać. Odpowiedzi na nie zapisują się w tym jednym czacie, a nie w personie. Zobacz [Pytania o postać](#character-questions). Player Setup korzysta z istniejącej składni makr i nie uruchamia żadnych skryptów.
+Karta może też zadawać pytania o postać. Odpowiedzi na nie zapisują się w czacie, a nie w personie. Zobacz [Pytania o postać](#character-questions). Player Setup korzysta z istniejącej składni makr i nie uruchamia żadnych skryptów.
 
 ## Konfiguracja po stronie autora
 
@@ -20,7 +20,7 @@ Wyłączenie przełącznika ukrywa pola funkcji Player Setup, ale zachowuje ich 
 
 ### Niech napisze go Professor Mari
 
-Poproś asystentkę [Professor Mari](../home/professor-mari.md), na przykład: "Napisz zabawny Player Setup dla królowej Ayrene, z szablonem persony." Asystentka pisze pytania i pola persony, a potem włącza Player Setup. Przed zapisaniem aplikacja sprawdza jej pracę. Literówka w nazwie, `{{name}}` bez pytania albo warunek bez znaku `#` wracają do niej do poprawki. Przy pytaniu o postać dodaje też jego `{{name}}` do jednego z własnych pól karty. Jej zmiany pojawiają się na karcie zmiany, którą możesz przejrzeć albo cofnąć.
+Poproś asystentkę [Professor Mari](../home/professor-mari.md), na przykład: "Napisz zabawny Player Setup dla królowej Ayrene, z szablonem persony." Asystentka pisze pytania i pola persony, a potem włącza Player Setup. Przed zapisaniem aplikacja sprawdza jej pracę. Literówka w nazwie, `{{name}}` bez pytania albo warunek bez znaku `#` wracają do asystentki Mari do poprawki. Przy pytaniu o postać dodaje też jego `{{name}}` do jednego z własnych pól karty. Jej zmiany pojawiają się na karcie zmiany, którą możesz przejrzeć albo cofnąć.
 
 ### Dodawanie pytań o personę
 
@@ -72,13 +72,13 @@ Ta sama sekcja ma drugą listę, **Character Questions** (pytania o postać). Dz
 
 Powitanie może użyć `{{name}}` pytania o postać i pokazuje wtedy odpowiedź gracza. Powitanie może też użyć `{{name}}` pytania o personę, na przykład `Ah, so you are a {{class}}`, ale wypełnia się ono tylko wtedy, gdy gracz tworzy tę personę w kreatorze nowego czatu, w pierwszej wiadomości i jej alternatywnych powitaniach. Przy istniejącej personie albo w Quick Start tag pokazuje się tak, jak został napisany, a edytor postaci ostrzega o tym. Kliknij w powitanie, a jego lista **Available variables** pokaże oba rodzaje pytań, z etykietami.
 
-Odpowiedzi są przechowywane jako zmienne czatu, dlatego karta w każdym czacie czyta inną wartość i nigdy nie trzeba jej edytować. Pytanie o postać jest zadawane zawsze, gdy karta jest w czacie, niezależnie od tego, czy gracz tworzy personę. Okno pokazuje sekcję **About you** (o tobie) tylko wtedy, gdy powstaje persona.
+Odpowiedzi są przechowywane jako zmienne czatu, dlatego każdy czat może dawać karcie inne wartości i nigdy nie musisz jej edytować. Pytanie o postać jest zadawane zawsze, gdy karta jest w czacie, niezależnie od tego, czy gracz tworzy personę. Okno pokazuje sekcję **About you** (o tobie) tylko wtedy, gdy powstaje persona.
 
 Warto wiedzieć o trzech rzeczach:
 
-- **Odpowiedź, która nigdy nie zostanie uzupełniona, zostaje dosłownym tagiem.** Pytanie otwarte bez wartości domyślnej nie jest wstępnie wypełniane, więc czat rozpoczęty bez kreatora pokazuje `{{name}}` dokładnie tak, jak zapisano. Pytania z wyborem wstępnie wypełniają pierwszą opcję, co wystarcza w większości kart.
-- **Dwie karty w jednym czacie, które deklarują tę samą nazwę, dzielą jedną wartość.** Obie czytają ostatnio zapisaną odpowiedź. Okno ostrzega o tym.
-- **Karta, która opuszcza czat, zabiera ze sobą swoje odpowiedzi.** Po usunięciu postaci zmienne czatu należące do jej pytań o postać zostają usunięte, chyba że inna postać w czacie deklaruje tę samą nazwę.
+- **Odpowiedź, która nigdy nie zostanie uzupełniona, zostaje dosłownym tagiem.** Pytanie otwarte nie ma wartości domyślnej, więc czat rozpoczęty bez kreatora pokazuje `{{name}}` dokładnie tak, jak zapisano. Pytanie z wyborem używa pierwszej opcji jako domyślnej, co wystarcza w większości kart.
+- **Dwie karty w jednym czacie, które deklarują tę samą nazwę, dzielą jedną wartość.** Obie karty używają odpowiedzi zapisanej jako ostatnia. Okno ostrzega o tym.
+- **Karta, która opuszcza czat, zabiera ze sobą swoje odpowiedzi.** Po usunięciu postaci zmienne czatu utworzone przez jej pytania o postać zostają usunięte, chyba że inna postać w czacie deklaruje tę samą nazwę.
 
 ## Odpowiadanie na pytania jako gracz
 
@@ -89,16 +89,16 @@ Warto wiedzieć o trzech rzeczach:
 5. Kliknij **Review persona** (przegląd persony), aby zobaczyć imię i pola, które powstaną z twoich odpowiedzi. Fragmenty wypełnione twoimi odpowiedziami są wyróżnione. Podgląd niczego nie zapisuje.
 6. Kliknij **Create persona** (utworzenie persony) albo **Save answers** (zapisanie odpowiedzi), gdy nie tworzysz persony. Odpowiedzi na pytania o postać zapisują się w czacie, a kreator przechodzi dalej.
 
-Jeśli coś nie zadziałało: gdy persona powstała, ale nie została wybrana, wybierz ją w polu **Your Persona**. Gdy odpowiedzi nie udało się zapisać, czat używa zamiast nich domyślnego tekstu każdej karty.
+Jeśli coś nie zadziałało: gdy persona powstała, ale nie została wybrana, wybierz ją w polu **Your Persona**. Gdy odpowiedzi nie udało się zapisać, czat używa zamiast nich wartości domyślnych każdej karty.
 
 Pytania są zadawane w kreatorach nowego czatu Roleplay i Conversation. Quick Start i rozpoczęcie czatu prosto z karty postaci jeszcze ich nie zadają. Czat rozpoczęty w ten sposób wypełnia pierwszą opcję każdego pytania z wyborem, dzięki czemu `{{relationshipToUser}}` zamienia się na wartość zamiast pokazywać tag; pytanie otwarte zostaje dosłownym tagiem. Odpowiedź w kreatorze zastępuje tę wartość domyślną tylko w tym czacie.
 
 Na pytania można też odpowiedzieć po zakończeniu konfiguracji, z panelu **Chat Settings** (ustawienia czatu):
 
 - Okno wyboru w sekcji **Persona** w czacie Roleplay lub Conversation pokazuje **Create your persona** dla każdej karty w czacie, która to oferuje. Skorzystaj z niego, gdy kreator został pominięty albo gdy później potrzebujesz nowej persony. Zobacz [Wybór persony w czacie](choosing-your-persona.md).
-- Znacznik funkcji Player Setup obok postaci w sekcji **Characters** (postacie) ponownie otwiera same pytania o postać z tej karty. Okno zaczyna od odpowiedzi, które czat już ma, więc zapisanie jednej zmiany zostawia pozostałe bez zmian. Zapis przywraca też odpowiedź usuniętą z sekcji **Chat Variables** (zmienne czatu). Odpowiedzi innych kart pozostają nietknięte, z wyjątkiem nazwy wspólnej dla dwóch kart, która ma jedną wartość, więc obie karty czytają nową odpowiedź.
+- Znacznik funkcji Player Setup obok postaci w sekcji **Characters** (postacie) ponownie otwiera same pytania o postać z tej karty. Pokazuje odpowiedzi już zapisane w czacie, więc gdy zmienisz jedną i zapiszesz, pozostałe zostają bez zmian. Zapis przywraca też odpowiedź usuniętą z sekcji **Chat Variables** (zmienne czatu). Odpowiedzi innych kart pozostają nietknięte. Wyjątkiem jest nazwa wspólna dla dwóch kart: ma ona jedną wartość, więc obie karty używają nowej odpowiedzi.
 
-Dodanie karty z pytaniami o postać do trwającego czatu Roleplay lub Conversation, z **Chat Settings** albo przez upuszczenie jej na czat, najpierw zadaje jej pytania. W czacie Roleplay karta proponuje potem swoje powitanie z wypełnionymi i oznaczonymi twoimi odpowiedziami. Czat Conversation nie ma powitania, więc kończy się na pytaniach.
+Dodanie karty z pytaniami o postać do trwającego czatu Roleplay lub Conversation, z **Chat Settings** albo przez upuszczenie jej na czat, najpierw zadaje jej pytania. W czacie Roleplay Marinara proponuje potem powitanie karty z wypełnionymi i wyróżnionymi twoimi odpowiedziami. Czat Conversation nie ma powitania, więc kończy się na pytaniach.
 
 ## Udostępnianie kart z funkcją Player Setup
 

@@ -20,7 +20,7 @@ Se não funcionou: os personagens ficam em silêncio enquanto a sua presença é
 
 Em **Chat Settings → Autonomous Messaging**, **Chat Check-In Cap** limita quantos check-ins os personagens podem enviar por dia neste chat.
 
-- **Default chat ceiling (talkativeness-based)** tira o limite da loquacidade de cada personagem (tabela abaixo).
+- **Default chat ceiling (talkativeness-based)** define o limite a partir da loquacidade de cada personagem (tabela abaixo).
 - **Numeric value** mostra um campo numérico. Digite qualquer número inteiro igual ou maior que 1. Números altos podem significar muitas requisições ao modelo e muitas notificações.
 
 Um personagem também pode ter o seu próprio **Daily safety limit** (definido na agenda dele). O limite de um personagem funciona assim:
@@ -210,7 +210,7 @@ Com **Schedule Updates** ativado em **Chat Settings → Agents → Commands**, u
 | Regra | Detalhe |
 | --- | --- |
 | Primeiro check-in | O personagem espera até você ficar em silêncio pelo tempo de **Wait before checking in** dele (120 minutos por padrão). |
-| Reação | Uma reação sua, sem mensagem nova, abre uma espera mais curta. |
+| Reação | Se você reagir sem enviar uma nova mensagem, a espera antes de um check-in é mais curta. |
 | Status **Offline** | Nenhum check-in. |
 | Status **Busy** | A espera é três vezes mais longa. |
 | Acompanhamentos | Até dois a mais enquanto você fica em silêncio, três no total. O primeiro acompanhamento vem depois de duas vezes a espera, o segundo depois de quatro vezes a espera. |
@@ -226,7 +226,7 @@ Em um chat em grupo em que cada personagem responde na própria resposta (veja [
 Ative **Character Exchanges** (trocas entre personagens) em **Chat Settings → Autonomous Messaging** para deixar os personagens conversarem entre si, não só com você. Vem desativado por padrão e aparece apenas em chats em grupo. Funciona com ou sem agendas de personagens.
 
 - **Depois da sua mensagem.** Em um chat **Individual**, depois que os personagens respondem a você, outro personagem responde ao último após uma pausa curta. Quanto maior a loquacidade de um personagem, maior a chance de ele responder. Podem vir até mais duas respostas, cada uma dependendo da loquacidade do personagem que responde. Enviar uma nova mensagem ou pressionar **Stop** encerra a troca. Isso funciona com **Autonomous Messages** ativado ou desativado, roda apenas no chat que você tem aberto e não conta para o limite diário de mensagens. Em um chat **Grouped**, os personagens já conversam entre si dentro de uma única resposta.
-- **Por conta própria.** Só enquanto **Autonomous Messages** também estiver ativado. Quando o chat fica em silêncio pelo tempo de espera de check-in de um personagem, ele pode começar uma conversa com os outros. Personagens mais loquazes começam com mais frequência. Um personagem offline, ocupado, pausado no grupo ou em uma cena não participa. Os personagens só começam depois que você escreve no chat uma vez.
+- **Por conta própria.** Só enquanto **Autonomous Messages** também estiver ativado. Quando o chat fica em silêncio pelo tempo de espera de check-in de um personagem, ele pode começar uma conversa com os outros. Personagens mais loquazes começam com mais frequência. Um personagem offline, ocupado, pausado no grupo ou em uma cena não participa. Os personagens só começam depois que você escreve no chat pelo menos uma vez.
 - **Como é a conversa.** Em um chat **Grouped**, o personagem que começa e os outros conversam em uma única resposta. Em um chat **Individual**, os outros respondem um de cada vez, até três respostas por troca. Depois de um check-in, os outros ainda podem responder a ele da mesma forma.
 - **Quando pausa.** Depois de duas trocas que você não viu, os personagens esperam até você abrir o chat. Depois de seis trocas desde a sua última mensagem, eles esperam até você escrever algo, tenha lido ou não. Cada troca sem uma resposta sua também aumenta um pouco a espera pela próxima.
 - **Limites.** As trocas que começam por conta própria e as respostas a um check-in compartilham o limite diário de mensagens autônomas. Em um grupo **Individual**, as trocas e as respostas a `@mention` nunca usam o último check-in do dia do grupo.

@@ -85,7 +85,7 @@ Game Mode 没有 **Prompt Mode**(提示词模式) 和 **Prompt Model**(提示词
 - **Prompt writer**(提示词编写模型)：只发给 Illustrator 写提示词的模型，由它查看图片并在图像提示词里描述看到的内容。
 - **Both**(两者)：同时发给图像模型和写提示词的模型。
 
-遇到 NovelAI V5 这类会丢弃参考图的图像模型时，可以让写提示词的模型来处理参考图。这需要编写模型能读取图片。如果它拒绝接收图片，请求会去掉图片后重发，直到服务器重启前都不会再向这个编写模型发送图片。连接被标为不支持读图的编写模型也不会收到图片。向编写模型发送图片每次都会消耗 Token。最多发送四张图片：优先使用 `[illustrate: characters="…"]` 点名的角色卡，否则使用聊天里启用的角色和用户角色，然后是它们穿着的[衣橱](../characters/wardrobe.md#reference-pictures)项目的图片，最后是激活的世界书条目的图片。**What to carry over from the pictures**(从图片中保留什么) 指定编写模型要照着参考图描述哪些内容，例如只保留外观，不保留画风。Roleplay 聊天可以在 **Send Avatar References** 下单独设置 **Reference pictures go to**。
+遇到 NovelAI V5 这类会忽略参考图的图像模型时，可以让写提示词的模型来处理参考图。这需要编写模型能读取图片。如果它拒绝接收图片，请求会去掉图片后重发，直到服务器重启前都不会再向这个编写模型发送图片。连接被标为不支持读图的编写模型也不会收到图片。向编写模型发送图片每次都会消耗 Token。最多发送四张图片：优先使用 `[illustrate: characters="…"]` 点名的角色卡，否则使用聊天里启用的角色和用户角色，然后是它们穿着的[衣橱](../characters/wardrobe.md#reference-pictures)项目的图片，最后是激活的世界书条目的图片。在 **What to carry over from the pictures**(从图片中保留什么) 里，你可以说明编写模型应该照搬什么，例如只要角色外观，不要画风。Roleplay 聊天可以在 **Send Avatar References** 下单独设置 **Reference pictures go to**。
 
 在 Roleplay 聊天里，世界书条目 **Reference images**(参考图) 中的图片也会发给图像模型，前提是这个条目在这次回复中处于激活状态。可以用它们指定图片要照着画的服装、道具或房间。这不需要开启任何设置。只有接受参考图的图像服务才会收到它们。Stability AI、Arli AI、SD Web UI 和 Draw Things 收不到，因为它们会从条目的图片开始画这张图。开启 **Send Avatar References** 时，它们和头像一样遵循 **Reference pictures go to**：**Prompt writer** 会改把它们发给编写模型，放在出场角色的图片之后。它们排在 [World Maps](../agents/hierarchical-maps.md) 的 **Location reference image**(地点参考图) 和头像之后，总数不超过六张。**Position**(位置) 设为 **Outlet** 的条目，只有在用到它的 Outlet 时才发送图片，而且从不通过 Gallery 的 **Illustrate**(生成插图) 按钮发送。
 
@@ -106,7 +106,7 @@ Illustrator 卡片上有一个 **Open Setup** 按钮，点开就是完整的设�
 在 Roleplay 聊天里，**Chat Settings → Agents → Illustrator**(聊天设置 → 智能体 → Illustrator) 中有一个 **Illustrator makes**(Illustrator 生成内容) 设置。
 
 - **Pictures**(图片)（默认）：只生成图片。
-- **Pictures and clips**(图片和短片)：当动作是重点时，例如打斗、追逐或物体破碎，Illustrator 还可以把一张新图片做成一段短片。这也包括负责讲故事的模型用 `[illustrate]` 请求的图片。它会按照视频模型的 **Video prompting instructions**(视频提示词指令) 自己编写动作。图片先显示，短片好了之后会加入同一条消息。
+- **Pictures and clips**(图片和短片)：当动作是重点时，例如打斗、追逐或物体破碎，Illustrator 还可以把一张新图片做成一段短片。这也包括负责讲故事的模型用 `[illustrate]` 请求的图片。动作描述由 Illustrator 按照视频模型的 **Video prompting instructions**(视频提示词指令) 编写。图片先显示，短片准备好后，Marinara 会把它加到同一条消息里。
 - **Clips only**(仅短片)：凡是 Illustrator 原本要显示图片的地方，都改为显示一段短片。它画出的图片会成为短片的起始帧，存进 Gallery，而不出现在回复里。短片失败时，会显示这张图片。
 
 短片使用 **Scene Videos**(场景视频) 下的视频模型，每段短片都是一次视频请求。没有可用的视频模型时，即使选了 **Clips only**，Illustrator 也会生成图片。生成图像的自定义智能体也遵循同一个设置。见[场景视频生成](scene-video.md)。
@@ -115,7 +115,7 @@ Illustrator 卡片上有一个 **Open Setup** 按钮，点开就是完整的设�
 
 - 选 **Clips only** 时，每次运行都是短片，**Video Run Interval** 决定 Illustrator 多久运行一次，**Image Run Interval** 则隐藏。
 - 没有设置值的聊天会使用 **Open Setup** 界面里的 **Video Run Interval**，或者 5。
-- **0**：不自行生成短片，`[illustrate]` 请求的图片也不例外，只会得到图片。
+- **0**：Illustrator 不会自动生成短片。`[illustrate]` 请求也一样，只会得到图片。
 - 一条回复最多生成 **Max videos per reply**(每次回复的视频数) 段短片（**Settings → Images & Video → Video Generation**(设置 → 图像与视频 → 视频生成)）。
 - 你仍然可以从 Gallery 把图片做成动画。选 **Clips only** 时，消息上的 **Illustrate** 按钮会生成短片。
 - 为一条已有短片的回复生成的备选回复算作一条新回复，可以有自己的短片。原来那条备选回复保留它的短片。
@@ -149,10 +149,10 @@ Illustrator 也会绘制背景。在 **Chat Settings → Agents**(聊天设置 �
 
 使用内置的[能读取图片的判定模型](../connections/decision-models.md#features-that-look-at-pictures)（Liquid d1、Valen 或 Winnow）时，Illustrator 卡片会多出三项设置。它们默认全部关闭，没有这类模型时会显示为灰色，旁边有一个 ⓘ。
 
-- **图片检查** 会查看每张新图片、天气版本和自拍，检查是否画出了要求的内容。自拍还会与角色头像比较。**不符合要求时再生成一张** 会在不符合时重画一次。**始终生成两张，保留较好的一张** 会画两张并保留更好的一张。每多画一张，就多一次图像生成。
+- **图片检查** 会查看每张新图片、天气版本和自拍，检查是否画出了要求的内容。自拍还会与角色头像比较。**不符合要求时再生成一张** 会在图片没通过检查时再画一次。**始终生成两张，保留较好的一张** 会画两张并保留更好的一张。每多画一张，就多一次图像生成。
 - **Also check**(额外检查)（在 **Picture check** 下）可以添加自己的检查项，每行一条，最多 6 条，例如 `Kaelen has short red hair`。图片中不应出现的内容，以 `not:` 开头，例如 `not: The picture has writing or a watermark`。
-- **Skip a picture the newest one already shows**(最新图片已展示的内容不再绘制) 会把聊天里最新的图片和准备绘制的内容比较，跳过重复内容。主动要求的图片始终会生成。
-- **Reuse a library background that looks like the place**(复用图库中看起来符合该地点的背景) 辅助 **Generate Scene Backgrounds**(生成场景背景)：如果图库里没有以新地点命名的背景，判定模型会查看最多 4 张名称中含有相同词语的图库背景，显示其中符合地点的一张，不再画新背景。如果**嵌入**模型能读取图片，比如内置的 Nemotron-3.5-Embed-1B，就会优先查看画面最符合地点的 2 张背景，即使它们的名称与地点没有相同词语（见[内置嵌入模型](../connections/providers-reference.md#built-in-embedding-model)）。
+- **Skip a picture the newest one already shows**(最新图片已展示的内容不再绘制) 会把聊天里最新的图片和准备绘制的内容比较，如果会与最新图片重复，就不画新图。主动要求的图片始终会生成。
+- **Reuse a library background that looks like the place**(复用图库中看起来符合该地点的背景) 辅助 **Generate Scene Backgrounds**(生成场景背景)：如果图库里没有以新地点命名的背景，判定模型会查看最多 4 张名称中含有相同词语的图库背景，显示其中符合地点的一张，不再画新背景。如果**嵌入**模型能读取图片，比如内置的 Nemotron-3.5-Embed-1B，判定模型会先查看画面最符合地点的 2 张背景，即使它们的名称与地点没有相同词语（见[内置嵌入模型](../connections/providers-reference.md#built-in-embedding-model)）。
 
 在 Conversation 聊天里，Illustrator 卡片上的 **Picture check** 用于自拍。
 
@@ -166,13 +166,13 @@ V5 最多接受 22 个角色，V4 和 V4.5 最多接受 6 个。可见角色更�
 
 固定特征来自 **Appearance** 字段。如果它已经是 Danbooru 标签，就原样复制；如果是普通文字，写提示词的模型会把它转成标签。服装来自角色追踪器运行时记录的当前穿着，同样转成标签。
 
-开启 **Attach Card Appearance** 后，写提示词的模型还会收到聊天里每张角色卡和每个用户角色的完整 Appearance 文本，所以较长的角色卡或多人角色卡不会被截断。以 `[NAME] tags | [NAME] tags` 格式描述多个角色的多人卡会按角色分别列出。模型会把固定特征复制到对应的描述里，把卡片里的服装标签当作可被追踪器或场景覆盖的默认值，并忽略不在场景里的角色。描述返回后，Marinara 只会为写提示词的模型没有写描述的可见角色，在主提示词里追加一行外观描述。如果写提示词的模型完全没有写描述，Marinara 只会为它列为可见的角色追加这一行，并跳过标签已经在主提示词里的角色。
+开启 **Attach Card Appearance** 后，写提示词的模型还会收到聊天里每张角色卡和每个用户角色的完整 Appearance 文本，所以较长的角色卡和多人角色卡（描述多个角色的卡）的文本不会被截断。以 `[NAME] tags | [NAME] tags` 格式描述多个角色的多人卡会按角色分别列出。模型会把固定特征复制到对应的描述里，把卡片里的服装标签当作可被追踪器或场景覆盖的默认值，并忽略不在场景里的角色。描述返回后，Marinara 只会为写提示词的模型没有写描述的可见角色，在主提示词里追加一行外观描述。如果写提示词的模型完全没有写描述，Marinara 只会为它列为可见的角色追加这一行，并跳过标签已经在主提示词里的角色。
 
 不需要任何设置。只有直接连 NovelAI 自有服务器时才会生成角色描述，代理或其他服务不受影响。开启 **Review image and video prompts**(发送前显示媒体提示词) 后，检查窗口会在主提示词下方列出这些描述，只读。主提示词照常编辑。
 
 ## 图库保存与提示词查看
 
-在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置) 中，**Save generated images to character galleries**(将生成的图片保存到角色图库) 默认开启。关闭后，聊天插图和自拍就不会再加入图中角色和用户角色的图库。图片仍会显示在聊天记录和聊天 Gallery 里，手动保存到图库也照常可用。已有条目不变。各图库共享图片文件，所以这个选项控制的是图片属于哪些图库，而不是删除。
+在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置) 中，**Save generated images to character galleries**(将生成的图片保存到角色图库) 默认开启。关闭后，聊天插图和自拍就不会再加入图中角色和用户角色的图库。图片仍会显示在聊天记录和聊天 Gallery 里，手动保存到图库也照常可用。已有条目不变。各图库共享图片文件，所以这个设置控制的是哪些图库列出某张图片，不会删除任何文件。
 
 对于新的 NovelAI 插图，图片检查器会先显示场景和风格提示词，再显示各角色的正向描述，用 ` | ` 分隔。保存到图库的提示词也一样。
 

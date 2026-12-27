@@ -2,7 +2,7 @@
 
 Este guia conecta um workflow local de imagem para vídeo do LTX 2.3 no ComfyUI aos Storyboards do Game Mode, para que cada quadro do storyboard vire um clipe de vídeo curto. É uma configuração avançada, para jogadores com uma GPU local e o ComfyUI, e se baseia em [Workflows de vídeo do ComfyUI](comfyui.md#comfyui-video-workflows). Alguns jogadores chamam isso de Story Mode. No Marinara, os controles se chamam **Game Mode** e **Storyboards**.
 
-A configuração foi montada com imagens de primeiro quadro do **Krea 2** e com o Image Style **Z-Image Turbo Narrative**. Outras contas de imagem devem funcionar, desde que aceitem prompts de cena descritivos em linguagem natural. O vídeo LTX é renderizado localmente no ComfyUI. Já a imagem do primeiro quadro é local ou hospedada de acordo com a conta de imagem que você escolher.
+A configuração foi montada com imagens de primeiro quadro do **Krea 2** e com o Image Style **Z-Image Turbo Narrative**. Outras contas de imagem devem funcionar, desde que aceitem prompts de cena descritivos em linguagem natural. O vídeo LTX é renderizado localmente no ComfyUI. Se a imagem do primeiro quadro é gerada localmente ou por um serviço hospedado depende da conta de imagem que você escolher.
 
 O caminho completo tem estas etapas:
 
@@ -142,10 +142,10 @@ O primeiro quadro pesa muito na qualidade da animação. Ele deve mostrar exatam
 | **Storyboard Video Prompt** | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video** é o planner recomendado. Ele planeja um primeiro quadro pronto para animar e um prompt de movimento direto, de 4 a 8 frases, com uma ação principal, um comportamento de câmera, movimento contido em volta dela e áudio relevante ou uma fala curta.
-- **LTX Director Storyboard** é uma opção avançada, com uma direção mais detalhada e atenta à duração, e regras de continuidade. Experimente quando o caminho simples estiver estável, ou quando um clipe mais longo precisar de mais fases encadeadas. Os dois usam o mesmo contrato com `%prompt%`.
+- **LTX Director Storyboard** é uma opção avançada, com uma direção mais detalhada e atenta à duração, e regras de continuidade. Experimente quando o caminho simples estiver estável, ou quando um clipe mais longo precisar de mais fases encadeadas. Os dois enviam o prompt por `%prompt%` da mesma forma.
 - Com as animações ativadas, **LTX Simple Image-to-Video** escreve as duas saídas: um `imagePrompt` para o Krea e um `narrationBeat` para o LTX. **Still Keyframes** só é usado nos turnos sem vídeos.
 - **Storyboard First Frame** envia ao Krea a cena de primeiro quadro completa, em linguagem natural, escrita pelo planner, sem título de quadro-chave, rótulos de prompt, notas de aparência repetidas ou direção de arte da campanha. Mantenha **Use Storyboard Template** ativado para que ele seja aplicado.
-- **Narration Passthrough** passa o `narrationBeat` já pronto do planner pelo contrato de prompt de vídeo, sem mais um resumo da cena.
+- **Narration Passthrough** envia o `narrationBeat` já pronto do planner como prompt de vídeo, sem acrescentar outro resumo da cena.
 
 Cada quadro-chave cria uma tarefa de imagem no Krea e uma tarefa de vídeo local no LTX. Por isso, três quadros-chave disparam três renderizações de imagem e três renderizações de vídeo.
 
@@ -205,7 +205,7 @@ Confirme que `%reference_image_name%` aparece no workflow de API salvo e aliment
 
 ### O clipe deforma, troca os personagens ou vira uma bagunça
 
-Volte para **LTX Simple Image-to-Video**, use um quadro-chave e teste um turno com uma única ação. Uma imagem não consegue virar, de forma limpa, vários lugares, poses e desfechos em um clipe curto. Confira também o primeiro quadro: uma pose inicial confusa torna a animação mais difícil.
+Volte para **LTX Simple Image-to-Video**, use um quadro-chave e teste um turno com uma única ação. Um clipe curto não consegue transformar uma imagem em vários lugares, poses e desfechos sem distorção. Confira também o primeiro quadro: uma pose inicial confusa é mais difícil de animar.
 
 ### Todas as gerações ficam parecidas demais
 
@@ -237,7 +237,7 @@ Escolha o formato do modelo de acordo com a família da sua GPU e com a memória
 | RTX série 50 (Blackwell) | Workflow dev NVFP4 | Exige um ComfyUI, um CUDA e um conjunto de nós compatíveis com NVFP4. |
 | RTX 50, workflow distilled existente | FP8 input-scaled | Use este até existir um checkpoint distilled NVFP4 oficial. |
 
-O workflow testado na RTX 3080 usa `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Esses sufixos são formatos quantizados e caminhos de execução diferentes, e não presets de qualidade que você possa trocar sempre. Os workflows **dev** e **distilled** partem de premissas de amostragem diferentes, então não coloque um checkpoint dev no grafo distilled sem mudar o workflow. Caber o checkpoint não garante que um vídeo mais longo ou de resolução maior também caiba.
+O workflow testado na RTX 3080 usa `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Esses sufixos são formatos quantizados e caminhos de execução diferentes, e não presets de qualidade que você possa trocar sempre. Os workflows **dev** e **distilled** precisam de configurações de amostragem diferentes, então não coloque um checkpoint dev no grafo distilled sem mudar o workflow. Mesmo que o checkpoint caiba na memória, um vídeo mais longo ou de resolução maior pode não caber.
 
 O workflow oficial para iniciantes usa `ltx-2.3-22b-dev-fp8.safetensors`, `ltx-2.3-22b-distilled-lora-384.safetensors`, `gemma_3_12B_it_fp4_mixed.safetensors` e `ltx-2.3-spatial-upscaler-x2-1.1.safetensors`. Workflows personalizados podem usar outros checkpoints, quantizações, nós de carregamento ou pastas. Os nomes de arquivo salvos no workflow de API precisam ser exatamente iguais aos arquivos que o ComfyUI enxerga. Se você mantém os modelos em outra pasta, como `LTX2/`, atualize os valores dos nós de carregamento e exporte uma cópia nova em formato de API.
 

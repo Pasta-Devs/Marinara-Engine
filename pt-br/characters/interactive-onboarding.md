@@ -4,11 +4,11 @@ Você só precisa deste guia se faz cards para outras pessoas jogarem. O Player 
 
 ## O que ele faz
 
-A persona é o card de personagem que representa você em um chat. Veja [Personas](personas.md). Normalmente, você mesmo escreve uma antes de jogar. Com o Player Setup, o card traz um modelo de persona no lugar disso: os cinco campos de persona (**Description**, **Personality**, **Backstory**, **Appearance** e **Scenario**) com lacunas para o jogador, mais as perguntas que as preenchem.
+A persona é o card de personagem que representa você em um chat. Veja [Personas](personas.md). Normalmente, você mesmo escreve uma antes de jogar. Com o Player Setup, o card inclui um modelo de persona no lugar disso: os cinco campos de persona (**Description**, **Personality**, **Backstory**, **Appearance** e **Scenario**) com lacunas para o jogador, mais as perguntas que as preenchem.
 
-Quando um jogador começa um chat de Roleplay ou Conversation com o card, ele pode escolher **Create your persona** (criar a sua persona), responder às perguntas e receber uma persona nova e comum. As respostas são escritas no texto uma única vez. O jogador pode editar, manter ou excluir a persona como qualquer outra. O card não muda.
+Quando um jogador começa um chat de Roleplay ou Conversation com o card, ele pode escolher **Create your persona** (criar a sua persona), responder às perguntas e receber uma persona nova e comum. Marinara escreve as respostas no texto da persona uma única vez. O jogador pode editar, manter ou excluir a persona como qualquer outra. O card não muda.
 
-Um card também pode fazer perguntas do personagem, cujas respostas são salvas naquele chat em vez de em uma persona. Veja [Perguntas do personagem](#character-questions). O Player Setup usa a sintaxe de macros que já existe e não roda nenhum script.
+Um card também pode fazer perguntas do personagem. As respostas a elas são salvas no chat em vez de em uma persona. Veja [Perguntas do personagem](#character-questions). O Player Setup usa a sintaxe de macros que já existe e não roda nenhum script.
 
 ## Configurar o recurso como autor
 
@@ -20,7 +20,7 @@ Desativar o botão esconde os campos do Player Setup, mas mantém o que você es
 
 ### Deixar a Professor Mari escrever
 
-Peça à [Professor Mari](../home/professor-mari.md), por exemplo: "Escreva um Player Setup divertido para a Queen Ayrene, com uma persona modelo." Ela escreve as perguntas e os campos da persona e ativa o Player Setup. O aplicativo confere o trabalho dela antes de salvar. Um nome com erro de digitação, um `{{name}}` sem pergunta ou uma condição sem o `#` volta para ela corrigir. Para uma pergunta do personagem, ela também coloca o `{{name}}` correspondente em um dos campos do próprio card. As mudanças dela aparecem em um card de mudança que você pode revisar ou desfazer.
+Peça à [Professor Mari](../home/professor-mari.md), por exemplo: "Escreva um Player Setup divertido para a Queen Ayrene, com uma persona modelo." Ela escreve as perguntas e os campos da persona e ativa o Player Setup. O aplicativo confere o trabalho dela antes de salvar. Um nome com erro de digitação, um `{{name}}` sem pergunta ou uma condição sem o `#` volta para a Professor Mari corrigir. Para uma pergunta do personagem, ela também coloca o `{{name}}` correspondente em um dos campos do próprio card. As mudanças dela aparecem em um card de mudança que você pode revisar ou desfazer.
 
 ### Adicionar perguntas da persona
 
@@ -72,13 +72,13 @@ A mesma seção tem uma segunda lista, **Character Questions** (perguntas do per
 
 Uma saudação pode usar o `{{name}}` de uma pergunta do personagem e mostra a resposta do jogador. Uma saudação também pode usar o `{{name}}` de uma pergunta da persona, como `Ah, so you are a {{class}}`, mas ele só é preenchido quando o jogador cria essa persona no assistente de configuração de novo chat, na primeira mensagem e nas saudações alternativas dela. Com uma persona existente ou com o Quick Start, a tag aparece como foi escrita, e o Character Editor avisa você. Clique em uma saudação e as **Available variables** dela listam os dois tipos, com rótulo.
 
-As respostas são guardadas como variáveis do chat, então o card lê um valor diferente em cada chat e nunca precisa ser editado. Uma pergunta do personagem é feita sempre que o card está no chat, quer o jogador crie uma persona, quer não. A janela mostra **About you** (sobre você) apenas quando uma persona está sendo criada.
+As respostas são guardadas como variáveis do chat, então cada chat pode dar ao card valores diferentes e você nunca precisa editar o card. Uma pergunta do personagem é feita sempre que o card está no chat, quer o jogador crie uma persona, quer não. A janela mostra **About you** (sobre você) apenas quando uma persona está sendo criada.
 
 Três coisas que você precisa saber:
 
-- **Uma resposta que nunca é preenchida continua como uma tag literal.** Uma pergunta de texto livre sem valor padrão não é preenchida de antemão, então um chat iniciado sem o assistente mostra `{{name}}` como foi escrito. As perguntas de escolha preenchem de antemão a primeira opção, o que cobre a maioria dos cards.
-- **Dois cards no mesmo chat que declaram o mesmo nome compartilham um único valor.** A última resposta salva é a que os dois leem. A janela avisa você.
-- **Um card que sai de um chat leva as respostas junto.** Quando um personagem é removido, as variáveis do chat que pertencem às perguntas do personagem dele são excluídas, a menos que outro personagem do chat declare o mesmo nome.
+- **Uma resposta que nunca é preenchida continua como uma tag literal.** Uma pergunta de texto livre não tem valor padrão, então um chat iniciado sem o assistente mostra `{{name}}` como foi escrito. Uma pergunta de escolha usa a primeira opção como padrão, o que cobre a maioria dos cards.
+- **Dois cards no mesmo chat que declaram o mesmo nome compartilham um único valor.** Os dois cards usam a resposta que foi salva por último. A janela avisa você.
+- **Um card que sai de um chat leva as respostas junto.** Quando um personagem é removido, as variáveis do chat criadas pelas perguntas do personagem dele são excluídas, a menos que outro personagem do chat declare o mesmo nome.
 
 ## Responder às perguntas como jogador
 
@@ -89,16 +89,16 @@ Três coisas que você precisa saber:
 5. Clique em **Review persona** (revisar persona) para ver o nome e os campos que as suas respostas produzem. As partes que as suas respostas preencheram ficam destacadas. A prévia não salva nada.
 6. Clique em **Create persona** (criar persona) ou, quando você não estiver criando uma, em **Save answers** (salvar respostas). As respostas do personagem são salvas no chat, e o assistente continua.
 
-Se não funcionou: se a persona foi criada, mas não foi escolhida, escolha-a em **Your Persona**. Se as respostas não puderam ser salvas, o chat usa no lugar delas o texto padrão de cada card.
+Se não funcionou: se a persona foi criada, mas não foi escolhida, escolha-a em **Your Persona**. Se as respostas não puderam ser salvas, o chat usa no lugar delas os valores padrão de cada card.
 
 As perguntas são feitas nos assistentes de configuração de novo chat de Roleplay e de Conversation. O Quick Start e começar um chat direto de um card de personagem ainda não as fazem. Um chat iniciado assim preenche a primeira opção de cada pergunta de escolha, então `{{relationshipToUser}}` é resolvido em vez de mostrar a tag; uma pergunta de texto livre continua como tag literal. Responder no assistente substitui esse valor padrão apenas para aquele chat.
 
 Você também pode responder depois da configuração, em **Chat Settings** (configurações do chat):
 
 - O seletor **Persona** de um chat de Roleplay ou Conversation lista **Create your persona** para cada card do chat que oferece essa opção. Use quando tiver pulado o assistente ou quiser uma persona nova mais tarde. Veja [Escolhendo a persona de um chat](choosing-your-persona.md).
-- O marcador do Player Setup ao lado de um personagem em **Characters** (personagens) reabre só as perguntas do personagem daquele card. Ele abre com as respostas que o chat já guarda, então salvar uma mudança mantém as outras como estavam. Salvar também restaura uma resposta que você excluiu de **Chat Variables** (variáveis do chat). As respostas dos outros cards não são alteradas, exceto um nome que dois cards compartilham, que é um único valor, então os dois cards leem a nova resposta.
+- O marcador do Player Setup ao lado de um personagem em **Characters** (personagens) reabre só as perguntas do personagem daquele card. Ele mostra as respostas já salvas no chat, então, se você mudar uma resposta e salvar, as outras continuam iguais. Salvar também restaura uma resposta que você excluiu de **Chat Variables** (variáveis do chat). As respostas dos outros cards não são alteradas. A exceção é um nome que dois cards compartilham: ele tem um único valor, então os dois cards usam a nova resposta.
 
-Adicionar um card com perguntas do personagem a um chat de Roleplay ou Conversation em andamento, por **Chat Settings** ou soltando o card sobre o chat, faz as perguntas dele primeiro. Em um chat de Roleplay, depois o card oferece a saudação dele com as suas respostas preenchidas e destacadas. Um chat de Conversation não tem saudação, então termina depois das perguntas.
+Adicionar um card com perguntas do personagem a um chat de Roleplay ou Conversation em andamento, por **Chat Settings** ou soltando o card sobre o chat, faz as perguntas dele primeiro. Em um chat de Roleplay, depois Marinara oferece a saudação do card com as suas respostas preenchidas e destacadas. Um chat de Conversation não tem saudação, então termina depois das perguntas.
 
 ## Compartilhar cards com o Player Setup
 

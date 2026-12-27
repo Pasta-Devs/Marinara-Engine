@@ -4,7 +4,7 @@ Czat w trybie Roleplay pokazuje za wiadomościami obraz na całą scenę. Możes
 
 Generowanie obrazów nie jest wymagane. Bez konta do generowania obrazów tło jest jednolitym kolorem, a czat działa jako zwykły czat tekstowy.
 
-Przypięte miejsca i miejsca z galerii same przełączają obraz tylko wtedy, gdy Marinara wie, gdzie toczy się historia: z lokalizacji agenta **World State** albo z **World Maps**. Bez obu tych źródeł agent Background nadal widzi tła z galerii po nazwach ich miejsc.
+Przypięte miejsca i oznaczone miejscami tła z galerii same przełączają obraz tylko wtedy, gdy Marinara wie, gdzie toczy się historia: z lokalizacji agenta **World State** albo z **World Maps**. Bez obu tych źródeł agent Background nadal widzi tła z galerii po nazwach ich miejsc.
 
 ## Ustaw tło dla jednego czatu
 
@@ -32,7 +32,7 @@ Agent czyta tekst, nie obrazy, więc wybiera według tego, jak nazywa się dany 
 
 - **Obrazy biblioteki** według nazwy pliku i tagów, także w folderach.
 - **Tła z galerii** postaci i persony czatu według przypisanych miejsc (np. `dorm kitchen`) i opisu.
-- **Przypięte miejsca** w tym czacie według nazw przypiętych obrazów.
+- **Przypięte miejsca** w tym czacie. Agent traktuje nazwy miejsc jako nazwy przypiętego obrazu.
 
 Obraz biblioteki z nazwą złożoną tylko z losowych liter i cyfr (np. `70c60b32-6b8c-….jpg`) i bez tagów jest pomijany, bo nic nie określa jego miejsca. Dodaj tag miejsca lub czytelną nazwę, aby można go było wybrać. Jeśli nic z listy nie przedstawia miejsca sceny, agent zachowuje bieżący obraz zamiast zgadywać.
 
@@ -61,7 +61,7 @@ Potrzebny jest model obrazów, który potrafi zacząć od gotowego obrazu. Więk
 
 Co się dzieje:
 
-- Każda para obrazu i pogody jest malowana **raz**. Gdy wróci ta sama pogoda albo historia wróci do gospody w deszczu, zapisana wersja pojawi się ponownie bez dodatkowego kosztu.
+- Każda para obrazu i pogody jest malowana **raz**. Gdy w tym samym miejscu wróci ta sama pogoda, na przykład gdy historia wróci do gospody w deszczu, Marinara pokaże zapisaną wersję ponownie bez dodatkowego kosztu.
 - Wersja zapisuje się obok oryginału jako `name--wx-rain.png`. Pozostałe rodzaje to `storm`, `snow`, `blizzard`, `hail`, `fog`, `sand`, `ash`, `embers`, `blossom` i `aurora`, a także `clear` dla suchej kopii obrazu utworzonego pierwotnie przy złej pogodzie. Nietypowa pogoda otrzymuje wersję nazwaną słowami z historii: deszcz meteorów to `name--wx-meteor-shower.png`.
 - Przy bezchmurnej, słonecznej, pochmurnej, wietrznej i innej łagodnej pogodzie pozostaje zwykły obraz.
 - Pogoda jest odczytywana od agenta **World State** albo ze sprawdzenia przez model decyzyjny (poniżej).
@@ -71,7 +71,7 @@ Co się dzieje:
 
 ### Okna: gdzie pada animowany deszcz lub śnieg
 
-Gdy obraz wnętrza po raz pierwszy otrzymuje wersję pogodową, Illustrator pyta też model obrazów, gdzie na obrazie są okna. Zapisuje odpowiedź jako niewielką czarno-białą maskę, wspólną dla wszystkich wersji pogodowych tego pokoju. Animowana pogoda (smugi deszczu, płatki śniegu, płatki kwiatów) jest wtedy rysowana tylko na szybach.
+Gdy obraz wnętrza po raz pierwszy otrzymuje wersję pogodową, Illustrator pyta też model obrazów, gdzie na obrazie są okna. Marinara zapisuje odpowiedź jako niewielką czarno-białą maskę, wspólną dla wszystkich wersji pogodowych tego pokoju. Animowana pogoda (smugi deszczu, płatki śniegu, płatki kwiatów) jest wtedy rysowana tylko na szybach.
 
 - W pokoju bez okien nie ma animowanej pogody, tylko jej kolorystyka i błyski piorunów.
 - Zorza, deszcz meteorów i inne rodzaje pogody bez spadających cząsteczek pozostają nieruchome: widać je na obrazie, ale nic się nad nim nie porusza.
@@ -107,7 +107,7 @@ Co się dzieje:
 - Każda para obrazu i pory jest malowana **raz**, a potem wyświetlana bezpłatnie. Wersje są zapisywane obok oryginału jako `name--tod-night.png` (także `--tod-dawn`, `--tod-day` i `--tod-sunset`).
 - Przy włączonych wersjach pogody jeden obraz obejmuje oba warunki: deszcz nocą to `name--wx-rain--tod-night.png`, namalowany raz z podstawowego obrazu. Gdy zmienia się tylko pogoda, pora zostaje, i odwrotnie.
 - Czas jest sprawdzany po każdej odpowiedzi, nie tylko przy uruchomieniu Illustrator. Obraz nocny pojawia się więc, gdy zegar World State osiągnie noc. Dotyczy to tylko czasu: nowe miejsce nadal czeka na uruchomienie Illustrator lub kontrolę miejsca poniżej.
-- Nakładane zabarwienie nieba, słońce, księżyc i gwiazdy są mniej widoczne na wersji pory dnia, bo obraz ma już własne niebo.
+- Marinara nie rysuje na wersji pory dnia swojego zabarwienia nieba, słońca, księżyca ani gwiazd, bo obraz ma już własne niebo.
 - Bez czasu World State porę może ustalić kontrola modelu decyzyjnego (poniżej).
 
 Gdy czat pokazuje wersję pory dnia, pojawia się ten sam wiersz co przy obrazach pogody, np. **Ten obraz: Noc**, z **Odtwórz obraz**.
@@ -130,7 +130,7 @@ Po każdej odpowiedzi:
 - Sprawdzenie nowego miejsca pyta, czy ostatnia wiadomość przenosi scenę w nowe miejsce. Odpowiedź twierdząca zapewnia temu miejscu tło, w miarę możliwości wykorzystując obraz, który już masz. Model promptów pisze prompt nowego tła tylko po odpowiedzi twierdzącej.
 - Sprawdzenie pogody pyta, czy pogoda zmienia się w ostatniej wiadomości. Odpowiedź twierdząca wyświetla lub maluje wersję pogodową bieżącego tła. Jeśli World State nie podaje pogody, model decyzyjny wybiera też jej rodzaj.
 - Kontrola pory dnia pyta, czy najnowsza wiadomość zmienia porę dnia. Odpowiedź twierdząca pokazuje lub maluje wersję bieżącego tła dla danej pory. Bez czasu World State model decyzyjny wybiera też świt, dzień, zachód słońca lub noc.
-- Sprawdzenia tylko dodają okazje do działania. Własne uruchomienia agenta Illustrator i zmiany lokalizacji w World State nadal się liczą.
+- Sprawdzenia tylko dodają okazje do działania. Własne uruchomienia agenta Illustrator i zmiany lokalizacji w World State nadal działają jak wcześniej.
 - Przy braku odpowiedzi (brak modelu, przekroczenie limitu czasu lub błąd) sprawdzenie jest pomijane.
 
 Jeśli się nie udało: bez wybranego modelu decyzyjnego lista jest wyszarzona i podaje, gdzie go wybrać.

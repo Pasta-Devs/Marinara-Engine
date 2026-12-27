@@ -19,7 +19,7 @@ Jeśli to nie zadziałało: brak przycisku oznacza, że agent **Combat** nie dzi
 
 ## Rozpocznij starcie
 
-1. Kliknij **Encounter**. Otworzy się okno **Configure Combat Narrative**. Ustala ono styl, jakim pisze AI.
+1. Kliknij **Encounter**. Otworzy się okno **Configure Combat Narrative**. W tym oknie ustawiasz styl, jakim pisze AI.
 2. Wybierz styl dla grupy **Combat Narration** (w trakcie walki) i dla grupy **Summary Narration** (podsumowanie zapisywane w czacie po zakończeniu walki). Obie grupy mają te same cztery ustawienia, wymienione niżej. Ustawienia domyślne działają, więc możesz od razu kliknąć **Begin Combat**.
 3. Opcjonalnie: wybierz **Spellbook** (księga zaklęć). Spellbook to lorebook (zapisany zbiór faktów o świecie), który wymienia zaklęcia i zdolności dostępne w walce. Jeśli go nie używasz, zostaw wartość **None** (brak).
 4. Kliknij **Begin Combat**. Kliknij **Cancel**, aby zamknąć okno bez walki.
@@ -31,7 +31,7 @@ Gdy AI tworzy wrogów, twoją drużynę oraz ich ataki i przedmioty, widzisz kom
 | Czas | **Present Tense**, **Past Tense** |
 | Osoba | **First Person**, **Second Person**, **Third Person** |
 | Narracja | **Omniscient**: narrator wie wszystko. **Limited**: narrator wie to, co wie jedna postać. |
-| Punkt widzenia | Pole tekstowe na to, czyimi oczami opowiadana jest scena. Zostaw je puste, aby narrator był neutralny. |
+| Punkt widzenia | Pole tekstowe na postać, z której punktu widzenia prowadzona jest narracja. Zostaw je puste, aby narrator był neutralny. |
 
 ## Rozegraj swoją turę
 
@@ -46,7 +46,7 @@ W swojej turze wybierz atak z listy **Attacks**, użyj przedmiotu z listy **Item
 
 Gdy akcja wymaga celu, otwiera się okno **Select Target**. Wskaż jednego wroga lub sojusznika albo wybierz **All Enemies** przy ataku obszarowym. Akcje wyłącznie obszarowe pomijają ten krok.
 
-Gdy AI rozpatruje turę, widzisz komunikat "Processing action...", a twoje przyciski są zablokowane. Odblokowują się po zakończeniu tury.
+Gdy AI rozstrzyga turę, widzisz komunikat "Processing action...", a twoje przyciski są zablokowane. Odblokowują się po zakończeniu tury.
 
 Jeśli to nie zadziałało: gdy AI zwróci dane, których aplikacja nie potrafi odczytać, pojawia się ekran **Combat Error**. Kliknij **Close Encounter**, aby bezpiecznie wyjść z walki, a potem rozpocznij nowe starcie.
 

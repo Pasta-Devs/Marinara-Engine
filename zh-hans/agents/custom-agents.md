@@ -200,15 +200,15 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 2. 点击 **Add option**(添加选项)。
 3. 给它起个名字，写一句简短说明，再写完整的提示词。
 
-有人把这个智能体加进聊天时，会看到一个 **Prompt Mode**(提示词模式) 下拉菜单，列出你的选项。一个选项都没有时，只显示默认提示词。
+有人把这个智能体加进聊天时，会看到一个 **Prompt Mode**(提示词模式) 下拉菜单，列出你的选项。如果你没有添加任何选项，就只有默认提示词可用。
 
 <a id="other-settings"></a>
 
 ## 其他设置
 
 - **Model override**(模型覆盖)：给这个智能体换一个模型，比如更便宜的模型。留空就沿用聊天的模型。智能体会发送该连接上保存的生成参数。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
-- **Agent Budget**(智能体预算)：**Context Size**(上下文大小) 是智能体读取的最近消息条数（默认 5）。**Max Output Tokens**(最大输出 Token 数) 是预留的输出空间（默认 4096，范围 128 到 32768）。
-- **Add as Prompt Section**(作为提示词段落加入)：把智能体的最新输出作为一个段落暴露出来，可以放进提示词预设。
+- **Agent Budget**(智能体预算)：**Context Size**(上下文大小) 是智能体读取的最近消息条数（默认 5）。**Max Output Tokens**(最大输出 Token 数) 是为智能体的回答预留的 Token 数（默认 4096，范围 128 到 32768）。
+- **Add as Prompt Section**(作为提示词段落加入)：让智能体的最新输出可以作为一个段落放进提示词预设。
 - **Context Sources**(上下文来源)：智能体除了指令之外还会读取什么。**Characters**(角色) 和 **Persona**(用户角色) 各有三个选项：**Off**(关闭)、**Full card**(完整角色卡) 或 **Public Face**(公开形象)。**Public Face** 只发送名字和卡片的 **Public Face** 字段。字段为空时，只发送名字。填写方法见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。多个智能体共用一个请求时，每项来源都会采用其中范围最广的选项：依次为 **Full card**、**Public Face**、**Off**。
 - **Previous output**(上一次输出)（位于 **Context Sources** 下）：智能体会读取自己上一次成功的输出。开启 **JSON context output**(JSON 上下文输出) 时，返回 `{"text":"main prompt content","agent-context":"private continuation context"}`。只有 `text` 会进入主提示词。**Hide output as spoilers**(将输出作为剧透隐藏) 会让保存的输出保持折叠。重新生成时不会读取被替换的回合，已删除的消息和未选中的备选回复也不能提供上下文。
 
@@ -239,7 +239,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 {"editedText":"The colour of the harbour caught her eye.","changes":[{"description":"color to colour, harbor to harbour"}]}
 ```
 
-Marinara 把 `editedText` 换进回复里。`changes` 里的说明会显示为一小段摘要。
+Marinara 用 `editedText` 替换回复。`changes` 里的说明会显示为一小段摘要。
 
 <a id="import-and-export-agents"></a>
 
@@ -267,7 +267,7 @@ Marinara 把 `editedText` 换进回复里。`changes` 里的说明会显示为�
 2. 输入最多 500 个字符的 **Question**(问题)。其中可以使用 `{{user}}` 和 `{{char}}` 宏。
 3. 把 **Run when probability is at least**(运行所需的最低概率) 设为这个智能体的阈值。“是”的概率达到这个值时智能体才运行，所以值越高，跳过的次数越多。编辑器会为你的模型给出推荐值：本地聊天模型和 Decision 账号为 0.5，大多数内置判定模型为 0.3 或 0.5，内置 Open-Jev 模型为 0.1。切换模型之后，用自己的聊天核对一下。见[阈值](../connections/decision-models.md#thresholds)。
 4. 可选：在 **Show the decision model**(向决策模型展示) 下，选择要让问题查看的 **Pictures**(图片)（最新的 1 到 3 张）或 **Clips**(视频片段)，并用 **Ask only when a picture or clip is in**(仅在以下消息中有图片或视频片段时询问) 指定最近几条消息的范围。这需要能读取相应内容的内置判定模型（Liquid d1、Valen 或 Winnow，视频片段则需要 Valen 完整版）；否则选项会显示为灰色。设置范围后，如果该范围内没有图片或视频片段，这个回合就会跳过智能体。每张图片或每个视频片段都会让问题的回答变慢。见[图片和视频片段](../connections/decision-models.md#pictures-and-clips)。
-5. 可选：设置 **Bypass the question after this many messages without a successful run**(连续指定消息数未成功运行后跳过问题)。经过这么多条消息后，问题就会被跳过，这样一个一直回答“否”的模型就无法让智能体永远沉默。关键词和频率仍然适用。
+5. 可选：设置 **Bypass the question after this many messages without a successful run**(连续指定消息数未成功运行后跳过问题)。经过这么多条消息后，问题就会被跳过，这样一个一直回答“否”的模型就无法让智能体从此再也不运行。关键词和频率仍然适用。
 
 把问题写成关于最新消息的陈述，例如 `The latest message moves the scene to a new place.`，小模型回答它比回答 `Did the scene change?` 更可靠。见[编写陈述](../prompts/conditional-prompts.md#writing-statements)。
 
@@ -277,7 +277,7 @@ Marinara 把 `editedText` 换进回复里。`changes` 里的说明会显示为�
 - **Scan Depth** 同时决定关键词和问题使用哪些消息。
 - 生成前和并行智能体使用回复之前的聊天。生成后智能体还能看到写完的回复。
 - 超时、模型不可用或答案无效时，智能体正常运行。时限取决于模型类型，以及模型是否需要先推理。见[时限](../connections/decision-models.md#time-limits)。
-- 带有激活问题或判定陈述的导入智能体会显示一条通知，链接到 Decision 模型指南。没有 Decision 模型时，只要关键词和 **Trigger Cadence**(触发频率) 允许，智能体就会运行，提示词里的陈述按否处理。
+- 带有激活问题或判定陈述的导入智能体会显示一条通知，链接到 Decision 模型指南。没有 Decision 模型时，只要关键词和 **Trigger Cadence**(触发频率) 允许，智能体就会运行，提示词里的判定陈述按“否”处理。
 
 激活问题对可下载的智能体也同样适用，但[激活关键词和问题](built-in-agents.md#activation-keywords-and-questions)中列出的例外除外。
 
@@ -285,7 +285,7 @@ Marinara 把 `editedText` 换进回复里。`changes` 里的说明会显示为�
 
 ## 智能体提示词中的判定陈述
 
-激活问题决定智能体是否运行。**Prompt Template** 里的判定陈述决定运行中的智能体会收到什么指示。语法见[条件提示词](../prompts/conditional-prompts.md#asking-the-decision-model)：
+激活问题决定智能体是否运行。**Prompt Template** 里的判定陈述控制运行中的智能体收到哪些指示。语法见[条件提示词](../prompts/conditional-prompts.md#asking-the-decision-model)：
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -299,7 +299,7 @@ Leave the location as it is.
 
 - 生成前和并行智能体读取回复之前的聊天，并与主提示词共享答案。生成后智能体读取写完的回复，它们的陈述会带上这条回复重新询问。
 - 重新运行智能体时，会复用同一回合、同一模型、同一组陈述下仍在缓存中的成功答案。见[答案复用](../prompts/conditional-prompts.md#answer-reuse)。
-- 在智能体提示词里，`{{char}}` 指代聊天中的所有角色，所以群聊里的 `{{char}} is angry` 会变成“Kaelen, Alyssa is angry”。请直接写出角色名，或者写“a character”。
+- 在智能体提示词里，`{{char}}` 会被替换为聊天中所有角色的名字，所以群聊里的 `{{char}} is angry` 会变成“Kaelen, Alyssa is angry”。请直接写出角色名，或者写“a character”。
 - 没有答案时，陈述按否处理。要让 `{{else}}` 分支也说得通，因为很多用户没有 Decision 模型。
 
 从 Marinara-Agents 安装的智能体也以同样的方式渲染提示词。

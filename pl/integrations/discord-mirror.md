@@ -49,7 +49,9 @@ Marinara kopiuje twoje wiadomości i odpowiedzi AI w miarę ich generowania.
 
 - Ponownie wygenerowane odpowiedzi i swipe'y nie są kopiowane drugi raz. Swipe to kolejna odpowiedź zachowana przy tej samej wiadomości. Na Discord trafia tylko pierwsza odpowiedź w każdej turze.
 - Wiadomości napisane funkcją Impersonate nie są kopiowane. Impersonate to funkcja, w której AI pisze wiadomość za ciebie.
-- Nieudana wysyłka nie jest ponawiana. Wysyłka, na którą Discord odpowie ograniczeniem częstotliwości (429), również nie jest ponawiana – zobacz niżej. Nieudana wysyłka nie pokazuje w czacie żadnego błędu. Niepowodzenia inne niż ograniczenie częstotliwości są zapisywane tylko na serwerze.
+- Marinara nie wysyła ponownie wiadomości, której nie udało się wysłać, także takiej, którą Discord odrzuci z powodu ograniczenia częstotliwości (429). Zobacz [Ograniczenie częstotliwości](#rate-limiting). Czat nie pokazuje żadnego błędu dla nieudanej wiadomości. Niepowodzenia inne niż ograniczenie częstotliwości są zapisywane tylko na serwerze.
+
+<a id="rate-limiting"></a>
 
 ## Ograniczenie częstotliwości
 

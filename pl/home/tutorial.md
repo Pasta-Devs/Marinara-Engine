@@ -14,17 +14,17 @@ Samouczek zaczyna się od nowa, od pierwszego kroku. Na telefonie dotknij przyci
 Na każdej karcie jest przycisk pomijania. Na pierwszej karcie nosi nazwę **Skip Tutorial** (pomiń samouczek). Na kolejnych kartach nosi nazwę **Skip** (pomiń). Kliknij go albo naciśnij <kbd>Esc</kbd>, żeby od razu zakończyć samouczek.
 
 - **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> i **Get Started** (zaczynamy) oznaczają samouczek jako ukończony, więc nie uruchomi się on już sam. Każdy z nich może też odblokować osiągnięcie **Diligent Student**.
-- Tylko **Get Started** zapisuje język przewodników wybrany na ostatniej karcie (język, w którym wyświetlają się przewodniki w aplikacji). **Skip** zostawia go bez zmian. Później możesz go zmienić w **Settings → General** (ustawienia, ogólne).
+- Tylko **Get Started** zapisuje język przewodników wybrany na ostatniej karcie (język, w którym wyświetlają się przewodniki w aplikacji). **Skip** nie zmienia języka przewodników. Później możesz go zmienić w **Settings → General** (ustawienia, ogólne).
 
 ## Jak działa samouczek
 
-Samouczek pokazuje jedną kartę naraz. Każda karta ma tytuł, krótkie wyjaśnienie i kropki postępu. Obwódka podświetla przycisk, o którym mówi dana karta. Na komputerze obwódka pulsuje, a na ekranie dotykowym jest nieruchoma.
+Samouczek pokazuje jedną kartę naraz. Każda karta ma tytuł, krótkie wyjaśnienie i kropki postępu. Obwódka podświetla przycisk, który opisuje dana karta. Na komputerze obwódka pulsuje, a na ekranie dotykowym jest nieruchoma.
 
 Niektóre kroki otwierają też za ciebie odpowiedni panel lub zakładkę. Na przykład krok **Connections** otwiera panel **Connections** (Połączenia).
 
 Kliknij **Next** (dalej), żeby przejść do następnej karty, albo **Back** (wstecz), żeby wrócić do poprzedniej. Pierwsza karta nie ma przycisku **Back**. Na ostatnim kroku przycisk **Next** nosi nazwę **Get Started**.
 
-Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, pod górnym paskiem. W przypadku sekcji **Czaty** i paneli obwódka otacza przycisk **More** (więcej, trzy kreski) na górnym pasku, bo tam otwiera się je z jego menu. Panele nadal się otwierają, jako nakładki na pełnym ekranie.
+Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, pod górnym paskiem. W przypadku sekcji **Czaty** i paneli obwódka otacza przycisk **More** (więcej, trzy kreski) na górnym pasku, bo na telefonie otwierasz je z menu tego przycisku. Panele nadal się otwierają, jako nakładki na pełnym ekranie.
 
 <a id="play-the-introduction-to-ai-roleplay"></a>
 
@@ -69,7 +69,7 @@ Jeśli na karcie widać **This step is on another screen.** (ten krok jest na in
 | 4 | **Roleplay Mode** | Zakładka roleplay, oznaczona **RP**. |
 | 5 | **Game Mode** | Zakładka gry, oznaczona **GM**. |
 | 6 | **Floating Windows** | Przycisk **Float Chats** (pływające okno czatów) w nagłówku panelu **Czaty**, na komputerze. **Czaty** i panele z kolejnych kroków mogą otwierać się we własnych oknach. Takie okno możesz przesunąć, zmienić jego rozmiar, zadokować przy krawędzi ekranu albo odłożyć z powrotem na pasek boczny. Na telefonie karta informuje, że to działa na komputerze. |
-| 7 | **Postacie** | Przycisk panelu **Postacie**, w którym znajdują się twoje postacie. |
+| 7 | **Postacie** | Przycisk panelu **Postacie**, w którym są twoje postacie. |
 | 8 | **Persony** | Przycisk panelu **Persony**, w którym określasz, kim jesteś w czacie. |
 | 9 | **Księgi wiedzy** | Przycisk panelu **Księgi wiedzy**, zawierającego dodatkowe informacje o świecie i postaciach. |
 | 10 | **Presety** | Przycisk panelu **Presety**, który kontroluje sposób budowania promptu. |

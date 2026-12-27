@@ -60,7 +60,7 @@ Niektórych kart nie da się pobrać, na przykład wtedy, gdy autor na to nie po
 
 Wpisz tekst w polu **Search characters** (wyszukiwanie postaci). Nie trzeba naciskać <kbd>Enter</kbd>. Marinara wyszukuje chwilę po tym, jak przestaniesz pisać, i ponownie, gdy wyczyścisz pole albo zmienisz filtr. Każde źródło ma własną listę rozwijaną sortowania. Kliknij przycisk **Refresh** (odświeżenie, okrągła strzałka), żeby uruchomić wyszukiwanie ponownie.
 
-Pod wynikami są przyciski **Previous** (poprzednia) i **Next** (następna) z etykietą w rodzaju **Page 2**. Kiedy źródło nie potrafi podać sumy, widać tylko bieżącą stronę. Źródło **PlotLight** nigdy nie podaje sumy, więc nagłówek pokazuje napis **Browsing PlotLight** (przeglądanie serwisu PlotLight). Strona z serwisu PlotLight może zawierać niewiele kart albo żadnej, a mimo to mieć po sobie kolejne strony. Przycisk **Next** pozostaje włączony, więc da się przeglądać dalej.
+Pod wynikami są przyciski **Previous** (poprzednia) i **Next** (następna) z etykietą w rodzaju **Page 2**. Kiedy źródło nie potrafi podać sumy, widać tylko bieżącą stronę. Źródło **PlotLight** nigdy nie podaje sumy, więc nagłówek pokazuje napis **Browsing PlotLight** (przeglądanie serwisu PlotLight). Strona z serwisu PlotLight może pokazywać tylko kilka kart albo żadnej, a mimo to mieć po sobie kolejne strony. Przycisk **Next** pozostaje włączony, więc możesz przeglądać dalej.
 
 ## Filtrowanie po tagach
 
@@ -75,7 +75,7 @@ W większości źródeł lista powstaje na podstawie postaci z ostatnich wyszuki
 
 Większość źródeł dokłada przycisk **Filters** (filtry) z plakietką, która liczy aktywne filtry. Nie pojawia się dla źródeł **DataCat** ani **PlotLight**. Panel może zawierać:
 
-- Pola wyboru treści, na przykład **Lorebook** lub **Alt Greetings**, które zostawiają tylko postacie z daną cechą. Lorebook to dodatkowe informacje tła, które postać nosi ze sobą.
+- Pola wyboru treści, na przykład **Lorebook** lub **Alt Greetings**, które zostawiają tylko postacie z daną cechą. Lorebook to dodatkowe informacje tła, które są dołączone do postaci.
 - **Sort Direction** (kierunek sortowania) z wartościami **Descending** albo **Ascending**, w źródłach **ChubAI** i **Pygmalion**.
 - Pola **Min Tokens** i **Max Output Tokens**, które ograniczają wyniki według rozmiaru. Zostaw je puste, żeby użyć wartości domyślnej źródła.
 - Przełącznik **Show Low Quality** (pokazywanie niskiej jakości) w źródle **JannyAI**. Jest wyłączony, co ukrywa karty oznaczone przez JannyAI jako niskiej jakości.

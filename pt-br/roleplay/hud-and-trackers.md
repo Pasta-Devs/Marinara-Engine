@@ -19,7 +19,7 @@ Se não funcionou: sem nenhum agente de tracker ativado, o HUD não mostra widge
 
 ## Onde o HUD aparece
 
-No celular, os trackers são os botões móveis **World State** e **Player & Tracker**. Toque em um deles para abrir o painel e em **X** para fechá-lo. Assim que World State tem detalhes, o botão dele mostra um pequeno banner com o local, o dia, a hora, o clima e a temperatura. Arraste um botão flutuante para qualquer lugar. O chat lembra onde você o deixou. Eles seguem o **Chat widget style** (estilo dos widgets do chat) escolhido em **Settings → Appearance → App Style** (Configurações → Aparência → Estilo do aplicativo). Para tirar o World State de cima do chat, ative **World State in the top bar** (estado do mundo na barra superior) no card **Tracker Panel** em **Settings → Appearance → Tracker Panel**. O botão passa para a barra superior e não pode ser arrastado.
+No celular, os trackers são os botões móveis **World State** e **Player & Tracker**. Toque em um deles para abrir o painel e em **X** para fechá-lo. Assim que World State tem detalhes, o botão dele mostra um pequeno banner com o local, o dia, a hora, o clima e a temperatura. Você pode arrastar qualquer um dos dois botões para qualquer lugar, e o chat lembra onde você o deixou. Os botões seguem o **Chat widget style** (estilo dos widgets do chat) escolhido em **Settings → Appearance → App Style** (Configurações → Aparência → Estilo do aplicativo). Se você não quiser o botão World State flutuando sobre o chat, ative **World State in the top bar** (estado do mundo na barra superior) em **Settings → Appearance → Tracker Panel**: o botão dele passa para a barra superior e não pode ser arrastado.
 
 No computador, os mesmos trackers aparecem em um de dois lugares:
 
@@ -42,9 +42,9 @@ Você usa só um dos dois de cada vez. Veja [O Tracker Panel](#the-tracker-panel
 | **Active Quests** | Quest Tracker | O seu objetivo atual |
 | **Custom Tracker** | Custom Tracker | Os seus próprios campos com nome, como contadores ou moeda |
 
-O widget **Inventory** vem do agente **Persona Stats**, então ative esse agente para ter os dois. O **Inventory Tracker** é separado. Ele mantém as entradas em três grupos, **Currencies**, **Equipped** e **Inventory**, e nunca lista o equipamento em uso duas vezes.
+O widget **Inventory** vem do agente **Persona Stats**, então ative esse agente para ter os dois. O **Inventory Tracker** é separado. Ele organiza as entradas em três grupos, **Currencies**, **Equipped** e **Inventory**, e nunca lista o equipamento em uso duas vezes.
 
-Cada entrada é uma pequena pílula. A quantidade só aparece, como `×4`, quando é maior que um. Para mudar uma quantidade que é um, ative o modo de adição ou o modo de bloqueio: os dois mostram o controle de quantidade em todas as entradas. O modo de adição é o botão **+** no cabeçalho do Tracker Panel. O [modo de bloqueio](#lock-mode) é explicado abaixo.
+Cada entrada aparece como uma pequena etiqueta arredondada. Uma quantidade, como `×4`, só aparece quando é maior que um. Para mudar a quantidade de uma entrada que tem só um, ative o modo de adição ou o modo de bloqueio: os dois mostram o controle de quantidade em todas as entradas. O modo de adição é o botão **+** no cabeçalho do Tracker Panel. O [modo de bloqueio](#lock-mode) é explicado abaixo.
 
 Um [agente personalizado](../agents/custom-agents.md#what-a-tracker-agent-may-return) pode mostrar um widget sem o agente da tabela. O **Result Type** (tipo de resultado) dele decide qual. **Game State** mostra **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** e **Custom Tracker** mostram o widget do agente com o mesmo nome.
 
@@ -71,7 +71,7 @@ Para corrigir muitos valores de uma vez, use o [State Editor](#the-state-editor)
 
 ## Modo de bloqueio
 
-Os agentes de tracker sobrescrevem os valores do HUD depois de cada turno. O modo de bloqueio permite fixar um valor. Quando um campo está bloqueado, a próxima execução automática não mexe nele. Use quando um valor insiste em sair errado.
+Os agentes de tracker sobrescrevem os valores do HUD depois de cada turno. O modo de bloqueio permite proteger um valor. A próxima execução automática não altera um campo bloqueado. Use o modo de bloqueio quando a IA insiste em mudar um valor para algo errado.
 
 1. Abra o tracker.
 2. Clique no botão liga/desliga de bloqueio perto do topo do tracker (dica **Enter lock mode**). Um pequeno botão de cadeado aparece ao lado de cada valor editável.
@@ -79,9 +79,9 @@ Os agentes de tracker sobrescrevem os valores do HUD depois de cada turno. O mod
 
 Para desbloquear, clique no mesmo botão de novo (**Unlock field**). Para sair do modo de bloqueio, clique de novo no botão liga/desliga do topo (**Exit lock mode**). O modo de bloqueio vale para o HUD inteiro, então ativá-lo em um tracker mostra os cadeados em todos.
 
-Os bloqueios também valem para os [agentes personalizados](../agents/custom-agents.md#what-a-tracker-agent-may-return) que editam trackers.
+Os bloqueios também se aplicam aos [agentes personalizados](../agents/custom-agents.md#what-a-tracker-agent-may-return) que editam trackers.
 
-Quando um personagem secundário que o tracker acompanha ganha seu próprio card de personagem no chat, a próxima execução do tracker transfere a entrada para esse card, com os bloqueios e os campos ocultos. O card mantém o próprio retrato. Um nome mais curto é vinculado ao card se estiver listado em **Other names**, e o tracker continua exibindo o nome usado na história.
+O tracker pode já listar alguém como personagem secundário. Se depois você adicionar ao chat um card de personagem para essa pessoa, a próxima execução do tracker vincula a entrada dela a esse card e mantém os bloqueios e os campos ocultos da entrada. O card mantém o próprio retrato. Um nome mais curto é vinculado ao card se estiver listado em **Other names**, e o tracker continua exibindo o nome usado na história.
 
 ## Executar um tracker de novo
 
@@ -99,19 +99,19 @@ Enquanto pelo menos um tracker for manual, aparece um botão de atualizar: na fi
 
 ## A janela Trackers
 
-No computador, os trackers usam a janela **Trackers** quando o Tracker Panel está desligado. Se houver espaço ao lado das suas mensagens, ela abre à esquerda. Caso contrário, começa como um pequeno botão **Trackers** no canto superior esquerdo do chat. Clique no botão para abri-la. Um chat com layout salvo mantém a sua disposição.
+No computador, os trackers aparecem na janela **Trackers** quando o Tracker Panel está desligado. Se houver espaço ao lado das suas mensagens, a janela abre à esquerda. Caso contrário, começa como um pequeno botão **Trackers** no canto superior esquerdo do chat. Clique no botão para abri-la. Um chat com layout salvo mantém a sua disposição.
 
 Mova a janela pela barra de título e redimensione-a pelas bordas. Os botões no canto superior direito são:
 
-- **Pin** (fixar): mantém a janela aberta quando você clica fora. Ela começa fixada.
-- **Lock** (travar): impede que ela seja movida ou redimensionada e prende o botão dela no lugar. O botão continua abrindo a janela.
+- **Pin** (fixar): mantém a janela aberta quando você clica fora. A janela começa fixada.
+- **Lock** (travar): impede que a janela seja movida ou redimensionada e impede que o botão dela seja arrastado. O botão continua abrindo a janela.
 - **Close** (fechar): reduz a janela ao botão móvel **Trackers**.
 
-**Reset View** (redefinir a visualização), em Chat Settings, limpa a disposição salva e escolhe a janela ou o botão inicial de acordo com o espaço.
+**Reset View** (redefinir a visualização), em Chat Settings, limpa a disposição salva. Marinara então mostra a janela ou o botão, dependendo do espaço disponível.
 
 Cada tracker tem uma seção recolhível. Clique no cabeçalho dela para recolhê-la até uma pequena prévia, e clique de novo para abri-la. Marinara lembra quais você recolheu.
 
-Para dar a um tracker uma janela própria, clique no botão de destacar ao lado da seta dele, ou arraste o título dele para fora da janela Trackers. A nova janela começa sem fixação. Fixe-a para mantê-la aberta. O **X** a reduz a um pequeno botão com o ícone do tracker. Já **World State** vira um banner, com o mesmo local, data, hora, clima e temperatura do celular, para que você possa arrastá-lo para qualquer lugar, como o centro do topo do chat. Passe o cursor sobre um ícone do banner para ver o valor dele. Para devolvê-lo, clique em **Put back in Trackers** (a seta curva à esquerda do **X**) ou arraste-o sobre a janela Trackers. Cada chat lembra quais trackers estão fora e onde.
+Para dar a um tracker uma janela própria, clique no botão de destacar ao lado da seta dele, ou arraste o título dele para fora da janela Trackers. A nova janela começa sem fixação. Fixe a janela para mantê-la aberta. O **X** reduz a janela a um pequeno botão com o ícone do tracker. Já **World State** vira um banner, com o mesmo local, data, hora, clima e temperatura do celular, para que você possa arrastá-lo para qualquer lugar, como o centro do topo do chat. Passe o cursor sobre um ícone do banner para ver o valor dele. Para devolvê-lo, clique em **Put back in Trackers** (a seta curva à esquerda do **X**) ou arraste-o sobre a janela Trackers. Cada chat lembra quais trackers você destacou e onde os colocou.
 
 <a id="the-tracker-panel"></a>
 
@@ -138,7 +138,7 @@ Os agentes atualizam os valores dos seus campos personalizados. Um agente també
 
 ### Criar um retrato novo
 
-O cartão grande de um personagem pode criar um retrato novo assim que o Character Tracker tiver uma conexão de imagem. Em um cartão compacto, clique em **Feature character card** (destacar o cartão do personagem) para abrir o grande. A janela Trackers sempre mostra cartões grandes. Passe o mouse sobre o retrato e clique no botão de olho para criar um a partir do **Look** (aparência), ou no botão de camisa para usar o **Look** e o **Outfit** (roupa). O botão de camisa só aparece quando o personagem tem uma roupa. Nos cards de personagem, isso salva um retrato para a cena sem substituir o avatar do próprio card, e você pode clicar em **Revert to card portrait** (voltar ao retrato do card), no canto superior direito, para voltar ao retrato do card. O retrato antigo continua até o novo ficar pronto; se a criação falhar, você fica com o antigo. Os personagens exibidos no momento com um sprite de expressão escondem esses botões até que **Use expression sprites for tracker portraits** seja desativado ou até que não exista um sprite correspondente.
+O cartão grande de um personagem pode criar um retrato novo assim que o Character Tracker tiver uma conexão de imagem. Em um cartão compacto, clique em **Feature character card** (destacar o cartão do personagem) para abrir o grande. A janela Trackers sempre mostra cartões grandes. Passe o mouse sobre o retrato e clique no botão de olho para criar um a partir do **Look** (aparência), ou no botão de camisa para usar o **Look** e o **Outfit** (roupa). O botão de camisa só aparece quando o personagem tem uma roupa. Nos cards de personagem, isso salva um retrato só para a cena atual e não substitui o avatar do próprio card, e você pode clicar em **Revert to card portrait** (voltar ao retrato do card), no canto superior direito, para voltar ao retrato do card. O retrato antigo continua até o novo ficar pronto; se a criação falhar, você fica com o antigo. Os personagens exibidos no momento com um sprite de expressão escondem esses botões até que **Use expression sprites for tracker portraits** seja desativado ou até que não exista um sprite correspondente.
 
 Ative **Rewrite portrait prompts with AI** (reescrever os prompts de retrato com IA) nas configurações do agente Character Tracker para que o modelo do Illustrator junte **Look**, **Mood** e a parte de cima do **Outfit** em um único prompt de retrato, com um campo de prompt editável caso você queira ajustar as instruções dele.
 
@@ -153,7 +153,7 @@ Use isto quando você já tem uma imagem do personagem, por exemplo na entrada d
    - **Upload from this device** (enviar deste dispositivo) abre os seus arquivos.
 3. Clique em uma imagem. Ela substitui a imagem do personagem no tracker.
 
-O Marinara salva uma cópia, então você pode excluir o original depois. Nos cards de personagem, a imagem também é um retrato para a cena, e **Revert to card portrait** traz de volta o retrato do card.
+O Marinara salva uma cópia, então você pode excluir o original depois. Nos cards de personagem, a imagem vale só para a cena atual, e **Revert to card portrait** restaura o retrato do próprio card.
 
 Enquanto um personagem é exibido com um sprite de expressão, o cartão grande não tem botão de upload e não mostra a imagem que você escolheu. Desative **Use expression sprites for tracker portraits** para vê-la ali.
 
@@ -163,7 +163,7 @@ Abra **Settings → Appearance**, abra o grupo **Roleplay** e encontre a seção
 
 | Configuração | O que faz |
 | --- | --- |
-| **Tracker Panel** | O botão liga/desliga, o mesmo que o dado aciona. Vem ativado por padrão. Quando ativado, o rótulo diz "Shown in the Roleplay HUD". |
+| **Tracker Panel** | Liga ou desliga o painel, como o botão do dado. Vem ativado por padrão. Quando ativado, o rótulo diz "Shown in the Roleplay HUD". |
 | **Dock Tracker Panel to edge** | Encosta o painel na borda da tela e mantém os controles do chat próximos fora do caminho dele. |
 | **Use expression sprites for tracker portraits** | Usa o sprite de expressão atual do personagem em vez do avatar simples, quando existe um. Veja [Sprites de personagem](../characters/sprites.md). |
 | **Panel background** | Uma cor ou um gradiente para o painel. |
@@ -177,7 +177,7 @@ Abra **Settings → Appearance**, abra o grupo **Roleplay** e encontre a seção
 
 ## O State Editor
 
-O **State Editor** mostra todos os trackers do turno atual em uma só janela, para você achar um valor e corrigi-lo sem abrir cada tracker. Ele também funciona no celular.
+O **State Editor** mostra todos os valores dos trackers do turno atual em uma só janela, para você achar um valor e corrigi-lo sem abrir cada tracker. Ele também funciona no celular.
 
 Abra o editor por qualquer um destes caminhos:
 
@@ -188,7 +188,7 @@ Abra o editor por qualquer um destes caminhos:
 
 Ele abre na seção do tracker de onde você veio. World State abre em **Scene**, por exemplo.
 
-- **Linha do turno**: abaixo da caixa de busca. Ela indica a mensagem e o swipe que você está editando, por exemplo "Editing message #12 · swipe 2 of 3". **Latest** (mais recente) marca o turno mais novo. Cada swipe tem o próprio estado, então dê swipe primeiro para editar outro.
+- **Linha do turno**: a linha abaixo da caixa de busca. Ela indica a mensagem e o swipe que você está editando, por exemplo "Editing message #12 · swipe 2 of 3". **Latest** (mais recente) marca o turno mais novo. Cada swipe tem o próprio estado, então dê swipe primeiro para editar outro.
 - **Seções**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** e **Active Quests**. No celular, elas são chips acima do editor. Um ponto marca a seção alterada.
 - **Busca**: digite uma chave ou um valor, como `mood`. Clique em um resultado para ir até ele.
 - **Fields** (campos): cada seção abre como **Fields**, com caixas para texto, números e valores de liga/desliga.
@@ -199,16 +199,16 @@ Ele abre na seção do tracker de onde você veio. World State abre em **Scene**
 - **JSON**: edite os dados brutos. **Format** (formatar) organiza o JSON. Uma seção com JSON quebrado não pode ser salva até você corrigi-lo.
 - **Revert** (reverter): desfaz as suas alterações em uma seção.
 
-Personagens e missões pertencem à história, então você não pode adicionar os cartões deles aqui. Você pode editar as listas dentro deles, como os atributos de um personagem.
+Você não pode adicionar novos cartões de personagem ou de missão aqui, porque é a história que os cria. Você pode editar as listas dentro deles, como os atributos de um personagem.
 
 Para salvar:
 
 1. Clique em **Review changes** (revisar alterações) para ver cada mudança, linha por linha.
 2. Clique em **Save changes** (salvar alterações). Isso grava todas as seções de uma vez no turno que você estava editando.
 
-Até lá, os seus rascunhos ficam na janela, e fechá-la pede confirmação antes de descartá-los.
+Até você salvar, as suas mudanças ficam na janela. Se você fechar a janela, Marinara pede confirmação antes de descartá-las.
 
-Se não funcionou: se a história avançou enquanto você editava, o editor não a sobrescreve. Uma resposta ou um swipe novo, ou uma atualização de tracker em uma seção que você alterou, faz o salvamento ser recusado com um botão **Reload** (recarregar). **Reload** mostra o estado mais recente e descarta os seus rascunhos.
+Se não funcionou: se a história avançou enquanto você editava, o editor não sobrescreve os novos valores. Depois de uma resposta ou um swipe novo, ou de uma atualização de tracker em uma seção que você alterou, o salvamento é recusado, e aparece um botão **Reload** (recarregar). **Reload** mostra o estado mais recente e descarta os seus rascunhos.
 
 ## Guias relacionados
 

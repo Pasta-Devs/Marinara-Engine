@@ -24,7 +24,7 @@ Agenta Music DJ konfiguruje się w jednym wspólnym miejscu. Otwórz prawy panel
 
 ### Wybór źródła muzyki
 
-W edytorze **Music DJ** pole **Music Player** ma trzy przyciski: **Spotify**, **YouTube** i **Custom**. Wiersz pod nimi pokazuje, co jest aktywne, na przykład "Visible player: Spotify. Saved provider: Spotify." Ten wybór obowiązuje w całej aplikacji i nie zapisuje się osobno dla każdego czatu. Folder, z którego tryb **Custom** odtwarza muzykę, może być inny dla każdego czatu lub postaci: zobacz [Osobny folder dla czatu lub postaci](#use-a-different-folder-for-a-chat-or-character).
+W edytorze **Music DJ** pole **Music Player** ma trzy przyciski: **Spotify**, **YouTube** i **Custom**. Wiersz pod nimi pokazuje, który odtwarzacz jest aktywny, na przykład "Visible player: Spotify. Saved provider: Spotify." Ten wybór obowiązuje w całej aplikacji i nie zapisuje się osobno dla każdego czatu. Folder, z którego tryb **Custom** odtwarza muzykę, może być inny dla każdego czatu lub postaci: zobacz [Osobny folder dla czatu lub postaci](#use-a-different-folder-for-a-chat-or-character).
 
 ## Konfiguracja Spotify
 
@@ -71,7 +71,7 @@ Gdy Music DJ działa w czacie Roleplay, jego karta ma listę **Spotify source** 
 - **Liked Songs**: wybiera najpierw spośród zapisanych utworów.
 - **Playlist**: trzyma się jednej playlisty, wybranej na liście **Playlist**.
 - **Artist**: szuka wokół jednego wykonawcy, wpisanego w polu **Artist**.
-- **Any Spotify**: pozwala agentowi korzystać z wyszukiwarki Spotify, gdy to pasuje.
+- **Any Spotify**: pozwala agentowi korzystać z wyszukiwarki Spotify, gdy wyszukiwanie pasuje do sceny.
 
 ## Konfiguracja YouTube
 
@@ -93,7 +93,7 @@ Tryb Custom odtwarza pliki dźwiękowe z komputera, na którym działa aplikacja
 W edytorze **Music DJ** znajdź **Custom Music Library** (własna biblioteka muzyki). Ma jeden przełącznik: **Use Game Assets music folder** (użycie folderu muzyki z Game Assets).
 
 - **Włączony**: tryb Custom czyta dźwięki wgrane do Game Assets, biblioteki zasobów aplikacji Marinara Engine dla trybu Game Mode. Folder wybierz w polu **Game Assets music folder**. Wpisz `music`, żeby objąć całą bibliotekę, albo podfolder, na przykład `music/combat`. **Open Folder** otwiera ten folder na komputerze z serwerem.
-- **Wyłączony**: tryb Custom czyta folder na urządzeniu z serwerem. Kliknij **Select Folder**, żeby otworzyć okno wyboru folderu na komputerze z serwerem, albo wklej ścieżkę w pole **Default music folder on this device** (domyślny folder muzyki na tym urządzeniu). Korzysta z niego każdy czat, który nie ma własnego folderu.
+- **Wyłączony**: tryb Custom czyta folder na urządzeniu z serwerem. Kliknij **Select Folder**, żeby otworzyć okno wyboru folderu na komputerze z serwerem, albo wklej ścieżkę w pole **Default music folder on this device** (domyślny folder muzyki na tym urządzeniu). Z tego domyślnego folderu korzysta każdy czat, który nie ma własnego.
 
 Odtwarzanie z folderu spoza Game Assets wymaga lokalnego dostępu na serwerze. Zapisanie ręcznie wpisanej ścieżki folderu wymaga takiego samego dostępu jak okno wyboru folderu. Z innego urządzenia bez logowania lub sekretu administratora obie te rzeczy mogą być zablokowane. Zobacz [Dostęp zdalny: logowanie i lista dozwolonych adresów IP](../REMOTE_ACCESS.md).
 
@@ -113,16 +113,16 @@ Czat albo postać może mieć własny folder muzyki, więc każda historia ma w�
 | Imię postaci | Każdy czat, w którym ta postać jest jedyną postacią. Widoczne tylko w czacie z jedną postacią. |
 | **All chats (default)** (wszystkie czaty, domyślnie) | Każdy czat bez własnego folderu. To domyślny folder z edytora **Music DJ**. |
 
-Music DJ używa pierwszego folderu, jaki znajdzie: folderu tego czatu, potem folderu postaci, a na końcu domyślnego. Czat grupowy nigdy nie używa folderu postaci. Folder czatu lub postaci obowiązuje nawet wtedy, gdy domyślnym źródłem jest Game Assets.
+Music DJ używa pierwszego folderu, jaki znajdzie: folderu tego czatu, potem folderu postaci, a na końcu domyślnego. Czat grupowy nigdy nie używa folderu postaci. Music DJ odtwarza z folderu czatu lub postaci nawet wtedy, gdy domyślnym źródłem jest Game Assets.
 
-Gdy czat odtwarza muzykę z Game Assets (nie ma własnego folderu na tym urządzeniu), opcja **This chat** pokazuje też pole **Game Assets Music Folder** (folder muzyki z Game Assets). Wpisz podfolder Game Assets, na przykład `music/combat`, żeby odtwarzać z niego muzykę tylko w tym czacie. Zostaw pole puste, żeby używać folderu domyślnego.
+Gdy czat odtwarza muzykę z Game Assets (nie ma własnego folderu na tym urządzeniu), opcja **This chat** pokazuje też pole **Game Assets Music Folder** (folder muzyki z Game Assets). Wpisz podfolder Game Assets, na przykład `music/combat`, żeby odtwarzać ten podfolder tylko w tym czacie. Zostaw pole puste, żeby używać folderu domyślnego.
 
 **In use:** (w użyciu) pokazuje folder, z którego ten czat odtwarza muzykę, i skąd ten folder pochodzi: **This chat**, **From** (od) razem z imieniem postaci albo **Default** (domyślny).
 
 - **Use default** (użycie domyślnego folderu) usuwa folder tego czatu. Czat odtwarza wtedy muzykę z folderu postaci albo z domyślnego.
 - **Unlink from** (odłączenie od) razem z imieniem postaci usuwa folder postaci ze wszystkich czatów.
 
-Ten sam wybór **Apply to** pojawia się przy dodawaniu agenta Music DJ do czatu. Eksporty czatów, profile ustawień i pliki **Export Profile** (eksport profilu) pomijają własny folder czatu. Eksporty agentów pomijają folder domyślny i foldery postaci. Każda ścieżka wskazuje pliki na tym serwerze, więc na innym serwerze nic nie znaczy.
+Ten sam wybór **Apply to** pojawia się przy dodawaniu agenta Music DJ do czatu. Eksporty czatów, profile ustawień i pliki **Export Profile** (eksport profilu) pomijają własny folder czatu. Eksporty agentów pomijają folder domyślny i foldery postaci. Każda ścieżka wskazuje pliki na tym serwerze, więc na innym serwerze ścieżka by nie zadziałała.
 
 ## Korzystanie z odtwarzacza muzyki
 
@@ -132,18 +132,18 @@ W świeżym profilu źródłem jest na początku **YouTube**. Zmienisz je okrąg
 
 Odtwarzacz pokazuje okładkę lub miniaturę utworu, tytuł oraz wykonawcę albo kanał. Kontrolki zależą od źródła.
 
-- **Spotify**: losowa kolejność, **Previous**, odtwarzanie lub pauza, **Next**, powtarzanie, głośność z wyciszeniem, **DJ**, przycisk laptopa **Marinara player** i koło zębate **Music DJ setup**. Gdy Spotify nie jest podłączone, odtwarzacz pokazuje napis "Spotify not connected", a dotknięcie go otwiera **Music DJ setup**.
+- **Spotify**: losowa kolejność, **Previous**, odtwarzanie lub pauza, **Next**, powtarzanie, głośność z wyciszeniem, **DJ**, przycisk laptopa **Marinara player** i koło zębate **Music DJ setup**. Gdy Spotify nie jest podłączone, odtwarzacz pokazuje napis "Spotify not connected", a dotknięcie odtwarzacza otwiera **Music DJ setup**.
 - **YouTube**: odtwarzanie lub pauza, strzałka otwierająca mały panel wideo 16:9, **Stop** oraz głośność z wyciszeniem.
 - **Custom**: odtwarzanie lub pauza i głośność.
 
 ## DJ Mari: playlisty układane przez AI
 
-Przycisk **DJ** na mini odtwarzaczu Spotify ("DJ Mari composes a playlist for you!") układa tematyczną playlistę. DJ Mari prosi podłączony model AI, żeby ułożył ją na podstawie twojej persony, najczęściej używanej postaci i ostatnich czatów ze wszystkich rozmów. Dopasowane utwory dodaje do nowej playlisty Spotify o nazwie "DJ Mari" z dzisiejszą datą i ją uruchamia.
+Przycisk **DJ** na mini odtwarzaczu Spotify ("DJ Mari composes a playlist for you!") układa tematyczną playlistę. DJ Mari prosi podłączony model AI, żeby ułożył ją na podstawie twojej persony, najczęściej używanej postaci i ostatnich czatów ze wszystkich rozmów. Dopasowane utwory dodaje do nowej playlisty Spotify o nazwie "DJ Mari" z dzisiejszą datą i zaczyna ją odtwarzać.
 
-Potrzebuje dwóch rzeczy.
+DJ Mari potrzebuje dwóch rzeczy.
 
 - Modelu przypisanego do agenta **Music DJ**. Bez niego pojawia się komunikat "Configure a model connection on the Music DJ agent before using DJ Mari." Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
-- Co najmniej 25 dopasowanych utworów Spotify. Wybiera ich najwyżej 50. Przy mniej niż 25 prosi o dodanie kolejnych Liked Songs i ponowną próbę.
+- Co najmniej 25 dopasowanych utworów Spotify. DJ Mari wybiera ich najwyżej 50. Przy mniej niż 25 dopasowaniach DJ Mari prosi o dodanie kolejnych Liked Songs i ponowną próbę.
 
 Po udanym ułożeniu playlisty pojawia się komunikat "DJ Mari playlist is ready" z przyciskiem **Open playlist** (otwarcie playlisty).
 
@@ -153,7 +153,7 @@ Po udanym ułożeniu playlisty pojawia się komunikat "DJ Mari playlist is ready
 
 Tryb Game Mode ma własną muzykę w tle z Game Assets. Żeby zamiast niej korzystać z agenta Music DJ, włącz przełącznik **Music DJ** w konfiguracji gry ("Use the Music DJ for this game instead of local music assets"). Domyślnie jest wyłączony. Dostajesz wtedy te same opcje **Spotify**, **YouTube** i **Custom** oraz te same pola co w trybie Roleplay.
 
-Przy Spotify serwer po każdej scenie buduje z wybranego źródła krótką listę prawdziwych utworów kandydujących, a AI wybiera jeden z nich. Dzięki temu AI nie wymyśla utworu. Tryb Game Mode odtwarza jeden zapętlony utwór naraz. Żeby dostać nowy wybór dla bieżącej sceny, otwórz **Game controls** (sterowanie grą) i wybierz **Retry Music DJ** (ponowny wybór muzyki). Zobacz [Kontrolki gry](../game/getting-started.md#the-games-controls).
+Przy Spotify serwer po każdej scenie buduje z wybranego źródła krótką listę prawdziwych utworów kandydujących, a AI wybiera jeden utwór z tej listy. Dzięki temu AI nie wymyśla utworu. Tryb Game Mode odtwarza jeden zapętlony utwór naraz. Żeby dostać nowy wybór dla bieżącej sceny, otwórz **Game controls** (sterowanie grą) i wybierz **Retry Music DJ** (ponowny wybór muzyki). Zobacz [Kontrolki gry](../game/getting-started.md#the-games-controls).
 
 <a id="the-conversation-music-command"></a>
 
@@ -164,7 +164,7 @@ W trybie Conversation nie da się dodać agenta Music DJ. Zamiast tego postacie 
 1. Otwórz sekcję **Commands** (komendy) czatu i włącz główny przełącznik **Commands**.
 2. Włącz **Music** ("Let characters play songs through the active Music Player").
 
-Postać może wtedy podać nazwę utworu dla Spotify albo opisać utwór dla YouTube, a Marinara odtworzy go przez aktywne źródło. Działa to nawet wtedy, gdy agent Music DJ nie jest nigdzie włączony. Wystarczy podłączone Spotify albo zapisany klucz YouTube. Jeśli Spotify nie jest podłączone albo nie ma uprawnień do odtwarzania, komenda z utworem Spotify nic nie robi i nie pokazuje błędu.
+Postać może wtedy podać nazwę utworu dla Spotify albo opisać utwór dla YouTube, a Marinara odtworzy go przez aktywne źródło. Działa to nawet wtedy, gdy agent Music DJ nie jest nigdzie włączony. Komenda wymaga tylko podłączonego Spotify albo zapisanego klucza YouTube. Jeśli Spotify nie jest podłączone albo nie ma uprawnień do odtwarzania, komenda z utworem Spotify nic nie robi i nie pokazuje błędu.
 
 <a id="generate-music-and-sound-effects"></a>
 
@@ -191,7 +191,7 @@ Obsługiwane są dwa formaty API:
 
 Włącz tylko funkcje zaimplementowane przez twój serwer. Sam endpoint mowy zgodny z OpenAI nie oznacza obsługi muzyki ani efektów dźwiękowych. Usługa taka jak Infermatic musi udostępniać jeden z tych formatów albo dostarczać adapter. Do natywnego generowania ElevenLabs lub SunoAPI użyj tego źródła w sekcji **Muzyka i efekty dźwiękowe**. Zobacz [przegląd kont](../connections/providers-reference.md#music--sound-effects).
 
-Muzyka dopasowana do kontekstu powstaje raz na obszar lub poziom spotkania i jest wykorzystywana ponownie. Powtarzane efekty dźwiękowe korzystają z pamięci podręcznej audio. Błąd generowania pozostawia pamięć podręczną dostępną do ponownej próby.
+Muzyka dopasowana do kontekstu powstaje raz na obszar lub poziom spotkania i jest wykorzystywana ponownie. Powtarzane efekty dźwiękowe korzystają z pamięci podręcznej audio. Po błędzie generowania audio z pamięci podręcznej pozostaje dostępne i możesz spróbować ponownie.
 
 ## Rozwiązywanie problemów
 
@@ -200,7 +200,7 @@ Muzyka dopasowana do kontekstu powstaje raz na obszar lub poziom spotkania i jes
 - **Okno logowania Spotify nie działa na innym komputerze**: skorzystaj z pola wklejania "Browser couldn't reach the callback?" albo ustaw `SPOTIFY_REDIRECT_URI` na serwerze.
 - **Wyszukiwanie w YouTube zawodzi**: sprawdź, czy **YouTube Data API v3** jest włączone dla twojego projektu i czy klucz nie jest ograniczony po nagłówku HTTP referrer. Po wyczerpaniu dziennego limitu spróbuj następnego dnia albo użyj innego klucza.
 - **Przy dostępie zdalnym muzyka własna nie gra z folderu na urządzeniu albo wpisana ścieżka folderu się nie zapisuje**: oba przypadki wymagają lokalnego dostępu na serwerze. Zobacz [Dostęp zdalny: logowanie i lista dozwolonych adresów IP](../REMOTE_ACCESS.md).
-- **Czat odtwarza muzykę z niewłaściwego folderu**: sprawdź **In use:** w ustawieniach **Music DJ** czatu. **This chat** ma pierwszeństwo przed folderem postaci, więc kliknij **Use default**, żeby czat znów korzystał z folderu postaci.
+- **Czat odtwarza muzykę z niewłaściwego folderu**: sprawdź **In use:** w ustawieniach **Music DJ** czatu. Folder **This chat** zastępuje folder postaci, więc kliknij **Use default**, żeby znów korzystać z folderu postaci.
 - **Komenda z utworem od postaci nic nie robi w trybie Conversation**: podłącz Spotify albo zapisz klucz YouTube i sprawdź, czy przełączniki **Commands** i **Music** są włączone.
 
 ## Powiązane przewodniki

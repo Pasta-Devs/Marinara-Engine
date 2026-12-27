@@ -1,6 +1,6 @@
 # Game Mode: Kampf
 
-Kämpfe in Game Mode gibt es in drei Varianten: **Turn-Based**-Menükämpfe, **Tactical**-Rasterkämpfe und **Narrated**-Kämpfe, die ohne Kampfbildschirm in der Geschichte erzählt werden. Bei einem Turn-Based- oder Tactical-Kampf bereitet der Game Master (GM, die KI, die das Spiel leitet) den Kampf vor und erzählt das Ergebnis. Marinara berechnet aber jede Aktion mit festen Würfelregeln, sodass die KI nie entscheidet, wer trifft.
+Kämpfe in Game Mode gibt es in drei Varianten: **Turn-Based**-Menükämpfe, **Tactical**-Rasterkämpfe und **Narrated**-Kämpfe, die der Game Master ohne Kampfbildschirm in der Geschichte erzählt. Bei einem Turn-Based- oder Tactical-Kampf bereitet der Game Master (GM, die KI, die das Spiel leitet) den Kampf vor und erzählt das Ergebnis. Marinara berechnet aber jede Aktion mit festen Würfelregeln, sodass die KI nie entscheidet, wer trifft.
 
 <a id="which-combat-is-this"></a>
 
@@ -14,7 +14,7 @@ Marinara hat drei Arten von Kämpfen, jeweils mit einer eigenen Anleitung:
 | Ein Game-Mode-Spiel mit Marinaras eigenen Regeln (MRPG oder Legacy) | Marinaras Würfelregeln | Diese Seite |
 | Ein Game-Mode-Spiel mit einem Regelsatz, der seine Kämpfe selbst auswertet, etwa 5e (SRD 5.1) | Die Regeln des Regelsatzes | [Kämpfe mit einem Regelsatz](fighting-on-a-ruleset.md) |
 
-Ein Regelsatz, der nur seinen Bogen für Kämpfe bereitstellt, nutzt weiterhin die Kämpfe auf dieser Seite. Siehe [Was in Kämpfen passiert](rulesets.md#what-happens-in-battles).
+Ein Regelsatz, der seinen Charakterbogen in Marinaras eigenen Kämpfen verwendet, behält die Kämpfe auf dieser Seite. Siehe [Was in Kämpfen passiert](rulesets.md#what-happens-in-battles).
 
 ## Ein Kampfsystem wählen
 
@@ -49,13 +49,13 @@ Bist du am Zug, wähle eine Aktion:
 
 Nach deiner Wahl läuft die Runde ab. Die Ergebnisse erscheinen als aufsteigende Schadenszahlen, als sich ändernde Lebensleisten und als Zeilen in **Combat Log** (Kampfprotokoll). Gewinnst du, erscheint das Banner **Victory!**, fällt deine Party, das Banner **Defeat...**.
 
-In einem Spiel mit Regelsatz tut **Items** bei den eigenen Gegenständen des Regelsatzes, was der Regelsatz sagt: wie viel sie heilen oder schaden und welche Zustände sie verursachen. Ein Gegenstand mit Ladungen wird angeboten, solange eine Nutzung übrig ist. Bei einem Gegenstand, der zuerst eine Probe verlangt, wird sie gewürfelt, und misslingt sie, ist der Gegenstand umsonst verbraucht. Ein Gegenstand, dem der Regelsatz keine Nutzung gibt, wird nicht angeboten. Andere Gegenstände tun, was der GM zu Kampfbeginn festgelegt hat, außer der Regelsatz schaltet die eigenen Gegenstände von Game Mode ab.
+In einem Spiel mit Regelsatz tut **Items** bei den eigenen Gegenständen des Regelsatzes, was der Regelsatz sagt: wie viel sie heilen oder schaden und welche Zustände sie verursachen. Einen Gegenstand mit Ladungen kannst du verwenden, solange er noch Nutzungen hat. Verlangt ein Gegenstand eine Probe, würfelt Marinara diese zuerst, und misslingt sie, ist der Gegenstand ohne Wirkung verbraucht. Gegenstände, für die der Regelsatz keine Nutzung vorsieht, werden nicht angeboten. Andere Gegenstände tun, was der GM zu Kampfbeginn entschieden hat, außer der Regelsatz schaltet die eigenen Gegenstände von Game Mode ab.
 
 ## Kampferzählung
 
-In einem Turn-Based-Kampf beschreibt **Kampfprotokoll** jeden Schlag mit einem kurzen Satz, etwa „Xerneas’ Geweih leuchtet silbern auf, bevor ein Energiestoß Houndoom in die Seite trifft.“ Schaden, Heilung und Treffer oder Fehlschlag stammen immer aus dem Spiel und stehen hinter dem Satz in Fettdruck. Das Modell beschreibt nur, wie der Schlag aussieht.
+In einem Turn-Based-Kampf beschreibt **Kampfprotokoll** jeden Angriff mit einem kurzen Satz, etwa „Xerneas’ Geweih leuchtet silbern auf, bevor ein Energiestoß Houndoom in die Seite trifft.“ Schaden, Heilung und Treffer oder Fehlschlag stammen immer aus dem Spiel und stehen hinter dem Satz in Fettdruck. Das Modell beschreibt nur, wie der Angriff aussieht.
 
-Zuerst erscheint die einfache Zeile, kurz darauf ersetzt sie der erzählende Text. Marinara fragt die gesamte Runde in einer Anfrage ab, nicht jeden Schlag einzeln. Die Zeilen stammen aus der ersten verfügbaren Quelle:
+Zuerst erscheint die einfache Zeile, kurz darauf ersetzt sie der erzählende Text. Marinara fragt die gesamte Runde in einer Anfrage ab, nicht jeden Angriff einzeln. Die Zeilen stammen aus der ersten verfügbaren Quelle:
 
 1. Dem eingebauten Modell, das kostenlos auf deinem eigenen Computer läuft. Siehe [Das eingebaute Modell einrichten](../connections/local-model.md).
 2. Dem Modell, das im Spiel unter **Verbindung für Szeneneffekte** eingestellt ist.
@@ -63,12 +63,12 @@ Zuerst erscheint die einfache Zeile, kurz darauf ersetzt sie der erzählende Tex
 
 Das Modell, das den GM steuert, wird nie für die Kampferzählung verwendet.
 
-Um den Umfang zu ändern, öffne **Chat-Einstellungen**, klapp **Kampfstil** auf und wähle eine Option unter **Kampferzählung**:
+Um zu ändern, wie viele Angriffe erzählt werden, öffne **Chat-Einstellungen**, klapp **Kampfstil** auf und wähle eine Option unter **Kampferzählung**:
 
 | Option | Funktion |
 | --- | --- |
-| **Jeder Schlag** | Erzählt jeden Schlag in Prosa. Das ist der Standard. |
-| **Schlüsselmomente: kritische Treffer, K. o., Reaktionen** | Fragt das Modell nur bei kritischen Treffern, K. o., Elementreaktionen und sehr effektiven Treffern. Andere Schläge bekommen Marinaras eigene Zeilen. |
+| **Jeder Schlag** | Erzählt jeden Angriff in Prosa. Das ist der Standard. |
+| **Schlüsselmomente: kritische Treffer, K. o., Reaktionen** | Fragt das Modell nur bei kritischen Treffern, K. o., Elementreaktionen und sehr effektiven Treffern. Andere Angriffe bekommen Marinaras eigene Zeilen. |
 | **Aus: einfaches Kampfprotokoll** | Zeigt das einfache Kampfprotokoll. |
 
 Tactical-Kämpfe verwenden keine Kampferzählung.
@@ -94,14 +94,14 @@ Wer wann handelt, hängt von **Turn order** (Zugreihenfolge) ab. Siehe [Zugreihe
 Wähle **Narrated** (erzählt), wenn du dich durch einen Kampf schreiben willst, statt ihn auf einem Kampfbildschirm auszutragen. Der GM beginnt und beendet den Kampf in der Geschichte. Du schreibst weiter im selben Eingabefeld: Sag, was dein Charakter tut, und der GM erzählt, was passiert, und entscheidet, wie es ausgeht. Hat dein Spiel Musik, läuft während des Kampfes Kampfmusik.
 
 - **In einem neuen Spiel** wählst du **Narrated** unter **Combat Preference** im Schritt **World** des Einrichtungsassistenten.
-- **In einem laufenden Spiel** öffnest du **Chat Settings**, klappst **Combat Style** auf und stellst **Battle system** auf **Narrated: no battle screen, told in the story** (kein Kampfbildschirm, in der Geschichte erzählt). Die Änderung gilt ab dem nächsten Kampf.
+- **In einem laufenden Spiel** öffnest du **Chat Settings**, klappst **Combat Style** auf und stellst **Battle system** auf **Narrated: no battle screen, the Game Master narrates fights** (kein Kampfbildschirm, der Game Master erzählt die Kämpfe). Die Änderung gilt ab dem nächsten Kampf.
 
 Ein Narrated-Kampf lässt alles weg, was zum Kampfbildschirm gehört:
 
 - **Zahlen.** Es gibt keine Lebensleisten, kein Aktionsmenü, kein Spielfeld und kein Kampfprotokoll, und Marinara würfelt für den Kampf nicht.
 - **Battle narration** (Kampferzählung) und **Turn order** (Zugreihenfolge). Beide Einstellungen sind ausgeblendet, solange Narrated gewählt ist.
 - **Belohnungen.** Marinara lässt keine Beute fallen und vergibt keine Erfahrung. Charaktere mit MRPG-Klassen steigen durch diese Kämpfe also keine Stufen auf. Der GM kann in der Geschichte weiterhin Gegenstände geben.
-- **Eigene Kämpfe eines Regelsatzes.** Ein Regelsatz, der seine Kämpfe selbst auswertet, überlässt sie dem GM. Seine Bögen und Proben funktionieren wie zuvor.
+- **Eigene Kämpfe eines Regelsatzes.** Wertet der Regelsatz seine Kämpfe selbst aus, entscheidet stattdessen der GM diese Kämpfe. Die Bögen und Proben des Regelsatzes funktionieren wie zuvor.
 
 Läuft die Kampfmusik nach einem Kampf weiter, hat der GM ihn noch nicht beendet. Schreib, was ihn beendet, zum Beispiel „Der letzte Bandit flieht, und wir kommen wieder zu Atem.“
 
@@ -109,14 +109,14 @@ Läuft die Kampfmusik nach einem Kampf weiter, hat der GM ihn noch nicht beendet
 
 ## Kämpfe in einem MRPG-Spiel
 
-In einem Spiel mit MRPG-Klassen kämpft jedes Partymitglied mit seiner aktiven Klasse: ihren Werten, ihren Fertigkeiten und der Ausrüstung auf seinem Bogen (siehe [MRPG-Klassen](mrpg-classes.md)). Gegner kämpfen je nach Rang als Lakai, Standardgegner, Elitegegner oder Boss. Ein Panel neben dem Kampf zeigt, wer als Nächstes handelt, sowie Klasse, Stufe, Reihe und Ressourcen jedes Kämpfers und am Ende, was die Party erhalten hat.
+In einem Spiel mit MRPG-Klassen kämpft jedes Partymitglied mit seiner aktiven Klasse: ihren Werten, ihren Fertigkeiten und der Ausrüstung auf seinem Bogen (siehe [MRPG-Klassen](mrpg-classes.md)). Jeder Gegner hat einen Rang: Lakai, Standardgegner, Elitegegner oder Boss. Ein Panel neben dem Kampf zeigt, wer als Nächstes handelt, sowie Klasse, Stufe, Reihe und Ressourcen jedes Kämpfers und am Ende, was die Party erhalten hat.
 
 ### Züge, Fertigkeiten und Ressourcen
 
-- **Zugreihenfolge.** Initiativewürfe gibt es nicht. Die Kämpfer handeln auf einer Zeitleiste. Jede Aktion schiebt den nächsten Zug eines Kämpfers nach hinten – je höher seine Speed, desto weniger weit. Schnelle Kämpfer handeln deshalb häufiger.
-- **Fertigkeiten.** **Skills** führt die Fertigkeiten der aktiven Klasse und die mitgeführten Fertigkeiten auf, jeweils mit Kosten und einer Schätzung ihrer Wirkung. Magische Fertigkeiten kosten **MP**, die während des Kampfes nicht zurückkehren. Die übrigen kosten **Stamina**, von der sich in jedem Zug ein wenig erholt.
+- **Zugreihenfolge.** Initiativewürfe gibt es nicht. Die Kämpfer handeln auf einer Zeitleiste. Jede Aktion verzögert den nächsten Zug eines Kämpfers. Je höher seine Speed, desto kürzer die Verzögerung. Schnelle Kämpfer handeln deshalb häufiger.
+- **Fertigkeiten.** **Skills** führt die Fertigkeiten der aktiven Klasse und die mitgeführten Fertigkeiten auf, jeweils mit Kosten und einer Schätzung ihrer Wirkung. Magische Fertigkeiten kosten **MP**, die sich während des Kampfes nicht regenerieren. Andere Fertigkeiten kosten **Stamina**, die sich in jedem Zug ein wenig regeneriert.
 - **Verteidigen.** Erhöht Defense bis zum nächsten Zug des Kämpfers um die Hälfte und stellt mehr Stamina wieder her.
-- **Munition und Elemente.** Ein Marksman lädt im Panel neben dem Kampf eine Munitionsart, ein Channeler kanalisiert dort ein Element. Beides zu wechseln ist kostenlos. Wenn du nichts auswählst, nimmt die KI die beste Option für das Ziel.
+- **Munition und Elemente.** Ein Marksman lädt im Panel neben dem Kampf eine Munitionsart, ein Channeler kanalisiert dort ein Element. Die Munition oder das Element zu wechseln ist kostenlos. Wenn du nichts auswählst, nimmt die KI die beste Option für das Ziel.
 
 <a id="hitting-and-damage"></a>
 
@@ -124,40 +124,40 @@ In einem Spiel mit MRPG-Klassen kämpft jedes Partymitglied mit seiner aktiven K
 
 - **Trefferchance.** Sie steigt mit Skill und Luck des Angreifers und sinkt mit Speed und Luck des Ziels. Unter 25 % fällt sie nie.
 - **Kritische Treffer.** Sie ergeben sich aus Skill des Angreifers gegen Luck des Ziels und verursachen doppelten Schaden.
-- **Schaden.** Ein Waffenangriff verursacht Strength plus Angriffskraft abzüglich Defense des Ziels. Ein Zauber oder ein Treffer mit einem Stab, Zauberstab oder Fokus nutzt stattdessen Magic gegen Resistance. Die Angriffskraft wächst mit der Stufe ein wenig, so wie es bessere Ausrüstung tun würde.
-- **Schadensarten.** Jeder Treffer hat eine Art: Hieb, Stich oder Wucht bei Waffen, ein Element (Feuer, Eis, Blitz, Wind, Holz, Erde, Wasser oder Metall), Licht, Dunkelheit, Gift oder rohe Magie (damit schlägt ein Channeler zu, nachdem er das Kanalisieren beendet hat). Ein Gegner kann gegen eine Art schwach sein (anderthalbfacher Schaden), ihr widerstehen (halber Schaden), gegen sie immun sein oder sie absorbieren. Eine Schwäche oder Resistenz wird beim Gegner angezeigt, sobald ein Treffer sie aufgedeckt hat, und die Party merkt sie sich für alle Gegner dieser Art. Elementare Schwächen von Gegnern folgen dem Zyklus der fünf Wandlungsphasen, in dem jedes Element das nächste überwindet: Holz spaltet Erde, Erde staut Wasser, Wasser löscht Feuer, Feuer schmilzt Metall und Metall schneidet Holz.
+- **Schaden.** Ein Waffenangriff verursacht Schaden in Höhe von Strength plus Angriffskraft, abzüglich der Defense des Ziels. Ein Zauber oder ein Treffer mit einem Stab, Zauberstab oder Fokus nutzt Magic gegen Resistance statt Strength gegen Defense. Die Angriffskraft wächst mit der Stufe ein wenig, so wie es bessere Ausrüstung tun würde.
+- **Schadensarten.** Jeder Treffer hat eine Art: Hieb, Stich oder Wucht bei Waffen, ein Element (Feuer, Eis, Blitz, Wind, Holz, Erde, Wasser oder Metall), Licht, Dunkelheit, Gift oder rohe Magie (der Schaden, den ein Channeler verursacht, nachdem er das Kanalisieren beendet hat). Ein Gegner kann gegen eine Schadensart schwach sein (50 % mehr Schaden), ihr widerstehen (halber Schaden), gegen sie immun sein oder sie absorbieren. Sobald ein Treffer eine Schwäche oder Resistenz aufdeckt, zeigt das Spiel sie beim Gegner an, und die Party merkt sie sich für alle Gegner dieser Art. Elementare Schwächen von Gegnern folgen dem Zyklus der fünf Wandlungsphasen, in dem jedes Element das nächste überwindet: Holz spaltet Erde, Erde staut Wasser, Wasser löscht Feuer, Feuer schmilzt Metall und Metall schneidet Holz.
 
 <a id="rows"></a>
 
 ### Reihen
 
-Ein Turn-Based-Kampf hat auf jeder Seite eine vordere und eine hintere Reihe. Ein Nahkampftreffer gegen die hintere Reihe verursacht in beide Richtungen halben Schaden, während Fernangriffe und Zauber beide Reihen mit vollem Schaden treffen. Steht niemand in der vorderen Reihe einer Seite, wird ihre hintere Reihe zur vorderen. Jede Klasse hat eine Standardreihe. Du kannst die Reihe eines Charakters im Tab **Status** (Status) seines Bogens ändern. Tactical-Kämpfe haben keine Reihen: Die Positionen auf dem Spielfeld entscheiden, wer wen erreichen kann.
+Ein Turn-Based-Kampf hat auf jeder Seite eine vordere und eine hintere Reihe. Ein Nahkampftreffer verursacht halben Schaden, wenn der Angreifer oder das Ziel in der hinteren Reihe steht, während Fernangriffe und Zauber beide Reihen mit vollem Schaden treffen. Steht niemand mehr in der vorderen Reihe einer Seite, wird die hintere Reihe dieser Seite zur vorderen. Jede Klasse hat eine Standardreihe. Du kannst die Reihe eines Charakters im Tab **Status** (Status) seines Bogens ändern. Tactical-Kämpfe haben keine Reihen: Die Positionen auf dem Spielfeld entscheiden, wer wen erreichen kann.
 
 ### Provokation, Aufgabe und Zähmen
 
-- **Provoke.** Provoke eines Sentinels zwingt alle Gegner, den Sentinel 2 Züge lang anzugreifen. Kann ein Gegner ihn auf einem Spielfeld nicht erreichen, kommt er so nah wie möglich heran und macht sich stattdessen bereit.
-- **Aufgeben.** Ein intelligenter Gegner, der am Verlieren ist, kann sich ergeben oder fliehen. Haben alle verbliebenen Gegner aufgegeben, fragt der Kampf **Spare them** (verschonen) oder **Finish them** (erledigen). In beiden Fällen erhält die Party Beute und Erfahrung. Ein Gegner, der einen Schatz trägt und flieht, entkommt mit seiner Beute.
-- **Zähmen.** Ein Tracker kann ein wildes Tier zähmen, das weniger als 30 % HP hat. Es verlässt den Kampf und wird zu einem Gefährten, den der Charakter auch behält, wenn der Kampf danach verloren geht.
+- **Provoke.** Provoke eines Sentinels zwingt alle Gegner, den Sentinel 2 Züge lang anzugreifen. Kann ein Gegner den Sentinel auf einem Spielfeld nicht erreichen, rückt er so nah wie möglich heran und bereitet sich stattdessen vor.
+- **Aufgeben.** Ein intelligenter Gegner, der am Verlieren ist, kann sich ergeben oder fliehen. Haben alle verbliebenen Gegner aufgegeben, fragt der Kampf **Spare them** (verschonen) oder **Finish them** (erledigen). Bei beiden Entscheidungen erhält die Party die Beute und Erfahrung der Gegner. Ein Gegner mit einem Schatz, der flieht, nimmt den Schatz mit.
+- **Zähmen.** Ein Tracker kann ein wildes Tier zähmen, das weniger als 30 % HP hat. Das gezähmte Tier verlässt den Kampf und wird zu einem Gefährten. Den Gefährten behältst du auch, wenn du den Kampf danach verlierst.
 
 ### Nach dem Kampf
 
-Ein gewonnener Kampf bringt allen, die gekämpft haben, Erfahrung (siehe [Stufen und Erfahrung](mrpg-classes.md#levels-and-experience)). Der Siegesbildschirm listet die Beute und Erfahrung aus dem Kampf auf, und das Abschlusspanel zeigt jede gewonnene Stufe in einer eigenen Zeile, mit dem Zuwachs der maximalen HP und MP, den anderen gestiegenen Werten und allen nun offenen Beförderungen. Ein verlorener Kampf oder eine Flucht bringt nichts. Ist **Permadeath** (dauerhafter Tod) an, ist ein Partymitglied, das am Kampfende am Boden liegt, für immer verloren.
+Gewinnst du einen Kampf, erhalten alle, die gekämpft haben, Erfahrung (siehe [Stufen und Erfahrung](mrpg-classes.md#levels-and-experience)). Der Siegesbildschirm listet die Beute und Erfahrung auf, die du aus dem Kampf bekommen hast, und das Abschlusspanel zeigt jede gewonnene Stufe in einer eigenen Zeile, mit dem Zuwachs der maximalen HP und MP, den anderen gestiegenen Werten und allen nun offenen Beförderungen. Verlierst du oder fliehst du, bekommst du keine Erfahrung. Ist **Permadeath** (dauerhafter Tod) an, ist ein Partymitglied, das am Kampfende am Boden liegt, dauerhaft tot.
 
 In einem MRPG-Spiel bestimmt **Difficulty** (Schwierigkeit), wie viele Gegner kommen und wie stark sie sind, statt ihren Schaden zu multiplizieren. Auf **Brutal** können Gegner mehrere Stufen über der Party stehen.
 
 ## Boss-Mechaniken und Beute
 
-Starke Gegner können Boss-Mechaniken haben, Sonderregeln, die der GM für genau diesen Kampf schreibt. Eine Mechanik greift nach Zeitplan, etwa alle paar Runden, oder sobald der Boss unter einen bestimmten Lebensstand fällt. Sie kann die ganze Party treffen, den Boss stärken oder einen Statuseffekt verteilen. Löst eine aus, zeigt **Combat Log** sie an, damit du reagieren kannst.
+Starke Gegner können Boss-Mechaniken haben, Sonderregeln, die der GM für genau diesen Kampf schreibt. Eine Mechanik greift nach Zeitplan, etwa alle paar Runden, oder sobald der Boss unter einen bestimmten Lebensstand fällt. Eine Mechanik kann die ganze Party treffen, den Boss stärken oder einen Statuseffekt verteilen. Löst eine aus, zeigt **Combat Log** sie an, damit du reagieren kannst.
 
-In einem MRPG-Spiel verändert sich außerdem jeder Boss einmal im Laufe des Kampfes. Fallen seine HP unter die Hälfte, schüttelt er seine Leiden ab und kämpft auf andere Weise. Ein schneller Boss wird noch schneller, verteidigt sich aber weniger, und ein gepanzerter legt seine Rüstung ab, um schneller zu werden. Ein Boss, der aus der Ferne oder mit Zaubern kämpft, bereitet einen Zug lang einen Schlag gegen die ganze Party vor, sodass du dich verteidigen oder ihn vorher erledigen kannst. Ein Heiler errichtet einen Schild.
+In einem MRPG-Spiel verändert sich außerdem jeder Boss einmal im Laufe des Kampfes. Fallen seine HP unter die Hälfte, entfernt er seine Statusleiden und ändert seine Kampfweise. Ein schneller Boss wird schneller, hat aber weniger Verteidigung, und ein gepanzerter Boss legt seine Rüstung ab, um schneller zu werden. Ein Boss, der Fernangriffe oder Zauber einsetzt, bereitet einen Zug lang einen Angriff auf die ganze Party vor, sodass du dich verteidigen oder den Boss vorher besiegen kannst. Ein Heiler-Boss errichtet einen Schild.
 
-Gewinnst du, lassen die Gegner Beute fallen, die direkt in den Taschen der Party landet. Gegenstände haben eine Seltenheit, von common über uncommon, rare und epic bis legendary. Höhere Schwierigkeit verschiebt die Beute zu selteneren Gegenständen und wirft etwas mehr davon ab. Eine Benachrichtigung nennt, was gefallen ist, und der GM erfährt, dass es schon in deinen Taschen ist.
+Gewinnst du, lassen die Gegner Beute fallen, die direkt in den Taschen der Party landet. Gegenstände haben eine Seltenheit, von common über uncommon, rare und epic bis legendary. Höhere Schwierigkeit verschiebt die Beute zu selteneren Gegenständen und wirft etwas mehr davon ab. Eine Benachrichtigung nennt, was gefallen ist, und der GM erfährt, dass die Beute schon in deinen Taschen ist.
 
-Was fällt, gehört zu deinem Setting. In einem Spiel, dessen Regelsatz eigene Beutetabellen hat, werfen die Gegner stattdessen die Gegenstände des Regelsatzes ab, und ein Regelsatz, der die eigenen Gegenstände von Game Mode abschaltet, wirft nur seine eigenen ab.
+Welche Gegenstände fallen, hängt von deinem Spiel ab. In einem Spiel, dessen Regelsatz eigene Beutetabellen hat, werfen die Gegner stattdessen die Gegenstände des Regelsatzes ab, und ein Regelsatz, der die eigenen Gegenstände von Game Mode abschaltet, wirft nur die Gegenstände des Regelsatzes ab.
 
 ## Quick-Time-Events
 
-Für schnelle Momente wie Ausweichen oder Verfolgen kann der GM ein Quick-Time-Event (QTE) auslösen. Das Overlay zeigt eine schrumpfende Countdown-Leiste, die Aufforderung **React quickly!** (schnell reagieren) und je eine nummerierte Schaltfläche pro Möglichkeit. Klick auf die gewünschte Aktion, bevor die Zeit abläuft, dann bekommst du einen Bonus. Je schneller du reagierst, desto größer der Bonus. Läuft die Zeit ab, kassierst du stattdessen einen Malus. Ein QTE kommt ohne Würfel aus.
+Für schnelle Momente wie Ausweichen oder Verfolgen kann der GM ein Quick-Time-Event (QTE) auslösen. Ein Panel erscheint über dem Bildschirm mit einer schrumpfenden Countdown-Leiste, der Aufforderung **React quickly!** (schnell reagieren) und je einer nummerierten Schaltfläche pro Möglichkeit. Klick auf die gewünschte Aktion, bevor die Zeit abläuft, dann bekommst du einen Bonus. Je schneller du reagierst, desto größer der Bonus. Läuft die Zeit ab, kassierst du stattdessen einen Malus. Ein QTE kommt ohne Würfel aus.
 
 Willst du QTEs ausschalten, etwa für Screenreader oder für Spiel ohne Zeitdruck, schalte im Schritt **Features** des Assistenten **Quick Time Events** aus.
 
@@ -169,7 +169,7 @@ Auf dem Handy kleben die Aktionsschaltflächen am unteren Bildschirmrand. Panels
 
 ## Referenz: Legacy-Spiele
 
-Die Regeln in diesem Abschnitt gelten für **Legacy**-Spiele und für Spiele, deren Regelsatz Marinaras Kämpfen seinen Charakterbogen leiht. Ein Spiel mit **MRPG**-Klassen – also jedes neue Spiel – kämpft stattdessen nach den Regeln unter [Kämpfe in einem MRPG-Spiel](#battles-in-an-mrpg-game).
+Die Regeln in diesem Abschnitt gelten für **Legacy**-Spiele und für Spiele, deren Regelsatz seinen Charakterbogen in Marinaras eigenen Kämpfen verwendet. Ein Spiel mit **MRPG**-Klassen – also jedes neue Spiel – kämpft stattdessen nach den Regeln unter [Kämpfe in einem MRPG-Spiel](#battles-in-an-mrpg-game).
 
 <a id="how-combat-math-works"></a>
 
@@ -229,7 +229,7 @@ Beim Erstellen eines Spiels gibt es keine Schlachtfeldeinstellungen auszufüllen
 
 Marinara prüft Vorgabe und Aufbau. Das angeforderte Gelände bleibt erhalten, und die Begegnung bleibt zugleich erreichbar.
 
-Lassen sich die Bedingungen nicht vereinbaren, meldet der Kampf das Problem. **Use generated terrain** (generiertes Gelände verwenden) startet dann ohne die abgelehnten Geländeelemente. Stillschweigend entfernt werden sie nie.
+Lassen sich die Bedingungen nicht vereinbaren, meldet der Kampf das Problem. **Use generated terrain** (generiertes Gelände verwenden) startet dann ohne die abgelehnten Geländeelemente. Marinara entfernt angeforderte Geländeelemente nie, ohne es dir zu sagen.
 
 | Gelände | Gehen | Verteidigung und Ausweichen |
 | --- | --- | --- |
@@ -262,8 +262,8 @@ Zum Ändern öffne **Chat Settings**, klapp **Combat Style** auf und wähle eine
 ### Sicht, Deckung und Höhe
 
 - **Sicht.** Wände und Berge blockieren die Sicht. Eine Einheit kann nur dann angreifen, eine Fertigkeit oder einen Gegenstand einsetzen, wenn sie das Ziel sieht.
-- **Deckung.** Etwas zwischen Angreifer und Ziel schützt das Ziel. Ein Wald- oder Ruinenfeld dazwischen oder eine Wand oder ein Berg, die einen Teil der Sicht versperren, geben halbe Deckung. Eine Wand oder ein Berg, die den größten Teil der Sicht versperren, geben Dreivierteldeckung. Halbe Deckung zieht 15 Prozentpunkte von der Trefferchance ab, Dreivierteldeckung 30. Der Bonus des Feldes, auf dem das Ziel steht, und seine Deckung addieren sich nicht: Es zählt der bessere Wert.
-- **Höhe. ** Auf einem Spielfeld mit Bergen ist ein Berg zwei Stufen hoch und der Boden um ihn herum eine Stufe. Eine Stufe hinaufzugehen kostet einen Bewegungspunkt mehr, hinunterzugehen kostet nichts. Ein Absatz von zwei oder mehr Stufen ist eine Klippe, über die niemand gehen kann. Höheres Gelände blockiert außerdem die Sicht zwischen zwei niedrigeren Feldern. Ein Angriff von höherem Gelände nach unten erhöht die Trefferchance um 10, ein Fernangriff von höherem Gelände reicht ein Feld weiter, und niedrige Deckung wie ein Wald verbirgt ein Ziel nicht vor einem Angriff von oben.
+- **Deckung.** Etwas zwischen Angreifer und Ziel schützt das Ziel. Ein Wald- oder Ruinenfeld dazwischen oder eine Wand oder ein Berg, die einen Teil der Sicht versperren, geben halbe Deckung. Eine Wand oder ein Berg, die den größten Teil der Sicht versperren, geben Dreivierteldeckung. Halbe Deckung zieht 15 Prozentpunkte von der Trefferchance ab, Dreivierteldeckung zieht 30 ab. Der Bonus des Feldes, auf dem das Ziel steht, und seine Deckung addieren sich nicht. Es gilt nur der größere der beiden Werte.
+- **Höhe.** Auf einem Spielfeld mit Bergen ist ein Berg zwei Stufen hoch und der Boden um ihn herum eine Stufe hoch. Eine Stufe hinaufzugehen kostet einen Bewegungspunkt mehr, hinunterzugehen kostet nichts. Ein Absatz von zwei oder mehr Stufen ist eine Klippe, die niemand hinauf- oder hinuntergehen kann. Höheres Gelände blockiert außerdem die Sicht zwischen zwei niedrigeren Feldern. Ein Angriff von höherem Gelände nach unten erhöht die Trefferchance um 10, ein Fernangriff von höherem Gelände reicht ein Feld weiter, und niedrige Deckung wie ein Wald verbirgt ein Ziel nicht vor einem Angriff von oben.
 
 ## Verwandte Anleitungen
 

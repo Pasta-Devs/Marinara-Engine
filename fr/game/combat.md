@@ -14,7 +14,7 @@ Marinara propose trois types de combat, chacun avec son propre guide :
 | Une partie de Game Mode avec les règles propres à Marinara (MRPG ou Legacy) | Les calculs de dés de Marinara | Cette page |
 | Une partie de Game Mode avec un ensemble de règles qui résout ses propres combats, comme 5e (SRD 5.1) | Les règles de l'ensemble | [Combats avec un ensemble de règles](fighting-on-a-ruleset.md) |
 
-Un ensemble de règles qui ne fait que prêter sa fiche aux batailles garde le système de combat de cette page. Voir [Ce qui se passe dans les batailles](rulesets.md#what-happens-in-battles).
+Un ensemble de règles qui utilise sa fiche de personnage dans les batailles propres à Marinara garde le système de combat de cette page. Voir [Ce qui se passe dans les batailles](rulesets.md#what-happens-in-battles).
 
 ## Choisir un système de combat
 
@@ -49,7 +49,7 @@ Une bataille Turn-Based n'a pas de plateau. Tous les membres de l'équipe y part
 
 Une fois ton choix fait, le round se déroule. Les résultats apparaissent sous forme de nombres de dégâts flottants, de barres de vie qui changent et de lignes dans **Combat Log** (journal de combat). Une bannière **Victory!** s'affiche quand tu gagnes, et une bannière **Defeat...** si ton équipe tombe.
 
-Dans une partie avec un ensemble de règles, **Items** applique ce que dit l'ensemble de règles pour ses propres objets : combien ils soignent ou blessent, et quels états ils ajoutent. Un objet à charges est proposé tant qu'il lui reste une utilisation. Un objet qui demande d'abord un test fait lancer ce test, et en cas d'échec l'objet est dépensé pour rien. Un objet auquel l'ensemble de règles ne donne aucune utilisation n'est pas proposé. Les autres objets font ce que le GM a jugé au début du combat, sauf si l'ensemble de règles désactive les objets propres à Game Mode.
+Dans une partie avec un ensemble de règles, **Items** applique ce que dit l'ensemble de règles pour ses propres objets : combien ils soignent ou blessent, et quels états ils ajoutent. Tu peux utiliser un objet à charges tant qu'il lui reste des utilisations. Si un objet demande un test, Marinara lance d'abord le test, et en cas d'échec l'objet est consommé sans effet. Un objet auquel l'ensemble de règles ne donne aucune utilisation n'est pas proposé. Les autres objets font ce que le GM a jugé au début du combat, sauf si l'ensemble de règles désactive les objets propres à Game Mode.
 
 ## Narration des combats
 
@@ -63,12 +63,12 @@ La ligne simple apparaît d’abord, puis la narration la remplace un instant pl
 
 Le modèle qui fait tourner le GM ne sert jamais à la narration des combats.
 
-Pour régler la quantité de narration, ouvre **Réglages du chat**, déplie **Style de combat** et choisis une option de **Narration des combats** :
+Pour changer le nombre d'attaques racontées, ouvre **Réglages du chat**, déplie **Style de combat** et choisis une option de **Narration des combats** :
 
 | Option | Effet |
 | --- | --- |
-| **Chaque coup** | Raconte chaque coup. C’est le réglage par défaut. |
-| **Moments clés : critiques, K.-O., réactions** | Sollicite le modèle seulement pour les coups critiques, les K.-O., les réactions élémentaires et les coups super efficaces. Les autres coups utilisent les lignes de Marinara. |
+| **Chaque coup** | Raconte chaque attaque en prose. C’est le réglage par défaut. |
+| **Moments clés : critiques, K.-O., réactions** | Sollicite le modèle seulement pour les coups critiques, les K.-O., les réactions élémentaires et les coups super efficaces. Les autres attaques utilisent les lignes de Marinara. |
 | **Désactivée : journal de combat simple** | Affiche le journal de combat simple. |
 
 Les combats Tactical n’utilisent pas la narration des combats.
@@ -109,11 +109,11 @@ Si la musique de combat continue après un combat, le GM ne l'a pas encore termi
 
 ## Batailles dans une partie MRPG
 
-Dans une partie utilisant les classes MRPG, chaque membre de l'équipe combat avec sa classe active : ses caractéristiques, ses compétences et l'équipement de sa fiche (voir [Classes MRPG](mrpg-classes.md)). Les adversaires combattent selon leur rang : sbire, standard, élite ou boss. Un panneau à côté du combat indique qui agit ensuite, la classe, le niveau, la ligne et les ressources de chaque combattant, puis ce que l'équipe a gagné à la fin.
+Dans une partie utilisant les classes MRPG, chaque membre de l'équipe combat avec sa classe active : ses caractéristiques, ses compétences et l'équipement de sa fiche (voir [Classes MRPG](mrpg-classes.md)). Chaque adversaire a un rang : sbire, standard, élite ou boss. Un panneau à côté du combat indique qui agit ensuite, la classe, le niveau, la ligne et les ressources de chaque combattant, puis ce que l'équipe a gagné à la fin.
 
 ### Tours, compétences et ressources
 
-- **Ordre des tours.** Il n'y a pas de jet d'initiative. Les combattants agissent sur une chronologie, et chaque action repousse d'autant moins le prochain tour d'un combattant que sa Vitesse est élevée : les combattants rapides agissent donc plus souvent.
+- **Ordre des tours.** Il n'y a pas de jet d'initiative. Les combattants agissent sur une chronologie, et chaque action retarde le prochain tour d'un combattant. Plus sa Vitesse est élevée, plus ce délai est court : les combattants rapides agissent donc plus souvent.
 - **Compétences.** **Skills** liste les compétences de la classe active et celles qui sont conservées, avec le coût de chacune et une estimation de son effet. Les compétences magiques coûtent des **MP**, qui ne reviennent pas pendant le combat. Les autres coûtent de la **Stamina**, qui revient un peu à chaque tour.
 - **Défendre.** **Defend** augmente la Défense de moitié jusqu'au prochain tour du combattant et rend davantage de Stamina.
 - **Munitions et éléments.** Un Marksman charge un type de munitions, et un Channeler canalise un élément, depuis le panneau à côté du combat. Changer l'un ou l'autre est gratuit. Si tu ne choisis rien, l'IA sélectionne le meilleur pour la cible.
@@ -124,7 +124,7 @@ Dans une partie utilisant les classes MRPG, chaque membre de l'équipe combat av
 
 - **Chances de toucher.** Elles augmentent avec la Compétence et la Chance de l'attaquant, et diminuent avec la Vitesse et la Chance de la cible. Elles ne descendent jamais sous 25 pour cent.
 - **Coups critiques.** Ils dépendent de la Compétence de l'attaquant face à la Chance de la cible, et infligent le double de dégâts.
-- **Dégâts.** Une attaque avec une arme inflige la Force plus la puissance de l'attaque, moins la Défense de la cible. Un sort, ou un coup porté avec un bâton, une baguette ou un focus, utilise plutôt la Magie contre la Résistance. La puissance augmente un peu avec le niveau, comme le ferait un meilleur équipement.
+- **Dégâts.** Une attaque avec une arme inflige la Force plus la puissance de l'attaque, moins la Défense de la cible. Un sort, ou un coup porté avec un bâton, une baguette ou un focus, utilise la Magie contre la Résistance au lieu de la Force contre la Défense. La puissance augmente un peu avec le niveau, comme le ferait un meilleur équipement.
 - **Types de dégâts.** Chaque coup possède un type : tranchant, perforant ou contondant pour les armes, un élément (feu, glace, foudre, vent, bois, terre, eau ou métal), lumière, ténèbres, poison ou magie brute (ce qu'utilise un Channeler pour frapper après avoir cessé de canaliser). Un ennemi peut être vulnérable à un type (moitié de dégâts en plus), y résister (les dégâts sont réduits de moitié), y être immunisé ou l'absorber. Une vulnérabilité ou une résistance s'affiche sur l'ennemi une fois qu'un coup l'a révélée, et l'équipe s'en souvient pour tous les ennemis de ce type. Les vulnérabilités élémentaires des ennemis suivent le cycle des cinq phases, où chaque élément l'emporte sur le suivant : le bois fend la terre, la terre endigue l'eau, l'eau éteint le feu, le feu fait fondre le métal et le métal coupe le bois.
 
 <a id="rows"></a>
@@ -137,11 +137,11 @@ Une bataille Turn-Based possède une première et une seconde ligne de chaque c�
 
 - **Provoke.** La compétence Provoke d'un Sentinel force tous les ennemis à cibler le Sentinel pendant 2 tours. Sur un plateau, un ennemi qui ne peut pas l'atteindre s'en approche autant que possible et se prépare à la place.
 - **Reddition.** Un ennemi intelligent en mauvaise posture peut se rendre ou fuir. Quand les seuls ennemis restants se sont rendus, le combat propose **Spare them** (les épargner) ou **Finish them** (les achever). Dans les deux cas, l'équipe reçoit leur butin et leur expérience. Un ennemi qui transporte un trésor et prend la fuite l'emporte avec lui.
-- **Apprivoisement.** Un Tracker peut apprivoiser une bête sauvage à moins de 30 pour cent de ses HP. Elle quitte le combat et devient un compagnon, conservé même si le combat est ensuite perdu.
+- **Apprivoisement.** Un Tracker peut apprivoiser une bête sauvage à moins de 30 pour cent de ses HP. La bête apprivoisée quitte le combat et devient un compagnon. Tu gardes ce compagnon même si tu perds ensuite le combat.
 
 ### Après le combat
 
-Un combat remporté rapporte de l'expérience à tous ceux qui y ont participé (voir [Niveaux et expérience](mrpg-classes.md#levels-and-experience)). L'écran de victoire liste le butin et l'expérience obtenus lors du combat, et le panneau de fin affiche chaque niveau gagné sur une ligne distincte, en indiquant de combien les HP et MP maximaux ont augmenté, quelles autres caractéristiques ont progressé et quelles promotions sont désormais disponibles. Un combat perdu ou fui ne rapporte rien. Quand **Permadeath** (mort permanente) est activé, un membre de l'équipe à terre à la fin du combat disparaît définitivement.
+Un combat remporté rapporte de l'expérience à tous ceux qui y ont participé (voir [Niveaux et expérience](mrpg-classes.md#levels-and-experience)). L'écran de victoire liste le butin et l'expérience obtenus lors du combat, et le panneau de fin affiche chaque niveau gagné sur une ligne distincte, en indiquant de combien les HP et MP maximaux ont augmenté, quelles autres caractéristiques ont progressé et quelles promotions sont désormais disponibles. Si tu perds ou si tu fuis, tu ne gagnes aucune expérience. Quand **Permadeath** (mort permanente) est activé, un membre de l'équipe à terre à la fin du combat disparaît définitivement.
 
 Dans une partie MRPG, la **Difficulty** (difficulté) détermine le nombre et la puissance des ennemis, au lieu de multiplier leurs dégâts. En **Brutal**, les ennemis peuvent dépasser l'équipe de plusieurs niveaux.
 
@@ -151,13 +151,13 @@ Les ennemis puissants peuvent avoir des mécaniques de boss, des règles spécia
 
 Dans une partie MRPG, chaque boss change aussi une seule fois en cours de combat. Quand ses HP passent sous la moitié, il se débarrasse de ses maux et combat autrement. Un boss rapide devient plus rapide mais se défend moins bien, et un boss en armure s'en débarrasse pour gagner en vitesse. Un boss qui combat à distance ou avec des sorts passe un tour à préparer un coup contre toute l'équipe, ce qui te laisse le temps de te défendre ou de l'achever avant. Un soigneur dresse un bouclier.
 
-Quand tu gagnes, les ennemis lâchent du butin, qui va directement dans les sacs de l'équipe. Les objets ont une rareté : commun, peu commun, rare, épique et légendaire. Une difficulté plus élevée oriente le butin vers les objets plus rares et en donne un peu plus. Une notification indique ce qui est tombé, et le GM est informé que c'est déjà dans tes sacs.
+Quand tu gagnes, les ennemis lâchent du butin, qui va directement dans les sacs de l'équipe. Les objets ont une rareté : commun, peu commun, rare, épique et légendaire. Une difficulté plus élevée oriente le butin vers les objets plus rares et en donne un peu plus. Une notification indique ce qui est tombé, et le GM est informé que le butin est déjà dans tes sacs.
 
-Ce qui tombe dépend de ton univers. Dans une partie dont l'ensemble de règles a ses propres tables de butin, les ennemis lâchent plutôt les objets de l'ensemble de règles, et un ensemble de règles qui désactive les objets propres à Game Mode ne fait tomber que les siens.
+Les objets lâchés dépendent de ta partie. Dans une partie dont l'ensemble de règles a ses propres tables de butin, les ennemis lâchent plutôt les objets de l'ensemble de règles, et un ensemble de règles qui désactive les objets propres à Game Mode ne fait tomber que les siens.
 
 ## Quick-Time Events
 
-Le GM peut déclencher un Quick-Time Event (QTE) pour les moments rapides, comme une esquive ou une poursuite. La surcouche affiche une barre de compte à rebours qui rétrécit, le message **React quickly!** et un bouton numéroté par choix. Clique sur l'action voulue avant la fin du chrono pour gagner un bonus. Plus tu réagis vite, plus le bonus est important. Si le temps s'écoule, tu prends un malus à la place. Un QTE n'utilise aucun dé.
+Le GM peut déclencher un Quick-Time Event (QTE) pour les moments rapides, comme une esquive ou une poursuite. Un panneau apparaît par-dessus l'écran avec une barre de compte à rebours qui rétrécit, le message **React quickly!** et un bouton numéroté par choix. Clique sur l'action voulue avant la fin du chrono pour gagner un bonus. Plus tu réagis vite, plus le bonus est important. Si le temps s'écoule, tu prends un malus à la place. Un QTE n'utilise aucun dé.
 
 Pour désactiver les QTE (jeu avec un lecteur d'écran ou sans limite de temps), désactive **Quick Time Events** à l'étape **Features** (fonctionnalités) de l'assistant.
 
@@ -169,7 +169,7 @@ Sur un téléphone, les boutons d'action restent collés en bas de l'écran. Les
 
 ## Référence : parties Legacy
 
-Les règles de cette section s'appliquent aux parties **Legacy**, ainsi qu'aux parties dont l'ensemble de règles prête sa fiche aux combats de Marinara. Une partie utilisant les classes **MRPG**, comme toute nouvelle partie, combat plutôt selon les règles de [Batailles dans une partie MRPG](#battles-in-an-mrpg-game).
+Les règles de cette section s'appliquent aux parties **Legacy**, ainsi qu'aux parties dont l'ensemble de règles utilise sa fiche de personnage dans les batailles propres à Marinara. Une partie utilisant les classes **MRPG**, comme toute nouvelle partie, combat plutôt selon les règles de [Batailles dans une partie MRPG](#battles-in-an-mrpg-game).
 
 <a id="how-combat-math-works"></a>
 
@@ -229,7 +229,7 @@ Tu n'as aucun réglage de champ de bataille à remplir à la création d'une par
 
 Marinara vérifie la description et la disposition. Il conserve le terrain demandé tout en gardant la rencontre accessible.
 
-Si les contraintes ne peuvent pas coexister, le combat signale le problème. **Use generated terrain** (utiliser un terrain généré) démarre alors sans les éléments de terrain refusés. Il ne les efface jamais en silence.
+Si les contraintes ne peuvent pas coexister, le combat signale le problème. **Use generated terrain** (utiliser un terrain généré) démarre alors sans les éléments de terrain refusés. Marinara ne retire jamais d'éléments de terrain demandés sans te le dire.
 
 | Terrain | Marche | Défense et esquive |
 | --- | --- | --- |
@@ -263,7 +263,7 @@ Pour le changer, ouvre **Chat Settings**, déplie **Combat Style** et choisis un
 
 - **Ligne de vue.** Les murs et les montagnes bloquent la ligne de vue. Une unité ne peut attaquer, utiliser une compétence ou utiliser un objet que sur une cible qu'elle voit.
 - **Couvert.** Ce qui se trouve entre l'attaquant et la cible protège la cible. Une case de forêt ou de ruines sur le trajet, ou un mur ou une montagne qui bloque une partie de la vue, donne un demi-couvert. Un mur ou une montagne qui bloque la plus grande partie de la vue donne un couvert aux trois quarts. Un demi-couvert retire 15 points de pourcentage aux chances de toucher, et un couvert aux trois quarts en retire 30. Le bonus de la case de la cible et son couvert ne s'additionnent pas : seul le meilleur compte.
-- **Hauteur. ** Sur un plateau avec des montagnes, une montagne s'élève sur deux niveaux et le sol qui l'entoure sur un niveau. Monter d'un niveau coûte un point de déplacement de plus, et descendre ne coûte rien. Une différence de deux niveaux ou plus est une falaise, que personne ne peut franchir à pied. Les hauteurs bloquent aussi la ligne de vue entre deux cases plus basses. Attaquer vers le bas depuis une hauteur ajoute 10 aux chances de toucher, une attaque à distance depuis une hauteur porte une case plus loin, et un couvert bas comme une forêt ne cache pas une cible vue d'en haut.
+- **Hauteur.** Sur un plateau avec des montagnes, une montagne s'élève sur deux niveaux et le sol qui l'entoure sur un niveau. Monter d'un niveau coûte un point de déplacement de plus, et descendre ne coûte rien. Une différence de deux niveaux ou plus est une falaise, que personne ne peut franchir à pied. Les hauteurs bloquent aussi la ligne de vue entre deux cases plus basses. Attaquer vers le bas depuis une hauteur ajoute 10 aux chances de toucher, une attaque à distance depuis une hauteur porte une case plus loin, et un couvert bas comme une forêt ne cache pas une cible vue d'en haut.
 
 ## Guides associés
 

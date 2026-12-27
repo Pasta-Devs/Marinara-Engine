@@ -2,7 +2,7 @@
 
 Ten przewodnik pokazuje, jak podłączyć lokalny workflow LTX 2.3 w ComfyUI (obraz do wideo) do storyboardów trybu Game Mode, żeby każda klatka storyboardu stawała się krótkim klipem wideo. To zaawansowana konfiguracja dla graczy z lokalną kartą graficzną (GPU) i ComfyUI, rozwijająca temat [workflow wideo w ComfyUI](comfyui.md#comfyui-video-workflows). Część graczy mówi na to Story Mode. W aplikacji Marinara Engine kontrolki noszą nazwy **Game Mode** i **Storyboards**.
 
-Konfigurację opracowano na obrazach pierwszej klatki z **Krea 2** i stylu obrazu **Z-Image Turbo Narrative**. Inne konta do generowania obrazów też powinny działać, o ile przyjmują opisowe prompty scen w języku naturalnym. Wideo LTX renderuje się lokalnie w ComfyUI. To, czy obraz pierwszej klatki powstaje lokalnie, czy w chmurze, zależy od wybranego konta do generowania obrazów.
+Konfigurację opracowano na obrazach pierwszej klatki z **Krea 2** i stylu obrazu **Z-Image Turbo Narrative**. Inne konta do generowania obrazów też powinny działać, o ile przyjmują opisowe prompty scen w języku naturalnym. Wideo LTX renderuje się lokalnie w ComfyUI. To, czy obraz pierwszej klatki jest generowany lokalnie, czy przez usługę hostowaną, zależy od wybranego konta do generowania obrazów.
 
 Gotowa ścieżka składa się z tych kroków:
 
@@ -142,10 +142,10 @@ Pierwsza klatka bardzo mocno wpływa na jakość animacji. Powinna pokazywać do
 | **Storyboard Video Prompt** | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video** to zalecany planer. Planuje jedną pierwszą klatkę gotową do animacji i jeden bezpośredni prompt ruchu długości od 4 do 8 zdań, z jedną główną akcją, jednym zachowaniem kamery, powściągliwym ruchem wokół niej oraz pasującym dźwiękiem albo krótkim dialogiem.
-- **LTX Director Storyboard** to opcja zaawansowana z bardziej szczegółową reżyserią uwzględniającą czas trwania i z zasadami ciągłości. Wypróbuj ją, gdy prosta ścieżka działa już stabilnie albo gdy dłuższy klip potrzebuje więcej powiązanych faz. Oba planery korzystają z tej samej umowy opartej na `%prompt%`.
+- **LTX Director Storyboard** to opcja zaawansowana z bardziej szczegółową reżyserią uwzględniającą czas trwania i z zasadami ciągłości. Wypróbuj ją, gdy prosta ścieżka działa już stabilnie albo gdy dłuższy klip potrzebuje więcej powiązanych faz. Oba wysyłają swój prompt przez `%prompt%` w ten sam sposób.
 - Przy włączonych animacjach **LTX Simple Image-to-Video** przygotowuje oba wyjścia: `imagePrompt` dla Krea i `narrationBeat` dla LTX. **Still Keyframes** służy tylko turom bez wideo.
 - **Storyboard First Frame** wysyła do Krea pełną scenę pierwszej klatki w języku naturalnym, przygotowaną przez planera, bez tytułu klatki kluczowej, etykiet promptu, powtórzonych opisów wyglądu ani wytycznych artystycznych kampanii. Zostaw **Use Storyboard Template** włączone, żeby to ustawienie zadziałało.
-- **Narration Passthrough** przekazuje gotowy `narrationBeat` planera przez umowę promptu wideo, bez kolejnego streszczenia sceny.
+- **Narration Passthrough** wysyła gotowy `narrationBeat` planera jako prompt wideo, bez dodawania kolejnego streszczenia sceny.
 
 Każda klatka kluczowa uruchamia jedno zadanie obrazu w Krea i jedno lokalne zadanie wideo w LTX, więc trzy klatki kluczowe to trzy renderowania obrazów i trzy renderowania wideo.
 
@@ -205,7 +205,7 @@ Upewnij się, że `%reference_image_name%` występuje w zapisanym workflow API i
 
 ### Klip się rozpływa, zmienia postacie albo robi się chaotyczny
 
-Wróć do **LTX Simple Image-to-Video**, ustaw jedną klatkę kluczową i przetestuj turę z jedną akcją. Jeden obraz nie zmieni się czysto w kilka miejsc, póz i zakończeń w krótkim klipie. Sprawdź też pierwszą klatkę: mylące ujęcie wyjściowe utrudnia animację.
+Wróć do **LTX Simple Image-to-Video**, ustaw jedną klatkę kluczową i przetestuj turę z jedną akcją. Krótki klip nie zamieni jednego obrazu w kilka miejsc, póz i zakończeń bez zniekształceń. Sprawdź też pierwszą klatkę. Mylącą pozę wyjściową trudniej animować.
 
 ### Każde generowanie wygląda zbyt podobnie
 
@@ -237,7 +237,7 @@ Format modelu dobierz do rodziny karty graficznej i do pamięci, która zostaje 
 | RTX serii 50 (Blackwell) | Workflow NVFP4 dev | Wymaga ComfyUI, CUDA i zestawu węzłów obsługujących NVFP4. |
 | RTX 50 na istniejącym workflow distilled | FP8 input-scaled | Używaj tego, dopóki nie pojawi się oficjalny checkpoint distilled w formacie NVFP4. |
 
-Przetestowany workflow dla RTX 3080 używa `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Te końcówki nazw oznaczają różne formaty kwantyzacji i ścieżki wykonania, a nie presety jakości, które zawsze da się wymienić. Workflow **Dev** i **distilled** zakładają inny sposób próbkowania, więc nie podstawiaj checkpointu dev do grafu distilled bez zmiany workflow. To, że checkpoint się mieści, nie gwarantuje, że zmieści się dłuższe wideo albo wyższa rozdzielczość.
+Przetestowany workflow dla RTX 3080 używa `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Te końcówki nazw oznaczają różne formaty kwantyzacji i ścieżki wykonania, a nie presety jakości, które zawsze da się wymienić. Workflow **Dev** i **distilled** wymagają innych ustawień próbkowania, więc nie podstawiaj checkpointu dev do grafu distilled bez zmiany workflow. Nawet jeśli checkpoint mieści się w pamięci, dłuższe wideo albo wyższa rozdzielczość mogą się nie zmieścić.
 
 Oficjalny workflow dla początkujących używa `ltx-2.3-22b-dev-fp8.safetensors`, `ltx-2.3-22b-distilled-lora-384.safetensors`, `gemma_3_12B_it_fp4_mixed.safetensors` i `ltx-2.3-spatial-upscaler-x2-1.1.safetensors`. Własne workflow mogą używać innych checkpointów, kwantyzacji, węzłów ładujących albo folderów. Nazwy plików zapisane w workflow API muszą dokładnie odpowiadać plikom, które widzi ComfyUI. Jeśli trzymasz modele w innym folderze, na przykład `LTX2/`, popraw wartości w węzłach ładujących i wyeksportuj świeżą kopię API.
 

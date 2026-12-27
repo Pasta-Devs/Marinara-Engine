@@ -14,17 +14,17 @@ O tour recomeça da primeira etapa. No celular, toque no botão de favoritos à 
 Todo cartão tem um botão para pular. No primeiro cartão, ele aparece como **Skip Tutorial** (pular o tutorial). Nos cartões seguintes, aparece como **Skip** (pular). Clique nele, ou pressione <kbd>Esc</kbd>, para encerrar o tour na hora.
 
 - **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> e **Get Started** (começar) marcam o tour como concluído, então ele não começa mais sozinho. Eles também podem liberar a conquista **Diligent Student**.
-- Só **Get Started** salva o idioma dos guias que você escolheu no último cartão (o idioma dos guias dentro do aplicativo). **Skip** deixa esse idioma como estava. Você pode mudá-lo depois em **Settings → General** (Configurações → Geral).
+- Só **Get Started** salva o idioma dos guias que você escolheu no último cartão (o idioma dos guias dentro do aplicativo). **Skip** não muda o idioma dos guias. Você pode mudá-lo depois em **Settings → General** (Configurações → Geral).
 
 ## Como o tour funciona
 
-O tour mostra um cartão por vez. Cada cartão traz um título, uma explicação curta e pontinhos de progresso. Um anel destaca o botão de que o cartão está falando. O anel pulsa no computador e fica parado em uma tela sensível ao toque.
+O tour mostra um cartão por vez. Cada cartão traz um título, uma explicação curta e pontinhos de progresso. Um anel destaca o botão que o cartão descreve. O anel pulsa no computador e fica parado em uma tela sensível ao toque.
 
 Algumas etapas também abrem para você o painel ou a aba correspondente. A etapa **Connections** (Conexões), por exemplo, abre o painel **Connections**.
 
 Clique em **Next** (avançar) para ir ao próximo cartão ou em **Back** (voltar) para retornar ao anterior. O primeiro cartão não tem o botão **Back**. Na última etapa, **Next** mostra **Get Started**.
 
-No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Para **Chats** e os painéis, o anel fica em volta do botão **More** (mais, três linhas) da barra superior, porque ali eles abrem pelo menu dele. Os painéis continuam abrindo, como sobreposições em tela cheia.
+No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Para **Chats** e os painéis, o anel fica em volta do botão **More** (mais, três linhas) da barra superior, porque no celular você os abre pelo menu desse botão. Os painéis continuam abrindo, como sobreposições em tela cheia.
 
 <a id="play-the-introduction-to-ai-roleplay"></a>
 

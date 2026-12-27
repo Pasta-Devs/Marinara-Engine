@@ -194,20 +194,20 @@ Agent dostaje najwyżej 16 rund wywołań narzędzi w jednym przebiegu (mniej, j
 
 ## Nazwane warianty promptu
 
-Agent może przechowywać kilka wariantów promptu, dzięki czemu każdy czat może wybrać jeden z nich bez edytowania agenta.
+Agent może mieć kilka wariantów promptu, dzięki czemu każdy czat może wybrać jeden z nich bez edytowania agenta.
 
 1. W sekcji **Prompt Template** znajdź **Named prompt options** (nazwane warianty promptu).
 2. Kliknij **Add option** (dodanie opcji).
 3. Nadaj wariantowi nazwę i krótki opis, a potem napisz jego pełny prompt.
 
-Gdy ktoś doda agenta do czatu, lista rozwijana **Prompt Mode** (tryb promptu) pokazuje twoje warianty. Bez nich widać tylko prompt domyślny.
+Gdy ktoś doda agenta do czatu, lista rozwijana **Prompt Mode** (tryb promptu) pokazuje twoje warianty. Jeśli nie dodasz żadnych wariantów, dostępny jest tylko prompt domyślny.
 
 <a id="other-settings"></a>
 
 ## Inne ustawienia
 
 - **Model override** (zastąpienie modelu): używa dla tego agenta innego modelu, na przykład tańszego. Zostaw puste, żeby agent korzystał z modelu czatu. Agent wysyła parametry generowania zapisane w tym połączeniu. Zobacz [Parametry agentów](../prompts/generation-parameters.md#parameters-for-agents).
-- **Agent Budget** (budżet agenta): **Context Size** (rozmiar kontekstu) to liczba ostatnich wiadomości, które agent czyta (domyślnie 5). **Max Output Tokens** (maksymalna liczba tokenów wyniku) to miejsce zarezerwowane na wynik (domyślnie 4096, od 128 do 32768).
+- **Agent Budget** (budżet agenta): **Context Size** (rozmiar kontekstu) to liczba ostatnich wiadomości, które agent czyta (domyślnie 5). **Max Output Tokens** (maksymalna liczba tokenów wyniku) to liczba tokenów zarezerwowanych na odpowiedź agenta (domyślnie 4096, od 128 do 32768).
 - **Add as Prompt Section** (dodanie jako sekcji promptu): udostępnia najnowszy wynik agenta jako sekcję, którą da się umieścić w presecie promptu.
 - **Źródła kontekstu**: co agent czyta poza swoimi instrukcjami. **Postacie** i **Persona** mają po trzy opcje: **Wyłączone**, **Full card** (pełna karta) lub **Public Face** (publiczny wizerunek). **Public Face** wysyła tylko imię i pole **Public Face** z karty. Jeśli to pole jest puste, wysyłane jest tylko imię. Jak je napisać, opisuje [Osobowość i historia](../characters/creating-and-editing-characters.md#personality--story). Gdy kilku agentów współdzieli jedno żądanie, każde źródło korzysta z najszerszej spośród wybranych opcji: najpierw **Full card**, potem **Public Face**, a na końcu **Wyłączone**.
 - **Poprzedni wynik** (w sekcji **Źródła kontekstu**): agent czyta swój ostatni pomyślnie wygenerowany wynik. Przy włączonej opcji **Wynik z kontekstem JSON** zwróć `{"text":"main prompt content","agent-context":"private continuation context"}`. Do głównego promptu trafia tylko `text`. **Hide output as spoilers** (ukrywanie wyników jako spoilerów) pozostawia zapisane wyniki zwinięte. Przy regenerowaniu pomijana jest zastępowana tura, a usunięte wiadomości i nieaktywne swipe'y nie mogą dostarczać kontekstu.
@@ -239,7 +239,7 @@ Po każdej odpowiedzi agent zwraca JSON w takiej postaci:
 {"editedText":"The colour of the harbour caught her eye.","changes":[{"description":"color to colour, harbor to harbour"}]}
 ```
 
-Marinara podstawia `editedText` w odpowiedzi. Notatki z `changes` są widoczne jako krótkie podsumowanie.
+Marinara zastępuje odpowiedź tekstem z `editedText`. Notatki z `changes` są widoczne jako krótkie podsumowanie.
 
 <a id="import-and-export-agents"></a>
 
@@ -267,7 +267,7 @@ Pytanie aktywacyjne sprawdza, czy ostatnia scena potrzebuje twojego agenta. Wych
 2. Wpisz **Question** (pytanie) o długości do 500 znaków. Działają w nim makra `{{user}}` i `{{char}}`.
 3. Ustaw **Run when probability is at least** (uruchom przy prawdopodobieństwie co najmniej) na próg dla tego agenta. Agent uruchamia się, gdy prawdopodobieństwo odpowiedzi "tak" osiąga ten próg, więc wyższe wartości pomijają więcej uruchomień. Edytor pokazuje wartość zalecaną dla twojego modelu: 0,5 dla lokalnych modeli czatu i kont Decision, 0,3 lub 0,5 dla większości wbudowanych modeli decyzyjnych albo 0,1 dla wbudowanych modeli Open-Jev. Sprawdź ją na własnych czatach po zmianie modelu. Zobacz [Progi](../connections/decision-models.md#thresholds).
 4. Opcjonalnie: w sekcji **Pokaż modelowi decyzyjnemu** wybierz **Obrazy** (od 1 do 3 najnowszych) lub **Klipy**, które model ma obejrzeć przy ocenie pytania, oraz **Pytaj tylko wtedy, gdy obraz lub klip jest w** kilku najnowszych wiadomościach. Wymaga to wbudowanego modelu decyzyjnego, który je odczytuje (Liquid d1, Valen lub Winnow, a dla klipów pełnej wersji Valen); w przeciwnym razie opcja jest wyszarzona. Po ustawieniu zakresu agent jest pomijany w turach bez obrazu lub klipu w tym zakresie. Każdy obraz lub klip spowalnia odpowiedź na pytanie. Zobacz [Obrazy i klipy](../connections/decision-models.md#pictures-and-clips).
-5. Opcjonalnie: ustaw **Bypass the question after this many messages without a successful run** (pomiń pytanie po tylu wiadomościach bez udanego uruchomienia). Po tylu wiadomościach pytanie jest pomijane, więc model, który ciągle odpowiada "nie", nie wyciszy agenta na dobre. Słowa kluczowe i częstotliwość nadal obowiązują.
+5. Opcjonalnie: ustaw **Bypass the question after this many messages without a successful run** (pomiń pytanie po tylu wiadomościach bez udanego uruchomienia). Po tylu wiadomościach pytanie jest pomijane, więc model, który ciągle odpowiada "nie", nie zablokuje na dobre uruchamiania agenta. Słowa kluczowe i częstotliwość nadal obowiązują.
 
 Napisz pytanie jako stwierdzenie o ostatniej wiadomości, na przykład `The latest message moves the scene to a new place.` Mały model oceniał je trafniej niż `Did the scene change?` Zobacz [Pisanie stwierdzeń](../prompts/conditional-prompts.md#writing-statements).
 
@@ -277,7 +277,7 @@ Jak to działa:
 - **Scan Depth** ustala wiadomości używane zarówno przez słowa kluczowe, jak i przez pytanie.
 - Agenci w fazie Pre-Generation i Parallel korzystają z czatu sprzed odpowiedzi. Agenci w fazie Post-Processing widzą też gotową odpowiedź.
 - Przekroczenie czasu, niedostępny model lub nieprawidłowa odpowiedź pozwalają agentowi działać normalnie. Limit czasu zależy od rodzaju modelu i od tego, czy model musi najpierw rozumować. Zobacz [Limity czasu](../connections/decision-models.md#time-limits).
-- Zaimportowani agenci z pytaniem aktywacyjnym lub stwierdzeniami decyzyjnymi pokazują informację z linkiem do przewodnika o modelach decyzyjnych. Bez modelu decyzyjnego agent uruchamia się zawsze, gdy pozwalają na to słowa kluczowe i **Trigger Cadence** (częstotliwość uruchamiania), a stwierdzenia w prompcie są odczytywane jako nie.
+- Zaimportowani agenci z pytaniem aktywacyjnym lub stwierdzeniami decyzyjnymi pokazują informację z linkiem do przewodnika o modelach decyzyjnych. Bez modelu decyzyjnego agent uruchamia się zawsze, gdy pozwalają na to słowa kluczowe i **Trigger Cadence** (częstotliwość uruchamiania), a stwierdzenia decyzyjne w promptach są traktowane jako "nie".
 
 Pytania aktywacyjne działają tak samo u agentów do pobrania, z wyjątkiem tych wymienionych w sekcji [Słowa kluczowe i pytania aktywacyjne](built-in-agents.md#activation-keywords-and-questions).
 
@@ -285,7 +285,7 @@ Pytania aktywacyjne działają tak samo u agentów do pobrania, z wyjątkiem tyc
 
 ## Stwierdzenia decyzyjne w prompcie agenta
 
-Pytanie aktywacyjne decyduje, czy agent się uruchomi. Stwierdzenie decyzyjne w **Prompt Template** decyduje, jakie instrukcje dostanie uruchomiony agent. Składnię opisuje przewodnik [Prompty warunkowe](../prompts/conditional-prompts.md#asking-the-decision-model):
+Pytanie aktywacyjne decyduje, czy agent się uruchomi. Stwierdzenie decyzyjne w **Prompt Template** steruje tym, jakie instrukcje dostaje uruchomiony agent. Składnię opisuje przewodnik [Prompty warunkowe](../prompts/conditional-prompts.md#asking-the-decision-model):
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -299,8 +299,8 @@ Dzięki nim w spokojnych turach wysyłasz mniejszy prompt. Tracker może aktuali
 
 - Agenci w fazie Pre-Generation i Parallel czytają czat sprzed odpowiedzi i współdzielą odpowiedzi z głównym promptem. Agenci w fazie Post-Processing czytają gotową odpowiedź, a ich stwierdzenia są zadawane ponownie z jej udziałem.
 - Ponowne uruchomienie agenta wykorzystuje udane odpowiedzi, które nadal są w pamięci podręcznej dla tej samej tury, modelu i stwierdzeń. Zobacz [Ponowne używanie odpowiedzi](../prompts/conditional-prompts.md#answer-reuse).
-- W prompcie agenta `{{char}}` oznacza wszystkie postacie w czacie, więc w grupie `{{char}} is angry` staje się "Kaelen, Alyssa is angry". Podaj imię postaci albo napisz "a character".
-- Bez odpowiedzi stwierdzenie oznacza nie. Zadbaj, żeby gałąź `{{else}}` miała sens, bo wielu użytkowników nie ma modelu decyzyjnego.
+- W prompcie agenta `{{char}}` jest zastępowane imionami wszystkich postaci w czacie, więc w grupie `{{char}} is angry` staje się "Kaelen, Alyssa is angry". Podaj imię postaci albo napisz "a character".
+- Bez odpowiedzi stwierdzenie jest traktowane jako "nie". Zadbaj, żeby gałąź `{{else}}` miała sens, bo wielu użytkowników nie ma modelu decyzyjnego.
 
 Agenci zainstalowani z repozytorium Marinara-Agents renderują prompty tak samo.
 
