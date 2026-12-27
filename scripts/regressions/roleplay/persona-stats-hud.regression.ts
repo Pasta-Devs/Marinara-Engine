@@ -314,13 +314,16 @@ for (const surface of surfaces) {
   // Each server render mounts a new observer. Keep the failed result as a mounted panel would see it.
   const policyKey = ["agents", "policy", "import"];
   client.setQueryDefaults(policyKey, { retryOnMount: false });
-  await client.prefetchQuery({
-    queryKey: policyKey,
-    queryFn: async () => {
-      throw new Error("Policy unavailable");
-    },
-    retry: false,
-  });
+  const failPolicyRequest = () =>
+    client.prefetchQuery({
+      queryKey: policyKey,
+      queryFn: async () => {
+        throw new Error("Policy unavailable");
+      },
+      retry: false,
+      staleTime: 0,
+    });
+  await failPolicyRequest();
   assert.deepEqual(shownSections(), [], "an imported agent cannot turn on a section after the policy request fails");
   openChat(["own-imported", "own-world"]);
   assert.deepEqual(shownSections(), ["world"], "a local agent still turns on its section");
@@ -328,6 +331,9 @@ for (const surface of surfaces) {
   for (const enabled of [true, false]) {
     client.setQueryData(policyKey, { enabled });
     assert.deepEqual(shownSections(), enabled ? ["custom"] : [], `imports ${enabled ? "on" : "off"}`);
+    await failPolicyRequest();
+    assert.equal(client.getQueryState(policyKey)?.status, "error");
+    assert.deepEqual(shownSections(), enabled ? ["custom"] : [], "a failed refresh keeps the last import policy");
   }
 
   const rerunnable = () =>
