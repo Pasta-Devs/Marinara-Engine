@@ -24,7 +24,7 @@ const { connectionsRoutes } = await import("../../../packages/server/src/routes/
 const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
 const { translateRoutes } = await import("../../../packages/server/src/routes/translate.routes.js");
 const { sanitizeProfileTableRows, quarantineProfileApiConnectionRow } =
-  await import("../../../packages/server/src/routes/backup.routes.js");
+  await import("../../../packages/server/src/services/backup/profile-rows.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createChatPresetsStorage } =
   await import("../../../packages/server/src/services/storage/chat-presets.storage.js");

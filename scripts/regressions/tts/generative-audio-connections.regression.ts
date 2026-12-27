@@ -40,7 +40,8 @@ const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const { audioRoutes } = await import("../../../packages/server/src/routes/audio.routes.js");
 const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
 const { connectionsRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
-const { quarantineProfileApiConnectionRow } = await import("../../../packages/server/src/routes/backup.routes.js");
+const { quarantineProfileApiConnectionRow } =
+  await import("../../../packages/server/src/services/backup/profile-rows.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { encryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
 const db = await createFileNativeDB();

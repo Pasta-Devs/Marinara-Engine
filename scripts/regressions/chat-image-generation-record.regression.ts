@@ -2224,7 +2224,7 @@ try {
   assert.deepEqual(await attachmentIds(), beforeDeleteAttachments);
   assert.ok(readFileSync(join(store.dir, "gallery", v2.filePath)).length);
   assert.ok(readFileSync(join(store.dir, "gallery", v3.filePath)).length);
-  const { sanitizeProfileTableRows } = await import("../../packages/server/src/routes/backup.routes.js");
+  const { sanitizeProfileTableRows } = await import("../../packages/server/src/services/backup/profile-rows.js");
   const exportedVersions = JSON.parse(
     JSON.stringify(sanitizeProfileTableRows("chat_images", await gallery.listByChatId(chat.id))),
   );

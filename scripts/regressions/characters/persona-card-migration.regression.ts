@@ -19,7 +19,7 @@ import {
   personaRowNeedsCardMigration,
 } from "../../../packages/server/src/db/persona-card-migration.js";
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
-import { sanitizeProfileTableRows } from "../../../packages/server/src/routes/backup.routes.js";
+import { sanitizeProfileTableRows } from "../../../packages/server/src/services/backup/profile-rows.js";
 import { projectPersona } from "../../../packages/shared/src/utils/persona-flat-view.js";
 import {
   createCharactersStorage,
