@@ -112,13 +112,14 @@ async function answerDialog(answer, picture) {
   if (picture) screenshot(picture);
   let taps = 0;
   await waitFor("the dialog to go", async () => {
-    if (place) {
-      adb("shell", "input", "tap", ...place);
-      taps += 1;
-    }
-    if (await waitFor("an answer to the tap", () => !asking(), 5_000).catch(() => false)) return true;
-    place = button();
-    return false;
+    const at = place ?? button();
+    place = null;
+    // Last before the tap, which would reach the app's own screen once the dialog has gone.
+    if (!asking()) return true;
+    if (!at) return false;
+    adb("shell", "input", "tap", ...at);
+    taps += 1;
+    return waitFor("an answer to the tap", () => !asking(), 5_000).catch(() => false);
   });
   if (taps > 1) say(`Android's dialog took ${taps} taps: the others got lost`);
 }
