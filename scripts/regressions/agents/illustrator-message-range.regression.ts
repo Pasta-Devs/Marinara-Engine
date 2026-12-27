@@ -16,6 +16,7 @@ process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { backgroundsRoutes } = await import("../../../packages/server/src/routes/backgrounds.routes.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
@@ -87,6 +88,7 @@ const provider = await startFakeProvider((request, response, raw) => {
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
+await app.register(backgroundsRoutes, { prefix: "/api/backgrounds" });
 await app.register(generateRoutes, { prefix: "/api/generate" });
 const chats = createChatsStorage(db);
 const gallery = createGalleryStorage(db);
@@ -111,7 +113,8 @@ try {
     imageGenerationSource: "openai",
     apiKey: "fixture",
   });
-  await createAgentsStorage(db).create({
+  const agents = createAgentsStorage(db);
+  const illustrator = await agents.create({
     type: "illustrator",
     name: "Illustrator",
     phase: "post_processing",
@@ -306,6 +309,36 @@ try {
       "only a background-only request skips the active-agent gate",
     );
   }
+
+  // Illustrator uses DALL-E 3, which can't take the reference picture for a weather stencil.
+  const remakeStencil = () =>
+    app.inject({
+      method: "POST",
+      url: "/api/backgrounds/weather-art/remake",
+      payload: { chatId: chat.id, part: "stencil" },
+    });
+  const beforeRemake = backgroundPlanRequests + imageRequests;
+  const noReferences = await remakeStencil();
+  assert.equal(noReferences.statusCode, 400, noReferences.body);
+  assert.match(noReferences.json().error, /Illustrator image connection can't start from a picture/u);
+  const illustratorSettings = readMetadata(illustrator.settings);
+  await agents.update(illustrator.id, { settings: { ...illustratorSettings, imageConnectionId: null } });
+  const noConnection = await remakeStencil();
+  assert.equal(noConnection.statusCode, 400, noConnection.body);
+  assert.equal(
+    noConnection.json().error,
+    "Choose an image connection for the Illustrator agent, or mark one as the default image connection.",
+  );
+  for (const reviewImagePromptsBeforeSend of [false, true]) {
+    const response = await backgroundRetry({ reviewImagePromptsBeforeSend });
+    const error = parseEvents(response.body).find(
+      (event) => event.type === "agent_error" && event.data.retryTarget === "background",
+    );
+    assert.match(error?.data.error, /No image model is set for Illustrator or as the Images default/u, response.body);
+  }
+  assert.equal(backgroundPlanRequests + imageRequests, beforeRemake, "no plan or image without a usable connection");
+  await agents.update(illustrator.id, { settings: illustratorSettings });
+
   const persona = await characters.createPersona({
     persona: { name: "Aster", description: "", appearance: "SELECTED_ASTER_APPEARANCE" },
   });
@@ -339,7 +372,7 @@ try {
   assert.doesNotMatch(personaPrompt.data.item.prompt, /LIBRARY_ASTER_APPEARANCE|UNUSED_ASTER_APPEARANCE/);
   assert.doesNotMatch(textRequests.at(-1)!, /LIBRARY_ASTER_APPEARANCE|UNUSED_ASTER_APPEARANCE/);
 
-  const customAgent = await createAgentsStorage(db).create({
+  const customAgent = await agents.create({
     type: "custom-image-fixture",
     name: "Custom image fixture",
     phase: "post_processing",

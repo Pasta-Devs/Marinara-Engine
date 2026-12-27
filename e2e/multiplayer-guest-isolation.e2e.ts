@@ -877,7 +877,10 @@ test("party map and local challenges only send a result on explicit submission",
   await button("Close Players").click();
   await expect(guest.getByText(/\d\/3 · Attempts · 1/)).toBeVisible();
   for (let i = 1; i < 5 && (await stop.isVisible()); i++) await stop.click();
-  await expect(guest.getByText(/Player-reported result · Lock/)).toBeVisible();
+  const lockResult =
+    /^Player-reported result · (?:Lock opened in [3-5] tries|The lock is still closed after five tries)\./;
+  const reported = guest.getByText(lockResult);
+  await expect(reported).toBeVisible();
   expect(await actions()).toHaveLength(1);
   await submit.click();
   await expect.poll(actions).toHaveLength(2);
@@ -885,7 +888,7 @@ test("party map and local challenges only send a result on explicit submission",
     type: "submit-action",
     roundId: "round_123458",
     sequence: 1,
-    text: expect.stringMatching(/^Player-reported result · Lock/),
+    text: expect.stringMatching(lockResult),
   });
   expect(await page.evaluate(() => (window as any).proof.errors)).toBe(0);
 });

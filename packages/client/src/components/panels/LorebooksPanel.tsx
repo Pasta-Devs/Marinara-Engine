@@ -1149,7 +1149,6 @@ export function LorebooksPanel() {
 
       <div className="flex flex-col gap-0.5">{lorebookFolderTree.roots.map(renderLorebookFolder)}</div>
 
-      {/* Loading */}
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
       {/* Empty state */}

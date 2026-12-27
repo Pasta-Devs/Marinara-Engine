@@ -77,7 +77,6 @@ import { utilitySidecarService } from "../platform/local-models/utility-sidecar.
 
 import { decisionConnectionUnavailable, readSelectedDecisionModel } from "../services/decision/decision-status.js";
 import { notFound } from "../utils/not-found.js";
-export { decisionConnectionUnavailable } from "../services/decision/decision-status.js";
 
 const slotSchema = z.enum(DECISION_LOCAL_SLOTS);
 const selectSchema = z.object({ id: z.string().trim().max(128).nullable() });
@@ -492,11 +491,6 @@ export async function decisionRoutes(app: FastifyInstance) {
   // Outside /sidecar on purpose: that prefix shares one request budget, and the page
   // polls this every second or two for as long as a download runs.
   app.get("/install-progress", async () => ({ progress: installProgress }));
-
-  app.post("/sidecar/stop", { config: { rateLimit: DECISION_SIDECAR_RATE_LIMIT } }, async () => {
-    await decisionProcessService.stop();
-    return { process: decisionProcessService.getStatus() };
-  });
 
   const readSelected = () => readSelectedDecisionModel(app.db);
 

@@ -22,7 +22,6 @@ import {
   RULESET_ITEM_SLOT_PREFIX,
   rulesetSheetBuildSchema,
   type RulesetCatalogEntry,
-  type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetSheetItem,
@@ -176,27 +175,6 @@ const fight = (
 };
 const hp = (state: RulesetEncounterState) =>
   rulesetCombatHealth(definition, definition.combat!, rulesetCombatant(state, "foe")!).value;
-const cast = (
-  state: RulesetEncounterState,
-  label: string,
-  definition: RulesetDefinition,
-  choice: Record<string, unknown> = { targetIds: ["foe"] },
-) => {
-  const before = hp(state);
-  const option = rulesetCombatOptions(definition, state, "mage").find((one) => one.label === label);
-  assert.ok(option, `no ${label}`);
-  const step = applyRulesetCombatChoice(
-    definition,
-    state,
-    { actorId: "mage", optionId: option.id, targetIds: [], ...choice },
-    () => 10,
-  );
-  assert.ok(!step.events.some((one) => one.type === "refused"), JSON.stringify(step.events));
-  const absorbed = step.events.find(
-    (one): one is Extract<RulesetCombatEvent, { type: "absorbed" }> => one.type === "absorbed",
-  );
-  return { step, absorbed, lost: before - hp(step.state) };
-};
 
 // ── The mage holds the rod, with no 3rd-level slot of their own left ──
 const withRod = (charges: number) => {

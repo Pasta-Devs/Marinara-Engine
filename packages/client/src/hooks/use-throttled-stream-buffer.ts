@@ -45,10 +45,14 @@ export function isTypewriterSizedStreamGrowth(lastSeen: string, next: string): b
   return isOngoingStreamGrowth(lastSeen, next) && next.length - lastSeen.length === 1;
 }
 
-export function useThrottledStreamBuffer(): string {
-  const [value, setValue] = useState(() => useChatStore.getState().streamBuffer);
+export function useThrottledStreamBuffer(enabled = true): string {
+  const [value, setValue] = useState(() => (enabled ? useChatStore.getState().streamBuffer : undefined));
 
   useEffect(() => {
+    if (!enabled) {
+      setValue(undefined);
+      return;
+    }
     let lastSeen = useChatStore.getState().streamBuffer;
     // Catch up on any change between the initial render and this effect.
     setValue(lastSeen);
@@ -71,7 +75,8 @@ export function useThrottledStreamBuffer(): string {
       throttle.cancel();
       unsubscribe();
     };
-  }, []);
+  }, [enabled]);
 
-  return value;
+  // A saved row can start streaming in place, before its subscription is installed.
+  return enabled ? (value ?? useChatStore.getState().streamBuffer) : "";
 }

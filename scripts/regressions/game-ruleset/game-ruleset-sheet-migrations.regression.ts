@@ -1,5 +1,5 @@
 /**
- * Ruleset sheet migrations (C6e-0, Capability API 1.77): how a sheet stored on an older layout reads
+ * Ruleset sheet migrations (Capability API 1.77): how a sheet stored on an older layout reads
  * on the current one.
  *
  *   - Builds are migrated on READ, gated by the stored `v`, and every step copies: what it read from

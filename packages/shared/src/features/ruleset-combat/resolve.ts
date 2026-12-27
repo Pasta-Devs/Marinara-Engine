@@ -11877,9 +11877,8 @@ function releaseHeldGround(
 }
 
 /**
- * A hold let go of, by the one holding it, at no cost (playtest re-test 16): whatever it put on these
- * targets that it drags them by (a grapple), ended as freed. A crocodile holding two who are down lets
- * them go to bite the one still standing.
+ * A holder can release targets at no cost. End only that holder's dragging conditions
+ * on the selected targets and mark each as freed.
  */
 export function rulesetLetGoOfHeld(
   definition: RulesetDefinition,
@@ -14828,7 +14827,7 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
   let halted = false;
   let at = walked.length > 0 ? walked[walked.length - 1]! : resume.from;
   const rest = [...resume.path];
-  // Whoever came along on the way, for the walk's own event (re-test 14): a crocodile's prey.
+  // Include dragged combatants in the movement event.
   const broughtAlong: string[] = [];
   const legendary = resume.legendary;
   // An engulf's walk (1.403): whoever it has entered so far.
@@ -16319,8 +16318,7 @@ function recheckHiding(ctx: RulesetCombatContext, hider: RulesetCombatant): void
  * takes the ones at the front of the list, so a single id sends the whole sequence at one opponent.
  * A part whose target is defeated by the time it comes round simply does not land. One whose target
  * was standing when the sequence began and has gone down since turns on the nearest other opponent
- * that part reaches, and does not happen with none (re-test 14: a knight's second swing at the
- * fighter its first dropped); a cruel one keeps on at them.
+ * that part reaches. Skip that part if none is in reach. A cruel attacker keeps striking the downed target.
  */
 function resolveSequence(
   ctx: RulesetCombatContext,
@@ -21357,7 +21355,7 @@ function moraleTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): boolean
     if (actor.steadfast && (trigger === "first-fall" || trigger === "half-down" || trigger === "leader-down")) continue;
     actor.moraleChecked = [...(actor.moraleChecked ?? []), trigger];
     const check = morale.check;
-    // Said before the roll, so the save that follows has a reason (re-test 14).
+    // Log the morale trigger before the roll so players can see what prompted the save.
     if ("save" in check || (actor.block.morale ?? check.score) !== undefined)
       ctx.events.push({ type: "moraleCheck", actorId: actor.id, trigger });
     let roll: number | undefined;

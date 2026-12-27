@@ -204,8 +204,8 @@ function changes(before: Tree, after: Tree) {
 const { buildApp } = await import("../../../packages/server/src/app.ts");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.ts");
-const { inspectStoredBackupArchiveForRegression, readProfileImportArchive } =
-  await import("../../../packages/server/src/platform/backup/profile-archive.ts");
+const { readProfileZipArchive } = await import("../../../packages/server/src/platform/backup/stored-zip.ts");
+const { readProfileImportArchive } = await import("../../../packages/server/src/platform/backup/profile-archive.ts");
 const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.ts");
 const { MESSAGE_INDEX_CACHE_FILENAME } = await import("../../../packages/server/src/platform/message-index-cache.ts");
 const { PROFILE_ASSET_DIRS } = await import("../../../packages/server/src/services/backup/profile-archive-rules.ts");
@@ -1486,11 +1486,12 @@ try {
           assert.ok(count.exportIn >= SIZE, "the export read the large file in parts");
           const onDisk = join(scratch, "large-profile.zip");
           writeFileSync(onDisk, exported.bytes);
-          const { entries } = await inspectStoredBackupArchiveForRegression(onDisk);
+          const { entries } = await readProfileZipArchive(onDisk);
           rmSync(onDisk);
           const large = entries.find(({ entryName }) => `/${entryName}`.endsWith(`/${LARGE}`));
           assert.ok(large, "the export holds the large file");
-          Object.assign(entry, { start: large.dataOffset, end: large.dataOffset + large.compressedSize });
+          const { dataOffset, compressedSize } = large.header;
+          Object.assign(entry, { start: dataOffset, end: dataOffset + compressedSize });
           importing = true;
           // The archive goes up as a browser sends a file: in parts, each as the core asks for it.
           const boundary = "----large-profile";

@@ -15,8 +15,8 @@ import {
   resolveSpriteSheetCanvas,
   resolveSpriteTransparencyTags,
   spriteBackgroundNegatives,
-  spritesRoutes,
-} from "../../../packages/server/src/routes/sprites.routes.js";
+} from "../../../packages/server/src/services/sprites/sprite-prompts.js";
+import { spritesRoutes } from "../../../packages/server/src/routes/sprites.routes.js";
 import type { ImageGenerationDefaultsProfile } from "../../../packages/shared/src/types/image-generation-defaults.js";
 
 // Resolve the optional native dependency from the server package where it is
@@ -450,6 +450,8 @@ for (const [matte, subject] of [
   for (let y = 10; y < 30; y++) {
     for (let x = 10; x < 30; x++) setPixel(pixels, width, x, y, [...subject]);
   }
+  // Contrasting ink just inside the costume must not turn its outer color into spill.
+  for (let y = 16; y <= 24; y++) setPixel(pixels, width, 26, y, [40, 40, 40, 255]);
   const blend = (channel: 0 | 1 | 2) => Math.round((matte[channel] + subject[channel]) / 2);
   setPixel(pixels, width, 9, 20, [blend(0), blend(1), blend(2), 255]);
   const { data } = await decodeRaw(
@@ -467,6 +469,105 @@ for (const [matte, subject] of [
         `keep ${subject} on ${matte} at ${x},${y}`,
       );
     }
+  }
+}
+
+// The soft band includes this 20% gray stroke on green. Estimate its opacity just once.
+const softPixels = solidImage(width, height, [0, 255, 0, 255]);
+for (let y = 10; y < 30; y++) {
+  for (let x = 10; x < 30; x++) setPixel(softPixels, width, x, y, [100, 100, 100, 255]);
+  for (const x of [9, 30]) setPixel(softPixels, width, x, y, [20, 224, 20, 255]);
+}
+const softOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(softPixels, width, height), 35)).buffer,
+);
+for (const x of [9, 30]) {
+  assert.deepEqual(pixelAt(softOutput.data, width, x, 20), { red: 100, green: 100, blue: 100, alpha: 51 });
+}
+
+// The same muted green continues into the fabric even when its inner shade falls below the spill threshold.
+const mutedPixels = solidImage(width, height, [0, 255, 0, 255]);
+for (let y = 10; y < 30; y++) {
+  for (let x = 12; x < 28; x++) setPixel(mutedPixels, width, x, y, [235, 235, 235, 255]);
+  for (const x of [11, 28]) setPixel(mutedPixels, width, x, y, [90, 98, 95, 255]);
+  for (const x of [10, 29]) setPixel(mutedPixels, width, x, y, [90, 105, 95, 255]);
+}
+const mutedOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(mutedPixels, width, height), 35)).buffer,
+);
+for (const x of [10, 11, 28, 29]) {
+  assert.deepEqual(pixelAt(mutedOutput.data, width, x, 20), pixelAt(mutedPixels, width, x, 20));
+}
+
+// A one-pixel trim can touch the matte directly while the fabric behind it is dark.
+for (const [matte, trim] of [
+  [
+    [0, 255, 0, 255],
+    [36, 175, 84, 255],
+  ],
+  [
+    [255, 0, 255, 255],
+    [195, 35, 131, 255],
+  ],
+  [
+    [0, 255, 255, 255],
+    [42, 157, 152, 255],
+  ],
+] as const) {
+  const pixels = solidImage(width, height, [...matte]);
+  for (let y = 10; y < 30; y++) {
+    for (let x = 11; x <= 28; x++) setPixel(pixels, width, x, y, [50, 50, 50, 255]);
+    setPixel(pixels, width, 10, y, [...trim]);
+    setPixel(pixels, width, 29, y, trim[0] === 36 && y % 2 ? [42, 170, 80, 255] : [...trim]);
+  }
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height), 35)).buffer,
+  );
+  for (const x of [10, 29]) {
+    for (const y of [19, 20]) {
+      assert.deepEqual(
+        pixelAt(data, width, x, y),
+        pixelAt(pixels, width, x, y),
+        `keep the trim at ${x},${y} on ${matte}`,
+      );
+    }
+  }
+}
+
+// The half-covered pixel belongs to the thin outline, even when the fill contrasts more with the key (#11841).
+for (const [matte, ink, fill, detail] of [
+  [[0, 255, 0, 255], 48, 235, [36, 175, 84, 255]],
+  [[255, 0, 255, 255], 128, 30, [195, 35, 131, 255]],
+] as const) {
+  const pixels = solidImage(width, height, [...matte]);
+  const blend = (channel: 0 | 1 | 2) => Math.round((matte[channel] + ink) / 2);
+  for (let y = 10; y < 30; y++) {
+    for (let x = 11; x <= 28; x++) setPixel(pixels, width, x, y, [fill, fill, fill, 255]);
+    for (const x of [10, 29]) setPixel(pixels, width, x, y, [ink, ink, ink, 255]);
+    for (const x of [9, 30]) setPixel(pixels, width, x, y, [blend(0), blend(1), blend(2), 255]);
+  }
+  for (const x of [11, 28]) setPixel(pixels, width, x, 20, [...detail]);
+  // Adjacent edge pixels can vary too much to fit a blend with any one fill color.
+  setPixel(pixels, width, 9, 17, [blend(0) + 17, blend(1), blend(2) - 16, 255]);
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height), 35)).buffer,
+  );
+  const noisy = pixelAt(data, width, 9, 17);
+  assert.ok(noisy.alpha > 90 && noisy.alpha < 165, "keep partial coverage on a noisy edge");
+  const outsideGreen = matte[0] === 0 ? (noisy.red + noisy.blue) / 2 : Math.min(noisy.red, noisy.blue);
+  assert.ok(Math.abs(outsideGreen - noisy.green) <= 1, "remove the matte color from a noisy edge");
+  for (const x of [8, 31]) assert.equal(pixelAt(data, width, x, 20).alpha, 0);
+  for (const x of [10, 11, 12, 27, 28, 29]) {
+    assert.deepEqual(
+      pixelAt(data, width, x, 20),
+      pixelAt(pixels, width, x, 20),
+      `keep the opaque detail at ${x} on ${matte}`,
+    );
+  }
+  for (const x of [9, 30]) {
+    const { red, green, blue, alpha } = pixelAt(data, width, x, 20);
+    assert.ok(alpha >= 120 && alpha <= 136, `expected half coverage at ${x} on ${matte}, got ${alpha}`);
+    assert.ok(red === green && blue === green && Math.abs(red - ink) <= 1, `remove the fringe at ${x} on ${matte}`);
   }
 }
 
@@ -572,7 +673,7 @@ console.info("Sprite background regression passed.");
 // byte-identical output when the field is absent, and degrade unknown ids the
 // same way the gallery path does (findImageStyleProfile falls back gracefully).
 {
-  const { compileSpritePrompt } = await import("../../../packages/server/src/routes/sprites.routes.js");
+  const { compileSpritePrompt } = await import("../../../packages/server/src/services/sprites/sprite-prompts.js");
   const { normalizeImageStyleProfileSettings, findImageStyleProfile } =
     await import("../../../packages/shared/src/constants/image-style-profiles.js");
   const settings = normalizeImageStyleProfileSettings(null);
@@ -642,7 +743,8 @@ console.info("Sprite background regression passed.");
 // Faces made for a 2D avatar must start with open eyes and a closed mouth, or its blink and talk pictures
 // change nothing; the rule is added after compiling, so the tag compiler can't drop it.
 {
-  const { withTalkingHeadFaceContract } = await import("../../../packages/server/src/routes/sprites.routes.js");
+  const { withTalkingHeadFaceContract } =
+    await import("../../../packages/server/src/services/sprites/sprite-prompts.js");
   const compiled = { prompt: "happy, portrait", negativePrompt: "blurry" };
   assert.deepEqual(
     withTalkingHeadFaceContract(compiled, { talkingHeadFaces: false }),
@@ -665,7 +767,7 @@ console.info("Sprite background regression passed.");
 // faces it asks for.
 {
   const { TALKING_HEAD_FACE_LOOKS, withTalkingHeadFaceContract } =
-    await import("../../../packages/server/src/routes/sprites.routes.js");
+    await import("../../../packages/server/src/services/sprites/sprite-prompts.js");
   const { AVATAR_EMOTIONS, AVATAR_EXTRA_FEELINGS } = await import("../../../packages/shared/src/types/avatars.js");
   const faces = [...AVATAR_EMOTIONS, ...AVATAR_EXTRA_FEELINGS];
   assert.equal(faces.length, 29);
@@ -758,7 +860,7 @@ console.info("Sprite background regression passed.");
 
   // A solid picture at another size is still reported, and its padding keeps one flat background for a later
   // cleanup: the check runs on what the Model drew, before the picture is fitted.
-  const { fitSpriteToSize } = await import("../../../packages/server/src/routes/sprites.routes.js");
+  const { fitSpriteToSize } = await import("../../../packages/server/src/services/sprites/sprite-generation.js");
   const fitted = await fitSpriteToSize(reported.buffer, size, size + 16);
   const fittedPixels = await decodeRaw(fitted);
   assert.equal(fittedPixels.info.height, size + 16);

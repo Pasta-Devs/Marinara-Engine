@@ -750,6 +750,7 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
     prefixFor: (currentRow: T, currentIndex: number) => string;
     byPosition?: boolean;
     comparableName?: (value: unknown) => string;
+    /** Told which current row each result row is. The caller then moves a renamed row's lock keys itself. */
     onSource?: (sourceIndex: number, resultIndex: number) => void;
   },
 ) {
@@ -761,12 +762,12 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
     const currentRow = currentIndex >= 0 ? current[currentIndex] : null;
     if (!currentRow) return row;
     onSource?.(currentIndex, index);
-    if (!match.matchedByIdentity && hasLockWithPrefix(locks, prefixFor(currentRow, currentIndex))) {
-      usedCurrent.add(currentIndex);
-      return currentRow;
-    }
     usedCurrent.add(currentIndex);
-    return mergeRow(row, currentRow, currentIndex);
+    const locked = hasLockWithPrefix(locks, prefixFor(currentRow, currentIndex));
+    if (!match.matchedByIdentity && locked) return currentRow;
+    const merged = mergeRow(row, currentRow, currentIndex);
+    // Lock keys hold the row's name, so a locked row keeps its spelling: "COINS" for "Coins" would lose the lock (#11760).
+    return locked && !onSource ? { ...merged, name: currentRow.name } : merged;
   });
   for (let index = 0; index < current.length; index += 1) {
     if (usedCurrent.has(index)) continue;
@@ -895,6 +896,8 @@ function mergeCustomTrackerFieldsWithGenericLocks(
       if (isTrackerFieldLocked(locks, `${prefix}.value`)) {
         next.value = currentField.value;
       }
+      // A lock from before `fieldLocks` lives on the row itself, so it has to stay on it (#11760).
+      if (currentField.locked === true) next.locked = true;
       return next;
     },
     prefixFor: (field, index) => `${prefixFor(field, index)}.`,
@@ -923,20 +926,12 @@ function mergeQuestObjectivesWithLocks(
     const currentObjective = currentIndex >= 0 ? current[currentIndex] : null;
     if (!currentObjective) return objective;
     const currentPrefix = questObjectiveTrackerLockPrefix(quest, questIndex, currentObjective, currentIndex);
-    if (byText < 0 && hasLockWithPrefix(locks, `${currentPrefix}.`)) {
-      usedCurrent.add(currentIndex);
-      return currentObjective;
-    }
+    const locked = hasLockWithPrefix(locks, `${currentPrefix}.`);
     usedCurrent.add(currentIndex);
+    if (byText < 0 && locked) return currentObjective;
     const next = { ...objective };
-    if (
-      isTrackerFieldLocked(
-        locks,
-        questObjectiveTrackerLockKey(quest, questIndex, currentObjective, "text", currentIndex),
-      )
-    ) {
-      next.text = currentObjective.text;
-    }
+    // Lock keys hold the objective's text, so any lock keeps its spelling (#11760).
+    if (locked) next.text = currentObjective.text;
     if (
       isTrackerFieldLocked(
         locks,
@@ -1094,25 +1089,18 @@ function mergeCharactersWithLocks(
     const currentIndex = match.index;
     const currentCharacter = currentIndex >= 0 ? current[currentIndex] : null;
     if (!currentCharacter) return character;
-    if (
-      !match.matchedByIdentity &&
-      hasLockWithPrefix(locks, `${characterTrackerLockPrefix(currentCharacter, currentIndex)}.`)
-    ) {
-      usedCurrent.add(currentIndex);
-      return currentCharacter;
-    }
+    const locked = hasLockWithPrefix(locks, `${characterTrackerLockPrefix(currentCharacter, currentIndex)}.`);
     usedCurrent.add(currentIndex);
+    if (!match.matchedByIdentity && locked) return currentCharacter;
     const next = { ...character };
     // Locks are keyed by the row's id, so a locked row the agent finds by name keeps that id, whether the
     // agent left it out or sent another one, such as a cast id for the same card (#7689).
     const currentId = typeof currentCharacter.characterId === "string" ? currentCharacter.characterId.trim() : "";
-    if (
-      currentId &&
-      !nextCharacters.some((other) => other.characterId === currentCharacter.characterId) &&
-      hasLockWithPrefix(locks, `${characterTrackerLockPrefix(currentCharacter, currentIndex)}.`)
-    ) {
+    if (currentId && !nextCharacters.some((other) => other.characterId === currentCharacter.characterId) && locked) {
       next.characterId = currentCharacter.characterId;
     }
+    // A row without an id has its locks keyed by its name instead, so it keeps its spelling (#11760).
+    if (!currentId && locked) next.name = currentCharacter.name;
     for (const field of ["emoji", "name", "mood", "appearance", "outfit", "thoughts"] as const) {
       if (isTrackerFieldLocked(locks, characterTrackerLockKey(currentCharacter, currentIndex, field))) {
         next[field] = currentCharacter[field] as never;

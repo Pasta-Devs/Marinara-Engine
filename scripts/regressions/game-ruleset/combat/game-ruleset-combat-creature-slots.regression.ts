@@ -10,7 +10,6 @@
  *   - The install gate.
  */
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,

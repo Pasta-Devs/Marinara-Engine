@@ -72,7 +72,6 @@ export {
   resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
 export {
-  appendReadableAttachmentsToContent,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
   parseExtra,
@@ -83,14 +82,12 @@ export {
   normalizeServiceTier,
   parseStoredGenerationParameters,
   resolveProviderTopK,
-  type StoredGenerationParameters,
 } from "../../services/generation/generation-parameters.js";
 export { resolveKnowledgeSourceLorebookIds } from "../../services/generation/knowledge-agent-settings.js";
 export {
   getMessageConversationStartCharacterIds,
   getMessageHiddenFromAICharacterIds,
   isMessageHiddenFromAI,
-  isMessageHiddenFromAIForCharacter,
 } from "../../services/generation/message-history.js";
 export {
   appendGenerationTailMessages,
@@ -99,12 +96,9 @@ export {
   buildGenerationGuideInstruction,
   dedupeLastMessageWrappers,
   endPromptOnAssistantPrefill,
-  findLastIndex,
   findTrackerContextInsertIndex,
   formatConversationInstructionsForWrap,
-  formatSeparateAgentInjection,
   groupSpeakerInstruction,
-  hasProviderMessagePayload,
   injectIntoOutputFormatOrLastUser,
   keepsHistoryCacheBoundary,
   normalizePromptWrapFormat,
@@ -115,11 +109,8 @@ export {
 export {
   capSummarizedHistory,
   chatHistoryDropStep,
-  claimHiddenSummaryMessages,
   claimReclaimedSummaryHiding,
-  computeSummaryHideIds,
   computeSummaryMessageRange,
-  enabledSummaryCoverage,
   isRoleplaySummaryMode,
   planSummaryEntryHiding,
   releaseSummaryHideOwnership,
@@ -128,8 +119,6 @@ export {
   selectAutomaticRoleplaySummary,
   selectRollingSummaryMessages,
   selectSummaryRangeMessages,
-  summaryEntryHideCandidates,
-  summaryHidingChanges,
   summaryHidingPatch,
 } from "../../services/generation/roleplay-summary-messages.js";
 
@@ -2150,12 +2139,20 @@ export function regeneratedSwipeTrackerBase(
     locks,
     {
       wholeState: true,
-      onPersonaStatSource: (sourceIndex, resultIndex) => {
-        personaStatSources[resultIndex] = sourceIndex;
-      },
-      onPersonaPoolSource: (sourceIndex, resultIndex) => {
-        personaPoolSources[resultIndex] = sourceIndex;
-      },
+      // Bars started from the card take its spelling, and finishPersonaTotals moves their lock keys to it. Bars the
+      // start row already has get no callback, so a locked one keeps the name its lock keys hold (#11760).
+      ...(start.personaStats == null &&
+        configuredPersonaBars && {
+          onPersonaStatSource: (sourceIndex: number, resultIndex: number) => {
+            personaStatSources[resultIndex] = sourceIndex;
+          },
+        }),
+      ...(start.personaPools == null &&
+        configuredPersonaPools && {
+          onPersonaPoolSource: (sourceIndex: number, resultIndex: number) => {
+            personaPoolSources[resultIndex] = sourceIndex;
+          },
+        }),
     },
   );
   let fieldLocks = locks;

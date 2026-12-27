@@ -91,20 +91,6 @@ import {
 import { notFound } from "../utils/not-found.js";
 import { isRecord } from "../utils/large-json.js";
 
-// Names that moved to services/connections/ and are still imported from this file.
-export { buildKeyCheck } from "../services/connections/connection-tests.js";
-export {
-  buildGoogleModelsPageUrl,
-  fetchComfyUiLoaderModelNames,
-  parseComfyLoaderModelNames,
-} from "../services/connections/model-discovery.js";
-export { normalizeModelsResponse, readOpenRouterModelCapabilities } from "../services/connections/model-catalog.js";
-export {
-  buildConnectionTestCatalogUrl,
-  localBackendDiscoveryHeaders,
-  postSwarmUiJson,
-} from "../services/connections/provider-requests.js";
-
 const connectionImages = openMediaStore("connectionImages");
 
 /** Store an uploaded picture (`{ image: dataUrl }`) of a Model or Connection; returns its served path. */

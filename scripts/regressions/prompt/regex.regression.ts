@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 import {
+  CLEAN_HTML_ID,
   applyRegexReplacement,
   applyRegexScriptReplacement,
   createRegexScriptSchema,
@@ -10,7 +11,6 @@ import {
 } from "../../../packages/shared/src/index.js";
 import {
   CLEAN_HTML_FIND_REGEX,
-  CLEAN_HTML_ID,
   LEGACY_CLEAN_HTML_FIND_REGEX,
   shouldMigrateCleanHtmlPattern,
 } from "../../../packages/server/src/db/seed-regex.js";

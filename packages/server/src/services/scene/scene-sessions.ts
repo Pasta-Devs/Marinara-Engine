@@ -272,7 +272,6 @@ export function createSceneSessions(db: DB) {
     const originMetadata = origin.chat ? parseMetadata(origin.chat) : null;
     const finalSystemPrompt = plan.systemPrompt + "\n" + sceneGuidelines(plan.rating, originMetadata);
 
-    // Create the roleplay chat
     const sceneChat = await chats.create({
       name: plan.name,
       mode: "roleplay",

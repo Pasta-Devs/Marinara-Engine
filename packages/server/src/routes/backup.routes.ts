@@ -61,22 +61,6 @@ import {
   type ProfileImportProgress,
 } from "../services/backup/profile-import.js";
 
-// Moved to services/backup; kept here for the callers that import them from this file.
-export {
-  quarantineProfileApiConnectionRow,
-  quarantineProfileConnectionAccountRow,
-  sanitizeProfileTableRows,
-} from "../services/backup/profile-rows.js";
-export { buildBackupRestoreNotes } from "../services/backup/profile-archive-rules.js";
-export {
-  collectBackupDirectorySourcesForRegression,
-  inspectStoredBackupArchiveForRegression,
-  isPermittedLargeStoredBackupEntry,
-  readStoredBackupAssetForRegression,
-  readStoredBackupImportForRegression,
-  writeStoredBackupArchiveForRegression,
-} from "../platform/backup/profile-archive.js";
-
 const PROFILE_IMPORT_RUNNING_CODE = "PROFILE_IMPORT_RUNNING";
 const SAFETY_COPY_CHANGED_CODE = "SAFETY_COPY_CHANGED";
 

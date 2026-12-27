@@ -439,8 +439,7 @@ export async function runGameChatComplete(
   try {
     const result = await Promise.race([provider.chatComplete(messages, watchedOptions), watchdog.promise]);
     // A provider whose stream was aborted ends it quietly with what it had, often nothing. That is no
-    // reply to parse (a world setup whose stream was cut came back as an
-    // empty world): the call fails at once, with why it was stopped.
+    // reply to parse: the call fails at once, with why it was stopped.
     if (controller.signal.aborted) throw abortReasonAsError(controller.signal, `${label} was cancelled`);
     return result;
   } finally {

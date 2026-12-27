@@ -70,7 +70,6 @@ export async function customToolsRoutes(app: FastifyInstance) {
     if (isReservedBuiltInToolName(input.name)) {
       return reply.status(409).send({ error: `"${input.name}" is a reserved built-in tool name.` });
     }
-    // Check name uniqueness
     const existing = await storage.getByName(input.name);
     if (existing) {
       return reply.status(409).send({ error: `A tool named "${input.name}" already exists.` });

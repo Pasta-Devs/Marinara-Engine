@@ -795,12 +795,6 @@ export function applyChanceFallback(
   return { content: next, changed };
 }
 
-/** Strip `[branch: id]`, `[on success]`, `[on failure]` and `[/branch]`, keeping the prose between them. */
-export function stripBranchDelimiters(content: string): GameTurnChanceRewrite {
-  const next = stripGameBranchDelimiters(content);
-  return { content: next, changed: next !== content };
-}
-
 /**
  * Replace every `[[roll:` span with a visible notice, reading none of them. Never with
  * a number: an invented number is read back as fact on the next turn, which is the one

@@ -102,11 +102,7 @@ import { createConnectionsStorage } from "../services/storage/connections.storag
 import { createConnectionAccountsStorage, pickLimits } from "../services/storage/connection-accounts.storage.js";
 import { readChatModelOverride } from "../services/generation/connection-resolution.js";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
-import {
-  createGameStateStorage,
-  parseStoredRulesetLive,
-  parseStoredRulesetClocks,
-} from "../services/storage/game-state.storage.js";
+import { parseStoredRulesetLive, parseStoredRulesetClocks } from "../services/storage/game-state.storage.js";
 import {
   formatOwnerSpatialBreadcrumb,
   projectGameSnapshotLocation,
@@ -245,15 +241,6 @@ import {
   exportChatTranscript,
 } from "../services/chats/chat-export.js";
 import { branchChat } from "../services/chats/chat-branch.js";
-
-export {
-  CHAT_LIST_OMITTED_METADATA_KEYS,
-  chatListQueryError,
-  normalizeChatForResponse,
-  omitChatListMetadata,
-  pageChatList,
-  withoutPromptOnlyExtra,
-} from "../services/chats/chat-records.js";
 
 /** Bar and pool rows a manual tracker edit may store (#10479). Color is required: the HUD always sends one, and
  *  `resolvePersonaStatBars` reads a colorless row as malformed and would fall back to the card. */
@@ -2426,76 +2413,6 @@ export async function chatsRoutes(app: FastifyInstance) {
 
       return { success: true, updatedCount: result.updatedCount };
     });
-  });
-
-  // Get game state for a specific message + swipe (does not fall back to latest)
-  app.get<{
-    Params: { chatId: string; messageId: string };
-    Querystring: { swipeIndex?: string | number };
-  }>("/:chatId/messages/:messageId/game-state", async (req, reply) => {
-    const message = await storage.getMessage(req.params.messageId);
-    if (!message || message.chatId !== req.params.chatId) {
-      return notFound(reply, "Message not found");
-    }
-    const chat = await storage.getById(req.params.chatId);
-    if (!chat) return notFound(reply, "Chat not found");
-
-    const rawSwipeIndex = req.query.swipeIndex;
-    if (typeof rawSwipeIndex === "string" && rawSwipeIndex.trim().length === 0) {
-      return reply.status(400).send({ error: "swipeIndex must be a non-negative integer" });
-    }
-    const swipeIndex =
-      rawSwipeIndex === undefined
-        ? typeof message.activeSwipeIndex === "number"
-          ? message.activeSwipeIndex
-          : 0
-        : typeof rawSwipeIndex === "number"
-          ? rawSwipeIndex
-          : Number(rawSwipeIndex);
-    if (!Number.isInteger(swipeIndex) || swipeIndex < 0) {
-      return reply.status(400).send({ error: "swipeIndex must be a non-negative integer" });
-    }
-
-    const gameStateStore = createGameStateStorage(app.db);
-    const rawRow = await gameStateStore.getByChatAndMessage(req.params.chatId, req.params.messageId, swipeIndex);
-    if (!rawRow) return reply.send(null);
-    const ownerSpatialProjection = await resolveOwnerSpatialProjection(
-      req.params.chatId,
-      {
-        exactAnchor: { messageId: req.params.messageId, swipeIndex },
-      },
-      chat.metadata,
-    );
-    const row = projectGameSnapshotLocation(rawRow, ownerSpatialProjection)!;
-    const manualOverrides = parseSnapshotJson<Record<string, string> | null>(row.manualOverrides, null);
-    if (manualOverrides && ownerSpatialProjection?.ownerMode === "game") {
-      delete manualOverrides.location;
-    }
-
-    return {
-      id: row.id,
-      chatId: row.chatId,
-      messageId: row.messageId,
-      swipeIndex: row.swipeIndex,
-      date: row.date,
-      time: row.time,
-      location: row.location,
-      weather: row.weather,
-      temperature: row.temperature,
-      worldCustomFields: normalizeWorldCustomFields(parseSnapshotJson(row.worldCustomFields, [])),
-      presentCharacters: parseSnapshotJson(row.presentCharacters, []),
-      recentEvents: parseSnapshotJson(row.recentEvents, []),
-      playerStats: parseSnapshotJson(row.playerStats, null),
-      personaStats: parseSnapshotJson(row.personaStats, null),
-      personaPools: parseSnapshotJson(row.personaPools, null),
-      manualOverrides,
-      fieldLocks: parseTrackerFieldLocks(row.fieldLocks),
-      hiddenTrackerFields: parseTrackerHiddenFields(row.hiddenTrackerFields),
-      rulesetLive: parseStoredRulesetLive(row.rulesetLive),
-      rulesetClocks: parseStoredRulesetClocks(row.rulesetClocks),
-      committed: (row.committed as any) === 1,
-      createdAt: row.createdAt,
-    };
   });
 
   // Get latest game state for a chat (respects the active swipe of the last assistant message)

@@ -92,14 +92,25 @@ class QCTestCase: XCTestCase {
     /// Taps something until this is so, again after 10 seconds while it is still there. A tap can get lost without a fault
     /// of the app's: the system can drop it while another process still draws its dialog, and WebKit makes no click of it
     /// when one of the client's notices comes in at that moment.
-    func tap(_ target: XCUIElement, until what: String, timeout: TimeInterval = 90, _ done: () throws -> Bool) throws {
+    func tap(
+        _ target: XCUIElement, until what: String, timeout: TimeInterval = 90, confirmation: XCUIElement? = nil,
+        _ done: () throws -> Bool
+    ) throws {
         var tapped = Date.distantPast
         try waitFor(what, timeout: timeout) {
             if try done() { return true }
-            if Date().timeIntervalSince(tapped) > 10, target.exists {
-                target.tap()
-                tapped = Date()
+            let button: XCUIElement
+            if let confirmation, confirmation.exists {
+                button = confirmation
+            } else if Date().timeIntervalSince(tapped) > 10, target.exists {
+                button = target
+            } else {
+                return try done()
             }
+            // Looking up Save took seconds on a busy simulator. The first tap had saved the file by then.
+            if tapped != .distantPast, try done() { return true }
+            button.tap()
+            tapped = Date()
             return try done()
         }
     }
@@ -411,11 +422,14 @@ class QCTestCase: XCTestCase {
         goOn.tap()
     }
 
-    /// The first start shows the client's tutorial over Home.
+    /// The first start shows the client's tutorial over Home, and then a question to answer.
     func skipTutorial() {
         let skip = app.webViews.buttons["Skip Tutorial"]
         XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
         skip.tap()
+        let no = app.webViews.buttons["No"]
+        XCTAssertTrue(no.waitForExistence(timeout: 30), "the question after the tutorial")
+        no.tap()
     }
 
     func waitForPhoneHome() throws {

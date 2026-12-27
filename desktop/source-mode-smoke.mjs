@@ -12,10 +12,8 @@
 // dialogs say, which modules of the app load, which file each server starts from and what the app starts beside it. That
 // a server runs from the copy is also shown by what it answers: a file that the test changes in the copy alone.
 //
-// Nobody sits at the computer to answer the app's question about source mode, so the stub stands in for Electron's
-// message box: it keeps the question open until the test presses one of its buttons (smoke.press). The app itself has no
-// way in for that. Only a program that starts the app under a debugger can put a stub into it, and such a program needs
-// no question. The presses in Settings are the requests its section makes, sent from the page in the app's window.
+// The debugger stub holds Electron's source mode dialog open until smoke.press answers it. The app itself exposes
+// no way to answer for the user. The page in the app's window sends the same requests as Settings.
 //
 // The cases:
 // - an archive with one changed byte in a script that the install would run: nothing is started or kept, the built-in
@@ -63,6 +61,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
+import { t } from "./language.mjs";
 import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 import { changesIn } from "./source-changes.mjs";
 import { sha256 } from "./source-copy.mjs";
@@ -681,7 +680,8 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   write(own + 1);
   await until(() => settingsAsks().catch(() => null), "the page is in the app's window again");
   const again = settingsAsks("on");
-  assert.match((await question()).detail, /The copy from before is still in/u);
+  const { detail } = await question();
+  assert.ok(detail.includes(t("desktop.source.copyThere", { folder: copy })), detail);
   await press("Accept");
   assert.deepEqual(await again, { answer: "accepted" });
   assert.ok((await told(NOT_ON)).startsWith(UNREADABLE));

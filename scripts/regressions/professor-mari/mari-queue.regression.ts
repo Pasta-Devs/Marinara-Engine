@@ -111,7 +111,7 @@ try {
   assert.ok(!JSON.stringify(summaries).includes("SECRET"), "No attachment data in a summary");
   assert.deepEqual(await store.listPendingSummaries("nothing-here"), []);
 
-  // Decision 13: Stop returns everything, attachments included, and empties the queue.
+  // Stop returns everything, attachments included, and empties the queue.
   const returned = await store.clearPending("withfile");
   assert.equal(returned.length, 1);
   assert.equal(returned[0]?.attachments[0]?.data, "data:application/pdf;base64,SECRET");
@@ -168,7 +168,7 @@ try {
   assert.deepEqual(result.announced, ["a", "b", "c"]);
   assert.deepEqual(result.left, []);
 
-  // Decision 14: a held change, a question card, a failure and an abort all arrive as "stopped"; nothing is sent.
+  // A held change, a question card, a failure and an abort all arrive as "stopped"; nothing is sent.
   result = await drain(fakeQueue("a", "b"), "stopped");
   assert.deepEqual(result.ran, [], "A first run that did not finish sends nothing");
   assert.deepEqual(result.left, ["a", "b"], "The messages stay held");
@@ -188,7 +188,7 @@ try {
     ["c"],
   );
 
-  // Decision 18: a run that holds the slot (this chat or another) is never aborted by the drain.
+  // A run that holds the slot (this chat or another) is never aborted by the drain.
   result = await drain(fakeQueue("a", "b"), "finished", { busy: () => true });
   assert.deepEqual(result.ran, []);
   assert.deepEqual(result.left, ["a", "b"]);
@@ -306,7 +306,7 @@ try {
     });
   assert.equal(await run("asks"), "stopped", "A saved question card is not finished");
 
-  // Cut off mid-change: the Accept chip waits for you, so the queue must not send over it (Decision 14).
+  // Cut off mid-change: the Accept chip waits for you, so the queue must not send over it.
   const events: Array<{ type: string; data?: unknown }> = [];
   complete = async () => ({
     ...reply({ say: "Writing it.", commands: [{ name: "write", arguments: { path: "a.txt", content: "x" } }] }),

@@ -160,6 +160,40 @@ try {
     "rebuilt memory chunks persist the active provider/model/profile identity",
   );
 
+  // Imported messages can share both timestamps at the edges of a chunk. Count every one of them.
+  await db.insert(chats).values({ id: "ties", name: "Ties", mode: "conversation" });
+  for (const [index, second] of [0, 0, 1, 2, 2].entries()) {
+    await db.insert(messages).values({
+      id: `tie-${index}`,
+      chatId: "ties",
+      role: "user",
+      content: `Turn ${index}`,
+      createdAt: `2026-08-10T10:00:0${second}.000Z`,
+    });
+  }
+  const checkTies = async () => {
+    await chunkAndEmbedMessages(
+      db,
+      "ties",
+      { userName: "User", characterNames: {} },
+      {
+        embeddingSource: {
+          spaceId: "test:ties",
+          label: "ties",
+          async embed(texts) {
+            return texts.map(() => [1]);
+          },
+        },
+      },
+    );
+    return db.select().from(memoryChunks).where(eq(memoryChunks.chatId, "ties"));
+  };
+  const initialTies = await checkTies();
+  assert.equal(initialTies.length, 1);
+  assert.deepEqual(await checkTies(), initialTies, "equal timestamps at both ends leave the original chunk intact");
+  await db.delete(messages).where(eq(messages.id, "tie-1"));
+  assert.deepEqual(await checkTies(), [], "losing one message invalidates the chunk even when both anchors remain");
+
   for (let index = 5; index < 35; index += 1) {
     await db.insert(messages).values({
       id: `large-message-${index}`,

@@ -76,9 +76,8 @@ async function settled(more: Locator) {
   await more.evaluate((element) =>
     Promise.all(
       element
-        .closest("body")!
-        .getAnimations({ subtree: true })
-        // An endless animation (a spinner, the accent pulse) never finishes.
+        .getAnimations()
+        // An unrelated paused animation elsewhere on the page may never finish.
         .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
         .map((animation) => animation.finished.catch(() => undefined)),
     ),

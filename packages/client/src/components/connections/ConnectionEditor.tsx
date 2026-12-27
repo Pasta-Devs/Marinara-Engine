@@ -2922,7 +2922,6 @@ export function ConnectionEditor({
       }
     >
       <div ref={contentRef} className="mari-connection-scope flex flex-col gap-6">
-        {/* Unsaved warning */}
         {showUnsavedWarning && (
           <div
             data-editor-banner=""

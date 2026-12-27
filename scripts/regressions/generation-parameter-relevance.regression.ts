@@ -70,7 +70,8 @@ try {
     await import("../../packages/server/src/services/generation/agent-generation-parameters.js");
   const { relevantGenerationParameters, reasoningEffortChoices, verbosityChoices } =
     await import("../../packages/shared/src/constants/generation-parameter-relevance.js");
-  const { readOpenRouterModelCapabilities } = await import("../../packages/server/src/routes/connections.routes.js");
+  const { readOpenRouterModelCapabilities } =
+    await import("../../packages/server/src/services/connections/model-catalog.js");
   const { resolveStoredChatOptions, supportsAssistantReasoningPrefill } =
     await import("../../packages/server/src/services/generation/generation-parameters.js");
 

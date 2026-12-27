@@ -14,7 +14,9 @@ import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
+  cardScheduleFields,
   isJsonRecord,
+  parseCardData,
   personaViewOfCard,
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
@@ -34,6 +36,7 @@ import {
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import { cleanTrackerCardColorConfig } from "../lib/tracker-card-colors";
 import { cardDetailKey, personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
+import { noteMadeInIntroduction } from "../lib/ai-introduction";
 import { cardGalleryKeys } from "../lib/query-keys";
 import {
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
@@ -66,6 +69,7 @@ function cleanTrackerCardPaintConfig(config: TrackerCardPaintConfig): TrackerCar
 export const characterKeys = {
   all: ["characters"] as const,
   list: () => [...characterKeys.all, "list"] as const,
+  schedules: () => [...characterKeys.list(), "schedules"] as const,
   listWithBuiltIns: () => [...characterKeys.all, "list", "with-built-ins"] as const,
   page: (
     includeBuiltIn: boolean,
@@ -209,8 +213,10 @@ export function useCharacterPanelCatalog(options: {
 }
 
 /** Every character as a slim catalog row. The summary view ignores paging, so one response holds the whole library. */
-export async function fetchAllCharacterCatalog(signal?: AbortSignal) {
-  return (await api.get<CharacterCatalogSummaryPage>("/characters/catalog?view=summary", { signal })).items;
+export async function fetchAllCharacterCatalog(signal?: AbortSignal, includeBuiltIn = false) {
+  const params = new URLSearchParams({ view: "summary" });
+  if (includeBuiltIn) params.set("includeBuiltIn", "true");
+  return (await api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params}`, { signal })).items;
 }
 
 /** Compact character rows for surfaces that need search and navigation only. */
@@ -233,6 +239,7 @@ function catalogEntryToCharacterRow(entry: CharacterCatalogSummaryEntry) {
   if (entry.avatarCrop) extensions.avatarCrop = entry.avatarCrop;
   return {
     id: entry.id,
+    hasOnboarding: entry.hasOnboarding,
     comment: entry.comment,
     avatarPath: entry.avatarPath,
     createdAt: entry.createdAt,
@@ -257,19 +264,8 @@ export function useCharacterListRows(options: { enabled?: boolean; includeBuiltI
   const includeBuiltIn = options.includeBuiltIn === true;
   return useQuery({
     queryKey: [...characterKeys.list(), "catalog", "rows", includeBuiltIn] as const,
-    // Drains every catalog page: one page holds at most LIBRARY_PAGE_SIZE characters.
     queryFn: async ({ signal }) =>
-      (
-        await collectAllPaginatedItems<CharacterCatalogSummaryEntry>((offset) => {
-          const params = new URLSearchParams({
-            view: "summary",
-            limit: String(LIBRARY_PAGE_SIZE),
-            offset: String(offset),
-          });
-          if (includeBuiltIn) params.set("includeBuiltIn", "true");
-          return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
-        })
-      ).map(catalogEntryToCharacterRow),
+      (await fetchAllCharacterCatalog(signal, includeBuiltIn)).map(catalogEntryToCharacterRow),
     enabled: options.enabled ?? true,
     staleTime: 5 * 60_000,
   });
@@ -349,8 +345,9 @@ export function useCharacter(id: string | null) {
 export function useCreateCharacter() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Record<string, unknown>) => api.post("/characters", data),
-    onSuccess: () => {
+    mutationFn: (data: Record<string, unknown>) => api.post<{ id?: string } | undefined>("/characters", data),
+    onSuccess: (created) => {
+      noteMadeInIntroduction("character", created?.id);
       qc.invalidateQueries({ queryKey: characterKeys.list() });
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       void trackAchievementEvent("library_changed")
@@ -396,6 +393,23 @@ export async function reconcileUpdatedCard(qc: QueryClient, updatedCharacter: un
   const updatedId = typeof updatedRow?.id === "string" ? updatedRow.id : requestedId;
   const persona = updatedRow?.library === "persona";
   if (updatedRow) {
+    // The editor can reopen before the list refreshes. Keep the saved week without retaining the whole card.
+    const schedules = persona ? personaCacheKeys.cardRows : characterKeys.schedules();
+    if (updatedRow.data && qc.getQueryState(schedules)) {
+      await qc.cancelQueries({ queryKey: schedules, exact: true });
+      qc.setQueryData<Record<string, unknown>[]>(schedules, (rows) =>
+        rows?.map((row) => {
+          if (row.id !== updatedId) return row;
+          const { name, extensions } = parseCardData(updatedRow.data);
+          return {
+            id: updatedId,
+            name: typeof name === "string" && name.trim() ? name.trim() : row.name,
+            avatarPath: updatedRow.avatarPath ?? null,
+            extensions: { avatarCrop: extensions.avatarCrop ?? null, ...cardScheduleFields(extensions) },
+          };
+        }),
+      );
+    }
     if (!persona) {
       qc.setQueryData<unknown[] | undefined>(characterKeys.list(), (old) => {
         if (!Array.isArray(old)) return old;
@@ -1314,12 +1328,12 @@ export function usePersonas(enabled = true) {
   return useQuery({ ...personaListQuery, enabled });
 }
 
-/** Persona-library cards as full rows, extensions included (the flat `Persona` drops them). Under the persona list
- *  key, so its invalidations reach it. */
-export function usePersonaCardRows(enabled = true) {
+/** Shared time reads every card's links, including links owned by a card filed as a persona. */
+export function useScheduleCards(enabled = true, library: CardLibrary = "character") {
   return useQuery({
-    queryKey: personaCacheKeys.cardRows,
-    queryFn: () => fetchAllCharacterPages<Character>({ library: "persona" }),
+    queryKey: library === "persona" ? personaCacheKeys.cardRows : characterKeys.schedules(),
+    queryFn: ({ signal }) =>
+      api.get<Record<string, unknown>[]>(`/characters/catalog/schedules?library=${library}`, { signal }),
     enabled,
     staleTime: 5 * 60_000,
   });
@@ -1392,6 +1406,7 @@ export function useCreatePersona() {
   return useMutation({
     mutationFn: (data: PersonaCreateInput) => api.post<Persona>("/characters/personas", data),
     onSuccess: async (createdPersona) => {
+      noteMadeInIntroduction("persona", createdPersona.id);
       await syncCachedPersona(qc, createdPersona);
       invalidatePersonaPages(qc);
       void trackAchievementEvent("library_changed")

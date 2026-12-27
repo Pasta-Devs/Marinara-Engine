@@ -22,6 +22,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
+import { askAboutIntroduction } from "../../lib/ai-introduction";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, ChevronRight } from "lucide-react";
@@ -201,7 +202,7 @@ const STEPS: TourStep[] = [
     bodyKey: "onboarding.homeHub.body",
     side: "bottom",
     openHome: true,
-    sprite: { pose: "explaining" },
+    sprite: { pose: "greet" },
   },
   {
     target: "home-address",
@@ -288,14 +289,14 @@ const SIDEWAYS_MARI_X = 40;
 /** After this many frames without a move, a phone looks for one less often. */
 const PHONE_STILL_FRAMES = 30;
 const PHONE_STILL_CHECK_MS = 250;
-const TUTORIAL_CARD_CLASS =
+export const TUTORIAL_CARD_CLASS =
   "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 /** On a phone the card stands on top of the page, so its see-through panel color gets a solid base. */
-const PHONE_CARD_CLASS =
+export const PHONE_CARD_CLASS =
   "bg-[color:var(--background)] bg-[image:linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))]";
-const TUTORIAL_SECONDARY_BUTTON_CLASS =
+export const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
-const TUTORIAL_PRIMARY_BUTTON_CLASS =
+export const TUTORIAL_PRIMARY_BUTTON_CLASS =
   "flex items-center gap-1.5 rounded-lg border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-1.5 text-xs font-medium text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] active:scale-95";
 const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
   "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-2.5 text-sm font-semibold text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
@@ -336,11 +337,19 @@ function getSpotlightRect(target: string): SpotlightRect | null {
   return (standIn && getTargetRect(standIn)) || own;
 }
 
+// Use the smaller gap on both sides so the ring stays centered even beside a screen edge.
+function ringEdges(start: number, size: number, min: number, max: number): [number, number] {
+  const end = start + size;
+  // A landscape toolbar button can sit flush against the edge. Inset the opposite side to match.
+  const pad = Math.max(-RING_EDGE, Math.min(PAD, start - min, max - end));
+  return [Math.max(min, start - pad), Math.min(max, end + pad)];
+}
+
 /**
  * The ring around a highlighted element, and its glow. On a phone or tablet the ring stays inside the top bar's edges,
  * which are clear of the notch, and the glow reaches no further than the nearest edge of the screen.
  */
-function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSProperties {
+export function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSProperties {
   let top = rect.top - PAD;
   let left = rect.left - PAD;
   let right = rect.left + rect.width + PAD;
@@ -351,10 +360,8 @@ function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSProperties {
     const screenRight = getViewportWidth();
     const screenBottom = getViewportHeight();
     const limits = bar && bar.width > 0 ? bar : { top: 0, left: 0, right: screenRight };
-    top = Math.max(limits.top + RING_EDGE, top);
-    left = Math.max(limits.left + RING_EDGE, left);
-    right = Math.min(limits.right - RING_EDGE, right);
-    bottom = Math.min(screenBottom - RING_EDGE, bottom);
+    [left, right] = ringEdges(rect.left, rect.width, limits.left + RING_EDGE, limits.right - RING_EDGE);
+    [top, bottom] = ringEdges(rect.top, rect.height, limits.top + RING_EDGE, screenBottom - RING_EDGE);
     const room = Math.min(top, left, screenRight - right, screenBottom - bottom);
     glow = clampNumber(room / (GLOW_BLUR + GLOW_SPREAD), 0, 1);
   }
@@ -399,12 +406,12 @@ function getTopbarBottom(): number {
   return Math.max(TOPBAR_FALLBACK_HEIGHT, topbar?.getBoundingClientRect().bottom ?? TOPBAR_FALLBACK_HEIGHT);
 }
 
-function getTutorialTopOffset(): number {
+export function getTutorialTopOffset(): number {
   return getTopbarBottom() + TUTORIAL_TOP_GAP;
 }
 
 /** A phone, upright (or a window that narrow) or turned sideways: the card is centered below the top bar. */
-function getPhoneLayout(): "upright" | "sideways" | null {
+export function getPhoneLayout(): "upright" | "sideways" | null {
   if (isMobileShellViewport() && getViewportHeight() < SIDEWAYS_PHONE_HEIGHT) return "sideways";
   return getViewportWidth() < MOBILE_BREAKPOINT ? "upright" : null;
 }
@@ -472,7 +479,7 @@ function getCenteredStand(top: number, sideways: boolean): MariStand {
 }
 
 /** The pose that points from the card at a control above, below or beside it. */
-function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
+export function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
   // Rounded, so that a fraction of a pixel does not turn her on some phones.
   const offset = Math.round(control.left + control.width / 2 - stand.x);
   const flip = offset > 0;
@@ -485,22 +492,18 @@ function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
   return { pose: straight ? "point-straight-down" : "point-down", flip };
 }
 
-/**
- * Mari as the card shows her. On a computer she has the step's own pose, which was chosen for its layout: the top-bar
- * buttons are on the side Sidebar side names, with the card hanging from them toward the chat, and Chats' mode tabs and
- * Float button are inside the docked sidebar, with the card beside it. Without a docked sidebar (a phone or tablet) the
- * card goes where there is room, so she points at the control from there.
- */
+/** On pointing steps, aim at the visible control from wherever the card fits. */
 function getMariSprite(
   step: TourStep,
   sidebar: TourSidebar | null,
   control: SpotlightRect | null,
   stand: MariStand,
 ): MariSprite | undefined {
-  if (!step.sprite || (!sidebar && !control)) return step.sprite;
-  if (!sidebar) return getPointingSprite(control!, stand);
+  if (!step.sprite?.pose.startsWith("point-")) return step.sprite;
+  if (!control) return { pose: "thinking" };
+  if (!sidebar) return getPointingSprite(control, stand);
   // Home's bookmark button is at the left of its tabs, where an unflipped Mari points.
-  if (control?.target === "home-bookmarks") return { ...step.sprite, flip: false };
+  if (control.target === "home-bookmarks") return { ...step.sprite, flip: false };
   const atSidebar = isTopbarTourTarget(step.target) || isInChatsTourTarget(step.target);
   return atSidebar ? { ...step.sprite, flip: sidebar.side === "right" } : step.sprite;
 }
@@ -1015,6 +1018,7 @@ function OnboardingTutorialInner() {
   const next = useCallback(() => {
     if (isLast) {
       commitDocsLanguage();
+      askAboutIntroduction();
       finish();
     } else {
       pressedRef.current = "next";

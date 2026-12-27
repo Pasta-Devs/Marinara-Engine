@@ -9,7 +9,7 @@ export type SpriteCleanupEngine = "auto" | "backgroundremover" | "builtin";
 export type UsedSpriteCleanupEngine = "backgroundremover" | "builtin";
 
 /** Builtin matte cleanup revision, advertised so clients can refresh derived cutout caches. */
-export const SPRITE_CLEANUP_REVISION = 3;
+export const SPRITE_CLEANUP_REVISION = 4;
 
 export type SpriteChromaMatte = {
   id: "green" | "magenta" | "cyan";
@@ -314,12 +314,12 @@ export async function removeUniformSpriteBackgroundPng(
   let queueEnd = 0;
 
   const pixelOffset = (pixelIndex: number) => pixelIndex * channels;
-  const readPixel = (pixelIndex: number): RgbColor => {
+  const readPixel = (pixelIndex: number, source: Buffer = rgba): RgbColor => {
     const offset = pixelOffset(pixelIndex);
     return {
-      red: rgba[offset] ?? 0,
-      green: rgba[offset + 1] ?? 0,
-      blue: rgba[offset + 2] ?? 0,
+      red: source[offset] ?? 0,
+      green: source[offset + 1] ?? 0,
+      blue: source[offset + 2] ?? 0,
     };
   };
   const matteDistance = (pixelIndex: number) => rgbDistance(readPixel(pixelIndex), analysis.color);
@@ -509,6 +509,53 @@ export async function removeUniformSpriteBackgroundPng(
     return null;
   };
 
+  // A solid trim can share the key's hue. Only treat a uniform edge as spill if the
+  // original ink next to it explains the color. Use the original pixels on both sides.
+  const isMixedEdge = (pixelIndex: number, color: RgbColor, coverage: number) => {
+    const x = pixelIndex % width;
+    const y = Math.floor(pixelIndex / width);
+    let hasForeground = false;
+    let varyingSpill = false;
+    let matchesInk = false;
+    for (let row = Math.max(0, y - 6); row <= Math.min(height - 1, y + 6); row++) {
+      for (let col = Math.max(0, x - 6); col <= Math.min(width - 1, x + 6); col++) {
+        const sample = row * width + col;
+        if (sample === pixelIndex || matteProximity[sample]! < 2 || (data[pixelOffset(sample) + 3] ?? 255) <= 32)
+          continue;
+        const inside = readPixel(sample, data);
+        const excess = chromaExcess(inside);
+        const radius = Math.max(Math.abs(row - y), Math.abs(col - x));
+        if (radius <= 2) {
+          const difference = rgbDistance(inside, color);
+          if (matteProximity[sample] === 2 && excess > 8 && difference > chromaTolerance) varyingSpill = true;
+          if (matteProximity[sample]! > 2 && radius === 1 && difference <= chromaTolerance) return false;
+        }
+        if (excess > 8) continue;
+        hasForeground = true;
+        const expected = {
+          red: inside.red * coverage + analysis.color.red * (1 - coverage),
+          green: inside.green * coverage + analysis.color.green * (1 - coverage),
+          blue: inside.blue * coverage + analysis.color.blue * (1 - coverage),
+        };
+        if (rgbDistance(color, expected) <= chromaTolerance) matchesInk = true;
+      }
+    }
+    return matchesInk || (hasForeground && varyingSpill);
+  };
+
+  const unmixPixel = (offset: number, color: RgbColor, coverage: number) => {
+    if (coverage <= 0.02) {
+      rgba[offset + 3] = 0;
+      return;
+    }
+    const matteWeight = 1 - coverage;
+    rgba[offset] = clampByte((color.red - analysis.color.red * matteWeight) / coverage);
+    rgba[offset + 1] = clampByte((color.green - analysis.color.green * matteWeight) / coverage);
+    rgba[offset + 2] = clampByte((color.blue - analysis.color.blue * matteWeight) / coverage);
+    // A soft matte pixel already has a coverage estimate. Cap its alpha instead of multiplying the two.
+    rgba[offset + 3] = Math.min(rgba[offset + 3] ?? 255, clampByte((data[offset + 3] ?? 255) * coverage));
+  };
+
   const despillPixel = (pixelIndex: number, matteWeight: number) => {
     if (matteWeight <= 0) return;
     const offset = pixelOffset(pixelIndex);
@@ -589,15 +636,7 @@ export async function removeUniformSpriteBackgroundPng(
         if (matteContact >= 0.85) {
           rgba[offset + 3] = 0;
         } else if (foreground && foregroundDominance < observedDominance - 6) {
-          if (foregroundCoverage <= 0.02) {
-            rgba[offset + 3] = 0;
-          } else {
-            const matteWeight = 1 - foregroundCoverage;
-            rgba[offset] = clampByte((observed.red - analysis.color.red * matteWeight) / foregroundCoverage);
-            rgba[offset + 1] = clampByte((observed.green - analysis.color.green * matteWeight) / foregroundCoverage);
-            rgba[offset + 2] = clampByte((observed.blue - analysis.color.blue * matteWeight) / foregroundCoverage);
-            rgba[offset + 3] = clampByte(originalAlpha * foregroundCoverage);
-          }
+          unmixPixel(offset, observed, foregroundCoverage);
         } else {
           rgba[offset + 3] = 0;
         }
@@ -667,7 +706,17 @@ export async function removeUniformSpriteBackgroundPng(
       const color = readPixel(pixelIndex);
       if (chromaExcess(color) <= 8) continue;
       const residualDominance = chromaDominance(color);
-      if (residualDominance <= residualDominanceFloor || !isMatteShade(color, residualDominance)) continue;
+      if (!isMatteShade(color, residualDominance)) {
+        // A thin ink outline can differ from the fill used for projection. Recover it
+        // only in the original matte and its first ring. Never extend the mask here.
+        const proximity = matteProximity[pixelIndex]!;
+        if (proximity > 2 || (proximity === 2 && matteMask[pixelIndex])) continue;
+        const observed = readPixel(pixelIndex, data);
+        const coverage = clampUnit(1 - chromaDominance(observed) / matteChromaDominance);
+        if (!isMixedEdge(pixelIndex, observed, coverage)) continue;
+        unmixPixel(offset, observed, coverage);
+        continue;
+      }
 
       const spillAmount = residualDominance - residualDominanceFloor;
       const channels = [color.red, color.green, color.blue];

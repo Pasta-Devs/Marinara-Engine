@@ -1130,9 +1130,30 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Greeting chooser behavior is covered on desktop.");
 
+  const fullLibraryReads: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === "/api/characters" &&
+      url.searchParams.get("library") !== "persona"
+    )
+      fullLibraryReads.push(url.search);
+  });
   const suffix = Date.now().toString(36);
   const characterName = `Greeting Choice ${suffix}`;
-  const firstGreeting = '*The chalk pauses over the diagram.* "Observe."';
+  const playerDescription = "The player studies coastal birds.";
+  const playerResponse = await request.post("/api/characters", {
+    data: { data: { name: `Player ${suffix}`, description: playerDescription } },
+  });
+  expect(playerResponse.ok()).toBeTruthy();
+  const player = (await playerResponse.json()) as { id: string };
+  let personaListFailed = false;
+  await page.route(/\/api\/characters\?.*library=persona\b/, (route) => {
+    personaListFailed = true;
+    return route.fulfill({ status: 503, json: { error: "Personas unavailable" } });
+  });
+  const firstGreeting = '*The chalk pauses over the diagram.* "Observe." {{persona}}';
   const alternateGreeting = '*The page turns to a fresh proof.* "Begin here."';
   const characterResponse = await request.post("/api/characters", {
     data: {
@@ -1152,6 +1173,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
       name: "Skipped Setup Greeting Smoke",
       mode: "roleplay",
       characterIds: [],
+      playerCardId: player.id,
     },
   });
   expect(chatResponse.ok()).toBeTruthy();
@@ -1168,6 +1190,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
 
   try {
     await page.goto("/");
+    await expect(page.getByRole("button", { name: "Chat Settings", exact: true })).toBeVisible();
     await page.evaluate(() => {
       document.documentElement.style.setProperty("--marinara-chat-chrome-panel-text", "rgb(12, 34, 56)");
     });
@@ -1250,6 +1273,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     });
     expect(Math.abs(rowWidths.row - rowWidths.list)).toBeLessThan(0.1);
     await expect(characterOption).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(fullLibraryReads, "The setup wizard and Chat Settings should read the light character list").toEqual([]);
     await characterOption.click();
 
     const greetingDialog = page.getByRole("dialog", { name: "Choose a Greeting", exact: true });
@@ -1262,6 +1286,8 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     ).toHaveCSS("color", "rgb(12, 34, 56)");
 
     const firstOption = greetingDialog.getByRole("button", { name: /First Message/ });
+    expect(personaListFailed).toBe(true);
+    await expect(firstOption).toContainText(playerDescription);
     await expect(firstOption.locator(".mari-message-content").first()).toHaveCSS("color", "rgb(52, 86, 120)");
     await expect(firstOption.locator(".mari-message-content strong").first()).toHaveCSS("color", "rgb(34, 197, 94)");
 
@@ -1295,6 +1321,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     await Promise.allSettled([
       request.delete(`/api/chats/${chat.id}`),
       request.delete(`/api/characters/${character.id}`),
+      request.delete(`/api/characters/${player.id}`),
     ]);
   }
 });
@@ -8304,6 +8331,9 @@ test("Roleplay side panels synchronize their slide with the desktop shell resize
     await expect(slot).toHaveAttribute("data-sidebar-side", "right");
     await expect(panel).toHaveClass(/mari-shell-panel-enter-right/);
     await settle();
+    // A resting transform or promotion hint can disable ClearType on Windows (#11778).
+    await expect(panel).toHaveCSS("will-change", "auto");
+    await expect(panel).toHaveCSS("transform", "none");
     expect((await slot.boundingBox())?.width ?? 0).toBeGreaterThan(0);
     const centerWidthWithRightPanel = (await centerContent.boundingBox())?.width ?? 0;
     await page.getByRole("button", { name: "Close panel" }).click();
@@ -8335,6 +8365,7 @@ test("Roleplay side panels synchronize their slide with the desktop shell resize
     await expect(slot).not.toHaveCSS("width", "0px");
     await expect(panel).toHaveClass(/mari-shell-panel-enter-left/);
     await settle();
+    await expect(panel).toHaveCSS("transform", "none");
     const leftSlotBox = (await slot.boundingBox())!;
     const centerBoxWithLeftChats = (await centerContent.boundingBox())!;
     expect(leftSlotBox.width).toBeGreaterThan(0);
@@ -13657,7 +13688,15 @@ function tourHighlightProblem(page: Page, targets: string[]) {
       ring.right - control.right,
       ring.bottom - control.bottom,
     ];
-    if (around.some((edge) => edge < -1 || edge > 9)) return `ring ${around.map(Math.round)} off ${target}`;
+    // When the toolbar touches the top of the screen, the outline sits two pixels inside the button.
+    const inset = target === "topbar-home" && control.top < 2 ? 2 : 1;
+    if (around.some((edge) => edge < -inset || edge > 9)) return `ring ${around.map(Math.round)} off ${target}`;
+    if (
+      target.startsWith("topbar-") &&
+      (Math.abs(around[0]! - around[2]!) > 1 || Math.abs(around[1]! - around[3]!) > 1)
+    ) {
+      return `uneven gaps ${around.map(Math.round)} around ${target}`;
+    }
     if (ring.left < -1 || ring.top < -1 || ring.right > innerWidth + 1) return "ring past the screen";
     const covers =
       card.left < control.right && card.right > control.left && card.top < control.bottom && card.bottom > control.top;
@@ -13732,6 +13771,8 @@ for (const sidebarSide of ["right", "left"] as const) {
     await nextTo("Home: Your Story Hub");
     await expect(sheet).toHaveCount(0);
     await expect.poll(() => tourHighlightProblem(page, ["home-hub", "topbar-home"])).toBe("");
+    await page.setViewportSize({ width: 874, height: 402 });
+    await expect.poll(() => tourHighlightProblem(page, ["topbar-home"])).toBe("");
     // The page still scrolls behind the card: once that area leaves the screen, Home's button shows the way.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => tourHighlightProblem(page, ["home-hub"])).toBe("");
@@ -20685,6 +20726,18 @@ test("Home Community and clock widgets are useful, timezone-aware, and optional"
   await expect(page.locator('[data-home-widget-id="clock"]')).toHaveCount(0);
 });
 
+const mobileBookmarkLabels = [
+  "Discord",
+  "Support",
+  "Credits",
+  "Documentation",
+  "Tutorial",
+  "Introduction to AI roleplay",
+  "FAQ",
+  "Achievements",
+  "Widgets",
+];
+
 test("mobile Home collects its bookmarks into a Marinara-colored menu", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile-only bookmark menu.");
 
@@ -20707,19 +20760,10 @@ test("mobile Home collects its bookmarks into a Marinara-colored menu", async ({
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(menu).toBeVisible();
   await expect(menu).toHaveAttribute("data-bookmarks-motion", "slide");
-  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(8);
-  await expect(menu.locator(":scope > a img, :scope > button img")).toHaveCount(8);
+  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(mobileBookmarkLabels.length);
+  await expect(menu.locator(":scope > a img, :scope > button img")).toHaveCount(mobileBookmarkLabels.length);
   expect(await menu.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
-  for (const label of [
-    "Discord",
-    "Support",
-    "Credits",
-    "Documentation",
-    "Tutorial",
-    "FAQ",
-    "Achievements",
-    "Widgets",
-  ]) {
+  for (const label of mobileBookmarkLabels) {
     await expect(menu.getByText(label, { exact: true })).toBeVisible();
   }
 
@@ -20782,7 +20826,7 @@ test("a landscape phone keeps Home's compact chrome", async ({ page }, testInfo)
   await expect(trigger).toBeVisible();
   await trigger.click();
   await expect(menu).toBeVisible();
-  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(8);
+  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(mobileBookmarkLabels.length);
   const menuBounds = await menu.boundingBox();
   expect(menuBounds).not.toBeNull();
   expect(menuBounds!.width).toBeLessThan(874 / 2);
@@ -22425,7 +22469,7 @@ test("with no connection, new-chat opens Add connection directly for every mode"
     await sidebar.locator(`[data-tour="${mode.tour}"]`).click();
     await sidebar.getByLabel(mode.label, { exact: true }).click();
 
-    // No dead-end gate box: the Add window opens at once (decision 29). #8456 made it add a provider only
+    // No dead-end gate box: the Add window opens at once. #8456 made it add a provider only
     // (7168593eb2), so it no longer names the chat that follows.
     const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
     await expect(dialog).toBeVisible();

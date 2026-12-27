@@ -75,7 +75,7 @@ export interface CharacterPickerListProps {
   /** Ids shown greyed out, with the reason as the subtitle. */
   unavailable?: Readonly<Record<string, string>>;
   /** Small mark after a row's name, such as the onboarding badge. */
-  badge?: (id: string) => ReactNode;
+  badge?: "onboarding" | ((id: string) => ReactNode);
   /** Shows a "New character" / "New persona" button when the library is empty. */
   onCreate?: () => void;
   autoFocusSearch?: boolean;
@@ -320,7 +320,20 @@ export function CharacterPickerList({
         art={<PickerAvatar src={character.avatarPath} name={data.name} crop={data.avatarCrop} />}
         title={data.name}
         subtitle={getCharacterTitle(data) || (isPersona ? t("ui.chat.personapicker.characterSource") : null)}
-        badge={badge?.(character.id)}
+        badge={
+          badge === "onboarding"
+            ? character.hasOnboarding && (
+                <span
+                  role="img"
+                  aria-label={t("ui.characters.onboarding.hasOnboarding")}
+                  title={t("ui.characters.onboarding.hasOnboarding")}
+                  className="shrink-0 text-[var(--primary)]"
+                >
+                  <UserPlus size="0.75rem" />
+                </span>
+              )
+            : badge?.(character.id)
+        }
         indented={indented}
         disabledReason={unavailable?.[character.id]}
         busy={busy}
@@ -336,7 +349,7 @@ export function CharacterPickerList({
       art={<PickerAvatar src={persona.avatarPath} name={persona.name} crop={persona.avatarCrop} />}
       title={persona.name || "?"}
       subtitle={persona.comment}
-      badge={badge?.(persona.id)}
+      badge={typeof badge === "function" ? badge(persona.id) : null}
       indented={indented}
       disabledReason={unavailable?.[persona.id]}
       busy={busy}

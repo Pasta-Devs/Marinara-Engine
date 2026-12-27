@@ -9,21 +9,36 @@ function getIsPageActive() {
   return document.visibilityState === "visible";
 }
 
+function watchPageActivity(onChange: (visible: boolean) => void) {
+  const update = () => onChange(getIsPageActive());
+  update();
+  document.addEventListener("visibilitychange", update);
+  window.addEventListener("pageshow", update);
+  return () => {
+    document.removeEventListener("visibilitychange", update);
+    window.removeEventListener("pageshow", update);
+  };
+}
+
 export function usePageActivity() {
   const [isPageActive, setIsPageActive] = useState(getIsPageActive);
-
-  useEffect(() => {
-    const updatePageActivity = () => setIsPageActive(getIsPageActive());
-
-    updatePageActivity();
-    document.addEventListener("visibilitychange", updatePageActivity);
-    window.addEventListener("pageshow", updatePageActivity);
-
-    return () => {
-      document.removeEventListener("visibilitychange", updatePageActivity);
-      window.removeEventListener("pageshow", updatePageActivity);
-    };
-  }, []);
-
+  useEffect(() => watchPageActivity(setIsPageActive), []);
   return isPageActive;
+}
+
+/** Pause decorative timers without rendering the component on hide or advancing it on return. */
+export function startVisibleInterval(tick: () => void, delay: number) {
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const unsubscribe = watchPageActivity((visible) => {
+    if (visible) {
+      timer ??= setInterval(tick, delay);
+    } else {
+      clearInterval(timer);
+      timer = undefined;
+    }
+  });
+  return () => {
+    unsubscribe();
+    clearInterval(timer);
+  };
 }

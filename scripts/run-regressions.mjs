@@ -90,8 +90,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/server/web-core-profile-import.regression.ts', 240_000],
   // Dozens of imports and undos through the real store, most with a safety copy: 22 s on CI before six more were added.
   ['scripts/regressions/server/profile-import-undo.regression.ts', 90_000],
-  // The files below are honest work or waits that came within a fifth of the 30 s default on CI (45 staging runs,
-  // 2026-12-21 and 22). "In the pool" is beside three other files on a runner's four processors, "alone" is the retry.
+  // In 45 staging runs, the files below came within 20% of the 30 s limit on CI.
+  // "In the pool" means four files share the runner's four processors. "Alone" means the retry.
   // The Engine's whole route table on two hosts, and replies read slowly from each: 17 to 25 s in the pool.
   ['scripts/regressions/server/host-router.regression.ts', 90_000],
   // Playwright loads every spec to list the desktop project's tests: 51 s in the pool, up to 25 s alone.

@@ -9,6 +9,7 @@ import {
   resolveCharacterTrackerFieldSettings,
   serializeCharacterTrackerFieldSettings,
   resolvePersonaStatsFieldSettings,
+  resolveShownTrackers,
   serializePersonaStatsFieldSettings,
   type AgentContext,
 } from "../../../packages/shared/src/index.js";
@@ -24,6 +25,7 @@ import {
   omitCharacterTrackerFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
   omitPersonaStatsFieldsFromPreviousOutput,
+  resolveLivePromptPools,
   snapshotHasPersonaPools,
   liveTrackedCharacterPoolKeys,
   characterHasLivePools,
@@ -1091,6 +1093,100 @@ const cases: RegressionCase[] = [
       assert.equal(snapshotHasPersonaPools({ personaPools: "[]" }), true);
       assert.equal(snapshotHasPersonaPools({ personaPools: '[{"name":"MP","value":120,"max":350}]' }), true);
       assert.equal(snapshotHasPersonaPools({ personaPools: [{ name: "MP", value: 120, max: 350 }] }), true);
+    },
+  },
+  {
+    name: "a custom agent of a tracker result type stands in for that tracker, for display (#11762)",
+    run: async () => {
+      const builtInPersonaFields = resolvePersonaStatsFieldSettings({ personaFieldsOn: ["status"] });
+      const agent = (type: string, resultType: string, settings: Record<string, unknown> = {}) => ({
+        type,
+        settings: JSON.stringify({ resultType, customCapabilities: { edit_trackers: true }, ...settings }),
+      });
+      const shown = (
+        configuredAgents: Array<{ type: string; settings?: unknown }>,
+        overrides: Partial<Parameters<typeof resolveShownTrackers>[0]> = {},
+      ) =>
+        resolveShownTrackers({
+          chatMode: "roleplay",
+          activeAgentIds: configuredAgents.map((entry) => entry.type),
+          configuredAgents,
+          agentImportsEnabled: true,
+          personaFieldSettings: builtInPersonaFields,
+          ...overrides,
+        });
+
+      for (const [resultType, tracker] of [
+        ["game_state_update", "world-state"],
+        ["character_tracker_update", "character-tracker"],
+        ["persona_stats_update", "persona-stats"],
+        ["inventory_tracker_update", "inventory-tracker"],
+        ["custom_tracker_update", "custom-tracker"],
+      ] as const) {
+        const own = agent("own", resultType);
+        const result = shown([own]);
+        assert.deepEqual(result.activeAgentIds, ["own", tracker], resultType);
+        assert.deepEqual(result.customAgentTrackers, [tracker], resultType);
+        // The trackers themselves cannot be on in these modes, so nothing changes there.
+        for (const chatMode of ["conversation", "game"] as const)
+          assert.deepEqual(shown([own], { chatMode }).activeAgentIds, ["own"], `${resultType} in ${chatMode}`);
+      }
+
+      // Agents that do not count leave the chat's list and the Persona Stats settings as they are.
+      const unchanged = { customAgentTrackers: [], personaFieldSettings: builtInPersonaFields };
+      const deny = { customCapabilities: {}, customAgentPermissionsExplicit: true };
+      for (const [why, result, activeAgentIds] of [
+        ["another result type", shown([agent("own", "context_injection")]), ["own"]],
+        ["no Edit trackers", shown([agent("own", "persona_stats_update", deny)]), ["own"]],
+        ["not on in the chat", shown([agent("own", "persona_stats_update")], { activeAgentIds: ["other"] }), ["other"]],
+        ["removed", shown([agent("own", "persona_stats_update", { deletedFromLibrary: true })]), ["own"]],
+        // The Combat agent returns game_state_update as well; only custom agents count.
+        ["a downloadable agent", shown([agent("combat", "game_state_update")]), ["combat"]],
+        [
+          "an imported agent while imports are off",
+          shown([agent("own", "persona_stats_update", { customAgentImportSource: "file" })], {
+            agentImportsEnabled: false,
+          }),
+          ["own"],
+        ],
+      ] as const)
+        assert.deepEqual(result, { activeAgentIds, ...unchanged }, why);
+      assert.deepEqual(
+        shown([agent("own", "custom_tracker_update", { customAgentImportSource: "file" })]).customAgentTrackers,
+        ["custom-tracker"],
+        "an imported agent counts while imports are on",
+      );
+      assert.deepEqual(
+        shown([{ type: "own", settings: { resultType: "custom_tracker_update" } }]).customAgentTrackers,
+        ["custom-tracker"],
+        "an agent saved before permissions were explicit has the one its result type needs, as when it runs",
+      );
+
+      // Persona fields: the Persona Stats agent decides while it is on, else the custom agents' own switches do.
+      const outfits = agent("outfits", "persona_stats_update", { personaFieldsOn: ["outfit"] });
+      const pools = agent("pools", "persona_stats_update", {
+        personaFieldsOn: ["pools", "customFields"],
+        personaCustomFields: ["Title"],
+      });
+      assert.deepEqual(shown([outfits]).personaFieldSettings.fieldsOn, ["outfit"]);
+      assert.deepEqual(shown([agent("plain", "persona_stats_update")]).personaFieldSettings.fieldsOn, [
+        "status",
+        "stats",
+      ]);
+      const both = shown([outfits, pools]).personaFieldSettings;
+      assert.deepEqual([both.fieldsOn, both.customFields], [["pools", "outfit", "customFields"], ["Title"]]);
+      assert.equal(
+        shown([outfits], { activeAgentIds: ["persona-stats", "outfits"] }).personaFieldSettings,
+        builtInPersonaFields,
+      );
+      // The prompt leaves the card's pools out where the section shows the live ones, as with Persona Stats on.
+      const livePools = await resolveLivePromptPools({
+        agentsEnabled: true,
+        characterFieldsOff: [],
+        readSnapshot: () => ({ personaPools: [{ name: "MP", value: 1, max: 2 }] }),
+        ...shown([pools]),
+      });
+      assert.equal(livePools.personaPoolsLive, true);
     },
   },
 ];

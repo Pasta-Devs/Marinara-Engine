@@ -149,7 +149,7 @@ test("the party travels to a cave out of the village, goes in and comes back out
       .click();
     await expect(card).toContainText("Wolf Den Caves");
     await card.getByRole("button", { name: "Walk there", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Walked to Wolf Den Caves." })).toBeVisible({
+    await expect(page.getByRole("status").filter({ hasText: "Traveled to Wolf Den Caves." })).toBeVisible({
       timeout: 20_000,
     });
     const here = page.getByRole("button", { name: /^Wolf Den Caves, .*: the party is here$/u });

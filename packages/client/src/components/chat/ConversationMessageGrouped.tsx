@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Eye, Pencil, Users } from "lucide-react";
 import { countReactableSpeakers, normalizeTextForMatch } from "@marinara-engine/shared";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { nameColorStyle } from "../../lib/inline-name-colors";
 import {
@@ -258,6 +259,7 @@ export function ConversationMessageGrouped({
             grp.speaker && charIdByName ? (charIdByName.get(normalizeTextForMatch(grp.speaker)) ?? null) : null;
           const segSelfId = segEditCharId ?? selfCharacterId;
           const segAvatar = segChar?.avatarUrl ?? null;
+          const segAvatarPreview = avatarPreviewSrc(segAvatar, segChar?.avatarCrop);
           const segAvatarCropStyle = getAvatarCropStyle(segChar?.avatarCrop);
           const segName = segChar?.convoDisplayName?.trim() || segChar?.name || grp.speaker || "";
           const segColor = segChar?.nameColor;
@@ -336,9 +338,9 @@ export function ConversationMessageGrouped({
                         })
                       }
                     >
-                      {segAvatar ? (
+                      {segAvatarPreview ? (
                         <img
-                          src={segAvatar}
+                          src={segAvatarPreview}
                           alt={segName}
                           loading="lazy"
                           className="h-full w-full object-cover"
@@ -414,9 +416,9 @@ export function ConversationMessageGrouped({
                     }
                   >
                     <div className="relative h-10 w-10 overflow-hidden rounded-full bg-[var(--accent)]">
-                      {segAvatar ? (
+                      {segAvatarPreview ? (
                         <img
-                          src={segAvatar}
+                          src={segAvatarPreview}
                           alt={segName}
                           loading="lazy"
                           className="h-full w-full object-cover"

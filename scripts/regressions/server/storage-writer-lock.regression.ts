@@ -5,17 +5,16 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { closeDB, getDB } from "../../../packages/server/src/db/connection.js";
+import { createFileNativeDB, StorageWriterLeaseError } from "../../../packages/server/src/db/file-backed-store.js";
 import {
-  createFileNativeDB,
   linuxProcessStartTimeMs,
   STORAGE_WRITER_LIVENESS_FILENAME,
   STORAGE_WRITER_LEASE_FILENAME,
   STORAGE_WRITER_OWNER_FILENAME,
-  StorageWriterLeaseError,
   writerLeaseBootIdsMatch,
   writerLeaseStorageIsMachineLocal,
   writerLeaseWindowsStorageIsMachineLocal,
-} from "../../../packages/server/src/db/file-backed-store.js";
+} from "../../../packages/server/src/platform/writer-lease.js";
 import { appSettings, lorebookEntries, lorebooks } from "../../../packages/server/src/db/schema/index.js";
 import { getMariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
 import { resolvePnpmRunner } from "../../pnpm-runner.mjs";

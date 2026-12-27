@@ -7,26 +7,6 @@
 @import "./themes/seasonal-newyearseve.css";
 @import "./themes/seasonal-newyearsday.css";
 
-/* World state & tracker widgets: equal flex sizing on mobile */
-@media (max-width: 767px) {
-  .world-widget {
-    min-width: 0 !important;
-    width: 0 !important;
-    max-width: none !important;
-    flex: 1 1 0% !important;
-    height: 2rem !important;
-  }
-  /* Nested wrappers inside composite widgets (e.g. tracker's "relative" div) */
-  .world-widget > div {
-    width: 100%;
-  }
-  /* Make the WIDGET button inside a wrapper fill its parent */
-  .world-widget > div > button {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-}
-
 /* ── Tailwind v4: Wire dark: variant to our data-theme attribute ── */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -50,13 +30,10 @@
     8.  Glass / Frosted Panels ............ .glass, .glass-strong
     9.  Glow & Shadow Effects ............. .glow-primary, .glow-sm
    10.  UI Components ..................... badges, cards, stars, buttons
-   11.  Keyframe Animations ............... gradient borders, OS window, scanlines
+   11.  Keyframe Animations ............... gradient borders, scanlines
    12.  Chat Animations & Utilities ....... message-in, shimmer, grid, etc.
-   13.  Chat: Glimmer Theme ............... roleplay bubbles (Rivelle-inspired)
    14.  Chat: Conversation Mode ........... iMessage / texting bubbles
    15.  Chat: Roleplay Mode ............... immersive dark RPG
-   16.  Sprites & Game HUD ................ character sprites, stat bars
-   17.  Function Call Cards ............... tool-use result display
    18.  Responsive / Mobile ............... breakpoints + touch targets
    19.  SillyTavern Visual Theme .......... (separate file import)
    20.  Accessibility — Reduced Motion .... prefers-reduced-motion
@@ -581,16 +558,6 @@
   background: rgba(255, 255, 255, 0.9);
   border-color: rgba(0, 0, 0, 0.08);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-[data-theme="light"] .retro-glow-text {
-  text-shadow:
-    0 0 5px color-mix(in srgb, var(--marinara-chat-chrome-text) 25%, transparent),
-    0 0 10px color-mix(in srgb, var(--marinara-chat-chrome-text) 12%, transparent);
-}
-
-[data-theme="light"] .os-window-btn {
-  border-color: rgba(0, 0, 0, 0.15);
 }
 
 [data-theme="light"] .retro-scanlines::after {
@@ -2677,7 +2644,7 @@
   .mari-suggestion-chips {
     flex-wrap: nowrap;
     overflow-x: auto;
-    /* G8: room for the focus ring, pulled back so the first chip starts on L0. */
+    /* Room for the focus ring, pulled back so the first chip starts on L0. */
     margin-inline-start: -0.125rem;
     padding-inline: 0.125rem 0.75rem;
     scroll-padding-inline: 0.125rem;
@@ -4669,91 +4636,9 @@ body {
   background: var(--marinara-editor-bg);
 }
 
-.mari-home-starfield {
-  --mari-home-star-core: color-mix(in srgb, var(--foreground) 70%, var(--marinara-app-accent-solid) 30%);
-  --mari-home-star-glow: color-mix(in srgb, var(--marinara-app-accent-solid) 48%, transparent);
-  --mari-home-star-halo: color-mix(in srgb, var(--foreground) 28%, transparent);
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: none;
-  overflow: hidden;
-}
-
 .home-viewport-fit-content {
   transform: scale(var(--mari-home-fit-scale, 1));
   transform-origin: top center;
-}
-
-:root:not([data-visual-theme]) .mari-home-starfield {
-  display: block;
-}
-
-.mari-home-starfield__star {
-  position: absolute;
-  left: var(--mari-home-star-x);
-  top: var(--mari-home-star-y);
-  width: var(--mari-home-star-size);
-  height: var(--mari-home-star-size);
-  opacity: 0;
-  color: var(--mari-home-star-core);
-  border-radius: 999px;
-  transform: translate(-50%, -50%) scale(0.42);
-  animation: mari-home-star-glisten var(--mari-home-star-duration) ease-in-out forwards;
-}
-
-.mari-home-starfield__star::before,
-.mari-home-starfield__star::after {
-  content: "";
-  position: absolute;
-  border-radius: 999px;
-}
-
-.mari-home-starfield__star::before {
-  inset: 0;
-  background:
-    radial-gradient(circle, var(--foreground) 0 12%, currentcolor 28%, transparent 72%),
-    radial-gradient(circle, var(--mari-home-star-halo) 0 42%, transparent 74%);
-}
-
-.mari-home-starfield__star::after {
-  inset: -55%;
-  background: radial-gradient(circle, var(--mari-home-star-glow) 0 18%, transparent 68%);
-}
-
-@keyframes mari-home-star-glisten {
-  0% {
-    opacity: 0;
-    filter: drop-shadow(0 0 0 transparent);
-    transform: translate(-50%, -50%) scale(0.42);
-  }
-  24% {
-    opacity: 0.34;
-    filter: drop-shadow(0 0 0.2rem var(--mari-home-star-glow));
-    transform: translate(-50%, -50%) scale(0.74);
-  }
-  54% {
-    opacity: 0.95;
-    filter: drop-shadow(0 0 0.38rem var(--mari-home-star-glow)) drop-shadow(0 0 0.9rem var(--mari-home-star-glow));
-    transform: translate(-50%, -50%) scale(1.16);
-  }
-  72% {
-    opacity: 0.72;
-    filter: drop-shadow(0 0 0.46rem var(--mari-home-star-glow)) drop-shadow(0 0 1.1rem var(--mari-home-star-glow));
-    transform: translate(-50%, -50%) scale(1.05);
-  }
-  100% {
-    opacity: 0;
-    filter: drop-shadow(0 0 0.15rem var(--mari-home-star-glow));
-    transform: translate(-50%, -50%) scale(0.58);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mari-home-starfield {
-    display: none;
-  }
 }
 
 .mari-home-browser-starfield {
@@ -5395,7 +5280,6 @@ html[data-marinara-idle-rest="true"] img[src="/logo-splash.gif"] {
   content: url("/logo-splash-still.webp");
 }
 
-html[data-marinara-reduced-effects="true"] .retro-card,
 html[data-marinara-reduced-effects="true"] .y2k-star,
 html[data-marinara-reduced-effects="true"] .y2k-star-md,
 html[data-marinara-reduced-effects="true"] .y2k-star-lg,
@@ -5405,7 +5289,6 @@ html[data-marinara-reduced-effects="true"] .mari-rgb-toggle-track,
 html[data-marinara-reduced-effects="true"] .bunny-glow,
 html[data-marinara-reduced-effects="true"] .gradient-border::before,
 html[data-marinara-reduced-effects="true"] .pastel-gradient,
-html[data-marinara-reduced-effects="true"] .retro-divider,
 html[data-marinara-reduced-effects="true"] .roleplay-hud-scroll-track,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__halo,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__symbol,
@@ -5415,13 +5298,10 @@ html[data-marinara-reduced-effects="true"] .animate-pulse,
 html[data-marinara-reduced-effects="true"] .mari-writing-caret,
 html[data-marinara-reduced-effects="true"] .animate-float,
 html[data-marinara-reduced-effects="true"] .animate-pulse-ring,
-html[data-marinara-reduced-effects="true"] .glimmer-streaming,
 html[data-marinara-reduced-effects="true"] .rpg-streaming::after,
 html[data-marinara-reduced-effects="true"] .game-map-fog,
 html[data-marinara-reduced-effects="true"] .game-map-marquee-track,
 html[data-marinara-reduced-effects="true"] .game-party-marker,
-html[data-marinara-reduced-effects="true"] .game-campfire,
-html[data-marinara-reduced-effects="true"] .game-combat-border,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__bubble,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__drop,
 html[data-marinara-reduced-effects="true"] [class^="anim-text-"],
@@ -5437,16 +5317,13 @@ html[data-marinara-reduced-effects="true"] .mari-workspace-glow-band::after {
 }
 
 html[data-marinara-reduced-effects="true"] .bunny-glow,
-html[data-marinara-reduced-effects="true"] .pulse-glow,
-html[data-marinara-reduced-effects="true"] .glimmer-streaming {
+html[data-marinara-reduced-effects="true"] .pulse-glow {
   box-shadow: none !important;
   filter: none !important;
 }
 
 html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"],
-html[data-marinara-reduced-effects="true"] .mari-menu,
-html[data-marinara-reduced-effects="true"] .retro-card,
-html[data-marinara-reduced-effects="true"] .os-window {
+html[data-marinara-reduced-effects="true"] .mari-menu {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -6257,26 +6134,16 @@ strong {
 }
 
 .mari-shell-panel-motion {
-  transform: translate3d(0, 0, 0);
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
   contain: paint;
 }
 
-.mari-shell-panel-enter-left {
-  transform: translate3d(0, 0, 0);
-}
-
-.mari-shell-panel-enter-right {
-  transform: translate3d(0, 0, 0);
-}
-
 .mari-shell-panel-exit-left {
-  transform: translate3d(-100%, 0, 0);
+  transform: translateX(-100%);
 }
 
 .mari-shell-panel-exit-right {
-  transform: translate3d(100%, 0, 0);
+  transform: translateX(100%);
 }
 
 /* #11698: the chat list keeps running in a closed sidebar and behind another panel, where the sign of a chat that is
@@ -6432,36 +6299,6 @@ strong {
 /* ─────────────────────────────────────────────
    10. UI COMPONENTS
    ───────────────────────────────────────────── */
-.retro-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03125rem;
-  color: #0a0a0a;
-  background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lavender));
-  border: 2px solid var(--y2k-purple);
-  border-radius: 1rem;
-}
-
-.retro-card {
-  backdrop-filter: blur(10px);
-  background: #141414b3;
-  border: 2px solid var(--rgb-red);
-  border-radius: 0.75rem;
-  padding: 20px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: all 0.2s;
-  animation: rgb-pulse-border 20s ease-in-out infinite;
-}
-
-.retro-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
 
 @keyframes twinkle-glow {
   0%,
@@ -6532,11 +6369,6 @@ strong {
 
 .pulse-glow {
   animation: pulse-glow 3s ease-in-out infinite;
-}
-
-.retro-glow-text {
-  color: var(--marinara-chat-chrome-text);
-  text-shadow: 0 0 8px color-mix(in srgb, var(--marinara-chat-chrome-text) 20%, transparent);
 }
 
 .mari-logo-gradient-text {
@@ -6770,131 +6602,6 @@ strong {
   background-position: 0;
   background-size: 400% 100%;
   animation: pastel-gradient-cycle 25s linear infinite;
-}
-
-@keyframes warm-color-cycle {
-  0% {
-    background-position: 0%;
-  }
-  50% {
-    background-position: 100%;
-  }
-  100% {
-    background-position: 0%;
-  }
-}
-
-@keyframes rgb-pulse-border {
-  0% {
-    border-color: var(--rgb-red);
-  }
-  12.5% {
-    border-color: var(--rgb-orange);
-  }
-  25% {
-    border-color: var(--rgb-yellow);
-  }
-  37.5% {
-    border-color: var(--rgb-green);
-  }
-  50% {
-    border-color: var(--rgb-cyan);
-  }
-  62.5% {
-    border-color: var(--rgb-blue);
-  }
-  75% {
-    border-color: var(--rgb-indigo);
-  }
-  87.5% {
-    border-color: var(--rgb-violet);
-  }
-  100% {
-    border-color: var(--rgb-red);
-  }
-}
-
-@keyframes retro-divider-cycle {
-  0% {
-    background-position: 0%;
-  }
-  100% {
-    background-position: 200%;
-  }
-}
-
-.retro-divider {
-  height: 0.125rem;
-  margin: var(--retro-divider-margin, 1rem 0);
-  border-radius: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--rgb-red),
-    var(--rgb-orange),
-    var(--rgb-yellow),
-    var(--rgb-green),
-    var(--rgb-cyan),
-    var(--rgb-blue),
-    var(--rgb-indigo),
-    var(--rgb-violet),
-    var(--rgb-red)
-  );
-  background-size: 200% 100%;
-  mask-image: linear-gradient(90deg, transparent, #000 10% 90%, transparent);
-  animation: retro-divider-cycle 8s linear infinite;
-}
-
-.os-window {
-  backdrop-filter: blur(10px);
-  background: var(--card);
-  border: 2px solid var(--y2k-purple);
-  border-radius: 0.75rem;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s;
-}
-
-.os-window:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-
-.os-title-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--y2k-lavender);
-  user-select: none;
-}
-
-.os-window-buttons {
-  display: flex;
-  gap: 0.375rem;
-}
-
-.os-window-btn {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.3);
-  transition: all 0.2s;
-}
-
-.os-window-btn.close {
-  background: var(--destructive);
-}
-.os-window-btn.minimize {
-  background: linear-gradient(135deg, #ffd88a, #ffe4a8);
-}
-.os-window-btn.maximize {
-  background: linear-gradient(135deg, #a8ff9d, #c4ffa8);
-}
-
-.os-window-btn:hover {
-  transform: scale(1.2);
-  box-shadow: 0 0 4px currentColor;
 }
 
 /* ─────────────────────────────────────────────
@@ -7387,7 +7094,6 @@ strong {
   .animate-pulse-ring,
   .pulse-glow,
   .bunny-glow,
-  .retro-card,
   .y2k-star,
   .y2k-star-md,
   .y2k-star-lg,
@@ -7484,106 +7190,6 @@ strong {
 
 .geometric-grid {
   background-image: none;
-}
-
-/* ─────────────────────────────────────────────
-   13. CHAT: GLIMMER THEME
-   ───────────────────────────────────────────── */
-.glimmer-avatar-ring {
-  position: relative;
-  border-radius: 50%;
-  padding: 0.125rem;
-  background: linear-gradient(135deg, var(--y2k-pink), var(--y2k-lavender), var(--y2k-purple));
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--y2k-pink) 25%, transparent),
-    0 4px 12px rgba(0, 0, 0, 0.15);
-  transition:
-    box-shadow 0.3s,
-    transform 0.3s;
-}
-
-.glimmer-avatar-ring:hover {
-  box-shadow:
-    0 0 20px color-mix(in srgb, var(--y2k-pink) 40%, transparent),
-    0 4px 16px rgba(0, 0, 0, 0.2);
-  transform: scale(1.05);
-}
-
-.glimmer-avatar-ring img {
-  display: block;
-  border-radius: 50%;
-  border: 2px solid var(--background);
-}
-
-.glimmer-name-gradient {
-  color: var(--marinara-chat-chrome-text);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--marinara-chat-chrome-text) 18%, transparent);
-}
-
-.glimmer-bubble {
-  position: relative;
-  backdrop-filter: blur(8px);
-  transition:
-    box-shadow 0.3s,
-    transform 0.2s;
-}
-
-.glimmer-bubble::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s;
-  box-shadow: 0 0 20px color-mix(in srgb, var(--y2k-pink) 15%, transparent);
-}
-
-.group:hover .glimmer-bubble::before {
-  opacity: 1;
-}
-
-.glimmer-bubble-char {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--card) 92%, var(--y2k-lavender)),
-    color-mix(in srgb, var(--card) 96%, var(--y2k-purple))
-  );
-  color: var(--card-foreground);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.08),
-    0 4px 16px rgba(0, 0, 0, 0.04);
-  border: 1px solid color-mix(in srgb, var(--y2k-purple) 15%, transparent);
-}
-
-.glimmer-bubble-user {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--y2k-pink) 85%, var(--y2k-purple)), var(--y2k-purple));
-  color: #fff;
-  box-shadow:
-    0 2px 8px color-mix(in srgb, var(--y2k-pink) 20%, transparent),
-    0 4px 16px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.glimmer-streaming {
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--y2k-pink) 35%, transparent),
-    0 2px 8px color-mix(in srgb, var(--y2k-pink) 20%, transparent);
-  animation: glimmer-pulse 2s ease-in-out infinite;
-}
-
-@keyframes glimmer-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--y2k-pink) 35%, transparent),
-      0 2px 8px color-mix(in srgb, var(--y2k-pink) 20%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--y2k-pink) 50%, transparent),
-      0 2px 16px color-mix(in srgb, var(--y2k-pink) 35%, transparent);
-  }
 }
 
 /* ─────────────────────────────────────────────
@@ -7712,7 +7318,7 @@ strong {
   width: min(100%, var(--mari-roleplay-message-column-width));
 }
 
-/* R14: Mari beside her newest reply stays on screen while it scrolls, like the scrollable avatars. */
+/* Mari beside her newest reply stays on screen while it scrolls, like the scrollable avatars. */
 [data-chat-mode="roleplay"] .mari-scrollable-roleplay-avatar,
 .mari-answer__sprite > * {
   position: sticky;
@@ -8057,125 +7663,6 @@ strong {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
-/* ─────────────────────────────────────────────
-   16. SPRITES & GAME HUD
-   ───────────────────────────────────────────── */
-.rpg-sprite-container {
-  position: absolute;
-  bottom: 0;
-  pointer-events: none;
-  z-index: 5;
-  transition:
-    opacity 0.5s ease,
-    transform 0.5s ease;
-}
-
-.rpg-sprite-container img {
-  max-height: 70vh;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
-}
-
-.rpg-sprite-left {
-  left: 2%;
-}
-.rpg-sprite-right {
-  right: 2%;
-}
-.rpg-sprite-center {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.rpg-sprite-enter {
-  opacity: 0;
-  transform: translateY(10px);
-}
-.rpg-sprite-active {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.game-stats-bar {
-  height: 0.375rem;
-  border-radius: 0.1875rem;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-
-.game-stats-bar-fill {
-  height: 100%;
-  border-radius: 0.1875rem;
-  transition: width 0.5s ease;
-}
-
-.game-stats-bar-hp {
-  background: linear-gradient(90deg, #ef4444, #f87171);
-}
-.game-stats-bar-mp {
-  background: linear-gradient(90deg, #3b82f6, #60a5fa);
-}
-.game-stats-bar-xp {
-  background: linear-gradient(90deg, #a855f7, #c084fc);
-}
-.game-stats-bar-stamina {
-  background: linear-gradient(90deg, #22c55e, #4ade80);
-}
-
-.game-inventory-item {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 0.375rem;
-  font-size: 0.6875rem;
-  transition: background 0.2s;
-}
-
-.game-inventory-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-/* ─────────────────────────────────────────────
-   17. FUNCTION CALL CARDS
-   ───────────────────────────────────────────── */
-.fn-call-card {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(168, 85, 247, 0.08) 100%);
-  border: 1px solid rgba(99, 102, 241, 0.2);
-  border-radius: 0.75rem;
-  padding: 0.75rem;
-  margin: 0.5rem 0;
-  font-size: 0.75rem;
-}
-
-.fn-call-card .fn-name {
-  font-weight: 600;
-  color: var(--marinara-chat-chrome-text);
-  font-family: monospace;
-}
-
-.fn-call-card .fn-args {
-  background: var(--secondary);
-  border-radius: 0.5rem;
-  padding: 0.5rem;
-  margin-top: 0.375rem;
-  font-family: monospace;
-  font-size: 0.6875rem;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-.fn-call-card .fn-result {
-  margin-top: 0.375rem;
-  padding: 0.5rem;
-  background: rgba(34, 197, 94, 0.08);
-  border: 1px solid rgba(34, 197, 94, 0.2);
-  border-radius: 0.5rem;
-  font-family: monospace;
-  font-size: 0.6875rem;
-}
-
 .mari-message {
   -webkit-tap-highlight-color: transparent;
 }
@@ -8183,12 +7670,6 @@ strong {
 /* ─────────────────────────────────────────────
    18. RESPONSIVE / MOBILE
    ───────────────────────────────────────────── */
-@media (max-width: 1023px) {
-  .right-panel-overlay {
-    width: 100% !important;
-    max-width: min(22.5rem, 100vw);
-  }
-}
 
 @media (max-width: 767px) {
   .mari-message-actions {
@@ -8440,30 +7921,6 @@ html[data-mari-ios-webkit] {
 }
 
 @media (max-width: 767px) {
-  .app-sidebar-mobile {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 40;
-    width: 100% !important;
-    max-width: min(18.75rem, 85vw);
-  }
-
-  .app-sidebar-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 39;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(2px);
-  }
-
-  .app-right-panel-mobile {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 45;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
   .mari-topbar {
     gap: 0.125rem;
     /* Inside the shell, which already keeps out of the side insets. */
@@ -8550,7 +8007,7 @@ html[data-mari-ios-webkit] {
     order: 11;
   }
 
-  /* With a docked button, the bar's buttons drop from 3.5rem to the 44 px touch minimum (UX-16) and the
+  /* With a docked button, the bar's buttons drop from 3.5rem to the 44 px touch minimum and the
      gap narrows, so Chat Settings sits close to the menu and World State gets the room in between. */
   .mari-topbar:has([data-component^="TopBar.Dock."]:not(:empty)) {
     column-gap: 0.125rem;
@@ -8613,11 +8070,6 @@ html[data-mari-ios-webkit] {
   }
   .topbar-panel-buttons button {
     padding: 0.375rem !important;
-  }
-
-  .retro-badge {
-    padding: 0.125rem 0.375rem;
-    font-size: 0.5625rem;
   }
 
   .y2k-star,
@@ -8771,10 +8223,6 @@ html[data-mari-ios-webkit] {
     height: clamp(14px, 4.4vw, 17px);
   }
 
-  .retro-badge {
-    display: none;
-  }
-
   .topbar-chat-info span.text-sm {
     max-width: min(7.5rem, 35vw);
     overflow: hidden;
@@ -8795,7 +8243,7 @@ html[data-mari-ios-webkit] {
   .mari-topbar-action {
     flex: 0 0 auto;
     width: 3.5rem !important;
-    /* UX-16: 2.6rem is 44 px at the 17 px root, the minimum touch target. */
+    /* 2.6rem is 44 px at the 17 px root, the minimum touch target. */
     height: 2.6rem !important;
     padding: 0 !important;
   }
@@ -8865,20 +8313,13 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   :where(
     .roleplay-hud-scroll-track,
     [class*="game-expression-reaction"],
-    .glimmer-streaming,
     .game-map-fog,
     .game-map-marquee-track,
     .game-party-marker,
-    .game-campfire,
-    .game-combat-border,
     [class*="anim-text-"]
   ),
 .mari-generation-render-paused .rpg-streaming::after {
   animation-play-state: paused !important;
-}
-
-.game-stats-bar-fill {
-  will-change: width;
 }
 
 .overflow-y-auto {
@@ -8894,21 +8335,6 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 /* ─────────────────────────────────────────────
    23. GAME MODE
    ───────────────────────────────────────────── */
-
-/* State transition fade */
-@keyframes game-state-fade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.game-state-enter {
-  animation: game-state-fade 0.3s ease-out;
-}
 
 /* Narration prose styling (parchment-like) */
 .game-narration-prose {
@@ -8971,82 +8397,8 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   animation: party-pulse 2s ease-in-out infinite;
 }
 
-/* Dialogue overlay entrance */
-@keyframes dialogue-slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.game-dialogue-enter {
-  animation: dialogue-slide-up 0.3s ease-out;
-}
-
-/* NPC tracker hover glow */
-.game-npc-item:hover {
-  background: var(--surface-hover);
-  transition: background 0.15s ease;
-}
-
-/* Game session banner gradient */
-.game-session-banner {
-  background: linear-gradient(to right, var(--surface), transparent);
-}
-
-/* Travel/rest ambient glow */
-@keyframes campfire-flicker {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  25% {
-    opacity: 0.8;
-  }
-  50% {
-    opacity: 0.5;
-  }
-  75% {
-    opacity: 0.7;
-  }
-}
-.game-campfire {
-  animation: campfire-flicker 2s ease-in-out infinite;
-}
-
-/* Combat state pulsing border */
-@keyframes combat-pulse {
-  0%,
-  100% {
-    border-color: rgba(239, 68, 68, 0.3);
-  }
-  50% {
-    border-color: rgba(239, 68, 68, 0.6);
-  }
-}
-.game-combat-border {
-  animation: combat-pulse 1.5s ease-in-out infinite;
-}
-
 /* Game mode responsive — mobile */
 @media (max-width: 768px) {
-  .game-party-sidebar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    max-height: 50vh;
-    border-radius: 1rem 1rem 0 0;
-    z-index: 50;
-    transform: translateY(100%);
-    transition: transform 0.3s ease;
-  }
-  .game-party-sidebar.expanded {
-    transform: translateY(0);
-  }
   .game-map-container {
     max-height: 200px;
     overflow: auto;
@@ -9684,26 +9036,6 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   }
 }
 
-@keyframes dirSlideDown {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes dirSlideUp {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-/* Legacy: dirSlideDown/dirSlideUp kept for non-letterbox uses */
-
 @keyframes dirShake {
   0%,
   100% {
@@ -9804,28 +9136,6 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 .home-professor-mari-chat[data-paused="true"] *::before,
 .home-professor-mari-chat[data-paused="true"] *::after {
   animation-play-state: paused !important;
-}
-
-.mari-conversation-call-mini {
-  bottom: max(var(--mari-bottom-clearance), 0.75rem);
-  left: max(var(--mari-safe-area-inset-left), 0.75rem);
-  transition: bottom 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-:root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-  bottom: calc(max(var(--mari-bottom-clearance), 0.75rem) + min(32rem, calc(100vh - 5rem)) + 0.75rem);
-}
-
-@supports (height: 100dvh) {
-  :root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-    bottom: calc(max(var(--mari-bottom-clearance), 0.75rem) + min(32rem, calc(100dvh - 5rem)) + 0.75rem);
-  }
-}
-
-@media (max-width: 639px) {
-  :root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-    bottom: calc(max(var(--mari-bottom-clearance), 0.75rem) + 4rem);
-  }
 }
 
 .mari-professor-pixel-scene::before {

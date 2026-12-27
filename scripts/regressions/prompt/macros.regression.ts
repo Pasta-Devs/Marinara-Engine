@@ -26,7 +26,7 @@ import { createMessageMacroResolver } from "../../../packages/client/src/lib/cha
 import { buildLorebookScanMessagesWithGenerationGuide } from "../../../packages/server/src/services/generation/lorebook-generation-runtime.js";
 import { injectIdentityFallbackMessages } from "../../../packages/server/src/services/generation/character-prompt-context.js";
 import {
-  clearUnusedRuntimeAgentSectionsForTest,
+  clearUnusedRuntimeAgentSections,
   makeRuntimeAgentSectionTokens,
 } from "../../../packages/server/src/services/generation/runtime-agent-sections.js";
 import {
@@ -1278,7 +1278,7 @@ const cases: RegressionCase[] = [
         },
       ];
 
-      clearUnusedRuntimeAgentSectionsForTest(messages, [["knowledge-router", tokens]]);
+      clearUnusedRuntimeAgentSections(messages, [["knowledge-router", tokens]]);
 
       assert.equal(messages.length, 0);
     },

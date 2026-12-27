@@ -74,7 +74,7 @@ export function MariOmnibarHeaderChrome({
 }: MariOmnibarHeaderChromeProps) {
   const { t } = useTranslation();
   const { t: localizeUi } = useTranslation();
-  // Q5: "Chats · +" is last, so the group sits at the right of the row, under settings and Close.
+  // "Chats · +" is last, so the group sits at the right of the row, under settings and Close.
   const headerDestinations = [
     {
       id: "skills",
@@ -200,7 +200,7 @@ export function MariOmnibarHeaderChrome({
                 ))}
               </div>
               {/* New chat sits right after Chats, one "Chats · +" group; every destination fits the
-                  bar at every width, so the header has no ⋮ menu. Q5: the group closes the row. */}
+                  bar at every width, so the header has no ⋮ menu. */}
               <button
                 type="button"
                 onClick={() => void runRestart()}

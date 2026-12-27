@@ -1,5 +1,5 @@
 /**
- * A ruleset's items in the Engine's own Classic and Tactical battles (#6905, slice I8-1).
+ * A ruleset's items in the Engine's own Classic and Tactical battles (#6905).
  *
  *   - An item's `use` is its fight effect: heal, harm, a condition by its own name, used up or kept,
  *     on the combat bridge's scale. Nothing the Engine could do, charges and a gate: not offered.
@@ -19,7 +19,6 @@ import {
   defaultRulesetSheetBuild,
   gameFightItems,
   gameFightOffers,
-  gameInventoryFightLines,
   parseRulesetDefinition,
   rulesetItemBook,
   rollRulesetItemGate,

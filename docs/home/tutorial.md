@@ -1,6 +1,6 @@
 # The First-Time Tutorial
 
-The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers.
+The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
 
 ## Replay the tutorial
 
@@ -25,6 +25,37 @@ Some steps also open the matching panel or tab for you. For example, the **Conne
 Click **Next** to go to the next card, or **Back** to return to the one before. The first card has no **Back** button. On the last step, **Next** reads **Get Started**.
 
 On a phone or other narrow screen, each card shows centered below the top bar. For **Chats** and the panels, the ring is around the **More** button (three lines) in the top bar, because on a phone you open them from that button's menu. The panels still open, as full-screen overlays.
+
+## Play the introduction to AI roleplay
+
+The introduction is for people who have never roleplayed with AI. Professor Mari explains characters, personas, AI services and models in plain words while you make your first character and your first Conversation chat. It takes about five minutes.
+
+Your first tour starts automatically. When you finish or skip it, Professor Mari asks **Are you new to roleplaying with AI?** Click **Yes (play through the introduction)** to start, or **No** to go on without it.
+
+If you replay the tour from the Home screen, Mari asks again when you click **Get Started** on the last card. Skipping the replay closes the tour without showing the question.
+
+To start the introduction later, or to play it again:
+
+1. Go to the Home screen.
+2. Click the **Introduction to AI roleplay** bookmark, or click **Introduction to AI roleplay** in the **Learn the Engine** widget.
+
+Mari's card stands beside the real screens, and a ring shows what to click or fill in next. A card that asks you to do something goes on when you have done it. A card that asks you to type has a **Next** button that turns on once the field has text.
+
+You choose your own way:
+
+- **Your character.** Pick **Write my own**, or **Pick one made by others** to look through character cards that people share online.
+- **Your persona.** This is who you are in the story. You can skip it.
+- **The AI.** **A free one** uses AI Horde, where volunteers share their computers. It costs nothing and needs no sign-up, but it can be slow. Pick **I have a key** if you have an API key (a secret code, like a password) from another service. With **Skip for now** you finish the introduction, but your character cannot answer until you add an account.
+
+The cards also have these buttons:
+
+| Button | What it does |
+| --- | --- |
+| **Back** | Returns to the card before. What you made stays. The first card does not have it. |
+| **Skip this step** | Goes on without doing what the card asks. Cards that only explain something do not have it. |
+| **Leave** | Closes the introduction and keeps your place. Home then shows **Go on with the introduction to AI roleplay**. Click the X beside it if you do not want to go on. |
+
+If the card says **This step is on another screen.**, click **Take me there** to open that screen.
 
 ## Reference: the 19 steps
 

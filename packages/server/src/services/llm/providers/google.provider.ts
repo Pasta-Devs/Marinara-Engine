@@ -1120,7 +1120,6 @@ export class GoogleProvider extends BaseLLMProvider {
       if (finishError) throw finishError;
 
       for (const part of parts) {
-        // Capture thought signature from any part
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {

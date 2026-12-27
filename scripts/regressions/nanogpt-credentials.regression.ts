@@ -12,7 +12,7 @@ const { createConnectionAccountsStorage } =
   await import("../../packages/server/src/services/storage/connection-accounts.storage.js");
 const { createConnectionSchema } = await import("../../packages/shared/src/schemas/connection.schema.js");
 const { sanitizeProfileTableRows, quarantineProfileApiConnectionRow } =
-  await import("../../packages/server/src/routes/backup.routes.js");
+  await import("../../packages/server/src/services/backup/profile-rows.js");
 const { connectionsRoutes } = await import("../../packages/server/src/routes/connections.routes.js");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const db = await getDB();

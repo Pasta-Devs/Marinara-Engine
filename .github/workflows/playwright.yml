@@ -8,7 +8,7 @@ on:
   schedule:
     # The default-branch scheduler dispatches testing in staging's own cache scope.
     # The matrix starts 56 shard jobs at once and holds the runners for about half an hour, so it runs in the hours with
-    # the fewest pull request pushes (08 and 09 UTC, measured 2026-12-05 to 2026-12-12).
+    # the fewest pull request pushes (08 and 09 UTC).
     - cron: "17 8 * * *"
   workflow_dispatch:
     inputs:
@@ -204,8 +204,8 @@ jobs:
 
   # Shard counts per lane: 18 desktop Chromium, 14 mobile Chromium, 16 mobile
   # WebKit, so that each lane's shards hold about the same measured time (16 to
-  # 17 test-minutes each in the five full runs on staging from 2026-12-15 to
-  # 2026-12-17). Matrix wall time is the slowest single shard. The shard action
+  # 17 test-minutes each in five full staging runs). The slowest shard sets
+  # the time for the whole matrix. The shard action
   # deals spec files by measured time (scripts/e2e-timings.json, refreshed with
   # scripts/update-e2e-timings.mjs), because Playwright's own --shard splits by
   # test count in file order and that lands the slow game-* specs together. At

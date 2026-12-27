@@ -21,6 +21,7 @@ process.env.LOG_FILE_LEVEL = "silent";
 const [
   { createFileNativeDB },
   { charactersRoutes },
+  { generateCharacterSummary },
   { createConnectionsStorage },
   { createCharactersStorage },
   { importMarinara },
@@ -30,6 +31,7 @@ const [
 ] = await Promise.all([
   import("../../../packages/server/src/db/file-backed-store.js"),
   import("../../../packages/server/src/routes/characters.routes.js"),
+  import("../../../packages/server/src/services/characters/card-text-generation.js"),
   import("../../../packages/server/src/services/storage/connections.storage.js"),
   import("../../../packages/server/src/services/storage/characters.storage.js"),
   import("../../../packages/server/src/services/import/marinara.importer.js"),
@@ -336,15 +338,11 @@ try {
   assert.equal(requests.at(-1)?.model, "default-model");
   assert.ok(defaultConnection.id);
 
-  // The legacy bulk-summary endpoint stays concise while authored long summaries survive saves/imports.
-  const bulk = await app.inject({
-    method: "POST",
-    url: `/api/characters/${character.id}/summary/generate`,
-    payload: {},
-  });
-  assert.equal(bulk.statusCode, 200, bulk.body);
-  assert.ok(bulk.json().summary.length > 0 && bulk.json().summary.length <= 500);
-  assert.ok(output.startsWith(bulk.json().summary));
+  // Generated summaries stay concise while authored long summaries survive saves and imports.
+  const bulk = await generateCharacterSummary(db, character.id, {});
+  assert.ok("summary" in bulk);
+  assert.ok(bulk.summary.length > 0 && bulk.summary.length <= 500);
+  assert.ok(output.startsWith(bulk.summary));
   assert.equal(requests.at(-1)?.max_tokens, 256);
   response = await app.inject({
     method: "PATCH",

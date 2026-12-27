@@ -275,7 +275,7 @@ export type OmnibarContextResultsInput = {
   presets: readonly unknown[] | undefined;
   surface: OmnibarSurface;
   t: OmnibarTranslate;
-  /** R2: the reply checkup of the active chat's newest reply, when that reply is loaded. */
+  /** The reply checkup of the active chat's newest reply, when that reply is loaded. */
   lastReplyFindings?: readonly ReplyCheckupFinding[];
 };
 
@@ -1209,7 +1209,7 @@ export function buildOmnibarContextResults({
     });
   }
 
-  // R2: a reply that was cut off or trimmed is the next most useful fix. Enter opens the checkup
+  // A reply that was cut off or trimmed is the next most useful fix. Enter opens the checkup
   // under that reply, which links to the exact settings and to Peek.
   const replyFindings = replyLineFindings(lastReplyFindings);
   if (isActiveChatSurface && activeChat && activeChat.mode !== "game" && replyFindings.length > 0) {

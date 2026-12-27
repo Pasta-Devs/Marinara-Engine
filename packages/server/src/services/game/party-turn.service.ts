@@ -1,6 +1,7 @@
 // Game: the party's turn (#10605): what the party members say and do after the GM's narration.
 import { z } from "zod";
 import {
+  normalizeCharacterLookupName,
   gameRoutePartyTurnSchema,
   type GameSetupConfig,
   type GameNpc,
@@ -23,7 +24,6 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { parseMeta, mirrorGameMessageToDiscord } from "./game-chat-records.js";
 import { getStoredPartyCharacterIds, buildPartyNpcId } from "./game-party-roster.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import { isPartyNpcId } from "../generation/game-party-utils.js";
 import { buildPartySystemPrompt } from "./party-prompts.js";
 import { gameTtsEmotionIndicatorsEnabled } from "../tts-emotion-guidance.js";
@@ -171,7 +171,6 @@ export function createPartyTurn(db: DB) {
       return { raw: "" };
     }
 
-    // Resolve player name
     let playerName = "Player";
     if (setupConfig.personaId) {
       try {

@@ -81,6 +81,7 @@ import {
   whileDrawing,
 } from "./emulator-kit.mjs";
 import {
+  answerNo,
   api,
   arrived,
   avatar,
@@ -272,7 +273,7 @@ async function savedFile(name) {
     2_000,
   );
   const bytes = execFileSync(ADB, ["exec-out", `cat '/sdcard/Download/${file}'`], { maxBuffer: 256e6 });
-  // When its last byte was written, on this machine's clock: 2026-12-24 05:49:53.123456789 +0100.
+  // Convert the device timestamp (date, time with nanoseconds, UTC offset) to the host clock.
   const [day, time = "", zone] = adb("shell", `stat -c %y '/sdcard/Download/${file}'`).split(" ");
   const writtenAt = Date.parse(`${day}T${time.slice(0, 12)}${zone}`) - offset;
   screenshot("saved-dialog");
@@ -475,6 +476,7 @@ await part("data", "a connection to the stand-in provider, a character and a cha
 
 await part("cold start", "a cold start with data: the process anew", async () => {
   assert.ok(await click(page, "Skip Tutorial"), "the first start shows the tutorial");
+  await waitFor("the question after the tutorial", () => answerNo(page));
   // As a person leaves: the app goes to the background, and its process ends later.
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
   await sleep(6_000);

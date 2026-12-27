@@ -94,8 +94,6 @@ export interface GmPromptContext {
   encounterHint?: string;
   /** Server-computed combat results to narrate */
   combatResults?: string;
-  /** Server-computed loot drops to narrate */
-  lootResults?: string;
   /** Player's personal notes (shared with GM) */
   playerNotes?: string;
   /** Active HUD widgets the model designed (so it can update them) */

@@ -26,6 +26,11 @@ try {
   const classify = (await pipeline("text-classification", modelId, {
     dtype: "q8",
     local_files_only: true,
+    // The local chat model may still be generating. Let idle classifier threads sleep between sentences.
+    session_options: {
+      intraOpNumThreads: 2,
+      extra: { session: { intra_op: { allow_spinning: "0" } } },
+    },
   })) as unknown as Classify;
   port.on("message", async (message: { id: number; text: string }) => {
     try {

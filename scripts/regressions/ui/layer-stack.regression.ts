@@ -1,4 +1,4 @@
-// One layer stack for dialogs and menus, kept per window (soup step 7, #9623).
+// One layer stack for dialogs and menus, kept per window (#9623).
 //
 // `useDismiss` and `Modal` both register here, and each asks at event time whether it is the topmost layer in its
 // own window. Three things must hold, or Escape and outside presses close the wrong layer:

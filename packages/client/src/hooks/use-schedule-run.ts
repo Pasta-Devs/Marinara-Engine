@@ -10,7 +10,7 @@ import { api } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
 import { useSidecarStore } from "../stores/sidecar.store";
 import { rosterScheduleLinkCards, type ScheduleLinkRosterEntry } from "../lib/character-schedule-links";
-import { characterKeys, useCharacters } from "./use-characters";
+import { characterKeys, useScheduleCards } from "./use-characters";
 import { personaCacheKeys } from "../lib/persona-cache";
 import { chatKeys, conversationStatusKeys } from "./use-chats";
 import { useConnections } from "./use-connections";
@@ -72,7 +72,7 @@ export function useScheduleRun({ roster, chatId, timeZone, connectionId }: Optio
   const { t: localizeUi } = useUiTranslation();
   const queryClient = useQueryClient();
   // Disabled: only its refetch is used, to settle the list the Manager and the editor read.
-  const { refetch: refetchCharacters } = useCharacters(false);
+  const { refetch: refetchCharacters } = useScheduleCards(false);
   const abortRef = useRef<AbortController | null>(null);
   const preferences = useUIStore((state) => state.scheduleGenerationPreferences);
   const [states, setStates] = useState<Record<string, ScheduleRunState>>({});

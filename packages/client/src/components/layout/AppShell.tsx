@@ -35,6 +35,7 @@ import {
 } from "../../stores/ui.store";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
+import { observeAddedElements } from "../../lib/observe-added-elements";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
 import { useChatUnreadHydration } from "../../hooks/use-chat-unread-hydration";
@@ -53,6 +54,7 @@ import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { deepActiveElement, isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { isIntroductionOpen } from "../../lib/ai-introduction-state";
 import { cn } from "../../lib/utils";
 import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap-dock-layout";
 import { MARI_DOCK_ID } from "../../lib/mari-float-layout";
@@ -128,6 +130,9 @@ const TrackerDataSidebar = lazy(() =>
 );
 const ChatNotificationBubbles = lazy(() =>
   import("../chat/ChatNotificationBubbles").then((module) => ({ default: module.ChatNotificationBubbles })),
+);
+const AiIntroduction = lazy(() =>
+  import("../onboarding/AiIntroduction").then((module) => ({ default: module.AiIntroduction })),
 );
 const OnboardingTutorial = lazy(() =>
   import("../onboarding/OnboardingTutorial").then((module) => ({ default: module.OnboardingTutorial })),
@@ -918,6 +923,8 @@ export function AppShell({
     setSidebarOpen(false);
     closeRightPanel();
   }, [closeRightPanel, hasCompletedOnboarding, setSidebarOpen]);
+  // #11696: its code loads only for a new install that is asked, and while it runs.
+  const introductionOpen = useUIStore((s) => s.settingsSyncReady && isIntroductionOpen(s));
   const activeChatId = useChatStore((s) => s.activeChatId);
   // Home remembers its tab for Back from an editor; opening a chat starts it over on the first tab, as leaving Home did.
   useEffect(() => {
@@ -1292,7 +1299,14 @@ export function AppShell({
   }, [trackerPanelDockToEdge]);
 
   useLayoutEffect(() => {
-    if (shellOverlayMode || trackerPanelVisible || !trackerPanelSurfaceAvailable) return;
+    if (
+      shellOverlayMode ||
+      trackerPanelVisible ||
+      !trackerPanelSurfaceAvailable ||
+      !trackerPanelEnabled ||
+      !trackerPanelOpen
+    )
+      return;
 
     let frame = 0;
     let discoveryObserver: MutationObserver | null = null;
@@ -1326,8 +1340,7 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, TRACKER_PANEL_TOGGLE_SELECTOR, scheduleUpdate);
     }
     window.addEventListener("resize", scheduleUpdate);
     return () => {
@@ -1345,6 +1358,8 @@ export function AppShell({
     shellOverlayMode,
     trackerPanelSurfaceAvailable,
     trackerPanelVisible,
+    trackerPanelEnabled,
+    trackerPanelOpen,
     updateTrackerPanelToggleAnchor,
   ]);
 
@@ -1386,8 +1401,11 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(
+        mainRef.current,
+        `${TOP_BAR_SELECTOR}, ${TRACKER_PANEL_ANCHOR_SELECTOR}`,
+        scheduleUpdate,
+      );
     }
     window.addEventListener("resize", scheduleUpdate);
     return () => {
@@ -1456,8 +1474,7 @@ export function AppShell({
     // measure, so a miss re-arms it; otherwise the panel would stay unmeasured and hidden (#7188).
     const discoverChatColumn = () => {
       if (discoveryObserver || !mainRef.current) return;
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, ROLEPLAY_CHAT_COLUMN_SELECTOR, scheduleUpdate);
     };
     function scheduleUpdate() {
       if (frame) window.cancelAnimationFrame(frame);
@@ -1573,7 +1590,7 @@ export function AppShell({
         data-tracker-size-profile={trackerPanelSizeProfile}
         aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
         className={cn(
-          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:block",
           trackerPanelShowsScene && "backdrop-blur-2xl",
           side === "left" ? "rounded-r-xl" : "rounded-l-xl",
         )}
@@ -2002,6 +2019,11 @@ export function AppShell({
       {!hasCompletedOnboarding && (
         <Suspense fallback={null}>
           <OnboardingTutorial />
+        </Suspense>
+      )}
+      {introductionOpen && (
+        <Suspense fallback={null}>
+          <AiIntroduction />
         </Suspense>
       )}
       {/* Room for each floating window docked at a side (#9818, #10004); the window is drawn over it (Prof. Mari by
