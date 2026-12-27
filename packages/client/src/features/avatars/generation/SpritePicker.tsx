@@ -1,4 +1,4 @@
-// Sprite thumbnails to choose from, one or several (lane: generation).
+// Sprite thumbnails to choose from, one or several.
 import { Check } from "lucide-react";
 import type { SpriteInfo } from "../../../hooks/use-characters";
 import { cn } from "../../../lib/utils";

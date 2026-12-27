@@ -41,7 +41,7 @@ export type CardSavePatch = ReturnType<typeof cardSavePatch>;
 export type CardSaveOutcome = "saved" | "edited" | "failed";
 
 /**
- * One card editor's draft against the card it loaded (#10015 D4d-2a), for either library.
+ * One card editor's draft against the card it loaded (#10015), for either library.
  *
  * - Dirty compares values, field by field: undoing an edit makes the card clean again.
  * - A refetch of the same card fills the fields the user hasn't touched; a field the user edited keeps their text,

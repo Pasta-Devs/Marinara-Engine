@@ -146,7 +146,6 @@ export function CardRpgFields({
 
   return (
     <>
-      {/* Pools */}
       <div className={poolsClassName}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">{labels.pools}</h3>
@@ -245,7 +244,6 @@ export function CardRpgFields({
         </div>
       </div>
 
-      {/* Attributes */}
       <div className={attributesClassName}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">{labels.attributes}</h3>

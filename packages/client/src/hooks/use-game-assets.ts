@@ -13,7 +13,6 @@ export interface TreeNode {
   name: string;
   /** Relative path from game-assets root */
   path: string;
-  /** "folder" or "file" */
   type: "folder" | "file";
   /** Child nodes (folders only) */
   children?: TreeNode[];
@@ -88,10 +87,6 @@ export function useAssetMeaningMatch() {
   return { enabled: query.data === true, loaded: query.isSuccess, save };
 }
 
-/**
- * Fetch the full game-assets folder tree.
- * @returns TanStack Query result wrapping the root {@link TreeNode}
- */
 export function useGameAssetTree() {
   return useQuery({
     queryKey: gameAssetKeys.tree(),
@@ -242,11 +237,7 @@ export function useUpdateFolderDescription() {
   });
 }
 
-/**
- * Fetch the text content of an editable file.
- * @param path - Relative file path
- * @returns TanStack Query result wrapping `{ content: string }`
- */
+/** Fetch the text content of an editable file. */
 export function useGameAssetFileContent(path: string) {
   return useQuery({
     queryKey: gameAssetKeys.content(path),
@@ -265,8 +256,8 @@ export function useSaveGameAssetFile() {
     mutationFn: ({ path, content }: { path: string; content: string }) =>
       api.put(`/game-assets/file-content/${encodeAssetPath(path)}`, { content }),
     onSuccess: (_, vars) => {
-      // What was saved is the file now. Without this the cached text from before the save stayed until a refetch, so
-      // the editor showed unsaved changes after saving, and reopening the file at once showed the old text.
+      // What was saved is the file now. Without this the cached text stays until a refetch, so the editor shows
+      // unsaved changes after saving, and reopening the file at once shows the old text.
       qc.setQueryData<{ content: string }>(gameAssetKeys.content(vars.path), { content: vars.content });
       qc.invalidateQueries({ queryKey: gameAssetKeys.content(vars.path) });
       qc.invalidateQueries({ queryKey: gameAssetKeys.tree() });
@@ -274,11 +265,7 @@ export function useSaveGameAssetFile() {
   });
 }
 
-/**
- * Fetch metadata (size, dimensions, format, dates) for a file.
- * @param path - Relative file path
- * @returns TanStack Query result wrapping file info object
- */
+/** Fetch metadata (size, dimensions, format, dates) for a file. */
 export function useGameAssetFileInfo(path: string) {
   return useQuery({
     queryKey: gameAssetKeys.info(path),

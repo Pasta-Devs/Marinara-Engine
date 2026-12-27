@@ -59,7 +59,7 @@ export function StatIconPicker({
     if (!open) return;
     setSearch("");
     setActiveOptionIndex(selectedIcon && !isInheriting ? SUPPORTED_STAT_ICONS.indexOf(selectedIcon) + 1 : 0);
-    // A frame later, as before (not `initialFocusRef`), so a phone keyboard opens or stays shut as it did.
+    // A frame later (not `initialFocusRef`), so a phone keyboard opens or stays shut as it did.
     const ownerWindow = triggerRef.current?.ownerDocument.defaultView ?? window;
     const frame = ownerWindow.requestAnimationFrame(() => searchRef.current?.focus());
     return () => ownerWindow.cancelAnimationFrame(frame);
@@ -102,7 +102,7 @@ export function StatIconPicker({
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((current) => !current)}
-        // Escape before the search box takes focus (a frame after opening) closes it too, as before.
+        // Escape before the search box takes focus (a frame after opening) closes it too.
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !open) return;
           event.preventDefault();
@@ -135,14 +135,14 @@ export function StatIconPicker({
         // not move it across the button.
         sideHeight={352}
         align="end"
-        // Below a modal (z 10000), as before.
+        // Below a modal (z 10000).
         zIndex="var(--mari-layer-popup)"
         role="dialog"
         aria-label={localizeUi("ui.ui.staticonpicker.statIconPicker")}
         // Escape is below: with text in the search box it clears the text first (SearchInput), then closes. The back
-        // button does not close it, as before.
+        // button does not close it.
         dismiss={{ escape: false, back: false }}
-        // Without the shared fade-in, as before.
+        // Without the shared fade-in.
         className="flex max-h-[352px] w-80 flex-col overflow-hidden animate-none!"
       >
         {/* A box-less wrapper for the panel's own key and focus handling. */}

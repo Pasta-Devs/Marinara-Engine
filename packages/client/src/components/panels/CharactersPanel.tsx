@@ -332,7 +332,6 @@ export function CharactersPanel() {
   const [movingSelected, setMovingSelected] = useState(false);
   const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
 
-  // Parse character data and filter by search
   const parsedCharacters = useMemo(() => {
     if (!characters) return [];
     return characters.map(parseCharacterRow);
@@ -366,7 +365,6 @@ export function CharactersPanel() {
     } else if (favFilter === "non-favorites") {
       list = list.filter((c) => !c.parsed.extensions?.fav);
     }
-    // Filter by included/excluded tags (All/Any)
     if (includedTagValues.length > 0 || excludedTagValues.length > 0) {
       list = list.filter((c) => matchesTagFilter(getCharacterTags(c), includedTagValues, excludedTagValues, tagMode));
     }
@@ -1548,7 +1546,6 @@ export function CharactersPanel() {
         )}
       </div>
 
-      {/* Character list */}
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
       {!isLoading && filteredCharacters.length === 0 && (
@@ -1713,7 +1710,6 @@ export function CharactersPanel() {
                 </button>
               )}
 
-              {/* Avatar */}
               <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm">
                 <Avatar
                   src={avatarUrl ? avatarPreviewSrc(avatarUrl) : null}
@@ -1803,7 +1799,6 @@ export function CharactersPanel() {
                 )}
               </div>
 
-              {/* Actions */}
               {!selectionMode && (
                 <LibraryRowActions data-character-row-actions>
                   <ChatResourceActionButton

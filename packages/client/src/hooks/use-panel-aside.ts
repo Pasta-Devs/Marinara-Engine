@@ -122,7 +122,7 @@ function flyOutOfSidebar(id: AsidePanelId, go: () => void) {
  * window floats free or full screen opens its editor, and the window steps into the sidebar so the editor is not
  * hidden under it; the store decides whether it steps aside (not from a dock or the sidebar). An editor with unsaved
  * changes may hold the move (its leave warning): the window then steps aside only once the move goes ahead, and stays
- * as it is if you keep editing (#10147, CodeRabbit).
+ * as it is if you keep editing (#10147).
  */
 export function useAsideOpener<A extends unknown[]>(id: AsidePanelId, open: (...args: A) => void) {
   return useCallback(

@@ -1343,7 +1343,6 @@ export function ChatGallery({
         />
       )}
 
-      {/* Delete confirmation */}
       {deleteImage && deleteStack && (
         <ChatImageDeleteDialog
           image={deleteImage}

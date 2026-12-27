@@ -484,9 +484,8 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
   );
 }
 
-/** A Game that could not reach its Game Master, said where the host plays (a 503
- *  left the host with Submit and Pass only, and a failed Start game with nothing on screen). An
- *  interrupted round is tried again with its actions as they were. */
+/** A Game that could not reach its Game Master, said where the host plays. An interrupted round is
+ *  tried again with its actions as they were. */
 export function MultiplayerGenerationFailed({ host }: { host: MultiplayerHostState }) {
   const { t } = useTranslation();
   const action = useMultiplayerMutation<unknown, MultiplayerHostAction>("/multiplayer/host/actions");

@@ -1,30 +1,18 @@
 // Game: inline markers for one-request dice numbers
 //
-// A `[[roll: 2d6+3]]` placeholder is substituted server-side, so what the transcript
-// carries is a BARE NUMBER — "the axe bites deep for 14 damage". That is deliberate:
-// the prompt leaf and the saved message both have to read as prose, and a marker baked
-// into the content would change how an already-saved transcript reads. The marker is
-// therefore carried out of band, on the message extra, and reattached here at render
-// time.
+// A `[[roll: 2d6+3]]` placeholder is substituted server-side, so the transcript carries a BARE
+// NUMBER ("the axe bites deep for 14 damage"): the prompt and the saved message both have to read
+// as prose. The marker is carried on the message extra and reattached here at render time.
 //
-// Reattaching is the whole problem this module solves, and it is not a lookup.
+// - THE OFFSET IS NEVER READ. A record's `index` says where the number was when it was substituted.
+//   `stripGmTagsKeepReadables` removes tags ahead of it, the segment editor rewrites content, and
+//   the text here is one segment while every segment is handed the whole message's records, so an
+//   offset could claim an equal number in another segment.
+// - A WRONG MATCH IS WORSE THAN NO MATCH: it would attach a real roll's breakdown to a number
+//   nobody rolled. A record marks a number only when the text says unambiguously which occurrence
+//   it is, and otherwise leaves the plain number. The session log still carries the roll.
 //
-//   - THE OFFSET CANNOT BE TRUSTED, SO IT IS NEVER READ. `stripGmTagsKeepReadables` removes tags
-//     ahead of the number and the segment editor rewrites content wholesale, so a record's
-//     `index` says where the number was when it was substituted, not where it is now.
-//     The narration is also split into segments before it is rendered, so the offset is
-//     in message coordinates while the text here is one segment of it, and every segment
-//     is handed the whole message's records. An offset compared against that text would
-//     let a record from one segment claim an equal number in another. `index` stays on
-//     the record as an audit fact and nothing here uses it to choose.
-//   - A WRONG MATCH IS WORSE THAN NO MATCH. Marking the wrong word would attach a real
-//     roll's breakdown to a number nobody rolled. So the rule is conservative: a record
-//     marks a number only when the text says unambiguously which occurrence it is, and
-//     it degrades to the plain number otherwise. The number is still true and the
-//     session log still carries the roll, so nothing is lost by declining.
-//
-// Nothing here invents a number, and nothing here changes the text it is given except
-// to wrap a number that is already in it.
+// Nothing here invents a number or changes the text beyond wrapping a number already in it.
 
 import type { GameDicePlaceholderRecord } from "@marinara-engine/shared";
 

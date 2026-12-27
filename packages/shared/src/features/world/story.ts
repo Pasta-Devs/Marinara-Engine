@@ -131,7 +131,7 @@ const trigger = z.discriminatedUnion("on", [
     .strict(),
   /** Nothing has happened for `turns` replies (1.349): no story event, no walk and no fight. */
   z.object({ on: z.literal("idle"), turns: z.number().int().min(1).max(50) }).strict(),
-  /** The party walks onto a cell (map editor item 4): of a settlement's town, or of a place's hand-made map
+  /** The party walks onto a cell: of a settlement's town, or of a place's hand-made map
    *  (`place` says which: a settlement never has one). From the map's top-left, 0-based. */
   z
     .object({
@@ -1251,7 +1251,7 @@ export function storyCapabilityMinor(story: StoryScript): number {
   if (
     story.events.some((event) =>
       event.do.some(
-        // A lone word is a name to an older Engine, as it always was, so only a list needs 1.370.
+        // A lone word is a name to an older Engine, so only a list needs 1.370.
         (action) => "give" in action && typeof action.give.item !== "string",
       ),
     )
@@ -1762,7 +1762,7 @@ export type StoryItemLabel = (ref: string) => string | undefined;
 function storyGiveTag(give: Extract<StoryAction, { give: unknown }>["give"], label: StoryItemLabel | undefined) {
   const items = storyGiveItems(give);
   // The first the ruleset offers (1.370): an id, or a bare entry id in whichever catalog has it; else the
-  // first by name. A lone bare id the ruleset has not is a name, as it always was.
+  // first by name. A lone bare id the ruleset has not is a name.
   const found = items.find((each) => (storyIsRef(each) || storyIsBareEntry(each)) && label?.(each));
   const byName =
     items.find((each) => !storyIsRef(each) && !storyIsBareEntry(each)) ?? items.find((each) => !storyIsRef(each));

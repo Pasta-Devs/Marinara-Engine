@@ -59,15 +59,13 @@ function wholeOccurrences(text: string, value: string): Array<{ start: number; e
 /**
  * Split one resolved persona field into plain and player-chosen runs.
  *
- * The resolver returns only the finished string, so an answer is recognized by
- * its value, restricted to occurrences that do not already appear in the card's
- * own text for this field. A value the author also wrote in prose is therefore
- * left plain rather than guessed at: highlighting says "this is yours" and
- * must never say it about the author's words.
+ * The resolver returns only the finished string, so an answer is recognized by its value, and only
+ * where that value does not already appear in the card's own text for this field: highlighting says
+ * "this is yours" and must never say it about the author's words.
  *
- * ponytail: a value match, not engine spans — one answer repeated verbatim in
- * two places is highlighted at both. If the preview ever needs exact spans,
- * have `resolveMacros` report them instead of matching text here.
+ * ponytail: a value match, not engine spans — one answer repeated verbatim in two places is
+ * highlighted at both. If the preview ever needs exact spans, have `resolveMacros` report them
+ * instead of matching text here.
  */
 export function highlightAnswerValues(
   text: string,

@@ -1,4 +1,4 @@
-// What a Classic Marinara fight shows beside the menu (combat overhaul): who acts next on the timeline,
+// What a Classic Marinara fight shows beside the menu: who acts next on the timeline,
 // each fighter's class, level, row, stamina and what is on them, and at the end what the party gained.
 import type { Combatant, MarinaraFightGrowth } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
@@ -47,8 +47,8 @@ export function MarinaraFightPanel({
           {order.map((unit) => unit.name).join(" → ")}
         </p>
       )}
-      {/* What landed hits have shown of each foe so far, in sight without opening the fighter list
-          (testers kept their own notes of weak spots and resists). */}
+      {/* What landed hits have shown of each foe so far, in sight without opening the fighter
+          list. */}
       {!over &&
         enemies
           .filter((unit) => unit.hp > 0 && Object.keys(unit.marinara?.affinities ?? {}).length > 0)

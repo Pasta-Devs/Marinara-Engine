@@ -1,4 +1,4 @@
-// The star is a saved model's only state (concept decision 30). One hook for every place with a star: the
+// The star is a saved model's only state. One hook for every place with a star: the
 // Connections panel, the quick switch and the Add model screen.
 // - Star: saves the model under its Connection (or finds the saved one) and stars it.
 // - Unstar: removes the star. When nothing else keeps the model (no role, no settings of its own, no feature that

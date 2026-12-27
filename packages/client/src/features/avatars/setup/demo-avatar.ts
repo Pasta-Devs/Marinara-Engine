@@ -1,4 +1,4 @@
-// Avatar setup: the example PNGTuber shown before an avatar is set up (lane: base)
+// Avatar setup: the example PNGTuber shown before an avatar is set up
 // Used only by the setup preview, never in chats. The pictures live in public/sprites/avatar-demo/
 // (fetched on demand). Provenance: public/sprites/avatar-demo/README.md.
 import {

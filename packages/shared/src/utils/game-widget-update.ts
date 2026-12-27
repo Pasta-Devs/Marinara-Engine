@@ -66,7 +66,7 @@ export function applyGameWidgetUpdate(widgets: HudWidget[], update: WidgetUpdate
         const stats = Array.isArray(newConfig.stats) ? [...newConfig.stats] : [];
         const targetKey = targetName.toLowerCase();
         const exact = stats.findIndex((stat) => stat.name.trim().toLowerCase() === targetKey);
-        // "Aldric" is the row "Aldric HP", where it is the only one it could be (every Game Master update added a second row beside the one the setup wrote).
+        // "Aldric" is the row "Aldric HP", where it is the only one it could be.
         const near = stats.flatMap((stat, index) => {
           const name = stat.name.trim().toLowerCase();
           const longer = name.length > targetKey.length ? name : targetKey;
@@ -74,8 +74,7 @@ export function applyGameWidgetUpdate(widgets: HudWidget[], update: WidgetUpdate
           return longer.startsWith(`${shorter} `) && !longer.slice(shorter.length + 1).includes(" ") ? [index] : [];
         });
         // A bare "Kesh" beside "Kesh HP" is the same health twice, left by older builds: the update
-        // goes to "Kesh HP" and the bare row goes ("Kesh" said 26/38 while
-        // "Kesh HP" stayed 33/33).
+        // goes to "Kesh HP" and the bare row goes.
         const healthTwin = stats.findIndex((stat) =>
           HEALTH_WORDS.some((word) => stat.name.trim().toLowerCase().replace(/\s+/g, " ") === `${targetKey} ${word}`),
         );
@@ -134,13 +133,12 @@ export interface PartyHealthRow {
 const HEALTH_WORDS = ["hp", "health", "hit points", "vitality"];
 
 /**
- * The widget updates that bring a party health widget's rows to what the sheets say ("Ulfgar HP" stayed at 50 while the sheet said 48, because the Game Master wrote no
- * widget tag). A row is a member's when it is "<name> HP" (or Health, Hit points, Vitality) in any
- * stat block, or the bare name in a stat block whose label or id is about health. A name is the
- * member's full name or, where no other member shares it, their first. A row keeps the shape it was
- * written in: "36/36" stays "a/b", a number stays a number, and anything else (a word) is left alone.
- * `words` are the ruleset's own names for health ("Grit"), read beside the usual ones: names of what
- * remains, never of a track that counts what was taken.
+ * The widget updates that bring a party health widget's rows to what the sheets say when the Game Master wrote no
+ * widget tag. A row is a member's when it is "<name> HP" (or Health, Hit points, Vitality) in any stat block, or the
+ * bare name in a stat block whose label or id is about health. A name is the member's full name or, where no other
+ * member shares it, their first. A row keeps the shape it was written in: "36/36" stays "a/b", a number stays a number,
+ * and anything else (a word) is left alone. `words` are the ruleset's own names for health ("Grit"), read beside the
+ * usual ones: names of what remains, never of a track that counts what was taken.
  */
 export function partyHealthWidgetUpdates(
   widgets: HudWidget[],
@@ -188,7 +186,7 @@ export function partyHealthWidgetUpdates(
       const name = stat.name.trim().toLowerCase();
       if (seen.has(name)) continue;
       seen.add(name);
-      // A member's bare name beside their "<name> HP" row is the same health twice ("Aldric 44/44" under a stale "Aldric HP 36/36", left by older builds): it goes,
+      // A member's bare name beside their "<name> HP" row is the same health twice (left by older builds): it goes,
       // and the "HP" row follows the sheet.
       // With no sheet to follow, the bare row holds the Game Master's latest word (older builds sent
       // its updates there), so the "HP" row takes it first.

@@ -90,9 +90,8 @@ export function watchPhoneToastTop(host: HTMLElement): () => void {
       (header) => header.matches("[data-phone-toast-header]") && header.parentElement?.contains(node),
     );
   // Measuring reads styles and layout. Done in the mutation delivery for every class or style change on
-  // or around a header, it forced a full restyle and layout in the middle of every render while a toast
-  // showed (a lasting "update ready" toast made opening Chat settings measure the page twice). Those
-  // changes get one measure per frame, run before that frame paints.
+  // or around a header, it would force a full restyle and layout in the middle of every render while a
+  // toast shows. Those changes get one measure per frame, run before that frame paints.
   let refreshFrame = 0;
   const refreshHeadersBeforePaint = () => {
     if (refreshFrame) return;

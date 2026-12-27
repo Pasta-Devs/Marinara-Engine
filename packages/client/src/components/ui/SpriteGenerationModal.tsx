@@ -809,7 +809,6 @@ export function SpriteGenerationModal({
     [avatarReferenceOn, defaultAvatarUrl, referenceImages, savedSpriteReferenceOn, savedSpriteReferenceUrl],
   );
 
-  // Auto-select first image connection
   const defaultImageConnectionId = imageConnections.find(isDefaultGenerationConnection)?.id ?? null;
   const defaultVideoConnectionId = videoConnections.find(isDefaultGenerationConnection)?.id ?? null;
   const effectiveConnectionId = animatedExpressionMode
@@ -2333,7 +2332,6 @@ export function SpriteGenerationModal({
               </label>
             )}
 
-            {/* Generation Connection */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {animatedExpressionMode
@@ -2353,7 +2351,6 @@ export function SpriteGenerationModal({
               )}
             </div>
 
-            {/* Reference Image */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.referenceImages")}{" "}
@@ -2455,7 +2452,6 @@ export function SpriteGenerationModal({
               </div>
             </div>
 
-            {/* Appearance Description */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.appearanceDescription")}
@@ -2559,7 +2555,6 @@ export function SpriteGenerationModal({
                   </div>
                 )}
 
-                {/* Expression Selection */}
                 <div>
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label className="block text-xs font-medium text-[var(--foreground)]">
@@ -3217,7 +3212,6 @@ export function SpriteGenerationModal({
                         cell.selected ? "border-[var(--primary)] shadow-md" : "border-[var(--border)] opacity-50",
                       )}
                     >
-                      {/* Image */}
                       <button onClick={() => handleCellToggle(i)} className="block w-full">
                         <div className="aspect-square bg-[var(--secondary)]">
                           <img src={cell.dataUrl} alt={cell.expression} className="h-full w-full object-contain" />
@@ -3249,7 +3243,6 @@ export function SpriteGenerationModal({
                         {cell.selected ? <Check size={12} /> : <X size={12} />}
                       </div>
 
-                      {/* Expression label */}
                       <div className="space-y-1.5 p-1.5">
                         <Select
                           value={normalizedExpression}

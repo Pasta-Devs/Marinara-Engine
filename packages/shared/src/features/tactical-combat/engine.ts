@@ -356,7 +356,7 @@ function forecastFrom(
   } = {},
 ): { damage: number; hitChance: number; critChance: number } {
   // The attacker as standing on `from`: its own ground changes nothing it deals, but the cover between
-  // it and the defender does (combat C6a-2). computeDamage reads the defender's ground from its coords.
+  // it and the defender does. computeDamage reads the defender's ground from its coords.
   const at = opts.coverFrom ?? from;
   const placed = { ...attacker, x: at.x, y: at.y };
   const hc = Math.max(
@@ -659,7 +659,6 @@ function performUnitAction(
       unit.hasActed = true;
       if (!target || target.hp <= 0) return;
       const outcome = resolveHit(state, unit, target, {}, events);
-      // Counterattack.
       if (outcome.hit && !outcome.defeated && canCounter(state, unit, target)) {
         resolveHit(state, target, unit, { isCounter: true, hitPenalty: 10 }, events);
       }
@@ -964,8 +963,7 @@ export function validateTacticalUnitAction(
         // A unit aiming at itself is where it will stand, not where it stood.
         const at = target.id === unit.id ? fromTile : target;
         const d = manhattan(fromTile, at);
-        // A debuff reaches as far as the unit's attacks (a Marksman's Mark Prey and Tame
-        // stopped at 2 tiles while its bow reached 3); help for friends stays at 2.
+        // A debuff reaches as far as the unit's attacks; help for friends stays at 2.
         const reach = skill.range ?? (wantAlly ? 2 : Math.max(unit.attackRange.max, 2));
         if (d > reach) return { ok: false, error: `${target.name} is out of ${wantAlly ? "support" : "skill"} range.` };
         if (!hasLineOfSight(next.grid, fromTile, at)) return { ok: false, error: `${target.name} is out of sight.` };

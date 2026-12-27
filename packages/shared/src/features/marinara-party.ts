@@ -606,7 +606,7 @@ export function marinaraApplyCompanions(
     const bond = fighter.skills.some((skill) => skill.id === "bond");
     const pct = marinaraCompanionBonus(companion) * (bond ? MARINARA_COMPANION.bond : 1);
     raise(fighter, companion.stat, pct);
-    // Said at the fight's start (most testers never noticed the bonus).
+    // Said at the fight's start, so the bonus is noticed.
     fighter.companion.lends = pct;
     if (bond) fighter.companion.bond = pct * MARINARA_COMPANION.shared;
     if (bond)

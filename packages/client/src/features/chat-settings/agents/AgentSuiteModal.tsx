@@ -970,7 +970,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                   </div>
                 )}
 
-                {/* Stored memory */}
                 <section className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-[0.6875rem] max-sm:text-[13px] font-semibold text-[var(--muted-foreground)]">
@@ -1122,7 +1121,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                   </section>
                 )}
 
-                {/* Custom agent outputs */}
                 {selectedAgent.category === "custom" && (
                   <section className="space-y-2">
                     <h4 className="text-[0.6875rem] max-sm:text-[13px] font-semibold text-[var(--muted-foreground)]">

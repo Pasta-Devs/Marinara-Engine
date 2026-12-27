@@ -51,9 +51,7 @@ export function SettingsPrimaryButton({ className, ...props }: Omit<ButtonProps,
 // one-of-N choice card is `Button variant="card"` with `text-xs`.
 // The next four class lists draw the same looks on a link, a label or another component's trigger, which cannot be one
 // of these buttons; scripts/regressions/ui/shared-controls.regression.ts keeps them in step.
-/** SettingsButton's classes. */
 export const SETTINGS_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
-/** SettingsPrimaryButton's classes. */
 const SETTINGS_PRIMARY_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--primary text-xs";
 /** SettingsPrimaryButton with `className="w-full"`. */
 export const SETTINGS_PRIMARY_FULL_BUTTON_CLASS = `${SETTINGS_PRIMARY_BUTTON_CLASS} w-full`;

@@ -397,7 +397,7 @@ const capabilityPackageManifestBaseSchema = z
              * Capability API 1.390. `"engine"`: the Engine draws the page header (Back, store banner
              * and logo, name, author and version, Active, Manage package). The package's
              * `view="detail"` gets `engineHeader: true` and a `headerSlot` element to portal its own
-             * header buttons into. Leave it out to draw the whole page, header included, as before.
+             * header buttons into. Leave it out to draw the whole page, header included.
              */
             header: z.literal("engine").optional(),
           })
@@ -761,8 +761,8 @@ const capabilityPackageManifestBaseSchema = z
 //        manifest field; an avatar package declares 1.73 so an Engine without these surfaces refuses it.
 // 1.74: a ruleset's `combat.cover` may grade cover (`threeQuarters`), help saves (`saves`) and count
 //        creatures in the way (`creatures`), and a save (an entry's, a creature action's or an item use's)
-//        may ignore cover (`ignoresCover`); cover is read from the attacker's position by corner lines
-//        (combat C6a-2). Not a soft seam, for the same reason as 1.20 through 1.72: an Engine that cannot
+//        may ignore cover (`ignoresCover`); cover is read from the attacker's position by corner lines.
+//        Not a soft seam, for the same reason as 1.20 through 1.72: an Engine that cannot
 //        read these refuses the whole ruleset or catalog file, so a package that ships any of them
 //        declares 1.74. No permission.
 // 1.75: a ruleset's `combat.elevation` says what a board's height does in its fights: how high a level
@@ -2142,7 +2142,7 @@ export const capabilityPackageManifestSchema = z
       }
     }
     // A data-only Experience (1.373): Game Mode's own view plays it, so it has nothing to run and may hold
-    // nothing that could. Everything else about it is an Experience package's as before.
+    // nothing that could. Everything else about it is an Experience package's.
     if (manifest.kind.includes("experience")) {
       const issue = (path: Array<string | number>, message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
@@ -2245,7 +2245,7 @@ export const capabilityPackageManifestSchema = z
     // Icon paths feed the same serve-path allowlist as general assets, so they
     // must be hash-pinned in files[] whether or not the home-browser-tab slot is
     // declared — an unpinned (or traversal-shaped) icon path would otherwise
-    // reach the resolver unvalidated (review finding on #5091).
+    // reach the resolver unvalidated (#5091).
     for (const [index, iconPath] of (manifest.contributions?.homeBrowserTab?.iconPaths ?? []).entries()) {
       if (!manifest.files.some((file) => file.path === iconPath)) {
         ctx.addIssue({
@@ -2469,7 +2469,7 @@ function bestEffortCatalogEntryId(entry: unknown): string {
 /** Parse a downloaded catalog, tolerating individual entries this Engine is too
  *  old to understand. All-or-nothing parsing would brick the ENTIRE Agents
  *  browser (and every install/update path) the moment the official catalog
- *  publishes one package using a newer manifest field (#5091 review finding). */
+ *  publishes one package using a newer manifest field (#5091). */
 export function parseCapabilityCatalogWithCompat(input: unknown): CapabilityCatalogParseResult {
   const envelope = capabilityCatalogEnvelopeSchema.parse(input);
   const packages: z.infer<typeof capabilityCatalogPackageSchema>[] = [];
@@ -2533,7 +2533,7 @@ export const packagedAgentDefinitionSchema = z
     resultType: agentResultTypeSchema.optional(),
     // Installed packages on disk may still list the retired "visual_novel" mode.
     // Normalize it to "roleplay" (its behavioural successor) rather than failing the
-    // whole manifest parse, which crashed server bootstrap. Dropping it instead would
+    // whole manifest parse, which would crash server bootstrap. Dropping it instead would
     // turn a visual_novel-only allowlist into an empty one, which means "every mode".
     modeAllowlist: z
       .preprocess(

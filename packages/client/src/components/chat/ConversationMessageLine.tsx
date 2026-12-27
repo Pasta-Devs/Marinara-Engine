@@ -67,7 +67,6 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
 
   return (
     <>
-      {/* Multi-select checkbox */}
       {multiSelectMode && (
         <div className="flex items-center flex-shrink-0">
           <button

@@ -192,14 +192,10 @@ export const CHARACTER_TABS = TABS;
 export type CharacterTabId = (typeof TABS)[number]["id"];
 type TabId = CharacterTabId;
 
-// The Onboarding tab's own help. It lives in the catalog rather than beside the
-// other CHARACTER_*_HELP constants: those are grandfathered English, and this one
-// is new text, so the localization rule applies to it. Converting the whole set
-// is tracked as its own follow-up, together with the Colors-tab help texts.
-//
-// Its wording names the lists rather than saying "the questions above": Character
-// Questions render first, and their answers are the ones that never become a
-// persona, so a positional phrase here would say the opposite of the truth.
+// The Onboarding tab's own help, in the catalog as new text must be (the CHARACTER_*_HELP constants
+// beside it are English only). Its wording names the lists rather than saying "the questions
+// above": Character Questions render first, and their answers never become a persona, so a
+// positional phrase here would say the opposite of the truth.
 
 const CHARACTER_DIALOGUE_HELP =
   "First Message opens a new chat. Alternate Greetings provide other opening options. Example Dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
@@ -232,7 +228,7 @@ function getPersistedCharacterName(character: ParsedCharacter | undefined) {
 }
 
 /**
- * The character's part of the card editor screen (#10015 D4d-2b): its save, avatar, sheet, lorebook, delete and menu
+ * The character's part of the card editor screen (#10015): its save, avatar, sheet, lorebook, delete and menu
  * handlers, its modals and its sections. The screen owns the session, lock, dirty state and Prof. Mari's review, and
  * passes them in. Idle (`id` null) while a persona is open.
  */

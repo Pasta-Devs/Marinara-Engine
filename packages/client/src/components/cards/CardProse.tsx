@@ -142,7 +142,7 @@ export type CardProseDescriptionProps = {
   onFocus?: () => void;
 };
 
-/** The description panel both editors used to implement separately. */
+/** The description panel both card editors show. */
 export function CardProseDescription({
   variant = "character",
   cardId,

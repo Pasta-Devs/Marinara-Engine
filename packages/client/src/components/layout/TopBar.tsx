@@ -707,7 +707,6 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           );
         })}
 
-        {/* Settings */}
         <button
           onClick={(event) => handleRightPanelClick("settings", event)}
           // Dragged, a floating panel's button hands you its window (#10047); a click still toggles it.

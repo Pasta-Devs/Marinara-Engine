@@ -277,7 +277,6 @@ export function CharactersSection({
         </div>
       )}
 
-      {/* Add character picker */}
       <button
         ref={addCharBtnRef}
         onClick={() => setShowCharPicker((open) => !open)}

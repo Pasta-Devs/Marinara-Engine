@@ -57,13 +57,11 @@ function ChatChoiceSelectionModal({
   const [saveAsDefault, setSaveAsDefault] = useState(false);
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
 
-  // Parse variables from preset data
   const variables = useMemo<PresetVariableOptionData[]>(
     () => parsePresetChoiceBlocks(data?.choiceBlocks),
     [data?.choiceBlocks],
   );
 
-  // Parse saved default choices from preset
   const defaultChoices = useMemo<PresetChoiceSelections>(() => parsePresetDefaultChoices(data?.preset), [data?.preset]);
 
   const fallbackSelections = useMemo(
@@ -119,7 +117,6 @@ function ChatChoiceSelectionModal({
     // Save selections to chat metadata
     if (onConfirm) onConfirm(selections);
     else if (chatId) updateMetadata.mutate({ id: chatId, presetChoices: selections }, { onSuccess: () => onClose() });
-    // Optionally save as default for this preset
     if (saveAsDefault && presetId) {
       updatePreset.mutate({ id: presetId, defaultChoices: selections });
     }

@@ -1,4 +1,4 @@
-// Avatar renderer: VRM 0.x / 1.0 (lane: 3D)
+// Avatar renderer: VRM 0.x / 1.0
 // three + @pixiv/three-vrm (+ @pixiv/three-vrm-animation for `.vrma` idle motion), all MIT and pinned
 // exactly. One WebGLRenderer for every VRM avatar on screen; the frame's emotion and viseme drive the
 // model's bound expressions (VrmAvatarData.expressionMap).
@@ -142,7 +142,7 @@ export async function loadStoredGltf(
   loader.register((parser) => {
     // The model's pictures load as images, which the Engine's img-src allows from blob: and data: URLs.
     // GLTFLoader's default ImageBitmapLoader reads them with fetch, which connect-src refuses for those URLs,
-    // so every texture failed quietly and the model drew plain white.
+    // so every texture would fail quietly and the model draw plain white.
     parser.textureLoader = new TextureLoader(manager);
     return plugin?.(parser) ?? { name: "marinara-embedded-textures" };
   });

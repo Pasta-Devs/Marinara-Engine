@@ -168,7 +168,6 @@ export function PersonaSection({
           </p>
         )}
 
-        {/* Persona picker */}
         {!playerId && (
           <button
             onClick={() => setShowPersonaPicker((open) => !open)}

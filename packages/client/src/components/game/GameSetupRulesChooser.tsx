@@ -133,8 +133,7 @@ export function GameSetupRulesChooser({
 }) {
   const { t } = useUiTranslation();
   const active = rulesets.find((entry) => entry.definition.id === activeId) ?? null;
-  // A ruleset that ships no layers produces no rows and the block is not drawn at all, so the Rules
-  // step reads exactly as it did before layers existed.
+  // A ruleset that ships no layers produces no rows and the block is not drawn at all.
   const layerChoices = active ? rulesetLayerChoices(active.definition, layerIds) : [];
 
   const cardClass = (selected: boolean) =>

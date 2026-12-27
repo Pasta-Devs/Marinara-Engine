@@ -6,18 +6,13 @@ interface DraftTextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaEle
 }
 
 /**
- * Textarea that buffers keystrokes in local state and only propagates the value
- * on blur, so the field stays responsive even when committing is expensive
- * (e.g. it round-trips through a per-chat metadata mutation that re-renders a
- * large settings tree).
+ * Textarea that buffers keystrokes in local state and only propagates the value on blur, so the
+ * field stays responsive when committing is expensive (e.g. a per-chat metadata mutation that
+ * re-renders a large settings tree).
  *
- * Follows the same draft/commit/focus-guard pattern as the sibling
- * `ThinkingTagsInput`/`CustomParametersInput`: the draft re-seeds from `value`
- * only while the field is unfocused, so an external write to the persisted value
- * (a background metadata refresh, a chat switch) cannot clobber keystrokes the
- * user is mid-typing. Like `DraftNumberInput` it commits on blur; it
- * additionally flushes a pending edit on unmount so closing the host (e.g. the
- * chat settings drawer) does not drop typed text.
+ * The draft re-seeds from `value` only while the field is unfocused, so an external write (a
+ * background metadata refresh, a chat switch) cannot clobber what the user is typing. A pending
+ * edit is also flushed on unmount, so closing the host does not drop typed text.
  */
 export function DraftTextarea({ value, onCommit, onFocus, onBlur, ...props }: DraftTextareaProps) {
   const [draft, setDraft] = useState(value);

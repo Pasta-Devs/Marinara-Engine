@@ -17,7 +17,7 @@ import { sanitizeEnemies, sanitizeParty } from "../lib/encounter-combatants";
 let summaryAbort: AbortController | null = null;
 /**
  * #9117: which fight is on screen. A reply to an action that lands after the window closed, or after another fight
- * started, belongs to a fight that is gone: it writes no log, no stats and no summary (Dottore MEDIUM).
+ * started, belongs to a fight that is gone: it writes no log, no stats and no summary.
  */
 let encounterRun = 0;
 
@@ -131,7 +131,6 @@ export function useEncounter() {
     [activeChatId, store, qc],
   );
 
-  /** Send a combat action. */
   const sendAction = useCallback(
     async (actionText: string) => {
       if (!activeChatId) return;
@@ -173,7 +172,6 @@ export function useEncounter() {
           return;
         }
 
-        // Build sequential log entries
         const logs: Array<{ message: string; type: string }> = [];
         if (Array.isArray(r.enemyActions)) {
           for (const ea of r.enemyActions) {

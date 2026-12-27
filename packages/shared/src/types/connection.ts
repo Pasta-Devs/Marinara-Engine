@@ -180,7 +180,7 @@ export function parsePinnedModels(value: unknown): string[] {
 }
 
 /**
- * Search rank of a model (decision 27): 0 starred, 1 saved, 2 the query starts the id, the name or one of their
+ * Search rank of a model: 0 starred, 1 saved, 2 the query starts the id, the name or one of their
  * words ("sonnet" in "anthropic/claude-sonnet-4"), 3 the query is anywhere in them. -1: no match. Lower first.
  */
 export function rankModelMatch(
@@ -397,7 +397,7 @@ export interface ConnectionTestResult {
  *
  * Used only when the connection in play sets neither an embedding model nor an Embedding
  * Connection of its own, so per-connection settings keep winning. Empty means no default:
- * those connections fall back to the built-in local embedder as before.
+ * those connections fall back to the built-in local embedder.
  */
 export const DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY = "default-embedding-connection";
 

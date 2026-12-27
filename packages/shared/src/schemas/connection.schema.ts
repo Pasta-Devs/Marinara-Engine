@@ -60,7 +60,7 @@ export const connectionModelPinSchema = z.object({
   pinned: z.boolean(),
 });
 
-/** Move a Model to another Connection (decision 28). */
+/** Move a Model to another Connection. */
 /**
  * "Move to connection…": the target Connection, and for a Connection of another service the model it runs there
  * (from its catalog; a custom endpoint takes any id). A move within the same service ignores `model`.

@@ -227,7 +227,7 @@ export function useIsConnectionSaving() {
           onChange();
         };
         // Only the newest event publishes: an older scheduled "done" would otherwise run after a later save started
-        // and ended, before that save's refetched list reached the page (review of #10110).
+        // and ended, before that save's refetched list reached the page (#10110).
         let latest = 0;
         const update = () => {
           const turn = ++latest;
@@ -241,7 +241,7 @@ export function useIsConnectionSaving() {
         const unsubscribe = qc.getMutationCache().subscribe(update);
         return () => {
           // A callback still queued when the subscription ends never publishes: it could clear the flag during the
-          // next subscription's save, before that save's list arrives (review of #10110).
+          // next subscription's save, before that save's list arrives (#10110).
           latest += 1;
           unsubscribe();
         };

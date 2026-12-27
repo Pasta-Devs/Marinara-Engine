@@ -1,14 +1,12 @@
 // What a ruleset fight's log says, in the ruleset's own words and the server's own numbers.
 //
-// One module, because the log, the recap and the refusal toasts must never spell the same fight two
-// ways. Everything here is pure: it takes the definition the game pinned, the view the server sent
-// and a translator, and gives back strings. No arithmetic of its own is done anywhere in it. Every
-// number printed was computed by the resolver and carried in the event, which is the whole point of
-// the events carrying their rolls: a screen that recomputed a total could disagree with the fight.
+// One module, so the log, the recap and the refusal toasts never spell the same fight two ways.
+// Everything here is pure: it takes the definition the game pinned, the view the server sent and a
+// translator, and gives back strings. Every number printed was computed by the resolver and carried
+// in the event: a screen that recomputed a total could disagree with the fight.
 //
-// Nothing here is shaped around one game system. Budget names, condition names, save names, track
-// names and tier names all come out of the definition, so a fight on Ember Roads reads in Ember
-// Roads' words and a fight on 5e reads in 5e's.
+// Budget, condition, save, track and tier names all come out of the definition; nothing here is
+// shaped around one game system.
 import type {
   DirectedRulesetEvent,
   DirectedRulesetReason,
@@ -1365,7 +1363,7 @@ export function rulesetCombatEventLine(
     // What was made vanishing as its time runs out (1.760).
     case "itemsVanished":
       return key("itemsVanished", { actor: names.combatant(event.actorId), label: event.label, count: event.count });
-    // Losing heart (1.762), and getting away once broken: what set it off first (re-test 14).
+    // Losing heart (1.762), and getting away once broken: what set it off first.
     case "moraleCheck":
       return key(`moraleCheck.${keySegment(event.trigger)}`, { actor: names.combatant(event.actorId) });
     // A temperament turning, and a territorial one keeping its ground.
@@ -2122,8 +2120,7 @@ function rulesetReasonText(
     case "healing":
     case "support":
       // Untargeted, it is its own (healing) or its side's (support): never "its target". On itself it
-      // is said as its own, not as helping itself by name (a Rage read
-      // "helps Ulfgar").
+      // is said as its own, not as helping itself by name.
       if (reason.targetId && reason.targetId === actorId)
         return say(reason.why === "healing" ? "healingSelf" : "supportSelf");
       return reason.targetId
@@ -2279,10 +2276,10 @@ export function rulesetCombatLogLines(
   return lines;
 }
 
-/** Each foe's one fate when a fight ends, which the end card's count and its names both read: gave
- *  itself up (a prisoner, beaten alive), gone from the fight (fled, sent away), felled (down when it
- *  ended counts, since the fight is over for it), or still on its feet. `beaten` is exactly the felled
- *  and surrendered lists, so the tally names nobody the lines file elsewhere (a Big Grakka that surrendered was listed as having left the fight). */
+/** Each foe's one fate when a fight ends, which the end card's count and its names both read: gave itself up (a
+ *  prisoner, beaten alive), gone from the fight (fled, sent away), felled (down when it ended counts, since the fight
+ *  is over for it), or still on its feet. `beaten` is exactly the felled and surrendered lists, so the tally names
+ *  nobody the lines file elsewhere. */
 export type RulesetFoeFate = "endDefeated" | "endSurrendered" | "endGone" | "endStanding";
 export function rulesetFoeFates(view: DirectedRulesetView): {
   fates: Array<[RulesetFoeFate, DirectedRulesetView["combatants"]]>;

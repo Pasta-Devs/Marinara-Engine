@@ -103,7 +103,7 @@
 
 /* A wide, low band (an ellipse, so the middle stands higher than the ends) spanning the whole window;
    the canvas clips it at the sides. Anchored at the bottom, so shrinking sinks it out of view. Its
-   visible rise is about 40 px at every window height (UX-31), so a tall window does not get a tall band. */
+   visible rise is about 40 px at every window height, so a tall window does not get a tall band. */
 .mari-workspace-glow-band::before,
 .mari-workspace-glow-band::after {
   position: absolute;
@@ -252,7 +252,7 @@ html[data-marinara-effects-paused="true"] .mari-workspace-glow-band::after {
 
 /* While Mari works, or has a result you have not seen, the top bar's bottom edge carries a thin line in
    her state colour: a ~1.5px core with a short soft fade, fading out at both ends. Working wavers slowly; the
-   other states hold still. Opening her pane clears it (P3). */
+   other states hold still. Opening her pane clears it. */
 /* One state colour for the edge line and the pull drop's rim (the TopBar hands the same state to both). */
 .mari-topbar-edge-glow,
 .mari-pull-overlay[data-mari-edge] {
@@ -656,7 +656,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   color: var(--mari-panel-gradient-start, var(--muted-foreground));
 }
 
-/* R10 (cards v5, docs/development/mockups/mari-v5): every Mari card is a ROW - slot · title · one muted
+/* Every Mari card is a ROW - slot · title · one muted
    fact · one trailing thing - and rows that stack share ONE inset group: one hairline, one radius, inset
    dividers from the text edge. No box inside a box. Three radii: the group, the slot (concentric with
    the group corner) and capsules for buttons and badges. */
@@ -1504,7 +1504,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   opacity: 0.6;
 }
 
-/* Direction A (docs/development/mockups/mari-v3): text first, chrome last. Neutral hairlines, never
+/* Text first, chrome last. Neutral hairlines, never
    the accent; the accent is only on her name. Colour is never the only signal of a change. */
 :root {
   --mari-hairline: color-mix(in srgb, var(--foreground) 13%, transparent);
@@ -2179,7 +2179,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 }
 
 /* Opened, the findings are rows of one group: the number in the title, why and the setting as the
-   fact; the whole row goes to the setting. F6: the scrollIntoView target also keeps the panel's rows
+   fact; the whole row goes to the setting. The scrollIntoView target also keeps the panel's rows
    clear of the sticky composer below it. */
 .mari-reply-checkup__panel {
   max-width: 28rem;
@@ -2330,7 +2330,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 
 /* One always-on fade, top and bottom - the edges never go hard. Both the bottom fade stop and the
    bottom padding track the dock's live height, so text clears into the composer instead of stopping at a
-   line. Slice 72: at the end the bottom fade starts at the dock, so the last row (her "Next" list) is
+   line. At the end the bottom fade starts at the dock, so the last row (her "Next" list) is
    whole; the longer fade above the dock returns only while newer lines wait below (the jump arrow). */
 .mari-workspace-transcript {
   position: relative;
@@ -2596,7 +2596,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
 }
 
 /* A phone shows icon + a short visible label stacked underneath; the full label stays for aria/title. The four share the free width and the count sits on the icon's corner, so none of them clips
-   at 390 px (F8/D2, slice 41). */
+   at 390 px. */
 @media (max-width: 30rem) {
   .mari-omnibar-header-slot .mari-omnibar-header-destinations button {
     flex: 1 1 0;
@@ -2635,7 +2635,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
 }
 
 /* New chat belongs to Chats, one "Chats · +" group; a hairline sets it off from the other destinations.
-   Q5: the group closes the row, at the right under settings and Close (mari-v4); the others stay centred. */
+   The group closes the row, at the right under settings and Close; the others stay centred. */
 .mari-omnibar-header-slot .mari-omnibar-header-destinations button.mari-omnibar-header-new-chat {
   flex: 0 0 2.25rem;
   justify-content: center;
@@ -2867,7 +2867,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
 }
 
 /* She arrives knowing the screen she came from: her sprite, one line and its facts, then ONE group of
-   rows (the things in it, then what to do). R10: the group starts at the text edge; on a phone it spans
+   rows (the things in it, then what to do). The group starts at the text edge; on a phone it spans
    the transcript and only the line stays beside her. */
 .mari-arrival {
   display: grid;
@@ -3216,7 +3216,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   min-width: 0;
 }
 
-/* M5a: one-line disclosures (a run phase, her "Why"): a quiet label with a chevron that turns when open. */
+/* One-line disclosures (a run phase, her "Why"): a quiet label with a chevron that turns when open. */
 .mari-disclosure {
   display: flex;
   width: fit-content;
@@ -3335,7 +3335,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 
 /* Her words, cards, "Why" and the reply actions start on the column edge (L0), like her
    steps. On her newest finished reply she rests beside the first line: in the margin left of the column
-   when there is room, floating at L0 with her first lines beside her when there is not (G3). */
+   when there is room, floating at L0 with her first lines beside her when there is not. */
 .mari-answer {
   position: relative;
   display: grid;
@@ -4868,7 +4868,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   padding: 0;
 }
 
-/* R11 (composer v5, docs/development/mockups/mari-v5 § Composer): Mari's composer is her own shell, not the
+/* Mari's composer is her own shell, not the
    regular chat input. Text first; the controls are quiet borderless 34px capsules (a 44px hit area on touch
    via ::after); one radius family: the shell, the shell minus its padding for anything square inside, and
    capsules. Neutral at rest; the primary colour is only the focus ring (and the semantic Plan mode/Fix chip).

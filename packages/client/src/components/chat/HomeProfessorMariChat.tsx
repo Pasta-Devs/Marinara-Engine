@@ -425,9 +425,7 @@ export function HomeProfessorMariChat({
   const referenceDocs = useMariDocs();
   const completionCandidates = useMemo(
     () => [
-      // A character's display name lives inside its card data, not on the row —
-      // reading `.name` here returned nothing, which is why characters never
-      // completed.
+      // A character's display name lives inside its card data, not on the row.
       ...(completionCharacters.data ?? []).map((item) => {
         const record = item as Record<string, unknown>;
         return getCharacterDisplayIdentity({ data: record.data, comment: record.comment as string | null | undefined });
@@ -1535,20 +1533,14 @@ export function HomeProfessorMariChat({
     };
   }, [pageActive, qc, refreshWorkspaceStatus, localizeUi, reportWorkspaceToolsIssue]);
 
-  // Recovery for runs this client is no longer attached to (#5719): if the
-  // status poll watches a server-side run finish while no local send closure
-  // is driving it — the stream died, or Mini-Mari was closed and reopened —
-  // reload the persisted reply so it does not sit invisible until a manual
-  // chat switch. Arming requires TWO status writes observing the run active
-  // with no local closure (a single observation is routinely the STALE
-  // active:true a local run's finally leaves behind for one render before
-  // refreshAfterWorkspaceRun's own refresh lands — firing on that duplicated
-  // the reload and the app-wide invalidation for every long local run), and
-  // both the fire and the reload's shouldApply are pinned to the armed run id
-  // so a new local send cancels the recovery instead of racing it. Deps use
-  // the status OBJECT deliberately: each poll writes a fresh object while the
-  // run is active, and the observation count must advance on same-value active
-  // readings.
+  // Recovery for runs this client is no longer attached to (#5719): if the status poll sees a
+  // server-side run finish while no local send closure drives it (the stream died, or Mini-Mari was
+  // closed and reopened), reload the persisted reply so it does not stay invisible until a manual
+  // chat switch. Arming takes TWO status writes that see the run active with no local closure: one
+  // alone is often the STALE active:true a local run's finally leaves for one render, and firing on
+  // it would repeat the reload after every long local run. The fire and the reload's shouldApply
+  // are pinned to the armed run id, so a new local send cancels the recovery. Deps use the status
+  // OBJECT: each poll writes a fresh one, and the count must advance on same-value readings.
   const detachedRunArmingRef = useRef<{ observations: number; runId: number } | null>(null);
   useEffect(() => {
     const remoteActive = workspaceStatus?.active === true;
@@ -1986,7 +1978,7 @@ export function HomeProfessorMariChat({
     }
   }, [turnStartMessageId]);
 
-  // Opening a different chat is not a send: drop the reservation and land on its history as before.
+  // Opening a different chat is not a send: drop the reservation and land on its history.
   useLayoutEffect(() => {
     setTurnStartMessageId(null);
     activeTurnRef.current?.style.removeProperty("min-height");

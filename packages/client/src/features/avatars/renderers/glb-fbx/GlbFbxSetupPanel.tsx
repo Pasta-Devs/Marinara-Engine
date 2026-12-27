@@ -1,4 +1,4 @@
-// GLB and FBX setup on the 3D Avatars agent page (lane: 3D): import a rigged `.glb` or `.fbx`, see how many body
+// GLB and FBX setup on the 3D Avatars agent page: import a rigged `.glb` or `.fbx`, see how many body
 // bones its rig matched, and check or change which blend shape shows each face and mouth shape. A model whose
 // rig can't be matched is refused at import, and the reason stays on the page.
 import { useState } from "react";

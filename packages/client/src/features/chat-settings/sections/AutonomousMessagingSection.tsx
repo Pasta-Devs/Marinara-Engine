@@ -288,7 +288,6 @@ export function AutonomousMessagingSection({
         />
 
         <div ref={scheduleControlsRef} className="scroll-mt-2 space-y-2">
-          {/* Schedule status */}
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] px-3 py-2.5">
             <div className="flex-1 min-w-0">
               <span className="text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
