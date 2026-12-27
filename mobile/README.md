@@ -623,7 +623,7 @@ There are two ways. **With TestFlight** needs the team's Apple Developer members
 
 #### With TestFlight
 
-The **iPhone TestFlight** workflow (`.github/workflows/mobile-testflight.yml`) builds the app on GitHub, has Apple sign it, uploads it to App Store Connect and waits until TestFlight can install it. Its builds are for the team's own testing: Apple does not review them, and they cannot go to testers outside the team or to the App Store.
+The **iPhone TestFlight** workflow (`.github/workflows/mobile-testflight.yml`) builds the app on GitHub, has Apple sign it, uploads it to App Store Connect and waits until TestFlight can install it. Automatic uploads and manual runs with the default settings are for internal testing only. To prepare a build for App Review, see [What the App Store will need](#what-the-app-store-will-need).
 
 Once, by hand, as the membership's account holder:
 
@@ -848,15 +848,17 @@ Each TestFlight upload passes Apple's validation and processing, which check wha
 - **Signing**: Apple signs each build when the workflow exports it (cloud signing), with Apple's own distribution certificate and an App Store profile that Xcode makes or reuses for the bundle ID. Neither is kept in the repository or in a secret.
 - **The version and build number** follow **With TestFlight** above. The app installs on iOS 16.0 and later and is built with the iOS 27.2 SDK.
 
-Still open before the app goes on the App Store:
+For a release candidate, open **Actions > iPhone TestFlight > Run workflow**, select the reviewed branch and check **Allow this upload to be selected for App Review or external testing**. The workflow signs and uploads the build. Check the build number and the **Internal TestFlight only** value in the run summary. A value of `NO` means the maintainer can [select that build in App Store Connect](https://developer.apple.com/help/app-store-connect/manage-builds/choose-a-build-to-submit/). The workflow never submits a build for review or invites testers.
 
-- **A build that can be submitted.** The workflow marks every build for internal testing only, so a release needs a run without that mark.
-- **The App Store page**: screenshots for iPhone and iPad, the description, keywords, a support address, a privacy policy address, the age rating, and the **App Privacy** answers (the app itself collects nothing; what an Engine keeps is up to whoever runs it).
-- **App Review**: a reviewer can use the Engine on the phone itself, and needs an AI provider's key for a reply. To see an Engine on another device they need a reachable Engine with a login, or a video of the app in use. The notes have to say both.
-- **The encryption declaration** (`ITSAppUsesNonExemptEncryption`, above), which is the account holder's to make.
-- **The Digital Services Act** status, if the app is to be on the App Store in the EU (see **With TestFlight**).
-- **Testers outside the team** (TestFlight's external groups and public link), which need Apple's beta review.
-- Translations of the app's own text and of its App Store page.
+Before [submitting the app](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/), check the exact build on both an iPhone and an iPad.
+
+- [ ] Prepare screenshots for both devices, a description, keywords, a support URL and a privacy policy URL. Check the translations in the app and on the store page.
+- [ ] Walk through a first chat on the phone and on a remote Engine. Provide a working demo with a test account, a provider that can reply and instructions for both paths. Keep credentials out of the repository.
+- [ ] Review generated replies, shared cards and multiplayer content against [Apple’s review guidelines](https://developer.apple.com/app-store/review/guidelines/) sections 1.1 and 1.2. Test filtering, reporting and blocking, record any gaps and check the age rating.
+- [ ] List which agents and extensions can download or execute code on iOS. Check the official catalog restriction, local imports and remote hosts against sections 2.5.2 and 4.7. Document what the reviewer can install and which permissions it requests.
+- [ ] Trace what leaves the device for a remote Engine, AI providers and other services. Compare the signed app’s privacy manifests, including `PrivacyInfo.xcprivacy`, with the privacy policy and [App Privacy answers](https://developer.apple.com/help/app-store-connect/reference/app-information/app-privacy).
+- [ ] Have the account holder check the encryption declaration (`ITSAppUsesNonExemptEncryption`) against the shipped core and libraries, and confirm the Digital Services Act status for EU distribution.
+- [ ] Check the release permissions for contributions and bundled assets. Resolve any open review questions before submitting. If testing outside the team, arrange TestFlight beta review separately.
 
 ### Not done yet
 
