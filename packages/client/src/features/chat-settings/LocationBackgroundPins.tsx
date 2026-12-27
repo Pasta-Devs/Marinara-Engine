@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Image, MapPin, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
+  BACKGROUND_THUMBNAIL_WIDTH,
   GALLERY_BACKGROUND_PIN_PREFIX,
   LOCATION_BACKGROUND_PIN_LIMIT,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
@@ -86,7 +87,7 @@ function PinRow({
     const ordered = first ? [first, ...names.filter((entry) => entry !== first)] : names;
     if (ordered.join("\u0000") !== pin.names.join("\u0000")) onChange({ ...pin, names: ordered });
   };
-  const url = chatBackgroundMetadataToUrl(pin.background, 160);
+  const url = chatBackgroundMetadataToUrl(pin.background, BACKGROUND_THUMBNAIL_WIDTH);
   const label = pin.names[0] || t("chat.settings.locationPins.unnamed");
 
   return (
