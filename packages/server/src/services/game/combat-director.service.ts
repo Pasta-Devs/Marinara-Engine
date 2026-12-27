@@ -1013,11 +1013,6 @@ export function createCombatDirector(input: {
   return s;
 }
 /**
- * An opponent's morale score, on the old games' 2 to 12 scale: the story's, else read
- * off its mind (an animal's nerve is its nature, a planner's is steadier) and its temperament, one
- * more for a leader. None for a boss, whose story decides when it gives up, nor for the mindless.
- */
-/**
  * Who in a Classic Marinara fight may lose heart: only foes who would realistically
  * run or give up. People and giants may do both; dragons and fiends may run but never give up; beasts,
  * the dead, oozes, constructs and the like never break, and a treasure foe leaves only by its own flight.
@@ -1034,6 +1029,11 @@ function marinaraMind(
   if (kind !== "humanoid" && kind !== "giant") return "none";
   return fighter.tier === "elite" ? "elite" : "person";
 }
+/**
+ * An opponent's morale score, on the old games' 2 to 12 scale: the story's, else read
+ * off its mind (an animal's nerve is its nature, a planner's is steadier) and its temperament, one
+ * more for a leader. None for a boss, whose story decides when it gives up, nor for the mindless.
+ */
 function moraleScore(u: Combatant): number | undefined {
   // Nor for a fanatic, who never breaks.
   if (u.boss || u.tactics?.mind === "mindless" || u.tactics?.adjective === "fanatical") return undefined;
@@ -1082,7 +1082,6 @@ function leaveFight(s: CombatDirectorState, u: Unit, left: "fled" | "surrendered
   const text = left === "fled" ? `${u.name} gets away from the fight.` : `${u.name} throws down its arms and gives up.`;
   log(s, text, "status", u.id, undefined, { key, params: { actor: u.name } });
 }
-/** The party's word on foes who yielded: spared, they leave as surrendered; finished, they fall. */
 /** A commanded ally (or one Double Dose gave an extra action) takes its extra action next on a board, by
  *  side or by initiative alike, and keeps its own turn this round if it hadn't taken it yet. */
 function queueMarinaraBonusTurns(s: CombatDirectorState) {
@@ -1099,6 +1098,7 @@ function queueMarinaraBonusTurns(s: CombatDirectorState) {
       s.tasks.push({ kind: "activate", unitId: unit.id });
     }
 }
+/** The party's word on foes who yielded: spared, they leave as surrendered; finished, they fall. */
 function resolveMercy(s: CombatDirectorState, choice: "spare" | "finish") {
   const ids = s.mercy?.foeIds ?? [];
   delete s.mercy;
@@ -1148,13 +1148,6 @@ function runForTheEdge(s: CombatDirectorState, u: Unit) {
     declare(s, asAction(s, u, "wait"), "fallback");
   }
 }
-/**
- * Whether an opponent loses heart as its turn starts, as the old games' morale rule
- * has it: each trigger it has not yet been checked for and that has happened is checked now with two
- * dice, and a roll over its score breaks it. One that thinks at all gives up where it cannot get away
- * (an opponent beside it, or no board to run across); an animal, or one with room to run, runs, off
- * the board once a turn of its starts at the edge. True when its turn went on that.
- */
 /** Turns its temperament as the story's `shifts` say, as a turn of its starts. */
 function shiftTurn(s: CombatDirectorState, u: Unit): void {
   // A board's units carry no story hints: those stay on the party and the opponents as given.
@@ -1180,6 +1173,13 @@ function shiftTurn(s: CombatDirectorState, u: Unit): void {
           : u.hp < u.maxHp / 4 && beside,
   );
 }
+/**
+ * Whether an opponent loses heart as its turn starts, as the old games' morale rule
+ * has it: each trigger it has not yet been checked for and that has happened is checked now with two
+ * dice, and a roll over its score breaks it. One that thinks at all gives up where it cannot get away
+ * (an opponent beside it, or no board to run across); an animal, or one with room to run, runs, off
+ * the board once a turn of its starts at the edge. True when its turn went on that.
+ */
 function moraleTurn(s: CombatDirectorState, u: Unit): boolean {
   const mine = s.morale?.[u.id];
   if (!mine || side(u) !== "enemy") return false;

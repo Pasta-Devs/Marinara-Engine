@@ -136,14 +136,14 @@ export interface GmPromptContext {
     bound?: number;
     charges?: Array<{ now: number; max: number }>;
   }>;
-  /** Each bag's totals, the player's first (no `holder`). Read instead of `playerInventory` once
-   *  anybody but the player carries something, so the Game Master knows who holds what. */
   /** Whose name the player's own bag goes by when it is not the player's (1.789): the first
    *  character card of a game with no persona, which plays as the player. */
   playerBagName?: string;
   /** The party members who have not taken their ruleset's starting gear yet (the
    *  Game Master's opening handed out class gear, then the kit doubled it). */
   startingGearWaiting?: string[];
+  /** Each bag's totals, the player's first (no `holder`). Read instead of `playerInventory` once
+   *  anybody but the player carries something, so the Game Master knows who holds what. */
   partyInventory?: Array<{
     holder?: string;
     items: Array<{
@@ -541,8 +541,6 @@ function bearerNote(status: GameInventoryBearerStatus | undefined, bindingLabel:
   return parts.join("; ");
 }
 
-/** The tag line for wearing: only the actions this ruleset has, putting on for slots and binding for a
- *  binding limit, so a model is never offered one the Engine would refuse every time. */
 /** The ruleset's coins, family by family, largest first: "Coin: sovereigns, marks, bits; Salt: cakes,
  *  pinches". */
 function promptCoins(
@@ -564,6 +562,8 @@ function promptLootTables(tables: ReadonlyArray<{ id: string; label: string }>):
   return tables.map((table) => `${table.id} (${normalizePromptText(table.label)})`).join(", ");
 }
 
+/** The tag line for wearing: only the actions this ruleset has, putting on for slots and binding for a
+ *  binding limit, so a model is never offered one the Engine would refuse every time. */
 function wearGrammarLine(slots: boolean, bindingLabel: string | undefined): string {
   const binding = bindingLabel === undefined ? undefined : normalizePromptText(bindingLabel);
   const actions = [...(slots ? ["equip", "unequip"] : []), ...(binding !== undefined ? ["bind", "unbind"] : [])];
@@ -917,10 +917,6 @@ export function buildGmSceneState(
   return sections.join("\n");
 }
 
-/**
- * Build the GM format reminder — injected as the last user message so the
- * output format and available commands sit closest to generation in context.
- */
 /** A re-throw in words: which faces are thrown again, and whether until they clear it. */
 function rerollWords(reroll: { upTo: number; mode: "once" | "until" }): string {
   return `dice showing ${reroll.upTo} or less${reroll.mode === "until" ? ", until they show more than that" : ", once"}`;
@@ -1896,6 +1892,10 @@ export function rulesetRestAskedFor(
 /** What a party member's sheet block says when they are dead on it (see `renderGameRulesetSheetBlocks`). */
 export const RULESET_SHEET_DEAD_MARK = "\nDEAD: healing, rest and potions do nothing for them";
 
+/**
+ * Build the GM format reminder — injected as the last user message so the
+ * output format and available commands sit closest to generation in context.
+ */
 export function buildGmFormatReminder(
   ctx: Pick<
     GmPromptContext,

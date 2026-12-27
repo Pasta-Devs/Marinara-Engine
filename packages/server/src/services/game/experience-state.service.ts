@@ -46,14 +46,6 @@ export const resolveExperienceStateGameType = (chat: { mode?: string | null; met
   return `experience:${id}`;
 };
 
-/**
- * The millisecond an experience-state write should be stamped with, given the namespace's current
- * newest row (#5405): the wall clock, or one past the newest row when the clock has not moved past
- * it yet. Every writer, the checkpoint-restore clone included, goes through here inside the write
- * lock, so no two rows can share a createdAt; see CreateGameEngineStateInput.createdAt for why a
- * tie is unsafe. A bulk writer adds its row index to the returned base so the whole batch stays
- * strictly increasing.
- */
 /** The unified unreadable-row payload every read surface in this family emits
  * (single-row GET and the export alike): `stateUnparseable: true` is the always-truthy
  * discriminator (rawState can legitimately be ""), rawState is the stored value as a
@@ -70,6 +62,14 @@ const unreadableStatePayload = (
   };
 };
 
+/**
+ * The millisecond an experience-state write should be stamped with, given the namespace's current
+ * newest row (#5405): the wall clock, or one past the newest row when the clock has not moved past
+ * it yet. Every writer, the checkpoint-restore clone included, goes through here inside the write
+ * lock, so no two rows can share a createdAt; see CreateGameEngineStateInput.createdAt for why a
+ * tie is unsafe. A bulk writer adds its row index to the returned base so the whole batch stays
+ * strictly increasing.
+ */
 export const experienceStateStampBase = (newest: { createdAt: string } | null): number => {
   const newestMs = newest ? Date.parse(newest.createdAt) : Number.NaN;
   // An unparseable stored stamp cannot order anything; fall back to the clock rather than NaN.

@@ -1691,10 +1691,6 @@ export function isChatBackgroundWeatherVersion(filename: string): boolean {
 }
 
 /**
- * Repaint a library background in other weather, with the original as the image model's canvas.
- * Returns the new file name, or null when it failed.
- */
-/**
  * A weather version keeps its picture's shape: the background size setting's width, with the
  * original's aspect ratio (so the repaint isn't cropped to 16:9).
  */
@@ -1731,6 +1727,10 @@ type ChatBackgroundVersionRequest = ChatBackgroundGenRequest & {
   pictureCheck?: { mode: PictureCheckMode; backend: DecisionBackend | null; lines: PictureCheckLine[] };
 };
 
+/**
+ * Repaint a library background in other weather, with the original as the image model's canvas.
+ * Returns the new file name, or null when it failed.
+ */
 export function generateChatBackgroundWeatherVersion(req: ChatBackgroundVersionRequest): Promise<string | null> {
   // Two chats needing the same version of the same picture share one request.
   return onceInFlight(`version:${req.baseFilename}:${req.version}:${req.time ?? ""}`, () =>
