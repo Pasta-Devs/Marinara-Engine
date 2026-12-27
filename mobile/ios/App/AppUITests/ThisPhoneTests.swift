@@ -102,7 +102,12 @@ final class ThisPhoneTests: QCTestCase {
             XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
             try tapReplySwitch()
             let question = springboard.alerts.firstMatch
-            try waitFor("iOS's question") { question.exists }
+            do {
+                try waitFor("iOS's question") { question.exists }
+            } catch {
+                if let state = try? replySwitch() { print("[mobile-qc] no notification prompt, switch and permission: \(state)") }
+                throw error
+            }
             let no = question.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
             try tap(no, until: "the question to close", timeout: 30) { !question.exists }
             XCTAssertEqual(

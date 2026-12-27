@@ -1332,8 +1332,9 @@ if (device) {
    * @param {() => Promise<unknown>} begin
    * @param {(stopped: () => Record<string, number | null>, leftAt: number) => Promise<unknown>} away `stopped` says after
    *   how many ms iOS stopped the app and its two pages, with null for one that still runs
+   * @param {number} [readyMs] how long to let a busy simulator settle before starting the case
    */
-  async function whileAway(begin, away) {
+  async function whileAway(begin, away, readyMs = 30_000) {
     const [before, startedAt] = [await state(), Date.now()];
     await page.run("window.qcStays = true");
     const phone = await stopPagesLikeAPhone(String(device), before.app);
@@ -1342,7 +1343,7 @@ if (device) {
     let stoppedAfterMs = {};
     let here = { idle: 100, text: "" };
     try {
-      await waitFor("this machine to be calm", async () => (await machine(2)).idle > 50, 30_000).catch(() => undefined);
+      await waitFor("this machine to be calm", async () => (await machine(2)).idle > 50, readyMs).catch(note);
       await begin();
       leftAt = Date.now();
       const looked = machine(10);
@@ -1497,6 +1498,9 @@ if (device) {
     const { stoppedAfterMs, idlePercent, paced, stops } = await whileAway(
       () => sleep(10_000),
       (stopped) => stoppedBy(stopped, 60_000),
+      // At 0% idle CPU the simulator took 59 s to stop an idle app.
+      // Give it time before the measurement. Even a busy Mac must still pass the same 40 s limit.
+      120_000,
     );
     report.idleAway = { stoppedAfterMs, idlePercent };
     note(js(report.idleAway));
