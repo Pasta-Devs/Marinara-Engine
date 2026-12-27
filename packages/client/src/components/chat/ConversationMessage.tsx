@@ -90,7 +90,10 @@ function formatCallDuration(value: unknown): string | null {
   return remaining > 0 ? `${minutes} minutes ${remaining} seconds` : `${minutes} minutes`;
 }
 
-// Public props interface (unchanged external API)
+export interface ConversationMessagePart {
+  text: string;
+  continuesParagraph?: boolean;
+}
 
 interface ConversationMessageProps {
   message: MessageData;
@@ -103,7 +106,7 @@ interface ConversationMessageProps {
   plainUserMessages?: boolean;
   forceShowActions?: boolean;
   messageStyle?: ConversationMessageStyle;
-  contentParts?: string[];
+  contentParts?: ConversationMessagePart[];
   visiblePartCount?: number;
   visibleSegmentCount?: number;
   bubbleGroupPosition?: "single" | "first" | "middle" | "last";
@@ -500,7 +503,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const renderedContentParts = useMemo(() => {
     if (!contentParts?.length) return null;
     const count = Math.max(1, Math.min(visiblePartCount ?? contentParts.length, contentParts.length));
-    return contentParts.slice(0, count).map((part, partIndex) => {
+    const rendered = contentParts.slice(0, count).map(({ text: part }, partIndex) => {
       const randomSeed = `${message.id}:${message.activeSwipeIndex ?? 0}:${partIndex}`;
       const resolveDisplayMacros = (value: string) => resolveMessageMacros(value, macroContext, { randomSeed });
       if (!isUser && !isSystem) {
@@ -523,6 +526,12 @@ export const ConversationMessage = memo(function ConversationMessage({
         : part;
       return formatTextQuotes(resolveDisplayMacros(userPart), quoteFormat);
     });
+    const paragraphs: string[] = [];
+    for (const [index, part] of rendered.entries()) {
+      if (contentParts[index]?.continuesParagraph) paragraphs[paragraphs.length - 1] += "\n" + part;
+      else paragraphs.push(part);
+    }
+    return paragraphs;
   }, [
     applyToAIOutput,
     applyToUserDisplay,

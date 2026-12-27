@@ -1738,8 +1738,12 @@ function renderContent(
   // interfere with paragraph splitting or trigger the HTML path.
   if (!isHtmlPath) {
     const splitSpeakerParts = createSpeakerPartSplitter();
-    const markdownResult = renderMarkdownBlocks(code.restoreSource(normalized), (seg, _kp) =>
-      renderWithSpeakerTags(seg, splitSpeakerParts, dialogueColor, speakerColorMap, boldDialogue, ownDialogueColor),
+    const markdownResult = renderMarkdownBlocks(
+      code.restoreSource(normalized),
+      (seg, _kp) =>
+        renderWithSpeakerTags(seg, splitSpeakerParts, dialogueColor, speakerColorMap, boldDialogue, ownDialogueColor),
+      "md",
+      "p",
     );
     if (nameColorMap && nameColorMap.size > 0) {
       return colorNamesInNodes(markdownResult, nameColorMap, textShadow);

@@ -329,7 +329,18 @@ export function replaceRoleplayCommandMarkers(content: ReactNode, slots: Map<str
       // element, while portals own only the empty slots created inside it.
       return <RoleplayCommandHtml key={`${node.props.className}:${html}`} element={node} slots={slots} />;
     }
-    return node.props.children === undefined ? node : cloneElement(node, {}, visit(node.props.children));
+    if (node.props.children === undefined) return node;
+    const before = used.size;
+    const children = visit(node.props.children);
+    // Command cards can contain block elements, which cannot live inside a paragraph.
+    if (node.type === "p" && used.size > before) {
+      return (
+        <div key={node.key} className={node.props.className}>
+          {children}
+        </div>
+      );
+    }
+    return cloneElement(node, {}, children);
   };
   const rendered = visit(content);
   return (

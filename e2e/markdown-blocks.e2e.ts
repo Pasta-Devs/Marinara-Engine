@@ -1,8 +1,44 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { createChat, openChat } from "./chat-fixture.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const paragraphText = "**First line.**\n**Second line.**\n\n**New paragraph.**\n\n\n**Extra paragraph.**";
+
+function expectParagraphSpacing(lineStep: number, paragraphStep: number, extraStep: number) {
+  expect(lineStep).toBeGreaterThan(0);
+  expect(paragraphStep).toBeGreaterThan(lineStep);
+  expect(paragraphStep).toBeLessThan(lineStep * 2);
+  expect(Math.abs(extraStep - paragraphStep)).toBeLessThanOrEqual(1);
+}
+
+for (const mode of ["conversation", "roleplay"] as const) {
+  test(`${mode} keeps single line breaks and separates paragraphs`, async ({ page, request }) => {
+    const chat = await createChat(request, {
+      name: "Paragraph breaks",
+      mode,
+      metadata: mode === "conversation" ? { conversationSetupComplete: true } : {},
+      messages: [{ role: "assistant", content: paragraphText }],
+    });
+    try {
+      await openChat(page, chat.id);
+      const paragraphs = page.locator("[data-message-id] .mari-message-content p");
+      await expect(paragraphs).toHaveText(["First line. Second line.", "New paragraph.", "Extra paragraph."], {
+        useInnerText: true,
+      });
+      const lines = paragraphs.locator("strong");
+      await expect(lines).toHaveText(["First line.", "Second line.", "New paragraph.", "Extra paragraph."]);
+      const steps = await lines.evaluateAll((elements) => {
+        const top = (index: number) => elements[index]!.getBoundingClientRect().top;
+        return [top(1) - top(0), top(2) - top(1), top(3) - top(2)] as const;
+      });
+      expectParagraphSpacing(...steps);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}`);
+    }
+  });
+}
 
 for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
   test(`Roleplay Markdown blocks follow Chroma and balance paragraph spacing (${rendering})`, async ({
@@ -33,7 +69,7 @@ for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
         ...blocks.map(
           ({ name, syntax, separator }) => `**Before ${name}.**${separator}${syntax}${separator}**After ${name}.**`,
         ),
-        "**First line.**\n**Second line.**\n\n**New paragraph.**\n\n\n**Extra paragraph.**",
+        paragraphText,
         "`---` and `> literal quote` remain inline code.",
       ].join("\n\n");
       const content =
@@ -164,8 +200,7 @@ for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
             .toBeLessThanOrEqual(1);
         }
         if (rendering === "plain Markdown") {
-          expect.soft(geometry.paragraphStep).toBeCloseTo(geometry.lineStep * 2, 0);
-          expect.soft(geometry.extraStep).toBeCloseTo(geometry.lineStep * 3, 0);
+          expectParagraphSpacing(geometry.lineStep, geometry.paragraphStep, geometry.extraStep);
         }
         await expect.soft(row.locator("blockquote").first()).toHaveCSS("border-top-color", "rgb(59, 130, 246)");
       }

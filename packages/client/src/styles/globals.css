@@ -5377,6 +5377,15 @@ strong {
   color: var(--foreground);
 }
 
+.mari-md-paragraph:has(+ .mari-md-paragraph) {
+  margin-bottom: 0.45em;
+}
+
+/* The streaming caret follows the last word on the same line. */
+.mari-md-paragraph:has(+ .mari-writing-caret) {
+  display: inline;
+}
+
 .mari-md-rule {
   margin: 0.75em 0;
   border: 0;

@@ -406,6 +406,7 @@ export function renderMarkdownBlocks(
   text: string,
   renderInline: (text: string, keyPrefix: string) => ReactNode[] = applyInlineMarkdown,
   keyBase = "md",
+  TextBlock: "span" | "p" = "span",
 ): ReactNode {
   // Split on CRLF or LF — CRLF input (e.g. .md files written on Windows) must
   // not leave a trailing \r on lines, or line-anchored patterns like
@@ -441,7 +442,11 @@ export function renderMarkdownBlocks(
     }
     const joined = textBuffer.join("\n");
     if (joined.trim()) {
-      segments.push(<span key={`${keyBase}t${key++}`}>{renderInline(joined, `${keyBase}t${key}`)}</span>);
+      segments.push(
+        <TextBlock key={`${keyBase}t${key++}`} className={TextBlock === "p" ? "mari-md-paragraph" : undefined}>
+          {renderInline(joined, `${keyBase}t${key}`)}
+        </TextBlock>,
+      );
     } else {
       // Preserve blank-line spacing
       segments.push(<span key={`${keyBase}t${key++}`}>{joined}</span>);
@@ -664,8 +669,9 @@ export function renderMarkdownBlocks(
       flushList();
     }
 
-    // Regular text
-    textBuffer.push(line);
+    // Blank lines end message paragraphs. A single newline stays inside the paragraph.
+    if (TextBlock === "p" && !trimmed) flushText();
+    else textBuffer.push(line);
   }
 
   // Handle unclosed code block
