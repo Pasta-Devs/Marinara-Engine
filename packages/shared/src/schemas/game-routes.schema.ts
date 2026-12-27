@@ -814,6 +814,8 @@ export const gameRouteReputationUpdateBodySchema = z.object({
   actions: z.array(
     z.object({
       npcId: z.string(),
+      /** The tag's npc="..." when it also gave an id, so an unknown id still finds or adds the named NPC. */
+      npcName: z.string().max(200).optional(),
       action: z.string().min(1).max(GAME_REPUTATION_ACTION_MAX_LENGTH),
       modifier: z.number().optional(),
     }),

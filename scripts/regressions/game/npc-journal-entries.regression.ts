@@ -292,3 +292,73 @@ const nextSessionNpcs = normalizeNextSessionNpcs(
 );
 assert.equal(nextSessionNpcs[0]?.imageAppearance, mira.imageAppearance);
 assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player writes a look");
+
+// #11785: a reputation tag about a named NPC the game did not track yet changed nobody, so the NPC never reached the
+// Journal, and a short form of a tracked name ("Bram" for "Elder Bram") was dropped too.
+{
+  const { processReputationActions } = await import("../../../packages/server/src/services/game/reputation.service.js");
+  const bram: GameNpc = { ...known, id: "bram", name: "Elder Bram", reputation: 0, notes: [] };
+  const gilbert: GameNpc = { ...known, id: "gilbert", name: "Старый Гилберт", reputation: 0, notes: [] };
+  const result = processReputationActions(
+    [bram, gilbert],
+    [
+      { npcId: "Thorne", action: "helped" },
+      { npcId: "Bram", action: "helped" },
+      { npcId: "Гилберт", action: "helped" },
+      // An unknown id with its tag's name still finds the NPC by name.
+      { npcId: "p5-1", npcName: "Thorne", action: "questioned" },
+      // Never an NPC: an id alone, or a member of the party.
+      { npcId: "p9-2", action: "helped" },
+      { npcId: "Vane", action: "helped" },
+    ],
+    { excludedNames: ["Vane"] },
+  );
+  const after = new Map(result.npcs.map((npc) => [npc.name, npc]));
+  assert.equal(after.get("Thorne")?.reputation, 15, "a new named NPC is tracked with the change");
+  assert.equal(after.get("Thorne")?.notes.length, 2, "both tags about Thorne are noted on the one entry");
+  assert.equal(after.get("Elder Bram")?.reputation, 15, "a short name finds the tracked NPC");
+  assert.equal(after.get("Старый Гилберт")?.reputation, 15, "also in Cyrillic");
+  assert.equal(result.npcs.length, 3);
+  assert.deepEqual(result.added, ["Thorne"]);
+  assert.deepEqual(
+    result.skipped.map((entry) => entry.reason),
+    ["not-a-name", "party"],
+  );
+
+  // A short name two NPCs share is not guessed, and adds no third.
+  const twoBrams = processReputationActions(
+    [bram, { ...bram, id: "bram-2", name: "Bram Smith" }],
+    [{ npcId: "Bram", action: "insulted" }],
+  );
+  assert.equal(twoBrams.npcs.length, 2);
+  assert.ok(twoBrams.npcs.every((npc) => npc.reputation === 0));
+  assert.equal(twoBrams.skipped[0]?.reason, "ambiguous");
+  // A short form of a party member's name adds no NPC either.
+  const partyShort = processReputationActions([], [{ npcId: "Bram", action: "helped" }], {
+    excludedNames: ["Elder Bram"],
+  });
+  assert.equal(partyShort.npcs.length, 0);
+  assert.equal(partyShort.skipped[0]?.reason, "party");
+  // A party name that reads like an id is still the party's.
+  const unit = processReputationActions([], [{ npcId: "Unit 7", action: "helped" }], { excludedNames: ["Unit 7"] });
+  assert.equal(unit.skipped[0]?.reason, "party");
+
+  // A new NPC whose name's id is taken gets a free one, never an existing NPC's.
+  const taken = processReputationActions(
+    [
+      { ...bram, id: "thorne", name: "Gatekeeper", reputation: 7, notes: ["kept"] },
+      { ...bram, id: "thorne-2", name: "Watchman", reputation: 9, notes: ["kept"] },
+    ],
+    [{ npcId: "Thorne", action: "helped" }],
+  );
+  assert.equal(taken.npcs.length, 3);
+  assert.equal(taken.npcs.find((npc) => npc.id === "thorne-2")?.reputation, 9);
+  assert.equal(taken.npcs.find((npc) => npc.name === "Thorne")?.id, "thorne-3");
+
+  // "Sam" is never "Samantha".
+  const sam = processReputationActions(
+    [{ ...bram, id: "samantha", name: "Samantha" }],
+    [{ npcId: "Sam", action: "helped" }],
+  );
+  assert.equal(sam.npcs.find((npc) => npc.id === "samantha")?.reputation, 0);
+}
