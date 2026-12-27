@@ -17,8 +17,6 @@ interface GameModeStore {
   activeGameId: string | null;
   /** Current session chat ID. */
   activeSessionChatId: string | null;
-  /** Linked party chat ID. */
-  partyChatId: string | null;
   /** Current game state. */
   gameState: GameActiveState;
   /** Current map. */
@@ -31,15 +29,11 @@ interface GameModeStore {
   npcs: GameNpc[];
   /** Whether the setup wizard is showing. */
   isSetupActive: boolean;
-  /** Current step in the setup wizard. */
-  setupStep: number;
   /** Rolls waiting for their own animation, in arrival order. */
   diceRollResults: DiceRollResult[];
   /** Character sheet modal state. */
   characterSheetOpen: boolean;
   characterSheetCharId: string | null;
-  /** Party chat sidebar expanded. */
-  partyChatExpanded: boolean;
   /** Session number. */
   sessionNumber: number;
   /** Model-designed HUD widgets. */
@@ -48,21 +42,17 @@ interface GameModeStore {
   blueprint: GameBlueprint | null;
 
   // Actions
-  setActiveGame: (gameId: string | null, sessionChatId?: string | null, partyChatId?: string | null) => void;
+  setActiveGame: (gameId: string | null, sessionChatId?: string | null) => void;
   setGameState: (state: GameActiveState) => void;
   setCurrentMap: (map: GameMap | null) => void;
   setMaps: (maps: GameMap[], activeMapId?: string | null) => void;
   upsertMap: (map: GameMap, active?: boolean) => void;
-  setActiveMap: (mapId: string | null) => void;
   setNpcs: (npcs: GameNpc[]) => void;
   setSetupActive: (active: boolean) => void;
-  setSetupStep: (step: number) => void;
   setDiceRollResult: (result: DiceRollResult | null) => void;
   dismissDiceRollResult: () => void;
   openCharacterSheet: (charId: string) => void;
   closeCharacterSheet: () => void;
-  togglePartyChat: () => void;
-  setPartyChatExpanded: (expanded: boolean) => void;
   setSessionNumber: (num: number) => void;
   setHudWidgets: (widgets: HudWidget[]) => void;
   applyWidgetUpdate: (update: WidgetUpdate) => HudWidget[];
@@ -183,18 +173,15 @@ function upsertMapList(maps: readonly GameMap[], map: GameMap): GameMap[] {
 const INITIAL_STATE = {
   activeGameId: null,
   activeSessionChatId: null,
-  partyChatId: null,
   gameState: "exploration" as GameActiveState,
   currentMap: null,
   maps: [],
   activeMapId: null,
   npcs: [],
   isSetupActive: false,
-  setupStep: 0,
   diceRollResults: [],
   characterSheetOpen: false,
   characterSheetCharId: null,
-  partyChatExpanded: false,
   sessionNumber: 1,
   hudWidgets: [],
   blueprint: null,
@@ -203,11 +190,10 @@ const INITIAL_STATE = {
 export const useGameModeStore = create<GameModeStore>((set) => ({
   ...INITIAL_STATE,
 
-  setActiveGame: (gameId, sessionChatId, partyChatId) =>
+  setActiveGame: (gameId, sessionChatId) =>
     set((state) => ({
       activeGameId: gameId,
       activeSessionChatId: sessionChatId ?? null,
-      partyChatId: partyChatId ?? null,
       diceRollResults:
         gameId === state.activeGameId && (sessionChatId ?? null) === state.activeSessionChatId
           ? state.diceRollResults
@@ -252,12 +238,6 @@ export const useGameModeStore = create<GameModeStore>((set) => ({
         maps: upsertMapList(s.maps, mapWithId),
         ...(active ? { currentMap: mapWithId, activeMapId: mapId } : {}),
       };
-    }),
-  setActiveMap: (mapId) =>
-    set((s) => {
-      if (!mapId) return { activeMapId: null, currentMap: null };
-      const currentMap = s.maps.find((map, index) => getMapId(map, index) === mapId) ?? s.currentMap;
-      return { activeMapId: mapId, currentMap };
     }),
   setNpcs: (npcs) =>
     set((s) => {
@@ -312,14 +292,11 @@ export const useGameModeStore = create<GameModeStore>((set) => ({
       return { npcs: nextNpcs };
     }),
   setSetupActive: (active) => set({ isSetupActive: active }),
-  setSetupStep: (step) => set({ setupStep: step }),
   setDiceRollResult: (result) =>
     set((state) => ({ diceRollResults: result ? [...state.diceRollResults, result] : [] })),
   dismissDiceRollResult: () => set((state) => ({ diceRollResults: state.diceRollResults.slice(1) })),
   openCharacterSheet: (charId) => set({ characterSheetOpen: true, characterSheetCharId: charId }),
   closeCharacterSheet: () => set({ characterSheetOpen: false, characterSheetCharId: null }),
-  togglePartyChat: () => set((s) => ({ partyChatExpanded: !s.partyChatExpanded })),
-  setPartyChatExpanded: (expanded) => set({ partyChatExpanded: expanded }),
   setSessionNumber: (num) => set({ sessionNumber: num }),
   setHudWidgets: (widgets) => set({ hudWidgets: widgets }),
   applyWidgetUpdate: (update) => {

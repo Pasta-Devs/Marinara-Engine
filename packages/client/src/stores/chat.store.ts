@@ -6,12 +6,10 @@ import type {
   ChatMode,
   Message,
   MessageReply,
-  ConversationCallSession,
   ConversationPresenceStatus,
   PendingSpatialTransition,
   SpatialDestinationRelation,
 } from "@marinara-engine/shared";
-import type { CharacterMap, PersonaInfo } from "../components/chat/chat-area.types";
 import { api } from "../lib/api-client";
 import {
   readStoredJson,
@@ -78,14 +76,6 @@ export type DelayedCharacterInfo = {
   characterIds?: string[];
   characterNames?: string[];
   characterStatuses?: Record<string, DelayedCharacterStatus>;
-};
-
-export type ActiveConversationCallSnapshot = {
-  session: ConversationCallSession;
-  chatName?: string;
-  characterMap: CharacterMap;
-  chatCharIds: string[];
-  personaInfo?: PersonaInfo;
 };
 
 /** Read drafts from localStorage so typed input survives reloads, tab closes, and app restarts. */
@@ -318,10 +308,6 @@ interface ChatState {
   dismissedNotifications: Set<string>;
   /** Pending /goto request — ChatArea fulfils by paginating + scrolling to the target message. Token forces re-fire on identical N. */
   gotoRequest: { chatId: string; messageNumber: number; token: number } | null;
-  /** Mounted Conversation call snapshot. Runtime-only so the call can minimize while navigating. */
-  activeConversationCall: ActiveConversationCallSnapshot | null;
-  /** When true, show the active Conversation call as the full call surface instead of the micro panel. */
-  conversationCallExpanded: boolean;
   /** A Mari run failed before the server ever saw it (404/network error), so the server's
    * in-memory workspace status has nothing to show — the top-bar edge needs its own signal. */
   mariClientRunFailed: boolean;
@@ -346,7 +332,6 @@ interface ChatState {
   setStreamBuffer: (text: string, chatId?: string) => void;
   clearStreamBuffer: (chatId?: string) => void;
   appendThinkingBuffer: (text: string, chatId?: string) => void;
-  setThinkingBuffer: (text: string, chatId?: string) => void;
   clearThinkingBuffer: (chatId?: string) => void;
   setRegenerateMessageId: (id: string | null, chatId: string) => void;
   setStreamingCharacterId: (id: string | null) => void;
@@ -402,12 +387,8 @@ interface ChatState {
   ) => void;
   autoDismissNotification: (chatId: string) => void;
   dismissNotification: (chatId: string) => void;
-  dismissNotifications: (chatIds: string[]) => void;
   requestGotoMessage: (chatId: string, messageNumber: number) => void;
   clearGotoRequest: () => void;
-  setActiveConversationCall: (snapshot: ActiveConversationCallSnapshot | null) => void;
-  updateActiveConversationCallSession: (session: ConversationCallSession) => void;
-  setConversationCallExpanded: (expanded: boolean) => void;
   reset: () => void;
 }
 
@@ -476,8 +457,6 @@ export const useChatStore = create<ChatState>()(
     chatNotifications: new Map(),
     dismissedNotifications: new Set(),
     gotoRequest: null,
-    activeConversationCall: null,
-    conversationCallExpanded: false,
     mariClientRunFailed: false,
 
     setMariClientRunFailed: (failed) => set({ mariClientRunFailed: failed }),
@@ -511,12 +490,10 @@ export const useChatStore = create<ChatState>()(
           return { unreadCounts: m, chatNotifications: n, dismissedNotifications: d };
         });
       }
-      const activeCall = get().activeConversationCall;
       set({
         activeChatId: id,
         ...(id !== prev && { generationPhase: null, hasCurrentInput: false }),
         ...(!id && { activeChat: null }),
-        ...(activeCall ? { conversationCallExpanded: id === activeCall.session.chatId } : {}),
       });
       // Only reset agent + game state when actually switching chats — re-selecting the
       // same chat should not blow away loaded tracker data.
@@ -734,18 +711,6 @@ export const useChatStore = create<ChatState>()(
         return {
           thinkingBuffers: buffers,
           ...(state.activeChatId === targetChatId ? { thinkingBuffer: nextText } : {}),
-        };
-      }),
-    setThinkingBuffer: (text, chatId) =>
-      set((state) => {
-        const targetChatId = chatId ?? state.streamingChatId ?? state.activeChatId ?? "";
-        if (!targetChatId) return { thinkingBuffer: text };
-        const buffers = new Map(state.thinkingBuffers);
-        if (text) buffers.set(targetChatId, text);
-        else buffers.delete(targetChatId);
-        return {
-          thinkingBuffers: buffers,
-          ...(state.activeChatId === targetChatId ? { thinkingBuffer: text } : {}),
         };
       }),
     clearThinkingBuffer: (chatId) =>
@@ -1117,20 +1082,6 @@ export const useChatStore = create<ChatState>()(
         d.add(chatId);
         return { chatNotifications: m, dismissedNotifications: d };
       }),
-    dismissNotifications: (chatIds) =>
-      set((state) => {
-        if (chatIds.length === 0) return state;
-        const m = new Map(state.chatNotifications);
-        const d = new Set(state.dismissedNotifications);
-        for (const chatId of chatIds) {
-          clearNotificationTimer(chatId);
-          chatNotificationSources.delete(chatId);
-          m.delete(chatId);
-          d.add(chatId);
-        }
-        return { chatNotifications: m, dismissedNotifications: d };
-      }),
-
     requestGotoMessage: (chatId, messageNumber) =>
       set((state) => ({
         gotoRequest: {
@@ -1140,25 +1091,6 @@ export const useChatStore = create<ChatState>()(
         },
       })),
     clearGotoRequest: () => set({ gotoRequest: null }),
-
-    setActiveConversationCall: (snapshot) =>
-      set((state) => {
-        if (!snapshot) return { activeConversationCall: null, conversationCallExpanded: false };
-        const isNewCall = state.activeConversationCall?.session.id !== snapshot.session.id;
-        return {
-          activeConversationCall: snapshot,
-          ...(isNewCall ? { conversationCallExpanded: state.activeChatId === snapshot.session.chatId } : {}),
-        };
-      }),
-
-    updateActiveConversationCallSession: (session) =>
-      set((state) => {
-        if (!state.activeConversationCall || state.activeConversationCall.session.id !== session.id) return state;
-        if (state.activeConversationCall.session === session) return state;
-        return { activeConversationCall: { ...state.activeConversationCall, session } };
-      }),
-
-    setConversationCallExpanded: (expanded) => set({ conversationCallExpanded: expanded }),
 
     reset: () => {
       unreadCountSources.clear();
@@ -1211,8 +1143,6 @@ export const useChatStore = create<ChatState>()(
         chatNotifications: new Map(),
         dismissedNotifications: new Set(),
         gotoRequest: null,
-        activeConversationCall: null,
-        conversationCallExpanded: false,
         mariClientRunFailed: false,
       });
       try {

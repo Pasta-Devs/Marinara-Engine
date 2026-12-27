@@ -103,15 +103,11 @@ interface GalleryState {
   storyboardGeneratingChatIds: Set<string>;
   pinImage: (image: ChatImage) => void;
   pinVideo: (video: GeneratedSceneVideo) => void;
-  viewImage: (image: ChatImage) => void;
-  viewVideo: (video: GeneratedSceneVideo) => void;
-  startLatestViewer: (chatId: string, media: PinnedGalleryMedia | null) => void;
   syncLatestViewer: (media: PinnedGalleryMedia) => void;
   clearViewerMedia: () => void;
   unpinImage: (mediaId: string) => void;
   /** Saves where a pin sits, how big it is and whether it is locked, so a reload keeps it. */
   setPinnedLayout: (mediaId: string, layout: PinnedMediaLayout) => void;
-  clearPinned: () => void;
   setChatIllustrating: (chatId: string, illustrating: boolean) => void;
   setChatGeneratingSelfie: (chatId: string, generating: boolean) => void;
   setChatGeneratingVideo: (chatId: string, generating: boolean) => void;
@@ -145,12 +141,6 @@ export const useGalleryStore = create<GalleryState>((set) => ({
       return { pinnedImages };
     }),
 
-  viewImage: (image) => set({ viewerMedia: { ...image, kind: "image" as const }, latestViewerChatId: null }),
-
-  viewVideo: (video) => set({ viewerMedia: { ...video, kind: "video" as const }, latestViewerChatId: null }),
-
-  startLatestViewer: (chatId, media) => set({ latestViewerChatId: chatId, viewerMedia: media }),
-
   syncLatestViewer: (media) =>
     set((s) => {
       if (s.latestViewerChatId !== media.chatId) return s;
@@ -173,11 +163,6 @@ export const useGalleryStore = create<GalleryState>((set) => ({
       savePinnedImages(pinnedImages);
       return { pinnedImages };
     }),
-
-  clearPinned: () => {
-    savePinnedImages([]);
-    set({ pinnedImages: [] });
-  },
 
   setChatIllustrating: (chatId, illustrating) =>
     set((s) => {

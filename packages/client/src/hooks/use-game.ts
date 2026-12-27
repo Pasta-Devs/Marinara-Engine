@@ -238,7 +238,7 @@ export function useCreateGame() {
       chatId?: string;
     }) => api.post<CreateGameResponse>("/game/create", data),
     onSuccess: (res) => {
-      store.getState().setActiveGame(res.gameId, res.sessionChat.id, null);
+      store.getState().setActiveGame(res.gameId, res.sessionChat.id);
       store.getState().setSetupActive(true);
       // Collapse sidebar when starting a new game to maximize game area
       useUIStore.getState().setSidebarOpen(false);
@@ -405,7 +405,7 @@ export function useStartSession() {
       const chatStore = useChatStore.getState();
       if (chatStore.activeChatId === variables.sourceChatId) {
         useGameAssetStore.getState().resetPlaybackState();
-        store.getState().setActiveGame(variables.gameId, sessionChat.id, null);
+        store.getState().setActiveGame(variables.gameId, sessionChat.id);
         store.getState().setSessionNumber(res.sessionNumber);
         chatStore.setActiveChatId(sessionChat.id);
         chatStore.setActiveChat(sessionChat);
@@ -905,9 +905,7 @@ export function useSyncGameState(activeChatId: string, chatMeta: Record<string, 
     const activeSessionChanged = activeChatId !== state.activeSessionChatId;
 
     if (activeGameChanged || activeSessionChanged) {
-      useGameModeStore
-        .getState()
-        .setActiveGame(chatMeta.gameId as string, activeChatId, chatMeta.gamePartyChatId as string | undefined);
+      useGameModeStore.getState().setActiveGame(chatMeta.gameId as string, activeChatId);
       // Auto-collapse the chat sidebar when entering a game to maximize game area
       useUIStore.getState().setSidebarOpen(false);
     }
