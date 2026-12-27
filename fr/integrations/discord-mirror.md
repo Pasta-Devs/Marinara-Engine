@@ -49,7 +49,9 @@ Marinara recopie tes messages ainsi que les réponses de l'IA à mesure qu'elles
 
 - Les réponses régénérées et les swipes ne repartent pas vers Discord. Un swipe est une autre réponse conservée sur le même message. Seule la première réponse de chaque tour est envoyée.
 - Les messages écrits par la fonction Impersonate ne sont pas recopiés. Impersonate, c'est la fonction qui laisse l'IA écrire un message à ta place.
-- Un envoi qui échoue n'est pas renvoyé. Un envoi auquel Discord répond par une limitation de débit (429) n'est pas renvoyé non plus ; voir plus bas. Un envoi en échec n'affiche aucune erreur dans le chat. Les échecs autres qu'une limitation de débit ne sont notés que sur le serveur.
+- Marinara ne renvoie pas un message dont l'envoi échoue, y compris un message que Discord rejette pour limitation de débit (429). Voir [Limitation du débit](#rate-limiting). Le chat n'affiche aucune erreur pour un message en échec. Les échecs autres qu'une limitation de débit ne sont notés que sur le serveur.
+
+<a id="rate-limiting"></a>
 
 ## Limitation du débit
 

@@ -594,8 +594,8 @@
     },
     {
       "path": "integrations/discord-mirror.md",
-      "sha256": "ae0bdd4e805edead96e1043d8d351ca9580fa99e03d10ae73b293a2113bed74f",
-      "bytes": 5734
+      "sha256": "ddf8b9ac07ba989a1e2cd67ce0289d7a9f3e34537857e5433d9e61cc0b8701fe",
+      "bytes": 5836
     },
     {
       "path": "integrations/haptic-feedback.md",

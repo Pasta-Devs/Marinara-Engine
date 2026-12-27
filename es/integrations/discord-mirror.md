@@ -49,7 +49,9 @@ Marinara refleja tus mensajes y las respuestas de la IA a medida que se generan.
 
 - Las respuestas regeneradas y los swipes no se vuelven a reflejar. Un swipe es otra respuesta que se guarda en el mismo mensaje. Solo se envía la primera respuesta de cada turno.
 - Los mensajes de impersonación no se reflejan. Impersonate es la función donde la IA escribe un mensaje en tu lugar.
-- Un envío que falla no se vuelve a enviar. Un envío al que Discord responde con un límite de velocidad (429) tampoco se vuelve a enviar; consulta más abajo. Un envío fallido no muestra ningún error en el chat. Las fallas que no son un límite de velocidad se registran solo en el servidor.
+- Marinara no vuelve a enviar un mensaje que no se pudo enviar, incluido uno que Discord rechaza con un límite de velocidad (429). Consulta [Límite de velocidad](#rate-limiting). El chat no muestra ningún error cuando un mensaje falla. Las fallas que no son un límite de velocidad se registran solo en el servidor.
+
+<a id="rate-limiting"></a>
 
 ## Límite de velocidad
 

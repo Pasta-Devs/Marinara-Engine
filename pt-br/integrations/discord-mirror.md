@@ -49,7 +49,9 @@ Marinara espelha as suas mensagens e as respostas da IA conforme elas são gerad
 
 - Respostas regeneradas e swipes não são espelhados de novo. Um swipe é outra resposta guardada na mesma mensagem. Só a primeira resposta de cada turno é enviada.
 - Mensagens do recurso Impersonate não são espelhadas. Impersonate é o recurso em que a IA escreve uma mensagem no seu lugar.
-- Um envio que falha não é reenviado. Um envio que o Discord responde com um limite de velocidade (429) também não é reenviado; veja abaixo. Um envio que falha não mostra nenhum erro no chat. As falhas que não são limite de velocidade ficam registradas apenas no servidor.
+- Marinara não reenvia uma mensagem que falha ao ser enviada, incluindo uma que o Discord rejeita com um limite de velocidade (429). Veja [Limite de velocidade](#rate-limiting). O chat não mostra nenhum erro para uma mensagem que falhou. As falhas que não são limite de velocidade ficam registradas apenas no servidor.
+
+<a id="rate-limiting"></a>
 
 ## Limite de velocidade
 
