@@ -352,7 +352,11 @@ export default defineConfig({
           // Group only the selected modules, keeping each feature's dependencies
           // in their existing vendor/lazy boundaries instead of pulling them in.
           includeDependenciesRecursively: false,
-          groups: [{ name: manualChunks, debugName: "Marinara chunk boundaries" }],
+          groups: [
+            // Every glyph is a dynamic entry. Icons also imported by the app belong together, away from the rest of the catalog.
+            { name: "vendor-icons-shared", test: /lucide-react\/dist\/esm\/icons\//u, minShareCount: 2, priority: 1 },
+            { name: manualChunks, debugName: "Marinara chunk boundaries" },
+          ],
         },
       },
     },
