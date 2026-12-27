@@ -32,7 +32,9 @@
 
 这个入门教程是给从没用 AI 玩过角色扮演的人准备的。你一边做出第一个角色和第一个 Conversation 聊天，Professor Mari 一边用简单的话解释什么是角色、用户角色、AI 服务和模型。大约需要五分钟。
 
-新安装的应用会在引导教程结束后问你 **Are you new to roleplaying with AI?**(你是第一次用 AI 玩角色扮演吗？)。点击 **Yes (play through the introduction)**(是，开始入门教程) 就会开始，点击 **No**(不是) 则直接继续。这个问题只问一次。
+首次打开应用时，引导教程会自动开始。完成或跳过这次教程后，Professor Mari 会问你 **Are you new to roleplaying with AI?**(你是第一次用 AI 玩角色扮演吗？)。点击 **Yes (play through the introduction)**(是，开始入门教程) 就会开始，点击 **No**(不是) 则直接继续。
+
+如果你从主页重看教程，点击最后一张卡片上的 **Get Started** 后，Mari 会再问你一次。重看时如果选择跳过，教程就会关闭，不会再显示这个问题。
 
 以后想开始或者重玩入门教程时：
 

@@ -32,7 +32,9 @@ Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig
 
 Die Einführung ist für alle, die noch nie mit einer KI gespielt haben. Professor Mari erklärt Charaktere, Personas, KI-Dienste und Modelle in einfachen Worten, während du deinen ersten Charakter und deinen ersten Conversation-Chat erstellst. Das dauert etwa fünf Minuten.
 
-Eine neue Installation fragt nach dem Ende der Tour **Are you new to roleplaying with AI?** (Ist Roleplay mit KI neu für dich?). Klick auf **Yes (play through the introduction)** (Ja, Einführung durchspielen), um zu starten, oder auf **No** (Nein), um ohne sie weiterzumachen. Die Frage kommt nur einmal.
+Die erste Tour startet automatisch. Wenn du sie beendest oder überspringst, fragt Professor Mari **Are you new to roleplaying with AI?** (Ist Roleplay mit KI neu für dich?). Klick auf **Yes (play through the introduction)** (Ja, Einführung durchspielen), um zu starten, oder auf **No** (Nein), um ohne sie weiterzumachen.
+
+Wenn du die Tour vom Home-Bildschirm aus wiederholst, fragt Mari erneut, sobald du auf der letzten Karte auf **Get Started** klickst. Überspringst du die Wiederholung, endet die Tour ohne die Frage.
 
 So startest du die Einführung später oder spielst sie noch einmal:
 
