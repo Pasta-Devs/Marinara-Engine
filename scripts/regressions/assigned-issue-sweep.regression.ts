@@ -401,7 +401,7 @@ assert.match(
   "feature-only installed Agents remain visible in the management pane",
 );
 
-// The character's handlers moved into its card actions hook (#10015 D4d-2b).
+// The character's handlers moved into its card actions hook (#10015).
 const characterEditorSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/characters/use-character-card-actions.tsx"),
   "utf8",

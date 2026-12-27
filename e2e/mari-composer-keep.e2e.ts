@@ -469,7 +469,7 @@ test("the Ask row sends its question over what her open box held", async ({ page
     });
     const sent = bodies.join("\n");
     expect(sent).toContain("What can you do?");
-    // Decision 9: the Ask row's question takes the place of what you typed.
+    // The Ask row's question takes the place of what you typed.
     expect(sent).not.toContain("blbubbllblbl");
     await expect(composer(page)).toHaveValue("");
   });

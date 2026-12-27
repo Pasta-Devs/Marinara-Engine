@@ -1,4 +1,4 @@
-// #7034 step 5: with the Tracker Panel on, a Roleplay chat's trackers live only in the panel; with it off they
+// #7034: with the Tracker Panel on, a Roleplay chat's trackers live only in the panel; with it off they
 // live in a movable Tracker window (one drawer per tracker). Both carry an Agent activity section.
 import { expect, test, type APIRequestContext, type Locator } from "@playwright/test";
 import { prepareApp } from "./ui-state-fixture.js";

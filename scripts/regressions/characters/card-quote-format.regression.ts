@@ -1,4 +1,4 @@
-// The card editor formats quotes in one list of prose fields for both libraries (#10015 D4d-2b, decision 8): the
+// The card editor formats quotes in one list of prose fields for both libraries (#10015): the
 // character's list, which personas now share, so a persona's dialogue examples and creator notes get the same quotes.
 import assert from "node:assert/strict";
 import type { CharacterData } from "@marinara-engine/shared";
