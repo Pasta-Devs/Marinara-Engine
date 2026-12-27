@@ -4,10 +4,10 @@ import { COMBAT_START_PLACES } from "../features/ruleset-combat/deploy.js";
 import { combatTacticsSchema, combatAiHintsSchema, combatOrdersSchema } from "../features/combat-ai.js";
 import { MARINARA_DAMAGE_TYPES, MARINARA_ARCHETYPES, type MarinaraArchetype } from "../features/marinara-classes.js";
 
-/** How many events a session keeps. A screen prints the tail and asks for nothing older, so the
- *  ledger row stays small however long a fight runs.
- *  ponytail: a fixed window. A fight that needs its whole history on screen wants the events in
- *  their own paged store, which is the upgrade path. Enough for a long fight whole (a ten-round fight kept only its last seven rounds at 200). */
+/** How many events a session keeps. A screen prints the tail and asks for nothing older, so the ledger row stays small
+ *  however long a fight runs. ponytail: a fixed window. A fight that needs its whole history on screen wants the
+ *  events in their own paged store, which is the upgrade path. Enough for a long fight whole (at 200, a ten-round
+ *  fight keeps only its last seven rounds). */
 export const RULESET_COMBAT_EVENT_LIMIT = 600;
 /** How many of the AI's reasons a session keeps beside them, newest first. */
 export const RULESET_COMBAT_REASON_LIMIT = 60;
@@ -114,7 +114,7 @@ export const combatDirectorDirectedCombatantFieldsSchema = z.object({
   requiresSight: z.boolean().optional(),
   combatClass: z.string().max(100).optional(),
   movementMode: z.enum(["walk", "fly", "teleport"]).optional().catch(undefined),
-  // Classic Marinara (combat overhaul): what the fight's setup said of a foe (a bestiary family, a
+  // Classic Marinara: what the fight's setup said of a foe (a bestiary family, a
   // tier), or on a saved unit what its screen shows. Read only by a game with Classic Marinara classes.
   marinara: z
     .object({
@@ -324,8 +324,8 @@ export const combatDirectorStartSchema = z.object({
         // A trigger the Engine has none of ("charge") goes off as an attack does, never refusing the
         // fight.
         trigger: z.enum(["round_interval", "hp_threshold", "on_hit", "on_attack", "passive"]).catch("on_attack"),
-        // 0 for a mechanic no interval drives (an hp_threshold one's `interval: 0` refused the
-        // whole fight), which every reader takes as none.
+        // 0 for a mechanic no interval drives (an hp_threshold one's `interval: 0`), which every
+        // reader takes as none.
         interval: combatDirectorRoundsSchema.optional(),
         hpThreshold: z.number().min(0).max(100).optional(),
         counterplay: z.string().max(3000).optional(),

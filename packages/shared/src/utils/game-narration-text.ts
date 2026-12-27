@@ -73,9 +73,8 @@ const OOC_TAG_HEAD = /\[[^\S\r\n]*ooc[^\S\r\n]*:/gi;
 
 /**
  * Turn the Game Master's `[OOC: ...]` answers into the plain out-of-character note they are, so the
- * tag strippers do not drop them as an unknown tag (OOC answers to the
- * player vanished and left a lone `---`, so the questions looked ignored). The note keeps its words
- * and reads `(OOC: ...)`; an empty one, or one never closed, is left for the strippers as before.
+ * tag strippers do not drop them as an unknown tag. The note keeps its words and reads `(OOC:
+ * ...)`; an empty one, or one never closed, is left for the strippers.
  */
 export function renderOocNotes(text: string): string {
   if (!/\[[^\S\r\n]*ooc[^\S\r\n]*:/i.test(text)) return text;
@@ -329,9 +328,9 @@ export function repairGameSpeakerLine(line: string): string {
   );
   const type = parts.find((part) => SPEAKER_TYPE_RE.test(part));
   if (!type) return line;
-  // A thought with no colon at all (`[Saffron Reyes] [thought] ...`
-  // showed as narration) is the thought all the same. Any other type without one may be prose about
-  // the character (`[Alice] [main] [happy] waves.`), and is left as it is.
+  // A thought with no colon at all (`[Saffron Reyes] [thought] ...`) is the thought all the same.
+  // Any other type without one may be prose about the character (`[Alice] [main] [happy] waves.`),
+  // and is left as it is.
   if (rest === null) {
     if (type.toLowerCase() !== "thought") return line;
     rest = line.slice(at);

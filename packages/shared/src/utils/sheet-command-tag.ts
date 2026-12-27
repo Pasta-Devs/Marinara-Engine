@@ -1,13 +1,9 @@
 // Sheet command tag — `[sheet: op="spend" ...]`
 //
-// The Game Master writes what happened to a character
-// sheet; the Engine owns whether it may happen. So this
-// reader takes the REQUEST and nothing else: a `result`,
-// `reason` or `now` attribute in the input is dropped on
-// the floor, because a model that may write its own
-// outcome can spend a slot it does not have simply by
-// saying it did. The Engine applies the command and
-// rewrites the tag with the outcome it actually got.
+// The Game Master writes what happened to a character sheet; the Engine owns whether it may happen.
+// This reader takes the REQUEST and nothing else: a `result`, `reason` or `now` attribute in the
+// input is dropped, because a model that may write its own outcome can spend a slot it does not
+// have. The Engine applies the command and rewrites the tag with the outcome it actually got.
 
 import { RULESET_SHEET_OP_NAMES, type RulesetSheetOp } from "../features/rulesets/live-state.js";
 import { readGmTagAttributes } from "./skill-check-tag.js";
@@ -113,7 +109,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
   if (name === "spend" || name === "restore" || name === "damage" || name === "temp") {
     const amount = readInteger(values.get("amount"));
     // A `damage` that names a track is a mark on a WOUND track. The kind is what the ruleset calls
-    // the harm; the pool form is untouched, so a ruleset whose health is a pool reads as it always did.
+    // the harm; the pool form is untouched.
     const track = values.get("track")?.trim();
     if (name === "damage" && track) {
       // A mark has to say what it is; a heal may leave the kind out, and then clears the lightest.
@@ -129,8 +125,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     const pool = values.get("pool")?.trim();
     if (amount === null) return parsed;
     // Harm, a heal or a shield that names no pool is health's, which the sheet pass fills in from
-    // the ruleset (an injury written as `op="damage" amount="1"` refused). A spend
-    // has to say what it spends.
+    // the ruleset (`op="damage" amount="1"`). A spend has to say what it spends.
     if (!pool && name === "spend") return parsed;
     return { ...parsed, op: { op: name, pool: pool ?? "", amount } };
   }
@@ -223,8 +218,8 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     // `spell=` is the word that goes with `cast=`; both are read as the general `name=`.
     const entry = (values.get("name") ?? values.get("spell"))?.trim();
     const pool = values.get("pool")?.trim();
-    // A use that names only the pool it pays is that pool's spend (a
-    // slot written as `op="use" pool="spell_slots_2"` was refused, so the spell cost nothing).
+    // A use that names only the pool it pays is that pool's spend (`op="use"
+    // pool="spell_slots_2"`).
     if (!entry) {
       const amount = values.has("amount") ? readInteger(values.get("amount")) : 1;
       return pool && amount !== null ? { ...parsed, op: { op: "spend", pool, amount } } : parsed;
@@ -431,8 +426,7 @@ export function serializeSheetCommandTag(
     attribute("now", outcome.now, SHEET_COMMAND_NOW_MAX_LENGTH);
   } else {
     attribute("result", "refused");
-    // Whole, as a result's is: what a refusal says it may do instead comes after its list (Vex's
-    // "use \"Find Familiar (Pact of the Chain)\" for that", cut off at 120).
+    // Whole, as a result's is: what a refusal says it may do instead comes after its list.
     attribute("reason", outcome.reason, SHEET_COMMAND_NOW_MAX_LENGTH);
   }
   return `[sheet: ${parts.join(" ")}]`;

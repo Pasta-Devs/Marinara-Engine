@@ -463,7 +463,7 @@ export function resolveProviderReasoningEffort(args: {
     if (/claude-haiku-5[.-]5(?:$|-)/u.test(model)) return nearest(["low", "medium", "high", "xhigh", "max"], "medium");
     const noOff = isClaudeStrictRequestModel(model) && !(providerLower === "anthropic" && isClaudeSonnet55Model(model));
     if (noOff) return nearest(["low", "medium", "high", "xhigh", "max"], "low");
-    // Off sends the lightest effort, as before: they cannot turn thinking off.
+    // Off sends the lightest effort: they cannot turn thinking off.
     if (/claude-(?:fable|mythos)-5/u.test(model)) return nearest(["low", "medium", "high", "xhigh", "max"], "low");
   }
   // https://docs.x.ai/docs/guides/reasoning

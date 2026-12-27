@@ -1,12 +1,7 @@
 // Skill-check tag reader — the one [skill_check:] parse
 //
-// The client parsed GM check tags and the server did
-// not: it read `skill` and `dc` with its own regex and
-// threw everything else away, so a tag carrying the
-// player's own d20 or an advantage mode was re-rolled
-// from scratch the moment the server resolved it.
-// Both sides read through this module now, so what the
-// GM wrote survives whichever side does the rolling.
+// The client and the server both read GM check tags through this module, so what the GM wrote (a
+// player's own d20, an advantage mode) survives whichever side does the rolling.
 
 import { z } from "zod";
 import type { GameDicePoolSlotName, SkillCheckResult } from "../types/game.js";
@@ -151,11 +146,10 @@ export interface SkillCheckTag {
   /**
    * `pool="d20:1"` as the GM wrote it, parsed into a size and zero-based slots.
    *
-   * A CHECKSUM, never an instruction. The engine spends the next unconsumed value of that
-   * size in reading order whatever this says, and a disagreement is recorded as a
-   * mismatch. Present on every reader, meaningful only where a pool session is supplied:
-   * a historical tag read back carries it and changes nothing, which is what keeps an
-   * already-saved transcript reading exactly as it always did.
+   * A CHECKSUM, never an instruction. The engine spends the next unconsumed value of that size in
+   * reading order whatever this says, and a disagreement is recorded as a mismatch. Present on
+   * every reader, meaningful only where a pool session is supplied: a historical tag read back
+   * carries it and changes nothing.
    */
   poolSlots?: GameDicePoolSlotName;
 }
@@ -175,38 +169,19 @@ export function createSkillCheckTagRegex(): RegExp {
 /**
  * Whether the engine may roll this tag itself.
  *
- * The engine implements exactly one system: one d20 — two under advantage or
- * disadvantage, which it labels itself — plus the sheet's flat modifier against
- * a DC. A tag that declares anything else names rules the engine does not have,
- * so the only honest answer is to leave the GM's tag standing.
+ * The engine implements exactly one system: one d20 (two under advantage or disadvantage) plus the
+ * sheet's flat modifier against a DC. A tag that declares anything else is left standing, because
+ * rolling it would rewrite the GM's check in text that is saved and read back as fact.
  *
- * This must be asked **in addition to** `resolvedResult`, never instead of it.
- * An absent `resolvedResult` says only that the numbers are not vouched for, and
- * a pool tag that omits `modifier=`, or lists five dice where it declared six,
- * comes back looking exactly like a sparse d20 request. Answering that with a
- * d20 does not fix the tag — it deletes a V20 check and writes a D&D one in its
- * place, in the text that is about to be saved and read back as fact.
+ * Ask this **in addition to** `resolvedResult`, never instead of it. An absent `resolvedResult`
+ * says only that the numbers are not vouched for, and a pool tag that omits `modifier=`, or lists
+ * five dice where it declared six, then looks exactly like a sparse d20 request.
  *
- * Refusing a `dice=` label this reader cannot restate exactly (`"1d20+3"`, `""`,
- * `"pool"`) is the same judgement. `"1d20+3"` is the sharp one: it *is* a d20,
- * but the engine's modifier comes from the sheet, so rolling it would drop the
- * GM's flat bonus and relabel the tag `dice="1d20"` as if it had never asked.
- *
- * The die *count* is held to the same standard as the notation, so the declared
- * label and the mode have to agree with each other: one die normally, two under
- * advantage or disadvantage. `dice="2d20"` with no mode asks for a system where
- * two dice are thrown for a straight check, which the engine does not have —
- * answering it with one die and relabelling it `dice="1d20"` is the same silent
- * rewrite as answering a pool with a d20.
- *
- * A tag declaring BOTH modes is refused for that same reason, and it is the
- * sharpest case of it. The roller cancels the pair and throws a single normal
- * die, while this function used to read the pair as "two dice wanted" and pass
- * `dice="2d20" mode="advantage" disadvantage` as rollable — so the GM's declared
- * two dice came back as one, relabelled `dice="1d20" mode="normal"`, in the text
- * about to be saved. The guide already promises a check is never rolled with
- * both at once; refusing the tag keeps that promise as a refusal instead of
- * keeping it as a rewrite.
+ * Refused for the same reason:
+ * - a `dice=` label this reader cannot restate exactly (`"1d20+3"`, `""`, `"pool"`): the engine's
+ *   modifier comes from the sheet, so `"1d20+3"` would lose the GM's flat bonus;
+ * - a die count that does not match the mode, such as `dice="2d20"` with no mode;
+ * - BOTH modes at once: the roller cancels the pair and throws one die where the tag declared two.
  */
 export function isEngineRollableSkillCheckTag(
   tag: Pick<SkillCheckTag, "declaredResolution" | "declaredDice" | "advantage" | "disadvantage">,
@@ -239,11 +214,11 @@ const WORD_CHARACTER = /\w/;
 const SPACE_CHARACTER = /\s/;
 
 /**
- * The quote that closes a value opened at `at`. A quote inside a word (`'O'Brien'`) is not the close,
- * and nor is one that stands where an inner quote would open, after a space and right before a word:
- * it and its partner are skipped, so a value holding a quoted nickname is read whole (`who="Marigold "Mars" Thimblewick"` read as `Marigold `, so her checks rolled
- * flat and her Hit Dice were refused). Where no candidate closes it, the first quote does, as before.
- * Only a few quotes are passed over, so a body made of quotes costs no scan to its end per attribute.
+ * The quote that closes a value opened at `at`. A quote inside a word (`'O'Brien'`) is not the close, and nor is one
+ * that stands where an inner quote would open, after a space and right before a word: it and its partner are skipped,
+ * so a value holding a quoted nickname is read whole (`who="Marigold "Mars" Thimblewick"`). Where no candidate closes
+ * it, the first quote does. Only a few quotes are passed over, so a body made of quotes costs no scan to its
+ * end per attribute.
  */
 const MAX_PASSED_QUOTES = 6;
 /** Whether a `key=` starts at `at`. Bounded by the key's own run. */
@@ -307,23 +282,12 @@ function readSkillCheckTagValue(body: string, at: number): { rawValue: string; e
 /**
  * Scan a tag body for `key = value` pairs, left to right, in one pass.
  *
- * This is the grammar the alternation above describes, walked by hand rather
- * than by a regex, and it is walked by hand for one reason: `(\w+)\s*=` can
- * restart inside a word. A body of repeated `0`s carries no `=` at all, and the
- * regex engine still tried the key at every one of those offsets, scanning to
- * the end of the run each time — the polynomial backtracking CodeQL flagged on
- * this line. Measured: 32,000 zeros took two seconds, and `0…0=0…0=` took nearly
- * five. The scan below visits each character a bounded number of times, so the
- * same bodies cost about a millisecond.
+ * The grammar the alternation above describes, walked by hand because `(\w+)\s*=` can restart
+ * inside a word: on a long run with no `=` the regex backtracks polynomially (32,000 zeros took two
+ * seconds; this scan takes about a millisecond).
  *
- * It is the *same* grammar, not a tightened one, and the reason is worth stating
- * because "skip to the next run" looks like it should lose matches. A key can
- * only ever be a WHOLE run of word characters: the `=` a match needs must sit
- * after the run's last character, since inside the run the next character is a
- * word character and `\s*=` cannot match one. So every offset inside a run
- * reaches the same `=` and the same value, and therefore succeeds or fails
- * together with the run's start — the extra attempts the regex made were all
- * duplicates of one it had already made.
+ * A key is always a WHOLE run of word characters, since inside the run the next character is a word
+ * character and `\s*=` cannot match one. Skipping to the next run therefore loses no matches.
  */
 export function readGmTagAttributes(body: string): SkillCheckTagAttribute[] {
   const attributes: SkillCheckTagAttribute[] = [];
@@ -413,27 +377,15 @@ function readSymbolRecord(values: Map<string, string>) {
  * the system the tag names.
  */
 export function parseSkillCheckTagBody(body: string): SkillCheckTag | null {
-  // `key = "value"` with any amount of space — a newline included — around the
-  // `=`, because the spacing decides nothing about what the GM meant and it must
-  // not decide which attributes the tag is read as carrying. A tag whose `dice=`
-  // and `resolution=` both happened to be spaced read as skill and DC alone —
-  // indistinguishable from a sparse d20 request — so the pool it had declared was
-  // answered with an engine d20. The server's other check reader
-  // (`segment-edits.ts`) always scanned this loosely, so the strict form was also
-  // the two of them disagreeing about the same tag.
+  // `key = "value"` with any amount of space, a newline included, around the `=`. Spacing must not
+  // decide which attributes a tag carries: with a spaced `dice =` unread, a declared pool looks
+  // like a sparse d20 request and the engine answers it with a d20. The server's other check reader
+  // (`segment-edits.ts`) scans as loosely.
   //
-  // The unquoted alternative may not start on something that is itself a `key=`,
-  // or reaching across the space turns an attribute written with no value into a
-  // swallow: `mode= dice="6d10"` read as `mode='dice="6d10'`, leaving no `dice=`
-  // for the guard to see and the declared pool answered with an engine d20 —
-  // the same rewrite the guard exists to refuse, arrived at from the other end.
-  // A bare `key=` therefore declares nothing and consumes nothing, and the
-  // attribute after it is read as written.
-  //
-  // Requiring the unquoted value to *touch* the `=` would close that too, and
-  // re-open the hole above it: `dice = 6d10` would stop being read at all, which
-  // is a declared pool going unseen — exactly the sparse-looking pool tag this
-  // reader must never hand to a d20. Whitespace still decides nothing.
+  // The unquoted alternative may not start on something that is itself a `key=`, or an attribute
+  // written with no value swallows the next one: `mode= dice="6d10"` would read as
+  // `mode='dice="6d10'` and hide the pool. A bare `key=` declares nothing and consumes nothing.
+  // Requiring the unquoted value to *touch* the `=` instead would leave `dice = 6d10` unread again.
   const attributes = readGmTagAttributes(body);
   if (attributes.length === 0) return null;
 
@@ -457,14 +409,16 @@ export function parseSkillCheckTagBody(body: string): SkillCheckTag | null {
   const tag: SkillCheckTag = { skill, ...(Number.isNaN(dc) ? {} : { dc }), ...(difficulty ? { difficulty } : {}) };
   const modeValue = values.get("mode")?.trim().toLowerCase();
 
-  // Advantage is a declaration, so it is read where declarations live: `mode=`,
-  // or a bare `advantage` / `disadvantage` flag standing on its own in the body.
-  // Never as a substring of the whole body — that read the word out of the skill
-  // *name*, so `skill="Press the advantage" dice="1d20"` became a two-die request
-  // over a one-die label, which the count rule then refuses, and the check was
-  // left unresolved for good with nothing in the transcript to say why.
-  // Everything inside a `key=value` pair is the value's business; only what is
-  // left over can carry a flag.
+  // Advantage is a declaration, so it is read where declarations live: `mode=`, or a bare
+  // `advantage` / `disadvantage` flag standing on its own in the body.
+  //
+  // Never as a substring of the whole body: that would read the word out of the skill *name*, so
+  // `skill="Press the advantage" dice="1d20"` would become a two-die request over a one-die label,
+  // which the count rule refuses, and the check would stay unresolved with nothing in the
+  // transcript to say why.
+  //
+  // Everything inside a `key=value` pair is the value's business; only what is left over can carry
+  // a flag.
   let outsideAttributes = "";
   let attributeEnd = 0;
   for (const attribute of attributes) {

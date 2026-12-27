@@ -253,7 +253,7 @@ const INDOOR_MAP_KINDS = new Set(["building", "floor", "room"]);
 
 /**
  * Whether the scene is under a roof, from the World Maps current place kind and/or the World State
- * location text. "" when it can't tell (the weather then draws as it always has).
+ * location text. "" when it can't tell.
  *
  * Location text usually runs most specific first ("Tideglass Inn, Brinewatch"), so the first part
  * that says anything decides.

@@ -48,7 +48,8 @@ export function payGameInventoryCoins(
   holder: string | undefined,
   family: readonly GameInventoryCoin[],
   owed: number,
-  /** The coins change comes back in where they make it: those prices are written in (an inn's change came back in electrum, a coin no 5e price uses). */
+  /** The coins change comes back in where they make it: those prices are written in (not electrum, a coin no 5e price
+   *  uses). */
   changeIn?: readonly string[],
   newId?: () => string,
 ): ({ ok: true; stacks: GameInventoryStack[] } & GameInventoryPayment) | { ok: false; reason: "cannot-afford" } {
@@ -124,9 +125,9 @@ export function payGameInventoryCoins(
 }
 
 /**
- * Pay `owed` out of several bags in turn ("the party's coin" took it all
- * from one purse, or refused): out of the first alone where it can, else each bag's coins of `family`
- * in turn, the first first, until it is paid. Refused when all of them together are worth less.
+ * Pay `owed` out of several bags in turn: out of the first alone where it can, else each bag's coins
+ * of `family` in turn, the first first, until it is paid. Refused when all of them together are worth
+ * less.
  */
 export function payGameInventoryCoinsTogether(
   stacks: readonly GameInventoryStack[],

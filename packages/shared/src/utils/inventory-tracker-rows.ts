@@ -1,13 +1,11 @@
 // Inventory Tracker row normalization
-// Shared by every path that writes the three Inventory Tracker arrays: the agent
-// apply path on the server, the chat game-state route, the tracker panel and HUD
-// edits, and the Agent Suite JSON editor. Keeping one implementation is the point
-// — the agent path had these rules and the hand-edit paths did not, so a value the
-// agent could never produce could still be typed in by hand.
 //
-// This module is deliberately standalone. It must not import tracker-field-locks
-// or anything else from the package; exclusivity between the groups is a separate
-// concern applied after normalization.
+// Shared by every path that writes the three Inventory Tracker arrays (the agent apply path on the
+// server, the chat game-state route, the tracker panel and HUD edits, and the Agent Suite JSON
+// editor), so a hand edit cannot store a value the agent path would refuse.
+//
+// Standalone on purpose: it must not import tracker-field-locks or anything else from the package.
+// Exclusivity between the groups is applied after normalization.
 import type { InventoryTrackerRow } from "../types/game-state.js";
 import { isJsonRecord } from "./json-record.js";
 
@@ -82,12 +80,11 @@ export function inventoryTrackerComparableName(value: unknown): string {
 }
 
 /**
- * The exclusivity rule, in one place: an item that is equipped or counted as money is
- * not also sitting in the backpack.
+ * The exclusivity rule, in one place: an item that is equipped or counted as money is not also
+ * sitting in the backpack.
  *
- * Note this is a one-way filter, not three-way exclusivity — currencies and equipped
- * may still name the same thing. That is pre-existing behaviour, kept deliberately so
- * this change does not quietly start deleting equipped rows.
+ * A one-way filter, not three-way exclusivity: currencies and equipped may still name the same
+ * thing, because removing either would delete an equipped row or a currency nobody asked to lose.
  */
 export function excludeInventoryTrackerCarriedDuplicates(
   carried: readonly InventoryTrackerRow[],
@@ -105,17 +102,15 @@ function existingRows(value: unknown): InventoryTrackerRow[] {
 }
 
 /**
- * Repair the three Inventory Tracker arrays on an arbitrary `playerStats` payload,
- * leaving every other field untouched.
+ * Repair the three Inventory Tracker arrays on an arbitrary `playerStats` payload, leaving every
+ * other field untouched.
  *
- * Presence is decided by whether the key is there, not by whether its value happens to
- * be an array — a key sent as `{}` or `"nope"` is a malformed write to repair, while a
- * key that was never sent must stay absent. Conflating the two both crashed on the
- * malformed value and risked turning "the caller did not mention currencies" into "the
- * caller cleared currencies", the failure mode #5117 fixed on the agent path.
+ * Presence is decided by whether the key is there, not by whether its value is an array: a key sent
+ * as `{}` or `"nope"` is a malformed write to repair, while a key that was never sent must stay
+ * absent. Otherwise "the caller did not mention currencies" turns into "the caller cleared
+ * currencies" (#5117).
  *
- * Returns `unknown` deliberately: names, quantities and array identity all change, so
- * promising to hand back the caller's exact input type would be a lie.
+ * Returns `unknown` because names, quantities and array identity all change.
  */
 export function normalizeInventoryTrackerPlayerStats(playerStats: unknown): unknown {
   if (!isJsonRecord(playerStats)) return playerStats;
