@@ -1,10 +1,8 @@
 // Model list and connection test URLs: Google's paged models URL, the catalog URL a connection test fetches, and
 // normalizing a Google base URL, plus the ComfyUI model names read from its loader info.
 import assert from "node:assert/strict";
-import {
-  buildConnectionTestCatalogUrl,
-  buildGoogleModelsPageUrl,
-} from "../../../packages/server/src/routes/connections.routes.js";
+import { buildConnectionTestCatalogUrl } from "../../../packages/server/src/services/connections/provider-requests.js";
+import { buildGoogleModelsPageUrl } from "../../../packages/server/src/services/connections/model-discovery.js";
 import { normalizeGoogleGenerativeLanguageBaseUrl } from "../../../packages/server/src/services/llm/providers/google.provider.js";
 
 const googleModelsPageUrl = buildGoogleModelsPageUrl(
@@ -68,7 +66,8 @@ assert.equal(
 // Issue #3993 — ComfyUI model fetch must list the DiffusionModels (UNETLoader)
 // folder and keep missing loader metadata distinguishable from an empty list.
 {
-  const { parseComfyLoaderModelNames } = await import("../../../packages/server/src/routes/connections.routes.js");
+  const { parseComfyLoaderModelNames } =
+    await import("../../../packages/server/src/services/connections/model-discovery.js");
   const checkpointInfo = {
     CheckpointLoaderSimple: { input: { required: { ckpt_name: [["sd15.safetensors", "shared.safetensors"]] } } },
   };

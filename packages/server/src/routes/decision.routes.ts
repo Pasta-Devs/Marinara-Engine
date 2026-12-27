@@ -77,7 +77,6 @@ import { utilitySidecarService } from "../platform/local-models/utility-sidecar.
 
 import { decisionConnectionUnavailable, readSelectedDecisionModel } from "../services/decision/decision-status.js";
 import { notFound } from "../utils/not-found.js";
-export { decisionConnectionUnavailable } from "../services/decision/decision-status.js";
 
 const slotSchema = z.enum(DECISION_LOCAL_SLOTS);
 const selectSchema = z.object({ id: z.string().trim().max(128).nullable() });

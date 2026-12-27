@@ -23,11 +23,9 @@ if (process.argv.includes(CHILD_FLAG)) {
   const t1 = performance.now();
   const db = await store.createFileNativeDB();
   const t2 = performance.now();
-  const ownerPath = join(
-    process.env.FILE_STORAGE_DIR!,
-    store.STORAGE_WRITER_LEASE_FILENAME,
-    store.STORAGE_WRITER_OWNER_FILENAME,
-  );
+  const { STORAGE_WRITER_LEASE_FILENAME, STORAGE_WRITER_OWNER_FILENAME } =
+    await import("../../../packages/server/src/platform/writer-lease.js");
+  const ownerPath = join(process.env.FILE_STORAGE_DIR!, STORAGE_WRITER_LEASE_FILENAME, STORAGE_WRITER_OWNER_FILENAME);
   const owner = JSON.parse(readFileSync(ownerPath, "utf8")) as { bootId?: string };
   await db._fileStore.close();
   process.stdout.write(

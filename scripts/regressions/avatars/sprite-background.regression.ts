@@ -15,8 +15,8 @@ import {
   resolveSpriteSheetCanvas,
   resolveSpriteTransparencyTags,
   spriteBackgroundNegatives,
-  spritesRoutes,
-} from "../../../packages/server/src/routes/sprites.routes.js";
+} from "../../../packages/server/src/services/sprites/sprite-prompts.js";
+import { spritesRoutes } from "../../../packages/server/src/routes/sprites.routes.js";
 import type { ImageGenerationDefaultsProfile } from "../../../packages/shared/src/types/image-generation-defaults.js";
 
 // Resolve the optional native dependency from the server package where it is
@@ -572,7 +572,7 @@ console.info("Sprite background regression passed.");
 // byte-identical output when the field is absent, and degrade unknown ids the
 // same way the gallery path does (findImageStyleProfile falls back gracefully).
 {
-  const { compileSpritePrompt } = await import("../../../packages/server/src/routes/sprites.routes.js");
+  const { compileSpritePrompt } = await import("../../../packages/server/src/services/sprites/sprite-prompts.js");
   const { normalizeImageStyleProfileSettings, findImageStyleProfile } =
     await import("../../../packages/shared/src/constants/image-style-profiles.js");
   const settings = normalizeImageStyleProfileSettings(null);
@@ -642,7 +642,8 @@ console.info("Sprite background regression passed.");
 // Faces made for a 2D avatar must start with open eyes and a closed mouth, or its blink and talk pictures
 // change nothing; the rule is added after compiling, so the tag compiler can't drop it.
 {
-  const { withTalkingHeadFaceContract } = await import("../../../packages/server/src/routes/sprites.routes.js");
+  const { withTalkingHeadFaceContract } =
+    await import("../../../packages/server/src/services/sprites/sprite-prompts.js");
   const compiled = { prompt: "happy, portrait", negativePrompt: "blurry" };
   assert.deepEqual(
     withTalkingHeadFaceContract(compiled, { talkingHeadFaces: false }),
@@ -665,7 +666,7 @@ console.info("Sprite background regression passed.");
 // faces it asks for.
 {
   const { TALKING_HEAD_FACE_LOOKS, withTalkingHeadFaceContract } =
-    await import("../../../packages/server/src/routes/sprites.routes.js");
+    await import("../../../packages/server/src/services/sprites/sprite-prompts.js");
   const { AVATAR_EMOTIONS, AVATAR_EXTRA_FEELINGS } = await import("../../../packages/shared/src/types/avatars.js");
   const faces = [...AVATAR_EMOTIONS, ...AVATAR_EXTRA_FEELINGS];
   assert.equal(faces.length, 29);
@@ -758,7 +759,7 @@ console.info("Sprite background regression passed.");
 
   // A solid picture at another size is still reported, and its padding keeps one flat background for a later
   // cleanup: the check runs on what the Model drew, before the picture is fitted.
-  const { fitSpriteToSize } = await import("../../../packages/server/src/routes/sprites.routes.js");
+  const { fitSpriteToSize } = await import("../../../packages/server/src/services/sprites/sprite-generation.js");
   const fitted = await fitSpriteToSize(reported.buffer, size, size + 16);
   const fittedPixels = await decodeRaw(fitted);
   assert.equal(fittedPixels.info.height, size + 16);

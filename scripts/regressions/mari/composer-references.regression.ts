@@ -26,8 +26,7 @@ try {
     await import("../../../packages/server/src/services/professor-mari/workspace-message-store.js");
   const { handbookTurnFromResults } =
     await import("../../../packages/server/src/services/professor-mari/sticky-handbooks.js");
-  const { professorMariPromptSchema } =
-    await import("../../../packages/server/src/routes/professor-mari-workspace.routes.js");
+  const { professorMariPromptSchema } = await import("../../../packages/shared/src/index.js");
   const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
   const { createAppSettingsStorage } =

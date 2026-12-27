@@ -5,11 +5,13 @@ import {
   getMessageHiddenFromAICharacterIds,
   groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
-  isMessageHiddenFromAIForCharacter,
   stripSpeakerTagsExceptLastAssistant,
   type SimpleMessage,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
-import { createPromptHistoryReader } from "../../../packages/server/src/services/generation/message-history.js";
+import {
+  createPromptHistoryReader,
+  isMessageHiddenFromAIForCharacter,
+} from "../../../packages/server/src/services/generation/message-history.js";
 import { filterPromptMessagesForCharacterAudience } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import {
   mergeAdjacentMessages,

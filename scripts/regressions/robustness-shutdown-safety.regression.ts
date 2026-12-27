@@ -305,7 +305,7 @@ assert.match(
 try {
   const { buildApp } = await import("../../packages/server/src/app.js");
   const { getDB, getFileStoreStats } = await import("../../packages/server/src/db/connection.js");
-  const { STORAGE_WRITER_LEASE_FILENAME } = await import("../../packages/server/src/db/file-backed-store.js");
+  const { STORAGE_WRITER_LEASE_FILENAME } = await import("../../packages/server/src/platform/writer-lease.js");
   const { appSettings } = await import("../../packages/server/src/db/schema/index.js");
   const { capabilityModuleRuntime } =
     await import("../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");

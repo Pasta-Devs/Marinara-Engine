@@ -84,10 +84,10 @@ import {
   appendGenerationTailMessages,
   buildUserMessageRegenerationPromptFromSource,
   endPromptOnAssistantPrefill,
-  hasProviderMessagePayload,
   parseStoredGenerationParameters,
   type SimpleMessage,
 } from "../../packages/server/src/routes/generate/generate-route-utils.js";
+import { hasProviderMessagePayload } from "../../packages/server/src/services/generation/prompt-message-assembly.js";
 import {
   generateImage,
   imageAdmissionKey,

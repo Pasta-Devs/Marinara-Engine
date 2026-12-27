@@ -11,7 +11,7 @@ import {
   searchCanonicalDocumentation,
 } from "../../../packages/server/src/services/professor-mari/documentation-tools.js";
 import { parseAssistantWorkspaceAction } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
-import { professorMariPromptSchema } from "../../../packages/server/src/routes/professor-mari-workspace.routes.js";
+import { professorMariPromptSchema } from "../../../packages/shared/src/index.js";
 
 const workspaceRoot = await mkdtemp(join(tmpdir(), "marinara-doc-tools-"));
 

@@ -11,7 +11,10 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import type { HostHttpRequest, HostHttpResponse } from "../../../packages/server/src/platform-web/host-http.js";
-import { isAllowedResponseContentType, validateOutboundUrl } from "../../../packages/server/src/utils/security.js";
+import {
+  isAllowedResponseContentType,
+  validateOutboundUrl,
+} from "../../../packages/server/src/platform/http-client.js";
 import * as node from "../../../packages/server/src/utils/security.js";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
