@@ -36,7 +36,6 @@ import {
   gameRouteCombatTacticalActionBodySchema,
   gameRouteTimeAdvanceBodySchema,
   gameRouteWeatherUpdateBodySchema,
-  gameRouteEncounterRollBodySchema,
   gameRouteReputationUpdateBodySchema,
   gameRouteJournalEntryBodySchema,
   gameRouteTownInteriorQuerySchema,
@@ -56,7 +55,6 @@ import {
   gameRouteExperienceStateBodySchema,
   gameRouteExperienceGenerationSchema,
   gameRouteWidgetsBodySchema,
-  gameRoutePartyTurnSchema,
   gameRouteSpotifyCandidatesSchema,
   gameRouteSpotifyPlaySchema,
   gameRouteSceneWrapSchema,
@@ -116,7 +114,6 @@ import { createWorldWriting } from "../services/game/world-writing.service.js";
 import { createGameMaps, createGamePlaces } from "../services/game/game-map.service.js";
 import { EXPERIENCE_STATE_KEEP_ANCHORS, createExperienceState } from "../services/game/experience-state.service.js";
 import { createExperienceGeneration } from "../services/game/experience-generation.service.js";
-import { createPartyTurn } from "../services/game/party-turn.service.js";
 import { createSceneWrap } from "../services/game/scene-wrap.service.js";
 import { createGameStoryboards } from "../services/game/game-storyboards.service.js";
 import { createGameAssets } from "../services/game/game-assets.service.js";
@@ -246,7 +243,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     "/character-sheet/regenerate",
     "/party/recruit",
     "/:chatId/experience-generation",
-    "/party-turn",
     "/scene-wrap",
     "/storyboard/generate",
     "/generate-scene-video",
@@ -451,7 +447,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { result };
   });
 
-  const { rollSkillCheck, applyMorale, transitionGameState, advanceGameTime, rollGameEncounter, updateReputation } =
+  const { rollSkillCheck, applyMorale, transitionGameState, advanceGameTime, updateReputation } =
     createGameStateActions(app.db);
 
   // ponytail: dc stays capped at 40 here even when a ruleset's ladder reaches further. Generation
@@ -597,8 +593,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   app.post("/time/advance", async (req) => advanceGameTime(gameRouteTimeAdvanceBodySchema.parse(req.body)));
 
   app.post("/weather/update", async (req) => updateWeather(gameRouteWeatherUpdateBodySchema.parse(req.body)));
-
-  app.post("/encounter/roll", async (req) => rollGameEncounter(gameRouteEncounterRollBodySchema.parse(req.body)));
 
   app.post("/reputation/update", async (req) => updateReputation(gameRouteReputationUpdateBodySchema.parse(req.body)));
 
@@ -972,14 +966,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
     return sendGameServiceResult(reply, await editGameData(req.params.chatId, edits));
   });
-
-  const { runPartyTurn } = createPartyTurn(app.db);
-
-  app.post("/party-turn", async (req, reply) =>
-    runPartyTurn(gameRoutePartyTurnSchema.parse(req.body), (timeoutMs, label) =>
-      createResponseAbortSignal(reply, timeoutMs, label),
-    ),
-  );
 
   const { findSceneMusic, playSceneMusic } = createGameSceneMusic(app.db);
 
