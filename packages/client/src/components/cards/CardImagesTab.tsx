@@ -92,7 +92,7 @@ export function CardImagesTab({
   );
 }
 
-/** The selfie instructions field (was "Image generation instructions" on the Convo tab; stored key unchanged). */
+/** Stored as `conversationImageInstructions`, whatever its label says. */
 export function SelfieInstructionsField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { t } = useTranslation();
   return (

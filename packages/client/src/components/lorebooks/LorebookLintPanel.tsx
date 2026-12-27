@@ -126,7 +126,7 @@ export function LorebookLintPanel({ entries, onJumpToEntry }: Props) {
                 step={50}
                 value={maxTokensDraft}
                 onChange={(event) => {
-                  // Keep what is typed (clamping each keystroke made "2000" impossible to type);
+                  // Keep what is typed (clamping each keystroke makes "2000" impossible to type);
                   // the check uses the last valid value of at least 50.
                   setMaxTokensDraft(event.target.value);
                   const parsed = parseInt(event.target.value, 10);

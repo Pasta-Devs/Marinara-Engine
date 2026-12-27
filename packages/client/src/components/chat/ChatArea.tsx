@@ -789,7 +789,6 @@ const LocalChatArea = memo(function LocalChatArea({
       lastTtsState = state;
     });
   }, [localizeUi]);
-  // Delete dialog & multi-select state
   const [deleteDialogMessageId, setDeleteDialogMessageId] = useState<string | null>(null);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [selectedMessageIds, setSelectedMessageIdsState] = useState<Set<string>>(new Set());
@@ -1060,7 +1059,7 @@ const LocalChatArea = memo(function LocalChatArea({
     includeBuiltIn: true,
   });
   // Only the selected identity card is needed here, so fetch that one row
-  // instead of the whole character library. [PR #5583]
+  // instead of the whole character library. (#5583)
   const identityCharacterId = isGameChat ? null : (chat?.personaCharacterId ?? null);
   const identityCharacterQueries = useQueries({
     queries: (identityCharacterId ? [identityCharacterId] : []).map((id) => ({
@@ -4200,15 +4199,11 @@ const LocalChatArea = memo(function LocalChatArea({
         useChatStore.getState().clearGotoRequest();
         return;
       }
-      // The target message is in the loaded page, but the transcript only
-      // mounts a render window of it; the surface's own effect still needs a
-      // commit to widen that window to include the target — especially right
-      // after switching chats, where the node can take longer than a handful
-      // of frames to mount (measured ~860ms on a busy tab). A fixed 20-frame
-      // budget (~330ms) gave up before that and landed on the newest message
-      // instead of the hit even though it looked right in a quieter
-      // test run; retry on a wall-clock budget instead; this feeds both this
-      // door and the Search All Chats modal, which share `gotoRequest`.
+      // The target message is in the loaded page, but the transcript only mounts a render window of
+      // it, and the surface's own effect still needs a commit to widen that window to the target.
+      // Right after switching chats the node can take most of a second to mount, so retry on a
+      // wall-clock budget rather than a number of frames. Both this door and the Search All Chats
+      // modal use it: they share `gotoRequest`.
       let cancelled = false;
       let rafId = 0;
       const deadline = Date.now() + 3000;
@@ -4268,7 +4263,6 @@ const LocalChatArea = memo(function LocalChatArea({
     return <ChatOpeningState error={chatError} onRetry={refetchChatDetail} onBack={() => setActiveChatId(null)} />;
   }
 
-  // Empty state (no active chat)
   if (!activeChatId) {
     return (
       <>

@@ -111,8 +111,7 @@ export function DecisionModelModal() {
   // The runtime alone is several gigabytes, so an install that stopped before any
   // model landed still needs a way to be removed.
   const hasInstall = !!installedId || !!data?.settings.customModel || data?.runtimeInstalled === true;
-  // A model, not just its runtime: the runtime lands first, minutes before the model,
-  // and a page that counted it read "Ready" with no model at all.
+  // A model, not just its runtime: the runtime lands first, minutes before the model.
   const hasModel = !!installedId || !!data?.settings.customModel;
   // The installed model, from the catalog or pasted. An update can pin a different runtime (a new uv or Open-Jev
   // revision) than the one on disk, or its weights can go missing; either leaves it unable to start. Installing it

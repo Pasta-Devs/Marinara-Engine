@@ -1,27 +1,11 @@
 // Game: Animated / Expressive Text
 //
-// Detects emotional or tonal markers in text and
-// wraps matching spans with CSS animation classes.
-//
-// Supported effects:
-//   shake     — anger, rage, frustration, impacts
-//   shout     — ALL CAPS words, yelling, commands
-//   whisper   — (parenthetical asides), murmurs
-//   glow      — magic, spells, divine, holy
-//   pulse     — heartbeat, fear, tension
-//   wave      — singing, chanting, enchantment
-//   flicker   — fire, flames, unstable energy
-//   drip      — poison, venom, corrosion
-//   bounce    — joy, excitement, laughter
-//   tremble   — cold, nervous, shivering
-//   glitch    — corruption, void, glitch, error
-//   expand    — explosions, dramatic reveals
+// Wraps matching spans of text with CSS animation classes. The effects are in EFFECT_RULES below.
 //
 // Detection modes:
 // 1. Explicit GM tags: {shake:text} or {glow:magical words}
 // 2. ALL CAPS → shout, (parenthetical) → whisper
-// 3. Context-based: detects emotional keywords and
-//    wraps matching words with the appropriate effect.
+// 3. Context-based: emotional keywords get the matching effect.
 import { useMemo } from "react";
 import DOMPurify from "dompurify";
 import { useUIStore } from "../../stores/ui.store";
@@ -183,7 +167,6 @@ function wrapOutsideTags(html: string, pattern: RegExp, className: string): stri
 
   return parts
     .map((part) => {
-      // If it's an HTML tag, skip
       if (part.startsWith("<")) return part;
       // If it's already inside an animated span, skip
       if (part.includes("anim-text-")) return part;
@@ -210,14 +193,11 @@ function wrapCharactersForWave(html: string): string {
   });
 }
 
-// Component
-
 interface AnimatedTextProps {
   /** Raw HTML content (already sanitized/formatted). */
   html: string;
   /** Additional CSS class names. */
   className?: string;
-  /** Inline styles. */
   style?: React.CSSProperties;
 }
 

@@ -103,11 +103,11 @@ export function PanelVirtualList({
     getItemKey: rowKey,
     estimateSize: () => estimateSize,
     // The default rounds to whole pixels, which drifts rows that have fractional heights. The layout height, not the
-    // drawn one: a floating panel window morphs and grows in with a transform (#10047), and a row measured mid-way was
-    // cached at that scale (rows overlapped, since a transform never fires the resize observer). The observer's border
-    // box ignores transforms; on the first measure, a drawn height off the layout one means a transform is on.
-    // A hidden list (an editor section that is not open) measures 0: keep the last known height instead, or
-    // showing it again would "correct" the scroll by every row's height.
+    // drawn one: a floating panel window morphs and grows in with a transform (#10047), and a row measured mid-way
+    // would be cached at that scale (a transform never fires the resize observer). The observer's border box ignores
+    // transforms; on the first measure, a drawn height off the layout one means a transform is on. A hidden list (an
+    // editor section that is not open) measures 0: keep the last known height instead, or showing it again would
+    // "correct" the scroll by every row's height.
     measureElement: (el, entry, instance) => {
       if (!isRendered(el)) {
         const index = instance.indexFromElement(el);

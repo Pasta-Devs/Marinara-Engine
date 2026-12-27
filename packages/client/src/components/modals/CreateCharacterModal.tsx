@@ -88,7 +88,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
 
       const charId = (result as { id: string })?.id;
 
-      // Upload avatar if one was selected
       if (charId && avatarDataUrl) {
         try {
           await uploadAvatar.mutateAsync({ id: charId, avatar: avatarDataUrl });
@@ -134,7 +133,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
       }
     >
       <div className="flex flex-col items-center gap-4">
-        {/* Avatar picker */}
         <button
           type="button"
           onClick={() => pickFiles({ accept: "image/*", onSelect: handleAvatarPick })}

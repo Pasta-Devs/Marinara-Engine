@@ -159,7 +159,6 @@ export function GameReadableDisplay({ type, content, onClose }: GameReadableDisp
           style.border,
         )}
       >
-        {/* Close button */}
         <button
           onClick={onClose}
           className={cn("absolute right-3 top-3 z-10 rounded-lg p-1.5 transition-colors", style.closeBtn)}
@@ -174,7 +173,6 @@ export function GameReadableDisplay({ type, content, onClose }: GameReadableDisp
           </span>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto px-6 py-4 [overflow-wrap:anywhere]">
           <div
             className={cn("whitespace-pre-wrap", style.inner)}

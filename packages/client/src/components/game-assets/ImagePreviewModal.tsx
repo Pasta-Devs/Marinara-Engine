@@ -10,8 +10,6 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 /**
  * Full-screen image preview over the shared viewer, with a filename caption and an optional info panel.
  * Press Escape, tap outside or use Close to dismiss.
- * @param node - Image file node to preview
- * @param onClose - Callback when modal should close
  */
 export function ImagePreviewModal({ node, onClose }: { node: TreeNode; onClose: () => void }) {
   const { t: localizeUi } = useUiTranslation();

@@ -143,7 +143,6 @@ export function GameQteOverlay({
           </p>
         </div>
 
-        {/* Action buttons */}
         <div className="flex flex-wrap justify-center gap-3">
           {actions.map((action, i) => (
             <button

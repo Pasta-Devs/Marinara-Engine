@@ -2,9 +2,9 @@ import { LorebookEntryImages } from "./LorebookEntryImages";
 import { estimateTextTokens, type AvatarCrop } from "@marinara-engine/shared";
 import { appendLorebookActivationKeys } from "../../lib/lorebook-keys";
 // Lorebook Entry Row
-// Compact one-line row with inline controls + expandable drawer.
-// Replaces the previous "click to navigate to entry sub-view" pattern.
-// Inspired by SillyTavern's World Info card layout.
+//
+// Compact one-line row with inline controls + expandable drawer, after SillyTavern's World Info
+// card layout.
 import {
   createContext,
   useCallback,
@@ -1105,7 +1105,6 @@ export function LorebookEntryRow({
         </div>
 
         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-          {/* Token estimate (compact) */}
           <span
             className={cn(
               "hidden items-center gap-0.5 rounded px-1 py-0.5 text-[0.625rem] text-[var(--muted-foreground)]",
@@ -1143,7 +1142,6 @@ export function LorebookEntryRow({
         </button>
       </div>
 
-      {/* Expanded drawer */}
       {isExpanded && (
         <ExpandedDrawer
           entry={entry}
@@ -1769,7 +1767,6 @@ function ExpandedDrawer({
           !compact && "lg:grid-cols-[minmax(12rem,0.9fr)_minmax(13rem,1fr)_minmax(14rem,1.1fr)]",
         )}
       >
-        {/* Description */}
         <FieldGroup
           label={localizeUi("chat.settings.inlineEditor.fields.description")}
           icon={FileText}
@@ -1790,7 +1787,6 @@ function ExpandedDrawer({
           </MariFieldReview>
         </FieldGroup>
 
-        {/* Keys */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.primaryKeys")}
           icon={Key}
@@ -1800,7 +1796,6 @@ function ExpandedDrawer({
           <KeysEditor keys={form.keys ?? []} onChange={(keys) => update({ keys })} />
         </FieldGroup>
 
-        {/* Secondary Keys + Logic */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeys")}
           icon={Key}
@@ -2048,7 +2043,6 @@ function ExpandedDrawer({
         </FieldGroup>
       )}
 
-      {/* Content */}
       <FieldGroup
         label={localizeUi("ui.lorebooks.expandeddrawer.content")}
         icon={FileText}
@@ -2084,8 +2078,7 @@ function ExpandedDrawer({
         </p>
       </FieldGroup>
 
-      {/* Toggles row — note: enable / regex / trigger mode are now on the row header,
-          so they are intentionally omitted from this block to avoid duplication. */}
+      {/* Toggles row. Enable, regex and trigger mode are on the row header. */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <ToggleButton
           label={localizeUi("ui.lorebooks.expandeddrawer.wholeWords")}
@@ -2142,7 +2135,6 @@ function ExpandedDrawer({
           />
         </FieldGroup>
 
-        {/* Timing */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.timing")}
           icon={Settings2}
@@ -2176,7 +2168,6 @@ function ExpandedDrawer({
           </div>
         </FieldGroup>
 
-        {/* Group & Tag */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.groupTag")}
           icon={Settings2}

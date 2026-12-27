@@ -159,7 +159,7 @@ const PERSONA_LOREBOOK_HELP =
   "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
 
 /**
- * The persona's part of the card editor screen (#10015 D4d-2b): its save, avatar, delete and menu handlers, its
+ * The persona's part of the card editor screen (#10015): its save, avatar, delete and menu handlers, its
  * modals and its sections. The screen owns the session, lock, dirty state and Prof. Mari's review, and passes them in.
  * Idle (`id` null) while a character is open.
  */

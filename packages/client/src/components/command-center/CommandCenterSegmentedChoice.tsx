@@ -21,11 +21,10 @@ export interface CommandCenterSegmentedChoiceProps<T extends string> {
   loading?: boolean;
   className?: string;
   /**
-   * The option the omnibar's own ArrowDown/ArrowUp has keyboard-highlighted
-   * but not yet committed (Enter still has to run). Without this, a keyboard pick
-   * had no visible row and no visible segment - the picker looked untouched. Distinct
-   * from `selected` (the already-applied value), so a pick-in-progress still reads
-   * differently from the current one.
+   * The option the omnibar's own ArrowDown/ArrowUp has keyboard-highlighted but not yet committed
+   * (Enter still has to run). Without this, a keyboard pick has no visible row or segment. Distinct
+   * from `selected` (the already-applied value), so a pick-in-progress still reads differently from
+   * the current one.
    */
   pendingValue?: T;
 }

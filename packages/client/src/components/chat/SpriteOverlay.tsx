@@ -146,12 +146,10 @@ export function SpriteOverlay({
     [spriteDisplayModes],
   );
 
-  // Subscribe to agent expression results
   const expressionResult = useAgentStore((s) => s.lastResults.get("expression"));
   // Track which agent result we already applied so we don't re-fire for stale results
   const appliedResultRef = useRef<unknown>(null);
 
-  // Track current expression + transition per character
   const [states, setStates] = useState<Record<string, CharacterExpressionState>>(() => {
     const initial: Record<string, CharacterExpressionState> = {};
     if (spriteExpressions) {
@@ -394,8 +392,6 @@ const TRANSITION_VARIANTS: Record<Transition, SpriteVariant> = {
   hop: HOP,
   none: NONE_VARIANT,
 };
-
-// Character Sprite
 
 function CharacterSprite({
   characterId,

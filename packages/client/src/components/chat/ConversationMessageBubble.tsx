@@ -79,7 +79,6 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
     <>
       {/* Inner row: avatar + body — swipes live outside so avatar never drifts */}
       <div className={cn("flex w-full min-w-0 max-w-full items-end gap-2", isUser ? "justify-end" : "justify-start")}>
-        {/* Multi-select checkbox */}
         {multiSelectMode && (
           <div className="flex items-center flex-shrink-0">
             <button

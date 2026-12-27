@@ -3,7 +3,7 @@
 // opens into the details the fight sent for that combatant.
 //
 // Every number is the view's. The rows only print it; the Player/AI choice is sent to the server,
-// which owns who controls whom, exactly as the old "Party control" strip did.
+// which owns who controls whom.
 import { useRulesetText } from "../../lib/ruleset-text";
 import { Fragment } from "react";
 import {
@@ -140,7 +140,7 @@ export function RulesetTurnOrder({
   });
   const unitById = new Map(units.map((unit) => [unit.id, unit]));
   // The leader is the character the player plays as their own, as the fight says; else whoever of the
-  // party is still standing first, as the old controls said. Theirs is shown and locked.
+  // party is still standing first. Theirs is shown and locked.
   const leader = view.lead ?? units.find((unit) => unit.side === "player" && unit.hp > 0)?.id;
   // In a shared room only the viewer's own are theirs to command; the rest say who plays them.
   const yours = (id: string) => !view.yours || view.yours.includes(id);

@@ -7,7 +7,7 @@ import type { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import type { useWardrobeSpriteJumps } from "./use-wardrobe-sprite-jumps";
 
 /**
- * One card editor screen, two libraries (#10015 D4d-2b). The screen owns what exists once per open card: the draft
+ * One card editor screen, two libraries (#10015). The screen owns what exists once per open card: the draft
  * session, the write lock, dirty state, the leave save, the save state, Prof. Mari's review and the frame. Each library
  * hands it its own handlers through a hook that takes `CardActionsInput` and returns `CardActions`. The screen calls
  * both hooks on every render; the one whose library is not open gets `id: null` and stays idle.

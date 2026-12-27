@@ -42,7 +42,7 @@ type OmnibarKeyHandlerInput = {
 
 /**
  * The ghost text after the query: the rest of the name of the row Enter opens, or nothing. A guess taken from a lower
- * row disagreed with Enter ("wren" showed "wren - smuggling run" while Enter opened the chat "Wren").
+ * row could disagree with Enter.
  * Professor Mari's row and guide titles are not names, so they give no guess.
  */
 export function omnibarGhostSuffix<T extends Pick<RankedOmnibarResult, "id" | "category" | "title">>(

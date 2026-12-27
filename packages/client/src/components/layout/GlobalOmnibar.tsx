@@ -1441,8 +1441,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         // The answer grew inside this row, so continuing carries it along. A streaming answer is not carried.
         escalateAside();
       } else {
-        // The row reads "Ask Mari: <your query>", so it sends. Enter always did;
-        // click used to open with the text unsent, which no title promised.
+        // The row reads "Ask Mari: <your query>", so a click sends, as Enter does.
         openProfessorMari(null, { submitDraft: true });
       }
       return;
@@ -2067,7 +2066,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
 
   const setCompanionDocked = useUIStore((state) => state.setMariCompanionDocked);
   // #10240: closed by hand (her X, Escape from inside her window, a click beside her), Prof. Mari goes back into the
-  // top bar the way the pull brought her out. Search closes as before.
+  // top bar the way the pull brought her out. Search just closes.
   const closeByHand = () => {
     const dialog = dialogRef.current;
     if (mariSurface && dialog) zapMariHome(dialog, onClose);

@@ -405,8 +405,7 @@ function RememberedTextNote({ onClear }: { onClear: () => void }) {
   return (
     <div className="mt-1 flex items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
       <span>{localizeUi("ui.game.gamesetupwizard.fromYourLastGame")}</span>
-      {/* A button that reads as one, under each field it empties (the
-          second, a bare underlined word, was easy to miss). */}
+      {/* A button that reads as one, under each field it empties. */}
       <button
         type="button"
         onClick={onClear}
@@ -658,7 +657,7 @@ export function GameSetupWizard({
     Array.from(new Set(initialPartyCharacterIds.filter((id) => characters.some((character) => character.id === id)))),
   );
   // Somebody added to the chat while the wizard is open (from Characters) joins the party it starts
-  // with (a member added mid-setup was left out of the game).
+  // with.
   const seenPartyIds = useRef(new Set(partyCharacterIds));
   const offeredPartyIds = initialPartyCharacterIds.join("\n");
   useEffect(() => {
@@ -686,7 +685,7 @@ export function GameSetupWizard({
   const [rating, setRating] = useState<"sfw" | "nsfw">("sfw");
   // The player's own rating guidelines; null follows the built-in text for the rating.
   const [ratingGuidelinesDraft, setRatingGuidelinesDraft] = useState<string | null>(null);
-  // Gentle storytelling (game-story-style.ts). A null violence follows the rating, as it always has.
+  // Gentle storytelling (game-story-style.ts). A null violence follows the rating.
   const [storyStyle, setStoryStyle] = useState<GameStoryStyle>("standard");
   const [violence, setViolence] = useState<GameViolenceLevel | null>(null);
   const [contentBoundaries, setContentBoundaries] = useState("");
@@ -1103,8 +1102,7 @@ export function GameSetupWizard({
     setGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
   };
 
-  // A picked starter kit brings its genre while the player has not chosen one (no cyberpunk kit told
-  // the Game Master it is "Fantasy").
+  // A picked starter kit brings its genre while the player has not chosen one.
   const chooseWorldKit = (kit: WorldKitInput | null) => {
     kitChosenRef.current = true;
     setWorldKit(kit);
@@ -1342,7 +1340,7 @@ export function GameSetupWizard({
         setting: setting || filledInGameSetting(genres),
         tone: tones.join(", ") || "Heroic",
         language: normalizedLanguage || undefined,
-        // The world is written with the reasoning effort chosen here, as the game is (Medium was chosen and the world was still asked for at the connection's maximum).
+        // The world is written with the reasoning effort chosen here, as the game is.
         ...(customizeParameters
           ? { generationParameters: { ...(importedGenerationParametersRef.current ?? {}), ...generationParameters } }
           : {}),
@@ -1680,7 +1678,7 @@ export function GameSetupWizard({
       ...(checkedWorld?.ok && checkedWorld.snapshot ? { worldSnapshot: checkedWorld.snapshot } : {}),
       combatDirector: true,
       // New Overworld games take tactical turns one unit at a time in a rolled order; Classic
-      // keeps the party's phase then the enemies', as it always has.
+      // keeps the party's phase then the enemies'.
       ...(overworldChosen ? { tacticalTurnOrder: "initiative" as const } : {}),
       gmBossControl,
       ...(gmBossControl ? { gmNamedControl } : {}),
@@ -2084,7 +2082,7 @@ export function GameSetupWizard({
                       />
                     )}
 
-                    {/* Absent when nothing provides an experience, leaving this step exactly as it was. */}
+                    {/* Absent when nothing provides an experience. */}
                     {isNewGame && !multiplayerPlayers && (
                       <NewGameExperienceChooser
                         experiences={experiences}
@@ -2280,7 +2278,6 @@ export function GameSetupWizard({
                       </div>
                     </div>
 
-                    {/* Setting */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.setting")}
@@ -2624,7 +2621,6 @@ export function GameSetupWizard({
                       />
                     )}
 
-                    {/* Content Rating */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.sexualContentRating")}
@@ -2700,7 +2696,6 @@ export function GameSetupWizard({
                       </details>
                     </div>
 
-                    {/* Story style, violence and content boundaries */}
                     <GameStoryBoundariesFields
                       compact
                       value={{ storyStyle, violence: ratingOptions.violence, contentBoundaries }}
@@ -2771,7 +2766,6 @@ export function GameSetupWizard({
                 {step === 2 && (
                   <>
                     {multiplayerRoster}
-                    {/* GM Mode */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.gameMasterMode")}
@@ -2821,7 +2815,6 @@ export function GameSetupWizard({
                       {...(experienceIntro ? { experience: experienceIntro } : {})}
                     />
 
-                    {/* GM Character selector */}
                     {gmMode === "character" && (
                       <div>
                         <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
@@ -2911,7 +2904,6 @@ export function GameSetupWizard({
                       )}
                     </div>
 
-                    {/* Persona */}
                     {!multiplayerPlayers && (
                       <div>
                         <label className={GAME_SETUP_FIELD_LABEL}>
@@ -2942,7 +2934,6 @@ export function GameSetupWizard({
 
                 {step === 5 && (
                   <>
-                    {/* Game Features */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.gameFeatures")}
@@ -3314,7 +3305,6 @@ export function GameSetupWizard({
                       </div>
                     </div>
 
-                    {/* Game Audio */}
                     <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
                       <div className="flex items-center gap-2.5">
                         <Music size={14} className="text-[var(--muted-foreground)]" />
@@ -3497,7 +3487,6 @@ export function GameSetupWizard({
 
                 {step === 3 && (
                   <>
-                    {/* Player Goals */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.playerGoals")}
@@ -3533,7 +3522,6 @@ export function GameSetupWizard({
                       />
                     </div>
 
-                    {/* Preferences */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.additionalPreferencesOptional")}
@@ -3572,7 +3560,6 @@ export function GameSetupWizard({
 
                 {step === 4 && (
                   <>
-                    {/* Lorebooks */}
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         <BookOpen size={12} className="mr-1 inline" />
@@ -3582,7 +3569,6 @@ export function GameSetupWizard({
                         {localizeUi("ui.game.gamesetupwizard.attachLorebooksToInjectWorldLoreCharacterInfoAnd")}
                       </p>
 
-                      {/* Active lorebooks */}
                       {activeLorebookIds.length > 0 && (
                         <div className="mb-2 flex flex-col gap-1">
                           {activeLorebookIds.map((lbId) => {
@@ -4031,7 +4017,6 @@ export function GameSetupWizard({
 
                 {step === 5 && (
                   <>
-                    {/* Start Muted */}
                     <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
                       <button
                         type="button"

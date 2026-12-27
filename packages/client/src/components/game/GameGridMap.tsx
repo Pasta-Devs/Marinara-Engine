@@ -47,7 +47,6 @@ export function GameGridMap({
   const partyPos = showPartyPosition && typeof map.partyPosition === "object" ? map.partyPosition : null;
   const selectedCell = typeof selectedPosition === "object" ? selectedPosition : null;
 
-  // Build a lookup from (x,y) to cell
   const cellMap = new Map<string, GridCell>();
   for (const c of cells) {
     cellMap.set(`${c.x},${c.y}`, c);

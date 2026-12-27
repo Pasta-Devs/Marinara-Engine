@@ -334,7 +334,6 @@ export function WeatherEffects({
 
       ctx.clearRect(0, 0, canvas.width / canvasScale, canvas.height / canvasScale);
 
-      // Draw ambient overlay tint
       if (config.tint) {
         ctx.fillStyle = config.tint;
         ctx.fillRect(0, 0, canvas.width / canvasScale, canvas.height / canvasScale);
@@ -385,7 +384,6 @@ export function WeatherEffects({
         const p = particles[i];
         p.life += frameScale;
 
-        // Update position
         p.x += p.vx * frameScale;
         p.y += p.vy * frameScale;
 
@@ -406,7 +404,6 @@ export function WeatherEffects({
 
         drawWeatherParticle(ctx, p);
 
-        // Respawn if off-screen or expired
         const offScreen = p.y > ch + 20 || p.y < -20 || p.x > cw + 20 || p.x < -20;
         if (offScreen || p.life > p.maxLife) {
           particles[i] = createWeatherParticle(p.type, cw, ch, true);

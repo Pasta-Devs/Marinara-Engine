@@ -327,7 +327,6 @@ export function LorebooksPanel() {
     [sort, updateLorebook, setIncludedTagValues, setExcludedTagValues, localizeUi],
   );
 
-  // Filter by search
   const filtered = useMemo(() => {
     if (!lorebooks) return [];
     let list = lorebooks as LorebookListItem[];
@@ -1060,7 +1059,6 @@ export function LorebooksPanel() {
         }}
       />
 
-      {/* Filters */}
       <div className="flex gap-1 md:hidden">
         <label htmlFor="lorebook-category-filter" className="sr-only">
           {localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
@@ -1151,7 +1149,6 @@ export function LorebooksPanel() {
 
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
-      {/* Empty state */}
       {!isLoading && sorted.length === 0 && (
         <EmptyState
           icon={<BookOpen size="1.25rem" className="text-amber-400" />}

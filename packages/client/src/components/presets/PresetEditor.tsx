@@ -114,7 +114,6 @@ import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
 
-// Tab definitions
 const TABS = [
   {
     id: "overview",
@@ -579,7 +578,6 @@ export function PresetEditor() {
     if (review.fields.some(mine)) void restoreTakenOver();
   }, [mariReview.review, presetDetailId]);
 
-  // Parse sections in order
   const sectionOrder = useMemo(() => {
     if (!data?.preset) return [];
     const p = data.preset as any;
@@ -1076,8 +1074,6 @@ export function QuickPresetSectionsEditor({
   );
 }
 
-// Overview Tab
-
 function OverviewTab({
   preset,
   name,
@@ -1257,8 +1253,6 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
     </FieldGroup>
   );
 }
-
-// Prompts Tab
 
 function PromptsTab({
   conversationPrompt,
@@ -1722,7 +1716,6 @@ function SectionsTab({
 
   return (
     <>
-      {/* Toolbar */}
       <div
         className={cn(
           "mari-editor-toolbar flex flex-wrap items-center",
@@ -2248,7 +2241,6 @@ function SectionsTab({
                         />
                       )}
 
-                      {/* Marker config */}
                       {isMarker &&
                         markerConfig &&
                         (() => {
@@ -2507,7 +2499,6 @@ function SectionContentTextarea({
     focusedRef.current = true;
   };
 
-  // Cleanup timer on unmount
   useEffect(
     () => () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);

@@ -88,7 +88,7 @@ export interface CreateConnectionModalProps {
   onClose: () => void;
   /** Preselect a service, for callers that open this to set up one kind of connection or device item. */
   initialService?: ServiceId;
-  /** Add model (decision 32): only the model screen, for this Connection (an account id). */
+  /** Add model: only the model screen, for this Connection (an account id). */
   modelsFor?: ModelsFor;
   /** Opened by the empty new-chat gate: the last screen offers "Start chatting" for this mode. */
   newChatMode?: ChatMode;
@@ -512,7 +512,7 @@ export function CreateConnectionModalContent({
     setStep(1);
   };
 
-  // A retry with another key keeps an automatic name in step with that key (decision 28); a typed name wins.
+  // A retry with another key keeps an automatic name in step with that key; a typed name wins.
   const autoName =
     target?.autoName && KEY_TAIL.test(target.autoName)
       ? withKeyTail(target.autoName.replace(KEY_TAIL, ""), apiKey)
@@ -521,7 +521,7 @@ export function CreateConnectionModalContent({
     ...(name.trim() || autoName
       ? { name: name.trim() || autoName }
       : // The server would name a voice or decision Connection "Audio" / "Decision", and an image or
-        // video one before its source is saved (SD Web UI became "OpenAI (DALL-E)"); name it for its service.
+        // video one before its source is saved; name it for its service.
         selectedMedia && service
         ? { name: serviceName(service) }
         : {}),
@@ -726,7 +726,7 @@ export function CreateConnectionModalContent({
   };
 
   const showModelsOf = async (accountId: string, connectionId?: string, kind?: AddableKind) => {
-    // A key shared by chat and image Models (decision 20): the models list belongs to a chat Model.
+    // A key shared by chat and image Models: the models list belongs to a chat Model.
     const linked = allRows.filter((candidate) => candidate.accountId === accountId);
     let row: ConnectionRowLite | undefined =
       linked.find((candidate) => candidate.id === connectionId) ?? starAnchorOf(linked) ?? linked[0];

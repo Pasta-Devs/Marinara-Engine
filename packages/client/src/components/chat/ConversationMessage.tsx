@@ -242,7 +242,6 @@ export const ConversationMessage = memo(function ConversationMessage({
     [chatFontSize, chatFontColor],
   );
 
-  // Parse extra
   const extra = useMemo(() => {
     if (!message.extra) return {} as Record<string, any>;
     return typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
@@ -460,9 +459,8 @@ export const ConversationMessage = memo(function ConversationMessage({
       }
     : undefined;
 
-  // #3164: seed display randomness by message identity — this site previously
-  // passed no seed, so every {{random}}/{{roll}} re-rolled (Math.random) on
-  // every recompute, even for finished messages.
+  // #3164: seed display randomness by message identity. Without a seed every {{random}}/{{roll}}
+  // re-rolls on every recompute, even for finished messages.
   const renderedContent = useMemo(() => {
     const randomSeed = `${message.id}:${message.activeSwipeIndex ?? 0}`;
     const resolveDisplayMacros = (value: string) => resolveMessageMacros(value, macroContext, { randomSeed });
@@ -622,7 +620,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   );
 
   // Toggle the human's reaction. `target` aims it at one grouped speaker segment
-  // (issue #3210); omitted, it applies to the whole message as before.
+  // (issue #3210); omitted, it applies to the whole message.
   const handleToggleReaction = useCallback(
     (emoji: string, imageUrl: string | null, target?: ReactionSegmentTarget) =>
       applyReactions(toggleReaction(reactions, emoji, USER_REACTOR, imageUrl, target)),
@@ -1220,7 +1218,6 @@ export const ConversationMessage = memo(function ConversationMessage({
     </>
   );
 
-  // System message
   if (isSystem) {
     if (turnGameResult) {
       return (

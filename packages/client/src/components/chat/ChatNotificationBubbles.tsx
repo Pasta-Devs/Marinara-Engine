@@ -191,8 +191,6 @@ export function ChatNotificationBubbles() {
   );
 }
 
-// Single notification bubble
-
 function NotificationBubble({
   notif,
   onNavigate,
@@ -223,7 +221,6 @@ function NotificationBubble({
       transition={{ type: "spring", damping: 20, stiffness: 300 }}
       className="pointer-events-auto group relative"
     >
-      {/* Dismiss button */}
       <button
         aria-label={
           isCall

@@ -75,7 +75,7 @@ export interface CharacterSheetCard {
 }
 
 /** The pinned ruleset's half of the sheet, when the game has one. A game with no ruleset passes
- *  nothing and the sheet looks exactly as it did before. */
+ *  nothing. */
 export type GameCharacterSheetRuleset =
   /** The pin cannot be honoured on this install, so the ruleset half is a single explanatory line. */
   | { status: "unavailable" }
@@ -122,7 +122,7 @@ interface GameCharacterSheetProps {
   /** The game has a ruleset, even while it loads: the header then never shows the game card's own
    *  level, which is from before the ruleset. */
   rulesetPinned?: boolean;
-  /** Classic Marinara classes (combat overhaul): the class kept on this party member's card. */
+  /** Classic Marinara classes: the class kept on this party member's card. */
   marinara?: { chatId: string; stored: unknown };
 }
 
@@ -695,7 +695,7 @@ export function GameCharacterSheet({
               ) : null}
             </button>
             {/* On phones the level badge already keeps clear of the corner buttons, so the text needs no
-                padding of its own there (with both, a name was cut to a few letters). */}
+                padding of its own there. */}
             <div className={cn("min-w-0 flex-1 sm:pr-64", headerLevel == null && "pr-20")}>
               <h2
                 className="scrollbar-hide max-w-full touch-pan-x overflow-x-auto whitespace-nowrap text-lg font-bold text-[var(--foreground)] [-webkit-overflow-scrolling:touch] sm:truncate sm:overflow-hidden"
