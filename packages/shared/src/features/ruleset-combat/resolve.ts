@@ -7439,7 +7439,7 @@ function harmedEntering(ctx: RulesetCombatContext, actor: RulesetCombatant): voi
         return { rolls, flat: harm.flat, amount: sumOf(rolls) + harm.flat };
       })();
   const dealt = applyDamage(ctx, actor, {
-    label: "Moving where it is harmed",
+    label: "Harmful terrain",
     ...(harm.damageType ? { damageType: harm.damageType } : {}),
     ...thrown,
   });

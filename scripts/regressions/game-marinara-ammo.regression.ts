@@ -113,12 +113,12 @@ function member(id: string, primary: "marksman" | "blade") {
   );
   assert.throws(
     () => commandCombatDirector(s, { type: "loadAmmo", unitId: "archer", ammo: "dark" }),
-    /owns no such/,
+    /does not have that ammunition/,
     "only what the party owns",
   );
   assert.throws(
     () => commandCombatDirector(s, { type: "loadAmmo", unitId: "lead", ammo: "fire" }),
-    /owns no such/,
+    /does not have that ammunition/,
     "a Blade loads nothing",
   );
 }

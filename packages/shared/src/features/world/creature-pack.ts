@@ -16,12 +16,15 @@ export const CREATURE_FLY_STEPS = Object.freeze([0, 1, 2, 1] as const);
 
 export const CREATURE_PACK_MAX = Object.freeze({ creatures: 2000, variants: 8, sheets: 64, span: 6, sheetPx: 8192 });
 const PNG_DATA_URL = "data:image/png;base64,";
-const id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "An id is lowercase letters, digits, _ and -");
+const id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "An id must use only lowercase letters, digits, _ and -");
 /** A pack's id, which the library files under a namespace (`local/monsters`). */
 const packId = z
   .string()
   .max(80)
-  .regex(/^(?:[a-z0-9][a-z0-9_-]{0,15}\/)?[a-z0-9][a-z0-9_-]{0,63}$/, "An id is lowercase letters, digits, _ and -");
+  .regex(
+    /^(?:[a-z0-9][a-z0-9_-]{0,15}\/)?[a-z0-9][a-z0-9_-]{0,63}$/,
+    "An id must use only lowercase letters, digits, _ and -",
+  );
 
 export const creaturePackSchema = z
   .object({
@@ -37,7 +40,7 @@ export const creaturePackSchema = z
       .int()
       .min(16)
       .max(96)
-      .refine((size) => size % 16 === 0, "A cell is a multiple of 16 pixels"),
+      .refine((size) => size % 16 === 0, "A cell's size must be a multiple of 16 pixels"),
     sheets: z
       .array(
         z
@@ -46,8 +49,8 @@ export const creaturePackSchema = z
             // Base64 and nothing else after the header, so a sheet is only ever its own picture.
             png: z
               .string()
-              .startsWith(PNG_DATA_URL, "A sheet is a PNG data URL")
-              .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u, "A sheet is a PNG data URL"),
+              .startsWith(PNG_DATA_URL, "A sheet must be a PNG data URL")
+              .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u, "A sheet must be a PNG data URL"),
             width: z.number().int().min(1).max(CREATURE_PACK_MAX.sheetPx),
             height: z.number().int().min(1).max(CREATURE_PACK_MAX.sheetPx),
           })
@@ -183,13 +186,15 @@ export function parseCreaturePack(input: unknown): CreaturePackRead {
         (look.y + 4 * creature.h) * pack.tileSize,
       ];
       if (right > sheet.width || bottom > sheet.height)
-        issues.push(`${label} reaches past the edge of the sheet "${sheet.id}".`);
+        issues.push(`${label} extends past the edge of the sheet "${sheet.id}".`);
     }
     if (creature.fly) {
       if (pack.creaturePackVersion < 2)
         issues.push(`The creature "${creature.id}" flies, which needs creaturePackVersion 2.`);
       if (creature.fly.length !== 1 && creature.fly.length !== creature.variants.length)
-        issues.push(`The creature "${creature.id}" has ${creature.fly.length} flying blocks: one, or one a look.`);
+        issues.push(
+          `The creature "${creature.id}" has ${creature.fly.length} flying blocks. It needs one, or one for each look.`,
+        );
       for (const [n, look] of creature.fly.entries()) {
         const sheet = sheets.get(look.sheet);
         const label = `The creature "${creature.id}"'s flying${creature.fly.length > 1 ? ` (look ${n + 1})` : ""}`;
@@ -201,13 +206,13 @@ export function parseCreaturePack(input: unknown): CreaturePackRead {
           (look.x + 3 * creature.w) * pack.tileSize > sheet.width ||
           (look.y + 4 * creature.h) * pack.tileSize > sheet.height
         )
-          issues.push(`${label} reaches past the edge of the sheet "${sheet.id}".`);
+          issues.push(`${label} extends past the edge of the sheet "${sheet.id}".`);
       }
     }
     for (const name of creature.match) {
       const earlier = matched.get(key(name));
       if (earlier && earlier !== creature.id)
-        notes.push(`"${name}" is matched by "${earlier}" first, not "${creature.id}".`);
+        notes.push(`"${name}" matches "${earlier}" before it matches "${creature.id}".`);
       else matched.set(key(name), creature.id);
     }
   }

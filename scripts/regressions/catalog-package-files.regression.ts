@@ -137,7 +137,7 @@ const refuse = async (
   await refuse(
     entryFor(next, `${ARTIFACTS}/ember-roads-file-1.1.0.ruleset.json`, tamperedBytes),
     tamperedBytes,
-    /ruleset package file does not read: manifest: catalogs\/[^ ]+ is not the file it lists/,
+    /ruleset package file does not read: manifest: catalogs\/[^ ]+ does not match the size and hash/,
     "A changed catalog",
   );
   // Code in a ruleset file.
@@ -150,7 +150,7 @@ const refuse = async (
   await refuse(
     entryFor(codeManifest, `${ARTIFACTS}/ember-roads-file-1.1.0.ruleset.json`, codeBytes),
     codeBytes,
-    /"client\.js" is not a file a ruleset package has/,
+    /"client\.js" is not a file that a ruleset package can contain/,
     "Code",
   );
   // A zip handed over as a ruleset file.

@@ -106,7 +106,7 @@ const emberBuild = (heart: number, uses = 1) =>
   assert.match(refusedWith({ a: one, b: one, c: one, d: one, e: one }), /At most 4 columns of a row can be scaled/);
   // An empty map scales nothing, so it is a mistake rather than a harmless extra.
   assert.match(refusedWith({}), /scaled names at least one column, or is left out/);
-  assert.match(refusedWith({ "Not An Id": { from: { const: 1 } } }), /An id is lowercase letters/);
+  assert.match(refusedWith({ "Not An Id": { from: { const: 1 } } }), /An id must use only lowercase letters/);
 
   // The row has to hold a starting number for a column it scales: an entry is picked before any
   // sheet is known, and a reader without the catalog never sees the recompute.

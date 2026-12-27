@@ -68,7 +68,7 @@ export function buildWorldBriefPrompt(input: WorldBriefWritingInput): { system: 
     `- "premise": the present day as the game begins, in one or two sentences: name a cause and a person or group, not a mood. At most 600 characters.`,
     `- "places": the major places, each {"name", "layer", "parent", "size", "tags", "note", "start"}. "layer" is a layer id below; "parent" is the name of another place in this list in an outer layer; "size" (settlements only) is a size id; "tags" are tag ids; "note" is one line of at most 240 characters. Mark the one place the party starts in with "start": true.`,
     input.strict
-      ? `- Add no places of your own: the world is the lore's places and no more.`
+      ? `- Add no places of your own: the world contains only the lore's places.`
       : `- Write 8 to 30 places: the outer places and the settlements that matter. The rest of the world is drawn by code.`,
     `- "placeNames": for each culture id, a list of 40 to 120 names for the places code draws, {"culture": id, "names": [...]}, in that culture's own sound as its naming note says. Names are new: not names already used in "places", not famous names from well-known fiction, and never the same few names models reach for.`,
     `- "groups": the 3 to 12 groups the present day turns on, each {"name", "kind", "seat", "note", "allies", "rivals"}: "kind" is a kind of group id below (households and shops count as well as powers); "seat" is the name of a place in "places"; "note" is what it wants, in one line; "allies" and "rivals" are names of other groups here.`,
@@ -77,7 +77,7 @@ export function buildWorldBriefPrompt(input: WorldBriefWritingInput): { system: 
     `- "environments": only places the setting or lore says are held outside nature by a curse, a power or their own strangeness (always winter, endless night, a storm that never ends); none when it says none. Each {"place", "weather", "season", "light", "note"}: "place" a name from "places", or "world" for the whole world; "weather" one of ${WEATHER_TYPES.join(", ")} when the weather is held; "season" one of spring, summer, autumn, winter when the season is held; "light" dark (always night), dusk or day when the light is held; "note" the cause in one line. Give only what is held. Ordinary climate is not one: code works out deserts and cold coasts from the map.`,
     `- Use only the ids listed below. ${TEXT_RULE}`,
     ...languageRule(input.language),
-    `At most ${WORLD_BRIEF_LIMITS.places} places, ${WORLD_BRIEF_LIMITS.allNames} place names and ${WORLD_BRIEF_LIMITS.allPeopleNames} people's names in all.`,
+    `At most ${WORLD_BRIEF_LIMITS.places} places, ${WORLD_BRIEF_LIMITS.allNames} place names and ${WORLD_BRIEF_LIMITS.allPeopleNames} people's names in total.`,
   ].join("\n");
   const user = [
     kitWords(input.kit),
@@ -129,7 +129,7 @@ export function readWrittenWorldBrief(
 
 export function worldBriefRepairPrompt(issues: string[]): string {
   return [
-    `That brief was refused for these reasons:`,
+    `That brief was rejected for these reasons:`,
     ...issues.slice(0, 20).map((issue) => `- ${issue}`),
     `Return the whole corrected brief as one JSON object.`,
   ].join("\n");
@@ -256,7 +256,7 @@ export function mergeWorldCanon(
     for (const item of raw) {
       const parsed = worldBriefSchema.shape.events.removeDefault().element.safeParse(item);
       if (!parsed.success) {
-        repairs.push("An event the lore reading wrote was not one, and was left out");
+        repairs.push("One event read from the lore was not a valid event, so it was left out");
         continue;
       }
       const event = parsed.data;

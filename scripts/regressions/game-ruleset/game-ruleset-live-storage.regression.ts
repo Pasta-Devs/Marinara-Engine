@@ -297,7 +297,7 @@ try {
     const withSheets = buildGmFormatReminder({ ...base, ruleset: fiveE, rulesetSheetBlocks: blocks });
     assert.match(withSheets, /CHARACTER SHEETS:/);
     assert.match(withSheets, /\[sheet: who="Name" op="spend" pool="Pool" amount="N"\]/);
-    assert.match(withSheets, /rests: Short rest, Long rest\./);
+    assert.match(withSheets, /takes a rest \(Short rest, Long rest\)\./);
     assert.match(withSheets, /Tracks: .*Exhaustion \(0 to 6\)/);
     assert.match(withSheets, /3rd-level slots 0\/2/);
     assert.match(withSheets, /<character_sheets>\nMira\n[\s\S]*<\/character_sheets>/, "sheets are delimited as data");

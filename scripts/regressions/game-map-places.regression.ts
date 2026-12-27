@@ -259,7 +259,7 @@ try {
     assert.match(told, /^MAP: Old Granary\. /u);
     assert.match(
       told,
-      /^MAP: Old Granary\. A place made by hand, with liquid in it\. The way out is where the party came in\. The party is by the way out\.$/u,
+      /^MAP: Old Granary\. A hand-made map, with liquid in it\. The way out is where the party came in\. The party is by the way out\.$/u,
     );
     assert.doesNotMatch(told, /area \d|passage/u, "no areas on a map made by hand");
     assert.deepEqual(kept.spots, [

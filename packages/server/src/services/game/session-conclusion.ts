@@ -454,7 +454,7 @@ export function buildSessionConclusionMessages(args: {
     "",
     "Update the full end-of-session continuity state in one pass.",
     args.transcriptTruncated
-      ? "The transcript only trims the middle to fit the selected context window; the journal recap still covers the full session."
+      ? "Only the middle of the transcript was trimmed to fit the selected context window; the journal recap still covers the full session."
       : "The journal recap and transcript together cover the full session.",
   );
 

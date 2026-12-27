@@ -1695,7 +1695,10 @@ const spellbook = parsedOrThrow(
   const veteran = { proficiency: "veteran", adjective: "disciplined" } as const;
   const filled = fightOf(sorcerer(), { tactics: veteran });
   const names = spellsOf(filled);
-  assert.match(filled.adjustments.join("\n"), /Road Caster: Filled in for a veteran, disciplined creature: /);
+  assert.match(
+    filled.adjustments.join("\n"),
+    /Road Caster: These entries were added for a veteran, disciplined creature: /,
+  );
   assert.equal(names.filter((name) => firstRung.includes(name)).length, 2, `two of its first rung: ${names}`);
   assert.ok(names.includes("Ember Lance"), "its one second-rung spell");
   assert.ok(names.includes("Frost Mote"), "and what it can cast at will");

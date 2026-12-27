@@ -524,7 +524,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
         try {
           if (!parseRulesetCatalogFile(parsed.definition, catalog.id, JSON.parse(catalogText)).ok) throw new Error();
         } catch {
-          return reply.status(409).send({ error: `The catalog "${catalog.id}" of this ruleset does not read` });
+          return reply.status(409).send({ error: `The catalog "${catalog.id}" of this ruleset could not be read` });
         }
         catalogs[catalog.id] = catalogText;
       }
@@ -553,7 +553,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
     if (games > 0 && force !== "true") {
       return reply.status(409).send({
         error:
-          `${games === 1 ? "1 game plays" : `${games} games play`} on this ruleset. Removing it leaves ` +
+          `${games === 1 ? "1 game plays" : `${games} games play`} with this ruleset. Removing it leaves ` +
           `${games === 1 ? "that game without its rules" : "those games without their rules"} until you import it again.`,
         code: "ruleset_in_use",
         games,

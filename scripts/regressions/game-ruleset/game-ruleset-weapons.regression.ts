@@ -927,7 +927,7 @@ const emberFight = (
   };
   const heavy = proposed("Heavy Axe", { stats: { damage: "1d8", swing: "brawn" } });
   assert.deepEqual(heavy.attack, axe.attack);
-  assert.deepEqual(heavy.notes, ["It fights as Hand axe does."]);
+  assert.deepEqual(heavy.notes, ["In fights it works like Hand axe."]);
   assert.deepEqual(proposed("Long Crossbow", { slots: { hands: "2" } }).attack, bow.attack, "crossbow is a bow");
   assert.deepEqual(proposed("Warhammer").attack, axe.attack, "the first weapon when no name is shared");
   assert.deepEqual(proposed("Spear of the Ford").attack, spear.attack);
@@ -957,7 +957,7 @@ const emberFight = (
   const pocket = inventRulesetItem(ember, { category: "weapon", slots: { none: "" } }, axe)!;
   assert.equal(pocket.item.slots, undefined);
   assert.equal(pocket.item.attack, undefined);
-  assert.match(pocket.notes.join(" "), /never worn, and the attack it started from was left out/);
+  assert.match(pocket.notes.join(" "), /can never be worn\. The attack it was based on was left out/);
 }
 
 // ── What the holder brings to a weapon off their own sheet (1.95: 5e's Archery) ──

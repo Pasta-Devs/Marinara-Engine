@@ -134,7 +134,7 @@ const compiledSchema = z
     ground: z
       .string()
       .max(4_000_000)
-      .regex(/^[0-9a-z]*$/, "The ground is one of 0-9 or a-z for each cell"),
+      .regex(/^[0-9a-z]*$/, "The ground must use 0-9 or a-z for each cell"),
     places: z.array(placeSchema).max(20_000),
     links: z
       .array(z.object({ from: id, to: id, way: id, days: z.number().finite().min(0).max(100_000) }).strict())
@@ -142,7 +142,10 @@ const compiledSchema = z
     startId: id,
   })
   .strict()
-  .refine((world) => world.ground.length === world.width * world.height, "The ground does not fill the world");
+  .refine(
+    (world) => world.ground.length === world.width * world.height,
+    "The ground does not cover every cell of the world",
+  );
 
 const personSchema = z
   .object({
@@ -233,7 +236,10 @@ const townSchema = z
       .optional(),
   })
   .strict()
-  .refine((town) => town.ground.length === town.width * town.height, "A town's ground does not fill it");
+  .refine(
+    (town) => town.ground.length === town.width * town.height,
+    "A town's ground does not cover every cell of the town",
+  );
 
 const snapshotShape = z
   .object({
@@ -264,13 +270,14 @@ const snapshotShape = z
       for (const place of world.places) {
         const parent = place.parentId === null ? undefined : byId.get(place.parentId);
         if (place.parentId !== null && (!parent || parent.depth >= place.depth)) {
-          issue(`${label}: ${place.id} is inside no place above it`);
+          issue(`${label}: ${place.id} is not inside any place in a layer above it`);
         }
       }
-      if (!byId.has(world.startId)) issue(`${label}: the start is no place`);
-      if (world.links.some((link) => !byId.has(link.from) || !byId.has(link.to))) issue(`${label}: a way ends nowhere`);
+      if (!byId.has(world.startId)) issue(`${label}: the start is not one of the places`);
+      if (world.links.some((link) => !byId.has(link.from) || !byId.has(link.to)))
+        issue(`${label}: a route leads to a place that does not exist`);
       if (![...world.ground].every((cell) => parseInt(cell, 36) < world.terrain.length)) {
-        issue(`${label}: the ground names a terrain it does not have`);
+        issue(`${label}: the ground uses a terrain that the world does not have`);
       }
     }
     const shown = snapshot.world ?? snapshot.compiled;
@@ -282,7 +289,7 @@ const snapshotShape = z
     }
     for (const [settlementId, town] of Object.entries(snapshot.towns)) {
       if (town.settlementId !== settlementId || places.get(settlementId)?.rank === undefined) {
-        issue(`towns.${settlementId}: a town of no settlement`);
+        issue(`towns.${settlementId}: a town for a settlement that does not exist`);
       }
       const inside = (lot: { x: number; y: number; w: number; h: number }) =>
         lot.x + lot.w <= town.width && lot.y + lot.h <= town.height;

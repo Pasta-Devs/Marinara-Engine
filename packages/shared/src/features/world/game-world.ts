@@ -242,7 +242,7 @@ export function worldOverviewPromptText(game: GameWorld): string {
     .slice(0, 6);
   const lines = [
     `<world_places>`,
-    `This world was made before play; its places are real and keep their names.`,
+    `This world was created before play began. Its places exist and keep their names.`,
     `- Now: ${brief.premise}`,
     ...(outer.length ? [`- ${outer.map((place) => describe(kit, place)).join("; ")}.`] : []),
     `- Biggest places: ${biggest.map((place) => describe(kit, place)).join("; ")}.`,
@@ -334,7 +334,7 @@ export function worldWhereYouAreText(
     const standing = keeper !== undefined ? present?.standing[keeper] : undefined;
     if (keeper) {
       lines.push(
-        `- Kept by ${keeper}${leader ? `, led by ${leader}` : ""}${
+        `- Controlled by ${keeper}${leader ? `, led by ${leader}` : ""}${
           standing !== undefined ? `; the party is ${worldStandingWord(standing)} with them` : ""
         }.`,
       );
@@ -375,7 +375,7 @@ export function worldWhereYouAreText(
     const news = worldNewsHere(game, present, home?.id);
     if (news.length) {
       lines.push(
-        `- Word that has reached here, newest first:`,
+        `- News that has reached here, newest first:`,
         ...news.map(
           ({ news: each, ago, rumour }) => `  - ${worldDaysAgo(kit, ago)}${rumour ? ", a rumour" : ""}: ${each.text}`,
         ),
@@ -385,7 +385,7 @@ export function worldWhereYouAreText(
       const [a, b] = pending.groups;
       if (here && ripe && !pending.held) {
         lines.push(
-          `- About to happen here [${pending.id}]: ${a} and ${b} are close to fighting over it. Play it out in the scene, and record how it ends.`,
+          `- About to happen here [${pending.id}]: ${a} and ${b} are close to fighting over this place. Play it out in the scene, and record how it ends.`,
         );
         continue;
       }

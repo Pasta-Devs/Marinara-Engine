@@ -60,7 +60,7 @@ export function readGameIntroChoice(value: unknown): GameIntroChoice | null {
 /** What the Game Master is told on the turn it writes a guided intro. */
 export function gameIntroGuidanceText(intro: GameIntro | null | undefined): string {
   if (!intro || intro.mode !== "guided") return "";
-  return `This reply is the game's opening message. Write it as you would, guided by this, which its maker set for how the game opens:\n${intro.text}`;
+  return `This reply is the game's opening message. Write it as you normally would, and follow this guidance from the game's creator about how the game opens:\n${intro.text}`;
 }
 
 /** An intro kept with a game, read leniently: anything that is not one reads as none. */
@@ -72,7 +72,7 @@ export function readGameIntro(value: unknown): GameIntro | null {
 const setupText = (max: number) => z.string().trim().min(1).max(max);
 /** Genres or tones, joined with commas as a game's setup keeps them (at most 200 characters). */
 const setupTags = z
-  .array(setupText(60).refine((value) => !value.includes(","), { message: "A genre or tone cannot hold a comma" }))
+  .array(setupText(60).refine((value) => !value.includes(","), { message: "A genre or tone cannot contain a comma" }))
   .min(1)
   .max(12)
   .refine((values) => values.join(", ").length <= 200, { message: "Too many genres or tones" });

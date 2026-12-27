@@ -101,7 +101,7 @@ const roll = (sides: number) => (sides === 10 ? 7 : sides === 6 ? 4 : 5);
   assert.ok(rested.ok, JSON.stringify(rested));
   assert.equal(rested.live.pools?.hp?.value, 10);
   assert.equal(rested.live.pools?.hit_dice?.value, 3);
-  assert.match(rested.now, /Mummy Rot keeps it from healing/);
+  assert.match(rested.now, /Mummy Rot prevents it from healing/);
 }
 
 // ── The party, with Pell's song ──

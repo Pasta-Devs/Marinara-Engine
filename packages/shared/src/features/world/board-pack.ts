@@ -154,11 +154,16 @@ export function boardPropArtFor(label: string): string | null {
 }
 
 const PNG_DATA_URL = "data:image/png;base64,";
-const sheetId = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/, "A sheet's id is lowercase letters, digits, _ and -");
+const sheetId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9_-]{0,39}$/, "A sheet's id must use only lowercase letters, digits, _ and -");
 const packId = z
   .string()
   .max(80)
-  .regex(/^(?:[a-z0-9][a-z0-9_-]{0,15}\/)?[a-z0-9][a-z0-9_-]{0,63}$/, "An id is lowercase letters, digits, _ and -");
+  .regex(
+    /^(?:[a-z0-9][a-z0-9_-]{0,15}\/)?[a-z0-9][a-z0-9_-]{0,63}$/,
+    "An id must use only lowercase letters, digits, _ and -",
+  );
 const cells = z.number().int().min(1).max(BOARD_PACK_MAX.span);
 
 export const boardPackSchema = z
@@ -178,7 +183,7 @@ export const boardPackSchema = z
       .int()
       .min(16)
       .max(96)
-      .refine((size) => size % 16 === 0, "A cell is a multiple of 16 pixels"),
+      .refine((size) => size % 16 === 0, "A cell's size must be a multiple of 16 pixels"),
     sheets: z
       .array(
         z
@@ -186,8 +191,8 @@ export const boardPackSchema = z
             id: sheetId,
             png: z
               .string()
-              .startsWith(PNG_DATA_URL, "A sheet is a PNG data URL")
-              .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u, "A sheet is a PNG data URL"),
+              .startsWith(PNG_DATA_URL, "A sheet must be a PNG data URL")
+              .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u, "A sheet must be a PNG data URL"),
             width: z.number().int().min(1).max(BOARD_PACK_MAX.sheetPx),
             height: z.number().int().min(1).max(BOARD_PACK_MAX.sheetPx),
           })
@@ -264,7 +269,7 @@ export function parseBoardPack(input: unknown): BoardPackRead {
   const tiles: BoardPack["tiles"] = {};
   for (const [id, variants] of entries) {
     if (!isBoardTileId(id)) {
-      notes.push(`"${id}" is not a tile a board draws, so it was left out.`);
+      notes.push(`"${id}" is not a tile that boards use, so it was left out.`);
       continue;
     }
     for (const [n, tile] of variants.entries()) {
@@ -276,9 +281,9 @@ export function parseBoardPack(input: unknown): BoardPackRead {
       }
       const [w, h] = [tile.w ?? 1, tile.h ?? 1];
       if ((tile.x + w) * pack.tileSize > sheet.width || (tile.y + h) * pack.tileSize > sheet.height)
-        issues.push(`${label} reaches past the edge of the sheet "${sheet.id}".`);
+        issues.push(`${label} extends past the edge of the sheet "${sheet.id}".`);
       if ((BOARD_EDGE_TILE_IDS as readonly string[]).includes(id) && (w !== 4 || h !== 4))
-        issues.push(`${label} is ${w} by ${h} cells; an edge block is 4 by 4.`);
+        issues.push(`${label} is ${w} by ${h} cells; an edge block must be 4 by 4.`);
     }
     tiles[id] = variants;
   }

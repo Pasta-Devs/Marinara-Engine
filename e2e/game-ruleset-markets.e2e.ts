@@ -433,7 +433,7 @@ test("a market day: the smith's stock sells out, a coat is sold back, and a new 
       const prompt = await turn("I ask the smith for another pistol.", "The smith shrugs.");
       expect(prompt).toBeTruthy();
       expect(prompt).toContain(
-        "Selling: sellers here buy what they sell at ×0.5 of the fair price, up to 100 shillings a day (96 shillings left today).",
+        "Selling: sellers here buy the kinds of goods they sell, at ×0.5 of the fair price, up to 100 shillings a day (96 shillings left today).",
       );
       expect(prompt).not.toContain("in stock today");
       expect(await lastReply()).toContain('item="Watch pistol" count="1" result="refused" reason="sold-out"');

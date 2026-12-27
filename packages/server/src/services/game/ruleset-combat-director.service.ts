@@ -1001,8 +1001,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   if (input.party.length === 0) return { ok: false, error: "This fight has nobody on the party's side." };
   if (!combatants.some((one) => one.side === "party")) {
     if (adjustments.some((line) => line.endsWith(" is dead and sits out the fight.")))
-      return { ok: false, error: "Everyone in this party who could fight is dead, so there is nobody to fight it." };
-    return { ok: false, error: "Nobody in this party has a ruleset sheet, so this fight cannot read their numbers." };
+      return { ok: false, error: "Everyone in this party who could fight is dead, so nobody can fight." };
+    return { ok: false, error: "Nobody in this party has a ruleset sheet, so the fight has no stats to use for them." };
   }
 
   // An opponent built off the threat scale, or proposed without one, gets the walk most of the
@@ -1843,7 +1843,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (!built) {
       return {
         ok: false,
-        error: `${opponent.name} is in no bestiary of this ruleset, carries no stat block, and the ruleset declares no threat tiers to build one from.`,
+        error: `${opponent.name} could not be built: no bestiary in this ruleset contains this opponent, the opponent has no stat block, and the ruleset declares no threat tiers.`,
       };
     }
     if (opponent.tier && built.tier.id !== opponent.tier) {
@@ -2688,7 +2688,7 @@ function buildRulesetBoard(
       true,
     )
   )
-    return { error: "Battlefield features prevent a connected deployment." };
+    return { error: "The battlefield features leave no way to place both sides where they can reach each other." };
   // A generated board's foothills, read off the tiles as deployment left them.
   if (!input.made) {
     const elevation = foothillElevation(grid);
@@ -2890,7 +2890,7 @@ export function rulesetCommandRefusal(
   const player = rulesetUnitPlayer(fight, unitId);
   return {
     ok: false,
-    error: player ? `${combatant.name} is ${player.name}'s to play.` : `${combatant.name} is the host's to play.`,
+    error: player ? `${player.name} controls ${combatant.name}.` : `The host controls ${combatant.name}.`,
     code: "ruleset_combat_not_yours",
   };
 }
@@ -5142,7 +5142,7 @@ function rulesetCandidatesAfterMoving(
 /** What a window's answer of "nothing" is called when the Game Master is the one answering. Plain
  *  text like the resolver's own "Move" and "Stand up": it is written for the model that reads the
  *  menu, and the client draws its own words over the same choice. */
-const RULESET_PASS_LABEL = "Let the moment go by";
+const RULESET_PASS_LABEL = "Do not react";
 
 /** The pool an answer is paid from and the initiative style it is made in, each left out entirely
  *  when it is the option's own. */
@@ -12062,9 +12062,9 @@ function suggestRulesetOptions(
 
 /** A blow's edge on its target, in a few words for a Game Master. */
 const RULESET_EDGE_SAID: Record<RulesetBlowEdge["way"], (type: string, target: string) => string> = {
-  vulnerable: (type, target) => `${target} takes double from ${type}`,
-  stops: (type, target) => `${type} stops ${target} regenerating`,
-  suits: (type, target) => `its extra ${type} is dealt to what ${target} is`,
+  vulnerable: (type, target) => `${target} takes double damage from ${type}`,
+  stops: (type, target) => `${type} stops ${target} from regenerating`,
+  suits: (type, target) => `its extra ${type} damage applies to this kind of creature (${target})`,
 };
 
 /** How many of the Engine's own picks a Game Master is shown. */
@@ -12099,17 +12099,17 @@ function rulesetSuggestionReason(
     finish: () => `likely takes ${target || "its target"} out of the fight`,
     healing: () => `heals ${target || "a friend"}`,
     support: () => `helps ${target || "its side"}`,
-    setup: () => `sets up what comes next (a condition, a broken concentration, a better position)`,
-    prevented: () => `keeps ${target || "a foe"} from striking its side`,
+    setup: () => `sets up a later turn (a condition, a broken concentration, a better position)`,
+    prevented: () => `keeps ${target || "a foe"} from attacking its side`,
     risk: () => "puts itself in danger",
     cost: () =>
       `spends ${option.cost?.length ? option.cost.map((one) => `${one.amount} ${one.label}`).join(", ") : "a limited use"}`,
-    protection: () => "stands up for a friend under attack",
+    protection: () => "defends a friend who is under attack",
     coordination: () => `joins its side's attack${target ? ` on ${target}` : ""}`,
     focus: () =>
       friend
-        ? `${target} is the one of its side most in need`
-        : `${target || "its target"} is the one it most wants down`,
+        ? `${target} is the ally who needs help the most`
+        : `${target || "its target"} is the enemy it most wants to take down`,
   };
   const reasons = (Object.entries(parts) as Array<[keyof CombatAiScoreParts, number]>)
     .filter(([, part]) => Math.abs(part) >= 0.05)
@@ -12118,7 +12118,7 @@ function rulesetSuggestionReason(
     .map(([key]) => said[key]());
   if (candidate.action.to) reasons.push(`after walking to ${candidate.action.to.x},${candidate.action.to.y}`);
   if (reasons.length) return reasons.join("; ");
-  return option.kind === "end-turn" ? "nothing offered is worth what it costs right now" : "the best of what is left";
+  return option.kind === "end-turn" ? "no option is worth its cost right now" : "this is the best remaining option";
 }
 
 /**
@@ -12300,12 +12300,12 @@ function runRulesetCommand(
     const one = rulesetCombatant(fight.encounter, command.unitId);
     if (!one || !rulesetDeployers(state, fight).includes(one.id))
       return refuse(
-        "Only a party member you play, whom the story has not placed, is set down by you.",
+        "You can only place a party member that you control and that the story has not already placed.",
         "ruleset_combat_unknown-actor",
       );
     const to = command.to;
     if (!fight.deploy.cells.some((cell) => cell.x === to.x && cell.y === to.y))
-      return refuse("That square is not where your side lines up.", "ruleset_combat_bad_cell");
+      return refuse("That square is outside your side's starting area.", "ruleset_combat_bad_cell");
     const grid = fight.encounter.board!.grid;
     const others = new Set(
       fight.encounter.combatants
@@ -12318,7 +12318,7 @@ function runRulesetCommand(
         (cell) => rulesetCellBlocked(grid, cell.x, cell.y) || others.has(`${cell.x},${cell.y}`),
       )
     )
-      return refuse("Somebody or something is already there.", "ruleset_combat_bad_cell");
+      return refuse("That square is already occupied.", "ruleset_combat_bad_cell");
     one.x = to.x;
     one.y = to.y;
     return settled(definition, state);
@@ -12332,7 +12332,7 @@ function runRulesetCommand(
     command.type !== "spends" &&
     command.type !== "ammo"
   )
-    return refuse("Set the party down and begin the fight first.", "ruleset_combat_deploying");
+    return refuse("Place the party and start the fight first.", "ruleset_combat_deploying");
 
   if (command.type === "flee") {
     state.outcome = "flee";
@@ -12356,7 +12356,7 @@ function runRulesetCommand(
 
   if (command.type === "spends") {
     if (!rulesetCombatIsSymbol(definition.combat)) {
-      return refuse("Only a fight in symbol dice has spends to choose.", "ruleset_combat_no_spends");
+      return refuse("Only a fight that uses symbol dice has spends to choose.", "ruleset_combat_no_spends");
     }
     if (state.window) return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     if (command.choose) fight.chooseSpends = true;
@@ -12367,7 +12367,7 @@ function runRulesetCommand(
   if (command.type === "control") {
     const combatant = rulesetCombatant(fight.encounter, command.unitId);
     if (!combatant || combatant.side !== "party") {
-      return refuse("Only a party member has a controller.", "ruleset_combat_unknown-actor");
+      return refuse("Only party members can be assigned a controller.", "ruleset_combat_unknown-actor");
     }
     if (state.window) return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     fight.controllers[combatant.id] = command.controller;
@@ -12387,12 +12387,12 @@ function runRulesetCommand(
     const unit = state.party.find((one) => one.id === command.unitId);
     const combatant = rulesetCombatant(fight.encounter, command.unitId);
     if (!unit || !combatant || combatant.side !== "party")
-      return refuse("Only a companion takes orders.", "ruleset_combat_unknown-actor");
+      return refuse("Only companions can be given orders.", "ruleset_combat_unknown-actor");
     const charge = command.orders?.protectId;
     if (charge !== undefined) {
       const one = rulesetCombatant(fight.encounter, charge);
       if (!one || one.side !== "party" || one.id === combatant.id)
-        return refuse("A companion protects somebody else of the party.", "ruleset_combat_unknown-actor");
+        return refuse("A companion can only protect another member of the party.", "ruleset_combat_unknown-actor");
     }
     if (command.orders) unit.orders = command.orders;
     else delete unit.orders;
@@ -12403,14 +12403,14 @@ function runRulesetCommand(
   if (command.type === "ammo") {
     const combatant = rulesetCombatant(fight.encounter, command.unitId);
     if (!combatant || combatant.side !== "party")
-      return refuse("Only a party member chooses their ammunition.", "ruleset_combat_unknown-actor");
+      return refuse("Only party members can choose their ammunition.", "ruleset_combat_unknown-actor");
     if (!rulesetChooseAmmo(combatant, command.weapon, command.stack))
-      return refuse("That weapon cannot shoot that.", "ruleset_combat_no_ammo");
+      return refuse("That weapon can't fire that.", "ruleset_combat_no_ammo");
     return settled(definition, state);
   }
 
   const actor = currentRulesetActor(fight.encounter);
-  if (!actor) return refuse("Nobody is on turn.", "ruleset_combat_unknown-actor");
+  if (!actor) return refuse("It is nobody's turn right now.", "ruleset_combat_unknown-actor");
   const controller = rulesetController(state, fight, actor);
 
   // A carried weapon or shield taken in hand on its holder's own turn, for the turn's one
@@ -12419,25 +12419,25 @@ function runRulesetCommand(
     if (state.window || fight.encounter.window)
       return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     if (command.unitId !== actor.id || controller !== "manual")
-      return refuse("This turn is not yours to play.", "ruleset_combat_not-your-turn");
+      return refuse("You can only do this on your own character's turn.", "ruleset_combat_not-your-turn");
     if (!rulesetCombatStanding(actor) || actor.surprised)
-      return refuse("They cannot act right now.", "ruleset_combat_cannot-act");
+      return refuse("This character can't act right now.", "ruleset_combat_cannot-act");
     const drawn = rulesetDrawInHand(definition, actor, command.item);
     if (!drawn.ok) {
       const name = actor.sheet?.items?.[command.item]?.name ?? "That";
       if (drawn.reason === "slots-full")
         return refuse(
           drawn.by.length
-            ? `${name} cannot be taken in hand: its slots are held by ${drawn.by.join(", ")}.`
-            : `${name} cannot be taken in hand: there are too few of the slots it takes.`,
+            ? `${name} cannot be taken in hand because its slots are already used by ${drawn.by.join(", ")}.`
+            : `${name} cannot be taken in hand because this character does not have enough of the slots it needs.`,
           "ruleset_combat_slots_full",
         );
       if (drawn.reason === "interaction-spent")
         return refuse(
-          "The turn's free interaction with an object is already spent.",
+          "This character already used their free object interaction this turn.",
           "ruleset_combat_interaction_spent",
         );
-      return refuse("That is nothing they carry to take in hand.", "ruleset_combat_not_carried");
+      return refuse("This character isn't carrying that, so they can't draw it.", "ruleset_combat_not_carried");
     }
     record(fight, [drawn.event]);
     syncRulesetCombatants(definition, state);
@@ -12450,10 +12450,12 @@ function runRulesetCommand(
     // actor whose turn is standing still behind it.
     const held = fight.encounter.window;
     const acting = held ? rulesetCombatant(fight.encounter, held.waiting[0] ?? "") : actor;
-    if (!acting) return refuse("Nobody is being asked.", "ruleset_combat_unknown-actor");
+    if (!acting) return refuse("No character is being asked to react right now.", "ruleset_combat_unknown-actor");
     if (rulesetController(state, fight, acting) !== "manual") {
       return refuse(
-        held ? "This window is not yours to answer." : "This turn is not yours to play.",
+        held
+          ? "You can't answer this prompt, because you don't control the character being asked."
+          : "You don't control the character whose turn it is.",
         "ruleset_combat_not-your-turn",
       );
     }

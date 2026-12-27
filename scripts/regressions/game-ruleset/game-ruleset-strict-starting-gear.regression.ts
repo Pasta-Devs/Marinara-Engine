@@ -80,7 +80,7 @@ try {
   assert.deepEqual(refused, {
     ok: false,
     reason: "does-not-fit",
-    detail: 'Starting gear "Fighter kit" does not fit this sheet',
+    detail: 'Starting gear "Fighter kit" is not available to this character',
   });
   assert.equal(
     resolveRulesetStartingGear(definition, book, selection, undefined, { step, build: wizard, freeEdit: true }).ok,

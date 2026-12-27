@@ -124,7 +124,7 @@ try {
   assert.equal(unnamed.changed, false, "nothing is paid for a refused shape");
   // A form it knows but may not take yet is refused with why.
   for (const [form, why] of [
-    ["Giant Elk", /cannot take the form Giant Elk now: it is above the most it takes now/],
+    ["Giant Elk", /cannot take the form Giant Elk now: it is above the highest it can take now/],
     ["Eagle", /cannot take the form Eagle now: it has a fly speed, which it cannot take yet/],
     ["Dragon", /cannot take the form "Dragon" now/],
   ] as const) {
