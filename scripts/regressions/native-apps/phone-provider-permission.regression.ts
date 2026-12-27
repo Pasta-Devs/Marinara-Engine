@@ -6,7 +6,8 @@
 // - one answer covers every connection to a host, and an address at home needs none, but a public IPv6 address does;
 // - a translation service is asked about from its first translation on, and an automatic translation waits unnoticed;
 // - a key check and a model list read before the answer carry the key and nothing else, and none goes out after a no;
-// - a redirect takes nothing the person wrote to another host;
+// - a redirect takes nothing the person wrote to another host, and one to a host with a no says so;
+// - a video whose saved address is no URL asks about the service it really goes to;
 // - the answers outlast a restart, and a damaged file of them allows nothing;
 // - a computer's Engine has no such question: no route, no refusal and every connection as it was.
 import assert from "node:assert/strict";
@@ -42,11 +43,13 @@ const KEY = "stand-in-key";
 const PICTURE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 /** On the home network, where nothing is asked. */
 const HOME = "192.168.1.50:11434";
-/** The translation services with an address of their own; the stand-in answers in their place. */
+/** Services with an address of their own; the stand-in answers in their place. */
 const GOOGLE = "translate.googleapis.com";
 const DEEPL = "api-free.deepl.com";
+const VIDEO = { gemini_omni: "generativelanguage.googleapis.com", xai: "api.x.ai" };
 const TRANSLATED = "Der Schlüssel liegt unter dem dritten Stein.";
-const isStandIn = (hostname: string) => hostname.endsWith(".test") || hostname === GOOGLE || hostname === DEEPL;
+const isStandIn = (hostname: string) =>
+  hostname.endsWith(".test") || [GOOGLE, DEEPL, ...Object.values(VIDEO)].includes(hostname);
 /** Answers every request with a redirect to another provider. */
 const MOVED = { from: "moved.test", to: "elsewhere.test" };
 
@@ -71,6 +74,7 @@ function answer({ host, path, method }: Sent, body: Any) {
   if (path.endsWith("/images/generations")) return json({ created: 1, data: [{ b64_json: PICTURE }] });
   if (path.endsWith("/audio/speech")) return { type: "audio/mpeg", body: "ID3 stand-in speech" };
   if (path.endsWith("/audio/transcriptions")) return json({ text: "" });
+  if (Object.values(VIDEO).includes(host)) return json({});
   if (path === "/translate_a/single") return json([[[TRANSLATED, WRITTEN]]]);
   if (path === "/v2/translate") return json({ translations: [{ text: TRANSLATED }] });
   if (path === "/translate") return json({ data: TRANSLATED });
@@ -158,6 +162,7 @@ async function made(path: string, body: object) {
 }
 
 const PERMISSIONS = "/api/admin/provider-permissions";
+const PERMISSIONS_FILE = ".provider-permissions.json";
 const say = async (host: string, allowed: boolean) => {
   const answered = await ask("PUT", PERMISSIONS, { host, allowed });
   assert.equal(answered.status, 200, answered.text);
@@ -459,6 +464,8 @@ try {
           assert.ok(!there.some(({ all }) => all.includes(WRITTEN) || all.includes(KEY)), JSON.stringify(there));
           if (refused) assert.deepEqual(there, [], "a provider with a no gets no request at all");
         }
+        const told = await translate({ provider: "ai", connectionId: id });
+        assert.deepEqual([told.status, told.json?.params], [403, { host: MOVED.to }], told.text);
         assert.ok((await ask("DELETE", `/api/connections/${id}`)).status < 300);
       },
     },
@@ -468,7 +475,8 @@ try {
         await core.close();
         core = await startPhone(backend);
         assert.deepEqual((await answersOf())["words.test"], [true, ["chat"]]);
-        assert.deepEqual((await answersOf())[GOOGLE], [true, ["translation"]]);
+        assert.deepEqual((await answersOf())[GOOGLE], [true, []]);
+        assert.deepEqual((await answersOf())[MOVED.from], [true, []], "its connection is gone");
         for (const refused of [
           { host: "words.test" },
           { host: "words.test", allowed: "yes" },
@@ -479,10 +487,83 @@ try {
         ]) {
           assert.equal((await ask("PUT", PERMISSIONS, refused)).status, 400, JSON.stringify(refused));
         }
-        backend.refuseWrite = (path) => path.includes(".provider-permissions.json");
+        backend.refuseWrite = (path) => path.includes(PERMISSIONS_FILE);
         const full = await ask("PUT", PERMISSIONS, { host: "later.test", allowed: true });
         backend.refuseWrite = null;
         assert.equal(full.status, 500, "a phone without room says so");
+      },
+    },
+    {
+      name: "a video whose saved address is no URL asks about the service it goes to",
+      run: async () => {
+        const videos = [];
+        for (const [source, host] of Object.entries(VIDEO)) {
+          const id = await made("/api/connections/", {
+            name: source,
+            provider: "video_generation",
+            videoGenerationSource: source,
+            apiKey: KEY,
+            model: "stand-in-video",
+            baseUrl: `https://${host}`,
+          });
+          videos.push({ id, host });
+        }
+        // Today's form takes only a URL. An older version saved what was typed.
+        await core.close();
+        for (const [path, bytes] of backend.files) {
+          const text = Buffer.from(bytes).toString("utf8");
+          if (!/https:\/\/(?:generativelanguage\.googleapis\.com|api\.x\.ai)"/.test(text)) continue;
+          backend.files.set(
+            path,
+            new TextEncoder().encode(text.replace(/https:\/\/((?:generativel|api\.x)[^"]*)"/g, '$1"')),
+          );
+        }
+        core = await startPhone(backend);
+        for (const { id, host } of videos) {
+          assert.equal((await ask("GET", `/api/connections/${id}`)).json.baseUrl, host);
+          sent.length = 0;
+          const refused = await ask("POST", `/api/connections/${id}/test-video`, {});
+          assert.deepEqual([refused.status, refused.json?.params], [403, { host }], refused.text);
+          assert.deepEqual(sent, []);
+          await say(host, true);
+          await ask("POST", `/api/connections/${id}/test-video`, {});
+          assert.ok(
+            sent.some((one) => one.host === host),
+            host,
+          );
+          assert.ok((await ask("DELETE", `/api/connections/${id}`)).status < 300);
+        }
+      },
+    },
+    {
+      name: "answers given one on top of the other: the last one holds, and a failed save changes no other",
+      run: async () => {
+        const stored = () => JSON.parse(new TextDecoder().decode(backend.files.get(PERMISSIONS_FILE)!));
+        const answerOf = async (host: string) => (await answersOf())[host]?.[0];
+        const give = (host: string, allowed: boolean) => ask("PUT", PERMISSIONS, { host, allowed });
+        /** Refuses the write number `which` of the file from now on. */
+        const refuse = (which: number) => {
+          let writes = 0;
+          backend.refuseWrite = (path) => path.includes(PERMISSIONS_FILE) && ++writes === which;
+        };
+        const both = (...answers: Array<[string, boolean]>) =>
+          Promise.all(answers.map(([host, allowed]) => give(host, allowed))).then((all) =>
+            all.map(({ status }) => status),
+          );
+
+        refuse(2);
+        assert.deepEqual(await both(["one.test", true], ["two.test", true]), [200, 500]);
+        assert.deepEqual([stored()["one.test"], stored()["two.test"]], [true, undefined]);
+        assert.deepEqual([await answerOf("one.test"), await answerOf("two.test")], [true, undefined]);
+
+        refuse(1);
+        assert.deepEqual(await both(["one.test", false], ["one.test", true]), [500, 200]);
+        assert.deepEqual([stored()["one.test"], await answerOf("one.test")], [true, true]);
+
+        refuse(2);
+        assert.deepEqual(await both(["three.test", true], ["three.test", false]), [200, 500]);
+        assert.deepEqual([stored()["three.test"], await answerOf("three.test")], [false, false]);
+        backend.refuseWrite = null;
       },
     },
     {
@@ -505,7 +586,7 @@ try {
       run: async () => {
         await say("words.test", true);
         await core.close();
-        backend.files.set(".provider-permissions.json", new TextEncoder().encode('{ "words.test": tr'));
+        backend.files.set(PERMISSIONS_FILE, new TextEncoder().encode('{ "words.test": tr'));
         logged.length = 0;
         core = await startPhone(backend);
         await nothingLeaves("with a damaged file");
@@ -544,6 +625,10 @@ try {
         ] as const) {
           assert.equal(permission.providerHostOf(`https://${host}/v1`) === null, local, host);
         }
+        const { requestEndpoint } =
+          await import("../../../packages/server/src/services/storage/connection-accounts.storage.js");
+        const drawn = { provider: "image_generation", baseUrl: "https://image.pollinations.ai", model: "sdxl" };
+        assert.equal(new URL(requestEndpoint(drawn)).hostname, "image.pollinations.ai");
         const address = "https://api.openai.com/v1";
         assert.equal(permission.asksPermission, false);
         assert.equal(permission.maySendTo(address), true);

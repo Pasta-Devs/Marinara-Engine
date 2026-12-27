@@ -29,7 +29,7 @@ const USE_OF_CONNECTION: Record<string, AiProviderUse> = {
 
 export async function listAiProviders(db: DB): Promise<AiProvider[]> {
   const providers = new Map<string, AiProvider>();
-  const add = (address: string, use: AiProviderUse, row?: ConnectionRow) => {
+  const add = (address: string, use?: AiProviderUse, row?: ConnectionRow) => {
     const host = providerHostOf(address);
     if (!host) return;
     let provider = providers.get(host);
@@ -37,7 +37,7 @@ export async function listAiProviders(db: DB): Promise<AiProvider[]> {
       const allowed = providerPermissions?.answerFor(host) ?? null;
       providers.set(host, (provider = { host, uses: [], allowed, accountIds: [], connectionIds: [] }));
     }
-    if (!provider.uses.includes(use)) provider.uses.push(use);
+    if (use && !provider.uses.includes(use)) provider.uses.push(use);
     if (!row) return;
     provider.connectionIds.push(row.id);
     if (row.accountId && !provider.accountIds.includes(row.accountId)) provider.accountIds.push(row.accountId);
@@ -63,9 +63,7 @@ export async function listAiProviders(db: DB): Promise<AiProvider[]> {
 
   // No connection names a translation service: one is known by a text that was held back, and later by its answer.
   for (const host of heldBackTranslators) add(`https://${host}`, "translation");
-  for (const host of providerPermissions?.answeredHosts() ?? []) {
-    if (!providers.has(host)) add(`https://${host}`, "translation");
-  }
+  for (const host of providerPermissions?.answeredHosts() ?? []) add(`https://${host}`);
 
   for (const provider of providers.values()) {
     provider.uses = AI_PROVIDER_USES.filter((use) => provider.uses.includes(use));

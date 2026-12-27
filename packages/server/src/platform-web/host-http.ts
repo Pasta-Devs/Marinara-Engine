@@ -85,6 +85,7 @@
 // reads it from an outbound answer.
 
 import { ProviderPermissionError } from "../lib/app-error.js";
+import { noteRefusedProvider } from "../services/connections/refused-provider.js";
 import { ipToBytes } from "../utils/ip-cidr.js";
 import { providerPermissions } from "./provider-permissions.js";
 
@@ -233,7 +234,10 @@ export async function sendThroughHost(
   // a redirect. One they have not answered for yet is held back where what they wrote is sent
   // (services/connections/provider-permission.ts): a key check may reach it.
   const provider = url.hostname.replace(/\.$/, "");
-  if (providerPermissions?.answerFor(provider) === false) throw new ProviderPermissionError(provider);
+  if (providerPermissions?.answerFor(provider) === false) {
+    noteRefusedProvider(provider);
+    throw new ProviderPermissionError(provider);
+  }
   const stop = new AbortController();
   const stopped = new Promise<never>((_resolve, reject) =>
     stop.signal.addEventListener("abort", () => reject(stop.signal.reason), { once: true }),

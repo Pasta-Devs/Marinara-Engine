@@ -34,7 +34,7 @@ function useWhere() {
 
 export function ProviderPermissionSheet({ presentationAllowed }: { presentationAllowed: boolean }) {
   const { data: providers } = useProviderPermissions();
-  const host = useProviderPermissionStore((state) => state.host);
+  const { host, use = "chat" } = useProviderPermissionStore();
   // An answer that could not be saved: nothing is sent there, and the question comes back at the next start.
   const putOff = useRef(new Set<string>());
   // Not in the middle of an address: the voice settings save while the person types.
@@ -58,11 +58,12 @@ export function ProviderPermissionSheet({ presentationAllowed }: { presentationA
   }, [host, presentationAllowed, providers, typing]);
 
   if (host === null) return null;
+  const uses = providers?.find((provider) => provider.host === host)?.uses;
   return (
     <PermissionQuestion
       key={host}
       host={host}
-      uses={providers?.find((provider) => provider.host === host)?.uses ?? ["chat"]}
+      uses={uses?.length ? uses : [use]}
       onPutOff={() => putOff.current.add(host)}
     />
   );
@@ -213,7 +214,7 @@ export function ProviderPermissionLines({
                       { host, allowed: false },
                       { onError: () => toast.error(t("connections.permission.saveFailed")) },
                     )
-                  : askProviderPermission(host)
+                  : askProviderPermission(host, "hosts" in owner ? "translation" : undefined)
               }
             >
               {t(allowed ? "connections.permission.stop" : "connections.permission.allowProvider", { provider })}

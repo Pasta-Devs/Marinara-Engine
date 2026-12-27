@@ -50,7 +50,11 @@ export function useAnswerProviderPermission() {
     onSuccess: (providers) => {
       qc.setQueryData(connectionAccountKeys.providerPermissions(), providers);
       // Model lists, balances and address checks that were held back can be read now, or no longer.
-      void qc.invalidateQueries({ queryKey: connectionAccountKeys.all });
+      const [, ownKey] = connectionAccountKeys.providerPermissions();
+      void qc.invalidateQueries({
+        queryKey: connectionAccountKeys.all,
+        predicate: ({ queryKey }) => queryKey[1] !== ownKey,
+      });
       void qc.invalidateQueries({ queryKey: connectionKeys.all });
       void qc.invalidateQueries({ queryKey: connectionKeys.accessChecks() });
     },

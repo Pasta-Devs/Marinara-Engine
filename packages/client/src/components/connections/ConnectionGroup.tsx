@@ -22,7 +22,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
-import { toastError } from "../../lib/error-text";
+import { askAfterPermissionRefusal, toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalAuthProvider,
@@ -289,7 +289,9 @@ export function ConnectionGroup({
         result.success
           ? toast.success(t("connections.accounts.testOk", { latency: result.latencyMs }))
           : toast.error(result.message || t("connections.accounts.testFailed")),
-      onError: () => toast.error(t("connections.accounts.testFailed")),
+      onError: (error) => {
+        if (!askAfterPermissionRefusal(error)) toast.error(t("connections.accounts.testFailed"));
+      },
     });
   const deleteAccount = async () => {
     try {

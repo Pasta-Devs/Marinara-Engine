@@ -28,38 +28,32 @@ function readAnswers(): Map<string, boolean> {
   }
 }
 
-/** The answers that apply, and those last given, which are what storage gets. Read once the phone's files are open. */
-let saved: { answers: Map<string, boolean>; given: Map<string, boolean> } | undefined;
+/** The answers that apply. Read once the phone's files are open. */
+let saved: Map<string, boolean> | undefined;
 function current() {
   if (saved) return saved;
   const answers = readAnswers();
-  const read = { answers, given: new Map(answers) };
-  if (deviceFilesRoot() !== null) saved = read;
-  return read;
+  if (deviceFilesRoot() !== null) saved = answers;
+  return answers;
 }
+/** The answer last given for a host, which a save that is still waiting must not undo. */
+const lastGiven = new Map<string, boolean>();
 let lastSave: Promise<void> = Promise.resolve();
 
 export const providerPermissions: typeof Platform.providerPermissions = {
-  answerFor: (host) => current().answers.get(host),
-  answeredHosts: () => [...current().answers.keys()],
+  answerFor: (host) => current().get(host),
+  answeredHosts: () => [...current().keys()],
   // One after the other: a save that began before another had ended would put back what that one changed.
   save(host, allowed) {
-    const { answers, given } = current();
-    given.set(host, allowed);
+    const answers = current();
+    lastGiven.set(host, allowed);
     // Taking it back applies at once, also when storage refuses it. A permission waits until storage has it.
     if (!allowed) answers.set(host, false);
     const save = lastSave.then(async () => {
+      const next = { ...Object.fromEntries(answers), [host]: allowed && lastGiven.get(host) === true };
       const file = resolve(deviceFilesRoot()!, PROVIDER_PERMISSIONS_FILE);
-      const text = JSON.stringify(Object.fromEntries(given), null, 2) + "\n";
-      try {
-        await writeBytes(file, new TextEncoder().encode(text), {}, false);
-        if (given.get(host) === allowed) answers.set(host, allowed);
-      } catch (error) {
-        const applies = answers.get(host);
-        if (applies === undefined) given.delete(host);
-        else given.set(host, applies);
-        throw error;
-      }
+      await writeBytes(file, new TextEncoder().encode(JSON.stringify(next, null, 2) + "\n"), {}, false);
+      if (lastGiven.get(host) === allowed) answers.set(host, allowed);
     });
     lastSave = save.catch(() => {});
     return save;

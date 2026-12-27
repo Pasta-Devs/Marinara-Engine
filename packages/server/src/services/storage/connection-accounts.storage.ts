@@ -195,9 +195,16 @@ export function requestEndpoint(row: RequestRow): string {
       );
     case "image_generation":
       // Pollinations draws at its own address, whatever the row names.
-      return credentialEndpoint(imageSourceOf(row) === "pollinations" ? { ...row, baseUrl: "" } : row);
+      return credentialEndpoint(
+        imageSourceOf(row) === "pollinations" ? { ...row, baseUrl: "", imageGenerationSource: "pollinations" } : row,
+      );
     case "video_generation":
-      return credentialEndpoint(row) || PROVIDERS.video_generation.defaultBaseUrl;
+      // Gemini, Veo, xAI and OpenRouter videos go to the service's own address when the saved one is no URL.
+      return (
+        credentialEndpoint(
+          URL.canParse(own) ? row : { ...row, baseUrl: "", videoGenerationSource: videoSourceOf(row) },
+        ) || PROVIDERS.video_generation.defaultBaseUrl
+      );
     default:
       return credentialEndpoint(row);
   }

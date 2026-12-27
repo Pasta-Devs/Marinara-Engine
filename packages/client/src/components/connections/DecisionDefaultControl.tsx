@@ -18,6 +18,7 @@ import {
 } from "../../hooks/use-decision-model";
 import { useTestConnection } from "../../hooks/use-connections";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
+import { askAfterPermissionRefusal } from "../../lib/error-text";
 import { openAddConnection } from "../../lib/add-connection";
 import { useUIStore } from "../../stores/ui.store";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
@@ -143,7 +144,9 @@ export function DecisionDefaultControl({
     }
     testConnection.mutate(selected.id, {
       onSuccess: (result) => setFeedback(decisionConnectionTestMessage(t, result).message),
-      onError: () => setFeedback(t("connections.decision.errors.network")),
+      onError: (error) => {
+        if (!askAfterPermissionRefusal(error)) setFeedback(t("connections.decision.errors.network"));
+      },
     });
   };
 
