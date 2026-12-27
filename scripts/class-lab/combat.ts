@@ -3,7 +3,7 @@
  * the same math the Engine's fights use) headless, with the lab's own simple AIs, so class balance
  * can be measured before any of it is played. The lab's party AI picks the best expected value; its
  * foes attack at random, or focus the back row with `focus`. The Engine's fights are run by the
- * Engine's own combat AI instead (scripts/regressions/game-marinara-director-balance.regression.ts).
+ * Engine's own combat AI instead.
  */
 import {
   MARINARA_STATS,

@@ -189,12 +189,11 @@ EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 MODEL_MAX_RETRIES = 1
 # Waits before resending a call that hit a transient gateway error (unavailable, overloaded, cut stream).
 RETRY_DELAYS = (15, 45)
-# A reply the gateway ends at max_tokens before the model writes anything (#8817) fails within a minute and bills
-# only its prompt, but it comes in bursts: one review got 15, and a finder that got three in a row failed it. So it
-# is also resent after these longer waits, which give the gateway time to recover, while the resent reply still has
-# its role's whole time box before the role's deadline and the review is under its cost limit (see chat). The time
-# the failures take does not count against the box (see run_agent), so a resent finder may still step down a level.
-# Other errors keep RETRY_DELAYS, so a dead endpoint still fails fast.
+# A reply the gateway ends at max_tokens before the model writes anything (#8817) fails within a minute and bills only
+# its prompt, but it comes in bursts. So it is also resent after these longer waits, which give the gateway time to
+# recover, while the resent reply still has its role's whole time box before the role's deadline and the review is under
+# its cost limit (see chat). The time the failures take does not count against the box (see run_agent), so a resent
+# finder may still step down a level. Other errors keep RETRY_DELAYS, so a dead endpoint still fails fast.
 EMPTY_REPLY_DELAYS = (*RETRY_DELAYS, 90, 120)
 # The scout gathers the code the bundle builder could not follow, the finder proposes claims at changed lines from the
 # bundle alone, and the checker ("verify") judges each claim against the code. Reading takes the small model and
@@ -272,10 +271,10 @@ CHECKER_RESERVE_SECONDS = 8 * 60
 CACHE_STAGGER_SECONDS = 8
 MAX_FINDERS = 2
 # The changed lines of code, counted as the scouts' shares count them (changed_areas), one finder call gets. Measured on
-# the 216 reviews of 21 to 23 December 2026 (#11461): of 62 packets over 150 lines sent whole to a Sonnet finder at high,
-# 60 thought to the output cap, and of 90 parts of up to 150 lines at low none did. The smallest part to reach the cap
-# held 204 lines, so 150 leaves a quarter to spare. Of the sizes known before the call (all changed lines, changed
-# characters, the bundle's), this one told capped calls from the rest best. Measure again for a model of another family.
+# 216 reviews (#11461): of 62 packets over 150 lines sent whole to a Sonnet finder at high, 60 thought to the output
+# cap, and of 90 parts of up to 150 lines at low none did. The smallest part to reach the cap held 204 lines, so 150
+# leaves a quarter to spare. Of the sizes known before the call (all changed lines, changed characters, the bundle's),
+# this one told capped calls from the rest best. Measure again for a model of another family.
 MAX_FINDER_LINES = 150
 MAX_PLACE_WHY_CHARS = 400
 # A role whose calls fail this many times in a row stops the review before it spends more.
@@ -1961,10 +1960,10 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
         "timeout": anthropic.Timeout(read_timeout, connect=30),
     }
     if tools:
-        # The API holds back each tool-input parameter until it is complete, so a submission's findings list streams
-        # nothing while it is written: a Sonnet finder at low ran out its 600 s box with 912 tool-input characters
-        # shown. Eager streaming sends the input as it is written, so a cut-off reply says how far it got. The API does
-        # not check eagerly streamed input, so a malformed one turns it off for the role (see the ValueError below).
+        # The API holds back each tool-input parameter until it is complete, so a submission's findings list would
+        # stream nothing while it is written and look stalled. Eager streaming sends the input as it is written, so a
+        # cut-off reply says how far it got. The API does not check eagerly streamed input, so a malformed one turns it
+        # off for the role (see the ValueError below).
         request["tools"] = [
             {
                 "name": tool["function"]["name"],
@@ -1993,9 +1992,9 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
                     error = error.get("message") if isinstance(error, dict) else getattr(error, "message", None)
                     early.append(f"{kind} ({error})" if error else str(kind))
             if not opened:
-                # A gateway's 200 stream can end before message_start, on which the SDK's get_final_message fails a
-                # bare assert: #8844's review failed as "AssertionError: " (#8918). It is resent like a stall, and the
-                # error keeps what the gateway sent instead, since a JSON error body streams no events at all.
+                # A gateway's 200 stream can end before message_start, on which the SDK's get_final_message fails a bare
+                # assert (#8844, #8918). It is resent like a stall, and the error keeps what the gateway sent instead,
+                # since a JSON error body streams no events at all.
                 headers = stream.response.headers
                 raise StreamStalled(
                     f"the reply stream ended before Claude started (content-type {headers.get('content-type')}, "
@@ -2005,9 +2004,8 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
     except (httpx2.TimeoutException, httpx2.TransportError) as exc:
         raise StreamStalled(error_text(exc)) from exc
     except ValueError as exc:
-        # Eagerly streamed tool input is not validated: Sonnet 5.5's finder left a string unquoted twice running on
-        # #9087 ('{"change_summary": Adds a'), which the SDK cannot parse. The role resends without eager streaming,
-        # where the API holds each parameter until it is valid, for the rest of the review.
+        # Eagerly streamed tool input is not validated, so it can be JSON the SDK cannot parse (#9087). The role resends
+        # without eager streaming, where the API holds each parameter until it is valid, for the rest of the review.
         if "tool parameter JSON" not in str(exc) or not settings.get("eager_tool_input", True):
             raise
         settings["eager_tool_input"] = False
@@ -2026,11 +2024,10 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
         "completion_tokens_details": {"reasoning_tokens": usage_value(reply.usage, "output_tokens_details", "thinking_tokens")},
     }
     if reply.stop_reason == "max_tokens" and not reply.usage.output_tokens:
-        # A reply that reached its cap has spent it, so one that spent nothing was ended by the gateway: LinkAPI sent
-        # these within seconds to the scout, finder and checker alike (#8817). A lower effort cannot help, so it is
-        # resent at the same effort like any other gateway failure (see transient_error). output_tokens, the billed
-        # total, counts thinking even when only its summary comes back; the content, which is whatever blocks the
-        # gateway relayed, cannot tell a dropped thinking block from none.
+        # A reply that reached its cap has spent it, so one that spent nothing was ended by the gateway (#8817). A lower
+        # effort cannot help, so it is resent at the same effort like any other gateway failure (see transient_error).
+        # output_tokens, the billed total, counts thinking even when only its summary comes back; the content, which is
+        # whatever blocks the gateway relayed, cannot tell a dropped thinking block from none.
         raise ResponseFailed("the gateway ended the reply at max_tokens before Claude wrote anything", usage=usage)
     capped = reply.stop_reason == "max_tokens"
     blocks, text, calls = [], [], []
@@ -2370,7 +2367,7 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
         if not calls:
             print(f"Dottore {role} replied without a tool call: {redact_for_model(message.content or '', prose=True)[:400]!r}", flush=True)
             if time.monotonic() > min(deadline, box):
-                # Asking again takes as long as the first reply did: a one-call finder took 6-15 minutes a reply on 7288.
+                # Asking again takes as long as the first reply did, which for a one-call finder can be 6 to 15 minutes.
                 raise RuntimeError(f"the {role} replied without calling {submit} and its time is spent")
             messages += [
                 assistant_turn(message, content=message.content or ""),

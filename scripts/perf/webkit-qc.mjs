@@ -31,7 +31,7 @@ const PROXY = `http://127.0.0.1:${PROXY_PORT}`;
 const STATE = process.env.WEBKIT_QC_DIR ?? "/tmp/webkit-qc";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
-/** CSS-pixel viewports of the devices kolache tests on (iPhone 13 mini, iPad mini 6). */
+/** CSS-pixel viewports of an iPhone 13 mini and an iPad mini 6. */
 export const DEVICES = {
   phone: { width: 375, height: 812 },
   tablet: { width: 744, height: 1133 },
