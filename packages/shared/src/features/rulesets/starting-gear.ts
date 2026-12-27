@@ -179,7 +179,8 @@ function selectedLines(
   choices: readonly number[],
   build: RulesetSheetBuild | undefined,
 ): { lines: Array<{ key: string; line: RulesetStartingGearLine }> } | { refused: string } {
-  if (choices.length !== gear.choices.length) return { refused: `"${gear.label}" asks ${gear.choices.length} choices` };
+  if (choices.length !== gear.choices.length)
+    return { refused: `"${gear.label}" needs ${gear.choices.length} choices` };
   const lines = gear.lines.map((line, index) => ({ key: String(index), line }));
   for (const [choiceIndex, choice] of gear.choices.entries()) {
     if (!choice.options.some((one) => rulesetStartingGearOptionOffered(definition, one, build))) continue;
@@ -187,7 +188,7 @@ function selectedLines(
     const option = Number.isInteger(optionIndex) ? choice.options[optionIndex] : undefined;
     if (!option) return { refused: `Choose one of "${choice.label}"` };
     if (!rulesetStartingGearOptionOffered(definition, option, build)) {
-      return { refused: `"${option.label}" is not offered to this sheet` };
+      return { refused: `"${option.label}" is not available to this character` };
     }
     option.lines.forEach((line, lineIndex) => lines.push({ key: `${choiceIndex}.${lineIndex}`, line }));
   }
@@ -218,7 +219,11 @@ export function resolveRulesetStartingGear(
       (each) => each.id === gear.id,
     )
   ) {
-    return { ok: false, reason: "does-not-fit", detail: `Starting gear "${gear.label}" does not fit this sheet` };
+    return {
+      ok: false,
+      reason: "does-not-fit",
+      detail: `Starting gear "${gear.label}" is not available to this character`,
+    };
   }
   const selected = selectedLines(definition, gear, selection.choices, builder?.build ?? amounts?.build);
   if ("refused" in selected) return { ok: false, reason: "choice", detail: selected.refused };
@@ -246,7 +251,7 @@ export function resolveRulesetStartingGear(
       }
       const picked = selection.picks[key];
       const entry = picked !== undefined && line.oneOf.includes(picked) ? offered.get(picked) : undefined;
-      if (!entry) return { ok: false, reason: "pick", detail: `Pick one of the list for line ${key}` };
+      if (!entry) return { ok: false, reason: "pick", detail: `Pick an item from the list for line ${key}` };
       add(entry.item, {
         item: entry.item,
         name: entry.name,
@@ -272,7 +277,12 @@ export function resolveRulesetStartingGear(
         build: amounts?.build ?? builder?.build,
         rollDie: amounts?.rollDie,
       });
-      if (!amount) return { ok: false, reason: "choice", detail: `Line ${key} reads a sheet this bag has not got` };
+      if (!amount)
+        return {
+          ok: false,
+          reason: "choice",
+          detail: `Line ${key} needs a character sheet, and this bag does not have one`,
+        };
       // Nothing to give, as a sheet reading 0 says: left out rather than an empty purse.
       if (amount.count === 0 && !amount.rolled) continue;
       const paid = rulesetStartingGearCoins(
@@ -294,7 +304,7 @@ export function resolveRulesetStartingGear(
       add(`name:${line.name.toLowerCase()}`, { name: line.name, count: line.count });
     }
   }
-  if (adds.size === 0) return { ok: false, reason: "empty", detail: `Nothing of "${gear.label}" is in this game` };
+  if (adds.size === 0) return { ok: false, reason: "empty", detail: `Nothing of "${gear.label}" exists in this game` };
   return { ok: true, gear, adds: [...adds.values()], dropped };
 }
 

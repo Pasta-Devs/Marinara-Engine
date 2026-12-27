@@ -5667,6 +5667,7 @@ function GameSurfaceComponent({
     if (!hostedRoom && tags.reputationActions.length > 0) {
       const repActions = tags.reputationActions.map((ra) => ({
         npcId: ra.id ?? ra.npcName,
+        npcName: ra.npcName,
         action: ra.action,
       }));
       _updateReputation.mutate({ chatId: activeChatId, actions: repActions });
@@ -13630,7 +13631,7 @@ function GameSurfaceComponent({
               {experienceStartupInvalid && (
                 <p
                   role="alert"
-                  className="absolute inset-x-3 bottom-3 z-50 rounded-lg border border-[var(--destructive)] bg-[var(--card)] p-3 text-sm text-[var(--card-foreground)]"
+                  className="absolute inset-x-3 bottom-[max(0.75rem,var(--mari-bottom-clearance))] z-50 rounded-lg border border-[var(--destructive)] bg-[var(--card)] p-3 text-sm text-[var(--card-foreground)]"
                 >
                   {localizeUi("game.experienceStartup.invalidContext", {
                     count: EXPERIENCE_STARTUP_CONTEXT_MAX_LENGTH,

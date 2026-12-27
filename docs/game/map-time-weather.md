@@ -47,7 +47,7 @@ The day and time control sits at the top of the map panel. It shows **Day** and 
 3. Pick a time of day: **Dawn**, **Morning**, **Afternoon**, **Evening**, **Night** or **Midnight**.
 4. Click away or press <kbd>Enter</kbd> to save.
 
-This is a manual override, apart from the automatic clock. The clock may also show **Noon** on its own, but Noon is not a manual choice.
+This is a manual override, separate from the automatic clock. The clock may also show **Noon** on its own, but Noon is not a manual choice.
 
 ## How time passes
 
@@ -66,7 +66,7 @@ When the clock passes midnight, the day number goes up by one.
 
 ## Weather
 
-The game tracks weather with fixed math, not the AI. Weather depends on the biome (the kind of place the party is in, such as desert, arctic, coastal or mountain) and the season. Examples are clear, cloudy, rain, storm, snow, blizzard, fog and sandstorm. Weather changes most often when you travel or take a long rest, sometimes when you explore, and rarely otherwise. It flavors how the GM describes each scene.
+The game tracks weather with fixed math, not the AI. Weather depends on the biome (the kind of place the party is in, such as desert, arctic, coastal or mountain) and the season. Examples are clear, cloudy, rain, storm, snow, blizzard, fog and sandstorm. Weather changes most often when you travel or take a long rest, sometimes when you explore, and rarely otherwise. The weather affects how the GM describes each scene.
 
 To see weather on screen, turn on **Settings → Appearance → Weather effects**. It is on by default. Rain, snow and fog particles then appear over the game and match the weather and time of day. See [Appearance Settings](../appearance/appearance-settings.md).
 
@@ -74,7 +74,7 @@ To see weather on screen, turn on **Settings → Appearance → Weather effects*
 
 The game keeps a hidden party morale score from 0 to 100. It has five levels, lowest to highest: Broken, Low, Steady, High and Inspired.
 
-Morale rises when you win a fight, complete a quest or find treasure. It falls when you lose a fight, fail a quest or lose an ally. Over time it drifts back toward the middle. It is not shown as a number. It colors how the GM describes your party's mood. It does not change your dice rolls.
+Morale rises when you win a fight, complete a quest or find treasure. It falls when you lose a fight, fail a quest or lose an ally. Over time it drifts back toward the middle. It is not shown as a number. Morale affects how the GM describes your party's mood. It does not change your dice rolls.
 
 ## Related guides
 

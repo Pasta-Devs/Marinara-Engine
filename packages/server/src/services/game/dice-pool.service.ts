@@ -412,10 +412,10 @@ export function renderGameDicePoolPromptBlock(
     ``,
     ...renderCheckModifiers(context),
     ``,
-    `- Spend a pool value only for an outcome that needs three or more different endings. Write the number you spent into rolls= and name the slot with pool="${formatPoolSlotName(example.size, [0])}".`,
-    `- Do not write modifier, total, used or result. The engine computes them from your rolls= value and the modifiers above, and its numbers are what get saved.`,
-    `- A second roll of the same size in this turn is blind: the engine rolls it and you narrate it next turn.`,
-    `- Never write a number that is not the one shown above. The engine keeps the pool; a number you invent is replaced and the turn is flagged.`,
+    `- Spend a pool value only for a roll that can end in three or more different ways. Write the number you spent into rolls= and name the slot with pool="${formatPoolSlotName(example.size, [0])}".`,
+    `- Do not write modifier, total, used or result. The engine computes them from your rolls= value and the modifiers above, and the game saves the numbers the engine computes.`,
+    `- You cannot see the value of a second roll of the same size in this turn: the engine rolls it and you narrate it next turn.`,
+    `- Never write a number that is not the one shown above. The engine keeps the pool; if you invent a number, the engine replaces it and flags the turn.`,
     `- Example: [skill_check: skill="Stealth" dc="15" mode="normal" dice="1d20" rolls="${view.find((entry) => entry.size === "d20")?.values[0] ?? example.values[0]}" pool="d20:1"]`,
   ];
   return lines.join("\n");
@@ -448,7 +448,7 @@ function renderCheckModifiers(context: SkillCheckModifierContext | null): string
   if (skills.length === 0 && attributes.length === 0) {
     return [
       `<check_modifiers>`,
-      `This character has no sheet modifiers set, so the engine adds nothing to a check: the total is the die.`,
+      `This character has no sheet modifiers set, so the engine adds nothing to a check: the total is just the die roll.`,
       `</check_modifiers>`,
     ];
   }

@@ -2,7 +2,7 @@
 
 The HUD (heads-up display) shows live story details in a Roleplay chat: the time, the weather, who is present, your stats, your items and your quests. You can fix any value by hand, lock a value so the AI stops changing it, and re-run a tracker on demand.
 
-The values come from tracker agents. An agent is a helper that runs alongside replies. A tracker agent watches the story and updates one part of the HUD after each message. A widget shows only when its agent is on for the chat, or a [custom agent](../agents/custom-agents.md) that updates the same tracker.
+The values come from tracker agents. An agent is a helper that runs alongside replies. A tracker agent watches the story and updates one part of the HUD after each message. A widget appears when you turn on its agent or a [custom agent](../agents/custom-agents.md) that updates the same tracker for this chat.
 
 ## Turn on the HUD
 
@@ -19,7 +19,7 @@ If it did not work: with no tracker agents on, the HUD shows no widgets. Check t
 
 ## Where the HUD appears
 
-On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag a floating button anywhere, and your chat remembers where you put it. They follow your **Chat widget style** in **Settings → Appearance → App Style**. To keep World State off the chat, turn on **World State in the top bar** under **Settings → Appearance → Tracker Panel**: its button then sits in the top bar and can't be dragged.
+On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. You can drag either button anywhere, and your chat remembers where you put it. The buttons follow your **Chat widget style** in **Settings → Appearance → App Style**. If you don't want the World State button floating over the chat, turn on **World State in the top bar** under **Settings → Appearance → Tracker Panel**: its button then sits in the top bar and can't be dragged.
 
 On a computer, the same trackers appear in one of two places:
 
@@ -40,9 +40,9 @@ You use only one of the two at a time. See [The Tracker Panel](#the-tracker-pane
 | **Active Quests**      | Quest Tracker     | Your current objective                                                                                     |
 | **Custom Tracker**     | Custom Tracker    | Your own named fields, such as counters or currency                                                        |
 
-The **Inventory** widget comes from the **Persona Stats** agent, so turn that on to get both. The **Inventory Tracker** is separate. It keeps entries in three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
+The **Inventory** widget comes from the **Persona Stats** agent, so turn that on to get both. The **Inventory Tracker** is separate. It sorts entries into three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
 
-Each entry is a small pill. A quantity shows as `×4` only when it is more than one. To change a quantity of one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is the **+** button in the Tracker Panel header. [Lock mode](#lock-mode) is explained below.
+Each entry appears as a small rounded tag. A quantity, such as `×4`, shows only when it is more than one. To change the quantity of an entry that has only one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is the **+** button in the Tracker Panel header. [Lock mode](#lock-mode) is explained below.
 
 A [custom agent](../agents/custom-agents.md#what-a-tracker-agent-may-return) can turn on a widget without the agent in the table. Its **Result Type** decides which one. **Game State** turns on **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** and **Custom Tracker** turn on the widget of the agent with that name.
 
@@ -67,7 +67,7 @@ To fix many values at once, use the [State Editor](#the-state-editor).
 
 ## Lock mode
 
-Tracker agents overwrite HUD values after each turn. Lock mode lets you pin a value. When a field is locked, the next automatic run leaves it alone. Use it when a value keeps drifting wrong.
+Tracker agents overwrite HUD values after each turn. Lock mode lets you protect a value. The next automatic run does not change a locked field. Use lock mode when the AI keeps changing a value to something wrong.
 
 1. Open the tracker.
 2. Click the lock toggle near the top of the tracker (tooltip **Enter lock mode**). A small lock button appears next to each editable value.
@@ -75,9 +75,9 @@ Tracker agents overwrite HUD values after each turn. Lock mode lets you pin a va
 
 To unlock, click the same button again (**Unlock field**). To leave lock mode, click the top toggle again (**Exit lock mode**). Lock mode is shared across the whole HUD, so turning it on in one tracker shows the lock buttons everywhere.
 
-Locks also hold for [custom agents](../agents/custom-agents.md#what-a-tracker-agent-may-return) that edit trackers.
+Locks also apply to [custom agents](../agents/custom-agents.md#what-a-tracker-agent-may-return) that edit trackers.
 
-When someone the tracker kept as a side character gets their own character card in the chat, the next tracker run moves their entry to the card, with its locks and hidden fields. The card keeps its own portrait. A shorter name links to the card when the card lists it under **Other names**, and the tracker keeps showing the name the story uses.
+The tracker may already list someone as a side character. If you then add a character card for them to the chat, the next tracker run links their entry to that card and keeps the entry's locks and hidden fields. The card keeps its own portrait. A shorter name links to the card when the card lists it under **Other names**, and the tracker keeps showing the name the story uses.
 
 ## Re-run a tracker
 
@@ -93,19 +93,19 @@ While at least one tracker is manual, a refresh button appears: in the HUD row o
 
 ## The Trackers window
 
-On a computer, the trackers use the **Trackers** window when the Tracker Panel is off. If there is room beside your messages, it opens on the left. Otherwise it starts as a small **Trackers** button at the top left of the chat. Click the button to open it. A chat with a saved layout keeps your arrangement.
+On a computer, the trackers appear in the **Trackers** window when the Tracker Panel is off. If there is room beside your messages, the window opens on the left. Otherwise it starts as a small **Trackers** button at the top left of the chat. Click the button to open it. A chat with a saved layout keeps your arrangement.
 
 Move the window by its title bar and resize it from its edges. Its top-right buttons are:
 
-- **Pin**: keeps it open when you click elsewhere. It starts pinned.
-- **Lock**: stops it from moving or resizing, and fixes its button in place. The button still opens the window.
-- **Close**: shrinks it to the movable **Trackers** button.
+- **Pin**: keeps the window open when you click elsewhere. The window starts pinned.
+- **Lock**: stops the window from moving or resizing, and stops its button from being dragged. The button still opens the window.
+- **Close**: shrinks the window to the movable **Trackers** button.
 
-**Reset View** in Chat Settings clears the saved arrangement and picks the starting window or button to fit the space.
+**Reset View** in Chat Settings clears the saved arrangement. Marinara then shows the window or the button, depending on the space available.
 
 Each tracker has a collapsible section. Click its header to collapse it to a small preview, and again to open it. Marinara remembers which ones you collapsed.
 
-To give one tracker its own window, click the pop-out button beside its arrow, or drag its title out of the Trackers window. The new window starts unpinned. Pin it to keep it open. **X** shrinks it to a small button with the tracker's icon. **World State** shrinks to a banner instead, with the same location, date, time, weather and temperature as on a phone, so you can drag it anywhere, such as the top middle of the chat. Hover an icon on the banner to see its value. To return it, click **Put back in Trackers** (the curved arrow left of **X**) or drag it onto the Trackers window. Each chat remembers which trackers are out and where.
+To give one tracker its own window, click the pop-out button beside its arrow, or drag its title out of the Trackers window. The new window starts unpinned. Pin the window to keep it open. **X** shrinks it to a small button with the tracker's icon. **World State** shrinks to a banner instead, with the same location, date, time, weather and temperature as on a phone, so you can drag it anywhere, such as the top middle of the chat. Hover an icon on the banner to see its value. To return it, click **Put back in Trackers** (the curved arrow left of **X**) or drag it onto the Trackers window. Each chat remembers which trackers you popped out and where you put them.
 
 ## The Tracker Panel
 
@@ -130,7 +130,7 @@ Agents update the values of your custom fields. An agent can also delete a world
 
 ### Make a new portrait
 
-A character's large card can make a new portrait once the Character Tracker has an image connection. On a compact card, click **Feature character card** to open the large one. The Trackers window always shows large cards. Hover the portrait and click the eye button to make one from the **Look**, or the shirt button for the **Look** and **Outfit**. The shirt button shows only when the character has an outfit. For character cards, this saves a per-scene portrait without replacing the card's own avatar, and you can click **Revert to card portrait** in the top-right corner to switch back to the card portrait. The old portrait stays until the new one is ready; if making one fails, you keep the old one. Characters currently shown with an expression sprite hide these buttons until **Use expression sprites for tracker portraits** is turned off or no matching sprite exists.
+A character's large card can make a new portrait once the Character Tracker has an image connection. On a compact card, click **Feature character card** to open the large one. The Trackers window always shows large cards. Hover the portrait and click the eye button to make one from the **Look**, or the shirt button for the **Look** and **Outfit**. The shirt button shows only when the character has an outfit. For character cards, this saves a portrait for the current scene only and does not replace the card's own avatar, and you can click **Revert to card portrait** in the top-right corner to switch back to the card portrait. The old portrait stays until the new one is ready; if making one fails, you keep the old one. Characters currently shown with an expression sprite hide these buttons until **Use expression sprites for tracker portraits** is turned off or no matching sprite exists.
 
 Turn on **Rewrite portrait prompts with AI** in the Character Tracker agent settings to have the Illustrator's model combine **Look**, **Mood**, and upper-body **Outfit** into one portrait prompt, with an editable prompt field if you want to adjust its instructions.
 
@@ -145,7 +145,7 @@ Use this when you already have a picture of the character, such as one on their 
    - **Upload from this device** opens your files.
 3. Click a picture. It replaces the character's picture in the tracker.
 
-Marinara saves a copy, so you can delete the original later. For character cards, the picture is a per-scene portrait too, and **Revert to card portrait** brings the card's own back.
+Marinara saves a copy, so you can delete the original later. For character cards, the picture applies to the current scene only, and **Revert to card portrait** restores the card's own portrait.
 
 While a character is shown with an expression sprite, the large card has no upload button and does not show the picture you chose. Turn off **Use expression sprites for tracker portraits** to see it there.
 
@@ -155,7 +155,7 @@ Open **Settings → Appearance → Tracker Panel**.
 
 | Setting                                          | What it does                                                                                                                                  |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tracker Panel**                                | The on/off switch, the same one the die turns. On by default. When on, the label reads "Shown in the Roleplay HUD".                           |
+| **Tracker Panel**                                | Turns the panel on or off, like the die button. On by default. When on, the label reads "Shown in the Roleplay HUD".                           |
 | **Dock Tracker Panel to edge**                   | Places the panel against the screen edge and keeps nearby chat controls clear of it.                                                          |
 | **Use expression sprites for tracker portraits** | Uses a character's current expression sprite instead of the plain avatar, when one exists. See [Character Sprites](../characters/sprites.md). |
 | **Panel background**                             | A color or gradient for the panel.                                                                                                            |
@@ -167,7 +167,7 @@ Open **Settings → Appearance → Tracker Panel**.
 
 ## The State Editor
 
-The **State Editor** shows every tracker of the current turn in one window, so you can find a value and fix it without opening each tracker. It also works on a phone.
+The **State Editor** shows all the tracker values for the current turn in one window, so you can find a value and fix it without opening each tracker. It also works on a phone.
 
 Open it from any of these:
 
@@ -178,7 +178,7 @@ Open it from any of these:
 
 It opens on the section of the tracker you came from. World State opens on **Scene**, for example.
 
-- **Turn line**: under the search box. It names the message and swipe you are editing, for example "Editing message #12 · swipe 2 of 3". **Latest** marks the newest turn. Each swipe has its own state, so swipe first to edit another one.
+- **Turn line**: the line under the search box. It names the message and swipe you are editing, for example "Editing message #12 · swipe 2 of 3". **Latest** marks the newest turn. Each swipe has its own state, so swipe first to edit another one.
 - **Sections**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** and **Active Quests**. On a phone they are chips above the editor. A dot marks a changed section.
 - **Search**: type a key or value, such as `mood`. Click a result to jump to it.
 - **Fields**: each section opens as **Fields**, with boxes for text, numbers and on/off values.
@@ -189,16 +189,16 @@ It opens on the section of the tracker you came from. World State opens on **Sce
 - **JSON**: edit the raw data. **Format** tidies it. A section with broken JSON cannot be saved until you fix it.
 - **Revert**: undoes your changes to one section.
 
-Characters and quests belong to the story, so you cannot add their cards here. You can edit lists inside them, such as a character's stats.
+You cannot add new character or quest cards here, because the story creates them. You can edit lists inside them, such as a character's stats.
 
 To save:
 
 1. Click **Review changes** to see each change, line by line.
 2. Click **Save changes**. This writes all sections at once to the turn you were editing.
 
-Until then your drafts stay in the window, and closing it asks before throwing them away.
+Until you save, your changes stay in the window. If you close the window, Marinara asks before it discards them.
 
-If it did not work: if the story moved on while you edited, the editor does not overwrite it. A new reply or swipe, or a tracker update to a section you changed, makes the save refuse with a **Reload** button. **Reload** shows the newest state and discards your drafts.
+If it did not work: if the story moved on while you edited, the editor does not overwrite the new values. After a new reply or swipe, or a tracker update to a section you changed, the save is refused and a **Reload** button appears. **Reload** shows the newest state and discards your drafts.
 
 ## Related guides
 

@@ -498,7 +498,7 @@ function layOutByHand(
     }
     const there = buildings.find((each) => each !== building && overlaps(each, lot));
     if (there && !(there.x === lot.x && there.y === lot.y && there.w === lot.w && there.h === lot.h)) {
-      issues.push(`the lot at ${where(lot.x, lot.y)} is partly under "${nameOf(there)}".`);
+      issues.push(`the lot at ${where(lot.x, lot.y)} is partly covered by "${nameOf(there)}".`);
       continue;
     }
     const from = { x: building.x, y: building.y, w: building.w, h: building.h, door: { ...building.door } };
@@ -528,9 +528,9 @@ function layOutByHand(
     if (at.x < 1 || at.y < 1 || at.x + w > width - 1 || at.y + h > height - 1) problem = "it reaches the town's edge";
     for (let yy = at.y; !problem && yy < at.y + h; yy++)
       for (let xx = at.x; !problem && xx < at.x + w; xx++) {
-        if (cells[yy * width + xx] !== ".") problem = `it stands on the street or square at ${where(xx, yy)}`;
+        if (cells[yy * width + xx] !== ".") problem = `it is on the street or square at ${where(xx, yy)}`;
         else if ((xx === middle.x && yy === middle.y) || isStall(xx, yy))
-          problem = `it stands on the square at ${where(xx, yy)}`;
+          problem = `it is on the square at ${where(xx, yy)}`;
       }
     const others = buildings.filter((each) => each !== building);
     const under = !problem && others.find((each) => overlaps(each, at));
@@ -540,11 +540,11 @@ function layOutByHand(
       others.find(
         (each) => each.door.x >= at.x && each.door.x < at.x + w && each.door.y >= at.y && each.door.y < at.y + h,
       );
-    if (blocking) problem = `it stands before the door of "${nameOf(blocking)}"`;
+    if (blocking) problem = `it blocks the door of "${nameOf(blocking)}"`;
     const doorUnder = !problem && others.find((each) => overlaps(each, { ...at.door, w: 1, h: 1, door: at.door }));
     if (doorUnder) problem = `its door opens into "${nameOf(doorUnder)}"`;
     if (problem) {
-      issues.push(`"${nameOf(building)}" can't stand at ${where(spot.x, spot.y)}: ${problem}.`);
+      issues.push(`"${nameOf(building)}" can't be placed at ${where(spot.x, spot.y)}: ${problem}.`);
       continue;
     }
     Object.assign(building, at);
@@ -603,7 +603,8 @@ function layOutByHand(
     );
     if (each.x >= width || each.y >= height)
       issues.push(`a decoration at ${where(each.x, each.y)} is outside the town.`);
-    else if (onBuilding) issues.push(`a decoration at ${where(each.x, each.y)} is on a building or before its door.`);
+    else if (onBuilding)
+      issues.push(`a decoration at ${where(each.x, each.y)} is on a building or in front of its door.`);
     else if (each.x === middle.x && each.y === middle.y) issues.push(`a decoration is on the middle of the square.`);
     else if (isStall(each.x, each.y)) issues.push(`a decoration at ${where(each.x, each.y)} is on a market stall.`);
     else if (decoCells.has(cell)) issues.push(`two decorations share ${where(each.x, each.y)}.`);
@@ -856,7 +857,7 @@ function spotWords(town: WorldTown, at: string): string {
   const building = town.buildings.find((each) => each.id === at);
   if (!building) return "the square";
   if (building.name) return building.name;
-  if (building.kind === "landmark") return "the hall where the place's keepers sit";
+  if (building.kind === "landmark") return "the hall of the group that controls this place";
   if (building.kind === "work") return `the ${building.role ?? "workshop"}'s workplace`;
   const residents = building.people
     .map((id) => town.people.find((person) => person.id === id))
@@ -880,7 +881,7 @@ export function worldTownVisitText(
     .map((person) => `${person.name} (${person.role})`);
   return `In ${settlement?.name ?? "town"}, the party has walked to ${spotWords(town, visit.to)}.${
     inside ? ` ${inside}` : ""
-  }${there.length ? ` There now: ${there.join(", ")}.` : ""} That time is counted already: tell what the party finds there.`;
+  }${there.length ? ` There now: ${there.join(", ")}.` : ""} The Engine has already counted that time. Describe what the party finds there.`;
 }
 
 /** The place tag a visit to a named place carries, so the place in force is that place. */

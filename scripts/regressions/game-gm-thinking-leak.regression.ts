@@ -59,7 +59,7 @@ assert.match(
 // is not asked for a <think> block. It is still told the reply is the scene alone.
 const native = buildGmFormatReminder({ hasSceneModel: false, turnNumber: 1, thinksNatively: true } as ReminderContext);
 assert.doesNotMatch(native, /<think>/, "a natively thinking Claude model is not asked for a <think> block");
-assert.match(native, /the reply holds only the VN scene text: no notes, analysis, headings or plan/);
+assert.match(native, /the reply must contain only the VN scene text: no notes, analysis, headings or plan/);
 
 // A non-English talk-to-GM turn still answers in the game's language, but as an answer, not a scene.
 const germanTalkToGm = buildGmFormatReminder({

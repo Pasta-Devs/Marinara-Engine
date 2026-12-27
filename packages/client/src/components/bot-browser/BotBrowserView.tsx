@@ -2854,7 +2854,7 @@ export function BotBrowserView() {
               ))}
             </div>
           )}
-          <div className="flex-1 overflow-y-auto px-1 py-1">
+          <div className="flex-1 overflow-y-auto px-1 pt-1 pb-[calc(0.25rem+var(--mari-bottom-clearance))]">
             {canAddCustomTag && (
               <div className="mx-1 mb-1 flex flex-col gap-1">
                 <button
@@ -2926,7 +2926,7 @@ export function BotBrowserView() {
           </div>
         </div>
         {/* Main area */}
-        <div ref={mainScrollRef} className="flex-1 overflow-y-auto p-4">
+        <div ref={mainScrollRef} className="flex-1 overflow-y-auto p-4 pb-[calc(1rem+var(--mari-bottom-clearance))]">
           {provider.unavailable ? (
             <ProviderUnavailableNotice provider={provider} />
           ) : selectedCard ? (

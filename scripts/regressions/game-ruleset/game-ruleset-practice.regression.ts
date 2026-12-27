@@ -174,7 +174,7 @@ try {
       .find((line) => line.includes('op="practice"'));
   assert.match(
     practiceLine(definition) ?? "",
-    /op="advance", never practice, and it starts that skill's practice over at 0%/,
+    /op="advance", never practice; advancing resets that skill's practice to 0%/,
   );
   for (const advancement of [undefined, { saves: true }]) {
     const noRankUps = parsed(

@@ -69,7 +69,7 @@ test("Codex connections set their thinking level in connection settings", async 
     );
     await reasoning.getByRole("button", { name: "Show help", exact: true }).click();
     await expect(
-      page.getByText("How long Codex thinks before answering; Default keeps Codex's own level for the model.", {
+      page.getByText("How long Codex thinks before answering. Default uses Codex's own setting for the model.", {
         exact: true,
       }),
     ).toBeVisible();

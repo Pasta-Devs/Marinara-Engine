@@ -1,6 +1,6 @@
 // The phone build's switch (#11270). A phone runs the server's core in a web view's worker, with no Node, and the build
-// swaps code for it instead of editing the code. This esbuild plugin does the swapping; the web core probe uses it now,
-// and the phone build will:
+// swaps code for it instead of editing the code. This esbuild plugin does the swapping, for
+// scripts/build-web-core.mjs and for the regressions that bundle parts of the core:
 // - an import that resolves to packages/server/src/platform/<path> goes to packages/server/src/platform-web/<path> when
 //   that file exists. A web version may still import its own Node module, to build on its portable parts. A module
 //   named in platform-web/runs-unchanged.txt is bundled as it is: its Node built-ins go to the stand-ins below;

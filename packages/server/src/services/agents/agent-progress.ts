@@ -11,6 +11,7 @@ import {
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
+import { runWithFallbackListener } from "../generation/fallback-notification.js";
 import { getAgentCallTimeoutMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { minContextLimit, normalizeMaxContext } from "../generation/generation-parameters.js";
@@ -87,7 +88,8 @@ export function emitAgentDebug(context: Pick<AgentContext, "agentDebug">, event:
 
 /**
  * Give each agent call its own inactivity budget and observe its progress. While debugging, the answer also carries
- * the thinking the provider sent beside it, and a call that fails reports the thinking it had sent until then.
+ * the thinking the provider sent beside it, and a call that fails reports the thinking it had sent until then. When a
+ * fallback connection answers, or fails last, only its own thinking counts.
  */
 export async function completeAgentCall(
   context: Pick<AgentContext, "agentDebug" | "sceneCheck" | "agentProgress" | "signal">,
@@ -248,8 +250,19 @@ export async function completeAgentCall(
   };
   emit();
   let streamedText = "";
+  const dropFailedAttempt = () => {
+    thinking = "";
+    thinkingCut = false;
+    // For a scene check this text is the answer, and a fallback only ever follows blank text there.
+    if (!sceneCheck) streamedText = "";
+  };
+  // Only while debugging: otherwise nothing is kept, so there is nothing to drop.
+  const send =
+    thinking === undefined
+      ? complete
+      : (requestOptions: ChatOptions) => runWithFallbackListener(dropFailedAttempt, () => complete(requestOptions));
   try {
-    const result = await complete({
+    const result = await send({
       ...options,
       ...(options.stream !== false
         ? {

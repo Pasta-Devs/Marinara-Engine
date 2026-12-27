@@ -195,7 +195,7 @@ test("a fence's fake looks real in the bag until an honest buyer sees through it
 
       // Warned, the buyer chooses: a warming tonic, as far as the player can tell.
       const warned = await turn("I buy it anyway.", "The fence shrugs.", [/^You bought Warming tonic/]);
-      expect(warned).toContain("was not paid: someone else in the party noticed something off");
+      expect(warned).toContain("nothing was paid, because someone else in the party noticed something off");
       await expect
         .poll(async () =>
           (await savedInventory(request, chatId))
@@ -221,7 +221,7 @@ test("a fence's fake looks real in the bag until an honest buyer sees through it
         /^The buyer saw it was really Bitter tonic and paid 1 pennies\./,
       ]);
       expect(prompt).toContain("(FAKE: really Bitter tonic)");
-      expect(prompt).toContain("A line marked FAKE is not what the party thinks it is");
+      expect(prompt).toContain("An item marked FAKE is not what the party thinks it is");
       await expect
         .poll(
           async () => (await savedInventory(request, chatId)).filter((stack) => stack.item?.startsWith("kit/")).length,

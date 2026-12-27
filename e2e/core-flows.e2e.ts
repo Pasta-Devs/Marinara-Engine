@@ -3522,7 +3522,9 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
         }),
       ),
     });
-    await expect(importDialog).toContainText("1 succeeded");
+    // Everything came in: the sheet closes by itself and says what did (#11687).
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: `Imported "${connectionName}"` })).toBeVisible();
+    await expect(importDialog).toHaveCount(0);
 
     const connectionsResponse = await request.get("/api/connections");
     const connections = (await connectionsResponse.json()) as Array<{
@@ -3538,8 +3540,6 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
     };
     expect(params.imageGeneration?.seed).toBe(73);
 
-    await importDialog.getByRole("button", { name: "Close Import accounts" }).click();
-    await expect(importDialog).toHaveCount(0);
     await openConnectionsPanelModel(rightPanel, connectionName);
     const editor = page.locator(".mari-editor-shell");
     await expect(editor).toBeVisible();
@@ -10552,7 +10552,9 @@ test("preset import and save-export feedback follow the active accent", async ({
   const preset = (await presetResponse.json()) as { id: string };
 
   await page.route(/\/api\/import\/st-preset$/u, async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true }) });
+    // A setting with no place here keeps the sheet open, so its feedback can be read.
+    const body = JSON.stringify({ success: true, parametersLeftOut: ["topA"] });
+    await route.fulfill({ status: 200, contentType: "application/json", body });
   });
 
   try {
@@ -23620,7 +23622,12 @@ test("mobile chat composer follows the visual viewport above the software keyboa
     expect(boundaryGestures).toEqual({ inside: false, bottom: true, top: true, multitouch: false, selection: false });
     await textarea.fill("");
     await textarea.blur();
-    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe("34px");
+    // The inset, then 0.75rem of room above it; the iPhone's inset already leaves room (#11687).
+    const restPadding = await page.locator("html").evaluate((html) => {
+      const room = html.hasAttribute("data-mari-ios-webkit") ? 0 : 0.75 * parseFloat(getComputedStyle(html).fontSize);
+      return `${34 + room}px`;
+    });
+    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe(restPadding);
 
     const initialViewportHeight = await page.evaluate(() => window.innerHeight);
     const rotatedViewportHeight = Math.max(240, initialViewportHeight - 200);
@@ -23639,7 +23646,7 @@ test("mobile chat composer follows the visual viewport above the software keyboa
       )
       .toBe(`${rotatedViewportHeight}px`);
     await expect(page.locator("html")).not.toHaveAttribute("data-mari-software-keyboard-open", "");
-    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe("34px");
+    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe(restPadding);
 
     await page.evaluate((height) => {
       (

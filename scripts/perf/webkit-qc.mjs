@@ -251,12 +251,13 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
     sessionId,
     device,
     run,
-    /** Wait until the app has drawn something and the tap timings box is up. */
+    /** Wait until the app has drawn something and the tap timings box is up. A new install's language screen goes on in English. */
     async ready(timeoutMs = 30000) {
       const end = Date.now() + timeoutMs;
       while (Date.now() < end) {
         const ok = await run(
-          "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
+          "const screen = document.querySelector('[data-component=\"FirstStartLanguage\"]'); const english = screen?.querySelector('input[value=\"en\"]'); (english?.checked ? screen.querySelector('button') : english)?.click(); " +
+            "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
         ).catch(() => false);
         if (ok) return;
         await sleep(250);

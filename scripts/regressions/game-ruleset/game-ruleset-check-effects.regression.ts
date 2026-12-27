@@ -668,12 +668,12 @@ try {
         { to: "checks", flat: -2, skills: ["tinker"] },
       ],
     });
-    assert.deepEqual(lucky.notes, ["A bonus while worn is +1 instead of +3, the most at Common."]);
+    assert.deepEqual(lucky.notes, ["A bonus while worn is +1 instead of +3, the maximum at Common."]);
     const dice = invent({ rarity: "storied", carried: "+1d4 Sway; +2 checks" });
     assert.deepEqual(dice.item.carried, { modifiers: [{ to: "checks", flat: 2 }] });
     assert.match(
       dice.notes.join(" "),
-      /A bonus in dice cannot be held to Storied's most, so \+1d4 while carried was left out\./,
+      /A bonus in dice cannot be limited to the Storied maximum, so \+1d4 while carried was left out\./,
     );
     const odd = invent({ worn: "+1 Juggle; lots of luck; +1" });
     assert.equal(odd.item.worn, undefined);
@@ -718,7 +718,7 @@ try {
     const told = (ruleset: RulesetDefinition) => buildGmFormatReminder({ ...base, ruleset });
     assert.match(
       told(ember),
-      /The engine applies each character's own conditions and what they wear or carry to their checks and saves; do not add those yourself\. A check marked from="\.\.\." says what changed it, and automatic="true" a save that failed without a roll\./,
+      /The engine applies each character's own conditions and what they wear or carry to their checks and saves; do not add those yourself\. On a check, from="\.\.\." lists what changed it, and automatic="true" marks a save that failed without a roll\./,
     );
     assert.match(told(fiveE), /The engine applies each character's own conditions to their checks and saves/);
     assert.match(

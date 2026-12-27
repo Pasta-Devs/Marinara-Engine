@@ -122,6 +122,7 @@ enum DebugDriver {
             "launchedAt": launchedAt,
             "processes": ["app": Int(getpid()), "core": process(of: main.core), "interface": process(of: main.engine?.webView)],
             "engineUserScripts": main.engine?.webView.configuration.userContentController.userScripts.count ?? -1,
+            "fraudWarning": main.engine?.webView.configuration.preferences.isFraudulentWebsiteWarningEnabled ?? false,
             "engineTop": main.engine.map { $0.webView.convert(CGPoint.zero, to: nil).y } ?? -1,
             "engineSize": ["width": size.width, "height": size.height],
             "engineFullscreen": fullscreen == .inFullscreen ? "yes" : fullscreen == .notInFullscreen ? "no" : "changing",

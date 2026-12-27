@@ -569,9 +569,9 @@ try {
     const event = eventsOf(held.events, "window")[0]!;
     assert.equal(
       rulesetCombatEventLine(event, rulesetCombatNames(ember, view, t), t),
-      "Kindler uses Coldfire Toss, and Pell may answer.",
+      "Kindler uses Coldfire Toss, and Pell can react.",
     );
-    assert.equal(english["game.combat.ruleset.menu.windowUsed"], "{{mover}} uses {{label}}: {{name}} may answer.");
+    assert.equal(english["game.combat.ruleset.menu.windowUsed"], "{{mover}} uses {{label}}. {{name}} can react.");
   }
 
   // ── Every new key needs 1.44 to install ──

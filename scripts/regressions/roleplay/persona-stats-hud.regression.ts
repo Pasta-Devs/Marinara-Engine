@@ -309,12 +309,24 @@ for (const surface of surfaces) {
   openChat(["powerless"]);
   assert.deepEqual(shownSections(), [], "an agent without Edit trackers turns nothing on");
 
-  // An imported agent counts until the server says that imports are off, so its section neither pops in late nor
-  // stays away when that request fails.
   openChat(["own-imported"]);
   assert.deepEqual(shownSections(), ["custom"], "an imported agent turns its section on before the policy arrives");
+  // Each server render mounts a new observer. Keep the failed result as a mounted panel would see it.
+  const policyKey = ["agents", "policy", "import"];
+  client.setQueryDefaults(policyKey, { retryOnMount: false });
+  await client.prefetchQuery({
+    queryKey: policyKey,
+    queryFn: async () => {
+      throw new Error("Policy unavailable");
+    },
+    retry: false,
+  });
+  assert.deepEqual(shownSections(), [], "an imported agent cannot turn on a section after the policy request fails");
+  openChat(["own-imported", "own-world"]);
+  assert.deepEqual(shownSections(), ["world"], "a local agent still turns on its section");
+  openChat(["own-imported"]);
   for (const enabled of [true, false]) {
-    client.setQueryData(["agents", "policy", "import"], { enabled });
+    client.setQueryData(policyKey, { enabled });
     assert.deepEqual(shownSections(), enabled ? ["custom"] : [], `imports ${enabled ? "on" : "off"}`);
   }
 

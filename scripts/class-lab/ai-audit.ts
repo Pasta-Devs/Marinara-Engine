@@ -374,7 +374,7 @@ function playFight(level: number, n: number) {
       const next = lines.slice(i + 1).find((m) => m.actorId === l.actorId && m.kind !== "declaration");
       const option = label ? marinaraUsable(actor, before).find((o) => o.label === label) : undefined;
       const targetName = next
-        ? / (?:hits|misses|heals|over|shields|uses .+? on) (.+?)(?: with| for|\.|$)/.exec(next.text)?.[1]
+        ? / (?:hits|misses|heals|guarding|shields|uses .+? on) (.+?)(?: with| for|\.|$)/.exec(next.text)?.[1]
         : undefined;
       const target = before.find((f) => f.name === targetName);
       const live = s.marinara!.fighters;

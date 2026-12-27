@@ -136,8 +136,13 @@ interface AgentState {
   taskProgress: AgentProgressEntry[];
   updateTaskProgress: (chatId: string, runId: string, progress: AgentTaskProgress) => void;
   agentThinking: AgentThinkingEntry[];
-  /** Keeps the thinking of an answered agent call, or of one that failed after thinking. */
-  addAgentThinking: (chatId: string, runId: string, call: AgentCallDebugEvent) => void;
+  /** Goes up each time the thoughts are cleared, so a run that began before that can be told from a new one. */
+  thinkingClears: number;
+  /**
+   * Keeps the thinking of an answered agent call, or of one that failed after thinking. `clearsAtStart` is
+   * `thinkingClears` when the call's run began: a run from before the last clear adds nothing more.
+   */
+  addAgentThinking: (chatId: string, runId: string, call: AgentCallDebugEvent, clearsAtStart: number) => void;
   activeAgents: string[];
   lastResults: Map<string, AgentResult>;
   isProcessing: boolean;
@@ -331,6 +336,7 @@ function createInitialAgentDataState(): AgentDataState {
 
 export const useAgentStore = create<AgentState>((set, get) => ({
   ...createInitialAgentDataState(),
+  thinkingClears: 0,
 
   setActiveAgents: (agents) => set({ activeAgents: agents }),
   updateTaskProgress: (chatId, runId, progress) =>
@@ -354,7 +360,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       };
     }),
   // ponytail: held in memory only, so it is gone after a reload; a bounded field on the saved run would keep it.
-  addAgentThinking: (chatId, runId, call) => {
+  addAgentThinking: (chatId, runId, call, clearsAtStart) => {
+    if (clearsAtStart !== get().thinkingClears) return;
     if (call.stage !== "response" && call.stage !== "retry_response" && !call.thinking) return;
     const { agentId, agentName, batchedAgentTypes, lane, round, thinking = "" } = call;
     const retry = call.stage === "retry_response" || call.retry === true;
@@ -486,7 +493,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       thoughtBubbles: s.thoughtBubbles.filter((_, i) => i !== index),
     })),
 
-  clearThoughtBubbles: () => set({ thoughtBubbles: [], agentThinking: [] }),
+  clearThoughtBubbles: () =>
+    set((s) => ({ thoughtBubbles: [], agentThinking: [], thinkingClears: s.thinkingClears + 1 })),
 
   addEchoMessage: (characterName, reaction) =>
     set((s) => {
@@ -598,8 +606,13 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }),
 
   // Package signals are keyed by chat and owned by their package, so a chat change leaves them.
-  resetForChatChange: () => set({ ...createInitialAgentDataState(), packageActivity: get().packageActivity }),
-  reset: () => set(createInitialAgentDataState()),
+  resetForChatChange: () =>
+    set((s) => ({
+      ...createInitialAgentDataState(),
+      packageActivity: s.packageActivity,
+      thinkingClears: s.thinkingClears + 1,
+    })),
+  reset: () => set((s) => ({ ...createInitialAgentDataState(), thinkingClears: s.thinkingClears + 1 })),
 }));
 
 /** How many of the chat's failed agents Agent activity has not shown yet: its icon's failure dot (#7322). */

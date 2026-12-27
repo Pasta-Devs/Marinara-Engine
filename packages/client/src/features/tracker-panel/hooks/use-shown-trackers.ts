@@ -22,13 +22,13 @@ export function useShownTrackers(chatId: string | null) {
     return new Set(meta.enableAgents ? normalizeStringArray(meta.activeAgentIds) : []);
   }, [metadata]);
   const configuredAgents = useMemo(() => (Array.isArray(agentConfigs) ? agentConfigs : []), [agentConfigs]);
-  const { data: importPolicy } = useAgentImportPolicy(
+  const { data: importPolicy, isError: importPolicyFailed } = useAgentImportPolicy(
     configuredAgents.some(
       (agent) => enabledAgentTypes.has(agent.type) && isExternallyImportedAgent(agent.type, agent.settings),
     ),
   );
   // Until the server answers, imports count as on: an imported agent in a chat got there while they were.
-  const agentImportsEnabled = importPolicy?.enabled !== false;
+  const agentImportsEnabled = !importPolicyFailed && importPolicy?.enabled !== false;
   return useMemo(() => {
     const shown = resolveShownTrackers({
       chatMode,

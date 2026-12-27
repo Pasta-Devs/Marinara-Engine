@@ -3113,6 +3113,7 @@ export function AgentEditor() {
                 <EditorSaveButton
                   label={localizeUi("ui.noodle.noodlehome.save")}
                   onClick={() => void saveState.requestSave()}
+                  justSaved={saveState.justSaved}
                   disabled={!saveState.canSave}
                 />
                 {packageId && (

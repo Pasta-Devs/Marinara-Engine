@@ -85,7 +85,7 @@ const items = (result: ReturnType<typeof take>) => (result.ok ? result.adds.map(
 assert.deepEqual(items(take([0, 0], 2)), ["outfitter/boar-spear", "outfitter/hunting-bow"]);
 const refused = take([0, -1], 0);
 assert.equal(refused.ok, false);
-if (!refused.ok) assert.match(refused.detail, /"A spear" is not offered to this sheet/);
+if (!refused.ok) assert.match(refused.detail, /"A spear" is not available to this character/);
 // The second choice offers nothing to this sheet, so it asks nothing.
 assert.deepEqual(items(take([1, -1], 0)), ["outfitter/hand-axe"]);
 // No sheet: every option, so every choice is asked.

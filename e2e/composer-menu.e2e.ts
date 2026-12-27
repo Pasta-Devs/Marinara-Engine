@@ -417,7 +417,7 @@ for (const mode of MODES) {
         await openMenu(page);
         await row(page, "Impersonate").click();
         await expect(row(page, "Impersonate").first()).toContainText("Back");
-        for (const name of ["Write it as a draft", "Post it", "Impersonate prompt"]) {
+        for (const name of ["Write it as a draft", "Post", "Impersonate prompt"]) {
           await expect(row(page, name)).toBeVisible();
         }
         // Picture for the PR (test-results is gitignored).
@@ -435,10 +435,10 @@ for (const mode of MODES) {
 
         await openMenu(page);
         await row(page, "Impersonate").click();
-        await row(page, "Post it").click();
-        await waitForPickerWindow(form(page, "Post it"));
-        await expect(formLine(page, "Post it")).toHaveText("/impersonate_post");
-        await form(page, "Post it").getByRole("button", { name: "Cancel", exact: true }).click();
+        await row(page, "Post").click();
+        await waitForPickerWindow(form(page, "Post"));
+        await expect(formLine(page, "Post")).toHaveText("/impersonate_post");
+        await form(page, "Post").getByRole("button", { name: "Cancel", exact: true }).click();
 
         await openMenu(page);
         await row(page, "Impersonate").click();

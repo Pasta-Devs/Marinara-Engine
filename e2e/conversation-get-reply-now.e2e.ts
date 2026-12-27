@@ -74,7 +74,7 @@ test("Get reply now answers for an offline character", async ({ page, request },
     await expect(row.getByText("Jubilee is offline", { exact: true })).toBeVisible();
     await expect(row.getByText("sleeping", { exact: true })).toBeVisible();
     await expect(button).toBeVisible();
-    await expect(page.getByText(/Offline; they can reply when they are back online/u)).toHaveCount(0);
+    await expect(page.getByText(/Offline. They can reply when they're back online/u)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("offline-card.png"), animations: "disabled" });
 
     // The server marked the message, so the card is still there after a reload.

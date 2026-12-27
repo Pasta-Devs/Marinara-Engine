@@ -2,7 +2,7 @@
 
 A decision model is a small model that answers short questions about your chat for Marinara, such as "Does the latest message move the scene to a new place?" or "What is Kaelen's mood: angry, sad or calm?". Some can also look at the chat's pictures and clips. Lorebooks, custom agents, prompts, group chats and the Illustrator use it. It is optional. Without one, chats still work and each feature uses the fallback described in [Where Marinara uses it](#where-marinara-uses-it).
 
-Its answers control what Marinara does and are never posted in the chat. See [What a decision model can answer](#what-a-decision-model-can-answer) for the kinds of questions and examples.
+Marinara uses the decision model's answers to decide what to do, and never posts them in the chat. See [What a decision model can answer](#what-a-decision-model-can-answer) for the kinds of questions and examples.
 
 Our advice: leave it on **None** if you are unsure. If you want decisions, use the Built-in model you may already have, or a chat model on a server you already run. Both cost nothing extra.
 
@@ -59,9 +59,9 @@ The **Thinking** setting controls what happens when a model cannot answer in one
 | **Off (always answer in one word)** | A model that cannot answer in one word gives no answer. |
 | **Allowed (let the model think first)** | Never asks the model to skip reasoning. |
 
-A model that thinks first takes seconds, so by default it answers only for checks that run after the reply is on screen, such as post-processing agents. To make it also gate agents that run before the reply, turn on **Also gate agents that run before the reply**. Every reply then waits for it.
+A model that thinks first takes seconds, so by default it answers only for checks that run after the reply is on screen, such as post-processing agents. To have the model also decide whether agents that run before the reply should run, turn on **Also gate agents that run before the reply**. Every reply then waits for the model's answer.
 
-A general chat model's yes-or-no probabilities work for a threshold, but they were not trained to be calibrated like a purpose-built decision model's. A runtime that returns no log-probabilities answers a flat 1 or 0. Tune thresholds against your own chats.
+You can use a threshold with a general chat model's yes-or-no probabilities, but the model was not trained to make them as accurate as a purpose-built decision model's. If the runtime returns no log-probabilities, every answer is exactly 1 or 0. Tune thresholds against your own chats.
 
 ### On a server you already run
 
@@ -71,11 +71,11 @@ If your chat model runs in Ollama, LM Studio, llama.cpp, or another OpenAI-compa
 2. Click the gear of the **Decision** row, then click **Test**. A passing test says whether the server returned log-probabilities and whether the model had to think first. Click **Done**.
 You can also create one yourself. Use a Decision account with the source **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**, the same address as your chat account (for example `http://localhost:11434/v1` for Ollama), and the model name the server uses.
 
-It is asked like the Built-in model: one yes-or-no word per statement. Statements go one at a time, because Marinara cannot know how many requests your server handles at once. **Thinking** is always **Auto** for an account. A server on another computer needs `PROVIDER_LOCAL_URLS_ENABLED`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
+Marinara asks this model the same way it asks the Built-in model: one yes-or-no word per statement. Statements are sent one at a time, because Marinara cannot know how many requests your server handles at once. **Thinking** is always **Auto** for an account. A server on another computer needs `PROVIDER_LOCAL_URLS_ENABLED`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
 ## Let Marinara install a decision model
 
-The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside your chat model. Nothing leaves your computer. It adds its memory use to your chat model's. If you already run a local model, try its decisions first.
+The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside your chat model. Nothing leaves your computer. The decision model needs memory in addition to what your chat model uses. If you already run a local model, try its decisions first.
 
 <a id="install-one"></a>
 
@@ -125,7 +125,7 @@ TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** wi
 
 ### Through NanoGPT
 
-NanoGPT lists its own decision models, such as Jev Latest, and answers them at its Decisions API with your NanoGPT key. Some are included in a NanoGPT subscription; the rest bill to your balance.
+NanoGPT lists its own decision models, such as Jev Latest, and answers them at its Decisions API with your NanoGPT key. Some are included in a NanoGPT subscription. The rest are charged to your balance.
 
 1. Connect NanoGPT as usual. In **Add**, the **Decision** type chip lists it too.
 2. Under **Found in NanoGPT — use it for:**, tick **Decision**. Marinara picks a decision model included in your plan, Jev Latest first.
@@ -155,11 +155,11 @@ Deleting an account whose key is used for decisions shows a warning. The Decisio
 
 ## Where Marinara uses it
 
-- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop it. Keywords and **Trigger Cadence** still apply.
+- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger Cadence** still apply.
 - [Prompt statements](../prompts/conditional-prompts.md#asking-the-decision-model) choose text when a chat or agent prompt is built. Without an answer: the decision reads as no, so a decision block uses its `{{else}}` branch if there is one.
-- [Lorebook Decision fields](../lorebooks/entries.md#decision-activation) check Require or Trigger during the lorebook scan. Without an answer: require cannot admit a new entry and Trigger adds no route. Sticky holds and ordinary Trigger routes still apply.
+- [Lorebook Decision fields](../lorebooks/entries.md#decision-activation) check Require or Trigger during the lorebook scan. Without an answer: a Require entry cannot newly activate, and the Trigger statement does not activate an entry. An entry that **Sticky** is already keeping active stays active, and a Trigger entry can still activate by its keys.
 - [Smart response order](../chats/group-chats.md#response-order-individual-only) scores who speaks next in a group chat, if turned on. Without an answer: smart order makes its usual AI call.
-- [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) asks who is in the scene before each reply in a Merged Roleplay group, if set to **Decision model**. Without an answer: if no character gets an answer, it uses the Character Tracker's last scene, or keeps the list.
+- [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) asks who is in the scene before each reply in a Merged Roleplay group, if set to **Decision model**. Without an answer: if no character gets an answer, Marinara uses the Character Tracker's last scene, or keeps the current list.
 - [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use Decision model** in that chat's Advanced Memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the Helper model.
 
 - [Features that look at pictures](#features-that-look-at-pictures) check new pictures, skip repeats, reuse backgrounds and flag sprite faces, if turned on. They need a decision model that reads pictures.
@@ -182,7 +182,7 @@ A check that cannot run, because the model is off, slow or fails, counts as a pa
 
 ## What a decision model can answer
 
-Every answer comes back as a number from 0 to 1: how sure the model is. Marinara turns that number into the answer a feature needs.
+Every answer comes back as a number from 0 to 1 that shows how sure the model is. Marinara turns that number into the answer a feature needs.
 
 ### Yes or no
 
@@ -237,9 +237,9 @@ The page of each built-in decision model shows two lines:
 
 Any model can answer wrongly, and correct yes answers can sit close to the threshold.
 
-- Use a decision to fine-tune a reply, never for something the chat cannot do without. A missed decision should make a reply less tailored, not break it.
+- Use a decision to fine-tune a reply, never for something the chat cannot do without. If a decision is wrong or missing, the reply should be less tailored, not broken.
 - Do not gate consent, content warnings, or safety instructions on a decision.
-- For an agent that runs only on an activation question, set **Bypass the question after this many messages**, so a model that keeps answering no cannot silence it forever.
+- For an agent that runs only on an activation question, set **Bypass the question after this many messages**, so a model that keeps answering no cannot stop the agent from ever running.
 
 ## Troubleshooting
 
@@ -270,7 +270,7 @@ For activation questions and prompt and lorebook statements, the model gets the 
 
 **Smart response order** also sends a roster: each candidate's name, status, activity, and talkativeness when known, plus up to 300 characters of personality or, if empty, description.
 
-**Automate active characters** also sends a roster: each character's name and up to 300 characters of description or, if empty, personality, cut to 100 characters or names alone when a big cast does not fit, plus the names the Character Tracker last saw. If names alone leave too little room for messages, the model is not asked and the Character Tracker stands in. Replies in a Merged group are labeled "the narrator", since one reply voices everyone.
+**Automate active characters** also sends a roster: each character's name and up to 300 characters of description or, if empty, personality, cut to 100 characters or names alone when a big cast does not fit, plus the names the Character Tracker last saw. If names alone leave too little room for messages, Marinara does not ask the model and uses the Character Tracker instead. Replies in a Merged group are labeled "the narrator", since one reply speaks for every character.
 
 A hosted decision service receives these rosters as well as the messages.
 
@@ -290,19 +290,19 @@ A self-hosted Open-Jev behind a Custom System One account still uses 0.5, becaus
 
 ## Time limits
 
-A decision that does not arrive in time gives no answer, and generation continues with the feature's fallback (see [Where Marinara uses it](#where-marinara-uses-it)). Every limit is per statement. A request with several statements gets the limit for each, and each Choice answer counts as a statement. A local model works on only a few requests at a time, so statements wait their turn, and a statement's time starts when the model starts on it.
+A decision that does not arrive in time gives no answer, and generation continues with the feature's fallback (see [Where Marinara uses it](#where-marinara-uses-it)). Every limit is per statement. A request with several statements gets the limit for each, and each Choice answer counts as a statement. A local model works on only a few requests at a time, so statements wait their turn. The time limit for a statement starts when the model starts working on that statement.
 
 - **TypeSafe, OpenRouter, Google Gemini, or Custom System One account:** 1.5 seconds, or your **Time limit**. OpenRouter and Google Gemini answered in 0.2 to 0.5 seconds when measured.
 - **NanoGPT decision model:** 4 seconds, or your **Time limit**. It answered in 1.1 to 2.5 seconds when measured.
 - **OpenAI-compatible chat model account:** 4 seconds, or your **Time limit**. A model that must think first gets at least 20 seconds.
 - **Built-in model:** 4 seconds. A model that must think first gets 20 seconds.
-- **Built-in decision model:** Open-Jev gets 4 seconds for the first statement, and each further one gets its measured time: 0.35 seconds for 2B and 0.8 seconds for 9B. The other models time their reading speed each time they start, and their limits follow it, so a slow processor gets more time. Each picture or clip a statement asks for adds time on top. Until the model has started once, it gets 4 seconds for each statement and 30 seconds for each picture and 60 for each clip.
+- **Built-in decision model:** Open-Jev gets 4 seconds for the first statement, and each further one gets its measured time: 0.35 seconds for 2B and 0.8 seconds for 9B. The other models time their reading speed each time they start, and their limits follow it, so a slow processor gets more time. Each picture or clip a statement asks for adds time on top. Until the model has started once, it gets 4 seconds for each statement, 30 seconds for each picture and 60 seconds for each clip.
 
 Decision requests stop when you cancel a generation.
 
 ## Other settings
 
-These sit in the **Decision settings** gear:
+These settings are in the **Decision settings** gear:
 
 - **Also use it to pick who speaks in Smart response order** is off by default. See [Group Chats](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** limits prompt and lorebook statement planning. Default 32, up to 255. The allowance applies at several stages and is not a single cap on all requests or spending in a turn. Agent activation questions and Smart response order are separate. See [Limits and cost](../prompts/conditional-prompts.md#limits-and-cost).

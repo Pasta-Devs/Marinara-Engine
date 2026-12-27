@@ -236,7 +236,7 @@ try {
     assert.equal(mapPackLockIssue(pack, { worldKit: fantasy.kit, world: shipped }), null, "its own world");
     assert.match(
       mapPackLockIssue(pack, { worldKit: fantasy.kit, world: { ...shipped, generatorVersion: 2 } }) ?? "",
-      /sets the game's world to one of its own maps/u,
+      /sets the game's world to one of the pack's maps/u,
       "not the same seed made by another version",
     );
   }
