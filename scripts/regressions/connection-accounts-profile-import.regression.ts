@@ -15,8 +15,9 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { apiConnections, connectionAccounts } = await import("../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../packages/server/src/db/file-query.js");
 const { decryptApiKey, encryptApiKey } = await import("../../packages/server/src/utils/crypto.js");
-const { backupRoutes, quarantineProfileConnectionAccountRow } =
-  await import("../../packages/server/src/routes/backup.routes.js");
+const { backupRoutes } = await import("../../packages/server/src/routes/backup.routes.js");
+const { quarantineProfileConnectionAccountRow } =
+  await import("../../packages/server/src/services/backup/profile-rows.js");
 const { createConnectionAccountsStorage } =
   await import("../../packages/server/src/services/storage/connection-accounts.storage.js");
 const { connectionAccountsRoutes } = await import("../../packages/server/src/routes/connection-accounts.routes.js");
