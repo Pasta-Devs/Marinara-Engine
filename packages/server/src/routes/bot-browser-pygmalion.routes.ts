@@ -128,21 +128,6 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
     return { ok: true, active: true };
   });
 
-  // Validate stored token by making a test authenticated search
-  app.get("/pygmalion/validate", async () => {
-    if (!pygToken) {
-      return { valid: false, reason: "no token stored" };
-    }
-    const token = pygToken;
-    const failure = await checkToken(token);
-    if (!failure) {
-      logger.info("[bot-browser] Pygmalion token validated");
-      return { valid: true };
-    }
-    if (failure === "rejected" && pygToken === token) pygToken = "";
-    return { valid: false, reason: FAILURES[failure].error };
-  });
-
   // Logout (clear stored token)
   app.post("/pygmalion/logout", async () => {
     pygToken = "";

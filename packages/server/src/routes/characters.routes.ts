@@ -97,14 +97,12 @@ import {
   type AvatarGenerationBody,
 } from "../services/characters/avatar-generation.js";
 import {
-  generateCharacterSummary,
   generateConvoProfileText,
   runEditorGeneration,
-  type CharacterSummaryRequest,
   type ConvoProfileRequest,
   type EditorGenerationConnection,
 } from "../services/characters/card-text-generation.js";
-import { bulkEditCardTags, findDuplicateCards } from "../services/characters/card-library-maintenance.js";
+import { bulkEditCardTags } from "../services/characters/card-library-maintenance.js";
 import { embedLorebookInCard, importEmbeddedLorebook } from "../services/characters/embedded-lorebook.js";
 import {
   buildCardPngBuffer,
@@ -277,10 +275,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     return storage.listSummariesByIds(ids);
   });
 
-  // Library maintenance: duplicate finder and bulk tag edits
-
-  app.get("/duplicates", async () => findDuplicateCards(app.db));
-
   app.post("/bulk-tags", async (req, reply) => answer(reply, await bulkEditCardTags(app.db, req.body, req.log)));
 
   // The editor wands (card fields, wardrobe items #10461) use the summary connection policy, without saving the
@@ -338,10 +332,6 @@ export async function charactersRoutes(app: FastifyInstance) {
       );
     });
   }
-
-  app.post<{ Params: { id: string }; Body: CharacterSummaryRequest }>("/:id/summary/generate", async (req, reply) =>
-    answer(reply, await generateCharacterSummary(app.db, req.params.id, req.body)),
-  );
 
   /** Generates an editable Conversation profile field from character-card data. */
   app.post<{ Params: { id: string }; Body: ConvoProfileRequest }>("/:id/convo-profile/generate", async (req, reply) =>
