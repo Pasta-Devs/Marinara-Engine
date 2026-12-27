@@ -166,7 +166,7 @@ git checkout -B staging origin/staging
 
 ## Passer d'une installation existante à une application
 
-La version 3.0 est la dernière pour l'installateur Windows, les lanceurs `start.bat` et `start.sh`, et Termux. Les versions suivantes existent en application de bureau, en application Android, en application iPhone et dans Docker. L'[installation manuelle depuis le code source](installation/macos-linux.md#manual-setup-without-the-launcher) reste disponible.
+La version 3.0 est la dernière pour l'installateur Windows, les lanceurs `start.bat` et `start.sh`, et Termux. Les versions suivantes existent en application de bureau, en application Android, en application iPhone et dans Docker. Faire tourner Marinara sans fenêtre (headless), par exemple sur un serveur ou un NAS, reste pris en charge avec Docker ou Podman. L'[installation manuelle depuis le code source](installation/macos-linux.md#manual-setup-without-the-launcher) reste disponible.
 
 Les applications copient tes données. Ton installation existante reste telle quelle : tu peux donc y revenir jusqu'à ce que tu la supprimes.
 
@@ -188,7 +188,7 @@ Pour savoir ce que l'application copie et ce qu'il faut vérifier, voir [Reprend
 
 ### D'un lanceur à Docker ou Podman
 
-Choisis cette voie s'il n'existe pas d'application de bureau pour ton ordinateur, par exemple sous Linux avec un processeur ARM, ou si tu préfères un conteneur.
+Choisis cette voie si tu fais tourner Marinara sans fenêtre (headless), par exemple sur un serveur. Choisis-la aussi s'il n'existe pas d'application de bureau pour ton ordinateur, par exemple sous Linux avec un processeur ARM, ou si tu préfères un conteneur.
 
 1. Dans ton installation existante, fais une sauvegarde. Voir [Fais d'abord une sauvegarde](#back-up-first).
 2. Ferme Marinara.

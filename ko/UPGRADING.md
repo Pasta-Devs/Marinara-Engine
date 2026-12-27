@@ -166,7 +166,7 @@ git checkout -B staging origin/staging
 
 ## 기존 설치를 앱으로 옮기기
 
-버전 3.0은 Windows 설치 프로그램, `start.bat`과 `start.sh` 런처, Termux의 마지막 버전입니다. 이후 버전은 데스크톱 앱, Android 앱, iPhone 앱과 Docker로 제공됩니다. [소스 코드로 직접 설치하기](installation/macos-linux.md#manual-setup-without-the-launcher)는 유지됩니다.
+버전 3.0은 Windows 설치 프로그램, `start.bat`과 `start.sh` 런처, Termux의 마지막 버전입니다. 이후 버전은 데스크톱 앱, Android 앱, iPhone 앱과 Docker로 제공됩니다. 서버나 NAS 등에서 Marinara를 창 없이(헤드리스) 실행하는 방식은 앞으로도 Docker나 Podman으로 지원됩니다. [소스 코드로 직접 설치하기](installation/macos-linux.md#manual-setup-without-the-launcher)는 유지됩니다.
 
 두 앱 모두 데이터를 복사합니다. 기존 설치는 그대로 남으므로, 지우기 전까지는 언제든 되돌아갈 수 있습니다.
 
@@ -188,7 +188,7 @@ git checkout -B staging origin/staging
 
 ### 런처에서 Docker나 Podman으로
 
-ARM 프로세서를 쓰는 Linux처럼 컴퓨터에 맞는 데스크톱 앱이 없거나 컨테이너를 선호할 때 이 방법을 쓰세요.
+서버 등에서 Marinara를 창 없이(헤드리스) 실행한다면 이 방법을 쓰세요. ARM 프로세서를 쓰는 Linux처럼 컴퓨터에 맞는 데스크톱 앱이 없거나 컨테이너를 선호할 때도 이 방법을 쓰면 됩니다.
 
 1. 기존 설치에서 백업을 만드세요. [먼저 백업하기](#back-up-first)를 참고하세요.
 2. Marinara를 종료하세요.

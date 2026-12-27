@@ -21,7 +21,7 @@ Marinara läuft auf deinem eigenen Gerät. Wähle unten die Anleitung für dein 
 
 ### Frühere Installationswege
 
-Für eine neue Installation nimm eine der Apps oben. Diese Wege werden in einer späteren Version entfernt; siehe [Eine bestehende Installation in eine App umziehen](UPGRADING.md#move-an-existing-install-into-an-app).
+Für eine neue Installation nimm eine der Apps oben. Diese Wege werden in einer späteren Version entfernt; siehe [Eine bestehende Installation in eine App umziehen](UPGRADING.md#move-an-existing-install-into-an-app). Der Headless-Betrieb von Marinara (ohne Fenster), zum Beispiel auf einem Server, wird mit Docker oder Podman weiter unterstützt.
 
 | Früherer Weg | Anleitung |
 | --- | --- |

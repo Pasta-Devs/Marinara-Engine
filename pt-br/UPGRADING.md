@@ -166,7 +166,7 @@ git checkout -B staging origin/staging
 
 ## Passar uma instalação existente para um aplicativo
 
-A versão 3.0 é a última para o instalador do Windows, os inicializadores `start.bat` e `start.sh` e o Termux. As versões seguintes chegam como aplicativo para computador, aplicativo Android e aplicativo para iPhone, e no Docker. A [instalação manual pelo código-fonte](installation/macos-linux.md#manual-setup-without-the-launcher) continua disponível.
+A versão 3.0 é a última para o instalador do Windows, os inicializadores `start.bat` e `start.sh` e o Termux. As versões seguintes chegam como aplicativo para computador, aplicativo Android e aplicativo para iPhone, e no Docker. Rodar Marinara sem janela (headless) com Docker ou Podman, por exemplo em um servidor ou NAS, continua tendo suporte. A [instalação manual pelo código-fonte](installation/macos-linux.md#manual-setup-without-the-launcher) continua disponível.
 
 Os aplicativos copiam os seus dados. A sua instalação existente fica como está, então você pode voltar para ela até excluí-la.
 
@@ -188,7 +188,7 @@ Para saber o que o aplicativo copia e o que conferir, veja [Trazer os dados de u
 
 ### De um inicializador para o Docker ou o Podman
 
-Use esta opção se não houver aplicativo para o seu computador, por exemplo no Linux com processador ARM, ou se você preferir um contêiner.
+Use esta opção se você roda Marinara sem janela (headless), por exemplo em um servidor. Use também se não houver aplicativo para o seu computador, por exemplo no Linux com processador ARM, ou se você preferir um contêiner.
 
 1. Na sua instalação existente, faça um backup. Veja [Faça um backup antes](#back-up-first).
 2. Feche Marinara.

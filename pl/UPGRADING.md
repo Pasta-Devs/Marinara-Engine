@@ -166,7 +166,7 @@ git checkout -B staging origin/staging
 
 ## Przeniesienie istniejącej instalacji do aplikacji
 
-Wersja 3.0 jest ostatnią wersją dla instalatora dla systemu Windows, programów uruchamiających `start.bat` i `start.sh` oraz środowiska Termux. Późniejsze wersje są dostępne jako aplikacja desktopowa, aplikacja na system Android i aplikacja na telefon iPhone oraz w kontenerze Docker. [Ręczna instalacja z kodu źródłowego](installation/macos-linux.md#manual-setup-without-the-launcher) pozostaje dostępna.
+Wersja 3.0 jest ostatnią wersją dla instalatora dla systemu Windows, programów uruchamiających `start.bat` i `start.sh` oraz środowiska Termux. Późniejsze wersje są dostępne jako aplikacja desktopowa, aplikacja na system Android i aplikacja na telefon iPhone oraz w kontenerze Docker. Uruchamianie aplikacji Marinara bez okna (headless), na przykład na serwerze lub urządzeniu NAS, jest nadal obsługiwane w kontenerze Docker lub Podman. [Ręczna instalacja z kodu źródłowego](installation/macos-linux.md#manual-setup-without-the-launcher) pozostaje dostępna.
 
 Aplikacje kopiują twoje dane. Istniejąca instalacja zostaje bez zmian, więc możesz do niej wrócić, dopóki jej nie usuniesz.
 
@@ -188,7 +188,7 @@ Co aplikacja kopiuje i co warto sprawdzić, opisuje sekcja [Kopiowanie danych z 
 
 ### Z programu uruchamiającego do kontenera Docker lub Podman
 
-Wybierz ten sposób, jeśli nie ma aplikacji desktopowej dla twojego komputera, na przykład w systemie Linux z procesorem ARM, albo jeśli wolisz kontener.
+Wybierz ten sposób, jeśli uruchamiasz aplikację Marinara bez okna (headless), na przykład na serwerze. Wybierz go też, jeśli nie ma aplikacji desktopowej dla twojego komputera, na przykład w systemie Linux z procesorem ARM, albo jeśli wolisz kontener.
 
 1. W istniejącej instalacji utwórz kopię zapasową. Zobacz [Najpierw kopia zapasowa](#back-up-first).
 2. Zamknij aplikację Marinara.

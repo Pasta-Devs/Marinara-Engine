@@ -21,7 +21,7 @@ Marinara는 내 기기에서 실행됩니다. 아래에서 내 기기에 맞는 
 
 ### 이전 설치 방법
 
-새로 설치한다면 위의 앱 중 하나를 쓰세요. 다음 방법은 이후 릴리스에서 제거됩니다. [기존 설치를 앱으로 옮기기](UPGRADING.md#move-an-existing-install-into-an-app)를 참고하세요.
+새로 설치한다면 위의 앱 중 하나를 쓰세요. 다음 방법은 이후 릴리스에서 제거됩니다. [기존 설치를 앱으로 옮기기](UPGRADING.md#move-an-existing-install-into-an-app)를 참고하세요. 서버 등에서 Marinara를 창 없이(헤드리스) 실행하는 방식은 앞으로도 Docker나 Podman으로 지원됩니다.
 
 | 이전 방법 | 가이드 |
 | --- | --- |

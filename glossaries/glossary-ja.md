@@ -1012,5 +1012,6 @@ These are translation choices, not a new native-reader review.
 ## Read what an agent thought (2026-12-26, #11685)
 
 - `agents/agents-overview.md`: **Agent thoughts**(エージェントの思考) is the heading in the app's **Injections** tab. The UI pack has no value for it yet. An agent's *thoughts* are **思考の内容**, and one *call* of an agent to its model is **呼び出し**.
+- `UPGRADING.md`, `INSTALLATION.md` and the Windows and macOS / Linux guides: *running Marinara headless* is **ヘッドレス(ウィンドウなし)**. A *headless server* in `REMOTE_ACCESS.md` stays **ヘッドレスサーバー**.
 
 These are translation choices, not a new native-reader review.

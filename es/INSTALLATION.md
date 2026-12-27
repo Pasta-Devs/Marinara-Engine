@@ -21,7 +21,7 @@ Marinara se ejecuta en tu propio dispositivo. Elige abajo la guía para tu dispo
 
 ### Formas anteriores de instalar
 
-Para una instalación nueva, usa una de las apps de arriba. Estas formas se quitarán en una versión posterior; consulta [Pasar una instalación existente a una app](UPGRADING.md#move-an-existing-install-into-an-app).
+Para una instalación nueva, usa una de las apps de arriba. Estas formas se quitarán en una versión posterior; consulta [Pasar una instalación existente a una app](UPGRADING.md#move-an-existing-install-into-an-app). Ejecutar Marinara sin ventana (headless) con Docker o Podman, por ejemplo en un servidor, sigue teniendo soporte.
 
 | Forma anterior | Guía |
 | --- | --- |

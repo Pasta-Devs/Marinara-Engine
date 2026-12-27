@@ -1,6 +1,6 @@
 # Windowsインストールガイド
 
-> **Note:** 新しくインストールする場合は、[デスクトップアプリ](desktop-app.md)を使ってください。Node.js、Git、ブラウザーは不要で、すでにあるインストールからデータをコピーできます。Windowsインストーラーと`start.bat`は、今後のリリースで削除されます。[既存のインストールからアプリに移行する](../UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。[手動セットアップ](#manual-setup-without-the-launcher)は、これからも使えます。
+> **Note:** 新しくインストールする場合は、[デスクトップアプリ](desktop-app.md)を使ってください。Node.js、Git、ブラウザーは不要で、すでにあるインストールからデータをコピーできます。Windowsインストーラーと`start.bat`は、今後のリリースで削除されます。[既存のインストールからアプリに移行する](../UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。サーバーなどでMarinaraをヘッドレス(ウィンドウなし)で動かす使い方は、今後も[DockerまたはPodman](containers.md)でサポートされます。[手動セットアップ](#manual-setup-without-the-launcher)は、これからも使えます。
 
 Windowsインストーラーまたはソースから、WindowsのPCにMarinara Engineをインストールします。インストール後、Marinaraは自分のPCで動きます。
 

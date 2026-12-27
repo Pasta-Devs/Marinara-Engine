@@ -21,7 +21,7 @@ Marinara 运行在你自己的设备上。在下面选择对应设备的指南�
 
 ### 以前的安装方式
 
-全新安装时，请使用上面的某个应用。这些方式会在以后的某个版本中移除；见[把现有安装迁移到应用](UPGRADING.md#move-an-existing-install-into-an-app)。
+全新安装时，请使用上面的某个应用。这些方式会在以后的某个版本中移除；见[把现有安装迁移到应用](UPGRADING.md#move-an-existing-install-into-an-app)。今后仍支持用 Docker 或 Podman 以无头方式（没有窗口）运行 Marinara，例如在服务器上。
 
 | 以前的方式 | 指南 |
 | --- | --- |
