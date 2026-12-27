@@ -780,12 +780,12 @@ try {
     );
     assert.equal(
       rulesetCombatEventLine(firstOf(hit.events, "damage"), names, t),
-      "The damage: 2 successes from 2 dice at 6 or more (6, 6). Hollow soaks 1: 1 success from 1 die at 6 or more (6). Hollow takes 1 tearing damage, and is on 5 of 6.",
+      "Damage roll: 2 successes from 2 dice at 6 or more (6, 6). Hollow soaks 1: 1 success from 1 die at 6 or more (6). Hollow takes 1 tearing damage and has 5 of 6 left.",
     );
     const hooked = swing(once, state, "ada", "Hook", "hollow", 7, 8, 2, 2, 6);
     assert.equal(
       rulesetCombatEventLine(firstOf(hooked.events, "damage"), names, t),
-      "The damage: 0 successes from 1 die at 6 or more (2), and 1 automatic success. Hollow soaks 1: 1 success from 1 die at 6 or more (6). Hollow takes 0 tearing damage, and is on 6 of 6.",
+      "Damage roll: 0 successes from 1 die at 6 or more (2), plus 1 automatic success. Hollow soaks 1: 1 success from 1 die at 6 or more (6). Hollow takes 0 tearing damage and has 6 of 6 left.",
     );
     const saved = swing(once, state, "ada", "Stern Word", "hollow", 7, 8, 2);
     assert.equal(
@@ -832,7 +832,7 @@ try {
     assert.deepEqual(proposed.soak, { all: 9 }, "read the way a bestiary creature is");
     const clamped = clampRulesetStatBlock(shipped, proposed, "nuisance");
     assert.equal(clamped.block.soak, undefined);
-    assert.ok(clamped.adjusted.some((line) => /soaks nothing/.test(line)));
+    assert.ok(clamped.adjusted.some((line) => /can't have soak/.test(line)));
   }
 
   // ── What a spell puts on a target is weighed by the pool's own odds of the save ──

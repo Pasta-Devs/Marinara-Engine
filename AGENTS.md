@@ -176,6 +176,14 @@ The aim: work status is visible from the start, and a PR is ready for review as 
 
 - Read `packages/client/.instructions.md` before editing any client code. It is the authoritative reference for architecture, patterns, conventions, and common-mistake avoidance.
 - Treat localization as part of every client UI change. New or changed user-facing labels, messages, tooltips, placeholders, toasts, confirmations, accessibility text, tutorials, and similar copy must use semantic localization keys and update the canonical English catalog in the same change. Run `pnpm localization:check` before shipping; `pnpm check` runs it too.
+- Write UI copy (labels, buttons, hints, tooltips, errors, log lines, fight notes) in plain, everyday English that a person would say out loud. Clipped, cryptic or poetic wording is a bug, even when it is shorter:
+  - Use the standard software or game term (delete, respawn, default, optional, react, vision range) instead of a homely substitute. Write "Defeated enemies don't respawn.", not "Beaten ones stay gone."
+  - Write hints as whole sentences with a named subject. No dangling "it", "they", "one" or "ones" that the reader has to resolve.
+  - Address the reader directly: "Leave blank to use the area's level.", not "Left empty, it is the level of the land around."
+  - No inverted word order, proverb-like lines, or fragments joined by commas or colons.
+  - Labels are short nouns ("Vision range"). Buttons are a verb and a noun without "the" ("Delete map", not "Remove the map").
+  - Say what happens and when. Errors say what is wrong, then how to fix it. If a hint only repeats its label, drop it.
+- Some English is matched back to its `en.json` template: the fight notes in `packages/shared/src/features/ruleset-combat/notes.ts` (the server writes the English, the client parses it back) and the refusal fallbacks in `ruleset-combat-director.service.ts`. Change those together with the locale file. Leave prompt text the Game Master reads alone unless the task is about the prompt.
 - Community locale files are intentionally partial: update only translations the contributor can responsibly supply, and let missing keys fall back to English. Never touch every locale merely to copy English or satisfy key parity.
 - Do not translate model prompts or user-authored content, which are not UI copy.
 - Check phone and tablet speed or layout in real WebKit (Safari's engine), not Chrome, which does not show the same slow spots. Run `scripts/perf/setup-webkit.sh http://localhost:7860`, then drive pages with `scripts/perf/webkit-qc.mjs`, and include the tap timings readings in the QC report.

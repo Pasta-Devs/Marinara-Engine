@@ -384,7 +384,7 @@ const user = { name: "Ada", build: defaultRulesetSheetBuild(drawing), live: unde
   assert.deepEqual(step.events[0], { type: "drew", actorId: "ada", label: names.spear, stowed: [names.axe] });
   assert.equal(
     line("drewStowing", { actor: "Ada", item: names.spear!, stowed: names.axe! }),
-    "Ada takes Boar spear in hand, putting away Hand axe.",
+    "Ada draws Boar spear and puts away Hand axe.",
   );
   const ada = rulesetCombatant(step.state, "ada")!;
   assert.deepEqual(ada.drawn, { 0: true, 2: false }, "the shortsword is put away");

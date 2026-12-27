@@ -71,7 +71,7 @@ test("a rest on the sheet brings a bell's charges back", async ({ page, request 
       await page.getByRole("button", { name: /^Dawn bell/ }).click();
       await expect(
         page.getByText(
-          "Use (Act): Steel save of 7 negates it, Rattled, spends 1 of 3 charges, regains all on Stand down from the vigil, breaks on a 1 on a d20 when emptied",
+          "Use (Act): Steel save of 7 negates it, Rattled, spends 1 of 3 charges, regains all on Stand down from the vigil, when emptied, breaks on a roll of 1 on a d20",
           { exact: true },
         ),
       ).toBeVisible();

@@ -271,7 +271,7 @@ export function rulesetBudgetStandIns<
     }
     const many = (count: number, what: string) => (count === 1 ? what : `${count} ${what}`);
     lines.push(
-      `${many(group.length, own.entry.label)} ${group.length === 1 ? "is" : "are"} far beyond this party (worth ${alone}, against its ${step} budget of ${allowed}), so lesser ones of ${group.length === 1 ? "its" : "their"} kind come instead: ${many(best.count, label)}. ${group.length === 1 ? `${enemy.name} stays` : `${group.map((at) => enemies[at]!.name).join(", ")} stay`} out of this fight, for the story to keep.`,
+      `${many(group.length, own.entry.label)} ${group.length === 1 ? "is" : "are"} far too strong for this party (worth ${alone}, against its ${step} budget of ${allowed}), so weaker creatures of ${group.length === 1 ? "its" : "their"} kind appear instead: ${many(best.count, label)}. ${group.length === 1 ? `${enemy.name} stays` : `${group.map((at) => enemies[at]!.name).join(", ")} stay`} out of this fight so the story can use ${group.length === 1 ? "it" : "them"} later.`,
     );
   });
   return { enemies: out, lines };

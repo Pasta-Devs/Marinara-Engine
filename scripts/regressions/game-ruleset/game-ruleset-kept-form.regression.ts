@@ -291,7 +291,7 @@ try {
     const listed = fightWith({}, [{ casterId: "rook", entry: "Wild Shape", mode: "Brown Bear" }]);
     assert.equal(rookOf(listed).shape, undefined, "a listed Wild Shape does not turn them");
     assert.deepEqual(listed.adjustments, [
-      "Rook's Wild Shape changes their own shape, which only their sheet keeps, so it is not done.",
+      "Rook's Wild Shape changes their own shape, which only their sheet can track, so it is skipped.",
     ]);
     assert.equal((rookOf(listed).sheet!.live as RulesetLiveStates[string]).pools?.slots_1?.value, undefined);
     // Kept as a wolf, the listing of another form changes nothing: a wolf it is.

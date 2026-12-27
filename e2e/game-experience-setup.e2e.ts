@@ -930,7 +930,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await expect(wizard.getByRole("button", { name: /^Modern day/u })).toHaveAttribute("aria-pressed", "true");
   // The words are folded away until asked for, so the World step stays short.
   await expect(wizard.getByLabel("Name", { exact: true })).toBeHidden();
-  await wizard.getByText("Change its words", { exact: true }).click();
+  await wizard.getByText("Edit its terms", { exact: true }).click();
   await expect(wizard.getByLabel("Name", { exact: true })).toHaveValue("Modern day");
   // The slice-of-life kit is gentle: no crime, conflict or catastrophe.
   for (const kind of ["Crime", "Conflict", "Catastrophe"]) {
@@ -945,7 +945,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await wizard.getByLabel("Name", { exact: true }).fill("Modern day");
 
   // A refusal says why, and keeps the kit as it was.
-  await wizard.getByRole("button", { name: "Write it for my setting", exact: true }).click();
+  await wizard.getByRole("button", { name: "Generate for my setting", exact: true }).click();
   await expect(wizard.getByRole("alert")).toContainText(
     "The model could not write a setting kit that holds together. layers: Exactly one layer holds the settlements",
   );
@@ -955,7 +955,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   // A write that comes back late never replaces a kit picked while it was out.
   let open!: () => void;
   gate = new Promise<void>((resolve) => (open = resolve));
-  await wizard.getByRole("button", { name: "Write it for my setting", exact: true }).click();
+  await wizard.getByRole("button", { name: "Generate for my setting", exact: true }).click();
   await expect.poll(() => writes.length).toBe(2);
   // A long write says it is still going: the seconds count up, and it can take minutes.
   await expect(wizard.getByRole("button", { name: /^Writing… [1-9]\d* s$/u })).toBeVisible({ timeout: 5_000 });
@@ -963,12 +963,12 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await wizard.getByRole("button", { name: /^Cyberpunk A megacity/u }).click();
   open();
   gate = null;
-  await expect(wizard.getByRole("button", { name: "Write it for my setting", exact: true })).toBeEnabled();
+  await expect(wizard.getByRole("button", { name: "Generate for my setting", exact: true })).toBeEnabled();
   await expect(wizard.getByLabel("Name", { exact: true })).toHaveValue("Cyberpunk");
   await wizard.getByRole("button", { name: /^Modern day/u }).click();
   await expect(wizard.getByLabel("Name", { exact: true })).toHaveValue("Modern day");
 
-  await wizard.getByRole("button", { name: "Write it for my setting", exact: true }).click();
+  await wizard.getByRole("button", { name: "Generate for my setting", exact: true }).click();
   await expect(wizard.getByLabel("Name", { exact: true })).toHaveValue("Harbor town life");
   await expect(wizard.getByRole("alert")).toHaveCount(0);
   expect(writes).toHaveLength(3);
@@ -990,9 +990,9 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await wizard.getByLabel("Price of Coffee, in the smallest coin", { exact: true }).fill("350");
   // Its elements: modern day has none, and one can be added.
   await expect(wizard.getByText("This setting has no elemental attacks.", { exact: true })).toBeVisible();
-  // Back to the classic six as words to change: a renamed element is renamed where the kit names it.
-  await wizard.getByRole("button", { name: "Back to the classic six", exact: true }).click();
-  await wizard.getByRole("button", { name: "Change them", exact: true }).click();
+  // Reset to the classic six as words to change: a renamed element is renamed where the kit names it.
+  await wizard.getByRole("button", { name: "Reset to the classic six", exact: true }).click();
+  await wizard.getByRole("button", { name: "Change elements", exact: true }).click();
   await wizard.getByLabel("Element", { exact: true }).first().fill("Flame");
   await wizard.getByRole("button", { name: "Add an element", exact: true }).click();
   await wizard.getByLabel("Element", { exact: true }).last().fill("Tide");
@@ -1003,9 +1003,9 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await expect(wizard.getByLabel("Art and music", { exact: true })).toHaveAttribute("data-value", "modern");
   await chooseOption(page, wizard.getByLabel("Art and music", { exact: true }), "Jazz age");
   // Retyping the places keeps the settlements on the layer of that name.
-  const settlements = wizard.getByLabel("Which of them holds the settlements", { exact: true });
+  const settlements = wizard.getByLabel("Which level contains settlements", { exact: true });
   await expect(settlements).toContainText("city");
-  await wizard.getByLabel("Places, outermost first", { exact: true }).fill("country, city, quarter");
+  await wizard.getByLabel("Place levels, largest first", { exact: true }).fill("country, city, quarter");
   await expect(settlements).toContainText("city");
   await chooseOption(page, settlements, "quarter");
 
@@ -1013,7 +1013,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
 
   // A kit that does not hold together blocks the start until it is fixed.
   await wizard.getByLabel("Name", { exact: true }).fill("");
-  await expect(wizard.getByText("This kit cannot be used yet:", { exact: true })).toBeVisible();
+  await expect(wizard.getByText("This kit can't be used yet:", { exact: true })).toBeVisible();
   for (let step = 0; step < 5; step++) await next();
   await expect(wizard.getByRole("button", { name: "Create world", exact: true })).toBeDisabled();
   await expect(wizard.getByRole("button", { name: "Download setup", exact: true })).toBeDisabled();
@@ -1022,10 +1022,10 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   ).toBeVisible();
   for (let step = 0; step < 5; step++) await back();
   if (!(await wizard.getByLabel("Name", { exact: true }).isVisible())) {
-    await wizard.getByText("Change its words", { exact: true }).click();
+    await wizard.getByText("Edit its terms", { exact: true }).click();
   }
   await wizard.getByLabel("Name", { exact: true }).fill("Harbor town life");
-  await expect(wizard.getByText("This kit cannot be used yet:", { exact: true })).toHaveCount(0);
+  await expect(wizard.getByText("This kit can't be used yet:", { exact: true })).toHaveCount(0);
 
   for (let step = 0; step < 5; step++) await next();
   await expect(wizard.getByRole("button", { name: "Download setup", exact: true })).toBeEnabled();
@@ -1260,7 +1260,7 @@ test("A world is made from a seed in the kit's words: the lore's places kept, th
   await next();
   // The Overworld RPG always has a world: one is rolled for the kit, with no switch to leave it out.
   await wizard.getByRole("button", { name: /^High fantasy/u }).click();
-  await expect(wizard.getByRole("checkbox", { name: /^Make a world/u })).toHaveCount(0);
+  await expect(wizard.getByRole("checkbox", { name: /^Generate a world/u })).toHaveCount(0);
   await expect(wizard.getByText("Your world", { exact: true })).toBeVisible();
   const seed = wizard.getByLabel("World seed", { exact: true });
   await expect(seed).toHaveValue(/^\d+$/u);
@@ -1271,7 +1271,7 @@ test("A world is made from a seed in the kit's words: the lore's places kept, th
   await wizard.getByRole("checkbox", { name: "Aldmark lore", exact: true }).check();
   await wizard.getByRole("button", { name: "Read the lore's places", exact: true }).click();
   await expect(wizard.getByText("From the lore: Thornmere.", { exact: true })).toBeVisible();
-  await expect(wizard.getByText("Dated events from the lore, kept as they are: 1.", { exact: true })).toBeVisible();
+  await expect(wizard.getByText("Dated events kept unchanged from the lore: 1.", { exact: true })).toBeVisible();
   // Before any brief, the world is the kit and the lore's places.
   await wizard.getByText(/^Settlements \(\d+\)$/u).click();
   await expect(wizard.getByTestId("world-preview")).toContainText("Thornmere (city)");
@@ -1300,7 +1300,7 @@ test("A world is made from a seed in the kit's words: the lore's places kept, th
   expect(asked.brief.at(-1)).toMatchObject({ canon, canonEvents, grounding: "expand", genre: "Fantasy" });
   await expect(wizard.getByTestId("world-preview")).toContainText("The party starts in Hollin.");
   await wizard.getByText("Change the brief", { exact: true }).click();
-  await wizard.getByLabel("Now (the premise)", { exact: true }).fill("The old king is dead.");
+  await wizard.getByLabel("Premise", { exact: true }).fill("The old king is dead.");
   // The groups and each people's names are the brief's words too.
   await expect(wizard.getByLabel("Given names (heartland folk)", { exact: true })).toHaveValue("Ama, Tobin");
   await wizard.getByLabel("Family names (heartland folk)", { exact: true }).fill("Holt, Marrow");
@@ -1310,8 +1310,8 @@ test("A world is made from a seed in the kit's words: the lore's places kept, th
   await expect(wizard.getByText("Left out or changed to fit the kit:", { exact: true })).toHaveCount(0);
   await wizard.getByLabel("Name (guild)", { exact: true }).fill("The River Guild");
   // Renaming the kit's settlements word keeps the brief's places; taking out a tag says what left.
-  await wizard.getByText("Change its words", { exact: true }).click();
-  await wizard.getByLabel("Places, outermost first", { exact: true }).fill("realm, province, burgh, quarter");
+  await wizard.getByText("Edit its terms", { exact: true }).click();
+  await wizard.getByLabel("Place levels, largest first", { exact: true }).fill("realm, province, burgh, quarter");
   await expect(wizard.getByTestId("world-preview")).toContainText("The party starts in Hollin.");
   const tags = wizard.getByLabel("What a place may be known for", { exact: true });
   const tagWords = await tags.inputValue();

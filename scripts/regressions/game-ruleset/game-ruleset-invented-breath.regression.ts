@@ -314,7 +314,7 @@ try {
     );
     const said = notes(made.adjustments);
     assert.deepEqual(said, [
-      'Cindermaw: "Rot Breath" was written as a breath or an area, so it lands in an area against a save and comes back on a recharge.',
+      'Cindermaw: "Rot Breath" was described as a breath or area attack, so it hits an area, allows a save, and recharges.',
     ]);
     assert.equal(readRulesetFightNote(said[0]!)?.of, "Cindermaw");
     const after = breathe(made.encounter, "cindermaw", "Rot Breath");

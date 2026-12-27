@@ -275,7 +275,7 @@ const pass = (state: RulesetEncounterState, id: string) =>
   assert.deepEqual(rulesetStatBlockFromCreature(written, creature)!.keepsOn, ["nimbus"]);
   const clamped = clampRulesetStatBlock(definition, { ...block(), keepsOn: ["nimbus"] } as never, "cr_1");
   assert.equal((clamped.block as { keepsOn?: unknown }).keepsOn, undefined);
-  assert.ok(clamped.adjusted.some((note) => /kept on through the fight were dropped/.test(note)));
+  assert.ok(clamped.adjusted.some((note) => /last the whole fight were dropped/.test(note)));
 }
 
 // ── Import ──
