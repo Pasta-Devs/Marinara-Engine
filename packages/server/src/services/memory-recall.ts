@@ -7,6 +7,7 @@ import { eq, desc, and, gt, inArray, isNotNull, isNull, lt } from "../db/file-qu
 import type { DB } from "../db/connection.js";
 import { chats, messages, memoryChunks } from "../db/schema/index.js";
 import { newId, now } from "../utils/id-generator.js";
+import { shortVector } from "../utils/short-vector.js";
 import { localEmbed } from "../platform/local-models/local-embedder.js";
 import { isEmbeddingVector } from "./llm/embedding-vector.js";
 import { logger } from "../lib/logger.js";
@@ -454,7 +455,7 @@ async function embedPendingChunks(
     for (let i = 0; i < pending.length; i++) {
       await tx
         .update(memoryChunks)
-        .set({ embedding: JSON.stringify(embeddings[i]!), embeddingSpaceId })
+        .set({ embedding: JSON.stringify(shortVector(embeddings[i]!)), embeddingSpaceId })
         .where(eq(memoryChunks.id, pending[i]!.id));
     }
   });
@@ -735,7 +736,7 @@ async function chunkAndEmbedPass(
       id: newId(),
       chatId,
       content: chunk.content,
-      embedding: JSON.stringify(embeddings[i]!),
+      embedding: JSON.stringify(shortVector(embeddings[i]!)),
       embeddingSpaceId,
       messageCount: chunk.messageCount,
       firstMessageAt: chunk.firstMessageAt,

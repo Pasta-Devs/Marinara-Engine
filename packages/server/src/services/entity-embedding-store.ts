@@ -21,6 +21,7 @@ import type { DB } from "../db/connection.js";
 import { characters, chats, lorebooks, promptPresets } from "../db/schema/index.js";
 import { personaRowFromStored, storedPersonaFromRow, type StoredPersonaRow } from "./personas/persona-card-storage.js";
 import { logger } from "../lib/logger.js";
+import { shortVector } from "../utils/short-vector.js";
 import type { EntityCandidate, EntitySearchType } from "./entity-semantic-search.js";
 
 type Row = Record<string, unknown>;
@@ -60,7 +61,7 @@ function resolveStoredEmbedding(raw: unknown, embedText: string, sourceId: strin
 }
 
 function serializeEmbedding(vector: number[], embedText: string, sourceId: string): string {
-  return JSON.stringify({ h: hashText(embedText), v: vector, m: sourceId });
+  return JSON.stringify({ h: hashText(embedText), v: shortVector(vector), m: sourceId });
 }
 
 function buildText(parts: Array<[string, string | string[] | undefined | null]>): string {

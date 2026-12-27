@@ -39,6 +39,7 @@ import {
 } from "../memory-recall-embedding.js";
 import { isLocalEmbedderAvailable } from "../../platform/local-models/local-embedder.js";
 import { isRecord } from "../../utils/large-json.js";
+import { shortVector } from "../../utils/short-vector.js";
 import { ChatRequestError } from "./chat-request-error.js";
 import type { DB } from "../../db/connection.js";
 import { isUsableTimestamp, parseChatMetadata, type ChatsStorage } from "./chat-records.js";
@@ -278,7 +279,7 @@ export async function importChatMemoryRecall(
       id: newId(),
       chatId,
       content: chunk.content,
-      embedding: chunk.embedding ? JSON.stringify(chunk.embedding) : null,
+      embedding: chunk.embedding ? JSON.stringify(shortVector(chunk.embedding)) : null,
       embeddingSpaceId: chunk.embedding ? (chunk.embeddingSpaceId ?? null) : null,
       messageCount: chunk.messageCount,
       sourceChatId: importedSourceChatId,
