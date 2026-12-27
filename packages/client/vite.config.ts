@@ -136,7 +136,7 @@ function manualChunks(id: string) {
   if (/\/shared\/(?:dist|src)\/features\/world\/experience-file\.(?:js|ts)$/u.test(id)) return "experience-file";
   // So is the world a game is set in (its kit, places, people, history and story), which grows with
   // every part of worldgen, rather than weight on the game tag parser's chunk.
-  if (/\/shared\/(?:dist|src)\/features\/world\//u.test(id)) return "game-world";
+  if (/\/shared\/(?:dist|src)\/features\/world\/(?!game-intro\.)/u.test(id)) return "game-world";
   // So is the sheet a ruleset builds (its fields, derived values and the math behind them), which grows
   // with every part of a sheet a ruleset can describe.
   if (/\/shared\/(?:dist|src)\/features\/rulesets\/(?:sheet-builder|sheet-math)\.(?:js|ts)$/u.test(id))
@@ -151,10 +151,7 @@ function manualChunks(id: string) {
   if (id.endsWith("/components/game/GameRulesetSheet.tsx")) return "game-ruleset-sheet";
   if (/\/lib\/(?:board-art|board-art-cells|art-pack)\.ts$/u.test(id) || id.endsWith("/components/game/ArtIcon.tsx"))
     return "game-art";
-  // Rolldown otherwise coalesces the shared package's unassigned exports into
-  // one chunk. Keep its top-level modules within the same per-chunk budget.
-  const sharedModule = id.match(/\/shared\/(?:dist|src)\/([^/]+)\//u);
-  if (sharedModule) return `shared-${sharedModule[1]}`;
+
   if (!id.includes("/node_modules/")) return undefined;
   // Ignore checkout names, but keep pnpm peer suffixes so React and its consumers stay together.
   // Removing those suffixes splits eager React imports across chunks and creates startup cycles.
@@ -232,6 +229,7 @@ function bundleBudget(): Plugin {
           this.error("Legacy Motion 13 must load only with the dynamic package host");
         if (item.name === "vendor-validation-legacy")
           this.error("Legacy Zod 3 must load only with the dynamic package host");
+        if (item.name === "ruleset-schema") this.error("Opening Home must not load the Game ruleset validator");
         pending.push(...item.imports);
       }
 
@@ -343,6 +341,8 @@ export default defineConfig({
     rolldownOptions: {
       preserveEntrySignatures: false,
       treeshake: {
+        // The shared entry point re-exports validators for every mode. Only load the modules a screen uses.
+        moduleSideEffects: [{ test: /\/packages\/shared\/(?:dist|src)\//u, sideEffects: false }],
         // Strip debug console.log in production; keep warn/error and argument side effects.
         manualPureFunctions: process.env.NODE_ENV === "production" ? ["console.log"] : [],
       },
