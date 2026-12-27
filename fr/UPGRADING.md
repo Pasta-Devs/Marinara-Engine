@@ -65,7 +65,7 @@ Le lanceur met Marinara à jour à chaque démarrage.
 1. Ferme Marinara Engine.
 2. Rouvre-le depuis le raccourci du bureau ou du menu Démarrer, ou lance `start.bat`.
 
-Le lanceur récupère le code le plus récent, réinstalle ce qui a changé, reconstruit et démarre la nouvelle version. Si tu as modifié le code toi-même, il met tes modifications de côté et les remet en place après la mise à jour. S'il n'y arrive pas, il garde ta version actuelle et affiche une note. Il copie tes données avant la mise à jour, et il saute une mise à jour qui mènerait à une version plus ancienne que tes données (voir [Revenir à une ancienne version](#downgrading-to-an-older-version)). Cette copie exclut tes sauvegardes automatiques (les archives zip `marinara-automatic-backup` du dossier `backups/` à l'intérieur du dossier de données). Les autres sauvegardes de ce dossier sont tout de même copiées.
+Le lanceur récupère le code le plus récent, réinstalle ce qui a changé, reconstruit et démarre la nouvelle version. Si tu as modifié le code toi-même, il met tes modifications de côté et les remet en place après la mise à jour. S'il n'y arrive pas, il garde ta version actuelle et affiche une note. Il copie tes données avant la mise à jour, et il saute une mise à jour qui installerait une version trop ancienne pour lire tes données (voir [Revenir à une ancienne version](#downgrading-to-an-older-version)). Cette copie exclut tes sauvegardes automatiques (les archives zip `marinara-automatic-backup` du dossier `backups/` à l'intérieur du dossier de données). Les autres sauvegardes de ce dossier sont tout de même copiées.
 
 Pour sauter la mise à jour une seule fois, lance `start.bat --skip-update`. Pour garder ta version installée d'un démarrage à l'autre, mets `AUTO_UPDATE_ENABLED=false` dans le fichier `.env` du projet. Cela désactive seulement les mises à jour automatiques. Les commandes manuelles et **Paramètres → Avancé → Serveur et mises à jour → Vérifier les mises à jour** fonctionnent toujours.
 
@@ -297,7 +297,7 @@ Les étapes de mise à jour sont les mêmes pour un serveur utilisé par d'autre
 
 Une ancienne build ne peut pas ouvrir des données enregistrées dans un format de stockage plus récent. Le format de stockage est un numéro qui décrit la façon dont Marinara organise tes données sur le disque. Il est distinct du numéro de version et ne change que lorsque cette organisation change. La version 2.5.4 utilise le format de stockage 13, que la version 2.5.3 ne peut pas ouvrir.
 
-Le lanceur saute une mise à jour automatique qui mènerait à une version incompatible, et l'outil de mise à jour intégré refuse de l'appliquer. Pour revenir à une ancienne build :
+Le lanceur saute une mise à jour automatique qui installerait une version incompatible, et l'outil de mise à jour intégré refuse de l'appliquer. Pour revenir à une ancienne build :
 
 1. Arrête Marinara.
 2. Restaure une sauvegarde complète faite avant la mise à jour. Voir [Sauvegarder et restaurer Marinara](data/backup-and-restore.md).

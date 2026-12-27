@@ -110,7 +110,7 @@ Ouvre le personnage, repère **Historique des versions** dans la section **Déta
 | --- | --- | --- |
 | **Marinara Native** | Un fichier `.marinara.json` avec les métadonnées Marinara, les sprites, les images de la galerie et les lorebooks attachés. | Déplacer un personnage d'une installation Marinara à une autre en gardant tous les détails. |
 | **Compatible JSON** | Un fichier de fiche simple que les autres applications savent lire. Il abandonne les éléments propres à Marinara, comme les sprites et les images de la galerie. | Les autres applications qui lisent les fiches JSON. |
-| **Compatible PNG Card** | Une image de fiche avec les données intégrées à l'image. Elle emporte tes sprites, mais pas les images de la galerie. | Les applications et les sites qui attendent une fiche PNG, comme SillyTavern, Chub et Risu. |
+| **Compatible PNG Card** | Une image de fiche avec les données intégrées à l'image. Elle inclut tes sprites, mais pas les images de la galerie. | Les applications et les sites qui attendent une fiche PNG, comme SillyTavern, Chub et Risu. |
 
 Les deux formats **Compatible** ajoutent les champs **Backstory** (histoire du personnage) et **Appearance** (apparence) non vides à la **Description** standard, pour que les autres applications conservent ces informations. Ta fiche enregistrée ne change pas.
 

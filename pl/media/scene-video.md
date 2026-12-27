@@ -45,7 +45,7 @@ Każdy model wideo ma pole **Video prompting instructions** (instrukcje do promp
 
 ### Ustawienia domyślne wideo dla modelu
 
-Model wideo ma panel **Video defaults** (domyślne ustawienia wideo) z domyślną długością klipu, proporcjami obrazu i rozdzielczością. Mają one pierwszeństwo przed zapasową długością obowiązującą w całej aplikacji.
+Model wideo ma panel **Video defaults** (domyślne ustawienia wideo) z domyślną długością klipu, proporcjami obrazu i rozdzielczością. Te ustawienia mają pierwszeństwo przed zastępczą długością obowiązującą w całej aplikacji.
 
 Domyślna długość, zakres, proporcje obrazu i rozdzielczość dla każdej usługi:
 
@@ -127,10 +127,10 @@ Zadania wideo trwają długo. Usługa uruchamia zadanie, a Marinara czeka i spra
 
 Modele Atlas Cloud nie przyjmują jednakowych ustawień. Przed każdym żądaniem Marinara odczytuje opublikowany schemat wejściowy modelu z `static.atlascloud.ai` i dopasowuje do niego twoje ustawienia domyślne.
 
-- Obraz źródłowy trafia do pola obrazu używanego przez dany model.
-- Długość klipu zmienia się na najbliższą długość oferowaną przez model. Model ograniczony do 5 lub 10 sekund zamienia domyślne 8 sekund na 10.
-- Rozdzielczość zmienia się na najbliższy poziom oferowany przez model. Modele przyjmujące rozmiar w pikselach otrzymują najbliższe `width*height` dla twoich proporcji i rozdzielczości.
-- Ustawienie, którego model nie ma, jest pomijane, więc obowiązuje wartość domyślna modelu.
+- Marinara umieszcza obraz źródłowy w polu obrazu używanym przez dany model.
+- Marinara zmienia długość klipu na najbliższą długość oferowaną przez model. Dla modelu ograniczonego do 5 lub 10 sekund domyślne 8 sekund zmienia się na 10.
+- Marinara zmienia rozdzielczość na najbliższy poziom oferowany przez model. Modele przyjmujące rozmiar w pikselach otrzymują najbliższe `width*height` dla twoich proporcji i rozdzielczości.
+- Marinara pomija ustawienie, którego model nie obsługuje, więc obowiązuje wartość domyślna modelu.
 
 Log serwera wymienia wszystkie zmienione wartości w wierszu zaczynającym się od `[video-gen/atlas-cloud] fitted request`. Jeśli nie da się odczytać schematu, Marinara wysyła takie samo ogólne żądanie jak wcześniej.
 
@@ -161,7 +161,7 @@ Przycisk **Generate video** pozostaje nieaktywny, dopóki gra nie ma zarówno mo
 Każdy czat wybiera własny model wideo w **Chat Settings → Agents → Scene Videos** (ustawienia czatu, agenci, wideo scen).
 
 - Tryb **Roleplay** pokazuje kafelek **Scene Videos** ("Generate manual MP4 scene videos from gallery images"). Ma on jedną kontrolkę, listę modeli wideo.
-- Tryb **Game Mode** pokazuje kafelek **Scene Videos** ("Generate MP4 scene videos from game illustrations") z większą liczbą kontrolek. Lista modeli wideo wybiera model. **Game Video Prompt** to szablon decydujący o tym, jak animuje się obraz. Wbudowany szablon domyślny to **Cinematic Scene Video**. **Edit Video Prompt Presets** dodaje i edytuje twoje własne kopie dla tego czatu.
+- Tryb **Game Mode** pokazuje kafelek **Scene Videos** ("Generate MP4 scene videos from game illustrations") z większą liczbą kontrolek. Lista modeli wideo wybiera model. **Game Video Prompt** to szablon decydujący o tym, jak animuje się obraz. Wbudowany szablon domyślny to **Cinematic Scene Video**. Użyj **Edit Video Prompt Presets**, żeby dodawać i edytować własne kopie dla tego czatu.
 
 Szablon **Game Video Prompt** steruje ręcznymi filmami z galerii i z **Game Assets** w trybie Game Mode. Animacje z galerii w trybie Roleplay korzystają zamiast tego z ustawienia **Roleplay Gallery Animation Director**. Agent Storyboard ma własny domyślny szablon **Storyboard Video Prompt**. Każdy czat może go nadpisać w **Chat Settings → Agents → Storyboards**. Zresetowanie przywraca wartość domyślną agenta Storyboard.
 
@@ -173,7 +173,7 @@ Część ustawień domyślnych wideo obowiązuje w całej aplikacji. Otwórz **U
 
 - **Scene video fallback length** (zapasowa długość wideo sceny): używana tylko wtedy, gdy wybrany model wideo nie ma własnej długości. Wartość domyślna to 10 sekund. Zakres wynosi od 1 do 60.
 - **Video prompt templates**, w sekcji **Prompt Overrides** tej samej zakładki: edycja szablonów promptów wideo wielokrotnego użytku. **Roleplay Gallery Animation Director** ustala instrukcje wysyłane do modelu Prompt Model przed powstaniem klipu z galerii w trybie Roleplay. Jego zmienna `${durationSeconds}` zostaje zastąpiona długością klipu.
-- **Filmy na odpowiedź**: ile wiadomości wideo postacie Conversation mogą wysłać w jednej odpowiedzi i ile klipów agent Illustrator dodaje do jednej odpowiedzi Roleplay. Wartość domyślna to 3. Zakres wynosi od 1 do 10. Każda postać Conversation wysyła najwyżej jeden klip. Ustawienie służy czatom grupowym i prośbom o kilka filmów naraz. Zwiększ wartość, żeby więcej postaci mogło wysłać klip. Zmniejsz ją, żeby oszczędzić żądania. Klipy ponad limit są pomijane. `/video` i przycisk **Video** w galerii nie wliczają się do limitu.
+- **Filmy na odpowiedź**: ile wiadomości wideo postacie Conversation mogą wysłać w jednej odpowiedzi i ile klipów agent Illustrator dodaje do jednej odpowiedzi Roleplay. Wartość domyślna to 3. Zakres wynosi od 1 do 10. Każda postać Conversation wysyła najwyżej jeden klip. Ten limit ma znaczenie w czatach grupowych i gdy prosisz o kilka filmów naraz. Zwiększ wartość, żeby więcej postaci mogło wysłać klip. Zmniejsz ją, żeby oszczędzić żądania. Klipy ponad limit są pomijane. `/video` i przycisk **Video** w galerii nie wliczają się do limitu.
 - **Animated expression length** należy do animowanych sprite'ów portretowych. Zobacz [Animowane wyrazy twarzy](animated-expressions.md).
 
 ## Storyboardy

@@ -16,7 +16,7 @@ Na telefonie przycisk pływa nad czatem i możesz go przeciągnąć w dowolne mi
 
 Na komputerze przycisk z suwakami początkowo znajduje się w prawym górnym rogu czatu. Gdy po prawej stronie widać Tracker Panel, przycisk początkowo stoi na lewo od tego panelu. Tracker Panel to panel boczny w trybie Roleplay, który pokazuje, co śledzą agenci (pomocnicy działający obok odpowiedzi), na przykład postacie w scenie.
 
-Przycisk z suwakami da się przeciągnąć w wygodniejsze miejsce. Podczas przeciągania wyrównuje się z pobliskimi przyciskami czatu. Na komputerze przytrzymaj <kbd>Alt</kbd>, aby ustawić go swobodnie. Każdy czat zapamiętuje jego położenie. Mała kropka na przycisku oznacza, że agenci pracują. W czacie Roleplay z funkcją Advanced Memory Recall stała kropka w drugim rogu oznacza, że niektóre wspomnienia scen wymagają uwagi. Zobacz [Naprawianie problemów z pamięcią](../agents/advanced-memory.md#fixing-memory-problems).
+Przycisk z suwakami da się przeciągnąć w wygodniejsze miejsce. Podczas przeciągania automatycznie wyrównuje się z pobliskimi przyciskami czatu. Na komputerze przytrzymaj <kbd>Alt</kbd>, aby ustawić go swobodnie. Każdy czat zapamiętuje jego położenie. Mała kropka na przycisku oznacza, że agenci pracują. W czacie Roleplay z funkcją Advanced Memory Recall stała kropka w drugim rogu oznacza, że niektóre wspomnienia scen wymagają uwagi. Zobacz [Naprawianie problemów z pamięcią](../agents/advanced-memory.md#fixing-memory-problems).
 
 Przy pierwszym otwarciu czatu krótki film pokazuje, jak rozmieszczać przyciski i okna. Kliknij **Got it** (rozumiem). Film pozostanie zamknięty w innych czatach i po odświeżeniu strony. Aby wskazówki dotyczące układu pozostały ukryte w jednym czacie, kliknij **X** obok nich, z podpowiedzią **Hide these tips for this chat** (ukrycie wskazówek dla tego czatu).
 
@@ -27,7 +27,7 @@ Pole wyszukiwania u góry panelu Chat Settings znajduje sekcje i ustawienia w ni
 1. Wpisz kilka słów w polu **Search settings…** (wyszukiwanie ustawień), na przykład `recollections`.
 2. Wybierz wynik. Pod każdym wynikiem widać sekcję, w której się znajduje.
 
-Co zobaczysz: sekcja się rozwinie, panel Chat Settings przewinie się do ustawienia, a obramowanie na chwilę je wyróżni. Jeśli ustawienie ukrywa wyłączony przełącznik, obramowanie wyróżni ten przełącznik, a komunikat podpowie, który przełącznik trzeba włączyć. Wyszukiwanie nigdy nie zmienia ustawień.
+Co zobaczysz: sekcja się rozwinie, panel Chat Settings przewinie się do ustawienia, a obramowanie na chwilę je wyróżni. Jeśli ustawienie jest ukryte, bo przełącznik jest wyłączony, obramowanie wyróżni ten przełącznik, a komunikat podpowie, który przełącznik trzeba włączyć. Wyszukiwanie nigdy nie zmienia ustawień.
 
 Na klawiaturze naciśnij <kbd>↓</kbd>, aby przejść do wyników, i <kbd>Enter</kbd>, aby wybrać jeden z nich. <kbd>Esc</kbd> czyści wyszukiwanie.
 
@@ -44,7 +44,7 @@ To, które sekcje widać, zależy od trybu czatu. Sekcję **Impersonate** opisuj
 
 - Pasek profilu ustawień: stosuje lub zapisuje zestaw ustawień czatu. Zobacz [Profile ustawień](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages** (wyszukiwanie wiadomości): znajduje wiadomości po słowach albo po `#` i numerze wiadomości. Zakładki **Bookmarks** (zakładki) i **Trash** (kosz) pokazują wiadomości dodane do zakładek i usunięte. (Nie w trybie Game.)
-- **Chat Name** (nazwa czatu): nazwa na liście czatów. Kliknij ją, aby ją zmienić. Nigdy nie trafia do modelu.
+- **Chat Name** (nazwa czatu): nazwa na liście czatów. Kliknij ją, aby ją zmienić. Nazwa nigdy nie trafia do modelu.
 - **Chat Branches** (gałęzie czatu): przełączanie, zmiana nazw, eksport i import gałęzi. Zobacz [Gałęzie czatu](branches.md).
 - **Connection** (połączenie): model, który odpowiada w tym czacie. Opis niżej.
 - **Card Field Alternatives** (Warianty pól karty): wybiera alternatywną wersję pola karty dla tego czatu. Zobacz [Używanie alternatywnego pola w wybranych czatach](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
@@ -53,7 +53,7 @@ To, które sekcje widać, zależy od trybu czatu. Sekcję **Impersonate** opisuj
 - **Advanced Parameters** (parametry zaawansowane): nadpisuje w tym czacie ustawienia generowania, takie jak temperatura. Zobacz [Parametry generowania](../prompts/generation-parameters.md).
 - **Persona**: postać, w którą się wcielasz. Zobacz [Wybór persony w czacie](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters** (postacie): postacie w czacie. (Conversation, Roleplay.)
-- **Wardrobe** (garderoba): strój i **Form** (forma), których każda postać i persona używają w tym czacie. Menu każdego elementu pokazuje jego opis. Gdy nie wybrano stroju, używany jest domyślny strój karty, a menu pokazuje **Default (name)** (domyślny strój z nazwą); **None** (brak) go zdejmuje. Forma z własnym tekstem też zdejmuje domyślny strój. Domyślny strój jest również wymieniony pod własną nazwą: wybrany tam staje się pełnym strojem, z przypomnieniem po historii czatu, nałożonym na dowolną formę. Przycisk rozwijania obok używanego elementu pokazuje go w całości, a **Edit in card** (edycja na karcie) otwiera kartę na tym elemencie. Zobacz [Garderoba: stroje i przemiany](../characters/wardrobe.md#wear-an-item-in-a-chat). (Widoczne tylko wtedy, gdy karta w czacie ma garderobę.)
+- **Wardrobe** (garderoba): strój i **Form** (forma), których każda postać i persona używają w tym czacie. Menu każdego elementu pokazuje jego opis. Jeśli nie wybierzesz stroju, postać nosi domyślny strój karty, a menu pokazuje **Domyślny (nazwa)**. Wybierz **Brak**, żeby go zdjąć. Forma z własnym tekstem również usuwa domyślny strój. Domyślny strój jest też wymieniony pod własną nazwą. Jeśli wybierzesz go po nazwie, zostanie nałożony jako pełny strój na dowolną formę, z przypomnieniem po historii czatu. Przycisk rozwijania obok używanego elementu pokazuje go w całości, a **Edit in card** (edycja na karcie) otwiera kartę na tym elemencie. Zobacz [Garderoba: stroje i przemiany](../characters/wardrobe.md#wear-an-item-in-a-chat). (Widoczne tylko wtedy, gdy karta w czacie ma garderobę.)
 - **Ruleset** (zestaw zasad): rozgrywa czat według zestawu zasad stołowych, z rzutami kośćmi i testami umiejętności oraz arkuszami postaci. Zobacz [Roleplay: gra z zestawem zasad](../roleplay/rulesets.md). (Roleplay.)
 - **Party** (drużyna): zastępuje sekcje **Persona** i **Characters**, łącząc je w jednym miejscu. (Game.)
 - **Group Chat** (czat grupowy): kto zabiera głos w grupie. Zobacz [Czaty grupowe](group-chats.md). (Czaty z więcej niż jedną postacią.)
@@ -87,7 +87,7 @@ Sekcja **Connection** wybiera model, który odpowiada w tym czacie. Wybór zmien
 3. Sprawdź, czy pole informuje, że czat podąża za modelem **Main** (główny). Main to domyślny model ustawiany w **Connections** (Połączenia).
 4. Wybierz model. To samo okno wyboru otwiera przycisk modelu w polu wiadomości. Bieżący model jest na górze, jeśli mieści się na ekranie, a pod nim są modele oznaczone gwiazdką i ostatnio używane. Przeszukuj modele i konta albo kliknij konto, żeby zobaczyć jego modele. Długa lista jest na początku zwinięta pod przyciskiem **Browse all N models** (przeglądanie wszystkich N modeli).
 
-**Follow Main** (podążanie za modelem głównym) usuwa własny wybór czatu, więc czat zmienia model, gdy zmieniasz model Main. **Shuffle** (losowanie) wybiera inny model z twojej puli Shuffle przy każdej odpowiedzi. Zobacz [Funkcja Shuffle](../connections/organizing-connections.md#shuffle). Jeśli konto wymaga klucza albo jest wyłączone, jego model prowadzi do działania naprawczego. Jak dodać konto, opisuje przewodnik [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
+**Follow Main** (podążanie za modelem głównym) usuwa własny wybór czatu, więc czat zmienia model, gdy zmieniasz model Main. **Shuffle** (losowanie) wybiera inny model z twojej puli Shuffle przy każdej odpowiedzi. Zobacz [Funkcja Shuffle](../connections/organizing-connections.md#shuffle). Jeśli konto wymaga klucza albo jest wyłączone, wybranie jego modelu przenosi cię do miejsca, w którym możesz to naprawić. Jak dodać konto, opisuje przewodnik [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
 ## Używanie zmiennych czatu
 
@@ -97,7 +97,7 @@ Zmienna czatu to nazwa fragmentu tekstu. Na przykład dodaj zmienną `char1` o w
 2. Dotknij **Add variable** (dodanie zmiennej), a potem wypełnij w wierszu pola **name** (nazwa) i **value** (wartość).
 3. Naciśnij <kbd>Enter</kbd> albo kliknij poza polem, aby zapisać. Przycisk kosza usuwa zmienną.
 
-Twoja wiadomość nadal pokazuje wpisany tag; tylko model widzi wartość. Zasady nadawania nazw i współpracy zmiennych z `{{setvar}}` opisuje sekcja [Zmienne czatu](../prompts/macros.md#chat-variables).
+Twoja wiadomość nadal pokazuje wpisany tag. Tylko model widzi wartość. Zasady nadawania nazw i współpracy zmiennych z `{{setvar}}` opisuje sekcja [Zmienne czatu](../prompts/macros.md#chat-variables).
 
 Przy wielu zmiennych kliknij **Search and edit all in the State Editor** (szukaj i edytuj wszystko w State Editor). Pokazuje wszystkie zmienne na jednej liście, więc możesz je przeszukiwać, edytować, wklejać wiele naraz jako JSON i przejrzeć zmiany przed zapisem. Zobacz [State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 

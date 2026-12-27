@@ -1,6 +1,6 @@
 # Lorebook-Einträge: Schlüsselwörter, Position und Timing
 
-Ein Eintrag ist eine einzelne Tatsache in einem Lorebook, zusammen mit den Regeln, die entscheiden, wann Marinara sie in den Prompt einfügt. In dieser Anleitung erfährst du, wie du Einträge anlegst, Schlüsselwörter und Eintragstypen wählst, festlegst, wo ein Eintrag landet, und das Timing steuerst.
+Ein Eintrag ist eine einzelne Tatsache in einem Lorebook, zusammen mit den Regeln, die entscheiden, wann Marinara sie in den Prompt einfügt. In dieser Anleitung erfährst du, wie du Einträge anlegst, Schlüsselwörter und Eintragstypen wählst, festlegst, wo ein Eintrag im Prompt eingefügt wird, und das Timing steuerst.
 
 Bevor du anfängst: Leg ein Lorebook an und öffne es. Siehe [Lorebooks – Überblick](overview.md).
 
@@ -11,7 +11,7 @@ Bevor du anfängst: Leg ein Lorebook an und öffne es. Siehe [Lorebooks – Übe
 Die Werkzeugleiste bietet diese Bedienelemente:
 
 - **Search entries…** (Einträge durchsuchen) filtert nach Name, Schlüsselwörtern oder Inhalt.
-- Das Sortiermenü bietet **Prompt-Reihenfolge** (die Stelle der Einträge im Prompt, dann **Reihenfolge** innerhalb jeder Stelle), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** und **Oldest**. Die ↓-Optionen sortieren vom höchsten zum niedrigsten Wert.
+- Das Sortiermenü bietet **Prompt-Reihenfolge** (die Stelle der Einträge im Prompt, dann **Reihenfolge** innerhalb jeder Stelle), **Einträge**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** und **Oldest**. Die ↓-Optionen sortieren vom höchsten zum niedrigsten Wert.
 - **Auswählen** schaltet die Stapelbearbeitung ein, damit du mehrere Einträge auf einmal ändern, kopieren, verschieben oder löschen kannst. Siehe [Viele Einträge auf einmal bearbeiten](#edit-many-entries-at-once).
 - **Add Folder** (Ordner hinzufügen) legt einen Ordner an (siehe [Eintrags-Ordner](#entry-folders)).
 - **Add Entry** (Eintrag hinzufügen) legt ganz oben einen leeren Eintrag an.
@@ -59,7 +59,7 @@ Nutz **Regex** nur, wenn du dich mit regulären Ausdrücken auskennst. Jedes Mus
 Klick auf den farbigen Punkt in der Zeile, um das Typmenü zu öffnen.
 
 - **Normal** (grüner Punkt, der Standard): wird aktiv, wenn ein Primary Key trifft. Nimm ihn für die meisten Einträge: Personen, Orte, Gegenstände. Gib jedem drei bis acht konkrete Schlüsselwörter.
-- **Constant** (gelber Punkt): wird jedes Mal aktiv, solange das Lorebook aktiv ist – ganz ohne Schlüsselwort. Nimm ihn für die wenigen Tatsachen, die immer präsent sein müssen, etwa das Jahr oder den Ton. Timing, Wahrscheinlichkeit und Filter gelten trotzdem.
+- **Konstant** (gelber Punkt): wird jedes Mal aktiv, solange das Lorebook aktiv ist – ganz ohne Schlüsselwort. Nimm ihn für die wenigen Tatsachen, die immer präsent sein müssen, etwa das Jahr oder den Ton. Timing, Wahrscheinlichkeit und Filter gelten trotzdem.
 - **Selective** (roter Punkt): wird aktiv, wenn ein Primary Key trifft und die Logik der Secondary Keys aufgeht. Nimm ihn, wenn ein Allerweltswort sonst in der falschen Szene auslösen würde.
 
 Jeder **Constant**-Eintrag kostet bei jeder Nachricht Tokens, also halte ihre Zahl klein.
@@ -79,7 +79,7 @@ Wenn es nicht funktioniert hat: Ein **Normal**-Eintrag ohne Schlüsselwörter bi
 
 ## Position, Depth und Order
 
-Diese Bedienelemente legen fest, wo ein aktivierter Eintrag im Prompt landet. Auf einem breiten Bildschirm sitzen sie in der kompakten Zeile. Auf einem schmalen Bildschirm tippst du in der Zeile auf die Schaltfläche **Entry quick controls** (Schnellsteuerung des Eintrags).
+Diese Bedienelemente legen fest, wo ein aktivierter Eintrag im Prompt eingefügt wird. Auf einem breiten Bildschirm sitzen sie in der kompakten Zeile. Auf einem schmalen Bildschirm tippst du in der Zeile auf die Schaltfläche **Schnellsteuerung des Eintrags**.
 
 | Bedienelement | Was es tut |
 | --- | --- |
@@ -89,13 +89,13 @@ Diese Bedienelemente legen fest, wo ein aktivierter Eintrag im Prompt landet. Au
 | **@ Depth** | Mitten im Chatverlauf. Kurzbeschriftung in der Zeile: **@Depth**. |
 | **Outlet** | Nirgendwo automatisch (siehe unten). |
 | **Depth** | Erscheint nur bei **@ Depth**. Wie viele Nachrichten vor der neuesten der Eintrag sitzt. Standard 4. |
-| **Order** | Die Reihenfolge, wenn mehrere Einträge aktiv werden. Ein niedrigerer Wert kommt zuerst und übersteht das Kürzen, wenn das Budget knapp ist. Standard 100. |
+| **Reihenfolge** | Die Reihenfolge, wenn mehrere Einträge aktiv werden. Ein niedrigerer Wert kommt zuerst und bleibt erhalten, wenn das Budget nicht für alle Einträge reicht. Standard 100. |
 
-**Vor den Charakterdefinitionen** und **Nach den Charakterdefinitionen** werden dort eingefügt, wo das Preset seine Lorebook-Marker platziert. Ein **Lorebook Marker (All)** fügt diejenigen davon ein, die kein früherer Marker bereits eingefügt hat; steht er allein, fügt er also beide zusammen ein. Das mitgelieferte **Marinara's Universal Preset** hat einen solchen Marker vor dem Chatverlauf. Siehe [Abschnitte und Marker](../prompts/presets.md#sections-and-markers).
+**Vor den Charakterdefinitionen** und **Nach den Charakterdefinitionen** werden dort eingefügt, wo das Preset seine Lorebook-Marker platziert. Ein **Lorebook Marker (All)** fügt die Positionen ein, die kein früherer Marker bereits eingefügt hat. Ist er der einzige Marker, fügt er beide zusammen ein. Das mitgelieferte **Marinara's Universal Preset** hat einen solchen Marker vor dem Chatverlauf. Siehe [Abschnitte und Marker](../prompts/presets.md#sections-and-markers).
 
 Die Einstellung **Role** (Rolle) sitzt im aufgeklappten Eintrags-Panel, nicht in der Schnellsteuerung. Sie kennzeichnet den eingefügten Text als **System**, **User** oder **Assistant**, wirkt sich nur bei **@ Depth** aus und steht standardmäßig auf **System**.
 
-Lass diese Einstellungen auf ihren Standardwerten, solange ein Eintrag nicht mehr braucht. Setz **@ Depth** sparsam ein. Der Text landet wie ein Zwischenruf zwischen den jüngsten Nachrichten, also heb es dir für eine Regel auf, die das Modell immer wieder vergisst, oder für eine Tatsache, die sich gerade erst geändert hat. Zum Beispiel „The tavern is now on fire.“ bei **@ Depth** 1.
+Lass diese Einstellungen auf ihren Standardwerten, solange ein Eintrag nicht mehr braucht. Setz **@ Tiefe** sparsam ein. Der Text wird zwischen den jüngsten Nachrichten eingefügt und unterbricht das Gespräch. Verwende das deshalb nur für eine Regel, die das Modell immer wieder vergisst, oder für eine Tatsache, die sich gerade geändert hat. Zum Beispiel „Die Taverne brennt jetzt.“ bei **@ Tiefe** 1.
 
 ### Outlet
 
@@ -105,7 +105,7 @@ Ein **Outlet**-Eintrag erscheint nur dort, wo du ein Makro platzierst.
 2. Gib einen exakten Namen ein, etwa `character_rules`; Groß- und Kleinschreibung zählt.
 3. Setz `{{outlet::character_rules}}` in einen Prompt-Abschnitt deines [Presets](../prompts/presets.md) oder in den Prompt eines [Conversation-Chats](../prompts/presets.md#conversation-and-game-chats).
 
-Einträge mit demselben Namen hängt Marinara in der Reihenfolge von **Order** aneinander, getrennt durch Zeilenumbrüche. Outlet-Makros funktionieren in Prompt-Abschnitten von Presets und im Conversation-Prompt. Game-Chats lassen sie leer. In einem Conversation-Chat kommt ein Outlet-Eintrag, dessen Namen der Prompt nie verwendet, mit den anderen Einträgen in den Lorebook-Block und erreicht das Modell so trotzdem. Es erscheinen nur Einträge, die für diese Antwort aktiviert wurden. Sie unterliegen weiterhin den Regeln für Schlüsselwörter, Wahrscheinlichkeit, Filter, Timing, **Entry Limit** und **Token Budget**. Ohne aktive Einträge fügt das Makro nichts ein. Ein Outlet-Eintrag kann kein weiteres Outlet-Makro aufrufen. Zum Makro selbst siehe [Makros](../prompts/macros.md).
+Einträge mit demselben Namen hängt Marinara in der Reihenfolge von **Reihenfolge** aneinander, getrennt durch Zeilenumbrüche. Outlet-Makros funktionieren in Prompt-Abschnitten von Presets und im Conversation-Prompt. Game-Chats lassen sie leer. In einem Conversation-Chat kommt ein Outlet-Eintrag, dessen Namen der Prompt nie verwendet, mit den anderen Einträgen in den Lorebook-Block und erreicht das Modell so trotzdem. Es erscheinen nur Einträge, die für diese Antwort aktiviert wurden. Sie unterliegen weiterhin den Regeln für Schlüsselwörter, Wahrscheinlichkeit, Filter, Timing, **Eintragslimit** und **Token-Budget**. Ohne aktive Einträge fügt das Makro nichts ein. Ein Outlet-Eintrag kann kein weiteres Outlet-Makro aufrufen. Zum Makro selbst siehe [Makros](../prompts/macros.md).
 
 ## Wahrscheinlichkeit und Timing
 
@@ -120,7 +120,7 @@ Die **Timing**-Felder steuern das Verhalten über mehrere Nachrichten hinweg. Al
 | **Delay** | Er kann erst auslösen, wenn der Chat so viele Nachrichten erreicht hat. | Eine Wendung bei 20 bleibt anfangs verborgen. |
 | **Ephemeral** | Nach so vielen Aktivierungen schaltet er sich selbst ab. 0 bedeutet unbegrenzt. | Ein Intro-Hinweis bei 1 löst einmal aus. |
 
-**Sticky**, **Cooldown** und **Delay** zählen Nachrichten. **Ephemeral** zählt Aktivierungen. Eine Antwort neu zu generieren (ein neuer Swipe) zählt bei keinem davon mit. Wenn du die neueste Antwort neu generierst, beginnt ihr neuer Swipe mit dem Timing vor dieser Antwort, sofern die Antwort ihr Timing gespeichert hat. Der Chat behält das Timing des Swipes, den du gerade ansiehst. Jede andere Neugenerierung behält das aktuelle Timing des Chats: bei einer früheren Antwort oder einer Antwort ohne gespeichertes Timing (einer Antwort, die gespeichert wurde, bevor das Timing mitgespeichert wurde, oder einer Antwort nach der ersten in einem Zug mit mehreren Antworten, etwa den später antwortenden Charakteren eines Gruppenchats). Löschst du eine Antwort, werden auch ihre Änderungen am Timing zurückgenommen.
+**Haftend**, **Abklingzeit** und **Verzögerung** zählen Nachrichten. **Vergänglich** zählt Aktivierungen. Eine Antwort neu zu generieren (ein neuer Swipe) zählt bei keinem davon mit. Wenn du die neueste Antwort neu generierst, beginnt ihr neuer Swipe mit dem Timing vor dieser Antwort, sofern die Antwort ihr Timing gespeichert hat. Der Chat behält das Timing des Swipes, den du gerade ansiehst. Jede andere Neugenerierung behält das aktuelle Timing des Chats: bei einer früheren Antwort oder einer Antwort ohne gespeichertes Timing (einer Antwort, die gespeichert wurde, bevor das Timing mitgespeichert wurde, oder einer Antwort nach der ersten in einem Zug mit mehreren Antworten, etwa den später antwortenden Charakteren eines Gruppenchats). Löschst du eine Antwort, werden auch ihre Änderungen am Timing zurückgenommen.
 
 <a id="decision-activation"></a>
 
@@ -131,29 +131,29 @@ Die **Timing**-Felder steuern das Verhalten über mehrere Nachrichten hinweg. Al
 | Modus | Wirkung |
 | --- | --- |
 | **Off** | Der Eintrag wird wie gewohnt aktiviert. Das ist der Standard. |
-| **Require** | Der Eintrag wird wie gewohnt aktiviert, aber nur, wenn die Aussage außerdem wahr ist. Das filtert beiläufige Erwähnungen heraus. |
-| **Trigger** | Die Aussage ist ein weiterer Weg, den Eintrag zu aktivieren, auch wenn kein Schlüsselwort vorkommt. Sie erfasst Umschreibungen und Situationen. |
+| **Voraussetzen** | Der Eintrag wird wie gewohnt aktiviert, aber nur, wenn die Aussage außerdem wahr ist. Das filtert beiläufige Erwähnungen heraus. |
+| **Auslösen** | Die Aussage ist ein weiterer Weg, den Eintrag zu aktivieren, auch wenn kein Schlüsselwort vorkommt. Sie kann den Eintrag bei Umschreibungen und in Situationen aktivieren, die Schlüsselwörter nicht erfassen. |
 
 In der Aussage kannst du Makros wie `{{user}}` und `{{char}}` verwenden.
 
 Bevor du anfängst: Wähl im Panel **Connections** (Verbindungen) unter **Decision model** (Entscheidungsmodell) ein Decision-Modell. Ohne Decision-Modell oder ohne Antwort gilt die Aussage als nein. Der Editor warnt dich, wenn keines gewählt ist.
 
-- **Require** lässt dann nie einen neuen Eintrag zu; eine bestehende **Sticky**-Haltezeit kann einen Eintrag aber aktiv halten.
-- **Trigger** ergänzt keinen Aktivierungsweg, und der Eintrag kann weiterhin über seine Schlüsselwörter aktiviert werden.
+- Ein Eintrag mit **Voraussetzen** wird dann nicht neu aktiviert. Ein Eintrag, der noch **Haftend** ist, bleibt aber aktiv.
+- Eine Aussage mit **Auslösen** aktiviert den Eintrag dann nicht, seine Schlüsselwörter können das aber weiterhin.
 
-Gib wichtigen Einträgen auch einen gewöhnlichen Aktivierungsweg, und nutz **Require** nur, um optionales Weltwissen zu filtern.
+Gib wichtigen Einträgen Schlüsselwörter oder einen anderen gewöhnlichen Aktivierungsweg, und nutz **Voraussetzen** nur, um optionales Weltwissen zu filtern.
 
-**Require** prüft nur einen Eintrag, der sich bereits über Schlüsselwörter, einen semantischen Treffer, **Constant** oder einen Kartenort qualifiziert, und lässt ihn dann nur zu, wenn die Aussage außerdem wahr ist. Bei einem **Constant**-Eintrag macht es den Eintrag situationsabhängig, etwa Kampfregeln mit `A fight is happening in the latest message`. Es durchsucht nicht jeden ungenutzten Eintrag.
+**Voraussetzen** prüft nur einen Eintrag, der sich bereits über Schlüsselwörter, einen semantischen Treffer, **Konstant** oder einen Kartenort qualifiziert, und lässt ihn dann nur zu, wenn die Aussage außerdem wahr ist. Bei einem **Konstant**-Eintrag beschränkt es den Eintrag auf bestimmte Situationen, etwa Kampfregeln mit `A fight is happening in the latest message`. Einträge, die sich noch nicht qualifiziert haben, werden nicht geprüft.
 
 Decision-Aussagen verursachen zusätzliche Modellanfragen und teilen sich das Limit **Decision statements per turn** (Decision-Aussagen pro Zug). Tipps zur Formulierung, Grenzen, Kosten und zur Wiederverwendung von Antworten findest du unter [Aussagen formulieren](../prompts/conditional-prompts.md#writing-statements), [Grenzen und Kosten](../prompts/conditional-prompts.md#limits-and-cost) und [Antworten wiederverwenden](../prompts/conditional-prompts.md#answer-reuse). Zur Einrichtung des Modells siehe [Decision-Modelle](../connections/decision-models.md).
 
 Weitere Einzelheiten:
 
-- Ein Eintrag, der **sticky** ist, wird während seiner Haltezeit nicht erneut gefragt, und ein Eintrag im Cooldown wird gar nicht gefragt.
+- Solange ein Eintrag **Haftend** ist, wird die Aussage nicht erneut abgefragt. Während der Abklingzeit wird sie ebenfalls nicht abgefragt.
 - Die Liste aktiver Lorebooks zeigt **decision** bei einem Eintrag, den eine **Trigger**-Aussage aktiviert hat.
 - **Peek Prompt** fragt nie selbst an. Es zeigt die Antworten, die für den Zug schon vorliegen.
-- Decision-Aktivierung gilt nur für Chat-Züge. Die Game-Einrichtung und die Scans, die Agenten für sich selbst ausführen, werten Decision-Einträge als nein.
-- Ein `{{#if decision:"..."}}` im Inhalt des Eintrags ist etwas anderes. Es kürzt den Text eines Eintrags, der bereits aktiviert wurde.
+- Decision-Aktivierung gilt nur für Chat-Züge. Bei der Spieleinrichtung und wenn Agenten Lorebooks selbstständig durchsuchen, zählt jede Entscheidungsaussage als Nein.
+- Ein `{{#if decision:"..."}}` im Inhalt des Eintrags ist etwas anderes. Es steuert, welche Textteile in einem bereits aktivierten Eintrag enthalten sind.
 
 ### Das Decision-Modell Bilder ansehen lassen
 
@@ -176,7 +176,7 @@ Das aufgeklappte Panel enthält weitere Felder.
 | **No Vector** | Nimmt den Eintrag von der semantischen Suche aus. Siehe [Semantische Suche für Lorebooks](semantic-search.md). |
 | **Recursion** | Lässt den Inhalt dieses Eintrags weitere Einträge auslösen. Standardmäßig aus. Siehe [Token-Budgets und Rekursion bei Lorebooks](token-budgets.md). |
 
-Der Abschnitt **Context filters & matching sources** (Kontextfilter und Trefferquellen) beschränkt einen Eintrag auf bestimmte Charaktere, Charakter-Tags oder Generierungsarten. Außerdem kannst du dort weitere Kartenfelder, etwa die Charakterbeschreibung, nach den Schlüsselwörtern des Eintrags durchsuchen lassen. In einem Gruppenchat im Modus **Individual** zählt bei jeder Antwort nur der Charakter, der sie schreibt; ein Charakterfilter hält den Eintrag also aus den Antworten anderer Charaktere heraus. Bei einer Antwort im Modus **Merged (Narrator)** zählt jeder Charakter im Chat; der Eintrag bleibt also drin, wenn irgendein gefilterter Charakter im Chat ist. Nutz das für Geheimnisse, die nur ein Charakter kennt.
+Der Abschnitt **Kontextfilter & Quellen für Treffer** beschränkt einen Eintrag auf bestimmte Charaktere, Charakter-Tags oder Generierungsarten. Außerdem kannst du dort weitere Kartenfelder, etwa die Charakterbeschreibung, nach den Schlüsselwörtern des Eintrags durchsuchen lassen. In einem Gruppenchat im Modus **Einzeln** zählt bei jeder Antwort nur der Charakter, der sie schreibt; ein Charakterfilter hält den Eintrag also aus den Antworten anderer Charaktere heraus. Bei einer Antwort im Modus **Zusammengeführt (Erzähler)** zählt jeder Charakter im Chat; der Eintrag bleibt also enthalten, wenn irgendein gefilterter Charakter im Chat ist. Nutz diesen Filter für Geheimnisse, die nur ein Charakter kennt.
 
 ## Einstellungen für eine Tatsache wählen
 
@@ -198,9 +198,9 @@ Gewohnheiten, die ein Lorebook schlank halten:
 - Bau große Welten als Baum auf. Leg neben einem Eintrag für jedes Mitglied einen Hub-Eintrag für die Gruppe an, etwa einen für das Imperium, der seine Mitglieder aufzählt.
 - Lass **Recursion** bei Hubs aus. Sonst zieht schon der Name der Gruppe den vollständigen Eintrag jedes Mitglieds auf einmal in den Prompt.
 
-Nimm zum Beispiel die Regel, wie sich der Schurke töten lässt – eine Tatsache, die die KI gern vergisst. Stell sie auf **Selective** mit **AND Any**, schalt **Whole Words** ein und setz **Order** auf 10. Nimm die Primary Keys `weakness`, `kill`, `destroy`, `stake` und die Secondary Keys `Vlad`, `the count`. Die Secondary Keys halten den Eintrag still, wenn die Party einen Wolf erlegt. **Whole Words** verhindert, dass `stake` in „mistake“ trifft. Der niedrige Order-Wert bewahrt ihn in einer vollen Szene vor dem Kürzen.
+Nimm zum Beispiel die Regel, wie sich ein Schurke töten lässt – eine Tatsache, die die KI gern vergisst. Stell sie auf **Selektiv** mit **AND Any**, schalt **Ganze Wörter** ein und setz **Reihenfolge** auf 10. Nimm die primären Schlüsselwörter `weakness`, `kill`, `destroy`, `stake` und die sekundären Schlüsselwörter `Vlad`, `the count`. Die sekundären Schlüsselwörter verhindern die Aktivierung, wenn die Gruppe einen Wolf tötet. **Ganze Wörter** verhindert, dass `stake` in „mistake“ trifft. Der niedrige Wert unter **Reihenfolge** verhindert, dass der Eintrag weggelassen wird, wenn viele Einträge aktiv werden.
 
-Wo ein Lorebook liegt, entscheidet darüber, welche Chats es sehen. Zu globalen, verknüpften und eingebetteten Lorebooks siehe [Lorebooks – Überblick](overview.md) und [Lorebooks mit Charakteren und Personas verknüpfen](linking-to-characters.md).
+Wie ein Lorebook eingerichtet ist (global, verknüpft oder eingebettet), entscheidet darüber, welche Chats es verwenden. Mehr dazu unter [Lorebooks – Überblick](overview.md) und [Lorebooks mit Charakteren und Personas verknüpfen](linking-to-characters.md).
 
 ## Makros im Eintragsinhalt
 
@@ -208,13 +208,13 @@ Wo ein Lorebook liegt, entscheidet darüber, welche Chats es sehen. Zu globalen,
 
 - `{{char}}` und `{{user}}` liefern die Namen, damit ein geteilter Eintrag in jedem Chat gut klingt.
 - `{{roll:1d6}}` wirft einen Würfel. `{{setvar::mood::angry}}` speichert einen Wert für diesen Chat, und `{{getvar::mood}}` liest ihn wieder aus.
-- `{{random::a::b::c}}` wählt eine Option aus. Ergänze Gewichte, wie in `{{random::common@3::rare@1}}`. Zusammen mit einer niedrigen **Probability** passt so eine ganze Begegnungstabelle in einen einzigen Eintrag.
+- `{{random::a::b::c}}` wählt eine Option aus. Ergänze Gewichte, wie in `{{random::common@3::rare@1}}`. Zusammen mit einer niedrigen **Wahrscheinlichkeit** kannst du so eine ganze Zufallsbegegnungstabelle in einem einzigen Eintrag unterbringen.
 - `{{include::Entry name}}` fügt den Text eines anderen Eintrags aus demselben Lorebook ein, selbst eines ausgeschalteten. Siehe [Makro zum Einbinden von Lorebook-Einträgen](../prompts/macros.md#lorebook-include-macro).
 - `{{// note}}` ist ein Kommentar. Er wird entfernt, bevor die KI ihn sieht und bevor die Rekursion den Text durchsucht; er kann also nie etwas auslösen.
 
 Die vollständige Liste steht unter [Prompt-Makros](../prompts/macros.md).
 
-Ist **Recursive** an, durchsucht Marinara den ausgewerteten Inhalt aktivierter Einträge erneut. Text, den ein Makro erzeugt, kann weitere Einträge auslösen.
+Ist **Rekursiv** an, durchsucht Marinara den ausgewerteten Inhalt aktivierter Einträge erneut. Text, den ein Makro erzeugt, kann weitere Einträge auslösen.
 
 <a id="edit-many-entries-at-once"></a>
 
@@ -275,9 +275,9 @@ Ordner gruppieren Einträge innerhalb eines Lorebooks. Mit den Bibliotheks-Ordne
 - Zieh einen Ordner auf einen anderen, um ihn zu verschachteln, oder auf den oberen Streifen, um die Verschachtelung aufzuheben.
 - Jeder Ordner hat einen Schalter zum Aktivieren (Tooltip „Folder enabled“). Ist er aus, wird kein Eintrag darin mehr aktiv.
 - **Clone folder** (Ordner klonen) kopiert den Ordner samt allen Einträgen und Unterordnern.
-- **Delete folder** (Ordner löschen) entfernt nur den Ordner. Sein Inhalt rückt auf die oberste Ebene.
+- **Ordner löschen** entfernt nur den Ordner. Sein Inhalt wird auf die oberste Ebene verschoben.
 
-Als Gruppen erscheinen Ordner nur, wenn du nach **Prompt-Reihenfolge** sortierst und keine Suche aktiv ist. Sonst siehst du eine flache Liste und den Hinweis **Folder view paused (clear search and sort by Order)**.
+Als Gruppen erscheinen Ordner nur, wenn du nach **Prompt-Reihenfolge** sortierst und keine Suche aktiv ist. Sonst siehst du eine flache Liste und den Hinweis **Ordneransicht pausiert (Suche leeren und nach Reihenfolge sortieren)**.
 
 ## Fehlerbehebung
 
@@ -287,7 +287,7 @@ Als Gruppen erscheinen Ordner nur, wenn du nach **Prompt-Reihenfolge** sortierst
 | Ein Schlüsselwort hat funktioniert und dann nicht mehr. | Marinara durchsucht nur die letzten paar Nachrichten (**Scan Depth**, Standard 2). Erhöh **Scan Depth**, ergänze **Sticky** oder stell den Eintrag auf **Constant**. |
 | Ein Eintrag löst in den falschen Szenen aus. | Nutz **Whole Words**, Secondary Keys mit **Selective** oder einen Charakterfilter. |
 | Wichtiges Weltwissen fällt weg. | Gib ihm einen niedrigeren **Order**-Wert oder erhöh das **Token Budget**. **Active Context** in **Chat Settings** (Chat-Einstellungen) zeigt, was übersprungen wurde und warum. Siehe [Token-Budgets und Rekursion bei Lorebooks](token-budgets.md). |
-| Die KI ignoriert einen Eintrag. | Prüf in **Active Context**, ob er aktiviert wurde. Eine Tatsache weit weg von der neuesten Nachricht wirkt schwächer als eine, die mit **@ Depth** nahe an der neuesten Nachricht steht. |
+| Die KI ignoriert einen Eintrag. | Prüf in **Aktiver Kontext**, ob er aktiviert wurde. Eine Tatsache weit weg von der neuesten Nachricht hat weniger Einfluss als eine, die mit **@ Tiefe** nahe an ihr steht. |
 
 ## Verwandte Anleitungen
 

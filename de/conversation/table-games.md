@@ -33,7 +33,7 @@ Andere Wege, ein Spiel zu starten:
 
 - Tippe `/games` (oder `/game` oder `/play`), um aus den installierten Spielen zu wählen.
 - Sage es in einer normalen Nachricht, etwa „let's play uno“, „start a game of chess“ oder „deal me into poker“. Das Einrichtungsfenster öffnet sich, und deine Nachricht wird trotzdem gesendet, sodass ein Charakter auf deine Einladung reagieren kann. Das geschieht nur, wenn dieses Spiel noch nicht läuft.
-- Ein Charakter kann von sich aus ein Spiel anbieten oder annehmen. Seine Antwort startet das Spiel dann sofort mit den Standardregeln und ohne Einrichtungsfenster. Ist er beschäftigt oder lehnt ab, sagt er das im Rollenspiel-Ton.
+- Ein Charakter kann von sich aus ein Spiel anbieten oder annehmen. Seine Antwort startet das Spiel dann sofort mit den Standardregeln und ohne Einrichtungsfenster. Ist er beschäftigt oder lehnt ab, sagt er das in seiner Rolle.
 - Ein Charakter kann das nur tun, wenn der Schalter **Commands** des Spiels an ist (siehe [Charaktere selbst Spiele starten lassen](#let-characters-start-games-on-their-own)).
 
 ## UNO
@@ -54,7 +54,7 @@ Das Einrichtungsfenster heißt **Start UNO**.
 
 Auf dem Spielfeld:
 
-- Spielbare Karten heben sich ab, der Rest wird blass. Klicke auf eine Karte, um sie zu spielen.
+- Spielbare Karten sind angehoben, die anderen Karten sind abgedunkelt. Klick auf eine Karte, um sie zu spielen.
 - Eine Wildcard öffnet „Pick a color:“. Mit **7-0 rule** an öffnet eine 7 „Swap hands with:“.
 - Schaltflächen erscheinen nach Bedarf: **Draw**, **Pass**, **Call UNO!** und **Catch!**.
 - Spielst du deine vorletzte Karte, sagt Marinara UNO für dich an.
@@ -119,7 +119,7 @@ Ein Spiel vorzeitig zu beenden löscht seinen Stand und vermerkt keinen Sieger.
 
 ## Charaktere selbst Spiele starten lassen
 
-Öffne **Chat Settings → Agents → Commands**, oder den Schritt **Automation**, wenn du den Chat erstellst. Der Hauptschalter **Commands** steuert alle Aktionen, die Charaktere selbst auslösen, auch Tischspiele, Selfies und Anrufe. Ist er aus, beginnen Charaktere von sich aus nichts.
+Öffne **Chat Settings → Agents → Commands**, oder nutze beim Erstellen des Chats den Schritt **Automation**. Der Hauptschalter **Commands** steuert alle Aktionen, die Charaktere selbst auslösen, auch Tischspiele, Selfies und Anrufe. Ist er aus, beginnen Charaktere von sich aus nichts.
 
 Jedes installierte Spiel hat einen eigenen Schalter, der an ist, solange du ihn nicht ausschaltest: **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** und **Rock-Paper-Scissors**. Weitere Spielepakete wie Blackjack oder Wordle haben einen Schalter mit dem Namen des Spiels. Siehe [Wählen, welche Commands ein Charakter nutzen darf](getting-started.md#choose-which-commands-a-character-can-use).
 

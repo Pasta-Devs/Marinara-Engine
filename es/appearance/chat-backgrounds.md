@@ -117,7 +117,7 @@ En 0 se lee **Off** y los fondos se mantienen nítidos. El predeterminado es 0.
 
 | Ajuste | Dónde se guarda |
 | --- | --- |
-| El **Chat Background** de un chat | Con ese chat en el servidor. Sigue al chat en cualquier dispositivo. |
+| La imagen de fondo que eliges para un chat | Con ese chat en el servidor. La ves en cualquier dispositivo donde abras el chat. |
 | Las carpetas y sus asignaciones | En el servidor, con la biblioteca. |
 | El fondo de Roleplay predeterminado y **Background Blur** | Con los ajustes de tu app. Se sincronizan con otros navegadores y dispositivos que usan el mismo servidor. |
 
@@ -126,5 +126,5 @@ Para el modelo de sincronización completo, consulta [Cómo se sincronizan los a
 ## Guías relacionadas
 
 - [Fondos de Roleplay](../roleplay/backgrounds.md): el agente Background que elige un fondo en cada turno.
-- [Fondos de escena y la galería](../media/scene-backgrounds.md): fondos de escena generados con IA desde la galería. También van a parar a esta biblioteca.
+- [Fondos de escena y la galería](../media/scene-backgrounds.md): fondos de escena generados con IA desde la galería. También se guardan en esta biblioteca.
 - [Configuración de apariencia](appearance-settings.md): la pestaña Appearance completa.

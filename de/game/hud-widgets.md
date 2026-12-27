@@ -21,7 +21,7 @@ Der GM wählt für jedes Widget, das er anlegt, einen Typ. Baust du Widgets von 
 
 ## Widgets vor dem Spielstart prüfen
 
-Gibt es eigene Widgets, sitzt auf dem Spielbildschirm unter **Start Game** (Spiel starten) eine Schaltfläche **Review Starting Widgets** (Start-Widgets prüfen). Ein Klick darauf öffnet vor dem Start das Fenster **Review Starting Widgets**. Es listet jedes Start-Widget auf, damit du die Widgets anpassen kannst, bevor das Spiel sie festschreibt.
+Gibt es eigene Widgets, sitzt auf dem Spielbildschirm unter **Spiel starten** eine Schaltfläche **Start-Widgets prüfen**. Ein Klick darauf öffnet vor dem Start das Fenster **Start-Widgets prüfen**. Es listet jedes Start-Widget auf, damit du die Widgets anpassen kannst, bevor das Spiel beginnt.
 
 1. Drück bei einem Widget auf **Edit** (bearbeiten), um seine Startwerte zu ändern oder **Stat Block**-Felder umzubenennen.
 2. Drück auf **Remove** (entfernen), um ein Widget zu verwerfen, das du nicht willst.

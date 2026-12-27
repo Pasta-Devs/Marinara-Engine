@@ -132,24 +132,24 @@ O endereço de um Marinara em outro dispositivo e o login dele não são transfe
 
 ## Trazer os seus dados do Termux
 
-Os seus dados do Termux chegam ao aplicativo como um arquivo de backup. Os dois aplicativos podem ficar no celular ao mesmo tempo, então nada se perde se você precisar recomeçar.
+Você transfere os seus dados do Termux para o aplicativo com um arquivo de backup. Os dois aplicativos podem ficar no celular ao mesmo tempo, então nada se perde se você precisar recomeçar.
 
 Antes de começar, [instale o aplicativo](#install-the-app). Libere um pouco de espaço: a importação precisa de cerca de duas vezes o tamanho do arquivo de backup, além do próprio arquivo.
 
 1. Inicie Marinara no Termux e abra `http://127.0.0.1:7860` no Chrome, no mesmo celular. Se você mudou `PORT` ou `HOST` ou configurou um certificado (`SSL_CERT`), abra o endereço que o Termux mostra depois de `Local browser URL`. Se essa linha não aparecer, abra o que vem depois de `Starting Marinara Engine on`.
    Se você usa o APK para Termux, toque em **Open in browser** (abrir no navegador) no inicializador dele e depois em **Retry connection** (tentar conectar novamente). Não use a janela do próprio APK, porque ela não consegue salvar o backup.
 2. Espere até Marinara terminar as respostas e imagens dele. Depois abra **Settings → Data → Backup & Restore** e toque em **Download Backup**. O Chrome salva na pasta Downloads um arquivo chamado `marinara-backup-` mais a data.
-3. Abra o aplicativo Android e toque em **Start Marinara Engine**. Vá em **Settings → Data → Backup & Restore**, toque em **Import Profile (JSON/ZIP)** (importar perfil: JSON/ZIP) e escolha o arquivo. O aplicativo lista o que encontrou. Toque em **Import** (importar) e espere aparecer **Profile import complete with warnings** (importação do perfil concluída com avisos). Os avisos dizem o que chegou desligado.
+3. Abra o aplicativo Android e toque em **Start Marinara Engine**. Vá em **Settings → Data → Backup & Restore**, toque em **Import Profile (JSON/ZIP)** (importar perfil: JSON/ZIP) e escolha o arquivo. O aplicativo lista o que encontrou. Toque em **Import** (importar) e espere aparecer **Profile import complete with warnings** (importação do perfil concluída com avisos). Os avisos listam o que foi importado, mas está desligado.
 4. Informe as suas chaves de API de novo, ligue o que você quer usar e instale os seus agentes de novo.
-5. Antes de remover o Termux, confira se tudo chegou, porque os dados dele vão embora junto. Olhe os seus chats e imagens. Depois abra o arquivo de backup em um aplicativo de arquivos e leia o `RESTORE.txt` que está dentro dele. Se Marinara não conseguiu ler um arquivo ou uma pasta, a nota termina com um aviso que cita o nome, e essa parte não chegou. Quando não faltar nada, exclua o arquivo de backup da pasta Downloads ou mova-o para um lugar seguro. Ele contém todos os seus chats e as suas chaves de API salvas.
+5. Antes de remover o Termux, confira se tudo foi importado, porque remover o Termux exclui os dados dele. Olhe os seus chats e imagens. Depois abra o arquivo de backup em um aplicativo de arquivos e leia o `RESTORE.txt` que está dentro dele. Se Marinara não conseguiu ler um arquivo ou uma pasta, a nota termina com um aviso que cita o nome, e essa parte não foi importada. Quando não faltar nada, exclua o arquivo de backup da pasta Downloads ou mova-o para um lugar seguro. Ele contém todos os seus chats e as suas chaves de API salvas.
 
 Se não funcionou:
 
-- **O aplicativo diz que falta um arquivo de recurso no ZIP.** Toque em **Cancel** (cancelar) e faça um backup novo. Se o aplicativo citar o mesmo arquivo de novo, Marinara no Termux não consegue ler esse arquivo. Importe mesmo assim. O resto chega.
+- **O aplicativo diz que falta um arquivo de recurso no ZIP.** Toque em **Cancel** (cancelar) e faça um backup novo. Se o aplicativo citar o mesmo arquivo de novo, Marinara no Termux não consegue ler esse arquivo. Importe mesmo assim. Todo o resto é importado.
 - **`Import failed: ENOSPC: no space left on device`.** O celular está cheio. Os seus dados no aplicativo continuam como antes. Libere espaço e importe de novo.
 - **O arquivo JSON é grande demais.** Você escolheu um arquivo de **Export Profile** (exportar perfil). Use **Download Backup** no lugar dele.
 
-### O que é transferido
+### O que é importado
 
 - Personagens, personas e grupos.
 - Todos os chats, com as mensagens, os swipes (respostas alternativas) e as ramificações, e com os resumos e as memórias deles.
@@ -157,21 +157,21 @@ Se não funcionou:
 - Galerias, planos de fundo, sprites, avatares, fontes de texto, emojis, stickers, sons e fontes de conhecimento.
 - As suas configurações, menos as poucas que pertencem a uma única instalação, como as notificações push e o endereço do seu servidor de fala. Veja [a lista](../data/backup-and-restore.md#enter-your-keys-again).
 
-### O que chega desligado
+### O que é importado desligado
 
 Um arquivo pode vir de outra pessoa, então toda importação desliga estes itens. Confira cada um e depois ligue os que você quiser.
 
-- As suas contas em **Connections** (Conexões). Cada uma espera até você a abrir, conferir e salvar, e nenhuma é a padrão.
+- As suas contas em **Connections** (Conexões). Cada conta fica desligada até você a abrir, conferir e salvar, e nenhuma é a padrão.
 - Ferramentas personalizadas que executam um script ou chamam um webhook. Uma ferramenta que executa um script também precisa de **Run custom script tools** em **Settings → Advanced → Custom Script Tools**. Veja [Script](../extending/custom-tools.md#script).
 - As instruções da Professor Mari.
 - Extensões. Você não pode ativá-las enquanto Marinara roda no celular, mesmo que a Professor Mari as tenha escrito para você. Marinara trata toda extensão importada como se fosse de outra pessoa.
 - O tema que você usava.
 
-### O que não é transferido
+### O que não é importado
 
 - Chaves de API, os valores dos cabeçalhos próprios de uma conta, endereços de webhook e as chaves dos agentes.
 - O vínculo entre uma ramificação e o chat de onde ela veio. As ramificações estão lá, com os nomes delas.
-- Agentes instalados. A maior parte dos dados deles chega e volta a aparecer quando você instala o agente. Os dados do Slurp não chegam.
+- Agentes instalados. A maior parte dos dados deles é importada e volta a aparecer quando você instala o agente. Os dados do Slurp não são importados.
 - Modelos que você baixou, backups antigos e logs.
 
 ## Guias relacionados

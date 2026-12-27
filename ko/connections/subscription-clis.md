@@ -92,7 +92,7 @@ Codex가 답하기 전에 생각하는 정도를 정하려면 **Edit model**을 
 
 모델 편집기의 **Use the Grok CLI default**(Grok CLI 기본값 사용)는 모델을 비워 두어 CLI가 직접 고르게 합니다. 편집기는 `grok-composer-2.5-fast`를 롤플레이에 보통 가장 무난한 모델로 안내합니다. Marinara가 CLI를 헤드리스로 실행하면서 Grok 자체의 도구, 기억 기능, 웹 검색, 계획, 하위 에이전트를 꺼 두기 때문입니다.
 
-Marinara는 CLI가 코딩 작업을 위해 홈 폴더에서 불러올 내용도 제외합니다. Claude Code와 Cursor 규칙, `CLAUDE.md` 파일, 스킬, 훅과 MCP 서버가 해당됩니다. xAI에 보내는 채팅 요청에는 이 내용이 들어가지 않으며, 각 요청이 더 작아집니다. Grok 답변의 토큰 수는 CLI 자체에서 제공하며, xAI가 캐시에서 읽은 토큰도 포함합니다.
+Marinara는 CLI가 홈 폴더의 코딩용 파일과 설정을 불러오지 못하게 합니다. Claude Code와 Cursor 규칙, `CLAUDE.md` 파일, 스킬, 훅과 MCP 서버가 해당됩니다. xAI에 보내는 채팅 요청에는 이 내용이 들어가지 않으며, 각 요청이 더 작아집니다. Grok 답변의 토큰 수는 CLI 자체에서 제공하며, xAI가 캐시에서 읽은 토큰도 포함합니다.
 
 ## 요금제 사용량
 

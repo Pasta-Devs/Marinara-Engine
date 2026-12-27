@@ -27,7 +27,7 @@
 | `FEATURE-IMPORT` | SillyTavern 및 Marinara 가져오기 도구와 마이그레이션 헬퍼 | 가져오기 라우트/서비스 |
 | `TEST` | 추적 대상 회귀 및 브라우저 스모크 커버리지, 필요할 때 만드는 임시 검증 테스트 | `scripts/regressions`, `e2e`, 그리고 사용 후 삭제하는 임시 `packages/server/src/**/__tests__/` 파일 |
 
-가능하면 경로 자체가 섹션을 드러내게 하세요. `// Section: MODE-GAME` 같은 주석은 파일이 아직 여러 성격이 섞인 폴더에 남아 있을 때만 쓸모가 있습니다.
+가능하면 코드가 어느 섹션에 속하는지 드러나는 파일 경로를 쓰세요. `// Section: MODE-GAME` 같은 주석은 파일이 아직 여러 성격이 섞인 폴더에 남아 있을 때만 쓸모가 있습니다.
 
 ## 패키지 경계
 
@@ -69,7 +69,7 @@ React 19와 Vite PWA를 씁니다. 현재 소스 파일이 수백 개 있습니�
 
 지금 경계를 넘나드는 지점:
 
-- `components/game`은 날씨 효과, 고정 이미지 오버레이, 채팅 도구 모음과 제어 창처럼 공유하는 화면 요소를 `components/chat`에서 가져옵니다. 갤러리는 Chat Settings(`features/chat-settings/ChatGalleryPanel.tsx`)에 있으며, Game Mode는 `hooks/use-chat-gallery-actions.ts`를 통해 갤러리에 데이터를 전달합니다.
+- `components/game`은 날씨 효과, 고정 이미지 오버레이, 채팅 도구 모음과 제어 창처럼 공유하는 화면 요소를 `components/chat`에서 가져옵니다. 갤러리는 Chat Settings(`features/chat-settings/ChatGalleryPanel.tsx`)에 있으며, Game Mode는 `hooks/use-chat-gallery-actions.ts`를 통해 갤러리에 이미지를 전달합니다.
 - `components/chat`이 roleplay 기능을 위해 세계 상태와 인카운터 상태를 가져다 씁니다.
 - `hooks/use-generate.ts`가 채팅 상태, 에이전트 상태, 세계 상태, Game Mode 상태, 번역 상태, UI 설정까지 건드립니다.
 - `lib/game-*` 헬퍼는 게임 전용인데 전역 헬퍼 옆에 놓여 있습니다.
@@ -112,7 +112,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 - 채팅과 메시지 영속화: `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, 공통 채팅 타입과 스키마.
 - 캐릭터와 페르소나: 캐릭터 라우트, 저장소, 스키마, 그리고 클라이언트의 캐릭터 훅과 편집기.
-  - 채팅의 플레이어는 두 라이브러리 중 하나에 있는 카드 ID 하나입니다(#10015). 저장된 필드 둘 중 하나만 읽지 말고 `chatPlayerCardId(chat)`으로 읽으세요(`personaCharacterId`는 Characters에서 플레이하는 카드, `personaId`는 페르소나). 다른 라이브러리로 이동한 카드는 원래 속했던 필드에 ID를 유지하며, `library`가 현재 어떻게 읽히는지 나타냅니다. 서버는 `resolveChatUserIdentity`로 찾고, 클라이언트는 `findChatPlayerCard`로 카드 목록에서 찾으며, 로어북 연결은 `lorebookLinkedToCards`로 일치시킵니다. 쓰기는 `playerCardId`를 보내며 서버는 카드의 라이브러리에 맞는 필드에 넣습니다. 패키지는 채팅 레코드의 `player`를 읽습니다(Capability API 1.844).
+  - 채팅의 플레이어는 두 라이브러리 중 하나에 있는 카드 ID 하나입니다(#10015). 저장된 필드 둘 중 하나만 읽지 말고 `chatPlayerCardId(chat)`으로 읽으세요(`personaCharacterId`는 Characters에서 플레이하는 카드, `personaId`는 페르소나). 다른 라이브러리로 이동한 카드는 원래 속했던 필드에 ID를 유지하며, `library`가 그 카드를 캐릭터로 다루는지 페르소나로 다루는지 나타냅니다. 서버는 `resolveChatUserIdentity`로 찾고, 클라이언트는 `findChatPlayerCard`로 카드 목록에서 찾으며, 로어북 연결은 `lorebookLinkedToCards`로 일치시킵니다. 쓰기는 `playerCardId`를 보내며 서버는 카드의 라이브러리에 맞는 필드에 넣습니다. 패키지는 채팅 레코드의 `player`를 읽습니다(Capability API 1.844).
 - 연결과 제공자: 연결 라우트, 저장소, 공통 제공자 상수, `services/llm`.
 - 프롬프트 프리셋, 로어북, 정규식, 사용자 지정 도구: 공통 저작 기반과 프롬프트 주입 기반.
 - 생성 전송: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts`, 제공자 레지스트리.
@@ -261,7 +261,7 @@ packages/shared/src/
   utils/
 ```
 
-예전의 평평한 `types`, `schemas`, `constants` 구성만으로는 더 이상 전체를 설명하지 못합니다. 지금은 `packages/shared/src/features/`가 에이전트, 함수 호출, 폴더 패키지, 턴제 게임, 규칙 집합과 전투, 월드 생성기를 담고 있습니다. 공통 패키지의 첫 정리는 파일을 대거 옮기는 대신 타입 수준에서 조금씩 진행하는 편이 좋습니다.
+이 패키지는 더 이상 예전처럼 `types`, `schemas`, `constants` 폴더만 나란히 둔 구성이 아닙니다. 지금은 `packages/shared/src/features/`가 에이전트, 함수 호출, 폴더 패키지, 턴제 게임, 규칙 집합과 전투, 월드 생성기를 담고 있습니다. 공통 패키지의 첫 정리는 파일을 대거 옮기는 대신 타입 수준에서 조금씩 진행하는 편이 좋습니다.
 
 ## 이동 규칙
 

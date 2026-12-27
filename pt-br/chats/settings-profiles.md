@@ -22,7 +22,7 @@ Se não funcionou: quando os valores do chat não correspondem a nenhum perfil s
 
 1. Ao lado do menu suspenso, toque em **New** (novo), cuja dica diz "New profile from this chat's settings". O criador de perfis abre com as configurações deste chat nos espaços. Para alterar um perfil salvo, selecione-o e clique em **Edit** (editar). O perfil Default não pode ser editado.
 2. Digite um **Profile name** (nome do perfil).
-3. Preencha os espaços (veja a lista abaixo).
+3. Preencha os espaços (veja a tabela abaixo).
 4. Toque em **Save and choose chats…** (salvar e escolher os chats).
 5. Para usar o perfil nos chats novos, marque **Make this the default** (tornar este o padrão). A lista começa com **New conversation chats** ou **New roleplay chats**.
 6. Marque os chats existentes que devem receber o perfil agora.
@@ -106,7 +106,7 @@ Um perfil com layout salvo tem prioridade sobre o layout favorito (a estrela ao 
 O perfil salva a forma como o chat conversa com o modelo:
 
 - A conexão.
-- O preset de prompt (chamado de fonte do prompt em Conversation), com as escolhas que você fez para as [variáveis do preset](../prompts/preset-variables.md). Aplicar o perfil leva essas escolhas para o chat. Um perfil salvo antes de incluir essas escolhas mantém as escolhas do próprio chat.
+- O preset de prompt (chamado de fonte do prompt em Conversation), com as escolhas que você fez para as [variáveis do preset](../prompts/preset-variables.md). Aplicar o perfil leva essas escolhas para o chat. Se um perfil foi salvo antes de os perfis armazenarem essas escolhas, o chat mantém as escolhas atuais.
 - Os agentes e as ferramentas.
 - A tradução, a Memory Recall e os Advanced Parameters.
 - O layout de janelas e botões: posições, tamanhos, fixações, travas, quais ferramentas estão dentro de Chat Settings ou destacadas, janelas de controles abertas e posições dos botões no computador e no celular. Perfis sem layout salvo, como **Default**, deixam o layout do chat como está.
@@ -115,13 +115,13 @@ O perfil salva a forma como o chat conversa com o modelo:
 
 Um perfil também pode guardar **escolhas iniciais**: uma persona, lorebooks para ativar e um plano de fundo.
 
-- Aplicar o perfil copia as escolhas para o chat. Se o perfil deixar uma delas vazia, o chat mantém a sua.
+- Aplicar o perfil copia as escolhas para o chat. Se o perfil não tiver uma escolha para uma delas, o chat mantém o que já tem.
 - As outras configurações do perfil ainda substituem as do chat.
-- As escolhas não ficam vinculadas. Uma mudança posterior no chat fica naquele chat.
+- As escolhas não ficam vinculadas ao perfil. Mudanças posteriores no chat não alteram o perfil.
 - **Save current chat settings into this profile** substitui os lorebooks do perfil pelos que foram adicionados ao chat, com **Add Lorebook** (adicionar um lorebook) ou ao aplicar um perfil. Um lorebook que o Lorebook Keeper criou para o chat não é salvo. Se nenhum lorebook foi adicionado, o perfil fica sem lorebooks depois de salvar. O perfil mantém a própria persona e o próprio plano de fundo. Um perfil sem plano de fundo recebe o plano de fundo do chat quando você salva nele.
 - Atualizar outros chats nunca muda a persona, os lorebooks nem o plano de fundo deles.
 
-O perfil não substitui o conteúdo que pertence ao chat: personagens, sprites, resumo, tags, prompt da cena e **Author's Notes** (notas do autor). Ele também não guarda o histórico da conversa nem estado em andamento, como as variáveis de macro, os personagens que você desativou ou uma sala multijogador. Um perfil salvo em uma versão anterior ainda pode guardar **Author's Notes**, mas aplicá-lo mantém as notas do próprio chat.
+O perfil não substitui o conteúdo que pertence ao chat: personagens, sprites, resumo, tags, prompt da cena e **Author's Notes** (notas do autor). Ele também não guarda o histórico da conversa nem estado de execução, como as variáveis de macro, os personagens que você desativou ou uma sala multijogador. Um perfil salvo em uma versão anterior ainda pode guardar **Author's Notes**, mas aplicá-lo mantém as notas do próprio chat.
 
 ### O que Save and update copia
 
@@ -136,16 +136,16 @@ O perfil não substitui o conteúdo que pertence ao chat: personagens, sprites, 
 - O layout das janelas.
 - As escolhas das variáveis do preset, só nos chats que usam o mesmo preset de prompt do perfil.
 
-Todo o resto continua como cada chat tem:
+Cada chat mantém:
 
 - A conexão, o preset de prompt e o prompt personalizado.
 - A história e os personagens.
 - Os lorebooks e o plano de fundo.
 - As **Author's Notes** e o progresso.
-- Quais comandos de Roleplay só o narrador do chat pode usar.
-- Se o Noodle pode usar as mensagens do chat.
+- A escolha de quais comandos de Roleplay só o narrador do chat pode usar.
+- A escolha de permitir ou não que o Noodle use as mensagens do chat.
 
-Advanced Parameters e a descrição de imagens (ligada ou desligada, e qual conexão descreve as imagens) só mudam nos chats que usam a conexão do perfil, porque são definidos para essa conexão. As agendas de personagem só mudam se foram ligadas ou desligadas no chat de onde você salva. Knowledge Retrieval, Knowledge Router, Lorebook Keeper e Expression Engine continuam ligados ou desligados, com os seus modelos de prompt, como cada chat os tem. Cada chat escolhe por conta própria as fontes, o lorebook ou os sprites deles.
+Advanced Parameters e a descrição de imagens (ligada ou desligada, e qual conexão descreve as imagens) só mudam nos chats que usam a conexão do perfil, porque são definidos para essa conexão. As agendas de personagem só mudam se foram ligadas ou desligadas no chat de onde você salva. Knowledge Retrieval, Knowledge Router, Lorebook Keeper e Expression Engine continuam ligados ou desligados em cada chat como antes, com os mesmos modelos de prompt. Cada chat mantém a própria escolha de fontes, lorebook ou sprites para eles.
 
 ## Guias relacionados
 

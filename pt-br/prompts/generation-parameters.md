@@ -118,7 +118,7 @@ Um valor continua aparecendo na caixa quando o botão de envio dele está deslig
 
 ## Save as Connection Default
 
-No fim de **Advanced Parameters**, **Save as Connection Default** (salvar como padrão da conexão) grava os seus valores atuais na conta. Os chats novos que usam aquela conta passam a partir deles. O botão só aparece para uma conta normal e salva. Ele fica escondido para o conjunto aleatório e para o modelo embutido.
+No fim de **Advanced Parameters**, **Save as Connection Default** (salvar como padrão da conexão) salva os seus valores atuais na conta. Os chats novos que usam aquela conta começam com esses valores. O botão só aparece para uma conta normal e salva. Ele fica escondido para o conjunto aleatório e para o modelo embutido.
 
 **Reset to Defaults** (restaurar os padrões) desfaz toda mudança feita neste chat e devolve o chat às configurações herdadas. Os botões de envio herdados seguem a conta selecionada. Um botão de envio que você mesmo mudou continua como substituição do chat até você redefini-lo.
 
@@ -131,7 +131,7 @@ Marinara resolve cada parâmetro por esta lista. Os itens posteriores substituem
 3. Os **Advanced Parameters** deste chat.
 4. Limites de saída. Game aplica o limite de saída conhecido do modelo, e **Max output tokens override** (substituição do máximo de tokens de saída) da conta limita as requisições em todos os modos. O contexto disponível pode reduzir ainda mais o orçamento.
 
-A linha **Effective** ao lado de um parâmetro mostra o valor que prevalece e de qual camada ele veio, por exemplo **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quando um limite da conta se aplica. Um botão de envio desligado mostra **not sent**. Os serviços ainda podem exigir parâmetros ou ajustar valores não aceitos. Custom Parameters e o ajuste ao contexto podem mudar a requisição final. Redefinir os parâmetros do chat remove só a substituição deste chat (item 3). O valor passa então a vir dos **Default chat parameters** da conta, se estiverem definidos, ou do preset. Os limites de saída (item 4) continuam valendo depois disso.
+A linha **Effective** ao lado de um parâmetro mostra o valor usado e de qual camada ele veio, por exemplo **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quando um limite da conta se aplica. Um botão de envio desligado mostra **not sent**. Os serviços ainda podem exigir parâmetros ou ajustar valores não aceitos. Custom Parameters e o ajuste ao contexto podem mudar a requisição final. Redefinir os parâmetros do chat remove só a substituição deste chat (item 3). O valor passa então a vir dos **Default chat parameters** da conta, se estiverem definidos, ou do preset. Os limites de saída (item 4) continuam valendo depois disso.
 
 Nenhum modo acrescenta valores próprios por cima. Uma [cena](../roleplay/scenes.md) segue essas camadas como qualquer chat de Roleplay. Game usa os parâmetros salvos da conta e do chat sem impor amostragem, raciocínio nem tamanho mínimo de saída.
 
@@ -155,7 +155,7 @@ No Roleplay, o **Reasoning Effort** do chat e o seletor de envio desse parâmetr
 - **Não enviados aos agentes:** Max Output Tokens, sequências de parada, prefills, Thinking Tags e outras configurações de formato do prompt. Cada agente mantém o próprio **Max Output Tokens**.
 - **Temperature:** um agente usa a temperatura da conta, ou 0,7 quando nenhuma está salva. Beholder sempre usa 0, e o escritor de prompts do Illustrator usa o próprio valor. Durante uma resposta do chat, os agentes na conta do chat recebem a temperatura e os botões de envio que o chat resolveu. As novas tentativas usam os valores salvos da conta.
 - **Reasoning Effort:** um nível que você escolhe, ou **Off**, vale para todo agente daquela conta cujo modelo aceita a configuração. **Use custom defaults for this model** (usar padrões personalizados para este modelo) faz Reasoning Effort começar em **Maximum** na maioria das contas (**Default** no Codex), então os agentes pensam no nível mais alto, o que é mais lento e custa mais. Escolha um nível menor, ou desligue o botão de envio, para que eles pensem menos. Sem um nível salvo, os agentes que respondem em JSON pedem que o raciocínio seja desligado, e os outros mantêm o padrão do modelo. Gemini 4 Argon e Carbon não conseguem desligar o raciocínio, então no Google AI Studio e no Vertex os agentes deles enviam **Medium** no lugar, e os do Gemini 4 Hydrogen e do Neon enviam **High**.
-- **Espaço para pensar:** quando a conta salva um Reasoning Effort, ou o modelo é Gemini 4 Argon, Carbon, Hydrogen ou Neon, Marinara acrescenta espaço para raciocínio além do **Max Output Tokens** do agente, dentro do limite de saída da conta, do limite do modelo e do contexto livre. Um endpoint personalizado recebe esse espaço mesmo quando não envia o nível.
+- **Espaço extra para raciocínio:** quando a conta salva um Reasoning Effort, ou o modelo é Gemini 4 Argon, Carbon, Hydrogen ou Neon, Marinara acrescenta espaço para raciocínio além do **Max Output Tokens** do agente, dentro do limite de saída da conta, do limite do modelo e do contexto livre. Um endpoint personalizado recebe esse espaço mesmo quando não envia o nível.
 
 Os pacotes de agentes instalados seguem os mesmos valores da conta. Um valor que a conta salva e envia substitui o que o pacote pede, e o que fica sem definição mantém a configuração do próprio pacote. **Reasoning Effort** ou **Max Output Tokens** desligados na conta não são enviados, mesmo que o pacote peça. Temperature e Verbosity começam desligados, então o valor do próprio pacote se mantém.
 
@@ -175,7 +175,7 @@ Em um chat de Roleplay com **Advanced Memory Recall** (recuperação avançada d
 
 ### Remover mensagens antigas em blocos
 
-**Remover mensagens antigas em blocos** vem desligado por padrão. Quando está ligado, as mensagens antigas saem do prompt nessa quantidade de cada vez, em vez de uma por resposta. A contagem começa em 10, e você pode definir de 2 a 100.
+**Remover mensagens antigas em blocos** vem desligado por padrão. Quando está ligado, Marinara remove mensagens antigas do prompt em grupos desse tamanho, em vez de uma por resposta. A contagem começa em 10, e você pode definir de 2 a 100.
 
 Sem essa opção, um chat longo remove a mensagem mais antiga a cada resposta depois de atingir um limite. O início do histórico muda a cada turno, então o cache de prompt não consegue reutilizá-lo. Com um bloco de 10, o histórico mantém o mesmo início por cerca de dez mensagens novas e depois remove dez de uma vez. A maioria das respostas reutiliza o histórico em cache, e cerca de uma em cada dez respostas grava um novo cache. Para o restante do prompt, veja [Ordenar seções para o cache de prompt](presets.md#order-sections-for-prompt-caching).
 
@@ -184,7 +184,7 @@ Isso se aplica a todos os pontos em que mensagens antigas são cortadas:
 - **Limitar as mensagens de contexto**.
 - O tamanho do contexto da conexão, quando o prompt é longo demais para caber.
 - **Max messages** no Chat History do preset.
-- Mensagens resumidas, quando **Ocultar as mensagens resumidas** está ativado. Aqui, o bloco é o próprio resumo: elas saem do Chat History apenas no turno em que um novo resumo é salvo, quando Past Events já muda de qualquer forma, e o início do histórico fica no mesmo lugar entre esses turnos.
+- Mensagens resumidas, quando **Ocultar as mensagens resumidas** está ativado. Aqui, o bloco é o próprio resumo: as mensagens resumidas são removidas do Chat History apenas no turno em que um novo resumo é salvo, quando Past Events já muda de qualquer forma. Entre os resumos, o histórico mantém o mesmo ponto de início.
 
 O custo: logo após a remoção de um bloco, a IA vê até essa quantidade a menos de mensagens antigas do que caberia. Um bloco maior que a metade de **Limitar as mensagens de contexto** conta como metade do limite, para que um bloco nunca deixe apenas poucas mensagens. A Recuperação avançada de memórias dimensiona o histórico por cenas, então essa configuração fica oculta enquanto ela está ativada.
 

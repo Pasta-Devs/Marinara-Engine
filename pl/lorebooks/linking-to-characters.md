@@ -7,7 +7,7 @@ Podepnij lorebook do postaci albo persony, a będzie się sam włączał w odpow
 | Cecha | Podpięcie (Assign) | Osadzenie (Embed) |
 | --- | --- | --- |
 | Co się dzieje | Postać lub persona wskazuje na lorebook w twojej bibliotece. | Lorebook zostaje zapisany w karcie postaci. |
-| Kiedy się włącza | W czatach z tą postacią lub personą. | Tak samo, a do tego podróżuje razem z kartą. |
+| Kiedy się włącza | W czatach z tą postacią lub personą. | Tak samo, a do tego jest częścią karty. |
 | Eksportuje się z kartą | Nie | Tak |
 | Dostępne dla | Postaci i person | Tylko postaci |
 
@@ -40,7 +40,7 @@ Lorebooka globalnego nie da się dodatkowo podpiąć. Zobacz [Lorebooki – prze
 
 ### Scope
 
-**Scope** decyduje, które czaty mogą korzystać z podpiętego lorebooka. Pod uwagę brane są wyłącznie czaty z tą postacią albo z tą personą.
+**Scope** decyduje, które czaty mogą korzystać z podpiętego lorebooka. Lorebook może się włączyć tylko w czatach, które zawierają tę postać albo używają tej persony.
 
 | Scope | Efekt |
 | --- | --- |

@@ -83,7 +83,7 @@ Une fiche de personnage est le profil enregistré d'un personnage IA : son nom, 
 
 ## Qu'est-ce qu'un lorebook, et comment l'utiliser avec plusieurs personnages ?
 
-Un lorebook est un recueil de faits sur ton univers. Chaque entrée rejoint le prompt (le texte que Marinara envoie à l'IA) uniquement quand ses mots déclencheurs apparaissent dans le chat. Tu peux :
+Un lorebook est un recueil de faits sur ton univers. Chaque entrée est ajoutée au prompt (le texte que Marinara envoie à l'IA) uniquement quand ses mots déclencheurs apparaissent dans le chat. Tu peux :
 
 1. Remplir **Linked Characters** (personnages liés) ou **Linked Personas** (personas liés) dans l'éditeur de lorebook. Il fonctionne alors dans tout chat avec eux.
 2. Ouvrir **Chat Settings → Lorebooks → Add Lorebook** (réglages du chat → Lorebooks → ajouter un lorebook) pour le rattacher à un seul chat.

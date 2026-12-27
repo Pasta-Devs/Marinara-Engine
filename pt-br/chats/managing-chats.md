@@ -2,7 +2,7 @@
 
 O painel **Chats** guarda todos os seus chats. Use-o para começar, encontrar, ordenar, organizar e excluir chats. Para abri-lo, clique em **Chats** na barra superior. Se ele não aparecer, abra **Mais** primeiro.
 
-No computador, **Chats** abre na barra lateral, no mesmo lugar que **Personagens** e os outros painéis. Só um aparece por vez: abrir um painel substitui **Chats**, e clicar em **Chats** traz a lista de volta. A barra lateral fica à direita, a menos que você defina **Lado da barra lateral** como **Esquerda** (veja [Configurações de aparência](../appearance/appearance-settings.md#other-app-style-controls)). No celular ou tablet, ela abre como um painel em tela cheia.
+No computador, **Chats** abre na barra lateral, no mesmo lugar que **Personagens** e os outros painéis. Só um painel aparece por vez: abrir um painel substitui **Chats**, e clicar em **Chats** traz a lista de volta. A barra lateral fica à direita, a menos que você defina **Lado da barra lateral** como **Esquerda** (veja [Configurações de aparência](../appearance/appearance-settings.md#other-app-style-controls)). No celular ou tablet, ela abre como um painel em tela cheia.
 
 No computador, **Chats** também pode flutuar em uma janela própria ao lado do chat, para continuar aberto enquanto um painel usa a barra lateral: clique em **Float Chats** (deixar os Chats flutuando) no cabeçalho dele ou arraste o cabeçalho para fora. Um chat que você escolhe na janela abre atrás dela, e a janela continua aberta. Veja [Deixar um painel flutuando ao lado do seu trabalho](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
@@ -121,13 +121,13 @@ Este painel não pode acrescentar tags a um chat.
 
 ### Aplique um perfil a vários chats
 
-Nas abas Conversation e Roleplay, **Profile** (perfil) aplica um [perfil de configurações](settings-profiles.md) a todos os chats selecionados. Escolha **Default** (padrão) para devolvê-los às configurações padrão, o que desativa as mensagens autônomas. A consciência entre chats vem ativada por padrão, então Default a mantém ativada. Para desativar as duas em vários chats de uma vez, salve um perfil com as duas desativadas e aplique esse.
+Nas abas Conversation e Roleplay, **Profile** (perfil) aplica um [perfil de configurações](settings-profiles.md) a todos os chats selecionados. Escolha **Default** (padrão) para devolvê-los às configurações padrão, o que desativa as mensagens autônomas. A consciência entre chats vem ativada por padrão, então aplicar **Default** a mantém ativada. Para desativar as duas em vários chats de uma vez, salve um perfil com as duas desativadas e aplique esse.
 
 1. Selecione os chats e depois clique em **Profile**.
 2. Escolha um perfil na lista.
 3. Confirme na caixa de diálogo.
 
-Os chats adotam as configurações do perfil e passam a acompanhar o perfil. Suas mensagens, personagens, modelo, preset de prompt e persona continuam como estão. Para trocar também o modelo, o preset de prompt e a persona pelos do perfil, marque **Also switch their Model, prompt preset and persona to the profile's** antes de confirmar. Os lorebooks do perfil são adicionados a cada chat.
+Os chats adotam as configurações do perfil e passam a usar esse perfil. Suas mensagens, personagens, modelo, preset de prompt e persona continuam como estão. Para trocar também o modelo, o preset de prompt e a persona pelos do perfil, marque **Also switch their Model, prompt preset and persona to the profile's** antes de confirmar. Os lorebooks do perfil são adicionados a cada chat.
 
 Se um chat não puder ser alterado, ele continua selecionado e uma mensagem informa quantos chats foram alterados, para você tentar de novo.
 

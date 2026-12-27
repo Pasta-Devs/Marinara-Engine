@@ -132,24 +132,24 @@ Adres aplikacji Marinara na innym urządzeniu i logowanie do niej się nie przen
 
 ## Przenoszenie danych ze środowiska Termux
 
-Dane ze środowiska Termux przechodzą do aplikacji w postaci pliku kopii zapasowej. Obie aplikacje mogą być na telefonie jednocześnie, więc nic nie przepadnie, jeśli trzeba będzie zacząć od nowa.
+Dane ze środowiska Termux przenosisz do aplikacji za pomocą pliku kopii zapasowej. Obie aplikacje mogą być na telefonie jednocześnie, więc nic nie przepadnie, jeśli trzeba będzie zacząć od nowa.
 
 Zanim zaczniesz, [zainstaluj aplikację](#install-the-app). Zwolnij trochę miejsca: oprócz samego pliku kopii zapasowej import potrzebuje jeszcze około dwukrotności jego rozmiaru.
 
 1. Uruchom aplikację Marinara w środowisku Termux i otwórz `http://127.0.0.1:7860` w przeglądarce Chrome na tym samym telefonie. Jeśli masz zmienione `PORT` lub `HOST` albo ustawiony certyfikat (`SSL_CERT`), otwórz zamiast tego adres, który Termux wypisuje po `Local browser URL`. Jeśli nie ma takiej linii, otwórz adres po `Starting Marinara Engine on`.
    Jeśli korzystasz z pliku APK dla środowiska Termux, dotknij **Open in browser** (otwórz w przeglądarce) na jego ekranie uruchamiania, a potem **Retry connection** (ponów połączenie). Nie używaj własnego okna tej aplikacji, bo nie potrafi ono zapisać kopii zapasowej.
 2. Poczekaj, aż Marinara skończy odpowiedzi i obrazy. Potem otwórz **Settings → Data → Backup & Restore** i dotknij **Download Backup**. Chrome zapisze w folderze pobranych plików plik o nazwie `marinara-backup-` z datą.
-3. Otwórz aplikację na system Android i dotknij **Start Marinara Engine**. Przejdź do **Settings → Data → Backup & Restore**, dotknij **Import Profile (JSON/ZIP)** (import profilu JSON/ZIP) i wybierz plik. Aplikacja pokaże listę tego, co znalazła. Dotknij **Import** (import) i poczekaj na komunikat **Profile import complete with warnings** (Import profilu zakończony z ostrzeżeniami). Ostrzeżenia wymieniają to, co po przeniesieniu jest wyłączone.
+3. Otwórz aplikację na system Android i dotknij **Start Marinara Engine**. Przejdź do **Settings → Data → Backup & Restore**, dotknij **Import Profile (JSON/ZIP)** (import profilu JSON/ZIP) i wybierz plik. Aplikacja pokaże listę tego, co znalazła. Dotknij **Import** (import) i poczekaj na komunikat **Profile import complete with warnings** (Import profilu zakończony z ostrzeżeniami). Ostrzeżenia wymieniają to, co zostało zaimportowane, ale jest wyłączone.
 4. Wpisz ponownie klucze API, włącz to, czego chcesz używać, i zainstaluj ponownie swoich agentów.
-5. Zanim usuniesz aplikację Termux, sprawdź, czy wszystko się przeniosło, bo jej dane znikną razem z nią. Przejrzyj czaty i obrazy. Potem otwórz plik kopii zapasowej w aplikacji do plików i przeczytaj w nim `RESTORE.txt`. Jeśli Marinara nie mogła odczytać jakiegoś pliku lub folderu, notatka kończy się ostrzeżeniem z jego nazwą, a ta część się nie przeniosła. Gdy niczego nie brakuje, usuń plik kopii zapasowej z folderu pobranych plików albo przenieś go w bezpieczne miejsce. Zawiera wszystkie czaty i zapisane klucze API.
+5. Zanim usuniesz aplikację Termux, sprawdź, czy wszystko zostało zaimportowane, bo usunięcie aplikacji Termux usuwa jej dane. Przejrzyj czaty i obrazy. Potem otwórz plik kopii zapasowej w aplikacji do plików i przeczytaj w nim `RESTORE.txt`. Jeśli Marinara nie mogła odczytać jakiegoś pliku lub folderu, notatka kończy się ostrzeżeniem z jego nazwą, a ta część nie została zaimportowana. Gdy niczego nie brakuje, usuń plik kopii zapasowej z folderu pobranych plików albo przenieś go w bezpieczne miejsce. Zawiera wszystkie czaty i zapisane klucze API.
 
 Jeśli to nie zadziałało:
 
-- **Aplikacja informuje, że w pliku ZIP brakuje pliku zasobu.** Dotknij **Cancel** (anulowanie) i utwórz nową kopię zapasową. Jeśli aplikacja znowu wymienia ten sam plik, Marinara w środowisku Termux nie potrafi go odczytać. Zaimportuj mimo to. Reszta się przeniesie.
+- **Aplikacja informuje, że w pliku ZIP brakuje pliku zasobu.** Dotknij **Cancel** (anulowanie) i utwórz nową kopię zapasową. Jeśli aplikacja znowu wymienia ten sam plik, Marinara w środowisku Termux nie potrafi go odczytać. Zaimportuj mimo to. Cała reszta zostanie zaimportowana.
 - **`Import failed: ENOSPC: no space left on device`.** Telefon jest pełny. Dane w aplikacji są takie jak przedtem. Zwolnij trochę miejsca, a potem zaimportuj ponownie.
 - **Plik JSON jest za duży.** To plik z funkcji **Export Profile** (eksport profilu). Użyj zamiast niej **Download Backup**.
 
-### Co się przenosi
+### Co jest importowane
 
 - Postacie, persony i grupy.
 - Każdy czat z wiadomościami, swipe'ami i gałęziami oraz z podsumowaniami i wspomnieniami.
@@ -157,21 +157,21 @@ Jeśli to nie zadziałało:
 - Galerie, tła, sprite'y, awatary, czcionki, emoji, naklejki, dźwięki i źródła wiedzy.
 - Ustawienia, poza kilkoma, które należą do jednej instalacji, takimi jak powiadomienia push i adres serwera mowy. Zobacz [ich listę](../data/backup-and-restore.md#enter-your-keys-again).
 
-### Co się przenosi, ale jest wyłączone
+### Co jest importowane jako wyłączone
 
 Plik może pochodzić od kogoś innego, więc każdy import wyłącza poniższe rzeczy. Sprawdź je, a potem włącz te, których chcesz używać.
 
-- Konta w panelu **Connections** (Połączenia). Każde czeka, aż je otworzysz, sprawdzisz i zapiszesz, a żadne nie jest domyślne.
+- Konta w panelu **Connections** (Połączenia). Każde konto pozostaje wyłączone, dopóki go nie otworzysz, nie sprawdzisz i nie zapiszesz, a żadne nie jest domyślne.
 - Własne narzędzia, które uruchamiają skrypt lub wywołują webhook. Narzędzie, które uruchamia skrypt, wymaga też włączenia **Run custom script tools** w **Settings → Advanced → Custom Script Tools**. Zobacz [Script](../extending/custom-tools.md#script).
 - Instrukcje asystentki Professor Mari.
 - Rozszerzenia. Nie można ich włączyć, gdy Marinara działa na telefonie, nawet jeśli napisała je dla ciebie Professor Mari. Marinara traktuje każde zaimportowane rozszerzenie jak rozszerzenie od kogoś innego.
 - Używany motyw.
 
-### Co się nie przenosi
+### Co nie jest importowane
 
 - Klucze API, wartości własnych nagłówków konta, adresy webhooków i klucze agentów.
 - Powiązanie gałęzi z czatem, z którego powstała. Same gałęzie są na miejscu, ze swoimi nazwami.
-- Zainstalowani agenci. Większość ich danych się przenosi i wraca, gdy zainstalujesz agenta. Nie dotyczy to danych agenta Slurp.
+- Zainstalowani agenci. Większość ich danych jest importowana i znów je zobaczysz, gdy zainstalujesz agenta. Dane agenta Slurp nie są importowane.
 - Pobrane modele, starsze kopie zapasowe i logi.
 
 ## Powiązane przewodniki

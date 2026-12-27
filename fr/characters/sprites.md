@@ -9,7 +9,7 @@ Il existe deux types de sprite :
 - **Facial Expressions** (expressions du visage) : des portraits pour des humeurs comme joyeux, triste ou en colère.
 - **Full-body** (corps entier) : des images en pied pour des poses comme au repos, en marche ou en position de combat.
 
-Les sprites s'affichent à l'écran en mode Roleplay et en Game Mode, pas dans les chats Conversation. Tu peux les téléverser depuis n'importe quel mode, car un personnage garde ses sprites dans chaque chat. Un persona possède la même partie **Sprites**, qui fonctionne de la même manière.
+Les sprites s'affichent à l'écran en mode Roleplay et en Game Mode, pas dans les chats Conversation. Tu peux les téléverser depuis n'importe quel mode, car les sprites d'un personnage sont disponibles dans tous les chats. Un persona possède la même partie **Sprites**, qui fonctionne de la même manière.
 
 ## Trouver les sprites
 
@@ -107,7 +107,7 @@ Avant de commencer : ajoute une connexion de génération d'images. Pour les spr
 8. Facultatif, pour les expressions : coche **Signaler les visages qui ne correspondent pas à leur expression**. Un [modèle de décision qui lit les images](../connections/decision-models.md#features-that-look-at-pictures) examine chaque visage après sa création et marque ceux qui pourraient ne pas correspondre à leur expression avec **À vérifier**, pour que tu puisses les décocher ou les redessiner. Chaque visage prend un peu de temps. Sans un tel modèle, la case est grisée.
 9. Clique sur **Generate** (générer).
 
-À l'arrivée des images, active ou désactive chacune d'elles, renomme-la et recadre-la. Enregistre ensuite les images sélectionnées dans les sprites du personnage. Si exactement un sprite enregistré de cette catégorie porte le libellé généré, l'enregistrement remplace son image et conserve son dossier et son identifiant. Un sprite que tu as renommé pour ne plus porter ce libellé est conservé. Si le même libellé figure dans plusieurs dossiers, remplace à la main le sprite que tu vises.
+À l'arrivée des images, active ou désactive chacune d'elles, renomme-la et recadre-la. Enregistre ensuite les images sélectionnées dans les sprites du personnage. Si exactement un sprite enregistré de cette catégorie porte le libellé généré, l'enregistrement remplace son image et conserve son dossier et son identifiant. Un sprite que tu as renommé pour lui donner un autre libellé n'est pas remplacé. Si le même libellé figure dans plusieurs dossiers, remplace à la main le sprite que tu vises.
 
 Dans la source **Full-body**, si le personnage a déjà des expressions en portrait, coche **Match existing expression sprites** (accorder aux sprites d'expression existants) pour créer des poses en pied qui correspondent à chaque nom d'expression.
 
@@ -121,11 +121,11 @@ Dans la source **Expressions (Portrait)**, **Generate animated portraits** (gén
 
 Un sprite rend mieux quand seul le personnage apparaît. Les sprites générés utilisent la transparence native quand le modèle la prend en charge. Sinon, Marinara retire une couleur de fond unie et adaptative avec un bord adouci, et efface cette couleur des cheveux, des tissus et des autres pixels partiellement transparents. Les anciens sprites sur fond blanc fonctionnent toujours.
 
-Une image qui a déjà un arrière-plan transparent n'est jamais nettoyée à nouveau : la suppression de l'arrière-plan ne ferait qu'adoucir des contours déjà nets. Quand un modèle qui dessine des images transparentes renvoie tout de même une image sur fond uni, Marinara la laisse telle quelle et le signale à l'étape de vérification. Clique sur **Appliquer le nettoyage** pour supprimer ce fond, ou garde les images telles quelles.
+Une image qui a déjà un arrière-plan transparent n'est jamais nettoyée à nouveau : supprimer à nouveau l'arrière-plan ne ferait que rendre flous des contours déjà nets. Quand un modèle qui dessine des images transparentes renvoie tout de même une image sur fond uni, Marinara la laisse telle quelle et le signale à l'étape de vérification. Clique sur **Appliquer le nettoyage** pour supprimer ce fond, ou garde les images telles quelles.
 
 ### Nettoyer un sprite à la main
 
-Ouvre l'aperçu du sprite et utilise son action de nettoyage (la baguette). L'éditeur de nettoyage te permet d'effacer l'arrière-plan, de repeindre certaines zones et de vérifier le résultat sur des fonds sombre, clair et en damier. Tu peux annuler, revenir à l'original et appliquer tes modifications une fois terminé.
+Ouvre l'aperçu du sprite et clique sur le bouton en forme de baguette pour le nettoyer. L'éditeur de nettoyage te permet d'effacer l'arrière-plan, de repeindre certaines zones et de vérifier le résultat sur des fonds sombre, clair et en damier. Tu peux annuler, revenir à l'original et appliquer tes modifications une fois terminé.
 
 ### Nettoyer plusieurs sprites d'un coup
 
@@ -157,7 +157,7 @@ Ouvre un sprite pour en voir l'aperçu et les actions.
 
 Clique sur **New folder** pour créer un dossier replié nommé **unnamed**. Double-clique ou touche deux fois son nom pour le renommer, et utilise le chevron pour le déplier. Les expressions et les sprites en pied ont des dossiers séparés. Les dossiers apparaissent au-dessus des sprites hors dossier et se réordonnent par glisser-déposer.
 
-Glisse des sprites dans un dossier, ou glisse un sprite rangé vers la zone hors dossier pour le retirer de son dossier. Sur téléphone, maintiens le doigt sur une vignette pour commencer à la glisser. Un balayage normal fait toujours défiler la page. Les dossiers servent seulement à ranger : ils ne choisissent jamais un ensemble actif et ne cachent aucune image aux chats ni aux agents. Supprimer un dossier laisse ses sprites hors dossier.
+Glisse des sprites dans un dossier, ou glisse un sprite rangé vers la zone hors dossier pour le retirer de son dossier. Sur téléphone, maintiens le doigt sur une vignette pour commencer à la glisser. Un balayage normal fait toujours défiler la page. Les dossiers servent seulement à ranger : ils ne déterminent pas quels sprites sont actifs et ne cachent aucune image aux chats ni aux agents. Supprimer un dossier laisse ses sprites hors dossier.
 
 Clique sur **Select** pour afficher les cases à cocher et **Select all sprites** (sélectionner tous les sprites), puis glisse ensemble les sprites sélectionnés ou utilise le nettoyage et la suppression. **Cancel** quitte le mode sélection. La recherche filtre les sprites visibles. Une recherche sans résultat ne signifie pas que la bibliothèque est vide.
 

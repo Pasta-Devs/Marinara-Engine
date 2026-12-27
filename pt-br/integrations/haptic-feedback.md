@@ -21,7 +21,7 @@ Sem o Intiface Central aberto e com o servidor iniciado, Marinara não consegue 
 3. Adicione o agente **Haptic Feedback**. Um cartão **Haptic Feedback** aparece na lista **Agents**.
 4. Ative o botão liga/desliga **Haptic Feedback** no topo do cartão.
 
-Por padrão, o botão vem desativado. Desativado, a descrição diz "Allow this agent to send touch cues during the chat." Ativado, ela diz "Touch cues are enabled for this chat." Com o botão ativado, a IA envia estímulos de toque ocultos enquanto escreve. Eles não aparecem como texto no chat. Eles vão para todos os dispositivos conectados.
+Por padrão, o botão vem desativado. Quando o botão está desativado, a descrição diz "Allow this agent to send touch cues during the chat." Quando ele está ativado, a descrição diz "Touch cues are enabled for this chat." Com o botão ativado, a IA envia estímulos de toque ocultos enquanto escreve. Eles não aparecem como texto no chat. Marinara envia esses estímulos a todos os dispositivos conectados.
 
 ## Conecte e procure dispositivos
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## Sensibilidade ao toque
 
-O cartão mostra o controle **Touch sensitivity** (sensibilidade ao toque) em todos os modos de chat. Ele orienta a facilidade com que o agente escolhe uma saída suave ou forte. Não é um limite máximo: todas as opções podem usar a faixa completa de intensidade, `0.0-1.0`, quando a ação exigir. Marinara valida todo comando contra a faixa física do Intiface.
+O cartão mostra o controle **Touch sensitivity** (sensibilidade ao toque) em todos os modos de chat. Ele define a facilidade com que o agente escolhe uma saída suave ou forte. Ele não limita a intensidade: todas as opções podem usar a faixa completa de intensidade, `0.0-1.0`, quando a ação exigir. Marinara valida todo comando contra a faixa física do Intiface.
 
 | Opção | Sensação |
 | --- | --- |
@@ -70,7 +70,7 @@ O cartão mostra o controle **Touch sensitivity** (sensibilidade ao toque) em to
 
 ## Contato incidental
 
-O botão liga/desliga **Incidental contact** (contato incidental), que diz "Tiny taps for accidental brushes and bumps.", vem desativado por padrão. Desativado, a IA ignora pequenos toques acidentais e só envia estímulos para contatos deliberados ou firmes. Ative-o para receber também toques leves em roçadas e esbarrões.
+O botão liga/desliga **Incidental contact** (contato incidental), que diz "Tiny taps for accidental brushes and bumps.", vem desativado por padrão. Quando ele está desativado, a IA ignora pequenos toques acidentais e só envia estímulos para contatos deliberados ou firmes. Ative-o para receber também toques leves em roçadas e esbarrões.
 
 <a id="use-it-from-another-device"></a>
 
@@ -89,7 +89,7 @@ Se a IA nunca aciona o dispositivo, confira nesta ordem:
 3. O ponto de status está verde e o botão liga/desliga **Haptic Feedback** está ativado.
 4. Se você estiver no celular ou em um dispositivo remoto, veja [Usar de outro dispositivo](#use-it-from-another-device).
 
-Quando o Intiface Central não está conectado, ou nenhum dispositivo está ligado, Marinara pula o estímulo em silêncio e não mostra nenhum erro no chat.
+Quando o Intiface Central não está conectado, ou nenhum dispositivo está ligado, Marinara pula o estímulo e não mostra nenhum erro no chat.
 
 ## Guias relacionados
 

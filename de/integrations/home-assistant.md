@@ -147,12 +147,11 @@ Damit startest du eine KI-Antwort ohne sichtbare Nachricht.
 - `user_message`: eine optionale Nachricht, die dem Antwortzug beiliegt.
 
 <a id="troubleshooting"></a>
-
 ## Fehlerbehebung
 
 ### Das Einrichtungsformular meldet, dass keine Verbindung möglich ist
 
-Prüf, ob Marinara läuft und ob **Host** und **Port** zu der Adresse passen, auf der es lauscht (Standard `localhost` und `7860`). Läuft Home Assistant auf einem anderen Gerät, blockiert Marinara es, solange das Gerät nicht in `IP_ALLOWLIST` steht. Die Integration kann kein Passwort mitschicken, deshalb weist ein per Anmeldung geschütztes Marinara sie ebenfalls ab. Siehe [Fernzugriff](../REMOTE_ACCESS.md). Diese Regeln gelten auch nach der Einrichtung. Blockiert Marinara das Gerät später, hören die Sensoren und die Chatliste still und leise auf, sich zu aktualisieren.
+Prüf, ob Marinara läuft und ob **Host** und **Port** zu der Adresse passen, auf der es lauscht (Standard `localhost` und `7860`). Läuft Home Assistant auf einem anderen Gerät, blockiert Marinara es, solange das Gerät nicht in `IP_ALLOWLIST` steht. Die Integration kann kein Passwort mitschicken, deshalb weist ein per Anmeldung geschütztes Marinara sie ebenfalls ab. Siehe [Fernzugriff](../REMOTE_ACCESS.md). Diese Regeln gelten auch nach der Einrichtung. Blockiert Marinara das Gerät später, werden die Sensoren und die Chatliste nicht mehr aktualisiert, ohne dass eine Fehlermeldung erscheint.
 
 ### Die KI versucht ein Geräte-Tool, aber nichts passiert
 
@@ -168,7 +167,7 @@ Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann 
 
 ### Die Webhook-Adresse von Hand finden
 
-Das brauchst du selten, denn jedes Tool hat die Adresse bereits hinterlegt. Öffne in Home Assistant **Settings → Devices & Services → Marinara Engine**. Der Webhook folgt diesem Muster, wobei 8123 der Standard-Port von Home Assistant ist:
+Die Adresse brauchst du selten, denn jedes Tool hat die Adresse bereits hinterlegt. Öffne in Home Assistant **Settings → Devices & Services → Marinara Engine**. Der Webhook folgt diesem Muster, wobei 8123 der Standard-Port von Home Assistant ist:
 
 ```text
 http://<homeassistant-ip>:8123/api/webhook/<webhook-id>

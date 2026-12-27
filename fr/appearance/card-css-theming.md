@@ -49,7 +49,7 @@ Si ça n'a pas marché : les boutons **Disabled**, **Exclusive** et **Chat** n'a
 
 Le nom brille en rose et le texte passe au rose pâle, dans toutes les mises en page. La règle de bulle ajoute un dégradé violet et une bordure rose. `.mari-message-bubble` n'existe que dans la mise en page **Bubbles** et en roleplay : dans **Linear**, la mise en page Conversation par défaut, la règle de bulle ne produit donc rien.
 
-Pour un test impossible à manquer, utilise cette règle. Elle vise le texte du message, présent dans tous les modes et toutes les mises en page, et fait virer son arrière-plan au rose vif.
+Pour un test très visible, utilise cette règle. Elle vise le texte du message, présent dans tous les modes et toutes les mises en page, et fait virer son arrière-plan au rose vif.
 
 ```css
 [data-card-css] .mari-message-content {
@@ -120,11 +120,11 @@ Place tes règles dans `@chat-mode roleplay`, `@chat-mode conversation` ou `@cha
 </style>
 ```
 
-Game Mode bénéficie d'une prise en charge de base. En mode **Chat**, le CSS de fiche atteint toute la surface de jeu : `[data-card-css]` habille donc la zone de jeu. Game Mode a sa propre mise en page, sans bulles de message : vise large, par exemple l'arrière-plan de la zone. Le style par personnage (**Exclusive**) de la narration de jeu n'est pas encore disponible.
+Game Mode bénéficie d'une prise en charge de base. En mode **Chat**, le CSS de fiche atteint toute la surface de jeu : `[data-card-css]` habille donc la zone de jeu. Game Mode a sa propre mise en page, sans bulles de message : applique tes styles à des zones entières, comme l'arrière-plan de la zone de jeu. Le style par personnage (**Exclusive**) de la narration de jeu n'est pas encore disponible.
 
 ## Ce que tu peux styliser
 
-Roleplay et Conversation reposent sur le même squelette. Tiens-t'en aux classes `mari-*` et aux attributs `data-*` ci-dessous. Les autres classes changent d'une version à l'autre.
+Roleplay et Conversation reposent sur la même structure. Tiens-t'en aux classes `mari-*` et aux attributs `data-*` ci-dessous. Les autres classes changent d'une version à l'autre.
 
 | Sélecteur | Ce qu'il vise |
 | --- | --- |
@@ -168,7 +168,7 @@ Dans la mise en page **Linear** de Conversation, une ligne "(name) is typing..."
 | --- | --- |
 | `[data-card-css] .mari-typing-text` | L'étiquette. |
 | `[data-card-css] .mari-typing-dots span` | Les points animés. |
-| `[data-card-css] .mari-typing-indicator` | La ligne. Elle porte le nom dans `data-typing-name`. |
+| `[data-card-css] .mari-typing-indicator` | La ligne. Son attribut `data-typing-name` contient le nom du personnage. |
 
 ```css
 [data-card-css] .mari-typing-text {
@@ -243,15 +243,15 @@ Le nettoyage retire ces éléments pour des raisons de sécurité.
 | `url(https://...)` | Aucune requête réseau, pour éviter le pistage et les fuites de données. Seul `url(data:...)` est autorisé, pour les images et les polices intégrées. |
 | `@font-face` avec des URL externes ou `local()` | Seules les sources de police en `data:` sont conservées, et une règle qui utilise `local()` est supprimée. Le nom de la famille est renommé, pour qu'il ne puisse pas remplacer les polices de l'application. |
 | `@import` | Aucun chargement de feuille de style externe. |
-| Sélecteurs `:has()` | Ils ne peuvent pas sonder des éléments hors du chat. |
+| Sélecteurs `:has()` | Ils pourraient examiner des éléments hors du chat. |
 | Règles imbriquées, `@scope` à l'intérieur d'une règle, déclarations placées directement dans `@scope` et sélecteurs qui commencent par `~` ou `+` | Supprimés, pour que le CSS de fiche ne puisse pas sortir de sa portée. Écris des sélecteurs ordinaires. |
 | Crochets, accolades ou point-virgule dans la condition de `@media`, `@supports` ou `@container`, hors guillemets | Le bloc entier est supprimé, comme avec `@supports selector([data-grouped])`. Les parenthèses sont autorisées. |
 | HTML dans `content:` | Le texte décoratif est autorisé, mais `<` et `>` sont retirés et le texte est limité à 200 caractères. `attr()` et `counter()` sont autorisés. |
 | `position: fixed`, ou une `position` qui n'est pas une valeur simple | `fixed` devient `absolute`, donc pas de surcouche plein écran. Une variable, une fonction ou un mot-clé comme `inherit` devient `static`. Écris `static`, `relative`, `absolute` ou `sticky`. |
 | `!important` | Retiré, pour que le CSS de fiche ne puisse pas forcer le remplacement des styles de l'application. |
-| Jetons du thème de l'application | Les jetons comme `--primary` et `--background` sont retirés, pour que le CSS de fiche ne puisse pas repeindre l'interface de l'application. |
+| Jetons du thème de l'application | Les jetons comme `--primary` et `--background` sont retirés, pour que le CSS de fiche ne puisse pas changer les couleurs de l'interface de l'application. |
 
-Le CSS de fiche l'emporte sur les styles de message de l'application pour les couleurs, les arrière-plans, les bordures et les polices à l'intérieur du chat. Il ne peut rien contre ce que le nettoyage retire, contre tout ce qui se trouve hors du chat, ni contre les styles que l'application applique en ligne ou avec `!important`. La couleur et la taille de police globales du chat, définies dans **Settings**, en sont un exemple.
+Le CSS de fiche l'emporte sur les styles de message de l'application pour les couleurs, les arrière-plans, les bordures et les polices à l'intérieur du chat. Il ne peut pas rétablir ce que le nettoyage retire, modifier le style d'éléments hors du chat, ni remplacer les styles que l'application applique en ligne ou avec `!important`. La couleur et la taille de police globales du chat, définies dans **Settings**, en sont un exemple.
 
 Pour une police personnalisée, intègre-la avec un URI `data:` en base64, ou utilise une pile de polices système.
 

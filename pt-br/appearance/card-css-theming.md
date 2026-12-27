@@ -49,7 +49,7 @@ Se não funcionou: os botões **Disabled**, **Exclusive** e **Chat** só aparece
 
 O nome ganha um brilho rosa e o texto fica rosa-claro em todos os layouts. A regra da bolha acrescenta um degradê roxo com borda rosa. `.mari-message-bubble` só existe no layout **Bubbles** e no roleplay, então no layout padrão de Conversation, o **Linear**, a regra da bolha não faz nada.
 
-Para um teste que não deixa dúvida, use esta regra. Ela atinge o texto da mensagem, que existe em todos os modos e layouts, e deixa o plano de fundo dele rosa vibrante.
+Para um teste bem visível, use esta regra. Ela atinge o texto da mensagem, que existe em todos os modos e layouts, e deixa o plano de fundo dele rosa vibrante.
 
 ```css
 [data-card-css] .mari-message-content {
@@ -120,11 +120,11 @@ Coloque as regras dentro de `@chat-mode roleplay`, `@chat-mode conversation` ou 
 </style>
 ```
 
-O Game Mode tem suporte básico. No modo **Chat**, o Card CSS alcança toda a superfície do jogo, então `[data-card-css]` dá tema à área do jogo. O Game tem um layout próprio e não tem bolhas de mensagem, então mire em algo amplo, como o plano de fundo da área. A estilização por personagem (**Exclusive**) da narração do jogo ainda não está disponível.
+O Game Mode tem suporte básico. No modo **Chat**, o Card CSS alcança toda a superfície do jogo, então `[data-card-css]` dá tema à área do jogo. O Game tem um layout próprio e não tem bolhas de mensagem, então estilize partes amplas, como o plano de fundo da área. A estilização por personagem (**Exclusive**) da narração do jogo ainda não está disponível.
 
 ## O que você pode estilizar
 
-Roleplay e Conversation têm o mesmo esqueleto. Fique com as classes `mari-*` e os atributos `data-*` abaixo. As outras classes mudam de uma versão para outra.
+Roleplay e Conversation têm a mesma estrutura. Fique com as classes `mari-*` e os atributos `data-*` abaixo. As outras classes mudam de uma versão para outra.
 
 | Seletor | O que atinge |
 | --- | --- |
@@ -168,7 +168,7 @@ No layout **Linear** de Conversation, uma linha "(name) is typing..." aparece en
 | --- | --- |
 | `[data-card-css] .mari-typing-text` | O rótulo. |
 | `[data-card-css] .mari-typing-dots span` | Os pontinhos animados. |
-| `[data-card-css] .mari-typing-indicator` | A linha. Ela carrega o nome em `data-typing-name`. |
+| `[data-card-css] .mari-typing-indicator` | A linha. O atributo `data-typing-name` dela contém o nome do personagem. |
 
 ```css
 [data-card-css] .mari-typing-text {
@@ -243,15 +243,15 @@ O sanitizador remove estes itens por segurança.
 | `url(https://...)` | Nada de requisições de rede, para evitar rastreamento e vazamento de dados. Só `url(data:...)` é permitido, para imagens e fontes embutidas. |
 | `@font-face` com URLs externas ou `local()` | Só ficam as fontes de origem `data:`, e uma regra que usa `local()` é descartada. O nome da família é renomeado, para não sobrepor as fontes do aplicativo. |
 | `@import` | Nada de carregar folhas de estilo externas. |
-| Seletores `:has()` | Não podem sondar elementos fora do chat. |
+| Seletores `:has()` | Poderiam verificar elementos fora do chat. |
 | Regras aninhadas, `@scope` dentro de uma regra, declarações escritas diretamente em `@scope` e seletores que começam com `~` ou `+` | Descartados, para que o Card CSS não alcance nada fora do próprio escopo. Escreva seletores comuns. |
 | Colchetes, chaves ou ponto e vírgula na condição de `@media`, `@supports` ou `@container`, fora de aspas | O bloco inteiro é descartado, como em `@supports selector([data-grouped])`. Parênteses são permitidos. |
 | HTML em `content:` | Texto decorativo é permitido, mas `<` e `>` são removidos e o texto fica limitado a 200 caracteres. `attr()` e `counter()` são permitidos. |
 | `position: fixed`, ou um `position` que não é um valor simples | `fixed` vira `absolute`, então não há sobreposições em tela cheia. Uma variável, uma função ou uma palavra-chave como `inherit` vira `static`. Escreva `static`, `relative`, `absolute` ou `sticky`. |
 | `!important` | Removido, para que o Card CSS não force a sobreposição dos estilos do aplicativo. |
-| Tokens de tema do aplicativo | Tokens como `--primary` e `--background` são removidos, para que o Card CSS não repinte a interface do aplicativo. |
+| Tokens de tema do aplicativo | Tokens como `--primary` e `--background` são removidos, então o Card CSS não pode mudar as cores da interface do aplicativo. |
 
-O Card CSS tem prioridade sobre os estilos de mensagem do próprio aplicativo em cores, planos de fundo, bordas e fontes dentro do chat. Ele não vence o que o sanitizador remove, nada que esteja fora do chat, nem os estilos que o aplicativo aplica em linha ou com `!important`. A cor e o tamanho globais da fonte do chat, definidos em **Settings**, são um exemplo.
+O Card CSS tem prioridade sobre os estilos de mensagem do próprio aplicativo em cores, planos de fundo, bordas e fontes dentro do chat. Ele não pode recuperar o que o sanitizador remove, estilizar nada fora do chat nem substituir os estilos que o aplicativo aplica em linha ou com `!important`. A cor e o tamanho globais da fonte do chat, definidos em **Settings**, são um exemplo.
 
 Para uma fonte personalizada, embuta-a com um URI `data:` em base64 ou use uma pilha de fontes do sistema.
 

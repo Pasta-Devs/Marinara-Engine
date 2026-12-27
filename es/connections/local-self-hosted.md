@@ -33,7 +33,7 @@ Un servidor local o autoalojado puede responder con el modelo que tiene cargado,
 - Usa **Predeterminado** como cualquier otro modelo: asígnale una tarea como **Main** (Principal) en la pestaña **Jobs** (Tareas), o elígelo en **Modelo para este chat**.
 - Haz clic en **Predeterminado** en el panel para darle sus propios ajustes, como sus parámetros y su preset de prompt, igual que harías con un modelo con nombre.
 
-**Predeterminado** se muestra para un servidor en tu computadora o tu red, y para Grok CLI, que tiene su propio valor predeterminado (consulta [CLI de suscripción](subscription-clis.md)). Un servicio de API alojado necesita un nombre de modelo.
+**Predeterminado** está disponible para un servidor en tu computadora o tu red, y para Grok CLI, que tiene su propio valor predeterminado (consulta [CLI de suscripción](subscription-clis.md)). Un servicio de API alojado necesita un nombre de modelo.
 
 ## Direcciones de los servidores locales comunes
 
@@ -84,7 +84,7 @@ En Android, este ajuste está activado de forma predeterminada cuando no lo conf
 
 ## Usar el modelo para decisiones
 
-El mismo modelo puede responder preguntas de decisión, como las comprobaciones de activación de agentes, sin cargar una segunda copia. Haz clic en **⋯** en el modelo, en el panel, y elige **Use for…** (Usar para…) → **Decision**. Aparece en un modelo compatible con OpenAI que tiene un nombre de modelo. Consulta [Modelos de decisión](decision-models.md#on-a-server-you-already-run).
+El mismo modelo puede responder preguntas de decisión, como las comprobaciones de activación de agentes, sin cargar una segunda copia. Haz clic en **⋯** en el modelo, en el panel, y elige **Use for…** (Usar para…) → **Decision**. La opción **Decisión** aparece en un modelo compatible con OpenAI que tiene un nombre de modelo. Consulta [Modelos de decisión](decision-models.md#on-a-server-you-already-run).
 
 <a id="requests-go-in-task-order"></a>
 
@@ -92,11 +92,11 @@ El mismo modelo puede responder preguntas de decisión, como las comprobaciones 
 
 Una conexión Custom a un servidor en tu propia computadora o red doméstica recibe dos solicitudes a la vez de Marinara, siguiendo el orden de las tareas: primero los agentes que se ejecutan antes de la respuesta, luego la respuesta, después los agentes que se ejecutan en paralelo con ella o después, y por último todo lo demás. Se reserva uno de los dos espacios para la respuesta, de modo que un rastreador o un ayudante de memoria nunca haga que la respuesta tenga que esperar detrás de él.
 
-Si tu servidor ejecuta una cantidad distinta de solicitudes a la vez (por ejemplo, `OLLAMA_NUM_PARALLEL` en Ollama, o el ajuste de solicitudes en paralelo en LM Studio o KoboldCpp), abre **Edit account** (Editar cuenta) → **More options** (Más opciones) y establece **Parallel requests** (Solicitudes en paralelo) en esa misma cantidad. Con dos o más, los rastreadores y las tareas en segundo plano dejan un espacio libre para la respuesta. Con 1, todo se ejecuta estrictamente de uno en uno, por lo que una respuesta puede tener que esperar a que termine un rastreador en ejecución.
+Si tu servidor ejecuta una cantidad distinta de solicitudes a la vez (por ejemplo, `OLLAMA_NUM_PARALLEL` en Ollama, o el ajuste de solicitudes en paralelo en LM Studio o KoboldCpp), abre **Edit account** (Editar cuenta) → **More options** (Más opciones) y establece **Parallel requests** (Solicitudes en paralelo) en esa misma cantidad. Con dos o más, los rastreadores y las tareas en segundo plano dejan un espacio libre para la respuesta. Con 1, Marinara envía una solicitud a la vez, por lo que una respuesta puede tener que esperar a que termine un rastreador en ejecución.
 
 ## El interruptor Treat as local/custom endpoint
 
-En **Edit model**, un interruptor llamado **Treat as local/custom endpoint** (Tratar como endpoint local/personalizado) está en **Local / custom endpoint** (Endpoint local / personalizado). Está desactivado de forma predeterminada. Solo aparece en modelos antiguos que no están vinculados a una cuenta. Los modelos que añades ahora nunca lo muestran.
+En **Edit model**, un interruptor llamado **Treat as local/custom endpoint** (Tratar como endpoint local/personalizado) está en **Local / custom endpoint** (Endpoint local / personalizado). Está desactivado de forma predeterminada. El interruptor solo aparece en modelos antiguos que no están vinculados a una cuenta. Los modelos que añades ahora nunca lo muestran.
 
 Actívalo para un proxy o un servidor autoalojado que no sea un servicio conocido. Hace que Marinara siempre intente las llamadas a herramientas, y permite que Professor Mari use un método de herramientas de respaldo (un protocolo de herramientas JSON) en lugar de solo las llamadas nativas a herramientas. Actívalo si Professor Mari se detiene después de usar una herramienta, o si tu servidor afirma ser compatible con OpenAI pero no maneja bien las llamadas a herramientas. Si tu modelo funciona sin él, déjalo desactivado.
 

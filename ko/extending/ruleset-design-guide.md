@@ -72,17 +72,17 @@ Game Master는 Engine이 자동으로 가르치는 시트 명령으로 시트를
 | 시트 빌려주기 | `battle` 블록: 체력 풀, 선택적 에너지 풀, 주문 슬롯, 최대 8개의 기술 목록 | Marinara의 계산과 주사위를 쓰되, 시작 체력은 시트의 체력 비율과 같으며 결과를 시트에 다시 씁니다 | 결과를 지속시키고 싶은 가벼운 시스템 |
 | 자체 규칙 | `combat` 블록 | 자체 주사위로 모든 공격, 내성과 겨루기를 해결합니다. 상대는 도감이나 위협 척도에서 나오며, 모든 비용은 발생할 때마다 시트에 기록합니다 | 세부 규칙이 많은 전술 시스템(5e, Pathfinder, Storyteller, Genesys) |
 
-**`combat` 블록**은 Engine이 아는 세 종류 중 하나의 매개변수를 정합니다. `attack-vs-defense`(방어 수치에 맞서 굴리는 주사위), `dice-pool`(성공 수를 세는 자체 풀), `symbol-pool`(자원 소비가 있는 서술형 주사위, 1.382)입니다. 핵심은 `health`(감소하는 풀, 표시하는 부상 트랙, 또는 채워지는 일반 트랙, 1.383), `defense`, `initiative`, `attackRoll`(`attack-vs-defense` 전용이며, `dice-pool`에서는 허용하지 않음), 행동 `economy`, 그리고 `attacks`와 `abilities`가 되는 목록입니다. 작은 블록은 약 25줄로 만들 수 있습니다. [규칙 집합 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)의 간략한 Ember Roads 블록이 좋은 템플릿입니다.
+**`combat` 블록**은 Engine에 내장된 세 종류 중 하나를 설정합니다. `attack-vs-defense`(방어 수치에 맞서 굴리는 주사위), `dice-pool`(성공 수를 세는 자체 풀), `symbol-pool`(자원 소비가 있는 서술형 주사위, 1.382)입니다. 핵심은 `health`(감소하는 풀, 표시하는 부상 트랙, 또는 채워지는 일반 트랙, 1.383), `defense`, `initiative`, `attackRoll`(`attack-vs-defense` 전용이며, `dice-pool`에서는 허용하지 않음), 행동 `economy`, 그리고 `attacks`와 `abilities`가 되는 목록입니다. 작은 블록은 약 25줄로 만들 수 있습니다. [규칙 집합 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)의 간략한 Ember Roads 블록이 좋은 템플릿입니다.
 
 핵심 요소 외에도 시스템에 필요한 것을 추가하세요.
 
 - **상태**: 정해진 목록의 효과를 사용합니다(방어, 공격 굴림, 내성, 겨루기, 속도, 최대 체력, 주고받는 피해).
-- **내성**, 집중, 죽어 가는 규칙, **창**에서 대기하는 반응(항목은 `used`, `aimed`, `hit`, `harmed`, `falls`, `turn-start`를 기다릴 수 있음).
+- **내성**, 집중, 죽어 가는 규칙, **창**에서 발동하는 반응(항목은 `used`, `aimed`, `hit`, `harmed`, `falls`, `turn-start`를 기다릴 수 있음).
 - 붙잡기, 밀치기와 벗어나기를 위한 **겨루기**.
 - **생물**: 전투가 읽는 도감 카탈로그이며 능력치 블록, 행동, 감각과 주문 시전을 담습니다. **위협 척도**가 있으면 Game Master가 한 전투에 쓸 상대를 만들 수 있으며, `combat.threat.budget`(1.803)은 난이도별 경험치 예산에 맞춰 조우를 구성합니다.
 - 카탈로그 항목의 **항목 메커니즘**: 범위 모양, 지속 영역, 벽, 소환, 치료와 감각입니다. [규칙 집합 항목 메커니즘](ruleset-mechanics.md)을 참고하세요.
 
-**Turn-Based 또는 Tactical.** 자체 규칙 전투에 보드가 생기려면 `combat`이 `distance`(`label`, `perCell`)를 선언하고 시트나 생물이 이동을 제공해야 합니다. 없으면 Tactical 게임에서도 머릿속으로 상황을 그리며 자체 규칙을 플레이합니다. 규칙이 위치(범위, 근접 거리, 측면 공격)에 의존한다면 `"styles": ["tactical"]`(1.379)을 설정해 해당 규칙 집합을 쓰는 모든 게임에 보드를 제공하세요.
+**Turn-Based 또는 Tactical.** 자체 규칙 전투에 보드가 생기려면 `combat`이 `distance`(`label`, `perCell`)를 선언하고 시트나 생물이 이동을 제공해야 합니다. 없으면 Tactical 게임에서도 보드 없이 머릿속으로 상황을 그리며 자체 규칙을 플레이합니다. 규칙이 위치(범위, 근접 거리, 측면 공격)에 의존한다면 `"styles": ["tactical"]`(1.379)을 설정해 해당 규칙 집합을 쓰는 모든 게임에 보드를 제공하세요.
 
 **생물 그림**은 규칙과 별개입니다. [생물 팩](writing-creature-packs.md)(`.creatures.json`, Pixelforge에서 가장 쉽게 제작)은 생물 ID를 맞춰 도감의 생물을 Tactical 보드에 그립니다. 그림이 없는 생물은 토큰으로 남습니다.
 
@@ -90,17 +90,17 @@ Game Master는 Engine이 자동으로 가르치는 시트 명령으로 시트를
 
 ## 전투 AI: 사고방식, 성향과 상대를 조작하는 주체
 
-Engine은 다른 사람이 조작하지 않는 모든 상대와 AI 동료를 턴마다 모델을 호출하지 않고 조작합니다. 특정 규칙 집합에 얽매이지 않습니다. 5e뿐 아니라 Storyteller, Exalted, 올드스쿨, Call of Cthulhu, GURPS와 Genesys 변환으로도 시험했습니다. 아래 키가 하나도 없어도 작동하며, 키를 사용하면 생물이 자기답게 싸웁니다. 모두 [규칙 집합 항목 메커니즘](ruleset-mechanics.md)에 있고, 설계는 [Game Mode 전투 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)에 있습니다.
+Engine은 다른 사람이 조작하지 않는 모든 상대와 AI 동료를 턴마다 모델을 호출하지 않고 조작합니다. 특정 규칙 집합에 얽매이지 않습니다. 5e뿐 아니라 Storyteller, Exalted, 올드스쿨, Call of Cthulhu, GURPS와 Genesys 변환으로도 시험했습니다. 아래 키가 하나도 없어도 작동하며, 이 키를 사용하면 각 생물이 저마다의 방식으로 싸웁니다. 모두 [규칙 집합 항목 메커니즘](ruleset-mechanics.md)에 있고, 설계는 [Game Mode 전투 AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)에 있습니다.
 
 | 키 | 제어하는 내용 | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| 생물의 `mind`, 또는 능력치를 기준으로 한 `combat.minds` 등급 | 사고의 정도: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. 야수는 기본적으로 본능에 따라 행동하고, 구조물과 점액류는 사고하지 않습니다 | 1.761 |
+| 생물의 `mind`, 또는 능력치를 기준으로 한 `combat.minds` 등급 | 얼마나 영리하게 싸우는지: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. 야수는 기본적으로 본능에 따라 행동하고, 구조물과 점액류는 사고하지 않습니다 | 1.761 |
 | `behavior.temperament` | 싸우는 방식: reckless(무모함), cautious(신중함), opportunistic(기회주의), protective(보호), supportive(지원), disciplined(절제), cowardly(겁 많음), patient(인내), methodical(체계적), coordinated(협력) | 1.763 |
 | 이야기에서만 지정하는 성향 | `fanatical`(결코 사기가 꺾이지 않음), `arrogant`(전력을 아끼며, 전설급이고 불리해지면 공중으로 올라감), `territorial`, `cruel`, `honourable`(파티에 Surrender를 제공), `hungry`(희생자를 끌고 감). 무작위로 배정하지 않습니다 | 1.778 ~ 1.784 |
 | `behavior.role` | bruiser(근접 공격수), bulwark(방벽), skirmisher(기동전투원), marksman(명사수), spellcaster(주문 시전자), supporter(지원자), controller(제어자), `solo`(1.776). 지정하지 않으면 능력을 바탕으로 배정합니다 | 1.763 |
 | `behavior.targets`, `opens`, `pack`, `ambush` | 대상 우선순위, 첫 행동, 무리 전술, 숨어 기다리기 | 1.763 |
 | `behavior.shifts` | 체력이 크게 줄거나, 아군이나 지휘자가 쓰러지거나, 궁지에 몰렸을 때 바뀌는 성향 | 1.779 |
-| `combat.morale` | 적이 언제 어떻게 용기를 시험하는지(점수 이하로 2d6 굴리기 또는 내성), 누가 항복하는지 | 1.762, 1.775 |
+| `combat.morale` | 적이 언제 어떻게 사기 판정을 하는지(점수 이하로 2d6 굴리기 또는 내성), 누가 항복하는지 | 1.762, 1.775 |
 | `gm.opposition: "game-master"` | Game Master가 Engine이 제공하는 적법한 선택지 중에서 골라 모든 상대를 조작하며, 필요하면 Engine이 대신합니다 | 1.774 |
 
 `behavior`는 전체 `combat` 블록, 생물 유형, 개별 능력치 블록에 둘 수 있으며, 각각 앞선 값을 덮어씁니다. SRD의 예: 늑대 `{"targets": ["wounded"], "pack": true}`, 고블린 `{"temperament": "cowardly", "targets": ["weakest"]}`, 구울 `{"ambush": true}`.
@@ -185,7 +185,7 @@ Marinara-Agents의 [ruleset-5e-2014 패키지](https://github.com/Pasta-Devs/Mar
 **변환에서 얻은 실용적인 조언:**
 
 1. **주사위, 시트, Game Master 텍스트 순으로 시작하세요.** 카탈로그나 전투를 추가하기 전에 판정 하나가 올바르게 굴러가게 하세요.
-2. **시스템에 결과 구간이 있다면 빠짐없이 사용하세요.** 각 구간의 `text`는 실제 플레이에서 일어나는 일을 모델에 알려 주며, 서사 중심 시스템은 여기에 기반합니다.
+2. **시스템에 결과 구간이 있다면 빠짐없이 사용하세요.** 각 구간의 `text`는 실제 플레이에서 일어나는 일을 모델에 알려 주며, 서사 중심 시스템에서는 이 설명이 특히 중요합니다.
 3. **반쯤 맞는 전투 블록보다 전투 블록이 없는 편이 낫습니다.** 서사 중심 시스템은 규칙을 절반만 모델링한 전투 블록보다 Marinara 자체 전투(또는 Game Master의 상대 조작)로 더 잘 플레이할 수 있습니다.
 4. **전투를 작성한다면 보드의 기본 요소를 제공하세요**: `distance`, 이동, 원거리 무기의 사거리, 적어도 하나의 범위 공격입니다. AI로 시험한 변환은 모두 이 중 일부가 빠져 있었으며, 전투가 정체되거나 위치를 전혀 활용하지 않았습니다.
 5. **이동이 축척에 맞는지 확인하세요.** 한 칸이 2미터일 때 속도 2인 생물은 언덕을 오르지 못해 전투가 정체되었습니다.

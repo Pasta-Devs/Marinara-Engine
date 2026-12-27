@@ -27,7 +27,7 @@ Use estes códigos ao planejar movimentações de código, ao rotular issues ou 
 | `FEATURE-IMPORT` | Importadores de SillyTavern e do Marinara e auxiliares de migração | rotas e serviços de importação |
 | `TEST` | Cobertura de regressão versionada e testes de fumaça no navegador, mais testes temporários de prova quando necessário | `scripts/regressions`, `e2e` e arquivos temporários em `packages/server/src/**/__tests__/` removidos depois do uso |
 
-O ideal é que o próprio caminho do arquivo indique a seção. Um comentário como `// Section: MODE-GAME` só serve enquanto o arquivo ainda estiver em uma pasta mista.
+Prefira um caminho de arquivo que mostre a qual seção o código pertence. Um comentário como `// Section: MODE-GAME` só serve enquanto o arquivo ainda estiver em uma pasta mista.
 
 ## Limites entre pacotes
 
@@ -69,7 +69,7 @@ Estrutura atual no nível de topo:
 
 Cruzamentos importantes que existem hoje:
 
-- A pasta `components/game` importa `components/chat` para usar elementos visuais compartilhados, como efeitos de clima, a sobreposição de imagem fixada, a barra de ferramentas do chat e as janelas de controle. A galeria fica nas configurações do chat (`features/chat-settings/ChatGalleryPanel.tsx`). O Game Mode a alimenta por `hooks/use-chat-gallery-actions.ts`.
+- A pasta `components/game` importa `components/chat` para usar elementos visuais compartilhados, como efeitos de clima, a sobreposição de imagem fixada, a barra de ferramentas do chat e as janelas de controle. A galeria fica nas configurações do chat (`features/chat-settings/ChatGalleryPanel.tsx`). O Game Mode passa as imagens para ela por `hooks/use-chat-gallery-actions.ts`.
 - A pasta `components/chat` importa o estado do jogo e o estado de encontro para recursos de roleplay.
 - O arquivo `hooks/use-generate.ts` mexe no estado do chat, no estado dos agentes, no estado do jogo, no estado do Game Mode, no estado da tradução e nas configurações de interface.
 - Os auxiliares `lib/game-*` servem só ao Game Mode, mas ficam ao lado dos auxiliares globais.
@@ -114,10 +114,10 @@ Estas são as bases globais:
 - Personagens e personas: as rotas de personagem, o armazenamento, os schemas e os hooks e editores de personagem no cliente.
   - O jogador de um chat é um id de card de qualquer uma das bibliotecas (#10015). Leia-o com `chatPlayerCardId(chat)`, nunca com
     apenas um dos dois campos armazenados (`personaCharacterId` para um card interpretado de Characters, `personaId` para uma persona):
-    um card movido para a outra biblioteca mantém o id no campo em que estava, e a `library` dele indica como ele
-    é lido. O servidor o resolve com `resolveChatUserIdentity`, os clientes o encontram nas listas de cards com
+    um card movido para a outra biblioteca mantém o id no campo em que estava, e a `library` dele indica se ele é tratado
+    como personagem ou persona. O servidor o resolve com `resolveChatUserIdentity`, os clientes o encontram nas listas de cards com
     `findChatPlayerCard`, e os vínculos de lorebook correspondem com `lorebookLinkedToCards`. As gravações enviam `playerCardId`, que
-    o servidor coloca conforme a biblioteca do card. Os pacotes leem `player` nos registros de chat (Capability API 1.844).
+    o servidor armazena no campo correspondente à biblioteca do card. Os pacotes leem `player` nos registros de chat (Capability API 1.844).
 - Conexões e provedores: as rotas de conexão, o armazenamento, as constantes de provedor compartilhadas e a pasta `services/llm`.
 - Presets de prompt, lorebooks, regex e ferramentas personalizadas: as bases compartilhadas de criação e de inserção no prompt.
 - Transporte da geração: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts` e o registro de provedores.
@@ -266,7 +266,7 @@ packages/shared/src/
   utils/
 ```
 
-O antigo layout plano com `types`, `schemas` e `constants` já não conta a história toda. A pasta `packages/shared/src/features/` hoje abriga agentes, chamadas de função, pacotes de pastas, jogos por turno, conjuntos de regras e combate, e o gerador de mundos. Mesmo assim, a primeira limpeza do pacote compartilhado deve ficar no nível de tipos e ser feita aos poucos, nunca como uma mudança em massa de arquivos.
+O pacote já não se limita às antigas pastas `types`, `schemas` e `constants` no mesmo nível. A pasta `packages/shared/src/features/` hoje abriga agentes, chamadas de função, pacotes de pastas, jogos por turno, conjuntos de regras e combate, e o gerador de mundos. Mesmo assim, a primeira limpeza do pacote compartilhado deve ficar no nível de tipos e ser feita aos poucos, nunca como uma mudança em massa de arquivos.
 
 ## Regras de migração
 

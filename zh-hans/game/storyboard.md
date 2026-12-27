@@ -5,7 +5,7 @@
 Storyboard 包提供规划用的提示词、各项默认值和按聊天设置的控件。Marinara 负责生成媒体，把结果保存进 Gallery(图库)，再显示在聊天或 Game 查看器里。本指南先讲 Game Mode，Roleplay 的工作流在后面的 [Roleplay 分镜](#roleplay-storyboards)。Roleplay 的其他内容见 [Roleplay 模式：入门](../roleplay/getting-started.md)。
 
 - **Game Mode** 使用一个已完成的游戏主持人（GM）叙述回合。它有 **Automatic Storyboard Illustrations**(自动分镜插图) 和 **Automatic Storyboard Animations**(自动分镜动画) 两个独立开关，最近一个 GM 回合可以用 **Gallery → Create storyboard**(图库 → 创建分镜)。分镜显示在浮动查看器里或作为 Game 背景，与叙述同步，静态规划器和动画规划器各自独立。
-- **Roleplay** 使用上一次成功生成剧集之后所有已完成的消息。自动选项有 **Manual only**(仅手动)、**Still images**(静态图) 和 **Animations**(动画)，**Gallery → Create storyboard** 作用于最近一条已完成的 Assistant 回复。分镜内嵌显示在结束该剧集的那条回复下方，使用 episode contract、visual style、可选的 animation addon 和 output contract。
+- **Roleplay** 使用上一次成功生成剧集之后所有已完成的消息。自动选项有 **Manual only**(仅手动)、**Still images**(静态图片) 和 **Animations**(动画)，**Gallery → Create storyboard** 作用于最近一条已完成的 Assistant 回复。分镜内嵌显示在结束该剧集的那条回复下方。Roleplay 使用 episode contract、visual style、可选的 animation addon 和 output contract。
 
 两种模式都会把关键帧图像保存到 Gallery 的 **Images**(图像) 选项卡，把片段保存到 **Videos**(视频) 选项卡。
 
@@ -23,7 +23,7 @@ Storyboard 包提供规划用的提示词、各项默认值和按聊天设置的
 
 ## Game Mode 分镜
 
-Game Mode 的 Storyboard 只拿一个已完成的 GM 叙述回合当故事来源。它会去掉隐藏的 GM 命令标记，规划出有先后顺序的帧，并把每一帧绑定到回合里一段可阅读的文本范围。读者往下读时，查看器就跟着切换对应的帧。
+Game Mode 的 Storyboard 只拿一个已完成的 GM 叙述回合当故事来源。它会去掉隐藏的 GM 命令标记，规划出有先后顺序的帧，并把每一帧关联到该回合里的一组连续段落。读者读到这些段落时，查看器就会切换到对应的帧。
 
 ### 制作 Game 分镜
 
@@ -163,9 +163,9 @@ Roleplay 分镜会把已完成的几轮往来合成一段画面剧集，显示�
 
 ### 剧集间隔是怎么算的
 
-间隔决定两次成功的自动分镜之间要积累多少条新的用户消息和 Assistant 消息。两种角色的消息都算数，剧集会按顺序纳入这些新消息。默认值是 1，所以下一条完成的 Assistant 回复马上就能产出一段剧集。调大之后，对白和动作可以多积累一些。素材限定在最近 20 条消息、12,000 个字符以内，所以很长的聊天也不会生成没有上限的规划请求。
+间隔决定两次成功的自动分镜之间要积累多少条新的用户消息和 Assistant 消息。两种角色的消息都算数，剧集会按顺序纳入这些新消息。默认值是 1，所以下一条完成的 Assistant 回复马上就能产出一段剧集。调大之后，对白和动作可以多积累一些。素材限定在最近 20 条消息、12,000 个字符以内，所以很长的聊天也不会生成过大的规划请求。
 
-只有在完整或部分分镜保存成功之后，计数才会往前走，所以生成失败的剧集不会消耗掉素材。打开已有的聊天不会回补旧回复，自动生成会等待新完成的 Assistant 回复。
+只有在完整或部分分镜保存成功之后，计数才会往前走，所以剧集生成失败后，下次仍会使用同一批消息。打开已有的聊天不会为旧回复生成分镜，自动生成会等待新完成的 Assistant 回复。
 
 ### Roleplay 提示词库
 
@@ -182,7 +182,7 @@ Roleplay 会把选中的四段提示词拼成一个规划请求：
 
 ### Storyboard 和 Illustrator 一起用
 
-Storyboard 和 Illustrator 是分开的，手动触发的 Illustrator 操作照常可用。Roleplay 的 Storyboard 设为 **Still images** 或 **Animations** 时，Marinara 会为那条回复跳过 Illustrator 平时自动生成的图像，免得两者抢着出图。设为 **Manual only** 则不影响 Illustrator 原本的流程。
+Storyboard 和 Illustrator 是分开的，手动触发的 Illustrator 操作照常可用。Roleplay 的 Storyboard 设为 **Still images** 或 **Animations** 时，Marinara 会为那条回复跳过 Illustrator 平时自动生成的图像，避免同一条回复生成两套图片。设为 **Manual only** 则不影响 Illustrator 原本的流程。
 
 ## Storyboard 智能体设置
 
@@ -203,7 +203,7 @@ Storyboard 和 Illustrator 是分开的，手动触发的 Illustrator 操作照�
 | **Use the final image template** | On | 规划好的帧发给图像服务之前先格式化一次。在 Game 聊天里，这一项是 **Use Storyboard Template**。 |
 | **Use NovelAI character prompts** | On | 只在受支持的 NovelAI V4 和 V4.5 官方账号上按角色使用原生提示词。其他服务走共用的提示词路径。 |
 
-对 Game Mode 来说，库里有两条规划通道，按这局游戏出静态图还是出片段来选：**Still planner**(静态规划器)（默认 Still Keyframes）和 **Animation planner**(动画规划器)（默认 Comic Page Animation）。规划器的正文可以在全局的智能体设置里改，每个 Game 聊天在自己的设置里从这些选项中选择。
+对 Game Mode 来说，库里有两个规划器设置，Marinara 会根据这局游戏生成静态图还是视频片段来选择：**Still planner**(静态图规划器)（默认 Still Keyframes）和 **Animation planner**(动画规划器)（默认 Comic Page Animation）。规划器的正文可以在全局的智能体设置里改，每个 Game 聊天在自己的设置里从这些选项中选择。
 
 规划之后，由共用的格式化器生成最终请求：**Default image prompt**(默认图像提示词)（Game Scene Illustration）和 **Default video prompt**(默认视频提示词)（Cinematic Scene Video）。每个编号阶段都有自己折叠的 **Prompt library**：Stage 2 管图像格式化器，Stage 3 管图像感知的运动规划器，Stage 4 管视频直传格式化器。图像选项还包括 **Storyboard Illustration** 和 **Storyboard First Frame**。视频选项包括 **Anime Game Video**、**Comic Page Video** 和 **Narration Passthrough**。Game 和 Roleplay 聊天可以选择不同的格式化器。
 
@@ -241,7 +241,7 @@ Stage 3 的 **Image-aware shot planning**(图像感知镜头规划) 还会遵循
 ### Roleplay 没有生成自动剧集
 
 - 选 **Still images** 或 **Animations**，不要选 **Manual only**。
-- 等一条新完成的 Assistant 回复。打开聊天不会回补旧消息。
+- 等一条新完成的 Assistant 回复。打开聊天不会为旧消息生成分镜。
 - 检查 **Messages per episode**。要积累足够多的新用户消息和 Assistant 消息。
 - 失败的那一次不会推进计数，所以去服务器日志里查最初的服务报错或解析报错。
 
@@ -262,7 +262,7 @@ Stage 3 的 **Image-aware shot planning**(图像感知镜头规划) 还会遵循
 
 ### 旧游戏不使用智能体默认值
 
-已有的 Game 聊天里可能还留着旧版内置 Storyboard 界面写下的设置。装上这个包之后，Marinara 会把它们保留成按聊天的覆盖设置，所以老游戏的表现可能和现在的智能体默认值不一样。打开 **Chat Settings → Agents → Storyboards**，用每一项的重置控件让它重新跟随智能体默认值。这些设置只是迁移数据。要出图，仍然需要安装这个包，并在这局游戏里启用它。
+已有的 Game 聊天里可能还留着旧版内置 Storyboard 界面写下的设置。装上这个包之后，Marinara 会把它们保留成按聊天的覆盖设置，所以老游戏的表现可能和现在的智能体默认值不一样。打开 **Chat Settings → Agents → Storyboards**，用每一项的重置控件让它重新跟随智能体默认值。这些设置只是保留了你以前的选择。要出图，仍然需要安装这个包，并在这局游戏里启用它。
 
 ## 相关指南
 

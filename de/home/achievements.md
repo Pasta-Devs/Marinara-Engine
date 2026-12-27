@@ -7,13 +7,13 @@ Errungenschaften sind kosmetische Abzeichen, die sich freischalten, während du 
 1. Geh auf den Home-Bildschirm.
 2. Klick auf das Lesezeichen **Achievements** (Errungenschaften) mit dem Pokal-Symbol. Auf dem Handy tippst du vorher links neben den Tabs auf die Lesezeichen-Schaltfläche.
 
-Das Fenster **Achievements** öffnet sich. Ganz oben steht eine Übersicht wie **12 of 24 achievements unlocked in this profile.** Ein Profil ist dein gespeicherter Bestand an Marinara-Daten. Darunter liegt ein Raster aus Karten.
+Das Fenster **Erfolge** öffnet sich. Ganz oben steht eine Übersicht wie **12 von 24 Erfolgen in diesem Profil entsperrt.** Ein Profil ist dein gespeicherter Bestand an Marinara-Daten. Darunter liegt ein Raster aus Karten.
 
 - Eine gesperrte Karte zeigt **?????** und ein Schloss-Symbol. Was sie enthält, kannst du erst nach dem Freischalten lesen.
 - Eine freigeschaltete Karte trägt die Markierung **unlocked**.
-- Eine Karte mit Zielwert zeigt außerdem eine Zeile **Progress** (Fortschritt) und einen Balken.
+- Eine Karte mit Zielwert zeigt außerdem eine Zeile **Fortschritt** und einen Balken.
 
-Du kannst Home auch das Widget **Achievements** hinzufügen. Klick in den Lesezeichen auf **Widgets** und schalte es ein. Es zeigt einen Zähler wie **12 of 24 unlocked**, deine Errungenschaft unter **Last obtained** (zuletzt erhalten) und die unter **Closest next** (als Nächstes in Reichweite). Solange es lädt, steht dort **Checking the collection...**. Ein Klick darauf öffnet das Fenster. Siehe [Home-Widgets](welcome.md#home-widgets).
+Du kannst Home auch das Widget **Erfolge** hinzufügen. Klick in den Lesezeichen auf **Widgets** und schalte es ein. Es zeigt einen Zähler wie **12 von 24 entsperrt**, deine Errungenschaft unter **Zuletzt erhalten** und die unter **Fast geschafft**. Solange es lädt, steht dort **Überprüfung der Sammlung…**. Ein Klick darauf öffnet das Fenster. Siehe [Home-Widgets](welcome.md#home-widgets).
 
 Wenn es nicht funktioniert hat: Lesezeichen, Widget und Fenster erscheinen nur, wenn die Einstellung **Achievements** eingeschaltet ist. Siehe [Errungenschaften ein- oder ausschalten](#turn-achievements-on-or-off).
 
@@ -65,7 +65,7 @@ Marinara prüft deine Zählerstände, sobald eine erfasste Aktion passiert, etwa
 - Schaltet eine Aktion ein Abzeichen frei und ist die Einstellung eingeschaltet, nennt eine Einblendung mit dem Titel **Achievement unlocked** das Abzeichen, zum Beispiel **Hoarder II**.
 - Das Öffnen des Fensters kann Abzeichen freischalten, die du schon auf anderem Weg verdient hast. Das geschieht still: Die Karte erscheint als freigeschaltet, ohne Einblendung.
 - Ein freigeschaltetes Abzeichen bleibt freigeschaltet, auch wenn du später Chats, Charaktere, Lorebooks oder Personas löschst.
-- Der Balken **Progress** auf einer freigeschalteten Karte zeigt deinen aktuellen Zählerstand. Eine Karte kann also **2 / 5** zeigen, obwohl das Abzeichen verdient ist. Das ist normal.
+- Der Balken **Fortschritt** auf einer freigeschalteten Karte zeigt deinen aktuellen Zählerstand. Eine Karte kann also **2 / 5** zeigen, obwohl das Abzeichen verdient ist. Das ist normal.
 
 Eine Schaltfläche zum Zurücksetzen der Errungenschaften gibt es nicht.
 

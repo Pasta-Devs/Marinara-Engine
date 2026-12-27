@@ -9,7 +9,7 @@ Są dwa rodzaje sprite'ów:
 - **Facial Expressions** (wyrazy twarzy) to portrety dla nastrojów takich jak radość, smutek albo złość.
 - **Full-body** (całe sylwetki) to obrazy całej postaci w pozach takich jak idle, walk albo battle stance.
 
-Sprite'y widać na ekranie w trybie Roleplay Mode i Game Mode, ale nie w czatach w trybie Conversation. Wgrywać je można w każdym trybie, bo postać zachowuje swoje sprite'y w każdym czacie. Persona ma tę samą część **Sprites** (sprite'y), która działa w ten sam sposób.
+Sprite'y widać na ekranie w trybie Roleplay Mode i Game Mode, ale nie w czatach w trybie Conversation. Wgrywać je można w każdym trybie, bo sprite'y postaci są dostępne w każdym czacie. Persona ma tę samą część **Sprites** (sprite'y), która działa w ten sam sposób.
 
 ## Gdzie znaleźć sprite'y
 
@@ -103,7 +103,7 @@ Zanim zaczniesz: dodaj połączenie do generowania obrazów. Do animowanych spri
 8. Opcjonalnie, dla wyrazów twarzy: zaznacz **Oznacz twarze, które nie pasują do przypisanej miny**. [Model decyzyjny odczytujący obrazy](../connections/decision-models.md#features-that-look-at-pictures) ogląda każdą twarz po narysowaniu i oznacza te, które mogą nie oddawać przypisanego wyrazu twarzy, etykietą **Sprawdź**, żeby można było je odznaczyć lub narysować ponownie. Każda twarz zajmuje chwilę. Bez takiego modelu pole jest wyszarzone.
 9. Kliknij **Generate**.
 
-Gdy obrazy dotrą, każdy z nich możesz włączyć albo wyłączyć, zmienić mu nazwę i wykadrować. Potem zapisz zaznaczone obrazy w sprite'ach postaci. Jeśli dokładnie jeden zapisany sprite w tej kategorii ma wygenerowaną etykietę, zapis zastępuje jego obraz i zachowuje jego folder oraz uchwyt. Sprite, któremu zmieniono nazwę na inną niż ta etykieta, zostaje zachowany. Przy powtarzających się etykietach w różnych folderach zastąp właściwy sprite ręcznie.
+Gdy obrazy dotrą, każdy z nich możesz włączyć albo wyłączyć, zmienić mu nazwę i wykadrować. Potem zapisz zaznaczone obrazy w sprite'ach postaci. Jeśli dokładnie jeden zapisany sprite w tej kategorii ma wygenerowaną etykietę, zapis zastępuje jego obraz i zachowuje jego folder oraz uchwyt. Sprite, któremu nadasz inną etykietę, nie zostanie zastąpiony. Przy powtarzających się etykietach w różnych folderach zastąp właściwy sprite ręcznie.
 
 W źródle **Full-body**, jeśli postać ma już portretowe wyrazy twarzy, zaznacz **Match existing expression sprites** (dopasowanie do istniejących sprite'ów z wyrazami twarzy), żeby powstały pozy całej sylwetki odpowiadające każdej nazwie wyrazu twarzy.
 
@@ -117,11 +117,11 @@ W źródle **Expressions (Portrait)** opcja **Generate animated portraits** (gen
 
 Sprite wygląda najlepiej, kiedy widać samą postać. Wygenerowane sprite'y korzystają z natywnej przezroczystości, o ile model ją obsługuje. W przeciwnym razie Marinara usuwa jednolity, dobrany kolor tła z miękką krawędzią i wypłukuje ten kolor z włosów, tkanin oraz innych częściowo przezroczystych pikseli. Starsze sprite'y z białym tłem nadal działają.
 
-Obraz, który już ma przezroczyste tło, nigdy nie jest czyszczony ponownie: usuwanie tła tylko zmiękczyłoby dobre krawędzie. Gdy model rysujący obrazy z przezroczystym tłem mimo to zwróci obraz z jednolitym tłem, Marinara zachowuje go bez zmian i informuje o tym na etapie przeglądania wyników. Kliknij **Zastosuj czyszczenie**, żeby usunąć to tło, albo zachowaj obrazy takie, jakie są.
+Obraz, który już ma przezroczyste tło, nigdy nie jest czyszczony ponownie: ponowne usuwanie tła tylko rozmyłoby już czyste krawędzie. Gdy model rysujący obrazy z przezroczystym tłem mimo to zwróci obraz z jednolitym tłem, Marinara zachowuje go bez zmian i informuje o tym na etapie przeglądania wyników. Kliknij **Zastosuj czyszczenie**, żeby usunąć to tło, albo zachowaj obrazy takie, jakie są.
 
 ### Ręczne czyszczenie jednego sprite'a
 
-Otwórz podgląd sprite'a i użyj jego działania czyszczenia z ikoną różdżki. Edytor czyszczenia pozwala wymazać tło, domalować fragmenty z powrotem i sprawdzić efekt na tle ciemnym, jasnym oraz w szachownicę. Zmiany da się cofać, przywrócić oryginał i na koniec zatwierdzić.
+Otwórz podgląd sprite'a i kliknij przycisk z różdżką, żeby go wyczyścić. Edytor czyszczenia pozwala wymazać tło, domalować fragmenty z powrotem i sprawdzić efekt na tle ciemnym, jasnym oraz w szachownicę. Zmiany da się cofać, przywrócić oryginał i na koniec zatwierdzić.
 
 ### Czyszczenie wielu sprite'ów naraz
 
@@ -153,7 +153,7 @@ Otwórz sprite'a, żeby zobaczyć jego podgląd i dostępne działania.
 
 Kliknij **New folder** (nowy folder), żeby utworzyć zwinięty folder o nazwie **unnamed**. Dwukrotnie kliknij lub dotknij jego nazwy, żeby ją zmienić, a strzałką rozwiń folder. Wyrazy twarzy i sprite'y całej sylwetki mają osobne foldery. Foldery stoją nad sprite'ami luzem i można zmieniać ich kolejność przeciąganiem.
 
-Przeciągaj sprite'y do folderu albo przeciągnij sprite'a z folderu na obszar luzem, żeby go z folderu zdjąć. Na telefonie przytrzymaj kafelek, żeby zacząć przeciąganie. Zwykłe przesunięcie palcem dalej przewija widok. Foldery tylko porządkują: nigdy nie wybierają aktywnego zestawu ani nie ukrywają obrazów przed czatami czy agentami. Usunięcie folderu zostawia jego sprite'y luzem.
+Przeciągaj sprite'y do folderu albo przeciągnij sprite'a z folderu na obszar luzem, żeby go z folderu zdjąć. Na telefonie przytrzymaj kafelek, żeby zacząć przeciąganie. Zwykłe przesunięcie palcem dalej przewija widok. Foldery służą tylko do porządkowania. Nie decydują o tym, które sprite'y są aktywne, i nie ukrywają obrazów przed czatami czy agentami. Jeśli usuniesz folder, jego sprite'y pozostaną poza folderami.
 
 Kliknij **Select**, żeby pokazać pola wyboru i **Select all sprites** (zaznaczenie wszystkich sprite'ów), a potem przeciągnij zaznaczone sprite'y razem albo użyj czyszczenia i usuwania. **Cancel** (anulowanie) kończy tryb zaznaczania. Wyszukiwanie filtruje widoczne sprite'y. Brak wyników wyszukiwania nie oznacza, że biblioteka jest pusta.
 

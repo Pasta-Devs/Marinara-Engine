@@ -2,7 +2,7 @@
 
 Les ressources de jeu sont les fichiers multimédias que Game Mode joue et affiche : musique, sons, illustrations de personnages et arrière-plans de scène. Ce guide montre comment utiliser le lot de départ, téléverser tes propres fichiers dans le panneau **Asset Browser** (explorateur de ressources), limiter les ressources qu'une partie peut utiliser et générer des effets sonores et de la musique.
 
-Game Mode lit cette bibliothèque tout seul. Il choisit la musique, les sons d'ambiance et les arrière-plans selon la scène : tu n'as donc rien à attribuer à la main en cours de partie.
+Game Mode utilise automatiquement cette bibliothèque. Il choisit la musique, les sons d'ambiance et les arrière-plans selon la scène : tu n'as donc rien à attribuer à la main en cours de partie.
 
 | Catégorie | Ce que c'est |
 | --- | --- |
@@ -20,7 +20,7 @@ Marinara installe une bibliothèque de départ gratuite au premier démarrage du
 - Des boucles **Ambient** dans les dossiers `nature`, `urban` et `interior`.
 - Des **Sound Effects** pour les menus, les combats et l'exploration.
 
-Les dossiers **Backgrounds** et **Sprites** du panneau Asset Browser sont vides au départ. Aucun sprite de personnage n'est fourni : ajoute des illustrations adaptées à tes propres parties. Pour les arrière-plans, Game Mode puise aussi dans la bibliothèque d'arrière-plans de l'application elle-même. Sur une nouvelle installation, elle contient 13 images de départ plus un simple `Black.jpg`, et les parties peuvent les utiliser sans aucun téléversement. Si ce dossier contenait déjà des images, seul `Black.jpg` est restauré. Les illustrations de scène générées et tes téléversements s'y ajoutent.
+Les dossiers **Arrière-plans** et **Sprites** du panneau Asset Browser sont vides au départ. Aucun sprite de personnage n'est fourni : ajoute des illustrations adaptées à tes propres parties. Pour les arrière-plans, Game Mode peut aussi utiliser la bibliothèque d'arrière-plans de l'application. Sur une nouvelle installation, cette bibliothèque contient 13 images de départ plus un simple `Black.jpg`, et les parties peuvent les utiliser sans aucun téléversement. Si ce dossier contenait déjà des images, seul `Black.jpg` est restauré. Les illustrations de scène générées et tes téléversements s'y ajoutent.
 
 Tout l'audio fourni est sous licence CC0 (domaine public, libre d'utilisation). Le crédit de chaque fichier figure dans un fichier `CREDITS.md` livré avec les ressources sur le disque. Il ne s'affiche pas dans l'application.
 
@@ -115,7 +115,7 @@ Sur ordinateur, fais un clic droit sur un fichier ou un dossier, ou passe par so
 | **Open in system folder** | L'affiche dans le gestionnaire de fichiers de ton ordinateur. |
 | **Delete folder** (supprimer le dossier) | S'il contient des fichiers, coche d'abord **Delete everything inside** (tout supprimer à l'intérieur). |
 
-**New**, dans la barre d'outils, crée **New folder** (nouveau dossier), **New text file** (nouveau fichier texte) ou **New markdown file** (nouveau fichier Markdown) dans le dossier courant. Pour agir sur plusieurs fichiers, coche leurs cases. Une barre indique combien sont sélectionnés, avec **Select all** (tout sélectionner), **Move**, **Copy** et **Delete**. Les gros dossiers se chargent par parties, avec un bouton **Load more** (charger plus).
+**Nouveau**, dans la barre d'outils, crée **Nouveau dossier**, **Nouveau fichier texte** ou **Nouveau fichier Markdown** dans le dossier courant. Pour agir sur plusieurs fichiers, coche leurs cases. Une barre indique combien sont sélectionnés, avec **Tout sélectionner**, **Déplacer**, **Copier** et **Supprimer**. Les gros dossiers se chargent par parties. Clique sur **Charger plus** pour voir la partie suivante.
 
 Chaque dossier peut porter une courte note. Clique sur le texte de description, ou sur l'indication **Add description...** (ajouter une description), pour en écrire une. Les cinq dossiers de catégorie ont des descriptions fixes.
 
@@ -141,16 +141,16 @@ Une barre indique "All folders included" ou le nombre de dossiers exclus. **Rese
 
 ## Faire correspondre les ressources par le sens
 
-Game Mode et les **Sound Cues** (signaux sonores) de Roleplay choisissent une ressource d'après les mots des noms de ses dossiers et de son fichier : une demande de "crackling fire" (un feu qui crépite) manque donc un fichier nommé `hearth.ogg`. **Match assets by meaning** (faire correspondre les ressources par le sens) compare aussi le sens. Ce réglage s'appuie sur les embeddings : des nombres qu'un modèle calcule à partir d'un texte, pour que des textes qui parlent de la même chose obtiennent des nombres proches. Il fonctionne pour la musique, les sons d'ambiance, les effets sonores et les arrière-plans.
+Game Mode et les **Indices sonores** de Roleplay choisissent une ressource d'après les mots des noms de ses dossiers et de son fichier : une demande de "crackling fire" (un feu qui crépite) ne trouve donc pas un fichier nommé `hearth.ogg`. **Rechercher les ressources par le sens** compare aussi le sens. Ce réglage s'appuie sur les embeddings : des nombres qu'un modèle calcule à partir d'un texte, pour que des textes qui parlent de la même chose obtiennent des nombres proches. Il fonctionne pour la musique, les sons d'ambiance, les effets sonores et les arrière-plans.
 
 **Avant de commencer :** choisis un modèle dans la tâche **Embeddings** de **Connections** (connexions), ou garde **Marinara's own search** (recherche propre à Marinara). Voir [Embeddings](../connections/providers-reference.md#embeddings).
 
 1. Ouvre **Settings** et va dans l'onglet **Données**.
 2. Dans **Game Assets**, active **Match assets by meaning**.
 
-Le réglage est désactivé au départ. Quand tu l'actives, Marinara vectorise chaque fichier de musique, d'ambiance, d'effet sonore et d'arrière-plan : il calcule une seule fois les nombres de chaque fichier. Une grande bibliothèque prend un moment, et tant que ce n'est pas terminé, une scène peut s'en tenir à la correspondance par les mots. Ensuite, seuls les fichiers nouveaux ou modifiés sont vectorisés, par exemple après un téléversement ou un **Rescan**. Si tu changes le modèle de la tâche **Embeddings**, Marinara vectorise de nouveau la bibliothèque.
+Le réglage est désactivé au départ. Quand tu l'actives, Marinara vectorise chaque fichier de musique, d'ambiance, d'effet sonore et d'arrière-plan : cela signifie qu'il crée ces nombres une seule fois pour chaque fichier. Une grande bibliothèque prend un moment, et tant que ce n'est pas terminé, une scène peut s'en tenir à la correspondance par les mots. Ensuite, seuls les fichiers nouveaux ou modifiés sont vectorisés, par exemple après un téléversement ou un **Réanalyser**. Si tu changes le modèle de la tâche **Embeddings**, Marinara vectorise de nouveau la bibliothèque.
 
-Marinara compare une demande avec la catégorie de chaque ressource, les noms de ses dossiers, son nom de fichier, les notes de ses dossiers et, pour un son généré, sa description. Avec un modèle d'embedding qui lit les images, comme le modèle intégré Nemotron-3.5-Embed-1B, un arrière-plan est aussi comparé d'après ce que montre son image : un nom de fichier vague a donc moins d'importance. Un fichier doit être assez proche par le sens pour être choisi. Si aucun ne l'est, c'est la correspondance par les mots qui décide, comme quand le réglage est désactivé.
+Marinara compare une demande avec la catégorie de chaque ressource, les noms de ses dossiers, son nom de fichier, les notes de ses dossiers et, pour un son généré, sa description. Avec un modèle d'embedding qui lit les images, comme le modèle intégré Nemotron-3.5-Embed-1B, un arrière-plan est aussi comparé d'après ce que montre son image : un nom de fichier vague a donc moins d'importance. Un fichier doit être assez proche par le sens pour être choisi. Si aucun fichier n'est assez proche, Marinara cherche une correspondance par les mots, comme quand le réglage est désactivé.
 
 Si ça n'a pas marché : teste ton modèle d'embedding avec **Test embedding** (tester l'embedding) dans son compte. **Marinara's own search** ne fonctionne pas sur les builds Lite ni sur Android : choisis-y donc un modèle d'embedding, sinon la correspondance n'utilise que les mots.
 
@@ -180,15 +180,15 @@ Chaque interrupteur nécessite que la fonction correspondante soit activée dans
 Pendant la partie :
 
 - **Sound effects.** Après les tours du GM (le maître du jeu), Marinara demande au service de courts sons adaptés à la scène.
-- **Music.** Marinara compose une piste instrumentale d'environ deux minutes pour chaque lieu que visite l'équipe et pour chaque type de combat, comme un combat de boss. Chaque piste n'est créée qu'une fois, puis réutilisée. La piste d'un nouveau lieu démarre à un changement de scène ultérieur, pour que la musique ne coupe pas en pleine scène. La piste d'un combat arrive en fondu dès qu'elle est prête.
+- **Musique.** Marinara compose une piste instrumentale d'environ deux minutes pour chaque lieu que visite l'équipe et pour chaque type de combat, comme un combat de boss. Chaque piste n'est créée qu'une fois, puis réutilisée. La piste d'un nouveau lieu démarre à un changement de scène ultérieur, pour que la musique ne change pas au milieu d'une scène. La piste d'un combat arrive en fondu dès qu'elle est prête.
 
 Les sons et pistes générés sont enregistrés avec tes ressources de jeu : le même son n'est donc pas créé deux fois. Un son généré garde aussi la description à partir de laquelle il a été créé. Game Mode et les **Sound Cues** de Roleplay peuvent ensuite le choisir pour une demande ultérieure formulée autrement. Si **Music DJ** joue de la musique pour la partie, Game Mode ne génère pas de musique.
 
 ## Dossier de musique personnalisé pour Music DJ
 
-**Music DJ** est un agent d'appoint capable de jouer de la musique pendant une partie. Dans son mode Custom, il joue les pistes d'un dossier de ton choix. Quand tu actives **Music DJ** pour un chat, ses réglages affichent **Apply to** (appliquer à). Ce choix enregistre le dossier pour ce chat, pour l'unique personnage du chat ou pour tous les chats. **In use:** (en cours d'utilisation) affiche le dossier que lit le chat. Avec **All chats (default)** (tous les chats, par défaut), la source **Game Assets** accepte un chemin situé dans tes ressources de jeu, par exemple `music` ou `music/combat`. Pour donner à un chat ou à un personnage son propre dossier, voir [Utiliser un autre dossier pour un chat ou un personnage](../media/music.md#use-a-different-folder-for-a-chat-or-character).
+**Music DJ** est un agent d'appoint capable de jouer de la musique pendant une partie. Dans son mode Custom, il joue les pistes d'un dossier de ton choix. Quand tu actives **Music DJ** pour un chat, ses réglages affichent **Appliquer à**. Ce choix détermine si le dossier est enregistré pour ce chat, pour l'unique personnage du chat ou pour tous les chats. **Utilisé :** affiche le dossier que lit le chat. Avec **Tous les chats (par défaut)**, la source **Ressources du jeu** accepte un chemin situé dans tes ressources de jeu, par exemple `music` ou `music/combat`. Pour donner à un chat ou à un personnage son propre dossier, voir [Utiliser un autre dossier pour un chat ou un personnage](../media/music.md#use-a-different-folder-for-a-chat-or-character).
 
-L'éditeur complet de **Music DJ** comporte une section **Custom Music Library** (bibliothèque musicale personnalisée). **Use Game Assets music folder** (utiliser le dossier de musique des ressources de jeu) bascule entre deux modes :
+L'éditeur complet de **Music DJ** comporte une section **Bibliothèque de musique personnalisée**. **Utiliser le dossier musique des ressources du jeu** bascule entre deux modes :
 
 - Activé : le champ **Game Assets music folder** lit un dossier situé dans tes ressources de jeu. **Open Folder** (ouvrir le dossier) l'ouvre sur l'ordinateur du serveur.
 - Désactivé : **Default music folder on this device** (dossier de musique par défaut sur cet appareil) joue la musique de n'importe quel dossier de l'ordinateur qui fait tourner le serveur. Clique sur **Select Folder** (sélectionner un dossier), ou colle le chemin.

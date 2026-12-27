@@ -115,7 +115,7 @@ Em 0, o valor aparece como **Off**, e os planos de fundo ficam nítidos. O padr�
 
 | Configuração | Onde fica salva |
 | --- | --- |
-| O **Chat Background** de um chat | Com aquele chat, no servidor. Ele acompanha o chat em qualquer dispositivo. |
+| A imagem de fundo que você escolhe para um chat | Com aquele chat, no servidor. Você a vê em qualquer dispositivo em que abrir o chat. |
 | As pastas e as atribuições delas | No servidor, junto com a biblioteca. |
 | O plano de fundo padrão do Roleplay e o **Background Blur** | Com as configurações do aplicativo. Eles sincronizam com outros navegadores e dispositivos que usam o mesmo servidor. |
 
@@ -124,5 +124,5 @@ Para conhecer o modelo completo de sincronização, veja [Como as configuraçõe
 ## Guias relacionados
 
 - [Planos de fundo do Roleplay](../roleplay/backgrounds.md): o agente Background, que escolhe um cenário a cada turno.
-- [Planos de fundo de cena e a galeria](../media/scene-backgrounds.md): planos de fundo de cena gerados por IA a partir da galeria. Eles também vão parar nesta biblioteca.
+- [Planos de fundo de cena e a galeria](../media/scene-backgrounds.md): planos de fundo de cena gerados por IA a partir da galeria. Eles também são salvos nesta biblioteca.
 - [Configurações de aparência](appearance-settings.md): a aba Appearance inteira.

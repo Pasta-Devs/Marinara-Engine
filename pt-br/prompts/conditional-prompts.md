@@ -18,7 +18,7 @@ Write a reply of normal length.
 {{/if}}
 ```
 
-O bloco pode ficar em uma linha só ou ocupar várias, e você pode aninhar blocos.
+Você pode escrever um bloco em uma linha só ou em várias e pode aninhar blocos.
 
 ## Operadores
 
@@ -144,7 +144,7 @@ Antes de começar: escolha um modelo de decisão em **Decision model** (modelo d
 
 Ele pode responder sim ou não (`decision:`) ou escolher uma entre várias respostas (`decision_choice:`), e um modelo embutido que lê imagens também pode analisar as imagens e os clipes do chat. Para ver os tipos de resposta com mais exemplos, veja [O que um modelo de decisão pode responder](../connections/decision-models.md#what-a-decision-model-can-answer).
 
-Algumas ideias: descrever um novo lugar apenas quando a cena mudou, carregar regras de ritmo de combate apenas durante uma luta, segurar a intensificação em um preset de desenvolvimento lento ou fazer só o personagem abordado responder diretamente em um bloco de grupo.
+Algumas ideias: descrever um novo lugar apenas quando a cena mudou, carregar regras de ritmo de combate apenas durante uma luta, evitar que um preset de desenvolvimento lento se intensifique rápido demais ou fazer só o personagem abordado responder diretamente em um bloco de grupo.
 
 ### Sim ou não: `decision:`
 
@@ -186,11 +186,11 @@ Keep combat pacing rules in effect.
 
 - `sticky:N`: depois de um sim, a declaração continua sim por N turnos sem ser perguntada.
 - `cooldown:N`: começa quando o sticky termina, ou logo depois do sim. Por N turnos, a declaração vale não e não é perguntada.
-- Um turno é cada mensagem nova que o modelo de decisão lê. Regenerar ou dar swipe na mesma mensagem é o mesmo turno, então refazer uma resposta nunca reduz um temporizador.
-- Uma declaração retida não é perguntada e não conta em **Decision statements per turn** (declarações de decisão por turno).
-- Para `decision_choice:`, o sticky mantém a opção escolhida, e o cooldown faz toda comparação valer não.
+- Um turno é cada mensagem nova que o modelo de decisão lê. Regenerar ou dar swipe na mesma mensagem é o mesmo turno, então refazer uma resposta não avança a contagem regressiva de um temporizador.
+- Enquanto sticky ou cooldown se aplica, a declaração não é perguntada e não conta em **Decision statements per turn** (declarações de decisão por turno).
+- Para `decision_choice:`, o sticky mantém a opção escolhida, e, durante o cooldown, toda comparação é falsa.
 - Uma declaração escrita em vários lugares usa o sticky e o cooldown mais longos.
-- O Peek Prompt mostra a resposta retida e nunca avança um temporizador.
+- O Peek Prompt mostra a resposta armazenada e não avança nenhum temporizador.
 
 Para uma entrada de lorebook ativada pelo campo **Decision** dela, use os próprios **Sticky** e **Cooldown** da entrada.
 
@@ -232,7 +232,7 @@ Describe the new weather in a sentence.
 
 - Ela é perguntada no primeiro turno em que é alcançada, depois 3 turnos mais tarde, e assim por diante. Entre as verificações, ela vale não, não é perguntada e não conta em **Decision statements per turn**.
 - Regenerar ou dar swipe não avança a programação.
-- Sticky e cooldown continuam retendo a resposta. `every:` só decide quando perguntar uma declaração que não está retida.
+- Sticky e cooldown continuam valendo. `every:` só decide quando perguntar uma declaração que sticky ou cooldown ainda não esteja respondendo.
 - Uma declaração escrita em vários lugares usa o menor `every:`.
 
 ### Prioridade
@@ -261,7 +261,7 @@ Um modelo de decisão embutido que lê imagens (Liquid d1, Valen, Winnow) també
 ```
 
 - As imagens são arquivos enviados, selfies da galeria e ilustrações; os clipes são vídeos de cena gerados. Cada um é reduzido antes do envio.
-- Cada imagem ou clipe torna a declaração mais lenta. Os detalhes do modelo mostram quanto tempo cada um leva no seu computador depois que ele roda ali.
+- Cada imagem ou clipe torna a declaração mais lenta. Depois que o modelo roda no seu computador, os detalhes dele mostram quanto tempo uma imagem ou um clipe leva ali.
 - `media_within:N` só pergunta a declaração quando uma das N mensagens mais recentes tem uma imagem (ou um clipe, com `clips:`). Nos outros turnos, ela vale não e não é perguntada.
 - As declarações que pedem as mesmas imagens compartilham uma solicitação. Um modelo que lê apenas texto, ou uma conexão Decision hospedada, nunca recebe nenhuma.
 
@@ -307,7 +307,7 @@ Para testar a redação:
 
 As perguntas de ativação de agentes e a ordem de resposta Smart são separadas dessa configuração.
 
-Só entram no plano de uma etapa as declarações que ela pode usar: seções e grupos de preset ativados, opções de variáveis selecionadas e conteúdo de entradas de lorebook ativadas. Uma condição fixa pode excluir uma declaração, como `{{#if char == "Dottore" && decision:"..."}}` enquanto o personagem é Mira. Uma condição de variável não exclui, porque as variáveis podem mudar durante a montagem do prompt. As declarações retidas por sticky, cooldown ou `every:` não ocupam vaga. As declarações que ficam de fora valem não.
+Só entram no plano de uma etapa as declarações que ela pode usar: seções e grupos de preset ativados, opções de variáveis selecionadas e conteúdo de entradas de lorebook ativadas. Uma condição fixa pode excluir uma declaração, como `{{#if char == "Dottore" && decision:"..."}}` enquanto o personagem é Mira. Uma condição de variável não exclui, porque as variáveis podem mudar durante a montagem do prompt. As declarações que sticky, cooldown ou `every:` impedem de perguntar não ocupam vaga. As declarações que ficam de fora valem não.
 
 #### Solicitações e tempo
 
@@ -333,11 +333,11 @@ Causas prováveis, em ordem:
 
 1. Nenhum modelo de decisão foi definido. Toda condição de decisão é falsa. O editor mostra um aviso sob qualquer campo que use uma.
 2. O modelo de decisão não está respondendo: chave errada, falta de créditos ou limite de solicitações em uma conta hospedada, um modelo local parado ou lento demais, ou um modelo de decisão instalado que não iniciou. Veja a [solução de problemas de modelos de decisão](../connections/decision-models.md#troubleshooting).
-3. É um modelo de raciocínio que se abstém antes da resposta.
+3. É um modelo de raciocínio, que por padrão não responde às verificações executadas antes da resposta.
 4. Há declarações demais na etapa de planejamento, acima do orçamento.
 5. Ele responde, mas abaixo do limiar. Geralmente é a redação.
 
-Veja o que o **Test** informa e use o **Peek Prompt** para ver os ramos que foram enviados. Ele lista as declarações ainda sem resposta, que valem não. Com o nível de log em debug, cada declaração, a resposta dela e se ela foi lida como sim ficam registradas. Veja [Níveis de log](../CONFIGURATION.md#logging-levels). A correção raramente está no preset. Geralmente é a redação, ou um ramo que leva algo de que o prompt não pode abrir mão.
+Veja o que o **Test** informa e use o **Peek Prompt** para ver os ramos que foram enviados. Ele lista as declarações ainda sem resposta, que valem não. Com o nível de log em debug, cada declaração, a resposta dela e se ela contou como sim ficam registradas. Veja [Níveis de log](../CONFIGURATION.md#logging-levels). A estrutura do preset raramente é o problema. A causa costuma ser a redação da declaração ou um ramo que contém texto necessário ao prompt em todos os turnos.
 
 ## Guias relacionados
 

@@ -1,13 +1,13 @@
 # Vincular lorebooks a personajes y personas
 
-Vincula un lorebook (libro de trasfondo) a un personaje o a una persona y se activará por sí solo en los chats correctos. También puedes incrustar un lorebook dentro de una tarjeta de personaje y controlar los lorebooks de un solo chat. ¿Es la primera vez que usas lorebooks? Empieza por [Resumen de lorebooks](overview.md).
+Cuando vinculas un lorebook (libro de trasfondo) a un personaje o a una persona, se activa automáticamente en los chats que los usan. También puedes incrustar un lorebook dentro de una tarjeta de personaje y controlar los lorebooks de un solo chat. ¿Es la primera vez que usas lorebooks? Empieza por [Resumen de lorebooks](overview.md).
 
 ## Vincular o incrustar
 
 | Aspecto | Vincular (asignar) | Incrustar |
 | --- | --- | --- |
 | Qué ocurre | El personaje o la persona apunta a un lorebook de tu biblioteca. | El lorebook se escribe dentro de la tarjeta de personaje. |
-| Se activa | En los chats con ese personaje o esa persona. | Igual, y viaja con la tarjeta. |
+| Se activa | En los chats con ese personaje o esa persona. | Igual, y forma parte de la tarjeta. |
 | Se exporta con la tarjeta | No | Sí |
 | Disponible para | Personajes y personas | Solo personajes |
 
@@ -40,7 +40,7 @@ Un lorebook global no puede estar también vinculado. Consulta [Resumen de loreb
 
 ### Scope
 
-**Scope** decide qué chats pueden usar el lorebook vinculado. Solo se tienen en cuenta los chats con este personaje, o que usan esta persona.
+**Scope** decide qué chats pueden usar el lorebook vinculado. El lorebook solo puede activarse en chats que incluyen a este personaje o usan esta persona.
 
 | Scope | Resultado |
 | --- | --- |
@@ -59,7 +59,7 @@ Antes de empezar: asigna primero el lorebook al personaje (consulta arriba).
 
 Aparece una insignia **Embedded** (Incrustado) en la fila, y ahora las entradas se exportan con la tarjeta.
 
-Una tarjeta contiene un solo lorebook incrustado. Si ya tiene uno, **Embed into card** está desactivado, y su tooltip (texto de ayuda) indica que quites primero el lorebook incrustado actual.
+Una tarjeta solo puede tener un lorebook incrustado. Si ya tiene uno, **Embed into card** está desactivado, y su tooltip (texto de ayuda) indica que quites primero el lorebook incrustado actual.
 
 Después de editar el lorebook vinculado, haz clic en **Refresh** (Actualizar) en su fila para reescribir la copia incrustada a partir de las entradas actuales.
 

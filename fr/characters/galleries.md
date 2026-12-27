@@ -1,6 +1,6 @@
 # Galeries de personnages et de personas
 
-La section **Gallery** (galerie) de la section **Images** (images) des éditeurs de personnage et de persona conserve des images et des vidéos rattachées à un personnage ou à un persona : elles restent même si tu supprimes des chats. Sers-t'en pour les planches de référence, les variantes de tenue et les packs d'images importés. Tu peux aussi créer de nouvelles images avec l'IA et marquer une image de la galerie comme emoji ou sticker personnalisé.
+La section **Galerie** de la section **Images** des éditeurs de personnage et de persona conserve des images et des vidéos rattachées à un personnage ou à un persona : elles ne sont pas supprimées quand tu supprimes des chats. Sers-t'en pour les planches de référence, les variantes de tenue et les packs d'images importés. Tu peux aussi créer de nouvelles images avec l'IA et marquer une image de la galerie comme emoji ou sticker personnalisé.
 
 ## Trouver la galerie
 
@@ -9,9 +9,9 @@ Chaque personnage et chaque persona possède sa propre galerie. Ouvre le personn
 La galerie compte deux sous-onglets :
 
 - **Images** contient les images que tu téléverses.
-- **Videos** contient les vidéos que tu téléverses, ainsi que les vidéos de scène et les extraits d'appel vidéo liés à ce personnage.
+- **Vidéos** contient les vidéos que tu téléverses, ainsi que les vidéos de scène et les extraits d'appel vidéo liés à ce personnage.
 
-La **Galerie** propre à un chat, dans **Réglages du chat**, est une autre fonctionnalité. Elle contient les illustrations de scène et les pièces jointes générées pour ce seul chat. Garde-y les images de scène éphémères, et garde ici les images durables. Voir [La section Galerie](../media/scene-backgrounds.md#the-gallery-section).
+La **Galerie** propre à un chat, dans **Réglages du chat**, est une autre fonctionnalité. Elle contient les illustrations de scène et les pièces jointes générées pour ce seul chat. Garde-y les images de scène temporaires, et garde ici celles que tu veux conserver à long terme. Voir [La section Galerie](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Ajouter des images
 
@@ -74,7 +74,7 @@ Un emoji ou un sticker marqué dans la galerie ne fonctionne que pour ce seul pe
 
 ## Décrire les images
 
-Toute image de galerie peut avoir une courte description de ce qu'elle montre. Les chats Conversation utilisent les descriptions des emojis et stickers marqués pour choisir lesquels proposer (voir [Décrire les emojis et les stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). Une description est enregistrée avec l'image et l'accompagne dans un export **Marinara Native**.
+Toute image de galerie peut avoir une courte description de ce qu'elle montre. Les chats Conversation utilisent les descriptions des emojis et stickers marqués pour choisir lesquels proposer (voir [Décrire les emojis et les stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). Une description est enregistrée avec l'image et est incluse dans un export **Marinara Native**.
 
 - Pour en écrire une, clique sur le bouton de marquage dans le coin supérieur gauche de l'image et choisis **Add description** (ajouter une description), ou **Edit description** (modifier la description) pour la changer.
 - Pour les faire écrire par l'IA, clique sur **Select images** (sélectionner des images), choisis les images, puis clique sur **Describe with AI** (décrire avec l'IA). Le modèle **Image reading** (lecture des images) examine chacune et rédige une courte description. Si certaines en ont déjà une, choisis de décrire seulement celles qui n'en ont pas ou de toutes les décrire à nouveau.
@@ -107,7 +107,7 @@ Cela ne fonctionne pas dans :
 - **Les messages système**. Ils n'affichent pas les images Markdown : la référence s'affiche donc comme du texte.
 - **Les galeries de persona**. Tes messages n'ont pas d'intervenant : utilise donc la forme de persona `card://personas/<id>/gallery/<file>`.
 
-Un lien complet contient l'id interne du personnage, et les id sont régénérés à l'import d'un personnage : les liens complets se brisent donc pour toute personne avec qui tu partages le personnage. La forme `self` ne contient aucun id. Elle résiste à un export puis un import **Marinara Native**, car les images de la galerie voyagent dans l'export avec leur nom de fichier. Les exports **Compatible PNG Card** et **Compatible JSON** n'incluent pas la galerie : aucune référence de galerie ne peut donc fonctionner après un partage de ce type. Ils rétablissent aussi les liens web d'origine des images de salutation que tu avais enregistrées localement. Utilise **Marinara Native** quand un personnage utilise des images de galerie.
+Un lien complet contient l'id interne du personnage, et les id sont régénérés à l'import d'un personnage : les liens complets se brisent donc pour toute personne avec qui tu partages le personnage. La forme `self` ne contient aucun id. Elle fonctionne encore après un export puis un import **Marinara Native**, car l'export inclut les images de la galerie avec leur nom de fichier. Les exports **Compatible PNG Card** et **Compatible JSON** n'incluent pas la galerie : aucune référence de galerie ne peut donc fonctionner après un partage de ce type. Ces deux exports remplacent aussi les images de salutation enregistrées localement par leurs liens web d'origine. Utilise **Marinara Native** quand un personnage utilise des images de galerie.
 
 <a id="save-web-images-from-greetings"></a>
 
@@ -127,9 +127,9 @@ Rien n'est téléchargé tant que tu ne cliques pas sur le bouton. Seules les im
 
 ## Quelles vidéos sont listées
 
-Le sous-onglet **Videos** liste les vidéos de scène générées dans les chats avec ce personnage, ainsi que les extraits d'appel vidéo. Le personnage qui liste une vidéo dépend de sa provenance :
+Le sous-onglet **Vidéos** liste les vidéos de scène générées dans les chats avec ce personnage, ainsi que les extraits d'appel vidéo. Les galeries qui listent une vidéo dépendent de sa provenance :
 
-- Un message vidéo de Conversation est listé pour les personnages qu'il montre : celui qui l'a envoyé et toute personne qu'il nomme. Un prénom suffit quand personne d'autre dans le chat ne le porte, à condition qu'il soit écrit avec une majuscule. Tout le monde dans le chat est inclus quand le texte demande une photo ou un selfie de groupe. Les noms entre guillemets ne comptent pas.
+- Un message vidéo de Conversation est listé pour les personnages qu'il montre : le personnage qui l'a envoyé et toute personne qu'il nomme. Un prénom suffit s'il commence par une majuscule et si personne d'autre dans le chat ne porte le même prénom. Tout le monde dans le chat est inclus quand le texte demande une photo ou un selfie de groupe. Les noms entre guillemets ne comptent pas.
 - La galerie de ton persona ne liste un extrait que s'il nomme ton persona.
 - Les vidéos plus anciennes, et celles des chats Roleplay et Game Mode, sont listées pour chaque personnage et pour le persona de leur chat.
 

@@ -1,6 +1,6 @@
 # Agents : des aides IA pour tes chats
 
-Les agents sont de petites aides IA qui s'exécutent autour de la réponse principale de ton chat. L'un suit l'heure et la météo, un autre choisit l'expression d'un personnage, un autre encore dessine une image pour un moment important. Ce guide explique comment installer des agents, les activer dans un chat et vérifier qu'ils se sont exécutés.
+Les agents sont de petites aides IA qui s'exécutent avant, pendant ou après la réponse principale de ton chat. L'un suit l'heure et la météo, un autre choisit l'expression d'un personnage, un autre encore dessine une image pour un moment important. Ce guide explique comment installer des agents, les activer dans un chat et vérifier qu'ils se sont exécutés.
 
 ## Ce que sont les agents
 
@@ -58,14 +58,14 @@ Chaque agent s'exécute à un moment précis autour de la réponse, appelé sa *
 | **Parallel** | En même temps que la réponse. L'agent ne peut pas modifier la réponse. | Réactions du public en direct |
 | **Post-Processing** | Après la réponse. L'agent peut lire la réponse, et les agents de réécriture peuvent la modifier. | La plupart des trackers, nettoyage du style, images |
 
-Si vous relancez un agent sur une réponse antérieure, le moteur part des [variables de chat](../prompts/macros.md#chat-variables) enregistrées et annule les modifications consignées avec les réponses suivantes. Une modification manuelle dans les paramètres du chat ne correspond à aucune réponse et peut donc rester visible lors du nouvel essai.
+Si tu relances un agent sur une réponse antérieure, le moteur part des [variables de chat](../prompts/macros.md#chat-variables) enregistrées et annule les modifications consignées avec les réponses suivantes. Une modification manuelle dans les paramètres du chat ne correspond à aucune réponse et peut donc rester visible lors du nouvel essai.
 
 <a id="tell-whether-an-agent-ran"></a>
 
 ## Savoir si un agent s'est exécuté
 
 - Les trackers écrivent dans le HUD et dans les panneaux de tracker. Si l'heure, le lieu, l'humeur ou les caractéristiques ont changé, un tracker s'est exécuté.
-- **Agent activity** (activité des agents), dans **Chat Settings**, liste de courtes notes des agents. Son icône tourne pendant qu'ils travaillent et affiche un point quand l'un d'eux échoue. Voir [Agent activity](../roleplay/getting-started.md#agent-activity).
+- **Agent activity** (activité des agents), dans **Chat Settings**, liste de courtes notes des agents. L'icône **Activité des agents** tourne pendant que les agents travaillent et affiche un point quand un agent échoue. Voir [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** et **Continuity Checker** modifient le texte de la réponse. Une réponse nettoyée ou corrigée montre qu'ils se sont exécutés.
 - Pour une trace complète, active **Debug mode** (mode débogage) dans **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message). Le prompt et la réponse de chaque agent sont alors écrits dans la console du serveur, et les entrées de débogage des agents apparaissent aussi dans la console du navigateur. Les injections de prompt mises en cache s'affichent dans l'onglet **Injections** de la section **Agent activity**.
 
@@ -98,7 +98,7 @@ Quand le modèle d'un agent échoue et que son modèle **If it fails** prend le 
 
 Chaque agent ajoute ses propres instructions, et souvent son propre appel au modèle. Quand c'est possible, Marinara regroupe en un seul appel les agents qui partagent une connexion.
 
-Au-dessus de la liste des agents, un indicateur estime les tokens et les appels supplémentaires par tour. Touche l'icône d'aide à côté pour plus de détails. Il passe à l'orange, avec une icône d'avertissement, quand la charge est lourde. Le coût réel est plus élevé, car l'historique du chat et les détails des personnages partent avec chaque appel.
+Au-dessus de la liste des agents, un indicateur estime les tokens et les appels supplémentaires par tour. Touche l'icône d'aide à côté pour plus de détails. Il passe à l'orange, avec une icône d'avertissement, quand la charge est lourde. Le coût réel est plus élevé que l'estimation, car l'historique du chat et les détails des personnages partent avec chaque appel.
 
 Si l'avertissement s'affiche, retire les agents dont tu n'as pas besoin ou bascule certains d'entre eux sur une connexion moins chère ou locale. Un **Reasoning Effort** (effort de raisonnement) enregistré sur une connexion s'applique aussi aux agents qui l'utilisent. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
 
@@ -108,7 +108,7 @@ Si l'avertissement s'affiche, retire les agents dont tu n'as pas besoin ou bascu
 
 Ouvre le panneau **Agents** (l'icône Sparkles dans les onglets de droite) et clique sur **Agent Organizer**. Il fonctionne sur ordinateur comme sur mobile.
 
-Sur un ordinateur, le panneau **Agents** peut flotter dans sa propre fenêtre pour rester ouvert à côté du chat, tandis que Chats garde la barre latérale. Une fenêtre large affiche ses fiches en colonnes. Ouvre un agent ou **Browse agents** (parcourir les agents) depuis la fenêtre : le panneau rejoint la barre latérale jusqu'à ce que tu fermes ce que tu as ouvert, puis revient dans sa propre fenêtre. Voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Sur un ordinateur, le panneau **Agents** peut flotter dans sa propre fenêtre pour rester ouvert à côté du chat, tandis que la barre latérale continue d'afficher Chats. Une fenêtre large affiche ses fiches en colonnes. Ouvre un agent ou **Browse agents** (parcourir les agents) depuis la fenêtre : le panneau rejoint la barre latérale jusqu'à ce que tu fermes ce que tu as ouvert, puis revient dans sa propre fenêtre. Voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 - **Accueil** présente les agents recommandés, les **Kits de démarrage** (des ensembles d'agents pour un type de jeu) et une rangée pour chaque section, comme **Applications**, **Jeux de chat**, **Aide à l'écriture**, **Mémoire et univers** et **Trackers**.
 - **Non installé** liste les agents que tu peux encore obtenir.

@@ -22,7 +22,7 @@ Si ça n'a pas marché : quand les valeurs du chat ne correspondent à aucun pro
 
 1. À côté du menu déroulant, appuie sur **New** (nouveau), dont l'infobulle indique "New profile from this chat's settings". L'éditeur de profils s'ouvre avec les réglages de ce chat dans ses emplacements. Pour modifier un profil enregistré, sélectionne-le et clique sur **Edit** (modifier). Le profil Default ne peut pas être modifié.
 2. Saisis un **Profile name** (nom du profil).
-3. Remplis les emplacements (voir la liste ci-dessous).
+3. Remplis les emplacements (voir le tableau ci-dessous).
 4. Appuie sur **Save and choose chats…** (enregistrer et choisir les chats).
 5. Pour utiliser le profil dans les nouveaux chats, coche **Make this the default** (en faire le profil par défaut). La liste commence par **New conversation chats** (nouveaux chats Conversation) ou **New roleplay chats** (nouveaux chats Roleplay).
 6. Coche les chats existants qui doivent recevoir le profil maintenant.
@@ -108,7 +108,7 @@ Un profil avec une disposition enregistrée a priorité sur la disposition favor
 Un profil enregistre la façon dont le chat dialogue avec le modèle :
 
 - La connexion.
-- Le preset de prompt (appelé source du prompt en Conversation), avec les choix que tu as faits pour ses [variables de preset](../prompts/preset-variables.md). Appliquer le profil donne ces choix au chat. Un profil enregistré avant de les contenir laisse au chat ses propres choix.
+- Le preset de prompt (appelé source du prompt en Conversation), avec les choix que tu as faits pour ses [variables de preset](../prompts/preset-variables.md). Appliquer le profil donne ces choix au chat. Si le profil a été enregistré avant que les profils ne conservent ces choix, le chat garde ses choix actuels.
 - Les agents et les outils.
 - La traduction, Memory Recall et Advanced Parameters.
 - La disposition des fenêtres et des boutons : positions, tailles, épinglages, verrouillages, outils rangés dans Chat Settings ou détachés, fenêtres de contrôles ouvertes, et positions des boutons sur ordinateur et téléphone. Les profils sans disposition enregistrée, comme **Default**, laissent la disposition du chat telle quelle.
@@ -117,9 +117,9 @@ Un profil enregistre la façon dont le chat dialogue avec le modèle :
 
 Un profil peut aussi contenir des **choix de départ** : un persona, des lorebooks à activer et un arrière-plan.
 
-- Appliquer le profil copie ces choix dans le chat. Si le profil en laisse un vide, le chat conserve le sien.
+- Appliquer le profil copie ces choix dans le chat. Si le profil ne contient pas de choix pour l'un d'eux, le chat conserve ce qu'il a déjà.
 - Les autres réglages du profil remplacent toujours ceux du chat.
-- Ces choix ne restent pas liés. Un changement fait ensuite dans le chat reste dans ce chat.
+- Ces choix ne sont pas liés au profil. Les modifications faites ensuite dans le chat ne modifient pas le profil.
 - **Save current chat settings into this profile** remplace les lorebooks du profil par ceux qui ont été ajoutés au chat, avec **Add Lorebook** (ajouter un lorebook) ou en appliquant un profil. Un lorebook que Lorebook Keeper a créé pour le chat n'est pas enregistré. Si aucun lorebook n'a été ajouté, le profil n'en a aucun après l'enregistrement. Le profil conserve son propre persona et son propre arrière-plan. Un profil sans arrière-plan prend celui du chat quand tu enregistres dans ce profil.
 - La mise à jour des autres chats ne change jamais leur persona, leurs lorebooks ni leur arrière-plan.
 
@@ -138,16 +138,16 @@ Un profil ne remplace pas le contenu qui appartient au chat : personnages, sprit
 - La disposition des fenêtres.
 - Les choix des variables de preset, uniquement dans les chats qui utilisent le même preset de prompt que le profil.
 
-Tout le reste demeure tel que chaque chat l'a réglé :
+Chaque chat conserve ses propres éléments :
 
 - Sa connexion, son preset de prompt et son prompt personnalisé.
 - Son histoire et ses personnages.
 - Ses lorebooks et son arrière-plan.
 - Ses **Notes de l'auteur** et sa progression.
-- Les commandes Roleplay que seul son narrateur peut utiliser.
-- Le fait que Noodle puisse ou non utiliser ses messages.
+- Le choix des commandes Roleplay que seul son narrateur peut utiliser.
+- Le choix d'autoriser ou non Noodle à utiliser ses messages.
 
-Advanced Parameters et la description automatique des images (activée ou non, et la connexion qui décrit les images) ne changent que dans les chats qui utilisent la connexion du profil, car ils sont définis pour cette connexion. Les emplois du temps des personnages ne changent que s'ils ont été activés ou désactivés dans le chat depuis lequel tu enregistres. Knowledge Retrieval, Knowledge Router, Lorebook Keeper et Expression Engine restent activés ou désactivés, avec leurs modèles de prompt, comme chaque chat les a réglés. Chaque chat choisit lui-même leurs sources, leur lorebook ou leurs sprites.
+Advanced Parameters et la description automatique des images (activée ou non, et la connexion qui décrit les images) ne changent que dans les chats qui utilisent la connexion du profil, car ils sont définis pour cette connexion. Les emplois du temps des personnages ne changent que s'ils ont été activés ou désactivés dans le chat depuis lequel tu enregistres. Knowledge Retrieval, Knowledge Router, Lorebook Keeper et Expression Engine restent activés ou désactivés comme avant dans chaque chat, avec les mêmes modèles de prompt. Chaque chat conserve ses propres choix de sources, de lorebook ou de sprites pour ces agents.
 
 ## Guides associés
 

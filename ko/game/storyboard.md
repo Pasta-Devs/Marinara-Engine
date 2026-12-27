@@ -165,7 +165,7 @@ Roleplay 스토리보드는 완료된 메시지 묶음을 하나의 시각 에�
 
 간격은 성공한 자동 스토리보드 사이에 새 사용자 메시지와 어시스턴트 메시지가 몇 개나 쌓여야 하는지를 뜻합니다. 두 역할의 메시지가 모두 포함되며, 에피소드에는 새 메시지가 순서대로 들어갑니다. 기본값은 1이라서 다음에 완료되는 어시스턴트 응답이 바로 에피소드를 만들 수 있습니다. 값을 키우면 대사와 행동이 더 쌓인 뒤에 만들어집니다. 원본은 최근 메시지 20개와 12,000자로 제한되므로, 긴 채팅이라도 계획 요청이 끝없이 커지지는 않습니다.
 
-카운터는 스토리보드가 전부 또는 일부라도 저장된 뒤에만 앞으로 나아가므로, 실패한 에피소드는 원본을 소진하지 않습니다. 기존 채팅을 열어도 예전 응답을 소급해서 채우지 않습니다. 자동 생성은 어시스턴트 응답이 새로 완료될 때까지 기다립니다.
+카운터는 스토리보드가 전부 또는 일부라도 저장된 뒤에만 앞으로 나아가므로, 에피소드가 실패하면 다음 시도에 같은 메시지를 다시 사용합니다. 기존 채팅을 열어도 예전 응답의 스토리보드는 생성하지 않습니다. 자동 생성은 어시스턴트 응답이 새로 완료될 때까지 기다립니다.
 
 ### Roleplay 프롬프트 라이브러리
 
@@ -182,7 +182,7 @@ Roleplay는 선택한 프롬프트 4개로 플래너 요청 하나를 만듭니�
 
 ### Storyboard와 Illustrator 함께 쓰기
 
-Storyboard는 Illustrator와 별개이며, Illustrator를 직접 실행하는 조작은 그대로 쓸 수 있습니다. Roleplay Storyboard가 **Still images**나 **Animations**로 설정돼 있으면, Marinara는 그 응답에 한해 평소의 자동 Illustrator 이미지를 건너뜁니다. 두 에이전트가 서로 겹치는 미디어를 만들지 않도록 하기 위해서입니다. **Manual only**로 두면 Illustrator 동작은 그대로입니다.
+Storyboard는 Illustrator와 별개이며, Illustrator를 직접 실행하는 조작은 그대로 쓸 수 있습니다. Roleplay Storyboard가 **Still images**나 **Animations**로 설정돼 있으면, Marinara는 그 응답에 한해 평소의 자동 Illustrator 이미지를 건너뜁니다. 같은 응답에 이미지가 두 묶음 생성되지 않도록 하기 위해서입니다. **Manual only**로 두면 Illustrator 동작은 그대로입니다.
 
 ## Storyboard 에이전트 설정
 
@@ -203,7 +203,7 @@ Storyboard는 Illustrator와 별개이며, Illustrator를 직접 실행하는 �
 | **Use the final image template**(최종 이미지 템플릿 사용) | On | 계획한 프레임을 이미지 서비스에 보내기 전에 형식을 다듬습니다. Game 채팅에서는 **Use Storyboard Template**입니다. |
 | **Use NovelAI character prompts** | On | 지원되는 공식 NovelAI V4와 V4.5 계정에서만 쓰는 캐릭터별 자체 프롬프트 방식입니다. 다른 서비스는 공용 프롬프트 경로를 씁니다. |
 
-Game Mode용 라이브러리에는 게임이 정지 이미지를 만드는지 클립을 만드는지에 따라 고르는 계획 경로가 두 가지 있습니다. **Still planner**(정지 플래너)는 기본값이 Still Keyframes이고, **Animation planner**는 기본값이 Comic Page Animation입니다. 플래너 텍스트는 전역 에이전트 설정에서 고칠 수 있고, 각 Game 채팅은 자체 설정에서 그 선택지 중 하나를 고릅니다.
+Game Mode용 라이브러리에는 플래너 설정이 두 가지 있으며, Marinara가 게임에서 정지 이미지를 만드는지 클립을 만드는지에 따라 하나를 고릅니다. **Still planner**(정지 플래너)는 기본값이 Still Keyframes이고, **Animation planner**는 기본값이 Comic Page Animation입니다. 플래너 텍스트는 전역 에이전트 설정에서 고칠 수 있고, 각 Game 채팅은 자체 설정에서 그 선택지 중 하나를 고릅니다.
 
 계획이 끝나면 공유 포맷터인 **Default image prompt**(기본 이미지 프롬프트)와 **Default video prompt**(기본 동영상 프롬프트)가 최종 요청을 만듭니다. 기본값은 각각 Game Scene Illustration과 Cinematic Scene Video입니다. 번호가 붙은 각 단계에는 접힌 **Prompt library**가 따로 있습니다. Stage 2는 이미지 포맷터, Stage 3는 이미지를 참고하는 움직임 플래너, Stage 4는 동영상 전달 포맷터용입니다. 이미지 선택지에는 **Storyboard Illustration**과 **Storyboard First Frame**도 있습니다. 동영상 선택지에는 **Anime Game Video**, **Comic Page Video**, **Narration Passthrough**가 있습니다. Game 채팅과 Roleplay 채팅은 서로 다른 포맷터를 고를 수 있습니다.
 
@@ -241,7 +241,7 @@ Stage 3의 **Image-aware shot planning**(이미지 인식 샷 기획)은 동영�
 ### Roleplay에서 자동 에피소드가 만들어지지 않을 때
 
 - **Manual only**가 아니라 **Still images**나 **Animations**를 고르세요.
-- 어시스턴트 응답이 새로 완료될 때까지 기다리세요. 채팅을 열기만 해서는 예전 메시지를 소급해서 채우지 않습니다.
+- 어시스턴트 응답이 새로 완료될 때까지 기다리세요. 채팅을 열기만 해서는 예전 메시지의 스토리보드를 생성하지 않습니다.
 - **Messages per episode** 값을 확인하세요. 새 사용자 메시지와 어시스턴트 메시지가 충분히 쌓여야 합니다.
 - 실패한 실행은 카운터를 옮기지 않으므로, 서버 로그에서 원래 발생한 서비스 오류나 파싱 오류를 확인하세요.
 
@@ -262,7 +262,7 @@ Stage 3의 **Image-aware shot planning**(이미지 인식 샷 기획)은 동영�
 
 ### 이전 게임이 에이전트 기본값을 따르지 않을 때
 
-기존 Game 채팅에는 예전 내장 Storyboard 화면에서 지정한 설정이 남아 있을 수 있습니다. 패키지를 설치하면 Marinara는 그 값을 채팅별 재정의로 보존하므로, 예전 게임은 현재 에이전트 기본값과 다르게 동작할 수 있습니다. **Chat Settings → Agents → Storyboards**를 열고 항목마다 되돌리기 컨트롤을 써서 그 항목이 다시 에이전트 기본값을 따르게 하세요. 이 설정은 이전 버전에서 옮겨 온 데이터일 뿐입니다. 생성하려면 여전히 패키지가 설치돼 있고 그 게임에서 켜져 있어야 합니다.
+기존 Game 채팅에는 예전 내장 Storyboard 화면에서 지정한 설정이 남아 있을 수 있습니다. 패키지를 설치하면 Marinara는 그 값을 채팅별 재정의로 보존하므로, 예전 게임은 현재 에이전트 기본값과 다르게 동작할 수 있습니다. **Chat Settings → Agents → Storyboards**를 열고 항목마다 되돌리기 컨트롤을 써서 그 항목이 다시 에이전트 기본값을 따르게 하세요. 이 설정은 이전에 선택한 값을 유지하기 위한 것입니다. 생성하려면 여전히 패키지가 설치돼 있고 그 게임에서 켜져 있어야 합니다.
 
 ## 관련 가이드
 

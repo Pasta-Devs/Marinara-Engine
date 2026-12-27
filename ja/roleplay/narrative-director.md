@@ -24,13 +24,13 @@ Narrative Directorは、Roleplayチャットの話の流れを導くエージェ
 
 モードは毎回このメニューから選びます。デフォルトのモードはなく、**Chat Settings**にモードの設定もありません。
 
-送信する前に取り消すには、待機中のボタンをもう一度クリックします。「Push Story disarmed.」と表示されます。
+送信する前に取り消すには、**Push Story**ボタンをもう一度クリックします。「Push Story disarmed.」と表示されます。
 
 うまくいかなかった場合: 返信の生成中は、**Push Story**が反応しません。返信が終わるのを待ってから、クリックしてください。
 
 ## Secret Plotをオンにする
 
-**Secret Plot**は、隠された長期的な筋書きです。物語がどこへ向かうのか、AIが秘密の計画を持ち続けます。計画はプロンプトに追加されますが、自分で表示しないかぎり見えません。デフォルトはオフです。**Push Story**と違い、多くの返信にまたがって働き、決まった間隔で計画を更新します。
+**Secret Plot**は、隠された長期的な筋書きです。物語がどこへ向かうのか、AIが秘密の計画を持ち続けます。Marinaraは計画をプロンプトに追加しますが、自分で表示しないかぎり隠したままにします。**Secret Plot**はデフォルトでオフです。**Push Story**と違い、多くの返信にまたがって働き、決まった間隔で計画を更新します。
 
 1. **Chat Settings → Agents**(チャット設定 → エージェント)を開き、**Narrative Director**カードを探します。
 2. **Secret Plot**トグルをオンにします。ラベルには「Maintain a hidden long-term arc for this roleplay.」と書かれています。
@@ -54,7 +54,7 @@ Narrative Directorは、Roleplayチャットの話の流れを導くエージェ
 
 ## Secret Plotのプロンプトを変更する
 
-**Secret Plot Prompt**(Secret Plotのプロンプト)には、Narrative Directorが筋書きを書いたり更新したりするときに従う指示が入っています。組み込みのプロンプトは、それぞれの筋書きを解き明かす謎として扱います。冒険や陰謀の物語には合いますが、キャラクターが動かす物語には合わないことがあります。
+**Secret Plot Prompt**(Secret Plotのプロンプト)には、Narrative Directorが筋書きを書いたり更新したりするときに従う指示が入っています。組み込みのプロンプトは、それぞれの筋書きを解き明かす謎として扱います。冒険や陰謀の物語には合いますが、キャラクターを中心に展開する物語には合わないことがあります。
 
 1. **Agents**を開き、**Narrative Director**を編集します。
 2. **Secret Plot**セクションで、**Copy default to edit**(デフォルトをコピーして編集)をクリックします。

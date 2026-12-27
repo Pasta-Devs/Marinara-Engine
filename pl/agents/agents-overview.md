@@ -1,6 +1,6 @@
 # Agenci: pomocnicy AI w czatach
 
-Agenci to niewielcy pomocnicy AI, którzy działają wokół głównej odpowiedzi w czacie. Jeden śledzi godzinę i pogodę, inny dobiera wyraz twarzy postaci, a jeszcze inny rysuje obraz do ważnej chwili. Z tego przewodnika dowiesz się, jak instalować agentów, jak włączyć ich w czacie i jak sprawdzić, czy zadziałali.
+Agenci to niewielcy pomocnicy AI, którzy działają przed wygenerowaniem głównej odpowiedzi w czacie, w trakcie jej generowania lub po nim. Jeden śledzi godzinę i pogodę, inny dobiera wyraz twarzy postaci, a jeszcze inny rysuje obraz do ważnej chwili. Z tego przewodnika dowiesz się, jak instalować agentów, jak włączyć ich w czacie i jak sprawdzić, czy zadziałali.
 
 ## Czym są agenci
 
@@ -98,7 +98,7 @@ Gdy model agenta zawiedzie i pracę przejmie jego model **If it fails**, powiado
 
 Każdy agent dokłada własne instrukcje, a często też własne wywołanie modelu. Marinara łączy agentów korzystających z tego samego połączenia w jedno wywołanie, o ile to możliwe.
 
-Odczyt nad listą agentów szacuje dodatkowe tokeny i wywołania na turę. Stuknij ikonę pomocy obok niego, aby zobaczyć szczegóły. Gdy obciążenie jest duże, odczyt robi się bursztynowy i dostaje ikonę ostrzeżenia. Rzeczywisty koszt jest wyższy, bo z każdym wywołaniem idzie historia czatu i szczegóły postaci.
+Odczyt nad listą agentów szacuje dodatkowe tokeny i wywołania na turę. Stuknij ikonę pomocy obok niego, aby zobaczyć szczegóły. Gdy obciążenie jest duże, odczyt robi się bursztynowy i dostaje ikonę ostrzeżenia. Rzeczywisty koszt jest wyższy od szacowanego, bo każde wywołanie wysyła też historię czatu i szczegóły postaci.
 
 Jeśli widzisz ostrzeżenie, usuń niepotrzebnych agentów albo przenieś część na tańsze lub lokalne połączenie. Zapisane w połączeniu ustawienie **Reasoning Effort** (poziom rozumowania) dotyczy też korzystających z niego agentów. Zobacz [Parametry agentów](../prompts/generation-parameters.md#parameters-for-agents).
 
@@ -108,7 +108,7 @@ Jeśli widzisz ostrzeżenie, usuń niepotrzebnych agentów albo przenieś częś
 
 Otwórz panel **Agents** (ikona Sparkles w zakładkach po prawej stronie) i kliknij **Agent Organizer**. Działa on na komputerze i na telefonie.
 
-Na komputerze panel **Agents** może unosić się we własnym oknie, żeby pozostać otwarty obok czatu, a Chats zachował pasek boczny. Szerokie okno pokazuje karty w kolumnach. Otwórz agenta albo **Browse agents** (przeglądanie agentów) z okna, a panel przeniesie się na pasek boczny, dopóki nie zamkniesz otwartego elementu, po czym wróci do swojego okna. Zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Na komputerze panel **Agents** może unosić się we własnym oknie, żeby pozostać otwarty obok czatu, a pasek boczny nadal pokazywał czaty. Szerokie okno pokazuje karty w kolumnach. Otwórz agenta albo **Browse agents** (przeglądanie agentów) z okna, a panel przeniesie się na pasek boczny, dopóki nie zamkniesz otwartego elementu, po czym wróci do swojego okna. Zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 - **Home** (strona główna) pokazuje wyróżnionych agentów, **Zestawy startowe** (zestawy agentów do jednego rodzaju rozgrywki) i półkę dla każdej sekcji, na przykład **Apps** (aplikacje), **Chat games** (gry czatu), **Writing help** (pomoc w pisaniu), **Pamięć i wiedza o świecie** oraz **Trackers** (trackery).
 - **Niezainstalowane** wymienia agentów, których możesz jeszcze pobrać.

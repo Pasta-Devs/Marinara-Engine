@@ -10,7 +10,7 @@ Liczba w nawiasach po kluczu, taka jak (1.135), wskazuje wersję podrzędną Cap
 
 Łatwo pomylić dwa pojęcia:
 
-- **Turn-Based** i **Tactical** to _style walki_: bitwa w menu z przednim i tylnym szeregiem albo bitwa na planszy. Każda gra, z zestawem zasad lub bez niego, korzysta z jednego z nich. W pliku zestawu zasad identyfikator stylu Turn-Based to `classic`. Trzeci styl, **Narrated** (walka opowiadana), nie ma ekranu bitwy: mistrz gry opowiada walkę i nie rozstrzygają jej żadne zasady.
+- **Turn-Based** i **Tactical** to _style walki_: bitwa w menu z przednim i tylnym szeregiem albo bitwa na planszy. Każda gra, z zestawem zasad lub bez niego, korzysta z jednego z nich. W pliku zestawu zasad identyfikator stylu Turn-Based to `classic`. Trzeci styl, **Narrated** (walka opowiadana), nie ma ekranu bitwy: mistrz gry opisuje przebieg walki i nie rozstrzygają jej żadne zasady.
 - **Własne zasady aplikacji Marinara** są używane przez grę, która nie ma zestawu zasad. Zestaw zasad je zastępuje.
 
 ## Budowa zestawu zasad
@@ -51,7 +51,7 @@ Następnie dodaj to, czego potrzebuje twój system. Wszystko opisują [Testy zes
 - **Pule**, takie jak punkty życia, siła woli, cząstki esencji czy komórki zaklęć, wydawane i odnawiane przez komendy arkusza i odpoczynki.
 - **Tory**, takie jak stres, Ruin czy XP, z wyzwalaczami uruchamianymi po ich zapełnieniu.
 - **Tory ran**, dla zdrowia przedstawianego jako nazwane poziomy lub numerowane pola zamiast liczby, z karami do rzutów.
-- **Stany bieżące**, takie jak forma, postawa lub anima, które mogą zmieniać rzuty, dopóki trwają.
+- **Stany bieżące**, takie jak forma, postawa lub anima, które mogą zmieniać rzuty, dopóki są aktywne.
 - **Arkusz drużyny i zegary**: załoga, statek lub wspólne punkty fabuły oraz zegary postępu (domyślnie 4, 6 lub 8 segmentów, dowolny rozmiar od 2 do 12).
 
 Mistrz gry zmienia arkusz przez komendy arkusza, których Engine uczy go automatycznie z użyciem twoich identyfikatorów, więc nie wyjaśniaj ich w `gm.sheetGuidance`. Trwały rozwój (XP, nowe kropki, awanse poziomów) korzysta z komend arkusza dotyczących katalogów; zobacz [Katalogi zestawu zasad](ruleset-catalogs.md).
@@ -69,38 +69,38 @@ Zestaw zasad uczestniczy w walkach na jednym z trzech poziomów. Możesz zaczą�
 | Poziom | Co piszesz | Co dzieje się podczas walki | Do czego pasuje |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Brak | Bez bloku `battle` ani `combat` | Własna walka Turn-Based lub Tactical aplikacji Marinara samodzielnie tworzy walczących. Arkusz pozostaje nietknięty | Systemy narracyjne, w których walki są fikcją (Fate, Blades, Trophy) |
-| Udostępnienie arkusza | Blok `battle`: pula zdrowia, opcjonalna pula energii, komórki zaklęć, do 8 list umiejętności | Obliczenia i kości aplikacji Marinara, ale początkowe zdrowie stanowi taką samą część paska jak w arkuszu, a wynik jest zapisywany z powrotem | Proste systemy, w których konsekwencje mają pozostać |
+| Udostępnienie arkusza | Blok `battle`: pula zdrowia, opcjonalna pula energii, komórki zaklęć, do 8 list umiejętności | Obliczenia i kości aplikacji Marinara, ale każdy pasek zdrowia jest początkowo wypełniony w takim samym stopniu jak zdrowie w arkuszu, a wynik jest zapisywany z powrotem | Proste systemy, w których konsekwencje mają pozostać |
 | Własne zasady | Blok `combat` | Twoje kości rozstrzygają każdy atak, rzut obronny i test przeciwstawny. Przeciwnicy pochodzą z twojego bestiariusza lub skali zagrożenia, a każdy koszt jest od razu zapisywany w arkuszu | Rozbudowane systemy taktyczne (5e, Pathfinder, Storyteller, Genesys) |
 
-**Blok `combat`** parametryzuje jeden z trzech rodzajów znanych Engine: `attack-vs-defense` (kości przeciw wartości obrony), `dice-pool` (twoje pule, zliczanie sukcesów) lub `symbol-pool` (kości narracyjne z wydawaniem zasobów, 1.382). Podstawy to `health` (zmniejszana pula, zaznaczany tor ran lub zwykły zapełniający się tor, 1.383), `defense`, `initiative`, `attackRoll` (tylko dla `attack-vs-defense`; `dice-pool` go odrzuca), ekonomia akcji `economy` oraz listy, które stają się `attacks` i `abilities`. Mały blok może mieć około 25 linii; skrócony blok Ember Roads w przewodniku [Walka według zestawu zasad](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) to dobry szablon.
+**Blok `combat`** konfiguruje jeden z trzech rodzajów wbudowanych w Engine: `attack-vs-defense` (kości przeciw wartości obrony), `dice-pool` (twoje pule, zliczanie sukcesów) lub `symbol-pool` (kości narracyjne z wydawaniem zasobów, 1.382). Podstawy to `health` (zmniejszana pula, zaznaczany tor ran lub zwykły zapełniający się tor, 1.383), `defense`, `initiative`, `attackRoll` (tylko dla `attack-vs-defense`; `dice-pool` go odrzuca), ekonomia akcji `economy` oraz listy, które stają się `attacks` i `abilities`. Mały blok może mieć około 25 linii; skrócony blok Ember Roads w przewodniku [Walka według zestawu zasad](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) to dobry szablon.
 
 Poza podstawami dodaj to, czego potrzebuje twój system:
 
 - **Stany**, z efektami z zamkniętej listy (obrona, rzuty ataku, rzuty obronne, testy przeciwstawne, szybkość, maksymalne zdrowie, obrażenia zadawane i otrzymywane).
-- **Rzuty obronne**, koncentracja, zasady umierania i reakcje oczekujące w **oknach** (wpis może czekać na `used`, `aimed`, `hit`, `harmed`, `falls` lub `turn-start`).
+- **Rzuty obronne**, koncentracja, zasady umierania i reakcje uruchamiane w **oknach** (wpis może czekać na `used`, `aimed`, `hit`, `harmed`, `falls` lub `turn-start`).
 - **Testy przeciwstawne** do chwytania, odpychania i uwalniania się.
 - **Stworzenia**: katalog bestiariusza odczytywany przez walkę, z blokami statystyk, akcjami, zmysłami i rzucaniem zaklęć. **Skala zagrożenia** pozwala mistrzowi gry wymyślić przeciwnika na jedną walkę, a `combat.threat.budget` (1.803) tworzy starcia według budżetu doświadczenia dla danego poziomu trudności.
 - **Mechanika wpisów** we wpisach katalogu: kształty obszarów, trwałe strefy, ściany, przywołania, leczenie dolegliwości i zmysły. Zobacz [Mechanika wpisów zestawu zasad](ruleset-mechanics.md).
 
-**Turn-Based lub Tactical.** Twoje walki otrzymują planszę tylko wtedy, gdy `combat` deklaruje `distance` (`label`, `perCell`), a arkusz lub stworzenia określają ruch. Bez nich gra Tactical nadal korzysta z twoich zasad, ale walka toczy się w wyobraźni. Jeśli twoje zasady zależą od pozycji (obszary, zasięg, flankowanie), ustaw `"styles": ["tactical"]` (1.379), aby każda gra z twoim zestawem zasad miała planszę.
+**Turn-Based lub Tactical.** Twoje walki otrzymują planszę tylko wtedy, gdy `combat` deklaruje `distance` (`label`, `perCell`), a arkusz lub stworzenia określają ruch. Bez nich gra Tactical nadal korzysta z twoich zasad, ale bez planszy (walka toczy się w wyobraźni). Jeśli twoje zasady zależą od pozycji (obszary, zasięg, flankowanie), ustaw `"styles": ["tactical"]` (1.379), aby każda gra z twoim zestawem zasad miała planszę.
 
 **Grafika stworzeń** jest oddzielona od zasad: [pakiet stworzeń](writing-creature-packs.md) (`.creatures.json`, najłatwiej utworzyć go w edytorze Pixelforge) przedstawia twój bestiariusz na planszy Tactical przez dopasowanie identyfikatorów stworzeń. Wszystko bez grafiki zachowuje znacznik.
 
-**Znane ograniczenia** wymienia sekcja [Jeszcze nie](ruleset-combat.md#not-yet). Podczas konwersji najczęściej napotykaliśmy przeciwstawne rzuty obrony (Dodge i Fight Back, Parry i Block), miejsca trafień, inicjatywę stron i reakcje na reakcje. Mistrz gry opisuje je w narracji wokół walki prowadzonej przez Engine.
+**Znane ograniczenia** wymienia sekcja [Jeszcze nie](ruleset-combat.md#not-yet). Ograniczenia najczęściej napotykane podczas konwersji dotyczyły przeciwstawnych rzutów obrony (Dodge i Fight Back, Parry i Block), miejsc trafień, inicjatywy stron i reakcji na reakcje. Mistrz gry opisuje je w narracji towarzyszącej walce prowadzonej przez Engine.
 
 ## AI walki: umysły, temperamenty i kto prowadzi przeciwników
 
-Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje nikt inny, bez wywołania modelu w każdej turze. Jest niezależny od zestawu zasad: testowaliśmy go na konwersjach Storyteller, Exalted, systemów klasycznych, Call of Cthulhu, GURPS i Genesys, a także 5e. Działa bez żadnego z poniższych kluczy; sprawiają one, że twoje stworzenia walczą zgodnie ze swoją naturą. Wszystkie opisuje [Mechanika wpisów zestawu zasad](ruleset-mechanics.md), a projekt przedstawia strona [AI walki w trybie Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje nikt inny, bez wywołania modelu w każdej turze. Jest niezależny od zestawu zasad: testowaliśmy go na konwersjach Storyteller, Exalted, systemów klasycznych, Call of Cthulhu, GURPS i Genesys, a także 5e. Działa bez żadnego z poniższych kluczy; sprawiają one, że każde stworzenie walczy na swój sposób. Wszystkie opisuje [Mechanika wpisów zestawu zasad](ruleset-mechanics.md), a projekt przedstawia strona [AI walki w trybie Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Klucz | Czym steruje | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `mind` stworzenia lub poziomy `combat.minds` wyznaczane przez atrybut | Ile namysłu wkłada w walkę: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. Bestie domyślnie kierują się instynktem, a konstrukty i śluzy są bezmyślne | 1.761 |
+| `mind` stworzenia lub poziomy `combat.minds` wyznaczane przez atrybut | Jak rozważnie walczy: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. Bestie domyślnie kierują się instynktem, a konstrukty i śluzy są bezmyślne | 1.761 |
 | `behavior.temperament` | Jak walczy: reckless, cautious, opportunistic, protective, supportive, disciplined, cowardly, patient, methodical, coordinated | 1.763 |
 | Temperamenty przypisywane tylko przez fabułę | `fanatical` (nigdy się nie załamuje), `arrogant` (powstrzymuje się, wzbija się w powietrze, gdy jest legendarny i przegrywa), `territorial`, `cruel`, `honourable` (oferuje drużynie **Surrender** (poddanie się)), `hungry` (odciąga ofiarę). Nigdy nie są przydzielane losowo | Od 1.778 do 1.784 |
 | `behavior.role` | bruiser, bulwark, skirmisher, marksman, spellcaster, supporter, controller, `solo` (1.776). Gdy nie podano, jest przydzielana na podstawie zdolności | 1.763 |
 | `behavior.targets`, `opens`, `pack`, `ambush` | Priorytety celów, ruch otwierający, taktyka stada, oczekiwanie w ukryciu | 1.763 |
 | `behavior.shifts` | Temperament, który zmienia się po spadku zdrowia poniżej połowy, upadku sojusznika, upadku przywódcy lub osaczeniu | 1.779 |
-| `combat.morale` | Kiedy i jak wrogowie sprawdzają odwagę (2d6 poniżej wyniku lub rzut obronny) i kto się poddaje | 1.762, 1.775 |
+| `combat.morale` | Kiedy i jak wrogowie wykonują testy morale (2d6 poniżej wyniku lub rzut obronny) i kto się poddaje | 1.762, 1.775 |
 | `gm.opposition: "game-master"` | Mistrz gry prowadzi każdego przeciwnika, wybierając spośród dozwolonych opcji Engine, a Engine działa zastępczo | 1.774 |
 
 `behavior` może znajdować się w całym bloku `combat`, w typie stworzenia lub w pojedynczym bloku statystyk, przy czym każde zastępuje poprzednie. Przykłady z SRD: wilk `{"targets": ["wounded"], "pack": true}`, goblin `{"temperament": "cowardly", "targets": ["weakest"]}`, ghul `{"ambush": true}`.
@@ -109,9 +109,9 @@ Engine prowadzi każdego przeciwnika i towarzysza AI, którego nie kontroluje ni
 
 **Systemy narracyjne.** Domyślnie Engine prowadzi zwykłych wrogów, a mistrz gry prowadzi bossów. W systemie, w którym przeciwników opisuje fikcja, a nie obrażenia (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` pozwala modelowi prowadzić każdego przeciwnika zgodnie z jego charakterem. Działa to tylko wtedy, gdy gracz włączy podczas konfiguracji **GM directs bosses** (mistrz gry prowadzi bossów), ponieważ jest to jego zgoda na wywołania modelu podczas walk.
 
-**Bez bloku walki** twoje gry nadal otrzymują morale w walkach Turn-Based i Tactical: każdy wróg niebędący bossem ani bezmyślnym stworzeniem otrzymuje wynik od 2 do 12 na podstawie umysłu i temperamentu, a myślący wrogowie mogą się poddać. Osoba tworząca starcie może oznaczyć `leader` danej strony.
+**Bez bloku walki** twoje gry nadal otrzymują morale w walkach Turn-Based i Tactical: każdy wróg niebędący bossem ani bezmyślnym stworzeniem otrzymuje wynik od 2 do 12 na podstawie umysłu i temperamentu, a inteligentni wrogowie mogą się poddać. Osoba tworząca starcie może oznaczyć `leader` danej strony.
 
-**Temperament drużyny.** Każdy członek drużyny otrzymuje temperament na podstawie pola **Description** (opis) na początku gry i zmienia się on tylko z powodów fabularnych podczas przeglądu na koniec sesji. Towarzysze AI walczą zgodnie z nim. Zestaw zasad go nie ustala, ale twój tekst mistrza gry może się na nim opierać.
+**Temperament drużyny.** Każdy członek drużyny otrzymuje temperament na podstawie pola **Description** (opis) na początku gry i zmienia się on tylko z powodów fabularnych podczas przeglądu na koniec sesji. Towarzysze AI walczą zgodnie z nim. Zestaw zasad go nie ustala, ale twój tekst mistrza gry może się do niego odwoływać.
 
 <a id="layers-overlays-and-migrations"></a>
 ## Warstwy, nakładki i migracje
@@ -184,7 +184,7 @@ Przekonwertowaliśmy do tego formatu 16 systemów ze zbioru społeczności, od g
 **Praktyczne rady z tych konwersji:**
 
 1. **Zacznij od kości, potem arkusza, potem tekstu mistrza gry.** Doprowadź do poprawnego rzutu jednego testu, zanim dodasz katalogi lub walkę.
-2. **Używaj przedziałów wyników wszędzie, gdzie ma je twój system.** `text` każdego przedziału mówi modelowi, co dzieje się przy stole, a na tym opierają się systemy narracyjne.
+2. **Używaj przedziałów wyników wszędzie, gdzie ma je twój system.** `text` każdego przedziału mówi modelowi, co dzieje się przy stole, co ma największe znaczenie w systemach narracyjnych.
 3. **Wybierz brak bloku walki zamiast bloku tylko częściowo poprawnego.** System narracyjny działa lepiej z własnymi walkami aplikacji Marinara (lub przeciwnikami prowadzonymi przez mistrza gry) niż z blokiem walki, który modeluje jego zasady tylko w połowie.
 4. **Jeśli piszesz walkę, zapewnij jej podstawy planszy**: `distance`, ruch, zasięgi broni dystansowej i przynajmniej jeden atak obszarowy. Każdej konwersji, którą testowaliśmy z AI, brakowało części tych elementów, a jej walki grzęzły lub nigdy nie wykorzystywały pozycji.
 5. **Sprawdź ruch względem swojej skali.** Przy 2 metrach na pole stworzenie o szybkości 2 nie mogło wspinać się na wzgórza i walki grzęzły.

@@ -2,7 +2,7 @@
 
 Uma ramificação é uma cópia de um chat até uma mensagem. Use-a para testar um caminho diferente enquanto o original fica a salvo.
 
-Todas as ramificações de um chat ficam agrupadas. Na lista de chats, o chat mantém uma única linha e mostra um contador de ramificações. Quando pelo menos uma ramificação do grupo registra de qual chat veio, clique no contador para abrir a árvore; uma ramificação sem esse registro fica diretamente abaixo do chat. Se nenhuma ramificação do grupo tem o registro (ramificações antigas ou importadas), o grupo continua em uma só linha; abra as ramificações dele em **Chat Branches** (ramificações do chat). Uma ramificação criada a partir de outra ramificação fica aninhada abaixo dela, então você vê uma árvore. Cada ramificação tem um nome de exibição e a hora em que esteve ativa pela última vez, então você pode rotulá-las como "final feliz" e "final sombrio". O nome de exibição é independente do nome do chat. Um grupo de Game mantém uma só linha, porque as sessões de Game são sessões numeradas, não ramificações.
+Todas as ramificações de um chat ficam agrupadas. Na lista de chats, o chat mantém uma única linha e mostra um contador de ramificações. Quando pelo menos uma ramificação do grupo registra de qual chat veio, clique no contador para abrir a árvore; uma ramificação sem esse registro fica diretamente abaixo do chat. Se nenhuma ramificação do grupo tem o registro (ramificações antigas ou importadas), o grupo continua em uma só linha; abra as ramificações dele em **Chat Branches** (ramificações do chat). Uma ramificação criada a partir de outra ramificação aparece aninhada abaixo dela na árvore. Cada ramificação tem um nome de exibição e a hora em que esteve ativa pela última vez, então você pode rotulá-las como "final feliz" e "final sombrio". O nome de exibição é independente do nome do chat. Um grupo de Game mantém uma só linha, porque suas entradas são sessões numeradas de Game, não ramificações.
 
 ## Ramificar a partir daqui
 
@@ -17,10 +17,10 @@ A ramificação:
 - Usa as mesmas **Card Field Alternatives** (alternativas dos campos do card) do chat de origem. Mudar uma delas na ramificação não altera o chat de origem. Veja [Use um campo alternativo em chats selecionados](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copia todas as mensagens, com todos os swipes e a informação de qual swipe estava ativo. Veja [Ações de mensagem](messages.md).
 - Copia o estado de tracker e de jogo ligado às mensagens copiadas.
-- Mantém o trabalho do Advanced Memory em um chat de Roleplay. As memórias de cenas anteriores já concluídas continuam prontas para serem lembradas. A cena a partir da qual você ramifica volta a ser a cena em andamento, e as memórias antigas dela são descartadas. Veja [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
+- Mantém os dados do Advanced Memory em um chat de Roleplay. As memórias de cenas anteriores já concluídas ainda podem ser recuperadas. A cena a partir da qual você ramifica volta a ser a cena em andamento, e as memórias antigas dela são descartadas. Veja [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Fica na mesma pasta de chats que o chat de origem.
 
-Os resumos diários e semanais não são levados junto. Os resumos contínuos que ficam totalmente dentro das mensagens copiadas são levados junto. Os resumos que cruzam o ponto da ramificação, e os resumos antigos sem dados de mensagem, ficam de fora, e a ramificação começa esses resumos do zero.
+Os resumos diários e semanais não são copiados. Os resumos contínuos que abrangem apenas mensagens copiadas são copiados. Os resumos que cruzam o ponto da ramificação, e os resumos antigos sem dados de mensagem, ficam de fora, e a ramificação cria novos resumos.
 
 Se não funcionou: **Branch from here** não aparece em um chat de cena. Os chats de cena têm **Clone from here** (clonar a partir daqui) no lugar. Veja [Cenas: criando uma ramificação do roleplay](../roleplay/scenes.md).
 
@@ -49,7 +49,7 @@ O gráfico mostra onde cada ramificação se separou, algo que a lista não most
 O gráfico abre em uma janela própria, que você pode mover e redimensionar. No celular, ele abre como um painel. Cada chat do grupo ganha uma linha, na mesma ordem da lista de chats. As mensagens seguem da esquerda para a direita, um ponto por mensagem.
 
 - Pontos cinza são as suas mensagens, pontos na cor de destaque são respostas dos personagens e círculos vazados são mensagens do narrador ou do sistema.
-- Uma ramificação desenha apenas as próprias mensagens. Uma linha a liga à mensagem a partir da qual ela foi criada.
+- A linha de uma ramificação mostra apenas as próprias mensagens. Uma linha a liga à mensagem a partir da qual ela foi criada.
 - Uma ramificação sem ponto de separação registrado é desenhada a partir do chat do topo, com uma linha tracejada, e a legenda mostra **Fork not recorded** (ponto de ramificação não registrado). Isso vale para ramificações antigas e para ramificações cujo chat de origem foi excluído.
 - Trechos longos sem nenhuma separação são recolhidos em um marcador **··· N ···**, em que N é o número de mensagens ocultas. Clique nele para mostrá-las. **Expand all** (expandir tudo) abre todos os trechos, e **Collapse long runs** (recolher trechos longos) os recolhe de novo.
 - Os pontos de separação e a mensagem mais recente de cada ramificação têm um círculo. Toque nele, aponte o mouse para ele ou coloque o foco nele com o teclado para ver o número da mensagem, quem a escreveu e o começo do texto.

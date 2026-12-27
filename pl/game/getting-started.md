@@ -66,11 +66,11 @@ Krok **World** zawiera też opcje walki. Zobacz [Walka](combat.md).
 
 | Opcja | Domyślnie | Co robi |
 | --- | --- | --- |
-| **GM directs bosses** (Mistrz gry kieruje bossami) | Włączone | GM decyduje o turach bossów za pomocą twojego połączenia GM, co może chwilę potrwać. Zwykli wrogowie decydują samodzielnie, chyba że zestaw zasad gry powierza przeciwników mistrzowi gry (zobacz [Tekst mistrza gry](../extending/ruleset-sheets.md#game-master-text)). |
-| **Game Master also plays named and brilliant opponents** (Mistrz gry kieruje też imiennymi i genialnymi przeciwnikami) | Włączone | Widoczne, gdy **GM directs bosses** jest włączone. GM kieruje także postaciami mającymi imiona i bardzo sprytnymi wrogami. |
+| **GM directs bosses** (Mistrz gry kieruje bossami) | Włączone | GM decyduje o turach bossów za pomocą twojego połączenia GM, co może chwilę potrwać. Zwykłymi wrogami steruje gra, chyba że zestaw zasad gry powierza przeciwników mistrzowi gry (zobacz [Tekst mistrza gry](../extending/ruleset-sheets.md#game-master-text)). |
+| **Mistrz gry kieruje też imiennymi i genialnymi przeciwnikami** | Włączone | Widoczne, gdy **GM directs bosses** jest włączone. GM kieruje także postaciami mającymi imiona i bardzo sprytnymi wrogami. |
 | **Companions fight on their own** (Towarzysze walczą samodzielnie) | Włączone | Wyłącz, żeby samodzielnie kierować całą drużyną. |
 | **Let cruel opponents strike the fallen** (Pozwól okrutnym przeciwnikom atakować powalonych) | Wyłączone | Przeciwnicy oznaczeni jako okrutni, tacy jak ghule lub diabły, mogą atakować postać, która już leży i umiera. |
-| **Permadeath** | Wyłączone | Tylko nowe gry. Członek drużyny, który padnie w walce i nie zostanie uratowany przed jej końcem, przepada na zawsze. Zobacz [Arkusz postaci](mrpg-classes.md#the-character-sheet). |
+| **Permadeath** | Wyłączone | Tylko nowe gry. Członek drużyny, który padnie w walce i nie zostanie uratowany przed jej końcem, umiera na stałe. Zobacz [Arkusz postaci](mrpg-classes.md#the-character-sheet). |
 
 Gdy agent [World Maps](../agents/hierarchical-maps.md) jest pobrany, a **Enable Agents** jest włączone, krok **Features** może też przygotować szkic mapy **Hierarchical world map** (hierarchiczna mapa świata), użyć zapisanego szablonu mapy albo podłączyć udostępniony świat.
 
@@ -148,12 +148,12 @@ Aktywny tryb ma w menu oznaczenie **On** (włączony). Kliknij tę samą pozycj�
 
 ### Przerywanie mistrzowi gry
 
-Gdy GM pisze, możesz mu przerwać przyciskiem **Interrupt** (Przerwij). Wpisany tekst nie zostaje zatwierdzony, dopóki go nie wyślesz.
+Gdy GM pisze, możesz mu przerwać przyciskiem **Interrupt** (Przerwij). Wpisany tekst nie jest wysyłany, dopóki go nie wyślesz.
 
 1. Kliknij **Interrupt**. Otworzy się okno **Attempt to Interrupt?** (Spróbować przerwać?).
 2. Wybierz jedną z opcji:
    - **No** (Nie) anuluje działanie i pozwala postaci GM pisać dalej.
-   - **Force interrupt** (Wymuś przerwanie) przerywa narrację bez dodatkowych skutków. GM nie dowiaduje się o przerwaniu. Pole wiadomości otrzymuje zielone obramowanie.
+   - **Force interrupt** (Wymuś przerwanie) natychmiast zatrzymuje narrację. GM nie dowiaduje się o przerwaniu. Pole wiadomości otrzymuje zielone obramowanie.
    - **Yes** (Tak) podejmuje próbę przerwania w ramach fabuły, której GM może się oprzeć. Pole wiadomości zmienia kolor na czerwony, a aplikacja pokazuje podpowiedź "using dice recommended" i pulsujący przycisk kości. Rzut kośćmi może pomóc.
 3. Wpisz wiadomość i wyślij ją.
 

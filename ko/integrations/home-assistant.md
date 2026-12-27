@@ -147,12 +147,11 @@ automation:
 - `user_message`: 답변 차례에 함께 넣을 메시지입니다. 선택 사항입니다.
 
 <a id="troubleshooting"></a>
-
 ## 문제 해결
 
 ### 설정 양식에서 연결할 수 없다고 나옵니다
 
-Marinara가 실행 중인지, **Host**와 **Port**가 Marinara가 수신 중인 주소와 일치하는지 확인하세요(기본값 `localhost`와 `7860`). Home Assistant가 다른 기기에 있으면 그 기기가 `IP_ALLOWLIST`에 없는 한 Marinara가 차단합니다. 연동 기능은 비밀번호를 보낼 수 없으므로 로그인으로 보호된 Marinara도 연동 기능을 거부합니다. [원격 접근](../REMOTE_ACCESS.md)을 참고하세요. 이 규칙은 설정을 마친 뒤에도 적용됩니다. 나중에 Marinara가 그 기기를 차단하면 센서와 채팅 목록이 조용히 갱신을 멈춥니다.
+Marinara가 실행 중인지, **Host**와 **Port**가 Marinara가 수신 중인 주소와 일치하는지 확인하세요(기본값 `localhost`와 `7860`). Home Assistant가 다른 기기에 있으면 그 기기가 `IP_ALLOWLIST`에 없는 한 Marinara가 차단합니다. 연동 기능은 비밀번호를 보낼 수 없으므로 로그인으로 보호된 Marinara도 연동 기능을 거부합니다. [원격 접근](../REMOTE_ACCESS.md)을 참고하세요. 이 규칙은 설정을 마친 뒤에도 적용됩니다. 나중에 Marinara가 그 기기를 차단하면 오류 표시 없이 센서와 채팅 목록의 갱신이 멈춥니다.
 
 ### AI가 기기 도구를 쓰려고 하는데 아무 일도 일어나지 않습니다
 

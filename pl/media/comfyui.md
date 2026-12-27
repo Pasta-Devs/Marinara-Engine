@@ -2,7 +2,7 @@
 
 Marinara Engine wysyła żądania obrazów i wideo do lokalnego serwera ComfyUI, a żądania obrazów także do punktu końcowego RunPod Serverless, na którym działa ComfyUI. Lokalny model obrazów może korzystać z prostego workflow wbudowanego w aplikację Marinara Engine. Wideo i zaawansowana konfiguracja obrazów wymagają własnego workflow w formacie API, czyli workflow wyeksportowanego z ComfyUI jako plik JSON.
 
-Kod JSON wklejony do aplikacji Marinara Engine to migawka. Marinara nie śledzi na bieżąco workflow otwartego w ComfyUI. Po zmianie workflow w ComfyUI przetestuj go, wyeksportuj jeszcze raz i podmień kod JSON zapisany w aplikacji Marinara Engine.
+Kod JSON wklejony do aplikacji Marinara Engine to migawka. Zapisany kod JSON nie jest synchronizowany z workflow otwartym w ComfyUI. Po zmianie workflow w ComfyUI przetestuj go, wyeksportuj jeszcze raz i podmień kod JSON zapisany w aplikacji Marinara Engine.
 
 ## Zanim zaczniesz
 
@@ -171,7 +171,7 @@ Workflow dla RunPod obsługują surowe symbole base64. Symbole z nazwą wgranego
 
 Dla każdej postaci, która potrzebuje konkretnego checkpointu, zestawu modeli LoRA, konfiguracji ControlNet albo własnego układu obrazów referencyjnych, da się przygotować osobny wyeksportowany workflow i osobne połączenie do generowania obrazów. Wybierz pasujący model obrazów wszędzie tam, gdzie dana postać lub funkcja obrazów pozwala je wskazać.
 
-Efekty bywają dzięki temu spójniejsze niż przy jednym uniwersalnym workflow, ale każdy model i tak przechowuje własną kopię kodu JSON. Po zmianie workflow danej postaci w ComfyUI powtórz dla tego połączenia kroki: eksport, edycję, skopiowanie i wklejenie.
+Efekty bywają dzięki temu spójniejsze niż przy jednym uniwersalnym workflow, ale każdy model obrazów przechowuje własną kopię kodu JSON. Po zmianie workflow danej postaci w ComfyUI powtórz dla tego połączenia kroki: eksport, edycję, skopiowanie i wklejenie.
 
 <a id="troubleshooting"></a>
 

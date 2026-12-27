@@ -52,7 +52,7 @@ Dos interruptores cambian el comportamiento del acento. Solo uno puede estar act
 
 Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 
-**Tint menus with the accent color** (teñir los menús con el color de acento; desactivado de forma predeterminada) coloca una capa translúcida de tu acento sobre todos los menús, listas y ventanas emergentes, también en el teléfono. La capa es más intensa arriba a la izquierda y se desvanece hacia abajo a la derecha. Cambia de color junto con **Pulse accent colors** y **RGB Mode**. Si ninguno está activado y tu acento es un degradado, la capa usa el color principal del degradado. Los acentos muy claros se atenúan en Dark, y los muy oscuros en Light, para que el texto siga siendo legible. Las ventanas flotantes conservan su propio color.
+**Tint menus with the accent color** (teñir los menús con el color de acento; desactivado de forma predeterminada) añade un tinte translúcido de tu color de acento sobre todos los menús, listas y ventanas emergentes, también en el teléfono. El tinte es más intenso arriba a la izquierda y se desvanece hacia abajo a la derecha. Cambia de color junto con **Pulse accent colors** y **RGB Mode**. Si ninguno está activado y tu acento es un degradado, el tinte usa el color principal del degradado. Los acentos muy claros se atenúan en Dark, y los muy oscuros en Light, para que el texto siga siendo legible. Las ventanas flotantes conservan su propio color.
 
 <a id="other-app-style-controls"></a>
 
@@ -99,9 +99,11 @@ Estas elecciones se sincronizan con todos los navegadores que usan el mismo serv
 
 <a id="carry-the-style-into-the-chat"></a>
 
-#### Llevar el estilo al chat
+<a id="use-the-widget-style-in-the-chat"></a>
 
-Tres interruptores debajo de los selectores de color extienden el estilo. Cada uno empieza desactivado y funciona por separado. Desactivar uno restaura el estilo habitual del chat para esa parte, y elegir otro estilo conserva tus elecciones de interruptores.
+#### Usar el estilo de los widgets en el chat
+
+Tres interruptores debajo de los selectores de color aplican el estilo al chat. Cada uno empieza desactivado y funciona por separado. Desactivar uno restaura el estilo habitual del chat para esa parte, y elegir otro estilo conserva tus elecciones de interruptores.
 
 | Interruptor                  | Qué aplica                                                                                                                                                                                                                                                                                                      |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -146,7 +148,7 @@ El menú desplegable **Font** (fuente) está en la misma sección. Consulta [Fue
 También en **Text & Scale**:
 
 - **Chat Text Color** (color del texto del chat) es el color principal del texto de los mensajes. El predeterminado es `#d4d4d4` en Dark y `#1a1025` en Light.
-- **Default Dialogue Color** (color de diálogo predeterminado) da color al diálogo entrecomillado cuando un personaje o una persona no tiene su propio Dialogue Highlight Color. Los colores de la tarjeta tienen prioridad. Mientras **Use widget colors in chat** (usar los colores del widget en el chat) está activado, el diálogo usa el color del texto del estilo del chat.
+- **Default Dialogue Color** (color de diálogo predeterminado) da color al diálogo entrecomillado cuando un personaje o una persona no tiene su propio Dialogue Highlight Color. El color del personaje o de la persona tiene prioridad. Mientras **Use widget colors in chat** (usar los colores del widget en el chat) está activado, el diálogo usa el color del texto del estilo del chat.
 - **Chat Chrome Text Color** (color del texto de la interfaz del chat) fija el texto de los controles alrededor del chat: los widgets del tracker, las etiquetas de las carpetas y las descripciones de la configuración. Tiene los mismos valores predeterminados que **Chat Text Color**.
 - **Text Outline / Stroke** (contorno del texto) añade un contorno para que el texto siga siendo legible sobre fondos recargados. Fija el color y un **Width** (ancho) de 0 a 5 px. El predeterminado es 0,5 px, y 0 lo desactiva.
 
@@ -180,7 +182,7 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 
 | Ajuste | Qué hace | Predeterminado |
 | --- | --- | --- |
-| **Posición del chat** | Dónde se ubican los mensajes y el cuadro de entrada en pantallas anchas: **Izquierda**, **Centro** o **Derecha**. Una barra lateral abierta o un Tracker Panel del mismo lado los desplaza (consulta **Lado de la barra lateral**). Los teléfonos conservan todo el ancho. | **Centro** |
+| **Posición del chat** | Dónde se ubican los mensajes y el cuadro de entrada en pantallas anchas: **Izquierda**, **Centro** o **Derecha**. Una barra lateral abierta o un Tracker Panel del mismo lado los desplaza hacia un lado (consulta **Lado de la barra lateral**). Los teléfonos conservan todo el ancho. | **Centro** |
 | **Visual Novel display** (visualización de novela visual) | Muestra un párrafo terminado a la vez, con un retrato de diálogo y tus sprites (imágenes del personaje). Cambia el Roleplay actual y el predeterminado de los chats que no tienen un estilo guardado. | Desactivado |
 | **Roleplay Messages Background Opacity** | Un control deslizante de 0% a 100%. Bájalo para dejar que el fondo se vea a través de las burbujas de mensaje. | 90% |
 | **Roleplay Avatars** | El estilo del avatar junto a cada mensaje: **None**, **Small Circles**, **Small Rectangles** o **Glued Side Panel**. Se guarda solo en este dispositivo. | **Small Circles** |
@@ -188,7 +190,7 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 | **Message avatar scale** | Un control deslizante de 75% a 250%. Se guarda solo en este dispositivo. | 100% |
 | **Default sprite scale** | Un control deslizante de 50% a 175%. El tamaño de sprite propio de un chat sigue teniendo prioridad. | 100% |
 
-Esta sección también tiene **Custom chat width** (ancho de chat personalizado), **Always display swipe menu**, **Simplify Roleplay effects** (Simplificar los efectos de Roleplay: aplana las transparencias y las sombras costosas para que la navegación siga siendo fluida), **Show reasoning in messages** (Mostrar el razonamiento en los mensajes), **Keep reasoning expanded** (Mantener el razonamiento expandido), **Cycle Narrator avatars** (Avatares rotativos del Narrator) y **Color Narrator avatar borders** (Bordes del avatar del narrador: usa el color de nombre de cada personaje, o el primer color de un degradado). Con **Visual Novel display** activado, también aparecen **Auto-play VN paragraphs** (reproducir automáticamente los párrafos de la novela visual) con el ajuste **Paragraph delay** (pausa entre párrafos), **Dialogue portrait scale** (escala de los retratos de diálogo) y **Full-body sprite scale** (escala de los sprites de cuerpo entero).
+Esta sección también tiene **Custom chat width** (ancho de chat personalizado), **Always display swipe menu**, **Simplify Roleplay effects** (Simplificar los efectos de Roleplay: elimina las transparencias y las sombras que ralentizan el dibujo para que la navegación siga siendo fluida), **Show reasoning in messages** (Mostrar el razonamiento en los mensajes), **Keep reasoning expanded** (Mantener el razonamiento expandido), **Cycle Narrator avatars** (Avatares rotativos del Narrator) y **Color Narrator avatar borders** (Bordes del avatar del narrador: usa el color de nombre de cada personaje, o el primer color de un degradado). Con **Visual Novel display** activado, también aparecen **Auto-play VN paragraphs** (reproducir automáticamente los párrafos de la novela visual) con el ajuste **Paragraph delay** (pausa entre párrafos), **Dialogue portrait scale** (escala de los retratos de diálogo) y **Full-body sprite scale** (escala de los sprites de cuerpo entero).
 
 ## Botón Game
 

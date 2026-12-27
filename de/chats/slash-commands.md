@@ -49,7 +49,7 @@ Beispiele:
 
 `/hide` und `/unhide` nehmen eine einzelne Nummer, einen Bereich oder eine Mischung: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. Verborgene Nachrichten bleiben im Chat, aber das Modell liest sie nicht.
 
-Füg in Roleplay nach dem Bereich einen Charakternamen hinzu, um die Nachrichten nur vor diesem Charakter zu verbergen. Andere Charaktere behalten den Zugriff.
+Füg in Roleplay nach dem Bereich einen Charakternamen hinzu, um die Nachrichten nur vor diesem Charakter zu verbergen. Andere Charaktere können die Nachrichten weiterhin sehen.
 
 ```text
 /hide 3-8 Maukie
@@ -58,14 +58,14 @@ Füg in Roleplay nach dem Bereich einen Charakternamen hinzu, um die Nachrichten
 
 Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Namen zuerst, etwa `/hide Maukie 3-8`, funktionieren weiterhin. Passt ein Name zu mehreren Charakteren, verwende den vollständigen Namen. Setz numerische Namen in Anführungszeichen, um sie von Nachrichtennummern zu unterscheiden, etwa `/hide 1 "123"`. Um das Verbergen vor bestimmten Charakteren zu prüfen oder aufzuheben, nutzt du in einem Roleplay-Gruppenchat die Avatar-Auswahl bei **Hide from AI** (vor der KI verbergen) an der Nachricht, in einem Chat mit nur einem Charakter **Unhide from AI** (für die KI wieder einblenden). `/unhide` hebt nur das globale Verbergen auf.
 
-`/remind` erwartet eine Zeitangabe mit `h` (Stunden), `m` (Minuten) oder `s` (Sekunden) und dann eine Nachricht. Die Erinnerung lebt in deiner Browser-Sitzung. Lass den Tab also offen, bis sie fällig wird.
+`/remind` erwartet eine Zeitangabe mit `h` (Stunden), `m` (Minuten) oder `s` (Sekunden) und dann eine Nachricht. Die Erinnerung wird nur in deiner Browser-Sitzung gespeichert. Lass den Tab also offen, bis die Erinnerung erscheint.
 
 ## Befehle für Story und Roleplay
 
 | Befehl | Was er macht |
 | --- | --- |
 | `/guided` | Lenkt die nächste Antwort. Auch `/narrator`, `/narrate`, `/nar`. Format: `/guided [direction]`. |
-| `/as` | Postet eine Nachricht als Charakter oder bittet diesen Charakter um eine Antwort. Im Eingabefeld angehängte Dateien gehen mit der Nachricht des Charakters raus. Auch `/respond`. Format: `/as [name] [message (optional)]`. |
+| `/as` | Postet eine Nachricht als Charakter oder bittet diesen Charakter um eine Antwort. Im Eingabefeld angehängte Dateien werden mit der Nachricht des Charakters gepostet. Auch `/respond`. Format: `/as [name] [message (optional)]`. |
 | `/dm` | Nur in Roleplay. Schreibt einem Charakter der Story: in der verknüpften Conversation oder, mit `private`, in einem privaten Chat mit ihm. Mit `group` geht der Text an alle in der verknüpften Conversation, ohne dass ein Charakter ausgewählt wird. Der Charakter antwortet dort, das Roleplay antwortet nicht. Auch `/text`. Siehe [Einen Charakter aus der Story anschreiben](connected-chats.md#text-a-character-from-the-story). Formate: `/dm [name] [message]`, `/dm private [name] [message]`, `/dm group [message]` (ohne Namen). |
 | `/emote` | Listet Gesichtsausdrücke eines Sprites auf oder wechselt sie. Auch `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Würfelt und postet das Ergebnis. Auch `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
@@ -101,7 +101,7 @@ Lässt du die Nachricht weg, schreibt das Modell die nächste Antwort dieses Cha
 
 ### Würfeln
 
-`/roll 2d6` würfelt zwei sechsseitige Würfel. Du kannst einen Modifikator ergänzen, etwa `/roll 1d20+5`. Ohne weitere Angabe würfelt `/roll` `1d20`. Um nur einen Teil der Würfel zu zählen, hänge `kh` (höchste behalten) oder `kl` (niedrigste behalten) und eine Zahl an: `/roll 4d6kh3` addiert die drei höchsten, und `/roll 2d20kl1` behält den niedrigeren von zwei. `dl` und `dh` entfernen stattdessen die niedrigsten oder höchsten, etwa bei `/roll 4d6dl1`. Würfel, die nicht zählen, werden weiterhin angezeigt, aber abgeblendet.
+`/roll 2d6` würfelt zwei sechsseitige Würfel. Du kannst einen Modifikator ergänzen, etwa `/roll 1d20+5`. Ohne weitere Angabe würfelt `/roll` `1d20`. Um nur einen Teil der Würfel zu zählen, hänge `kh` (höchste behalten) oder `kl` (niedrigste behalten) und eine Zahl an: `/roll 4d6kh3` addiert die drei höchsten, und `/roll 2d20kl1` behält den niedrigeren von zwei. `dl` und `dh` entfernen stattdessen die niedrigsten oder höchsten, etwa bei `/roll 4d6dl1`. Würfel, die nicht zur Summe zählen, werden weiterhin angezeigt, aber abgeblendet.
 
 ### Ein Sprite wechseln
 
@@ -129,7 +129,7 @@ Mit einem Namen und ohne Gesichtsausdruck listet der Befehl die Gesichtsausdrüc
 
 Mit `template=` sagt der Text, den du eintippst (bis zu 2.000 Zeichen), dem Prompt-Autor, was das Bild zeigen soll, und der Stil kommt weiterhin aus dem Modus. **Attach Card Appearance** (Aussehen der Karte anhängen) und **Send Avatar References** (Avatar-Referenzen senden) funktionieren wie bei der Schaltfläche **Illustrate** (Illustrieren) in der Galerie. Setz `range=` und `template=` vor deinen Text, in beliebiger Reihenfolge. Passt ein Name zu keinem Stil, listet der Befehl die Stile auf, die du verwenden kannst. Haben zwei Stile denselben Namen, tipp die ID ein, die in der Meldung in Klammern steht.
 
-Mit `characters=` gibst du die Personen im Bild durch Kommas getrennt an. Verwende den Namen, unter dem der Chat sie kennt, oder nur den Vornamen. Für deine Persona verwende `me`. Heißt ein Charakter wie deine Persona, wird `me` abgelehnt. Nenne in diesem Fall den Charakter oder lass den Eintrag weg. Der Prompt-Autor erhält nur das Aussehen und die Referenzbilder dieser Personen und bei NovelAI ihre Figurenbeschreibungen. Ohne `characters=` bestimmt die Szene, wer zu sehen ist. Verwendest du Text zusammen mit `characters=`, erhält der Prompt-Autor bis zu 2.000 Zeichen davon als Vorgabe. Du kannst bis zu 12 Namen angeben.
+Mit `characters=` gibst du die Personen im Bild durch Kommas getrennt an. Verwende den Namen jedes Charakters so, wie er im Chat erscheint, oder nur den Vornamen. Für deine Persona verwende `me`. Heißt ein Charakter wie deine Persona, wird `me` abgelehnt. Nenne in diesem Fall den Charakter oder lass den Eintrag weg. Der Prompt-Autor erhält nur das Aussehen und die Referenzbilder dieser Personen und bei NovelAI ihre Figurenbeschreibungen. Ohne `characters=` bestimmt die Szene, wer zu sehen ist. Verwendest du Text zusammen mit `characters=`, erhält der Prompt-Autor bis zu 2.000 Zeichen davon als Vorgabe, statt den Text unverändert zu verwenden. Du kannst bis zu 12 Namen angeben.
 
 ```text
 /illustrate characters="Raven, Beast Boy"

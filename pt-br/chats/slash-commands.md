@@ -36,7 +36,7 @@ Estes funcionam em Conversation e em Roleplay.
 | `/sys` | Acrescenta uma mensagem de sistema. Ela aparece no chat e orienta o modelo, mas nenhum personagem a diz. Também `/system`. Formato: `/sys [message]`. |
 | `/prompt` | Abre a prévia do prompt deste chat sem enviar mensagem. Digitar `{{prompt}}` faz a mesma coisa. Veja [Peek Prompt](peek-prompt.md). |
 | `/macros` | Lista as macros de prompt, como `{{user}}` e `{{char}}`. Também `/macro`. |
-| `/photo` | Abre **Generate a picture** (gerar imagem) para criar uma imagem e anexá-la à próxima mensagem. O que você digitar depois do comando vira a descrição. Precisa do agente Illustrator. Veja [Gere uma imagem](sending-and-streaming.md#generate-a-picture). Formato: `/photo [what it shows (optional)]`. |
+| `/photo` | Abre **Generate a picture** (gerar imagem) para criar uma imagem e anexá-la à próxima mensagem. O que você digitar depois do comando vira a descrição da imagem. Precisa do agente Illustrator. Veja [Gere uma imagem](sending-and-streaming.md#generate-a-picture). Formato: `/photo [what it shows (optional)]`. |
 | `/remind` | Marca um tempo e depois publica um lembrete no chat. Também `/reminder`, `/timer`. Formato: `/remind [time] [message]`. |
 
 Exemplos:
@@ -49,7 +49,7 @@ Exemplos:
 
 `/hide` e `/unhide` aceitam um número, um intervalo ou uma mistura dos dois: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. As mensagens escondidas continuam no chat, mas o modelo não as lê.
 
-Em Roleplay, acrescente um nome de personagem depois do intervalo para esconder as mensagens só daquele personagem. Os outros personagens continuam com acesso.
+Em Roleplay, acrescente um nome de personagem depois do intervalo para esconder as mensagens só daquele personagem. Os outros personagens ainda podem ver as mensagens.
 
 ```text
 /hide 3-8 Maukie
@@ -58,7 +58,7 @@ Em Roleplay, acrescente um nome de personagem depois do intervalo para esconder 
 
 Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome primeiro, como `/hide Maukie 3-8`, continuam funcionando. Se um nome corresponder a vários personagens, use o nome completo. Coloque nomes numéricos entre aspas para diferenciá-los dos números de mensagem, como em `/hide 1 "123"`. Para conferir ou desfazer a ocultação por personagem, use o seletor de avatares de **Hide from AI** (ocultar da IA) da mensagem em um chat de Roleplay em grupo, ou **Unhide from AI** (mostrar para a IA) em um chat com um só personagem. `/unhide` desfaz apenas a ocultação global.
 
-`/remind` recebe um tempo com `h` (horas), `m` (minutos) ou `s` (segundos) e depois uma mensagem. O lembrete vive na sessão do navegador, então deixe a aba aberta até ele disparar.
+`/remind` recebe um tempo com `h` (horas), `m` (minutos) ou `s` (segundos) e depois uma mensagem. O lembrete fica salvo apenas na sessão do navegador, então deixe a aba aberta até ele aparecer.
 
 ## Comandos de história e de roleplay
 
@@ -101,7 +101,7 @@ Omita a mensagem para o modelo escrever a próxima resposta daquele personagem. 
 
 ### Role dados
 
-`/roll 2d6` rola dois dados de seis lados. Acrescente um modificador, como em `/roll 1d20+5`. Sem nada depois, `/roll` rola `1d20`. Para manter só alguns dados, acrescente `kh` (manter os maiores) ou `kl` (manter os menores) e um número: `/roll 4d6kh3` soma os três maiores, e `/roll 2d20kl1` mantém o menor de dois. Já `dl` e `dh` descartam os menores ou os maiores, como em `/roll 4d6dl1`. Os dados que não contam continuam aparecendo, esmaecidos.
+`/roll 2d6` rola dois dados de seis lados. Acrescente um modificador, como em `/roll 1d20+5`. Sem nada depois, `/roll` rola `1d20`. Para manter só alguns dados, acrescente `kh` (manter os maiores) ou `kl` (manter os menores) e um número: `/roll 4d6kh3` soma os três maiores, e `/roll 2d20kl1` mantém o menor de dois. Já `dl` e `dh` descartam os menores ou os maiores, como em `/roll 4d6dl1`. Os dados que não contam para o total continuam aparecendo, esmaecidos.
 
 ### Troque um sprite
 
@@ -129,7 +129,7 @@ Com um nome e sem expressão, ele lista as expressões daquele personagem. O com
 
 Com `template=`, o texto que você digita diz ao modelo que escreve o prompt o que mostrar, com até 2.000 caracteres, e o estilo continua vindo do modo. **Attach Card Appearance** (anexar aparência do card) e **Send Avatar References** (enviar avatares como referência) funcionam como no botão **Illustrate** da Gallery. Coloque `range=` e `template=` antes do texto, em qualquer ordem. Um nome que não corresponde a nenhum estilo lista os estilos que você pode usar. Se dois estilos tiverem o mesmo nome, digite o ID que a mensagem mostra entre parênteses.
 
-Em `characters=`, indique quem aparece na imagem, separando os nomes por vírgulas. Use o nome que o chat conhece ou só o primeiro nome. Para a sua persona, use `me`. Se um personagem tiver o mesmo nome que ela, o comando recusa `me`. Digite o nome do personagem ou deixe essa entrada de fora. O modelo que escreve o prompt só recebe a aparência e as imagens de referência dessas pessoas e, com NovelAI, as descrições de cada personagem. Sem `characters=`, a cena decide quem aparece. Se você digitar texto com `characters=`, até 2.000 caracteres são usados para orientar quem escreve o prompt. Você pode indicar até 12 nomes.
+Em `characters=`, indique quem aparece na imagem, separando os nomes por vírgulas. Use o nome de cada personagem como aparece no chat ou só o primeiro nome. Para a sua persona, use `me`. Se um personagem tiver o mesmo nome que ela, o comando recusa `me`. Digite o nome do personagem ou deixe essa entrada de fora. O modelo que escreve o prompt só recebe a aparência e as imagens de referência dessas pessoas e, com NovelAI, as descrições de cada personagem. Sem `characters=`, a cena decide quem aparece. Se você digitar texto com `characters=`, até 2.000 caracteres são enviados como orientação ao modelo que escreve o prompt, em vez de serem usados como foram escritos. Você pode indicar até 12 nomes.
 
 ```text
 /illustrate characters="Raven, Beast Boy"

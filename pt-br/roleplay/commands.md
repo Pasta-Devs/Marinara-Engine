@@ -1,6 +1,6 @@
 # Comandos de Roleplay
 
-Comandos são ações que um personagem pode realizar por conta própria em um chat de Roleplay, escritas dentro da resposta como textos curtos entre colchetes, como `[illustrate: ...]`. Marinara lê o trecho entre colchetes, executa a ação e oculta esse trecho da mensagem. Use-os quando quiser que os personagens mostrem uma imagem, toquem um som, guardem um segredo ou comecem uma luta sem você pedir. Todos são opcionais e começam desativados.
+Comandos são ações que um personagem pode realizar por conta própria em um chat de Roleplay. O personagem escreve um comando dentro da resposta como um texto curto entre colchetes, como `[illustrate: ...]`. Marinara lê o trecho entre colchetes, executa a ação e oculta esse trecho da mensagem. Use-os quando quiser que os personagens mostrem uma imagem, toquem um som, guardem um segredo ou comecem uma luta sem você pedir. Todos são opcionais e começam desativados.
 
 <a id="turn-on-a-command"></a>
 
@@ -18,7 +18,7 @@ Comandos são ações que um personagem pode realizar por conta própria em um c
 - **Gallery Pictures** (imagens da galeria): imagens com uma descrição na Gallery de cada personagem. Até 20 das mais recentes são oferecidas, deixando de fora emojis e figurinhas. Veja [Descrever imagens](../characters/galleries.md#describe-pictures).
 - **Documents** (documentos), **HTML Artifacts** (artefatos HTML), **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: não precisam de nada extra.
 
-**Rolls** (rolagens), **Combat**, **Documents** e **Whisper** também perguntam quem pode usá-los: **All** (todos) os personagens ou só o **Narrator**. O narrador é o personagem que você escolhe em **Narrator character** (personagem narrador). Ele pode usar comandos exclusivos do narrador e ler as notas, os lembretes e os sussurros de todos.
+**Rolls** (rolagens), **Combat**, **Documents** e **Whisper** também perguntam quem pode usá-los: **All** (todos) os personagens ou só o **Narrator**. O narrador é o personagem que você escolhe em **Narrator character** (personagem narrador). O narrador pode usar comandos exclusivos do narrador e ler as notas, os lembretes e os sussurros de todos.
 
 Se não funcionou: um comando acinzentado está sem o agente ou o tipo de chat necessário. Leia a linha abaixo do botão liga/desliga dele.
 
@@ -38,9 +38,9 @@ Você também pode criar uma ilustração por conta própria com `/illustrate`. 
 
 ## Deixas sonoras
 
-Ative **Sound Cues** para deixar um personagem tocar um som curto com `[sound: description="..."]`. Marinara primeiro procura um efeito sonoro correspondente em [Recursos do jogo](../game/game-assets.md): os sons iniciais, os que você enviou e os gerados antes. Ele encontra um como o Game Mode faz, pelas palavras nos nomes de pastas e arquivos e pelo significado quando [Encontrar recursos pelo significado](../game/game-assets.md#match-assets-by-meaning) está ativado.
+Ative **Sound Cues** para deixar um personagem tocar um som curto com `[sound: description="..."]`. Marinara primeiro procura um efeito sonoro correspondente em [Recursos do jogo](../game/game-assets.md): os sons iniciais, os que você enviou e os gerados antes. Marinara busca da mesma forma que no Game Mode: pelas palavras nos nomes de pastas e arquivos e pelo significado quando [Encontrar recursos pelo significado](../game/game-assets.md#match-assets-by-meaning) está ativado.
 
-**Sound source** (origem do som) define o que acontece quando nada corresponde:
+**Sound source** (origem do som) define o que acontece quando nenhum som corresponde:
 
 | Opção | Quando nenhum efeito sonoro corresponde |
 | --- | --- |
@@ -57,7 +57,7 @@ Ative **HTML Artifacts** para deixar o narrador criar um objeto do mundo da hist
 
 O artefato aparece onde o narrador colocou o comando, depois que a resposta termina. No layout Visual Novel, você vê só um marcador. Uma resposta pode criar no máximo 3 artefatos, e cada um é uma requisição separada ao modelo. A requisição usa a conexão do agente **Immersive HTML**, se ele tiver uma, depois a conexão padrão de agentes e depois a conexão do chat. A configuração **Parallel requests** (requisições paralelas) dessa conexão, no editor de conta, define quantas rodam ao mesmo tempo. Para uma página simples com estilo, os tipos embutidos de **Documents** são gratuitos e instantâneos.
 
-O narrador não vê o HTML do artefato. Nos turnos seguintes, ele vê uma versão curta em texto simples: o texto legível do artefato e uma linha sobre a aparência dele. Abra o marcador "used html command" abaixo da mensagem para ler ou editar esse texto, ou para excluir o artefato, o que também o remove da memória do narrador. Se uma execução falhar, o marcador informa o motivo.
+O narrador não vê o HTML do artefato. Nos turnos seguintes, o narrador vê uma versão curta em texto simples: o texto legível do artefato e uma linha sobre a aparência dele. Abra o marcador "used html command" abaixo da mensagem para ler ou editar esse texto, ou para excluir o artefato, o que também o remove da memória do narrador. Se a criação do artefato falhar, o marcador informa o motivo.
 
 <a id="let-characters-start-a-fight"></a>
 
@@ -65,7 +65,7 @@ O narrador não vê o HTML do artefato. Nos turnos seguintes, ele vê uma versã
 
 Antes de começar: instale **Combat** em **Agents → Agent Organizer** (agentes → Organizador de agentes), adicione o agente **Combat** a este chat e ative o comando **Combat**.
 
-Um personagem pode então começar uma luta com `[combat]` quando a cena entra em combate. O agente Combat começa a acompanhar um encontro a partir da cena atual. Com esse comando ativado, o agente Combat não roda a cada resposta: ele espera um comando `[combat]` ou um encontro que já esteja em andamento.
+Um personagem pode então começar uma luta com `[combat]` quando a cena entra em combate. O agente Combat então começa a acompanhar um encontro com base na cena atual. Com esse comando ativado, o agente Combat não roda a cada resposta. Ele só roda depois de um comando `[combat]` ou enquanto um encontro já está em andamento.
 
 Escolha **Who can start combat** (quem pode iniciar um combate): **All** os personagens ou só o **Narrator** (narrador). Você ainda pode começar uma luta por conta própria com **Encounter** (encontro). Veja [Encontros de combate (Roleplay)](combat-encounters.md).
 
@@ -73,18 +73,18 @@ Escolha **Who can start combat** (quem pode iniciar um combate): **All** os pers
 
 ## Sussurros e segredos
 
-Ative **Whisper** para apartes privados, segredos e visões dentro de uma resposta. O comando é `[whisper: character="name" text="the secret"]`. Nomeie exatamente um personagem do chat ou a sua persona. Só esse personagem, o narrador e o remetente recebem o texto nos prompts. O remetente é o personagem que sussurrou, ou a sua persona quando você usa Impersonate. Um nome desconhecido ou ambíguo é ignorado, para que o segredo não vaze.
+Ative **Whisper** para apartes privados, segredos e visões dentro de uma resposta. O comando é `[whisper: character="name" text="the secret"]`. Nomeie exatamente um personagem do chat ou a sua persona. Só esse personagem, o narrador e o remetente recebem o texto nos prompts. O remetente é o personagem que sussurrou, ou a sua persona quando você usa Impersonate. Marinara ignora um sussurro com um nome desconhecido ou ambíguo, para que o segredo não vaze.
 
 - **Reveal a secret** (revelar um segredo) mostra um sussurro na tela. Isso muda só o que você vê, não o que os personagens sabem. Sussurros para a sua persona ficam visíveis na hora.
 - **Edit whisper** (editar o sussurro) permite mudar o texto e depois usar **Save** (salvar). Para remover um sussurro, limpe o texto e use **Save**. **Cancel** deixa tudo como estava.
-- Você pode escrever um sussurro na própria mensagem para sussurrar para um personagem. O mesmo trecho entre colchetes funciona quando você edita a mensagem de um personagem ou do narrador. O texto pode ocupar várias linhas e manter aspas, como `text=""I love you.""`.
-- Uma mensagem que só contém um sussurro fica oculta dos personagens que não o recebem.
+- Você pode escrever um sussurro na própria mensagem para sussurrar para um personagem. O mesmo comando entre colchetes funciona quando você edita a mensagem de um personagem ou do narrador. O texto pode ocupar várias linhas e manter aspas, como `text=""I love you.""`.
+- Uma mensagem que só contém um sussurro fica oculta dos personagens que não devem recebê-lo.
 - Se você usar **Hide from AI** (ocultar da IA) em uma mensagem para alguns personagens, o destinatário do sussurro ainda recebe o sussurro, mas nada do restante da mensagem.
 
 Os agentes também podem ler sussurros:
 
 - Estes agentes os leem: Echo Chamber, trackers, Lorebook Keeper e Long-Term Memory. Em chats em grupo, a ordem de resposta **Smart** (inteligente) também os lê, então um sussurro pode fazer esse personagem responder em seguida.
-- Cada sussurro é marcado como privado e nomeia o destinatário. O que um agente escreve a partir dele, como uma entrada de lorebook ou uma nota de tracker, ainda pode chegar a outros personagens.
+- Cada sussurro é marcado como privado e nomeia o destinatário. Um agente pode usar um sussurro no que escreve, como uma entrada de lorebook ou uma nota de tracker, e outros personagens podem então ver esse texto.
 - Em uma sala multiplayer hospedada, os agentes e a ordem de resposta **Smart** não recebem sussurros.
 - Relationship Tracker e Memory Nag leem o chat por conta própria e não veem sussurros.
 
@@ -93,8 +93,8 @@ Os agentes também podem ler sussurros:
 Com a geração **Merged (Narrator)** (mesclada: narrador), uma resposta dá voz a todos os personagens, então o narrador guarda todas as notas e os lembretes:
 
 - Uma nota que não nomeia nenhum personagem é do próprio narrador, para os fios da história que ele quer manter em mente. Se você escolheu um **Narrator character**, a nota é desse personagem.
-- O narrador também pode guardar uma nota para um personagem, como os segredos ou planos dele. O modelo a vê marcada como conhecida só por esse personagem.
-- Mude o grupo para geração **Individual** e cada nota continua com o dono. Cada personagem volta a receber só as próprias notas, e o personagem narrador continua lendo todas.
+- O narrador também pode guardar uma nota para um personagem, como os segredos ou planos dele. No prompt, a nota é marcada como conhecida só por esse personagem.
+- Se você mudar o grupo para geração **Individual**, cada nota volta a pertencer ao dono. Cada personagem volta a receber só as próprias notas, e o personagem narrador continua lendo todas.
 
 <a id="your-private-notes"></a>
 
@@ -116,13 +116,13 @@ Você também pode guardar uma nota em uma mensagem:
 
 Antes de começar: adicione o agente Illustrator ao chat e escolha uma conexão de vídeo em **Scene Videos** (vídeos de cena) do Illustrator.
 
-Ative **Video clips** para deixar os personagens pedirem um clipe curto de um momento importante com `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. O modelo recebe a instrução de preferi-lo a `[illustrate]` quando o momento envolve movimento. O clipe começa pela imagem definida em **First frame** (primeiro quadro) do Illustrator: uma nova imagem do Illustrator, o avatar ou sprite do personagem, ou nenhuma. Ele toca na resposta quando fica pronto. Um clipe só é oferecido enquanto **Video Run Interval** permite, e conta para **Max videos per reply** (**Settings → Images & Video → Video Generation**).
+Ative **Video clips** para deixar os personagens pedirem um clipe curto de um momento importante com `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. O modelo recebe a instrução de preferi-lo a `[illustrate]` quando o momento envolve movimento. O clipe começa pela imagem escolhida na configuração **First frame** (primeiro quadro) do Illustrator: uma nova imagem do Illustrator, o avatar ou sprite do personagem, ou nenhuma. O clipe é reproduzido na resposta quando fica pronto. Os personagens só podem pedir um clipe quando **Video Run Interval** permite, e cada clipe conta para **Max videos per reply** (**Settings → Images & Video → Video Generation**).
 
 <a id="character-interruptions"></a>
 
 ## Interrupções dos personagens
 
-Ative **Interruptions** (interrupções) para deixar um personagem cortar a última mensagem quando uma interrupção fizer sentido. O comando é `[interrupt: part="a verbatim phrase of at least three words"]`. Marinara encontra essa frase na mensagem imediatamente anterior à resposta, mantém o texto até ela e o termina com um travessão. O diálogo mantém as aspas de fechamento. Se a frase não estiver presente ou corresponder a dois trechos, a mensagem fica como está.
+Ative **Interruptions** (interrupções) para deixar um personagem cortar a última mensagem quando uma interrupção fizer sentido. O comando é `[interrupt: part="a verbatim phrase of at least three words"]`. Marinara encontra essa frase na mensagem imediatamente anterior à resposta, corta a mensagem depois da frase e acrescenta um travessão. Uma fala interrompida mantém as aspas de fechamento. Se a frase não estiver presente ou aparecer duas vezes, a mensagem não é alterada.
 
 Para recuperar o original, abra as informações de comando da resposta e escolha **Restore original message** (restaurar a mensagem original). Regenerar primeiro restaura o original completo, para que a nova resposta possa escolher de novo. Escolher um swipe existente aplica a interrupção desse swipe, a menos que você tenha restaurado o original. Suas edições manuais posteriores são mantidas.
 

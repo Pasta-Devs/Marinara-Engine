@@ -1,13 +1,13 @@
 # Vincular lorebooks a personagens e personas
 
-Vincule um lorebook a um personagem ou a uma persona e ele se ativa sozinho nos chats certos. Você também pode embutir um lorebook dentro de um card de personagem e controlar os lorebooks de um chat. Ainda não conhece os lorebooks? Comece pela [Visão geral dos lorebooks](overview.md).
+Quando você vincula um lorebook a um personagem ou a uma persona, ele se ativa automaticamente nos chats que os usam. Você também pode embutir um lorebook dentro de um card de personagem e controlar os lorebooks de um chat. Ainda não conhece os lorebooks? Comece pela [Visão geral dos lorebooks](overview.md).
 
 ## Vincular ou embutir
 
 | Recurso | Vincular (atribuir) | Embutir |
 | --- | --- | --- |
 | O que acontece | O personagem ou a persona aponta para um lorebook da sua biblioteca. | O lorebook é escrito dentro do card de personagem. |
-| Quando se ativa | Nos chats com aquele personagem ou aquela persona. | Igual, e ele acompanha o card. |
+| Quando se ativa | Nos chats com aquele personagem ou aquela persona. | Igual, e ele faz parte do card. |
 | É exportado com o card | Não | Sim |
 | Disponível para | Personagens e personas | Só personagens |
 
@@ -40,7 +40,7 @@ Um lorebook global não pode ser vinculado também. Veja [Visão geral dos loreb
 
 ### Scope
 
-O **Scope** decide quais chats podem usar o lorebook vinculado. Só entram na conta os chats com este personagem ou que usam esta persona.
+O **Scope** decide quais chats podem usar o lorebook vinculado. O lorebook só pode ser ativado em chats que incluem este personagem ou usam esta persona.
 
 | Scope | Resultado |
 | --- | --- |
@@ -59,7 +59,7 @@ Antes de começar: atribua primeiro o lorebook ao personagem (veja acima).
 
 Um selo **Embedded** aparece na linha, e as entradas passam a ser exportadas com o card.
 
-Um card comporta um lorebook embutido. Se ele já tiver um, **Embed into card** fica desativado, e a dica do botão pede que você remova primeiro o lorebook embutido atual.
+Um card só pode ter um lorebook embutido. Se ele já tiver um, **Embed into card** fica desativado, e a dica do botão pede que você remova primeiro o lorebook embutido atual.
 
 Depois de editar o lorebook vinculado, clique em **Refresh** (atualizar) na linha dele para regravar a cópia embutida com as entradas atuais.
 

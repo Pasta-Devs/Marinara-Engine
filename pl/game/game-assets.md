@@ -2,7 +2,7 @@
 
 Zasoby gry to pliki multimedialne, które Game Mode odtwarza i pokazuje: muzyka, dźwięki, grafika postaci i tła scen. Ten przewodnik pokazuje, jak korzystać z zestawu startowego, wgrywać własne pliki w menedżerze **Asset Browser** (przeglądarka zasobów), ograniczać zasoby dostępne dla gry oraz generować efekty dźwiękowe i muzykę.
 
-Game Mode czyta bibliotekę samodzielnie. Muzykę, dźwięki otoczenia i tła dobiera do sceny, więc w trakcie gry nie przypisujesz zasobów ręcznie.
+Game Mode automatycznie korzysta z biblioteki. Muzykę, dźwięki otoczenia i tła dobiera do sceny, więc w trakcie gry nie przypisujesz zasobów ręcznie.
 
 | Kategoria | Co to jest |
 | --- | --- |
@@ -91,7 +91,7 @@ Pliki audio i obrazy mogą mieć do 50 MB każdy. Pliki tekstowe mogą mieć do 
 
 ### Zasada folderów muzycznych
 
-Każda ścieżka muzyczna musi leżeć w trzypoziomowej ścieżce `state/genre/intensity`, na przykład `exploration/fantasy/calm`. Jeśli ścieżka nie pasuje, wgrywanie kończy się błędem. Dzięki temu układowi Game Mode wie, kiedy odtworzyć każdą ścieżkę.
+Każda ścieżka muzyczna musi znajdować się w trzypoziomowej ścieżce `state/genre/intensity`, na przykład `exploration/fantasy/calm`. Jeśli ścieżka nie pasuje, wgrywanie kończy się błędem. Dzięki temu układowi Game Mode wie, kiedy odtworzyć każdą ścieżkę.
 
 - Stan: `exploration`, `dialogue`, `combat`, `travel_rest`.
 - Gatunek: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama` albo `custom`.
@@ -115,7 +115,7 @@ Kliknij plik lub folder prawym przyciskiem myszy na komputerze albo użyj jego m
 | **Open in system folder** | Pokazuje go w menedżerze plików komputera. |
 | **Delete folder** | Jeśli są w nim pliki, najpierw zaznacz **Delete everything inside**. |
 
-Przycisk **New** na pasku narzędzi tworzy w bieżącym folderze **New folder**, **New text file** albo **New markdown file**. Żeby zadziałać na wielu plikach, zaznacz ich pola wyboru. Pasek pokazuje, ile plików zaznaczono, oraz przyciski **Select all**, **Move**, **Copy** i **Delete**. Duże foldery wczytują się w częściach, z przyciskiem **Load more**.
+Przycisk **New** na pasku narzędzi tworzy w bieżącym folderze **New folder**, **New text file** albo **New markdown file**. Żeby zadziałać na wielu plikach, zaznacz ich pola wyboru. Pasek pokazuje, ile plików zaznaczono, oraz przyciski **Select all**, **Move**, **Copy** i **Delete**. Duże foldery wczytują się w częściach. Kliknij **Wczytaj więcej**, żeby zobaczyć następną część.
 
 Do każdego folderu można dopisać krótką notatkę. Kliknij tekst opisu albo podpowiedź **Add description...**, żeby ją napisać. Pięć folderów kategorii ma stałe opisy.
 
@@ -141,16 +141,16 @@ Pasek pokazuje "All folders included" albo liczbę wykluczonych folderów. **Res
 
 ## Dopasowywanie zasobów po znaczeniu
 
-Game Mode i **Sound Cues** (sygnały dźwiękowe) w trybie Roleplay wybierają zasób według słów w nazwach jego folderów i pliku, więc zapytanie o "crackling fire" nie trafi w plik o nazwie `hearth.ogg`. Ustawienie **Match assets by meaning** (dopasowywanie zasobów po znaczeniu) porównuje też znaczenie. Korzysta z embeddingów, czyli liczb, które model tworzy z tekstu tak, żeby teksty o tej samej rzeczy dostawały zbliżone liczby. Działa dla muzyki, dźwięków otoczenia, efektów dźwiękowych i teł.
+Game Mode i **Sound Cues** (sygnały dźwiękowe) w trybie Roleplay wybierają zasób według słów w nazwach jego folderów i pliku, więc zapytanie o "crackling fire" nie znajdzie pliku o nazwie `hearth.ogg`. Ustawienie **Match assets by meaning** (dopasowywanie zasobów po znaczeniu) porównuje też znaczenie. Korzysta z embeddingów, czyli liczb, które model tworzy z tekstu tak, żeby teksty o tej samej rzeczy dostawały zbliżone liczby. Działa dla muzyki, dźwięków otoczenia, efektów dźwiękowych i teł.
 
 **Zanim zaczniesz:** wybierz model w zadaniu **Embeddings** (embeddingi) w panelu **Connections** (Połączenia) albo zostaw **Marinara's own search** (własne wyszukiwanie aplikacji Marinara). Zobacz [Embeddingi](../connections/providers-reference.md#embeddings).
 
 1. Otwórz **Settings** i przejdź do zakładki **Data**.
 2. W sekcji **Game Assets** włącz **Match assets by meaning**.
 
-Ustawienie jest początkowo wyłączone. Po jego włączeniu Marinara wektoryzuje każdy plik muzyki, dźwięku otoczenia, efektu dźwiękowego i tła, czyli raz tworzy liczby dla każdego pliku. Przy dużej bibliotece to trochę trwa, a do tego czasu scena może korzystać z dopasowania po słowach. Potem wektoryzowane są tylko nowe lub zmienione pliki, na przykład po wgraniu albo po użyciu **Rescan**. Jeśli zmienisz model w zadaniu **Embeddings**, Marinara ponownie wektoryzuje bibliotekę.
+Ustawienie jest początkowo wyłączone. Po jego włączeniu Marinara wektoryzuje każdy plik muzyki, dźwięku otoczenia, efektu dźwiękowego i tła, czyli raz tworzy liczby dla każdego pliku. Przy dużej bibliotece to trochę trwa, a do zakończenia tego procesu scena może dopasowywać zasoby tylko po słowach. Potem wektoryzowane są tylko nowe lub zmienione pliki, na przykład po wgraniu albo po użyciu **Rescan**. Jeśli zmienisz model w zadaniu **Embeddings**, Marinara ponownie wektoryzuje bibliotekę.
 
-Marinara porównuje zapytanie z kategorią każdego zasobu, nazwami folderów, nazwą pliku, notatkami folderów, a przy wygenerowanym dźwięku także z jego opisem. Z modelem embeddingów odczytującym obrazy, takim jak wbudowany Nemotron-3.5-Embed-1B, tło jest też porównywane na podstawie tego, co przedstawia obraz, więc mało konkretna nazwa pliku ma mniejsze znaczenie. Plik zostaje wybrany tylko wtedy, gdy jest wystarczająco bliski znaczeniem. Jeśli żaden nie jest, decyduje dopasowanie po słowach, tak jak przy wyłączonym ustawieniu.
+Marinara porównuje zapytanie z kategorią każdego zasobu, nazwami folderów, nazwą pliku, notatkami folderów, a przy wygenerowanym dźwięku także z jego opisem. Z modelem embeddingów odczytującym obrazy, takim jak wbudowany Nemotron-3.5-Embed-1B, tło jest też porównywane na podstawie tego, co przedstawia obraz, więc mało konkretna nazwa pliku ma mniejsze znaczenie. Plik zostaje wybrany tylko wtedy, gdy jest wystarczająco bliski znaczeniem. Jeśli żaden plik nie jest wystarczająco bliski znaczeniem, Marinara dopasowuje zasoby po słowach, tak jak przy wyłączonym ustawieniu.
 
 Jeśli to nie zadziałało: przetestuj model embeddingów przyciskiem **Test embedding** (test embeddingu) w jego koncie. **Marinara's own search** nie działa w wersjach Lite ani w systemie Android, więc tam wybierz model embeddingów, bo inaczej dopasowanie korzysta tylko ze słów.
 
@@ -180,15 +180,15 @@ Każdy przełącznik wymaga włączenia odpowiedniej funkcji w wybranym koncie. 
 W trakcie gry:
 
 - **Sound effects.** Po turach GM Marinara prosi usługę o krótkie dźwięki pasujące do sceny.
-- **Music.** Marinara komponuje jeden instrumentalny utwór, trwający około dwóch minut, dla każdego miejsca odwiedzanego przez drużynę i dla każdego rodzaju walki, na przykład walki z bossem. Każdy utwór powstaje raz i jest używany ponownie. Utwór nowego miejsca zaczyna grać przy późniejszej zmianie sceny, więc muzyka nie wcina się w środek sceny. Utwór walki płynnie się pojawia, gdy tylko jest gotowy.
+- **Music.** Marinara komponuje jeden instrumentalny utwór, trwający około dwóch minut, dla każdego miejsca odwiedzanego przez drużynę i dla każdego rodzaju walki, na przykład walki z bossem. Każdy utwór powstaje raz i jest używany ponownie. Utwór nowego miejsca zaczyna grać przy późniejszej zmianie sceny, więc muzyka nie zmienia się w środku sceny. Utwór walki płynnie się pojawia, gdy tylko jest gotowy.
 
 Wygenerowane dźwięki i utwory zapisują się razem z zasobami gry, więc ten sam dźwięk nie powstaje dwa razy. Wygenerowany dźwięk zachowuje też opis, z którego powstał. Dzięki temu Game Mode i **Sound Cues** w trybie Roleplay mogą go wybrać przy późniejszym zapytaniu sformułowanym inaczej. Jeśli muzykę w grze odtwarza agent **Music DJ**, Game Mode nie generuje muzyki.
 
 ## Własny folder muzyki dla agenta Music DJ
 
-**Music DJ** to pomocniczy agent, który potrafi odtwarzać muzykę w trakcie gry. W trybie Custom odtwarza ścieżki z wybranego folderu. Po włączeniu agenta **Music DJ** dla czatu ustawienia Music DJ w tym czacie pokazują **Apply to** (zastosowanie do). Ten wybór zapisuje folder dla tego czatu, dla jedynej postaci w czacie albo dla wszystkich czatów. **In use:** (w użyciu) pokazuje folder, z którego czat odtwarza muzykę. Przy **All chats (default)** (wszystkie czaty, domyślnie) źródło **Game Assets** przyjmuje ścieżkę wewnątrz zasobów gry, na przykład `music` albo `music/combat`. Żeby dać czatowi albo postaci własny folder, zobacz [Osobny folder dla czatu lub postaci](../media/music.md#use-a-different-folder-for-a-chat-or-character).
+**Music DJ** to pomocniczy agent, który potrafi odtwarzać muzykę w trakcie gry. W trybie Custom odtwarza ścieżki z wybranego folderu. Po włączeniu agenta **Music DJ** dla czatu ustawienia Music DJ w tym czacie pokazują **Apply to** (zastosowanie do). To ustawienie określa, czy folder jest zapisywany dla tego czatu, dla jedynej postaci w czacie czy dla wszystkich czatów. **In use:** (w użyciu) pokazuje folder, z którego czat odtwarza muzykę. Przy **All chats (default)** (wszystkie czaty, domyślnie) źródło **Game Assets** przyjmuje ścieżkę wewnątrz zasobów gry, na przykład `music` albo `music/combat`. Żeby dać czatowi albo postaci własny folder, zobacz [Osobny folder dla czatu lub postaci](../media/music.md#use-a-different-folder-for-a-chat-or-character).
 
-Pełny edytor agenta **Music DJ** ma sekcję **Custom Music Library**. Przełącznik **Use Game Assets music folder** wybiera jeden z dwóch trybów:
+Pełny edytor agenta **Music DJ** ma sekcję **Custom Music Library**. Przełącznik **Use Game Assets music folder** przełącza między dwoma trybami:
 
 - Włączony: pole **Game Assets music folder** wskazuje folder wewnątrz zasobów gry. **Open Folder** otwiera go na komputerze z serwerem.
 - Wyłączony: **Default music folder on this device** (domyślny folder muzyki na tym urządzeniu) odtwarza muzykę z dowolnego folderu na komputerze, na którym działa serwer. Kliknij **Select Folder** albo wklej ścieżkę.

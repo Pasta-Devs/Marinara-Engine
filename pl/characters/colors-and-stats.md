@@ -38,11 +38,11 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 Przezroczystość zmienisz w **Settings → Appearance → Roleplay Presentation → Roleplay Messages Background Opacity** (ustawienia, wygląd, prezentacja trybu Roleplay, nieprzezroczystość tła wiadomości w trybie Roleplay).
 
-Suwak skaluje przezroczystość zapisaną w kolorze pola wiadomości postaci i persony: kolor z własną wartością alfa, na przykład `rgba(255, 255, 255, 0.25)` lub `#FFFFFF40`, pokazuje się z tą wartością alfa pomnożoną przez wartość suwaka. Zapisane wartości kolorów pozostają bez zmian. Ustawienie nie wpływa na kolor imienia ani dialogu.
+Suwak skaluje przezroczystość zapisaną w kolorze pola wiadomości postaci i persony: jeśli kolor ma własną wartość alfa (przezroczystości), na przykład `rgba(255, 255, 255, 0.25)` lub `#FFFFFF40`, dymek używa tej wartości pomnożonej przez wartość suwaka. Zapisane wartości kolorów pozostają bez zmian. Ustawienie nie wpływa na kolor imienia ani dialogu.
 
-Przy włączonym **Use widget colors in chat** (użycie kolorów widgetu w czacie) kolor tła wybrany dla widgetu czatu ustawia wypełnienie dymka, a suwak bezpośrednio ustala przezroczystość tego wypełnienia.
+Przy włączonej opcji **Zastosuj kolory presetu** kolor tła wybrany dla widgetu czatu jest używany jako kolor dymka, a jego przezroczystość ustala wyłącznie suwak.
 
-Punkty zaczepienia tła w niestandardowym motywie oraz CSS karty nadal mogą nadpisać styl dymków aplikacji.
+Ustawienia tła w niestandardowym motywie oraz CSS karty nadal mogą nadpisać styl dymków aplikacji.
 
 <a id="where-your-colors-show"></a>
 
@@ -96,13 +96,13 @@ Jeśli tekst nie jest poprawnym kodem JSON, pasek nie ma którejś z tych warto�
 Obie sekcje **Game stats** mają sekcję **Game Mode** (tryb Game Mode) z blokiem **MRPG** dla gier korzystających z klas MRPG (czyli każdej nowej gry). Gra losuje statystyki MRPG każdej postaci od nowa, więc karta nie przechowuje liczb, a tylko trzy wybory. Kreator przeprowadza przez nie krok po kroku:
 
 1. **Tree** (drzewko): drzewko, w którym postać zaczyna. Opcja **Auto** (automatycznie) odczytuje je z opisu i osobowości na karcie oraz pokazuje, które drzewko z nich wynika.
-2. **Strong in** (mocne statystyki): maksymalnie dwie statystyki, w których postać dobrze się rozwija. Przy każdej statystyce podano jej działanie.
-3. **Weak in** (słaba statystyka): jedna statystyka, w której postać rozwija się słabo, albo żadna.
-4. **Review** (przegląd): klasa, z którą postać rozpocznie nową grę na poziomie 1, wraz z jej szeregiem, wszystkimi statystykami, MP i Stamina.
+2. **Strong in** (mocne statystyki): maksymalnie dwie statystyki, które rosną szybciej u tej postaci. Przy każdej statystyce podano jej działanie.
+3. **Weak in** (słaba statystyka): jedna statystyka, która rośnie wolniej, albo żadna.
+4. **Przegląd**: klasa, którą postać ma na poziomie 1 w nowej grze, wraz z jej szeregiem w walce, wszystkimi statystykami, MP i Stamina.
 
 Każdy wybór jest zachowywany na bieżąco, a przyciski **Back** (wstecz), **Next** (dalej) oraz nazwy kroków pozwalają przechodzić między krokami. W ostatnim kroku kliknij **Finish** (zakończ). Blok pokaże wtedy przegląd: klasę początkową i jej statystyki, z oznaczeniem mocnych i słabej. Kliknij **Edit** (edytuj), aby ponownie przejść przez kreator. Zapisz kartę jak zwykle, aby zachować zmiany.
 
-Wybór mocnych i słabej statystyki wpływa na ukryty rozwój postaci w każdej grze. Jej siostrzane drzewko wynika z temperamentu w grze, a nie z karty. Zobacz [Game Mode: klasy MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
+Wybory **Mocne statystyki** i **Słaba statystyka** zwiększają lub zmniejszają szansę wzrostu wybranych statystyk w każdej grze. Siostrzane drzewko postaci zależy od jej temperamentu w grze, a nie od karty. Zobacz [Game Mode: klasy MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
 
 Znajdująca się pod blokiem sekcja **Roleplay Stats** (Statystyki Roleplay) zawiera opisane wyżej pule i atrybuty. Korzystają z nich czaty Roleplay i gry Legacy. Gra MRPG używa zamiast nich bloku MRPG i nigdy nie tworzy na ich podstawie arkusza.
 
@@ -134,10 +134,10 @@ Możesz też poprosić asystentkę Professor Mari o wypełnienie albo zmianę ar
 
 Niektóre zestawy zasad zawierają gotowe zaklęcia, ataki i zdolności. Listy, które wypełniają, mają przycisk **Add from catalog** (dodaj z katalogu), który otwiera okno wyboru z wyszukiwaniem. Dodane w ten sposób wiersze są kopiami, które da się edytować jak każde inne.
 
-- Komórka, którą zestaw zasad prowadzi za ciebie, na przykład liczba użyć zależna od wartości cechy albo zasób klasy rosnący wraz z poziomem, jest widoczna na swoim miejscu, ale nie da się w niej pisać. Ma dopisek "Set by the ruleset" i jest wyliczana od nowa przy każdej edycji arkusza.
-- Gdy własny tekst zestawu zasad dla jednego z tych wierszy zmienił się od chwili, gdy go wybrano, linia pod listą podaje, ile wierszy ma nowszy tekst, i pokazuje przycisk **Review** (przejrzyj). Przegląd pokazuje każdy wiersz z twoim tekstem obok tekstu zestawu zasad oraz pole wyboru przy każdym wierszu. **Update selected** (aktualizuj wybrane) zapisuje tylko zaznaczone wiersze. Porównywany jest tylko tekst. Liczby, przełączniki i wszystko, co wpisano w innej kolumnie, pozostają nietknięte.
+- Niektóre komórki są wypełniane przez zestaw zasad, na przykład liczba użyć zależna od wartości cechy albo zasób klasy rosnący wraz z poziomem. Widać je, ale nie da się w nich pisać. Mają dopisek "Set by the ruleset" i są wyliczane od nowa przy każdej edycji arkusza.
+- Gdy zestaw zasad zmieni tekst wiersza po jego dodaniu, linia pod listą podaje, ile wierszy ma nowszy tekst, i pokazuje przycisk **Review** (przejrzyj). Przegląd pokazuje każdy wiersz z twoim tekstem obok tekstu zestawu zasad oraz pole wyboru przy każdym wierszu. **Update selected** (aktualizuj wybrane) zapisuje tylko zaznaczone wiersze. Porównywany jest tylko tekst. Liczby, przełączniki i wszystko, co wpisano w innej kolumnie, pozostają nietknięte.
 
-Arkusz zestawu zasad, którego nie masz zainstalowanego, zostaje zachowany. Wyświetla się jako jedna linia z przyciskiem **Remove** (usuń), nigdy nie trafia do AI, znów da się go edytować po zainstalowaniu tego zestawu i przenosi się razem z kartą przy eksporcie. Arkusz zainstalowanego zestawu zasad, którego ta wersja aplikacji nie potrafi odczytać, na przykład zapisany przez nowszą wersję, również zostaje zachowany bez zmian. Jego wpis oferuje tylko **Remove this sheet** (usuń ten arkusz), więc nowy arkusz nigdy go przypadkiem nie nadpisze. Każdy arkusz może mieć najwyżej 64 KB.
+Arkusz zestawu zasad, którego nie masz zainstalowanego, zostaje zachowany. Wyświetla się jako jeden wiersz z przyciskiem **Remove** (usuń) i nigdy nie trafia do AI. Po zainstalowaniu tego zestawu znów da się go edytować. Jest dołączany przy eksporcie karty. Arkusz zainstalowanego zestawu zasad, którego ta wersja aplikacji nie potrafi odczytać, na przykład zapisany przez nowszą wersję, również zostaje zachowany bez zmian. Jego wpis oferuje tylko **Remove this sheet** (usuń ten arkusz), więc nowy arkusz nigdy go przypadkiem nie nadpisze. Każdy arkusz może mieć najwyżej 64 KB.
 
 Arkusze zestawów zasad są niezależne od **Enable Roleplay Stats** (Włącz Statystyki Roleplay). Gra na własnych zasadach aplikacji Marinara Engine je pomija. Gra na zestawie zasad używa do testów arkusza zamiast opisanych wyżej atrybutów (Attributes).
 

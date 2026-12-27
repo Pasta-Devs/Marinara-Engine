@@ -35,16 +35,16 @@ Le Character Editor remplace la zone de chat par un espace de travail en pleine 
 | **Their world** (leur monde) | **Lorebook**, **Game stats** (statistiques de jeu) |
 | **Behind the scenes** (en coulisses) | **Prompts & scripts** (prompts et scripts), **Card details** (détails de la fiche) |
 
-L'en-tête regroupe les éléments les plus utilisés :
+L'en-tête regroupe les commandes les plus utilisées :
 
 - La flèche **Back** (retour), la vignette de l'avatar, un champ de nom, et un champ de titre ou de commentaire pour une courte étiquette comme `Modern AU version`. Une ligne en dessous affiche le créateur et la version.
 - **Save**. Ce bouton reste inactif tant que tu n'as rien modifié. Pendant l'opération, il affiche **Uploading…** (un avatar est en cours de téléversement), **Embedding…** (un lorebook est en cours d'ajout à la fiche) ou **Saving…**.
 - L'étoile **Favorite** (favori).
-- Le menu **…** (**More actions**, Plus d'actions) contient :
+- Le menu **…** (**Plus d'actions**) contient :
   - **Ask Professor Mari** (demander à Professor Mari). Cette action permet d'interroger Professor Mari sur cette fiche.
   - **Export character** (exporter le personnage). Voir [Importer et exporter des fiches de personnage](import-export.md).
   - **Mettre à jour depuis un fichier de fiche…** et, pour une fiche issue du Card Browser, **Rechercher une mise à jour**. Consulte [Mettre à jour un personnage que tu possèdes déjà](import-export.md#update-a-character-you-already-have).
-  - **Move to Personas** (déplacer vers Personas), qui classe cette même fiche parmi tes personas. Voir [Déplacer une fiche entre Characters et Personas](personas.md#move-a-card-between-characters-and-personas).
+  - **Déplacer vers Personas**, qui déplace cette fiche vers tes personas. Voir [Déplacer une fiche entre Characters et Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (importer le personnage comme persona), qui copie cette fiche dans un nouveau persona, le personnage que tu incarnes. Voir [Personas](personas.md).
   - **Duplicate character** (dupliquer le personnage).
   - **Delete character** (supprimer le personnage).
@@ -76,7 +76,7 @@ La section **Basics** contient l'avatar et les détails qui nomment et classent 
 - **Name**. Le nom affiché. Dans les prompts, le texte que Marinara envoie à l'IA, il correspond à `{{char}}` : un espace réservé que Marinara remplace par le nom du personnage.
 - **Creator**. La personne qui a créé la fiche, pour la créditer lors du partage.
 - **Titre / commentaire**. Un court libellé comme `Modern AU version`, affiché sous le nom.
-- **Other names** (autres noms). Surnoms, noms complets ou titres que le personnage porte aussi, par exemple `Clark Kent, Kal-El, Mr. Kent`. Sépare les noms par des virgules, puis appuie sur <kbd>Enter</kbd> ou clique sur **Add** (ajouter). Les chats Roleplay peuvent les afficher dans la couleur du nom. Le Character Tracker associe à la fiche tout personnage qu'il suit sous l'un de ces noms. Voir [Couleurs du personnage](colors-and-stats.md#the-three-colors).
+- **Autres noms**. Surnoms, noms complets ou titres que le personnage porte aussi, par exemple `Clark Kent, Kal-El, Mr. Kent`. Sépare les noms par des virgules, puis appuie sur <kbd>Enter</kbd> ou clique sur **Ajouter**. Les chats Roleplay peuvent les afficher dans la couleur du nom. Le Character Tracker associe à la fiche tout personnage qu'il suit sous l'un de ces noms. Voir [Couleurs du personnage](colors-and-stats.md#the-three-colors).
 - **Tags**. Saisis des tags dans le champ d'ajout, puis appuie sur <kbd>Enter</kbd> ou clique sur **Add** (ajouter). Sépare plusieurs tags par des virgules. Le champ propose les tags que ta bibliothèque utilise déjà, les plus utilisés en premier. Retire un tag avec son X, ou retire-les tous avec **Remove All** (tout retirer).
 - **Talkativeness**. Un curseur de 0 à 100 pour cent. Il règle la fréquence à laquelle ce personnage prend la parole dans les chats de groupe. La valeur par défaut est 50 pour cent.
 
@@ -103,9 +103,9 @@ La section **Personality & story** contient les champs qui définissent la faço
 
 ## Apparence
 
-La section **Apparence** contient le champ **Apparence** (physique, vêtements, détails visuels), qui est envoyé à l'IA et sert aussi de base au prompt d'avatar IA, ainsi que la [garde-robe](#dress-a-character-with-the-wardrobe).
+La section **Apparence** contient le champ **Apparence** (physique, vêtements, détails visuels) et la [garde-robe](#dress-a-character-with-the-wardrobe). Le champ est envoyé à l'IA et sert aussi à remplir le prompt d'avatar IA.
 
-**Apparence** possède deux onglets, **Prose** et **Tags d'image**. **Prose** est le texte de l'apparence lui-même. **Tags d'image** contient de courts tags pour les prompts d'image, comme un mot déclencheur LoRA (un mot-clé qui active un style d'image personnalisé). Saisir des tags coche **Utiliser pour les prompts d'image**, et un point sur l'onglet indique qu'ils sont utilisés. Tant que la case est cochée et les tags remplis, les prompts d'image utilisent ces tags exactement tels qu'ils sont écrits, en gardant la prose comme contexte. Décoche-la pour conserver les tags sans les utiliser : les prompts d'image reviennent alors à **Prose**. Le prompt d'avatar IA part lui aussi des tags. Le narrateur voit toujours le texte de **Prose**. La section **Images** mène ici avec **Go to Appearance** (aller à l'apparence). L'onglet **Tags d'image** possède sa propre baguette. Consulte [Tags d'image avec la baguette](#image-tags-from-the-wand).
+**Apparence** possède deux onglets, **Prose** et **Tags d'image**. **Prose** est le texte de l'apparence lui-même. **Tags d'image** contient de courts tags pour les prompts d'image, comme un mot déclencheur LoRA (un mot-clé qui active un style d'image personnalisé). Saisir des tags coche **Utiliser pour les prompts d'image**, et un point sur l'onglet indique qu'ils sont utilisés. Tant que la case est cochée et le champ contient des tags, les prompts d'image utilisent ces tags exactement tels qu'ils sont écrits, en incluant la prose uniquement comme informations de contexte. Décoche-la pour conserver les tags sans les utiliser : les prompts d'image reviennent alors à **Prose**. Le prompt d'avatar IA est lui aussi rempli à partir des tags. Le narrateur voit toujours le texte de **Prose**. La section **Images** mène ici avec **Aller à Apparence**. L'onglet **Tags d'image** possède sa propre baguette. Consulte [Tags d'image avec la baguette](#image-tags-from-the-wand).
 
 Sous les tags, **Negative tags** liste ce avec quoi le personnage ne doit jamais être dessiné, comme `bangs` pour un personnage dont les longs cheveux se retrouvent toujours avec une frange sur les images. Ils partagent **Utiliser pour les prompts d'image** : les saisir le coche aussi. Si les tags du dessus sont vides, les prompts d'image utilisent quand même **Prose**, plus les tags négatifs. Leur destination dépend de l'image :
 
@@ -204,9 +204,9 @@ La taille de l'image vient de la taille **Portraits** dans les réglages de gén
 
 ## Voix
 
-La section **Voix** définit comment le personnage sonne quand la synthèse vocale le lit à voix haute.
+La section **Voix** définit la voix utilisée par la synthèse vocale pour lire les messages du personnage à voix haute.
 
-- **Voice**. La voix de ce personnage. Toute modification est enregistrée aussitôt, sans passer par **Save**. C'est le même réglage que la ligne de ce personnage dans les réglages de la tâche **Voice** de **Connections**. Laisse le champ vide pour utiliser la voix par défaut. Si une fiche au nom correspondant a une voix, par exemple l'original d'une copie AU (univers alternatif), le champ vide affiche le nom de cette voix, car cette fiche l'utilise aussi.
+- **Voix**. La voix de ce personnage. Toute modification est enregistrée aussitôt, sans passer par **Enregistrer**. C'est le même réglage que la ligne de ce personnage dans les réglages de la tâche **Voix** de **Connexions**. Laisse le champ vide pour utiliser la voix par défaut. Si une autre fiche au nom correspondant a une voix (par exemple, cette fiche en est une copie dans un univers alternatif, ou AU), le champ vide affiche le nom de cette voix, car cette fiche l'utilise aussi.
 - **Preview** (écouter). Joue une courte phrase avec cette voix. La phrase dit le nom du personnage, ou le **Phonetic name** (nom phonétique) s'il est défini.
 - **Phonetic name**. Une orthographe facultative, utilisée uniquement pour corriger la prononciation. Ce champ fait partie de la fiche : clique donc sur **Save** pour le conserver.
 
@@ -222,7 +222,7 @@ La section **Prompts & scripts** contient les contrôles de prompt. Laisse-les v
 - **Post-History Instructions**. Un texte placé après l'historique du chat, juste avant que l'IA écrive, par exemple "Stay in character".
 - **Depth Prompt**. Un texte inséré dans l'historique du chat. **Depth** (profondeur) indique de combien de messages on remonte : 0 place le texte juste après le dernier message. La valeur par défaut est 4. **Role** (rôle) vaut **System**, **User** ou **Assistant**. La valeur par défaut est System.
 
-La section **Regex Scripts** contient les scripts de recherche-remplacement de ce seul personnage. Voir [Scripts regex](../extending/regex-scripts.md).
+La section **Scripts regex** contient les scripts de recherche-remplacement de ce seul personnage. Voir [Scripts regex](../extending/regex-scripts.md).
 
 <a id="use-an-alternative-field-in-selected-chats"></a>
 
@@ -259,7 +259,7 @@ La **Garde-robe** se trouve sous le champ **Apparence**, dans la section **Appar
 
 ## Détails de la fiche
 
-La section **Card details** contient ce qu'il te faut pour suivre et partager une fiche. Rien n'est envoyé à l'IA.
+La section **Card details** contient les informations qui te permettent de suivre une fiche et de la partager. Rien n'est envoyé à l'IA.
 
 - **Character ID**. En lecture seule. Il apparaît après l'enregistrement de la fiche. Clique sur **Copy** (copier) pour le copier.
 - **Version**. Un numéro de version que tu définis, comme `1.0`. L'interrupteur **Versionnage automatique** à côté conserve les versions précédentes et augmente ce numéro quand la fiche change. Les enregistrements ordinaires ajoutent un instantané à l'historique des versions uniquement quand cet interrupteur est activé.

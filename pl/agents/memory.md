@@ -82,7 +82,7 @@ Na pasku narzędzi są ikony eksportu, importu, przebudowy i wyczyszczenia wspom
 Memory Recall przywołuje tylko wiadomości, których prompt już nie zawiera. Dopóki cały czat mieści się w oknie kontekstu, nic nie dodaje, bo AI już czyta każdą wiadomość. Gdy starsze wiadomości zostają pominięte, żeby prompt się zmieścił, przywoływanie przeszukuje właśnie je.
 
 - Fragment jest przywoływany tylko wtedy, gdy żadnej z jego wiadomości nie ma w prompcie.
-- Wspomnienia też zajmują miejsce. Po ich dodaniu najstarsze wiadomości, które jeszcze by się zmieściły, mogą zostać pominięte, żeby zwolnić to miejsce. Przywoływanie może odzyskać także je.
+- Przywołane wspomnienia też zajmują miejsce. Po ich dodaniu najstarsze wiadomości, które jeszcze by się zmieściły, mogą zostać pominięte, żeby zwolnić to miejsce. Przywoływanie może odzyskać także je.
 - Wiadomości pominięte przez **Limit wiadomości w kontekście** są traktowane jako znajdujące się poza promptem.
 - Wspomnienia zaimportowane z innego czatu mogą być przywoływane w dowolnym momencie.
 
@@ -140,8 +140,8 @@ Każde automatyczne podsumowanie obejmuje tylko wiadomości, których nie obejmu
 
 To, co model podsumowań dostaje poza promptem i wiadomościami, które podsumowuje; wybierasz to tak jak źródła kontekstu agenta. Każde żądanie podsumowania wymienia też z imienia wszystkie postacie czatu, także te, których nie ma w bieżącej scenie, żeby podsumowanie używało właściwych imion. Dotyczy to **Generate**, **Range**, **Backfill** i Automatic Summaries; **Combine** nic z tego nie dostaje.
 
-- **Characters** (postacie): karty wszystkich postaci czatu. **Public Face** (publiczny wizerunek) wysyła tylko imię i Public Face każdej z nich. Domyślnie włączone, ustawione na Public Face.
-- **Persona**: karta twojej persony, w opcji **Public Face** albo **Full card** (pełna karta). Domyślnie włączone, ustawione na Public Face.
+- **Characters** (postacie): karty wszystkich postaci czatu. **Public Face** (publiczny wizerunek) wysyła tylko imię i Public Face każdej z nich. Domyślnie włączone, ustawione na **Wizerunek publiczny**.
+- **Persona**: karta twojej persony, w opcji **Public Face** albo **Full card** (pełna karta). Domyślnie włączone, ustawione na **Wizerunek publiczny**.
 - **Tracker data**: tracker w stanie z ostatniej podsumowywanej wiadomości albo tylko wybrane przez ciebie sekcje, plus data, godzina i miejsce wszędzie tam, gdzie zmieniły się w tych wiadomościach. Domyślnie wyłączone.
 - **Lorebook entries**: wpisy zawsze aktywne oraz wpisy, których słowa kluczowe pojawiają się gdziekolwiek w podsumowywanych wiadomościach, niezależnie od głębokości skanowania lorebooka. Domyślnie wyłączone.
 - **Author notes** (notatki autora): bieżące notatki autora czatu. Domyślnie wyłączone.
@@ -166,15 +166,15 @@ Przy włączonej opcji **Usuwaj stare wiadomości partiami** (Ustawienia czatu �
 
 Niektóre fakty należą tylko do niektórych postaci: sekret, kłamstwo znane tylko kłamcy, scena, której inna postać nie widziała. Gdy **Private notes** jest włączone, model podsumowań może dodać takie fakty do wpisu jako prywatne notatki, każdą z postaciami, które ją znają. Notatka wskazuje postacie z imienia; imię, które nie pasuje do żadnej postaci czatu, jest pomijane, a notatka bez znanego imienia jest pomijana razem z nim.
 
-W prompcie odpowiedzi każda postać widzi tylko notatki, które ją wskazują, po wspólnym tekście podsumowania, jako jeden blok na grupę postaci, na przykład `[Known only to Kaito: Kaito took the key from the desk.]`. W scalonym czacie grupowym postacie odpowiadające razem współdzielą jeden prompt: każdy blok pojawia się raz, z oznaczeniem postaci, które wskazuje, a model dostaje informację, kto go zna, zamiast pokazywania go wyłącznie tym postaciom. Notatki działają według imienia postaci, więc dwie postacie o tym samym imieniu dzielą je. Agenci, którym wysyła się podsumowanie czatu, Advanced Memory i embeddingi podsumowania nigdy nie widzą prywatnych notatek. Agent, który edytuje prompt odpowiedzi, czyta ten prompt takim, jaki jest, razem z notatkami.
+W prompcie odpowiedzi każda postać widzi tylko notatki, które ją wskazują, po wspólnym tekście podsumowania, jako jeden blok na grupę postaci, na przykład `[Known only to Kaito: Kaito took the key from the desk.]`. W scalonym czacie grupowym postacie odpowiadające razem współdzielą jeden prompt: każdy blok pojawia się raz, z oznaczeniem postaci, które wskazuje, a model dostaje informację, kto go zna, zamiast pokazywania go wyłącznie tym postaciom. Notatki są dopasowywane według imienia postaci, więc dwie postacie o tym samym imieniu dzielą je. Agenci, którym wysyła się podsumowanie czatu, Advanced Memory i embeddingi podsumowania nigdy nie widzą prywatnych notatek. Agent, który edytuje prompt odpowiedzi, czyta ten prompt takim, jaki jest, razem z notatkami.
 
 Dopóki **Private notes** jest włączone, karta **Summary Prompt** ma zakładkę **Private notes**. Jej prompt mówi modelowi podsumowań, co jest prywatne i jak pisać każdą notatkę. Wbudowany prompt prosi o fakty w trzeciej osobie, z krótką linijką, którą postać naprawdę powiedziała, gdy pokazuje, jak mówi, żeby później można było dopasować jej głos. Wybierz **Edit**, żeby zmienić prompt na miejscu, na przykład żeby każda postać zachowała wspomnienie w pierwszej osobie; działa to też w czacie z jedną postacią. **Reset to default** przywraca wbudowany prompt. Aplikacja dodaje format odpowiedzi po twoim prompcie, więc edycja nie może zepsuć sposobu odczytu notatek. Prompt obowiązuje we wszystkich czatach, a prompt importu Long-Term Memory nigdy go nie dostaje.
 
 Rozwiń wpis, żeby przeczytać jego notatki. W **Edit** zmień tekst notatki, wybierz, kto ją zna, dodaj notatkę przyciskiem **Add private note** albo usuń którąś. Wpis może zawierać notatki i nie mieć tekstu podsumowania.
 
-Gdy wpisy są łączone, skracany jest tylko tekst podsumowania. Ich notatki przechodzą bez zmian, każda z etykietą wpisu, z którego pochodzi, na przykład `Messages #12–#20 — The harbor`. Wpisów, które razem mają ponad 50 notatek, nie da się połączyć; najpierw usuń część notatek.
+Gdy wpisy są łączone, skracany jest tylko tekst podsumowania. Ich notatki przechodzą bez zmian, każda z etykietą wpisu, z którego pochodzi, na przykład `Messages #12–#20 — The harbor`. Wpisów, które razem mają ponad 50 notatek, nie da się połączyć. Najpierw usuń część notatek.
 
-Wyłączenie **Private notes** zatrzymuje nowe notatki. Zapisane już notatki zostają w swoich wpisach i nadal trafiają do swoich postaci; usuń je w **Edit**, żeby się ich pozbyć. Przy włączonym Advanced Memory odpowiedzi dostają podsumowania przez Advanced Memory, które używa tylko ich wspólnego tekstu, więc prywatne notatki nie docierają do nikogo.
+Wyłączenie **Private notes** zatrzymuje nowe notatki. Zapisane już notatki zostają w swoich wpisach i nadal trafiają do swoich postaci; usuń je w **Edit**, żeby się ich pozbyć. Przy włączonym Advanced Memory odpowiedzi dostają podsumowania przez Advanced Memory, które używa tylko ich wspólnego tekstu, więc żadna postać nie otrzymuje prywatnych notatek.
 
 ### Semantic retrieval
 
@@ -244,7 +244,7 @@ Czaty Conversation podsumowują każdy dzień kalendarzowy, a zakończone tygodn
 2. Znajdź sekcję **Automatic Summarization**.
 3. Kliknij **Edit Summaries** (edycja podsumowań).
 
-Okno pokazuje najpierw tygodnie, a potem dni, których jeszcze nie zwinięto w tydzień. Rozwiń wpis, żeby edytować jego tekst w polu **Summary** (podsumowanie) i wiersze **Key Details** (kluczowe szczegóły).
+Okno pokazuje najpierw tygodnie, a potem dni, których jeszcze nie połączono w podsumowanie tygodnia. Rozwiń wpis, żeby edytować jego tekst w polu **Summary** (podsumowanie) i wiersze **Key Details** (kluczowe szczegóły).
 
 ### Ustawianie, kiedy kończy się dzień
 

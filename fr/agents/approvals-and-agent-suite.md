@@ -1,6 +1,6 @@
 # Approbations d'agents et Agent Suite
 
-Les agents peuvent écrire dans ton chat : entrées de lorebook, résumés et modifications de fiche de personnage. Ce guide explique comment relire ces écritures avant leur enregistrement, et comment consulter et corriger ce que les agents ont stocké avec l'éditeur **Agent Suite**.
+Les agents peuvent rédiger des entrées de lorebook, des résumés et des modifications de fiche de personnage. Ce guide explique comment relire ces écritures avant leur enregistrement, et comment consulter et corriger ce que les agents ont stocké avec l'éditeur **Agent Suite**.
 
 ## Relire les écritures des agents avant leur enregistrement
 
@@ -11,7 +11,7 @@ Par défaut, certaines écritures d'agents s'enregistrent toutes seules. Avec l'
 3. Dans un chat Roleplay, ouvre **Trackers Control** (contrôle des trackers). Dans une partie, ignore cette étape.
 4. Active **Review Agent Outputs**.
 
-Quand il est activé, les mises à jour de lorebook, les mises à jour de résumé et les autres sorties d'agents rédacteurs soumises à relecture t'attendent. Quand il est désactivé, les mises à jour de lorebook et de résumé peuvent s'enregistrer automatiquement.
+Quand il est activé, les mises à jour de lorebook, les mises à jour de résumé et les autres sorties d'agents rédacteurs soumises à relecture attendent ton approbation. Quand il est désactivé, les mises à jour de lorebook et de résumé peuvent s'enregistrer automatiquement.
 
 Les modifications de fiche de personnage demandent toujours ton accord d'abord, même quand **Review Agent Outputs** est désactivé. Impossible de désactiver cette vérification.
 
@@ -37,7 +37,7 @@ Pour chaque modification proposée, la fenêtre affiche le champ de la fiche con
 - **Regenerate** relance l'agent pour obtenir de nouvelles propositions.
 - **Reject** (rejeter) les écarte sans modifier la fiche.
 
-Si la fiche a changé après que l'agent a rédigé sa proposition, la modification est marquée comme obsolète et grisée. Un bouton **Override stale** apparaît alors avec le nombre de modifications concernées. Ne l'utilise que si tu veux toujours ce texte. Marinara te demande de confirmer, puis ajoute le texte obsolète au champ au lieu de remplacer un texte qui ne correspond plus.
+Si la fiche a changé après que l'agent a rédigé sa proposition, la modification est marquée comme obsolète et grisée. Un bouton **Forcer les obsolètes** apparaît alors avec le nombre de modifications concernées. Ne l'utilise que si tu veux toujours ce texte. Marinara te demande de confirmer, puis ajoute le texte obsolète au champ au lieu de remplacer un texte qui ne correspond plus.
 
 ## Consulter et modifier ce que les agents ont stocké
 
@@ -49,7 +49,7 @@ L'éditeur **Agent Suite** affiche tout ce que les agents de ce chat ont stocké
 
 La partie droite présente des blocs modifiables, répartis en trois groupes au plus : **Stored Memory** (mémoire stockée), **Tracker Data** (données de tracker, pour les trackers uniquement) et **Recent Outputs** (sorties récentes, pour les agents personnalisés uniquement). Les agents qui ne suivent aucune donnée n'affichent que **Stored Memory**.
 
-Chaque bloc est un éditeur de texte ou de JSON. Les blocs JSON affichent des numéros de ligne et signalent tout de suite un JSON invalide. **Save** (enregistrer) reste désactivé tant que le JSON n'est pas valide. Pour chercher dans toutes les données de tracker ou les modifier sous forme de champs, clique sur **Open in State Editor** dans l'en-tête de **Tracker Data**. Voir [Le State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Chaque bloc est un éditeur de texte ou de JSON. Les blocs JSON affichent des numéros de ligne et signalent tout de suite un JSON invalide. **Enregistrer** reste désactivé tant que le JSON n'est pas valide. Pour chercher dans toutes les données de tracker ou les modifier sous forme de champs, clique sur **Ouvrir dans l'éditeur d'état** dans l'en-tête de **Données des trackers**. Voir [Le State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 Après avoir modifié un bloc, clique sur **Save** pour le conserver ou sur **Reset** (réinitialiser) pour revenir à la valeur stockée.
 

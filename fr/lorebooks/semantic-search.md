@@ -2,9 +2,9 @@
 
 Avec la recherche sémantique, une entrée de lorebook (un recueil de faits sur ton univers) s'active par le sens, et plus seulement sur des mots-clés exacts. Une entrée associée au mot-clé "sword" peut alors correspondre à un message qui parle de "blade". Utilise-la quand tu emploies beaucoup de mots différents pour une même idée.
 
-Elle s'appuie sur les embeddings, des listes de nombres qui capturent le sens d'un texte. Marinara enregistre un embedding, aussi appelé vecteur, pour chaque entrée. Les construire, c'est ce qu'on appelle la vectorisation. Au moment du chat, Marinara calcule l'embedding de tes messages récents et retrouve les entrées les plus proches.
+Elle s'appuie sur les embeddings, des listes de nombres qui représentent le sens d'un texte. Marinara enregistre un embedding, aussi appelé vecteur, pour chaque entrée. Les construire, c'est ce qu'on appelle la vectorisation. Au moment du chat, Marinara calcule l'embedding de tes messages récents et retrouve les entrées les plus proches.
 
-La recherche sémantique ajoute des correspondances. Tes mots-clés continuent de fonctionner. Face aux budgets, les correspondances par mot-clé et les correspondances sémantiques ont la même priorité : quand tout ne tient pas, c'est le champ **Order** (ordre) des entrées qui tranche.
+La recherche sémantique ajoute des correspondances. Tes mots-clés continuent de fonctionner. Les correspondances par mot-clé et les correspondances sémantiques ont la même priorité dans les limites des budgets. Quand toutes ne tiennent pas, le champ **Ordre** des entrées détermine lesquelles sont ajoutées.
 
 ## Configurer la recherche sémantique
 
@@ -65,7 +65,7 @@ Une fois **Vectors** activé, le panneau apparaît sur l'onglet **Overview** ave
 
 **Include character context** (inclure le contexte des personnages) cherche aussi dans les réponses récentes des personnages, séparément de tes messages, et garde la correspondance la plus forte. Ce réglage calcule l'embedding de texte supplémentaire et il est désactivé par défaut. **Query Messages** s'applique alors aussi aux réponses des personnages.
 
-Une valeur basse de **Score Threshold**, comme 0,2, laisse passer plus d'entrées, au risque de correspondances hors sujet. Une valeur haute, comme 0,5, ne retient que les sens proches. Commence par la valeur par défaut.
+Une valeur basse de **Seuil de score**, comme 0,2, laisse passer plus d'entrées, au risque de correspondances hors sujet. Une valeur haute, comme 0,5, ne retient que les sens proches. Commence par la valeur par défaut.
 
 **Vector Limit** ne compte que les correspondances par le sens. Tes budgets de tokens habituels (un token est un petit morceau de texte) s'appliquent toujours.
 

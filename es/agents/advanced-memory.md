@@ -42,7 +42,7 @@ Una llamada al modelo fallida conserva la memoria válida anterior y muestra un 
 
 Si el historial recuperado cambia una escena cubierta por una corrección manual, desactiva esa memoria para conservar su texto como referencia, o elimínala, y luego vuelve a preparar el historial. **Fix** (Reparar) omite esa escena y la incluye en la lista en lugar de detenerse.
 
-Una rama creada a partir de un chat preparado, por ejemplo con **Branch from here** (Ramificar desde aquí), conserva su Advanced Memory. Una rama creada dentro de una escena vuelve a abrir esa escena: su resumen anterior se elimina y se escribe uno nuevo cuando la escena se cierra. Un chat de Roleplay importado desde un archivo **JSONL** de Marinara con el chat completo también conserva su Advanced Memory. Los demás chats importados se preparan como de costumbre. Consulta [Exportar e importar chats](../chats/export-import.md).
+Una rama creada a partir de un chat preparado, por ejemplo con **Branch from here** (Ramificar desde aquí), conserva su Advanced Memory. Si creas una rama desde dentro de una escena, la rama vuelve a abrir esa escena. El resumen anterior se elimina y se escribe uno nuevo cuando la escena se cierra. Un chat de Roleplay importado desde un archivo **JSONL** de Marinara con el chat completo también conserva su Advanced Memory. Los demás chats importados se preparan como de costumbre. Consulta [Exportar e importar chats](../chats/export-import.md).
 
 Eliminar mensajes en un chat de Roleplay actualiza su Advanced Memory de la misma forma, sin llamar al modelo, vayan o no los mensajes a la pestaña **Trash**:
 
@@ -50,7 +50,7 @@ Eliminar mensajes en un chat de Roleplay actualiza su Advanced Memory de la mism
 - Eliminar los últimos mensajes del chat dentro de una escena terminada vuelve a abrir esa escena, incluso si ya perdió mensajes en una eliminación anterior. Su resumen anterior se descarta y se escribe uno nuevo cuando la escena se cierra. Las escenas anteriores conservan sus resúmenes.
 - Una escena que pierde algunos mensajes mientras quedan mensajes posteriores conserva su resumen y aparece como un problema de memoria. Consulta [Reparar problemas de memoria](#fixing-memory-problems).
 
-Restaurar mensajes desde la pestaña **Trash** no devuelve los recuerdos que quitó la eliminación. Los mensajes restaurados al final del chat se unen a la escena en curso y se procesan como mensajes nuevos. Un mensaje restaurado antes en el chat no vuelve a comprobarse para detectar un cambio de escena. Los recuerdos que una escena conservó mientras faltaban algunos de sus mensajes pueden volver a contar cuando todos esos mensajes vuelven a estar presentes.
+Restaurar mensajes desde la pestaña **Trash** no devuelve los recuerdos que quitó la eliminación. Los mensajes restaurados al final del chat se unen a la escena en curso y se procesan como mensajes nuevos. Un mensaje restaurado antes en el chat no vuelve a comprobarse para detectar un cambio de escena. Si una escena conservó recuerdos mientras algunos de sus mensajes estaban eliminados, esos recuerdos pueden volver a usarse cuando se restauren todos esos mensajes.
 
 <a id="fixing-memory-problems"></a>
 
@@ -60,7 +60,7 @@ Cuando algo falla en la memoria de un chat, aparece un punto fijo con tu color d
 
 Pulsa **Fix**, en el aviso o en la lista, para reparar de una sola vez todas las escenas marcadas. Usa el **Helper model**. **Pause processing** (Pausar el procesamiento) lo detiene y **Resume processing** (Reanudar el procesamiento) continúa. Fix:
 
-- vuelve a preguntar al auxiliar quién estaba en las escenas marcadas con **Check who was there** (Comprueba quién estaba). Si sigue sin saberlo, nadie obtiene acceso y la escena aparece en la lista para que la revises;
+- vuelve a preguntar al auxiliar quién estaba en las escenas marcadas con **Check who was there** (Comprueba quién estaba). Si sigue sin saberlo, ningún personaje obtiene acceso y Fix incluye la escena en la lista para que la revises;
 - comprueba quién estaba en las escenas antiguas guardadas antes de que existieran las comprobaciones de participantes;
 - escribe resúmenes nuevos para las escenas cuyos mensajes, mensajes ocultos, nombres de personajes o resúmenes de apoyo cambiaron, y para las escenas terminadas que no tienen resumen. Los resúmenes que eliminaste siguen eliminados;
 - reanuda el trabajo de memoria que se detuvo por un error.
@@ -73,7 +73,7 @@ Cuando Fix termina, muestra "Advanced Memory fixed N scenes" (Advanced Memory re
 
 Si se pasaron por alto cambios de escena, por ejemplo cuando una escena nunca terminó, usa **Re-scan scenes** (Volver a escanear escenas) en **Chat Settings → Memory Recall**.
 
-1. Introduce el número del primer y del último mensaje que quieres revisar. De entrada, abarca la escena en curso.
+1. Introduce el número del primer y del último mensaje que quieres revisar. Los campos muestran inicialmente los números de los mensajes de la escena en curso.
 2. Pulsa **Re-scan** (Volver a escanear).
 
 Advanced Memory vuelve a buscar los cambios de escena en esos mensajes y resume las escenas que cambiaron. Usa el modelo de decisión cuando **Use Decision model** está activado y, si no, el Helper model. Las escenas fuera del rango conservan sus límites y resúmenes. Si fuera a cambiar un resumen que editaste, el nuevo escaneo se detiene y nombra esa escena.
@@ -85,7 +85,7 @@ Advanced Memory vuelve a buscar los cambios de escena en esos mensajes y resume 
 Un modelo de decisión es un modelo pequeño que responde preguntas de sí o no. Está desactivado de forma predeterminada y se guarda por cada chat de Roleplay.
 
 1. Activa **Use Decision model** en Advanced Memory.
-2. Elige un modelo en **Memory Decision connection** (Conexión de decisión para la memoria). En **Built-in model** (Modelo integrado) aparecen los mismos modelos que en el **Decision model** (modelo de decisión) global. Uno que todavía no puede responder aparece atenuado con el motivo, y uno que está detenido se inicia cuando se le pregunta. En **Connections** (Conexiones) aparecen tus cuentas de decisión guardadas. Consulta [Modelos de decisión](../connections/decision-models.md).
+2. Elige un modelo en **Memory Decision connection** (Conexión de decisión para la memoria). En **Built-in model** (Modelo integrado) aparecen los mismos modelos que en el **Decision model** (modelo de decisión) global. Uno que todavía no puede responder aparece atenuado con el motivo, y un modelo detenido se inicia cuando se necesita. En **Connections** (Conexiones) aparecen tus cuentas de decisión guardadas. Consulta [Modelos de decisión](../connections/decision-models.md).
 
 Esta elección es independiente del valor predeterminado global de decisión.
 
@@ -104,7 +104,7 @@ En un chat grupal de Roleplay en el que los personajes responden de uno en uno, 
 Cada mensaje nuevo, tuyo o de un personaje, se oculta a los personajes que no están en la escena. Usa el mismo **Hide from AI** (Ocultar a la IA) por personaje que el botón del propio mensaje, así que la marca de ojo tachado muestra quién no puede verlo. Tu mensaje se decide en cuanto lo envías. Los mensajes anteriores se deciden antes de que responda el siguiente personaje.
 
 - El **Narrator** (Narrador) elegido aquí y el **Narrator character** (Personaje narrador) elegido en los ajustes de los comandos de Roleplay ven todos los mensajes. Quien escribe un mensaje siempre ve el suyo. El destinatario de un susurro que no está en la escena sigue recibiendo el susurro.
-- Con **Use Decision model** activado, se pregunta a ese modelo, para cada personaje, si está claro que no puede ver ni oír el mensaje. Un personaje al que la historia nunca sitúa en la escena cuenta como si estuviera en otro lugar. De lo contrario, decide el **Helper model**. Un mensaje solo se oculta cuando el modelo está seguro.
+- Con **Use Decision model** activado, se pregunta a ese modelo, para cada personaje, si está claro que no puede ver ni oír el mensaje. Un personaje que nunca aparece en la escena se considera presente en otro lugar. De lo contrario, decide el **Helper model**. Un mensaje solo se oculta cuando el modelo está seguro.
 - El modelo lee los mensajes de la escena actual hasta ese momento y, como mínimo, los últimos mensajes anteriores. También recibe una lista de los personajes que han hablado desde que empezó la escena. La lista es solo una indicación: un personaje que escucha en silencio sigue contando como presente.
 - Si cambias tú el **Hide from AI** de un mensaje, o usas `/hide` o `/unhide`, tu elección se mantiene y Advanced Memory nunca vuelve a cambiar ese mensaje.
 - Cada mensaje se decide una sola vez. Si el modelo falla o no responde a tiempo, no se oculta nada y el error aparece en el registro del servidor.
@@ -115,7 +115,7 @@ Con Advanced Memory activado, una respuesta nueva de un personaje puede cambiar 
 - Quien la escribió sigue viendo todas las partes. Oculta tú una parte a ese personaje si no debería verla.
 - La línea de separación queda al principio de la parte que la sigue. Una separación dentro de un bloque de código o de un bloque HTML, como `<details>`, no cuenta.
 - El razonamiento de la respuesta se muestra en la primera parte. No se vuelve a enviar al modelo, ni siquiera con **Exclude Past Reasoning** (Excluir el razonamiento anterior) desactivado.
-- La información del mensaje, los trackers y los resultados de los agentes van con la última parte.
+- La información del mensaje, los trackers y los resultados de los agentes se adjuntan a la última parte.
 - Los agentes de reescritura, como Prose Guardian, reescriben cada parte por separado. Con **Hold Message Until Rewrite** (Retener el mensaje hasta la reescritura) activado, cada parte espera su propia reescritura. Si falla una reescritura, esa parte se queda como se escribió.
 - La reproducción automática de voz lee todas las partes en orden.
 - Un swipe (respuesta alternativa) o una regeneración de una parte da una versión nueva solo de ese mensaje. En una parte anterior, la versión nueva conserva el texto anterior a la primera separación.
@@ -125,20 +125,20 @@ Con Advanced Memory activado, una respuesta nueva de un personaje puede cambiar 
 
 Activa **Character recollections** para dar a cada personaje su propio recuerdo de una escena. Está desactivado de forma predeterminada.
 
-- Cada personaje que estuvo en una escena terminada recibe un recuerdo personal breve, de unas 50 a 100 palabras, en primera persona y con su propia voz. Su tarjeta decide en qué se fija. El **Narrator**, tu persona y los personajes que estaban en otro lugar no reciben ninguno.
-- El modelo solo puede usar lo que cada personaje podía saber. Un recuerdo personal que copia cuatro palabras seguidas de algo que su personaje no podía saber se omite. Un hecho contado con otras palabras solo lo evitan las instrucciones.
+- Cada personaje que estuvo en una escena terminada recibe un recuerdo personal breve, de unas 50 a 100 palabras, en primera persona y con su propia voz. La tarjeta de cada personaje determina en qué se fija ese personaje. El **Narrator**, tu persona y los personajes que estaban en otro lugar no reciben ninguno.
+- El modelo solo puede usar lo que cada personaje podía saber. Un recuerdo personal que copia cuatro palabras seguidas de algo que su personaje no podía saber se omite. Si el modelo reformula uno de esos hechos, solo las instrucciones del prompt impiden que lo incluya.
 
 Cómo se mantienen correctos:
 
 - Un recuerdo personal solo cuenta mientras su personaje puede leer exactamente lo mismo que cuando se escribió. Si más tarde un mensaje de la escena se le oculta o se le muestra, un recuerdo personal generado se vuelve a escribir. Uno que editaste queda fuera de los prompts hasta que lo revises y lo guardes de nuevo.
-- Los recuerdos personales de una escena nueva salen de la misma solicitud que su resumen. Si una tarjeta de personaje es demasiado grande para eso, se piden después en solicitudes propias. Un personaje cuya tarjeta ocupa más de la mitad del espacio que tiene el auxiliar para la escena no recibe ninguno.
+- Los recuerdos personales de una escena nueva salen de la misma solicitud que su resumen. Si una tarjeta de personaje es demasiado grande para eso, los recuerdos personales se solicitan por separado después. Si una tarjeta de personaje ocupa más de la mitad del espacio que tiene el modelo auxiliar para la escena, ese personaje no recibe ningún recuerdo personal.
 - Al activarlo en un chat con escenas ya resumidas, se añaden recuerdos personales escena por escena, y el proceso aparece como **Writing character recollections** (Escribiendo recuerdos personales de los personajes). Los resúmenes de escena nunca cambian. **Resume** vuelve a intentar las escenas que fallaron.
 - Si el modelo no escribe nada útil, la escena conserva un recuerdo personal vacío hasta que cambien su resumen o el texto que se puede leer. Puedes escribir uno en **Access memories for this chat**.
 
 Dónde aparecen y cuánto cuestan:
 
 - Los recuerdos personales solo aparecen con las escenas recuperadas, debajo del resumen de la escena y antes de su fragmento, una línea por personaje. En un chat grupal en el que los personajes responden de uno en uno, cada personaje solo ve los suyos. En una respuesta combinada se muestran, con su nombre, los de todos los personajes presentes que recuerdan la escena.
-- Cuentan para **Summary and recall budget**. Primero van los resúmenes, luego los recuerdos personales y después los fragmentos. Primero se reducen los fragmentos y luego se omiten recuerdos personales completos. Un recuerdo personal nunca se recorta.
+- Cuentan para **Summary and recall budget**. Primero van los resúmenes, luego los recuerdos personales y después los fragmentos. Cuando se agota el espacio, primero se acortan los fragmentos y luego se omiten recuerdos personales completos. Un recuerdo personal nunca se recorta.
 - Los recuerdos personales nunca se copian en **Chat Summaries** ni deciden qué escenas se recuperan.
 - Cuando cambia el resumen de una escena, sus recuerdos personales generados se vuelven a escribir después de cada respuesta, hasta tres escenas cada vez, empezando por las más recientes. **Prepare existing history**, **Re-scan scenes** y **Resume** los rehacen todos.
 
@@ -155,7 +155,7 @@ Los chats de Game Mode activan Advanced Memory Recall en **Chat Settings → Mem
 
 - **El Game Master lee todas las memorias.** No hay elección de Narrator, ni intervalos de conocimiento, ni visibilidad automática de mensajes, ni recuerdos personales de los personajes.
 - **Ubicación.** Las recapitulaciones y las escenas recuperadas van después del historial, justo antes de las instrucciones del turno del GM. Las instrucciones y el historial que van delante se mantienen iguales de un turno a otro, así que una conexión con caché de prompts puede reutilizarlos. Cuando termina una escena, una solicitud no aprovecha la caché.
-- **Origen.** Las recapitulaciones siguen la historia tal como la ves: se aplican tus ediciones de segmentos y se omiten las etiquetas de comandos del GM.
+- **Origen.** Las recapitulaciones se basan en la historia tal como la ves: se aplican tus ediciones de segmentos y se omiten las etiquetas de comandos del GM.
 - **Sesiones.** Una sesión nueva conserva tus ajustes, pero empieza su propio archivo. El GM sigue recibiendo las recapitulaciones de sesiones anteriores.
 - **Modelo de decisión.** Opcional y desactivado de forma predeterminada. Consulta [Modelo de decisión opcional](#optional-decision-model). Añade solicitudes pequeñas a cada turno.
 - **Costo.** El Helper model escribe una recapitulación por escena y comprueba si hay un cambio de escena cada pocos turnos. Esas solicitudes son pequeñas en comparación con reenviar una sesión larga completa.
@@ -178,12 +178,12 @@ Detalles que la mayoría de las personas no necesita. Los ajustes de arriba func
 ### Cómo se detectan y resumen las escenas
 
 - La detección de escenas se ejecuta después de guardar la respuesta principal de Roleplay. Cuando llegan tantos mensajes nuevos como indica el intervalo, el detector recibe todos los mensajes desde la última comprobación (hasta el doble del intervalo), el mensaje en el que terminó la última comprobación, las instrucciones de escena y el formato de salida. Devuelve el mensaje exacto que cierra cada escena, o ninguno si la escena continúa. Cuentan tanto los mensajes de tu persona como los de los personajes.
-- Con el modo de decisión desactivado, una comprobación programada comparte una llamada apta de un tracker de posprocesamiento cuando la visibilidad y el presupuesto de contexto lo permiten. Si no, el auxiliar hace su propia llamada. Las transiciones dudosas dejan la escena abierta.
+- Con el modo de decisión desactivado, cuando toca comprobar una escena, la comprobación se incluye en una llamada apta de un tracker de posprocesamiento si la visibilidad y el presupuesto de contexto lo permiten. Si no, el auxiliar hace su propia llamada. Las transiciones dudosas dejan la escena abierta.
 - Solo un final detectado inicia en segundo plano la preparación del resumen y del índice de mensajes de esa escena. **Chat Settings → Agent activity** (Ajustes del chat → Actividad de los agentes) muestra el progreso como **Advanced Recall** (Recuperación avanzada), incluso con los agentes normales desactivados.
 - Cada solicitud de resumen de escena contiene las instrucciones de resumen, los mensajes aptos de la escena, las correcciones por rango aplicables y el formato de salida JSON. Las escenas demasiado grandes para una sola solicitud se procesan en lotes guardados y luego se combinan. Las recapitulaciones usan el prompt elegido en **Summaries**, incluido el predeterminado. Cada solicitud de recapitulación pide además una recapitulación histórica sin sección de situación actual.
 - La detección inicial del historial puede usar el modelo principal o el auxiliar. Los resúmenes siempre usan el auxiliar.
-- Cada resumen también registra quién participó. Un nombre de participante distinto del de la tarjeta, como "Kaito" para **Kaito Nakamura**, cuenta cuando corresponde exactamente a un personaje y no es el nombre de tu persona. Los nombres compartidos, las descripciones como "Kaito's sister" y los nombres con notas como "(mentioned)" no dan acceso. Cuando el auxiliar no dice quién participó, la escena se asigna a todos los personajes, y en un chat grupal se marca con **Check who was there**. Una escena que solo te incluye a ti sigue reservada al narrador. Las escenas guardadas antes de que existieran las comprobaciones de participantes siguen reservadas al narrador hasta que **Fix** o **Prepare existing history** las comprueben. Cada respuesta que termina una escena también comprueba hasta tres.
-- En un chat grupal antiguo en el que los personajes responden de uno en uno, confirma una vez los intervalos de conocimiento que falten. La primera intervención de un personaje no demuestra que conociera todo lo anterior. Elige un personaje real como **Narrator** solo si debe saltarse los límites de participación. **Hide from AI** global solo quita un turno de la transcripción activa. Advanced Memory sigue analizándolo, resumiéndolo e indexándolo. Los marcadores de inicio recortan la transcripción activa.
+- Cada resumen también registra quién participó. Un nombre de participante distinto del de la tarjeta, como "Kaito" para **Kaito Nakamura**, se acepta cuando corresponde exactamente a un personaje y no es el nombre de tu persona. Los nombres compartidos, las descripciones como "Kaito's sister" y los nombres con notas como "(mentioned)" no dan acceso. Cuando el auxiliar no dice quién participó, la escena se asigna a todos los personajes, y en un chat grupal se marca con **Check who was there**. Una escena que solo te incluye a ti sigue reservada al narrador. Las escenas guardadas antes de que existieran las comprobaciones de participantes siguen reservadas al narrador hasta que **Fix** o **Prepare existing history** las comprueben. Cada respuesta que termina una escena también comprueba hasta tres.
+- En un chat grupal antiguo en el que los personajes responden de uno en uno, confirma una vez los intervalos de conocimiento que falten. La primera intervención de un personaje no demuestra que conociera todo lo anterior. Elige un personaje real como **Narrator** solo si debe saltarse los límites de participación. **Hide from AI** global solo quita un turno de la transcripción activa. Advanced Memory sigue analizándolo, resumiéndolo e indexándolo. Los marcadores de inicio también acortan la transcripción activa.
 
 ### La ventana actual y el presupuesto
 
@@ -226,14 +226,14 @@ Para mantener una escena fuera de la recuperación, desactiva su registro de mem
 
 ### Cómo funciona la recuperación con el modelo de decisión
 
-- La recuperación habitual preselecciona primero hasta 24 recapitulaciones de escena, o hasta **Maximum recalled scenes** si ese valor es mayor. La preselección combina la coincidencia de texto y los embeddings. Los embeddings comparan cada escena con hasta seis de tus mensajes desde la última vez que habló el personaje que responde. La primera respuesta de un personaje usa tu último mensaje. Hasta que casi todas las escenas tengan embeddings, la preselección usa la clasificación de la recuperación habitual. La escena que va justo después de cada una de las tres mejores también obtiene un lugar.
-- Cada recapitulación que evalúa el modelo empieza con una línea: rango de mensajes, fecha de la historia y quién habló. El modelo elige las escenas relevantes y luego evalúa hasta 12 de los mensajes originales que mejor coinciden de cada escena elegida para elegir su fragmento. La mejor elección queda en el centro, y las demás lo alargan hasta **Maximum messages per excerpt** (Máximo de mensajes por fragmento).
+- La recuperación habitual preselecciona primero hasta 24 recapitulaciones de escena, o hasta **Maximum recalled scenes** si ese valor es mayor. La preselección combina la coincidencia de texto y los embeddings. Los embeddings comparan cada escena con hasta seis de tus mensajes desde la última vez que habló el personaje que responde. La primera respuesta de un personaje usa tu último mensaje. Hasta que casi todas las escenas tengan embeddings, la preselección usa la clasificación de la recuperación habitual. La escena que va justo después de cada una de las tres mejores también se añade a la preselección.
+- Cada recapitulación que evalúa el modelo empieza con una línea: rango de mensajes, fecha de la historia y quién habló. El modelo elige las escenas relevantes y luego evalúa hasta 12 de los mensajes originales que mejor coinciden de cada escena elegida para elegir su fragmento. El fragmento se centra en la mejor coincidencia, y las demás coincidencias lo amplían hasta **Maximum messages per excerpt** (Máximo de mensajes por fragmento).
 - Para cada mensaje nuevo, el modelo también comprueba si la historia pasa a otro lugar o a otro momento, cambia a personajes que están en otra parte o sigue a una línea de separación de escena. Ve los tres mensajes anteriores y quién los escribió. Los límites inciertos dejan la escena abierta. Una decisión válida puede no seleccionar nada.
-- Límites de tiempo: cada pasada recibe más o menos lo que el modelo necesita por pregunta multiplicado por el número de preguntas, más la mitad; como mínimo 10 y como máximo 25 segundos. Las dos pasadas juntas reciben como máximo 40 segundos por respuesta. Cuando un modelo no puede responder todas las preguntas, evalúa menos, empezando por las mejores coincidencias. Las solicitudes son cortas, así que las respuestas que llegan a tiempo siguen contando. Mientras tanto, la respuesta muestra su marcador de posición habitual **Thinking…** (Pensando…).
+- Límites de tiempo: cada pasada recibe más o menos lo que el modelo necesita por pregunta multiplicado por el número de preguntas, más la mitad; como mínimo 10 y como máximo 25 segundos. Las dos pasadas juntas reciben como máximo 40 segundos por respuesta. Si un modelo no puede responder todas las preguntas dentro del límite, evalúa menos escenas, empezando por las mejores coincidencias. Cada solicitud es corta, así que las respuestas que llegan antes del límite de tiempo se siguen usando. Mientras tanto, la respuesta muestra su marcador de posición habitual **Thinking…** (Pensando…).
 - Cuando una solicitud falla, se queda sin tiempo o es demasiado grande, solo esas memorias recurren a la recuperación habitual, después de las escenas que eligió el modelo, y el recibo lo indica. Si falta la conexión o una pasada no recibe ninguna respuesta, se recurre por completo a la clasificación de la preselección y a la coincidencia de texto. Las decisiones de escena no disponibles recurren al detector de escenas estándar.
 - En este modo también se crean embeddings. Una escena recién resumida los recibe enseguida. Las escenas más antiguas y las creadas con otro modelo de embeddings los reciben después de las respuestas, unas pocas cada vez. **Reindex** los crea todos de una vez.
 - **Peek Prompt → Decision diagnostics → Advanced Memory activity** (Ver el prompt → Diagnóstico de decisiones → Actividad de Advanced Memory) muestra los resultados guardados de la última recuperación y comprobación de escena: modelo, tiempo, puntuaciones, memorias o inicios de escena seleccionados, estado del mecanismo de respaldo y por qué una escena no tiene fragmento. Conserva hasta 128 resultados. Son actividad pasada, no predicciones. Abrirlo no vuelve a ejecutar decisiones. Los swipes compatibles reutilizan las selecciones guardadas. Una continuación vuelve a elegir sus memorias.
-- Las cuentas de decisión alojadas reciben lotes limitados dentro de su presupuesto de contexto. Los modelos Open-Jev administrados usan su tiempo medido por pregunta, y una cuenta de decisión responde juntas las preguntas de una solicitud, así que cuenta cada solicitud una sola vez.
+- Las cuentas de decisión alojadas reciben lotes limitados dentro de su presupuesto de contexto. Los modelos Open-Jev administrados usan su tiempo medido por pregunta, y una cuenta de decisión responde juntas las preguntas de una solicitud, así que el tiempo se cuenta una sola vez por solicitud.
 
 <a id="preset-placement"></a>
 

@@ -37,7 +37,7 @@ Désactivé : le gagnant est tiré à nouveau à chaque génération.
 
 Clé : `providerRetry`. Variable d'environnement : `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
-Activé : connexion refusée ou inaccessible, ou erreur de passerelle 502/503, réessayée au plus deux fois après une courte attente à variation aléatoire, uniquement avant la réception du moindre texte. Une 504 ou une connexion interrompue n'est jamais réessayée. Si la connexion possède un fallback, celui-ci est essayé immédiatement à la place.
+Activé : connexion refusée ou inaccessible, ou erreur de passerelle 502/503, réessayée au plus deux fois après un court délai aléatoire, uniquement avant la réception du moindre texte. Une 504 ou une connexion interrompue n'est jamais réessayée. Si la connexion possède un fallback, Marinara ne réessaie pas et utilise immédiatement le fallback.
 
 Désactivé : seules les limites de fréquence sont réessayées.
 
@@ -45,7 +45,7 @@ Désactivé : seules les limites de fréquence sont réessayées.
 
 Clé : `usageAndActivationStats`. Aucune variable d'environnement.
 
-Activé : une fois qu'une réponse est bien enregistrée, Marinara note les entrées de lorebook qui ont été activées. Tu peux ainsi trier et filtrer les entrées selon leur utilisation dans l'éditeur de lorebook. Les morceaux ajoutés en prolongeant une réponse (Continue) ne créent pas d'enregistrement d'activation.
+Activé : une fois qu'une réponse est bien enregistrée, Marinara note les entrées de lorebook qui ont été activées. Tu peux ainsi trier et filtrer les entrées selon leur utilisation dans l'éditeur de lorebook. Le texte ajouté avec **Continuer** ne crée pas d'enregistrement d'activation.
 
 Désactivé : rien n'est enregistré, et l'éditeur de lorebook masque ses statistiques d'activation.
 
@@ -69,7 +69,7 @@ Activé : un nouveau lorebook démarre avec **Vecteurs** activé, pour que ses e
 
 Désactivé : un nouveau lorebook démarre avec **Vecteurs** désactivé. Les mots-clés fonctionnent toujours, et tu peux activer **Vecteurs** dans le lorebook plus tard.
 
-Ce réglage ne décide que de la valeur de départ des lorebooks créés sans valeur propre : **Créer un lorebook** (qui affiche l'interrupteur pour que tu puisses le changer pour ce lorebook), les imports dont le fichier n'a pas de réglage propre, et les lorebooks créés par Game Mode ou Lorebook Keeper. Les lorebooks existants gardent leur propre réglage. Les lorebooks créés par Professor Mari démarrent déjà avec **Vecteurs** activé.
+Cet interrupteur définit uniquement la valeur de départ des lorebooks créés sans valeur **Vecteurs** propre : **Créer un lorebook** (qui affiche l'interrupteur pour que tu puisses le changer pour ce lorebook), les imports dont le fichier n'a pas de réglage propre, et les lorebooks créés par Game Mode ou Lorebook Keeper. Les lorebooks existants gardent leur propre réglage. Les lorebooks créés par Professor Mari démarrent déjà avec **Vecteurs** activé.
 
 ### Mélange pondéré
 

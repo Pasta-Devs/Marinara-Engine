@@ -66,9 +66,7 @@ DEEPLX_LOCAL_URLS_ENABLED=true
 - **Outgoing Message Prompt** (भेजे जाने वाले संदेश का प्रॉम्प्ट) और **Incoming Response Prompt** (आने वाले जवाब का प्रॉम्प्ट): वे निर्देश जो AI को आपके संदेशों और अपने जवाबों का अनुवाद करते समय मिलते हैं। दोनों में शुरू में एक बिल्ट-इन डिफ़ॉल्ट होता है, जिसे आप इस चैट के लिए एडिट कर सकते हैं। `{{targetLanguage}}` की जगह **Model Language** या **My Language** आ जाती है। प्रॉम्प्ट बदलने के बाद **Restore** (वापस लाएँ) उसे रीसेट कर देता है। डिफ़ॉल्ट प्रॉम्प्ट यह है:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## अपने आप अनुवाद चालू करें
@@ -80,10 +78,9 @@ Output ONLY the translated text, nothing else -- no explanations, no extra comme
 - **Show Draft Translate Button**: **Send** के बगल में एक **Translate draft** बटन जोड़ता है, ताकि आप भेजने से पहले अनुवाद देख और एडिट कर सकें। यह **Translate My Messages** का मैनुअल विकल्प है।
 - **Show Only Translation** (सिर्फ़ अनुवाद दिखाएँ): अनुवाद किए गए संदेश में मूल टेक्स्ट और अनुवाद, दोनों साथ दिखाने के बजाय मूल की जगह सिर्फ़ अनुवाद दिखाता है।
 
-Conversation में डेस्कटॉप या मोबाइल पर संदेश लिखने की जगह के स्माइली बटन से, फिर **Tools → Translate draft** (टूल्स → ड्राफ़्ट का अनुवाद करें) से, बिना भेजे गए ड्राफ़्ट का अनुवाद हमेशा कर सकते हैं। इसके लिए इन दोनों में से किसी टॉगल की ज़रूरत नहीं है। यह इस चैट की इनपुट अनुवाद सेटिंग्स इस्तेमाल करता है और ड्राफ़्ट की जगह अनुवाद रख देता है, ताकि आप उसे देख सकें। यह कुछ नहीं भेजता। अनुवाद फ़ेल होने पर ड्राफ़्ट जैसा था वैसा ही रहता है।
+Conversation में डेस्कटॉप या मोबाइल पर संदेश लिखने की जगह के स्माइली बटन से, फिर **Tools → Translate draft** (टूल्स → ड्राफ़्ट का अनुवाद करें) से, बिना भेजे गए ड्राफ़्ट का अनुवाद हमेशा कर सकते हैं। इसके लिए इन दोनों में से किसी टॉगल की ज़रूरत नहीं है। मेन्यू का यह विकल्प चैट की इनपुट अनुवाद सेटिंग्स इस्तेमाल करता है और ड्राफ़्ट की जगह अनुवाद रख देता है, ताकि आप उसे जाँच सकें। यह कुछ नहीं भेजता। अनुवाद फ़ेल होने पर ड्राफ़्ट जैसा था वैसा ही रहता है।
 
 <a id="translator-defaults-for-new-chats"></a>
-
 ## नई चैट के लिए अनुवाद के डिफ़ॉल्ट
 
 टॉगल के नीचे मौजूद **Save translator defaults** (अनुवाद के डिफ़ॉल्ट सेव करें) इस चैट की अनुवाद सेटिंग्स को हर मोड की नई चैट के लिए सेव करता है। सेटअप विज़ार्ड और किसी सेटिंग्स प्रोफ़ाइल की सेटिंग्स पहले लागू होती हैं। मौजूदा चैट अपनी सेटिंग्स बनाए रखती हैं। **Forget saved defaults** (सेव किए डिफ़ॉल्ट भूल जाएँ) उन्हें साफ़ कर देता है। [Noodle](../agents/noodle-settings.md#translation) भी यही डिफ़ॉल्ट इस्तेमाल करता है।

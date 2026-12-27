@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.878）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -41,7 +41,7 @@ Capability API 1.2 加入了事务范围内的聊天/消息操作、范围收窄
 
 ### 宿主客户端命名空间
 
-客户端状态和这些库都归 Engine 所有，智能体包的客户端直接使用它们，而不是把副本打包进去。副本会有一份自己的状态：曾经把 UI 设置 store 打包进去的包客户端，每次加载都会用旧版本的设置覆盖 Engine 的设置（Pasta-Devs/Marinara-Agents#1478），而每个打包进去的聊天 store 都停留在页面加载时打开的那个聊天上。
+客户端状态和这些库都归 Engine 所有，智能体包的客户端直接使用它们，而不是把副本打包进去。打包的副本会保留自己独立的状态：曾经把 UI 设置 store 打包进去的包客户端，每次加载都会用旧版本的设置覆盖 Engine 的设置（Pasta-Devs/Marinara-Agents#1478），而每个打包进去的聊天 store 都停留在页面加载时打开的那个聊天上。
 
 Engine 在导入第一个包客户端之前，会定义一个全局变量：
 
@@ -63,7 +63,7 @@ globalThis.__MARINARA_HOST__ = {
 
 | 成员 | 值 |
 | --- | --- |
-| `version` | `1`。只有结构发生破坏性变化时才会改变。 |
+| `version` | `1`。只有命名空间发生不兼容的变化时才会改变。 |
 | `capabilityApi` | Engine 的 `supportedCapabilityApi`，例如 `{ major: 1, minor: 341 }`。 |
 | `stores` | 实时的 zustand store：`ui`、`chat`、`agent`、`sidecar`、`dialog`、`gallery`、`encounter`、`gameState` 和 `backfill`。`chat` 包含待处理空间过渡的状态切片。 |
 | `services.tts` | `lib/tts-service.ts` 模块（`ttsService`、`playWhenAvailable` 等）。 |
@@ -85,6 +85,7 @@ globalThis.__MARINARA_HOST__ = {
 | `components.PickerField`, `components.PickerListField`, `components.PickerListWindow` | 从 Capability API 1.848 起提供 `LorebookPickerField` / `LorebookListField` 底层的通用可搜索选择器，适用于任何带文件夹或自定义的项目列表。 |
 | `components.FloatingWindow` | 从 Capability API 1.848 起提供 Engine 共用的浮动窗口（`id`、`title`、`closeLabel`、`getDefaultLayout`、`children`），支持移动、调整大小、固定、锁定、最小化为气泡和弹出。 |
 | `components.HelpTooltip` | 从 Capability API 1.851 起提供 Engine 的 `?` 帮助图标（`text`，以及可选的 `label`、`ariaLabel`、`side`、`wide`、`icon`）。悬停或轻点即可显示帮助内容；同一时间只会打开一个。 |
+| `components.ContextMenu` | 从 Capability API 1.859 起提供 Engine 共用的右键菜单（`x`、`y`、`items`、`onClose`，以及可选的 `align`、`side`、`autoFocus`、`destructiveTone`、`zIndex`、`catchOutside`、`targetDocument`）。菜单的位置会限制在视口内，支持 `dividerBefore` 分区分隔线、键盘导航和移动端底部面板布局。 |
 | `data.emojiCatalog` | `lib/emoji-catalog.generated.ts` 模块。 |
 | `api` | `lib/api-client.ts` 模块（`api`、`ApiError`、`getApiErrorMessage` 等）。它的 `api.post` 还会在回合制游戏中的一步行动或认输保存结果后，刷新该聊天的消息。 |
 
@@ -144,7 +145,7 @@ Capability API 1.8 增加了包提供的 Game Experience、每个 Game 回合的
 
 持有 `prompt-context` 权限的包可以向每个生成的 Game 回合的系统提示词贡献文本。拥有实时状态的包因此能让模型与玩家眼前的内容保持一致。贡献项还可以声明它替换了哪些内置游戏系统；Engine 随后会停止指示模型驱动这些系统。贡献项按回合收集，而且从不是必需项：没有返回内容的贡献项会被跳过；抛出错误或没有在截止时间内完成的贡献项会被记录并跳过，不会影响生成。
 
-资源门面在读取之外还提供写入，所以包的设置流程可以查找或创建玩家的用户角色及其世界书。存储、验证和身份信息仍由 Engine 管理；领域内容仍由包管理。
+资源门面既提供读取方法，也提供写入方法，所以包的设置流程可以查找或创建玩家的用户角色及其世界书。存储、验证和身份信息仍由 Engine 管理；领域内容仍由包管理。
 
 ### Capability API 1.10 的包资源
 
@@ -156,21 +157,21 @@ Capability API 1.10 增加了包自有静态资源的通用交付方式。清单
 
 ### Capability API 1.11 的 Experience 战斗接口
 
-Capability API 1.11 向 `game-surface` 功能属性添加了战斗接口。`combatActive` 会在内置战斗 UI 真正挂载的那一刻报告状态；而 GM 的叙事场景状态 `chatMeta.gameActiveState` 会落后于切换，甚至可能在没有任何遭遇时显示 "combat"。`combatStyle` 会传递有效样式(`classic`、`tactical`，或自 1.878 起的 `narrated`)。`narrated` 游戏没有战斗 UI，因此 `combatActive` 在其中始终为 false，是否正在战斗由 GM 的场景状态说明；此时 `requestCombat()` 会直接开始战斗，不生成遭遇。`requestCombat()` 要求 Engine 通过与手动 Start Combat 按钮完全相同的流程生成遭遇，只省略确认对话框，因为 Experience 自己的界面已经表达了意图。遭遇的内容仍由 Engine 的生成流程决定。包有意无法直接提供战斗人员或战斗状态，战斗仍归 Engine 管理。
+Capability API 1.11 向 `game-surface` 功能属性添加了战斗控制属性。内置战斗 UI 一挂载，`combatActive` 就变为 true；而 GM 的叙事场景状态 `chatMeta.gameActiveState` 会落后于切换，甚至可能在没有任何遭遇时显示 "combat"。`combatStyle` 会传递有效样式(`classic`、`tactical`，或自 1.878 起的 `narrated`)。`narrated` 游戏没有战斗 UI，因此 `combatActive` 在其中始终为 false，是否正在战斗由 GM 的场景状态说明；此时 `requestCombat()` 会直接开始战斗，不生成遭遇。`requestCombat()` 要求 Engine 通过与手动 Start Combat 按钮完全相同的流程生成遭遇，只省略确认对话框，因为 Experience 自己的界面已经表达了意图。遭遇的内容仍由 Engine 的生成流程决定。包有意无法直接提供战斗人员或战斗状态，战斗仍归 Engine 管理。
 
-`requestCombat()` 的身份稳定，在包路径上不会显示消息，并返回一个由 Experience 自行渲染反馈的代码：成功为 `"started"`；拒绝为 `"combat-active"`、`"pending"`（已有生成正在进行）、`"no-turn"`（GM 尚未写出回合）或 `"unavailable"`（已结束的会话或重放）。`combatPending` 和 `combatError` 会反映生成进度和失败，让包不会在生成失败后继续等待 `combatActive`。与 1.7/1.8 接口一样，但不同于受到严格门控的 1.10 `contributions.assets`，无论包声明的 `capabilityApi` 是什么，这些属性都会提供给所有 `game-surface` 包。1.11 标签表示它们何时出现；依赖这些属性的包声明 1.11，旧版 Engine 就能明确拒绝它。
+`requestCombat()` 的身份稳定，在包路径上不会显示消息，并返回一个由 Experience 自行渲染反馈的代码：成功为 `"started"`；拒绝为 `"combat-active"`、`"pending"`（已有生成正在进行）、`"no-turn"`（GM 尚未写出回合）或 `"unavailable"`（已结束的会话或重放）。`combatPending` 和 `combatError` 会反映生成进度和失败，让包不会在生成失败后继续等待 `combatActive`。与 1.7 和 1.8 新增的功能一样，但不同于旧版本声明无法使用的 1.10 `contributions.assets`，无论包声明的 `capabilityApi` 是什么，这些属性都会提供给所有 `game-surface` 包。1.11 这个版本号只记录它们何时加入；依赖这些属性的包声明 1.11，旧版 Engine 就能明确拒绝它。
 
 ### Capability API 1.12：面向所属 Experience 的空间事件
 
-Capability API 1.12 还会把空间功能事件发送给拥有游戏的 Experience 包。以前在 `marinara-capability-server-event` 窗口事件中只发送给 `hierarchical-maps` 的 `spatial_transition_committed`、`spatial_transition_rejected` 和无类型 `spatial_context_refresh` 提醒，现在还会把 `packageId` 设为聊天的 `gameExperienceId` 后再次发送。不同事件的载荷不同：已提交事件包含 `{ chatId, commandId, currentLocationId, definitionRevision, travel? }`；已拒绝事件包含 `{ chatId, commandId, code?, message? }`，因为移动没有发生，所以没有位置字段；刷新提醒包含 `data: null`。通过 `sendMessage` 的 `pendingSpatialTransition` 参数发送旅行命令的 Experience，可以在主机知道结果时立即确认或清除行程，不必根据之后的状态读取来推断。1.12 还补上了一个会影响 World Maps 自身的缺口：通过两个静默 HTTP 路径之一被拒绝的转换，也就是生成中流式输出前的所有者回合提交，或独立 REST 提交，以前完全不会产生事件。现在两者都会合成 `spatial_transition_rejected`，但仅限存在确定证据时，也就是出现 `already_applied` 以外的 `spatial_*` 错误代码。无法确定的失败，例如可能丢失成功提交响应的网络错误，会改为发送无类型 `spatial_context_refresh` 提醒，让监听器与服务器状态重新同步，而不是接受虚构的结论。已提交事件中 `travel.mode` 为 `"step_by_step"` 且 `complete: false`，表示行程仍在继续；请把待处理状态保留到完成事件。这是与 1.11 一样的软接口：无论声明的 `capabilityApi` 是什么，事件都会传递。只有包依赖这些事件时才声明 1.12。
+Capability API 1.12 还会把空间功能事件发送给拥有游戏的 Experience 包。以前在 `marinara-capability-server-event` 窗口事件中只发送给 `hierarchical-maps` 的 `spatial_transition_committed`、`spatial_transition_rejected` 和无类型 `spatial_context_refresh` 提醒，现在还会把 `packageId` 设为聊天的 `gameExperienceId` 后再次发送。不同事件的载荷不同：已提交事件包含 `{ chatId, commandId, currentLocationId, definitionRevision, travel? }`；已拒绝事件包含 `{ chatId, commandId, code?, message? }`，因为移动没有发生，所以没有位置字段；刷新提醒包含 `data: null`。通过 `sendMessage` 的 `pendingSpatialTransition` 参数发送旅行命令的 Experience，可以在主机知道结果时立即确认或清除行程，不必根据之后的状态读取来推断。1.12 还补上了一个会影响 World Maps 自身的缺口：通过两个静默 HTTP 路径之一被拒绝的转换，也就是生成中流式输出前的所有者回合提交，或独立 REST 提交，以前完全不会产生事件。现在两者都会合成 `spatial_transition_rejected`，但仅限存在确定证据时，也就是出现 `already_applied` 以外的 `spatial_*` 错误代码。无法确定的失败，例如可能丢失成功提交响应的网络错误，会改为发送无类型 `spatial_context_refresh` 提醒，让监听器与服务器状态重新同步，而不是采用猜测的结果。已提交事件中 `travel.mode` 为 `"step_by_step"` 且 `complete: false`，表示行程仍在继续；请把待处理状态保留到完成事件。与 1.11 一样，无论声明的 `capabilityApi` 是什么，事件都会传递。只有包依赖这些事件时才声明 1.12。
 
 ### Capability API 1.13：临时折叠旁白
 
 Capability API 1.13 向 `game-surface` 包传给 `setExperienceChrome` 的 chrome 声明中添加了 `requestsCollapsedNarration`。标记为 true 时，Game Mode 的旁白框会折叠成细窄手柄，让 Experience 可以为过场动画或全屏演出腾出屏幕。
 
-这是请求，不是偏好设置。玩家自己的折叠设置绝不会被写入，并且只有 Experience 是当前界面时才会接受该标记。移除标记或不再作为当前界面，旁白框就会回到玩家选择的状态。这就是“结束后总会重新打开”的保证；包有意无法永久保存折叠状态。
+这个标记是请求，不是保存的偏好设置。玩家自己的折叠设置绝不会被写入，并且只有 Experience 是当前界面时才会接受该标记。移除标记或不再作为当前界面，旁白框就会回到玩家选择的状态。这就是“结束后总会重新打开”的保证；包有意无法永久保存折叠状态。
 
-Engine 的安全规则优先于请求。只要屏幕上显示玩家文本输入框，旁白框就会强制展开，包括场景刚开始、尚无任何分段时；分段推进控件处于活动状态时也会强制展开，因为这些控件是结束回合的唯一方式，能隐藏它们的包可能会让玩家永远卡住。存在待处理的场景分析、生成或战斗生成重试时，手柄也会继续显示注意提示。玩家在请求期间手动展开旁白框后，它会保持打开，直到请求结束。与 1.11/1.12 一样，这是软接口：无论声明的 `capabilityApi` 是什么，该字段都会生效。1.13 标签表示它何时出现，因此依赖它的包声明 1.13。
+Engine 的安全规则优先于请求。只要屏幕上显示玩家文本输入框，旁白框就会强制展开，包括场景刚开始、尚无任何分段时；分段推进控件处于活动状态时也会强制展开，因为这些控件是结束回合的唯一方式，能隐藏它们的包可能会让玩家永远卡住。存在待处理的场景分析、生成或战斗生成重试时，手柄也会继续显示注意提示。玩家在请求期间手动展开旁白框后，它会保持打开，直到请求结束。与 1.11 和 1.12 一样，无论声明的 `capabilityApi` 是什么，该字段都会生效。1.13 这个版本号只记录该字段何时加入，因此依赖它的包声明 1.13。
 
 ### Capability API 1.14：追踪器界面与智能体生命周期
 
@@ -220,11 +221,11 @@ const vectors = await embeddings.embed(texts, signal);
 
 Capability API 1.16 允许 Experience 包声明一份简短且封闭的具名 Game Master 动作列表，即动词。Engine 将其渲染到 GM 格式提醒中，从完成的叙述里读回，再代表包执行。整个过程不运行任何包服务端代码，因此只有 `agents` 和 `client` 入口的 `game-surface` Experience 也能让 GM 用文字改变世界。
 
-整条接口已可用：包括模式、保留名称与键归属规则、表读取、提示词渲染和执行器。包只要提供表并拥有 `chat-write`，其绑定聊天的每个 Game 回合都会在 GM 提醒中显示动词，GM 使用时就执行。未绑定包的聊天，或包未声明表的聊天，解析零个动词，回合与该接口出现之前逐字节一致。
+整项功能都已实现：包括模式、保留名称与键归属规则、表读取、提示词渲染和执行器。包只要提供表并拥有 `chat-write`，其绑定聊天的每个 Game 回合都会在 GM 提醒中显示动词，GM 使用时就执行。未绑定包的聊天，或包未声明表的聊天，解析零个动词，回合与该功能出现之前的回合逐字节一致。
 
-包以 `gm-verbs.json` 声明表，像其他资源一样列入 `contributions.assets.paths`，并在 `files[]` 固定哈希。通过保留文件名发现资源是一项新约定：包管线中其他文件都是按名称读取的已声明路径(`entrypoints`、图标路径、资源路径)，没有其他按形状发现的文件。资源路径有两个后果。只放进 `files[]` 却未列入 `contributions.assets.paths` 的文件，在安装和目录构建时均无声通过，包只是没有动词，任何地方都没有诊断。另外，资源路由不做特权访问检查，声明的表会在 `/api/capability-packages/<id>/assets/gm-verbs.json` 无保护地提供，因此绝不能包含敏感内容。与 1.11–1.13 一样，这是软接口：旧 Engine 将其当普通 JSON 资源忽略，因此可以提供表而不缩小安装范围。只有必须运行这些动词时才声明 `capabilityApi` 1.16；该声明会拒绝所有更旧的 Engine 安装。
+包以 `gm-verbs.json` 声明表，像其他资源一样列入 `contributions.assets.paths`，并在 `files[]` 固定哈希。通过保留文件名发现资源是一项新约定：Engine 通过清单声明的路径（`entrypoints`、图标路径、资源路径）查找包处理流程中的其他文件，不会按文件内容查找。把表作为资源提供有两个后果。首先，只放进 `files[]` 却未列入 `contributions.assets.paths` 的文件，不会触发问题报告，安装和目录构建都会成功，包只是没有动词，任何地方都没有诊断。其次，资源路由不做特权访问检查，声明的表会在 `/api/capability-packages/<id>/assets/gm-verbs.json` 无保护地提供，因此绝不能包含敏感内容。与 1.11 到 1.13 一样，无需声明版本：旧 Engine 将其当普通 JSON 资源忽略，因此包可以提供表，同时仍能安装在旧版 Engine 上。只有必须运行这些动词时才声明 `capabilityApi` 1.16；声明后，所有早于 1.16 的 Engine 都会拒绝安装。
 
-文档形如 `{ "schemaVersion": 1, "verbs": [ … ] }`，包含一至十六个动词。每个动词都严格验证，内部未知键会被拒绝，而非静默容忍。与 `schemaVersion` 和 `verbs` 并列的未知字段则在两个场合有意采用不同处理：Engine 自身读取时将其剥离，因此新 Engine 的表仍能提供当前版本理解的动词；编写工具使用的共享文档模式则严格拒绝。因此，编写时的模式验证比 Engine 运行时更严格，这正是所需的方向。
+文档形如 `{ "schemaVersion": 1, "verbs": [ … ] }`，包含一至十六个动词。每个动词都严格验证，Engine 会拒绝包含未知键的动词，而不是忽略该键。与 `schemaVersion` 和 `verbs` 并列的未知字段则在两个场合有意采用不同处理：Engine 自身读取时将其剥离，因此新 Engine 的表仍能提供当前版本理解的动词；编写工具使用的共享文档模式则严格拒绝。因此，编写时的模式验证比 Engine 运行时更严格，这有助于编写表：
 
 ```json
 {
@@ -244,7 +245,7 @@ Capability API 1.16 允许 Experience 包声明一份简短且封闭的具名 Ga
 }
 ```
 
-动词名必须符合 `[a-z][a-z0-9_]*`，最多 32 字符，不能使用 Engine 自身的 GM 方括号标签。检查会统一大小写，因为提醒中 `[Note:` 和 `[Book:` 首字母大写，而解析正则不区分大小写，小写 `note` 也会遮蔽日志标签。保留集取自 GM 和队伍提醒的所有分支能渲染的标签，以及从完成回合读取标签的五个叙述解析器：客户端标签解析器、客户端叙述格式器、服务端片段编辑器、侧车场景分析器，以及生成路由的对话改写器。它们的词汇比任何提醒都广，包括对话标记 `main`、`side`、`extra`、`action`、`thought`、`whisper`，以及仅叙述格式器匹配的 QTE 对 `qte_bonus` / `qte_result`。最后一组说明固定检查为何必要：名为 `whisper` 的动词会在保存前删去对话行中的 `[whisper:Tam]`，使该行永久失去对话身份。回归检查连同提取器一起固定这些内容。提供独有名称的解析器——标签解析器的 `party-chat` / `party-turn` 和格式器的 QTE 对——必须持续提供它们；某个来源悄然退出扫描会导致构建失败，而非缩小保留集。其余三个即使没有独有名称也继续扫描，以捕获最先出现在其中的新标签。但固定检查不保证完备：扫描范围之外的文件新增标签，或提取器无法读取的写法，仍会漏掉，因此新解析器出现时必须扩展集合，不能假定它永远封闭。`action`、`state`、`status`、`note` 这些普通词也是内置标签，所以普通动词名被拒绝通常是该规则，而不是拼写错误。`description` 为 1–200 字符的单行，不含方括号或换行，因为它会原样渲染进提醒的 `COMMANDS:` 块。这里的换行不止 CR 和 LF，还包括读取该块时会结束一行的 `U+0085`、`U+2028`、`U+2029`；C0 控制字符和 DEL 也被拒绝，尤其是制表符，因为它们不结束行也能改变块的形状。但“原样”并不绕过宏处理：整个提醒发送前会展开宏，说明中的 `{{…}}` 会展开而不是打印，也包括 `{{setvar::…}}` 等写入聊天变量的宏。这未超出 `chat-write` 已授予的范围，但容易误触，因此除非确有意图，请避免宏花括号。每个动词最多六个 `{ name, type, enum?, maxLength?, optional? }` 参数，名称符合 `[a-z][a-zA-Z0-9_]*`，最多 32 字符。它是 JSON 键而非方括号标签，因此有意比禁止大写的动词名更宽松。只有字符串参数可带 `enum`，包含 1–16 个不同值；重复值不增加集合信息，会像表内其他重复项一样被拒绝。无 enum 的字符串必须声明 `maxLength`(1–500)，因为执行器的限定解析没有自己的上限，无限制自由文本可能把整段叙述带入包。enum 已经限定了取值，因此同时声明 `enum` 与 `maxLength` 会被拒绝。载荷是扁平的单行 JSON；嵌套的 `}` 会提前结束标签匹配。每条消息每个动词名只解析一次，重复动词只应用一次。
+动词名必须符合 `[a-z][a-z0-9_]*`，最多 32 字符，不能使用 Engine 自身的 GM 方括号标签。检查不区分字母大小写，因为提醒中 `[Note:` 和 `[Book:` 首字母大写，而解析正则不区分大小写，小写 `note` 也会取代日志标签。保留集取自 GM 和队伍提醒的所有分支能渲染的标签，以及从完成回合读取标签的五个叙述解析器：客户端标签解析器、客户端叙述格式器、服务端片段编辑器、侧车场景分析器，以及生成路由的对话改写器。解析器能识别的标签比任何提醒能渲染的都多，包括对话标记 `main`、`side`、`extra`、`action`、`thought`、`whisper`，以及仅叙述格式器匹配的 QTE 对 `qte_bonus` / `qte_result`。这些只有解析器会识别的标签，正是需要用回归测试固定保留集的原因：名为 `whisper` 的动词会在保存前删去对话行中的 `[whisper:Tam]`，使该行永久不再被视为对话行。回归测试也会检查提取名称的代码。提供独有名称的解析器——标签解析器的 `party-chat` / `party-turn` 和格式器的 QTE 对——必须持续提供它们；某个来源悄然退出扫描会导致构建失败，而非缩小保留集。其余三个即使没有独有名称也继续扫描，以捕获最先出现在其中的新标签。但固定检查不保证完备：扫描范围之外的文件新增标签，或提取器无法读取的写法，仍会漏掉，因此要把每个新解析器加入扫描范围。`action`、`state`、`status`、`note` 这些普通词也是内置标签，所以普通动词名被拒绝通常是该规则，而不是拼写错误。`description` 为 1–200 字符的单行，不含方括号或换行，因为它会原样渲染进提醒的 `COMMANDS:` 块。这里的换行不止 CR 和 LF，还包括读取该块时会结束一行的 `U+0085`、`U+2028`、`U+2029`；C0 控制字符和 DEL 也被拒绝，尤其是制表符，因为它们不结束行也能改变块的布局。但“原样”并不绕过宏处理：整个提醒发送前会展开宏，说明中的 `{{…}}` 会展开而不是打印，也包括 `{{setvar::…}}` 等写入聊天变量的宏。这未超出 `chat-write` 已授予的范围，但容易误触，因此除非确有意图，请避免宏花括号。每个动词最多六个 `{ name, type, enum?, maxLength?, optional? }` 参数，名称符合 `[a-z][a-zA-Z0-9_]*`，最多 32 字符。它是 JSON 键而非方括号标签，因此有意比禁止大写的动词名更宽松。只有字符串参数可带 `enum`，包含 1–16 个不同值；重复值不增加集合信息，会像表内其他重复项一样被拒绝。无 enum 的字符串必须声明 `maxLength`(1–500)，因为执行器的解析器本身没有长度限制，无限制自由文本可能把整段叙述带入包。enum 已经限定了取值，因此同时声明 `enum` 与 `maxLength` 会被拒绝。载荷是扁平的单行 JSON；嵌套的 `}` 会提前结束标签匹配。每条消息每个动词名只解析一次，重复动词只应用一次。
 
 这些不必全部写进说明。提醒行依据解析后的表生成，依次包含示意载荷、说明以及一个可复制例子：
 
@@ -252,23 +253,23 @@ Capability API 1.16 允许 Experience 包声明一份简短且封闭的具名 Ga
 - [weather:{"word":"fair|overcast|rain|storm|snow","intensity"?:"light|heavy"}] — Set the sky when the weather visibly changes. Example: [weather:{"word":"fair"}]
 ```
 
-教授词汇的是示意结构：按声明顺序显示所有参数，可选项在 JSON 字符串外标记 `"name"?:`，enum 显示完整候选项，无 enum 的字符串显示上限，数字和布尔值不加引号，因为验证器会拒绝数字位置的 `"3"` 而不强制转换。例子只是具体实例，只能展示单个 enum 值，因此不能承担教授词汇的职责。只收到 `{"word":"fair"}` 的 GM 会写 "sunny"，验证器随后拒绝一个从未告知的词，而拒绝过程不可见：标签按名称匹配剥离，不以验证成功为条件，所以叙述干净，世界却没有改变。两种展示源于同一解析表也能防止漂移：值不再由说明定义，说明就不会承诺验证器拒绝的值。请用这 200 字符解释何时使用动词，而非复述参数。
+示意载荷用于告诉 GM 哪些值可用：按声明顺序显示所有参数，可选项在 JSON 字符串外标记 `"name"?:`，enum 显示完整候选项，无 enum 的字符串显示上限，数字和布尔值不加引号，因为验证器会拒绝数字位置的 `"3"` 而不强制转换。例子只是具体实例，只能展示单个 enum 值，因此无法靠例子告诉 GM 所有允许的值。只收到 `{"word":"fair"}` 的 GM 会写 "sunny"，验证器随后拒绝一个从未向 GM 展示过的词，但没有人能看到这次拒绝：标签按名称匹配剥离，不以验证成功为条件，所以叙述看起来正常，世界却没有改变。两种展示依据同一份解析后的表生成，也能保持一致：值不再由说明定义，说明就不会承诺验证器拒绝的值。请用这 200 字符解释何时使用动词，而非复述参数。
 
-降级按动词进行。当前 Engine 不能使用的动词——新 `effect`、无法表示的结构，或保留名、非本包键等被拒绝声明——会单独丢弃并记一行日志，仍运行能理解的其他动词，与 `parseCapabilityCatalogWithCompat` 对目录条目的规则相同。因此，拒绝的动词是静默失败；声明的动词不出现时请看日志。整个文档不可用时(未知 `schemaVersion`、空 `verbs` 数组或不是对象)，返回空表并记一行日志。读取前还会按声明的 `files[].bytes` 拒绝超过 64 KB 的表，因为 `files[]` 允许最大 100 MB，其他地方没有读取前的资源大小上限。任何失败都不会改变回合。
+无法使用的动词会单独丢弃。当前 Engine 不能使用的动词——新 `effect`、无法表示的结构，或保留名、非本包键等被拒绝声明——会单独丢弃并记一行日志，仍运行能理解的其他动词，与 `parseCapabilityCatalogWithCompat` 对目录条目的规则相同。因此，被拒绝的动词会失败，但不会报错；声明的动词不出现时请看日志。整个文档不可用时(未知 `schemaVersion`、空 `verbs` 数组或不是对象)，返回空表并记一行日志。读取前还会按声明的 `files[].bytes` 拒绝超过 64 KB 的表，因为 `files[]` 允许最大 100 MB，其他地方没有读取前的资源大小上限。任何失败都不会改变回合。
 
-声明 `metadataKey` 的动词是**状态动词**：将全部参数写入聊天元数据行的该键，包通过已有属性看到变化。不带 `metadataKey` 的是**事件动词**：以实时功能客户端事件发送，没有持久写入、队列、重放或确认。事件动词禁止 `metadataKey`，防止占据不写入的键；状态动词则必须提供。
+声明 `metadataKey` 的动词是**状态动词**：将全部参数写入聊天元数据行的该键，包通过已有属性看到变化。不带 `metadataKey` 的是**事件动词**：立即以功能客户端事件发送给包，不保存、不排队、不重放，也不确认。事件动词禁止 `metadataKey`，防止占据不写入的键；状态动词则必须提供。
 
-选择前应理解二者差别。状态写入持久且不会回退：切换回合滑动结果、编辑或删除回合都保留值，最后生成的滑动结果胜出，而不是最后显示的结果，因此同一会话中的文字和世界可能不一致，也没有调和机制。事件完全没有记忆，只有一帧、一次同步分派。回合中止、流式输出期间关闭或重载标签页、包首次挂载前到达的分派、玩家已切走的聊天，以及包自己的加载门控期间，都会静默丢失事件，且不会重发。作为交换，如果包把效果存于可随回溯重建的位置，事件效果就能随故事回退；状态写入做不到，因为聊天元数据行不会回溯。两边都不留痕迹的损失，是事件已作用于实时状态，却在包下次保存刷新之前被强制重载丢掉。
+状态动词和事件动词的行为不同，选择前应先了解这些差别。状态写入持久且不会回退：切换回合备选回复、编辑或删除回合都保留值，最后生成的备选回复胜出，而不是最后显示的结果，因此同一会话中的文字和世界可能不一致，也没有任何机制会修正这种差异。事件完全不会存储，只有一帧、一次同步分派。回合中止、流式输出期间关闭或重载标签页、包首次挂载前到达的分派、玩家已切走的聊天，以及包仍在加载时，都会静默丢失事件，且不会重发。作为交换，如果包把效果存于可随回溯重建的位置，事件效果就能随故事回退；状态写入做不到，因为聊天元数据行不会回溯。事件也可能已经作用于实时状态，却因为在包下次保存前发生强制重载而丢失，不留下任何痕迹。
 
-因此两类都在设计上拒绝相对语义。状态动词是绝对覆盖，结构上无法表达“增加五枚金币”。相对事件动词也被规则禁止，因为重新生成回合会创建新滑动索引，且不继承上一滑动结果的标记，导致每次生成都累加。按 `chatId:messageId:swipeIndex` 去重只能防止此通道本来就不会发生的重发，不能防止实际会发生的重新生成。让动词安全应用两次的是绝对值，而非账本。相对词汇只有改为按消息的绝对值后才能放在这里。
+因此两类都在设计上拒绝相对变化。状态动词是绝对覆盖，结构上无法表达“增加五枚金币”。相对事件动词也被规则禁止，因为重新生成回合会创建新的备选回复索引，且不继承上一条备选回复的标记，导致每次生成都累加。按 `chatId:messageId:swipeIndex` 去重只能防止此通道本来就不会发生的重发，不能防止实际会发生的重新生成。让动词安全应用两次的是绝对值，而非任何已应用操作的记录。如果需要相对变化，就要重新设计为按消息设置绝对值。
 
 同一回合包含两类动词时，事件的同步分派会先于状态动词的异步重新获取到达包。事件处理器不能读取同回合状态动词的效果并期待得到新值。
 
-拒绝具有不对称性，这是有意的。Engine 只验证形状——参数名、类型、enum 成员关系、字符串上限——因为语义属于包：按聊天构建世界时，NPC 名无法在声明时枚举。对于状态动词，包看到时元数据行已提交，所以包自身的拒绝仅具建议性；对于事件动词，Engine 尚未提交任何内容，相同拒绝就具有约束力，拒绝未知名称确实能阻止效果。
+包的拒绝对两类动词有不同的含义，这是有意设计的。Engine 只验证结构——参数名、类型、enum 成员关系、字符串上限——因为只有包知道值的含义：按聊天构建世界时，NPC 名无法在声明时枚举。对于状态动词，包看到时元数据行已提交，所以包自身的拒绝仅具建议性；对于事件动词，Engine 尚未提交任何内容，相同拒绝就具有约束力，拒绝未知名称确实能阻止效果。
 
-状态动词的 `metadataKey` 必须按三条规则归属于声明包。键以包 ID 规范成 camel case 后的名称开头(`hierarchical-maps` → `hierarchicalMaps`)；随后必须有以大写边界起始的非空后缀，防止一个包侵入另一个包的命名空间；规范化 ID 不能是 Engine 拥有的元数据命名空间，也不能在其大写边界上扩展。名单取自每个顶层 `ChatMetadata` 键、Engine 元数据键常量，以及存在于接口索引签名而非声明中的键。最后一组包括 `encounterActive`、`internalAssistant`、`imageGenConnectionId` 等前两个来源完全看不到的未声明元数据。读取第三组需要七个来源，因为 Engine 读写形式不止一种：传给 `patchMetadata`/`updateMetadata` 的对象；使用频率相近的更新回调返回对象；从不接触 `patchMetadata` 的客户端 `useUpdateChatMetadata()` 变更和 `onMetadataChange` 属性；连该钩子也跳过的直接 `PATCH /chats/:id/metadata` 调用(Game 界面这样写战斗、场景、叙述键)；`chatMetadata.key` 与 `chat.metadata.key` 属性读取；从 `parseChatMetadata(…)` 结果读取，这是 Engine 最常用且唯一能看到 `scenario` 等键的方式；最后是 Engine 为聊天设置配置档手动维护的键列表，其中收录完全跨函数边界读写的键。
+状态动词的 `metadataKey` 必须按三条规则归属于声明包。键以包 ID 规范成 camel case 后的名称开头(`hierarchical-maps` → `hierarchicalMaps`)；随后必须有以大写边界起始的非空后缀，防止一个包侵入另一个包的命名空间；规范化 ID 不能是 Engine 拥有的元数据命名空间，也不能在其大写边界上扩展。名单取自每个顶层 `ChatMetadata` 键、Engine 元数据键常量，以及存在于接口索引签名而非声明中的键。最后一组包括 `encounterActive`、`internalAssistant`、`imageGenConnectionId` 等前两个来源完全看不到的未声明元数据。读取第三组需要七个来源，因为 Engine 读写形式不止一种：传给 `patchMetadata`/`updateMetadata` 的对象；使用频率相近的更新回调返回对象；从不接触 `patchMetadata` 的客户端 `useUpdateChatMetadata()` 变更和 `onMetadataChange` 属性；连该钩子也跳过的直接 `PATCH /chats/:id/metadata` 调用(Game 界面这样写战斗、场景、叙述键)；`chatMetadata.key` 与 `chat.metadata.key` 属性读取；从 `parseChatMetadata(…)` 结果读取，这是 Engine 最常用且唯一能看到 `scenario` 等键的方式；最后是 Engine 为聊天设置方案手动维护的键列表，其中收录只通过其他函数读写的键。
 
-所有这些连同提取器都由回归检查固定。有两类有意在扫描之外。将变量或辅助函数返回值交给写入(`patchMetadata(id, hydratedMeta)`，或元数据路由中的同样形式)，会提交静态扫描读不到的键。目前共有二十处，回归检查固定这个数量；出现第二十一处时，必须人工阅读后构建才能通过。另一类是在辅助函数内部从参数读取，属于跨过程分析，超出读取扫描能力。`spatialContext` 正是这样：由来自 Agents 仓库而非本仓库的 `hierarchical-maps` 客户端写入，再在这里通过辅助函数和文件内解析读取。手工列表填补了第二个缺口，因此七个来源中有一个是维护列表而非自动推导。此方法明确盲点，不宣称没有盲点。列表中的 `persona` 是人工加入的最低保留项，目前没有来源会产出它。第三条规则有意拒绝整个包：`conversation-calls` 规范为 `conversationCalls`，而 `conversationCalls` + `Enabled` 已是 Engine 键，因此该包不能在自身 ID 下拥有聊天元数据键。`noodle` 和 `background` 也一样，后者因为 `background` 本身就是 Engine 键。这些包仍可声明完全不占键的事件动词。键采用扁平顶层形式，因为现有包协调器读取的就是这种结构。
+回归测试会检查以上所有内容，包括提取键的代码。有两类有意在扫描之外。将变量或辅助函数返回值交给写入(`patchMetadata(id, hydratedMeta)`，或元数据路由中的同样形式)，会提交静态扫描读不到的键。目前共有二十处，回归检查固定这个数量；出现第二十一处时，必须人工阅读后构建才能通过。另一类是在辅助函数内部从参数读取，涉及跨函数读取，因此扫描读取操作也无法发现。`spatialContext` 正是这样：由来自 Agents 仓库而非本仓库的 `hierarchical-maps` 客户端写入，再在这里通过辅助函数和文件内解析读取。手工列表填补了第二个缺口，因此七个来源中有一个是维护列表而非自动推导。构建列表的代码记录了它无法检测的情况。列表中的 `persona` 是人工加入的条目，目前没有来源会产出它。第三条规则会有意拒绝某些包的所有状态键：`conversation-calls` 规范为 `conversationCalls`，而 `conversationCalls` + `Enabled` 已是 Engine 键，因此该包不能在自身 ID 下拥有聊天元数据键。`noodle` 和 `background` 也一样，`background` 是因为 `background` 本身就是 Engine 键。这些包仍可声明完全不占键的事件动词。键采用扁平顶层形式，因为现有包协调器读取的就是这种结构。
 
 包声明的模型命令只会在包已声明 `chat-write`、完成安装且准备就绪时运行。该权限也控制通过包持久化 API 执行的写入，包括消息、聊天元数据、roleplay 事件和空间快照。`chat-read` 控制聊天、消息、游戏状态和空间快照的读取。持久化事务和聊天锁内部也会执行相同检查；写入权限不会隐式授予读取权限。引擎自身的持久化调用仍受信任。
 
@@ -293,7 +294,7 @@ Capability API 1.16 允许 Experience 包声明一份简短且封闭的具名 Ga
 
 ### Capability API 1.19：包提供的工具
 
-Capability API 1.16 让包能够要求模型_说出_某些内容，再据此执行操作。这一版本让模型能够_调用_某项功能。拥有新 `tools` 权限的包可以在服务器入口中注册具名工具。Engine 在每个聊天的每一轮中，将它与内置工具一起提供给模型，按包的 JSON Schema 验证调用，再把参数交给包的处理函数。
+Capability API 1.16 让包能够根据模型_说出_的内容执行操作。Capability API 1.19 让包能够提供模型可以_调用_的功能。拥有新 `tools` 权限的包可以在服务器入口中注册具名工具。Engine 在每个聊天的每一轮中，将它与内置工具一起提供给模型，按包的 JSON Schema 验证调用，再把参数交给包的处理函数。
 
 ```ts
 export async function activate({ api }) {
@@ -317,14 +318,14 @@ export async function activate({ api }) {
 }
 ```
 
-这里有意使用工具调用，而不是响应格式。响应格式会占用整个回复：叙述必须放进 JSON 对象的字段，也无法流式输出。工具调用可以与正文同时到达，模型仍然照常写完这一轮。包接收的是已经受提供商约束的参数，无需从完成的叙述里重新解析。这就是架构约束与仅仅要求模型遵守约定的区别。
+这里有意使用工具调用，而不是响应格式。响应格式会占用整个回复：叙述必须放进 JSON 对象的字段，也无法流式输出。工具调用可以与正文同时到达，模型仍然照常写完这一轮。包接收的是服务商自身已按结构定义约束的参数，无需从完成的叙述里解析参数，也不必依赖模型自行遵守格式。
 
 这一点之所以重要，是因为枚举值。如果包知道它的世界里有十二个地点，就可以把这十二个字符串写进架构，点名第十三个地点的调用会在处理函数看到之前就被拒绝。拒绝复用 Engine 自己的工具参数验证器，它会列出本来可用的值，所以模型拿到的是可以据此修正的信息，而不是“must be equal to one of the allowed values”。处理函数返回的任何内容都会作为工具结果展示给模型。
 
 编写工具前，请了解这些规则：
 
 - 名称以 `<packageId>_<name>` 加上命名空间，其中 `-` 转为 `_`，因此 `world-clock` 的 `set_time` 会以 `world_clock_set_time` 提供给模型。已被其他包占用的限定名称会被拒绝。名称冲突时，内置工具和已启用的自定义工具保留所有权：包的定义会被省略，运行的是内置或自定义的处理器。限定名称必须符合服务商 **64 个字符**的上限。无论是展示给模型的定义还是执行器，解析顺序都是先内置、再自定义、最后是包，所以名称的所有者始终就是执行调用的那一方。
-- 只要包处于激活状态，它的工具就会被附加。这里没有像内置工具那样的额外聊天开关：声明权限并注册工具就是启用决定。所选提供商必须支持原生工具调用。
+- 只要包处于激活状态，它的工具就会被附加。这里没有像内置工具那样的额外聊天开关：声明权限并注册工具就足以附加它。所选服务商必须支持原生工具调用。
 - 参数架构会在注册时复制并编译。如果 Engine 无法编译，包会在激活时失败，让开发者及时看到问题，而不是到一轮对话中途才失败。
 - 处理函数抛出异常时，模型会收到调用失败的结果，异常会写入日志，但异常消息不会转发给模型。如果 **10 秒**内尚未完成，这一轮也会停止等待。处理函数仍会继续运行，但不会一直阻塞当前轮次。
 - 结果必须能序列化为最多 **64 KiB**。更大或无法序列化的结果会使调用失败，而不是挤占对话空间。描述和结果属于受信任的包内容。包作者在读取或修改某个聊天的数据前，必须检查 `chatId`。
@@ -334,7 +335,7 @@ export async function activate({ api }) {
 
 这些时限仅限制异步等待。软件包以受信任代码的形式在服务器进程中运行；计时器无法中断阻塞事件循环的同步任务。强制取消需要独立的工作线程或进程，而此 API 不提供这种隔离。
 
-`api.registerTool` 仅在这一版本及更新的 Engine 中存在。依赖它的包必须声明 `capabilityApi` 1.19，且会拒绝安装到更旧的版本。
+`api.registerTool` 仅在支持 1.19 的 Engine 中存在。依赖它的包必须声明 `capabilityApi` 1.19，且会拒绝安装到更旧的版本。
 
 ## Decision 语句与 Decision 模型
 
@@ -438,10 +439,10 @@ Engine 通过 `GET /api/capability-packages/:id/documentation?guide=overview` �
 
 包的服务端部分会收到 `activate(context)`。上下文中有三个成员把 Engine 自己的服务器和数据文件夹交给包：`context.app` 是 Fastify 实例，`context.dataDir` 是数据文件夹的路径，`context.api.registerPrivilegedRoutes(plugin, { prefix })` 接收一个 Fastify 插件。它们仍然可用，旧包也可以继续使用。但它们把包绑定在 Node 和 Fastify 上，而原生应用不会有这两者（#10605），所以新代码使用两个只接收和返回 Web 标准值的成员：
 
-- `api.files`：包自己的文件夹，`DATA_DIR/package-data/<package id>`。
+- `api.files`：访问包自己的文件夹，`DATA_DIR/package-data/<package id>`。
 - `api.registerRoutes(routes, { prefix })`：基于标准 `Request` 和 `Response` 的路由。
 
-旧版 Engine 两者都没有。检查 `typeof api.registerRoutes === "function"` 和 `api.files`，只有在包离开它们就无法工作时才声明 1.866。Engine 仍会为包所打包的 Engine 工具设置 `process.env.DATA_DIR`。
+两者都无需声明版本即可使用。检查 `typeof api.registerRoutes === "function"` 和 `api.files`，只有在包离开它们就无法工作时才声明 1.866。Engine 仍会为包所打包的 Engine 工具设置 `process.env.DATA_DIR`。
 
 ```js
 export async function activate({ api }) {
@@ -547,7 +548,7 @@ export async function activate({ api }) {
 - `api.media`：按 Engine 提供图片的 URL 只读地读取 Engine 的图片，以及包保存到聊天头像文件夹中的图片。
 - `api.files.write` 和 `api.files.append`：接受 `{ private: true }`，用于只有所有者能读取的文件。
 
-旧版 Engine 没有 `api.media`。使用前先检查 `api.media`，只有在包离开它就无法工作时才声明 1.867。两项新增都不需要新的权限。
+两者都无需声明版本即可使用。使用前先检查 `api.media`，只有在包离开它就无法工作时才声明 1.867。两项新增都不需要新的权限。
 
 ```js
 export async function activate({ api }) {
@@ -606,7 +607,7 @@ Engine 会一直保留这些图片，直到包把它们删除。`api.media.remov
 - 处理函数可以返回任意值，而不必返回 `Response`。Engine 会把它以状态 200 的 JSON 发送，`undefined` 则发送为空的 200 响应。需要其他状态或响应头时，返回一个 `Response`。
 - Engine 没有解析器的类型的请求体（例如 `application/zip` 或 `application/octet-stream`）会未经读取地到达处理函数，而不是收到 `415` 响应。用 `request.arrayBuffer()` 读取，或从 `request.body` 以流的方式读取。它受路由的 `bodyLimit` 限制：读取超过上限会以 `413` 错误失败，如果处理函数让这个错误抛出，Engine 会发送对应的响应。用旧方式添加的路由对这类请求体仍然返回 `415` 响应。
 
-这无法通过检查某个新成员是否存在来判断。1.868 之前的 Engine 不会传入 `query` 和 `body`，会让返回 `Response` 以外内容的处理函数失败，并拒绝其他类型的请求体，所以依赖这些功能的包应声明 1.868，或检查 `api.runtime.capabilityApi`。
+包必须先检查版本，才能使用这些功能。1.868 之前的 Engine 不会传入 `query` 和 `body`，会让返回 `Response` 以外内容的处理函数失败，并拒绝其他类型的请求体，所以依赖这些功能的包应声明 1.868，或检查 `api.runtime.capabilityApi`。
 
 | Fastify 路由 | `api.registerRoutes` 的路由 |
 | --- | --- |
@@ -666,7 +667,7 @@ await api.registerRoutes(
 - 只在发送供页面加载的文件的路由上使用它。路由不能修改任何内容，因为设备打开的任何页面都能加载它。
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
-- 包可以在任何 Engine 上设置它。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
+- 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
 
 ### Capability API 1.877：手机用的服务器文件
 
@@ -683,7 +684,7 @@ await api.registerRoutes(
 - 手机文件和其他文件一样，连同大小和 SHA-256 列在 `files` 中，并且必须同时有 `entrypoints.server`。
 - 在 Node 上运行的 Engine（电脑上或 Termux 中）会校验这个文件，但从不加载它。手机应用也会校验每个文件，并运行手机文件来代替 `server`。
 - 在手机应用中，有 `server` 而没有 `phoneServer` 的包会保持已安装但关闭的状态。它的数据和版本都会保留。
-- 包不能在任何 Engine 上都设置这个键。1.877 之前的 Engine 会拒绝带有这个键的清单，所以带有它的包要声明 1.877。
+- 这个键要求声明相应版本。1.877 之前的 Engine 会拒绝带有这个键的清单，所以带有它的包要声明 1.877。
 
 #### 构建手机文件
 
@@ -720,7 +721,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `fetch` 和在电脑上一样能访问 Engine 自己的 API，地址是 `http://127.0.0.1` 或 `http://localhost`，端口取 `process.env.PORT`，未设置时为 7860。应用自己回答这个请求，并像电脑一样检查它，所以要发送相同的请求头。不要从路由收到的请求中取端口：在手机上，那不是 Engine 应答的端口。
 - Engine 只有在启动完成后才会在自己的地址上应答。Engine 启动期间在 `activate` 中发出的请求会在那里失败，和在电脑上一样。
 - `fetch` 通过应用访问其他所有地址。
-- 用 `await` 等待 `context.app.db._fileStore.registerTables(tables)`。在手机上，它返回一个 Promise，并先读取这些表的文件，所以在 Promise 完成之前，对其中任何一个表的查询都会失败。在电脑上，它在返回之前就会注册这些表。
+- 等待 `context.app.db._fileStore.registerTables(tables)` 完成。在手机上，它返回一个 Promise，并先读取这些表的文件，所以在 Promise 完成之前，对其中任何一个表的查询都会失败。在电脑上，它在返回之前就会注册这些表。
 - `api.files.adoptLegacyFolder` 会复制随电脑上的档案或备份带来的旧文件夹。每个副本的时间是复制时的时间，而不是原文件的日期，因为手机的存储会自行设置文件时间。
 
 <a id="compatibility-migration"></a>
@@ -747,17 +748,17 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 
 Agents(智能体) 面板里有一个 `Agent Organizer`(智能体管理器) 控件，与 Characters 和 Personas 面板里打开 Card Browser 的 `Download` 按钮相对应。点开是一个全屏的自适应库页面，提供搜索、包类型、兼容性信息、安装/更新状态、权限、占用空间、文档和卸载控件。
 
-桌面端在商店页面旁显示侧边栏，里面有搜索、模式筛选和分区。移动端在页面上方显示搜索、模式筛选和分区标签；打开智能体页面后会替换列表，配明确的返回导航和适合触摸的按钮。空列表、离线、不兼容、下载损坏、安装中断、有更新、已回滚、需重启这些状态都是一等公民，各有对应界面。
+桌面端在商店页面旁显示侧边栏，里面有搜索、模式筛选和分区。移动端在页面上方显示搜索、模式筛选和分区标签；打开智能体页面后会替换列表，配明确的返回导航和适合触摸的按钮。空列表、离线、不兼容、下载损坏、安装中断、有更新、已回滚、需重启这些状态都得到完整支持。
 
 ## 抽离验收标准
 
 只有同时满足以下几点，抽离才算完成：基础版的生产客户端和服务器打包产物里不再含有该包的实现；全新安装的应用不下载这个包就无法激活它；升级上来的安装仍然保留它；而且包的安装、更新、卸载在桌面端、移动端和 Termux 兼容的文件系统上都能跑通。
 
-### Capability API 1.30：伤势轨道、检定消费，以及按轨道作战
+### Capability API 1.30：伤势轨道、检定消费，以及使用伤势轨道的战斗
 
-规则集的 `live.tracks` 条目可声明 `levels` 和 `kinds`，把有界整数变为伤势轨道：一列各有名称和惩罚、可放置标记的格子。`levels` 是 1 到 16 级，从最好到最差排列，每级有 `label` 和整数 `penalty`。`kinds` 是轨道可接受的 1 到 6 类伤害，每类有 `id`、简短 `label` 和不同的 `severity`。两者配套：没有 `levels` 的 `kinds` 会被拒绝，因为没有放标记的位置。旁边的 `resolution.penaltyFrom` 指定惩罚应用于每次掷骰的轨道：`dice-pool` 从池中减去相应骰子，但不低于 `pool.min`；`dice-sum` 则应用固定调整值。
+规则集的 `live.tracks` 条目可声明 `levels` 和 `kinds`，把有界整数变为伤势轨道：一列格子，每格都有自己的标签和惩罚，用来标记角色当前的伤势。`levels` 是 1 到 16 级，从最好到最差排列，每级有 `label` 和整数 `penalty`。`kinds` 是轨道可接受的 1 到 6 类伤害，每类有 `id`、简短 `label` 和不同的 `severity`。两者配套：没有 `levels` 的 `kinds` 会被拒绝，因为没有放标记的位置。旁边的 `resolution.penaltyFrom` 指定惩罚应用于每次掷骰的轨道：`dice-pool` 从池中减去相应骰子，但不低于 `pool.min`；`dice-sum` 则应用固定调整值。
 
-本阶段其余新增项也属于 1.30，包只要提供任意一项就声明 1.30：
+1.30 版本还加入了以下功能，包只要提供任意一项就声明 1.30：
 
 - `combat.health` 可指向伤势轨道而非资源池，此时 `combat.damageKinds` 规定各伤害类型标记什么：`default`、可选的 `byType` 映射，以及 `marks`：它为 `per-blow` 时，命中的一击标一格；为 `per-point` 时，伤害掷骰按生命等级计数。伤势轨道必须有 `damageKinds`，资源池则禁止它。
 - `resolution.spend`(仅限 `dice-pool`) 规定玩家能为检定消费哪个池、每次支付多少、购买 `successes` 还是 `dice`，以及单次掷骰上限 `perCheck`。
@@ -773,7 +774,7 @@ Agents(智能体) 面板里有一个 `Agent Organizer`(智能体管理器) 控�
 
 伤势轨道长度就是等级数，因此 `min` 为 0，`max` 为 `levels.length`；不符的文件会被拒绝，而非悄悄修正。`resolution.penaltyFrom` 指向的必须是伤势轨道，普通轨道没有可应用的惩罚。
 
-与 1.20 到 1.28 同理，这不是软接口：无法读取 `levels`、`kinds`、`penaltyFrom`、`damageKinds`、`resolution.spend` 或 `mechanics.check` 的 Engine 会拒绝整个规则集文件。因此安装会读取经过验证的 `ruleset.json` 字节，并拒绝声明旧版本的包。轨道为普通数字、生命为资源池且未声明检定消费的规则集不受影响。
+与 1.20 到 1.28 同理，必须声明相应版本：无法读取 `levels`、`kinds`、`penaltyFrom`、`damageKinds`、`resolution.spend` 或 `mechanics.check` 的 Engine 会拒绝整个规则集文件。因此安装会读取经过验证的 `ruleset.json` 字节，并拒绝声明旧版本的包。轨道为普通数字、生命为资源池且未声明检定消费的规则集不受影响。
 
 ### Capability API 1.29：规则集战斗一回合可以做什么
 
@@ -782,8 +783,8 @@ Agents(智能体) 面板里有一个 `Agent Organizer`(智能体管理器) 控�
 - 一击除首段伤害外，最多可附带三段额外伤害。目录条目的 `mechanics.plus` 和生物动作的 `damage.plus` 各为 `{ dice?, flat?, type?, save?: { save,
 difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型、暴击时各自翻倍、目标各自豁免，但整击仍只做一次专注检定和一次倒下检定。
 - `combat.attacks[].strikes` 是值引用，指定消耗一次该列表额度可换多少次攻击。剩余次数保留到回合结束；还有余量时，该列表所有行都不消耗额度。
-- `mechanics.free` 不消耗额度；`mechanics.gives` 仅为本回合返还额度，并受接收处上限限制；`mechanics.standard` 允许持有者用另一个额度购买具名标准动作。声明 `gives` 或 `standard` 的 `utility` 条目会提供给用户，而非丢弃。
-- 新条目类型 `rider` 及生物自身的 `riders` 会为回合或轮次内首次符合条件的命中添加伤害段。它被动触发，从不进入菜单。
+- `mechanics.free` 不消耗额度；`mechanics.gives` 仅为本回合返还额度，最多返还到各额度的上限；`mechanics.standard` 允许持有者用另一个额度购买具名标准动作。声明 `gives` 或 `standard` 的 `utility` 条目会显示在菜单中，而不是被排除。
+- 新条目类型 `rider` 及生物自身的 `riders` 会为回合或轮次内首次符合条件的命中添加伤害段。它们自动生效，从不出现在菜单中。
 - 封闭的状态效果列表增加 `own-saves-advantage`、`own-saves-disadvantage`、`resist-all`、`cannot-target-source`、`cannot-approach-source`。状态可用 `saves` 缩小影响的豁免范围，用 `whileSourceInSight` 限定仅在来源可见时生效，或用 `endsWhenSourceDown` 在来源倒下时结束。
 
 ```json
@@ -794,11 +795,11 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 }
 ```
 
-与 1.20 到 1.28 同理，这不是软接口：无法读取这些键的 Engine 会拒绝整个规则集文件或包含它们的目录文件，因此安装会读取 `ruleset.json` 及每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝其中任一个。无需权限，未声明任何新增项的规则集不变。
+与 1.20 到 1.28 同理，必须声明相应版本：无法读取这些键的 Engine 会拒绝整个规则集文件或包含它们的目录文件，因此安装会读取 `ruleset.json` 及每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝其中任一个。无需权限，未声明任何新增项的规则集不变。
 
 ### Capability API 1.28：棋盘上的规则集战斗
 
-规则集的 `combat` 块可以通过 `distance: { label, perCell }` 指定战场每格对应的自身距离，这才使战斗具备位置。旁边的 `ranged` 指定超出正常射程或邻格有敌人时射击的代价；`cover` 指定遮挡物为攻击所对抗的防御增加多少；`opportunity` 指定攻击离开者要消耗的额度。攻击列表可以为其行提供 `reach` 和 `range`，取自列表某列或统一声明一次。生物动作的 `range` 也可以是 `{ "normal": 30, "long": 120 }`，而非单一数值。
+规则集的 `combat` 块可以通过 `distance: { label, perCell }` 指定战场每格代表的距离。没有这个键，战斗就无法使用位置。该块还可以声明以下键：`ranged` 指定超出正常射程或邻格有敌人时射击所受的惩罚；`cover` 指定遮挡物为攻击所对抗的防御增加多少；`opportunity` 指定攻击离开者要消耗的额度。攻击列表可以为其行提供 `reach` 和 `range`，取自列表某列或统一声明一次。生物动作的 `range` 也可以是 `{ "normal": 30, "long": 120 }`，而非单一数值。
 
 ```json
 {
@@ -808,9 +809,9 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 }
 ```
 
-未声明 `distance` 却声明 `ranged`、`cover`、`opportunity` 或武器触及范围、射程的规则集会在导入时被拒绝，因为没有可测量的格子，这些声明都无意义。棋盘本身使用战术战斗样式自己的生成器、地形和部署，因此该级别不增加第二个战场模型，也不增加权限。
+未声明 `distance` 却声明 `ranged`、`cover`、`opportunity` 或武器触及范围、射程的规则集会在导入时被拒绝，因为没有格子尺寸，这些声明都无意义。棋盘本身使用战术战斗样式自己的生成器、地形和部署，因此该版本不增加第二个战场模型，也不增加权限。
 
-与 1.20 到 1.27 同理，这不是软接口：无法读取这些键的 Engine 会拒绝整个规则集文件，或含有双值射程生物的目录文件。因此安装会读取 `ruleset.json` 和每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝任一个。未声明距离的规则集不变。
+与 1.20 到 1.27 同理，必须声明相应版本：无法读取这些键的 Engine 会拒绝整个规则集文件，或含有双值射程生物的目录文件。因此安装会读取 `ruleset.json` 和每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝任一个。未声明距离的规则集不变。
 
 ### Capability API 1.27：规则集生物图鉴
 
@@ -824,9 +825,9 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 }
 ```
 
-生物目录不声明 `feeds`，也不进入人物卡编辑器的选择器，因为读取者是战斗而非人物卡。读取它的是战斗导演的 `ruleset` 样式，不需要自己的 Capability API 级别：它直接使用已安装规则集所带的 `combat` 块和图鉴。
+生物目录不声明 `feeds`，也不进入人物卡编辑器的选择器，因为读取者是战斗而非人物卡。读取它的是战斗导演的 `ruleset` 样式，不需要自己的 Capability API 版本：它直接使用已安装规则集所带的 `combat` 块和图鉴。
 
-与 1.20 到 1.26 同理，这不是软接口：无法读取 `holds` 或条目 `creature` 的 Engine 会拒绝整个规则集文件或包含它的目录文件。因此安装会读取 `ruleset.json` 及每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝任一个。无需权限，没有图鉴的规则集不变。
+与 1.20 到 1.26 同理，必须声明相应版本：无法读取 `holds` 或条目 `creature` 的 Engine 会拒绝整个规则集文件或包含它的目录文件。因此安装会读取 `ruleset.json` 及每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝任一个。无需权限，没有图鉴的规则集不变。
 
 ### Capability API 1.26：规则集战斗
 
@@ -842,11 +843,11 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 
 声明 `combat` 的规则集游戏，在战斗导演启用时，会在战斗界面按该块结算。没有它的规则集仍按之前的 `battle` 块或玩家的 Classic、Tactical 偏好作战。
 
-与 1.20 到 1.25 同理，这不是软接口：无法读取 `combat` 或新 `mechanics` 键的 Engine 会拒绝整个规则集文件或包含它们的目录文件。因此安装会读取 `ruleset.json` 及每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝任一个。无需权限，两者都没有的规则集不变。
+与 1.20 到 1.25 同理，必须声明相应版本：无法读取 `combat` 或新 `mechanics` 键的 Engine 会拒绝整个规则集文件或包含它们的目录文件。因此安装会读取 `ruleset.json` 及每个已声明 `catalogs/<id>.json` 的验证后字节，在旧版本声明下拒绝任一个。无需权限，两者都没有的规则集不变。
 
 ### Capability API 1.25：层与世界指引
 
-规则集可声明可选的顶层 `layers` 数组，即 Low magic、Hard winter 等具名变体，供玩家创建游戏时启用，并固定在该游戏的版本信息中直至游戏结束。同一发布还为基础 `gm` 块增加可选 `worldGuidance` 字符串；世界生成在设置时读取一次，让背景符合队伍实际使用的规则。
+规则集可声明可选的顶层 `layers` 数组，即 Low magic、Hard winter 等具名变体，供玩家创建游戏时启用，选中的层会保存在该游戏固定的版本信息中，之后不再改变。同一发布还为基础 `gm` 块增加可选 `worldGuidance` 字符串；世界生成在设置时读取一次，让背景符合队伍实际使用的规则。
 
 ```json
 {
@@ -856,9 +857,9 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 }
 ```
 
-层效果为封闭集合，全部是收窄或追加：在规则集自身指引后追加指引、从 enum 字段移除值、用相同结算类型的难度阶梯替换原阶梯，以及从人物卡编辑器选择器隐藏目录项。不新增任何条目，因此无论游戏选择哪些层，人物卡都能读取；层不带包代码，也不增加模型调用。规则集作者以外的人提供的层留待后续支持。
+层只能使用一组固定的效果，每种效果要么移除选项，要么追加文本：在规则集自身指引后追加指引、从 enum 字段移除值、用相同结算类型的难度阶梯替换原阶梯，以及从人物卡编辑器选择器隐藏目录项。不新增任何条目，因此无论游戏选择哪些层，人物卡都能读取；层不带包代码，也不增加模型调用。规则集作者以外的人提供的层留待后续支持。
 
-与 1.20 到 1.24 同理，这不是软接口：不认识 `layers` 或 `gm.worldGuidance` 的 Engine 会拒绝整个规则集文件，因此安装读取 `ruleset.json` 验证后的字节，并在旧版本声明下拒绝任一个。无需权限，两者都没有的规则集不变。
+与 1.20 到 1.24 同理，必须声明相应版本：不认识 `layers` 或 `gm.worldGuidance` 的 Engine 会拒绝整个规则集文件，因此安装读取 `ruleset.json` 验证后的字节，并在旧版本声明下拒绝任一个。无需权限，两者都没有的规则集不变。
 
 ### Capability API 1.24：dice-pool 结算类型
 
@@ -872,13 +873,13 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 }
 ```
 
-人物卡还是同一张人物卡：在 `dice-sum` 里加到掷骰上的数值，在这里就是骰子的数量。因此这种类型不带来新的人物卡词汇、编辑器槽位或包代码。
+人物卡的格式不变：在 `dice-sum` 里加到掷骰上的数值，在这里就是骰子的数量。因此这种类型不带来新的人物卡词汇、编辑器槽位或包代码。
 
-与 1.20 到 1.23 同理，这不是软接口：只认识 `dice-sum` 的 Engine 会拒绝整个规则集文件，因此安装会读取经过验证的 `ruleset.json` 字节，并在旧版本声明下拒绝 `dice-pool` 结算方式。无需权限，求和掷骰的规则集不变。
+与 1.20 到 1.23 同理，必须声明相应版本：只认识 `dice-sum` 的 Engine 会拒绝整个规则集文件，因此安装会读取经过验证的 `ruleset.json` 字节，并在旧版本声明下拒绝 `dice-pool` 结算方式。无需权限，求和掷骰的规则集不变。
 
 ### Capability API 1.23：随角色变化的目录数值
 
-目录条目的行可以带一个可选的 `scaled` 映射：该行自己最多四个数字列，它们的值由规则集维护，而不是由玩家填写。每一列都是一个普通的数值引用，可附带阶梯表，因此职业资源可以随等级变化、能力的使用次数可以随属性值变化，而格式无需学会任何新的算术。
+目录条目的行可以带一个可选的 `scaled` 映射：该行自己最多四个数字列，它们的值由规则集计算，而不是由玩家填写。每一列都是一个普通的数值引用，可附带阶梯表，因此职业资源可以随等级变化、能力的使用次数可以随属性值变化，而格式无需增加新的算术运算。
 
 ```json
 {
@@ -890,13 +891,13 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 
 数值在编辑人物卡时计算，读取时不计算，因此实时状态、Game Master 提示词块和战斗桥接都继续读取已保存的数字。
 
-缩放行可以内嵌在 `ruleset.json` 里，也可以放在 `catalogs/<id>.json` 资源中。清单把两个文件都声明为资源，但看不到其中的键，因此安装会读取两者经过验证的字节，在低于 1.23 的声明下拒绝 `scaled` 键，方式与 1.21 的 `catalogs` 和 1.22 的 `battle` 完全相同。旧 Engine 的严格模式本来也会拒绝包含它的文件。无需权限，目录中没有缩放行的规则集不变。
+缩放行可以内嵌在 `ruleset.json` 里，也可以放在 `catalogs/<id>.json` 资源中。清单把两个文件都声明为资源，但看不到其中的键，因此安装会读取两者经过验证的字节，在低于 1.23 的声明下拒绝 `scaled` 键，方式与 1.21 的 `catalogs` 和 1.22 的 `battle` 完全相同。旧 Engine 的严格模式本来也会拒绝包含它的文件。无需权限，目录中没有 `scaled` 值的规则集不变。
 
-同一版本还新增了 `[sheet: op="use" name="..."]` 命令，它会支付目录条目的 `mechanics.cost`，并从该条目写入的每个行资源池中扣除一次使用。它不需要声明：它读取的是 Engine 已经提供的目录。
+同一版本还新增了 `[sheet: op="use" name="..."]` 命令，它会支付目录条目的 `mechanics.cost`，并从该条目写入的每个行资源池中扣除一次使用。它不需要声明版本，因为它读取的是 Engine 已经提供的目录。
 
 ### Capability API 1.22：battle 块
 
-规则集可以带一个可选的 `battle` 块，把人物卡上的数值借给战斗使用：作为生命值的实时资源池、一个可选的会变成 MP 的资源池、变成法术位的资源池，以及哪些人物卡列表中带目录标记的行会变成 Engine 自己的 `CombatSkill`。战斗结束时，战斗中消耗的生命值、能量和法术位会通过玩家自己的按钮所用的同一套人物卡操作写回。
+规则集可以带一个可选的 `battle` 块，让战斗使用人物卡上的数值：作为生命值的实时资源池、一个可选的会变成 MP 的资源池、变成法术位的资源池，以及哪些人物卡列表中带目录标记的行会变成 Engine 自己的 `CombatSkill`。战斗结束时，战斗中消耗的生命值、能量和法术位会通过玩家自己的按钮所用的同一套人物卡操作写回。
 
 ```json
 {
@@ -906,7 +907,7 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 }
 ```
 
-这不是战斗适配器。伤害计算仍由 Engine 负责，目录条目上的 `attackRoll`、`save`、`concentration` 和 `perCostStep` 没有任何地方读取：符合规则的精确结算属于战斗交接文档中按规则集划分的适配器。`coverage.combat` 保持自己的含义，桥接从不读取它。
+这不是战斗适配器。伤害计算仍由 Engine 负责，目录条目上的 `attackRoll`、`save`、`concentration` 和 `perCostStep` 不由这个块使用：符合规则的精确结算属于战斗交接文档中按规则集划分的适配器。`coverage.combat` 保持自己的含义，桥接从不读取它。
 
 这个块位于 `ruleset.json` 里，清单看不到它，因此安装会读取经过验证的字节，在低于 1.22 的声明下拒绝 `battle` 键，方式与 1.21 的 `catalogs` 完全相同。旧 Engine 的严格模式本来也会拒绝整个规则集文件。无需权限，没有 `battle` 块的规则集不变。
 
@@ -930,7 +931,7 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 
 客户端只在打开选择器时才获取目录，途径是 `GET /api/capability-packages/rulesets/catalog?rulesetId=&catalogId=&version=`。已安装规则集列表从不携带内联条目，只带数量，因为每次打开人物卡编辑器都会读取它。目录文本绝不会进入提示词：Game Master 仍然只看到 `gm.sheetSummary` 指定的内容，所以目录不消耗任何 Token。
 
-与 1.20 一样，这不是软接口；而且因为目录位于规则集文件内部而不在清单中，门槛分为两半。声明 `catalogs/<id>.json` 资源需要 1.21；清单声明的版本更低时，带有 `catalogs` 键的 `ruleset.json` 会在安装时被拒绝，因为旧 Engine 的严格模式本来也会拒绝整个规则集文件。和之前一样，无需权限。
+与 1.20 一样，必须声明相应版本。目录在规则集文件内部声明，不在清单中，因此安装检查分为两部分。声明 `catalogs/<id>.json` 资源需要 1.21；清单声明的版本更低时，带有 `catalogs` 键的 `ruleset.json` 会在安装时被拒绝，因为旧 Engine 的严格模式本来也会拒绝整个规则集文件。和之前一样，无需权限。
 
 ### Capability API 1.20：Game Mode 规则集
 
@@ -951,9 +952,9 @@ difficulty?, onSuccess: "none" | "half" } }`：独立掷骰、拥有自身类型
 
 示例只列出与规则集相关的键；常规的清单字段（`name`、`version`、`description`、`engine`、`builtAgainst`）仍然必填。
 
-规则集包不需要权限、服务器或客户端入口，也不需要智能体。类型和资源必须同时存在：类型为 `ruleset` 的包必须列出 `ruleset.json`，列出 `ruleset.json` 的包也必须声明这个类型，所以规则集无法借其他类型混进来。文件中的任何内容都不会被执行：没有表达式字符串；任何结算类型都表达不了的机制，需要修改 Engine 来增加一种结算类型，不是规则集能做到的事。格式见作者指南 [`writing-rulesets.md`](../extending/writing-rulesets.md)，读取该格式的代码见 [Game Mode 架构](game-mode-architecture.md)。
+规则集包不需要权限、服务器或客户端入口，也不需要智能体。类型和资源必须同时存在：类型为 `ruleset` 的包必须列出 `ruleset.json`，列出 `ruleset.json` 的包也必须声明这个类型，所以包不能以其他类型提供规则集。文件中的任何内容都不会被执行：没有表达式字符串；任何结算类型都表达不了的机制，需要修改 Engine 来增加一种结算类型，不是规则集能做到的事。格式见作者指南 [`writing-rulesets.md`](../extending/writing-rulesets.md)，读取该格式的代码见 [Game Mode 架构](game-mode-architecture.md)。
 
-这不是软接口。规则集包在读不了它的 Engine 上什么也做不了，所以列出 `ruleset.json` 的清单必须声明 Capability API 1.20，旧 Engine 会明确拒绝安装。
+必须声明相应版本。规则集包在读不了它的 Engine 上什么也做不了，所以列出 `ruleset.json` 的清单必须声明 Capability API 1.20，旧 Engine 会明确拒绝安装。
 
 Engine 在读取前就会拒绝声明大小超过 512 KB 的资源（Capability API 1.340 之前为 256 KB；规则集超过 256 KB 的包要声明 1.340），然后按安装时的哈希重新验证，并用严格的共享模式（`packages/shared/src/schemas/ruleset.schema.ts`）校验。无法使用的文件会被丢弃，并记一行日志，写明包名和最先出现的几项 `path: message` 问题。两个包声明同一个规则集 ID 时，按包 ID 顺序取第一个，另一个被丢弃并记一行日志。`engine-legacy` 和 `traditional` 是 Engine 自有的 ID，文件不得占用。
 
@@ -1015,7 +1016,7 @@ Engine 通过经过验证的资源路径读取这些文件（每个文件声明�
 }
 ```
 
-每首曲目也都是已声明资源，所有指定的曲目 ID 都必须属于 `tracks`。`places` 中的地点按 ID 指定，必须属于包中的某个世界。战斗之外，游戏播放该地点的曲目；没有则取包含该地点且设有曲目的最近一层地点，再没有则取 `default`；战斗中播放 `combat`。故事的 `music` 动作（见[编写 Game Mode 故事脚本](writing-story-scripts.md)）会用指定曲目覆盖以上所有选择，直到交还控制。以上均未设置时，播放 Engine 自己的音乐。玩家若选择了自己的音乐来源（Music DJ、Spotify），则播放该来源：玩家的选择始终优先。
+每首曲目也都是已声明资源，所有指定的曲目 ID 都必须属于 `tracks`。`places` 中的地点按 ID 指定，必须属于包中的某个世界。战斗之外，游戏播放该地点的曲目；没有则取包含该地点且设有曲目的最近一层地点，再没有则取 `default`；战斗中播放 `combat`。故事的 `music` 动作（见[编写 Game Mode 故事脚本](writing-story-scripts.md)）会用指定曲目覆盖以上所有选择，直到该动作结束。以上均未设置时，播放 Engine 自己的音乐。玩家若选择了自己的音乐来源（Music DJ、Spotify），则播放该来源：玩家的选择始终优先。
 
 #### Capability API 1.346：人物
 
@@ -1040,7 +1041,7 @@ Engine 通过经过验证的资源路径读取这些文件（每个文件声明�
 ```
 
 - `person` 是包中某个世界的人物 ID(`<place id>-<n>`，手动添加的则为 `-e<n>`)，该人物必须在世界中有名字。
-- `portrait` 和 `expressions`(`neutral`、`happy`、`sad` 及其他旁白表情) 是包资源中的图片。游戏遇到该人物后，头像会显示在 Journal(冒险日志) 中，其台词会使用对应表情。
+- `portrait` 和 `expressions`(`neutral`、`happy`、`sad` 及其他旁白表情) 是包资源中的图片。玩家遇到该人物后，头像会显示在 Journal(冒险日志) 中，其台词会使用对应表情。
 - `sprite` 是包自身的图像图块中的角色，供其在城镇和地点地图上行走时使用，替代自动分配的形象。
 - `description`、`voice` 和 `lore` 会成为每个 Experience 新游戏创建的世界书（_Experience 名称_：人物），从第一回合起生效：每个人物一条，由其名字引入；每条 `lore` 按自己的关键词引入；文件自身的 `lore` 也每项一条。
 
@@ -1091,7 +1092,7 @@ POST /api/game/experience/check
 
 #### Capability API 1.351：固定季节
 
-世界的故事可以无视日期，将地点固定在某个季节（`seasons` 和 `season` 动作，见[编写故事脚本](writing-story-scripts.md#seasons)），世界的战场也可以绘制季节（`seasons` 行和 `seasonKeys`）。带有任一种的地图包都需要 1.351。大地图通过 `GET /api/game/:chatId/overworld` 的 `seasons` 读取被固定的地点（地点 ID 映射到季节，`*` 表示整个世界）；制作的战场则在 `seasons` 中携带地块的初始季节，以 `"x,y"` 为键。
+世界的故事可以无视日期，将地点固定在某个季节（`seasons` 和 `season` 动作，见[编写故事脚本](writing-story-scripts.md#seasons)），世界的战场也可以绘制季节（`seasons` 行和 `seasonKeys`）。带有任一种的地图包都需要 1.351。大地图通过 `GET /api/game/:chatId/overworld` 的 `seasons` 返回这些固定的季节（地点 ID 映射到季节，`*` 表示整个世界）；生成的战场则在 `seasons` 中携带地块的初始季节，以 `"x,y"` 为键。
 
 <a id="capability-api-1355-ruleset-overlays"></a>
 
@@ -1120,9 +1121,9 @@ Experience 的地图包可以在该 Experience 启用期间，给游戏所用规
 从 Capability API 1.367 起，叠加层也可以添加人物卡轨道：`"tracks": [{ "id": "owing", "label":
 "Owing", "min": 0, "max": 20, "default": 0 }]`，结构与规则集的 `sheet.live.tracks` 相同，并加入其中。叠加层声明的轨道会显示在人物卡上，由人物卡命令推进，并保存故事 Held Ground 或棋盘光照规则留下的标记。带有添加轨道的叠加层的地图包需要 1.367。
 
-#### Capability API 1.357：地下城外观与手绘地图自己的描述
+#### Capability API 1.357：地下城外观与手工制作地图的 Game Master 描述
 
-Experience 的手绘地图可以采用自己的外观，不限于库中的洞穴、地穴、神殿和空间站套装，也可以用自己的描述告知 Game Master。
+Experience 的手绘地图可以采用 Experience 自己的地下城美术素材，不限于库中的洞穴、地穴、神殿和空间站套装，也可以用自己的描述告知 Game Master。
 
 ```json
 "mapPack": { "kit": "...", "dungeons": ["looks/corn-maze.tilepack.json", "looks/snowfield.tilepack.json"] }
@@ -1164,7 +1165,7 @@ Experience 的手绘地图可以采用自己的外观，不限于库中的洞穴
 { "person": "p3-7", "companion": { "role": "Keeps the ledger", "noncombatant": true, "sheets": { ... } } }
 ```
 
-他们随队旅行，Game Master 会获知他们永不参战，但他们不计入队伍人数（用于战斗变体和 `partySize` 条件），也不会被放入战斗。包含这类同伴的人物文件需要 1.360。
+非战斗同伴随队旅行，Game Master 会获知这位同伴永不参战。这类同伴不计入队伍人数（用于战斗变体和 `partySize` 条件），也不会被放入战斗。包含这类同伴的人物文件需要 1.360。
 
 ### Capability API 1.372：GM 设置值
 
@@ -1203,7 +1204,7 @@ Experience 的手绘地图可以采用自己的外观，不限于库中的洞穴
 
 仅包含图片、音乐和数据的 Experience 可以通过一个 `<id>.experience.json` 文件分享，无需包 zip。玩家从 Game 向导的 Experiences 区块通过 **Import an Experience file**(导入 Experience 文件) 导入，无需智能体目录。
 
-其清单的 `kind` 为 `"kind": ["experience"]`，不含其他类型，需要 `capabilityApi` 1.373 或更新版本，且不携带代码：`entrypoints` 是 `{}`，`permissions` 为空，没有 `restartRequired` 或 `prepareBeforeStart`，`contributions.slots` 恰好为 `["game-surface"]`。`files` 中每个文件都是 `.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`、`.ogg`、`.mp3`、`.wav` 或 `.json`。游戏界面不绘制自己的内容；Experience 通过其 `gameSurface` 贡献项工作（设置、地图、世界、生物包、音乐）。
+其清单的 `kind` 为 `"kind": ["experience"]`，不含其他类型，需要 `capabilityApi` 1.373 或更新版本，且不携带代码：`entrypoints` 是 `{}`，`permissions` 为空，没有 `restartRequired` 或 `prepareBeforeStart`，`contributions.slots` 恰好为 `["game-surface"]`。`files` 中每个文件都是 `.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`、`.ogg`、`.mp3`、`.wav` 或 `.json`。包不绘制自己的游戏界面；Experience 通过其 `gameSurface` 贡献项工作（设置、地图、世界、生物包、音乐）。
 
 文件是 JSON，键按以下顺序排列：
 
@@ -1222,7 +1223,7 @@ Experience 的手绘地图可以采用自己的外观，不限于库中的洞穴
 
 发送任何内容之前，向导只读取文件开头，直到清单结束，并展示审查信息：名称、版本和说明、导入大小、图片、音乐和数据各占多少，以及 Import(导入) 和 Don't Import(不导入)。Import 将文件发送到 `POST /api/capability-packages/experience-file`(内容类型为 `application/vnd.marinara.experience+json`)。服务器边接收边读取，将每个文件写入临时文件夹，并对照清单检查大小和 `sha256`。不匹配、缺失、多余、被截断或版本比已安装版本更旧的文件都会被拒绝，写入的内容全部不保留。
 
-每个文件的实际类型还必须符合名称。图片通过角色卡导入使用的签名检查（`isAllowedImageBuffer`），且必须与扩展名指定的类型相同，因此命名为 `.png` 的网页或 SVG 会被拒绝。图片存储时会移除元数据：PNG 仅保留绘制所需的数据块（移除 `tEXt`、`zTXt`、`iTXt`、`eXIf` 和 `iCCP`）；JPEG 移除除 JFIF 和 Adobe 之外的 APP 段及注释（因此不保留 EXIF 方向）；GIF 移除注释、纯文本和应用扩展，但保留循环次数；WebP 移除 EXIF、XMP 和 ICC 数据块。音乐必须是格式正确的 Ogg Vorbis 或 Opus（检查每页校验和，原位清空注释和封面）、MP3（移除 ID3 和 APE 标签）或 WAV（仅保留 `fmt `、`fact` 和 `data` 数据块）。数据文件必须是 UTF-8 JSON。图片或音频结束之后的任何内容都会被丢弃。安装后的清单记录存储文件的大小和哈希。较新版本会像目录更新一样替换已安装版本。Experience 文件不能替换同 ID 的其他类型包。
+每个文件的内容还必须与扩展名匹配。图片通过角色卡导入使用的签名检查（`isAllowedImageBuffer`），且必须与扩展名指定的类型相同，因此命名为 `.png` 的网页或 SVG 会被拒绝。图片存储时会移除元数据：PNG 仅保留绘制所需的数据块（移除 `tEXt`、`zTXt`、`iTXt`、`eXIf` 和 `iCCP`）；JPEG 移除除 JFIF 和 Adobe 之外的 APP 段及注释（因此不保留 EXIF 方向）；GIF 移除注释、纯文本和应用扩展，但保留循环次数；WebP 移除 EXIF、XMP 和 ICC 数据块。音乐必须是格式正确的 Ogg Vorbis 或 Opus（检查每页校验和，原位清空注释和封面）、MP3（移除 ID3 和 APE 标签）或 WAV（仅保留 `fmt `、`fact` 和 `data` 数据块）。数据文件必须是 UTF-8 JSON。图片或音频结束之后的任何内容都会被丢弃。安装后的清单记录存储文件的大小和哈希。较新版本会像目录更新一样替换已安装版本。Experience 文件不能替换同 ID 的其他类型包。
 
 Experience 绝不以包 zip 的形式被接受。智能体目录只有在产物 URL 以 `.experience.json` 结尾时才会列出它。Engine 通过相同的读取器、检查和元数据移除流程安装该文件；文件清单与目录列出的不一致则拒绝。若某个 Experience 目录条目（`kind` 为 `experience`，或有 `game-surface` 槽位）使用其他产物，则在下载任何内容之前就拒绝，首次启动时的目录安装也会跳过 Experience。已安装的 Experience 继续可用。
 
@@ -1263,7 +1264,7 @@ const messages = await api.runtime.persistence.listMessages(chatId);
 const history = messages.map((message) => message.agentContent ?? message.content);
 ```
 
-这是软接口：旧 Engine 不提供这个字段，因此读取 `agentContent ?? content` 的包无需声明 1.71。它和 `listMessages` 一样需要 `chat-read` 权限。耳语是私密的：包根据耳语写下的任何内容，例如一条笔记或一段记忆，都可能传到耳语对象以外的角色那里。
+旧 Engine 不提供这个字段，因此读取 `agentContent ?? content` 的包无需声明 1.71。它和 `listMessages` 一样需要 `chat-read` 权限。耳语是私密的：包根据耳语写下的任何内容，例如一条笔记或一段记忆，都可能传到耳语对象以外的角色那里。
 
 ### Capability API 1.68：把搜索查询作为查询嵌入
 
@@ -1275,7 +1276,7 @@ const [queryVector] = (await embeddings.embed([query], signal, "query")) ?? [];
 const memoryVectors = await embeddings.embed(memoryTexts, signal); // documents
 ```
 
-这是软接口：旧 Engine 会忽略第三个参数，因此包始终可以传入它，无需声明 1.68。输入类型要作为第三个参数传入，绝不要放进选项对象：旧 Engine 会把第二个参数直接作为中止信号交给服务商。
+旧 Engine 会忽略第三个参数，因此包始终可以传入它，无需声明 1.68。输入类型要作为第三个参数传入，绝不要放进选项对象：旧 Engine 会把第二个参数直接作为中止信号交给服务商。
 
 ### Capability API 1.67：在编辑器中打开角色
 
@@ -1382,24 +1383,15 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 旧版 Engine 会忽略此选项，因此包始终可以传入它。包依赖此选项时，请声明 1.815。
 
-<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
-
-### Capability API 1.853：添加和修改衣橱项目
-
-包可以给角色卡或用户角色卡添加服装或形态，也可以修改一个项目。两项操作都需要 `character-write`，都和编辑器对同一张卡的保存操作排在同一队列里，而且都不用传卡片版本。早期引擎没有这些方法，调用前先检查。聊天会保存项目 ID，所以不提供删除操作。
-
-- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` 把项目加到末尾，并以 `list` 中的格式返回项目，包含新 ID。`kind` 为 `"outfit"` 或 `"form"`。
-- `wardrobe.updateItem(ownerId, itemId, changes)` 修改指定字段并返回项目。`null` 可清除 `summary`、`description`、`tags` 或 `triggerTags`。ID 不会改变，`itemId` 必须填写项目 ID。
-- `list` 也新增了 `summary`：Character Tracker 和 Persona Stats 挑选服装时看到的一行描述。没有摘要时，该字段为空，它们会读 `description` 的开头。摘要最多保留 120 个字符。
-- `default: true`（仅限服装）会把项目设为默认服装，取代原来的默认服装。`false` 会取消默认。和 `setTags` 一样，`triggerTags` 中不在 `tags` 里的条目会被丢弃。
-- 不能写入图片和立绘文件夹。包看不到的项目字段和此次调用没涉及的项目都原样保留。
-- 两个方法都会在以下情况抛出错误：所有者或项目未知、字段未知或格式有误、缺少名称或类型（`addItem`）、形态被标为默认，或者衣橱已满。这些情况下不会保存。
-
 <a id="capability-api-1851-help-icon"></a>
 
 ### Capability API 1.851：帮助图标
 
 `__MARINARA_HOST__.components.HelpTooltip` 是 Engine 共用的 `?` 帮助图标：传入 `text`，并可按需传入 `label`、`ariaLabel`、`side`、`wide` 或 `icon: "info"`。悬停或轻点时会显示帮助内容，打开一个会自动关闭其他已打开的提示。请做特性检测；不需要任何权限。
+
+### Capability API 1.859：右键菜单
+
+`__MARINARA_HOST__.components.ContextMenu` 是 Engine 共用的、锚定于指定位置的右键菜单：传入 `x`、`y`、`items`（每项为 `{ label, onSelect, icon?, disabled?, destructive?, hint?, checked?, toggle?, dividerBefore? }`）和 `onClose`，还可选传入 `align`、`side`、`autoFocus`、`destructiveTone`、`zIndex`、`catchOutside`，或用于弹出窗口的 `targetDocument`。使用前先检查它是否存在；不需要权限。
 
 <a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>
 
@@ -1423,7 +1415,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 提供者返回的条目按条目 ID 去重，且以提供者的放置设置为准，同时保留已存储的图片。仅含图片的已存储条目在解析后的文本为空时仍保持激活。已存储的提供者条目会使用按聊天设置的限次（Ephemeral）覆盖值，并在纳入真实回合时消耗一次计数；预览不会改变剩余次数。内联条目没有持久化的倒计数。提供者不会推进原生的保持（Sticky）、冷却（Cooldown）或延迟（Delay）状态，并维持所覆盖世界书中条目原有的状态。提供者条目不计入 Engine 的世界书 Token 预算：它们由包自行选出，由包自己控制检索预算。
 
-提供者共享提示词上下文默认的 2 秒时限。注册时的 `timeoutMs` 可将其延长至 5 秒；调用方显式传入的超时优先，但受同样上限约束。如果抛出异常、超时、返回非数组的畸形 `entries`，或者提供者在轮到它之前或其处理函数运行期间被释放或替换（过期的结果会被丢弃），则仅把该包认领的世界书交回原生扫描。提供者只响应本次扫描本身排除掉的认领，而不是重新调用解析器获取的新结果。交回原生扫描有一个例外：如果另一家没有提供者的包也认领了同一本世界书，它会留给那个包的提示词上下文贡献者（以及该贡献者失败时的已认领世界书回退扫描），这样失败的提供者不会把同一本书第二次塞进提示词。预设预览不运行贡献者也不做回退扫描，因此它只为拥有提供者的包选择一次认领列表，同时用于排除和分派：仅由没有提供者的包认领的世界书会留在原生扫描中，在选择之后才注册的提供者不会在本次扫描中运行，在选择之后被释放的提供者则会把它的世界书交回。用户和宿主的排除设置依然有效。成功返回 `{ entries: [] }` 表示已处理所认领的世界书，不会触发回退扫描。`handledLorebookIds` 默认覆盖该包的全部认领；显式指定一个子集时，其余已认领的世界书会交给原生扫描处理。API 1.849 的提示词上下文贡献者保留其原有的已认领世界书重扫行为。
+提供者共享提示词上下文默认的 2 秒时限。注册时的 `timeoutMs` 可将其延长至 5 秒；调用方显式传入的超时优先，但受同样上限约束。如果抛出异常、超时、返回非数组的畸形 `entries`，或者提供者在轮到它之前或其处理函数运行期间被释放或替换（过期的结果会被丢弃），则仅把该包认领的世界书交回原生扫描。提供者处理的是本次扫描本身排除的认领；不会再次调用认领解析器。交回原生扫描有一个例外：如果另一家没有提供者的包也认领了同一本世界书，它会留给那个包的提示词上下文贡献者（以及该贡献者失败时的已认领世界书回退扫描），这样失败的提供者不会把同一本书第二次塞进提示词。预设预览不运行贡献者也不做回退扫描，因此它只为拥有提供者的包选择一次认领列表，同时用于排除和分派：仅由没有提供者的包认领的世界书会留在原生扫描中，在选择之后才注册的提供者不会在本次扫描中运行，在选择之后被释放的提供者则会把它的世界书交回。用户和宿主的排除设置依然有效。成功返回 `{ entries: [] }` 表示已处理所认领的世界书，不会触发回退扫描。`handledLorebookIds` 默认覆盖该包的全部认领；显式指定一个子集时，其余已认领的世界书会交给原生扫描处理。API 1.849 的提示词上下文贡献者保留其原有的已认领世界书重扫行为。
 
 <a id="capability-api-1849-lorebook-management-for-packages"></a>
 
@@ -1443,7 +1435,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 - 解析器必须是同步且轻量的，应直接根据包保留在内存里的状态作答（例如它的聊天绑定关系）。抛出异常或返回 Promise 的解析器不会认领任何世界书。
 - 不会向聊天写入任何内容。包被禁用或卸载后，认领即终止；托管的多人房间不运行包上下文，因此认领也不生效。
 - 认领适用于构建提示词的各类扫描（生成、聊天的 Peek Prompt、重试、世界书测试扫描）以及智能体在其中读取的世界书上下文。预设编辑器自身的预览会直接构建提示词，不运行包上下文，因此会在原生扫描中保留已认领的世界书。开启了 Advanced Memory 的 Roleplay 聊天是例外：它的预览会经过试运行，后者会运行包上下文并应用认领。认领不会在成员关系检查、`{{include::}}`、智能体世界书触发器，或用户显式挑选的条目（Game 设置、Game 世界书自选条目）中隐藏世界书。
-- 扫描会在贡献者之前运行，因此被认领的世界书只会由包注入。如果在回合运行时其贡献者抛出异常、超时或尚未注册，Engine 会按没有认领时的常规方式重扫该包认领的世界书（关键词、常驻条目、当前地点条目；不含嵌入检索和 Decision 语句），在当次扫描剩余的世界书 Token 预算内将结果放到原本属于该包文本的位置，从而不丢失设定内容。同一回合中已由另一认领方交付的世界书不会被重扫，已在扫描中由 1.850 世界书提供者覆盖的世界书（由其放置，或交回原生扫描的）也不会被重扫。恢复的条目视为本回合自身的一部分：Individual 群聊回合仍会丢弃限定给其他角色的条目，且条目的图片也会一并带入。有一个例外：按回复者分别扫描世界书的 Individual 群聊对话在该回合不会获得重扫。当可选的模型调用失败时，仍应返回本地结果：回退只是兜底安全网，不是常规方案。
+- 扫描会在贡献者之前运行，因此被认领的世界书只会由包注入。如果在回合运行时其贡献者抛出异常、超时或尚未注册，Engine 会按没有认领时的常规方式重扫该包认领的世界书（关键词、常驻条目、当前地点条目；不含嵌入检索和 Decision 语句），在当次扫描剩余的世界书 Token 预算内将结果放到原本属于该包文本的位置，从而不丢失设定内容。同一回合中已由另一认领方交付的世界书不会被重扫，已在扫描中由 1.850 世界书提供者覆盖的世界书（由其放置，或交回原生扫描的）也不会被重扫。恢复的条目视为本回合自身的一部分：Individual 群聊回合仍会丢弃限定给其他角色的条目，且条目的图片也会一并带入。有一个例外：按回复者分别扫描世界书的 Individual 群聊对话在该回合不会获得重扫。当可选的模型调用失败时，仍应返回本地结果：回退只是兜底措施。
 - 聊天的 Lorebooks 区域会在被认领的世界书上显示“Handled by <package name>”。`GET /api/chats/:id/lorebook-claims` 返回 `{ claims: [{ packageId, packageName, lorebookIds }] }`。
 
 **更长的贡献者时限。** `api.registerPromptContext(contributor, { timeoutMs })` 可以申请介于默认 2 秒和 5 秒之间的时限，供需要对候选条目做一次模型调用的贡献者使用。每多一秒都会延迟回复，因此在调用耗时过长时请返回本地回退结果，并只申请实际需要的时长。
@@ -1469,6 +1461,25 @@ for (const book of books) {
   const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
 }
 ```
+
+<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
+
+### Capability API 1.853：添加和修改衣橱项目
+
+包可以给角色卡或用户角色卡添加服装或形态，也可以修改一个项目。两项操作都需要 `character-write`，都和编辑器对同一张卡的保存操作排在同一队列里，而且都不用传卡片版本。早期引擎没有这些方法，调用前先检查。聊天会保存项目 ID，所以不提供删除操作。
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` 把项目加到末尾，并以 `list` 中的格式返回项目，包含新 ID。`kind` 为 `"outfit"` 或 `"form"`。
+- `wardrobe.updateItem(ownerId, itemId, changes)` 修改指定字段并返回项目。`null` 可清除 `summary`、`description`、`tags` 或 `triggerTags`。ID 不会改变，`itemId` 必须填写项目 ID。
+- `list` 也新增了 `summary`：Character Tracker 和 Persona Stats 挑选服装时看到的一行描述。没有摘要时，该字段为空，它们会读 `description` 的开头。摘要最多保留 120 个字符。
+- `default: true`（仅限服装）会把项目设为默认服装，取代原来的默认服装。`false` 会取消默认。和 `setTags` 一样，`triggerTags` 中不在 `tags` 里的条目会被丢弃。
+- 不能写入图片和立绘文件夹。包看不到的项目字段和此次调用没涉及的项目都原样保留。
+- 两个方法都会在以下情况抛出错误：所有者或项目未知、字段未知或格式有误、缺少名称或类型（`addItem`）、形态被标为默认，或者衣橱已满。这些情况下不会保存。
+
+### Capability API 1.846：从智能体页面打开包指南
+
+每个已安装包的详情视图（`view="detail"`）都会通过 `capabilityProps` 收到 `onOpenDocs?: (guideId?: string) => void`。调用 `onOpenDocs()` 会打开包的文档窗口并显示概览，也可以传入已注册的主题 ID（例如 `onOpenDocs("setup")`），直接打开该主题。未提供或无效的标识会回退到 `"overview"`。旧版 Engine 的 `onOpenDocs` 为 undefined，因此调用时先用 `props.onOpenDocs?.(...)` 检查，或者声明 `1.846`。
+
+使用 `"header": "engine"` 的包还会自动在标题栏的 **Manage package**(管理软件包) 旁显示 Engine 的 **Read how this agent works**(了解此智能体的工作方式) 书本按钮。
 
 ### Capability API 1.845：形态与默认服装、形态关键词
 
@@ -1519,7 +1530,7 @@ if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true
 衣橱项目可以带 `date`、`formal` 或 `sportswear` 之类的标签。用户在角色卡编辑器里添加标签，给服装归类。标签绝不会发送给模型，因此包可以按标签选择或排序服装，无需调用模型。
 
 - `wardrobe.list(ownerId)` 的项目带有 `tags`：一个字符串数组，项目没有标签时为空。旧版 Engine 不提供这个字段。
-- `wardrobe.setTags(ownerId, itemId, tags)` 替换一个项目的标签，不动角色卡其余内容。它返回存储后的标签：去掉首尾空白，每个最多 40 个字符，每个项目最多 20 个标签，不区分大小写去重（保留第一个的写法）。`[]` 清空标签。它与编辑器对同一张卡的保存操作依次执行，不生成角色卡版本。它需要 `character-write` 权限，所有者或项目不存在时抛出异常。旧版 Engine 不提供这个方法，因此调用前要检查。
+- `wardrobe.setTags(ownerId, itemId, tags)` 替换一个项目的标签，不动角色卡其余内容。它返回存储后的标签：去掉首尾空白，每个最多 40 个字符，每个项目最多 20 个标签，不区分大小写去重（保留第一个的写法）。`[]` 清空标签。它与编辑器对同一张卡的保存操作依次执行，不需要角色卡版本。它需要 `character-write` 权限，所有者或项目不存在时抛出异常。旧版 Engine 不提供这个方法，因此调用前要检查。
 
 和包对角色卡的其他写入一样，如果用户保存了一份在标签更改前就已打开的编辑器草稿，这次标签更改可能会被覆盖，因为编辑器会发送整个衣橱。标签应使用 `setTags`，不要使用 `resources.updateCharacterExtensions`：后者会替换整个 `wardrobe` 值，包没有传回的项目都会丢失。
 
@@ -1623,8 +1634,8 @@ if (item) {
 - `list(ownerId)`：返回所有已保存的立绘，每张的格式为 `{ handle, kind, name, label, folder, url, mimeType }`。`kind` 为 `"expression"`（面部表情）或 `"full-body"`。`folder` 是立绘所在的文件夹，用户常按服装命名。SVG 立绘不会列出，因为图像模型都无法读取它们。
 - `resolve(ownerId, { kind, expression?, outfit?, selected?, maxReferences? })`：按以下顺序选用图片。
   1. `selected`：用户选中的已保存立绘句柄，例如已装备服装的图片。只要它还存在，就优先使用：`{ source: "selected", sprite }`。
-  2. 已经符合要求的已保存立绘：`{ source: "library", sprite, match }`。表情（全身图则是姿势）必须按名称匹配，服装则按文件夹名或名称中的部分匹配（`happy_winter_coat`，见[名称变体](../characters/sprites.md#name-variants)）。未指定表情时，匹配该服装的静息图（neutral、idle、default）。表情正确但服装不同的图片不算匹配。
-  3. 可用作绘图参考的已保存立绘：`{ source: "reference", references }`，最多 `maxReferences` 张（1 到 4，默认 4），按适合程度排序：该服装的图片、其他服装下的指定表情，再到静息表情图和静息全身图。用 `read` 读取，并作为 `referenceImages` 传给 `integrations.images.generate`。
+  2. 已经符合要求的已保存立绘：`{ source: "library", sprite, match }`。表情（全身图则是姿势）必须按名称匹配，服装则按文件夹名或名称中的部分匹配（`happy_winter_coat`，见[名称变体](../characters/sprites.md#name-variants)）。未指定表情时，匹配该服装的默认图片（neutral、idle、default）。表情正确但服装不同的图片不算匹配。
+  3. 可用作绘图参考的已保存立绘：`{ source: "reference", references }`，最多 `maxReferences` 张（1 到 4，默认 4），按适合程度排序：该服装的图片、其他服装下的指定表情，再到默认面部图片和默认全身图片。用 `read` 读取，并作为 `referenceImages` 传给 `integrations.images.generate`。
   4. `{ source: "none" }`：根据角色描述绘图。
 - `read(ownerId, handle)`：返回 `{ base64, mimeType, transparent }`，立绘已不存在时返回 null。`transparent` 表示图片已有透明背景，应保留原样，不要再去除背景。
 
@@ -1640,8 +1651,8 @@ const references =
         .filter((picture) => picture !== null)
         .map((picture) => picture.base64)
     : [];
-// Generate with `referenceImages: references`, and ask for a see-through picture only on a connection that draws
-// one (its Transparent backgrounds setting).
+// Generate with `referenceImages: references`, and ask for a transparent picture only on a connection that can
+// make one (its Transparent backgrounds setting).
 ```
 
 <a id="capability-api-1816-animated-gif-images"></a>
@@ -1659,7 +1670,7 @@ const references =
 
 服务对 GIF 请求返回静态图时，请求会失败，并报“The image service sent back a still picture instead of a GIF.”这次回复已经计费，所以算作一次失败的尝试；如果请求的备用连接能生成 GIF，就改用它尝试一次。不能生成 GIF 的备用连接会被跳过。和生成静态图时一样，连接的自定义参数可以添加 `complexity` 等选项，也可以设置 `quality`，但不能更改模型、尺寸或帧，也不能添加 `background`、`output_compression`、`stream`、`partial_images`、`response_format` 或 `prompt_rewriter`。GIF 请求只有在 `quality` 为 `low`、`medium`、`high`、`xhigh` 或 `max` 时才会发送它；使用默认值（Auto）时不发送这个字段，因此以 OpenAI 的默认值为准。
 
-这是软接口：旧版 Engine 会忽略 `animation`，改为画一张静态图，这会花掉一张图片的费用。请求之前先检查 Engine，免得旧版 Engine 为一张你并不想要的静态图收费：
+旧版 Engine 会忽略 `animation`，改为画一张静态图，这会花掉一张图片的费用。请求之前先检查 Engine，免得旧版 Engine 为一张你并不想要的静态图收费：
 
 - 客户端包读取 `__MARINARA_HOST__.capabilityApi`。
 - 服务端包读取 1.816 新增的 `api.runtime.capabilityApi`。旧版 Engine 不提供这个值，所以值缺失就表示是旧版 Engine。
@@ -1684,7 +1695,7 @@ const isGif = result.mimeType === "image/gif";
 
 `long-term-memory:runtime` 服务可以添加可选的 `chatBranched({ chatId, parentChatId })` 方法。聊天创建分支时，Engine 会调用它一次并等待它完成：时间点在分支路由完成复制（消息、元数据和快照）之后、返回新聊天之前，因此在调用内部已经可以读取分支的消息和 `branchParentChatId` 元数据。包可以借此在任何人读取之前修正这份副本。
 
-出错的调用和耗时超过几秒的调用会记录日志后忽略；无论哪种情况，分支都会照常返回。没有这个方法时，一切照旧。这是软接口：旧版 Engine 从不调用它，因此包在收不到这次调用时也必须能正常工作。无需权限。
+出错的调用和耗时超过几秒的调用会记录日志后忽略；无论哪种情况，分支都会照常返回。没有这个方法时，一切照旧。旧版 Engine 从不调用它，因此包在收不到这次调用时也必须能正常工作。无需权限。
 
 ### Capability API 1.818：使用包自行选择的连接生成嵌入
 
@@ -1708,7 +1719,7 @@ const embeddings =
 const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 ```
 
-这是软接口：旧 Engine 没有这个方法，因此调用前要检查是否存在，并像示例一样回退。只有包离不开它时才声明 1.818。不需要权限。
+旧 Engine 没有这个方法，因此调用前要检查是否存在，并像示例一样回退。只有包离不开它时才声明 1.818。不需要权限。
 
 <a id="capability-api-1820-showing-a-package-in-agent-activity"></a>
 
@@ -1720,9 +1731,9 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 { "contributions": { "slots": ["chat-activity"] } }
 ```
 
-元素会收到 `chatId` 和打开包自身智能体页面的 `onOpenAgentSettings()`，以及常规的能力标识和本地化 props。Engine 不添加外围界面：自行绘制卡片，没有内容时不渲染任何东西。客户端代码加载后，空元素不占空间。只要挂载了任意包卡片，面板就不会显示“No agent activity yet”，所以需要空闲提示时自行绘制。
+元素会收到 `chatId` 和打开包自身智能体页面的 `onOpenAgentSettings()`，以及常规的能力标识和本地化 props。Engine 不会在元素周围添加框架：自行绘制卡片，没有内容时不渲染任何东西。客户端代码加载后，空元素不占空间。只要挂载了任意包卡片，面板就不会显示“No agent activity yet”，所以需要空闲提示时自行显示。
 
-这不是软接口：早于 1.820 的 Engine 会拒绝该清单，因此声明 `chat-activity` 的包必须声明 1.820。
+必须声明相应版本：早于 1.820 的 Engine 会拒绝该清单，因此声明 `chat-activity` 的包必须声明 1.820。
 
 #### 显示包正在忙或需要关注
 
@@ -1738,13 +1749,13 @@ try {
 }
 ```
 
-Engine 绝不会自行清除信号，即使 `activity` 元素已卸载也一样（面板关闭时，图标反而最有用）：你负责清除它，重新加载或调用 `reset()` 会清除全部信号。切换聊天不会清除。忙碌或发出提醒的包也算有活动，因此面板不会显示“No agent activity yet”；把信号与 `activity` 卡片搭配使用，让面板有内容可显示。这是软接口：旧 Engine 没有这个方法，因此如上例所示，先检查它是否存在。只有包离不开它时才声明 1.820。不需要权限。
+Engine 绝不会自行清除信号，即使 `activity` 元素已卸载也一样（面板关闭时，图标反而最有用）：包必须自行清除它，重新加载或调用 `reset()` 会清除全部信号。切换聊天不会清除。忙碌或发出提醒的包也算有活动，因此面板不会显示“No agent activity yet”；把信号与 `activity` 卡片搭配使用，让面板有内容可显示。旧 Engine 没有这个方法，因此如上例所示，先检查它是否存在。只有包离不开它时才声明 1.820。不需要权限。
 
 ### Capability API 1.833：列出聊天的 World State 快照
 
 `persistence.getGameState(chatId)` 只返回最新提交的 World State。`persistence.listGameStates(chatId)` 按消息顺序返回每条消息当前备选回复已提交的快照，每条记录的格式与 `getGameState` 相同。包可以读取追踪器为任意消息保存的故事内日期，无需让模型从文本中查找。
 
-没有已提交快照的消息、为用户未保留的备选回复保存的快照、所属消息已被删除的快照，以及未关联消息的快照，都不会列出，因此最后一条记录可能与 `getGameState` 不同。它需要 `chat-read` 权限，与 `getGameState` 相同，而且是只读的。这是软接口：旧版 Engine 没有这个方法，因此如上例所示，先检查它是否存在。只有包离不开它时才声明 1.833。
+没有已提交快照的消息、为用户未保留的备选回复保存的快照、所属消息已被删除的快照，以及未关联消息的快照，都不会列出，因此最后一条记录可能与 `getGameState` 不同。它需要 `chat-read` 权限，与 `getGameState` 相同，而且是只读的。旧版 Engine 没有这个方法，因此如上例所示，先检查它是否存在。只有包离不开它时才声明 1.833。
 
 ```ts
 const states = (await api.runtime.persistence.listGameStates?.(chatId)) ?? [];
@@ -1760,7 +1771,7 @@ const states = (await api.runtime.persistence.listGameStates?.(chatId)) ?? [];
 
 回复没有记忆块时、手动编辑摘要后，以及在 1.391 之前写入的记录中，`memory` 都为 `null`。没有这个方法，或聊天没有列出 Long-Term Memory 时，摘要请求保持不变。
 
-记忆块是根据整个场景写成的单个扁平字符串，包含某些参与者从未看到的消息；与回顾摘要不同，它没有按读者划分的部分。向角色展示记忆的包必须自行根据 `audienceCharacterIds` 限定记录的受众范围。
+记忆块是根据整个场景写成的单个扁平字符串，包含某些参与者从未看到的消息；与回顾摘要不同，它没有按读者划分的部分。向角色展示记忆的包必须自行根据 `audienceCharacterIds` 筛选记录。
 
 旧版 Engine 不返回 `advancedMemory`：先检查它是否存在，或声明版本 1.391。
 
@@ -1867,7 +1878,7 @@ export async function activate({ api }) {
 - `list()` 返回 `{ name, summary?, inputs? }` 条目。名称由 1 至 80 个字母、数字、`.`、`_` 或 `-` 组成；其他条目不显示。Mari 会读取 `summary` 和 `inputs`，请用清楚的文字编写。仅前 50 个操作可见或可执行；每个操作最多向 Mari 展示 40 个输入，输入名截为 80 个字符，每段文本截为 300 个字符。`list()` 必须在 5 秒内返回，否则略过该包的操作。
 - `run(name, input, { signal })` 只会接收列表中的名称和不超过 64,000 字符的普通 JSON 对象。输入来自模型，执行前须用自己的 schema 验证。返回 `{ ok: true, value }` 或 `{ ok: false, status?, error }`；Mari 只看错误文本的前 2,000 个字符。用户停止 Mari 或经过 5 分钟后，`signal` 会中止；Engine 此时不再等待，因此也应停止工作。
 - Engine 在 Mari 读取前省略 `value` 中的数据 URL，并截断长回复。应返回 ID 和短文本，而不是文件。
-- 列表查询是只读的。每次执行在 Mari 的 Permissions Mode 中都算变更：Plan 拒绝，Manual 等待用户 Accept。Engine 无法预览或撤销包操作，所以不显示 Keep/Restore 卡片。难以恢复的变更应提供自己的撤销操作。因此，Plan 也会拒绝只读操作。
+- 列表查询是只读的。每次执行在 Mari 的 Permissions Mode 中都算变更：Plan 拒绝，Manual 等待用户接受操作。Engine 无法预览或撤销包操作，所以不显示 Keep/Restore 卡片。难以恢复的变更应提供自己的撤销操作。因此，Plan 也会拒绝只读操作。
 - 停用或移除包会移除其操作。
 
 声明的 `capabilityApi` 早于 1.50 时，清单中的 `mari-actions` 会被拒绝。
@@ -1953,11 +1964,11 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - `onOpenNoodle()`：打开包自己的 Home 浏览器标签页。虽然名称如此，但适用于所有声明了 `home-browser-tab` 插槽的包。没有该标签页时，它与 `onOpenPost` 都不执行任何动作。
 - `onOpenPost(id)`：打开包自己的 Home 标签页并定位一项。`id` 是最多 128 字符的字符串；其他值忽略。标签页的 `view="browser"` 元素随后收到 `focusPostId: id`。显示该项后应调用 `onFocusPostHandled()`，避免重复聚焦。切换到其他标签页会丢弃待处理的聚焦。
 
-小组件是智能体的小视图，不是第二个副本。保持轻量，更大的操作引导用户进入浏览器标签页。
+小组件是智能体的小视图，不是第二个副本。保持小巧，更大的操作引导用户进入浏览器标签页。
 
-### Capability API 1.34：按规则集自身术语编写生物
+### Capability API 1.34：带有自己人物卡的生物
 
-图鉴生物可以携带 `sheet`，即按规则集自身术语编写的人物卡，可按需要只填写部分内容。战斗以与队员完全相同的方式构建它，因此生命、防御、豁免、先攻、速度和列表能力都来自规则集自身声明，并从其自身资源池支付。此时不得在人物卡旁再提供 `health`、`defense`、`initiativeModifier`、`speed`、`abilities` 或 `saves`，也可以省略自己的区块动作。
+图鉴生物可以携带 `sheet`，即使用规则集自身字段的人物卡，可按需要只填写部分内容。战斗以与队员完全相同的方式构建它，因此生命、防御、豁免、先攻、速度和列表能力都来自规则集自身声明，生物使用能力时从自己的资源池支付。此时不得在人物卡旁再提供 `health`、`defense`、`initiativeModifier`、`speed`、`abilities` 或 `saves`，也不得拥有自己的区块动作：
 
 ```json
 {
@@ -1967,11 +1978,11 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 }
 ```
 
-门槛检查与 1.27 一样，读取规则集自身字节和安装包含的每个目录文件。生物人物卡上的行可用 `_catalog: "<catalog>/<entry>"` 指向为该列表供给条目的目录项，Engine 会随图鉴一起为战斗加载这些目录。与 1.20 到 1.33 同理，这不是软接口：无法读取该键的 Engine 会拒绝整个严格目录文件，因此提供它的包必须声明 1.34。无需权限。
+安装检查与 1.27 一样，读取规则集自身字节和安装包含的每个目录文件。生物人物卡上的行可用 `_catalog: "<catalog>/<entry>"` 指向为该列表供给条目的目录项，Engine 会随图鉴一起为战斗加载这些目录。与 1.20 到 1.33 同理，必须声明相应版本：无法读取该键的 Engine 会拒绝整个严格目录文件，因此提供它的包必须声明 1.34。无需权限。
 
-### Capability API 1.33：反应等待的时刻
+### Capability API 1.33：反应触发条件
 
-目录条目的 `mechanics.reaction` 可以是对象，而非 `true`。`on` 指定 Engine 察觉的时刻，`at` 指定所选动作指向谁，`cancels` 则阻止窗口所暂存的效果发生：
+目录条目的 `mechanics.reaction` 可以是对象，而非 `true`。`on` 指定触发反应的事件，`at` 指定反应的目标，`cancels` 则让待执行的动作完全不发生：
 
 ```json
 {
@@ -1981,13 +1992,13 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 }
 ```
 
-`on` 为 `aimed`(效果落到条目持有者之前) 或 `harmed`(已经受到伤害之后)，指定它才会把条目放进对应窗口菜单。`at` 为 `source` 时自动填入引发该时刻者，为 `chosen` 时保留条目自身目标。只有 `aimed` 条目可以 `cancel`，因为已经发生的时刻不能撤销；被取消动作的成本仍然消耗，因为询问任何人之前已经支付。
+`on` 为 `aimed`（命中条目持有者之前）或 `harmed`（持有者已经受到伤害之后）。设置 `on` 才会把条目加入该事件的反应菜单。`at` 为 `source` 时，以引发事件者为目标；为 `chosen` 时，保留条目自身的目标。只有 `aimed` 条目可以 `cancel`，因为已经发生的事件无法取消。被取消动作的成本仍然消耗，因为在询问任何人是否反应之前就已支付。
 
-仍只写 `"reaction": true` 的条目只说明它不在自身回合使用，不足以在任何位置提供，因此不会出现在菜单，也不需要更新的版本。与 1.20 到 1.32 同理，这不是软接口：无法读取该对象的 Engine 会拒绝整个严格目录文件，所以提供它的包声明 1.33。无需权限。
+仍只写 `"reaction": true` 的条目只说明它不在自身回合使用，这些信息还不足以向用户提供它，因此不会出现在菜单，也不需要更新的版本。与 1.20 到 1.32 同理，对象形式必须声明相应版本：无法读取该对象的 Engine 会拒绝整个严格目录文件，所以提供它的包声明 1.33。无需权限。
 
 ### Capability API 1.32：自行限制攻击次数的武器
 
-攻击来源可声明 `strikesCappedBy`，即自身列表的一列布尔值。某行设为 true 时，无论列表的 `strikes` 可换多少次攻击，该行都只换一次。因此每回合只能发射一次的武器仍只射一发，而列表其他武器可按人物卡允许的次数攻击。它对应 SRD 5.1 的 Loading 属性：“使用动作、附赠动作或反应射击时，只能发射一份弹药，无论你通常能进行多少次攻击。”
+攻击来源可声明 `strikesCappedBy`，即自身列表的一列布尔值。某行设为 true 时，无论列表的 `strikes` 提供多少次攻击，该行都只获得一次。因此每回合只能发射一次的武器仍只射一发，而列表其他武器可按人物卡允许的次数攻击。它对应 SRD 5.1 的 Loading 属性：“使用动作、附赠动作或反应射击时，只能发射一份弹药，无论你通常能进行多少次攻击。”
 
 ```json
 {
@@ -1997,7 +2008,7 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 }
 ```
 
-必须同时有 `strikes`，否则拒绝，因为每次消耗只换一次攻击的列表本就把每行限制为一次。与 1.20 到 1.31 同理，这不是软接口：无法读取该键的 Engine 会拒绝整个规则集文件，因此提供它的包声明 1.32。无需权限。
+必须同时有 `strikes`，否则拒绝，因为每次消耗只换一次攻击的列表本就把每行限制为一次。与 1.20 到 1.31 同理，必须声明相应版本：无法读取该键的 Engine 会拒绝整个规则集文件，因此提供它的包声明 1.32。无需权限。
 
 ### Capability API 1.31：宿主生成服务集成
 
@@ -2028,7 +2039,7 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - `getAssetManifest()` 通过 Engine API 客户端获取 `/api/game-assets/manifest`，返回 `{ scannedAt, count, assets, byCategory }`。每个素材包含 `tag`、`category`、`subcategory`、`name`、`path` 和 `ext`。将 `manifest.assets` 传给播放方法；需要时在添加生成素材后重新获取。
 - `selectDefaultMusic(cue, manifest, { currentTag?, genre? }?)` 返回已有的音乐标签，或 `null`。情境包括 `home`、`combat`、`boss`、`happy`、`tense`、`sad` 和 `bond`。它复用 Game 音乐评分器，只使用按状态组织的音乐库；另一个 Game 的区域/等级曲目和生成的包情境曲目不参与选择。传入当前标签，让合适的音乐保持稳定。情境改变时再选，不要在音量变化时重新选择。自带的不同情境可能共用曲目：这个辅助函数不生成音乐，也不保证每种情绪都有独立曲目。
 
-从 Capability API **1.857** 起，`registerMusicSource(packageId, source)` 让包本身成为音乐播放器，而不只是播放音频片段。Engine 会在音乐来源选择器中以 `package:<id>` 列出该来源，其中 `<id>` 同时也是 Music DJ 智能体设置里该包的 Music DJ 提示词模板的名称。此时 Music DJ 运行时不使用 Spotify 或 YouTube 工具，并把每个 `local_music_control` 意图交给 `source.play(intent)`；在 Game Mode 中，每当场景变化，Engine 都会调用 `source.setScene({ state, tier })`。来源的结构是 `{ id, label, play(intent), stop() }`，另可选 `setVolume(v)`、`setMuted(m)`、`setActive(active, chatId?)` 和 `setScene(scene)`。音频和播放器状态由包保管；Engine 只显示共享的迷你播放器，并转发用户的选择。`registerMusicSource` 返回一个注销函数；同一个包再次注册相同 ID 会替换原有来源，其他包注册该 ID 则会被拒绝。用户关闭播放器或选择其他来源时，Engine 会先调用 `setActive(false)`，再调用 `stop()`。来源方法抛出的错误会写入日志，而不会继续向外传递。旧版 Engine 可能没有该函数，请先做特性检测。
+从 Capability API **1.857** 起，`registerMusicSource(packageId, source)` 让包本身成为音乐播放器，而不只是播放音频片段。Engine 会在音乐来源选择器中以 `package:<id>` 列出该来源，其中 `<id>` 同时也是 Music DJ 智能体设置里该包的 Music DJ 提示词模板的名称。此时 Music DJ 运行时不使用 Spotify 或 YouTube 工具，并把每个 `local_music_control` 意图交给 `source.play(intent)`；在 Game Mode 中，每当场景变化，Engine 都会调用 `source.setScene({ state, tier })`。来源的结构是 `{ id, label, play(intent), stop() }`，另可选 `setVolume(v)`、`setMuted(m)`、`setActive(active, chatId?)` 和 `setScene(scene)`。音频和播放器状态由包管理；Engine 只显示共享的迷你播放器，并转发用户的选择。`registerMusicSource` 返回一个注销函数；同一个包再次注册相同 ID 会替换原有来源，其他包注册该 ID 则会被拒绝。用户关闭播放器或选择其他来源时，Engine 会先调用 `setActive(false)`，再调用 `stop()`。来源方法抛出的错误会写入日志，而不会继续向外传递。旧版 Engine 可能没有该函数，请先做特性检测。
 
 对于 Engine 返回的生成结果 `{ tag, path }`，可用 `player.playMusic(tag, { [tag]: { path } })` 播放。生成和服务商选择保留在服务端；包不能自行重复向服务商发请求，也不能访问保存的凭据。按需启用的生成音乐和音效应使用 Engine 的生成端点，并为每个包的世界和情境保留独立的生成上下文键。生成曲目失败或不可用时，可以回退到 `selectDefaultMusic`。
 
@@ -2039,15 +2050,15 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - `runtime.services.get(key)` 返回某个包通过 `api.registerService` 注册的服务；服务不存在或共享房间正在生成时，返回 `null`。它读取 Engine 自己的注册表，因此每个包都能看到同一个服务。`agent-runtime:` 和 `mari-actions:` 键始终返回 `null`；这些键只有 Engine 自己读取。以 `hostOnly` 注册的服务（Capability API 1.388）也会对所有包返回 `null`，包括注册它的包。
 - `runtime.commands.parse(content)`、`strip(content)` 和 `instructions()` 使用 Engine 的语法和所有包注册的标签读取 Conversation 命令。
 - `runtime.logger.isLevelEnabled(level)` 表示 Engine 的日志器当前是否会记录该级别。
-- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` 使用 Engine 的队列修补元数据，每个聊天只有一个队列，与 Engine 自己的写入方共享，并保留共享房间保护和写入序号。补丁中的键会替换对应的键，其他键全部保留。`patch` 也可以是接收当前元数据的函数。在同一聊天的 `withChatLock` 内调用时，会在该锁内执行。与 `updateChatMetadata` 一样，它会拒绝新增对 Global Gallery 中已不存在图片的引用。
+- `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` 使用 Engine 的队列修补元数据，每个聊天只有一个队列，与 Engine 自己的写入方共享，并保留共享房间保护和写入序号。补丁中的键会替换对应的键，其他键全部保留。`patch` 也可以是接收当前元数据的函数。在同一聊天的 `withChatLock` 内调用时，会在该锁内执行：其中的补丁逐个运行，每个都读取前一个的结果，全部完成后才释放锁。正在运行的补丁函数所等待的另一个补丁（例如 `await wardrobe.setActive(...)`）会先于该函数自身的写入落盘，因此只返回修改过的键。在其中启动补丁却不使用 `await`，就无法保证它与该次写入的先后顺序，所以要等待它。与 `updateChatMetadata` 一样，它会拒绝新增对 Global Gallery 中已不存在图片的引用。
 - `runtime.persistence.appendMessages(chatId, messages)` 批量添加消息，每条都带上第一条备选回复，并返回这些消息。`createChatNote` 和 `createChatInfluence` 会从 Conversation 向其连接的 Roleplay 添加笔记或一次性影响。这四个持久化成员需要 `chat-write`。
 - `runtime.persistence.updateCharacterStatus(chatId, characterId, { status, activity, duration })` 会按 Engine 在
   Conversation 回复后采用的方式应用 `[schedule_update]`：在角色卡上设置临时状态，让这个角色在所有聊天里
   都显示该状态，直到状态到期。`status` 可以是 `online`、`idle`、`dnd` 或 `offline`，`activity` 最多
   500 个字符，两者至少要提供一个。`duration` 按命令使用的格式填写（`2h`、`30m`）；不填写或无法解析时，
   状态持续 60 分钟，而且最长不会超过一周。它返回 `{ status, activity, expiresAt }`，没有变化时返回 `null`：
-  用户手动设置的状态仍然优先，共享房间也保留自己的日程。它会拒绝无效更新、不是 Conversation 的聊天，
-  以及不在聊天中的角色，并且需要 `chat-write`。这个成员是在首批报告支持 1.341 的 Engine 之后加入
+  用户手动设置的状态会保留，共享房间也保留自己的日程。它会拒绝无效更新、不是 Conversation 的聊天，
+  以及不在聊天中的角色，并且需要 `chat-write`。这个成员是在首批报告支持 1.341 的 Engine 发布之后加入
   Capability API 1.341 的，因此要检查 `typeof api.runtime.persistence.updateCharacterStatus === "function"`，
   如果没有这个方法，就跳过状态变更。
 - `runtime.integrations.admission` 就是 Engine 的连接准入，因此包的后台任务会等待用户在同一连接上直接发出的请求。`withProvider(provider, connectionId, mode)` 包装同一个包的集成功能创建的服务商，`run(connectionId, mode, operation)` 执行一次尝试，`tryBackground(connectionId)` 在连接空闲时取得后台槽位，`isFailure(error)` 识别 Engine 的忙碌和拒绝错误。它只预约槽位，不需要权限。
@@ -2062,4 +2073,4 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 
 启动时，因已知 Zod 迁移错误而被禁用的旧版 API-1 包，会经过正常的兼容性和文件完整性检查后重试。这样，修复后的 Engine 就能恢复已失败的安装，无需删除地图或其他包数据。因其他错误被禁用的包仍保持禁用。历史注册表条目只记录错误消息，因此恢复过程只识别确切的旧版 `innerType` 和嵌套 `curve` 错误。
 
-**声明方式。** 使用这些功能的包需要声明 `schemaVersion: 2`、`capabilityApi: { major: 1, minor: 341 }` 和 `builtAgainst`，并保留 `engine` 版本范围。`schemaVersion: 1` 清单从不按能力 API 检查，因此需要改为版本 2。门槛是能力 API，而不是 Engine 版本：缺少这些成员的 Engine 会拒绝安装或更新（“Package requires capability API 1.341; this Engine supports ...”），将包排除在更新列表之外，并继续运行已安装的版本。
+**声明方式。** 使用这些功能的包需要声明 `schemaVersion: 2`、`capabilityApi: { major: 1, minor: 341 }` 和 `builtAgainst`，并保留 `engine` 版本范围。`schemaVersion: 1` 清单从不按能力 API 检查，因此需要改为版本 2。Engine 检查的是能力 API，而不是 Engine 版本：缺少这些成员的 Engine 会拒绝安装或更新（“Package requires capability API 1.341; this Engine supports ...”），将包排除在更新列表之外，并继续运行已安装的版本。

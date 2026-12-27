@@ -33,7 +33,7 @@ Cámbialas más tarde en **Chat Settings → Autonomous Messaging**. Si los pers
 
 ## Elegir qué Commands puede usar un personaje
 
-Los Commands son acciones que el personaje decide hacer por sí mismo. Tú no los escribes. Tras la configuración, abre **Chat Settings → Agents → Commands**. El interruptor general **Commands** controla todas las familias: cuando está desactivado, ninguna familia funciona.
+Los Commands son acciones que el personaje decide hacer por sí mismo. Tú no los escribes. Tras la configuración, abre **Chat Settings → Agents → Commands**. El interruptor general **Commands** controla todas las familias de comandos: cuando está desactivado, ninguna familia funciona.
 
 Cada familia tiene su propio interruptor. Todas empiezan activadas excepto **Videos** y **Gallery Pictures**, que debes activar tú. Las familias que pertenecen a un agente opcional solo se muestran cuando instalas ese agente desde **Agents → Agent Organizer**.
 

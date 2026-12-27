@@ -12,7 +12,7 @@ Antes de começar, crie ou baixe um arquivo `.creatures.json`. O Pixelforge é u
 2. Para carregar um arquivo, escolha **Import a creature pack file** (importar um arquivo de pacote de criaturas). Para um pacote que você fez no Pixelforge, escolha **Save to the library** (salvar na biblioteca).
 3. Escolha **Use for fights** (usar nas lutas).
 
-Um único pacote desenha todas as lutas. Para voltar aos marcadores, remova o pacote escolhido ou escolha **Use tokens instead** (usar marcadores em vez disso).
+O pacote escolhido é usado em todas as lutas. Para voltar aos marcadores, remova o pacote escolhido ou escolha **Use tokens instead** (usar marcadores em vez disso).
 
 ## O arquivo
 
@@ -62,23 +62,23 @@ O `png` de uma folha (a imagem que reúne os quadros) precisa ser uma **data URL
 | Campo | O que é |
 | --- | --- |
 | `id` | O ID da criatura no pacote, único. |
-| `match` | Para o que é a arte, de 1 a 16 entradas. Uma entrada é uma criatura de um conjunto de regras ou um nome, e os dois tipos podem ficar lado a lado. |
+| `match` | As criaturas às quais esta arte se aplica, de 1 a 16 entradas. Cada entrada é uma criatura de um conjunto de regras ou um nome, e uma lista pode misturar os dois tipos. |
 | `size` | `tiny`, `small`, `medium`, `large`, `huge` ou `gargantuan`. Isso muda só a aparência; toda unidade continua ocupando uma casa. |
 | `w`, `h` | O tamanho de um quadro em casas, de 1 a 6 cada. |
 | `frames` | `1` para uma criatura parada, `3` para uma que anda (passo, parada, passo). |
-| `variants` | As aparências dela, de 1 a 8, cada uma indicando onde o seu bloco começa numa folha: `sheet` e a casa superior esquerda `x`, `y`. |
+| `variants` | De 1 a 8 aparências alternativas, cada uma indicando onde o seu bloco começa numa folha: `sheet` e a casa superior esquerda `x`, `y`. |
 | `fly` | Opcional, exige `creaturePackVersion` 2: os blocos de voo, dispostos como um bloco de caminhada (três quadros na horizontal, as quatro direções na vertical), posicionados como `variants`. Um para todas as aparências, ou um por aparência na mesma ordem. |
 
 ### Voo
 
-Uma criatura com `fly` é desenhada a partir do bloco de voo, com os quadros reproduzidos na ordem 0, 1, 2, 1, enquanto aparece no ar numa luta. Isso significa que ela tem qualquer um destes:
+Uma criatura com `fly` é desenhada a partir do bloco de voo, com os quadros reproduzidos na ordem 0, 1, 2, 1, enquanto aparece no ar numa luta. Uma criatura aparece no ar quando tem qualquer um destes:
 
 - velocidade de voo e nenhuma velocidade de caminhada
 - a capacidade de pairar
 - uma posição acima do chão
-- um voo feito neste turno (um passo que só o voo dela permite, como sobre a água)
+- um movimento de voo neste turno (um movimento que só é possível voando, como sobre a água)
 
-Caso contrário, é desenhada a partir da sua aparência, como antes.
+Caso contrário, é desenhada a partir da sua aparência normal.
 
 Um pacote de mapas de Experience cujos pacotes de criaturas tenham arte de voo exige Capability API 1.352.
 
@@ -91,7 +91,7 @@ Um combatente vindo do bestiário de um conjunto de regras é reconhecido primei
 
 ### Tamanhos
 
-Os quadros são contados em casas, e uma criatura é desenhada em pé sobre a borda de baixo da sua casa, centralizada, então uma criatura grande se ergue sobre as casas ao redor. Estes tamanhos ficam bons na grade de 48 pixels:
+Os quadros são contados em casas, e uma criatura é desenhada em pé sobre a borda de baixo da sua casa, centralizada, então uma criatura grande se sobrepõe às casas ao redor. Estes tamanhos ficam bons na grade de 48 pixels:
 
 | Criatura | Quadro (`w` por `h`) |
 | --- | --- |

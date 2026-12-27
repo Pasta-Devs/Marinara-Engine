@@ -52,7 +52,7 @@ Zachowaniem akcentu sterują dwa przełączniki. Naraz może być włączony tyl
 
 Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 
-**Tint menus with the accent color** (podbarwianie menu kolorem akcentu; domyślnie wyłączone) kładzie półprzezroczystą warstwę koloru akcentu na każde menu, każdą listę i każde okno wyskakujące, także na telefonach. Warstwa jest mocniejsza w lewym górnym rogu i zanika ku prawemu dolnemu. Zmienia kolor razem z **Pulse accent colors** i **RGB Mode**. Gdy żaden z nich nie jest włączony, a akcent to gradient, warstwa używa głównego koloru gradientu. Bardzo jasne akcenty są łagodzone w trybie Dark, a bardzo ciemne w trybie Light, żeby tekst pozostał czytelny. Pływające okna zachowują własny kolor.
+**Tint menus with the accent color** (podbarwianie menu kolorem akcentu; domyślnie wyłączone) dodaje półprzezroczyste zabarwienie w kolorze akcentu do każdego menu, każdej listy i każdego okna wyskakującego, także na telefonach. Zabarwienie jest mocniejsze w lewym górnym rogu i zanika ku prawemu dolnemu. Zmienia kolor razem z **Pulsowanie akcentu** i **Tryb RGB**. Gdy żaden z nich nie jest włączony, a akcent to gradient, zabarwienie używa głównego koloru gradientu. Bardzo jasne akcenty są łagodzone w trybie Dark, a bardzo ciemne w trybie Light, żeby tekst pozostał czytelny. Pływające okna zachowują własny kolor.
 
 <a id="other-app-style-controls"></a>
 
@@ -97,11 +97,12 @@ Każdy kolor ma selektor jednolitego koloru i opcję gradientu. **Resetuj kolor*
 
 Te wybory synchronizują się ze wszystkimi przeglądarkami korzystającymi z tego samego serwera Marinara. Na telefonie menu **Narzędzia czatu** też używa stylu widgetów.
 
+<a id="use-the-widget-style-in-the-chat"></a>
+
 <a id="carry-the-style-into-the-chat"></a>
+#### Używanie stylu widgetów w czacie
 
-#### Przenoszenie stylu do czatu
-
-Trzy przełączniki pod selektorami kolorów rozszerzają działanie stylu. Każdy jest początkowo wyłączony i działa niezależnie. Wyłączenie przywraca zwykły wygląd danej części czatu, a wybór innego stylu zachowuje ustawienia przełączników.
+Trzy przełączniki pod selektorami kolorów stosują ten styl do czatu. Każdy jest początkowo wyłączony i działa niezależnie. Wyłączenie przywraca zwykły wygląd danej części czatu, a wybór innego stylu zachowuje ustawienia przełączników.
 
 | Przełącznik | Co stosuje |
 | --- | --- |
@@ -146,7 +147,7 @@ W tej samej sekcji jest lista rozwijana **Font** (czcionka). Zobacz [Własne czc
 Również w sekcji **Text & Scale**:
 
 - **Chat Text Color** (kolor tekstu czatu) to główny kolor tekstu wiadomości. Domyślnie jest to `#d4d4d4` w trybie Dark i `#1a1025` w trybie Light.
-- **Default Dialogue Color** (domyślny kolor dialogów) koloruje wypowiedzi w cudzysłowie, gdy postać lub persona nie ma własnego koloru Dialogue Highlight Color. Kolory z karty mają pierwszeństwo. Gdy przełącznik **Use widget colors in chat** (użycie kolorów widgetu w czacie) jest włączony, wypowiedzi przyjmują kolor tekstu ze stylu czatu.
+- **Domyślny kolor dialogu** koloruje wypowiedzi w cudzysłowie, gdy postać lub persona nie ma własnego koloru Dialogue Highlight Color. Kolor postaci lub persony ma pierwszeństwo. Gdy przełącznik **Zastosuj kolory presetu** jest włączony, wypowiedzi przyjmują kolor tekstu ze stylu czatu.
 - **Chat Chrome Text Color** ustawia tekst kontrolek wokół czatu: widgetów trackerów, etykiet folderów i opisów ustawień. Ma te same wartości domyślne co **Chat Text Color**.
 - **Text Outline / Stroke** (obrys tekstu) dodaje obwódkę, dzięki której tekst pozostaje czytelny na niespokojnym tle. Ustaw kolor i szerokość **Width** od 0 do 5 px. Domyślnie jest to 0,5 px, a 0 wyłącza obrys.
 
@@ -182,15 +183,15 @@ Sekcja **Roleplay Presentation** (prezentacja trybu Roleplay) odpowiada za styl 
 
 | Ustawienie | Do czego służy | Domyślnie |
 | --- | --- | --- |
-| **Chat position** | Gdzie na szerokim ekranie stoją wiadomości i pole wpisywania: **Left**, **Center** lub **Right**. Otwarty pasek boczny lub Tracker Panel po tej samej stronie odsuwa je na bok (zobacz **Strona paska bocznego**). Na telefonie czat zajmuje całą szerokość. | **Center** |
+| **Położenie czatu** | Gdzie na szerokim ekranie stoją wiadomości i pole wpisywania: **Po lewej**, **Na środku** lub **Po prawej**. Otwarty pasek boczny lub Tracker Panel po tej samej stronie odsuwa je na bok (zobacz **Strona paska bocznego**). Na telefonie czat zajmuje całą szerokość. | **Na środku** |
 | **Visual Novel display** (widok visual novel) | Pokazuje po jednym gotowym akapicie naraz, z portretem dialogowym i twoimi sprite'ami. Zmienia bieżący czat w trybie Roleplay oraz ustawienie domyślne dla czatów bez zapisanego stylu. | Wyłączone |
 | **Roleplay Messages Background Opacity** | Suwak od 0% do 100%. Zmniejsz wartość, żeby tło prześwitywało przez dymki wiadomości. | 90% |
 | **Roleplay Avatars** | Styl awatara przy każdej wiadomości: **None**, **Small Circles**, **Small Rectangles** albo **Glued Side Panel**. Zapisywane tylko na tym urządzeniu. | **Small Circles** |
 | **Scrollable Avatars** | Utrzymuje awatary na widoku podczas przewijania długiej wiadomości. | Wyłączone |
 | **Message avatar scale** | Suwak od 75% do 250%. Zapisywane tylko na tym urządzeniu. | 100% |
-| **Default sprite scale** | Suwak od 50% do 175%. Rozmiar sprite'ów ustawiony dla czatu nadal ma pierwszeństwo. | 100% |
+| **Domyślna skala sprite'ów** | Suwak od 50% do 175%. Rozmiar sprite'ów ustawiony dla czatu nadal ma pierwszeństwo. | 100% |
 
-W tej sekcji są też **Custom chat width** (własna szerokość czatu), **Always display swipe menu**, **Ograniczone efekty renderowania** (spłaszcza kosztowną przezroczystość i cienie, żeby nawigacja pozostała płynna), **Pokazuj myślenie w wiadomościach**, **Nie zwijaj myślenia**, **Przełączane awatary narratora** i **Obramowania awatara narratora** (używa koloru imienia każdej postaci lub pierwszego koloru gradientu). Przy włączonym **Visual Novel display** pojawiają się też **Automatyczne odtwarzanie akapitów VN** z ustawieniem **Paragraph delay** (opóźnienie akapitu), **Dialogue portrait scale** i **Full-body sprite scale**.
+W tej sekcji są też **Własna szerokość czatu**, **Always display swipe menu**, **Ograniczone efekty renderowania** (usuwa przezroczystość i cienie spowalniające wyświetlanie, żeby nawigacja pozostała płynna), **Pokazuj myślenie w wiadomościach**, **Nie zwijaj myślenia**, **Przełączane awatary narratora** i **Obramowania awatara narratora** (używa koloru imienia każdej postaci lub pierwszego koloru gradientu). Przy włączonym **Widok Visual Novel** pojawiają się też **Automatyczne odtwarzanie akapitów VN** z ustawieniem **Opóźnienie akapitów**, **Skala portretu dialogowego** i **Skala sprite'ów całej postaci**.
 
 ## Przycisk Game
 

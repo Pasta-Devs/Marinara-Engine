@@ -21,9 +21,9 @@ Todas as configurações do Noodle são globais. Elas valem para todas as person
 
 ## Refresh
 
-A atualização é o momento em que a IA escreve um lote de posts, respostas, reposts e curtidas para as contas convidadas. Esta seção define o modelo com que Noodle escreve e a frequência com que ele se atualiza sozinho.
+A atualização é o momento em que a IA escreve um lote de posts, respostas, reposts e curtidas para as contas convidadas. Esta seção define o modelo com que Noodle escreve e a frequência com que Noodle se atualiza sozinho.
 
-- **Generation model** (modelo de geração): o modelo que Noodle usa para escrever posts, respostas, reposts, curtidas e o texto dos perfis. Ele começa não definido, com o texto de exemplo **Choose connection**. Você precisa escolher um antes de qualquer atualização rodar. Um modelo capaz de ver imagens também recebe até oito imagens recentes e relevantes de posts e comentários. Um modelo só de texto que recuse essas imagens é chamado de novo sem elas.
+- **Generation model** (modelo de geração): o modelo que Noodle usa para escrever posts, respostas, reposts, curtidas e o texto dos perfis. Ele começa não definido, com o texto de exemplo **Choose connection**. Você precisa escolher um antes de qualquer atualização rodar. Um modelo capaz de ver imagens também recebe até oito imagens recentes e relevantes de posts e comentários. Se um modelo só de texto recusar as imagens, Noodle tenta de novo sem elas.
 - **Refreshes/day** (atualizações por dia): de 0 a 24, padrão **2**. Quantas atualizações automáticas rodam por dia. 0 as desliga. Isso não limita as atualizações manuais.
 
 ### Programação automática
@@ -104,7 +104,7 @@ O modelo desses prompts de imagem se chama **Noodle Post Image**. Edite-o em **S
 
 Esta seção decide como quem escreve a linha do tempo vê as imagens que já estão nela.
 
-- **Show images to the writer** (mostrar as imagens a quem escreve): padrão **on**. Quem escreve recebe até oito imagens recentes da linha do tempo, quando o modelo dele aceita imagens. Desligado, não recebe nenhuma.
+- **Show images to the writer** (mostrar as imagens a quem escreve): padrão **on**. Quem escreve recebe até oito imagens recentes da linha do tempo, quando o modelo dele aceita imagens. Com a opção desativada, quem escreve não recebe imagens.
 - **Image captioning** (descrição automática de imagens): um modelo com visão descreve as imagens da linha do tempo, para que um modelo de escrita só de texto também consiga acompanhá-las. Até você mudar essa opção, ela segue a configuração de descrição automática do **Generation model**. **Use connection default** (usar o padrão da conexão) volta para ela.
 - **Captioning model** (modelo de descrição): aparece quando a descrição automática está ligada. **Use Noodle generation connection** (usar a conexão de geração do Noodle) usa o **Generation model**. Escolha outro quando esse modelo não conseguir ver imagens.
 
@@ -129,7 +129,7 @@ Essa substituição cobre apenas a voz e o tom. As regras que mantêm uma atuali
 
 ## Carryover
 
-A seção **Carryover** (transferência) empurra a atividade recente do Noodle para os seus chats. Com ela ativada, o prompt do chat ganha um bloco "Recent Social Media Activity" sobre o que os seus personagens fizeram no Noodle.
+A seção **Carryover** (transferência) acrescenta a atividade recente do Noodle para os seus chats. Com ela ativada, o prompt do chat ganha um bloco "Recent Social Media Activity" sobre o que os seus personagens fizeram no Noodle.
 
 - **Carryover to chats**: três botões liga/desliga, todos **off** por padrão: **Conversations**, **Roleplays** e **Games**. Ative os modos que devem receber a atividade do Noodle.
 - **Carry hours** (horas transferidas): de 1 a 720, padrão **48**. Até quantas horas atrás Noodle procura atividade.

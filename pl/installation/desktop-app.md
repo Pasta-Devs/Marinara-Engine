@@ -186,7 +186,7 @@ W systemie Windows nowy folder na drugim dysku przejmuje uprawnienia miejsca, w 
 
 ## Dostęp dla innych urządzeń
 
-Aplikacja desktopowa odpowiada tylko własnemu komputerowi, chyba że wiersz `HOST` w jej pliku `.env` stanowi inaczej. Programy uruchamiające z wcześniejszych instalacji otwierają aplikację na twoją sieć bez tego wiersza. Dlatego te kroki mogą być potrzebne nawet wtedy, gdy telefon łączył się dotąd bez nich. Jeśli dane zostały skopiowane z wcześniejszej instalacji, a w jej pliku `.env` był wiersz `HOST`, aplikacja go używa.
+Aplikacja desktopowa odpowiada tylko własnemu komputerowi, chyba że wiersz `HOST` w jej pliku `.env` stanowi inaczej. Programy uruchamiające z wcześniejszych instalacji pozwalają na połączenia z twojej sieci bez tego wiersza. Dlatego te kroki mogą być potrzebne nawet wtedy, gdy telefon łączył się dotąd bez nich. Jeśli dane zostały skopiowane z wcześniejszej instalacji, a w jej pliku `.env` był wiersz `HOST`, aplikacja go używa.
 
 1. Otwórz plik `.env` z folderu danych w edytorze tekstu.
 2. Dodaj ten wiersz albo zmień wiersz `HOST`, który już tam jest. Potem zapisz plik.
@@ -216,11 +216,11 @@ Zanim zaczniesz, sprawdź, czy na dysku z plikiem `desktop-settings.json` są wo
 2. Włącz **Run Marinara Engine from its source** (Uruchamiaj Marinara Engine z kodu źródłowego). Aplikacja pyta **Turn on source mode?** (Włączyć tryb kodu źródłowego?) i mówi, co pobierze.
 3. Kliknij **Accept** (Zaakceptuj). Wcześniej aplikacja niczego nie pobiera, a **Decline** (Odrzuć) niczego nie zmienia.
 4. Poczekaj. Aplikacja pobiera kod źródłowy z serwisu GitHub, a jego biblioteki z rejestru npm, czyli publicznego zbioru bibliotek dla programów. Razem to około 650 MB. Potem kompiluje kopię. Może to potrwać dziesięć minut lub dłużej. Marinara działa w tym czasie dalej, a **Cancel** w oknie postępu przerywa całość.
-5. Po zakończeniu Marinara uruchamia się ponownie, co ucina odpowiedź, którą akurat pisze. Sekcja pokazuje wtedy **On. Marinara Engine runs from the copy of its source.** (Włączone. Marinara Engine działa z kopii swojego kodu źródłowego.)
+5. Po zakończeniu Marinara uruchamia się ponownie, co przerywa pisaną właśnie odpowiedź. Sekcja pokazuje wtedy **On. Marinara Engine runs from the copy of its source.** (Włączone. Marinara Engine działa z kopii swojego kodu źródłowego.)
 
 Postacie, czaty i ustawienia pozostają bez zmian. Obie wersje używają tego samego folderu danych.
 
-Jeśli się nie udało, aplikacja mówi dlaczego, a Marinara działa dalej w wersji wbudowanej. Włącz przełącznik ponownie, żeby kontynuować od tego miejsca.
+Jeśli się nie udało, aplikacja mówi dlaczego, a Marinara działa dalej w wersji wbudowanej. Włącz przełącznik ponownie, żeby kontynuować od miejsca, w którym proces się zatrzymał.
 
 ### Włączanie przez asystentkę Professor Mari
 
@@ -247,27 +247,27 @@ Aplikacja odrzuca zmianę, która zapisywałaby twoje dane w sposób nieczytelny
 
 ### Gdy aplikacja się aktualizuje
 
-Aplikacja aktualizuje się jak zawsze, a zmiany w twojej kopii przechodzą do nowej wersji. Jeśli tryb kodu źródłowego jest włączony, po aktualizacji dzieje się to:
+Aplikacja aktualizuje się jak zawsze, a zmiany w twojej kopii są nanoszone na nową wersję. Jeśli tryb kodu źródłowego jest włączony, po aktualizacji dzieje się to:
 
 1. Marinara uruchamia wersję wbudowaną, więc od razu możesz korzystać z aplikacji.
 2. Aplikacja pobiera kod źródłowy nowej wersji i nanosi na niego zmiany. Okno postępu pokazuje, na jakim jest etapie. **Cancel** przerywa to na razie.
-3. Gdy nowa kopia jest skompilowana, Marinara uruchamia się ponownie, co ucina odpowiedź, którą akurat pisze. Potem działa z nowej kopii, a aplikacja usuwa starą.
+3. Gdy nowa kopia jest skompilowana, Marinara uruchamia się ponownie, co przerywa pisaną właśnie odpowiedź. Potem działa z nowej kopii, a aplikacja usuwa starą.
 
 Pobieranie obejmuje około 150 MB oraz biblioteki, które są nowe w tej wersji. Potrzeba na to 2 GB wolnego miejsca. Jeśli nie masz połączenia z internetem albo klikniesz **Cancel**, aplikacja zachowuje starą kopię i próbuje ponownie przy następnym uruchomieniu.
 
-Jeśli tryb kodu źródłowego jest wyłączony, aplikacja niczego nie pobiera po aktualizacji. Zmiany przechodzą do nowej wersji, gdy ponownie włączysz tryb kodu źródłowego.
+Jeśli tryb kodu źródłowego jest wyłączony, aplikacja niczego nie pobiera po aktualizacji. Twoje zmiany są nanoszone na nową wersję, gdy ponownie włączysz tryb kodu źródłowego.
 
-### Gdy zmiana nie pasuje do nowej wersji
+### Gdy zmiana powoduje konflikt z nową wersją
 
-Nowa wersja może zawierać inny tekst w tych samych wierszach, w których są twoje zmiany lub zmiany asystentki Professor Mari. Aplikacja wymienia wtedy te pliki, najwyżej dziesięć, i niczego nie podmienia. Plik `logs/server.log` w folderze danych wymienia je wszystkie. Marinara działa w wersji wbudowanej, tryb kodu źródłowego jest wyłączony, a stara kopia pozostaje bez zmian.
+Nowa wersja może zawierać inny tekst w tych samych wierszach, w których są twoje zmiany lub zmiany asystentki Professor Mari. Aplikacja wymienia wtedy te pliki, najwyżej dziesięć, i nie nanosi żadnej z twoich zmian. Plik `logs/server.log` w folderze danych wymienia je wszystkie. Marinara działa w wersji wbudowanej, tryb kodu źródłowego jest wyłączony, a stara kopia pozostaje bez zmian.
 
-1. Kliknij **Accept** w tym komunikacie, żeby kontynuować bez zmian w tych plikach. Wszystkie pozostałe zmiany przechodzą do nowej wersji. Żeby zrobić to później, ponownie włącz tryb kodu źródłowego. Aplikacja wymienia te same pliki, zanim zaakceptujesz.
+1. Kliknij **Accept** w tym komunikacie, żeby kontynuować bez zmian w tych plikach. Wszystkie pozostałe zmiany są nanoszone na nową wersję. Żeby zrobić to później, ponownie włącz tryb kodu źródłowego. Aplikacja wymienia te same pliki, zanim zaakceptujesz.
 2. Gdy Marinara działa z nowej kopii, poproś asystentkę Professor Mari, żeby ponownie wprowadziła brakujące zmiany. Znajdzie je w folderze `left-out-changes` nowej kopii, obok plików w ich postaci sprzed zmiany. Sekcja **Settings → Advanced → Source mode** pokazuje, gdzie jest ten folder.
 3. Usuń folder `left-out-changes`, gdy nie będzie już potrzebny.
 
 Aplikacja zachowuje też starą kopię ze wszystkimi zmianami w folderze `source`, obok pliku `desktop-settings.json`. Folder ma w nazwie numer starej wersji. Możesz go usunąć razem z folderem o tej samej nazwie z końcówką `.tools`.
 
-Zmiana może też pasować, ale nie działać z nową wersją, przez co nowa kopia początkowo nie daje się skompilować albo uruchomić. Aplikacja zachowuje wtedy również starą kopię. Zobacz [Gdy kompilacja się nie uda](#if-a-build-fails).
+Zmiana może też zostać naniesiona bez konfliktu, ale nie działać z nową wersją, przez co nowa kopia początkowo nie daje się skompilować albo uruchomić. Aplikacja zachowuje wtedy również starą kopię. Zobacz [Gdy kompilacja się nie uda](#if-a-build-fails).
 
 ### Wyłączanie trybu kodu źródłowego
 

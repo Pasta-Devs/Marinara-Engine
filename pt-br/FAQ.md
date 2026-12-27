@@ -81,7 +81,7 @@ Um card de personagem é o perfil salvo de um personagem de IA: nome, avatar, pe
 
 ## O que é um lorebook e como uso um deles com vários personagens?
 
-Um lorebook é um conjunto de fatos do mundo. Cada entrada entra no prompt só quando as palavras de acionamento dela aparecem no chat. Você pode:
+Um lorebook é um conjunto de fatos do mundo. Cada entrada é adicionada ao prompt só quando as palavras de acionamento dela aparecem no chat. Você pode:
 
 1. Preencher **Linked Characters** (personagens vinculados) ou **Linked Personas** (personas vinculadas) no editor de lorebooks. Assim, o lorebook funciona em qualquer chat com eles.
 2. Abrir **Chat Settings → Lorebooks → Add Lorebook** (configurações do chat → lorebooks → adicionar um lorebook) para anexá-lo a um chat.

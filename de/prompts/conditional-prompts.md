@@ -144,7 +144,7 @@ Bevor du anfängst: Wähle unter **Decision model** (Entscheidungsmodell) im Pan
 
 Es kann mit ja oder nein antworten (`decision:`) oder eine von mehreren Antworten wählen (`decision_choice:`). Ein eingebautes Modell, das Bilder liest, kann auch Bilder und Clips im Chat ansehen. Die Antwortarten und weitere Beispiele findest du unter [Was ein Decision-Modell beantworten kann](../connections/decision-models.md#what-a-decision-model-can-answer).
 
-Ideen: einen neuen Ort nur beschreiben, wenn die Szene gewechselt hat; Regeln für das Kampftempo nur während eines Kampfes laden; in einem Slow-Burn-Preset die Eskalation zurückhalten; oder in einem Gruppenblock nur den angesprochenen Charakter direkt antworten lassen.
+Ideen: einen neuen Ort nur beschreiben, wenn die Szene gewechselt hat; Regeln für das Kampftempo nur während eines Kampfes laden; verhindern, dass ein Slow-Burn-Preset zu schnell eskaliert; oder in einem Gruppenblock nur den angesprochenen Charakter direkt antworten lassen.
 
 ### Ja oder nein: `decision:`
 
@@ -188,11 +188,11 @@ Keep combat pacing rules in effect.
 
 - `sticky:N`: Nach einem Ja bleibt die Aussage N Züge lang wahr, ohne gefragt zu werden.
 - `cooldown:N`: Beginnt, wenn Sticky endet, oder direkt nach dem Ja. N Züge lang gilt die Aussage als nein und wird nicht gefragt.
-- Als Zug zählt jede neue Nachricht, die das Decision-Modell liest. Eine Neugenerierung oder ein Swipe derselben Nachricht ist derselbe Zug; erneutes Würfeln lässt also nie einen Timer ablaufen.
-- Eine gehaltene Aussage wird nicht gefragt und zählt nicht zu **Decision statements per turn** (Decision-Aussagen pro Zug).
-- Bei `decision_choice:` hält Sticky die ausgewählte Option, und während Cooldown gilt jeder Vergleich als nein.
+- Als Zug zählt jede neue Nachricht, die das Decision-Modell liest. Eine Neugenerierung oder ein Swipe derselben Nachricht ist derselbe Zug; erneutes Würfeln zählt also keinen Timer herunter.
+- Solange Sticky oder Cooldown gilt, wird die Aussage nicht abgefragt und zählt nicht zu **Entscheidungsaussagen pro Zug**.
+- Bei `decision_choice:` hält Sticky die ausgewählte Option, und während Cooldown ist jeder Vergleich falsch.
 - Steht eine Aussage an mehreren Stellen, gelten die längsten Sticky- und Cooldown-Zeiten.
-- Peek Prompt zeigt die gehaltene Antwort und bewegt nie einen Timer weiter.
+- Prompt ansehen zeigt die gespeicherte Antwort und lässt keinen Timer weiterlaufen.
 
 Bei einem Lorebook-Eintrag, der über sein Feld **Decision** aktiviert wird, nutzt du stattdessen die eigenen Einstellungen **Sticky** und **Cooldown** des Eintrags.
 
@@ -236,9 +236,9 @@ Describe the new weather in a sentence.
 {{/if}}
 ```
 
-- Sie wird im ersten Zug gefragt, in dem sie erreicht wird, dann wieder 3 Züge später und so weiter. Zwischen den Prüfungen gilt sie als nein, wird nicht gefragt und zählt nicht zu **Decision statements per turn**.
+- Sie wird im ersten Zug gefragt, in dem sie erreicht wird, dann wieder 3 Züge später und so weiter. Zwischen den Prüfungen gilt sie als nein, wird nicht gefragt und zählt nicht zu **Entscheidungsaussagen pro Zug**.
 - Eine Neugenerierung oder ein Swipe verschiebt den Zeitplan nicht.
-- Sticky und Cooldown halten eine Antwort weiterhin. `every:` entscheidet nur, wann eine nicht gehaltene Aussage gefragt wird.
+- Sticky und Cooldown gelten weiterhin. `every:` entscheidet nur, wann eine Aussage abgefragt wird, die nicht bereits durch Sticky oder Cooldown beantwortet wird.
 - Steht eine Aussage an mehreren Stellen, gilt das kleinste `every:`.
 
 <a id="priority"></a>
@@ -317,7 +317,7 @@ So testest du deine Formulierung:
 
 Aktivierungsfragen von Agenten und die Smart-Antwortreihenfolge sind von dieser Einstellung unabhängig.
 
-In den Plan einer Phase kommen nur Aussagen, die sie nutzen kann: aktivierte Preset-Abschnitte und -Gruppen, ausgewählte Variablenoptionen und Inhalte aktivierter Lorebook-Einträge. Eine feste Bedingung kann eine Aussage ausschließen, etwa `{{#if char == "Dottore" && decision:"..."}}`, solange der Charakter Mira ist. Eine Variablenbedingung tut das nicht, weil sich Variablen beim Prompt-Aufbau ändern können. Aussagen, die von Sticky, Cooldown oder `every:` gehalten werden, belegen keinen Platz. Ausgelassene Aussagen gelten als nein.
+In den Plan einer Phase kommen nur Aussagen, die sie nutzen kann: aktivierte Preset-Abschnitte und -Gruppen, ausgewählte Variablenoptionen und Inhalte aktivierter Lorebook-Einträge. Eine feste Bedingung kann eine Aussage ausschließen, etwa `{{#if char == "Dottore" && decision:"..."}}`, solange der Charakter Mira ist. Eine Variablenbedingung tut das nicht, weil sich Variablen beim Prompt-Aufbau ändern können. Aussagen, die wegen Sticky, Cooldown oder `every:` nicht abgefragt werden, belegen keinen Platz. Ausgelassene Aussagen gelten als nein.
 
 #### Anfragen und Zeit
 
@@ -345,11 +345,11 @@ Die wahrscheinlichsten Ursachen, in dieser Reihenfolge:
 
 1. Es ist kein Decision-Modell ausgewählt. Jede Decision-Bedingung ist falsch. Der Editor zeigt unter jedem Feld, das eine verwendet, eine Warnung.
 2. Das Decision-Modell antwortet nicht: ein falscher Key, kein Guthaben oder ein Anfragelimit bei einem gehosteten Konto, ein gestopptes oder zu langsames lokales Modell oder ein installiertes Entscheidungsmodell, das nicht gestartet ist. Siehe die [Fehlerbehebung für Decision-Modelle](../connections/decision-models.md#troubleshooting).
-3. Es ist ein Modell, das zuerst nachdenkt und sich vor der Antwort zurückhält.
+3. Es ist ein Reasoning-Modell, das standardmäßig keine Prüfungen beantwortet, die vor der Antwort ausgeführt werden.
 4. Zu viele Aussagen in der Planungsphase, mehr als das Kontingent erlaubt.
 5. Es antwortet, aber unterhalb seiner Schwelle. Meist liegt das an der Formulierung.
 
-Prüfe, was **Test** meldet, und sieh mit **Peek Prompt** nach, welche Zweige gesendet wurden. Peek Prompt listet Aussagen auf, die noch keine Antwort haben; sie gelten als nein. Mit Log-Level debug werden jede Aussage, ihre Antwort und ob sie als ja galt protokolliert. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels). Selten liegt die Lösung im Preset. Meist geht es um die Formulierung oder um einen Zweig mit Inhalt, auf den der Prompt nicht verzichten kann.
+Prüfe, was **Testen** meldet, und sieh mit **Prompt ansehen** nach, welche Zweige gesendet wurden. Peek Prompt listet Aussagen auf, die noch keine Antwort haben; sie gelten als nein. Mit Log-Level debug werden jede Aussage, ihre Antwort und ob sie als ja galt protokolliert. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels). Die Struktur des Presets ist selten das Problem. Meist liegt es an der Formulierung der Aussage oder an einem Zweig, der Text enthält, den der Prompt jedes Mal braucht.
 
 ## Verwandte Anleitungen
 

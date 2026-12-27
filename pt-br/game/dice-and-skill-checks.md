@@ -25,7 +25,7 @@ Com mais de um dado, ou com bônus, as parcelas também aparecem:
 [dice: 3d8+2 = 18 (4, 6, 6 +2)]
 ```
 
-O GM também pode pedir uma rolagem na narração com `[dice: 3d8+2]`. Marinara fornece os números reais e mostra o mesmo cartão animado. Isso funciona em conexões só de texto, incluindo as assinaturas Claude e Grok. Quando o GM rola várias vezes em um turno, cada cartão de dados espera a vez dele: feche um para ver o próximo. Todas as rolagens ficam salvas no swipe ativo daquele turno e continuam em **Logs** (registros) depois de recarregar. Continuar um turno mantém as rolagens anteriores dele. Gerar novamente cria um conjunto novo para o novo swipe.
+O GM também pode pedir uma rolagem na narração com `[dice: 3d8+2]`. Marinara fornece os números reais e mostra o mesmo cartão animado. Isso funciona em conexões só de texto, incluindo as assinaturas Claude e Grok. Quando o GM rola várias vezes em um turno, os cartões de dados aparecem um de cada vez. Feche um cartão para ver o próximo. Todas as rolagens ficam salvas no swipe ativo daquele turno e continuam em **Logs** (registros) depois de recarregar. Continuar um turno mantém as rolagens anteriores dele. Gerar novamente cria um conjunto novo para o novo swipe.
 
 ## Rolar dados personalizados
 
@@ -47,7 +47,7 @@ O menu de dados tem um campo de texto para uma rolagem personalizada na notaçã
 
 Se não funcionou: um texto que não seja `NdM` ou um simples `dM`, opcionalmente seguido de `kh`, `kl`, `dh` ou `dl` e um número, falha com um erro que informa o formato esperado.
 
-Você pode rolar no máximo 100 dados de uma vez, e cada dado pode ter no máximo 1000 lados. Uma rolagem simples acima disso é reduzida aos limites, e o cartão mostra a notação reduzida, então `500d6` gera um cartão `100d6`. Uma rolagem que mantém ou descarta dados acima dos limites, como `101d6kh3`, é recusada com um erro de valor fora da faixa, porque a redução mudaria quais dados são mantidos.
+Você pode rolar no máximo 100 dados de uma vez, e cada dado pode ter no máximo 1000 lados. Uma rolagem simples acima disso é reduzida aos limites, e o cartão mostra a notação reduzida, então `500d6` aparece como `100d6` no cartão. Uma rolagem que mantém ou descarta dados acima dos limites, como `101d6kh3`, é recusada com um erro de valor fora da faixa, porque a redução mudaria quais dados são mantidos.
 
 <a id="skill-checks"></a>
 
@@ -62,7 +62,7 @@ Um teste de perícia põe à prova algo arriscado, como se esgueirar, notar uma 
 O teste rola um d20 e soma dois modificadores:
 
 - Um modificador de perícia, tirado do nível de perícia que o jogo acompanha para o seu personagem. Ele é 0 se o jogo ainda não tem um nível para aquela perícia.
-- Um modificador de status, tirado do status no qual a perícia se apoia. Os status usados dependem da partida, como explicado abaixo.
+- Um modificador de status, tirado do status no qual a perícia se baseia. Os status usados dependem do tipo de partida, como explicado abaixo.
 
 Em uma partida compartilhada, cada teste lê os status do personagem que ele menciona.
 
@@ -70,7 +70,7 @@ Em uma partida compartilhada, cada teste lê os status do personagem que ele men
 
 #### Partidas MRPG
 
-Numa partida com classes **MRPG**, o que inclui toda partida nova, o modificador de status vem dos status MRPG do personagem, aqueles concedidos pela classe ativa dele (veja [Classes MRPG](mrpg-classes.md#what-the-stats-mean)). Os atributos Legacy que ainda estiverem num card atualizado não são usados. Cada perícia se apoia num status:
+Numa partida com classes **MRPG**, o que inclui toda partida nova, o modificador de status vem dos status MRPG do personagem, aqueles concedidos pela classe ativa dele (veja [Classes MRPG](mrpg-classes.md#what-the-stats-mean)). Os atributos Legacy que ainda estiverem num card atualizado não são usados. Cada perícia se baseia num status:
 
 | Status | Perícias |
 | --- | --- |
@@ -82,7 +82,7 @@ Numa partida com classes **MRPG**, o que inclui toda partida nova, o modificador
 | Resistência | Insight, Religion, Wisdom |
 | Sorte | Persuasion, Deception, Performance, Charisma |
 
-O teste soma um quinto da parte desse status acima de 3, arredondado para baixo, de -1 a +5. Um status baixo (2 ou menos) tira 1 do resultado, um comum não soma nada, o melhor status de um personagem novo soma cerca de +1, um de nível 10 soma +2 e o melhor no nível máximo soma +5. Como os status seguem a classe ativa, trocar de classe também muda esses bônus.
+O teste soma um quinto da parte desse status acima de 3, arredondado para baixo, de -1 a +5. Um status baixo (2 ou menos) tira 1 do resultado, e um status mediano não soma nada. O melhor status de um personagem novo soma cerca de +1, o melhor status no nível 10 soma +2, e os melhores status nos níveis mais altos somam +5. Como os status seguem a classe ativa, trocar de classe também muda esses bônus.
 
 <a id="legacy-games"></a>
 
@@ -110,11 +110,11 @@ Em um jogo com o estilo de história **Gentle** (Suave), o GM pede menos testes,
 - O GM só pede um teste quando a perícia ou a escolha do seu próprio personagem pode mudar o resultado.
 - Ele nunca rola dados contra algo que o personagem não pode controlar ou que faz parte de quem ele é, como uma deficiência, uma condição crônica, o corpo ou a origem dele. A história mostra isso como parte do personagem, com as formas de adaptação que ele já usa.
 - A gentileza, a confiança e o crescimento entre os personagens vêm do que eles fazem juntos, não de uma rolagem.
-- Um teste que falha atrapalha a tentativa, não o personagem: ela falha, demora mais, custa algo ou chama atenção. Uma **CRITICAL FAILURE** é uma complicação maior, não uma catástrofe.
+- Um teste que falha atrapalha a tentativa, não o personagem. A tentativa falha, demora mais, custa algo ou chama atenção. Uma **CRITICAL FAILURE** é uma complicação maior, não uma catástrofe.
 
 ### Vantagem e desvantagem
 
-O GM pode pedir um teste com vantagem (rolar dois d20 e ficar com o maior) ou com desvantagem (ficar com o menor). A faixa mostra o modo ao lado da DC e marca o dado usado. Se o GM pedir as duas coisas ao mesmo tempo, Marinara deixa esse teste como está em vez de adivinhar, então nenhuma faixa aparece para ele.
+O GM pode pedir um teste com vantagem (rolar dois d20 e ficar com o maior) ou com desvantagem (ficar com o menor). A faixa mostra o modo ao lado da DC e marca o dado usado. Se o GM pedir as duas coisas ao mesmo tempo, Marinara não rola esse teste, porque não vai adivinhar qual modo usar, então nenhuma faixa aparece para ele.
 
 ### Rolar o seu próprio d20 antes
 
@@ -150,15 +150,15 @@ Em uma conexão que tem suporte à ferramenta de dados, o GM pode, em vez disso,
 
 #### Terminar um turno com dados em uma só solicitação
 
-Sem isso, um turno que rola dados custa duas solicitações. **Finish rolled turns in one request** elimina a segunda. A opção vem ativada por padrão. Desative-a em um chat para que esse chat reescreva cada turno com dados usando os números reais.
+Sem isso, um turno que rola dados custa duas solicitações. **Finish rolled turns in one request** elimina a segunda solicitação. A opção vem ativada por padrão. Desative-a em um chat para que esse chat reescreva cada turno com dados usando os números reais.
 
-Isso funciona porque o GM fixa o texto antes de qualquer número existir. Ele nunca vê uma rolagem antes de decidir o que acontece, então não pode direcionar o desfecho. Marinara rola depois e salva o próprio registro. Enquanto a opção está ativada, o GM escreve um teste de uma de três formas:
+Isso funciona porque o GM termina de escrever antes de qualquer número ser rolado. Ele nunca vê uma rolagem antes de decidir o que acontece, então não pode direcionar o desfecho. Marinara rola depois e salva o próprio registro. Enquanto a opção está ativada, o GM escreve um teste de uma de três formas:
 
-- **Dois desfechos.** O GM escreve o teste sem números e depois uma linha de sucesso e uma linha de falha. Marinara rola, mantém a metade escolhida pela rolagem e descarta a outra antes de você ler o turno.
+- **Dois desfechos.** O GM escreve o teste sem números e depois uma linha de sucesso e uma linha de falha. Marinara rola, mantém a linha que corresponde ao resultado e exclui a outra linha antes de você ler o turno.
 - **Só um número.** Para dano, cura, ouro, duração, quantidade ou distância, o GM escreve um marcador como `[[roll: 2d6+3]]` no meio da frase, e Marinara coloca o número no lugar dele. Um marcador pode nomear um modificador da ficha, como em `[[roll: 1d8+STR]]`. Essa forma só é oferecida quando a sua partida tem uma ficha para consultar, e um nome que Marinara não consegue resolver é recusado, e não tratado como zero. Passe o ponteiro sobre um número vindo de um marcador para ver os dados dele. Cada um também aparece em **Logs** como uma linha de rolagem própria.
-- **Três ou mais finais.** O GM pede o valor e para. Marinara rola e registra o valor, o turno termina sem o desfecho, e o GM narra o que o número significou no começo do próximo turno.
+- **Três ou mais finais.** O GM pede o valor e para. Marinara rola e registra o valor, o turno termina sem o desfecho, e o GM narra o que o número significa no começo do próximo turno.
 
-Um teste que não está escrito em nenhuma dessas formas volta ao último comportamento, então nada fica sem resolver e nada é inventado.
+Se o GM não escrever o teste em nenhuma dessas formas, Marinara o trata como a terceira, para que nenhum teste fique sem resolução e nenhum resultado seja inventado.
 
 - **Narrate dice outcomes immediately** não é usado enquanto esta opção está ativada. Continua visível, mas desativado, e o valor salvo dele é mantido para quando você desativar esta opção.
 - Os turnos existentes não mudam. A opção só afeta os turnos gerados depois que você a ativar.
@@ -182,25 +182,25 @@ Uma reserva de sucessos precisa informar tanto o limiar por dado quanto o númer
 
 Essa é a reserva que uma partida sem conjunto de regras recebe. Uma partida com um conjunto de regras baseado em reservas de dados é diferente: veja [Testes com um conjunto de regras](rulesets.md#checks-on-a-ruleset).
 
-O atributo `dice=` de um teste só aceita a notação simples `NdM`. Pedidos como `4d6kh3`, `3d6!` ou `4dF` não são rolados: Marinara registra a notação sem suporte e remove os números inventados, e o desfecho fica em aberto.
+O atributo `dice=` de um teste só aceita a notação simples `NdM`. Pedidos como `4d6kh3`, `3d6!` ou `4dF` não são rolados: Marinara registra a notação sem suporte e remove os números inventados, e o teste fica sem resolução.
 
 ### Deixar o Game Master ver um dado de cada tamanho
 
-**Let the Game Master see one die of each size** (deixar o Game Master ver um dado de cada tamanho) fica abaixo de **Finish rolled turns in one request**. Ela vem desativada por padrão. Ela atende a um caso que as formas às cegas não atendem: um número que precisa escolher entre três ou mais finais, como uma margem de sucesso ou uma tabela de localização de acerto. Sem ela, esse teste encerra o turno e é narrado no turno seguinte.
+**Let the Game Master see one die of each size** (deixar o Game Master ver um dado de cada tamanho) fica abaixo de **Finish rolled turns in one request**. Ela vem desativada por padrão. Ela ajuda em um caso que os testes às cegas não conseguem resolver: um número que precisa escolher entre três ou mais finais, como uma margem de sucesso ou uma tabela de localização de acerto. Sem essa configuração, esse teste encerra o turno e é narrado no turno seguinte.
 
-Quando ativada, Marinara rola um dado de cada tamanho padrão antes do turno e mostra ao GM o próximo valor de cada um, para que ele possa escrever o que o número significa na mesma passagem.
+Quando ativada, Marinara rola um dado de cada tamanho padrão antes do turno e mostra ao GM o próximo valor de cada um, para que ele possa escrever o que o número significa na mesma resposta.
 
-> **Aviso:** O GM passa a ver o número antes de decidir o que testar e qual dificuldade dar ao teste. Ele pode escolher uma dificuldade que o dado que tem em mãos vai superar, ou evitar pedir um teste enquanto estiver com um número ruim. Marinara não consegue dizer se uma dificuldade combina com a ficção, então não consegue detectar isso. Uma sessão suspeitamente heroica pode ser sorte manipulada.
+> **Aviso:** O GM passa a ver o número antes de decidir o que testar e qual dificuldade dar ao teste. Ele pode escolher uma dificuldade que a próxima rolagem vai superar, ou evitar pedir um teste quando a próxima rolagem for baixa. Marinara não consegue dizer se uma dificuldade combina com a ficção, então não consegue detectar isso. Se uma sessão vai bem de forma suspeita, o GM pode estar escolhendo testes de acordo com as rolagens.
 
 O que Marinara impõe sem depender da cooperação do GM:
 
-- Os valores saem em ordem e nenhum sai duas vezes.
+- Marinara usa os valores em ordem e nunca usa o mesmo valor duas vezes.
 - Todo número do registro é do Marinara. A rolagem, o modificador, o total e o resultado são recalculados a partir da fila e da sua ficha. Um número que não corresponde é substituído, e **Logs** avisa.
 - A dificuldade fica entre 1 e 40. Uma partida com conjunto de regras pode ir até onde vai a escala de dificuldade do conjunto.
-- Um swipe, uma regeneração ou uma continuação do mesmo turno recebe os mesmos valores, então não dá para rolar de novo em busca de sorte.
+- Um swipe, uma regeneração ou uma continuação do mesmo turno usa os mesmos valores, então você não pode rolar de novo para conseguir um número melhor.
 - **Values shown per size** (valores mostrados por tamanho) define quantos valores o GM vê por tamanho. O padrão é 1. As rolagens posteriores desse tamanho no mesmo turno não são vistas e são narradas no turno seguinte.
-- **Rethrow after idle turns** (rolar novamente após turnos sem uso), com padrão 3, rola de novo um dado não gasto depois desse número de turnos. Sem isso, um valor baixo poderia ficar na frente da fila pelo resto do chat. Defina 0 para desativar a nova rolagem.
-- Se o GM pedir mais rolagens do que a fila contém, o teste mantém a pergunta, perde todos os números e é narrado no turno seguinte. **Logs** diz em qual turno.
+- **Rethrow after idle turns** (rolar novamente após turnos sem uso), com padrão 3, rola de novo um valor não usado depois desse número de turnos. Sem isso, um valor baixo poderia ficar na frente da fila pelo resto do chat. Defina 0 para desativar a nova rolagem.
+- Se o GM pedir mais rolagens do que a fila contém, Marinara remove todos os números do teste, mantém a pergunta e faz o GM narrá-lo no turno seguinte. **Logs** diz em qual turno.
 
 ## Guias relacionados
 

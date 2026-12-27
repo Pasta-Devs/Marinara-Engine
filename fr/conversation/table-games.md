@@ -54,7 +54,7 @@ La fenêtre de configuration s'intitule **Start UNO**.
 
 Sur le plateau :
 
-- Les cartes jouables se soulèvent et le reste s'assombrit. Clique sur une carte pour la jouer.
+- Les cartes jouables se soulèvent et les autres cartes s'assombrissent. Clique sur une carte pour la jouer.
 - Une carte joker ouvre "Pick a color:". Avec **7-0 rule** activé, un 7 ouvre "Swap hands with:".
 - Des boutons apparaissent selon le besoin : **Draw**, **Pass**, **Call UNO!** et **Catch!**.
 - Jouer ton avant-dernière carte déclare UNO pour toi.

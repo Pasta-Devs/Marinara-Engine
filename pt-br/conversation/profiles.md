@@ -21,7 +21,7 @@ Os personagens também têm **Declare this name on the card in the prompt**. Qua
 
 ## Escreva um About Me
 
-**About Me** é uma biografia curta: uma ou duas linhas, um emoji, uma piada, ou nada. O Marinara adiciona ao prompt, a cada turno, o **About Me** de todo personagem e persona presentes, para o modelo saber como cada um se apresenta. Você não precisa fazer nada para isso.
+**About Me** é uma biografia curta. Pode ser uma ou duas linhas, um emoji ou uma piada, ou você pode deixá-la vazia. O Marinara adiciona ao prompt, a cada turno, o **About Me** de todo personagem e persona presentes, para o modelo saber como cada um se apresenta. Isso acontece automaticamente.
 
 Para preenchê-lo:
 
@@ -29,7 +29,7 @@ Para preenchê-lo:
 - Em um personagem salvo, clique no botão de varinha (**Generate About Me from this card**).
 - Peça à **Professor Mari** na tela inicial, por exemplo `Write Luna's About Me as a cryptic one-line bio.` Ela lê o perfil salvo, escreve a biografia na voz dessa pessoa e a salva. Você pode manter ou restaurar a mudança dela no fluxo de revisão de sempre.
 
-Em um card com [Player Setup](../characters/interactive-onboarding.md#character-questions), **About Me** e **Convo Behavior** podem usar o `{{name}}` de uma pergunta do personagem, e assim cada chat lê a resposta do próprio jogador.
+Em um card com [Player Setup](../characters/interactive-onboarding.md#character-questions), **About Me** e **Convo Behavior** podem usar o `{{name}}` de uma pergunta do personagem, e assim cada chat usa a resposta do próprio jogador.
 
 Se não funcionou: o botão de varinha não aparece em um cartão que ainda não foi salvo. Salve o cartão primeiro.
 

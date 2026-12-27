@@ -11,7 +11,7 @@ Speichere eine Kopie deiner Daten aus Marinara Engine, damit du sie später wied
 
 Eine `.zip` ist eine Datei, die viele Dateien enthält. Herunterladen, exportieren und wiederherstellen kannst du unter **Settings → Data → Backup & Restore** (Einstellungen → Daten → Backup und Wiederherstellung).
 
-**Bevor du anfängst:** Auf dem Rechner, auf dem Marinara läuft, funktionieren diese Funktionen sofort. Von einem Handy, Tablet oder anderen Gerät aus musst du das Admin-Secret auf dem Server festlegen und denselben Wert unter **Settings → Advanced → Admin Access** eingeben. Das Admin-Secret ist ein Passwort in der `.env`-Datei des Servers, unter `ADMIN_SECRET`. Siehe den Abschnitt „Privileged APIs (ADMIN_SECRET)“ in der [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und [Fernzugriff](../REMOTE_ACCESS.md).
+**Bevor du anfängst:** Auf dem Rechner, auf dem Marinara läuft, funktionieren diese Funktionen sofort. Von einem Handy, Tablet oder anderen Gerät aus musst du das Admin-Secret auf dem Server festlegen und denselben Wert unter **Einstellungen → Erweitert → Server & Updates → Admin-Zugriff** eingeben. Das Admin-Secret ist ein Passwort in der `.env`-Datei des Servers, unter `ADMIN_SECRET`. Siehe den Abschnitt „Privileged APIs (ADMIN_SECRET)“ in der [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und [Fernzugriff](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
@@ -94,7 +94,7 @@ Importierst du dasselbe Profil zweimal, aktualisiert Marinara die vorhandenen El
 
 ### Nur Fehlendes hinzufügen
 
-Um etwas zurückzuholen, das du gelöscht hast, ohne die Änderungen zu verlieren, die du seitdem gemacht hast, aktiviere oberhalb von **Import Profile (JSON/ZIP)** die Option **Keep my current versions, only add what's missing** (aktuelle Versionen behalten, nur Fehlendes hinzufügen) und importiere dann wie oben beschrieben. Alle Elemente und Dateien, die es in Marinara schon gibt, bleiben unverändert; hinzugefügt wird nur, was Marinara noch nicht hat. Dazu gehört alles, was du seit dem Speichern der Datei gelöscht hast, etwa einzelne Nachrichten oder Lorebook-Einträge – nicht nur das Element, das du zurückhaben wolltest. Das Langzeitgedächtnis zählt als ein Element: Hat Marinara schon Daten im Langzeitgedächtnis, wird das Langzeitgedächtnis aus der Datei nicht hinzugefügt.
+Um etwas zurückzuholen, das du gelöscht hast, ohne die Änderungen zu verlieren, die du seitdem gemacht hast, aktiviere oberhalb von **Profil importieren (JSON/ZIP)** die Option **Meine aktuellen Versionen behalten, nur Fehlendes hinzufügen** und importiere dann wie oben beschrieben. Alle Elemente und Dateien, die es in Marinara schon gibt, bleiben unverändert; hinzugefügt wird nur, was Marinara noch nicht hat. Dazu gehört alles, was du seit dem Speichern der Datei gelöscht hast, etwa einzelne Nachrichten oder Lorebook-Einträge – nicht nur das Element, das du zurückhaben wolltest. Das Langzeitgedächtnis zählt als ein Element: Hat Marinara schon Daten im Langzeitgedächtnis, wird das Langzeitgedächtnis aus der Datei nicht hinzugefügt.
 
 Da nichts ersetzt wird, speichert Marinara keine Sicherheitskopie, und **Undo Last Import** (letzten Import rückgängig machen) macht weiterhin den Import davor rückgängig.
 
@@ -110,7 +110,7 @@ Vor jedem Import, der Elemente ersetzt, speichert Marinara eine vollständige Ko
 
 Das Rückgängigmachen stellt deine Versionen der Elemente und Dateien wieder her, die der letzte Import ersetzt hat. Hast du eines dieser Elemente nach dem Import geändert, geht diese Änderung verloren. Alles andere bleibt unverändert, auch Elemente, die der Import hinzugefügt hat. Du kannst einen Import einmal rückgängig machen, danach wird die Sicherheitskopie gelöscht.
 
-Was der Import zur Sicherheit ausgeschaltet hat, schaltet das Rückgängigmachen nicht wieder ein. Schalte Folgendes von Hand wieder ein:
+Der Import schaltet einige Elemente zur Sicherheit aus. Beim Rückgängigmachen werden sie nicht wieder eingeschaltet. Schalte Folgendes von Hand wieder ein:
 
 - dein aktives Theme;
 - Personal Extensions (prüfe sie erneut unter **Settings → Addons**);

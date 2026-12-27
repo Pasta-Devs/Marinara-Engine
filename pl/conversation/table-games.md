@@ -54,7 +54,7 @@ Przycisk **Deal** pozostaje nieaktywny, dopóki nie wybierzesz co najmniej jedne
 
 Na planszy:
 
-- Karty, które można zagrać, unoszą się, a reszta jest przyciemniona. Kliknij kartę, aby ją zagrać.
+- Karty, które można zagrać, są uniesione, a pozostałe karty są przyciemnione. Kliknij kartę, aby ją zagrać.
 - Karta Wild otwiera okno "Pick a color:". Przy włączonej opcji **7-0 rule** siódemka otwiera okno "Swap hands with:".
 - Przyciski pojawiają się w miarę potrzeby: **Draw**, **Pass**, **Call UNO!** i **Catch!**.
 - Zagranie przedostatniej karty zgłasza UNO za ciebie.

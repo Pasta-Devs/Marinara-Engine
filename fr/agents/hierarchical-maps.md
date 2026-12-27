@@ -13,9 +13,9 @@ The Shattered Coast
     └── Old Sewers
 ```
 
-Marinara conserve dans cette hiérarchie un lieu actuel qui fait autorité. Le fil d'Ariane du moment, les détails exacts du lieu, les destinations proches et le lore éligible qui y est rattaché peuvent ancrer la réponse suivante. Maps peut aussi suivre un déplacement explicite ou une découverte établis par le dernier message de l'utilisateur. La narration visible de l'IA peut en décrire le résultat, mais elle ne peut ni déplacer la carte ni inventer des lieux toute seule.
+Marinara conserve dans cette hiérarchie un lieu actuel qui fait autorité. Le fil d'Ariane du moment, les détails exacts du lieu, les destinations proches et le lore éligible qui y est rattaché peuvent servir de contexte à la réponse suivante. Maps peut aussi suivre un déplacement explicite ou une découverte établis par le dernier message de l'utilisateur. La narration visible de l'IA peut en décrire le résultat, mais elle ne peut ni déplacer la carte ni inventer des lieux toute seule.
 
-Les cartes peuvent être indépendantes dans chaque chat, ou reliées à un même monde partagé appartenant au compte. Les modèles créent des copies propres qui peuvent ensuite diverger. Un monde partagé conserve au contraire une seule hiérarchie canonique et un seul jeu d'illustrations, tandis que chaque chat relié garde son lieu actuel, son historique de déplacements, ses instantanés et ses liaisons avec Game.
+Les cartes peuvent être indépendantes dans chaque chat, ou reliées à un même monde partagé appartenant au compte. Les modèles créent des copies indépendantes que tu peux modifier séparément. Un monde partagé conserve au contraire une seule hiérarchie canonique et un seul jeu d'illustrations, tandis que chaque chat relié garde son lieu actuel, son historique de déplacements, ses instantanés et ses liaisons avec Game.
 
 ## Ce que propose la fonctionnalité
 
@@ -35,7 +35,7 @@ Les destinations disponibles font partie du contexte du modèle. Quand les choix
 
 ## Choisir la bonne relation de carte
 
-La bibliothèque contient deux ressources réutilisables appartenant au compte, tandis que chaque chat garde son propre lieu et son propre historique à l'exécution. Le nom lisible d'une ressource n'est pas son identité : World Maps ajoute **(copy)** ou un numéro quand une ressource tout juste enregistrée porterait sinon le même nom.
+La bibliothèque contient deux ressources réutilisables appartenant au compte, tandis que chaque chat garde son propre lieu et son propre historique à l'exécution. World Maps distingue les ressources par un identifiant interne, pas par leur nom. Quand une ressource tout juste enregistrée porterait le même nom qu'une autre, World Maps ajoute **(copy)** ou un numéro.
 
 | Ressource ou état                     | Appartient à                          | À choisir quand                                                                                     | Ce que les modifications ultérieures touchent                     |
 | ------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -121,7 +121,7 @@ Les mondes partagés et les modèles conservent des références vers les illust
 
 ## Détacher, remplacer ou repartir de zéro
 
-Ces actions répondent à des questions différentes :
+Choisis l'action qui correspond à ce que tu veux faire :
 
 - Pour mettre fin au partage en conservant la hiérarchie actuelle du chat relié, enregistre ou abandonne les modifications en cours dans l'éditeur, puis choisis **Detach and keep copy**. Le chat devient indépendant et ne reçoit plus les mises à jour canoniques.
 - Pour rester en partage tout en changeant de monde canonique, ouvre la bibliothèque de mondes pour le chat ciblé indiqué, puis choisis **Link to chat** sur le monde de remplacement. Les vérifications de compatibilité avec l'historique s'appliquent toujours.
@@ -213,7 +213,7 @@ Chaque génération faite avec une carte enregistrée et activée reçoit un uni
 
 L'index des lieux connus permet à la réponse de reconnaître une arrivée ailleurs dans le monde enregistré. Les destinations proches peuvent aussi nourrir la prose ordinaire ou les choix CYOA.
 
-Les noms des parents servent de repères, mais les descriptions, la mémoire privée, les illustrations et le lore attachés aux parents ne sont pas hérités. Si le lieu actuel est `Tower → Floor 7 → Alchemy Lab`, les détails du laboratoire sont actifs, tandis que la tour et l'étage n'apportent que leur nom au fil d'Ariane.
+Les noms des parents servent de repères, mais les descriptions, la mémoire privée, les illustrations et le lore attachés aux parents ne sont pas hérités. Si le lieu actuel est `Tower → Floor 7 → Alchemy Lab`, le modèle reçoit les détails du laboratoire, mais seulement les noms de la tour et de l'étage.
 
 <a id="which-location-text-the-model-reads"></a>
 
@@ -233,7 +233,7 @@ La **mémoire privée pour le modèle** est une note enregistrée, réservée à
 
 ## Se déplacer pendant une histoire
 
-Maps déplace l'équipe de deux façons : le voyage que tu choisis sur la carte, et l'arrivée que décrit ton message. Le déplacement est enregistré avec le tour : le lieu suit donc l'historique de messages sélectionné et le swipe. Redémarrer Marinara n'est pas censé réinitialiser le lieu actuel ; passer à une autre branche de messages ou à un autre swipe restaure l'instantané spatial enregistré avec cet historique sélectionné.
+Maps déplace l'équipe de deux façons : le voyage que tu choisis sur la carte, et l'arrivée que décrit ton message. Le déplacement est enregistré avec le tour : le lieu correspond donc à l'historique de messages et au swipe que tu sélectionnes. Redémarrer Marinara n'est pas censé réinitialiser le lieu actuel ; passer à une autre branche de messages ou à un autre swipe restaure l'instantané spatial enregistré avec cet historique sélectionné.
 
 <a id="choose-a-destination-and-how-to-travel"></a>
 
@@ -246,7 +246,7 @@ Sélectionne un lieu dans la **Story map** ou dans la barre **Story location** (
 | **Step by step** | L'équipe avance d'une étape sur l'itinéraire le plus court. Chaque message suivant la fait avancer d'une étape de plus, jusqu'à l'arrivée. |
 | **Travel now** | L'équipe suit tout l'itinéraire et arrive à destination pendant ce tour. |
 
-Rien ne bouge tant que tu n'as pas envoyé de message, ce qui garde le lieu et le tour synchronisés. La réponse apprend l'itinéraire suivi par l'équipe et, pour un voyage étape par étape, les étapes qui restent.
+L'équipe ne se déplace pas tant que tu n'as pas envoyé de message, ce qui garde le lieu et le tour synchronisés. Le modèle reçoit l'itinéraire suivi par l'équipe pour rédiger sa réponse et, pour un voyage étape par étape, les étapes qui restent.
 
 Un itinéraire peut passer par les parents, les enfants et les liens directs disponibles. Quand la destination est à plus d'un déplacement, la carte de l'histoire liste ses étapes sous **Shortest route** (itinéraire le plus court). Quand aucun itinéraire ne relie les deux lieux, elle affiche **No available route from here**.
 
@@ -258,11 +258,11 @@ Par exemple, aller de Floor 1 à Floor 25, son lieu frère, avec **Step by step*
 
 ### Suivre les déplacements menés par l'utilisateur et découvrir de nouveaux lieux
 
-Le dernier message de l'utilisateur fait autorité pour les changements automatiques de carte :
+Les changements automatiques de carte se fondent sur ton dernier message :
 
 - Un déplacement direct de l'équipe suivie par l'histoire, au présent ou à l'impératif, établit l'arrivée. "Nous allons à la cuisine" ou "Elle va dans la partie extérieure ; nous la suivons" peuvent mener vers les lieux connus correspondants.
 - L'arrivée explicite dans un lieu marquant, nommé, durable et où l'on peut revenir, ou sa découverte, peut l'ajouter au monde. "Nous découvrons une pièce cachée" peut créer ce lieu et y entrer.
-- La réponse visible peut en raconter la conséquence, mais la narration de l'IA seule n'autorise jamais un déplacement ni un nouveau lieu.
+- La réponse visible peut en raconter la conséquence, mais la narration de l'IA seule ne déplace jamais l'équipe et n'ajoute aucun lieu.
 - Les intentions futures, les voyages ratés ou inachevés, les simples mentions, les déplacements de PNJ seuls, les lieux imaginaires, les campements temporaires, les couloirs, les véhicules et les autres détails passagers ne créent ni ne déplacent aucun lieu.
 
 Le modèle doit encore interpréter la formulation de l'utilisateur et produire une directive Maps cachée, que l'application valide. Les modèles de langage ne réagissent pas tous pareil à une prose ambiguë. Utilise **Travel now** pour un déplacement qui ne dépend pas du modèle, ou **Set current story location** (définir le lieu d'histoire actuel) pour corriger un état déjà enregistré.
@@ -290,13 +290,13 @@ La barre **Story location** apparaît au-dessus de la zone de saisie du message 
 
 Sur téléphone, la barre est un bouton de carte. Appuie dessus pour ouvrir la carte de l'histoire, puis appuie sur l'épingle en haut de la carte pour afficher la liste des lieux proches.
 
-Dans une carte profonde, la barre garde ton lieu actuel visible, et commence par "…" quand les lieux au-dessus ne tiennent pas. Clique sur la barre et choisis ce qu'elle affiche sous **Show in bar** (afficher dans la barre) : **As much as fits** (autant que possible), **Current place only** (lieu actuel seulement), **Current and two above** (lieu actuel et deux niveaux au-dessus) ou **Full path** (chemin complet). Ce choix est conservé sur cet appareil, et le chemin complet est toujours affiché sous **Full path** dans le même panneau.
+Dans une carte à de nombreux niveaux imbriqués, la barre affiche toujours ton lieu actuel. Elle commence par "…" quand les lieux au-dessus ne tiennent pas. Clique sur la barre et choisis ce qu'elle affiche sous **Show in bar** (afficher dans la barre) : **As much as fits** (autant que possible), **Current place only** (lieu actuel seulement), **Current and two above** (lieu actuel et deux niveaux au-dessus) ou **Full path** (chemin complet). Ce choix est conservé sur cet appareil, et le chemin complet est toujours affiché sous **Full path** dans le même panneau.
 
 ### Voyager en Game
 
 Game Mode ajoute une **Hierarchical world map** (carte hiérarchique du monde). La mention **You are here** (tu es ici) signale le lieu d'histoire actuel. Parcourir, recentrer et examiner ne déplacent pas l'équipe. Sélectionne un lieu, choisis **Step by step** ou **Travel now**, puis envoie le tour de Game suivant avec **Talk to Party** (parler à l'équipe) et **Talk to GM** (parler au GM) désactivés.
 
-Quand le dernier message de l'utilisateur établit l'arrivée de l'équipe, la réponse générée par Game peut émettre la commande cachée qui met à jour le lieu hiérarchique. Les détails du lieu actuel ancrent alors le GM (le maître du jeu), l'équipe, les illustrations de la scène et la référence de Storyboard éligible.
+Quand le dernier message de l'utilisateur établit l'arrivée de l'équipe, la réponse générée par Game peut émettre la commande cachée qui met à jour le lieu hiérarchique. Le GM (le maître du jeu), l'équipe, les illustrations de la scène et la référence de Storyboard éligible utilisent alors les détails du lieu actuel.
 
 <a id="hierarchical-world-map-versus-the-regular-game-map"></a>
 
@@ -307,7 +307,7 @@ Une partie Game peut contenir deux systèmes de carte :
 - **World Maps** porte le lieu d'histoire ou de monde faisant autorité, par exemple `The Shattered Coast → Brinewatch → Tideglass Inn`.
 - Une carte de Game classique, en grille ou en nœuds, décrit le détail local ou tactique à l'intérieur de ce lieu d'histoire, et participe aussi au temps et à la météo de Game.
 
-Quand World Maps prend en charge le démarrage de Game, c'est son modèle sélectionné ou son brouillon vérifié qui fournit le monde de départ. La carte de Game classique n'est réutilisée ni comme entrée de prompt, ni comme hiérarchie de repli.
+Quand World Maps prend en charge le démarrage de Game, c'est son modèle sélectionné ou son brouillon vérifié qui fournit le monde de départ. La carte de Game classique n'est ni envoyée au modèle, ni utilisée comme hiérarchie de repli.
 
 Pour les configurations avancées, un lieu hiérarchique peut être lié à une carte de Game entière, à une case de grille ou à un nœud. Sélectionner une position de Game liée prépare le déplacement hiérarchique correspondant ; les positions non liées gardent leur comportement tactique normal. Enregistre la hiérarchie avant de modifier les liaisons. Supprimer une liaison ne supprime aucune des deux cartes.
 
@@ -320,7 +320,7 @@ Les références de lieu et les arrière-plans de carte d'enfants sont indépend
 | **Location reference image** (image de référence du lieu) | Ancre l'identité visuelle du lieu actuel exact. Choisis une illustration du chat ou de la galerie globale partagée, ou crée-la avec l'IA. | Oui, quand **Use for Roleplay illustrations and Game storyboards** (utiliser pour les illustrations Roleplay et les storyboards de Game) est activé et que la demande est éligible. |
 | **Child map background** (arrière-plan de la carte d'enfants) | Apparaît derrière les lieux enfants déplaçables d'un parent en présentation Map. Chaque couche de carte peut avoir le sien. | Non. Uniquement pour l'affichage.                                                                          |
 
-Les références de personnage ou de persona conservent qui est présent ; la référence de lieu conserve où se déroule la scène. Quand le fournisseur le permet, les combiner aide à garder les personnages et les arrière-plans cohérents d'une image à l'autre.
+Les références de personnage ou de persona assurent la cohérence des personnes dans la scène. La référence de lieu assure la cohérence du décor. Quand le fournisseur le permet, les combiner aide à garder les personnages et les arrière-plans cohérents d'une image à l'autre.
 
 Le pipeline d'images ajoute cette instruction quand une référence de lieu éligible est jointe :
 
@@ -405,7 +405,7 @@ Le lore du lieu actuel n'a pas besoin d'une correspondance de mot-clé, mais il 
 La page principale **Agents → World Maps** porte deux systèmes de prompt globaux :
 
 - **Generation prompt** (prompt de génération) est une bibliothèque nommée, commune à Roleplay et Game, pour les brouillons et extensions de carte par l'IA. Chaque chat y sélectionne une option de façon indépendante. L'aperçu résolu utilise la configuration, les personnages, le lore et le contexte de carte en direct, sans envoyer de requête au modèle.
-- **Turn prompt insert** (insert de prompt de tour) pilote le texte système global de Roleplay et Game qui présente le lieu actuel pendant les tours ordinaires. Marinara conserve autour de lui l'encapsulation `<spatial_context>`, qui appartient à l'application, ainsi que les variables d'autorité obligatoires.
+- **Turn prompt insert** (insert de prompt de tour) pilote le texte système global de Roleplay et Game qui présente le lieu actuel pendant les tours ordinaires. Marinara conserve autour de lui sa propre encapsulation `<spatial_context>` et les variables obligatoires.
 
 Le champ **Connection Override** (redéfinition de la connexion) de la même page agit sur les brouillons et extensions de carte par l'IA. Laisse-le vide pour utiliser la connexion du chat en cours. Ces réglages ne remplacent pas la redéfinition **Maps location artwork**, distincte, qui se trouve dans les réglages de génération globaux.
 
@@ -415,7 +415,7 @@ Ces réglages sont réservés à la personnalisation avancée. Conserve les vari
 
 ### Exporter une carte portable
 
-Utilise **Export** depuis un chat, un modèle ou l'éditeur d'un monde partagé pour télécharger la hiérarchie de travail sous forme de fichier `.world-map.json`. Avant le téléchargement, choisis la quantité de lore lié à emporter :
+Utilise **Exporter** depuis un chat, un modèle ou l'éditeur d'un monde partagé pour télécharger la hiérarchie de travail sous forme de fichier `.world-map.json`. Avant le téléchargement, choisis la quantité de lore lié à inclure dans le fichier :
 
 | Option de lore | Contenu du fichier |
 | --- | --- |
@@ -511,7 +511,7 @@ Ouvre l'éditeur et choisis **Replace / start over**. Enregistre d'abord un mod�
 
 ### Un lieu affiche No available route from here
 
-Aucun chemin passant par des parents et des enfants actifs et par des liens directs disponibles ne relie le lieu actuel à ce lieu. Ajoute un lien direct dans l'éditeur, ou restaure un lieu archivé sur le trajet. Parcourir la carte ne déplace jamais l'histoire.
+Aucun chemin passant par des parents et des enfants actifs et par des liens directs disponibles ne relie le lieu actuel à ce lieu. Ajoute un lien direct dans l'éditeur, ou restaure un lieu archivé sur le trajet. Parcourir la carte ne déplace jamais l'équipe.
 
 ### Les prompts d'illustration automatiques contiennent des éléments indésirables
 

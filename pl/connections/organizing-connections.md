@@ -6,7 +6,7 @@ Na komputerze panel **Connections** może unosić się we własnym oknie. Otwier
 
 ## Lista kont
 
-Zakładka **Accounts** (Konta) panelu wymienia twoje konta. Każde konto pokazuje swój obrazek, nazwę, liczbę modeli i adres. Gdy coś wymaga twojej uwagi, konto informuje o tym obok swojej nazwy: **Off**, **Needs key**, **Low balance** (niskie saldo, mniej niż 1 w walucie konta) albo **No credit left** (brak środków). Gdy Marinara może odczytać saldo konta albo zużycie planu, pokazuje je w oknie **Edit account** (edycja konta), w sekcji **Usage and balance** (zużycie i saldo). Wiersz modelu pokazuje obrazek modelu, jego nazwę i plakietki, takie jak zadanie, które model wykonuje (**Main**, **Agents**, **Images**), **Custom settings** (własne ustawienia), jego cenę albo **Plan** (plan) przy modelach wliczonych w subskrypcję. Modele uruchamiane przez aplikację Marinara na tym urządzeniu znajdują się w zakładce **Built-in** (wbudowane). Zobacz [Konfiguracja modelu wbudowanego](local-model.md).
+Zakładka **Accounts** (Konta) panelu wymienia twoje konta. Każde konto pokazuje swój obrazek, nazwę, liczbę modeli i adres. Gdy konto wymaga twojej uwagi, etykieta obok jego nazwy podaje powód: **Off**, **Needs key**, **Low balance** (niskie saldo, mniej niż 1 w walucie konta) albo **No credit left** (brak środków). Gdy Marinara może odczytać saldo konta albo zużycie planu, pokazuje je w oknie **Edit account** (edycja konta), w sekcji **Usage and balance** (zużycie i saldo). Wiersz modelu pokazuje obrazek modelu, jego nazwę i plakietki, takie jak zadanie, które model wykonuje (**Main**, **Agents**, **Images**), **Custom settings** (własne ustawienia), jego cenę albo **Plan** (plan) przy modelach wliczonych w subskrypcję. Modele uruchamiane przez aplikację Marinara na tym urządzeniu znajdują się w zakładce **Built-in** (wbudowane). Zobacz [Konfiguracja modelu wbudowanego](local-model.md).
 
 Kliknij wiersz konta, żeby zwinąć jego modele, i kliknij ponownie, żeby je pokazać. Marinara pamięta, które konta zostały zwinięte.
 
@@ -20,7 +20,7 @@ Menu **More actions** (Więcej działań, trzy kropki) obok pola wyszukiwania ma
 | **Export all accounts** (Eksportuj wszystkie konta) | Zobacz [Eksport i import](#export-and-import). |
 | **Fold all accounts** (zwinięcie wszystkich kont), **Open all accounts** (rozwinięcie wszystkich kont) | Zwija albo rozwija wszystkie konta. |
 | **Group by account** (grupowanie według kont), **Group by folder** (grupowanie według folderów) | Przełącza sposób grupowania modeli. Zobacz [Foldery](#folders). |
-| **Show only Off or Needs key** (pokazanie tylko kont wyłączonych lub bez klucza) | Pokazuje tylko konta, które wymagają uwagi. Pojawia się, gdy któreś konto wymaga uwagi. |
+| **Show only Off or Needs key** (pokazanie tylko kont wyłączonych lub bez klucza) | Pokazuje tylko konta, które wymagają uwagi. Opcja pojawia się tylko wtedy, gdy któreś konto wymaga uwagi. |
 | **Show cost badges** (Pokazuj plakietki kosztów), **Prices, plan badges and balances** (ceny, plakietki planów i salda) | Pokazuje cenę każdego modelu oraz plakietki planów i salda odczytane przez aplikację Marinara z twoich usług. |
 
 Niektóre konta sięgają do modeli kilku twórców, na przykład NanoGPT albo serwer proxy. Ich modele są zgrupowane pod nagłówkami takimi jak **via NanoGPT**.
@@ -84,10 +84,10 @@ Na komputerze możesz przeciągnąć wiersz modelu na czat, żeby użyć tego mo
 Na komputerze ustawienia modelu otwierają się w pływającym oknie, zamiast nad przyciemnionym ekranem. Reszta aplikacji Marinara pozostaje dostępna, gdy jest otwarte.
 
 - Przeciągnij okno za nagłówek i zmieniaj jego rozmiar przy krawędziach. Upuść je przy lewej albo prawej krawędzi ekranu, żeby je tam zadokować, albo przy górnej, żeby wypełniło ekran. Otwiera się tam, gdzie je zostawiono, dla każdego modelu.
-- Otwórz model z pływającego okna **Connections**, a okno przeniesie się na pasek boczny na czas otwarcia ustawień. Lista pozostaje tam, żeby można było przełączać modele.
+- Otwórz model z pływającego okna **Connections**, a okno przeniesie się na pasek boczny na czas otwarcia ustawień. Lista modeli pozostaje widoczna na pasku bocznym, żeby można było przełączać modele.
 - Kliknij inny model na liście, żeby pokazać jego ustawienia. Jeśli masz niezapisane zmiany, Marinara najpierw pyta: **Keep editing** (dalsza edycja), **Discard** (odrzucenie) albo **Save & close** (zapisanie i zamknięcie).
 - W szerokim oknie ustawienia mieszczą się w dwóch kolumnach, więc jest mniej przewijania.
-- **Escape** albo **×** zamyka je. Jeśli okno **Connections** przeniosło się na pasek boczny, wróci do otwartego okna w poprzednim miejscu, a pasek boczny pokaże to, co wcześniej. Na telefonie ustawienia modelu nadal otwierają się jako arkusz.
+- **Escape** albo **×** zamyka je. Jeśli okno **Connections** przeniosło się na pasek boczny, wróci do pływającego okna w poprzednim miejscu, a pasek boczny pokaże to, co wcześniej. Na telefonie ustawienia modelu nadal otwierają się jako panel wysuwany od dołu ekranu.
 
 <a id="folders"></a>
 
@@ -95,9 +95,9 @@ Na komputerze ustawienia modelu otwierają się w pływającym oknie, zamiast na
 
 Foldery grupują twoje konta i modele, na przykład **RP** i **Work**. Żeby je pokazać, wybierz **Group by folder** w **More actions**.
 
-Żeby włożyć do folderu całe konto, przeciągnij jego kartę na folder albo kliknij **⋯** przy koncie i wybierz **Folder**. Jego modele idą razem z nim, a modele, które dodasz do niego później, trafiają do tego samego folderu. Do folderu można włożyć też konto, które nie ma jeszcze modeli.
+Żeby włożyć do folderu całe konto, przeciągnij jego kartę na folder albo kliknij **⋯** przy koncie i wybierz **Folder**. Modele konta przenoszą się razem z nim, a modele, które dodasz do niego później, trafiają do tego samego folderu. Do folderu można włożyć też konto, które nie ma jeszcze modeli.
 
-Model może też leżeć we własnym folderze, osobno od swojego konta. Ten folder pokazuje wtedy drugą kartę konta z samym tym modelem, a selektor modeli czatu też wymienia go tam. Późniejsze przeniesienie konta zostawia go tam, gdzie jest. Żeby przywrócić go na główną kartę, wybierz dla niego folder konta albo przeciągnij jego kartę na ten folder.
+Model może też znajdować się we własnym folderze, osobno od swojego konta. Ten folder pokazuje wtedy drugą kartę konta z samym tym modelem, a selektor modeli czatu też wymienia go tam. Jeśli później przeniesiesz konto, model pozostanie we własnym folderze. Żeby przywrócić go na główną kartę, wybierz dla niego folder konta albo przeciągnij jego kartę na ten folder.
 
 1. Kliknij **⋯** na modelu i wybierz **Folder**.
 2. Wybierz folder albo kliknij **New folder…** (nowy folder), wpisz nazwę i kliknij **Create** (utwórz).
@@ -146,7 +146,7 @@ Konta da się wyeksportować do pliku jako kopię zapasową albo po to, żeby pr
 - **Eksport zaznaczonych modeli:** wybierz **Select models** w **More actions**, zaznacz modele, a potem kliknij **Export** na pasku na dole.
 - **Import:** kliknij **Import / Export**, a potem **Import** (Importuj). Upuść na okno jeden plik lub kilka plików (`.json`, `.jsonl` albo `.zip`) albo kliknij, żeby je wskazać. Obejmuje to także wyeksportowany plik `marinara-connections.zip`. Każde zaimportowane konto ma pusty klucz, dopóki go nie uzupełnisz.
 
-Jeden model pobiera się jako plik `.connection.json`. Kilka modeli pobiera się razem jako `marinara-connections.zip`. Gwiazdki trafiają do eksportu. Katalog modeli usługi już nie, więc wczytuje się ponownie przy pierwszym otwarciu modeli konta.
+Jeden model pobiera się jako plik `.connection.json`. Kilka modeli pobiera się razem jako `marinara-connections.zip`. Gwiazdki trafiają do eksportu. Eksport nie zawiera katalogu modeli usługi, więc katalog wczytuje się ponownie przy pierwszym otwarciu modeli konta.
 
 ## Powiązane przewodniki
 

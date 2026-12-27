@@ -45,7 +45,7 @@
 - **Save as default**(기본값으로 저장)는 고른 값을 프리셋에 저장해 다음번에 미리 채워지게 합니다.
 - **Skip**(건너뛰기)은 저장하지 않고 창을 닫습니다.
 
-**Confirm Choices**는 모든 단일 선택 변수에 값이 있을 때까지 비활성화 상태로 남습니다. **Boolean toggle** 변수와 **Multi-select** 변수는 아무것도 고르지 않아도 버튼을 막지 않습니다. 다른 프리셋으로 바꾸면 이전 프리셋에서 고른 값은 지워집니다.
+**Confirm Choices**는 모든 단일 선택 변수에 값이 있을 때까지 비활성화 상태로 남습니다. **Boolean toggle** 변수와 **Multi-select** 변수는 아무것도 고르지 않아도 됩니다. 다른 프리셋으로 바꾸면 이전 프리셋에서 고른 값은 지워집니다.
 
 ## 나중에 답 바꾸기
 
@@ -57,9 +57,9 @@ Marinara는 `{{user}}`, `{{char}}` 같은 내장 매크로를 먼저 처리합�
 
 ## 옵션 안의 판정 블록
 
-옵션 값에도 다른 프롬프트 텍스트처럼 `{{#if decision:"..."}}` 판정 블록을 넣을 수 있습니다. 채팅에서 선택한 옵션에 대해서만 판정을 묻고, 이 질문은 **Decision statements per turn**(턴당 판단문 수)에 포함됩니다. **Random Pick** 변수는 어떤 옵션이든 뽑힐 수 있으므로 후보 묶음의 모든 옵션에 대해 묻습니다. [Decision 모델에 묻기](conditional-prompts.md#asking-the-decision-model)를 참고하세요.
+옵션 값에도 다른 프롬프트 텍스트처럼 `{{#if decision:"..."}}` 판정 블록을 넣을 수 있습니다. Marinara는 채팅에서 선택한 옵션 안의 문장에 대해서만 Decision 모델에 묻고, 이 문장은 **Decision statements per turn**(턴당 판단문 수)에 포함됩니다. **Random Pick** 변수는 어떤 옵션이든 뽑힐 수 있으므로 후보 묶음의 모든 옵션에 대해 묻습니다. [Decision 모델에 묻기](conditional-prompts.md#asking-the-decision-model)를 참고하세요.
 
-판정이 바꾸는 값은 `{{name}}`이 놓인 위치부터 프롬프트 캐시 재사용을 막을 수 있습니다. [판정 블록과 프롬프트 캐시](presets.md#decision-blocks-and-prompt-caching)를 참고하세요.
+판정에 따라 값이 바뀌면 `{{name}}`이 놓인 위치부터는 프롬프트 캐시를 재사용하지 못할 수 있습니다. [판정 블록과 프롬프트 캐시](presets.md#decision-blocks-and-prompt-caching)를 참고하세요.
 
 ## 인사말
 

@@ -17,7 +17,7 @@ Les personas sont regroupés par dossier. Ceux qui n'ont pas de dossier apparais
 
 Sur téléphone, le changement de persona partage un menu avec le changement de connexion. Touche le chevron **Quick Switcher** (sélecteur rapide) près de la zone de saisie, puis ouvre l'onglet **Personas**. L'onglet **Connections** (connexions) se trouve dans le même menu.
 
-Changer de persona en cours de chat ne réécrit pas les messages précédents. Chaque message déjà envoyé garde le persona sous lequel il est parti.
+Changer de persona en cours de chat ne réécrit pas les messages précédents. Chaque message déjà envoyé garde le persona que tu utilisais au moment de l'envoi.
 
 ## Depuis Chat Settings
 
@@ -30,7 +30,7 @@ Pour retirer le persona, clique sur le X à côté, ou choisis **None** dans le 
 
 Si ça n'a pas marché : tu ne peux choisir que des personas que tu as déjà créés. Crées-en un d'abord, ou utilise **Create your persona** (créer ton persona) depuis le sélecteur (voir [Player Setup](interactive-onboarding.md)).
 
-En Game Mode, cette section est présentée comme ton équipe en jeu, mais elle garde l'étiquette **Persona**.
+En Game Mode, cette section décrit ton équipe en jeu, mais elle garde l'étiquette **Persona**.
 
 <a id="color-your-name-in-messages"></a>
 

@@ -25,7 +25,7 @@ Bei mehreren Würfeln oder mit Bonus stehen auch die Einzelwerte dabei:
 [dice: 3d8+2 = 18 (4, 6, 6 +2)]
 ```
 
-Der GM kann in seiner Erzählung auch mit `[dice: 3d8+2]` einen Wurf anfordern. Marinara liefert die tatsächlichen Zahlen und zeigt dieselbe animierte Karte. Das funktioniert auch mit reinen Textverbindungen, einschließlich Claude- und Grok-Abonnements. Würfelt der GM in einem Zug mehrmals, wartet jede Würfelkarte, bis sie an der Reihe ist: Schließe eine, um die nächste zu sehen. Alle Würfe werden im aktiven Swipe (der alternativen Antwort) dieses Zugs gespeichert und bleiben nach dem Neuladen unter **Logs** (Protokolle) erhalten. Beim Fortsetzen eines Zugs bleiben seine früheren Würfe bestehen. Beim erneuten Generieren entsteht ein neuer Satz für den neuen Swipe.
+Der GM kann in seiner Erzählung auch mit `[dice: 3d8+2]` einen Wurf anfordern. Marinara liefert die tatsächlichen Zahlen und zeigt dieselbe animierte Karte. Das funktioniert auch mit reinen Textverbindungen, einschließlich Claude- und Grok-Abonnements. Würfelt der GM in einem Zug mehrmals, erscheinen die Würfelkarten nacheinander. Schließe eine Karte, um die nächste zu sehen. Alle Würfe werden im aktiven Swipe (der alternativen Antwort) dieses Zugs gespeichert und bleiben nach dem Neuladen unter **Protokolle** erhalten. Beim Fortsetzen eines Zugs bleiben seine früheren Würfe bestehen. Beim erneuten Generieren entsteht ein neuer Satz für den neuen Swipe.
 
 ## Eigene Würfel werfen
 
@@ -47,7 +47,7 @@ Das Würfelmenü hat ein Textfeld für einen eigenen Wurf in `NdM`-Notation: `N`
 
 Wenn es nicht funktioniert hat: Text, der weder `NdM` noch ein einzelnes `dM` ist, optional gefolgt von `kh`, `kl`, `dh` oder `dl` und einer Zahl, schlägt mit einer Fehlermeldung fehl, die das erwartete Format nennt.
 
-Du kannst höchstens 100 Würfel auf einmal werfen, und jeder Würfel darf höchstens 1.000 Seiten haben. Ein einfacher Wurf darüber wird auf die Grenzen gekürzt, und die Karte zeigt die gekürzte Notation: Aus `500d6` wird eine `100d6`-Karte. Ein Wurf, der Würfel behält oder verwirft und die Grenzen überschreitet, etwa `101d6kh3`, wird mit einer Fehlermeldung wegen Bereichsüberschreitung abgelehnt, weil eine Kürzung ändern würde, welche Würfel behalten werden.
+Du kannst höchstens 100 Würfel auf einmal werfen, und jeder Würfel darf höchstens 1.000 Seiten haben. Ein einfacher Wurf darüber wird auf die Grenzen gekürzt, und die Karte zeigt die gekürzte Notation: `500d6` wird auf der Karte als `100d6` angezeigt. Ein Wurf, der Würfel behält oder verwirft und die Grenzen überschreitet, etwa `101d6kh3`, wird mit einer Fehlermeldung wegen Bereichsüberschreitung abgelehnt, weil eine Kürzung ändern würde, welche Würfel behalten werden.
 
 <a id="skill-checks"></a>
 
@@ -82,7 +82,7 @@ In einem Spiel mit **MRPG**-Klassen – also jedem neuen Spiel – stammt der We
 | Resistance | Insight, Religion, Wisdom |
 | Luck | Persuasion, Deception, Performance, Charisma |
 
-Die Probe addiert ein Fünftel des Anteils dieses Werts über 3, abgerundet, von -1 bis +5. Ein schwacher Wert (2 oder weniger) zieht 1 ab, ein gewöhnlicher addiert nichts, der beste Wert eines neuen Charakters etwa +1, einer auf Stufe 10 +2 und der beste auf der höchsten Stufe +5. Weil die Werte der aktiven Klasse folgen, ändern sich diese Boni ebenfalls, wenn der Charakter die Klasse wechselt.
+Die Probe addiert ein Fünftel des Anteils dieses Werts über 3, abgerundet, von -1 bis +5. Ein schwacher Wert (2 oder weniger) zieht 1 ab, ein durchschnittlicher addiert nichts. Der beste Wert eines neuen Charakters addiert etwa +1, der beste Wert auf Stufe 10 +2 und die besten Werte auf den höchsten Stufen +5. Weil die Werte von der aktiven Klasse abhängen, ändern sich diese Boni ebenfalls beim Klassenwechsel.
 
 <a id="legacy-games"></a>
 
@@ -114,7 +114,7 @@ In einem Spiel mit dem Erzählstil **Gentle** (Behutsam) verlangt der GM weniger
 
 ### Vorteil und Nachteil
 
-Der GM kann eine Probe mit Vorteil (zwei d20 werfen, den höheren behalten) oder mit Nachteil (den niedrigeren behalten) ansetzen. Das Banner zeigt den Modus neben der DC und markiert den verwendeten Würfel. Fordert der GM beides zugleich an, lässt Marinara diese Probe unverändert, statt zu raten, und du bekommst dafür kein Banner.
+Der GM kann eine Probe mit Vorteil (zwei d20 werfen, den höheren behalten) oder mit Nachteil (den niedrigeren behalten) ansetzen. Das Banner zeigt den Modus neben der DC und markiert den verwendeten Würfel. Fordert der GM beides zugleich an, würfelt Marinara diese Probe nicht, weil es nicht raten will, welchen Modus es verwenden soll. Deshalb bekommst du dafür kein Banner.
 
 ### Eigenen d20 vorab werfen
 
@@ -150,15 +150,15 @@ Bei einer Verbindung, die das Würfel-Tool unterstützt, kann der GM stattdessen
 
 #### Einen gewürfelten Zug mit einer Anfrage abschließen
 
-Ohne diese Option kostet ein Zug mit Würfelwurf zwei Anfragen. **Finish rolled turns in one request** entfernt die zweite. Die Option ist standardmäßig an. Schalte sie in einem Chat aus, damit dieser Chat stattdessen jeden gewürfelten Zug mit den tatsächlichen Zahlen neu schreibt.
+Ohne diese Option kostet ein Zug mit Würfelwurf zwei Anfragen. **Gewürfelte Züge in einer Anfrage abschließen** spart die zweite Anfrage. Die Option ist standardmäßig an. Schalte sie in einem Chat aus, damit dieser Chat stattdessen jeden gewürfelten Zug mit den tatsächlichen Zahlen neu schreibt.
 
-Das funktioniert, weil der GM seinen Text festlegt, bevor irgendeine Zahl existiert. Er sieht keinen Wurf, bevor er entscheidet, was passiert, und kann den Ausgang deshalb nicht steuern. Marinara würfelt danach und speichert ein eigenes Protokoll. Solange der Schalter an ist, schreibt der GM eine Probe auf eine von drei Arten:
+Das funktioniert, weil der GM seinen Text fertig schreibt, bevor eine Zahl gewürfelt wird. Er sieht keinen Wurf, bevor er entscheidet, was passiert, und kann den Ausgang deshalb nicht steuern. Marinara würfelt danach und speichert ein eigenes Protokoll. Solange der Schalter an ist, schreibt der GM eine Probe auf eine von drei Arten:
 
-- **Zwei Ausgänge.** Der GM schreibt die Probe ohne Zahlen, dann eine Erfolgs- und eine Fehlschlagzeile. Marinara würfelt, behält die Hälfte, die der Wurf ausgewählt hat, und löscht die andere, bevor du den Zug liest.
+- **Zwei Ausgänge.** Der GM schreibt die Probe ohne Zahlen, dann eine Erfolgs- und eine Fehlschlagzeile. Marinara würfelt, behält die Zeile, die zum Ergebnis passt, und löscht die andere, bevor du den Zug liest.
 - **Nur eine Zahl.** Für Schaden, Heilung, Gold, eine Dauer, eine Anzahl oder eine Entfernung schreibt der GM mitten in den Satz einen Platzhalter wie `[[roll: 2d6+3]]`, und Marinara setzt an seiner Stelle die Zahl ein. Ein Platzhalter kann einen Modifikator aus dem Charakterbogen nennen, etwa `[[roll: 1d8+STR]]`. Diese Form wird nur angeboten, wenn dein Spiel einen lesbaren Charakterbogen hat, und ein Name, den Marinara nicht auflösen kann, wird abgelehnt, statt als null zu gelten. Zeig auf eine Zahl aus einem Platzhalter, um ihre Würfel zu sehen. Jede erscheint außerdem als eigene Wurfzeile in **Logs**.
 - **Drei oder mehr Ausgänge.** Der GM fragt nach dem Wert und hält an. Marinara würfelt und protokolliert ihn, der Zug endet ohne Ausgang, und der GM erzählt zu Beginn des nächsten Zugs, was die Zahl bedeutet hat.
 
-Eine Probe, die in keiner dieser Formen geschrieben ist, fällt auf das letzte Verhalten zurück, sodass nichts unaufgelöst bleibt und nichts erfunden wird.
+Schreibt der GM eine Probe in keiner dieser Formen, behandelt Marinara sie wie die dritte Form. So bleibt keine Probe offen und kein Ergebnis wird erfunden.
 
 - **Narrate dice outcomes immediately** wird währenddessen nicht verwendet. Die Option bleibt sichtbar, aber deaktiviert, und ihr gespeicherter Wert bleibt erhalten und gilt wieder, sobald du diese Option ausschaltest.
 - Bestehende Züge ändern sich nicht. Der Schalter betrifft nur Züge, die nach dem Einschalten generiert werden.
@@ -186,21 +186,21 @@ Das Attribut `dice=` einer Probe nimmt nur einfaches `NdM` an. Anfragen wie `4d6
 
 ### Dem Game Master einen Würfel jeder Größe zeigen
 
-**Let the Game Master see one die of each size** (dem Game Master einen Würfel jeder Größe zeigen) steht unter **Finish rolled turns in one request**. Die Option ist standardmäßig aus. Sie dient einem Fall, den die blinden Formen nicht abdecken: einer Zahl, die zwischen drei oder mehr Ausgängen wählen muss, etwa einer Erfolgsspanne oder einer Trefferzonentabelle. Ohne sie beendet eine solche Probe den Zug und wird im nächsten Zug erzählt.
+**Let the Game Master see one die of each size** (dem Game Master einen Würfel jeder Größe zeigen) steht unter **Gewürfelte Züge in einer Anfrage abschließen**. Die Option ist standardmäßig aus. Sie hilft in einem Fall, den blinde Proben nicht abdecken: wenn eine Zahl zwischen drei oder mehr Ausgängen entscheiden muss, etwa bei einer Erfolgsspanne oder einer Trefferzonentabelle. Ohne diese Einstellung beendet eine solche Probe den Zug und wird im nächsten Zug erzählt.
 
-Ist sie an, wirft Marinara vor dem Zug einen Würfel jeder Standardgröße und zeigt dem GM den jeweils nächsten Wert, damit er im selben Durchlauf schreiben kann, was er bedeutet.
+Ist sie an, wirft Marinara vor dem Zug einen Würfel jeder Standardgröße und zeigt dem GM den jeweils nächsten Wert, damit er in derselben Antwort schreiben kann, was die Zahl bedeutet.
 
-> **Warnung:** Der GM sieht die Zahl dann, bevor er entscheidet, was er prüft und wie schwer er es macht. Er kann eine Schwierigkeit wählen, die der Würfel, den er kennt, schafft, oder bei einer schlechten Zahl ganz auf eine Probe verzichten. Marinara kann nicht beurteilen, ob eine Schwierigkeit zur Geschichte passt, und das daher nicht erkennen. Ein auffällig heldenhafter Spielverlauf kann zurechtgebogenes Glück sein.
+> **Warnung:** Der GM sieht die Zahl dann, bevor er entscheidet, was er prüft und wie schwer er es macht. Er kann eine Schwierigkeit wählen, die der nächste Wurf übertrifft, oder bei einem niedrigen nächsten Wurf ganz auf eine Probe verzichten. Marinara kann nicht beurteilen, ob eine Schwierigkeit zur Geschichte passt, und das daher nicht erkennen. Läuft eine Sitzung auffällig gut, wählt der GM möglicherweise Proben passend zu den Würfen aus.
 
 Was Marinara ohne die Mitarbeit des GM durchsetzt:
 
-- Werte werden der Reihe nach ausgegeben, und keiner kommt zweimal.
+- Marinara verwendet die Werte der Reihe nach und keinen davon zweimal.
 - Jede Zahl im Protokoll stammt von Marinara. Wurf, Modifikator, Summe und Ergebnis werden aus der Warteschlange und deinem Charakterbogen neu berechnet. Eine abweichende Zahl wird ersetzt, und **Logs** vermerkt das.
 - Die Schwierigkeit bleibt zwischen 1 und 40. Ein Spiel mit Regelsatz darf bis an die Schwierigkeitsskala seines Regelsatzes gehen.
-- Swipe, Neugenerierung und Fortsetzung desselben Zugs bekommen dieselben Werte, Neuwürfeln für mehr Glück gibt es also nicht.
+- Ein Swipe, eine Neugenerierung oder eine Fortsetzung desselben Zugs verwendet dieselben Werte. Du kannst also nicht neu würfeln, um eine bessere Zahl zu bekommen.
 - **Values shown per size** (angezeigte Werte je Größe) legt fest, wie viele Werte der GM je Größe sieht. Standard ist 1. Spätere Würfe dieser Größe in einem Zug bleiben ungesehen und werden im nächsten Zug erzählt.
-- **Rethrow after idle turns** (nach ungenutzten Zügen neu würfeln) wirft einen ungenutzten Würfel nach so vielen Zügen neu, standardmäßig nach 3. Ohne das könnte ein niedriger Wert für den Rest des Chats vorne liegen bleiben. Mit 0 schaltest du das Neuwürfeln aus.
-- Fordert der GM mehr Würfe an, als die Warteschlange enthält, behält die Probe ihre Frage, verliert alle Zahlen und wird im nächsten Zug erzählt. **Logs** nennt den Zug.
+- **Rethrow after idle turns** (nach ungenutzten Zügen neu würfeln) wirft einen ungenutzten Würfel nach so vielen Zügen neu, standardmäßig nach 3. Ohne das könnte ein niedriger Wert für den Rest des Chats als nächster Wert anstehen. Mit 0 schaltest du das Neuwürfeln aus.
+- Fordert der GM mehr Würfe an, als die Warteschlange enthält, entfernt Marinara alle Zahlen aus der Probe, behält die Frage und lässt den GM sie im nächsten Zug erzählen. **Protokolle** nennt den Zug.
 
 ## Verwandte Anleitungen
 

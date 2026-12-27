@@ -23,14 +23,14 @@ Tous les réglages de Noodle sont globaux. Ils s'appliquent à chaque persona et
 
 Un rafraîchissement, c'est le moment où l'IA écrit une série de posts, de réponses, de reposts et de likes pour les comptes invités. Cette section règle le modèle avec lequel Noodle écrit et la fréquence de ses rafraîchissements automatiques.
 
-- **Generation model** (modèle de génération) : le modèle que Noodle utilise pour écrire les posts, les réponses, les reposts, les likes et le texte des profils. Au départ, rien n'est sélectionné et le texte indicatif affiche **Choose connection**. Tu dois en choisir un avant qu'un rafraîchissement puisse s'exécuter. Un modèle capable de voir les images reçoit aussi jusqu'à huit images récentes et pertinentes issues des posts et des commentaires. Un modèle texte seul qui les rejette est relancé sans les images.
+- **Generation model** (modèle de génération) : le modèle que Noodle utilise pour écrire les posts, les réponses, les reposts, les likes et le texte des profils. Au départ, rien n'est sélectionné et le texte indicatif affiche **Choose connection**. Tu dois en choisir un avant qu'un rafraîchissement puisse s'exécuter. Un modèle capable de voir les images reçoit aussi jusqu'à huit images récentes et pertinentes issues des posts et des commentaires. Si un modèle texte seul rejette les images, Noodle réessaie sans elles.
 - **Refreshes/day** (rafraîchissements par jour) : de 0 à 24, **2** par défaut. C'est le nombre de rafraîchissements automatiques lancés chaque jour. 0 les désactive. Cela ne limite pas les rafraîchissements manuels.
 
 ### Automatic schedule
 
 Quand **Refreshes/day** est au-dessus de 0, Marinara découpe la journée en fenêtres égales et tire un horaire au hasard dans chacune. Les horaires prévus, avec leur fuseau horaire, s'affichent sous **Automatic schedule** (planification automatique). Clique sur le crayon à côté d'un horaire à venir pour le déplacer sur une autre heure. Les horaires passés, déjà exécutés ou en double ne peuvent pas être choisis.
 
-Les rafraîchissements automatiques s'exécutent dans le serveur : la page Noodle peut donc être fermée, mais Marinara doit tourner. Si un rafraîchissement échoue, la planification affiche l'erreur et retente plus tard, en attendant de plus en plus longtemps après des échecs répétés. Si plusieurs horaires prévus sont manqués, un seul rafraîchissement de rattrapage réussi les couvre.
+Les rafraîchissements automatiques s'exécutent dans le serveur : la page Noodle peut donc être fermée, mais Marinara doit tourner. Si un rafraîchissement échoue, la planification affiche l'erreur et retente plus tard, en attendant de plus en plus longtemps après des échecs répétés. Si plusieurs horaires prévus sont manqués, un seul rafraîchissement de rattrapage réussi les rattrape tous.
 
 ## Translation
 
@@ -104,7 +104,7 @@ Le gabarit de ces prompts d'image s'appelle **Noodle Post Image**. Modifie-le da
 
 Cette section décide comment le rédacteur du fil voit les images déjà présentes dans la timeline.
 
-- **Show images to the writer** (montrer les images au rédacteur) : activé (**on**) par défaut. Le rédacteur reçoit jusqu'à huit images récentes de la timeline quand son modèle accepte les images. Désactivé, il n'en reçoit aucune.
+- **Show images to the writer** (montrer les images au rédacteur) : activé (**on**) par défaut. Le rédacteur reçoit jusqu'à huit images récentes de la timeline quand son modèle accepte les images. Quand cette option est désactivée, le rédacteur ne reçoit aucune image.
 - **Image captioning** (description des images) : un modèle capable de voir les images décrit les images de la timeline, pour qu'un rédacteur texte seul puisse les suivre lui aussi. Tant que tu ne le modifies pas, ce réglage suit le réglage de description des images défini pour **Generation model**. **Use connection default** (utiliser le réglage de la connexion) y revient.
 - **Captioning model** (modèle de description) : apparaît quand la description est activée. **Use Noodle generation connection** (utiliser la connexion de génération de Noodle) utilise le modèle choisi dans **Generation model**. Choisis-en un autre quand ce modèle ne sait pas voir les images.
 
@@ -129,7 +129,7 @@ Ce remplacement ne porte que sur la voix et le ton. Les règles qui garantissent
 
 ## Carryover
 
-La section **Carryover** (reprise) pousse l'activité Noodle récente dans tes chats. Une fois activée, le prompt d'un chat reçoit un bloc "Recent Social Media Activity" qui décrit ce que tes personnages ont fait sur Noodle.
+La section **Carryover** (reprise) ajoute l'activité Noodle récente à tes chats. Une fois activée, le prompt d'un chat reçoit un bloc "Recent Social Media Activity" qui décrit ce que tes personnages ont fait sur Noodle.
 
 - **Carryover to chats** : trois interrupteurs, tous désactivés (**off**) par défaut : **Conversations**, **Roleplays** et **Games**. Active les modes qui doivent recevoir l'activité Noodle.
 - **Carry hours** (heures de reprise) : de 1 à 720, **48** par défaut. C'est la profondeur, en heures, sur laquelle Noodle cherche de l'activité.

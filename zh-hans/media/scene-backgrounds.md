@@ -18,7 +18,7 @@ Scene background generation is available in Roleplay and Game modes.
 
 **Gallery** 保存聊天的图像和视频，是 **Chat Settings**(聊天设置) 里的一个区域。在电脑上可以把它弹出为独立窗口，见[将区域弹出为独立窗口](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)。它的 **Background**(背景) 按钮用于生成当前场景的背景图。
 
-在 Roleplay 里，只要安装了 **Illustrator** 智能体，**Background** 按钮就会显示。不需要把这个智能体添加到聊天里，也不需要启用智能体。和 **Illustrate**(生成插图) 一样，它只运行一次，不会因此开始自动运行。
+在 Roleplay 里，只要安装了 **Illustrator** 智能体，**Background** 按钮就会显示。不需要把这个智能体添加到聊天里，也不需要启用智能体。和 **Illustrate**(生成插图) 一样，**Background** 按钮只会运行一次 Illustrator，不会因此开始自动运行。
 
 生成背景的步骤：
 
@@ -63,7 +63,7 @@ Marinara 会先使用 **Illustrator** 智能体自己的图像模型，再使用
 在 **Images** 选项卡里把指针移到一张图像上，手机端则点一下，就会看到它的操作项：
 
 - 以完整尺寸打开图像（**Open gallery image**）。
-- **Pin to chat**(固定到聊天)：把图像以浮动图片的形式固定在聊天里。拖动它可以移动位置，拖动它的角上手柄可以调整大小。在这个浏览器里重新加载页面时，它会保持原来的位置和大小。关闭按钮旁边的锁定按钮可以让它无法移动或调整大小，直到你解锁。
+- **Pin to chat**(固定到聊天)：把图像以浮动图片的形式固定在聊天里。拖动它可以移动位置，拖动它的角上手柄可以调整大小。在这个浏览器里重新加载页面时，固定的图片会保持原来的位置和大小。关闭按钮旁边的锁定按钮可以禁止移动图片或调整其大小，直到你解锁。
 - **Download image**(下载图像)：把图像保存到设备。
 - **Animate illustration**(让插图动起来)：把这张图变成一段场景视频。
 - **Copy prompt**(复制提示词)：复制随图保存的提示词。图像没有保存提示词时，这里显示 **No prompt saved** 并且不可点击。

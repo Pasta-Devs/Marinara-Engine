@@ -72,7 +72,7 @@ Para proteger os seus dados, uma instalação nova do Marinara recusa conexões 
 
 Todo o resto, como o celular na mesma rede Wi-Fi ou um cliente vindo da internet pública, fica bloqueado até você definir um login. Um dispositivo bloqueado que abre Marinara no navegador vê uma página escura de configuração. O título dela diz **This Marinara Engine install needs a login before remote devices can connect.** A página tem um formulário para o código de configuração de uso único do log do servidor, para que você defina o login a partir desse dispositivo.
 
-Se você não fizer nada e nunca definir uma senha, Marinara continua restrito a essas três origens confiáveis. Esse é o padrão seguro.
+Se você não fizer nada e nunca definir uma senha, Marinara aceita apenas essas três origens confiáveis. Esse é o padrão seguro.
 
 <a id="where-the-env-file-lives"></a>
 
@@ -140,9 +140,9 @@ Depois, siga estes passos a partir do dispositivo remoto.
 2. Entre na página de login com o seu nome de usuário e a sua senha.
 3. Você deve ver o aplicativo carregar. O navegador permanece conectado por até um ano, até você sair. Scripts e clientes de API enviam o nome de usuário e a senha a cada requisição (Basic Auth).
 
-Para entrar em outro dispositivo sem digitar a senha, use um código de pareamento. Em um dispositivo que já está conectado, abra **Settings → Advanced → Access** e escolha **Add a device** (adicionar um dispositivo). Depois digite o código na página de login do novo dispositivo. O código funciona uma vez, por alguns minutos. Um código expirado recebe a sua própria mensagem; gere um novo. Em **Signed-in devices** (dispositivos conectados), você vê cada dispositivo com o seu método de login e a data do primeiro login. Você pode desconectar qualquer dispositivo, inclusive o que você usa. Você também pode mudar ou remover a senha. Para isso, Marinara pede a senha atual, a menos que você trabalhe no computador que roda Marinara ou tenha definido `ADMIN_SECRET`.
+Para entrar em outro dispositivo sem digitar a senha, use um código de pareamento. Em um dispositivo que já está conectado, abra **Settings → Advanced → Access** e escolha **Add a device** (adicionar um dispositivo). Depois digite o código na página de login do novo dispositivo. O código funciona uma vez, por alguns minutos. Se o código tiver expirado, uma mensagem informa isso. Gere um novo código. Em **Signed-in devices** (dispositivos conectados), você vê cada dispositivo com o seu método de login e a data do primeiro login. Você pode desconectar qualquer dispositivo, inclusive o que você usa. Você também pode mudar ou remover a senha. Para isso, Marinara pede a senha atual, a menos que você trabalhe no computador que roda Marinara ou tenha definido `ADMIN_SECRET`.
 
-Se você esquecer a senha, execute `node scripts/reset-login.mjs` na pasta do Marinara, no computador que roda Marinara. No Docker, execute `docker exec <container> node scripts/reset-login.mjs`. Ele remove o login definido no aplicativo e desconecta todos os navegadores. Se o servidor escuta além do loopback, ele então imprime um novo código de configuração. Só se esse comando não funcionar, apague `.remote-login.json` e `.remote-sessions.json` da pasta de dados. Com o `/app/data` padrão, execute `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`; se você mudou `DATA_DIR`, use essa pasta. Um login no `.env` que você muda no `.env`.
+Se você esquecer a senha, execute `node scripts/reset-login.mjs` na pasta do Marinara, no computador que roda Marinara. No Docker, execute `docker exec <container> node scripts/reset-login.mjs`. Ele remove o login definido no aplicativo e desconecta todos os navegadores. Se o servidor escuta além do loopback, ele então imprime um novo código de configuração. Só se esse comando não funcionar, apague `.remote-login.json` e `.remote-sessions.json` da pasta de dados. Com o `/app/data` padrão, execute `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`; se você mudou `DATA_DIR`, use essa pasta. Para mudar um login definido no `.env`, edite o `.env`.
 
 **Servidor sem navegador?** Uma instalação nativa em um servidor sem navegador escuta só no loopback e não imprime código de configuração. No seu próprio computador, execute `ssh -L 7860:127.0.0.1:7860 user@server`. Depois abra `http://localhost:7860` ali e use **Settings**.
 
@@ -196,7 +196,7 @@ IP_ALLOWLIST_ENABLED=false
 
 ## Liberação para redes privadas (referência)
 
-Algumas chaves removem o bloqueio de uma rede privada confiável. Elas servem para configurações especiais. Um login é a melhor escolha. Assim como a lista de IPs permitidos, elas exigem na barra de endereço um endereço IP, `localhost`, o próprio nome deste computador ou um nome em `TRUSTED_HOSTS` (veja [Opção 2](#option-2-ip-allowlist)). Veja [Controle de acesso](CONFIGURATION.md#access-control) para as chaves e seus riscos.
+Algumas chaves removem essas restrições de acesso para uma rede privada confiável. Elas servem para configurações especiais. Um login é a melhor escolha. Assim como a lista de IPs permitidos, elas exigem na barra de endereço um endereço IP, `localhost`, o próprio nome deste computador ou um nome em `TRUSTED_HOSTS` (veja [Opção 2](#option-2-ip-allowlist)). Veja [Controle de acesso](CONFIGURATION.md#access-control) para as chaves e seus riscos.
 
 <a id="tailscale-and-docker-bypass"></a>
 
@@ -210,7 +210,7 @@ O Docker Desktop, o OrbStack e o Docker sem root mostram todo dispositivo que us
 
 ## Proxies reversos e túneis no mesmo computador
 
-Um proxy reverso ou túnel na máquina que roda Marinara, como nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve ou Funnel, ou ngrok, se conecta a Marinara pelo loopback. Marinara distingue de você os visitantes do proxy pelo cabeçalho de encaminhamento que ele acrescenta: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, os cabeçalhos de identidade do Tailscale ou `Via`. Ela então trata cada requisição como o visitante remoto que ela é realmente:
+Um proxy reverso ou túnel na máquina que roda Marinara, como nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve ou Funnel, ou ngrok, se conecta a Marinara pelo loopback. Marinara usa o cabeçalho de encaminhamento acrescentado pelo proxy para distinguir os visitantes dele de você: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, os cabeçalhos de identidade do Tailscale ou `Via`. Marinara então trata cada requisição como vinda de um visitante remoto:
 
 - O login se aplica (veja [Opção 1](#option-1-login-recommended)). Sem um, os visitantes veem a página de configuração. Defina o login em **Settings** neste computador ou no `.env`.
 - `IP_ALLOWLIST` bloqueia os visitantes encaminhados, porque o proxy esconde os endereços reais deles.

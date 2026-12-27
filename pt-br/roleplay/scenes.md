@@ -4,7 +4,7 @@ Uma cena é um Roleplay curto que se ramifica de outro chat, geralmente um chat 
 
 Cada cena é um chat de Roleplay próprio, com plano de fundo, personagens e mensagem de abertura próprios. Enquanto ela está aberta, o chat de Conversation original mostra um cartão com o texto **A scene is in progress** e um botão **Go to Scene** (ir para a cena).
 
-Enquanto a cena roda, os personagens dela não respondem no chat de Conversation, e um aviso diz que eles estão em uma cena ativa. Para deixar que eles respondam ali mesmo assim, ative **Allow replies here** (permitir respostas aqui) no cartão. A opção começa desativada. Com ela ativada, os personagens da cena respondem quando você manda mensagem para eles, mas continuam sem enviar mensagens por conta própria.
+Enquanto a cena roda, os personagens dela não respondem no chat de Conversation, e um aviso diz que eles estão em uma cena ativa. Para deixar que eles respondam ali mesmo assim, ative **Allow replies here** (permitir respostas aqui) no cartão. A opção fica desativada por padrão. Com ela ativada, os personagens da cena respondem quando você manda mensagem para eles, mas continuam sem enviar mensagens por conta própria.
 
 ## Começar uma cena
 
@@ -29,17 +29,17 @@ Um personagem também pode pedir para começar uma cena. Um convite **Set up sce
 Como a cena abre:
 
 - Ela parte do seu perfil de configurações padrão de Roleplay, como qualquer novo chat de Roleplay. Um [perfil de configurações](../chats/settings-profiles.md) é um conjunto salvo de configurações do chat.
-- Quando o plano da cena traz esses textos, uma nota curta sobre como jogar a cena é publicada primeiro, como mensagem do narrador, e depois a descrição da cena, como uma segunda mensagem do narrador. Um plano sem a nota a pula.
+- Marinara publica primeiro até duas mensagens do narrador: uma nota curta sobre como jogar a cena e, depois, a descrição da cena. Se o plano da cena não tiver nota ou descrição, a mensagem correspondente é omitida.
 - Com um personagem, a abertura é escrita na voz dele, com as falas entre aspas duplas, a menos que as suas instruções de escrita definam outro estilo.
 - Em uma cena em grupo, a abertura segue o modo de grupo do perfil. **Merged (Narrator)** é o padrão: uma única resposta dá voz a todos os personagens. No modo **Individual**, o personagem que abre a cena a escreve. Veja [Chats em grupo](../chats/group-chats.md#choose-who-speaks).
 
 ## Usar a barra da cena
 
-Dentro de uma cena, uma barra acima da caixa de mensagem decide o que acontece com ela. Os botões exibidos dependem de a cena ter ou não uma conversa de origem.
+Dentro de uma cena, os botões de uma barra acima da caixa de mensagem controlam o que acontece com a cena. Os botões exibidos dependem de a cena ter começado em um chat de Conversation.
 
 | Botão | O que faz |
 | --- | --- |
-| **Back to conversation** (voltar para a conversa) | Volta ao chat de Conversation que começou a cena. A cena continua aberta. Só aparece quando existe uma conversa de origem. |
+| **Back to conversation** (voltar para a conversa) | Volta ao chat de Conversation que começou a cena. A cena continua aberta. Só aparece quando a cena começou em um chat de Conversation. |
 | **End Scene** (encerrar a cena) | Salva um resumo e encerra a cena. Abre primeiro a janela **End Scene**. |
 | **Discard** (descartar) | Exclui a cena e não salva nada. Clique em **Yes** (sim) em **Discard scene?**. |
 | **Convert** (converter) | Transforma a cena em um Roleplay independente. Veja abaixo. |

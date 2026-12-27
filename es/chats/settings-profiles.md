@@ -22,7 +22,7 @@ Si no funcionó: cuando los valores del chat no coinciden con ningún perfil gua
 
 1. Junto al menú desplegable, toca **New** (Nuevo: "New profile from this chat's settings"). El creador de perfiles se abre con los ajustes de este chat en sus espacios. Para cambiar un perfil guardado, selecciónalo y haz clic en **Edit** (Editar). El perfil Default no se puede editar.
 2. Escribe un **Profile name** (Nombre del perfil).
-3. Rellena los espacios (consulta la lista de abajo).
+3. Rellena los espacios (consulta la tabla de abajo).
 4. Toca **Save and choose chats…** (Guardar y elegir chats…).
 5. Para usar el perfil en los chats nuevos, marca **Make this the default** (Convertirlo en el predeterminado). La lista empieza con **New conversation chats** (Chats de conversación nuevos) o **New roleplay chats** (Chats de roleplay nuevos).
 6. Marca los chats existentes que deben recibir el perfil ahora.
@@ -108,7 +108,7 @@ Un perfil con un diseño guardado tiene prioridad sobre el diseño favorito (la 
 Un perfil guarda cómo se comunica el chat con el modelo:
 
 - La conexión.
-- El preset de prompt (llamado prompt source en Conversation), con las elecciones que hiciste para sus [variables del preset](../prompts/preset-variables.md). Aplicar el perfil le da al chat esas elecciones. Un perfil guardado antes de que las incluyera deja las elecciones propias del chat.
+- El preset de prompt (llamado prompt source en Conversation), con las elecciones que hiciste para sus [variables del preset](../prompts/preset-variables.md). Aplicar el perfil le da al chat esas elecciones. Si un perfil se guardó antes de que los perfiles almacenaran estas elecciones, el chat conserva sus elecciones actuales.
 - Los agentes y las herramientas.
 - La traducción, Memory Recall y Advanced Parameters.
 - El diseño de ventanas y botones: posiciones, tamaños, fijaciones, bloqueos, qué herramientas están dentro de Chat Settings o separadas, las ventanas de controles abiertas y las posiciones de los botones en computadoras y teléfonos. Los perfiles sin diseño guardado, como **Default**, dejan el diseño del chat tal como está.
@@ -117,13 +117,13 @@ Un perfil guarda cómo se comunica el chat con el modelo:
 
 Un perfil también puede guardar **selecciones iniciales**: una persona, lorebooks que activar y un fondo.
 
-- Aplicar el perfil copia las selecciones al chat. Si el perfil deja alguna vacía, el chat conserva la suya.
+- Aplicar el perfil copia las selecciones al chat. Si el perfil no tiene una selección para alguna de ellas, el chat conserva lo que ya tiene.
 - Los demás ajustes del perfil sí reemplazan los del chat.
-- Las selecciones no quedan vinculadas. Un cambio posterior en el chat se queda en ese chat.
+- Las selecciones no quedan vinculadas al perfil. Los cambios posteriores en el chat no cambian el perfil.
 - **Save current chat settings into this profile** reemplaza los lorebooks del perfil por los que se añadieron al chat, con **Add Lorebook** (Agregar lorebook) o al aplicar un perfil. Un lorebook que Lorebook Keeper creó para el chat no se guarda. Si no se añadió ningún lorebook, el perfil no tiene ninguno después de guardar. El perfil conserva su propia persona y su propio fondo. Un perfil sin fondo toma el fondo del chat cuando guardas en él.
 - Actualizar otros chats nunca cambia su persona, sus lorebooks ni su fondo.
 
-Un perfil no reemplaza el contenido propio del chat: los personajes, los sprites, el resumen, las etiquetas, el prompt de escena y **Author's Notes** (Notas del autor). Tampoco guarda el historial de conversación ni ningún estado en curso, como las variables de macro, los personajes que desactivaste o una sala multijugador. Un perfil guardado en una versión anterior puede incluir todavía **Author's Notes**, pero al aplicarlo se conservan las propias del chat.
+Un perfil no reemplaza el contenido propio del chat: los personajes, los sprites, el resumen, las etiquetas, el prompt de escena y **Author's Notes** (Notas del autor). Tampoco guarda el historial de conversación ni ningún estado de ejecución, como las variables de macro, los personajes que desactivaste o una sala multijugador. Un perfil guardado en una versión anterior puede incluir todavía **Author's Notes**, pero al aplicarlo se conservan las notas existentes del chat.
 
 ### Qué copia Save and update
 
@@ -138,16 +138,16 @@ Un perfil no reemplaza el contenido propio del chat: los personajes, los sprites
 - El diseño de ventanas.
 - Las elecciones de variables del preset, solo en los chats que usan el mismo preset de prompt que el perfil.
 
-Todo lo demás se queda como lo tiene cada chat:
+Cada chat conserva:
 
 - Su conexión, su preset de prompt y su prompt personalizado.
 - Su historia y sus personajes.
 - Sus lorebooks y su fondo.
 - Sus **Author's Notes** y su progreso.
-- Qué comandos de Roleplay solo puede usar su narrador.
-- Si Noodle puede usar sus mensajes.
+- Su elección de qué comandos de Roleplay solo puede usar su narrador.
+- Su elección de si Noodle puede usar sus mensajes.
 
-Advanced Parameters y la descripción de imágenes (activada o desactivada, y qué conexión describe las imágenes) solo cambian en los chats que usan la conexión del perfil, porque se configuran para esa conexión. Los horarios de los personajes solo cambian si se activaron o desactivaron en el chat desde el que guardas. Knowledge Retrieval, Knowledge Router, Lorebook Keeper y Expression Engine se quedan activados o desactivados, con sus plantillas de prompt, como los tiene cada chat. Cada chat elige por sí mismo sus fuentes, su lorebook o sus sprites.
+Advanced Parameters y la descripción de imágenes (activada o desactivada, y qué conexión describe las imágenes) solo cambian en los chats que usan la conexión del perfil, porque se configuran para esa conexión. Los horarios de los personajes solo cambian si se activaron o desactivaron en el chat desde el que guardas. Knowledge Retrieval, Knowledge Router, Lorebook Keeper y Expression Engine siguen activados o desactivados en cada chat como antes, con las mismas plantillas de prompt. Cada chat conserva su propia elección de fuentes, lorebook o sprites para ellos.
 
 ## Guías relacionadas
 

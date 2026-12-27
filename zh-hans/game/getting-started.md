@@ -66,11 +66,11 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 | 选项 | 默认值 | 作用 |
 | --- | --- | --- |
-| **GM directs bosses**(由 GM 指挥首领) | 开启 | GM 用你的 GM 连接来决定首领的回合，这可能要花一点时间。普通敌人自己做决定，除非游戏的规则集把对手交给游戏主持人操控（见 [Game Master 文本](../extending/ruleset-sheets.md#game-master-text)）。 |
-| **Game Master also plays named and brilliant opponents**(游戏主持人也指挥有名字和才智超群的对手) | 开启 | **GM directs bosses** 开启时显示。GM 也会扮演有名字的角色和非常聪明的敌人。 |
+| **GM directs bosses**(由 GM 指挥首领) | 开启 | GM 用你的 GM 连接来决定首领的回合，这可能要花一点时间。普通敌人由游戏控制，除非游戏的规则集把对手交给游戏主持人操控（见 [Game Master 文本](../extending/ruleset-sheets.md#game-master-text)）。 |
+| **Game Master also controls named and brilliant opponents**(游戏主持人也指挥有名字和才智超群的对手) | 开启 | **GM directs bosses** 开启时显示。GM 也会控制有名字的角色和非常聪明的敌人。 |
 | **Companions fight on their own**(同伴自主战斗) | 开启 | 关掉它就由你自己操控整个队伍。 |
 | **Let cruel opponents strike the fallen**(允许残忍的对手攻击倒下的角色) | 关闭 | 标为残忍的对手，例如食尸鬼或魔鬼，可能攻击已经倒下、濒临死亡的角色。 |
-| **Permadeath**(永久死亡) | 关闭 | 仅限新游戏。队伍成员若在战斗中倒下，且战斗结束前没有获救，就会永远离队。见[人物卡](mrpg-classes.md#the-character-sheet)。 |
+| **Permadeath**(永久死亡) | 关闭 | 仅限新游戏。队伍成员若在战斗中倒下，且战斗结束前没有获救，就会永久死亡。见[人物卡](mrpg-classes.md#the-character-sheet)。 |
 
 下载了 [World Maps](../agents/hierarchical-maps.md) 智能体并开启 **Enable Agents** 后，**Features** 步骤还可以起草一份 **Hierarchical world map**(分层世界地图)、使用已保存的地图模板，或者关联一个共享世界。
 
@@ -81,7 +81,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | Genre | Fantasy | 可多选，也能自己加。|
 | Tone | Heroic | 可多选。 |
 | Difficulty | Normal | **Casual**、**Normal**、**Hard** 或 **Brutal**。设置越高，战斗越难：MRPG 游戏会出现更多、更强的敌人（见 [MRPG 游戏中的战斗](combat.md#battles-in-an-mrpg-game)），Legacy 游戏中的敌人则会打得更重（见[难度缩放](combat.md#difficulty-scaling)）。 |
-| Content Rating (sexual content)(内容分级（性内容）) | SFW | **SFW** 或 **NSFW**。只涉及性内容。NSFW 只是允许，不会强制出现。 |
+| Content Rating (sexual content)(内容分级（性内容）) | SFW | **SFW** 或 **NSFW**。只涉及性内容。NSFW 只是允许性内容，不会强制出现。 |
 | Story style(故事风格) | Standard(标准) | **Gentle**(温和) 会让 GM 带来的压力更小。见 [Game Mode：故事设置](story-settings.md)。 |
 | Violence(暴力程度) | Serious(严重)（SFW）或 Graphic(血腥)（NSFW） | **Mild**(轻微)、**Serious** 或 **Graphic**。与内容分级分开设置。 |
 | Content boundaries(内容边界) | 无 | GM 会从故事中排除的主题。 |
@@ -108,7 +108,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 ### 选择规则
 
-**Rules** 只在新游戏中、且至少安装了一个规则集时出现。默认选项是 **Marinara's own rules**(Marinara 自身规则)：内置的 d20 检定和六属性人物卡。规则集（例如 **5e (SRD 5.1)**）会用桌面系统自身的检定和人物卡替换它们，也可能按自身规则进行战斗。向导会显示每个规则集涵盖的内容。游戏创建后，这个选择就固定了。见[使用规则集游玩](rulesets.md)。
+**Rules** 只在新游戏中、且至少安装了一个规则集时出现。默认选项是 **Marinara's own rules**(Marinara 自身规则)：内置的 d20 检定和六属性人物卡。规则集（例如 **5e (SRD 5.1)**）会用桌面系统自身的检定和人物卡替换它们，也可能按自身规则结算战斗。向导会显示每个规则集涵盖的内容。游戏创建后，这个选择就固定了。见[使用规则集游玩](rulesets.md)。
 
 <a id="the-gm-intro-message"></a>
 
@@ -153,7 +153,7 @@ GM 正在写作时，可以用 **Interrupt**(打断) 按钮插话。输入的内
 1. 点击 **Interrupt**。一个标题为 **Attempt to Interrupt?**(要尝试打断吗？) 的窗口会打开。
 2. 选择一项：
    - **No**(否) 取消操作，让 GM 继续写。
-   - **Force interrupt**(强制打断) 直接插话，不会告诉 GM 你打断了它。输入框会出现绿色边框。
+   - **Force interrupt**(强制打断) 立即停止叙述，不会告诉 GM 你打断了它。输入框会出现绿色边框。
    - **Yes**(是) 尝试在故事中打断，GM 可能阻止这次行动。输入框变红，应用会提示“using dice recommended”，同时骰子按钮闪动。掷骰可以帮上忙。
 3. 输入消息并发送。
 

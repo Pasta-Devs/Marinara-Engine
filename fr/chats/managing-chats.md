@@ -2,7 +2,7 @@
 
 Le panneau **Chats** contient tous tes chats. Utilise-le pour démarrer, trouver, trier, organiser et supprimer des chats. Pour l'ouvrir, clique sur **Chats** dans la barre du haut. Si tu ne le vois pas, ouvre d'abord **Plus**.
 
-Sur un ordinateur, **Chats** s'ouvre dans la barre latérale, au même endroit que **Personnages** et les autres panneaux. Un seul s'affiche à la fois : ouvrir un panneau remplace **Chats**, et cliquer sur **Chats** le fait revenir. La barre latérale est à droite, sauf si tu règles **Côté de la barre latérale** sur **Gauche** (voir [Réglages d'apparence](../appearance/appearance-settings.md#other-app-style-controls)). Sur un téléphone ou une tablette, elle s'ouvre comme un panneau en plein écran.
+Sur un ordinateur, **Chats** s'ouvre dans la barre latérale, au même endroit que **Personnages** et les autres panneaux. Un seul panneau s'affiche à la fois : ouvrir un panneau remplace **Chats**, et cliquer sur **Chats** le fait revenir. La barre latérale est à droite, sauf si tu règles **Côté de la barre latérale** sur **Gauche** (voir [Réglages d'apparence](../appearance/appearance-settings.md#other-app-style-controls)). Sur un téléphone ou une tablette, elle s'ouvre comme un panneau en plein écran.
 
 Sur un ordinateur, **Chats** peut aussi flotter dans sa propre fenêtre à côté du chat, pour rester ouvert pendant qu'un panneau utilise la barre latérale : clique sur **Float Chats** (faire flotter Chats) dans son en-tête, ou fais glisser l'en-tête vers l'extérieur. Un chat que tu choisis dans la fenêtre s'ouvre derrière elle, et la fenêtre reste ouverte. Voir [Faire flotter un panneau à côté de ton travail](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
@@ -121,13 +121,13 @@ Ce panneau ne permet pas d'ajouter des tags à un chat.
 
 ### Appliquer un profil à plusieurs chats
 
-Dans les onglets Conversation et Roleplay, **Profile** (profil) applique un [profil de réglages](settings-profiles.md) à chaque chat sélectionné. Choisis **Default** (par défaut) pour les remettre sur les réglages par défaut, ce qui désactive les messages autonomes. La conscience entre chats est activée par défaut, donc Default la laisse activée. Pour désactiver les deux dans plusieurs chats à la fois, enregistre un profil où les deux sont désactivés et applique celui-ci.
+Dans les onglets Conversation et Roleplay, **Profile** (profil) applique un [profil de réglages](settings-profiles.md) à chaque chat sélectionné. Choisis **Default** (par défaut) pour les remettre sur les réglages par défaut, ce qui désactive les messages autonomes. La conscience entre chats est activée par défaut, donc appliquer **Par défaut** la laisse activée. Pour désactiver les deux dans plusieurs chats à la fois, enregistre un profil où les deux sont désactivés et applique celui-ci.
 
 1. Sélectionne les chats, puis clique sur **Profile**.
 2. Choisis un profil dans la liste.
 3. Confirme dans la boîte de dialogue.
 
-Les chats prennent les réglages du profil et suivent le profil à partir de là. Leurs messages, personnages, modèle, preset de prompt et persona restent tels quels. Pour basculer aussi le modèle, le preset de prompt et le persona sur ceux du profil, coche **Also switch their Model, prompt preset and persona to the profile's** avant de confirmer. Les lorebooks du profil sont ajoutés à chaque chat.
+Les chats prennent les réglages du profil et utilisent ce profil à partir de là. Leurs messages, personnages, modèle, preset de prompt et persona restent tels quels. Pour basculer aussi le modèle, le preset de prompt et le persona sur ceux du profil, coche **Also switch their Model, prompt preset and persona to the profile's** avant de confirmer. Les lorebooks du profil sont ajoutés à chaque chat.
 
 Si un chat ne peut pas être modifié, il reste sélectionné et un message indique combien de chats ont été modifiés, pour que tu puisses réessayer.
 

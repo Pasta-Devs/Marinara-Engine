@@ -21,7 +21,7 @@ Läuft Intiface Central nicht mit gestartetem Server, kann Marinara keine Berüh
 3. Füge den Agenten **Haptic Feedback** hinzu. In der Liste **Agents** erscheint eine Karte **Haptic Feedback**.
 4. Schalte oben auf der Karte den Schalter **Haptic Feedback** an.
 
-Standardmäßig ist der Schalter aus. Ist er aus, steht in der Beschreibung „Allow this agent to send touch cues during the chat.“ Ist er an, steht dort „Touch cues are enabled for this chat.“ Bei eingeschaltetem Schalter schickt die KI beim Schreiben verdeckte Berührungsimpulse. Als Chat-Text erscheinen sie nicht. Sie gehen an jedes verbundene Gerät.
+Standardmäßig ist der Schalter aus. Ist er aus, steht in der Beschreibung „Erlaubt diesem Agenten, während des Chats Berührungssignale zu senden.“ Ist er an, steht dort „Berührungssignale sind für diesen Chat aktiviert.“ Bei eingeschaltetem Schalter schickt die KI beim Schreiben verdeckte Berührungsimpulse. Als Chat-Text erscheinen sie nicht. Marinara sendet sie an jedes verbundene Gerät.
 
 ## Verbinden und suchen
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## Berührungsempfindlichkeit
 
-Die Karte zeigt in jedem Chat-Modus das Bedienelement **Touch sensitivity** (Berührungsempfindlichkeit). Es lenkt, wie bereitwillig der Agent sanfte oder starke Ausgaben wählt. Eine Obergrenze ist es nicht: Jede Stufe kann den vollen Intensitätsbereich `0.0-1.0` nutzen, wenn die Aktion es verlangt. Marinara prüft jeden Befehl gegen den physischen Bereich von Intiface.
+Die Karte zeigt in jedem Chat-Modus das Bedienelement **Berührungsempfindlichkeit**. Es legt fest, wie bereitwillig der Agent sanfte oder starke Ausgaben wählt. Es begrenzt die Intensität nicht: Jede Stufe kann den vollen Intensitätsbereich `0.0-1.0` nutzen, wenn die Aktion es verlangt. Marinara prüft jeden Befehl gegen den physischen Bereich von Intiface.
 
 | Stufe | Wirkung |
 | --- | --- |
@@ -70,7 +70,7 @@ Die Karte zeigt in jedem Chat-Modus das Bedienelement **Touch sensitivity** (Ber
 
 ## Beiläufige Berührungen
 
-Der Schalter **Incidental contact** (beiläufige Berührung) mit der Beschreibung „Tiny taps for accidental brushes and bumps.“ ist standardmäßig aus. Ist er aus, ignoriert die KI kleine, zufällige Berührungen und schickt Impulse nur bei bewusstem oder festem Kontakt. Schalte ihn an, wenn auch Streifen und Anstoßen kleine Impulse auslösen sollen.
+Der Schalter **Beiläufiger Kontakt** mit der Beschreibung „Tiny taps for accidental brushes and bumps.“ ist standardmäßig aus. Ist er aus, ignoriert die KI kleine, zufällige Berührungen und schickt Impulse nur bei bewusstem oder festem Kontakt. Schalte ihn an, wenn auch Streifen und Anstoßen kleine Impulse auslösen sollen.
 
 <a id="use-it-from-another-device"></a>
 
@@ -89,7 +89,7 @@ Löst die KI dein Gerät nie aus, prüf der Reihe nach:
 3. Der Statuspunkt ist grün und der Schalter **Haptic Feedback** ist an.
 4. Bist du am Handy oder an einem entfernten Gerät, siehe [Von einem anderen Gerät aus nutzen](#use-it-from-another-device).
 
-Ist Intiface Central nicht verbunden oder kein Gerät angeschlossen, überspringt Marinara den Impuls stillschweigend und zeigt im Chat keinen Fehler an.
+Ist Intiface Central nicht verbunden oder kein Gerät angeschlossen, überspringt Marinara den Impuls und zeigt im Chat keinen Fehler an.
 
 ## Verwandte Anleitungen
 

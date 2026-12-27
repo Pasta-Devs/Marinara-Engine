@@ -35,7 +35,7 @@ Character Editor 会把聊天区域换成一整页的工作区。侧边面板把
 | **Their world**(角色的世界) | **Lorebook**(世界书)、**Game stats**(游戏属性) |
 | **Behind the scenes**(幕后设置) | **Prompts & scripts**(提示词与脚本)、**Card details**(角色卡详情) |
 
-标题栏里放着最常用的部分：
+标题栏里有最常用的控件：
 
 - **Back**(返回) 箭头、头像方块、名字输入框，以及标题或备注输入框，用来写一个简短的标记，比如 `Modern AU version`。下面一行显示作者和版本。
 - **Save**。改动之前这个按钮不可用。保存过程中，它会显示 **Uploading…**(正在上传头像)、**Embedding…**(正在把世界书加入角色卡) 或 **Saving…**。
@@ -44,7 +44,7 @@ Character Editor 会把聊天区域换成一整页的工作区。侧边面板把
   - **Ask Professor Mari**(问问 Mari 教授)。向 Professor Mari 询问这张卡片的相关问题。
   - **Export character**(导出角色)。参见[导入和导出角色卡](import-export.md)。
   - **Update from card file…**(从角色卡文件更新…)；来自 Card Browser 的角色卡还有 **Check for update**(检查更新)。见[更新已有角色](import-export.md#update-a-character-you-already-have)。
-  - **Move to Personas**(移至用户角色)，把同一张卡归入用户角色库。见[在 Characters 和 Personas 之间移动卡片](personas.md#move-a-card-between-characters-and-personas)。
+  - **Move to Personas**(移至用户角色)，把这张卡移到用户角色库。见[在 Characters 和 Personas 之间移动卡片](personas.md#move-a-card-between-characters-and-personas)。
   - **Import character as persona**(导入为用户角色)，把这张角色卡复制成一个新的用户角色。参见[用户角色](personas.md)。
   - **Duplicate character**(复制角色)。
   - **Delete character**(删除角色)。
@@ -97,9 +97,9 @@ Character Editor 会把聊天区域换成一整页的工作区。侧边面板把
 
 ## Appearance
 
-**Appearance** 分区包含 **Appearance** 字段（外貌、衣着、视觉细节）和[衣橱](#dress-a-character-with-the-wardrobe)。该字段会发给 AI，也会作为 AI 头像提示词的起点。
+**Appearance** 分区包含 **Appearance** 字段（外貌、衣着、视觉细节）和[衣橱](#dress-a-character-with-the-wardrobe)。该字段会发给 AI，也会用来填写 AI 头像提示词。
 
-**Appearance** 有 **Prose**(文字描述) 和 **Image tags**(图片标签) 两个标签页。**Prose** 就是外貌描述本身。**Image tags** 存放用于图像提示词的简短标签，例如 LoRA 触发词（一个能开启自定义图像风格的关键词）。输入标签后会勾选 **Use for image prompts**(用于图片提示词)，标签页上的圆点表示正在使用这些标签。勾选且标签非空时，图像提示词会原样使用这些标签，文字描述则作为背景信息保留。取消勾选可以保留标签但不使用它们，图像提示词会改用 **Prose**。AI 头像提示词也会以这些标签为起点。旁白始终能看到 **Prose** 的文字。**Images** 分区中的 **Go to Appearance**(前往外貌) 可以跳到这里。**Image tags** 标签页有自己的魔杖按钮。见[用魔杖生成图片标签](#image-tags-from-the-wand)。
+**Appearance** 有 **Prose**(文字描述) 和 **Image tags**(图片标签) 两个标签页。**Prose** 就是外貌描述本身。**Image tags** 存放用于图像提示词的简短标签，例如 LoRA 触发词（一个能开启自定义图像风格的关键词）。输入标签后会勾选 **Use for image prompts**(用于图片提示词)，标签页上的圆点表示正在使用这些标签。勾选且输入框里有标签时，图像提示词会原样使用这些标签，文字描述则仅作为背景信息加入。取消勾选可以保留标签但不使用它们，图像提示词会改用 **Prose**。AI 头像提示词也会根据这些标签填写。旁白始终能看到 **Prose** 的文字。**Images** 分区中的 **Go to Appearance**(前往外貌) 可以跳到这里。**Image tags** 标签页有自己的魔杖按钮。见[用魔杖生成图片标签](#image-tags-from-the-wand)。
 
 标签下方的 **Negative tags**(负向标签，要避开的词) 列出这个角色绝对不能被画成的样子，比如长发角色总被加上刘海时，就写 `bangs`。它们和标签共用 **Use for image prompts**：输入负向标签同样会勾选它。上面的标签留空时，图像提示词仍然使用 **Prose**，再加上负向标签。它们会用在哪里，取决于画面：
 
@@ -198,9 +198,9 @@ Character Editor 会把聊天区域换成一整页的工作区。侧边面板把
 
 ## Voice
 
-**Voice** 分区决定 Text to Speech(语音合成) 朗读角色时用什么声音。
+**Voice** 分区决定 Text to Speech(语音合成) 朗读角色消息时用什么声音。
 
-- **Voice**。这个角色用的声音。改动会立刻保存，不需要点 **Save**。这个设置与 **Connections** 中 **Voice** 工作设置里的该角色条目同步。留空则使用默认声音。如果某张名字匹配的角色卡设置了声音（比如某个 AU 副本对应的原版卡），这个字段留空时会显示那个声音，因为这张卡也会用它。
+- **Voice**。这个角色用的声音。改动会立刻保存，不需要点 **Save**。这个设置与 **Connections** 中 **Voice** 工作设置里的该角色条目同步。留空则使用默认声音。如果另一张名字匹配的角色卡设置了声音（例如，这张卡是它的平行宇宙（AU）副本），这个字段留空时会显示那个声音的名称，因为这张卡也会用它。
 - **Preview**(试听)。用这个声音播放一句简短的台词。台词会说出角色的名字，设置了 **Phonetic name**(读音名) 的话就改用它。
 - **Phonetic name**。可选的拼写，只用来纠正发音。它属于角色卡本身，所以要点击 **Save** 才能保留。
 

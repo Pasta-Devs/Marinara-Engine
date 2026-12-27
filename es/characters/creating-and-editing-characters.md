@@ -35,7 +35,7 @@ El Character Editor reemplaza el área de chat con un espacio de trabajo a pági
 | **Their world** (Su mundo) | **Lorebook**, **Game stats** (Estadísticas de juego) |
 | **Behind the scenes** (Entre bastidores) | **Prompts & scripts** (Prompts y scripts), **Card details** (Detalles de la tarjeta) |
 
-El encabezado contiene las partes que más usas:
+El encabezado contiene los controles que más usas:
 
 - La flecha **Back** (Atrás), la casilla del avatar, un campo de nombre y un campo de título o comentario para una etiqueta corta como `Modern AU version`. Una línea debajo muestra el creador y la versión.
 - **Save**. Está desactivado hasta que cambias algo. Mientras trabaja, muestra **Uploading…** (se está subiendo un avatar), **Embedding…** (se está añadiendo un lorebook a la tarjeta) o **Saving…**.
@@ -44,7 +44,7 @@ El encabezado contiene las partes que más usas:
   - **Ask Professor Mari** (Pregúntale a Professor Mari). Sirve para preguntarle a Professor Mari por esta tarjeta.
   - **Export character** (Exportar personaje). Consulta [Importar y exportar tarjetas de personaje](import-export.md).
   - **Update from card file…** (Actualizar desde un archivo de tarjeta…) y, para una tarjeta del Card Browser, **Check for update** (Buscar actualización). Consulta [Actualizar un personaje que ya tienes](import-export.md#update-a-character-you-already-have).
-  - **Move to Personas** (Mover a Personas), que archiva esta misma tarjeta entre tus personas. Consulta [Mover una tarjeta entre Characters y Personas](personas.md#move-a-card-between-characters-and-personas).
+  - **Move to Personas** (Mover a Personas), que mueve esta tarjeta a tus personas. Consulta [Mover una tarjeta entre Characters y Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (Importar personaje como persona), que copia esta tarjeta en una nueva persona de usuario. Consulta [Personas](personas.md).
   - **Duplicate character** (Duplicar personaje).
   - **Delete character** (Eliminar personaje).
@@ -103,9 +103,9 @@ La sección **Personality & story** contiene los campos que definen cómo el mod
 
 ## Apariencia
 
-La sección **Appearance** contiene el campo **Appearance** (aspecto, ropa, detalles visuales), que se envía a la IA y también sirve de base para un prompt de avatar de IA, y el [vestuario](#dress-a-character-with-the-wardrobe).
+La sección **Appearance** contiene el campo **Appearance** (aspecto, ropa, detalles visuales) y el [vestuario](#dress-a-character-with-the-wardrobe). El campo se envía a la IA y también se usa para completar el prompt de avatar de IA.
 
-**Apariencia** tiene dos pestañas, **Prosa** y **Etiquetas de imagen**. **Prosa** es el texto de apariencia en sí. **Etiquetas de imagen** contiene etiquetas breves para los prompts de imagen, como la palabra de activación de una LoRA (una palabra clave que activa un estilo de imagen personalizado). Escribir etiquetas marca **Usar para los prompts de imagen**, y un punto en la pestaña indica que están en uso. Mientras está marcado y hay etiquetas, los prompts de imagen las usan tal como están escritas, y la prosa se mantiene como contexto de fondo. Desmárcalo para conservar las etiquetas sin usarlas: los prompts de imagen vuelven entonces a **Prosa**. El prompt de avatar de IA también parte de las etiquetas. El narrador siempre ve el texto de **Prosa**. La sección **Imágenes** enlaza aquí con **Ir a Apariencia**. La pestaña **Etiquetas de imagen** tiene su propia varita. Consulta [Etiquetas de imagen con la varita](#image-tags-from-the-wand).
+**Apariencia** tiene dos pestañas, **Prosa** y **Etiquetas de imagen**. **Prosa** es el texto de apariencia en sí. **Etiquetas de imagen** contiene etiquetas breves para los prompts de imagen, como la palabra de activación de una LoRA (una palabra clave que activa un estilo de imagen personalizado). Escribir etiquetas marca **Usar para los prompts de imagen**, y un punto en la pestaña indica que están en uso. Mientras está marcado y hay etiquetas, los prompts de imagen las usan tal como están escritas, y la prosa se incluye solo como información de contexto. Desmárcalo para conservar las etiquetas sin usarlas: los prompts de imagen vuelven entonces a **Prosa**. El prompt de avatar de IA también se completa a partir de las etiquetas. El narrador siempre ve el texto de **Prosa**. La sección **Imágenes** enlaza aquí con **Ir a Apariencia**. La pestaña **Etiquetas de imagen** tiene su propia varita. Consulta [Etiquetas de imagen con la varita](#image-tags-from-the-wand).
 
 Debajo de las etiquetas, **Negative tags** enumera con qué no debe dibujarse nunca al personaje, como `bangs` para un personaje al que el pelo largo le sale siempre con flequillo en las imágenes. Comparten **Usar para los prompts de imagen**: escribirlas también lo marca. Si las etiquetas de arriba están vacías, los prompts de imagen siguen usando **Prosa**, además de las etiquetas negativas. Adónde van depende de la imagen:
 
@@ -206,9 +206,9 @@ El tamaño de la imagen viene del tamaño de imagen **Portraits** en los ajustes
 
 ## Voz
 
-La sección **Voice** define cómo suena el personaje cuando Text to Speech (texto a voz) lo lee en voz alta.
+La sección **Voice** define cómo suena el personaje cuando Text to Speech (texto a voz) lee los mensajes del personaje en voz alta.
 
-- **Voice**. La voz de este personaje. Un cambio se guarda de inmediato, sin **Save**. Es el mismo ajuste que la fila del personaje en los ajustes de la tarea **Voice** de **Connections**. Deja el campo vacío para usar la voz predeterminada. Si una tarjeta con un nombre coincidente tiene una voz, como el original de una copia AU, el campo vacío muestra el nombre de esa voz, porque esta tarjeta también la usa.
+- **Voice**. La voz de este personaje. Un cambio se guarda de inmediato, sin **Save**. Es el mismo ajuste que la fila del personaje en los ajustes de la tarea **Voice** de **Connections**. Deja el campo vacío para usar la voz predeterminada. Si otra tarjeta con el mismo nombre tiene una voz (por ejemplo, esta tarjeta es una copia de aquella en un universo alternativo o AU), el campo vacío muestra el nombre de esa voz, porque esta tarjeta también la usa.
 - **Preview** (Probar). Reproduce una frase corta con esa voz. La frase dice el nombre del personaje, o el **Phonetic name** cuando hay uno definido.
 - **Phonetic name**. Una escritura opcional que se usa solo para corregir la pronunciación. Forma parte de la tarjeta, así que haz clic en **Save** para conservarlo.
 
@@ -261,7 +261,7 @@ El **Wardrobe** está debajo del campo **Appearance**, en la sección **Appearan
 
 ## Detalles de la tarjeta
 
-La sección **Card details** contiene lo que necesitas para llevar el seguimiento de una tarjeta y compartirla. Nada de esto se envía a la IA.
+La sección **Card details** contiene la información que usas para llevar el seguimiento de una tarjeta y compartirla. Nada de esto se envía a la IA.
 
 - **Character ID**. Solo lectura. Aparece después de guardar la tarjeta. Haz clic en **Copy** (Copiar) para copiarlo.
 - **Version**. Un número de versión que tú defines, como `1.0`. El interruptor **Automatic versioning** (Control de versiones automático) que está al lado conserva las versiones anteriores y sube este número cuando la tarjeta cambia. Los guardados normales solo añaden una instantánea al historial de versiones mientras este interruptor está activado.

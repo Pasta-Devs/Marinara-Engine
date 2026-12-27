@@ -40,8 +40,8 @@
 
 다른 원인은 다음과 같습니다.
 
-- **같은 컴퓨터의 프록시나 터널.** 같은 컴퓨터의 리버스 프록시나 터널을 거치면 로그인이 필요하며, 프록시는 `X-Forwarded-For` 같은 전달 헤더를 추가해야 합니다. nginx와 HAProxy는 기본적으로 전달 헤더를 추가하지 않습니다. [전달 헤더 추가하기](REMOTE_ACCESS.md#add-a-forwarding-header)를 참고하세요. Tailscale을 통한 직접 통신은 기본적으로 신뢰합니다. Tailscale Serve나 Funnel은 중계된 통신으로 간주되어 로그인이 필요합니다. 같은 호스트의 Docker 브리지 트래픽은 로그인, `IP_ALLOWLIST`, `TRUSTED_AUTH_PROXY` 중 아무것도 설정하지 않은 동안에만 신뢰합니다.
-- **이 컴퓨터의 사용자 지정 이름.** `/etc/hosts`에서 `127.0.0.1`로 연결한 이름은 중계된 접속으로 간주됩니다. 대신 `localhost`, `127.0.0.1`, 컴퓨터의 호스트 이름 또는 `*.localhost` 이름을 사용하세요.
+- **같은 컴퓨터의 프록시나 터널.** 같은 컴퓨터의 리버스 프록시나 터널을 거치면 로그인이 필요하며, 프록시는 `X-Forwarded-For` 같은 전달 헤더를 추가해야 합니다. nginx와 HAProxy는 기본적으로 전달 헤더를 추가하지 않습니다. [전달 헤더 추가하기](REMOTE_ACCESS.md#add-a-forwarding-header)를 참고하세요. Tailscale을 통한 직접 통신은 기본적으로 신뢰합니다. Tailscale Serve나 Funnel을 통한 접속은 프록시가 전달한 접속으로 간주되어 로그인이 필요합니다. 같은 호스트의 Docker 브리지 트래픽은 로그인, `IP_ALLOWLIST`, `TRUSTED_AUTH_PROXY` 중 아무것도 설정하지 않은 동안에만 신뢰합니다.
+- **이 컴퓨터의 사용자 지정 이름.** `/etc/hosts`에서 `127.0.0.1`로 연결한 이름을 통한 접속은 프록시가 전달한 접속으로 간주됩니다. 대신 `localhost`, `127.0.0.1`, 컴퓨터의 호스트 이름 또는 `*.localhost` 이름을 사용하세요.
 - **Too many wrong passwords.** 15분 기다린 다음 로그인하세요. 비밀번호를 잊었나요? Marinara를 실행하는 컴퓨터의 Marinara 폴더에서 `node scripts/reset-login.mjs`를 실행하세요. Docker에서는 `docker exec <container> node scripts/reset-login.mjs`를 실행하세요. 서버를 다시 시작해도 다시 시도할 수 있습니다.
 - **Untrusted request host.** 공개 도메인이나 리버스 프록시 도메인이라면 `.env`의 `TRUSTED_HOSTS`에 정확한 호스트 이름을 추가하세요. 직접 IP 주소는 계속 허용됩니다.
 - **로컬 이름에서 로그인을 요구할 때.** `IP_ALLOWLIST`에 있는 기기, Tailscale로 연결한 기기, [사설 네트워크 우회](REMOTE_ACCESS.md#private-network-bypass-reference) 플래그로 들여보낸 기기는 IP 주소, 이 컴퓨터 자신의 이름 또는 `TRUSTED_HOSTS`에 있는 이름으로 Marinara를 열 때만 비밀번호를 건너뜁니다. 그 밖의 `.local`, `.home.arpa` 이름과 점이 없는 이름에는 로그인이 필요합니다. IP 주소로 Marinara를 열거나 `.env`의 `TRUSTED_HOSTS`에 그 이름을 추가하세요. Docker에서는 사용하는 LAN 이름을 추가하세요. 서버 로그에 해당 기기와 이름이 표시됩니다.
@@ -122,7 +122,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 새 Marinara 버전은 각 채팅의 레코드(메시지, 스와이프, 기억, 이미지)를 채팅별 파일에 저장하므로 긴 채팅을 더 빠르게 저장할 수 있습니다. 이전 버전은 이 구조를 읽지 못해 채팅이 빈 것처럼 보입니다. 데이터는 디스크에 그대로 있습니다.
 
-Marinara는 명백한 다운그레이드를 막습니다. 런처는 호환되지 않는 버전으로 가는 자동 업데이트를 건너뛰고, 앱 내 업데이터는 이 문서를 안내하는 오류를 표시합니다.
+Marinara는 명백한 다운그레이드를 막습니다. 런처는 호환되지 않는 버전을 설치하는 자동 업데이트를 건너뛰고, 앱 내 업데이터는 이 문서를 안내하는 오류를 표시합니다.
 
 업데이트한 뒤 이전 버전으로 돌아갔다면 업데이트 전에 만든 백업을 복원하세요. [이전 버전으로 다운그레이드하기](UPGRADING.md#downgrading-to-an-older-version)를 참고하세요. 저장 형식도 함께 설명합니다.
 
@@ -366,14 +366,14 @@ Marinara는 `.charx` 카드, `.marinara` 패키지, 에이전트 패키지, 사�
 | --- | --- |
 | **Marinara Engine could not start**(Marinara Engine을 시작할 수 없습니다)가 표시되고, 포트가 이미 사용 중이라고 함 | 다른 Marinara가 실행 중입니다. 그 Marinara를 종료하세요. 또는 메시지에 나온 `.env` 파일에서 `PORT`를 다른 번호로 설정하세요. |
 | **Marinara Engine cannot copy this data**(Marinara Engine이 이 데이터를 복사할 수 없습니다) | 메시지에 이유가 나옵니다. 대개는 이전 Marinara가 아직 실행 중인 것입니다. 종료한 다음 다시 시도하세요. |
-| **Marinara Engine cannot find its data folder**(Marinara Engine이 데이터 폴더를 찾을 수 없습니다) | 폴더가 있는 드라이브를 연결한 다음 **Try again**을 클릭하세요. 폴더를 옮겼다면 **Choose where it is now**(지금 위치 선택)를 클릭하세요. |
+| **Marinara Engine cannot find its data folder**(Marinara Engine이 데이터 폴더를 찾을 수 없습니다) | 폴더가 있는 드라이브를 연결한 다음 **Try again**을 클릭하세요. 폴더를 옮겼다면 **Choose its current location**(지금 위치 선택)을 클릭하세요. |
 | **Marinara Engine was not updated**(Marinara Engine을 업데이트하지 않았습니다) | 메시지에 이유가 나옵니다. 전에 쓰던 버전이 그대로 있으며, 바뀐 것은 없습니다. |
 | **The newest release has no update file for this app**(최신 릴리스에 이 앱용 업데이트 파일이 없습니다) | 릴리스에 내 시스템용 파일이 아직 없습니다. 나중에 다시 시도하세요. |
 | 휴대폰에서 Marinara를 열 수 없음 | 앱은 처음에는 자신이 실행 중인 컴퓨터에만 응답합니다. [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 참고하세요. |
 | 창을 닫았는데 트레이 아이콘이 없음 | 앱을 한 번 더 시작하세요. 창이 다시 나타납니다. |
 | 마이크 버튼을 쓰면 오류로 끝남 | 음성 입력은 앱 창에서 작동하지 않습니다. 트레이 아이콘 메뉴에서 **Open in browser**(브라우저에서 열기)를 고른 다음 브라우저에서 음성으로 입력하세요. |
 
-> **경고:** 데이터 폴더에 관한 메시지에서 **Use the default folder**(기본 폴더 사용)를 고르면 앱은 그 폴더에 있는 것으로 시작하며, 폴더가 비어 있을 수도 있습니다. 그리고 원래 쓰던 폴더의 위치는 잊어버립니다.
+> **경고:** 데이터 폴더에 관한 메시지에서 **Use the default folder**(기본 폴더 사용)를 고르면 Marinara는 기본 폴더에 있는 데이터로 시작하며, 폴더가 비어 있을 수도 있습니다. 그러면 앱은 다른 폴더를 더 이상 사용하지 않습니다.
 
 <a id="android-app-problems"></a>
 
@@ -536,7 +536,7 @@ Raspberry Pi 4나 비슷한 ARM 기기에서 AI 요청을 보낼 때마다 lite 
 
 ### Addons에 External Extensions가 보이지 않을 때
 
-이 섹션은 두 관문이 모두 열릴 때까지 숨겨져 있습니다.
+아래의 두 설정을 모두 켜기 전까지 이 섹션은 숨겨져 있습니다.
 
 1. 호스트의 `.env`에 `ENABLE_EXTERNAL_EXTENSIONS=true`를 설정하세요.
 2. 잠시 기다린 다음 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)을 열고 데이터 삭제 항목 아래로 스크롤해 **Allow third-party extension imports**(서드파티 확장 가져오기 허용)를 켜세요.
@@ -545,7 +545,7 @@ Raspberry Pi 4나 비슷한 ARM 기기에서 AI 요청을 보낼 때마다 lite 
 
 휴대폰의 [Android 앱](installation/android-app.md)에서 Marinara를 실행하는 경우 이 스위치는 항상 비활성화되어 있고, **External Extensions**에는 가져오기 버튼 대신 메시지가 표시됩니다. 다른 사람이 만든 확장을 쓰려면 **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)을 열고 **Connect to another device**(다른 기기에 연결)를 누른 다음 컴퓨터의 Marinara에 연결하세요.
 
-관문 중 하나라도 닫혀 있으면 외부 확장 기록은 표시되지도 실행되지도 않습니다. 관문을 다시 열어도 다시 켜지지는 않습니다.
+어느 한 설정이라도 꺼져 있으면 외부 확장 기록은 표시되지도 실행되지도 않습니다. 설정을 다시 켜도 확장 기능이 다시 켜지지는 않습니다.
 
 ### 가져온 브라우저 확장이 나타나지만 동작하지 않을 때
 

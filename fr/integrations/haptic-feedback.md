@@ -21,7 +21,7 @@ Tant qu'Intiface Central ne tourne pas avec son serveur démarré, Marinara ne p
 3. Ajoute l'agent **Haptic Feedback**. Un encart **Haptic Feedback** apparaît dans la liste **Agents**.
 4. Active l'interrupteur **Haptic Feedback** en haut de l'encart.
 
-L'interrupteur est désactivé par défaut. Quand il est désactivé, la description affiche "Allow this agent to send touch cues during the chat." Quand il est activé, elle affiche "Touch cues are enabled for this chat." Une fois l'interrupteur activé, l'IA envoie des signaux tactiles cachés pendant qu'elle écrit. Ils n'apparaissent pas sous forme de texte dans le chat. Ils partent vers tous les appareils connectés.
+L'interrupteur est désactivé par défaut. Quand il est désactivé, la description affiche "Allow this agent to send touch cues during the chat." Quand il est activé, elle affiche "Touch cues are enabled for this chat." Une fois l'interrupteur activé, l'IA envoie des signaux tactiles cachés pendant qu'elle écrit. Ils n'apparaissent pas sous forme de texte dans le chat. Marinara les envoie à tous les appareils connectés.
 
 ## Se connecter et rechercher les appareils
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## Sensibilité tactile
 
-L'encart propose un réglage **Touch sensitivity** (sensibilité tactile) dans chaque mode de chat. Il oriente la tendance de l'agent à choisir une sortie douce ou forte. Ce n'est pas un plafond : chaque choix peut utiliser toute la plage d'intensité `0.0-1.0` quand l'action l'exige. Marinara valide chaque commande par rapport à la plage physique d'Intiface.
+L'encart propose un réglage **Sensibilité tactile** dans chaque mode de chat. Il règle la tendance de l'agent à choisir une sortie douce ou forte. Il ne plafonne pas l'intensité : chaque choix peut utiliser toute la plage d'intensité `0.0-1.0` quand l'action l'exige. Marinara valide chaque commande par rapport à la plage physique d'Intiface.
 
 | Choix | Sensation |
 | --- | --- |
@@ -70,7 +70,7 @@ L'encart propose un réglage **Touch sensitivity** (sensibilité tactile) dans c
 
 ## Contacts involontaires
 
-L'interrupteur **Incidental contact** (contacts involontaires), dont la description indique "Tiny taps for accidental brushes and bumps.", est désactivé par défaut. Quand il est désactivé, l'IA ignore les petits contacts accidentels et n'envoie des signaux que pour un contact délibéré ou appuyé. Active-le pour recevoir aussi de légères impulsions lors des frôlements et des chocs.
+L'interrupteur **Contacts involontaires**, dont la description indique "Tiny taps for accidental brushes and bumps.", est désactivé par défaut. Quand il est désactivé, l'IA ignore les petits contacts accidentels et n'envoie des signaux que pour un contact délibéré ou appuyé. Active-le pour recevoir aussi de légères impulsions lors des frôlements et des chocs.
 
 <a id="use-it-from-another-device"></a>
 
@@ -89,7 +89,7 @@ Si l'IA ne déclenche jamais ton appareil, vérifie dans l'ordre :
 3. Le point d'état est vert et l'interrupteur **Haptic Feedback** est activé.
 4. Sur un téléphone ou un appareil distant, voir [Utiliser le retour haptique depuis un autre appareil](#use-it-from-another-device).
 
-Quand Intiface Central n'est pas connecté, ou qu'aucun appareil n'est branché, Marinara ignore le signal sans rien dire et n'affiche aucune erreur dans le chat.
+Quand Intiface Central n'est pas connecté, ou qu'aucun appareil n'est branché, Marinara ignore le signal et n'affiche aucune erreur dans le chat.
 
 ## Guides associés
 

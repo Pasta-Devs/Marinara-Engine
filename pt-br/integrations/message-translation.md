@@ -66,9 +66,7 @@ Escolha **AI (via connection)** para usar um dos seus modelos de IA. Aparecem tr
 - **Outgoing Message Prompt** (prompt das mensagens enviadas) e **Incoming Response Prompt** (prompt das respostas recebidas): as instruções que a IA recebe quando traduz as suas mensagens e as próprias respostas. Os dois começam com um texto padrão embutido, que você pode editar para este chat. `{{targetLanguage}}` vira **Model Language** ou **My Language**. Depois que você muda um prompt, **Restore** (restaurar) o devolve ao padrão. O prompt padrão é:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## Ativar a tradução automática
@@ -80,7 +78,7 @@ Quatro botões liga/desliga ficam abaixo das configurações do provedor. Todos 
 - **Show Draft Translate Button** (mostrar o botão de traduzir o rascunho): acrescenta um botão **Translate draft** ao lado de **Send**, para você revisar e editar a tradução antes de enviar. É a alternativa manual ao **Translate My Messages**.
 - **Show Only Translation** (mostrar só a tradução): mostra a tradução de uma mensagem traduzida no lugar do original, em vez dos dois juntos.
 
-No Conversation, você sempre pode traduzir um rascunho não enviado pelo botão de carinha do campo de mensagem e depois **Tools → Translate draft** (ferramentas → traduzir rascunho), no computador ou no celular. Você não precisa de nenhum dos dois botões liga/desliga. A ação usa as configurações de tradução de entrada deste chat e substitui o rascunho para você revisar. Ela não envia nada. Uma tradução que falha deixa o rascunho como estava.
+No Conversation, você sempre pode traduzir um rascunho não enviado pelo botão de carinha do campo de mensagem e depois **Tools → Translate draft** (ferramentas → traduzir rascunho), no computador ou no celular. Você não precisa de nenhum dos dois botões liga/desliga. Esse item de menu usa as configurações de tradução de entrada deste chat e substitui o rascunho pela tradução para você revisar. Ela não envia nada. Uma tradução que falha deixa o rascunho como estava.
 
 <a id="translator-defaults-for-new-chats"></a>
 

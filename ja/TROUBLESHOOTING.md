@@ -40,8 +40,8 @@
 
 ほかにも、次の原因が考えられます。
 
-- **同じマシン上のプロキシやトンネル。** 同じマシン上のリバースプロキシやトンネルを経由する場合は、ログインが必要です。また、プロキシは`X-Forwarded-For`などの転送用のヘッダーを付け加える必要があります。nginxとHAProxyは、デフォルトでは付け加えません。[転送用のヘッダーを付け加える](REMOTE_ACCESS.md#add-a-forwarding-header)を参照してください。Tailscaleからの直接の通信は、デフォルトで信頼されます。Tailscale ServeやFunnelは、中継された通信と見なされ、ログインが必要です。同じホストのDockerブリッジからの通信が信頼されるのは、ログイン、`IP_ALLOWLIST`、`TRUSTED_AUTH_PROXY`のどれも設定されていないあいだだけです。
-- **このコンピューターに付けた独自の名前。** `/etc/hosts`で`127.0.0.1`に対応付けた名前は、中継された通信と見なされます。代わりに`localhost`、`127.0.0.1`、マシンのホスト名、または`*.localhost`の名前を使ってください。
+- **同じマシン上のプロキシやトンネル。** 同じマシン上のリバースプロキシやトンネルを経由する場合は、ログインが必要です。また、プロキシは`X-Forwarded-For`などの転送用のヘッダーを付け加える必要があります。nginxとHAProxyは、デフォルトでは付け加えません。[転送用のヘッダーを付け加える](REMOTE_ACCESS.md#add-a-forwarding-header)を参照してください。Tailscaleからの直接の通信は、デフォルトで信頼されます。Tailscale ServeやFunnel経由のアクセスは、プロキシによる中継と見なされ、ログインが必要です。同じホストのDockerブリッジからの通信が信頼されるのは、ログイン、`IP_ALLOWLIST`、`TRUSTED_AUTH_PROXY`のどれも設定されていないあいだだけです。
+- **このコンピューターに付けた独自の名前。** `/etc/hosts`で`127.0.0.1`に対応付けた名前でアクセスすると、プロキシによる中継と見なされます。代わりに`localhost`、`127.0.0.1`、マシンのホスト名、または`*.localhost`の名前を使ってください。
 - **Too many wrong passwords**と表示される。15分待ってから、サインインしてください。パスワードを忘れましたか?Marinaraを動かしているコンピューターで、Marinaraのフォルダーから`node scripts/reset-login.mjs`を実行します。Dockerでは、`docker exec <container> node scripts/reset-login.mjs`を実行します。サーバーを再起動しても、もう一度試せるようになります。
 - **Untrusted request host**と表示される。公開ドメインやリバースプロキシのドメインでは、`.env`の`TRUSTED_HOSTS`にそのホスト名を正確に追加してください。IPアドレスで直接アクセスする場合は、引き続き受け入れられます。
 - **ローカルの名前で開くとサインインを求められる。** `IP_ALLOWLIST`に載っているデバイス、Tailscale上のデバイス、[プライベートネットワークのバイパス](REMOTE_ACCESS.md#private-network-bypass-reference)のフラグで通したデバイスがパスワードを省略できるのは、IPアドレス、このコンピューター自身の名前、または`TRUSTED_HOSTS`にある名前でMarinaraを開いた場合だけです。それ以外の`.local`、`.home.arpa`、ラベルが1つだけの名前では、ログインが必要です。IPアドレスでMarinaraを開くか、`.env`の`TRUSTED_HOSTS`にその名前を追加してください。Dockerでは、使っているLAN名を追加してください。サーバーログには、そのデバイスと名前が記録されます。
@@ -364,14 +364,14 @@ Marinaraは、`.charx`カード、`.marinara`パッケージ、エージェン�
 | --- | --- |
 | **Marinara Engine could not start**(Marinara Engineを起動できませんでした)と表示され、ポートがすでに使われている | 別のMarinaraが動いています。それを終了します。または、メッセージに示された`.env`ファイルで、`PORT`を別の番号に設定します。 |
 | **Marinara Engine cannot copy this data**(Marinara Engineはこのデータをコピーできません) | メッセージに理由が表示されます。たいていは、以前のMarinaraがまだ動いています。終了してから、もう一度試します。 |
-| **Marinara Engine cannot find its data folder**(Marinara Engineのデータフォルダーが見つかりません) | フォルダーがあるドライブを接続し、**Try again**(もう一度試す)をクリックします。フォルダーを移動した場合は、**Choose where it is now**(今ある場所を選択)をクリックします。 |
+| **Marinara Engine cannot find its data folder**(Marinara Engineのデータフォルダーが見つかりません) | フォルダーがあるドライブを接続し、**Try again**(もう一度試す)をクリックします。フォルダーを移動した場合は、**Choose its current location**(今ある場所を選択)をクリックします。 |
 | **Marinara Engine was not updated**(Marinara Engineはアップデートされませんでした) | メッセージに理由が表示されます。バージョンは以前のままで、何も変更されていません。 |
 | **The newest release has no update file for this app**(最新リリースにこのアプリ用のアップデートファイルがありません) | リリースに、使っているシステム用のファイルがまだありません。あとでもう一度試します。 |
 | スマートフォンでMarinaraを開けない | アプリは、最初は自分のコンピューターからの接続にしか応答しません。[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)を参照してください。 |
 | ウィンドウを閉じたあと、トレイアイコンが見つからない | アプリをもう一度起動します。ウィンドウが戻ります。 |
 | マイクのボタンを使うとエラーで終わる | アプリのウィンドウでは音声入力が動きません。トレイアイコンのメニューで**Open in browser**(ブラウザーで開く)を選び、ブラウザーで音声入力を使います。 |
 
-> **Warning:** データフォルダーについてのメッセージで**Use the default folder**(既定のフォルダーを使う)を選ぶと、そのフォルダーに今あるデータで起動します。何も入っていないこともあります。アプリは、もう一方のフォルダーの場所を忘れます。
+> **Warning:** データフォルダーについてのメッセージで**Use the default folder**(既定のフォルダーを使う)を選ぶと、デフォルトのフォルダーに今あるデータでMarinaraを開きます。何も入っていないこともあります。アプリは、もう一方のフォルダーを使わなくなります。
 
 <a id="android-app-problems"></a>
 
@@ -530,7 +530,7 @@ Raspberry Pi 4などのARMデバイスで、AIへのリクエストを送るた�
 
 ### AddonsにExternal Extensionsが表示されない
 
-このセクションは、2つの条件がどちらも満たされるまで表示されません。
+このセクションは、次の2つの設定を両方オンにするまで表示されません。
 
 1. ホストの`.env`に`ENABLE_EXTERNAL_EXTENSIONS=true`を設定します。
 2. 少し待ってから、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
@@ -539,7 +539,7 @@ Raspberry Pi 4などのARMデバイスで、AIへのリクエストを送るた�
 
 スマートフォンの[Androidアプリ](installation/android-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External Extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
 
-どちらかの条件が満たされていない間は、外部拡張機能の記録は表示されず、実行もできません。条件を満たし直しても、それらが再び有効になることはありません。
+どちらかの設定がオフの間は、外部拡張機能の記録は表示されず、実行もできません。設定を再びオンにしても、拡張機能はオンに戻りません。
 
 ### インポートしたブラウザー拡張機能は表示されるのに動かない
 

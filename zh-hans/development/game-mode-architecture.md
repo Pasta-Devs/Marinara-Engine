@@ -9,7 +9,7 @@
 | 规则集格式 | `packages/shared/src/schemas/ruleset.schema.ts`：zod 架构、`RulesetRef`(固定引用)及导入时执行的交叉校验。编辑器使用的 JSON Schema `docs/extending/ruleset.schema.json` 由 `pnpm ruleset:schema` 从中生成。 |
 | Capability API | `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi`，每个次版本对应一行注释，说明该版本新增的内容。 |
 | 人物卡计算与实时状态 | `packages/shared/src/features/rulesets/`：`sheet-math.ts`、`live-state.ts`(处理 `[sheet:]` 操作)、`sheet-commands.ts`、`sheet-builder.ts`、`layers.ts`、`item-*.ts`、`loot.ts`、`market.ts`、`combat-bridge.ts`(处理 `battle` 块)。 |
-| 规则集战斗 | `packages/shared/src/features/ruleset-combat/`：`resolve.ts`、`options.ts`(决定菜单内容)、`grid.ts`、`sight.ts`、`zones.ts`、`creatures.ts`、`pool.ts`、`symbols.ts`、`dice.ts`。全部是以 `(definition, state)` 为输入的纯函数。 |
+| 规则集战斗 | `packages/shared/src/features/ruleset-combat/`：`resolve.ts`、`options.ts`(战斗菜单提供的选项)、`grid.ts`、`sight.ts`、`zones.ts`、`creatures.ts`、`pool.ts`、`symbols.ts`、`dice.ts`。全部是以 `(definition, state)` 为输入的纯函数。 |
 | Marinara 自有战斗 | `packages/shared/src/features/tactical-combat/`(Tactical 引擎、网格生成、AI)、`combat-director.ts`、`combat-conditions.ts`。 |
 | 战斗 AI | `packages/shared/src/features/combat-ai.ts`、`combat-minds.ts`；见 [Game Mode 战斗 AI](game-combat-ai.md)。 |
 | 服务器：规则集 | `packages/server/src/services/game/ruleset-registry.service.ts`(读取已安装和已导入的规则集，解析游戏的固定引用)、`ruleset-catalog.service.ts`、`ruleset-sheet-turn.service.ts`(应用一个回合的 `[sheet:]` 命令)、`game-ruleset-version.service.ts`、`routes/game-rulesets.routes.ts`。 |
@@ -57,7 +57,7 @@ GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操
 | `battle` 块 | Marinara 的战斗，借用人物卡的资源池、槽位和目录技能；生命值按最大值的比例带入并写回 | `combat-director.service.ts` 配合 `combat-bridge.ts` |
 | `combat` 块 | 规则集自有战斗；当 `combat` 提供每格的距离且游戏采用 Tactical 时，在棋盘上进行 | `ruleset-combat-director.service.ts` |
 
-三种风格共用调度器账本：每个聊天一行存储记录、一个修订号、请求 id 防重机制及一个独立队列。账本只覆盖由调度器支持的战斗。`game.routes.ts` 中较早的路由 `POST /game/combat/round`（对接收到的参战者调用 `resolveCombatRound`）、`/game/combat/tactical/start` 和 `/game/combat/tactical/action` 不保留账本：客户端持有战斗状态，并在每次调用时回传。在规则集战斗中，菜单决定合法性（`options.ts`），结算器应用选择（`resolve.ts`），骰子来自战斗的种子与游标，队员的所有消耗或损失都通过人物卡自身的规则写入，因此战斗中途关闭标签页也不会丢失任何内容。未专门编写的对手由规则集的生物图鉴和遭遇额度生成；GM 可以操控具名对手与首领，从 Engine 排序后的建议中选择。
+三种风格共用调度器账本：每个聊天一行存储记录、一个修订号、请求 id 防重机制及一个独立队列。账本只覆盖由调度器支持的战斗。`game.routes.ts` 中较早的路由 `POST /game/combat/round`（对接收到的参战者调用 `resolveCombatRound`）、`/game/combat/tactical/start` 和 `/game/combat/tactical/action` 不保留账本：客户端持有战斗状态，并在每次调用时回传。在规则集战斗中，菜单（`options.ts`）决定哪些选项合法，结算器应用选择（`resolve.ts`），骰子来自战斗的种子与游标，队员的所有消耗或损失都通过人物卡自身的规则写入，因此战斗中途关闭标签页也不会丢失任何内容。未专门编写属性的对手由规则集的生物图鉴和遭遇额度生成；GM 可以操控具名对手与首领，从 Engine 排序后的建议中选择。
 
 ## 新增规则集键
 

@@ -41,11 +41,11 @@ Soll ein Videomodell gelten, wenn ein Chat kein eigenes hat, setze die Aufgabe *
 
 ### Anweisungen für Video-Prompts
 
-Jedes Videomodell hat ein Feld **Video prompting instructions** (Anweisungen für Video-Prompts). Damit sagst du der KI, die deine Video-Prompts schreibt, was dein Videomodell erwartet, etwa Kamerabewegungen, Prompt-Länge oder Ton. Es lenkt Animationen aus der Roleplay-Galerie, Videonachrichten in Conversation und die **Image-aware shot planning** (bildgestützte Planung der Kameraeinstellungen) von Storyboard. Übernimmt die KI einen ganzen Satz daraus in den Prompt, entfernt Marinara diesen Satz. Szenenvideos im Game Mode, Clips für Anrufe und animierte Gesichtsausdrücke schreiben ihre Prompts getrennt und ignorieren das Feld.
+Jedes Videomodell hat ein Feld **Video prompting instructions** (Anweisungen für Video-Prompts). Damit sagst du der KI, die deine Video-Prompts schreibt, was dein Videomodell erwartet, etwa Kamerabewegungen, Prompt-Länge oder Ton. Diese Anweisungen steuern Animationen aus der Roleplay-Galerie, Videonachrichten in Conversation und die **Image-aware shot planning** (bildgestützte Planung der Kameraeinstellungen) von Storyboard. Übernimmt die KI einen ganzen Satz daraus in den Prompt, entfernt Marinara diesen Satz. Szenenvideos im Game Mode, Clips für Anrufe und animierte Gesichtsausdrücke schreiben ihre Prompts getrennt und ignorieren das Feld.
 
 ### Video-Standardwerte pro Modell
 
-Ein Videomodell hat ein Panel **Video defaults** (Video-Standardwerte) für Standard-Cliplänge, Seitenverhältnis und Auflösung. Diese Werte haben Vorrang vor der app-weiten Ausweichlänge.
+Ein Videomodell hat ein Panel **Video defaults** (Video-Standardwerte) für Standard-Cliplänge, Seitenverhältnis und Auflösung. Diese Standardwerte haben Vorrang vor der app-weit als Ersatz verwendeten Cliplänge.
 
 Standardlänge, Bereich, Seitenverhältnis und Auflösung je Dienst:
 
@@ -80,7 +80,7 @@ Roleplay- und Game-Chats können Szenenvideos aus der Galerie erstellen. Öffne 
 **Video** in der Aktionsleiste oben in der Galerie erstellt einen Clip der neuesten Antwort, genau wie `/video`. Füge hinter `/video` eine Beschreibung hinzu, um festzulegen, was der Clip zeigen soll.
 
 - **First frame**: folgt Illustrators Einstellung **First frame**. Das ist ein neues Illustrator-Bild der neuesten Antwort (erst gezeichnet, dann animiert), der Avatar oder das Sprite des Charakters oder gar kein Bild. Ist keines gewählt, entsteht der Clip allein aus der Geschichte.
-- **Avatar**: Der Clip beginnt mit der Person, die deine Beschreibung zuerst nennt, einschließlich deiner Persona. Ein Namensteil, den niemand sonst teilt, genügt, wenn er großgeschrieben ist („Lena“ für „Dr. Lena Kowalski“). Ist niemand genannt, beginnt er mit dem Charakter des Chats.
+- **Avatar**: Der Clip beginnt mit der Person, die deine Beschreibung zuerst nennt, einschließlich deiner Persona. Ein Namensteil, den niemand sonst teilt, genügt, wenn er großgeschrieben ist („Lena“ für „Dr. Lena Kowalski“). Nennt deine Beschreibung niemanden, beginnt der Clip mit dem Charakter des Chats.
 - **Prüfen**: Ist **Medien-Prompts vor dem Senden aussetzen** eingeschaltet, kannst du den Prompt des Clips vorher prüfen und bearbeiten.
 - **Kontext**: Die KI liest so viele aktuelle Nachrichten wie Illustrator für ein Bild (Illustrators **Context Size** unter **Agent Budget** auf seinem Setup-Bildschirm).
 - **Ohne Bild**: Beginnt der Clip ohne Bild oder mit einem Avatar, beschreibt die KI die Szene selbst. Ihre Anweisungen stehen unter **Roleplay Clip Director** (Clip-Regie für Roleplay) in **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Video prompt templates**.
@@ -161,7 +161,7 @@ Im Game Mode gibt es eine zweite Stelle für Szenenvideos: **Game Assets**. Klic
 Jeder Chat wählt sein eigenes Videomodell unter **Chat Settings → Agents → Scene Videos**.
 
 - **Roleplay** zeigt eine Karte **Scene Videos** („Generate manual MP4 scene videos from gallery images“). Sie hat ein einziges Bedienelement, die Liste der Videomodelle.
-- **Game Mode** zeigt eine Karte **Scene Videos** („Generate MP4 scene videos from game illustrations“) mit mehr Bedienelementen. Die Liste der Videomodelle wählt das Modell. **Game Video Prompt** ist die Vorlage, die bestimmt, wie sich das Bild bewegt. Der eingebaute Standard ist **Cinematic Scene Video**. **Edit Video Prompt Presets** (Video-Prompt-Presets bearbeiten) legt eigene Kopien für diesen Chat an und bearbeitet sie.
+- **Game Mode** zeigt eine Karte **Scene Videos** („Generate MP4 scene videos from game illustrations“) mit mehr Bedienelementen. Die Liste der Videomodelle wählt das Modell. **Game Video Prompt** ist die Vorlage, die bestimmt, wie sich das Bild bewegt. Der eingebaute Standard ist **Cinematic Scene Video**. Mit **Prompt-Presets für Videos bearbeiten** kannst du eigene Kopien für diesen Chat hinzufügen und bearbeiten.
 
 **Game Video Prompt** steuert die manuellen Videos aus Galerie und Game Assets im Game Mode. Galerie-Animationen in Roleplay nutzen stattdessen **Roleplay Gallery Animation Director**. Der Storyboard-Agent hat einen eigenen Standard für den **Storyboard Video Prompt**. Jeder Chat kann ihn unter **Chat Settings → Agents → Storyboards** überschreiben. Beim Zurücksetzen gilt wieder der Standard des Storyboard-Agenten.
 
@@ -173,7 +173,7 @@ Einige Video-Standardwerte gelten app-weit. Öffne **Einstellungen → Bilder un
 
 - **Scene video fallback length** (Ausweichlänge für Szenenvideos): greift nur, wenn das gewählte Videomodell keine eigene Länge hat. Standard sind 10 Sekunden. Möglich sind 1 bis 60.
 - **Video prompt templates** im Bereich **Prompt-Überschreibungen** desselben Tabs: Hier bearbeitest du die wiederverwendbaren Video-Prompts. **Roleplay Gallery Animation Director** legt die Anweisungen fest, die vor einem Galerie-Clip in Roleplay an das Prompt Model gehen. Seine Variable `${durationSeconds}` wird zur Cliplänge.
-- **Videos pro Antwort**: wie viele Videonachrichten Conversation-Charaktere in einer Antwort senden können und wie viele Clips Illustrator einer Roleplay-Antwort hinzufügt. Standard ist 3. Möglich sind 1 bis 10. Jeder Conversation-Charakter sendet höchstens eine. Die Einstellung ist für Gruppenchats gedacht und für Anfragen nach mehreren Videos auf einmal. Erhöhe den Wert, damit mehr Charaktere einen Clip senden können. Senke ihn, um Anfragen zu sparen. Clips über dem Limit werden übersprungen. `/video` und die Schaltfläche **Video** der Galerie zählen nicht dazu.
+- **Videos pro Antwort**: wie viele Videonachrichten Conversation-Charaktere in einer Antwort senden können und wie viele Clips Illustrator einer Roleplay-Antwort hinzufügt. Standard ist 3. Möglich sind 1 bis 10. Jeder Conversation-Charakter sendet höchstens eine. Dieses Limit ist in Gruppenchats relevant und wenn du mehrere Videos auf einmal anforderst. Erhöhe den Wert, damit mehr Charaktere einen Clip senden können. Senke ihn, um Anfragen zu sparen. Clips über dem Limit werden übersprungen. `/video` und die Schaltfläche **Video** der Galerie zählen nicht dazu.
 - **Animated expression length** gehört zu den animierten Porträt-Sprites. Siehe [Animierte Gesichtsausdrücke](animated-expressions.md).
 
 ## Storyboards

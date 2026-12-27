@@ -6,7 +6,7 @@ Los presets construyen el prompt en los chats de **Roleplay**. Los chats de **Co
 
 ## Asignar un preset a un chat
 
-Un preset no hace nada hasta que un chat lo usa. En un chat de **Roleplay**, usa cualquiera de las dos maneras. Para elegir uno, asígnalo. Para hacer el tuyo, consulta [Crear un preset](#create-a-preset).
+Un preset no hace nada hasta que un chat lo usa. En un chat de **Roleplay**, puedes asignar un preset en cualquiera de estos dos lugares. Para crear tu propio preset, consulta [Crear un preset](#create-a-preset).
 
 Desde el panel **Presets**:
 
@@ -79,7 +79,7 @@ Dos tarjetas de solo lectura muestran los recuentos de **Sections** y **Groups**
 
 #### Ajustes de historia de la partida
 
-Un preset puede aplicar un estilo de historia, un nivel de violencia y límites de contenido a Game Mode, para que no tengas que configurarlos en cada partida. Consulta [Estilo de historia, violencia y límites de contenido](../game/story-settings.md#story-style-violence-and-content-boundaries).
+Un preset puede incluir un estilo de historia, un nivel de violencia y límites de contenido para Game Mode, para que no tengas que configurarlos en cada partida. Consulta [Estilo de historia, violencia y límites de contenido](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. En la pestaña **Prompts**, bajo **Game story settings** (Ajustes de historia de la partida), activa **Bring story settings to games that use this preset** (Aplicar los ajustes de historia a las partidas que usen este preset).
 2. Elige un **Story style** (Estilo de historia) y un nivel de **Violence** (Violencia). **Follow rating** (Seguir la clasificación) mantiene la violencia de cada partida en el valor predeterminado de su clasificación.
@@ -101,7 +101,7 @@ Para deshacer tus ediciones, vuelve a poner la versión integrada:
 
 Borrar el preset desde el panel **Presets** también restaura sus valores predeterminados en lugar de quitarlo, así que los chats que lo usan lo conservan.
 
-Cuando una actualización trae una versión nueva del preset, Marinara la aplica solo si no has editado el preset. Si lo has editado, tus ediciones se conservan, y **Restore defaults** trae la versión nueva.
+Cuando una actualización trae una versión nueva del preset, Marinara la aplica solo si no has editado el preset. Si lo has editado, tus ediciones se conservan, y **Restore defaults** sustituye tu preset por la versión nueva.
 
 El preset aporta el texto del prompt, pero ningún parámetro de generación, así que su pestaña **Parameters** no tiene ajustes. Sus ajustes antiguos guardados de muestreo, razonamiento, formato y tokens se ignoran, y en su lugar se aplican los ajustes de tu cuenta, las sustituciones del chat y los valores predeterminados de la app.
 
@@ -135,8 +135,8 @@ La fila de un marcador muestra una insignia **MARKER**. No puedes escribir en la
 Cinco marcadores menos comunes:
 
 - **Current Scene Summary** y **Recalled Scenes** colocan los resúmenes que crea Advanced Memory Recall. Sin un marcador **Recalled Scenes**, aparecen antes del historial del chat. Consulta [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
-- **Others' Public Faces** (Imágenes públicas de los demás) coloca las imágenes públicas de los demás personajes en un chat grupal de Roleplay en modo Individual con **Others' Public Faces** activado. Ponlo junto a **Character Info** o **Persona** para mantener unido al reparto. Sin este marcador, o con el marcador oculto, van justo después del primer mensaje de sistema. Consulta [Chats grupales y conversaciones grupales](../chats/group-chats.md).
-- **Current Wardrobe** (Vestuario actual) coloca la nota sobre lo que lleva puesto cada uno en este chat. Sin este marcador, va justo después del historial del chat. Oculta el marcador para omitir la nota. Consulta [Crear y editar personajes](../characters/creating-and-editing-characters.md).
+- **Others' Public Faces** (Imágenes públicas de los demás) coloca las imágenes públicas de los demás personajes en un chat grupal de Roleplay en modo Individual con **Others' Public Faces** activado. Ponlo junto a **Character Info** o **Persona** para mantener juntas las descripciones de los personajes. Sin este marcador, o con el marcador oculto, van justo después del primer mensaje de sistema. Consulta [Chats grupales y conversaciones grupales](../chats/group-chats.md).
+- **Current Wardrobe** (Vestuario actual) coloca la nota que indica lo que lleva puesto cada personaje en este chat. Sin este marcador, va justo después del historial del chat. Oculta el marcador para omitir la nota. Consulta [Crear y editar personajes](../characters/creating-and-editing-characters.md).
 - **ID Macro Cards** coloca las tarjetas de personaje que traes a un prompt escribiendo el ID de la tarjeta de un personaje entre llaves dobles. Sin este marcador, van en el lugar predeterminado. Consulta [Macros de prompt](macros.md).
 
 Sin un marcador **Dialogue Examples** activado, el diálogo de ejemplo no vacío se agrega a **Character Info** después del escenario, en el formato de envoltura del preset. Agrega el marcador para elegir la ubicación. Marinara nunca lo incluye dos veces.
@@ -167,7 +167,7 @@ Un grupo envuelve varias secciones en un contenedor.
 2. Haz clic en el nombre del grupo para cambiarlo.
 3. Expande una sección y elige el grupo en su menú desplegable **Group**.
 
-Con **XML**, un grupo se convierte en una etiqueta padre. Con **MARKDOWN**, se convierte en un encabezado. Las secciones de un mismo grupo que no están una junto a otra reciben cada una su propia etiqueta o encabezado. Borrar un grupo no borra sus secciones. Solo pierden el grupo.
+Con **XML**, un grupo se convierte en una etiqueta padre. Con **MARKDOWN**, se convierte en un encabezado. Las secciones de un mismo grupo que no están una junto a otra reciben cada una su propia etiqueta o encabezado. Borrar un grupo no borra sus secciones. Las secciones se conservan, pero ya no pertenecen a ningún grupo.
 
 ### Posición y profundidad
 
@@ -219,7 +219,7 @@ La caché de prompts permite que un servicio reutilice el principio de un prompt
 
 Texto que suele cambiar de un mensaje al siguiente:
 
-- **Memorias recuperadas.** Delante del historial del chat, dejan todo el historial fuera de la caché. Para colocarlas tú, agrega un marcador **Memory Recall** al preset. Arrástralo debajo de **Chat History**, o establece su **Position** en **Depth (from end of chat)** (Profundidad: desde el final del chat) para ponerlo dentro del historial. Las memorias leídas antes de la historia hacen que las respuestas se ajusten más a ellas, así que la posición predeterminada sigue siendo antes del historial.
+- **Memorias recuperadas.** De forma predeterminada van antes del historial del chat, así que, cuando cambian, el servicio no puede reutilizar el historial guardado en caché. Para colocarlas tú, agrega un marcador **Memory Recall** al preset. Arrástralo debajo de **Chat History**, o establece su **Position** en **Depth (from end of chat)** (Profundidad: desde el final del chat) para ponerlo dentro del historial. Las memorias leídas antes de la historia hacen que las respuestas se ajusten más a ellas, así que la posición predeterminada sigue siendo antes del historial.
 - **Resúmenes recuperados.** Los resúmenes que recupera **Semantic retrieval** cambian de la misma manera. Un marcador **Older Summaries** los mueve debajo del historial. Consulta [Mover los resúmenes recuperados con Older Summaries](#move-recalled-summaries-with-older-summaries).
 - **Detalles que cambian durante la historia**, como entradas de lorebook o secciones de agentes. Colócalos entre **Chat History** y **Recent History**. Consulta [Dividir el historial con Recent History](#split-the-history-with-recent-history).
 - **Bloques de decisión y variables de preset.** Un cambio de rama de decisión, o de un valor de variable que modifica una decisión, detiene la reutilización a partir de ese punto. Una parte anterior sin cambios se puede seguir reutilizando. Consulta [Bloques de decisión y caché de prompts](#decision-blocks-and-prompt-caching).
@@ -245,7 +245,7 @@ Las declaraciones en secciones y grupos desactivados nunca se preguntan y no cue
 
 ## Dividir el historial con Recent History
 
-**Recent History** envía los mensajes más nuevos del chat desde el lugar que ocupa, y **Chat History** envía los más antiguos. Las secciones que coloques entre los dos marcadores van entre los mensajes antiguos y los nuevos. Úsalo para detalles que cambian durante la historia, como dónde ocurre la escena o quién está presente. Los detalles que nunca cambian se quedan encima de **Chat History**.
+**Recent History** inserta los mensajes más nuevos del chat en su posición de la lista, y **Chat History** inserta los más antiguos. Las secciones que coloques entre los dos marcadores van entre los mensajes antiguos y los nuevos. Úsalo para detalles que cambian durante la historia, como dónde ocurre la escena o quién está presente. Los detalles que nunca cambian se quedan encima de **Chat History**.
 
 1. En la pestaña **Sections**, haz clic en **Add Section** y luego en **Recent History**. Se coloca justo después de **Chat History**.
 2. Expándelo y establece **Recent messages** (Mensajes recientes). El valor predeterminado es 4.
@@ -256,7 +256,7 @@ Esto ayuda de dos maneras. El modelo lee los detalles que cambian cerca de los m
 
 - **Max messages** (Máximo de mensajes) en **Chat History** cuenta ambas partes juntas. Déjalo vacío para enviar todos los mensajes.
 - Si hay menos mensajes que el valor de **Recent messages**, todos van a **Recent History**.
-- Una sección con **Depth (from end of chat)** cuenta solo los mensajes del chat. Una profundidad mayor que **Recent messages** la coloca entre los mensajes antiguos e impide que se reutilicen.
+- Una sección con **Depth (from end of chat)** cuenta solo los mensajes del chat. Una profundidad mayor que **Recent messages** coloca la sección entre los mensajes antiguos e impide que la caché los reutilice.
 - Sin **Chat History**, **Recent History** envía todo el historial. Un **Recent History** encima de **Chat History**, o un segundo marcador, no envía nada. La fila muestra un aviso en cada caso.
 - Con **XML**, los mensajes antiguos se envuelven en `<chat_history>`, los más nuevos en `<recent_history>` y el mensaje más nuevo en `<last_message>`.
 - Las versiones antiguas de Marinara no reconocen **Recent History** y pueden rechazar un preset que lo contenga cuando lo importes.
@@ -265,13 +265,13 @@ Esto ayuda de dos maneras. El modelo lee los detalles que cambian cerca de los m
 
 ## Mover los resúmenes recuperados con Older Summaries
 
-En un chat de Roleplay largo con **Semantic retrieval** activado, una respuesta recibe los resúmenes más recientes y, además, los más antiguos que encajan con lo que está pasando ahora. Sin este marcador, **Chat Summary** contiene ambos. Con él, **Chat Summary** conserva los resúmenes recientes y **Older Summaries** envía los recuperados en el lugar que ocupa. Consulta [Semantic retrieval](../agents/memory.md#semantic-retrieval).
+En un chat de Roleplay largo con **Semantic retrieval** activado, una respuesta recibe los resúmenes más recientes y, además, los más antiguos que encajan con lo que está pasando ahora. Sin este marcador, **Chat Summary** contiene ambos. Con él, **Chat Summary** conserva los resúmenes recientes y **Older Summaries** inserta los recuperados en su posición. Consulta [Semantic retrieval](../agents/memory.md#semantic-retrieval).
 
-Este orden le da a cada parte su propio lugar:
+Este orden funciona bien:
 
-1. **Chat Summary**: los resúmenes recientes, justo antes de los mensajes a los que conducen.
+1. **Chat Summary**: los resúmenes recientes, justo antes de los mensajes que les siguen.
 2. **Chat History**: los mensajes más antiguos.
-3. **Older Summaries**: lo que la historia retoma ahora.
+3. **Older Summaries**: resúmenes antiguos que coinciden con lo que ocurre ahora.
 4. Los marcadores de lorebook y otras secciones que cambian.
 5. **Recent History**: los mensajes más nuevos.
 

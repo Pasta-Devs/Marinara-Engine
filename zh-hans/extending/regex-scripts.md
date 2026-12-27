@@ -37,7 +37,6 @@ She smiles Hello there.
 如果没有成功：**Find Pattern (Regex)** 下方的红色报错会阻止保存。说明模式无效或不安全；见[安全与性能](#safety-and-performance)。
 
 <a id="manage-your-scripts"></a>
-
 ### 管理你的脚本
 
 每一行显示脚本名称、一个 **AI** 或 **User** 标签，以及写成 `/pattern/flags` 形式的模式。点击名称或 **Edit regex**(编辑正则) 打开编辑器。用脚本旁边的开关控制它是否运行，或用 **Delete regex**(删除正则) 删除它。没有脚本或文件夹时，选项卡显示“No regexes yet”。绑定到单个角色的脚本存放在角色里。见[把脚本限定给一个角色](#limit-a-script-to-one-character)。
@@ -45,7 +44,6 @@ She smiles Hello there.
 使用 **Search regexes**(搜索正则) 按脚本名称和模式搜索。包含匹配脚本的文件夹会自动打开。搜索时无法拖动脚本调整顺序。
 
 <a id="organize-scripts-in-folders"></a>
-
 ### 用文件夹整理脚本
 
 1. 用 **New Folder**(新建文件夹) 创建文件夹并命名。
@@ -65,7 +63,6 @@ She smiles Hello there.
 **Enable selected** 只改变各脚本的开关。要让暂停文件夹中已启用的脚本再次运行，请先恢复文件夹。
 
 <a id="editor-fields"></a>
-
 ## 编辑器字段
 
 ### Find Pattern (Regex)
@@ -113,12 +110,11 @@ She smiles Hello there.
 粘贴示例文本，结果会显示在 **Result:** 下方。**Live Test** 只检查查找、替换和裁剪的逻辑。要检查生效环节、文件夹暂停状态、脚本开关、角色范围或深度，请在聊天中试用脚本。模式、替换内容和裁剪字符串里都可以使用 `{{user}}` 和 `{{char}}` 这类宏。在 **Live Test** 中它们使用示例值。见[宏](../prompts/macros.md)。
 
 <a id="choose-where-a-script-runs"></a>
-
 ## 选择脚本在哪里生效
 
 ### Apply To
 
-**Apply To** 决定脚本盯着聊天的哪一侧。至少要保留一个选项。两个都可以选。
+**Apply To** 决定脚本在聊天的哪一侧运行。至少要保留一个选项。两个都可以选。
 
 - **AI Output**：在 AI 回复显示之前对其生效。
 - **User Input**(用户输入)：在你的消息发送之前对其生效。
@@ -150,7 +146,6 @@ She smiles Hello there.
 - 角色限制仍然决定谁会收到改写后的提示词。被排除在隐藏想法脚本之外的旁白，会保留原本的想法。
 
 <a id="limit-a-script-to-one-character"></a>
-
 ## 把脚本限定给一个角色
 
 脚本可以属于特定角色，而不是到处都运行。有两种做法。
@@ -161,7 +156,6 @@ She smiles Hello there.
 从这张卡片打开完整编辑器会离开 Character Editor(角色编辑器)。如果角色有未保存的改动，应用会先提醒你。
 
 <a id="the-per-chat-scoped-regex-scripts-setting"></a>
-
 ### 按聊天生效的 Scoped Regex Scripts 设置
 
 角色限定脚本不会自动在每个聊天里运行。由一项按聊天的设置来控制它们。打开 **Chat Settings**(聊天设置)。只有当聊天中至少有一个角色带限定脚本时，**Scoped Regex Scripts**(限定正则脚本) 区块才会出现。
@@ -181,7 +175,6 @@ She smiles Hello there.
 模式下方，面板会列出每个角色的限定脚本，每条都有一个开关。这个开关属于脚本本身，所以会在所有聊天里改变这条脚本。模式控制的是显示侧的脚本。提示词脚本始终跟随正在生成回复的那个角色。
 
 <a id="limit-a-script-to-prompt-presets"></a>
-
 ## 把脚本限定给提示词预设
 
 脚本也可以只在使用某些提示词预设时运行。有两种做法。
@@ -192,7 +185,6 @@ She smiles Hello there.
 把全局脚本关联到某个预设后，它就不会再随其他预设运行。同一区域还有该预设的 **Scoped regex default**，见[预设](../prompts/presets.md)。
 
 <a id="import-and-replace-scripts"></a>
-
 ## 导入和替换脚本
 
 ### 从 SillyTavern 导入
@@ -217,7 +209,6 @@ Marinara 能读取打包在 SillyTavern 角色卡里的正则脚本。导入角�
 删除失败的脚本会保持选中，方便重试。未选中的脚本保留不动。要让新脚本只随某些提示词预设运行，见[把脚本限定给提示词预设](#limit-a-script-to-prompt-presets)。
 
 <a id="safety-and-performance"></a>
-
 ## 安全与性能
 
 每条模式在保存或运行之前都会先经过检查。可能运行很慢、把应用卡住的模式会被拦下并显示这条消息，改好之前无法保存：
@@ -238,7 +229,6 @@ Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternat
 即使是安全的模式，在长消息上每次替换也有时间上限。如果某条脚本在一条消息上耗时太久，应用只会在这条消息上跳过该脚本。脚本保持开启，下一条消息还会再试。新模式先在 **Live Test** 中用简短的示例文本测试一遍。
 
 <a id="older-scripts-and-messages"></a>
-
 ## 旧脚本和旧消息
 
 - 较早导入的脚本中的 **Trim from**：在 **Trim from** 出现之前导入的脚本使用 **Whole result**。如果其中某条脚本删掉的内容太多，重新导入它，或切换为 **Matched text**。

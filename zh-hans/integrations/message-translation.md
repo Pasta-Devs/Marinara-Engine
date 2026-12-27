@@ -66,9 +66,7 @@ DeepLX 服务器在公网地址上的话，就不需要这项设置。
 - **Outgoing Message Prompt**(传出消息提示词) 和 **Incoming Response Prompt**(传入回复提示词)：AI 翻译你的消息和它自己的回复时收到的指令。两者一开始都是内置的默认提示词，可以只针对当前聊天修改。`{{targetLanguage}}` 会替换成 **Model Language** 或 **My Language**。改动某段提示词之后，**Restore**(恢复) 可以把它恢复原样。默认提示词是：
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## 开启自动翻译
@@ -80,7 +78,7 @@ Output ONLY the translated text, nothing else -- no explanations, no extra comme
 - **Show Draft Translate Button**(显示草稿翻译按钮)：在 **Send**(发送) 旁边加一个 **Translate draft** 按钮，让你在发送前检查和修改译文。它相当于 **Translate My Messages** 的手动版。
 - **Show Only Translation**(仅显示译文)：翻译过的消息只显示译文，代替原文，而不是把两者一起显示。
 
-在 Conversation 模式中，无论桌面端还是移动端，都可以随时通过消息输入框的笑脸按钮，再选 **Tools → Translate draft**(工具 → 翻译草稿)，翻译尚未发送的草稿。两个开关都不需要开启。它使用当前聊天的输入翻译设置，把草稿替换为译文供你检查。它不会发送任何东西。翻译失败时，草稿保持原样。
+在 Conversation 模式中，无论桌面端还是移动端，都可以随时通过消息输入框的笑脸按钮，再选 **Tools → Translate draft**(工具 → 翻译草稿)，翻译尚未发送的草稿。两个开关都不需要开启。这个菜单项使用当前聊天的输入翻译设置，把草稿替换为译文供你检查。它不会发送任何东西。翻译失败时，草稿保持原样。
 
 <a id="translator-defaults-for-new-chats"></a>
 

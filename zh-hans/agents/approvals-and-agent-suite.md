@@ -1,6 +1,6 @@
 # 智能体审批与 Agent Suite
 
-智能体可以往聊天里写入内容：世界书条目、摘要和角色卡修改。本指南介绍如何在这些写入保存之前先审核，以及如何用 **Agent Suite**(智能体套件) 查看和修正智能体存下来的内容。
+智能体可以写入世界书条目、摘要和角色卡修改。本指南介绍如何在这些写入保存之前先审核，以及如何用 **Agent Suite**(智能体套件) 查看和修正智能体存下来的内容。
 
 ## 在保存之前审核智能体写入
 
@@ -11,7 +11,7 @@
 3. 在 Roleplay(角色扮演) 聊天里，展开 **Trackers Control**(追踪器控制)。在 Game 里跳过这一步。
 4. 开启 **Review Agent Outputs**。
 
-开启后，世界书更新、摘要更新，以及其他可审核的写入型智能体输出，都会等你处理。关闭时，世界书更新和摘要更新可以自动保存。
+开启后，世界书更新、摘要更新，以及其他可审核的写入型智能体输出，都会等待你批准。关闭时，世界书更新和摘要更新可以自动保存。
 
 角色卡的修改一律先征求你的批准，即使 **Review Agent Outputs** 是关闭的也一样。这道检查无法关闭。
 
@@ -49,7 +49,7 @@
 
 右侧显示可编辑的区块，最多分成三组：**Stored Memory**(存储记忆)、**Tracker Data**(追踪器数据)（仅追踪器智能体）和 **Recent Outputs**(最近输出)（仅自定义智能体）。不追踪数据的智能体只显示 **Stored Memory**。
 
-每个区块都是一个文本或 JSON 编辑器。JSON 区块带有行号，JSON 无效时会立刻提示。在能解析之前，**Save**(保存) 一直不可用。想搜索全部追踪器数据，或把它们当作字段编辑，点击 **Tracker Data** 标题栏里的 **Open in State Editor**(在 State Editor 中打开)。见 [State Editor](../roleplay/hud-and-trackers.md#the-state-editor)。
+每个区块都是一个文本或 JSON 编辑器。JSON 区块带有行号，JSON 无效时会立刻提示。只有 JSON 有效时，**Save**(保存) 才可用。想搜索全部追踪器数据，或把它们当作字段编辑，点击 **Tracker Data** 标题栏里的 **Open in State Editor**(在 State Editor 中打开)。见 [State Editor](../roleplay/hud-and-trackers.md#the-state-editor)。
 
 改完一个区块后，点击 **Save** 保留改动，或点击 **Reset**(重置) 回到已存储的值。
 

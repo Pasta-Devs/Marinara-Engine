@@ -16,7 +16,7 @@ Pliki **Markdown** i **Story** pomijają wiadomości systemowe oraz wiadomości 
 
 Plik **JSONL** pomija kilka adresów zapisanych razem z czatem: webhook kopii czatu w serwisie Discord, adres DeepLX, klucz DeepL, adres Intiface i folder Music DJ. Import również nigdy ich nie przenosi. Jeśli z nich korzystasz, wpisz je ponownie w **Chat Settings** (ustawienia czatu) zaimportowanego czatu.
 
-Plik **JSONL** całego czatu zachowuje też pamięć czatu: wspomnienia Memory Recall z każdego czatu, a w czacie Roleplay także podsumowania scen, osobiste wspomnienia postaci i ustawienia Advanced Memory. Zaimportowany czat zachowuje je w tej instalacji albo w innej. Jego postacie są dopasowywane najpierw po identyfikatorze, a potem po imieniu. Plik nie zawiera wektorów wyszukiwania, więc po imporcie źródło embeddingów odbudowuje je w tle. Advanced Memory przywołuje swoje sceny od pierwszej odpowiedzi, a wspomnienia Memory Recall są przywoływane, gdy tylko ich wektory będą gotowe. Eksport zakresu pomija pamięć.
+Plik **JSONL** całego czatu zachowuje też pamięć czatu: wspomnienia Memory Recall z każdego czatu, a w czacie Roleplay także podsumowania scen, osobiste wspomnienia postaci i ustawienia Advanced Memory. Zaimportowany czat zachowuje tę pamięć niezależnie od tego, czy importujesz go do tej samej, czy do innej instalacji. Jego postacie są dopasowywane najpierw po identyfikatorze, a potem po imieniu. Plik nie zawiera wektorów wyszukiwania, więc po imporcie źródło embeddingów odbudowuje je w tle. Advanced Memory przywołuje swoje sceny od pierwszej odpowiedzi, a wspomnienia Memory Recall są przywoływane, gdy tylko ich wektory będą gotowe. Eksport zakresu pomija pamięć.
 
 ## Eksport pojedynczego czatu
 
@@ -70,7 +70,7 @@ Tworzy to nowe czaty z plików `.jsonl` zapisanych przez aplikację Marinara lub
 2. Kliknij **Import**.
 3. Upuść jeden lub więcej plików na okno albo kliknij je, żeby wybrać pliki. Każdy plik może być czatem `.jsonl` lub archiwum `.zip` z czatami `.jsonl`.
 
-Okno samo się zamyka, a komunikat mówi, co zaimportowano. Następnie Marinara przełącza się na zakładkę trybu zaimportowanego czatu i go otwiera. Przy kilku plikach otwiera ostatni. Okno pozostaje otwarte z listą, gdy import pliku się nie udał albo gdy warto sprawdzić czat, na przykład dlatego, że jego persony nie ma w bibliotece.
+Okno samo się zamyka, a komunikat mówi, co zaimportowano. Następnie Marinara przełącza się na zakładkę trybu zaimportowanego czatu i go otwiera. Przy kilku plikach otwiera ostatni. Okno pozostaje otwarte z listą, gdy import pliku się nie udał albo gdy czat wymaga twojej uwagi, na przykład dlatego, że jego persony nie ma w bibliotece.
 
 Eksport z aplikacji Marinara zachowuje swój tryb. Plik z aplikacji SillyTavern staje się czatem Roleplay. Czat, którego plik podaje imię postaci, zostaje powiązany z postacią o tym imieniu w twojej bibliotece. Więcej o plikach z aplikacji SillyTavern znajdziesz w przewodniku [Import z SillyTavern](../data/importing-from-sillytavern.md).
 

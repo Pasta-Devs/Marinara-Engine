@@ -30,7 +30,7 @@
 
 うまくいかなかった場合: 選べるのは、すでに作成したペルソナだけです。先にペルソナを作成するか、ピッカーの**Create your persona**(自分のペルソナを作る)を使ってください([Player Setup](interactive-onboarding.md)を参照)。
 
-Game Modeでは、このセクションはゲーム内のパーティーとして説明されますが、ラベルは**Persona**のままです。
+Game Modeでは、このセクションにはゲーム内のパーティーの情報が表示されますが、ラベルは**Persona**のままです。
 
 <a id="color-your-name-in-messages"></a>
 

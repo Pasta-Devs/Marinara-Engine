@@ -21,7 +21,7 @@ Pelo menu do botão de mais ou pela caixa de entrada, você pode abrir a prévia
 - Digite `/prompt` na caixa de mensagem e envie o comando.
 - Ou digite exatamente este texto e envie: `{{prompt}}`
 
-**Peek prompt** no menu do botão de mais mantém o rascunho na caixa. Quando você envia apenas `/prompt`, `{{prompt}}`, `{{prompt_preview}}` ou `{{preview_prompt}}`, Marinara limpa a caixa e abre a janela sem enviar uma mensagem.
+Marinara limpa a caixa e abre a janela em vez de enviar uma mensagem. `{{prompt_preview}}` e `{{preview_prompt}}` fazem o mesmo que `{{prompt}}`.
 
 ## O que a janela mostra
 
@@ -39,7 +39,7 @@ Abaixo dele, um painel de informações pode mostrar o serviço e o modelo, uma 
 
 O resto é o prompt, em seções que abrem e fecham, cada uma com a sua própria estimativa aproximada de tokens. As mensagens do chat ficam agrupadas em **Chat History**. Em uma requisição salva exata, o serviço pode ter juntado vários turnos do chat em um só bloco, então abra cada bloco para ver todo o texto. Clique no cabeçalho de uma seção para abri-la ou fechá-la.
 
-Alguns textos são inseridos em uma profundidade do chat: a **Nota do autor** e as entradas de World Info definidas como **@Depth**. Com **Pós-processamento de mensagens** definido como **Aplicar** (o padrão), o modelo recebe esse texto dentro da mensagem de usuário próxima, então ele aparece em uma mensagem **Você**. O Peek o marca ali com um título próprio, como **Nota do autor · enviada dentro da sua mensagem** ou **World Info @depth 4 · enviado dentro da sua mensagem**. Com **Não aplicar**, ele é enviado como uma mensagem **Sistema** separada.
+Alguns textos são inseridos em uma profundidade do chat: a **Nota do autor**, as entradas de World Info definidas como **@Depth** e o **Prompt de profundidade** de um personagem. Com **Pós-processamento de mensagens** definido como **Aplicar** (o padrão), o modelo recebe esse texto dentro da mensagem de usuário próxima, então ele aparece em uma mensagem **Você**. O Peek o marca ali com um título próprio, como **Nota do autor · enviada dentro da sua mensagem**, **World Info @depth 4 · enviado dentro da sua mensagem** ou **Character depth prompt @depth 4 · sent inside this message**. Com **Não aplicar**, ele é enviado como uma mensagem **Sistema** separada. O prompt de profundidade de um personagem é adicionado com o papel definido no card. Se esse papel for o de assistente, o texto passa a fazer parte de uma mensagem do assistente ou vira uma nova mensagem do assistente.
 
 Uma **Exact Text Model Request** é a requisição do jeito que foi enviada para aquela resposta. Ela foi salva antes de tudo o que foi executado depois da resposta, como um resumo automático ou a ocultação de mensagens, então pode conter mensagens que a próxima resposta não vai receber. Clique em **Show current context** (mostrar o contexto atual) para montar o prompt a partir do chat como ele está agora, sem enviá-lo. Clique em **Show sent request** (mostrar a requisição enviada) para voltar.
 
@@ -51,7 +51,7 @@ Clique no botão de copiar ao lado do botão de fechar. Ele copia todas as seç�
 
 ### Buscar texto no prompt
 
-Use o campo **Find** (buscar) no topo, ou pressione <kbd>Ctrl</kbd>+<kbd>F</kbd> (<kbd>Cmd</kbd>+<kbd>F</kbd> no Mac) dentro da janela. A busca não diferencia maiúsculas de minúsculas e procura no prompt inteiro, incluindo as seções fechadas e o histórico do chat. O contador mostra a correspondência atual, por exemplo "2 of 5". Use os botões para cima e para baixo, ou <kbd>Enter</kbd> e <kbd>Shift</kbd>+<kbd>Enter</kbd>, para passar de uma correspondência a outra. Ao chegar a uma das pontas, a busca continua pela outra. Enquanto **Find** tem texto, a janela mostra o texto completo das mensagens. Limpe o campo para voltar às seções.
+Use o campo **Find** (buscar) no topo, ou pressione <kbd>Ctrl</kbd>+<kbd>F</kbd> (<kbd>Cmd</kbd>+<kbd>F</kbd> no Mac) dentro da janela. A busca não diferencia maiúsculas de minúsculas e procura no prompt inteiro, incluindo as seções fechadas e o histórico do chat. O contador mostra a correspondência atual, por exemplo "2 of 5". Use os botões para cima e para baixo, ou <kbd>Enter</kbd> e <kbd>Shift</kbd>+<kbd>Enter</kbd>, para passar de uma correspondência a outra. Da última correspondência, a busca volta à primeira; da primeira, volta à última. Enquanto **Find** tem texto, a janela mostra o texto completo das mensagens. Limpe o campo para voltar às seções.
 
 ## Verificar uma resposta com o Reply checkup
 

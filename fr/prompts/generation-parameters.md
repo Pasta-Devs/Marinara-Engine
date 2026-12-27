@@ -118,7 +118,7 @@ Une valeur reste affichée dans le champ quand son interrupteur Send est désact
 
 ## Save as Connection Default
 
-Tout en bas de **Advanced Parameters**, **Save as Connection Default** inscrit tes valeurs actuelles sur le compte. Les nouveaux chats qui utilisent ce compte partent ensuite de ces valeurs. Le bouton n'apparaît que pour un compte normal et enregistré. Il est masqué pour le pool aléatoire et pour le modèle intégré.
+Tout en bas de **Advanced Parameters**, **Save as Connection Default** enregistre tes valeurs actuelles sur le compte. Les nouveaux chats qui utilisent ce compte partent ensuite de ces valeurs. Le bouton n'apparaît que pour un compte normal et enregistré. Il est masqué pour le pool aléatoire et pour le modèle intégré.
 
 **Reset to Defaults** (rétablir les valeurs par défaut) efface toutes les modifications propres au chat et rétablit ses réglages hérités. Les interrupteurs Send hérités suivent le compte sélectionné. Un interrupteur Send que tu as modifié toi-même reste un remplacement propre au chat jusqu'à ce que tu le réinitialises.
 
@@ -131,7 +131,7 @@ Marinara détermine chaque paramètre en suivant cette liste. Les éléments plu
 3. Les **Advanced Parameters** de ce chat.
 4. Les limites de sortie. Game applique la limite de sortie connue du modèle, et le réglage **Max output tokens override** (plafond de tokens en sortie) du compte plafonne les requêtes dans tous les modes. Le contexte disponible peut réduire davantage le budget.
 
-La ligne **Effective** à côté d'un paramètre affiche la valeur qui l'emporte et la couche d'où elle vient, par exemple **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quand un plafond du compte s'applique. Un interrupteur Send désactivé affiche **not sent**. Les services peuvent malgré tout imposer des paramètres ou adapter des valeurs non prises en charge. Custom Parameters et l'ajustement au contexte peuvent modifier la requête finale. Réinitialiser les paramètres du chat ne supprime que le remplacement de ce chat (élément 3). La valeur vient alors des **Paramètres de chat par défaut** du compte s'ils sont définis, sinon du preset. Les limites de sortie (élément 4) s'appliquent toujours ensuite.
+La ligne **Effective** à côté d'un paramètre affiche la valeur utilisée et la couche d'où elle vient, par exemple **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quand un plafond du compte s'applique. Un interrupteur Send désactivé affiche **not sent**. Les services peuvent malgré tout imposer des paramètres ou adapter des valeurs non prises en charge. Custom Parameters et l'ajustement au contexte peuvent modifier la requête finale. Réinitialiser les paramètres du chat ne supprime que le remplacement de ce chat (élément 3). La valeur vient alors des **Paramètres de chat par défaut** du compte s'ils sont définis, sinon du preset. Les limites de sortie (élément 4) s'appliquent toujours ensuite.
 
 Aucun mode n'ajoute ses propres valeurs par-dessus. Une [scène](../roleplay/scenes.md) suit ces couches comme n'importe quel chat Roleplay. Game utilise les paramètres enregistrés du compte et du chat sans imposer l'échantillonnage, le raisonnement ni une taille minimale de sortie.
 
@@ -155,7 +155,7 @@ En Roleplay, le réglage **Reasoning Effort** du chat et son interrupteur d'envo
 - **Non envoyés aux agents** : Max Output Tokens, les séquences d'arrêt, les préremplissages, Thinking Tags et les autres réglages de format du prompt. Chaque agent garde son propre **Max Output Tokens**.
 - **Temperature** : un agent utilise la température du compte, ou 0,7 si aucune n'est enregistrée. Beholder utilise toujours 0, et le rédacteur de prompts d'Illustrator utilise sa propre valeur. Pendant une réponse du chat, les agents qui utilisent le compte du chat prennent la température et les interrupteurs Send résolus par le chat. Les relances utilisent les valeurs enregistrées du compte.
 - **Reasoning Effort** : le niveau que tu choisis, ou **Off**, s'applique à tous les agents de ce compte dont le modèle l'accepte. **Use custom defaults for this model** (utiliser des valeurs par défaut propres à ce modèle) règle d'abord Reasoning Effort sur **Maximum** pour la plupart des comptes (**Default** sur Codex) : les agents réfléchissent donc au niveau le plus élevé, ce qui est plus lent et coûte plus cher. Choisis un niveau inférieur, ou désactive son interrupteur Send, pour qu'ils réfléchissent moins. Sans niveau enregistré, les agents qui répondent en JSON demandent de désactiver la réflexion, et les autres agents conservent le réglage par défaut du modèle. Gemini 4 Argon et Carbon ne peuvent pas désactiver la réflexion : sur Google AI Studio et Vertex, leurs agents envoient donc **Medium** à la place, et ceux de Gemini 4 Hydrogen et Neon envoient **High**.
-- **Place pour la réflexion** : quand le compte enregistre un Reasoning Effort, ou quand le modèle est Gemini 4 Argon, Carbon, Hydrogen ou Neon, Marinara ajoute de la place pour la réflexion en plus du **Max Output Tokens** de l'agent, dans la limite du plafond de sortie du compte, de la limite du modèle et du contexte libre. Un point d'accès personnalisé en bénéficie même quand il n'envoie pas le niveau.
+- **Place supplémentaire pour la réflexion** : quand le compte enregistre un Reasoning Effort, ou quand le modèle est Gemini 4 Argon, Carbon, Hydrogen ou Neon, Marinara ajoute de la place pour la réflexion en plus du **Max Output Tokens** de l'agent, dans la limite du plafond de sortie du compte, de la limite du modèle et du contexte libre. Un point d'accès personnalisé en bénéficie même quand il n'envoie pas le niveau.
 
 Les packages d'agents installés suivent les mêmes valeurs du compte. Une valeur que le compte enregistre et envoie remplace celle que demande le package, et tout ce qui n'est pas défini garde le réglage propre au package. Un **Reasoning Effort** ou un **Max Output Tokens** désactivé sur le compte n'est pas envoyé, même si le package le demande. Temperature et Verbosity démarrent désactivés : la valeur propre au package est donc conservée.
 
@@ -175,7 +175,7 @@ Dans un chat Roleplay où **Advanced Memory Recall** (rappel de mémoire avancé
 
 ### Retirer les anciens messages par lots
 
-**Retirer les anciens messages par lots** est désactivé par défaut. Quand ce réglage est activé, les anciens messages quittent le prompt par lots de cette taille au lieu d'un seul par réponse. Le compteur démarre à 10, et tu peux choisir de 2 à 100.
+**Retirer les anciens messages par lots** est désactivé par défaut. Quand ce réglage est activé, Marinara retire les anciens messages du prompt par lots de cette taille au lieu d'un seul par réponse. Le compteur démarre à 10, et tu peux choisir de 2 à 100.
 
 Sans ce réglage, un long chat retire son message le plus ancien à chaque réponse une fois une limite atteinte. Le début de l'historique change alors à chaque tour, ce qui empêche la mise en cache du prompt de le réutiliser. Avec des lots de 10, l'historique garde le même début pendant environ dix nouveaux messages, puis en retire dix d'un coup. La plupart des réponses réutilisent l'historique en cache, et environ une réponse sur dix écrit un nouveau cache. Pour le reste du prompt, voir [Ordonner les sections pour la mise en cache du prompt](presets.md#order-sections-for-prompt-caching).
 
@@ -184,7 +184,7 @@ Ce réglage s'applique partout où d'anciens messages sont retirés :
 - **Limiter les messages du contexte**.
 - La taille du contexte de la connexion, quand le prompt est trop long pour y tenir.
 - **Max messages** dans l'historique du chat du preset.
-- Les messages résumés, quand **Masquer les messages résumés** est activé. Ici, le lot correspond au résumé lui-même : ces messages ne quittent l'historique du chat qu'au tour où un nouveau résumé est enregistré, celui où Past Events change de toute façon, et le début de l'historique reste fixe entre-temps.
+- Les messages résumés, quand **Masquer les messages résumés** est activé. Ici, le lot correspond au résumé lui-même : les messages résumés ne sont retirés de l'historique du chat qu'au tour où un nouveau résumé est enregistré, un tour où Past Events change de toute façon. Entre deux résumés, l'historique garde le même point de départ.
 
 La contrepartie : juste après le retrait d'un lot, l'IA voit moins d'anciens messages que le contexte pourrait en contenir, jusqu'à la taille du lot en moins. Une taille de lot supérieure à la moitié de **Limiter les messages du contexte** est ramenée à la moitié de cette limite, pour qu'un retrait ne laisse jamais seulement quelques messages. Advanced Memory Recall ajuste plutôt l'historique par scènes ; ce réglage est donc masqué quand ce mode est activé.
 

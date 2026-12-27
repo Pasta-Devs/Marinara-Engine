@@ -45,7 +45,7 @@ Los otros botones:
 - **Save as default** (Guardar como predeterminado) guarda tus elecciones en el preset, para que aparezcan ya rellenadas la próxima vez.
 - **Skip** (Saltar) cierra la ventana sin guardar.
 
-**Confirm Choices** permanece desactivado hasta que cada variable de elección única tenga un valor. Las variables **Boolean toggle** y **Multi-select** no lo bloquean, aunque no se haya elegido nada. Cambiar a un preset distinto borra tus elecciones del anterior.
+**Confirm Choices** permanece desactivado hasta que cada variable de elección única tenga un valor. Las variables **Boolean toggle** y **Multi-select** no requieren ninguna elección. Cambiar a un preset distinto borra tus elecciones del anterior.
 
 ## Cambiar tus respuestas después
 
@@ -57,9 +57,9 @@ Marinara resuelve primero los macros integrados, como `{{user}}` y `{{char}}`. D
 
 ## Bloques de decisión en opciones
 
-El valor de una opción puede contener un bloque de decisión, `{{#if decision:"..."}}`, como cualquier otro texto de prompt. Solo se pregunta por las opciones que seleccionó el chat, y cuentan para **Decision statements per turn** (Declaraciones de decisión por turno). En una variable **Random Pick**, se pregunta por todas las opciones del grupo, porque cualquiera podría salir. Consulta [Consultar al Decision model](conditional-prompts.md#asking-the-decision-model).
+El valor de una opción puede contener un bloque de decisión, `{{#if decision:"..."}}`, como cualquier otro texto de prompt. Marinara consulta al modelo de decisión solo las declaraciones de las opciones que seleccionó el chat, y esas declaraciones cuentan para **Decision statements per turn** (Declaraciones de decisión por turno). En una variable **Random Pick**, Marinara consulta todas las opciones del grupo, porque cualquiera podría salir. Consulta [Consultar al Decision model](conditional-prompts.md#asking-the-decision-model).
 
-Un valor que cambia una decisión puede impedir la reutilización de la caché de prompts desde donde está su `{{name}}`. Consulta [Bloques de decisión y caché de prompts](presets.md#decision-blocks-and-prompt-caching).
+Si una decisión cambia un valor, puede que la caché de prompts no permita reutilizar el prompt desde la posición de su `{{name}}` en adelante. Consulta [Bloques de decisión y caché de prompts](presets.md#decision-blocks-and-prompt-caching).
 
 ## Saludos
 

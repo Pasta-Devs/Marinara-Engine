@@ -9,9 +9,9 @@ Los logros (achievements) son insignias cosméticas que se desbloquean a medida 
 
 Se abre la ventana **Achievements**. En la parte superior hay un resumen, como **12 of 24 achievements unlocked in this profile.** (12 de 24 logros desbloqueados en este perfil). Un perfil es tu conjunto guardado de datos de Marinara. Debajo hay una cuadrícula de tarjetas.
 
-- Una tarjeta bloqueada muestra **?????** y un icono de candado. No puedes leerla hasta que la desbloqueas.
+- Una tarjeta bloqueada muestra **?????** y un icono de candado. No puedes leer la tarjeta hasta que desbloqueas su logro.
 - Una tarjeta desbloqueada muestra una etiqueta **unlocked** (desbloqueado).
-- Una tarjeta con una meta también muestra una fila **Progress** (Progreso) y una barra.
+- La tarjeta de un logro con una cantidad objetivo también muestra una fila **Progress** (Progreso) y una barra.
 
 También puedes añadir el widget **Achievements** a la pantalla de inicio. Haz clic en **Widgets** en los marcadores y actívalo. Muestra un contador como **12 of 24 unlocked** (12 de 24 desbloqueados), tu logro **Last obtained** (Último obtenido) y el **Closest next** (Siguiente más cercano). Mientras carga, muestra **Checking the collection...** (Revisando la colección...). Haz clic en él para abrir la ventana. Consulta [Widgets de inicio](welcome.md#home-widgets).
 
@@ -46,7 +46,7 @@ Hay 24, en cuatro categorías: **Milestone** (Hito), **Community** (Comunidad), 
 
 Los agentes instalados pueden añadir sus propios logros. Aparecen en la misma ventana, después de los integrados, bajo un encabezado como **From Noodle** (De Noodle). Siguen las mismas reglas, y un agente puede mostrar sus propias imágenes de insignias.
 
-Si eliminas un agente, su sección desaparece y tus desbloqueos se conservan. Si vuelves a instalarlo, vuelven a aparecer como desbloqueados. El contador de la parte superior incluye los agentes que tienes instalados.
+Si eliminas un agente, su sección desaparece y tus desbloqueos se conservan. Si vuelves a instalar el agente, sus logros vuelven a aparecer como desbloqueados. El contador de la parte superior incluye los agentes que tienes instalados.
 
 <a id="turn-achievements-on-or-off"></a>
 
@@ -63,7 +63,7 @@ Si eliminas un agente, su sección desaparece y tus desbloqueos se conservan. Si
 Marinara comprueba tus contadores cuando ocurre una acción con seguimiento, como crear un chat o hacer clic en un marcador, y cuando abres la ventana.
 
 - Cuando una acción desbloquea una insignia y el ajuste está activado, un aviso emergente titulado **Achievement unlocked** (Logro desbloqueado) nombra la insignia, por ejemplo **Hoarder II**.
-- Abrir la ventana puede desbloquear insignias que ya ganaste de otra forma. Estos desbloqueos son silenciosos: la tarjeta se muestra como desbloqueada sin ningún aviso emergente.
+- Abrir la ventana puede desbloquear insignias que ya ganaste de otra forma. No aparece ningún aviso emergente para estas insignias; la tarjeta se muestra como desbloqueada.
 - Una insignia desbloqueada sigue desbloqueada, aunque más tarde elimines chats, personajes, lorebooks o personas.
 - La barra **Progress** de una tarjeta desbloqueada muestra tu contador actual, así que una tarjeta puede mostrar **2 / 5** aunque la insignia ya esté ganada. Eso es normal.
 

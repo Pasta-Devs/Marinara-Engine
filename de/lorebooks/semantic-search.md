@@ -4,7 +4,7 @@ Mit der semantischen Suche wird ein Lorebook-Eintrag über seine Bedeutung aktiv
 
 Sie arbeitet mit Embeddings, also Zahlenreihen, die die Bedeutung eines Texts erfassen. Marinara speichert für jeden Eintrag ein Embedding, auch Vektor genannt. Das Erzeugen dieser Embeddings heißt Vektorisieren. Im Chat berechnet Marinara ein Embedding für deine letzten Nachrichten und sucht die Einträge, die ihnen am nächsten kommen.
 
-Die semantische Suche liefert zusätzliche Treffer. Deine Schlüsselwörter funktionieren weiter. Unter den Budgets haben Schlüsselwort- und semantische Treffer den gleichen Rang. Passt nicht alles hinein, entscheidet der Wert **Order** (Reihenfolge) der Einträge.
+Die semantische Suche liefert zusätzliche Treffer. Deine Schlüsselwörter funktionieren weiter. Unter den Budgets haben Schlüsselwort- und semantische Treffer den gleichen Rang. Passen nicht alle Treffer hinein, entscheidet der Wert **Reihenfolge** der Einträge, welche hinzugefügt werden.
 
 ## Die semantische Suche einrichten
 
@@ -65,7 +65,7 @@ Nachdem du **Vectors** eingeschaltet hast, erscheint das Panel auf dem Tab **Ove
 
 **Include character context** (Charakterkontext einbeziehen) durchsucht zusätzlich die letzten Antworten der Charaktere, getrennt von deinen Nachrichten, und behält den stärkeren Treffer. Die Option bettet zusätzlichen Text ein und ist standardmäßig aus. **Query Messages** gilt dann auch für die Antworten der Charaktere.
 
-Ein niedriger **Score Threshold** wie 0.2 lässt mehr Einträge durch, riskiert aber themenfremde Treffer. Ein hoher wie 0.5 trifft nur eng verwandte Bedeutungen. Beginne mit dem Standard.
+Ein niedriger **Schwellenwert** wie 0,2 liefert mehr Treffer, darunter aber möglicherweise auch themenfremde Einträge. Ein hoher Wert wie 0,5 liefert nur Treffer mit eng verwandter Bedeutung. Beginne mit dem Standard.
 
 **Vector Limit** zählt nur Treffer über die Bedeutung. Deine normalen Token-Budgets gelten weiterhin.
 

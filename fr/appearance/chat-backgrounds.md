@@ -115,7 +115,7 @@ Le réglage **Background Blur** adoucit l'arrière-plan derrière le chat pour r
 
 | Réglage | Enregistrement |
 | --- | --- |
-| L'arrière-plan **Chat Background** d'un chat | Avec ce chat, sur le serveur. Il suit le chat sur tous les appareils. |
+| L'image d'arrière-plan que tu choisis pour un chat | Avec ce chat, sur le serveur. Tu la vois sur tous les appareils où tu ouvres le chat. |
 | Les dossiers et leurs affectations | Sur le serveur, avec la bibliothèque. |
 | L'arrière-plan Roleplay par défaut et **Background Blur** | Avec tes réglages de l'application. Ils se synchronisent avec les autres navigateurs et appareils qui utilisent le même serveur. |
 
@@ -124,5 +124,5 @@ Pour le fonctionnement complet de la synchronisation, voir [Comment les réglage
 ## Guides associés
 
 - [Les arrière-plans en Roleplay](../roleplay/backgrounds.md) : l'agent Background, qui choisit un décor à chaque tour.
-- [Les arrière-plans de scène et la galerie](../media/scene-backgrounds.md) : les arrière-plans de scène générés par IA depuis la galerie. Ils arrivent aussi dans cette bibliothèque.
+- [Les arrière-plans de scène et la galerie](../media/scene-backgrounds.md) : les arrière-plans de scène générés par IA depuis la galerie. Ils sont aussi enregistrés dans cette bibliothèque.
 - [Réglages d'apparence](appearance-settings.md) : tout l'onglet Appearance.

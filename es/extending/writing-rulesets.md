@@ -47,7 +47,7 @@ Una mecánica que no encaje en estas formas, como las reservas enfrentadas o las
 
 Lo mismo se aplica a cualquier otra cosa que le falte al motor para que tu conjunto de reglas funcione, ya sea en las pruebas, las fichas, los objetos o las peleas: [abre una incidencia](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) en el repositorio del motor y explica qué necesitan tus reglas, en lugar de modificarlas para que encajen.
 
-Game Mode resuelve una pelea con el combate propio de Marinara o con las reglas de tu conjunto. Un bloque opcional `battle` presta al combate de Marinara las cifras de tus fichas de personaje: consulta [Batallas](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Un bloque opcional `combat` define cómo resuelve el propio conjunto la pelea: consulta [Combate](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). La **Combat Preference** (Preferencia de combate) de la partida elige la presentación **Turn-Based** o, si el conjunto de reglas define distancia, un campo de batalla **Tactical**. Un conjunto de reglas puede limitar cuáles de estos estilos usan sus partidas con `combat.styles`, donde `classic` es el id de **Turn-Based** (consulta [Posiciones: una pelea sobre un tablero](ruleset-combat.md#positions-a-fight-on-a-board)). En [Combate](ruleset-design-guide.md#combat), en la Guía del creador, se explica hasta dónde debería profundizar un conjunto de reglas en las peleas.
+Game Mode resuelve una pelea con el combate propio de Marinara o con las reglas de tu conjunto. Un bloque opcional `battle` permite que el combate de Marinara use las cifras de tus fichas de personaje: consulta [Batallas](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Un bloque opcional `combat` define cómo resuelve el propio conjunto la pelea: consulta [Combate](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). La **Combat Preference** (Preferencia de combate) de la partida elige la presentación **Turn-Based** o, si el conjunto de reglas define distancia, un campo de batalla **Tactical**. Un conjunto de reglas puede limitar cuáles de estos estilos usan sus partidas con `combat.styles`, donde `classic` es el id de **Turn-Based** (consulta [Posiciones: una pelea sobre un tablero](ruleset-combat.md#positions-a-fight-on-a-board)). En [Combate](ruleset-design-guide.md#combat), en la Guía del creador, se explica hasta dónde debería profundizar un conjunto de reglas en las peleas.
 
 <a id="parts-of-the-file"></a>
 
@@ -69,9 +69,9 @@ Game Mode resuelve una pelea con el combate propio de Marinara o con las reglas 
 | `gm` | El texto que recibe el modelo del Game Master y los valores de la ficha que ve de cada personaje. |
 | `gmReference`   | Opcional. Reglas más completas para el Game Master, hasta 16.000 caracteres.                              |
 | `catalogs` | Opcional. Entradas ya preparadas que ofrece el editor de fichas, para que los jugadores no escriban listas largas a mano. |
-| `items` | Opcional. Las palabras con las que se escriben tus objetos: categorías, rarezas, estadísticas, ranuras y dinero. |
+| `items` | Opcional. Los términos que usan tus objetos: categorías, rarezas, estadísticas, ranuras y dinero. |
 | `battle` | Opcional. Qué puede leer una batalla de la ficha y qué escribe en ella después. |
-| `combat` | Opcional. Cómo resuelven tus propias reglas una pelea y qué ejecuta luego la pantalla de batalla. |
+| `combat` | Opcional. Cómo resuelven tus propias reglas una pelea y qué muestra luego la pantalla de batalla. |
 | `layers` | Opcional. Variantes de tu conjunto de reglas que un jugador activa al crear una partida. |
 
 [Fichas de los conjuntos de reglas](ruleset-sheets.md) explica `sheet`, `party`, `clocks`, `rests`, `gm` y `gmReference`. Las demás claves tienen cada una su propia página (consulta [Páginas de referencia](#reference-pages)).
@@ -138,7 +138,7 @@ Envía el archivo JSON a un amigo. Lo importa igual que tú.
 
 ### Como archivo de paquete
 
-Un conjunto de reglas demasiado grande para un solo archivo, con catálogos en sus propios archivos, viaja como un único archivo JSON simple llamado `<name>.ruleset.json`. Contiene el manifiesto del paquete y los documentos del conjunto de reglas, cada uno guardado en base64 (una forma de escribir un archivo como texto simple):
+Un conjunto de reglas demasiado grande para un solo archivo, con catálogos en sus propios archivos, se comparte como un único archivo JSON simple llamado `<name>.ruleset.json`. Contiene el manifiesto del paquete y los documentos del conjunto de reglas, cada uno guardado en base64 (una forma de escribir un archivo como texto simple):
 
 ```json
 {
@@ -153,13 +153,13 @@ Un conjunto de reglas demasiado grande para un solo archivo, con catálogos en s
 }
 ```
 
-El manifiesto enumera `ruleset.json`, cada `catalogs/<id>.json` y cada traducción de `locales/<language>.json` en `contributions.assets.paths` y en `files`, con el tamaño y el sha256 (una huella del archivo) de cada uno. Un editor de conjuntos de reglas como Pixelforge crea uno. **Import agents** → **Game Mode ruleset** toma el archivo y muestra la misma revisión que para un archivo de conjunto de reglas, con cada catálogo y su número de entradas. Un paquete de idioma (una traducción en su propio archivo) se elige junto con su archivo `.ruleset.json` en la misma importación. Solo se usa el paquete del idioma actual de Marinara, o el del idioma del que es una variante (`pt` para `pt-BR`).
+El manifiesto enumera `ruleset.json`, cada `catalogs/<id>.json` y cada traducción de `locales/<language>.json` en `contributions.assets.paths` y en `files`, con el tamaño y el sha256 (una huella del archivo) de cada uno. Un editor de conjuntos de reglas como Pixelforge crea uno. **Import agents** → **Game Mode ruleset** acepta el archivo y muestra la misma revisión que para un archivo de conjunto de reglas, con cada catálogo y su número de entradas. Un paquete de idioma (una traducción en su propio archivo) se elige junto con su archivo `.ruleset.json` en la misma importación. Solo se usa el paquete del idioma actual de Marinara, o el del idioma del que es una variante (`pt` para `pt-BR`).
 
-El archivo se lee como datos y nunca se instala como paquete. No hay nada comprimido, así que nunca contiene más que su propio tamaño. Límites:
+El archivo se lee como datos y nunca se instala como paquete. No hay nada comprimido, así que su contenido nunca ocupa más que el propio archivo. Límites:
 
 - Se clasifica como `local/<its id>`, igual que un archivo de conjunto de reglas.
 - Ocupa como máximo 132 MB, con un máximo de 12 archivos de catálogo de 2 MB cada uno y 40 traducciones de 8 MB cada una (consulta [Traducciones](ruleset-layers-and-translations.md#translations)).
-- Una versión es su conjunto de reglas y sus catálogos juntos, así que un catálogo modificado también necesita una `version` más alta.
+- Una versión abarca el conjunto de reglas y sus catálogos juntos, así que un catálogo modificado también necesita una `version` más alta.
 - No se aceptan paquetes de conjuntos de reglas en zip.
 
 Se rechaza, indicando el motivo, si:
@@ -168,7 +168,7 @@ Se rechaza, indicando el motivo, si:
 - su manifiesto pide más de lo que necesita un conjunto de reglas (cualquier código, permiso u otra contribución)
 - un archivo no es el que enumera el manifiesto
 - un `$comment` supera los 2.000 caracteres, o `$schema` nombra algo distinto del esquema propio del motor
-- no se puede leer el conjunto de reglas o un catálogo
+- el conjunto de reglas o un catálogo no supera la validación
 
 ### Desde un repositorio de GitHub
 

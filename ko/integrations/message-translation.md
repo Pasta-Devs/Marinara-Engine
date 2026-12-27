@@ -66,9 +66,7 @@ AI 모델 중 하나를 쓰려면 **AI (via connection)**을 고르세요. 입�
 - **Outgoing Message Prompt**(발신 메시지 프롬프트)와 **Incoming Response Prompt**(수신 응답 프롬프트): AI가 내 메시지와 자신의 답변을 번역할 때 받는 지시문입니다. 둘 다 처음에는 기본 프롬프트가 들어 있으며, 이 채팅에 한해 고칠 수 있습니다. `{{targetLanguage}}`는 **Model Language** 또는 **My Language**로 바뀝니다. 프롬프트를 고친 뒤에는 **Restore**(복원)로 기본 프롬프트로 되돌릴 수 있습니다. 기본 프롬프트는 다음과 같습니다.
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## 자동 번역 켜기
@@ -80,7 +78,7 @@ Output ONLY the translated text, nothing else -- no explanations, no extra comme
 - **Show Draft Translate Button**(초안 번역 버튼 표시): **Send**(전송) 옆에 **Translate draft** 버튼을 추가해, 보내기 전에 번역문을 검토하고 고칠 수 있게 합니다. **Translate My Messages**를 대신하는 수동 방식입니다.
 - **Show Only Translation**(번역문만 표시): 번역된 메시지에서 원문과 번역문을 함께 보여 주는 대신 원문 자리에 번역문만 보여 줍니다.
 
-Conversation에서는 데스크톱과 모바일 모두 메시지 입력창의 웃는 얼굴 버튼을 누른 다음 **Tools → Translate draft**(도구 → 초안 번역)에서 아직 보내지 않은 초안을 언제든 번역할 수 있습니다. 두 토글 중 어느 것도 켤 필요가 없습니다. 이 채팅의 입력 번역 설정을 사용해 초안을 번역문으로 바꾸므로 보내기 전에 검토할 수 있습니다. 아무것도 전송하지 않습니다. 번역에 실패하면 초안은 그대로 남습니다.
+Conversation에서는 데스크톱과 모바일 모두 메시지 입력창의 웃는 얼굴 버튼을 누른 다음 **Tools → Translate draft**(도구 → 초안 번역)에서 아직 보내지 않은 초안을 언제든 번역할 수 있습니다. 두 토글 중 어느 것도 켤 필요가 없습니다. 이 메뉴 항목은 채팅의 입력 번역 설정을 사용해 초안을 번역문으로 바꾸므로 번역 결과를 검토할 수 있습니다. 아무것도 전송하지 않습니다. 번역에 실패하면 초안은 그대로 남습니다.
 
 <a id="translator-defaults-for-new-chats"></a>
 

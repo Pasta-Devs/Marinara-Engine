@@ -33,7 +33,7 @@ Bevor du anfängst: Bitte [Professor Mari](../home/professor-mari.md), eine Erwe
 
 Jeder Entwurf ist zunächst deaktiviert. Jede Änderung am Code, jede geänderte Berechtigung und jede wiederhergestellte Fassung deaktiviert die Erweiterung und verlangt eine neue Freigabe.
 
-> **Warnung:** Eine Sandbox schränkt ein, was Code tun kann, macht ihn aber nicht vertrauenswürdig. Eine schädliche Erweiterung kann trotzdem Prozessorzeit verschwenden, bis ein Watchdog (ein Timer, der außer Kontrolle geratenen Code stoppt) sie beendet, ihren eigenen Speicher bis zum Limit füllen oder dich über Logs in die Irre führen. Erweiterungen mit Vollzugriff auf die Seite geben die Sandbox bewusst auf. Lies den Code, bevor du ihn aktivierst, und prüf bei Code von Fremdanbietern jede einzelne Zeile.
+> **Warnung:** Eine Sandbox schränkt ein, was Code tun kann, macht ihn aber nicht vertrauenswürdig. Eine schädliche Erweiterung kann trotzdem Prozessorzeit verschwenden, bis ein Watchdog (ein Timer, der außer Kontrolle geratenen Code stoppt) sie beendet, ihren eigenen Speicher bis zum Limit füllen oder dich über Logs in die Irre führen. Erweiterungen mit Vollzugriff auf die Seite laufen bewusst ohne Sandbox. Lies den Code, bevor du ihn aktivierst, und prüf bei Code von Fremdanbietern jede einzelne Zeile.
 
 Wenn es nicht funktioniert hat: Änderungen von Professor Mari und jede wiederhergestellte Fassung setzen den Entwurf wieder auf deaktiviert. Prüf ihn erneut und achte darauf, dass der Hash im Dialog derjenige ist, den du gelesen hast.
 
@@ -90,7 +90,7 @@ Danach zeigt **Settings → Addons** den Bereich **External Extensions** mit Bed
 - `.js`, `.mjs` und `.cjs`
 - `.server.js`, `.server.mjs` und `.server.cjs`
 
-Ein Import bringt nie eine Freigabe mit und kann sich nicht selbst aktivieren. Die meisten Browser-Erweiterungen sollten in der sicheren Sandbox bleiben. Ein Paket mit der Kennzeichnung **Full page access** ist anders:
+Eine importierte Erweiterung ist nie schon freigegeben und kann sich nicht selbst aktivieren. Die meisten Browser-Erweiterungen sollten in der sicheren Sandbox bleiben. Ein Paket mit der Kennzeichnung **Full page access** ist anders:
 
 - Sein Code läuft in Marinaras Seite, ohne Sandbox.
 - Es kann Chats und Karten lesen, den Browser-Speicher nutzen, Netzwerkanfragen stellen und Marinaras eigene APIs aufrufen.

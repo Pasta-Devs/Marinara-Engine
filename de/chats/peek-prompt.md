@@ -21,7 +21,7 @@ Die Aktion erscheint nur bei der letzten KI-Nachricht. Ältere Nachrichten zeige
 - Gib `/prompt` ins Nachrichtenfeld ein und schick den Befehl ab.
 - Oder gib genau diesen Text ein und schick ihn ab: `{{prompt}}`
 
-**Peek prompt** im Plus-Menü lässt deinen Entwurf im Feld stehen. Wenn du `/prompt` oder allein `{{prompt}}`, `{{prompt_preview}}` oder `{{preview_prompt}}` abschickst, leert Marinara das Feld und öffnet das Fenster, ohne eine Nachricht zu senden.
+Marinara leert das Feld und öffnet das Fenster, statt eine Nachricht zu senden. `{{prompt_preview}}` und `{{preview_prompt}}` bewirken dasselbe wie `{{prompt}}`.
 
 ## Was das Fenster zeigt
 
@@ -37,13 +37,13 @@ Ein Badge neben dem Titel sagt dir, welche Version des Prompts du liest.
 
 Darunter kann ein Info-Panel den Dienst und das Modell zeigen, eine geschätzte Token-Zahl und, sobald eine Antwort fertig ist, die echte Token-Zahl des Prompts. Ein Token ist ein kleines Textstück; Modelle zählen in Tokens statt in Wörtern. Außerdem zeigt das Panel Tags für die verwendeten Werte, etwa **Temperature**, **Max Output Tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service Tier** und **Assistant Prefill**, sowie Sampling-Werte wie **Top P**, **Top K** und **Min P**. Tags wie **Service Tier** und **Assistant Prefill** und die Sampling-Werte sind fortgeschrittene Modelleinstellungen. Am Anfang kannst du sie ignorieren. Ist das erste Modell gescheitert und hat dein Fallback-Modell die Antwort geschrieben, nennt das Panel das gescheiterte Modell und einen kurzen Grund, etwa „key rejected“ oder „rate limited“.
 
-Der Rest ist der Prompt in ausklappbaren Abschnitten, jeder mit seiner eigenen groben Token-Schätzung. Chat-Nachrichten stehen gesammelt unter **Chat History**. Bei einer exakt gespeicherten Anfrage kann der Dienst mehrere Chat-Züge zu einem Block zusammengefasst haben; klapp also jeden Block auf, um den ganzen Text zu sehen. Ein Klick auf eine Abschnittsüberschrift öffnet oder schließt den Abschnitt.
+Der Rest ist der Prompt in ausklappbaren Abschnitten, jeder mit seiner eigenen groben Token-Schätzung. Chat-Nachrichten stehen gesammelt unter **Chatverlauf**. Bei einer exakt gespeicherten Anfrage kann der Dienst mehrere Chat-Züge zu einem Block zusammengefasst haben; klapp also jeden Block auf, um den ganzen Text zu sehen. Ein Klick auf eine Abschnittsüberschrift öffnet oder schließt den Abschnitt.
 
 Mancher Text wird in einer bestimmten Tiefe des Chatverlaufs eingefügt: die **Autorennotiz**, World-Info-Einträge mit **@Depth** und der **Tiefen-Prompt** eines Charakters. Steht **Nachbearbeitung der Nachrichten** auf **Anwenden** (Standard), erhält das Modell diesen Text innerhalb der benachbarten Nutzernachricht. Er erscheint deshalb in einer Nachricht von **Du**. Die Prompt-Ansicht kennzeichnet ihn dort mit einer eigenen Überschrift, etwa **Autorennotiz · wird innerhalb deiner Nachricht gesendet**, **World Info @depth 4 · wird innerhalb deiner Nachricht gesendet** oder **Character depth prompt @depth 4 · sent inside this message**. Bei **Nicht anwenden** wird er stattdessen als eigene **System**-Nachricht gesendet. Der Tiefen-Prompt eines Charakters wird mit der auf der Karte eingestellten Rolle eingefügt. Ist dort die Assistentenrolle eingestellt, wird er Teil einer Assistentennachricht oder als eigene Assistentennachricht gesendet.
 
-Eine **Exact Text Model Request** ist die Anfrage, so wie sie für diese Antwort gesendet wurde. Sie wurde gespeichert, bevor irgendetwas lief, was nach der Antwort kam, etwa eine automatische Zusammenfassung oder das Ausblenden von Nachrichten. Deshalb kann sie Nachrichten enthalten, die die nächste Antwort nicht bekommt. Klick auf **Show current context** (aktuellen Kontext anzeigen), um den Prompt aus dem Chat in seinem jetzigen Stand zusammenzustellen, ohne ihn zu senden. Klick auf **Show sent request** (gesendete Anfrage anzeigen), um zurückzukehren.
+Eine **Exact Text Model Request** ist die Anfrage, so wie sie für diese Antwort gesendet wurde. Sie wurde gespeichert, bevor irgendetwas lief, was nach der Antwort kam, etwa eine automatische Zusammenfassung oder das Ausblenden von Nachrichten. Deshalb kann sie Nachrichten enthalten, die die nächste Antwort nicht bekommt. Klick auf **Aktuellen Kontext anzeigen**, um den Prompt aus dem Chat in seinem jetzigen Stand zusammenzustellen, ohne ihn zu senden. Klick auf **Gesendete Anfrage anzeigen**, um zurückzukehren.
 
-In einem Individual-Gruppenchat in Roleplay mit eingeschaltetem **Others' Public Faces** (Öffentliche Profile der anderen) und mehr als einem aktiven Charakter zeigt eine Live-Vorschau das Public Face jedes aktiven Charakters dort, wo die nächste Antwort sie bekommt, und ein Hinweis weist darauf hin. Im eigenen Zug eines Charakters fehlt sein eigenes Public Face. Öffne Peek Prompt also bei der neuesten Antwort, um genau zu sehen, was dieser Charakter bekommen hat. Ist Advanced Memory an, zeigt die Vorschau stattdessen den Zug des ersten aktiven Charakters, ohne dessen eigenes Public Face. Siehe [Gruppenchats und Gruppen-Conversations](group-chats.md).
+In einem Individual-Gruppenchat in Roleplay mit eingeschaltetem **Public Faces der anderen** und mehr als einem aktiven Charakter zeigt eine Live-Vorschau das Public Face jedes aktiven Charakters dort, wo die nächste Antwort sie bekommt, und ein Hinweis weist darauf hin. Im eigenen Zug eines Charakters fehlt sein eigenes Public Face. Öffne Peek Prompt also bei der neuesten Antwort, um genau zu sehen, was dieser Charakter bekommen hat. Ist Advanced Memory an, zeigt die Vorschau stattdessen den Zug des ersten aktiven Charakters, ohne dessen eigenes Public Face. Siehe [Gruppenchats und Gruppen-Conversations](group-chats.md).
 
 ### Den Prompt kopieren
 
@@ -51,7 +51,7 @@ Klick auf die Kopier-Schaltfläche neben der Schaltfläche zum Schließen. Sie k
 
 ### Text im Prompt suchen
 
-Nutze das Feld **Find** (Suchen) oben oder drück im Fenster <kbd>Strg</kbd>+<kbd>F</kbd> (auf dem Mac <kbd>Cmd</kbd>+<kbd>F</kbd>). Die Suche ignoriert Groß- und Kleinschreibung und durchsucht den ganzen Prompt, auch zugeklappte Abschnitte und den Chatverlauf. Der Zähler zeigt den aktuellen Treffer, etwa „2 of 5“. Mit den Schaltflächen nach oben und unten oder mit <kbd>Enter</kbd> und <kbd>Shift</kbd>+<kbd>Enter</kbd> wechselst du zwischen den Treffern. Nach dem letzten Treffer springt die Suche wieder zum ersten und umgekehrt. Solange in **Find** Text steht, zeigt das Fenster den vollständigen Nachrichtentext. Leere das Feld, um zu den Abschnitten zurückzukehren.
+Nutze das Feld **Suchen** oben oder drück im Fenster <kbd>Strg</kbd>+<kbd>F</kbd> (auf dem Mac <kbd>Cmd</kbd>+<kbd>F</kbd>). Die Suche ignoriert Groß- und Kleinschreibung und durchsucht den ganzen Prompt, auch zugeklappte Abschnitte und den Chatverlauf. Der Zähler zeigt den aktuellen Treffer, etwa „2 of 5“. Mit den Schaltflächen nach oben und unten oder mit <kbd>Enter</kbd> und <kbd>Shift</kbd>+<kbd>Enter</kbd> wechselst du zwischen den Treffern. Nach dem letzten Treffer springt die Suche wieder zum ersten und umgekehrt. Solange in **Suchen** Text steht, zeigt das Fenster den vollständigen Nachrichtentext. Leere das Feld, um zu den Abschnitten zurückzukehren.
 
 ## Eine Antwort mit Reply checkup prüfen
 
@@ -80,7 +80,6 @@ Behebe dann die Ursache: Überarbeite eine Charakterkarte, pass einen Lorebook-E
 Die Vorgabe hinter einer gelenkten Antwort liest du über **Stored guidance** (gespeicherte Vorgabe) an der Nachricht. Siehe [Geführte Generierung und Impersonate](guided-and-impersonate.md#read-stored-guidance).
 
 <a id="testing-decision-statements"></a>
-
 ## Entscheidungsaussagen testen
 
 Ein [Decision-Modell](../connections/decision-models.md) beantwortet Ja-Nein-Fragen für Funktionen wie Lorebooks. Mit **Decision diagnostics** (Entscheidungsdiagnose) in Peek Prompt prüfst und testest du diese Fragen für den aktuellen Chat.

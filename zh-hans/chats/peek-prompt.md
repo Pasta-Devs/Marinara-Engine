@@ -21,7 +21,7 @@ Peek Prompt(查看提示词) 会原样显示 Marinara Engine 为一条回复发�
 - 在消息框输入 `/prompt` 并发送。
 - 也可以原样输入这段文字并发送：`{{prompt}}`
 
-加号菜单中的 **Peek prompt** 会保留输入框里的草稿。单独发送 `/prompt`、`{{prompt}}`、`{{prompt_preview}}` 或 `{{preview_prompt}}` 时，Marinara 会清空输入框并打开窗口，无需发送聊天消息。
+Marinara 会清空输入框并打开窗口，不会发送消息。`{{prompt_preview}}` 和 `{{preview_prompt}}` 的作用与 `{{prompt}}` 相同。
 
 ## 窗口里显示什么
 
@@ -39,7 +39,7 @@ Peek Prompt(查看提示词) 会原样显示 Marinara Engine 为一条回复发�
 
 窗口其余部分就是提示词本身，分成一个个可折叠的区块，每个区块都有各自的粗略 Token 估算。聊天消息统一归在 **Chat History**(聊天记录) 下。如果看的是已保存的真实请求，服务商可能把好几轮聊天合并进了同一个块，所以要逐个展开才能看到全部文字。点击区块标题即可展开或收起。
 
-有些文字会按深度插入聊天中，例如 **Author's Note**(作者注释) 和设为 **@Depth** 的 World Info 条目。**Post-Processing Messages**(后处理消息) 设为 **Apply**(应用，默认) 时，这些文字会合并到附近的用户消息里发给模型，所以会显示在一条 **You**(你) 消息中。Peek 会在其中用单独的标题标出这些文字，例如 **Author's Note · sent inside your message**(作者注释 · 随你的消息一起发送) 或 **World Info @depth 4 · sent inside your message**(世界信息 @depth 4 · 随你的消息一起发送)。设为 **Don't Apply**(不应用) 时，则会作为独立的 **System**(系统) 消息发送。
+有些文字会按深度插入聊天中，例如 **Author's Note**(作者注释) 、设为 **@Depth** 的 World Info 条目，以及角色的 **Depth Prompt**(深度提示词)。**Post-Processing Messages**(后处理消息) 设为 **Apply**(应用，默认) 时，这些文字会合并到附近的用户消息里发给模型，所以会显示在一条 **You**(你) 消息中。Peek 会在其中用单独的标题标出这些文字，例如 **Author's Note · sent inside your message**(作者注释 · 随你的消息一起发送) 、**World Info @depth 4 · sent inside your message**(世界信息 @depth 4 · 随你的消息一起发送) 或 **Character depth prompt @depth 4 · sent inside this message**(角色深度提示词 @depth 4 · 随此消息一起发送)。设为 **Don't Apply**(不应用) 时，则会作为独立的 **System**(系统) 消息发送。角色的深度提示词会以角色卡中设定的消息角色加入。如果设为助手，就会合并到一条助手消息中，或成为一条新的助手消息。
 
 **Exact Text Model Request** 是那条回复当时原样发出的请求。它保存在回复结束后运行的一切操作之前，比如自动摘要或隐藏消息，所以里面可能有下一条回复收不到的消息。点击 **Show current context**(显示当前上下文)，就会按聊天现在的状态拼装提示词，但不会发送。点击 **Show sent request**(显示已发送的请求) 即可返回。
 
@@ -51,7 +51,7 @@ Peek Prompt(查看提示词) 会原样显示 Marinara Engine 为一条回复发�
 
 ### 在提示词中查找文字
 
-使用顶部的 **Find**(查找) 输入框，或者在窗口内按 <kbd>Ctrl</kbd>+<kbd>F</kbd>(Mac 上是 <kbd>Cmd</kbd>+<kbd>F</kbd>)。查找不区分大小写，会搜索整份提示词，包括收起的区块和聊天记录。计数器会显示当前匹配项，比如“2 of 5”。用向上、向下按钮，或者 <kbd>Enter</kbd> 和 <kbd>Shift</kbd>+<kbd>Enter</kbd>，在匹配项之间切换。到达任意一端后，会从另一端接着找。只要 **Find** 里有文字，窗口就会显示消息的完整文本。清空它就会回到区块视图。
+使用顶部的 **Find**(查找) 输入框，或者在窗口内按 <kbd>Ctrl</kbd>+<kbd>F</kbd>(Mac 上是 <kbd>Cmd</kbd>+<kbd>F</kbd>)。查找不区分大小写，会搜索整份提示词，包括收起的区块和聊天记录。计数器会显示当前匹配项，比如“2 of 5”。用向上、向下按钮，或者 <kbd>Enter</kbd> 和 <kbd>Shift</kbd>+<kbd>Enter</kbd>，在匹配项之间切换。从最后一个匹配项会跳回第一个，从第一个则会跳到最后一个。只要 **Find** 里有文字，窗口就会显示消息的完整文本。清空它就会回到区块视图。
 
 ## 用 Reply checkup 检查回复
 
@@ -80,7 +80,6 @@ Marinara 发现回复质量差的可能原因时，窗口会在提示词上方�
 想看一条被引导的回复背后用了什么方向，就用消息上的 **Stored guidance**(已保存的引导)。见[引导生成与 Impersonate](guided-and-impersonate.md#read-stored-guidance)。
 
 <a id="testing-decision-statements"></a>
-
 ## 测试 Decision 语句
 
 [Decision 模型](../connections/decision-models.md)会为世界书等功能回答“是或否”问题。Peek Prompt 里的 **Decision diagnostics**(决策诊断) 可以检查和测试当前聊天的这些问题。

@@ -30,7 +30,6 @@ Marinara 내보내기 파일이 정보를 가장 많이 담습니다. 나머지 
 작동하지 않는 경우: 파일 옆의 빨간색 메시지를 읽으세요. 이번에 함께 고른 다른 파일은 그대로 가져옵니다.
 
 <a id="import-options"></a>
-
 ### 가져오기 옵션
 
 | 옵션 | 선택지 |
@@ -45,7 +44,6 @@ Marinara 내보내기 파일이 정보를 가장 많이 담습니다. 나머지 
 정규식 스크립트는 텍스트를 찾아 바꾸는 작은 규칙입니다. 규칙을 모든 곳에 적용하려는 것이 아니라면 **Character only**를 그대로 두세요. 분할은 내레이터 카드, 세계관 카드, 캐릭터 여러 명이 담긴 카드를 바꾸지 않고 그대로 둡니다.
 
 <a id="cards-with-a-built-in-lorebook"></a>
-
 ### 로어북이 들어 있는 카드
 
 로어북은 AI가 채팅 도중 찾아보는 배경 정보 모음입니다. 카드에 로어북이 내장되어 있으면 가져오기가 잠시 멈추고 **Embedded lorebook found**(내장 로어북을 찾음)가 표시됩니다. 파일 목록과 함께 항목이 몇 개인지 보여 줍니다. 이번에 가져오는 파일 전체에 적용할 선택지 하나를 고르세요.
@@ -58,7 +56,6 @@ Marinara 내보내기 파일이 정보를 가장 많이 담습니다. 나머지 
 SillyTavern 설치본 전체를 옮기려면 **Settings → Data**(설정 → 데이터)의 일괄 가져오기 기능을 쓰세요. 캐릭터, 채팅, 프리셋, 로어북을 한꺼번에 가져옵니다. [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)를 참고하세요.
 
 <a id="update-a-character-you-already-have"></a>
-
 ## 이미 보유한 캐릭터 업데이트하기
 
 카드 제작자가 새 버전을 내놓으면 두 번째 캐릭터를 추가하는 대신 기존 사본을 업데이트할 수 있습니다. 캐릭터의 **Title / comment**(제목 / 설명), 채팅, 기억, 갤러리, 스프라이트, 폴더, 즐겨찾기 별, 색상, 직접 지정한 태그는 유지됩니다. 자동 버전 관리가 꺼져 있어도 현재 카드를 먼저 **Version history**(버전 히스토리)에 저장하므로 되돌릴 수 있습니다.
@@ -119,7 +116,6 @@ Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아�
 **Marinara Native**와 **Compatible PNG Card**는 카드의 [Player Setup](interactive-onboarding.md)을 유지하므로, 누군가 그 카드를 Marinara로 가져와도 카드가 여전히 질문을 합니다. **Compatible JSON**은 Player Setup을 빼고 내보냅니다.
 
 <a id="export-many-characters-at-once"></a>
-
 ## 캐릭터 여러 개 한꺼번에 내보내기
 
 1. 상단 바에서 **Characters**를 클릭하세요(보이지 않으면 먼저 **More**를 여세요).
@@ -130,7 +126,6 @@ Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아�
 캐릭터를 하나만 선택하면 zip 없이 해당 캐릭터의 파일을 받습니다. 캐릭터를 선택하는 다른 방법은 [캐릭터 라이브러리 정리하기](library-organization.md#export-or-delete-many-characters)를 참고하세요.
 
 <a id="import-and-export-personas"></a>
-
 ## 페르소나 가져오기와 내보내기
 
 페르소나는 캐릭터와 같은 가져오기 도구와 내보내기 형식을 사용합니다.

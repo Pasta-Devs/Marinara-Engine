@@ -16,9 +16,9 @@
 
 电脑上，滑块按钮最初位于聊天右上角。如果右侧显示着 Tracker Panel(追踪器面板)，它最初会改在那个面板的左边。Tracker Panel 是 Roleplay(角色扮演) 里的侧边面板，显示智能体（随回复一起运行的帮手）追踪的内容，比如场景中的角色。
 
-滑块按钮可以拖到更顺手的位置，拖动时它会与附近的聊天按钮对齐。电脑上按住 <kbd>Alt</kbd> 可以自由放置。每个聊天都会记住按钮位置。按钮上的小圆点表示智能体正在工作。在启用了 Advanced Memory Recall 的 Roleplay 聊天里，按钮另一角的常亮圆点表示有些场景记忆需要处理，见[修复记忆问题](../agents/advanced-memory.md#fixing-memory-problems)。
+滑块按钮可以拖到更顺手的位置，拖动时它会自动吸附，与附近的聊天按钮对齐。电脑上按住 <kbd>Alt</kbd> 可以自由放置。每个聊天都会记住按钮位置。按钮上的小圆点表示智能体正在工作。在启用了 Advanced Memory Recall 的 Roleplay 聊天里，按钮另一角的常亮圆点表示有些场景记忆需要处理，见[修复记忆问题](../agents/advanced-memory.md#fixing-memory-problems)。
 
-第一次打开聊天时，会播放一段短视频，介绍如何排列按钮和窗口。点击 **Got it**(知道了)。之后在其他聊天里或刷新页面后，它都不会再出现。要在某个聊天里一直隐藏布局提示，点击提示旁的 **X**，也就是 **Hide these tips for this chat**(在此聊天中隐藏这些提示)。
+第一次打开聊天时，会播放一段短视频，介绍如何排列按钮和窗口。点击 **Got it**(知道了)。之后在其他聊天里或刷新页面后，这段视频都不会再出现。要在某个聊天里一直隐藏布局提示，点击提示旁的 **X**，也就是 **Hide these tips for this chat**(在此聊天中隐藏这些提示)。
 
 ## 查找设置
 
@@ -27,7 +27,7 @@ Chat Settings 顶部的搜索框可以查找区域和区域里的设置，收起
 1. 在 **Search settings…**(搜索设置) 里输入几个词，比如 `recollections`。
 2. 选一个结果。每个结果下面都会显示它所在的区域。
 
-你会看到：对应的区域展开，Chat Settings 滚动到这个设置，并用一圈轮廓短暂标出它。如果这个设置被一个关闭的开关隐藏了，轮廓会标出那个开关，并有一条提示告诉你要打开哪个开关。搜索永远不会改动任何设置。
+你会看到：对应的区域展开，Chat Settings 滚动到这个设置，并用一圈轮廓短暂标出它。如果某个开关处于关闭状态，导致这个设置被隐藏，轮廓会标出那个开关，并有一条提示告诉你要打开哪个开关。搜索永远不会改动任何设置。
 
 用键盘时，按 <kbd>↓</kbd> 进入结果，按 <kbd>Enter</kbd> 选中一个。按 <kbd>Esc</kbd> 清空搜索。
 
@@ -44,7 +44,7 @@ Chat Settings 顶部的搜索框可以查找区域和区域里的设置，收起
 
 - 设置方案栏：套用或保存一组聊天设置。见[设置方案](settings-profiles.md)。（Conversation(对话模式) 和 Roleplay）
 - **Search messages**(搜索消息)：按文字查找消息，或用 `#` 加消息编号查找。它的 **Bookmarks**(书签) 和 **Trash**(回收站) 选项卡分别列出加了书签和已删除的消息。（Game(游戏模式) 中没有）
-- **Chat Name**(聊天名称)：聊天列表里显示的名字。点击即可改名。它永远不会发给模型。
+- **Chat Name**(聊天名称)：聊天列表里显示的名字。点击即可改名。这个名字永远不会发给模型。
 - **Chat Branches**(聊天分支)：切换、改名、导出和导入分支。见[聊天分支](branches.md)。
 - **Connection**(连接)：这个聊天由哪个模型回复。见下文。
 - **Card Field Alternatives**(卡片字段替代版本)：为此聊天选择卡片字段的替代版本。见[在指定聊天中使用替代字段](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats)。
@@ -53,7 +53,7 @@ Chat Settings 顶部的搜索框可以查找区域和区域里的设置，收起
 - **Advanced Parameters**(高级参数)：为这个聊天覆盖温度之类的生成设置。见[生成参数](../prompts/generation-parameters.md)。
 - **Persona**(用户角色)：你扮演谁。见[在聊天里选择用户角色](../characters/choosing-your-persona.md)。（Conversation 和 Roleplay）
 - **Characters**(角色)：聊天里的角色。（Conversation 和 Roleplay）
-- **Wardrobe**(衣橱)：每个角色和用户角色在此聊天中穿着的服装和 Form(形态)。每个项目的菜单会显示它的描述。没有选择服装时，会穿角色卡的默认服装，菜单显示 **Default (name)**(默认（名称）)；**None**(无) 则会脱下它。有自己文字描述的 Form 也会脱下默认服装。默认服装还会按自己的名称列出：从那里选择，会把它作为完整选择穿上，在聊天历史之后提醒，并穿在任何 Form 外面。穿着项目旁边的展开按钮会显示完整内容，**Edit in card**(在角色卡中编辑) 会打开角色卡里的该项目。见[衣橱：服装与变身](../characters/wardrobe.md#wear-an-item-in-a-chat)。（仅在聊天里的角色卡有衣橱时显示）
+- **Wardrobe**(衣橱)：每个角色和用户角色在此聊天中穿着的服装和 Form(形态)。每个项目的菜单会显示它的描述。没有选择服装时，角色会穿角色卡的默认服装，菜单显示 **Default (name)**(默认（名称）)。选择 **None**(无) 可以脱下它。有自己文字描述的 Form 也会脱下默认服装。默认服装还会按自己的名称列出。按名称选择它时，会把它作为完整服装应用在任何 Form 之上，并在聊天历史之后加入这套服装的提醒。穿着项目旁边的展开按钮会显示完整内容，**Edit in card**(在角色卡中编辑) 会打开角色卡里的该项目。见[衣橱：服装与变身](../characters/wardrobe.md#wear-an-item-in-a-chat)。（仅在聊天里的角色卡有衣橱时显示）
 - **Ruleset**(规则集)：按桌面规则集游玩聊天，带掷骰检定和人物卡。见[Roleplay：按规则集游玩](../roleplay/rulesets.md)。（Roleplay）
 - **Party**(队伍)：取代 **Persona** 和 **Characters**，把两者合并在一处。（Game）
 - **Group Chat**(群聊)：群聊里谁来发言。见[群聊](group-chats.md)。（有多个角色的聊天）
@@ -87,7 +87,7 @@ Conversation 聊天还有 Autonomous Messaging(自主消息，角色会先给你
 3. 看看它是否显示这个聊天跟随 **Main**(主模型)。Main 是你在 **Connections**(连接) 里设置的默认模型。
 4. 选择一个模型。这个选择器和聊天输入框里的模型按钮相同。屏幕空间足够时，当前模型显示在最上方，下面是加了星标的模型和最近用过的模型。可以跨模型和账号搜索，也可以点击某个账号查看它的模型。列表较长时会先折叠起来，收在 **Browse all N models**(浏览全部 N 个模型) 后面。
 
-**Follow Main**(跟随主模型) 会清除这个聊天自己的选择，这样你更换 Main 时，这个聊天也会跟着变。**Shuffle**(随机轮换) 每条回复都从你的池子里换一个模型，见 [Shuffle](../connections/organizing-connections.md#shuffle)。如果某个账号缺密钥或已关闭，点它的模型会引向修复操作。要添加账号，见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
+**Follow Main**(跟随主模型) 会清除这个聊天自己的选择，这样你更换 Main 时，这个聊天也会跟着变。**Shuffle**(随机轮换) 每条回复都从你的池子里换一个模型，见 [Shuffle](../connections/organizing-connections.md#shuffle)。如果某个账号缺密钥或已关闭，选择它的模型会带你到可以修复问题的地方。要添加账号，见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
 ## 使用聊天变量
 

@@ -42,7 +42,7 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 
 ### Personas 패널 띄우기(컴퓨터)
 
-패널 머리글의 **Float Personas**(Personas를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+패널 머리글의 **Float Personas**(Personas를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 별도 창에서 열립니다. 넓게 늘리면 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
 
 ## Persona Editor
 
@@ -119,14 +119,14 @@ Persona Editor는 [Character Editor](creating-and-editing-characters.md#the-char
 
 ## Characters와 Personas 사이에서 카드 옮기기
 
-Persona Editor의 **…** 메뉴에 있는 **Move to Characters**와 Character Editor의 **Move to Personas**(페르소나로 이동)는 같은 카드를 다른 라이브러리에 넣습니다. 복사하지 않습니다. 카드의 채팅, 갤러리, 버전, 로어북, 음성을 유지하며 편집기는 그 카드를 연 채로 남습니다.
+Persona Editor의 **…** 메뉴에 있는 **Move to Characters**와 Character Editor의 **Move to Personas**(페르소나로 이동)는 같은 카드를 다른 라이브러리로 옮깁니다. 복사하지 않습니다. 카드의 채팅, 갤러리, 버전, 로어북, 음성을 유지하며 편집기는 그 카드를 연 채로 남습니다.
 
 - 저장하지 않은 변경 내용을 먼저 저장합니다. 저장에 실패하면 카드는 제자리에 남습니다.
-- 폴더는 한 라이브러리에 속하므로 카드는 기존 폴더에서 빠집니다.
-- 메시지에 몇 초 동안 **Undo**(되돌리기)가 표시됩니다. 카드를 이전 라이브러리와 빠져나온 폴더로 되돌립니다.
+- 각 라이브러리는 자체 폴더를 사용하므로 카드는 기존 폴더에서 빠집니다.
+- 메시지에 몇 초 동안 **Undo**(되돌리기)가 표시됩니다. 카드를 이전 라이브러리와 원래 있던 폴더로 되돌립니다.
 - Professor Mari는 캐릭터로 남습니다.
-- 그 카드로 플레이하는 채팅에서는 새 라이브러리의 카드로 계속 플레이합니다. 해당 채팅의 로어북, 의상, 메시지 기록이 카드와 함께 유지됩니다.
-- 이동해도 Game은 플레이어를 유지합니다. Game에서 새 플레이어를 고를 때는 여전히 페르소나에서 골라야 합니다.
+- 채팅에서 그 카드로 플레이하고 있었다면 이동 후에도 계속 그 카드로 플레이합니다. 해당 채팅의 로어북, 의상, 메시지 기록은 유지됩니다.
+- 기존 게임은 카드를 이동한 뒤에도 플레이어를 유지합니다. 새 게임에서는 페르소나에서만 플레이어를 고를 수 있습니다.
 
 카드를 유지하면서 다른 라이브러리에 독립적인 사본을 만들려면 대신 **Add persona as character**나 **Import character as persona**(캐릭터를 페르소나로 가져오기)를 사용하세요.
 

@@ -10,7 +10,7 @@ Exemplo: alguns modelos colocam as ações entre asteriscos.
 *She smiles* Hello there.
 ```
 
-Copie este padrão exatamente: `\*([^*]+)\*`. Use `$1` como substituição, e os asteriscos somem, mas o texto de dentro fica:
+Copie este padrão exatamente: `\*([^*]+)\*`. Use `$1` como substituição para remover os asteriscos e manter o texto de dentro:
 
 ```text
 She smiles Hello there.
@@ -52,7 +52,7 @@ Para encontrar um script, digite em **Search regexes** (buscar regexes). A busca
 2. Clique no ícone de pasta na linha de um script para abrir **Move to folder** (mover para a pasta).
 3. Escolha a pasta. Para tirar um script de uma pasta, escolha **No folder (top level)** (sem pasta, nível superior).
 
-Clique no nome de uma pasta para expandi-la ou recolhê-la. Desligue a pasta para pausar seus scripts em todos os chats. O cabeçalho mostra **Paused** (pausada). Cada script mantém a posição salva do próprio botão liga/desliga. Um script ativado em uma pasta pausada aparece com o botão cinza e a etiqueta **Paused by folder** (pausado pela pasta). Uma pasta dentro de uma pasta pausada também fica pausada. Excluir a pasta move seus scripts para a pasta onde ela estava, ou para o nível superior, onde cada um segue o próprio botão liga/desliga. As pastas podem conter pastas: veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders).
+Clique no nome de uma pasta para expandi-la ou recolhê-la. Desligue a pasta para pausar seus scripts em todos os chats. O cabeçalho mostra **Paused** (pausada). Cada script mantém a posição salva do próprio botão liga/desliga. Um script ativado em uma pasta pausada aparece com o botão cinza e a etiqueta **Paused by folder** (pausado pela pasta). Uma pasta dentro de uma pasta pausada também fica pausada. Excluir a pasta move seus scripts para a pasta onde ela estava, ou para o nível superior, onde cada um segue o próprio botão liga/desliga. Você pode colocar pastas dentro de outras pastas: veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders).
 
 As pastas agrupam scripts sem mudar a ordem de execução. Clique em **Execution order** (ordem de execução) para ver a lista completa na ordem em que os scripts rodam. Arraste um script pela alça para mudar a ordem. Quando não há pastas, a lista já aparece nessa ordem. Nessa visualização, um ícone de pausa indica que um script está ligado, mas a pasta está pausada.
 
@@ -118,7 +118,7 @@ Cole um texto de exemplo, e o resultado aparece em **Result:**. O **Live Test** 
 
 ### Apply To
 
-**Apply To** define qual lado do chat um script observa. Mantenha pelo menos uma opção marcada. Você pode escolher as duas.
+**Apply To** define em qual lado do chat um script roda. Mantenha pelo menos uma opção marcada. Você pode escolher as duas.
 
 - **AI Output**: roda nas respostas da IA antes de elas aparecerem.
 - **User Input**: roda nas suas mensagens antes do envio.

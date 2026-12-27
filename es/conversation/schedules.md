@@ -20,7 +20,7 @@ Si no funcionó: los personajes permanecen en silencio mientras tu presencia es 
 
 En **Chat Settings → Autonomous Messaging**, **Chat Check-In Cap** limita cuántos mensajes de contacto pueden enviar los personajes por día en este chat.
 
-- **Default chat ceiling (talkativeness-based)** toma el límite de la locuacidad de cada personaje (tabla de abajo).
+- **Default chat ceiling (talkativeness-based)** establece el límite según la locuacidad de cada personaje (tabla de abajo).
 - **Numeric value** muestra un campo numérico. Escribe cualquier número entero de 1 o más. Los números altos pueden significar muchas solicitudes al modelo y muchas notificaciones.
 
 Un personaje también puede tener su propio **Daily safety limit** (se define en su horario). El límite de un personaje funciona así:
@@ -83,13 +83,13 @@ Abre **Advanced timing** dentro de **Tuning** para tres controles más.
 - **Delay while you're away**: minutos extra antes de que el personaje responda mientras su estado es **Away**. Déjalo en blanco para un tiempo aleatorio de 1 a 3 minutos. Puedes usar de 0 a 120.
 - **Delay while you're busy**: lo mismo mientras su estado es **Busy**. Déjalo en blanco para un tiempo aleatorio de 2 a 5 minutos. Puedes usar de 0 a 120.
 
-Una respuesta por `@mention` también espera estos retrasos, así que con 0 el personaje responde al instante. Si dejas un campo en blanco, la respuesta por `@mention` llega antes: de 5 a 15 segundos mientras su estado es **Away**, y de 30 a 90 segundos mientras es **Busy**.
+Una respuesta por `@mention` también espera estos retrasos, así que establece el campo en 0 para que el personaje responda al instante. Si dejas un campo en blanco, la respuesta por `@mention` llega antes: de 5 a 15 segundos mientras su estado es **Away**, y de 30 a 90 segundos mientras es **Busy**.
 
 <a id="shared-time-link-characters-schedules"></a>
 
 ### Tiempo compartido para vincular horarios de personajes
 
-Vincula personajes que hacen cosas juntos, como compañeros de piso, un equipo o una pareja. **Schedule AI** organiza la semana de este personaje en torno a la de los demás. El vínculo por sí solo no cambia el horario del otro personaje.
+Vincula personajes que hacen cosas juntos, como compañeros de piso, un equipo o una pareja. **Schedule AI** organiza la semana de este personaje en torno a las semanas de los personajes vinculados. Un vínculo nunca cambia el horario del otro personaje.
 
 1. Abre **Shared time** (Tiempo compartido) en el editor de horarios.
 2. Haz clic en **Link characters** (Vincular personajes) y elige uno o más. Cada uno ocupa una fila. Los personajes del chat abierto aparecen primero, bajo **In this chat** (En este chat).
@@ -103,14 +103,14 @@ Vincula personajes que hacen cosas juntos, como compañeros de piso, un equipo o
 | **Follows** (Sigue) | El horario de este personaje se ajusta al del otro. |
 | **Leads** (Guía) | El horario del otro personaje se ajusta al de este. |
 
-Cada par de personajes tiene un solo vínculo. Ambos editores lo muestran desde su lado (**Follows** en un lado corresponde a **Leads** en el otro). Puedes cambiarlo o quitarlo en cualquiera de los dos. Si los vínculos **Follows** forman un círculo de tres o más personajes (A sigue a B, B sigue a C y C sigue a A), cada par conectado directamente ajusta sus horarios entre sí, igual que con **Together**.
+Cada par de personajes tiene un solo vínculo. Ambos editores lo muestran desde el punto de vista de su personaje (**Follows** en un lado corresponde a **Leads** en el otro). Puedes cambiarlo o quitarlo en cualquiera de los dos. Si los vínculos **Follows** forman un círculo de tres o más personajes (A sigue a B, B sigue a C y C sigue a A), cada par conectado directamente ajusta sus horarios entre sí, igual que con **Together**.
 
 Cuando generas varios horarios a la vez con **Generate** en **Chat Settings** o en **Character Schedule Manager**, se planifican juntos los personajes vinculados:
 
 1. **Schedule AI** decide primero qué hará junto cada grupo, como entrenar en equipo o cenar, a la misma hora para todos los integrantes. Mientras tanto, **Character Schedule Manager** muestra **Planning shared time** (Planificando el tiempo compartido) en sus filas.
-2. Luego se redacta la semana de cada personaje en torno a esos planes. Van primero los personajes a quienes otros siguen. Quienes los siguen organizan su semana alrededor de los horarios nuevos.
+2. Luego se redacta la semana de cada personaje en torno a esos planes. Primero se redactan los horarios de los personajes a quienes otros siguen. Después se organizan las semanas de quienes los siguen en torno a esos horarios nuevos.
 
-Los planes en los que participa un horario aparecen en su editor, en **Shared time**, después de **Planned with the group** (Planificado con el grupo). Son de solo lectura. Vuelve a generar los horarios del grupo para cambiarlos.
+Los planes de grupo incluidos en un horario aparecen en su editor, en **Shared time**, después de **Planned with the group** (Planificado con el grupo). Son de solo lectura. Vuelve a generar los horarios del grupo para cambiarlos.
 
 La tarjeta **Weekly schedule** de **Character Editor** (sección **Conversation**) muestra los personajes vinculados debajo del resumen, después de **Shared time with** (Tiempo compartido con). También se nombran en las filas de **Edit schedules** en **Chat Settings** y en **Character Schedule Manager**.
 
@@ -151,7 +151,7 @@ Abre **Schedule AI** para que el modelo reescriba el horario. Elige una **Week a
 4. Haz clic en el botón que nombra tu acción, como **Rewrite week**.
 5. Haz clic en **Save schedule** para conservar el resultado. Hasta entonces es solo un borrador (**Unsaved draft**).
 
-Si no funcionó: tu borrador se conserva. Si la llamada sigue fallando después del modelo **If it fails**, haz clic en el botón de nuevo. Una respuesta que el modelo escribió en el formato equivocado no se envía al modelo **If it fails**. Haz clic en **Stop** o cierra el editor para cancelar una solicitud en curso. Si el editor muestra **Edit generated schedule JSON**, el modelo devolvió texto que no se pudo leer. Corrige el texto allí y haz clic en **Apply to draft**.
+Si no funcionó: tu borrador se conserva. Si la llamada sigue fallando después del modelo **If it fails**, haz clic en el botón de nuevo. Una respuesta que el modelo escribió en el formato equivocado no se envía al modelo **If it fails**. Haz clic en **Stop** o cierra el editor para cancelar una solicitud en curso. Si el editor muestra **Edit generated schedule JSON**, el modelo devolvió texto que Marinara no pudo leer. Corrige el texto allí y haz clic en **Apply to draft**.
 
 ### Bloques diarios
 
@@ -172,11 +172,11 @@ Haz clic en **Export schedule** para descargar el borrador como un archivo JSON 
 
 ## Obtener una respuesta cuando un personaje está desconectado
 
-Cuando un personaje está **Offline**, tu mensaje se queda sin respuesta. Una tarjeta debajo dice quién está desconectado, qué está haciendo y cuándo su horario lo trae de vuelta, por ejemplo "Mira is offline" y debajo "sleeping · back around 7:00 AM". Se queda hasta que llega una respuesta, también después de recargar el chat.
+Cuando un personaje está **Offline**, tu mensaje se queda sin respuesta. Una tarjeta debajo dice quién está desconectado, qué está haciendo y cuándo indica su horario que volverá, por ejemplo "Mira is offline" y debajo "sleeping · back around 7:00 AM". Se queda hasta que llega una respuesta, también después de recargar el chat.
 
 Haz clic en **Get reply now** (Obtener respuesta ahora) para que el personaje responda de todos modos. Responde como si hubiera mirado su teléfono.
 
-Con los mensajes autónomos activados, la tarjeta añade "they'll reply when they're back": el personaje responde entonces por su cuenta cuando su horario lo trae de vuelta. Con los mensajes autónomos desactivados, nadie responde hasta que haces clic en **Get reply now** o envías otro mensaje cuando ya está de vuelta.
+Con los mensajes autónomos activados, la tarjeta añade "they'll reply when they're back": el personaje responde automáticamente cuando su horario indica que ya está de vuelta. Con los mensajes autónomos desactivados, nadie responde hasta que haces clic en **Get reply now** o envías otro mensaje cuando ya está de vuelta.
 
 Cuando un personaje está **Busy** o **Away**, la misma tarjeta dice que responderá cuando vuelva, y **Get reply now** termina la espera. Elegir a un personaje en el selector **Trigger Response** (Activar respuesta) funciona igual: responde de inmediato, incluso cuando está **Offline**.
 
@@ -216,14 +216,14 @@ Con **Schedule Updates** activado en **Chat Settings → Agents → Commands**, 
 | Regla | Detalle |
 | --- | --- |
 | Primer contacto | El personaje espera hasta que hayas estado en silencio durante su tiempo de **Wait before checking in** (120 minutos de forma predeterminada). |
-| Reacción | Una reacción tuya sin mensaje nuevo abre una espera más corta. |
+| Reacción | Si reaccionas sin enviar un mensaje nuevo, la espera antes de que el personaje te contacte es más corta. |
 | Estado **Offline** | Sin contacto. |
 | Estado **Busy** | La espera es tres veces más larga. |
 | Seguimientos | Hasta dos más mientras sigues en silencio, tres en total. El primer seguimiento llega tras el doble de la espera, el segundo tras cuatro veces la espera. |
 | Tu respuesta | El conteo se reinicia. |
 | Varios personajes listos | Va primero el que tiene la locuacidad más alta y el mejor momento. Un personaje que está **Online** tiene prioridad. |
 
-En un chat grupal donde cada personaje responde en su propia respuesta (consulta [Chats grupales](../chats/group-chats.md)), los personajes comparten un límite diario y un ritmo. Después de que cualquier personaje te contacta, el siguiente contacto de cualquiera espera como un seguimiento. Cualquier personaje cuya propia espera haya pasado puede enviarlo, y va primero el que tiene menos contactos ese día. Tras una ausencia larga, solo un personaje te contacta.
+En un chat grupal donde cada personaje responde en su propia respuesta (consulta [Chats grupales](../chats/group-chats.md)), los personajes comparten un límite diario y los tiempos de espera para contactarte. Después de que cualquier personaje te contacta, el siguiente contacto de cualquiera espera como un seguimiento. Cualquier personaje cuya propia espera haya pasado puede enviarlo, y va primero el que tiene menos contactos ese día. Tras una ausencia larga, solo un personaje te contacta.
 
 <a id="let-group-characters-talk-to-each-other"></a>
 
@@ -233,7 +233,7 @@ Activa **Character Exchanges** (Intercambios entre personajes) en **Chat Setting
 
 - **Después de tu mensaje.** En un chat **Individual**, una vez que los personajes te han respondido, otro personaje responde al último tras una breve pausa. Cuanto más locuaz sea un personaje, más probable es que sea quien responda. Pueden seguir hasta dos respuestas más, cada una según la locuacidad del personaje que responde. Enviar un mensaje nuevo o pulsar **Stop** (Detener) lo termina. Esto funciona con **Autonomous Messages** activado o desactivado, se ejecuta solo en el chat que tienes abierto y no cuenta para el límite diario de mensajes. En un chat **Grouped** (Agrupado), los personajes ya hablan entre sí dentro de una misma respuesta.
 - **Por su cuenta.** Solo mientras **Autonomous Messages** también esté activado. Cuando el chat lleva en silencio el tiempo de espera de contacto de un personaje, ese personaje puede iniciar una conversación con los demás. Los personajes más locuaces empiezan con más frecuencia. Un personaje que está desconectado, ocupado, pausado en el grupo o en una escena no participa. Los personajes solo empiezan después de que hayas escrito una vez en el chat.
-- **Cómo suena.** En un chat **Grouped**, el personaje que empieza y los demás hablan en una sola respuesta. En un chat **Individual**, los demás responden uno a la vez, hasta tres respuestas por intercambio. Después de un mensaje de contacto, los demás también pueden responderle de la misma forma.
+- **Cómo se escriben las respuestas.** En un chat **Grouped**, el personaje que empieza y los demás hablan en una sola respuesta. En un chat **Individual**, los demás responden uno a la vez, hasta tres respuestas por intercambio. Después de un mensaje de contacto, los demás también pueden responderle de la misma forma.
 - **Cuándo se pausa.** Después de dos intercambios que no has visto, los personajes esperan hasta que abras el chat. Después de seis intercambios desde tu último mensaje, esperan hasta que escribas algo, los hayas leído o no. Cada intercambio sin respuesta tuya también alarga un poco la espera del siguiente.
 - **Límites.** Los intercambios que empiezan por su cuenta y las respuestas a un mensaje de contacto comparten el límite diario de los mensajes autónomos. En un grupo **Individual**, los intercambios y las respuestas a `@mention` nunca usan el último mensaje de contacto del grupo del día.
 - **Dónde se ejecuta.** Los intercambios que empiezan por su cuenta se ejecutan mientras Marinara está abierto, en este chat o en segundo plano, y en el servidor mientras ningún navegador tiene Marinara abierto.

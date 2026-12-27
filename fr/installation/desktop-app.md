@@ -75,7 +75,7 @@ L'application ne pose la question que tant qu'elle n'a pas de données à elle. 
 
 L'application copie tes données. Elle ne modifie, ne déplace et ne supprime jamais rien dans l'ancienne installation.
 
-Avant de commencer, ferme l'ancien Marinara. Une copie faite pendant qu'il enregistre pourrait être abîmée.
+Avant de commencer, ferme l'ancien Marinara. Une copie faite pendant qu'il enregistre pourrait être corrompue.
 
 1. Clique sur **Bring my data**.
 2. Choisis le dossier où tu as installé Marinara, celui qui contient `start.bat` ou `start.sh`. Tu peux aussi choisir son dossier de données. Sous Windows, la fenêtre de choix s'ouvre sur le dossier de l'installateur Windows quand il y en a un.
@@ -87,7 +87,7 @@ Bon à savoir :
 
 - Le disque qui contient les données de l'application doit avoir assez de place pour la copie, plus un dixième de sa taille ou 512 Mio, la plus grande des deux valeurs.
 - Les clés API enregistrées continuent de fonctionner quand l'ancienne installation a sa clé de chiffrement. Si l'application dit qu'elle n'a trouvé aucune clé, saisis à nouveau tes clés API.
-- Les réglages du fichier `.env` de l'ancienne installation viennent aussi : Marinara utilise donc le même port qu'avant. Une seule des deux installations peut tourner à la fois.
+- Les réglages du fichier `.env` de l'ancienne installation sont aussi copiés : Marinara utilise donc le même port qu'avant. Une seule des deux installations peut tourner à la fois.
 - Si le message **Your data is in the app** nomme des réglages qui utilisent encore des fichiers de l'ancienne installation, garde ces fichiers.
 
 Si ça n'a pas marché, le message indique quoi faire, par exemple fermer l'ancien Marinara ou libérer de la place. Une copie annulée ou ratée ne laisse rien derrière elle, et l'application repose sa question.
@@ -121,7 +121,7 @@ Pendant que l'application tourne, son icône se trouve dans la zone de notificat
 | **Move data folder…** (déplacer le dossier de données…) | Déplace tes données vers un autre dossier ou un autre disque. |
 | **Quit Marinara Engine** | Arrête Marinara. |
 
-Si tu fais tourner un modèle sur cet ordinateur, désactive **Hardware acceleration** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
+Si tu fais tourner un modèle sur cet ordinateur, désactive **Accélération matérielle** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Réduire les animations et effets d'ambiance**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
 
 Pour garder les effets, désactive **Reduce motion and effects** dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application). L'application ne le réactive que la prochaine fois que tu désactives **Hardware acceleration**. Quand tu réactives **Hardware acceleration**, les effets reviennent aussi, sauf si tu as changé le réglage toi-même.
 
@@ -136,7 +136,7 @@ Le menu et les messages de l'application elle-même utilisent la langue que tu c
 L'application cherche une nouvelle version à son démarrage. Si tu la laisses tourner, **Check for updates now**, dans le menu de l'icône de notification, cherche tout de suite. L'application ne télécharge rien avant ton accord, et une mise à jour ne touche pas à ton dossier de données.
 
 1. Quand l'application annonce qu'une nouvelle version est disponible, clique sur **Install and restart** (installer et redémarrer). Avec **Later** (plus tard), la nouvelle version reste dans le menu de l'icône de notification.
-2. Patiente pendant que l'application la télécharge. Marinara continue de tourner. Ensuite, il s'arrête, ce qui coupe une réponse en cours d'écriture, puis redémarre avec la nouvelle version.
+2. Patiente pendant que l'application la télécharge. Marinara continue de tourner. Ensuite, il s'arrête, ce qui interrompt toute réponse en cours d'écriture, puis redémarre avec la nouvelle version.
 
 Pour arrêter les recherches automatiques, désactive **Check for updates automatically** dans le menu de l'icône de notification. L'application ne cherche alors plus que quand tu choisis **Check for updates now**.
 
@@ -171,7 +171,7 @@ Tu peux déplacer tes données, par exemple vers un second disque.
 
 1. Choisis **Move data folder…** dans le menu de l'icône de notification.
 2. Choisis un dossier vide, ou bien un disque ou un dossier qui contient d'autres fichiers. Dans ces deux derniers cas, l'application propose d'y créer un nouveau dossier nommé `Marinara Engine Data`. Clique sur **Make the folder** (créer le dossier).
-3. Vérifie les deux dossiers, puis clique sur **Move** (déplacer). Marinara s'arrête, ce qui coupe une réponse en cours d'écriture. L'application copie tes données, vérifie la copie et redémarre avec le nouveau dossier.
+3. Vérifie les deux dossiers, puis clique sur **Déplacer**. Marinara s'arrête, ce qui interrompt toute réponse en cours d'écriture. L'application copie tes données, vérifie la copie et redémarre avec le nouveau dossier.
 4. L'application demande **Do you want to remove the old folder?** (veux-tu supprimer l'ancien dossier ?). Clique sur **No** (non) pour le garder. Tu peux le supprimer toi-même plus tard.
 
 > **Avertissement :** **Yes** (oui) supprime l'ancien dossier et tout ce qu'il contient.
@@ -186,7 +186,7 @@ Sous Windows, un nouveau dossier sur un second disque prend les autorisations de
 
 ## Laisser d'autres appareils se connecter
 
-L'application de bureau ne répond qu'à son propre ordinateur, sauf si la ligne `HOST` de son fichier `.env` dit autre chose. Les lanceurs des anciennes installations ouvrent Marinara à ton réseau sans cette ligne. Tu peux donc avoir besoin de ces étapes même si ton téléphone arrivait à se connecter avant. Si tu as repris tes données et que leur `.env` avait une ligne `HOST`, l'application l'utilise.
+L'application de bureau ne répond qu'à son propre ordinateur, sauf si la ligne `HOST` de son fichier `.env` dit autre chose. Les lanceurs des anciennes installations permettent aux appareils de ton réseau de se connecter sans cette ligne. Tu peux donc avoir besoin de ces étapes même si ton téléphone arrivait à se connecter avant. Si tu as repris tes données et que leur `.env` avait une ligne `HOST`, l'application l'utilise.
 
 1. Ouvre le fichier `.env` du dossier de données avec un éditeur de texte.
 2. Ajoute cette ligne, ou modifie la ligne `HOST` qui s'y trouve. Enregistre ensuite le fichier.
@@ -216,7 +216,7 @@ Avant de commencer, vérifie que le disque où se trouve `desktop-settings.json`
 2. Active **Run Marinara Engine from its source** (exécuter Marinara Engine depuis son code source). L'application demande **Turn on source mode?** (activer le mode code source ?) et indique ce qu'elle télécharge.
 3. Clique sur **Accept** (accepter). L'application ne télécharge rien avant, et **Decline** (refuser) ne change rien.
 4. Attends. L'application télécharge le code source depuis GitHub et ses bibliothèques depuis le registre npm, un dépôt public de bibliothèques pour programmes, soit environ 650 Mo en tout. Elle compile ensuite la copie. Cela peut prendre dix minutes ou plus. Marinara continue de fonctionner pendant ce temps, et **Cancel** dans la fenêtre de progression arrête l'opération.
-5. Une fois l'opération terminée, Marinara redémarre, ce qui interrompt une réponse en cours d'écriture. La section affiche alors **On. Marinara Engine runs from the copy of its source.** (activé, Marinara Engine s'exécute depuis la copie de son code source).
+5. Une fois l'opération terminée, Marinara redémarre, ce qui interrompt toute réponse en cours d'écriture. La section affiche alors **On. Marinara Engine runs from the copy of its source.** (activé, Marinara Engine s'exécute depuis la copie de son code source).
 
 Tes personnages, tes chats et tes réglages restent les mêmes. Les deux versions utilisent le même dossier de données.
 
@@ -226,7 +226,7 @@ Si l'opération a échoué, l'application dit pourquoi, et Marinara continue ave
 
 Demande à Professor Mari une modification du code de Marinara lui-même, par exemple une autre couleur pour un bouton. L'application pose la même question sur l'ordinateur où elle tourne, avec la raison donnée par Professor Mari au-dessus. Clique sur **Accept** ou **Decline**.
 
-Elle ne continue pas toute seule après le redémarrage. Écris-lui de nouveau quand Marinara est revenu. Après **Decline**, ses demandes n'affichent plus de question pendant dix minutes. L'interrupteur dans **Settings** fonctionne tout de suite.
+Elle ne continue pas toute seule après le redémarrage. Écris-lui de nouveau quand Marinara est revenu. Après **Refuser**, ses demandes n'affichent plus de question pendant dix minutes. L'interrupteur dans **Paramètres** fonctionne tout de suite.
 
 ### Compiler la copie après une modification
 
@@ -247,27 +247,27 @@ L'application refuse une modification qui enregistrerait tes données d'une faç
 
 ### Quand l'application se met à jour
 
-L'application se met à jour comme d'habitude, et les modifications de ta copie suivent. Si le mode code source est activé, voici ce qui se passe après la mise à jour :
+L'application se met à jour comme d'habitude, et les modifications de ta copie sont appliquées à la nouvelle version. Si le mode code source est activé, voici ce qui se passe après la mise à jour :
 
-1. Marinara démarre avec sa version intégrée, pour que tu puisses continuer tout de suite.
-2. L'application télécharge le code source de la nouvelle version et y applique les modifications. Une fenêtre de progression indique où en est l'opération. **Annuler** l'arrête pour le moment.
-3. Une fois la nouvelle copie compilée, Marinara redémarre, ce qui interrompt une réponse en cours d'écriture. Il s'exécute ensuite depuis la nouvelle copie, et l'application supprime l'ancienne.
+1. Marinara démarre avec sa version intégrée, pour que tu puisses continuer à l'utiliser tout de suite.
+2. L'application télécharge le code source de la nouvelle version et y applique tes modifications. Une fenêtre de progression indique où en est l'opération. **Annuler** l'arrête pour le moment.
+3. Une fois la nouvelle copie compilée, Marinara redémarre, ce qui interrompt toute réponse en cours d'écriture. Il s'exécute ensuite depuis la nouvelle copie, et l'application supprime l'ancienne.
 
 Cela télécharge environ 150 Mo ainsi que les bibliothèques nouvelles dans cette version. Il faut 2 Go d'espace libre. Si tu es hors ligne ou si tu cliques sur **Annuler**, l'application garde ton ancienne copie et réessaie au prochain démarrage.
 
-Si le mode code source est désactivé, l'application ne télécharge rien après une mise à jour. Les modifications suivent quand tu réactives le mode code source.
+Si le mode code source est désactivé, l'application ne télécharge rien après une mise à jour. Tes modifications sont appliquées quand tu réactives le mode code source.
 
-### Si une modification ne correspond pas à la nouvelle version
+### Si une modification entre en conflit avec la nouvelle version
 
-Une nouvelle version peut contenir un autre texte aux mêmes lignes que celles modifiées par toi ou Professor Mari. L'application indique alors les noms de ces fichiers, jusqu'à dix, et ne met rien en place. `logs/server.log`, dans le dossier de données, les nomme tous. Marinara exécute sa version intégrée, le mode code source est désactivé et ton ancienne copie reste telle quelle.
+Une nouvelle version peut contenir un autre texte aux mêmes lignes que celles modifiées par toi ou Professor Mari. L'application indique alors les noms de ces fichiers, jusqu'à dix, et n'applique aucune de tes modifications. `logs/server.log`, dans le dossier de données, les nomme tous. Marinara exécute sa version intégrée, le mode code source est désactivé et ton ancienne copie reste telle quelle.
 
-1. Clique sur **Accepter** dans ce message pour continuer sans les modifications de ces fichiers. Toutes les autres modifications suivent. Pour le faire plus tard, réactive le mode code source. L'application indique les mêmes fichiers avant que tu acceptes.
+1. Clique sur **Accepter** dans ce message pour continuer sans les modifications de ces fichiers. Toutes les autres modifications sont appliquées. Pour le faire plus tard, réactive le mode code source. L'application indique les mêmes fichiers avant que tu acceptes.
 2. Quand Marinara s'exécute depuis la nouvelle copie, demande à Professor Mari de refaire les modifications manquantes. Elle les trouve dans le dossier `left-out-changes` de la nouvelle copie, à côté des fichiers tels qu'ils étaient avant la modification. **Paramètres → Avancé → Mode code source** indique où se trouve ce dossier.
 3. Supprime le dossier `left-out-changes` quand tu n'en as plus besoin.
 
 L'application garde aussi l'ancienne copie avec toutes ses modifications, dans le dossier `source`, à côté de `desktop-settings.json`. Le nom du dossier contient le numéro de l'ancienne version. Tu peux le supprimer, ainsi que le dossier du même nom qui se termine par `.tools`.
 
-Une modification peut aussi correspondre à la nouvelle version sans fonctionner avec elle, si bien que la nouvelle copie ne se compile pas ou ne démarre pas au premier essai. L'application garde alors aussi l'ancienne copie. Voir [Si la compilation échoue](#if-a-build-fails).
+Une modification peut aussi s'appliquer sans conflit mais ne pas fonctionner avec la nouvelle version, si bien que la nouvelle copie ne se compile pas ou ne démarre pas au premier essai. L'application garde alors aussi l'ancienne copie. Voir [Si la compilation échoue](#if-a-build-fails).
 
 ### Désactiver le mode code source
 

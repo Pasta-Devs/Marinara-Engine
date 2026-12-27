@@ -42,7 +42,7 @@ W kolejności **Manual order** przeciągnij wiersz albo naciśnij <kbd>Alt</kbd>
 
 ### Pływające okno panelu Personas (komputer)
 
-Kliknij **Float Personas** (pływające okno Personas) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Kliknij **Float Personas** (pływające okno Personas) w nagłówku panelu (przycisk obrazu w obrazie) albo zdecydowanie przeciągnij nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Edytor Persona Editor
 
@@ -119,14 +119,14 @@ Aby usunąć personę, kliknij **Delete** w wierszu albo **Delete persona** w me
 
 ## Przenoszenie karty między Characters a Personas
 
-**Move to Characters** w menu **…** edytora Persona Editor i **Move to Personas** (przeniesienie do person) w menu edytora Character Editor umieszczają tę samą kartę w drugiej bibliotece. Nic nie jest kopiowane: karta zachowuje czaty, galerię, wersje, lorebooki i głos, a edytor pozostaje na niej otwarty.
+**Move to Characters** w menu **…** edytora Persona Editor i **Move to Personas** (przeniesienie do person) w menu edytora Character Editor przenoszą tę samą kartę do drugiej biblioteki. Nic nie jest kopiowane. Karta zachowuje czaty, galerię, wersje, lorebooki i głos, a edytor pozostaje na niej otwarty.
 
 - Niezapisane zmiany zapisują się najpierw. Jeśli zapis się nie powiedzie, karta pozostaje na miejscu.
-- Foldery należą do jednej biblioteki, więc karta opuszcza swoje foldery.
-- Komunikat przez kilka sekund oferuje **Undo** (cofnięcie). Przenosi kartę z powrotem do folderów, które opuściła.
+- Każda biblioteka ma własne foldery, więc karta jest usuwana ze swoich folderów.
+- Komunikat przez kilka sekund oferuje **Cofnij**. Przenosi kartę z powrotem do folderów, w których była wcześniej.
 - Professor Mari pozostaje postacią.
-- W czacie, w którym grasz tą kartą, nadal nią grasz, teraz jako kartą z nowej biblioteki. Jej lorebooki, strój i historia wiadomości w tym czacie pozostają z nią.
-- Gra zachowuje gracza po przeniesieniu. Nowy gracz w trybie Game nadal musi pochodzić z twoich person.
+- Jeśli grasz tą kartą w czacie, po przeniesieniu nadal nią grasz. Jej lorebooki, strój i historia wiadomości w tym czacie zostają zachowane.
+- Istniejąca gra zachowuje gracza po przeniesieniu. W nowej grze możesz wybrać gracza tylko spośród swoich person.
 
 Żeby zachować kartę i utworzyć niezależną kopię w drugiej bibliotece, użyj zamiast tego **Add persona as character** albo **Import character as persona** (import postaci jako persony).
 

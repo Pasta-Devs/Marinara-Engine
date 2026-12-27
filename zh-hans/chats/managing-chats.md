@@ -2,7 +2,7 @@
 
 **Chats**(聊天) 面板放着你所有的聊天。在这里可以新建、查找、排序、整理和删除聊天。点击顶栏的 **Chats** 即可打开；如果看不到它，先打开 **More**(更多)。
 
-在电脑上，**Chats** 与 **Characters**(角色) 等面板共用同一个侧边栏。一次只显示一个：打开面板会替换 **Chats**，点击 **Chats** 则切回聊天列表。侧边栏默认在右侧，除非你把 **Sidebar side**(侧边栏位置) 设为 **Left**(左侧)（见[外观设置](../appearance/appearance-settings.md#other-app-style-controls)）。在手机或平板上，它会作为全屏面板打开。
+在电脑上，**Chats** 与 **Characters**(角色) 等面板共用同一个侧边栏。一次只显示一个面板：打开面板会替换 **Chats**，点击 **Chats** 则切回聊天列表。侧边栏默认在右侧，除非你把 **Sidebar side**(侧边栏位置) 设为 **Left**(左侧)（见[外观设置](../appearance/appearance-settings.md#other-app-style-controls)）。在手机或平板上，它会作为全屏面板打开。
 
 在电脑上，**Chats** 也可以浮成聊天旁边的独立窗口，这样面板占用侧边栏时它仍会开着：点击标题栏里的 **Float Chats**(让 Chats 浮动)，或把标题栏拖出来。在窗口里选中的聊天会在它后面打开，窗口继续开着。见[让面板浮在你的工作旁边](windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
@@ -121,13 +121,13 @@ Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(�
 
 ### 给多个聊天套用方案
 
-在 Conversation 和 Roleplay 选项卡上，**Profile**(设置方案) 会给每个选中的聊天套用一个[设置方案](settings-profiles.md)。选 **Default**(默认) 可以把它们恢复成默认设置，这会关闭自主消息。跨聊天感知默认是开启的，所以 Default 会让它保持开启。想一次性在多个聊天里把两者都关掉，就保存一个两者都关闭的方案，再套用那个方案。
+在 Conversation 和 Roleplay 选项卡上，**Profile**(配置) 会给每个选中的聊天套用一个[设置方案](settings-profiles.md)。选 **Default**(默认) 可以把它们恢复成默认设置，这会关闭自主消息。跨聊天感知默认是开启的，所以套用 **Default** 会让它保持开启。想一次性在多个聊天里把两者都关掉，就保存一个两者都关闭的方案，再套用那个方案。
 
 1. 选中聊天，然后点击 **Profile**。
 2. 从列表里选一个方案。
 3. 在对话框里确认。
 
-聊天会采用该方案的设置，此后一直跟随这个方案。聊天里的消息、角色、模型、提示词预设和用户角色保持不变。如果还想把模型、提示词预设和用户角色也换成该方案里的，确认之前请勾选 **Also switch their Model, prompt preset and persona to the profile's**。该方案的世界书会添加到每个聊天里。
+聊天会采用该方案的设置，此后一直使用这个方案。聊天里的消息、角色、模型、提示词预设和用户角色保持不变。如果还想把模型、提示词预设和用户角色也换成该方案里的，确认之前请勾选 **Also switch their Model, prompt preset and persona to the profile's**。该方案的世界书会添加到每个聊天里。
 
 如果某个聊天无法修改，它会保持选中，并且会有一条消息告诉你有多少个聊天已被修改，方便你再试一次。
 

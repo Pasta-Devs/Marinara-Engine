@@ -103,7 +103,7 @@ Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Ag
 
 ## 角色为什么不记得前面说过的话？
 
-模型一次只能读这么多文字，所以聊得久了，早先的消息就会掉出去。有两个工具可以帮忙。**Memory Recall**(记忆功能) 会把相关的早先消息找回来，摘要则把旧消息压缩成简短的回顾。两者都在 **Chat Settings** 里。较长的 Roleplay 聊天，用 **Chat Settings → Memory Recall**(聊天设置 → 记忆功能) 里的 **Advanced Memory Recall**(高级记忆功能)。见[记忆功能与聊天摘要](agents/memory.md)。
+模型一次能读取的文字有限，所以聊天较长时，早先的消息就会超出模型能读取的范围。有两个工具可以帮忙。**Memory Recall**(记忆召回) 会把相关的早先消息找回来，摘要则把旧消息压缩成简短的回顾。两者都在 **Chat Settings** 里。较长的 Roleplay 聊天，用 **Chat Settings → Memory Recall**(聊天设置 → 记忆召回) 里的 **Advanced Memory Recall**(高级记忆回忆)。见[记忆功能与聊天摘要](agents/memory.md)。
 
 ## 数据怎么备份？
 

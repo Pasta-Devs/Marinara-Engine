@@ -2,7 +2,7 @@
 
 Marinara Engine 可以把图像和视频请求发给本地的 ComfyUI 服务器，也可以把图像请求发给运行着 ComfyUI 的 RunPod Serverless 端点。本地图像模型可以直接用 Marinara 内置的基础工作流。视频和进阶的图像配置则要用你自己的 API 格式工作流，也就是从 ComfyUI 导出成 JSON 的工作流。
 
-粘贴进 Marinara 的 JSON 只是一份快照，Marinara 不会和 ComfyUI 里打开的工作流保持实时联动。在 ComfyUI 里改了工作流之后，要测试一遍、重新导出，再替换掉保存在 Marinara 里的 JSON。
+粘贴进 Marinara 的 JSON 是一份快照。保存的 JSON 不会和 ComfyUI 里打开的工作流保持同步。在 ComfyUI 里改了工作流之后，要测试一遍、重新导出，再替换掉保存在 Marinara 里的 JSON。
 
 ## 开始之前
 
@@ -171,7 +171,7 @@ RunPod 工作流支持原始 base64 占位符。文件名上传类的占位符�
 
 某个角色需要特定的 checkpoint、LoRA 组合、ControlNet 配置或参考图布局时，可以为它单独导出一个工作流，并单独建一个 Marinara 图像连接。凡是那个角色或图像功能允许选择的地方，选对应的图像模型就行。
 
-这样出来的效果可能比一个通用工作流更稳定，但每个模型保存的仍是它自己那份 JSON 副本。在 ComfyUI 里改过某个角色的工作流之后，导出、编辑、复制、粘贴这几步要对那个连接重做一遍。
+这样出来的效果可能比一个通用工作流更稳定，但每个图像模型都保存着自己的 JSON 副本。在 ComfyUI 里改过某个角色的工作流之后，导出、编辑、复制、粘贴这几步要对那个连接重做一遍。
 
 <a id="troubleshooting"></a>
 

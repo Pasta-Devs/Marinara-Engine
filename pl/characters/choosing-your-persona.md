@@ -30,7 +30,7 @@ Przełączenie persony w trakcie czatu nie zmienia wcześniejszych wiadomości. 
 
 Jeśli to nie zadziałało: możesz wybrać tylko te persony, które już utworzono. Najpierw utwórz personę albo użyj opcji **Create your persona** (utworzenie własnej persony) w oknie wyboru (zobacz [Player Setup](interactive-onboarding.md)).
 
-W trybie Game Mode ta sekcja jest przedstawiona jako twoja drużyna w grze, ale nadal ma etykietę **Persona**.
+W trybie Game Mode ta sekcja opisuje twoją drużynę w grze, ale nadal ma etykietę **Persona**.
 
 <a id="color-your-name-in-messages"></a>
 

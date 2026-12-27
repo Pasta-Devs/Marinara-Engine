@@ -74,31 +74,31 @@ Experience może dostarczać własnych towarzyszy: mieszkańców swojego świata
 
 ## Ekwipunek
 
-Kliknij przycisk **Inventory** nad tekstem opowieści. Otworzy się siatka kwadratów. Każdy kwadrat to stos: przedmiot i liczba jego sztuk. Kliknij stos, żeby go zaznaczyć.
+Kliknij przycisk **Inventory** nad tekstem opowieści. Otworzy się siatka kwadratów. Każdy kwadrat to stos, który pokazuje przedmiot i liczbę jego sztuk. Kliknij stos, żeby go zaznaczyć.
 
 Każdy członek drużyny ma własną torbę. Ekwipunek otwiera się na zakładce **All** (wszystko), która pokazuje wszystkie torby razem, z imieniem osoby niosącej przy każdym stosie. Kliknij zakładkę członka drużyny, żeby zobaczyć tylko jego torbę. Dopóki nikt inny niczego nie niesie, zakładek nie ma.
 
 - **Zmiana liczby.** Użyj **-** i **+**, żeby odjąć albo dodać jedną sztukę. Możesz też wpisać liczbę w pole między nimi i nacisnąć <kbd>Enter</kbd>.
   - Liczba ustawia liczbę sztuk: `300`.
   - Znak dodaje albo odejmuje tyle sztuk: `+100`, `-50`.
-  - Ustawienie 0 usuwa stos, a gdy sztuk jest więcej niż jedna, aplikacja najpierw pyta.
+  - Ustawienie 0 usuwa stos. Jeśli stos zawiera więcej niż jedną sztukę, Marinara najpierw prosi o potwierdzenie.
 - **Dzielenie stosu.** Kliknij **Split** (podziel), wpisz, ile sztuk ma trafić do nowego stosu, i ponownie kliknij **Split**.
 - **Przekazanie.** Kliknij **Give** (przekaż), wybierz, kto dostaje przedmiot i ile sztuk, i ponownie kliknij **Give**. Możesz też przeciągnąć cały stos na zakładkę tej osoby.
 - **Dodawanie.** Wpisz nazwę przedmiotu i kliknij **Add**. Przedmiot trafia do torby z otwartej zakładki, a z zakładki **All** do twojej torby. Dodanie przedmiotu, który torba już ma, dodaje jedną sztukę do jego pierwszego stosu.
 - **Łączenie.** Przeciągnij stos na inny stos tego samego przedmiotu. Połączony stos zostaje u osoby, która niosła stos, na który go upuszczono.
 - **Zamiana.** Przeciągnij stos na inny przedmiot, żeby zamienić je miejscami.
 - **Użycie.** Kliknij **Use** (użyj), żeby poinformować GM, że używasz przedmiotu.
-- **Przydomek.** Wpisz nową nazwę i kliknij **Save** (zapis). Przedmiot zachowuje własną nazwę, widoczną obok, a przydomek nigdy nie łączy stosów. Żeby usunąć przydomek, wpisz z powrotem własną nazwę.
+- **Przydomek.** Wpisz nową nazwę i kliknij **Save** (zapis). Oryginalna nazwa przedmiotu nadal jest widoczna obok przydomka, a przydomki nie powodują łączenia stosów. Żeby usunąć przydomek, ponownie wpisz oryginalną nazwę.
 
 ### Jak GM zmienia ekwipunek
 
 GM w miarę rozwoju opowieści dodaje, usuwa i przekazuje przedmioty, podając, kto je niesie.
 
-- Gdy zabiera przedmiot bez wskazania, kto go ma, bierze go najpierw z twojej torby, a potem od drużyny.
+- Gdy GM zabiera przedmiot bez wskazania, kto go ma, bierze go najpierw z twojej torby, a potem od reszty drużyny.
 - Zmiana niemożliwa, na przykład zabranie czegoś, czego nikt nie ma, zostaje odrzucona, a GM dostaje o tym informację.
-- Zmiany następują przy zapisie odpowiedzi. Ponowne wygenerowanie odpowiedzi zaczyna od stanu z początku tej tury. Przejście swipe'em wstecz pokazuje to, co zostawiła tamta wersja. Gałąź zachowuje ekwipunek każdej wersji.
-- Jeśli coś zmienisz samodzielnie, nowa odpowiedź dokłada swoje zmiany na wierzch i nic z twoich działań nie zostaje cofnięte.
-- Walka korzysta z przedmiotów przez akcję **Items** (przedmioty) i liczy razem wszystkie stosy danego przedmiotu.
+- Zmiany następują przy zapisie odpowiedzi. Ponowne wygenerowanie odpowiedzi zaczyna od stanu z początku tej tury. Przejście swipe'em wstecz pokazuje stan ekwipunku pozostawiony przez tamtą wersję odpowiedzi. Gałąź zachowuje ekwipunek każdej wersji.
+- Jeśli coś zmienisz samodzielnie, nowa odpowiedź wprowadza swoje zmiany po twoich i ich nie cofa.
+- W walce używasz przedmiotów przez akcję **Items** (przedmioty), a wszystkie stosy tego samego przedmiotu są liczone razem.
 - Każda torba, każdy podział i każdy przydomek przechodzą do następnej sesji.
 
 ## Panel Adventure Journal
@@ -161,7 +161,7 @@ Gdy synteza mowy jest włączona, każdy wiersz postaci NPC pokazuje **Voice:** 
 
 Aby wrócić, wybierz **Use automatic voice** (użycie automatycznego głosu).
 
-Wybrany głos należy do modelu głosowego, na którym go wybrano. Jeśli wybierzesz inny model dla zadania **Voice**, postać NPC mówi głosem automatycznym, a wiersz pokazuje **The picked voice belongs to another voice model, so the automatic voice plays.** Wybierz głos ponownie albo wróć do poprzedniego modelu.
+Każdy wybrany głos działa tylko z modelem głosowym, na którym go wybrano. Jeśli wybierzesz inny model dla zadania **Voice**, postać NPC mówi głosem automatycznym, a wiersz pokazuje **Wybrany głos należy do innego modelu głosowego, więc używany jest głos automatyczny.** Wybierz głos ponownie albo wróć do poprzedniego modelu.
 
 ## Tryby mistrza gry
 
@@ -184,20 +184,20 @@ Wybierz **Use global narrator** (użyj globalnego narratora), aby wrócić do us
 
 ## Informacje: ekwipunek w grach z zestawem zasad
 
-Zobacz [Gra z zestawem zasad](rulesets. md).
+Zobacz [Gra z zestawem zasad](rulesets.md).
 
 ### Przedmioty z zestawu zasad
 
 Te kontrolki pojawiają się tylko wtedy, gdy gra korzysta z zestawu zasad, który ma przedmioty.
 
-- **From the ruleset** (z zestawu zasad) otwiera okno wyboru przedmiotów zestawu z jego wyszukiwaniem i filtrami. Zaznacz przedmioty i kliknij **Add**: po jednej sztuce każdego trafia tam, gdzie **Add** umieszcza przedmiot. Wpisana nazwa, która jest nazwą przedmiotu zestawu, dodaje ten przedmiot. Niektóre zestawy przyjmują wyłącznie własne przedmioty i wtedy nie ma pola do wpisania nazwy.
+- **From the ruleset** (z zestawu zasad) otwiera okno wyboru przedmiotów zestawu z jego wyszukiwaniem i filtrami. Zaznacz przedmioty i kliknij **Add**: po jednej sztuce każdego przedmiotu trafia do tej samej torby, której użyłby przycisk **Add**. Wpisana nazwa, która jest nazwą przedmiotu zestawu, dodaje ten przedmiot. Niektóre zestawy przyjmują wyłącznie własne przedmioty i wtedy nie ma pola do wpisania nazwy.
 - **Starting gear** (wyposażenie początkowe) otwiera wyposażenie, które zestaw oferuje na start. W polu **For** (dla) wybierz, dla kogo jest, dokonaj wyborów, o które prosi zestaw wyposażenia, i kliknij **Take** (weź). Wyposażenie pasujące do arkusza postaci jest na liście jako pierwsze. Branie wyposażenia jest opcjonalne. Gdy wszystko zostanie wzięte, przycisk pokazuje **Starting gear (taken)** (wyposażenie początkowe wzięte).
 - Kliknięcie **Use** przy przedmiocie zestawu, który określa swoje działanie, na przykład przy okładzie leczniczym, sprawia, że Marinara najpierw sama go stosuje:
   - Rzuca na to, co przedmiot przywraca, i zapisuje wynik w arkuszu osoby, która go niesie.
   - Odejmuje jedną sztukę ze stosu albo zużywa ładunek i informuje GM, co się stało.
-  - To, co przedmiot robi komuś innemu, pozostawia GM.
+  - O działaniu przedmiotu na kogoś innego decyduje GM.
   - Przedmiot bez pozostałych użyć zostaje odrzucony, a przedmiot, który trzeba nosić, działa tylko wtedy, gdy jest noszony.
-  - Niektóre przedmioty najpierw wymagają testu, na przykład zwój powyżej poziomu, który potrafisz odczytać. Marinara wykonuje rzut, a jeśli test się nie uda, przedmiot zostaje zużyty na nic.
+  - Niektóre przedmioty najpierw wymagają testu, na przykład zwój powyżej poziomu, który potrafisz odczytać. Marinara wykonuje rzut testu, a jeśli test się nie uda, przedmiot zostaje zużyty bez żadnego efektu.
 - Zaznaczony przedmiot z zestawu pokazuje swój rodzaj, rzadkość, tagi, statystyki i opis. Stos mieści tylko tyle sztuk, ile określa zestaw, a nadmiar zaczyna nowy stos.
 - GM może wymyślić przedmiot w słownictwie zestawu, na przykład ostrze z własną nazwą. Działa on jak przedmiot zestawu, a jego szczegóły podają, że został wymyślony, i co Marinara zmieniła, żeby pasował do zestawu, na przykład premię ograniczoną do tego, na co pozwala jego rzadkość.
 - Niektóre zestawy wyłączają własne przedmioty trybu Game Mode. GM daje wtedy tylko przedmioty zestawu i te, które wymyśli, a ty nadal możesz wpisywać własne przedmioty, chyba że zestaw przyjmuje wyłącznie własne.
@@ -208,25 +208,25 @@ Zestaw zasad może określać, jak jego przedmioty się nosi i dźwiga.
 
 - **Equipped** (założony). Przedmiot zajmujący miejsca, na przykład zbroja na ciele albo łuk w obu rękach, ma przycisk **Equipped**. Jego właściciel może go założyć, dopóki te miejsca są wolne. Zakładka torby pokazuje zajęte miejsca, na przykład **Hands 2/2**. Założenie jednej sztuki z większego stosu przenosi ją do osobnego stosu oznaczonego jako noszony.
 - **Wiązanie.** Przedmiot, który trzeba ze sobą związać, żeby działał (zestrojenie, inwestytura), ma przycisk nazwany słowem, którego używa zestaw, na przykład **Bound** (związany). Postać może związać tylko tyle przedmiotów, na ile pozwala arkusz, co widać jako **Bound 1/3**. Przeklętego przedmiotu raz związanego nie da się rozwiązać, zdjąć, oddać ani wyrzucić. Klątwę może zakończyć tylko opowieść, przez GM.
-- **Dźwiganie.** Gdy zestaw określa wagi i udźwig, każda torba pokazuje swoje obciążenie, na przykład **Load 5/6, at most 12**, a po przekroczeniu tego, co jej właściciel niesie bez trudu, **Encumbered** (obciążony). Przedmiot dodany z zakładki **All** trafia do kogoś, kto może go nieść bez przeciążenia: najpierw do ciebie, potem do członków drużyny po kolei. Jeśli nikt nie może, przedmioty są rozdzielane według wolnego miejsca każdego z nich i nikt nie dostaje więcej, niż w ogóle może unieść. To, czego nikt nie uniesie, zostaje na miejscu, a aplikacja cię o tym informuje. **Give** albo przeciągnięcie stosu do torby, która przekroczyłaby swój limit, zostaje odrzucone.
+- **Dźwiganie.** Gdy zestaw określa wagi i udźwig, każda torba pokazuje swoje obciążenie, na przykład **Load 5/6, at most 12**, a po przekroczeniu tego, co jej właściciel niesie bez trudu, **Encumbered** (obciążony). Przedmiot dodany z zakładki **All** trafia do kogoś, kto może go nieść bez przeciążenia. Najpierw sprawdzany jest twój udźwig, a potem kolejno pozostałych członków drużyny. Jeśli nikt nie może, przedmioty są rozdzielane według pozostałego udźwigu każdego z nich i nikt nie dostaje więcej niż swój maksymalny udźwig. To, czego nikt nie uniesie, zostaje na miejscu, a aplikacja cię o tym informuje. **Give** albo przeciągnięcie stosu do torby, która przekroczyłaby swój limit, zostaje odrzucone.
 
 Przekazanie noszonego albo związanego przedmiotu komuś innemu zdejmuje go i zrywa więź. W zestawie z tymi zasadami GM także zakłada i zdejmuje przedmioty, wiąże je i rozwiązuje oraz widzi obciążenie, miejsca i związane przedmioty każdej postaci.
 
 ### Pieniądze i rynki
 
-Zestaw zasad może mieć własne pieniądze: rodziny monet, na przykład pensy, szylingi i korony, w których każda większa moneta jest warta określoną liczbę najmniejszych. Monety są stosami jak każdy przedmiot. Ważą tyle, ile określa zestaw, liczą się do obciążenia osoby, która je niesie, i można je dzielić, przekazywać i łączyć. **From the ruleset** ma listę **Coins** (monety) do ręcznego dodawania monet. Nad stosami wiersz pokazuje każdą rodzinę monet z otwartej zakładki i jej łączną wartość, na przykład **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
+Zestaw zasad może mieć własne pieniądze: rodziny monet, na przykład pensy, szylingi i korony, w których każda większa moneta jest warta określoną liczbę najmniejszych. Monety układa się w stosy jak inne przedmioty. Zestaw określa, ile ważą; liczą się do obciążenia osoby, która je niesie, i można je dzielić, przekazywać i łączyć. **From the ruleset** ma listę **Coins** (monety) do ręcznego dodawania monet. Nad stosami wiersz pokazuje każdą rodzinę monet z otwartej zakładki i jej łączną wartość, na przykład **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
 
-- GM pobiera od drużyny opłaty i płaci jej w tych monetach. Wygrana walka albo wylosowany skarb też mogą je dawać. Płatność pochodzi z sakiewki jednej postaci, twojej, chyba że GM wskaże czyją.
+- GM pobiera od drużyny opłaty i płaci jej w tych monetach. Wygrana walka albo wylosowany skarb też mogą je dawać. Płatność pochodzi z sakiewki jednej postaci, twojej, chyba że GM wskaże inną postać.
 - Cenę płaci się tylko w rodzinie, w której ją podano, więc cenę w soli płaci się solą. Najpierw idą największe monety, a gdy dokładnej kwoty nie ma, większa moneta jest rozmieniana, a reszta wraca w mniejszych.
 - Cena, której sakiewka nie pokryje, zostaje odrzucona, a GM dostaje o tym informację. Każda płatność i każdy zarobek pojawiają się jako powiadomienie.
-- Wariant zestawu może pomijać jakąś monetę. Wtedy nikt nie płaci tą monetą ani nie dostaje w niej zapłaty, a cena w niej podana jest pokazywana w pozostałych monetach, w tej samej wartości.
+- Wariant zestawu może pomijać jakąś monetę. Wtedy nikt nie płaci tą monetą ani nie dostaje w niej zapłaty, a cena w niej podana jest pokazywana w pozostałych monetach, z zachowaniem tej samej łącznej wartości.
 
 Zestaw może też mieć rynki, więc to, co można kupić, zależy od miejsca, w którym jesteś.
 
 - GM określa, w jakim miejscu toczy się scena i jak duże jest to miejsce – przysiółek czy miasto w słownictwie zestawu. Małe miejsce sprzedaje mniej: rzadkie rzeczy mogą być dostępne dopiero w miasteczku, a niektórzy sprzedawcy prowadzą sklep tylko w większych miejscach albo obsługują tylko niektórych kupujących, na przykład kaplica, która sprzedaje tylko wiernym.
 - Gdy kupujesz, Marinara wylicza cenę z kosztu przedmiotu i tego, czy transakcja jest tania, czy droga, pobiera ją z sakiewki kupującego i wkłada przedmiot do jego torby. Za nocleg, przejazd i inne usługi tylko się płaci.
 - Zakup, na który nie pozwala miejsce, sprzedawca albo sakiewka, zostaje odrzucony, a GM dowiaduje się dlaczego.
-- Zestaw może sprawić, że każdy dzień w danym miejscu jest inny: miejsce może mieć tylko kilka sztuk czegoś rzadkiego, sprzedawca może trafić na coś nietypowego, a rzeczy możesz odsprzedać za część ceny, dopóki sprzedawcy nie wydadzą tego, co wypłacają w ciągu dnia. Nowy dzień w tym samym miejscu, który GM rozpoczyna, gdy drużyna zostaje dłużej, znów zapełnia półki i sakiewki.
+- Zestaw może sprawić, że każdy dzień w danym miejscu jest inny: miejsce może mieć tylko kilka sztuk czegoś rzadkiego, sprzedawca może trafić na coś nietypowego, a rzeczy możesz odsprzedać za część ceny, dopóki sprzedawcy nie osiągną dziennego limitu wypłat. Gdy drużyna zostaje w tym samym miejscu, GM może rozpocząć nowy dzień, co uzupełnia towary sprzedawców i przywraca kwoty, które mogą wypłacić.
 
 ## Powiązane przewodniki
 

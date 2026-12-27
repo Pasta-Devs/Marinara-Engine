@@ -121,7 +121,7 @@ Mientras la app está en ejecución, su icono está en el área de notificación
 | **Move data folder…** (Mover la carpeta de datos…) | Mueve tus datos a otra carpeta u otra unidad. |
 | **Quit Marinara Engine** | Detiene Marinara. |
 
-Si ejecutas un modelo en esta computadora, desactiva **Hardware acceleration** para dejarle la memoria de la tarjeta gráfica. Entonces el procesador dibuja la ventana, así que la app también activa [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (reducir animaciones y efectos ambientales). Los demás dispositivos que abren este Marinara comparten ese ajuste.
+Si ejecutas un modelo en esta computadora, desactiva **Hardware acceleration** para que el modelo pueda usar la memoria de la tarjeta gráfica. Entonces el procesador dibuja la ventana, así que la app también activa [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (reducir animaciones y efectos ambientales). Los demás dispositivos que abren este Marinara comparten ese ajuste.
 
 Para conservar los efectos, desactiva **Reduce motion and effects** en **Settings → Appearance → App Style** (Configuración → Apariencia → Estilo de la app). La app solo lo vuelve a activar la próxima vez que desactives **Hardware acceleration**. Cuando vuelves a activar **Hardware acceleration**, los efectos también vuelven, salvo que hayas cambiado el ajuste por tu cuenta.
 
@@ -186,7 +186,7 @@ En Windows, una carpeta nueva en una segunda unidad recibe los permisos del luga
 
 ## Permitir que otros dispositivos se conecten
 
-La app de escritorio solo responde a su propia computadora, a menos que la línea `HOST` de su archivo `.env` diga otra cosa. Los lanzadores de las instalaciones anteriores abren Marinara a tu red sin esa línea. Por eso, puede que necesites estos pasos aunque tu teléfono pudiera conectarse antes. Si trajiste tus datos y su `.env` tenía una línea `HOST`, la app la usa.
+La app de escritorio solo responde a su propia computadora, a menos que la línea `HOST` de su archivo `.env` diga otra cosa. Los lanzadores de las instalaciones anteriores permiten que tu red se conecte sin esa línea. Por eso, puede que necesites estos pasos aunque tu teléfono pudiera conectarse antes. Si trajiste tus datos y su `.env` tenía una línea `HOST`, la app la usa.
 
 1. Abre el archivo `.env` de la carpeta de datos con un editor de texto.
 2. Añade esta línea, o cambia la línea `HOST` que ya está. Luego guarda el archivo.
@@ -220,7 +220,7 @@ Antes de empezar, comprueba que el disco donde está `desktop-settings.json` ten
 
 Tus personajes, chats y ajustes siguen igual. Las dos versiones usan la misma carpeta de datos.
 
-Si no funcionó, la app dice por qué, y Marinara sigue con su versión integrada. Vuelve a activar el interruptor para continuar desde ahí.
+Si no funcionó, la app dice por qué, y Marinara sigue con su versión integrada. Vuelve a activar el interruptor para continuar desde donde se detuvo.
 
 ### Activarlo a través de Professor Mari
 
@@ -247,27 +247,27 @@ La app rechaza un cambio que guardaría tus datos de una forma que su versión i
 
 ### Cuando se actualiza la app
 
-La app se actualiza como siempre, y los cambios de tu copia pasan a la versión nueva. Si el modo de código fuente está activado, después de la actualización ocurre lo siguiente:
+La app se actualiza como siempre, y los cambios de tu copia se aplican a la versión nueva. Si el modo de código fuente está activado, después de la actualización ocurre lo siguiente:
 
-1. Marinara arranca con su versión integrada, para que puedas continuar de inmediato.
+1. Marinara arranca con su versión integrada, para que puedas seguir usándolo de inmediato.
 2. La app descarga el código fuente de la versión nueva y aplica los cambios sobre él. Una ventana de progreso muestra cuánto ha avanzado. **Cancel** lo detiene por ahora.
 3. Cuando la copia nueva está compilada, Marinara se reinicia, lo que corta la respuesta que esté escribiendo. Después se ejecuta desde la copia nueva, y la app borra la antigua.
 
 Esto descarga unos 150 MB y las bibliotecas nuevas de esta versión. Necesita 2 GB de espacio libre. Si no tienes conexión a internet o haces clic en **Cancel**, la app conserva tu copia antigua y vuelve a intentarlo la próxima vez que arranca.
 
-Si el modo de código fuente está desactivado, la app no descarga nada después de una actualización. Los cambios pasan a la versión nueva cuando vuelves a activar el modo de código fuente.
+Si el modo de código fuente está desactivado, la app no descarga nada después de una actualización. Tus cambios se aplican cuando vuelves a activar el modo de código fuente.
 
-### Si un cambio no encaja en la versión nueva
+### Si un cambio entra en conflicto con la versión nueva
 
-Una versión nueva puede tener otro texto en las mismas líneas que tú o Professor Mari cambiaron. La app muestra entonces los nombres de esos archivos, hasta diez, y no aplica nada. `logs/server.log`, en la carpeta de datos, muestra los nombres de todos ellos. Marinara ejecuta su versión integrada, el modo de código fuente queda desactivado y tu copia antigua se conserva tal como estaba.
+Una versión nueva puede tener otro texto en las mismas líneas que tú o Professor Mari cambiaron. La app muestra entonces los nombres de esos archivos, hasta diez, y no aplica ninguno de tus cambios. `logs/server.log`, en la carpeta de datos, muestra los nombres de todos ellos. Marinara ejecuta su versión integrada, el modo de código fuente queda desactivado y tu copia antigua se conserva tal como estaba.
 
-1. Haz clic en **Accept** en ese mensaje para continuar sin los cambios de esos archivos. Todos los demás cambios pasan a la versión nueva. Para hacerlo más tarde, vuelve a activar el modo de código fuente. La app muestra los mismos archivos antes de que aceptes.
+1. Haz clic en **Accept** en ese mensaje para continuar sin los cambios de esos archivos. Todos los demás cambios se aplican. Para hacerlo más tarde, vuelve a activar el modo de código fuente. La app muestra los mismos archivos antes de que aceptes.
 2. Cuando Marinara se ejecute desde la copia nueva, pídele a Professor Mari que vuelva a hacer los cambios que faltan. Los encuentra en la carpeta `left-out-changes` de la copia nueva, junto a los archivos tal como estaban antes del cambio. **Settings → Advanced → Source mode** muestra dónde está esa carpeta.
 3. Borra la carpeta `left-out-changes` cuando ya no la necesites.
 
 La app también conserva la copia antigua con todos sus cambios en la carpeta `source`, junto a `desktop-settings.json`. La carpeta lleva el número de la versión antigua en su nombre. Puedes borrarla, junto con la carpeta del mismo nombre que termina en `.tools`.
 
-Un cambio también puede encajar pero no funcionar con la versión nueva, de modo que la copia nueva no se compile o no arranque al principio. En ese caso, la app también conserva la copia antigua. Consulta [Si falla una compilación](#if-a-build-fails).
+Un cambio también puede aplicarse sin conflictos pero no funcionar con la versión nueva, de modo que la copia nueva no se compile o no arranque al principio. En ese caso, la app también conserva la copia antigua. Consulta [Si falla una compilación](#if-a-build-fails).
 
 ### Desactivar el modo de código fuente
 

@@ -99,7 +99,7 @@ Tu persona puede seguir a cualquier personaje invitado que tenga un perfil de No
 
 ### Cambiar de cuenta
 
-Cada persona tiene su propia cuenta de Noodle. En la parte inferior de la barra lateral izquierda, el nombre y el avatar de tu persona forman un botón. Haz clic en él para abrir **Switch account** (Cambiar de cuenta) y elegir otra persona. Esto cambia como quién publicas, das like, respondes y sigues dentro de Noodle. Cada chat conserva su propia persona.
+Cada persona tiene su propia cuenta de Noodle. En la parte inferior de la barra lateral izquierda, el nombre y el avatar de tu persona forman un botón. Haz clic en él para abrir **Switch account** (Cambiar de cuenta) y elegir otra persona. Esto cambia la persona con la que publicas, das like, respondes y sigues dentro de Noodle. Tus chats conservan sus propias personas.
 
 ## Refrescar la línea de tiempo
 

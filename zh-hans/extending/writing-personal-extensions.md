@@ -129,7 +129,6 @@ marinara.onCleanup(() => panel.remove());
 安全 Browser 运行时不提供 DOM 或网络 API。请勿绕过这项边界。如果缺少实用能力，请在 [Marinara Engine GitHub 仓库](https://github.com/Pasta-Devs/Marinara-Engine/issues)提交 issue，请求范围明确的主机能力，而不要默认改用整页访问权限。
 
 <a id="context-capabilities"></a>
-
 ### 上下文能力
 
 在 `config.capabilities` 中声明可选的记录访问权限：
@@ -147,7 +146,6 @@ marinara.onCleanup(() => panel.remove());
 没有相应权限时，`characters` 就一直是 `[]`，`persona` 就一直是 `null`。扩展申请的每一项权限，Marinara 都会在 **Requested access**(申请的权限) 里列出，并在精确哈希审批窗口里再列一次。增删任何一项能力都会改变可执行代码的哈希值，扩展随之禁用，需要重新批准。各权限返回的确切字段见[使用当前聊天的上下文](#use-active-chat-context)。
 
 <a id="what-a-browser-extension-can-do"></a>
-
 ### Browser Extension 能做什么
 
 Browser Extension 运行在一个不透明源沙箱 iframe 里的专用 Worker 中。它访问不到 Marinara 的页面、DOM、Cookie、浏览器存储、同源 API 和网络。它能用的只有扩展私有存储、日志、托管计时器、清理回调注册、受限窗口、安全的主机贡献位，以及当前聊天和角色 ID 的只读快照。只有在相应权限已声明并获批之后，它才能拿到当前聊天中角色卡或所选用户角色的部分字段。
@@ -157,7 +155,6 @@ Browser Extension 运行在一个不透明源沙箱 iframe 里的专用 Worker �
 不管来源是什么，所有沙箱内的 Browser Extension 都适用同一套界面能力和规则。导入的第三方扩展（External Extension）默认也运行在这个安全运行时里，除非它的扩展包明确申请 **Full page access**(整页访问)，或者使用了下文介绍的沙箱之前的 `marinara.extension` 格式。
 
 <a id="add-a-marinara-rendered-panel"></a>
-
 ### 添加由 Marinara 渲染的面板
 
 ```js
@@ -231,7 +228,6 @@ marinara.ui.registerContribution({
 复杂工具可以在事件发生后更新面板元素，做出多步骤界面。应用状态放在 `marinara.storage` 里，不要编码进标记结构。
 
 <a id="use-active-chat-context"></a>
-
 ### 使用当前聊天的上下文
 
 `marinara.context`会给出一组不透明标识符，指向 Marinara 当前显示的那个聊天：
@@ -269,7 +265,6 @@ marinara.onCleanup(unsubscribe);
 Marinara 绝不会发送消息、创作者备注、系统提示词、历史后指令、注释、头像路径、完整的角色库或用户角色库、未声明的字段、聊天元数据、数据库句柄、网络访问权限，也不会开放任何写操作。上下文更新同样绑定在已批准的代码哈希上，只在当前聊天、它的角色列表或所选用户角色发生变化时下发。
 
 <a id="add-a-dice-format"></a>
-
 ### 添加骰子格式
 
 `marinara.dice.registerFormat`允许扩展为 `/roll` 添加自己的写法，例如叙事骰池。扩展解析写法，指定要掷哪些骰子；Marinara 用自身安全的掷骰器掷出骰子，再把骰面交回扩展。扩展可以解释掷骰结果的含义，但不能决定掷出了什么。
@@ -306,12 +301,11 @@ marinara.onCleanup(() => format.remove());
 骰子格式适用于浏览器中的 `/roll`。游戏主持人的 `roll_dice` 工具和其他服务端掷骰仍使用内置写法和规则集骰子。在旧版 Engine 上调用前，先检查 `typeof marinara.dice?.registerFormat === "function"`。
 
 <a id="legacy-and-full-page-extensions"></a>
-
 ### 旧版扩展与整页扩展
 
 天气控制器、提示词编辑器这类比较完整的工作流，都是合适的贡献用例。它们的安全移植版可以用一个菜单入口或顶栏入口，配合逐步更新的面板来实现。已有的扩展包如果会注入 DOM 浮层、查询 Marinara 的 CSS 选择器、遍历 React 内部结构或调用同源 `/api` 路由，就无法原样导入安全运行时。
 
-界面贡献只提供界面，不附带环境权限。上下文 API 始终提供当前聊天 ID 和角色 ID，除此之外最多只能给出上面列出的、已声明的活动记录字段。需要消息、预设、世界书、未声明的角色或用户角色数据、视觉场景特效的功能，仍然要等 Marinara 提供单独的、范围收窄的中介能力。扩展不得通过访问主机 DOM 或发起不受限的网络请求来自行模拟这类能力。
+界面贡献只提供界面，不会给扩展增加任何访问权限。上下文 API 始终提供当前聊天 ID 和角色 ID，除此之外最多只能给出上面列出的、已声明的活动记录字段。需要消息、预设、世界书、未声明的角色或用户角色数据、视觉场景特效的功能，仍然要等 Marinara 提供单独的、范围收窄的中介能力。扩展不得通过访问主机 DOM 或发起不受限的网络请求来自行模拟这类能力。
 
 如果某个 External Extension 离不开主机 DOM 访问权限，它可以这样申请：
 
@@ -328,7 +322,7 @@ marinara.onCleanup(() => format.remove());
 
 Marinara 会把不带显式 `capabilities` 字段的旧版 `kind: "marinara.extension"` v1 封装识别成沙箱之前的老扩展包，并在导入时给它分配 **Full page access**。这样 WeatherTweaker 这类旧扩展包就能走进正确的审查流程，而不是在 Worker 里悄无声息地失败。如果一个新扩展包用了这种封装、却想留在安全运行时里，就必须写上 `"capabilities": []`。
 
-External Extension 的两道开关和精确哈希审批依然适用。代码、CSS 或权限一旦变化，扩展就会自动禁用，需要重新批准。禁用时，Marinara 会移除自己插入的脚本和样式表节点，取消通过兼容 API 创建的计时器，并执行通过 `marinara.onCleanup(...)` 注册的回调。由于页面代码可以创建未登记的监听器、计时器、全局变量和 DOM 改动，清理只能做到尽力而为；禁用扩展后如果还有残留，刷新一下页面。
+External Extension 的两个安全步骤和精确哈希审批依然适用。代码、CSS 或权限一旦变化，扩展就会自动禁用，需要重新批准。禁用时，Marinara 会移除自己插入的脚本和样式表节点，取消通过兼容 API 创建的计时器，并执行通过 `marinara.onCleanup(...)` 注册的回调。由于页面代码可以创建未登记的监听器、计时器、全局变量和 DOM 改动，清理只能做到尽力而为；禁用扩展后如果还有残留，刷新一下页面。
 
 ## Server Extension 快速入门
 
@@ -434,7 +428,7 @@ ZIP、请求、沙箱消息和存储限制分别保护不同的传输或运行�
 
 | 症状 | 检查项 |
 | --- | --- |
-| 外部导入控件未显示 | 打开上文介绍的两道 External Extension 安全门 |
+| 外部导入控件未显示 | 完成上文介绍的两个 External Extension 安全步骤 |
 | 管理界面提示需要 localhost 或 Admin Access | 配置 `ADMIN_SECRET` 并保存到 **Admin Access** |
 | 导入操作找不到扩展 | 检查 `manifest.json` 及其相对路径；Server 需要 JS，Browser 需要 CSS 或 JS |
 | 编辑后扩展被禁用 | 这是预期行为；检查并批准新的精确哈希 |

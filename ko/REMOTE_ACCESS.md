@@ -72,7 +72,7 @@ Marinara는 데이터를 보호하기 위해, 로그인을 설정하기 전까�
 
 그 밖의 기기는 로그인을 설정하기 전까지 모두 차단됩니다. 같은 Wi-Fi에 연결된 휴대폰이나 공용 인터넷의 클라이언트도 마찬가지입니다. 차단된 기기에서 브라우저로 Marinara를 열면 어두운 색의 안내 페이지가 나타납니다. 제목은 **This Marinara Engine install needs a login before remote devices can connect.**입니다. 이 페이지에는 서버 로그에 나오는 1회용 설정 코드를 입력하는 양식이 있어, 그 기기에서 바로 로그인을 설정할 수 있습니다.
 
-아무것도 하지 않고 비밀번호도 설정하지 않으면 Marinara는 위 3가지 신뢰 대상에만 열려 있는 상태로 남습니다. 이것이 안전한 기본값입니다.
+아무것도 하지 않고 비밀번호도 설정하지 않으면 Marinara는 위 3가지 신뢰 대상의 연결만 허용합니다. 이것이 안전한 기본값입니다.
 
 <a id="where-the-env-file-lives"></a>
 
@@ -140,7 +140,7 @@ openssl rand -base64 24
 2. 로그인 페이지에서 사용자 이름과 비밀번호로 로그인하세요.
 3. 앱이 열립니다. 브라우저는 로그아웃할 때까지 최대 1년간 로그인된 상태로 유지됩니다. 스크립트와 API 클라이언트는 요청마다 사용자 이름과 비밀번호를 함께 보냅니다(Basic Auth).
 
-비밀번호를 입력하지 않고 다른 기기에 로그인하려면 페어링 코드를 쓰세요. 이미 로그인된 기기에서 **Settings → Advanced → Access**를 열고 **Add a device**를 선택하세요. 그다음 새 기기의 로그인 페이지에 그 코드를 입력하세요. 코드는 몇 분 동안, 한 번만 쓸 수 있습니다. 만료된 코드는 별도 메시지가 표시되며, 새로 만들면 됩니다. **Signed-in devices**에서는 각 기기와 로그인 방식, 처음 로그인한 날짜를 볼 수 있습니다. 지금 쓰는 기기를 포함해 어느 기기든 로그아웃시킬 수 있습니다. 비밀번호를 바꾸거나 지울 수도 있습니다. 이때 Marinara를 실행하는 컴퓨터에서 작업하거나 `ADMIN_SECRET`을 설정한 경우가 아니라면 Marinara가 현재 비밀번호를 묻습니다.
+비밀번호를 입력하지 않고 다른 기기에 로그인하려면 페어링 코드를 쓰세요. 이미 로그인된 기기에서 **Settings → Advanced → Access**를 열고 **Add a device**를 선택하세요. 그다음 새 기기의 로그인 페이지에 그 코드를 입력하세요. 코드는 몇 분 동안, 한 번만 쓸 수 있습니다. 코드가 만료되면 만료되었다는 메시지가 표시됩니다. 새 코드를 만드세요. **Signed-in devices**에서는 각 기기와 로그인 방식, 처음 로그인한 날짜를 볼 수 있습니다. 지금 쓰는 기기를 포함해 어느 기기든 로그아웃시킬 수 있습니다. 비밀번호를 바꾸거나 지울 수도 있습니다. 이때 Marinara를 실행하는 컴퓨터에서 작업하거나 `ADMIN_SECRET`을 설정한 경우가 아니라면 Marinara가 현재 비밀번호를 묻습니다.
 
 비밀번호를 잊었다면 Marinara를 실행하는 컴퓨터의 Marinara 폴더에서 `node scripts/reset-login.mjs`를 실행하세요. Docker에서는 `docker exec <container> node scripts/reset-login.mjs`를 실행하세요. 앱에서 설정한 로그인을 제거하고 모든 브라우저를 로그아웃합니다. 서버가 루프백 밖에서 요청을 받는다면 새 설정 코드도 출력합니다. 그 명령이 동작하지 않을 때만 데이터 폴더에서 `.remote-login.json`과 `.remote-sessions.json`을 삭제하세요. 기본 `/app/data`에서는 `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`을 실행하세요. `DATA_DIR`을 바꿨다면 그 폴더를 쓰세요. `.env`의 로그인은 `.env`에서 바꾸세요.
 
@@ -196,7 +196,7 @@ IP_ALLOWLIST_ENABLED=false
 
 ## 사설 네트워크 우회(참고)
 
-신뢰하는 사설 네트워크에서 차단을 푸는 플래그가 몇 가지 있습니다. 특수한 구성을 위한 것입니다. 로그인이 더 나은 선택입니다. 이 플래그도 IP 허용 목록처럼 주소창에 IP 주소, `localhost`, 이 컴퓨터 자신의 이름 또는 `TRUSTED_HOSTS`에 있는 이름이 있어야 합니다([선택지 2](#option-2-ip-allowlist) 참고). 플래그와 위험은 [접근 제어](CONFIGURATION.md#access-control)를 참고하세요.
+신뢰하는 사설 네트워크에서 이러한 접근 제한을 해제하는 플래그가 몇 가지 있습니다. 특수한 구성을 위한 것입니다. 로그인이 더 나은 선택입니다. 이 플래그도 IP 허용 목록처럼 주소창에 IP 주소, `localhost`, 이 컴퓨터 자신의 이름 또는 `TRUSTED_HOSTS`에 있는 이름이 있어야 합니다([선택지 2](#option-2-ip-allowlist) 참고). 플래그와 위험은 [접근 제어](CONFIGURATION.md#access-control)를 참고하세요.
 
 <a id="tailscale-and-docker-bypass"></a>
 
@@ -366,7 +366,7 @@ ADMIN_SECRET=some-long-random-string
 - 입력란을 비운 채 **Save**를 클릭하면 값이 지워지고 **Admin secret cleared**가 표시됩니다.
 - 서버 운영자가 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`로 설정하면 루프백 컴퓨터에서도 시크릿이 필요합니다. 이때는 앱에서 시크릿을 만들거나 교체하거나 제거하려면 현재 시크릿이 필요하므로, 첫 시크릿은 `.env`에 설정하세요.
 - 15분 안에 서로 다른 잘못된 관리자 시크릿을 10번 입력하면, Marinara는 15분이 지날 때까지 그 주소의 관리자 접근을 **429 Too Many Requests**로 거부합니다. 올바른 시크릿을 입력해도 마찬가지입니다. 서버를 재시작해도 이 제한이 풀립니다.
-- 이것은 Basic Auth와 별개입니다. 둘을 함께 쓸 수 있습니다. Basic Auth는 앱 전체를 막고, 관리자 시크릿은 위험한 작업을 막습니다.
+- 이것은 Basic Auth와 별개입니다. 둘을 함께 쓸 수 있습니다. Basic Auth는 앱 전체를 보호하고, 관리자 시크릿은 위험한 작업을 보호합니다.
 
 원격 기기에서 권한이 필요한 작업이 실패하면 Marinara는 해결 방법 2가지를 담은 오류 메시지를 표시합니다. 하나는 localhost로 앱을 여는 것이고, 다른 하나는 위에서 설명한 대로 관리자 시크릿을 설정하는 것입니다.
 

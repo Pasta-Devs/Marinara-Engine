@@ -21,7 +21,7 @@ Postacie mają też opcję **Declare this name on the card in the prompt**. Gdy 
 
 ## Napisz About Me
 
-**About Me** (o mnie) to krótki biogram: linijka lub dwie, emoji, żart albo nic. Aplikacja dodaje **About Me** każdej obecnej postaci i persony do promptu w każdej turze, żeby model wiedział, jak każda z nich się przedstawia. Nie musisz nic robić.
+**About Me** (o mnie) to krótki biogram. Może zawierać linijkę lub dwie, emoji albo żart. Możesz też zostawić to pole puste. Aplikacja dodaje **About Me** każdej obecnej postaci i persony do promptu w każdej turze, żeby model wiedział, jak każda z nich się przedstawia. Dzieje się to automatycznie.
 
 Aby go wypełnić:
 
@@ -29,7 +29,7 @@ Aby go wypełnić:
 - Przy zapisanej postaci kliknij przycisk różdżki (**Generate About Me from this card**).
 - Poproś asystentkę **Professor Mari** na ekranie głównym, na przykład `Write Luna's About Me as a cryptic one-line bio.` Professor Mari czyta zapisany profil, pisze biogram głosem tej postaci lub persony i go zapisuje. Jej zmianę możesz zachować albo cofnąć w zwykłym przeglądzie zmian.
 
-W karcie z funkcją [Player Setup](../characters/interactive-onboarding.md#character-questions) pola **About Me** i **Convo Behavior** mogą używać `{{name}}` pytania o postać, dzięki czemu każdy czat czyta własną odpowiedź gracza.
+W karcie z funkcją [Player Setup](../characters/interactive-onboarding.md#character-questions) pola **About Me** i **Convo Behavior** mogą używać `{{name}}` pytania o postać, dzięki czemu każdy czat korzysta z odpowiedzi udzielonej przez gracza.
 
 Jeśli to nie zadziałało: na karcie, która nie jest jeszcze zapisana, brakuje przycisku różdżki. Najpierw zapisz kartę.
 

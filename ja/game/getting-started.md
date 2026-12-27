@@ -66,8 +66,8 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 | 選択肢 | デフォルト | 働き |
 | --- | --- | --- |
-| **GM directs bosses**(GMがボスを指揮) | オン | GMの接続を使ってGMがボスのターンを決めるため、少し時間がかかることがあります。通常の敵は自分で行動を決めます。ただし、ゲームのルールセットが敵側をGame Masterに任せている場合は別です([Game Master向けの文章](../extending/ruleset-sheets.md#game-master-text)を参照)。 |
-| **Game Master also plays named and brilliant opponents**(ゲームマスターが名前のある相手や並外れた知性を持つ相手も操作) | オン | **GM directs bosses**がオンの間に表示されます。名前のあるキャラクターや非常に賢い敵もGMが演じます。 |
+| **GM directs bosses**(GMがボスを指揮) | オン | GMの接続を使ってGMがボスのターンを決めるため、少し時間がかかることがあります。通常の敵はゲーム側が操作します。ただし、ゲームのルールセットが敵側をGame Masterに任せている場合は別です([Game Master向けの文章](../extending/ruleset-sheets.md#game-master-text)を参照)。 |
+| **Game Master also controls named and brilliant opponents**(ゲームマスターが名前のある相手や並外れた知性を持つ相手も操作) | オン | **GM directs bosses**がオンの間に表示されます。名前のあるキャラクターや非常に賢い敵もGMが操作します。 |
 | **Companions fight on their own**(仲間が自分で戦う) | オン | オフにするとパーティー全体を自分で操作します。 |
 | **Let cruel opponents strike the fallen**(残酷な相手が倒れた者を攻撃できるようにする) | オフ | グールやデヴィルなど、残酷とされる相手は、すでに倒れて瀕死のキャラクターを攻撃することがあります。 |
 | **Permadeath**(永久死) | オフ | 新しいゲームだけの設定です。戦闘で倒れ、戦闘終了までに救出されなかったパーティーメンバーは永久に失われます。[キャラクターシート](mrpg-classes.md#the-character-sheet)を参照してください。 |
@@ -148,12 +148,12 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 ### GMへの割り込み
 
-GMが文章を書いている間は、**Interrupt**(割り込み)ボタンで割り込めます。入力した内容は、送信するまで確定しません。
+GMが文章を書いている間は、**Interrupt**(割り込み)ボタンで割り込めます。入力した内容は、送信操作をするまで送られません。
 
 1. **Interrupt**をクリックします。**Attempt to Interrupt?**(割り込みを試みますか?)というウィンドウが開きます。
 2. いずれかを選びます。
    - **No**(いいえ)はキャンセルし、GMはそのまま書き続けます。
-   - **Force interrupt**(強制割り込み)は確実に割り込みます。割り込んだことはGMに伝わりません。入力欄に緑色の枠線が付きます。
+   - **Force interrupt**(強制割り込み)は語りをすぐに止めます。割り込んだことはGMに伝わりません。入力欄に緑色の枠線が付きます。
    - **Yes**(はい)は物語内での割り込みを試みますが、GMが拒む場合もあります。入力欄が赤くなり、「using dice recommended」というヒントが表示され、ダイスボタンが点滅します。ダイスを振ると役立つことがあります。
 3. メッセージを入力して送信します。
 

@@ -1,6 +1,6 @@
 # Roleplay: Mit einem Regelsatz spielen
 
-Ein Roleplay-Chat kann nach einem Regelsatz für Tischrollenspiele gespielt werden, demselben, den Game Mode verwendet. Der Erzähler fordert eine Probe an, wenn etwas Ungewisses passiert, Marinara würfelt mit den Würfeln vom Bogen des Charakters, und die Antwort sagt, was der Wurf entschieden hat. Nutze das, wenn du echtes Würfeln und einen Charakterbogen in einem Roleplay willst, ohne ein Spiel im Game Mode zu starten.
+Ein Roleplay-Chat kann nach einem Regelsatz für Tischrollenspiele gespielt werden, demselben, den Game Mode verwendet. Der Erzähler fordert eine Probe an, wenn etwas Ungewisses passiert, Marinara würfelt anhand des Charakterbogens, und die Antwort beschreibt das Ergebnis des Wurfs. Nutze das, wenn du echtes Würfeln und einen Charakterbogen in einem Roleplay willst, ohne ein Spiel im Game Mode zu starten.
 
 Jeder Regelsatz, den du für Game Mode installiert hast, funktioniert, etwa 5e (SRD 5.1), und auch die Bögen, die du dafür schon im Charakter- und Persona-Editor angelegt hast.
 
@@ -13,7 +13,7 @@ Bevor du anfängst: Installiere einen Regelsatz. Siehe [Einen Regelsatz bekommen
 3. Wähl einen Regelsatz aus der Liste. Sie zeigt die Regelsätze, die du installiert hast.
 4. Marinara gibt jedem Mitglied des Chats einen Bogen und sagt, wie viele es hinzugefügt hat. Jedes Mitglied steht unter dem Regelsatz.
 
-Jedes Mitglied bekommt eine Kopie seines eigenen Bogens für diesen Regelsatz aus dem Charakter- oder Persona-Editor (siehe [Regelsatzbögen](../characters/colors-and-stats.md#ruleset-sheets)). Ein Mitglied ohne Bogen bekommt einen leeren Bogen, in der Liste mit **blank sheet** (leerer Bogen) markiert, den du im Chat ausfüllst. Deine Persona kommt zuerst. Änderungen im Chat bleiben im Chat und gehen nie an den Charakter oder die Persona zurück.
+Jedes Mitglied bekommt eine Kopie seines eigenen Bogens für diesen Regelsatz aus dem Charakter- oder Persona-Editor (siehe [Regelsatzbögen](../characters/colors-and-stats.md#ruleset-sheets)). Ein Mitglied ohne Bogen bekommt einen leeren Bogen, in der Liste mit **leerer Bogen** markiert, den du im Chat ausfüllst. Deine Persona kommt zuerst. Änderungen im Chat bleiben im Chat und gehen nie an den Charakter oder die Persona zurück.
 
 Wenn es nicht funktioniert hat: Ein importierter Regelsatz braucht **Allow custom Agent imports** (Import eigener Agenten erlauben) eingeschaltet. Siehe [Einen Regelsatz bekommen](../game/rulesets.md#get-a-ruleset).
 
@@ -29,21 +29,21 @@ Kommt später ein Charakter in den Chat, klick auf **Add missing sheets** (fehle
 
 ### Einen Bogen entfernen
 
-Ein Mitglied, das keinen Bogen haben sollte, etwa eine Erzählerkarte, kann ihn verlieren.
+Du kannst den Bogen eines Mitglieds entfernen, das keinen haben sollte, etwa einer Erzählerkarte.
 
 1. Klick im Abschnitt **Ruleset** neben dem Mitglied auf das Papierkorb-Symbol.
 2. Klick auf **Remove sheet** (Bogen entfernen).
 
-Der Chat merkt sich das, deshalb lassen **Add missing sheets** und eine neuere Version des Regelsatzes dieses Mitglied aus. Um ihm wieder einen Bogen zu geben, klick nach **No sheet:** (Kein Bogen) auf seine Schaltfläche, etwa **Give Mira a sheet** (Mira einen Bogen geben).
+Der Chat merkt sich, dass du den Bogen entfernt hast. Deshalb bekommt dieses Mitglied weder durch **Fehlende Bögen hinzufügen** noch durch eine neuere Version des Regelsatzes einen neuen Bogen. Um ihm wieder einen Bogen zu geben, klick nach **Kein Bogen:** auf seine Schaltfläche, etwa **Mira einen Bogen geben**.
 
 ### Den Regelsatz wechseln oder ausschalten
 
-- Wähl **None** (keinen), um nicht mehr nach dem Regelsatz zu spielen. Die Bögen bleiben erhalten, ein erneutes Auswählen desselben Regelsatzes macht also dort weiter, wo du aufgehört hast.
-- Ein anderer Regelsatz setzt jeden Bogen zurück, weil ein Bogen für einen Regelsatz für einen anderen nichts bedeutet.
+- Wähl **Keiner**, um nicht mehr nach dem Regelsatz zu spielen. Die Bögen bleiben erhalten, ein erneutes Auswählen desselben Regelsatzes macht also dort weiter, wo du aufgehört hast.
+- Ein anderer Regelsatz setzt jeden Bogen zurück, weil ein Bogen für einen Regelsatz nicht mit einem anderen funktioniert.
 
 ## Proben im Spiel
 
-Du schreibst deinen Zug wie gewohnt. Wenn dein Charakter etwas Ungewisses versucht, dessen Ausgang zählt, schreibt der Erzähler eine Probe, statt das Ergebnis zu entscheiden. Marinara würfelt sie vom Bogen, und der Erzähler schreibt dann, was der Wurf entschieden hat.
+Du schreibst deinen Zug wie gewohnt. Wenn dein Charakter etwas versucht, das scheitern könnte, und der Ausgang wichtig ist, fordert der Erzähler eine Probe an, statt das Ergebnis zu entscheiden. Marinara würfelt anhand des Bogens, und der Erzähler beschreibt dann das Ergebnis.
 
 Die fertige Nachricht zeigt an der Stelle der Probe eine Würfelkarte, mit der Fertigkeit, der Schwierigkeit, den Würfeln und **Success** oder **Failure**. Gewöhnliche Handlungen, die nicht wirklich scheitern können, bekommen keine Probe.
 
@@ -53,7 +53,7 @@ Für **Impersonate**-Züge werden keine Proben gewürfelt. Ein Raum im Mehrspiel
 
 ## Die Charakterbögen nutzen
 
-Klick im Abschnitt **Regelsatz** neben einem Mitglied auf **Bogen öffnen**. Die Schaltfläche mit der Schriftrolle oben im Tracker-Panel öffnet den Bogen deiner Persona. Es ist derselbe Bogen wie in Game Mode, mit denselben Schaltflächen **−** und **+** und **Regelsatzbogen bearbeiten**. Siehe [Der Regelsatzbogen](../game/rulesets.md#the-ruleset-sheet) und [Den Regelsatzbogen bearbeiten](../game/rulesets.md#edit-the-ruleset-sheet). Eine Änderung wird mit der aktuellen Nachricht gespeichert und folgt damit Swipes und Verzweigungen.
+Klick im Abschnitt **Regelsatz** neben einem Mitglied auf **Bogen öffnen**. Die Schaltfläche mit der Schriftrolle oben im Tracker-Panel öffnet den Bogen deiner Persona. Es ist derselbe Bogen wie in Game Mode, mit denselben Schaltflächen **−** und **+** und **Regelsatzbogen bearbeiten**. Siehe [Der Regelsatzbogen](../game/rulesets.md#the-ruleset-sheet) und [Den Regelsatzbogen bearbeiten](../game/rulesets.md#edit-the-ruleset-sheet). Eine Änderung wird mit der aktuellen Nachricht gespeichert, sodass jeder Swipe und jede Verzweigung eigene Werte behält.
 
 Der Erzähler liest die Bögen in jedem Zug und ändert sie mit Befehlen für den Bogen in seiner Antwort, die Marinara anwendet und aus der Nachricht ausblendet. Zum Rasten sag es in deinem Zug, etwa „wir machen eine lange Rast“. Der Erzähler hält die Rast fest, und die Bögen bekommen zurück, was die Rast des Regelsatzes wiederherstellt. Du kannst auf einem Bogen auch auf **Rest** (Rast) klicken.
 

@@ -139,7 +139,7 @@ Termux 里的数据以备份文件的形式导入应用。两个应用可以同�
 1. 在 Termux 里启动 Marinara，并在同一部手机的 Chrome 里打开 `http://127.0.0.1:7860`。如果你改过 `PORT` 或 `HOST`，或者设置了证书（`SSL_CERT`），就改为打开 Termux 在 `Local browser URL` 后面显示的地址。如果没有这一行，就打开 `Starting Marinara Engine on` 后面的那个地址。
    如果你用的是 Termux APK，在它的启动界面点击 **Open in browser**(在浏览器中打开)，然后点击 **Retry connection**(重试连接)。不要使用这个 APK 自己的窗口，因为它无法保存备份。
 2. 等 Marinara 完成正在进行的回复和图片。然后打开 **Settings → Data → Backup & Restore**，点击 **Download Backup**。Chrome 会在“下载”文件夹里保存一个文件，文件名是 `marinara-backup-` 加上日期。
-3. 打开 Android 应用，点击 **Start Marinara Engine**。进入 **Settings → Data → Backup & Restore**，点击 **Import Profile (JSON/ZIP)**(导入档案（JSON/ZIP）)，然后选择这个文件。应用会列出它找到的内容。点击 **Import**(导入)，等待 **Profile import complete with warnings**(档案导入完成，但有警告) 出现。警告会列出哪些内容导入后处于关闭状态。
+3. 打开 Android 应用，点击 **Start Marinara Engine**。进入 **Settings → Data → Backup & Restore**，点击 **Import Profile (JSON/ZIP)**(导入资料（JSON/ZIP）)，然后选择这个文件。应用会列出它找到的内容。点击 **Import**(导入)，等待 **Profile import complete with warnings**(资料导入完成，但有警告) 出现。警告会列出哪些内容导入后处于关闭状态。
 4. 重新填写 API 密钥，开启你想用的内容，并重新安装智能体。
 5. 移除 Termux 之前，先确认所有内容都已导入，因为它的数据会随它一起删除。看看你的聊天和图片。然后在文件管理应用里打开备份文件，阅读里面的 `RESTORE.txt`。如果有 Marinara 读不了的文件或文件夹，这份说明的末尾会有一条警告列出它，而那部分内容没有导入。确认没有缺少任何内容后，把备份文件从“下载”文件夹里删除，或者移到安全的地方。它包含你的所有聊天和已保存的 API 密钥。
 
@@ -171,7 +171,7 @@ Termux 里的数据以备份文件的形式导入应用。两个应用可以同�
 
 - API 密钥、账号自定义请求头的值、webhook 地址和智能体的密钥。
 - 分支与它来源聊天之间的关联。分支本身都在，名称也在。
-- 已安装的智能体。它们的大部分数据会导入，重新安装智能体后就能用。Slurp 的数据不会导入。
+- 已安装的智能体。它们的大部分数据会导入，重新安装智能体后就能再次看到这些数据。Slurp 的数据不会导入。
 - 你下载的模型、较旧的备份和日志。
 
 ## 相关指南

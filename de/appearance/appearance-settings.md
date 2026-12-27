@@ -52,10 +52,9 @@ Zwei Schalter verändern das Verhalten des Akzents. Es kann immer nur einer davo
 
 Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 
-**Tint menus with the accent color** (Menüs mit der Akzentfarbe tönen; standardmäßig aus) legt einen durchscheinenden Farbschleier deines Akzents über jedes Menü, jede Liste und jedes Pop-up, auch auf dem Handy. Der Schleier ist links oben stärker und läuft nach rechts unten aus. Er wechselt die Farbe zusammen mit **Pulse accent colors** und **RGB Mode**. Ist keines von beiden an und dein Akzent ein Farbverlauf, nimmt der Schleier die Hauptfarbe des Verlaufs. Sehr helle Akzente werden in Dark abgemildert und sehr dunkle in Light, damit der Text lesbar bleibt. Die schwebenden Fenster behalten ihre eigene Farbe.
+**Tint menus with the accent color** (Menüs mit der Akzentfarbe tönen; standardmäßig aus) legt eine durchscheinende Tönung in deiner Akzentfarbe über jedes Menü, jede Liste und jedes Pop-up, auch auf dem Handy. Die Tönung ist links oben stärker und läuft nach rechts unten aus. Sie wechselt die Farbe zusammen mit **Akzent-Puls** und **RGB-Modus**. Ist keines von beiden an und dein Akzent ein Farbverlauf, nimmt die Tönung die Hauptfarbe des Verlaufs. Sehr helle Akzente werden in Dark abgemildert und sehr dunkle in Light, damit der Text lesbar bleibt. Die schwebenden Fenster behalten ihre eigene Farbe.
 
 <a id="other-app-style-controls"></a>
-
 ### Weitere Bedienelemente in App Style
 
 - **Benutzerdefinierter Mauszeiger** (standardmäßig an) nutzt den Marinara-Zeiger in der Akzentfarbe. Schalte die Option aus, um deinen Systemzeiger zu nutzen oder den Zeiger von einem eigenen Theme steuern zu lassen.
@@ -97,11 +96,11 @@ Jede Farbe hat eine Farbauswahl für einen einzelnen Farbton und eine Verlaufsop
 
 Diese Einstellungen werden mit jedem Browser synchronisiert, der denselben Marinara-Server verwendet. Auf dem Handy folgt auch das Menü **Chat-Tools** dem Widget-Stil.
 
+<a id="use-the-widget-style-in-the-chat"></a>
 <a id="carry-the-style-into-the-chat"></a>
+#### Den Widget-Stil im Chat verwenden
 
-#### Den Stil auf den Chat übertragen
-
-Drei Schalter unter den Farbauswahlen erweitern den Stil. Alle sind anfangs aus und funktionieren unabhängig voneinander. Schaltest du einen aus, bekommt dieser Teil wieder seine übliche Chat-Gestaltung. Die Wahl eines anderen Stils behält deine Schaltereinstellungen bei.
+Drei Schalter unter den Farbauswahlen wenden den Stil auf den Chat an. Alle sind anfangs aus und funktionieren unabhängig voneinander. Schaltest du einen aus, bekommt dieser Teil wieder seine übliche Chat-Gestaltung. Die Wahl eines anderen Stils behält deine Schaltereinstellungen bei.
 
 | Schalter | Was er übernimmt |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,7 +113,6 @@ Die Verlaufsschaltflächen (**Mehr laden**, **Ältere anzeigen**) folgen den Sch
 Ein eigenes Theme kann diese Stile überschreiben. Siehe [Fertige Stile für Chat-Fenster](custom-css-themes.md#ready-made-chat-window-styles).
 
 <a id="display-size-and-chat-font-size"></a>
-
 ### Display Size und Chat Font Size
 
 In **Text & Scale**:
@@ -146,7 +144,7 @@ Im selben Abschnitt sitzt das Dropdown-Menü **Font** (Schriftart). Siehe [Eigen
 Ebenfalls in **Text & Scale**:
 
 - **Chat Text Color** (Chat-Textfarbe) ist die Hauptfarbe des Nachrichtentexts. Der Standard ist `#d4d4d4` in Dark und `#1a1025` in Light.
-- **Default Dialogue Color** färbt wörtliche Rede, wenn ein Charakter oder eine Persona keine eigene Dialogue Highlight Color hat. Die Farben der Karte haben Vorrang. Solange **Use widget colors in chat** (Widget-Farben im Chat nutzen) an ist, nutzt wörtliche Rede die Textfarbe des Chat-Stils.
+- **Standard-Dialogfarbe** färbt wörtliche Rede, wenn ein Charakter oder eine Persona keine eigene Dialogue Highlight Color hat. Die Farbe des Charakters oder der Persona hat Vorrang. Solange **Preset-Farben anwenden** an ist, nutzt wörtliche Rede die Textfarbe des Chat-Stils.
 - **Chat Chrome Text Color** legt den Text der Bedienelemente rund um den Chat fest: Tracker-Widgets, Ordnerbeschriftungen und Beschreibungen in den Einstellungen. Es gelten dieselben Standardwerte wie bei **Chat Text Color**.
 - **Text Outline / Stroke** legt eine Kontur um den Text, damit er vor unruhigen Hintergründen lesbar bleibt. Stell die Farbe und eine **Width** (Breite) von 0 bis 5 px ein. Der Standard ist 0,5 px, und 0 schaltet die Kontur aus.
 
@@ -180,15 +178,15 @@ Unter **Hintergründe** wählst du ein Bild und stellst die **Hintergrundunschä
 
 | Einstellung | Was sie tut | Standard |
 | --- | --- | --- |
-| **Chat-Position** | Wo Nachrichten und Eingabefeld auf breiten Bildschirmen stehen: **Links**, **Mitte** oder **Rechts**. Eine offene Seitenleiste oder ein Tracker Panel auf derselben Seite verschiebt sie entsprechend (siehe **Position der Seitenleiste**). Smartphones nutzen weiterhin die volle Breite. | **Mitte** |
+| **Chat-Position** | Wo Nachrichten und Eingabefeld auf breiten Bildschirmen stehen: **Links**, **Mitte** oder **Rechts**. Eine offene Seitenleiste oder ein Tracker Panel auf derselben Seite schiebt sie zur Seite (siehe **Position der Seitenleiste**). Smartphones nutzen weiterhin die volle Breite. | **Mitte** |
 | **Visual Novel display** | Zeigt jeweils einen fertigen Absatz mit Dialogporträt und deinen Sprites. Die Einstellung ändert den aktuellen Roleplay-Chat und den Standard für Chats ohne gespeicherten Stil. | Aus |
 | **Roleplay Messages Background Opacity** | Ein Schieberegler von 0 % bis 100 %. Senke den Wert, damit der Hintergrund durch die Sprechblasen scheint. | 90 % |
 | **Roleplay Avatars** | Der Avatar-Stil neben jeder Nachricht: **None**, **Small Circles**, **Small Rectangles** oder **Glued Side Panel**. Nur auf diesem Gerät gespeichert. | **Small Circles** |
 | **Scrollable Avatars** | Hält die Avatare sichtbar, während du durch eine lange Nachricht scrollst. | Aus |
 | **Message avatar scale** | Ein Schieberegler von 75 % bis 250 %. Nur auf diesem Gerät gespeichert. | 100 % |
-| **Default sprite scale** | Ein Schieberegler von 50 % bis 175 %. Eine eigene Sprite-Größe des Chats hat weiterhin Vorrang. | 100 % |
+| **Standard-Sprite-Skalierung** | Ein Schieberegler von 50 % bis 175 %. Eine eigene Sprite-Größe des Chats hat weiterhin Vorrang. | 100 % |
 
-Dieser Abschnitt enthält außerdem **Custom chat width**, **Always show swipe controls**, **Reduzierte Paint-Effekte** (vereinfacht aufwendige Transparenz und Schatten, damit die Navigation flüssig bleibt), **Denkprozess in Nachrichten anzeigen**, **Denkprozess nicht einklappen**, **Wechselnde Avatare des Erzählers** und **Avatar-Rahmen des Erzählers** (verwendet die Namensfarbe jedes Charakters oder die erste Farbe eines Verlaufs). Ist **Visual Novel display** an, erscheinen zusätzlich **VN-Absätze automatisch abspielen** mit einer **Absatzverzögerung**, **Skalierung des Dialogporträts** und **Skalierung der Ganzkörper-Sprites**.
+Dieser Abschnitt enthält außerdem **Custom chat width**, **Always show swipe controls**, **Reduzierte Paint-Effekte** (entfernt Transparenz und Schatten, die die Darstellung verlangsamen, damit die Navigation flüssig bleibt), **Denkprozess in Nachrichten anzeigen**, **Denkprozess nicht einklappen**, **Wechselnde Avatare des Erzählers** und **Avatar-Rahmen des Erzählers** (verwendet die Namensfarbe jedes Charakters oder die erste Farbe eines Verlaufs). Ist **Visual Novel display** an, erscheinen zusätzlich **VN-Absätze automatisch abspielen** mit einer **Absatzverzögerung**, **Skalierung des Dialogporträts** und **Skalierung der Ganzkörper-Sprites**.
 
 ## Darstellung von Game Mode
 

@@ -1,6 +1,6 @@
 # Aprobaciones de agentes y el Agent Suite
 
-Los agentes pueden escribir en tu chat: entradas de lorebook (libro de trasfondo), resúmenes y ediciones de tarjetas de personaje. Esta guía muestra cómo revisar esas escrituras antes de que se guarden y cómo leer y corregir con el **Agent Suite** lo que los agentes han guardado.
+Los agentes pueden escribir entradas de lorebook (libro de trasfondo), resúmenes y ediciones de tarjetas de personaje. Esta guía muestra cómo revisar esos cambios antes de que se guarden y cómo leer y corregir con el **Agent Suite** lo que los agentes han guardado.
 
 ## Revisar las escrituras de los agentes antes de que se guarden
 
@@ -11,7 +11,7 @@ De forma predeterminada, algunas escrituras de los agentes se guardan solas. **R
 3. En un chat de Roleplay, abre **Trackers Control** (Control de trackers). En una partida de Game, omite este paso.
 4. Activa **Review Agent Outputs**.
 
-Cuando está activado, las actualizaciones de lorebook, las actualizaciones de resumen y otras salidas revisables de agentes escritores te esperan. Cuando está desactivado, las actualizaciones de lorebook y de resumen pueden guardarse automáticamente.
+Cuando está activado, las actualizaciones de lorebook, las actualizaciones de resumen y otros resultados revisables de agentes escritores esperan tu aprobación. Cuando está desactivado, las actualizaciones de lorebook y de resumen pueden guardarse automáticamente.
 
 Las ediciones de tarjetas de personaje siempre piden tu aprobación primero, incluso cuando **Review Agent Outputs** está desactivado. No puedes desactivar esa comprobación.
 
@@ -23,7 +23,7 @@ Cuando un agente propone una escritura, se abre una ventana titulada **Review Lo
 - **Regenerate** (Regenerar) vuelve a ejecutar solo ese agente para obtener una propuesta nueva.
 - **Discard** (Descartar) descarta la propuesta sin guardarla.
 
-Si hay más propuestas en espera, la ventana muestra cuántas. Vuelve a abrirse para la siguiente cuando terminas con la actual.
+Si hay más propuestas en espera, la ventana muestra cuántas. Cuando terminas con la propuesta actual, la ventana vuelve a abrirse con la siguiente.
 
 Un agente con la capacidad **Create character cards** (Crear tarjetas de personaje) también puede proponer una tarjeta de personaje nueva. Se abre una ventana de revisión con el texto de la tarjeta. No se guarda nada hasta que aceptas.
 
@@ -37,7 +37,7 @@ Para cada edición propuesta, la ventana muestra el campo de la tarjeta que toca
 - **Regenerate** vuelve a ejecutar el agente para obtener propuestas nuevas.
 - **Reject** (Rechazar) las descarta sin cambiar la tarjeta.
 
-Si la tarjeta cambió después de que el agente escribiera su propuesta, la edición se marca como obsoleta y se atenúa. Entonces aparece un botón **Override stale** (Forzar obsoleta) con la cuenta. Úsalo solo si aún quieres ese texto. Marinara te pide confirmación y luego añade el texto obsoleto al campo en lugar de reemplazar un texto que ya no coincide.
+Si la tarjeta cambió después de que el agente escribiera su propuesta, la edición se marca como obsoleta (desactualizada) y se atenúa. Entonces aparece un botón **Aplicar obsoletos** con la cantidad de ediciones obsoletas. Úsalo solo si aún quieres ese texto. Marinara te pide confirmación y luego añade el texto obsoleto al campo en lugar de reemplazar un texto que ya no coincide.
 
 ## Ver y editar lo que guardaron los agentes
 
@@ -49,7 +49,7 @@ El **Agent Suite** muestra todo lo que los agentes de este chat han guardado: da
 
 El lado derecho muestra bloques editables en hasta tres grupos: **Stored Memory** (Memoria guardada), **Tracker Data** (Datos de tracker; solo en agentes de tracker) y **Recent Outputs** (Salidas recientes; solo en agentes personalizados). Los agentes que no hacen seguimiento de datos muestran solo **Stored Memory**.
 
-Cada bloque es un editor de texto o JSON. Los bloques JSON muestran números de línea y avisan enseguida cuando el JSON no es válido. **Save** (Guardar) permanece desactivado hasta que se pueda interpretar. Para buscar en todos los datos de tracker o editarlos como campos, haz clic en **Open in State Editor** en la cabecera de **Tracker Data**. Consulta [El State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Cada bloque es un editor de texto o JSON. Los bloques JSON muestran números de línea y avisan enseguida cuando el JSON no es válido. **Save** (Guardar) permanece desactivado hasta que el JSON sea válido. Para buscar en todos los datos de tracker o editarlos como campos, haz clic en **Open in State Editor** en la cabecera de **Tracker Data**. Consulta [El State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 Después de cambiar un bloque, haz clic en **Save** para conservarlo o en **Reset** (Restablecer) para volver al valor guardado.
 

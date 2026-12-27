@@ -30,7 +30,7 @@ Para quitar la persona, haz clic en la X que está a su lado, o elige **None** e
 
 Si no funcionó: solo puedes elegir personas que ya hayas creado. Crea una primero, o usa **Create your persona** (Crear tu persona) desde el selector (consulta [Player Setup](interactive-onboarding.md)).
 
-En Game Mode esta sección se presenta como tu grupo dentro del juego, pero aún usa la etiqueta **Persona**.
+En Game Mode esta sección describe tu grupo dentro del juego, pero aún usa la etiqueta **Persona**.
 
 <a id="color-your-name-in-messages"></a>
 

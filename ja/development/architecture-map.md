@@ -27,7 +27,7 @@
 | `FEATURE-IMPORT` | SillyTavernとMarinaraのインポーター、および移行用ヘルパー | インポートのルートとサービス |
 | `TEST` | 管理下の回帰テストとブラウザーのスモークテスト、必要に応じた一時的な検証テスト | `scripts/regressions`、`e2e`、および使用後に削除する一時的な`packages/server/src/**/__tests__/`のファイル |
 
-セクションはパスそのもので伝わる形が理想です。`// Section: MODE-GAME`のようなコメントが役に立つのは、そのファイルがまだ混在したディレクトリーに置かれている間だけです。
+コードがどのセクションに属するか分かるファイルパスを使ってください。`// Section: MODE-GAME`のようなコメントが役に立つのは、そのファイルがまだ混在したディレクトリーに置かれている間だけです。
 
 ## パッケージの境界
 
@@ -112,7 +112,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 - チャットとメッセージの永続化: `packages/server/src/routes/chats.routes.ts`、`packages/server/src/services/storage/chats.storage.ts`、共有のチャット型とスキーマ。
 - キャラクターとペルソナ: キャラクターのルート、ストレージ、スキーマ、クライアント側のキャラクター用フックとエディター。
-  - チャットのプレイヤーは、どちらかのライブラリーの1つのカードIDです(#10015)。読み取りには`chatPlayerCardId(chat)`を使い、保存された2つのフィールドの片方だけを読まないでください(Charactersから演じるカードは`personaCharacterId`、ペルソナは`personaId`)。もう一方のライブラリーへ移動したカードは、元の所属先のフィールドにIDを保ち、`library`で現在の扱いを示すためです。サーバーは`resolveChatUserIdentity`で解決し、クライアントは`findChatPlayerCard`でカード一覧から探し、ロアブックのリンクは`lorebookLinkedToCards`で照合します。書き込みでは`playerCardId`を送り、サーバーがカードのライブラリーに応じて保存します。パッケージはチャットのレコードの`player`を読みます(Capability API 1.844)。
+  - チャットのプレイヤーは、どちらかのライブラリーの1つのカードIDです(#10015)。読み取りには`chatPlayerCardId(chat)`を使い、保存された2つのフィールドの片方だけを読まないでください(Charactersから演じるカードは`personaCharacterId`、ペルソナは`personaId`)。もう一方のライブラリーへ移動したカードは、元の所属先のフィールドにIDを保ち、`library`でキャラクターとペルソナのどちらとして扱うかを示すためです。サーバーは`resolveChatUserIdentity`で解決し、クライアントは`findChatPlayerCard`でカード一覧から探し、ロアブックのリンクは`lorebookLinkedToCards`で照合します。書き込みでは`playerCardId`を送り、サーバーがカードのライブラリーに対応するフィールドへ保存します。パッケージはチャットのレコードの`player`を読みます(Capability API 1.844)。
 - 接続とプロバイダー: 接続のルート、ストレージ、共有のプロバイダー定数、`services/llm`。
 - プロンプトプリセット、ロアブック、正規表現、カスタムツール: 共通の作成基盤とプロンプト挿入の土台。
 - 生成のトランスポート: `packages/client/src/hooks/use-generate.ts`、`packages/server/src/routes/generate.routes.ts`、`packages/server/src/services/generation/run-generation.ts`、プロバイダーのレジストリー。
@@ -261,7 +261,7 @@ packages/shared/src/
   utils/
 ```
 
-かつての平坦な`types`、`schemas`、`constants`の構成だけでは、もう全体を説明できません。現在は`packages/shared/src/features/`がエージェント、function call、フォルダーパッケージ、ターン制ゲーム、ルールセットと戦闘、世界ジェネレーターを抱えています。sharedの最初の整理は、あくまで型のレベルで少しずつ進めるべきで、ファイルの一括移動にはしません。
+パッケージは、かつての平坦な`types`、`schemas`、`constants`フォルダーだけの構成ではなくなっています。現在は`packages/shared/src/features/`がエージェント、function call、フォルダーパッケージ、ターン制ゲーム、ルールセットと戦闘、世界ジェネレーターを抱えています。sharedの最初の整理は、あくまで型のレベルで少しずつ進めるべきで、ファイルの一括移動にはしません。
 
 ## 移行のルール
 

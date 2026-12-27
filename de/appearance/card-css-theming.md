@@ -120,7 +120,7 @@ Pack Regeln in `@chat-mode roleplay`, `@chat-mode conversation` oder `@chat-mode
 </style>
 ```
 
-Game Mode wird in Grundzügen unterstützt. Im Modus **Chat** erreicht Card CSS die gesamte Spielfläche; `[data-card-css]` gestaltet also den Spielbereich. Game hat ein eigenes Layout ohne Nachrichten-Bubbles. Arbeite deshalb großflächig, etwa über den Hintergrund des Bereichs. Eine Gestaltung der Spielerzählung pro Charakter (**Exclusive**) gibt es noch nicht.
+Game Mode wird in Grundzügen unterstützt. Im Modus **Chat** erreicht Card CSS die gesamte Spielfläche; `[data-card-css]` gestaltet also den Spielbereich. Game hat ein eigenes Layout ohne Nachrichten-Bubbles. Gestalte deshalb größere Bereiche, etwa den Hintergrund des Spielbereichs. Eine Gestaltung der Spielerzählung pro Charakter (**Exclusive**) gibt es noch nicht.
 
 ## Was du gestalten kannst
 
@@ -168,7 +168,7 @@ Im Conversation-Layout **Linear** erscheint eine Zeile „(name) is typing...“
 | --- | --- |
 | `[data-card-css] .mari-typing-text` | Die Beschriftung. |
 | `[data-card-css] .mari-typing-dots span` | Die animierten Punkte. |
-| `[data-card-css] .mari-typing-indicator` | Die Zeile. Sie trägt den Namen als `data-typing-name`. |
+| `[data-card-css] .mari-typing-indicator` | Die Zeile. Ihr Attribut `data-typing-name` enthält den Namen des Charakters. |
 
 ```css
 [data-card-css] .mari-typing-text {
@@ -243,7 +243,7 @@ Der Sanitizer, der Card CSS bereinigt, entfernt aus Sicherheitsgründen Folgende
 | `url(https://...)` | Keine Netzwerkanfragen, damit weder Tracking noch Datenabfluss möglich sind. Erlaubt ist nur `url(data:...)` für eingebettete Bilder und Schriften. |
 | `@font-face` mit externen URLs oder `local()` | Erhalten bleiben nur Schriftquellen mit `data:`, und Regeln mit `local()` werden verworfen. Der Familienname wird umbenannt und kann so die App-Schriften nicht überschreiben. |
 | `@import` | Externe Stylesheets werden nicht geladen. |
-| `:has()`-Selektoren | So können sie keine Elemente außerhalb des Chats ausspähen. |
+| `:has()`-Selektoren | Sie könnten Elemente außerhalb des Chats prüfen. |
 | Verschachtelte Regeln, `@scope` innerhalb einer Regel, Deklarationen direkt in `@scope` und Selektoren, die mit `~` oder `+` beginnen | Werden verworfen, damit Card CSS nicht über seinen Geltungsbereich hinausgreift. Schreib gewöhnliche Selektoren. |
 | Eckige oder geschweifte Klammern oder ein Semikolon in der Bedingung von `@media`, `@supports` oder `@container`, außerhalb von Anführungszeichen | Der ganze Block wird verworfen, zum Beispiel bei `@supports selector([data-grouped])`. Runde Klammern sind erlaubt. |
 | HTML in `content:` | Dekorativer Text ist erlaubt, aber `<` und `>` werden entfernt, und der Text ist auf 200 Zeichen begrenzt. `attr()` und `counter()` sind erlaubt. |
@@ -251,7 +251,7 @@ Der Sanitizer, der Card CSS bereinigt, entfernt aus Sicherheitsgründen Folgende
 | `!important` | Wird entfernt, damit Card CSS die App-Stile nicht erzwungen überschreibt. |
 | Theme-Tokens der App | Tokens wie `--primary` und `--background` werden entfernt, damit Card CSS die Oberfläche der App nicht umfärbt. |
 
-Card CSS überstimmt bei Farben, Hintergründen, Rahmen und Schriften innerhalb des Chats die eigenen Nachrichtenstile der App. Nicht durchsetzen kann es sich gegen das, was der Sanitizer entfernt, gegen alles außerhalb des Chats sowie gegen Stile, die die App inline oder mit `!important` setzt. Deine globale Chat-Schriftfarbe und -größe unter **Settings** sind ein Beispiel dafür.
+Card CSS überstimmt bei Farben, Hintergründen, Rahmen und Schriften innerhalb des Chats die eigenen Nachrichtenstile der App. Es kann nichts wiederherstellen, was der Sanitizer entfernt, nichts außerhalb des Chats gestalten und keine Stile überschreiben, die die App inline oder mit `!important` setzt. Deine globale Chat-Schriftfarbe und -größe unter **Settings** sind ein Beispiel dafür.
 
 Für eine eigene Schrift bettest du sie über eine base64-`data:`-URI ein, oder du greifst auf eine Reihe von Systemschriften zurück.
 

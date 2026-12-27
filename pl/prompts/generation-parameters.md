@@ -131,7 +131,7 @@ Marinara ustala każdy parametr według tej listy. Późniejsze pozycje nadpisuj
 3. Sekcja **Advanced Parameters** tego czatu.
 4. Limity odpowiedzi. Tryb Game stosuje znany limit odpowiedzi modelu, a ustawienie **Max output tokens override** (nadpisanie maksymalnej liczby tokenów odpowiedzi) konta ogranicza żądania w każdym trybie. Dostępny kontekst może dodatkowo zmniejszyć budżet.
 
-Wiersz **Effective** obok parametru pokazuje wartość, która wygrywa, i warstwę, z której pochodzi, na przykład **Effective: 16384 · this chat** albo **Effective: 4096 · output token cap**, gdy obowiązuje limit konta. Wyłączony przełącznik Send pokazuje **not sent**. Usługi nadal mogą wymagać parametrów lub dostosowywać nieobsługiwane wartości. Custom Parameters i dopasowanie do kontekstu mogą zmienić ostateczne żądanie. Zresetowanie parametrów czatu usuwa tylko nadpisanie tego czatu (pozycja 3). Wartość pochodzi wtedy z **Default chat parameters** konta, jeśli są ustawione, a w przeciwnym razie z presetu. Limity odpowiedzi (pozycja 4) nadal obowiązują potem.
+Wiersz **Effective** obok parametru pokazuje używaną wartość i warstwę, z której pochodzi, na przykład **Effective: 16384 · this chat** albo **Effective: 4096 · output token cap**, gdy obowiązuje limit konta. Wyłączony przełącznik Send pokazuje **not sent**. Usługi nadal mogą wymagać parametrów lub dostosowywać nieobsługiwane wartości. Custom Parameters i dopasowanie do kontekstu mogą zmienić ostateczne żądanie. Zresetowanie parametrów czatu usuwa tylko nadpisanie tego czatu (pozycja 3). Wartość pochodzi wtedy z **Default chat parameters** konta, jeśli są ustawione, a w przeciwnym razie z presetu. Limity odpowiedzi (pozycja 4) nadal obowiązują potem.
 
 Żaden tryb nie nakłada na to własnych wartości. [Scena](../roleplay/scenes.md) korzysta z tych warstw tak jak każdy czat w trybie Roleplay. Tryb Game używa zapisanych parametrów konta i czatu bez wymuszania próbkowania, rozumowania ani minimalnej długości odpowiedzi.
 
@@ -155,7 +155,7 @@ W trybie Roleplay opcja **Reasoning Effort** czatu i jej przełącznik Send doty
 - **Niewysyłane do agentów:** Max Output Tokens, sekwencje zatrzymania, prefille, Thinking Tags i inne ustawienia formatu promptu. Każdy agent zachowuje własne **Max Output Tokens**.
 - **Temperature:** agent korzysta z temperatury konta albo z 0,7, gdy nie zapisano żadnej. Beholder zawsze używa 0, a moduł piszący prompty dla agenta Illustrator używa własnej wartości. Podczas odpowiedzi na czacie agenci na koncie czatu przyjmują temperaturę i przełączniki Send ustalone przez czat. Ponowienia korzystają z wartości zapisanych w koncie.
 - **Reasoning Effort:** wybrany poziom albo **Off** dotyczy każdego agenta na tym koncie, którego model przyjmuje to ustawienie. **Use custom defaults for this model** (własne wartości domyślne dla tego modelu) ustawia początkowo Reasoning Effort na **Maximum** w większości kont (**Default** na koncie Codex), więc agenci myślą na najwyższym poziomie, co trwa dłużej i kosztuje więcej. Wybierz niższy poziom albo wyłącz przełącznik Send tego parametru, żeby agenci myśleli mniej. Bez zapisanego poziomu agenci odpowiadający w JSON proszą o wyłączenie myślenia, a pozostali zostawiają ustawienie domyślne modelu. Gemini 4 Argon i Carbon nie potrafią wyłączyć myślenia, więc w Google AI Studio i Vertex ich agenci wysyłają zamiast tego **Medium**, a agenci modeli Gemini 4 Hydrogen i Neon wysyłają **High**.
-- **Miejsce na myślenie:** gdy konto ma zapisany Reasoning Effort albo model to Gemini 4 Argon, Carbon, Hydrogen lub Neon, Marinara dodaje miejsce na myślenie ponad **Max Output Tokens** agenta, w granicach limitu odpowiedzi konta, limitu modelu i wolnego kontekstu. Własny endpoint dostaje je nawet wtedy, gdy nie wysyła poziomu.
+- **Dodatkowe miejsce na myślenie:** gdy konto ma zapisany Reasoning Effort albo model to Gemini 4 Argon, Carbon, Hydrogen lub Neon, Marinara dodaje miejsce na myślenie ponad **Max Output Tokens** agenta, w granicach limitu odpowiedzi konta, limitu modelu i wolnego kontekstu. Własny endpoint dostaje je nawet wtedy, gdy nie wysyła poziomu.
 
 Zainstalowane pakiety agentów korzystają z tych samych wartości konta. Wartość, którą konto zapisuje i wysyła, zastępuje tę, o którą prosi pakiet, a wszystko, co nie jest ustawione, zachowuje ustawienie pakietu. **Reasoning Effort** albo **Max Output Tokens** wyłączone w koncie nie są wysyłane, nawet jeśli pakiet o nie prosi. Temperature i Verbosity są początkowo wyłączone, więc zostaje własna wartość pakietu.
 
@@ -175,7 +175,7 @@ W czacie w trybie Roleplay z włączoną funkcją **Advanced Memory Recall** (za
 
 ### Usuwanie starych wiadomości partiami
 
-Opcja **Usuwaj stare wiadomości partiami** jest domyślnie wyłączona. Po jej włączeniu stare wiadomości opuszczają prompt po tyle naraz zamiast po jednej przy każdej odpowiedzi. Początkowa wartość to 10, a ustawić można od 2 do 100.
+Opcja **Usuwaj stare wiadomości partiami** jest domyślnie wyłączona. Po jej włączeniu Marinara usuwa stare wiadomości z promptu w grupach o tej wielkości zamiast po jednej przy każdej odpowiedzi. Początkowa wartość to 10, a ustawić można od 2 do 100.
 
 Bez tej opcji długi czat usuwa najstarszą wiadomość przy każdej odpowiedzi po osiągnięciu limitu. Początek historii zmienia się wtedy co turę, więc pamięć podręczna promptów nie może go ponownie wykorzystać. Przy partii 10 wiadomości historia zachowuje ten sam początek przez około dziesięć nowych wiadomości, a potem usuwa dziesięć naraz. Większość odpowiedzi korzysta z historii zapisanej w pamięci podręcznej, a mniej więcej co dziesiąta zapisuje nową pamięć podręczną. Informacje o pozostałej części promptu znajdziesz w sekcji [Kolejność sekcji a pamięć podręczna promptów](presets.md#order-sections-for-prompt-caching).
 
@@ -184,7 +184,7 @@ Dotyczy to każdego miejsca, w którym odcinane są stare wiadomości:
 - **Ogranicz wiadomości w kontekście**.
 - Rozmiaru kontekstu połączenia, gdy prompt jest zbyt długi, żeby się zmieścić.
 - **Maks. liczba wiadomości** w sekcji Chat History presetu.
-- Podsumowanych wiadomości, gdy włączona jest opcja **Ukrywaj podsumowane wiadomości**. Tutaj partią jest samo podsumowanie: wiadomości opuszczają Chat History dopiero w turze, w której zapisuje się nowe podsumowanie, czyli wtedy, gdy i tak zmienia się Past Events, a pomiędzy tymi turami początek historii pozostaje bez zmian.
+- Podsumowanych wiadomości, gdy włączona jest opcja **Ukrywaj podsumowane wiadomości**. Tutaj partią jest samo podsumowanie: podsumowane wiadomości są usuwane z Chat History dopiero w turze, w której zapisuje się nowe podsumowanie, czyli wtedy, gdy i tak zmienia się Past Events. Między podsumowaniami początek historii pozostaje bez zmian.
 
 Koszt: tuż po usunięciu partii AI widzi nawet o tyle mniej starych wiadomości, niż mogłoby się zmieścić. Partia większa niż połowa wartości **Ogranicz wiadomości w kontekście** jest liczona jako połowa limitu, więc nigdy nie pozostawia tylko kilku wiadomości. Zaawansowane przywoływanie pamięci ustala rozmiar historii na podstawie scen, dlatego to ustawienie jest ukryte, gdy ta funkcja jest włączona.
 

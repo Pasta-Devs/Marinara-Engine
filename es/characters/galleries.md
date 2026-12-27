@@ -11,7 +11,7 @@ La galería tiene dos subpestañas:
 - **Images** (Imágenes) contiene las imágenes que subes.
 - **Videos** contiene los videos que subes, más los videos de escena y los clips de videollamada asociados a este personaje.
 
-La **Gallery** propia de un chat en **Chat Settings** (Ajustes del chat) es una función distinta. Contiene las ilustraciones de escena y los archivos adjuntos generados de ese único chat. Guarda allí el arte de escena de corta duración, y aquí el arte duradero. Consulta [La sección Gallery](../media/scene-backgrounds.md#the-gallery-section).
+La **Gallery** propia de un chat en **Chat Settings** (Ajustes del chat) es una función distinta. Contiene las ilustraciones de escena y los archivos adjuntos generados de ese único chat. Guarda allí el arte de escena temporal, y aquí el que quieras conservar a largo plazo. Consulta [La sección Gallery](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Agregar imágenes
 
@@ -74,7 +74,7 @@ Un emoji o sticker etiquetado en la galería solo funciona para ese único perso
 
 ## Describir imágenes
 
-Cualquier imagen de la galería puede tener una descripción breve de lo que muestra. Los chats de Conversation usan las descripciones de los emojis y stickers etiquetados para elegir cuáles ofrecer (consulta [Describir emojis y stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). La descripción se guarda con la imagen y viaja en una exportación **Marinara Native**.
+Cualquier imagen de la galería puede tener una descripción breve de lo que muestra. Los chats de Conversation usan las descripciones de los emojis y stickers etiquetados para elegir cuáles ofrecer (consulta [Describir emojis y stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). La descripción se guarda con la imagen y se incluye en una exportación **Marinara Native**.
 
 - Para escribir una, haz clic en el botón de etiqueta de la esquina superior izquierda de la imagen y elige **Add description** (Agregar descripción), o **Edit description** (Editar descripción) para cambiarla.
 - Para que la IA las escriba, haz clic en **Select images** (Seleccionar imágenes), elige las imágenes y luego haz clic en **Describe with AI** (Describir con IA). El modelo **Image reading** (Lectura de imágenes) mira cada una y escribe una descripción breve. Si algunas ya tienen una, elige entre describir solo las que no tienen descripción o volver a describirlas todas.
@@ -107,7 +107,7 @@ No funciona en:
 - **Mensajes del sistema**. No muestran imágenes de Markdown, así que la referencia se muestra como texto.
 - **Galerías de persona**. Tus mensajes no tienen hablante, así que usa la forma de persona `card://personas/<id>/gallery/<file>`.
 
-Un enlace completo contiene el id interno del personaje, y los ids se vuelven a generar al importar un personaje, así que los enlaces completos se rompen para cualquiera con quien compartas el personaje. La forma `self` no lleva id. Sobrevive a una exportación e importación **Marinara Native**, porque las imágenes de la galería viajan dentro de la exportación con sus nombres de archivo. Las exportaciones **Compatible PNG Card** y **Compatible JSON** no incluyen la galería, así que ninguna referencia de galería puede funcionar después de compartir de esa forma. También vuelven a convertir las imágenes de los saludos que guardaste localmente en sus enlaces web originales. Usa **Marinara Native** cuando un personaje use imágenes de la galería.
+Un enlace completo contiene el id interno del personaje, y los ids se vuelven a generar al importar un personaje, así que los enlaces completos se rompen para cualquiera con quien compartas el personaje. La forma `self` no contiene un id. Sigue funcionando después de una exportación e importación **Marinara Native**, porque la exportación incluye las imágenes de la galería con sus nombres de archivo. Las exportaciones **Compatible PNG Card** y **Compatible JSON** no incluyen la galería, así que ninguna referencia de galería puede funcionar después de compartir de esa forma. Esas dos exportaciones también reemplazan las imágenes de los saludos que guardaste localmente por sus enlaces web originales. Usa **Marinara Native** cuando un personaje use imágenes de la galería.
 
 <a id="save-web-images-from-greetings"></a>
 
@@ -127,7 +127,7 @@ No se descarga nada hasta que haces clic en el botón. Solo se guardan imágenes
 
 ## Qué videos aparecen en la lista
 
-La subpestaña **Videos** muestra los videos de escena generados en chats con este personaje, y los clips de videollamada. Qué personaje muestra un video depende de su origen:
+La subpestaña **Videos** muestra los videos de escena generados en chats con este personaje, y los clips de videollamada. Las galerías en las que aparece un video dependen de su origen:
 
 - Un mensaje de video de Conversation aparece en la lista de los personajes que muestra: el que lo envió y cualquiera que nombre. Basta con un nombre de pila cuando nadie más en el chat lo comparte, siempre que esté escrito con mayúscula inicial. Se incluye a todos los del chat cuando el texto pide una foto o un selfie de grupo. Los nombres entre comillas no cuentan.
 - La galería de tu persona muestra un clip solo cuando nombra a tu persona.

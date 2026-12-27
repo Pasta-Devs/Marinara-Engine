@@ -6,7 +6,7 @@ Ein Stilprofil ist ein wiederverwendbarer „Hausstil“, der jeden Bild-Prompt 
 
 Jedes generierte Bild beginnt als Text-Prompt: Avatare, Porträts, Selfies in Conversation, Szenen-Hintergründe, Illustrationen und Sprites. Ein Stilprofil ist ein gespeicherter Satz Regeln, den Marinara diesem Prompt hinzufügt. Es kann positive Wörter (was du willst), negative Wörter (was du vermeiden willst) und einen bevorzugten Prompt-Stil beisteuern. Ein Profil legst du als app-weiten Standard fest. Für einen einzelnen Chat oder ein einzelnes Bildmodell kannst du es überschreiben.
 
-Den Editor findest du unter **Settings → Images & Video → Style Profiles** (Einstellungen → Bilder und Videos → Stilprofile). In der Seitenleiste wählst du das Profil aus einem Dropdown-Menü. In einem breiten Einstellungsfenster siehst du neben dem Editor eine Liste der Profile mit einem Suchfeld.
+Den Editor findest du unter **Einstellungen → Bilder und Videos → Stilprofile**. In der Seitenleiste wählst du das Profil aus einem Dropdown-Menü. In einem breiten Einstellungsfenster siehst du neben dem Editor eine Liste der Profile mit einem Suchfeld.
 
 ## Die mitgelieferten Profile
 
@@ -49,7 +49,7 @@ Ein mitgeliefertes Profil kannst du direkt bearbeiten, oder du nutzt **Clone** (
 2. Klick auf **Clone**. Marinara erstellt eine Kopie und öffnet sie zum Bearbeiten. Dein Standardstil bleibt derselbe.
 3. Gib auf dem Tab **General** (Allgemein) im Feld **Name** einen Namen ein, den du wiedererkennst.
 4. Wähl eine **Prompt grammar** (Prompt-Grammatik, siehe nächster Abschnitt).
-5. Beschreibe unter **Style text** (Stiltext) den gewünschten Look in einfachen Worten. Schreibt eine KI den Bild-Prompt, wie beim Illustrator, bei Selfies und in Noodle, richtet sie sich nach deinem Stiltext, statt ihn zu kopieren. Andere Bilder, etwa Avatare, bekommen den Stiltext unter Umständen unverändert angehängt.
+5. Beschreibe unter **Stiltext** den gewünschten Look in einfachen Worten. Schreibt eine KI den Bild-Prompt, wie beim Illustrator, bei Selfies und in Noodle, richtet sie sich nach deinem Stiltext, statt ihn zu kopieren. Bei anderen Bildern, etwa Avataren, fügt Marinara deinen Stiltext unter Umständen genau so zum Prompt hinzu, wie du ihn geschrieben hast.
 6. Trag unter **Base tags** (Basis-Tags) auf dem Tab **Positive** (Positiv) die gewünschten Wörter ein und auf dem Tab **Negative** (Negativ) die Wörter, die du vermeiden willst. Ein Punkt markiert jeden Tab, der Tags enthält.
 7. Öffne den Tab **Per-image tags** (Tags pro Bild), um für jede Bildart zusätzliche Tags zu hinterlegen (Avatar, Porträt, Selfie, Hintergrund, Illustration, Sprite).
 8. Klick auf **Use as default**, um den Klon als Standard für die ganze App festzulegen. Chats und Bildmodelle mit einem eigenen Stilprofil verwenden weiterhin ihr eigenes Profil.
@@ -73,7 +73,7 @@ Zwei Schaltflächen helfen bei der Verwaltung:
 
 ### Prompt-Grammatik: Aus
 
-Wähle **Aus**, um die Grammatikverarbeitung und Prompt-Bereinigung für ein beliebiges Stilprofil abzuschalten. Marinara teilt den gelieferten Text nicht auf und schreibt ihn nicht um, entfernt keine Duplikate, gleicht keine Geschlechts-Tags ab und verschiebt Ausdrücke wie `no watermark` nicht in den negativen Prompt. Leerzeichen, Zeilenumbrüche und Satzzeichen innerhalb jeder Quelle bleiben wie angegeben.
+Wähle **Aus**, um die Grammatikverarbeitung und Prompt-Bereinigung für ein beliebiges Stilprofil abzuschalten. Marinara teilt den gelieferten Text nicht auf und schreibt ihn nicht um, entfernt keine Duplikate, gleicht keine Geschlechts-Tags ab und verschiebt Ausdrücke wie `no watermark` nicht in den negativen Prompt. Marinara verändert keine Leerzeichen, Zeilenumbrüche oder Satzzeichen innerhalb der einzelnen Ausgangstexte.
 
 In dieser Abfolge bleibt zum Beispiel jede Teilnehmermarkierung neben ihrer Beschreibung:
 
@@ -95,7 +95,7 @@ Auf dem Tab **Preview prompt** (Prompt-Vorschau) im Editor für Stilprofile sieh
 2. Tipp einen groben Prompt in **Sample input** (Beispieleingabe).
 3. Lies die Felder **Final positive prompt** und **Final negative prompt**.
 
-Der Tab zeigt außerdem einen kurzen Hinweis zur Bereinigung. Bleibt der Prompt unverändert, steht dort „No cleanup needed for this sample.“ Ändert Marinara deinen Prompt, siehst du, wie viele doppelte oder falsch platzierte Fragmente es bereinigt hat.
+Der Tab zeigt außerdem einen kurzen Hinweis zur Bereinigung. Bleibt der Prompt unverändert, steht dort „Für dieses Beispiel ist keine Bereinigung nötig.“ Ändert Marinara deinen Prompt, siehst du, wie viele doppelte oder falsch platzierte Fragmente es bereinigt hat.
 
 ## Wie Marinara den Prompt bereinigt
 
@@ -136,15 +136,15 @@ Marinara kann das Stilprofil aus drei Quellen nehmen. Die spezifischste Wahl gew
 2. Das Stilprofil am Bildmodell, unter **Local image defaults** (lokale Bild-Standardwerte) in dessen Editor.
 3. Der globale **Default style** in **Settings**.
 
-Der Abschnitt **Local image defaults** erscheint nur bei AUTOMATIC1111 / SD Web UI, ComfyUI und NovelAI. Bei allen anderen Diensten greift direkt der globale **Default style**. Für ein Profil pro Modell öffnest du das Bildmodell, klappst **Local image defaults** auf und wählst in der Liste der Stilprofile ein Profil. Bleibt die Liste auf **Use global default** (globalen Standard verwenden), gilt weiterhin die globale Wahl. Kann Marinara aus dem Namen des Modells ein passendes Profil erraten, zeigt es eine Schaltfläche „Use ...“, die es mit einem Klick übernimmt.
+Der Abschnitt **Lokale Bild-Standardwerte** erscheint nur bei AUTOMATIC1111 / SD Web UI, ComfyUI und NovelAI. Bildmodelle aller anderen Dienste verwenden das Profil des Chats, sofern eines festgelegt ist, und sonst den globalen **Standardstil**. Für ein Profil pro Modell öffnest du das Bildmodell, klappst **Lokale Bild-Standardwerte** auf und wählst in der Liste der Stilprofile ein Profil. Bleibt die Liste auf **Globalen Standard verwenden**, gilt weiterhin die globale Wahl. Kann Marinara aus dem Namen des Modells ein passendes Profil erraten, zeigt es eine Schaltfläche „Use ...“, die es mit einem Klick übernimmt.
 
 ## Bilder von Professor Mari
 
-Professor Mari schreibt ihre Bild-Prompts selbst. Ihr Befehl `mari images` sendet sie genau so an dein Bildmodell, wie sie sie geschrieben hat. Dabei werden weder ein Stilprofil noch Tags pro Bildart oder ein Prompt-Präfix der Verbindung hinzugefügt. Bittest du sie, deinen Stil zu verwenden, ergänzt sie `--style`. Das wendet das oben gewählte Profil an (zuerst das eigene Profil des Bildmodells, dann den globalen **Default style**). Mit `--style <name>` wählt sie ein bestimmtes Profil. Sie kann deine Profile auflisten und ein Profil vollständig lesen, bevor sie sich entscheidet.
+Professor Mari schreibt ihre Bild-Prompts selbst. Ihr Befehl `mari images` sendet sie genau so an dein Bildmodell, wie sie sie geschrieben hat. Dabei werden weder ein Stilprofil noch Tags pro Bildart oder ein Prompt-Präfix der Verbindung hinzugefügt. Bittest du sie, deinen Stil zu verwenden, ergänzt sie `--style`. Damit wird das eigene Profil des Bildmodells verwendet, oder der globale **Standardstil**, falls das Modell keines hat. Mit `--style <name>` wählt sie ein bestimmtes Profil. Sie kann deine Profile auflisten und ein Profil vollständig lesen, bevor sie sich entscheidet.
 
 Für jedes Bild speichert sie ihren ursprünglichen Prompt, das verwendete Profil (falls vorhanden) und den genauen Prompt, der gesendet wurde. So kann sie dir zeigen, was ein Stil verändert hat.
 
-Bei einem NovelAI-Modell ab V4 gibt sie jedem Charakter im Bild einen eigenen Prompt. Dabei folgt sie denselben Regeln wie der Illustrator, damit sich das Aussehen der Charaktere nicht vermischt. Die von ihr angeforderte Größe bleibt erhalten, auch wenn am Modell **Auflösung nach Anzahl der Charaktere wählen** eingeschaltet ist. Diese Einstellung bestimmt die Größe nur dann, wenn sie die Wahl dem Modell überlässt.
+Bei einem NovelAI-Modell ab V4 gibt sie jedem Charakter im Bild einen eigenen Prompt. Dabei folgt sie denselben Regeln wie der Illustrator, damit sich das Aussehen der Charaktere nicht vermischt. Die von ihr angeforderte Größe bleibt erhalten, auch wenn am Modell **Auflösung nach Anzahl der Charaktere wählen** eingeschaltet ist. Diese Einstellung bestimmt die Größe nur dann, wenn sie keine Größe anfordert.
 
 ## Verwandte Anleitungen
 

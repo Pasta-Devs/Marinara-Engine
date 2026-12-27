@@ -118,7 +118,7 @@ Browser Extensions działające w piaskownicy otrzymują jeden zamrożony obiekt
 | `context.subscribe(listener)` | Odbieranie zmian kontekstu; zwraca funkcję anulującą subskrypcję |
 | `ui.registerContribution(options)` | Dodanie bezpiecznego przycisku, pozycji menu Extensions albo panelu renderowanego przez aplikację Marinara |
 | `ui.showWindow(options)` | Otwarcie ograniczonego okna iframe |
-| `dice.registerFormat(options)` | Nauczenie `/roll` notacji; Marinara rzuca wskazanymi w niej kośćmi |
+| `dice.registerFormat(options)` | Dodanie notacji do `/roll`; Marinara rzuca wskazanymi w niej kośćmi |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Zarządzane timery usuwane po zatrzymaniu rozszerzenia |
 | `onCleanup(callback)` | Zarejestrowanie dodatkowej logiki sprzątającej |
 
@@ -198,7 +198,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Wartość `kind: "button"` daje zwięzłą akcję, a `kind: "menu-item"` – akcję w menu Extensions. Wartość `kind: "command"` tworzy wpis w oknie Command Center, który uruchamia istniejący wkład z tej samej wersji rozszerzenia. Wkład `command` wymaga `targetContributionId` i nie może używać `onActivate` ani `onEvent`.
+Wartość `kind: "button"` daje zwięzłą akcję, a `kind: "menu-item"` – akcję w menu Extensions. Wartość `kind: "command"` tworzy wpis w oknie Command Center, który uruchamia istniejący wkład z tej samej wersji rozszerzenia. Wkład command wymaga `targetContributionId` i nie może używać `onActivate` ani `onEvent`.
 
 ```js
 marinara.ui.registerContribution({
@@ -209,7 +209,7 @@ marinara.ui.registerContribution({
 });
 ```
 
-Host rozwiązuje wkład `command` tylko wtedy, gdy cel ma ten sam identyfikator rozszerzenia i ten sam skrót treści. Brakujący cel, cel z innego rozszerzenia i cel z nieaktualnej wersji kończą się odmową. Przyciski domyślnie używają `surface: "top-bar"`. Mogą też wskazywać `chats`, `bots`, `characters`, `personas`, `lorebooks`, `presets`, `connections`, `agents` lub `settings`, z polem `position` ustawionym na `header`, `before-content` albo `after-content`. Pole `icon` przyjmuje każdą obsługiwaną przez aplikację Marinara Engine nazwę ikony Lucide w formacie kebab-case. Oba rodzaje akcji wywołują `onActivate`. Rodzaj `panel` wywołuje `onActivate` przy otwarciu, a jego przyciski wywołują `onEvent` z bieżącymi wartościami wszystkich kontrolek panelu. Zwrócony uchwyt obsługuje aktualizacje zależne od rodzaju: `button` przyjmuje `label`, `description`, `icon`, `surface` i `position`; `menu-item` – `label`, `description` i `icon`; `panel` – `label`, `description`, `icon` i `elements`. Wszystkie uchwyty obsługują `remove()`. Identyfikatory mogą zawierać litery, cyfry oraz `.`, `_` i `-`.
+Host rozwiązuje wkład command tylko wtedy, gdy cel ma ten sam identyfikator rozszerzenia i ten sam skrót treści. Brakujący cel, cel z innego rozszerzenia i cel z nieaktualnej wersji kończą się odmową. Przyciski domyślnie używają `surface: "top-bar"`. Mogą też wskazywać `chats`, `bots`, `characters`, `personas`, `lorebooks`, `presets`, `connections`, `agents` lub `settings`, z polem `position` ustawionym na `header`, `before-content` albo `after-content`. Pole `icon` przyjmuje każdą obsługiwaną przez aplikację Marinara Engine nazwę ikony Lucide w formacie kebab-case. Oba rodzaje akcji wywołują `onActivate`. Rodzaj `panel` wywołuje `onActivate` przy otwarciu, a jego przyciski wywołują `onEvent` z bieżącymi wartościami wszystkich kontrolek panelu. Zwrócony uchwyt obsługuje aktualizacje zależne od rodzaju: `button` przyjmuje `label`, `description`, `icon`, `surface` i `position`; `menu-item` – `label`, `description` i `icon`; `panel` – `label`, `description`, `icon` i `elements`. Wszystkie uchwyty obsługują `remove()`. Identyfikatory mogą zawierać litery, cyfry oraz `.`, `_` i `-`.
 
 Na przykład ten kod umieszcza natywną akcję nad zawartością panelu Presets:
 
@@ -272,7 +272,7 @@ Marinara nigdy nie przekazuje wiadomości, notatek twórcy, promptów systemowyc
 
 ### Dodanie formatu kości
 
-`marinara.dice.registerFormat` pozwala rozszerzeniu nauczyć `/roll` własnej notacji, na przykład puli kości narracyjnych. Rozszerzenie odczytuje notację i wskazuje kości do rzutu; Marinara rzuca nimi za pomocą własnego bezpiecznego mechanizmu losowania i zwraca wyniki na ściankach. Rozszerzenie może określić znaczenie rzutu, ale nigdy jego wylosowany wynik.
+`marinara.dice.registerFormat` pozwala rozszerzeniu nauczyć `/roll` własnej notacji, na przykład puli kości narracyjnych. Rozszerzenie odczytuje notację i wskazuje, którymi kośćmi rzucić. Marinara rzuca nimi za pomocą własnego bezpiecznego mechanizmu losowania i zwraca wyniki. Rozszerzenie może interpretować rzut, ale nigdy nie może wybierać wyników.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -311,7 +311,7 @@ Formaty kości obsługują `/roll` w przeglądarce. Narzędzie `roll_dice` mistr
 
 Sterowniki pogody, edytory promptów i inne rozbudowane procesy to dobre zastosowania dla wkładu w interfejs. Ich bezpieczne wersje mogą korzystać z uruchamiania z menu lub górnego paska oraz z paneli aktualizowanych krok po kroku. Istniejące pakiety, które wstawiają nakładki do drzewa DOM, odpytują selektory CSS aplikacji Marinara Engine, przeszukują wnętrze biblioteki React albo wywołują trasy `/api` z tego samego pochodzenia, nie zaimportują się do bezpiecznego środowiska bez zmian.
 
-Wkład w interfejs daje sam interfejs, a nie dodatkowe uprawnienia. Interfejs kontekstu zawsze udostępnia identyfikatory aktywnego czatu i postaci, a poza tym wyłącznie wymienione wyżej zadeklarowane pola aktywnych rekordów. Funkcje, które potrzebują wiadomości, presetów, lorebooków, niezadeklarowanych danych postaci lub persony albo efektów wizualnych sceny, nadal wymagają osobnej, wąsko zakrojonej możliwości pośredniczącej udostępnionej przez aplikację Marinara Engine. Rozszerzenie nie może jej udawać przez dostęp do drzewa DOM hosta ani przez nieograniczone zapytania sieciowe.
+Elementy dodawane do interfejsu zapewniają tylko interfejs. Nie dają rozszerzeniu dodatkowego dostępu. Interfejs kontekstu zawsze udostępnia identyfikatory aktywnego czatu i postaci, a poza tym wyłącznie wymienione wyżej zadeklarowane pola aktywnych rekordów. Funkcje, które potrzebują wiadomości, presetów, lorebooków, niezadeklarowanych danych postaci lub persony albo efektów wizualnych sceny, nadal wymagają osobnej, wąsko zakrojonej możliwości pośredniczącej udostępnionej przez aplikację Marinara Engine. Rozszerzenie nie może jej udawać przez dostęp do drzewa DOM hosta ani przez nieograniczone zapytania sieciowe.
 
 Jeśli External Extension zależy od dostępu do drzewa DOM hosta, może o niego poprosić:
 
@@ -434,7 +434,7 @@ Historię rewizji, przywracanie, usuwanie i odzyskiwanie uszkodzonego rozszerzen
 
 | Objaw | Sprawdź |
 | --- | --- |
-| Nie ma kontrolek importu zewnętrznego | Otwórz oba opisane wyżej zabezpieczenia External Extension |
+| Nie ma kontrolek importu zewnętrznego | Wykonaj oba opisane wyżej kroki zabezpieczające External Extension |
 | Zarządzanie zgłasza, że wymagany jest localhost lub Admin Access | Skonfiguruj `ADMIN_SECRET` i zapisz go w **Admin Access** |
 | Import nie znajduje rozszerzenia | Sprawdź `manifest.json` i ścieżki względne; Server potrzebuje JS, a Browser potrzebuje CSS lub JS |
 | Rozszerzenie wyłącza się po edycji | To oczekiwane: sprawdź i zatwierdź nowy dokładny skrót |

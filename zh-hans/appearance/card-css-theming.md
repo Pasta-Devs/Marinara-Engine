@@ -49,7 +49,7 @@
 
 在所有布局下，名字都会泛起粉色光晕，正文变成淡粉色。气泡规则会加上紫色渐变和粉色边框。`.mari-message-bubble` 只存在于 **Bubbles** 布局和 Roleplay 里，所以在 Conversation 默认的 **Linear** 布局下，气泡规则不起作用。
 
-想做一次不会看漏的测试，就用下面这条规则。它针对消息正文，任何模式和布局下都存在，会把正文背景变成亮粉色。
+想让测试效果一眼可见，就用下面这条规则。它针对消息正文，任何模式和布局下都存在，会把正文背景变成亮粉色。
 
 ```css
 [data-card-css] .mari-message-content {
@@ -124,7 +124,7 @@ Game Mode(游戏模式) 目前只有基础支持。在 **Chat** 模式下，角�
 
 ## 哪些东西可以改
 
-Roleplay 和 Conversation 用的是同一套骨架。请只用下表里的 `mari-*` 类和 `data-*` 属性。其他类名在版本之间会变。
+Roleplay 和 Conversation 使用相同的结构。请只用下表里的 `mari-*` 类和 `data-*` 属性。其他类名在版本之间会变。
 
 | 选择器 | 作用对象 |
 | --- | --- |
@@ -168,7 +168,7 @@ Roleplay 和 Conversation 用的是同一套骨架。请只用下表里的 `mari
 | --- | --- |
 | `[data-card-css] .mari-typing-text` | 提示文字。 |
 | `[data-card-css] .mari-typing-dots span` | 跳动的点。 |
-| `[data-card-css] .mari-typing-indicator` | 整行。它以 `data-typing-name` 的形式携带名字。 |
+| `[data-card-css] .mari-typing-indicator` | 整行。它的 `data-typing-name` 属性保存角色的名字。 |
 
 ```css
 [data-card-css] .mari-typing-text {
@@ -243,7 +243,7 @@ Roleplay 和 Conversation 用的是同一套骨架。请只用下表里的 `mari
 | `url(https://...)` | 不允许发网络请求，防止追踪和数据泄露。只允许 `url(data:...)`，用于内嵌图片和字体。 |
 | 带外部 URL 或 `local()` 的 `@font-face` | 只保留 `data:` 形式的字体来源，使用 `local()` 的规则会被丢弃。字体族名会被改名，免得盖掉应用自己的字体。 |
 | `@import` | 不允许加载外部样式表。 |
-| `:has()` 选择器 | 不能探测聊天之外的元素。 |
+| `:has()` 选择器 | 可能探测到聊天之外的元素。 |
 | 嵌套规则、规则内的 `@scope`、直接写在 `@scope` 里的声明，以及以 `~` 或 `+` 开头的选择器 | 会被丢弃，这样角色卡 CSS 就无法越出自己的作用范围。请改写成普通选择器。 |
 | `@media`、`@supports` 或 `@container` 的条件里，引号之外的方括号、花括号或分号 | 整个块都会被丢弃，例如 `@supports selector([data-grouped])`。圆括号可以用。 |
 | `content:` 里的 HTML | 装饰性文字可以用，但 `<` 和 `>` 会被剥掉，文字上限 200 个字符。`attr()` 和 `counter()` 允许使用。 |
@@ -251,7 +251,7 @@ Roleplay 和 Conversation 用的是同一套骨架。请只用下表里的 `mari
 | `!important` | 会被剥掉，所以角色卡 CSS 无法强行盖过应用样式。 |
 | 应用主题变量 | 像 `--primary`、`--background` 这类变量会被剥掉，所以角色卡 CSS 无法给应用界面换色。 |
 
-在聊天内部，角色卡 CSS 设置的颜色、背景、边框和字体优先于应用自带的消息样式。它赢不了的是：被净化器剥掉的写法、聊天之外的一切，以及应用用行内样式或 `!important` 设置的样式。**Settings** 里的全局聊天字体颜色和字号就是一例。
+在聊天内部，角色卡 CSS 设置的颜色、背景、边框和字体优先于应用自带的消息样式。它无法恢复被净化器剥掉的内容，无法设置聊天之外的样式，也无法覆盖应用用行内样式或 `!important` 设置的样式。**Settings** 里的全局聊天字体颜色和字号就是一例。
 
 要用自定义字体，就用 base64 的 `data:` URI 内嵌它，或者使用系统字体栈。
 

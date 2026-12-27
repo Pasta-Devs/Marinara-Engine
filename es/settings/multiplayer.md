@@ -1,6 +1,6 @@
 # Multijugador
 
-Comparte una sesión nueva de Conversation, Roleplay o Game Mode con amigos. Cada participante ejecuta su propio Marinara. Solo el anfitrión necesita una cuenta de IA para las respuestas. Un chat existente puede aportar la configuración, pero sus mensajes, notas y memorias siguen siendo privados.
+Comparte una sesión nueva de Conversation, Roleplay o Game Mode con amigos. Cada participante ejecuta su propio Marinara. Solo el anfitrión necesita una cuenta de IA para las respuestas. Puedes usar un chat existente para la configuración, pero sus mensajes, notas y memorias siguen siendo privados.
 
 > **Advertencia:** Juega solo con gente en la que confíes. El anfitrión puede ver tu dirección de red, conservar lo que compartes y enviarlo a sus servicios de IA. Nunca compartas datos de inicio de sesión, API keys (claves de API) ni información personal, ni instales archivos, extensiones o clientes que te proporcione un anfitrión.
 
@@ -73,7 +73,7 @@ El Game Master resuelve la ronda cuando todos están listos. Los nuevos jugadore
 
 El anfitrión controla las respuestas automáticas, **Pause session** (Pausar la sesión) y **Resume session** (Reanudar la sesión). El límite predeterminado es de 100 turnos de generación por sesión alojada. Un turno grupal o la configuración de una partida puede hacer varias llamadas al modelo.
 
-Si una ronda se detiene a mitad de camino, espera al anfitrión. **Try the round again** (Reintentar la ronda) reutiliza las acciones enviadas cuando el Game Master aún no ha respondido. De lo contrario, **Resume session** inicia la siguiente ronda.
+Si una ronda se detiene a mitad de camino, la partida espera al anfitrión. **Try the round again** (Reintentar la ronda) reutiliza las acciones enviadas cuando el Game Master aún no ha respondido. De lo contrario, **Resume session** inicia la siguiente ronda.
 
 Elige **Leave** (Salir) para desconectarte como invitado o **Stop hosting** (Dejar de alojar) para terminar la sala para todos. Desactivar el multijugador o reiniciar tu Engine termina su conexión activa. Marinara nunca se vuelve a conectar automáticamente después de un reinicio.
 
@@ -86,7 +86,7 @@ Como invitado, puedes hacer cambios entre turnos mientras el grupo decide qué h
 - En **Character sheet**, cambia tu descripción, clase, habilidades, fortalezas o debilidades. Selecciona **Save sheet** (Guardar ficha). Esto cambia el personaje en esta partida.
 - En **Character progression** (Progresión del personaje), selecciona un campo y un valor, y luego selecciona **Apply change** (Aplicar cambio). Tus opciones dependen del conjunto de reglas y del nivel de tu personaje.
 - En **Your bag**, elige un objeto. Puedes cambiarle el nombre o dividir una pila. Para compartir un objeto común, establece **Quantity** (Cantidad), elige un jugador y selecciona **Give** (Dar). Para dar equipo, quítatelo y desvincúlalo primero. Elige un jugador y selecciona **Offer** (Ofrecer).
-- Cuando alguien te ofrezca equipo, selecciona **Accept gear** (Aceptar equipo) o **Decline** (Rechazar). Un objeto puede parecer inofensivo y aun así causar daño cuando lo tomas. La oferta caduca cuando cualquiera de los dos envía su acción o pasa.
+- Cuando alguien te ofrezca equipo, selecciona **Accept gear** (Aceptar equipo) o **Decline** (Rechazar). Un objeto que parece inofensivo puede causar daño cuando lo aceptas. La oferta caduca cuando cualquiera de los dos envía su acción o pasa.
 - Las reglas de la partida deciden qué objetos puedes equipar, vincular o activar. Estos cambios dejan tu turno abierto.
 - **Use and submit turn** (Usar y enviar turno) consume el objeto o una carga de inmediato e informa al Game Master de lo ocurrido. No puedes editar este movimiento después. Para describir primero un movimiento, elige el objeto en **Game status**.
 
@@ -111,7 +111,7 @@ El archivo original permanece en tu dispositivo. El Engine del anfitrión conser
 
 ## Qué funciona en una sala compartida
 
-Todo se ejecuta en el Engine del anfitrión. Un invitado nunca ejecuta un comando ni código en su propio Engine para la sala, y un comando que la sala no permite se explica en el cuadro de mensaje en lugar de ejecutarse.
+Todo se ejecuta en el Engine del anfitrión. Un invitado nunca ejecuta un comando ni código en su propio Engine para la sala, y si la sala no permite un comando, este no se ejecuta y el cuadro de mensaje explica por qué.
 
 | Función | En una sala compartida |
 | --- | --- |

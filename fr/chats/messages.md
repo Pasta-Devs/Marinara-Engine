@@ -23,7 +23,7 @@ La barre d'outils affiche quelques boutons épinglés et **More actions** (plus 
 
 1. Ouvre **More actions** sur n'importe quel message.
 2. Appuie sur l'épingle à côté d'une action pour la garder dans la barre. Appuie sur une épingle pleine pour remettre l'action dans le menu.
-3. Fais glisser la poignée d'une action épinglée pour la déplacer, ou place le focus sur la poignée et appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd>.
+3. Fais glisser la poignée à côté d'une action épinglée pour la déplacer, ou place le focus sur la poignée et appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd>.
 
 Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à tous les chats du mode et sur tous les appareils. Une action épinglée ne s'affiche pas si elle ne s'applique pas au message, par exemple si le modèle n'a pas renvoyé de raisonnement, si le texte n'a pas été réécrit ou si Text to Speech est désactivé.
 
@@ -42,7 +42,7 @@ Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à
 | **Branch from here** (créer une branche ici) | Copie le chat jusqu'à ce message dans une nouvelle branche. Absent des chats de scène. |
 | **Clone from here** (cloner à partir d'ici) | Copie un chat de scène jusqu'à ce message dans un nouveau Roleplay. Chats de scène uniquement. |
 | **Peek prompt** (voir le prompt) | Affiche le prompt exact de cette réponse. Dernier message de l'IA uniquement. |
-| **Stored guidance** (consigne enregistrée) | Affiche la direction qui a orienté cette réponse. Seulement pour les réponses produites avec une consigne ou avec Impersonate. |
+| **Consigne enregistrée** | Affiche la direction qui a orienté cette réponse. Seulement pour les réponses produites avec une consigne ou avec Impersonate. |
 | **View model thoughts** (voir les pensées du modèle) | Ouvre le raisonnement caché du modèle. Seulement si le modèle a renvoyé un raisonnement. |
 | **Show original before rewrite** / **Show rewritten version** (voir l'original avant réécriture / voir la version réécrite) | Bascule entre le texte d'origine et le texte réécrit quand un agent (une aide qui s'exécute en parallèle des réponses) a réécrit le message. |
 | **Mark as new start** (marquer comme nouveau début) | Roleplay uniquement. Fait partir de ce message la mémoire que le modèle garde du chat, quand Advanced Memory (la fonctionnalité de mémoire à long terme de Marinara) est activé. Voir [Advanced Memory Recall](../agents/advanced-memory.md). |
@@ -97,7 +97,7 @@ Ces trois actions se ressemblent, mais font des choses différentes.
 
 | Action | Résultat |
 | --- | --- |
-| **Regenerate** | Un nouveau swipe. L'original est conservé. Sur un écran tactile, l'application demande d'abord "Regenerate this message as a new swipe?". Quand une consigne est armée, le bouton affiche **Regenerate (guided)**. |
+| **Régénérer** | Un nouveau swipe. L'original est conservé. Sur un écran tactile, l'application demande d'abord "Regenerate this message as a new swipe?". Quand **Guider les swipes et régénérations avec la zone de saisie** est activé et que la zone de message contient du texte, le bouton affiche **Régénérer (guidé)**. |
 | `/continue` | Plus de texte dans le même message, sans nouveau swipe. |
 | **Send** (envoyer) à vide | Une réponse toute neuve. |
 
@@ -121,7 +121,7 @@ Clique sur **Hide from AI** pour garder un message hors du prompt lors des tours
 
 Dans un chat de groupe Roleplay, **Hide from AI** ouvre un sélecteur d'avatars. Choisis l'avatar du groupe pour masquer le message à tout le monde, ou choisis un ou plusieurs personnages pour ne le masquer qu'à eux. Un marqueur en forme d'œil barré sur le message montre qui ne peut pas le voir. Dans un chat à un seul personnage, le bouton masque ou réaffiche directement.
 
-Si tu masques un message à un seul personnage, ce personnage reçoit quand même le murmure qui s'y trouve, mais rien du reste. Masquer le message à tout le monde retire aussi les murmures. Voir [Murmures et secrets](../roleplay/commands.md#whispers-and-secrets).
+Si tu masques un message à un personnage et que ce message contient un murmure qui lui est destiné, il reçoit quand même ce murmure, mais rien du reste. Masquer le message à tout le monde retire aussi les murmures. Voir [Murmures et secrets](../roleplay/commands.md#whispers-and-secrets).
 
 Pour masquer une plage de messages, utilise `/hide` et `/unhide`. Voir [Commandes slash](slash-commands.md). La numérotation des messages commence à 1 au premier message.
 

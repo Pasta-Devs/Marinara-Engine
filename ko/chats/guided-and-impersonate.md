@@ -1,6 +1,6 @@
 # 지침 기반 생성과 Impersonate
 
-채팅의 흐름을 조종하는 두 가지 방법입니다. 지침 기반 생성은 화면에 메시지를 올리지 않고 다음 답변의 방향을 정해 줍니다. Impersonate(유저 사칭)는 내 답장을 모델이 대신 쓰게 합니다. Quick replies(퀵 리플라이) 메뉴는 두 기능을 **Send**(전송) 옆에 모아 둡니다.
+채팅의 방향을 정하는 방법은 두 가지입니다. 지침 기반 생성은 화면에 메시지를 올리지 않고 다음 답변의 방향을 정해 줍니다. Impersonate(유저 사칭)는 내 답장을 모델이 대신 쓰게 합니다. Quick replies(퀵 리플라이) 메뉴는 두 기능을 **Send**(전송) 옆에 모아 둡니다.
 
 ## /guided로 답변 방향 잡기
 
@@ -23,7 +23,7 @@
 
 ## 재생성에 지침 적용하기
 
-메시지 입력란에 적어 둔 글을 한 번의 재생성에만 쓰는 지침으로 활용합니다.
+재생성할 때 Marinara는 메시지 입력란의 텍스트를 새 답변의 방향을 정하는 지침으로 사용할 수 있습니다.
 
 1. **Settings → Advanced → Message Tools**(설정 → 고급 → 메시지 도구)를 열고 **Guide swipes/regens with chat input**(채팅 입력으로 스와이프/재생성 안내)을 켜세요. 기본값은 꺼짐입니다.
 2. 채팅에서 메시지 입력란에 방향을 입력하되, 보내지는 마세요.
@@ -93,7 +93,7 @@ Impersonate는 내 다음 메시지를 모델이 페르소나의 말투로 대�
 | **다시 작성** | 같은 지시로 초안을 다시 작성하여 입력창의 초안을 교체합니다. |
 | **되돌리기** | 초안을 버리고 입력창의 이전 내용을 복원합니다. |
 
-다른 채팅이나 탭으로 이동해도 작성은 계속됩니다. 돌아오면 해당 채팅의 입력창에 초안이 있습니다. 채팅마다 별도의 초안이 있습니다.
+다른 채팅이나 탭으로 이동해도 Marinara는 초안을 계속 작성합니다. 돌아오면 해당 채팅의 입력창에 초안이 있습니다. 채팅마다 별도의 초안이 있습니다.
 
 설정을 바꾸지 않고 한 번만 선택하려면 다음 명령을 사용하세요.
 
@@ -118,8 +118,8 @@ Impersonate는 내 다음 메시지를 모델이 페르소나의 말투로 대�
 | **Prompt Template**(프롬프트 템플릿) | Impersonate를 실행할 때마다 보내는 선택적 지침입니다. 비워 두면 채팅 자체의 프롬프트나 내장 기본값을 사용합니다. Marinara가 실제 텍스트로 바꿔 넣는 자리 표시자인 `{{user}}`, `{{persona_description}}`, `{{impersonate_direction}}`을 쓸 수 있습니다. 기본값을 읽으려면 **Built-in default**(내장된 기본값)를, 사본으로 시작하려면 **Copy built-in default to edit**(내장된 기본값을 복사하여 편집)를, 이름을 붙인 템플릿으로 보관하려면 **Save as**(다른 이름으로 저장)를, 템플릿을 지우려면 **Delete template**(템플릿 삭제)을 고르세요. |
 | **Preset**(프리셋) | Impersonate 답변에만 쓰는 프롬프트 프리셋입니다. 기본값: **Use chat default**(채팅 기본값 사용). [Preset Editor와 프롬프트 관리](../prompts/presets.md)를 참고하세요. |
 | **Connection**(연결) | Impersonate 답변에 쓸 모델로, 더 저렴하거나 빠른 모델을 지정할 수 있습니다. 기본값: **Use chat default**. **Random**(무작위)도 고를 수 있습니다. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요. |
-| **에이전트 생략** | Impersonate 중 에이전트(트래커, 로어북 라우터 등)를 건너뜁니다. 속도를 높이고 세계 상태가 바뀌는 것을 막습니다. 기본적으로 꺼져 있습니다. 초안은 항상 건너뜁니다. [에이전트](../agents/agents-overview.md)를 참고하세요. |
-| **Send Public Faces** | Roleplay 채팅에서 **Public Face**가 있는 캐릭터는 이름과 Public Face만 Impersonate 프롬프트에 들어갑니다. 따라서 나의 답장은 내가 알 수 있는 정보만 바탕으로 작성됩니다. 그 밖에 카드에서 보내는 Description, Personality, Backstory, Appearance, Scenario, System Prompt, 대화 예시, RPG 속성, Post-History Instructions, Depth Prompt는 이 정보로 대체됩니다. Public Face가 비어 있으면 전체 카드를 유지합니다. Impersonate 프리셋이나 프롬프트 템플릿에 넣은 `{{description}}` 같은 매크로는 지정한 내용을 그대로 보냅니다. 채팅의 **Send Public Face**(Public Face 전송) 스위치는 여기에 적용되지 않으므로 내 페르소나는 전체 내용이 전송됩니다. **Regenerate**(재생성)에서는 원래 메시지를 작성할 때의 설정을 적용합니다. 기본값은 꺼짐입니다. [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)를 참고하세요. |
+| **에이전트 생략** | Impersonate 중 에이전트(트래커, 로어북 라우터 등)를 건너뜁니다. 속도를 높이고 세계 상태가 바뀌는 것을 막습니다. 기본적으로 꺼져 있습니다. 초안을 작성할 때는 항상 에이전트를 건너뜁니다. [에이전트](../agents/agents-overview.md)를 참고하세요. |
+| **Send Public Faces** | Roleplay 채팅에서 **Public Face**가 있는 캐릭터는 이름과 Public Face만 Impersonate 프롬프트에 들어갑니다. 따라서 답장은 내 페르소나가 알 수 있는 정보만 바탕으로 작성됩니다. Public Face는 카드에서 보내는 나머지 모든 내용인 Description, Personality, Backstory, Appearance, Scenario, System Prompt, 대화 예시, RPG 속성, Post-History Instructions, Depth Prompt를 대체합니다. Public Face가 비어 있으면 전체 카드를 유지합니다. Impersonate 프리셋이나 프롬프트 템플릿에 넣은 `{{description}}` 같은 매크로는 지정한 내용을 그대로 보냅니다. 채팅의 **Send Public Face**(Public Face 전송) 스위치는 여기에 적용되지 않으므로 내 페르소나는 전체 내용이 전송됩니다. **Regenerate**(재생성)에서는 원래 메시지를 작성할 때의 설정을 적용합니다. 기본값은 꺼짐입니다. [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)를 참고하세요. |
 | **Use CYOA as direction**(CYOA를 지침으로 사용) | CYOA(choose your own adventure) 선택지를 클릭하면 그 내용을 올리지 않고 Impersonate 방향으로 씁니다. 기본값은 꺼짐입니다. **Settings → General → Input & Editing**에서 **Add CYOA choices to draft**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)이 켜져 있으면, 클릭해도 텍스트가 메시지 입력란에 추가되기만 하고 이 설정은 효과가 없습니다. |
 
 ### 한 채팅에만 프롬프트 지정하기

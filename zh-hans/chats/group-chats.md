@@ -31,10 +31,9 @@
 | 调整顺序 | 拖动手柄（**Drag to reorder**(拖动调整顺序)）。在 **Sequential**(依次轮流) 顺序下，角色按这里的排列回复。 |
 | 暂时停用 | 点击眼睛图标（**Disable in chat**(在此聊天中禁用)）。再点一次重新启用（**Enable in chat**(在此聊天中启用)）。 |
 
-禁用的角色仍留在列表里，但不会出现在任何回复中。它的角色卡不会发给模型，它也不能被选来发言。如果把所有角色都禁用了，Marinara 会把他们全部当作启用状态，免得回复为空。这个状态按聊天保存，不会影响其他地方。在 Merged 模式的 Roleplay 群聊里，可以由[自动管理活跃角色](#automate-active-characters-merged-only)替你设置。
+禁用的角色仍留在列表里，但不会出现在任何回复中。它的角色卡不会发给模型，它也不能被选来发言。如果把所有角色都禁用了，Marinara 会把他们全部当作启用状态，免得回复为空。这个设置按聊天保存，不会影响其他聊天。在 Merged 模式的 Roleplay 群聊里，可以由[自动管理活跃角色](#automate-active-characters-merged-only)替你设置。
 
 <a id="choose-who-speaks"></a>
-
 ## 选择谁来发言
 
 打开 **Chat Settings → Group Chat**(聊天设置 → 群聊)。只有聊天里有两个或更多角色时，这个区域才会出现。两种模式使用同一个 **Mode**(模式) 开关。
@@ -49,7 +48,6 @@
 **Color Dialogues**(对白配色) 默认关闭。开启后，每个角色的台词会使用 Character Editor(角色编辑器) 的 **Colors**(颜色) 区域里该角色自己的配色。在 Conversation 群聊中，台词会自动按发言人上色，没有这个开关。
 
 <a id="response-order-individual-only"></a>
-
 ### Response Order(仅 Individual 模式)
 
 **Mode** 为 **Individual** 时，会出现 **Response Order**(回复顺序)。默认是 **Sequential**。
@@ -73,15 +71,14 @@
 
 ### 手动触发回复
 
-用 **Trigger Response** 选择器指定发言人。无论在电脑上还是手机上，它都是 **Send**(发送) 旁边的一个按钮，标签为 **Trigger character response**(触发角色回复)。想用文字点名发言人，输入 `@` 再跟上角色名，会弹出自动补全列表。
+用 **Trigger Response** 选择器指定发言人。无论在电脑上还是手机上，它都是 **Send**(发送) 旁边的一个按钮，标签为 **Trigger character response**(触发角色回复)。想在消息里点名发言人，输入 `@` 再跟上角色名，会弹出自动补全列表。
 
 <a id="more-individual-settings"></a>
-
 ### 更多 Individual 设置
 
 - **Add Turn To Prompt**(把当前回合写进提示词) 默认开启。它会加一句简短的指令，点明这一轮该由哪个角色回复。
 - **Name Prefix History**(历史消息加姓名前缀，仅 Roleplay) 默认关闭。它会改变历史消息标注发言人名字的方式。除非某个角色总是搞混谁说了什么，否则保持关闭。
-- **Others' Public Faces**(其他角色的公开形象)：这个选项仅适用于 Roleplay，默认关闭。每个角色只收到自己的角色卡，只能从聊天中了解其他角色。开启后，每个角色的回合会加入其他活跃角色的 **Public Face** 内容，也就是场景里任何人都可能知道的信息，不含秘密。未启用的角色或 Public Face 为空的角色都会被略过。它们默认紧跟在第一条系统消息之后；如果你的预设里有 **Others' Public Faces** 标记，就放在标记所在的位置。填写方法见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。标记的用法见[预设](../prompts/presets.md)。
+- **Others' Public Faces**(其他角色的公开形象)：这个选项仅适用于 Roleplay，默认关闭。每个角色只收到自己的角色卡，只能从聊天中发生的事情了解其他角色。开启后，每个角色的回合会加入其他活跃角色的 **Public Face** 内容，也就是场景里任何人都可能知道的信息，不含秘密。未启用的角色或 Public Face 为空的角色都会被略过。Marinara 会把这些文字加在第一条系统消息之后。如果预设里有 **Others' Public Faces** 标记，就加在标记所在的位置。填写方法见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。标记的用法见[预设](../prompts/presets.md)。
 
 在 Roleplay 的 Individual 模式下，每个角色的回合只发送它自己的角色卡，以及它的 Example Dialogue、Depth Prompt 和 Post-History Instructions。适用于该角色的世界书条目、Author's Note(作者注释) 和预设小节会完整保留，即使其中描述的是其他角色，所以每个角色都该知道的内容就放在这些地方。想让角色们获得另一位成员的角色卡，就把该成员的卡片 ID 宏放进某个预设小节。这需要聊天使用提示词预设。见[通过 ID 引用其他卡片](../prompts/macros.md#reference-another-card-by-its-id)。
 
@@ -116,7 +113,6 @@
 <a id="automate-active-characters-roleplay-merged-only"></a>
 
 <a id="automate-active-characters-merged-only"></a>
-
 ### Automate active characters(仅 Merged 模式)
 
 在 Merged 模式下，每个活跃角色的卡片在每次回复时都会进入提示词。在 Roleplay 中，**Automate active characters** 可以替你开关这些卡片，免得角色一多就撑满上下文。它有三个选项，默认是 **Off**(关闭)。
@@ -129,13 +125,13 @@
 
 设置下方的提示会说明缺了什么：没有选择 Decision 模型、此聊天里的 Character Tracker 处于关闭状态，或者追踪器为手动运行（这样列表只会在你运行它之后才改变）。
 
-- **固定。** 自动化开启时，每一行角色在眼睛图标左边都会显示一个图钉。点击它可以把这个角色固定在当前状态（开或关），之后自动化就不再动它。手动拨眼睛开关也会固定该角色。再点一次图钉可取消固定。把自动化切到 **Off** 会清除所有固定。
+- **固定。** 自动化开启时，每一行角色在眼睛图标左边都会显示一个图钉。点击它可以把这个角色固定在当前状态（开或关），之后自动化就不会改变这个状态。手动拨眼睛开关也会固定该角色。再点一次图钉可取消固定。把自动化切到 **Off** 会清除所有固定。
 - **旁白保持活跃。** 被指定的 Narrator(旁白) 永远不会被关闭。
 - **没有答案就保留列表。** 在 **Decision model** 模式下，如果模型没有给出答案，就改用 Character Tracker 的最近一个场景（如果有的话）。这也适用于先思考的模型，除非开启了 **Also gate agents that run before the reply**(也判定回复前运行的智能体)；角色阵容大到塞不进 Decision 模型输入时也一样。如果两者都没有答案，列表保持原样。
-- **不允许没有人活跃。** 会让所有人都关闭的结果不会被采用。
-- **Character Activity 智能体优先。** 如果聊天里有自定义智能体使用 **Character Activity** 结果类型，就由该智能体继续负责。
+- **至少有一个角色保持活跃。** 会让所有角色都关闭的结果不会被采用。
+- **Character Activity 智能体优先。** 如果聊天里有自定义智能体使用 **Character Activity** 结果类型，就由该智能体决定谁活跃。
 
-Character Tracker 会按自己的叫法为每个角色写名字。Marinara 先按卡片 id 把它匹配到卡片，再按名字，最后按 卡片 **Basics**(基本信息) 区域中的 **Other names**(其他名字)。如果追踪器的列表里没有聊天中任何一个角色的名字，就保留当前列表。自动化在每次回复、备选回复和重新生成之前运行，并跳过 **Continue** 和代写。这个设置会存进设置方案；固定只属于单个聊天。
+Character Tracker 会按自己的叫法为每个角色写名字。Marinara 先按卡片 id 把它匹配到卡片，再按名字，最后按 卡片 **Basics**(基本信息) 区域中的 **Other names**(其他名字)。如果追踪器的列表里没有聊天中任何一个角色的名字，就保留当前列表。自动化在每次回复、备选回复和重新生成之前运行，并跳过 **Continue** 和代写。这个设置会存进设置方案；固定只对当前聊天生效。
 
 ## 相关指南
 

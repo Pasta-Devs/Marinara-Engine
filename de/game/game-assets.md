@@ -115,7 +115,7 @@ Am Computer führt ein Rechtsklick auf eine Datei oder einen Ordner zu den Aktio
 | **Open in system folder** | Zeigt ihn im Dateimanager deines Computers. |
 | **Delete folder** (Ordner löschen) | Liegen Dateien darin, kreuz zuerst **Delete everything inside** (Alles darin löschen) an. |
 
-**New** in der Werkzeugleiste legt im aktuellen Ordner **New folder** (Neuer Ordner), **New text file** (Neue Textdatei) oder **New markdown file** (Neue Markdown-Datei) an. Für viele Dateien auf einmal setzt du Häkchen in ihren Kontrollkästchen. Eine Leiste zeigt, wie viele ausgewählt sind, mit **Select all** (Alle auswählen), **Move**, **Copy** und **Delete**. Große Ordner laden in Teilen, mit einer Schaltfläche **Load more** (Mehr laden).
+**Neu** in der Werkzeugleiste legt im aktuellen Ordner **Neuer Ordner**, **Neue Textdatei** oder **Neue Markdown-Datei** an. Für viele Dateien auf einmal setzt du Häkchen in ihren Kontrollkästchen. Eine Leiste zeigt, wie viele ausgewählt sind, mit **Alle auswählen**, **Verschieben**, **Kopieren** und **Löschen**. Große Ordner werden in Teilen geladen. Klick auf **Mehr laden**, um den nächsten Teil zu sehen.
 
 Jeder Ordner kann eine kurze Notiz tragen. Klick auf den Beschreibungstext oder auf den Hinweis **Add description...** (Beschreibung hinzufügen), um eine zu schreiben. Die fünf Kategorie-Ordner haben feste Beschreibungen.
 
@@ -141,14 +141,14 @@ Eine Leiste zeigt „All folders included“ oder wie viele Ordner ausgeschlosse
 
 ## Assets nach Bedeutung zuordnen
 
-Der Game Mode und die **Sound Cues** (Sound-Cues) in Roleplay wählen ein Asset anhand der Wörter in seinen Ordner- und Dateinamen. Eine Anfrage nach „crackling fire“ verfehlt deshalb eine Datei namens `hearth.ogg`. **Match assets by meaning** (Assets nach Bedeutung zuordnen) vergleicht zusätzlich die Bedeutung. Dafür nutzt die Funktion Embeddings: Zahlen, die ein Modell aus Text erzeugt, sodass Texte über dasselbe Thema nah beieinanderliegende Zahlen bekommen. Das klappt bei Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen.
+Der Game Mode und die **Sound Cues** (Sound-Cues) in Roleplay wählen ein Asset anhand der Wörter in seinen Ordner- und Dateinamen. Eine Anfrage nach „crackling fire“ findet deshalb keine Datei namens `hearth.ogg`. **Match assets by meaning** (Assets nach Bedeutung zuordnen) vergleicht zusätzlich die Bedeutung. Dafür nutzt die Funktion Embeddings: Zahlen, die ein Modell aus Text erzeugt, sodass Texte über dasselbe Thema nah beieinanderliegende Zahlen bekommen. Das klappt bei Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen.
 
 **Bevor du anfängst:** Wähl in **Connections** (Verbindungen) ein Modell für die Aufgabe **Embeddings**, oder behalte **Marinara's own search** (Marinaras eigene Suche). Siehe [Embeddings](../connections/providers-reference.md#embeddings).
 
 1. Öffne **Settings** und wechsle zum Tab **Data**.
 2. Schalte in **Game Assets** die Option **Match assets by meaning** ein.
 
-Die Einstellung ist anfangs aus. Schaltest du sie ein, vektorisiert Marinara jede Datei mit Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen, erzeugt also für jede Datei einmal die Zahlen. Bei einer großen Bibliothek dauert das eine Weile, und bis es fertig ist, nutzt eine Szene unter Umständen noch die Zuordnung nach Wörtern. Danach werden nur neue oder geänderte Dateien vektorisiert, etwa nach einem Upload oder nach **Rescan**. Wechselst du das Modell der Aufgabe **Embeddings**, vektorisiert Marinara die Bibliothek erneut.
+Die Einstellung ist anfangs aus. Schaltest du sie ein, vektorisiert Marinara jede Datei mit Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen, erzeugt also für jede Datei einmal die Zahlen. Bei einer großen Bibliothek dauert das eine Weile, und bis es fertig ist, nutzt eine Szene unter Umständen noch die Zuordnung nach Wörtern. Danach werden nur neue oder geänderte Dateien vektorisiert, etwa nach einem Upload oder nach **Neu scannen**. Wechselst du das Modell der Aufgabe **Embeddings**, vektorisiert Marinara die Bibliothek erneut.
 
 Marinara vergleicht eine Anfrage mit der Kategorie, den Ordnernamen, dem Dateinamen und den Ordnernotizen jedes Assets, bei einem generierten Sound auch mit seiner Beschreibung. Mit einem Embedding-Modell, das Bilder liest, etwa dem integrierten Nemotron-3.5-Embed-1B, wird ein Hintergrund auch anhand seines Bildinhalts verglichen. Ein wenig aussagekräftiger Dateiname fällt dadurch weniger ins Gewicht. Damit eine Datei gewählt wird, muss sie der Bedeutung nach nah genug liegen. Trifft das auf keine zu, entscheidet die Zuordnung nach Wörtern, wie bei ausgeschalteter Einstellung.
 
@@ -180,15 +180,15 @@ Jeder Schalter setzt voraus, dass die passende Funktion im gewählten Konto eing
 Während des Spiels:
 
 - **Sound effects.** Nach GM-Zügen fordert Marinara beim Dienst kurze Geräusche an, die zur Szene passen.
-- **Music.** Marinara komponiert für jeden Ort, den die Party besucht, und für jede Art von Kampf, etwa einen Bosskampf, einen Instrumentaltitel von etwa zwei Minuten. Jeder Titel wird einmal erzeugt und wiederverwendet. Der Titel eines neuen Ortes beginnt erst bei einem späteren Szenenwechsel, damit die Musik nicht mitten in eine Szene hineinplatzt. Der Titel eines Kampfes wird eingeblendet, sobald er fertig ist.
+- **Musik.** Marinara komponiert für jeden Ort, den die Party besucht, und für jede Art von Kampf, etwa einen Bosskampf, einen Instrumentaltitel von etwa zwei Minuten. Jeder Titel wird einmal erzeugt und wiederverwendet. Der Titel eines neuen Ortes beginnt erst bei einem späteren Szenenwechsel, damit die Musik nicht mitten in einer Szene wechselt. Der Titel eines Kampfes wird eingeblendet, sobald er fertig ist.
 
 Generierte Sounds und Titel werden bei deinen Game-Assets gespeichert, damit derselbe Sound nicht zweimal erzeugt wird. Ein generierter Sound behält außerdem die Beschreibung, aus der er entstanden ist. Der Game Mode und die **Sound Cues** in Roleplay können ihn dann auch für eine spätere, anders formulierte Anfrage wählen. Spielt **Music DJ** die Musik für das Spiel, generiert der Game Mode keine Musik.
 
 ## Eigener Musikordner für den Music DJ
 
-**Music DJ** ist ein Hilfs-Agent, der während eines Spiels Musik abspielen kann. Im Modus Custom spielt er Titel aus einem Ordner deiner Wahl. Aktivierst du **Music DJ** für einen Chat, zeigen seine Einstellungen **Apply to** (Anwenden auf). Darüber speicherst du den Ordner für diesen Chat, für den einzigen Charakter des Chats oder für alle Chats. **In use:** zeigt den Ordner, aus dem der Chat spielt. Mit **All chats (default)** nimmt die Quelle **Game Assets** einen Pfad innerhalb deiner Game-Assets an, etwa `music` oder `music/combat`. Wie ein Chat oder Charakter einen eigenen Ordner bekommt, erfährst du unter [Einen anderen Ordner für einen Chat oder Charakter nutzen](../media/music.md#use-a-different-folder-for-a-chat-or-character).
+**Music DJ** ist ein Hilfs-Agent, der während eines Spiels Musik abspielen kann. Im Modus Custom spielt er Titel aus einem Ordner deiner Wahl. Aktivierst du **Music DJ** für einen Chat, zeigen seine Einstellungen **Anwenden auf**. Darüber speicherst du den Ordner für diesen Chat, für den einzigen Charakter des Chats oder für alle Chats. **In Verwendung:** zeigt den Ordner, aus dem der Chat spielt. Mit **Alle Chats (Standard)** nimmt die Quelle **Spielressourcen** einen Pfad innerhalb deiner Game-Assets an, etwa `music` oder `music/combat`. Wie ein Chat oder Charakter einen eigenen Ordner bekommt, erfährst du unter [Einen anderen Ordner für einen Chat oder Charakter nutzen](../media/music.md#use-a-different-folder-for-a-chat-or-character).
 
-Der vollständige Editor von **Music DJ** hat einen Bereich **Custom Music Library** (Eigene Musikbibliothek). **Use Game Assets music folder** (Musikordner aus den Game-Assets verwenden) wechselt zwischen zwei Modi:
+Der vollständige Editor von **Music DJ** hat einen Bereich **Eigene Musikbibliothek**. **Musikordner der Spielressourcen verwenden** wechselt zwischen zwei Modi:
 
 - An: Das Feld **Game Assets music folder** liest einen Ordner innerhalb deiner Game-Assets. **Open Folder** (Ordner öffnen) öffnet ihn auf dem Server-Rechner.
 - Aus: **Default music folder on this device** spielt Musik aus jedem Ordner auf dem Rechner, auf dem der Server läuft. Klick auf **Select Folder** (Ordner auswählen) oder füge den Pfad ein.

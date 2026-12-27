@@ -11,7 +11,7 @@ Salve uma cópia dos dados do seu Marinara Engine e restaure-a depois. Faça iss
 
 Um `.zip` é um único arquivo que guarda vários arquivos. Você pode baixar, exportar e restaurar em **Settings → Data → Backup & Restore** (Configurações → Dados → Backup e restauração).
 
-**Antes de começar:** no computador que executa o Marinara, essas ferramentas funcionam de imediato. Em um celular, um tablet ou qualquer outro dispositivo, defina o segredo de administrador no servidor e digite o mesmo valor em **Settings → Advanced → Admin Access**. O segredo de administrador é uma senha no arquivo `.env` do servidor, com o nome `ADMIN_SECRET`. Veja a seção "Privileged APIs (ADMIN_SECRET)" da [Referência de configuração do servidor](../CONFIGURATION.md) e o guia de [Acesso remoto](../REMOTE_ACCESS.md).
+**Antes de começar:** no computador que executa o Marinara, essas ferramentas funcionam sem configuração extra. Em um celular, um tablet ou qualquer outro dispositivo, defina o segredo de administrador no servidor e digite o mesmo valor em **Settings → Advanced → Admin Access**. O segredo de administrador é uma senha no arquivo `.env` do servidor, com o nome `ADMIN_SECRET`. Veja a seção "Privileged APIs (ADMIN_SECRET)" da [Referência de configuração do servidor](../CONFIGURATION.md) e o guia de [Acesso remoto](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
@@ -30,7 +30,9 @@ Para saber os nomes das pastas, veja [Onde o Marinara guarda os seus dados](wher
 
 > **Aviso:** um backup contém as suas chaves de API salvas e o arquivo `.encryption-key` que as desbloqueia. Nunca o compartilhe. Guarde-o em um lugar privado.
 
-No Android, você não consegue acessar a pasta de dados do aplicativo. Por isso, **Download Backup** é a forma de tirar uma cópia do dispositivo. Se ele não funcionar: caso você veja "Backup preparation timed out after one hour.", tente de novo. Se outro dispositivo não conseguir baixar, confira o **Admin Access** (veja acima).
+No Android, você não consegue acessar a pasta de dados do aplicativo. Por isso, **Download Backup** é a forma de tirar uma cópia do dispositivo.
+
+Se ele não funcionar: caso você veja "Backup preparation timed out after one hour.", tente de novo. Se outro dispositivo não conseguir baixar, confira o **Admin Access** (veja acima).
 
 <a id="automatic-backups"></a>
 
@@ -92,7 +94,7 @@ Se você importar o mesmo perfil duas vezes, o Marinara atualiza os seus itens e
 
 ### Só adicionar o que falta
 
-Para recuperar algo que você excluiu sem perder as mudanças que fez desde então, ative **Keep my current versions, only add what's missing** (manter as minhas versões atuais e só adicionar o que falta) acima de **Import Profile (JSON/ZIP)** e importe como descrito acima. Todo item e arquivo que já está no Marinara fica como está, e só é adicionado o que o Marinara não tem. Isso inclui tudo o que você excluiu desde que o arquivo foi salvo, como mensagens avulsas ou entradas de lorebook, e não só o item que você queria de volta. A memória de longo prazo conta como um único item: se o Marinara já tem alguma, a do arquivo não é adicionada.
+Para recuperar algo que você excluiu sem perder as mudanças que fez desde então, ative **Keep my current versions, only add what's missing** (manter as minhas versões atuais e só adicionar o que falta) acima de **Import Profile (JSON/ZIP)** e importe como descrito acima. Todo item e arquivo que já está no Marinara fica como está, e só é adicionado o que o Marinara não tem. Isso inclui tudo o que você excluiu desde que o arquivo foi salvo, como mensagens avulsas ou entradas de lorebook, e não só o item que você queria de volta. A memória de longo prazo conta como um único item. Se o Marinara já tem memória de longo prazo, a memória do arquivo não é adicionada.
 
 Nada é substituído, então o Marinara não salva nenhuma cópia de proteção, e **Undo Last Import** (desfazer a última importação) continua desfazendo a importação anterior a esta.
 
@@ -108,7 +110,7 @@ Antes de cada importação que substitui itens, o Marinara salva uma cópia comp
 
 Desfazer devolve as suas versões dos itens e arquivos que a última importação substituiu. Se você alterou um desses itens depois da importação, essa alteração se perde. Todo o resto fica como está, inclusive os itens que a importação adicionou. Você pode desfazer uma importação uma vez, e depois a cópia de proteção é excluída.
 
-Desfazer não reativa o que a importação desativou por segurança. Reative estes itens à mão:
+A importação desativa alguns itens por segurança, e Desfazer não os reativa. Reative estes itens à mão:
 
 - o seu tema ativo;
 - as Personal Extensions (revise-as de novo em **Settings → Addons**);

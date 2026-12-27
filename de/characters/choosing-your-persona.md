@@ -30,7 +30,7 @@ Zum Entfernen der Persona klick auf das X daneben oder wähle im Auswahlfenster 
 
 Wenn es nicht funktioniert hat: Du kannst nur Personas wählen, die du schon erstellt hast. Erstelle zuerst eine oder nutze im Auswahlfenster **Create your persona** (deine Persona erstellen). Siehe [Player Setup](interactive-onboarding.md).
 
-Im Game Mode ist dieser Abschnitt als deine Ingame-Party formuliert, trägt aber weiterhin die Beschriftung **Persona**.
+Im Game Mode beschreibt dieser Abschnitt deine Gruppe im Spiel, trägt aber weiterhin die Beschriftung **Persona**.
 
 <a id="color-your-name-in-messages"></a>
 

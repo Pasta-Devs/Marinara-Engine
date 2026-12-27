@@ -103,7 +103,7 @@ Meist hat der Chat kein Konto oder Modell, der API-Key ist falsch, oder das Guth
 
 ## Warum erinnert sich mein Charakter nicht an frühere Nachrichten?
 
-Modelle können nur eine begrenzte Textmenge auf einmal lesen, deshalb fallen in langen Chats alte Nachrichten heraus. Zwei Funktionen helfen. **Memory Recall** holt passende ältere Nachrichten zurück, und Zusammenfassungen verdichten alte Nachrichten zu Rückblicken. Beides findest du in den **Chat Settings**. Für lange Roleplay-Chats nutze **Advanced Memory Recall** (erweiterter Erinnerungsabruf) unter **Chat Settings → Memory Recall**. Siehe [Gedächtnis und Zusammenfassungen](agents/memory.md).
+Modelle können nur eine begrenzte Textmenge auf einmal lesen, deshalb fallen in langen Chats alte Nachrichten heraus. Zwei Funktionen helfen. **Memory Recall** holt passende ältere Nachrichten zurück, und Zusammenfassungen verdichten alte Nachrichten zu Rückblicken. Beides findest du in den **Chat-Einstellungen**. Für lange Roleplay-Chats nutze **Erweiterter Erinnerungsabruf** unter **Chat-Einstellungen → Memory Recall**. Siehe [Gedächtnis und Zusammenfassungen](agents/memory.md).
 
 ## Wie sichere ich meine Daten?
 

@@ -18,7 +18,7 @@ Diese Agenten nutzen retrieval-augmented generation (RAG): Marinara sucht die Ei
 | Ideal für | Kleinere Quellen oder eine aufgeräumte Zusammenfassung | Große Lorebooks mit guten Eintragsbeschreibungen |
 
 - **Knowledge Retrieval** liest jeden aktivierten Eintrag in deinen gewählten Lorebooks, dazu hochgeladene Dateien, und lässt die KI die Fakten zusammenfassen, die zu den letzten Nachrichten passen. Das kostet mehr, weil die KI den gesamten Quelltext liest.
-- **Knowledge Router** legt einen kleinen Katalog deiner Einträge an. Jede Zeile enthält eine ID, einen Namen, ein paar Schlüsselwörter und eine kurze Zusammenfassung. Die KI wählt Einträge aus dem Katalog, und Marinara fügt sie vollständig ein. Die KI liest nie jeden Eintrag, deshalb bleibt der Router auch bei einem großen Lorebook günstig.
+- **Knowledge Router** legt einen kleinen Katalog deiner Einträge an. Jede Zeile des Katalogs enthält eine ID, einen Namen, ein paar Schlüsselwörter und eine kurze Zusammenfassung. Die KI wählt Einträge aus dem Katalog, und Marinara fügt sie vollständig ein. Die KI liest nie jeden Eintrag, deshalb bleibt der Router auch bei einem großen Lorebook günstig.
 
 Du kannst beide einem Chat hinzufügen, aber sie überschneiden sich und treiben die Kosten hoch. Der Agent-Editor warnt dich, wenn beide eingerichtet sind. Nimm nur einen.
 
@@ -82,7 +82,7 @@ Das zählt vor allem für Knowledge Router, der Einträge anhand ihrer **Descrip
 
 Der Router nutzt die Beschreibung nur zur Auswahl. An die Haupt-KI geht sie nicht als Story-Inhalt. Fehlt die Beschreibung, greift der Router auf den Anfang des Eintragsinhalts zurück, und das trifft ungenauer.
 
-Wählst du Quell-Lorebooks für den Router, erscheint neben **Fixed source override** ein Abdeckungs-Badge, zum Beispiel **75% described (9/12)**. Der Punkt ist grün ab 75 %, gelb von 25 % bis 74 % und rot unter 25 %. Bei leeren Lorebooks steht dort **No entries yet**. Ziel ist Grün.
+Wählst du Quell-Lorebooks für den Router, erscheint neben **Fixed source override** ein Abdeckungs-Badge, zum Beispiel **75% described (9/12)**. Der Punkt ist grün ab 75 %, gelb von 25 % bis 74 % und rot unter 25 %. Bei leeren Lorebooks zeigt das Badge **Noch keine Einträge**. Ziel ist Grün.
 
 ## Optional: Vorauswahl nach Bedeutung
 

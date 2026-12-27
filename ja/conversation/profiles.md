@@ -21,7 +21,7 @@
 
 ## About Meを書く
 
-**About Me**は、短い紹介文です。1〜2行、絵文字、冗談、または何も書かなくてもかまいません。Marinaraは、返信のたびに、応答するキャラクターとペルソナの**About Me**をプロンプトに追加します。そのため、モデルは、それぞれが自分をどう見せるかを把握できます。この操作は必要ありません。
+**About Me**は、短い紹介文です。1～2行の文や絵文字、冗談を書いても、空欄のままにしてもかまいません。Marinaraは、各ターンに、その場にいるすべてのキャラクターとペルソナの**About Me**をプロンプトに追加します。そのため、モデルは、それぞれが自分をどう見せるかを把握できます。これは自動で行われます。
 
 入力するには、次のようにします。
 
@@ -29,7 +29,7 @@
 - 保存済みのキャラクターでは、杖のボタン(**Generate About Me from this card**)をクリックします。
 - ホーム画面で**Professor Mari**に頼みます。例: `Write Luna's About Me as a cryptic one-line bio.` 彼女は保存済みのプロフィールを読み、その人物の口調で紹介文を書いて保存します。変更は、通常の確認の流れで、そのまま残すか元に戻すかを選べます。
 
-[Player Setup](../characters/interactive-onboarding.md#character-questions)があるカードでは、**About Me**と**Convo Behavior**でキャラクターの質問の`{{name}}`を使えます。これにより、チャットごとにプレイヤー自身の回答が読まれます。
+[Player Setup](../characters/interactive-onboarding.md#character-questions)があるカードでは、**About Me**と**Convo Behavior**でキャラクターの質問の`{{name}}`を使えます。これにより、チャットごとにプレイヤー自身の回答が使われます。
 
 うまくいかなかった場合: 保存していないカードでは、杖のボタンが表示されません。先にカードを保存してください。
 

@@ -31,7 +31,7 @@ Abra **Chat Settings** (configurações do chat) e procure a seção **Character
 | Reordenar | Arraste a alça (**Drag to reorder**). Na ordem **Sequential**, os personagens respondem nesta ordem. |
 | Desativar por um tempo | Clique no olho (**Disable in chat**). Clique de novo para ativar (**Enable in chat**). |
 
-Um personagem desativado continua na lista, mas fica fora de todas as respostas. O card de personagem dele não vai para o modelo, e ele não pode ser escolhido para falar. Se você desativar todos os personagens, Marinara trata todos como ativos, para que nenhuma resposta saia vazia. Isso é salvo por chat e não muda nada em outro lugar. Em um grupo de Roleplay no modo Merged, [Automate active characters](#automate-active-characters-merged-only) pode definir isso por você.
+Um personagem desativado continua na lista, mas fica fora de todas as respostas. O card de personagem dele não vai para o modelo, e ele não pode ser escolhido para falar. Se você desativar todos os personagens, Marinara trata todos como ativos, para que nenhuma resposta saia vazia. Essa configuração é salva por chat e não afeta outros chats. Em um grupo de Roleplay no modo Merged, [Automate active characters](#automate-active-characters-merged-only) pode definir isso por você.
 
 <a id="choose-who-speaks"></a>
 
@@ -81,7 +81,7 @@ Use o seletor **Trigger Response** para escolher quem fala. No computador e no c
 
 - **Add Turn To Prompt** (acrescentar o turno ao prompt) vem ativado por padrão. Ele acrescenta uma instrução curta dizendo qual personagem deve responder.
 - **Name Prefix History** (só em Roleplay) vem desativado por padrão. Ele muda a forma como as mensagens antigas recebem o nome de quem falou. Deixe desativado, a não ser que algum personagem viva confundindo quem disse o quê.
-- **Others' Public Faces** (faces públicas dos demais personagens). A opção (somente Roleplay) vem desativada. Cada personagem recebe só o próprio card, então só conhece os outros pelo chat. Ative-a para acrescentar o texto **Public Face** dos outros personagens ativos a cada turno: o que qualquer pessoa na cena poderia saber sobre eles, sem os segredos. Personagens inativos ou com Public Face vazio ficam de fora. Eles vão logo depois da primeira mensagem de sistema, a menos que o seu preset tenha um marcador **Others' Public Faces**, que os coloca onde ele estiver. Para preencher o campo, veja [Personalidade e história](../characters/creating-and-editing-characters.md#personality--story). Para o marcador, veja [Editor de presets e gerenciador de prompts](../prompts/presets.md).
+- **Others' Public Faces** (faces públicas dos demais personagens). A opção (somente Roleplay) vem desativada. Cada personagem recebe só o próprio card, então só conhece os outros pelo que acontece no chat. Ative-a para acrescentar o texto **Public Face** dos outros personagens ativos a cada turno: o que qualquer pessoa na cena poderia saber sobre eles, sem os segredos. Personagens inativos ou com Public Face vazio ficam de fora. Marinara adiciona esses textos logo depois da primeira mensagem de sistema. Se o seu preset tiver um marcador **Others' Public Faces**, eles são adicionados onde o marcador estiver. Para preencher o campo, veja [Personalidade e história](../characters/creating-and-editing-characters.md#personality--story). Para o marcador, veja [Editor de presets e gerenciador de prompts](../prompts/presets.md).
 
 No modo Individual de Roleplay, o turno de cada personagem envia só o próprio card de personagem, com o Example Dialogue, o Depth Prompt e o Post-History Instructions dele. As entradas de lorebook que se aplicam a esse personagem, a Author's Note (nota do autor) e as seções do preset ficam inteiras, mesmo quando descrevem outro personagem, então use-as para o que todos os personagens devem saber. Para dar aos personagens o card de outro membro, coloque a macro de ID do card desse membro em uma seção do preset. Isso exige um chat com preset de prompt. Veja [Cite outro card pelo ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -89,7 +89,7 @@ No modo Individual de Conversation, cada turno também deixa de fora o texto mar
 
 ### Scenario Override (Roleplay)
 
-**Scenario Override** (substituição de cenário) dá a todo o grupo um cenário compartilhado. O texto da caixa substitui o cenário próprio de cada personagem no prompt. Uma caixa vazia deixa cada cenário como está. Não existe botão de ativar e desativar. Para editar em uma janela maior, clique no ícone de expandir (**Expand editor**, com o título **Group Scenario Override**). Esse texto fica com um único chat e fica de fora dos perfis de configurações.
+**Scenario Override** (substituição de cenário) dá a todo o grupo um cenário compartilhado. O texto da caixa substitui o cenário próprio de cada personagem no prompt. Uma caixa vazia deixa cada cenário como está. Não existe botão de ativar e desativar. Para editar em uma janela maior, clique no ícone de expandir (**Expand editor**, com o título **Group Scenario Override**). Esse texto se aplica apenas a este chat e não é salvo nos perfis de configurações.
 
 ### Character Exchanges (Conversation)
 
@@ -125,17 +125,17 @@ No modo Merged, o card de todo personagem ativo está no prompt a cada resposta.
 |---|---|
 | **Off** | Você escolhe quem está ativo com os botões de olho. |
 | **Decision model** | Antes de cada resposta, o seu [modelo de decisão](../connections/decision-models.md) responde a uma pergunta de sim ou não por personagem: esse personagem está na cena que a resposta continua, ou está entrando nela? Um personagem que só é mencionado ou lembrado continua desativado. |
-| **Character Tracker** | Os personagens presentes na última resposta, segundo o [Character Tracker](../agents/built-in-agents.md#character-tracker), definem quem está ativo. Isso não exige nenhuma chamada extra ao modelo, mas fica um turno atrasado: um personagem que entra agora só é ativado na próxima resposta. |
+| **Character Tracker** | Os personagens presentes na última resposta, segundo o [Character Tracker](../agents/built-in-agents.md#character-tracker), definem quem está ativo. Isso não exige nenhuma chamada extra ao modelo, mas fica um turno atrasado: um personagem que entra na cena agora só é ativado na próxima resposta. |
 
 Uma dica abaixo da configuração avisa quando algo está faltando: nenhum modelo de decisão escolhido, o Character Tracker desligado neste chat, ou um tracker que roda manualmente e só muda a lista depois que você o executa.
 
-- **Alfinetes.** Com a automação ligada, cada linha de personagem mostra um alfinete à esquerda do olho. Clique nele para fixar o personagem como ele está agora, ativo ou desativado, e a automação passa a deixá-lo em paz. Alternar um olho à mão também fixa esse personagem. Clique em um alfinete de novo para soltá-lo. Passar a automação para **Off** limpa todos os alfinetes.
+- **Alfinetes.** Com a automação ligada, cada linha de personagem mostra um alfinete à esquerda do olho. Clique nele para fixar o personagem como ele está agora, ativo ou desativado, e a automação não muda esse estado. Alternar um olho à mão também fixa esse personagem. Clique em um alfinete de novo para soltá-lo. Passar a automação para **Off** limpa todos os alfinetes.
 - **O narrador continua ativo.** O narrador designado nunca é desativado.
 - **Sem resposta, a lista fica como está.** No modo **Decision model**, se o modelo não der resposta, usa-se a última cena do Character Tracker, quando houver. Isso também vale para um modelo que pensa primeiro, a menos que **Also gate agents that run before the reply** (avaliar também os agentes que rodam antes da resposta) esteja ativada, e para um elenco grande demais para a entrada do modelo de decisão. Se nenhum dos dois der resposta, a lista continua como está.
-- **Um resultado sem ninguém ativo é ignorado.** Um resultado que desativaria todo mundo não é aplicado.
-- **Um agente Character Activity prevalece.** Um chat com um agente personalizado que usa o tipo de resultado **Character Activity** mantém esse agente no comando.
+- **Pelo menos um personagem continua ativo.** Um resultado que desativaria todo mundo não é aplicado.
+- **Um agente Character Activity tem prioridade.** Se o chat tem um agente personalizado com o tipo de resultado **Character Activity**, esse agente controla quem está ativo.
 
-O Character Tracker escreve o próprio nome para cada personagem. Marinara associa esse nome a um card pelo ID do card, depois pelo nome e depois por **Other names** (outros nomes) na seção **Basics** (básico) do card. Uma lista do tracker que não cita nenhum dos personagens do chat mantém a lista atual. A automação roda antes de toda resposta, swipe e regeneração, e pula **Continue** e o Impersonate. A configuração é salva nos perfis de configurações. Os alfinetes ficam com aquele chat.
+O Character Tracker escreve o próprio nome para cada personagem. Marinara associa esse nome a um card pelo ID do card, depois pelo nome e depois por **Other names** (outros nomes) na seção **Basics** (básico) do card. Uma lista do tracker que não cita nenhum dos personagens do chat mantém a lista atual. A automação roda antes de toda resposta, swipe e regeneração, e pula **Continue** e o Impersonate. A configuração é salva nos perfis de configurações. Os alfinetes se aplicam apenas ao chat atual.
 
 ## Guias relacionados
 

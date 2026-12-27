@@ -1,8 +1,8 @@
 # Expresiones animadas
 
-Las expresiones animadas son animaciones cortas en bucle que se usan como sprites (imagen del personaje) de retrato de un personaje. Un sprite es la imagen del personaje de pie que Marinara muestra durante un chat. Un sprite de expresión normal es una imagen fija, como una cara feliz. Una expresión animada se reproduce en su lugar y se guarda como un GIF, un archivo de imagen que reproduce una animación corta en bucle por sí solo.
+Las expresiones animadas son animaciones cortas en bucle que puedes usar como sprites (imagen del personaje) de retrato de un personaje. Un sprite es la imagen del personaje de pie que Marinara muestra durante un chat. Un sprite de expresión normal es una imagen fija, como una cara feliz. Una expresión animada se reproduce en su lugar y se guarda como un GIF, un archivo de imagen que reproduce una animación corta en bucle por sí solo.
 
-Marinara crea una en dos pasos. Le pide a una cuenta de **Video Generation** (Generación de video) un clip corto de la expresión y luego convierte el clip en un GIF en bucle en tu computadora. Una vez guardada, funciona como cualquier otro sprite. El agente descargable **Expression Engine** la muestra cuando la escena pide esa emoción. Consulta [Sprites de personaje](../characters/sprites.md) y [Referencia de agentes descargables](../agents/built-in-agents.md).
+Marinara crea una expresión animada en dos pasos. Le pide a una cuenta de **Video Generation** (Generación de video) un clip corto de la expresión y luego convierte el clip en un GIF en bucle en tu computadora. Una vez guardada, funciona como cualquier otro sprite. El agente descargable **Expression Engine** la muestra cuando la escena pide esa emoción. Consulta [Sprites de personaje](../characters/sprites.md) y [Referencia de agentes descargables](../agents/built-in-agents.md).
 
 <a id="before-you-start"></a>
 
@@ -34,9 +34,9 @@ Usas la misma ventana que para los sprites fijos.
 7. Elige las expresiones que quieres generar.
 8. Haz clic en **Generate Animated Portrait** para una expresión, o en **Generate Animated Portraits** para varias.
 
-Mientras se ejecuta, ves "Generating animated portrait GIFs...". Cuando termina, revisa los resultados y haz clic en el botón de guardar para añadirlos al personaje o a la persona. Si una expresión falla, Marinara conserva las que se completaron y muestra la lista de los nombres que fallaron para que puedas reintentarlos.
+Mientras se ejecuta la generación, ves "Generating animated portrait GIFs...". Cuando termina, revisa los resultados y haz clic en el botón de guardar para añadirlos al personaje o a la persona. Si una expresión falla, Marinara conserva las que se completaron y muestra la lista de los nombres que fallaron para que puedas reintentarlos.
 
-Las expresiones animadas tardan más que los sprites fijos, porque se crean una a la vez. Empieza con unas pocas.
+Las expresiones animadas tardan más que los sprites fijos, porque Marinara las genera una a la vez. Empieza con unas pocas.
 
 Con **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) activado (**Settings → Images & Video → Overall Generations**, Configuración → Imágenes y video → Generaciones generales), Marinara se detiene para que puedas leer y editar cada prompt (las instrucciones enviadas a la IA) antes de que vaya al servicio.
 

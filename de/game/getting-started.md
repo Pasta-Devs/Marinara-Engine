@@ -66,11 +66,11 @@ Der Schritt **World** hat außerdem Kampfoptionen. Siehe [Kampf](combat.md).
 
 | Option | Standard | Was sie bewirkt |
 | --- | --- | --- |
-| **GM lenkt Bosse** | An | Der GM entscheidet die Züge der Bosse über deine GM-Verbindung, was einen Moment dauern kann. Gewöhnliche Gegner entscheiden selbst, außer der Regelsatz des Spiels überlässt die Gegenseite dem Game Master (siehe [Text für den Game Master](../extending/ruleset-sheets.md#game-master-text)). |
-| **Spielleiter lenkt auch benannte und hochintelligente Gegner** | An | Wird angezeigt, solange **GM lenkt Bosse** an ist. Der GM spielt auch benannte Charaktere und sehr kluge Gegner. |
+| **GM lenkt Bosse** | An | Der GM entscheidet die Züge der Bosse über deine GM-Verbindung, was einen Moment dauern kann. Das Spiel steuert gewöhnliche Gegner, außer der Regelsatz des Spiels überlässt die Gegenseite dem Game Master (siehe [Text für den Game Master](../extending/ruleset-sheets.md#game-master-text)). |
+| **Spielleiter lenkt auch benannte und hochintelligente Gegner** | An | Wird angezeigt, solange **GM lenkt Bosse** an ist. Der GM steuert auch benannte Charaktere und sehr kluge Gegner. |
 | **Gefährten kämpfen selbstständig** | An | Schalte es aus, um die ganze Party selbst zu spielen. |
 | **Grausame Gegner dürfen Gefallene angreifen** | Aus | Als grausam markierte Gegner wie Ghule oder Teufel dürfen einen Charakter angreifen, der bereits am Boden liegt und im Sterben liegt. |
-| **Dauerhafter Tod** | Aus | Nur in neuen Spielen. Fällt ein Partymitglied in einem Kampf und wird nicht vor dessen Ende gerettet, ist es für immer verloren. Siehe [Der Charakterbogen](mrpg-classes.md#the-character-sheet). |
+| **Dauerhafter Tod** | Aus | Nur in neuen Spielen. Fällt ein Partymitglied in einem Kampf und wird nicht vor dessen Ende gerettet, ist es dauerhaft tot. Siehe [Der Charakterbogen](mrpg-classes.md#the-character-sheet). |
 
 Ist der Agent [World Maps](../agents/hierarchical-maps.md) heruntergeladen und **Enable Agents** an, kann der Schritt **Features** außerdem eine **Hierarchical world map** entwerfen, eine gespeicherte Kartenvorlage nutzen oder eine geteilte Welt verknüpfen.
 
@@ -81,9 +81,9 @@ Ist der Agent [World Maps](../agents/hierarchical-maps.md) heruntergeladen und *
 | Genre | Fantasy | Mehrfachauswahl, eigene Einträge möglich. |
 | Tone | Heroic | Mehrfachauswahl. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard** oder **Brutal**. Höhere Stufen machen Kämpfe schwieriger: In einem MRPG-Spiel gibt es mehr und stärkere Gegner (siehe [Kämpfe in einem MRPG-Spiel](combat.md#battles-in-an-mrpg-game)), in einem Legacy-Spiel treffen Gegner härter (siehe [Skalierung nach Schwierigkeit](combat.md#difficulty-scaling)). |
-| Content Rating (sexual content) | SFW | **SFW** oder **NSFW**. Gilt nur für sexuelle Inhalte. NSFW erlaubt sie, erzwingt sie aber nicht. |
+| Altersfreigabe (sexuelle Inhalte) | Jugendfrei | **Jugendfrei** oder **Nicht jugendfrei**. Gilt nur für sexuelle Inhalte. Die Freigabe „Nicht jugendfrei“ erlaubt sexuelle Inhalte, erzwingt sie aber nicht. |
 | Story style (Erzählstil) | Standard | **Gentle** (Behutsam) lässt den GM weniger belastend erzählen. Siehe [Game Mode: Erzähleinstellungen](story-settings.md). |
-| Violence (Gewalt) | Serious (SFW) oder Graphic (NSFW) | **Mild**, **Serious** (Ernst) oder **Graphic** (Drastisch). Wird unabhängig von der Altersfreigabe eingestellt. |
+| Gewalt | Ernst (Jugendfrei) oder Drastisch (Nicht jugendfrei) | **Mild**, **Ernst** oder **Drastisch**. Wird unabhängig von der Altersfreigabe eingestellt. |
 | Content boundaries (Inhaltliche Grenzen) | Keine | Themen, die der GM aus der Geschichte heraushält. |
 | Language | English | Der gesamte Text im Spiel wird in dieser Sprache geschrieben. |
 | Game Master Mode | Standalone GM | **Character GM** nutzt eine deiner Charakterkarten als GM. |
@@ -104,13 +104,13 @@ Ist der Agent [World Maps](../agents/hierarchical-maps.md) heruntergeladen und *
 
 ### Erzählstil, Gewalt und inhaltliche Grenzen
 
-Im Schritt **World** gibt es vier Einstellungen, die festlegen, was in der Geschichte vorkommen darf und wie belastend es wird: **Altersfreigabe (sexuelle Inhalte)**, **Erzählstil** (**Standard** oder das weniger belastende **Behutsam**), **Gewalt** und **Inhaltliche Grenzen** (Themen, die der GM aus der Geschichte heraushält). Nach dem Spielstart kannst du alle außer der Altersfreigabe unter **Chat-Einstellungen → Prompt-Preset** ändern. Siehe [Game Mode: Erzähleinstellungen](story-settings.md), darunter [Inhaltliche Grenzen](story-settings.md#content-boundaries) und [Die Richtlinien für die Altersfreigabe bearbeiten](story-settings.md#edit-the-rating-guidelines).
+Im Schritt **Welt** gibt es vier Einstellungen, die festlegen, was in der Geschichte vorkommen darf und wie belastend es wird: **Altersfreigabe (sexuelle Inhalte)**, **Erzählstil** (**Standard** oder das weniger belastende **Behutsam**), **Gewalt** und **Inhaltliche Grenzen** (Themen, die der GM aus der Geschichte heraushält). Nach dem Spielstart kannst du alle außer der Altersfreigabe unter **Chat-Einstellungen → Prompt-Preset** ändern. Siehe [Game Mode: Erzähleinstellungen](story-settings.md), darunter [Inhaltliche Grenzen](story-settings.md#content-boundaries) und [Die Richtlinien für die Altersfreigabe bearbeiten](story-settings.md#edit-the-rating-guidelines).
 
 <a id="choose-rules"></a>
 
 ### Regeln auswählen
 
-**Rules** erscheint nur bei einem neuen Spiel und nur, wenn mindestens ein Regelsatz installiert ist. **Marinara's own rules** ist der Standard: die eingebauten d20-Proben und der Bogen mit sechs Attributen. Ein Regelsatz wie **5e (SRD 5.1)** ersetzt sie durch die eigenen Proben und den eigenen Charakterbogen eines Tischrollenspielsystems und kann auch Kämpfe nach seinen eigenen Regeln austragen. Der Assistent zeigt, was jeder Regelsatz abdeckt. Sobald das Spiel erstellt ist, steht die Wahl fest. Siehe [Mit einem Regelsatz spielen](rulesets.md).
+**Regeln** erscheint nur bei einem neuen Spiel und nur, wenn mindestens ein Regelsatz installiert ist. **Eigene Regeln von Marinara** ist der Standard: die eingebauten d20-Proben und der Bogen mit sechs Attributen. Ein Regelsatz wie **5e (SRD 5.1)** ersetzt sie durch die eigenen Proben und den eigenen Charakterbogen eines Tischrollenspielsystems und kann auch Kämpfe nach seinen eigenen Regeln austragen. Der Assistent zeigt, was jeder Regelsatz abdeckt. Sobald das Spiel erstellt ist, steht die Wahl fest. Siehe [Mit einem Regelsatz spielen](rulesets.md).
 
 <a id="the-gm-intro-message"></a>
 
@@ -150,12 +150,12 @@ Der aktive Modus trägt im Menü die Markierung **On**. Klick denselben Eintrag 
 
 ### Den GM unterbrechen
 
-Während der GM schreibt, kannst du ihm mit der Schaltfläche **Unterbrechen** ins Wort fallen. Was du eingibst, wird erst übernommen, wenn du es sendest.
+Während der GM schreibt, kannst du ihm mit der Schaltfläche **Unterbrechen** ins Wort fallen. Was du eingibst, wird erst gesendet, wenn du es abschickst.
 
 1. Klick auf **Unterbrechen**. Ein Fenster mit dem Titel **Unterbrechung versuchen?** öffnet sich.
 2. Wähle eine Option:
    - **Nein** bricht ab und lässt den GM weiterschreiben.
-   - **Unterbrechung erzwingen** unterbricht direkt. Der GM erfährt nicht, dass du ihn unterbrochen hast. Dein Eingabefeld bekommt einen grünen Rahmen.
+   - **Unterbrechung erzwingen** stoppt die Erzählung sofort. Der GM erfährt nicht, dass du ihn unterbrochen hast. Dein Eingabefeld bekommt einen grünen Rahmen.
    - **Ja** versucht eine Unterbrechung innerhalb der Geschichte, der sich der GM widersetzen kann. Dein Eingabefeld wird rot, und die App zeigt den Hinweis „Würfeln empfohlen“, während die Würfelschaltfläche pulsiert. Würfeln kann helfen.
 3. Schreib deine Nachricht und sende sie.
 

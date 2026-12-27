@@ -23,7 +23,7 @@ Si ça n'a pas marché et que Storyboard n'apparaît pas dans Chat Settings, vé
 
 ## Les storyboards en Game Mode
 
-En Game Mode, Storyboard prend comme source exactement un tour de narration terminé du GM. Il retire les balises de commande cachées du GM, planifie des images ordonnées et rattache chaque image à une plage de sections lisibles du tour. La visionneuse change d'image à mesure que la lecture avance dans ces sections.
+En Game Mode, Storyboard prend comme source exactement un tour de narration terminé du GM. Il retire les balises de commande cachées du GM, planifie des images ordonnées et rattache chaque image à une plage de sections du tour. La visionneuse change d'image à mesure que la lecture avance dans ces sections.
 
 ### Créer un storyboard en Game Mode
 
@@ -163,9 +163,9 @@ Sur un storyboard à plusieurs images-clés, utilise les flèches pour passer d'
 
 ### Le fonctionnement de l'intervalle d'épisode
 
-L'intervalle, c'est le nombre de nouveaux messages utilisateur et assistant qui doivent s'accumuler entre deux storyboards automatiques réussis. Les deux rôles comptent, et l'épisode reprend les nouveaux messages dans l'ordre. La valeur par défaut est 1 : la prochaine réponse terminée de l'assistant peut donc créer un épisode tout de suite. Une valeur plus grande laisse s'accumuler davantage de dialogues et d'action. La source est limitée aux 20 derniers messages et à 12 000 caractères, donc un long chat ne peut pas produire une requête de planification sans limite.
+L'intervalle, c'est le nombre de nouveaux messages utilisateur et assistant qui doivent s'accumuler entre deux storyboards automatiques réussis. Les deux rôles comptent, et l'épisode reprend les nouveaux messages dans l'ordre. La valeur par défaut est 1 : la prochaine réponse terminée de l'assistant peut donc créer un épisode tout de suite. Une valeur plus grande laisse s'accumuler davantage de dialogues et d'action. La source est limitée aux 20 derniers messages et à 12 000 caractères, donc un long chat ne peut pas produire une requête de planification trop volumineuse.
 
-Le compteur n'avance qu'une fois un storyboard complet ou partiel enregistré : un épisode en échec ne consomme donc pas la source. Ouvrir un chat existant ne rattrape pas les anciennes réponses. La génération automatique attend une nouvelle réponse terminée de l'assistant.
+Le compteur n'avance qu'une fois un storyboard complet ou partiel enregistré : après un échec, les mêmes messages sont donc réutilisés à la prochaine tentative. Ouvrir un chat existant ne crée pas de storyboards pour les anciennes réponses. La génération automatique attend une nouvelle réponse terminée de l'assistant.
 
 ### Bibliothèque de prompts Roleplay
 
@@ -182,7 +182,7 @@ Le **Storyboard Illustration Prompt** met ensuite en forme chaque première imag
 
 ### Storyboard et Illustrator ensemble
 
-Storyboard est distinct d'Illustrator, et les actions manuelles d'Illustrator restent disponibles. Quand le storyboard Roleplay est réglé sur **Still images** ou **Animations**, Marinara saute l'image automatique habituelle d'Illustrator pour cette réponse, afin que les deux ne produisent pas de médias concurrents. **Manual only** ne change pas le fonctionnement d'Illustrator.
+Storyboard est distinct d'Illustrator, et les actions manuelles d'Illustrator restent disponibles. Quand le storyboard Roleplay est réglé sur **Still images** ou **Animations**, Marinara saute l'image automatique habituelle d'Illustrator pour cette réponse, pour que tu ne reçoives pas deux séries d'images pour la même réponse. **Manual only** ne change pas le fonctionnement d'Illustrator.
 
 ## Réglages de l'agent Storyboard
 
@@ -203,7 +203,7 @@ Ouvre le panneau **Agents**, choisis **Storyboard** et ouvre sa configuration. C
 | **Use the final image template** | On | Met en forme une image planifiée avant son envoi au service d'images. Dans un chat Game, ce réglage s'appelle **Use Storyboard Template**. |
 | **Use NovelAI character prompts** | On | Prompts natifs par personnage, uniquement sur les comptes officiels NovelAI V4 et V4.5 pris en charge. Les autres services utilisent le chemin de prompt partagé. |
 
-En Game Mode, la bibliothèque a deux voies de planification, choisies selon que la partie produit des images fixes ou des clips : **Still planner** (planificateur d'images fixes, par défaut Still Keyframes) et **Animation planner** (planificateur d'animation, par défaut Comic Page Animation). Le texte des planificateurs se modifie dans la configuration globale de l'agent, et chaque chat Game choisit parmi les options dans ses propres réglages.
+En Game Mode, la bibliothèque a deux réglages de planificateur, et Marinara en choisit un selon que la partie produit des images fixes ou des clips : **Still planner** (planificateur d'images fixes, par défaut Still Keyframes) et **Animation planner** (planificateur d'animation, par défaut Comic Page Animation). Le texte des planificateurs se modifie dans la configuration globale de l'agent, et chaque chat Game choisit parmi les options dans ses propres réglages.
 
 Après la planification, des formateurs partagés créent les requêtes finales : **Default image prompt** (prompt d'image par défaut, Game Scene Illustration) et **Default video prompt** (prompt vidéo par défaut, Cinematic Scene Video). Chaque étape numérotée a sa propre **Prompt library** repliée : Stage 2 pour les formateurs d'image, Stage 3 pour les planificateurs de mouvement qui tiennent compte de l'image et Stage 4 pour les formateurs qui transmettent le prompt vidéo tel quel. Les choix d'image comprennent aussi **Storyboard Illustration** et **Storyboard First Frame**. Les choix vidéo comprennent **Anime Game Video**, **Comic Page Video** et **Narration Passthrough**. Les chats Game et Roleplay peuvent choisir des formateurs différents.
 
@@ -217,7 +217,7 @@ Le planificateur décide des moments à montrer et rédige le contenu visuel de 
 
 Quand un planificateur renvoie déjà la syntaxe exacte que doit recevoir le service d'images, utilise un gabarit de transmission directe comme `${scenePrompt}`. Ne désactive **Use the final image template** que pour contourner volontairement le formateur. Les instructions d'image obligatoires s'appliquent quand même.
 
-Pour des personnages plus stables :
+Pour que les personnages gardent une apparence cohérente :
 
 - Garde les champs Appearance des fiches de personnage précis et à jour.
 - Laisse **Attach Card Appearance** activé, sauf si le planificateur répète déjà les détails nécessaires.
@@ -241,7 +241,7 @@ Chaque image-clé est une tâche d'image distincte. Les storyboards animés ajou
 ### Le Roleplay n'a pas créé d'épisode automatique
 
 - Choisis **Still images** ou **Animations**, pas **Manual only**.
-- Attends une nouvelle réponse terminée de l'assistant. Ouvrir un chat ne rattrape pas les anciens messages.
+- Attends une nouvelle réponse terminée de l'assistant. Ouvrir un chat ne crée pas de storyboards pour les anciens messages.
 - Vérifie **Messages per episode**. Assez de nouveaux messages utilisateur et assistant doivent s'accumuler.
 - Une exécution en échec ne fait pas avancer le compteur : cherche donc dans le log du serveur, c'est-à-dire son journal, l'erreur d'origine du service ou l'erreur d'analyse.
 
@@ -262,7 +262,7 @@ Active le mode Debug et cherche `storyboard` dans le log du serveur pour voir le
 
 ### Une ancienne partie ignore les réglages par défaut de l'agent
 
-Les chats Game existants peuvent contenir des réglages de l'ancienne interface Storyboard intégrée. Quand le package est installé, Marinara les garde comme remplacements propres au chat : une ancienne partie peut donc se comporter autrement que les valeurs par défaut actuelles de l'agent. Ouvre **Chat Settings → Agents → Storyboards** et utilise la commande de réinitialisation de chaque champ pour qu'il suive à nouveau la valeur par défaut de l'agent. Ces réglages ne sont que des données de migration. La génération exige toujours que le package soit installé et activé pour la partie.
+Les chats Game existants peuvent contenir des réglages de l'ancienne interface Storyboard intégrée. Quand le package est installé, Marinara les garde comme remplacements propres au chat : une ancienne partie peut donc se comporter autrement que les valeurs par défaut actuelles de l'agent. Ouvre **Chat Settings → Agents → Storyboards** et utilise la commande de réinitialisation de chaque champ pour qu'il suive à nouveau la valeur par défaut de l'agent. Ces réglages ne font que conserver tes anciens choix. La génération exige toujours que le package soit installé et activé pour la partie.
 
 ## Guides associés
 

@@ -21,7 +21,7 @@ Si Intiface Central no se está ejecutando con su servidor iniciado, Marinara no
 3. Agrega el agente **Haptic Feedback**. Aparece una tarjeta **Haptic Feedback** en la lista **Agents**.
 4. Activa el interruptor **Haptic Feedback** en la parte superior de la tarjeta.
 
-El interruptor está desactivado de forma predeterminada. Cuando está desactivado, la descripción dice "Allow this agent to send touch cues during the chat" (Permite que este agente envíe señales de contacto durante el chat). Cuando está activado, dice "Touch cues are enabled for this chat" (Las señales de contacto están activadas para este chat). Con él activado, la IA envía señales de contacto ocultas mientras escribe. No aparecen como texto en el chat. Se envían a todos los dispositivos conectados.
+El interruptor está desactivado de forma predeterminada. Cuando está desactivado, la descripción dice "Allow this agent to send touch cues during the chat" (Permite que este agente envíe señales de contacto durante el chat). Cuando está activado, dice "Touch cues are enabled for this chat" (Las señales de contacto están activadas para este chat). Con él activado, la IA envía señales de contacto ocultas mientras escribe. Las señales no aparecen como texto en el chat. Marinara las envía a todos los dispositivos conectados.
 
 ## Conecta y escanea
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## Sensibilidad al contacto
 
-La tarjeta muestra un control **Touch sensitivity** (Sensibilidad al contacto) en todos los modos de chat. Orienta la facilidad con la que el agente elige una salida suave o fuerte. No es un tope: todas las opciones pueden usar el rango completo de intensidad `0.0-1.0` cuando la acción lo requiere. Marinara valida todos los comandos contra el rango físico de Intiface.
+La tarjeta muestra un control **Touch sensitivity** (Sensibilidad al contacto) en todos los modos de chat. Define con qué facilidad el agente elige una salida suave o fuerte. No limita la intensidad: todas las opciones pueden usar el rango completo de intensidad `0.0-1.0` cuando la acción lo requiere. Marinara valida todos los comandos contra el rango físico de Intiface.
 
 | Opción | Sensación |
 | --- | --- |
@@ -89,7 +89,7 @@ Si la IA nunca activa tu dispositivo, revisa en orden:
 3. El punto de estado está verde y el interruptor **Haptic Feedback** está activado.
 4. Si estás en un teléfono o un dispositivo remoto, consulta [Úsalo desde otro dispositivo](#use-it-from-another-device).
 
-Cuando Intiface Central no está conectada, o no hay ningún dispositivo conectado, Marinara omite la señal en silencio y no muestra ningún error en el chat.
+Cuando Intiface Central no está conectada, o no hay ningún dispositivo conectado, Marinara omite la señal y no muestra ningún error en el chat.
 
 ## Guías relacionadas
 

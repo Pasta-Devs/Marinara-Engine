@@ -6,7 +6,7 @@ Presety budują prompt w czatach **Roleplay**. Czaty **Conversation** i **Game**
 
 ## Przypisywanie presetu do czatu
 
-Preset nic nie robi, dopóki nie korzysta z niego czat. W czacie **Roleplay** użyj jednego z dwóch sposobów. Żeby wybrać gotowy preset, przypisz go. Żeby zrobić własny, zobacz [Tworzenie presetu](#create-a-preset).
+Preset nic nie robi, dopóki nie korzysta z niego czat. W czacie **Roleplay** możesz przypisać preset w jednym z dwóch miejsc. Żeby zrobić własny, zobacz [Tworzenie presetu](#create-a-preset).
 
 Z panelu **Presets** (presety):
 
@@ -47,7 +47,7 @@ Każdy wiersz pokazuje nazwę, format opakowania, liczbę sekcji i autora. Plaki
 
 ### Pływające okno panelu Presets (komputer)
 
-Kliknij **Float Presets** (pływające okno Presets) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w każdej zakładce w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Kliknij **Float Presets** (pływające okno Presets) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. W szerokim oknie lista w każdej zakładce pokazuje wiersze w dwóch kolumnach, a w bardzo szerokim w trzech. Okno przesuwasz, dokujesz i zamykasz tak samo jak okno Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Zakładki panelu Preset Editor
 
@@ -77,7 +77,7 @@ Dwa kafelki tylko do odczytu pokazują liczniki **Sections** i **Groups**.
 <a id="game-story-settings"></a>
 #### Ustawienia historii gry
 
-Preset może przenosić styl historii, poziom przemocy i granice treści do trybu Game Mode, aby nie trzeba było ustawiać ich dla każdej gry. Zobacz [Styl historii, przemoc i granice treści](../game/story-settings.md#story-style-violence-and-content-boundaries).
+Preset może zawierać styl historii, poziom przemocy i granice treści dla trybu Game Mode, aby nie trzeba było ustawiać ich dla każdej gry. Zobacz [Styl historii, przemoc i granice treści](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. W zakładce **Prompts**, w sekcji **Game story settings** (Ustawienia historii gry), włącz **Bring story settings to games that use this preset** (Przenoś ustawienia historii do gier korzystających z tego presetu).
 2. Wybierz **Story style** (Styl historii) i poziom **Violence** (Przemoc). **Follow rating** (Zgodnie z kategorią treści) zachowuje w każdej grze domyślny poziom przemocy dla jej kategorii treści.
@@ -97,7 +97,7 @@ Gdy wybierzesz preset dla gry, w kreatorze konfiguracji albo w **Chat Settings �
 
 Usunięcie presetu w panelu **Presets** również przywraca jego wartości domyślne, a sam preset nie znika, więc czaty, które z niego korzystają, go zachowują.
 
-Gdy aktualizacja przynosi nową wersję presetu, Marinara wprowadza ją tylko wtedy, gdy preset nie ma twoich zmian. Jeśli je ma, twoje zmiany zostają, a **Restore defaults** wczytuje nową wersję.
+Gdy aktualizacja przynosi nową wersję presetu, Marinara wprowadza ją tylko wtedy, gdy preset nie ma twoich zmian. Jeśli je ma, twoje zmiany zostają, a **Przywróć domyślne** zastępuje twój preset nową wersją.
 
 Ten preset dostarcza tekst promptu, ale żadnych parametrów generowania, więc jego zakładka **Parameters** nie ma żadnych ustawień. Jego starsze zapisane ustawienia próbkowania, rozumowania, formatowania i tokenów są ignorowane, a zamiast nich obowiązują ustawienia twojego konta, nadpisania czatu i wartości domyślne aplikacji.
 
@@ -131,7 +131,7 @@ Pięć rzadziej używanych znaczników:
 
 - **Current Scene Summary** (podsumowanie bieżącej sceny) i **Recalled Scenes** (przywołane sceny) umieszczają podsumowania tworzone przez Advanced Memory Recall. Bez znacznika **Recalled Scenes** pojawiają się one przed historią czatu. Zobacz [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
 - **Others' Public Faces** (publiczny wizerunek innych postaci) umieszcza publiczne wizerunki pozostałych postaci w grupowym czacie Roleplay w trybie Individual z włączoną opcją **Others' Public Faces**. Umieść go obok **Character Info** lub **Persona**, żeby opisy całej obsady były razem. Bez tego znacznika albo gdy jest ukryty trafiają one tuż po pierwszej wiadomości systemowej. Zobacz [Czaty grupowe](../chats/group-chats.md).
-- **Current Wardrobe** (bieżąca garderoba) umieszcza notatkę o tym, czego wszyscy używają w tym czacie. Bez tego znacznika trafia ona tuż po historii czatu. Ukryj znacznik, żeby pominąć notatkę. Zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
+- **Current Wardrobe** (bieżąca garderoba) umieszcza notatkę o tym, co każda postać ma na sobie w tym czacie. Bez tego znacznika trafia ona tuż po historii czatu. Ukryj znacznik, żeby pominąć notatkę. Zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
 - **ID Macro Cards** (karty wstawiane makrem identyfikatora) umieszcza karty postaci, które wciągasz do promptu, wpisując identyfikator karty postaci w podwójnych nawiasach klamrowych. Bez tego znacznika trafiają w domyślne miejsce. Zobacz [Makra promptów](macros.md).
 
 Bez włączonego znacznika **Dialogue Examples** niepuste przykładowe dialogi trafiają do **Character Info** za scenariuszem, w formacie opakowania presetu. Dodaj ten znacznik, żeby wybrać ich miejsce. Marinara nigdy nie wstawia ich dwa razy.
@@ -211,7 +211,7 @@ Pamięć podręczna promptów pozwala usłudze ponownie wykorzystać już odczyt
 
 Tekst, który często zmienia się między wiadomościami:
 
-- **Przywołane wspomnienia.** Przed historią czatu uniemożliwiają zapis całej historii w pamięci podręcznej. Aby samodzielnie wybrać ich miejsce, dodaj do presetu znacznik **Przywoływanie pamięci**. Przeciągnij go pod sekcję **Historia czatu** albo ustaw jego pole **Pozycja** na **Głębokość (od końca czatu)**, aby umieścić go wewnątrz historii. Wspomnienia odczytane przed historią pomagają zachować większą zgodność odpowiedzi z nimi, więc domyślnie pozostają przed historią.
+- **Przywołane wspomnienia.** Domyślnie znajdują się przed historią czatu, więc gdy się zmieniają, usługa nie może ponownie wykorzystać historii z pamięci podręcznej. Aby samodzielnie wybrać ich miejsce, dodaj do presetu znacznik **Przywoływanie pamięci**. Przeciągnij go pod sekcję **Historia czatu** albo ustaw jego pole **Pozycja** na **Głębokość (od końca czatu)**, aby umieścić go wewnątrz historii. Wspomnienia odczytane przed historią pomagają zachować większą zgodność odpowiedzi z nimi, więc domyślnie pozostają przed historią.
 - **Przywołane podsumowania.** Podsumowania, które przywołuje **Semantic retrieval**, zmieniają się w ten sam sposób. Znacznik **Older Summaries** przenosi je pod historię. Zobacz [Przenoszenie przywołanych podsumowań za pomocą Older Summaries](#move-recalled-summaries-with-older-summaries).
 - **Szczegóły zmieniające się w trakcie historii**, takie jak wpisy lorebooków lub sekcje agentów. Umieść je między **Chat History** a **Recent History**. Zobacz [Podział historii za pomocą Recent History](#split-the-history-with-recent-history).
 - **Bloki decyzyjne i zmienne presetu.** Zmieniona gałąź decyzji lub wartość zmiennej zmieniona przez decyzję zatrzymuje ponowne wykorzystanie promptu od tego miejsca. Niezmieniony wcześniejszy fragment nadal można wykorzystać. Zobacz [Bloki decyzyjne i pamięć podręczna promptu](#decision-blocks-and-prompt-caching).
@@ -235,7 +235,7 @@ Stwierdzenia w wyłączonych sekcjach i grupach nigdy nie są zadawane i nie lic
 <a id="split-the-history-with-recent-history"></a>
 ## Podział historii za pomocą Recent History
 
-**Recent History** wysyła najnowsze wiadomości czatu w miejscu tego znacznika, a **Chat History** wysyła starsze. Sekcje umieszczone między tymi dwoma znacznikami trafiają między starsze i nowsze wiadomości. Wykorzystaj to do szczegółów, które zmieniają się w trakcie historii, takich jak miejsce sceny lub obecne osoby. Szczegóły, które nigdy się nie zmieniają, pozostają nad **Chat History**.
+**Recent History** wstawia najnowsze wiadomości czatu w swoim miejscu na liście, a **Chat History** wstawia starsze. Sekcje umieszczone między tymi dwoma znacznikami trafiają między starsze i nowsze wiadomości. Wykorzystaj to do szczegółów, które zmieniają się w trakcie historii, takich jak miejsce sceny lub obecne osoby. Szczegóły, które nigdy się nie zmieniają, pozostają nad **Chat History**.
 
 1. W zakładce **Sections** kliknij **Add Section**, a potem **Recent History**. Znacznik trafia tuż za **Chat History**.
 2. Rozwiń go i ustaw **Recent messages** (ostatnie wiadomości). Domyślna wartość to 4.
@@ -246,7 +246,7 @@ Pomaga to na dwa sposoby. Model czyta zmieniające się szczegóły blisko najno
 
 - **Max messages** (maksymalna liczba wiadomości) w **Chat History** liczy obie części razem. Zostaw to pole puste, żeby wysłać wszystkie wiadomości.
 - Jeśli wiadomości jest mniej niż wartość **Recent messages**, wszystkie trafiają do **Recent History**.
-- Sekcja z ustawieniem **Depth (from end of chat)** liczy tylko wiadomości czatu. Głębokość większa niż **Recent messages** umieszcza ją wśród starszych wiadomości i uniemożliwia ich ponowne wykorzystanie.
+- Sekcja z ustawieniem **Depth (from end of chat)** liczy tylko wiadomości czatu. Głębokość większa niż **Recent messages** umieszcza ją wśród starszych wiadomości i uniemożliwia ponowne wykorzystanie ich z pamięci podręcznej.
 - Bez **Chat History** znacznik **Recent History** wysyła całą historię. Znacznik **Recent History** nad **Chat History** lub drugi taki znacznik niczego nie wysyła. W każdym z tych przypadków wiersz pokazuje ostrzeżenie.
 - Przy formacie **XML** starsze wiadomości są opakowane w `<chat_history>`, nowsze w `<recent_history>`, a najnowsza wiadomość w `<last_message>`.
 - Starsze wersje aplikacji Marinara Engine nie rozpoznają **Recent History** i mogą odrzucić preset z tym znacznikiem podczas importu.
@@ -254,13 +254,13 @@ Pomaga to na dwa sposoby. Model czyta zmieniające się szczegóły blisko najno
 <a id="move-recalled-summaries-with-older-summaries"></a>
 ## Przenoszenie przywołanych podsumowań za pomocą Older Summaries
 
-W długim czacie Roleplay z włączonym **Semantic retrieval** odpowiedź dostaje najnowsze podsumowania oraz starsze, które pasują do tego, co dzieje się teraz. Bez tego znacznika **Chat Summary** zawiera jedne i drugie. Z nim **Chat Summary** zachowuje najnowsze podsumowania, a **Older Summaries** wysyła przywołane w miejscu, w którym stoi. Zobacz [Semantic retrieval](../agents/memory.md#semantic-retrieval).
+W długim czacie Roleplay z włączonym **Semantic retrieval** odpowiedź dostaje najnowsze podsumowania oraz starsze, które pasują do tego, co dzieje się teraz. Bez tego znacznika **Chat Summary** zawiera jedne i drugie. Z nim **Chat Summary** zachowuje najnowsze podsumowania, a **Older Summaries** wstawia przywołane podsumowania w swoim miejscu. Zobacz [Semantic retrieval](../agents/memory.md#semantic-retrieval).
 
-Taka kolejność daje każdej części własne miejsce:
+Ta kolejność dobrze się sprawdza:
 
-1. **Chat Summary**: najnowsze podsumowania, tuż przed wiadomościami, do których prowadzą.
+1. **Chat Summary**: najnowsze podsumowania, tuż przed wiadomościami, które po nich następują.
 2. **Chat History**: starsze wiadomości.
-3. **Older Summaries**: to, do czego historia wraca teraz.
+3. **Older Summaries**: starsze podsumowania pasujące do tego, co dzieje się teraz.
 4. Znaczniki lorebooka i inne sekcje, które się zmieniają.
 5. **Recent History**: najnowsze wiadomości.
 

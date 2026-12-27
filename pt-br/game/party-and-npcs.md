@@ -72,31 +72,31 @@ Uma Experience pode trazer os próprios companheiros: pessoas do mundo dela que 
 
 ## O inventário
 
-Clique no botão **Inventory** acima do texto da história. Uma grade de quadrados se abre. Cada quadrado é uma pilha: um item e quantas unidades dele existem. Clique em uma pilha para selecioná-la.
+Clique no botão **Inventory** acima do texto da história. Uma grade de quadrados se abre. Cada quadrado é uma pilha, que mostra um item e sua quantidade. Clique em uma pilha para selecioná-la.
 
 Cada integrante da equipe tem a própria bolsa. O inventário abre em **All** (todos), que mostra todas as bolsas juntas, com o nome de quem carrega em cada pilha. Clique na aba de um integrante para ver só a bolsa dele. Enquanto ninguém mais carrega nada, não há abas.
 
 - **Mudar a quantidade.** Use **-** e **+** para tirar ou acrescentar uma unidade. Ou digite um número entre eles e pressione <kbd>Enter</kbd>.
   - Um número define a quantidade: `300`.
   - Um sinal acrescenta ou tira essa quantidade: `+100`, `-50`.
-  - Definir 0 remove a pilha, e pede confirmação antes quando há mais de uma unidade.
+  - Definir 0 remove a pilha. Se a pilha tiver mais de uma unidade, Marinara pede confirmação antes.
 - **Dividir uma pilha.** Clique em **Split** (dividir), digite quantas unidades vão para a nova pilha e clique em **Split** de novo.
 - **Dar.** Clique em **Give** (dar), escolha quem recebe e quantas unidades, e clique em **Give** de novo. Ou arraste uma pilha inteira para a aba dessa pessoa.
 - **Adicionar.** Digite o nome do item e clique em **Add**. Ele vai para a bolsa da aba aberta, ou para a sua própria bolsa a partir de **All**. Adicionar um item que a bolsa já tem acrescenta uma unidade à primeira pilha dele.
 - **Juntar.** Arraste uma pilha para outra pilha do mesmo item. A pilha resultante fica com quem carregava a pilha sobre a qual você a soltou.
 - **Trocar de lugar.** Arraste uma pilha para um item diferente para trocar os dois de lugar.
 - **Usar.** Clique em **Use** (usar) para dizer ao GM que você usa o item.
-- **Apelido.** Digite um novo nome e clique em **Save** (salvar). O item mantém o nome próprio, mostrado ao lado, e um apelido nunca junta pilhas. Digite o nome próprio de novo para apagar o apelido.
+- **Apelido.** Digite um novo nome e clique em **Save** (salvar). O nome original do item continua aparecendo ao lado do apelido, e apelidos não fazem as pilhas se juntarem. Para remover o apelido, digite o nome original de novo.
 
 ### Como o GM muda o seu inventário
 
 O GM acrescenta, remove e entrega itens conforme a história avança, e diz quem os carrega.
 
-- Quando ele tira um item sem dizer de quem, o item sai primeiro da sua bolsa e depois da equipe.
+- Quando o GM tira um item sem dizer de quem, o item sai primeiro da sua bolsa e depois do restante da equipe.
 - Uma mudança que não pode acontecer, como tirar algo que ninguém tem, é recusada, e o GM fica sabendo.
-- As mudanças são feitas quando a resposta é salva. Regenerar uma resposta recomeça de onde aquele turno começou. Dar swipe de volta mostra o que aquela versão deixou. Uma ramificação guarda o inventário de cada versão.
-- Se você mudar algo por conta própria, uma nova resposta acrescenta as mudanças dela por cima, e nada do que você fez é desfeito.
-- Uma luta usa itens pela ação **Items** (itens) e conta todas as pilhas de um item juntas.
+- As mudanças são feitas quando a resposta é salva. Regenerar uma resposta recomeça de onde aquele turno começou. Dar swipe de volta mostra o inventário como aquela versão da resposta o deixou. Uma ramificação guarda o inventário de cada versão.
+- Se você mudar algo por conta própria, uma nova resposta aplica as mudanças dela sobre as suas, sem desfazê-las.
+- Em uma luta, você usa itens pela ação **Items** (itens), e todas as pilhas do mesmo item são contadas juntas.
 - Todas as bolsas, divisões e apelidos passam para a próxima sessão.
 
 ## O Adventure Journal
@@ -159,7 +159,7 @@ Quando a conversão de texto em fala está ativada, cada linha de NPC mostra **V
 
 Para voltar, selecione **Use automatic voice** (usar a voz automática).
 
-Uma voz escolhida pertence ao modelo de voz em que foi escolhida. Se você escolher outro modelo para a tarefa **Voice**, o NPC fala com a voz automática e a linha mostra **The picked voice belongs to another voice model, so the automatic voice plays.** Escolha uma voz de novo ou volte ao modelo anterior.
+Cada voz escolhida funciona apenas com o modelo de voz em que você a escolheu. Se você escolher outro modelo para a tarefa **Voice**, o NPC fala com a voz automática e a linha mostra **A voz escolhida pertence a outro modelo de voz, então a voz automática é usada.** Escolha uma voz de novo ou volte ao modelo anterior.
 
 ## Modos de Game Master
 
@@ -182,23 +182,23 @@ Selecione **Use global narrator** (usar o narrador global) para voltar às suas 
 
 ## Referência: inventário com conjunto de regras
 
-Veja [Jogar com um conjunto de regras](rulesets. md).
+Veja [Jogar com um conjunto de regras](rulesets.md).
 
 ### Itens do conjunto
 
 Estes controles só aparecem quando a partida roda com um conjunto de regras que tem itens.
 
-- **From the ruleset** (do conjunto) abre um seletor com os itens do conjunto, com a busca e os filtros dele. Marque os itens e clique em **Add**: uma unidade de cada vai para onde **Add** coloca um item. Um nome digitado que seja um dos itens do conjunto acrescenta esse item. Alguns conjuntos aceitam só os próprios itens, e aí não há nome para digitar.
+- **From the ruleset** (do conjunto) abre um seletor com os itens do conjunto, com a busca e os filtros dele. Marque os itens e clique em **Add**: uma unidade de cada item vai para a mesma bolsa que **Add** usaria. Um nome digitado que seja um dos itens do conjunto acrescenta esse item. Alguns conjuntos aceitam só os próprios itens, então você não pode digitar um nome.
 - **Starting gear** (equipamento inicial) abre o equipamento que o conjunto oferece para começar. Escolha para quem é em **For** (para), faça as escolhas que o kit pedir e clique em **Take** (pegar). O equipamento que combina com a ficha do personagem aparece primeiro. Pegar é opcional. Quando tudo já tiver sido pego, o botão mostra **Starting gear (taken)**.
 - **Use** em um item do conjunto que diz o que faz, como um emplastro de cura, faz Marinara aplicá-lo primeiro:
-  - Marinara rola o que o item devolve e grava isso na ficha de quem o carrega.
+  - Marinara rola o que o item restaura e escreve o resultado na ficha de quem o carrega.
   - Tira uma unidade da pilha ou gasta uma carga, e conta ao GM o que aconteceu.
-  - O que o item faz com outra pessoa fica a cargo do GM.
+  - O GM decide qualquer efeito sobre outra pessoa.
   - Um item sem nada sobrando é recusado, e um item que precisa ser vestido só funciona enquanto estiver vestido.
-  - Alguns itens pedem um teste antes, como um pergaminho acima do seu nível de leitura. Marinara rola o teste e, se ele falhar, o item é gasto à toa.
-- Selecionar um item do conjunto mostra o tipo, a raridade, as etiquetas, os atributos e a descrição dele. Uma pilha comporta só a quantidade que o conjunto define, e os itens a mais começam uma nova pilha.
+  - Alguns itens pedem um teste antes, como um pergaminho acima do seu nível de leitura. Marinara rola o teste e, se o teste falhar, o item é consumido sem efeito.
+- Selecionar um item do conjunto mostra o tipo, a raridade, as etiquetas, os atributos e a descrição dele. Uma pilha comporta só a quantidade de itens que o conjunto permite, e os itens a mais começam uma nova pilha.
 - O GM pode inventar um item com as palavras do conjunto, como uma lâmina com nome. Ele funciona como um item do conjunto, e os detalhes dele dizem que foi inventado e o que Marinara mudou para encaixá-lo no conjunto, como um bônus limitado ao que a raridade permite.
-- Alguns conjuntos desativam os itens próprios do Game Mode. Aí o GM dá só os itens do conjunto e os que ele inventa, e você ainda pode digitar itens seus, a menos que o conjunto aceite só os próprios.
+- Alguns conjuntos desativam os itens próprios do Game Mode. Aí o GM dá só os itens do conjunto e os que ele inventa, e você ainda pode digitar itens seus, a menos que o conjunto aceite só os próprios itens.
 
 ### Vestir, vincular e carregar
 
@@ -206,25 +206,25 @@ Um conjunto pode definir como os itens dele são vestidos e carregados.
 
 - **Equipado.** Um item que ocupa espaços, como uma armadura no corpo ou um arco nas duas mãos, tem um botão **Equipped** (equipado). Quem o carrega pode vesti-lo enquanto esses espaços estiverem livres. A aba da bolsa mostra os espaços em uso, como **Hands 2/2**. Equipar uma unidade de uma pilha maior a move para uma pilha própria, marcada como vestida.
 - **Vínculo.** Um item que precisa ser vinculado para funcionar (sintonizado, investido) tem um botão com a palavra que o conjunto usa para isso, como **Bound** (vinculado). Um personagem só pode vincular tantos itens quanto a ficha permite, mostrados como **Bound 1/3**. Um item amaldiçoado, depois de vinculado, não pode ser desvinculado, tirado, dado a alguém ou jogado fora. Só a história, por meio do GM, pode acabar com a maldição.
-- **Carga.** Quando o conjunto define pesos e capacidade, cada bolsa mostra a carga dela, como **Load 5/6, at most 12**, e **Encumbered** (sobrecarregado) quando ela passa do que quem a carrega aguenta com facilidade. Um item adicionado a partir de **All** vai para alguém que consiga carregá-lo sem ficar sobrecarregado: você primeiro, depois a equipe em ordem. Se ninguém consegue, ele é dividido conforme o espaço que cada um ainda tem, e ninguém recebe mais do que consegue carregar. O que ninguém consegue carregar fica para trás, e você é avisado. Usar **Give** ou arrastar uma pilha para uma bolsa que passaria do limite é recusado.
+- **Carga.** Quando o conjunto define pesos e capacidade, cada bolsa mostra a carga dela, como **Load 5/6, at most 12**, e **Encumbered** (sobrecarregado) quando ela passa do que quem a carrega aguenta com facilidade. Um item adicionado a partir de **All** vai para alguém que consiga carregá-lo sem ficar sobrecarregado. Marinara verifica você primeiro, depois os outros integrantes da equipe em ordem. Se ninguém consegue, os itens são divididos conforme a capacidade restante de cada integrante, e ninguém recebe mais do que sua carga máxima. Os itens que ninguém consegue carregar ficam para trás, e Marinara avisa você. Usar **Give** ou arrastar uma pilha para uma bolsa que passaria do limite é recusado.
 
-Dar a outra pessoa um item vestido ou vinculado o tira e o desvincula. Em um conjunto com essas regras, o GM também veste e tira itens, vincula e desvincula, e vê a carga, os espaços e os itens vinculados de cada um.
+Dar a outra pessoa um item vestido ou vinculado o tira e o desvincula. Em um conjunto com essas regras, o GM também veste e tira itens, vincula e desvincula, e pode ver a carga, os espaços e os itens vinculados de cada personagem.
 
 ### Dinheiro e mercados
 
-Um conjunto pode ter o próprio dinheiro: famílias de moedas, como pennies, shillings e crowns, em que cada moeda maior vale certa quantidade da menor. As moedas são pilhas como qualquer item. Elas pesam o que o conjunto define, contam na carga de quem as carrega, e você pode dividi-las, dá-las e juntá-las. **From the ruleset** tem uma lista **Coins** (moedas) para adicioná-las à mão. Acima das pilhas, uma linha mostra cada família da aba aberta e o total dela, como **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
+Um conjunto pode ter o próprio dinheiro: famílias de moedas, como pennies, shillings e crowns, em que cada moeda maior vale certa quantidade da menor. As moedas ficam em pilhas como qualquer outro item. O conjunto define quanto elas pesam, elas contam na carga de quem as carrega, e você pode dividi-las, dá-las e juntá-las. **From the ruleset** tem uma lista **Coins** (moedas) para adicioná-las à mão. Acima das pilhas, uma linha mostra cada família da aba aberta e o total dela, como **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
 
-- O GM cobra e paga a equipe nessas moedas. Uma luta vencida ou um tesouro rolado também pode deixá-las. Um pagamento sai da bolsa de moedas de um personagem, da sua, a menos que ele diga de quem.
+- O GM cobra e paga a equipe nessas moedas. Uma luta vencida ou um tesouro rolado também pode deixá-las. Um pagamento sai da bolsa de moedas de um personagem, que é a sua, a menos que o GM indique outro personagem.
 - Um preço só é pago na família em que é dado, então um preço em sal é pago em sal. As moedas maiores saem primeiro e, quando a quantia exata não está ali, uma moeda maior é trocada, com o troco em moedas menores.
 - Um preço que a bolsa de moedas não consegue cobrir é recusado, e o GM fica sabendo. Cada pagamento e cada ganho aparecem como uma notificação.
-- Uma variante do conjunto pode deixar uma moeda de fora. Nesse caso, ninguém paga nem recebe nessa moeda, e um preço dado nela aparece nas moedas que restaram, pelo mesmo valor.
+- Uma variante do conjunto pode deixar uma moeda de fora. Nesse caso, ninguém paga nem recebe nessa moeda, e um preço dado nela aparece nas moedas restantes, com o mesmo valor total.
 
 Um conjunto também pode ter mercados, de modo que o que você pode comprar depende de onde você está.
 
-- O GM diz em que lugar uma cena se passa e qual o tamanho dele, um lugarejo ou uma cidade nas palavras do conjunto. Um lugar pequeno vende menos: coisas raras talvez só se encontrem em uma cidade, e alguns vendedores só abrem loja em lugares maiores ou só atendem alguns compradores, como uma capela que só vende aos fiéis.
+- O GM diz em que lugar uma cena se passa e qual o tamanho dele, um lugarejo ou uma cidade nas palavras do conjunto. Um lugar pequeno vende menos: coisas raras talvez só se encontrem em uma cidade, e alguns vendedores só negociam em lugares maiores ou só atendem alguns compradores, como uma capela que só vende aos fiéis.
 - Quando você compra, Marinara calcula o preço a partir do custo do item e de quão barato ou caro é o negócio, tira o valor da bolsa de moedas de quem compra e coloca o item na bolsa dessa pessoa. Hospedagem, passagem e outros serviços são apenas pagos.
 - Uma compra que o lugar, o vendedor ou a bolsa de moedas não permitem é recusada, e o GM fica sabendo o motivo.
-- Um conjunto pode fazer cada dia em um lugar ser diferente: um lugar pode ter só algumas unidades de algo raro, um vendedor pode aparecer com algo incomum, e você pode vender coisas de volta por uma parte do preço até os vendedores gastarem o que pagam em um dia. Um novo dia no mesmo lugar, que o GM inicia quando a equipe fica por lá, reabastece as prateleiras e as bolsas de moedas.
+- Um conjunto pode fazer cada dia em um lugar ser diferente: um lugar pode ter só algumas unidades de algo raro, um vendedor pode aparecer com algo incomum, e você pode vender coisas de volta por uma parte do preço até os vendedores atingirem o limite do que podem pagar em um dia. Quando a equipe permanece no mesmo lugar, o GM pode iniciar um novo dia, que reabastece os vendedores e redefine quanto eles podem pagar.
 
 ## Guias relacionados
 

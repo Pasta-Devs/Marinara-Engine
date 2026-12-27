@@ -1,6 +1,6 @@
 # Generación guiada e Impersonate
 
-Dos formas de dirigir un chat. La generación guiada orienta la próxima respuesta en una dirección sin publicar un mensaje visible. Impersonate hace que el modelo escriba tu propia respuesta. El menú Quick replies (respuestas rápidas) pone ambas junto a **Send** (Enviar).
+Puedes dirigir un chat de dos formas. La generación guiada orienta la próxima respuesta en una dirección sin publicar un mensaje visible. Impersonate hace que el modelo escriba tu propia respuesta. El menú Quick replies (respuestas rápidas) pone ambas junto a **Send** (Enviar).
 
 ## Dirigir una respuesta con /guided
 
@@ -23,7 +23,7 @@ Puedes escribir `/narrator`, `/narrate` o `/nar` en lugar de `/guided`. En un ch
 
 ## Guiar una regeneración
 
-Esto reutiliza el texto de tu cuadro de mensaje como una dirección de una sola vez para una regeneración.
+Cuando regeneras una respuesta, Marinara puede usar el texto de tu cuadro de mensaje como orientación para la respuesta nueva.
 
 1. Abre **Settings → Advanced → Message Tools** (Configuración → Avanzado → Herramientas de mensaje) y activa **Guide swipes/regens with chat input** (Guiar swipes/regeneraciones con la entrada del chat). Está desactivado de forma predeterminada.
 2. En un chat, escribe una dirección en el cuadro de mensaje, pero no la envíes.
@@ -93,7 +93,7 @@ El borrador aparece poco a poco en el cuadro de mensaje. Una línea encima indic
 | **Rehacer** | Vuelve a escribir el borrador con la misma dirección y sustituye el del cuadro. |
 | **Deshacer** | Descarta el borrador y restaura lo que había antes en el cuadro. |
 
-El borrador sigue escribiéndose si cambias de chat o pestaña; al volver, estará en el cuadro de ese chat. Cada chat tiene su propio borrador.
+Marinara sigue escribiendo el borrador si cambias de chat o pestaña; al volver, estará en el cuadro de mensaje de ese chat. Cada chat tiene su propio borrador.
 
 Para elegir una sola vez sin cambiar el ajuste:
 
@@ -118,8 +118,8 @@ Estos ajustes se aplican a cada `/impersonate` en todos tus chats, en todas las 
 | **Prompt Template** | Una instrucción opcional que se envía cada vez que usas impersonate. Si está vacía, se usa el prompt (las instrucciones enviadas a la IA) propio del chat o el predeterminado integrado. Admite `{{user}}`, `{{persona_description}}` y `{{impersonate_direction}}`, marcadores de posición que Marinara reemplaza por texto real. Elige **Built-in default** para leer el predeterminado, **Copy built-in default to edit** para empezar una copia, **Save as** para guardar una plantilla con nombre y **Delete template** para quitar una. |
 | **Preset** | Un preset de prompt (ajuste guardado) solo para las respuestas de impersonate. Predeterminado: **Use chat default** (Usar el predeterminado del chat). Consulta [Presets](../prompts/presets.md). |
 | **Connection** | El modelo para las respuestas de impersonate, por ejemplo uno más barato o más rápido. Predeterminado: **Use chat default**. También puedes elegir **Random** (Aleatorio). Consulta [Conectarte a un proveedor de IA](../connections/connecting-to-a-provider.md). |
-| **Omitir agentes** | Omite los agentes (trackers, enrutadores de lorebook y ayudantes similares) durante impersonate. Así se mantiene rápido y no cambia el estado del mundo. Desactivado de forma predeterminada. Un borrador siempre los omite. Consulta [Agentes](../agents/agents-overview.md). |
-| **Send Public Faces** (Enviar imágenes públicas) | En los chats de Roleplay, un personaje con **Public Face** aparece en el prompt de Impersonate solo con su nombre y su imagen pública. Así, tu respuesta solo sabe lo que tú podrías saber. Esto reemplaza todo lo demás que envía la tarjeta: Description, Personality, Backstory, Appearance, Scenario, System Prompt, el diálogo de ejemplo, los atributos de RPG, Post-History Instructions y Depth Prompt. Si Public Face está vacío, se conserva la tarjeta completa. Las macros de un preset o una plantilla de prompt de Impersonate, como `{{description}}`, siguen enviando lo que indican. El interruptor **Send Public Face** (Enviar imagen pública) del chat no se aplica aquí, así que tu propia persona se envía completa. **Regenerate** conserva el ajuste con el que se escribió el mensaje. Desactivado de forma predeterminada. Consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). |
+| **Omitir agentes** | Omite los agentes (trackers, enrutadores de lorebook y ayudantes similares) durante impersonate. Esto acelera Impersonate e impide que cambie el estado del mundo. Desactivado de forma predeterminada. Un borrador siempre los omite. Consulta [Agentes](../agents/agents-overview.md). |
+| **Enviar facetas públicas** | En los chats de Roleplay, un personaje con **Public Face** aparece en el prompt de Impersonate solo con su nombre y su faceta pública. Así, la respuesta se basa solo en lo que tu persona podría saber. La faceta pública reemplaza todo lo demás que envía la tarjeta: Description, Personality, Backstory, Appearance, Scenario, System Prompt, el diálogo de ejemplo, los atributos de RPG, Post-History Instructions y Depth Prompt. Si Public Face está vacío, se conserva la tarjeta completa. Las macros de un preset o una plantilla de prompt de Impersonate, como `{{description}}`, siguen enviando lo que indican. El interruptor **Send Public Face** (Enviar imagen pública) del chat no se aplica aquí, así que tu propia persona se envía completa. **Regenerate** conserva el ajuste con el que se escribió el mensaje. Desactivado de forma predeterminada. Consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). |
 | **Use CYOA as direction** | Al hacer clic en una opción CYOA (choose your own adventure, elige tu propia aventura), se usa como dirección de impersonate en lugar de publicarse. Está desactivado de forma predeterminada. Si **Add CYOA choices to draft** (Añadir las opciones CYOA al cuadro de mensaje en lugar de enviarlas) está activado en **Settings → General → Input & Editing**, un clic solo añade el texto a tu cuadro de mensaje y este ajuste no tiene efecto. |
 
 ### Establecer un prompt para un solo chat

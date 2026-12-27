@@ -2,9 +2,9 @@
 
 > **Nota:** Los guiones de historia pertenecen a las partidas de Overworld, que aún no están disponibles. Esta es una página para desarrolladores, excluida de Docs dentro de la app y de Professor Mari. Consulta [Partidas de Overworld (aún no disponibles)](overworld-games.md).
 
-Un guion de historia guía cómo se desarrolla una partida de Game Mode: escenas que se reproducen cuando el grupo llega a algún sitio, cosas que se le piden al Game Master cuando se cumple una condición, objetivos que el jugador sigue en el diario y momentos que el propio Game Master puede marcar. Escribe uno si creas mundos para otras personas. Para jugar un mundo que tiene una historia, consulta [Crear un mundo](overworld-games.md#making-a-world).
+Un guion de historia guía cómo se desarrolla una partida de Game Mode: escenas que se reproducen cuando el grupo llega a algún sitio, cosas que se le piden al Game Master cuando se cumple una condición, objetivos que el jugador sigue en el diario y momentos de la historia que el propio Game Master puede activar. Escribe uno si creas mundos para otras personas. Para jugar un mundo que tiene una historia, consulta [Crear un mundo](overworld-games.md#making-a-world).
 
-Un guion de historia son datos, no código. Nada en él se ejecuta. El motor lo comprueba contra el mundo al que pertenece, lo reproduce turno a turno y rechaza todo lo que no encaje.
+Un guion de historia son datos, no código. El motor nunca lo ejecuta. El motor lo comprueba contra el mundo al que pertenece, lo reproduce turno a turno y rechaza todo lo que no encaje.
 
 Antes de empezar, necesitas un mundo al que asociar la historia, y los IDs de sus lugares y habitantes. Para guardar una historia se usa la API de la partida, así que necesitas soltura para enviar una solicitud JSON; consulta [Probar una historia](#try-a-story).
 
@@ -50,7 +50,7 @@ La historia más pequeña que funciona tiene un indicador y un evento. Esta le d
 }
 ```
 
-Los IDs tienen de 1 a 40 letras minúsculas, dígitos, `_` o `-`, y son únicos dentro de su lista. Una historia contiene como máximo 256 indicadores, 64 directrices, 256 eventos, 64 cinemáticas, 32 peleas, 16 finales y 600 entradas de conocimiento. Ningún texto puede contener un salto de línea, corchetes ni `{{`, y los nombres escritos dentro de una etiqueta (un grupo, un fondo) no pueden contener comillas dobles: nada de lo que diga una historia puede hacerse pasar por una de las etiquetas del Game Master.
+Los IDs tienen de 1 a 40 letras minúsculas, dígitos, `_` o `-`, y son únicos dentro de su lista. Una historia contiene como máximo 256 indicadores, 64 directrices, 256 eventos, 64 cinemáticas, 32 peleas, 16 finales y 600 entradas de conocimiento. Ningún texto puede contener un salto de línea, corchetes ni `{{`, y los nombres escritos dentro de una etiqueta (un grupo, un fondo) no pueden contener comillas dobles: ningún texto de la historia puede confundirse con una de las etiquetas del Game Master.
 
 ### Indicadores
 
@@ -78,7 +78,7 @@ Un indicador numérico puede tener un `min` y un `max`: cada `set` y `add` lo ma
 { "id": "approval", "kind": "number", "initial": 0, "min": -10, "max": 10, "gm": true }
 ```
 
-Un objetivo de sí o no se cumple cuando su indicador es verdadero; uno numérico, cuando llega a su `goal` (1 si no se indica), y si se escribe un `goal`, el diario muestra cuánto se ha avanzado. Un objetivo con `"hidden": true` espera en el diario hasta que un evento lo muestra.
+Un objetivo de sí o no se cumple cuando su indicador es verdadero; uno numérico, cuando llega a su `goal` (1 si no se indica), y si se escribe un `goal`, el diario muestra cuánto se ha avanzado. Un objetivo con `"hidden": true` permanece oculto en el diario hasta que un evento lo muestra.
 
 #### Relojes
 
@@ -94,7 +94,7 @@ Un indicador numérico puede ser un **reloj** que el jugador ve llenarse: un cí
 }
 ```
 
-Establécelo, súmale y compruébalo en condiciones como cualquier indicador numérico. En cada turno se le comunican los relojes al Game Master y, una vez, cuando uno se llena (por un evento, o por su propia etiqueta al turno siguiente), lo que debe provocar. Un reloj con `"hidden": true` permanece oculto hasta que un evento lo muestra con `show`.
+Establécelo, súmale y compruébalo en condiciones como cualquier indicador numérico. En cada turno se le comunica al Game Master el estado de los relojes. Cuando un reloj se llena, se le indica una sola vez lo que debe hacer que ocurra: en ese turno si lo llenó un evento, o en el siguiente si lo llenó una etiqueta del propio Game Master. Un reloj con `"hidden": true` permanece oculto hasta que un evento lo muestra con `show`.
 
 ### Directrices
 
@@ -112,9 +112,9 @@ Una directriz es una instrucción permanente para el Game Master, vigente mientr
 
 `{ "party": "<person id>", "is": "in" | "out" }` pregunta si un habitante del mundo viaja ahora con el grupo, como un compañero reclutado por la historia.
 
-`{ "partySize": { "is": "=" | "!=" | ">" | ">=" | "<" | "<=", "value": <1 to 32> } }` pregunta cuántos integran el grupo: el personaje del jugador y cada compañero que viaja con él, salvo los compañeros que nunca pelean. Solo se cumple cuando el motor conoce el tamaño del grupo.
+`{ "partySize": { "is": "=" | "!=" | ">" | ">=" | "<" | "<=", "value": <1 to 32> } }` comprueba el tamaño del grupo: el personaje del jugador y cada compañero que viaja con él, salvo los compañeros que nunca pelean. Solo se cumple cuando el motor conoce el tamaño del grupo.
 
-`{ "any": [<condition>, <condition>, ...] }` se cumple cuando se cumple cualquiera de sus 2 a 8 condiciones: una alternativa en una sola lista, en lugar de dos eventos.
+`{ "any": [<condition>, <condition>, ...] }` se cumple cuando se cumple cualquiera de sus 2 a 8 condiciones. Úsalo para expresar alternativas en un solo evento en lugar de escribir dos eventos.
 
 ```json
 "if": [{ "any": [{ "flag": "won_granary", "is": "=", "value": true }, { "party": "p11-3", "is": "in" }] }]
@@ -122,13 +122,13 @@ Una directriz es una instrucción permanente para el Game Master, vigente mientr
 
 ### Conocimiento
 
-Lo que los habitantes saben y dicen de sí mismos, de los demás y del entorno, que cambia con el avance de la historia. Cada entrada se comunica al Game Master como algo que ese habitante puede decir si viene al caso, en un turno en el que:
+El conocimiento es lo que los habitantes saben y dicen de sí mismos, de los demás y del entorno, y puede cambiar a medida que avanza la historia. Cada entrada se comunica al Game Master como algo que ese habitante puede decir si viene al caso, en un turno en el que:
 
 - se cumplen sus condiciones,
 - su `person` está en la escena: se nombra en la última respuesta o en el mensaje del jugador, o viaja con el grupo,
-- y, cuando tiene `keys`, también se dice una de ellas allí. Una entrada sin habitante necesita claves y entra solo por ellas.
+- y, cuando tiene `keys`, también se dice una de ellas allí. Una entrada sin habitante necesita claves y solo se incluye cuando se detectan esas claves.
 
-Se comunican como máximo 12 por turno. Se ordenan: primero los habitantes que nombra la escena, después las entradas sin habitante que activan sus palabras y luego los compañeros que solo van de viaje; dentro de cada categoría, las entradas se reparten habitante por habitante, para que un compañero hablador nunca desplace al resto. Los compañeros que van de viaje siempre conservan dos de las 12, por concurrida que esté la escena, repartidas de la misma manera.
+Se comunican al Game Master como máximo 12 entradas por turno. Primero van las entradas de los habitantes que nombra la escena, luego las entradas sin habitante cuyas claves coincidieron y después las de los compañeros que solo acompañan al grupo en el viaje. Dentro de cada categoría, los espacios se reparten por igual entre los habitantes, para que un compañero con muchas entradas nunca desplace a los demás. Siempre se reservan dos de los 12 espacios para los compañeros de viaje, por concurrida que esté la escena, y se reparten de la misma manera.
 
 ```json
 "knowledge": [
@@ -167,15 +167,15 @@ Un evento ocurre una sola vez, salvo que tenga `"repeat": true` (que `start`, `t
 | `arrive` | Mientras el grupo está en `place` (un ID de lugar) o en un lugar dentro de él, tras llegar allí por empezar en él, por una caminata por el mapa del mundo, por una visita en el pueblo o por un lugar que nombra el Game Master. Con `repeat`, de nuevo cada vez que vuelve desde otro lugar. |
 | `meet` | Cuando una respuesta ha nombrado a `person` (un ID de habitante como `p11-3`, o `p11-e1` para uno añadido a mano) con su nombre completo. Con `repeat`, de nuevo por cada respuesta que lo nombre. Solo se buscan nombres en las respuestas de esta sesión. |
 | `deed` | Cuando el mundo ha registrado un acto del grupo, del tipo `deed` y en `place` si se indica. Con `repeat`, de nuevo por cada respuesta que registre uno. |
-| `fight` | Cuando una pelea termina con `outcome`: `victory`, `defeat` o `flee`. Con `fight` (una de las peleas del guion), solo cuando esa pelea terminó así: la que inició la última respuesta del Game Master, mediante la acción `fight` de la historia o su propia activación. |
+| `fight` | Cuando una pelea termina con `outcome`: `victory`, `defeat` o `flee`. Con `fight` (una de las peleas del guion), solo cuando esa pelea concreta terminó así. Debe ser la pelea que inició la última respuesta del Game Master, mediante la acción `fight` de la historia o al activar el Game Master un evento `gm`. |
 | `leave` | Cuando el grupo sale de `place` (un ID de lugar) y de todos los lugares dentro de él: por una caminata, una visita, un lugar que nombra el Game Master o el `move` de la historia, en la última respuesta o en este turno. Con `repeat`, de nuevo cada vez que sale. |
-| `broke` | Cuando una pelea rompió el elemento de escenario llamado `prop`, comparado sin distinguir mayúsculas. Solo se puede nombrar un elemento de escenario pintado en uno de los campos de batalla del mundo. |
+| `broke` | Cuando una pelea rompió el elemento de escenario llamado `prop` (el nombre se compara sin distinguir mayúsculas de minúsculas). Solo se puede nombrar un elemento de escenario pintado en uno de los campos de batalla del mundo. |
 | `flags` | Cuando se cumplen sus condiciones. Con `repeat`, de nuevo cada vez que pasan a cumplirse después de no cumplirse. |
 | `gm` | Solo cuando el Game Master lo activa (el evento necesita `"gm": true`). |
 | `rest` | Después de una respuesta en la que el grupo descansó: un `[sheet: op="rest"]` aplicado por la respuesta del Game Master, del descanso del conjunto de reglas que nombra `rest` (su ID o etiqueta, como `long`) o cualquiera. |
 | `travel` | En un turno en que el grupo parte de un lugar hacia otro, desde dentro de `from` y hacia dentro de `to` cuando se indican. |
 | `idle` | Después de `turns` respuestas seguidas sin que ocurra nada: ningún evento de historia, caminata ni pelea. |
-| `step` | Cuando una caminata pasa por la celda `x`, `y` (empezando en 0 desde la esquina superior izquierda) de `place`: el pueblo de un asentamiento (el recorrido de una visita, de puerta a puerta) o el mapa de un lugar hecho a mano (una caminata por él). La celda debe ser una a la que el grupo pueda pasar: en un pueblo, terreno conectado con la plaza que no sea un solar libre, donde la historia puede construir; en un mapa, suelo conectado con su entrada. Un mapa generado no tiene celdas que nombrar. Con `repeat`, de nuevo en cada turno cuya caminata pase por ella. |
+| `step` | Cuando una caminata pasa por la celda `x`, `y` (empezando en 0 desde la esquina superior izquierda) de `place`: el pueblo de un asentamiento (el recorrido de una visita, de puerta a puerta) o el mapa de un lugar hecho a mano (una caminata por él). La celda debe ser una a la que el grupo pueda pasar: en un pueblo, terreno conectado con la plaza que no sea un solar libre, donde la historia puede construir; en un mapa, suelo al que se pueda llegar desde su entrada. Un mapa generado no tiene celdas que nombrar. Con `repeat`, de nuevo en cada turno cuya caminata pase por ella. |
 
 Las ediciones a mano que quitan la celda de un evento step (un edificio colocado encima, el suelo de un mapa convertido en muro) se rechazan al guardar, con el nombre del evento.
 
@@ -190,16 +190,16 @@ Un evento `meet` que se repite y cuya propia escena nombra a ese habitante, o un
 | `{ "tell": "<text>" }` | Le pide algo al Game Master, una vez, en este turno. |
 | `{ "cutscene": "<id>" }` | Reproduce una cinemática. |
 | `{ "show": "<flag>" }` | Muestra en el diario un objetivo de misión oculto. |
-| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Registra un acto en el mundo, que responde igual que ante uno del propio Game Master. |
-| `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Da un objeto: uno de los objetos del conjunto de reglas del juego por su ID, u otro por su nombre (con `summary` para decir qué es), a la bolsa del jugador o al miembro del grupo que nombra `who`. Entra como lo haría uno del propio Game Master, así que se aplican las reglas del inventario. Se rechaza un ID que no ofrece el conjunto de reglas, con el motivo en la respuesta. |
+| `{ "world": { "deed": "<kind>", "group": "...", "with": "...", "place": "<place id>", "who": "..." } }` | Registra un acto en el mundo. Se procesa de la misma forma que un acto que registra el Game Master. |
+| `{ "give": { "item": "<catalog/entry or a name>", "count": 1, "who": "...", "summary": "..." } }` | Da un objeto: uno de los objetos del conjunto de reglas del juego por su ID, u otro por su nombre (con `summary` para decir qué es), a la bolsa del jugador o al miembro del grupo que nombra `who`. Se añade de la misma forma que un objeto que da el Game Master, así que se aplican las reglas del inventario. Se rechaza un ID que no ofrece el conjunto de reglas, con el motivo en la respuesta. |
 | `{ "fight": "<fight id>" }` | Inicia una de las peleas del guion. Se le dice al Game Master que prepare su inicio, y la pelea que sigue tiene los oponentes de la historia. |
 | `{ "move": "<place id>" }` | Sitúa al grupo en un lugar del mundo, como una caminata; un evento `arrive` que provoque ocurre en el mismo turno. |
 | `{ "ending": "<ending id>" }` | Termina la partida con uno de los finales del guion: se reproduce su escena, el Game Master cierra con su epílogo y al jugador se le muestra el final y se le ofrece terminar la sesión. Después no ocurre nada más en la historia. |
-| `{ "music": "<track id>" }` o `{ "music": null }` | Pone una pista de su Experience por encima de la música del lugar, hasta otra orden, o `null` devuelve el control a la del lugar. La pista debe ser una de las `music` del paquete de mapas. |
+| `{ "music": "<track id>" }` o `{ "music": null }` | Pone una pista de su Experience por encima de la música del lugar, hasta otra orden. `null` vuelve a la música del lugar. La pista debe ser una de las `music` del paquete de mapas. |
 | `{ "recruit": "<person id>" }` | Incorpora al grupo a uno de los compañeros de su Experience, con su ficha para el conjunto de reglas del juego. Se le dice al Game Master que muestre su incorporación. |
-| `{ "dismiss": "<person id>" }` | Deja que un compañero salga del grupo. |
-| `{ "season": { "place": "<place id>", "to": "winter" } }` | Mantiene un lugar y todos los lugares dentro de él en una estación, sea cual sea la fecha; sin `place`, el mundo entero. `"to": null` lo devuelve a las propias `seasons` del guion o a la fecha. |
-| `{ "sheet": { "condition": "<id>", "state": "on" }` o `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Activa una condición de ficha en cada miembro del grupo o la quita (`"off"`), o mueve un contador de cada ficha, deteniéndose en `upTo`: el frío de Rime Edge que ningún descanso cura, mediante una condición cuya condición de combate tiene `cannot-heal-nonmagical`. La activación del propio motor lo aplica con la respuesta que escribe; la del Game Master, en el turno posterior a aquel en que la marcó. |
+| `{ "dismiss": "<person id>" }` | Quita a un compañero del grupo. |
+| `{ "season": { "place": "<place id>", "to": "winter" } }` | Mantiene un lugar y todos los lugares dentro de él en una estación, sea cual sea la fecha; sin `place`, el mundo entero. `"to": null` lo devuelve a las propias `seasons` del guion o a la estación correspondiente a la fecha. |
+| `{ "sheet": { "condition": "<id>", "state": "on" }` o `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Activa una condición de ficha en cada miembro del grupo o la quita (`"off"`), o mueve un contador de cada ficha, deteniéndose en `upTo`: el frío de Rime Edge que ningún descanso cura, mediante una condición cuya condición de combate tiene `cannot-heal-nonmagical`. Cuando el motor activa el evento, el cambio se aplica con la respuesta que escribe el motor. Cuando lo activa el Game Master, el cambio se aplica en el turno siguiente. |
 
 Cualquier acción puede llevar su propio `if`: solo se realiza si sus condiciones se cumplen cuando el evento llega a ella, una vez realizadas las acciones anteriores del evento, así que un evento puede ramificarse.
 
@@ -211,7 +211,7 @@ Cualquier acción puede llevar su propio `if`: solo se realiza si sus condicione
 ]
 ```
 
-Las acciones realizadas se registran con la activación, para que las escenas y peticiones de un evento `gm` lleguen al turno siguiente tal como se realizaron cuando el Game Master lo marcó.
+El motor registra qué acciones se ejecutaron cuando se activó el evento. Por eso, las escenas y peticiones de un evento `gm` llegan en el turno siguiente de acuerdo con las acciones que se ejecutaron cuando el Game Master lo marcó.
 
 Un compañero es un habitante del archivo de habitantes del paquete marcado como tal (consulta los habitantes del paquete de mapas en [paquetes opcionales de agentes](optional-agent-packages.md)).
 
@@ -219,7 +219,7 @@ De los eventos `rest`, `travel` e `idle` que podrían ocurrir en un turno, solo 
 
 ### Exposiciones
 
-Lo que estar en un lugar le hace al grupo con el tiempo, como un campo de luz de mediodía que desgasta a los viajeros fuera de una pelea igual que la regla de luz de un tablero dentro de ella:
+Una exposición es el efecto que tiene sobre el grupo permanecer en un lugar con el paso del tiempo. Por ejemplo, un campo de luz de mediodía puede cansar a los viajeros fuera de una pelea, como lo hace la regla de luz de un tablero dentro de ella:
 
 ```json
 "exposures": [
@@ -232,7 +232,7 @@ Lo que estar en un lugar le hace al grupo con el tiempo, como un campo de luz de
 
 Según el reloj del juego: el primer turno en que el grupo está en `place` (o dentro de él) mientras se cumple `if` la inicia, y cada turno posterior cuenta cuántas `hours` han pasado allí desde entonces. Cada vez que transcurren, el motor mueve los `tracks` en `by` y activa las condiciones `applies` en cada miembro del grupo, con sus propios comandos de ficha aplicados junto con los de la respuesta, y se lo comunica al Game Master (con `tell`). Salir del lugar, o dejar de cumplirse `if`, la termina; la próxima vez comienza de nuevo. Se registra una vez en la respuesta (`[story: exposure="<id>" ...]`).
 
-Un contador puede detenerse en un máximo: `{ "track": "exhaustion", "by": 1, "upTo": 3 }` nunca lo lleva más allá de 3 ni mueve uno que ya esté por encima. Una exposición puede pedir una salvación en lugar de afectar a todos, con la misma estructura que el `save` de la regla de luz de un tablero de pelea:
+Un cambio de contador puede tener un máximo: `{ "track": "exhaustion", "by": 1, "upTo": 3 }` nunca eleva el contador por encima de 3 ni cambia un contador que ya esté por encima de 3. Una exposición puede pedir una salvación en lugar de afectar a todos, con la misma estructura que el `save` de la regla de luz de un tablero de pelea:
 
 ```json
 "save": { "save": "con_save", "difficulty": 12, "against": { "conditions": ["noon_light"] } }
@@ -244,7 +244,7 @@ Con `"sparedByShade": true`, una sombra que lleve encendida cualquier miembro de
 
 ### Terreno de muerte retenida
 
-Donde la muerte queda retenida, como en el valle del ejemplo:
+El terreno de muerte retenida es un lugar donde se impide la muerte, como el valle de la Experience de ejemplo:
 
 ```json
 "heldGround": [
@@ -255,15 +255,15 @@ Donde la muerte queda retenida, como en el valle del ejemplo:
 ]
 ```
 
-Mientras el grupo está en `place` (o dentro de él; sin uno, en el mundo entero) y se cumple `if`, una pelea por conjunto de reglas iniciada allí se libra sobre Held Ground: quien se queda sin salud queda abatido, fuera de la pelea, estable y sin agonizar, y vuelve a levantarse después salvo que lo derribe algo que siegue vidas. `condition` se activa en los abatidos y se mueven los contadores `marks` de cada personaje abatido (una marca de Owing). Se aplica la primera entrada que se cumpla. La historia registra cuándo el grupo entra y sale (`[story: held="<id>" ...]`; al salir se registra un ID vacío) y se lo comunica al Game Master cada vez (con `tell`); en cada turno que se mantiene, se le recuerda al Game Master qué significa.
+Mientras el grupo está en `place` (o dentro de él; sin uno, en el mundo entero) y se cumple `if`, una pelea por conjunto de reglas iniciada allí se libra sobre Held Ground: quien llega a cero de salud queda abatido. Un personaje abatido queda fuera de la pelea, estable y sin agonizar, y vuelve a levantarse después, salvo que lo haya abatido algo que siegue la vida de los abatidos. `condition` se activa en los abatidos y se mueven los contadores `marks` de cada personaje abatido (una marca de Owing). Se aplica la primera entrada que se cumpla. La historia registra cuándo el grupo entra y sale (`[story: held="<id>" ...]`; al salir se registra un ID vacío) y se lo comunica al Game Master cada vez (con `tell`); en cada turno que se mantiene, se le recuerda al Game Master qué significa.
 
-El terreno de muerte retenida puede soltar lo retenido: el cambio de año del ejemplo. Su `release` dice qué se cobra entonces:
+El terreno de muerte retenida puede dejar de tener efecto, como cuando cambia el año en el ejemplo. Su `release` establece lo que ocurre entonces:
 
 ```json
 "release": { "felled": "die", "owing": { "track": "owing", "bonus": { "flag": "hymn_bonus" } } }
 ```
 
-`felled` indica qué ocurre con quien yace abatido: muere (`"die"`, el valor predeterminado) o cae y empieza a agonizar según la regla del propio conjunto (`"down"`). `owing` hace que cada miembro del grupo tire una salvación de agonía del conjunto por cada marca en `track` (el primer contador marcado del terreno si no se indica), con `bonus` sumado a cada una (un número o un indicador numérico leído cuando se suelta lo retenido), hasta que se agoten las marcas o se decida el resultado; las marcas se gastan y tres fallos son la muerte. En una pelea por conjunto de reglas que sigue allí, lo retenido se suelta en el paso que lo cambia: el uso de un objeto que gasta el número de historia que lee su `if`, o un elemento de escenario roto al que responde un evento `broke`, y los eventos de indicadores que eso activa. Los abatidos y Owing se cobran en esa ronda, mediante la liberación propia de la pelea. Fuera de una pelea, el turno de historia que lo registra tira Owing de cada miembro a partir de su ficha y le comunica al Game Master quién vivió y quién murió; una pelea sin terminar allí suelta lo retenido en su siguiente paso. Lo que soltó una pelea nunca se vuelve a tirar.
+`felled` indica qué ocurre con quien yace abatido: muere (`"die"`, el valor predeterminado) o cae y empieza a agonizar según la regla del propio conjunto (`"down"`). `owing` hace que cada miembro del grupo tire una salvación de agonía del conjunto por cada marca en `track` (el primer contador marcado del terreno si no se indica), con `bonus` sumado a cada una (un número o un indicador numérico leído cuando se suelta lo retenido), hasta que se agoten las marcas o se decida el resultado. Las marcas se consumen y tres fallos significan la muerte. Si sigue en curso allí una pelea por conjunto de reglas, el terreno se libera durante el paso de la pelea que provoca el cambio: el uso de un objeto que gasta el número de historia que lee su `if`, o la rotura de un elemento de escenario a la que responde un evento `broke`, incluidos los eventos `flags` que eso activa. Los efectos sobre los abatidos y Owing se resuelven en esa ronda, mediante la liberación propia de la pelea. Fuera de una pelea, el turno de historia que registra la liberación tira Owing de cada miembro a partir de su ficha y le comunica al Game Master quién vivió y quién murió. Una pelea que queda sin terminar allí se libera en su siguiente paso. Las marcas que una pelea ya resolvió nunca se vuelven a tirar.
 
 <a id="seasons"></a>
 
@@ -275,13 +275,13 @@ Las estaciones de un mundo siguen su calendario, 90 días cada una. Una historia
 "seasons": [{ "place": "p3", "season": "autumn" }, { "season": "summer" }]
 ```
 
-Cada entrada mantiene un lugar y todos los lugares dentro de él; una sin `place` mantiene el mundo entero. Decide el lugar retenido más cercano: una aldea en invierno dentro de una región en otoño está en invierno. La acción `season` cambia esa retención durante la partida o la suelta. Una retención con `over` sobre todo lo que contiene es la excepción: tiene prioridad sobre cualquier estación allí, las propias del guion y todas las demás retenciones (primero la más exterior de este tipo), así que `{ "season": { "to": "spring", "over": true } }` cambia el mundo entero a la vez. Donde el grupo está en una estación retenida, se le comunica al Game Master la estación y que está retenida; se genera el clima para ella; el mapa del mundo dibuja cada celda con la estación del lugar más cercano (las casillas `<id>@<season>` de un paquete de casillas), y un pueblo con la suya propia.
+Cada entrada establece la estación de un lugar y de todos los lugares dentro de él; una entrada sin `place` abarca el mundo entero. Tiene prioridad la entrada que englobe el lugar de forma más directa: una aldea en invierno dentro de una región en otoño está en invierno. La acción `season` cambia esa retención durante la partida o la suelta. Una retención con `over` sobre todo lo que contiene es la excepción: tiene prioridad sobre cualquier estación allí, las propias del guion y todas las demás retenciones (si hay varias retenciones `over`, tiene prioridad la más exterior), así que `{ "season": { "to": "spring", "over": true } }` cambia el mundo entero a la vez. Donde el grupo está en una estación retenida, se le comunica al Game Master la estación y que está retenida; se genera el clima para ella; el mapa del mundo dibuja cada celda con la estación del lugar más cercano (las casillas `<id>@<season>` de un paquete de casillas), y un pueblo con la suya propia.
 
 Un campo de batalla de un mundo pintado a mano también puede pintarse con estaciones: una fila `seasons` por fila de casillas, una letra o `.` por casilla, con `seasonKeys` para nombrar las letras (`{ "a": "autumn", "w": "winter" }`). Una casilla dejada en `.` está en la estación del lugar de la pelea. Las casillas de una pelea empiezan en ellas, y los eventos de mapa de su ronda pueden cambiarlas, como un anillo de escarcha que se extiende o una línea de primavera que avanza.
 
 ### Peleas
 
-Una pelea fijada por la historia: contra quién se pelea y dónde, cuando el mundo tiene un tablero pintado para ella.
+Una pelea de la historia establece contra quién lucha el grupo y dónde, si el mundo tiene un tablero pintado para ella.
 
 ```json
 {
@@ -298,7 +298,7 @@ Una pelea fijada por la historia: contra quién se pelea y dónde, cuando el mun
 
 Cada criatura es una criatura del bestiario del conjunto de reglas del juego, por su ID (`catalog/entry`) o su nombre, y se incluyen `count` de ellas (numeradas cuando hay varias), llamadas `name` en la pelea si se indica. `battlefield` es un tablero pintado a mano en el mundo (`b<n>`), donde se pelea sea cual sea el lugar de inicio; sin él se pelea donde comienza, como cualquier otra pelea. `note` le dice al Game Master cómo se inicia. Se rechaza un ID que no tiene el conjunto: esas criaturas quedan fuera de la pelea y se registra el rechazo. Una pelea que queda sin criaturas empieza de todos modos como la fijó la historia, en su campo de batalla, pero el Game Master elige a sus enemigos.
 
-Una pelea puede ajustarse para grupos de otros tamaños. El grupo es el personaje del jugador y cada compañero que viaja con él, salvo un compañero marcado como `noncombatant`.
+Una pelea puede tener variantes para distintos tamaños de grupo. El grupo es el personaje del jugador y cada compañero que viaja con él, salvo un compañero marcado como `noncombatant`.
 
 ```json
 "variants": [
@@ -308,9 +308,9 @@ Una pelea puede ajustarse para grupos de otros tamaños. El grupo es el personaj
 ]
 ```
 
-Se libra la variante cuyo `party` incluye el tamaño del grupo, con sus propias criaturas y sus propios `battlefield` y `note` cuando los indica (los de la pelea si no). Un grupo cuyo tamaño no cubre ninguna variante libra la pelea tal como está escrita. Dos variantes no pueden cubrir el mismo tamaño.
+Se libra la variante cuyo `party` incluye el tamaño del grupo, con sus propias criaturas y sus propios `battlefield` y `note` cuando los indica (los de la pelea si no). Si ninguna variante cubre el tamaño del grupo, se usa la pelea tal como está escrita. Dos variantes no pueden cubrir el mismo tamaño.
 
-Una entrada de criatura de una pelea o variante puede ajustarla para esa pelea con `adjust`, para que un jefe escale con el grupo sin necesitar una criatura propia: `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` le da esa Legendary Resistance (0 la quita) y esa salud (un número fijo en lugar de la de su bloque, dados incluidos). Se le comunica al Game Master junto a la criatura. El `calls` de un ajuste cambia a quién llaman las acciones de la criatura: `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, por el ID o nombre de la acción, para una acción que llama. Sus `levels` cambian cualquiera de esos valores a partir de un nivel del grupo, cada uno sobre el anterior: `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. El nivel del grupo es el mayor que haya alcanzado cualquiera de sus miembros, leído de los campos de nivel que nombran las fichas de compañeros de la Experience para el conjunto del juego; sin uno, no se leen los `levels`. Un `party` nombra tamaños de hasta 32; un rango sin `max` (`{ "min": 7 }`, Capability API 1.360) cubre cualquier grupo desde su `min`, por grande que sea. Se le comunica al Game Master para qué tamaño se fijó la pelea al comenzar, y de nuevo después de su resumen.
+Una entrada de criatura de una pelea o variante puede ajustarla para esa pelea con `adjust`, para que un jefe escale con el grupo sin necesitar una criatura propia: `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` le da esa Legendary Resistance (0 la quita) y esa salud (un número fijo que reemplaza la salud del bloque de estadísticas, incluidos los dados). Se le comunica al Game Master junto a la criatura. El `calls` de un ajuste cambia a quién llaman las acciones de la criatura: `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, por el ID o nombre de la acción, para una acción que llama. Sus `levels` cambian cualquiera de esos valores a partir de un nivel del grupo, cada uno sobre el anterior: `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. El nivel del grupo es el mayor que haya alcanzado cualquiera de sus miembros, leído de los campos de nivel que nombran las fichas de compañeros de la Experience para el conjunto del juego; sin uno, no se leen los `levels`. Un `party` nombra tamaños de hasta 32; un rango sin `max` (`{ "min": 7 }`, Capability API 1.360) cubre cualquier grupo desde su `min`, por grande que sea. Se le comunica al Game Master para qué tamaño se fijó la pelea al comenzar, y de nuevo después de su resumen.
 
 ### Finales
 
@@ -318,7 +318,7 @@ Una entrada de criatura de una pelea o variante puede ajustarla para esa pelea c
 { "id": "kept", "title": "The Year Kept", "cutscene": "bells", "epilogue": "The valley stays held." }
 ```
 
-`cutscene` es una de las escenas del guion, que se reproduce al comenzar el final; `epilogue` es con lo que el Game Master cierra la partida y lo que lee el jugador cuando se muestra el final.
+`cutscene` es una de las escenas del guion, que se reproduce al comenzar el final; `epilogue` es el texto con el que el Game Master cierra la partida y lo que lee el jugador cuando se muestra el final.
 
 ### Cinemáticas
 
@@ -367,20 +367,20 @@ Una cinemática `beats` (pasos narrativos) la narra el Game Master con sus propi
 
 ## Cómo se juega una historia
 
-Una vez por turno, antes de que responda el Game Master, el motor lee lo que la historia ha hecho hasta ahora y lo que trae este turno (una caminata, una visita, el final de una pelea) y deja que ocurran los eventos. Lo que ocurre se escribe al principio de esa respuesta: una etiqueta que registra cada evento y lo que estableció, y cualquier escena mostrada tal como está escrita. Como la historia se vuelve a leer a partir de las respuestas, un swipe (respuesta alternativa) o una regeneración deshace lo que hizo su respuesta, y una historia cambiada a mitad de partida nunca reescribe lo que ya ocurrió. La historia continúa en la siguiente sesión de la partida.
+Una vez por turno, antes de que responda el Game Master, el motor lee lo que la historia ha hecho hasta ahora y lo que trae este turno (una caminata, una visita, el final de una pelea) y ejecuta los eventos. Lo que ocurre se escribe al principio de esa respuesta: una etiqueta que registra cada evento y lo que estableció, y cualquier escena mostrada tal como está escrita. Como la historia se vuelve a leer a partir de las respuestas, un swipe (respuesta alternativa) o una regeneración deshace lo que hizo su respuesta, y una historia cambiada a mitad de partida nunca reescribe lo que ya ocurrió. La historia continúa en la siguiente sesión de la partida.
 
 <a id="the-game-masters-tags"></a>
 
 ### Las etiquetas del Game Master
 
-En cada turno, al Game Master se le comunican los valores de la historia (ocultos para el jugador) y las directrices vigentes. Del resto del guion solo se le comunica lo que el guion le asigna: los eventos `gm` (con su `note` y los `beats` que deba narrar con ellos) y los indicadores `gm`, y cuáles de esos eventos no puede marcar ahora (ya ocurridos, o retenidos por sus condiciones). Los marca en su respuesta:
+En cada turno, al Game Master se le comunican los valores de la historia (ocultos para el jugador) y las directrices vigentes. Del resto del guion solo se le comunican las partes destinadas a él: los eventos `gm` (con su `note` y los `beats` que deba narrar con ellos) y los indicadores `gm`, y cuáles de esos eventos no puede marcar ahora (ya ocurridos, o retenidos por sus condiciones). Los marca en su respuesta:
 
 - `[story: event="<id>"]` activa un evento `gm` cuyas condiciones se cumplen (una vez, salvo que se repita).
 - `[story: flag="<id>" value="<value>"]`, o `add="<number>"` para un indicador numérico, establece un indicador `gm`.
 
 Los objetos dados, la pelea y el movimiento de un evento `gm` entran en la respuesta con su etiqueta; su escena final y su epílogo llegan al principio de la siguiente respuesta.
 
-El motor responde a cada etiqueta allí donde aparece, un evento como máximo una vez por turno, y rechaza cualquier otra cosa indicando el motivo. En una partida sin historia, se rechazan todas las etiquetas de historia. Lo que activa el Game Master surte efecto de inmediato (sus indicadores, sus actos); sus escenas y lo que pide llegan al principio de la siguiente respuesta, salvo sus `beats` (se le pidió narrarlos con el momento). Escribe las `pages` de un evento `gm` como lo que sigue al momento, ya que el Game Master ya ha narrado el momento en sí.
+El motor responde a cada etiqueta allí donde aparece, un evento como máximo una vez por turno, y rechaza cualquier otra cosa indicando el motivo. En una partida sin historia, se rechazan todas las etiquetas de historia. Cuando el Game Master activa un evento, sus cambios de indicadores y sus actos surten efecto de inmediato. Sus escenas y peticiones llegan al principio de la siguiente respuesta, salvo sus `beats`, que se le pidió al Game Master narrar junto con ese momento. Escribe las `pages` de un evento `gm` como lo que ocurre después del momento, ya que el Game Master ya ha narrado el momento en sí.
 
 <a id="try-a-story"></a>
 

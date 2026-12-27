@@ -1,6 +1,6 @@
 # Game Mode : jouer avec un ensemble de règles
 
-Un ensemble de règles indique à Marinara comment fonctionne un système de jeu sur table : quels dés lancer pour un test, ce qui figure sur la fiche de personnage, quelles ressources dépenser, ce qu'un repos restaure et, pour certains ensembles, comment se déroule tout un combat. Ce guide explique comment obtenir ou créer un ensemble de règles et utiliser ses tests et ses fiches, en Game Mode et en Roleplay. Une partie sans ensemble de règles utilise les règles propres à Marinara, décrites dans les autres guides de Game Mode.
+Un ensemble de règles indique à Marinara comment fonctionne un système de jeu sur table : quels dés lancer pour un test, ce qui figure sur la fiche de personnage, quelles ressources dépenser, ce qu'un repos restaure et, pour certains ensembles, comment tout un combat est résolu. Ce guide explique comment obtenir ou créer un ensemble de règles et utiliser ses tests et ses fiches, en Game Mode et en Roleplay. Une partie sans ensemble de règles utilise les règles propres à Marinara, décrites dans les autres guides de Game Mode.
 
 Pour jouer un chat Roleplay avec un ensemble de règles, voir [Roleplay : jouer avec un ensemble de règles](../roleplay/rulesets.md).
 
@@ -49,7 +49,7 @@ Le texte propre à un ensemble de règles, comme les noms de compétences, les s
 
 L'ensemble de règles est fixé à la création de la partie. Tu ne peux pas le changer ni en ajouter un plus tard.
 
-Les **layers** sont des variantes nommées d'un ensemble de règles, comme Low magic ou Hard winter. Elles s'affichent sous forme d'interrupteurs sous l'ensemble de règles, avec une ligne qui indique ce que fait chacune. Une couche peut :
+Les **layers** sont des variantes nommées d'un ensemble de règles, comme Low magic ou Hard winter. Elles s'affichent sous forme d'interrupteurs sous l'ensemble de règles, avec une courte description de chacune. Une couche peut :
 
 - durcir les difficultés,
 - restreindre un choix sur la fiche,
@@ -57,7 +57,7 @@ Les **layers** sont des variantes nommées d'un ensemble de règles, comme Low m
 - changer ce que vendent les boutiques et les trésors obtenus,
 - donner des instructions supplémentaires au GM, y compris pour le monde qu'il construit.
 
-Certaines couches s'excluent mutuellement, et l'assistant désactive celle que tu ne peux pas prendre. Les couches sont fixées une fois la partie commencée. Une fiche qui utilise déjà quelque chose qu'une couche retire le conserve.
+Certaines couches sont incompatibles entre elles, et l'assistant désactive celles que tu ne peux pas combiner. Les couches sont fixées une fois la partie commencée. Une fiche qui utilise déjà quelque chose qu'une couche retire le conserve.
 
 Une fiche s'ajoute sous **Stats** (caractéristiques) dans l'éditeur de personnage ou de persona (voir [Fiches d'ensembles de règles](../characters/colors-and-stats.md#ruleset-sheets)). La partie copie chaque fiche quand elle génère le monde, et rien de ce que tu changes en jeu ne revient au personnage ou au persona. Un membre sans fiche en reçoit une vierge, où chaque valeur est celle par défaut de l'ensemble de règles. La génération du monde n'invente jamais de scores.
 
@@ -72,19 +72,19 @@ Ce que fait un ensemble de règles dans un combat dépend de la façon dont il a
 | L'ensemble de règles | Les combats |
 | --- | --- |
 | Résout ses propres combats, comme 5e (SRD 5.1) | Se déroulent selon les règles propres à l'ensemble de règles, sur son propre écran de combat. Voir [Combats avec un ensemble de règles](fighting-on-a-ruleset.md). |
-| Prête sa fiche aux combats | Combat propre à Marinara, avec la santé, les emplacements de sorts et les capacités de la fiche (voir ci-dessous). |
-| Ne dit rien des combats | Combat propre à Marinara, exactement comme sans ensemble de règles. Voir [Combat](combat.md). |
+| Utilise sa fiche de personnage dans les combats de Marinara | Combat propre à Marinara, avec la santé, les emplacements de sorts et les capacités de la fiche (voir ci-dessous). |
+| N'a pas de règles de combat | Combat propre à Marinara, exactement comme sans ensemble de règles. Voir [Combat](combat.md). |
 
 Quand **Combat Preference** (préférence de combat) est sur **Narrated** (raconté), rien de tout cela ne s'applique : le GM raconte les combats dans l'histoire. Voir [Batailles Narrated](combat.md#narrated-battles).
 
-Quand un ensemble de règles prête sa fiche, le combat de Marinara utilise la fiche ainsi :
+Quand un ensemble de règles utilise sa fiche de personnage dans les combats de Marinara, le combat s'en sert ainsi :
 
 - Chaque membre de l'équipe commence le combat avec la réserve de ressources et les emplacements de sorts que l'ensemble de règles a prévus pour les combats, tels que sa fiche les indique à ce moment-là.
-- Les capacités choisies dans les catalogues de l'ensemble de règles deviennent des compétences quand le combat de Marinara peut les utiliser. Une entrée qui ne décrit que quelque chose hors combat, une réaction, ou une entrée dont le combat ne peut pas faire payer le coût est laissée de côté.
-- Les points de vie sont transférés comme une part du maximum, pas comme le nombre de la fiche. Un personnage à la moitié de sa santé commence à la moitié de la barre de vie de l'écran de combat : une fiche à 9 points de vie n'entre donc jamais dans un combat où un seul coup en inflige 12.
+- Les capacités choisies dans les catalogues de l'ensemble de règles deviennent des compétences quand le combat de Marinara peut les utiliser. Une entrée qui ne décrit que quelque chose hors combat, une réaction, ou une entrée dont le coût ne peut pas être payé dans un combat de Marinara est laissée de côté.
+- Les points de vie sont transférés en pourcentage du maximum, pas comme le nombre de la fiche. Un personnage à la moitié de sa santé commence à la moitié de la barre de vie de l'écran de combat : un personnage avec 9 points de vie sur sa fiche n'entre donc jamais dans un combat où un seul coup en inflige 12.
 - À la fin du combat, la santé perdue ou regagnée est reportée de la même façon, et les emplacements et ressources dépensés sont reportés tels quels.
 
-Le reste ne change pas. Les calculs de dés restent ceux de Marinara (voir [Comment fonctionnent les calculs de combat](combat.md#how-combat-math-works)), et les jets d'attaque, les jets de sauvegarde et la concentration du système sur table ne s'appliquent pas. Un combat que tu quittes en supprimant le message dans lequel il a commencé ne reporte rien.
+Le reste ne change pas. Les calculs de dés restent ceux de Marinara (voir [Comment fonctionnent les calculs de combat](combat.md#how-combat-math-works)), et les jets d'attaque, les jets de sauvegarde et la concentration du système sur table ne s'appliquent pas. Si tu quittes un combat en supprimant le message dans lequel il a commencé, rien n'est reporté sur la fiche.
 
 <a id="checks-on-a-ruleset"></a>
 
@@ -92,10 +92,10 @@ Le reste ne change pas. Les calculs de dés restent ceux de Marinara (voir [Comm
 
 Le GM demande des tests comme dans toute partie (voir [Tests de compétence](dice-and-skill-checks.md#skill-checks)), mais c'est l'ensemble de règles qui décide comment ils se lancent.
 
-- Le GM se contente de nommer la compétence ou le jet de sauvegarde et de fixer une difficulté. Il reçoit l'échelle de difficulté de l'ensemble de règles, pas l'échelle intégrée. Une difficulté peut aller aussi loin que cette échelle, même au-delà des 1 à 40 des règles propres à Marinara. Un seul chemin reste à 1 à 40 : le traitement de secours qui lance un test encore dû par un tour enregistré.
+- Le GM se contente de nommer la compétence ou le jet de sauvegarde et de fixer une difficulté. Il reçoit l'échelle de difficulté de l'ensemble de règles, pas l'échelle intégrée. Une difficulté peut aller aussi loin que cette échelle, même au-delà des 1 à 40 des règles propres à Marinara. Un seul chemin reste à 1 à 40 : le traitement de secours qui lance un test encore en attente sur un tour enregistré.
 - Marinara lance les dés de l'ensemble de règles et ajoute le modificateur tiré de la **ruleset sheet** (fiche de l'ensemble de règles) du personnage : le modificateur de caractéristique quand la compétence ou la sauvegarde nomme une caractéristique, le bonus du niveau d'entraînement (un multiple d'un bonus de maîtrise, un nombre fixe, ou les deux) et tout bonus supplémentaire de la fiche. Les bonus de compétence et les attributs intégrés ne sont pas utilisés.
 - Les résultats suivent l'ensemble de règles. En 5e (SRD 5.1), un 20 naturel ou un 1 naturel n'a pas d'effet spécial sur les tests et les sauvegardes : un 20 naturel qui n'atteint pas la difficulté échoue donc.
-- Si le package de l'ensemble de règles est absent, ou plus ancien que celui avec lequel la partie a été créée, les tests sont enregistrés sans nombres et restent dus. Ils ne sont jamais lancés avec les règles d'un autre système.
+- Si le package de l'ensemble de règles est absent, ou plus ancien que celui avec lequel la partie a été créée, les tests sont enregistrés sans nombres et restent en attente. Ils ne sont jamais lancés avec les règles d'un autre système.
 
 Marinara ne fait pas confiance aux nombres que le GM écrit. Une balise qui semble terminée est relancée et remplacée quand son modificateur n'est pas celui de la fiche, quand elle a lancé un autre nombre ou une autre taille de dés que l'ensemble de règles, quand le dé compté n'est pas celui que garde son mode de jet, ou quand elle annonce un résultat naturel que l'ensemble de règles n'a pas.
 
@@ -103,7 +103,7 @@ Marinara ne fait pas confiance aux nombres que le GM écrit. Une balise qui semb
 
 | Ce que le GM écrit | Effet |
 | --- | --- |
-| `who="Name"` | Le test utilise la fiche de ce membre de l'équipe. Sans cela, c'est le joueur qui fait le test. Un membre sans fiche lance sur une fiche vierge. Un nom qui ne correspond à personne, ou que deux membres partagent, lance sans modificateur. Si un membre porte le même nom que ton propre personnage, ce nom te désigne quand même. Marinara n'emprunte jamais la fiche de quelqu'un d'autre. |
+| `who="Name"` | Le test utilise la fiche de ce membre de l'équipe. Sans cela, c'est le joueur qui fait le test. Un membre sans fiche lance sur une fiche vierge. Un nom qui ne correspond à personne, ou que deux membres partagent, lance sans modificateur. Si un membre porte le même nom que ton propre personnage, ce nom te désigne quand même. Marinara n'utilise jamais la fiche de quelqu'un d'autre. |
 | `with="Ability"` | Lance la compétence ou la sauvegarde avec une autre caractéristique. Seule une caractéristique déclarée par l'ensemble de règles compte. Tout le reste est ignoré. |
 | `difficulty="Hard"` | Nomme un palier de l'échelle au lieu d'un nombre. Marinara lance contre le nombre de ce palier, et le test enregistré affiche le nombre. Un nom inconnu est ignoré. |
 | Espaces réservés de jet | Peuvent nommer les caractéristiques, compétences et sauvegardes de l'ensemble de règles, ainsi que `PROF` pour le bonus de maîtrise quand l'ensemble de règles en a un. |
@@ -113,8 +113,8 @@ Un dé que tu as lancé toi-même avant le test n'est utilisé que si l'ensemble
 ### Effets de la fiche sur un jet
 
 - **Les charmes qui modifient un jet.** Le GM nomme le charme sur le test, et Marinara prélève son coût, applique son effet et lance les dés. Un charme que tu n'as pas choisi, ou que tu ne peux pas payer, ne fait rien et ne coûte rien.
-- **Dépenser une ressource pour assurer un jet.** Le GM l'indique sur le test. Marinara prélève les points, ajoute ce qu'ils achètent et lance les dés. Si la réserve ne suffit pas, rien n'est dépensé. Le registre montre ce qui a vraiment été payé. L'ensemble de règles fixe ce qu'un test peut acheter : un nombre fixe, un nombre de ta fiche, ou autant que le test a de dés.
-- **Les nombres qui s'ajoutent.** Si l'ensemble de règles indique qu'un nombre de la fiche s'applique à certains jets, comme un sac lourd à chaque jet de Brawn, Marinara l'ajoute à chaque test concerné, et la carte de dés indique ce que la fiche a ajouté.
+- **Dépenser une ressource pour améliorer un jet.** Le GM indique la dépense sur le test. Marinara prélève les points, ajoute le bonus qu'ils ont permis d'obtenir et lance les dés. Si la réserve ne suffit pas, rien n'est dépensé. Le registre montre ce qui a vraiment été payé. L'ensemble de règles fixe ce qu'un test peut acheter : un nombre fixe, un nombre de ta fiche, ou autant que le test a de dés.
+- **Modificateurs automatiques de la fiche.** Si l'ensemble de règles indique qu'un nombre de la fiche s'applique à certains jets, comme un sac lourd à chaque jet de Brawn, Marinara l'ajoute à chaque test concerné, et la carte de dés indique ce que la fiche a ajouté.
 - **Les compétences non entraînées.** Avec un ensemble de règles, un test sans entraînement peut coûter des dés ou des points, être d'un palier plus difficile, ou être impossible. Un test que tu ne peux pas tenter n'est pas lancé, et la narration le dit. Ta fiche n'affiche aucun nombre pour une telle compétence tant que tu ne l'as pas entraînée.
 - **Les blessures.** Si l'ensemble de règles a une piste de blessures et indique que sa pénalité s'applique aux jets, être blessé rend chaque test plus difficile. Avec un ensemble de règles à réserve, elle retire autant de dés de la réserve, sans jamais descendre sous la plus petite réserve qu'il autorise (certains acceptent zéro dé). Avec un ensemble de règles qui additionne les dés, c'est une pénalité fixe. Le test indique la valeur appliquée. Voir [La fiche de l'ensemble de règles](#the-ruleset-sheet).
 
@@ -122,15 +122,15 @@ Le GM tient aussi à jour sur la fiche les ressources, les états et les repos d
 
 ### Ensembles avec réserves de dés
 
-Certains systèmes comptent des dés au lieu d'ajouter un bonus. Le nombre de la fiche indique combien de dés tu lances, et tu comptes ceux qui font assez haut.
+Certains systèmes comptent les dés réussis au lieu d'ajouter un bonus. Le nombre de la fiche indique combien de dés tu lances, et tu comptes ceux qui font assez haut.
 
 - **Le nombre de la fiche est un nombre de dés.** Une valeur de 3 et un métier qui vaut 2 lancent cinq dés. La fiche affiche "5 dice" plutôt que "+5".
 - **La difficulté est un nombre de succès.** Une tâche difficile demande trois succès, pas un total de 15. L'échelle de l'ensemble de règles indique combien en demande chaque palier.
-- **Marinara lance les dés et les compte.** L'ensemble de règles décide quelles faces comptent, si une face haute fait lancer un dé de plus ou compte double, si des faces basses annulent des succès, et ce qui compte comme une maladresse ou un succès exceptionnel. La carte de dés montre chaque dé, en distinguant ceux qui ont atteint la cible, et compare les succès au nombre demandé. Une grande réserve passe sur plusieurs lignes, et la carte n'affiche jamais de total pour des dés qui n'ont pas été additionnés.
+- **Marinara lance les dés et les compte.** L'ensemble de règles décide quelles faces comptent, si une face haute fait lancer un dé de plus ou compte double, si des faces basses annulent des succès, et ce qui compte comme une maladresse ou un succès exceptionnel. La carte de dés montre chaque dé, en distinguant ceux qui ont atteint la cible, et compare les succès au nombre demandé. Une grande réserve s'affiche sur plusieurs lignes. La carte n'affiche pas la somme des dés, car un test de réserve ne les additionne pas.
 - **Le GM peut ajuster un test**, si l'ensemble de règles le permet : une cible par dé plus dure ou plus facile, des dés ajoutés ou retirés selon les circonstances, et une face plus basse à partir de laquelle les dés sont relancés ou comptent double. Chaque ajustement reste dans la plage de l'ensemble de règles. Un palier de l'échelle peut avoir sa propre cible par dé. La carte de dés indique quand un test a utilisé une autre face que la face habituelle de l'ensemble de règles.
-- **Les dés peuvent être relancés**, si l'ensemble de règles a une règle pour cela. Le GM la nomme sur le test, et les dés tombés bas sont relancés, une fois ou jusqu'à ce qu'ils fassent plus haut. Une ressource que tu dépenses peut acheter la même chose. Un jet n'est relancé que d'une seule façon. Quand deux façons s'appliquent, c'est celle qui touche le plus de dés qui est utilisée.
+- **Les dés peuvent être relancés**, si l'ensemble de règles a une règle pour cela. Le GM la nomme sur le test, et les dés tombés bas sont relancés, une fois ou jusqu'à ce qu'ils fassent plus haut. Tu peux aussi dépenser une ressource pour relancer les dés. Une seule règle de relance s'applique à un jet. Si deux règles s'appliquent, Marinara utilise celle qui relance le plus de dés.
 - **Deux caractéristiques peuvent être lancées ensemble**, si l'ensemble de règles le prévoit : deux valeurs sont lancées comme une seule réserve.
-- **Une maladresse peut accompagner un résultat.** Dans un ensemble de règles qui compte comme une maladresse des faces basses sur la moitié des dés ou plus, un test qui a quand même obtenu ses succès garde son résultat, et la carte ajoute que quelque chose a mal tourné. Sans aucun succès, c'est un échec critique.
+- **Un test réussi peut quand même comporter une maladresse.** Certains ensembles de règles comptent une maladresse quand la moitié des dés ou plus affichent des faces basses. Dans ce cas, un test qui a quand même obtenu assez de succès garde son résultat, et la carte ajoute que quelque chose a mal tourné. Sans aucun succès, c'est un échec critique.
 - **Le GM ne fournit jamais les nombres.** Un résultat de réserve écrit dans la narration est remplacé par le jet de Marinara. L'avantage et un dé lancé à l'avance ne s'appliquent pas.
 - **Laisser le GM voir un dé de chaque taille ne s'applique pas.** Les dés montrés au GM sont des d20. Un test de réserve est lancé à l'aveugle et raconté comme n'importe quel jet à l'aveugle.
 
@@ -138,11 +138,11 @@ Certains systèmes comptent des dés au lieu d'ajouter un bonus. Le nombre de la
 
 Marinara lance toujours les dés, et la carte de dés suit l'ensemble de règles :
 
-- **Garder les dés les plus hauts.** Lance une poignée de dés et lis le plus haut, les deux ou les trois plus hauts.
+- **Garder les dés les plus hauts.** Lance plusieurs dés et lis le plus haut, les deux ou les trois plus hauts.
 - **Lancer contre ta fiche.** Fais un jet égal ou inférieur à un nombre de ta fiche, comme un pourcentage de compétence.
 - **Des dés avec leurs propres faces.** Les faces peuvent valoir autre chose que leur nombre, comme moins, vide et plus, ou porter des symboles comme succès, avantage et leurs contraires.
 - **Des résultats par paliers.** Un test peut aboutir dans un palier, comme une réussite critique ou une réussite à un prix, plutôt qu'à une simple réussite ou un simple échec. La carte nomme le palier et le GM le raconte.
-- **Quelques tests lancés autrement.** Un ensemble de règles peut lancer la plupart des tests d'une façon et en nommer quelques-uns qui se lancent différemment.
+- **Quelques tests lancés autrement.** Un ensemble de règles peut lancer la plupart des tests d'une façon et en lister quelques-uns qui se lancent différemment.
 
 <a id="the-ruleset-sheet"></a>
 
@@ -153,27 +153,27 @@ Dans une partie avec un ensemble de règles, chaque feuille de personnage commen
 | Partie | Fonctionnement |
 | --- | --- |
 | **Resources** (ressources) | Les points de vie, les emplacements de sorts ou une ressource de classe montrent ce qui reste du maximum. Utilise les boutons moins et plus, ou saisis un nombre. Une ressource avec une réserve temporaire affiche aussi **Temp**. |
-| **Tracks** (pistes) | Comme l'épuisement. Elles avancent et reculent d'un cran dans leur plage. |
+| **Tracks** (pistes) | Comme l'épuisement. Tu peux augmenter ou diminuer chaque piste dans les limites de sa plage. |
 | **Notes** | De courtes zones de texte, comme ce sur quoi un personnage se concentre. |
 | **Conditions** (états) | Des boutons que tu actives et désactives. |
 | **States** (états vivants) | Une forme ou une posture : une seule valeur à la fois parmi une liste. Un état vivant peut modifier les nombres qui en dépendent, comme les dés ajoutés aux jets, et un repos peut le réinitialiser. |
-| **Rest buttons** (boutons de repos) | Appliquent l'un des repos de l'ensemble de règles. L'ensemble de règles définit ce qu'un repos restaure. Un repos peut aussi rendre les charges d'objets, comme celles d'une baguette, et la ligne sous les boutons indique ce qui est revenu. En 5e (SRD 5.1), un repos long restaure les points de vie et les emplacements de sorts, et rend la moitié des dés de vie, au moins un. |
+| **Rest buttons** (boutons de repos) | Appliquent l'un des repos de l'ensemble de règles. L'ensemble de règles définit ce qu'un repos restaure. Un repos peut aussi rendre les charges d'objets, comme celles d'une baguette, et la ligne sous les boutons indique ce qui a été restauré. En 5e (SRD 5.1), un repos long restaure les points de vie et les emplacements de sorts, et rend la moitié des dés de vie, au moins un. |
 | Résumé de la construction | Les modificateurs de caractéristique, les compétences et sauvegardes maîtrisées, et les valeurs que choisit l'ensemble de règles, comme la classe d'armure. |
 
-Les **Wound tracks** (pistes de blessures) sont une rangée de cases plutôt qu'un nombre, pour les systèmes qui marquent les dégâts au lieu de les compter. Chaque case nomme ce degré de blessure et indique ce qu'il retire à tes jets.
+Les **Wound tracks** (pistes de blessures) sont une rangée de cases plutôt qu'un nombre, pour les systèmes qui marquent les blessures au lieu de compter les points de vie. Chaque case nomme un degré de blessure et indique la pénalité que ce degré applique à tes jets.
 
 1. Si l'ensemble de règles a plusieurs types de dégâts, choisis d'abord le type.
-2. Clique sur **Mark** (marquer) ou **Clear one** (effacer une marque). Tu peux aussi cliquer sur la prochaine case vide pour ajouter une marque, ou sur la dernière case marquée pour en effacer une. Les autres cases ne répondent pas aux clics.
+2. Clique sur **Mark** (marquer) ou **Effacer une marque**. Tu peux aussi cliquer sur la prochaine case vide pour ajouter une marque, ou sur la dernière case marquée pour en effacer une. Les autres cases ne répondent pas aux clics.
 
-Une marque plus grave prend la case supérieure et pousse les plus légères vers le bas. La ligne dessous indique la pénalité en vigueur, et ce qui n'a pas tenu sur la piste. Certains ensembles de règles numérotent leurs cases au lieu de les nommer, parfois autant que ta propre valeur, et certains placent chaque marque sur la case qu'elle vise. Sur ceux-là, tu peux cliquer sur n'importe quelle case vide, **Clear one** retire la marque la plus légère de la case la plus haute, et une piste pleine refuse une nouvelle marque au lieu d'en aggraver une ancienne. Un ensemble de règles peut ajouter des cases à partir d'une liste de ta fiche, et faire qu'un repos ou un soin n'efface qu'un seul type de dégâts.
+Une marque plus grave prend la case supérieure et pousse les plus légères vers le bas. La ligne sous la piste indique la pénalité en vigueur et les dégâts qui n'ont pas tenu sur la piste. Certains ensembles de règles numérotent les cases au lieu de les nommer, et le nombre de cases peut être égal à l'une de tes valeurs de caractéristique. Certains ensembles de règles placent chaque marque dans la case précise que les dégâts visent. Avec ces ensembles de règles, tu peux cliquer sur n'importe quelle case vide, **Effacer une marque** retire la marque la plus légère de la case la plus haute, et une piste pleine refuse une nouvelle marque au lieu d'en aggraver une ancienne. Un ensemble de règles peut ajouter des cases à partir d'une liste de ta fiche, et faire qu'un repos ou un soin n'efface qu'un seul type de dégâts.
 
 ### Comment le GM modifie la fiche
 
 Le GM tient la fiche à jour pendant qu'il raconte. Quand un personnage dépense une ressource, subit des dégâts, se soigne, gagne ou perd un état, change d'état vivant ou se repose, le GM enregistre le changement et Marinara le vérifie par rapport à la fiche. Un changement impossible, comme un sort lancé sans emplacement restant, est refusé. Rien ne change, et un message te le signale.
 
-Quand un personnage utilise quelque chose choisi dans les catalogues de l'ensemble de règles, comme un sort ou une aptitude de classe, le GM le nomme et Marinara en paie le prix complet : le coût indiqué par l'ensemble de règles, plus une utilisation de chaque compteur qui l'accompagne. Un sort qui coûte un emplacement est payé au niveau d'emplacement que nomme l'ensemble de règles, et le GM peut demander un niveau supérieur. Marinara ne passe jamais de lui-même à un emplacement supérieur. Si une partie du prix ne peut pas être payée, tout est refusé et rien n'est dépensé. Ce qui est gratuit, comme un tour de magie, est seulement raconté.
+Quand un personnage utilise quelque chose choisi dans les catalogues de l'ensemble de règles, comme un sort ou une aptitude de classe, le GM le nomme et Marinara en paie le prix complet : le coût indiqué par l'ensemble de règles, plus une utilisation de chaque compteur qui l'accompagne. Un sort qui coûte un emplacement est payé au niveau d'emplacement que nomme l'ensemble de règles, et le GM peut demander un niveau supérieur. Marinara ne passe jamais de lui-même à un emplacement supérieur. Si une partie du prix ne peut pas être payée, tout est refusé et rien n'est dépensé. Si quelque chose ne coûte rien, comme un tour de magie, le GM se contente de le raconter.
 
-Certains nombres de la fiche appartiennent à l'ensemble de règles : une ressource de classe dont le maximum suit ton niveau, ou des utilisations qui suivent une caractéristique, sont fixées par l'ensemble de règles et restent justes quand tu modifies la fiche. Un ensemble de règles peut aussi calculer un nombre à partir d'une ressource ou d'une piste telle qu'elle est, donner un nombre pour chaque valeur d'un état vivant, additionner une colonne d'une liste (comme le poids de l'équipement emporté), ou plafonner une compétence à un tel nombre : une compétence peut alors baisser tant qu'une ressource est faible. La fiche de la partie affiche ces valeurs actuelles, et un test ou un combat utilise la valeur du moment. Sur une fiche de personnage, l'éditeur de fiche n'a aucune partie à lire : il les montre donc telles qu'elles seraient au début du jeu.
+Certains nombres de la fiche appartiennent à l'ensemble de règles : une ressource de classe dont le maximum suit ton niveau, ou des utilisations qui suivent une caractéristique, sont fixées par l'ensemble de règles et restent justes quand tu modifies la fiche. Un ensemble de règles peut aussi calculer un nombre à partir de la valeur actuelle d'une ressource ou d'une piste, donner un nombre pour chaque valeur d'un état vivant, additionner une colonne d'une liste (comme le poids de l'équipement emporté), ou plafonner une compétence à un tel nombre : une compétence peut alors baisser tant qu'une ressource est faible. La fiche de la partie affiche ces valeurs actuelles, et un test ou un combat utilise la valeur du moment. L'éditeur de fiche d'une fiche de personnage n'est pas relié à une partie : il affiche donc les valeurs telles qu'elles sont au début du jeu.
 
 Les valeurs vivantes appartiennent au message dans lequel elles ont changé. Si tu passes à une autre version d'un tour par un swipe (une réponse alternative), ou si tu le régénères, la fiche revient à son état d'avant ce tour : rien n'est donc dépensé deux fois.
 
@@ -184,10 +184,10 @@ Les valeurs vivantes appartiennent au message dans lequel elles ont changé. Si 
 Change la construction du personnage elle-même, par exemple après une montée de niveau.
 
 1. Ouvre la feuille du personnage et clique sur **Edit ruleset sheet** (modifier la fiche de l'ensemble de règles).
-2. Change les scores, les champs, les listes comme les sorts, et la maîtrise des compétences et des sauvegardes. Les valeurs calculées se mettent à jour pendant la saisie. Quand l'ensemble de règles a un assistant pas à pas, choisis **Guided** (guidé) pour être guidé à travers chaque choix (scores, compétences, équipement de départ), ou **All fields** (tous les champs) pour tout voir d'un coup.
+2. Change les scores, les champs, les listes comme les sorts, et la maîtrise des compétences et des sauvegardes. Les valeurs calculées se mettent à jour pendant la saisie. Quand l'ensemble de règles a un assistant pas à pas, choisis **Guided** (guidé) pour faire chaque choix pas à pas (scores, compétences, équipement de départ), ou **All fields** (tous les champs) pour tout voir d'un coup.
 3. Clique sur **Save sheet** (enregistrer la fiche).
 
-C'est le même éditeur que sur la fiche de personnage. Tu peux ajouter des lignes depuis les catalogues de l'ensemble de règles, les cellules que gère l'ensemble de règles sont affichées mais ne peuvent pas être saisies, et une liste dont le texte d'ensemble de règles a changé propose **Review** (examiner). L'enregistrement ne change que la copie de cette partie. La fiche enregistrée sur le personnage ou le persona n'est jamais modifiée par une partie.
+C'est le même éditeur que sur la fiche de personnage. Tu peux ajouter des lignes depuis les catalogues de l'ensemble de règles, les cellules que gère l'ensemble de règles sont affichées mais ne peuvent pas être modifiées, et une liste dont le texte d'ensemble de règles a changé propose **Review** (examiner). L'enregistrement ne change que la copie de cette partie. La fiche enregistrée sur le personnage ou le persona n'est jamais modifiée par une partie.
 
 Le bouton distinct **Edit card** (modifier la fiche) modifie la feuille générale (classe, capacités, forces) et laisse la fiche de l'ensemble de règles telle quelle. Voir [Modifier une feuille à la main](party-and-npcs.md#edit-a-sheet-by-hand).
 
@@ -203,7 +203,7 @@ Un ensemble de règles peut aussi utiliser des **Progress clocks** (horloges de 
 
 ## Créer ton propre ensemble de règles
 
-Le constructeur d'ensembles de règles crée un petit ensemble de règles à partir d'un formulaire : la façon dont les tests se lancent, ce qui figure sur la fiche et ce qui est dit au narrateur ou au GM. Utilise-le pour un système que Marinara n'a pas. Un ensemble de règles que tu crées fonctionne comme un ensemble installé, en Roleplay et en Game Mode : il apparaît dans le choix **Règles** de l'assistant de configuration des nouvelles parties.
+Le constructeur d'ensembles de règles crée un petit ensemble de règles à partir d'un formulaire : la façon dont les tests se lancent, ce qui figure sur la fiche et les instructions que reçoit le narrateur ou le GM. Utilise-le pour un système que Marinara n'a pas. Un ensemble de règles que tu crées fonctionne comme un ensemble installé, en Roleplay et en Game Mode : il apparaît dans le choix **Règles** de l'assistant de configuration des nouvelles parties.
 
 Le constructeur s'ouvre depuis la section **Réglages du chat → Ensemble de règles** d'un chat Roleplay. Les salons multijoueurs n'ont pas cette section.
 
@@ -212,12 +212,12 @@ Avant de commencer : active **Autoriser l'import d'agents personnalisés** (**Pa
 1. Ouvre un chat Roleplay, puis **Réglages du chat → Ensemble de règles**, et clique sur **Nouvel ensemble de règles…**.
 2. Saisis un nom dans **Name** (nom).
 3. Sous **Dice** (dés), choisis comment les tests se lancent (voir le tableau ci-dessous). Ce choix remplit des caractéristiques, des réserves et des pistes de départ, que tu peux modifier.
-4. Modifie **Difficulties** (difficultés), **Stats** (caractéristiques), **Skills** (compétences) et le reste du formulaire. La plupart des sections s'expliquent d'elles-mêmes en une ligne sous leur titre.
+4. Modifie **Difficulties** (difficultés), **Stats** (caractéristiques), **Skills** (compétences) et le reste du formulaire. La plupart des sections ont une courte explication sous leur titre.
 5. Clique sur **Create ruleset** (créer l'ensemble de règles).
 
 Marinara enregistre l'ensemble de règles. Dans un chat sans ensemble de règles, elle active aussi le nouveau. Un chat qui a déjà un ensemble de règles le garde, avec ses fiches ; pour changer, choisis le nouvel ensemble de règles dans la liste.
 
-Si un ensemble de règles installé lance déjà les dés de la façon que tu as choisie, la section **Dice** le nomme. Chaque ensemble de règles est une fiche distincte sur chaque personnage : pour garder une seule fiche par personnage, joue avec cet ensemble de règles ou modifie-le au lieu d'en créer un autre.
+Si un ensemble de règles installé lance déjà les dés de la façon que tu as choisie, la section **Dice** le nomme. Chaque ensemble de règles ajoute une fiche distincte à chaque personnage : pour garder une seule fiche par personnage, joue avec cet ensemble de règles ou modifie-le au lieu d'en créer un autre.
 
 | Dés | Comment un test se lance |
 | --- | --- |
@@ -239,7 +239,7 @@ Si un ensemble de règles installé lance déjà les dés de la façon que tu as
 
 Le chat passe à la nouvelle version et garde chaque fiche. Renommer une caractéristique, une compétence, une réserve ou une colonne de liste conserve ce que chaque personnage y a inscrit. Un autre chat sur le même ensemble de règles passe à la nouvelle version quand tu cliques sur **Ajouter les fiches manquantes** dans ce chat. Une partie de Game Mode garde la version exacte sur laquelle elle a été créée.
 
-Le bouton **Edit ruleset** apparaît pour un ensemble de règles que tu as créé ou importé depuis un fichier, quand le formulaire peut le contenir en entier : un ensemble créé par le constructeur, ou un fichier écrit à la main qui n'utilise que ce que montre le formulaire. Le bouton n'apparaît pas pour un ensemble de règles issu d'un package ou d'un dépôt. Le constructeur n'ouvre jamais un ensemble de règles qui contient davantage, comme des règles de combat ou des commentaires : il ne peut donc pas perdre ce qu'il ne montre pas. Le bouton n'apparaît par ailleurs que dans un chat qui joue la version la plus récente ; dans un chat sur une version plus ancienne, clique d'abord sur **Add missing sheets**.
+Le bouton **Edit ruleset** apparaît pour un ensemble de règles que tu as créé ou importé depuis un fichier, quand le formulaire peut le contenir en entier : un ensemble créé par le constructeur, ou un fichier écrit à la main qui n'utilise que ce que montre le formulaire. Le bouton n'apparaît pas pour un ensemble de règles issu d'un package ou d'un dépôt. Le constructeur n'ouvre jamais un ensemble de règles contenant des éléments que le formulaire ne peut pas afficher, comme des règles de combat ou des commentaires : l'enregistrement ne peut donc pas supprimer ces parties. Le bouton n'apparaît par ailleurs que dans un chat qui joue la version la plus récente ; dans un chat sur une version plus ancienne, clique d'abord sur **Add missing sheets**.
 
 <a id="lay-out-the-sheet"></a>
 
@@ -260,7 +260,7 @@ Le bouton **Edit ruleset** apparaît pour un ensemble de règles que tu as cré�
 
 ### Expliquer tes règles au narrateur
 
-La section **Prompts** contient ce qui est dit au narrateur, ou au GM d'une partie, sur ton ensemble de règles. **Tests** et **Tenue des fiches** affichent un texte par défaut ; laisse l'un ou l'autre vide pour utiliser ce texte. Les retours à la ligne deviennent des espaces. Les noms et les prompts ne peuvent contenir ni crochets ni doubles accolades, car les balises et les macros du narrateur les utilisent.
+La section **Prompts** contient les instructions sur ton ensemble de règles que reçoit le narrateur, ou le GM d'une partie. **Tests** et **Tenue des fiches** affichent un texte par défaut ; laisse l'un ou l'autre vide pour utiliser ce texte. Les retours à la ligne deviennent des espaces. Les noms et les prompts ne peuvent contenir ni crochets ni doubles accolades, car les balises et les macros du narrateur les utilisent.
 
 | Zone | À quoi elle sert |
 | --- | --- |

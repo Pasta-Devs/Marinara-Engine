@@ -15,7 +15,7 @@ The Shattered Coast
 
 Marinara führt in dieser Hierarchie einen maßgeblichen aktuellen Ort. Der aktuelle Breadcrumb, genaue Ortsdetails, Ziele in der Nähe und infrage kommende verknüpfte Lore dienen der nächsten Antwort als Grundlage. Maps kann außerdem einer Bewegung oder Entdeckung folgen, die deine letzte Nachricht ausdrücklich festlegt. Die sichtbare KI-Erzählung darf das Ergebnis beschreiben, die Karte aber weder bewegen noch von sich aus Orte erfinden.
 
-Karten können pro Chat eigenständig sein oder mit einer gemeinsamen, kontoeigenen Welt verknüpft werden. Vorlagen erzeugen saubere Kopien, die sich danach auseinanderentwickeln dürfen. Eine gemeinsame Welt hält dagegen genau eine kanonische Hierarchie samt Grafiken bereit. Jeder verknüpfte Chat behält trotzdem den eigenen aktuellen Ort, den eigenen Reiseverlauf, eigene Snapshots und eigene Game-Bindungen.
+Karten können pro Chat eigenständig sein oder mit einer gemeinsamen, kontoeigenen Welt verknüpft werden. Vorlagen erzeugen unabhängige Kopien, die du getrennt voneinander ändern kannst. Eine gemeinsame Welt hält dagegen genau eine kanonische Hierarchie samt Grafiken bereit. Jeder verknüpfte Chat behält trotzdem den eigenen aktuellen Ort, den eigenen Reiseverlauf, eigene Snapshots und eigene Game-Bindungen.
 
 ## Funktionsübersicht
 
@@ -35,7 +35,7 @@ Die verfügbaren Ziele stehen im Kontext des Modells. Sind CYOA-Auswahlen aktiv,
 
 ## Die richtige Kartenbeziehung wählen
 
-Die Bibliothek enthält zwei wiederverwendbare, kontoeigene Ressourcen. Jeder Chat führt daneben seinen eigenen Laufzeit-Ort und seinen eigenen Verlauf. Der sprechende Name einer Ressource ist nicht ihre Identität: World Maps hängt **(copy)** oder eine Zahl an, wenn eine neu gespeicherte Ressource sonst denselben Namen hätte.
+Die Bibliothek enthält zwei wiederverwendbare, kontoeigene Ressourcen. Jeder Chat führt daneben seinen eigenen Laufzeit-Ort und seinen eigenen Verlauf. World Maps unterscheidet Ressourcen anhand einer internen ID, nicht anhand ihres Namens. Wenn eine neu gespeicherte Ressource denselben Namen wie eine andere hätte, hängt World Maps **(copy)** oder eine Zahl an.
 
 | Ressource oder Zustand | Gehört zu | Wähle das, wenn | Worauf spätere Änderungen wirken |
 | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ Nach **Use template** zeigt das Auswahlfenster zuerst **Shared worlds** und dana
 - **Use shared world** verknüpft das neue Game mit dieser kanonischen, kontoeigenen Welt. Das Game behält trotzdem den eigenen aktuellen Ort, den eigenen Verlauf, eigene Snapshots, eigene Bindungen und unveröffentlichte Entdeckungen.
 - **Use template** legt eine Game-eigene Arbeitskopie zur Prüfung an. Die Vorlage im Konto bleibt dabei unberührt.
 
-Die Orte der gewählten Ressource werden zur hierarchischen Startwelt. Eine gewöhnliche Game-Karte rückt nicht ersatzweise an ihre Stelle.
+Die Orte der gewählten Ressource werden zur hierarchischen Startwelt. Eine gewöhnliche Game-Karte wird nicht als Ersatz verwendet.
 
 World Maps lässt sich auch später noch über **Chat Settings → Agents** zu einem bestehenden Game hinzufügen.
 
@@ -121,7 +121,7 @@ Gemeinsame Welten und Vorlagen behalten Grafikverweise auf die Global Gallery, o
 
 ## Lösen, ersetzen oder neu anfangen
 
-Diese Aktionen beantworten unterschiedliche Fragen:
+Wähle die Aktion, die zu deinem Vorhaben passt:
 
 - Willst du das Teilen beenden, aber die aktuelle Hierarchie des verknüpften Chats behalten, speicherst oder verwirfst du offene Änderungen im Editor und wählst dann **Detach and keep copy**. Der Chat wird eigenständig und bekommt keine kanonischen Updates mehr.
 - Willst du weiter teilen, aber eine andere kanonische Welt nutzen, öffne die Weltbibliothek für den genannten Zielchat und wähl **Link to chat** beim Ersatz. Die Prüfungen auf Verlaufs-Kompatibilität gelten weiterhin.
@@ -213,7 +213,7 @@ Jede Generierung mit einer aktivierten, gespeicherten Karte erhält genau einen 
 
 Über den Index bekannter Orte kann die Antwort auch eine Ankunft an anderer Stelle der gespeicherten Welt erkennen. Ziele in der Nähe können außerdem in gewöhnliche Prosa oder in CYOA-Auswahlen einfließen.
 
-Namen übergeordneter Orte geben Orientierung. Vererbt werden dagegen weder deren Beschreibungen noch deren privates Modellgedächtnis, deren Grafiken oder deren verknüpfte Lore. Steht der aktuelle Ort auf `Tower → Floor 7 → Alchemy Lab`, sind nur die Details des Labors aktiv; Turm und Stockwerk steuern lediglich ihre Namen zum Breadcrumb bei.
+Namen übergeordneter Orte geben Orientierung. Vererbt werden dagegen weder deren Beschreibungen noch deren privates Modellgedächtnis, deren Grafiken oder deren verknüpfte Lore. Steht der aktuelle Ort auf `Tower → Floor 7 → Alchemy Lab`, erhält das Modell die Details des Labors, von Turm und Stockwerk aber nur die Namen.
 
 <a id="which-location-text-the-model-reads"></a>
 
@@ -233,7 +233,7 @@ Ist **Public description** leer, erfährt das Modell, dass keine Beschreibung ge
 
 ## Während der Geschichte reisen
 
-Maps bewegt die Party auf zwei Arten: durch Reisen, die du auf der Karte wählst, und durch Ankünfte, die deine Nachricht beschreibt. Die Bewegung wird zusammen mit dem Zug gespeichert; der Ort folgt damit dem ausgewählten Nachrichtenverlauf und dem ausgewählten Swipe (alternative Antwort). Ein Neustart von Marinara setzt den aktuellen Ort nicht absichtlich zurück. Wechselst du zu einer Verzweigung oder zu einem anderen Swipe, stellt Maps den Snapshot des Raumzustands wieder her, der zu diesem Verlauf gespeichert wurde.
+Maps bewegt die Party auf zwei Arten: durch Reisen, die du auf der Karte wählst, und durch Ankünfte, die deine Nachricht beschreibt. Die Bewegung wird zusammen mit dem Zug gespeichert, sodass der Ort zum ausgewählten Nachrichtenverlauf und Swipe (alternative Antwort) passt. Ein Neustart von Marinara sollte den aktuellen Ort nicht zurücksetzen. Wechselst du zu einer Verzweigung oder zu einem anderen Swipe, stellt Maps den Snapshot des Raumzustands wieder her, der zu diesem Verlauf gespeichert wurde.
 
 <a id="choose-a-destination-and-how-to-travel"></a>
 
@@ -246,7 +246,7 @@ Wähl in der **Story map** oder in der Leiste **Story location** einen Ort aus u
 | **Step by step** | Die Party rückt auf der kürzesten Route eine Station vor. Jede weitere Nachricht bewegt sie eine Station weiter, bis sie ankommt. |
 | **Travel now** | Die Party folgt der ganzen Route und kommt in diesem Zug am Ziel an. |
 
-Bis du eine Nachricht abschickst, bewegt sich nichts. So bleiben Ort und Zug im Gleichtakt. Für die Antwort erfährt das Modell, welche Route die Party genommen hat und – bei einer Reise Schritt für Schritt – welche Stationen noch vor ihr liegen.
+Die Party bewegt sich erst, wenn du eine Nachricht abschickst. So bleiben Ort und Zug aufeinander abgestimmt. Für die Antwort erfährt das Modell, welche Route die Party genommen hat und – bei einer Reise Schritt für Schritt – welche Stationen noch vor ihr liegen.
 
 Eine Route kann über übergeordnete und untergeordnete Orte sowie verfügbare Direktverknüpfungen führen. Liegt das Ziel mehr als einen Schritt entfernt, listet die Story map seine Stationen unter **Shortest route** auf. Verbindet keine Route die beiden Orte, zeigt sie **No available route from here**.
 
@@ -258,11 +258,11 @@ Ein Beispiel: Von Stockwerk 1 zum Geschwister-Stockwerk 25 braucht es mit **Step
 
 ### Nutzergeführte Reisen übernehmen und neue Orte entdecken
 
-Für automatische Kartenänderungen ist deine letzte Nachricht maßgeblich:
+Automatische Kartenänderungen richten sich nach deiner letzten Nachricht:
 
 - Bewegt sich die Party im Fokus direkt im Präsens oder im Imperativ, gilt die Ankunft als festgelegt. „Wir gehen in die Küche“ und „Sie geht nach draußen; wir folgen ihr“ können zu passenden bekannten Orten führen.
 - Kommt die Party ausdrücklich an einem bedeutsamen, benannten, dauerhaften und wieder besuchbaren Ort an oder entdeckt ihn, kann Maps ihn zur Welt hinzufügen. „Wir entdecken einen verborgenen Raum“ kann diesen Ort anlegen und betreten.
-- Die sichtbare Antwort darf die Folge erzählen. Eine KI-Erzählung allein rechtfertigt aber nie eine Bewegung oder einen neuen Ort.
+- Die sichtbare Antwort darf die Folge erzählen. Die KI-Erzählung allein bewegt aber nie die Party und fügt auch keinen Ort hinzu.
 - Absichten für später, gescheiterte oder abgebrochene Reisen, bloße Erwähnungen, Bewegungen reiner NPCs (Nicht-Spieler-Charaktere), vorgestellte Orte, Lager auf Zeit, Flure, Fahrzeuge und andere flüchtige Details erzeugen und bewegen keine Orte.
 
 Trotzdem muss das Modell deine Formulierung deuten und eine verborgene Maps-Anweisung ausgeben, die die App anschließend prüft. Bei mehrdeutiger Prosa können sich Sprachmodelle unterschiedlich verhalten. Nimm **Travel now** für eine Bewegung, die nicht vom Modell abhängt, oder **Set current story location**, um bereits gespeicherten Zustand zu korrigieren.
@@ -290,13 +290,13 @@ Die Leiste **Story location** sitzt über dem Nachrichtenfeld und zeigt, wo die 
 
 Am Handy ist die Leiste eine Kartenschaltfläche. Tipp darauf, um die Story map zu öffnen, und tipp dann oben auf der Karte auf die Stecknadel, um die Liste der Orte in der Nähe zu sehen.
 
-In einer tiefen Karte bleibt dein aktueller Ort in der Leiste sichtbar, und sie beginnt mit „…“, wenn die Orte darüber nicht hineinpassen. Klick auf die Leiste und wähl unter **Show in bar**, was sie zeigt: **As much as fits**, **Current place only**, **Current and two above** oder **Full path**. Die Auswahl wird auf diesem Gerät gespeichert, und im selben Panel steht unter **Full path** immer der vollständige Pfad.
+In einer tief verschachtelten Karte zeigt die Leiste immer deinen aktuellen Ort. Sie beginnt mit „…“, wenn die Orte darüber nicht hineinpassen. Klick auf die Leiste und wähl unter **Show in bar**, was sie zeigt: **As much as fits**, **Current place only**, **Current and two above** oder **Full path**. Die Auswahl wird auf diesem Gerät gespeichert, und im selben Panel steht unter **Full path** immer der vollständige Pfad.
 
 ### Reisen in Game
 
 Game Mode ergänzt eine **Hierarchical world map**. **You are here** markiert den aktuellen Story-Ort. Umsehen, Zentrieren und Prüfen bewegen die Party nicht. Wähl einen Ort, nimm **Step by step** oder **Travel now** und schick dann den nächsten Game-Zug ab. Schalte dabei **Talk to Party** (mit der Party sprechen) und **Talk to GM** (mit dem GM sprechen) aus.
 
-Legt deine letzte Nachricht die Ankunft der Party fest, darf die generierte Game-Antwort den verborgenen Befehl ausgeben, der den hierarchischen Ort aktualisiert. Die Details des aktuellen Ortes dienen dann dem GM, der Party, der Szenengrafik und der infrage kommenden Storyboard-Referenz als Grundlage.
+Legt deine letzte Nachricht die Ankunft der Party fest, darf die generierte Game-Antwort den verborgenen Befehl ausgeben, der den hierarchischen Ort aktualisiert. Der GM, die Party, die Szenengrafik und die infrage kommende Storyboard-Referenz nutzen dann die Details des aktuellen Ortes.
 
 <a id="hierarchical-world-map-versus-the-regular-game-map"></a>
 
@@ -307,7 +307,7 @@ Game kann zwei Kartensysteme enthalten:
 - **World Maps** liefert den maßgeblichen Story- oder Weltort, etwa `The Shattered Coast → Brinewatch → Tideglass Inn`.
 - Eine gewöhnliche Game-Karte als Raster oder Knotenpunkt-Netz zeigt lokale oder taktische Details innerhalb dieses Story-Ortes und nimmt zusätzlich an Spielzeit und Wetter teil.
 
-Übernimmt World Maps den Start eines Games, liefert die dort gewählte Vorlage oder der geprüfte Entwurf die Startwelt. Die gewöhnliche Game-Karte wird dann weder als Prompt-Eingabe wiederverwendet noch als Ersatzhierarchie hochgestuft.
+Übernimmt World Maps den Start eines Games, liefert die dort gewählte Vorlage oder der geprüfte Entwurf die Startwelt. Die gewöhnliche Game-Karte wird dann weder an das Modell gesendet noch als Ersatzhierarchie verwendet.
 
 Für fortgeschrittene Aufbauten lässt sich ein hierarchischer Ort an eine ganze Game-Karte, an eine einzelne Rasterzelle oder an einen einzelnen Knotenpunkt binden. Wählst du eine gebundene Game-Position aus, merkt das die passende hierarchische Bewegung vor; ungebundene Positionen verhalten sich taktisch wie gewohnt. Speichere die Hierarchie, bevor du Bindungen bearbeitest. Eine Bindung zu lösen löscht keine der beiden Karten.
 
@@ -320,7 +320,7 @@ Ortsreferenzen und Unterkarten-Hintergründe sind voneinander unabhängig, selbs
 | **Location reference image** | Verankert das Aussehen genau des aktuellen Ortes. Wähl eine Grafik aus dem Chat oder aus der gemeinsamen Global Gallery – oder erstelle sie mit KI. | Ja, wenn **Use for Roleplay illustrations and Game storyboards** aktiv ist und die Anfrage infrage kommt. |
 | **Child map background** | Erscheint hinter den verschiebbaren untergeordneten Orten eines übergeordneten Ortes mit der Darstellung Map. Jede Kartenebene kann einen eigenen Hintergrund haben. | Nein. Er dient nur der Anzeige. |
 
-Charakter- oder Persona-Referenzen halten fest, wer anwesend ist; die Ortsreferenz hält fest, wo die Szene spielt. Unterstützt der Anbieter beides zusammen, bleiben Charaktere und Hintergründe über mehrere Bilder hinweg stimmiger.
+Charakter- oder Persona-Referenzen sorgen dafür, dass die Personen in der Szene gleich aussehen. Die Ortsreferenz sorgt dafür, dass der Ort gleich aussieht. Unterstützt der Anbieter beides zusammen, bleiben Charaktere und Hintergründe über mehrere Bilder hinweg stimmiger.
 
 Liegt eine infrage kommende Ortsreferenz an, ergänzt die Bild-Pipeline diese Vorgabe:
 
@@ -406,7 +406,7 @@ Lore des aktuellen Ortes braucht keinen Schlüsselwort-Treffer, umgeht aber die 
 Die Hauptseite **Agents → World Maps** verwaltet zwei globale Prompt-Systeme:
 
 - **Generation prompt** ist eine benannte Bibliothek für Roleplay und Game, aus der KI-Kartenentwürfe und Erweiterungen schöpfen. Jeder Chat wählt seine Option unabhängig. Die aufgelöste Vorschau nutzt die aktuelle Einrichtung sowie Charakter-, Lore- und Kartenkontext, ohne dafür das Modell anzufragen.
-- **Turn prompt insert** steuert den globalen Systemtext für Roleplay und Game, der den aktuellen Ort in gewöhnlichen Zügen vorstellt. Die Klammer `<spatial_context>` und die nötigen Autoritätsvariablen darum herum verwaltet Marinara selbst.
+- **Turn prompt insert** steuert den globalen Systemtext für Roleplay und Game, der den aktuellen Ort in gewöhnlichen Zügen vorstellt. Marinara behält seine eigene Klammer `<spatial_context>` und die erforderlichen Variablen darum herum bei.
 
 Die **Connection Override** auf derselben Seite wirkt auf KI-Kartenentwürfe und Erweiterungen. Lass sie leer, damit die Verbindung des aktuellen Chats greift. Diese Einstellungen ersetzen nicht die getrennte Überschreibung **Maps location artwork** unter den globalen Generation-Einstellungen.
 
@@ -416,7 +416,7 @@ Diese Bedienelemente richten sich an Fortgeschrittene. Erhalte die nötigen Vari
 
 ### Eine portable Karte exportieren
 
-Nutze **Export** im Editor eines Chats, einer Vorlage oder einer gemeinsamen Welt, um die Arbeitshierarchie als `.world-map.json`-Datei herunterzuladen. Wähle vorher, wie viel verknüpfte Lore mitreisen soll:
+Nutze **Exportieren** im Editor eines Chats, einer Vorlage oder einer gemeinsamen Welt, um die Arbeitshierarchie als `.world-map.json`-Datei herunterzuladen. Wähle vorher, wie viel verknüpfte Lore die Datei enthalten soll:
 
 | Lore-Option | Inhalt der Datei |
 | --- | --- |
@@ -512,7 +512,7 @@ Jede Nachricht, die du abschickst, bewegt die Party eine Station weiter, und die
 
 ### Ein Ort zeigt No available route from here
 
-Kein Weg über aktive über- oder untergeordnete Orte und verfügbare Direktverknüpfungen verbindet den aktuellen Ort mit diesem Ziel. Ergänze im Editor eine Direktverknüpfung oder stell einen archivierten Ort auf dem Weg wieder her. Umsehen bewegt die Geschichte nie.
+Kein Weg über aktive über- oder untergeordnete Orte und verfügbare Direktverknüpfungen verbindet den aktuellen Ort mit diesem Ziel. Ergänze im Editor eine Direktverknüpfung oder stell einen archivierten Ort auf dem Weg wieder her. Das Durchsehen der Karte bewegt die Party nie.
 
 ### Automatische Grafik-Prompts enthalten unerwünschtes Material
 

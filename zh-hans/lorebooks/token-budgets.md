@@ -1,6 +1,6 @@
 # 世界书的 Token 预算与递归扫描
 
-预算限制送进 AI 的世界书文字量，免得世界书把聊天内容挤出去。本指南涵盖每本世界书的 **Token Budget**(Token 预算) 和 **Entry Limit**(条目上限)、聊天的 **Lorebook Token Budget**(世界书 Token 预算)、Marinara 怎么裁剪条目，以及 **Recursive**(递归) 扫描。
+预算限制送进 AI 的世界书文字量，免得世界书占用聊天所需的空间。本指南涵盖每本世界书的 **Token Budget**(Token 预算) 和 **Entry Limit**(条目上限)、聊天的 **Lorebook Token Budget**(世界书 Token 预算)、Marinara 怎么裁剪条目，以及 **Recursive**(递归) 扫描。
 
 Token 是模型计数用的一小段文本。模型的上下文窗口是它一次能读进去的文字量，以 Token 计。世界书文字和提示词的其余部分共用这个窗口。
 
@@ -64,7 +64,7 @@ Marinara 把还放得下的条目逐个加进去。某个条目放不下时，�
 
 正文为空的条目，或者经宏处理后什么都不剩的条目，不会列在这里。它里面的宏照样会运行，所以其中的 `{{setvar}}` 依然会设置变量。两个预算都设为 0 时，只有地点上限还可能让这里列出被跳过的条目。
 
-如果大世界书总是被跳过，**Active Context** 会建议改用 **Knowledge Retrieval**(知识检索) 或 **Knowledge Router**(知识路由) 智能体。见[知识源](../agents/knowledge-sources.md)。它们通常比调高上限更适合大世界书。
+如果大世界书总是被跳过，**Active Context** 会建议改用 **Knowledge Retrieval**(知识检索) 或 **Knowledge Router**(知识路由) 智能体。见[知识源](../agents/knowledge-sources.md)。对于大世界书，这些智能体通常比调高预算更有效。
 
 ## 递归扫描
 
@@ -74,9 +74,9 @@ Marinara 把还放得下的条目逐个加进去。某个条目放不下时，�
 2. 开启 **Recursive**。它默认是关闭的。
 3. 想调整连锁能走多远，就设置 **Max Depth**(最大深度)。
 
-**Max Depth** 是额外扫描的轮数。默认是 3，范围是 1 到 10。数值越大，找出的关联设定越多，消耗的处理量也越大。
+**Max Depth** 是额外扫描的轮数。默认是 3，范围是 1 到 10。数值越大，找出的相关条目越多，需要的处理时间也越长。
 
-每个条目也有自己的 **Recursion**(递归) 开关，默认关闭，它决定这个条目的内容能不能触发更多条目。除非这个条目确实需要连锁，否则就让它关着。见[世界书条目：关键词、位置与时机](entries.md)。
+每个条目也有自己的 **Recursion**(递归) 开关，默认关闭，它决定这个条目的内容能不能触发更多条目。除非这个条目需要触发其他条目，否则就让它关着。见[世界书条目：关键词、位置与时机](entries.md)。
 
 递归不会绕开预算。递归扫描找出来的条目，同样计入 **Token Budget**、**Entry Limit** 和聊天的 **Lorebook Token Budget**。
 

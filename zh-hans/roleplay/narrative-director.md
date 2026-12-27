@@ -24,13 +24,13 @@ Narrative Director 是一个智能体（跟着回复一起运行的帮手），�
 
 每次都要在这个菜单里选择模式。没有默认模式，**Chat Settings** 里也没有模式设置。
 
-发送之前想取消，再点一次已上膛的按钮。你会看到“Push Story disarmed.”
+发送之前想取消，再点一次 **Push Story** 按钮。你会看到“Push Story disarmed.”
 
 如果没有成功：回复正在生成时，**Push Story** 不会响应。等回复生成完，再点它。
 
 ## 开启 Secret Plot
 
-**Secret Plot** 是一条隐藏的长线剧情。AI 会为故事的走向保留一份秘密计划。这份计划会加进提示词，但除非你主动揭晓，否则一直对你隐藏。它默认关闭。和 **Push Story** 不同，它会贯穿很多条回复，并按计划定期更新。
+**Secret Plot** 是一条隐藏的长线剧情。AI 会为故事的走向保留一份秘密计划。Marinara 会把这份计划加进提示词，但除非你主动揭晓，否则不会显示给你。**Secret Plot** 默认关闭。和 **Push Story** 不同，它会贯穿很多条回复，并按计划定期更新。
 
 1. 打开 **Chat Settings → Agents**(聊天设置 → 智能体)，找到 **Narrative Director** 卡片。
 2. 打开 **Secret Plot** 开关。它的说明文字是“Maintain a hidden long-term arc for this roleplay.”

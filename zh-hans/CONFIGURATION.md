@@ -102,8 +102,8 @@ Marinara 运行期间会监视 `.env`。大部分设置几乎立即生效，无�
 | `DATA_DIR` | `packages/server/data` | 所有用户数据的根文件夹。Docker 镜像设为 `/app/data`。桌面应用有[自己的文件夹](data/where-data-is-stored.md#find-the-data-folder)，会忽略 `.env` 里的这一行。 |
 | `FILE_STORAGE_DIR` | `DATA_DIR` 里的 `storage` | 覆盖文件存储文件夹。 |
 | `ENCRYPTION_KEY` | 空 | 用来加密已保存 API 密钥的密钥。 |
-| `MARINARA_MAX_RESIDENT_CHATS` | `32`；SteamOS 和 Termux 上为 `8` | 同时保留在内存里的聊天数量上限。超过上限后，最久未使用、且没有未保存的改动的那个聊天会在片刻后从内存中移出（不会从磁盘删除）。备份或搜索所有聊天后，会在空闲五分钟后释放整个聊天库占用的内存。无效文本会退回平台默认值。小于 `2` 的正数会变成 `2`。设为 `0` 则不再移出聊天，所有聊天都会保持载入状态，直到重启。 |
-| `MARINARA_NODE_HEAP_MB` | 内存的一半，最多 `4096`；仅在 Node 自身的默认堆上限低于此值时采用，否则保留 Node 默认值 | 服务器的内存上限，单位为 MiB，由启动脚本从环境变量或 `.env` 里读取。若在 `NODE_OPTIONS` 里显式设置了 `--max-old-space-size`，则优先采用该设置。如果服务器仍然耗尽内存，启动脚本会用通俗的文字说明情况，并重新启动服务器；但如果内存在启动后一分钟内就耗尽了，或者这一小时内已经重启过三次，就需要自行重新启动。 |
+| `MARINARA_MAX_RESIDENT_CHATS` | `32`；SteamOS 和 Termux 上为 `8` | 同时保留在内存里的聊天数量上限。超过上限后，最久未使用、且没有未保存的改动的那个聊天会在片刻后从内存中移出（不会从磁盘删除）。备份或搜索所有聊天时会载入整个聊天库，空闲五分钟后再将它从内存中移出。无效文本会退回平台默认值。小于 `2` 的正数会变成 `2`。设为 `0` 则不再移出聊天，所有聊天都会保持载入状态，直到重启。 |
+| `MARINARA_NODE_HEAP_MB` | 内存的一半，最多 `4096`；仅在 Node 自身的默认堆上限低于此值时采用，否则保留 Node 默认值 | 服务器的内存上限，单位为 MiB，由启动脚本从环境变量或 `.env` 里读取。若在 `NODE_OPTIONS` 里显式设置了 `--max-old-space-size`，则优先采用该设置。如果服务器仍然耗尽内存，启动脚本会显示清楚的提示，并重新启动服务器；但如果内存在启动后一分钟内就耗尽了，或者这一小时内已经重启过三次，就需要自行重新启动。 |
 | `MARINARA_EAGER_STORAGE` | 关闭 | 设为 `1` 会在启动时载入每一个聊天。在体量大的档案上会占用多得多的内存。需要重启。 |
 
 生成一个加密密钥，并把它粘贴到 `ENCRYPTION_KEY`：
@@ -177,7 +177,7 @@ Marinara 把数据保存为普通的 JSON 文件，所以备份可以直接复�
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-在服务器所在的电脑上，这些操作通常不用密钥也能完成。这台电脑上的代理或隧道转发过来的请求算作远程请求，除非设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`。从其他设备直接发出的请求需要密钥。把同一个值粘贴到 **Settings → Advanced → Admin Access**，应用就会替你带上它。`.env` 里的 `ADMIN_SECRET` 优先于在应用里生成的密钥。如果没有管理员密钥，那么除服务器本机外，任何设备执行高权限操作都会失败，错误提示会让你设置一个。已安装的智能体在任何用登录信息登录过的设备上都能使用；安装、更新和移除智能体则需要密钥。
+在服务器所在的电脑上，这些操作通常不用密钥也能完成。这台电脑上的代理或隧道转发过来的请求算作远程请求，除非设置了 `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`。从其他设备直接发出的请求需要密钥。把这个值保存到 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)，浏览器就会记住管理员访问权限。`.env` 里的 `ADMIN_SECRET` 优先于在应用里生成的密钥。如果没有管理员密钥，那么除服务器本机外，任何设备执行高权限操作都会失败，错误提示会让你设置一个。已安装的智能体在任何用登录信息登录过的设备上都能使用；安装、更新和移除智能体则需要密钥。
 
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 启用自定义脚本工具。工具来源不可信或是导入来的，就保持关闭。如果手机应用直接在手机上运行 Marinara，请改用 **Settings → Advanced → Custom Script Tools**(设置 → 高级 → 自定义脚本工具) 中的 **Run custom script tools**(运行自定义脚本工具)。 |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | 允许 Professor Mari 的数据库转换脚本在没有操作系统沙箱的主机上运行（沙箱指 macOS Seatbelt 或 Linux Bubblewrap，存在时会自动使用）。除非你审查过脚本，否则保持关闭。 |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | 在 Agent Organizer(智能体管理器) 里启用手动的 GitHub 智能体仓库预览与同步。见[添加自定义智能体仓库](agents/agent-repositories.md#add-a-custom-agent-repository)。 |
-| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | 第三方扩展导入两道关中的第一道。见[允许第三方导入](extending/personal-extensions.md#allow-third-party-imports)。 |
+| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | 导入第三方扩展所需的两项设置中的第一项。见[允许第三方导入](extending/personal-extensions.md#allow-third-party-imports)。 |
 | `IMPORT_ALLOWED_ROOTS` | 空 | 批量导入无需文件选择器授权即可读取的文件夹。 |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456`(256 MiB) | 服务器构建单个 JSON 档案导出文件的大小上限。 |
 
@@ -297,7 +297,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 | `MARINARA_ENV_FILE` | 项目根目录的 `.env` | 覆盖 `.env` 文件的路径。要在启动前设置。 |
 | `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | 整个服务器同时进行的图像或视频请求上限。本地 ComfyUI 或 SwarmUI 显存不足时，降到 1-2。`0` 取消这个上限。无效值会被忽略，并记录一条警告。批量任务永远不会占用最后一个名额。这个上限叠加在 **Queue image and video requests**(媒体生成请求排队) 之上（位于 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置)，默认开启），后者会按账号排队图像和视频任务。 |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000`(10 分钟) | 请求在失败之前等待空闲名额的最长时间。`0` 表示一直等待。 |
-| `MARINARA_SHARED_GPU_HOSTS` | 空 | 以逗号分隔的 `host:port` 列表，用于本地模型与本地图像或视频后端共享同一块 GPU 的情况，例如 llama-swap。发往列表中主机的文本和媒体请求会轮流执行，这样图片不会一直排在聊天回复后面。图片或片段最多等待 `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`。嵌入请求不会被阻塞。无需重启，对新请求生效。 |
+| `MARINARA_SHARED_GPU_HOSTS` | 空 | 以逗号分隔的 `host:port` 列表，用于本地模型与本地图像或视频后端共享同一块 GPU 的情况，例如 llama-swap。发往列表中主机的文本和媒体请求会轮流执行，这样图片不会一直排在聊天回复后面。图片或片段最多等待 `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`。嵌入请求无需等待。无需重启，对新请求生效。 |
 | `MARINARA_ENV_WATCH` | `1` | `.env` 的监视方式。默认：使用变更事件（约 250 ms 防抖），并以 30 秒检查作为后备。`poll`：始终使用 30 秒检查。`0`：关闭。见[重启还是热重载](#restart-or-hot-reload)。 |
 | `TZ` | 系统默认 | 服务器任务使用的宿主机后备时区，例如 `Europe/Warsaw`。不设或留空即使用宿主机时区。对日程而言，已保存的 Conversation **Schedule timezone**(日程时区) 优先。 |
 | `CORS_ORIGINS` | 空 | 允许发起跨源请求的、其他地址上的浏览器源。Marinara 自己的页面和 Vite 开发服务器不需要列出。在由 APK 管理的 Android 安装上，手机本身提供的页面永远不会被允许。 |

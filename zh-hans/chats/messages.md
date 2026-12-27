@@ -97,7 +97,7 @@ Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天
 
 | 操作 | 结果 |
 | --- | --- |
-| **Regenerate** | 生成一条新的备选回复，原来那条会保留。在触摸屏上，应用会先问一句“Regenerate this message as a new swipe?”准备好引导方向后，按钮会显示为 **Regenerate (guided)**(带引导的重新生成)。 |
+| **Regenerate** | 生成一条新的备选回复，原来那条会保留。在触摸屏上，应用会先问一句“Regenerate this message as a new swipe?”开启 **Use drafts to guide replies**(用聊天输入引导候选回复和重新生成) 且消息框里有文字时，按钮会显示为 **Regenerate (guided)**(带引导的重新生成)。 |
 | `/continue` | 在同一条消息上续写更多文字，不新建备选回复。 |
 | 空输入时点 **Send**(发送) | 生成一条全新的回复。 |
 
@@ -121,7 +121,7 @@ Marinara 会在新文字前面加一个空行。想让新文字直接紧接上�
 
 在 Roleplay 群聊里，**Hide from AI** 会打开一个头像选择器。选群组头像会对所有人隐藏这条消息，选一个或多个角色则只对这些角色隐藏。消息上那个划掉的眼睛标记会显示谁看不到它。在单角色聊天里，这个按钮直接隐藏或恢复消息。
 
-如果只对某个角色隐藏一条消息，该角色仍会收到消息里的耳语，但收不到其余内容。对所有人隐藏时，耳语也会一并移除。见[耳语与秘密](../roleplay/commands.md#whispers-and-secrets)。
+如果只对某个角色隐藏一条消息，而消息里有发给该角色的耳语，该角色仍会收到这段耳语，但收不到其余内容。对所有人隐藏时，耳语也会一并移除。见[耳语与秘密](../roleplay/commands.md#whispers-and-secrets)。
 
 要隐藏一段范围的消息，用 `/hide` 和 `/unhide`。见[斜杠命令](slash-commands.md)。消息编号从第一条消息开始，从 1 算起。
 

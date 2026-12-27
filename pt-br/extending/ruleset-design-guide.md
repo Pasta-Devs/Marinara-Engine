@@ -10,7 +10,7 @@ Um número entre parênteses após uma chave, como (1.135), indica a versão sec
 
 É fácil confundir dois termos:
 
-- **Turn-Based** e **Tactical** são _estilos de combate_: uma batalha por menus com fileiras de frente e de trás, ou uma batalha num tabuleiro. Toda partida, com ou sem conjunto de regras, usa um deles. Em um arquivo de conjunto de regras, o ID do estilo Turn-Based é `classic`. O terceiro estilo, **Narrated**, não tem tela de batalha: o Game Master conta a luta, e nenhuma regra a resolve.
+- **Turn-Based** e **Tactical** são _estilos de combate_: uma batalha por menus com fileiras de frente e de trás, ou uma batalha num tabuleiro. Toda partida, com ou sem conjunto de regras, usa um deles. Em um arquivo de conjunto de regras, o ID do estilo Turn-Based é `classic`. O terceiro estilo, **Narrated**, não tem tela de batalha: o Game Master narra a luta, e nenhuma regra a resolve.
 - **As regras próprias do Marinara** são o que uma partida usa quando não tem conjunto de regras. Um conjunto de regras as substitui.
 
 ## Anatomia de um conjunto de regras
@@ -51,7 +51,7 @@ Depois adicione o que o seu sistema precisa. Tudo está em [Testes de conjuntos 
 - **Reservas** como pontos de vida, força de vontade, partículas de essência ou espaços de magia, gastas e restauradas por comandos de ficha e descansos.
 - **Trilhas** como estresse, Ruin ou XP, com gatilhos quando ficam cheias.
 - **Trilhas de ferimentos**, para saúde representada por níveis nomeados ou caixas numeradas em vez de um número, com penalidades nas rolagens.
-- **Estados vivos** como uma forma, uma postura ou anima, que podem alterar as rolagens enquanto duram.
+- **Estados ativos** como uma forma, uma postura ou anima, que podem alterar as rolagens enquanto estão ativos.
 - **Ficha do grupo e relógios**: tripulação, nave ou pontos de história compartilhados e relógios de progresso (4, 6 ou 8 segmentos por padrão, qualquer tamanho de 2 a 12).
 
 O Game Master altera a ficha por meio de comandos de ficha que o Engine ensina a ele automaticamente, usando os seus próprios IDs, então você não os explica em `gm.sheetGuidance`. O avanço permanente (XP, novos pontos, aumentos de nível) usa comandos de ficha de catálogo; veja [Catálogos de conjuntos de regras](ruleset-catalogs.md).
@@ -69,24 +69,24 @@ Um conjunto de regras participa das lutas em um de três níveis de profundidade
 | Profundidade | O que você escreve | O que acontece numa luta | Indicado para |
 | --- | --- | --- | --- |
 | Nenhuma | Nenhum bloco `battle` ou `combat` | O combate Turn-Based ou Tactical do próprio Marinara monta os combatentes por conta própria. A ficha não é alterada | Sistemas narrativos em que as lutas são ficção (Fate, Blades, Trophy) |
-| Emprestar a ficha | Um bloco `battle`: reserva de saúde, reserva de energia opcional, espaços de magia, até 8 listas de perícias | Os cálculos e dados são os do Marinara, mas a saúde começa na mesma proporção da barra que na ficha, e o resultado é escrito de volta | Sistemas leves que querem consequências duradouras |
+| Emprestar a ficha | Um bloco `battle`: reserva de saúde, reserva de energia opcional, espaços de magia, até 8 listas de perícias | Os cálculos e dados são os do Marinara, mas cada barra de saúde começa tão cheia quanto a saúde na ficha, e o resultado é escrito de volta | Sistemas leves que querem consequências duradouras |
 | Suas próprias regras | Um bloco `combat` | Seus dados resolvem cada ataque, salvaguarda e disputa. Os oponentes vêm do bestiário ou da escala de ameaça, e cada custo é escrito na ficha assim que ocorre | Sistemas táticos com regras detalhadas (5e, Pathfinder, Storyteller, Genesys) |
 
-**O bloco `combat`** parametriza um dos três tipos que o Engine conhece: `attack-vs-defense` (dados contra um número de defesa), `dice-pool` (suas reservas, contando sucessos) ou `symbol-pool` (dados narrativos com gastos, 1.382). O essencial é `health` (uma reserva que diminui, uma trilha de ferimentos marcada ou uma trilha comum que se enche, 1.383), `defense`, `initiative`, `attackRoll` (só para `attack-vs-defense`; `dice-pool` o recusa), uma `economy` de ações e as listas que se tornam `attacks` e `abilities`. Um bloco pequeno pode ter cerca de 25 linhas; o bloco reduzido de Ember Roads em [Combate de conjuntos de regras](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) é um bom modelo.
+**O bloco `combat`** configura um dos três tipos integrados ao Engine: `attack-vs-defense` (dados contra um número de defesa), `dice-pool` (suas reservas, contando sucessos) ou `symbol-pool` (dados narrativos com gastos, 1.382). O essencial é `health` (uma reserva que diminui, uma trilha de ferimentos marcada ou uma trilha comum que se enche, 1.383), `defense`, `initiative`, `attackRoll` (só para `attack-vs-defense`; `dice-pool` o recusa), uma `economy` de ações e as listas que se tornam `attacks` e `abilities`. Um bloco pequeno pode ter cerca de 25 linhas; o bloco reduzido de Ember Roads em [Combate de conjuntos de regras](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) é um bom modelo.
 
 Além do essencial, adicione o que o seu sistema precisa:
 
 - **Condições**, com efeitos de uma lista fechada (defesa, rolagens de ataque, salvaguardas, disputas, velocidade, saúde máxima, dano causado e recebido).
-- **Salvaguardas**, concentração, regras para personagens morrendo e reações mantidas em **janelas** (uma entrada pode esperar por `used`, `aimed`, `hit`, `harmed`, `falls` ou `turn-start`).
+- **Salvaguardas**, concentração, regras para personagens morrendo e reações que são acionadas em **janelas** (uma entrada pode esperar por `used`, `aimed`, `hit`, `harmed`, `falls` ou `turn-start`).
 - **Disputas** para agarrar, empurrar e se soltar.
 - **Criaturas**: um catálogo de bestiário que a luta lê, com blocos de estatísticas, ações, sentidos e conjuração. Uma **escala de ameaça** permite ao Game Master inventar um oponente para uma luta, e `combat.threat.budget` (1.803) monta encontros com um orçamento de experiência por dificuldade.
 - **Mecânicas de entradas** nas entradas de catálogo: formatos de área, zonas duradouras, paredes, invocações, curas e sentidos. Veja [Mecânicas de entradas de conjuntos de regras](ruleset-mechanics.md).
 
-**Turn-Based ou Tactical.** Suas próprias lutas só recebem um tabuleiro se `combat` declarar `distance` (`label`, `perCell`) e a ficha ou as criaturas fornecerem movimento. Sem isso, uma partida Tactical ainda joga pelas suas regras no teatro da mente. Se as suas regras dependem de posição (áreas, alcance, flanqueamento), defina `"styles": ["tactical"]` (1.379) para que toda partida com o seu conjunto de regras tenha um tabuleiro.
+**Turn-Based ou Tactical.** Suas próprias lutas só recebem um tabuleiro se `combat` declarar `distance` (`label`, `perCell`) e a ficha ou as criaturas fornecerem movimento. Sem isso, uma partida Tactical ainda usa as suas regras sem tabuleiro (teatro da mente). Se as suas regras dependem de posição (áreas, alcance, flanqueamento), defina `"styles": ["tactical"]` (1.379) para que toda partida com o seu conjunto de regras tenha um tabuleiro.
 
 **A arte das criaturas** é separada das regras: um [pacote de criaturas](writing-creature-packs.md) (`.creatures.json`, mais fácil de criar no Pixelforge) desenha o bestiário no tabuleiro Tactical pela correspondência de IDs de criaturas. Tudo que não tem arte mantém um token.
 
-**Os limites conhecidos** estão em [Ainda não](ruleset-combat.md#not-yet). Os que mais afetaram as conversões foram rolagens de defesa opostas (Dodge e Fight Back, Parry e Block), locais de acerto, iniciativa por lado e reações a reações. O Game Master narra essas partes ao redor da luta do Engine.
+**Os limites conhecidos** estão em [Ainda não](ruleset-combat.md#not-yet). Os que mais afetaram as conversões foram rolagens de defesa opostas (Dodge e Fight Back, Parry e Block), locais de acerto, iniciativa por lado e reações a reações. O Game Master narra essas partes junto com a luta do Engine.
 
 ## A IA das lutas: mentes, temperamentos e quem joga com os oponentes
 
@@ -94,7 +94,7 @@ O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, 
 
 | Chave | O que controla | API |
 | --- | --- | --- |
-| `mind` em uma criatura, ou graus de `combat.minds` associados a um atributo | Quanto ela pensa: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. Feras usam instinto por padrão, construtos e limos não raciocinam | 1.761 |
+| `mind` em uma criatura, ou graus de `combat.minds` associados a um atributo | Com que inteligência ela luta: `mindless`, `instinct`, `cunning`, `tactical`, `genius`. Feras usam instinto por padrão, construtos e limos não raciocinam | 1.761 |
 | `behavior.temperament` | Como luta: reckless, cautious, opportunistic, protective, supportive, disciplined, cowardly, patient, methodical, coordinated | 1.763 |
 | Temperamentos atribuídos apenas pela história | `fanatical` (nunca perde a coragem), `arrogant` (se contém, alça voo quando é lendária e está perdendo), `territorial`, `cruel`, `honourable` (oferece Surrender (render-se) ao grupo), `hungry` (arrasta uma vítima para longe). Nunca atribuídos ao acaso | 1.778 a 1.784 |
 | `behavior.role` | bruiser, bulwark, skirmisher, marksman, spellcaster, supporter, controller, `solo` (1.776). Atribuído a partir das capacidades da criatura quando não é informado | 1.763 |
@@ -109,9 +109,9 @@ O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, 
 
 **Sistemas narrativos.** Por padrão, o Engine joga com inimigos comuns e o Game Master joga com chefes. Para um sistema cuja oposição é ficção em vez de dano (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permite ao modelo jogar com cada oponente sem sair do personagem. Isso só tem efeito quando o jogador ativou "GM directs bosses" na configuração, porque essa é a autorização dele para chamadas ao modelo durante as lutas.
 
-**Sem um bloco de combate**, suas partidas ainda têm moral nas lutas Turn-Based e Tactical: cada inimigo que não é chefe e que raciocina recebe uma pontuação de 2 a 12 a partir da mente e do temperamento, e inimigos que pensam podem se render. Quem escreve o encontro pode marcar o `leader` de um lado.
+**Sem um bloco de combate**, suas partidas ainda têm moral nas lutas Turn-Based e Tactical: cada inimigo que não é chefe e que raciocina recebe uma pontuação de 2 a 12 a partir da mente e do temperamento, e inimigos inteligentes podem se render. Quem escreve o encontro pode marcar o `leader` de um lado.
 
-**Temperamento do grupo.** Cada membro do grupo recebe um temperamento a partir de sua Description (descrição) quando uma partida começa, e ele muda apenas por motivos da história na revisão de fim de sessão. Companheiros de IA lutam de acordo com ele. Um conjunto de regras não o define, mas o texto do Game Master pode se apoiar nele.
+**Temperamento do grupo.** Cada membro do grupo recebe um temperamento a partir de sua Description (descrição) quando uma partida começa, e ele muda apenas por motivos da história na revisão de fim de sessão. Companheiros de IA lutam de acordo com ele. Um conjunto de regras não o define, mas o texto do Game Master pode se referir a ele.
 
 <a id="layers-overlays-and-migrations"></a>
 
@@ -185,7 +185,7 @@ Convertemos 16 sistemas de uma coleção da comunidade para este formato, de jog
 **Conselhos práticos dessas conversões:**
 
 1. **Comece pelos dados, depois a ficha, depois o texto do Game Master.** Faça um teste rolar corretamente antes de adicionar catálogos ou combate.
-2. **Use faixas de resultado em todo lugar em que o seu sistema as tem.** O `text` de cada faixa informa ao modelo o que acontece na mesa, que é onde os sistemas narrativos ganham vida.
+2. **Use faixas de resultado em todo lugar em que o seu sistema as tem.** O `text` de cada faixa informa ao modelo o que acontece na mesa, o que é especialmente importante para sistemas narrativos.
 3. **Prefira não ter bloco de combate a ter um parcialmente correto.** Um sistema narrativo funciona melhor com as lutas próprias do Marinara (ou com oposição do Game Master) do que com um bloco de combate que modela suas regras pela metade.
 4. **Se escrever combate, forneça o básico do tabuleiro**: `distance`, movimento, alcances nas armas à distância e ao menos um ataque de área. Toda conversão que testamos com IA carecia de algumas dessas coisas, e suas lutas emperravam ou nunca usavam posicionamento.
 5. **Confira o movimento em relação à escala.** Com 2 metros por casa, uma criatura com velocidade 2 não conseguia subir colinas e as lutas emperravam.
@@ -203,7 +203,7 @@ Convertemos 16 sistemas de uma coleção da comunidade para este formato, de jog
 **Testes.**
 
 - Use a linha `$schema` para que o editor detecte erros de digitação e tipos errados enquanto você escreve.
-- Importe (veja [Experimente seu conjunto de regras](writing-rulesets.md#try-your-ruleset)). A revisão lista cada problema com seu caminho antes de salvar qualquer coisa, incluindo nomes que não apontam para nada.
+- Importe (veja [Experimente seu conjunto de regras](writing-rulesets.md#try-your-ruleset)). A revisão lista cada problema com seu caminho antes de salvar qualquer coisa, incluindo nomes que não correspondem a nada.
 - Jogue alguns testes de cada tipo que declarou, incluindo substituições, gastos e cada faixa de resultado. O registro mostra os cálculos reais.
 - Se você tem um bloco `combat`, lute em cada estilo permitido (veja `combat.styles`), com companheiros de IA, contra criaturas de cada mente. Fique atento a impasses (ninguém consegue alcançar ninguém), fogo amigo de áreas e inimigos que nunca usam suas melhores ações.
 - Ative e desative cada camada e mude o idioma do Engine se você distribui traduções.

@@ -100,7 +100,7 @@ Aplikacja informuje odpowiadającą postać, których własnych emoji i naklejek
 
 - **Semantic** (domyślnie): oferuje te, które najlepiej pasują do ostatniej rozmowy. Używa małego modelu na twoim komputerze. Jeśli nie jest dostępny, wybiera losowo. Gdy odpowiada jedna postać, jej własne emoji i naklejki są oceniane razem ze wspólnymi, a przy zbliżonej ocenie pierwszeństwo mają jej własne.
 - **Random**: oferuje losowy zestaw przy każdej odpowiedzi.
-- **Tool-call**: model wybiera pasujące przy każdej odpowiedzi. Wybierz model w polu **Select a model...**. Jeśli żaden nie jest ustawiony albo wybór się nie uda, używa trybu Semantic. Jest pomijany, gdy w jednej grupowej turze odpowiada kilka postaci.
+- **Tool-call**: model wybiera pasujące przy każdej odpowiedzi. Wybierz model w polu **Wybierz połączenie…**. Jeśli nie ustawiono modelu albo jego wywołanie się nie uda, Marinara używa trybu **Semantic**. Tryb **Tool-call** jest też pomijany, gdy w jednej grupowej turze odpowiada kilka postaci.
 
 **Max offered (each)** to liczba nazw emoji i nazw naklejek oferowanych na turę. Domyślnie jest to 20, w zakresie od 1 do 100.
 
@@ -119,10 +119,10 @@ Zanim zaczniesz: opisy AI wymagają modelu, który potrafi odczytywać obrazy. M
 
 Korzystają z nich dwa ustawienia w panelu **Selection preferences**:
 
-- **Use descriptions** (używanie opisów, domyślnie włączone): przy wyborze oferowanych emoji i naklejek w trybach **Semantic** i **Tool-call** ocenia je zarówno na podstawie opisu, jak i nazwy. Nie dodaje nic do promptu.
+- **Używaj opisów** (domyślnie włączone): w trybach **Semantic** i **Tool-call** używa zarówno opisu, jak i nazwy, żeby wybrać oferowane emoji i naklejki. Nie dodaje nic do promptu.
 - **Show descriptions to the model** (pokazywanie opisów modelowi, domyślnie wyłączone): dodatkowo umieszcza opis każdego oferowanego emoji lub naklejki obok nazwy, dzięki czemu model zna ich znaczenie. Przy domyślnej liczbie 20 oferowanych dodaje około 1 000 do 1 800 tokenów wejściowych na odpowiedź.
 
-Opisy używane tylko do wyboru oferowanych emoji i naklejek nie uczą modelu znaczenia nazw. Jeśli nazwa mówi coś przeciwnego do wyrażanej emocji, jak sarkastyczne `:fine:`, włącz **Show descriptions to the model** lub **Show them to the model** (pokaż je modelowi).
+Jeśli opisy służą tylko do wyboru oferowanych emoji i naklejek, model nie poznaje znaczenia nazw. Jeśli nazwa mówi coś przeciwnego do wyrażanej emocji, jak sarkastyczne `:fine:`, włącz **Pokaż opisy modelowi** lub **Pokaż je modelowi**.
 
 ### Pokaż je modelowi
 
@@ -132,7 +132,7 @@ Zwykle model widzi tylko nazwy własnych emoji i naklejek. Jeśli model czatu po
 - **Last message** (ostatnia wiadomość): pokazuje własne emoji i naklejki z najnowszej wiadomości.
 - **Recent** (ostatnie): pokazuje te z kilku ostatnich wiadomości. **Messages to look at** (liczba sprawdzanych wiadomości) określa ich liczbę, od 2 do 20. Domyślnie jest to 6.
 
-**Offered ones on the sheet** (oferowane na arkuszu) dodaje do obrazków wybraną liczbę oferowanych emoji i taką samą liczbę oferowanych naklejek, od 0 do 30. Domyślnie jest to 6. Arkusz mieści do 30 emoji i 12 naklejek; te z czatu mają pierwszeństwo, więc oferowane wypełniają pozostałe miejsce.
+**Oferowane na arkuszu** dodaje do obrazków wybraną liczbę oferowanych emoji i taką samą liczbę oferowanych naklejek, od 0 do 30. Domyślnie jest to 6. Arkusz mieści do 30 emoji i 12 naklejek. Najpierw dodawane są te użyte w czacie, a oferowane wypełniają pozostałe miejsce.
 
 Przy każdej odpowiedzi model otrzymuje jeden obraz z ponumerowanymi emoji i jeden z ponumerowanymi naklejkami oraz ich dokładne nazwy w tekście. Zużywa to dodatkowe tokeny wejściowe przy każdej odpowiedzi (tokeny to małe fragmenty tekstu i obrazów, za które usługa nalicza opłaty), około 1 000 przy ustawieniach domyślnych. Funkcja nie działa, gdy model czatu nie potrafi odczytywać obrazów lub włączone jest **Opisywanie obrazów**. Jeśli model odrzuca obrazy, Marinara wysyła tylko nazwy.
 

@@ -1,6 +1,6 @@
 # Roleplay: gra z zestawem zasad
 
-Czat Roleplay może być rozgrywany według zestawu zasad stołowych, takiego samego, jakiego używa Game Mode. Narrator prosi o test, gdy dzieje się coś niepewnego, Marinara rzuca kośćmi z arkusza postaci, a odpowiedź mówi, co rozstrzygnął rzut. Użyj tego, gdy chcesz prawdziwych kości i arkusza postaci w roleplayu bez rozpoczynania gry w trybie Game Mode.
+Czat Roleplay może być rozgrywany według zestawu zasad stołowych, takiego samego, jakiego używa Game Mode. Narrator prosi o test, gdy dzieje się coś niepewnego, Marinara rzuca kośćmi z arkusza postaci, a odpowiedź opisuje wynik rzutu. Użyj tego, gdy chcesz prawdziwych kości i arkusza postaci w roleplayu bez rozpoczynania gry w trybie Game Mode.
 
 Działa każdy zestaw zasad zainstalowany dla Game Mode, na przykład 5e (SRD 5.1), a także arkusze, które już dla niego zrobiłeś w edytorze postaci i person.
 
@@ -13,7 +13,7 @@ Zanim zaczniesz: zainstaluj zestaw zasad. Zobacz [Uzyskanie zestawu zasad](../ga
 3. Wybierz zestaw zasad z listy. Pokazuje zainstalowane zestawy.
 4. Marinara daje każdemu członkowi czatu arkusz i mówi, ile ich dodała. Każdy członek jest wymieniony pod zestawem zasad.
 
-Każdy członek dostaje kopię własnego arkusza dla tego zestawu zasad z edytora postaci lub persony (zobacz [Arkusze zestawów zasad](../characters/colors-and-stats.md#ruleset-sheets)). Członek bez arkusza dostaje pusty arkusz, oznaczony na liście jako **blank sheet** (pusty arkusz), do wypełnienia w czacie. Twoja persona jest pierwsza. Zmiany w czacie zostają w czacie i nigdy nie wracają do postaci ani persony.
+Każdy członek dostaje kopię własnego arkusza dla tego zestawu zasad z edytora postaci lub persony (zobacz [Arkusze zestawów zasad](../characters/colors-and-stats.md#ruleset-sheets)). Członek bez arkusza dostaje pusty arkusz, oznaczony na liście jako **blank sheet** (pusty arkusz), do wypełnienia w czacie. Twoja persona jest pierwsza. Zmiany wprowadzone w czacie dotyczą tylko tego czatu. Nigdy nie są kopiowane z powrotem do postaci ani persony.
 
 Jeśli to nie zadziałało: importowany zestaw zasad wymaga włączonego **Allow custom Agent imports** (zezwolenie na import własnych agentów). Zobacz [Uzyskanie zestawu zasad](../game/rulesets.md#get-a-ruleset).
 
@@ -29,23 +29,23 @@ Gdy postać dołączy do czatu później, kliknij **Add missing sheets** (dodaj 
 
 ### Usuwanie arkusza
 
-Członek, który nie powinien mieć arkusza, na przykład karta narratora, może go stracić.
+Możesz usunąć arkusz członka, który nie powinien go mieć, na przykład karty narratora.
 
 1. W sekcji **Ruleset** kliknij ikonę kosza obok członka.
 2. Kliknij **Remove sheet** (usuń arkusz).
 
-Czat to zapamiętuje, więc **Add missing sheets** i nowsza wersja zestawu zasad pomijają tego członka. Aby znów dać mu arkusz, kliknij jego przycisk po **No sheet:** (brak arkusza), na przykład **Give Mira a sheet** (daj Mirze arkusz).
+Czat zapamiętuje usunięcie arkusza, więc **Add missing sheets** i nowsza wersja zestawu zasad nie dają temu członkowi nowego arkusza. Aby znów dać mu arkusz, kliknij jego przycisk po **No sheet:** (brak arkusza), na przykład **Give Mira a sheet** (daj Mirze arkusz).
 
 ### Zmiana zestawu zasad lub jego wyłączenie
 
-- Wybierz **None** (brak), aby przestać grać według zestawu zasad. Arkusze zostają, więc ponowny wybór tego samego zestawu kontynuuje od miejsca, w którym skończyłeś.
-- Inny zestaw zasad zaczyna każdy arkusz od nowa, bo arkusz zrobiony pod jeden zestaw nic nie znaczy dla innego.
+- Wybierz **None** (brak), aby przestać grać według zestawu zasad. Arkusze zostają, więc po ponownym wybraniu tego samego zestawu kontynuujesz grę od miejsca jej przerwania.
+- Wybranie innego zestawu zasad resetuje każdy arkusz, bo arkusz przygotowany dla jednego zestawu nie działa z innym.
 
 ## Testy w grze
 
-Swoją turę piszesz jak zwykle. Gdy twoja postać próbuje czegoś niepewnego, czego wynik ma znaczenie, narrator pisze test, zamiast rozstrzygać wynik. Marinara rzuca go z arkusza, a potem narrator pisze, co rozstrzygnął rzut.
+Swoją turę piszesz jak zwykle. Gdy twoja postać próbuje czegoś, co może się nie udać, a wynik ma znaczenie, narrator prosi o test, zamiast rozstrzygać wynik. Marinara rzuca kośćmi na podstawie arkusza, a potem narrator opisuje wynik.
 
-Gotowa wiadomość pokazuje kartę rzutu w miejscu testu, z umiejętnością, trudnością, kośćmi oraz **Success** (sukces) albo **Failure** (porażka). Zwykłe działania, które naprawdę nie mogą się nie udać, nie dostają testu.
+Gotowa wiadomość pokazuje kartę rzutu w miejscu testu, z umiejętnością, trudnością, kośćmi oraz **Success** (sukces) albo **Failure** (porażka). Zwykłe działania, które nie mogą się nie udać, nie wymagają testu.
 
 > **Wskazówka:** Niektóre modele ignorują polecenie proszenia o testy i same rozstrzygają wynik. Jeśli testy się nie pojawiają, spróbuj mocniejszego modelu dla **Connection** (połączenia) czatu.
 
@@ -53,9 +53,9 @@ Dla tur **Impersonate** (podszywanie się) nie rzuca się testów. Pokój gry wi
 
 ## Korzystanie z arkuszy postaci
 
-Kliknij **Open sheet** (Otwórz arkusz) obok członka w sekcji **Ruleset**. Przycisk ze zwojem u góry panelu trackerów otwiera arkusz twojej persony. To ten sam arkusz co w trybie Game Mode, z tymi samymi przyciskami **−** i **+** oraz **Edit ruleset sheet** (Edytuj arkusz zestawu zasad). Zobacz [Arkusz zestawu zasad](../game/rulesets.md#the-ruleset-sheet) i [Edycja arkusza zestawu zasad](../game/rulesets.md#edit-the-ruleset-sheet). Zmiana jest zapisywana z bieżącą wiadomością, więc podąża za swipe'ami i gałęziami.
+Kliknij **Open sheet** (Otwórz arkusz) obok członka w sekcji **Ruleset**. Przycisk ze zwojem u góry panelu trackerów otwiera arkusz twojej persony. To ten sam arkusz co w trybie Game Mode, z tymi samymi przyciskami **−** i **+** oraz **Edit ruleset sheet** (Edytuj arkusz zestawu zasad). Zobacz [Arkusz zestawu zasad](../game/rulesets.md#the-ruleset-sheet) i [Edycja arkusza zestawu zasad](../game/rulesets.md#edit-the-ruleset-sheet). Zmiana jest zapisywana z bieżącą wiadomością, więc każdy swipe i każda gałąź zachowują własne wartości.
 
-Narrator czyta arkusze w każdej turze i zmienia je poleceniami arkusza w swojej odpowiedzi, które Marinara stosuje i ukrywa w wiadomości. Aby odpocząć, powiedz to w swojej turze, na przykład "bierzemy długi odpoczynek". Narrator zapisuje odpoczynek, a arkusze odzyskują to, co przywraca odpoczynek zestawu zasad. Możesz też kliknąć **Rest** (odpoczynek) na arkuszu.
+Narrator czyta arkusze w każdej turze i zmienia je poleceniami arkusza w swojej odpowiedzi, które Marinara stosuje i ukrywa w wiadomości. Aby odpocząć, powiedz to w swojej turze, na przykład "bierzemy długi odpoczynek". Narrator zapisuje odpoczynek, a arkusze odzyskują to, co według zestawu zasad przywraca odpoczynek. Możesz też kliknąć **Rest** (odpoczynek) na arkuszu.
 
 ## Tworzenie własnego zestawu zasad
 

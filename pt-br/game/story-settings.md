@@ -10,7 +10,7 @@ As configurações ficam na etapa **World** (mundo) do assistente de configuraç
 
 | Configuração | Padrão | O que decide |
 | --- | --- | --- |
-| **Content Rating (sexual content)** | SFW | **SFW**: romance e afeto, e as cenas de sexo ficam implícitas. **NSFW**: as cenas de sexo podem ser escritas de forma explícita. Não decide mais nada. |
+| **Content Rating (sexual content)** | SFW | **SFW**: romance e afeto, e as cenas de sexo ficam implícitas. **NSFW**: as cenas de sexo podem ser escritas de forma explícita. Essa configuração afeta apenas o conteúdo sexual. |
 | **Story style** (estilo da história) | Standard | **Standard** (padrão): erros e azar trazem consequências reais. **Gentle** (suave): desafios reais, mas os contratempos não escalam para punição ou trauma. |
 | **Violence** (violência) | Serious (SFW) ou Graphic (NSFW) | **Mild** (leve), **Serious** (séria) ou **Graphic** (gráfica): como a violência é mostrada. Começa em **Serious** para SFW e **Graphic** para NSFW, que é o que cada classificação sempre significou. |
 | **Content boundaries** (limites de conteúdo) | Nenhum | Assuntos que você nunca quer na história, um por linha, como `harm to animals`. |
@@ -21,9 +21,9 @@ As configurações ficam na etapa **World** (mundo) do assistente de configuraç
 
 Escolha **Gentle** se quiser aproveitar a história e seus personagens sem que o GM (o Game Master, a IA que conduz o jogo) puna cada deslize. Com **Gentle**:
 
-- Os contratempos custam tempo, reputação, recursos ou um desvio de caminho. O GM não responde a eles com ferimentos, humilhação, a perda de alguém de quem você gosta ou um trauma para o qual você não conduziu a história.
+- Os contratempos custam tempo, reputação, recursos ou um desvio de caminho. O GM não pune você com ferimentos, humilhação, a perda de alguém de quem você gosta ou um trauma para o qual você não conduziu a história.
 - O GM só pede um teste de perícia quando a própria habilidade ou escolha do personagem importa. Ele nunca faz uma rolagem contra algo que o personagem não pode controlar, como uma deficiência, uma condição, seu corpo ou seu passado. Veja [Testes de perícia em um jogo Gentle](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
-- O mundo é planejado com acolhimento: os arcos nascem tanto de esperanças e relações quanto de feridas, e as reviravoltas surpreendem você em vez de trair sua confiança.
+- O mundo é planejado com acolhimento: os arcos da história nascem tanto de esperanças e relações quanto de dores do passado, e as reviravoltas surpreendem você em vez de trair sua confiança.
 
 **Gentle** substitui só as instruções embutidas do GM. Se você escreveu seu próprio **GM Prompt** (prompt do GM), o GM mantém seu texto. O combate, o dano e a configuração de dificuldade funcionam do mesmo jeito nos dois estilos.
 
@@ -31,7 +31,7 @@ Escolha **Gentle** se quiser aproveitar a história e seus personagens sem que o
 
 ## Limites de conteúdo
 
-Escreva um assunto por linha, até 40 assuntos e 2.000 caracteres no total. Tudo que passar de qualquer um dos limites fica de fora. O GM trata cada assunto como um limite absoluto, acima da classificação, do tom, da personalidade de qualquer personagem e da trama. Ele não menciona esses assuntos, não os usa como ameaça, reviravolta ou passado, nem faz alusões a eles. Se você mesmo mencionar um, o GM é breve e segue adiante. Os limites funcionam nos dois estilos de história e nas duas classificações, e suas próprias diretrizes de classificação não podem removê-los.
+Escreva um assunto por linha, até 40 assuntos e 2.000 caracteres no total. Tudo que passar de qualquer um dos limites é ignorado. O GM trata cada assunto como um limite absoluto, acima da classificação, do tom, da personalidade de qualquer personagem e da trama. Ele não menciona esses assuntos, não os usa como ameaça, reviravolta ou passado, nem faz alusões a eles. Se você mesmo mencionar um, o GM é breve e segue adiante. Os limites funcionam nos dois estilos de história e nas duas classificações, e suas próprias diretrizes de classificação não podem removê-los.
 
 > **Nota:** A história é escrita por um modelo de IA, então Marinara não pode garantir que um assunto listado nunca apareça. Se um aparecer, dê swipe ou edite a resposta.
 
@@ -39,7 +39,7 @@ Escreva um assunto por linha, até 40 assuntos e 2.000 caracteres no total. Tudo
 
 ## Editar as diretrizes da classificação
 
-Abaixo dos botões de classificação, expanda **Edit rating guidelines** (editar as diretrizes da classificação) para ver o texto que o GM recebe para a classificação, a violência e o estilo de história escolhidos. Edite-o para definir suas próprias regras de conteúdo para este jogo ou clique em **Reset to default** (redefinir para o padrão) para voltar ao texto embutido. Enquanto você o deixar sem alterações, ele acompanha a classificação, a violência e o estilo que escolher.
+Abaixo dos botões de classificação, expanda **Edit rating guidelines** (editar as diretrizes da classificação) para ver o texto que o GM recebe para a classificação, a violência e o estilo de história escolhidos. Edite-o para definir suas próprias regras de conteúdo para este jogo ou clique em **Reset to default** (redefinir para o padrão) para voltar ao texto embutido. Se você deixar o texto sem alterações, ele se atualiza para acompanhar a classificação, a violência e o estilo que escolher.
 
 <a id="change-them-during-a-game"></a>
 

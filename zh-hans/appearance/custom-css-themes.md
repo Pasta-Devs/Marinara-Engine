@@ -1,6 +1,6 @@
 # 自定义 CSS 主题（Theme Library）
 
-自定义 CSS 主题会给整个 Marinara 重新上色。在 **Theme Library**(主题库) 里可以创建、导入、导出和切换主题。本指南还会列出主题可用的 CSS 变量和类名，并说明主题和 Card CSS(角色卡 CSS) 之间是什么关系。不写 CSS 也想快速换个样子，见[聊天组件样式](appearance-settings.md#chat-widget-style)。
+自定义 CSS 主题会改变整个 Marinara 应用的外观。在 **Theme Library**(主题库) 里可以创建、导入、导出和切换主题。本指南还会列出主题可用的 CSS 变量和类名，并说明主题和 Card CSS(角色卡 CSS) 之间是什么关系。不写 CSS 也想快速换个样子，见[聊天组件样式](appearance-settings.md#chat-widget-style)。
 
 开始之前：如果从另一台设备（比如手机）打开 Marinara，服务器需要先设置管理员密钥，你才能创建、编辑、导入或删除主题。切换到已安装的主题不需要密钥。在运行服务器的那台电脑上不需要密钥。
 
@@ -72,7 +72,7 @@ CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和
 
 <a id="carry-the-style-into-the-chat"></a>
 
-**Chat widget style**(聊天组件样式) 不用写 CSS 就能改变聊天按钮、窗口和区域的样式。见[聊天组件样式](appearance-settings.md#chat-widget-style)和[将样式延伸到聊天中](appearance-settings.md#carry-the-style-into-the-chat)。
+**Chat widget style**(聊天组件样式) 不用写 CSS 就能改变聊天按钮、窗口和区域的样式。见[聊天组件样式](appearance-settings.md#chat-widget-style)和[在聊天中使用组件样式](appearance-settings.md#use-the-widget-style-in-the-chat)。
 
 自定义主题仍可覆盖这些样式。[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)里的窗口和抽屉变量优先于样式自带的颜色。用 `--mari-window-font-family` 设置窗口字体，`--mari-drawer-radius` 设置区域圆角，`--mari-window-ornament: none` 隐藏标题装饰。想去掉所有样式装饰，先选择 **Default**。
 
@@ -82,7 +82,7 @@ CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和
 
 Marinara 有两种添加自定义 CSS 的方式，两者可以同时生效。
 
-- 自定义主题作用于整个应用。它可以覆盖 Marinara 的核心变量，可以用 `!important`，也可以用 `position: fixed`。
+- 自定义主题会改变整个应用的外观。它可以覆盖 Marinara 的核心变量，可以用 `!important`，也可以用 `position: fixed`。
 - Card CSS 嵌在角色卡或用户角色卡里，按聊天单独开启。它的清理严格得多：不能覆盖核心变量，`!important` 会被剥掉，`position: fixed` 会被改成 `position: absolute`。它只作用于聊天消息，不作用于整个应用。详见[角色卡 CSS 主题指南](card-css-theming.md)。
 
 ## 大小和名称限制
@@ -116,19 +116,19 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 
 ## 哪个变量给哪个界面上色
 
-有些变量涂色的范围比表中的名称所暗示的更大，而且 Settings 会把其中两个换成另一个变量。如果某项修改看起来没有任何效果，请在这里查找对应的界面。
+有些变量影响的颜色范围比表中的名称所暗示的更大，而且在 Settings 内部，其中两个变量会采用第三个变量的值。如果某项修改看起来没有任何效果，请在这里查找对应的界面。
 
-| 界面 | 由谁上色 |
+| 应用中的位置 | 颜色由哪个变量决定 |
 | --- | --- |
 | 侧边栏，以及在它旁边打开或浮在独立窗口里的面板（Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agents） | `--sidebar` |
 | 编辑器页面（角色、用户角色、预设、世界书、连接和智能体编辑器） | 使用 Default 视觉风格的深色模式下是 `--sidebar`，其他情况是 `--background` |
 | 卡片、编辑器里的方框，以及聊天控件的面板和按钮 | `--card` |
 | 菜单：右键菜单、列表和选择器、聊天输入框和 Professor Mari 的菜单、弹出窗口、提示和帮助说明框 | `--mari-menu-bg`。未设置时，依次回退到 `--mari-window-bg`，然后是 `--card`（见[设置菜单的样式](#styling-menus)） |
 | 来电的接听和拒接按钮，以及其他一些叠在别的内容之上的小按钮 | `--popover` |
-| Chat Settings 和其他聊天窗口 | `--mari-window-bg`。未设置时，依次回退到聊天组件样式自带的颜色（Mari 和 Dottore 样式都自带一个），然后是 `--card`。使用这些样式时，只设置 `--card` 不会给窗口重新上色，需要设置 `--mari-window-bg`（见[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)） |
+| Chat Settings 和其他聊天窗口 | `--mari-window-bg`。未设置时，依次回退到聊天组件样式自带的颜色（Mari 和 Dottore 样式都自带一个），然后是 `--card`。使用这些样式时，只设置 `--card` 不会改变窗口颜色，需要设置 `--mari-window-bg`（见[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)） |
 | 所有内容后面的页面 | `--background` |
 
-**在 Settings 内部**，`--background` 和 `--secondary` 都被设为 `--sidebar`，所以修改 `--background` 在那里不起作用。Settings 的分区卡片按该颜色的 55% 绘制，因此半透明的 `--sidebar` 会透出两次：不透明度为 0.65 时，卡片最终约为 0.36。
+**在 Settings 内部**，`--background` 和 `--secondary` 都被设为 `--sidebar`，所以修改 `--background` 在那里不起作用。Settings 的分区卡片使用该颜色不透明度的 55%，所以半透明的 `--sidebar` 会让卡片更加透明：该颜色的不透明度为 0.65 时，卡片最终的不透明度约为 0.36。
 
 **对于半透明的“玻璃”主题**，请让 `--background` 保持不透明，再把它上面的各层界面设为半透明。浮在其他内容上方的面板需要比并排放置的面板更高的不透明度才能保持清晰可读。面板难以阅读时，先提高 `--sidebar` 的不透明度，再提高 `--card`，最后提高 `--mari-window-*` 颜色：
 
@@ -281,7 +281,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | 它的标题栏 | `.mari-snap-float__header` |
 | 窗口所在的位置 | `.mari-snap-float` 上的 `data-snap-float`：放在任意位置时是 `"free"`，停靠在屏幕边缘时是 `"left"` 或 `"right"`，占满屏幕时是 `"max"` |
 
-窗口的背景是 `--sidebar`，所以设置了 `--sidebar` 的主题已经会给它重新上色。边框、圆角、阴影或窗口背后的模糊效果可以用这些类名来设置。主题规则无需 `!important` 就能覆盖默认样式：
+窗口的背景是 `--sidebar`，所以设置了 `--sidebar` 的主题已经会改变它的背景。边框、圆角、阴影或窗口背后的模糊效果可以用这些类名来设置。主题规则无需 `!important` 就能覆盖默认样式：
 
 ```css
 .mari-snap-float__panel {

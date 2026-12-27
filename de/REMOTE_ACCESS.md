@@ -140,13 +140,13 @@ Folge dann diesen Schritten vom entfernten Gerät aus.
 2. Melde dich auf der Anmeldeseite mit Benutzername und Passwort an.
 3. Die App sollte nun laden. Der Browser bleibt bis zu einem Jahr angemeldet, bis du dich abmeldest. Skripte und API-Clients senden Benutzername und Passwort bei jeder Anfrage mit (Basic Auth).
 
-Um ein weiteres Gerät ohne Passworteingabe anzumelden, nutze einen Kopplungscode. Öffne auf einem angemeldeten Gerät **Settings → Advanced → Access** und wähle **Add a device**. Gib den Code dann auf der Anmeldeseite des neuen Geräts ein. Der Code gilt einmal und nur wenige Minuten. Ein abgelaufener Code erhält eine eigene Meldung; erzeuge dann einen neuen. Unter **Signed-in devices** siehst du jedes Gerät mit seiner Anmeldeart und dem Datum der ersten Anmeldung. Du kannst jedes Gerät abmelden, auch das, an dem du gerade sitzt. Du kannst auch das Passwort ändern oder entfernen. Dafür fragt Marinara nach dem aktuellen Passwort, außer du arbeitest auf dem Computer, auf dem Marinara läuft, oder hast `ADMIN_SECRET` gesetzt.
+Um ein weiteres Gerät ohne Passworteingabe anzumelden, nutze einen Kopplungscode. Öffne auf einem angemeldeten Gerät **Einstellungen → Erweitert → Zugriff** und wähle **Gerät hinzufügen**. Gib den Code dann auf der Anmeldeseite des neuen Geräts ein. Der Code gilt einmal und nur wenige Minuten. Ist der Code abgelaufen, zeigt eine Meldung das an. Erzeuge dann einen neuen Code. Unter **Angemeldete Geräte** siehst du jedes Gerät mit seiner Anmeldeart und dem Datum der ersten Anmeldung. Du kannst jedes Gerät abmelden, auch das, an dem du gerade sitzt. Du kannst auch das Passwort ändern oder entfernen. Dafür fragt Marinara nach dem aktuellen Passwort, außer du arbeitest auf dem Computer, auf dem Marinara läuft, oder hast `ADMIN_SECRET` gesetzt.
 
 Wenn du das Passwort vergisst, führe `node scripts/reset-login.mjs` im Marinara-Ordner auf dem Computer aus, auf dem Marinara läuft. Unter Docker führst du `docker exec <container> node scripts/reset-login.mjs` aus. Das entfernt die in der App eingerichtete Anmeldung und meldet jeden Browser ab. Lauscht der Server über Loopback hinaus, gibt er danach einen neuen Einrichtungscode aus. Nur wenn dieser Befehl nicht funktioniert, lösche stattdessen `.remote-login.json` und `.remote-sessions.json` aus dem Datenordner. Mit dem Standardordner `/app/data` führst du `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json` aus; hast du `DATA_DIR` geändert, nutze diesen Ordner. Eine Anmeldung in `.env` änderst du in `.env`.
 
 **Headless-Server ohne Browser?** Eine native Installation auf einem Headless-Server lauscht nur auf Loopback und gibt keinen Einrichtungscode aus. Führe auf deinem eigenen Computer `ssh -L 7860:127.0.0.1:7860 user@server` aus. Öffne dann dort `http://localhost:7860` und nutze **Settings**.
 
-Nach 10 verschiedenen falschen Passwörtern oder Codes innerhalb von 15 Minuten lehnt Marinara Anmeldungen von dieser Adresse mit **429 Too Many Requests** ab, bis die 15 Minuten vorbei sind. Ein richtiges Passwort vor Ablauf dieser Zeit setzt den Zähler zurück. Besucher, die ein Reverse-Proxy oder Tunnel auf dem Host weiterreicht, teilen sich einen Zähler, und wenn sich einer von ihnen anmeldet, wird er nicht zurückgesetzt. Auch ein Neustart des Servers setzt ihn zurück. Ein Browser, der sich schon einmal angemeldet hat, kommt mit dem richtigen Passwort weiterhin hinein, falsche Passwörter anderer Leute können dich also nicht von einem Gerät aussperren, das du bereits nutzt. Die Anmeldeseite zeigt dir, wie viele Minuten du warten musst. Wenn du das Passwort vergisst, hat die Anmeldeseite einen Hinweis **Forgot the password?**.
+Nach 10 verschiedenen falschen Passwörtern oder Codes innerhalb von 15 Minuten lehnt Marinara Anmeldungen von dieser Adresse mit **429 Too Many Requests** ab, bis die 15 Minuten vorbei sind. Ein richtiges Passwort vor Ablauf dieser Zeit setzt den Zähler zurück. Besucher, die ein Reverse-Proxy oder Tunnel auf dem Host weiterreicht, teilen sich einen Zähler, und wenn sich einer von ihnen anmeldet, wird er nicht zurückgesetzt. Auch ein Neustart des Servers setzt ihn zurück. Ein Browser, der sich schon einmal angemeldet hat, kommt mit dem richtigen Passwort weiterhin hinein, falsche Passwörter anderer Leute können dich also nicht von einem Gerät aussperren, das du bereits nutzt. Die Anmeldeseite zeigt dir, wie viele Minuten du warten musst. Wenn du das Passwort vergisst, hat die Anmeldeseite einen Hinweis **Passwort vergessen?**.
 
 Browser melden sich auf der Seite `/login` an. `BASIC_AUTH_REALM` ändert den Realm in der Basic-Auth-Abfrage für Skripte und API-Clients; die Anmeldeseite ändert sich dadurch nicht.
 
@@ -194,7 +194,7 @@ IP_ALLOWLIST_ENABLED=false
 
 ## Ausnahme für private Netzwerke (Referenz)
 
-Einige Schalter heben die Sperre für ein vertrauenswürdiges privates Netzwerk auf. Sie sind für Sonderfälle gedacht. Eine Anmeldung ist die bessere Wahl. Wie die IP-Allowlist brauchen sie in der Adressleiste eine IP-Adresse, `localhost`, den eigenen Namen dieses Computers oder einen Namen aus `TRUSTED_HOSTS` (siehe [Option 2](#option-2-ip-allowlist)). Die Schalter und ihre Risiken findest du unter [Zugriffskontrolle](CONFIGURATION.md#access-control).
+Einige Schalter heben diese Zugriffsbeschränkungen für ein vertrauenswürdiges privates Netzwerk auf. Sie sind für Sonderfälle gedacht. Eine Anmeldung ist die bessere Wahl. Wie die IP-Allowlist brauchen sie in der Adressleiste eine IP-Adresse, `localhost`, den eigenen Namen dieses Computers oder einen Namen aus `TRUSTED_HOSTS` (siehe [Option 2](#option-2-ip-allowlist)). Die Schalter und ihre Risiken findest du unter [Zugriffskontrolle](CONFIGURATION.md#access-control).
 
 <a id="tailscale-and-docker-bypass"></a>
 
@@ -208,7 +208,7 @@ Docker Desktop, OrbStack und rootless Docker zeigen jedes Gerät, das einen ver�
 
 ## Reverse-Proxys und Tunnel auf demselben Rechner
 
-Ein Reverse-Proxy oder Tunnel auf dem Rechner, auf dem Marinara läuft – etwa nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve oder Funnel oder ngrok –, verbindet sich über Loopback mit Marinara. Marinara unterscheidet die Besucher des Proxys von dir anhand des Weiterleitungs-Headers, den der Proxy hinzufügt: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, die Identitäts-Header von Tailscale oder `Via`. Dann behandelt es jede Anfrage als das, was sie ist: ein entfernter Besucher.
+Ein Reverse-Proxy oder Tunnel auf dem Rechner, auf dem Marinara läuft – etwa nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve oder Funnel oder ngrok –, verbindet sich über Loopback mit Marinara. Marinara unterscheidet die Besucher des Proxys von dir anhand des Weiterleitungs-Headers, den der Proxy hinzufügt: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, die Identitäts-Header von Tailscale oder `Via`. Marinara behandelt diese Anfragen dann als Anfragen entfernter Besucher:
 
 - Die Anmeldung greift (siehe [Option 1](#option-1-login-recommended)). Ohne sie sehen Besucher die Einrichtungsseite. Richte die Anmeldung in **Settings** auf diesem Computer oder in `.env` ein.
 - `IP_ALLOWLIST` blockiert die weitergeleiteten Besucher, weil der Proxy ihre echten Adressen verbirgt.
@@ -234,7 +234,7 @@ Bei HAProxy fügst du diese Zeile in den Abschnitt `defaults` oder `backend` ein
 option forwardfor
 ```
 
-Ohne Weiterleitungs-Header kann Marinara einen Besucher nur an drei Dingen von dir unterscheiden: an einem Host, der einen anderen Rechner angibt (eine Domain oder eine LAN-Adresse), an einer Browserseite auf einer anderen Adresse oder an HTTP/1.0, das nginx vor Version 1.29.7 standardmäßig spricht. Alles andere zählt als dieser Computer und überspringt die Anmeldung. nginx ab Version 1.29.7 spricht HTTP/1.1 und sendet `Host: 127.0.0.1:7860`, ein Skript, das den Proxy aufruft, sieht also aus wie dein eigener Browser. Ein Proxy, der den Host des Besuchers weiterreicht, lässt den Besucher `Host: localhost` senden. Sieht Marinara einen Besucher, den ein Proxy ohne Weiterleitungs-Header weitergereicht hat, warnt das Serverprotokoll davor, und **Settings → Advanced → Access** führt die Besucher des Proxys unter **These can open Marinara without a password:** auf.
+Ohne Weiterleitungs-Header kann Marinara einen Besucher nur an drei Dingen von dir unterscheiden: an einem Host, der einen anderen Rechner angibt (eine Domain oder eine LAN-Adresse), an einer Browserseite auf einer anderen Adresse oder an HTTP/1.0, das nginx vor Version 1.29.7 standardmäßig spricht. Alles andere zählt als dieser Computer und überspringt die Anmeldung. nginx ab Version 1.29.7 spricht HTTP/1.1 und sendet `Host: 127.0.0.1:7860`, ein Skript, das den Proxy aufruft, sieht also aus wie dein eigener Browser. Ein Proxy, der den Host des Besuchers weiterreicht, lässt den Besucher `Host: localhost` senden. Sieht Marinara einen Besucher, den ein Proxy ohne Weiterleitungs-Header weitergereicht hat, warnt das Serverprotokoll davor, und **Einstellungen → Erweitert → Zugriff** führt die Besucher des Proxys unter **Diese können Marinara ohne Passwort öffnen:** auf.
 
 Werkzeuge, die rohe Verbindungen weiterleiten, etwa `socat` oder `ssh -R`, können keine Header hinzufügen, ihr Verkehr sieht also lokal aus. Veröffentliche Marinara nicht damit.
 
@@ -356,7 +356,7 @@ ADMIN_SECRET=some-long-random-string
 3. Füge denselben Wert in das Feld ein (sein Platzhalter lautet **ADMIN_SECRET**) und klick auf **Save**.
 4. Es sollte die Meldung **Admin secret saved for this browser** erscheinen.
 
-`ADMIN_SECRET` in der `.env` hat Vorrang vor einem in der App erstellten Geheimnis. Solange es gesetzt ist, weist **Admin Access** darauf hin, und du änderst das Geheimnis nur in der `.env`.
+`ADMIN_SECRET` in der `.env` hat Vorrang vor einem in der App erstellten Geheimnis. Solange es gesetzt ist, weist **Admin-Zugriff** darauf hin, und du änderst das Geheimnis nur in der `.env`.
 
 ### Gut zu wissen
 

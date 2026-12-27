@@ -137,9 +137,9 @@ Pour changer, choisis un autre modèle dans la liste. Un modèle déjà téléch
 Autres contrôles de la page :
 
 - **Désactiver** arrête le modèle et garde ses fichiers. **Activer** le redémarre.
-- **Exécution sur** choisit la carte sur un ordinateur doté de plusieurs cartes NVIDIA. Un changement arrête le modèle, qui redémarre sur la nouvelle carte.
+- **Exécution sur** choisit la carte sur un ordinateur doté de plusieurs cartes NVIDIA. Quand tu changes de carte, le modèle s'arrête, puis redémarre sur la nouvelle carte.
 - **Démarre** est réglé par défaut sur **Quand un agent en a besoin pour la première fois**, ou sur **Avec Marinara**.
-- **Installer depuis un dépôt** accepte un modèle de décision sur Hugging Face sous la forme `owner/model-name` : un checkpoint Open-Jev, un GGUF qui se déclare comme modèle de décision ou un package GGUF Valen. Ajoute `:Q8_0` après le nom pour choisir une taille de GGUF. Clique sur **Vérifier**. Marinara lit ce que les fichiers disent d'eux-mêmes et affiche la taille et les licences. Un dépôt dont il ne peut pas garantir la compatibilité est refusé, avec la raison. Clique ensuite sur **Télécharger et installer celui-ci**.
+- **Installer depuis un dépôt** accepte un modèle de décision sur Hugging Face sous la forme `owner/model-name` : un checkpoint Open-Jev, un GGUF qui se déclare comme modèle de décision ou un package GGUF Valen. Ajoute `:Q8_0` après le nom pour choisir une taille de GGUF. Clique sur **Vérifier**. Marinara lit ce que les fichiers disent d'eux-mêmes et affiche la taille et les licences. Si Marinara ne peut pas vérifier un dépôt, il le refuse et t'indique pourquoi. Clique ensuite sur **Télécharger et installer celui-ci**.
 - **Supprimer les fichiers** supprime le modèle et son environnement d'exécution.
 - **Réinstaller** apparaît quand le modèle installé ne peut pas démarrer parce que ses fichiers ou son environnement d'exécution sont absents ou périmés, généralement après une mise à jour. Le modèle est marqué **Réinstallation nécessaire**. La réinstallation conserve les fichiers déjà téléchargés et intacts : en général, seul l'environnement d'exécution est donc téléchargé à nouveau.
 

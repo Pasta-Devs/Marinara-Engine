@@ -42,7 +42,7 @@ En **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>U
 
 ### Faire flotter le panneau Personas (ordinateur)
 
-Clique sur **Float Personas** (faire flotter Personas) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Clique sur **Float Personas** (faire flotter Personas) dans l'en-tête du panneau (le bouton image dans l'image), ou fais glisser fermement l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Le Persona Editor
 
@@ -119,14 +119,14 @@ Pour supprimer, clique sur **Delete** dans une ligne ou sur **Delete persona** d
 
 ## Déplacer une fiche entre Characters et Personas
 
-**Move to Characters**, dans le menu **…** du Persona Editor, et **Move to Personas** (déplacer vers Personas), dans celui du Character Editor, classent la même fiche dans l'autre bibliothèque. Rien n'est copié : la fiche garde ses chats, sa galerie, ses versions, ses lorebooks et sa voix, et l'éditeur reste ouvert sur elle.
+**Déplacer vers Personnages**, dans le menu **…** du Persona Editor, et **Déplacer vers Personas**, dans celui du Character Editor, déplacent la même fiche vers l'autre bibliothèque. Rien n'est copié. La fiche garde ses chats, sa galerie, ses versions, ses lorebooks et sa voix, et l'éditeur reste ouvert sur elle.
 
 - Les modifications non enregistrées sont d'abord enregistrées. Si l'enregistrement échoue, la fiche reste où elle est.
-- Les dossiers appartiennent à une bibliothèque : la fiche quitte donc ses dossiers.
-- Un message propose **Undo** (annuler) pendant quelques secondes. Il remet la fiche dans sa bibliothèque et dans les dossiers qu'elle a quittés.
+- Chaque bibliothèque a ses propres dossiers : la fiche est donc retirée de ses dossiers.
+- Un message propose **Annuler** pendant quelques secondes. Il remet la fiche dans sa bibliothèque et dans les dossiers qu'elle a quittés.
 - Professor Mari reste un personnage.
-- Dans un chat où tu incarnes la fiche, tu continues à l'incarner, maintenant depuis sa nouvelle bibliothèque. Ses lorebooks, sa tenue et l'historique de ses messages dans ce chat restent avec elle.
-- Une partie Game garde son joueur après un déplacement. Un nouveau joueur pour une partie Game doit toujours être choisi parmi tes personas.
+- Si tu incarnes la fiche dans un chat, tu continues à l'incarner après le déplacement. Ses lorebooks, sa tenue et l'historique de ses messages dans ce chat sont conservés.
+- Une partie existante garde son joueur après un déplacement. Pour une nouvelle partie, tu peux seulement choisir un joueur parmi tes personas.
 
 Pour garder la fiche et créer plutôt une copie indépendante dans l'autre bibliothèque, utilise **Add persona as character** ou **Import character as persona** (importer le personnage comme persona).
 

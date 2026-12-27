@@ -49,7 +49,7 @@ Si no funcionó: los botones **Disabled**, **Exclusive** y **Chat** solo aparece
 
 El nombre brilla en rosa y el texto se vuelve rosa suave en todas las disposiciones. La regla de la burbuja añade un degradado morado con un borde rosa. `.mari-message-bubble` solo existe en la disposición **Bubbles** y en roleplay, así que en la disposición predeterminada **Linear** de Conversation la regla de la burbuja no hace nada.
 
-Para una prueba imposible de pasar por alto, usa esta regla. Apunta al texto del mensaje, que existe en todos los modos y disposiciones, y vuelve su fondo rosa intenso.
+Para una prueba muy visible, usa esta regla. Apunta al texto del mensaje, que existe en todos los modos y disposiciones, y vuelve su fondo rosa intenso.
 
 ```css
 [data-card-css] .mari-message-content {
@@ -120,11 +120,11 @@ Envuelve las reglas en `@chat-mode roleplay`, `@chat-mode conversation` o `@chat
 </style>
 ```
 
-El modo Game tiene soporte básico. En el modo **Chat**, el Card CSS llega a toda la superficie del juego, así que `[data-card-css]` da estilo al área del juego. Game tiene su propia disposición y no tiene burbujas de mensaje, así que apunta de forma amplia, por ejemplo al fondo del área. El estilo por personaje (**Exclusive**) de la narración del juego aún no está disponible.
+El modo Game tiene soporte básico. En el modo **Chat**, el Card CSS llega a toda la superficie del juego, así que `[data-card-css]` da estilo al área del juego. Game tiene su propia disposición y no tiene burbujas de mensaje, así que aplica estilos a zonas amplias, como el fondo del área. El estilo por personaje (**Exclusive**) de la narración del juego aún no está disponible.
 
 ## Lo que puedes estilizar
 
-Roleplay y Conversation comparten el mismo esqueleto. Quédate con las clases `mari-*` y los atributos `data-*` de abajo. Las demás clases cambian entre versiones.
+Roleplay y Conversation comparten la misma estructura. Quédate con las clases `mari-*` y los atributos `data-*` de abajo. Las demás clases cambian entre versiones.
 
 | Selector | A qué apunta |
 | --- | --- |
@@ -168,7 +168,7 @@ En la disposición **Linear** de Conversation, se muestra una fila "(name) is ty
 | --- | --- |
 | `[data-card-css] .mari-typing-text` | La etiqueta. |
 | `[data-card-css] .mari-typing-dots span` | Los puntos animados. |
-| `[data-card-css] .mari-typing-indicator` | La fila. Lleva el nombre como `data-typing-name`. |
+| `[data-card-css] .mari-typing-indicator` | La fila. Su atributo `data-typing-name` contiene el nombre del personaje. |
 
 ```css
 [data-card-css] .mari-typing-text {
@@ -243,15 +243,15 @@ El saneador elimina lo siguiente por seguridad.
 | `url(https://...)` | Sin peticiones de red, para evitar el rastreo y las fugas de datos. Solo se permite `url(data:...)`, para imágenes y fuentes en línea. |
 | `@font-face` con URLs externas o `local()` | Solo se conservan las fuentes `data:`, y se elimina cualquier regla que use `local()`. El nombre de la familia se renombra para que no pueda anular las fuentes de la app. |
 | `@import` | Sin cargar hojas de estilo externas. |
-| Selectores `:has()` | No pueden sondear elementos fuera del chat. |
+| Selectores `:has()` | Podrían comprobar elementos fuera del chat. |
 | Reglas anidadas, `@scope` dentro de una regla, declaraciones escritas directamente en `@scope` y selectores que empiezan por `~` o `+` | Se eliminan, para que el Card CSS no pueda salir de su ámbito. Escribe selectores normales. |
 | Corchetes, llaves o un punto y coma en la condición de `@media`, `@supports` o `@container`, fuera de las comillas | Se elimina el bloque entero, como con `@supports selector([data-grouped])`. Los paréntesis sí se permiten. |
 | HTML en `content:` | Se permite texto decorativo, pero `<` y `>` se eliminan y el texto se limita a 200 caracteres. Se permiten `attr()` y `counter()`. |
 | `position: fixed`, o un `position` que no es un valor simple | `fixed` pasa a ser `absolute`, así que no hay superposiciones a pantalla completa. Una variable, una función o una palabra clave como `inherit` pasa a ser `static`. Escribe `static`, `relative`, `absolute` o `sticky`. |
 | `!important` | Se elimina, para que el Card CSS no pueda forzar la anulación de los estilos de la app. |
-| Tokens del tema de la app | Los tokens como `--primary` y `--background` se eliminan, para que el Card CSS no pueda repintar la interfaz de la app. |
+| Tokens del tema de la app | Los tokens como `--primary` y `--background` se eliminan, para que el Card CSS no pueda cambiar los colores de la interfaz de la app. |
 
-Card CSS supera en prioridad a los propios estilos de mensaje de la app para los colores, fondos, bordes y fuentes dentro del chat. No puede vencer lo que el saneador elimina, cualquier cosa fuera del chat, ni los estilos que la app aplica en línea o con `!important`. El color y el tamaño de fuente globales de tu chat en **Settings** son un ejemplo.
+Card CSS anula los estilos de mensaje de la app para los colores, fondos, bordes y fuentes dentro del chat. No puede recuperar lo que elimina el saneador, aplicar estilos fuera del chat ni anular los estilos que la app aplica en línea o con `!important`. El color y el tamaño de fuente globales de tu chat en **Settings** son un ejemplo.
 
 Para una fuente personalizada, insértala con un URI `data:` en base64, o usa una pila de fuentes del sistema.
 

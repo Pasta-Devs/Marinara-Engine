@@ -1,10 +1,10 @@
 # Fondos de Roleplay
 
-Un chat de Roleplay muestra una imagen de escena completa detrás de tus mensajes. Puedes dejar que el agente **Background** (Fondo) la elija después de cada respuesta, crear una nueva a mano o fijar una imagen a un solo chat. Cuando la imagen cambia, Marinara hace un fundido de la antigua a la nueva.
+Un chat de Roleplay muestra una imagen de escena completa detrás de tus mensajes. Puedes dejar que el agente **Background** (Fondo) la elija después de cada respuesta, crear una nueva a mano o elegir una imagen para un solo chat. Cuando la imagen cambia, Marinara hace un fundido de la antigua a la nueva.
 
 La generación de imágenes no es obligatoria. Sin una cuenta de generación de imágenes, el fondo es un color sólido y el chat funciona como texto.
 
-Los lugares fijados y los de la galería cambian la imagen por su cuenta solo cuando Marinara sabe dónde transcurre la historia: por la ubicación del agente **World State** o por **World Maps**. Sin ninguno de los dos, el agente Background sigue viendo los fondos de la galería según sus lugares.
+Los lugares fijados y los fondos de galería con etiquetas cambian la imagen automáticamente solo cuando Marinara sabe dónde transcurre la historia: por la ubicación del agente **World State** o por **World Maps**. Sin ninguno de los dos, el agente Background sigue viendo los fondos de la galería según sus lugares.
 
 ## Fijar un fondo para un solo chat
 
@@ -28,23 +28,23 @@ Antes de empezar: instala **Background** desde **Agents → Agent Organizer** (A
 
 Ahora el fondo cambia por sí solo a medida que la historia se mueve entre lugares.
 
-El agente lee texto, no imágenes, así que elige según cómo se llama cada imagen:
+El agente lee texto, no imágenes, así que elige una imagen según estos nombres y etiquetas:
 
 - **Imágenes de biblioteca**, por su nombre de archivo y etiquetas, incluidas las de carpetas.
 - **Fondos de galería** de los personajes y la persona del chat, por los lugares con los que están etiquetados (como `dorm kitchen`) y su descripción.
-- **Lugares fijados** en este chat, por los nombres de las imágenes que fijan.
+- **Lugares fijados** en este chat. El agente usa los nombres de los lugares como nombres de las imágenes fijadas.
 
-Se omiten las imágenes cuyo nombre solo tiene letras y números aleatorios (como `70c60b32-6b8c-….jpg`) y no tienen etiquetas, porque nada indica qué lugar muestran. Añade una etiqueta de lugar o un nombre claro para que puedan elegirse. Si nada de lo listado muestra el lugar de la escena, el agente conserva la imagen actual en lugar de adivinar.
+Se omiten las imágenes cuyo nombre solo tiene letras y números aleatorios (como `70c60b32-6b8c-….jpg`) y no tienen etiquetas, porque nada indica qué lugar muestran. Añade una etiqueta de lugar o un nombre claro para que puedan elegirse. Si ninguna de tus imágenes muestra el lugar de la escena, el agente conserva la imagen actual en lugar de adivinar.
 
 **Ajustes del chat → Fondo** explica debajo de la vista previa por qué se eligió la imagen actual. La línea desaparece si eliges una tú.
 
-Si no funcionó: con solo uno o dos fondos, el agente sigue eligiendo esos. Añade más a tu biblioteca. Si tarda, revisa su conexión: espera a otros agentes, como Lorebook Keeper, cuando esa conexión solo procesa una solicitud a la vez.
+Si no funcionó: con solo uno o dos fondos, el agente sigue eligiendo esos. Añade más a tu biblioteca. Si tarda, revisa la conexión del agente: si solo procesa una solicitud a la vez, el agente Background espera a que terminen otros agentes, como Lorebook Keeper.
 
 ## Reutilizar imágenes que ya tienes
 
-Cuando Illustrator crea fondos por su cuenta y la historia llega a un lugar nuevo, primero busca un fondo que hayas fijado a ese lugar (consulta [Fijar un fondo a un lugar](#pin-a-background-to-a-place)). En un lugar fijado no pinta nada nuevo, solo versiones de la imagen fijada según el clima y la hora del día, si están activadas. Si no, busca en tu biblioteca de fondos. Una imagen sirve para un lugar cuando su nombre de archivo, o una de sus etiquetas de dos o más palabras, aparece en la ubicación de World State. Por ejemplo, `john-bedroom.png` sirve para "Smith House, John's bedroom". No importan las mayúsculas, los acentos ni "'s", y el nombre más específico tiene prioridad sobre un `bedroom.png` genérico.
+Cuando Illustrator crea fondos por su cuenta y la historia llega a un lugar nuevo, primero busca un fondo que hayas fijado a ese lugar (consulta [Fijar un fondo a un lugar](#pin-a-background-to-a-place)). En un lugar fijado, Illustrator no pinta un fondo nuevo. Solo pinta versiones de la imagen fijada según el clima y la hora del día, si esos ajustes están activados. Si no, busca en tu biblioteca de fondos. Una imagen sirve para un lugar cuando su nombre de archivo, o una de sus etiquetas de dos o más palabras, aparece en la ubicación de World State. Por ejemplo, `john-bedroom.png` sirve para "Smith House, John's bedroom". No importan las mayúsculas, los acentos ni "'s", y el nombre más específico tiene prioridad sobre un `bedroom.png` genérico.
 
-Sin una ubicación de World State, el nombre del lugar que Illustrator escribe para el fondo nuevo se compara de la misma manera. Si una imagen encaja, se muestra y no se pinta nada. Solo se crea una imagen nueva para un lugar sin coincidencias.
+Sin una ubicación de World State, el nombre del lugar que Illustrator escribe para el fondo nuevo se compara de la misma manera. Si una imagen coincide con el lugar, Marinara la muestra y no pinta una nueva. Solo se crea una imagen nueva para un lugar sin coincidencias.
 
 Para asegurarte de que un lugar conserve su imagen, dale al archivo el nombre del lugar (`kitchen.png` para "Kitchen"). Una etiqueta también funciona cuando tiene dos o más palabras, como `smith house kitchen`; se ignoran las etiquetas de una sola palabra como `kitchen` o `night`, porque suelen describir el aspecto de una imagen.
 
@@ -61,17 +61,17 @@ Necesita un modelo de imagen que pueda partir de una imagen. La mayoría puede, 
 
 Qué ocurre:
 
-- Cada imagen con cada clima se dibuja **una vez**. Cuando el clima vuelve a cambiar, o la historia regresa a la posada bajo la lluvia, se vuelve a mostrar la versión guardada sin costo.
+- Cada imagen con cada clima se dibuja **una vez**. Cuando vuelve el mismo clima en el mismo lugar, por ejemplo cuando la historia regresa a la posada bajo la lluvia, Marinara vuelve a mostrar la versión guardada sin costo.
 - La versión se guarda junto al original como `name--wx-rain.png`. Los otros tipos son `storm`, `snow`, `blizzard`, `hail`, `fog`, `sand`, `ash`, `embers`, `blossom` y `aurora`, además de `clear` para una copia sin precipitaciones de una imagen creada originalmente con mal clima. El clima inusual recibe una versión con las palabras de la propia historia: una lluvia de meteoros es `name--wx-meteor-shower.png`.
 - El tiempo despejado, soleado, nublado, ventoso y otras condiciones leves conservan la imagen normal.
-- Lee el clima del agente **World State**, o de una comprobación con un modelo de decisión (abajo).
-- Abarca todos los fondos de tu biblioteca, tanto si los elegiste tú como si los eligió el agente Background o los dibujó Illustrator, además de los lugares fijados y los fondos de galería que siguen a un personaje. El agente **Background** elige entre tus imágenes normales y se muestra la versión del clima correspondiente cuando existe.
+- Illustrator lee el clima del agente **World State**, o de una comprobación con un modelo de decisión (abajo).
+- Las versiones según el clima funcionan con todos los fondos de tu biblioteca, tanto si los elegiste tú como si los eligió el agente Background o los dibujó Illustrator. También funcionan con los lugares fijados y los fondos de galería que siguen a un personaje. El agente **Background** elige entre tus imágenes normales y se muestra la versión del clima correspondiente cuando existe.
 
 <a id="windows-where-the-moving-weather-falls"></a>
 
 ### Ventanas: dónde caen los efectos climáticos animados
 
-La primera vez que una imagen de interior recibe una versión según el clima, Illustrator también le pregunta al modelo de imagen dónde están las ventanas. Guarda la respuesta como una pequeña máscara en blanco y negro que comparten todas las versiones de esa habitación según el clima. Los efectos climáticos animados (líneas de lluvia, copos de nieve, pétalos) se dibujan entonces solo sobre el vidrio.
+La primera vez que una imagen de interior recibe una versión según el clima, Illustrator también le pregunta al modelo de imagen dónde están las ventanas. Marinara guarda la respuesta como una pequeña plantilla en blanco y negro (una máscara que marca el vidrio), y todas las versiones de esa habitación según el clima la usan. Los efectos climáticos animados (líneas de lluvia, copos de nieve, pétalos) se dibujan entonces solo sobre el vidrio.
 
 - Una habitación sin ventanas no recibe efectos climáticos animados, solo el color del clima y los destellos de los relámpagos.
 - Una aurora, una lluvia de meteoros y otros fenómenos sin elementos que caigan permanecen estáticos: la imagen los muestra y nada se mueve sobre ella.
@@ -85,7 +85,7 @@ Mientras el chat muestra una versión según el clima, **Chat Settings → Agent
 
 - **Volver a crear imagen** (Volver a crear la imagen) dibuja de nuevo esta versión según el clima a partir de la imagen normal.
 - **Volver a crear ventanas** (Volver a crear las ventanas) vuelve a pedirle al modelo de imagen la máscara de las ventanas. Úsalo cuando la lluvia caiga sobre los cojines o no aparezca en una ventana.
-- **Sin clima animado** (Sin efectos climáticos animados) desactiva la máscara para esta habitación. Sus versiones según el clima muestran solo el color del clima y los relámpagos. **Volver a crear ventanas** la restaura.
+- **Sin clima animado** (Sin efectos climáticos animados) desactiva la máscara para esta habitación. Sus versiones según el clima muestran solo el color del clima y los relámpagos. **Volver a crear ventanas** vuelve a activar los efectos climáticos animados.
 
 Si no funcionó: comprueba que World State del chat muestre un **Clima**, o que la comprobación del clima de abajo esté activada, y que **Illustrator** esté agregado al chat con un modelo de imagen.
 
@@ -93,7 +93,7 @@ Si no funcionó: comprueba que World State del chat muestre un **Clima**, o que 
 
 ## Versiones de fondos según la hora del día
 
-Con esta opción, el fondo sigue el reloj de la historia. Cuando cae la noche en la posada, Illustrator repinta su fondo de noche: cielo oscuro fuera y lámparas y velas encendidas. El lugar, la distribución y la cámara siguen iguales; solo cambia la luz.
+Con esta opción activada, el fondo sigue el reloj de la historia. Cuando cae la noche en la posada, Illustrator repinta su fondo de noche: el cielo exterior está oscuro y las lámparas y las velas están encendidas. El lugar, la distribución y el ángulo de la cámara siguen iguales. Solo cambia la luz.
 
 1. Abre **Ajustes del chat → Agentes → Illustrator**.
 2. Activa **Versiones de fondos por hora del día**.
@@ -102,17 +102,17 @@ Como las versiones de clima, necesita un modelo que pueda partir de una imagen.
 
 Qué ocurre:
 
-- Hay cuatro horas: **Amanecer**, **De día**, **Atardecer** y **Noche**. La hora de World State decide: tiene prioridad un reloj (`7:40 PM`, `21:15`); si no, palabras como «anochecer», «medianoche» o «temprano por la mañana». Antes de las 5 y desde las 20 es noche; de 5 a 7, amanecer; de 7 a 17, día; y de 17 a 20, atardecer.
-- Se considera que la imagen muestra la hora a la que se pintó. Illustrator recuerda ese dato para sus imágenes. Para otras, cuenta una palabra de hora en el nombre o una etiqueta (`tavern-night.png`, `#sunset`); el resto se considera de día. Así, una imagen diurna recibe una versión nocturna y una pintada de noche recibe una diurna, nunca otra nocturna.
+- Hay cuatro momentos del día: **Amanecer**, **De día**, **Atardecer** y **Noche**. La hora de World State determina cuál se usa. Marinara lee primero una hora de reloj (`7:40 PM`, `21:15`). Si no hay una, lee palabras como "anochecer", "medianoche" o "temprano por la mañana". Antes de las 5 y desde las 20 es noche; de 5 a 7, amanecer; de 7 a 17, día; y de 17 a 20, atardecer.
+- Marinara considera que la imagen muestra la hora del día para la que se pintó. Illustrator registra esa hora para las imágenes que pinta. Para las demás, Marinara usa una palabra que indica la hora del día en el nombre del archivo o en una etiqueta (`tavern-night.png`, `#sunset`). Si una imagen no tiene ninguna, se considera de día. Así, una imagen diurna recibe una versión nocturna y una pintada de noche recibe una diurna, nunca otra nocturna.
 - Cada combinación de imagen y hora se pinta **una vez** y se vuelve a mostrar gratis. Las versiones se guardan junto al original como `name--tod-night.png` (también `--tod-dawn`, `--tod-day` y `--tod-sunset`).
-- Si también activas las versiones de clima, una imagen cubre ambas cosas: lluvia de noche es `name--wx-rain--tod-night.png`, pintada una vez desde la imagen simple. Si solo cambia el clima, se mantiene la hora, y viceversa.
-- La hora se comprueba después de cada respuesta, no solo en el intervalo de Illustrator, por lo que la imagen nocturna aparece en cuanto el reloj de World State llega a la noche. Esto solo ocurre con la hora: un lugar nuevo sigue esperando al turno de Illustrator o a la comprobación de lugar nuevo de abajo.
-- El tinte del cielo, el sol, la luna y las estrellas superpuestos pierden protagonismo sobre estas versiones, porque la imagen ya tiene su cielo.
+- Si también activas las versiones de clima, una imagen cubre ambas cosas: lluvia de noche es `name--wx-rain--tod-night.png`, pintada una vez desde la imagen simple. Si solo cambia el clima, la hora del día sigue siendo la misma, y viceversa.
+- La hora se comprueba después de cada respuesta, no solo en el intervalo de Illustrator, por lo que la imagen nocturna aparece en cuanto el reloj de World State llega a la noche. Solo un cambio de hora funciona así. Un lugar nuevo sigue esperando a la siguiente ejecución de Illustrator (o a la comprobación de lugar nuevo que se describe abajo).
+- Marinara no dibuja su tinte del cielo, su sol, su luna ni sus estrellas sobre una versión de hora del día, porque la imagen ya tiene su propio cielo.
 - Sin hora de World State, una comprobación del modelo de decisión puede detectarla (abajo).
 
 Mientras se muestra una versión de hora del día, aparece la misma fila que para el clima, como **Esta imagen de Noche**, con **Volver a crear imagen**.
 
-En el selector **Fondos**, las versiones aparecen debajo de su imagen original; la tarjeta indica cuántas hay. Pulsa **Versiones** junto al recuento de fondos para mostrar cada versión como una tarjeta independiente.
+En el selector **Fondos**, las versiones se agrupan debajo de su imagen original, y la tarjeta de esa imagen indica cuántas versiones hay. Pulsa **Versiones** junto al recuento de fondos para mostrar cada versión como una tarjeta independiente.
 
 <a id="check-every-reply-with-a-decision-model"></a>
 
@@ -127,10 +127,10 @@ Antes de empezar: elige un modelo de decisión en **Conexiones** y activa **Gene
 
 Después de cada respuesta:
 
-- La comprobación de lugar nuevo pregunta si el mensaje más reciente traslada la escena a un lugar nuevo. Un sí hace que el lugar reciba un fondo, reutilizando uno que ya tengas cuando sea posible. El modelo de prompts solo escribe un fondo nuevo después de un sí.
+- La comprobación de lugar nuevo pregunta si el mensaje más reciente traslada la escena a un lugar nuevo. Si la respuesta es sí, Marinara establece un fondo para el lugar nuevo y reutiliza uno que ya tengas cuando sea posible. El modelo de prompts escribe un prompt para un fondo nuevo solo después de un sí.
 - La comprobación del clima pregunta si el clima cambia en el mensaje más reciente. Un sí muestra o dibuja la versión del fondo actual según el clima. Si World State no indica un clima, el modelo de decisión también elige el tipo de clima.
 - La comprobación de hora pregunta si cambia la hora del día en el último mensaje. Un sí muestra o pinta la versión correspondiente del fondo actual. Sin hora de World State, el modelo de decisión también elige amanecer, día, atardecer o noche.
-- Las comprobaciones solo agregan oportunidades para actuar. La ejecución propia de Illustrator y los cambios de ubicación de World State siguen contando.
+- Las comprobaciones solo añaden momentos en los que Marinara puede actuar. La ejecución programada de Illustrator y los cambios de ubicación de World State siguen funcionando como antes.
 - Si no hay respuesta (por falta de modelo, tiempo de espera agotado o un error), se omite la comprobación.
 
 Si no funcionó: sin un modelo de decisión elegido, la lista aparece desactivada e indica dónde elegir uno.
@@ -155,27 +155,27 @@ La cuenta de imágenes de Illustrator vuelve a pintar la imagen a partir de la o
 
 ## Fijar un fondo a un lugar
 
-Usa esto cuando un lugar de tu historia deba verse siempre igual: la habitación de John siempre muestra `john-bedroom` y tu propia habitación siempre muestra `my-bedroom`. Cuando la historia llega a un lugar fijado, se muestra su imagen, sin importar lo que hubiera elegido el agente Background.
+Usa esto cuando un lugar de tu historia deba verse siempre igual: la habitación de John siempre muestra `john-bedroom` y tu propia habitación siempre muestra `my-bedroom`. Cuando la historia llega a un lugar fijado, Marinara muestra la imagen de ese lugar, aunque el agente Background hubiera elegido otra.
 
 1. Abre **Chat Settings** con el botón de controles deslizantes del chat y abre **Background**.
 2. En **Pinned places** (Lugares fijados), haz clic en **Add place** (Agregar lugar).
 3. Haz clic en la imagen vacía y elige el fondo. Escribe el lugar tal como lo escribe la historia, por ejemplo `John's bedroom`.
 4. Opcional: debajo, añade otros nombres que la historia podría usar, separados por comas, como `John's room, the master bedroom`.
 
-Más rápido: cuando la historia esté en un lugar y se muestre la imagen correcta, haz clic en **Pin this picture to "John's bedroom"** (Fijar esta imagen a "John's bedroom").
+Una forma más rápida: cuando la historia esté en un lugar y se muestre la imagen correcta, haz clic en **Pin this picture to "John's bedroom"** (Fijar esta imagen a "John's bedroom").
 
 Cómo se distinguen los lugares:
 
-- El nombre más específico tiene prioridad. `John's bedroom` y `{{user}}'s bedroom` nunca se confunden, y un fondo fijado simplemente a `bedroom` solo se usa para habitaciones que nadie haya fijado.
+- El nombre más específico tiene prioridad. `John's bedroom` y `{{user}}'s bedroom` nunca se confunden, y un fondo fijado simplemente a `bedroom` solo se aplica a las habitaciones que no tengan un fondo fijado propio.
 - Una o dos palabras intermedias no impiden la coincidencia: "John's guest bedroom" coincide con `John's bedroom`, salvo que otro fondo fijado nombre ese lugar exactamente.
 - `{{user}}` es el nombre de tu persona y `{{char}}` el de cualquier personaje del chat, así que `{{user}}'s bedroom` coincide con "Alyssa's bedroom".
-- "My" y "our" pertenecen a quien escribió el mensaje. Cuando la respuesta de John dice que la historia está en "my bedroom", es la habitación de John; "your bedroom" en su respuesta es la tuya. En tu propio mensaje, "your bedroom" es la del personaje cuando solo hay uno en el chat.
+- "My" y "our" se refieren a quien escribió el mensaje. Cuando la respuesta de John dice que la historia está en "my bedroom", es la habitación de John; "your bedroom" en su respuesta es la tuya. En tu propio mensaje, "your bedroom" es la del personaje cuando solo hay uno en el chat.
 - Las mayúsculas, los acentos y los apóstrofos no importan. Los nombres coinciden con palabras completas: `John` nunca coincide con "Johnson".
 - Con **World Maps**, elige el lugar de la lista **World Maps place** (Lugar de World Maps). Un edificio fijado también abarca sus habitaciones que no tengan un fondo fijado propio.
 
 Qué ocurre:
 
-- La imagen se muestra una vez al llegar. Si eliges otro fondo a mano mientras estás allí, el tuyo permanece hasta que la historia se traslada a otro lugar.
+- Marinara cambia a la imagen fijada una vez, cuando la historia llega al lugar. Si después eliges otro fondo a mano, tu elección se mantiene hasta que la historia se traslada a otro lugar.
 - En un lugar fijado, el agente Background no puede cambiar la imagen e Illustrator no pinta un fondo nuevo para él.
 - Necesita la ubicación del agente **World State** (Estado del mundo) o World Maps. Al pie de la lista se muestra dónde está ahora la historia, y **Here** (Aquí) marca el fondo fijado en uso. Los fondos fijados funcionan en los chats de Roleplay.
 
@@ -188,7 +188,7 @@ Una imagen de la **Gallery** de un personaje (o una persona) etiquetada como fon
 1. Abre la **Gallery** del personaje, haz clic en el botón de etiqueta de una imagen y elige **Use as background** (Usar como fondo).
 2. Escribe los lugares que muestra, separados por comas, como `{{char}}'s bedroom, {{char}}'s room`. En la galería de un personaje, `{{char}}` es ese personaje; en la de una persona, `{{user}}` es esa persona. Déjalo vacío si la imagen no representa un lugar concreto.
 
-Las imágenes que nombran lugares funcionan como lugares fijados en todos los chats con ese personaje y aparecen en **Pinned places** dentro de **Chat Settings → Background** (Ajustes del chat → Fondo). Un fondo fijado en el propio chat tiene prioridad sobre una imagen de galería con el mismo nombre.
+Los fondos de galería que nombran lugares funcionan como lugares fijados en todos los chats con ese personaje y aparecen en **Pinned places** dentro de **Chat Settings → Background** (Ajustes del chat → Fondo). Si un fondo fijado en el chat y una imagen de galería usan el mismo nombre de lugar, tiene prioridad el fondo fijado en el chat.
 
 ## Tu biblioteca y el desenfoque
 

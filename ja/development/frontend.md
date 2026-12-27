@@ -629,7 +629,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 
 - マニフェスト: `public/manifest.json`。アプリ名は「Marinara Engine」、表示モードはstandalone、テーマはダークです。
 - アイコン: 64pxのファビコン、192pxと512pxのマスカブルアイコン、スプラッシュ用のロゴ。
-- Service Worker: `public/sw.js`です。手書きのファイルで、`main.tsx`で登録します。ページから通知を出せない環境(Android版Chrome、iPhoneにインストールしたアプリ)でメッセージの通知を表示し、通知がクリックされるとアプリを開きます。ファイルは保存せず、`fetch`ハンドラーもありません。新しいバージョンは確認なしで切り替わり、2.5.4までのバージョンが同じアドレスに置いていたWorkboxのworkerのキャッシュを削除します。
+- Service Worker: `public/sw.js`です。手書きのファイルで、`main.tsx`で登録します。ページから通知を出せない環境(Android版Chrome、iPhoneにインストールしたアプリ)でメッセージの通知を表示し、通知がクリックされるとアプリを開きます。ファイルはキャッシュせず、`fetch`ハンドラーもありません。新しいバージョンは確認なしで切り替わり、2.5.4までのバージョンが同じアドレスに置いていたWorkboxのworkerのキャッシュを削除します。
 - キャッシュ: ブラウザー自身のキャッシュを使い、サーバーの`platform/client-static-config.ts`が付けるヘッダーに従います。`assets/`のファイルは名前にフィンガープリントを、Professor Mariのスプライトパックはアドレスにバージョンを含むため、どちらも1年間残ります。その他の画像は1日残ります。差し替えた画像は、アップデートから1日以内に表示されます。`index.html`は毎回ブラウザーがサーバーに問い合わせます。
 - workerがない環境: スマートフォン版アプリにはこのファイルが含まれません。Viteの開発サーバーではクライアントが登録しません。デスクトップアプリのウィンドウではService Workerを使えません(`desktop/preload.cjs`)。
 - キープアライブ: `lib/keep-alive.ts`がWeb Locks APIとBroadcastChannelのpingを使い、タブがスリープしないようにします。

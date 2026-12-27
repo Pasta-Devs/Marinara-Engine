@@ -24,13 +24,13 @@ Nad polem wiadomości pojawia się teraz przycisk **Push Story**, a w sekcji **A
 
 Tryb wybierasz z tego menu za każdym razem. Nie ma trybu domyślnego ani ustawienia trybu w **Chat Settings**.
 
-Aby anulować przed wysłaniem, kliknij ponownie uzbrojony przycisk. Pojawia się komunikat "Push Story disarmed."
+Aby anulować przed wysłaniem, kliknij ponownie przycisk **Push Story**. Pojawia się komunikat "Push Story disarmed."
 
 Jeśli to nie zadziałało: **Push Story** nie reaguje w trakcie generowania odpowiedzi. Poczekaj, aż odpowiedź się skończy, i dopiero wtedy go kliknij.
 
 ## Włącz funkcję Secret Plot
 
-**Secret Plot** to ukryty, długofalowy wątek fabularny. AI prowadzi sekretny plan na dalszy ciąg historii. Plan trafia do promptu (tekstu, który Marinara wysyła do AI), ale pozostaje przed tobą ukryty, dopóki go nie odsłonisz. Domyślnie funkcja jest wyłączona. W przeciwieństwie do **Push Story** działa przez wiele odpowiedzi i aktualizuje swój plan w stałych odstępach.
+**Tajny wątek** to ukryty, długofalowy wątek fabularny. AI przechowuje sekretny plan dalszego rozwoju historii. Marinara dodaje plan do promptu (tekstu, który Marinara wysyła do AI), ale ukrywa go przed tobą, dopóki go nie odsłonisz. Funkcja **Tajny wątek** jest domyślnie wyłączona. W przeciwieństwie do **Push Story** działa przez wiele odpowiedzi i aktualizuje swój plan w stałych odstępach.
 
 1. Otwórz **Chat Settings → Agents** i znajdź kartę **Narrative Director**.
 2. Włącz przełącznik **Secret Plot**. Jego etykieta brzmi "Maintain a hidden long-term arc for this roleplay."
@@ -54,7 +54,7 @@ Wątek jest zapisany razem z agentem **Narrative Director**. Wyczyszczenie wynik
 
 ## Zmień prompt funkcji Secret Plot
 
-**Secret Plot Prompt** (prompt funkcji Secret Plot) zawiera instrukcje, według których agent Narrative Director pisze i aktualizuje wątek. Wbudowany prompt przedstawia każdy wątek jako zagadkę do odkrycia. Pasuje to do przygód i intryg, ale może nie pasować do historii napędzanej przez postacie.
+**Prompt tajnego wątku** zawiera instrukcje, według których agent Narrative Director pisze i aktualizuje wątek. Wbudowany prompt przedstawia każdy wątek jako zagadkę do odkrycia. Pasuje to do opowieści przygodowych i intryg, ale może nie pasować do historii skupionej na postaciach.
 
 1. Otwórz panel **Agents** i edytuj agenta **Narrative Director**.
 2. W sekcji **Secret Plot** kliknij **Copy default to edit** (skopiowanie domyślnego tekstu do edycji).

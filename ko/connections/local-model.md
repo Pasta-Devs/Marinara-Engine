@@ -120,7 +120,7 @@ Nemotron-3.5-Embed-1B는 그림도 읽습니다. 이 모델을 **Embeddings** �
 
 ## 내장 Decision 모델 설치하기
 
-**Built-in decision model**은 Marinara가 다운로드해 내 컴퓨터에서 내장 모델과 나란히 실행하는 전용 Decision 모델입니다. 아무것도 컴퓨터 밖으로 나가지 않습니다. 채팅 모델의 메모리 사용량에 이 모델의 사용량이 더해집니다. 설치할 모델을 고르려면 [내장 Decision 모델 고르기](decision-models.md#which-built-in-decision-model)를 참고하세요.
+**Built-in decision model**은 Marinara가 다운로드해 내 컴퓨터에서 내장 모델과 나란히 실행하는 전용 Decision 모델입니다. 아무것도 컴퓨터 밖으로 나가지 않습니다. Decision 모델에는 채팅 모델이 쓰는 메모리 외에 추가 메모리가 필요합니다. 설치할 모델을 고르려면 [내장 Decision 모델 고르기](decision-models.md#which-built-in-decision-model)를 참고하세요.
 
 1. 상단 바에서 **Connections**를 클릭한 다음 **Built-in** 탭을 클릭하세요.
 2. **Built-in model**을 클릭한 다음 **Built-in model (decisions)**까지 스크롤하세요. Lite 설치본에서는 이 페이지가 Decision 모델 전용입니다.

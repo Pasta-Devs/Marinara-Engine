@@ -101,7 +101,7 @@ Estas tres acciones se parecen y hacen cosas distintas.
 
 | Acción | Resultado |
 | --- | --- |
-| **Regenerate** | Un nuevo swipe. El original se conserva. En una pantalla táctil, la app primero pregunta "Regenerate this message as a new swipe?" (¿Regenerar este mensaje como un nuevo swipe?). Con una dirección guiada preparada, el botón dice **Regenerate (guided)**. |
+| **Regenerate** | Un nuevo swipe. El original se conserva. En una pantalla táctil, la app primero pregunta "Regenerate this message as a new swipe?" (¿Regenerar este mensaje como un nuevo swipe?). Cuando **Guiar swipes/regeneraciones con la entrada del chat** está activado y el cuadro de mensaje contiene texto, el botón dice **Regenerar (guiado)**. |
 | `/continue` | Más texto en el mismo mensaje, sin un nuevo swipe. |
 | **Send** (Enviar) vacío | Una respuesta nueva. |
 
@@ -125,7 +125,7 @@ Haz clic en **Hide from AI** para mantener un mensaje fuera del prompt en los tu
 
 En un chat grupal de Roleplay, **Hide from AI** abre un selector de avatares. Elige el avatar del grupo para ocultar el mensaje a todos, o elige uno o más personajes para ocultarlo solo a ellos. Una marca de ojo tachado en el mensaje muestra quién no puede verlo. En un chat de un solo personaje, el botón oculta o muestra el mensaje directamente.
 
-Si ocultas un mensaje a un personaje, ese personaje sigue recibiendo un susurro que haya en él, pero nada del resto. Ocultarlo a todos también quita los susurros. Consulta [Susurros y secretos](../roleplay/commands.md#whispers-and-secrets).
+Si ocultas un mensaje a un personaje y el mensaje contiene un susurro dirigido a él, ese personaje sigue recibiendo el susurro, pero no el resto del mensaje. Ocultarlo a todos también quita los susurros. Consulta [Susurros y secretos](../roleplay/commands.md#whispers-and-secrets).
 
 Para ocultar un rango, usa `/hide` y `/unhide`. Consulta [Referencia de comandos slash](slash-commands.md). Los números de mensaje empiezan en 1 en el primer mensaje.
 

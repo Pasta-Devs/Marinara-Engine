@@ -18,7 +18,7 @@ Antes de começar: você precisa de um modelo de imagem. Configure um antes, cas
 
 A **Gallery** guarda as imagens e os vídeos de um chat. Ela é uma seção de **Chat Settings** (configurações do chat). No computador, você pode destacá-la em uma janela própria (veja [Destacar uma seção em uma janela própria](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). O botão **Background** (plano de fundo) dela cria a arte de fundo da cena atual.
 
-No Roleplay, o botão **Background** aparece assim que o agente **Illustrator** é instalado. Não é preciso adicioná-lo ao chat nem ativar os agentes. Assim como **Illustrate**, ele roda uma vez e não inicia execuções automáticas.
+No Roleplay, o botão **Background** aparece assim que o agente **Illustrator** é instalado. Não é preciso adicioná-lo ao chat nem ativar os agentes. Assim como **Illustrate**, o botão **Background** executa o Illustrator uma vez e não inicia execuções automáticas.
 
 Para gerar um plano de fundo:
 
@@ -63,7 +63,7 @@ Abaixo dos botões fica a área **Upload Images** (enviar imagens). Arraste imag
 Passe o ponteiro sobre uma imagem da aba **Images**, ou toque nela no celular, para ver as ações:
 
 - Abrir a imagem em tamanho real (**Open gallery image**).
-- **Pin to chat**: fixa a imagem no chat como uma imagem flutuante. Arraste-a para movê-la e use a alça do canto para redimensioná-la. Ela mantém o lugar e o tamanho quando você recarrega a página neste navegador. O botão de trava ao lado do botão de dispensar impede que ela seja movida ou redimensionada até você destravá-la.
+- **Pin to chat**: fixa a imagem no chat como uma imagem flutuante. Arraste-a para movê-la e use a alça do canto para redimensioná-la. A imagem fixada mantém a posição e o tamanho quando você recarrega a página neste navegador. O botão de trava ao lado do botão de dispensar impede que ela seja movida ou redimensionada até você destravá-la.
 - **Download image**: salva a imagem no dispositivo.
 - **Animate illustration**: transforma essa imagem em um vídeo de cena.
 - **Copy prompt**: copia o prompt salvo da imagem. Se a imagem não tiver um prompt salvo, aparece **No prompt saved** e o botão fica desativado.

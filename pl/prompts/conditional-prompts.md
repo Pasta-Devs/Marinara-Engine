@@ -18,7 +18,7 @@ Write a reply of normal length.
 {{/if}}
 ```
 
-Blok może zmieścić się w jednej linii albo zająć kilka, a bloki można zagnieżdżać.
+Blok możesz zapisać w jednej linii albo w kilku, a bloki można zagnieżdżać.
 
 ## Operatory
 
@@ -144,7 +144,7 @@ Zanim zaczniesz: wybierz model decyzyjny w **Decision model** (model decyzyjny) 
 
 Może odpowiadać tak lub nie (`decision:`) albo wybierać jedną z kilku odpowiedzi (`decision_choice:`), a model wbudowany odczytujący obrazy może też oglądać obrazy i klipy z czatu. Rodzaje odpowiedzi i więcej przykładów znajdziesz w sekcji [Na co może odpowiedzieć model decyzyjny](../connections/decision-models.md#what-a-decision-model-can-answer).
 
-Pomysły: opisz nowe miejsce tylko wtedy, gdy scena się przeniosła, dołączaj zasady tempa walki tylko podczas walki, wstrzymaj eskalację w presecie powolnego rozwoju relacji albo w bloku grupowym każ odpowiadać bezpośrednio tylko tej postaci, do której ktoś się zwrócił.
+Pomysły: opisz nowe miejsce tylko wtedy, gdy scena się przeniosła, dołączaj zasady tempa walki tylko podczas walki, zapobiegaj zbyt szybkiej eskalacji w presecie powolnego rozwoju relacji albo w bloku grupowym każ odpowiadać bezpośrednio tylko tej postaci, do której ktoś się zwrócił.
 
 ### Tak lub nie: `decision:`
 
@@ -187,10 +187,10 @@ Keep combat pacing rules in effect.
 ```
 
 - `sticky:N`: po odpowiedzi tak stwierdzenie pozostaje prawdziwe przez N tur bez pytania.
-- `cooldown:N`: zaczyna się po zakończeniu sticky albo zaraz po odpowiedzi tak. Przez N tur stwierdzenie oznacza nie i nie jest zadawane.
+- `cooldown:N`: zaczyna się po zakończeniu sticky albo zaraz po odpowiedzi tak. Przez N tur stwierdzenie jest traktowane jako nie i nie jest zadawane.
 - Tura to każda nowa wiadomość czytana przez model decyzyjny. Regeneracja lub swipe tej samej wiadomości to ta sama tura, więc ponowne losowanie nigdy nie skraca licznika.
-- Zatrzymane stwierdzenie nie jest zadawane i nie liczy się do **Decision statements per turn** (stwierdzenia decyzyjne na turę).
-- Dla `decision_choice:` sticky zachowuje wybraną opcję, a cooldown traktuje każde porównanie jako nie.
+- Gdy obowiązuje sticky lub cooldown, stwierdzenie nie jest zadawane i nie liczy się do **Stwierdzenia decyzyjne na turę**.
+- Dla `decision_choice:` sticky zachowuje wybraną opcję, a podczas cooldown każde porównanie jest fałszywe.
 - Stwierdzenie zapisane w kilku miejscach używa najdłuższego sticky i cooldown.
 - Peek Prompt pokazuje zachowaną odpowiedź i nigdy nie przesuwa licznika.
 
@@ -236,9 +236,9 @@ Describe the new weather in a sentence.
 {{/if}}
 ```
 
-- Pytanie pada w pierwszej turze, w której aplikacja do niego dociera, następnie 3 tury później i tak dalej. Między sprawdzeniami stwierdzenie oznacza nie, nie jest zadawane i nie liczy się do **Decision statements per turn**.
+- Pytanie pada w pierwszej turze, w której aplikacja do niego dociera, następnie 3 tury później i tak dalej. Między sprawdzeniami stwierdzenie jest traktowane jako nie, nie jest zadawane i nie liczy się do **Decision statements per turn**.
 - Regeneracja lub swipe nie przesuwa harmonogramu.
-- Sticky i cooldown nadal zatrzymują odpowiedź. `every:` decyduje tylko o tym, kiedy zadawane jest stwierdzenie, którego nic nie zatrzymuje.
+- Sticky i cooldown nadal obowiązują. `every:` decyduje tylko o tym, kiedy zadawać stwierdzenie, na które sticky ani cooldown nie dostarczają już odpowiedzi.
 - Stwierdzenie zapisane w kilku miejscach używa najmniejszego `every:`.
 
 <a id="priority"></a>
@@ -253,7 +253,7 @@ Gdy plan promptu zawiera więcej stwierdzeń, niż pozwala limit **Decision stat
 ```
 
 - Stwierdzenia o wysokim priorytecie są zadawane pierwsze, a o niskim ostatnie. Przy jednakowym priorytecie decyduje kolejność w prompcie.
-- Stwierdzenia ponad limit oznaczają nie, począwszy od najniższego priorytetu, a Peek Prompt je wymienia.
+- Stwierdzenia ponad limit są traktowane jako nie, począwszy od najniższego priorytetu, a Peek Prompt je wymienia.
 - Stwierdzenie zapisane w kilku miejscach używa najwyższego priorytetu.
 - Najpierw planowane są własne stwierdzenia promptu (preset, karty, persona, notatki autora). Stwierdzenia lorebooków wykorzystują miejsca, które zostały, niezależnie od priorytetu.
 
@@ -270,7 +270,7 @@ Wbudowany model decyzyjny odczytujący obrazy (Liquid d1, Valen, Winnow) może t
 
 - Obrazy to przesłane pliki, selfie z galerii i ilustracje; klipy to wygenerowane wideo scen. Każdy obraz i klip jest najpierw pomniejszany.
 - Każdy obraz lub klip spowalnia ocenę stwierdzenia. Po pierwszym uruchomieniu modelu na twoim komputerze jego szczegóły pokazują, ile czasu zajmuje przetworzenie jednego obrazu lub klipu.
-- `media_within:N` zadaje stwierdzenie tylko wtedy, gdy w jednej z N najnowszych wiadomości jest obraz (albo klip, przy `clips:`). W pozostałych turach jest ono odczytywane jako nie i nie jest zadawane.
+- `media_within:N` zadaje stwierdzenie tylko wtedy, gdy w jednej z N najnowszych wiadomości jest obraz (albo klip, przy `clips:`). W pozostałych turach jest ono traktowane jako nie i nie jest zadawane.
 - Stwierdzenia proszące o te same obrazy współdzielą jedno żądanie. Model odczytujący tylko tekst ani hostowane połączenie decyzyjne nigdy nie otrzymują obrazów.
 
 Wszystkie modyfikatory można łączyć w dowolnej kolejności: `decision:"..." priority:high sticky:3 cooldown:5 every:2`.
@@ -317,7 +317,7 @@ Jak sprawdzić sformułowanie:
 
 Pytania aktywacyjne agentów i Smart response order są oddzielne od tego ustawienia.
 
-Do planu danego etapu wchodzą tylko stwierdzenia, których ten etap może użyć: włączone sekcje i grupy presetu, wybrane opcje zmiennych i treść aktywowanych wpisów lorebooka. Stały warunek może wykluczyć stwierdzenie, na przykład `{{#if char == "Dottore" && decision:"..."}}`, gdy postacią jest Mira. Warunek zmiennej tego nie robi, bo zmienne mogą się zmienić podczas budowania promptu. Stwierdzenia zatrzymane przez sticky, cooldown lub `every:` nie zajmują miejsca. Pominięte stwierdzenia oznaczają nie.
+Do planu danego etapu wchodzą tylko stwierdzenia, których ten etap może użyć: włączone sekcje i grupy presetu, wybrane opcje zmiennych i treść aktywowanych wpisów lorebooka. Stały warunek może wykluczyć stwierdzenie, na przykład `{{#if char == "Dottore" && decision:"..."}}`, gdy postacią jest Mira. Warunek zmiennej tego nie robi, bo zmienne mogą się zmienić podczas budowania promptu. Stwierdzenia, które nie są zadawane z powodu sticky, cooldown lub `every:`, nie zajmują miejsca. Pominięte stwierdzenia są traktowane jako nie.
 
 #### Żądania i czas
 
@@ -345,11 +345,11 @@ Najbardziej prawdopodobne przyczyny, w kolejności:
 
 1. Nie wybrano modelu decyzyjnego. Każdy warunek decyzyjny jest fałszywy. Edytor pokazuje ostrzeżenie pod każdym polem, które go używa.
 2. Model decyzyjny nie odpowiada: błędny klucz, brak środków lub limit żądań na koncie hostowanym, model lokalny zatrzymany lub zbyt wolny albo zainstalowany model decyzyjny, który nie wystartował. Zobacz [Rozwiązywanie problemów z modelami decyzyjnymi](../connections/decision-models.md#troubleshooting).
-3. To model rozumujący, który wstrzymuje się przed odpowiedzią.
+3. To model rozumujący, który domyślnie nie odpowiada na sprawdzenia wykonywane przed odpowiedzią na czacie.
 4. Zbyt wiele stwierdzeń na etapie planowania, ponad limit.
 5. Odpowiada, ale poniżej swojego progu. Zwykle chodzi o sformułowanie.
 
-Sprawdź, co zgłasza **Test**, i użyj **Peek Prompt**, żeby zobaczyć wysłane gałęzie. Peek Prompt wymienia stwierdzenia, które nie mają jeszcze odpowiedzi i oznaczają nie. Przy poziomie logowania debug każde stwierdzenie, jego odpowiedź i to, czy odczytano ją jako tak, trafiają do logów. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Problem rzadko leży w presecie. Zwykle chodzi o sformułowanie albo o gałąź, która niesie coś, bez czego prompt nie może się obejść.
+Sprawdź, co zgłasza **Test**, i użyj **Peek Prompt**, żeby zobaczyć wysłane gałęzie. Peek Prompt wymienia stwierdzenia, które nie mają jeszcze odpowiedzi i są traktowane jako nie. Przy poziomie logowania debug każde stwierdzenie, jego odpowiedź i to, czy potraktowano ją jako tak, trafiają do logów. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels). Problem rzadko leży w strukturze presetu. Przyczyną zwykle jest sformułowanie stwierdzenia albo gałąź zawierająca tekst, którego prompt potrzebuje za każdym razem.
 
 ## Powiązane przewodniki
 

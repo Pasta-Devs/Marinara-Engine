@@ -66,9 +66,7 @@ DEEPLX_LOCAL_URLS_ENABLED=true
 - **Outgoing Message Prompt**(送信メッセージのプロンプト)と**Incoming Response Prompt**(受信した返信のプロンプト): 自分のメッセージとAI自身の返信を翻訳するときに、AIが受け取る指示です。どちらにも組み込みのデフォルトが入っていて、このチャット用に書き換えられます。`{{targetLanguage}}`は、**Model Language**または**My Language**に置き換わります。プロンプトを変更したあとは、**Restore**(復元)で元に戻せます。デフォルトのプロンプトは次のとおりです。
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## 自動翻訳をオンにする
@@ -80,7 +78,7 @@ Output ONLY the translated text, nothing else -- no explanations, no extra comme
 - **Show Draft Translate Button**(下書きの翻訳ボタンを表示): **Send**の隣に**Translate draft**ボタンを追加します。送信する前に翻訳を確かめ、手直しできます。**Translate My Messages**の手動版です。
 - **Show Only Translation**(翻訳だけを表示): 翻訳したメッセージで、原文と翻訳を並べる代わりに、原文の位置に翻訳を表示します。
 
-Conversationでは、パソコンでもモバイルでも、入力欄のスマイルボタンから**Tools → Translate draft**(ツール → 下書きを翻訳)を選んで、未送信の下書きをいつでも翻訳できます。どちらのトグルもオンにする必要はありません。このチャットの入力翻訳の設定を使い、確認できるよう下書きを置き換えます。何も送信しません。翻訳に失敗した場合、下書きは元のまま残ります。
+Conversationでは、パソコンでもモバイルでも、入力欄のスマイルボタンから**Tools → Translate draft**(ツール → 下書きを翻訳)を選んで、未送信の下書きをいつでも翻訳できます。どちらのトグルもオンにする必要はありません。このメニュー項目は、チャットの入力翻訳の設定を使い、内容を確認できるよう下書きを翻訳結果で置き換えます。何も送信しません。翻訳に失敗した場合、下書きは元のまま残ります。
 
 <a id="translator-defaults-for-new-chats"></a>
 

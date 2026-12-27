@@ -39,7 +39,7 @@
 
 - **Name (optional)**(이름, 선택 사항): 패널에 표시되는 이름입니다. 비워 두면 서비스 이름을 씁니다. 같은 서비스의 두 번째 계정에는 `OpenAI · …a1b2`처럼 키의 마지막 4자가 붙습니다.
 - **Address**(주소): Marinara가 요청을 보내는 곳입니다. 비워 두면 Marinara가 서비스 자체 주소를 씁니다. 프록시, 게이트웨이, 직접 운영하는 서버를 쓸 때만 입력하세요. 내 컴퓨터에서 로그인하는 서비스에는 이 필드가 표시되지 않습니다. OpenAI 채팅 형식을 쓰는 서비스라면 `/chat/completions`로 끝나는 전체 주소를 입력해도 됩니다. Marinara는 모든 요청에 그 앞부분을 씁니다.
-- **Requests per minute**(분당 요청 수): 이 계정에서 Marinara의 요청 속도를 늦춥니다. 비워 두면 제한이 없습니다. 1~600 사이의 값을 쓸 수 있습니다.
+- **Requests per minute**(분당 요청 수): Marinara가 이 계정에 매분 보내는 요청 수를 제한합니다. 비워 두면 제한이 없습니다. 1~600 사이의 값을 쓸 수 있습니다.
 - **Parallel jobs**(병렬 작업 수): 동시에 실행되는 요청 수입니다. 비워 두면 제한이 없습니다. 다만 내 컴퓨터나 홈 네트워크에 있는 Custom 계정(또는 자체 호스팅으로 표시된 계정)은 비워 두면 한 번에 2개씩 실행합니다. 1~16 사이의 값을 쓸 수 있습니다. **Edit account**(계정 편집)에서는 같은 설정이 **Parallel requests**(병렬 요청 수)라는 이름으로 표시됩니다. 요청이 실행할 자리를 기다릴 때는 답변이 백그라운드 작업보다 먼저 처리됩니다. [작업 순서에 따른 요청 처리](local-self-hosted.md#requests-go-in-task-order)를 참고하세요.
 
 키 대신 내 컴퓨터의 로그인을 쓰는 서비스도 있습니다. 이런 서비스에는 **Sign in**(로그인) 태그가 붙고 키 입력란이 없습니다. [Claude, ChatGPT, Grok 구독 연결](subscription-clis.md)을 참고하세요. 내 컴퓨터의 서버라면 [로컬 모델 또는 자체 호스팅 모델 연결하기](local-self-hosted.md)를 참고하세요. 테스트가 실패하면 **Continue anyway**(그래도 계속)가 나타납니다. 이 버튼은 테스트를 통과하지 않은 채로 계정을 저장합니다.
@@ -98,7 +98,7 @@
 
 이 페이지에는 Main, Agents, 미디어 작업 외에도 **Image reading**(이미지 읽기)과 **Schedules**(스케줄)가 있습니다. **Schedules**는 캐릭터 스케줄을 작성하는 모델입니다([스케줄](../conversation/schedules.md) 참고). 모델이 없으면 채팅 모델을 따르고, 그다음 Main을 따릅니다. 모든 작업은 페이지에 한 번씩만 나옵니다. 목록으로 돌아가려면 **Accounts** 탭을 클릭하세요.
 
-작업의 모델을 바꾸려면 그 행이나 버튼을 클릭하세요. 세 행을 빼면 그 작업의 **Model for**(용도별 모델) 창이 열립니다. **Decision**(판단)과 **Embeddings**(임베딩)는 각자의 컨트롤을 엽니다([Decision 모델](decision-models.md)과 [지원하는 AI 제공자](providers-reference.md#embeddings) 참고). **Dictation**(받아쓰기, 음성 인식)은 음성 입력 설정을 엽니다. **Voice**, **Dictation**, **Image reading**(이미지 읽기)의 톱니바퀴를 클릭하면 각각의 설정 창이 열립니다. Image reading의 설정 창에는 모델에 보내는 요청 내용이 있습니다([이미지 캡셔닝](../prompts/generation-parameters.md#what-the-reading-model-is-asked) 참고). **Voice** 모델을 고르면 음성 합성이 켜집니다.
+작업의 모델을 바꾸려면 그 행이나 버튼을 클릭하세요. 세 행을 빼면 그 작업의 **Model for**(용도별 모델) 창이 열립니다. **Decision**(판단)과 **Embeddings**(임베딩)는 각자의 컨트롤을 엽니다([Decision 모델](decision-models.md)과 [지원하는 AI 제공자](providers-reference.md#embeddings) 참고). **Dictation**(받아쓰기, 음성 인식)은 음성 입력 설정을 엽니다. **Voice**, **Dictation**, **Image reading**(이미지 읽기)의 톱니바퀴를 클릭하면 각각의 설정 창이 열립니다. **Image reading** 설정 창에는 Marinara가 모델에 보내는 지시가 있습니다([이미지 캡셔닝](../prompts/generation-parameters.md#what-the-reading-model-is-asked) 참고). **Voice** 모델을 고르면 음성 합성이 켜집니다.
 
 **Model for** 창에서는 다음과 같이 하세요.
 

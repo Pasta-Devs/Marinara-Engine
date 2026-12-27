@@ -8,7 +8,7 @@ Der Abschnitt **Connected Chats** (verknüpfte Chats) in den **Chat Settings** (
 
 Eine Verknüpfung koppelt eine Conversation an einen Roleplay- oder Game-Chat. Jeder Chat kann immer nur eine Verknüpfung haben.
 
-- Die Conversation liest in jedem Zug automatisch die letzten Nachrichten des verknüpften Story-Chats, dazu seine aktuelle Szene aus dem World-State-Tracker (Ort, Uhrzeit, Datum, Wetter). Bei einem Roleplay kannst du über [Details zur Story](#story-details) auch die Charaktere einbeziehen oder Szene und Charaktere ausblenden.
+- Die Conversation liest in jedem Zug automatisch die letzten Nachrichten des verknüpften Story-Chats, dazu seine aktuelle Szene aus dem World-State-Tracker (Ort, Uhrzeit, Datum, Wetter). Bei einem Roleplay teilt [Details zur Story](#story-details) auch Angaben über die Charaktere. Dort kannst du sowohl die Szene als auch die Charakterangaben ausschalten.
 - Charaktere reichen Informationen in die andere Richtung mit Befehlen weiter. Siehe [Informationen über die Verknüpfung weitergeben](#passing-information-across-the-link). Ist die Verknüpfung Teil der Story eines Roleplays, gehören auch deine neuen Textnachrichten zu dieser Story. Sonst liest der Story-Chat die Conversation nicht zurück.
 
 ## Eine Conversation mit einem Roleplay- oder Game-Chat verknüpfen
@@ -70,8 +70,8 @@ Die Conversation besteht dann aus Textnachrichten zwischen dir und den Charakter
 
 - Das Roleplay bekommt, was die Conversation weiterreicht, als Textnachrichten, von denen die Charaktere wissen, nicht als Notizen außerhalb der Rolle.
 - Das Roleplay bietet seinen Charakteren das Tag `<ooc>` nicht an.
-- Eine Direktnachricht aus dem Roleplay, die des Erzählers oder deine eigene mit `/dm`, bindet die beiden Chats für eine Weile aneinander. Das dauert bis zu 8 Runden, wobei eine Runde deine Nachricht und die Antworten darauf ist. Sobald der Chat mit `[influence]` etwas weiterreicht oder du wieder im Roleplay schreibst, endet es nach 2 weiteren Runden. Jedes weitere `[influence]` bringt wieder 2 Runden, aber nie mehr als die 8 insgesamt. Mit der nächsten Direktnachricht beginnt es von vorn.
-- In dieser Zeit richten sich die Charaktere der Conversation nach der Zeit der Story: der Uhrzeit und dem Datum im World-State-Tracker des Roleplays oder dem, was seine letzten Nachrichten zeigen. Die echte Uhr und die Zeitpläne der Charaktere für heute kommen nicht in den Prompt. Ein Charakter, der laut Zeitplan beschäftigt oder offline ist, beantwortet deine Nachricht ohne Wartezeit. Ein Status, den du selbst setzt, zählt weiterhin. Danach sind die Uhr und die Zeitpläne wieder da. Nachrichtenzeiten im Chat, Anwesenheit und autonome Nachrichten richten sich immer nach der echten Zeit.
+- Eine Direktnachricht aus dem Roleplay, die des Erzählers oder deine eigene mit `/dm`, bindet die beiden Chats für eine Weile aneinander. Das dauert bis zu 8 Runden, wobei eine Runde deine Nachricht und die Antworten darauf ist. Sobald der Chat mit `[influence]` etwas weiterreicht oder du wieder im Roleplay schreibst, endet die Bindung nach 2 weiteren Runden. Jedes weitere `[influence]` setzt die verbleibenden Runden auf 2 zurück, aber insgesamt sind es nie mehr als 8. Mit der nächsten Direktnachricht beginnt eine neue Bindung.
+- In dieser Zeit richten sich die Charaktere der Conversation nach der Zeit der Story: der Uhrzeit und dem Datum im World-State-Tracker des Roleplays oder dem, was seine letzten Nachrichten zeigen. Die echte Uhr und die Zeitpläne der Charaktere für heute kommen nicht in den Prompt. Ein Charakter, der laut Zeitplan beschäftigt oder offline ist, beantwortet deine Nachricht ohne Wartezeit. Ein Status, den du selbst setzt, zählt weiterhin. Wenn die Bindung endet, verwendet der Prompt wieder die echte Uhrzeit und die Zeitpläne. Nachrichtenzeiten im Chat, Anwesenheit und autonome Nachrichten richten sich immer nach der echten Zeit.
 - Eine Uhr neben dem Namen des Charakters oben in der Conversation zeigt, dass sich deine nächste Nachricht nach der Zeit der Story richtet. Wähle den Namen aus, um zu sehen, wie spät es dort ist und für wie viele Runden das noch gilt.
 - Die Textnachrichten, die ihr in dieser Zeit austauscht, kommen bei deinem nächsten Zug dort als **Texts with**-Karte in den Verlauf des Roleplays. Worüber ihr danach redet, bleibt in der Conversation. Siehe [Textnachrichten werden Teil der Story](#texts-join-the-story).
 - Den Charakteren der Conversation wird gesagt, dass ihre Textnachrichten Teil der Story sind, und sie werden ermuntert, mit `[influence]` weiterzureichen, was dort wichtig ist.
@@ -82,7 +82,7 @@ Ein privater Chat, den ein Roleplay eröffnet hat (siehe [Einen Charakter aus de
 
 ## Was der andere Chat weiß
 
-Eine verknüpfte Conversation oder ein privater Chat, der aus einem Roleplay eröffnet wurde, liest vor jeder Antwort die letzten 20 Nachrichten des Roleplays. Sie liest sie als Ereignisse: den Text des Erzählers samt den Textnachrichten, die der Erzähler darin geschickt hat, und für die Karten Zeilen wie „Ylli texted Raven privately“. Die Erzählung der Story erreicht jeden solchen Chat. Eine Textnachricht, eine Antwort oder etwas Weitergereichtes erreicht nur einen Chat, in dem einer seiner Charaktere es gesendet oder bekommen hat. Eine private Nachricht an Raven taucht also nie in einem Gruppenchat auf, in dem Raven nicht ist. **Peek Prompt** zeigt denselben Text, den die Antwort bekommt.
+Eine verknüpfte Conversation oder ein privater Chat, der aus einem Roleplay eröffnet wurde, liest vor jeder Antwort die letzten 20 Nachrichten des Roleplays. Marinara stellt sie als Ereignisse dar: den Text des Erzählers samt den Textnachrichten, die der Erzähler darin geschickt hat, und für die Karten Zeilen wie „Ylli texted Raven privately“. Die Erzählung der Story erreicht jeden solchen Chat. Eine Textnachricht, eine Antwort oder etwas Weitergereichtes erreicht nur einen Chat, in dem einer seiner Charaktere es gesendet oder bekommen hat. Eine private Nachricht an Raven taucht also nie in einem Gruppenchat auf, in dem Raven nicht ist. **Prompt ansehen** zeigt denselben Text, den die Antwort bekommt.
 
 <a id="story-details"></a>
 
@@ -92,11 +92,11 @@ Den Schalter **Story details** (Details zur Story) findest du in beiden verknüp
 
 - **Die Szene** umfasst Ort, Uhrzeit, Datum und Wetter aus dem World-State-Tracker des Roleplays.
 - **Zu den Charakteren** liefert der [Character Tracker](../agents/built-in-agents.md#character-tracker) des Roleplays den zuletzt gespeicherten Stand. Dazu gehören Stimmung und Kleidung sowie die Angabe, ob und wo der jeweilige Charakter gerade in der Szene ist. Bei abwesenden Charakteren steht dort, wann und wo sie zuletzt in der Story aufgetaucht sind.
-- **Gedanken und Ziele** kennt jeder Charakter nur von sich selbst, wenn du mit ihm allein chattest oder in einer Gruppe jeder einzeln antwortet (**Individual**). In einer Gruppe im Modus **Merged** entsteht eine gemeinsame Antwort. Dafür enthält der Prompt die Gedanken und Ziele aller Charaktere mit ihren Namen. Wenn du eine deiner eigenen Nachrichten neu generierst, enthält der Prompt keine Gedanken oder Ziele der Charaktere.
+- **Gedanken und Ziele** kennt jeder Charakter nur von sich selbst, wenn du mit ihm allein chattest oder in einer Gruppe jeder einzeln antwortet (**Einzeln**). In einer Gruppe im Modus **Merged** entsteht eine gemeinsame Antwort. Dafür enthält der Prompt die Gedanken und Ziele aller Charaktere mit ihren Namen. Wenn du eine deiner eigenen Nachrichten neu generierst, enthält der Prompt keine Gedanken oder Ziele der Charaktere.
 
 In einer Conversation außerhalb der Rolle kennzeichnet Marinara alle diese Angaben als Teil der Story. Die Charaktere wissen also, was die Figur, die sie spielen, dort trägt, fühlt und denkt.
 
-Schaltest du **Story details** aus, bekommt die Conversation diese Angaben auch dann nicht mehr, wenn du sie später mit einem anderen Roleplay verknüpfst. Sie erfährt weiterhin, was im Roleplay passiert ist. Beim Beantworten einer Direktnachricht kennt sie auch die Uhrzeit in der Story.
+Schaltest du **Story details** aus, bekommt die Conversation diese Angaben auch dann nicht mehr, wenn du sie später mit einem anderen Roleplay verknüpfst. Sie erfährt weiterhin, was im Roleplay passiert ist. Beim Beantworten einer Direktnachricht richtet sie sich weiterhin nach der Zeit der Story.
 
 Das Ziel stammt aus einem eigenen Feld namens **Goal** oder **Goals** auf der Tracker-Karte des Charakters. Für Ort und Uhrzeit brauchst du den World-State-Tracker.
 
@@ -106,7 +106,7 @@ In der Conversation läuft kein Tracker. Es fällt keine zusätzliche Anfrage an
 
 Auch ohne Verknüpfung kann eine Conversation von den anderen Chats ihrer Charaktere wissen. **Cross-Chat Awareness** ist ein Schalter im Abschnitt **Connected Chats** einer Conversation. Seine Beschreibung lautet „Characters know what happens in their other chats“. Ist ein Charakter in mehr als einem Conversation-Chat, kann er sich an das Geschehen in den anderen erinnern und es erwähnen. Marinara ordnet diese Chats über den gemeinsamen Charakter zu, nicht über den gemeinsamen Nutzer. Der Schalter ist standardmäßig an.
 
-Im Prompt nennt jede Zeile aus einem anderen Chat, wer gesprochen hat. Eine Antwort in einem Gruppenchat im Modus Merged wird in eine Zeile pro Charakter aufgeteilt, eine **From**-Karte aus einem Roleplay liest sich als das, was die Story gesagt hat, und was eine Antwort mit `[influence]` weitergereicht hat, liest sich als weitergereicht. Nachrichten, die vor einem Charakter verborgen sind, bleiben auch in seinen anderen Chats vor ihm verborgen.
+Im Prompt nennt jede Zeile aus einem anderen Chat, wer gesprochen hat. Eine Antwort in einem Gruppenchat im Modus Merged wird in eine Zeile pro Charakter aufgeteilt, eine **From**-Karte aus einem Roleplay liest sich als das, was die Story gesagt hat, und Informationen, die eine Antwort mit `[influence]` weitergereicht hat, sind als weitergereicht markiert. Nachrichten, die vor einem Charakter verborgen sind, bleiben auch in seinen anderen Chats vor ihm verborgen.
 
 <a id="passing-information-across-the-link"></a>
 
@@ -132,11 +132,11 @@ Wenn die Verknüpfung Teil der Story ist, und in jedem privaten Chat, den ein Ro
 
 - Jeder Chat bekommt eine Karte über deiner Nachricht: **Texts with Raven**, bei einem privaten Chat **Private texts with Raven**, bei einer Gruppe **Texts in** und der Name des Chats. Warten Textnachrichten in mehreren Chats, kommen alle zusammen an. Der Erzähler liest die Textnachrichten Wort für Wort, und Zusammenfassungen und Erinnerungen beziehen sie wie den Rest der Story ein. Dafür ist keine zusätzliche Modellanfrage nötig.
 - Eine Karte enthält die neuesten 20 Nachrichten seit dem letzten Zug und nennt, wie viele frühere sie weggelassen hat. Lange Nachrichten werden gekürzt.
-- Andere Gespräche bleiben in ihrem Chat. Reicht ein Charakter daraus etwas mit `[influence]` weiter, kommen deine Nachricht und die Antworten darauf mit, sonst nichts. Das klappt auch, wenn du zwischen deiner Nachricht und dieser Antwort einen Zug im Roleplay gemacht hast.
-- Beim ersten Mal werden nur Textnachrichten hinzugefügt, die neuer sind als die letzte Antwort des Roleplays, damit ein alter Chat die Story nicht füllt.
+- Andere Nachrichten werden nicht zur Story hinzugefügt. Reicht ein Charakter daraus etwas mit `[influence]` weiter, kommen deine Nachricht und die Antworten darauf mit, sonst nichts. Das klappt auch, wenn du zwischen deiner Nachricht und dieser Antwort einen Zug im Roleplay gemacht hast.
+- Beim ersten Mal werden nur Textnachrichten hinzugefügt, die neuer sind als die letzte Antwort des Roleplays, damit ein alter Chat die Story nicht mit Nachrichten überfüllt.
 - Textnachrichten, die die Story schon zeigt, werden nicht erneut hinzugefügt: eine Direktnachricht des Erzählers, ein mit `/dm` gesendeter Text und seine **Text from**-Antwort. Nachrichten, die vor der KI oder vor einem der Charaktere des Roleplays verborgen sind, bleiben draußen.
 - Die Karte behält die Textnachrichten, wie sie waren. Eine Nachricht im Chat später zu bearbeiten oder zu löschen ändert sie nicht. Du kannst die Karte löschen, und die Textnachrichten kommen nicht zurück.
-- Eine Antwort neu zu generieren oder fortzusetzen fügt nichts hinzu; neue Textnachrichten warten auf deinen nächsten Zug. Szenen und gehostete Räume bekommen keine Karte.
+- Eine Antwort neu zu generieren oder fortzusetzen fügt nichts hinzu; neue Textnachrichten werden bei deinem nächsten Zug hinzugefügt. Szenen und gehostete Räume bekommen keine Karte.
 
 Eine Verknüpfung für Gespräche außerhalb der Rolle fügt der Story keine Textnachrichten hinzu.
 
@@ -152,7 +152,7 @@ Karten zeigen, was von einem Chat in den anderen gegangen ist. Jede hat eine Sch
 - **You texted Raven** im Roleplay, von dem aus du sie geschickt hast: eine Textnachricht, die du aus der Story mit **Text a character** oder `/dm` geschickt hast. Bei einem privaten Chat steht dort **privately**, sonst der Name des Chats, in den sie ging.
 - **Text from Raven** im Roleplay nach deiner Textnachricht: Ravens erste Antwort darauf, nach demselben Muster betitelt. Generierst du diese Antwort neu, aktualisiert sich die Karte.
 - **Texted from** und der Name des Roleplays über dieser Textnachricht in der Conversation: wo du sie abgeschickt hast, mit **Open chat**, um dorthin zurückzugehen.
-- **From your texts with Raven** im Roleplay direkt nach der letzten Antwort des Erzählers: was die Conversation weitergereicht hat. Bei einem Gruppenchat im Modus Merged steht sein Name statt des Charakters, der geantwortet hat. Die Karte erscheint, sobald etwas geschickt wurde. Deine nächste Roleplay-Antwort nutzt es.
+- **From your texts with Raven** im Roleplay direkt nach der letzten Antwort des Erzählers: was die Conversation weitergereicht hat. Bei einem Gruppenchat im Modus Merged steht sein Name statt des Charakters, der geantwortet hat. Die Karte erscheint, sobald die Conversation die Informationen weiterreicht. Deine nächste Roleplay-Antwort nutzt es.
 - **Texts with Raven** im Roleplay über deiner Nachricht: die neuen Textnachrichten aus diesem Chat. Siehe [Textnachrichten werden Teil der Story](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>

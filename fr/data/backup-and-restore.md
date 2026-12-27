@@ -11,7 +11,7 @@ Fais une copie de tes données Marinara Engine, puis remets-la en place plus tar
 
 Un `.zip` est un seul fichier qui en contient beaucoup d'autres. Tu peux télécharger, exporter et restaurer dans **Settings → Data → Backup & Restore** (Paramètres → Données → Sauvegarde et restauration).
 
-**Avant de commencer :** sur l'ordinateur qui exécute Marinara, ces outils fonctionnent tout de suite. Depuis un téléphone, une tablette ou tout autre appareil, définis le secret d'administration sur le serveur et saisis la même valeur dans **Settings → Advanced → Admin Access**. Le secret d'administration est un mot de passe dans le fichier `.env` du serveur, sous le nom `ADMIN_SECRET`. Voir la section "Privileged APIs (ADMIN_SECRET)" de la [référence de configuration du serveur](../CONFIGURATION.md) et l'[accès à distance](../REMOTE_ACCESS.md).
+**Avant de commencer :** sur l'ordinateur qui exécute Marinara, ces outils fonctionnent sans configuration supplémentaire. Depuis un téléphone, une tablette ou tout autre appareil, définis le secret d'administration sur le serveur et saisis la même valeur dans **Paramètres → Avancé → Mises à jour → Accès administrateur**. Le secret d'administration est un mot de passe dans le fichier `.env` du serveur, sous le nom `ADMIN_SECRET`. Voir la section "Privileged APIs (ADMIN_SECRET)" de la [référence de configuration du serveur](../CONFIGURATION.md) et l'[accès à distance](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
@@ -49,7 +49,7 @@ Marinara fait la première sauvegarde peu après l'activation. Après chaque ex�
 
 Les sauvegardes automatiques sont dans le dossier `backups/` à l'intérieur du dossier de données. La plus récente s'appelle `marinara-automatic-backup.zip`. Les plus anciennes ont une date et une heure dans leur nom. Elles ont le même format que **Download Backup**.
 
-Chaque exécution a besoin d'assez d'espace libre pour une archive complète de plus, parce que l'ancienne reste jusqu'à la fin de la nouvelle. Si la place manque, Marinara saute l'exécution et affiche la raison à côté du réglage. Il réessaie quand de l'espace se libère.
+Chaque exécution a besoin d'assez d'espace libre pour une archive complète de plus, parce que la sauvegarde précédente est conservée jusqu'à ce que la nouvelle soit terminée. Si la place manque, Marinara saute l'exécution et affiche la raison à côté du réglage. Il réessaie quand de l'espace se libère.
 
 > **Astuce :** garde une deuxième copie en dehors du dossier de données. Un disque perdu ou une application effacée supprime aussi les sauvegardes automatiques.
 
@@ -94,7 +94,7 @@ Si tu importes deux fois le même profil, Marinara met à jour tes éléments et
 
 ### Ajouter seulement ce qui manque
 
-Pour récupérer quelque chose que tu as supprimé sans perdre les modifications faites depuis, active **Keep my current versions, only add what's missing** (garder mes versions actuelles, ajouter seulement ce qui manque) au-dessus de **Import Profile (JSON/ZIP)**, puis importe comme ci-dessus. Chaque élément et chaque fichier déjà présent dans Marinara reste tel quel, et seul ce que Marinara n'a pas est ajouté. Cela inclut tout ce que tu as supprimé depuis l'enregistrement du fichier, comme des messages isolés ou des entrées de lorebook, pas seulement l'élément que tu voulais récupérer. La mémoire à long terme compte comme un seul élément : si Marinara en a déjà, celle du fichier n'est pas ajoutée.
+Pour récupérer quelque chose que tu as supprimé sans perdre les modifications faites depuis, active **Garder mes versions actuelles, ajouter seulement ce qui manque** au-dessus de **Importer un profil (JSON/ZIP)**, puis importe comme ci-dessus. Chaque élément et chaque fichier déjà présent dans Marinara reste tel quel, et seul ce que Marinara n'a pas est ajouté. Cela inclut tout ce que tu as supprimé depuis l'enregistrement du fichier, comme des messages isolés ou des entrées de lorebook, pas seulement l'élément que tu voulais récupérer. La mémoire à long terme compte comme un seul élément. Si Marinara possède déjà une mémoire à long terme, celle du fichier n'est pas ajoutée.
 
 Rien n'est remplacé : Marinara n'enregistre donc aucune copie de sécurité, et **Undo Last Import** (annuler le dernier import) continue d'annuler l'import qui précède celui-ci.
 
@@ -110,7 +110,7 @@ Avant chaque import qui remplace des éléments, Marinara enregistre une copie c
 
 L'annulation remet en place tes versions des éléments et des fichiers que le dernier import a remplacés. Si tu as modifié l'un de ces éléments après l'import, cette modification est perdue. Le reste ne change pas, y compris les éléments que l'import a ajoutés. Tu peux annuler un import une seule fois, puis la copie de sécurité est supprimée.
 
-L'annulation ne réactive pas ce que l'import a désactivé par sécurité. Réactive ces éléments à la main :
+L'import désactive certains éléments par sécurité, et l'annulation ne les réactive pas. Réactive ces éléments à la main :
 
 - ton thème actif ;
 - les Personal Extensions (vérifie-les à nouveau dans **Settings → Addons**) ;

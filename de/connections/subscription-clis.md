@@ -92,7 +92,7 @@ Dieser Dienst führt die Grok CLI auf dem Marinara-Rechner aus. Zwei Dinge sind 
 
 Im Modell-Editor lässt **Use the Grok CLI default** (Standard der Grok CLI verwenden) das Modell leer, sodass die CLI ihr eigenes wählt. Der Editor nennt `grok-composer-2.5-fast` als meist sicherstes Modell für Roleplay, weil Marinara die CLI im Headless-Modus ausführt und Groks eigene Tools, Gedächtnis, Websuche, Pläne und Subagents dabei abgeschaltet sind.
 
-Marinara hält außerdem fern, was die CLI für Programmierarbeit aus deinem Home-Ordner laden würde: Claude-Code- und Cursor-Regeln, `CLAUDE.md`-Dateien, Skills, Hooks und MCP-Server. Deine Chat-Anfragen an xAI enthalten sie nicht, und jede Anfrage wird kleiner. Die Token-Zahlen für Grok-Antworten stammen von der CLI selbst, einschließlich der Tokens, die xAI aus seinem Cache gelesen hat.
+Marinara verhindert außerdem, dass die CLI Dateien und Einstellungen für die Programmierarbeit aus deinem Home-Ordner lädt: Claude-Code- und Cursor-Regeln, `CLAUDE.md`-Dateien, Skills, Hooks und MCP-Server. Deine Chat-Anfragen an xAI enthalten sie nicht, und jede Anfrage wird kleiner. Die Token-Zahlen für Grok-Antworten stammen von der CLI selbst, einschließlich der Tokens, die xAI aus seinem Cache gelesen hat.
 
 ## Tarifnutzung
 

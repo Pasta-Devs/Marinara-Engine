@@ -27,7 +27,7 @@ Usa estos códigos al planear movimientos, etiquetar issues o añadir un encabez
 | `FEATURE-IMPORT` | Importadores de SillyTavern y Marinara y ayudantes de migración | rutas/servicios de importación |
 | `TEST` | Regresión bajo seguimiento y cobertura de smoke en el navegador, más pruebas temporales de comprobación cuando hacen falta | `scripts/regressions`, `e2e` y archivos temporales `packages/server/src/**/__tests__/` que se eliminan después de usarlos |
 
-Prefiere que la ruta comunique la sección. Un comentario como `// Section: MODE-GAME` solo es útil mientras un archivo aún esté en una carpeta mixta.
+Prefiere una ruta de archivo que muestre a qué sección pertenece el código. Un comentario como `// Section: MODE-GAME` solo es útil mientras un archivo aún esté en una carpeta mixta.
 
 ## Límites de los paquetes
 
@@ -69,7 +69,7 @@ Forma actual de nivel superior:
 
 Cruces actuales importantes:
 
-- `components/game` importa `components/chat` para reutilizar elementos visuales como los efectos del clima, la capa de la imagen fijada, la barra de herramientas del chat y sus ventanas de control. La galería está en Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`). Game Mode le pasa datos mediante `hooks/use-chat-gallery-actions.ts`.
+- `components/game` importa `components/chat` para reutilizar elementos visuales como los efectos del clima, la capa de la imagen fijada, la barra de herramientas del chat y sus ventanas de control. La galería está en Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`). Game Mode le pasa sus imágenes mediante `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importa el estado del juego y el estado de los encuentros para funciones de Roleplay.
 - `hooks/use-generate.ts` toca el estado del chat, el estado de los agentes, el estado del juego, el estado de Game Mode, el estado de la traducción y la configuración de la UI.
 - Los ayudantes `lib/game-*` son solo de juego, pero viven junto a ayudantes globales.
@@ -112,7 +112,7 @@ Estas son las bases globales:
 
 - Persistencia de chats y mensajes: `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, tipos y esquemas de chat compartidos.
 - Personajes y personas: rutas de personajes, almacenamiento, esquemas, y hooks y editores de personajes del cliente.
-  - El jugador de un chat es un id de tarjeta de cualquiera de las dos bibliotecas (#10015). Léelo con `chatPlayerCardId(chat)`, nunca con uno solo de los dos campos guardados (`personaCharacterId` para una tarjeta interpretada desde Characters, `personaId` para una persona): una tarjeta trasladada a la otra biblioteca conserva su id en el campo bajo el que estaba archivada, y su `library` indica cómo se lee. El servidor la resuelve con `resolveChatUserIdentity`, los clientes la encuentran en sus listas de tarjetas con `findChatPlayerCard`, y los vínculos de lorebook coinciden con `lorebookLinkedToCards`. Las escrituras envían `playerCardId`, que el servidor archiva según la biblioteca de la tarjeta. Los paquetes leen `player` en los registros de chat (Capability API 1.844).
+  - El jugador de un chat es un id de tarjeta de cualquiera de las dos bibliotecas (#10015). Léelo con `chatPlayerCardId(chat)`, nunca con uno solo de los dos campos guardados (`personaCharacterId` para una tarjeta interpretada desde Characters, `personaId` para una persona): una tarjeta trasladada a la otra biblioteca conserva su id en el campo en el que estaba guardada, y su `library` indica si se trata como un personaje o como una persona. El servidor la resuelve con `resolveChatUserIdentity`, los clientes la encuentran en sus listas de tarjetas con `findChatPlayerCard`, y los vínculos de lorebook coinciden con `lorebookLinkedToCards`. Las escrituras envían `playerCardId`, que el servidor guarda en el campo correspondiente a la biblioteca de la tarjeta. Los paquetes leen `player` en los registros de chat (Capability API 1.844).
 - Conexiones y proveedores: rutas de conexión, almacenamiento, constantes de proveedor compartidas y `services/llm`.
 - Presets de prompt, lorebooks, regex, herramientas personalizadas: bases compartidas de autoría y de inyección de prompt.
 - Transporte de generación: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts` y el registro de proveedores.
@@ -261,7 +261,7 @@ packages/shared/src/
   utils/
 ```
 
-La antigua distribución plana de `types`, `schemas` y `constants` ya no es toda la historia. `packages/shared/src/features/` ahora aloja agentes, llamadas a funciones, paquetes de carpetas, juegos por turnos, conjuntos de reglas y combate, y el generador de mundos. La primera limpieza de shared debería seguir siendo a nivel de tipos e incremental, no un movimiento masivo de archivos.
+El paquete ya no se limita a las antiguas carpetas planas `types`, `schemas` y `constants`. `packages/shared/src/features/` ahora aloja agentes, llamadas a funciones, paquetes de carpetas, juegos por turnos, conjuntos de reglas y combate, y el generador de mundos. La primera limpieza de shared debería seguir siendo a nivel de tipos e incremental, no un movimiento masivo de archivos.
 
 ## Reglas de migración
 

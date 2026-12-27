@@ -65,7 +65,7 @@ O inicializador atualiza Marinara toda vez que você o inicia.
 1. Feche Marinara Engine.
 2. Abra de novo pelo atalho da área de trabalho ou do Menu Iniciar, ou execute `start.bat`.
 
-O inicializador busca o código mais novo, reinstala o que mudou, recompila e inicia a nova versão. Se você mesmo alterou o código, ele deixa as suas alterações de lado e as devolve depois da atualização. Se não conseguir, ele mantém a versão atual e mostra um aviso. Ele copia os seus dados antes de atualizar e pula uma atualização que levaria a uma versão mais antiga do que os seus dados (veja [Como voltar para uma versão anterior](#downgrading-to-an-older-version)). A cópia deixa de fora os seus backups automáticos (os arquivos zip `marinara-automatic-backup` na pasta `backups/`, dentro da pasta de dados). Os outros backups dessa pasta continuam sendo copiados.
+O inicializador busca o código mais novo, reinstala o que mudou, recompila e inicia a nova versão. Se você mesmo alterou o código, ele deixa as suas alterações de lado e as devolve depois da atualização. Se não conseguir, ele mantém a versão atual e mostra um aviso. Ele copia os seus dados antes de atualizar e pula uma atualização que instalaria uma versão antiga demais para ler os seus dados (veja [Como voltar para uma versão anterior](#downgrading-to-an-older-version)). A cópia deixa de fora os seus backups automáticos (os arquivos zip `marinara-automatic-backup` na pasta `backups/`, dentro da pasta de dados). Os outros backups dessa pasta continuam sendo copiados.
 
 Para pular a atualização uma vez, execute `start.bat --skip-update`. Para manter a versão instalada em todas as inicializações, defina `AUTO_UPDATE_ENABLED=false` no `.env` do projeto. Isso desativa só as atualizações automáticas. Os comandos manuais e **Settings → Advanced → Server & Updates → Check for Updates** (Configurações → Avançado → Servidor e atualizações → Verificar atualizações) continuam funcionando.
 
@@ -297,7 +297,7 @@ Os passos de atualização são os mesmos para um servidor usado por outros disp
 
 Uma compilação antiga não consegue abrir dados salvos em um formato de armazenamento mais novo. O formato de armazenamento é um número que identifica como Marinara organiza seus dados no disco. Ele é separado do número da versão e muda só quando essa organização muda. A versão 2.5.4 usa o formato de armazenamento 13, e a 2.5.3 não consegue abri-lo.
 
-O inicializador pula uma atualização automática que levaria a uma versão incompatível, e o atualizador do aplicativo se recusa a aplicá-la. Para voltar a uma compilação mais antiga:
+O inicializador pula uma atualização automática que instalaria uma versão incompatível, e o atualizador do aplicativo se recusa a aplicá-la. Para voltar a uma compilação mais antiga:
 
 1. Pare Marinara.
 2. Restaure um backup completo feito antes da atualização. Veja [Fazer backup e restaurar o Marinara](data/backup-and-restore.md).

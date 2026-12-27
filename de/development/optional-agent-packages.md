@@ -1,6 +1,6 @@
 # Optionale Agent- und Capability-Pakete
 
-Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612.
+Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.878, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
 
 ## Ziel
 
@@ -65,7 +65,7 @@ Datenbank-Handles und Speicherobjekte bleiben der Engine vorbehalten.
 
 ### Client-Namensraum des Hosts
 
-Die Engine besitzt ihren Client-Zustand und ihre Bibliotheken, und die Clients von Agent-Paketen nutzen diese, statt Kopien davon mitzubündeln. Eine Kopie hält einen eigenen Zustand: Paket-Clients, die den Store für die UI-Einstellungen mitgebündelt hatten, schrieben bei jedem Laden eine ältere Version davon über die Einstellungen der Engine (Pasta-Devs/Marinara-Agents#1478), und jeder mitgebündelte Chat-Store behielt den Chat, der beim Laden der Seite offen war.
+Die Engine besitzt ihren Client-Zustand und ihre Bibliotheken, und die Clients von Agent-Paketen nutzen diese, statt Kopien davon mitzubündeln. Eine mitgebündelte Kopie hält einen eigenen, getrennten Zustand: Paket-Clients, die den Store für die UI-Einstellungen mitgebündelt hatten, schrieben bei jedem Laden eine ältere Version davon über die Einstellungen der Engine (Pasta-Devs/Marinara-Agents#1478), und jeder mitgebündelte Chat-Store verwies weiterhin auf den Chat, der beim Laden der Seite offen war.
 
 Bevor die Engine den ersten Paket-Client importiert, definiert sie eine einzige globale Variable:
 
@@ -87,7 +87,7 @@ Die Eigenschaft ist weder beschreibbar noch konfigurierbar, und der Namensraum s
 
 | Mitglied | Wert |
 | --- | --- |
-| `version` | `1`. Ändert sich nur, wenn die Form inkompatibel wird. |
+| `version` | `1`. Ändert sich nur bei einer inkompatiblen Änderung am Namensraum. |
 | `capabilityApi` | Die `supportedCapabilityApi` der Engine, zum Beispiel `{ major: 1, minor: 341 }`. |
 | `stores` | Die laufenden Zustand-Stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` und `backfill`. `chat` enthält den Slice für ausstehende räumliche Übergänge. |
 | `services.tts` | Das Modul `lib/tts-service.ts` (`ttsService`, `playWhenAvailable`, ...). |
@@ -109,13 +109,14 @@ Die Eigenschaft ist weder beschreibbar noch konfigurierbar, und der Namensraum s
 | `components.PickerField`, `components.PickerListField`, `components.PickerListWindow` | Ab Capability API 1.848: die generischen durchsuchbaren Auswahlen unter `LorebookPickerField` / `LorebookListField` für beliebige nach Ordnern gruppierte oder eigene Elementlisten. |
 | `components.FloatingWindow` | Ab Capability API 1.848: das gemeinsame schwebende Fenster der Engine (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), mit Unterstützung für Verschieben, Größenänderung, Anheften, Sperren, Minimieren als Blase und Herauslösen. |
 | `components.HelpTooltip` | Ab Capability API 1.851: das `?`-Hilfesymbol der Engine (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). Zeigt die Hilfe beim Draufzeigen oder Antippen; es ist immer nur eine offen. |
+| `components.ContextMenu` | Ab Capability API 1.859: das gemeinsame Rechtsklick-Menü der Engine (`x`, `y`, `items`, `onClose`, optional `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside`, `targetDocument`). Bleibt innerhalb des sichtbaren Bereichs und unterstützt Abschnittstrenner mit `dividerBefore`, Tastaturnavigation und auf Handys ein Panel am unteren Bildschirmrand. |
 | `data.emojiCatalog` | Das Modul `lib/emoji-catalog.generated.ts`. |
 | `api` | Das Modul `lib/api-client.ts` (`api`, `ApiError`, `getApiErrorMessage`, ...). Sein `api.post` aktualisiert außerdem die Nachrichten eines Chats, nachdem ein Zug oder das Aufgeben in einem Turn-Game ein Ergebnis gespeichert hat. |
 
 Ein Paket liest ein Mitglied erst nach einer Prüfung, zum Beispiel
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.
 Verwende für Bilddownloads `shouldUseIosImageShare()`, damit dieselben Plattformregeln wie in der Galerie gelten. Bereite das Bild auf dem iPhone vor der Speichergeste mit `prepareImageSave(url, filename)` vor und rufe `savePreparedImageToDevice(prepared)` direkt aus dieser Geste auf. Ein abgebrochener Teilen-Vorgang bleibt ohne Fehlermeldung; ein fehlgeschlagener Vorgang wird nicht durch eine WebKit-Downloadvorschau ersetzt. Andere Plattformen verwenden `downloadUrlToDevice`. Diese Hilfsfunktionen speichern auf dem Gerät des Clients, auch wenn der Engine-Server in Docker läuft.
-Der Namensraum wächst nur: Ein neues Mitglied kommt mit einer Minor-Version der Capability API, und ein Paket, das es braucht, verlangt diese Minor-Version. Pakete, die für den Namensraum gebaut sind, verlangen die Version der Capability API, die ihn eingeführt hat. Eine ältere Engine installiert sie also nie und behält die Paketversion, die sie bereits hat. Fehlt ein Mitglied trotzdem, greift das Paket nie auf eine mitgebündelte Kopie eines zustandsbehafteten Engine-Dienstes zurück: Die Stores `ui` und `chat` werden zu schreibgeschützten Kopien, die nie schreiben, und jedes andere Mitglied meldet, dass die Funktion eine neuere Version von Marinara Engine braucht.
+Dem Namensraum werden ausschließlich Mitglieder hinzugefügt: Ein neues Mitglied kommt mit einer Minor-Version der Capability API, und ein Paket, das es braucht, verlangt diese Minor-Version. Pakete, die für den Namensraum gebaut sind, verlangen die Version der Capability API, die ihn eingeführt hat. Eine ältere Engine installiert sie also nie und behält die Paketversion, die sie bereits hat. Fehlt ein Mitglied trotzdem, greift das Paket nie auf eine mitgebündelte Kopie eines zustandsbehafteten Engine-Dienstes zurück: Die Stores `ui` und `chat` werden zu schreibgeschützten Kopien, die nie schreiben, und jedes andere Mitglied meldet, dass die Funktion eine neuere Version von Marinara Engine braucht.
 
 **Host-Module.** `modules[specifier]` ist ein vollständiger Modulnamensraum, einschließlich `default`, sofern die Bibliothek eines hat. `MARINARA_HOST_MODULE_IMPORTS` im Client-Vertrag ordnet jedem öffentlichen Slot die Abhängigkeit zu, die er importiert. Meist stimmen beide Namen überein. Der stabile Slot `framer-motion` ist `framer-motion-v13` zugeordnet (ein exakter npm-Alias für Motion 13.5.1), während der optionale Slot `motion/react` der primären Abhängigkeit `framer-motion` 14 der Engine zugeordnet ist. Die Paketwerkzeuge verwenden diese Zuordnung sowohl für die Exportliste als auch für die TypeScript-Pfade; öffentliche Slot-Namen müssen keine tatsächlichen Abhängigkeiten sein. Die Specifier sind `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client`, `@tanstack/react-query`, `zustand`, `zustand/middleware`, `sonner`, `zod`, `i18next`, `react-i18next`, `framer-motion`, `motion/react`, `tailwind-merge` und `clsx`. Ein Paket-Build löst diese Specifier zu Shims auf, die den Namensraum lesen. So rendert das Paket mit dem einen React der Engine und teilt deren React-Query-Cache und Toasts.
 
@@ -186,13 +187,13 @@ Jedes Capability-Element erhält dafür eine eigene Identität: `capabilityProps
 
 ### Capability API 1.11: Kampfschnittstelle für Erlebnisse
 
-Capability API 1.11 ergänzt die Capability-Props von `game-surface` um eine Kampfschnittstelle. `combatActive` meldet genau den Zeitpunkt, an dem die eingebaute Kampfoberfläche tatsächlich eingebunden wird. Anders als `chatMeta.gameActiveState`, der narrative Szenenzustand des GM, hängt dieser Wert dem Wechsel nicht hinterher und kann nicht "combat" melden, obwohl noch keine Begegnung existiert. `combatStyle` enthält den wirksamen Stil (`classic`, `tactical` oder seit 1.878 `narrated`). Ein `narrated`-Spiel hat keine Kampfoberfläche. `combatActive` bleibt dort deshalb false, und der Szenenzustand des GM sagt, ob ein Kampf läuft; `requestCombat()` startet einen ohne Begegnung. `requestCombat()` bittet die Engine, eine Begegnung mit genau demselben Durchlauf wie die manuelle Schaltfläche Start Combat zu erzeugen, nur ohne Bestätigungsdialog, da die eigene Oberfläche des Erlebnisses die Absicht bereits ausgedrückt hat. Der Generierungsdurchlauf der Engine entscheidet weiterhin über die Begegnung. Bewusst nicht vorhanden ist eine Möglichkeit für Pakete, Kämpfer oder Kampfzustand direkt vorzugeben – der Kampf bleibt Eigentum der Engine.
+Capability API 1.11 ergänzt die Capability-Props von `game-surface` um eine Kampfschnittstelle. `combatActive` meldet genau den Zeitpunkt, an dem die eingebaute Kampfoberfläche tatsächlich eingebunden wird. Anders als `chatMeta.gameActiveState`, der narrative Szenenzustand des GM, hängt dieser Wert dem Wechsel nicht hinterher und kann nicht "combat" melden, obwohl noch keine Begegnung existiert. `combatStyle` enthält den wirksamen Stil (`classic`, `tactical` oder seit 1.878 `narrated`). Ein `narrated`-Spiel hat keine Kampfoberfläche. `combatActive` bleibt dort deshalb false, und der Szenenzustand des GM sagt, ob ein Kampf läuft; `requestCombat()` startet einen ohne Begegnung. `requestCombat()` bittet die Engine, eine Begegnung mit genau demselben Durchlauf wie die manuelle Schaltfläche Kampf starten zu erzeugen, nur ohne Bestätigungsdialog, da die eigene Oberfläche des Erlebnisses die Absicht bereits ausgedrückt hat. Der Generierungsdurchlauf der Engine entscheidet weiterhin über die Begegnung. Bewusst nicht vorhanden ist eine Möglichkeit für Pakete, Kämpfer oder Kampfzustand direkt vorzugeben – der Kampf bleibt Eigentum der Engine.
 
-`requestCombat()` besitzt eine stabile Identität, bleibt im Paketpfad still und gibt einen Code zurück, aus dem das Erlebnis seine eigene Rückmeldung erzeugt: `"started"` oder eine Ablehnung – `"combat-active"`, `"pending"` (eine Generierung läuft bereits), `"no-turn"` (der GM hat noch keine Runde geschrieben) oder `"unavailable"` (beendete Sitzung oder Wiederholung). `combatPending` und `combatError` spiegeln Fortschritt und Fehler der Generierung, sodass ein Paket nach einer fehlgeschlagenen Generierung nicht endlos auf `combatActive` wartet. Wie die Schnittstellen 1.7 und 1.8, aber anders als die hart begrenzten `contributions.assets` aus 1.10, werden diese Props an jedes `game-surface`-Paket geliefert, unabhängig von seiner deklarierten `capabilityApi`. Die Kennzeichnung 1.11 nennt nur den Zeitpunkt ihrer Einführung; ein Paket, das sie benötigt, deklariert 1.11 und wird von älteren Engines sauber abgelehnt.
+`requestCombat()` besitzt eine stabile Identität, bleibt im Paketpfad still und gibt einen Code zurück, aus dem das Erlebnis seine eigene Rückmeldung erzeugt: `"started"` oder eine Ablehnung – `"combat-active"`, `"pending"` (eine Generierung läuft bereits), `"no-turn"` (der GM hat noch keine Runde geschrieben) oder `"unavailable"` (beendete Sitzung oder Wiederholung). `combatPending` und `combatError` spiegeln Fortschritt und Fehler der Generierung, sodass ein Paket nach einer fehlgeschlagenen Generierung nicht endlos auf `combatActive` wartet. Wie die Schnittstellen 1.7 und 1.8, aber anders als `contributions.assets` aus 1.10, die mit älteren Deklarationen nicht nutzbar sind, werden diese Props an jedes `game-surface`-Paket geliefert, unabhängig von seiner deklarierten `capabilityApi`. Die Kennzeichnung 1.11 nennt nur den Zeitpunkt ihrer Einführung; ein Paket, das sie benötigt, deklariert 1.11 und wird von älteren Engines sauber abgelehnt.
 
 ### Capability API 1.12: räumliche Events für das besitzende Erlebnis
 
-Capability API 1.12 adressiert räumliche Capability-Events zusätzlich an das Paket des Erlebnisses, dem das Spiel gehört. `spatial_transition_committed`, `spatial_transition_rejected` und der untypisierte Hinweis `spatial_context_refresh`, die zuvor im Fenster-Event `marinara-capability-server-event` nur an `hierarchical-maps` adressiert waren, werden nun auch mit der auf die `gameExperienceId` des Chats gesetzten `packageId` ausgeliefert. Die Payloads unterscheiden sich: Ein bestätigtes Event enthält `{ chatId, commandId, currentLocationId, definitionRevision, travel? }`; ein abgelehntes Event enthält `{ chatId, commandId, code?, message? }` ohne Ortsfelder, da keine Bewegung stattgefunden hat; der Aktualisierungshinweis enthält `data: null`. Ein Erlebnis, das über das Argument `pendingSpatialTransition` von `sendMessage` einen Reisebefehl gesendet hat, kann seine Reise deshalb bestätigen oder löschen, sobald der Host das Ergebnis kennt, statt es aus späteren Zustandsabfragen abzuleiten. 1.12 schließt außerdem eine Lücke, die World Maps selbst betraf: Übergänge, die über einen der beiden stillen HTTP-Pfade abgelehnt wurden – den Commit vor dem Streaming der Besitzerrunde innerhalb einer Generierung oder den eigenständigen REST-Commit –, erzeugten zuvor gar kein Event. Beide erzeugen nun `spatial_transition_rejected`, und zwar nur bei eindeutigen Belegen, also einem `spatial_*`-Fehlercode außer `already_applied`. Bei nicht eindeutigen Fehlern – etwa einem Netzwerkfehler, bei dem ein erfolgreicher Commit verloren gegangen sein könnte – wird stattdessen der untypisierte Hinweis `spatial_context_refresh` gesendet, damit Listener den Serverzustand abgleichen, statt einem erfundenen Ergebnis zu folgen. Ein bestätigtes Event mit `travel.mode` gleich `"step_by_step"` und `complete: false` bedeutet, dass die Reise weitergeht; behalte den ausstehenden Zustand bis zum abschließenden Event. Dies ist wie 1.11 eine weiche Schnittstelle: Events werden unabhängig von der deklarierten `capabilityApi` geliefert. Deklariere 1.12 nur, wenn dein Paket sie benötigt.
+Capability API 1.12 adressiert räumliche Capability-Events zusätzlich an das Paket des Erlebnisses, dem das Spiel gehört. `spatial_transition_committed`, `spatial_transition_rejected` und der untypisierte Hinweis `spatial_context_refresh`, die zuvor im Fenster-Event `marinara-capability-server-event` nur an `hierarchical-maps` adressiert waren, werden nun auch mit der auf die `gameExperienceId` des Chats gesetzten `packageId` ausgeliefert. Die Payloads unterscheiden sich: Ein bestätigtes Event enthält `{ chatId, commandId, currentLocationId, definitionRevision, travel? }`; ein abgelehntes Event enthält `{ chatId, commandId, code?, message? }` ohne Ortsfelder, da keine Bewegung stattgefunden hat; der Aktualisierungshinweis enthält `data: null`. Ein Erlebnis, das über das Argument `pendingSpatialTransition` von `sendMessage` einen Reisebefehl gesendet hat, kann seine Reise deshalb bestätigen oder löschen, sobald der Host das Ergebnis kennt, statt es aus späteren Zustandsabfragen abzuleiten. 1.12 schließt außerdem eine Lücke, die World Maps selbst betraf: Übergänge, die über einen der beiden stillen HTTP-Pfade abgelehnt wurden – den Commit vor dem Streaming der Besitzerrunde innerhalb einer Generierung oder den eigenständigen REST-Commit –, erzeugten zuvor gar kein Event. Beide erzeugen nun `spatial_transition_rejected`, und zwar nur bei eindeutigen Belegen, also einem `spatial_*`-Fehlercode außer `already_applied`. Bei nicht eindeutigen Fehlern – etwa einem Netzwerkfehler, bei dem ein erfolgreicher Commit verloren gegangen sein könnte – wird stattdessen der untypisierte Hinweis `spatial_context_refresh` gesendet, damit Listener den Serverzustand abgleichen, statt einem erfundenen Ergebnis zu folgen. Ein bestätigtes Event mit `travel.mode` gleich `"step_by_step"` und `complete: false` bedeutet, dass die Reise weitergeht; behalte den ausstehenden Zustand bis zum abschließenden Event. Wie bei 1.11 werden Events unabhängig von der deklarierten `capabilityApi` geliefert. Deklariere 1.12 nur, wenn dein Paket sie benötigt.
 
 ### Capability API 1.13: vorübergehendes Einklappen der Erzählung
 
@@ -200,7 +201,7 @@ Capability API 1.13 ergänzt die Chrome-Deklaration, die ein `game-surface`-Pake
 
 Es handelt sich um eine ANFRAGE, nicht um eine Einstellung. Die eigene Einklapp-Einstellung des Spielers wird nie geschrieben, und das Flag gilt nur, solange dein Erlebnis die aktive Oberfläche ist. Entferne das Flag oder verliere den Status als aktive Oberfläche, und das Feld kehrt zur Auswahl des Spielers zurück. Das ist die Garantie, dass es sich danach immer wieder öffnet; ein Paket kann das Einklappen bewusst nicht dauerhaft speichern.
 
-Die Sicherheitsregeln der Engine haben Vorrang. Das Feld wird zwangsweise ausgeklappt, sobald die Texteingabe des Spielers sichtbar ist, auch ganz am Anfang einer Szene vor dem ersten Segment, und sobald die Steuerelemente zum Fortsetzen eines Segments aktiv sind. Diese Steuerelemente sind der einzige Weg, eine Runde zu beenden; könnte ein Paket sie verbergen, könnte es den Spieler dauerhaft festsetzen. Der Griff zeigt außerdem weiterhin seinen Aufmerksamkeitsindikator, wenn eine Szenenanalyse, Generierung oder Wiederholung der Kampf-Generierung aussteht. Klappt ein Spieler das Feld während einer Anfrage von Hand aus, bleibt es offen, bis die Anfrage endet. Wie die Schnittstellen 1.11 und 1.12 ist dies eine weiche Schnittstelle: Das Feld wird unabhängig von der deklarierten `capabilityApi` beachtet. Die Kennzeichnung 1.13 nennt nur den Zeitpunkt seiner Einführung, daher deklariert ein Paket, das es benötigt, 1.13.
+Die Sicherheitsregeln der Engine haben Vorrang. Das Feld wird zwangsweise ausgeklappt, sobald die Texteingabe des Spielers sichtbar ist, auch ganz am Anfang einer Szene vor dem ersten Segment, und sobald die Steuerelemente zum Fortsetzen eines Segments aktiv sind. Diese Steuerelemente sind der einzige Weg, eine Runde zu beenden; könnte ein Paket sie verbergen, könnte es den Spieler dauerhaft festsetzen. Der Griff zeigt außerdem weiterhin seinen Aufmerksamkeitsindikator, wenn eine Szenenanalyse, Generierung oder Wiederholung der Kampf-Generierung aussteht. Klappt ein Spieler das Feld während einer Anfrage von Hand aus, bleibt es offen, bis die Anfrage endet. Wie bei 1.11 und 1.12 wird das Feld unabhängig von der deklarierten `capabilityApi` beachtet. Die Kennzeichnung 1.13 nennt nur den Zeitpunkt seiner Einführung, daher deklariert ein Paket, das es benötigt, 1.13.
 
 ### Capability API 1.14: Tracker-Oberflächen und Agentenlebenszyklus
 
@@ -252,7 +253,7 @@ Mit Capability API 1.16 kann ein Experience-Paket eine kurze, abgeschlossene Lis
 
 Die gesamte Schnittstelle ist aktiv: Schema, reservierte Namen und Schlüsselzuständigkeiten, Tabellenleser, Prompt-Darstellung und Ausführung. Liefert ein Paket eine Tabelle und besitzt `chat-write`, erscheinen seine Verben in der GM-Erinnerung jedes Game-Zuges eines zugeordneten Chats und werden bei Verwendung ausgeführt. Ein Chat ohne Paket oder ohne deklarierte Tabelle löst keine Verben auf; sein Zug bleibt bytegleich zum Verhalten vor dieser Schnittstelle.
 
-Das Paket deklariert seine Tabelle als `gm-verbs.json`, aufgeführt in `contributions.assets.paths` und wie jedes Asset über einen Hash in `files[]` festgelegt. Die Erkennung erfolgt über diesen reservierten Dateinamen. Das ist eine neue Konvention: Alle anderen Dateien der Paketpipeline werden über deklarierte Pfade gelesen (`entrypoints`, Icon- und Asset-Pfade); sonst wird nichts anhand seiner Struktur entdeckt. Zwei Folgen des Asset-Wegs sind wesentlich. Eine Datei in `files[]`, die unter `contributions.assets.paths` fehlt, bleibt in beide Richtungen still: Installation und Katalog-Build bestehen, das Paket hat einfach keine Verben, ohne irgendeine Diagnose. Ein deklariertes Asset wird außerdem ungeschützt unter `/api/capability-packages/<id>/assets/gm-verbs.json` ausgeliefert, weil die Asset-Route keinen privilegierten Zugriff prüft. Eine Verbtabelle darf daher niemals sensible Inhalte tragen. Wie 1.11–1.13 ist dies eine weiche Schnittstelle: Ältere Engines ignorieren das gewöhnliche JSON-Asset. Ein Paket kann die Tabelle ohne engeren Installationsbereich liefern. Deklariere `capabilityApi` 1.16 nur, wenn die Verben zwingend benötigt werden; das verweigert jede Installation auf älteren Engines.
+Das Paket deklariert seine Tabelle als `gm-verbs.json`, aufgeführt in `contributions.assets.paths` und wie jedes Asset über einen Hash in `files[]` festgelegt. Die Erkennung erfolgt über diesen reservierten Dateinamen. Das ist eine neue Konvention: Alle anderen Dateien der Paketpipeline werden über deklarierte Pfade gelesen (`entrypoints`, Icon- und Asset-Pfade); die Engine sucht nicht anhand des Dateiinhalts nach Dateien. Zwei Folgen des Asset-Wegs sind wesentlich. Eine Datei in `files[]`, die unter `contributions.assets.paths` fehlt, löst keine Problemmeldung aus: Installation und Katalog-Build sind erfolgreich, das Paket hat einfach keine Verben, ohne irgendeine Diagnose. Ein deklariertes Asset wird außerdem ungeschützt unter `/api/capability-packages/<id>/assets/gm-verbs.json` ausgeliefert, weil die Asset-Route keinen privilegierten Zugriff prüft. Eine Verbtabelle darf daher niemals sensible Inhalte tragen. Wie bei 1.11–1.13 ist keine Versionsdeklaration erforderlich: Ältere Engines ignorieren das gewöhnliche JSON-Asset. Ein Paket kann die Tabelle mitliefern und lässt sich weiterhin auf älteren Engines installieren. Deklariere `capabilityApi` 1.16 nur, wenn die Verben zwingend benötigt werden; das verweigert jede Installation auf älteren Engines.
 
 Das Dokument hat die Form `{ "schemaVersion": 1, "verbs": [ … ] }` mit einem bis sechzehn Verben. Jedes Verb ist streng: Unbekannte Schlüssel werden abgelehnt, nicht still ignoriert. Unbekannte Felder neben `schemaVersion` und `verbs` behandeln die beiden Prüfstellen absichtlich unterschiedlich. Der Engine-Leser entfernt sie, damit eine Tabelle für neuere Engines weiterhin bekannte Verben liefert. Das gemeinsame Dokumentschema eines Autorenwerkzeugs ist dagegen streng und lehnt sie ab. Beim Schreiben ist die Schemaprüfung also bewusst strenger als die Laufzeit:
 
@@ -274,10 +275,10 @@ Das Dokument hat die Form `{ "schemaVersion": 1, "verbs": [ … ] }` mit einem b
 }
 ```
 
-Ein Verbname entspricht `[a-z][a-z0-9_]*`, umfasst höchstens 32 Zeichen und darf keines der eigenen GM-Klammertags der Engine sein. Diese Prüfung ignoriert Groß-/Kleinschreibung: Die Erinnerung schreibt `[Note:` und `[Book:` groß, der Parser erkennt sie unabhängig davon. Ein Verb `note` würde daher das Journaltag verdecken. Die reservierte Menge stammt aus allen Tags, die GM- und Party-Erinnerungen in ihren Zweigen ausgeben können, sowie aus den fünf Parsern für fertige Erzählungen: Client-Tag-Parser, Client-Erzählformatter, serverseitiger Segmenteditor, Sidecar-Szenenanalyse und Dialogumschreiber der Generierungsroute. Ihr Wortschatz ist größer als der jeder Erinnerung. Er enthält die Dialogtokens `main`, `side`, `extra`, `action`, `thought` und `whisper` sowie `qte_bonus` / `qte_result`, die nur der Erzählformatter erkennt. Gerade deshalb ist die Absicherung wichtig: Ein Verb `whisper` würde `[whisper:Tam]` vor dem Speichern aus einer Dialogzeile entfernen; diese wäre danach dauerhaft keine Dialogzeile mehr.
+Ein Verbname entspricht `[a-z][a-z0-9_]*`, umfasst höchstens 32 Zeichen und darf keines der eigenen GM-Klammertags der Engine sein. Diese Prüfung ignoriert Groß-/Kleinschreibung: Die Erinnerung schreibt `[Note:` und `[Book:` groß, der Parser erkennt sie unabhängig davon. Ein Verb `note` würde daher an die Stelle des Journaltags treten. Die reservierte Menge stammt aus allen Tags, die GM- und Party-Erinnerungen in ihren Zweigen ausgeben können, sowie aus den fünf Parsern für fertige Erzählungen: Client-Tag-Parser, Client-Erzählformatter, serverseitiger Segmenteditor, Sidecar-Szenenanalyse und Dialogumschreiber der Generierungsroute. Ihr Wortschatz ist größer als der jeder Erinnerung. Er enthält die Dialogtokens `main`, `side`, `extra`, `action`, `thought` und `whisper` sowie `qte_bonus` / `qte_result`, die nur der Erzählformatter erkennt. Deshalb hält ein Regressionstest die reservierte Menge fest: Ein Verb `whisper` würde `[whisper:Tam]` vor dem Speichern aus einer Dialogzeile entfernen; diese wäre danach dauerhaft keine Dialogzeile mehr.
 Eine Regression sichert auch die Extraktoren ab. Jeder Parser mit einzigartigen Namen muss diese weiterhin liefern, etwa `party-chat` / `party-turn` aus dem Tag-Parser und das QTE-Paar aus dem Formatter. Verschwindet eine Quelle aus der Suche, schlägt der Build fehl, statt die reservierte Menge zu verkleinern. Auch die drei Quellen ohne einzigartige Namen werden durchsucht, um dort zuerst ergänzte Tags zu erkennen. Vollständigkeit verspricht diese Absicherung nicht: Ein Tag außerhalb der durchsuchten Dateien oder in einer vom Extraktor nicht erkannten Schreibweise könnte fehlen. Bei neuen Parsern muss die Suche daher erweitert werden. Auch gewöhnliche Wörter wie `action`, `state`, `status` und `note` sind eingebaute Tags; ihre Ablehnung beruht meist auf dieser Regel, nicht auf einem Tippfehler.
 `description` ist eine Zeile mit 1–200 Zeichen ohne eckige Klammern und Zeilenumbrüche, weil sie unverändert in die Verbzeile des Blocks `COMMANDS:` der Erinnerung gelangt. Als Zeilenumbrüche gelten neben CR/LF auch `U+0085`, `U+2028` und `U+2029`. Auch C0-Steuerzeichen und DEL werden abgelehnt; besonders ein Tabulator könnte den Block umformen, ohne eine Zeile zu beenden. Unverändert bedeutet hier jedoch nicht ohne Makroverarbeitung: Die gesamte Erinnerung wird vor dem Senden aufgelöst. `{{…}}` in einer Beschreibung wird daher expandiert, einschließlich schreibender Makros wie `{{setvar::…}}`. Das reicht nicht weiter als die vorhandene Berechtigung `chat-write`, kann aber versehentlich passieren. Verwende Makroklammern deshalb nur absichtlich.
-Ein Verb akzeptiert bis zu sechs Argumente, jeweils `{ name, type, enum?, maxLength?, optional? }`. Namen entsprechen `[a-z][a-zA-Z0-9_]*` mit höchstens 32 Zeichen, bewusst weiter als Verb-Namen ohne Großbuchstaben: Argumentnamen sind JSON-Schlüssel, keine Klammertags. Nur String-Argumente dürfen `enum` tragen: 1–16 unterschiedliche Werte. Wiederholungen bringen nichts und werden wie andere Duplikate in Verbtabellen abgelehnt. Ein String ohne Enum muss `maxLength` von 1–500 deklarieren; der begrenzte Parser hat keine eigene Längengrenze und würde sonst ganze Erzählfragmente zulassen. `enum` und `maxLength` zusammen werden abgelehnt, weil das Enum bereits begrenzt. Nutzdaten sind flaches einzeiliges JSON; ein verschachteltes `}` beendet die Tagerkennung vorzeitig. Pro Verbname und Nachricht wird nur ein Vorkommen gelesen; eine Wiederholung in derselben Erzählung wird einmal ausgeführt.
+Ein Verb akzeptiert bis zu sechs Argumente, jeweils `{ name, type, enum?, maxLength?, optional? }`. Namen entsprechen `[a-z][a-zA-Z0-9_]*` mit höchstens 32 Zeichen. Anders als Verb-Namen dürfen sie bewusst auch Großbuchstaben enthalten: Argumentnamen sind JSON-Schlüssel, keine Klammertags. Nur String-Argumente dürfen `enum` tragen: 1–16 unterschiedliche Werte. Wiederholungen bringen nichts und werden wie andere Duplikate in Verbtabellen abgelehnt. Ein String ohne Enum muss `maxLength` von 1–500 deklarieren; der Parser des Executors hat keine eigene Längengrenze und würde sonst ganze Erzählfragmente zulassen. `enum` und `maxLength` zusammen werden abgelehnt, weil das Enum bereits begrenzt. Nutzdaten sind flaches einzeiliges JSON; ein verschachteltes `}` beendet die Tagerkennung vorzeitig. Pro Verbname und Nachricht wird nur ein Vorkommen gelesen; eine Wiederholung in derselben Erzählung wird einmal ausgeführt.
 
 Das musst du nicht in der Beschreibung wiederholen. Die Erinnerung wird aus der geparsten Tabelle erstellt: schematische Nutzdaten, Beschreibung und ein kopierbares Beispiel:
 
@@ -285,31 +286,31 @@ Das musst du nicht in der Beschreibung wiederholen. Die Erinnerung wird aus der 
 - [weather:{"word":"fair|overcast|rain|storm|snow","intensity"?:"light|heavy"}] — Set the sky when the weather visibly changes. Example: [weather:{"word":"fair"}]
 ```
 
-Das Schema erklärt den Wortschatz: Argumente in Deklarationsreihenfolge, optionale mit `"name"?:` außerhalb der JSON-Zeichenkette, Enums als vollständige Alternativenliste, Strings ohne Enum mit ihrer Grenze sowie Zahlen und Wahrheitswerte ohne Anführungszeichen. Die Prüfung lehnt `"3"` als Zahl ab, statt es umzuwandeln. Das konkrete Beispiel kann nur einen Enum-Wert zeigen und vermittelt daher nicht alle Optionen. Ein GM, der nur `{"word":"fair"}` sieht, könnte „sunny“ schreiben. Die Prüfung lehnt dieses nie gezeigte Wort ab, ohne sichtbaren Hinweis: Das Tag wird anhand seines Namens entfernt, unabhängig vom Prüfungserfolg. Der Text sieht sauber aus, die Welt ändert sich aber nicht. Beides aus derselben Tabelle abzuleiten verhindert außerdem abweichende Angaben: Die erlaubten Werte stehen nicht mehr in der Beschreibung. Nutze deren 200 Zeichen dafür, _wann_ das Verb sinnvoll ist, statt seine Argumente zu wiederholen.
+Die schematischen Nutzdaten zeigen dem GM die erlaubten Werte: Argumente in Deklarationsreihenfolge, optionale mit `"name"?:` außerhalb der JSON-Zeichenkette, Enums als vollständige Alternativenliste, Strings ohne Enum mit ihrer Grenze sowie Zahlen und Wahrheitswerte ohne Anführungszeichen. Die Prüfung lehnt `"3"` als Zahl ab, statt es umzuwandeln. Das konkrete Beispiel kann nur einen Enum-Wert zeigen und vermittelt daher nicht alle Optionen. Ein GM, der nur `{"word":"fair"}` sieht, könnte „sunny“ schreiben. Die Prüfung lehnt dieses nie gezeigte Wort ab, ohne sichtbaren Hinweis: Das Tag wird anhand seines Namens entfernt, unabhängig vom Prüfungserfolg. Der Text sieht sauber aus, die Welt ändert sich aber nicht. Beides aus derselben Tabelle abzuleiten verhindert außerdem abweichende Angaben: Die erlaubten Werte stehen nicht mehr in der Beschreibung. Nutze deren 200 Zeichen dafür, _wann_ das Verb sinnvoll ist, statt seine Argumente zu wiederholen.
 
-Kompatibilität wird je Verb behandelt. Ein unbekanntes `effect`, eine nicht darstellbare Struktur oder eine unzulässige Deklaration wie reservierter Name oder fremder Schlüssel lässt nur dieses Verb mit einem Log-Eintrag entfallen. Alle verstandenen Verben laufen weiter, wie bei `parseCapabilityCatalogWithCompat` für Katalogeinträge. Ein abgelehntes Verb scheitert also still; prüfe die Logs, wenn ein deklariertes Verb nie erscheint. Ein insgesamt unbrauchbares Dokument, etwa unbekannte `schemaVersion`, leeres `verbs` oder kein Objekt, ergibt eine leere Tabelle und einen Log-Eintrag. Die Tabelle wird schon vor dem Lesen anhand ihrer deklarierten `files[].bytes` bei 64 KB begrenzt: `files[]` erlaubt bis zu 100 MB, und sonst begrenzt nichts ein Asset vor dem Lesen. Bei jedem Fehler bleibt der Zug unangetastet.
+Ein unbrauchbares Verb wird einzeln verworfen. Ein unbekanntes `effect`, eine nicht darstellbare Struktur oder eine unzulässige Deklaration wie reservierter Name oder fremder Schlüssel lässt nur dieses Verb mit einem Log-Eintrag entfallen. Alle verstandenen Verben laufen weiter, wie bei `parseCapabilityCatalogWithCompat` für Katalogeinträge. Ein abgelehntes Verb scheitert also still; prüfe die Logs, wenn ein deklariertes Verb nie erscheint. Ein insgesamt unbrauchbares Dokument, etwa unbekannte `schemaVersion`, leeres `verbs` oder kein Objekt, ergibt eine leere Tabelle und einen Log-Eintrag. Die Tabelle wird schon vor dem Lesen anhand ihrer deklarierten `files[].bytes` bei 64 KB begrenzt: `files[]` erlaubt bis zu 100 MB, und sonst begrenzt nichts ein Asset vor dem Lesen. Bei jedem Fehler bleibt der Zug unangetastet.
 
-Ein Verb mit `metadataKey` ist ein **Zustandsverb**: Seine Argumente werden vollständig unter diesem Schlüssel in die Chat-Metadaten geschrieben; das Paket sieht die Änderung über seine bestehenden Props. Ein Verb ohne `metadataKey` ist ein **Ereignisverb**: Es kommt live als Capability-Client-Event an, ohne dauerhafte Speicherung, Warteschlange, Wiederholung oder Bestätigung. Bei Ereignisverben ist `metadataKey` verboten, bei Zustandsverben Pflicht; ein Event kann keinen ungeschriebenen Schlüssel besetzen.
+Ein Verb mit `metadataKey` ist ein **Zustandsverb**: Seine Argumente werden vollständig unter diesem Schlüssel in die Chat-Metadaten geschrieben; das Paket sieht die Änderung über seine bestehenden Props. Ein Verb ohne `metadataKey` ist ein **Ereignisverb**: Es wird sofort als Capability-Client-Event an das Paket geliefert, ohne dauerhafte Speicherung, Warteschlange, Wiederholung oder Bestätigung. Bei Ereignisverben ist `metadataKey` verboten, bei Zustandsverben Pflicht; ein Event kann keinen ungeschriebenen Schlüssel besetzen.
 
-Die Unterschiede bestimmen die geeignete Wahl. Ein Zustandswert bleibt dauerhaft und wird nie zurückgesetzt: Swipe-Wechsel, Bearbeitung oder Löschung des Zuges lassen ihn bestehen. Der zuletzt _generierte_ Swipe gewinnt, nicht der zuletzt _angezeigte_. Erzählung und Welt können daher ohne automatischen Abgleich auseinanderlaufen. Ein Event hat dagegen überhaupt kein Gedächtnis: ein Frame, eine synchrone Zustellung. Es geht still verloren bei einem abgebrochenen Zug, einem während des Streamings geschlossenen oder neu geladenen Tab, Zustellung vor der ersten Paketeinbindung, Wechsel in einen anderen Chat oder während der Ladesperre des Pakets. Es wird nicht erneut geliefert. Dafür lässt sich seine Wirkung mit der Geschichte zurücksetzen, wenn das Paket sie in einem durch Zurückspulen rekonstruierbaren Zustand hält; eine Chat-Metadatenzeile wird nicht zurückgespult. Ohne jede Spur verloren geht ein bereits live angewendetes Event bei hartem Neuladen vor dem nächsten Speichervorgang des Pakets.
+Die Unterschiede bestimmen die geeignete Wahl. Ein Zustandswert bleibt dauerhaft und wird nie zurückgesetzt: Swipe-Wechsel, Bearbeitung oder Löschung des Zuges lassen ihn bestehen. Der zuletzt _generierte_ Swipe gewinnt, nicht der zuletzt _angezeigte_. Erzählung und Welt können daher ohne automatischen Abgleich auseinanderlaufen. Ein Event wird dagegen überhaupt nicht gespeichert: ein Frame, eine synchrone Zustellung. Es geht still verloren bei einem abgebrochenen Zug, einem während des Streamings geschlossenen oder neu geladenen Tab, Zustellung vor der ersten Paketeinbindung, Wechsel in einen anderen Chat oder während das Paket noch lädt. Es wird nicht erneut geliefert. Dafür lässt sich seine Wirkung mit der Geschichte zurücksetzen, wenn das Paket sie in einem durch Zurückspulen rekonstruierbaren Zustand hält; eine Chat-Metadatenzeile wird nicht zurückgespult. Ohne jede Spur verloren geht ein bereits live angewendetes Event bei hartem Neuladen vor dem nächsten Speichervorgang des Pakets.
 
-Relative Bedeutung ist deshalb auf beiden Wegen absichtlich verboten. Ein Zustandsverb kann schon konstruktiv kein „fünf Gold hinzufügen“ ausdrücken, da es absolut überschreibt. Ein relatives Ereignisverb ist unzulässig, weil jede Neugenerierung einen neuen Swipe-Index ohne die bisherigen Markierungen erzeugt; sein Effekt würde sich je generiertem Swipe aufsummieren. Deduplizierung anhand `chatId:messageId:swipeIndex` schützt gegen erneute Zustellung, die dieser Kanal ohnehin nicht bietet, aber nicht gegen Neugenerierung. Absolute Werte, nicht ein Protokoll, machen doppelte Anwendung sicher. Relative Befehle gehören nur als absolute Werte je Nachricht auf diese Schnittstelle.
+Beide Arten von Verben lehnen deshalb relative Änderungen grundsätzlich ab. Ein Zustandsverb kann schon konstruktiv kein „fünf Gold hinzufügen“ ausdrücken, da es absolut überschreibt. Ein relatives Ereignisverb ist unzulässig, weil jede Neugenerierung einen neuen Swipe-Index ohne die bisherigen Markierungen erzeugt; sein Effekt würde sich je generiertem Swipe aufsummieren. Deduplizierung anhand `chatId:messageId:swipeIndex` schützt gegen erneute Zustellung, die dieser Kanal ohnehin nicht bietet, aber nicht gegen Neugenerierung. Ein Verb lässt sich nur deshalb sicher zweimal anwenden, weil es absolute Werte setzt; es wird nicht protokolliert, was angewendet wurde. Wenn du eine relative Änderung brauchst, gestalte sie so um, dass sie für jede Nachricht einen absoluten Wert setzt.
 
 Enthält ein Zug beide Arten, erreicht die synchrone Event-Zustellung das Paket _vor_ dem asynchronen Neuladen des Zustandsverbs. Ein Event-Handler darf bei demselben Zug nicht schon dessen neuen Zustandswert erwarten.
 
-Ablehnung ist bewusst asymmetrisch. Die Engine prüft nur Struktur: Argumentnamen, Typen, Enum-Werte und String-Grenzen. Bedeutung gehört dem Paket; NPC-Namen etwa können nicht schon bei Deklaration aufgezählt werden, wenn die Welt je Chat entsteht. Die Ablehnung eines Zustandsverbs durch das Paket ist deshalb nur _ein Hinweis_: Die Metadaten sind bereits gespeichert. Bei einem Ereignisverb ist sie _verbindlich_: Engine-seitig wurde nichts gespeichert; ein unbekannter Name kann tatsächlich abgelehnt werden.
+Eine Ablehnung durch das Paket hat je nach Verbart bewusst eine andere Wirkung. Die Engine prüft nur Struktur: Argumentnamen, Typen, Enum-Werte und String-Grenzen. Nur das Paket kennt die Bedeutung der Werte; NPC-Namen etwa können nicht schon bei Deklaration aufgezählt werden, wenn die Welt je Chat entsteht. Die Ablehnung eines Zustandsverbs durch das Paket ist deshalb nur _ein Hinweis_: Die Metadaten sind bereits gespeichert. Bei einem Ereignisverb ist sie _verbindlich_: Engine-seitig wurde nichts gespeichert; ein unbekannter Name kann tatsächlich abgelehnt werden.
 
 Der `metadataKey` eines Zustandsverbs muss nach drei Regeln zum deklarierenden Paket gehören. Er beginnt mit dessen nach Camel Case normalisierter ID (`hierarchical-maps` → `hierarchicalMaps`). Es folgt ein nicht leeres Suffix, das mit einem Großbuchstaben beginnt; dadurch kann kein Paket den Namensraum eines anderen als Präfix verwenden. Außerdem darf die normalisierte ID kein Engine-Metadaten-Namensraum sein oder diesen an einer Großbuchstabengrenze verlängern. Die Namensraumliste stammt aus allen obersten `ChatMetadata`-Schlüsseln, den Engine-Konstanten und Schlüsseln der Indexsignatur statt der Deklaration: `encounterActive`, `internalAssistant`, `imageGenConnectionId` und weitere, die die ersten beiden Quellen nicht sehen.
 Diese dritte Gruppe benötigt sieben Quellen, weil die Engine Metadaten in mehreren Formen liest und schreibt: das Objekt eines `patchMetadata`/`updateMetadata`-Aufrufs; das von einem Aktualisierungs-Callback _zurückgegebene_ Objekt, fast ebenso häufig; die Client-Mutation `useUpdateChatMetadata()` und ihr Prop `onMetadataChange`, die `patchMetadata` nie verwenden; direkte Client-Aufrufe `PATCH /chats/:id/metadata`, etwa für Kampf-, Szenen- und Erzählwerte der Game-Oberfläche; Zugriffe über `chatMetadata.key` und `chat.metadata.key`; Zugriffe auf Ergebnisse von `parseChatMetadata(…)`, die häufigste Form und einzige Quelle für Schlüssel wie `scenario`; schließlich die bereits manuell gepflegte Liste für Chat-Einstellungsprofile. Letztere erfasst Schlüssel, die vollständig über Funktionsgrenzen hinweg gelesen und geschrieben werden.
 
 Regressionen sichern alle Quellen und Extraktoren ab. Zwei Fälle liegen bewusst außerhalb der Suche. Ein Schreibaufruf mit Variable oder Helferergebnis, etwa `patchMetadata(id, hydratedMeta)` oder dieselbe Form an der Metadatenroute, enthält statisch nicht erkennbare Schlüssel. Davon gibt es derzeit zwanzig; die Regression fixiert diese Zahl. Ein einundzwanzigster lässt den Build bis zur manuellen Prüfung scheitern. Ein Lesezugriff _innerhalb_ eines Helfers über einen Parameter ist ebenfalls nicht statisch erfasst. So verhält sich `spatialContext`: Geschrieben vom Client des Pakets `hierarchical-maps` im Agents-Repository, gelesen hier über einen Helfer und dateilokales Parsing. Diese Lücke schließt die gepflegte Liste. Deshalb ist eine Quelle bewusst kuratiert statt abgeleitet; die Ableitung benennt ihre blinden Flecken. `persona` ist ein manuell ergänzter Mindesteintrag ohne heutige Ableitungsquelle.
-Die dritte Regel kann absichtlich ganze Pakete ausschließen: `conversation-calls` wird zu `conversationCalls`, und `conversationCalls` + `Enabled` ist bereits ein Engine-Schlüssel. Dieses Paket darf daher unter seiner ID keine Chat-Metadatenschlüssel besitzen. Dasselbe gilt für `noodle` und `background`; Letzteres, weil `background` selbst ein Engine-Schlüssel für Chat-Metadaten ist. Solche Pakete dürfen weiterhin schlüssellose Ereignisverben deklarieren. Schlüssel sind flach auf oberster Ebene, passend zum vorhandenen Abgleich des Pakets.
+Die dritte Regel kann absichtlich ganze Pakete ausschließen: `conversation-calls` wird zu `conversationCalls`, und `conversationCalls` + `Enabled` ist bereits ein Engine-Schlüssel. Dieses Paket darf daher unter seiner ID keine Chat-Metadatenschlüssel besitzen. Dasselbe gilt für `noodle` und `background`; `background`, weil `background` selbst ein Engine-Schlüssel für Chat-Metadaten ist. Solche Pakete dürfen weiterhin schlüssellose Ereignisverben deklarieren. Schlüssel sind flach auf oberster Ebene, passend zum vorhandenen Abgleich des Pakets.
 
 Verben laufen nur für installierte, bereite Pakete mit `chat-write`. Diese Berechtigung schützt auch die Persistenz-API für Nachrichten, Chat-Metadaten, Roleplay-Ereignisse und räumliche Snapshots. `chat-read` schützt Lesezugriffe auf Chats, Nachrichten, Spielzustand und räumliche Snapshots. Dieselben Prüfungen gelten in Transaktionen und Chatsperren; Schreibrecht gewährt nicht automatisch Leserecht. Engine-eigene Persistenzaufrufe bleiben vertrauenswürdig.
 
 Nach der Installation zeigt die Detailansicht von Agent Organizer (Agentenverwaltung) die Berechtigungen der installierten Version. Fordert die Katalogversion andere, stehen sie separat dabei. Installation und Update benötigen weiterhin die bestehende Freigabe für genau diese Version und Prüfsumme. Modellbefehle fragen nicht jeden Zug erneut nach.
 
-Das sind API-Prüfungen, keine JavaScript-Sandbox. Netzwerk-, Speicher- und UI-Berechtigungen sind Zugriffsdeklarationen. Browser- und Servercode eines Pakets bleibt vertrauenswürdiger Code mit Zugriff auf seine Host-Umgebung; installiere nur vertrauenswürdige Pakete. Geprüft wird Betriebsbereitschaft, nicht bloße Auslieferbarkeit: Nach einem Update mit `restart-required` werden die Verben bis zum Engine-Neustart nicht aufgelöst.
+Das sind API-Prüfungen, keine JavaScript-Sandbox. Netzwerk-, Speicher- und UI-Berechtigungen sind Zugriffsdeklarationen. Browser- und Servercode eines Pakets bleibt vertrauenswürdiger Code mit Zugriff auf seine Host-Umgebung; installiere nur vertrauenswürdige Pakete. Die Engine prüft, ob das Paket bereit ist, nicht nur, ob seine Dateien ausgeliefert werden können: Nach einem Update mit `restart-required` werden die Verben bis zum Engine-Neustart nicht aufgelöst.
 
 ### Capability API 1.17: eine Experience vor ihrem ersten Zug vorbereiten
 
@@ -322,13 +323,13 @@ Die Hauptoberfläche, die diese Option nutzt, erhält zwei zusätzliche Props:
 
 Der Host blockiert **Start Game**, die Bestätigung der Widget-Vorbereitung und erneute Versuche des ersten Zugs, bis eine Bereitschaftszeichenfolge eintrifft. Solange die Sperre besteht, bleiben die paketeigenen Lade-, Fehler- und Wiederholungsanzeigen sichtbar. Sobald das Paket bereit ist, wird es hinter der normalen Engine-Einführung verborgen. **Continue** öffnet die gewöhnliche Oberfläche, die dabei erneut eingebunden werden kann: Gestalte die Weltvorbereitung idempotent und stelle gespeicherten Zustand wieder her, statt ihn erneut zu generieren. Bei der Rückkehr zu einem Spiel mit bereits abgeschlossener Einführung wird die Startvorbereitung nicht wiederholt.
 
-Der Eröffnungskontext ist auf **8.000 Zeichen** begrenzt. Ungültiger oder zu langer Kontext hält den Start gesperrt und zeigt einen Fehler an; der Host schneidet keine Weltfakten ab. Liefere eine kompakte Beschreibung des vorbereiteten Startorts und seiner tatsächlich vorhandenen Charaktere. Die Engine hängt diesen Text mit der Quelle `game_start` an den bestehenden `generationGuide` des ersten Zugs an, damit die Eröffnung die vorhandene Welt verwendet. Dadurch wird kein Kontext für spätere Züge registriert; nutze dafür weiterhin den normalen Prompt-Beitrag des Pakets oder seinen Kontext zur Zuggenerierung.
+Der Eröffnungskontext ist auf **8.000 Zeichen** begrenzt. Ungültiger oder zu langer Kontext hält den Start gesperrt und zeigt einen Fehler an; der Host schneidet keine Weltfakten ab. Liefere eine kompakte Beschreibung des vorbereiteten Startorts und seiner tatsächlich vorhandenen Charaktere. Die Engine hängt diesen Text mit der Quelle `game_start` an den bestehenden `generationGuide` des ersten Zugs an, damit die Eröffnung die tatsächlich vorbereitete Welt verwendet. Dadurch wird kein Kontext für spätere Züge registriert; nutze dafür weiterhin den normalen Prompt-Beitrag des Pakets oder seinen Kontext zur Zuggenerierung.
 
 Bereitschafts-Callbacks gehören zum eingebundenen Chat, Spiel und Paket. Verspätete Callbacks aus einem anderen Geltungsbereich werden ignoriert. Ein Modul- oder Laufzeitfehler blockiert den Start, statt fehlenden Weltkontext als Erfolg zu behandeln. Nach dem Neuladen muss das Paket seine Bereitschaft anhand der gespeicherten Welt melden. Der serverseitige Anbieter von Prompt-Kontext bleibt schreibgeschützt und an seine kurze Frist gebunden; verwende ihn weder zur Weltgenerierung noch als lang andauernde Startsperre.
 
 ### Capability API 1.19: Tools aus Paketen
 
-Mit Capability API 1.16 konnte ein Paket das Modell etwas _sagen_ lassen, worauf es reagieren konnte. Diese Version lässt das Modell etwas _aufrufen_. Ein Paket mit der neuen Berechtigung `tools` registriert in seinem Server-Einstiegspunkt ein benanntes Tool. Die Engine bietet es neben den eingebauten Tools in jedem Zug jedes Chats an, prüft den Aufruf anhand des JSON Schema des Pakets und übergibt die Argumente an dessen Handler.
+Mit Capability API 1.16 kann ein Paket auf etwas reagieren, das das Modell _sagt_. Mit Capability API 1.19 kann es etwas anbieten, das das Modell _aufrufen_ kann. Ein Paket mit der neuen Berechtigung `tools` registriert in seinem Server-Einstiegspunkt ein benanntes Tool. Die Engine bietet es neben den eingebauten Tools in jedem Zug jedes Chats an, prüft den Aufruf anhand des JSON Schema des Pakets und übergibt die Argumente an dessen Handler.
 
 ```ts
 export async function activate({ api }) {
@@ -352,24 +353,24 @@ export async function activate({ api }) {
 }
 ```
 
-Tool-Aufrufe sind hier bewusst einem Antwortformat vorgezogen. Ein Antwortformat beansprucht die gesamte Antwort: Die Erzählung müsste als Feld in einem JSON-Objekt stehen und könnte nicht streamen. Ein Tool-Aufruf kann neben dem Fließtext eintreffen, während das Modell seinen Zug schreibt. Das Paket erhält Argumente, die schon der Anbieter eingeschränkt hat, statt sie aus der fertigen Erzählung herauszulesen. Ein Schema ist verbindlicher als eine Konvention, um deren Einhaltung das Modell gebeten wird.
+Tool-Aufrufe sind hier bewusst einem Antwortformat vorgezogen. Ein Antwortformat beansprucht die gesamte Antwort: Die Erzählung müsste als Feld in einem JSON-Objekt stehen und könnte nicht streamen. Ein Tool-Aufruf kann neben der Erzählung eintreffen, ohne sie zu beeinflussen: Das Modell schreibt seinen Zug wie gewohnt und ruft gleichzeitig das Tool auf. Das Paket erhält außerdem Argumente, die schon der Anbieter auf das Schema beschränkt hat. Es muss sie nicht aus der fertigen Erzählung herauslesen und sich darauf verlassen, dass das Modell ein Format einhält.
 
 Enums machen diesen Unterschied greifbar. Kennt ein Paket zwölf Orte, kann es deren Namen im Schema aufzählen. Ein dreizehnter Name wird abgelehnt, bevor der Handler ihn erhält. Die vorhandene Argumentprüfung der Engine nennt dabei gültige Werte, damit das Modell den Aufruf korrigieren kann. Der Rückgabewert des Handlers wird dem Modell als Tool-Ergebnis gezeigt.
 
 Beachte beim Schreiben eines Tools diese Regeln:
 
 - Namen erhalten das Präfix `<packageId>_<name>`; `-` wird zu `_`. Das Tool `set_time` aus `world-clock` heißt beim Modell also `world_clock_set_time`. Ein bereits von einem anderen Paket belegter Name wird abgelehnt. Eingebaute und aktivierte eigene Tools behalten gleichnamige Aufrufe; die Paketdefinition entfällt. Der vollständige Name darf höchstens **64 Zeichen** lang sein. Sowohl bei den Definitionen als auch bei der Ausführung gilt: eingebautes Tool, eigenes Tool, Paket-Tool.
-- Die Tools eines aktiven Pakets werden immer angehängt. Anders als bei eingebauten Tools gibt es keinen weiteren Schalter pro Chat: Berechtigung und Registrierung sind die Entscheidung. Der gewählte Anbieter muss native Tool-Aufrufe unterstützen.
+- Die Tools eines aktiven Pakets werden immer angehängt. Anders als bei eingebauten Tools gibt es keinen weiteren Schalter pro Chat: Die Deklaration der Berechtigung und die Registrierung reichen aus, um das Tool anzuhängen. Der gewählte Anbieter muss native Tool-Aufrufe unterstützen.
 - Das Parameterschema wird bei der Registrierung kopiert und kompiliert. Kann die Engine es nicht kompilieren, schlägt die Aktivierung fehl, sichtbar für die Entwicklung, statt erst während eines Zuges.
 - Wirft ein Handler einen Fehler, wird der Aufruf als fehlgeschlagen gemeldet und protokolliert; seine Fehlermeldung wird nicht weitergegeben. Nach **10 Sekunden** endet auch das Warten auf einen noch laufenden Handler. Er läuft weiter, hält den Zug aber nicht länger auf.
-- Ergebnisse müssen sich in höchstens **64 KiB** serialisieren lassen. Größere oder nicht serialisierbare Ergebnisse lassen den Aufruf scheitern, statt den Gesprächskontext zu verdrängen. Beschreibungen und Ergebnisse gelten als vertrauenswürdiger Paketinhalt. Prüfe `chatId`, bevor dein Paket chatspezifische Daten liest oder verändert.
+- Ergebnisse müssen sich in höchstens **64 KiB** serialisieren lassen. Größere oder nicht serialisierbare Ergebnisse lassen den Aufruf scheitern, statt den Kontext des Modells zu füllen. Beschreibungen und Ergebnisse gelten als vertrauenswürdiger Paketinhalt. Prüfe `chatId`, bevor dein Paket chatspezifische Daten liest oder verändert.
 - Jede Definition wird bei jedem Zug an den Anbieter gesendet und bei der Kontextplanung mitgezählt. Deshalb gelten Grenzen: **16 Tools pro Paket**, **64 über alle Pakete**, **512 Zeichen** für die Beschreibung und **8 KiB** für das Parameterschema. Eine Überschreitung wirft einen Fehler und verhindert die Aktivierung. Eine erneute Registrierung eines eigenen Namens ersetzt das Tool, ohne einen weiteren Platz zu belegen.
 - Nach dem Ende einer Aktivierung funktioniert deren Kontext nicht mehr. Ein gespeichertes `api`, das später aus einem Callback `registerTool` aufruft, wird abgewiesen. Eine beendete Laufzeit kann weder neue Tools registrieren noch die einer neuen Aktivierung ersetzen.
 - Deaktivieren, Aktualisieren oder Entfernen eines Pakets gibt seine Tools frei. Das Modell erhält keine Tools, deren Paket nicht mehr antworten kann. Die Tools werden vor dem Warten auf die Bereinigung entfernt; jeder Bereinigungs-Callback hat ein Zeitlimit von 8 Sekunden.
 
 Diese Zeitlimits begrenzen nur asynchrones Warten. Pakete laufen als vertrauenswürdiger Code im Serverprozess; synchrone Arbeit, die die Ereignisschleife blockiert, lässt sich nicht durch einen Timer unterbrechen. Ein erzwungener Abbruch würde einen separaten Worker oder Prozess erfordern, den diese API nicht bereitstellt.
 
-`api.registerTool` gibt es erst ab dieser Engine-Version. Ein Paket, das es benötigt, muss `capabilityApi` 1.19 deklarieren und lässt sich auf älteren Versionen nicht installieren.
+`api.registerTool` gibt es nur in Engines, die 1.19 unterstützen. Ein Paket, das es benötigt, muss `capabilityApi` 1.19 deklarieren und lässt sich auf älteren Versionen nicht installieren.
 
 ## Decision-Aussagen und das Decision-Modell
 
@@ -405,7 +406,7 @@ Plane jede Verwendung auch für Nutzer ohne Decision-Modell. Ohne Antwort gilt e
 
 Die Engine entscheidet selbst über gewöhnliche Gegner im Kampf. Jeder Nicht-Boss auf der GM-Seite erhält aus Fertigkeiten und Klasse eine Rolle: bruiser, bulwark, skirmisher, marksman, spellcaster, supporter oder controller. Die Kompetenz folgt ohne eigene Angabe seiner Stufe: novice, trained, veteran oder master. Dazu kommt ein Temperament wie reckless, cautious, opportunistic oder protective. Tiere und Monstrositäten sind immer mindless. Engine-Code wählt das aus einem Seed ohne Modellaufruf. Die Spielschwierigkeit steuert, wie konsequent Gegner ihrem Typ folgen. Nur ausdrücklich erstellte Bosse lenkt der GM über einen Modellaufruf. Siehe [Kampf-KI im Game Mode](game-combat-ai.md).
 
-Weitere Kampfverbesserungen folgen. Prüfe vor jeder Decision-Integration in die Kampfpipeline, ob die unveränderte Engine das Gewünschte bereits erledigt. Gib einem Gegner zuerst die passende Kompetenz und das passende Temperament. Eine Decision pro Gegnerzug würde Modellarbeit und ein Zeitlimit hinzufügen, gehostet auch Netzwerkanfragen und Kosten. Der Kampf hinge dann von einem womöglich nicht eingerichteten Modell ab und bräuchte ein sinnvolles Ersatzverhalten ohne Antwort.
+Weitere Kampfverbesserungen folgen. Bevor du irgendwo in der Kampfpipeline ein Decision-Modell einsetzt, prüfe, ob der eingebaute Kampf der Engine das Gewünschte bereits erledigt. Gib einem Gegner zuerst die passende Kompetenz und das passende Temperament. Eine Decision pro Gegnerzug würde Modellarbeit und ein Zeitlimit hinzufügen, gehostet auch Netzwerkanfragen und Kosten. Der Kampf hinge dann von einem womöglich nicht eingerichteten Modell ab und bräuchte ein sinnvolles Ersatzverhalten ohne Antwort.
 
 ## Erste Pakete
 
@@ -473,10 +474,10 @@ Ein Paket-Server läuft nicht direkt aus `DATA_DIR/capability-packages/versions/
 
 Die Server-Hälfte eines Pakets bekommt `activate(context)`. Drei seiner Mitglieder geben dem Paket den Server und den Datenordner der Engine selbst in die Hand: `context.app` ist die Fastify-Instanz, `context.dataDir` ist der Pfad des Datenordners, und `context.api.registerPrivilegedRoutes(plugin, { prefix })` nimmt ein Fastify-Plugin entgegen. Sie funktionieren weiterhin, und ältere Pakete dürfen sie weiter benutzen. Sie binden ein Paket aber an Node und Fastify, die die native App nicht haben wird (#10605). Neuer Code benutzt deshalb zwei Mitglieder, die nur Web-Standard-Werte annehmen und zurückgeben:
 
-- `api.files`: der eigene Ordner des Pakets, `DATA_DIR/package-data/<package id>`.
+- `api.files`: Zugriff auf den eigenen Ordner des Pakets, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: Routen auf Standard-`Request` und -`Response`.
 
-Beide sind eine weiche Schnittstelle. Prüfe `typeof api.registerRoutes === "function"` und `api.files`, und deklariere 1.866 nur, wenn das Paket ohne sie nicht funktioniert. Die Engine setzt weiterhin `process.env.DATA_DIR` für die Engine-Hilfsmodule, die ein Paket mitbringt.
+Für keine der beiden Funktionen ist eine Versionsdeklaration erforderlich. Prüfe `typeof api.registerRoutes === "function"` und `api.files`, und deklariere 1.866 nur, wenn das Paket ohne sie nicht funktioniert. Die Engine setzt weiterhin `process.env.DATA_DIR` für die Engine-Hilfsmodule, die ein Paket mitbringt.
 
 ```js
 export async function activate({ api }) {
@@ -571,7 +572,7 @@ Paket-Server laufen als vertrauenswürdiger Code, daher fängt diese Regel Fehle
 | `bodyLimit` | Der größte Request-Body in Bytes. Ohne Angabe das eigene Limit der Engine. |
 | `handler(request, { params })` | Bekommt einen `Request` und die Parameter des Pfads und gibt eine `Response` oder ein Promise darauf zurück. Das `signal` des Requests bricht ab, wenn der Client verschwindet, bevor die Antwort gesendet ist. |
 
-Der Request-Body ist einer, den die Engine auch auf ihren eigenen Routen annimmt: JSON (als JSON-Text weitergegeben, daher funktionieren `request.json()` und `request.text()`), reiner Text oder Multipart-Formulardaten (`request.formData()`), die gestreamt ankommen und an das Body-Limit gebunden sind. Vor 1.868 bekommen andere Content-Types die `415`-Antwort der Engine, bevor der Handler läuft (siehe [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). Eine JSON-Antwort wird komprimiert wie die eigenen Antworten der Engine. Jeder andere Body wird gestreamt, sodass eine große Datei aus einem `ReadableStream` gesendet werden kann. Ein Handler, der einen Fehler wirft, bekommt die Fehlerantwort der Engine.
+Der Request-Body kann jeden Typ haben, den die Engine auch auf ihren eigenen Routen annimmt: JSON (als JSON-Text weitergegeben, daher funktionieren `request.json()` und `request.text()`), reiner Text oder Multipart-Formulardaten (`request.formData()`), die gestreamt ankommen und an das Body-Limit gebunden sind. Vor 1.868 bekommen andere Content-Types die `415`-Antwort der Engine, bevor der Handler läuft (siehe [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). Eine JSON-Antwort wird komprimiert wie die eigenen Antworten der Engine. Jeder andere Body wird gestreamt, sodass eine große Datei aus einem `ReadableStream` gesendet werden kann. Ein Handler, der einen Fehler wirft, bekommt die Fehlerantwort der Engine.
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -582,7 +583,7 @@ Manche Pakete lesen Bilder, die die Engine aufbewahrt (Avatare, Galerie-Bilder u
 - `api.media`: die Bilder der Engine über die URL, unter der die Engine sie ausliefert, nur lesend, und die Bilder, die ein Paket im Avatar-Ordner eines Chats speichert.
 - `api.files.write` und `api.files.append` nehmen `{ private: true }` für eine Datei, die nur ihr Besitzer lesen kann.
 
-Ältere Engines haben `api.media` nicht. Prüfe `api.media`, bevor du es benutzt, und deklariere 1.867 nur, wenn das Paket ohne es nicht funktioniert. Keine der beiden Ergänzungen braucht eine neue Berechtigung.
+Für keine der beiden Ergänzungen ist eine Versionsdeklaration erforderlich. Prüfe `api.media`, bevor du es benutzt, und deklariere 1.867 nur, wenn das Paket ohne es nicht funktioniert. Keine der beiden Ergänzungen braucht eine neue Berechtigung.
 
 ```js
 export async function activate({ api }) {
@@ -641,7 +642,7 @@ Routen, die auf die ältere Weise mit `registerPrivilegedRoutes` hinzugefügt we
 - Ein Handler darf statt einer `Response` jeden beliebigen Wert zurückgeben. Die Engine sendet ihn als JSON mit Status 200 und `undefined` als leere 200-Antwort. Für einen anderen Status oder eigene Header gibst du eine `Response` zurück.
 - Ein Body eines Typs, für den die Engine keinen Parser hat, etwa `application/zip` oder `application/octet-stream`, erreicht den Handler ungelesen, statt eine `415`-Antwort zu bekommen. Lies ihn mit `request.arrayBuffer()` oder streame ihn aus `request.body`. Er ist an das `bodyLimit` der Route gebunden: Wird darüber hinaus gelesen, schlägt das mit einem `413`-Fehler fehl, den die Engine sendet, wenn der Handler ihn weiterwirft. Routen, die auf die ältere Weise hinzugefügt wurden, behalten für einen solchen Body die `415`-Antwort.
 
-Das ist keine weiche Schnittstelle. Eine Engine vor 1.868 übergibt weder `query` noch `body`, lässt einen Handler scheitern, der etwas anderes als eine `Response` zurückgibt, und lehnt andere Body-Typen ab. Ein Paket, das sich darauf verlässt, deklariert daher 1.868 oder prüft `api.runtime.capabilityApi`.
+Ein Paket muss die Version prüfen, bevor es diese Funktionen nutzt. Eine Engine vor 1.868 übergibt weder `query` noch `body`, lässt einen Handler scheitern, der etwas anderes als eine `Response` zurückgibt, und lehnt andere Body-Typen ab. Ein Paket, das sich darauf verlässt, deklariert daher 1.868 oder prüft `api.runtime.capabilityApi`.
 
 | Fastify-Route | Route für `api.registerRoutes` |
 | --- | --- |
@@ -701,7 +702,7 @@ await api.registerRoutes(
 - Nutze es nur für eine Route, die eine Datei sendet, die eine Seite lädt. Die Route darf nichts verändern, denn jede Seite, die das Gerät öffnet, kann sie laden.
 - `media: true` auf einer Route mit einer anderen Methode lässt `registerRoutes` einen Fehler werfen.
 - Ein Pfad, den das Paket im selben Lauf der Engine zuerst mit `registerPrivilegedRoutes` registriert hat, behält die Admin-Prüfung, bis die Engine neu startet, weil Fastify die Hooks der ersten Registrierung einer Route behält.
-- Ein Paket kann es auf jeder Engine setzen. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
+- Ein Paket muss 1.869 nicht deklarieren. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
 
 ### Capability API 1.877: eine Serverdatei für Handys
 
@@ -718,7 +719,7 @@ Die Handy-App (#11270) führt die Engine in ihrer Web-Ansicht aus, ohne Node. Do
 - Die Handy-Datei steht wie jede andere Datei mit Größe und SHA-256 in `files` und braucht `entrypoints.server` neben sich.
 - Eine Engine auf Node, auf einem Computer oder in Termux, prüft die Datei und lädt sie nie. Die Handy-App prüft ebenfalls jede Datei und führt die Handy-Datei anstelle von `server` aus.
 - In der Handy-App bleibt ein Paket mit `server` und ohne `phoneServer` installiert und aus. Seine Daten und seine Version bleiben erhalten.
-- Ein Paket kann den Schlüssel nicht auf jeder Engine setzen. Eine Engine vor 1.877 lehnt ein Manifest mit dem Schlüssel ab, deshalb gibt ein Paket damit 1.877 an.
+- Dieser Schlüssel erfordert die Versionsdeklaration. Eine Engine vor 1.877 lehnt ein Manifest mit dem Schlüssel ab, deshalb gibt ein Paket damit 1.877 an.
 
 #### Die Handy-Datei bauen
 
@@ -755,7 +756,7 @@ Es prüft keine Funktion, die aus dem Ergebnis von `require()` gelesen wird, und
 - `fetch` erreicht die eigene API der Engine wie auf einem Computer, unter `http://127.0.0.1` oder `http://localhost` mit dem Port aus `process.env.PORT` oder 7860, wenn er nicht gesetzt ist. Die App beantwortet die Anfrage selbst und prüft sie wie ein Computer, also sende dieselben Header. Nimm den Port nicht aus einer Anfrage, die deine Routen erhalten: Auf einem Handy ist das nicht der Port, unter dem die Engine antwortet.
 - Die Engine antwortet unter ihrer eigenen Adresse erst, wenn sie gestartet ist. Eine Anfrage in `activate`, während die Engine startet, schlägt dort fehl, wie auf einem Computer.
 - `fetch` erreicht jede andere Adresse über die App.
-- Warte mit `await` auf `context.app.db._fileStore.registerTables(tables)`. Auf einem Handy gibt der Aufruf ein Promise zurück und liest zuerst die Dateien der Tabellen, daher schlägt eine Abfrage an eine der Tabellen fehl, bis das Promise erfüllt ist. Auf einem Computer registriert er sie, bevor er zurückkehrt.
+- Warte auf `context.app.db._fileStore.registerTables(tables)`. Auf einem Handy gibt der Aufruf ein Promise zurück und liest zuerst die Dateien der Tabellen, daher schlägt eine Abfrage an eine der Tabellen fehl, bis das Promise erfüllt ist. Auf einem Computer registriert er sie, bevor er zurückkehrt.
 - `api.files.adoptLegacyFolder` kopiert einen alten Ordner, der mit einem Profil oder einem Backup von einem Computer kam. Jede Kopie trägt den Zeitpunkt, zu dem sie erstellt wurde, nicht das Datum des Originals, weil der Speicher eines Handys die Dateizeiten selbst setzt.
 
 <a id="compatibility-migration"></a>
@@ -790,12 +791,12 @@ Eine Auslagerung gilt erst dann als abgeschlossen, wenn die produktiven Basis-Bu
 
 ### Capability API 1.30: Wundleisten, Ausgaben für Proben und Kämpfe mit Wundleisten
 
-Ein Eintrag in `live.tracks` kann `levels` und `kinds` deklarieren. Damit wird aus einer begrenzten Ganzzahl eine WUNDLEISTE: Kästchen mit eigenen Beschriftungen und Abzügen, auf denen Schaden markiert wird. `levels` enthält 1 bis 16 Stufen, beste zuerst und schlechteste zuletzt, jeweils mit `label` und ganzzahligem `penalty`. `kinds` enthält 1 bis 6 Schadensarten mit `id`, kurzem `label` und unterschiedlicher `severity`. Beide gehören zusammen: `kinds` ohne `levels` wird abgelehnt, weil die Markierungsfelder fehlen. `resolution.penaltyFrom` benennt die Leiste, deren Abzug jeden Wurf beeinflusst: Bei `dice-pool` werden entsprechend viele Würfel entfernt, nie unter `pool.min`; bei `dice-sum` gilt ein fester Modifikator.
+Ein Eintrag in `live.tracks` kann `levels` und `kinds` deklarieren. Damit wird aus einer begrenzten Ganzzahl eine WUNDLEISTE: eine Spalte aus Kästchen mit jeweils eigener Beschriftung und eigenem Abzug, in der die aktuelle Verwundung des Charakters markiert wird. `levels` enthält 1 bis 16 Stufen, beste zuerst und schlechteste zuletzt, jeweils mit `label` und ganzzahligem `penalty`. `kinds` enthält 1 bis 6 Schadensarten mit `id`, kurzem `label` und unterschiedlicher `severity`. Beide gehören zusammen: `kinds` ohne `levels` wird abgelehnt, weil die Markierungsfelder fehlen. `resolution.penaltyFrom` benennt die Leiste, deren Abzug jeden Wurf beeinflusst: Bei `dice-pool` werden entsprechend viele Würfel entfernt, nie unter `pool.min`; bei `dice-sum` gilt ein fester Modifikator.
 
-Auch die übrigen Ergänzungen dieses Schritts gehören zu 1.30. Ein Paket mit auch nur EINER davon deklariert 1.30:
+Version 1.30 hat außerdem die folgenden Funktionen hinzugefügt. Ein Paket mit auch nur EINER davon deklariert 1.30:
 
 - `combat.health` darf eine Wundleiste statt eines Pools benennen. Dann bestimmt `combat.damageKinds` die Markierung je Schadenstyp: `default`, optional `byType` und `marks`. `per-blow` markiert bei einem Treffer ein Kästchen, `per-point` zählt Schadenspunkte als Gesundheitsstufen. `damageKinds` ist bei Wundleisten erforderlich und bei Pools verboten.
-- `resolution.spend`, nur für `dice-pool`: ausgebbarer Pool, Kosten je Zahlung, Kauf von `successes` oder `dice` sowie `perCheck` als Grenze pro Wurf.
+- `resolution.spend`, nur für `dice-pool`: der Pool, aus dem ein Spieler für eine Probe bezahlen darf, die Kosten je Zahlung, ob sie `successes` oder `dice` gewährt, sowie `perCheck` als Grenze pro Wurf.
 - `mechanics.check` an einem Katalogeintrag: Wirkung einer vom Charakter GEWÄHLTEN Fähigkeit auf eine Probe, als `reroll` mit `upTo` und `once` oder `until`, `dice`, `successes` oder `threshold`. Ebenfalls nur für Pools.
 
 ```json
@@ -808,7 +809,7 @@ Auch die übrigen Ergänzungen dieses Schritts gehören zu 1.30. Ein Paket mit a
 
 Die Länge der Wundleiste folgt ihren Stufen: `min` ist 0 und `max` gleich `levels.length`. Abweichende Dateien werden abgelehnt, nicht still korrigiert. Eine mit `resolution.penaltyFrom` benannte Leiste muss eine Wundleiste sein; gewöhnliche Leisten haben keinen Abzug.
 
-Wie 1.20 bis 1.28 ist dies keine weiche Schnittstelle: Eine Engine ohne Unterstützung für `levels`, `kinds`, `penaltyFrom`, `damageKinds`, `resolution.spend` oder `mechanics.check` lehnt die ganze Regelsatzdatei ab. Die Installation liest deshalb die verifizierten Bytes von `ruleset.json` und verweigert das Paket bei älterer Deklaration. Unverändert bleiben Regelsätze mit Zahlenleisten, Gesundheitspool und ohne Ausgaben für Proben.
+Die Versionsdeklaration ist aus demselben Grund wie bei 1.20 bis 1.28 erforderlich: Eine Engine ohne Unterstützung für `levels`, `kinds`, `penaltyFrom`, `damageKinds`, `resolution.spend` oder `mechanics.check` lehnt die ganze Regelsatzdatei ab. Die Installation liest deshalb die verifizierten Bytes von `ruleset.json` und verweigert das Paket bei älterer Deklaration. Unverändert bleiben Regelsätze mit Zahlenleisten, Gesundheitspool und ohne Ausgaben für Proben.
 
 ### Capability API 1.29: Möglichkeiten eines Kampfzuges im Regelsatz
 
@@ -816,9 +817,9 @@ Fünf optionale Ergänzungen für `combat` und die im Kampf gelesenen Katalogein
 
 - Ein Treffer kann bis zu drei WEITERE Schadensanteile tragen. `mechanics.plus` am Katalogeintrag und `damage.plus` an einer Kreaturenaktion verwenden jeweils `{ dice?, flat?, type?, save?: { save,
 difficulty?, onSuccess: "none" | "half" } }`. Jeder Anteil wird separat gewürfelt und typisiert, bei kritischen Treffern separat verdoppelt und durch einen eigenen Rettungswurf geprüft. Für den gesamten Treffer gibt es trotzdem nur eine Konzentrationsprüfung und eine Prüfung auf Kampfunfähigkeit.
-- `combat.attacks[].strikes` ist eine Wertreferenz auf die Anzahl von Angriffen, die ein Verbrauch des Listenbudgets kauft. Übrige Angriffe bleiben bis zum Zugende verfügbar; solange welche übrig sind, kostet jede Zeile dieser Liste kein Budget.
-- `mechanics.free` kostet kein Budget, `mechanics.gives` gibt nur für diesen Zug Budget zurück, begrenzt am Ziel, und `mechanics.standard` erlaubt benannte Standardaktionen mit einem anderen Budget. Ein `utility`-Eintrag mit `gives` oder `standard` wird angeboten statt ausgelassen.
-- Die neue Eintragsart `rider` und die eigenen `riders` einer Kreatur ergänzen beim ersten passenden Treffer eines Zuges oder einer Runde einen Schadensteil, passiv und ohne Menüeintrag.
+- `combat.attacks[].strikes` ist eine Wertreferenz, die angibt, wie viele Angriffe ein Charakter erhält, wenn er das Budget dieser Liste einmal ausgibt. Übrige Angriffe bleiben bis zum Zugende verfügbar; solange welche übrig sind, kostet jede Zeile dieser Liste kein Budget.
+- `mechanics.free` kostet kein Budget, `mechanics.gives` gibt nur für diesen Zug Budget zurück, höchstens bis zum Maximum des jeweiligen Budgets, und `mechanics.standard` erlaubt benannte Standardaktionen mit einem anderen Budget. Ein `utility`-Eintrag mit `gives` oder `standard` wird angeboten statt ausgelassen.
+- Die neue Eintragsart `rider` und die eigenen `riders` einer Kreatur fügen beim ersten passenden Treffer eines Zuges oder einer Runde zusätzlichen Schaden hinzu. Sie wirken automatisch und erscheinen nie im Menü.
 - Die geschlossene Liste der Zustandseffekte erhält `own-saves-advantage`, `own-saves-disadvantage`, `resist-all`, `cannot-target-source` und `cannot-approach-source`. Ein Zustand kann seine Rettungswürfe mit `saves` einschränken, nur bei Sichtkontakt zur Quelle gelten (`whileSourceInSight`) oder bei deren Ausfall enden (`endsWhenSourceDown`).
 
 ```json
@@ -829,7 +830,7 @@ difficulty?, onSuccess: "none" | "half" } }`. Jeder Anteil wird separat gewürfe
 }
 ```
 
-Wie 1.20 bis 1.28 ist dies keine weiche Schnittstelle: Unbekannte Schlüssel lassen die ganze Regelsatz- oder Katalogdatei scheitern. Die Installation prüft deshalb die verifizierten Bytes von `ruleset.json` und jeder deklarierten Datei `catalogs/<id>.json` und lehnt sie unter älterer Deklaration ab. Keine Berechtigung und keine Änderung für Regelsätze ohne diese Felder.
+Die Versionsdeklaration ist aus demselben Grund wie bei 1.20 bis 1.28 erforderlich: Unbekannte Schlüssel lassen die ganze Regelsatz- oder Katalogdatei scheitern. Die Installation prüft deshalb die verifizierten Bytes von `ruleset.json` und jeder deklarierten Datei `catalogs/<id>.json` und lehnt sie unter älterer Deklaration ab. Keine Berechtigung und keine Änderung für Regelsätze ohne diese Felder.
 
 ### Capability API 1.28: Regelsatzkampf auf einem Spielfeld
 
@@ -845,11 +846,11 @@ Der `combat`-Block kann über `distance: { label, perCell }` den Wert eines Feld
 
 `ranged`, `cover`, `opportunity` oder Waffenreichweiten OHNE `distance` werden beim Import abgelehnt; ohne Maßeinheit je Feld wären sie bedeutungslos. Das Brett verwendet Generator, Gelände und Aufstellung des vorhandenen Tactical-Stils. Diese Version ergänzt weder ein zweites Spielfeldmodell noch eine Berechtigung.
 
-Wie 1.20 bis 1.27 ist dies keine weiche Schnittstelle: Unbekannte Schlüssel lassen die ganze Regelsatzdatei oder den Katalog mit einer Kreatur und zweiteiliger Reichweite scheitern. Die Installation prüft die verifizierten Bytes von `ruleset.json` und jeder deklarierten Datei `catalogs/<id>.json` und lehnt sie unter älterer Deklaration ab. Ohne Entfernungsangaben ändert sich nichts.
+Die Versionsdeklaration ist aus demselben Grund wie bei 1.20 bis 1.27 erforderlich: Unbekannte Schlüssel lassen die ganze Regelsatzdatei oder den Katalog mit einer Kreatur und zweiteiliger Reichweite scheitern. Die Installation prüft die verifizierten Bytes von `ruleset.json` und jeder deklarierten Datei `catalogs/<id>.json` und lehnt sie unter älterer Deklaration ab. Ohne Entfernungsangaben ändert sich nichts.
 
 ### Capability API 1.27: Bestiarien für Regelsätze
 
-Ein Regelsatzkatalog kann `"holds": "creatures"` deklarieren und statt Bogenzeilen Werteblöcke von Kreaturen enthalten. Eine Kreatur wird in den Zahlen geschrieben, die der Block `combat` bereits deklariert: Gesundheit, die eine Zahl oder zu Kampfbeginn geworfene Würfel sein kann, eine Verteidigung, ein Initiativemodifikator, Attributswerte und Rettungswurfmodifikatoren unter den eigenen IDs des Bogens, Schadenstypen, denen sie widersteht, die ihr stärker schaden oder die sie ignoriert, die Zustände, in denen sie nie ist, die Gefahrenstufe, auf der sie steht, Merkmale, die der Game Master sieht, und Aktionen, die treffen, einen Rettungswurf erzwingen, einen Zustand anwenden, auf eine bestimmte Zahl von Anwendungen begrenzt sein, sich durch einen Aufladewurf erneuern, für ein Budget eine Folge anderer Aktionen des Blocks auflösen oder mit den eigenen Signaturpunkten der Kreatur bezahlt werden können.
+Ein Regelsatzkatalog kann `"holds": "creatures"` deklarieren und statt Bogenzeilen Werteblöcke von Kreaturen enthalten. Eine Kreatur wird mit den Zahlen beschrieben, die der Block `combat` bereits deklariert: Gesundheit, die eine Zahl oder zu Kampfbeginn geworfene Würfel sein kann, eine Verteidigung, ein Initiativemodifikator, Attributswerte und Rettungswurfmodifikatoren unter den eigenen IDs des Bogens, Schadenstypen, denen sie widersteht, die ihr stärker schaden oder die sie ignoriert, die Zustände, gegen die sie immun ist, ihre Gefahrenstufe, Merkmale, die der Game Master sieht, und Aktionen, die treffen, einen Rettungswurf erzwingen, einen Zustand anwenden, auf eine bestimmte Zahl von Anwendungen begrenzt sein, sich durch einen Aufladewurf erneuern, für ein Budget eine Folge anderer Aktionen des Blocks auflösen oder mit den eigenen Signaturpunkten der Kreatur bezahlt werden können.
 
 ```json
 {
@@ -859,9 +860,9 @@ Ein Regelsatzkatalog kann `"holds": "creatures"` deklarieren und statt Bogenzeil
 }
 ```
 
-Ein Katalog mit Kreaturen deklariert kein `feeds` und wird in der Auswahl des Bogeneditors nie angeboten: Ihn liest ein Kampf, kein Charakterbogen. Der Kampf, der ihn liest, ist der Stil `ruleset` des Kampfdirektors, der keine eigene Capability-API-Stufe braucht: Er spielt jeden `combat`-Block und jedes Bestiarium, das ein installierter Regelsatz bereits mitbringt.
+Ein Katalog mit Kreaturen deklariert kein `feeds` und wird in der Auswahl des Bogeneditors nie angeboten: Er wird im Kampf gelesen, nicht von Charakterbögen. Der Kampf, der ihn liest, ist der Stil `ruleset` des Kampfdirektors, der keine eigene Capability-API-Stufe braucht: Er verwendet den `combat`-Block und das Bestiarium, die ein installierter Regelsatz bereits mitbringt.
 
-Keine weiche Schnittstelle, aus demselben Grund wie bei 1.20 bis 1.26: Eine Engine, die `holds` oder das `creature` eines Eintrags nicht lesen kann, lehnt die ganze Regelsatzdatei oder die Katalogdatei, die es enthält, ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und von jedem deklarierten `catalogs/<id>.json` und lehnt beide unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz ohne Bestiarium.
+Die Versionsdeklaration ist erforderlich, aus demselben Grund wie bei 1.20 bis 1.26: Eine Engine, die `holds` oder das `creature` eines Eintrags nicht lesen kann, lehnt die ganze Regelsatzdatei oder die Katalogdatei, die es enthält, ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und von jedem deklarierten `catalogs/<id>.json` und lehnt beide unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz ohne Bestiarium.
 
 ### Capability API 1.26: Regelsatzkampf
 
@@ -877,7 +878,7 @@ Ein Regelsatz kann einen optionalen Block `combat` auf oberster Ebene mitbringen
 
 Ein Spiel mit einem Regelsatz, der `combat` deklariert, trägt seine Kämpfe bei eingeschaltetem Kampfdirektor nach diesem Block auf dem Kampfbildschirm aus. Ein Regelsatz ohne ihn kämpft wie bisher, über seinen `battle`-Block oder die Wahl des Spielers zwischen Classic und Tactical.
 
-Keine weiche Schnittstelle, aus demselben Grund wie bei 1.20 bis 1.25: Eine Engine, die `combat` oder die neuen `mechanics`-Schlüssel nicht lesen kann, lehnt die ganze Regelsatzdatei oder die Katalogdatei, die sie enthält, ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und von jedem deklarierten `catalogs/<id>.json` und lehnt beide unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz ohne beides.
+Die Versionsdeklaration ist erforderlich, aus demselben Grund wie bei 1.20 bis 1.25: Eine Engine, die `combat` oder die neuen `mechanics`-Schlüssel nicht lesen kann, lehnt die ganze Regelsatzdatei oder die Katalogdatei, die sie enthält, ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und von jedem deklarierten `catalogs/<id>.json` und lehnt beide unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz ohne beides.
 
 ### Capability API 1.25: Ebenen eines Regelsatzes und Welthinweise
 
@@ -891,9 +892,9 @@ Ein Regelsatz kann ein optionales Array `layers` auf oberster Ebene deklarieren:
 }
 ```
 
-Die Effekte einer Ebene bilden eine geschlossene Menge, und jeder davon schränkt ein oder hängt an: Hinweise nach den eigenen Hinweisen des Regelsatzes, aus einem Enum-Feld entfernte Werte, eine Schwierigkeitsskala, die durch eine desselben Auflösungstyps ersetzt wird, und Katalogeinträge, die in der Auswahl des Bogeneditors ausgeblendet werden. Hinzugefügt wird nichts, sodass ein Charakterbogen lesbar bleibt, welche Ebenen ein Spiel auch gewählt hat, und eine Ebene bringt weder Paketcode noch einen zusätzlichen Modellaufruf mit. Ebenen, die jemand anderes als der Autor des Regelsatzes ausliefert, kommen später.
+Für eine Ebene sind nur bestimmte Effekte erlaubt. Jeder davon entfernt Optionen oder ergänzt Text: Hinweise nach den eigenen Hinweisen des Regelsatzes, aus einem Enum-Feld entfernte Werte, eine Schwierigkeitsskala, die durch eine desselben Auflösungstyps ersetzt wird, und Katalogeinträge, die in der Auswahl des Bogeneditors ausgeblendet werden. Hinzugefügt wird nichts, sodass ein Charakterbogen lesbar bleibt, welche Ebenen ein Spiel auch gewählt hat, und eine Ebene bringt weder Paketcode noch einen zusätzlichen Modellaufruf mit. Ebenen, die jemand anderes als der Autor des Regelsatzes ausliefert, kommen später.
 
-Keine weiche Schnittstelle, aus demselben Grund wie bei 1.20 bis 1.24: Eine Engine, die `layers` oder `gm.worldGuidance` nicht kennt, lehnt die ganze Regelsatzdatei ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und lehnt beides unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz ohne beides.
+Die Versionsdeklaration ist erforderlich, aus demselben Grund wie bei 1.20 bis 1.24: Eine Engine, die `layers` oder `gm.worldGuidance` nicht kennt, lehnt die ganze Regelsatzdatei ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und lehnt beides unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz ohne beides.
 
 ### Capability API 1.24: der Auflösungstyp Würfelpool
 
@@ -907,13 +908,13 @@ Die `resolution` eines Regelsatzes kann `"kind": "dice-pool"` statt `"dice-sum"`
 }
 ```
 
-Der Bogen ist derselbe Bogen: Was `dice-sum` zum Wurf addiert, ist hier die Zahl der Würfel. Der Typ bringt also kein neues Bogenvokabular, keinen Editor-Slot und keinen Paketcode mit.
+Das Bogenformat bleibt unverändert: Was `dice-sum` zum Wurf addiert, ist hier die Zahl der Würfel. Der Typ bringt also kein neues Bogenvokabular, keinen Editor-Slot und keinen Paketcode mit.
 
-Keine weiche Schnittstelle, aus demselben Grund wie bei 1.20 bis 1.23: Eine Engine, die nur `dice-sum` kennt, lehnt die ganze Regelsatzdatei ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und lehnt eine `dice-pool`-Auflösung unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz, der seine Würfel summiert.
+Die Versionsdeklaration ist erforderlich, aus demselben Grund wie bei 1.20 bis 1.23: Eine Engine, die nur `dice-sum` kennt, lehnt die ganze Regelsatzdatei ab. Deshalb liest die Installation die verifizierten Bytes von `ruleset.json` und lehnt eine `dice-pool`-Auflösung unter einer älteren Deklaration ab. Keine Berechtigung, und keine Änderung für einen Regelsatz, der seine Würfel summiert.
 
 ### Capability API 1.23: skalierte Katalogwerte
 
-Die Zeile eines Katalogeintrags kann eine optionale Map `scaled` tragen: bis zu vier der eigenen Zahlenspalten dieser Zeile, deren Wert der Regelsatz verwaltet statt des Spielers. Jede davon ist eine gewöhnliche Wertreferenz mit optionaler Stufentabelle, sodass eine Klassenressource einer Stufe und die Anwendungen eines Merkmals einem Attributswert folgen können, ohne dass das Format neue Rechenarten lernen muss.
+Die Zeile eines Katalogeintrags kann eine optionale Map `scaled` tragen: bis zu vier der eigenen Zahlenspalten dieser Zeile, deren Wert der Regelsatz berechnet, statt dass der Spieler ihn eingibt. Jede davon ist eine gewöhnliche Wertreferenz mit optionaler Stufentabelle, sodass eine Klassenressource einer Stufe und die Anwendungen eines Merkmals einem Attributswert folgen können, ohne dass das Format um neue Rechenarten erweitert werden muss.
 
 ```json
 {
@@ -925,13 +926,13 @@ Die Zeile eines Katalogeintrags kann eine optionale Map `scaled` tragen: bis zu 
 
 Der Wert wird beim Bearbeiten des Bogens berechnet und nie beim Lesen, sodass der Live-Zustand, der Prompt-Block des Game Masters und die Kampfbrücke weiterhin die gespeicherte Zahl lesen.
 
-Eine skalierte Zeile kann inline in `ruleset.json` oder in einem Asset `catalogs/<id>.json` stehen. Das Manifest deklariert beide Dateien als Assets, kann aber die Schlüssel darin nicht zeigen. Deshalb liest die Installation die verifizierten Bytes beider Dateien und lehnt einen Schlüssel `scaled` unter einer Deklaration älter als 1.23 ab, genau wie `catalogs` unter 1.21 und `battle` unter 1.22. Das strenge Schema einer älteren Engine würde die Datei, die ihn enthält, ohnehin ablehnen. Keine Berechtigung, und keine Änderung für einen Regelsatz, dessen Kataloge keine solchen Werte mitliefern.
+Eine skalierte Zeile kann inline in `ruleset.json` oder in einem Asset `catalogs/<id>.json` stehen. Das Manifest deklariert beide Dateien als Assets, kann aber die Schlüssel darin nicht zeigen. Deshalb liest die Installation die verifizierten Bytes beider Dateien und lehnt einen Schlüssel `scaled` unter einer Deklaration älter als 1.23 ab, genau wie `catalogs` unter 1.21 und `battle` unter 1.22. Das strenge Schema einer älteren Engine würde die Datei, die ihn enthält, ohnehin ablehnen. Keine Berechtigung, und keine Änderung für einen Regelsatz, dessen Kataloge keine `scaled`-Werte enthalten.
 
 Mit derselben Version kommt der Befehl `[sheet: op="use" name="..."]`, der die `mechanics.cost` eines Katalogeintrags bezahlt und dazu eine Anwendung jedes Zeilenpools, den dieser Eintrag angelegt hat. Er braucht keine Deklaration: Er liest Kataloge, die die Engine bereits bereitstellt.
 
 ### Capability API 1.22: der battle-Block
 
-Ein Regelsatz kann einen optionalen Block `battle` mitbringen, der einem Kampf die Zahlen des Charakterbogens leiht: den laufenden Pool, der die Trefferpunkte bildet, einen optionalen Pool, der zu MP wird, die Pools, die zu Zauberplätzen werden, und die Bogenlisten, deren im Katalog markierte Zeilen zu den eigenen `CombatSkill`s der Engine werden. Endet der Kampf, werden die verbrauchten Trefferpunkte, Energie und Plätze über dieselben Bogenoperationen zurückgeschrieben, die auch die Schaltflächen des Spielers nutzen.
+Ein Regelsatz kann einen optionalen Block `battle` mitbringen, mit dem ein Kampf die Zahlen des Charakterbogens nutzen kann: den laufenden Pool, der die Trefferpunkte bildet, einen optionalen Pool, der zu MP wird, die Pools, die zu Zauberplätzen werden, und die Bogenlisten, deren im Katalog markierte Zeilen zu den eigenen `CombatSkill`s der Engine werden. Endet der Kampf, werden die verbrauchten Trefferpunkte, Energie und Plätze über dieselben Bogenoperationen zurückgeschrieben, die auch die Schaltflächen des Spielers nutzen.
 
 ```json
 {
@@ -941,7 +942,7 @@ Ein Regelsatz kann einen optionalen Block `battle` mitbringen, der einem Kampf d
 }
 ```
 
-Das ist kein Kampfadapter. Die Schadensberechnung bleibt die der Engine, und `attackRoll`, `save`, `concentration` und `perCostStep` an einem Katalogeintrag liest niemand: Eine regelgetreue Auflösung gehört zu den regelsatzspezifischen Adaptern der Kampfübergabe. `coverage.combat` behält seine eigene Bedeutung, und die Brücke liest es nie.
+Das ist kein Kampfadapter. Die Schadensberechnung bleibt die der Engine, und `attackRoll`, `save`, `concentration` und `perCostStep` an einem Katalogeintrag werden von diesem Block nicht verwendet: Eine regelgetreue Auflösung gehört zu den regelsatzspezifischen Adaptern der Kampfübergabe. `coverage.combat` behält seine eigene Bedeutung, und die Brücke liest es nie.
 
 Der Block steht in `ruleset.json`, das das Manifest nicht zeigen kann. Deshalb liest die Installation die verifizierten Bytes und lehnt einen Schlüssel `battle` unter einer Deklaration älter als 1.22 ab, genau wie `catalogs` unter 1.21. Das strenge Schema einer älteren Engine würde die ganze Regelsatzdatei ohnehin ablehnen. Keine Berechtigung, und keine Änderung für einen Regelsatz ohne `battle`-Block.
 
@@ -965,7 +966,7 @@ Ein Regelsatz kann **Kataloge** mitliefern: benannte Sammlungen fertiger Einträ
 
 Der Client lädt einen Katalog erst, wenn sich eine Auswahl öffnet, über `GET /api/capability-packages/rulesets/catalog?rulesetId=&catalogId=&version=`. Die Liste der installierten Regelsätze enthält nie Inline-Einträge, nur eine Anzahl, weil sie bei jedem Öffnen eines Bogeneditors gelesen wird. Katalogtext erreicht nie einen Prompt: Der Game Master sieht weiterhin nur, was `gm.sheetSummary` nennt, Kataloge kosten also keine Tokens.
 
-Wie 1.20 ist das keine weiche Schnittstelle, und die Sperre hat zwei Hälften, weil Kataloge in der Regelsatzdatei liegen statt im Manifest. Die Deklaration eines Assets `catalogs/<id>.json` verlangt 1.21, und ein `ruleset.json` mit einem Schlüssel `catalogs` wird bei der Installation abgelehnt, wenn das Manifest weniger deklariert, weil das strenge Schema einer älteren Engine die ganze Regelsatzdatei ohnehin ablehnen würde. Wie zuvor keine Berechtigung.
+Wie bei 1.20 ist die Versionsdeklaration erforderlich. Die Installationsprüfung hat zwei Teile, weil Kataloge in der Regelsatzdatei liegen statt im Manifest. Die Deklaration eines Assets `catalogs/<id>.json` verlangt 1.21, und ein `ruleset.json` mit einem Schlüssel `catalogs` wird bei der Installation abgelehnt, wenn das Manifest weniger deklariert, weil das strenge Schema einer älteren Engine die ganze Regelsatzdatei ohnehin ablehnen würde. Wie zuvor keine Berechtigung.
 
 ### Capability API 1.20: Game-Mode-Regelsätze
 
@@ -988,7 +989,7 @@ Das Beispiel zeigt nur die Schlüssel, die für einen Regelsatz wichtig sind; di
 
 Ein Regelsatz-Paket braucht keine Berechtigung, keinen Server- oder Client-Einstiegspunkt und keinen Agenten. Typ und Asset gehören zusammen: Ein Paket vom Typ `ruleset` muss `ruleset.json` aufführen, und ein Paket, das `ruleset.json` aufführt, muss den Typ deklarieren, damit ein Regelsatz nicht unter einem anderen Typ hineingelangt. Nichts in der Datei wird ausgeführt: Es gibt keine Ausdruckszeichenfolgen, und eine Mechanik, die kein Auflösungstyp ausdrückt, ist eine Engine-Änderung, die einen Typ hinzufügt, nichts, was ein Regelsatz tun kann. Das Format ist in der Anleitung für Autoren dokumentiert, [`writing-rulesets.md`](../extending/writing-rulesets.md), und der Code, der es liest, unter [Architektur von Game Mode](game-mode-architecture.md).
 
-Das ist keine weiche Schnittstelle. Ein Regelsatz-Paket bewirkt auf einer Engine, die es nicht lesen kann, nichts. Deshalb muss ein Manifest, das `ruleset.json` aufführt, Capability API 1.20 deklarieren, und eine ältere Engine verweigert die Installation sauber.
+Die Versionsdeklaration ist erforderlich. Ein Regelsatz-Paket bewirkt auf einer Engine, die es nicht lesen kann, nichts. Deshalb muss ein Manifest, das `ruleset.json` aufführt, Capability API 1.20 deklarieren, und eine ältere Engine verweigert die Installation sauber.
 
 Die Engine lehnt das Asset bei einer deklarierten Größe über 512 KB ab, bevor sie es liest (256 KB vor Capability API 1.340; ein Paket, dessen Regelsatz größer als 256 KB ist, deklariert 1.340), prüft es erneut gegen den Hash der Installation und validiert es mit dem strengen gemeinsamen Schema (`packages/shared/src/schemas/ruleset.schema.ts`). Eine Datei, die sie nicht nutzen kann, wird mit einer Log-Zeile verworfen, die das Paket und die ersten `path: message`-Probleme nennt. Deklarieren zwei Pakete dieselbe Regelsatz-ID, gilt das erste in der Reihenfolge der Paket-IDs, und das andere wird mit einer Log-Zeile verworfen. `engine-legacy` und `traditional` sind IDs der Engine, die keine Datei beanspruchen darf.
 
@@ -1025,7 +1026,7 @@ Ein `game-surface`-Paket, das über den Game-Assistenten eingerichtet wird (`gam
 }
 ```
 
-`worlds` (höchstens 32) und `tiles` sind optional. Eine Weltdatei kann das Story-Skript ihrer Welt enthalten (worldgen W10), das als Teil der Karte mitgeliefert wird. Eine Weltdatei der Version 2 enthält außerdem den `snapshot` der Welt, also die Welt, wie sie erstellt wurde (W11): Eine Engine, deren Weltgenerator sich seitdem geändert hat, liest die Welt daraus, genau so, wie sie erstellt wurde. So funktioniert ein Paket auch über Engine-Updates hinweg. Schreib die Dateien über **Download** eines Spiels oder einer Welt aus der Weltbibliothek (oder über `GET /api/game/:chatId/world/file`); diese Dateien enthalten den Snapshot. Eine Paketdatei darf höchstens 8 MB groß sein, die größte Austauschdatei, die die Engine liest (ein Tile-Pack behält seine eigenen, kleineren Grenzen). Eine Welt mit größerer Datei (etwa durch den Snapshot einer sehr großen Welt) lässt sich daher nicht in einem Paket ausliefern. Eine Welt, deren Story ein `intro` festlegt, braucht Capability API 1.339 (siehe [Die Intro-Nachricht](writing-story-scripts.md#the-intro-message)). `tiles` kann ein Bild-Tile-Pack sein (Tile-Pack-Version 2: PNG-Sheets auf einem Raster aus Zellen, mit Sprites über mehrere Zellen), das Capability API 1.80 braucht; die Engine dekodiert und prüft seine Sheets einmal pro Paketversion. Ist die Experience eingeschaltet, ist ein neues Spiel fest an das Kit des Pakets gebunden; liefert das Paket Welten mit, wählt der Spieler eine davon (samt Story-Skript) und erstellt keine andere. Wird die Experience ausgeschaltet, gelten wieder die eigenen Entscheidungen des Spielers. `POST /api/game/create` setzt dieselbe Bindung für ein Spiel durch. Das Spiel behält wie jedes Spiel sein Kit und seine Welt. Es läuft also weiter, wenn das Paket entfernt wird, und zeichnet seine Oberwelt und Städte mit den Tiles des Pakets, solange das Paket installiert ist.
+`worlds` (höchstens 32) und `tiles` sind optional. Eine Weltdatei kann das Story-Skript ihrer Welt enthalten (worldgen W10), das als Teil der Karte mitgeliefert wird. Eine Weltdatei der Version 2 enthält außerdem den `snapshot` der Welt, also die Welt, wie sie erstellt wurde (W11): Eine Engine, deren Weltgenerator sich seitdem geändert hat, liest die Welt daraus, genau so, wie sie erstellt wurde. So funktioniert ein Paket auch über Engine-Updates hinweg. Schreib die Dateien über **Herunterladen** eines Spiels oder einer Welt aus der Weltbibliothek (oder über `GET /api/game/:chatId/world/file`); diese Dateien enthalten den Snapshot. Eine Paketdatei darf höchstens 8 MB groß sein, die größte Austauschdatei, die die Engine liest (ein Tile-Pack behält seine eigenen, kleineren Grenzen). Eine Welt mit größerer Datei (etwa durch den Snapshot einer sehr großen Welt) lässt sich daher nicht in einem Paket ausliefern. Eine Welt, deren Story ein `intro` festlegt, braucht Capability API 1.339 (siehe [Die Intro-Nachricht](writing-story-scripts.md#the-intro-message)). `tiles` kann ein Bild-Tile-Pack sein (Tile-Pack-Version 2: PNG-Sheets auf einem Raster aus Zellen, mit Sprites über mehrere Zellen), das Capability API 1.80 braucht; die Engine dekodiert und prüft seine Sheets einmal pro Paketversion. Ist die Experience eingeschaltet, ist ein neues Spiel fest an das Kit des Pakets gebunden; liefert das Paket Welten mit, wählt der Spieler eine davon (samt Story-Skript) und erstellt keine andere. Wird die Experience ausgeschaltet, gelten wieder die eigenen Entscheidungen des Spielers. `POST /api/game/create` setzt dieselbe Bindung für ein Spiel durch. Das Spiel behält wie jedes Spiel sein Kit und seine Welt. Es läuft also weiter, wenn das Paket entfernt wird, und zeichnet seine Oberwelt und Städte mit den Tiles des Pakets, solange das Paket installiert ist.
 
 Die Engine liest die Dateien über den verifizierten Asset-Weg (deklarierte Größe jeweils höchstens 8 MB, Hash erneut geprüft) und prüft sie so, wie sie Austauschdateien prüft. Ein Paket wird als Ganzes abgelehnt, mit Angabe des Grunds, wenn sich eine Datei nicht lesen lässt, wenn eine Welt mit einem anderen Kit erstellt wurde oder nicht dazu passt oder wenn ihre Bytes nicht die installierten sind; die Experience kann dann kein Spiel starten. Ein Regelsatz ist nie Teil eines Kartenpakets: Eine Experience, die eigene Regeln braucht, liefert ein separates Regelsatz-Paket mit.
 
@@ -1054,7 +1055,7 @@ Jeder Titel ist zugleich ein deklariertes Asset, und jede genannte Titel-ID geh�
 
 #### Capability API 1.346: Personen
 
-`mapPack.people` ist eine `.people.json`-Datei (ein deklariertes Asset), die die benannten Personen der Welten des Pakets ausstattet. Die Personen stammen aus der Welt selbst, generiert und benannt oder von Hand über ihre Änderungen hinzugefügt (Pixelforge oder der Tab **World** (Welt)). Sie stehen also wie alle anderen an ihren Orten; die Datei sagt, wer sie sind:
+`mapPack.people` ist eine `.people.json`-Datei (ein deklariertes Asset), die den benannten Personen der Welten des Pakets Bilder und Details hinzufügt. Die Personen stammen aus der Welt selbst, generiert und benannt oder von Hand über ihre Änderungen hinzugefügt (Pixelforge oder der Tab **Welt**). Sie stehen also wie alle anderen an ihren Orten; die Datei sagt, wer sie sind:
 
 ```json
 {
@@ -1076,12 +1077,12 @@ Jeder Titel ist zugleich ein deklariertes Asset, und jede genannte Titel-ID geh�
 
 - `person` ist die Personen-ID einer der Welten des Pakets (`<place id>-<n>` oder `-e<n>` für eine von Hand hinzugefügte Person), und diese Person muss dort einen Namen haben.
 - `portrait` und `expressions` (`neutral`, `happy`, `sad` und die anderen Gesichtsausdrücke der Erzählung) sind Bilder aus den Assets des Pakets. Das Porträt erscheint im Journal, sobald die Person im Spiel angetroffen wird; ihre Ausdrücke werden für ihre gesprochenen Zeilen verwendet.
-- `sprite` ist ein Charakter aus den eigenen (Bild-)Tiles des Pakets, den die Person beim Gehen auf Stadt- und Ortskarten anstelle eines für sie ausgewählten Sprites trägt.
+- `sprite` ist ein Charakter aus den eigenen (Bild-)Tiles des Pakets, den die Person beim Gehen auf Stadt- und Ortskarten anstelle eines automatisch ausgewählten Sprites verwendet.
 - `description`, `voice` und `lore` werden zu einem Lorebook, das mit jedem neuen Spiel der Experience angelegt wird (mit dem Titel „_Name der Experience_: people“) und ab dem ersten Zug aktiv ist: ein Eintrag pro Person, durch ihren Namen eingebracht, einer pro `lore`-Eintrag über dessen eigene Schlüsselwörter und einer pro Eintrag der eigenen `lore` der Datei.
 
 #### Capability API 1.347: Begleiter
 
-Eine Person kann ein Begleiter sein: jemand, den die Gruppe aufnehmen kann, damit eine Gruppe ohne Heilung, Aufklärung oder Licht im Dunkeln nie von dem ausgeschlossen ist, was die Story von ihr verlangt.
+Eine Person kann ein Begleiter sein: jemand, den die Gruppe aufnehmen kann, damit eine Gruppe auch ohne Heilung, Aufklärung oder Licht im Dunkeln das tun kann, was die Story verlangt.
 
 ```json
 {
@@ -1104,8 +1105,8 @@ Eine Person kann ein Begleiter sein: jemand, den die Gruppe aufnehmen kann, dami
 ```
 
 - `sheets` enthält für jeden Regelsatz, in dessen Spiel der Begleiter eintreten kann, einen Bogen unter der Regelsatz-ID. `v` ist die Bogenversion des Regelsatzes, für die die Aufbauten geschrieben wurden (ältere werden wie gespeicherte Bögen migriert).
-- `level` benennt die Bogenfelder, die zusammengezählt die Charakterstufe in diesem Regelsatz ergeben (ein Mehrklassenbogen hat eines pro Klasse). Die Stufenfelder jedes Aufbaus müssen zusammen sein `at` ergeben, und die Aufbauten steigen auf.
-- Ein Begleiter tritt mit dem Aufbau für die höchste erreichte Gruppenstufe bei (mit dem niedrigsten, solange die Gruppe unter allen liegt). Nach jedem Zug steigt er zu einem höheren Aufbau auf, sobald die Gruppe ihn erreicht. Ein Bogen, den der Spieler über seinen Aufbau hinaus angehoben hat, bleibt unverändert, und nichts senkt einen ab. Gesundheit, Pools und Zustände bleiben vom Aufbau getrennt und werden deshalb bei einem Aufstieg bewahrt. Liefere einen Aufbau für jede Stufe mit, auf der der Begleiter spielbar sein soll.
+- `level` benennt die Bogenfelder, die zusammengezählt die Charakterstufe in diesem Regelsatz ergeben (ein Mehrklassenbogen hat eines pro Klasse). Die Stufenfelder jedes Aufbaus müssen zusammen sein `at` ergeben, und die Aufbauten müssen in aufsteigender Reihenfolge stehen.
+- Ein Begleiter tritt mit dem Aufbau für die höchste erreichte Gruppenstufe bei (mit dem niedrigsten, solange die Gruppe unter allen liegt). Nach jedem Zug steigt er zu einem höheren Aufbau auf, sobald die Gruppe ihn erreicht. Ein Bogen, den der Spieler über seinen Aufbau hinaus angehoben hat, bleibt unverändert, und eine Stufe wird nie gesenkt. Gesundheit, Pools und Zustände bleiben vom Aufbau getrennt und werden deshalb bei einem Aufstieg bewahrt. Liefere einen Aufbau für jede Stufe mit, auf der der Begleiter spielbar sein soll.
 - Die Story nimmt sie mit den Aktionen `recruit` und `dismiss` auf und entlässt sie. Der Game Master erfährt, wer die Begleiter sind, wo sie sind und was sie mitbringen. Er darf nur sie aufnehmen (ein `[party_change]`, das jemand anderen nennt, wird abgelehnt); eigene Bibliothekscharaktere des Spielers dürfen weiterhin beitreten.
 - Ein Begleiter tritt wie jeder Rekrut bei: Er steht in der Gruppenliste, bringt seine Karte und seinen Bogen mit und kämpft im taktischen Kampf. In einem Spiel mit einem Regelsatz, für den er keinen Bogen hat, tritt er mit einem leeren bei.
 
@@ -1126,7 +1127,7 @@ POST /api/game/experience/check
 
 #### Capability API 1.351: festgehaltene Jahreszeiten
 
-Die Story einer Welt kann Orte unabhängig vom Datum in einer Jahreszeit festhalten (`seasons` und die Aktion `season`: siehe [Story-Skripte schreiben](writing-story-scripts.md#seasons)), und die Schlachtfelder einer Welt können mit Jahreszeiten bemalt werden (`seasons`-Zeilen und `seasonKeys`). Ein Kartenpaket mit einem von beiden braucht 1.351. Die Oberwelt liest festgehaltene Orte als `seasons` (Orts-ID zu Jahreszeit, `*` für die ganze Welt) aus `GET /api/game/:chatId/overworld`; ein erstelltes Schlachtfeld führt die Anfangsjahreszeiten seiner Tiles als `seasons`, mit Schlüsseln im Format `"x,y"`.
+Die Story einer Welt kann Orte unabhängig vom Datum in einer Jahreszeit festhalten (`seasons` und die Aktion `season`: siehe [Story-Skripte schreiben](writing-story-scripts.md#seasons)), und die Schlachtfelder einer Welt können mit Jahreszeiten bemalt werden (`seasons`-Zeilen und `seasonKeys`). Ein Kartenpaket mit einem von beiden braucht 1.351. Die Oberwelt gibt diese festgelegten Jahreszeiten als `seasons` (Orts-ID zu Jahreszeit, `*` für die ganze Welt) über `GET /api/game/:chatId/overworld` zurück; ein erstelltes Schlachtfeld führt die Anfangsjahreszeiten seiner Tiles als `seasons`, mit Schlüsseln im Format `"x,y"`.
 
 <a id="capability-api-1355-ruleset-overlays"></a>
 
@@ -1150,14 +1151,14 @@ Jede `.overlay.json` (wie die anderen Dateien des Pakets als Asset deklariert) g
   "catalogs": { "magic_items": [{ "id": "lantern-of-dusk", ... }] } }
 ```
 
-`creatureTags` ergänzen `combat.creatureTypes.tags` des Regelsatzes, `conditions` sein `combat.conditions`, `sheetConditions` sein `sheet.live.conditions`, `creatures` seinen Katalog `creatures` und jede Liste aus `catalogs` den Katalog dieser ID. Ein Spiel dieses Regelsatzes mit eingeschalteter Experience spielt mit dem vollständig zusammengeführten Regelsatz (Story-Kämpfe, `give`, eigene Verwendungen des Game Master), und der Regelsatz wird noch einmal als Ganzes gelesen: Ein Overlay, dessen Einträge nicht hineinpassen oder das eine vorhandene ID wiederverwendet, wird vollständig weggelassen, und das Spiel spielt den unveränderten Regelsatz. `POST /api/game/experience/check` führt jedes Overlay mit seinem installierten Regelsatz zusammen und meldet, was nicht passt.
+`creatureTags` ergänzen `combat.creatureTypes.tags` des Regelsatzes, `conditions` sein `combat.conditions`, `sheetConditions` sein `sheet.live.conditions`, `creatures` seinen Katalog `creatures` und jede Liste aus `catalogs` den Katalog dieser ID. Ein Spiel dieses Regelsatzes mit eingeschalteter Experience spielt mit dem vollständig zusammengeführten Regelsatz (Story-Kämpfe, `give`, eigene Verwendungen des Game Master), und der zusammengeführte Regelsatz wird noch einmal als Ganzes validiert: Ein Overlay, dessen Einträge nicht hineinpassen oder das eine vorhandene ID wiederverwendet, wird vollständig weggelassen, und das Spiel spielt den unveränderten Regelsatz. `POST /api/game/experience/check` führt jedes Overlay mit seinem installierten Regelsatz zusammen und meldet, was nicht passt.
 
 Ab Capability API 1.367 darf ein Overlay auch Bogenleisten ergänzen: `"tracks": [{ "id": "owing", "label":
-"Owing", "min": 0, "max": 20, "default": 0 }]`, im Format von `sheet.live.tracks` des Regelsatzes und als Ergänzung dazu. Eine vom Overlay deklarierte Leiste erscheint auf dem Bogen, wird durch Bogenbefehle verschoben und für die Markierungen durch Held Ground einer Story oder durch die Lichtregel eines Spielfelds aufbewahrt. Ein Paket mit einem Overlay, das Leisten ergänzt, braucht 1.367.
+"Owing", "min": 0, "max": 20, "default": 0 }]`, im Format von `sheet.live.tracks` des Regelsatzes und als Ergänzung dazu. Eine vom Overlay deklarierte Leiste erscheint auf dem Bogen, wird durch Bogenbefehle geändert und kann durch Held Ground einer Story oder die Lichtregel eines Spielfelds markiert werden. Ein Paket mit einem Overlay, das Leisten ergänzt, braucht 1.367.
 
-#### Capability API 1.357: Dungeon-Looks und eigene Worte einer handgefertigten Karte
+#### Capability API 1.357: Dungeon-Grafiken und Beschreibungen handgefertigter Karten für den Game Master
 
-Von Hand erstellte Karten einer Experience können in ihren eigenen Looks gezeichnet werden, nicht nur in den Höhlen-, Krypten-, Tempel- und Stations-Sets der Bibliothek, und dem Game Master in ihren eigenen Worten mitgeteilt werden.
+Von Hand erstellte Karten einer Experience können deren eigene Dungeon-Grafiken nutzen, nicht nur die Höhlen-, Krypten-, Tempel- und Stations-Sets der Bibliothek. Die Experience kann sie dem Game Master außerdem mit eigenen Formulierungen beschreiben.
 
 ```json
 "mapPack": { "kit": "...", "dungeons": ["looks/corn-maze.tilepack.json", "looks/snowfield.tilepack.json"] }
@@ -1172,7 +1173,7 @@ Eine handgefertigte Karte darf auch eigene Worte für den Game Master enthalten:
            "props": ["a scarecrow", null, "a corn-dolly shrine"] }
 ```
 
-`props` enthält einen Eintrag pro Requisitenplatz, 0 bis 7 (`null` für einen unbenannten Platz). Der Game Master erfährt dann die Karte als „Ein von Hand erstellter Ort (stoppelige Erde, Wände aus stehendem Mais), mit einem Regenwassergraben darin; darin: eine Vogelscheuche (2), ein Schrein aus Maispuppen“, statt nur zu erfahren, dass sie von Hand erstellt wurde. Beides braucht eine Experience, die 1.357 deklariert.
+`props` enthält einen Eintrag pro Requisitenplatz, 0 bis 7 (`null` für einen Platz ohne Beschreibung). Der Game Master erhält dann folgende Beschreibung der Karte: „Ein von Hand erstellter Ort (stoppelige Erde, Wände aus stehendem Mais), mit einem Regenwassergraben darin; darin: eine Vogelscheuche (2), ein Schrein aus Maispuppen“, statt nur zu erfahren, dass sie von Hand erstellt wurde. Beides braucht eine Experience, die 1.357 deklariert.
 
 <a id="capability-api-1359-items-that-cost-a-story-number"></a>
 
@@ -1232,13 +1233,13 @@ Er reist mit der Gruppe und wird dem Game Master als niemals kämpfend mitgeteil
 - `combatStyle`: `classic`, `tactical` oder `narrated` (1.878).
 - Textgrenzen: `setting` 4.000 Zeichen, `language` 100, `playerGoals` und `preferences` 2.000, `gameSpecialInstructions` 2.000, `artStylePrompt` 500.
 
-`intro` ist die Intro-Nachricht des Game Master (1.339), mit denselben Regeln wie das `intro` eines Story-Skripts (siehe [Story-Skripte schreiben](writing-story-scripts.md#the-intro-message)). Es ist der einzige Wert, der gesperrt wird. Ein gesperrtes Intro wird im Assistenten schreibgeschützt angezeigt, und das Spiel beginnt damit, unabhängig davon, was die Einrichtung sendet. Das Spiel behält das Intro so, wie es bei Spielbeginn war (`chat.metadata.gameExperienceIntro`). Es wird vor dem eigenen `intro` der Story gelesen. Ein Import einer Einrichtungsdatei behält seine eigenen Werte, und das Ausschalten der Experience lässt die ausgefüllten Werte unverändert.
+`intro` ist die Intro-Nachricht des Game Master (1.339), mit denselben Regeln wie das `intro` eines Story-Skripts (siehe [Story-Skripte schreiben](writing-story-scripts.md#the-intro-message)). Es ist der einzige Wert, der gesperrt wird. Ein gesperrtes Intro wird im Assistenten schreibgeschützt angezeigt, und das Spiel beginnt damit, unabhängig davon, was die Einrichtung sendet. Das Spiel behält das Intro so, wie es bei Spielbeginn war (`chat.metadata.gameExperienceIntro`). Es hat Vorrang vor dem eigenen `intro` der Story. Ein Import einer Einrichtungsdatei behält seine eigenen Werte, und das Ausschalten der Experience lässt die ausgefüllten Werte unverändert.
 
 ### Capability API 1.373: Experience-Dateien
 
-Eine Experience, die nur Bilder, Musik und Daten enthält, kann als einzelne `<id>.experience.json`-Datei statt als Paket-ZIP weitergegeben werden. Spieler importieren sie im Bereich Experiences des Game-Assistenten über **Import an Experience file** (Experience-Datei importieren); sie braucht keinen Agenten-Katalog.
+Eine Experience, die nur Bilder, Musik und Daten enthält, kann als einzelne `<id>.experience.json`-Datei statt als Paket-ZIP weitergegeben werden. Spieler importieren sie im Bereich Experiences des Game-Assistenten über **Experience-Datei importieren**; sie braucht keinen Agenten-Katalog.
 
-Ihr Manifest hat `"kind": ["experience"]` und sonst nichts in `kind`, braucht `capabilityApi` 1.373 oder neuer und enthält keinen Code: `entrypoints` ist `{}`, `permissions` ist leer, es gibt weder `restartRequired` noch `prepareBeforeStart`, und `contributions.slots` ist genau `["game-surface"]`. Jede Datei in `files` ist `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ogg`, `.mp3`, `.wav` oder `.json`. Die Game-Oberfläche zeichnet nichts Eigenes; die Experience wirkt über ihre `gameSurface`-Beiträge (Einrichtung, Karten, Welten, Kreaturenpakete, Musik).
+Ihr Manifest hat `"kind": ["experience"]` und sonst nichts in `kind`, braucht `capabilityApi` 1.373 oder neuer und enthält keinen Code: `entrypoints` ist `{}`, `permissions` ist leer, es gibt weder `restartRequired` noch `prepareBeforeStart`, und `contributions.slots` ist genau `["game-surface"]`. Jede Datei in `files` ist `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ogg`, `.mp3`, `.wav` oder `.json`. Das Paket zeichnet keine eigene Game-Oberfläche; die Experience wirkt über ihre `gameSurface`-Beiträge (Einrichtung, Karten, Welten, Kreaturenpakete, Musik).
 
 Die Datei ist JSON mit ihren Schlüsseln in dieser Reihenfolge:
 
@@ -1255,9 +1256,9 @@ Die Datei ist JSON mit ihren Schlüsseln in dieser Reihenfolge:
 - `files` ordnet jedem Pfad in `files` des Manifests seine Bytes in Standard-Base64 zu (Füllzeichen nur am Ende, keine Leerzeichen oder Zeilenumbrüche darin). Jede aufgeführte Datei erscheint genau einmal und nichts anderes.
 - Pfade werden ohne Escape-Sequenzen geschrieben. Ein Pfad mit Anführungszeichen, Rückwärtsschrägstrich, Steuerzeichen oder einzelnem Surrogat wird deshalb abgelehnt.
 
-Bevor etwas gesendet wird, liest der Assistent nur den Anfang der Datei bis zum Ende ihres Manifests und zeigt eine Prüfung an: Name, Version und Beschreibung, Importgröße, wie viel davon Bilder, Musik und Daten sind sowie **Import** (Importieren) und **Don't Import** (nicht importieren). Der Import sendet die Datei an `POST /api/capability-packages/experience-file` (Inhaltstyp `application/vnd.marinara.experience+json`). Der Server liest sie während des Empfangs, schreibt jede Datei in einen temporären Ordner und prüft ihre Größe und `sha256` gegen das Manifest. Eine nicht passende, fehlende, zusätzliche oder abgeschnittene Datei oder eine ältere Version als die installierte wird abgelehnt, und nichts Geschriebenes wird behalten.
+Bevor etwas gesendet wird, liest der Assistent nur den Anfang der Datei bis zum Ende ihres Manifests und zeigt eine Prüfung an: Name, Version und Beschreibung, Importgröße, wie viel davon Bilder, Musik und Daten sind sowie **Importieren** und **Nicht importieren**. Der Import sendet die Datei an `POST /api/capability-packages/experience-file` (Inhaltstyp `application/vnd.marinara.experience+json`). Der Server liest sie während des Empfangs, schreibt jede Datei in einen temporären Ordner und prüft ihre Größe und `sha256` gegen das Manifest. Eine nicht passende, fehlende, zusätzliche oder abgeschnittene Datei oder eine ältere Version als die installierte wird abgelehnt, und nichts Geschriebenes wird behalten.
 
-Jede Datei muss dann dem entsprechen, was ihr Name sagt. Bilder durchlaufen die Signaturprüfung für Charakterkartenimporte (`isAllowedImageBuffer`) und müssen den durch ihre Erweiterung benannten Typ haben; eine als `.png` benannte Seite oder SVG-Datei wird deshalb abgelehnt. Sie werden ohne Metadaten gespeichert: PNG behält nur die zum Zeichnen nötigen Chunks (kein `tEXt`, `zTXt`, `iTXt`, `eXIf` oder `iCCP`), JPEG entfernt seine APP-Segmente außer JFIF und Adobe sowie seine Kommentare (die EXIF-Ausrichtung bleibt also nicht erhalten), GIF entfernt Kommentare, Klartext- und Anwendungserweiterungen außer dem Wiederholungszähler, und WebP entfernt seine EXIF-, XMP- und ICC-Chunks. Musik muss wohlgeformtes Ogg Vorbis oder Opus sein (Prüfsumme jeder Seite geprüft; Kommentare und Coverbilder werden an Ort und Stelle geleert), MP3 (ID3- und APE-Tags entfernt) oder WAV (nur die Chunks `fmt `, `fact` und `data` behalten). Datendateien müssen UTF-8-JSON sein. Alles nach dem Ende eines Bildes oder Tons wird entfernt. Das installierte Manifest zeichnet Größen und Hashes der gespeicherten Dateien auf. Eine neuere Version ersetzt wie ein Katalog-Update die installierte. Eine Experience-Datei kann kein Paket anderer Art mit derselben ID ersetzen.
+Der Inhalt jeder Datei muss dann zu ihrer Dateiendung passen. Bilder durchlaufen die Signaturprüfung für Charakterkartenimporte (`isAllowedImageBuffer`) und müssen den durch ihre Erweiterung benannten Typ haben; eine als `.png` benannte Seite oder SVG-Datei wird deshalb abgelehnt. Sie werden ohne Metadaten gespeichert: PNG behält nur die zum Zeichnen nötigen Chunks (kein `tEXt`, `zTXt`, `iTXt`, `eXIf` oder `iCCP`), JPEG entfernt seine APP-Segmente außer JFIF und Adobe sowie seine Kommentare (die EXIF-Ausrichtung bleibt also nicht erhalten), GIF entfernt Kommentare, Klartext- und Anwendungserweiterungen außer dem Wiederholungszähler, und WebP entfernt seine EXIF-, XMP- und ICC-Chunks. Musik muss wohlgeformtes Ogg Vorbis oder Opus sein (Prüfsumme jeder Seite geprüft; Kommentare und Coverbilder werden an Ort und Stelle geleert), MP3 (ID3- und APE-Tags entfernt) oder WAV (nur die Chunks `fmt `, `fact` und `data` behalten). Datendateien müssen UTF-8-JSON sein. Alles nach dem Ende eines Bildes oder Tons wird entfernt. Das installierte Manifest zeichnet Größen und Hashes der gespeicherten Dateien auf. Eine neuere Version ersetzt wie ein Katalog-Update die installierte. Eine Experience-Datei kann kein Paket anderer Art mit derselben ID ersetzen.
 
 Eine Experience wird nie als Paket-ZIP angenommen. Ein Agenten-Katalog listet sie nur mit einer Artefakt-URL, die auf `.experience.json` endet. Die Engine installiert diese Datei über denselben Leser mit denselben Prüfungen und Bereinigungen und lehnt sie ab, sofern ihr Manifest nicht dem im Katalog aufgeführten entspricht. Ein Katalogeintrag, der eine Experience ist (`kind` `experience` oder der Slot `game-surface`) und ein anderes Artefakt hat, wird vor jedem Download abgelehnt. Die Kataloginstallation beim ersten Start überspringt Experiences. Bereits installierte Experiences funktionieren weiter.
 
@@ -1279,11 +1280,11 @@ Ein `game-surface`-Paket kann mit Schemaversion 2 und Capability API 1.18 `contr
 
 Alle drei Felder sind optional. Der deklarierte Seed erscheint unter der gewählten Experience mit der Schaltfläche **Randomize** (Zufällig wählen). Der Seed ist eine vorzeichenlose ganze Zahl von 0 bis 4.294.967.295; eine leere, gebrochene, negative, in Exponentialschreibweise oder hexadezimal geschriebene Eingabe blockiert **Start** (Starten). Der Host schreibt den numerischen Seed und die deklarierten Konstanten in `experienceConfig`; `config` darf den Seed-Schlüssel nicht enthalten. Die Konstanten dürfen serialisiert höchstens 8.000 Zeichen umfassen. Eine Seed-Beschriftung ist vom Paket verfasster Anzeigetext; lass sie weg, um die lokalisierte Engine-Beschriftung zu verwenden.
 
-Eine deklarierte Widget-Anforderung liefert den Standardwert nur, bis der Spieler dieses Steuerelement ändert. Wird die Experience ausgeschaltet, kehrt der gewöhnliche Standardwert zurück, während ausdrückliche Spielerentscheidungen unverändert bleiben. Das Steuerelement erläutert die Erwartung der Experience und bleibt bearbeitbar. Die Einrichtungselemente für räumliche Karten sind für diese Experiences ausgeblendet, sodass kein separater Kartenentwurf, keine Vorlage und kein Kartenersteller gestartet wird.
+Eine deklarierte Widget-Anforderung wird durchgesetzt, solange die Experience aktiv ist. Der Host setzt das Steuerelement auf den deklarierten Wert, sperrt es und erklärt, welche Experience ihn festgelegt hat. Ein Import einer Einrichtungsdatei kann den deklarierten Wert nicht überschreiben. Die frühere Auswahl des Spielers bleibt gespeichert und wird wiederhergestellt, sobald die Experience ausgeschaltet wird. Die Einrichtungselemente für räumliche Karten sind für diese Experiences ausgeblendet, sodass kein separater Kartenentwurf, keine Vorlage und kein Kartenersteller gestartet wird.
 
 Im Schritt **Lorebooks** (Lorebooks) lassen sich bis zu 100 einzelne aktivierte Einträge auswählen, auch aus nicht angehängten Büchern. Deaktivierte Bücher, Einträge und Chat-Ausschlüsse werden berücksichtigt. Diese IDs werden in `GameSetupConfig.activeLorebookEntryIds` übergeben. Bei `/game/setup` sind sie zusätzliche erzwungene Einträge: Sie überspringen Wahrscheinlichkeitswürfe, behalten aber die üblichen Token-Limits. Globale, charaktergebundene und angehängte Lore nimmt weiterhin am gewöhnlichen Scan teil. Pakete können dieselben ausgewählten IDs aus der Einrichtungskonfiguration für ihre eigene Weltgenerierungsanfrage lesen.
 
-Der Import einer Einrichtungsdatei stellt eine installierte kompatible Experience und ihren gültigen numerischen Seed wieder her, verwirft aber beliebige Paketkonfiguration. Das aktuelle Manifest liefert die Konstanten erneut. Bestehende Spiele überspringen Experience-Importe mit einer Erklärung. Erstellungssnapshots behalten Experience-Name und Seed für die Einrichtungsübersicht.
+Der Import einer Einrichtungsdatei stellt eine installierte kompatible Experience und ihren gültigen numerischen Seed wieder her, verwirft aber beliebige Paketkonfiguration. Das aktuelle Manifest liefert die Konstanten erneut. Hat eine Datei keinen nutzbaren Experience-Seed, bleibt der vorab eingetragene zufällige Seed erhalten. Bestehende Spiele überspringen Experience-Importe mit einer Erklärung. Erstellungssnapshots behalten Experience-Name und Seed für die Einrichtungsübersicht.
 
 Nutze die bestehende Startbereitschaftsdeklaration unabhängig davon, wenn die Welt vor dem ersten Zug vorbereitet werden muss. Deklariere API 1.18 als Mindestversion des Pakets; ältere Hosts können diese Einrichtungsdeklaration nicht interpretieren.
 
@@ -1298,7 +1299,7 @@ const messages = await api.runtime.persistence.listMessages(chatId);
 const history = messages.map((message) => message.agentContent ?? message.content);
 ```
 
-Dies ist eine weiche Schnittstelle: Ältere Engines lassen das Feld weg, daher muss ein Paket, das `agentContent ?? content` liest, 1.71 nicht deklarieren. Es braucht wie `listMessages` die Berechtigung `chat-read`. Flüsternachrichten sind privat: Alles, was ein Paket daraus schreibt, etwa eine Notiz oder eine Erinnerung, kann Charaktere erreichen, für die die Flüsternachricht nicht bestimmt war.
+Ältere Engines lassen das Feld weg, daher muss ein Paket, das `agentContent ?? content` liest, 1.71 nicht deklarieren. Es braucht wie `listMessages` die Berechtigung `chat-read`. Flüsternachrichten sind privat: Alles, was ein Paket daraus schreibt, etwa eine Notiz oder eine Erinnerung, kann Charaktere erreichen, für die die Flüsternachricht nicht bestimmt war.
 
 ### Capability API 1.68: Suchanfragen als Anfragen einbetten
 
@@ -1310,7 +1311,7 @@ const [queryVector] = (await embeddings.embed([query], signal, "query")) ?? [];
 const memoryVectors = await embeddings.embed(memoryTexts, signal); // documents
 ```
 
-Dies ist eine weiche Schnittstelle: Eine ältere Engine ignoriert das dritte Argument. Ein Paket kann es daher immer übergeben und muss 1.68 nicht deklarieren. Übergib den Eingabetyp als drittes Argument, nie in einem Optionsobjekt: Eine ältere Engine reicht das zweite Argument unverändert als Abbruchsignal an den Anbieter weiter.
+Eine ältere Engine ignoriert das dritte Argument. Ein Paket kann es daher immer übergeben und muss 1.68 nicht deklarieren. Übergib den Eingabetyp als drittes Argument, nie in einem Optionsobjekt: Eine ältere Engine reicht das zweite Argument unverändert als Abbruchsignal an den Anbieter weiter.
 
 ### Capability API 1.67: einen Charakter im Editor öffnen
 
@@ -1327,7 +1328,7 @@ if (typeof props.openCharacter === "function") props.openCharacter(characterId, 
 
 ### Capability API 1.66: Szenen aus Paket-Threads
 
-Eine Roleplay-Szene verzweigt normalerweise aus einer Conversation (`/scene`). Ein Paket mit der neuen Berechtigung `scenes` kann stattdessen seine eigenen Threads, etwa einen Thread mit Direktnachrichten, zum Ursprung machen. Die Szene ist ein gewöhnlicher Szenen-Chat: derselbe Planer, derselbe Dialog für Prompt-Vorlieben, dieselben Szenenanweisungen, dieselben Bedienelemente End Scene, Discard und Convert und dasselbe Charaktergedächtnis, wenn sie abgeschlossen wird. Das Paket besitzt die Seite des Threads: was der Planer liest, die Sperre, solange die Szene läuft, und was mit der Zusammenfassung geschieht.
+Eine Roleplay-Szene verzweigt normalerweise aus einer Conversation (`/scene`). Ein Paket mit der neuen Berechtigung `scenes` kann stattdessen seine eigenen Threads, etwa einen Thread mit Direktnachrichten, zum Ursprung machen. Die Szene ist ein gewöhnlicher Szenen-Chat: derselbe Planer, derselbe Dialog für Prompt-Vorlieben, dieselben Szenenanweisungen, dieselben Bedienelemente End Scene, Discard und Convert und dasselbe Charaktergedächtnis, wenn sie abgeschlossen wird. Das Paket kümmert sich um den Thread: was der Planer liest, die Sperre, solange die Szene läuft, und was mit der Zusammenfassung geschieht.
 
 ```ts
 export async function activate({ api }) {
@@ -1354,14 +1355,14 @@ export async function activate({ api }) {
 
 Die Browser-Ansicht (`home-browser-tab`) bekommt diese Props:
 
-- `startScene({ originId, prompt?, planHint?, plan?, data?, initiatorCharacterId?, initiatorName? })` öffnet den Dialog für die Prompt-Vorlieben der Szene, plant und erstellt die Szene und öffnet ihren Chat. Übergib `plan` (einen `SceneFullPlan`: Name, Beschreibung, verborgenes Szenario, erste Nachricht, System-Prompt der Szene, Einstufung, Beziehungsgeschichte, Leitfaden zur Beteiligung, Hintergrund, Besetzung), um die Szene selbst zu schreiben; Dialog und Planer der Engine werden dann übersprungen, und die Szene entsteht genau wie geplant. Das Ergebnis ist `{ chatId }` oder `null`, wenn der Nutzer abbricht oder das Erstellen scheitert (der Nutzer sieht, warum). Der Helfer verwendet immer die eigene ID des Pakets. Er ist eine Bequemlichkeit, keine Grenze: Die Szenenrouten akzeptieren jede Paket-ID, also darf `getContext` nur zurückgeben, was der Spieler in diesem Thread ohnehin sehen darf.
+- `startScene({ originId, prompt?, planHint?, plan?, data?, initiatorCharacterId?, initiatorName? })` öffnet den Dialog für die Prompt-Vorlieben der Szene, plant und erstellt die Szene und öffnet ihren Chat. Übergib `plan` (einen `SceneFullPlan`: Name, Beschreibung, verborgenes Szenario, erste Nachricht, System-Prompt der Szene, Einstufung, Beziehungsgeschichte, Leitfaden zur Beteiligung, Hintergrund, Besetzung), um die Szene selbst zu schreiben; Dialog und Planer der Engine werden dann übersprungen, und die Szene entsteht genau wie geplant. Das Ergebnis ist `{ chatId }` oder `null`, wenn der Nutzer abbricht oder das Erstellen scheitert (der Nutzer sieht, warum). Der Helfer verwendet immer die eigene ID des Pakets. Er erleichtert den Aufruf, stellt aber keine Sicherheitsgrenze dar: Die Szenenrouten akzeptieren jede Paket-ID, also darf `getContext` nur zurückgeben, was der Spieler in diesem Thread ohnehin sehen darf.
 - `openChat(chatId)` wechselt zu einem Chat, etwa für eine Schaltfläche „Go to scene“ an einem gesperrten Thread.
 - `focusSceneOriginId` ist der Thread, der angezeigt werden soll, wenn der Nutzer aus einer Szene zurückkommt (Back, End Scene, Discard). Ruf `onFocusSceneOriginHandled()` auf, sobald du ihn angezeigt hast.
 
 Wissenswerte Regeln:
 
 - `data` sind die eigenen Einstellungen dieser Szene, ein einfaches JSON-Objekt mit höchstens 4.000 Zeichen. Die Engine speichert es mit der Szene und übergibt es an `claim(originId, { sceneChatId, characterIds, data })` und an `release` als `end.data`, sodass jede Szene selbst entscheiden kann: `claim` kann eine Szene ohne Sperre zulassen (`true` zurückgeben und nichts speichern), und `release` kann entsperren, ohne die Zusammenfassung zu übernehmen, oder sie in dem Umfang übernehmen, den die Szene verlangt hat.
-- Nur `getContext` ist erforderlich. Ein Paket, das nur Szenen starten will, lässt `claim` und `release` weg: Dann wird nichts gesperrt, aus demselben Ursprung können beliebig viele Szenen laufen, und an ihrem Ende wird nichts übergeben (**Back** führt trotzdem zum Paket zurück). Lass nur `release` weg, um zu sperren, ohne das Ergebnis zu erfahren, oder nur `claim`, um Ergebnisse ohne Sperre zu erfahren.
+- Nur `getContext` ist erforderlich. Ein Paket, das nur Szenen starten will, lässt `claim` und `release` weg: Dann wird nichts gesperrt, aus demselben Ursprung können beliebig viele Szenen laufen, und an ihrem Ende wird nichts übergeben (**Zurück** führt trotzdem zum Paket zurück). Lass nur `release` weg, um zu sperren, ohne das Ergebnis zu erfahren, oder nur `claim`, um Ergebnisse ohne Sperre zu erfahren.
 - Ein Anbieter pro Paket; eine erneute Registrierung ersetzt ihn, und das Deaktivieren entfernt ihn.
 - `characterIds` müssen Engine-Charaktere sein; unbekannte IDs werden verworfen, und ein Kontext ohne einen bekannten Charakter wird abgelehnt. Eine unbekannte `personaId` gilt als keine. `notes` wird bei 8.000 Zeichen abgeschnitten und geht an den Planer sowie, zusammen mit dem Transkript, als verborgener Kontext an den Szenenautor.
 - `claim` läuft, nachdem der Szenen-Chat existiert. `false` verwirft ihn mit einem 409, ein Fehler verwirft ihn mit einem 503. `getContext`, `claim` und `release` haben jeweils 8 Sekunden: Ein verspätetes `getContext` oder `claim` gilt als Fehlschlag (503, der Szenen-Chat wird entfernt), ein verspätetes `release` wird protokolliert und verworfen.
@@ -1388,9 +1389,9 @@ Das ist Vollbild innerhalb der App: Tabs, Adressleiste und Lesezeichen von Home 
 
 Ein Paket, das mit `api.runtime.languageModels` schreibt, kann markieren, wo der Teil seines Prompts endet, der bei jedem Aufruf gleich ist: Setz `cacheBreakpoint: true` an einer Nachricht, die an `chatComplete` übergeben wird. Der Prompt bis einschließlich dieser Nachricht wird zwischengespeichert, sodass spätere Aufrufe, die mit demselben Text beginnen, weniger dafür bezahlen. Stell die Anweisungen, Charakterbögen und die bisherige Geschichte an den Anfang, halte sie von Aufruf zu Aufruf Byte für Byte gleich und setz alles, was sich ändert, hinter die markierte Nachricht.
 
-Der Aufruf richtet sich wie jeder andere Aufruf über seine Verbindung nach deren Schalter **Enable prompt caching** (Prompt-Caching aktivieren), siehe 1.840. Ist er aus, fordert die Engine kein Caching an und ignoriert die Markierung; Anbieter, die von selbst zwischenspeichern, Claude (Subscription) eingeschlossen, tun es trotzdem. Ist er eingeschaltet:
+Der Aufruf richtet sich wie jeder andere Aufruf über seine Verbindung nach deren Schalter **Prompt-Caching aktivieren**, siehe 1.840. Ist er aus, fordert die Engine kein Caching an und ignoriert die Markierung; Anbieter, die von selbst zwischenspeichern, Claude (Subscription) eingeschlossen, tun es trotzdem. Ist er eingeschaltet:
 
-- Anthropic: Die Engine setzt an jede markierte Nachricht einen Cache-Breakpoint, Systemnachrichten eingeschlossen, und fügt selbst keinen hinzu. Ein Aufruf ohne markierte Nachricht wird dort zwischengespeichert, wo die Verbindung zwischenspeichert: an der letzten Systemnachricht und an der Nachricht, die **Cache depth** (Cache-Tiefe) bestimmt. Der Cache hält 5 Minuten oder 1 Stunde (siehe 1.815). Das Schreiben in den Cache kostet einmalig mehr als der Eingabepreis, das Lesen nur einen Bruchteil davon; die genauen Preise hängen vom Modell ab, siehe dazu die Modellpreise von Anthropic. Anthropic nimmt höchstens vier Breakpoints an: Bei mehr markierten Nachrichten zählen die letzten vier. Eine markierte Nachricht ohne Text markiert stattdessen die Nachricht davor. Ein Präfix, das kürzer ist als das Minimum des Modells, wird nicht zwischengespeichert und kostet wie üblich.
+- Anthropic: Die Engine setzt an jede markierte Nachricht einen Cache-Breakpoint, Systemnachrichten eingeschlossen, und fügt selbst keinen hinzu. Ein Aufruf ohne markierte Nachricht wird dort zwischengespeichert, wo die Verbindung zwischenspeichert: an der letzten Systemnachricht und an der Nachricht, die **Cache-Tiefe** bestimmt. Der Cache hält 5 Minuten oder 1 Stunde (siehe 1.815). Das Schreiben in den Cache kostet einmalig mehr als der Eingabepreis, das Lesen nur einen Bruchteil davon; die genauen Preise hängen vom Modell ab, siehe dazu die Modellpreise von Anthropic. Anthropic nimmt höchstens vier Breakpoints an: Bei mehr markierten Nachrichten zählen die letzten vier. Eine markierte Nachricht ohne Text markiert stattdessen die Nachricht davor. Ein Präfix, das kürzer ist als das Minimum des Modells, wird nicht zwischengespeichert und kostet wie üblich.
 - OpenAI, Gemini, xAI und DeepSeek speichern identische Präfixe von selbst zwischen: Die Markierung ändert nichts.
 - OpenRouter nimmt die Markierung nicht an: Der Aufruf wird dort zwischengespeichert, wo die Verbindung zwischenspeichert. Eigene OpenAI-kompatible Endpunkte ignorieren sie.
 - Claude (Subscription): Das Agent SDK speichert von selbst zwischen, und die Markierung wird nicht gesendet.
@@ -1414,7 +1415,7 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 ### Capability API 1.815: festlegen, wie lange ein Paket-Prompt zwischengespeichert bleibt
 
-`chatComplete` nimmt `cacheTtl: "5m" | "1h"` an: wie lange der Prompt des Aufrufs bei Anthropic und bei Claude über OpenRouter zwischengespeichert bleibt. Ist die Einstellung **Extended token caching (1 hour)** der Verbindung eingeschaltet, hält der Cache eine Stunde, ganz gleich, was der Aufruf anfordert (1.840). Ist sie aus, fordert `"1h"` eine Stunde an; mit `"5m"` oder ohne die Option sind es 5 Minuten. Fordere `"1h"` an, wenn dasselbe Präfix in Abständen von mehr als fünf Minuten wiederkommt, etwa der Kontext einer Geschichte, den jede Szene wiederverwendet, während der Spieler liest. Das Schreiben in den 1-Stunden-Cache kostet mehr als in den 5-Minuten-Cache; es lohnt sich also nur, wenn das Präfix innerhalb dieser Stunde erneut gelesen wird.
+`chatComplete` nimmt `cacheTtl: "5m" | "1h"` an: wie lange der Prompt des Aufrufs bei Anthropic und bei Claude über OpenRouter zwischengespeichert bleibt. Ist die Einstellung **Erweitertes Token-Caching (1 Stunde)** der Verbindung eingeschaltet, hält der Cache eine Stunde, ganz gleich, was der Aufruf anfordert (1.840). Ist sie aus, fordert `"1h"` eine Stunde an; mit `"5m"` oder ohne die Option sind es 5 Minuten. Fordere `"1h"` an, wenn dasselbe Präfix in Abständen von mehr als fünf Minuten wiederkommt, etwa der Kontext einer Geschichte, den jede Szene wiederverwendet, während der Spieler liest. Das Schreiben in den 1-Stunden-Cache kostet mehr als in den 5-Minuten-Cache; es lohnt sich also nur, wenn das Präfix innerhalb dieser Stunde erneut gelesen wird.
 
 Auf einer Verbindung, bei der **Enable prompt caching** aus ist, ändert die Option nichts, da nichts zwischengespeichert wird. Anbieter, die von selbst zwischenspeichern (OpenAI, Gemini, xAI, DeepSeek), ignorieren sie. Claude (Subscription) speichert so oder so zwischen: `"1h"` oder der 1-Stunden-Cache der Verbindung fordert beim Agent SDK eine Stunde an, `"5m"` fordert 5 Minuten an, und ohne `cacheTtl` gilt wie in seinen Chats Claudes Standard für das Konto.
 
@@ -1425,6 +1426,10 @@ Auf einer Verbindung, bei der **Enable prompt caching** aus ist, ändert die Opt
 ### Capability API 1.851: Hilfesymbol
 
 `__MARINARA_HOST__.components.HelpTooltip` ist das gemeinsame `?`-Hilfesymbol der Engine: Übergib `text` (und optional `label`, `ariaLabel`, `side`, `wide` oder `icon: "info"`). Es erscheint beim Draufzeigen oder Antippen, und das Öffnen eines Symbols schließt jedes andere. Prüfe es per Feature-Detection; eine Berechtigung ist nicht nötig.
+
+### Capability API 1.859: Rechtsklick-Kontextmenü
+
+`__MARINARA_HOST__.components.ContextMenu` ist das gemeinsame, an einem Punkt verankerte Rechtsklick-Menü der Engine: Übergib `x`, `y`, `items` (jeweils `{ label, onSelect, icon?, disabled?, destructive?, hint?, checked?, toggle?, dividerBefore? }`) und `onClose`. Optional sind `align`, `side`, `autoFocus`, `destructiveTone`, `zIndex`, `catchOutside` oder `targetDocument` für herausgelöste Fenster. Prüfe vor der Nutzung, ob es vorhanden ist; eine Berechtigung ist nicht erforderlich.
 
 <a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>
 
@@ -1448,7 +1453,7 @@ Jeder Beitrag verlangt `lorebookId`, das vom zurückgebenden Paket beansprucht s
 
 Anbieter-Einträge werden nach Eintrags-ID dedupliziert, wobei die Anbieter-Platzierung Vorrang hat, und behalten gespeicherte Bilder. Reine Bild-Einträge aus dem Speicher bleiben aktiv, wenn der aufgelöste Text leer ist. Gespeicherte Anbieter-Einträge verwenden Ephemeral-Überschreibungen pro Chat und verbrauchen beim Einfügen in einen Live-Zug einen Zähler; Vorschauen lassen Zähler unverändert. Inline-Einträge haben keinen gespeicherten Countdown. Anbieter schreiten nativen Sticky-, Cooldown- oder Delay-Zustand nicht weiter und behalten den bestehenden Zustand der Einträge ihrer abgedeckten Bücher bei. Anbieter-Einträge zählen nicht gegen das Lorebook-Token-Budget der Engine: Das Paket hat sie ausgewählt und budgetiert seinen Abruf selbst.
 
-Anbieter teilen sich die Standardfrist von 2 s für Prompt-Kontext. Das `timeoutMs` der Registrierung kann sie auf bis zu 5 s verlängern; ein explizites Timeout des Aufrufers hat Vorrang, mit denselben Grenzen. Ein Fehler, ein Timeout, ein fehlerhaftes `entries`, das kein Array ist, oder ein Anbieter, der vor seinem Zug oder während sein Handler lief freigegeben oder ersetzt wurde (ein veraltetes Ergebnis wird verworfen), gibt nur die beanspruchten Bücher dieses Pakets wieder an den nativen Scan zurück. Anbieter antworten für die Ansprüche, die der Scan selbst ausgeschlossen hat, nicht für eine neue Resolver-Antwort. Die eine Ausnahme bei der Rückgabe an den nativen Scan: Ein Buch, das ein Paket ohne Anbieter ebenfalls beansprucht, bleibt beim Prompt-Kontext-Beitrag dieses Pakets (und dessen Fallback für beanspruchte Bücher, falls es scheitert), damit ein fehlgeschlagener Anbieter es nicht ein zweites Mal in den Prompt setzt. Die Preset-Vorschau führt weder Beiträge noch Fallbacks aus, wählt also die Ansprüche von Paketen mit Anbieter einmal aus, sowohl für den Ausschluss als auch für den Aufruf: Bücher, die ein Paket ohne Anbieter beansprucht, bleiben in ihrem nativen Scan, ein nach dieser Auswahl registrierter Anbieter läuft für diesen Scan nicht, und ein danach freigegebener gibt seine Bücher zurück. Nutzer- und Host-Ausschlüsse bleiben in Kraft. Ein erfolgreiches `{ entries: [] }` deckt die beanspruchten Bücher ohne Fallback-Scan ab. `handledLorebookIds` umfasst standardmäßig alle Ansprüche des Pakets; eine explizite Teilmenge überlässt die übrigen beanspruchten Bücher dem nativen Scan. Prompt-Kontext-Beiträge nach API 1.849 behalten ihren bisherigen erneuten Scan beanspruchter Bücher.
+Anbieter teilen sich die Standardfrist von 2 s für Prompt-Kontext. Das `timeoutMs` der Registrierung kann sie auf bis zu 5 s verlängern; ein explizites Timeout des Aufrufers hat Vorrang, mit denselben Grenzen. Ein Fehler, ein Timeout, ein fehlerhaftes `entries`, das kein Array ist, oder ein Anbieter, der vor seinem Zug oder während sein Handler lief freigegeben oder ersetzt wurde (ein veraltetes Ergebnis wird verworfen), gibt nur die beanspruchten Bücher dieses Pakets wieder an den nativen Scan zurück. Anbieter bearbeiten die Ansprüche, die der Scan selbst ausgeschlossen hat; der Resolver für Ansprüche wird nicht erneut aufgerufen. Die eine Ausnahme bei der Rückgabe an den nativen Scan: Ein Buch, das ein Paket ohne Anbieter ebenfalls beansprucht, bleibt beim Prompt-Kontext-Beitrag dieses Pakets (und dessen Fallback für beanspruchte Bücher, falls es scheitert), damit ein fehlgeschlagener Anbieter es nicht ein zweites Mal in den Prompt setzt. Die Preset-Vorschau führt weder Beiträge noch Fallbacks aus, wählt also die Ansprüche von Paketen mit Anbieter einmal aus, sowohl für den Ausschluss als auch für den Aufruf: Bücher, die ein Paket ohne Anbieter beansprucht, bleiben in ihrem nativen Scan, ein nach dieser Auswahl registrierter Anbieter läuft für diesen Scan nicht, und ein danach freigegebener gibt seine Bücher zurück. Nutzer- und Host-Ausschlüsse bleiben in Kraft. Ein erfolgreiches `{ entries: [] }` deckt die beanspruchten Bücher ohne Fallback-Scan ab. `handledLorebookIds` umfasst standardmäßig alle Ansprüche des Pakets; eine explizite Teilmenge überlässt die übrigen beanspruchten Bücher dem nativen Scan. Prompt-Kontext-Beiträge nach API 1.849 behalten ihren bisherigen erneuten Scan beanspruchter Bücher.
 
 <a id="capability-api-1849-lorebook-management-for-packages"></a>
 
@@ -1468,7 +1473,7 @@ Für Pakete, die Lorebooks selbst verwalten, etwa den Lorebook Manager: seinen G
 - Der Resolver muss synchron und leichtgewichtig sein; antworte also aus dem Zustand, den das Paket im Arbeitsspeicher hält (etwa seinen Chat-Bindungen). Ein Resolver, der einen Fehler wirft oder ein Promise zurückgibt, beansprucht nichts.
 - In den Chat wird nichts geschrieben. Ansprüche enden, wenn das Paket deaktiviert oder deinstalliert wird, und gelten nicht in gehosteten Räumen im Mehrspielermodus, in denen kein Paketkontext läuft.
 - Ansprüche gelten für die Scans, die den Prompt bauen (Generierung, Peek Prompt eines Chats, Wiederholungen, der Lorebook-Testscan), und für den Lorebook-Kontext, den Agenten dort lesen. Die eigene Vorschau des Preset-Editors baut den Prompt direkt und führt keinen Paketkontext aus, behält beanspruchte Bücher also in ihrem nativen Scan. Ein Roleplay-Chat mit eingeschaltetem Advanced Memory ist die Ausnahme: Seine Vorschau geht durch den Trockenlauf, der Paketkontext ausführt und Ansprüche anwendet. Sie verbergen ein Buch nicht vor Zugehörigkeitsprüfungen, `{{include::}}`, Agenten-Lorebook-Triggern oder Einträgen, die der Nutzer ausdrücklich wählt (Game-Einrichtung, Game-Lore-Auswahl).
-- Der Scan läuft vor den Beiträgen, sodass ein beanspruchtes Buch nur vom Paket eingefügt wird. Wirft sein Beitrag einen Fehler, läuft in ein Timeout oder ist beim Zug nicht registriert, scannt die Engine die beanspruchten Bücher dieses Pakets erneut, so wie sie es ohne den Anspruch getan hätte (Schlüsselwörter, Konstanten, Einträge des aktuellen Orts; keine Embeddings und keine Decision-Aussagen), im Rahmen dessen, was der Scan des Zugs vom Lorebook-Token-Budget übrig gelassen hat, und setzt das Ergebnis an die Stelle, an die der Text des Pakets gekommen wäre, damit kein Lore verloren geht. Ein Buch, das ein anderer Anspruchsinhaber in diesem Zug geliefert hat, wird nicht erneut gescannt, ebenso wenig eines, das ein Lorebook-Anbieter ab 1.850 im Scan abgedeckt hat (platziert oder an den nativen Scan zurückgegeben). Die wiederhergestellten Einträge zählen als eigene des Zugs: Ein Individual-Gruppenzug lässt weiterhin solche weg, die auf einen anderen Charakter beschränkt sind, und ihre Bilder kommen mit hinein. Eine Ausnahme: Eine Individual-Gruppen-Conversation, die Lorebooks pro Antwortendem scannt, erhält in diesem Zug keinen erneuten Scan. Gib bei fehlgeschlagenem optionalem Modellaufruf trotzdem dein lokales Ergebnis zurück: Der Fallback ist ein Sicherheitsnetz, nicht der Plan.
+- Der Scan läuft vor den Beiträgen, sodass ein beanspruchtes Buch nur vom Paket eingefügt wird. Wirft sein Beitrag einen Fehler, läuft in ein Timeout oder ist beim Zug nicht registriert, scannt die Engine die beanspruchten Bücher dieses Pakets erneut, so wie sie es ohne den Anspruch getan hätte (Schlüsselwörter, Konstanten, Einträge des aktuellen Orts; keine Embeddings und keine Decision-Aussagen), im Rahmen dessen, was der Scan des Zugs vom Lorebook-Token-Budget übrig gelassen hat, und setzt das Ergebnis an die Stelle, an die der Text des Pakets gekommen wäre, damit kein Lore verloren geht. Ein Buch, das ein anderer Anspruchsinhaber in diesem Zug geliefert hat, wird nicht erneut gescannt, ebenso wenig eines, das ein Lorebook-Anbieter ab 1.850 im Scan abgedeckt hat (platziert oder an den nativen Scan zurückgegeben). Die wiederhergestellten Einträge zählen als eigene des Zugs: Ein Individual-Gruppenzug lässt weiterhin solche weg, die auf einen anderen Charakter beschränkt sind, und ihre Bilder kommen mit hinein. Eine Ausnahme: Eine Individual-Gruppen-Conversation, die Lorebooks pro Antwortendem scannt, erhält in diesem Zug keinen erneuten Scan. Gib bei fehlgeschlagenem optionalem Modellaufruf trotzdem dein lokales Ergebnis zurück: Der Fallback ist nur eine Absicherung.
 - Der Lorebooks-Abschnitt des Chats zeigt „Handled by <package name>“ an einem beanspruchten Buch. `GET /api/chats/:id/lorebook-claims` liefert `{ claims: [{ packageId, packageName, lorebookIds }] }`.
 
 **Längere Frist für Beiträge.** `api.registerPromptContext(contributor, { timeoutMs })` darf für einen Beitrag, der einen Modellaufruf über seine Kandidaten macht, eine Frist zwischen den standardmäßigen 2 s und 5 s anfordern. Jede Sekunde verzögert die Antwort; gib also einen lokalen Fallback zurück, wenn der Aufruf lange dauert, und fordere nur an, was er braucht.
@@ -1498,7 +1503,7 @@ for (const book of books) {
 <a id="capability-api-1853-add-and-change-wardrobe-items"></a>
 ### Capability API 1.853: Garderobeneinträge hinzufügen und ändern
 
-Pakete können einer Charakter- oder Persona-Karte ein Outfit oder eine Gestalt hinzufügen und einen vorhandenen Eintrag ändern. Beides erfordert `character-write`. Die Vorgänge werden nacheinander mit den Speichervorgängen des Editors für dieselbe Karte ausgeführt. Keiner der beiden Aufrufe nimmt eine Kartenversion als Argument an. Ältere Engines stellen die Methoden nicht bereit. Prüf daher, ob sie vorhanden sind. Einträge lassen sich nicht löschen, da Chats ihre IDs speichern.
+Pakete können einer Charakter- oder Persona-Karte ein Outfit oder eine Gestalt hinzufügen und einen vorhandenen Eintrag ändern. Beides erfordert `character-write`. Die Vorgänge werden nacheinander mit den Speichervorgängen des Editors für dieselbe Karte ausgeführt. Keiner der beiden Aufrufe benötigt eine Kartenversion. Ältere Engines stellen die Methoden nicht bereit. Prüf daher, ob sie vorhanden sind. Einträge lassen sich nicht löschen, da Chats ihre IDs speichern.
 
 - `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` hängt den Eintrag an und gibt ihn in der Form zurück, die `list` anzeigt, einschließlich der neuen ID. `kind` ist `"outfit"` oder `"form"`.
 - `wardrobe.updateItem(ownerId, itemId, changes)` ändert die angegebenen Felder und gibt den Eintrag zurück. `null` leert `summary`, `description`, `tags` oder `triggerTags`. Die ID bleibt gleich. `itemId` muss eine ID sein, kein Name.
@@ -1507,9 +1512,15 @@ Pakete können einer Charakter- oder Persona-Karte ein Outfit oder eine Gestalt 
 - Pakete können Bilder und Sprite-Ordner nicht schreiben. Felder, die Pakete nicht sehen können, bleiben wie gespeichert. Dasselbe gilt für Einträge, die der Aufruf nicht ändert.
 - Beide Methoden lösen einen Fehler aus, wenn der Besitzer oder der Eintrag unbekannt ist, ein Feld unbekannt oder fehlerhaft ist, der Name oder die Art fehlt (`addItem`), eine Gestalt als Standard markiert ist oder die Garderobe voll ist. Dann wird nichts gespeichert.
 
+### Capability API 1.846: Paketanleitungen von einer Agentenseite öffnen
+
+Jede Detailansicht eines installierten Pakets (`view="detail"`) erhält `onOpenDocs?: (guideId?: string) => void` in `capabilityProps`. Rufe `onOpenDocs()` auf, um den Dokumentationsdialog des Pakets mit seiner Übersicht zu öffnen, oder übergib eine registrierte Themen-ID (etwa `onOpenDocs("setup")`), um direkt dieses Thema zu öffnen. Fehlende oder ungültige Slugs führen zu `"overview"`. Ältere Engines lassen `onOpenDocs` undefiniert. Prüfe deshalb vor dem Aufruf `props.onOpenDocs?.(...)` oder deklariere `1.846`.
+
+Pakete mit `"header": "engine"` zeigen im Kopfbereich automatisch auch die Buch-Schaltfläche **Lies, wie dieser Agent funktioniert** der Engine neben **Paket verwalten** an.
+
 ### Capability API 1.845: Forms und das Standard-Outfit, Schlüsselwörter für Forms
 
-- Eine getragene Form, deren Prosa das Aussehen ersetzt, legt das Standard-Outfit der Karte ab. `wardrobe.active(ownerId, { chatId })` liefert dann `outfit: null` ohne `outfitIsDefault`, sofern der Chat kein Outfit ausgewählt hat, das über der Form getragen wird. Eine Form ohne Prosa lässt das Standard-Outfit an. Wird das Standard-Outfit dort ausgewählt, wo es ohnehin getragen würde, wird `outfitIsDefault: true` gemeldet.
+- Wenn ein Charakter eine Form trägt, deren Beschreibung das Aussehen ersetzt, wird das Standard-Outfit der Karte abgelegt. `wardrobe.active(ownerId, { chatId })` liefert dann `outfit: null` ohne `outfitIsDefault`, sofern der Chat kein Outfit ausgewählt hat, das über der Form getragen wird. Eine Form ohne Beschreibung lässt das Standard-Outfit an. Wird das Standard-Outfit dort ausgewählt, wo es ohnehin getragen würde, wird `outfitIsDefault: true` gemeldet.
 - Auch Forms nehmen Schlüsselwort-Tags an: `wardrobe.list` liefert ihre `triggerTags`, und `wardrobe.setTags` behält sie. Ältere Engines verwerfen Schlüsselwörter bei Forms.
 
 ### Capability API 1.844: der Spieler eines Chats
@@ -1556,7 +1567,7 @@ if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true
 Garderobeneinträge können Tags wie `date`, `formal` oder `sportswear` tragen. Nutzer ergänzen sie im Karteneditor, um Outfits zu kennzeichnen. Sie werden nie an ein Modell gesendet. Ein Paket kann Outfits also ohne Modellaufruf nach Tag auswählen oder sortieren.
 
 - Die Einträge von `wardrobe.list(ownerId)` haben `tags`: ein Array aus Strings, leer, wenn der Eintrag keine Tags hat. Ältere Engines lassen das Feld weg.
-- `wardrobe.setTags(ownerId, itemId, tags)` ersetzt die Tags eines Eintrags und lässt den Rest der Karte unverändert. Der Aufruf liefert die Tags in ihrer gespeicherten Form: ohne Leerzeichen am Anfang und Ende, höchstens 40 Zeichen pro Tag und 20 Tags pro Eintrag, ohne Duplikate unabhängig von Groß- und Kleinschreibung (die erste Schreibweise bleibt). `[]` leert sie. Der Aufruf wird mit den Speichervorgängen des Editors für diese Karte eingereiht und legt keine Kartenversion an. Er braucht `character-write` und wirft bei einem unbekannten Besitzer oder Eintrag einen Fehler. Ältere Engines bieten ihn nicht an, prüf also, ob er vorhanden ist.
+- `wardrobe.setTags(ownerId, itemId, tags)` ersetzt die Tags eines Eintrags und lässt den Rest der Karte unverändert. Der Aufruf liefert die Tags in ihrer gespeicherten Form: ohne Leerzeichen am Anfang und Ende, höchstens 40 Zeichen pro Tag und 20 Tags pro Eintrag, ohne Duplikate unabhängig von Groß- und Kleinschreibung (die erste Schreibweise bleibt). `[]` leert sie. Der Aufruf wird mit den Speichervorgängen des Editors für diese Karte eingereiht und benötigt keine Kartenversion. Er braucht `character-write` und wirft bei einem unbekannten Besitzer oder Eintrag einen Fehler. Ältere Engines bieten ihn nicht an, prüf also, ob er vorhanden ist.
 
 Wie jede Kartenänderung durch ein Paket kann eine Tag-Änderung überschrieben werden, wenn der Nutzer einen schon davor geöffneten Editorentwurf dieser Karte speichert: Der Editor sendet seine gesamte Garderobe. Nutz für Tags `setTags` statt `resources.updateCharacterExtensions`. Letzteres ersetzt den gesamten Wert von `wardrobe`, sodass jeder Eintrag verloren geht, den das Paket nicht zurückgesendet hat.
 
@@ -1658,10 +1669,10 @@ Dafür ist keine Berechtigung nötig. Ältere Engines haben die Methode nicht, p
 `api.runtime.sprites` liest die gespeicherten Sprites eines Charakters oder einer Persona, damit ein Paket vorhandene Bilder des Nutzers verwendet, bevor es neue zeichnet. Dafür ist keine Berechtigung nötig. Ältere Engines bieten die API nicht an; prüfe deshalb, ob sie vorhanden ist.
 
 - `list(ownerId)`: jedes gespeicherte Sprite als `{ handle, kind, name, label, folder, url, mimeType }`. `kind` ist `"expression"` (ein Gesicht) oder `"full-body"`. `folder` ist der Sprite-Ordner, in dem es abgelegt ist; Nutzer benennen ihn oft nach einem Outfit. SVG-Sprites werden ausgelassen, da kein Bildmodell sie lesen kann.
-- `resolve(ownerId, { kind, expression?, outfit?, selected?, maxReferences? })`: die Regel zur Bildauswahl, in dieser Reihenfolge.
+- `resolve(ownerId, { kind, expression?, outfit?, selected?, maxReferences? })`: wendet die Regel zur Bildauswahl an und prüft dabei in dieser Reihenfolge.
   1. `selected`: das Handle eines gespeicherten Sprites, das der Nutzer ausgewählt hat, etwa das Bild eines angelegten Outfits. Solange es existiert, hat es Vorrang: `{ source: "selected", sprite }`.
-  2. Ein gespeichertes Sprite, das bereits das Gewünschte zeigt: `{ source: "library", sprite, match }`. Der Gesichtsausdruck (bei Ganzkörperbildern die Pose) muss über den Namen übereinstimmen, das Outfit über den Ordnernamen oder einen Namensbestandteil (`happy_winter_coat`, siehe [Namensvarianten](../characters/sprites.md#name-variants)). Ohne Gesichtsausdruck passt das Ruhebild des Outfits (neutral, idle, default). Das richtige Gesicht in einem anderen Outfit gilt nicht als Treffer.
-  3. Gespeicherte Sprites als Vorlage zum Zeichnen: `{ source: "reference", references }`, bis zu `maxReferences` (1 bis 4, standardmäßig 4), die besten zuerst: die Bilder des Outfits, der Gesichtsausdruck in einem anderen Outfit, dann das ruhende Gesicht und die ruhende Ganzkörperansicht. Lies sie mit `read` und übergib sie als `referenceImages` an `integrations.images.generate`.
+  2. Ein gespeichertes Sprite, das bereits das Gewünschte zeigt: `{ source: "library", sprite, match }`. Der Gesichtsausdruck (bei Ganzkörperbildern die Pose) muss über den Namen übereinstimmen, das Outfit über den Ordnernamen oder einen Namensbestandteil (`happy_winter_coat`, siehe [Namensvarianten](../characters/sprites.md#name-variants)). Ohne Gesichtsausdruck passt das Standardbild des Outfits (neutral, idle, default). Der richtige Gesichtsausdruck in einem anderen Outfit gilt nicht als Treffer.
+  3. Gespeicherte Sprites als Vorlage zum Zeichnen: `{ source: "reference", references }`, bis zu `maxReferences` (1 bis 4, standardmäßig 4), die besten zuerst: die Bilder des Outfits, der Gesichtsausdruck in einem anderen Outfit, dann das Standardgesicht und das Standard-Ganzkörperbild. Lies sie mit `read` und übergib sie als `referenceImages` an `integrations.images.generate`.
   4. `{ source: "none" }`: anhand der Charakterbeschreibung zeichnen.
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, oder null, wenn das Sprite nicht mehr vorhanden ist. `transparent` gibt an, dass das Bild bereits einen transparenten Hintergrund hat. Lass es deshalb unverändert und schicke es nicht durch die Hintergrundentfernung.
 
@@ -1677,8 +1688,8 @@ const references =
         .filter((picture) => picture !== null)
         .map((picture) => picture.base64)
     : [];
-// Generate with `referenceImages: references`, and ask for a see-through picture only on a connection that draws
-// one (its Transparent backgrounds setting).
+// Generate with `referenceImages: references`, and ask for a transparent picture only on a connection that can
+// make one (its Transparent backgrounds setting).
 ```
 
 <a id="capability-api-1816-animated-gif-images"></a>
@@ -1696,7 +1707,7 @@ Ein leeres Array `referenceImages` oder ein leerer String zählt nicht als Bild.
 
 Antwortet ein Dienst auf eine GIF-Anfrage mit einem Standbild, schlägt die Anfrage mit „The image service sent back a still picture instead of a GIF.“ fehl. Diese Antwort wurde bereits bezahlt, deshalb zählt sie als fehlgeschlagener Versuch, und die Ausweichverbindung der Anfrage wird einmal versucht, wenn sie GIFs erzeugen kann. Eine Ausweichverbindung, die keine GIFs erzeugen kann, wird übersprungen. Die eigenen Parameter der Verbindung können Optionen wie `complexity` ergänzen und `quality` setzen, so wie bei Standbildern. Modell, Größe oder Frames können sie aber nicht ändern, und `background`, `output_compression`, `stream`, `partial_images`, `response_format` oder `prompt_rewriter` können sie nicht hinzufügen. Eine GIF-Anfrage sendet `quality` nur, wenn der Wert `low`, `medium`, `high`, `xhigh` oder `max` ist; beim Standard (Auto) lässt sie das Feld weg, sodass der Standard von OpenAI gilt.
 
-Dies ist eine weiche Schnittstelle: Eine ältere Engine ignoriert `animation` und zeichnet ein Standbild, das so viel wie ein Bild kostet. Prüfe die Engine, bevor du ein GIF anforderst, damit eine ältere Engine dir kein Standbild berechnet, das du nicht wolltest:
+Eine ältere Engine ignoriert `animation` und erzeugt ein Standbild, für das du trotzdem bezahlst. Prüfe die Engine, bevor du ein GIF anforderst, damit du nicht für ein unerwünschtes Standbild bezahlst:
 
 - Ein Client-Bundle liest `__MARINARA_HOST__.capabilityApi`.
 - Ein Serverpaket liest `api.runtime.capabilityApi`, neu in 1.816. Ältere Engines lassen es weg, ein fehlender Wert bedeutet also eine ältere Engine.
@@ -1725,7 +1736,7 @@ Metadaten und Snapshots) und bevor sie den neuen Chat zurückgibt. Die Nachricht
 sind innerhalb des Aufrufs also schon lesbar. Ein Paket kann damit die Kopie korrigieren, bevor jemand sie liest.
 
 Fehler und Aufrufe, die länger als einige Sekunden dauern, werden protokolliert und verworfen; die Verzweigung wird so oder so zurückgegeben. Ohne
-die Methode ändert sich nichts. Dies ist eine weiche Schnittstelle: Ältere Engines rufen sie nie auf, das Paket muss also auch ohne den Aufruf
+die Methode ändert sich nichts. Ältere Engines rufen sie nie auf, das Paket muss also auch ohne den Aufruf
 auskommen. Eine Berechtigung ist nicht nötig.
 
 ### Capability API 1.818: Embeddings aus einer vom Paket gewählten Verbindung
@@ -1750,7 +1761,7 @@ const embeddings =
 const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 ```
 
-Dies ist eine weiche Schnittstelle: Ältere Engines lassen die Methode weg. Prüfe deshalb vor dem Aufruf, ob sie existiert, und nutze eine Ausweichlösung wie im Beispiel. Deklariere 1.818 nur, wenn das Paket ohne sie nicht funktioniert. Eine Berechtigung ist nicht nötig.
+Ältere Engines lassen die Methode weg. Prüfe deshalb vor dem Aufruf, ob sie existiert, und nutze eine Ausweichlösung wie im Beispiel. Deklariere 1.818 nur, wenn das Paket ohne sie nicht funktioniert. Eine Berechtigung ist nicht nötig.
 
 <a id="capability-api-1820-showing-a-package-in-agent-activity"></a>
 
@@ -1767,11 +1778,11 @@ den gespeicherten Ausgaben eigener Agenten.
 ```
 
 Das Element erhält `chatId` und `onOpenAgentSettings()`, das die eigene Agentenseite des Pakets öffnet, sowie die üblichen
-Props für Capability-Identität und Lokalisierung. Die Engine fügt keine umgebende Oberfläche hinzu: Zeichne deine eigene Karte und zeige nichts an,
+Props für Capability-Identität und Lokalisierung. Die Engine fügt keinen Rahmen um das Element hinzu: Zeichne deine eigene Karte und zeige nichts an,
 wenn es nichts zu zeigen gibt. Sobald dein Client-Code geladen ist, braucht ein leeres Element keinen Platz. Solange eine Paketkarte
 eingehängt ist, zeigt das Panel „No agent activity yet“ nicht an. Zeichne bei Bedarf eine eigene Zeile für den Leerlauf.
 
-Dies ist keine weiche Schnittstelle: Eine Engine vor 1.820 lehnt das Manifest ab. Ein Paket, das `chat-activity` deklariert, deklariert deshalb
+Die Versionsdeklaration ist erforderlich: Eine Engine vor 1.820 lehnt das Manifest ab. Ein Paket, das `chat-activity` deklariert, deklariert deshalb
 1.820.
 
 #### Anzeigen, dass ein Paket arbeitet oder Aufmerksamkeit braucht
@@ -1795,7 +1806,7 @@ try {
 Die Engine löscht ein Signal nie von selbst, auch nicht, wenn dein Element `activity` ausgehängt wird (das Symbol ist am wichtigsten,
 während das Panel geschlossen ist): Du musst es selbst löschen. Ein Neuladen oder `reset()` löscht alles. Ein Chatwechsel lässt es bestehen. Ein arbeitendes oder Aufmerksamkeit meldendes
 Paket zählt ebenfalls als Aktivität, sodass das Panel „No agent activity yet“ nicht anzeigt. Kombiniere das Signal mit einer Karte `activity`,
-damit das Panel etwas anzeigen kann. Dies ist eine weiche Schnittstelle: Ältere Engines
+damit das Panel etwas anzeigen kann. Ältere Engines
 lassen die Methode weg. Prüfe deshalb wie oben, ob sie existiert. Deklariere 1.820 nur, wenn das Paket ohne sie nicht funktioniert.
 Eine Berechtigung ist nicht nötig.
 
@@ -1808,7 +1819,7 @@ statt ein Modell danach im Text suchen zu lassen.
 
 Ausgelassen werden Nachrichten ohne festgeschriebenen Snapshot, Snapshots eines Swipes, den der Nutzer nicht behalten hat,
 Snapshots gelöschter Nachrichten und Snapshots ohne Nachrichtenzuordnung. Deshalb kann der letzte Eintrag von `getGameState` abweichen.
-Wie `getGameState` braucht die Methode die Berechtigung `chat-read` und liest nur Daten. Die Schnittstelle ist optional: Ältere Engines bieten die Methode
+Wie `getGameState` braucht die Methode die Berechtigung `chat-read` und liest nur Daten. Ältere Engines bieten die Methode
 nicht an; prüfe deshalb wie oben, ob sie vorhanden ist. Deklariere 1.833 nur, wenn das Paket ohne sie nicht funktioniert.
 
 ```ts
@@ -1840,7 +1851,7 @@ für die Zusammenfassung unverändert.
 
 Der Block ist ein einzelner, flacher String, der auf Grundlage der gesamten Szene geschrieben wird, einschließlich Nachrichten, die manche Teilnehmer nie
 gesehen haben; anders als der Rückblick hat er keine Abschnitte für einzelne Leser. Ein Paket, das einem Charakter Erinnerungen zeigt, muss
-den Zugriff auf den Datensatz selbst anhand von `audienceCharacterIds` begrenzen.
+die Datensätze selbst anhand von `audienceCharacterIds` filtern.
 
 Ältere Engines geben `advancedMemory` nicht zurück: Prüfe, ob es vorhanden ist, oder deklariere 1.391.
 
@@ -2037,13 +2048,13 @@ Die Engine bindet das Client-Element des Pakets mit `view="widget"` ein. Neben `
 - `widgetId`, `widgetLabel`, `widgetDescription`, `widgetIcon`, `widgetIconPath`, `widgetAccent`, `widgetSurface` und `widgetHeader`: die Definition der angezeigten Karte, damit ein Bundle alle seine Widgets darstellen kann.
 - `active`: nur `true`, solange Home angezeigt wird und die Karte sichtbar ist. Bei `false` Polling und Animation pausieren.
 - `onOpenNoodle()`: öffnet den eigenen Home-Browser-Tab des Pakets. Trotz des Namens funktioniert es für jedes Paket mit dem Slot `home-browser-tab`. Ohne diesen Tab tun diese Funktion und `onOpenPost` nichts.
-- `onOpenPost(id)`: öffnet den eigenen Home-Browser-Tab bei einem Eintrag. `id` ist ein String mit höchstens 128 Zeichen; alles andere wird ignoriert. Das Element mit `view="browser"` erhält dann `focusPostId: id`. Nach dem Anzeigen soll es `onFocusPostHandled()` aufrufen, damit der Fokus nicht erneut angewendet wird. Wechsel auf einen anderen Tab verwerfen ausstehenden Fokus.
+- `onOpenPost(id)`: öffnet den eigenen Home-Browser-Tab bei einem Eintrag. `id` ist ein String mit höchstens 128 Zeichen; alles andere wird ignoriert. Das Element mit `view="browser"` erhält dann `focusPostId: id`. Nach dem Anzeigen soll es `onFocusPostHandled()` aufrufen, damit der Tab den Eintrag nicht erneut fokussiert. Wechsel auf einen anderen Tab verwerfen ausstehenden Fokus.
 
-Ein Widget ist eine kleine Ansicht des Agenten, keine zweite Kopie. Halte es leichtgewichtig und leite größere Aufgaben in den Browser-Tab weiter.
+Ein Widget ist eine kleine Ansicht des Agenten, keine zweite Kopie. Halte es klein und leite den Nutzer für alles Größere in den Browser-Tab weiter.
 
-### Capability API 1.34: eine Kreatur in den Begriffen des Regelsatzes
+### Capability API 1.34: Kreaturen mit eigenem Charakterbogen
 
-Eine Bestiariumskreatur darf einen `sheet` tragen: einen beliebig unvollständigen Charakterbogen in den Begriffen des Regelsatzes. Der Kampf baut ihn genauso auf wie den eines Gruppenmitglieds. Gesundheit, Verteidigung, Rettungswürfe, Initiative, Geschwindigkeit und Listenfähigkeiten stammen aus den Deklarationen des Regelsatzes und werden aus den eigenen Pools bezahlt. Neben dem Bogen darf sie weder `health`, `defense`, `initiativeModifier`, `speed`, `abilities` noch `saves` angeben; eigene Blockaktionen kann sie weglassen:
+Eine Bestiariumskreatur darf einen `sheet` enthalten: einen auch unvollständigen Charakterbogen mit den Feldern des Regelsatzes. Der Kampf baut die Kreatur genauso auf wie ein Gruppenmitglied. Gesundheit, Verteidigung, Rettungswürfe, Initiative, Geschwindigkeit und die Fähigkeiten auf ihren Listen stammen aus den Deklarationen des Regelsatzes. Die Kreatur bezahlt Fähigkeiten aus ihren eigenen Pools. Neben dem Bogen darf sie weder `health`, `defense`, `initiativeModifier`, `speed`, `abilities` noch `saves` angeben; eigene Blockaktionen darf sie nicht haben:
 
 ```json
 {
@@ -2053,11 +2064,11 @@ Eine Bestiariumskreatur darf einen `sheet` tragen: einen beliebig unvollständig
 }
 ```
 
-Wie bei 1.27 prüft die Versionssperre die Bytes des Regelsatzes und jeder enthaltenen Katalogdatei. Eine Bogenzeile der Kreatur kann über `_catalog: "<catalog>/<entry>"` einen Eintrag eines Katalogs referenzieren, der diese Liste befüllt. Die Engine lädt diese Kataloge zusammen mit dem Bestiarium für den Kampf. Wie 1.20 bis 1.33 ist das keine weiche Schnittstelle: Eine Engine ohne Unterstützung für den Schlüssel lehnt den ganzen strengen Katalog ab. Ein entsprechendes Paket deklariert daher 1.34. Keine Berechtigung.
+Wie bei 1.27 liest die Installationsprüfung die Bytes des Regelsatzes und jeder enthaltenen Katalogdatei. Eine Bogenzeile der Kreatur kann über `_catalog: "<catalog>/<entry>"` einen Eintrag eines Katalogs referenzieren, der diese Liste befüllt. Die Engine lädt diese Kataloge zusammen mit dem Bestiarium für den Kampf. Die Versionsdeklaration ist aus demselben Grund wie bei 1.20 bis 1.33 erforderlich: Eine Engine ohne Unterstützung für den Schlüssel lehnt den ganzen strengen Katalog ab. Ein entsprechendes Paket deklariert daher 1.34. Keine Berechtigung.
 
-### Capability API 1.33: der erwartete Moment einer Reaktion
+### Capability API 1.33: Auslöser für Reaktionen
 
-`mechanics.reaction` eines Katalogeintrags darf ein Objekt statt `true` sein. `on` benennt den erkannten Moment, `at` das Ziel der Reaktion, und `cancels` verhindert das vom Fenster angehaltene Ereignis ganz:
+`mechanics.reaction` eines Katalogeintrags darf ein Objekt statt `true` sein. `on` benennt das Ereignis, das die Reaktion auslöst, `at` ihr Ziel, und `cancels` verhindert, dass die ausstehende Aktion überhaupt stattfindet:
 
 ```json
 {
@@ -2067,13 +2078,13 @@ Wie bei 1.27 prüft die Versionssperre die Bytes des Regelsatzes und jeder entha
 }
 ```
 
-`on` ist `aimed`, bevor etwas den Träger des Eintrags trifft, oder `harmed`, nachdem es ihn verletzt hat. Erst diese Angabe bringt den Eintrag ins passende Fenstermenü. `at` ist `source` für den Verursacher oder `chosen`, um die eigenen Ziele des Eintrags beizubehalten. Nur ein `aimed`-Eintrag darf `cancel`: Bereits Geschehenes lässt sich nicht absagen. Die Kosten einer abgesagten Aktion bleiben verbraucht; bezahlt wurde vor jeder Nachfrage.
+`on` ist `aimed`, bevor etwas den Träger des Eintrags trifft, oder `harmed`, nachdem es ihn verletzt hat. Erst die Angabe von `on` fügt den Eintrag dem Reaktionsmenü für dieses Ereignis hinzu. `at` ist `source` für den Verursacher oder `chosen`, um die eigenen Ziele des Eintrags beizubehalten. Nur ein `aimed`-Eintrag darf `cancel`: Ein bereits eingetretenes Ereignis lässt sich nicht mehr abbrechen. Die Kosten einer abgebrochenen Aktion bleiben verbraucht, weil sie bezahlt wurden, bevor jemand nach einer Reaktion gefragt wurde.
 
-`"reaction": true` sagt weiterhin nur, dass die Fähigkeit nicht im eigenen Zug genutzt wird. Das genügt keinem Fenster; sie erscheint daher in keinem Menü und benötigt keine neuere Version. Wie 1.20 bis 1.32 ist die Objektform keine weiche Schnittstelle: Eine Engine, die sie nicht versteht, lehnt die ganze strenge Katalogdatei ab. Ein entsprechendes Paket deklariert 1.33. Keine Berechtigung.
+`"reaction": true` sagt weiterhin nur, dass die Fähigkeit nicht im eigenen Zug genutzt wird. Das reicht nicht aus, um sie anzubieten; sie erscheint daher in keinem Menü und benötigt keine neuere Version. Die Objektform erfordert aus demselben Grund wie bei 1.20 bis 1.32 die Versionsdeklaration: Eine Engine, die sie nicht versteht, lehnt die ganze strenge Katalogdatei ab. Ein entsprechendes Paket deklariert 1.33. Keine Berechtigung.
 
-### Capability API 1.32: eine Waffe begrenzt ihre eigenen Angriffe
+### Capability API 1.32: Waffen, die ihre eigenen Angriffe begrenzen
 
-Eine Angriffsquelle darf `strikesCappedBy` deklarieren, eine boolesche Spalte ihrer eigenen Liste. Ist sie in einer Zeile gesetzt, kauft diese nur einen Angriff, unabhängig von `strikes` der Liste. Eine nur einmal pro Zug feuernde Waffe bleibt damit bei einem Schuss, während die übrige Liste so oft angreift, wie der Bogen erlaubt. Dafür steht die Loading-Eigenschaft aus SRD 5.1: Beim Feuern mit Aktion, Bonusaktion oder Reaktion wird unabhängig von der gewöhnlichen Angriffszahl nur ein Geschoss abgefeuert.
+Eine Angriffsquelle darf `strikesCappedBy` deklarieren, eine boolesche Spalte ihrer eigenen Liste. Ist sie in einer Zeile gesetzt, erhält diese nur einen Angriff, unabhängig von `strikes` der Liste. Eine nur einmal pro Zug feuernde Waffe bleibt damit bei einem Schuss, während die übrigen Zeilen so oft angreifen, wie der Bogen erlaubt. Dafür steht die Loading-Eigenschaft aus SRD 5.1: Beim Feuern mit Aktion, Bonusaktion oder Reaktion wird unabhängig von der gewöhnlichen Angriffszahl nur ein Geschoss abgefeuert.
 
 ```json
 {
@@ -2083,7 +2094,7 @@ Eine Angriffsquelle darf `strikesCappedBy` deklarieren, eine boolesche Spalte ih
 }
 ```
 
-Daneben ist `strikes` erforderlich. Ohne dieses Feld wird die Deklaration abgelehnt, weil eine Liste mit einem Angriff je Ausgabe ohnehin jede Zeile auf einen begrenzt. Wie 1.20 bis 1.31 ist das keine weiche Schnittstelle: Eine Engine ohne Unterstützung für den Schlüssel lehnt die ganze Regelsatzdatei ab. Ein entsprechendes Paket deklariert 1.32. Keine Berechtigung.
+Daneben ist `strikes` erforderlich. Ohne dieses Feld wird die Deklaration abgelehnt, weil eine Liste mit einem Angriff je Ausgabe ohnehin jede Zeile auf einen begrenzt. Die Versionsdeklaration ist aus demselben Grund wie bei 1.20 bis 1.31 erforderlich: Eine Engine ohne Unterstützung für den Schlüssel lehnt die ganze Regelsatzdatei ab. Ein entsprechendes Paket deklariert 1.32. Keine Berechtigung.
 
 ### Capability API 1.31: Generierungsdienste des Hosts
 
@@ -2133,7 +2144,7 @@ Wie du den Text einer Zeile vor dem Vertonen so bereinigst wie Speak, steht unte
   Die Stimmungen sind `home`, `combat`, `boss`, `happy`, `tense`, `sad` und `bond`. Der Helfer verwendet die Musikbewertung von Game
   und nur die zustandsbasierte Bibliothek; Gebiets-/Stufentitel eines anderen Games und generierte Paket-Kontexttitel
   sind ausgeschlossen. Übergib den aktuellen Tag, damit passende Musik stabil bleibt. Wähle erneut, wenn sich die Stimmung
-  ändert, statt bei Lautstärkeänderungen. Mehrere Stimmungen können denselben mitgelieferten Titel verwenden: Dieser Helfer erzeugt
+  ändert, statt bei Lautstärkeänderungen. Eingebaute Stimmungen können denselben Titel verwenden: Dieser Helfer erzeugt
   keine Musik und verspricht keine eigene Komposition für jede Stimmung.
 
 Ab Capability API **1.857** kann ein Paket mit `registerMusicSource(packageId, source)` selbst der Musikplayer
@@ -2142,8 +2153,7 @@ sein, statt nur Clips abzuspielen. Die Engine führt die Quelle in der Auswahl d
 Music DJ läuft dann ohne Spotify- oder YouTube-Tools und übergibt jede `local_music_control`-Absicht
 an `source.play(intent)`; im Game Mode ruft die Engine bei jedem Szenenwechsel `source.setScene({ state, tier })`
 auf. Die Quelle ist `{ id, label, play(intent), stop() }`, dazu optional
-`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` und `setScene(scene)`. Audio und Zustand des Players
-bleiben beim Paket; die Engine zeigt nur den gemeinsamen Miniplayer an und leitet weiter, was der Nutzer
+`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` und `setScene(scene)`. Das Paket verwaltet Audio und Zustand des Players; die Engine zeigt nur den gemeinsamen Miniplayer an und leitet weiter, was der Nutzer
 gewählt hat. `registerMusicSource` liefert eine Funktion zum Abmelden zurück. Registriert dasselbe Paket dieselbe ID
 erneut, ersetzt das die bisherige Quelle; die Registrierung derselben ID durch ein anderes Paket wird abgelehnt. Schaltet der Nutzer
 den Player aus oder wählt eine andere Quelle, ruft die Engine `setActive(false)` und danach `stop()` auf. Wirft eine Methode
@@ -2165,15 +2175,15 @@ Paketserver einige Bibliotheken aus der Engine verwenden, statt sie selbst zu b�
 
 - `runtime.services.get(key)` liefert einen Dienst, den ein Paket mit `api.registerService` registriert hat, oder `null`, solange er
   fehlt oder während einer Generierung in einem gemeinsamen Raum. Die Methode liest die Dienstregistrierung der Engine, auf die jedes Paket zugreift.
-  Schlüssel mit `agent-runtime:` und `mari-actions:` liefern immer `null`; nur die Engine liest diese. Dasselbe gilt für einen mit
-  `hostOnly` registrierten Dienst (Capability API 1.388), für jedes Paket einschließlich seines Besitzers.
+  Schlüssel mit `agent-runtime:` und `mari-actions:` liefern immer `null`; nur die Engine liest diese. Auch für einen mit
+  `hostOnly` registrierten Dienst liefert die Methode `null` (Capability API 1.388), für jedes Paket einschließlich seines Besitzers.
 - `runtime.commands.parse(content)`, `strip(content)` und `instructions()` lesen Conversation-Befehle mit der
   Grammatik der Engine und den registrierten Tags aller Pakete.
 - `runtime.logger.isLevelEnabled(level)` gibt an, ob der Logger der Engine diese Stufe gerade schreibt.
 - `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` ist die Metadatenänderung der Engine über ihre Warteschlange:
   eine Warteschlange pro Chat, gemeinsam mit den eigenen Schreibvorgängen der Engine, der Schutzprüfung für gemeinsame Räume und den Reihenfolgenummern der Schreibvorgänge. Schlüssel im
   Patch ersetzen diese Schlüssel; alle anderen bleiben erhalten. `patch` darf eine Funktion der aktuellen Metadaten sein. Innerhalb von
-  `withChatLock` für denselben Chat läuft die Änderung unter dieser Sperre. Wie `updateChatMetadata` lehnt sie einen neuen Verweis auf
+  `withChatLock` für denselben Chat läuft die Änderung unter dieser Sperre: Dort gestartete Patches laufen nacheinander und lesen jeweils das Ergebnis des vorherigen. Die Sperre endet, sobald alle abgeschlossen sind. Ein Patch, auf den die Funktion eines laufenden Patches wartet (zum Beispiel `await wardrobe.setActive(...)`), wird vor dem eigenen Schreibvorgang dieser Funktion geschrieben. Gib deshalb nur die Schlüssel zurück, die du geändert hast. Ein dort ohne `await` gestarteter Patch hat keine garantierte Reihenfolge gegenüber diesem Schreibvorgang; warte also auf ihn. Wie `updateChatMetadata` lehnt sie einen neuen Verweis auf
   ein nicht mehr vorhandenes Bild aus Global Gallery ab.
 - `runtime.persistence.appendMessages(chatId, messages)` fügt Nachrichten mit jeweils ihrem ersten Swipe in einem Schritt hinzu und
   liefert sie zurück. `createChatNote` und `createChatInfluence` fügen aus einer Conversation eine Notiz oder einen einmaligen Einfluss
@@ -2199,10 +2209,10 @@ Paketserver einige Bibliotheken aus der Engine verwenden, statt sie selbst zu b�
   `playSong` schlägt mit `ConversationSpotifyCommandError` fehl. Die Codes `spotify_unavailable` und
   `missing_playback_scope` bedeuten, dass Spotify nicht eingerichtet ist; verwerfe den Befehl dann ohne Meldung. Es braucht `network`.
 - `runtime.integrations.speech.transcribeLocal(wav)` transkribiert eine PCM-WAV-Aufnahme mit dem Local-Whisper-Modell,
-  das unter **Connections** heruntergeladen wurde, und schlägt mit der Meldung der Engine fehl, wenn es nicht heruntergeladen ist. Es braucht `network`.
-- `runtime.integrations.images.addToChatGallery(input)` führt ein mit `images.save` gespeichertes Bild in der Galerie
-  des Chats auf. `images.persistToEntityGalleries(input)` führt es in den Galerien der darauf gezeigten Charaktere und Personas
-  auf, wie bei Bildern, die die Engine generiert. Beide brauchen `storage`.
+  das unter **Verbindungen** heruntergeladen wurde, und schlägt mit der Meldung der Engine fehl, wenn es nicht heruntergeladen ist. Es braucht `network`.
+- `runtime.integrations.images.addToChatGallery(input)` fügt ein mit `images.save` gespeichertes Bild der Galerie
+  des Chats hinzu. `images.persistToEntityGalleries(input)` fügt es den Galerien der darauf gezeigten Charaktere und Personas
+  hinzu, wie bei Bildern, die die Engine generiert. Beide brauchen `storage`.
 
 **Nie eine gebündelte Kopie.** Fehlt eines dieser Mitglieder, meldet das Paket, dass die Funktion eine neuere
 Marinara Engine braucht. Es greift nie auf eine gebündelte Kopie eines zustandsbehafteten Engine-Dienstes zurück, etwa der Anbieterregistrierung,
@@ -2234,6 +2244,6 @@ speichern nur Fehlermeldungen; die Wiederherstellung erkennt deshalb die exakten
 
 **Deklaration.** Ein Paket, das etwas davon nutzt, deklariert `schemaVersion: 2`, `capabilityApi: { major: 1, minor: 341 }`
 und `builtAgainst` und behält seinen `engine`-Versionsbereich. Ein Manifest mit `schemaVersion: 1` wird nie gegen die
-Capability API geprüft und wechselt deshalb auf Version 2. Die Capability API entscheidet, nicht die Engine-Version: Eine Engine ohne
+Capability API geprüft und wechselt deshalb auf Version 2. Die Engine prüft die Capability API, nicht die Engine-Version: Eine Engine ohne
 diese Mitglieder lehnt die Installation oder das Update ab („Package requires capability API 1.341; this Engine supports ...“),
 führt das Paket nicht in ihrer Update-Liste auf und lässt die installierte Version weiterlaufen.

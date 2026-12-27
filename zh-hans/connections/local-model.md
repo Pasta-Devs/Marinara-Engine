@@ -120,7 +120,7 @@ Nemotron-3.5-Embed-1B 还能读取图片。将它用作 **Embeddings** 模型时
 
 ## 安装内置决策模型
 
-**Built-in decision model** 是一个专用决策模型，由 Marinara 下载到电脑上，与内置模型并行运行。任何数据都不会离开电脑。它的内存占用是在聊天模型之外额外增加的。选择安装哪个模型，见[选择内置决策模型](decision-models.md#which-built-in-decision-model)。
+**Built-in decision model** 是一个专用决策模型，由 Marinara 下载到电脑上，与内置模型并行运行。任何数据都不会离开电脑。除了聊天模型占用的内存，决策模型还需要额外的内存。选择安装哪个模型，见[选择内置决策模型](decision-models.md#which-built-in-decision-model)。
 
 1. 点击顶栏里的 **Connections**，再点击 **Built-in** 选项卡。
 2. 点击 **Built-in model**，再向下滚动到 **Built-in model (decisions)**(内置模型（决策）)。在 Lite 安装中，这个页面只显示决策模型。
@@ -139,7 +139,7 @@ Nemotron-3.5-Embed-1B 还能读取图片。将它用作 **Embeddings** 模型时
 - **Turn off**(关闭) 会停止模型并保留文件。**Turn on**(开启) 会重新启动它。
 - **Runs on** 用于在有多张 NVIDIA 显卡的电脑上选择显卡。更改后模型会停止，并在新显卡上重新启动。
 - **Starts**(启动时机) 默认为 **When an agent first needs it**(在代理首次需要时)，也可选择 **With Marinara**(随 Marinara 启动)。
-- **Install from a repository**(从仓库安装) 接受 Hugging Face 上以 `owner/model-name` 表示的决策模型：Open-Jev 检查点、声明自己是决策模型的 GGUF，或 Valen GGUF 资源包。在名称后加上 `:Q8_0` 可以选择 GGUF 的一种大小。点击 **Check**(检查)。Marinara 会读取文件自身的描述，并显示大小和许可证。无法确认可靠性的仓库会被拒绝，并说明原因。然后点击 **Download and install this one**(下载并安装这一个)。
+- **Install from a repository**(从仓库安装) 接受 Hugging Face 上以 `owner/model-name` 表示的决策模型：Open-Jev 检查点、声明自己是决策模型的 GGUF，或 Valen GGUF 资源包。在名称后加上 `:Q8_0` 可以选择 GGUF 的一种大小。点击 **Check**(检查)。Marinara 会读取文件自身的描述，并显示大小和许可证。如果 Marinara 无法验证某个仓库，就会拒绝它并说明原因。然后点击 **Download and install this one**(下载并安装这一个)。
 - **Remove files** 会删除模型及其运行时。
 - 已安装模型因文件或运行时缺失、过时而无法启动时，会出现 **Reinstall**(重新安装)，这种情况通常发生在更新之后。模型会标为 **Needs reinstall**(需要重新安装)。重新安装会保留已经下载且完整的文件，所以通常只需重新下载运行时。
 

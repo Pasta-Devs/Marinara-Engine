@@ -126,7 +126,7 @@ Conversation 模式会自动往提示词里插入好几个内容块。这些宏�
 
 `{{outlet::name}}` 插入的是世界书条目的内容，条件是这些条目的 **Position**(位置) 设为 **Outlet**，并且 **Outlet name**(Outlet 名称) 与 `name` 完全一致。Outlet 名称区分大小写，比如 `{{outlet::character_rules}}` 匹配不到名为 `Character_Rules` 的 Outlet。
 
-Outlet 条目照常走世界书的激活逻辑。关键词、Constant 模式、概率、筛选、时机、条目数量上限和 Token 预算共同决定一个条目在这次生成里是否激活。Outlet 名称相同的激活条目按各自的 **Order**(排序) 依次拼接，中间用换行分隔。它们只在宏所在的位置插入，不会再额外插到世界书的常规位置。Conversation 聊天是例外：提示词从未用到的 Outlet 会并入世界书区块，而不是被丢弃。
+Outlet 条目照常走世界书的激活逻辑。关键词、Constant 模式、概率、筛选、时机、条目数量上限和 Token 预算共同决定一个条目在这次生成里是否激活。Outlet 名称相同的激活条目按各自的 **Order**(排序) 依次拼接，中间用换行分隔。它们只在宏所在的位置插入，不会再额外插到世界书的常规位置。Conversation 聊天是例外：如果提示词从未用到某个 Outlet，该 Outlet 的条目会加入世界书区块，而不是被丢弃。
 
 Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation 聊天的提示词里（预设的 **Conversation Mode**(对话模式) 提示词，或该聊天自己修改的提示词）。Game 聊天不会填充它们。就算宏出现在预设的世界书标记之前也照样有效；如果只用 Outlet 条目，预设里甚至不需要世界书标记。未知的或者没激活的 Outlet 展开为空。Outlet 条目内部不能再展开另一个 Outlet 宏，所以 Outlet 不会递归嵌套。
 
@@ -157,7 +157,7 @@ Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation
 {{include::Shared lore::Rules of the arena}}
 ```
 
-被引入的条目不需要激活，也可以是关闭的，所以可以保留一些只用来被引入的条目。被引入文本里的宏照常解析，它也可以再引入其他条目。如果某次引入又绕回到它已经身处其中的条目，比如一个条目引入了自己，这次引入就会展开为空，而不会无限重复下去。找不到的条目或世界书同样展开为空。
+被引入的条目不需要激活，也可以是关闭的，所以可以保留一些只用来被引入的条目。被引入文本里的宏照常解析，它也可以再引入其他条目。如果某次引入又绕回到它已经身处其中的条目，比如一个条目引入了自己，这次引入就会展开为空，而不会无限重复下去。引入找不到的条目或世界书时，这次引入同样会被替换为空。
 
 名称和 ID 要写成纯文本。写在里面的宏，比如 `{{include::{{char}}}}`，不会被展开。
 
@@ -227,7 +227,7 @@ Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation
 
 | 宏 | 行为 |
 | --- | --- |
-| `{{setvar::name::value}}` | 存下一个值，在文本里不留任何痕迹。 |
+| `{{setvar::name::value}}` | 存下一个值，不插入任何内容。 |
 | `{{getvar::name}}` | 读取存下的值（从没设过就是空）。 |
 | `{{addvar::name::value}}` | 两个值都是数字时做加法，否则在末尾追加文本。 |
 | `{{addnumvar::name::value}}` | Marinara 扩展，始终按数字相加。缺失或无效值按 0 处理，溢出则忽略。 |
@@ -308,7 +308,7 @@ Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation
 
 要引用其他角色，复制卡片 ID，直接放进双大括号，例如 `{{V1StGXR8_Z5jdHi6B-myT}}`。不要包含字面的 `<` 或 `>` 字符。Marinara 将宏替换为角色姓名。在使用提示词预设的 Roleplay 聊天里，还会把被引用的卡片加入系统提示词；预设里有 **ID Macro Cards**(ID 宏卡片) 标记时，就放在这个标记处。在其他聊天里，宏只会变成姓名。它适用于聊天消息、提示词字段和 **Author's Notes**(作者注释)；在使用预设的 Roleplay 聊天里，也适用于已激活的世界书条目。
 
-在 ID 后面加一个点和一个词，就能选择宏给出什么内容：
+在 ID 后面加一个点和一个词，就能选择宏插入什么内容：
 
 | 宏 | 展开结果 | 加入的卡片内容 |
 | --- | --- | --- |
@@ -317,7 +317,7 @@ Outlet 宏可以用在预设的提示词小节里，也可以用在 Conversation
 | `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | 这一个字段的文本 | 无 |
 | `{{V1StGXR8_Z5jdHi6B-myT.all}}` | 姓名 | 以上所有字段，外加 System Prompt、Post-History Instructions、Depth Prompt、About Me、Convo Behavior、Creator、Version、Tags、RPG 属性和追踪器默认值 |
 
-字段词有 `description`、`personality`、`backstory`、`appearance`、`scenario`、`publicFace` 和 `example`(或 `example_dialogue`)。不区分大小写。字段里的宏按那张卡片来填充，所以字段里的 `{{char}}` 会变成被引用角色的名字。Marinara 不认识的词，例如 `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`，会原样保留。
+字段词有 `description`、`personality`、`backstory`、`appearance`、`scenario`、`publicFace` 和 `example`(或 `example_dialogue`)。不区分大小写。字段里的宏按那张卡片来解析，所以字段里的 `{{char}}` 会变成被引用角色的名字。Marinara 不认识的词，例如 `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`，会原样保留。
 
 被引用卡片的初始开场白不会加入。关联到这张卡片的已启用世界书会随卡片一起加入，并仍遵守通常的关键词、constant、筛选、概率和 Token 预算规则。一个提示词最多加入八张被引用的角色卡；超出的 ID 仍会变成姓名。
 

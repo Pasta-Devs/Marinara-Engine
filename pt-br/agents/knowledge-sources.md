@@ -18,7 +18,7 @@ Esses agentes usam geração aumentada por recuperação (RAG): Marinara encontr
 | Melhor para | Fontes menores, ou um resumo enxuto | Lorebooks grandes com boas descrições de entrada |
 
 - **Knowledge Retrieval** lê todas as entradas ativas dos lorebooks escolhidos, mais os arquivos enviados, e pede à IA que resuma os fatos que combinam com as mensagens recentes. Isso custa mais, porque a IA lê todo o texto de origem.
-- **Knowledge Router** monta um pequeno catálogo das suas entradas. Cada linha tem um ID, um nome, algumas palavras-chave e um resumo curto. A IA escolhe entradas no catálogo, e Marinara as acrescenta na íntegra. A IA nunca lê todas as entradas, então o roteador continua barato mesmo com um lorebook grande.
+- **Knowledge Router** monta um pequeno catálogo das suas entradas. Cada linha do catálogo tem um ID, um nome, algumas palavras-chave e um resumo curto. A IA escolhe entradas no catálogo, e Marinara as acrescenta na íntegra. A IA nunca lê todas as entradas, então o roteador continua barato mesmo com um lorebook grande.
 
 Você pode adicionar os dois ao mesmo chat, mas eles se sobrepõem e aumentam o custo. O editor de agentes avisa quando os dois estão configurados. Escolha um só.
 
@@ -82,7 +82,7 @@ Isso importa principalmente para o Knowledge Router, que escolhe as entradas pel
 
 O roteador usa a descrição apenas para escolher entradas. Ela não vai para a IA principal como conteúdo da história. Sem descrição, o roteador recorre ao começo do conteúdo da entrada, o que é menos preciso.
 
-Quando você escolhe os lorebooks de origem do roteador, um selo de cobertura aparece ao lado de **Fixed source override**, por exemplo **75% described (9/12)**. O ponto fica verde a partir de 75%, âmbar de 25% a 74% e vermelho abaixo de 25%. Para lorebooks vazios, ele mostra **No entries yet**. Mire no verde.
+Quando você escolhe os lorebooks de origem do roteador, um selo de cobertura aparece ao lado de **Fixed source override**, por exemplo **75% described (9/12)**. O ponto fica verde a partir de 75%, âmbar de 25% a 74% e vermelho abaixo de 25%. Para lorebooks vazios, o selo mostra **No entries yet**. Mire no verde.
 
 ## Opcional: pré-seleção por significado
 

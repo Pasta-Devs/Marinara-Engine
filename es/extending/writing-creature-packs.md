@@ -1,6 +1,6 @@
 # Escribir paquetes de criaturas
 
-Un **paquete de criaturas** es el arte de las criaturas contra las que se lucha en Game Mode. Cuando se elige un paquete, un enemigo para el que tiene arte se dibuja con ese arte en el tablero de batalla en lugar de con una ficha redonda. El arte mira hacia donde se movió el enemigo por última vez y se dibuja al tamaño propio de la criatura. Un enemigo para el que el paquete no tiene arte conserva su ficha. Consulta [Batallas tácticas y terreno](../game/combat.md#tactical-battles-and-terrain) para ver cómo se ve durante el juego.
+Un **paquete de criaturas** es un conjunto de imágenes de las criaturas contra las que luchas en Game Mode. Cuando eliges un paquete, cada enemigo para el que el paquete incluye imágenes se dibuja con su imagen en el tablero de batalla en lugar de con una ficha redonda. El arte mira hacia donde se movió el enemigo por última vez y se dibuja al tamaño propio de la criatura. Los enemigos sin imágenes en el paquete conservan sus fichas. Consulta [Batallas tácticas y terreno](../game/combat.md#tactical-battles-and-terrain) para ver cómo se ve durante el juego.
 
 Un paquete es un solo archivo JSON (`.creatures.json`). La forma más fácil de crear uno es la pestaña **Creatures** (Criaturas) de Pixelforge, una herramienta externa que construye el archivo a partir de una imagen por criatura. Esta guía describe el archivo en sí, para quien construya paquetes de otra forma.
 
@@ -12,7 +12,7 @@ Antes de empezar, crea o descarga un archivo `.creatures.json`. Pixelforge es un
 2. Para cargar un archivo, elige **Import a creature pack file** (Importar un archivo de paquete de criaturas). Para un paquete que creaste en Pixelforge, elige **Save to the library** (Guardar en la biblioteca).
 3. Elige **Use for fights** (Usar en las peleas).
 
-Un solo paquete dibuja todas las peleas. Para volver a las fichas, quita el paquete elegido o elige **Use tokens instead** (Usar fichas en su lugar).
+El paquete elegido se usa en todas las peleas. Para volver a las fichas, quita el paquete elegido o elige **Use tokens instead** (Usar fichas en su lugar).
 
 ## El archivo
 
@@ -55,30 +55,30 @@ Un solo paquete dibuja todas las peleas. Para volver a las fichas, quita el paqu
 
 ## Hojas
 
-El `png` de una hoja debe ser una **data URL** de PNG: `data:image/png;base64,` seguido de base64 y nada más. Se rechaza un enlace a una imagen alojada en otro sitio, y también cualquier cosa después del base64. Así, un paquete solo puede mostrar sus propias imágenes. `width` y `height` deben ser el tamaño real del PNG; el motor los lee de la cabecera de la imagen y rechaza un paquete cuyas hojas indiquen otra cosa.
+El `png` de una hoja debe ser una **data URL** de PNG: `data:image/png;base64,` seguido de base64 y nada más. Se rechaza un enlace a una imagen alojada en otro sitio, y también cualquier cosa después del base64. Así, un paquete solo puede mostrar sus propias imágenes. `width` y `height` deben ser el tamaño real del PNG; el Engine lee el tamaño de la cabecera de la imagen y rechaza un paquete si los tamaños de sus hojas no coinciden.
 
 ## Una criatura
 
 | Campo | Qué es |
 | --- | --- |
 | `id` | El ID de la criatura en el paquete; debe ser único. |
-| `match` | Para qué es el arte, de 1 a 16 entradas. Una entrada es una criatura de un conjunto de reglas o un nombre, y los dos tipos pueden ir uno junto al otro. |
+| `match` | Las criaturas a las que se aplica esta imagen, de 1 a 16 entradas. Cada entrada es una criatura de un conjunto de reglas o un nombre, y una misma lista puede combinar ambos tipos. |
 | `size` | `tiny`, `small`, `medium`, `large`, `huge` o `gargantuan`. Solo afecta a cómo se ve; cada unidad sigue ocupando una casilla. |
 | `w`, `h` | El tamaño de un fotograma en celdas, de 1 a 6 cada uno. |
 | `frames` | `1` para una criatura quieta, `3` para una que camina (paso, de pie, paso). |
-| `variants` | Sus aspectos, de 1 a 8, cada uno con el lugar de la hoja donde empieza su bloque: `sheet` y la celda superior izquierda `x`, `y`. |
-| `fly` | Opcional, necesita `creaturePackVersion` 2: sus bloques de vuelo, con la estructura de un bloque de caminata (tres fotogramas de ancho y las cuatro orientaciones hacia abajo), colocados como `variants`. Uno para todos los aspectos, o uno por aspecto en el mismo orden. |
+| `variants` | De 1 a 8 aspectos (apariencias alternativas). Cada uno indica dónde empieza su bloque en una hoja: `sheet` y la celda superior izquierda `x`, `y`. |
+| `fly` | Opcional, necesita `creaturePackVersion` 2: sus bloques de vuelo, con la estructura de un bloque de caminata (tres fotogramas de ancho y las cuatro orientaciones hacia abajo), colocados como `variants`. Indica un bloque compartido por todos los aspectos, o uno por aspecto en el mismo orden. |
 
 ### Vuelo
 
-Una criatura con `fly` se dibuja desde su bloque de vuelo, con sus fotogramas reproducidos en el orden 0, 1, 2, 1, mientras se muestra en el aire en una pelea. Eso significa que cumple cualquiera de estas condiciones:
+Una criatura con `fly` se dibuja desde su bloque de vuelo, con sus fotogramas reproducidos en el orden 0, 1, 2, 1, mientras se muestra en el aire en una pelea. Una criatura se muestra en el aire cuando cumple cualquiera de estas condiciones:
 
 - tiene velocidad de vuelo y no tiene velocidad de caminata
 - está flotando
 - está en una posición por encima del suelo
-- hizo un vuelo en este turno (un paso que solo permite su vuelo, como sobre el agua)
+- hizo un vuelo en este turno (un movimiento que solo es posible volando, como pasar sobre el agua)
 
-En los demás casos se dibuja desde su aspecto, como antes.
+En los demás casos se dibuja con su aspecto normal.
 
 Un paquete de mapas de Experience cuyos paquetes de criaturas tengan imágenes de vuelo necesita Capability API 1.352.
 
@@ -110,10 +110,10 @@ Cada aspecto es un **bloque** en su hoja. Un bloque tiene `frames` fotogramas de
 3. derecha
 4. arriba (vista de espaldas)
 
-Una criatura quieta (`frames: 1`) es una columna con las cuatro orientaciones. Una que camina (`frames: 3`) tiene paso, de pie y paso a lo largo de cada fila, como en una hoja de sprites de caminata típica. Cada bloque debe quedar por completo dentro de su hoja; el motor nombra cualquiera que sobrepase el borde.
+Una criatura quieta (`frames: 1`) es una columna con las cuatro orientaciones. Una que camina (`frames: 3`) tiene paso, de pie y paso a lo largo de cada fila, como en una hoja de sprites de caminata típica. Cada bloque debe quedar por completo dentro de su hoja; el Engine enumera los bloques que sobrepasan el borde.
 
 ### Aspectos
 
-Una criatura con varios aspectos (otra ropa, otros colores u otras armas) le da uno a cada uno de sus combatientes. Un combatiente conserva el mismo aspecto cada vez que se dibuja, y dos goblins de una misma pelea pueden verse distintos. Todos los aspectos de una criatura tienen el mismo tamaño.
+Una criatura con varios aspectos (otra ropa, otros colores u otras armas) asigna uno de esos aspectos a cada uno de sus combatientes. Un combatiente conserva el mismo aspecto cada vez que se dibuja, y dos goblins de una misma pelea pueden verse distintos. Todos los aspectos de una criatura tienen el mismo tamaño.
 
 En la pestaña **Creatures** de Pixelforge, **Add looks** (Añadir aspectos), junto a una criatura, añade más imágenes del mismo tamaño que la primera, hasta ocho en total.

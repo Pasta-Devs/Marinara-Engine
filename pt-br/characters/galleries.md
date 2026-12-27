@@ -1,6 +1,6 @@
 # Galerias de personagem e de persona
 
-A seção **Gallery** (galeria) da seção **Images** (imagens) dos editores de personagem e de persona, guarda imagens e vídeos presos a um personagem ou a uma persona, e eles continuam lá mesmo se você excluir chats. Use a seção para fichas de referência, variações de roupa e pacotes de imagens importados. Você também pode criar novas imagens com IA e marcar uma imagem da galeria como emoji ou sticker (figurinha) personalizado.
+A **Gallery** (galeria), parte da seção **Images** (imagens) dos editores de personagem e de persona, armazena imagens e vídeos junto de um personagem ou de uma persona, para que não sejam excluídos quando você excluir chats. Use a seção para fichas de referência, variações de roupa e pacotes de imagens importados. Você também pode criar novas imagens com IA e marcar uma imagem da galeria como emoji ou sticker (figurinha) personalizado.
 
 ## Encontre a galeria
 
@@ -11,7 +11,7 @@ A galeria tem duas sub-abas:
 - **Images** guarda as imagens que você envia.
 - **Videos** guarda os vídeos que você envia, mais os vídeos de cena e os trechos de chamada de vídeo ligados a este personagem.
 
-A **Gallery** do próprio chat, em **Chat Settings** (configurações do chat), é outro recurso. Ela guarda as ilustrações de cena e os anexos gerados daquele chat. Deixe lá a arte passageira de cena e aqui a arte definitiva. Veja [A seção Gallery](../media/scene-backgrounds.md#the-gallery-section).
+A **Gallery** do próprio chat, em **Chat Settings** (configurações do chat), é outro recurso. Ela guarda as ilustrações de cena e os anexos gerados daquele chat. Deixe lá a arte temporária de cena e aqui a arte que você quer manter por mais tempo. Veja [A seção Gallery](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Adicionar imagens
 
@@ -107,7 +107,7 @@ Não funciona em:
 - **Mensagens do sistema**. Elas não mostram imagens de Markdown, então a referência aparece como texto.
 - **Galerias de persona**. As suas mensagens não têm falante, então use a forma de persona `card://personas/<id>/gallery/<file>`.
 
-Um link completo contém o id interno do personagem, e os ids são gerados de novo quando um personagem é importado, então os links completos quebram para qualquer pessoa com quem você compartilhe o personagem. A forma `self` não contém id. Ela sobrevive a uma exportação e importação **Marinara Native**, porque as imagens da galeria viajam dentro da exportação com os nomes dos arquivos. As exportações **Compatible PNG Card** e **Compatible JSON** não incluem a galeria, então nenhuma referência de galeria funciona depois de um compartilhamento desse jeito. Elas também convertem as imagens de saudações que você salvou localmente de volta nos links originais da web. Use **Marinara Native** quando um personagem usar imagens da galeria.
+Um link completo contém o id interno do personagem, e os ids são gerados de novo quando um personagem é importado, então os links completos quebram para qualquer pessoa com quem você compartilhe o personagem. A forma `self` não contém id. Ela continua funcionando depois de uma exportação e importação **Marinara Native**, porque a exportação inclui as imagens da galeria com os nomes dos arquivos. As exportações **Compatible PNG Card** e **Compatible JSON** não incluem a galeria, então nenhuma referência de galeria funciona depois de um compartilhamento desse jeito. Essas duas exportações também substituem as imagens de saudações que você salvou localmente pelos links originais da web. Use **Marinara Native** quando um personagem usar imagens da galeria.
 
 <a id="save-web-images-from-greetings"></a>
 
@@ -127,7 +127,7 @@ Nada é baixado até você clicar no botão. Só são salvas imagens PNG, JPEG, 
 
 ## Quais vídeos aparecem na lista
 
-A sub-aba **Videos** lista os vídeos de cena gerados em chats com este personagem e os trechos de chamada de vídeo. O personagem que lista um vídeo depende da origem dele:
+A sub-aba **Videos** lista os vídeos de cena gerados em chats com este personagem e os trechos de chamada de vídeo. As galerias que listam um vídeo dependem da origem do vídeo:
 
 - Uma mensagem de vídeo do Conversation aparece na lista dos personagens que ela mostra: o que a enviou e qualquer um que ela cite pelo nome. Basta o primeiro nome quando ninguém mais no chat tem o mesmo, desde que ele esteja escrito com letra maiúscula. Todos do chat entram quando o texto pede uma foto ou selfie em grupo. Nomes entre aspas não contam.
 - A galeria da sua persona só lista um trecho quando ele cita a sua persona.

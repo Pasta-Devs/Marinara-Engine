@@ -66,7 +66,7 @@ Cuando el reloj pasa la medianoche, el número de día sube en uno.
 
 ## Clima
 
-El juego registra el clima con cálculos fijos, no con la IA. El clima depende del bioma (el tipo de lugar en el que está el grupo, como desierto, ártico, costero o montaña) y de la estación. Algunos ejemplos son despejado, nublado, lluvia, tormenta, nieve, ventisca, niebla y tormenta de arena. El clima cambia con más frecuencia cuando viajas o tomas un descanso largo, a veces cuando exploras, y rara vez en otros casos. Da matiz a cómo el GM describe cada escena.
+El juego registra el clima con cálculos fijos, no con la IA. El clima depende del bioma (el tipo de lugar en el que está el grupo, como desierto, ártico, costero o montaña) y de la estación. Algunos ejemplos son despejado, nublado, lluvia, tormenta, nieve, ventisca, niebla y tormenta de arena. El clima cambia con más frecuencia cuando viajas o tomas un descanso largo, a veces cuando exploras, y rara vez en otros casos. El clima afecta a cómo el GM describe cada escena.
 
 Para ver el clima en pantalla, activa **Settings → Appearance → Weather effects** (Configuración → Apariencia → Efectos de clima dinámicos (lluvia, nieve, niebla, etc.)). Esta opción está activada de forma predeterminada. Entonces aparecen partículas de lluvia, nieve y niebla sobre el juego, que coinciden con el clima y la hora del día. Consulta [Configuración de apariencia](../appearance/appearance-settings.md).
 
@@ -74,7 +74,7 @@ Para ver el clima en pantalla, activa **Settings → Appearance → Weather effe
 
 El juego mantiene una puntuación oculta de moral del grupo de 0 a 100. Tiene cinco niveles, del más bajo al más alto: Broken (Quebrada), Low (Baja), Steady (Estable), High (Alta) e Inspired (Inspirada).
 
-La moral sube cuando ganas una pelea, completas una misión o encuentras un tesoro. Baja cuando pierdes una pelea, fallas una misión o pierdes a un aliado. Con el tiempo, vuelve poco a poco hacia el punto medio. No se muestra como un número. Da color a cómo el GM describe el ánimo de tu grupo. No cambia tus tiradas de dados.
+La moral sube cuando ganas una pelea, completas una misión o encuentras un tesoro. Baja cuando pierdes una pelea, fallas una misión o pierdes a un aliado. Con el tiempo, vuelve poco a poco hacia el punto medio. No se muestra como un número. La moral afecta a cómo el GM describe el ánimo de tu grupo. No cambia tus tiradas de dados.
 
 <a id="dungeons-caves-and-stations"></a>
 

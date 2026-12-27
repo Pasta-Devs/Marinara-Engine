@@ -7,7 +7,7 @@ Osiągnięcia to ozdobne odznaki, które odblokowują się w trakcie korzystania
 1. Przejdź na ekran główny.
 2. Kliknij skrót **Achievements** (osiągnięcia, ikona pucharu). Na telefonie najpierw dotknij przycisku skrótów po lewej stronie zakładek.
 
-Otworzy się okno **Achievements**. Na górze jest podsumowanie, na przykład **12 of 24 achievements unlocked in this profile.** Profil to twój zapisany zestaw danych aplikacji Marinara. Pod nim jest siatka kart.
+Otworzy się okno **Achievements**. Na górze jest podsumowanie, na przykład **12 of 24 achievements unlocked in this profile.** Profil to twój zapisany zestaw danych aplikacji Marinara. Pod podsumowaniem jest siatka kart.
 
 - Zablokowana karta pokazuje **?????** i ikonę kłódki. Jej treści nie da się odczytać przed odblokowaniem.
 - Odblokowana karta pokazuje znacznik **unlocked** (odblokowane).
@@ -63,7 +63,7 @@ Jeśli usuniesz agenta, jego sekcja zniknie, a twoje odblokowania zostaną zacho
 Marinara sprawdza twoje liczniki przy każdej śledzonej czynności, na przykład po utworzeniu czatu albo kliknięciu skrótu, a także przy otwarciu okna.
 
 - Gdy czynność odblokowuje odznakę, a ustawienie jest włączone, podręczne powiadomienie z tytułem **Achievement unlocked** (odblokowano osiągnięcie) podaje nazwę odznaki, na przykład **Hoarder II**.
-- Otwarcie okna może odblokować odznaki zdobyte wcześniej w inny sposób. Takie odblokowania przebiegają po cichu: karta pokazuje się jako odblokowana, bez powiadomienia.
+- Otwarcie okna może odblokować odznaki zdobyte wcześniej w inny sposób. Nie pojawia się wtedy wyskakujące powiadomienie; karta pokazuje się jako odblokowana.
 - Odblokowana odznaka pozostaje odblokowana, nawet jeśli później usuniesz czaty, postacie, lorebooki albo persony.
 - Pasek **Progress** na odblokowanej karcie pokazuje bieżący licznik, więc karta może wyświetlać **2 / 5**, choć odznaka jest już zdobyta. Tak ma być.
 

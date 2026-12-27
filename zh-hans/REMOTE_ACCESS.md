@@ -140,7 +140,7 @@ openssl rand -base64 24
 2. 在登录页输入你的用户名和密码。
 3. 应用应该正常加载。浏览器最多会保持登录一年，直到你退出登录。脚本和 API 客户端每次请求都要带上用户名和密码（Basic Auth）。
 
-不输密码也能在另一台设备上登录，用配对码。在已登录的设备上，打开 **Settings → Advanced → Access**，选择 **Add a device**。然后在新设备的登录页输入这个码。每个码只能用一次，有效几分钟。过期的码会收到自己的提示；重新生成一个就行。在 **Signed-in devices** 下，可以看到每台设备的登录方式和首次登录的日期。可以让任何设备退出登录，包括你正在用的这台。也可以修改或移除密码。这时 Marinara 会要求输入当前密码，除非你在运行 Marinara 的那台电脑上操作，或者设置了 `ADMIN_SECRET`。
+不输密码也能在另一台设备上登录，用配对码。在已登录的设备上，打开 **Settings → Advanced → Access**，选择 **Add a device**。然后在新设备的登录页输入这个码。每个码只能用一次，有效几分钟。如果配对码已过期，页面会显示提示。重新生成一个就行。在 **Signed-in devices** 下，可以看到每台设备的登录方式和首次登录的日期。可以让任何设备退出登录，包括你正在用的这台。也可以修改或移除密码。这时 Marinara 会要求输入当前密码，除非你在运行 Marinara 的那台电脑上操作，或者设置了 `ADMIN_SECRET`。
 
 如果忘了密码，在运行 Marinara 的电脑上，到 Marinara 文件夹里运行 `node scripts/reset-login.mjs`。在 Docker 里，运行 `docker exec <container> node scripts/reset-login.mjs`。它会删除应用里设置的登录，并让每个浏览器退出登录。如果服务器监听范围超出环回地址，它随后会打印一个新的设置码。只有这条命令用不了时，才改为从数据文件夹里删除 `.remote-login.json` 和 `.remote-sessions.json`。用默认的 `/app/data` 时，运行 `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`；如果你改过 `DATA_DIR`，就用那个文件夹。你在 `.env` 里设置的登录要在 `.env` 里修改。
 
@@ -196,7 +196,7 @@ IP_ALLOWLIST_ENABLED=false
 
 ## 私有网络放行（参考）
 
-有几个开关可以为可信的私有网络解除封锁。它们适用于特殊场景。登录是更好的选择。和 IP 允许列表一样，它们要求地址栏里是 IP 地址、`localhost`、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称（见[方案 2](#option-2-ip-allowlist)）。这些开关及其风险见[访问控制](CONFIGURATION.md#access-control)。
+有几个开关可以为可信的私有网络解除这些访问限制。它们适用于特殊场景。登录是更好的选择。和 IP 允许列表一样，它们要求地址栏里是 IP 地址、`localhost`、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称（见[方案 2](#option-2-ip-allowlist)）。这些开关及其风险见[访问控制](CONFIGURATION.md#access-control)。
 
 <a id="tailscale-and-docker-bypass"></a>
 
@@ -366,7 +366,7 @@ ADMIN_SECRET=some-long-random-string
 - 输入框留空时点击 **Save** 会清除它，并显示 **Admin secret cleared**。
 - 服务器管理者如果设了 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`，那么在环回机器上也要输密钥。这时在应用里生成、更换或移除密钥都需要当前的密钥，所以第一个密钥要在 `.env` 里设置。
 - 如果 15 分钟内输错了 10 个不同的管理员密钥，Marinara 会以 **429 Too Many Requests** 拒绝来自该地址的管理员访问，直到这 15 分钟过去，即使输对密钥也一样。重启服务器同样会解除限制。
-- 它和 Basic Auth 是两回事，两者可以同时用。Basic Auth 守着整个应用，管理员密钥守着这些危险操作。
+- 它和 Basic Auth 是两回事，两者可以同时用。Basic Auth 保护整个应用，管理员密钥保护这些危险操作。
 
 远程设备上高权限操作失败时，Marinara 会给出一条错误提示，里面写着两种解决办法：一是改从 localhost 打开应用，二是按上面说的方法设置管理员密钥。
 

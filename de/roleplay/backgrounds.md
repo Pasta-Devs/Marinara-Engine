@@ -4,7 +4,7 @@ Ein Roleplay-Chat zeigt hinter deinen Nachrichten ein bildfüllendes Szenenbild.
 
 Bildgenerierung brauchst du dafür nicht. Ohne Konto für die Bildgenerierung ist der Hintergrund eine einfarbige Fläche, und der Chat läuft als Text.
 
-Feste Zuordnungen und Galerie-Orte wechseln das Bild nur dann selbstständig, wenn Marinara den Ort der Geschichte kennt: über den Standort des Agenten **World State** oder über **World Maps**. Ohne beides sieht der Agent Background Galerie-Hintergründe trotzdem anhand ihrer Orte.
+Angeheftete Orte und beschriftete Galeriehintergründe wechseln das Bild nur dann selbstständig, wenn Marinara den Ort der Geschichte kennt: über den Standort des Agenten **World State** oder über **World Maps**. Ohne beides sieht der Agent Background Galerie-Hintergründe trotzdem anhand ihrer Orte.
 
 ## Einen Hintergrund für einen einzelnen Chat festlegen
 
@@ -32,7 +32,7 @@ Der Agent liest Text, keine Bilder. Er wählt deshalb danach, wie ein Bild bezei
 
 - **Bibliotheksbilder** anhand von Dateinamen und Tags, auch in Ordnern.
 - **Galerie-Hintergründe** der Charaktere und der Persona im Chat anhand ihrer Ortsmarkierungen (etwa `dorm kitchen`) und Beschreibung.
-- **Angeheftete Orte** dieses Chats anhand der Namen der zugeordneten Bilder.
+- **Angeheftete Orte** dieses Chats. Der Agent behandelt die Ortsnamen als Namen für das angeheftete Bild.
 
 Ein Bibliotheksbild, dessen Dateiname nur aus zufälligen Buchstaben und Zahlen besteht (etwa `70c60b32-6b8c-….jpg`) und das keine Tags hat, wird ausgelassen: Nichts sagt, welchen Ort es zeigt. Gib ihm einen Orts-Tag oder einen eindeutigen Namen, damit es auswählbar wird. Zeigt kein Eintrag den Schauplatz, behält der Agent das aktuelle Bild, statt zu raten.
 
@@ -42,9 +42,9 @@ Wenn es nicht funktioniert hat: Hast du nur ein oder zwei Hintergründe, wählt 
 
 ## Vorhandene Bilder wiederverwenden
 
-Wenn Illustrator selbstständig Hintergründe erstellt und die Geschichte einen neuen Ort erreicht, sucht er zuerst nach einem Hintergrund, den du an diesen Ort gebunden hast (siehe [Einen Hintergrund an einen Ort binden](#pin-a-background-to-a-place)). Dort malt er nichts Neues, sondern nur Wetter- und Tageszeitversionen des festgelegten Bildes, wenn diese eingeschaltet sind. Andernfalls schaut er in deiner Hintergrundbibliothek nach. Ein Bild passt zu einem Ort, wenn sein Dateiname oder eines seiner Tags mit mindestens zwei Wörtern im Standort von World State vorkommt. So passt etwa `john-bedroom.png` zu „Smith House, John's bedroom“. Groß- und Kleinschreibung, Akzente und „'s“ spielen keine Rolle. Der genaueste Name hat Vorrang vor einem allgemeinen `bedroom.png`.
+Wenn Illustrator selbstständig Hintergründe erstellt und die Geschichte einen neuen Ort erreicht, sucht er zuerst nach einem Hintergrund, den du an diesen Ort gebunden hast (siehe [Einen Hintergrund an einen Ort binden](#pin-a-background-to-a-place)). An einem Ort mit angeheftetem Bild malt Illustrator keinen neuen Hintergrund. Er malt nur Wetter- und Tageszeitversionen des angehefteten Bildes, wenn die entsprechenden Einstellungen eingeschaltet sind. Andernfalls schaut er in deiner Hintergrundbibliothek nach. Ein Bild passt zu einem Ort, wenn sein Dateiname oder eines seiner Tags mit mindestens zwei Wörtern im Standort von World State vorkommt. So passt etwa `john-bedroom.png` zu „Smith House, John's bedroom“. Groß- und Kleinschreibung, Akzente und „'s“ spielen keine Rolle. Der genaueste Name hat Vorrang vor einem allgemeinen `bedroom.png`.
 
-Ohne Ortsangabe von World State wird der Ortsname, den Illustrator für den neuen Hintergrund schreibt, auf dieselbe Weise abgeglichen. Passt ein Bild, wird es angezeigt und nichts gezeichnet. Nur für einen Ort ohne passenden Treffer entsteht ein neues Bild.
+Ohne Ortsangabe von World State wird der Ortsname, den Illustrator für den neuen Hintergrund schreibt, auf dieselbe Weise abgeglichen. Passt ein Bild, zeigt Marinara es an und malt kein neues. Nur für einen Ort ohne passenden Treffer entsteht ein neues Bild.
 
 Damit ein Ort sein Bild behält, benenne die Datei nach dem Ort (`kitchen.png` für „Kitchen“). Ein Tag funktioniert ebenfalls, wenn es mindestens zwei Wörter hat, etwa `smith house kitchen`. Einwort-Tags wie `kitchen` oder `night` werden ignoriert, weil sie meist beschreiben, wie ein Bild aussieht.
 
@@ -61,7 +61,7 @@ Dafür brauchst du ein Bildmodell, das von einem Bild ausgehen kann. Die meisten
 
 Was passiert:
 
-- Jede Kombination aus Bild und Wetter wird **einmal** gemalt. Kehrt das Wetter zurück oder kommt die Geschichte bei Regen wieder zum Gasthaus, wird die gespeicherte Version ohne weitere Kosten angezeigt.
+- Jede Kombination aus Bild und Wetter wird **einmal** gemalt. Kehrt dasselbe Wetter am selben Ort zurück, etwa wenn die Geschichte bei Regen wieder zum Gasthaus führt, zeigt Marinara die gespeicherte Version ohne weitere Kosten an.
 - Die Version wird neben dem Original als `name--wx-rain.png` gespeichert. Die anderen Arten heißen `storm`, `snow`, `blizzard`, `hail`, `fog`, `sand`, `ash`, `embers`, `blossom` und `aurora`. Dazu kommt `clear` für eine trockene Kopie eines Bildes, das ursprünglich bei schlechtem Wetter entstand. Ungewöhnliches Wetter bekommt eine Version mit den Worten der Geschichte: Ein Meteorschauer wird zu `name--wx-meteor-shower.png`.
 - Bei klarem, sonnigem, bewölktem, windigem und anderem mildem Wetter bleibt das normale Bild.
 - Das Wetter stammt vom Agenten **World State** oder von einer Prüfung mit einem Decision-Modell (siehe unten).
@@ -71,7 +71,7 @@ Was passiert:
 
 ### Fenster: wo das animierte Wetter fällt
 
-Wenn ein Innenraumbild zum ersten Mal eine Wetterversion bekommt, fragt Illustrator das Bildmodell auch nach den Fenstern im Bild. Die Antwort wird als kleine Schwarz-Weiß-Maske gespeichert, die alle Wetterversionen dieses Raums gemeinsam nutzen. Das animierte Wetter (Regenstreifen, Schneeflocken, Blütenblätter) wird dann nur auf dem Glas dargestellt.
+Wenn ein Innenraumbild zum ersten Mal eine Wetterversion bekommt, fragt Illustrator das Bildmodell auch nach den Fenstern im Bild. Marinara speichert die Antwort als kleine Schwarz-Weiß-Maske, die das Glas markiert. Alle Wetterversionen dieses Raums verwenden sie. Das animierte Wetter (Regenstreifen, Schneeflocken, Blütenblätter) wird dann nur auf dem Glas dargestellt.
 
 - Ein Raum ohne Fenster bekommt kein animiertes Wetter, nur die Wetterfärbung und Blitze.
 - Polarlichter, Meteorschauer und anderes Wetter ohne fallende Teilchen bleiben unbewegt: Das Bild zeigt sie, darüber bewegt sich nichts.
@@ -85,7 +85,7 @@ Solange der Chat eine Wetterversion zeigt, steht unter **Chat-Einstellungen → 
 
 - **Bild neu erstellen** malt diese Wetterversion ausgehend vom normalen Bild neu.
 - **Fenster neu erkennen** fragt das Bildmodell erneut nach der Fenstermaske. Nutze das, wenn Regen auf die Kissen fällt oder ein Fenster auslässt.
-- **Kein animiertes Wetter** schaltet die Maske für diesen Raum aus. Seine Wetterversionen zeigen nur die Wetterfärbung und Blitze. **Fenster neu erkennen** stellt sie wieder her.
+- **Kein animiertes Wetter** schaltet die Maske für diesen Raum aus. Seine Wetterversionen zeigen nur die Wetterfärbung und Blitze. **Fenster neu erkennen** schaltet das animierte Wetter wieder ein.
 
 Wenn es nicht funktioniert hat: Prüf, ob World State im Chat ein **Wetter** zeigt (oder die Wetterprüfung unten eingeschaltet ist) und ob **Illustrator** mit einem Bildmodell zum Chat hinzugefügt wurde.
 
@@ -93,7 +93,7 @@ Wenn es nicht funktioniert hat: Prüf, ob World State im Chat ein **Wetter** zei
 
 ## Tageszeitvarianten von Hintergründen
 
-Mit dieser Option folgt der Hintergrund der Uhr der Geschichte. Wird es im Gasthaus Nacht, malt Illustrator dessen Hintergrund bei Nacht neu: draußen ein dunkler Himmel, drinnen brennende Lampen und Kerzen. Ort, Raumaufteilung und Kamera bleiben gleich; nur das Licht ändert sich.
+Mit dieser Option folgt der Hintergrund der Uhr der Geschichte. Wird es im Gasthaus Nacht, malt Illustrator dessen Hintergrund bei Nacht neu: draußen ein dunkler Himmel, drinnen brennende Lampen und Kerzen. Ort, Raumaufteilung und Kamerawinkel bleiben gleich; nur das Licht ändert sich.
 
 1. Öffne **Chat-Einstellungen → Agenten → Illustrator**.
 2. Schalte **Tageszeitversionen von Hintergründen** ein.
@@ -103,11 +103,11 @@ Wie bei Wettervarianten brauchst du ein Bildmodell, das von einem Bild ausgehen 
 Was passiert:
 
 - Es gibt vier Tageszeiten: **Morgengrauen**, **Tagsüber**, **Sonnenuntergang** und **Nacht**. Die Zeit von World State entscheidet: Eine Uhrzeit (`7:40 PM`, `21:15`) hat Vorrang, sonst gelten Wörter wie „Abenddämmerung“, „Mitternacht“ oder „früher Morgen“. Vor 5 Uhr und ab 20 Uhr ist Nacht, von 5 bis 7 Uhr Morgengrauen, von 7 bis 17 Uhr Tag und von 17 bis 20 Uhr Sonnenuntergang.
-- Ein Bild gilt als Darstellung der Tageszeit, zu der es gemalt wurde. Illustrator merkt sich das für seine eigenen Bilder. Bei anderen Bildern zählt ein Zeitwort im Dateinamen oder in einem Tag (`tavern-night.png`, `#sunset`); sonst gelten sie als Tagbilder. So bekommt ein Tagbild eine Nachtvariante und ein nachts gemaltes Bild eine Tagvariante, nie eine zweite Nachtvariante.
+- Marinara geht davon aus, dass ein Bild die Tageszeit zeigt, für die es gemalt wurde. Illustrator merkt sich das für seine eigenen Bilder. Bei anderen Bildern zählt ein Zeitwort im Dateinamen oder in einem Tag (`tavern-night.png`, `#sunset`); sonst gelten sie als Tagbilder. So bekommt ein Tagbild eine Nachtvariante und ein für die Nacht gemaltes Bild eine Tagvariante, nie eine zweite Nachtvariante.
 - Jede Kombination aus Bild und Tageszeit wird **einmal** gemalt und danach kostenlos wieder angezeigt. Die Varianten werden neben dem Original als `name--tod-night.png` gespeichert (auch `--tod-dawn`, `--tod-day` und `--tod-sunset`).
 - Sind Wettervarianten ebenfalls an, deckt ein Bild beides ab: Regen bei Nacht heißt `name--wx-rain--tod-night.png` und wird einmal ausgehend vom normalen Bild gemalt. Ändert sich nur das Wetter, bleibt die Tageszeit erhalten und umgekehrt.
-- Die Zeit wird nach jeder Antwort geprüft, nicht nur im Illustrator-Intervall. Das Nachtbild erscheint also, sobald die Uhr von World State die Nacht erreicht. Das gilt nur für die Zeit: Ein neuer Ort wartet weiter auf Illustrators Durchlauf oder die Ortsprüfung unten.
-- Die darüber gezeichnete Himmelsfärbung, Sonne, Mond und Sterne treten bei Tageszeitvarianten zurück, weil das Bild seinen eigenen Himmel hat.
+- Die Zeit wird nach jeder Antwort geprüft, nicht nur im Illustrator-Intervall. Das Nachtbild erscheint also, sobald die Uhr von World State die Nacht erreicht. Das gilt nur für einen Wechsel der Tageszeit: Ein neuer Ort wartet weiter auf Illustrators nächsten Durchlauf oder die Ortsprüfung unten.
+- Marinara zeichnet bei Tageszeitvarianten keine Himmelsfärbung, Sonne, Mond oder Sterne über das Bild, weil es bereits seinen eigenen Himmel hat.
 - Ohne Zeitangabe von World State kann eine Prüfung mit einem Decision-Modell die Tageszeit bestimmen (siehe unten).
 
 Zeigt der Chat eine Tageszeitvariante, erscheint dieselbe Zeile wie bei Wetterbildern, etwa **Dieses Bild für Nacht**, mit **Bild neu erstellen**.
@@ -130,7 +130,7 @@ Nach jeder Antwort:
 - Die Ortsprüfung fragt, ob die neueste Nachricht die Szene an einen neuen Ort verlegt. Bei einem Ja bekommt der Ort einen Hintergrund; wenn möglich, wird ein vorhandener wiederverwendet. Das Prompt-Modell schreibt erst nach einem Ja einen neuen Hintergrund-Prompt.
 - Die Wetterprüfung fragt, ob sich das Wetter in der neuesten Nachricht ändert. Bei einem Ja wird die Wetterversion des aktuellen Hintergrunds angezeigt oder gemalt. Gibt World State kein Wetter vor, wählt das Decision-Modell auch die Wetterart.
 - Die Tageszeitprüfung fragt, ob sich die Tageszeit in der neuesten Nachricht ändert. Bei einem Ja zeigt oder malt sie die Tageszeitvariante des aktuellen Hintergrunds. Ohne Zeitangabe von World State wählt das Decision-Modell auch Morgengrauen, Tag, Sonnenuntergang oder Nacht.
-- Die Prüfungen schaffen nur zusätzliche Gelegenheiten zum Handeln. Illustrators eigener Durchlauf und Ortswechsel in World State zählen weiterhin.
+- Die Prüfungen sorgen nur dafür, dass Marinara zu weiteren Zeitpunkten reagieren kann. Illustrators geplante Durchläufe und Ortswechsel in World State funktionieren weiter wie bisher.
 - Ohne Antwort (kein Modell, Zeitüberschreitung oder Fehler) wird die Prüfung übersprungen.
 
 Wenn es nicht funktioniert hat: Ist kein Decision-Modell gewählt, ist die Liste ausgegraut und zeigt, wo du eines wählen kannst.
@@ -175,7 +175,7 @@ So werden Orte unterschieden:
 
 Was passiert:
 
-- Das Bild wird bei der Ankunft einmal angezeigt. Wählst du vor Ort von Hand einen anderen Hintergrund, bleibt deine Auswahl bestehen, bis die Geschichte weiterzieht.
+- Marinara wechselt einmal zum angehefteten Bild, wenn die Geschichte an diesem Ort ankommt. Wählst du vor Ort von Hand einen anderen Hintergrund, bleibt deine Auswahl bestehen, bis die Geschichte weiterzieht.
 - An einem Ort mit festgelegtem Hintergrund kann der Agent Background das Bild nicht wechseln, und Illustrator zeichnet keinen neuen Hintergrund dafür.
 - Dafür wird die Ortsangabe des Agenten **World State** (oder World Maps) benötigt. Unter der Liste siehst du, wo die Geschichte gerade spielt; **Hier** markiert die verwendete Zuordnung. Zuordnungen funktionieren in Roleplay-Chats.
 

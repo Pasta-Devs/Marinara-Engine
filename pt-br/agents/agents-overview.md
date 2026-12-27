@@ -1,6 +1,6 @@
 # Agentes: ajudantes de IA para os seus chats
 
-Os agentes são pequenos ajudantes de IA que rodam em volta da resposta principal do chat. Um acompanha a hora e o clima, outro escolhe a expressão do personagem, outro desenha uma imagem para um momento importante. Este guia mostra como instalar agentes, ativá-los em um chat e conferir se eles rodaram.
+Os agentes são pequenos ajudantes de IA que rodam antes, durante ou depois da resposta principal do chat. Um acompanha a hora e o clima, outro escolhe a expressão do personagem, outro desenha uma imagem para um momento importante. Este guia mostra como instalar agentes, ativá-los em um chat e conferir se eles rodaram.
 
 ## O que são os agentes
 
@@ -28,14 +28,14 @@ Se um agente não rodou, verifique se **Enable Agents** está ativado, se o agen
 Estes controles ficam na mesma seção **Agents**.
 
 - **Agent Menus** (menus dos agentes; só no Roleplay): clique no nome de um agente para ir direto às configurações dele.
-- **Trackers Control** (controle dos trackers; só no Roleplay): um cartão fechado com as opções de tracker descritas abaixo.
+- **Trackers Control** (controle dos trackers; só no Roleplay): um cartão recolhido com as opções de tracker descritas abaixo.
 - **Agent Suite**: abre um visualizador onde você lê e edita o que os agentes salvaram neste chat.
 - **Review Agent Outputs** (revisar as saídas dos agentes): faz as mudanças em lorebooks, resumos e cards de personagem esperarem a sua aprovação. No Roleplay, essa opção fica dentro de **Trackers Control**. Veja [Aprovações de agentes e o Agent Suite](approvals-and-agent-suite.md).
 
 Opções dentro de **Trackers Control**:
 
 - **Attach chat summaries** (anexar resumos do chat): desativado por padrão. Acrescenta os resumos salvos do chat às solicitações dos agentes, inclusive nas novas tentativas. Não remove os resumos da resposta principal nem interrompe a geração de resumos. Agentes com acesso completo ao prompt principal ainda podem ler os resumos ali.
-- **Attach Lorebooks to Trackers** (anexar lorebooks aos trackers): os agentes de tracker também recebem as entradas de lorebook usadas na resposta principal. Aparece quando o chat tem um agente de tracker.
+- **Attach Lorebooks to Trackers** (anexar lorebooks aos trackers): os agentes de tracker também recebem as entradas de lorebook usadas na resposta principal. Essa opção aparece quando o chat tem um agente de tracker.
 - **Individual tracker schedule** (programação individual dos trackers): impede que um tracker rode depois de cada resposta. Você o aciona na mão pelo HUD (a sobreposição de status que aparece na tela no Roleplay).
 
 ### Dar a um agente um lorebook de referência
@@ -65,8 +65,8 @@ Ao executar um agente de novo em uma resposta anterior, o mecanismo parte das [v
 ## Como saber se um agente rodou
 
 - Os agentes de tracker escrevem no HUD e nos painéis de tracker. Se a hora, o local, o humor ou os status mudaram, um tracker rodou.
-- **Agent activity** (atividade dos agentes), em **Chat Settings**, lista notas curtas dos agentes. O ícone dele gira enquanto eles trabalham e mostra um ponto quando um deles falha. Veja [Agent activity](../roleplay/getting-started.md#agent-activity).
-- **Prose Guardian** e **Continuity Checker** mudam o texto da resposta. Uma resposta mais limpa ou corrigida significa que eles rodaram.
+- **Agent activity** (atividade dos agentes), em **Chat Settings**, lista notas curtas dos agentes. O ícone de **Agent activity** gira enquanto os agentes trabalham e mostra um ponto quando um agente falha. Veja [Agent activity](../roleplay/getting-started.md#agent-activity).
+- **Prose Guardian** e **Continuity Checker** mudam o texto da resposta. Se o texto da resposta foi limpo ou corrigido, eles rodaram.
 - Para ver o rastro completo, ative o **Debug mode** (modo de depuração) em **Settings → Advanced → Message Tools** (Configurações → Avançado → Ferramentas de mensagem). Ele registra o prompt e a resposta de cada agente no console do servidor, e as entradas de depuração dos agentes também aparecem no console do navegador. As injeções de prompt guardadas em cache aparecem na aba **Injections** (injeções) de **Agent activity**.
 
 ### Ler o que um agente pensou
@@ -80,7 +80,7 @@ Alguns modelos pensam antes de responder. Os pensamentos mostram por que um agen
 
 Se a lista disser que um agente não enviou pensamentos, o modelo dele não pensou ou não compartilhou o que pensou. A maioria dos agentes só pensa quando a conta que eles usam tem um nível de **Reasoning Effort** (esforço de raciocínio). Veja [Parâmetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
 
-O Marinara mostra os últimos 20.000 caracteres dos pensamentos de cada chamada e não os salva com o chat. Eles somem quando a próxima resposta começa, quando você usa **Clear all** (limpar tudo), quando abre outro chat e quando recarrega a página. O console do servidor também mostra os pensamentos.
+O Marinara mostra os últimos 20.000 caracteres dos pensamentos de cada chamada e não os salva com o chat. Os pensamentos são limpos quando a próxima resposta começa, quando você usa **Clear all** (limpar tudo), quando abre outro chat e quando recarrega a página. O console do servidor também mostra os pensamentos.
 
 ## Ver qual modelo cada agente usa
 
@@ -98,7 +98,7 @@ Quando o modelo de um agente falha e o modelo de **If it fails** assume, um avis
 
 Cada agente acrescenta as próprias instruções e, muitas vezes, a própria chamada ao modelo. Marinara junta em uma única chamada os agentes que usam a mesma conexão, quando consegue.
 
-Um indicador acima da lista de agentes estima os tokens e as chamadas extras por turno. Toque no ícone de ajuda ao lado dele para ver os detalhes. O indicador fica âmbar, com um ícone de aviso, quando a carga é pesada. O custo real é maior, porque o histórico do chat e os detalhes do personagem vão junto em cada chamada.
+Um indicador acima da lista de agentes estima os tokens e as chamadas extras por turno. Toque no ícone de ajuda ao lado dele para ver os detalhes. O indicador fica âmbar, com um ícone de aviso, quando a carga é pesada. O custo real é maior que a estimativa, porque cada chamada também envia o histórico do chat e os detalhes do personagem.
 
 Se você vir o aviso, remova os agentes de que não precisa ou mova alguns para uma conexão mais barata ou local. Um **Reasoning Effort** (esforço de raciocínio) salvo em uma conexão também se aplica aos agentes que a usam. Veja [Parâmetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
 
@@ -108,7 +108,7 @@ Se você vir o aviso, remova os agentes de que não precisa ou mova alguns para 
 
 Abra o painel **Agents** (o ícone de estrelinhas nas abas do lado direito) e clique em **Agent Organizer**. Ele funciona no computador e no celular.
 
-No computador, o painel **Agents** pode flutuar em uma janela própria, para continuar aberto ao lado do chat enquanto Chats mantém a barra lateral. Uma janela larga mostra seus cartões em colunas. Abra um agente ou **Browse agents** (navegar pelos agentes) pela janela, e o painel vai para a barra lateral até você fechar o que abriu, depois volta à própria janela. Veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+No computador, o painel **Agents** pode flutuar em uma janela própria, para continuar aberto ao lado do chat enquanto a barra lateral continua mostrando Chats. Uma janela larga mostra seus cartões em colunas. Abra um agente ou **Browse agents** (navegar pelos agentes) pela janela, e o painel vai para a barra lateral até você fechar o que abriu, depois volta à própria janela. Veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 - A **Home** (início) mostra agentes em destaque, **Starter kits** (kits iniciais, conjuntos de agentes para um tipo de jogo) e uma prateleira para cada seção, como **Apps**, **Chat games**, **Writing help**, **Memory & lore** e **Trackers**.
 - **Not installed** (não instalados) lista os agentes que você ainda pode obter.

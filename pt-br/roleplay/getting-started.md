@@ -25,7 +25,7 @@ Ao terminar, você vê o chat com uma caixa de mensagem. Digite a primeira mensa
 ## O palco: plano de fundo, sprites e HUD
 
 - **Background** (plano de fundo): uma imagem de cena inteira atrás das suas mensagens, que faz uma transição suave quando muda. O agente **Background** pode escolher um a cada turno, ou você pode fixar um por chat. Veja [Planos de fundo do Roleplay](backgrounds.md).
-- **Sprites**: as imagens dos personagens no palco. Todo personagem com sprites ativados pode aparecer. O personagem precisa de uma biblioteca de sprites no card, senão o espaço dele fica vazio. Veja [Sprites de personagem](../characters/sprites.md).
+- **Sprites**: as imagens dos personagens no palco. Todo personagem com sprites ativados pode aparecer. O personagem precisa ter sprites enviados ao card. Sem eles, o espaço dele fica vazio. Veja [Sprites de personagem](../characters/sprites.md).
 - **HUD**: os seus trackers (data, hora, clima, local, quem está presente, inventário, missões, atributos). Ative-os em **Chat Settings → Agents**. Veja [HUD e trackers do Roleplay](hud-and-trackers.md).
 
 ### Controles de exibição dos sprites
@@ -88,7 +88,7 @@ Para conhecer todos os agentes, veja [Agentes: ajudantes de IA para os seus chat
 
 ## Como escolher os modelos
 
-A conexão do chat escreve a prosa dos personagens. Um modelo mais forte mantém a voz do personagem estável em cenas longas. As conexões dos agentes rodam tarefas pequenas e estruturadas, como ler o estado ou escolher uma expressão, e modelos pequenos podem errar nelas. Muita gente roda o chat em um modelo forte e os agentes em um modelo rápido e barato. Se os valores do HUD ou os sprites continuarem saindo errados, passe os agentes para um modelo mais forte. Para as configurações de amostragem, veja [Parâmetros de geração](../prompts/generation-parameters.md).
+A conexão do chat escreve a prosa dos personagens. Um modelo mais forte mantém a voz do personagem mais consistente em cenas longas. As conexões dos agentes rodam tarefas pequenas e estruturadas, como ler o estado ou escolher uma expressão, e modelos pequenos podem errar nelas. Muita gente roda o chat em um modelo forte e os agentes em um modelo rápido e barato. Se os valores do HUD ou os sprites estiverem errados com frequência, passe os agentes para um modelo mais forte. Para as configurações de amostragem, veja [Parâmetros de geração](../prompts/generation-parameters.md).
 
 ## Comandos
 
@@ -106,10 +106,10 @@ Os comandos são ações opcionais que um personagem pode realizar por conta pr�
 
 ## Echo Chamber
 
-**Echo Chamber** é um agente opcional que acrescenta uma plateia ao vivo reagindo à sua cena, como o chat de uma transmissão ao vivo que publica uma reação nova de tempos em tempos. Ative em **Chat Settings → Agents**, no cartão **Echo Chamber**.
+**Echo Chamber** é um agente opcional que acrescenta uma plateia ao vivo simulada que reage à sua cena. Ele funciona como o chat de uma transmissão ao vivo e publica uma reação nova de tempos em tempos. Ative em **Chat Settings → Agents**, no cartão **Echo Chamber**.
 
-- No computador, arraste a barra de título dele para movê-lo e uma borda para redimensioná-lo. Fixe-o para mantê-lo aberto. O **X** o fecha em um botão que você pode mover.
-- No celular, ele começa como uma janela compacta acima das mensagens. Arraste a barra de título para movê-lo, ou uma borda ou um canto para redimensioná-lo. Fixar o mantém aberto quando você toca em outro lugar, e travar impede movimentos acidentais.
+- No computador, arraste a barra de título dele para movê-lo e uma borda para redimensioná-lo. Fixe-o para mantê-lo aberto. O **X** fecha a janela, que vira um botão que você pode mover.
+- No celular, ele começa como uma janela compacta acima das mensagens. Arraste a barra de título para movê-lo, ou uma borda ou um canto para redimensioná-lo. **Fixar** mantém a janela aberta quando você toca em outro lugar, e **Travar** impede que você a mova sem querer.
 - Ele segue o **Chat widget style** (estilo dos widgets do chat) escolhido em **Settings → Appearance → App**. Cada chat lembra a disposição dele.
 
 ## Escolhas CYOA
@@ -120,7 +120,7 @@ CYOA quer dizer Choose Your Own Adventure (escolha a sua própria aventura). O a
 
 | Sintoma | Solução |
 | --- | --- |
-| Um valor do HUD está errado. | Edite o valor na mão e bloqueie-o para que a próxima execução não mexa nele. Veja [HUD e trackers do Roleplay](hud-and-trackers.md). Se os valores continuarem se desviando, use um modelo de agente mais forte. |
+| Um valor do HUD está errado. | Edite o valor na mão e bloqueie-o para que a próxima execução não o altere. Veja [HUD e trackers do Roleplay](hud-and-trackers.md). Se os valores estiverem errados com frequência, use um modelo de agente mais forte. |
 | Os sprites não mudam. | Verifique se o personagem tem uma biblioteca de sprites. Você também pode usar `/emote`. |
 | O plano de fundo nunca muda. | O agente **Background** escolhe dentro da sua biblioteca, então acrescente mais planos de fundo. Veja [Planos de fundo do Roleplay](backgrounds.md). |
 | Uma resposta regenerada continua indo na direção errada. | Ative o **Debug mode**, abra **Agent activity → Injections** e edite ou rode de novo o trecho salvo antes de regenerar. |

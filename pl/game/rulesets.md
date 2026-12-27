@@ -49,7 +49,7 @@ Pole **Rules** (zasady) pojawia się w kroku **World** (świat) kreatora tylko w
 
 Zestaw zasad ustala się przy tworzeniu gry. Nie da się go później zmienić ani dodać.
 
-**Layers** to nazwane warianty zestawu zasad, na przykład Low magic albo Hard winter. Pokazują się jako przełączniki pod zestawem, z linią opisującą działanie każdego z nich. Warstwa może:
+**Layers** to nazwane warianty zestawu zasad, na przykład Low magic albo Hard winter. Pokazują się jako przełączniki pod zestawem, z krótkim opisem każdego z nich. Warstwa może:
 
 - zaostrzyć trudności,
 - zawęzić wybór w arkuszu,
@@ -57,7 +57,7 @@ Zestaw zasad ustala się przy tworzeniu gry. Nie da się go później zmienić a
 - zmienić to, co sprzedają sklepy i jakie skarby wypadają,
 - dać GM dodatkowe instrukcje, także dotyczące budowanego świata.
 
-Niektóre warstwy się wykluczają, a kreator wyłącza tę, której nie można wybrać. Po rozpoczęciu gry warstwy są ustalone. Arkusz, który już korzysta z czegoś, co warstwa usuwa, zachowuje to.
+Niektóre warstwy się wykluczają, a kreator wyłącza te, których nie można ze sobą połączyć. Po rozpoczęciu gry warstwy są ustalone. Arkusz, który już korzysta z czegoś, co warstwa usuwa, zachowuje to.
 
 Arkusz dodaje się w sekcji **Stats** (statystyki) w edytorze postaci lub persony (zobacz [Arkusze zestawów zasad](../characters/colors-and-stats.md#ruleset-sheets)). Gra kopiuje każdy arkusz przy generowaniu świata i nic, co zmienisz w grze, nie wraca do postaci ani persony. Członek drużyny bez arkusza dostaje pusty arkusz z każdą wartością ustawioną na domyślną wartość zestawu. Generowanie świata nigdy nie wymyśla wartości cech.
 
@@ -72,19 +72,19 @@ To, co zestaw zasad robi w walce, zależy od tego, jak został napisany. Linia p
 | Zestaw zasad | Walki |
 | --- | --- |
 | Sam rozstrzyga walki, jak 5e (SRD 5.1) | Rozgrywane według zasad zestawu, na jego własnym ekranie walki. Zobacz [Game Mode: walki z zestawem zasad](fighting-on-a-ruleset.md). |
-| Udostępnia swój arkusz do walk | Własny system walki aplikacji Marinara Engine, korzystający ze zdrowia, komórek zaklęć i zdolności z arkusza (zobacz niżej). |
-| Nic nie mówi o walkach | Własny system walki aplikacji Marinara Engine, dokładnie jak w grze bez zestawu zasad. Zobacz [Game Mode: walka](combat.md). |
+| Używa swojego arkusza postaci w walkach aplikacji Marinara Engine | Własny system walki aplikacji Marinara Engine, korzystający ze zdrowia, komórek zaklęć i zdolności z arkusza (zobacz niżej). |
+| Nie zawiera zasad walki | Własny system walki aplikacji Marinara Engine, dokładnie jak w grze bez zestawu zasad. Zobacz [Game Mode: walka](combat.md). |
 
-Gdy **Combat Preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), nic z tego nie ma zastosowania: GM opowiada walki w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
+Gdy **Combat Preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), nic z tego nie ma zastosowania: GM opisuje przebieg walk w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
 
-Gdy zestaw zasad udostępnia swój arkusz, system walki aplikacji Marinara Engine korzysta z arkusza tak:
+Gdy zestaw zasad używa swojego arkusza postaci w systemie walki aplikacji Marinara Engine, system korzysta z arkusza tak:
 
 - Każdy członek drużyny zaczyna walkę z tą pulą zasobu i tymi komórkami zaklęć, które zestaw przygotował na bitwy, w takim stanie, w jakim ma je teraz w arkuszu.
-- Zdolności wybrane z katalogów zestawu stają się umiejętnościami, gdy system walki aplikacji Marinara Engine potrafi ich użyć. Pomijany jest wpis, który opisuje tylko coś poza walką, reakcja oraz zdolność, której kosztu bitwa nie umie pobrać.
-- Punkty życia są przenoszone jako część maksimum, a nie jako liczba z arkusza. Postać z połową zdrowia zaczyna z połową paska zdrowia na ekranie bitwy, więc arkusz z 9 punktami zdrowia nigdy nie trafi do walki, w której jeden cios zadaje 12.
+- Zdolności wybrane z katalogów zestawu stają się umiejętnościami, gdy system walki aplikacji Marinara Engine potrafi ich użyć. Pomijany jest wpis, który opisuje tylko coś poza walką, reakcja oraz zdolność, której kosztu nie da się opłacić w systemie walki aplikacji Marinara Engine.
+- Punkty życia są przenoszone jako procent maksimum, a nie jako liczba z arkusza. Postać z połową zdrowia zaczyna z połową paska zdrowia na ekranie bitwy, więc postać z 9 punktami zdrowia w arkuszu nigdy nie trafi do walki, w której jeden cios zadaje 12 punktów obrażeń.
 - Po walce utracone lub odzyskane zdrowie wraca do arkusza w ten sam sposób, a wydane komórki i zasoby zapisują się bez zmian.
 
-Reszta się nie zmienia. Matematyka rzutów nadal należy do aplikacji Marinara Engine (zobacz [Jak liczona jest walka](combat.md#how-combat-math-works)), a rzuty ataku, rzuty obronne i koncentracja z systemu stołowego nie są stosowane. Walka opuszczona przez usunięcie wiadomości, w której się zaczęła, niczego nie zapisuje z powrotem.
+Reszta się nie zmienia. Matematyka rzutów nadal należy do aplikacji Marinara Engine (zobacz [Jak liczona jest walka](combat.md#how-combat-math-works)), a rzuty ataku, rzuty obronne i koncentracja z systemu stołowego nie są stosowane. Jeśli opuścisz walkę przez usunięcie wiadomości, w której się zaczęła, nic nie zostanie zapisane z powrotem w arkuszu.
 
 <a id="checks-on-a-ruleset"></a>
 
@@ -103,7 +103,7 @@ Marinara nie ufa liczbom, które wpisuje GM. Znacznik wyglądający na gotowy zo
 
 | GM wpisuje | Skutek |
 | --- | --- |
-| `who="Name"` | Test korzysta z arkusza tego członka drużyny. Bez tego test dotyczy gracza. Członek drużyny bez arkusza rzuca na pustym arkuszu. Nazwa, która nie pasuje do nikogo albo którą nosi dwóch członków drużyny, daje rzut bez modyfikatora. Jeśli członek drużyny nosi imię twojej postaci, to imię nadal oznacza ciebie. Marinara nigdy nie pożycza cudzego arkusza. |
+| `who="Name"` | Test korzysta z arkusza tego członka drużyny. Bez tego test dotyczy gracza. Członek drużyny bez arkusza rzuca na pustym arkuszu. Nazwa, która nie pasuje do nikogo albo którą nosi dwóch członków drużyny, daje rzut bez modyfikatora. Jeśli członek drużyny nosi imię twojej postaci, to imię nadal oznacza ciebie. Marinara nigdy nie używa cudzego arkusza. |
 | `with="Ability"` | Rzut umiejętności albo rzut obronny z inną cechą. Liczy się tylko cecha zadeklarowana przez zestaw. Każda inna jest ignorowana. |
 | `difficulty="Hard"` | Nazwa stopnia skali zamiast liczby. Marinara rzuca przeciwko liczbie tego stopnia, a zapisany test pokazuje tę liczbę. Nieznana nazwa jest ignorowana. |
 | Znaczniki rzutów | Mogą wskazywać cechy, umiejętności i rzuty obronne zestawu oraz `PROF` dla premii biegłości, jeśli zestaw ją ma. |
@@ -113,8 +113,8 @@ Kość rzucona przez ciebie przed testem jest używana tylko wtedy, gdy zestaw r
 ### Wpływ arkusza na rzut
 
 - **Talizmany, które zmieniają rzut.** GM wskazuje talizman przy teście, a Marinara pobiera jego koszt, stosuje jego działanie i rzuca. Talizman, którego nie wybrano albo za który nie da się zapłacić, nic nie robi i nic nie kosztuje.
-- **Wydanie zasobu na pewniejszy rzut.** GM zaznacza to przy teście. Marinara pobiera punkty, dodaje to, co za nie kupiono, i rzuca. Jeśli pula nie wystarcza, nic nie zostaje wydane. Zapis pokazuje to, co naprawdę zapłacono. Ile można kupić w jednym teście, ustala zestaw: stałą liczbę, liczbę z twojego arkusza albo tyle, ile kości ma test.
-- **Liczby doliczane do rzutów.** Jeśli zestaw mówi, że jakaś liczba z arkusza dotyczy określonych rzutów, na przykład ciężki plecak przy każdym rzucie na Brawn, Marinara dodaje ją do każdego testu, którego dotyczy, a karta rzutu podaje, co dodał arkusz.
+- **Wydanie zasobu na poprawę rzutu.** GM wskazuje wydatek przy teście. Marinara pobiera punkty, dodaje uzyskaną za nie premię i rzuca. Jeśli w puli nie ma wystarczającej liczby punktów, nic nie zostaje wydane. Zapis pokazuje to, co naprawdę zapłacono. Ile można kupić w jednym teście, ustala zestaw: stałą liczbę, liczbę z twojego arkusza albo tyle, ile kości ma test.
+- **Automatyczne modyfikatory z arkusza.** Jeśli zestaw mówi, że jakaś liczba z arkusza dotyczy określonych rzutów, na przykład ciężki plecak przy każdym rzucie na Brawn, Marinara dodaje ją do każdego testu, którego dotyczy, a karta rzutu podaje, co dodał arkusz.
 - **Umiejętności bez wyszkolenia.** Zestaw może sprawić, że test bez wyszkolenia kosztuje kości albo punkty, jest o jeden stopień trudniejszy albo jest niemożliwy. Test, którego nie da się podjąć, nie jest rzucany, a narracja o tym mówi. Arkusz nie pokazuje żadnej liczby dla takiej umiejętności, dopóki jej nie wyszkolisz.
 - **Rany.** Jeśli zestaw ma tor ran i mówi, że jego kara dotyczy rzutów, rany utrudniają każdy test. W zestawie z pulą kości kara odbiera tyle kości z puli, nigdy nie schodząc poniżej najmniejszej puli dozwolonej przez zestaw (niektóre pozwalają na pustą). W zestawie, który sumuje kości, jest to stała kara. Test podaje, ile zastosowano. Zobacz [Arkusz zestawu zasad](#the-ruleset-sheet).
 
@@ -122,23 +122,23 @@ GM na bieżąco aktualizuje też w arkuszu zasoby, stany i odpoczynki każdej po
 
 ### Zestawy z pulą kości
 
-Niektóre systemy liczą kości zamiast dodawać premię. Liczba w arkuszu określa, iloma kośćmi rzucasz, a liczą się te, które wypadły wystarczająco wysoko.
+Niektóre systemy liczą kości z sukcesem zamiast dodawać premię. Liczba w arkuszu określa, iloma kośćmi rzucasz, a liczą się te, które wypadły wystarczająco wysoko.
 
-- **Liczba w arkuszu to kości.** Cecha 3 i fach wart 2 dają rzut pięcioma kośćmi. Arkusz pokazuje "5 dice" zamiast "+5".
+- **Liczba w arkuszu to liczba kości.** Cecha 3 i fach wart 2 dają rzut pięcioma kośćmi. Arkusz pokazuje "5 dice" zamiast "+5".
 - **Trudność to liczba sukcesów.** Trudne zadanie wymaga trzech sukcesów, a nie sumy 15. Skala trudności zestawu mówi, ilu sukcesów potrzebuje każdy stopień.
-- **Marinara rzuca kośćmi i je liczy.** Zestaw decyduje, które ścianki się liczą, czy wysoki wynik daje rzut dodatkową kością albo liczy się podwójnie, czy niskie wyniki znoszą sukcesy i co uznaje się za pecha albo wyjątkowy sukces. Karta rzutu pokazuje każdą kość, wyróżniając te, które osiągnęły próg, i podaje liczbę sukcesów wobec liczby wymaganej. Duża pula przechodzi do kolejnych wierszy, a karta nigdy nie pokazuje sumy, jeśli kości nie były sumowane.
+- **Marinara rzuca kośćmi i je liczy.** Zestaw decyduje, które ścianki się liczą, czy wysoki wynik daje rzut dodatkową kością albo liczy się podwójnie, czy niskie wyniki znoszą sukcesy i co uznaje się za pecha albo wyjątkowy sukces. Karta rzutu pokazuje każdą kość, wyróżnia te, które osiągnęły próg, i porównuje liczbę sukcesów z wymaganą liczbą. Duża pula zajmuje kolejne wiersze. Karta nie pokazuje sumy kości, ponieważ test z pulą ich nie sumuje.
 - **GM może dostosować pojedynczy test**, jeśli zestaw na to pozwala: ustawić trudniejszy albo łatwiejszy próg dla pojedynczej kości, dodać albo odjąć kości za okoliczności i obniżyć ściankę, od której kość rzuca się ponownie albo liczy podwójnie. Każda z tych zmian mieści się w zakresie zestawu. Stopień skali może mieć własny próg dla pojedynczej kości. Karta rzutu informuje, gdy test korzystał z innej ścianki niż zwykła ścianka zestawu.
-- **Kośćmi można rzucić ponownie**, jeśli zestaw ma na to zasadę. GM wskazuje ją przy teście, a kości, które wypadły nisko, są rzucane ponownie raz albo do skutku, aż wypadną wyżej. To samo może kupić wydany zasób. Jeden rzut jest powtarzany tylko w jeden sposób. Gdy pasowałyby dwa, używany jest ten, który obejmuje więcej kości.
+- **Kośćmi można rzucić ponownie**, jeśli zestaw ma na to zasadę. GM wskazuje ją przy teście, a kości, które wypadły nisko, są rzucane ponownie raz albo do skutku, aż wypadną wyżej. Za ponowny rzut możesz też zapłacić zasobem. Do rzutu stosuje się tylko jedną zasadę ponawiania. Jeśli pasują dwie zasady, Marinara używa tej, która pozwala ponowić rzut większą liczbą kości.
 - **Dwie cechy mogą być rzucane razem**, jeśli zestaw tak stanowi: dwie wartości są rzucane jako jedna pula.
-- **Pech może przyjść razem z wynikiem.** W zestawie, który traktuje niskie wyniki na co najmniej połowie kości jako pecha, test, który mimo to zdobył swoje sukcesy, zachowuje wynik, a karta rzutu dodaje, że coś poszło nie tak. Bez żadnego sukcesu jest to porażka krytyczna.
+- **Udany test nadal może wiązać się z pechem.** Niektóre zestawy uznają niskie wyniki na co najmniej połowie kości za pecha. W takim przypadku test, który mimo to uzyskał wystarczającą liczbę sukcesów, zachowuje wynik, a karta rzutu dodaje, że coś poszło nie tak. Bez żadnego sukcesu jest to porażka krytyczna.
 - **GM nigdy nie podaje liczb.** Wynik puli wpisany w narrację zostaje zastąpiony własnym rzutem aplikacji Marinara Engine. Ułatwienie i kość rzucona z wyprzedzeniem nie mają tu zastosowania.
-- **Pokazywanie jednej kości każdego rozmiaru nie ma tu zastosowania.** Kości, które widzi GM, są dwudziestościenne. Test z pulą jest rzucany w ciemno i opisywany tak jak każdy rzut w ciemno.
+- **Opcja "Pozwól mistrzowi gry widzieć po jednej kości każdego rozmiaru" nie ma tu zastosowania.** Kości, które widzi GM, są dwudziestościenne, więc test z pulą jest rzucany w ciemno i opisywany tak jak każdy rzut w ciemno.
 
 ### Inne sposoby rzucania w zestawach zasad
 
 Kośćmi nadal rzuca Marinara, a karta rzutu dostosowuje się do zestawu:
 
-- **Zachowanie najwyższych kości.** Rzut garścią kości i odczyt najwyższej jednej, dwóch albo trzech.
+- **Zachowanie najwyższych kości.** Rzuć kilkoma kośćmi i odczytaj jeden, dwa albo trzy najwyższe wyniki.
 - **Rzut przeciwko arkuszowi.** Rzut na wynik równy liczbie z arkusza albo niższy, na przykład procentowi umiejętności.
 - **Kości z własnymi ściankami.** Ścianki mogą mieć inną wartość niż ich liczba, na przykład minus, puste pole i plus, albo nosić symbole, na przykład sukces, przewagę i ich przeciwieństwa.
 - **Wyniki w przedziałach.** Test może trafić w przedział, na przykład sukces krytyczny albo sukces za cenę, zamiast zwykłego sukcesu lub porażki. Karta rzutu nazywa przedział, a GM go opisuje.
@@ -153,27 +153,27 @@ W grze z zestawem zasad każdy arkusz postaci zaczyna się od bloku **Ruleset sh
 | Część | Jak działa |
 | --- | --- |
 | **Resources** (zasoby) | Punkty życia, komórki zaklęć albo zasób klasy pokazują, ile zostało z maksimum. Użyj przycisków minus i plus albo wpisz liczbę. Zasób z tymczasowym buforem pokazuje też pole **Temp**. |
-| **Tracks** (liczniki) | Na przykład wyczerpanie. Przesuwają się w górę i w dół w swoim zakresie. |
+| **Tracks** (liczniki) | Na przykład wyczerpanie. Możesz zwiększać i zmniejszać wartość każdego licznika w jego zakresie. |
 | **Notes** (notatki) | Krótkie pola tekstowe, na przykład na to, na czym postać się koncentruje. |
 | **Conditions** (stany) | Przyciski, które włącza się i wyłącza. |
 | **States** (stany z listy) | Forma albo postawa: naraz jedna wartość z listy. Stan z listy może zmieniać liczby, które od niego zależą, na przykład kości dodawane do rzutów, a odpoczynek może przywrócić jego wartość początkową. |
-| **Przyciski odpoczynku** | Stosują jeden z odpoczynków zestawu. To, co przywraca odpoczynek, określa zestaw. Może też przywrócić ładunki przedmiotów, na przykład różdżki, a linia pod przyciskami podaje, co wróciło. W 5e (SRD 5.1) długi odpoczynek przywraca punkty życia i komórki zaklęć oraz połowę kości wytrzymałości, co najmniej jedną. |
+| **Przyciski odpoczynku** | Stosują jeden z odpoczynków zestawu. To, co przywraca odpoczynek, określa zestaw. Odpoczynek może też przywrócić ładunki przedmiotów, na przykład różdżki, a wiersz pod przyciskami podaje, co zostało przywrócone. W 5e (SRD 5.1) długi odpoczynek przywraca punkty życia i komórki zaklęć oraz połowę kości wytrzymałości, co najmniej jedną. |
 | Podsumowanie konfiguracji | Modyfikatory cech, wyszkolone umiejętności i rzuty obronne oraz wartości wybrane przez zestaw, na przykład klasa pancerza. |
 
-**Wound tracks** (tory ran) to rząd pól zamiast liczby, dla systemów, które zaznaczają obrażenia, zamiast je liczyć. Każde pole podaje nazwę danego stopnia zranienia i to, ile odejmuje od twoich rzutów.
+**Wound tracks** (tory ran) to rząd pól zamiast liczby, dla systemów, które zaznaczają rany zamiast liczyć punkty życia. Każde pole podaje nazwę stopnia zranienia i pokazuje karę do rzutów, którą ten stopień nakłada.
 
 1. Jeśli zestaw ma więcej niż jeden rodzaj obrażeń, najpierw wybierz rodzaj.
-2. Kliknij **Mark** (zaznacz) albo **Clear one** (usuń jedno). Możesz też kliknąć następne puste pole, żeby dodać znacznik, albo ostatnie zaznaczone pole, żeby jeden usunąć. Inne pola nie reagują na kliknięcia.
+2. Kliknij **Mark** (zaznacz) albo **Usuń oznaczenie**. Możesz też kliknąć następne puste pole, żeby dodać znacznik, albo ostatnie zaznaczone pole, żeby jeden usunąć. Inne pola nie reagują na kliknięcia.
 
-Cięższy znacznik zajmuje wyższe pole i przesuwa lżejsze niżej. Linia pod torem podaje, która kara obowiązuje, oraz wszystko, co nie zmieściło się na torze. Niektóre zestawy numerują pola zamiast je nazywać, czasem tyle, ile wynosi twoja własna wartość cechy, a niektóre umieszczają każdy znacznik na polu, w które jest wymierzony. W takich zestawach możesz kliknąć dowolne puste pole, **Clear one** usuwa najlżejszy znacznik z najwyższego pola, a pełny tor odrzuca kolejny znacznik, zamiast pogarszać dawny. Zestaw może dodawać pola z listy w twoim arkuszu, a odpoczynek albo leczenie może usuwać tylko jeden rodzaj obrażeń.
+Znacznik poważniejszej rany zajmuje wyższe pole i przesuwa znaczniki lżejszych ran niżej. Wiersz pod torem pokazuje bieżącą karę oraz obrażenia, które nie zmieściły się na torze. Niektóre zestawy numerują pola zamiast je nazywać, a liczba pól może odpowiadać jednej z wartości w twoim arkuszu. Niektóre zestawy umieszczają każdy znacznik w konkretnym polu, w które trafiają obrażenia. W takich zestawach możesz kliknąć dowolne puste pole, **Usuń oznaczenie** usuwa znacznik najlżejszej rany z najwyższego pola, a pełny tor odrzuca nowy znacznik zamiast zwiększać ciężkość istniejącej rany. Zestaw może dodawać pola na podstawie listy w twoim arkuszu i sprawiać, że odpoczynek lub leczenie usuwa tylko jeden rodzaj obrażeń.
 
 ### Jak GM zmienia arkusz
 
 GM na bieżąco aktualizuje arkusz podczas narracji. Gdy postać wydaje zasób, otrzymuje obrażenia, leczy się, zyskuje lub traci stan, zmienia stan z listy albo odpoczywa, GM zapisuje zmianę, a Marinara sprawdza ją względem arkusza. Zmiana niemożliwa, na przykład zaklęcie rzucone bez wolnej komórki, zostaje odrzucona. Nic się nie zmienia, a komunikat cię o tym informuje.
 
-Gdy postać używa czegoś wybranego z katalogów zestawu, na przykład zaklęcia albo cechy klasy, GM to nazywa, a Marinara pobiera całą cenę: to, ile według zestawu to kosztuje, oraz po jednym użyciu każdego licznika, który się z tym wiąże. Zaklęcie wymagające komórki jest opłacane z komórki poziomu, który wskazuje zestaw, a GM może poprosić o wyższy. Marinara nigdy sama nie sięga po wyższą komórkę. Jeśli którejś części ceny nie da się zapłacić, całość zostaje odrzucona i nic nie jest wydawane. Coś darmowego, na przykład sztuczka, jest tylko opisywane w narracji.
+Gdy postać używa czegoś wybranego z katalogów zestawu, na przykład zaklęcia albo cechy klasy, GM to nazywa, a Marinara pobiera całą cenę: to, ile według zestawu to kosztuje, oraz po jednym użyciu każdego licznika, który się z tym wiąże. Zaklęcie wymagające komórki jest opłacane z komórki poziomu, który wskazuje zestaw, a GM może poprosić o wyższy. Marinara nigdy sama nie sięga po wyższą komórkę. Jeśli którejś części ceny nie da się zapłacić, całość zostaje odrzucona i nic nie jest wydawane. Jeśli coś nic nie kosztuje, na przykład sztuczka, GM tylko opisuje to w narracji.
 
-Niektóre liczby w arkuszu należą do zestawu: maksimum zasobu klasy, które zależy od twojego poziomu, albo liczbę użyć zależną od wartości cechy ustala zestaw i pilnuje, żeby pozostały poprawne, gdy edytujesz arkusz. Zestaw może też wyliczać liczbę z bieżącego stanu zasobu albo licznika, podawać liczbę dla każdej wartości stanu z listy, sumować kolumnę listy (na przykład wagę spakowanego wyposażenia) albo ograniczać umiejętność do takiej liczby, więc umiejętność może się zmniejszać, gdy zasób jest niski. Arkusz gry pokazuje te bieżące wartości, a test albo walka korzysta z wartości z danej chwili. Edytor arkusza na karcie postaci nie ma gry do odczytu, więc pokazuje je tak, jak wyglądają na początku gry.
+Niektóre liczby w arkuszu należą do zestawu: maksimum zasobu klasy, które zależy od twojego poziomu, albo liczbę użyć zależną od wartości cechy ustala zestaw i pilnuje, żeby pozostały poprawne, gdy edytujesz arkusz. Zestaw może też wyliczać liczbę z bieżącego stanu zasobu albo licznika, podawać liczbę dla każdej wartości stanu z listy, sumować kolumnę listy (na przykład wagę spakowanego wyposażenia) albo ograniczać umiejętność do takiej liczby, więc umiejętność może się zmniejszać, gdy zasób jest niski. Arkusz gry pokazuje te bieżące wartości, a test albo walka korzysta z wartości z danej chwili. Edytor arkusza na karcie postaci nie jest połączony z grą, więc pokazuje wartości takie, jakie są na początku gry.
 
 Bieżące wartości należą do wiadomości, w której powstały. Jeśli przełączysz się swipe'em na inną wersję tury albo wygenerujesz ją ponownie, arkusz wraca do stanu sprzed tej tury, więc nic nie zostaje wydane dwa razy.
 
@@ -203,7 +203,7 @@ Zestaw może też używać **Progress clocks** (zegary postępu): kół podzielo
 
 ## Tworzenie własnego zestawu zasad
 
-Kreator zestawów zasad tworzy z formularza niewielki zestaw zasad: jak rzuca się testy, co jest w arkuszu i co przekazuje się narratorowi lub mistrzowi gry. Użyj go dla systemu, którego Marinara nie ma. Utworzony przez ciebie zestaw zasad działa jak zainstalowany, w trybie Roleplay i w trybie Game Mode: pojawia się w wyborze **Rules** kreatora konfiguracji nowych gier.
+Kreator zestawów zasad tworzy z formularza niewielki zestaw zasad: jak rzuca się testy, co jest w arkuszu i jakie instrukcje otrzymuje narrator lub mistrz gry. Użyj go dla systemu, którego Marinara nie ma. Utworzony przez ciebie zestaw zasad działa jak zainstalowany, w trybie Roleplay i w trybie Game Mode: pojawia się w wyborze **Rules** kreatora konfiguracji nowych gier.
 
 Kreator otwiera się w sekcji **Chat Settings → Ruleset** (ustawienia czatu, zestaw zasad) czatu Roleplay. Pokoje gry wieloosobowej nie mają tej sekcji.
 
@@ -212,12 +212,12 @@ Zanim zaczniesz: włącz **Allow custom Agent imports** (**Settings → Advanced
 1. Otwórz czat Roleplay, potem **Chat Settings → Ruleset**, i kliknij **New ruleset…** (Nowy zestaw zasad...).
 2. Wypełnij pole **Name** (nazwa).
 3. W sekcji **Dice** (kości) wybierz, jak rzuca się testy (zobacz tabelę niżej). Wybór opcji wypełnia formularz początkowymi statystykami, pulami i licznikami, które możesz zmienić.
-4. Zmień **Difficulties** (trudności), **Stats** (statystyki), **Skills** (umiejętności) i resztę formularza. Większość sekcji wyjaśnia swoje działanie w jednej linii pod tytułem.
+4. Zmień **Difficulties** (trudności), **Stats** (statystyki), **Skills** (umiejętności) i resztę formularza. Większość sekcji ma krótkie wyjaśnienie pod tytułem.
 5. Kliknij **Create ruleset** (utwórz zestaw zasad).
 
 Marinara zapisuje zestaw zasad. W czacie bez zestawu zasad dodatkowo włącza nowy zestaw. Czat, który ma już zestaw zasad, zachowuje go razem z arkuszami; aby go zmienić, wybierz nowy zestaw z listy.
 
-Jeśli zainstalowany zestaw zasad już rzuca w wybrany przez ciebie sposób, sekcja **Dice** podaje jego nazwę. Każdy zestaw zasad to osobny arkusz u każdej postaci, więc aby zachować jeden arkusz na postać, graj według tamtego zestawu albo go edytuj, zamiast tworzyć kolejny.
+Jeśli zainstalowany zestaw zasad już rzuca w wybrany przez ciebie sposób, sekcja **Dice** podaje jego nazwę. Każdy zestaw zasad dodaje osobny arkusz do każdej postaci, więc aby zachować jeden arkusz na postać, graj według tamtego zestawu albo go edytuj, zamiast tworzyć kolejny.
 
 | Kości | Jak rzuca się test |
 | --- | --- |
@@ -239,7 +239,7 @@ Jeśli zainstalowany zestaw zasad już rzuca w wybrany przez ciebie sposób, sek
 
 Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zmiana nazwy statystyki, umiejętności, puli albo kolumny listy zachowuje to, co każda postać w nich ma. Inny czat na tym samym zestawie zasad przechodzi na nową wersję, gdy klikniesz w nim **Add missing sheets**. Gra w trybie Game Mode zachowuje dokładnie tę wersję, na której powstała.
 
-Przycisk **Edit ruleset** pojawia się przy zestawie zasad utworzonym przez ciebie albo zaimportowanym z pliku, gdy formularz mieści go w całości: przy zestawie z kreatora albo przy ręcznie napisanym pliku, który korzysta tylko z tego, co pokazuje formularz. Nie pojawia się przy zestawie zasad z pakietu ani z repozytorium. Kreator nigdy nie otwiera zestawu zasad zawierającego coś więcej, na przykład zasady walki albo komentarze, więc nie może utracić niczego, czego nie pokazuje. Przycisk pojawia się też tylko w czacie korzystającym z najnowszej wersji; w czacie na starszej wersji najpierw kliknij **Add missing sheets**.
+Przycisk **Edit ruleset** pojawia się przy zestawie zasad utworzonym przez ciebie albo zaimportowanym z pliku, gdy formularz mieści go w całości: przy zestawie z kreatora albo przy ręcznie napisanym pliku, który korzysta tylko z tego, co pokazuje formularz. Nie pojawia się przy zestawie zasad z pakietu ani z repozytorium. Kreator nigdy nie otwiera zestawu zasad zawierającego coś, czego formularz nie może pokazać, na przykład zasady walki albo komentarze, więc zapis nie może usunąć tych części. Przycisk pojawia się też tylko w czacie korzystającym z najnowszej wersji; w czacie na starszej wersji najpierw kliknij **Add missing sheets**.
 
 <a id="lay-out-the-sheet"></a>
 
@@ -260,7 +260,7 @@ Przycisk **Edit ruleset** pojawia się przy zestawie zasad utworzonym przez cieb
 
 ### Opisanie zasad narratorowi
 
-Sekcja **Prompts** (prompty) zawiera to, co przekazuje się narratorowi lub mistrzowi gry o twoim zestawie zasad. Pola **Checks** (testy) i **Keeping the sheets** (prowadzenie arkuszy) pokazują wartość domyślną; zostaw któreś z nich puste, aby użyć wartości domyślnej. Podziały wierszy zamieniają się w spacje. Nazwy i prompty nie mogą zawierać nawiasów kwadratowych ani podwójnych nawiasów klamrowych, bo używają ich znaczniki i makra narratora.
+Sekcja **Prompts** (prompty) zawiera instrukcje dotyczące twojego zestawu zasad, które otrzymuje narrator lub mistrz gry. Pola **Checks** (testy) i **Keeping the sheets** (prowadzenie arkuszy) pokazują wartość domyślną; zostaw któreś z nich puste, aby użyć wartości domyślnej. Podziały wierszy zamieniają się w spacje. Nazwy i prompty nie mogą zawierać nawiasów kwadratowych ani podwójnych nawiasów klamrowych, bo używają ich znaczniki i makra narratora.
 
 | Pole | Do czego służy |
 | --- | --- |

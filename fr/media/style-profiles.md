@@ -6,7 +6,7 @@ Un profil de style est un "style maison" réutilisable qui façonne chaque promp
 
 Chaque image générée part d'un prompt textuel : avatars, portraits, selfies de Conversation, arrière-plans de scène, illustrations et sprites. Un profil de style est un ensemble de règles enregistré que Marinara ajoute à ce prompt. Il peut ajouter des mots positifs (ce que tu veux), des mots négatifs (ce que tu veux éviter) et un style de prompt préféré. Tu choisis un profil comme valeur par défaut pour toute l'application. Tu peux le remplacer pour un chat ou pour un modèle d'image.
 
-Pour ouvrir l'éditeur, va dans **Settings → Images & Video → Style Profiles** (Paramètres → Images et vidéo → Profils de style). Dans la barre latérale, choisis le profil dans le menu déroulant. Si la fenêtre des paramètres est assez large, la liste des profils et un champ de recherche apparaissent à côté de l'éditeur.
+Pour ouvrir l'éditeur, va dans **Settings → Images & Video → Style Profiles** (Paramètres → Images et vidéo → Profils de style). Quand l'éditeur est dans la barre latérale, choisis le profil dans le menu déroulant. Si la fenêtre des paramètres est assez large, la liste des profils et un champ de recherche apparaissent à côté de l'éditeur.
 
 ## Les profils intégrés
 
@@ -138,15 +138,15 @@ Marinara peut prendre un profil de style à trois endroits. Le choix le plus sp�
 2. Le profil de style défini sur le modèle d'image, dans la section **Local image defaults** (valeurs par défaut des images locales) de son éditeur.
 3. Le **Default style** global dans **Settings**.
 
-La section **Local image defaults** n'apparaît que pour AUTOMATIC1111 / SD Web UI, ComfyUI et NovelAI. Pour tous les autres services, le choix retombe sur le **Default style** global. Pour définir un profil par modèle, ouvre le modèle d'image, déplie **Local image defaults** et choisis un profil dans la liste des profils de style. Laisse-la sur **Use global default** (utiliser la valeur globale par défaut) pour suivre le choix global. Quand Marinara devine un bon profil à partir du nom du modèle, il affiche un bouton "Use ..." qui l'applique en un clic.
+La section **Local image defaults** n'apparaît que pour AUTOMATIC1111 / SD Web UI, ComfyUI et NovelAI. Les modèles d'image de tous les autres services utilisent le profil du chat s'il y en a un, sinon le **Default style** global. Pour définir un profil par modèle, ouvre le modèle d'image, déplie **Local image defaults** et choisis un profil dans la liste des profils de style. Laisse-la sur **Use global default** (utiliser la valeur globale par défaut) pour suivre le choix global. Quand Marinara devine un bon profil à partir du nom du modèle, il affiche un bouton "Use ..." qui l'applique en un clic.
 
 ## Images créées par Professor Mari
 
-Professor Mari rédige elle-même ses prompts d'image. Sa commande `mari images` les transmet à ton modèle d'image tels qu'elle les a écrits. Aucun profil de style, tag par type d'image ou préfixe de prompt de la connexion n'est ajouté. Demande-lui d'utiliser ton style et elle ajoute `--style`, qui applique le profil choisi plus haut (celui du modèle d'image en priorité, puis le **Default style** global), ou `--style <name>` pour un profil précis. Elle peut lister tes profils et en lire un intégralement avant de choisir.
+Professor Mari rédige elle-même ses prompts d'image. Sa commande `mari images` les transmet à ton modèle d'image tels qu'elle les a écrits. Aucun profil de style, tag par type d'image ou préfixe de prompt de la connexion n'est ajouté. Demande-lui d'utiliser ton style et elle ajoute `--style`, qui applique le profil du modèle d'image, ou le **Default style** global si le modèle n'en a pas. Elle peut aussi utiliser `--style <name>` pour appliquer un profil précis. Elle peut lister tes profils et en lire un intégralement avant de choisir.
 
 Pour chaque image créée, elle conserve son prompt d'origine, le profil utilisé (s'il y en a un) et le prompt exact qui a été envoyé. Elle peut ainsi te montrer ce que le style a changé.
 
-Avec un modèle NovelAI V4 ou plus récent, elle donne à chaque personnage de l'image son propre prompt, selon les mêmes règles que l'Illustrator, pour que leurs apparences ne se mélangent pas. La taille qu'elle demande est conservée même quand le réglage **Choisir la résolution selon le nombre de personnages** du modèle est activé ; ce réglage ne choisit une taille que lorsqu'elle laisse le modèle le faire.
+Avec un modèle NovelAI V4 ou plus récent, elle donne à chaque personnage de l'image son propre prompt, selon les mêmes règles que l'Illustrator, pour que leurs apparences ne se mélangent pas. La taille qu'elle demande est conservée même quand le réglage **Choisir la résolution selon le nombre de personnages** du modèle est activé ; ce réglage ne choisit une taille que lorsqu'elle n'en demande pas.
 
 ## Guides associés
 

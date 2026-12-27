@@ -36,7 +36,7 @@ Zakończ sesję, kiedy chcesz zamknąć rozdział i pozwolić GM go podsumować.
 1. Otwórz **Session** i zostań w zakładce **Session History**.
 2. Znajdź na górze bieżącą sesję, opisaną jako **Session N (Current)**.
 3. W tym wierszu kliknij przycisk **Zakończ sesję** – małą kwadratową ikonę. Wiersz ma kilka małych przycisków z ikonami, więc najedź na nie kursorem, żeby przeczytać ich podpowiedzi. Okno o tytule **Zakończ sesję** prosi o potwierdzenie.
-4. Opcjonalnie wpisz notatkę w polu **What do you want to happen in the next session (optional)?** (do 5000 znaków). Zostaw je puste, żeby GM poprowadził historię po swojemu.
+4. Opcjonalnie wpisz notatkę w polu **What do you want to happen in the next session (optional)?** (do 5000 znaków). Zostaw je puste, żeby GM zdecydował.
 5. Kliknij **Zakończ sesję** w oknie. Kliknij **Cancel**, żeby się wycofać.
 
 Gdy GM pisze podsumowanie, tytuł okna zmienia się na **Kończenie sesji**. Zaczekaj na tym ekranie, aż praca się skończy. Sesja zostaje wtedy oznaczona jako zamknięta i pojawia się w historii.
@@ -131,17 +131,17 @@ Gdy GM coś pomyli, na przykład reputację postaci NPC albo zadanie, które wci
 4. Zmień wartości w widoku **Fields** (pola) albo przełącz się na **JSON**, żeby zobaczyć surowe dane.
 5. Kliknij **Review changes** (przegląd zmian), żeby zobaczyć, co dokładnie się zmieni, a potem kliknij **Save changes** (zapisanie zmian).
 
-> **Ostrzeżenie:** Ręczne zmiany mogą uszkodzić grę. Przed każdym zapisem Marinara próbuje utworzyć punkt kontrolny oznaczony jako **Before a State Editor save** (przed zapisem w State Editor; zobacz [Jak gra zapisuje postępy](#how-your-game-saves)). Wczytaj go, żeby cofnąć nieudaną zmianę. Gra tak nowa, że nie ma jeszcze zapisanej pierwszej tury, nie ma jeszcze czego zachować w punkcie kontrolnym.
+> **Ostrzeżenie:** Ręczne zmiany mogą uszkodzić grę. Przed każdym zapisem Marinara próbuje utworzyć punkt kontrolny oznaczony jako **Before a State Editor save** (przed zapisem w State Editor; zobacz [Jak gra zapisuje postępy](#how-your-game-saves)). Wczytaj go, żeby cofnąć nieudaną zmianę. Nowa gra bez zapisanej pierwszej tury nie może jeszcze mieć punktu kontrolnego.
 
 Jeśli to nie zadziałało, edytor podaje powód i zachowuje twoją kopię roboczą, żeby można było ją poprawić. Jeśli gra zmieniła te same dane w trakcie twojej edycji, zapis zostaje odrzucony, żeby nie cofnąć zmiany wprowadzonej przez grę. **Reload** (ponowne wczytanie) pokazuje wersję gry i odrzuca twoje kopie robocze.
 
-Zmienić możesz takie sekcje: **Party Cards** (karty drużyny), **Party Sheet** (arkusz drużyny), **NPCs** (postacie NPC), **Journal**, **Player Notes** (notatki gracza), **Inventory** (ekwipunek), **Story** (opowieść), **Session Summaries** (podsumowania sesji) i **HUD Widgets** (widgety paska HUD). Sekcja pojawia się tylko wtedy, gdy gra ma takie dane, więc w grze bez arkusza drużyny nie ma sekcji **Party Sheet**. Sekcje takie jak **Maps & Position** (mapy i pozycja), **Time, Weather & Morale** (czas, pogoda i morale), **Combat** (walka) i **Settings** (ustawienia) mają oznaczenie **Read-only** (tylko do odczytu): możesz je czytać i przeszukiwać, ale gra prowadzi je sama. Preferencje promptów, obrazów, muzyki i kości zmienia się w panelu **Chat Settings** (ustawienia czatu).
+Zmienić możesz takie sekcje: **Party Cards** (karty drużyny), **Party Sheet** (arkusz drużyny), **NPCs** (postacie NPC), **Journal**, **Player Notes** (notatki gracza), **Inventory** (ekwipunek), **Story** (opowieść), **Session Summaries** (podsumowania sesji) i **HUD Widgets** (widgety paska HUD). Sekcja pojawia się tylko wtedy, gdy gra ma takie dane, więc w grze bez arkusza drużyny nie ma sekcji **Party Sheet**. Sekcje takie jak **Maps & Position** (mapy i pozycja), **Time, Weather & Morale** (czas, pogoda i morale), **Combat** (walka) i **Settings** (ustawienia) mają oznaczenie **Read-only** (tylko do odczytu). Możesz je czytać i przeszukiwać, ale zmieniać je może tylko gra. Preferencje promptów, obrazów, muzyki i kości zmienia się w panelu **Chat Settings** (ustawienia czatu).
 
 Zasady, których pilnuje sprawdzanie:
 
 - Nazw nie da się zmienić, bo karty, postacie NPC, drużyna i torby odnajdują się nawzajem po nazwie. Nie można tu też dodawać ani usuwać członków drużyny.
 - Reputacja postaci NPC mieści się w zakresie od -100 do 100.
-- W sekcji **Inventory** możesz zmienić liczbę sztuk przedmiotu, jego przydomek i to, kto go niesie, a także to, czy jest noszony, zestrojony albo włączony. Pomiń stos, żeby go usunąć, albo dodaj stos bez id, żeby dodać przedmiot.
+- W sekcji **Inventory** możesz zmienić liczbę sztuk przedmiotu, jego przydomek i to, kto go niesie, a także to, czy jest noszony, zestrojony albo włączony. Usuń stos z danych, żeby usunąć go z ekwipunku, albo dodaj stos bez id, żeby dodać przedmiot.
 - W sekcji **Session Summaries** zmienić można tylko tekst sesji.
 
 Okno działa jak State Editor w trybie Roleplay. Zobacz [State Editor](../roleplay/hud-and-trackers.md#the-state-editor).

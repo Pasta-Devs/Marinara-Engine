@@ -7,7 +7,6 @@
 本页介绍如何开始编写、试用和分享规则集。要先做规划（各部分如何配合、战斗要做到多深入，以及其他系统的成功经验），读[规则集设计指南](ruleset-design-guide.md)。要通过表单制作小型规则集，而不是编写 JSON 文件，使用 **Chat Settings → Ruleset → New ruleset…**(聊天设置 → 规则集 → 新建规则集…)（见[制作自己的规则集](../game/rulesets.md#make-your-own-ruleset)）。
 
 <a id="start-a-ruleset"></a>
-
 ## 开始编写规则集
 
 1. 复制与你的系统掷骰方式相符的示例文件：
@@ -30,7 +29,6 @@
 Schema 能发现拼错的键名和错误的类型，但无法检查名称是否指向真实存在的东西，例如技能所引用的属性。这一点由导入来检查。你可以在任何对象里加一行 `"$comment": "..."`，给自己留个备注。Engine 会忽略它。
 
 <a id="what-a-ruleset-can-and-cannot-do"></a>
-
 ## 规则集能做什么、不能做什么
 
 规则集填写的是 Engine 已知机制中的空项。Engine 有五种结算检定的方式，你的文件用 `resolution.kind` 选择其中一种：
@@ -50,7 +48,6 @@ Schema 能发现拼错的键名和错误的类型，但无法检查名称是否�
 Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗。可选的 `battle` 块把你人物卡上的数值提供给 Marinara 的战斗，见[战斗桥接](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)。可选的 `combat` 块则定义规则集如何自行结算战斗，见[独立规则战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)。游戏的 **Combat Preference**(战斗偏好) 选择 **Turn-Based**(回合制) 呈现，或者在规则集定义了距离时选择 **Tactical**(战术) 战场。规则集可以用 `combat.styles` 限定其游戏可用哪些样式，其中 `classic` 是 **Turn-Based** 的 ID（见[位置：在棋盘上战斗](ruleset-combat.md#positions-a-fight-on-a-board)）。规则集的战斗要做到多深入，见创作者指南中的[战斗](ruleset-design-guide.md#combat)。
 
 <a id="parts-of-the-file"></a>
-
 ## 文件组成
 
 | 键 | 内容 |
@@ -69,7 +66,7 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 | `gm` | 给 Game Master 模型的文本，以及它能看到每个角色的哪些人物卡数值。 |
 | `gmReference` | 可选，给 GM 的更完整规则，最多 16,000 个字符。 |
 | `catalogs` | 可选，人物卡编辑器提供的现成条目，免得玩家手动输入长列表。 |
-| `items` | 可选，书写物品所用的词汇：类别、稀有度、数值、槽位和货币。 |
+| `items` | 可选，物品使用的术语：类别、稀有度、数值、槽位和货币。 |
 | `battle` | 可选，战斗可以从人物卡读取什么，以及结束后写回什么。 |
 | `combat` | 可选，如何按你自己的规则结算战斗，以及战斗界面随后呈现什么。 |
 | `layers` | 可选，玩家创建游戏时开启的规则集变体。 |
@@ -81,7 +78,6 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 人物卡内的 ID(属性、技能、字段、池等)由小写字母、数字和下划线组成，以字母开头，例如 `grit_max`。发布后要保持 ID 稳定，因为已保存的角色、借用你的目录的其他规则集，以及 Experience 叠加层都会引用它们。
 
 <a id="reference-pages"></a>
-
 ## 参考页面
 
 按以下顺序阅读规则集页面：
@@ -103,7 +99,6 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 - [规则集的层、翻译与迁移](ruleset-layers-and-translations.md)：玩家为单局游戏开启的变体、翻译，以及人物卡变更时把值移到新 ID。
 
 <a id="try-your-ruleset"></a>
-
 ## 试用你的规则集
 
 开始之前，先在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下开启 **Allow custom Agent imports**(允许导入自定义智能体)。导入的规则集与导入的智能体使用同一个安全开关，所以在你开启之前它一直是关闭的。导入还需要 localhost 访问或管理员密钥（**Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)）。
@@ -115,7 +110,6 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 你的规则集会出现在面板的 **Rules** 区域，以及新游戏设置向导的 **Rules** 选项中。从文件导入的规则集归为 `local/<your id>`，因此绝不会与官方规则集或别人的规则集混淆。
 
 <a id="change-a-ruleset-you-already-imported"></a>
-
 ### 修改已导入的规则集
 
 已导入的版本永远不会被重写。如果你以相同的 `version` 导入修改过的文件，导入会被拒绝，并要求你提高版本号。游戏绑定在它创建时的确切版本上，所以进行中的战役绝不会改变计算方式。
@@ -125,7 +119,6 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 如果你改变了人物卡的结构（添加、删除或重命名内容），也要提高 `sheet.version`。现有人物卡会被宽容地读取：新人物卡不认识的值会保留，缺少的值使用默认值。
 
 <a id="sharing-your-ruleset"></a>
-
 ## 分享你的规则集
 
 有四种分享方式。Experience 还可以通过叠加层给规则集添加冒险内容（见[层、叠加层与迁移](ruleset-design-guide.md#layers-overlays-and-migrations)）。
@@ -135,10 +128,9 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 把 JSON 文件发给朋友，对方按你的方式导入即可。
 
 <a id="as-a-package-file"></a>
-
 ### 作为包文件
 
-放不进一个文件、目录各自存放在单独文件里的规则集，以一个名为 `<name>.ruleset.json` 的普通 JSON 文件流转。它包含包清单和规则集的各个文档，每个文档都存储为 base64(一种把文件写成纯文本的方式)：
+放不进一个文件、目录各自存放在单独文件里的规则集，以一个名为 `<name>.ruleset.json` 的普通 JSON 文件分享。它包含包清单和规则集的各个文档，每个文档都存储为 base64(一种把文件写成纯文本的方式)：
 
 ```json
 {
@@ -168,7 +160,7 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 - 其清单要求的超出规则集所需（任何代码、权限或其他贡献）
 - 某个文件不是清单所列的那个
 - 某个 `$comment` 超过 2,000 个字符，或者 `$schema` 指向 Engine 自己的 Schema 以外的任何东西
-- 规则集或某个目录无法读取
+- 规则集或某个目录未通过验证
 
 ### 通过 GitHub 仓库
 
@@ -192,16 +184,14 @@ your-repository/
 
 <a id="through-the-official-agents-catalog"></a>
 
-发布在目录中的规则集是完全采用上述格式的规则集包文件 `<id>.ruleset.json`，绝不是包 zip 文件。其清单声明 Capability API 1.374 或更新版本，因此旧版 Engine 永远不会收到它。Engine 用与你导入的包文件相同的读取器和检查来读取它，要求它符合目录列出的清单，并像其他目录包一样安装它。目录规则集的产物若是 zip，会在下载任何内容之前被拒绝；已安装的规则集继续正常工作。 官方规则集保留不带前缀的 ID，前面没有 `local/` 或所有者名称。
+发布在目录中的规则集是完全采用上述格式的规则集包文件 `<id>.ruleset.json`，绝不是包 zip 文件。其清单声明 Capability API 1.374 或更新版本，因此旧版 Engine 永远不会收到它。Engine 用与你导入的包文件相同的读取器和检查来读取它，核对它是否符合目录列出的清单，并像其他目录包一样安装它。目录规则集的产物若是 zip，会在下载任何内容之前被拒绝；已安装的规则集继续正常工作。 官方规则集保留不带前缀的 ID，前面没有 `local/` 或所有者名称。
 
 <a id="licensing"></a>
-
 ## 授权许可
 
 只发布你有权分享的规则文本。许多系统会以开放许可证发布一份参考文档，你可以复制的就是这份文档。把许可证 ID(SPDX ID，即 `CC-BY-4.0` 这样简短的标准名称) 和许可证要求的署名文本放进 `license`。不要从未采用开放许可的规则书复制文本。规则集主要需要的是名称和数值。Game Master 文本请用你自己的话来写。
 
 <a id="troubleshooting"></a>
-
 ## 故障排查
 
 - **导入提示某个名称不存在。** 文件中某处引用了未声明的 ID，例如技能引用了你已删除的属性。消息会给出该行的路径。

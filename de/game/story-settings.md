@@ -10,7 +10,7 @@ Die Einstellungen stehen im Schritt **Welt** des Einrichtungsassistenten zusamme
 
 | Einstellung | Standard | Was sie bestimmt |
 | --- | --- | --- |
-| **Altersfreigabe (sexuelle Inhalte)** | SFW | **SFW**: Romantik und Zuneigung; Sexszenen werden ausgeblendet. **NSFW**: Sexszenen dürfen ausdrücklich beschrieben werden. Über andere Inhalte entscheidet diese Einstellung nicht. |
+| **Altersfreigabe (sexuelle Inhalte)** | Jugendfrei | **Jugendfrei**: Romantik und Zuneigung; Sexszenen werden ausgeblendet. **Nicht jugendfrei**: Sexszenen dürfen explizit beschrieben werden. Diese Einstellung betrifft nur sexuelle Inhalte. |
 | **Erzählstil** | Standard | **Standard**: Fehler und Pech haben echte Folgen. **Behutsam**: echte Herausforderungen, aber Rückschläge eskalieren nicht zu Bestrafung oder Trauma. |
 | **Gewalt** | Ernst (SFW) oder Drastisch (NSFW) | **Mild**, **Ernst** oder **Drastisch**: wie Gewalt dargestellt wird. Der Ausgangswert ist **Ernst** bei SFW und **Drastisch** bei NSFW. Das entsprach schon immer der jeweiligen Altersfreigabe. |
 | **Inhaltliche Grenzen** | Keine | Themen, die du nie in der Geschichte haben möchtest, eines pro Zeile, etwa `harm to animals`. |
@@ -21,9 +21,9 @@ Die Einstellungen stehen im Schritt **Welt** des Einrichtungsassistenten zusamme
 
 Wähle **Behutsam**, wenn du die Geschichte und ihre Charaktere genießen möchtest, ohne dass der GM (Game Master, die KI, die das Spiel leitet) jeden Fehltritt bestraft. Mit **Behutsam** gilt:
 
-- Rückschläge kosten Zeit, Ansehen, Ressourcen oder einen Umweg. Der GM beantwortet sie nicht mit Verletzungen, Demütigung, dem Verlust eines Menschen, der dir wichtig ist, oder einem Trauma, auf das du nicht hingesteuert hast.
+- Rückschläge kosten Zeit, Ansehen, Ressourcen oder einen Umweg. Der GM bestraft dich nicht mit Verletzungen, Demütigung, dem Verlust eines Menschen, der dir wichtig ist, oder einem Trauma, auf das du nicht hingesteuert hast.
 - Der GM verlangt nur dann eine Fertigkeitsprobe, wenn die eigene Fähigkeit oder Entscheidung deines Charakters zählt. Er würfelt nie gegen etwas, das dein Charakter nicht beeinflussen kann, etwa eine Behinderung, einen Zustand, seinen Körper oder seine Herkunft. Siehe [Fertigkeitsproben in einem behutsamen Spiel](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
-- Die Welt wird mit Wärme geplant: Handlungsbögen entstehen aus Hoffnungen und Beziehungen ebenso wie aus Verletzungen, und Wendungen überraschen dich, statt dich zu hintergehen.
+- Die Welt wird mit Wärme geplant: Handlungsbögen entstehen aus Hoffnungen und Beziehungen ebenso wie aus schmerzhaften Erfahrungen der Vergangenheit, und Wendungen überraschen dich, statt dich zu hintergehen.
 
 **Behutsam** ersetzt nur die eingebauten GM-Anweisungen. Wenn du einen eigenen **GM-Prompt** geschrieben hast, behält der GM deinen Text. Kampf, Schaden und die Schwierigkeitseinstellung funktionieren in beiden Stilen gleich.
 
@@ -39,7 +39,7 @@ Schreib ein Thema pro Zeile, insgesamt bis zu 40 Themen und 2.000 Zeichen. Alles
 
 ## Richtlinien zur Altersfreigabe bearbeiten
 
-Klapp unter den Schaltflächen für die Altersfreigabe **Richtlinien zur Altersfreigabe bearbeiten** auf. Dort siehst du den Text, den der GM für die gewählte Altersfreigabe, Gewalt und den Erzählstil erhält. Bearbeite ihn, um eigene Inhaltsregeln für dieses Spiel festzulegen, oder klick auf **Auf Standard zurücksetzen**, um zum eingebauten Text zurückzukehren. Solange du ihn unverändert lässt, folgt er der gewählten Altersfreigabe, Gewalt und dem Stil.
+Klapp unter den Schaltflächen für die Altersfreigabe **Richtlinien zur Altersfreigabe bearbeiten** auf. Dort siehst du den Text, den der GM für die gewählte Altersfreigabe, Gewalt und den Erzählstil erhält. Bearbeite ihn, um eigene Inhaltsregeln für dieses Spiel festzulegen, oder klick auf **Auf Standard zurücksetzen**, um zum eingebauten Text zurückzukehren. Solange du den Text unverändert lässt, wird er an die gewählte Altersfreigabe, Gewaltstufe und den Erzählstil angepasst.
 
 <a id="change-them-during-a-game"></a>
 

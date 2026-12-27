@@ -10,7 +10,7 @@ Ces réglages se trouvent à l'étape **Monde** de l'assistant de configuration,
 
 | Réglage | Par défaut | Ce qu'il détermine |
 | --- | --- | --- |
-| **Classification du contenu (contenu sexuel)** | SFW | **SFW** : romance et affection, avec un fondu au noir pour les scènes de sexe. **NSFW** : les scènes de sexe peuvent être écrites explicitement. Ce réglage ne détermine rien d'autre. |
+| **Classification du contenu (contenu sexuel)** | SFW | **SFW** : romance et affection, avec un fondu au noir pour les scènes de sexe. **NSFW** : les scènes de sexe peuvent être écrites explicitement. Ce réglage concerne uniquement le contenu sexuel. |
 | **Style de l'histoire** | Standard | **Standard** : les erreurs et la malchance ont de vraies conséquences. **Doux** : de vrais défis, mais les revers ne tournent pas à la punition ou au traumatisme. |
 | **Violence** | Grave (SFW) ou Explicite (NSFW) | **Légère**, **Grave** ou **Explicite** : la façon dont la violence est montrée. Le réglage commence sur **Grave** en SFW et **Explicite** en NSFW, ce qui correspond à ce que chaque classification a toujours signifié. |
 | **Limites de contenu** | Aucune | Les sujets que tu ne veux jamais dans l'histoire, un par ligne, comme `harm to animals`. |
@@ -23,7 +23,7 @@ Choisis **Doux** si tu veux profiter de l'histoire et de ses personnages sans qu
 
 - Les revers coûtent du temps, de la réputation, des ressources ou un détour. Le GM n'y répond pas par des blessures, de l'humiliation, la perte d'un proche ou un traumatisme vers lequel tu n'as pas orienté l'histoire.
 - Le GM ne demande un test de compétence que lorsque la compétence ou le choix de ton personnage compte. Il ne fait jamais de jet contre quelque chose que ton personnage ne peut pas contrôler, comme un handicap, un état, son corps ou son passé. Voir [Tests de compétence dans une partie Doux](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
-- Le monde est conçu avec bienveillance : les arcs naissent autant des espoirs et des relations que des blessures, et les rebondissements te surprennent au lieu de te trahir.
+- Le monde est conçu avec bienveillance : les arcs naissent autant des espoirs et des relations que des souffrances passées, et les rebondissements te surprennent au lieu de te trahir.
 
 **Doux** ne remplace que les instructions intégrées du GM. Si tu as écrit ton propre **Prompt du GM**, le GM garde ton texte. Les combats, les dégâts et le réglage de difficulté fonctionnent de la même façon dans les deux styles.
 
@@ -39,7 +39,7 @@ Choisis **Doux** si tu veux profiter de l'histoire et de ses personnages sans qu
 
 ## Modifier les règles de classification
 
-Sous les boutons de classification, déplie **Modifier les règles de classification** pour voir le texte que le GM reçoit pour la classification, la violence et le style d'histoire choisis. Modifie-le pour définir tes propres règles de contenu pour cette partie, ou clique sur **Réinitialiser par défaut** pour revenir au texte intégré. Tant que tu le laisses inchangé, il suit la classification, la violence et le style que tu choisis.
+Sous les boutons de classification, déplie **Modifier les règles de classification** pour voir le texte que le GM reçoit pour la classification, la violence et le style d'histoire choisis. Modifie-le pour définir tes propres règles de contenu pour cette partie, ou clique sur **Réinitialiser par défaut** pour revenir au texte intégré. Tant que tu le laisses inchangé, il est mis à jour pour correspondre à la classification, à la violence et au style que tu choisis.
 
 <a id="change-them-during-a-game"></a>
 

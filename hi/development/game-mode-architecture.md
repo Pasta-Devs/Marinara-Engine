@@ -9,13 +9,13 @@
 | नियमसेट का फ़ॉर्मैट | `packages/shared/src/schemas/ruleset.schema.ts`: zod स्कीमा, `RulesetRef` (पिन) और इंपोर्ट पर चलने वाली आपसी जाँचें। एडिटर का JSON Schema, `docs/extending/ruleset.schema.json`, इसी से `pnpm ruleset:schema` के ज़रिए जेनरेट होता है। |
 | Capability API | `packages/shared/src/schemas/capability-package.schema.ts` में `supportedCapabilityApi`, जिसमें हर माइनर वर्ज़न के लिए एक कमेंट लाइन बताती है कि उसने क्या जोड़ा। |
 | शीट की गणना और लाइव स्टेट | `packages/shared/src/features/rulesets/`: `sheet-math.ts`, `live-state.ts` (`[sheet:]` ऑपरेशन), `sheet-commands.ts`, `sheet-builder.ts`, `layers.ts`, `item-*.ts`, `loot.ts`, `market.ts`, `combat-bridge.ts` (`battle` ब्लॉक)। |
-| नियमसेट की लड़ाइयाँ | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (मेनू में क्या है), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`। सभी `(definition, state)` पर काम करने वाले प्योर फ़ंक्शन हैं। |
+| नियमसेट की लड़ाइयाँ | `packages/shared/src/features/ruleset-combat/`: `resolve.ts`, `options.ts` (लड़ाई के मेन्यू में दिए गए विकल्प), `grid.ts`, `sight.ts`, `zones.ts`, `creatures.ts`, `pool.ts`, `symbols.ts`, `dice.ts`। सभी `(definition, state)` पर काम करने वाले प्योर फ़ंक्शन हैं। |
 | Marinara की अपनी लड़ाई | `packages/shared/src/features/tactical-combat/` (Tactical इंजन, ग्रिड जेनरेशन, AI), `combat-director.ts`, `combat-conditions.ts`। |
 | लड़ाई AI | `packages/shared/src/features/combat-ai.ts`, `combat-minds.ts`; [Game Mode लड़ाई AI](game-combat-ai.md) देखें। |
 | सर्वर: नियमसेट | `packages/server/src/services/game/ruleset-registry.service.ts` (इंस्टॉल और इंपोर्ट किए गए नियमसेट पढ़ता है, गेम का पिन रिज़ॉल्व करता है), `ruleset-catalog.service.ts`, `ruleset-sheet-turn.service.ts` (टर्न की `[sheet:]` कमांड लागू करता है), `game-ruleset-version.service.ts`, `routes/game-rulesets.routes.ts`। |
 | सर्वर: चेक और डाइस | `skill-check-resolution.service.ts`, `skill-check.service.ts`, `dice.service.ts`, `dice-pool.service.ts`, `one-request-dice.ts`, `dice-rng.ts`। |
 | सर्वर: लड़ाइयाँ | `combat-director.service.ts` (Classic और Tactical), `combat.service.ts` (Classic राउंड की गणना, `resolveCombatRound`), `ruleset-combat-director.service.ts` (वह लड़ाई जिसका नतीजा नियमसेट निकालता है), `combat-ai.service.ts`, `combat-boss.service.ts`, `tactical-battlefield.service.ts`, `made-battlefield.service.ts`। रूट: `routes/combat-director.routes.ts` (डायरेक्टर की शुरुआत, स्टेट और कमांड), `routes/encounter.routes.ts`, और `routes/game.routes.ts` में पुराने `POST /game/combat/round`, `/game/combat/tactical/start` और `/game/combat/tactical/action`। |
-| प्रॉम्प्ट | `gm-prompts.ts` (`buildGmFormatReminder`, शीट ब्लॉक और सिखाए गए टैग)। |
+| प्रॉम्प्ट | `gm-prompts.ts` (`buildGmFormatReminder`, शीट ब्लॉक और मॉडल को सिखाए गए टैग)। |
 | क्लाइंट | `packages/client/src/components/game/`: `GameRulesetSheet.tsx`, `GameSetupRulesChooser.tsx`, `RulesetCombatScreen.tsx` और बाकी `RulesetCombat*.tsx`, `TacticalCombatUI.tsx`, `GameCombatUI.tsx`, `DirectedCombatUI.tsx`। |
 
 ## नियमसेट, पैकेज से गेम तक
@@ -57,7 +57,7 @@ Game Master `[sheet: who="Name" op="…"]` से शीट बदलता ह�
 | `battle` ब्लॉक | Marinara की लड़ाई, जिसे शीट के पूल, स्लॉट और कैटलॉग स्किल दिए जाते हैं; स्वास्थ्य अधिकतम के अनुपात के रूप में लिया जाता है और वापस लिखा जाता है | `combat-bridge.ts` के साथ `combat-director.service.ts` |
 | `combat` ब्लॉक | नियमसेट की अपनी लड़ाई, जो बोर्ड पर होती है जब `combat` एक खाने की दूरी देता है और गेम Tactical में है | `ruleset-combat-director.service.ts` |
 
-तीनों डायरेक्टर की एक ही बही इस्तेमाल करते हैं: हर चैट के लिए एक स्टोरेज पंक्ति, एक रिविज़न, रिक्वेस्ट-id की जाँच और हर चैट की अलग कतार। बही सिर्फ़ डायरेक्टर से चलने वाली लड़ाइयों को कवर करती है। `game.routes.ts` के पुराने रूट, `POST /game/combat/round` (जो भेजे गए लड़ाकों पर `resolveCombatRound` कॉल करता है), `/game/combat/tactical/start` और `/game/combat/tactical/action`, कोई बही नहीं रखते: क्लाइंट लड़ाई का स्टेट रखता है और हर कॉल के साथ वापस भेजता है। नियमसेट की लड़ाई में मेनू वैधता तय करता है (`options.ts`), रिज़ॉल्वर चयन लागू करता है (`resolve.ts`), डाइस लड़ाई के सीड और कर्सर से आते हैं और पार्टी का सदस्य जो भी खर्च करता या खोता है, उसे शीट के अपने नियमों के ज़रिए लिखा जाता है, ताकि लड़ाई के बीच टैब बंद करने पर कुछ न खोए। जिन विरोधियों को किसी ने नहीं लिखा, उन्हें नियमसेट की जीव सूची और एनकाउंटर बजट से बनाया जाता है; Game Master नाम वाले विरोधी और बॉस चला सकता है, जिसके लिए वह Engine के प्राथमिकता के क्रम में रखे गए सुझावों से चुनता है।
+तीनों डायरेक्टर की एक ही बही इस्तेमाल करते हैं: हर चैट के लिए एक स्टोरेज पंक्ति, एक रिविज़न, रिक्वेस्ट-id की जाँच और हर चैट की अलग कतार। बही सिर्फ़ डायरेक्टर से चलने वाली लड़ाइयों को कवर करती है। `game.routes.ts` के पुराने रूट, `POST /game/combat/round` (जो भेजे गए लड़ाकों पर `resolveCombatRound` कॉल करता है), `/game/combat/tactical/start` और `/game/combat/tactical/action`, कोई बही नहीं रखते: क्लाइंट लड़ाई का स्टेट रखता है और हर कॉल के साथ वापस भेजता है। नियमसेट की लड़ाई में मेन्यू (`options.ts`) तय करता है कि कौन-से विकल्प वैध हैं, रिज़ॉल्वर चयन लागू करता है (`resolve.ts`), डाइस लड़ाई के सीड और कर्सर से आते हैं और पार्टी का सदस्य जो भी खर्च करता या खोता है, उसे शीट के अपने नियमों के ज़रिए लिखा जाता है, ताकि लड़ाई के बीच टैब बंद करने पर कुछ न खोए। जिन विरोधियों के स्टैट किसी ने नहीं लिखे, उन्हें नियमसेट की जीव सूची और एनकाउंटर बजट से बनाया जाता है; Game Master नाम वाले विरोधी और बॉस चला सकता है, जिसके लिए वह Engine के प्राथमिकता के क्रम में रखे गए सुझावों से चुनता है।
 
 ## नियमसेट में कुंजी जोड़ना
 
@@ -73,6 +73,6 @@ Game Master `[sheet: who="Name" op="…"]` से शीट बदलता ह�
 
 ## बाकी काम
 
-- नियमसेट के बोर्ड पर बाधाओं के ऊपर उड़ना: उड़ने वाले को भी बाकी सबकी तरह चलाया जाता है।
+- नियमसेट के बोर्ड पर बाधाओं के ऊपर उड़ना: उड़ने वाले जीव भी दूसरे जीवों की तरह चलते हैं।
 - Marinara की अपनी Classic और Tactical लड़ाई में समन करना (नियमसेट की लड़ाइयों में पहले से समन होता है)। डिज़ाइन [Game Mode लड़ाई AI](game-combat-ai.md#summoning-design-extension) में है।
 - Battlefield Scout Agent जो लड़ाई के टेरेन का संक्षिप्त विवरण तैयार करे, जिसका विवरण [Game Mode लड़ाई AI](game-combat-ai.md#encounter-environment-agent-handoff) में है।

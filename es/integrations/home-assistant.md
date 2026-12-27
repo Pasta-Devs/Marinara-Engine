@@ -152,7 +152,7 @@ Esto inicia una respuesta de IA sin un mensaje visible.
 
 ### El formulario de configuración dice que no se puede conectar
 
-Asegúrate de que Marinara esté en ejecución y de que el **Host** y el **Port** coincidan con donde escucha (de forma predeterminada, `localhost` y `7860`). Si Home Assistant está en un dispositivo diferente, Marinara lo bloquea a menos que el dispositivo esté en `IP_ALLOWLIST`. La integración no puede enviar una contraseña, así que un Marinara protegido con inicio de sesión también la rechaza. Consulta [Acceso remoto](../REMOTE_ACCESS.md). Estas reglas siguen aplicándose después de la configuración. Si Marinara más adelante bloquea el dispositivo, los sensores y la lista de chats dejan de actualizarse silenciosamente.
+Asegúrate de que Marinara esté en ejecución y de que el **Host** y el **Port** coincidan con donde escucha (de forma predeterminada, `localhost` y `7860`). Si Home Assistant está en un dispositivo diferente, Marinara lo bloquea a menos que el dispositivo esté en `IP_ALLOWLIST`. La integración no puede enviar una contraseña, así que un Marinara protegido con inicio de sesión también la rechaza. Consulta [Acceso remoto](../REMOTE_ACCESS.md). Estas reglas siguen aplicándose después de la configuración. Si Marinara más adelante bloquea el dispositivo, los sensores y la lista de chats dejan de actualizarse sin mostrar un error.
 
 ### La IA intenta usar una herramienta de dispositivo pero no pasa nada
 
@@ -168,7 +168,7 @@ Pulsa **Marinara Sync HA Tools** o reinicia Home Assistant, y luego comprueba la
 
 ### Encontrar la dirección del webhook a mano
 
-Rara vez la necesitas, ya que cada herramienta ya tiene la dirección. Abre **Settings → Devices & Services → Marinara Engine** en Home Assistant. El webhook usa este patrón, donde 8123 es el puerto predeterminado de Home Assistant:
+Rara vez necesitas la dirección, ya que cada herramienta ya la tiene. Abre **Settings → Devices & Services → Marinara Engine** en Home Assistant. El webhook usa este patrón, donde 8123 es el puerto predeterminado de Home Assistant:
 
 ```text
 http://<homeassistant-ip>:8123/api/webhook/<webhook-id>

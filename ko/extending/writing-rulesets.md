@@ -1,6 +1,6 @@
 # Game Mode 규칙 집합 작성하기
 
-규칙 집합은 탁상 게임 시스템의 작동 방식을 Game Mode에 알려 줍니다. 판정에 굴리는 주사위, 캐릭터 시트의 항목, 소비하는 자원, 휴식으로 되찾는 것을 정합니다. 규칙 집합을 직접 작성해 내 시스템을 Game Mode로 가져오고 공유하세요. 다른 사람이 만든 규칙 집합으로 플레이하려면 [규칙 집합으로 플레이하기](../game/rulesets.md)를 참고하세요.
+규칙 집합은 탁상 게임 시스템의 작동 방식을 Game Mode에 알려 줍니다. 판정에 굴리는 주사위, 캐릭터 시트의 항목, 소비하는 자원, 휴식으로 회복되는 것을 정합니다. 규칙 집합을 직접 작성해 내 시스템을 Game Mode로 가져오고 공유하세요. 다른 사람이 만든 규칙 집합으로 플레이하려면 [규칙 집합으로 플레이하기](../game/rulesets.md)를 참고하세요.
 
 규칙 집합은 JSON 파일 하나입니다. 코드가 아닌 데이터이므로 그 안의 어떤 것도 실행되지 않으며, 가져와도 컴퓨터에 해를 끼칠 수 없습니다. 다른 사람의 파일을 가져오기 전에 Game Master 텍스트를 읽으세요. 그 텍스트는 해당 규칙 집합을 쓰는 모든 게임에서 모델로 전송되기 때문입니다.
 
@@ -47,7 +47,7 @@
 
 판정, 시트, 아이템, 전투 등 규칙 집합이 작동하는 데 필요한 다른 기능이 Engine에 없는 경우도 마찬가지입니다. Engine에 맞춰 규칙을 바꾸기보다는 Engine 저장소에 [이슈를 열어](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) 규칙에 무엇이 필요한지 설명하세요.
 
-Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록은 캐릭터 시트의 숫자를 Marinara 전투에 빌려줍니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 게임의 **Combat Preference**(전투 방식 설정)는 **Turn-Based** 표시를 고르거나, 규칙 집합이 거리를 정의하면 **Tactical**(전술) 전장을 고릅니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있으며, 여기서 `classic`은 **Turn-Based**의 id입니다([위치: 보드 위 전투](ruleset-combat.md#positions-a-fight-on-a-board) 참고). 규칙 집합에서 전투를 얼마나 깊게 다룰지는 제작자 가이드의 [전투](ruleset-design-guide.md#combat)를 참고하세요.
+Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록을 쓰면 Marinara 전투에서 캐릭터 시트의 숫자를 사용할 수 있습니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 게임의 **Combat Preference**(전투 방식 설정)는 **Turn-Based** 표시를 고르거나, 규칙 집합이 거리를 정의하면 **Tactical**(전술) 전장을 고릅니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있으며, 여기서 `classic`은 **Turn-Based**의 id입니다([위치: 보드 위 전투](ruleset-combat.md#positions-a-fight-on-a-board) 참고). 규칙 집합에서 전투를 얼마나 깊게 다룰지는 제작자 가이드의 [전투](ruleset-design-guide.md#combat)를 참고하세요.
 
 <a id="parts-of-the-file"></a>
 
@@ -69,9 +69,9 @@ Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 | `gm` | Game Master 모델이 받는 텍스트와, 모델이 캐릭터별로 보는 시트 값입니다. |
 | `gmReference` | 선택 사항. Game Master를 위한 더 자세한 규칙이며 최대 16,000자입니다. |
 | `catalogs` | 선택 사항. 플레이어가 긴 목록을 손으로 쓰지 않도록 시트 편집기가 제공하는 기성 항목입니다. |
-| `items` | 선택 사항. 아이템을 작성하는 어휘인 분류, 희귀도, 스탯, 슬롯, 화폐입니다. |
+| `items` | 선택 사항. 아이템에서 사용하는 용어인 분류, 희귀도, 스탯, 슬롯, 화폐입니다. |
 | `battle` | 선택 사항. 전투가 시트에서 읽는 내용과, 전투 후 시트에 다시 쓰는 내용입니다. |
-| `combat` | 선택 사항. 자체 규칙으로 싸움을 해결하는 방법과, 그때 전투 화면이 진행할 내용입니다. |
+| `combat` | 선택 사항. 자체 규칙으로 싸움을 해결하는 방법과, 그때 전투 화면에 표시할 내용입니다. |
 | `layers` | 선택 사항. 게임을 만들 때 플레이어가 켜는 규칙 집합 변형입니다. |
 
 [규칙 집합 시트](ruleset-sheets.md)는 `sheet`, `party`, `clocks`, `rests`, `gm`, `gmReference`를 설명합니다. 나머지 키는 각각 별도 페이지가 있습니다([참고 페이지](#reference-pages) 참고).
@@ -155,7 +155,7 @@ JSON 파일을 친구에게 보내세요. 친구도 내가 했던 것과 같은 
 
 매니페스트는 `ruleset.json`, 각 `catalogs/<id>.json`, `locales/<language>.json`의 각 번역을 `contributions.assets.paths`와 `files`에 나열하며, 각각의 크기와 sha256(파일의 지문)을 함께 적습니다. Pixelforge 같은 규칙 집합 편집기가 이 파일을 만듭니다. **Import agents** → **Game Mode ruleset**은 이 파일을 받아 규칙 집합 파일과 같은 검토를 보여 주며, 각 카탈로그와 그 항목 수도 함께 표시합니다. 언어 팩(번역 하나를 별도 파일에 담은 것)은 같은 가져오기에서 `.ruleset.json` 파일과 함께 선택합니다. Marinara의 현재 언어에 맞는 팩이나 그 언어의 상위 언어 팩(`pt-BR`의 경우 `pt`)만 사용합니다.
 
-이 파일은 데이터로 읽힐 뿐 패키지로 설치되지 않습니다. 압축된 내용이 없으므로 자체 크기보다 많은 것을 담지 않습니다. 제한은 다음과 같습니다.
+이 파일은 데이터로 읽힐 뿐 패키지로 설치되지 않습니다. 압축된 내용이 없으므로 내용의 크기가 파일 자체보다 클 수 없습니다. 제한은 다음과 같습니다.
 
 - 규칙 집합 파일처럼 `local/<its id>`로 분류됩니다.
 - 최대 132 MB이며, 카탈로그 파일은 각 2 MB씩 최대 12개, 번역은 각 8 MB씩 최대 40개입니다([번역](ruleset-layers-and-translations.md#translations) 참고).
@@ -168,7 +168,7 @@ JSON 파일을 친구에게 보내세요. 친구도 내가 했던 것과 같은 
 - 매니페스트가 규칙 집합에 필요한 것 이상(코드, 권한, 다른 기여)을 요청하는 경우
 - 파일이 매니페스트에 나열된 파일과 다른 경우
 - `$comment`가 2,000자보다 길거나, `$schema`가 Engine 자체 스키마가 아닌 것을 지정하는 경우
-- 규칙 집합이나 카탈로그를 읽을 수 없는 경우
+- 규칙 집합이나 카탈로그가 검증에 실패한 경우
 
 ### GitHub 저장소에서
 

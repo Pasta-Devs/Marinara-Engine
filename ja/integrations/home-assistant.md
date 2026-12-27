@@ -152,7 +152,7 @@ automation:
 
 ### セットアップ画面に接続できないと表示される
 
-Marinaraが動いていること、**Host**と**Port**が待ち受けているアドレス(デフォルトは`localhost`と`7860`)と一致していることを確かめてください。Home Assistantが別のデバイスにある場合、そのデバイスが`IP_ALLOWLIST`に載っていないかぎり、Marinaraはブロックします。連携はパスワードを送れないので、ログインで保護されたMarinaraも連携を拒否します。[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。これらの条件はセットアップ後も変わりません。あとからMarinaraがそのデバイスをブロックすると、センサーとチャットの一覧は何も表示しないまま更新されなくなります。
+Marinaraが動いていること、**Host**と**Port**が待ち受けているアドレス(デフォルトは`localhost`と`7860`)と一致していることを確かめてください。Home Assistantが別のデバイスにある場合、そのデバイスが`IP_ALLOWLIST`に載っていないかぎり、Marinaraはブロックします。連携はパスワードを送れないので、ログインで保護されたMarinaraも連携を拒否します。[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。これらの条件はセットアップ後も変わりません。あとからMarinaraがそのデバイスをブロックすると、センサーとチャットの一覧はエラーを表示せずに更新されなくなります。
 
 ### AIがデバイスのツールを使おうとするが何も起きない
 
@@ -168,7 +168,7 @@ MarinaraのAgentsにエージェントがあるか確認します。ない場合
 
 ### Webhookのアドレスを手動で調べる
 
-各ツールにはアドレスが設定済みなので、これが必要になることはほとんどありません。Home Assistantで**Settings → Devices & Services → Marinara Engine**(設定 → デバイスとサービス → Marinara Engine)を開きます。Webhookは次の形式です(8123はHome Assistantのデフォルトのポート番号です)。
+各ツールにはアドレスが設定済みなので、アドレスを調べる必要はほとんどありません。Home Assistantで**Settings → Devices & Services → Marinara Engine**(設定 → デバイスとサービス → Marinara Engine)を開きます。Webhookは次の形式です(8123はHome Assistantのデフォルトのポート番号です)。
 
 ```text
 http://<homeassistant-ip>:8123/api/webhook/<webhook-id>

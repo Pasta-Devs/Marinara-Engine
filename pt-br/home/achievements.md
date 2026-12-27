@@ -7,11 +7,11 @@ As conquistas são medalhas decorativas que você desbloqueia conforme usa Marin
 1. Vá para a tela inicial.
 2. Clique no favorito **Achievements** (conquistas), que tem o ícone de um troféu. No celular, toque antes no botão de favoritos à esquerda das abas.
 
-A janela **Achievements** se abre. No topo fica um resumo, como **12 of 24 achievements unlocked in this profile.** O perfil é o seu conjunto salvo de dados do Marinara. Abaixo dele fica uma grade de cartões.
+A janela **Achievements** se abre. No topo fica um resumo, como **12 of 24 achievements unlocked in this profile.** O perfil é o seu conjunto salvo de dados do Marinara. Abaixo do resumo fica uma grade de cartões.
 
-- Um cartão bloqueado mostra **?????** e um ícone de cadeado. Você não consegue lê-lo antes de desbloqueá-lo.
+- Um cartão bloqueado mostra **?????** e um ícone de cadeado. Você não consegue ler o cartão antes de desbloquear a conquista dele.
 - Um cartão desbloqueado mostra a marca **unlocked** (desbloqueado).
-- Um cartão com meta também mostra uma linha **Progress** (progresso) e uma barra.
+- Um cartão de uma conquista com uma meta numérica também mostra uma linha **Progress** (progresso) e uma barra.
 
 Você também pode adicionar o widget **Achievements** à tela inicial. Clique em **Widgets** nos favoritos e ative-o. Ele mostra uma contagem como **12 of 24 unlocked**, a sua conquista **Last obtained** (última obtida) e a **Closest next** (próxima mais perto). Enquanto carrega, ele mostra **Checking the collection...**. Clique nele para abrir a janela. Veja [Widgets da tela inicial](welcome.md#home-widgets).
 
@@ -46,7 +46,7 @@ São 24, em quatro categorias: **Milestone**, **Community**, **Creation** e **Co
 
 Os agentes instalados podem adicionar conquistas próprias. Elas aparecem na mesma janela, depois das integradas, sob um título como **From Noodle** (do Noodle). Elas seguem as mesmas regras, e um agente pode mostrar a própria arte de medalha.
 
-Se você remover um agente, a seção dele desaparece e os seus desbloqueios são mantidos. Se você instalar o agente de novo, eles voltam a aparecer como desbloqueados. A contagem no topo inclui os agentes que você tem instalados.
+Se você remover um agente, a seção dele desaparece e os seus desbloqueios são mantidos. Se você instalar o agente de novo, as conquistas dele voltam a aparecer como desbloqueadas. A contagem no topo inclui os agentes que você tem instalados.
 
 <a id="turn-achievements-on-or-off"></a>
 

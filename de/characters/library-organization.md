@@ -47,11 +47,11 @@ Wähle im Sortier-Dropdown neben dem Suchfeld eine Reihenfolge.
 | **Z-A** | Namen von Z bis A. |
 | **Newest** | Zuletzt erstellte zuerst. |
 | **Oldest** | Zuerst erstellte zuerst. |
+| **Favorites** | Favoriten zuerst, dann der Rest. |
 | **Most tokens** (meiste Tokens) | Größte Karten zuerst, nach der geschätzten Größe in jeder Zeile. Ordner werden nach der Gesamtgröße ihrer Karten sortiert. |
 | **Fewest tokens** (wenigste Tokens) | Kleinste Karten zuerst. |
 
 Die Sortierung nach Größe hilft dir, Karten zu finden, die du kürzen oder ausbauen möchtest. Die Zahl schätzt den Umfang des Kartentexts selbst und stammt nicht vom Tokenizer deines Modells. Personas, Lorebooks und Prompt-Presets bieten dieselben beiden Sortierungen.
-| **Favorites** | Favoriten zuerst, dann der Rest. |
 
 Für eine manuelle Reihenfolge ziehst du eine Zeile nach oben oder unten oder drückst auf einer fokussierten Zeile <kbd>Alt</kbd>+<kbd>Up</kbd> oder <kbd>Alt</kbd>+<kbd>Down</kbd>. Beides stellt die Sortierung auf **Manual order** um.
 
@@ -67,7 +67,7 @@ Um einen Charakter wieder herauszunehmen, zeig im Ordner auf seine Zeile und kli
 
 Auf einem Touchscreen hältst du eine Zeile gedrückt, um sie aufzunehmen, und ziehst sie dann. Eine normale Wischbewegung scrollt weiterhin.
 
-Um mehrere auf einmal zu verschieben, hältst du eine Zeile und tippst mit einem zweiten Finger auf weitere Zeilen, um sie als Stapel mitzunehmen. Lass den Stapel dann auf einem Ordner los.
+Um mehrere auf einmal zu verschieben, hältst du eine Zeile und tippst mit einem zweiten Finger auf weitere Zeilen, um sie zu einem Stapel hinzuzufügen. Zieh den Stapel dann auf einen Ordner.
 
 Um einen Ordner zu löschen, zeig auf ihn und klick auf seine Papierkorb-Schaltfläche. Bei einem Ordner mit Charakteren kommt eine Rückfrage: **Delete "name"? Its N characters will stay in the library and move out of the folder.** Ein leerer Ordner verschwindet sofort. Das Löschen eines Ordners löscht nie die Charaktere darin.
 
@@ -75,13 +75,13 @@ Um einen Ordner zu löschen, zeig auf ihn und klick auf seine Papierkorb-Schaltf
 
 ### Ordner in Ordnern
 
-Ein Ordner kann weitere Ordner enthalten, bis zu sechs Ebenen tief. Ein Ordner **Fantasy** kann zum Beispiel für jede Serie einen eigenen Ordner enthalten. Auf dieselbe Weise lassen sich Ordner in den Panels Characters, Personas, Lorebooks, Agents und Presets verschachteln, ebenso in **Connections** (Verbindungen) und in der Chatliste.
+Ein Ordner kann weitere Ordner enthalten, bis zu sechs Ebenen tief. Ein Ordner **Fantasy** kann zum Beispiel für jede Serie einen eigenen Ordner enthalten. Auf dieselbe Weise lassen sich Ordner in den Panels Characters, Personas, Lorebooks, Agents und Presets verschachteln, ebenso in **Verbindungen** und in der Chatliste.
 
 - Um einen Ordner in einem anderen anzulegen, zeig auf den anderen Ordner, klick auf **New subfolder** (Neuer Unterordner) und tipp einen Namen ein. In **Connections** stehen **New subfolder** und **Move folder** (Ordner verschieben) im Menü **⋯** des Ordners.
 - Um einen Ordner in einen anderen zu legen, zieh ihn auf den Namen dieses Ordners. Lässt du ihn stattdessen über oder unter einem Ordner los, landet er neben diesem Ordner auf derselben Ebene.
-- Oder zeig auf den Ordner, klick auf **Move folder** und wähl, wohin er soll. **Top level** (oberste Ebene) nimmt ihn aus allen Ordnern heraus. Regex-, Tool- und Profilordner lassen sich nur auf diesem Weg verschieben.
+- Oder zeig auf den Ordner, klick auf **Move folder** und wähl, wohin er soll. **Top level** (oberste Ebene) nimmt ihn aus allen Ordnern heraus. Regex-, Tool- und Profilordner lassen sich nur mit **Move folder** verschieben.
 
-Klappst du einen Ordner zu, werden auch die Ordner darin ausgeblendet. Die Zahl neben einem Ordner zählt alles, was er und seine Unterordner enthalten. Eine Suche klappt jeden Ordner auf, der auf dem Weg zu einem Treffer liegt. Auch Auswahllisten wie die Preset- und die Lorebook-Auswahl in den Einstellungen eines Chats zeigen Unterordner unter dem Ordner, in dem sie liegen.
+Klappst du einen Ordner zu, werden auch die Ordner darin ausgeblendet. Die Zahl neben einem Ordner zählt die Einträge darin und in seinen Unterordnern. Eine Suche klappt jeden Ordner auf, der auf dem Weg zu einem Treffer liegt. Auch Auswahllisten wie die Preset- und die Lorebook-Auswahl in den Einstellungen eines Chats zeigen Unterordner unter dem Ordner, in dem sie liegen.
 
 Löschst du einen Ordner, der in einem anderen liegt, wandert sein Inhalt samt Unterordnern in den Ordner darüber. Löschst du einen Ordner auf der obersten Ebene, wandern seine Unterordner auf die oberste Ebene.
 

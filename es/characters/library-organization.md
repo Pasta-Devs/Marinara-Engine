@@ -18,7 +18,7 @@ Cada fila muestra el avatar, el nombre, una línea de título opcional, el cread
 
 ### Hacer flotar el panel Characters (computadora)
 
-Haz clic en **Float Characters** (Hacer flotar Characters) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Haz clic en **Float Characters** (Hacer flotar Characters) en la cabecera del panel, el botón de imagen en imagen, o arrastra con firmeza la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -47,11 +47,11 @@ Elige un orden en el menú desplegable de orden, junto al cuadro de búsqueda.
 | **Z-A** | Nombres de la Z a la A. |
 | **Newest** (Más recientes) | Primero los creados más recientemente. |
 | **Oldest** (Más antiguos) | Primero los creados hace más tiempo. |
+| **Favorites** (Favoritos) | Primero los favoritos, luego el resto. |
 | **Most tokens** (Más tokens) | Primero las tarjetas más grandes, según la estimación que muestra cada fila. Las carpetas se ordenan por el total de sus tarjetas. |
 | **Fewest tokens** (Menos tokens) | Primero las tarjetas más pequeñas. |
 
 La ordenación por tamaño te ayuda a encontrar tarjetas que quieras abreviar o ampliar. La cifra estima el tamaño del texto propio de la tarjeta y no procede del tokenizador de tu modelo. Las personas, los lorebooks y los presets de prompts ofrecen las mismas dos opciones.
-| **Favorites** (Favoritos) | Primero los favoritos, luego el resto. |
 
 Para fijar un orden manual, arrastra una fila hacia arriba o hacia abajo, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. Cualquiera de las dos cosas cambia el orden a **Manual order**.
 
@@ -63,11 +63,11 @@ Las carpetas agrupan personajes relacionados, por ejemplo por historia o por ser
 2. Renómbrala: haz doble clic en ella, tócala dos veces, o selecciónala y pulsa <kbd>F2</kbd>. Escribe el nuevo nombre y pulsa <kbd>Enter</kbd>.
 3. Arrastra la fila de un personaje sobre la carpeta para meterlo dentro. Una vez que tienes una carpeta, una línea de ayuda dice **Drag and drop characters to folders, double-click or double-tap to rename** (Arrastra y suelta personajes en carpetas, haz doble clic o toca dos veces para renombrar).
 
-Para sacar un personaje, pasa el cursor sobre su fila dentro de la carpeta y haz clic en el botón de quitar de la carpeta, o arrástralo fuera. Haz clic en una carpeta para expandirla o contraerla. El número junto a su nombre es cuántos personajes contiene.
+Para sacar un personaje, pasa el cursor sobre su fila dentro de la carpeta y haz clic en el botón de quitar de la carpeta, o arrástralo fuera. Haz clic en una carpeta para expandirla o contraerla. El número junto a su nombre muestra cuántos personajes contiene.
 
 En una pantalla táctil, mantén pulsada una fila para tomarla y luego arrástrala. Deslizar el dedo con normalidad sigue desplazando la lista.
 
-Para mover varios a la vez, sostén una fila y toca otras filas con un segundo dedo para llevarlas también como una pila. Luego suelta la pila sobre una carpeta.
+Para mover varios a la vez, sostén una fila y toca otras filas con un segundo dedo para añadirlas a una pila. Luego arrastra la pila sobre una carpeta.
 
 Para eliminar una carpeta, pasa el cursor sobre ella y haz clic en su botón de papelera. Una carpeta con personajes te pide que confirmes: **Delete "name"? Its N characters will stay in the library and move out of the folder.** (¿Eliminar "nombre"? Sus N personajes permanecerán en la biblioteca y saldrán de la carpeta). Una carpeta vacía se elimina de inmediato. Eliminar una carpeta nunca elimina los personajes que contiene.
 
@@ -79,9 +79,9 @@ Una carpeta puede contener otras carpetas, hasta seis niveles de profundidad. Po
 
 - Para crear una carpeta dentro de otra, pasa el cursor sobre la carpeta, haz clic en **New subfolder** (Nueva subcarpeta) y escribe un nombre. En **Connections**, **New subfolder** y **Move folder** (Mover carpeta) están en el menú **⋯** de la carpeta.
 - Para meter una carpeta dentro de otra, arrástrala sobre el nombre de esa carpeta. Si en cambio la sueltas encima o debajo de una carpeta, queda junto a ella, en el mismo nivel.
-- O pasa el cursor sobre la carpeta, haz clic en **Move folder** y elige adónde va. **Top level** (Nivel superior) la saca de todas las carpetas. Las carpetas de regex, de herramientas y de perfiles solo se mueven de esta forma.
+- O pasa el cursor sobre la carpeta, haz clic en **Move folder** y elige adónde va. **Top level** (Nivel superior) la saca de todas las carpetas. Solo puedes mover las carpetas de regex, de herramientas y de perfiles con **Move folder**.
 
-Al cerrar una carpeta se ocultan las carpetas que contiene. El número junto a una carpeta cuenta lo que contienen ella y sus subcarpetas. Al buscar, se abren todas las carpetas que llevan hasta una coincidencia. Los selectores, como los de presets y de lorebooks en los ajustes de un chat, también muestran las subcarpetas debajo de la carpeta a la que pertenecen.
+Al cerrar una carpeta se ocultan las carpetas que contiene. El número junto a una carpeta cuenta los elementos que contienen ella y sus subcarpetas. Al buscar, se abren todas las carpetas que llevan hasta una coincidencia. Los selectores, como los de presets y de lorebooks en los ajustes de un chat, también muestran las subcarpetas debajo de la carpeta a la que pertenecen.
 
 Al eliminar una carpeta que está dentro de otra, lo que contenía, subcarpetas incluidas, pasa a esa otra carpeta. Al eliminar una carpeta del nivel superior, sus subcarpetas pasan al nivel superior.
 

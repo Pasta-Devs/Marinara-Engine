@@ -120,13 +120,13 @@ Das Makro `{{agent::TYPE}}` fügt die gespeicherte Ausgabe eines Agenten ein, al
 
 In der **Prompt Template** (Prompt-Vorlage) eines Agenten fügt `{{agent::TYPE}}` den gespeicherten Zustand eines Trackers ein, der im Chat aktiv ist: `world-state`, `character-tracker`, `persona-stats`, `quest`, `custom-tracker`, `inventory-tracker` oder `beholder`. Es ist derselbe Text, den der Abschnitt dieses Trackers einem Preset hinzufügt, nur dass bei einem Markdown-Preset die Zeile fehlt, die den Erzähler anweist, den Zustand nicht erneut zu beschreiben. Bei einer normalen Antwort sieht der Agent den Zustand von vor dieser Antwort. Führst du einen Post-Processing-Agenten für eine Nachricht erneut aus, sieht er den Zustand, der bei dieser Nachricht gespeichert ist.
 
-Der eigene Typ eines Agenten fügt seine letzte Ausgabe nur ein, wenn unter **Context Sources** (Kontextquellen) die Option **Previous output** (vorherige Ausgabe) eingeschaltet ist. Andere Agententypen fügen im Prompt eines Agenten nichts ein, und Agenten mit dem Ergebnistyp **Character Activity** lesen keinen Tracker-Zustand. Den eigenen Typ des Agenten in einer Decision-Aussage zu nennen, wird nicht unterstützt: Die Decisions werden einmal für alle Agenten geplant, deshalb kann diese Aussage unbeantwortet bleiben und als Nein gewertet werden.
+Der eigene Typ eines Agenten fügt seine letzte Ausgabe nur ein, wenn unter **Kontextquellen** die Option **Previous output** (vorherige Ausgabe) eingeschaltet ist. Andere Agententypen fügen im Prompt eines Agenten nichts ein, und Agenten mit dem Ergebnistyp **Character Activity** lesen keinen Tracker-Zustand. Den eigenen Typ des Agenten in einer Decision-Aussage zu nennen, wird nicht unterstützt: Die Decisions werden einmal für alle Agenten geplant, deshalb kann diese Aussage unbeantwortet bleiben und als Nein gewertet werden.
 
 ## Lorebook-Outlet-Makros
 
 `{{outlet::name}}` fügt Inhalte aus den Lorebook-Einträgen ein, deren **Position** auf **Outlet** steht und deren **Outlet name** exakt `name` entspricht. Bei Outlet-Namen zählt die Groß- und Kleinschreibung: `{{outlet::character_rules}}` passt zum Beispiel nicht auf ein Outlet namens `Character_Rules`.
 
-Auch Outlet-Einträge werden ganz normal aktiviert. Schlüsselwörter, der Constant-Modus, Wahrscheinlichkeit, Filter, Timing, Eintragslimits und Token-Budgets entscheiden, ob ein Eintrag für die aktuelle Generierung aktiv ist. Aktive Einträge mit demselben Outlet-Namen werden in ihrer **Order** aneinandergehängt und durch Zeilenumbrüche getrennt. Eingefügt werden sie nur am Makro, nicht zusätzlich an einer normalen Lorebook-Position. Ein Conversation-Chat ist die Ausnahme: Ein Outlet, das sein Prompt nie verwendet, kommt in den Lorebook-Block, statt verworfen zu werden.
+Auch Outlet-Einträge werden ganz normal aktiviert. Schlüsselwörter, der Constant-Modus, Wahrscheinlichkeit, Filter, Timing, Eintragslimits und Token-Budgets entscheiden, ob ein Eintrag für die aktuelle Generierung aktiv ist. Aktive Einträge mit demselben Outlet-Namen werden in ihrer **Reihenfolge** aneinandergehängt und durch Zeilenumbrüche getrennt. Eingefügt werden sie nur am Makro, nicht zusätzlich an einer normalen Lorebook-Position. Ein Conversation-Chat ist die Ausnahme: Verwendet sein Prompt ein Outlet nie, werden dessen Einträge dem Lorebook-Block hinzugefügt, statt verworfen zu werden.
 
 Outlet-Makros kannst du in Prompt-Abschnitten von Presets und im Prompt eines Conversation-Chats einsetzen (der Prompt **Conversation Mode** des Presets oder die eigene Bearbeitung des Chats). Game-Chats füllen sie nicht. Das Makro funktioniert selbst dann, wenn es vor dem Lorebook-Marker des Presets steht, und ein Preset braucht keinen Lorebook-Marker, solange es nur Outlet-Einträge nutzt. Ein unbekanntes oder inaktives Outlet ergibt nichts. Ein Outlet-Eintrag kann kein weiteres Outlet-Makro auflösen, verschachtelte Outlets laufen also nicht rekursiv.
 
@@ -157,7 +157,7 @@ Verwende dieses Makro in Prompt-Abschnitten, Charakterkartenfeldern, Lorebook-Ei
 {{include::Shared lore::Rules of the arena}}
 ```
 
-Der eingebundene Eintrag muss nicht selbst aktiviert werden und darf sogar ausgeschaltet sein. So kannst du Einträge anlegen, die nur zum Einbinden da sind. Makros im eingebundenen Text funktionieren wie gewohnt, und er kann seinerseits weitere Einträge einbinden. Führt eine Einbindung zurück zu einem Eintrag, in dem sie bereits steckt, etwa bei einem Eintrag, der sich selbst einbindet, ergibt diese Einbindung nichts, statt sich endlos zu wiederholen. Ein Eintrag oder Lorebook, der nicht gefunden wird, ergibt ebenfalls nichts.
+Der eingebundene Eintrag muss nicht selbst aktiviert werden und darf sogar ausgeschaltet sein. So kannst du Einträge anlegen, die nur zum Einbinden da sind. Makros im eingebundenen Text funktionieren wie gewohnt, und er kann seinerseits weitere Einträge einbinden. Führt eine Einbindung zurück zu einem Eintrag, in dem sie bereits steckt, etwa bei einem Eintrag, der sich selbst einbindet, ergibt diese Einbindung nichts, statt sich endlos zu wiederholen. Wird ein einzubindender Eintrag oder ein Lorebook nicht gefunden, wird die Einbindung ebenfalls durch nichts ersetzt.
 
 Schreib Namen und IDs als reinen Text. Makros darin, etwa `{{include::{{char}}}}`, werden nicht aufgelöst.
 
@@ -227,7 +227,7 @@ Mit Variablen speichert eine Stelle im Prompt einen Wert, den eine spätere Stel
 
 | Makro | Verhalten |
 | --- | --- |
-| `{{setvar::name::value}}` | Speichert einen Wert und hinterlässt nichts im Text. |
+| `{{setvar::name::value}}` | Speichert einen Wert und fügt nichts ein. |
 | `{{getvar::name}}` | Liest einen gespeicherten Wert (nichts, wenn er nie gesetzt wurde). |
 | `{{addvar::name::value}}` | Addiert die Zahlen, wenn beide Werte numerisch sind; andernfalls wird der neue Text angehängt. |
 | `{{addnumvar::name::value}}` | Marinara-Erweiterung: addiert immer eine Zahl zu einem gespeicherten Zahlenwert. Fehlende oder ungültige Zahlen zählen als 0; eine Addition mit Überlauf wird ignoriert. |
@@ -306,9 +306,9 @@ Bedingte Blöcke (`{{#if ...}}`) behalten Text oder lassen ihn weg, abhängig vo
 
 ## Auf eine andere Karte per ID verweisen
 
-Willst du auf einen anderen Charakter verweisen, kopiere die ID seiner Karte und setz sie direkt in doppelte geschweifte Klammern, zum Beispiel `{{V1StGXR8_Z5jdHi6B-myT}}`. Füge keine wörtlichen Zeichen `<` oder `>` ein. Marinara ersetzt das Makro durch den Namen des Charakters. In Roleplay-Chats mit einem Prompt-Preset fügt Marinara die referenzierte Karte außerdem in den System-Prompt ein, und zwar am Marker **ID Macro Cards** des Presets, wenn es einen hat. In anderen Chats wird das Makro nur zum Namen. Das funktioniert in Chatnachrichten, Prompt-Feldern und **Author's Notes** (Autorennotizen), in Roleplay-Chats mit Preset auch in aktivierten Lorebook-Einträgen.
+Willst du auf einen anderen Charakter verweisen, kopiere die ID seiner Karte und setz sie direkt in doppelte geschweifte Klammern, zum Beispiel `{{V1StGXR8_Z5jdHi6B-myT}}`. Füge keine wörtlichen Zeichen `<` oder `>` ein. Marinara ersetzt das Makro durch den Namen des Charakters. In Roleplay-Chats mit einem Prompt-Preset fügt Marinara die referenzierte Karte außerdem in den System-Prompt ein, und zwar am Marker **ID-Makro-Karten** des Presets, wenn es einen hat. In anderen Chats wird das Makro nur durch den Namen ersetzt. Das funktioniert in Chatnachrichten, Prompt-Feldern und **Autorennotizen**, in Roleplay-Chats mit Preset auch in aktivierten Lorebook-Einträgen.
 
-Mit einem Punkt und einem Wort hinter der ID legst du fest, was das Makro liefert:
+Mit einem Punkt und einem Wort hinter der ID legst du fest, was das Makro einfügt:
 
 | Makro | Ergibt | Hinzugefügte Karte |
 | --- | --- | --- |
@@ -332,7 +332,7 @@ In einer Gruppe im Modus Individual fügt ein Verweis die Karte nur in die Züge
 | In einem Lorebook-Eintrag, der auf bestimmte Charaktere oder Charakter-Tags beschränkt ist | Die Züge dieser Charaktere |
 | In einer Chatnachricht | Die Züge der Charaktere, die die Nachricht sehen |
 
-Ein Charakter sieht keine Nachricht, die vor ihm verborgen ist oder die vor dem Beginn seines Wissensbereichs liegt. Jeder Zug bekommt nur eine Kopie einer Karte, egal wie viele Verweise er liest.
+Ein Charakter sieht keine Nachricht, die vor ihm verborgen ist oder die vor dem Beginn seines Wissensbereichs liegt. Jeder Zug bekommt nur eine Kopie einer Karte, auch wenn er mehrere Verweise auf diese Karte liest.
 
 Um auf eine andere Persona als die aktive zu verweisen, stell ihrer kopierten ID `persona-` voran, zum Beispiel `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara ersetzt das Makro durch den Namen der Persona und fügt Description, Personality, Backstory, Appearance und Scenario dieser Karte zum selben Kontext der ID Macro Cards hinzu. Hinter einer Persona-ID funktionieren dieselben Wörter: `.name` und ein Feldwort fügen keine Karte hinzu, und `.all` fügt zusätzlich Example Dialogue, Creator, Version und About Me hinzu. In einem Feld der Persona wird `{{user}}` zum Namen dieser Persona. Aktivierte Lorebooks, die an dieser Persona hängen, behalten ihre normalen Aktivierungsregeln.
 

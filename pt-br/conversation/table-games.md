@@ -54,7 +54,7 @@ A janela de configuração se chama **Start UNO**.
 
 No tabuleiro:
 
-- As cartas jogáveis se levantam e o resto escurece. Clique em uma carta para jogá-la.
+- As cartas jogáveis ficam elevadas e as outras cartas ficam escurecidas. Clique em uma carta para jogá-la.
 - Uma carta coringa abre "Pick a color:". Com a **7-0 rule** ativada, um 7 abre "Swap hands with:".
 - Os botões aparecem conforme necessário: **Draw**, **Pass**, **Call UNO!** e **Catch!**.
 - Jogar a sua penúltima carta declara UNO por você.

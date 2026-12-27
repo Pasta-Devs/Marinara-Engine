@@ -118,7 +118,7 @@ Las Browser Extensions aisladas reciben un único objeto global inmutable llamad
 | `context.subscribe(listener)` | Recibir cambios de contexto; devuelve una función para cancelar la suscripción |
 | `ui.registerContribution(options)` | Añadir un botón seguro, una entrada del menú Extensions o un panel renderizado por Marinara |
 | `ui.showWindow(options)` | Abrir una ventana iframe limitada |
-| `dice.registerFormat(options)` | Enseñar a `/roll` una notación; Marinara tira los dados que indica |
+| `dice.registerFormat(options)` | Añadir una notación a `/roll`; Marinara tira los dados que indica |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Temporizadores administrados que se eliminan cuando se detiene la extensión |
 | `onCleanup(callback)` | Registrar lógica adicional de limpieza |
 
@@ -272,7 +272,7 @@ Marinara nunca envía mensajes, notas del creador, prompts de sistema, instrucci
 
 ### Añadir un formato de dados
 
-`marinara.dice.registerFormat` permite que una extensión enseñe a `/roll` una notación propia, como una reserva de dados narrativos. La extensión lee la notación e indica los dados que hay que tirar; Marinara los tira con su propio lanzador seguro y devuelve las caras. Una extensión puede decir qué significa una tirada, nunca qué resultado salió.
+`marinara.dice.registerFormat` permite que una extensión enseñe a `/roll` una notación propia, como una reserva de dados narrativos. La extensión lee la notación e indica qué dados tirar. Marinara los tira con su propio lanzador seguro y devuelve los resultados. Una extensión puede interpretar una tirada, pero nunca elegir los resultados.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -311,7 +311,7 @@ Los formatos de dados se aplican a `/roll` en el navegador. La herramienta `roll
 
 Los controladores de clima, los editores de prompts y otros flujos de trabajo sustanciales son casos de uso válidos de las contribuciones. Sus adaptaciones seguras pueden usar un lanzador en un menú o en la barra superior más paneles que se actualizan de forma progresiva. Los paquetes existentes que inyectan superposiciones en el DOM, consultan selectores CSS de Marinara, recorren los internos de React o llaman a rutas `/api` del mismo origen no se pueden importar sin cambios al entorno seguro.
 
-Las contribuciones de interfaz proporcionan la interfaz, no permisos ambientales. La API de contexto siempre expone los IDs del chat activo y de los personajes, y puede exponer únicamente los campos declarados de los registros activos que se listan arriba. Las funciones que necesitan mensajes, presets, lorebooks, datos no declarados de personajes o personas, o efectos visuales de escena siguen necesitando una capacidad intermediaria (broker) aparte y de alcance muy acotado que exponga Marinara. Una extensión no debe simularla mediante el acceso al DOM del host ni con solicitudes de red sin restricciones.
+Las contribuciones de interfaz solo proporcionan la interfaz. No dan ningún acceso adicional a la extensión. La API de contexto siempre expone los IDs del chat activo y de los personajes, y puede exponer únicamente los campos declarados de los registros activos que se listan arriba. Las funciones que necesitan mensajes, presets, lorebooks, datos no declarados de personajes o personas, o efectos visuales de escena siguen necesitando una capacidad intermediaria (broker) aparte y de alcance muy acotado que exponga Marinara. Una extensión no debe simularla mediante el acceso al DOM del host ni con solicitudes de red sin restricciones.
 
 Si una External Extension depende del acceso al DOM del host, puede solicitar:
 
@@ -328,7 +328,7 @@ Las extensiones de página completa deberían usar `marinara.fetch(...)` para la
 
 Marinara reconoce el contenedor v1 más antiguo `kind: "marinara.extension"` sin un campo `capabilities` explícito como un paquete previo a la sandbox y le asigna **Full page access** durante la importación. Esto permite que paquetes antiguos como WeatherTweaker lleguen al flujo de revisión correcto en vez de fallar en silencio dentro de un Worker. Un paquete moderno que use ese contenedor pero quiera el entorno seguro debe incluir `"capabilities": []`.
 
-Las dos barreras de las External Extensions y la aprobación del hash exacto siguen aplicándose. Un cambio de código, de CSS o de permisos desactiva la extensión y exige una nueva aprobación. Al desactivarla se eliminan los nodos de script y de hoja de estilos de Marinara, se cancelan los temporizadores creados con la API de compatibilidad y se ejecutan las funciones registradas con `marinara.onCleanup(...)`. Como el código de la página puede crear escuchadores, temporizadores, variables globales o cambios del DOM sin registrar, la limpieza es de mejor esfuerzo; recarga la página después de desactivar una extensión si queda algo.
+Los dos pasos de seguridad de las External Extensions y la aprobación del hash exacto siguen aplicándose. Un cambio de código, de CSS o de permisos desactiva la extensión y exige una nueva aprobación. Al desactivarla se eliminan los nodos de script y de hoja de estilos de Marinara, se cancelan los temporizadores creados con la API de compatibilidad y se ejecutan las funciones registradas con `marinara.onCleanup(...)`. Como el código de la página puede crear escuchadores, temporizadores, variables globales o cambios del DOM sin registrar, la limpieza es de mejor esfuerzo; recarga la página después de desactivar una extensión si queda algo.
 
 ## Inicio rápido de una Server Extension
 
@@ -434,7 +434,7 @@ El historial de revisiones, la restauración, la eliminación y la recuperación
 
 | Síntoma | Comprueba |
 | --- | --- |
-| No aparecen los controles de importación externa | Abre las dos barreras de External Extension descritas arriba |
+| No aparecen los controles de importación externa | Completa los dos pasos de seguridad de External Extension descritos arriba |
 | La administración indica que se necesita localhost o Admin Access | Configura `ADMIN_SECRET` y guárdalo en **Admin Access** |
 | La importación no encuentra ninguna extensión | Comprueba `manifest.json` y sus rutas relativas; Server necesita JS, mientras que Browser necesita CSS o JS |
 | La extensión se desactiva después de editarla | Es lo esperado: inspecciona y aprueba el hash exacto nuevo |

@@ -6,7 +6,7 @@ Am Computer kann das Panel **Connections** in einem eigenen Fenster schweben. Es
 
 ## Die Kontoliste
 
-Der Tab **Konten** des Panels listet deine Konten. Jedes Konto zeigt sein Bild, seinen Namen, die Zahl seiner Modelle und seine Adresse. Braucht etwas deine Aufmerksamkeit, steht das beim Konto neben seinem Namen: **Off**, **Needs key**, **Low balance** (weniger als 1 in der Währung des Kontos übrig) oder **No credit left**. Kann Marinara das Guthaben oder die Tarifnutzung eines Kontos auslesen, zeigt es beides in **Edit account** (Konto bearbeiten) unter **Usage and balance** (Nutzung und Guthaben). Eine Modellzeile zeigt das Bild des Modells, seinen Namen und Badges, etwa die Aufgabe, die es übernimmt (**Main**, **Agents**, **Images**), **Custom settings**, seinen Preis oder **Plan** für Modelle, die in einem Abo enthalten sind. Die Modelle, die Marinara auf diesem Gerät ausführt, findest du im Tab **Built-in**. Siehe [Eingebautes Modell einrichten](local-model.md).
+Der Tab **Konten** des Panels listet deine Konten. Jedes Konto zeigt sein Bild, seinen Namen, die Zahl seiner Modelle und seine Adresse. Braucht ein Konto deine Aufmerksamkeit, zeigt eine Beschriftung neben seinem Namen den Grund: **Aus**, **Schlüssel erforderlich**, **Wenig Guthaben** (weniger als 1 in der Währung des Kontos übrig) oder **Kein Guthaben mehr**. Kann Marinara das Guthaben oder die Tarifnutzung eines Kontos auslesen, zeigt es beides in **Konto bearbeiten** unter **Nutzung und Guthaben**. Eine Modellzeile zeigt das Bild des Modells, seinen Namen und Badges, etwa die Aufgabe, die es übernimmt (**Main**, **Agenten**, **Bilder**), **Eigene Einstellungen**, seinen Preis oder **Abo** für Modelle, die in einem Abo enthalten sind. Die Modelle, die Marinara auf diesem Gerät ausführt, findest du im Tab **Eingebaut**. Siehe [Eingebautes Modell einrichten](local-model.md).
 
 Ein Klick auf die Zeile eines Kontos klappt seine Modelle ein, ein weiterer Klick zeigt sie wieder. Marinara merkt sich, welche Konten du eingeklappt hast.
 
@@ -56,9 +56,9 @@ Ein Stern markiert die Modelle, die du schnell finden willst. Mit Stern markiert
 
 Um ein Modell mit einem Stern zu markieren, klick in der Liste **Add model** (Modell hinzufügen) des Kontos auf seinen Stern oder wähl **Star** (mit Stern markieren) im Menü **⋯** des Modells. Auch wenn du einem Modell eine Aufgabe gibst, wird es gespeichert.
 
-Um den Stern zu entfernen, klick erneut darauf. Marinara entfernt das Modell und zeigt einige Sekunden lang **Undo** (rückgängig). Ohne Stern bleibt das Modell erhalten, wenn ein Chat es nutzt, es im Bereich **Jobs** eine Rolle hat, eigene Einstellungen besitzt oder das letzte Modell seines Kontos ist. Die Meldung nennt den Grund.
+Um den Stern zu entfernen, klick erneut darauf. Marinara entfernt das Modell und zeigt einige Sekunden lang **Rückgängig**. Ohne Stern bleibt das Modell erhalten, wenn ein Chat es nutzt, es im Bereich **Aufgaben** eine Rolle hat, eigene Einstellungen besitzt oder das letzte Modell seines Kontos ist. Die Meldung nennt den Grund.
 
-Um die Reihenfolge zu ändern, klick in einer Modellauswahl neben **Starred** auf **Edit order** (Reihenfolge bearbeiten) und zieh ein Modell an seinem Griff. Du kannst Modelle aus verschiedenen Konten beliebig mischen. Mit der Tastatur setzt du den Fokus auf einen Griff und drückst **Alt + Up** oder **Alt + Down**. Klick zum Schluss auf **Done** (Fertig). Während du die Reihenfolge bearbeitest, wählt ein Klick das Modell nicht aus. Marinara speichert die Reihenfolge mit deinen übrigen Einstellungen, sodass sie auf allen Geräten gleich ist. Auch die **Starred**-Liste eines einzelnen Kontos übernimmt sie. Modelle, die du später markierst, kommen ans Ende.
+Um die Reihenfolge zu ändern, klick in einer Modellauswahl neben **Mit Stern markiert** auf **Reihenfolge bearbeiten** und zieh ein Modell an seinem Griff. Du kannst Modelle aus verschiedenen Konten beliebig mischen. Mit der Tastatur setzt du den Fokus auf einen Griff und drückst **Alt + Up** oder **Alt + Down**. Klick zum Schluss auf **Fertig**. Während du die Reihenfolge bearbeitest, wählt ein Klick das Modell nicht aus. Marinara speichert die Reihenfolge mit deinen übrigen Einstellungen, sodass sie auf allen Geräten gleich ist. Auch die **Mit Stern markiert**-Liste eines einzelnen Kontos übernimmt sie. Modelle, die du später markierst, kommen ans Ende.
 
 ## Modellaktionen
 
@@ -84,10 +84,10 @@ Am Computer kannst du eine Modellzeile auf einen Chat ziehen, um das Modell in d
 Am Computer öffnen sich die Einstellungen eines Modells in einem schwebenden Fenster statt über einem abgedunkelten Bildschirm. Der Rest von Marinara bleibt währenddessen bedienbar.
 
 - Zieh das Fenster an seiner Kopfzeile und ändere seine Größe an den Kanten. Lass es am linken oder rechten Bildschirmrand los, um es dort anzudocken, oder am oberen Rand, um den Bildschirm zu füllen. Es öffnet sich für jedes Modell dort, wo du es gelassen hast.
-- Öffnest du ein Modell aus einem schwebenden Fenster **Connections**, wandert dieses Fenster in die Seitenleiste, solange die Einstellungen offen sind. Die Liste bleibt dort, damit du zwischen Modellen wechseln kannst.
+- Öffnest du ein Modell aus einem schwebenden Fenster **Verbindungen**, wandert dieses Fenster in die Seitenleiste, solange die Einstellungen offen sind. Die Modellliste bleibt in der Seitenleiste sichtbar, damit du zwischen Modellen wechseln kannst.
 - Klick auf ein anderes Modell in der Liste, um stattdessen dessen Einstellungen zu sehen. Bei ungespeicherten Änderungen fragt Marinara zuerst nach: **Keep editing**, **Discard** oder **Save & close**.
 - Ist das Fenster breit, stehen die Einstellungen in zwei Spalten, damit du weniger scrollen musst.
-- **Escape** oder das **×** schließt es. Ist das Fenster **Connections** in die Seitenleiste gewandert, fliegt es in sein Fenster zurück, offen an der vorherigen Stelle, und die Seitenleiste zeigt wieder, was sie vorher gezeigt hat. Auf dem Handy öffnen sich die Einstellungen eines Modells weiterhin als Sheet.
+- **Escape** oder das **×** schließt es. Ist das Fenster **Verbindungen** in die Seitenleiste gewandert, kehrt es an seine vorherige Position als schwebendes Fenster zurück, und die Seitenleiste zeigt wieder, was sie vorher gezeigt hat. Auf dem Handy öffnen sich die Einstellungen eines Modells weiterhin als Panel.
 
 <a id="folders"></a>
 
@@ -95,9 +95,9 @@ Am Computer öffnen sich die Einstellungen eines Modells in einem schwebenden Fe
 
 Ordner gruppieren deine Konten und Modelle, zum Beispiel **RP** und **Work**. Damit sie erscheinen, wähl unter **More actions** die Option **Group by folder** (nach Ordner gruppieren).
 
-Um ein ganzes Konto abzulegen, zieh seine Karte auf einen Ordner oder klick am Konto auf **⋯** und wähl **Folder**. Seine Modelle ziehen mit, und Modelle, die du später hinzufügst, landen im selben Ordner. Auch ein Konto ohne Modelle kann in einen Ordner.
+Um ein ganzes Konto abzulegen, zieh seine Karte auf einen Ordner oder klick am Konto auf **⋯** und wähl **Ordner**. Seine Modelle ziehen mit, und Modelle, die du später hinzufügst, landen im selben Ordner. Auch ein Konto ohne Modelle kann in einen Ordner.
 
-Ein Modell kann auch in einem eigenen Ordner liegen, getrennt von seinem Konto. Dieser Ordner zeigt dann eine zweite Karte des Kontos mit nur diesem Modell, und die Modellauswahl des Chats listet es dort ebenfalls auf. Verschiebst du das Konto später, bleibt das Modell, wo es ist. Um es zurück auf die Hauptkarte zu holen, wähl den Ordner des Kontos für das Modell oder zieh seine Karte auf diesen Ordner.
+Ein Modell kann auch in einem eigenen Ordner liegen, getrennt von seinem Konto. Dieser Ordner zeigt dann eine zweite Karte des Kontos mit nur diesem Modell, und die Modellauswahl des Chats listet es dort ebenfalls auf. Verschiebst du das Konto später, bleibt das Modell in seinem eigenen Ordner. Um es zurück auf die Hauptkarte zu holen, wähl den Ordner des Kontos für das Modell oder zieh seine Karte auf diesen Ordner.
 
 1. Klick an einem Modell auf **⋯** und wähl **Folder** (Ordner).
 2. Wähl einen Ordner, oder klick auf **New folder…** (neuer Ordner), tipp einen Namen ein und klick auf **Create** (Erstellen).

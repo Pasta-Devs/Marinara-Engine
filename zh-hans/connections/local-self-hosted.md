@@ -84,7 +84,7 @@ PROVIDER_LOCAL_URLS_ENABLED=true
 
 ## 用这个模型做判定
 
-同一个模型也能回答判定问题，例如智能体激活检查，不需要再加载一份。在面板里点击这个模型上的 **⋯**，选择 **Use for…** → **Decision**。有模型名称的 OpenAI 兼容模型才会显示这一项。见 [Decision 模型](decision-models.md#on-a-server-you-already-run)。
+同一个模型也能回答判定问题，例如智能体激活检查，不需要再加载一份。在面板里点击这个模型上的 **⋯**，选择 **Use for…** → **Decision**。有模型名称的 OpenAI 兼容模型才会显示 **Decision** 选项。见 [Decision 模型](decision-models.md#on-a-server-you-already-run)。
 
 <a id="requests-go-in-task-order"></a>
 
@@ -92,11 +92,11 @@ PROVIDER_LOCAL_URLS_ENABLED=true
 
 通过 Custom 连接访问自己电脑或家庭网络上的服务器时，Marinara 会同时发送两个请求，并按任务顺序处理：先是回复前运行的智能体，再是回复，然后是与回复同时运行或在回复后运行的智能体，最后是其他任务。其中一个空位会留给回复，所以追踪器或记忆辅助智能体不会让回复排在它们后面等待。
 
-如果服务器同时处理的请求数不同（例如 Ollama 的 `OLLAMA_NUM_PARALLEL`，或 LM Studio、KoboldCpp 的并行设置），打开 **Edit account**(编辑账号) → **More options**(更多选项)，把 **Parallel requests**(并行请求数) 设为相同的数量。设为 2 或更多时，追踪器和后台任务会为回复留出一个空位。设为 1 时，所有请求都严格逐个运行，所以回复可能要等正在运行的追踪器完成。
+如果服务器同时处理的请求数不同（例如 Ollama 的 `OLLAMA_NUM_PARALLEL`，或 LM Studio、KoboldCpp 的并行设置），打开 **Edit account**(编辑账号) → **More options**(更多选项)，把 **Parallel requests**(并行请求数) 设为相同的数量。设为 2 或更多时，追踪器和后台任务会为回复留出一个空位。设为 1 时，Marinara 每次只发送一个请求，所以回复可能要等正在运行的追踪器完成。
 
 ## Treat as local/custom endpoint 开关
 
-在 **Edit model** 里，**Local / custom endpoint**(本地 / 自定义端点) 下面有一个名为 **Treat as local/custom endpoint**(按本地/自定义端点处理) 的开关，默认关闭。它只对没有绑定账号的旧模型显示。现在添加的模型永远不会显示它。
+在 **Edit model** 里，**Local / custom endpoint**(本地 / 自定义端点) 下面有一个名为 **Treat as local/custom endpoint**(视为本地或自定义端点) 的开关，默认关闭。它只对没有绑定账号的旧模型显示。现在添加的模型永远不会显示它。
 
 代理或自托管服务器不是已知服务时，开启它。开启后，Marinara 会一律尝试工具调用，并让 Professor Mari 改用备用的工具方案（一套 JSON 工具协议），而不是只走原生工具调用。如果 Professor Mari 用完工具就停住不动，或者服务器声称兼容 OpenAI、却处理不好工具调用，就开启它。模型不开也正常的话，保持关闭即可。
 

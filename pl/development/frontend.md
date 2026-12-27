@@ -383,7 +383,7 @@ Sięgaj po te elementy, zanim napiszesz własną kontrolkę albo funkcję pomocn
 | Zapytanie o media w komponencie | `useMatchMedia`, z nazwanym zapytaniem takim jak `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
 | Odczyt wybranego albo przeciągniętego pliku | `readBlobAsDataUrl` | `lib/read-file.ts` |
 
-Usunięcie najpierw pyta o potwierdzenie przez `showConfirmDialog({ ..., tone: "destructive" })`, nigdy przez przeglądarkowe `confirm()`.
+Przed usunięciem poproś o potwierdzenie przez `showConfirmDialog({ ..., tone: "destructive" })`, nigdy przez przeglądarkowe `confirm()`.
 
 ## Klient API (`lib/api-client.ts`)
 

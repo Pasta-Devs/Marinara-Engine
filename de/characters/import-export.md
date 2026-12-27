@@ -30,7 +30,6 @@ Ein Marinara-Export behält die meisten Details. Die anderen Typen stammen aus S
 Wenn es nicht funktioniert hat: Lies die rote Meldung neben der Datei. Die übrigen Dateien des Durchgangs werden trotzdem importiert.
 
 <a id="import-options"></a>
-
 ### Importoptionen
 
 | Option | Möglichkeiten |
@@ -45,7 +44,6 @@ Wenn es nicht funktioniert hat: Lies die rote Meldung neben der Datei. Die übri
 Regex-Skripte sind kleine Regeln, die Text ersetzen. Bleib bei **Character only**, solange du die Regeln nicht überall haben willst. Karten für Erzähler, Welten oder mehrere Charaktere bleiben beim Aufteilen unverändert.
 
 <a id="cards-with-a-built-in-lorebook"></a>
-
 ### Karten mit eingebautem Lorebook
 
 Ein Lorebook ist eine Sammlung von Hintergrundwissen, das die KI während eines Chats nachschlägt. Hat eine Karte ein eingebautes Lorebook, hält der Import an und zeigt **Embedded lorebook found** (eingebettetes Lorebook gefunden). Dort steht jede Datei mit der Anzahl ihrer Einträge. Wähle eine Option für den gesamten Durchgang:
@@ -58,7 +56,6 @@ Ein Lorebook ist eine Sammlung von Hintergrundwissen, das die KI während eines 
 Um eine komplette SillyTavern-Installation zu übernehmen, nimm den Massenimport unter **Einstellungen → Daten**. Er bringt Charaktere, Chats, Presets und Lorebooks gemeinsam mit. Siehe [Aus SillyTavern importieren](../data/importing-from-sillytavern.md).
 
 <a id="update-a-character-you-already-have"></a>
-
 ## Einen vorhandenen Charakter aktualisieren
 
 Wenn der Autor einer Karte eine neuere Version veröffentlicht, kannst du deine Kopie aktualisieren, statt eine zweite hinzuzufügen. Der Charakter behält sein Feld **Title / comment** (Titel / Kommentar), seine Chats, Erinnerungen, Galerie, Sprites, seinen Ordner, Favoritenstern, seine Farben und deine eigenen Tags. Seine aktuelle Karte wird zuerst im **Versionsverlauf** gespeichert (auch bei ausgeschalteter automatischer Versionierung), damit du zurückwechseln kannst.
@@ -119,7 +116,6 @@ Alle drei Formate behalten das Feld **Title / comment** des Charakters, die kurz
 Das [Player Setup](interactive-onboarding.md) einer Karte bleibt bei **Marinara Native** und **Compatible PNG Card** erhalten. So stellt die Karte ihre Fragen weiterhin, wenn jemand sie in Marinara importiert. **Compatible JSON** lässt es weg.
 
 <a id="export-many-characters-at-once"></a>
-
 ## Viele Charaktere auf einmal exportieren
 
 1. Klick in der oberen Navigationsleiste auf **Characters** (oder zuerst auf **More**, falls der Eintrag nicht angezeigt wird).
@@ -130,7 +126,6 @@ Das [Player Setup](interactive-onboarding.md) einer Karte bleibt bei **Marinara 
 Ist nur ein Charakter ausgewählt, erhältst du dessen Datei ohne ZIP. Weitere Wege, Charaktere auszuwählen, stehen unter [Die Charakter-Bibliothek organisieren](library-organization.md#export-or-delete-many-characters).
 
 <a id="import-and-export-personas"></a>
-
 ## Personas importieren und exportieren
 
 Personas verwenden denselben Importer und dieselben Exportformate wie Charaktere.

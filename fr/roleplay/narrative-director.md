@@ -24,13 +24,13 @@ Un bouton **Push Story** apparaît alors au-dessus de ta zone de saisie, et une 
 
 Tu choisis le mode dans ce menu à chaque fois. Il n'y a ni mode par défaut, ni réglage de mode dans **Chat Settings**.
 
-Pour annuler avant d'envoyer, clique de nouveau sur le bouton armé. Tu vois "Push Story disarmed."
+Pour annuler avant d'envoyer, clique de nouveau sur le bouton **Faire avancer l'histoire**. Tu vois "Push Story disarmed."
 
 Si ça n'a pas marché : **Push Story** ne réagit pas pendant qu'une réponse est en cours de génération. Attends la fin de la réponse, puis clique dessus.
 
 ## Activer Secret Plot
 
-**Secret Plot** est un arc caché à long terme. L'IA garde un plan secret sur la direction que prend l'histoire. Ce plan est ajouté au prompt, le texte que Marinara envoie à l'IA, mais il te reste caché tant que tu ne le dévoiles pas. Il est désactivé par défaut. Contrairement à **Push Story**, il agit sur de nombreuses réponses et met à jour son plan à intervalle régulier.
+**Intrigue secrète** est un arc caché à long terme. L'IA garde un plan secret sur la direction que prend l'histoire. Marinara ajoute ce plan au prompt, le texte que Marinara envoie à l'IA, mais te le cache tant que tu ne le dévoiles pas. **Intrigue secrète** est désactivée par défaut. Contrairement à **Faire avancer l'histoire**, cette fonction agit sur de nombreuses réponses et met à jour son plan à intervalle régulier.
 
 1. Ouvre **Chat Settings → Agents** et trouve la carte **Narrative Director**.
 2. Active l'interrupteur **Secret Plot**. Son libellé indique "Maintain a hidden long-term arc for this roleplay."
@@ -54,7 +54,7 @@ L'arc est enregistré avec l'agent **Narrative Director**. Effacer les résultat
 
 ## Modifier le prompt Secret Plot
 
-Le **Secret Plot Prompt** (prompt de l'intrigue secrète) contient les instructions que le Narrative Director suit quand il écrit et met à jour l'arc. Le prompt intégré traite chaque arc comme un mystère à découvrir. Cela convient à l'aventure et à l'intrigue, mais peut ne pas convenir à une histoire portée par ses personnages.
+Le **Prompt de l'intrigue secrète** contient les instructions que le Narrative Director suit quand il écrit et met à jour l'arc. Le prompt intégré traite chaque arc comme un mystère à découvrir. Cela convient aux histoires d'aventure et d'intrigue, mais peut ne pas convenir à une histoire centrée sur les personnages.
 
 1. Ouvre **Agents** et modifie le **Narrative Director**.
 2. Dans la section **Secret Plot**, clique sur **Copy default to edit** (copier la valeur par défaut pour la modifier).

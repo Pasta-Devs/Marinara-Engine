@@ -1,6 +1,6 @@
 # Token-Budgets und Rekursion bei Lorebooks
 
-Budgets begrenzen, wie viel Lorebook-Text bei der KI ankommt, damit Lorebooks den Chat nicht verdrängen. In dieser Anleitung geht es um das **Token Budget** (Token-Budget) und das **Entry Limit** (Eintragsgrenze) jedes Lorebooks, um das **Lorebook Token Budget** (Token-Budget für Lorebooks) des Chats, darum, wie Marinara Einträge aussortiert, und um das rekursive Durchsuchen mit **Recursive** (rekursiv).
+Budgets begrenzen, wie viel Lorebook-Text bei der KI ankommt, damit Lorebooks nicht den Platz belegen, den der Chat braucht. In dieser Anleitung geht es um das **Token-Budget** und das **Eintragslimit** jedes Lorebooks, um das **Lorebook-Token-Budget** des Chats, darum, wie Marinara Einträge aussortiert, und um das rekursive Durchsuchen mit **Rekursiv**.
 
 Tokens sind kleine Textstücke, die Modelle zählen. Das Kontextfenster eines Modells gibt an, wie viel Text es auf einmal lesen kann, gemessen in Tokens. Lorebook-Text teilt sich dieses Fenster mit dem restlichen Prompt.
 
@@ -64,7 +64,7 @@ Wurden passende Einträge übersprungen, steht oben ein Hinweis: „N matching l
 
 Ein Eintrag mit leerem Text oder mit Text, den Makros zu nichts machen, steht nicht in der Liste. Seine Makros laufen trotzdem, ein `{{setvar}}` darin setzt die Variable also weiterhin. Stehen beide Budgets auf 0, kann nur die Grenze für den Ort übersprungene Einträge aufführen.
 
-Werden große Lorebooks immer wieder übersprungen, empfiehlt **Active Context** die Agenten **Knowledge Retrieval** oder **Knowledge Router**. Siehe [Wissensquellen](../agents/knowledge-sources.md). Für große Lorebooks eignen sie sich oft besser als eine höhere Grenze.
+Werden große Lorebooks immer wieder übersprungen, empfiehlt **Aktiver Kontext** die Agenten **Knowledge Retrieval** oder **Knowledge Router**. Siehe [Wissensquellen](../agents/knowledge-sources.md). Für große Lorebooks eignen sie sich oft besser als eine höhere Grenze.
 
 ## Rekursives Durchsuchen
 
@@ -74,9 +74,9 @@ Normalerweise durchsucht Marinara nur deine letzten Nachrichten nach Schlüsselw
 2. Schalte **Recursive** ein. Standardmäßig ist es aus.
 3. Passe **Max Depth** an, wenn du ändern willst, wie weit die Verkettung reicht.
 
-**Max Depth** ist die Anzahl zusätzlicher Suchdurchläufe. Der Standard ist 3, möglich sind Werte von 1 bis 10. Höhere Werte finden mehr zusammenhängendes Wissen und brauchen mehr Rechenzeit.
+**Maximale Tiefe** ist die Anzahl zusätzlicher Suchdurchläufe. Der Standard ist 3, möglich sind Werte von 1 bis 10. Höhere Werte finden mehr verwandte Einträge und brauchen mehr Rechenzeit.
 
-Jeder Eintrag hat außerdem einen eigenen Schalter **Recursion** (Rekursion), der standardmäßig aus ist. Er entscheidet, ob der Inhalt dieses Eintrags weitere Einträge auslösen kann. Lass ihn aus, solange der Eintrag keine weiteren nachziehen soll. Siehe [Lorebook-Einträge: Schlüsselwörter, Position und Timing](entries.md).
+Jeder Eintrag hat außerdem einen eigenen Schalter **Rekursion**, der standardmäßig aus ist. Er entscheidet, ob der Inhalt dieses Eintrags weitere Einträge auslösen kann. Lass ihn aus, solange der Eintrag keine weiteren Einträge auslösen soll. Siehe [Lorebook-Einträge: Schlüsselwörter, Position und Timing](entries.md).
 
 Rekursion umgeht die Budgets nicht. Einträge aus einem rekursiven Durchlauf zählen auf das **Token Budget**, das **Entry Limit** und das **Lorebook Token Budget** des Chats.
 

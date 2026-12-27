@@ -40,8 +40,8 @@
 
 更多原因：
 
-- **同一台机器上的代理或隧道。** 同一台机器上的反向代理或隧道需要登录，而且必须添加转发请求头，例如 `X-Forwarded-For`。nginx 和 HAProxy 默认不会添加；见[添加转发请求头](REMOTE_ACCESS.md#add-a-forwarding-header)。直连的 Tailscale 流量默认受信任。Tailscale Serve 或 Funnel 算作被转发的访问，需要登录。同主机的 Docker 网桥流量只在没有设置登录、`IP_ALLOWLIST` 或 `TRUSTED_AUTH_PROXY` 时才受信任。
-- **本机的自定义名称。** 在 `/etc/hosts` 里映射到 `127.0.0.1` 的名称会被算作被转发的访问。改用 `localhost`、`127.0.0.1`、本机的主机名或某个 `*.localhost` 名称。
+- **同一台机器上的代理或隧道。** 同一台机器上的反向代理或隧道需要登录，而且必须添加转发请求头，例如 `X-Forwarded-For`。nginx 和 HAProxy 默认不会添加；见[添加转发请求头](REMOTE_ACCESS.md#add-a-forwarding-header)。直连的 Tailscale 流量默认受信任。通过 Tailscale Serve 或 Funnel 的访问算作经代理转发，需要登录。同主机的 Docker 网桥流量只在没有设置登录、`IP_ALLOWLIST` 或 `TRUSTED_AUTH_PROXY` 时才受信任。
+- **本机的自定义名称。** 通过 `/etc/hosts` 里映射到 `127.0.0.1` 的名称访问，会被算作经代理转发。改用 `localhost`、`127.0.0.1`、本机的主机名或某个 `*.localhost` 名称。
 - **Too many wrong passwords.** 等 15 分钟再登录。忘了密码？在运行 Marinara 的那台电脑上，在 Marinara 文件夹里运行 `node scripts/reset-login.mjs`。在 Docker 里，运行 `docker exec <container> node scripts/reset-login.mjs`。重启服务器也能让它重新尝试。
 - **Untrusted request host.** 如果用的是公网域名或反向代理域名，把它准确的主机名加进 `.env` 的 `TRUSTED_HOSTS`。直连 IP 地址仍然会被接受。
 - **用本地名称打开时被要求登录。** 在 `IP_ALLOWLIST` 里、通过 Tailscale 连接，或者由[私有网络放行](REMOTE_ACCESS.md#private-network-bypass-reference)开关放行的设备，只有在通过 IP 地址、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称打开 Marinara 时才能免密码进入。其他 `.local`、`.home.arpa` 名称和单段名称需要登录。用 IP 地址打开 Marinara，或者把这个名称加进 `.env` 的 `TRUSTED_HOSTS`。在 Docker 里，加上你使用的局域网名称。服务器日志会写明是哪台设备、哪个名称。
@@ -122,7 +122,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 新版 Marinara 会把每个聊天的记录（消息、备选回复、记忆、图片）存进各自的文件，这样保存长聊天会更快。旧版本读不了这种布局，所以聊天看起来是空的。数据仍在磁盘上。
 
-Marinara 会拦下明显的降级。启动器会跳过会落到不兼容版本的自动更新，应用内更新器则会显示一条指向这里的错误。
+Marinara 会拦下明显的降级。启动器会跳过会安装不兼容版本的自动更新，应用内更新器则会显示一条指向这里的错误。
 
 如果你更新之后又回到了旧版本，请恢复更新前做的备份。见[降级到旧版本](UPGRADING.md#downgrading-to-an-older-version)，其中也说明了存储格式。
 
@@ -368,14 +368,14 @@ Marinara 把 `.charx` 角色卡、`.marinara` 包、智能体包和自定义智�
 | --- | --- |
 | **Marinara Engine could not start**(Marinara Engine 无法启动)，而且端口已被占用 | 另一个 Marinara 正在运行。关闭它。或者在消息提到的 `.env` 文件里，把 `PORT` 设为其他数字。 |
 | **Marinara Engine cannot copy this data**(Marinara Engine 无法复制这些数据) | 消息会写明原因。最常见的是旧的 Marinara 还在运行。关闭它，然后再试一次。 |
-| **Marinara Engine cannot find its data folder**(Marinara Engine 找不到它的数据文件夹) | 接上存放这个文件夹的驱动器，然后点击 **Try again**(重试)。如果你移动过这个文件夹，点击 **Choose where it is now**(选择它现在的位置)。 |
+| **Marinara Engine cannot find its data folder**(Marinara Engine 找不到它的数据文件夹) | 接上存放这个文件夹的驱动器，然后点击 **Try again**(重试)。如果你移动过这个文件夹，点击 **Choose its current location**(选择当前位置)。 |
 | **Marinara Engine was not updated**(Marinara Engine 没有更新) | 消息会写明原因。你仍在使用之前的版本，其中没有任何改动。 |
 | **The newest release has no update file for this app**(最新版本没有适用于这个应用的更新文件) | 这个版本还没有适合你系统的文件。稍后再试。 |
 | 手机打不开 Marinara | 应用一开始只响应它所在的电脑。见[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)。 |
 | 窗口关闭了，又没有托盘图标 | 再启动一次应用，窗口就会重新出现。 |
 | 点击麦克风按钮后出现报错 | 语音转文字在应用的窗口里不能用。在托盘图标的菜单里选择 **Open in browser**(在浏览器中打开)，在浏览器里听写。 |
 
-> **警告：** 数据文件夹那条消息里的 **Use the default folder**(使用默认文件夹)，会以默认文件夹里现有的内容启动，里面也可能什么都没有。之后应用就不再记得另一个文件夹。
+> **警告：** 数据文件夹那条消息里的 **Use the default folder**(使用默认文件夹)，会以默认文件夹里现有的内容启动，里面也可能什么都没有。之后应用就不再使用另一个文件夹。
 
 <a id="android-app-problems"></a>
 
@@ -534,7 +534,7 @@ pnpm store prune
 
 ### Addons 里找不到 External Extensions
 
-只有两道开关都打开，这一节才会出现。
+只有下面两项设置都开启，这一节才会出现。
 
 1. 在宿主机的 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`。
 2. 稍等片刻，然后打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，开启 **Allow third-party extension imports**(允许导入第三方扩展)。
@@ -543,7 +543,7 @@ pnpm store prune
 
 如果 Marinara 是在手机上的 [Android 应用](installation/android-app.md)里运行的，这个开关始终是禁用状态，**External Extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
 
-只要有一道开关是关的，外部扩展记录就不会显示，也无法运行。重新打开开关也不会让它们自动重新启用。
+只要有一项设置关闭，外部扩展记录就不会显示，也无法运行。重新开启这些设置也不会自动重新启用扩展。
 
 ### 导入的浏览器扩展出现了却不工作
 

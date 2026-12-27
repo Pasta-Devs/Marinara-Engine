@@ -20,18 +20,18 @@ Ikona zębatki i każdy link do Ustawień otwierają odtąd pływające okno tam
 ### Wyciąganie panelu przez przeciąganie
 
 - Z paska bocznego: zdecydowanie przeciągnij nagłówek panelu. Początkowo stawia opór, a potem odrywa się do okna pod wskaźnikiem. Jeśli puścisz go przed oderwaniem, wróci na miejsce.
-- Z przycisku na górnym pasku: naciśnij przycisk i zdecydowanie przeciągnij go na zewnątrz. Przycisk rozciąga się za wskaźnikiem, a potem wyrasta z niego okno panelu, niezależnie od poprzedniego położenia. Szybkie przeciągnięcie musi być dłuższe, więc muśnięcie górnego paska nie wyciągnie panelu. Kliknięcie przycisku nadal otwiera i zamyka panel.
+- Z przycisku na górnym pasku: naciśnij przycisk i zdecydowanie przeciągnij go na zewnątrz. Przycisk rozciąga się w stronę wskaźnika, a potem otwiera się z niego okno panelu w poprzednim położeniu. Szybkie przeciągnięcie musi być dłuższe, więc muśnięcie górnego paska nie wyciągnie panelu. Kliknięcie przycisku nadal otwiera i zamyka panel.
 
-Panel odłączył się przez pomyłkę? Trzymając go, wróć do miejsca rozpoczęcia i puść albo upuść go na krawędzi paska bocznego, a wróci na pasek. Przeciągnięcie go tam później zadokuje go obok paska bocznego.
+Jeśli odłączysz panel przez pomyłkę, nadal go trzymając, wróć do miejsca rozpoczęcia i puść albo upuść go na krawędzi paska bocznego, a wróci na pasek. Przeciągnięcie go tam później zadokuje go obok paska bocznego.
 
 ### Przesuwanie, zmiana rozmiaru i dokowanie panelu
 
-- Przeciągnij nagłówek, żeby przesunąć panel. Przeciągnij krawędź lub narożnik, żeby zmienić rozmiar. Pływające okno przesuwa się nad zadokowanymi panelami, takimi jak pasek boczny.
-- Upuść panel przy lewej lub prawej krawędzi ekranu, żeby go tam zadokować. Aplikacja zrobi mu miejsce. Przeciągnij wewnętrzną krawędź, żeby zmienić szerokość. Obrys pokazuje miejsce docelowe. Chodzi o krawędzie ekranu, także gdy są tam zadokowane inne panele.
+- Przeciągnij nagłówek, żeby przesunąć panel. Przeciągnij krawędź lub narożnik, żeby zmienić rozmiar. Pływające okno może przesuwać się nad zadokowanymi panelami, takimi jak pasek boczny.
+- Upuść panel przy lewej lub prawej krawędzi ekranu, żeby go tam zadokować. Aplikacja zmieni rozmiar pozostałej części ekranu, żeby zrobić mu miejsce. Przeciągnij wewnętrzną krawędź, żeby zmienić szerokość. Obrys pokazuje, gdzie okno zostanie zadokowane. Chodzi o krawędzie ekranu, także gdy są tam zadokowane inne panele.
 - Upuść panel przy górnej krawędzi, żeby wypełnił ekran pod górnym paskiem, aż do paska bocznego, jeśli jest otwarty. Przeciągnij krawędź nad pasek boczny, jeśli chcesz większe okno.
-- Przy każdej krawędzi ekranu mieści się jeden panel. Upuść panel na krawędzi zajętej przez inny panel albo otwórz panel, który był tam zadokowany, a ten drugi zsunie się z krawędzi do własnego okna.
-- [Professor Mari](../home/professor-mari.md#float-her-beside-your-work-computer) zachowuje swoją krawędź: panel dokuje się obok niej. Zadokowana asystentka pozostaje też nad pływającymi oknami.
-- Zadokowane okna zawsze zostawiają miejsce na każdy przycisk górnego paska. Zadokowane okno przestaje się tam poszerzać, a krawędź bez wolnego miejsca pozostaje ciemna, więc okno zostaje tam, gdzie je puścisz. Jeśli później zabraknie miejsca nawet na najwęższe zadokowane okna (po zmniejszeniu okna aplikacji lub otwarciu paska bocznego), ostatnio zadokowany panel zsunie się do własnego okna.
+- Przy każdej krawędzi ekranu mieści się jeden panel. Upuść panel na krawędzi zajętej przez inny panel albo otwórz panel, który był tam zadokowany, a ten drugi zostanie oddokowany do własnego pływającego okna.
+- [Professor Mari](../home/professor-mari.md#float-her-beside-your-work-computer) pozostaje przy swojej krawędzi ekranu, a panel dokuje się obok niej. Zadokowana asystentka pozostaje też nad pływającymi oknami.
+- Zadokowane okna zawsze zostawiają miejsce na każdy przycisk górnego paska. Zadokowanego okna nie można poszerzyć poza ten punkt, a krawędź bez wolnego miejsca nie pokazuje obrysu, więc okno zostaje tam, gdzie je puścisz. Jeśli później zabraknie miejsca nawet na najwęższe zadokowane okna (po zmniejszeniu okna aplikacji lub otwarciu paska bocznego), ostatnio zadokowany panel zostanie oddokowany do własnego pływającego okna.
 - Kilka paneli może pływać naraz. Kliknij okno, żeby przenieść je na wierzch. Zadokowane panele pozostają pod pływającymi oknami.
 
 ### Co widać w szerokim oknie
@@ -43,14 +43,14 @@ Panel odłączył się przez pomyłkę? Trzymając go, wróć do miejsca rozpocz
 
 ### Edycja z pływającego panelu
 
-Otwórz postać, personę, lorebook, preset, model lub agenta z jego pływającego okna (albo regex lub funkcję w panelu **Presety**, lub **Przeglądaj agentów** w panelu **Agenci**) albo utwórz w nim postać, personę lub preset. Okno usuwa się na czas edycji: przelatuje na pasek boczny, żeby nie zasłaniać edytora, a lista pozostaje widoczna i pozwala przełączać elementy.
+Otwórz postać, personę, lorebook, preset, model lub agenta z jego pływającego okna (albo regex lub funkcję w panelu **Presety**, lub **Przeglądaj agentów** w panelu **Agenci**) albo utwórz w nim postać, personę lub preset. Na czas edycji okno przenosi się na pasek boczny, żeby nie zasłaniać edytora, a lista nadal pozwala przełączać elementy.
 
 Zamknij edytor, a lista wróci do swojego okna, otwartego w poprzednim miejscu, zaś pasek boczny pokaże wcześniejszą zawartość. Jeśli podczas edycji otworzysz na pasku bocznym coś innego, ta zawartość zostanie, a okno pozostanie zamknięte do kliknięcia jego przycisku. Zadokowane okno lub panel na pasku bocznym pozostaje na miejscu.
 
 ### Odkładanie lub zamykanie panelu
 
-- Upuść panel na jego przycisku na górnym pasku. Podczas przeciągania przycisk świeci. W jego pobliżu świeci mocniej i porusza się (przy ograniczonym ruchu tylko świeci mocniej). Puść tam panel, a zostanie odłożony i zamknięty. Pasek boczny zachowuje dotychczasową zawartość. Jeśli zaczynasz przeciąganie tuż obok przycisku, najpierw odsuń się od niego.
-- Kliknij **X** albo naciśnij <kbd>Esc</kbd> wewnątrz okna. W polu z wpisanym tekstem <kbd>Esc</kbd> pozostaje przypisany do pola: kliknij **X** lub najpierw wyjdź z pola. Okno kurczy się do swojego przycisku na górnym pasku, żeby pokazać, dokąd trafiło. Zamykany panel na pasku bocznym robi to samo. Przy ograniczonym ruchu oba zamykają się od razu.
+- Upuść panel na jego przycisku na górnym pasku. Podczas przeciągania przycisk świeci. W jego pobliżu świeci mocniej i porusza się (przy ograniczonym ruchu tylko świeci mocniej). Puść tam panel, żeby go zamknąć. Pasek boczny zachowuje dotychczasową zawartość. Jeśli zaczynasz przeciąganie tuż obok przycisku, najpierw odsuń się od niego.
+- Kliknij **X** albo naciśnij <kbd>Esc</kbd> wewnątrz okna. W polu z wpisanym tekstem <kbd>Esc</kbd> działa na pole, a nie na okno: kliknij **X** lub najpierw wyjdź z pola. Okno kurczy się do swojego przycisku na górnym pasku, żeby pokazać, gdzie można je ponownie otworzyć. Zamykany panel na pasku bocznym robi to samo. Przy ograniczonym ruchu oba zamykają się od razu.
 - Kliknij **Dock Settings back into the sidebar** (powrót ustawień na pasek boczny; ten sam przycisk co **Float Settings**), żeby przywrócić panel na pasku bocznym. **Resetuj wygląd** w **Ustawienia → Wygląd** robi to dla każdego panelu.
 
 Po odłożeniu panelu na jego przycisk kliknięcie przycisku znów otwiera go na pasku bocznym.
@@ -68,18 +68,18 @@ Zamknięty w ten sposób edytor postaci, persony, lorebooka lub presetu zapisuje
 Edytory postaci, person, lorebooków, presetów, funkcji, regexów i agentów otwierają się jako pełna strona, podobnie jak strona ustawień agenta z jego pakietu. Żeby czytać czat podczas edycji, otwórz edytor w pływającym oknie:
 
 1. Kliknij **Float** (pływające okno) w nagłówku edytora (przycisk obrazu w obrazie). Nazwa zależy od edytora: **Float Character** (pływające okno postaci), **Float Agent** (pływające okno agenta) i tak dalej. Możesz też zdecydowanie przeciągnąć nagłówek w dół.
-2. Edytor odrywa się do okna nad czatem. Czat pod nim pozostaje aktywny, a wpisany tekst zostaje bez zmian.
+2. Edytor odrywa się do okna nad czatem. Czat pod nim nadal działa, a niezapisany tekst zostaje zachowany.
 
 Jak działa pływający edytor:
 
-- Przesuwa się, zmienia rozmiar i dokuje przy krawędziach ekranu tak jak pływający panel oraz układa się warstwowo z oknami paneli: kliknij wybrane okno, żeby przenieść je na wierzch.
+- Przesuwa się, zmienia rozmiar i dokuje przy krawędziach ekranu tak jak pływający panel oraz nakłada się na okna paneli: kliknij wybrane okno, żeby przenieść je na wierzch.
 - Wąskie okno pokazuje wąski układ. W edytorach z sekcjami wybierz sekcję z listy u góry. Edytor agentów układa ustawienia w jednej kolumnie.
 - Nagłówek podaje rodzaj edytora (**Postać**, **Persona** i tak dalej) oraz zawiera przyciski **Back to a full page** (powrót do pełnej strony, przycisk obrazu w obrazie) i **Close the editor** (zamknięcie edytora).
-- Wszystkie te edytory dzielą jedno okno: otwórz lorebook z postaci, a pojawi się w tym samym oknie. Edytor zapamiętuje tryb pływający i położenie dla następnego otwieranego edytora.
+- Wszystkie te edytory dzielą jedno okno: otwórz lorebook z postaci, a pojawi się w tym samym oknie. Następny otwarty edytor też pojawi się w pływającym oknie, w tym samym miejscu.
 - Wybierz inny czat, gdy edytor pływa, a pozostanie nad nim otwarty. Zadokowany przy krawędzi lub wypełniający ekran pozostaje otwarty także po kliknięciu **Strona główna**.
 - <kbd>Esc</kbd> wewnątrz okna cofa o jeden krok, jak przycisk **Wstecz** w edytorze. **Close the editor** lub <kbd>Esc</kbd> na ostatnim kroku zwija okno do przycisku jego panelu na górnym pasku.
 - Upuść okno na przycisku jego panelu na górnym pasku, żeby je zamknąć: **Postacie**, **Persony**, **Księgi wiedzy**, **Presety** (dla presetów, funkcji i skryptów regex) lub **Agenci**. Następny edytor znów otworzy się jako pełna strona. Nie można tam upuścić funkcji, skryptu regex ani agenta z niezapisanymi zmianami: najpierw zapisz zmiany lub użyj **Close the editor**.
-- Strona pakietu, która rysuje własny nagłówek, nie ma przycisku **Float**. Pływa tylko wtedy, gdy ostatni otwarty edytor też pływał.
+- Strona pakietu, która ma własny nagłówek, nie ma przycisku **Float**. Pływa tylko wtedy, gdy ostatni otwarty edytor też pływał.
 - Professor Mari nie dokuje obok pływającego edytora. Zachowuje własne okno.
 
 W układzie telefonu edytory otwierają się jako panel wysuwany od dołu ekranu.
@@ -93,7 +93,7 @@ Na komputerze **Ustawienia czatu** pływają nad czatem, a zawartość dopasowuj
 - Przesuwanie: przeciągnij pasek tytułu. Możesz też ustawić na nim fokus i użyć klawiszy strzałek, z <kbd>Shift</kbd> dla większych kroków.
 - Zmiana rozmiaru: przeciągnij krawędź lub narożnik. Możesz też ustawić fokus na uchwycie w prawym dolnym rogu i użyć klawiszy strzałek.
 - Przypinanie: kliknij **Przypnij okno**. Przypięte okno pozostaje otwarte po kliknięciu gdzie indziej i otwiera się ponownie po odświeżeniu. Nieprzypięte okno zamyka się po kliknięciu poza nim lub naciśnięciu <kbd>Esc</kbd>, chyba że piszesz albo korzystasz z otwartego menu.
-- Blokowanie: kliknij **Zablokuj okno**. Nie można przesuwać okna ani zmieniać jego rozmiaru, a jego przycisk pozostaje na miejscu. Nadal możesz je otworzyć.
+- Blokowanie: kliknij **Zablokuj okno**. Nie można przesuwać okna ani zmieniać jego rozmiaru, a jego przycisku nie można przesunąć. Nadal możesz je otworzyć.
 - Zamykanie: kliknij **X**.
 
 Okna pozostają w obszarze czatu. Okno lub przycisk może znajdować się obok pola wiadomości, ale nigdy go nie zasłania. Na telefonie Ustawienia czatu otwierają się jako panel na całą szerokość, mieszczący się nad klawiaturą.
@@ -118,7 +118,7 @@ Na telefonie wydzielenie sekcji zamyka Ustawienia czatu i dodaje sekcję do menu
 
 ### Menu narzędzi czatu na telefonie
 
-Ruchomy przycisk z trzema kropkami mieści narzędzia wyjęte z Ustawień czatu. Dotknij go, żeby rozwinąć okrągłe przyciski z ikonami, a potem dotknij narzędzia. Dotknij kropek ponownie, żeby je zwinąć. Przyciski trackerów, mapy gry i profili postaci pozostają osobno.
+Ruchomy przycisk z trzema kropkami zawiera narzędzia wyjęte z Ustawień czatu. Dotknij go, żeby rozwinąć okrągłe przyciski z ikonami, a potem dotknij narzędzia. Dotknij kropek ponownie, żeby je zwinąć. Przyciski trackerów, mapy gry i profili postaci nie należą do tego menu.
 
 Przeciągnij przycisk z trzema kropkami, żeby przesunąć menu. Otwórz je i użyj kłódki u góry, żeby zablokować położenie. Gdy jest odblokowane, przeciągnij narzędzie w górę lub w dół, żeby zmienić kolejność, albo ustaw na nim fokus i użyj klawiszy strzałek. Blokada wyłącza przesuwanie i zmianę kolejności. Menu używa twojego stylu widgetów czatu.
 
@@ -140,7 +140,7 @@ Przeciągnij przycisk, żeby go przesunąć. Podczas przeciągania pobliskie prz
 
 Każdy czat pamięta rozmiary i położenia okien, przypięcia i blokady, wydzielone sekcje oraz położenia przycisków. Położenia na telefonie oraz kolejność i blokada menu narzędzi czatu zapisują się osobno od położeń na komputerze.
 
-Żeby zacząć od nowa w jednym czacie, kliknij **Resetuj widok** (okrągła strzałka) na pasku tytułu Ustawień czatu i potwierdź. Wydzielone sekcje wrócą na miejsce, a rozmiary i położenia okien, przypięcia i blokady wrócą do początkowego układu czatu.
+Żeby zacząć od nowa w jednym czacie, kliknij **Resetuj widok** (okrągła strzałka) na pasku tytułu Ustawień czatu i potwierdź. Wydzielone sekcje wrócą do Ustawień czatu, a rozmiary i położenia okien, przypięcia i blokady wrócą do początkowego układu czatu.
 
 <a id="choose-a-layout-for-new-chats"></a>
 
@@ -150,9 +150,9 @@ Gwiazdka obok **Resetuj widok** (**Favorite layout**, ulubiony układ) ustawia b
 
 1. Rozmieść okna i przyciski. Umieść narzędzia w Ustawieniach czatu lub je wydziel.
 2. Ukryj wskazówki dotyczące układu, jeśli nowe czaty też mają je ukrywać.
-3. Kliknij gwiazdkę. Wypełnia się, gdy bieżący układ, wskazówki i tryb Scoped Regex Scripts odpowiadają zapisanemu ulubionemu układowi.
+3. Kliknij gwiazdkę. Jest wypełniona, gdy bieżący układ, wskazówki i tryb Scoped Regex Scripts odpowiadają zapisanemu ulubionemu układowi.
 
-Ulubiony układ zapisuje położenia, rozmiary, przypięcia, blokady, wydzielone lub zadokowane narzędzia, ustawienie wskazówek dotyczących układu oraz tryb [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) czatu. Czat z opcją **Użyj ustawienia domyślnego presetu** nie zapisuje trybu, więc nowe czaty podążają za swoim presetem promptu. Postacie, model, ustawienia AI i wiadomości pozostają w czacie.
+Ulubiony układ zapisuje położenia, rozmiary, przypięcia, blokady, wydzielone lub zadokowane narzędzia, ustawienie wskazówek dotyczących układu oraz tryb [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) czatu. Czat z opcją **Użyj ustawienia domyślnego presetu** nie zapisuje trybu, więc nowe czaty podążają za swoim presetem promptu. Ulubiony układ nie obejmuje postaci, modelu, ustawień AI ani wiadomości.
 
 Żeby zastąpić ulubiony układ, zmień rozmieszczenie i kliknij gwiazdkę ponownie. Żeby przestać go używać, kliknij wypełnioną gwiazdkę. Wpływa to tylko na czaty tworzone później. Świeża instalacja ma narzędzia w Ustawieniach czatu i nie ma ulubionego układu.
 

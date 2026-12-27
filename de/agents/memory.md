@@ -27,7 +27,7 @@ Memory Recall arbeitet mit Embeddings. Ein Embedding ist ein numerischer Fingera
 2. Such den Abschnitt **Memory Recall**.
 3. Schalte **Enable Memory Recall** ein.
 
-Die Einstellung gilt pro Chat. In Conversation-Chats ist sie anfangs an, ebenso in Roleplay- oder Game-Chats mit aktiver Szene. In allen anderen Chats ist sie anfangs aus.
+Die Einstellung gilt pro Chat. In Conversation-Chats ist sie standardmäßig an, ebenso in Roleplay- oder Game-Chats mit aktiver Szene. In allen anderen Chats ist sie standardmäßig aus.
 
 Solange Memory Recall aus ist, erstellt Marinara für den Chat keine neuen Chunks, außer einer seiner eigenen Agenten liest sie. Die vorhandenen Chunks bleiben erhalten. Schaltest du es ein, holt Marinara im Hintergrund auf und erstellt Chunks aus den Nachrichten, die in der Zwischenzeit dazugekommen sind. Du kannst weiterchatten. Bei einem langen Chat dauert das einen Moment. Nutzt du für Embeddings ein Konto, werden diese älteren Nachrichten dabei an den Dienst geschickt.
 
@@ -82,7 +82,7 @@ Die Symbolleiste hat Symbole zum Exportieren, Importieren, Neuaufbauen und Leere
 Memory Recall holt nur Nachrichten zurück, die nicht mehr im Prompt stehen. Solange der ganze Chat ins Kontextfenster passt, fügt es nichts hinzu, weil die KI bereits jede Nachricht liest. Sobald ältere Nachrichten weggelassen werden, damit der Prompt hineinpasst, durchsucht der Erinnerungsabruf diese Nachrichten.
 
 - Ein Chunk wird nur abgerufen, wenn keine seiner Nachrichten im Prompt steht.
-- Auch Erinnerungen brauchen Platz. Werden sie hinzugefügt, können dafür die ältesten Nachrichten wegfallen, die sonst noch hineinpassen würden. Der Erinnerungsabruf kann auch diese zurückholen.
+- Auch abgerufene Erinnerungen brauchen Platz. Werden sie hinzugefügt, können dafür die ältesten Nachrichten wegfallen, die sonst noch hineinpassen würden. Der Erinnerungsabruf kann auch diese zurückholen.
 - Nachrichten, die wegen **Limit für Kontextnachrichten** wegfallen, gelten als außerhalb des Prompts.
 - Aus einem anderen Chat importierte Erinnerungen können jederzeit abgerufen werden.
 
@@ -140,8 +140,8 @@ Jede automatische Zusammenfassung deckt nur Nachrichten ab, die noch keine Zusam
 
 Was das Zusammenfassungsmodell außer dem Prompt und den Nachrichten bekommt, die es zusammenfasst. Du wählst es wie die Kontextquellen eines Agenten. Jede Zusammenfassungsanfrage listet außerdem alle Charaktere des Chats mit Namen auf, auch Charaktere, die nicht in der aktuellen Szene sind, damit die Zusammenfassung die richtigen Namen nutzt. Das gilt für **Generate**, **Range**, **Backfill** und Automatic Summaries; **Combine** bekommt nichts davon.
 
-- **Characters** (Charaktere): die Karten aller Charaktere im Chat. **Public Face** (Öffentliches Profil) sendet nur den Namen und das Public Face jedes Charakters. Standardmäßig an, auf Public Face.
-- **Persona**: die Karte deiner Persona, als **Public Face** oder **Full card** (Ganze Karte). Standardmäßig an, auf Public Face.
+- **Charaktere**: die Karten aller Charaktere im Chat. **Public Face** sendet nur den Namen und das Public Face jedes Charakters. Standardmäßig an und auf **Public Face** eingestellt.
+- **Persona**: die Karte deiner Persona, als **Public Face** oder **Vollständige Karte**. Standardmäßig an und auf **Public Face** eingestellt.
 - **Tracker data**: der Tracker-Stand zur letzten zusammengefassten Nachricht oder nur die Abschnitte, die du auswählst, dazu Datum, Uhrzeit und Ort überall dort, wo sie sich innerhalb dieser Nachrichten geändert haben. Standardmäßig aus.
 - **Lorebook entries**: immer aktive Einträge und die Einträge, deren Schlüsselwörter irgendwo in den zusammengefassten Nachrichten vorkommen, unabhängig von der Scan-Tiefe des Lorebooks. Standardmäßig aus.
 - **Author notes** (Autorennotizen): die aktuellen Autorennotizen des Chats. Standardmäßig aus.
@@ -166,15 +166,15 @@ Ist **Alte Nachrichten schrittweise entfernen** an (Chat-Einstellungen → Erwei
 
 Manche Fakten gehören nur manchen Charakteren: ein Geheimnis, eine Lüge, die nur der Lügner kennt, eine Szene, die ein anderer Charakter verpasst hat. Ist **Private notes** an, darf das Zusammenfassungsmodell solche Fakten als private Notizen zu einem Eintrag hinzufügen, jeweils mit den Charakteren, die sie kennen. Eine Notiz nennt Charaktere beim Namen; ein Name, der zu keinem Charakter im Chat passt, wird verworfen, und eine Notiz ohne bekannten Namen wird mit ihm verworfen.
 
-Im Antwort-Prompt sieht jeder Charakter nur die Notizen, die ihn nennen, nach dem gemeinsamen Zusammenfassungstext, als ein Block pro Charaktergruppe, zum Beispiel `[Known only to Kaito: Kaito took the key from the desk.]`. In einem Gruppenchat mit zusammengeführten Antworten teilen sich die gemeinsam antwortenden Charaktere einen Prompt: Jeder Block erscheint einmal, gekennzeichnet mit den Charakteren, die er nennt, und das Modell erfährt, wer ihn kennt, statt dass der Block nur diesen Charakteren gezeigt wird. Notizen gehen nach Charaktername, deshalb teilen sich zwei Charaktere mit demselben Namen ihre Notizen. Agenten, die die Chat-Zusammenfassung erhalten, Advanced Memory und die Embeddings der Zusammenfassung sehen private Notizen nie. Ein Agent, der den Antwort-Prompt bearbeitet, liest diesen Prompt so, wie er ist, Notizen eingeschlossen.
+Im Antwort-Prompt sieht jeder Charakter nur die Notizen, die ihn nennen, nach dem gemeinsamen Zusammenfassungstext, als ein Block pro Charaktergruppe, zum Beispiel `[Known only to Kaito: Kaito took the key from the desk.]`. In einem Gruppenchat mit zusammengeführten Antworten teilen sich die gemeinsam antwortenden Charaktere einen Prompt: Jeder Block erscheint einmal, gekennzeichnet mit den Charakteren, die er nennt, und das Modell erfährt, wer ihn kennt, statt dass der Block nur diesen Charakteren gezeigt wird. Notizen werden anhand des Charakternamens zugeordnet, deshalb teilen sich zwei Charaktere mit demselben Namen ihre Notizen. Agenten, die die Chat-Zusammenfassung erhalten, Advanced Memory und die Embeddings der Zusammenfassung sehen private Notizen nie. Ein Agent, der den Antwort-Prompt bearbeitet, liest diesen Prompt so, wie er ist, Notizen eingeschlossen.
 
 Solange **Private notes** an ist, bekommt die Karte **Summary Prompt** einen Tab **Private notes**. Sein Prompt sagt dem Zusammenfassungsmodell, was als privat gilt und wie es jede Notiz schreibt. Der eingebaute Prompt verlangt Fakten in der dritten Person, mit einer kurzen Zeile, die der Charakter tatsächlich gesagt hat, wenn sie zeigt, wie er spricht, damit sich seine Stimme später treffen lässt. Wähl **Edit**, um den Prompt an Ort und Stelle zu ändern, etwa damit jeder Charakter eine Erinnerung in der Ich-Form behält; das funktioniert auch in einem Chat mit nur einem Charakter. **Reset to default** (auf Standard zurücksetzen) stellt den eingebauten Prompt wieder her. Die App hängt das Antwortformat hinter deinen Prompt, deshalb kann eine Bearbeitung nicht kaputtmachen, wie Notizen gelesen werden. Der Prompt gilt für jeden Chat, und der Import-Prompt von Long-Term Memory bekommt ihn nie.
 
-Klapp einen Eintrag auf, um seine Notizen zu lesen. Unter **Edit** änderst du den Text einer Notiz, wählst, wer sie kennt, fügst mit **Add private note** eine Notiz hinzu oder löschst eine. Ein Eintrag kann Notizen enthalten und keinen Zusammenfassungstext.
+Klapp einen Eintrag auf, um seine Notizen zu lesen. Unter **Bearbeiten** änderst du den Text einer Notiz, wählst, wer sie kennt, fügst mit **Add private note** eine Notiz hinzu oder löschst eine. Ein Eintrag kann Notizen enthalten und keinen Zusammenfassungstext.
 
-Werden Einträge zusammengeführt, wird nur der Zusammenfassungstext gekürzt. Ihre Notizen werden unverändert übernommen, jeweils mit dem Eintrag gekennzeichnet, aus dem sie stammen, etwa `Messages #12–#20 — The harbor`. Einträge, die zusammen mehr als 50 Notizen enthalten, lassen sich nicht zusammenführen; lösch zuerst einige Notizen.
+Werden Einträge zusammengeführt, wird nur der Zusammenfassungstext gekürzt. Ihre Notizen werden unverändert übernommen, jeweils mit dem Eintrag gekennzeichnet, aus dem sie stammen, etwa `Messages #12–#20 — The harbor`. Einträge, die zusammen mehr als 50 Notizen enthalten, lassen sich nicht zusammenführen. Lösch zuerst einige Notizen.
 
-Schaltest du **Private notes** aus, entstehen keine neuen Notizen. Bereits gespeicherte Notizen bleiben in ihren Einträgen und erreichen weiterhin ihre Charaktere; lösch sie unter **Edit**, um sie zu entfernen. Ist Advanced Memory an, bekommen Antworten die Zusammenfassungen über Advanced Memory, das nur ihren gemeinsamen Text verwendet, private Notizen erreichen also niemanden.
+Schaltest du **Private notes** aus, entstehen keine neuen Notizen. Bereits gespeicherte Notizen bleiben in ihren Einträgen und erreichen weiterhin ihre Charaktere; lösch sie unter **Bearbeiten**, um sie zu entfernen. Ist Advanced Memory an, bekommen Antworten die Zusammenfassungen über Advanced Memory, das nur ihren gemeinsamen Text verwendet, deshalb erhält kein Charakter die privaten Notizen.
 
 ### Semantic retrieval
 
@@ -236,7 +236,7 @@ In einem Gruppenchat mit zusammengeführten Antworten spricht eine einzige Antwo
 
 ## Automatic Summarization (Conversation)
 
-Conversation-Chats fassen jeden Kalendertag zusammen und bündeln abgeschlossene Wochen dann zu einer Wochenzusammenfassung. In den Prompt wandern danach nur noch die Wochenzusammenfassungen, die Tageszusammenfassungen der laufenden Woche und die heutigen Nachrichten. Das läuft von allein und lässt sich nicht abschalten.
+Conversation-Chats fassen jeden Kalendertag zusammen und bündeln abgeschlossene Wochen dann zu einer Wochenzusammenfassung. Der Prompt enthält danach nur noch die Wochenzusammenfassungen, die Tageszusammenfassungen der laufenden Woche und die heutigen Nachrichten. Das läuft von allein und lässt sich nicht abschalten.
 
 ### Zusammenfassungen bearbeiten
 
@@ -244,7 +244,7 @@ Conversation-Chats fassen jeden Kalendertag zusammen und bündeln abgeschlossene
 2. Such **Automatic Summarization**.
 3. Klick auf **Edit Summaries**.
 
-Das Fenster listet zuerst die Wochen auf, danach die Tage, die noch in keiner Woche stecken. Klapp einen Eintrag auf, um den Text unter **Summary** und die Zeilen unter **Key Details** zu bearbeiten.
+Das Fenster listet zuerst die Wochen auf, danach die Tage, die noch nicht zu einer Woche zusammengefasst wurden. Klapp einen Eintrag auf, um den Text unter **Zusammenfassung** und die Zeilen unter **Wichtige Details** zu bearbeiten.
 
 ### Festlegen, wann ein Tag endet
 
@@ -253,7 +253,7 @@ Das Fenster listet zuerst die Wochen auf, danach die Tage, die noch in keiner Wo
 
 ### Fehlende Tage nachtragen
 
-Ein Tag kann ohne Zusammenfassung bleiben, etwa nachdem du einen alten Chat importiert hast. Im Fenster hat das Panel **Missing Summaries** eine Schaltfläche **Backfill**. Sie versucht es für bis zu 14 zurückliegende Tage auf einmal erneut. Wechselst du das Modell für die Zusammenfassungen, werden vorhandene Tages- oder Wocheneinträge nicht neu geschrieben.
+Ein Tag kann ohne Zusammenfassung bleiben, etwa nachdem du einen alten Chat importiert hast. Im Fenster hat das Panel **Fehlende Zusammenfassungen** eine Schaltfläche **Nachholen**. Sie versucht es für bis zu 14 zurückliegende Tage auf einmal erneut. Wechselst du das Modell für die Zusammenfassungen, werden vorhandene Tages- oder Wocheneinträge nicht neu geschrieben.
 
 <a id="advanced-memory-recall-roleplay-and-game-mode"></a>
 

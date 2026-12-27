@@ -72,31 +72,31 @@ Une Experience peut apporter ses propres compagnons : des habitants de son monde
 
 ## L'inventaire
 
-Clique sur le bouton **Inventory** au-dessus du texte de l'histoire. Une grille de cases s'ouvre. Chaque case est une pile : un objet et sa quantité. Clique sur une pile pour la sélectionner.
+Clique sur le bouton **Inventory** au-dessus du texte de l'histoire. Une grille de cases s'ouvre. Chaque case est une pile qui affiche un objet et sa quantité. Clique sur une pile pour la sélectionner.
 
 Chaque membre de l'équipe a son propre sac. L'inventaire s'ouvre sur **All** (tout), qui montre tous les sacs ensemble, avec sur chaque pile le nom de la personne qui la porte. Clique sur l'onglet d'un membre de l'équipe pour ne voir que son sac. Tant que personne d'autre ne porte rien, il n'y a pas d'onglets.
 
 - **Changer la quantité.** Utilise **-** et **+** pour en retirer ou en ajouter un. Ou tape un nombre entre les deux et appuie sur <kbd>Enter</kbd>.
   - Un nombre fixe la quantité : `300`.
   - Un signe ajoute ou retire autant : `+100`, `-50`.
-  - Mettre à 0 supprime la pile, avec une demande de confirmation quand elle en contient plus d'un.
-- **Diviser une pile.** Clique sur **Split** (diviser), tape combien vont dans la nouvelle pile, puis clique de nouveau sur **Split**.
+  - Mettre à 0 supprime la pile. Si elle contient plus d'un objet, Marinara te demande d'abord de confirmer.
+- **Diviser une pile.** Clique sur **Diviser**, tape combien d'objets vont dans la nouvelle pile, puis clique de nouveau sur **Diviser**.
 - **Donner.** Clique sur **Give** (donner), choisis qui le reçoit et en quelle quantité, puis clique de nouveau sur **Give**. Ou fais glisser une pile entière sur l'onglet de cette personne.
 - **Ajouter.** Tape le nom de l'objet et clique sur **Add**. Il va dans le sac de l'onglet ouvert, ou dans ton propre sac depuis **All**. Ajouter un objet que le sac contient déjà en ajoute un à sa première pile.
 - **Fusionner.** Fais glisser une pile sur une autre pile du même objet. La pile fusionnée reste à la personne qui portait la pile sur laquelle tu l'as déposée.
 - **Échanger.** Fais glisser une pile sur un autre objet pour échanger les deux.
 - **Utiliser.** Clique sur **Use** (utiliser) pour dire au GM que tu utilises l'objet.
-- **Surnom.** Tape un nouveau nom et clique sur **Save** (enregistrer). L'objet garde son propre nom, affiché à côté, et un surnom ne fusionne jamais des piles. Retape le nom d'origine de l'objet pour effacer le surnom.
+- **Surnom.** Tape un nouveau nom et clique sur **Save** (enregistrer). Le nom d'origine de l'objet reste affiché à côté du surnom, et les surnoms ne provoquent pas de fusion des piles. Retape le nom d'origine de l'objet pour effacer le surnom.
 
 ### Comment le GM modifie ton inventaire
 
 Le GM ajoute, retire et remet des objets au fil de l'histoire, et indique qui les porte.
 
-- Quand il prend un objet sans préciser qui le détient, il le prend d'abord dans ton sac, puis dans ceux de l'équipe.
+- Quand le GM prend un objet sans préciser qui le détient, il le prend d'abord dans ton sac, puis dans ceux du reste de l'équipe.
 - Un changement impossible, comme prendre quelque chose que personne n'a, est refusé, et le GM en est informé.
-- Les changements sont appliqués quand la réponse est enregistrée. Régénérer une réponse repart de l'état du début de ce tour. Revenir en arrière par swipe montre ce que cette version avait laissé. Une branche conserve l'inventaire de chaque version.
-- Si tu changes quelque chose toi-même, une nouvelle réponse ajoute ses changements par-dessus, et rien de ce que tu as fait n'est annulé.
-- Un combat utilise les objets via l'action **Items** (objets) et compte ensemble toutes les piles d'un même objet.
+- Les changements sont appliqués quand la réponse est enregistrée. Régénérer une réponse repart de l'état du début de ce tour. Revenir en arrière par swipe montre l'inventaire tel que cette version de la réponse l'avait laissé. Une branche conserve l'inventaire de chaque version.
+- Si tu changes quelque chose toi-même, une nouvelle réponse applique ses changements par-dessus les tiens sans les annuler.
+- En combat, tu utilises les objets via l'action **Objets** et compte ensemble toutes les piles d'un même objet.
 - Chaque sac, chaque division et chaque surnom sont conservés à la session suivante.
 
 ## L'Adventure Journal
@@ -159,7 +159,7 @@ Quand la synthèse vocale est activée, chaque ligne de PNJ affiche **Voice:** (
 
 Pour revenir en arrière, sélectionne **Use automatic voice** (utiliser la voix automatique).
 
-Une voix choisie appartient au modèle vocal sur lequel elle a été choisie. Si tu choisis un autre modèle pour la tâche **Voice**, le PNJ parle avec la voix automatique et la ligne affiche **The picked voice belongs to another voice model, so the automatic voice plays.** Choisis de nouveau une voix, ou reviens au modèle précédent.
+Chaque voix choisie fonctionne uniquement avec le modèle vocal sur lequel tu l'as choisie. Si tu choisis un autre modèle pour la tâche **Voice**, le PNJ parle avec la voix automatique et la ligne affiche **La voix choisie appartient à un autre modèle vocal, la voix automatique est donc utilisée.** Choisis de nouveau une voix, ou reviens au modèle précédent.
 
 ## Les modes de Game Master
 
@@ -182,20 +182,20 @@ Sélectionne **Use global narrator** (utiliser le narrateur global) pour retrouv
 
 ## Référence : inventaire avec un ensemble de règles
 
-Voir [Jouer avec un ensemble de règles](rulesets. md).
+Voir [Jouer avec un ensemble de règles](rulesets.md).
 
 ### Objets de l'ensemble de règles
 
 Ces contrôles n'apparaissent que quand la partie tourne sur un ensemble de règles qui a des objets.
 
-- **From the ruleset** (depuis l'ensemble de règles) ouvre un sélecteur des objets de l'ensemble de règles, avec sa recherche et ses filtres. Coche des objets et clique sur **Add** : un exemplaire de chacun va là où **Add** place un objet. Un nom que tu tapes et qui est l'un des objets de l'ensemble ajoute cet objet. Certains ensembles de règles n'acceptent que leurs propres objets : il n'y a alors aucun nom à taper.
+- **From the ruleset** (depuis l'ensemble de règles) ouvre un sélecteur des objets de l'ensemble de règles, avec sa recherche et ses filtres. Coche des objets et clique sur **Add** : un exemplaire de chaque objet va dans le même sac que celui utilisé par **Add**. Un nom que tu tapes et qui est l'un des objets de l'ensemble ajoute cet objet. Certains ensembles de règles n'acceptent que leurs propres objets : tu ne peux donc pas saisir de nom.
 - **Starting gear** (équipement de départ) ouvre l'équipement que l'ensemble de règles propose au départ. Choisis son destinataire dans **For** (pour), fais les choix que le kit demande et clique sur **Take** (prendre). L'équipement adapté à la fiche du personnage est listé en premier. Le prendre est facultatif. Une fois que tout a été pris, le bouton affiche **Starting gear (taken)**.
 - **Use** sur un objet de l'ensemble de règles qui indique ce qu'il fait, comme un cataplasme de soin, fait d'abord appliquer son effet par Marinara :
-  - Marinara lance les dés de ce que l'objet rend et inscrit le résultat sur la fiche de la personne qui le porte.
-  - Marinara en retire un de la pile ou dépense une charge, et dit au GM ce qui s'est passé.
-  - Ce que l'objet fait à quelqu'un d'autre est laissé au GM.
+  - Marinara lance les dés de ce que l'objet restaure et inscrit le résultat sur la fiche de la personne qui le porte.
+  - Marinara retire un objet de la pile ou dépense une charge, et dit au GM ce qui s'est passé.
+  - Le GM décide de tout effet sur quelqu'un d'autre.
   - Un objet épuisé est refusé, et un objet qui doit être porté ne fonctionne que tant qu'il est porté.
-  - Certains objets demandent d'abord un test, comme un parchemin au-dessus de ton niveau de lecture. Marinara le lance et, en cas d'échec, l'objet est consommé pour rien.
+  - Certains objets demandent d'abord un test, comme un parchemin au-dessus de ton niveau de lecture. Marinara lance le test et, si le test échoue, l'objet est consommé sans effet.
 - Sélectionner un objet de l'ensemble de règles affiche son type, sa rareté, ses tags, ses statistiques et sa description. Une pile ne contient que la quantité fixée par l'ensemble de règles, et le surplus commence une nouvelle pile.
 - Le GM peut inventer un objet dans les termes de l'ensemble de règles, comme une lame qui porte un nom. Il fonctionne comme un objet de l'ensemble, et ses détails indiquent qu'il a été inventé et ce que Marinara a changé pour l'adapter à l'ensemble de règles, comme un bonus limité à ce que permet sa rareté.
 - Certains ensembles de règles désactivent les objets propres à Game Mode. Le GM ne donne alors que les objets de l'ensemble et ceux qu'il invente, et tu peux toujours saisir tes propres objets, sauf si l'ensemble de règles n'accepte que les siens.
@@ -206,25 +206,25 @@ Un ensemble de règles peut indiquer comment ses objets se portent et se transpo
 
 - **Équipé.** Un objet qui occupe des emplacements, comme une armure sur le corps ou un arc à deux mains, a un bouton **Equipped** (équipé). Son porteur peut le porter tant que ces emplacements sont libres. L'onglet du sac affiche les emplacements occupés, par exemple **Hands 2/2**. Équiper un objet d'une pile plus grande le place dans sa propre pile, marquée comme portée.
 - **Lien.** Un objet qui doit être lié pour fonctionner (harmonisé, investi) a un bouton qui porte le mot de l'ensemble de règles, comme **Bound**. Un personnage ne peut lier que le nombre d'objets que sa fiche permet, affiché sous la forme **Bound 1/3**. Un objet maudit, une fois lié, ne peut plus être délié, retiré, donné ni jeté. Seule l'histoire, par le GM, peut lever la malédiction.
-- **Transport.** Quand l'ensemble de règles fixe des poids et une capacité, chaque sac affiche sa charge, par exemple **Load 5/6, at most 12**, et **Encumbered** dès qu'elle dépasse ce que son porteur porte sans peine. Un objet ajouté depuis **All** va à quelqu'un qui peut le porter sans devenir encombré : toi d'abord, puis l'équipe dans l'ordre. Si personne ne le peut, il est réparti selon la place qui reste à chacun, et personne ne reçoit plus que ce qu'il peut porter au maximum. Ce que personne ne peut porter est laissé sur place, et tu en es informé. **Give**, ou faire glisser une pile sur un sac qui dépasserait sa limite, est refusé.
+- **Transport.** Quand l'ensemble de règles fixe des poids et une capacité, chaque sac affiche sa charge, par exemple **Load 5/6, at most 12**, et **Encumbered** dès qu'elle dépasse ce que son porteur porte sans peine. Un objet ajouté depuis **All** va à quelqu'un qui peut le porter sans devenir encombré. Marinara vérifie d'abord ta capacité, puis celle des autres membres de l'équipe dans l'ordre. Si personne ne le peut, les objets sont répartis selon la capacité restante de chacun, sans dépasser la charge maximale de personne. Les objets que personne ne peut porter sont laissés sur place, et Marinara t'en informe. **Give**, ou faire glisser une pile sur un sac qui dépasserait sa limite, est refusé.
 
 Donner un objet porté ou lié à quelqu'un d'autre le retire et le délie. Dans un ensemble de règles qui a ces règles, le GM équipe et retire aussi des objets, les lie et les délie, et voit la charge, les emplacements et les objets liés de chacun.
 
 ### Argent et marchés
 
-Un ensemble de règles peut avoir sa propre monnaie : des familles de pièces, comme les pennies, les shillings et les couronnes, où chaque pièce plus grande vaut un certain nombre des plus petites. Les pièces sont des piles comme n'importe quel objet. Elles pèsent ce qu'indique l'ensemble de règles, comptent dans la charge de la personne qui les porte, et tu peux les diviser, les donner et les fusionner. **From the ruleset** a une liste **Coins** (pièces) pour les ajouter à la main. Au-dessus des piles, une ligne indique chaque famille de l'onglet ouvert et son total, par exemple **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
+Un ensemble de règles peut avoir sa propre monnaie : des familles de pièces, comme les pennies, les shillings et les couronnes, où chaque pièce plus grande vaut un certain nombre des plus petites. Les pièces se rangent en piles comme n'importe quel autre objet. L'ensemble de règles fixe leur poids. Elles comptent dans la charge de la personne qui les porte, et tu peux les diviser, les donner et les fusionner. **From the ruleset** a une liste **Coins** (pièces) pour les ajouter à la main. Au-dessus des piles, une ligne indique chaque famille de l'onglet ouvert et son total, par exemple **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
 
-- Le GM fait payer l'équipe et la paie dans ces pièces. Un combat gagné ou un trésor tiré aux dés peut aussi en faire tomber. Un paiement sort de la bourse d'un seul personnage, la tienne sauf s'il précise laquelle.
+- Le GM fait payer l'équipe et la paie dans ces pièces. Un combat gagné ou un trésor tiré aux dés peut aussi en faire tomber. Un paiement sort de la bourse d'un seul personnage, la tienne sauf si le GM nomme un autre personnage.
 - Un prix ne se paie que dans la famille dans laquelle il est indiqué : un prix en sel se paie en sel. Les plus grosses pièces partent en premier, et une pièce plus grande est rompue quand le montant exact n'y est pas, la monnaie revenant en pièces plus petites.
 - Un prix que la bourse ne peut pas couvrir est refusé, et le GM en est informé. Chaque paiement et chaque gain s'affichent en notification.
-- Une variante de l'ensemble de règles peut exclure une pièce. Personne ne paie alors dans cette pièce ni n'est payé avec, et un prix indiqué dans cette pièce s'affiche dans les pièces restantes, pour la même valeur.
+- Une variante de l'ensemble de règles peut exclure une pièce. Personne ne paie alors dans cette pièce ni n'est payé avec, et un prix indiqué dans cette pièce s'affiche dans les pièces restantes, pour la même valeur totale.
 
 Un ensemble de règles peut aussi avoir des marchés : ce que tu peux acheter dépend alors de l'endroit où tu te trouves.
 
 - Le GM indique dans quel lieu se passe une scène et quelle est sa taille, un hameau ou une ville dans les termes de l'ensemble de règles. Un petit lieu vend moins : les choses rares ne se trouvent parfois qu'en ville, et certains vendeurs ne tiennent boutique que dans les grands lieux ou ne servent que certains acheteurs, comme une chapelle qui ne vend qu'aux fidèles.
 - Quand tu achètes, Marinara calcule le prix à partir du coût de l'objet et de ce que l'affaire a d'avantageux ou de coûteux, le prend dans la bourse de l'acheteur et met l'objet dans son sac. Le logement, le passage et les autres services sont seulement payés.
 - Un achat que le lieu, le vendeur ou la bourse ne permet pas est refusé, et le GM apprend pourquoi.
-- Un ensemble de règles peut rendre chaque journée différente dans un lieu : un lieu peut n'avoir que quelques exemplaires d'une chose rare, un vendeur peut proposer quelque chose d'inhabituel, et tu peux revendre des objets pour une part du prix jusqu'à ce que les vendeurs aient dépensé ce qu'ils déboursent en une journée. Un nouveau jour dans le même lieu, que le GM commence quand l'équipe reste sur place, remplit de nouveau les étals et les bourses.
+- Un ensemble de règles peut rendre chaque journée différente dans un lieu : un lieu peut n'avoir que quelques exemplaires d'une chose rare, un vendeur peut proposer quelque chose d'inhabituel, et tu peux revendre des objets pour une part du prix jusqu'à ce que les vendeurs atteignent leur montant maximal de dépenses pour la journée. Quand l'équipe reste au même endroit, le GM peut commencer une nouvelle journée, ce qui renouvelle le stock des vendeurs et réinitialise le montant qu'ils peuvent payer.
 
 ## Guides associés
 

@@ -25,7 +25,7 @@ Rzut kilkoma kośćmi albo rzut z premią pokazuje też części składowe:
 [dice: 3d8+2 = 18 (4, 6, 6 +2)]
 ```
 
-GM może też zażądać rzutu w narracji przez `[dice: 3d8+2]`. Marinara podaje rzeczywiste liczby i pokazuje tę samą animowaną kartę. Działa to na połączeniach obsługujących wyłącznie tekst, w tym na subskrypcjach Claude i Grok. Gdy GM rzuca kilka razy w jednej turze, każda karta rzutu czeka na swoją kolej: zamknij jedną, żeby zobaczyć następną. Wszystkie rzuty zapisują się w aktywnym swipe'ie (alternatywnej odpowiedzi) tej tury i pozostają w **Logs** (dzienniku) po ponownym załadowaniu. Kontynuowanie tury zachowuje jej wcześniejsze rzuty. Ponowne generowanie tworzy nowy zestaw dla nowego swipe'a.
+GM może też zażądać rzutu w narracji przez `[dice: 3d8+2]`. Marinara podaje rzeczywiste liczby i pokazuje tę samą animowaną kartę. Działa to na połączeniach obsługujących wyłącznie tekst, w tym na subskrypcjach Claude i Grok. Gdy GM rzuca kilka razy w jednej turze, karty rzutów pojawiają się pojedynczo. Zamknij jedną, żeby zobaczyć następną. Wszystkie rzuty zapisują się w aktywnym swipe'ie (alternatywnej odpowiedzi) tej tury i pozostają w **Logs** (dzienniku) po ponownym załadowaniu. Kontynuowanie tury zachowuje jej wcześniejsze rzuty. Ponowne generowanie tworzy nowy zestaw dla nowego swipe'a.
 
 ## Własny rzut kośćmi
 
@@ -47,7 +47,7 @@ Menu kości ma pole tekstowe na własny rzut w zapisie `NdM`: `N` kości, z któ
 
 Jeśli to nie zadziałało: tekst, który nie jest zapisem `NdM` ani samym `dM`, opcjonalnie z następującym po nim `kh`, `kl`, `dh` lub `dl` i liczbą, kończy się błędem, który podaje oczekiwany format.
 
-Możesz rzucić najwyżej 100 kośćmi naraz, a każda kość może mieć najwyżej 1000 ścianek. Zwykły rzut powyżej tych limitów zostaje do nich przycięty, a karta pokazuje przyciętą notację, więc `500d6` daje kartę `100d6`. Rzut z zachowywaniem lub odrzucaniem kości powyżej limitów, taki jak `101d6kh3`, zostaje odrzucony z błędem przekroczenia zakresu, ponieważ przycięcie zmieniłoby to, które kości zostają zachowane.
+Możesz rzucić najwyżej 100 kośćmi naraz, a każda kość może mieć najwyżej 1000 ścianek. Zwykły rzut powyżej tych limitów zostaje do nich przycięty, a karta pokazuje przyciętą notację, więc `500d6` jest wyświetlane na karcie jako `100d6`. Rzut z zachowywaniem lub odrzucaniem kości powyżej limitów, taki jak `101d6kh3`, zostaje odrzucony z błędem przekroczenia zakresu, ponieważ przycięcie zmieniłoby to, które kości zostają zachowane.
 
 <a id="skill-checks"></a>
 
@@ -82,7 +82,7 @@ W grze z klasami **MRPG**, czyli każdej nowej grze, modyfikator statystyki poch
 | Resistance | Insight, Religion, Wisdom |
 | Luck | Persuasion, Deception, Performance, Charisma |
 
-Test dodaje jedną piątą części tej statystyki powyżej 3, zaokrągloną w dół, od -1 do +5. Słaba statystyka (2 lub mniej) odejmuje 1, zwykła nie dodaje nic, najlepsza statystyka nowej postaci dodaje około +1, statystyka na poziomie 10 dodaje +2, a najlepsza na najwyższym poziomie +5. Ponieważ statystyki wynikają z aktywnej klasy, zmiana klasy zmienia również te premie.
+Test dodaje jedną piątą części tej statystyki powyżej 3, zaokrągloną w dół, od -1 do +5. Słaba statystyka (2 lub mniej) odejmuje 1, a przeciętna nie dodaje nic. Najlepsza statystyka nowej postaci dodaje około +1, najlepsza statystyka postaci na poziomie 10 dodaje +2, a najlepsze statystyki na najwyższych poziomach dodają +5. Ponieważ statystyki wynikają z aktywnej klasy, zmiana klasy zmienia również te premie.
 
 <a id="legacy-games"></a>
 
@@ -114,7 +114,7 @@ W grze ze stylem historii **Gentle** (Łagodny) GM prosi o mniej testów, a sam 
 
 ### Ułatwienie i utrudnienie
 
-GM może wywołać test z ułatwieniem (rzut dwiema kośćmi d20, liczy się wyższy wynik) albo z utrudnieniem (liczy się niższy). Baner pokazuje ten wariant obok DC i zaznacza, której kości użyto. Jeśli GM poprosi o oba naraz, Marinara zostawia ten test bez zmian zamiast zgadywać, więc nie dostajesz dla niego banera.
+GM może wywołać test z ułatwieniem (rzut dwiema kośćmi d20, liczy się wyższy wynik) albo z utrudnieniem (liczy się niższy). Baner pokazuje ten wariant obok DC i zaznacza, której kości użyto. Jeśli GM poprosi o oba naraz, Marinara nie wykonuje tego testu, bo nie zgaduje, którego wariantu użyć, więc nie dostajesz dla niego banera.
 
 ### Własny rzut d20 z wyprzedzeniem
 
@@ -152,13 +152,13 @@ Na połączeniu obsługującym narzędzie kości GM może zamiast tego uzyskać 
 
 Bez tej opcji tura z rzutem kosztuje dwa żądania. **Finish rolled turns in one request** usuwa drugie. Opcja jest domyślnie włączona. Wyłącz ją w czacie, żeby zamiast tego ten czat przepisywał każdą turę z rzutem z rzeczywistymi liczbami.
 
-Działa to, bo GM ustala swój tekst, zanim powstanie jakakolwiek liczba. Nigdy nie widzi rzutu, zanim zdecyduje, co się dzieje, więc nie może sterować wynikiem. Marinara rzuca dopiero potem i sama zapisuje wynik. Gdy przełącznik jest włączony, GM zapisuje test na jeden z trzech sposobów:
+Działa to, bo GM kończy pisać, zanim zostanie wylosowana jakakolwiek liczba. Nigdy nie widzi rzutu, zanim zdecyduje, co się dzieje, więc nie może sterować wynikiem. Marinara rzuca dopiero potem i sama zapisuje wynik. Gdy przełącznik jest włączony, GM zapisuje test na jeden z trzech sposobów:
 
-- **Dwa wyniki.** GM pisze test bez liczb, a potem wiersz sukcesu i wiersz porażki. Marinara rzuca, zachowuje połowę wybraną przez rzut i usuwa drugą, zanim przeczytasz turę.
+- **Dwa wyniki.** GM pisze test bez liczb, a potem wiersz sukcesu i wiersz porażki. Marinara rzuca, zachowuje wiersz pasujący do wyniku i usuwa drugi, zanim przeczytasz turę.
 - **Tylko liczba.** Przy obrażeniach, leczeniu, złocie, czasie trwania, liczbie sztuk albo odległości GM wpisuje w środku zdania znacznik, na przykład `[[roll: 2d6+3]]`, a Marinara wstawia w jego miejsce liczbę. Znacznik może wskazywać modyfikator arkusza, jak w `[[roll: 1d8+STR]]`. Ta forma jest dostępna tylko wtedy, gdy gra ma arkusz do odczytu, a nazwa, której Marinara nie umie rozpoznać, zostaje odrzucona, a nie potraktowana jako zero. Najedź na liczbę ze znacznika, żeby zobaczyć jej kości. Każda taka liczba pojawia się też w **Logs** jako osobny wiersz rzutu.
 - **Trzy lub więcej zakończeń.** GM prosi o wartość i przerywa pisanie. Marinara rzuca i zapisuje wynik, tura kończy się bez opisu skutku, a GM opisuje znaczenie liczby na początku następnej tury.
 
-Test zapisany w żadnej z tych form przechodzi na ostatnie z tych zachowań, więc nic nie pozostaje nierozstrzygnięte i nic nie jest wymyślane.
+Jeśli GM zapisze test w formie innej niż te trzy, Marinara obsługuje go tak jak trzeci przypadek, więc żaden test nie pozostaje nierozstrzygnięty i żaden wynik nie jest zmyślony.
 
 - **Narrate dice outcomes immediately** nie jest używane, gdy ta opcja jest włączona. Pozostaje widoczne, ale nieaktywne, a jego zapisana wartość zostaje zachowana na czas, gdy tę opcję wyłączysz.
 - Istniejące tury się nie zmieniają. Przełącznik dotyczy tylko tur wygenerowanych po jego włączeniu.
@@ -182,25 +182,25 @@ Pula sukcesów musi podawać zarówno próg dla pojedynczej kości, jak i wymaga
 
 Taką pulę dostaje gra bez zestawu zasad. Gra z zestawem zasad opartym na pulach kości działa inaczej: zobacz [Testy z zestawem zasad](rulesets.md#checks-on-a-ruleset).
 
-Atrybut `dice=` testu przyjmuje tylko zwykły zapis `NdM`. Żądania takie jak `4d6kh3`, `3d6!` lub `4dF` nie powodują rzutu: Marinara zapisuje nieobsługiwaną notację w logu i usuwa wymyślone liczby, a wynik pozostaje otwarty.
+Atrybut `dice=` testu przyjmuje tylko zwykły zapis `NdM`. Żądania takie jak `4d6kh3`, `3d6!` lub `4dF` nie powodują rzutu: Marinara zapisuje nieobsługiwaną notację w logu i usuwa wymyślone liczby, a test pozostaje nierozstrzygnięty.
 
 ### Pokazanie GM jednej kości każdego rozmiaru
 
-**Let the Game Master see one die of each size** (pozwól GM zobaczyć jedną kość każdego rozmiaru) znajduje się pod **Finish rolled turns in one request**. Domyślnie jest wyłączone. Obsługuje jeden przypadek, którego nie obejmują formy pisane w ciemno: liczbę, która musi wybrać jedno z co najmniej trzech zakończeń, na przykład margines sukcesu albo tabelę miejsc trafienia. Bez tej opcji taki test kończy turę i jest opisywany w następnej turze.
+**Let the Game Master see one die of each size** (pozwól GM zobaczyć jedną kość każdego rozmiaru) znajduje się pod **Finish rolled turns in one request**. Domyślnie jest wyłączone. Pomaga w jednym przypadku, którego nie obsługują testy pisane bez znajomości wyniku: gdy liczba ma wybrać jedno z co najmniej trzech zakończeń, na przykład margines sukcesu albo tabelę miejsc trafienia. Bez tej opcji taki test kończy turę i jest opisywany w następnej turze.
 
-Po włączeniu Marinara przed turą rzuca jedną kością każdego standardowego rozmiaru i pokazuje GM następną wartość każdej z nich, żeby GM mógł opisać jej znaczenie w tym samym przebiegu.
+Po włączeniu Marinara przed turą rzuca jedną kością każdego standardowego rozmiaru i pokazuje GM następną wartość każdej z nich, żeby GM mógł opisać jej znaczenie w tej samej odpowiedzi.
 
-> **Ostrzeżenie:** GM widzi wtedy liczbę, zanim zdecyduje, co testować i jak trudny ma być test. Może wybrać trudność, którą pokona kość, jaką trzyma, albo unikać wywołania testu, gdy trzyma słabą liczbę. Marinara nie umie ocenić, czy trudność pasuje do fabuły, więc nie może tego wykryć. Podejrzanie bohaterska sesja może być efektem naginania szczęścia.
+> **Ostrzeżenie:** GM widzi wtedy liczbę, zanim zdecyduje, co testować i jak trudny ma być test. Może dobrać trudność tak, żeby następny rzut ją pokonał, albo unikać testu, gdy następny wynik jest niski. Marinara nie umie ocenić, czy trudność pasuje do fabuły, więc nie może tego wykryć. Jeśli sesja idzie podejrzanie dobrze, GM może dobierać testy do wyników rzutów.
 
 Niezależnie od współpracy GM Marinara wymusza:
 
-- Wartości są wydawane po kolei i żadna nie pada dwa razy.
+- Marinara używa wartości po kolei i nigdy nie używa tej samej wartości z kolejki dwa razy.
 - Każda liczba w zapisie pochodzi od aplikacji Marinara. Rzut, modyfikator, suma i wynik są przeliczane z kolejki i twojego arkusza. Niezgodna liczba zostaje zastąpiona, a **Logs** to odnotowuje.
-- Trudność pozostaje w zakresie od 1 do 40. Gra z zestawem zasad może sięgać tak daleko, jak skala trudności jej zestawu.
-- Swipe, ponowne generowanie i kontynuacja tej samej tury dostają te same wartości, więc nie da się ponawiać rzutów dla szczęścia.
+- Trudność jest ograniczona do zakresu od 1 do 40. W grze z zestawem zasad może sięgać górnej granicy skali trudności tego zestawu.
+- Swipe, ponowne generowanie i kontynuacja tej samej tury używają tych samych wartości, więc nie da się ponowić rzutu, żeby uzyskać lepszy wynik.
 - **Values shown per size** (wartości pokazywane dla rozmiaru) określa, ile wartości każdego rozmiaru widzi GM. Domyślnie 1. Dalsze rzuty tego rozmiaru w jednej turze pozostają niewidoczne i są opisywane w następnej turze.
-- **Rethrow after idle turns** (ponowny rzut po nieużywanych turach, domyślnie 3) ponownie rzuca niewykorzystaną kością po tylu turach. Bez tego niska wartość mogłaby stać na przodzie kolejki przez resztę czatu. Ustaw 0, żeby wyłączyć ponowne rzucanie.
-- Jeśli GM poprosi o więcej rzutów, niż mieści kolejka, test zachowuje pytanie, traci wszystkie liczby i jest opisywany w następnej turze. **Logs** podaje, w której turze to nastąpiło.
+- **Rethrow after idle turns** (ponowny rzut po nieużywanych turach, domyślnie 3) ponownie losuje nieużytą wartość po tylu turach. Bez tego niska wartość mogłaby pozostawać następna w kolejce przez resztę czatu. Ustaw 0, żeby wyłączyć ponowne rzucanie.
+- Jeśli GM poprosi o więcej rzutów, niż mieści kolejka, Marinara usuwa z testu wszystkie liczby, zachowuje pytanie i każe GM opisać wynik w następnej turze. **Logs** podaje, w której turze to nastąpiło.
 
 ## Powiązane przewodniki
 

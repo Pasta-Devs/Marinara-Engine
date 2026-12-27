@@ -21,7 +21,7 @@ Marinara Engine 不直接和设备通信，而是把命令发给一个免费的�
 3. 添加 **Haptic Feedback** 智能体。**Agents** 列表里会出现一张 **Haptic Feedback** 卡片。
 4. 开启卡片顶部的 **Haptic Feedback** 开关。
 
-这个开关默认是关的。关闭时，说明文字显示“Allow this agent to send touch cues during the chat.”开启时则变成“Touch cues are enabled for this chat.”开关开启后，AI 会在写回复的同时发出隐藏的触碰指令。这些指令不会以文字形式出现在聊天里，而是发给每一台已连接的设备。
+这个开关默认是关的。关闭时，说明文字显示“Allow this agent to send touch cues during the chat.”开启时则变成“Touch cues are enabled for this chat.”开关开启后，AI 会在写回复的同时发出隐藏的触碰指令。这些指令不会以文字形式出现在聊天里，Marinara 会将它们发给每一台已连接的设备。
 
 ## 连接并扫描
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## 触感强度
 
-在每种聊天模式里，卡片都会显示 **Touch sensitivity**(触感强度) 控件。它引导智能体更倾向于选择轻柔还是强烈的输出，但不是上限：当前动作需要时，每个档位都可以使用完整的 `0.0-1.0` 强度范围。Marinara 会根据 Intiface 的物理范围验证每条命令。
+在每种聊天模式里，卡片都会显示 **Touch sensitivity**(触感强度) 控件。它决定智能体更倾向于选择轻柔还是强烈的输出，但不会限制强度上限：当前动作需要时，每个档位都可以使用完整的 `0.0-1.0` 强度范围。Marinara 会根据 Intiface 的物理范围验证每条命令。
 
 | 档位 | 手感 |
 | --- | --- |
@@ -89,7 +89,7 @@ ws://192.168.1.50:12345
 3. 状态圆点是绿色的，并且 **Haptic Feedback** 开关处于开启状态。
 4. 如果用的是手机或远程设备，见[在另一台设备上使用](#use-it-from-another-device)。
 
-Intiface Central 未连接、或者没有设备接入时，Marinara 会悄悄跳过这条指令，聊天里不会出现任何报错。
+Intiface Central 未连接、或者没有设备接入时，Marinara 会跳过这条指令，聊天里不会出现任何报错。
 
 ## 相关指南
 

@@ -26,15 +26,15 @@ Para saber como uma luta funciona com classes MRPG, veja [Batalhas numa partida 
 | Árvore | Fileira | Como luta | Árvore irmã para estes temperamentos |
 | --- | --- | --- | --- |
 | **Blade** | Frente | Combatentes armados que enfrentam o inimigo de frente. | Reckless |
-| **Guard** | Frente | Portadores de escudo que recebem os golpes destinados aos aliados e fazem o inimigo vir até eles. | Protective, Honourable |
+| **Guard** | Frente | Portadores de escudo que recebem os golpes destinados aos aliados e forçam o inimigo a atacá-los. | Protective, Honourable |
 | **Scout** | Frente | Oportunistas rápidos que atacam, desviam e roubam. | Opportunistic, Cowardly |
 | **Marksman** | Trás | Arqueiros que trocam de munição conforme o alvo. | Patient, Cautious |
 | **Channeler** | Trás | Magos de fogo, gelo, raio, vento, madeira, terra, água e metal. | Arrogant, Methodical |
 | **Hexer** | Trás | Conjuradores de maldições que enfraquecem inimigos e drenam o HP deles. | Cruel |
-| **Mender** | Trás | Curandeiros que mantêm a equipe de pé e curam o que a aflige. | Supportive |
+| **Mender** | Trás | Curandeiros que mantêm a equipe viva e curam suas condições negativas. | Supportive |
 | **Herald** | Trás | Líderes de batalha que dão ordens e cantam canções que fortalecem a equipe. | Coordinated, Disciplined |
 
-Uma equipe com uma mistura de árvores se sai melhor. Golpes corpo a corpo contra a fileira de trás causam metade do dano, então as árvores da fileira de trás dependem da fileira da frente para manter a linha (veja [Fileiras](combat.md#rows)).
+Uma equipe com uma mistura de árvores se sai melhor. Golpes corpo a corpo contra a fileira de trás causam metade do dano, então as árvores da fileira de trás dependem dos personagens da fileira da frente para protegê-las (veja [Fileiras](combat.md#rows)).
 
 <a id="classes-in-each-tree"></a>
 
@@ -59,13 +59,13 @@ A aba **Classes** da ficha do personagem descreve cada classe e lista as habilid
 
 ## Escolher as árvores de um personagem
 
-**Árvore principal.** Escolha-a antes da partida, na seção **Game Mode** da seção **Game stats** (status de jogo) do card de um personagem ou de uma persona da biblioteca (veja [Escolhas de MRPG em um card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Deixe a opção em **Auto**, e a árvore será deduzida da descrição do personagem e, dentro da partida, também da classe e das habilidades dele. Um personagem cujo card não menciona nenhuma árvore começa como Blade. Até o personagem ganhar a primeira experiência, você também pode mudar a árvore dentro da partida, na aba **Classes** da ficha, em **Main tree** (árvore principal).
+**Árvore principal.** Escolha-a antes da partida, na seção **Game Mode** da seção **Game stats** (status de jogo) do card de um personagem ou de uma persona da biblioteca (veja [Escolhas de MRPG em um card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Se você deixar a opção em **Auto**, Marinara escolhe a árvore a partir da descrição do personagem e, dentro da partida, também da classe e das habilidades dele. Um personagem cujo card não menciona nenhuma árvore começa como Blade. Até o personagem ganhar a primeira experiência, você também pode mudar a árvore dentro da partida, na aba **Classes** da ficha, em **Main tree** (árvore principal).
 
-**Status fortes e fracos.** A mesma seção do card permite escolher até dois status nos quais o personagem é **Strong in** (forte em) e um no qual ele é **Weak in** (fraco em). Cada partida rola de novo o crescimento oculto de cada personagem, e essas escolhas influenciam a rolagem. Elas não definem números.
+**Status fortes e fracos.** A mesma seção do card permite escolher até dois status nos quais o personagem é **Strong in** (forte em) e um no qual ele é **Weak in** (fraco em). Cada partida rola de novo as taxas de crescimento ocultas de cada personagem, e essas escolhas fazem a rolagem favorecer ou desfavorecer esses status. Elas não definem os valores dos status.
 
-**Árvore irmã.** Quando a partida cria o card de jogo de um personagem, o Game Master deduz o temperamento dele a partir da Description e da personalidade: como ele aborda uma luta. Esse temperamento abre a árvore irmã na tabela acima. Escreva a Description pensando nisso se quiser uma árvore irmã específica. A ficha mostra o temperamento ao lado da árvore irmã, por exemplo, "from Cautious". A história pode mudar o temperamento de um personagem mais tarde, mas a árvore irmã continua sendo aquela com que ele começou.
+**Árvore irmã.** Quando a partida cria o card de jogo de um personagem, o Game Master avalia o temperamento dele (como ele se comporta numa luta) a partir da Description e da personalidade. Esse temperamento abre a árvore irmã na tabela acima. Escreva a Description pensando nisso se quiser uma árvore irmã específica. A ficha mostra o temperamento ao lado da árvore irmã, por exemplo, "from Cautious". A história pode mudar o temperamento de um personagem mais tarde, mas a árvore irmã continua sendo aquela com que ele começou.
 
-Um personagem cujo temperamento abre a própria árvore principal, como um Blade Reckless, é **Pure**: ele treina numa única árvore, e a linha exclusiva para Pure fica aberta para ele.
+Um personagem cujo temperamento abre a própria árvore principal, como um Blade Reckless, é **Pure**: ele treina numa única árvore, e ele pode usar as classes dessa árvore exclusivas para Pure.
 
 <a id="what-the-stats-mean"></a>
 
@@ -73,7 +73,7 @@ Um personagem cujo temperamento abre a própria árvore principal, como um Blade
 
 | Status | O que faz |
 | --- | --- |
-| **HP** | Vida. Um personagem que chega a 0 cai. A barra de HP numa luta é maior que o status e aumenta com o nível. |
+| **HP** | Vida. Um personagem que chega a 0 é derrubado. A barra de HP numa luta é maior que o status e aumenta com o nível. |
 | **Strength** (Str, Força) | Dano com armas. Também aumenta Stamina. |
 | **Magic** (Mag, Magia) | Dano de magias e de cajados, varinhas e focos, além do poder de cura. Também define o MP. |
 | **Skill** (Skl, Habilidade) | Precisão e acertos críticos. |
@@ -84,8 +84,8 @@ Um personagem cujo temperamento abre a própria árvore principal, como um Blade
 
 Dois recursos pagam pelas habilidades:
 
-- **MP** paga pela magia. É igual a 8 mais o dobro da Magia e não volta durante uma luta.
-- **Stamina** (ST) paga por todo o resto. É igual a 10 mais a Força mais a metade da Velocidade, e uma parte volta a cada turno, em maior quantidade num turno usado para defender.
+- **MP** paga pela magia. É igual a 8 mais o dobro da Magia e não se regenera durante uma luta.
+- **Stamina** (ST) paga por todo o resto. É igual a 10 mais a Força mais a metade da Velocidade, e uma parte se regenera a cada turno, em maior quantidade num turno usado para defender.
 
 Os mesmos status são usados nos testes de perícia fora da batalha. Veja [Testes de perícia](#skill-checks).
 
@@ -93,13 +93,13 @@ Os mesmos status são usados nos testes de perícia fora da batalha. Veja [Teste
 
 ## Níveis e experiência
 
-**Experiência.** Uma luta vencida concede experiência por cada inimigo que a equipe derrotou, inclusive os que se renderam ou fugiram. Metade é dividida igualmente entre todos que lutaram, e metade conforme a contribuição de cada um: dano, cura e suporte. Inimigos abaixo do nível de um personagem concedem menos, e os que estão acima concedem mais; um personagem abaixo do nível médio da equipe ganha metade a mais. Uma luta perdida ou da qual a equipe fugiu não concede nada, e uma [batalha Narrated](combat.md#narrated-battles) também não.
+**Experiência.** Quando a equipe vence uma luta, ela ganha experiência por cada inimigo que derrotou, inclusive os que se renderam ou fugiram. Metade é dividida igualmente entre todos que lutaram, e metade conforme a contribuição de cada um: dano, cura e suporte. Inimigos abaixo do nível de um personagem concedem menos experiência, e os que estão acima concedem mais. Um personagem abaixo do nível médio da equipe ganha 50% a mais. Você não ganha experiência numa luta que perder ou da qual fugir, nem numa [batalha Narrated](combat.md#narrated-battles).
 
-**Nível do personagem.** Cada 100 pontos de experiência rendem um nível, até o 30. O painel final da tela de batalha, **What the party gained** (o que a equipe ganhou), mostra a experiência, cada nível ganho e os status que aumentaram.
+**Nível do personagem.** Um personagem ganha um nível a cada 100 pontos de experiência, até o 30. O painel final da tela de batalha, **What the party gained** (o que a equipe ganhou), mostra a experiência, cada nível ganho e os status que aumentaram.
 
 **Nível de classe.** A classe ativa recebe a mesma experiência para o próprio nível de classe. Uma classe treinada abaixo da metade do nível do personagem recebe o dobro, para que uma classe adotada mais tarde alcance as outras. Os status de um personagem vêm da classe ativa no nível de classe dela: cada nível de classe rola um aumento para cada status, de acordo com o crescimento da classe e as aptidões ocultas do personagem, e pelo menos dois status aumentam a cada vez.
 
-Isso significa que uma classe recém-adotada começa com um corpo de nível 1. Troque para uma classe nova entre as lutas em que puder se dar a esse luxo e volte para a anterior quando precisar da força que acumulou.
+Isso significa que um personagem que troca para uma classe nova tem os status de um personagem de nível 1 nessa classe. Treine uma classe nova quando as lutas forem fáceis o suficiente e volte para a classe mais forte quando precisar dela.
 
 **Promoção.** Quando uma classe chega ao nível de classe 10, as classes avançadas dela se abrem; no nível de classe 20, abre-se a classe mestre. O painel final mostra **A promotion is open** (uma promoção está disponível). Faça a promoção na aba **Classes**, usando **Promote to** (promover para) e o nome da classe. A classe promovida começa no nível de classe da classe de origem, acrescenta um bônus único de status e preenche os espaços livres de habilidades levadas com as habilidades ativas das classes das quais veio.
 
@@ -109,7 +109,7 @@ As taxas de crescimento ficam ocultas. Com **Debug** ativado, a aba **Status** m
 
 ## Trocar de classe e levar habilidades
 
-As classes são trocadas fora da batalha, na aba **Classes**. Escolha uma classe para ver as habilidades dela e o que a troca deixaria para trás; depois, selecione **Take up** (adotar) para uma classe ainda não treinada ou **Switch to** (trocar para) para uma classe treinada antes, no nível de classe que ela alcançou.
+As classes são trocadas fora da batalha, na aba **Classes**. Escolha uma classe para ver as habilidades dela e quais habilidades você perderia com a troca; depois, selecione **Take up** (adotar) para uma classe ainda não treinada ou **Switch to** (trocar para) para uma classe treinada antes, no nível de classe que ela alcançou.
 
 Um personagem usa apenas as habilidades da classe ativa, mais até quatro habilidades **levadas** de outras classes em que treinou. Escolha-as na aba **Skills** (habilidades), em **Carry from other classes** (levar de outras classes). Uma habilidade levada usa os status do próprio personagem. Algumas habilidades pertencem a uma árvore inteira, como Cover de um Guard, e todas as classes daquela árvore as mantêm sem ocupar um espaço. Quando uma troca removeria uma habilidade que você vinha usando, a ficha avisa primeiro para que você possa levá-la.
 
@@ -119,28 +119,28 @@ Um personagem usa apenas as habilidades da classe ativa, mais até quatro habili
 
 Abra a ficha de um integrante da equipe em **Character Profiles** (perfis dos personagens). Ela tem quatro abas:
 
-- **Status**: nível, experiência, classe ativa, status com o equipamento contabilizado e HP, MP e Stamina no início de uma luta. **Row** (fileira) define se o personagem fica na fileira da frente ou de trás nas batalhas Turn-Based; cada classe tem um padrão.
+- **Status**: nível, experiência, classe ativa, status incluindo os bônus do equipamento e HP, MP e Stamina no início de uma luta. **Row** (fileira) define se o personagem fica na fileira da frente ou de trás nas batalhas Turn-Based; cada classe tem um padrão.
 - **Classes**: as duas árvores e todas as classes delas, com o que está aberto, os requisitos de cada classe e as promoções.
 - **Skills**: as habilidades da classe ativa e aquelas levadas de outras classes, com os respectivos custos.
 - **Gear** (equipamento): um espaço de **Weapon** (arma), um de **Armour** (armadura) e dois de **Accessory** (acessório), preenchidos com o que a equipe carrega e a classe pode usar. Cada peça mostra os status antes de você equipá-la. Com o espaço de arma ou armadura vazio, o personagem luta com a peça padrão da classe para o nível dele.
 
 A arma determina os status usados por um ataque: um cajado, uma varinha ou um foco ataca com Magia contra Resistência, e qualquer outra arma usa Força contra Defesa.
 
-**Companheiros domados.** Um Tracker pode domar uma fera selvagem enfraquecida numa luta. Ela entra para os companheiros dele, mostrados na aba **Status**, até o limite de oito. O companheiro ativo aumenta o status em que é mais forte enquanto uma classe Tracker ou Huntsmaster estiver ativa, e o aumento é maior para feras de nível mais alto e de elite. Quando o estábulo estiver cheio, solte uma para ficar com a recém-chegada. A troca de companheiros é feita fora da batalha.
+**Companheiros domados.** Um Tracker pode domar uma fera selvagem enfraquecida numa luta. Ela entra para os companheiros dele, mostrados na aba **Status**, até o limite de oito. Enquanto uma classe Tracker ou Huntsmaster estiver ativa, o companheiro ativo aumenta o status do personagem que corresponde ao status mais forte do companheiro. Feras de nível mais alto e de elite dão um aumento maior. Se você já tiver oito companheiros, solte um para ficar com um novo. Você pode trocar o companheiro ativo fora da batalha.
 
-**Permadeath** (morte permanente). Com **Permadeath** ativada (uma opção da etapa **World** do assistente, desativada por padrão), um integrante da equipe que cair numa luta e não for salvo antes do fim desaparece para sempre. Com ela desativada, os caídos se levantam depois da luta.
+**Permadeath** (morte permanente). Com **Permadeath** ativada (uma opção da etapa **World** do assistente, desativada por padrão), um integrante da equipe que cair numa luta e não for salvo antes do fim da luta morre permanentemente. Com ela desativada, os integrantes caídos se levantam depois da luta.
 
 <a id="skill-checks"></a>
 
 ## Testes de perícia
 
-Os testes fora da batalha usam os status MRPG do personagem, aqueles concedidos pela classe ativa dele. Cada perícia se apoia num status, como Stealth em Velocidade ou Persuasion em Sorte. Veja [Dados e testes de perícia](dice-and-skill-checks.md#how-the-result-is-decided) para consultar a lista completa e o bônus concedido por cada status.
+Os testes fora da batalha usam os status MRPG do personagem, aqueles concedidos pela classe ativa dele. Cada perícia se baseia num status. Por exemplo, Stealth usa Velocidade e Persuasion usa Sorte. Veja [Dados e testes de perícia](dice-and-skill-checks.md#how-the-result-is-decided) para consultar a lista completa e o bônus concedido por cada status.
 
 <a id="new-party-members-and-shared-games"></a>
 
 ## Novos integrantes da equipe e partidas compartilhadas
 
-**Quem entra numa partida em andamento.** Um companheiro que entra depois do início da partida chega no nível que o Game Master determinar. A maioria começa em um nível baixo, e um combatente experiente pode começar perto do nível da equipe. O Game Master também pode conceder crescimento mais rápido em alguns status, para um talento bruto que vai alcançar os outros, ou status melhores desde o início, para alguém que já tenha competência. Um recém-chegado sobre o qual o Game Master não disser nada começa no nível 1.
+**Quem entra numa partida em andamento.** Um companheiro que entra depois do início da partida começa no nível que o Game Master determinar. A maioria começa em um nível baixo, e um combatente experiente pode começar perto do nível da equipe. O Game Master também pode dar a um recém-chegado talentoso um crescimento mais rápido em alguns status para que alcance os outros, ou dar status melhores desde o início a alguém que já tenha competência. Se o Game Master não definir um nível, o recém-chegado começa no nível 1.
 
 **Convidados numa partida compartilhada.** As partidas compartilhadas ficam desativadas, a menos que o dono do servidor ative o multijogador. Veja [Multijogador](../settings/multiplayer.md). Cada convidado monta o próprio personagem ao entrar na sala: nome, descrição, um **conceito do personagem** para o Game Master e as mesmas escolhas de **Game Mode** de um card (árvore inicial, status fortes e status fraco). Ao escolher uma das suas personas, esses campos são preenchidos a partir dela. Use o conceito para dizer ao Game Master quem é o seu personagem e como gostaria que ele entrasse na história. O Game Master encaixa o personagem na história e escolhe a árvore irmã dele.
 
@@ -154,18 +154,18 @@ Os testes de perícia de cada jogador leem os status do próprio personagem.
 
 ## Migrar uma partida Legacy para MRPG
 
-Uma partida Legacy mantém as fichas Legacy pelo tempo que você quiser. Para migrá-la, abra o **Journal** (diário) e, na aba **Timeline** (linha do tempo), encontre o card **MRPG classes** (classes MRPG). Selecione **Upgrade** (atualizar).
+Uma partida Legacy mantém as fichas Legacy pelo tempo que você quiser. Para passar a partida para as classes MRPG, abra o **Journal** (diário) e, na aba **Timeline** (linha do tempo), encontre o card **MRPG classes** (classes MRPG). Selecione **Upgrade** (atualizar).
 
 Para cada integrante da equipe, o card mostra:
 
 - **Class.** (classe) A árvore em que ele começa, preenchida com a escolha do card da biblioteca ou, se não houver, com a classe Legacy. Você pode alterá-la.
 - **Sister tree.** (árvore irmã) A árvore aberta pelo temperamento. Um personagem que ainda não tenha temperamento recebe um deduzido da Description quando você faz a atualização.
-- **Gear.** (equipamento) Cada arma e peça de armadura Legacy que ele carrega e a peça MRPG em que ela se transformaria. Desmarque a caixa para deixar um item como está.
+- **Gear.** (equipamento) Cada arma e peça de armadura Legacy que ele carrega e a peça MRPG em que ela se transformaria. Desmarque a caixa de um item para deixá-lo como está.
 
 Ao confirmar com **Upgrade the party** (atualizar a equipe):
 
 - Cada integrante da equipe começa no nível 10, o nível máximo da classe inicial, com os status de cada nível rolados como numa subida de nível. A primeira promoção fica disponível na hora.
-- A classe no card passa a ser a classe MRPG. A classe e as habilidades Legacy passam para uma nota **Before the upgrade** (antes da atualização) no card, para que a história ainda as conheça. Os status Legacy também permanecem no card, mas não são mais usados em testes nem lutas.
+- A classe no card passa a ser a classe MRPG. A classe e as habilidades Legacy passam para uma nota **Before the upgrade** (antes da atualização) no card, para que a história ainda possa usá-las. Os status Legacy também permanecem no card, mas não são mais usados em testes nem lutas.
 - Cada arma ou peça de armadura aceita se transforma na peça MRPG correspondente e mantém o nome, e o personagem a veste se a classe permitir.
 
 > **Aviso:** A atualização é irreversível. Uma partida migrada para classes MRPG não pode voltar às fichas Legacy.

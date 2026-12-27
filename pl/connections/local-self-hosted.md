@@ -33,7 +33,7 @@ Serwer lokalny lub samodzielnie hostowany może odpowiadać modelem, który ma z
 - Używaj modelu **Domyślny** tak jak każdego innego: przydziel mu zadanie, na przykład **Main**, na zakładce **Jobs** (zadania) albo wybierz go w **Model dla tego czatu**.
 - Kliknij **Domyślny** w panelu, żeby nadać mu własne ustawienia, takie jak parametry i preset promptu, tak samo jak modelowi z nazwą.
 
-**Domyślny** pojawia się przy serwerze na twoim komputerze lub w twojej sieci, a także przy Grok CLI, które ma własny model domyślny (zobacz [Narzędzia CLI w ramach subskrypcji](subscription-clis.md)). Hostowana usługa API wymaga nazwy modelu.
+**Domyślny** jest dostępny dla serwera na twoim komputerze lub w twojej sieci, a także dla Grok CLI, które ma własny model domyślny (zobacz [Narzędzia CLI w ramach subskrypcji](subscription-clis.md)). Hostowana usługa API wymaga nazwy modelu.
 
 ## Adresy popularnych serwerów lokalnych
 
@@ -84,7 +84,7 @@ W systemie Android to ustawienie jest domyślnie włączone, gdy go nie ustawisz
 
 ## Używanie modelu do decyzji
 
-Ten sam model może odpowiadać na pytania decyzyjne, na przykład przy sprawdzaniu aktywacji agentów, bez wczytywania drugiej kopii. Kliknij **⋯** na modelu w panelu i wybierz **Use for…** → **Decision**. Ta opcja pojawia się przy modelu OpenAI-compatible, który ma nazwę modelu. Zobacz [Modele decyzyjne](decision-models.md#on-a-server-you-already-run).
+Ten sam model może odpowiadać na pytania decyzyjne, na przykład przy sprawdzaniu aktywacji agentów, bez wczytywania drugiej kopii. Kliknij **⋯** na modelu w panelu i wybierz **Use for…** → **Decision**. Opcja **Decyzja** pojawia się przy modelu zgodnym z API OpenAI, który ma nazwę modelu. Zobacz [Modele decyzyjne](decision-models.md#on-a-server-you-already-run).
 
 <a id="requests-go-in-task-order"></a>
 
@@ -92,7 +92,7 @@ Ten sam model może odpowiadać na pytania decyzyjne, na przykład przy sprawdza
 
 Przy połączeniu Custom z serwerem na twoim komputerze lub w sieci domowej Marinara wysyła dwa żądania naraz, w kolejności zadań: najpierw agenci działający przed odpowiedzią, potem sama odpowiedź, następnie agenci działający równolegle z nią lub po niej, a na końcu wszystko inne. Jedno z dwóch miejsc pozostaje wolne dla odpowiedzi, więc odpowiedź nigdy nie musi czekać w kolejce za trackerem ani pomocnikiem pamięci.
 
-Jeśli twój serwer obsługuje inną liczbę żądań naraz (na przykład ustawioną przez `OLLAMA_NUM_PARALLEL` w programie Ollama albo ustawienie równoległości w programie LM Studio lub KoboldCpp), otwórz **Edit account** (edycja konta) → **More options** (więcej opcji) i ustaw **Parallel requests** (żądania równoległe) na tę samą liczbę. Przy limicie co najmniej dwóch żądań trackery i zadania w tle zostawiają jedno wolne miejsce dla odpowiedzi. Przy limicie 1 wszystko odbywa się ściśle po kolei, więc odpowiedź może czekać, aż działający tracker skończy pracę.
+Jeśli twój serwer obsługuje inną liczbę żądań naraz (na przykład ustawioną przez `OLLAMA_NUM_PARALLEL` w programie Ollama albo ustawienie równoległości w programie LM Studio lub KoboldCpp), otwórz **Edit account** (edycja konta) → **More options** (więcej opcji) i ustaw **Parallel requests** (żądania równoległe) na tę samą liczbę. Przy limicie co najmniej dwóch żądań trackery i zadania w tle zostawiają jedno wolne miejsce dla odpowiedzi. Przy limicie 1 Marinara wysyła jedno żądanie naraz, więc odpowiedź może czekać, aż działający tracker skończy pracę.
 
 ## Przełącznik Treat as local/custom endpoint
 

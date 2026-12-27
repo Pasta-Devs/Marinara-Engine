@@ -49,7 +49,7 @@ Możesz edytować profil wbudowany bezpośrednio albo użyć przycisku **Clone**
 2. Kliknij **Clone**. Marinara tworzy kopię i otwiera ją do edycji. Styl domyślny pozostaje bez zmian.
 3. Na zakładce **General** (ogólne) w polu **Name** (nazwa) wpisz nazwę, którą łatwo rozpoznasz.
 4. Wybierz opcję w polu **Prompt grammar** (opisujemy je w następnej sekcji).
-5. Wypełnij pole **Style text** zwykłym opisem wyglądu, o który ci chodzi. Gdy AI pisze prompt obrazu, jak w przypadku agenta Illustrator, selfie i Noodle, kieruje się treścią pola Style text, zamiast ją kopiować. Do innych obrazów, na przykład awatarów, treść pola Style text może zostać dodana dosłownie.
+5. Wypełnij pole **Style text** zwykłym opisem wyglądu, o który ci chodzi. Gdy AI pisze prompt obrazu, jak w przypadku agenta Illustrator, selfie i Noodle, kieruje się treścią pola Style text, zamiast ją kopiować. W przypadku innych obrazów, na przykład awatarów, Marinara może dodać do promptu treść pola Style text dokładnie w podanej postaci.
 6. W sekcji **Base tags** (tagi podstawowe) na zakładce **Positive** (pozytywne) dodaj słowa do uwzględnienia, a na zakładce **Negative** (negatywne) słowa do pominięcia. Kropka oznacza, że zakładka zawiera tagi.
 7. Otwórz zakładkę **Per-image tags** (tagi według rodzaju obrazu), żeby dodać osobne tagi dla każdego rodzaju obrazu (awatar, portret, selfie, tło, ilustracja, sprite).
 8. Żeby ustawić kopię jako profil domyślny w całej aplikacji, kliknij **Use as default**. Czaty i modele obrazów z własnym profilem stylu nadal z niego korzystają.
@@ -73,7 +73,7 @@ W zarządzaniu profilami pomagają dwa przyciski:
 
 ### Gramatyka promptu: Wyłączone
 
-Wybierz **Wyłączone**, żeby wyłączyć przetwarzanie gramatyki i czyszczenie promptu w dowolnym profilu stylu. Marinara nie dzieli ani nie przepisuje podanego tekstu, nie usuwa duplikatów, nie uzgadnia tagów płci ani nie przenosi zwrotów takich jak `no watermark` do promptu negatywnego. Spacje, podziały wierszy i interpunkcja wewnątrz każdego źródła pozostają bez zmian.
+Wybierz **Wyłączone**, żeby wyłączyć przetwarzanie gramatyki i czyszczenie promptu w dowolnym profilu stylu. Marinara nie dzieli ani nie przepisuje podanego tekstu, nie usuwa duplikatów, nie uzgadnia tagów płci ani nie przenosi zwrotów takich jak `no watermark` do promptu negatywnego. Spacje, podziały wierszy i interpunkcja wewnątrz każdego fragmentu tekstu źródłowego pozostają bez zmian.
 
 Na przykład ta sekwencja zachowuje każdy znacznik uczestnika obok jego opisu:
 
@@ -136,15 +136,15 @@ Marinara może wziąć profil stylu z trzech miejsc. Wygrywa wybór najbardziej 
 2. Profil stylu ustawiony w modelu obrazów, w sekcji **Local image defaults** (domyślne ustawienia obrazów lokalnych) jego edytora.
 3. Globalne ustawienie **Default style** w **Settings**.
 
-Sekcja **Local image defaults** pojawia się wyłącznie przy usługach AUTOMATIC1111 / SD Web UI, ComfyUI i NovelAI. Przy każdej innej usłudze wybór spada do globalnego ustawienia **Default style**. Żeby ustawić profil dla konkretnego modelu, otwórz model obrazów, rozwiń sekcję **Local image defaults** i wybierz profil na liście profili stylu. Zostaw na niej **Use global default** (użyj ustawienia globalnego), żeby trzymać się wyboru globalnego. Kiedy Marinara potrafi zgadnąć dobry profil na podstawie nazwy modelu, pokazuje przycisk "Use ...", który stosuje go jednym kliknięciem.
+Sekcja **Local image defaults** pojawia się wyłącznie przy usługach AUTOMATIC1111 / SD Web UI, ComfyUI i NovelAI. Modele obrazów w każdej innej usłudze używają profilu czatu, jeśli go ustawiono, a w przeciwnym razie globalnego ustawienia **Default style**. Żeby ustawić profil dla konkretnego modelu, otwórz model obrazów, rozwiń sekcję **Local image defaults** i wybierz profil na liście profili stylu. Zostaw na niej **Use global default** (użyj ustawienia globalnego), żeby trzymać się wyboru globalnego. Kiedy Marinara potrafi zgadnąć dobry profil na podstawie nazwy modelu, pokazuje przycisk "Use ...", który stosuje go jednym kliknięciem.
 
 ## Obrazy generowane przez postać Professor Mari
 
-Professor Mari sama pisze prompty obrazów, więc jej polecenie `mari images` wysyła je do modelu obrazów dokładnie w tej postaci. Nie dodaje profilu stylu, tagów konkretnego obrazu ani prefiksu promptu połączenia. Poproś ją o użycie twojego stylu, a doda `--style`, żeby zastosować profil wybrany według powyższych zasad (najpierw profil modelu obrazów, potem globalny **Default style**), albo `--style <name>`, żeby wskazać konkretny profil. Może wyświetlić listę profili i przeczytać wybrany profil w całości przed podjęciem decyzji.
+Professor Mari sama pisze prompty obrazów, więc jej polecenie `mari images` wysyła je do modelu obrazów dokładnie w tej postaci. Nie dodaje profilu stylu, tagów konkretnego obrazu ani prefiksu promptu połączenia. Jeśli poprosisz ją o użycie twojego stylu, doda `--style`, co stosuje własny profil modelu obrazów albo globalny **Default style**, jeśli model nie ma profilu. Może też użyć `--style <name>`, żeby zastosować konkretny profil. Może wyświetlić listę profili i przeczytać wybrany profil w całości przed podjęciem decyzji.
 
 Przy każdym wygenerowanym obrazie zapisuje swój pierwotny prompt, użyty profil (jeśli był) i dokładnie taki prompt, jaki wysłała. Dzięki temu może pokazać, co zmienił styl.
 
-Przy modelu NovelAI V4 lub nowszym nadaje każdej postaci na obrazie osobny prompt według tych samych zasad co agent Illustrator, żeby ich wygląd się nie mieszał. Rozmiar, o który prosi, jest zachowywany nawet wtedy, gdy w modelu włączono ustawienie **Wybieraj rozdzielczość na podstawie liczby postaci**; to ustawienie dobiera rozmiar tylko wtedy, gdy asystentka pozostawia wybór modelowi.
+Przy modelu NovelAI V4 lub nowszym nadaje każdej postaci na obrazie osobny prompt według tych samych zasad co agent Illustrator, żeby ich wygląd się nie mieszał. Rozmiar, o który prosi, jest zachowywany nawet wtedy, gdy w modelu włączono ustawienie **Wybieraj rozdzielczość na podstawie liczby postaci**; to ustawienie dobiera rozmiar tylko wtedy, gdy asystentka nie podaje rozmiaru.
 
 ## Powiązane przewodniki
 

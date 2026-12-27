@@ -55,7 +55,7 @@
 - **Media & Assets** 还会删除素材列表和聊天图片。
 - 知识源文件是你为知识智能体上传的文件。已同步的主题是你在 Marinara 中保存的自定义主题。
 
-有些类别会删除名称之外的文件。即使你没有勾选 **Characters** 或 **Personas**，**Chats & Messages** 也会删除整个 `gallery` 文件夹，包括角色和用户角色的图库图片。
+有些类别还会删除从类别名称看不出来的文件。即使你没有勾选 **Characters** 或 **Personas**，**Chats & Messages** 也会删除整个 `gallery` 文件夹，包括角色和用户角色的图库图片。
 
 清除操作不会影响你的其他设置、`backups/` 文件夹或 `.encryption-key` 文件。Personal Extensions、Game Mode 素材、自定义 emoji 和贴纸、通知音、世界书、预设、智能体和账号的图片，以及长期记忆文件也会保留。参见[Marinara 的数据保存在哪里](where-data-is-stored.md)。
 

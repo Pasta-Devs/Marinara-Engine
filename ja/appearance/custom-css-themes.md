@@ -1,6 +1,6 @@
 # カスタムCSSテーマ(Theme Library)
 
-カスタムCSSテーマは、Marinaraの見た目全体を塗り替えます。テーマの作成、インポート、エクスポート、切り替えには**Theme Library**(テーマライブラリー)を使います。このガイドでは、テーマで使えるCSS変数とクラスの一覧と、テーマとCard CSSの関係も説明します。CSSを書かずに手早く変えたいときは、[チャットウィジェットのスタイル](appearance-settings.md#chat-widget-style)を参照してください。
+カスタムCSSテーマは、Marinaraアプリ全体の見た目を変えます。テーマの作成、インポート、エクスポート、切り替えには**Theme Library**(テーマライブラリー)を使います。このガイドでは、テーマで使えるCSS変数とクラスの一覧と、テーマとCard CSSの関係も説明します。CSSを書かずに手早く変えたいときは、[チャットウィジェットのスタイル](appearance-settings.md#chat-widget-style)を参照してください。
 
 始める前に: スマートフォンなどの別のデバイスからMarinaraを開く場合、テーマの作成、編集、インポート、削除には、サーバーに管理用のシークレットが必要です。すでにインストールされているテーマへの切り替えにはシークレットは不要です。サーバーを動かしているコンピューターでは、シークレットは不要です。
 
@@ -72,7 +72,7 @@ CSSはCascading Style Sheetsの略で、色、枠線、余白を決めるコー�
 
 <a id="carry-the-style-into-the-chat"></a>
 
-**Chat widget style**(チャットウィジェットのスタイル)は、CSSを書かずにチャットのボタン、ウィンドウ、セクションの見た目を変えます。[チャットウィジェットのスタイル](appearance-settings.md#chat-widget-style)と[スタイルをチャットにも適用する](appearance-settings.md#carry-the-style-into-the-chat)を参照してください。
+**Chat widget style**(チャットウィジェットのスタイル)は、CSSを書かずにチャットのボタン、ウィンドウ、セクションの見た目を変えます。[チャットウィジェットのスタイル](appearance-settings.md#chat-widget-style)と[スタイルをチャットにも適用する](appearance-settings.md#use-the-widget-style-in-the-chat)を参照してください。
 
 カスタムテーマは、これらのスタイルをさらに上書きできます。[チャットウィンドウとドロワーの外観](#styling-chat-windows-and-drawers)にあるウィンドウとドロワーの変数は、スタイルの色より優先されます。ウィンドウの文字には`--mari-window-font-family`、セクションの角には`--mari-drawer-radius`、タイトルの装飾を隠すには`--mari-window-ornament: none`を使ってください。スタイルの装飾をすべて取り除くには、先に**Default**(デフォルト)を選んでください。
 
@@ -82,7 +82,7 @@ CSSはCascading Style Sheetsの略で、色、枠線、余白を決めるコー�
 
 Marinaraには、カスタムCSSを追加する方法が2つあり、両方を同時に有効にできます。
 
-- カスタムテーマはアプリ全体を塗り替えます。Marinaraの中核となる変数を上書きでき、`!important`も`position: fixed`も使えます。
+- カスタムテーマはアプリ全体の見た目を変えます。Marinaraの中核となる変数を上書きでき、`!important`も`position: fixed`も使えます。
 - Card CSSはキャラクターやペルソナのカードに埋め込まれ、チャットごとにオンにします。Card CSSはより厳しく整理されます。中核となる変数は上書きできず、`!important`は取り除かれ、`position: fixed`は`position: absolute`に置き換わります。対象はアプリ全体ではなくチャットのメッセージです。[カードCSSテーマ設定ガイド](card-css-theming.md)を参照してください。
 
 ## サイズと名前の上限
@@ -114,11 +114,11 @@ Marinaraには、カスタムCSSを追加する方法が2つあり、両方を�
 
 テーマでは、この一覧に限らず、Marinaraが使うどのCSS変数も設定できます。専用の変数を持つ効果もあります。たとえば`--marinara-theme-accent-pulse: enabled`は、アクセントが脈打つアニメーションを要求します。
 
-## どの変数がどの面を塗るか
+## アプリの各部分の色を決める変数
 
-変数によっては、表の名前から想像するより広い範囲を塗るものがあり、Settingsではそのうち2つが別の変数に置き換わります。変更しても何も起きないときは、ここで対象の面を調べてください。
+変数によっては、表の名前から想像するより広い範囲の色を決めるものがあり、Settingsではそのうち2つに別の変数の値が使われます。変更しても何も起きないときは、ここでアプリの該当する部分を調べてください。
 
-| 面 | 塗る変数 |
+| アプリの部分 | 色を決める変数 |
 | --- | --- |
 | サイドバーと、その横に開いたパネルまたは専用ウィンドウに浮かべたパネル(Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agents) | `--sidebar` |
 | エディターのページ(キャラクター、ペルソナ、プリセット、ロアブック、接続、エージェントの各エディター) | 見た目のスタイルがDefaultのダークモードでは`--sidebar`、それ以外では`--background` |
@@ -128,7 +128,7 @@ Marinaraには、カスタムCSSを追加する方法が2つあり、両方を�
 | Chat Settingsとその他のチャットウィンドウ | `--mari-window-bg`。未設定の場合は、チャットウィジェットのスタイル自体の色(MariスタイルとDottoreスタイルは色を持っています)、次に`--card`の順で使われます。これらのスタイルでは`--card`だけではウィンドウの色が変わらないので、`--mari-window-bg`を設定してください([チャットウィンドウとドロワーの外観](#styling-chat-windows-and-drawers)を参照) |
 | すべての背後にあるページ | `--background` |
 
-**Settingsの中**では、`--background`と`--secondary`の両方が`--sidebar`に設定されるため、`--background`を変えても何も起きません。Settingsのセクションカードはその色の55%で描画されるので、透ける`--sidebar`は二重に透けます。不透明度が0.65なら、カードは約0.36になります。
+**Settingsの中**では、`--background`と`--secondary`の両方が`--sidebar`に設定されるため、`--background`を変えても何も起きません。Settingsのセクションカードはその色の不透明度の55%で描画されるので、`--sidebar`を透ける色にすると、カードはさらに透けます。不透明度が0.65なら、カードの不透明度は約0.36になります。
 
 **透ける(「ガラス」風の)テーマ**では、`--background`は不透明のままにして、その上の面を半透明にします。ほかの内容の上に浮かぶパネルは、横に置かれたパネルより高い不透明度がないと読みにくくなります。パネルが読みにくいときは、まず`--sidebar`の不透明度を上げ、次に`--card`、最後に`--mari-window-*`の色を上げてください。
 
@@ -281,7 +281,7 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 | そのタイトルバー | `.mari-snap-float__header` |
 | ウィンドウの位置 | `.mari-snap-float`の`data-snap-float`: 自由な位置に置いたときは`"free"`、画面の端にドッキングしたときは`"left"`または`"right"`、画面全体に広げたときは`"max"` |
 
-ウィンドウの背景は`--sidebar`なので、`--sidebar`を設定するテーマはそのウィンドウもすでに塗り替えます。枠線、角丸、影、ウィンドウの背後のぼかしにはクラスを使います。テーマのルールは、`!important`を使わずにデフォルトを上書きします。
+ウィンドウの背景は`--sidebar`なので、`--sidebar`を設定するテーマはそのウィンドウの背景もすでに変更しています。枠線、角丸、影、ウィンドウの背後のぼかしにはクラスを使います。テーマのルールは、`!important`を使わずにデフォルトを上書きします。
 
 ```css
 .mari-snap-float__panel {
