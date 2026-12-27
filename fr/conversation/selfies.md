@@ -126,6 +126,12 @@ Avec **Afficher les prompts médias avant l'envoi** activé, tu relis le prompt 
 
 Les images dans d'autres formats, comme WebP, sont converties pour le service vidéo. Un message vidéo est une requête vidéo, plus une requête d'image quand il démarre d'un nouveau selfie. Ton **Prompt Model** écrit le prompt vidéo, et ses instructions se trouvent dans **Paramètres → Images et vidéo → Remplacements de prompt**, sous **Modèles de prompts vidéo** (voir [Remplacements de prompt pour les images et les vidéos](../media/prompt-overrides.md)).
 
+## Quand un personnage parle d'une photo sans l'envoyer
+
+Il arrive qu'un modèle écrive « voici une photo » et oublie le tag. Marinara reconnaît les annonces courantes en anglais et en allemand et prend quand même le selfie. Les photos promises, soumises à une condition ou refusées n'envoient rien.
+
+Pour les autres formulations et les autres langues, active **Decision model check** (vérification par le modèle de décision) dans les **Illustrator Settings** du chat. Le [Decision model](../connections/decision-models.md) (modèle de décision) lit alors chaque réponse qui mentionne une photo sans contenir de tag, et décide si un selfie est envoyé. Cette option est désactivée par défaut et nécessite un Decision model.
+
 ## Référence : le tag selfie
 
 Les personnages demandent un selfie avec un tag dans leur réponse. Tu ne le tapes jamais. Il ressemble à `[selfie]`, avec un contexte facultatif :

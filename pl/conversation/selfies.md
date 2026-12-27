@@ -126,6 +126,12 @@ Gdy **Pokazuj polecenia mediów przed wysłaniem** jest włączone, przeglądasz
 
 Obrazy w innych formatach, takich jak WebP, są konwertowane dla usługi wideo. Jedna wiadomość wideo to jedno żądanie wideo, plus żądanie obrazu, gdy zaczyna się od nowego selfie. Twój **Prompt Model** pisze prompt wideo, a jego instrukcje znajdziesz w **Ustawienia → Obrazy i wideo → Nadpisania poleceń**, w sekcji **Video prompt templates** (szablony promptów wideo; zobacz [Nadpisywanie promptów obrazów i wideo](../media/prompt-overrides.md)).
 
+## Gdy postać wspomina o zdjęciu, ale go nie wysyła
+
+Modele czasem piszą "oto zdjęcie" i pomijają tag. Marinara rozpoznaje typowe zapowiedzi po angielsku i niemiecku i mimo to robi selfie. Zdjęcia tylko obiecane, uzależnione od warunku lub odmówione niczego nie wysyłają.
+
+Dla innych sformułowań i języków włącz **Decision model check** (sprawdzenie przez model decyzyjny) w **Illustrator Settings** danego czatu. [Decision model](../connections/decision-models.md) (model decyzyjny) czyta wtedy każdą odpowiedź, która wspomina o zdjęciu, ale nie ma tagu, i decyduje, czy wysłać selfie. Opcja jest domyślnie wyłączona i wymaga ustawionego Decision model.
+
 ## Odniesienie: tag selfie
 
 Postacie proszą o selfie za pomocą tagu w swojej odpowiedzi. Nigdy go nie wpisujesz. Wygląda jak `[selfie]`, opcjonalnie z kontekstem:

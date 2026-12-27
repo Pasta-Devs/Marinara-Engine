@@ -126,6 +126,12 @@ Ist **Medien-Prompts vor dem Senden aussetzen** an, prüfst du den Selfie-Prompt
 
 Bilder in anderen Formaten, etwa WebP, werden für den Videodienst umgewandelt. Eine Videonachricht ist eine Videoanfrage, plus eine Bildanfrage, wenn sie mit einem neuen Selfie beginnt. Dein **Prompt Model** schreibt den Videoprompt, und seine Anweisungen stehen unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen** bei **Video-Generierungs-Prompt-Überride** (siehe [Prompt-Überschreibungen für Bild und Video](../media/prompt-overrides.md)).
 
+## Wenn ein Charakter ein Foto erwähnt, aber keines schickt
+
+Models schreiben manchmal „hier ist ein Bild“ und lassen das Tag weg. Marinara erkennt gängige Ankündigungen auf Englisch und Deutsch und macht das Selfie trotzdem. Bei nur versprochenen, an Bedingungen geknüpften oder abgelehnten Fotos wird nichts geschickt.
+
+Für andere Formulierungen und Sprachen schaltest du in den **Illustrator Settings** des Chats **Decision model check** (Prüfung durch das Decision Model) ein. Das [Decision model](../connections/decision-models.md) (Entscheidungsmodell) liest dann jede Antwort, die ein Foto erwähnt, aber kein Tag enthält, und entscheidet, ob ein Selfie geschickt wird. Die Prüfung ist standardmäßig aus und braucht ein Decision model.
+
 ## Referenz: das Selfie-Tag
 
 Charaktere fordern ein Selfie mit einem Tag in ihrer Antwort an. Du tippst es nie selbst. Es sieht aus wie `[selfie]`, optional mit Kontext:

@@ -126,6 +126,12 @@ Com **Review image and video prompts** ativada, você revisa o prompt da selfie 
 
 As imagens em outros formatos, como WebP, são convertidas para o serviço de vídeo. Uma mensagem em vídeo é uma requisição de vídeo, mais uma requisição de imagem quando ela começa de uma selfie nova. O seu **Prompt Model** escreve o prompt do vídeo, e as instruções dele ficam em **Settings → Images & Video → Prompt Overrides**, em **Video prompt templates** (modelos de prompt de vídeo; veja [Substituições de prompt para imagem e vídeo](../media/prompt-overrides.md)).
 
+## Quando um personagem menciona uma foto, mas não a envia
+
+Às vezes os modelos escrevem "aqui está uma foto" e deixam a tag de fora. O Marinara reconhece os anúncios mais comuns em inglês e alemão e faz a selfie mesmo assim. Fotos prometidas, condicionadas ou recusadas não enviam nada.
+
+Para outras formas de dizer e outros idiomas, ative **Decision model check** (verificação pelo modelo de decisão) em **Illustrator Settings** do chat. O [Decision model](../connections/decision-models.md) (modelo de decisão) passa a ler cada resposta que menciona uma foto, mas não tem tag, e decide se uma selfie é enviada. A opção vem desativada e precisa de um Decision model.
+
 ## Referência: a tag de selfie
 
 Os personagens pedem uma selfie com uma tag na resposta deles. Você nunca a digita. Ela se parece com `[selfie]`, opcionalmente com contexto:

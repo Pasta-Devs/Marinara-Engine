@@ -125,6 +125,12 @@
 
 WebP 等其他格式的图片，会先为视频服务转换格式。一条视频消息是一次视频请求；如果从新自拍开始，还会再加一次图像请求。视频提示词由你的 **Prompt Model** 撰写，其指令位于 **Settings → Images & Video → Prompt Overrides**(设置 → 图像与视频 → 提示词覆盖) 下的 **Video prompt templates**(视频提示词模板) 中（见[图像与视频的提示词覆盖](../media/prompt-overrides.md)）。
 
+## 角色提到照片却没有发送时
+
+模型有时会写“给你看张照片”，却漏掉标记。Marinara 能识别英语和德语中常见的预告说法，照样生成自拍。只是答应以后发、附带条件或明确拒绝的照片，不会发送任何内容。
+
+要支持其他说法和语言，请在该聊天的 **Illustrator Settings** 中开启 **Decision model check**(判定模型检查)。之后，凡是提到照片但没有标记的回复，都会由 [Decision model](../connections/decision-models.md)(判定模型)阅读，并判断是否发送自拍。该选项默认关闭，并且需要设置 Decision model。
+
 ## 参考：自拍标记
 
 角色在回复中用一个标记来请求自拍。你从不需要输入它。它的形式是 `[selfie]`，可以附带上下文：
