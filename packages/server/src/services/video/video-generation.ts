@@ -41,6 +41,8 @@ import type {
   VideoGenerationRequest,
   VideoGenerationResult,
 } from "@marinara-engine/shared";
+import { requireProviderPermission } from "../connections/provider-permission.js";
+import { requestEndpoint } from "../storage/connection-accounts.storage.js";
 export type {
   VideoReferenceImage,
   VideoReferencePublicUploadOptions,
@@ -159,6 +161,9 @@ async function generatePrimaryVideo(
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
   const resolvedService = resolveVideoService(source, serviceHint);
+  requireProviderPermission(
+    requestEndpoint({ provider: "video_generation", videoGenerationSource: resolvedService, baseUrl }),
+  );
   if (resolvedService === "gemini_omni") {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateGeminiOmniVideo(baseUrl, apiKey, { ...request, signal }),

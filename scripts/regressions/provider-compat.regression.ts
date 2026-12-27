@@ -66,10 +66,8 @@ import {
   type ChatOptions,
   type LLMUsage,
 } from "../../packages/server/src/services/llm/base-provider.js";
-import {
-  createLLMProvider,
-  normalizeCohereOpenAIBaseUrl,
-} from "../../packages/server/src/services/llm/provider-registry.js";
+import { createLLMProvider } from "../../packages/server/src/services/llm/provider-registry.js";
+import { normalizeCohereOpenAIBaseUrl } from "../../packages/server/src/services/llm/cohere-base-url.js";
 import { resolveBaseUrl } from "../../packages/server/src/services/generation/connection-base-url.js";
 import {
   runWithGenerationFallbackNotifier,

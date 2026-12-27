@@ -6249,6 +6249,8 @@ export class ProfessorMariWorkspaceService {
       if (id === LOCAL_SIDECAR_CONNECTION_ID) return this.buildLocalSidecarConnection();
       const row = await connections.getWithKey(id);
       if (row && isChatProvider(row.provider)) return row;
+      // On a phone, a Model that waits for the person's permission is asked about, not replaced.
+      if (!row && (await connections.unavailableReason(id))?.reason === "permission") return null;
       skipped ??= id;
     }
     const used = async <T extends WorkspaceConnection>(fallback: T, category: "main" | "agents"): Promise<T> => {
@@ -6277,7 +6279,7 @@ export class ProfessorMariWorkspaceService {
     category: "main" | "agents",
   ): Promise<void> {
     const unavailable = await connections.unavailableReason(skippedId);
-    if (!unavailable) return;
+    if (!unavailable || unavailable.reason === "permission") return;
     logger.warn("[professor-mari] Model %s is unavailable (%s); using %s", skippedId, unavailable.reason, fallback.id);
     try {
       await notifyGenerationFallback({

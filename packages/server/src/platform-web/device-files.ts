@@ -373,14 +373,16 @@ const KEPT_READABLE = (root: string) => [
 
 /**
  * What the core keeps of its own settings (platform-web/env.ts), relative to the data folder: the request time limits
- * saved in Settings, where the packaged desktop app keeps them too, whose .env is in its data folder, and the switches
- * that take the place of a computer's .env lines. A profile, a backup and a data clear each name what they take, and
+ * saved in Settings, where the packaged desktop app keeps them too, whose .env is in its data folder, the switches
+ * that take the place of a computer's .env lines, and which AI providers may get what the person writes
+ * (platform-web/provider-permissions.ts). A profile, a backup and a data clear each name what they take, and
  * none names these files, so they outlast them and are in no archive. Only the phone's own backup or transfer to a new
  * phone takes them along, with the whole data folder. Read at open with the files above, but one storage cannot read
  * does not stop the start: the core then runs on the defaults.
  */
 export const REQUEST_TIMEOUTS_FILE = ".env.timeouts.json";
 export const PHONE_SWITCHES_FILE = ".phone-switches.json";
+export const PROVIDER_PERMISSIONS_FILE = ".provider-permissions.json";
 
 /**
  * Reads the backend's file list and makes the layer answer for the folder `root`, the core's data folder (DATA_DIR,
@@ -435,7 +437,9 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
   state = next;
   await emptyTemporaryFolder(next);
   try {
-    const settings = [REQUEST_TIMEOUTS_FILE, PHONE_SWITCHES_FILE].map((file) => absoluteOf(next, file));
+    const settings = [REQUEST_TIMEOUTS_FILE, PHONE_SWITCHES_FILE, PROVIDER_PERMISSIONS_FILE].map((file) =>
+      absoluteOf(next, file),
+    );
     await makeReadable([...KEPT_READABLE(next.root), ...settings]);
     // Their readers would take its error as "no file": one the storage cannot read stops the start instead.
     for (const path of KEPT_READABLE(next.root)) {

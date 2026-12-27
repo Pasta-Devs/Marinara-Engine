@@ -241,6 +241,8 @@ export const PACED_PAUSE_MS = 100;
 /** The text of a flood, sent as fast as the socket takes it. The core sends it on as 6-character token events. */
 export const FLOOD_TEXT_BYTES = 512 * 1024;
 
+/** The provider at a name that is not on this computer or the home network, which a phone asks about. */
+export const NAMED_PROVIDER = "https://words.example";
 /** The one site besides the provider the core can reach: a wiki, whose every page says WIKI_TEXT. */
 export const WIKI = "https://clockwork.fandom.com";
 export const WIKI_TEXT = "The tower chimes thirteen times at noon.";
@@ -466,7 +468,7 @@ export async function startBed({
     link.onClose(() => links.delete(link));
     if (path === "/bed/relay") relay.attach(link);
     else if (path === "/bed/files") serveDeviceFiles(link, storage ?? files);
-    else if (path === "/bed/http") serveHostHttp(link, provider.origin, [WIKI]);
+    else if (path === "/bed/http") serveHostHttp(link, provider.origin, [WIKI, NAMED_PROVIDER]);
     else if (path === "/bed/measure") {
       measure = link;
       link.onMessage((data) => {

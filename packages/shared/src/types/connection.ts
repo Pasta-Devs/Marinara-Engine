@@ -87,11 +87,14 @@ export const AUDIO_SOURCE_OPTIONS: Array<{
   defaultBaseUrl: string;
   defaultModel: string;
   defaultVoice: string;
+  /** The company's own privacy policy, unless its entry in PROVIDERS has it. */
+  privacyUrl?: string;
 }> = [
   {
     id: "elevenlabs",
     name: "ElevenLabs",
     defaultBaseUrl: "https://api.elevenlabs.io",
+    privacyUrl: "https://elevenlabs.io/privacy-policy",
     defaultModel: "eleven_multilingual_v2",
     defaultVoice: "",
   },

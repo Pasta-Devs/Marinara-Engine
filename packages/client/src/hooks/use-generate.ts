@@ -11,6 +11,7 @@ import {
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { toast, type ExternalToast } from "sonner";
 import { api, ApiError, isPassiveStreamDisconnect, requestTimeoutSignal } from "../lib/api-client";
+import { describeError, errorAction } from "../lib/error-text";
 import { recordClientRuntimeEvent } from "../lib/client-runtime-diagnostics";
 import {
   formatAgentFailuresToast,
@@ -3912,14 +3913,15 @@ export function useGenerate() {
             }
           }
         }
-        const msg = streamStalled
-          ? translate("generation.stoppedWithoutReply")
-          : error instanceof Error
-            ? error.message
-            : "Generation failed";
+        const failure = streamStalled
+          ? { message: translate("generation.stoppedWithoutReply") }
+          : describeError(error, "Generation failed");
         replyErrorSeen = true;
         setGenerateReplyError(
-          showError(msg, chatModeForGeneration === "game" ? undefined : { duration: 6000 }),
+          showError(failure.message, {
+            ...(chatModeForGeneration === "game" ? {} : { duration: 6000 }),
+            ...errorAction(failure),
+          }),
           params.chatId,
           qc,
         );

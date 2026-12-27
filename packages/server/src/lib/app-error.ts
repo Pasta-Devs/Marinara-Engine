@@ -30,6 +30,19 @@ export class CatalogUnreachableError extends AppError<"catalog_unreachable"> {
   }
 }
 
+/** Nothing a person wrote goes to `host` before they allow it (services/connections/provider-permission.ts). */
+export class ProviderPermissionError extends AppError<"provider_permission"> {
+  constructor(host: string) {
+    super(
+      403,
+      "provider_permission",
+      `This phone sends nothing to ${host} until you allow it. Allow it under Connections.`,
+      { host },
+    );
+    this.name = "ProviderPermissionError";
+  }
+}
+
 /** The `{ code, params }` an AppError adds to a reply body; empty for any other error. For routes that send
  *  their own error reply instead of throwing to the handler. */
 export function appErrorFields(error: unknown): { code?: AppErrorCode; params?: AppErrorParamsByCode[AppErrorCode] } {

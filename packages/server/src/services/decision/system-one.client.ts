@@ -9,6 +9,7 @@ import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { debugJson, logDebugOverride } from "../../lib/logger.js";
 import { safeFetch } from "../../utils/security.js";
 import type { DecisionConnection } from "./decision-connection.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export interface NoulQuestion {
   id: string;
@@ -75,6 +76,7 @@ export async function postDecisionRequest(
   dialect?: DecisionConnection["dialect"],
 ): Promise<Response> {
   signal.throwIfAborted();
+  requireProviderPermission(endpoint);
   let onAbort: (() => void) | undefined;
   const aborted = new Promise<never>((_, reject) => {
     onAbort = () => reject(signal.reason);

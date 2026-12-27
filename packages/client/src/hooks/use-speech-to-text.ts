@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TTS_API_KEY_MASK, type SpeechToTextConfig } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { connectionAccountKeys } from "./use-connection-accounts";
 
 const KEYS = {
   config: ["speech-to-text", "config"] as const,
@@ -31,7 +32,10 @@ export function useUpdateSpeechToTextConfig() {
       return { previous };
     },
     onError: (_error, _config, context) => qc.setQueryData(KEYS.config, context?.previous),
-    onSettled: () => qc.invalidateQueries({ queryKey: KEYS.config }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: connectionAccountKeys.providerPermissions() });
+      return qc.invalidateQueries({ queryKey: KEYS.config });
+    },
   });
 }
 

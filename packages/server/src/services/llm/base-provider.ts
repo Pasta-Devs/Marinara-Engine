@@ -21,6 +21,7 @@ import {
 import { isRecord } from "../../utils/large-json.js";
 import { embeddingVectorProblem } from "./embedding-vector.js";
 import { sanitizeApiError } from "./sanitize-api-error.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export { sanitizeApiError };
 
@@ -190,17 +191,25 @@ export async function withLlmInactivityTimeout<T>(
 /**
  * Drop-in replacement for `fetch()` that uses a custom undici dispatcher
  * with provider-oriented timeout settings. Use this for all outgoing LLM requests.
+ * On a phone it throws for a provider the person has not allowed, except for a request that is only a sign-in.
  */
-export function llmFetch(
+export async function llmFetch(
   url: string | URL,
-  init?: RequestInit & Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse">,
+  {
+    onlySignsIn,
+    ...init
+  }: RequestInit &
+    Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse"> & {
+      onlySignsIn?: boolean;
+    } = {},
 ): Promise<Response> {
-  const bufferResponse = init?.bufferResponse ?? false;
+  if (!onlySignsIn) requireProviderPermission(String(url));
+  const bufferResponse = init.bufferResponse ?? false;
   const requestScope = llmRequestTimeout.getStore();
   const requestTimeoutMs = requestScope?.timeoutMs;
   return safeFetch(url, {
-    ...(init ?? {}),
-    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init?.headers)),
+    ...init,
+    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init.headers)),
     policy: {
       allowLocal: isProviderLocalUrlsEnabled(),
       allowLoopback: true,
@@ -210,10 +219,10 @@ export function llmFetch(
     },
     maxResponseBytes: 50 * 1024 * 1024,
     agentOptions:
-      init?.agentOptions ??
+      init.agentOptions ??
       (requestTimeoutMs ? { bodyTimeout: requestTimeoutMs, headersTimeout: requestTimeoutMs } : llmAgentOptions()),
     bufferResponse,
-    decodeCompressedResponse: init?.decodeCompressedResponse ?? bufferResponse,
+    decodeCompressedResponse: init.decodeCompressedResponse ?? bufferResponse,
     onResponseData: requestScope?.onActivity,
   });
 }

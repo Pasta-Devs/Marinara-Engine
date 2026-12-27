@@ -1169,6 +1169,8 @@ export interface ImageGenSource {
   description: string;
   defaultBaseUrl: string;
   requiresApiKey: boolean;
+  /** The company's own privacy policy, unless its entry in PROVIDERS has it. */
+  privacyUrl?: string;
 }
 
 export interface VideoGenSource {
@@ -1177,6 +1179,8 @@ export interface VideoGenSource {
   description: string;
   defaultBaseUrl: string;
   requiresApiKey: boolean;
+  /** As for ImageGenSource. */
+  privacyUrl?: string;
 }
 
 export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
@@ -1214,6 +1218,7 @@ export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
     description: "Atlas Cloud image and video models through its asynchronous media API.",
     defaultBaseUrl: "https://api.atlascloud.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://www.atlascloud.ai/privacy",
   },
   {
     id: "seedance",
@@ -1268,6 +1273,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     // token is only ever sent to this fixed URL, never to a stored or edited one.
     defaultBaseUrl: "https://chatgpt.com/backend-api/codex",
     requiresApiKey: false,
+    privacyUrl: "https://openai.com/policies/privacy-policy/",
   },
   {
     id: "stability",
@@ -1275,6 +1281,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Stable Diffusion 3, SDXL, and Stable Image via the Stability API.",
     defaultBaseUrl: "https://api.stability.ai/v2beta",
     requiresApiKey: true,
+    privacyUrl: "https://stability.ai/privacypolicy",
   },
   {
     id: "togetherai",
@@ -1282,6 +1289,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "FLUX, Stable Diffusion, and other open-source image models.",
     defaultBaseUrl: "https://api.together.xyz/v1",
     requiresApiKey: true,
+    privacyUrl: "https://www.together.ai/privacy",
   },
   {
     id: "arli",
@@ -1296,6 +1304,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "NovelAI Diffusion anime-style image generation.",
     defaultBaseUrl: "https://image.novelai.net",
     requiresApiKey: true,
+    privacyUrl: "https://novelai.net/privacy",
   },
   {
     id: "openrouter",
@@ -1317,6 +1326,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Private image generation through Venice's native image API.",
     defaultBaseUrl: "https://api.venice.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://venice.ai/legal/privacy-policy",
   },
   {
     id: "zai",
@@ -1331,6 +1341,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Image generation across Atlas Cloud's model catalog.",
     defaultBaseUrl: "https://api.atlascloud.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://www.atlascloud.ai/privacy",
   },
   {
     id: "fal",
@@ -1338,6 +1349,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Text-to-image generation with FLUX and other fal.ai models.",
     defaultBaseUrl: "https://fal.run",
     requiresApiKey: true,
+    privacyUrl: "https://fal.ai/legal/privacy-policy",
   },
   {
     id: "spicyapi",
@@ -1345,6 +1357,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Uncensored image models from SpicyAPI's catalog.",
     defaultBaseUrl: "https://api.spicyapi.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://spicyapi.ai/legal/privacy",
   },
   {
     id: "pollinations",
@@ -1352,6 +1365,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Free, no-key-needed image generation via Pollinations AI.",
     defaultBaseUrl: "https://image.pollinations.ai",
     requiresApiKey: false,
+    privacyUrl: "https://pollinations.ai/privacy",
   },
   {
     id: "horde",
@@ -1359,6 +1373,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Crowdsourced distributed image generation. Free with optional API key.",
     defaultBaseUrl: "https://stablehorde.net/api/v2",
     requiresApiKey: false,
+    privacyUrl: "https://aihorde.net/privacy",
   },
   {
     id: "automatic1111",
@@ -1387,6 +1402,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "RunPod serverless endpoint running a ComfyUI workflow for text-to-image generation.",
     defaultBaseUrl: "https://api.runpod.ai/v2",
     requiresApiKey: true,
+    privacyUrl: "https://www.runpod.io/legal/privacy-policy",
   },
   {
     id: "drawthings",

@@ -20,6 +20,7 @@ import type {
 } from "./memory-recall.js";
 import { pictureEmbeddingContent } from "../platform/local-models/builtin-embedding.service.js";
 import { localModels } from "./sidecar/local-models.js";
+import { mayUseConnectionAt } from "./connections/provider-permission.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
 import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
@@ -422,7 +423,8 @@ async function resolveEmbeddingSource(
   const embeddingModel =
     trimmedStringOrNull(embeddingConnection.embeddingModel) ?? trimmedStringOrNull(activeConnection.embeddingModel);
 
-  if (!embeddingModel || !embeddingBaseUrl) return null;
+  // On a phone, an embedding server the person has not allowed is left alone: recall works without it meanwhile.
+  if (!embeddingModel || !embeddingBaseUrl || !mayUseConnectionAt(embeddingBaseUrl)) return null;
 
   const provider = createLLMProvider(
     embeddingConnection.provider,

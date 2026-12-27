@@ -99,7 +99,7 @@ jobs:
           - name: connect-screen
             tests: connect-screen.bed.ts
           - name: device-core
-            tests: device-core.bed.ts package-server.bed.ts image-previews.bed.ts
+            tests: device-core.bed.ts package-server.bed.ts image-previews.bed.ts provider-permission.bed.ts
           - name: client-on-phone
             tests: phone-client.bed.ts --grep client.on.a.phone
           # What is left of that file: a computer's client, and the agents a phone cannot run.

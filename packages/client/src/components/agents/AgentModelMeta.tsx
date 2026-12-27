@@ -28,6 +28,7 @@ const SOURCE_HELP_KEYS = {
 
 const UNAVAILABLE_KEYS = {
   deleted: "agents.modelSummary.unavailable.deleted",
+  permission: "agents.modelSummary.unavailable.permission",
   no_model: "agents.modelSummary.unavailable.noModel",
   no_base_url: "agents.modelSummary.unavailable.noBaseUrl",
   local_unavailable: "agents.modelSummary.unavailable.localUnavailable",

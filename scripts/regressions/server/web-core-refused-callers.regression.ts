@@ -314,7 +314,7 @@ try {
           );
           const video = await phone.connections
             .createConnectionsStorage(db)
-            .create({ name: "Video", provider: "video_generation", model: "clip", baseUrl: "https://192.0.2.1/" });
+            .create({ name: "Video", provider: "video_generation", model: "clip", baseUrl: "https://192.168.1.50/" });
           assertRefused(
             await ask("POST", "/api/sprites/generate-animated-expressions", {
               connectionId: video.id,

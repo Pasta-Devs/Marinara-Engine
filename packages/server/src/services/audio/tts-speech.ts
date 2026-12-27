@@ -44,6 +44,7 @@ import {
   resolveNarratorSource,
   TTS_CONNECTION_UNAVAILABLE,
 } from "./tts-settings.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 const MAX_TTS_AUDIO_BYTES = 20 * 1024 * 1024;
 
@@ -187,6 +188,7 @@ export async function speakText(
       : undefined;
   const pocketTtsForm = useOfficialPocketTtsSpeech ? buildOfficialPocketTtsForm(providerText, requestVoice) : null;
 
+  requireProviderPermission(url);
   let providerRes: Response;
   try {
     providerRes = await safeFetch(url, {
