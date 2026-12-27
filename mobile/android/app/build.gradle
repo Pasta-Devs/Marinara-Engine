@@ -4,6 +4,10 @@ apply plugin: 'com.android.application'
 // to its first - or + (2.6.0-beta.1 is 2.6.0), as the iPhone app's version is (phoneAppVersion in scripts/versioning.mjs).
 def engineVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version.replaceFirst(/[-+].*/, '')
 
+// The release workflow's run number, so that every build it makes has a higher versionCode than the one before, as Google
+// Play wants for each upload. 0 in every other build. `pnpm version:sync` writes the number before it.
+def workflowRun = (findProperty('workflowRun') ?: '0').toInteger()
+
 android {
     namespace = "net.marinaraengine.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -11,7 +15,7 @@ android {
         applicationId "net.marinaraengine.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 53
+        versionCode 53 * 100000 + workflowRun
         versionName engineVersion
     }
 }

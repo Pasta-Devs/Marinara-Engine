@@ -33,7 +33,7 @@ pnpm --dir mobile apk     # the same, then a debug APK
 
 The repository keeps the Gradle wrapper the way `android/` does: only `android/gradle/wrapper/gradle-wrapper.properties` is committed, with the Gradle version and the distribution's checksum. The first `apk` run writes `gradlew` and the wrapper jar with your `gradle`. Git ignores them, and the files `cap sync` writes too (see `android/.gitignore`).
 
-Both apps take their version and build number from the repository, and nobody edits them by hand. The version is the Engine's up to its first `-` or `+` (2.6.0-beta.1 becomes 2.6.0), because Apple accepts only one to three whole numbers: Gradle reads `versionName` from the root `package.json` and makes that cut when it builds, and `pnpm version:sync` writes the iPhone app's `MARKETING_VERSION` the same way. The build number is the Termux APK's `versionCode`, which a release moves with `pnpm version:sync -- --android-version-code N`, and the sync writes it into this app's `versionCode` and the iPhone app's `CURRENT_PROJECT_VERSION`. `pnpm version:check`, which pull requests run, fails when any of them drifts. Two builds of one version, such as 2.6.0-beta.1 and 2.6.0-beta.2, are told apart in the stores only by the build number, which each store requires to rise.
+Both apps take their version and build number from the repository, and nobody edits them by hand. The version is the Engine's up to its first `-` or `+` (2.6.0-beta.1 becomes 2.6.0), because Apple accepts only one to three whole numbers: Gradle reads `versionName` from the root `package.json` and makes that cut when it builds, and `pnpm version:sync` writes the iPhone app's `MARKETING_VERSION` the same way. The build number is the Termux APK's `versionCode`, which a release moves with `pnpm version:sync -- --android-version-code N`, and the sync writes it into this app's `build.gradle` and the iPhone app's `CURRENT_PROJECT_VERSION`. This app's `versionCode` is that number times 100,000, plus the run number when the release workflow builds it (see **The number of a build**). `pnpm version:check`, which pull requests run, fails when any of them drifts. Two builds of one version, such as 2.6.0-beta.1 and 2.6.0-beta.2, are told apart in the stores only by the build number, which each store requires to rise.
 
 ## The release APK
 
@@ -42,13 +42,47 @@ The **Android App Release** workflow (`.github/workflows/mobile-android-release.
 - **A release tag.** The push of a `v*` tag builds the tag, signs the APK, checks it and attaches it to the tag's release, which **Publish GitHub Release** makes. The tag has to match the version in the root `package.json`.
 - **The names.** The release gets the same file twice: `marinara-engine-<version>-android-app.apk`, and `marinara-engine-android-app.apk`, so that `https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk` always downloads the newest release's APK.
 - **A manual run without a tag.** Open **Actions > Android App Release**, press **Run workflow** and pick the branch under **Use workflow from**. The run builds that branch and keeps the signed APK for 5 days. It attaches nothing. From a terminal: `gh workflow run mobile-android-release.yml --ref staging`.
-- **A manual run with a tag.** Type the tag of an existing release, such as `v2.6.0`, to build that tag and attach its APK. If the release already has one, the run stops and says so, unless **Replace the app's APK if the release has one already** is ticked. v2.5.4 and older tags cannot be built this way, because they lack the build steps the workflow reads from the tag (`.github/actions/build-android-app/`).
+- **A manual run with a tag.** Type the tag of an existing release, such as `v2.6.0`, to build that tag and attach its APK. If the release already has one, the run stops and says so, unless **Replace the app's APK if the release has one already** is ticked. A run that also makes the bundle leaves that APK where it is and goes on. v2.5.4 and older tags cannot be built this way, because they lack the build steps the workflow reads from the tag (`.github/actions/build-android-app/`).
 
-It has five jobs. `release-apk` builds the app with the same steps as **Mobile App**, without a secret. `check-unsigned-apk` checks that build: the app id, the version and build number, what starts the core and the backup rules. `sign-apk` runs only when that passed, and signs only the file that was checked. It alone gets the key. It checks out no code and runs only the Android SDK's `zipalign` and `apksigner`. `check-signed-apk` checks that the signed APK holds the same files as the checked build, and that the project's key signed it. `attach-to-release` may write to the release and has no key. On a pull request that changes the workflow, only `release-apk` and `check-unsigned-apk` run.
+It has five jobs. `release-apk` builds the app with the same steps as **Mobile App**, without a secret. `check-unsigned-apk` checks that build: the app id, the version and build number, what starts the core and the backup rules. `sign-apk` runs only when that passed, and signs only the file that was checked. It alone gets the key. It checks out no code and runs only the Android SDK's `zipalign` and `apksigner`. `check-signed-apk` checks that the signed APK holds the same files as the checked build, and that the project's key signed it. `attach-to-release` may write to the release and has no key. On a pull request that changes the workflow, only `release-apk` and `check-unsigned-apk` run, and they build and check the bundle too.
+
+### The bundle for Google Play
+
+Google Play takes a new app only as an Android App Bundle (`.aab`), and makes the APKs that phones get out of it. To make a bundle, start **Android App Release** by hand and tick **Also make an Android App Bundle (.aab) for Google Play and keep it with the run**. From a terminal, with `-f tag=v2.6.0` added for a release:
+
+```bash
+gh workflow run mobile-android-release.yml --ref staging -f bundle=true
+```
+
+The run makes the APK and the bundle from the same commit and keeps both for 5 days. The bundle is in `marinara-engine-<version>-android-app-bundle`. It never goes on a GitHub release, and no workflow sends it to Google.
+
+The bundle passes through the same jobs as the APK. `check-unsigned-apk` makes one APK out of it with Google's `bundletool`, runs the APK's checks on that one, and compares its files with those of the APK, apart from the resources and the manifest. `sign-apk` signs the bundle with Java's `jarsigner`, because `apksigner` takes no bundle. `check-signed-apk` checks that it still holds the checked files and that the project's key signed all of them.
+
+On your computer, `./gradlew bundleRelease` in `mobile/android/` makes an unsigned bundle after `pnpm --dir mobile apk`. It is at `mobile/android/app/build/outputs/bundle/release/app-release.aab`.
+
+### The number of a build
+
+Google Play wants a higher `versionCode` for every upload, and the build number moves only with a release. So the app's `versionCode` is the build number times 100,000, plus the run number of **Android App Release**. Build number 53 in run 12 gives 5300012. The run's summary shows it. Any other build counts as run 0, which gives 5300000. The Termux APK and the iPhone app do not use this number.
+
+- The APK and the bundle of one run have the same number, so with the same signing key either one installs over the other. Android refuses a lower number over a higher one.
+- A bundle made for a release in a later run has a higher number than the release's APK. Someone who has the app from Google Play can't install that APK over it and has to wait for the next release's. To give both the same number, tick **Replace the app's APK if the release has one already** as well.
+- **Re-run all jobs** keeps the number, and Google refuses one that it already has. Start a new run for another upload. A retry of an old run with **Replace** on would also put a lower number back on the release.
+- Run numbers start at 1 again when the workflow file is renamed. Raise the build number then.
+- The check fails for a run above 99,999, and `pnpm version:sync` for a build number above 20,999. Google's limit is 2,100,000,000.
+
+### By hand in the Play Console
+
+These steps come from Google's help pages, and nobody has done them for the app yet.
+
+1. [Create the app](https://support.google.com/googleplay/android-developer/answer/9859152) with the package name `net.marinaraengine.app`. A package name is permanent.
+2. Choose the key for [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) before a release reaches open testing or production: the choice is open only until then. Google makes a new key unless you hand over your own. With the project's key, the APK from GitHub and the app from Google Play update each other. With a new one, Android refuses to install either over the other, and people would have to remove the app, with the chats in it, to change over.
+3. Upload the `.aab` to a release on a test track. The key that signed the first upload becomes the upload key, which every later bundle must be signed with. That is the project's key, unless you register another one.
+4. Fill in what Google asks about the app: the [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469) with a privacy policy, the [foreground service](https://support.google.com/googleplay/android-developer/answer/13392821) (type `dataSync`, with a description and a video), and the [local network permission](https://support.google.com/googleplay/android-developer/answer/18100766) (`ACCESS_LOCAL_NETWORK`).
+5. A personal developer account made after 13 November 2023 needs [a closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before the app can go public.
 
 ### The signing key
 
-The repository has one Android key, in its `ANDROID_SIGNING_*` secrets. It signs the Termux APK and this app. Android installs an update only when the key that signed the installed app also signed the update. So the key has to stay the same once a release has carried this APK: an APK signed with another key does not install over the app, and people would have to remove the app, with the chats in it, before they could install the new one.
+The repository has one Android key, in its `ANDROID_SIGNING_*` secrets. It signs the Termux APK, this app's APK and its bundle for Google Play. Android installs an update only when the key that signed the installed app also signed the update. So the key has to stay the same once a release has carried this APK: an APK signed with another key does not install over the app, and people would have to remove the app, with the chats in it, before they could install the new one.
 
 `android/signing-certificate.sha256` holds the SHA-256 of that key's certificate, and `check-signed-apk` fails when the APK was signed by any other. The value was read from the Termux APK in the v2.5.4 release. To check an APK you downloaded against it:
 

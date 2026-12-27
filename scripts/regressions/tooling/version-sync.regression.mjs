@@ -5,7 +5,13 @@ import assert from "node:assert/strict";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkVersionDrift, phoneAppVersion, REPO_ROOT, syncVersionFiles } from "../../versioning.mjs";
+import {
+  androidAppVersionCode,
+  checkVersionDrift,
+  phoneAppVersion,
+  REPO_ROOT,
+  syncVersionFiles,
+} from "../../versioning.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
 const TERMUX = "android/app/build.gradle";
@@ -89,7 +95,7 @@ await runNamedCases([
         assert.equal(result.androidVersionCode, 77);
         assert.ok(result.changed.includes(ANDROID) && result.changed.includes(XCODE), result.changed.join(", "));
 
-        const expectedAndroid = withLines(android, { versionCode: "versionCode 77" });
+        const expectedAndroid = withLines(android, { versionCode: "versionCode 77 * 100000 + workflowRun" });
         assert.equal(expectedAndroid.counts.versionCode, 1);
         assert.equal(await read(root, ANDROID), expectedAndroid.next);
         assert.match(await read(root, ANDROID), /^ {8}versionName engineVersion$/m);
@@ -126,7 +132,7 @@ await runNamedCases([
         assert.equal(result.androidVersionCode, 61);
         assert.deepEqual(result.changed, [ANDROID, XCODE]);
         assert.match(await read(root, TERMUX), /versionCode 61\n/);
-        assert.match(await read(root, ANDROID), /versionCode 61\n/);
+        assert.match(await read(root, ANDROID), /versionCode 61 \* 100000 \+ workflowRun\n/);
         assert.deepEqual((await read(root, XCODE)).match(/CURRENT_PROJECT_VERSION = [^;]*;/g), [
           "CURRENT_PROJECT_VERSION = 61;",
           "CURRENT_PROJECT_VERSION = 61;",
@@ -226,7 +232,7 @@ await runNamedCases([
             xcode.match(/CURRENT_PROJECT_VERSION = [^;]*;/g),
             Array(4).fill(`CURRENT_PROJECT_VERSION = ${code};`),
           );
-          assert.match(await read(root, ANDROID), new RegExp(`versionCode ${code}\\n`));
+          assert.match(await read(root, ANDROID), new RegExp(`versionCode ${code} \\* 100000 \\+ workflowRun\\n`));
           assert.match(
             await read(root, "packages/client/package.json"),
             new RegExp(`"version": "${escapeRegExp(version)}"`),
@@ -314,6 +320,40 @@ await runNamedCases([
           await write(root, ANDROID, broken);
           await assert.rejects(checkVersionDrift({ root }), { message });
           await assert.rejects(syncVersionFiles({ root }), { message });
+        }
+      }),
+  },
+  {
+    name: "the Android app's versionCode is the build number, then five digits for the workflow's run, under Google's limit",
+    run: () =>
+      withCopy(async (root) => {
+        assert.equal(androidAppVersionCode(53), 5_300_000);
+        assert.equal(androidAppVersionCode(53, 12), 5_300_012);
+        // A run is above the runs before it, and the next build number above every run of this one.
+        assert.ok(androidAppVersionCode(53, 99_999) < androidAppVersionCode(54));
+        assert.ok(androidAppVersionCode(20_999, 99_999) <= 2_100_000_000);
+        for (const run of [-1, 1.5, 100_000, Number.NaN]) assert.throws(() => androidAppVersionCode(53, run));
+
+        const message = new RegExp(`^${escapeRegExp(`${ANDROID}: the build number must be from 1 to 20999, `)}`);
+        const before = await snapshot(root);
+        await assert.rejects(syncVersionFiles({ androidVersionCode: 21_000, root }), { message });
+        assert.deepEqual(await snapshot(root), before);
+      }),
+  },
+  {
+    name: "a versionCode of the Android app without room for the workflow's run fails, and the sync writes nothing",
+    run: () =>
+      withCopy(async (root) => {
+        const android = await read(root, ANDROID);
+        const message = new RegExp(`^${escapeRegExp(`${ANDROID}: versionCode must be the build number and the `)}`);
+        for (const line of ["", "5300000", "53", "53 * 1000 + workflowRun", "53 * 100000"]) {
+          const broken = android.replace(/^( *)versionCode .*$/m, line ? `$1versionCode ${line}` : "");
+          assert.notEqual(broken, android);
+          await write(root, ANDROID, broken);
+          const before = await snapshot(root);
+          await assert.rejects(checkVersionDrift({ root }), { message });
+          await assert.rejects(syncVersionFiles({ androidVersionCode: 77, root }), { message });
+          assert.deepEqual(await snapshot(root), before);
         }
       }),
   },

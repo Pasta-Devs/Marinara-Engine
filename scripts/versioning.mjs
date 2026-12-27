@@ -100,8 +100,28 @@ export function phoneAppVersion(version) {
 // The same cut as phoneAppVersion, which Gradle makes when it builds the Android app.
 const GRADLE_ENGINE_VERSION = "rootProject.file('../../package.json')).version.replaceFirst(/[-+].*/, '')";
 
-// The phone app (mobile/android) reads versionName from the root package.json when Gradle builds it, so only its
-// versionCode is written. A versionName that does not follow the Engine's version without its suffix fails here.
+// The Android app's versionCode is the shared build number with five more digits: the run number of the workflow that
+// built it, and 0 for every other build. Google Play wants a higher number for every upload and takes none above the
+// limit. The Termux APK and the iPhone app keep the build number itself.
+const WORKFLOW_RUNS = 100_000;
+const GOOGLE_PLAY_LIMIT = 2_100_000_000;
+
+export function androidAppVersionCode(buildNumber, workflowRun = 0) {
+  if (!Number.isInteger(workflowRun) || workflowRun < 0 || workflowRun >= WORKFLOW_RUNS) {
+    throw new Error(
+      `The Android app's versionCode has room for run numbers from 0 to ${WORKFLOW_RUNS - 1}, and this run is ${workflowRun}`,
+    );
+  }
+  const highest = Math.floor(GOOGLE_PLAY_LIMIT / WORKFLOW_RUNS) - 1;
+  if (!Number.isInteger(buildNumber) || buildNumber < 1 || buildNumber > highest) {
+    throw new Error(`the build number must be from 1 to ${highest}, and it is ${buildNumber}`);
+  }
+  return buildNumber * WORKFLOW_RUNS + workflowRun;
+}
+
+// The phone app (mobile/android) reads versionName from the root package.json and the run number from its workflow when
+// Gradle builds it, so only the build number in its versionCode is written. A versionName that does not follow the
+// Engine's version without its suffix fails here, and so does a versionCode that is not built as above.
 function updateMobileAndroidBuildGradle(content, androidVersionCode) {
   const versionNames = content.match(/^\s*versionName\b.*$/gm) ?? [];
   const readsPackageJson =
@@ -115,7 +135,16 @@ function updateMobileAndroidBuildGradle(content, androidVersionCode) {
     );
   }
 
-  return replaceOrThrow(content, /versionCode \d+/, `versionCode ${androidVersionCode}`, "Android versionCode");
+  const versionCodes = content.match(/^\s*versionCode\b.*$/gm) ?? [];
+  const wanted = new RegExp(`^versionCode \\d+ \\* ${WORKFLOW_RUNS} \\+ workflowRun$`);
+  if (versionCodes.length !== 1 || !wanted.test(versionCodes[0].trim())) {
+    throw new Error(
+      `versionCode must be the build number and the workflow's run number (\`versionCode N * ${WORKFLOW_RUNS} + workflowRun\`)`,
+    );
+  }
+  // Refuses a build number that leaves no room for a run number.
+  androidAppVersionCode(androidVersionCode);
+  return content.replace(/versionCode \d+/, `versionCode ${androidVersionCode}`);
 }
 
 // The iPhone app's Info.plist reads both build settings. Every build configuration of a target (the ones with a

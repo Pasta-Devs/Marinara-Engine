@@ -268,13 +268,14 @@ jobs:
           node mobile/scripts/check-backup-rules.mjs mobile/android/app/build/outputs/apk/debug/app-debug.apk \
             mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
 
-      # The APK must carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
+      # The APK must carry the Engine's version up to any - or + and the versionCode that the build number of
+      # `pnpm version:sync` gives a build outside the release workflow.
       - name: Name the APK
         id: apk
         run: |
           version=$(node -p "require('./package.json').version")
           phone_version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
-          build=$(node --input-type=module -e 'import { readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(await readAndroidVersionCode())')
+          build=$(node --input-type=module -e 'import { androidAppVersionCode, readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(androidAppVersionCode(await readAndroidVersionCode()))')
           file="marinara-engine-${version}-android-client-debug.apk"
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "$file"
           ls -la "$file"
