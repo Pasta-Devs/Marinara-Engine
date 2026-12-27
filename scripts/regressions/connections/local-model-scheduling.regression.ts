@@ -547,7 +547,12 @@ registerHooks({
         assert.ok(!runs(previous), "switching releases the previous worker");
         assert.ok(!runs(whisperPid()), "deletion waits for the download and releases its worker");
         assert.equal(await speech.transcribeWav(clip), HEARD);
-        await speech.deleteAllModels();
+        const removingAll = speech.deleteAllModels();
+        // Removing the other model finishes before the active worker exits.
+        await speech.deleteModel("whisper_base");
+        await assert.rejects(speech.download("whisper_tiny"), /Whisper is being removed/);
+        await assert.rejects(speech.transcribeWav(clip), /Whisper is being removed/);
+        await removingAll;
         assert.equal(speech.getStatus().status, "not_downloaded");
         await until(() => !runs(whisperPid()), "deleting Whisper ends its process");
         await speech.download("whisper_tiny");

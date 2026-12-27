@@ -219,7 +219,7 @@ class SidecarSpeechService {
   /** Transcriptions in progress, the load they may be waiting for included. */
   private inFlight = 0;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
-  private removingModels = false;
+  private removalsInFlight = 0;
   private downloadProgress: SidecarDownloadProgress | null = null;
   private lastError: string | null = null;
 
@@ -342,7 +342,7 @@ class SidecarSpeechService {
 
   /** Lets the model go unless something uses or loads it. The next transcription loads it from disk again. */
   private async unloadUnused(): Promise<void> {
-    if (!this.pipeline || this.inFlight > 0 || this.loadingPromise || this.removingModels) return;
+    if (!this.pipeline || this.inFlight > 0 || this.loadingPromise || this.removalsInFlight > 0) return;
     this.stopIdleTimer();
     logger.info("[sidecar-speech] Unloading %s", this.activeModelId);
     // The pipeline is forgotten before the first await, so a transcription that arrives meanwhile loads a new one,
@@ -352,7 +352,7 @@ class SidecarSpeechService {
 
   private async loadPipeline(modelId: SidecarSpeechModelId, options: SpeechLoadOptions): Promise<AsrPipeline> {
     this.requireSupport();
-    if (this.removingModels) {
+    if (this.removalsInFlight > 0) {
       throw new Error("Local Whisper is being removed.");
     }
     if (this.pipeline && this.activeModelId === modelId) return this.pipeline;
@@ -449,7 +449,7 @@ class SidecarSpeechService {
   }
 
   private async removeModels(target: SidecarSpeechModelId | null): Promise<void> {
-    this.removingModels = true;
+    this.removalsInFlight += 1;
     try {
       // A disconnected download request can still be finishing on the server.
       // Wait for it before removing the cache so it cannot recreate package-owned
@@ -471,7 +471,7 @@ class SidecarSpeechService {
       this.lastError = null;
       this.downloadProgress = null;
     } finally {
-      this.removingModels = false;
+      this.removalsInFlight -= 1;
     }
   }
 
