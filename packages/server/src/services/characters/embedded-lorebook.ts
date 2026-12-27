@@ -1,5 +1,5 @@
 // A character card's own lorebook (`data.character_book`, #10173): importing it as a linked lorebook, and embedding a
-// linked character lorebook into the card so it exports with it. Moved out of routes/characters.routes.ts (#10605).
+// linked character lorebook into the card so it exports with it (#10605).
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/characters.storage.js";

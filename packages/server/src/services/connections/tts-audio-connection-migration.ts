@@ -60,10 +60,9 @@ export async function migrateTtsSettingsToAudioConnection(db: DB) {
     logger.warn("[migration] TTS API key could not be decrypted; deferring audio-connection migration");
     return;
   }
-  // Only a configuration the user could actually hear becomes a connection:
-  // the master toggle must be on, and a remote source needs its key. A keyed
-  // blob the user explicitly disabled stays a blob — resolution keeps hitting
-  // the legacy path and /speak keeps refusing, exactly as before the upgrade.
+  // Only a configuration the user could actually hear becomes a connection: the master toggle must
+  // be on, and a remote source needs its key. A keyed blob the user explicitly disabled stays a
+  // blob — resolution keeps hitting the legacy path and /speak keeps refusing.
   const configured = Boolean(cfg.enabled) && (cfg.source === "pockettts" || Boolean(apiKey));
   if (!configured) {
     await settings.set(MIGRATION_MARKER_KEY, "true");

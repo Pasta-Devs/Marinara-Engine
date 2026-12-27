@@ -1,6 +1,6 @@
 // Creating, saving and deleting cards in either library (#10015, one door), the persona route's flat saves, tracker
-// colours and avatar uploads. Moved out of routes/characters.routes.ts (#10605): each function takes the request's
-// parameters and body as the route received them and returns the answer or a refusal; the route sends it.
+// colours and avatar uploads (#10605). Each function takes the request's parameters and body as the route received
+// them and returns the answer or a refusal; the route sends it.
 import {
   encodePersonaCreate,
   encodePersonaUpdate,

@@ -9,16 +9,11 @@ import type { WrapFormat } from "@marinara-engine/shared";
 // angle-bracket / HTML-style tags (`<thinking>`, `<scenario>`, `<div>`, …) and
 // have them reach the model as written.
 //
-// Why this keeps getting "fixed" and re-broken: a past change started
-// HTML-escaping `<` to `&lt;` as a prompt-injection guard against untrusted
-// imported cards. In practice that mangles the (very common) legitimate use of
-// tags in cards/lorebooks — the model receives `&lt;thinking>` instead of
-// `<thinking>`, HTML styling breaks, editing shows raw `&lt;`, and it wastes
-// tokens — while the "injection" it guards against is, for local single-user
-// RP, at worst a rare, self-inflicted, self-fixable annoyance (the user sees
-// the wacky output and edits their own card). Verbatim
-// content wins. If you think this needs escaping again, it almost certainly
-// does not — check with a maintainer before changing it.
+// Escaping `<` to `&lt;` as a prompt-injection guard against untrusted imported cards mangles the
+// (very common) legitimate use of tags in cards/lorebooks: the model receives `&lt;thinking>`
+// instead of `<thinking>`, HTML styling breaks, editing shows raw `&lt;`, and it wastes tokens. The
+// "injection" it guards against is, for local single-user RP, at worst a rare, self-inflicted,
+// self-fixable annoyance. Check with a maintainer before changing it.
 //
 // This does NOT affect the prompt's structural integrity: the framework's own
 // section wrappers (`<description>…</description>`, `<last_message>…`, etc.) are

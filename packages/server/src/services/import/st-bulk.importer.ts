@@ -128,7 +128,6 @@ export interface STNotBroughtOver {
 }
 
 export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> {
-  // Validate
   if (!pathExists(rootPath)) {
     return {
       success: false,
@@ -433,7 +432,6 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
         // Use display name from settings, fall back to filename without extension
         const fallbackName = basename(e.name, ext);
         const displayName = stPersonaNames[e.name] ?? fallbackName;
-        // Get description from settings
         const descEntry = stPersonaDescs[e.name];
         const description = typeof descEntry === "string" ? descEntry : (descEntry?.description ?? "");
         const fullPath = join(avatarDir, e.name);

@@ -8,11 +8,9 @@
 // `ChatMessage[]` history to the model as real multi-turn context (so prompt
 // caching holds across turns) instead of folding it into one string prompt.
 //
-// This replaces the previous hand-rolled approach that wrote a synthetic JSONL
-// into `~/.claude/projects/<cwd-as-dashes>/` and reaped it afterwards. Letting
-// the SDK own the filesystem removes the cwd→project-dir path math (which
-// never had a verified Windows form), the boot-time orphan sweep, and the
-// read-only-mount fallback — and works identically on every platform.
+// Letting the SDK own the filesystem avoids the cwd→project-dir path math (which has no verified
+// Windows form), a boot-time orphan sweep and a read-only-mount fallback, and works identically on
+// every platform.
 
 import { resolve } from "../../../../platform/host-path.js";
 import type { SessionKey, SessionStore, SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
@@ -24,12 +22,10 @@ import { makeFolderSync } from "../../../../platform/files.js";
  * One-shot in-process `SessionStore` holding the synthetic history for a
  * single `query()` call.
  *
- * `load()` matches on `sessionId` alone and ignores `key.projectKey`: the
- * provider mints a fresh UUID per request and passes it as both this store's
- * key and the SDK's `resume` value, so the sessionId is already unique. That
- * is what frees the provider from having to replicate the SDK's private
- * cwd→projectKey encoding — the lever the previous filesystem approach got
- * wrong on Windows.
+ * `load()` matches on `sessionId` alone and ignores `key.projectKey`: the provider mints a fresh
+ * UUID per request and passes it as both this store's key and the SDK's `resume` value, so the
+ * sessionId is already unique. That is what frees the provider from having to replicate the SDK's
+ * private cwd→projectKey encoding.
  *
  * `append()` is a required part of the `SessionStore` contract but is
  * intentionally a no-op: Marinara persists chat history in its own database

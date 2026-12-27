@@ -191,7 +191,6 @@ export async function importSTPreset(
   const storage = createPromptsStorage(db);
   const preset = raw as unknown as STPreset;
 
-  // Detect variable toggle groups from naming patterns
   const variableGroups = detectVariableGroups(preset.prompts ?? []);
   const samplers = readSTPresetParameters(raw);
 
@@ -472,7 +471,6 @@ async function detectAndCreateGroups(
       openStack.push({ name: groupName, startIdx: i });
     } else if (/^[└┖⌊⌞]/.test(entry.name) && openStack.length > 0) {
       const open = openStack.pop()!;
-      // Create a group and assign all entries between open and close
       const group = await storage.createGroup({ presetId, name: open.name });
       if (group) {
         for (let j = open.startIdx + 1; j < i; j++) {

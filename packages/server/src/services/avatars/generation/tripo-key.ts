@@ -1,4 +1,4 @@
-// Avatar generation: a stored Tripo API key (lane: 3D generation)
+// Avatar generation: a stored Tripo API key
 // One-click 3D models with Tripo were withdrawn: Tripo models have no face
 // rig, so their mouth can't move. A key saved for that generator stays where it is, in one app setting
 // encrypted at rest: nothing shows it, uses it or sends it anywhere, it is never logged, profile exports leave
@@ -23,11 +23,11 @@ export async function saveTripoApiKey(db: DB, apiKey: string): Promise<void> {
 
 /**
  * Boot migration (app.ts chain): before the key moved to the 3D Avatars page, Tripo was a provider in
- * Connections (staging only, never released). Kept after the generator was withdrawn, so such a connection
- * still goes away without losing its key. When no key is saved yet, the first Tripo connection whose key
- * can be read gives its key; then every Tripo connection is deleted, which also clears the defaults and the
- * agent and chat settings that pointed to it. With no Tripo connection left it does nothing, so it is safe on
- * every boot (and the next boot cleans up one an old profile import brings back).
+ * Connections. Kept after the generator was withdrawn, so such a connection still goes away without losing
+ * its key. When no key is saved yet, the first Tripo connection whose key can be read gives its key; then
+ * every Tripo connection is deleted, which also clears the defaults and the agent and chat settings that
+ * pointed to it. With no Tripo connection left it does nothing, so it is safe on every boot (and the next
+ * boot cleans up one an old profile import brings back).
  */
 export async function migrateTripoConnectionsToApiKey(db: DB): Promise<void> {
   const connections = createConnectionsStorage(db);

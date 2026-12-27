@@ -575,7 +575,6 @@ async function importSTChatInto(
   } else if (opts?.characterId) {
     characterIds.push(opts.characterId);
   }
-  // For group chats, collect all unique character IDs from speakerMap
   if (opts?.speakerMap) {
     for (const cid of Object.values(opts.speakerMap)) {
       if (cid && !characterIds.includes(cid)) characterIds.push(cid);

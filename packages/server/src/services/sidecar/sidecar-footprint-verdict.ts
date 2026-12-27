@@ -192,14 +192,6 @@ export function assessSidecarLoad(args: {
 }
 
 /**
- * Which device a slot lands on.
- *
- * The main sidecar is steered by Vulkan device index and a PyTorch-based slot by CUDA
- * index, and on a laptop with an integrated GPU the same card is Vulkan 1 and `cuda:0`.
- * Indices are therefore never compared: with one NVIDIA GPU everything shares it, and
- * with several the match is by name from the slot's launch diagnostics.
- */
-/**
  * Does this card have kernels in the runtime's wheels?
  *
  * The pinned PyTorch build ships `sm_75` and up. A Pascal card has plenty of memory
@@ -216,6 +208,14 @@ export function meetsComputeCapability(device: GpuDevice, minimum: string): bool
   return compareDriverVersions(device.computeCapability, minimum) >= 0;
 }
 
+/**
+ * Which device a slot lands on.
+ *
+ * The main sidecar is steered by Vulkan device index and a PyTorch-based slot by CUDA
+ * index, and on a laptop with an integrated GPU the same card is Vulkan 1 and `cuda:0`.
+ * Indices are therefore never compared: with one NVIDIA GPU everything shares it, and
+ * with several the match is by name from the slot's launch diagnostics.
+ */
 export function resolveSharedDevice(devices: GpuDevice[], deviceName: string | null): GpuDevice | null {
   if (devices.length === 0) return null;
   if (devices.length === 1) return devices[0]!;

@@ -126,7 +126,7 @@ async function buildRecentContext(
  * poker's hand-start / street-deal / showdown / blinds-up / game-over milestones)
  * and persist the queue-cleared snapshot. Game-agnostic: engines that don't
  * implement `drainAnnouncements` (UNO, chess) make this a no-op via the optional-
- * method guard below, so nothing about their behavior changes.
+ * method guard below.
  *
  * When the engine names a dealer character (`announcerCharacterId`), the queued
  * events are voiced as ONE short in-character line and persisted as a real
@@ -135,17 +135,12 @@ async function buildRecentContext(
  * (`announcerCharacterId` returns null) still drains + persists the state and
  * pushes the board patch — it just never creates a message.
  *
- * STALL-GUARD NOTE: this is called at the very top of every loop iteration,
- * before the loop's `lastSignature` stall-detection signature is computed. That
- * is safe from a live-lock: draining clears `pendingAnnouncements`, which is
- * itself part of the state the signature hashes, so the FIRST drain after a
- * move always changes the signature (queue: [...] -> []) and the loop proceeds
- * normally. `drainAnnouncements` is idempotent once the queue is empty — it
- * returns `null` and this function no-ops — so a second consecutive iteration
- * on the same (already-drained) state reproduces the SAME signature as before,
- * which is exactly what should trip the stall guard for a genuinely stuck seat.
- * Draining can therefore never itself be the cause of an infinite loop; it can
- * only ever make the existing stall guard fire one iteration later than before.
+ * STALL-GUARD NOTE: this is called at the very top of every loop iteration, before the loop's
+ * `lastSignature` stall-detection signature is computed. It cannot live-lock the loop: draining
+ * clears `pendingAnnouncements`, which the signature hashes, so the FIRST drain after a move
+ * changes the signature and the loop proceeds, while a second iteration on the drained state gives
+ * the SAME signature, which trips the stall guard for a genuinely stuck seat. Draining can only
+ * make that guard fire one iteration later.
  */
 async function drainAndVoiceAnnouncements(args: {
   chatId: string;

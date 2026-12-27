@@ -1,4 +1,4 @@
-// Routes: avatar models for the 2D and 3D avatar agents (lane: base)
+// Routes: avatar models for the 2D and 3D avatar agents
 // Registered at /api/avatar-models (AVATAR_API_PREFIXES.models). `routes/avatars.routes.ts` is the
 // unrelated profile-picture route. Routes this plugin owns:
 //   GET    /                                        AvatarOwnerSummary[]

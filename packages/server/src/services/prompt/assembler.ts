@@ -404,7 +404,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     ...(input.deferCharacterMacros ? { deferCharacterMacros: "names" } : {}),
   });
 
-  // Build lookup maps
   const sectionMap = new Map(input.sections.map((s) => [s.id, s]));
   const groupMap = new Map(input.groups.map((g) => [g.id, g]));
   const hasDialogueExamplesMarker = sectionOrder.some((sectionId) => {
@@ -837,8 +836,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
 
   const historySplit = planHistorySplit(sectionOrder, sectionMap, groupMap);
 
-  // Phase 1: Resolve sections in preset order
-  // Separate ordered sections from depth-injected ones
   const orderedSections: ResolvedSection[] = [];
   const depthSections: ResolvedSection[] = [];
   let lorebookDepthEntriesCount = 0;
@@ -858,7 +855,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       continue;
     }
 
-    // Check if group is enabled
     if (section.groupId) {
       const group = groupMap.get(section.groupId);
       if (group && group.enabled !== "true") continue;
@@ -1365,7 +1361,6 @@ async function resolveSection(
   let runtimeAgentEndToken: string | undefined;
   const wrapperName = section.name;
 
-  // Handle marker sections
   if (section.isMarker === "true" && section.markerConfig) {
     const markerConfig = JSON.parse(section.markerConfig) as MarkerConfig;
     if (markerConfig.type === "id_macro_cards") {
@@ -1508,7 +1503,6 @@ function buildGroupMessages(
   group: { name: string },
   wrapFormat: WrapFormat,
 ): ChatMLMessage[] {
-  // Check if all sections share the same role
   const roles = new Set(sections.map((s) => s.role));
 
   if (roles.size === 1) {

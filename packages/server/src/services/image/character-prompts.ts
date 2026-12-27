@@ -514,11 +514,11 @@ function appearanceAlreadyInPrompt(appearance: string, prompt: Set<string>): boo
 /**
  * The appearance text the server appends to an Illustrator image prompt (Attach Card Appearance).
  *
- * - Captions survived validation: every pictured character the writer didn't caption, as before.
+ * - Captions survived validation: every pictured character the writer didn't caption.
  * - No captions: only the cast the writer says is visible (`characters`). The resolver also selects anyone the
  *   reply mentions, which is right for references but put strangers' appearance into the picture. `characters: []`
- *   means nobody is visible (a scenery shot): nothing. A writer that didn't say (no `characters` key, mostly custom
- *   agents) keeps the resolver's whole cast, as before.
+ *   means nobody is visible (a scenery shot): nothing. A writer that didn't say (no `characters` key, mostly
+ *   custom agents) keeps the resolver's whole cast.
  * - When the writer already had the appearance reference and wrote no captions anyway (it was asked for one per
  *   visible character, a solo one included), it put the traits in its prompt, so a character whose tags are mostly
  *   there already is not appended again.

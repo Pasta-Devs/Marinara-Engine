@@ -168,10 +168,7 @@ export function __setSdkForTesting(mod: Pick<SdkModule, "query"> | null): void {
 }
 
 /**
- * The set of values the SDK call needs from the path-selection step. Pulled
- * out so `chat()` reads as a straight line — pick a path, build options,
- * call the SDK — instead of carrying several `let` declarations across a
- * 30-line branch.
+ * The set of values the SDK call needs from the path-selection step.
  *
  * `sessionStore` / `resumeSessionId` / `resumeCwd` are all non-null together
  * (resume path with prior history) or all null together (fold path, or the
@@ -258,7 +255,7 @@ function buildResumeSelection(messages: ChatMessage[], model: string): PromptSel
 }
 
 function buildFoldSelection(messages: ChatMessage[]): PromptSelection {
-  // Fold path (legacy / fallback). Unchanged from the pre-resume implementation.
+  // Fold path (legacy / fallback).
   const folded = renderTranscript(messages);
   return {
     promptArg: folded.prompt,

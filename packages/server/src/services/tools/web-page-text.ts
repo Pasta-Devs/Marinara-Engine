@@ -310,8 +310,8 @@ function truncateDeepNesting(html: string): string {
 
 /**
  * Flatten the tree in document order and total each element's text length in one reverse pass.
- * Scoring containers from these totals is what keeps extraction linear: the old code called
- * `.text()` once per match per selector, rebuilding nested subtrees over and over.
+ * Scoring containers from these totals is what keeps extraction linear: calling `.text()` once per
+ * match per selector would rebuild nested subtrees over and over.
  */
 function flatten(root: Document): FlatEntry[] {
   const flat: FlatEntry[] = [];

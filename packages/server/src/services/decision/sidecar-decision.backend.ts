@@ -95,7 +95,6 @@ export function connectionChatTarget(id: string, label: string, connection: Deci
   };
 }
 
-/** Every caller asking the same server shares its queue. */
 /**
  * A question to one of Marinara's own models takes its turn there (the built-in model
  * ranks it by the caller's context) and counts as use, so the model is not unloaded for
@@ -108,6 +107,7 @@ function onLocalSlot<T>(slot: ChatDecisionTarget, signal: AbortSignal | undefine
   return work();
 }
 
+/** Every caller asking the same server shares its queue. */
 function serverKey(slot: ChatDecisionTarget): string {
   return slot.connection?.endpoint ?? slot.baseUrl;
 }

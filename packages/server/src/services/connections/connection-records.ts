@@ -1,5 +1,5 @@
 // Connection records: the checks a saved connection must pass, the masked copy the client receives, and the
-// context sizes read back from local servers. Moved from routes/connections.routes.ts (#10605).
+// context sizes read back from local servers (#10605).
 import { mayRefreshConnectionMaxContext } from "@marinara-engine/shared";
 import { maskConnectionHeaderSecrets } from "../../utils/stored-secrets.js";
 import { validateSunoMusicCallback } from "../audio/generative-audio-providers.js";

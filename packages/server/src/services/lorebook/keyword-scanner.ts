@@ -527,7 +527,6 @@ export function scanForActivatedEntries(
     return baseText ? `${baseText}\n${pinnedScanText}` : pinnedScanText;
   };
 
-  // Build the text to scan from recent messages
   const messagesToScan = scanDepth > 0 ? messages.slice(-scanDepth) : messages;
   const combinedText = appendPinnedScanText(messagesToScan.map((m) => m.content).join("\n"));
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
