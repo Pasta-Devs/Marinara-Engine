@@ -813,7 +813,8 @@ final class IPhoneTests: QCTestCase {
             let before = try logged(begun)
             for leave in ["", "location.href = 'https://example.com/'; return true"] {
                 if leave.isEmpty { app.webViews.links["Another site"].tap() } else { try js(leave) }
-                try waitFor("the app to leave the screen", timeout: 30) { app.state != .runningForeground }
+                // On a busy simulator XCTest reported the app in the background 37 seconds after the request to open Safari.
+                try waitFor("the app to leave the screen", timeout: 60) { app.state != .runningForeground }
                 XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
                 comeBack()
                 XCTAssertTrue(try enginePage(gate, path: "/"))
