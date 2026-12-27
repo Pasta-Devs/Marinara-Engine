@@ -10,7 +10,6 @@ import * as nodeAsyncHooks from "node:async_hooks";
 import * as nodeCrypto from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { posix, resolve } from "node:path";
 import * as nodeUrl from "node:url";

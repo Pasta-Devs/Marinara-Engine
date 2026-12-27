@@ -97,13 +97,6 @@ const paying = parsed(document(undefined, { catalogs: ["spells"], maxLevel: 6, s
 const book = rulesetItemBook(definition, {
   gear: definition.catalogs!.find((one) => one.id === "gear")!.entries!,
 });
-const held = (id: string, charges?: number): RulesetSheetItem => ({
-  item: book.itemOf(`gear/${id}`)!.entry.item!,
-  quantity: 1,
-  worn: true,
-  name: id,
-  ...(charges !== undefined ? { charges } : {}),
-});
 const build = (more: Record<string, unknown> = {}) =>
   rulesetSheetBuildSchema.parse({
     abilities: { str: 10, dex: 10, con: 14, int: 10, wis: 16, cha: 10 },
