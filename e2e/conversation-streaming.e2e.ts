@@ -62,7 +62,7 @@ for (const style of ["classic", "bubble"] as const) {
           const state = useChatStore.getState();
           state.setRegenerateMessageId(messageId, id);
           state.setStreaming(true, id);
-          state.setStreamBuffer("First sentence. Unfinished", id);
+          state.setStreamBuffer("First sentence.\n\nSecond sentence. Unfinished", id);
         },
         { id: chat.id, messageId },
       );
@@ -74,11 +74,17 @@ for (const style of ["classic", "bubble"] as const) {
       await expect(saved).toHaveCount(bubble ? 1 : 0);
       if (bubble) await expect(draft).not.toContainText("Unfinished");
       else await expect(draft).toContainText("Unfinished");
+      const paragraphs = draft.locator(".mari-message-content p");
+      await expect(paragraphs).toHaveText([
+        "First sentence.",
+        bubble ? "Second sentence." : "Second sentence. Unfinished",
+      ]);
       await page.evaluate(async (id) => {
         const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
         useChatStore.getState().appendStreamBuffer(" sentence.", id);
       }, chat.id);
       await expect(draft).toContainText("Unfinished sentence.");
+      await expect(paragraphs).toHaveText(["First sentence.", "Second sentence. Unfinished sentence."]);
       await page.evaluate(async (id) => {
         const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
         useChatStore.getState().clearStreamBuffer(id);

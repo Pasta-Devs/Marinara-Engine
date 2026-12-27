@@ -17,7 +17,8 @@ import {
 } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChevronUp, Puzzle } from "lucide-react";
-import { ConversationMessage } from "./ConversationMessage";
+import { ConversationMessage, type ConversationMessagePart } from "./ConversationMessage";
+import { IMAGE_URL_RE } from "./ConversationMessageShared";
 import { ConversationInput } from "./ConversationInput";
 import { ConversationGamesPicker } from "./ConversationGamesPicker";
 import { SceneBanner, EndSceneBar } from "./SceneBanner";
@@ -208,12 +209,18 @@ function isListBlockLine(line: string) {
   return isListLine(line) || LIST_CONTINUATION_LINE_RE.test(line);
 }
 
-function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
-  const blocks: string[][] = [];
+function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[] {
+  const blocks: ConversationMessagePart[] = [];
+  let lastProseLine: number | undefined;
   let index = 0;
 
   while (index < lines.length) {
     const line = lines[index]!;
+
+    if (!line.trim()) {
+      index++;
+      continue;
+    }
 
     if (CODE_FENCE_LINE_RE.test(line)) {
       const block = [line];
@@ -224,7 +231,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         index++;
         if (CODE_FENCE_LINE_RE.test(nextLine)) break;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
@@ -235,7 +242,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         block.push(lines[index]!);
         index++;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
@@ -246,7 +253,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         block.push(lines[index]!);
         index++;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
@@ -257,11 +264,14 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         block.push(lines[index]!);
         index++;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
-    blocks.push([line]);
+    // Each line still gets its own reveal and display macros. Join adjacent prose only for layout.
+    const prose = !IMAGE_URL_RE.test(line.trim());
+    blocks.push({ text: line, continuesParagraph: prose && lastProseLine === index - 1 });
+    if (prose) lastProseLine = index;
     index++;
   }
 
@@ -276,7 +286,6 @@ function splitAssistantContentLines(content: string, charName?: string | null): 
     const t = line.trim();
     const isCodeFence = CODE_FENCE_LINE_RE.test(line);
 
-    if (!inCodeBlock && !t) continue;
     if (!inCodeBlock && charName && (t === charName || t === `${charName}:`)) continue;
 
     lines.push(line);
@@ -338,12 +347,12 @@ const ConversationRow = memo(function ConversationRow({
     live ? useChatStore.getState().thinkingBuffer : "",
   );
   const bubble = live && props.messageStyle === "bubble";
-  const [preview, setPreview] = useState<string[]>();
+  const [preview, setPreview] = useState<ConversationMessagePart[]>();
   useEffect(() => {
     if (!bubble) return;
     const next = buildStreamingBubblePreview(streamBuffer, speakerName);
     // Keep a finished sentence visible while the next one is incomplete.
-    setPreview((current) => (next.length > (current?.[0]?.length ?? 0) ? [next] : current));
+    setPreview((current) => (next.length > (current?.[0]?.text.length ?? 0) ? [{ text: next }] : current));
   }, [bubble, speakerName, streamBuffer]);
   useEffect(() => onStreamUpdate?.(), [onStreamUpdate, streamBuffer, thinkingBuffer, preview]);
 
@@ -930,7 +939,7 @@ export function ConversationView({
           msg: Message;
           isGrouped: boolean;
           index: number;
-          contentParts?: string[];
+          contentParts?: ConversationMessagePart[];
           groupSegmentCount?: number;
           rawContent?: string;
           bubbleGroupPosition: "single" | "first" | "middle" | "last";
@@ -986,14 +995,14 @@ export function ConversationView({
         groupingContent.includes("<speaker=") ||
         groupSegmentCount > 0 ||
         hasNamePrefixFormat(groupingContent, knownNames);
-      let contentParts: string[] | undefined;
+      let contentParts: ConversationMessagePart[] | undefined;
       if (conversationMessageStyle === "classic" && msg.role === "assistant" && msg.content && !hasGroupFormat) {
         const cleaned = stripTimestamps(msg.content);
         // Strip lines that are just the character's name (LLM prefixing in group individual mode)
         const charName = msg.characterId ? characterMap.get(msg.characterId)?.name : null;
         const lines = splitAssistantContentLines(cleaned, charName);
         if (lines.length > 1) {
-          contentParts = chunkAssistantMarkdownBlocks(lines).map((block) => block.join("\n"));
+          contentParts = chunkAssistantMarkdownBlocks(lines);
         }
       }
 

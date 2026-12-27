@@ -432,19 +432,16 @@ export function MessageContent({
       </RemoteImageGate>
     );
   }
-  const compacted = resolved.replace(/\n{3,}/g, "\n\n");
   const baseInline = mentionNames?.length
     ? (text: string, kp: string) => highlightMentions(applyInlineMarkdown(text, kp), mentionNames, kp)
     : applyInlineMarkdown;
   const renderInline = (text: string, kp: string) =>
     renderInlineWithCustomEmojis(text, kp, emojiMap ?? EMPTY_INLINE_EMOJI_MAP, baseInline);
   const renderTextBlock = (text: string, kp: string) => (
-    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline)}</Fragment>
+    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline, kp, "p")}</Fragment>
   );
   return (
-    <>
-      {stickerMap ? renderWithStickerBlocks(compacted, stickerMap, renderTextBlock) : renderTextBlock(compacted, "sc")}
-    </>
+    <>{stickerMap ? renderWithStickerBlocks(resolved, stickerMap, renderTextBlock) : renderTextBlock(resolved, "sc")}</>
   );
 }
 
