@@ -68,7 +68,6 @@ export function createPartyTurn(db: DB) {
     );
     const gameGenerationParameters = resolveStoredGameGenerationParameters(meta, defaultGenerationParameters);
 
-    // Build party character cards
     const partyCards: Array<{ name: string; card: string }> = [];
     const partyIdNamePairs: Array<{ id: string; name: string }> = [];
     const gameNpcs = (meta.gameNpcs as GameNpc[]) ?? [];
@@ -246,7 +245,6 @@ export function createPartyTurn(db: DB) {
       debugLog("[party-turn/raw] chatId=%s model=%s chars=%d\n%s", input.chatId, conn.model ?? "", raw.length, raw);
     }
 
-    // Extract and apply reputation tags from party response
     const repActions = readReputationTags(raw).map((tag) => ({
       npcId: tag.id ?? tag.npcName,
       npcName: tag.npcName,
@@ -269,10 +267,8 @@ export function createPartyTurn(db: DB) {
       }
     }
 
-    // Strip reputation tags from the displayed content
     const cleanRaw = stripReputationTags(raw).trim();
 
-    // Save party response as a message in the game chat
     const partyMsg = await chats.createMessage({
       chatId: input.chatId,
       role: "assistant",

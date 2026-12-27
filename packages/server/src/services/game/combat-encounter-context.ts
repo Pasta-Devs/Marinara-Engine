@@ -25,7 +25,6 @@ function configuredHpMax(rpgStats: RPGStatsConfig | undefined): number | null {
   return Number.isFinite(max) && max > 0 ? max : null;
 }
 
-/** Build character context from the chat's character IDs. */
 export async function buildCharacterContext(
   chars: ReturnType<typeof createCharactersStorage>,
   characterIds: string[],
@@ -194,7 +193,6 @@ export async function buildPersonaContext(
   return { personaName: persona.name, personaCtx: ctx, found: true };
 }
 
-/** Get the latest game state context string for the chat. */
 export async function buildGameStateContext(
   gsStorage: Pick<ReturnType<typeof createGameStateStorage>, "getLatest">,
   chatId: string,
@@ -278,7 +276,6 @@ export async function buildGameStateContext(
   return ctx;
 }
 
-/** Load spellbook entries and format them as context text. */
 export async function loadSpellbookContext(
   lbStorage: ReturnType<typeof createLorebooksStorage>,
   spellbookId: string | null | undefined,

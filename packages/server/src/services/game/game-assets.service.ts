@@ -652,7 +652,6 @@ export function createGameAssets(db: DB) {
       let generatedIllustration: { tag: string; segment?: number } | null = null;
       const generatedNpcAvatars: Array<{ name: string; avatarUrl: string }> = [];
 
-      // Generate background
       if (!assetAbortSignal.aborted && backgroundGenerationEnabled && input.backgroundTag) {
         const slug = generatedBackgroundSlug(input.backgroundTag, gameArtFamily(meta));
         const backgroundDescription =
@@ -935,7 +934,6 @@ export function createGameAssets(db: DB) {
         }
       }
 
-      // Generate NPC avatars
       if (!assetAbortSignal.aborted && input.npcsNeedingAvatars?.length) {
         const forceNpcAvatarNames = new Set(
           (input.forceNpcAvatarNames ?? []).map((name) => normalizeJournalMatch(name)).filter(Boolean),

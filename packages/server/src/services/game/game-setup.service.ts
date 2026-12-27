@@ -831,8 +831,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
       ...(setupConfig.gameStyle ? { gameStyle: setupConfig.gameStyle } : {}),
       // The Experience's own intro message (1.372), which a locked one keeps over the setup's.
       ...(experienceIntro ? { gameExperienceIntro: experienceIntro } : {}),
-      // Likewise fixed for the game's lifetime. Written only when a ruleset was chosen, so a game
-      // on Marinara's own rules carries exactly the metadata it always has.
+      // Likewise fixed for the game's lifetime. Written only when a ruleset was chosen.
       ...(gameRuleset ? { gameRuleset } : {}),
       // The Game Master's intro message (1.339), as the setup set it; a locked Experience intro wins over it.
       ...(setupConfig.gameIntro ? { gameIntro: setupConfig.gameIntro } : {}),
@@ -1086,14 +1085,12 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         if (pcBackstory) parts.push(`Backstory: ${pcBackstory}`);
         if (pcAppearance) parts.push(`Appearance: ${pcAppearance}`);
         partyCards.push(`- ${parts.join("\n  ")}`);
-        // Collect RPG stats for character cards
         if (data.extensions?.rpgStats?.enabled) {
           partyRpgStats[data.name] = data.extensions.rpgStats;
         }
       }
     }
 
-    // Also collect persona RPG stats
     let personaRpgStats: RPGStatsConfig | null = null;
     const personaName: string | null = setupPersona?.name ?? null;
     if (setupPersona) {
@@ -1513,14 +1510,10 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
       throw new Error(`Cannot start game: status is "${meta.gameSessionStatus}", expected "ready"`);
     }
 
-    // Stale-meta recovery (#321 / #821): an existing GM turn means the game has
-    // already started, even though gameSessionStatus is back at "ready". This
-    // happens when a concurrent metadata-write race transiently reverts the
-    // status from "active" to "ready" mid-stream (see PR #320 for the original
-    // audit and remaining call sites the team hasn't migrated to
-    // chats.patchMetadata yet). Without this branch, a second Start Game click
-    // during that race window would fire a duplicate /api/generate. Instead:
-    // re-flip status back to "active" silently and tell the client we already
+    // Stale-meta recovery (#321 / #821): an existing GM turn means the game has already started,
+    // even though gameSessionStatus is back at "ready", which a concurrent metadata write can do
+    // mid-stream (PR #320). Without this branch, a second Start Game click then would fire a
+    // duplicate /api/generate. Set the status back to "active" and tell the client we already
     // started so it skips generateInitialGameTurn.
     const existingMessages = await chats.listMessages(chatId);
     const hasGmTurn = existingMessages.some(

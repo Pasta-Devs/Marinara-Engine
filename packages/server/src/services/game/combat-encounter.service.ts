@@ -225,8 +225,7 @@ export function createCombatEncounters(db: DB) {
         content: m.content as string,
       }));
 
-      // A game with no ruleset, or one whose ruleset does not resolve its own fights, is asked for
-      // exactly the blueprint it was asked for before any of this existed.
+      // Null for a game with no ruleset, or one whose ruleset does not resolve its own fights.
       let rulesetBrief: EncounterRulesetBrief | null = null;
       const items = { guess: true, ruleset: [] as string[] };
       let fightRuleset: { definition: RulesetDefinition; packageId: string | null } | null = null;
@@ -587,7 +586,6 @@ export function createCombatEncounters(db: DB) {
         if (!Array.isArray(pa.items)) pa.items = playerActions?.items ?? [];
       }
 
-      // Ensure enemyActions / partyActions are arrays
       if (!Array.isArray(actionResult.enemyActions)) actionResult.enemyActions = [];
       if (!Array.isArray(actionResult.partyActions)) actionResult.partyActions = [];
 

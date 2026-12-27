@@ -2572,12 +2572,10 @@ export function rulesetDeploySpread(
 
 /**
  * The board, from the tactical style's OWN path: its generator, its terrain, its board sizes, its
- * formations and the same bounded brief the Game Master may propose. Nothing here draws a grid.
+ * formations and the same bounded brief the Game Master may propose.
  *
- * The units it places are stand-ins. A ruleset fight has no tactical units at all, because the
- * tactical engine's stats and arithmetic are the Engine's own and this fight runs on the ruleset's;
- * what placement reads off a unit is its side, whether it anchors the group and the tile it lands
- * on, and a stand-in carries exactly that.
+ * The units it places are stand-ins. A ruleset fight has no tactical units, and placement reads
+ * only a unit's side, whether it anchors the group and the tile it lands on.
  *
  * Null is a fight that stays theatre of the mind: the game did not ask for a board, or the ruleset
  * says nothing about what a cell is worth.
@@ -4024,11 +4022,6 @@ const RULESET_PROVOKE_PENALTY = 0.25;
 /** How close to its hardest blow one must come for a mind's lean to count on it. */
 const RULESET_FOCUS_ALIKE = 0.97;
 
-/**
- * Everything the actor could do, scored the way every other combat AI in the Engine is scored.
- * The menu is the only source of legality, so the picker can never choose something a player could
- * not, and the option's own forecast is the only thing it is allowed to know about the dice.
- */
 /** Whether a choice's bolt along a line (1.190) would run through somebody on its wielder's own side:
  *  from where it is thrown, nearest cell to nearest cell, as the bolt itself is laid. */
 function rulesetLineCatchesFriend(
@@ -4059,6 +4052,11 @@ function rulesetLineCatchesFriend(
   );
 }
 
+/**
+ * Everything the actor could do, scored the way every other combat AI in the Engine is scored.
+ * The menu is the only source of legality, so the picker can never choose something a player could
+ * not, and the option's own forecast is the only thing it is allowed to know about the dice.
+ */
 function rulesetCandidates(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -4265,11 +4263,6 @@ function rulesetKeepsGrantedDefensive(
   return !home || rulesetDangerAt(definition, encounter, actor, home) >= 0.3;
 }
 
-/** Whether a creature weighs dodging, getting away or hiding against its attacks (1.761): a careful,
- *  cowardly or patient one once it has lost a quarter and stands where a turn of blows would take a
- *  good share of what it has left, any of them and an animal once it is down to half, and one told to
- *  keep back wherever it is in danger. Never a mindless one, and never a whole one: a creature at full
- *  health fights on rather than dodging all fight. */
 /** The health a combatant has to lose before it is in danger: a form with health of its own (1.392)
  *  stands in front of its holder's, which is still there once the form is spent. */
 function rulesetHealthToSpend(
@@ -4283,6 +4276,11 @@ function rulesetHealthToSpend(
   return { value: health.value + own.value, max: health.max + own.max, temp: health.temp + own.temp };
 }
 
+/** Whether a creature weighs dodging, getting away or hiding against its attacks (1.761): a careful,
+ *  cowardly or patient one once it has lost a quarter and stands where a turn of blows would take a
+ *  good share of what it has left, any of them and an animal once it is down to half, and one told to
+ *  keep back wherever it is in danger. Never a mindless one, and never a whole one: a creature at full
+ *  health fights on rather than dodging all fight. */
 function rulesetKeepsDefensive(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -4315,11 +4313,6 @@ function rulesetKeepsDefensive(
   return health.value < health.max * 0.75 && endangered;
 }
 
-/**
- * The harm a combatant would stand in at a cell (1.761), as a share of what it has left: for every
- * opponent still standing, the worst of its blows that could reach it there next turn, in full from
- * where it is and at half from a walk away. What the cautious weigh against standing there.
- */
 /** What budgets handed over for this turn (Action Surge, Flurry of Blows) buy now, as the average
  *  harm of the best blow they pay for times how many: nothing unless the turn's own of each is
  *  already spent (or what is left of it buys no blow, where blows have prices), and something paid
@@ -4433,6 +4426,11 @@ function rulesetSideHealthMean(
   return pools.length ? pools.reduce((sum, pool) => sum + pool, 0) / pools.length : 1;
 }
 
+/**
+ * The harm a combatant would stand in at a cell (1.761), as a share of what it has left: for every
+ * opponent still standing, the worst of its blows that could reach it there next turn, in full from
+ * where it is and at half from a walk away. What the cautious weigh against standing there.
+ */
 function rulesetDangerAt(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -4951,20 +4949,13 @@ function mindlessCandidates(
 }
 
 /**
- * Everything the actor could do from the cells it can walk to, each candidate carrying the walk
- * that gets it there. The walk's own price is the strikes it would be met with on the way, taken
- * off the candidate's score, so a creature will not dance through three people's reach for a
- * slightly better target.
- */
-/**
  * The cells the actor may walk to, exactly as its own menu offers them, nearest an opponent first.
  *
- * Read off the MENU, never worked out again here: the menu is where a creature that cannot move,
- * or that has to stand up before it walks, is told so, and a picker with its own idea of where it
- * can go would choose a walk the rules then refuse and lose its turn to the refusal.
+ * Read off the MENU, never worked out again here: the menu is where a creature that cannot move, or
+ * that has to stand up before it walks, is told so, and a walk it does not offer would be refused.
  *
- * Nearest an opponent first, because that is where the cells worth scoring are: a creature that can
- * cover eight cells has hundreds to choose from, and the ones next to it are the ones it least wants.
+ * Nearest an opponent first, because those cells are the ones worth scoring: a creature that can
+ * cover eight cells has hundreds to choose from.
  */
 export function rulesetWalkableCells(
   definition: RulesetDefinition,
@@ -5012,6 +5003,12 @@ export function rulesetWalkableCells(
  *  disadvantage takes off a middling chance to hit. */
 const RULESET_SQUEEZED_BLOWS = 0.6;
 
+/**
+ * Everything the actor could do from the cells it can walk to, each candidate carrying the walk
+ * that gets it there. The walk's own price is the strikes it would be met with on the way, taken
+ * off the candidate's score, so a creature will not dance through three people's reach for a
+ * slightly better target.
+ */
 function rulesetCandidatesAfterMoving(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -5166,10 +5163,9 @@ function rulesetAfterPrice(
 /**
  * Every option on a menu, and every BIGGER way of paying for one, each with what that costs.
  *
- * A player is offered the pools an ability could be paid from and picks one. A party member the
- * Engine plays was not: the picker only ever saw the base cost, so a character handed to the Engine
- * never cast a spell that grows any bigger, on a turn or in a window. Each way of paying is its own
- * candidate now, so casting it bigger is weighed against casting it at all.
+ * A player picks which pool an ability is paid from, and the picker needs the same choice for a
+ * party member the Engine plays. So each way of paying is its own candidate, and casting it bigger
+ * is weighed against casting it at all.
  *
  * Only somebody with a SHEET has pools to pay out of. A plain stat block's actions cost nothing off
  * any pool (see `planRulesetCombatCost`), so an opponent without a sheet, a Game Master's invented
@@ -5751,7 +5747,7 @@ function rulesetCandidatesFrom(
             Math.max(1, rulesetSideHealthMean(definition, combat, encounter, rulesetOtherSide(encounter, actor))),
         );
       } else {
-        // What it puts on itself, where that can be read; else the old modest guess.
+        // What it puts on itself, where that can be read; else a modest guess.
         const own =
           option.targets.side === "self"
             ? rulesetEffectWorth(definition, combat, encounter, actor, fallingAction, actor)
@@ -5958,14 +5954,11 @@ function rulesetCandidatesFrom(
             ...others.map((other) => other.id),
             ...Array.from({ length: again }, () => targetId),
           ];
-        // Weighed against what its side stands up with as well as what the target has: a scratch on
-        // the frail one is still a scratch, and a full Multiattack on the one beside it is worth more
-        // than a dagger thrown far at disadvantage. Nobody counts as frailer than its side's mean, so
-        // two daggers thrown at long range at the wizard do not beat the Multiattack on the fighter
-        // two steps away. By what it does, not by who takes it: the knight's
-        // greater health makes a Multiattack on him worth no less than the same harm on the wizard.
-        // Finishing one off is weighed by its own health, though never as frailer than three quarters
-        // of its side's mean.
+        // Weighed against what its side stands up with as well as what the target has: nobody counts
+        // as frailer than its side's mean, so a dagger thrown far at the frail one does not beat a
+        // full Multiattack on the one beside it. By what it does, not by who takes it: greater health
+        // makes the same harm worth no less. Finishing one off is weighed by its own health, though
+        // never as frailer than three quarters of its side's mean.
         const mean = rulesetSideHealthMean(definition, combat, encounter, target.side);
         const weighed = average >= pool ? Math.max(pool, mean * 0.75) : mean;
         // A symbol fight's hit is weighed with what either side's spends buy (1.382). Harm past what
@@ -7031,10 +7024,6 @@ function rulesetWithOnHit(action: RulesetCombatAction | undefined, average: numb
   } as RulesetCombatAction;
 }
 
-/**
- * The harm what this puts on an opponent does them as their turns come round, over the turns it is weighed for,
- * against their health, as likely as its save is to fail. Weighed as harm.
- */
 /** How many rounds' harm a lasting area that harms whoever is in it each turn is worth as it is laid: the
  *  rounds it is likely held for, each counted at less than a full round, since they may walk out of
  *  it or the spell may break. One for anything else. */
@@ -7044,6 +7033,10 @@ function rulesetZoneRepeats(action: RulesetCombatAction | undefined): number {
   return Math.max(1, Math.min(RULESET_HELD_ROUNDS, zone.rounds) * 0.7);
 }
 
+/**
+ * The harm what this puts on an opponent does them as their turns come round, over the turns it is weighed for,
+ * against their health, as likely as its save is to fail. Weighed as harm.
+ */
 function rulesetLingeringHarm(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
@@ -9213,11 +9206,6 @@ function rulesetLeashOf(
     : undefined;
 }
 
-/**
- * Whom a guarding companion stays near: the leader while nobody is fighting or
- * the leader is, else the nearest friend with an opponent beside them, so a guard whose leader hangs
- * back goes to the friend fighting alone instead of standing idle at the leader's side.
- */
 /** Whom a companion's orders keep it beside: the friend it protects, the one it guards, and the leader
  *  it follows until the leader has gone at somebody. */
 function rulesetChargeOf(
@@ -9251,6 +9239,11 @@ function rulesetFollowedTarget(
   return undefined;
 }
 
+/**
+ * Whom a guarding companion stays near: the leader while nobody is fighting or
+ * the leader is, else the nearest friend with an opponent beside them, so a guard whose leader hangs
+ * back goes to the friend fighting alone instead of standing idle at the leader's side.
+ */
 function rulesetGuardCharge(
   state: CombatDirectorState,
   encounter: RulesetEncounterState,
@@ -9535,8 +9528,6 @@ function rulesetFeebleHealer(
   return true;
 }
 
-/** What letting go of the spell an actor holds up costs it: what holding it does, up to 0.4 for one
- *  that harms (a zone, a blow held up) or whose worth cannot be read. */
 /** How many rounds ahead what a summons held up would still do is counted when letting it go. */
 const RULESET_HELD_ROUNDS = 3;
 
@@ -9569,6 +9560,8 @@ function rulesetHeldFriends(encounter: RulesetEncounterState, actor: RulesetComb
   );
 }
 
+/** What letting go of the spell an actor holds up costs it: what holding it does, up to 0.4 for one
+ *  that harms (a zone, a blow held up) or whose worth cannot be read. */
 function rulesetHeldWorth(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
@@ -10020,13 +10013,8 @@ function weighRulesetMindFocus(
     // Shrunk by how far short of its best this falls: liking the look of a target never makes a token
     // blow (a long-range dagger at a healer) beat stepping in for a full Multiattack.
     if (best > 0) focus *= Math.min(1, worth(candidate) / best);
-    // Nor a blow that does much less harm than its hardest, whoever takes it: two daggers thrown at
-    // disadvantage at a wizard do some six tenths of a Multiattack on the knight beside it, and win
-    // nothing by its liking. Full only for its hardest, none below 85 hundredths: two
-    // daggers worth nine tenths of a Multiattack on the fighter two steps off no longer walk it away
-    // from him. Nor at all for a blow weaker than its hardest: the lean picks
-    // between blows that hurt alike, and never lets two daggers worth 94 hundredths of a Multiattack
-    // win over it.
+    // Nor a blow weaker than its hardest, whoever takes it: the lean picks between blows that hurt
+    // alike, so daggers thrown at a wizard never win over a Multiattack on the knight beside it.
     const expected = candidate.action.expected === undefined ? undefined : perAction(candidate);
     if (expected !== undefined && hardest > 0 && expected < hardest * RULESET_FOCUS_ALIKE) focus = 0;
     if (focus > 0) candidate.focus = (candidate.focus ?? 0) + focus;
@@ -10908,13 +10896,6 @@ function rulesetShootsFromHere(
   return choice.targetIds.every((id) => legal.has(id));
 }
 
-/**
- * Getting clear before it shoots: one that thinks, standing beside an opponent
- * while its blows from afar do more than its blows up close (a mage's Fire Bolt against its
- * quarterstaff), first teleports where nobody is beside it and an opponent is in the normal range of
- * one of them, by a teleport another budget pays for (Misty Step). Walking off would be struck on the
- * way, and shooting from there is at a disadvantage in most rulesets. True when it moved.
- */
 /** How much more the best the Engine's own tactics could do after taking a weapon in hand, or with
  *  other ammunition first, must be worth than the best they can do as they are before it is done: a
  *  share of that best, and at least `RULESET_IN_HAND_FLOOR`, so two near-equal blows never swap. */
@@ -11108,6 +11089,13 @@ function pressRulesetBlaster(
   return blaster.id;
 }
 
+/**
+ * Getting clear before it shoots: one that thinks, standing beside an opponent
+ * while its blows from afar do more than its blows up close (a mage's Fire Bolt against its
+ * quarterstaff), first teleports where nobody is beside it and an opponent is in the normal range of
+ * one of them, by a teleport another budget pays for (Misty Step). Walking off would be struck on the
+ * way, and shooting from there is at a disadvantage in most rulesets. True when it moved.
+ */
 function getClearToShoot(
   definition: RulesetDefinition,
   state: CombatDirectorState,
@@ -11266,16 +11254,6 @@ function hitAndRun(
 }
 
 /**
- * Up out of reach: a flier with something to shoot with, on the ground at the end of
- * what it does and with an opponent about who cannot fly, takes to the air where the board has
- * levels, so those who cannot fly cannot walk up and strike it. Not a bruiser, which wants to be in
- * among them, nor a reckless one, nor a mindless one. Whether it went up.
- */
-/**
- * A hungry one holding its prey where it can drag them: off, away from everybody
- * else, prey and all. Whether it has its prey, so it stays with them rather than walking at anybody.
- */
-/**
  * Letting go of those it holds who are down while an opponent still stands. A hold costs nothing
  * to let go of. A cruel one the game allows to strike the fallen keeps hold of them.
  */
@@ -11299,6 +11277,10 @@ function letGoOfTheDown(
   absorb(definition, state, fight, rulesetLetGoOfHeld(definition, fight.encounter, rollerFor(fight), actorId, down));
 }
 
+/**
+ * A hungry one holding its prey where it can drag them: off, away from everybody
+ * else, prey and all. Whether it has its prey, so it stays with them rather than walking at anybody.
+ */
 function dragOffPrey(
   definition: RulesetDefinition,
   state: CombatDirectorState,
@@ -11308,8 +11290,8 @@ function dragOffPrey(
   const actor = rulesetCombatant(fight.encounter, actorId);
   const tactics = [...state.party, ...state.enemies].find((one) => one.id === actorId)?.tactics;
   if (!actor || tactics?.adjective !== "hungry" || !fight.encounter.board?.grid) return false;
-  // Only prey still fighting it: one lying down is no longer worth hauling off, and dragging it on
-  // round after round kept a fight going for twenty-five rounds.
+  // Only prey still fighting it: one lying down is not worth hauling off, and doing so only drags
+  // the fight on.
   const prey = rulesetDragging(definition, fight.encounter, actor).ids.filter((id) => {
     const one = rulesetCombatant(fight.encounter, id);
     return !!one && one.side !== actor.side && !one.down && rulesetCombatStanding(one);
@@ -11359,6 +11341,12 @@ function retreatAloft(
   return !!up && !applyChoice(definition, state, fight, { actorId, optionId: up.id, targetIds: [] }).refused;
 }
 
+/**
+ * Up out of reach: a flier with something to shoot with, on the ground at the end of
+ * what it does and with an opponent about who cannot fly, takes to the air where the board has
+ * levels, so those who cannot fly cannot walk up and strike it. Not a bruiser, which wants to be in
+ * among them, nor a reckless one, nor a mindless one. Whether it went up.
+ */
 function keepAloft(
   definition: RulesetDefinition,
   state: CombatDirectorState,
@@ -12127,7 +12115,6 @@ export function releaseRulesetHeldGround(
   return settled(definition, state);
 }
 
-// Commands
 // Commands
 
 /**

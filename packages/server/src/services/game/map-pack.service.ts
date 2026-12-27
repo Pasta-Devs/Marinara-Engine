@@ -118,8 +118,8 @@ export function packageAssetUrl(packageId: string, version: string, path: string
 }
 
 /** Two values the same. Both sides always come out of the same parsers (the share file readers, the
- *  create route's schema and brief check), so their keys are in one order whatever order they were sent
- *  in (the regression sends them shuffled). */
+ *  create route's schema and brief check), so their keys are in one order whatever order they were
+ *  sent in. */
 export function sameJson(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }

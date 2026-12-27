@@ -42,13 +42,11 @@ export interface SkillCheckResult {
   modifier: number;
   /** Final total: usedRoll + modifier. */
   total: number;
-  /** Whether the check passed. */
   success: boolean;
   /** Natural 20 on the used roll. */
   criticalSuccess: boolean;
   /** Natural 1 on the used roll. */
   criticalFailure: boolean;
-  /** Roll mode used by the resolver. */
   rollMode: "advantage" | "disadvantage" | "normal";
   /** Built-in checks add the used die and modifiers. */
   resolution: "sum";
@@ -179,11 +177,9 @@ export const SHEET_ATTRIBUTE_LABELS: ReadonlyArray<[keyof RPGAttributes, string]
  * The score a check reads for one attribute: the snapshot's engine-shape attributes
  * first, then the player card's sheet, or null when neither carries it.
  *
- * ONE reader for the check resolver, the dice placeholder and the sighted pool, so the
- * three cannot disagree about what a sheet value means. It keeps the coercion the check
- * resolver has always used (`Number(...)` guarded by `Number.isFinite`), so a placeholder's
- * `+STR` adds exactly what a check's STR adds; tightening that is a change to every
- * shipped check and belongs to its own change.
+ * One reader for the check resolver, the dice placeholder and the sighted pool, so the three cannot
+ * disagree about what a sheet value means. Its loose coercion (`Number(...)` guarded by
+ * `Number.isFinite`) is every shipped check's, so tightening it changes them all.
  */
 export function readContextAttributeScore(
   context: { attributes: Record<string, unknown> | null; sheetAttributes: Partial<RPGAttributes> },
@@ -212,9 +208,6 @@ export function mapSheetAttributesToRPG(
   return out;
 }
 
-/**
- * Resolve a skill check with d20 + modifiers vs DC.
- */
 export function resolveSkillCheck(input: SkillCheckInput): SkillCheckResult {
   const modifier = input.skillModifier + input.attributeModifier;
   const rollOne = input.rollD20 ?? d20;
