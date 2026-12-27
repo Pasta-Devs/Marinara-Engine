@@ -12539,6 +12539,7 @@ export function createGenerationRunner(
                   sceneRequest,
                   conversationCommandContent,
                   encryptedReasoningItems,
+                  gameBrokenTurn: chatMode === "game" && stoppedThinking ? "wordless" : null,
                 });
               const anchoredMsg = await saveRerollSwipe(
                 async () => {

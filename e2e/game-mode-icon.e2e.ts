@@ -92,7 +92,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
     const editor = page.locator(".mari-editor-shell");
     const section = editor.getByTestId("game-mode-icon");
     await section.scrollIntoViewIfNeeded();
-    await expect(section.getByText("There is no avatar yet, so the token shows the initials.")).toBeVisible();
+    await expect(section.getByText("No avatar yet, so the token shows initials.")).toBeVisible();
     await section.getByRole("radio", { name: "Initials", exact: true }).click();
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect

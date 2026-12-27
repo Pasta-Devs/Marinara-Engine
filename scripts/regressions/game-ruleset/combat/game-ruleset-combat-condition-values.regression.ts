@@ -5327,12 +5327,12 @@ try {
     assert.deepEqual(said(endTurn(endTurn(two.state).state)), ["Frightened runs out on Fighter."]);
     assert.deepEqual(
       said(use(cast(open(), "slow 2 for 1"), "slow 1 for 6"), "slowed"),
-      ["Fighter gains Slowed 1 as well. It counts once Slowed 2 is over."],
+      ["Fighter gains Slowed 1 as well. It takes effect once Slowed 2 ends."],
       "a lower one that outlasts it is not said to be what they are at",
     );
     assert.deepEqual(
       said(use(cast(open(), "slow 1 for 4 of my turns"), "slow 1 until saved twice", { faces: [2] }), "slowed"),
-      ["Fighter gains Slowed 1 again. It lasts until both are over."],
+      ["Fighter gains Slowed 1 again. It lasts until both end."],
       "nor is one at the same number said to count after it",
     );
     assert.deepEqual(said(use(open(), "off guard"), "off_guard"), ["Fighter gains Off guard."]);
@@ -5439,10 +5439,10 @@ try {
       assert.match(button(sheet(at(4)), "Raise Frightened 4 for Hero")!, /disabled=""/, "at its most");
       assert.doesNotMatch(button(sheet(at(1)), "Lower Frightened 1 for Hero")!, /disabled=""/, "1 goes down to none");
       // One with no number is the chip it was, and nothing is offered on a sheet nobody may change.
-      assert.ok(button(middle, "Take Off guard off Hero") && !button(middle, "Raise Off guard for Hero"));
+      assert.ok(button(middle, "Remove Off guard from Hero") && !button(middle, "Raise Off guard for Hero"));
       const read = sheet(at(2), { readOnly: true });
       assert.match(plain(read), /Frightened 2/);
-      assert.equal([...read.matchAll(/(Lower|Raise|Take) Frightened/g)].length, 0);
+      assert.equal([...read.matchAll(/(Lower|Raise|Remove) Frightened/g)].length, 0);
     }
 
     // A card says what each result of the save puts on, at which number.
@@ -5456,7 +5456,7 @@ try {
         formatCatalogMechanics(mechanics as any, catalogMechanicsLabels(rules, { units: undefined } as any), t);
       const fears = spell({ kind: "debuff", save: { save: "wis_save", onSuccess: "negates" }, applies: fear() });
       assert.ok(fears.includes(results), fears);
-      assert.doesNotMatch(fears, /nothing on a success/, "a success puts something on");
+      assert.doesNotMatch(fears, /no effect on a success/, "a success puts something on");
       assert.match(
         spell({ kind: "debuff", applies: [{ condition: "slowed", value: 2, duration: "instant" }] }),
         /Slowed 2/,
@@ -5467,7 +5467,7 @@ try {
         save: { save: "wis_save", onSuccess: "negates" },
         applies: [{ condition: "off_guard", duration: "instant" }],
       });
-      assert.match(was, /nothing on a success/);
+      assert.match(was, /no effect on a success/);
       assert.doesNotMatch(was, /Off guard/);
 
       const wand = (use: Record<string, unknown>) =>

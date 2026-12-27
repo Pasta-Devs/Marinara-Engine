@@ -503,7 +503,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     `the attack line is not what it should be: ${JSON.stringify(printed)}`,
   );
   assert.ok(
-    printed.includes("Thorn Lurker takes 9 slashing damage, and is on 3 of 12."),
+    printed.includes("Thorn Lurker takes 9 slashing damage and has 3 of 12 left."),
     `the damage line is not what it should be: ${JSON.stringify(printed)}`,
   );
   assert.ok(
@@ -527,7 +527,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     const hidden = rulesetCombatLogLines(reasoned, names, t).map((entry) => entry.text);
     assert.ok(!hidden.some((text) => text.startsWith("Why ")), "no reasons without Debug");
     const shown = rulesetCombatLogLines(reasoned, names, t, -1, true).map((entry) => entry.text);
-    assert.equal(shown.at(-1), "Why Brenna did that: nothing in reach, so it sprinted toward Thorn Lurker.");
+    assert.equal(shown.at(-1), "Why Brenna did that: nothing in reach, so it ran toward Thorn Lurker.");
     // Its own strengthening is said as its own, never as helping itself by name; and why it let a
     // moment go, the reason for a line the log never prints, is not said either.
     const more = [
@@ -547,7 +547,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     assert.ok(!rulesetRichLogLines(fiveE, richView, t as never).some((one) => one.reason), "nor on the board's log");
     const richLast = rulesetRichLogLines(fiveE, richView, t as never, true).at(-1)!;
     assert.equal(richLast.reason, true, "drawn as an aside");
-    assert.equal(richLast.text, "Why Brenna did that: nothing in reach, so it sprinted toward Thorn Lurker.");
+    assert.equal(richLast.text, "Why Brenna did that: nothing in reach, so it ran toward Thorn Lurker.");
   }
 
   // Only the lines that are new are handed back, so a screen prints a fight once.
@@ -637,7 +637,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     `Ember Roads is not printed in its own terms: ${JSON.stringify(printed)}`,
   );
   assert.ok(
-    printed.includes("Ash-hound takes 7 cut damage, and is on 0 of 5."),
+    printed.includes("Ash-hound takes 7 cut damage and has 0 of 5 left."),
     `the damage line is not what it should be: ${JSON.stringify(printed)}`,
   );
   assert.ok(printed.includes("Ash-hound is out of the fight."), JSON.stringify(printed));
@@ -1334,7 +1334,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   ];
   const printed = new Map(table);
   assert.equal(printed.get("relit"), "Brenna lights Bonfire again.");
-  assert.equal(printed.get("itemSpent"), "Brenna's Figurine of Wondrous Power is spent for good.");
+  assert.equal(printed.get("itemSpent"), "Brenna's Figurine of Wondrous Power is used up.");
   assert.equal(printed.get("missileKept"), "Brenna catches the Arrow and keeps it.");
   // A trap disarmed, or not (1.669).
   const tried = { check: "thieves", rolls: [12], modifier: 3, total: 15 };
@@ -1364,7 +1364,10 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   );
   assert.equal(printed.get("backfired"), "Horn of Blasting backfires on Brenna and is destroyed (a 7 on the d100).");
   assert.equal(printed.get("arrived"), "Brenna's call brings Thorn Lurker.");
-  assert.equal(printed.get("duplicate"), "Thorn Lurker's attack turns onto one of Brenna's duplicates (6, needing 6).");
+  assert.equal(
+    printed.get("duplicate"),
+    "Thorn Lurker's attack is aimed at one of Brenna's duplicates instead (6, needing 6).",
+  );
   assert.equal(
     say({
       type: "duplicate",
@@ -1382,15 +1385,15 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(printed.get("timeStop"), "Brenna's Time Stop stops time: 3 turns in a row.");
   assert.equal(
     say({ type: "timeStop", actorId: "brenna", label: "Time Stop", ended: "affected" }),
-    "Brenna's Time Stop ends: what they did reached somebody else.",
+    "Brenna's Time Stop ends because their action affected someone else.",
   );
   assert.equal(
     printed.get("tookAim"),
-    "Brenna steps in with Arrow-Catching Shield: Thorn Lurker's attack at Corwin is aimed at them instead.",
+    "Brenna uses Arrow-Catching Shield to take Thorn Lurker's attack on Corwin instead.",
   );
   assert.equal(
     printed.get("heldGroundReleased"),
-    "The Wheel lets go: death is held here no longer. Thorn Lurker died. Down and dying now: Brenna.",
+    "The Wheel ends: death is no longer held back here. Thorn Lurker died. Now down and dying: Brenna.",
   );
   assert.equal(printed.get("owing"), "Brenna's debt comes due, 2 saves (5, 13), and they live.");
   assert.equal(printed.get("search"), "Thorn Lurker uses Detect (12 + 3 = 15) and finds Brenna.");
@@ -1411,10 +1414,10 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     true,
   );
   assert.equal(printed.get("revealed"), "Brenna attacks and gives away where they were hiding.");
-  assert.equal(printed.get("ready"), "Brenna readies Sword for an enemy coming in reach.");
+  assert.equal(printed.get("ready"), "Brenna readies Sword for when an enemy comes in reach.");
   assert.equal(
     say({ type: "ready", actorId: "brenna", label: "Sword", on: "acts", outcome: "lost" }),
-    "Brenna loses the readied Sword with their concentration.",
+    "Brenna loses concentration, and the readied Sword with it.",
   );
   assert.equal(
     say({ type: "revealed", actorId: "brenna", byIds: ["lurker"], reason: "seen" }),
@@ -1445,8 +1448,8 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   }
 
   // The exact strings, so rewording one is a decision rather than an accident.
-  assert.equal(printed.get("window"), "Brenna breaks away, and Thorn Lurker may strike.");
-  assert.equal(printed.get("restored"), "Corwin gets back 2 Ki, and is on 5 of 7.");
+  assert.equal(printed.get("window"), "Brenna moves away, and Thorn Lurker can attack.");
+  assert.equal(printed.get("restored"), "Corwin gets back 2 Ki and now has 5 of 7.");
   assert.equal(printed.get("broke"), "Wand of sparks breaks (a 1 on its die).");
   assert.equal(
     say({
@@ -1461,7 +1464,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   );
   assert.equal(printed.get("recharged"), "Staff of the magi gets 7 charges back (a 20 on its die).");
   assert.equal(printed.get("fake"), "The Potion of healing was really Potion of poison.");
-  assert.equal(printed.get("conjured"), "Corwin uses Pact of the Blade and holds Longsword.");
+  assert.equal(printed.get("conjured"), "Corwin uses Pact of the Blade to conjure Longsword.");
   assert.equal(
     say({ type: "conjured", actorId: "corwin", optionId: "ability:1:0", label: "", item: "Longsword", gone: true }),
     "Corwin's Longsword vanishes.",
@@ -1479,9 +1482,9 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   );
   assert.equal(
     printed.get("gate"),
-    "Corwin rolls Arcana to use Scroll of fireball: 6 + 3 = 9 against 13, a failure. It is used up for nothing.",
+    "Corwin rolls Arcana to use Scroll of fireball: 6 + 3 = 9 against 13, a failure. It is used up with no effect.",
   );
-  assert.equal(printed.get("cancelled"), "Thorn Lurker stops Brenna: Fireball never happens.");
+  assert.equal(printed.get("cancelled"), "Thorn Lurker stops Brenna, so Fireball doesn't happen.");
   assert.equal(
     printed.get("hardness"),
     "Brenna's Longsword lands on Thorn Lurker with 4 dice, below a hardness of 6, and does nothing.",
@@ -1489,9 +1492,9 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   // A ruleset with no symbols names one by its id.
   assert.equal(
     printed.get("symbol-spend"),
-    "Brenna spends 2 a: Rally ×2. Thorn Lurker throws 2 dice more as setback on their next roll.",
+    "Brenna spends 2 a: Rally ×2. Thorn Lurker's next roll gets 2 dice of setback.",
   );
-  assert.equal(printed.get("shot"), "Longbow: 11 left to shoot.");
+  assert.equal(printed.get("shot"), "Longbow: 11 remaining.");
   assert.equal(
     line(fiveE, state, { type: "shot", actorId: "brenna", optionId: "item:1", label: "Pistol", left: 5, of: 6 }),
     "Pistol: 5 of 6 loaded.",
@@ -1512,7 +1515,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
       moment: "aimed",
       label: "Fireball",
     }),
-    "Brenna aims Fireball at Thorn Lurker, who may answer.",
+    "Brenna aims Fireball at Thorn Lurker, who can react.",
   );
   assert.equal(
     line(fiveE, state, {
@@ -1524,7 +1527,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
       moment: "harmed",
       label: "Fireball",
     }),
-    "Fireball hurts Thorn Lurker, who may answer.",
+    "Fireball hurts Thorn Lurker, who can react.",
   );
   assert.equal(
     line(fiveE, state, {
@@ -1536,9 +1539,9 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
       moment: "falls",
       label: "fall",
     }),
-    "Brenna falls, and Thorn Lurker may answer.",
+    "Brenna falls, and Thorn Lurker can react.",
   );
-  assert.equal(printed.get("pass"), "Thorn Lurker lets the moment go by.");
+  assert.equal(printed.get("pass"), "Thorn Lurker passes.");
   assert.equal(
     line(fiveE, state, { type: "window", window: "w2", kind: "signature", waiting: ["lurker"] }),
     "The fight pauses between turns, and Thorn Lurker may take a legendary action.",
@@ -1553,9 +1556,9 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(printed.get("save"), "Brenna rolls Constitution save: 4 (rolled 11, 4) - 1 = 3 against 13, a failure.");
   assert.equal(
     printed.get("damage"),
-    "Thorn Lurker takes 4 fire damage, and is on 8 of 12. A critical hit. Resisted. Halved by the save. 2 of it came off temporary points.",
+    "Thorn Lurker takes 4 fire damage and has 8 of 12 left. A critical hit. Resisted. Halved by the save. 2 of it was absorbed by temporary points.",
   );
-  assert.equal(printed.get("heal"), "Corwin recovers 9, and is on 29 of 38.");
+  assert.equal(printed.get("heal"), "Corwin recovers 9 and has 29 of 38.");
   assert.equal(printed.get("temporary"), "Brenna gains 5 temporary points.");
   // Lost with the condition that gave them (1.274).
   assert.equal(
@@ -1570,9 +1573,9 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(printed.get("recharge"), "Thorns is ready again: 5, needing 5.");
   assert.equal(printed.get("signature"), "Thorn Lurker takes a legendary action: Wail, for 2 points, with 1 left.");
   assert.equal(printed.get("strikes"), "Brenna swings with Longsword, with 1 strike left.");
-  assert.equal(printed.get("gives"), "Brenna uses Second Wind and has 1 Action.");
+  assert.equal(printed.get("gives"), "Brenna uses Second Wind and has 1 Action left.");
   assert.equal(printed.get("rider"), "Thorn Lurker also takes Sly Strike.");
-  assert.equal(printed.get("ashore"), "Brenna cannot stop on the water and comes out at 4, 2.");
+  assert.equal(printed.get("ashore"), "Brenna can't stop on water and ends up at 4, 2.");
   assert.equal(printed.get("presence"), "Brenna senses Fiend, Undead within 5280.");
   assert.equal(printed.get("chance"), "Brenna's Divine Intervention fails: 40 on a d100, needing 12 or less.");
   assert.equal(printed.get("sustained"), "Brenna keeps Thorn Lurker Poisoned with Intimidating Presence.");
@@ -1581,16 +1584,19 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     line(fiveE, state, { type: "strikes", actorId: "brenna", optionId: "sword", label: "Longsword", left: 0 }),
     "Brenna swings with Longsword, the last of the strikes.",
   );
-  assert.equal(printed.get("concentration"), "Corwin loses hold of Bless.");
+  assert.equal(printed.get("concentration"), "Corwin loses concentration on Bless.");
   assert.equal(printed.get("standard"), "Brenna helps Corwin.");
   assert.equal(printed.get("dying"), "Brenna passes a roll against death: 12 against 10. 2 passed, 1 failed.");
   assert.equal(printed.get("down"), "Brenna goes down and is fighting to hold on.");
   assert.equal(printed.get("defeated"), "Thorn Lurker is out of the fight.");
-  assert.equal(printed.get("revived"), "Brenna is back up on 1.");
+  assert.equal(printed.get("revived"), "Brenna is back up with 1.");
   assert.equal(printed.get("stabilized"), "Thorn Lurker stabilizes Brenna.");
   assert.equal(printed.get("outcome"), "The fight is won.");
-  assert.equal(printed.get("refused"), "Brenna could not do that: They have nothing left to spend on it this turn.");
-  assert.equal(printed.get("director"), "The fight stopped here: The rules are gone.");
+  assert.equal(
+    printed.get("refused"),
+    "Brenna could not do that: This character has nothing left to spend on that this turn.",
+  );
+  assert.equal(printed.get("director"), "The fight stopped: The rules are gone.");
   assert.equal(
     printed.get("callout"),
     "Corwin calls out: Thorn Lurker can't defend itself, so every blow from beside it is a critical hit!",
@@ -1601,7 +1607,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   );
   assert.equal(
     printed.get("reasoning"),
-    "Why Thorn Lurker did that: likely takes Brenna out of the fight; heavy damage to Brenna; walked 2 first to act from there.",
+    "Why Thorn Lurker did that: likely takes Brenna out of the fight; heavy damage to Brenna; moved 2 first to act from there.",
   );
   assert.equal(printed.get("move"), "Brenna moves to 4, 2 for 3 and has 3 left.");
   // A jump is a move that says so (1.499).
@@ -1621,7 +1627,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     }),
     "Brenna jumps to 3, 2 for 2 and has 4 left.",
   );
-  assert.equal(printed.get("opportunity"), "Thorn Lurker strikes at Brenna with Barbed claw as they move away.");
+  assert.equal(printed.get("opportunity"), "Thorn Lurker attacks Brenna with Barbed claw as they move away.");
   assert.equal(printed.get("cover"), "Thorn Lurker is under cover, which adds 2 for a defense of 15.");
   // Who it catches is said by the lines that follow; squares and cell counts read like the Engine's own notes.
   assert.equal(printed.get("area"), "Corwin aims Fireball.");
@@ -1633,11 +1639,11 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(printed.get("dropped"), "Brenna's Quivering Palm drops Thorn Lurker to 0.");
   assert.equal(
     printed.get("refilled"),
-    "Brenna's Superior Inspiration gives back Bardic Inspiration as initiative is rolled: 1/5.",
+    "Brenna's Superior Inspiration restores Bardic Inspiration when initiative is rolled, now 1/5.",
   );
   assert.equal(printed.get("rerolled"), "Brenna rolls a 1, and Lucky rolls it again: 14.");
   assert.equal(printed.get("rescued"), "Brenna uses Indomitable and rolls again.");
-  assert.equal(printed.get("lowered"), "Brenna's Cutting Words takes 4 off Thorn Lurker's Bite, to 12.");
+  assert.equal(printed.get("lowered"), "Brenna's Cutting Words lowers Thorn Lurker's Bite by 4, to 12.");
   const lowered = {
     type: "lowered",
     actorId: "brenna",
@@ -1650,11 +1656,11 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   };
   assert.equal(
     say({ ...lowered, type: "lowered", roll: "checks" }),
-    "Brenna's Cutting Words takes 4 off Thorn Lurker's check for Grapple, to 12.",
+    "Brenna's Cutting Words lowers Thorn Lurker's check for Grapple by 4, to 12.",
   );
   assert.equal(
     say({ ...lowered, type: "lowered", to: "Bite", roll: "damage" }),
-    "Brenna's Cutting Words takes 4 off Thorn Lurker's Bite damage, to 12.",
+    "Brenna's Cutting Words lowers Thorn Lurker's Bite damage by 4, to 12.",
   );
   assert.equal(printed.get("evaded"), "Brenna evades Fire Breath entirely.");
   assert.equal(printed.get("altered"), "Brenna uses Fireball with Careful Spell, Empowered Spell.");
@@ -1672,7 +1678,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   );
   assert.equal(
     say({ type: "condition", targetId: "lurker", condition: "incapacitated", active: false, reason: "already" }),
-    "Thorn Lurker already has one like Incapacitated, so it does not go on.",
+    "Thorn Lurker already has a similar condition, so Incapacitated has no effect.",
   );
   assert.equal(
     say({ type: "condition", targetId: "lurker", condition: "incapacitated", active: false, reason: "worsened" }),
@@ -1684,7 +1690,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   );
   assert.equal(
     say({ type: "condition", targetId: "lurker", condition: "incapacitated", active: false, reason: "parted" }),
-    "Thorn Lurker is no longer Incapacitated: out of the aura.",
+    "Thorn Lurker is no longer Incapacitated after leaving the aura.",
   );
   assert.equal(
     say({ type: "compelled", actorId: "lurker", condition: "incapacitated", roll: 1, does: "wander" }),
@@ -1724,13 +1730,13 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     say({ type: "morale", actorId: "lurker", trigger: "half-down", outcome: "held" }),
     "Thorn Lurker stands firm.",
   );
-  assert.equal(printed.get("fled"), "Thorn Lurker escapes off the edge of the fight.");
-  assert.equal(printed.get("moraleCheck"), "Thorn Lurker sees its leader fall and must hold its nerve.");
-  assert.equal(printed.get("temperamentShift"), "Thorn Lurker is bloodied and turns methodical.");
-  assert.equal(printed.get("holdsGround"), "Thorn Lurker keeps to its ground.");
+  assert.equal(printed.get("fled"), "Thorn Lurker escapes off the edge of the battlefield.");
+  assert.equal(printed.get("moraleCheck"), "Thorn Lurker sees its leader fall and must make a morale check.");
+  assert.equal(printed.get("temperamentShift"), "Thorn Lurker is bloodied and becomes methodical.");
+  assert.equal(printed.get("holdsGround"), "Thorn Lurker holds its position.");
   assert.equal(
     say({ type: "outcome", outcome: "defeat", yielded: true }),
-    "The party lays down its arms and is taken alive.",
+    "The party surrenders and is taken prisoner.",
   );
   assert.equal(
     say({
@@ -1763,13 +1769,13 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     "Thorn Lurker's Carapace (6) turns Ray back at Brenna.",
   );
   assert.equal(printed.get("pickedUp"), "Brenna picks up Mace.");
-  assert.equal(printed.get("drew"), "Brenna takes Mace in hand, putting away Spear.");
+  assert.equal(printed.get("drew"), "Brenna draws Mace and puts away Spear.");
   assert.equal(printed.get("takenAway"), "Brenna takes Mace from Thorn Lurker with Telekinesis.");
   assert.equal(printed.get("averted"), "Brenna averts their eyes from Thorn Lurker.");
-  assert.equal(printed.get("sanctuary"), "Thorn Lurker is turned from Brenna by a sanctuary, and Gore is lost.");
+  assert.equal(printed.get("sanctuary"), "A sanctuary stops Thorn Lurker from targeting Brenna, and Gore is lost.");
   assert.equal(
     say({ type: "sanctuary", actorId: "lurker", holderId: "brenna", label: "Gore", to: "corwin" }),
-    "Thorn Lurker is turned from Brenna by a sanctuary and makes Gore at Corwin.",
+    "A sanctuary stops Thorn Lurker from targeting Brenna, so Thorn Lurker uses Gore on Corwin instead.",
   );
   assert.equal(
     say({ type: "averted", actorId: "brenna", holderId: "lurker", back: true }),
@@ -1833,32 +1839,32 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(say({ type: "boardEvent", id: "e2", tell: "The shelves lean.", cells: 1 }), "The shelves lean.");
   assert.equal(
     say({ type: "revealed", actorId: "lurker", byIds: ["brenna"], reason: "alerted", alertedBy: "brenna" }),
-    "Thorn Lurker moves near Brenna, and is given away.",
+    "Thorn Lurker moves near Brenna and is spotted.",
   );
-  assert.equal(printed.get("hangsOn"), "Hourglass: Thorn Lurker hangs on at 1 instead of falling (0 left).");
+  assert.equal(printed.get("hangsOn"), "Hourglass: Thorn Lurker stays up at 1 instead of going down (0 left).");
   assert.equal(
     say({ type: "hangsOn", actorId: "lurker", left: 1 }),
-    "Thorn Lurker hangs on at 1 instead of falling (1 left).",
+    "Thorn Lurker stays up at 1 instead of going down (1 left).",
   );
   // With no count of uses (1.400): Undead Fortitude, as often as its save holds.
   assert.equal(
     say({ type: "hangsOn", actorId: "lurker", label: "Undead Fortitude" }),
-    "Undead Fortitude: Thorn Lurker hangs on at 1 instead of falling.",
+    "Undead Fortitude: Thorn Lurker stays up at 1 instead of going down.",
   );
-  assert.equal(say({ type: "hangsOn", actorId: "lurker" }), "Thorn Lurker hangs on at 1 instead of falling.");
+  assert.equal(say({ type: "hangsOn", actorId: "lurker" }), "Thorn Lurker stays up at 1 instead of going down.");
   assert.equal(printed.get("auraGrows"), "Thorn Lurker's Poisoned spreads further, reaching 30 now.");
-  assert.equal(printed.get("felled"), "Held Ground: Thorn Lurker is felled, down but held back from dying.");
-  assert.equal(say({ type: "felled", actorId: "lurker" }), "Thorn Lurker is felled: down, but held back from dying.");
-  assert.equal(printed.get("reaped"), "Thorn Lurker is reaped by Brenna, and stays down.");
+  assert.equal(printed.get("felled"), "Held Ground: Thorn Lurker goes down, but is kept from dying.");
+  assert.equal(say({ type: "felled", actorId: "lurker" }), "Thorn Lurker goes down, but is kept from dying.");
+  assert.equal(printed.get("reaped"), "Thorn Lurker is killed by Brenna and can't get back up.");
   assert.equal(printed.get("called"), "Jars Burst: Thorn Lurker calls Brenna into the fight.");
-  assert.equal(printed.get("drawn"), "Brenna is drawn toward Thorn Lurker, spending their reaction to go.");
+  assert.equal(printed.get("drawn"), "Brenna is pulled toward Thorn Lurker and uses their reaction to move.");
   assert.equal(
     say({ type: "called", actorId: "lurker", label: "Jars Burst", ids: [] }),
     "Jars Burst: Thorn Lurker calls, and nobody comes.",
   );
   assert.equal(
     say({ type: "condition", targetId: "lurker", condition: "grappled", active: false, reason: "full" }),
-    "Grappled does not go on Thorn Lurker: whoever puts it on holds as many as they can.",
+    "Grappled has no effect on Thorn Lurker: its source already maintains as many as it can.",
   );
   assert.equal(printed.get("lightRule"), "Thorn Lurker has stood in that light too long.");
   assert.equal(
@@ -1870,11 +1876,11 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
       rounds: 2,
       save: { total: 14, saved: true },
     }),
-    "Noonfield: Thorn Lurker has stood in that light too long, but holds out (save 14).",
+    "Noonfield: Thorn Lurker has stood in that light too long, but resists (save 14).",
   );
   assert.equal(
     say({ type: "lightRule", actorId: "lurker", light: "sunlight", rounds: 2, save: { total: 7, saved: false } }),
-    "Thorn Lurker has stood in that light too long, and it tells (save 7, failed).",
+    "Thorn Lurker has stood in that light too long, and it takes its toll (save 7, failed).",
   );
   assert.equal(
     say({ type: "lightRule", actorId: "lurker", label: "Noonfield", light: "sunlight", rounds: 2 }),
@@ -1899,12 +1905,12 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     });
   assert.equal(broke("miss", 0, 5), "Brenna's Mace misses Oil Jar.");
   assert.equal(broke("critical", 9, 0, true), "Brenna's Mace strikes Oil Jar for 9 and breaks it.");
-  assert.equal(broke("area", 2, 3), "Brenna's Mace catches Oil Jar for 2; it has 3 left.");
-  assert.equal(broke("area", 8, 0, true), "Brenna's Mace catches Oil Jar for 8 and breaks it.");
-  assert.equal(printed.get("track"), "Brenna takes Thorn Lurker's Exhaustion down from 2 to 1.");
+  assert.equal(broke("area", 2, 3), "Brenna's Mace hits Oil Jar for 2; it has 3 left.");
+  assert.equal(broke("area", 8, 0, true), "Brenna's Mace hits Oil Jar for 8 and breaks it.");
+  assert.equal(printed.get("track"), "Brenna lowers Thorn Lurker's Exhaustion from 2 to 1.");
   assert.equal(
     say({ type: "condition", targetId: "lurker", condition: "incapacitated", active: false, reason: "linked" }),
-    "Thorn Lurker is no longer Incapacitated: what came with it has ended.",
+    "Thorn Lurker is no longer Incapacitated because the effect that caused it has ended.",
   );
   assert.equal(
     say({
@@ -1920,7 +1926,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   );
   assert.equal(
     printed.get("unsealed"),
-    "Brenna lifts what kept 5 of Thorn Lurker's health from healing; their maximum is 30 again.",
+    "Brenna removes the effect that kept 5 of Thorn Lurker's health from healing. Their maximum is 30 again.",
   );
   assert.equal(printed.get("dismissed"), "Brenna's Dismissal sends Thorn Lurker out of the fight for good.");
   assert.equal(
@@ -1952,11 +1958,11 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(say({ type: "outcome", outcome: "fled" }), "The party has left the fight.");
   assert.equal(
     say({ type: "returned", targetId: "lurker", gone: true }),
-    "Thorn Lurker stays where they were sent, gone for good.",
+    "Thorn Lurker doesn't come back and is gone for good.",
   );
   assert.equal(
     say({ type: "surprised", actorIds: ["brenna", "lurker"] }),
-    "Caught unaware: Brenna, Thorn Lurker. They cannot move or act on their first turn, or react until it ends.",
+    "Surprised: Brenna, Thorn Lurker. They can't move or act on their first turn, or react until that turn ends.",
   );
   assert.equal(say({ type: "surpriseOver", actorId: "lurker" }), "Thorn Lurker is no longer surprised.");
   assert.equal(
@@ -1974,13 +1980,13 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     "Brenna's Sleep rolls 2, not enough for anybody.",
   );
   // Every reason a number attacks move changes; the pool fight's own lane pins a taking blow's dice.
-  assert.equal(printed.get("shift"), "Brenna gains 3 initiative, and is on 9.");
+  assert.equal(printed.get("shift"), "Brenna gains 3 initiative, now at 9.");
   const shifted = (reason: Extract<RulesetCombatEvent, { type: "shift" }>["reason"], amount: number) =>
     line(fiveE, state, { type: "shift", actorId: "brenna", amount, total: 3, reason, sourceId: "lurker" });
-  assert.equal(shifted("taken", -4), "Brenna loses 4 initiative, and is on 3.");
-  assert.equal(shifted("crash", 5), "Brenna gains 5 initiative for crashing Thorn Lurker, and is on 3.");
-  assert.equal(shifted("missed", -2), "Brenna loses 2 initiative for missing, and is on 3.");
-  assert.equal(shifted("spent", -6), "Brenna spends their initiative, and it goes back to 3.");
+  assert.equal(shifted("taken", -4), "Brenna loses 4 initiative, now at 3.");
+  assert.equal(shifted("crash", 5), "Brenna gains 5 initiative for crashing Thorn Lurker, now at 3.");
+  assert.equal(shifted("missed", -2), "Brenna loses 2 initiative for missing, now at 3.");
+  assert.equal(shifted("spent", -6), "Brenna spends their initiative, which resets to 3.");
   assert.equal(shifted("recovered", 5), "Brenna recovers, and their initiative is back to 3.");
   // A walk that went nowhere is getting back up, and a walk cut short says so.
   assert.equal(
@@ -2128,7 +2134,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   // the weapon it fills and says what there is to load.
   assert.equal(
     rulesetOptionCostText({ ...sword, loaded: { now: 4, max: 6 }, ammo: 12 }, budgetLabel, t),
-    "Spends Action · 4 of 6 loaded · 12 to shoot",
+    "Spends Action · 4 of 6 loaded · 12 ammo",
   );
   const reload = { ...sword, id: "reload:0", kind: "reload" as const, targets: { side: "self" as const, count: 0 } };
   assert.equal(rulesetOptionLabel(reload, t), "Reload Longsword");
@@ -2610,7 +2616,7 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.ok(rulesetOptionNeedsAim(blink) && !rulesetOptionNeedsCell(blink));
   const blinking = rulesetBoardCells(view, { stage: "aim", option: blink, targets: [] });
   assert.ok(rulesetCellSentences(at(blinking, 3, 0), view, t).includes("Can be teleported to."));
-  assert.ok(!rulesetCellSentences(at(blinking, 3, 0), view, t).includes("Can be aimed at, catching nobody."));
+  assert.ok(!rulesetCellSentences(at(blinking, 3, 0), view, t).includes("Can be targeted. Hits nobody."));
 
   // Nobody can be swung at from where she stands, and the board says so out loud rather than
   // offering an attack that can be pointed at nobody.
@@ -2662,26 +2668,26 @@ function drawn(...rows: string[]): TacticalGrid {
   // What one square says, in whole sentences, out of the shipped English catalog.
   assert.equal(
     rulesetCellSentences(at(plain, 2, 1), view, t).join(" "),
-    "Wall. Solid. Nothing can walk into it or see through it.",
+    "Wall. Solid. Blocks movement and line of sight.",
   );
   // Water is walked round but seen across, and the square says so.
   assert.equal(
     rulesetCellSentences({ ...at(plain, 2, 1), terrain: "water" }, view, t).join(" "),
-    "Water. Nothing can walk into it, but it can be seen across.",
+    "Water. Blocks movement, but not line of sight.",
   );
   assert.equal(
     rulesetCellSentences(at(plain, 0, 1), view, t).join(" "),
-    "Plains. Brenna stands here, health 60 of 60. On turn.",
+    "Plains. Brenna is here, with 60 of 60 health. Taking their turn.",
     "the numbers are the view's own, read off her sheet as the server reads them",
   );
   assert.equal(
     rulesetCellSentences(at(walking, 1, 2), view, t).join(" "),
-    "Forest. Can be walked to for 10 ft.",
+    "Forest. Reachable (10 ft).",
     "and what it costs is said in the ruleset's own distance",
   );
   assert.equal(
     rulesetCellSentences(at(targeted, 6, 1), near, t).join(" "),
-    "Plains. Thorn Lurker stands here, health 30 of 30. Can be chosen as a target.",
+    "Plains. Thorn Lurker is here, with 30 of 30 health. Can be chosen as a target.",
   );
   // Stepping back out of its reach is a walk somebody strikes at, and the square says who.
   const back = near.options!.find((option) => option.id === RULESET_MOVE_OPTION);
@@ -2690,10 +2696,10 @@ function drawn(...rows: string[]): TacticalGrid {
     (cell) => (cell.reach?.provokes.length ?? 0) > 0,
   );
   assert.ok(risky, "leaving the reach of a standing opponent is marked on the square");
-  assert.match(rulesetCellSentences(risky, near, t).join(" "), /Walking here draws a strike from Thorn Lurker\.$/u);
+  assert.match(rulesetCellSentences(risky, near, t).join(" "), /Moving here provokes an attack from Thorn Lurker\.$/u);
   // Whoever is up is said out loud, so a screen reader is told where the turn is.
   const onTurn = rulesetBoardCells(near, null).find((cell) => cell.occupant?.id === "brenna")!;
-  assert.ok(rulesetCellSentences(onTurn, near, t).includes("On turn."));
+  assert.ok(rulesetCellSentences(onTurn, near, t).includes("Taking their turn."));
 
   // A downed one lies here, and "Down." is a sentence of its own.
   const downed: DirectedRulesetView = {
@@ -2702,7 +2708,7 @@ function drawn(...rows: string[]): TacticalGrid {
   };
   assert.equal(
     rulesetCellSentences(at(rulesetBoardCells(downed, null), 6, 1), downed, t).join(" "),
-    "Plains. Thorn Lurker lies here, health 30 of 30. Down.",
+    "Plains. Thorn Lurker is lying here, with 30 of 30 health. Down.",
   );
   // What a spell called up is drawn where it strikes from, and striking with it is told apart from
   // casting it again; each kind of lasting area takes its own tint, the same one every time.
@@ -2771,7 +2777,7 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.deepEqual(at(strikes, 3, 1).section, { wall: "Wall of Ice", health: 20, max: 30 });
   assert.match(
     rulesetCellSentences(at(strikes, 3, 1), iced, t).join(" "),
-    /A section of Wall of Ice, with 20 of 30 left\. Can be struck\.$/u,
+    /Section of Wall of Ice: 20 of 30 health left\. Can be attacked\.$/u,
   );
   assert.match(rulesetCellSentences(at(strikes, 3, 2), iced, t).join(" "), /A broken section of Wall of Ice\.$/u);
   assert.equal(at(rulesetBoardCells(iced, null), 3, 1).strikable, undefined, "only while a target is chosen");
@@ -2808,7 +2814,7 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.ok(some, "and at least one square can be walked to");
   assert.match(
     rulesetCellSentences(some, view, t).join(" "),
-    /Can be walked to for \d+ paces\.$/u,
+    /Reachable \(\d+ paces\)\.$/u,
     "Ember Roads walks in paces, and the very same code says so",
   );
   // A square the server prices in actions carries them to the board and its spoken sentence; one
@@ -2826,7 +2832,7 @@ function drawn(...rows: string[]): TacticalGrid {
   });
   const boughtCell = priced.find((cell) => cell.x === firstFree.x && cell.y === firstFree.y)!;
   assert.equal(boughtCell.reach?.actions, 2);
-  assert.match(rulesetCellSentences(boughtCell, view, t).join(" "), /for \d+ paces \u00b7 2 actions\.$/u);
+  assert.match(rulesetCellSentences(boughtCell, view, t).join(" "), /\(\d+ paces \u00b7 2 actions\)\.$/u);
   assert.equal(firstFree.reach?.actions, undefined, "no actions key on a square that costs none");
   // Ember Roads declares no `opportunity`, so no square on it is ever walked through a swing.
   assert.ok(
@@ -2871,7 +2877,7 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.ok(both, "one aim catches both of them");
   assert.match(
     rulesetCellSentences(both!, view, t).join(" "),
-    /Can be aimed at, catching [^.]*Thorn Lurker[^.]*Second Lurker\.$/u,
+    /Can be targeted. Hits [^.]*Thorn Lurker[^.]*Second Lurker\.$/u,
     "and it names who, in the order the server sent",
   );
   // A friend caught by it is named exactly as an opponent is, because a shape does not care.
@@ -2879,7 +2885,7 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.ok(friendlyFire, "a shape this wide catches the caster's own side too");
   assert.match(
     rulesetCellSentences(friendlyFire!, view, t).join(" "),
-    /Can be aimed at, catching [^.]*Corwin[^.]*\.$/u,
+    /Can be targeted. Hits [^.]*Corwin[^.]*\.$/u,
     "and the board says so before it is confirmed",
   );
   const alone = aimable.find((cell) => cell.aim!.targetIds.length === 1)!;
@@ -2887,12 +2893,12 @@ function drawn(...rows: string[]): TacticalGrid {
   // An empty aim still says what it would do, rather than saying nothing.
   assert.match(
     rulesetCellSentences({ ...alone, aim: { targetIds: [] } }, view, t).join(" "),
-    /Can be aimed at, catching nobody\.$/u,
+    /Can be targeted. Hits nobody\.$/u,
   );
   // An id the fight no longer holds is left out rather than printed as a gap.
   assert.match(
     rulesetCellSentences({ ...alone, aim: { targetIds: ["lurker", "ghost"] } }, view, t).join(" "),
-    /catching Thorn Lurker\.$/u,
+    /Hits Thorn Lurker\.$/u,
   );
   // A shape with nowhere to land is STILL an aiming step: the server refuses a shape sent with no
   // square, so the step opens, lights nothing up and says so, rather than sending a choice that fails.
@@ -2906,7 +2912,7 @@ function drawn(...rows: string[]): TacticalGrid {
   );
   assert.equal(
     t("game.combat.ruleset.board.aimNobody", { label: "Fireball" }),
-    "Fireball would catch nobody from here. Move closer, or go back.",
+    "Fireball wouldn't hit anyone from here. Move closer, or go back.",
   );
 }
 
@@ -3069,11 +3075,11 @@ function drawn(...rows: string[]): TacticalGrid {
 {
   assert.equal(
     rulesetRefusalText("ruleset_combat_unreachable", "The rules refused that choice.", t),
-    "They cannot walk to that square.",
+    "This character can't move to that square.",
   );
   assert.equal(
     rulesetRefusalText("ruleset_combat_out-of-reach", "The rules refused that choice.", t),
-    "That is further off than this reaches.",
+    "That is out of range.",
   );
   assert.equal(
     rulesetRefusalText("ruleset_combat_no-line-of-sight", "The rules refused that choice.", t),
@@ -3303,10 +3309,7 @@ function drawn(...rows: string[]): TacticalGrid {
   const menu = menuOf(fiveE, state, "brenna");
   const sword = menu.find((option) => option.label === "Longsword")!;
   assert.equal(rulesetOptionCostText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
-  assert.equal(
-    rulesetOptionCostText({ ...sword, price: 3, ammo: 12 }, budgetLabel, t),
-    "Spends 3 × Action · 12 to shoot",
-  );
+  assert.equal(rulesetOptionCostText({ ...sword, price: 3, ammo: 12 }, budgetLabel, t), "Spends 3 × Action · 12 ammo");
   assert.equal(rulesetOptionCostText(sword, budgetLabel, t), "Spends Action", "no price reads as it always did");
   assert.equal(rulesetOptionSpendsText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
   assert.equal(rulesetOptionSpendsText(sword, budgetLabel, t), undefined, "no price, nothing more to say");
@@ -3366,12 +3369,12 @@ function drawn(...rows: string[]): TacticalGrid {
   // Having some of a budget and too little of it is told apart from having none.
   const serverSaid = readSource("packages/server/src/services/game/ruleset-combat-director.service.ts");
   assert.ok(
-    serverSaid.includes('"short-budget": "They do not have enough left to spend on it this turn."'),
+    serverSaid.includes(`"short-budget": "This character doesn't have enough left to spend on that this turn."`),
     "the server's own sentence covers being short",
   );
   assert.equal(
     rulesetRefusalText("ruleset_combat_short-budget", "x", t),
-    "They do not have enough left to spend on it this turn.",
+    "This character doesn't have enough left to spend on that this turn.",
   );
 }
 
@@ -3848,7 +3851,7 @@ function drawn(...rows: string[]): TacticalGrid {
   };
   const smash = "Foe attacks A with smash: 12 + 10 = 22 against Armor Class 10, a hit.";
   const smashDown = `${smash.slice(0, -1).replace("12 + 10", "12 (rolled 12, 10, with advantage) + 10")}. Advantage: Unconscious.`;
-  const damage = "A takes 50 damage, and is on 0 of 20.";
+  const damage = "A takes 50 damage and has 0 of 20 left.";
 
   assert.deepEqual(played(valueFight, script), [
     smash,
@@ -3866,10 +3869,10 @@ function drawn(...rows: string[]): TacticalGrid {
     smashDown,
     damage,
     "A is hurt while down: dying 0 to 2.",
-    "A recovers 6 from Foe’s mend, and is on 6 of 20.",
+    "A recovers 6 from Foe’s mend and has 6 of 20.",
     "A is no longer dying. Wounded 2.",
     "Unconscious ends on A, who is back up.",
-    "A is back up on 6.",
+    "A is back up with 6.",
     smash,
     damage,
     "A goes down, dying 3 of 4.",
@@ -3895,9 +3898,9 @@ function drawn(...rows: string[]): TacticalGrid {
     smashDown,
     damage,
     "A is hurt while down, which counts as 1 failed roll against death. 0 passed, 1 failed.",
-    "A recovers 6 from Foe’s mend, and is on 6 of 20.",
+    "A recovers 6 from Foe’s mend and has 6 of 20.",
     "Unconscious ends on A, who is back up.",
-    "A is back up on 6.",
+    "A is back up with 6.",
     smash,
     damage,
     "A gains Unconscious.",

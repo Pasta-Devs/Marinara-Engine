@@ -1267,12 +1267,14 @@ const traveller = (live: unknown = {}): RulesetCombatantInput => ({
     "a creature at the bottom of the scale does not strike three times",
   );
   assert.ok(
-    low.adjusted.some((line) => /Health 4000 was pulled into the 1 to 13 of CR 0/.test(line)),
+    low.adjusted.some((line) => /Health 4000 was adjusted to fit CR 0's range of 1 to 13/.test(line)),
     low.adjusted.join(" | "),
   );
   assert.ok(low.adjusted.some((line) => /Defense 40 was lowered to 14\./.test(line)));
   assert.ok(low.adjusted.some((line) => /Only the first 6 of 7 actions were kept\./.test(line)));
-  assert.ok(low.adjusted.some((line) => /spent a budget this ruleset does not have, so it spends action/.test(line)));
+  assert.ok(
+    low.adjusted.some((line) => /used a resource this ruleset doesn't have, so it uses action instead/.test(line)),
+  );
   assert.ok(low.adjusted.some((line) => /best round averages/.test(line)));
 
   // Every rung, and each one pulls the same proposal somewhere different.
@@ -1396,7 +1398,7 @@ const traveller = (live: unknown = {}): RulesetCombatantInput => ({
   const untouched = clampRulesetStatBlock(scaleless, roadAbsurd, "stray");
   assert.deepEqual(untouched.block, roadAbsurd);
   assert.deepEqual(untouched.adjusted, [
-    "This ruleset declares no threat scale, so the opponent was used as it was proposed.",
+    "This ruleset declares no threat scale, so the opponent was used as proposed.",
   ]);
 }
 

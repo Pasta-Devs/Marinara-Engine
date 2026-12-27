@@ -751,6 +751,130 @@ try {
         }),
       false,
     );
+    // A guest learns why a Game turn told no story, and that a hidden turn told nothing (#11746).
+    const now = new Date().toISOString();
+    const told = projectRoomSnapshot({
+      room: closed,
+      chat: { name: "x", mode: "game" },
+      selfId: guestPlayer.id,
+      connected: new Set(),
+      messages: [
+        {
+          id: "cut_reply",
+          role: "assistant",
+          characterId: null,
+          content: "The gate",
+          extra: { gameBrokenTurn: "cut" },
+          createdAt: now,
+        },
+        {
+          id: "anchor_t",
+          role: "assistant",
+          characterId: null,
+          content: "",
+          extra: { hiddenFromUser: true, commandOnly: true, gameBrokenTurn: "wordless", hiddenNote: "secret" },
+          createdAt: now,
+        },
+        {
+          id: "anchor_u",
+          role: "assistant",
+          characterId: null,
+          content: "",
+          extra: { hiddenFromUser: true, commandOnly: true },
+          createdAt: now,
+        },
+      ],
+    });
+    assert.ok(multiplayerSnapshotSchema.safeParse(told).success);
+    assert.deepEqual(
+      told.messages.map((m) => [m.id, m.kind, m.brokenTurn ?? m.event?.type ?? null, m.text]),
+      [
+        ["cut_reply", "assistant", "cut", "The gate"],
+        ["anchor_t", "event", "wordless-turn", ""],
+      ],
+    );
+    // Regenerating that hidden turn clears its old notice when the new try didn't stop while thinking.
+    const { saveHiddenCommandAnchor } =
+      await import("../../../packages/server/src/routes/generate/hidden-command-anchor.js");
+    const anchorInput = {
+      chatId: game.id,
+      targetCharId: null,
+      sceneRequest: null,
+      conversationCommandContent: null,
+      encryptedReasoningItems: undefined,
+    };
+    const first = await saveHiddenCommandAnchor(chats, { ...anchorInput, gameBrokenTurn: "wordless" });
+    assert.ok(first?.id);
+    const readExtra = async () => JSON.parse(String((await chats.getMessage(first.id))?.extra ?? "{}"));
+    assert.equal((await readExtra()).gameBrokenTurn, "wordless");
+    // The room reads that hidden anchor; other previews still leave it out.
+    const previewIds = async (wordlessAnchors: boolean) =>
+      (await chats.listMessagePreviews(game.id, 50, { wordlessAnchors })).map((row) => row.id);
+    assert.ok((await previewIds(true)).includes(first.id));
+    assert.ok(!(await previewIds(false)).includes(first.id));
+    await saveHiddenCommandAnchor(chats, { ...anchorInput, regenerateMessageId: first.id });
+    assert.equal((await readExtra()).gameBrokenTurn ?? null, null, "a regenerated turn drops the old notice");
+    assert.ok(!(await previewIds(true)).includes(first.id));
+
+    // #11756: anchors don't take a shown message's place in the window, and only those inside it come along.
+    const windowed = await chats.create({ name: "Window", mode: "game", characterIds: [] } as never);
+    assert.ok(windowed);
+    const add = async (content: string, extra: Record<string, unknown> = {}) =>
+      (await chats.createMessage({ chatId: windowed.id, role: "assistant", characterId: null, content, extra }))!.id;
+    const wordless = { hiddenFromUser: true, commandOnly: true, gameBrokenTurn: "wordless" };
+    const cutAnchor = await add("", wordless);
+    const shown = [await add("One"), await add("Two")];
+    const keptAnchor = await add("", wordless);
+    shown.push(await add("Three"));
+    assert.deepEqual(
+      (await chats.listMessagePreviews(windowed.id, 2, { wordlessAnchors: true })).map((row) => row.id),
+      [shown[1], keptAnchor, shown[2]],
+    );
+    assert.equal(
+      (await chats.listMessagePreviews(windowed.id, 5, { wordlessAnchors: true }))[0]!.id,
+      cutAnchor,
+      "with room to spare, older anchors come too",
+    );
+    // A full window of shown messages beside a notice, for peers with and without notices.
+    const many = [
+      ...Array.from({ length: 100 }, (_, i) => ({
+        id: `full_row_${i}`,
+        role: "assistant",
+        characterId: null,
+        content: `Line ${i}`,
+        extra: i === 99 ? { gameBrokenTurn: "cut" } : {},
+        createdAt: now,
+      })),
+    ];
+    many.splice(50, 0, {
+      id: "full_row_anchor",
+      role: "assistant",
+      characterId: null,
+      content: "",
+      extra: wordless,
+      createdAt: now,
+    });
+    const roomView = (turnNotices?: boolean) =>
+      projectRoomSnapshot({
+        room: closed,
+        chat: { name: "x", mode: "game" },
+        selfId: guestPlayer.id,
+        connected: new Set(),
+        messages: many,
+        turnNotices,
+      }).messages;
+    // A peer that reads notices sees the notice in place of the oldest line; one that doesn't keeps all 100 lines.
+    const full = roomView();
+    assert.equal(full.length, 100);
+    assert.equal(full[0]?.id, "full_row_1");
+    assert.ok(full.some((m) => m.event?.type === "wordless-turn"));
+    assert.equal(full.at(-1)?.brokenTurn, "cut");
+    const plain = roomView(false);
+    assert.deepEqual(
+      plain.map((m) => m.id),
+      many.filter((m) => m.id !== "full_row_anchor").map((m) => m.id),
+    );
+    assert.ok(plain.every((m) => !m.brokenTurn && !m.event));
   }
 
   // ── Wiring ──

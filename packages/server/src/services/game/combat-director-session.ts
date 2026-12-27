@@ -1430,7 +1430,7 @@ export function createCombatDirectorSessions(
               unit.aiHints = { ...unit.aiHints, temperament };
               if (unit.tactics) unit.tactics.adjective = temperament;
             }
-            built.fight.adjustments.push(`${input.enemies[index]!.name} is the same one the party met before.`);
+            built.fight.adjustments.push(`${input.enemies[index]!.name} is the same creature the party met before.`);
             logger.info("[combat-director/start] %s comes back as %s", input.enemies[index]!.name, back.name);
           });
           // The Engine's own party array follows the fight's: a sheet the setup left out joins it, a

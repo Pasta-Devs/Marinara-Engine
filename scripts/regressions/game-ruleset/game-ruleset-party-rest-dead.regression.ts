@@ -170,17 +170,17 @@ try {
     both.fight.encounter.combatants.filter((one) => one.side === "party").map((one) => one.name),
     ["Mara"],
   );
-  assert.ok(both.fight.adjustments.includes("Aldric is dead and stays out of the fight."));
+  assert.ok(both.fight.adjustments.includes("Aldric is dead and sits out the fight."));
   // The player's own character dead, the player plays the first one still standing,
   // whoever they gave the Engine before.
   assert.equal(both.standIn, "mara");
-  assert.ok(both.fight.adjustments.includes("Aldric is dead, so the player plays Mara until Aldric lives again."));
+  assert.ok(both.fight.adjustments.includes("Aldric is dead, so the player controls Mara until Aldric is revived."));
   // Left out of the party sent to the fight, dead, it is the same (nobody
   // was the player's, and the ambush played itself out).
   const without = fight(["Mara"]);
   assert.ok(without.ok, without.ok ? "" : without.error);
   assert.equal(without.standIn, "mara");
-  assert.ok(without.fight.adjustments.includes("Aldric is dead, so the player plays Mara until Aldric lives again."));
+  assert.ok(without.fight.adjustments.includes("Aldric is dead, so the player controls Mara until Aldric is revived."));
   const alone = fight(["Aldric"]);
   assert.equal(alone.ok, false);
   if (!alone.ok) assert.match(alone.error, /is dead, so there is nobody to fight it/);
@@ -438,7 +438,7 @@ try {
     const gone = beside(4);
     assert.ok(gone.ok, gone.ok ? "" : gone.error);
     assert.ok(!gone.fight.encounter.combatants.some((one) => one.id === "twin"));
-    assert.ok(gone.fight.adjustments.includes("Twin is dead and stays out of the fight."));
+    assert.ok(gone.fight.adjustments.includes("Twin is dead and sits out the fight."));
   }
 
   console.log("A party command passes by the dead and those taken out of the party.");

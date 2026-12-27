@@ -180,7 +180,7 @@ test("an Experience's map pack sets the kit and offers only its maps, and lets g
   await expect(wizard.getByText("Riverlands kit", { exact: true })).toBeVisible();
   await expect(wizard.getByText("River Experience sets this setting kit with its map pack.")).toBeVisible();
   await expect(wizard.getByRole("button", { name: "Import a world file", exact: true })).toHaveCount(0);
-  await expect(wizard.getByRole("checkbox", { name: /Make a world/ })).toHaveCount(0);
+  await expect(wizard.getByRole("checkbox", { name: /Generate a world/ })).toHaveCount(0);
   await expect(wizard.getByRole("radio", { name: "Upriver", exact: true })).toBeChecked();
   await wizard.getByRole("radio", { name: "Downriver", exact: true }).check();
   await wizard.getByText("Riverlands kit", { exact: true }).scrollIntoViewIfNeeded();

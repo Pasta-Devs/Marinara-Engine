@@ -509,7 +509,7 @@ test("OpenRouter decision shortcut links a key and warns before its deletion", a
     await page.getByRole("menuitem", { name: "Delete account", exact: true }).click();
     const warning = page.getByRole("dialog", { name: "Delete account", exact: true });
     await waitForPickerWindow(warning);
-    await expect(warning).toContainText(`Delete ${sourceAccountName}? Its 2 models go too.`);
+    await expect(warning).toContainText(`Delete ${sourceAccountName}? Its 2 models will be deleted too.`);
     await expect(warning).toContainText(name);
     await warning.getByRole("button", { name: "Delete with its 2 models", exact: true }).click();
     // The window deletes the Models one after another, then the Connection.

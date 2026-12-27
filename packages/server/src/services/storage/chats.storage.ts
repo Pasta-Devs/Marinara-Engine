@@ -12,6 +12,7 @@ import {
   desc,
   and,
   gt,
+  gte,
   lt,
   or,
   inArray,
@@ -22,6 +23,7 @@ import {
   stringIsNonBlank,
 } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
+import { compareValues } from "../../db/file-table-rows.js";
 import {
   chats,
   messages,
@@ -3069,7 +3071,11 @@ export function createChatsStorage(db: DB) {
     },
 
     /** Bounded message snapshots for surfaces that do not need cursors or swipe metadata. */
-    async listMessagePreviews(chatId: string, limit: number) {
+    /** The newest shown messages. With `wordlessAnchors`, also the hidden anchors of Game turns that stopped while
+     *  still thinking, so a room can say such a turn told nothing (their content is never shown). Those anchors don't
+     *  count toward `limit`: only the ones among the shown messages kept are added. */
+    async listMessagePreviews(chatId: string, limit: number, options: { wordlessAnchors?: boolean } = {}) {
+      const max = Math.max(1, Math.floor(limit));
       const rows = await db
         .select()
         .from(messages)
@@ -3082,8 +3088,30 @@ export function createChatsStorage(db: DB) {
           ),
         )
         .orderBy(desc(messages.createdAt), desc(messages.id))
-        .limit(Math.max(1, Math.floor(limit)));
-      return rows.reverse();
+        .limit(max);
+      rows.reverse();
+      if (!options.wordlessAnchors) return rows;
+      // A full window starts at its oldest shown row; an anchor before it belongs to history that was cut.
+      const oldest = rows.length === max ? rows[0] : undefined;
+      const shown = new Set(rows.map((row) => row.id));
+      const anchors = (
+        await db
+          .select()
+          .from(messages)
+          .where(
+            and(
+              eq(messages.chatId, chatId),
+              ne(messages.role, "system"),
+              like(messages.extra, '%"gameBrokenTurn":"wordless"%'),
+              oldest ? gte(messages.createdAt, oldest.createdAt) : undefined,
+            ),
+          )
+          .orderBy(desc(messages.createdAt), desc(messages.id))
+          .limit(max)
+      ).filter((row) => !shown.has(row.id));
+      if (!anchors.length) return rows;
+      // The same order the query gives (createdAt, then id, both compared as the database compares them).
+      return [...rows, ...anchors].sort((a, b) => compareValues(a.createdAt, b.createdAt) || compareValues(a.id, b.id));
     },
 
     async getMessage(id: string) {

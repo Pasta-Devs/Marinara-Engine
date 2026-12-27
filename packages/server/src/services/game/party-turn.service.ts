@@ -32,7 +32,7 @@ import { listPartySprites } from "./sprite.service.js";
 import type { ChatMessage } from "../llm/base-provider.js";
 import { getChatGenerationTimeoutMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
-import { processReputationActions } from "./reputation.service.js";
+import { describeSkippedReputation, gamePartyNames, processReputationActions } from "./reputation.service.js";
 import type { DB } from "../../db/connection.js";
 
 export function createPartyTurn(db: DB) {
@@ -248,11 +248,18 @@ export function createPartyTurn(db: DB) {
     }
 
     // Extract and apply reputation tags from party response
-    const repActions = readReputationTags(raw).map((tag) => ({ npcId: tag.id ?? tag.npcName, action: tag.action }));
+    const repActions = readReputationTags(raw).map((tag) => ({
+      npcId: tag.id ?? tag.npcName,
+      npcName: tag.npcName,
+      action: tag.action,
+    }));
     if (repActions.length > 0) {
       try {
         const currentNpcs = (meta.gameNpcs as GameNpc[]) ?? [];
-        const { npcs: updatedNpcs } = processReputationActions(currentNpcs, repActions);
+        const { npcs: updatedNpcs, skipped } = processReputationActions(currentNpcs, repActions, {
+          excludedNames: gamePartyNames(meta),
+        });
+        if (skipped.length) logger.info(`[party-turn] Tags that changed nobody: ${describeSkippedReputation(skipped)}`);
         // Re-read metadata to avoid clobbering concurrent scene asset updates
         const freshChat = await chats.getById(input.chatId);
         const freshMeta = freshChat ? parseMeta(freshChat.metadata) : meta;
