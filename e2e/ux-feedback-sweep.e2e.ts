@@ -1,22 +1,9 @@
 import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
-import { expect, test, type Page, type Locator } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { chooseBackgroundCardAction, openBackgroundCardMenu } from "./background-card-actions.js";
 import { readFileSync } from "node:fs";
 import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture.js";
-
-// Since #8719 the pick shows in the big preview (named Browse library), with a small round Clear selection button
-// over its top right corner instead of a button styled like Browse library beside it.
-async function expectClearOverPreview(scope: Page | Locator) {
-  const clear = scope.getByRole("button", { name: "Clear selection", exact: true });
-  await expect(clear).toBeVisible();
-  const box = (await clear.boundingBox())!;
-  const preview = (await scope.getByRole("button", { name: "Browse library", exact: true }).boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(preview.x + preview.width / 2);
-  expect(box.x + box.width).toBeLessThanOrEqual(preview.x + preview.width);
-  expect(box.y).toBeGreaterThanOrEqual(preview.y);
-  expect(box.y + box.height).toBeLessThanOrEqual(preview.y + preview.height / 2);
-}
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 test.use({ actionTimeout: 10_000 });

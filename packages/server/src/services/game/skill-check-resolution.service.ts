@@ -14,6 +14,7 @@ import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 // through the same path.
 
 import {
+  normalizeCharacterLookupName,
   applyRulesetSheetOp,
   recordOrEmpty,
   CHARACTER_NAME_PARTICLES,
@@ -98,7 +99,6 @@ import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createGameStateStorage, parseStoredRulesetLive } from "../storage/game-state.storage.js";
 import { rollDieSecurely } from "./dice-rng.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 import {
   attributeModifier,

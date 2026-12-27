@@ -9,11 +9,7 @@
  */
 import assert from "node:assert/strict";
 
-import {
-  draftCostTags,
-  keepDraftCosts,
-  rewriteKeptCommandsNote,
-} from "../../packages/server/src/services/game/dice-rewrite-costs.js";
+import { keepDraftCosts, rewriteKeptCommandsNote } from "../../packages/server/src/services/game/dice-rewrite-costs.js";
 
 const spendShape = `[sheet: who="Wren Mosswood" op="spend" pool="Wild Shape" amount="1"]`;
 const spendSong = `[sheet: who="Lyra Quill" op="spend" pool="Bardic Inspiration" amount="1"]`;
@@ -27,7 +23,7 @@ const draft = [
   `[skill_check: who="Wren Mosswood" skill="Athletics" dc="12"]`,
 ].join("\n");
 
-assert.deepEqual(draftCostTags(draft), [spendShape, spendSong], "spends and uses only");
+assert.equal(keepDraftCosts(draft, ""), `${spendShape}\n${spendSong}`, "spends and uses only");
 
 // The rewrite kept the condition and dropped both spends and the guessed harm.
 const rewrite = `${shaped}\nThe wolf bounds over the wall.`;
@@ -66,7 +62,7 @@ const buyRope = `[inventory: action="buy" item="Rope, hempen (50 feet)" seller="
 const buyLantern = `[inventory: action="buy" item="Lantern, hooded" who="Rook Hallow"]`;
 const found = `[inventory: action="add" item="Silver key" who="Rook Hallow"]`;
 const shopping = [buyRope, buyLantern, found, "Rook haggles.", `[skill_check: skill="Persuasion" dc="12"]`].join("\n");
-assert.deepEqual(draftCostTags(shopping), [buyRope, buyLantern], "trades only, not what was found");
+assert.equal(keepDraftCosts(shopping, ""), `${buyRope}\n${buyLantern}`, "trades only, not what was found");
 const shopped = `[inventory: who="rook hallow" item="lantern, hooded" action="BUY"]\nThe shopkeeper relents.`;
 assert.equal(keepDraftCosts(shopping, shopped, "Mira"), `${buyRope}\n${shopped}`);
 // In a game with no ruleset the trades are kept and a sheet command is left alone.

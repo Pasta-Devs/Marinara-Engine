@@ -19,7 +19,6 @@ import {
   defaultRulesetSheetBuild,
   gameFightItems,
   gameFightOffers,
-  gameInventoryFightLines,
   parseRulesetDefinition,
   rulesetItemBook,
   rollRulesetItemGate,

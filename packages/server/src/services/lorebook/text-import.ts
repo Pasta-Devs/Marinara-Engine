@@ -21,10 +21,6 @@ import type { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 
 type LorebooksStorage = ReturnType<typeof createLorebooksStorage>;
 
-/** Generous, but keeps a mistaken paste of a huge file from locking the store. */
-export const LOREBOOK_TEXT_IMPORT_MAX_CHARS = LOREBOOK_TEXT_MAX_CHARS;
-export const LOREBOOK_TEXT_IMPORT_MAX_ENTRIES = LOREBOOK_TEXT_MAX_ENTRIES;
-
 export interface LorebookTextImportRequest {
   format: LorebookTextFormat;
   text: string;
@@ -49,7 +45,8 @@ export function readLorebookTextImportRequest(body: unknown): LorebookTextImport
   const format = record.format === "csv" ? "csv" : record.format === "markdown" ? "markdown" : null;
   if (!format) throw new LorebookTextImportError("format must be markdown or csv");
   if (typeof record.text !== "string" || !record.text.trim()) throw new LorebookTextImportError("text is required");
-  if (record.text.length > LOREBOOK_TEXT_IMPORT_MAX_CHARS) throw new LorebookTextImportError("text is too large");
+  // Reject large pastes before parsing them.
+  if (record.text.length > LOREBOOK_TEXT_MAX_CHARS) throw new LorebookTextImportError("text is too large");
   const duplicateMode =
     record.duplicateMode === "rename" || record.duplicateMode === "overwrite" ? record.duplicateMode : "skip";
   return { format, text: record.text, duplicateMode };
@@ -67,7 +64,7 @@ export async function importLorebookText(
   }
   const valid = parsed.entries.filter((entry) => !entry.invalid);
   if (valid.length === 0) throw new LorebookTextImportError("no valid entries");
-  if (valid.length > LOREBOOK_TEXT_IMPORT_MAX_ENTRIES) throw new LorebookTextImportError("too many entries");
+  if (valid.length > LOREBOOK_TEXT_MAX_ENTRIES) throw new LorebookTextImportError("too many entries");
 
   const existing = (await storage.listEntries(lorebookId)) as LorebookEntry[];
   const actions = planLorebookTextImport(valid, existing, request.duplicateMode);

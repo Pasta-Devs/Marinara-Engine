@@ -305,7 +305,10 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   const saveDisabled = !saveState.canSave || !!actions.saveBlocked;
   return (
     <MariFieldReviewProvider value={mariReview.value} entityId={id}>
-      <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
+      <div
+        data-card-editor={id}
+        className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden"
+      >
         {view.modals}
         <CardEditor
           {...view.editor}

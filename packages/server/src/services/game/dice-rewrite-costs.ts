@@ -87,11 +87,6 @@ export function rewriteKeptCommandsNote(sheets: boolean): string {
   return ` ${trades}${sheet} Apart from these kept commands${sheets ? " and the already-applied check costs" : ""}, only commands in your revised output will execute.`;
 }
 
-/** The draft's `spend` and `use` sheet tags and its trade inventory tags, as written. */
-export function draftCostTags(draft: string): string[] {
-  return costTags(draft).map((entry) => entry.tag);
-}
-
 /**
  * The rewrite with every cost its draft wrote and it left out put back in front, each on its own line.
  * A cost the rewrite repeats is kept once: one of the draft's is matched by one of the rewrite's, a

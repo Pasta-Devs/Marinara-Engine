@@ -10,7 +10,6 @@
  */
 import assert from "node:assert/strict";
 import {
-  RULESET_MOVE_OPTION,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -148,8 +147,6 @@ const hide = (state: RulesetEncounterState, id: string, roll = dice()) => {
   assert.ok(event?.type === "standard" && event.check, JSON.stringify(step.events));
   return { step, check: event.check!, from: event.from ?? [] };
 };
-const walk = (state: RulesetEncounterState, id: string, to: { x: number; y: number }) =>
-  act(state, { actorId: id, optionId: RULESET_MOVE_OPTION, targetIds: [], to });
 
 // ── Hide in Plain Sight: camouflaged, and against the wall ──
 {

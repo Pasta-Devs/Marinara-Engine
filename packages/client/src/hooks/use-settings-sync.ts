@@ -33,6 +33,7 @@ import { useUIStoreAtMinute } from "./use-seasonal-theme";
 import { foldAppBackgroundColor, normalizeUiStyleOverrides, normalizeUiStylePresets } from "../lib/ui-style-overrides";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import { followHardwareAcceleration, savedReducedEffectsSetBy } from "../lib/hardware-acceleration";
+import { freshIntroduction, isNewInstall } from "../lib/ai-introduction-state";
 import {
   normalizeChatWidgetColor,
   normalizeChatWidgetButtonSize,
@@ -572,6 +573,13 @@ export function useSettingsSync() {
               // of it with the next change of a setting.
               if (useUIStore.getState().hasCompletedOnboarding) parsed.settings.hasCompletedOnboarding = true;
 
+              // The introduction moves on while this answer is on its way (#11696): its newer place stays.
+              const { aiIntroduction } = useUIStore.getState();
+              if (aiIntroduction !== localSettings.aiIntroduction) {
+                parsed.settings.aiIntroduction = aiIntroduction;
+                staleSyncedShape = true;
+              }
+
               // A newer settings snapshot from a different device cannot revoke an earned Mari.
               const localUnlocks = useUIStore.getState().mariUnlockedPackIds;
               const remoteUnlocks = parsed.settings.mariUnlockedPackIds;
@@ -632,7 +640,10 @@ export function useSettingsSync() {
         } else {
           // Server has no settings yet — seed it with whatever is in the local
           // store (either defaults or previously-localStorage-persisted values).
-          useUIStore.setState({ firstStartLanguage: resolveFirstStartLanguage(useUIStore.getState(), null) });
+          useUIStore.setState({
+            firstStartLanguage: resolveFirstStartLanguage(useUIStore.getState(), null),
+            ...(isNewInstall(localSettings) ? { aiIntroduction: freshIntroduction("new") } : {}),
+          });
           const settings = pickSyncedSettings(useUIStore.getState());
           const updatedAt = localUpdatedAt ?? Date.now();
           writeLocalUpdatedAt(updatedAt);

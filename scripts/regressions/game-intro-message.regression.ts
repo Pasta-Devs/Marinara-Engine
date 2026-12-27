@@ -21,7 +21,6 @@ import {
   gameIntroSchema,
   readGameIntroChoice,
   experienceSetupDefaultsSchema,
-  storyCapabilityMinor,
   storyScriptSchema,
 } from "../../packages/shared/src/index.js";
 

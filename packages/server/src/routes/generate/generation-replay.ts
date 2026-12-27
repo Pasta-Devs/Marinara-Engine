@@ -1,13 +1,11 @@
 import { stripGenerationGuideInstruction, type GenerationGuideSource } from "@marinara-engine/shared";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
 
-export type GenerationReplayGuideSource = GenerationGuideSource;
-
 export interface GenerationReplay {
   impersonate?: true;
   userMessage?: string | null;
   generationGuide?: string;
-  generationGuideSource?: GenerationReplayGuideSource;
+  generationGuideSource?: GenerationGuideSource;
   narrativeDirectorMode?: "natural" | "random";
   impersonatePresetId?: string | null;
   impersonateConnectionId?: string | null;
@@ -22,7 +20,7 @@ export interface GenerationReplayInput {
   userMessage?: string | null;
   impersonate?: boolean;
   generationGuide?: string | null;
-  generationGuideSource?: GenerationReplayGuideSource | null;
+  generationGuideSource?: GenerationGuideSource | null;
   narrativeDirectorMode?: "natural" | "random" | null;
   impersonatePresetId?: string | null;
   impersonateConnectionId?: string | null;
@@ -32,15 +30,15 @@ export interface GenerationReplayInput {
   presenceBypass?: "reply-now" | "story" | null;
 }
 
-const GUIDE_SOURCES = new Set<GenerationReplayGuideSource>(["narrator", "guide", "game_start"]);
+const GUIDE_SOURCES = new Set<GenerationGuideSource>(["narrator", "guide", "game_start"]);
 
 function asNonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
-function asGuideSource(value: unknown): GenerationReplayGuideSource | null {
-  return typeof value === "string" && GUIDE_SOURCES.has(value as GenerationReplayGuideSource)
-    ? (value as GenerationReplayGuideSource)
+function asGuideSource(value: unknown): GenerationGuideSource | null {
+  return typeof value === "string" && GUIDE_SOURCES.has(value as GenerationGuideSource)
+    ? (value as GenerationGuideSource)
     : null;
 }
 

@@ -1090,7 +1090,11 @@ export function CreateConnectionModalContent({
         ) : undefined
       }
     >
-      <div data-add-connection-step={step} className="flex min-h-0 flex-1 flex-col">
+      <div
+        data-add-connection-step={step}
+        data-add-connection-for={service ?? undefined}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <div key={String(step)} className="animate-fade-in-up flex min-h-0 flex-1 flex-col">
           {step === 1 && (
             <ServiceListStep

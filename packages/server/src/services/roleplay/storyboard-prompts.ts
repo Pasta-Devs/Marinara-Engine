@@ -1,7 +1,10 @@
-import { normalizeAgentPromptTemplateOptions, type AgentPromptTemplateOption } from "@marinara-engine/shared";
+import {
+  escapeXmlAttribute,
+  normalizeAgentPromptTemplateOptions,
+  type AgentPromptTemplateOption,
+} from "@marinara-engine/shared";
 import { buildStoryboardCharacterPromptInstruction } from "../image/character-prompts.js";
 import type { ChatMessage } from "../llm/base-provider.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { renderTemplate } from "../prompt-overrides/index.js";
 import type { RoleplayStoryboardEpisodeSection } from "./storyboard-episode.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";

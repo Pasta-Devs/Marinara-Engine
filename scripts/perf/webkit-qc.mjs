@@ -264,13 +264,13 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
       }
       throw new Error("App didn't finish loading (no tap timings box). Is the server running?");
     },
-    /** Close the first-run tour and "What's New?" (the server remembers). A script click adds no tap timings row. */
+    /** Close the first-run tour, the question after it and "What's New?" (the server remembers). A script click adds no tap timings row. */
     async closeIntro() {
       // Both can appear a moment late (after settings sync).
       const skipped = () =>
         run(`
           const skip = [...document.querySelectorAll("button")].find(
-            (b) => b.offsetParent && /^(Skip Tutorial|Got it)$/.test(b.textContent.trim()),
+            (b) => b.offsetParent && /^(Skip Tutorial|No|Got it)$/.test(b.textContent.trim()),
           );
           skip?.click();
           return !!skip;

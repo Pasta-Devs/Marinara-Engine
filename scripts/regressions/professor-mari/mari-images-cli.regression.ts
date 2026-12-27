@@ -52,7 +52,7 @@ const Fastify = requireServer("fastify");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
-const { MARI_SYSTEM_PROMPT, ProfessorMariWorkspaceService } =
+const { buildMariSystemPrompt, ProfessorMariWorkspaceService } =
   await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -397,7 +397,7 @@ try {
     ...readdirSync(skillsDir)
       .filter((name) => name.endsWith(".md"))
       .map((name) => ({ name, text: readFileSync(join(skillsDir, name), "utf8") })),
-    { name: "Mari's system prompt", text: MARI_SYSTEM_PROMPT },
+    { name: "Mari's system prompt", text: buildMariSystemPrompt() },
   ];
   const undocumented: string[] = [];
   let examples = 0;

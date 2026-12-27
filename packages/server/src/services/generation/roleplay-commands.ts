@@ -1,5 +1,6 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
 import {
+  normalizeCharacterLookupName,
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
   getRoleplayPrivateCommands,
@@ -25,7 +26,6 @@ import {
   readDirectMessageTag,
 } from "../conversation/character-commands.js";
 import { wrapContent } from "../prompt/format-engine.js";
-import { normalizeCharacterLookupName } from "../game/name-normalization.js";
 import { parseExtra } from "./prompt-attachments.js";
 import { galleryPictureListLines, type GalleryPictureOffer } from "./gallery-picture-command.js";
 import {
