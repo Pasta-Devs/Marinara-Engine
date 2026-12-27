@@ -2337,27 +2337,17 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
 /** Settings that need the Android app (APK) bridge. */
 const ANDROID_APP_ONLY_CONTROLS = new Set<string>(["android-status-bar"]);
 
-/** The Android switches in the phone apps, where they are for the app's own notifications on either phone. */
+/** The Android switch in the phone apps, where it is for the app's own notifications on either phone. */
 const PHONE_APP_CONTROLS: readonly SettingsSearchableControlMeta[] = [
   {
     id: "mobile-background-notifications",
     sectionId: "notifications",
     labelKey: "settings.notifications.automaticReplies.title",
-    label: "Automatic Reply Notifications",
+    label: "Automatic reply notifications",
     description: "Shows a notification when an automatic Conversation reply arrives.",
     descriptionKey: "settings.notifications.automaticReplies.help",
     aliases: ["notifications", "conversation", "background", "autonomous", "system notifications"],
     keywords: ["push notification", "phone alert"],
-    kind: "Toggle",
-  },
-  {
-    id: "mobile-generation-notifications",
-    sectionId: "notifications",
-    labelKey: "settings.notifications.completion.title",
-    label: "Generation Completion Notifications",
-    description: "Shows a notification when a generation you requested finishes.",
-    descriptionKey: "settings.notifications.completion.description",
-    aliases: ["notifications", "manual reply", "requested reply", "completion", "system notifications"],
     kind: "Toggle",
   },
 ];

@@ -10678,6 +10678,8 @@
   "settings.modes.roleplay": "Roleplay",
   "settings.notifications.androidAutonomousEnabled": "Android notifications enabled for autonomous messages.",
   "settings.notifications.androidGenerationEnabled": "Android notifications enabled for generation completions.",
+  "settings.notifications.automaticReplies.help": "Shows a notification when an automatic Conversation reply arrives.",
+  "settings.notifications.automaticReplies.title": "Automatic reply notifications",
   "settings.notifications.background.description": "Show a private operating-system notification when an autonomous Conversation message arrives while Marinara is not focused. Message content is hidden.",
   "settings.notifications.background.title": "Background notifications",
   "settings.notifications.browser": "Browser",
