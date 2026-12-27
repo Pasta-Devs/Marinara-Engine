@@ -28,7 +28,6 @@ import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
-import { applyIllustratorChatRunInterval } from "../services/generation/agent-cadence.js";
 import { summarizeAgentModels } from "../services/generation/agent-model-summary.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
@@ -173,11 +172,6 @@ function buildImportedAgentInput(input: ReturnType<typeof importAgentConfigSchem
     imagePath: null,
     settings,
   };
-}
-
-function normalizeRunInterval(value: unknown, fallback: number, max = 100): number {
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  return Number.isFinite(parsed) && parsed >= 1 ? Math.min(max, Math.floor(parsed)) : fallback;
 }
 
 /**
@@ -415,59 +409,6 @@ export async function agentsRoutes(app: FastifyInstance) {
       });
     },
   );
-
-  /** Get run interval status for built-in cadence-gated agents. */
-  app.get<{ Params: { agentType: string; chatId: string } }>("/cadence/:agentType/:chatId", async (req, reply) => {
-    const { agentType, chatId } = req.params;
-    const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === agentType);
-    if (!builtIn) return notFound(reply, "Unknown agent type");
-
-    const defaults = getDefaultBuiltInAgentSettings(agentType);
-    if (defaults.runInterval === undefined) {
-      return notFound(reply, "Agent does not use run intervals");
-    }
-    const fallback = normalizeRunInterval(defaults.runInterval, 1);
-    const config = await storage.getByType(agentType);
-    const chat = await chats.getById(chatId);
-    const settings = applyIllustratorChatRunInterval(
-      agentType,
-      { ...defaults, ...parseAgentSettings(config?.settings) },
-      parseAgentSettings(chat?.metadata),
-      chat?.mode,
-    );
-    // Illustrator's 0 means it only runs when the user asks, matching shouldSkipAgentByMessageInterval.
-    const manualOnly = agentType === "illustrator" && (settings.runInterval === 0 || settings.runInterval === "0");
-    const runInterval = manualOnly ? 0 : normalizeRunInterval(settings.runInterval, fallback);
-
-    const lastRun = await storage.getLastSuccessfulRunByType(agentType, chatId);
-    const messages = await chats.listMessages(chatId);
-    let messagesSinceLastRun: number | null = null;
-    let lastRunMessageFound: boolean | null = null;
-
-    if (lastRun) {
-      const lastRunIdx = messages.findIndex((message: any) => message.id === lastRun.messageId);
-      lastRunMessageFound = lastRunIdx >= 0;
-      messagesSinceLastRun =
-        lastRunIdx >= 0
-          ? messages
-              .slice(lastRunIdx + 1)
-              .filter((message: any) => message.role === "user" || message.role === "assistant").length
-          : runInterval;
-    }
-
-    const remainingMessages =
-      runInterval <= 1 || !lastRun ? 0 : Math.max(0, runInterval - ((messagesSinceLastRun ?? 0) + 1));
-
-    return {
-      agentType,
-      runInterval,
-      lastSuccessfulRun: lastRun ? { messageId: lastRun.messageId, createdAt: lastRun.createdAt } : null,
-      messagesSinceLastRun,
-      remainingMessages,
-      runsNextMessage: !manualOnly && remainingMessages === 0,
-      lastRunMessageFound,
-    };
-  });
 
   /** Edit the persisted output of a custom agent run. */
   app.patch<{ Params: { runId: string } }>("/runs/:runId", async (req, reply) => {

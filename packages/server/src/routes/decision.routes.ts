@@ -493,11 +493,6 @@ export async function decisionRoutes(app: FastifyInstance) {
   // polls this every second or two for as long as a download runs.
   app.get("/install-progress", async () => ({ progress: installProgress }));
 
-  app.post("/sidecar/stop", { config: { rateLimit: DECISION_SIDECAR_RATE_LIMIT } }, async () => {
-    await decisionProcessService.stop();
-    return { process: decisionProcessService.getStatus() };
-  });
-
   const readSelected = () => readSelectedDecisionModel(app.db);
 
   /** Every entry the dropdown offers, with the reason for each one it cannot use. */

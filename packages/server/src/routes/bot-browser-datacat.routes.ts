@@ -207,25 +207,6 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
     return dcFetch(`/api/characters/${encodeURIComponent(id)}/download?t=${Date.now()}`);
   });
 
-  // Creator profile
-  app.get<{ Params: { id: string } }>("/datacat/creator/:id", async (req, reply) => {
-    const { id } = req.params;
-    if (!id) return reply.status(400).send({ error: "Missing creator id" });
-    return dcFetch(`/api/creators/${encodeURIComponent(id)}`);
-  });
-
-  // Characters by creator
-  app.get<{
-    Params: { id: string };
-    Querystring: { limit?: string; offset?: string; sortBy?: string };
-  }>("/datacat/creator/:id/characters", async (req, reply) => {
-    const { id } = req.params;
-    if (!id) return reply.status(400).send({ error: "Missing creator id" });
-    const { limit = "24", offset = "0", sortBy = "chat_count" } = req.query;
-    const params = new URLSearchParams({ limit, offset, sortBy });
-    return dcFetch(`/api/creators/${encodeURIComponent(id)}/characters?${params}`);
-  });
-
   // Proxy DataCat avatar images (served from JanitorAI CDN)
   app.get<{ Params: { "*": string } }>("/datacat/avatar/*", async (req, reply) => {
     const path = (req.params as Record<string, string>)["*"];

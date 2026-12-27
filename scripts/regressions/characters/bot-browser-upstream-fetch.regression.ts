@@ -21,8 +21,11 @@ const internalUrl = `http://127.0.0.1:${(internal.address() as AddressInfo).port
 
 // Catalog hosts are fixtures. A request that does not ask for manual redirects follows them, as fetch does by default.
 const originalFetch = globalThis.fetch;
+let requestedJannyCard = false;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
+  if (url.hostname === "api.jannyai.com" && url.pathname === "/characters/clockwork_character")
+    requestedJannyCard = true;
   if (url.hostname === "127.0.0.1") return originalFetch(input, init);
   if (url.pathname === "/api/liberator/identify") {
     return Response.json({ success: true, sessionToken: "fixture-session" });
@@ -39,10 +42,12 @@ await app.register(botBrowserDatacatRoutes);
 await app.register(botBrowserJannyRoutes);
 
 try {
-  for (const url of ["/datacat/fresh", "/datacat/character/huge", "/janny/search?q=clockwork"]) {
+  for (const url of ["/datacat/fresh", "/datacat/character/huge", "/janny/character/clockwork"]) {
     const response = await app.inject({ method: "GET", url });
     assert.notEqual(response.statusCode, 200, `${url} must not return a redirected or oversized upstream reply`);
   }
+
+  assert.ok(requestedJannyCard, "the redirect fixture reached the live character request");
 
   // The token scrape falls back to the built-in token instead of reading a redirected page.
   const token = await app.inject({ method: "GET", url: "/janny/token?force=1" });
