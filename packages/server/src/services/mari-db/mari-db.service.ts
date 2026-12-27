@@ -1,4 +1,5 @@
 import {
+  chatIdForMariSession,
   partialInput,
   type PackageDocumentationRead,
   type StampedCapabilityCatalogPackage,
@@ -84,7 +85,6 @@ import {
 } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
-import { chatIdForMariSession } from "../professor-mari/mari-session.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage, withChatSwipeSelectionQueue } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";

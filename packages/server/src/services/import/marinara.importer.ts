@@ -7,6 +7,7 @@ import {
   discardImportedLorebookImages,
 } from "../lorebook/lorebook-images.js";
 import {
+  encodePersonaCreate,
   parseChatImageGenerationRecord,
   normalizeGalleryDescription,
   type ChatImageGenerationRecord,
@@ -63,7 +64,6 @@ import { openMediaStore } from "../../platform/media-store.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { removeUnattachedAvatarFile } from "../image/avatar-file-lifecycle.js";
-import { encodePersonaCreate } from "../personas/persona-projector.js";
 import { parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
 
 function resolveNativeSelectiveLogic(value: unknown): "and" | "and_all" | "or" | "not" | "not_all" {

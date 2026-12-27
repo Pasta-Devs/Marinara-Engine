@@ -833,7 +833,7 @@ import {
   withImageCaptionFallback,
   resolvePromptAttachmentInputs,
   type ImageCaptioningRuntime,
-} from "../../routes/generate/image-captioning-runtime.js";
+} from "./image-captioning-runtime.js";
 import {
   emptyLorebookScanSnapshot,
   toLorebookScanSnapshot,

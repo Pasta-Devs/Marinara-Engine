@@ -320,9 +320,9 @@ try {
   const active = turn1.messages.find((message) => message.content.startsWith("<active_handbooks>"))?.content;
   assert.ok(active, "<active_handbooks> is in the prompt");
   assert.match(active, /<handbook id="builtin-characters"/);
-  const sessionId = (
-    await import("../../../packages/server/src/services/professor-mari/mari-session.js")
-  ).mariWorkspaceSessionId(chat!.id);
+  const sessionId = (await import("../../../packages/shared/src/utils/mari-review-session.js")).mariWorkspaceSessionId(
+    chat!.id,
+  );
   assert.ok(agent.commands.skillsSeenBySession.get(sessionId)?.has("builtin-characters"), "the gate is armed");
   // ...and the assistant turn records it, so the sticky rules take over.
   assert.deepEqual(handbookTurnFromResults([], [], turn1.linkedHandbookIds).read, ["builtin-characters"]);

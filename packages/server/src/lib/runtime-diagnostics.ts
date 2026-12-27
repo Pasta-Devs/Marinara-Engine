@@ -39,8 +39,6 @@ export function collectProcessDiagnostics() {
   };
 }
 
-export type StorageHealthSection = StorageHealthSummary;
-
 /**
  * Removes filesystem paths from a storage flush error before exposing it on
  * `/api/health`. Preserves error codes and syscalls (for example `ENOSPC`,
@@ -69,7 +67,7 @@ export function sanitizeStorageHealthError(text: string): string {
  * Compact storage health summary for the signed-in /api/health reply (#10340).
  * Carries only the bounded, path-redacted flush error and quarantined table names, never row content or file paths.
  */
-export function buildStorageHealthSection(): StorageHealthSection {
+export function buildStorageHealthSection(): StorageHealthSummary {
   const stats = getFileStoreStats();
   if (!stats) {
     return { status: "ok", lastFlushError: null, dirtyTableCount: 0, quarantinedTables: [] };
