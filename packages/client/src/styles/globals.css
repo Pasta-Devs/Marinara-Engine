@@ -7866,6 +7866,16 @@ html[data-mari-ios-webkit] {
     min-height: 0;
   }
 
+  /* Override !fixed in its own layer. The pane below the top bar already ends at the keyboard,
+     so Preview follows it when WebKit pans, with no home indicator gap. */
+  @layer utilities {
+    html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-mobile-detail-sheet:has([data-card-editor]) {
+      position: absolute !important;
+      inset: 0;
+      padding-bottom: 0;
+    }
+  }
+
   /* Body-portalled chat menus otherwise stay in layout-viewport coordinates
      while iPhone pans the visual viewport for its keyboard. Keep the focused
      menu and its scroll shell inside the screen the user can actually see.
