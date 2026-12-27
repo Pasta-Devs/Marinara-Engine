@@ -42,7 +42,7 @@ import {
   windowAround,
 } from "../../lib/ai-introduction-page";
 import { keepInStage, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
-import { freshIntroduction, readIntroduction, type IntroductionState } from "../../lib/ai-introduction-state";
+import { readIntroduction, type IntroductionState } from "../../lib/ai-introduction-state";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
 import { cn } from "../../lib/utils";
@@ -109,7 +109,7 @@ export function AiIntroduction() {
   // Out of the app's own layers, so that the card stands over the windows it points into.
   return createPortal(
     <div className={LAYER_CLASS}>
-      {state.status === "new" ? <IntroductionQuestion /> : <IntroductionCards state={state} />}
+      {state.status === "new" ? <IntroductionQuestion state={state} /> : <IntroductionCards state={state} />}
     </div>,
     document.body,
   );
@@ -156,7 +156,7 @@ function onResize(onChange: () => void) {
   return () => window.removeEventListener("resize", onChange);
 }
 
-function IntroductionQuestion() {
+function IntroductionQuestion({ state }: { state: IntroductionState }) {
   const { t } = useTranslation();
   const modalOpen = useUIStore((s) => s.modal !== null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -197,12 +197,12 @@ function IntroductionQuestion() {
           {t("onboarding.introduction.question.body")}
         </p>
         <div className="clear-both flex flex-col gap-2">
-          <button type="button" onClick={() => save(freshIntroduction("running"))} className={CHOICE_BUTTON_CLASS}>
+          <button type="button" onClick={() => save({ ...state, status: "running" })} className={CHOICE_BUTTON_CLASS}>
             {t("onboarding.introduction.question.yes")}
           </button>
           <button
             type="button"
-            onClick={() => save(freshIntroduction("no"))}
+            onClick={() => save({ ...state, status: state.card ? "left" : "no" })}
             className={cn(TUTORIAL_SECONDARY_BUTTON_CLASS, "min-h-9")}
           >
             {t("onboarding.introduction.question.no")}
@@ -510,7 +510,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
 
   useCardFocus(cardRef, targetRef, card.id, card.kind !== "action" && !control);
 
-  const leave = () => save({ ...state, status: "left" });
+  const leave = () => save({ ...state, card: card.id, status: "left" });
   const takeMeThere = () => {
     const found = findTarget(card, state, snapshot, cardRef.current);
     if (found?.outOfView) bringIntoView(found.element, view.stage.top);

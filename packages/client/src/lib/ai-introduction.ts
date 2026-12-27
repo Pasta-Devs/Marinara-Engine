@@ -8,6 +8,15 @@ import {
   type IntroductionStatus,
 } from "./ai-introduction-state";
 
+/** Finishing a replay also offers the introduction. Keep the place of anyone who left partway through. */
+export function askAboutIntroduction() {
+  const state = readIntroduction(useUIStore.getState().aiIntroduction);
+  if (state?.status === "new" || state?.status === "running") return;
+  useUIStore.setState({
+    aiIntroduction: state?.status === "left" ? { ...state, status: "new" } : freshIntroduction("new"),
+  });
+}
+
 /** Plays it from the first card. One that is on screen already stays where it is. */
 export function startIntroduction() {
   if (readIntroduction(useUIStore.getState().aiIntroduction)?.status === "running") return;

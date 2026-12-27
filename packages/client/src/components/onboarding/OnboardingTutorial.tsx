@@ -22,6 +22,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
+import { askAboutIntroduction } from "../../lib/ai-introduction";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, ChevronRight } from "lucide-react";
@@ -201,7 +202,7 @@ const STEPS: TourStep[] = [
     bodyKey: "onboarding.homeHub.body",
     side: "bottom",
     openHome: true,
-    sprite: { pose: "explaining" },
+    sprite: { pose: "greet" },
   },
   {
     target: "home-address",
@@ -336,6 +337,14 @@ function getSpotlightRect(target: string): SpotlightRect | null {
   return (standIn && getTargetRect(standIn)) || own;
 }
 
+// Use the smaller gap on both sides so the ring stays centered even beside a screen edge.
+function ringEdges(start: number, size: number, min: number, max: number): [number, number] {
+  const end = start + size;
+  // A landscape toolbar button can sit flush against the edge. Inset the opposite side to match.
+  const pad = Math.max(-RING_EDGE, Math.min(PAD, start - min, max - end));
+  return [Math.max(min, start - pad), Math.min(max, end + pad)];
+}
+
 /**
  * The ring around a highlighted element, and its glow. On a phone or tablet the ring stays inside the top bar's edges,
  * which are clear of the notch, and the glow reaches no further than the nearest edge of the screen.
@@ -351,10 +360,8 @@ export function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSPropert
     const screenRight = getViewportWidth();
     const screenBottom = getViewportHeight();
     const limits = bar && bar.width > 0 ? bar : { top: 0, left: 0, right: screenRight };
-    top = Math.max(limits.top + RING_EDGE, top);
-    left = Math.max(limits.left + RING_EDGE, left);
-    right = Math.min(limits.right - RING_EDGE, right);
-    bottom = Math.min(screenBottom - RING_EDGE, bottom);
+    [left, right] = ringEdges(rect.left, rect.width, limits.left + RING_EDGE, limits.right - RING_EDGE);
+    [top, bottom] = ringEdges(rect.top, rect.height, limits.top + RING_EDGE, screenBottom - RING_EDGE);
     const room = Math.min(top, left, screenRight - right, screenBottom - bottom);
     glow = clampNumber(room / (GLOW_BLUR + GLOW_SPREAD), 0, 1);
   }
@@ -485,22 +492,18 @@ export function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
   return { pose: straight ? "point-straight-down" : "point-down", flip };
 }
 
-/**
- * Mari as the card shows her. On a computer she has the step's own pose, which was chosen for its layout: the top-bar
- * buttons are on the side Sidebar side names, with the card hanging from them toward the chat, and Chats' mode tabs and
- * Float button are inside the docked sidebar, with the card beside it. Without a docked sidebar (a phone or tablet) the
- * card goes where there is room, so she points at the control from there.
- */
+/** On pointing steps, aim at the visible control from wherever the card fits. */
 function getMariSprite(
   step: TourStep,
   sidebar: TourSidebar | null,
   control: SpotlightRect | null,
   stand: MariStand,
 ): MariSprite | undefined {
-  if (!step.sprite || (!sidebar && !control)) return step.sprite;
-  if (!sidebar) return getPointingSprite(control!, stand);
+  if (!step.sprite?.pose.startsWith("point-")) return step.sprite;
+  if (!control) return { pose: "thinking" };
+  if (!sidebar) return getPointingSprite(control, stand);
   // Home's bookmark button is at the left of its tabs, where an unflipped Mari points.
-  if (control?.target === "home-bookmarks") return { ...step.sprite, flip: false };
+  if (control.target === "home-bookmarks") return { ...step.sprite, flip: false };
   const atSidebar = isTopbarTourTarget(step.target) || isInChatsTourTarget(step.target);
   return atSidebar ? { ...step.sprite, flip: sidebar.side === "right" } : step.sprite;
 }
@@ -1015,6 +1018,7 @@ function OnboardingTutorialInner() {
   const next = useCallback(() => {
     if (isLast) {
       commitDocsLanguage();
+      askAboutIntroduction();
       finish();
     } else {
       pressedRef.current = "next";

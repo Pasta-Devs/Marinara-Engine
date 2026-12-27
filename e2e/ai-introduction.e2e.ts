@@ -202,7 +202,9 @@ for (const [how, endTour] of [
   ["skipping", skipTour],
   ["finishing", finishTour],
 ] as const) {
-  test(`a new install is asked once after ${how} the tour, and No never asks again`, async ({ page }) => {
+  test(`a new install is asked once after ${how} the tour, and No keeps the question closed on reload`, async ({
+    page,
+  }) => {
     if (how === "finishing") test.slow();
     const settings = await openApp(page);
     await expect(page.locator(TOUR)).toBeVisible();
@@ -301,9 +303,10 @@ test("the chat layout window waits until the question is answered", async ({ pag
   }
 });
 
-test("an install from before is never asked, also in a new browser and after a tour replay, and starts it from Home", async ({
+test("an existing install can open the introduction from Home and is asked after completing a replay", async ({
   page,
 }) => {
+  test.slow();
   // The settings an older release saved: the tour is done and nothing about the introduction.
   const older = JSON.stringify({ hasCompletedOnboarding: true, showTimestamps: true, __updatedAt: 1 });
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
@@ -333,6 +336,26 @@ test("an install from before is never asked, also in a new browser and after a t
   await expect(page.getByRole("button", { name: GO_ON, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Don't go on with the introduction", exact: true }).click();
   await expect(page.getByRole("button", { name: GO_ON, exact: true })).toHaveCount(0);
+
+  await openFromHome(/^(Replay )?Tutorial$/i);
+  await finishTour(page);
+  await expect(question(page)).toBeVisible();
+  await question(page).getByRole("button", { name: "Yes (play through the introduction)", exact: true }).click();
+  await onCard(page, "what-is-it");
+});
+
+test("declining the introduction after a replay keeps a saved place", async ({ page }) => {
+  test.slow();
+  const paused = { status: "left" as const, card: "anyone", trail: ["what-is-it"], choices: {}, made: {} };
+  const settings = await openApp(page, { aiIntroduction: paused });
+  await settingsArrived(page);
+  await finishTour(page);
+  await question(page).getByRole("button", { name: "No", exact: true }).click();
+  await expect.poll(() => savedIntroduction(settings)).toEqual(paused);
+  await page.getByRole("button", { name: GO_ON, exact: true }).click();
+  await onCard(page, "anyone");
+  await press(page, "Back");
+  await onCard(page, "what-is-it");
 });
 
 test("writing a character, no persona and the free connection end in a first chat with a hello", async ({
