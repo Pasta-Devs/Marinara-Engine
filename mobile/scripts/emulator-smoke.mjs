@@ -30,6 +30,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { installApp, pidOf, screenTree, sendAddress } from "./emulator-kit.mjs";
+import { PASS_LANGUAGE_SCREEN } from "./interface-cases.mjs";
 import { SECRET, signInSites } from "./sign-in-sites.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
@@ -192,7 +193,7 @@ async function typeAddress(page, address) {
 /** @param {Page} page @param {string} origin */
 const engineHomeLoaded = (page, origin) =>
   page.run(
-    `location.origin === ${JSON.stringify(origin)} && document.readyState === 'complete' && ` +
+    `${PASS_LANGUAGE_SCREEN} location.origin === ${JSON.stringify(origin)} && document.readyState === 'complete' && ` +
       `!!document.querySelector('[aria-label="Home"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20`,
   );
 
