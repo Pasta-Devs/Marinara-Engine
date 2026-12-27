@@ -1695,7 +1695,10 @@ const spellbook = parsedOrThrow(
   const veteran = { proficiency: "veteran", adjective: "disciplined" } as const;
   const filled = fightOf(sorcerer(), { tactics: veteran });
   const names = spellsOf(filled);
-  assert.match(filled.adjustments.join("\n"), /Road Caster: Filled in for a veteran, disciplined creature: /);
+  assert.match(
+    filled.adjustments.join("\n"),
+    /Road Caster: These entries were added for a veteran, disciplined creature: /,
+  );
   assert.equal(names.filter((name) => firstRung.includes(name)).length, 2, `two of its first rung: ${names}`);
   assert.ok(names.includes("Ember Lance"), "its one second-rung spell");
   assert.ok(names.includes("Frost Mote"), "and what it can cast at will");
@@ -2194,7 +2197,10 @@ const spellbook = parsedOrThrow(
           1,
           mixed.adjustments.join("; "),
         );
-        assert.ok(!mixed.adjustments.some((line) => line.includes("breath or area attack")), mixed.adjustments.join("; "));
+        assert.ok(
+          !mixed.adjustments.some((line) => line.includes("breath or area attack")),
+          mixed.adjustments.join("; "),
+        );
       }
       const boss = sheetless(
         closed,
@@ -3407,7 +3413,10 @@ const spellbook = parsedOrThrow(
     ];
     const cr3 = fiveE.combat!.threat!.tiers.find((one) => one.id === "cr_3")!;
     const rotSaid = holdRulesetLegendary(fiveE, rot, cr3).join("; ");
-    assert.match(rotSaid, /(Disrupt Life, a legendary action, was scaled down|Removed Disrupt Life from its legendary actions)/);
+    assert.match(
+      rotSaid,
+      /(Disrupt Life, a legendary action, was scaled down|Removed Disrupt Life from its legendary actions)/,
+    );
     const disrupt = rot.actions.find((one) => one.id === "legendary_disrupt_life");
     if (disrupt) assert.ok(rulesetAverageAmount(disrupt.damage!) * 2 <= cr3.damagePerRound[1], rotSaid);
   }

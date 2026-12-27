@@ -378,7 +378,7 @@ try {
   }
   refused(
     valued((d) => void (conditionOf(d, "frightened").modifiers[0].kind = "")),
-    /An id is lowercase letters/,
+    /An id must use only lowercase letters/,
   );
 
   // Refused: a value that cannot be counted.

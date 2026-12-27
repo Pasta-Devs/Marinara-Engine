@@ -300,9 +300,12 @@ try {
   // The highest tier one enemy alone fits at, said beside it (every invented boss
   // was asked at CR 5 and brought down to CR 3): cr_1's 200 fits 400, cr_2's 450 does not.
   assert.deepEqual(brief.budgetTop, { id: "cr_1", label: "CR 1" });
-  assert.match(prompt, /One enemy alone, a boss too, fits it at cr_1 at most: give no invented enemy a higher tier\./);
+  assert.match(
+    prompt,
+    /A single enemy, even a boss, can be at most tier cr_1 within this budget, so do not give an invented enemy a higher tier\./,
+  );
   // An invented caster's guidance: one role, six that spend its pools at most.
-  assert.match(prompt, /A caster you make up has one role .* at most 6 that spend its pools/);
+  assert.match(prompt, /Give each spellcaster you invent one role .* at most 6 spells that spend its pools/);
   // Weighed for those who will fight, as the director weighs it: a level 5 companion taken out of the
   // party and a dead level 5 hero count for nothing.
   const briefed = await encounterRulesetBrief(definition, null, {
@@ -321,7 +324,7 @@ try {
     buildInitPrompt("Ulfgar", "", "", [], "", "", false, undefined, none)
       .map((message) => message.content)
       .join("\n"),
-    /Budget:|worth \d|fits it at/,
+    /Budget:|worth \d|can be at most tier/,
   );
 
   // ── The 1.803 gate ──

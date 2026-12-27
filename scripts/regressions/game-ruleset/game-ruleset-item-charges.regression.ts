@@ -338,7 +338,7 @@ try {
     assert.equal(cracked.said.broke, 1);
     assert.deepEqual(cracked.stacks, []);
     assert.deepEqual(cracked.journal, [{ item: "Dawn bell", action: "lost", quantity: 1 }]);
-    assert.match(rulesetItemUseLine(cracked.said), /\. Its last charge spent, it breaks \(a 1 on its die\)\.$/);
+    assert.match(rulesetItemUseLine(cracked.said), /\. It spent its last charge and broke \(rolled 1\)\.$/);
     const whole = use(7);
     assert.ok(whole.ok);
     assert.equal(whole.said.broke, undefined);

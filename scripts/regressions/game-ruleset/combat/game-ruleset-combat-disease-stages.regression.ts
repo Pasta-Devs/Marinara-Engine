@@ -233,7 +233,7 @@ const flask = (tags?: string[]) =>
   const rested = applyRulesetSheetOp(definition, build, hurt, { op: "rest", rest: "long" });
   assert.ok(rested.ok);
   assert.equal(pool(rested.live).value, 10);
-  assert.match(rested.now, /Rat Fever keeps .* from healing/);
+  assert.match(rested.now, /Rat Fever prevents .* from healing/);
   // Cured, they heal as ever.
   const cured = applyRulesetSheetOp(definition, build, { pools: { hp: { value: 10 } } }, { op: "rest", rest: "long" });
   assert.ok(cured.ok && pool(cured.live).value === 30);

@@ -377,7 +377,7 @@ const realStack: GameInventoryStack = { id: "r1", name: "Warming tonic", item: "
   const [answer] = readResolvedInventoryTags(looked.content);
   assert.equal(answer?.ok, true, looked.content);
   assert.ok(["fake", "named", "unsure"].includes(answer!.found!), looked.content);
-  assert.match(answer!.note ?? "", /^Wren looks Warming tonic over: Nerve \d+ against \d+, /);
+  assert.match(answer!.note ?? "", /^Wren inspects Warming tonic: Nerve \d+ against \d+, /);
   const after = looked.stacks.find(
     (stack) => stack.id === "f1" || (stack.truly === undefined && stack.item === "kit/bitter-tonic"),
   );
@@ -469,8 +469,11 @@ const realStack: GameInventoryStack = { id: "r1", name: "Warming tonic", item: "
 {
   const block = rulesetMarketPromptText(definition, book, { name: "Barrowmere", size: "market town" })!;
   assert.match(block, /\[inventory: action="inspect" item="<its name>" who="<who looks>" seller="<the seller>"\]/);
-  assert.match(block, /Truesight, Ash-sight, Poison sense\): the same tag with with="<its name>"/);
-  assert.match(block, /A buy answered "held" was not paid.*unless their nature is to say it openly/);
+  assert.match(block, /Truesight, Ash-sight, Poison sense\), use the same tag and add with="<its name>"/);
+  assert.match(
+    block,
+    /If a buy is answered with "held", nothing was paid.*unless it is in their nature to say it openly/,
+  );
   // Taught where there is no market too, and nowhere fakes cannot be spotted.
   assert.match(rulesetMarketPromptText(definition, book, null)!, /action="inspect"/);
   const none = parsedOrThrow(

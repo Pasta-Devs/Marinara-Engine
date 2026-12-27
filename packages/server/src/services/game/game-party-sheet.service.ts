@@ -48,7 +48,7 @@ export async function saveGamePartySheet(
   if (!chat) return { ok: false, status: 404, error: "Chat not found", reason: "no-party" };
   const metadata = parseJsonRecord(chat.metadata);
   if (metadata.gameRuleset == null)
-    return { ok: false, status: 409, error: "This game plays by no ruleset", reason: "no-party" };
+    return { ok: false, status: 409, error: "This game does not use a ruleset", reason: "no-party" };
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
   if (resolved.status !== "ok")
     return { ok: false, status: 409, error: "This game's ruleset is unavailable", reason: "no-party" };
@@ -56,7 +56,7 @@ export async function saveGamePartySheet(
   const party = rulesetPartyDefinition(definition);
   if (!party) return { ok: false, status: 409, error: "This game's ruleset has no party sheet", reason: "no-party" };
   const envelope = readRulesetSheetEnvelope(party, input.sheet);
-  if (!envelope) return { ok: false, status: 400, error: "That is not a party sheet", reason: "invalid" };
+  if (!envelope) return { ok: false, status: 400, error: "This is not a valid party sheet", reason: "invalid" };
 
   let outcome: GamePartySheetOutcome | null = null;
   await chats.patchMetadata(input.chatId, (current) => {

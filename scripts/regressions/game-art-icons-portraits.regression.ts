@@ -84,7 +84,7 @@ try {
     "ic_spells_fireball",
     "ic_teapot",
   ]);
-  assert.deepEqual(iconsRead.notes, ['"icon_wrong" is not a tile a board draws, so it was left out.']);
+  assert.deepEqual(iconsRead.notes, ['"icon_wrong" is not a tile that boards use, so it was left out.']);
   // A bust is two cells by two: 96 px at 48 px cells.
   const portraitsRead = parseBoardPack(
     pack("portraits", {
@@ -272,16 +272,14 @@ try {
     // A legacy mixed history may replay its exact bytes through the maker and share-file routes.
     // Never tell the icon manager it installed an icon when the latest version is a portrait.
     const legacy = JSON.stringify({ ...portraits, id: "local/apple", version: 3 });
-    await db
-      .insert(gameBoardPacks)
-      .values({
-        ...portrait,
-        id: "local/apple@3",
-        packId: "local/apple",
-        version: 3,
-        definition: legacy,
-        sha256: sha256Hex(legacy),
-      });
+    await db.insert(gameBoardPacks).values({
+      ...portrait,
+      id: "local/apple@3",
+      packId: "local/apple",
+      version: 3,
+      definition: legacy,
+      sha256: sha256Hex(legacy),
+    });
     assert.equal(
       (await app.inject({ method: "POST", url: root, payload: { pack: other } })).json().status,
       "unchanged",

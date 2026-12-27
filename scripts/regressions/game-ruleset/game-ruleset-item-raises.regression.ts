@@ -80,7 +80,7 @@ const build = rulesetSheetBuildSchema.parse({
     assert.equal(evaluateRulesetSheetLive(definition, build, used.live).abilityScores.str, 22, "past 20");
     assert.equal(evaluateRulesetSheetLive(definition, build, {}).abilityScores.str, 20, "without it");
     assert.equal(used.stacks.length, 0, "the manual is used up");
-    assert.match(rulesetItemUseLine(used.said), /raises Strength by 2 for good \(22\)/);
+    assert.match(rulesetItemUseLine(used.said), /raises Strength by 2 permanently \(22\)/);
     // A second manual: 24, its most 24.
     const again = useRulesetItemOutsideFight({
       definition,

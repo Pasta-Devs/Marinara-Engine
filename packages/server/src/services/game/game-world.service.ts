@@ -62,7 +62,7 @@ export async function saveGameWorldSnapshot(
 /** Why a sent edit layer does not fit a world, or nothing: it reads, and it fits. */
 function editIssues(game: Omit<GameWorld, "world" | "edits">, edits: unknown): string[] {
   const parsed = worldEditsSchema.safeParse(edits);
-  if (!parsed.success) return [parsed.error.issues[0]?.message ?? "The edits do not read."];
+  if (!parsed.success) return [parsed.error.issues[0]?.message ?? "The edits are not valid."];
   const issues = worldEditIssues(game, parsed.data);
   // And its towns laid out by hand, against the towns the world with these edits makes.
   if (issues.length || (!parsed.data.towns?.length && !parsed.data.interiors?.length)) return issues;
@@ -83,12 +83,12 @@ export function gameStyleWorldIssue(config: {
 }): string | null {
   if (config.gameStyle === "overworld") {
     return config.world == null || (config.worldKit == null && config.worldSnapshot == null)
-      ? "An Overworld game needs a setting kit and a world: choose VN for a game without one."
+      ? "An Overworld game needs a setting kit and a world. Choose VN for a game without them."
       : null;
   }
   if (config.gameStyle !== "classic") return null;
   return config.worldKit != null || config.world != null || config.worldSnapshot != null || config.story != null
-    ? "A VN game has no setting kit or world: choose Overworld for one."
+    ? "A VN game has no setting kit or world. Choose Overworld for a game with them."
     : null;
 }
 
@@ -118,7 +118,7 @@ export function readNewGameWorld(input: {
   if (requestedWorld && !worldGeneratorReads(requestedWorld.generatorVersion)) {
     const read = input.worldSnapshot != null ? readWorldSnapshot(input.worldSnapshot) : null;
     if (read && !read.ok) {
-      return { ok: false, error: `The world's snapshot does not read: ${read.issues[0]}`, code: "world_invalid" };
+      return { ok: false, error: `The world's snapshot is not valid: ${read.issues[0]}`, code: "world_invalid" };
     }
     if (read?.ok) {
       snapshot = read.snapshot;
@@ -141,7 +141,7 @@ export function readNewGameWorld(input: {
           ? "A world needs a setting kit."
           : !worldGeneratorReads(requestedWorld.generatorVersion)
             ? "This world was made by another version of the generator."
-            : `The world's brief does not hold together: ${checked && !checked.ok ? checked.issues[0] : ""}`,
+            : `The world's brief is not consistent: ${checked && !checked.ok ? checked.issues[0] : ""}`,
         code: "world_invalid",
       };
     }
@@ -159,7 +159,7 @@ export function readNewGameWorld(input: {
         )
       : [];
     if (unfit.length)
-      return { ok: false, error: `The world's hand edits do not fit it: ${unfit[0]}`, code: "world_invalid" };
+      return { ok: false, error: `The world's hand edits do not match the world: ${unfit[0]}`, code: "world_invalid" };
     gameWorld = { ...requestedWorld, brief: checked.brief };
   }
   // A story script names the world's places and people, so it is checked against it.
@@ -175,7 +175,7 @@ export function readNewGameWorld(input: {
     if (!checked?.ok) {
       return {
         ok: false,
-        error: checked ? `The world's story does not fit it: ${checked.issues[0]}` : "A story needs a world.",
+        error: checked ? `The world's story does not match the world: ${checked.issues[0]}` : "A story needs a world.",
         code: "story_invalid",
       };
     }
@@ -202,4 +202,4 @@ export function withWorldLock<T>(key: string, work: () => Promise<T>): Promise<T
 
 /** Why a world from an earlier generator cannot be edited or shared as a recipe. */
 export const OLD_GENERATOR_REFUSAL =
-  "This world was made by an earlier version of the world generator. It plays on as it was made, but it can no longer be edited.";
+  "This world was made by an earlier version of the world generator. You can still play it as it was made, but you can no longer edit it.";

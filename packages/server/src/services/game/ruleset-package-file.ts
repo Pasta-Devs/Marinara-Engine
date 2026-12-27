@@ -86,10 +86,10 @@ function extraContent(document: unknown, file: string): string | null {
     if (!value || typeof value !== "object") return null;
     for (const [key, item] of Object.entries(value)) {
       if (key === "$comment" && (typeof item !== "string" || item.length > COMMENT_MAX_CHARS)) {
-        return `${file} ${at(key)}: a $comment is a note of at most ${COMMENT_MAX_CHARS} characters`;
+        return `${file} ${at(key)}: a $comment can be at most ${COMMENT_MAX_CHARS} characters long`;
       }
       if (key === "$schema" && (path || typeof item !== "string" || !OWN_SCHEMA.test(item))) {
-        return `${file} ${at(key)}: $schema may only name the Engine's own ruleset schema`;
+        return `${file} ${at(key)}: $schema can only name the Engine's own ruleset schema`;
       }
       const issue = walk(item, at(key));
       if (issue) return issue;
@@ -107,7 +107,7 @@ export function readRulesetPackageFile(value: unknown): RulesetPackageRead {
   try {
     return readPackage(value);
   } catch {
-    return refused("The package does not read");
+    return refused("The package could not be read");
   }
 }
 
@@ -118,18 +118,18 @@ function readPackage(value: unknown): RulesetPackageRead {
   }
   if (value.version !== RULESET_PACKAGE_FILE_VERSION) {
     return refused(
-      `The package is of version ${String(value.version)}; this Engine reads version ${RULESET_PACKAGE_FILE_VERSION}`,
+      `The package is version ${String(value.version)}, but this Engine reads version ${RULESET_PACKAGE_FILE_VERSION}`,
     );
   }
   const keys = Object.keys(value).sort();
   if (JSON.stringify(keys) !== JSON.stringify(["files", "format", "manifest", "version"])) {
-    return refused("A ruleset package holds its format, version, manifest and files, and nothing else");
+    return refused("A ruleset package can only contain its format, version, manifest and files");
   }
   const { files: encoded } = value;
-  if (!isRecord(encoded)) return refused("The package's files are not a list of named documents");
+  if (!isRecord(encoded)) return refused("The package's files must be a list of named documents");
   const names = Object.keys(encoded);
   if (names.length > MAX_FILES) {
-    return refused(`The package has ${names.length} files; a ruleset package has at most ${MAX_FILES}`);
+    return refused(`The package has ${names.length} files; a ruleset package can have at most ${MAX_FILES}`);
   }
 
   // Every file, by its name and its size, before any is decoded
@@ -140,7 +140,7 @@ function readPackage(value: unknown): RulesetPackageRead {
     const cap = capOf(name);
     if (cap === null) {
       issues.push(
-        `"${name}" is not a file a ruleset package has (ruleset.json, catalogs/<id>.json, locales/<language>.json)`,
+        `"${name}" is not a file that a ruleset package can contain (ruleset.json, catalogs/<id>.json, locales/<language>.json)`,
       );
       continue;
     }
@@ -150,10 +150,10 @@ function readPackage(value: unknown): RulesetPackageRead {
       continue;
     }
     const size = (text.length / 4) * 3 - (text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0);
-    if (size > cap) issues.push(`"${name}" is over its ${cap}-byte limit`);
+    if (size > cap) issues.push(`"${name}" is larger than its ${cap}-byte limit`);
     total += size;
   }
-  if (total > TOTAL_MAX_BYTES) issues.push(`The package holds over ${TOTAL_MAX_BYTES} bytes`);
+  if (total > TOTAL_MAX_BYTES) issues.push(`The package's files add up to more than ${TOTAL_MAX_BYTES} bytes`);
   if (issues.length) return refused(...issues.slice(0, 20));
 
   // Each file, decoded, as UTF-8
@@ -174,7 +174,7 @@ function readPackage(value: unknown): RulesetPackageRead {
   if (manifestShape) return refused(`manifest ${manifestShape}`);
   const manifestText = JSON.stringify(value.manifest ?? null);
   if (utf8ByteLength(manifestText) > MANIFEST_MAX_BYTES) {
-    return refused(`The manifest is over its ${MANIFEST_MAX_BYTES}-byte limit`);
+    return refused(`The manifest is larger than its ${MANIFEST_MAX_BYTES}-byte limit`);
   }
 
   // The documents
@@ -203,29 +203,29 @@ function readPackage(value: unknown): RulesetPackageRead {
   const { kind, entrypoints, permissions, localizations, restartRequired, contributions } = manifest;
   // A ruleset package and nothing else: no code to run, nothing to grant, nothing on screen.
   if (kind.length !== 1 || kind[0] !== "ruleset")
-    issues.push("manifest: a ruleset package is of the kind ruleset alone");
-  if (Object.keys(entrypoints).length) issues.push("manifest: a ruleset package has no entrypoints (no code)");
-  if (permissions.length) issues.push("manifest: a ruleset package asks for no permissions");
-  if (localizations) issues.push("manifest: a ruleset package has no localizations");
-  if (restartRequired) issues.push("manifest: a ruleset package needs no restart");
+    issues.push('manifest: the only kind of a ruleset package can be "ruleset"');
+  if (Object.keys(entrypoints).length) issues.push("manifest: a ruleset package cannot have entrypoints (code)");
+  if (permissions.length) issues.push("manifest: a ruleset package cannot ask for permissions");
+  if (localizations) issues.push("manifest: a ruleset package cannot have localizations");
+  if (restartRequired) issues.push("manifest: a ruleset package cannot require a restart");
   const contributionKeys = Object.keys(contributions ?? {});
   if (contributionKeys.length !== 1 || contributionKeys[0] !== "assets") {
-    issues.push("manifest: a ruleset package contributes its assets and nothing else");
+    issues.push("manifest: a ruleset package can only contribute assets");
   }
   const contents = [...texts.keys()].sort();
   const assets = [...(contributions?.assets?.paths ?? [])].sort();
   if (JSON.stringify(assets) !== JSON.stringify(contents)) {
-    issues.push("manifest: its assets are not the package's ruleset and catalog files");
+    issues.push("manifest: the listed assets do not match the package's ruleset and catalog files");
   }
   // Both sorted the same way, by code unit (a locale's order puts "_" before "." and before digits).
   const declared = [...manifest.files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   if (JSON.stringify(declared.map((file) => file.path)) !== JSON.stringify(contents)) {
-    issues.push("manifest: its files are not the package's ruleset and catalog files");
+    issues.push("manifest: the listed files do not match the package's ruleset and catalog files");
   } else {
     for (const file of declared) {
       const data = texts.get(file.path)!.data;
       if (data.length !== file.bytes || sha256Hex(data) !== file.sha256)
-        issues.push(`manifest: ${file.path} is not the file it lists`);
+        issues.push(`manifest: ${file.path} does not match the size and hash the manifest lists for it`);
     }
   }
   if (issues.length) return refused(...issues);
@@ -268,7 +268,7 @@ function readPackage(value: unknown): RulesetPackageRead {
     (name) =>
       name !== "ruleset.json" && !rulesetLocaleOfAssetPath(name) && !named.some((catalog) => catalog.asset === name),
   );
-  if (unnamed.length) return refused(`${unnamed[0]} is not a catalog the ruleset names`);
+  if (unnamed.length) return refused(`${unnamed[0]} is not a catalog that the ruleset lists`);
 
   // Its translations (1.811), each the strings it translates and nothing else: display only, never read
   // by a rule.

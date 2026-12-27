@@ -241,9 +241,9 @@ for (const [text, pattern] of [
   ["PK\u0003\u0004", /not an Experience file/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD","a":"QUJD"}}', /twice/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QU\nJD"}}', /not base64/],
-  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a\\u0062":"QUJD"}}', /does not read/],
-  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD",}}', /do not read/],
-  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD"}}{}', /past its end/],
+  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a\\u0062":"QUJD"}}', /cannot be read/],
+  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD",}}', /cannot be read/],
+  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD"}}{}', /after its end/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QQ==QUJD"}}', /not base64/],
 ] as const) {
   assert.throws(
@@ -260,7 +260,7 @@ assert.throws(() => {
   const reader = new ExperienceFileReader();
   reader.push(encoder.encode('{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD"'));
   reader.finish();
-}, /stops before its end/);
+}, /ends too early/);
 
 // A path is as long in the file as the manifest lets it be: 240 characters, however many bytes each takes.
 {
@@ -495,7 +495,7 @@ const refuseImport = async (text: string, pattern: RegExp, message: string) => {
   await refuseImport(withPath("run.js"), /run\.js is not a picture, music or data file/, "A script");
   await refuseImport(
     fileText({ ...experience(files), kind: ["agent"], entrypoints: { client: "client.js" } }),
-    /holds an Experience package only/,
+    /can contain only an Experience package/,
     "A package with code",
   );
   const disguised = [files[0]!, files[1]!, { path: "worlds/vale.json", data: encoder.encode("<html>") }];
@@ -505,7 +505,7 @@ const refuseImport = async (text: string, pattern: RegExp, message: string) => {
     "A data file that is not JSON",
   );
   const truncated = fileText(experience(files, { version: "1.0.1" }));
-  await refuseImport(truncated.slice(0, truncated.length - 1000), /stops before its end/, "A cut-off file");
+  await refuseImport(truncated.slice(0, truncated.length - 1000), /ends too early/, "A cut-off file");
   // Nothing refused changed what was installed.
   const listed = await capabilityPackageManager.installed();
   assert.equal(listed.find((item) => item.id === "held-autumn-test")?.version, "1.0.0");

@@ -211,7 +211,7 @@ export class ExperienceFileReader {
             this.state = { at: "close" };
             break;
           }
-          if (byte !== QUOTE) this.fail("The Experience file's files do not read.");
+          if (byte !== QUOTE) this.fail("The files in the Experience file cannot be read.");
           this.keyBytes = [];
           this.state = { at: "file-key" };
           break;
@@ -222,23 +222,23 @@ export class ExperienceFileReader {
             try {
               path = strictDecoder.decode(Uint8Array.from(this.keyBytes));
             } catch {
-              this.fail("A file name in the Experience file does not read.");
+              this.fail("A file name in the Experience file cannot be read.");
             }
             if (!path) this.fail("A file in the Experience file has no name.");
-            if (this.paths.has(path)) this.fail(`The Experience file holds ${path} twice.`);
+            if (this.paths.has(path)) this.fail(`The Experience file contains ${path} twice.`);
             this.paths.add(path);
             this.path = path;
             this.state = { at: "file-colon" };
             break;
           }
-          if (byte === BACKSLASH || byte < 0x20) this.fail("A file name in the Experience file does not read.");
+          if (byte === BACKSLASH || byte < 0x20) this.fail("A file name in the Experience file cannot be read.");
           if (this.keyBytes.length >= PATH_MAX_BYTES) this.fail("A file name in the Experience file is too long.");
           this.keyBytes.push(byte);
           break;
         }
         case "file-colon": {
           if (isWhitespace(byte)) break;
-          if (byte !== COLON) this.fail("The Experience file's files do not read.");
+          if (byte !== COLON) this.fail("The files in the Experience file cannot be read.");
           this.state = { at: "file-open" };
           break;
         }
@@ -304,17 +304,17 @@ export class ExperienceFileReader {
           if (isWhitespace(byte)) break;
           if (byte === COMMA) this.state = { at: "file-key-or-end", afterComma: true };
           else if (byte === CLOSE_BRACE) this.state = { at: "close" };
-          else this.fail("The Experience file's files do not read.");
+          else this.fail("The files in the Experience file cannot be read.");
           break;
         }
         case "close": {
           if (isWhitespace(byte)) break;
-          if (byte !== CLOSE_BRACE) this.fail("The Experience file goes on past its files.");
+          if (byte !== CLOSE_BRACE) this.fail("The Experience file has extra data after its files.");
           this.state = { at: "done" };
           break;
         }
         case "done": {
-          if (!isWhitespace(byte)) this.fail("The Experience file goes on past its end.");
+          if (!isWhitespace(byte)) this.fail("The Experience file has extra data after its end.");
           break;
         }
       }
@@ -332,7 +332,7 @@ export class ExperienceFileReader {
 
   /** Call once the file has all arrived: throws when it stopped short. */
   finish(): ExperienceFileEvent[] {
-    if (this.state.at !== "done") this.fail("The Experience file stops before its end.");
+    if (this.state.at !== "done") this.fail("The Experience file ends too early.");
     return [{ type: "end" }];
   }
 
@@ -359,7 +359,7 @@ export class ExperienceFileReader {
     try {
       return JSON.parse(strictDecoder.decode(bytes));
     } catch {
-      this.fail("The Experience file's manifest does not read.");
+      this.fail("The Experience file's manifest cannot be read.");
     }
   }
 
@@ -406,7 +406,7 @@ export function readExperienceFileManifest(raw: unknown): ExperienceFileManifest
   }
   const manifest = parsed.data;
   if (manifest.kind.length !== 1 || manifest.kind[0] !== "experience") {
-    return { ok: false, issues: ["An Experience file holds an Experience package only."] };
+    return { ok: false, issues: ["An Experience file can contain only an Experience package."] };
   }
   const byType: ExperienceFileSummary["byType"] = {
     image: { files: 0, bytes: 0 },

@@ -38,23 +38,23 @@ function beatLine(beat: CombatNarrationBeat, index: number): string {
   const on = beat.target ? (beat.outcome === "heal" ? ` on ${beat.target}` : ` against ${beat.target}`) : "";
   const result =
     beat.outcome === "miss"
-      ? "it MISSES, no harm done"
+      ? "it MISSES and does no harm"
       : beat.outcome === "heal"
         ? "it heals"
         : beat.outcome === "critical"
-          ? "a CRITICAL hit, devastating"
+          ? "it is a devastating CRITICAL hit"
           : "it hits";
   const extras = [
     beat.element ? `element: ${beat.element}` : "",
-    beat.reaction ? `sets off the reaction "${beat.reaction}"` : "",
+    beat.reaction ? `triggers the reaction "${beat.reaction}"` : "",
     beat.effect === "strong"
-      ? "the target is weak to it (super effective)"
+      ? "the target is weak to this attack (super effective)"
       : beat.effect === "weak"
-        ? "the target resists it (not very effective)"
+        ? "the target resists this attack (not very effective)"
         : beat.effect === "immune"
           ? "the target is unaffected"
           : "",
-    beat.ko ? `${beat.target ?? "the target"} is DEFEATED by it` : "",
+    beat.ko ? `${beat.target ?? "the target"} is DEFEATED by this attack` : "",
   ].filter(Boolean);
   return `${index + 1}. ${beat.actor} ${what}${on}: ${result}${extras.length ? `; ${extras.join("; ")}` : ""}.`;
 }
@@ -65,13 +65,13 @@ export function buildCombatNarrationPrompt(
 ) {
   const scene = [context.genre, context.setting].filter(Boolean).join(" — ").slice(0, 400);
   const system = [
-    "You are the narrator of a turn-based battle. Each numbered beat below is one blow that already happened.",
-    "For each beat write ONE vivid sentence (at most 30 words) showing how it looks and lands: motion, impact, the target's reaction.",
+    "You are the narrator of a turn-based battle. Each numbered beat below is one action that already happened.",
+    "For each beat write ONE vivid sentence (at most 30 words) describing how the action looks and connects, including motion, impact and the target's reaction.",
     "Rules:",
     "- Never write any number, damage amount, HP, dice roll, multiplier or percentage. The game shows those itself.",
     "- Keep every outcome exactly as given: a miss misses, a critical hit is devastating, a defeated target goes down.",
     "- Use the names exactly as written. Present tense, third person. No dialogue, no questions.",
-    "- Draw on what the combatants and moves are known to look like.",
+    "- Use what is known about how the combatants and their moves look.",
     `- Write in ${languageName(context.language)}.`,
     `Reply with JSON {"lines": [...]} holding exactly ${beats.length} strings, one per beat, in order.`,
   ].join("\n");
