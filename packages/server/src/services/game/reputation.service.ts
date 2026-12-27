@@ -3,7 +3,7 @@
 // Deterministic reputation adjustments from tagged
 // player actions. No LLM needed for the math.
 
-import type { GameNpc } from "@marinara-engine/shared";
+import { normalizeCharacterLookupName, type GameNpc } from "@marinara-engine/shared";
 
 /** Action tags and their default reputation modifiers. */
 const ACTION_MODIFIERS: Record<string, number> = {
@@ -134,33 +134,103 @@ export function applyReputationChange(
   return { npc: updated, change: modifier, newTier, milestone };
 }
 
-/** Batch-apply reputation changes to multiple NPCs from an actions list. */
+/** A tag's value that reads as a person's name, not an id ("p5-1", "npc:bram", "elder-bram"). */
+function readsAsName(value: string): boolean {
+  const name = value.trim();
+  return (
+    name.length > 0 &&
+    name.length <= 80 &&
+    !/[\d_:/]/.test(name) &&
+    !/^[a-z]+(?:-[a-z]+)+$/.test(name) &&
+    !!normalizeCharacterLookupName(name)
+  );
+}
+
+/** The one tracked NPC a name means: exactly, else the only one whose name holds it as whole words ("Bram" is
+ *  "Elder Bram", "Гилберт" is "Старый Гилберт", and "Sam" is never "Samantha"). */
+function findNpcByName(npcs: Iterable<GameNpc>, requested: string): GameNpc | "ambiguous" | undefined {
+  const wanted = normalizeCharacterLookupName(requested);
+  if (!wanted) return undefined;
+  const all = [...npcs];
+  const exact = all.find((npc) => normalizeCharacterLookupName(npc.name ?? "") === wanted);
+  if (exact) return exact;
+  const holds = (outer: string, inner: string) => inner.length >= 3 && ` ${outer} `.includes(` ${inner} `);
+  const partial = all.filter((npc) => {
+    const name = normalizeCharacterLookupName(npc.name ?? "");
+    return !!name && (holds(name, wanted) || holds(wanted, name));
+  });
+  return partial.length > 1 ? "ambiguous" : partial[0];
+}
+
+/** The party's names in a game's metadata: a reputation tag about one of them adds no NPC. */
+export function gamePartyNames(meta: Record<string, unknown>): string[] {
+  const cards = Array.isArray(meta.gameCharacterCards) ? (meta.gameCharacterCards as Array<{ name?: unknown }>) : [];
+  return cards.map((card) => (typeof card?.name === "string" ? card.name : "")).filter(Boolean);
+}
+
+/** One log line for the tags that changed nobody, so a dropped tag is not silent. */
+export function describeSkippedReputation(skipped: ReturnType<typeof processReputationActions>["skipped"]): string {
+  return skipped.map((entry) => `"${entry.npc}" (${entry.action}): ${entry.reason}`).join("; ");
+}
+
+export type ReputationAction = { npcId: string; npcName?: string; action: string; modifier?: number };
+
+/** Batch-apply reputation changes to multiple NPCs from an actions list. A named NPC the game does not track yet
+ *  is added to it, as the Journal promises (#11785); `excludedNames` (the party) never are. What is left out is
+ *  returned in `skipped`, for the caller to log. */
 export function processReputationActions(
   npcs: GameNpc[],
-  actions: Array<{ npcId: string; action: string; modifier?: number }>,
+  actions: ReputationAction[],
+  options: { excludedNames?: string[] } = {},
 ): {
   npcs: GameNpc[];
   changes: Array<{ npcId: string; npcName: string; action: string; change: number; newTier: ReputationTier }>;
   milestones: RelationshipMilestone[];
+  added: string[];
+  skipped: Array<{ npc: string; action: string; reason: "party" | "not-a-name" | "ambiguous" }>;
 } {
   const npcMap = new Map(npcs.map((n) => [n.id, { ...n }]));
   const changes: Array<{ npcId: string; npcName: string; action: string; change: number; newTier: ReputationTier }> =
     [];
   const milestones: RelationshipMilestone[] = [];
+  const added: string[] = [];
+  const skipped: Array<{ npc: string; action: string; reason: "party" | "not-a-name" | "ambiguous" }> = [];
+  const excluded = new Set((options.excludedNames ?? []).map(normalizeCharacterLookupName).filter(Boolean));
 
-  for (const { npcId, action, modifier } of actions) {
+  for (const { npcId, npcName, action, modifier } of actions) {
     // Support ID-based, world-id-based (a person the game's world drew) and name-based lookup
-    let npc = npcMap.get(npcId) ?? [...npcMap.values()].find((n) => n.worldId === npcId);
-    if (!npc) {
-      // Try matching by name (case-insensitive)
-      for (const [, n] of npcMap) {
-        if (n.name.toLowerCase() === npcId.toLowerCase()) {
-          npc = n;
-          break;
-        }
-      }
+    const found =
+      npcMap.get(npcId) ??
+      [...npcMap.values()].find((n) => n.worldId === npcId) ??
+      findNpcByName(npcMap.values(), npcName || npcId);
+    if (found === "ambiguous") {
+      skipped.push({ npc: (npcName || npcId).trim(), action, reason: "ambiguous" });
+      continue;
     }
-    if (!npc) continue;
+    let npc = found;
+    if (!npc) {
+      const name = (npcName || npcId).trim();
+      if (!readsAsName(name)) {
+        skipped.push({ npc: name, action, reason: "not-a-name" });
+        continue;
+      }
+      if (excluded.has(normalizeCharacterLookupName(name))) {
+        skipped.push({ npc: name, action, reason: "party" });
+        continue;
+      }
+      const slug = normalizeCharacterLookupName(name).replace(/ /g, "-");
+      npc = {
+        id: npcMap.has(slug) ? `${slug}-${npcMap.size}` : slug,
+        name,
+        emoji: "👤",
+        description: "",
+        location: "",
+        reputation: 0,
+        notes: [],
+      };
+      npcMap.set(npc.id, npc);
+      added.push(name);
+    }
 
     const result = applyReputationChange(npc, action, modifier);
     npcMap.set(npc.id, result.npc);
@@ -180,5 +250,7 @@ export function processReputationActions(
     npcs: Array.from(npcMap.values()),
     changes,
     milestones,
+    added,
+    skipped,
   };
 }
