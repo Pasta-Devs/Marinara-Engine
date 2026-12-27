@@ -32,7 +32,9 @@ Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, po
 
 Wprowadzenie jest dla osób, które nie znają jeszcze roleplayu z AI. Professor Mari prostymi słowami wyjaśnia, czym są postacie, persony, usługi AI i modele, a ty w tym czasie tworzysz pierwszą postać i pierwszy czat w trybie Conversation. Zajmuje to około pięciu minut.
 
-Nowa instalacja po zakończeniu samouczka pyta **Are you new to roleplaying with AI?** (Czy roleplay z AI to dla ciebie nowość?). Kliknij **Yes (play through the introduction)** (tak, przejdź wprowadzenie), żeby zacząć, albo **No** (nie), żeby przejść dalej bez niego. Pytanie pojawia się tylko raz.
+Przy pierwszym uruchomieniu aplikacji samouczek włącza się automatycznie. Gdy go ukończysz lub pominiesz, Professor Mari pyta **Are you new to roleplaying with AI?** (Czy roleplay z AI to dla ciebie nowość?). Kliknij **Yes (play through the introduction)** (tak, przejdź wprowadzenie), żeby zacząć, albo **No** (nie), żeby przejść dalej bez niego.
+
+Jeśli ponownie uruchomisz samouczek z ekranu głównego, Mari zada to pytanie jeszcze raz, gdy klikniesz **Get Started** na ostatniej karcie. Jeśli pominiesz powtórkę, samouczek się zamknie, a pytanie się nie pojawi.
 
 Żeby uruchomić wprowadzenie później albo przejść je jeszcze raz:
 

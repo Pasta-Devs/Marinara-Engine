@@ -32,7 +32,9 @@ En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debaj
 
 La introducción es para quien nunca ha hecho roleplay con IA. Professor Mari explica con palabras sencillas qué son los personajes, las personas, los servicios de IA y los modelos mientras creas tu primer personaje y tu primer chat de Conversation. Dura unos cinco minutos.
 
-Una instalación nueva pregunta **Are you new to roleplaying with AI?** (¿Es la primera vez que haces roleplay con IA?) cuando termina el recorrido. Haz clic en **Yes (play through the introduction)** (Sí, hacer la introducción) para empezar, o en **No** para seguir sin ella. Solo lo pregunta una vez.
+El primer recorrido empieza automáticamente. Cuando lo terminas o te lo saltas, Professor Mari te pregunta **Are you new to roleplaying with AI?** (¿Es la primera vez que haces roleplay con IA?). Haz clic en **Yes (play through the introduction)** (Sí, hacer la introducción) para empezar, o en **No** para seguir sin ella.
+
+Si repites el recorrido desde la pantalla de inicio, Mari vuelve a preguntártelo cuando haces clic en **Get Started** en la última tarjeta. Si te saltas la repetición, el recorrido se cierra sin mostrar la pregunta.
 
 Para empezar la introducción más tarde, o para repetirla:
 

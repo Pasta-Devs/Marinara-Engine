@@ -32,7 +32,9 @@
 
 이 입문은 AI와 롤플레이를 해 본 적이 없는 사람을 위한 것입니다. 첫 캐릭터와 첫 Conversation 채팅을 만드는 동안 Professor Mari가 캐릭터, 페르소나, AI 서비스, 모델이 무엇인지 쉬운 말로 설명합니다. 5분 정도 걸립니다.
 
-새로 설치한 경우에는 투어가 끝나면 **Are you new to roleplaying with AI?**(AI 롤플레이가 처음인가요?)라고 묻습니다. 시작하려면 **Yes (play through the introduction)**(예, 입문 시작하기)를, 입문 없이 계속하려면 **No**(아니요)를 클릭하세요. 이 질문은 한 번만 나옵니다.
+첫 투어는 자동으로 시작됩니다. 이 투어를 마치거나 건너뛰면 Professor Mari가 **Are you new to roleplaying with AI?**(AI 롤플레이가 처음인가요?)라고 묻습니다. 시작하려면 **Yes (play through the introduction)**(예, 입문 시작하기)를, 입문 없이 계속하려면 **No**(아니요)를 클릭하세요.
+
+홈 화면에서 투어를 다시 시작한 뒤 마지막 카드에서 **Get Started**를 클릭하면 Mari가 같은 질문을 다시 합니다. 다시 시작한 투어를 건너뛰면 질문이 표시되지 않고 투어가 닫힙니다.
 
 입문을 나중에 시작하거나 다시 하려면:
 
