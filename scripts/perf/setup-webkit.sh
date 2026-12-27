@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # WebKit QC setup: real Safari engine (WebKitGTK) for phone / tablet checks in a Linux container.
 #
-# Chrome, even with CPU throttling, does not reproduce iPhone/iPad slowness (Nov 2026: tab switches that cost
-# 150-250 ms in WebKit cost nothing in Chromium). Use this for every phone/tablet speed or layout check.
+# Chrome, even with CPU throttling, does not reproduce iPhone/iPad slowness (tab switches that cost 150-250 ms in
+# WebKit cost nothing in Chromium). Use this for every phone/tablet speed or layout check.
 #
 # One command, safe to re-run (a second run takes about a second):
 #   scripts/perf/setup-webkit.sh [appUrl]         install if needed, start everything, smoke test appUrl

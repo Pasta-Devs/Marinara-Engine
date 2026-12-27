@@ -1,9 +1,8 @@
 /**
- * Slot balance (thread "Balance Classic classes from panel findings"): what one class adds to
- * a party in real Engine fights. A frame party (Guard line front, Blade line front, Mender line back)
- * plus one slot that rotates through every class, grown along its line with the class lab's carries;
- * bestiary encounters built for the party's level and played by the Engine's own AI on both sides
- * through the combat director. Morale is off (foes fight to the end), so a win is a real win.
+ * Slot balance: what one class adds to a party in real Engine fights. A frame party (Guard line front, Blade line
+ * front, Mender line back) plus one slot that rotates through every class, grown along its line with the class lab's
+ * carries; bestiary encounters built for the party's level and played by the Engine's own AI on both sides through the
+ * combat director. Morale is off (foes fight to the end), so a win is a real win.
  *
  *   tsx scripts/class-lab/slot-balance.ts [fights] [classIds,...]
  *
@@ -179,7 +178,7 @@ function playFight(slot: MarinaraClassDef, level: number, n: number, row: Row) {
     ...(style === "tactical" ? { battlefield: { size: start.enemies.length > 4 ? "medium" : "small" } as never } : {}),
     marinara: start.fighters,
   });
-  // Foes fight to the end: the panel's surrenders ended fights early and counted as wins.
+  // Foes fight to the end: a surrender ends a fight early and counts as a win.
   if (process.env.MORALE !== "1") delete (s as { morale?: unknown }).morale;
   const slotId = "p3";
   const fighters = () => s.marinara!.fighters;

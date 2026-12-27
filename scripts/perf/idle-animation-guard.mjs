@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Idle animation guard (phone heat/battery). Opens Home, Professor Mari and a character editor on a phone and a
 // tablet against a running server, waits for them to settle, and fails when an endless animation keeps running on
-// something nobody can see (covered by another screen, or scrolled off). Those loops kept a phone CPU core 40-67%
-// busy while idle before the Nov 2026 fix. Then it leaves Home on a computer untouched for 30 s and fails when one of
+// something nobody can see (covered by another screen, or scrolled off). Such loops can keep a phone CPU core
+// 40-67% busy while idle. Then it leaves Home on a computer untouched for 30 s and fails when one of
 // the decorative loops still runs (the idle rest, data-marinara-idle-rest), or when they do not run again after a
 // pointer move. It does the same with each seasonal theme on Home (?seasonalPreview=), where every endless animation
 // that Home has only with that theme must rest, by any name, and must also hold still in a window without focus.
