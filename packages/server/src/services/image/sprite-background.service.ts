@@ -314,12 +314,12 @@ export async function removeUniformSpriteBackgroundPng(
   let queueEnd = 0;
 
   const pixelOffset = (pixelIndex: number) => pixelIndex * channels;
-  const readPixel = (pixelIndex: number): RgbColor => {
+  const readPixel = (pixelIndex: number, source: Buffer = rgba): RgbColor => {
     const offset = pixelOffset(pixelIndex);
     return {
-      red: rgba[offset] ?? 0,
-      green: rgba[offset + 1] ?? 0,
-      blue: rgba[offset + 2] ?? 0,
+      red: source[offset] ?? 0,
+      green: source[offset + 1] ?? 0,
+      blue: source[offset + 2] ?? 0,
     };
   };
   const matteDistance = (pixelIndex: number) => rgbDistance(readPixel(pixelIndex), analysis.color);
@@ -509,22 +509,39 @@ export async function removeUniformSpriteBackgroundPng(
     return null;
   };
 
-  // Check the original interior so correcting an edge cannot turn it into evidence for the next pixel.
-  const bordersContrastingForeground = (pixelIndex: number, color: RgbColor) => {
+  // A solid trim can share the key's hue. Only treat a uniform edge as spill if the
+  // original ink next to it explains the color. Use the original pixels on both sides.
+  const isMixedEdge = (pixelIndex: number, color: RgbColor, coverage: number) => {
     const x = pixelIndex % width;
     const y = Math.floor(pixelIndex / width);
     let hasForeground = false;
+    let repeated = false;
+    let hasSpillNeighbor = false;
+    let matchesInk = false;
     for (let row = Math.max(0, y - 6); row <= Math.min(height - 1, y + 6); row++) {
       for (let col = Math.max(0, x - 6); col <= Math.min(width - 1, x + 6); col++) {
         const sample = row * width + col;
-        if (matteProximity[sample]! <= 2 || matteMask[sample] || (rgba[pixelOffset(sample) + 3] ?? 255) <= 32) continue;
-        const inside = readPixel(sample);
-        if (Math.abs(row - y) <= 1 && Math.abs(col - x) <= 1 && rgbDistance(inside, color) <= chromaTolerance)
-          return false;
-        if (chromaExcess(inside) <= 8) hasForeground = true;
+        if (sample === pixelIndex || matteProximity[sample]! < 2 || (data[pixelOffset(sample) + 3] ?? 255) <= 32)
+          continue;
+        const inside = readPixel(sample, data);
+        const excess = chromaExcess(inside);
+        if (Math.abs(row - y) <= 1 && Math.abs(col - x) <= 1) {
+          const difference = rgbDistance(inside, color);
+          if (matteProximity[sample]! > 2 && difference <= chromaTolerance) return false;
+          if (difference <= 4) repeated = true;
+          if (excess > 8) hasSpillNeighbor = true;
+        }
+        if (excess > 8) continue;
+        hasForeground = true;
+        const expected = {
+          red: inside.red * coverage + analysis.color.red * (1 - coverage),
+          green: inside.green * coverage + analysis.color.green * (1 - coverage),
+          blue: inside.blue * coverage + analysis.color.blue * (1 - coverage),
+        };
+        if (rgbDistance(color, expected) <= chromaTolerance) matchesInk = true;
       }
     }
-    return hasForeground;
+    return matchesInk || (hasForeground && hasSpillNeighbor && !repeated);
   };
 
   const unmixPixel = (offset: number, color: RgbColor, coverage: number) => {
@@ -694,8 +711,9 @@ export async function removeUniformSpriteBackgroundPng(
         // only in the original matte and its first ring. Never extend the mask here.
         const proximity = matteProximity[pixelIndex]!;
         if (proximity > 2 || (proximity === 2 && matteMask[pixelIndex])) continue;
-        if (!bordersContrastingForeground(pixelIndex, color)) continue;
-        unmixPixel(offset, color, clampUnit(1 - residualDominance / matteChromaDominance));
+        const coverage = clampUnit(1 - residualDominance / matteChromaDominance);
+        if (!isMixedEdge(pixelIndex, color, coverage)) continue;
+        unmixPixel(offset, color, coverage);
         continue;
       }
 

@@ -472,6 +472,34 @@ for (const [matte, subject] of [
   }
 }
 
+// A one-pixel trim can touch the matte directly while the fabric behind it is dark.
+for (const [matte, trim] of [
+  [
+    [0, 255, 0, 255],
+    [36, 175, 84, 255],
+  ],
+  [
+    [255, 0, 255, 255],
+    [195, 35, 131, 255],
+  ],
+  [
+    [0, 255, 255, 255],
+    [42, 157, 152, 255],
+  ],
+] as const) {
+  const pixels = solidImage(width, height, [...matte]);
+  for (let y = 10; y < 30; y++) {
+    for (let x = 11; x <= 28; x++) setPixel(pixels, width, x, y, [50, 50, 50, 255]);
+    for (const x of [10, 29]) setPixel(pixels, width, x, y, [...trim]);
+  }
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height), 35)).buffer,
+  );
+  for (const x of [10, 29]) {
+    assert.deepEqual(pixelAt(data, width, x, 20), pixelAt(pixels, width, x, 20), `keep the trim at ${x} on ${matte}`);
+  }
+}
+
 // The half-covered pixel belongs to the thin outline, even when the fill contrasts more with the key (#11841).
 for (const [matte, ink, fill, detail] of [
   [[0, 255, 0, 255], 48, 235, [36, 175, 84, 255]],
@@ -485,9 +513,15 @@ for (const [matte, ink, fill, detail] of [
     for (const x of [9, 30]) setPixel(pixels, width, x, y, [blend(0), blend(1), blend(2), 255]);
   }
   for (const x of [11, 28]) setPixel(pixels, width, x, 20, [...detail]);
+  // Adjacent edge pixels can vary too much to fit a blend with any one fill color.
+  setPixel(pixels, width, 9, 17, [blend(0) + 17, blend(1), blend(2) - 16, 255]);
   const { data } = await decodeRaw(
     (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height), 35)).buffer,
   );
+  const noisy = pixelAt(data, width, 9, 17);
+  assert.ok(noisy.alpha > 90 && noisy.alpha < 165, "keep partial coverage on a noisy edge");
+  const outsideGreen = matte[0] === 0 ? (noisy.red + noisy.blue) / 2 : Math.min(noisy.red, noisy.blue);
+  assert.ok(Math.abs(outsideGreen - noisy.green) <= 1, "remove the matte color from a noisy edge");
   for (const x of [8, 31]) assert.equal(pixelAt(data, width, x, 20).alpha, 0);
   for (const x of [10, 11, 12, 27, 28, 29]) {
     assert.deepEqual(
