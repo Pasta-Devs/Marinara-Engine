@@ -15349,7 +15349,7 @@
   "ui.faq.onDiskAt": "On disk at:",
   "ui.faq.openDocumentation": "Open Documentation",
   "ui.faq.openProfessorMari": "Open Professor Mari's FAQ",
-  "ui.faq.pnpmNotFound.question": "'pnpm: not found' or start.bat failed. What now?",
+  "ui.faq.pnpmNotFound.question": "It says 'pnpm: not found'. What now?",
   "ui.faq.professorMari": "Professor Mari's FAQ",
   "ui.faq.search": "Search FAQ",
   "ui.faq.startHere": "Start here before you go hunting through Discord logs.",

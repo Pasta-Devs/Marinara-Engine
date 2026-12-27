@@ -197,9 +197,10 @@ const downloadStops = installerCode
   .split(" Abort ")
   .slice(0, -1);
 assert.deepEqual(
-  downloadStops.map((stop) => stop.match(/\$\{If\} (\$[02] [!=]= \S+)/u)?.[1]),
-  ["$0 != 0", "$0 != 0", '$2 == ""', '$2 != "${RELEASE_COMMIT}"'],
-  "The Windows installer must stop on a failed clone, an unreadable or empty commit, and one that is not the pin",
+  downloadStops.map((stop) => [...stop.matchAll(/\$\{If\} (\$[02] [!=]= \S+)/gu)].map(([, condition]) => condition)),
+  // The first stop follows two clones: the shallow one, and the full one that is tried when it fails.
+  [["$0 != 0", "$0 != 0"], ["$0 != 0"], ['$2 == ""'], ['$2 != "${RELEASE_COMMIT}"']],
+  "The Windows installer must stop on two failed clones, an unreadable or empty commit, and one that is not the pin",
 );
 for (const stop of downloadStops) {
   assert.ok(stop.includes(discard("CLONE_DIR")), "A stopped download must not leave its clone behind");
