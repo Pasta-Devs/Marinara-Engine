@@ -171,7 +171,7 @@ La **Character Sheet** (fiche de personnage) se trouve au-dessus des sprites, en
 
 Quand tu génères un avatar, une image de tenue, des stickers, des emojis ou des sprites, coche **Use the character sheet as a reference** pour les dessiner d'après la fiche. Tu peux alors laisser la description vide. La case est cochée au départ quand **Use as reference for illustrations** est activé, et celle de l'avatar ne l'est alors pas. Tu peux cocher les deux.
 
-Si la case est grisée, la connexion d'image ne peut pas recevoir d'images de référence. Choisis une autre connexion ou écris une description.
+Si la case est grisée, la connexion ne peut pas recevoir d'images de référence. Choisis une autre connexion ou écris une description.
 
 ## Exporter des sprites
 

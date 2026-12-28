@@ -171,7 +171,7 @@ Das **Character Sheet** (Charakterbogen) findest du im Abschnitt **Bilder** oben
 
 Wenn du einen Avatar, ein Outfitbild, Sticker, Emoji oder Sprites generierst, kreuz **Use the character sheet as a reference** an, um sie nach dem Bogen zeichnen zu lassen. Die Beschreibung kann dann leer bleiben. Das Kästchen ist zu Beginn angekreuzt, wenn **Use as reference for illustrations** eingeschaltet ist, und das Kästchen für den Avatar dann nicht. Du kannst beide ankreuzen.
 
-Ist das Kästchen ausgegraut, kann die Bildverbindung keine Referenzbilder annehmen. Wähl eine andere Verbindung oder schreib eine Beschreibung.
+Ist das Kästchen ausgegraut, kann die Verbindung keine Referenzbilder annehmen. Wähl eine andere Verbindung oder schreib eine Beschreibung.
 
 ## Sprites exportieren
 

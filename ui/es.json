@@ -10845,7 +10845,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "Buscar personas y personajes",
   "ui.characterSheetReference.appearanceOptional": "La descripción puede quedar vacía: la hoja muestra el aspecto.",
   "ui.characterSheetReference.label": "Usar la hoja del personaje como referencia",
-  "ui.characterSheetReference.unsupported": "Esta conexión de imágenes no puede recibir imágenes de referencia, así que escribe una descripción.",
+  "ui.characterSheetReference.unsupported": "Esta conexión no puede recibir imágenes de referencia, así que escribe una descripción.",
   "ui.chat.activelorebookentriescontent.active": "activas • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "Ubicación actual",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "Trasfondo de la ubicación actual",

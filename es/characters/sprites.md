@@ -171,7 +171,7 @@ La **Character Sheet** (Hoja del personaje) está arriba, en la sección **Image
 
 Cuando generes un avatar, una imagen de atuendo, stickers, emojis o sprites, marca **Use the character sheet as a reference** para dibujarlos a partir de la hoja. Entonces puedes dejar vacía la descripción. La casilla empieza marcada cuando **Use as reference for illustrations** está activado, y en ese caso la del avatar empieza sin marcar. Puedes marcar las dos.
 
-Si la casilla aparece atenuada, la conexión de imágenes no puede recibir imágenes de referencia. Elige otra conexión o escribe una descripción.
+Si la casilla aparece atenuada, la conexión no puede recibir imágenes de referencia. Elige otra conexión o escribe una descripción.
 
 ## Exportar sprites
 

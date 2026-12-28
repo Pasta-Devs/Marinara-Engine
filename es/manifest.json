@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "b2f24fa3c829c2ea2f1e2dda278a1e3a0aee85d5",
+  "sourceCommit": "c898135b9be12a8cdd3444c59f413e79eb236d99",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "characters/sprites.md",
-      "sha256": "8b6066554390b044a7748cb6f063300fb7ad019145b12c51e0257abe7c8092d4",
-      "bytes": 19584
+      "sha256": "274a69abcccf082386396ab08cea88e555af8ee97cf83789d70897f0ad7134b6",
+      "bytes": 19571
     },
     {
       "path": "characters/wardrobe.md",
