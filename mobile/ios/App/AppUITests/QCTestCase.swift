@@ -109,10 +109,21 @@ class QCTestCase: XCTestCase {
             }
             // Looking up Save took seconds on a busy simulator. The first tap had saved the file by then.
             if tapped != .distantPast, try done() { return true }
-            button.tap()
+            tapIfThere(button)
             tapped = Date()
             return try done()
         }
+    }
+
+    /// A tap that may come too late: a dialog can close between the look for its button and the tap on it, which XCTest
+    /// counts as a failure. Without `continueAfterFailure` the test would end there and still count as passed.
+    private func tapIfThere(_ button: XCUIElement) {
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        options.issueMatcher = { $0.compactDescription.contains("No matches found") }
+        continueAfterFailure = true
+        defer { continueAfterFailure = false }
+        XCTExpectFailure("The button went before the tap", options: options) { button.tap() }
     }
 
     func pause(_ seconds: TimeInterval) {
