@@ -94,6 +94,27 @@ While at least one tracker is manual, a refresh button appears: in the HUD row o
 
 > **Warning:** **Clear Trackers** wipes all tracked world state for the chat and cannot be undone.
 
+## Fill in trackers from earlier messages
+
+Trackers read only the latest messages. After you turn one on in a long chat, or add a bar or a custom field, use **Backfill Trackers** to have it read the messages it missed.
+
+Before you start: turn the trackers on for this chat. A backfill sends many requests to the model, so check the number the window shows first.
+
+1. Open [Agent activity](getting-started.md#agent-activity) and click **Backfill Trackers**, under **Re-run Trackers**.
+2. Under **Trackers**, clear the box of any tracker that should not run.
+3. Under **Messages**, choose **Whole chat**, or **Last messages** and a number. The whole chat starts at the message you marked with **Mark as new start**, if there is one. Messages hidden from the AI are left out.
+4. Set **Messages per step**. The trackers read this many messages at a time, from old to new.
+5. Check the line at the bottom, for example "12 steps, about 12 requests.", and click **Start Backfill**.
+
+The window shows which messages the trackers read. You can close it and keep reading the chat, but you cannot send a message until the backfill ends. To see it again, click **Show Backfill Progress** in Agent activity. When it is done, a message says so and the trackers show the new values, saved on the latest reply.
+
+- **Keep values that are already filled in** (on by default): fills only what is empty or still at its starting value. Turn it off to replace the values you have now. [Locked fields](#lock-mode) keep their value either way.
+- **Messages per step**: 5 to 100, 20 by default. Fewer messages per step catch more detail and fit models with a small context window. More messages per step make fewer requests.
+
+Nothing is saved before the end. If you click **Stop**, close Marinara, or a step fails twice, the trackers stay as they were.
+
+If it did not work: the error names the messages the trackers could not read. Start again with fewer **Messages per step**, or use a model with a larger context window for the tracker agents.
+
 ## The Trackers window
 
 On a computer, the trackers appear in the **Trackers** window when the Tracker Panel is off. If there is room beside your messages, the window opens on the left. Otherwise it starts as a small **Trackers** button at the top left of the chat. Click the button to open it. A chat with a saved layout keeps your arrangement.

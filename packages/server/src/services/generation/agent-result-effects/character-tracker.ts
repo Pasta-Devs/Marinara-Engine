@@ -60,6 +60,8 @@ export const CHARACTER_TRACKER_STEPS: Record<
 > = {
   generate: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
   retry: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
+  // A backfill's steps only work out the state. Its end result comes in as a `retry` and does the rest once.
+  backfill: { fillAvatars: false, drawPortraits: false, journal: false, wardrobe: true },
 };
 
 /** NPC portraits being drawn right now, per chat. A second re-run while one is still drawing skips that NPC. */
@@ -148,6 +150,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       tracked = { characters: handover.previousCharacters, fieldLocks: handover.fieldLocks };
     } catch (err) {
       deps.signal?.throwIfAborted();
+      if (deps.strict) throw err;
       logger.warn(err, "[agent-effects] tracker wardrobe: could not read the tracker locks origin=%s", deps.origin);
       return;
     }
@@ -345,7 +348,11 @@ async function applyPresentCharacters(
     deps.trackers.emitGameStatePatch({ presentCharacters: characters, ...movedKeys });
     const activeCharacters = omitCharacterTrackerFields(characters, fieldSettings.fieldsOff);
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
-    if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
+    if (steps.drawPortraits) {
+      const draw = () => drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
+      if (deps.strict) deps.strict.afterAll.push(draw);
+      else draw();
+    }
 
     if (steps.journal) {
       await journalNewNpcs(activeCharacters, previousCharacters, cards, deps);
@@ -354,6 +361,7 @@ async function applyPresentCharacters(
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
+    if (deps.strict) throw err;
     logger.error(
       err,
       "[agent-effects] Failed to apply character-tracker update origin=%s chatId=%s messageId=%s swipeIndex=%d",

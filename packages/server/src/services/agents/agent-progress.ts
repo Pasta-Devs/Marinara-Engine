@@ -21,6 +21,21 @@ const ILLUSTRATOR_AGENT_CALL_TIMEOUT_MS = 30 * 60_000;
 /** The most thinking text kept for one agent call; a longer one keeps its end, where the decision is. */
 export const AGENT_THINKING_LIMIT = 20_000;
 
+/** The reply room that a tracker backfill's step keeps, whatever the length of its messages. */
+const STRETCH_REPLY_TOKENS = 1024;
+
+/**
+ * A backfill step's messages may take the room of the reply, but none is dropped to fit: without the oldest ones the
+ * state that comes back would be wrong. A step that is still too large fails.
+ */
+function readStretchWhole(provider: BaseLLMProvider, messages: ChatMessage[], options: ChatOptions): ChatOptions {
+  const maxContext = provider.maxContextValue;
+  if (!maxContext) return options;
+  const budget = measureContextBudget(messages, { ...options, maxContext, maxTokens: 0 });
+  const replyRoom = Math.max(STRETCH_REPLY_TOKENS, budget.inputBudget - budget.estimatedTokens);
+  return { ...options, preserveContext: true, maxTokens: Math.min(options.maxTokens ?? replyRoom, replyRoom) };
+}
+
 /** The request asked for Debug mode, or DEBUG_AGENTS is set. Only then is an agent call's thinking kept. */
 function agentDebugging(context: Pick<AgentContext, "agentDebug">): boolean {
   return Boolean(context.agentDebug) || isDebugAgentsEnabled();
@@ -92,7 +107,7 @@ export function emitAgentDebug(context: Pick<AgentContext, "agentDebug">, event:
  * fallback connection answers, or fails last, only its own thinking counts.
  */
 export async function completeAgentCall(
-  context: Pick<AgentContext, "agentDebug" | "sceneCheck" | "agentProgress" | "signal">,
+  context: Pick<AgentContext, "agentDebug" | "sceneCheck" | "agentProgress" | "signal" | "isStoryStretch">,
   agents: AgentTaskProgress["agents"],
   provider: BaseLLMProvider,
   messages: ChatMessage[],
@@ -101,6 +116,7 @@ export async function completeAgentCall(
   call: Pick<AgentCallDebugEvent, "lane" | "round" | "retry"> = {},
 ): Promise<ChatCompletionResult & { thinking?: string }> {
   if (context.agentDebug && options.debugMode !== true) options = { ...options, debugMode: true };
+  if (context.isStoryStretch) options = readStretchWhole(provider, messages, options);
   const parentSignal =
     options.signal && context.signal && options.signal !== context.signal
       ? AbortSignal.any([options.signal, context.signal])

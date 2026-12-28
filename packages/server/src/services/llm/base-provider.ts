@@ -709,7 +709,7 @@ export function fitMessagesToContext(
     const budget = measureContextBudget(messages, { ...options, maxContext });
     if (!budget.fits) {
       throw new Error(
-        "Advanced Memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
+        "The complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
       );
     }
     return {

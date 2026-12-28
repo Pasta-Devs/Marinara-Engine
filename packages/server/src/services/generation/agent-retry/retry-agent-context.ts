@@ -392,6 +392,8 @@ export async function buildRetryAgentContext(args: {
   historicalGameStateAnchor?: { messageId: string; swipeIndex: number } | null;
   /** When false, do not fall back to the current latest snapshot if no historical anchor exists. */
   useLatestGameStateFallback?: boolean;
+  /** Read the map's location as of this message, not as of the message the state belongs to (a backfill's step). */
+  spatialThroughMessageId?: string;
 }) {
   const {
     cyoaAgentWillRun,
@@ -598,10 +600,12 @@ export async function buildRetryAgentContext(args: {
           ),
         )
       : [];
-  const retryOwnerSpatialProjection = retryVisibleAnchor
-    ? ((await resolveOwnerSpatialProjection(chatId, { exactAnchor: retryVisibleAnchor }, chatMeta)) ??
-      (await resolveOwnerSpatialProjection(chatId, { throughMessageId: retryVisibleAnchor.messageId }, chatMeta)))
-    : await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
+  const retryOwnerSpatialProjection = args.spatialThroughMessageId
+    ? await resolveOwnerSpatialProjection(chatId, { throughMessageId: args.spatialThroughMessageId }, chatMeta)
+    : retryVisibleAnchor
+      ? ((await resolveOwnerSpatialProjection(chatId, { exactAnchor: retryVisibleAnchor }, chatMeta)) ??
+        (await resolveOwnerSpatialProjection(chatId, { throughMessageId: retryVisibleAnchor.messageId }, chatMeta)))
+      : await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
   const resolvedLastAssistantContent = lastAssistant
     ? (resolveHistoryMessageMacros(
         [

@@ -46,6 +46,7 @@ import {
   LOCAL_SIDECAR_CONNECTION_ID,
 } from "@marinara-engine/shared";
 import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../packages/client/src/lib/phone-app.ts";
+import { settled } from "../settle.ts";
 import { prepareApp, syncUISettingsWithServer, type UIStateSeed } from "../ui-state-fixture.ts";
 import { startBed, type Bed } from "./bed.ts";
 
@@ -1274,13 +1275,21 @@ for (const { size, viewport } of [
         const press = (name: string) => card.getByRole("button", { name, exact: true }).click();
         return { page, card, press };
       };
+      // On a phone a window slides up from below the screen. Its first two frames there look like rest to Playwright,
+      // which then presses a button that moves on before the release, and the click is lost. Once some of the button
+      // shows, the slide has begun, and settled() waits for its end.
+      const pressInWindow = async (control: Locator) => {
+        await expect(control).toBeInViewport();
+        await settled(control);
+        await control.click();
+      };
       // From the open Characters panel to the place for files.
       const openImport = async (page: Page) => {
         await page.locator('[data-tour="import-characters"]').click();
-        await page.locator('[data-tour="import-choice"]').click();
+        await pressInWindow(page.locator('[data-tour="import-choice"]'));
         const files = page.locator('[data-tour="character-files"]');
         const chooser = page.waitForEvent("filechooser");
-        return { files, choose: async () => (await files.click(), await chooser) };
+        return { files, choose: async () => (await pressInWindow(files), await chooser) };
       };
 
       // A link is tapped as soon as the card is there, and the app is closed at once. The core has the place already,
