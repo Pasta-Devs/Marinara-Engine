@@ -171,6 +171,15 @@ When Auto-play or **Speak** reads a Roleplay reply, each sound from **Sound Cues
 
 When nothing reads the reply, each sound plays as soon as it is ready.
 
+### Whispers to your persona
+
+When Auto-play or **Speak** reads a Roleplay reply, a [whisper](../roleplay/commands.md#whispers-and-secrets) to your persona is read where the character wrote it, in the voice of the character who sent the reply. A reply that is only a whisper to your persona is read too.
+
+- The voice is asked to whisper. How that sounds depends on the voice model, and some models ignore it.
+- With **Only read dialogues** on, a whisper without quotation marks is read whole.
+- **Roleplay speaker extractor** does not get the whisper. The whisper still has its own line in **Voice script & takes**, where you can edit it.
+- A whisper to a character is never read aloud, even after you choose **Reveal a secret**.
+
 ### Text filters and emotion directions
 
 These filters apply to manual playback and auto-play, including Game narration and Roleplay speaker extraction. Code blocks, emojis and stickers are skipped by default. The other two start off.

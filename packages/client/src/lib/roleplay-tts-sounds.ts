@@ -16,17 +16,27 @@ export function roleplaySoundPath(url: unknown): string | null {
   }
 }
 
-export type RoleplaySoundCuePlace = { offset: number; description: string };
+/** Where a cue is in the text, and its place in the message's command activity. */
+type RoleplayCuePlace = { offset: number; index?: number };
+export type RoleplaySoundCuePlace = RoleplayCuePlace & { description: string };
+/** A line that reads the text or, with `whisper`, a whisper that is not in it, at that place (roleplay-tts-whispers). */
+type RoleplayReadLine = { text: string; pauseAfterMs?: number; whisper?: Required<RoleplayCuePlace> };
 
 /** The sound cues of a message that saved their place, each where it is in `text` (the message as read), in order. */
 export function roleplaySoundCuePlaces(text: string, extra: unknown): RoleplaySoundCuePlace[] {
   return getRoleplayCommandActivity(parseMessageExtraRecord(extra))
-    .flatMap((activity) =>
+    .flatMap((activity, index) =>
       activity.command.type === "sound" &&
       !activity.deleted &&
       !activity.error &&
       typeof activity.contentOffset === "number"
-        ? [{ offset: getRoleplayCommandContentOffset(text, activity), description: activity.command.description }]
+        ? [
+            {
+              offset: getRoleplayCommandContentOffset(text, activity),
+              index,
+              description: activity.command.description,
+            },
+          ]
         : [],
     )
     .sort((a, b) => a.offset - b.offset);
@@ -64,9 +74,10 @@ function wordsOf(value: string): Words {
 }
 
 /** Where each line's words are in `source`, or null for a line that does not read the text word for word. */
-function locateLines(source: Words, lines: readonly { text: string }[]) {
+function locateLines(source: Words, lines: readonly RoleplayReadLine[]) {
   let cursor = 0;
   return lines.map((line) => {
+    if (line.whisper) return null;
     const words = wordsOf(line.text);
     if (!words.text.trim()) return null;
     // Only read dialogues can read tagged lines before the quotes around them, so a line may also come earlier.
@@ -84,10 +95,10 @@ function locateLines(source: Words, lines: readonly { text: string }[]) {
  * plays at the end. With `split`, a line the cue falls inside is cut in two between words at the cue, keeping its
  * voice; without it, the cue plays after that line. Returns the lines and, for each place, the line it plays before.
  */
-export function placeRoleplaySoundCues<T extends { text: string; pauseAfterMs?: number }>(
+export function placeRoleplaySoundCues<T extends RoleplayReadLine>(
   lines: readonly T[],
   text: string,
-  places: readonly RoleplaySoundCuePlace[],
+  places: readonly RoleplayCuePlace[],
   split = true,
 ): { lines: T[]; indexes: number[] } {
   if (!places.length) return { lines: [...lines], indexes: [] };
@@ -96,6 +107,14 @@ export function placeRoleplaySoundCues<T extends { text: string; pauseAfterMs?: 
   const placed: T[] = [];
   const indexes = places.map(() => -1);
   lines.forEach((line, lineIndex) => {
+    const { whisper } = line;
+    if (whisper) {
+      places.forEach((place, placeIndex) => {
+        const before =
+          place.offset < whisper.offset || (place.offset === whisper.offset && (place.index ?? 0) < whisper.index);
+        if (before && indexes[placeIndex]! < 0) indexes[placeIndex] = placed.length;
+      });
+    }
     const match = located[lineIndex];
     const cuts = new Map<number, number[]>();
     if (match) {
@@ -247,7 +266,7 @@ function soundReady(messageId: string, name: string, saved: string | null): Prom
 export function roleplayTTSSoundCues(args: {
   message: { id: string; extra?: unknown };
   text: string;
-  requests: readonly { text: string }[];
+  requests: readonly RoleplayReadLine[];
   firstIndex?: number;
   play: (path: string) => void;
 }): TTSSoundCue[] {

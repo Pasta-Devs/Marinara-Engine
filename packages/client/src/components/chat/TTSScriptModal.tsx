@@ -43,6 +43,7 @@ import {
   mapTTSRequestOriginIndices,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
+  type AddTTSWhisperSegments,
   type ExtractRoleplayTTSSpeakersInput,
   type TTSVoiceRequestSegmentOrigin,
 } from "../../lib/tts-roleplay-speaker-extractor";
@@ -55,6 +56,7 @@ interface EditableSegment {
   speaker: string;
   text: string;
   tone?: string;
+  whisper?: Extract<TTSRoleplaySpeakerSegment, { kind: "dialogue" }>["whisper"];
 }
 
 export interface TTSScriptModalProps {
@@ -75,6 +77,8 @@ export interface TTSScriptModalProps {
   extractorInfo: {
     extractorInput: ExtractRoleplayTTSSpeakersInput;
     speakersCacheKey: string;
+    /** Adds the reply's whispers to your persona, which the extractor never sees. */
+    addWhispers: AddTTSWhisperSegments;
   } | null;
   /** Suggested speaker names for the speaker input datalist (chat characters + persona + Narrator). */
   speakerSuggestions: readonly string[];
@@ -102,6 +106,7 @@ function toEditableSegments(segments: readonly TTSRoleplaySpeakerSegment[]): Edi
           speaker: segment.speaker,
           text: segment.text,
           ...(segment.tone ? { tone: segment.tone } : {}),
+          ...(segment.whisper ? { whisper: segment.whisper } : {}),
         },
   );
 }
@@ -171,13 +176,15 @@ export function TTSScriptModal({
 
   const speakersCacheKey = usesSpeakerExtractor ? (extractorInfo?.speakersCacheKey ?? null) : null;
   const activeSpeakersCacheKeyRef = useRef<string | null>(open ? speakersCacheKey : null);
+  const addWhispersRef = useRef(extractorInfo?.addWhispers);
   const draftRevisionRef = useRef(0);
   const saveOpIdRef = useRef(0);
   const extractOpIdRef = useRef(0);
 
   useEffect(() => {
     activeSpeakersCacheKeyRef.current = open ? speakersCacheKey : null;
-  }, [open, speakersCacheKey]);
+    addWhispersRef.current = extractorInfo?.addWhispers;
+  }, [extractorInfo, open, speakersCacheKey]);
 
   useEffect(() => {
     if (!open || !speakersCacheKey) {
@@ -192,7 +199,7 @@ export function TTSScriptModal({
     let cancelled = false;
     setLoadingScript(true);
     setScriptResolvedKey(null);
-    void readCachedRoleplayTTSSegments(speakersCacheKey)
+    void readCachedRoleplayTTSSegments(speakersCacheKey, addWhispersRef.current)
       .then((segments) => {
         if (cancelled || activeSpeakersCacheKeyRef.current !== speakersCacheKey) return;
         draftRevisionRef.current += 1;
@@ -260,6 +267,7 @@ export function TTSScriptModal({
             speaker,
             text,
             ...(segment.tone?.trim() ? { tone: segment.tone.trim() } : {}),
+            ...(segment.whisper ? { whisper: segment.whisper } : {}),
           });
         }
       }
@@ -319,7 +327,9 @@ export function TTSScriptModal({
       const response = await extractRoleplayTTSSpeakers(extractorInfo.extractorInput);
       // Discard extraction if another save/edit changed the draft while waiting on the LLM.
       if (draftRevisionRef.current !== submittedRevision) return null;
-      const saved = await saveCachedRoleplayTTSSegments(targetKey, response.segments, { userEdited: false });
+      const saved = extractorInfo.addWhispers(
+        await saveCachedRoleplayTTSSegments(targetKey, response.segments, { userEdited: false }),
+      );
       if (activeSpeakersCacheKeyRef.current === targetKey) {
         draftRevisionRef.current += 1;
         setSavedSegments(saved);

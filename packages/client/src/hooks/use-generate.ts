@@ -50,6 +50,7 @@ import {
 } from "../lib/roleplay-tts-sounds";
 import {
   notifyTTSUserMessageReady,
+  getTTSAutoplayRevision,
   TTS_AUTOPLAY_MESSAGE_READY_EVENT,
   type TTSAutoplayMessage,
   type TTSAutoplayMessageReadyDetail,
@@ -3176,7 +3177,7 @@ export function useGenerate() {
 
             case "assistant_message_ready": {
               const message = event.data as TTSAutoplayMessage;
-              if (!message?.id || !message.content?.trim()) break;
+              if (!message?.id || !getTTSAutoplayRevision(message)) break;
               window.dispatchEvent(
                 new CustomEvent<TTSAutoplayMessageReadyDetail>(TTS_AUTOPLAY_MESSAGE_READY_EVENT, {
                   detail: { chatId: params.chatId, message, earlierMessages: splitPartsBefore(message.id) },
