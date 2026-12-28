@@ -41,7 +41,7 @@ So startest du die Einführung später oder spielst sie noch einmal:
 1. Geh zum Home-Bildschirm.
 2. Klick auf das Lesezeichen **Introduction to AI roleplay** (Einführung in KI-Roleplay) oder im Widget **Die Engine kennenlernen** auf **Introduction to AI roleplay**.
 
-Maris Karte steht neben den echten Bildschirmen, und ein Ring zeigt, was du als Nächstes anklickst oder ausfüllst. Eine Karte, die dich um etwas bittet, geht weiter, sobald du es getan hast. Eine Karte, auf der du etwas schreiben sollst, hat eine Schaltfläche **Next** (Weiter), die aktiv wird, sobald Text im Feld steht.
+Maris Karte steht neben den echten Bildschirmen, und ein Ring zeigt, was du als Nächstes anklickst oder ausfüllst. Eine Karte, die dich um etwas bittet, geht weiter, sobald du es getan hast. Die Karte für deine erste Nachricht geht weiter, sobald dein Charakter geantwortet hat. Eine Karte, auf der du etwas schreiben sollst, hat eine Schaltfläche **Next** (Weiter), die aktiv wird, sobald Text im Feld steht.
 
 Du wählst deinen eigenen Weg:
 

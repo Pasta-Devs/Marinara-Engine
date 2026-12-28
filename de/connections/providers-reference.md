@@ -162,6 +162,8 @@ Verbinde DeepSeek über seine eigene Kachel, statt **OpenAI** auf die Adresse vo
 
 Im Feld **API key** steht anfangs der anonyme Key `0000000000`, der ohne Konto funktioniert. Anonyme Anfragen warten am längsten in der Warteschlange. Mit einem kostenlosen Key von `aihorde.net/register` wartest du kürzer, und du verdienst Kudos (Horde-Punkte, die deine Anfragen in der Warteschlange nach vorn bringen), wenn du deinen eigenen Computer mit dem Netzwerk teilst.
 
+Ohne Kudos begrenzt AI Horde auch, wie lang eine Antwort und ein Prompt (alles, was Marinara mit deiner Nachricht mitschickt) sein dürfen. Die Grenzen werden kleiner, wenn im Netzwerk viel los ist. Marinara fragt dann von selbst noch einmal an: mit einer kürzeren Antwort und, falls der Prompt zu lang ist, ohne die ältesten Nachrichten.
+
 Die Modellliste zeigt die Modelle, die Freiwillige gerade betreiben, deshalb ändert sie sich oft. Die Warteschlange bestimmt, wie lange eine Antwort dauert: ein paar Sekunden oder mehrere Minuten. Überschreitet eine Antwort das Zeitlimit, versuch ein anderes Modell oder erhöhe die Zeitlimits des Servers (siehe [Zeitlimits](#timeouts)).
 
 ### BeaverNet

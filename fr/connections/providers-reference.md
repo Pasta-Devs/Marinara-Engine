@@ -161,6 +161,8 @@ Connecte DeepSeek avec sa propre tuile, plutôt que de diriger **OpenAI** vers l
 
 Le champ **API key** contient au départ la clé anonyme `0000000000`, qui fonctionne sans compte. Les requêtes anonymes attendent le plus longtemps dans la file d'attente. Avec une clé gratuite obtenue sur `aihorde.net/register`, l'attente est plus courte, et tu gagnes des kudos (des points Horde qui font remonter tes requêtes dans la file) quand tu partages ton propre ordinateur avec le réseau.
 
+Sans kudos, AI Horde limite aussi la longueur d'une réponse et d'un prompt (tout ce que Marinara envoie avec ton message). Les limites baissent quand le réseau est très sollicité. Marinara refait alors la demande de lui-même : avec une réponse plus courte et, si le prompt est trop long, sans les messages les plus anciens.
+
 La liste des modèles affiche les modèles que des bénévoles font tourner en ce moment : elle change donc souvent. C'est la file d'attente qui décide du temps de réponse : quelques secondes ou plusieurs minutes. Si une réponse dépasse le délai d'expiration, essaie un autre modèle ou augmente les délais du serveur (voir [Délais d'expiration](#timeouts)).
 
 ### BeaverNet
