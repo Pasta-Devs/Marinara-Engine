@@ -10,6 +10,7 @@ import {
 } from "../../lib/character-greetings";
 import { NARROW_PHONE_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { Modal } from "../ui/Modal";
+import { Popover } from "../ui/Popover";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useMessageSwipes } from "../../hooks/use-chats";
 import { isGeneratedSwipe } from "../../hooks/use-greetings";
@@ -116,25 +117,7 @@ export function GreetingPicker({
   }, [activeSwipeIndex, filter, greetings, messageId, setFilter]);
   // Phones get the shared bottom sheet instead of the popover.
   const [phone, setPhone] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open || phone) return;
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent) {
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-      } else if (ref.current?.contains(event.target as Node) || panelRef.current?.contains(event.target as Node))
-        return;
-      setOpen(false);
-    };
-    window.addEventListener("keydown", close);
-    window.addEventListener("pointerdown", close);
-    return () => {
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("pointerdown", close);
-    };
-  }, [open, phone, ref]);
+  const filterRef = useRef<HTMLButtonElement>(null);
 
   const toggle = (slot: number, value: string) => {
     let next = picked.map((values, i) =>
@@ -219,6 +202,7 @@ export function GreetingPicker({
       <div className="ml-auto flex min-w-0 items-center justify-end gap-1.5">
         {groups.length > 0 && (
           <button
+            ref={filterRef}
             type="button"
             aria-expanded={open}
             onClick={() => {
@@ -262,12 +246,18 @@ export function GreetingPicker({
           <Shuffle size="0.875rem" aria-hidden="true" />
         </button>
       </div>
-      {open && !phone && (
-        <div
-          ref={panelRef}
+      {!phone && (
+        <Popover
+          open={open}
+          onClose={() => setOpen(false)}
+          anchorRef={filterRef}
+          side="top"
+          align="end"
           role="dialog"
           aria-label={t("ui.chat.greetingpicker.heading")}
-          className="absolute bottom-full right-0 z-30 mb-2 flex max-h-[min(24rem,55dvh)] w-full max-w-md flex-col rounded-2xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shadow-2xl shadow-black/50"
+          className="flex max-h-[min(24rem,55dvh)] w-[28rem] max-w-[90vw] flex-col"
+          // The greeting behind would show through the usual see-through menu surface.
+          style={{ background: "var(--background)", backdropFilter: "none" }}
         >
           <p className="px-4 pb-2 pt-3 text-[0.8125rem] font-semibold">{t("ui.chat.greetingpicker.heading")}</p>
           <div className="min-h-0 flex-1 overflow-y-auto px-4">{tagGroups}</div>
@@ -277,7 +267,7 @@ export function GreetingPicker({
               {t("ui.chat.greetingpicker.done")}
             </button>
           </div>
-        </div>
+        </Popover>
       )}
       {phone && (
         <Modal
