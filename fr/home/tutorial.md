@@ -41,7 +41,7 @@ Pour commencer l'introduction plus tard, ou pour la refaire :
 1. Va sur l'écran d'accueil.
 2. Clique sur le marque-page **Introduction to AI roleplay** (introduction au roleplay avec l'IA), ou sur **Introduction to AI roleplay** dans le widget **Découvrir l'application**.
 
-La carte de Mari s'affiche à côté des vrais écrans, et un anneau montre où cliquer ou quoi remplir ensuite. Une carte qui te demande de faire quelque chose passe à la suite quand c'est fait. Une carte qui te demande d'écrire a un bouton **Next** (suivant), qui s'active dès que le champ contient du texte.
+La carte de Mari s'affiche à côté des vrais écrans, et un anneau montre où cliquer ou quoi remplir ensuite. Une carte qui te demande de faire quelque chose passe à la suite quand c'est fait. La carte de ton premier message passe à la suite quand ton personnage a répondu. Une carte qui te demande d'écrire a un bouton **Next** (suivant), qui s'active dès que le champ contient du texte.
 
 Tu choisis ton propre chemin :
 

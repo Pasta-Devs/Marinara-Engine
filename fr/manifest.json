@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "c898135b9be12a8cdd3444c59f413e79eb236d99",
+  "sourceCommit": "681b417962f0f8d67698c76104a97f32e87b5eb8",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "25d33bc06bc1032fa8c300c7db8767bb09d46d599938bfbcff9fd2f65bb2f601",
-      "bytes": 25420
+      "sha256": "b2504100ac4e056b71ee9cc058aa33f5febd68889ca2665d93cc189df9cded37",
+      "bytes": 25751
     },
     {
       "path": "connections/subscription-clis.md",
@@ -549,8 +549,8 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "171eecdb960035b7d8305583759c7f4ce5860467cec0a0168fe22686d58902d3",
-      "bytes": 9234
+      "sha256": "0cc05e036ddb7f3ad4603ad0197b38f8b4961b3ec3f2f77990a9371ee1fd96d0",
+      "bytes": 9317
     },
     {
       "path": "home/welcome.md",

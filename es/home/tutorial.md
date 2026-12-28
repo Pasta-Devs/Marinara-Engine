@@ -41,7 +41,7 @@ Para empezar la introducción más tarde, o para repetirla:
 1. Ve a la pantalla de inicio.
 2. Haz clic en el marcador **Introduction to AI roleplay** (Introducción al roleplay con IA), o haz clic en **Introduction to AI roleplay** en el widget **Learn the Engine** (Aprende a usar el motor).
 
-La tarjeta de Mari se muestra junto a las pantallas reales, y un anillo indica en qué hacer clic o qué rellenar después. Una tarjeta que te pide hacer algo avanza cuando lo has hecho. Una tarjeta que te pide escribir tiene un botón **Next** (Siguiente) que se activa cuando el campo tiene texto.
+La tarjeta de Mari se muestra junto a las pantallas reales, y un anillo indica en qué hacer clic o qué rellenar después. Una tarjeta que te pide hacer algo avanza cuando lo has hecho. La tarjeta de tu primer mensaje avanza cuando tu personaje ha respondido. Una tarjeta que te pide escribir tiene un botón **Next** (Siguiente) que se activa cuando el campo tiene texto.
 
 Tú eliges el camino:
 

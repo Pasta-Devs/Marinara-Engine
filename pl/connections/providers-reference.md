@@ -162,6 +162,8 @@ Połącz się z usługą DeepSeek przez jej własny kafelek, a nie przez skierow
 
 Pole **API key** jest na start wypełnione anonimowym kluczem `0000000000`, który działa bez konta. Anonimowe żądania czekają w kolejce najdłużej. Z darmowym kluczem ze strony `aihorde.net/register` czekasz krócej, a gdy udostępniasz sieci własny komputer, zdobywasz kudos (punkty sieci Horde, które przesuwają twoje żądania wyżej w kolejce).
 
+Bez kudos AI Horde ogranicza też długość odpowiedzi i promptu (wszystkiego, co Marinara wysyła razem z twoją wiadomością). Gdy sieć jest obciążona, limity są niższe. Marinara sama ponawia wtedy żądanie: prosi o krótszą odpowiedź, a jeśli prompt jest za długi, pomija najstarsze wiadomości.
+
 Lista modeli pokazuje modele, które wolontariusze uruchamiają w tej chwili, więc często się zmienia. Od kolejki zależy, ile trwa odpowiedź: kilka sekund albo kilka minut. Jeśli odpowiedź przekroczy limit czasu, wypróbuj inny model albo podnieś limity czasu serwera (zobacz [Limity czasu](#timeouts)).
 
 ### BeaverNet

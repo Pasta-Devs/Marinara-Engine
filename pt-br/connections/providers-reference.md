@@ -162,6 +162,8 @@ Conecte a DeepSeek pelo botão próprio dela, e não apontando **OpenAI** para o
 
 O campo **API key** já vem com a chave anônima `0000000000`, que funciona sem conta. As requisições anônimas são as que mais esperam na fila. Uma chave gratuita de `aihorde.net/register` espera menos, e você ganha kudos (pontos do Horde que fazem as suas requisições subirem na fila) quando compartilha o seu próprio computador com a rede.
 
+Sem kudos, o AI Horde também limita o tamanho de uma resposta e de um prompt (tudo o que Marinara envia com a sua mensagem). Os limites diminuem quando a rede está congestionada. Nesse caso, Marinara pede de novo sozinho: uma resposta mais curta e, se o prompt for longo demais, sem as mensagens mais antigas.
+
 A lista de modelos mostra os modelos que os voluntários estão rodando no momento, então ela muda com frequência. A fila decide quanto tempo uma resposta leva: alguns segundos ou vários minutos. Se o tempo de uma resposta se esgotar, tente outro modelo ou aumente os tempos limite do servidor (veja [Tempos limite](#timeouts)).
 
 ### BeaverNet

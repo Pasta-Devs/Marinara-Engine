@@ -41,7 +41,7 @@ Para começar a introdução depois, ou para fazê-la de novo:
 1. Vá para a tela inicial.
 2. Clique no favorito **Introduction to AI roleplay** (introdução ao roleplay com IA) ou em **Introduction to AI roleplay** no widget **Learn the Engine** (conhecer o Engine).
 
-O cartão da Mari fica ao lado das telas de verdade, e um anel mostra onde clicar ou o que preencher em seguida. Um cartão que pede para você fazer algo avança quando você faz. Um cartão que pede para você escrever tem um botão **Next** (avançar), que fica ativo quando o campo tem texto.
+O cartão da Mari fica ao lado das telas de verdade, e um anel mostra onde clicar ou o que preencher em seguida. Um cartão que pede para você fazer algo avança quando você faz. O cartão da sua primeira mensagem avança quando o seu personagem responde. Um cartão que pede para você escrever tem um botão **Next** (avançar), que fica ativo quando o campo tem texto.
 
 Você escolhe o caminho:
 
