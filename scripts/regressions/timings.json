@@ -1632,7 +1632,7 @@
   "scripts/regressions/professor-mari/fetch-integration.regression.ts": 1.8,
   "scripts/regressions/professor-mari/fetch-tiers.regression.ts": 1.9,
   "scripts/regressions/professor-mari/field-stream.regression.ts": 2.5,
-  "scripts/regressions/professor-mari/mari-appearance-pack.regression.mjs": 2.8,
+  "scripts/regressions/professor-mari/mari-appearance-pack.regression.ts": 2.8,
   "scripts/regressions/professor-mari/mari-arrival-thread.regression.ts": 1.6,
   "scripts/regressions/professor-mari/mari-ask-latch.regression.ts": 2.4,
   "scripts/regressions/professor-mari/mari-background-stream.regression.ts": 0.3,

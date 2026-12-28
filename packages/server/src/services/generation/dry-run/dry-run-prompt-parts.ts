@@ -277,6 +277,7 @@ export async function assembleDryRunPromptParts(
         content: m.content,
         contextKind: "history" as const,
         characterId: m.characterId ?? null,
+        ...(m.name ? { name: m.name } : {}),
         ...(m.whisperSourceId ? { whisperSourceId: m.whisperSourceId } : {}),
         ...(m.images ? { images: m.images } : {}),
         ...(m.files ? { files: m.files } : {}),

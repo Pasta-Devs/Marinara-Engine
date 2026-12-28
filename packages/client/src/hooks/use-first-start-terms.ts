@@ -19,6 +19,25 @@ import { readStoredJson, writeStoredJson } from "../lib/stored-settings";
 /** How long the server may take to say whether somebody answered already. The question shows then. */
 const WAIT_MS = 8_000;
 
+/** In sessionStorage after a No: a reload does not ask again, and the app does once it was closed and opened. */
+const REFUSED_KEY = "marinara-first-start-refused";
+
+export function wasRefused(): boolean {
+  try {
+    return sessionStorage.getItem(REFUSED_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function keepRefusal() {
+  try {
+    sessionStorage.setItem(REFUSED_KEY, "1");
+  } catch {
+    // Blocked: the answer holds until the page is left.
+  }
+}
+
 export const firstStartTermsKeys = {
   answer: (key: string) => ["app-settings", key] as const,
 };
@@ -35,8 +54,14 @@ async function readServerAnswer(key: string): Promise<unknown> {
 /**
  * One answer, once per install: the server keeps it, and this browser too, so that later starts wait for nobody. A save
  * that fails keeps nobody out: the browser marks the answer as `unsaved` and sends it again at its next start.
+ * `askedBefore`: the question was on this page before a reload.
  */
-function useAnswer<Answer extends object>(key: string, counts: (saved: unknown) => boolean, inPhoneApp: boolean) {
+function useAnswer<Answer extends object>(
+  key: string,
+  counts: (saved: unknown) => boolean,
+  inPhoneApp: boolean,
+  askedBefore = () => false,
+) {
   const storageKey = `marinara-${key}`;
   const [given, setGiven] = useState(() => RUNS_ON_PHONE || inPhoneApp || counts(readStoredJson(storageKey)));
   const { data: serverAnswer, isPending } = useQuery({
@@ -63,7 +88,7 @@ function useAnswer<Answer extends object>(key: string, counts: (saved: unknown) 
   }, [storageKey, counts, save]);
 
   // Once the question shows, only its own answer counts: a late one from the server does not open the app after a No.
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useState(askedBefore);
   const onServer = !asked && counts(serverAnswer);
   useEffect(() => {
     if (onServer) writeStoredJson(storageKey, serverAnswer);
@@ -91,7 +116,7 @@ function useAnswer<Answer extends object>(key: string, counts: (saved: unknown) 
  */
 export function useFirstStartTerms() {
   const inPhoneApp = termsAcceptedInPhoneApp();
-  const adult = useAnswer<AdultConfirmation>(ADULT_CONFIRMED_SETTINGS_KEY, confirmsAdult, inPhoneApp > 0);
+  const adult = useAnswer<AdultConfirmation>(ADULT_CONFIRMED_SETTINGS_KEY, confirmsAdult, inPhoneApp > 0, wasRefused);
   const terms = useAnswer<TermsAcceptance>(
     TERMS_OF_USE_SETTINGS_KEY,
     coversTermsOfUse,

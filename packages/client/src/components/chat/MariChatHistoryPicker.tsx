@@ -6,7 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, Search } from "lucide-react";
-import { estimateTextTokens, type Chat, type Message } from "@marinara-engine/shared";
+import {
+  estimateTextTokens,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
+  type Chat,
+  type Message,
+} from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { useChats } from "../../hooks/use-chats";
@@ -174,17 +180,20 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
     let slice = visible;
     if (mode === "last") slice = visible.slice(-Math.max(1, lastN));
     else if (mode === "range") slice = visible.slice(clampedRange.from - 1, clampedRange.to);
-    return slice.map((message) => ({
-      role: message.role,
-      name:
-        message.role === "user"
-          ? "User"
-          : message.characterId
-            ? (characterNameById.get(message.characterId) ?? "Character")
-            : "Narrator",
-      content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
-      at: message.createdAt,
-    }));
+    return slice.map((message) => {
+      const speakerId = messageSpeakerId(message);
+      return {
+        role: message.role,
+        name:
+          message.role === "user"
+            ? "User"
+            : speakerId
+              ? (characterNameById.get(speakerId) ?? "Character")
+              : NARRATOR_SPEAKER_NAME,
+        content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
+        at: message.createdAt,
+      };
+    });
   }, [visible, mode, lastN, clampedRange, characterNameById]);
 
   const contentJson = useMemo(() => JSON.stringify(selectedRows), [selectedRows]);

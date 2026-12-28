@@ -18,6 +18,7 @@ import {
   type RoleplayCommandActivity,
   type RoleplayWhisperRecipient,
   type WrapFormat,
+  messageSpeakerId,
 } from "@marinara-engine/shared";
 import {
   directMessageSpans,
@@ -594,7 +595,7 @@ export function appendRoleplayWhispers(
     const narrates = viewer.kind === "character" && viewer.id === narratorId;
     const sentIt =
       source.role === "assistant"
-        ? viewer.kind === "character" && source.characterId === viewer.id
+        ? viewer.kind === "character" && messageSpeakerId(source) === viewer.id
         : viewer.kind === "persona"; // the user's own whisper, while impersonating
     const sees = !message.whisperSourceId && (narrates || sentIt);
     return getRoleplayWhispers(parseExtra(source.extra)).filter(

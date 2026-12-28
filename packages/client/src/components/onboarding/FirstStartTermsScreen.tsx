@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { keepRefusal, wasRefused } from "../../hooks/use-first-start-terms";
 import { isInPhoneApp } from "../../lib/phone-app";
 import { cn } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
@@ -12,8 +13,6 @@ declare global {
 }
 
 const TITLE_ID = "first-start-terms-title";
-/** In sessionStorage after a No: a reload does not ask again, and the app does once it was closed and opened. */
-const REFUSED_KEY = "marinara-first-start-refused";
 const TITLES = {
   age: "onboarding.terms.age.title",
   terms: "onboarding.terms.title",
@@ -24,14 +23,6 @@ const LINKS = [
   ["onboarding.terms.link", "https://marinaraengine.net/terms/"],
   ["settings.updates.privacyPolicy", "https://marinaraengine.net/privacy-policy/"],
 ] as const;
-
-function wasRefused(): boolean {
-  try {
-    return sessionStorage.getItem(REFUSED_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * The first screen of all: whether the person is 18 or older, then the terms of use in short. A No quits the desktop app.
@@ -59,11 +50,7 @@ export function FirstStartTermsScreen({
   }, [step]);
 
   const refuse = () => {
-    try {
-      sessionStorage.setItem(REFUSED_KEY, "1");
-    } catch {
-      // Blocked: the answer holds until the page is left.
-    }
+    keepRefusal();
     setRefused(true);
     globalThis.marinaraQuit?.();
   };

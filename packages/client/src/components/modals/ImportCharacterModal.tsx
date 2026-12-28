@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { noteMadeInIntroduction } from "../../lib/ai-introduction";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { importedEverything, notifyImported, useCloseIfOpen, type ImportedRow } from "../../lib/import-notice";
 import { Modal } from "../ui/Modal";
@@ -435,6 +437,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         try {
           const result = await api.post<{
             success: boolean;
+            type?: string;
+            id?: string;
             name?: string;
             error?: string;
           }>("/import/marinara", {
@@ -451,6 +455,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             message: result.success
               ? localizeUi("ui.modals.importcharactermodal.importedName", { name: result.name ?? item.file.name })
               : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+            characterId: result.type === "marinara_character" ? result.id : undefined,
           });
         } catch (error) {
           nextResults.push({
@@ -471,6 +476,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           );
           const result = await api.upload<{
             success: boolean;
+            type?: string;
+            id?: string;
             name?: string;
             error?: string;
             usesDecisions?: boolean;
@@ -482,6 +489,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             message: result.success
               ? localizeUi("ui.modals.importcharactermodal.importedName", { name: result.name ?? file.name })
               : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+            characterId: result.type === "marinara_character" ? result.id : undefined,
           });
         } catch (error) {
           nextResults.push({
@@ -541,6 +549,10 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         }
       }
 
+      // On a phone, a card file is the introduction's way to a character somebody else made.
+      if (RUNS_ON_PHONE && !isPersona) {
+        noteMadeInIntroduction("character", nextResults.find((row) => row.success && row.characterId)?.characterId);
+      }
       decisionImports.notify(nextResults, localizeUi);
       if (importedEverything(nextResults)) {
         reset();
@@ -650,7 +662,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         </button>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4" data-tour={isPersona ? undefined : "character-files"}>
         {pendingUpdateChoice && (
           <div
             className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"

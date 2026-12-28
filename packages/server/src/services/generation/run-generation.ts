@@ -18,7 +18,10 @@ import {
   normalizeVideoGenerationUserSettings,
   TTS_SETTINGS_KEY,
   isStockMarinaraUniversalPreset,
+  isNarratorMessage,
   mergedReplyRoster,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
   VIDEO_GENERATION_SETTINGS_KEY,
   type RulesetClocks,
   marinaraGameWorldKit,
@@ -749,6 +752,7 @@ import {
   resolveCharacterActivityUpdate,
   resolveBaseUrl,
   resolveGroupGenerationMode,
+  promptHistorySpeaker,
   resolveGroupIndividualHistorySpeaker,
   resolveRoleplaySummaryTail,
   resolveCharacterIdentityMap,
@@ -2870,7 +2874,7 @@ export function createGenerationRunner(
           role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
           content,
           contextKind: "history" as const,
-          characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
+          ...promptHistorySpeaker({ role: m.role, characterId: m.characterId, extra }),
           ...(personaSnapshotName ? { personaSnapshotName } : {}),
           ...(hiddenFromAICharacterIds.length ? { hiddenFromAICharacterIds } : {}),
           ...(conversationStartForCharacterIds.length ? { conversationStartForCharacterIds } : {}),
@@ -3177,8 +3181,7 @@ export function createGenerationRunner(
                 message,
                 agentWhisperNames,
               ),
-              characterId:
-                typeof message.characterId === "string" && message.characterId ? message.characterId : undefined,
+              characterId: isNarratorMessage(message) ? null : message.characterId || undefined,
             })),
             mainResponse: null,
             gameState: null,
@@ -3945,7 +3948,7 @@ export function createGenerationRunner(
             name:
               message.role === "user"
                 ? personaName
-                : (historyMacroProfilesById.get(message.characterId)?.name ?? "Narrator"),
+                : (historyMacroProfilesById.get(messageSpeakerId(message) ?? "")?.name ?? NARRATOR_SPEAKER_NAME),
             content: typeof message.content === "string" ? message.content : "",
             media: decisionMediaForMessage({ extra: historyExtra(message) }, decisionMediaContext),
           }));
@@ -6988,7 +6991,7 @@ export function createGenerationRunner(
                 ? resolveGroupIndividualHistorySpeaker(
                     {
                       role: m.role,
-                      characterId: m.characterId,
+                      ...promptHistorySpeaker(m),
                       personaSnapshotName: m.role === "user" ? readPersonaSnapshotName(historyExtra(m)) : null,
                     },
                     { personaName, characterNamesById: agentHistoryCharacterNamesById },
@@ -6998,7 +7001,7 @@ export function createGenerationRunner(
             id: typeof m.id === "string" ? m.id : undefined,
             role: m.role as string,
             content: roleplayAgentText(resolved?.content ?? (m.content as string), m, agentWhisperNames),
-            characterId: m.characterId ?? undefined,
+            characterId: isNarratorMessage(m) ? null : (m.characterId ?? undefined),
             ...(speakerName ? { speakerName } : {}),
             ...(typeof m.createdAt === "string" ? { createdAt: m.createdAt } : {}),
           };
@@ -7315,8 +7318,10 @@ export function createGenerationRunner(
                 name:
                   message.role === "user"
                     ? personaName
-                    : (charInfo.find((character) => character.id === message.characterId)?.name ??
-                      (charInfo.length === 1 ? charInfo[0]!.name : "Narrator")),
+                    : isNarratorMessage(message)
+                      ? NARRATOR_SPEAKER_NAME
+                      : (charInfo.find((character) => character.id === message.characterId)?.name ??
+                        (charInfo.length === 1 ? charInfo[0]!.name : NARRATOR_SPEAKER_NAME)),
               })),
               maxStateTokens: backend.maxStateTokens,
               defaultThreshold: backend.calibration.defaultThreshold,
@@ -9200,7 +9205,8 @@ export function createGenerationRunner(
 
         const resolveMessageSpeakerName = (message: any): string => {
           if (message.role === "user") return personaName;
-          if (message.characterId) return charInfo.find((c) => c.id === message.characterId)?.name ?? "Character";
+          const speakerId = messageSpeakerId(message);
+          if (speakerId) return charInfo.find((c) => c.id === speakerId)?.name ?? "Character";
           return chatMode === "conversation" ? "another group member" : "the narrator";
         };
 
@@ -9225,7 +9231,7 @@ export function createGenerationRunner(
           const quotedMessage = reply?.success
             ? allChatMessages.find((message: any) => message.id === reply.data.messageId)
             : undefined;
-          const replyCharacterId = quotedMessage?.role === "assistant" ? quotedMessage.characterId : undefined;
+          const replyCharacterId = quotedMessage?.role === "assistant" ? messageSpeakerId(quotedMessage) : undefined;
 
           const candidates =
             assistantText !== undefined && chatMode === "conversation"
@@ -9292,11 +9298,12 @@ export function createGenerationRunner(
           return selected;
         };
 
-        const findLastSpeakerId = (): string | null =>
-          ([...chatMessages]
+        const findLastSpeakerId = (): string | null => {
+          const last = [...chatMessages]
             .reverse()
-            .find((message: any) => message.role === "assistant" && typeof message.characterId === "string")
-            ?.characterId as string | undefined) ?? null;
+            .find((message: any) => message.role === "assistant" && messageSpeakerId(message));
+          return last ? messageSpeakerId(last) : null;
+        };
 
         /**
          * Smart order answered by the Decision model, when the user turned that on.
@@ -10183,7 +10190,7 @@ export function createGenerationRunner(
             !(
               speaksOnlyTargetCharacter &&
               latestRoleplayMessage.role === "assistant" &&
-              latestRoleplayMessage.characterId === targetCharId
+              messageSpeakerId(latestRoleplayMessage) === targetCharId
             ) &&
             preparedMessagesForGen.some(
               (message) => message.contextKind === "history" && message.id === latestRoleplayMessage.id,
@@ -15526,23 +15533,24 @@ export function createGenerationRunner(
               sourceRow && sourceSwipe
                 ? { ...sourceRow, content: sourceSwipe.content, extra: sourceSwipe.extra }
                 : sourceRow;
-            const sourceName = sourceMessage?.characterId
-              ? (await getGroupHistoryCharacterNamesById()).get(sourceMessage.characterId)
-              : undefined;
+            const sourceNarrated = !!sourceMessage && isNarratorMessage(sourceMessage);
+            const sourceSpeakerId = sourceMessage ? messageSpeakerId(sourceMessage) : null;
+            const sourceName = sourceNarrated
+              ? NARRATOR_SPEAKER_NAME
+              : sourceSpeakerId
+                ? (await getGroupHistoryCharacterNamesById()).get(sourceSpeakerId)
+                : undefined;
             const sourceText = sourceMessage
               ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames)
               : agentCompletedResponse;
-            const sourceSpeaker =
-              agentHistoryCharacterNamesById && sourceMessage?.characterId
-                ? agentHistoryCharacterNamesById.get(sourceMessage.characterId)
-                : undefined;
+            const sourceSpeaker = agentHistoryCharacterNamesById ? sourceName : undefined;
             const commandContext = pictureCommand
               ? // The writer sees the reply the command was written in, as the newest history message.
                 withCommandSourceReply(postAgentContext, {
                   id: request.messageId,
                   role: "assistant",
                   content: sourceText,
-                  ...(sourceMessage?.characterId ? { characterId: sourceMessage.characterId } : {}),
+                  ...(sourceNarrated ? { characterId: null } : sourceSpeakerId ? { characterId: sourceSpeakerId } : {}),
                   ...(sourceSpeaker ? { speakerName: sourceSpeaker } : {}),
                 })
               : postAgentContext;

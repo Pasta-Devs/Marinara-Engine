@@ -173,7 +173,7 @@ final class MainViewController: UIViewController {
         if anew { stopPhone() }
         if phone == nil {
             guard let files = EngineFiles.app,
-                  let made = LocalEngine(files: files, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: Trace.note)
+                  let made = LocalEngine(files: files, plugins: LocalEngine.appPlugins, note: Trace.note)
             else { return done(PhoneFailure(code: "start_failed", detail: "The app does not hold the whole Engine")) }
             start(made)
         }

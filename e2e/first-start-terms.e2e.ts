@@ -228,6 +228,12 @@ test("the terms follow a Yes at once, and a late word of the server takes no No 
   await (await heard).finished();
   await other.waitForTimeout(500);
   await expect(screenOf(other)).toContainText("You can close this page now.");
+  // Nor does a reload, although the server answers in time now.
+  const heardAgain = other.waitForResponse(`**/api/app-settings/${ADULT}`);
+  await other.reload();
+  await (await heardAgain).finished();
+  await other.waitForTimeout(500);
+  await expect(screenOf(other)).toContainText("You can close this page now.");
   expect(await other.evaluate((key) => localStorage.getItem(`marinara-${key}`), ADULT)).toBeNull();
   await other.close();
 });

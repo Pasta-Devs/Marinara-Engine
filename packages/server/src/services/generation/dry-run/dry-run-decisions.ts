@@ -7,6 +7,8 @@ import {
   trimmedStringOrEmpty,
   type DecisionDebugReport,
   type MacroContext,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
@@ -135,7 +137,9 @@ export async function prepareDryRunDecisions(
       messages: chatMessages.map((message: any) => ({
         role: message.role,
         name:
-          message.role === "user" ? args.personaName : (args.profilesById.get(message.characterId)?.name ?? "Narrator"),
+          message.role === "user"
+            ? args.personaName
+            : (args.profilesById.get(messageSpeakerId(message) ?? "")?.name ?? NARRATOR_SPEAKER_NAME),
         content: typeof message.content === "string" ? message.content : "",
       })),
       // Timers are read above, but test results never advance or save them.

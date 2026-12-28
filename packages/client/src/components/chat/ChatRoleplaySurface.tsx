@@ -552,6 +552,7 @@ function RegeneratingMessageContent({
           roleplayPrivateCommands: null,
           diceRollResult: null,
           mergedRosterCharacterIds: null,
+          speakerOverride: null,
         }
       : { mergedRosterCharacterIds: mergedReplyRoster(parsedExtra, rest.chatCharacterIds ?? []) }),
     thinking: thinkingBuffer || (isContinuation ? parsedExtra.thinking : null),

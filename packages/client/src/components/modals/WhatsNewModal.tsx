@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { APP_VERSION } from "@marinara-engine/shared";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { readStoredText, writeStoredText } from "../../lib/stored-settings";
 import { videoPreview } from "../../lib/video-preview";
 import { useUIStore } from "../../stores/ui.store";
@@ -27,6 +28,8 @@ type ReleaseAnnouncement = {
   intro?: ReleaseCopy;
   outro?: ReleaseCopy;
   story?: ReleaseStorySection[];
+  /** Its pictures are not in the phone's app (mobile/phone-client.mjs), which gets the short notice instead. */
+  notOnPhone?: boolean;
 };
 
 type ReleaseCopy = string | { key: string };
@@ -39,6 +42,7 @@ function localizedCopy(key: string): ReleaseCopy {
 // entry still get a one-time update notice and a link to their full release.
 const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
   "2.5.4": {
+    notOnPhone: true,
     headline: localizedCopy("ui.modals.whatsnewmodal.release254.headline"),
     intro: localizedCopy("ui.modals.whatsnewmodal.release254.intro"),
     story: [
@@ -301,7 +305,8 @@ export function WhatsNewModal({
   const hasCompletedOnboarding = useUIStore((state) => state.hasCompletedOnboarding);
   const whatsNewRequested = useUIStore((state) => state.whatsNewRequested);
   const [open, setOpen] = useState(false);
-  const announcement = RELEASE_ANNOUNCEMENTS[APP_VERSION] ?? FALLBACK_ANNOUNCEMENT;
+  const written = RELEASE_ANNOUNCEMENTS[APP_VERSION];
+  const announcement = written && !(RUNS_ON_PHONE && written.notOnPhone) ? written : FALLBACK_ANNOUNCEMENT;
   const releaseUrl = `${RELEASES_URL}/tag/v${encodeURIComponent(APP_VERSION)}`;
   const releaseCopy = (copy: ReleaseCopy) => (typeof copy === "string" ? copy : localizeUi(copy.key));
 

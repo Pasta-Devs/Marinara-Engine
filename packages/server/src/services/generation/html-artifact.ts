@@ -5,6 +5,8 @@ import {
   getRoleplayCommandContentOffset,
   parseAgentSettingsRecord,
   type RoleplayCommandActivity,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { getChatGenerationTimeoutMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
@@ -158,7 +160,7 @@ async function buildHtmlArtifactScene(db: DB, messageId: string): Promise<string
 
   const characters = createCharactersStorage(db);
   const cards = new Map<string, { name: string; description: string }>();
-  for (const id of new Set([message.characterId, ...recent.map((row) => row.characterId)])) {
+  for (const id of new Set([message, ...recent].map(messageSpeakerId))) {
     if (!id) continue;
     const row = await characters.getById(id, message.chatId);
     if (!row) continue;
@@ -173,13 +175,13 @@ async function buildHtmlArtifactScene(db: DB, messageId: string): Promise<string
     });
   }
 
-  const speaker = message.characterId ? cards.get(message.characterId) : undefined;
+  const speaker = cards.get(messageSpeakerId(message) ?? "");
   const history = recent
     .map((row) => {
       const content = conversationPromptHistoryContent(row, "roleplay").trim();
       if (!content) return "";
       const name =
-        row.role === "user" ? "Player" : ((row.characterId && cards.get(row.characterId)?.name) ?? "Narrator");
+        row.role === "user" ? "Player" : (cards.get(messageSpeakerId(row) ?? "")?.name ?? NARRATOR_SPEAKER_NAME);
       return `${name}: ${content}`;
     })
     .filter(Boolean)

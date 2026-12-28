@@ -580,12 +580,19 @@
     "XMLHttpRequest.prototype": { "mdn": "api.XMLHttpRequest", "ios": "1", "webview": "3" },
     "XMLHttpRequest.prototype.abort": { "mdn": "api.XMLHttpRequest.abort", "ios": "1", "webview": "4.4" },
     "XMLHttpRequest.prototype.open": { "mdn": "api.XMLHttpRequest.open", "ios": "1", "webview": "4.4" },
+    "XMLHttpRequest.prototype.response": { "mdn": "api.XMLHttpRequest.response", "ios": "5", "webview": "3" },
+    "XMLHttpRequest.prototype.responseType": {
+      "mdn": "api.XMLHttpRequest.responseType",
+      "ios": "5",
+      "webview": "4.4.3"
+    },
     "XMLHttpRequest.prototype.send": { "mdn": "api.XMLHttpRequest.send", "ios": "1", "webview": "4.4" },
     "XMLHttpRequest.prototype.setRequestHeader": {
       "mdn": "api.XMLHttpRequest.setRequestHeader",
       "ios": "1",
       "webview": "4.4"
     },
+    "XMLHttpRequest.prototype.status": { "mdn": "api.XMLHttpRequest.status", "ios": "1", "webview": "4.4" },
     "addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "atob": { "mdn": "api.atob", "ios": "1", "webview": "4.4" },
     "btoa": { "mdn": "api.btoa", "ios": "1", "webview": "4.4" },

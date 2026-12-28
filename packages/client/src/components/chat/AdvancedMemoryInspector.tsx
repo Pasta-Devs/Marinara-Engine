@@ -7,6 +7,7 @@ import {
   ADVANCED_MEMORY_SCENE_AUDIENCE as SCENE_AUDIENCE,
   ADVANCED_MEMORY_SCENE_AUDIENCE_UNMATCHED as SCENE_AUDIENCE_UNMATCHED,
   type AdvancedMemoryRecord,
+  isNarratorMessage,
 } from "@marinara-engine/shared";
 import {
   advancedMemorySceneNumbers,
@@ -657,9 +658,11 @@ export function AdvancedMemoryInspector({
               {(sources.data ?? []).map((message) => (
                 <article key={message.id} className="rounded-lg bg-[var(--secondary)] p-2">
                   <p className="mb-1 text-[0.6875rem] font-medium">
-                    {message.characterId
-                      ? characterName(message.characterId)
-                      : t(`chat.advancedMemory.speaker.${message.role}`)}
+                    {isNarratorMessage(message)
+                      ? t("chat.advancedMemory.speaker.narrator")
+                      : message.characterId
+                        ? characterName(message.characterId)
+                        : t(`chat.advancedMemory.speaker.${message.role}`)}
                   </p>
                   <pre className="whitespace-pre-wrap break-words font-sans text-xs leading-relaxed">
                     {message.content}
