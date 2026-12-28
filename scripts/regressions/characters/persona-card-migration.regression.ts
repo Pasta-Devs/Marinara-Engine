@@ -334,9 +334,15 @@ try {
   }
 
   // 6b. A profile export writes personas flat, so a format-10 install can import it; importing it
-  // here converts it back to the same persona.
+  // here converts it back to the same persona, with the columns that are newer than format 11.
   {
-    const stored = migrateLegacyPersonaRow(legacyRow("persona-export", "Export"));
+    const newer = {
+      publicFace: "a well-known pianist",
+      imageNegativeTags: "blurry, hat",
+      wardrobe: JSON.stringify({ items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "a red coat" }] }),
+      trackerCustomFieldDefaults: JSON.stringify([{ name: "Injuries", value: "None" }]),
+    };
+    const stored = storedPersonaFromRow({ ...legacyRow("persona-export", "Export"), ...newer });
     const [exported] = sanitizeProfileTableRows("personas", [stored]);
     assert.equal(exported!.data, undefined, "no card blob in the exported row");
     assert.equal(exported!.name, "Export");
@@ -350,6 +356,12 @@ try {
       projectPersona(personaRowFromStored(migrateLegacyPersonaRow(exported!) as StoredPersonaRow)).nameAliases,
       ["Alias One", "Alias Two"],
       "aliases survive the profile import",
+    );
+    const restored = personaRowFromStored(migrateLegacyPersonaRow(exported!) as StoredPersonaRow);
+    assert.deepEqual(
+      Object.fromEntries(Object.keys(newer).map((key) => [key, restored[key as keyof typeof newer]])),
+      newer,
+      "columns newer than format 11 survive the profile import",
     );
   }
 

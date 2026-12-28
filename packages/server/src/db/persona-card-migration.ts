@@ -12,12 +12,11 @@ type Row = Record<string, unknown>;
  * Flat `personas` columns before storage format 11, keyed by row key with the on-disk db name a
  * row may carry instead. Format 11 moves every authored column into one CharacterData card in
  * `data`, like `characters`, so a persona and a character share one card shape.
+ *
+ * Columns newer than format 11 belong here too: a profile writes its personas as flat rows
+ * (`sanitizeProfileTableRows`), and restoring it drops whatever this list leaves out.
  */
-// Public Face, negative image tags and wardrobe arrived after format 11, so no flat row carries them.
-const LEGACY_PERSONA_COLUMNS: Record<
-  Exclude<keyof PersonaStorageRow, "publicFace" | "imageNegativeTags" | "wardrobe">,
-  string
-> = {
+const LEGACY_PERSONA_COLUMNS: Record<keyof PersonaStorageRow, string> = {
   id: "id",
   name: "name",
   comment: "comment",
@@ -46,7 +45,6 @@ const LEGACY_PERSONA_COLUMNS: Record<
   boxColor: "box_color",
   trackerCardColors: "tracker_card_colors",
   personaStats: "persona_stats",
-  // Newer than format 11 too, but a profile writes its personas as flat rows (`sanitizeProfileTableRows`).
   trackerCustomFieldDefaults: "tracker_custom_field_defaults",
   tags: "tags",
   savedStatusOptions: "saved_status_options",
@@ -54,6 +52,9 @@ const LEGACY_PERSONA_COLUMNS: Record<
   convoDisplayName: "convo_display_name",
   aboutMe: "about_me",
   convoBehavior: "convo_behavior",
+  publicFace: "public_face",
+  imageNegativeTags: "image_negative_tags",
+  wardrobe: "wardrobe",
   embedding: "embedding",
   createdAt: "created_at",
   updatedAt: "updated_at",
