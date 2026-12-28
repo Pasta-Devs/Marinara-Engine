@@ -103,7 +103,7 @@ Marinara हर प्रॉम्प्ट में आपका पर्स�
 
 ### गेम स्टैट
 
-**Game stats** सेक्शन में दो अलग-अलग हिस्से हैं, **Enable Persona Stats** (Persona Stats चालू करें; भूख और मूड जैसी ज़रूरतों के स्टेटस बार, जिन्हें **Persona Stats** एजेंट कहानी के साथ बदलता है) और **Enable Roleplay Stats** (रोलप्ले स्टैट चालू करें; HP जैसे पूल और ताकत जैसे एट्रिब्यूट)। इसमें **Game Mode Icon** (Game Mode आइकन) भी है और, Game Mode नियमसेट इंस्टॉल होने पर, **Ruleset sheets** (नियमसेट शीट) भी। आपके सेट किए मान नई चैट के शुरुआती डिफ़ॉल्ट होते हैं। देखें [पर्सोना स्टैट](colors-and-stats.md#persona-stats) और [एजेंट आपके स्टैट कैसे अपडेट करते हैं](colors-and-stats.md#how-agents-update-your-stats)।
+**Game stats** सेक्शन में दो अलग-अलग हिस्से हैं, **Enable Persona Stats** (Persona Stats चालू करें; भूख और मूड जैसी ज़रूरतों के स्टेटस बार, जिन्हें **Persona Stats** एजेंट कहानी के साथ बदलता है) और **Enable Roleplay Stats** (रोलप्ले स्टैट चालू करें; HP जैसे पूल और ताकत जैसे एट्रिब्यूट)। इसमें **Tracker Custom Fields** (देखें [ट्रैकर के कस्टम फ़ील्ड](colors-and-stats.md#tracker-custom-fields)) और **Game Mode Icon** (Game Mode आइकन) भी हैं और, Game Mode नियमसेट इंस्टॉल होने पर, **Ruleset sheets** (नियमसेट शीट) भी। आपके सेट किए मान नई चैट के शुरुआती डिफ़ॉल्ट होते हैं। देखें [पर्सोना स्टैट](colors-and-stats.md#persona-stats) और [एजेंट आपके स्टैट कैसे अपडेट करते हैं](colors-and-stats.md#how-agents-update-your-stats)।
 
 ## पर्सोना इंपोर्ट और एक्सपोर्ट करना
 

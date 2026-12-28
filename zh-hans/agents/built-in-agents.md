@@ -203,7 +203,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **阶段**：Post-Processing。
 - **适用范围**：Roleplay。
-- **主要设置**：**Add as Prompt Section**(默认开启)。**Change outfits and forms from the story**(根据剧情更换服装和形态) 位于 **Wardrobe** 下，默认关闭。开启后，用户角色在故事里换衣或变身时，它会从用户角色的衣橱里选出对应的服装或形态，和 Character Tracker 对其他角色的处理方式一样（见[衣橱：服装与变身](../characters/wardrobe.md)）。**Persona fields**(用户角色字段) 提供 **Status**(状态)、**Status bars**(状态条)、**RPG pools**(RPG 资源)、**Outfit**(服装) 和 **Custom fields**(自定义字段) 的开关。**Status** 和 **Status bars** 默认开启，其余默认关闭。**RPG pools** 会在每个聊天中追踪用户角色的角色扮演属性里的 HP、MP 等资源。资源从用户角色卡片里的数值起算，属性则沿用卡片设定。**Outfit** 用一行短文字描述用户角色的穿着，和衣橱相互独立。使用 **Custom fields** 时，在 **Custom field names**(自定义字段名称) 下每行填一个名字。尚无用户角色字段的聊天会从这些字段开始，由智能体填入内容。关闭字段后，所有聊天里的智能体提示词、追踪器以及发送给提示词的追踪器状态都会省略该字段。已保存的值会保留，重新开启字段后就会回来。见[角色颜色与角色扮演属性](../characters/colors-and-stats.md)。
+- **主要设置**：**Add as Prompt Section**(默认开启)。**Change outfits and forms from the story**(根据剧情更换服装和形态) 位于 **Wardrobe** 下，默认关闭。开启后，用户角色在故事里换衣或变身时，它会从用户角色的衣橱里选出对应的服装或形态，和 Character Tracker 对其他角色的处理方式一样（见[衣橱：服装与变身](../characters/wardrobe.md)）。**Persona fields**(用户角色字段) 提供 **Status**(状态)、**Status bars**(状态条)、**RPG pools**(RPG 资源)、**Outfit**(服装) 和 **Custom fields**(自定义字段) 的开关。**Status** 和 **Status bars** 默认开启，其余默认关闭。**RPG pools** 会在每个聊天中追踪用户角色的角色扮演属性里的 HP、MP 等资源。资源从用户角色卡片里的数值起算，属性则沿用卡片设定。**Outfit** 用一行短文字描述用户角色的穿着，和衣橱相互独立。使用 **Custom fields** 时，在 **Custom field names**(自定义字段名称) 下每行填一个名字。尚无用户角色字段的聊天会从这些字段和用户角色的 **Tracker Custom Fields**(追踪器自定义字段) 开始，由智能体填入内容。关闭字段后，所有聊天里的智能体提示词、追踪器以及发送给提示词的追踪器状态都会省略该字段。已保存的值会保留，重新开启字段后就会回来。见[角色颜色与角色扮演属性](../characters/colors-and-stats.md)。
 
 ### Custom Tracker
 

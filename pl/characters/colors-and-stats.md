@@ -89,6 +89,24 @@ JSON to format danych zapisywany zwykłym tekstem. Pozwala skopiować cały zest
 
 Jeśli tekst nie jest poprawnym kodem JSON, pasek nie ma którejś z tych wartości albo jego wartość `max` jest mniejsza niż 1, nad polem tekstowym pojawia się błąd, a paski zostają bez zmian, dopóki go nie poprawisz. Żeby znów zobaczyć paski jako wiersze, kliknij **Fields** (pola).
 
+<a id="tracker-custom-fields"></a>
+
+### Własne pola trackera
+
+**Tracker Custom Fields** (własne pola trackera) to pola tekstowe, które trackery na bieżąco aktualizują, na przykład obrażenia albo reputacja. Każde ma nazwę i wartość początkową. Mają je postacie i persony, a działają także przy wyłączonych przełącznikach statystyk.
+
+- Pola postaci są kopiowane do każdego nowego czatu Roleplay z tą postacią. Aktualizuje je agent **Character Tracker**.
+- Pola persony wymagają włączenia **Custom fields** (pola niestandardowe) w **Persona fields** (pola persony) agenta **Persona Stats**. Czat, który nie ma jeszcze pól persony, zaczyna od nazw z ustawień agenta i od pól persony. Gdy ta sama nazwa jest w obu miejscach, używana jest wartość początkowa z persony.
+
+Żeby dodać pole do persony:
+
+1. W sekcji **Game stats** persony znajdź **Tracker Custom Fields** i kliknij **Add**.
+2. Wpisz **Field name** (nazwę pola) i **Initial value** (wartość początkową).
+3. Opcjonalnie: w polu poniżej napisz, jak agent ma śledzić to pole, na przykład kiedy je zmieniać. Tę notatkę czyta tylko agent Persona Stats.
+4. Kliknij **Save** w nagłówku.
+
+Czat, który ma już pola persony, zachowuje własną listę, gdy zmienisz kartę albo przełączysz się na inną personę.
+
 <a id="mrpg-picks-on-a-card"></a>
 
 ### Wybory MRPG na karcie
@@ -152,6 +170,7 @@ Sekcja **Game stats** ustawia stan początkowy czatu. Agenci aktualizują tylko 
 | **Pools** postaci, takie jak HP | Agent **Character Tracker**, na podstawie walki, leczenia i wydarzeń fabularnych. Nie śledzi persony gracza. |
 | **Persona Status Bars** | Agent **Persona Stats**, po każdej wiadomości. |
 | **Pools** persony, takie jak HP | Agent **Persona Stats**, gdy w **Persona fields** (polach persony) włączone jest **RPG pools** (pule RPG). Każdy czat zaczyna od podanych tu wartości. |
+| **Tracker Custom Fields** | W przypadku postaci agent **Character Tracker**. W przypadku twojej persony agent **Persona Stats**, gdy w **Persona fields** włączone jest **Custom fields**. |
 | **Roleplay Stats** (Statystyki Roleplay), takie jak STR i DEX | Żaden agent. Są wysyłane razem z kartą na potrzeby walki i trybu Game Mode oraz opcjonalnych rzutów w trybie Roleplay lub Game Mode. |
 
 Jeśli nie włączysz odpowiedniego agenta, wartości należące do trackerów pozostają na ustawionych przez ciebie wartościach domyślnych. Sama sekcja **Game stats** niczego nie aktualizuje w trakcie gry. Sposób włączania tych agentów opisuje przewodnik [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).

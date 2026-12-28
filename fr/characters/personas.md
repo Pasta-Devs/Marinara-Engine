@@ -103,7 +103,7 @@ Ces fonctions marchent comme sur les personnages, avec le persona pour sujet :
 
 ### Caractéristiques de jeu
 
-La section **Game stats** comporte deux blocs distincts : **Activer Persona Stats** (des barres d'état pour les besoins comme la faim et l'humeur, que l'agent **Persona Stats** ajuste au fil de l'histoire) et **Activer les Caractéristiques de Roleplay** (des réserves comme les HP et des attributs comme la force). Elle contient aussi **Icône de Game Mode** et, quand un ensemble de règles de Game Mode est installé, **Fiches d'ensemble de règles**. Les valeurs que tu définis servent de valeurs de départ par défaut pour les nouveaux chats. Voir [Caractéristiques du persona](colors-and-stats.md#persona-stats) et [Comment les agents mettent à jour tes caractéristiques](colors-and-stats.md#how-agents-update-your-stats).
+La section **Game stats** comporte deux blocs distincts : **Activer Persona Stats** (des barres d'état pour les besoins comme la faim et l'humeur, que l'agent **Persona Stats** ajuste au fil de l'histoire) et **Activer les Caractéristiques de Roleplay** (des réserves comme les HP et des attributs comme la force). Elle contient aussi **Champs personnalisés du tracker** (voir [Champs personnalisés du tracker](colors-and-stats.md#tracker-custom-fields)), **Icône de Game Mode** et, quand un ensemble de règles de Game Mode est installé, **Fiches d'ensemble de règles**. Les valeurs que tu définis servent de valeurs de départ par défaut pour les nouveaux chats. Voir [Caractéristiques du persona](colors-and-stats.md#persona-stats) et [Comment les agents mettent à jour tes caractéristiques](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Importer et exporter des personas
 
