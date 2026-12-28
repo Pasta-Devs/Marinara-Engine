@@ -26,7 +26,6 @@ import {
 } from "@marinara-engine/shared";
 import { parseGameStateRow, regeneratedSwipeTrackerBase } from "../../../routes/generate/generate-route-utils.js";
 import { trimmedStringOrNull as filled } from "../../../utils/large-json.js";
-import type { TrackerWardrobeChangeEvent } from "../agent-result-effects/tracker-wardrobe.js";
 
 type StateRow = Record<string, unknown>;
 type NamedValue = { name: string; value: string };
@@ -184,7 +183,6 @@ export function keepStoredTrackerValues(
 export type TrackerBackfillReports = {
   /** Every quest the Quest Tracker named, with its latest description. */
   questDescriptions: ReadonlyMap<string, string>;
-  wardrobe: readonly TrackerWardrobeChangeEvent[];
   /** The `playerStats` lists that had a row after some step. An empty one that never had any says nothing. */
   foundLists: ReadonlySet<string>;
 };
@@ -209,10 +207,6 @@ export function trackerBackfillReplies(
   // The chat's own rows first, in its order.
   const place = (id: string) => (storedIds.includes(id) ? storedIds.indexOf(id) : storedIds.length);
   const characters = [...state.presentCharacters].sort((a, b) => place(a.characterId) - place(b.characterId));
-  const wardrobe = reports.wardrobe.map((change) => ({
-    character: change.characterId,
-    [change.slot]: change.itemName,
-  }));
 
   return {
     "world-state": {
@@ -226,7 +220,6 @@ export function trackerBackfillReplies(
           ? character
           : { characterId, ...character },
       ),
-      wardrobe,
     },
     "persona-stats": {
       ...(state.personaStats ? { stats: { updates: state.personaStats } } : {}),
@@ -234,7 +227,6 @@ export function trackerBackfillReplies(
       ...(filled(stats.status) ? { status: stats.status } : {}),
       ...(filled(stats.personaOutfit) ? { outfit: stats.personaOutfit } : {}),
       customFields: withValue(stats.personaCustomFields),
-      wardrobe,
     },
     "inventory-tracker": Object.fromEntries(
       INVENTORY_GROUPS.flatMap(([group, field]) =>

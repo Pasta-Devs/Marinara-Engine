@@ -24,9 +24,10 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const {
   applyTrackerFieldLocksToGameStatePatch,
+  CHAT_WARDROBE_METADATA_KEY,
   characterDataSchema,
+  characterTrackerLockKey,
   replaceBuiltInAgentDefinitions,
-  readChatWardrobePick,
   setChatWardrobePick,
   worldCustomFieldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
@@ -1050,7 +1051,11 @@ try {
   for (const { id, type } of await agents.list()) {
     if (type === "persona-stats") {
       await agents.update(id, {
-        settings: { personaFieldsOn: ["stats", "status", "customFields"], personaCustomFields: ["Vow"] },
+        settings: {
+          personaFieldsOn: ["stats", "status", "customFields"],
+          personaCustomFields: ["Vow"],
+          changeOutfitsFromStory: true,
+        },
       });
     }
     if (type === "character-tracker") await agents.update(id, { settings: { changeOutfitsFromStory: true } });
@@ -1082,6 +1087,7 @@ try {
           bars: [bar("Energy", 100, 100), { ...bar("Focus", 50, 50), min: -50, trackingNote: "Falls with noise." }],
         },
         trackerCustomFieldDefaults: [{ name: "Pride", value: "modest", trackingNote: "Rises with praise." }],
+        wardrobe: { items: [{ id: "cape", name: "Cape", mode: "outfit", prose: "Wool." }] },
       },
     },
   });
@@ -1437,24 +1443,36 @@ try {
     "character-tracker": { presentCharacters: [], wardrobe: [{ character: "Mira", outfit: "Linen shirt" }] },
   });
   assert.deepEqual(outfitChanges(await backfill(redressed.id, { keepFilled: false })), [["Linen shirt"]]);
-  // A Form that comes later hides it, also when the chat wore another outfit. What came before it no longer counts.
-  answerTrackers = async (prompt) => {
-    const change = prompt.includes("MSG_14_")
-      ? { form: "Wolf" }
-      : { outfit: prompt.includes("MSG_13_") ? "Linen shirt" : null };
-    return {
-      ...storyAnswers(prompt),
-      "character-tracker": { presentCharacters: [], wardrobe: [{ character: "Mira", ...change }] },
-    };
-  };
-  for (const outfit of [null, "gown"]) {
-    const wolf = await backfillChat({ presentCharacters: [] });
+  // Only what is worn at the end counts: a Form that comes later hides it, and an outfit taken off before it stays off
+  // no longer. A Form locked during the run stays as it was. The persona's outfit follows its own tracker.
+  for (const [outfit, lockForm] of [
+    [null, false],
+    ["gown", false],
+    ["gown", true],
+  ] as const) {
+    const wolf = await backfillChat();
     const metadata = JSON.parse(wolf.before.chat!.metadata);
     await chats.patchMetadata(wolf.id, setChatWardrobePick(metadata, "character", mira.id, "outfit", outfit));
-    await backfill(wolf.id, { keepFilled: false });
-    assert.deepEqual(readChatWardrobePick(JSON.parse((await chats.getById(wolf.id))!.metadata), "character", mira.id), {
-      formId: "wolf",
-      ...(outfit ? { outfitOff: true } : {}),
+    answerTrackers = async (prompt) => {
+      const change = prompt.includes("MSG_14_")
+        ? { form: "Wolf" }
+        : { outfit: prompt.includes("MSG_13_") ? "Linen shirt" : null };
+      if (lockForm && change.form) {
+        const lock = characterTrackerLockKey({ characterId: mira.id, name: "Mira" }, 0, "appearance");
+        await stateStore.updateByMessage(wolf.last, 0, wolf.id, { fieldLocks: { [lock]: true } });
+      }
+      return {
+        ...storyAnswers(prompt),
+        "character-tracker": { presentCharacters: [], wardrobe: [{ character: "Mira", ...change }] },
+        "persona-stats": { wardrobe: [{ character: "Wanderer", outfit: "Cape" }] },
+      };
+    };
+    const [changes] = outfitChanges(await backfill(wolf.id, { keepFilled: false }));
+    assert.deepEqual(changes?.sort(), ["Cape", ...(lockForm ? ["Linen shirt"] : ["Wolf", null])]);
+    const picks = JSON.parse((await chats.getById(wolf.id))!.metadata)[CHAT_WARDROBE_METADATA_KEY];
+    assert.deepEqual(picks, {
+      [`persona:${wanderer.id}`]: { outfitId: "cape" },
+      ...(lockForm ? {} : { [`character:${mira.id}`]: { formId: "wolf" } }),
     });
   }
   answerTrackers = answerFailing;

@@ -16,6 +16,7 @@ import {
   resolveTrackerWardrobeSettings,
   setChatWardrobePick,
   CHAT_WARDROBE_METADATA_KEY,
+  cardWardrobe,
   type AgentResult,
   type PresentCharacter,
   type TrackerFieldLocks,
@@ -24,8 +25,10 @@ import {
   type WardrobeEntityKind,
   type WardrobeItem,
 } from "@marinara-engine/shared";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
+import { createChatsStorage } from "../../storage/chats.storage.js";
 import type { AgentResultEffectDeps } from "./types.js";
 
 type Card = { id: string; name: string; nameAliases?: readonly string[] | null };
@@ -104,6 +107,34 @@ function resolveSlot(
   return !namesNone && normalizeTextForMatch(value) === NONE ? "off" : null;
 }
 
+/** The character list a tracker saved, and its locks. */
+type TrackedLocks = {
+  characters: ReadonlyArray<{ characterId?: unknown }>;
+  fieldLocks: TrackerFieldLocks | null | undefined;
+};
+
+/** A locked Outfit field keeps the outfit, a locked Appearance field keeps the Form. */
+function isSlotLocked(tracked: TrackedLocks, cardId: string, slot: Slot): boolean {
+  const rowIndex = tracked.characters.findIndex((row) => row.characterId === cardId);
+  return (
+    rowIndex >= 0 &&
+    isTrackerFieldLocked(
+      tracked.fieldLocks,
+      characterTrackerLockKey(
+        tracked.characters[rowIndex] as unknown as Pick<PresentCharacter, "characterId" | "name">,
+        rowIndex,
+        SLOT_LOCK_FIELD[slot],
+      ),
+    )
+  );
+}
+
+/** What a slot wears with this pick. */
+function wornItem(wardrobe: unknown, slot: Slot, pick: ReturnType<typeof readChatWardrobePick>): WardrobeItem | null {
+  const active = resolveActiveWardrobe(wardrobe, pick);
+  return slot === "form" ? active.form : active.outfit;
+}
+
 /**
  * Applies a tracker result's `wardrobe` entries. `tracked` is the character list as saved this turn and `fieldLocks`
  * its locks: a locked Outfit field keeps the outfit, a locked Appearance field keeps the Form. Never throws.
@@ -111,7 +142,7 @@ function resolveSlot(
 export async function applyTrackerWardrobeChanges(
   result: AgentResult,
   deps: AgentResultEffectDeps,
-  tracked: { characters: ReadonlyArray<Record<string, unknown>>; fieldLocks: TrackerFieldLocks | null | undefined },
+  tracked: TrackedLocks,
 ): Promise<TrackerWardrobeChangeEvent[]> {
   if (!resolveTrackerWardrobeSettings(deps.trackers.characters.agentSettings(result)).enabled) return [];
   const changes = readTrackerWardrobeChanges(result.data);
@@ -120,21 +151,56 @@ export async function applyTrackerWardrobeChanges(
     cards: deps.trackers.characters.cards,
     kind: "character",
     label: "tracker wardrobe",
-    locked: (card, slot) => {
-      const rowIndex = tracked.characters.findIndex((row) => row.characterId === card.id);
-      return (
-        rowIndex >= 0 &&
-        isTrackerFieldLocked(
-          tracked.fieldLocks,
-          characterTrackerLockKey(
-            tracked.characters[rowIndex] as unknown as Pick<PresentCharacter, "characterId" | "name">,
-            rowIndex,
-            SLOT_LOCK_FIELD[slot],
-          ),
-        )
-      );
-    },
+    locked: (card, slot) => isSlotLocked(tracked, card.id, slot),
   });
+}
+
+/**
+ * The end of a tracker backfill (#11942): for each outfit or Form its steps chose, the chat takes the pick in `copy`,
+ * the chat metadata the steps worked on. A locked one stays, and with `keepPicked` one the chat has picked itself.
+ */
+export async function takeOverWardrobePicks(args: {
+  db: DB;
+  chatId: string;
+  copy: unknown;
+  choices: ReadonlyArray<Pick<TrackerWardrobeChangeEvent, "characterId" | "characterName" | "slot">>;
+  personaId: string | null;
+  keepPicked: boolean;
+  loadLocks: () => Promise<TrackedLocks>;
+}): Promise<TrackerWardrobeChangeEvent[]> {
+  const { db, chatId, copy, choices, keepPicked } = args;
+  if (choices.length === 0) return [];
+  const characters = createCharactersStorage(db);
+  const planned: Array<(typeof choices)[number] & { kind: WardrobeEntityKind; wardrobe: unknown }> = [];
+  for (const choice of choices) {
+    const wardrobe = cardWardrobe((await characters.getById(choice.characterId))?.data);
+    planned.push({ ...choice, wardrobe, kind: choice.characterId === args.personaId ? "persona" : "character" });
+  }
+  const changed: TrackerWardrobeChangeEvent[] = [];
+  await createChatsStorage(db).patchMetadata(chatId, async (current) => {
+    // Read inside the write, which a lock or a pick made by hand waits for.
+    const locks = await args.loadLocks();
+    const taken = planned.filter(({ characterId, slot, kind }) => {
+      const pick = readChatWardrobePick(current, kind, characterId);
+      const picked = slot === "form" ? pick?.formId : pick?.outfitId || pick?.outfitOff;
+      return !(keepPicked && picked) && !isSlotLocked(locks, characterId, slot);
+    });
+    let next: Record<string, unknown> = current;
+    for (const { characterId, slot, kind } of taken) {
+      const pick = readChatWardrobePick(copy, kind, characterId);
+      const outfit = pick?.outfitOff ? WARDROBE_OUTFIT_OFF : pick?.outfitId;
+      next = setChatWardrobePick(next, kind, characterId, slot, (slot === "form" ? pick?.formId : outfit) ?? null);
+    }
+    changed.length = 0;
+    for (const { characterId, characterName, slot, kind, wardrobe } of taken) {
+      const was = wornItem(wardrobe, slot, readChatWardrobePick(current, kind, characterId));
+      const now = wornItem(wardrobe, slot, readChatWardrobePick(next, kind, characterId));
+      if (was?.id === now?.id) continue;
+      changed.push({ characterId, characterName, slot, itemName: now?.name ?? null, previousName: was?.name ?? null });
+    }
+    return taken.length > 0 ? { [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? {} } : {};
+  });
+  return changed;
 }
 
 /** The card the user plays, as the route knows it, when its Wardrobe has outfits or Forms (#10465). */
@@ -259,10 +325,6 @@ async function applyWardrobeChanges(
       for (const { card, slot, item, isDefault, items } of ordered) {
         const wardrobe = { items };
         const before = readChatWardrobePick(next, owner.kind, card.id);
-        const worn = (pick: ReturnType<typeof readChatWardrobePick>) => {
-          const active = resolveActiveWardrobe(wardrobe, pick);
-          return slot === "form" ? active.form : active.outfit;
-        };
         // The default is what no pick wears, so naming it clears the pick and stays quiet (#10170). Under a Form with
         // prose no pick wears nothing (#10255), so there it is put on as a pick. A chat that already picked it by name
         // keeps that pick (#10286): it is the same outfit, worn with its reminder.
@@ -284,8 +346,8 @@ async function applyWardrobeChanges(
           wrote = true;
         }
         // The toast follows what the chat wears, not the stored pick: a pick of the default and no pick wear the same.
-        const was = worn(before);
-        const now = worn(afterPick);
+        const was = wornItem(wardrobe, slot, before);
+        const now = wornItem(wardrobe, slot, afterPick);
         // A backfill's step reports every choice, because the chat may wear something else than its copy (#11942).
         if (deps.origin !== "backfill" && (was?.id ?? null) === (now?.id ?? null)) continue;
         changed.push({
