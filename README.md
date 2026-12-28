@@ -119,7 +119,7 @@
   <img src="docs/screenshots/Game_Mobile_Screen.png" width="30%" alt="Mobile Game Mode" />
 </p>
 <p align="center">
-  <em>Fully responsive — Conversations, Roleplay, and Game Mode all work on phones and tablets, in the Android app or as a PWA on iPhone and iPad</em>
+  <em>Fully responsive — Conversations, Roleplay, and Game Mode all work on phones and tablets, in the phone apps or as a PWA</em>
 </p>
 
 ---
@@ -139,9 +139,9 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed release notes. Tagged releases use
 | 🪟🍎🐧 Windows, macOS, Linux | [Desktop App Installation Guide](docs/installation/desktop-app.md) — recommended                                                                                                   |
 | 🤖 Android                  | [Download APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) · [Android App Installation Guide](docs/installation/android-app.md) — recommended |
 | 🐳 Docker / Podman          | [Container Installation Guide](docs/installation/containers.md) — to host Marinara headless, without a window                                                                          |
-| 📱 iOS / iPadOS             | [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md)                                                                                                                             |
+| 📱 iOS / iPadOS             | [iPhone and iPad App Installation Guide](docs/installation/iphone-app.md) — in testing · [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md) — until the app is in the App Store        |
 
-The desktop app opens Marinara in its own window and needs no browser, Node.js or Git. If you already have Marinara on the computer, it offers to copy your data. The Android app runs Marinara on the phone by itself, and it can also open a Marinara on another device.
+The desktop app opens Marinara in its own window and needs no browser, Node.js or Git. If you already have Marinara on the computer, it offers to copy your data. The Android app and the iPhone and iPad app run Marinara on the phone by itself, and they can also open a Marinara on another device. The iPhone and iPad app is in testing and will come to the App Store once Apple has approved it.
 
 To edit the code or start Marinara with a plain command, run it from source: see the manual setup in the [Windows](docs/installation/windows.md#manual-setup-without-the-launcher) or [macOS / Linux](docs/installation/macos-linux.md#manual-setup-without-the-launcher) guide.
 
@@ -232,6 +232,7 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | [docs/INSTALLATION.md](docs/INSTALLATION.md)                                         | Installation guide index (all platforms)                                                                           |
 | [docs/installation/desktop-app.md](docs/installation/desktop-app.md)                 | Desktop app for Windows, macOS and Linux: install, tray icon, updates, data folder                                 |
 | [docs/installation/android-app.md](docs/installation/android-app.md)                 | Android app: install, connect to another device, move data over from Termux                                        |
+| [docs/installation/iphone-app.md](docs/installation/iphone-app.md)                   | iPhone and iPad app: first start, connect to another device, backups, move data over                               |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md)                                       | Environment variables and `.env` reference                                                                         |
 | [docs/conversation/getting-started.md](docs/conversation/getting-started.md)         | Conversation Mode setup, DMs, groups, profiles (display name, about me, behavior), calls, selfies, and table games |
 | [docs/roleplay/getting-started.md](docs/roleplay/getting-started.md)                 | Roleplay Mode setup, sprites, HUD, agents, and connected chats                                                     |

@@ -51,6 +51,7 @@ import type { PersonaPortraitSaveSnapshot } from "../../hooks/use-persona-portra
 import type { StatIconLookup } from "../../hooks/use-stat-icons";
 import { PersonaPortraitStage } from "./PersonaPortraitStage";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { usePersonaCardBars } from "../../hooks/use-persona-card-bars";
 import { usePersonaStatsFieldSettings } from "../../hooks/use-persona-stats-field-settings";
 
 const PERSONA_COCKPIT_SHELF_CLASS = cn(
@@ -117,6 +118,7 @@ export function PersonaInventoryPanel({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { fieldsOn } = usePersonaStatsFieldSettings();
+  const cardBars = usePersonaCardBars();
   const { fieldLocks, lockMode, onToggleFieldLock } = useTrackerLockContext();
   const trackerWindow = useTrackerWindow();
   const personaPortraitSaveTimeoutsRef = useRef(new Map<string, number>());
@@ -361,6 +363,7 @@ export function PersonaInventoryPanel({
                       }
                       onRemapIcons={resolveStatIcon.remapPersonaStatIcons}
                       getLockKey={(index, field, stat) => personaStatTrackerLockKey(stat ?? index, field, index)}
+                      cardBars={cardBars}
                     />
                   )}
                   {showPersonaPools && (

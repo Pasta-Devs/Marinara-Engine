@@ -30,7 +30,7 @@ For the folder names, see [Where Marinara Stores Your Data](where-data-is-stored
 
 > **Warning:** A backup holds your saved API keys and the `.encryption-key` file that unlocks them. Never share it. Store it somewhere private.
 
-On Android you cannot reach the app's data folder, so **Download Backup** is the way to get a copy off the device.
+On Android, iPhone and iPad you cannot reach the app's data folder, so **Download Backup** is the way to get a copy off the device.
 
 If it did not work: if you see "Backup preparation timed out after one hour.", try again. If another device cannot download, check **Admin Access** (see above).
 

@@ -46,6 +46,7 @@ import { getAssetManifest } from "../../game/asset-manifest.service.js";
 import { readBackgroundMeta } from "../../background-library-meta.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { loadPriorBeholderState } from "../../agents/beholder-state.js";
+import { configuredPersonaStatBars, personaTrackingNotes } from "../../agents/persona-stat-bars.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { createChatsStorage } from "../../storage/chats.storage.js";
@@ -523,7 +524,7 @@ export async function buildRetryAgentContext(args: {
       ...recentMessages.map((message: any) => (typeof message.content === "string" ? message.content : "")),
       // Agent prompts and the author's note too, so `{{include::...}}` in them has lorebooks to read (#7212).
       ...resolvedAgents.flatMap((agent) => [agent.promptTemplate, JSON.stringify(agent.settings)]),
-      ...(personaContext.customFields?.map((field) => field.trackingNote ?? "") ?? []),
+      ...personaTrackingNotes(personaContext),
       typeof chatMeta.authorNotes === "string" ? chatMeta.authorNotes : "",
     ],
   });
@@ -1003,6 +1004,7 @@ export async function buildRetryAgentContext(args: {
       : null,
     wrapFormat,
     characterFieldsOff,
+    personaStatBars: configuredPersonaStatBars(personaContext.personaStats),
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,

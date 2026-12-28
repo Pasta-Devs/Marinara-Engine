@@ -747,6 +747,19 @@ try {
       name: "Ilse",
       extensions: {
         trackerCustomFieldDefaults: [{ name: "Pride", value: "{{user}} is modest", trackingNote }],
+        // #11937: a status bar's note too.
+        personaStats: {
+          enabled: true,
+          bars: [
+            {
+              name: "Mood",
+              value: 50,
+              max: 100,
+              color: "#22c55e",
+              trackingNote: "{{user}} likes to hear: {{include::Compliments::First}}",
+            },
+          ],
+        },
       },
     },
   });
@@ -757,7 +770,7 @@ try {
     phase: "post_processing",
     connectionId: connection.id,
     promptTemplate: "TRACKER_FIXTURE_persona-stats Return JSON.",
-    settings: { personaFieldsOn: ["customFields"] },
+    settings: { personaFieldsOn: ["stats", "customFields"] },
   });
   const noteChat = await chats.create({
     name: "Tracking notes",
@@ -781,8 +794,10 @@ try {
   }
   const notePrompts = trackerPrompts.slice(noteStart);
   assert.equal(notePrompts.length, 2, "the turn, then the retry");
-  for (const prompt of notePrompts)
+  for (const prompt of notePrompts) {
     assert.ok(prompt.includes("- Pride: Rises when Maren praises Ilse. 1 known."), prompt);
+    assert.ok(prompt.includes("- Mood (max 100, color #22c55e): Ilse likes to hear: Nice coat."), prompt);
+  }
   assert.equal((await storedVariables(noteChat!.id))?.noteOnly, undefined, "a note's variables stay out of the chat");
 
   // #10885: agents read the main prompt's time context on a turn and on a retry. {{idle_duration}} counts from the
