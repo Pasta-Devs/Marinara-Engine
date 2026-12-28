@@ -3275,6 +3275,7 @@
   "desktop.channel.builtIn": "Marinara Engine работает на Latest Stable вместо {{label}}",
   "desktop.channel.builtInDetail": "{{reason}} Приложение попробует снова при следующем запуске. Чтобы оно перестало пробовать, выберите Latest Stable в Настройки > Дополнительно > Обновления. {{log}}",
   "desktop.channel.cancelled": "Переключение отменено.",
+  "desktop.channel.dataInCopy": "Переместите папку данных из {{folder}}, чтобы приложение могло заменить копию этого канала выпусков.",
   "desktop.channel.delisted": "{{label}} ({{branch}}) больше не является каналом выпусков.",
   "desktop.channel.different": "Загрузка не совпадает с файлами, которые GitHub указывает для этой версии, поэтому приложение удалило ее и ничего из нее не запускало. Попробуйте позже.",
   "desktop.channel.downloading": "Загрузка исходного кода: {{size}}",

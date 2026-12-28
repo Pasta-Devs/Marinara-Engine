@@ -3275,6 +3275,7 @@
   "desktop.channel.builtIn": "Marinara Engine läuft mit Latest Stable statt mit {{label}}",
   "desktop.channel.builtInDetail": "{{reason}} Die App versucht es beim nächsten Start noch einmal. Wenn du das nicht willst, wähle Latest Stable unter Einstellungen > Erweitert > Aktualisierungen. {{log}}",
   "desktop.channel.cancelled": "Der Wechsel wurde abgebrochen.",
+  "desktop.channel.dataInCopy": "Verschiebe den Datenordner aus {{folder}} heraus, damit die App die Kopie dieses Release-Kanals ersetzen kann.",
   "desktop.channel.delisted": "{{label}} ({{branch}}) ist kein Release-Kanal mehr.",
   "desktop.channel.different": "Der Download passt nicht zu den Dateien, die GitHub für diese Version auflistet. Die App hat ihn deshalb gelöscht und nichts daraus ausgeführt. Versuch es später noch einmal.",
   "desktop.channel.downloading": "Quellcode wird heruntergeladen: {{size}}",
