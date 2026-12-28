@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "02e14e0c545eed0e648084cdc52d015917c26db9",
+  "sourceCommit": "2d2cc5e54a7340c1f6841ea7a3903ed69fb7aeed",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -194,8 +194,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "96705e4a23f5da90834f16c0ff7df8a87785556bd8ca9217bf361181ef4f9c4f",
-      "bytes": 16719
+      "sha256": "c8bd086feb71537875b4923db2de8776236fefd2b2eee369ad09e255a8030e00",
+      "bytes": 17479
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -209,8 +209,8 @@
     },
     {
       "path": "chats/messages.md",
-      "sha256": "a9dd25ec7408176fe1009ab43e4605f94bd4fafbcbb404a490ff004c500d7f1e",
-      "bytes": 14203
+      "sha256": "db5fdece93f63222bf80c22aff690e8f3771d720e914db7253d8168b6b8ddf99",
+      "bytes": 15649
     },
     {
       "path": "chats/peek-prompt.md",
@@ -219,8 +219,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "4d7021c03d77f9b696b2c3cc28a0ba15e1ffabb58f12a3762e234a2f8d6b273d",
-      "bytes": 22000
+      "sha256": "154f314303496f8cd4c3b527580eb43d28b47a9c8e4172d20803d0eb982e5451",
+      "bytes": 22644
     },
     {
       "path": "chats/settings-profiles.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "79afad758ffecb4e38fadf83598c272d0290babe707be2bddf45552e8806f73a",
-      "bytes": 18676
+      "sha256": "d62a8203b48ad41fafde21754b9d4a56a38d8c3792e05e10d38782b7270d8507",
+      "bytes": 18780
     },
     {
       "path": "chats/windows-and-layouts.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "5308bbffc3b5d4cdb0401d2b100551ed642865c8a8c29ebf2ff48ab407f03134",
-      "bytes": 25888
+      "sha256": "198621b14f96e1bffae937fc08bb60c5793d7f266a380f9dad0989bc21b3e943",
+      "bytes": 26029
     },
     {
       "path": "connections/subscription-clis.md",
@@ -694,8 +694,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "34f498f5dd088abb46dec3c7403bc30f9e8c6b3ce5e212912a317358a877aaa3",
-      "bytes": 29387
+      "sha256": "d44bfacb6fa3ca0d42e680b32df61a322e3d1d7f747fbe598cb0f1514f2c1190",
+      "bytes": 30426
     },
     {
       "path": "prompts/conditional-prompts.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/commands.md",
-      "sha256": "dc35fca2c1aad6d5bffd0b5ea208d5aa4ad9789839daff18b0de0c141fc1044c",
-      "bytes": 14661
+      "sha256": "1023a19ae98adc5128ae044bb1204573c4900d1a803201cd81985d6dfdee2e96",
+      "bytes": 14946
     },
     {
       "path": "roleplay/getting-started.md",
@@ -744,8 +744,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "ce74996df33771a8db3e5563f667158b0fe03a4f8f92b9e9f35b8494b2adc8ee",
-      "bytes": 24610
+      "sha256": "80bc85025cdf3f5afb4c479dbe42de87eeb88e00d52a364687c5973e0460c685",
+      "bytes": 25708
     },
     {
       "path": "roleplay/narrative-director.md",

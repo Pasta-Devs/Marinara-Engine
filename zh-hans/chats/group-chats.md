@@ -41,6 +41,8 @@
 - 一条回复演绎所有角色。在 Roleplay 中叫 **Merged (Narrator)**(合并叙述)，在 Conversation 中叫 **Grouped**(合并)。这是默认值。在 Roleplay 中，旁白是描述场景的声音，也包含在同一条回复里。
 - **Individual**(各自独立) 让每个角色各自回复一条。
 
+切换模式绝不会改动已保存回复的文字。在 Roleplay 中，切换到 **Individual** 之后，**Merged (Narrator)** 的回复仍然属于旁白：聊天里、导出文件里，以及模型读到的内容里都是如此。2.5.2 版本之前的合并回复没有记录是旁白在说话，所以 **Individual** 会把它们显示在第一个角色的名下。聊天处于 **Merged (Narrator)** 时，所有回复都显示为旁白的回复，包括角色在 **Individual** 下写的回复。要纠正单条回复，使用 [Change speaker](messages.md#change-who-said-a-message)(更改发言者)。
+
 在 Conversation 中切换到 **Individual** 时，会显示一条警告：**Individual replies can use many tokens**。每个回复的角色都会单独发起一次模型请求，开启了 Autonomous Messaging(自主消息) 的大群会很快消耗 Token。
 
 ### Color Dialogues(Roleplay，仅 Merged 模式)

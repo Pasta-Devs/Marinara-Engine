@@ -42,6 +42,8 @@ Ein deaktivierter Charakter bleibt in der Liste, wird aber bei jeder Antwort aus
 - Eine Antwort spricht für alle Charaktere. In Roleplay heißt das **Merged (Narrator)**, in Conversation **Grouped**. Das ist der Standard. In Roleplay ist der Erzähler eine Erzählstimme, die die Szene beschreibt, und er ist Teil derselben Antwort.
 - **Individual** gibt jedem Charakter eine eigene Antwort.
 
+Ein Wechsel des Modus ändert nie den Text gespeicherter Antworten. In Roleplay bleibt eine Antwort aus **Merged (Narrator)** auch nach dem Wechsel zu **Individual** eine Antwort des Erzählers: im Chat, in Exporten und in dem, was das Modell liest. Bei Merged-Antworten aus der Zeit vor Version 2.5.2 ist nicht gespeichert, dass der Erzähler gesprochen hat. Deshalb zeigt **Individual** sie unter dem Namen des ersten Charakters. Solange der Chat auf **Merged (Narrator)** steht, zeigt er jede Antwort als Antwort des Erzählers, auch die, die Charaktere unter **Individual** geschrieben haben. Um eine einzelne Antwort zu korrigieren, nutze [Change speaker](messages.md#change-who-said-a-message) (Sprecher ändern).
+
 In Conversation zeigt der Wechsel zu **Individual** eine Warnung: **Individual replies can use many tokens**. Jeder antwortende Charakter nutzt eine eigene Modellanfrage, und große Gruppen mit Autonomous Messaging verbrauchen schnell Tokens.
 
 ### Color Dialogues (Roleplay, nur bei Merged)

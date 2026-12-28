@@ -55,7 +55,10 @@ Każdy wpis pojawia się jako mała zaokrąglona etykietka. Liczba sztuk, na prz
 Każde pole można edytować, więc wartość źle ustawioną przez AI da się poprawić. Zmiana zapisuje się od razu. Kolejna odpowiedź wychodzi od poprawionej wartości, także wtedy, gdy ponownie generujesz poprawioną odpowiedź albo tworzysz jej nowy swipe.
 
 1. Otwórz tracker: na telefonie dotknij jego przycisku, a na komputerze otwórz jego sekcję w Tracker Panel albo w oknie Trackers.
-2. Kliknij wartość i wpisz nową.
+2. Kliknij wartość i wpisz nową. Na telefonie dotknij wartości dwa razy w **Player & Tracker**.
+3. Przy długim tekście kliknij **Expand editor** (rozwinięcie edytora, dwie strzałki nad polem), żeby pisać w dużym edytorze. Na telefonie wypełnia on cały ekran. Zamknij go, żeby zapisać tekst.
+
+**Expand editor** pojawia się podczas edycji tekstu, takiego jak **Look**, **Outfit**, **Thinks**, wartość świata, własne pole albo zadanie. Gdy pole ma tylko jeden wiersz, tekst z podziałami wierszy od razu otwiera się w dużym edytorze. Jeśli odpowiedź zmieni pole, gdy edytor jest otwarty, po zamknięciu zostaje tekst wpisany przez ciebie, a jeśli nic nie zostało wpisane, tekst z odpowiedzi. Gdy odpowiedź przeformułuje albo usunie cel zadania, który edytujesz, edytor zamyka się bez zapisywania. Tracker wydzielony do osobnego okna przeglądarki nie ma przycisku **Expand editor**.
 
 - **World State**: pola **Location**, **Date**, **Time**, **Weather**, **Temperature** oraz własne pola świata.
 - **Persona Stats**: linia **Status** oraz nazwane paski z wartością bieżącą i maksymalną. Paski da się dodawać i usuwać. Po włączeniu odpowiednich opcji **Persona fields** (pola persony) w agencie pod paskami pojawią się wiersz **Outfit** (strój), pola niestandardowe oraz pule RPG, takie jak HP i MP. Edytuj i blokuj je tak samo jak paski. Pule pochodzą z karty persony, a nazwy pól niestandardowych z ustawień agenta.
@@ -189,12 +192,12 @@ Możesz go otworzyć z każdego z tych miejsc:
 Edytor otwiera się na sekcji trackera, z którego go otwarto. Na przykład World State otwiera go na sekcji **Scene**.
 
 - **Linia tury**: wiersz pod polem wyszukiwania. Podaje wiadomość i swipe, które edytujesz, na przykład "Editing message #12 · swipe 2 of 3". **Latest** (najnowsza) oznacza najnowszą turę. Każdy swipe ma własny stan, więc żeby edytować inny, najpierw przełącz swipe'a.
-- **Sekcje**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** i **Active Quests**. Na telefonie są chipami nad edytorem. Kropka oznacza sekcję ze zmianami.
+- **Sekcje**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** i **Active Quests**. Na telefonie są chipami nad edytorem. Kropka oznacza sekcję ze zmianami. **Persona Stats** pokazuje też pola wyłączone w ustawieniach agenta.
 - **Wyszukiwanie**: wpisz klucz lub wartość, na przykład `mood`. Kliknij wynik, aby od razu do niego przejść.
 - **Fields** (pola): każda sekcja otwiera się jako **Fields**, z polami na tekst, liczby i wartości włącz/wyłącz.
 - **No value** (brak wartości): puste pole pokazuje wybór między **Text** (tekst), **Number** (liczba) i **On/off** (włącz/wyłącz).
 - **Add item** (dodanie elementu): dodaje wpis, kopiując ten powyżej.
-- **Add** (dodaj): dodaje nazwane pole do sekcji albo do pustej karty.
+- **Add** (dodaj): dodaje nazwane pole do sekcji, do pustej karty albo do własnych pól postaci.
 - **×**: usuwa wpis albo czyści wartość.
 - **JSON**: edycja surowych danych. **Format** (formatuj) porządkuje dane. Sekcji z błędnym kodem JSON nie da się zapisać, dopóki go nie naprawisz.
 - **Revert** (cofnij): cofa twoje zmiany w jednej sekcji.

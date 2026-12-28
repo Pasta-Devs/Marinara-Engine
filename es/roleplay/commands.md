@@ -76,6 +76,7 @@ Elige **Who can start combat** (Quién puede iniciar un combate): **All** los pe
 Activa **Whisper** para incluir apartes privados, secretos y visiones dentro de una respuesta. El comando es `[whisper: character="name" text="the secret"]`. Nombra exactamente a un personaje del chat, o a tu persona (el perfil que te representa). Solo ese personaje, el narrador y quien lo envía reciben el texto en sus prompts. Quien lo envía es el personaje que susurró, o tu persona cuando usas Impersonate. Marinara ignora un susurro con un nombre desconocido o ambiguo, así que el secreto no se filtra.
 
 - **Reveal a secret** (Revelar un secreto) muestra un susurro en tu pantalla. Solo cambia lo que ves, no lo que saben los personajes. Los susurros dirigidos a tu persona son visibles de inmediato.
+- Cuando una voz lee la respuesta, susurra lo que se le susurró a tu persona. Los susurros a un personaje nunca se leen en voz alta. Consulta [Susurros a tu persona](../media/tts-setup.md#whispers-to-your-persona).
 - **Edit whisper** (Editar susurro) te permite cambiar el texto y luego pulsar **Save** (Guardar). Para quitar un susurro, borra su texto y pulsa **Save**. **Cancel** (Cancelar) lo deja como estaba.
 - Puedes escribir un susurro en tu propio mensaje para susurrarle a un personaje. El mismo comando entre corchetes funciona cuando editas el mensaje de un personaje o del narrador. El texto puede ocupar varias líneas y conservar comillas, como `text=""I love you.""`.
 - Un mensaje que solo contiene un susurro se oculta a los personajes que no lo reciben.

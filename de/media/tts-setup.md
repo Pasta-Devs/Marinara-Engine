@@ -179,6 +179,17 @@ Liest Auto-play oder **Speak** eine Roleplay-Antwort vor, wird jeder Sound aus *
 
 Liest nichts die Antwort vor, wird jeder Sound abgespielt, sobald er fertig ist.
 
+<a id="whispers-to-your-persona"></a>
+
+### Geflüster an deine Persona
+
+Liest Auto-play oder **Speak** eine Roleplay-Antwort vor, wird [Geflüster](../roleplay/commands.md#whispers-and-secrets) an deine Persona dort vorgelesen, wo der Charakter es geschrieben hat, und zwar mit der Stimme des Charakters, der die Antwort geschickt hat. Auch eine Antwort, die nur aus Geflüster an deine Persona besteht, wird vorgelesen.
+
+- Die Stimme bekommt die Anweisung zu flüstern. Wie das klingt, hängt vom Sprachmodell ab, und manche Modelle ignorieren die Anweisung.
+- Ist **Only read dialogues** eingeschaltet, wird Geflüster ohne Anführungszeichen vollständig vorgelesen.
+- **Roleplay speaker extractor** bekommt das Geflüster nicht. In **Voice script & takes** (Sprechtext und Aufnahmen) hat es trotzdem eine eigene Zeile, die du dort bearbeiten kannst.
+- Geflüster an einen Charakter wird nie vorgelesen, auch nicht, wenn du **Reveal a secret** (ein Geheimnis aufdecken) gewählt hast.
+
 ### Textfilter und Emotionsanweisungen
 
 Diese Filter gelten für die manuelle und die automatische Wiedergabe, einschließlich Game-Erzählung und Sprechererkennung in Roleplay. Codeblöcke, Emojis und Sticker werden standardmäßig übersprungen. Die anderen beiden Filter sind anfangs aus.
