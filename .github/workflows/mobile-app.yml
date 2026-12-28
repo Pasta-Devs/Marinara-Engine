@@ -782,10 +782,19 @@ jobs:
       - name: Note once a minute what the Mac is busy with
         run: |
           mkdir -p "$QC_OUT"
-          nohup bash -c 'while sleep 60; do
-            date -u; sysctl -n vm.swapusage
-            top -l 2 -s 1 -n 8 -o mem -stats pid,command,cpu,mem | awk "/^Processes:/ { n++ } n == 2"
-          done' >"$QC_OUT/machine.log" 2>&1 &
+          (
+            set +e
+            while sleep 60; do
+              date -u
+              sysctl -n vm.swapusage
+              top -l 2 -s 1 -n 8 -o mem -stats pid,command,cpu,mem | awk '/^Processes:/ { n++ } n == 2'
+              echo "Processor use by name:"
+              ps -Aceo %cpu=,comm= |
+                awk '{ use = $1; $1 = ""; sum[$0] += use; count[$0]++ }
+                  END { for (name in sum) printf "%7.1f%% %4d x%s\n", sum[name], count[name], name }' |
+                sort -rn | head -n 12
+            done
+          ) >"$QC_OUT/machine.log" 2>&1 &
 
       # After the builds, not beside them: a simulator's first boot keeps GitHub's Mac (3 cores, 7 GB of memory) busy for
       # about 20 minutes, and builds beside it take longer than the two in a row. The checks run meanwhile, in an order that
