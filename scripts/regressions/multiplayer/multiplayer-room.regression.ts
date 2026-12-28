@@ -38,6 +38,7 @@ import {
   createChatsStorage,
   withChatMetadataPatchQueue,
 } from "../../../packages/server/src/services/storage/chats.storage.js";
+import { prepareUserRoleplayCommands } from "../../../packages/server/src/services/generation/roleplay-commands.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { newId } from "../../../packages/server/src/utils/id-generator.js";
 import { sendSseEvent, endGenerationOutput } from "../../../packages/server/src/routes/generate/sse.js";
@@ -1160,18 +1161,15 @@ try {
     id: "masked_12345",
     role: "assistant",
     characterId: null,
-    content: "A tall guest waits.",
-    extra: {
-      roleplayCommandActivity: [
-        {
-          command: { type: "mask", show: "A tall guest", truth: "KING OREN" },
-          raw: '[mask: show="A tall guest" truth="KING OREN"]',
-          contentOffset: 0,
-        },
-      ],
-    },
+    ...prepareUserRoleplayCommands({
+      content: '[mask: show="A tall guest" truth="KING OREN"] waits.',
+      extra: {},
+      metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: { mask: true } },
+      characters: [],
+    }),
     createdAt: new Date().toISOString(),
   };
+  assert.ok(JSON.stringify(maskedRow.extra).includes("KING OREN"));
   const maskedView = JSON.stringify(
     projectRoomSnapshot({
       room: next,
