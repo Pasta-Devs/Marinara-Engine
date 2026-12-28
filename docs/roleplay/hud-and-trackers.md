@@ -179,12 +179,12 @@ Open it from any of these:
 It opens on the section of the tracker you came from. World State opens on **Scene**, for example.
 
 - **Turn line**: the line under the search box. It names the message and swipe you are editing, for example "Editing message #12 · swipe 2 of 3". **Latest** marks the newest turn. Each swipe has its own state, so swipe first to edit another one.
-- **Sections**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** and **Active Quests**. On a phone they are chips above the editor. A dot marks a changed section.
+- **Sections**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** and **Active Quests**. On a phone they are chips above the editor. A dot marks a changed section. **Persona Stats** also shows fields that are switched off in the agent's settings.
 - **Search**: type a key or value, such as `mood`. Click a result to jump to it.
 - **Fields**: each section opens as **Fields**, with boxes for text, numbers and on/off values.
 - **No value**: an empty field shows a choice of **Text**, **Number** or **On/off**.
 - **Add item**: adds an entry, copying the one above it.
-- **Add**: adds a named field to a section or an empty card.
+- **Add**: adds a named field to a section, an empty card or a character's custom fields.
 - **×**: removes an entry, or clears a value.
 - **JSON**: edit the raw data. **Format** tidies it. A section with broken JSON cannot be saved until you fix it.
 - **Revert**: undoes your changes to one section.
