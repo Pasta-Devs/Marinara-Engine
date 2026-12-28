@@ -12,6 +12,7 @@ Marinara는 내 컴퓨터에서 직접 실행되고, 캐릭터, 채팅, 설정�
 
 - 데스크톱 앱에서는 폴더를 옮기지 않았다면 Windows에서 `%APPDATA%\Marinara Engine\data`, macOS에서 `~/Library/Application Support/Marinara Engine/data`, Linux에서 `~/.config/Marinara Engine/data`입니다.
 - Android 앱에서는 앱 전용 저장 공간 안에 있으며, 직접 열 수 없습니다. [Android에서 데이터 복사하기](#copy-your-data-from-android)를 참고하세요.
+- iPhone 및 iPad 앱에서는 앱 전용 저장 공간 안에 있습니다. 파일 앱에는 보이지 않습니다. iCloud에 있든 컴퓨터에 있든, 기기 자체 백업에는 이 폴더가 들어갑니다. [데이터 사본 보관하기](../installation/iphone-app.md#keep-a-copy-of-your-data)를 참고하세요.
 - 다른 방식으로 설치했다면 기본적으로 서버 파일 옆에 있는 `data`라는 폴더입니다. `DATA_DIR`을 설정했다면 `DATA_DIR`이 가리키는 폴더입니다.
 - 공식 Docker 컨테이너에서는 `/app/data`입니다.
 - 정확한 경로를 보려면 Marinara를 시작한 창(터미널 또는 콘솔)을 확인하세요. 시작할 때 `[storage] DATA_DIR=`로 시작하고 경로가 이어지는 줄이 출력됩니다. 그 창을 찾을 수 없다면 Marinara 폴더 안에서 `data`라는 폴더를 찾아보세요.

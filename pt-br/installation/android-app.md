@@ -113,6 +113,8 @@ Não deslize o aplicativo para fora da lista de aplicativos recentes e não toqu
 
 O aplicativo não procura versões novas sozinho. Para ver a versão que você tem, abra **Settings → Advanced → App Version** (Configurações → Avançado → Versão do aplicativo).
 
+Se você instalou o aplicativo pelo Google Play, o Google Play o atualiza. Se você instalou o arquivo do GitHub:
+
 1. Toque de novo em [Baixar o aplicativo Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk). O link sempre traz a versão mais recente.
 2. Abra o arquivo baixado e deixe o Android instalá-lo por cima do aplicativo que você tem.
 

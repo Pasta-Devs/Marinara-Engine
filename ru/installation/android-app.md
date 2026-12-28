@@ -113,6 +113,8 @@
 
 Приложение само не ищет новые версии. Узнать свою версию можно в **Settings → Advanced → App Version** (настройки → дополнительно → версия приложения).
 
+Если вы установили приложение из Google Play, его обновляет Google Play. Если вы установили файл с GitHub:
+
 1. Снова нажмите [Скачать приложение для Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk). Эта ссылка всегда ведет к самому новому выпуску.
 2. Откройте скачанный файл и разрешите Android установить его поверх текущего приложения.
 

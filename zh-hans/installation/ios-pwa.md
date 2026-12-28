@@ -1,6 +1,8 @@
 # iOS / iPadOS PWA 指南
 
-在 iPhone 或 iPad 上使用 Marinara Engine。Marinara 暂时还不能在这些设备上运行，所以要在 Safari 里打开运行在另一台设备上的 Marinara。然后可以把它作为 PWA 保存到主屏幕。PWA(Progressive Web App，渐进式网页应用) 是在自己的窗口里打开、用起来像应用的网站。
+不安装应用，也能在 iPhone 或 iPad 上使用 Marinara Engine。你在 Safari 里打开运行在另一台设备上的 Marinara。然后可以把它作为 PWA 保存到主屏幕。PWA(Progressive Web App，渐进式网页应用) 是在自己的窗口里打开、用起来像应用的网站。
+
+要在 iPhone 或 iPad 本机上运行 Marinara，见 [iPhone 和 iPad 应用](iphone-app.md)。应用正在测试中，Apple 批准后就会在 App Store 上架。
 
 ## 服务器运行在哪里
 
@@ -10,7 +12,7 @@
 - 使用 [Docker 或 Podman](containers.md) 的家庭服务器或电脑。
 - 旧的安装：[Windows](windows.md)、[macOS 或 Linux](macos-linux.md) 或 [Android 上的 Termux](android-termux.md)。
 
-[Android 应用](android-app.md)无法为其他设备提供服务。
+[Android 应用](android-app.md)和 [iPhone 和 iPad 应用](iphone-app.md)无法为其他设备提供服务。
 
 <a id="quick-path"></a>
 <a id="connect-from-safari"></a>
@@ -82,6 +84,7 @@ Safari 有时会一直保留旧版本的应用，或者保存下来的应用卡�
 
 ## 相关指南
 
+- [iPhone 和 iPad 应用安装指南](iphone-app.md)
 - [远程访问：登录与 IP 允许列表](../REMOTE_ACCESS.md)
 - [常见问题](../FAQ.md)
 - [Marinara Engine 故障排查](../TROUBLESHOOTING.md)

@@ -15,7 +15,7 @@ Marinaraは初回起動時に空の`.env`を作成します。各行は`KEY=valu
 | デスクトップアプリ | アプリの[データフォルダー](installation/desktop-app.md#find-your-data-and-settings) |
 | ソースから、Windowsインストーラーで、またはTermuxでのインストール | プロジェクトのルートフォルダー |
 | 公式のDockerイメージまたはPodmanイメージ | `/app/data/.env`(データと同じボリュームの中) |
-| Androidアプリ | ありません。スマートフォンには、編集できるこのファイルがありません。 |
+| Androidアプリ、iPhoneとiPadのアプリ | ありません。スマートフォンには、編集できるこのファイルがありません。 |
 
 1. プロジェクトのルートフォルダーにある`.env.example`を開きます。すべての設定とそのデフォルト値が並んでいます。デスクトップアプリやコンテナーの場合は、[GitHubの`.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)を参照してください。
 2. 必要な行を`.env`にコピーします。

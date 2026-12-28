@@ -142,7 +142,7 @@ Sekcje pojawiają się w tej kolejności. Niektóre są widoczne tylko w aplikac
 
 | Sekcja | Co zawiera | Więcej informacji |
 | --- | --- | --- |
-| **Engine in This App** (Marinara Engine w tej aplikacji) | Wybór, którą instancję aplikacji Marinara Engine otwiera aplikacja mobilna: tę na telefonie czy na innym urządzeniu. Tylko aplikacje mobilne. | [Aplikacja na system Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** (Marinara Engine w tej aplikacji) | Wybór, którą instancję aplikacji Marinara Engine otwiera aplikacja mobilna: tę na telefonie czy na innym urządzeniu. Tylko aplikacje mobilne. | [Aplikacja na system Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [aplikacja na iPhone'a i iPada](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access** (Dostęp) | Logowanie, które pozwala innym urządzeniom otwierać aplikację Marinara Engine. Niedostępne w aplikacji mobilnej. | [Dostęp zdalny](../REMOTE_ACCESS.md) |
 | **Multiplayer** (gra wieloosobowa) | Udostępnianie wspólnych sesji i dołączanie do nich. Niedostępne w aplikacji mobilnej. | [Gra wieloosobowa](multiplayer.md) |
 | **Features** (Funkcje) | Opcjonalne zachowania serwera, wszystkie domyślnie wyłączone. | [Przełączniki funkcji](features.md) |

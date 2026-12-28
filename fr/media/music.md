@@ -73,6 +73,8 @@ Quand Music DJ tourne dans un chat Roleplay, sa carte propose une liste **Spotif
 - **Artist** : chercher autour d'un artiste, saisi dans le champ **Artist**.
 - **Any Spotify** : laisser le DJ utiliser la recherche Spotify quand une recherche convient à la scène.
 
+<a id="set-up-youtube"></a>
+
 ## Configurer YouTube
 
 Le mode YouTube demande une clé API YouTube Data, gratuite. Une clé API est un code secret qui permet à Marinara d'utiliser un service en ton nom. Aucune connexion à YouTube ni abonnement Premium n'est nécessaire.

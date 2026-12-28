@@ -30,7 +30,7 @@
 
 > **경고:** 백업에는 저장된 API 키와 그 키를 푸는 `.encryption-key` 파일이 들어 있습니다. 절대 남에게 공유하지 마세요. 남이 볼 수 없는 곳에 보관하세요.
 
-Android에서는 앱의 데이터 폴더에 접근할 수 없으므로, 기기 밖으로 사본을 꺼내는 방법은 **Download Backup**뿐입니다.
+Android와 iPhone, iPad에서는 앱의 데이터 폴더에 접근할 수 없으므로, 기기 밖으로 사본을 꺼내는 방법은 **Download Backup**뿐입니다.
 
 작동하지 않는 경우: "Backup preparation timed out after one hour."라는 메시지가 보이면 다시 시도하세요. 다른 기기에서 다운로드할 수 없다면 **Admin Access**를 확인하세요(위 내용 참고).
 

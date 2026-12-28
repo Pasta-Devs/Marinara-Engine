@@ -73,6 +73,8 @@ Music DJがRoleplayのチャットで動いているとき、そのカードに�
 - **Artist**: 1人のアーティストの周辺を探します。アーティストは**Artist**欄に入力します。
 - **Any Spotify**: 場面に検索が合うときは、DJにSpotify検索を使わせます。
 
+<a id="set-up-youtube"></a>
+
 ## YouTubeの設定
 
 YouTubeモードには、無料のYouTube Data APIキーが必要です。APIキーとは、Marinaraが代わりにサービスを使えるようにする秘密の文字列です。YouTubeへのログインもPremiumも必要ありません。

@@ -1,6 +1,8 @@
 # iOS / iPadOS PWAガイド
 
-iPhoneやiPadでMarinara Engineを使います。これらのデバイスではまだMarinaraを実行できないため、別のデバイスで動いているMarinaraをSafariで開きます。その後、PWAとしてホーム画面に保存できます。PWA(Progressive Web App)は、アプリのように専用のウィンドウで開くウェブサイトです。
+アプリを使わずに、iPhoneやiPadでMarinara Engineを使います。別のデバイスで動いているMarinaraをSafariで開きます。その後、PWAとしてホーム画面に保存できます。PWA(Progressive Web App)は、アプリのように専用のウィンドウで開くウェブサイトです。
+
+iPhoneやiPad自体でMarinaraを動かすには、[iPhoneとiPadのアプリ](iphone-app.md)を参照してください。このアプリはテスト中で、Appleに承認されしだいApp Storeで公開されます。
 
 ## サーバーを動かす場所
 
@@ -10,7 +12,7 @@ iPhoneやiPadでMarinara Engineを使います。これらのデバイスでは�
 - [DockerまたはPodman](containers.md)を使うホームサーバーやコンピューター。
 - 以前のインストール: [Windows](windows.md)、[macOSまたはLinux](macos-linux.md)、[AndroidのTermux](android-termux.md)。
 
-[Androidアプリ](android-app.md)は、ほかのデバイスにサービスを提供できません。
+[Androidアプリ](android-app.md)と[iPhoneとiPadのアプリ](iphone-app.md)は、ほかのデバイスにサービスを提供できません。
 
 <a id="quick-path"></a>
 <a id="connect-from-safari"></a>
@@ -82,6 +84,7 @@ Safariが古いバージョンのアプリを保持し続けたり、保存し�
 
 ## 関連ガイド
 
+- [iPhoneとiPadのアプリのインストールガイド](iphone-app.md)
 - [リモートアクセス: ログインとIP許可リスト](../REMOTE_ACCESS.md)
 - [よくある質問](../FAQ.md)
 - [Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)

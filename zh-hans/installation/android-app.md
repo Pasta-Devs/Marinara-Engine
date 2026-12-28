@@ -113,6 +113,8 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定手机。�
 
 应用不会自己检查有没有新版本。要查看你现在的版本，打开 **Settings → Advanced → App Version**(设置 → 高级 → 应用版本)。
 
+如果应用是从 Google Play 安装的，Google Play 会更新它。如果你安装的是 GitHub 上的文件：
+
 1. 再次点击[下载 Android 应用](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)。这个链接下载的始终是最新版本。
 2. 打开下载的文件，让 Android 把它覆盖安装到现有的应用上。
 

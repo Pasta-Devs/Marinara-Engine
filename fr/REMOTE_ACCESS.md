@@ -20,14 +20,14 @@ Avant de commencer, permets aux autres appareils d'accéder au serveur :
 - **Application de bureau :** suis [Permettre aux autres appareils de se connecter](installation/desktop-app.md#let-other-devices-connect).
 - **Docker ou Podman :** suis [Ouvrir Marinara depuis un autre appareil](installation/containers.md#open-marinara-from-another-device).
 - **`pnpm start` :** définis `HOST=0.0.0.0` dans `.env` et redémarre.
-- **Application Android :** une instance de Marinara qui s'exécute dans l'application ne répond qu'à cette application ; les autres appareils ne peuvent donc pas l'ouvrir.
+- **Application Android et application pour iPhone et iPad :** une instance de Marinara qui s'exécute dans l'application ne répond qu'à cette application ; les autres appareils ne peuvent donc pas l'ouvrir.
 
 1. Définis des identifiants (voir [Option 1](#option-1-login-recommended)). Depuis l'autre appareil, tu peux le faire sur la page qui te bloque, avec le code de configuration à usage unique du log du serveur.
 2. Sur l'ordinateur qui exécute Marinara, va dans **Paramètres → Avancé → Accès**. Sous **Open on a phone or tablet** (ouvrir sur un téléphone ou une tablette), tu vois l'adresse et son code QR, par exemple `http://192.168.1.50:7860`. S'il y a plusieurs adresses, choisis celle du réseau qu'utilise ton autre appareil.
-3. Sur l'autre appareil, scanne le code QR avec l'appareil photo, ou ouvre l'adresse dans un navigateur. Dans l'application Android, [connecte-toi à cette instance](installation/android-app.md#connect-to-marinara-on-another-device) à la place.
+3. Sur l'autre appareil, scanne le code QR avec l'appareil photo, ou ouvre l'adresse dans un navigateur. Dans l'[application Android](installation/android-app.md#connect-to-marinara-on-another-device) ou l'[application pour iPhone et iPad](installation/iphone-app.md#connect-to-marinara-on-another-device), connecte-toi à cette instance à la place.
 4. Connecte-toi avec ton nom d'utilisateur et ton mot de passe. Pour ajouter d'autres appareils sans saisir le mot de passe, utilise **Ajouter un appareil** dans **Paramètres → Avancé → Accès**.
 
-N'utilise pas `127.0.0.1` ni `localhost` sur l'autre appareil. Cette adresse désigne l'appareil lui-même. Sur un iPhone ou un iPad, tu peux ensuite enregistrer Marinara sur l'écran d'accueil : voir [Ajouter à l'écran d'accueil](installation/ios-pwa.md#add-to-home-screen).
+N'utilise pas `127.0.0.1` ni `localhost` sur l'autre appareil. Cette adresse désigne l'appareil lui-même. Dans Safari sur un iPhone ou un iPad, tu peux ensuite enregistrer Marinara sur l'écran d'accueil : voir [Ajouter à l'écran d'accueil](installation/ios-pwa.md#add-to-home-screen).
 
 <a id="find-the-address-yourself"></a>
 

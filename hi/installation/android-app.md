@@ -113,6 +113,8 @@ Marinara के आगे लगी [लॉगिन प्रॉक्सी](.
 
 ऐप नए वर्ज़न अपने आप नहीं ढूँढता। आपके पास कौन सा वर्ज़न है, यह देखने के लिए **Settings → Advanced → App Version** (सेटिंग्स → एडवांस्ड → ऐप का वर्ज़न) खोलें।
 
+अगर आपने ऐप Google Play से इंस्टॉल किया है, तो Google Play उसे अपडेट करता है। अगर आपने GitHub की फ़ाइल इंस्टॉल की है:
+
 1. दोबारा [Android ऐप डाउनलोड करें](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) पर टैप करें। इस लिंक से हमेशा सबसे नया रिलीज़ मिलता है।
 2. डाउनलोड की गई फ़ाइल खोलें और Android को उसे मौजूदा ऐप के ऊपर इंस्टॉल करने दें।
 

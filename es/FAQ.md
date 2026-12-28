@@ -12,7 +12,7 @@ Una vez hecho esto, abre **Settings → Advanced → Access** (Configuración �
 
 ## ¿Hay una app móvil para Marinara?
 
-Sí, para Android. La [app de Android](installation/android-app.md) ejecuta Marinara en el teléfono por sí sola, y también puede abrir un Marinara en otro dispositivo.
+Sí. La [app de Android](installation/android-app.md) y la [app para iPhone y iPad](installation/iphone-app.md) ejecutan Marinara en el teléfono o la tableta por sí solas, y también pueden abrir un Marinara en otro dispositivo. La app para iPhone y iPad está en pruebas y llegará a la App Store cuando Apple la apruebe.
 
 En cualquier teléfono o tableta, también puedes abrir en un navegador el Marinara de otro dispositivo. La mayoría de los navegadores ofrecen **Add to Home Screen** (Agregar a la pantalla de inicio) o **Install App** (Instalar app), que la guarda como PWA (un sitio web que se abre como una app, sin barra del navegador). En iPhone y iPad, consulta la [Guía de PWA en iOS](installation/ios-pwa.md).
 
@@ -111,11 +111,11 @@ Abre **Settings → Data → Backup & Restore** (Configuración → Datos → Co
 
 ## ¿Cómo funcionan las extensiones, y puedo importar código de terceros?
 
-De forma predeterminada, solo Professor Mari crea borradores de Personal Extension (Extensión personal). Un borrador empieza desactivado, y apruebas su código exacto antes de que se ejecute. Las importaciones de terceros están ocultas hasta que el operador del anfitrión establece `ENABLE_EXTERNAL_EXTENSIONS=true` en `.env` y tú aceptas la advertencia en **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro). Cuando Marinara se ejecuta en tu teléfono con la app de Android, las extensiones de otras personas no funcionan. Para usarlas, conecta la app a un Marinara en una computadora. Consulta [Extensiones personales](extending/personal-extensions.md).
+De forma predeterminada, solo Professor Mari crea borradores de Personal Extension (Extensión personal). Un borrador empieza desactivado, y apruebas su código exacto antes de que se ejecute. Las importaciones de terceros están ocultas hasta que el operador del anfitrión establece `ENABLE_EXTERNAL_EXTENSIONS=true` en `.env` y tú aceptas la advertencia en **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro). Cuando Marinara se ejecuta en tu teléfono o tableta con la app de Android o la app para iPhone y iPad, las extensiones de otras personas no funcionan. Para usarlas, conecta la app a un Marinara en una computadora. Consulta [Extensiones personales](extending/personal-extensions.md).
 
 ## ¿Dónde se almacenan mis datos?
 
-En el dispositivo que ejecuta Marinara. La app de escritorio y la app de Android tienen su propia carpeta de datos. Las demás instalaciones usan la carpeta `data` de la instalación. Nada se almacena en la nube. Consulta [Dónde guarda Marinara tus datos](data/where-data-is-stored.md).
+En el dispositivo que ejecuta Marinara. La app de escritorio y las apps para teléfonos tienen su propia carpeta de datos. Las demás instalaciones usan la carpeta `data` de la instalación. Marinara no almacena nada en la nube. La copia de seguridad que un iPhone o iPad hace de sí mismo, también en iCloud, incluye los datos de la app. Consulta [Dónde guarda Marinara tus datos](data/where-data-is-stored.md).
 
 ## ¿Perderé mis datos cuando actualice?
 
@@ -143,7 +143,7 @@ En la pantalla de inicio, haz clic en **Documentation** (Documentación) en los 
 
 ## ¿Dónde consigo ayuda o reporto un error?
 
-Empieza con [Solución de problemas](TROUBLESHOOTING.md). En la pantalla de inicio, **Discord** abre el chat de la comunidad y **Support** (Soporte) abre la página de soporte del proyecto. Reporta errores y solicitudes de funciones en la página de GitHub del proyecto. En la app de Android también puedes [informar de un problema](installation/android-app.md#report-a-problem) sin una cuenta de GitHub.
+Empieza con [Solución de problemas](TROUBLESHOOTING.md). En la pantalla de inicio, **Discord** abre el chat de la comunidad y **Support** (Soporte) abre la página de soporte del proyecto. Reporta errores y solicitudes de funciones en la página de GitHub del proyecto. En la [app de Android](installation/android-app.md#report-a-problem) y la [app para iPhone y iPad](installation/iphone-app.md#report-a-problem) también puedes informar de un problema sin una cuenta de GitHub.
 
 ## Guías relacionadas
 

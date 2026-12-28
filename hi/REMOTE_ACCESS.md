@@ -20,14 +20,14 @@
 - **डेस्कटॉप ऐप:** [दूसरे डिवाइस को जुड़ने देना](installation/desktop-app.md#let-other-devices-connect) के स्टेप अपनाएँ।
 - **Docker या Podman:** [दूसरे डिवाइस से Marinara खोलना](installation/containers.md#open-marinara-from-another-device) के स्टेप अपनाएँ।
 - **`pnpm start`:** `.env` में `HOST=0.0.0.0` सेट करें और रीस्टार्ट करें।
-- **Android ऐप:** ऐप में चलने वाला Marinara सिर्फ़ उसी ऐप को जवाब देता है, इसलिए दूसरे डिवाइस उसे नहीं खोल सकते।
+- **Android ऐप, iPhone और iPad का ऐप:** ऐप में चलने वाला Marinara सिर्फ़ उसी ऐप को जवाब देता है, इसलिए दूसरे डिवाइस उसे नहीं खोल सकते।
 
 1. लॉगिन सेट करें (देखें [विकल्प 1](#option-1-login-recommended))। दूसरे डिवाइस से, आपको रोकने वाले पेज पर सर्वर लॉग का एक बार इस्तेमाल होने वाला सेटअप कोड देकर आप यह कर सकते हैं।
 2. जिस कंप्यूटर पर Marinara चलता है, वहाँ **Settings → Advanced → Access** (सेटिंग्स → एडवांस्ड → एक्सेस) पर जाएँ। **Open on a phone or tablet** (फ़ोन या टैबलेट पर खोलें) के नीचे पता और उसका QR कोड दिखता है, जैसे `http://192.168.1.50:7860`। कई पते हों, तो उस नेटवर्क वाला चुनें जिसे आपका दूसरा डिवाइस इस्तेमाल करता है।
-3. दूसरे डिवाइस पर कैमरे से QR कोड स्कैन करें, या ब्राउज़र में पता खोलें। Android ऐप में इसके बजाय [उससे कनेक्ट करें](installation/android-app.md#connect-to-marinara-on-another-device)।
+3. दूसरे डिवाइस पर कैमरे से QR कोड स्कैन करें, या ब्राउज़र में पता खोलें। [Android ऐप](installation/android-app.md#connect-to-marinara-on-another-device) या [iPhone और iPad के ऐप](installation/iphone-app.md#connect-to-marinara-on-another-device) में इसके बजाय ऐप को उससे कनेक्ट करें।
 4. अपने यूज़रनेम और पासवर्ड से साइन इन करें। पासवर्ड टाइप किए बिना और डिवाइस जोड़ने के लिए **Settings → Advanced → Access** में **Add a device** (डिवाइस जोड़ें) इस्तेमाल करें।
 
-दूसरे डिवाइस पर `127.0.0.1` या `localhost` इस्तेमाल न करें। उस पते का मतलब वही डिवाइस है। iPhone या iPad पर इसके बाद आप Marinara को Home Screen पर सेव कर सकते हैं: देखें [Home Screen पर जोड़ें](installation/ios-pwa.md#add-to-home-screen)।
+दूसरे डिवाइस पर `127.0.0.1` या `localhost` इस्तेमाल न करें। उस पते का मतलब वही डिवाइस है। iPhone या iPad पर Safari में, इसके बाद आप Marinara को Home Screen पर सेव कर सकते हैं: देखें [Home Screen पर जोड़ें](installation/ios-pwa.md#add-to-home-screen)।
 
 <a id="find-the-address-yourself"></a>
 

@@ -3,7 +3,7 @@
 症状を探して、その対処法に従ってください。ほとんどの問題は、Marinaraを再起動すると解消します。
 
 - **デスクトップアプリ:** トレイアイコンのメニューで**Quit Marinara Engine**(Marinara Engineを終了)を選んでから、アプリをもう一度起動します。トレイアイコンが表示されないLinuxデスクトップでは、ウィンドウで<kbd>Ctrl</kbd>+<kbd>Q</kbd>を押します。
-- **Androidアプリ:** 最近使ったアプリの一覧からスワイプしてアプリを消し、もう一度開きます。アプリが別のデバイスに接続している場合は、そのデバイスでMarinaraを再起動します。
+- **Androidアプリ、iPhoneとiPadのアプリ:** 最近使ったアプリの一覧からスワイプしてアプリを消し、もう一度開きます。アプリが別のデバイスに接続している場合は、そのデバイスでMarinaraを再起動します。
 - **そのほかのインストール:** ランチャー(`start.bat`、`start.sh`、または`start-termux.sh`)を使います。
 
 ## 最初に試すこと
@@ -34,7 +34,7 @@
 
 原因の多くは、次の3つのどれかです。
 
-- **アドレス。** ページがタイムアウトします。`HOST=0.0.0.0`が設定されていない場合、サーバーは`127.0.0.1`(このコンピューターのみ)を待ち受けます。ランチャーはこの設定を行います。`pnpm start`やデスクトップアプリでは、自分で設定してください。デスクトップアプリの場合は、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)を参照してください。Dockerではポートを公開してください。[別のデバイスからMarinaraを開く](installation/containers.md#open-marinara-from-another-device)を参照してください。Androidアプリの中で動いているMarinaraは、そのアプリにしか応答しません。
+- **アドレス。** ページがタイムアウトします。`HOST=0.0.0.0`が設定されていない場合、サーバーは`127.0.0.1`(このコンピューターのみ)を待ち受けます。ランチャーはこの設定を行います。`pnpm start`やデスクトップアプリでは、自分で設定してください。デスクトップアプリの場合は、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)を参照してください。Dockerではポートを公開してください。[別のデバイスからMarinaraを開く](installation/containers.md#open-marinara-from-another-device)を参照してください。Androidアプリや、iPhoneとiPadのアプリの中で動いているMarinaraは、そのアプリにしか応答しません。
 - **ネットワーク。** 両方のデバイスが同じWi-Fiネットワークにつながっている必要があり、ファイアウォールがポートをふさいでいてはいけません。デフォルトのポートは`7860`で、`PORT`を設定した場合はその値です。
 - **ログイン。** ページに**Access blocked**と表示されるか、**403**が返されます。サーバーログのワンタイムセットアップコードを使うか、**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)でログインを設定してください。[方法1: ログイン](REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。`IP_ALLOWLIST`が設定されている場合は、デバイスのアドレスを追加するか、その設定を削除してください。一覧にないデバイスには、ログインしていても**403**が返されます。
 
@@ -392,6 +392,29 @@ Marinaraは、`.charx`カード、`.marinara`パッケージ、エージェン�
 | JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download Backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
 | `Import failed: ENOSPC: no space left on device` | インポートには、ファイルのサイズの約2倍の空き容量が必要です。空き容量を増やしてから、もう一度インポートします。 |
 
+<a id="iphone-and-ipad-app-problems"></a>
+
+## iPhoneとiPadのアプリの問題
+
+[iPhoneとiPadのアプリ](installation/iphone-app.md)についての問題です。Safariやホーム画面のアイコンからMarinaraを開いている場合は、[iOS / iPadOS PWAガイド](installation/ios-pwa.md)を参照してください。
+
+| メッセージまたは症状 | 対処法 |
+| --- | --- |
+| **Start Marinara Engine**(Marinara Engineを起動)ボタンがなく、iOSまたはiPadOSのアップデートを求められる | デバイスの設定の**General → Software Update**(一般 → ソフトウェアアップデート)でアップデートしてから、もう一度Marinara Engineを開きます。それまでは、別のデバイスのMarinaraに接続できます。 |
+| **This phone's storage is full.** | デバイスの空き容量がありません。空き容量を増やしてから、**Try again**(もう一度試す)をタップします。 |
+| **Marinara Engine stopped three times in a row** | デバイスのメモリーが足りません。ほかのアプリを閉じてから、**Try again**をタップします。 |
+| **Nothing answered there.** | そのアドレスから応答がありません。別のデバイスでMarinaraが動いていること、ほかのデバイスからの接続を受け付けていること、iPhoneやiPadが同じネットワークにつながっていることを確認します。 |
+| **This phone does not let the app reach your network.** | アプリのネットワーク接続が許可されていません。デバイスの設定で**Privacy & Security → Local Network**(プライバシーとセキュリティ → ローカルネットワーク)を開き、Marinara Engineをオンにします。それからアプリで**Try again**をタップします。 |
+| **This phone opens http:// only on your own network** | IPアドレス、ドットのない名前、または`.local`で終わる名前を使います。それ以外のアドレスには`https://`を使います。 |
+| **This phone does not trust the Engine's certificate.** | デバイスがEngineの証明書を信頼していません。信頼できる認証局の証明書を使うか、自宅のネットワークで`http://`のアドレスを使います。 |
+| **This phone keeps the app off the camera.** | アプリにカメラの使用が許可されていません。**Open the app's settings**(アプリの設定を開く)をタップしてカメラをオンにするか、アドレスを入力します。 |
+| アプリを離れると返信が途中で切れる | [返信の途中でアプリを離れる](installation/iphone-app.md#leave-the-app-during-a-reply)を参照してください。 |
+| ログイン用プロキシを通してサインインするとき、Googleのサインインページが開かない | Googleはそのページをブラウザーでしか表示しません。別のサインイン方法を選ぶか、Marinara自身のログインを使います。 |
+| **Some API keys are needed again** | データが別のデバイスから来ていて、APIキーを復号するキーがありません。**Connections**(接続)で、それぞれのキーを入力し直します。 |
+| エージェントに「Not downloaded on this device. Get it again to use it.」と表示される | **Agent Organizer**(エージェント管理)で、エージェントをもう一度ダウンロードします。エージェントのデータは残っています。 |
+| JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download Backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
+| `Import failed: ENOSPC: no space left on device` | インポートには、ファイルのサイズよりも多くの空き容量が必要です。空き容量を増やしてから、もう一度インポートします。 |
+
 <a id="android-problems"></a>
 
 <a id="termux-problems"></a>
@@ -537,7 +560,7 @@ Raspberry Pi 4などのARMデバイスで、AIへのリクエストを送るた�
 
 スイッチが無効になっている場合は、ホスト側のフラグがまだfalseか、アプリが変更をまだ検知していません。[サーバー設定](CONFIGURATION.md)で説明している、実際に使われている`.env`を編集したか確認してください。Dockerでは通常`/app/data/.env`です。
 
-スマートフォンの[Androidアプリ](installation/android-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External Extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
+スマートフォンやタブレットの[Androidアプリ](installation/android-app.md)、または[iPhoneとiPadのアプリ](installation/iphone-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External Extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
 
 どちらかの設定がオフの間は、外部拡張機能の記録は表示されず、実行もできません。設定を再びオンにしても、拡張機能はオンに戻りません。
 

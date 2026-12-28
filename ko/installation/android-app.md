@@ -113,6 +113,8 @@ Marinara가 답변을 쓰는 동안 다른 앱을 쓰거나 휴대폰을 잠가�
 
 앱은 새 버전이 있는지 스스로 확인하지 않습니다. 지금 버전을 보려면 **Settings → Advanced → App Version**(설정 → 고급 → 앱 버전)을 여세요.
 
+Google Play에서 앱을 설치했다면 Google Play가 앱을 업데이트합니다. GitHub의 파일로 설치했다면 다음과 같이 하세요.
+
 1. [Android 앱 다운로드](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)를 다시 누르세요. 이 링크로는 항상 최신 릴리스를 받습니다.
 2. 다운로드한 파일을 열고 Android가 지금 앱 위에 덮어 설치하도록 허용하세요.
 

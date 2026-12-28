@@ -9,7 +9,7 @@ Marinaraは、信頼するカタログから公式エージェントをインス
 公式のオプションエージェントは、アプリの**Agents → Agent Organizer**(エージェント → エージェント整理)でインストールします。Marinaraは、自身のメジャーバージョンに合う[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)のカタログを選びます。
 
 - **アップデート:** インストール済みパッケージの新しいバージョンをダウンロードする前に、Marinaraが確認します。**Not now**(今はしない)を選ぶと現在のバージョンを保ち、あとからAgent Organizerで**Update**(アップデート)をクリックできます。新規インストールにはパッケージはありません。
-- **保存場所:** `DATA_DIR/capability-packages`です。Dockerのボリューム、独自のデータフォルダー、バックアップ、通常のアップグレードでも保持されます。デスクトップ、Docker、Termuxに共通です。iOSとその他のブラウザーは、ホストサーバー上のパッケージを使います。
+- **保存場所:** `DATA_DIR/capability-packages`です。Dockerのボリューム、独自のデータフォルダー、バックアップ、通常のアップグレードでも保持されます。デスクトップ、Docker、Termuxに共通です。iPhoneのSafariなど、別のデバイスのブラウザーは、開いているMarinaraのパッケージを使います。[iPhoneとiPadのアプリ](../installation/iphone-app.md)が自分でMarinaraを動かしているときは、そのデバイスで公式カタログからダウンロードしたパッケージだけを実行します。
 - **ディスク使用量:** Marinaraは各パッケージの現在と1つ前のバージョンを保ち、それより古いバージョンと`DATA_DIR/capability-runtime-snapshots`内の一時コピーを削除します。パッケージのデータは削除しません。
 - **オフライン:** GitHubに接続できないとき、アップデートを断ったとき、検証に失敗したときも、インストール済みのパッケージはそのバージョンで動き続けます。
 

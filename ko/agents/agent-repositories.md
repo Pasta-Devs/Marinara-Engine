@@ -9,7 +9,7 @@ Marinara는 신뢰하는 카탈로그에서 공식 에이전트를 설치합니�
 선택적으로 사용할 공식 에이전트는 앱의 **Agents → Agent Organizer**(에이전트 → Agent Organizer)에서 설치하세요. Marinara는 자체 메이저 버전과 맞는 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 카탈로그를 고릅니다.
 
 - **업데이트:** Marinara는 설치된 패키지의 새 버전을 다운로드하기 전에 확인을 요청합니다. **Not now**(나중에)를 고르면 현재 버전을 유지하며, 나중에 Agent Organizer에서 **Update**(업데이트)를 클릭할 수 있습니다. 새로 설치한 Marinara에는 패키지가 없습니다.
-- **패키지 저장 위치:** `DATA_DIR/capability-packages`입니다. Docker 볼륨, 사용자 지정 데이터 폴더, 백업, 일반 업데이트에서도 유지됩니다. 데스크톱, Docker, Termux에 모두 적용됩니다. iOS와 다른 브라우저는 호스트 서버의 패키지를 사용합니다.
+- **패키지 저장 위치:** `DATA_DIR/capability-packages`입니다. Docker 볼륨, 사용자 지정 데이터 폴더, 백업, 일반 업데이트에서도 유지됩니다. 데스크톱, Docker, Termux에 모두 적용됩니다. iPhone의 Safari처럼 다른 기기의 브라우저는 그 브라우저가 연 Marinara의 패키지를 사용합니다. [iPhone 및 iPad 앱](../installation/iphone-app.md)이 직접 Marinara를 실행할 때는 공식 카탈로그에서 그 기기에 다운로드한 패키지만 실행합니다.
 - **디스크 사용량:** Marinara는 각 패키지의 현재 버전과 이전 버전을 유지하며, 그보다 오래된 버전과 `DATA_DIR/capability-runtime-snapshots`의 임시 사본은 삭제합니다. 패키지 데이터는 삭제하지 않습니다.
 - **오프라인:** GitHub에 접속할 수 없거나 업데이트를 거절하거나 검증에 실패해도 설치된 패키지는 현재 버전으로 계속 작동합니다.
 

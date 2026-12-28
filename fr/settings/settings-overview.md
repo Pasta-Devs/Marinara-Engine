@@ -142,7 +142,7 @@ Les sections apparaissent dans cet ordre. Certaines ne s'affichent que dans une 
 
 | Section | Ce qu'elle contient | En savoir plus |
 | --- | --- | --- |
-| **Engine in This App** (Engine dans cette application) | L'Engine qu'ouvre l'application mobile : celui du téléphone ou celui d'un autre appareil. Uniquement dans les applications mobiles. | [Application Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** (Engine dans cette application) | L'Engine qu'ouvre l'application mobile : celui du téléphone ou celui d'un autre appareil. Uniquement dans les applications mobiles. | [Application Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [Application pour iPhone et iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Accès** | L'identification qui permet aux autres appareils d'ouvrir Marinara. Absent de l'application mobile. | [Accès à distance](../REMOTE_ACCESS.md) |
 | **Multijoueur** | Héberger et rejoindre des sessions partagées. Absent de l'application mobile. | [Multijoueur](multiplayer.md) |
 | **Fonctionnalités** | Comportements facultatifs du serveur, tous désactivés par défaut. | [Interrupteurs de fonctionnalités](features.md) |

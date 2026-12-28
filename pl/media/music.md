@@ -73,6 +73,8 @@ Gdy Music DJ działa w czacie Roleplay, jego karta ma listę **Spotify source** 
 - **Artist**: szuka wokół jednego wykonawcy, wpisanego w polu **Artist**.
 - **Any Spotify**: pozwala agentowi korzystać z wyszukiwarki Spotify, gdy wyszukiwanie pasuje do sceny.
 
+<a id="set-up-youtube"></a>
+
 ## Konfiguracja YouTube
 
 Tryb YouTube wymaga darmowego klucza YouTube Data API. Klucz API to tajny kod, dzięki któremu Marinara korzysta z usługi w twoim imieniu. Logowanie do YouTube ani Premium nie są potrzebne.

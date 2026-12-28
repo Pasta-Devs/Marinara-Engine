@@ -15,7 +15,7 @@ Marinara 首次启动时会建好一个空的 `.env`。每行写成 `KEY=value`�
 | 桌面应用 | 应用的[数据文件夹](installation/desktop-app.md#find-your-data-and-settings) |
 | 从源码安装、用 Windows 安装程序安装，或在 Termux 中安装 | 项目根文件夹 |
 | 官方 Docker 或 Podman 镜像 | `/app/data/.env`，和数据在同一个存储卷里 |
-| Android 应用 | 没有。手机上没有这样的文件可以编辑。 |
+| Android 应用、iPhone 和 iPad 应用 | 没有。手机上没有这样的文件可以编辑。 |
 
 1. 打开项目根文件夹里的 `.env.example`。它列出了每一项设置及其默认值。使用桌面应用或容器时，请阅读 [GitHub 上的 `.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)。
 2. 把你要改的那行复制到 `.env`。

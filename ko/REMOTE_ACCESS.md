@@ -20,14 +20,14 @@
 - **데스크톱 앱:** [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 따르세요.
 - **Docker 또는 Podman:** [다른 기기에서 Marinara 열기](installation/containers.md#open-marinara-from-another-device)를 따르세요.
 - **`pnpm start`:** `.env`에 `HOST=0.0.0.0`을 설정하고 재시작하세요.
-- **Android 앱:** 앱 안에서 실행되는 Marinara는 그 앱의 요청에만 응답하므로 다른 기기에서는 열 수 없습니다.
+- **Android 앱, iPhone 및 iPad 앱:** 앱 안에서 실행되는 Marinara는 그 앱의 요청에만 응답하므로 다른 기기에서는 열 수 없습니다.
 
 1. 로그인을 설정하세요([선택지 1](#option-1-login-recommended) 참고). 다른 기기에서는 서버 로그의 1회용 설정 코드를 써서, 막힌 페이지에서 바로 설정할 수 있습니다.
 2. Marinara를 실행하는 컴퓨터에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소(예: `http://192.168.1.50:7860`)와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 다른 기기가 쓰는 네트워크의 주소를 고르세요.
-3. 다른 기기의 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소를 여세요. Android 앱에서는 대신 [해당 서버에 연결](installation/android-app.md#connect-to-marinara-on-another-device)하세요.
+3. 다른 기기의 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소를 여세요. [Android 앱](installation/android-app.md#connect-to-marinara-on-another-device)이나 [iPhone 및 iPad 앱](installation/iphone-app.md#connect-to-marinara-on-another-device)에서는 대신 앱을 해당 서버에 연결하세요.
 4. 사용자 이름과 비밀번호로 로그인하세요. 비밀번호를 입력하지 않고 기기를 더 추가하려면 **Settings → Advanced → Access**의 **Add a device**(기기 추가)를 사용하세요.
 
-다른 기기에서는 `127.0.0.1`이나 `localhost`를 사용하지 마세요. 이 주소는 기기 자신을 뜻합니다. iPhone이나 iPad에서는 이후 Marinara를 홈 화면에 저장할 수 있습니다. [홈 화면에 추가하기](installation/ios-pwa.md#add-to-home-screen)를 참고하세요.
+다른 기기에서는 `127.0.0.1`이나 `localhost`를 사용하지 마세요. 이 주소는 기기 자신을 뜻합니다. iPhone이나 iPad의 Safari에서는 이후 Marinara를 홈 화면에 저장할 수 있습니다. [홈 화면에 추가하기](installation/ios-pwa.md#add-to-home-screen)를 참고하세요.
 
 <a id="find-the-address-yourself"></a>
 
