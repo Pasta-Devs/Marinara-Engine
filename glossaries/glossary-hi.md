@@ -1190,3 +1190,9 @@ These are translation choices, not a new native-reader review.
 - `<a id="say-what-a-status-bar-means"></a>` stands above the new section, because its own guide, `roleplay/hud-and-trackers.md` and the JSON section link there.
 
 These are translation choices, not a new native-reader review.
+
+## The mask command (2026-12-28, #11981)
+
+- `roleplay/commands.md`: a *mask* is **मास्क**, the *phrase* it shows is **वाक्यांश**, and the *truth* behind it is **सच**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
+
+These are translation choices, not a new native-reader review.

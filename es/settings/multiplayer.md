@@ -122,7 +122,7 @@ Todo se ejecuta en el Engine del anfitrión. Un invitado nunca ejecuta un comand
 | Chats grupales | El anfitrión elige los personajes de IA. `{{user}}` significa la persona del anfitrión, no el último invitado que habló. |
 | Horarios de Conversation | Solo los ejecuta el anfitrión. Se pausan cuando no se ha visto a ningún jugador durante 45 segundos, y nunca se ejecutan en Game Mode. |
 | Memorias, cambios de horario, reacciones | Se quedan en el chat de esta sala. Nunca cambian las memorias de un personaje en otros chats. |
-| Notas y susurros de Roleplay | Las notas privadas siguen siendo privadas. Un susurro solo se muestra al jugador al que va dirigido, pero el anfitrión lo almacena de todos modos. Los agentes nunca leen los susurros. |
+| Notas, susurros y máscaras de Roleplay | Las notas privadas siguen siendo privadas. Un susurro solo se muestra al jugador al que va dirigido, pero el anfitrión lo almacena de todos modos. Los invitados solo ven la frase de una máscara, nunca su verdad. Los agentes nunca leen los susurros ni la verdad que hay tras una máscara. |
 | Escenas entre chats y recordatorios del navegador | No están disponibles. Describe una escena en el chat o usa los horarios de Conversation. |
 | Lorebooks | Solo los libros que el anfitrión adjuntó a la sala. Se omiten los lorebooks globales y las memorias de otros chats. |
 | Trackers, resúmenes y estado de Game | Los jugadores solo ven las partes públicas. El razonamiento oculto, los prompts de depuración y las notas privadas del Game Master se quedan con el anfitrión. |

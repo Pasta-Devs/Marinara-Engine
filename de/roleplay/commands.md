@@ -1,6 +1,6 @@
 # Roleplay-Befehle
 
-In dieser Anleitung erfährst du, wie Charaktere in einem Roleplay-Chat selbstständig Aktionen ausführen können. Dazu schreiben sie kurze Befehle in eckigen Klammern in ihre Antwort, etwa `[illustrate: ...]`. Marinara liest den Befehl, führt die Aktion aus und blendet den Klammertext aus der Nachricht aus. So können Charaktere von sich aus ein Bild zeigen, einen Ton abspielen, ein Geheimnis bewahren oder einen Kampf beginnen. Alle Befehle sind optional und anfangs ausgeschaltet.
+In dieser Anleitung erfährst du, wie Charaktere in einem Roleplay-Chat selbstständig Aktionen ausführen können. Dazu schreiben sie kurze Befehle in eckigen Klammern in ihre Antwort, etwa `[illustrate: ...]`. Marinara liest den Befehl, führt die Aktion aus und blendet den Klammertext aus der Nachricht aus. So können Charaktere von sich aus ein Bild zeigen, einen Ton abspielen, ein Geheimnis bewahren, verbergen, wer jemand ist, oder einen Kampf beginnen. Alle Befehle sind optional und anfangs ausgeschaltet.
 
 <a id="turn-on-a-command"></a>
 
@@ -16,9 +16,9 @@ In dieser Anleitung erfährst du, wie Charaktere in einem Roleplay-Chat selbstst
 - **Flüstern**: Nutze einen Einzelchat oder einen Gruppenchat mit der Generierung **Einzeln**.
 - **Sound-Cues**: Für Töne aus den Spielressourcen brauchst du nichts weiter. Um neue Töne zu generieren, wähle eine Verbindung für Musik und Soundeffekte mit eingeschalteten Soundeffekten.
 - **Gallery Pictures** (Galeriebilder): Bilder mit einer Beschreibung in der Galerie des jeweiligen Charakters. Bis zu 20 der neuesten werden angeboten, ohne Emojis und Sticker. Siehe [Bilder beschreiben](../characters/galleries.md#describe-pictures).
-- **Dokumente**, **HTML-Artefakte**, **Persönliche Notizen**, **Merkzettel**, **Würfe**, **Direktnachrichten**, **Unterbrechungen**: Du brauchst nichts weiter.
+- **Dokumente**, **HTML-Artefakte**, **Masks** (Masken), **Persönliche Notizen**, **Merkzettel**, **Würfe**, **Direktnachrichten**, **Unterbrechungen**: Du brauchst nichts weiter.
 
-Bei **Würfe**, **Kampf**, **Dokumente** und **Flüstern** wählst du außerdem, wer sie nutzen darf: **Alle** Charaktere oder nur der **Erzähler**. Der Erzähler ist der Charakter, den du unter **Erzähler-Charakter** auswählst. Der Erzähler kann reine Erzählerbefehle nutzen und die Notizen, Merkzettel und das Geflüster aller lesen.
+Bei **Würfe**, **Kampf**, **Dokumente**, **Flüstern** und **Masks** wählst du außerdem, wer sie nutzen darf: **Alle** Charaktere oder nur der **Erzähler**. Der Erzähler ist der Charakter, den du unter **Erzähler-Charakter** auswählst. Der Erzähler kann reine Erzählerbefehle nutzen und die Notizen, Merkzettel, das Geflüster und die Masken aller lesen.
 
 Wenn es nicht klappt: Einem ausgegrauten Befehl fehlt der passende Agent oder Chat-Typ. Lies die Zeile unter seinem Schalter.
 
@@ -86,6 +86,35 @@ Auch Agenten können Geflüster lesen:
 - Jedes Geflüster ist als privat gekennzeichnet und nennt seinen Empfänger. Ein Agent kann Geflüster in seinen Texten verwenden, etwa in einem Lorebook-Eintrag oder einer Tracker-Notiz. Diesen Text können dann auch andere Charaktere sehen.
 - In einem gehosteten Mehrspielerraum erhalten Agenten und die Antwortreihenfolge **Intelligent** kein Geflüster.
 - Relationship Tracker und Memory Nag lesen den Chat selbst und sehen kein Geflüster.
+
+## Eine Wahrheit hinter einer Formulierung verbergen
+
+Schalte **Masks** ein, damit ein Charakter oder der Erzähler etwas vor dir verbergen kann, etwa wer ein Fremder ist oder was in einer Kiste liegt, und die Wahrheit trotzdem vorab feststeht. Der Befehl lautet `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Du liest nur die Formulierung als Teil des Satzes. Spätere Antworten bekommen die Formulierung und die Wahrheit, damit die Geschichte stimmig bleibt. Masken funktionieren in Einzelchats und in beiden Arten von Gruppenchats.
+
+Wer die Wahrheit in seinem Prompt bekommt:
+
+- In einem Einzelchat oder mit der Generierung **Zusammengeführt (Erzähler)**: der Charakter oder Erzähler, der antwortet.
+- Mit der Generierung **Einzeln**: der Charakter, der die Maske geschrieben hat, der Erzähler und die Charaktere, die die Maske mit `known="name, name"` nennt. Marinara ignoriert einen Namen, der unbekannt ist oder auf zwei Charaktere passt. Alle anderen bekommen nur die Formulierung.
+- Deine Persona bekommt nur die Formulierung, wenn du **Impersonate** (als Persona schreiben) nutzt.
+
+**Masked phrases** (maskierte Formulierungen) unter dem Schalter legt fest, was du siehst:
+
+| Option | Was du siehst |
+| --- | --- |
+| **Hidden** (verborgen, Standard) | Nichts kennzeichnet die Formulierung, und kein Hinweis verrät, dass ein Charakter eine Maske verwendet hat. |
+| **Spoiler** | Die Formulierung ist gepunktet unterstrichen. Wähle sie aus, um ihre Wahrheit zu lesen oder um **Bearbeiten** zu wählen. |
+
+So liest, änderst oder entfernst du eine Maske, auch bei **Hidden**:
+
+1. Öffne unter der Nachricht **More actions** (weitere Aktionen) und wähle **Masks**. Solange der Befehl eingeschaltet ist, hat jede Nachricht diesen Eintrag. Er verrät also keine Maske.
+2. Ändere den Text unter **Truth** (Wahrheit) und wähle dann **Speichern**. Mit der Generierung **Einzeln** kannst du unter **Who else knows the truth** (wer die Wahrheit noch kennt) auch Charaktere einschalten.
+3. Um eine Maske aufzuheben, wähle **Remove** (entfernen). Die Formulierung bleibt in der Nachricht. Spätere Antworten bekommen die Wahrheit nicht mehr.
+
+Du kannst eine Maske in deine eigene Nachricht schreiben oder beim Bearbeiten einer beliebigen Nachricht einfügen. Wenn du eine Nachricht mit einer Maske bearbeitest, lass die Formulierung im Text stehen. Löschst oder änderst du sie, verschwindet auch die Maske.
+
+> **Hinweis:** Die Wahrheit kann dich trotzdem auf anderen Wegen erreichen. Ein Charakter kann sich in einer Antwort verplappern. Agenten, die Geflüster lesen, etwa Tracker und Lorebook Keeper, lesen auch Masken, und ihre Texte können die Wahrheit verraten. [Peek Prompt](../chats/peek-prompt.md) zeigt den ganzen Prompt mit jeder Wahrheit darin.
+
+Chat-Zusammenfassungen und [Advanced Memory Recall](../agents/advanced-memory.md) lesen nur die Formulierung. In einem gehosteten Mehrspielerraum bekommen auch Gäste und Agenten nur die Formulierung.
 
 ## Notizen in einer zusammengeführten Gruppe
 
