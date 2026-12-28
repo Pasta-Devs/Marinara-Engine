@@ -46,6 +46,8 @@ Marinara 运行在你自己的电脑上，角色、聊天和设置都保存在�
 
 数据文件夹里还有 `backups/`（你的[自动备份](backup-and-restore.md#automatic-backups)）、加密密钥文件，以及存放从 **Agent Organizer** 安装的智能体的 `capability-packages/`（见[智能体仓库与外部扩展](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)）。登录信息和已登录的浏览器分别保存在 `.remote-login.json` 和 `.remote-sessions.json` 里，管理员密钥的指纹保存在 `.admin-secret.json` 里。**Download Backup** 会包含表格中的所有文件夹、`storage` 文件夹以及密钥文件。开发者可以阅读[文件原生存储](../development/file-storage.md)。
 
+<a id="keep-the-encryption-key-file"></a>
+
 ## 保管加密密钥文件
 
 Marinara 会加密你保存的 API 密钥。用于加密的密钥是数据文件夹中的 `.encryption-key` 文件。
@@ -53,6 +55,8 @@ Marinara 会加密你保存的 API 密钥。用于加密的密钥是数据文件
 如果把数据复制到新电脑时没有带上这个文件，Marinara 就无法读取已保存的 API 密钥，你必须重新填写。请把它和数据文件夹的其余内容一起复制。
 
 有些部署通过 `ENCRYPTION_KEY` 环境变量提供密钥。这种情况下没有文件需要复制，请单独妥善保管该值。参见[服务器配置参考](../CONFIGURATION.md)。
+
+在 iPhone 和 iPad 应用中，密钥保存在设备的钥匙串里，也就是 iOS 存放密码的地方，没有密钥文件。如果你把数据转移到另一部 iPhone，而密钥没有一起转移，会有一条横幅列出需要重新填写 API 密钥的账号。请在 **Connections**(连接) 中逐个填写。
 
 <a id="copy-your-data-from-android"></a>
 

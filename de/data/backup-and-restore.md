@@ -23,7 +23,7 @@ Die `.zip` enthält:
 
 - deine gespeicherten Textdaten (Charaktere, Chats, Lorebooks, Presets, Verbindungen, Einstellungen);
 - deine hochgeladenen und erzeugten Dateien, etwa Avatare, Sprites, Hintergründe, Galeriebilder, Schriften, eigene Emojis und Sticker sowie deinen eigenen Benachrichtigungston;
-- die Datei `.encryption-key`, sofern vorhanden;
+- die Datei `.encryption-key`, sofern vorhanden. In der App für iPhone und iPad gibt es sie nicht (siehe [Die Schlüsseldatei aufbewahren](where-data-is-stored.md#keep-the-encryption-key-file));
 - eine Anleitung `RESTORE.txt` zur Wiederherstellung von Hand (siehe [Von Hand wiederherstellen](#restore-by-hand)).
 
 Die Ordnernamen stehen unter [Wo Marinara deine Daten speichert](where-data-is-stored.md).
@@ -170,7 +170,7 @@ Nutze diesen Weg nur, wenn **Import Profile** nicht verfügbar ist. Die `.zip` e
 3. Kopiere die Ordner und die Datei `.encryption-key` aus dem entpackten Ordner in deinen Datenordner. Siehe [Wo Marinara deine Daten speichert](where-data-is-stored.md).
 4. Starte Marinara.
 
-Bewahre die Datei `.encryption-key` zusammen mit dem Ordner `storage` auf. Sonst können die gespeicherten API-Keys nicht gelesen werden.
+Bewahre die Datei `.encryption-key` zusammen mit dem Ordner `storage` auf. Sonst können die gespeicherten API-Keys nicht gelesen werden. Ein Backup aus der App für iPhone oder iPad enthält diese Datei nicht. Gib deine API-Keys dann neu ein.
 
 Die Liste **Existing backups** unter **Backup & Restore** ist normalerweise leer. Du brauchst sie nicht.
 

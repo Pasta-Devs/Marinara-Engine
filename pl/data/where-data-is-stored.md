@@ -46,6 +46,8 @@ Twoje obrazy, dźwięki i inne pliki leżą we własnych folderach obok folderu 
 
 W folderze danych leżą też folder `backups/` (twoje [automatyczne kopie zapasowe](backup-and-restore.md#automatic-backups)), plik z kluczem szyfrowania oraz folder `capability-packages/` z agentami zainstalowanymi z **Agent Organizer** (zobacz [Repozytoria agentów i rozszerzenia zewnętrzne](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Dane logowania i zalogowanych przeglądarek są w plikach `.remote-login.json` i `.remote-sessions.json`, a odcisk sekretu administratora w pliku `.admin-secret.json`. Przycisk **Download Backup** (pobranie kopii zapasowej) obejmuje każdy folder z tabeli, folder `storage` i plik z kluczem. Programiści mogą przeczytać [Przechowywanie danych w plikach](../development/file-storage.md).
 
+<a id="keep-the-encryption-key-file"></a>
+
 ## Zachowaj plik z kluczem szyfrowania
 
 Marinara szyfruje zapisane klucze API. Kluczem do tego szyfrowania jest plik `.encryption-key` w folderze danych.
@@ -53,6 +55,8 @@ Marinara szyfruje zapisane klucze API. Kluczem do tego szyfrowania jest plik `.e
 Jeśli skopiujesz dane na nowy komputer bez tego pliku, Marinara nie odczyta zapisanych kluczy API. Musisz wtedy wpisać je ponownie. Kopiuj ten plik razem z resztą folderu danych.
 
 Niektóre konfiguracje podają klucz przez zmienną środowiskową `ENCRYPTION_KEY` zamiast przez plik. Wtedy nie ma pliku do skopiowania. Przechowuj tę wartość bezpiecznie osobno. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
+
+W aplikacji na iPhone'a i iPada klucz jest w pęku kluczy urządzenia, czyli tam, gdzie iOS przechowuje hasła. Nie ma pliku z kluczem. Jeśli przeniesiesz dane na innego iPhone'a, a klucz nie przejdzie razem z nimi, baner wymieni konta, które znowu potrzebują swojego klucza API. Wpisz każdy klucz w **Connections** (Połączenia).
 
 <a id="copy-your-data-from-android"></a>
 

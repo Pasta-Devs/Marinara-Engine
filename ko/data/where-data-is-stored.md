@@ -46,6 +46,8 @@ Marinara는 내 컴퓨터에서 직접 실행되고, 캐릭터, 채팅, 설정�
 
 데이터 폴더에는 `backups/`([자동 백업](backup-and-restore.md#automatic-backups)), 암호화 키 파일, **Agent Organizer**에서 설치한 에이전트가 들어 있는 `capability-packages/`도 있습니다([에이전트 저장소와 외부 확장](../agents/agent-repositories.md#how-installed-agent-packages-are-kept) 참고). 로그인 정보와 로그인한 브라우저 정보는 `.remote-login.json`과 `.remote-sessions.json`에, 관리자 시크릿의 지문은 `.admin-secret.json`에 저장됩니다. **Download Backup**(백업 다운로드)에는 표에 있는 모든 폴더, `storage` 폴더, 키 파일이 들어갑니다. 개발자는 [파일 네이티브 저장소](../development/file-storage.md)를 읽어 보세요.
 
+<a id="keep-the-encryption-key-file"></a>
+
 ## 암호화 키 파일 보관하기
 
 Marinara는 저장한 API 키를 암호화합니다. 이때 쓰는 키는 데이터 폴더 안의 `.encryption-key` 파일입니다.
@@ -53,6 +55,8 @@ Marinara는 저장한 API 키를 암호화합니다. 이때 쓰는 키는 데이
 이 파일 없이 데이터를 새 컴퓨터로 복사하면 Marinara는 저장된 API 키를 읽을 수 없습니다. 그러면 키를 다시 입력해야 합니다. 이 파일은 데이터 폴더의 나머지와 함께 복사하세요.
 
 일부 환경에서는 파일 대신 `ENCRYPTION_KEY` 환경 변수로 키를 전달합니다. 그 경우에는 복사할 파일이 없습니다. 그 값을 따로 안전하게 보관하세요. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+
+iPhone 및 iPad 앱에서는 키가 기기의 키체인, 즉 iOS가 암호를 보관하는 곳에 있습니다. 키 파일은 없습니다. 데이터를 다른 iPhone으로 옮겼는데 키가 함께 옮겨지지 않으면, API 키를 다시 입력해야 하는 계정의 이름이 배너에 표시됩니다. 각 키를 **Connections**(연결)에서 입력하세요.
 
 <a id="copy-your-data-from-android"></a>
 

@@ -46,6 +46,8 @@ Tus imágenes, audio y otros archivos están en sus propias carpetas junto a `st
 
 La carpeta de datos también contiene `backups/` (tus [copias de seguridad automáticas](backup-and-restore.md#automatic-backups)), el archivo de la clave de cifrado y `capability-packages/` con los agentes que instalaste desde **Agent Organizer** (consulta [Repositorios de agentes y extensiones externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). El inicio de sesión y los navegadores con la sesión iniciada están en `.remote-login.json` y `.remote-sessions.json`, y la huella del secreto de admin en `.admin-secret.json`. **Download Backup** incluye todas las carpetas de la tabla, la carpeta `storage` y el archivo de la clave. Los desarrolladores pueden leer [Almacenamiento basado en archivos](../development/file-storage.md).
 
+<a id="keep-the-encryption-key-file"></a>
+
 ## Conserva el archivo de la clave de cifrado
 
 Marinara cifra tus API keys (claves de API) guardadas. La clave para esto es el archivo `.encryption-key` de la carpeta de datos.
@@ -53,6 +55,8 @@ Marinara cifra tus API keys (claves de API) guardadas. La clave para esto es el 
 Si copias tus datos a una computadora nueva sin este archivo, Marinara no puede leer tus API keys guardadas. Tendrás que escribirlas de nuevo. Cópialo junto con el resto de la carpeta de datos.
 
 Algunas configuraciones dan la clave mediante la variable de entorno `ENCRYPTION_KEY`. Entonces no hay ningún archivo que copiar. Guarda ese valor a salvo por separado. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
+
+En la app para iPhone y iPad, la clave está en el llavero del dispositivo, donde iOS guarda las contraseñas. No hay archivo de clave. Si pasas tus datos a otro iPhone y la clave no va con ellos, un banner nombra las cuentas que necesitan de nuevo su API key. Escribe cada una en **Connections** (Conexiones).
 
 <a id="copy-your-data-from-android"></a>
 

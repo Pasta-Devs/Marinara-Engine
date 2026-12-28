@@ -46,6 +46,8 @@ Marinara Engine(以下Marinara)は手元のコンピューターで動き、キ�
 
 データフォルダーには、`backups/`([自動バックアップ](backup-and-restore.md#automatic-backups))、暗号化キーのファイル、**Agent Organizer**(エージェント整理)からインストールしたエージェントが入る`capability-packages/`もあります([エージェントリポジトリーと外部拡張機能](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)を参照)。ログイン情報とサインイン済みのブラウザーは`.remote-login.json`と`.remote-sessions.json`に、管理者用シークレットのフィンガープリントは`.admin-secret.json`に保存されます。**Download Backup**には、表のすべてのフォルダー、`storage`フォルダー、キーのファイルが含まれます。開発者は[ファイルネイティブストレージ](../development/file-storage.md)を読んでください。
 
+<a id="keep-the-encryption-key-file"></a>
+
 ## 暗号化キーのファイルを残す
 
 Marinaraは、保存したAPIキーを暗号化します。そのためのキーが、データフォルダー内の`.encryption-key`ファイルです。
@@ -53,6 +55,8 @@ Marinaraは、保存したAPIキーを暗号化します。そのためのキー
 このファイルなしでデータを新しいコンピューターにコピーすると、Marinaraは保存したAPIキーを読み取れません。APIキーを入力し直すことになります。データフォルダーの残りと一緒にコピーしてください。
 
 構成によっては、ファイルの代わりに`ENCRYPTION_KEY`環境変数でキーを渡します。その場合、コピーするファイルはありません。その値を別に安全に保管してください。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
+
+iPhoneとiPadのアプリでは、キーはデバイスのキーチェーン(iOSがパスワードを保管する場所)にあります。キーのファイルはありません。データを別のiPhoneに移してキーが一緒に移らなかった場合は、APIキーの再入力が必要なアカウントの名前がバナーに表示されます。それぞれのキーを**Connections**(接続)で入力してください。
 
 <a id="copy-your-data-from-android"></a>
 

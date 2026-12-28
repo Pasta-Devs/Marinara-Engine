@@ -309,8 +309,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "a8b3ba5771063e48ed22d5acc3389a1818744f21d90c7e796e4d0c3cdba8aebd",
-      "bytes": 15156
+      "sha256": "b6eda53a6b9084ed4bc3d7f70667894d80dc1d8b5329173e7da303efb8107a1c",
+      "bytes": 15409
     },
     {
       "path": "data/clearing-data.md",
@@ -324,8 +324,8 @@
     },
     {
       "path": "data/where-data-is-stored.md",
-      "sha256": "c0bb67d8eb863d68128251a83bc05515d30eb66e881bc056df2b73de83289a06",
-      "bytes": 6090
+      "sha256": "38fa3ebcd4ecbd359a4444d114d722a1588dcb05431d88bbdb70729630c95614",
+      "bytes": 6505
     },
     {
       "path": "development/architecture-map.md",

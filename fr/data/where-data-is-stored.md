@@ -46,6 +46,8 @@ Tes images, ton audio et tes autres fichiers sont dans leurs propres dossiers, �
 
 Le dossier de données contient aussi `backups/` (tes [sauvegardes automatiques](backup-and-restore.md#automatic-backups)), le fichier de clé de chiffrement et `capability-packages/`, qui contient les agents que tu as installés depuis **Agent Organizer** (voir [Dépôts d'agents et extensions externes](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). L'identification et les navigateurs connectés se trouvent dans `.remote-login.json` et `.remote-sessions.json`, et l'empreinte du secret d'administration dans `.admin-secret.json`. **Télécharger la sauvegarde** inclut chaque dossier du tableau, le dossier `storage` et le fichier de clé. Les développeurs peuvent lire le [stockage par fichiers](../development/file-storage.md).
 
+<a id="keep-the-encryption-key-file"></a>
+
 ## Garde le fichier de clé de chiffrement
 
 Marinara chiffre tes clés API enregistrées. La clé pour cela est le fichier `.encryption-key` dans le dossier de données.
@@ -53,6 +55,8 @@ Marinara chiffre tes clés API enregistrées. La clé pour cela est le fichier `
 Si tu copies tes données vers un nouvel ordinateur sans ce fichier, Marinara ne peut pas lire tes clés API enregistrées. Tu dois les saisir à nouveau. Copie-le avec le reste du dossier de données.
 
 Certaines installations donnent la clé par la variable d'environnement `ENCRYPTION_KEY`. Dans ce cas, il n'y a pas de fichier à copier. Garde cette valeur en lieu sûr, à part. Voir la [référence de configuration du serveur](../CONFIGURATION.md).
+
+Dans l'application pour iPhone et iPad, la clé se trouve dans le trousseau de l'appareil, là où iOS garde les mots de passe. Il n'y a pas de fichier de clé. Si tu transfères tes données vers un autre iPhone et que la clé ne suit pas, une bannière nomme les comptes qui ont de nouveau besoin de leur clé API. Saisis chaque clé dans **Connections** (Connexions).
 
 <a id="copy-your-data-from-android"></a>
 

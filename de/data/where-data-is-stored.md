@@ -46,6 +46,8 @@ Bilder, Audio und andere Dateien liegen in eigenen Ordnern neben `storage`:
 
 Der Datenordner enthält außerdem `backups/` (deine [automatischen Backups](backup-and-restore.md#automatic-backups)), die Schlüsseldatei und `capability-packages/` mit den Agenten, die du über **Agent Organizer** installiert hast (siehe [Agenten-Repositories und externe Erweiterungen](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Die Anmeldung und die angemeldeten Browser sind in `.remote-login.json` und `.remote-sessions.json` gespeichert, der Fingerabdruck des Admin-Geheimnisses in `.admin-secret.json`. **Backup herunterladen** enthält alle Ordner in der Tabelle, den Ordner `storage` und die Schlüsseldatei. Für Entwickler gibt es die Anleitung [File-Native Storage](../development/file-storage.md).
 
+<a id="keep-the-encryption-key-file"></a>
+
 ## Die Schlüsseldatei aufbewahren
 
 Marinara verschlüsselt deine gespeicherten API-Keys. Der Schlüssel dafür liegt in der Datei `.encryption-key` im Datenordner.
@@ -53,6 +55,8 @@ Marinara verschlüsselt deine gespeicherten API-Keys. Der Schlüssel dafür lieg
 Kopierst du deine Daten ohne diese Datei auf einen neuen Rechner, kann Marinara die gespeicherten API-Keys nicht lesen. Du musst sie erneut eingeben. Kopiere die Datei daher zusammen mit dem übrigen Datenordner.
 
 Manche Installationen beziehen den Schlüssel stattdessen aus der Umgebungsvariable `ENCRYPTION_KEY`. Dann gibt es keine Datei zum Kopieren. Bewahre den Wert separat sicher auf. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
+
+In der App für iPhone und iPad liegt der Schlüssel im Schlüsselbund des Geräts, also dort, wo iOS Passwörter aufbewahrt. Eine Schlüsseldatei gibt es nicht. Ziehst du mit deinen Daten auf ein anderes iPhone um und der Schlüssel kommt nicht mit, nennt ein Banner die Konten, die ihren API-Key wieder brauchen. Gib jeden Key unter **Connections** (Verbindungen) ein.
 
 <a id="copy-your-data-from-android"></a>
 
