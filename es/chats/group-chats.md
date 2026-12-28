@@ -42,6 +42,8 @@ Abre **Chat Settings → Group Chat** (Ajustes del chat → Chat grupal). La sec
 - Una respuesta da voz a todos los personajes. Es **Merged (Narrator)** (Fusionado: narrador) en Roleplay y **Grouped** (Agrupado) en Conversation. Es el valor predeterminado. En Roleplay, el narrador es una voz que describe la escena y forma parte de la misma respuesta.
 - **Individual** da a cada personaje su propia respuesta.
 
+Cambiar de modo nunca modifica el texto de las respuestas guardadas. En Roleplay, una respuesta de **Merged (Narrator)** sigue siendo del narrador después de cambiar a **Individual**: en el chat, en las exportaciones y en lo que lee el modelo. Las respuestas fusionadas anteriores a la versión 2.5.2 no registran que habló el narrador, así que **Individual** las muestra con el nombre del primer personaje. Mientras el chat está en **Merged (Narrator)**, muestra todas las respuestas como del narrador, también las que los personajes escribieron en **Individual**. Para corregir una sola respuesta, usa [Change speaker](messages.md#change-who-said-a-message) (Cambiar hablante).
+
 En Conversation, cambiar a **Individual** muestra una advertencia, **Individual replies can use many tokens** (Las respuestas individuales pueden usar muchos tokens). Cada personaje que responde usa una solicitud aparte al modelo, y los grupos grandes con Autonomous Messaging gastan tokens (fragmentos de texto) rápidamente.
 
 ### Color Dialogues (Roleplay, solo en Merged)

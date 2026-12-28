@@ -42,6 +42,8 @@ Conversationでは、選択欄の上に**Who do you want to message?**(誰にメ
 - 1回の返信で全キャラクターを演じます。Roleplayでは**Merged (Narrator)**、Conversationでは**Grouped**です。これがデフォルトです。Roleplayでは、ナレーターはシーンを描写する語り手で、同じ返信の一部です。
 - **Individual**は、キャラクターごとに別々の返信を生成します。
 
+モードを切り替えても、保存済みの返信の文章は変わりません。Roleplayでは、**Merged (Narrator)**の返信は、**Individual**に切り替えたあともナレーターの返信のままです。チャットでも、エクスポートでも、モデルが読む内容でも同じです。バージョン2.5.2より前のMergedの返信には、ナレーターが話したという記録がありません。そのため、**Individual**では最初のキャラクターの名前で表示されます。チャットが**Merged (Narrator)**のあいだは、**Individual**でキャラクターが書いたものも含めて、すべての返信がナレーターのものとして表示されます。返信を1件だけ直すには、[Change speaker](messages.md#change-who-said-a-message)(発言者を変更)を使います。
+
 Conversationで**Individual**に切り替えると、**Individual replies can use many tokens**という警告が表示されます。返信するキャラクターごとに別々のモデルリクエストを使うため、Autonomous Messagingを使う大きなグループではトークンをすぐに消費します。
 
 ### Color Dialogues(Roleplay、Merged時のみ)

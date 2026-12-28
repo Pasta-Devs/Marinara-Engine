@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "76aaef7093364dd8f0998cb5a738a7bea8903322",
+  "sourceCommit": "06cb554ff0b9fd74779039a79a9c684d6f82dc5d",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -194,8 +194,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "130348345d674caf5ac275688f89060f265e71ffd6d43e9a2077248c44b8ea50",
-      "bytes": 13858
+      "sha256": "8dd491b298c9cb7a8d6a2544d053a146f5c5d831f03b5f48f372ed40c9389afb",
+      "bytes": 14468
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -209,8 +209,8 @@
     },
     {
       "path": "chats/messages.md",
-      "sha256": "f7e20f239b8dcae6e47383fa9c83d47b4a13ea399470bf38e18e6c9b18bb4764",
-      "bytes": 11828
+      "sha256": "85a0f555a121913a725f371b9a68a03d0181ea9ea99d5b8cb02c0dde9d7c070c",
+      "bytes": 12930
     },
     {
       "path": "chats/peek-prompt.md",
@@ -219,8 +219,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "0a58e7b8f307d9db7be99cb24426cc28e6318a2551da8568b51f6493b7b72f23",
-      "bytes": 18616
+      "sha256": "f26e15119c21a0e54fd5b68102040cf5556a1b9c14032cf09d0eaf7e26e26ca6",
+      "bytes": 19216
     },
     {
       "path": "chats/settings-profiles.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "4f12bff5675b1d206d5c7dc8a0ed7a39dc21a1b42aad8d552eff720117876c18",
-      "bytes": 14914
+      "sha256": "f22835b1d70feb6a5247c295769b5ac7e9b22aa646527219345b8fb08efaa4b3",
+      "bytes": 14985
     },
     {
       "path": "chats/windows-and-layouts.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "d5e8be4594a5712d60fae6e011ae302e69169a2c476e2211ee30c472140f7f32",
-      "bytes": 21760
+      "sha256": "7c2d1f608fab62442594e08040cd08da9652170b14e7e325ea4bac317c7a0264",
+      "bytes": 21870
     },
     {
       "path": "connections/subscription-clis.md",
@@ -599,8 +599,8 @@
     },
     {
       "path": "integrations/haptic-feedback.md",
-      "sha256": "eb999eaec99faa4af0ddce1320c3417cfc710f5cf11ff6af7c481047e3a7483a",
-      "bytes": 7023
+      "sha256": "bb52bedbce511b4db5dbbbfb659f143820f56430fbedab3de268e8e55a3cd67b",
+      "bytes": 6885
     },
     {
       "path": "integrations/home-assistant.md",
@@ -694,8 +694,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "cd8271571d3708d187a3b2b54a97a2b9d0a3bbf54d4cff7e9d2820e5aa0037e5",
-      "bytes": 23796
+      "sha256": "9566bd9e1b9b541deb76fcaa78123923bbc8346e53c0748656fea882da2f2623",
+      "bytes": 24662
     },
     {
       "path": "prompts/conditional-prompts.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/commands.md",
-      "sha256": "cc113d22e107038a15f3dd68b7b4ba4791af8183ea7c1e8524569ac908d77659",
-      "bytes": 11610
+      "sha256": "8cc33e49271f2fb526626b0b73c932ac70b1d577e6bc8b43ab4a99df13ea2aa5",
+      "bytes": 11834
     },
     {
       "path": "roleplay/getting-started.md",
@@ -744,8 +744,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "e79aa2ed8fd998378111b99b235e80ceeb32a6102721f046bc4cf94c7306811b",
-      "bytes": 19494
+      "sha256": "3b4250c9660516e29bf2de6a04121b7df8f02cfe44ad193c29223b7447c7f990",
+      "bytes": 20378
     },
     {
       "path": "roleplay/narrative-director.md",

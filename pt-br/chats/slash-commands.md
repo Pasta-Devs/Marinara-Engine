@@ -32,7 +32,7 @@ Estes funcionam em Conversation e em Roleplay.
 | `/continue` | Acrescenta mais texto à última resposta da IA, sem uma mensagem nova. Também `/cont`. **Settings → General → Responses → Add a new line before /continue text** (Configurações → Geral → Respostas → Adicionar uma nova linha antes do texto de /continue) define se o texto começa depois de uma linha em branco ou no ponto em que parou. |
 | `/goto` | Rola o chat até um número de mensagem. Também `/jump`, `/scroll`. Formato: `/goto [number]`. |
 | `/hide` | Esconde mensagens do modelo nos próximos turnos. Formato: `/hide [range] [name (optional)]`. |
-| `/unhide` | Devolve as mensagens escondidas globalmente. Formato: `/unhide [range]`. |
+| `/unhide` | Volta a enviar ao modelo as mensagens escondidas. Formato: `/unhide [range] [name (optional)]`. |
 | `/sys` | Acrescenta uma mensagem de sistema. Ela aparece no chat e orienta o modelo, mas nenhum personagem a diz. Também `/system`. Formato: `/sys [message]`. |
 | `/prompt` | Abre a prévia do prompt deste chat sem enviar mensagem. Digitar `{{prompt}}` faz a mesma coisa. Veja [Peek Prompt](peek-prompt.md). |
 | `/macros` | Lista as macros de prompt, como `{{user}}` e `{{char}}`. Também `/macro`. |
@@ -49,14 +49,17 @@ Exemplos:
 
 `/hide` e `/unhide` aceitam um número, um intervalo ou uma mistura dos dois: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. As mensagens escondidas continuam no chat, mas o modelo não as lê.
 
-Em Roleplay, acrescente um nome de personagem depois do intervalo para esconder as mensagens só daquele personagem. Os outros personagens ainda podem ver as mensagens.
+Em Roleplay, acrescente um nome de personagem depois do intervalo para esconder as mensagens só daquele personagem, ou para desfazer isso. O que os outros personagens podem ver não muda.
 
 ```text
 /hide 3-8 Maukie
 /hide 2-5,9 "Powers That Be"
+/unhide 3-8 Maukie
 ```
 
-Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome primeiro, como `/hide Maukie 3-8`, continuam funcionando. Se um nome corresponder a vários personagens, use o nome completo. Coloque nomes numéricos entre aspas para diferenciá-los dos números de mensagem, como em `/hide 1 "123"`. Para conferir ou desfazer a ocultação por personagem, use o seletor de avatares de **Hide from AI** (ocultar da IA) da mensagem em um chat de Roleplay em grupo, ou **Unhide from AI** (mostrar para a IA) em um chat com um só personagem. `/unhide` desfaz apenas a ocultação global.
+Sem um nome, `/unhide` só devolve as mensagens escondidas de todo mundo. Com um nome, o comando pula essas mensagens.
+
+Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome primeiro, como `/hide Maukie 3-8`, continuam funcionando. Se um nome corresponder a vários personagens, use o nome completo. Coloque nomes numéricos entre aspas para diferenciá-los dos números de mensagem, como em `/hide 1 "123"`. Para ver de quem uma mensagem está escondida, abra o seletor de avatares de **Hide from AI** (ocultar da IA) dela em um chat de Roleplay em grupo.
 
 `/remind` recebe um tempo com `h` (horas), `m` (minutos) ou `s` (segundos) e depois uma mensagem. O lembrete fica salvo apenas na sessão do navegador, então deixe a aba aberta até ele aparecer.
 

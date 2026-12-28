@@ -76,6 +76,7 @@ Wybierz **Kto może rozpocząć walkę**: **Wszystkie** postacie lub tylko **Nar
 Włącz **Szept**, żeby używać prywatnych wtrąceń, sekretów i wizji wewnątrz odpowiedzi. Służy do tego komenda `[whisper: character="name" text="the secret"]`. Wskaż dokładnie jedną postać z czatu lub swoją personę. Tylko ta postać, narrator i nadawca otrzymują tekst w swoich promptach. Nadawcą jest postać, która szepcze, lub twoja persona, gdy używasz funkcji Impersonate. Marinara ignoruje szept z nieznanym lub niejednoznacznym imieniem, żeby sekret nie wyciekł.
 
 - **Odkryj sekret** pokazuje szept na twoim ekranie. Zmienia tylko to, co widzisz, a nie wiedzę postaci. Szepty do twojej persony są widoczne od razu.
+- Gdy głos czyta odpowiedź, szepcze to, co wyszeptano do twojej persony. Szepty do postaci nigdy nie są czytane na głos. Zobacz [Szepty do twojej persony](../media/tts-setup.md#whispers-to-your-persona).
 - **Edytuj szept** pozwala zmienić tekst, a potem wybrać **Zapisz**. Żeby usunąć szept, wyczyść jego tekst i wybierz **Zapisz**. **Anuluj** pozostawia go bez zmian.
 - Możesz napisać szept we własnej wiadomości, żeby szepnąć do jednej postaci. Taki sam zapis w nawiasach działa przy edycji wiadomości postaci lub narratora. Tekst może zajmować kilka wierszy i zachowywać cudzysłowy, na przykład `text=""I love you.""`.
 - Wiadomość zawierająca tylko szept jest ukryta przed postaciami, które nie są jej odbiorcami.

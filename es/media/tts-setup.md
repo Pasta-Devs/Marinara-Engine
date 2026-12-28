@@ -181,6 +181,17 @@ Cuando Auto-play o **Speak** lee una respuesta de Roleplay, cada sonido de **Sou
 
 Cuando nada lee la respuesta, cada sonido se reproduce en cuanto está listo.
 
+<a id="whispers-to-your-persona"></a>
+
+### Susurros a tu persona
+
+Cuando Auto-play o **Speak** lee una respuesta de Roleplay, un [susurro](../roleplay/commands.md#whispers-and-secrets) a tu persona se lee donde el personaje lo escribió, con la voz del personaje que envió la respuesta. Una respuesta que es solo un susurro a tu persona también se lee.
+
+- A la voz se le pide que susurre. El resultado depende del modelo de voz, y algunos modelos ignoran la petición.
+- Con **Only read dialogues** activado, un susurro sin comillas se lee entero.
+- **Roleplay speaker extractor** no recibe el susurro. Aun así, el susurro tiene su propia línea en **Voice script & takes** (Guion de voz y tomas), donde puedes editarlo.
+- Un susurro a un personaje nunca se lee en voz alta, ni siquiera después de elegir **Reveal a secret** (Revelar un secreto).
+
 ### Filtros de texto e indicaciones de emoción
 
 Estos filtros se aplican a la reproducción manual y a la automática, incluidas la narración de Game y la identificación de hablantes en Roleplay. Los bloques de código, los emojis y los stickers se omiten de forma predeterminada. Los otros dos empiezan desactivados.

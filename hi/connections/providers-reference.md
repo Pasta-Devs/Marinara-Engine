@@ -72,7 +72,7 @@
 
 1. सर्विस अकाउंट वाली JSON कुंजी (Google Cloud से मिलने वाली एक फ़ाइल, जिसमें किसी सर्विस अकाउंट का नाम होता है)।
 2. OAuth एक्सेस टोकन, जैसे `gcloud auth print-access-token` से मिलने वाला।
-3. Vertex API कुंजी।
+3. Vertex API कुंजी। इन कुंजियों के लिए Google अपने मॉडल की लिस्ट नहीं देता, इसलिए मॉडल पिकर Marinara की अपनी लिस्ट दिखाता है।
 
 Marinara के कोड में Google के डॉक्यूमेंटेशन पर आधारित एक नोट के मुताबिक, **Gemini 4 Argon**, **Gemini 4 Carbon** और **Gemini 4 Neon** सिर्फ़ `global`, `us` और `eu` लोकेशन में चलते हैं, `us-central1` जैसे किसी एक रीजन में नहीं। इनमें से किसी एक को इस्तेमाल करने के लिए पता `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global` पर सेट करें। किसी दूसरी लोकेशन के साथ Google एरर लौटाता है और Marinara वह एरर दिखाता है।
 

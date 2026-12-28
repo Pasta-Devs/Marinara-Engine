@@ -1039,3 +1039,13 @@ These are translation choices, not a new native-reader review.
 - `UPGRADING.md`, `INSTALLATION.md` and the Windows and macOS / Linux guides: *running Marinara headless* is **sem janela (headless)**. A *headless server* in `REMOTE_ACCESS.md` stays **servidor sem navegador**.
 
 These are translation choices, not a new native-reader review.
+
+## Changing a speaker, whispers read aloud and long tracker texts (2026-12-28)
+
+- `chats/messages.md` and `chats/group-chats.md`: **Change speaker** (mudar quem fala) has no value in the UI pack yet. A *speaker* in a group chat is **o falante**.
+- `media/tts-setup.md`: **Voice script & takes** (roteiro de voz e gravações) has no value in the UI pack yet. A *whisper* that is read aloud is **o sussurro**, as in `roleplay/commands.md`.
+- `roleplay/hud-and-trackers.md`: **Expand editor** (expandir o editor), as in `prompts/macros.md`.
+- `chats/sending-and-streaming.md`: **Rate limited. Retrying in 12s (3/6)…** and **Pacing requests. Continuing in 4s…** are status strings and take no gloss.
+- `<a id="change-who-said-a-message"></a>` and `<a id="whispers-to-your-persona"></a>` stand above the new sections, because other guides link there.
+
+These are translation choices, not a new native-reader review.

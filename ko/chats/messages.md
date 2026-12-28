@@ -37,6 +37,7 @@ Roleplay와 Conversation은 각각 선택 항목을 기억합니다. 해당 모�
 | **Delete** | 메시지를 삭제합니다. |
 | **Translate**(번역) / **Hide translation**(번역 숨기기) | 메시지를 내 언어로 번역하고, 번역을 다시 숨깁니다. |
 | **Add reaction**(반응 추가) | 이모지 선택기를 엽니다. Conversation에서만 표시됩니다. |
+| **Change speaker**(발언자 변경) | 그룹 채팅에서만 표시됩니다. AI 메시지를 다른 캐릭터의 메시지로 바꿉니다. Roleplay에서는 내레이터의 메시지로도 바꿀 수 있습니다. [메시지의 발언자 바꾸기](#change-who-said-a-message)를 참고하세요. |
 | **Hide from AI**(AI에게서 숨기기) / **Unhide from AI**(AI에게 다시 표시) | 이 메시지를 모델에 보내지 않거나 다시 보냅니다. Roleplay 그룹 채팅에서는 캐릭터 선택기가 열립니다. |
 | **Bookmark, pin or note**(북마크, 핀 또는 메모) | 메시지를 북마크하거나, 기록 한도를 넘어서도 프롬프트에 남도록 고정하거나(채팅당 최대 10개), **Private note**(비공개 메모)를 추가합니다. **Show the note to the narrator character**(내레이터 캐릭터에게 메모 보여 주기)를 켜지 않으면 모델은 메모를 절대 보지 않습니다. 이 설정은 캐릭터가 하나인 채팅과 개별 답변을 쓰는 그룹 채팅에서 작동합니다. |
 | **Branch from here**(여기서 분기 생성) | 이 메시지까지의 채팅을 새 분기로 복사합니다. 장면 채팅에는 없습니다. |
@@ -126,6 +127,21 @@ Roleplay 그룹 채팅에서는 **Hide from AI**를 누르면 아바타 선택�
 여러 메시지를 범위로 숨기려면 `/hide`와 `/unhide`를 쓰세요. [슬래시 명령어 참조](slash-commands.md)를 참고하세요. 메시지 번호는 첫 메시지를 1로 삼아 셉니다.
 
 Advanced Memory의 **Decide who sees new messages**(새 메시지를 볼 대상 결정)가 켜져 있으면, 캐릭터가 한 명씩 답하는 그룹 채팅에서 새 메시지가 자리에 없는 캐릭터에게서 자동으로 숨겨집니다. 직접 정한 선택이 항상 우선합니다. [새 메시지를 볼 대상 정하기](../agents/advanced-memory.md#deciding-who-sees-new-messages)를 참고하세요.
+
+<a id="change-who-said-a-message"></a>
+
+## 메시지의 발언자 바꾸기
+
+그룹 채팅에서는 AI 메시지를 삭제하지 않고 다른 발언자의 메시지로 바꿀 수 있습니다.
+
+1. 메시지에서 **More actions**를 열고 **Change speaker**를 클릭하세요. 컴퓨터에서는 메시지를 마우스 오른쪽 버튼으로 클릭해도 됩니다.
+2. 캐릭터를 고르세요. Roleplay에서는 **Narrator**(내레이터)도 고를 수 있습니다.
+
+메시지에 새 발언자가 표시되고, 이후 턴에서는 그 발언자의 메시지로 읽힙니다. 텍스트, 스와이프, 추론, 시간은 그대로입니다.
+
+- 메시지에 지금 있는 스와이프는 서로 다른 발언자가 썼더라도 모두 함께 바뀝니다. 나중에 생성한 스와이프는 그것을 쓴 발언자의 것이 됩니다.
+- 고른 캐릭터에게서 숨겨져 있던 메시지라면, 그 캐릭터가 다시 읽을 수 있게 됩니다.
+- 텍스트에 발언자 이름이 적힌 Conversation의 **Grouped**(그룹) 메시지에는 **Change speaker** 버튼이 없습니다. 대신 텍스트에서 이름을 편집하세요.
 
 <a id="message-display-toggles"></a>
 
