@@ -1,15 +1,19 @@
-import type { PersonaStatBar, PersonaStatBarDirection } from "../types/persona.js";
+import type { PersonaStatBar, PersonaStatBarDirection, PersonaStatRange } from "../types/persona.js";
 import { clamp } from "./clamp.js";
+import { isJsonRecord } from "./json-record.js";
 import { personaStatComparableName } from "./tracker-updates.js";
 
 // The optional parts of a persona's status bar stay on the card. A chat's saved rows are name, value, max and
 // color, and whoever needs the rest looks it up here by the row's name.
 
 export const PERSONA_STAT_TRACKING_NOTE_MAX = 2000;
+export const PERSONA_STAT_RANGES_MAX = 20;
+export const PERSONA_STAT_RANGE_LABEL_MAX = 60;
+export const PERSONA_STAT_RANGE_EFFECT_MAX = 2000;
 
 const DIRECTIONS: readonly PersonaStatBarDirection[] = ["low_bad", "high_bad", "neutral"];
 /** The parts only the card knows. */
-export const PERSONA_STAT_BAR_PARTS = ["min", "direction", "trackingNote"] as const;
+export const PERSONA_STAT_BAR_PARTS = ["min", "direction", "trackingNote", "ranges"] as const;
 export type PersonaStatBarPart = (typeof PERSONA_STAT_BAR_PARTS)[number];
 
 type StatRow = Pick<PersonaStatBar, "name" | "value" | "max" | "color">;
@@ -18,14 +22,30 @@ function boundedText(value: unknown, max: number): string | undefined {
   return typeof value === "string" ? value.slice(0, max) : undefined;
 }
 
+/** A range without numbers, a label or the right order is left out; a color or effect that isn't text goes alone. */
+function normalizeRanges(value: unknown): PersonaStatRange[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ranges = value.flatMap((row: unknown) => {
+    if (!isJsonRecord(row) || typeof row.label !== "string") return [];
+    if (!Number.isFinite(row.min) || !Number.isFinite(row.max) || (row.min as number) > (row.max as number)) return [];
+    const range = { ...row, label: row.label.slice(0, PERSONA_STAT_RANGE_LABEL_MAX) } as PersonaStatRange;
+    if (typeof range.color !== "string") delete range.color;
+    if (typeof range.effect !== "string") delete range.effect;
+    else range.effect = range.effect.slice(0, PERSONA_STAT_RANGE_EFFECT_MAX);
+    return [range];
+  });
+  return ranges.slice(0, PERSONA_STAT_RANGES_MAX);
+}
+
 /** The bar as it is, less an optional part that can't be used. A bar without those parts comes back unchanged. */
 export function normalizePersonaStatBarParts<T extends PersonaStatBar>(bar: T): T {
   if (!PERSONA_STAT_BAR_PARTS.some((part) => part in bar)) return bar;
-  const { min, direction, trackingNote } = bar as Record<string, unknown> & PersonaStatBar;
+  const { min, direction, trackingNote, ranges } = bar as Record<string, unknown> & PersonaStatBar;
   const parts: Pick<PersonaStatBar, PersonaStatBarPart> = {
     min: Number.isFinite(min) && min! < bar.max ? min : undefined,
     direction: DIRECTIONS.find((known) => known === direction),
     trackingNote: boundedText(trackingNote, PERSONA_STAT_TRACKING_NOTE_MAX),
+    ranges: normalizeRanges(ranges),
   };
   const result = { ...bar, ...parts };
   for (const part of PERSONA_STAT_BAR_PARTS) if (result[part] === undefined) delete result[part];
@@ -58,6 +78,26 @@ export function clampEditedPersonaStat<T extends StatRow>(row: T, bar: PersonaSt
   if (bar?.min === undefined || bar.min >= row.max) return row;
   const value = clamp(row.value, bar.min, row.max);
   return value === row.value ? row : { ...row, value };
+}
+
+/**
+ * The range a row's value is in: the first one that holds it, so an earlier range wins an overlap. A value between two
+ * ranges that touch when written (49.5 with 0-49 and 50-79) belongs to the lower one: it is rounded down to as many
+ * decimals as the ranges themselves use. A real gap between ranges has none. A value past an end counts as that end.
+ */
+export function activePersonaStatRange(
+  bar: PersonaStatBar | undefined,
+  value: number,
+  max: number,
+): PersonaStatRange | undefined {
+  if (!bar?.ranges?.length || !Number.isFinite(value)) return undefined;
+  const inBar = clamp(value, personaStatMin(bar, max), max);
+  const holding = (number: number) => bar.ranges!.find((range) => range.min <= number && number <= range.max);
+  const decimals = Math.max(
+    ...bar.ranges.flatMap((range) => [range.min, range.max]).map((end) => String(end).split(".")[1]?.length ?? 0),
+  );
+  const step = 10 ** decimals;
+  return holding(inBar) ?? holding(Math.floor(inBar * step) / step);
 }
 
 /** How full a bar or gauge is, 0 to 100. */

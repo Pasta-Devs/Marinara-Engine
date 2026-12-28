@@ -122,6 +122,17 @@ export interface TrackerCardColorConfig {
 /** Which end of a status bar is the bad one. Missing means `low_bad`. */
 export type PersonaStatBarDirection = "low_bad" | "high_bad" | "neutral";
 
+/** One stretch of a status bar: what a value from `min` to `max` means. */
+export interface PersonaStatRange {
+  min: number;
+  max: number;
+  label: string;
+  /** The bar's fill while the value is in this range. */
+  color?: string;
+  /** What the story's model reads while the value is in this range. Macros run each time a prompt is built. */
+  effect?: string;
+}
+
 /** A single persona status bar definition. Only name, value, max and color are ever copied into a chat's tracker. */
 export interface PersonaStatBar {
   name: string;
@@ -134,6 +145,8 @@ export interface PersonaStatBar {
   direction?: PersonaStatBarDirection;
   /** How the bar is to be tracked. Only the Persona Stats agent reads it. */
   trackingNote?: string;
+  /** What the values mean. The first range that holds the value counts. */
+  ranges?: PersonaStatRange[];
 }
 
 /** Configuration for persona status bars (needs/physical state). */

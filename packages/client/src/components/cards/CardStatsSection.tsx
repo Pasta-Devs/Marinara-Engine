@@ -6,6 +6,8 @@ import {
   normalizePersonaStatBarParts,
   normalizeRpgStatPools,
   personaFromCard,
+  PERSONA_STAT_RANGE_LABEL_MAX,
+  PERSONA_STAT_RANGES_MAX,
   PERSONA_STAT_TRACKING_NOTE_MAX,
   type CardLibrary,
   type CharacterData,
@@ -52,10 +54,12 @@ const DEFAULT_PERSONA_STATS: PersonaStatsConfig = {
   bars: defaultPersonaBars(),
 };
 
+/** Why the Status Bars JSON can't use an optional part of a bar. */
 const PERSONA_BAR_PART_ERRORS: Record<PersonaStatBarPart, string> = {
   min: "ui.personas.personastatstab.barsJsonBadMin",
   direction: "ui.personas.personastatstab.barsJsonBadDirection",
   trackingNote: "ui.personas.personastatstab.barsJsonBadTrackingNote",
+  ranges: "ui.personas.personastatstab.barsJsonBadRanges",
 };
 
 /** Characters: RPG stats and the tracker's custom-field defaults. */
@@ -400,6 +404,8 @@ function PersonaStats({
                         : localizeUi(PERSONA_BAR_PART_ERRORS[barsError.part], {
                             row: barsError.row,
                             max: PERSONA_STAT_TRACKING_NOTE_MAX,
+                            ranges: PERSONA_STAT_RANGES_MAX,
+                            label: PERSONA_STAT_RANGE_LABEL_MAX,
                           })
                 }
                 detail={barsError.error === "json" ? barsError.detail : undefined}

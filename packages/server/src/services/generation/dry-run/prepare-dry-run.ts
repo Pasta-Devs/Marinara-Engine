@@ -154,6 +154,8 @@ import {
   buildCommittedTrackerContextBlock,
   COMMITTED_TRACKER_AGENT_TYPES,
   injectCommittedTrackerContext,
+  personaStatEffectReader,
+  shownPersonaStatEffects,
 } from "../committed-tracker-context.js";
 import { loadShownTrackers } from "../shown-trackers.js";
 import { withConnectionAdmissionProvider } from "../connection-admission.js";
@@ -961,6 +963,14 @@ export async function prepareDryRun(
             ? parameters.reasoningEffort
             : (parsePresetParameters(effectivePreset.parameters).reasoningEffort ?? null),
   });
+  const personaStatBars = configuredPersonaStatBars(persona?.personaStats);
+  const personaStatEffects = shownPersonaStatEffects({
+    chatEnableAgents:
+      dryRunChatEnableAgents && (promptParts ? promptParts.includeTrackers === true : resolvedInjectTrackers),
+    ...shownTrackers,
+    latestGameState: await readGameSnapshot(),
+    personaStatBars,
+  });
   const promptMacroContext = await buildPromptMacroContext({
     db,
     worldState: await readGameSnapshot(),
@@ -992,6 +1002,7 @@ export async function prepareDryRun(
       // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
       JSON.stringify(chatMeta),
       effectivePreset ? JSON.stringify(effectivePreset) : "",
+      ...personaStatEffects,
     ],
     nameCharacterReferences: !(
       !promptParts &&
@@ -1056,6 +1067,7 @@ export async function prepareDryRun(
       presetRecord: effectivePresetRecord,
       promptParts,
       activeChatSummary,
+      personaStatEffects,
     });
   // Same claim as the live route: preset variables outrank chat variables but
   // their values arrive with the assembler, after history is resolved.
@@ -1072,6 +1084,7 @@ export async function prepareDryRun(
     messages: T[],
   ): T[] => resolvePromptMessageMacros(messages, promptMacroContext, historyMacroProfilesById);
   const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
+  const readPersonaStatEffect = personaStatEffectReader(resolvePromptMacros);
   // The Conversation prompt and its {{outlet::…}} placeholders, filled after a lorebook step below (#10934).
   const conversationPromptTemplate =
     chatMode === "conversation"
@@ -1217,7 +1230,8 @@ export async function prepareDryRun(
           chatMetadata: chatMeta,
           wrapFormat: trackerWrapFormat,
           characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
-          personaStatBars: configuredPersonaStatBars(persona?.personaStats),
+          personaStatBars,
+          readPersonaStatEffect,
         });
       },
       advancedMemoryEnabled,
@@ -1601,7 +1615,8 @@ export async function prepareDryRun(
       chatEnableAgents: resolvedInjectTrackersForRun && dryRunChatEnableAgents,
       ...shownTrackers,
       characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
-      personaStatBars: configuredPersonaStatBars(persona?.personaStats),
+      personaStatBars,
+      readPersonaStatEffect,
       presentRange,
       placeSection: (agentType, content) => {
         const tokens = trackerSectionTokens.get(agentType);

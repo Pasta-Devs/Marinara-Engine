@@ -33,6 +33,7 @@ import {
   getStatEditBounds,
   getStatMin,
   getStatPercent,
+  getStatRange,
 } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import type {
   CharacterStat,
@@ -1863,6 +1864,8 @@ function StatBarEditable({
   const value = coerceStatNumber(stat.value);
   const max = coerceStatNumber(stat.max);
   const min = getStatMin(stat, cardBar);
+  const range = getStatRange(stat, cardBar);
+  const rangeLabel = range?.label.trim();
   const removeButton = onRemove ? (
     <button
       type="button"
@@ -1941,9 +1944,10 @@ function StatBarEditable({
       <div className="h-1.5 rounded-full bg-[var(--muted)]/30 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
-          style={{ width: `${pct}%`, backgroundColor: stat.color || "#8b5cf6" }}
+          style={{ width: `${pct}%`, backgroundColor: range?.color || stat.color || "#8b5cf6" }}
         />
       </div>
+      {rangeLabel && <p className="mt-0.5 break-words text-[0.5625rem] text-[var(--muted-foreground)]">{rangeLabel}</p>}
     </div>
   );
 }

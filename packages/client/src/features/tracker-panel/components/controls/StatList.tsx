@@ -15,7 +15,13 @@ import { TRACKER_BAR, TRACKER_TEXT_ROW } from "../../lib/tracker-panel.constants
 import type { TrackerStatDisplayMode } from "../../../../stores/ui.store";
 import type { TrackerStatDensity } from "../../tracker-panel.types";
 import { visibleText } from "../../lib/tracker-display";
-import { getStatEditBounds, getStatMin, getStatPercent, shouldRenderStatGauges } from "../../lib/tracker-stat-layout";
+import {
+  getStatEditBounds,
+  getStatMin,
+  getStatPercent,
+  getStatRange,
+  shouldRenderStatGauges,
+} from "../../lib/tracker-stat-layout";
 import { InlineAddRow, InlineEdit, InlineNumber } from "./InlineControls";
 import { EmptySection } from "./SectionControls";
 import { StatGauge } from "./StatGauge";
@@ -126,6 +132,8 @@ function StatBar({
   const { t: localizeUi } = useUiTranslation();
   const percent = getStatPercent(stat, bar);
   const min = getStatMin(stat, bar);
+  const range = getStatRange(stat, bar);
+  const rangeLabel = range?.label.trim();
   const isCompact = density === "compact";
   const isTight = density === "tight";
   const isCondensed = isCompact || isTight;
@@ -248,16 +256,23 @@ function StatBar({
           </button>
         )}
       </div>
-      {min !== 0 && (
-        <div className={cn(valueGroupClass, "gap-0.5")}>
-          <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>
-          {maxInput}
+      {(rangeLabel || min !== 0) && (
+        <div className={cn("flex items-baseline justify-between gap-1", isInstrument && "px-0.5")}>
+          <span className={cn("min-w-0 truncate opacity-80", rowTextClass, numberClass)} title={rangeLabel}>
+            {rangeLabel}
+          </span>
+          {min !== 0 && (
+            <span className={cn(valueGroupClass, "gap-0.5")}>
+              <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>
+              {maxInput}
+            </span>
+          )}
         </div>
       )}
       <div className={cn(statTrackClass, isInstrument ? "mt-0.5" : "mt-0", barClass)}>
         <div
           className={statFillClass}
-          style={{ width: `${percent}%`, backgroundColor: stat.color || "var(--primary)" }}
+          style={{ width: `${percent}%`, backgroundColor: range?.color || stat.color || "var(--primary)" }}
         />
       </div>
     </div>

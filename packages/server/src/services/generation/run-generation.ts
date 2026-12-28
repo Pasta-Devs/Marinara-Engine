@@ -1177,7 +1177,12 @@ import {
   placeOtherPublicFacesBlock,
 } from "./character-prompt-context.js";
 import { injectSceneContextMessages, resolveSceneBusyCharacterIds } from "./scene-context-runtime.js";
-import { buildCommittedTrackerSections, injectCommittedTrackerContext } from "./committed-tracker-context.js";
+import {
+  buildCommittedTrackerSections,
+  injectCommittedTrackerContext,
+  personaStatEffectReader,
+  shownPersonaStatEffects,
+} from "./committed-tracker-context.js";
 import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
@@ -3840,6 +3845,13 @@ export function createGenerationRunner(
               ? (parsePresetParameters(resolvedPreset.parameters).reasoningEffort ?? null)
               : reasoningEffort,
         });
+        const personaStatBars = configuredPersonaStatBars(persona?.personaStats);
+        const personaStatEffects = shownPersonaStatEffects({
+          chatEnableAgents,
+          ...shownTrackers,
+          latestGameState: await selectedGameStateSnapshotPromise,
+          personaStatBars,
+        });
         const promptMacroContext = await buildPromptMacroContext({
           db,
           worldState: await selectedGameStateSnapshotPromise,
@@ -3877,6 +3889,7 @@ export function createGenerationRunner(
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",
+            ...personaStatEffects,
           ],
           nameCharacterReferences: !(presetId && resolvedPreset && chatMode !== "conversation" && chatMode !== "game"),
           swipeOverride: loreSwipeOverride,
@@ -4050,6 +4063,7 @@ export function createGenerationRunner(
             chatMeta.groupScenarioText,
             // Resolved in the same macro pass as the prompt.
             chatMeta.authorNotes,
+            ...personaStatEffects,
             // Conversation mode's system prompt replaces the preset sections: the chat's
             // own prompt when it has one, otherwise the preset's.
             ...(chatMode === "conversation"
@@ -7236,7 +7250,7 @@ export function createGenerationRunner(
           beholderState: latestBeholderState,
           wrapFormat,
           characterFieldsOff,
-          personaStatBars: configuredPersonaStatBars(persona?.personaStats),
+          personaStatBars,
         });
 
         // Free keyword and cadence checks have already removed ineligible agents.
@@ -8035,7 +8049,8 @@ export function createGenerationRunner(
           chatMetadata: chatMeta,
           wrapFormat,
           characterFieldsOff,
-          personaStatBars: configuredPersonaStatBars(persona?.personaStats),
+          personaStatBars,
+          readPersonaStatEffect: personaStatEffectReader(resolvePersonaPromptMacros),
           presentRange: activeChatSummarySource.layout?.presentRange,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);

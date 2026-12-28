@@ -1,4 +1,10 @@
-import { personaStatMin, statFillPercent, type CharacterStat, type PersonaStatBar } from "@marinara-engine/shared";
+import {
+  activePersonaStatRange,
+  personaStatMin,
+  statFillPercent,
+  type CharacterStat,
+  type PersonaStatBar,
+} from "@marinara-engine/shared";
 import { PERSONA_ADD_STAT_DENSITY_HEIGHT_REM, PERSONA_STAT_DENSITY_HEIGHT_REM } from "./tracker-panel.constants";
 import type { TrackerStatDensity } from "../tracker-panel.types";
 import type { TrackerStatDisplayMode } from "../../../stores/ui.store";
@@ -37,6 +43,11 @@ export function getStatMin(stat: CharacterStat, bar?: PersonaStatBar) {
 
 export function getStatPercent(stat: CharacterStat, bar?: PersonaStatBar) {
   return statFillPercent(coerceStatNumber(stat.value), coerceStatNumber(stat.max), getStatMin(stat, bar));
+}
+
+/** What the card says about the value a row has now. */
+export function getStatRange(stat: CharacterStat, bar?: PersonaStatBar) {
+  return activePersonaStatRange(bar, coerceStatNumber(stat.value), coerceStatNumber(stat.max));
 }
 
 /** The bounds a typed value keeps to: only a bar whose card sets a minimum has them. */

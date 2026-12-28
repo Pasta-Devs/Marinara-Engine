@@ -2,7 +2,7 @@ import type { CharacterStat, PersonaStatBar, SupportedStatIcon } from "@marinara
 import { StatIconPicker } from "../../../../components/ui/StatIconPicker";
 import { cn } from "../../../../lib/utils";
 import { visibleText } from "../../lib/tracker-display";
-import { getStatEditBounds, getStatMin, getStatPercent } from "../../lib/tracker-stat-layout";
+import { getStatEditBounds, getStatMin, getStatPercent, getStatRange } from "../../lib/tracker-stat-layout";
 import { InlineEdit, InlineNumber } from "./InlineControls";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -77,6 +77,8 @@ export function StatGauge({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const min = getStatMin(stat, bar);
+  const range = getStatRange(stat, bar);
+  const rangeLabel = range?.label.trim();
   const percent = getStatPercent(stat, bar);
   const renderedPercent = Math.min(percent, 99);
   // How far the value is from its bad end; a neutral bar has none, so it never warns.
@@ -91,7 +93,7 @@ export function StatGauge({
     min === 0
       ? localizeUi("ui.trackerPanel.statgauge.editValue1Percent", { value1: displayedPercent })
       : localizeUi("ui.trackerPanel.statgauge.editValueInBounds", bounds);
-  const statStroke = stat.color || "var(--primary)";
+  const statStroke = range?.color || stat.color || "var(--primary)";
   const name = visibleText(stat.name, "Stat");
   const numberClass = GAUGE_NUMBER_CLASS[size];
   const [editingValues, setEditingValues] = useState(false);
@@ -257,15 +259,22 @@ export function StatGauge({
           </div>
         </div>
       </div>
-      {min !== 0 && (
-        <span
+      {(rangeLabel || min !== 0) && (
+        <div
           className={cn(
-            "max-w-full truncate tabular-nums text-[color:color-mix(in_srgb,var(--tracker-profile-number-text)_78%,transparent)]",
+            "max-w-full text-center text-[color:color-mix(in_srgb,var(--tracker-profile-number-text)_78%,transparent)]",
             numberClass,
           )}
         >
-          {localizeUi("ui.trackerPanel.statbar.bounds", bounds)}
-        </span>
+          {rangeLabel && (
+            <div className="truncate" title={rangeLabel}>
+              {rangeLabel}
+            </div>
+          )}
+          {min !== 0 && (
+            <div className="truncate tabular-nums">{localizeUi("ui.trackerPanel.statbar.bounds", bounds)}</div>
+          )}
+        </div>
       )}
     </div>
   );

@@ -63,6 +63,8 @@ export async function prepareDryRunDecisions(
     presetRecord: Record<string, unknown> | null;
     promptParts: Record<string, unknown> | null;
     activeChatSummary: string | null;
+    /** The status bar effects the prompt's tracker block will show, as written. */
+    personaStatEffects: readonly string[];
   },
 ) {
   const { chatId, chatMode, chatMeta, chatMessages, macroContext: promptMacroContext, promptParts } = args;
@@ -173,6 +175,7 @@ export async function prepareDryRunDecisions(
           : []),
         // Resolved in the same macro pass as the prompt.
         chatMeta.authorNotes,
+        ...args.personaStatEffects,
         ...(chatMode === "game"
           ? gameGmPromptDecisionTexts(chatMeta, trimmedStringOrEmpty(args.presetRecord?.gamePrompt))
           : []),

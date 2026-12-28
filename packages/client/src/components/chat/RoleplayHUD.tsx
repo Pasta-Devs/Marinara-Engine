@@ -30,7 +30,7 @@ import {
 import { TrackerLockProvider, useTrackerLockContext } from "../../features/tracker-panel/components/TrackerLockContext";
 import { TrackerStateEditorButton } from "../../features/tracker-panel/components/TrackerStateEditorButton";
 import { buildInventoryTrackerEditPatch } from "../../features/tracker-panel/lib/inventory-tracker-edit";
-import { getStatPercent } from "../../features/tracker-panel/lib/tracker-stat-layout";
+import { getStatPercent, getStatRange } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import { useTrackerFieldLockUpdater } from "../../features/tracker-panel/hooks/use-tracker-field-lock-updater";
 import type { GameStateEditorSectionId } from "../../lib/state-editor/game-state-editor-source";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
@@ -608,7 +608,7 @@ export function PersonaStatsMiniature({ bars }: { bars: CharacterStat[] }) {
   return (
     <div className="flex w-6 max-md:w-8 flex-col justify-center gap-0.5 max-md:gap-px shrink-0">
       {bars.map((bar) => {
-        const pct = getStatPercent(bar, findPersonaStatBar(cardBars, bar.name));
+        const cardBar = findPersonaStatBar(cardBars, bar.name);
         return (
           <div
             key={bar.name}
@@ -617,8 +617,8 @@ export function PersonaStatsMiniature({ bars }: { bars: CharacterStat[] }) {
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
-                width: `${pct}%`,
-                backgroundColor: bar.color || "#a1a1aa",
+                width: `${getStatPercent(bar, cardBar)}%`,
+                backgroundColor: getStatRange(bar, cardBar)?.color || bar.color || "#a1a1aa",
               }}
             />
           </div>
