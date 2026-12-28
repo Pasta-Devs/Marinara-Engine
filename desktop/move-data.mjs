@@ -55,6 +55,7 @@ import {
  * @typedef {{ reason: "same-place", folder: string, current: string }
  *   | { reason: "in-program", folder: string, program: string }
  *   | { reason: "in-downloads", folder: string, downloads: string }
+ *   | { reason: "in-copies", folder: string, copies: string }
  *   | { reason: "unreadable", folder: string, detail: string }
  *   | { reason: "unwritable", folder: string, detail: string }
  *   | { reason: "environment", key: string, value: string }
@@ -184,9 +185,11 @@ function cannotMakeFolderIn(folder) {
  * @param {string} app.programFolder
  * @param {string} app.downloads the updater's folder, where the app deletes files (removeDownload in updates.mjs)
  * @param {NodeJS.ProcessEnv} app.env
+ * @param {string[]} [app.copies] the folders of source mode's and the release channels' copies, where the app deletes
+ *   folders it made
  * @returns {Promise<{ refusal: PlaceRefusal } | PlaceOffer | { to: string, size: Measured }>}
  */
-export async function prepareMove(picked, { dataDir, storageDir, programFolder, downloads, env }) {
+export async function prepareMove(picked, { dataDir, storageDir, programFolder, downloads, env, copies = [] }) {
   let to = resolve(picked);
   // A link to a folder: the folder itself, because the copy is renamed onto it.
   if ((await lstat(to).catch(() => null))?.isSymbolicLink()) to = await realpath(to).catch(() => to);
@@ -198,6 +201,8 @@ export async function prepareMove(picked, { dataDir, storageDir, programFolder, 
     return { refusal: { reason: "in-program", folder: to, program: programFolder } };
   }
   if (placeIn(downloads, to) !== null) return { refusal: { reason: "in-downloads", folder: to, downloads } };
+  const within = copies.find((folder) => placeIn(folder, to) !== null);
+  if (within) return { refusal: { reason: "in-copies", folder: to, copies: within } };
   const beside = dirname(to);
   /** @type {string[] | null} */
   let names = null;

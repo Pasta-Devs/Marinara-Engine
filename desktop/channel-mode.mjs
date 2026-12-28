@@ -5,9 +5,9 @@
 // Stable is the built-in Engine. A switch is saved at once and done at the next start, before the Engine starts. While a
 // branch runs, the app asks at each start whether to update it when the branch has a newer commit. main.mjs loads this
 // once a channel is chosen or asked about, and lends it what it needs of the shell.
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
-import { cp, rm } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { cp, readdir, rm } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 import { app, session } from "electron";
@@ -25,6 +25,7 @@ import {
 import {
   installAndBuild,
   makeDownloadFolder,
+  mayRemove,
   otherStorageFormat,
   placeCopy,
   placePnpm,
@@ -249,7 +250,7 @@ export function createChannelMode(shell) {
       String(await read(TREE_LIMIT, `${addresses.api}git/trees/${commit}?recursive=1`, "GitHub", signal)),
     );
     const list = treeList(tree, channel.id, commit);
-    const folder = await makeDownloadFolder(home, places.own);
+    const folder = await makeDownloadFolder(home, places.own, [shell.dataDir(), shell.store()]);
     const fetched = `${folder}.tar.gz`;
     try {
       await saveArchive(ask(`${addresses.archives}${commit}`, "GitHub", signal), list, fetched, (bytes) =>
@@ -360,17 +361,27 @@ export function createChannelMode(shell) {
         message: t("desktop.channel.olderFormat", { label: channel.label, format, data }),
       });
     const stamp = new Date().toISOString().replaceAll(":", "-").replace(/\..*$/u, "");
-    const backup = join(shell.dataDir() ?? dirname(store), "storage-backups", `before-${channel.id}-${stamp}`);
+    const backups = join(shell.dataDir() ?? dirname(store), "storage-backups");
+    const backup = join(backups, `before-${channel.id}-${stamp}`);
     show(t("desktop.channel.backingUp"), 1);
     log(`The data is in format ${data}, and ${channel.branch} writes ${format}: copying ${store} to ${backup}.`);
     try {
-      await cp(store, backup, {
-        recursive: true,
-        errorOnExist: true,
-        force: false,
-        // Cancel stops the copy at the next file, and the copy does not start.
-        filter: (source) => !signal.aborted && basename(source) !== ".writer-lease",
-      });
+      // The store itself, where a link to it leads, and the files behind every link in it: a backup that shares no file
+      // with the data. With FILE_STORAGE_DIR=. the store is the data folder and holds the backups, which stay out.
+      const from = realpathSync(store);
+      const skipped = resolve(realpathSync(dirname(backups)), basename(backups));
+      for (const name of await readdir(from)) {
+        if (name === ".writer-lease" || resolve(from, name) === skipped) continue;
+        await cp(join(from, name), join(backup, name), {
+          recursive: true,
+          dereference: true,
+          errorOnExist: true,
+          force: false,
+          // Cancel stops the copy at the next file, and the copy does not start.
+          filter: (source) => !signal.aborted && basename(source) !== ".writer-lease",
+        });
+        signal.throwIfAborted();
+      }
       signal.throwIfAborted();
     } catch (error) {
       await rm(backup, { recursive: true, force: true });
@@ -397,12 +408,11 @@ export function createChannelMode(shell) {
     for (const name of inUse) keep.add(name);
     // Only what the app made goes: a channel's copy (<id>-<commit>) or its tools beside it, never a folder someone put
     // here, nor the data, wherever it was moved.
-    const data = [shell.dataDir(), shell.store()].filter(Boolean).map((path) => resolve(String(path)));
     for (const name of names) {
       const copy = name.endsWith(".tools") ? name.slice(0, -6) : name;
       if (keep.has(copy) || !COPY_NAME.test(copy)) continue;
       const path = resolve(home, name);
-      if (data.some((held) => held === path || held.startsWith(`${path}${sep}`))) continue;
+      if (!mayRemove(path, [shell.dataDir(), shell.store()])) continue;
       await remove(path);
     }
   }
@@ -455,12 +465,34 @@ export function createChannelMode(shell) {
       : null;
   }
 
-  /** Saves the commit that runs from here on. @param {Channel} channel @param {string} commit */
+  /** Saves the commit that runs from here on, or throws when it could not. @param {Channel} channel @param {string} commit */
   function useCommit(channel, commit) {
+    const before = settings.channel;
     settings.channel = { ...channel, commit };
-    shell.saveSettings();
+    const notSaved = shell.saveSettings();
+    if (notSaved) {
+      settings.channel = before;
+      throw new SourceError("other", `${t("desktop.settingNotSaved")} ${notSaved}`);
+    }
     givenUp = false;
     early = 0;
+  }
+
+  /**
+   * Whether the repository's list, as the app reads it itself, has this channel on this branch.
+   * @param {{ id: string, branch: string }} wanted @returns {Promise<boolean | { unread: string }>}
+   */
+  async function listed(wanted) {
+    if (isListed("", wanted)) return true;
+    try {
+      const text = String(await read(LIST_LIMIT, addresses.list, "GitHub", AbortSignal.timeout(30_000)));
+      return isListed(text, wanted);
+    } catch (error) {
+      log(`The list of channels could not be read (${error}).`);
+      // No list on GitHub lists nothing. Otherwise the list was not read, which a later try can change.
+      if (error instanceof SourceError && error.reason === "not-found") return false;
+      return { unread: sentence(error) };
+    }
   }
 
   /** The built-in Engine runs although a channel is chosen: says why. @param {string} reason */
@@ -515,6 +547,17 @@ export function createChannelMode(shell) {
         return tellBuiltIn(why);
       }
       const ready = readyCopy();
+      // A channel that the list no longer has does not run. When the list cannot be read, a copy that is built runs,
+      // and none is made.
+      const isOn = await listed(channel);
+      if (isOn === false || (!ready && isOn !== true)) {
+        why =
+          isOn === false
+            ? t("desktop.channel.delisted", { label: channel.label, branch: channel.branch })
+            : isOn.unread;
+        givenUp = true;
+        return tellBuiltIn(why);
+      }
       // Only a copy whose format differs from the data's has anything to do before it starts.
       const data = ready && dataFormat(shell.store());
       if (ready && (data === null || data === copyFormat(ready))) return;
@@ -672,6 +715,26 @@ export function createChannelMode(shell) {
         return;
       }
       if (!asked && settings.channelAskedFor === newest) return;
+      // Newer commits of a channel that the list no longer has are not offered, nor while the list cannot be read.
+      const isOn = await listed(channel);
+      if (isOn !== true) {
+        const reason =
+          isOn === false
+            ? t("desktop.channel.delisted", { label: channel.label, branch: channel.branch })
+            : isOn.unread;
+        if (isOn === false) {
+          why = reason;
+          givenUp = true;
+          shell.tell(t("desktop.channel.notUpdated", { label: channel.label }), reason);
+        } else if (asked)
+          await shell.choose({
+            message: t("desktop.update.checkFailed"),
+            detail: reason,
+            buttons: [t("desktop.button.ok")],
+            byItself: false,
+          });
+        return;
+      }
       settings.channelAskedFor = newest;
       shell.saveSettings();
       asking = true;
@@ -781,6 +844,8 @@ export function createChannelMode(shell) {
       settings.channel ? t("desktop.channel.noSourceMode", { label: settings.channel.label }) : null,
     /** Says that a setting could not be saved. @param {unknown} error */
     notSaved: (error) => shell.tell(t("desktop.settingNotSaved"), String(error)),
+    /** Why a switch accepted while source mode built its copy was not saved. */
+    sourceModeBusy: () => t("desktop.channel.sourceModeBusy"),
     /** The line of a switch's question when source mode is on. */
     sourceModeGoesOff: () => t("desktop.channel.sourceModeGoesOff"),
     /** @param {{ label: string, branch: string }} to */
@@ -790,18 +855,7 @@ export function createChannelMode(shell) {
      * Whether the repository's list, as the app reads it itself, has this channel on this branch.
      * @param {{ id: string, branch: string }} wanted
      */
-    async isListed(wanted) {
-      if (isListed("", wanted)) return true;
-      try {
-        const text = String(await read(LIST_LIMIT, addresses.list, "GitHub", AbortSignal.timeout(30_000)));
-        return isListed(text, wanted);
-      } catch (error) {
-        log(`The list of channels could not be read (${error}).`);
-        // No list on GitHub lists nothing. Otherwise the list was not read, which a later try can change.
-        if (error instanceof SourceError && error.reason === "not-found") return false;
-        return { unread: sentence(error) };
-      }
-    },
+    isListed: listed,
   };
 }
 /** @typedef {ReturnType<typeof createChannelMode>} ChannelMode */
