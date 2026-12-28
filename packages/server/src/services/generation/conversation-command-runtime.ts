@@ -504,9 +504,9 @@ export async function buildConversationCommandsReminder(args: {
     !(await getActiveTurnGame(args.db, args.chatId));
   if (unoAdvertisable && noActiveTurnGame) {
     addCommandLines(
-      `- [uno] - start a game of UNO at the table. Include this ONLY when ${personaName} proposes playing UNO (or cards) and you are willing to play right now. The system deals the cards and runs the game — you do NOT narrate dealing or describe the hands.`,
+      `- [uno] - start a game of Last Card at the table. Include this ONLY when ${personaName} proposes playing Last Card (or cards) and you are willing to play right now. The system deals the cards and runs the game — you do NOT narrate dealing or describe the hands.`,
       `   If you are busy, tired, or simply don't feel like it, just say so in character and do NOT include [uno]. Agreeing to play IS including [uno].`,
-      `   Example: ${personaName} says "anyone up for a round of uno?" and you're in → "Oh, you're SO on. [uno]"`,
+      `   Example: ${personaName} says "anyone up for a round of last card?" and you're in → "Oh, you're SO on. [uno]"`,
     );
   }
   if (chessAdvertisable && noActiveTurnGame) {

@@ -89,8 +89,8 @@ export const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<
   },
   {
     id: "uno",
-    label: "UNO",
-    description: "Let characters start a game of UNO at the table when you agree to play.",
+    label: "Last Card",
+    description: "Let characters start a game of Last Card at the table when you agree to play.",
   },
   {
     id: "chess",
