@@ -1,5 +1,5 @@
-// The question for the date of birth at the first start. mobile/connect/first-start.mjs has the same two functions for the
-// phone apps' own screen, which has no build step to share them through; first-start-terms.regression.ts runs both.
+// The question for the date of birth at the first start. mobile/connect/first-start.mjs has the same isAdult for the phone
+// apps' own screen, which has no build step to share it through; first-start-terms.regression.ts runs both.
 
 const ADULT_AGE = 18;
 

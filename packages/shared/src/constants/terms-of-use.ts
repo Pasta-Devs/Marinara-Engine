@@ -5,8 +5,8 @@ export const TERMS_OF_USE_SETTINGS_KEY = "terms-of-use";
 
 /**
  * The version of https://marinaraengine.net/terms/ that has to be accepted. Raise it when everyone has to accept the
- * terms anew. The phone apps have the number too: mobile/connect/first-start.mjs, MainViewController.swift and the two scripts
- * for the Engine's page. first-start-terms.regression.ts fails when one of them differs.
+ * terms anew. The phone apps have the number too: mobile/connect/first-start.mjs, MainViewController.swift and the two
+ * scripts for the Engine's page. first-start-terms.regression.ts fails when one of them differs.
  */
 export const TERMS_OF_USE_VERSION = 1;
 

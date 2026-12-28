@@ -126,7 +126,8 @@ export const PROFILE_LOCAL_DESTINATION_ROWS: Record<string, { key: string; colum
 /**
  * App settings that belong to this install, like the connection keys: the Tripo key, the Undo record, where push
  * notifications go, Professor Mari's permissions mode, runtime and skill gate, the switches that allow custom
- * Agent imports and External Extensions, and that the terms of use were accepted. A profile is exported without them, and an import keeps this install's own.
+ * Agent imports and External Extensions, and that the terms of use were accepted here. A profile is exported without
+ * them, and an import keeps this install's own.
  */
 const PROFILE_INSTALL_ONLY_SETTINGS = new Set<string>([
   TRIPO_API_KEY_SETTING,

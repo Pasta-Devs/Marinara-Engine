@@ -127,7 +127,7 @@ export function FirstStartTermsScreen({ onAccept }: { onAccept: () => void }) {
                   size={4}
                   aria-invalid={failed || undefined}
                   aria-describedby={failed ? ERROR_ID : undefined}
-                  className="mt-1.5 min-h-11 w-full text-center text-base"
+                  className="mt-1.5 h-11 w-full text-center text-base"
                 />
               </label>
             ))}
