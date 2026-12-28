@@ -59,13 +59,16 @@ export function reportedDevice(): Pick<ProblemReport, "app" | "system"> {
   return { app: cut(APP_VERSION, REPORT_LIMITS.app), system: cut(system, REPORT_LIMITS.system) };
 }
 
+/** A path, or a file's name at the end of one. A service's own name for a model, such as org/model, is neither. */
+const FILE_PATH = /^(?:[a-z]:|[a-z][a-z+.-]*:\/|~|\.{1,2})?[\\/]|\\|\.(?:gguf|ggml|safetensors|bin|pth?|onnx)$/iu;
+
 /**
  * The kind of service and the model that a chat runs on, never its connection's name or address. A local server can call
  * a model by the path of its file, which can hold a person's name, so of a path only the file is left.
  */
 export function reportedModel(provider?: string | null, name?: string | null): { service: string; model: string } {
   const model = name?.trim() ?? "";
-  const isPath = /^(?:[a-z]:[\\/]|[a-z][a-z+.-]*:\/\/|~?[\\/])/iu.test(model);
+  const isPath = FILE_PATH.test(model);
   return {
     service: cut(PROVIDERS[provider as APIProvider]?.name ?? "", REPORT_LIMITS.service),
     model: cut(isPath ? (model.split(/[\\/]+/u).findLast(Boolean) ?? "") : model, REPORT_LIMITS.model),

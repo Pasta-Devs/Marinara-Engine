@@ -16,11 +16,14 @@ const press = (within: Locator, name: string) => within.getByRole("button", { na
 
 /** Opens the app as `where` shows it. Returns what the receiver got, answered with `answers` in turn. */
 async function openApp(page: Page, where: Where, { receiver = RECEIVER, answers = [] as Answer[], chatId = "" } = {}) {
-  const word = { "phone app": "MarinaraEngineApp", "old Android app": "MarinaraEngine/Android" }[where as string];
+  const words: Partial<Record<Where, string>> = {
+    "phone app": "MarinaraEngineApp",
+    "old Android app": "MarinaraEngine/Android",
+  };
   await page.addInitScript((added) => {
     const userAgent = `Mozilla/5.0 (Linux; Android 17; Phone; wv) ${added}`;
     Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
-  }, word ?? "");
+  }, words[where] ?? "");
   if (where === "Engine on this phone") {
     // The mark that the app puts in its own copy of the client (mobile/phone-client.mjs).
     await page.route(/:\d+\/$/u, async (route) => {
@@ -124,7 +127,7 @@ test("a report about an AI reply: seen whole before it goes, and nothing else go
         provider: "custom",
         baseUrl: "http://192.0.2.7:5000/v1",
         apiKey: "sk-secret",
-        model: "/home/anna/models/story-7b.gguf",
+        model: "models/anna/story-7b.gguf",
       },
     });
     expect(connection.ok()).toBeTruthy();
