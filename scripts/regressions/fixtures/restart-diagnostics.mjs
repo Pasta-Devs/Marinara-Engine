@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 // Fixture-only evidence for #8081. A report can identify loader workers and native
 // resources; it does not establish which import caused a stall, or cure one.
-export function startRestartDiagnostics(mode, delayMs = 15_000) {
+export function startRestartDiagnostics(mode, delayMs = Number(process.env.PROBE_DELAY ?? 15_000)) {
   const directory = process.env.MARINARA_RESTART_DIAGNOSTICS_DIR;
   if (!directory) return { phase() {}, ready() {} };
   const started = Date.now();
@@ -51,6 +51,7 @@ export function startRestartDiagnostics(mode, delayMs = 15_000) {
   record();
   const timer = setTimeout(() => {
     record();
+    if (process.env.PROBE_NO_REPORT) return;
     const previous = { excludeEnv: process.report.excludeEnv, excludeNetwork: process.report.excludeNetwork };
     try {
       // CI credentials must never enter the retained report. Network discovery
