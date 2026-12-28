@@ -14701,6 +14701,8 @@
   "ui.chat.worldstateminiature.time": "Time: {{value}}",
   "ui.chat.worldstateminiature.weather": "Weather: {{value}}",
   "ui.chat.youtubeplayer.hideVideo": "Hide video",
+  "ui.chat.youtubeplayer.notOnIphone": "YouTube doesn't play in the iPhone app",
+  "ui.chat.youtubeplayer.pauseAndHideVideo": "Pause and hide video",
   "ui.chat.youtubeplayer.showVideo": "Show video",
   "ui.chat.youtubeplayer.youtube": "YouTube",
   "ui.chat.youtubeplayer.youtubeVolume": "YouTube volume",
