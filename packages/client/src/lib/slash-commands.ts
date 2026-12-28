@@ -829,6 +829,53 @@ function readHiddenFromAICharacterIds(extra: unknown): string[] {
   return Array.from(new Set(value.filter((id): id is string => typeof id === "string" && !!id.trim())));
 }
 
+/** What /hide and /unhide answer when their arguments don't name messages, or a character they can find. */
+function targetedHideFeedback(
+  command: "hide" | "unhide",
+  { reason, targetName }: Extract<TargetedHideParseResult, { kind: "error" }>,
+): Promise<string> {
+  switch (reason) {
+    case "roleplay_only":
+      return translateSlash(`ui.chat.slash.${command}TargetRoleplayOnly`);
+    case "unknown":
+      return translateSlash("ui.chat.slash.hideTargetUnknown", { name: targetName });
+    case "ambiguous":
+      return translateSlash(`ui.chat.slash.${command}TargetAmbiguous`, { name: targetName });
+    case "usage":
+      return translateSlash(`ui.chat.slash.${command}Usage`);
+  }
+}
+
+/** Hides messages from one character, or shows them to that character again. Other characters keep their own hides. */
+async function setHiddenFromCharacter(
+  ctx: SlashCommandContext,
+  messages: Array<{ id: string; extra?: unknown }>,
+  character: { id: string; name: string },
+  hidden: boolean,
+): Promise<void> {
+  // A message hidden from everyone is no one character's to hide or show.
+  const targets = messages.filter(
+    (message) =>
+      !isMessageHidden(message) && readHiddenFromAICharacterIds(message.extra).includes(character.id) !== hidden,
+  );
+  const results = await Promise.all(
+    targets.map((message) => {
+      const others = readHiddenFromAICharacterIds(message.extra).filter((id) => id !== character.id);
+      return api.patch<{ syncedStoryChatId?: string } | null>(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
+        hiddenFromAICharacterIds: hidden ? [...others, character.id] : others,
+      });
+    }),
+  );
+  // A reply's "Text from" card in a Roleplay is rewritten with it.
+  ctx.invalidate(results.flatMap((result) => (result?.syncedStoryChatId ? [result.syncedStoryChatId] : [])));
+  toast.success(
+    await translateSlash(hidden ? "ui.chat.slash.hiddenFromCharacter" : "ui.chat.slash.restoredToCharacter", {
+      count: targets.length,
+      name: character.name,
+    }),
+  );
+}
+
 // Command definitions
 
 /** Reminders still waiting, by chat and "set" note: identical reminders in one chat share a note until the last fires. */
@@ -1852,20 +1899,7 @@ const COMMANDS: SlashCommand[] = [
     local: true,
     async execute(args, ctx) {
       const parsed = parseTargetedHideArguments(args, ctx.mode, ctx.characters);
-      if (parsed.kind === "error") {
-        const feedback =
-          parsed.reason === "roleplay_only"
-            ? await translateSlash("ui.chat.slash.hideTargetRoleplayOnly")
-            : parsed.reason === "unknown"
-              ? await translateSlash("ui.chat.slash.hideTargetUnknown", { name: parsed.targetName })
-              : parsed.reason === "ambiguous"
-                ? await translateSlash("ui.chat.slash.hideTargetAmbiguous", { name: parsed.targetName })
-                : await translateSlash("ui.chat.slash.hideUsage");
-        return {
-          handled: true,
-          feedback,
-        };
-      }
+      if (parsed.kind === "error") return { handled: true, feedback: await targetedHideFeedback("hide", parsed) };
 
       const messages: Array<{ id: string; extra?: unknown }> = await api.get(`/chats/${ctx.chatId}/messages`);
       const total = messages.length;
@@ -1878,27 +1912,8 @@ const COMMANDS: SlashCommand[] = [
       }
 
       if (parsed.kind === "targeted") {
-        const targets = parsed.indices
-          .map((index) => messages[index - 1]!)
-          .filter(
-            (message) =>
-              !isMessageHidden(message) && !readHiddenFromAICharacterIds(message.extra).includes(parsed.character.id),
-          );
-        const results = await Promise.all(
-          targets.map((message) =>
-            api.patch<{ syncedStoryChatId?: string } | null>(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
-              hiddenFromAICharacterIds: [...readHiddenFromAICharacterIds(message.extra), parsed.character.id],
-            }),
-          ),
-        );
-        // A reply's "Text from" card in a Roleplay is rewritten with it.
-        ctx.invalidate(results.flatMap((result) => (result?.syncedStoryChatId ? [result.syncedStoryChatId] : [])));
-        toast.success(
-          await translateSlash("ui.chat.slash.hiddenFromCharacter", {
-            count: targets.length,
-            name: parsed.character.name,
-          }),
-        );
+        const selected = parsed.indices.map((index) => messages[index - 1]!);
+        await setHiddenFromCharacter(ctx, selected, parsed.character, true);
         return { handled: true };
       }
 
@@ -1922,29 +1937,30 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "unhide",
     description: "Restore previously hidden messages back into AI context",
-    usage: "/unhide [range]",
+    usage: "/unhide [range] [name (optional)]",
     local: true,
     async execute(args, ctx) {
-      const indices = parseMessageIndices(args);
-      if (!indices) {
-        return {
-          handled: true,
-          feedback: "Usage: /unhide <indices> — e.g. /unhide 5, /unhide 3-8, /unhide 2-5,9,12",
-        };
-      }
+      const parsed = parseTargetedHideArguments(args, ctx.mode, ctx.characters);
+      if (parsed.kind === "error") return { handled: true, feedback: await targetedHideFeedback("unhide", parsed) };
 
       const messages: Array<{ id: string; extra?: unknown }> = await api.get(`/chats/${ctx.chatId}/messages`);
       const total = messages.length;
-      const max = indices[indices.length - 1]!;
+      const max = parsed.indices[parsed.indices.length - 1]!;
       if (max > total) {
         return {
           handled: true,
-          feedback: `Message ${max} doesn't exist. This chat has ${total} messages.`,
+          feedback: await translateSlash("ui.chat.slash.messageOutOfRange", { index: max, total }),
         };
       }
 
-      // Only send IDs for messages that are currently hidden
-      const targetIds = indices
+      if (parsed.kind === "targeted") {
+        const selected = parsed.indices.map((index) => messages[index - 1]!);
+        await setHiddenFromCharacter(ctx, selected, parsed.character, false);
+        return { handled: true };
+      }
+
+      // Without a name, only messages hidden from everyone come back; characters keep their own hides.
+      const targetIds = parsed.indices
         .filter((idx) => isMessageHidden(messages[idx - 1]!))
         .map((idx) => messages[idx - 1]!.id);
 

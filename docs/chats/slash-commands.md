@@ -32,7 +32,7 @@ These work in Conversation and Roleplay.
 | `/continue` | Adds more text to the last AI reply, without a new message. Also `/cont`. **Settings → General → Responses → Add a new line before /continue text** sets whether the text starts after a blank line or at the cutoff. |
 | `/goto` | Scrolls the chat to a message number. Also `/jump`, `/scroll`. Format: `/goto [number]`. |
 | `/hide` | Hides messages from the model on future turns. Format: `/hide [range] [name (optional)]`. |
-| `/unhide` | Puts globally hidden messages back. Format: `/unhide [range]`. |
+| `/unhide` | Sends hidden messages to the model again. Format: `/unhide [range] [name (optional)]`. |
 | `/sys` | Adds a system message. It shows in the chat and guides the model, but no character says it. Also `/system`. Format: `/sys [message]`. |
 | `/prompt` | Opens the prompt preview for this chat without sending a message. Typing `{{prompt}}` does the same. See [Peek Prompt](peek-prompt.md). |
 | `/macros` | Lists prompt macros such as `{{user}}` and `{{char}}`. Also `/macro`. |
@@ -49,14 +49,17 @@ Examples:
 
 `/hide` and `/unhide` take one number, a range, or a mix: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. Hidden messages stay in the chat but the model does not read them.
 
-In Roleplay, add a character name after the range to hide the messages only from that character. Other characters can still see the messages.
+In Roleplay, add a character name after the range to hide the messages only from that character, or to undo that. Other characters keep what they can see now.
 
 ```text
 /hide 3-8 Maukie
 /hide 2-5,9 "Powers That Be"
+/unhide 3-8 Maukie
 ```
 
-Quote names that contain spaces. The older name-first forms such as `/hide Maukie 3-8` still work. If a name matches several characters, use the full name. Quote numeric names to tell them from message numbers, such as `/hide 1 "123"`. To review or undo character-specific hiding, use the message's **Hide from AI** avatar chooser in a group Roleplay chat, or **Unhide from AI** in a one-character chat. `/unhide` restores global hiding only.
+Without a name, `/unhide` only brings back messages hidden from everyone. With a name, it skips those messages.
+
+Quote names that contain spaces. The older name-first forms such as `/hide Maukie 3-8` still work. If a name matches several characters, use the full name. Quote numeric names to tell them from message numbers, such as `/hide 1 "123"`. To see who a message is hidden from, open its **Hide from AI** avatar chooser in a group Roleplay chat.
 
 `/remind` takes a time with `h` (hours), `m` (minutes) or `s` (seconds), then a message. The reminder is stored only in your browser session, so keep the tab open until the reminder appears.
 
