@@ -174,7 +174,14 @@ const worthWaiting: Array<[string, string, unknown]> = [
 ];
 let quotaBody: unknown;
 let quotaCalls = 0;
-const quotaServer = await startFakeProvider((_request, response) => {
+let backupCalls = 0;
+const quotaServer = await startFakeProvider((_request, response, raw) => {
+  if (raw.includes("backup-model")) {
+    backupCalls += 1;
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ choices: [{ message: { content: "from the backup" }, finish_reason: "stop" }] }));
+    return;
+  }
   quotaCalls += 1;
   response.writeHead(429, { "content-type": "application/json", "retry-after": "0" });
   response.end(typeof quotaBody === "string" ? quotaBody : JSON.stringify(quotaBody));
@@ -197,50 +204,46 @@ try {
     }
   }
 
-  // With a fallback, the first refusal hands over: one request to the used-up connection, then the other one.
+  // With a fallback, the first refusal hands over: one request to the used-up connection, then the other one answers.
   quotaBody = daily;
   quotaCalls = 0;
-  const paused: number[] = [];
+  const pauses: number[] = [];
   const failures: unknown[] = [];
-  const handedOver = new AbortController();
-  await assert.rejects(
-    withConnectionFallbackProvider({
-      primary: createLLMProvider("google", quotaServer.origin, "test"),
-      primaryConnectionId: "conn-primary",
-      primaryConnectionName: "Primary",
-      fallbackConnection: {
-        id: "conn-backup",
-        name: "Backup",
-        provider: "custom",
-        baseUrl: quotaServer.origin,
-        apiKey: "test",
-        model: "backup-model",
-      },
-      fallbackBaseUrl: quotaServer.origin,
-      category: "main",
-      onFallback: async (notice) => {
-        failures.push(notice.failed);
-        handedOver.abort();
-      },
-    }).chatComplete([{ role: "user", content: "Hi" }], {
-      model: "gemini-x",
-      stream: false,
-      signal: handedOver.signal,
-      onRateLimitPause: ({ delayMs }) => paused.push(delayMs),
-    }),
-  );
-  const failed = {
-    connectionId: "conn-primary",
-    connectionName: "Primary",
+  const answer = await withConnectionFallbackProvider({
+    primary: createLLMProvider("google", quotaServer.origin, "test"),
+    primaryConnectionId: "conn-primary",
+    primaryConnectionName: "Primary",
+    fallbackConnection: {
+      id: "conn-backup",
+      name: "Backup",
+      provider: "custom",
+      baseUrl: quotaServer.origin,
+      apiKey: "test",
+      model: "backup-model",
+    },
+    fallbackBaseUrl: quotaServer.origin,
+    category: "main",
+    onFallback: (notice) => void failures.push(notice.failed),
+  }).chatComplete([{ role: "user", content: "Hi" }], {
     model: "gemini-x",
-    reason: "rate_limit",
-    status: 429,
-  };
+    stream: false,
+    onRateLimitPause: ({ delayMs }) => pauses.push(delayMs),
+  });
+  assert.equal(answer.content, "from the backup");
   assert.deepEqual(
-    { quotaCalls, paused, failures },
-    { quotaCalls: 1, paused: [], failures: [failed] },
-    "the fallback takes over after the first refusal",
+    { quotaCalls, backupCalls, pauses },
+    { quotaCalls: 1, backupCalls: 1, pauses: [] },
+    "the fallback answers after the first refusal",
   );
+  assert.deepEqual(failures, [
+    {
+      connectionId: "conn-primary",
+      connectionName: "Primary",
+      model: "gemini-x",
+      reason: "rate_limit",
+      status: 429,
+    },
+  ]);
 } finally {
   await quotaServer.close();
 }
