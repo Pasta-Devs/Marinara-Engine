@@ -1,10 +1,38 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.js";
 import { rateLimitHook } from "../../../packages/server/src/middleware/rate-limit.js";
 import { updatesRoutes } from "../../../packages/server/src/routes/updates.routes.js";
+import {
+  findUpdateChannel,
+  getUpdateChannels,
+  refreshUpdateChannels,
+} from "../../../packages/server/src/platform/update-checkout.js";
+import {
+  RELEASE_CHANNELS_URL,
+  isSafeBranchName,
+  parseReleaseChannels,
+  parseReleaseChannelsText,
+} from "../../../packages/server/src/services/updates/release-channels.js";
+
+// The channels the checkout's own release-channels.json lists: Latest Stable and Staging first.
+const listed = (
+  JSON.parse(fs.readFileSync(new URL("../../../release-channels.json", import.meta.url), "utf8")) as {
+    channels: Array<{ id: string; branch: string }>;
+  }
+).channels;
+const listedIds = listed.map((entry) => entry.id);
+// The branch this checkout is on: empty when detached, as in CI.
+const checkoutBranch = execFileSync("git", ["branch", "--show-current"], {
+  cwd: new URL("../../..", import.meta.url),
+  encoding: "utf8",
+}).trim();
+assert.deepEqual(listedIds.slice(0, 2), ["stable", "staging"]);
+// The list as it is: a change to it changes this line too.
+assert.deepEqual(listedIds, ["stable", "staging", "overhaul"]);
 
 const app = Fastify();
 app.addHook("onRequest", rateLimitHook);
@@ -19,10 +47,22 @@ try {
   const response = await app.inject({ method: "GET", url: "/api/updates/channel" });
   assert.equal(response.statusCode, 200, response.body);
   const metadata = response.json();
-  assert.ok(["stable", "staging"].includes(metadata.channel));
+  // On a listed branch such as ui/kolacheee the checkout follows that branch's channel. Detached or on another branch, it
+  // follows Latest Stable or Staging.
+  const own = listed.find((entry) => entry.branch === checkoutBranch);
+  if (own) assert.equal(metadata.channel, own.id);
+  else assert.ok(["stable", "staging"].includes(metadata.channel), metadata.channel);
   if (metadata.currentBranch === "staging") assert.equal(metadata.channel, "staging");
   if (metadata.currentBranch === "main") assert.equal(metadata.channel, "stable");
-  assert.deepEqual(metadata.channels.map((entry: { id: string }) => entry.id).sort(), ["stable", "staging"]);
+  assert.deepEqual(
+    metadata.channels.map((entry: { id: string }) => entry.id),
+    ["stable", "staging", "overhaul"],
+  );
+  assert.deepEqual(
+    metadata.channels.map((entry: { id: string }) => entry.id),
+    listedIds,
+    "the page lists what release-channels.json lists, read without GitHub",
+  );
   assert.equal(fetches, 0);
   for (let request = 1; request < 30; request += 1) {
     assert.equal((await app.inject({ method: "GET", url: "/api/updates/channel" })).statusCode, 200);
@@ -115,7 +155,8 @@ try {
     };
     const standalone = await app.inject({ method: "GET", url: "/api/updates/channel", remoteAddress: elsewhere });
     assert.deepEqual(Object.keys(standalone.json()).sort(), ["channel", "channels", "currentBranch"]);
-    assert.equal(standalone.json().channels.length, 2);
+    assert.equal(standalone.json().channels.length, 3);
+    assert.equal(standalone.json().channels.length, listedIds.length);
     const check = (await app.inject({ method: "GET", url: "/api/updates/check?channel=stable" })).json();
     assert.equal(check.installType, "standalone", JSON.stringify(check));
     assert.equal(check.latestVersion, "999.0.0");
@@ -135,4 +176,114 @@ try {
   globalThis.fetch = originalFetch;
   await app.close();
 }
+
+// ── release-channels.json: only listed branches show, and the file cannot move the built-in two ──
+{
+  const parsed = parseReleaseChannels(
+    {
+      channels: [
+        { id: "stable", branch: "feature/evil", label: "Renamed stable" },
+        { id: "staging", label: "Staging", warning: "Back up first." },
+        { id: "overhaul", branch: "ui/kolacheee", label: "ui/kolacheee", docker: false },
+        { id: "overhaul", branch: "ui/other", label: "Twice" },
+        { id: "options", branch: "--upload-pack=touch /tmp/x", label: "An option" },
+        { id: "range", branch: "main..staging", label: "A range" },
+        { id: "other-repo", branch: "https://example.com/repo.git", label: "Elsewhere" },
+        { id: "same-branch", branch: "staging", label: "Staging again" },
+        { id: "Bad Id", branch: "fine", label: "Bad id" },
+        { id: "no-label", branch: "fine" },
+        { id: "future", branch: "future", label: "Future", minAppVersion: "999.0.0" },
+        { id: "imaged", branch: "imaged", label: "Imaged", docker: true },
+      ],
+    },
+    "2.5.4",
+  );
+  assert.deepEqual(
+    parsed.channels.map((channel) => [channel.id, channel.branch, channel.label, channel.docker]),
+    [
+      ["stable", "main", "Renamed stable", true],
+      ["staging", "staging", "Staging", true],
+      ["overhaul", "ui/kolacheee", "ui/kolacheee", false],
+    ],
+  );
+  // Only stable and staging have container images.
+  assert.ok(parsed.problems.some((problem) => problem.includes("imaged says docker: true")));
+  assert.equal(parsed.channels[1]!.warning, "Back up first.");
+  assert.ok(parsed.problems.some((problem) => problem.includes("cannot follow another branch")));
+  assert.deepEqual(
+    parseReleaseChannels(null).channels.map((channel) => channel.id),
+    ["stable", "staging"],
+  );
+  assert.deepEqual(
+    parseReleaseChannelsText("not json").channels.map((channel) => channel.id),
+    ["stable", "staging"],
+  );
+  assert.deepEqual(
+    parseReleaseChannelsText(" ".repeat(70_000)).channels.map((channel) => channel.id),
+    ["stable", "staging"],
+  );
+  for (const name of ["ui/kolacheee", "staging", "release/2.6", "a.b-c_d"]) assert.ok(isSafeBranchName(name), name);
+  for (const name of [
+    "-x",
+    "a..b",
+    "a b",
+    "a~1",
+    "a^",
+    "a:b",
+    "a@{1}",
+    "a/",
+    "/a",
+    ".a",
+    "a/.b",
+    "a.lock",
+    "HEAD",
+    "*",
+  ]) {
+    assert.ok(!isSafeBranchName(name), name);
+  }
+  // Text from the file is one line, without anything that turns the reading direction.
+  const shown = parseReleaseChannels({ channels: [{ id: "x", branch: "x", label: "A\u202eB\nC" }] }).channels[2]!;
+  assert.equal(shown.label, "A B C");
+
+  // A check reads the live list from staging on GitHub; a channel listed there shows, and can be checked by its id.
+  const asked: string[] = [];
+  globalThis.fetch = async (input) => {
+    asked.push(String(input));
+    return new Response(
+      JSON.stringify({ channels: [{ id: "playtest", branch: "playtest/branch", label: "Playtest", docker: false }] }),
+    );
+  };
+  try {
+    const later = Date.now() + 60 * 60_000;
+    const refreshed = await refreshUpdateChannels(later);
+    assert.deepEqual(asked, [RELEASE_CHANNELS_URL]);
+    assert.deepEqual(
+      refreshed.map((channel) => channel.id),
+      ["stable", "staging", "playtest"],
+    );
+    assert.equal(findUpdateChannel("playtest")?.targetRef, "origin/playtest/branch");
+    assert.equal(
+      findUpdateChannel("playtest")?.fetchRef,
+      "+refs/heads/playtest/branch:refs/remotes/origin/playtest/branch",
+    );
+    // Within 15 minutes nothing is asked again; offline, the install keeps the list it had.
+    await refreshUpdateChannels(later + 60_000);
+    assert.equal(asked.length, 1);
+    globalThis.fetch = async () => {
+      throw new Error("offline");
+    };
+    const offline = await refreshUpdateChannels(later + 60 * 60_000);
+    assert.deepEqual(
+      offline.map((channel) => channel.id),
+      ["stable", "staging", "playtest"],
+    );
+    assert.deepEqual(
+      getUpdateChannels().map((channel) => channel.id),
+      ["stable", "staging", "playtest"],
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
 console.log("Installed update-channel metadata is available without network requests, and the desktop app makes none.");

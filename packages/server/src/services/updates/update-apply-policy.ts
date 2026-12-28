@@ -20,13 +20,17 @@ export function isGitUpdateApplyAllowed(options: {
  * stash the developer's work and move HEAD (#5646). Detached checkouts
  * (null/empty) stay allowed - the stable launcher pins them deliberately.
  */
-export function isChannelCheckoutBranch(branch: string | null | undefined): boolean {
+export function isChannelCheckoutBranch(
+  branch: string | null | undefined,
+  listedBranches: readonly string[] = [],
+): boolean {
   if (!branch) return true;
-  return branch === "main" || branch === "master" || branch === "staging";
+  return branch === "main" || branch === "master" || branch === "staging" || listedBranches.includes(branch);
 }
 
 export type UpdateInstallType = "git" | "docker" | "standalone" | "desktop-app";
-export type UpdateChannelId = "stable" | "staging";
+/** "stable", "staging", or the id of another channel in release-channels.json. */
+export type UpdateChannelId = string;
 
 export function isUpdateChannelSwitch(
   installType: UpdateInstallType,
@@ -44,6 +48,8 @@ export function resolveDockerChannelImageTags(image: string, latestVersion: stri
       dockerLiteImageTag: null,
     };
   }
+  // No image follows the other channels.
+  if (channel !== "stable") return { dockerImage: image, dockerImageTag: null, dockerLiteImageTag: null };
 
   return {
     dockerImage: image,

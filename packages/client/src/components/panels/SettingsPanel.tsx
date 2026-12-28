@@ -220,6 +220,7 @@ import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./se
 import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { SourceModeSettings } from "./settings/SourceModeSettings";
+import { DesktopChannelSettings } from "./settings/DesktopChannelSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
@@ -7260,7 +7261,8 @@ function AdvancedSettings() {
     if (confirmed) restartServer.mutate();
   }, [localizeUi, restartServer]);
 
-  type UpdateChannelId = "stable" | "staging";
+  // "stable", "staging" or another channel the repository's release-channels.json lists.
+  type UpdateChannelId = string;
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
   const installedChannel = useUpdateChannel();
   const updateCheck = useQuery<{
@@ -7289,7 +7291,7 @@ function AdvancedSettings() {
     publishedAt?: string;
     releaseTag?: string;
     dockerImage?: string;
-    dockerImageTag?: string;
+    dockerImageTag?: string | null;
     dockerLiteImageTag?: string | null;
     installType: "git" | "docker" | "standalone" | "desktop-app";
     serverPlatform?: "windows" | "macos" | "linux" | "android-termux" | "unknown";
@@ -7349,16 +7351,26 @@ function AdvancedSettings() {
     },
   });
 
-  const updateChannelOptions = updateCheck.data?.channels ?? [
-    { id: "stable" as const, label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
-    {
-      id: "staging" as const,
-      label: "Staging/UAT",
-      branch: "staging",
-      targetRef: "origin/staging",
-      warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
-    },
-  ];
+  // A check for another channel starts with no answer: the list the last check gave stays until it has one, so a channel
+  // only that list had stays picked.
+  const [lastCheckedChannels, setLastCheckedChannels] = useState<
+    NonNullable<typeof updateCheck.data>["channels"] | null
+  >(null);
+  useEffect(() => {
+    if (updateCheck.data?.channels) setLastCheckedChannels(updateCheck.data.channels);
+  }, [updateCheck.data?.channels]);
+  const updateChannelOptions = updateCheck.data?.channels ??
+    lastCheckedChannels ??
+    installedChannel.data?.channels ?? [
+      { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
+      {
+        id: "staging",
+        label: "Staging/UAT",
+        branch: "staging",
+        targetRef: "origin/staging",
+        warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
+      },
+    ];
   const selectedUpdateChannel = updateChannelOptions.find((channel) => channel.id === selectedUpdateChannelId);
   const currentReleaseLabel = `v${health.data?.version ?? updateCheck.data?.currentVersion ?? APP_VERSION}`;
   const currentCommit = health.data?.commit ?? updateCheck.data?.currentCommit ?? null;
@@ -7532,6 +7544,9 @@ function AdvancedSettings() {
             </div>
           )}
           <div className="flex flex-col gap-2">
+            {hasSetting("release-channel") && serverIsDesktopApp && (
+              <DesktopChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
+            )}
             {hasSetting("release-channel") && !serverIsDesktopApp && (
               <>
                 <div
