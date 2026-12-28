@@ -87,6 +87,13 @@ export function diceRollReplacesMessageContent(role: string, diceRollResult: unk
   return isDiceRollResult(diceRollResult) && role !== "assistant";
 }
 
+/** A piece of a reply that Classic Conversation reveals on its own. */
+export interface ConversationMessagePart {
+  text: string;
+  continuesParagraph?: boolean;
+  blankLinesBefore?: number;
+}
+
 /** Everything the layout sub-components (Bubble, Line, Grouped) need, pre-resolved by the shell. */
 export interface MessageRenderContext {
   // raw
@@ -114,7 +121,7 @@ export interface MessageRenderContext {
   // content
   quoteFormat: QuoteFormat;
   renderedContent: string;
-  renderedContentParts: string[] | null;
+  renderedContentParts: ConversationMessagePart[] | null;
   emojiMap: Map<string, string>;
   stickerMap: Map<string, string>;
   groupedSegments: GroupedSegment[] | null;
@@ -438,7 +445,7 @@ export function MessageContent({
   const renderInline = (text: string, kp: string) =>
     renderInlineWithCustomEmojis(text, kp, emojiMap ?? EMPTY_INLINE_EMOJI_MAP, baseInline);
   const renderTextBlock = (text: string, kp: string) => (
-    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline, kp, "p")}</Fragment>
+    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline, kp, "compact")}</Fragment>
   );
   return (
     <>{stickerMap ? renderWithStickerBlocks(resolved, stickerMap, renderTextBlock) : renderTextBlock(resolved, "sc")}</>

@@ -1733,7 +1733,7 @@ function renderContent(
       (seg, _kp) =>
         renderWithSpeakerTags(seg, splitSpeakerParts, dialogueColor, speakerColorMap, boldDialogue, ownDialogueColor),
       "md",
-      "p",
+      "written",
     );
     if (nameColorMap && nameColorMap.size > 0) {
       return colorNamesInNodes(markdownResult, nameColorMap, textShadow);
