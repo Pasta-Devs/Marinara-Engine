@@ -143,7 +143,7 @@ Klick auf dem Home-Bildschirm in den Lesezeichen auf **Documentation** (Dokument
 
 ## Wo bekomme ich Hilfe oder melde einen Fehler?
 
-Fang mit [Fehlerbehebung](TROUBLESHOOTING.md) an. Auf Home öffnet **Discord** den Community-Chat und **Support** die Support-Seite des Projekts. Fehler und Funktionswünsche meldest du auf der GitHub-Seite des Projekts.
+Fang mit [Fehlerbehebung](TROUBLESHOOTING.md) an. Auf Home öffnet **Discord** den Community-Chat und **Support** die Support-Seite des Projekts. Fehler und Funktionswünsche meldest du auf der GitHub-Seite des Projekts. In der Android-App kannst du auch ohne GitHub-Konto [ein Problem melden](installation/android-app.md#report-a-problem).
 
 ## Verwandte Anleitungen
 

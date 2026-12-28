@@ -180,6 +180,24 @@ Un fichier peut venir de quelqu'un d'autre : chaque import désactive donc les �
 - Les agents installés. La plupart de leurs données sont importées, et tu les retrouves quand tu installes l'agent. Celles de Slurp ne sont pas importées.
 - Les modèles que tu as téléchargés, les anciennes sauvegardes et les logs.
 
+<a id="report-a-problem"></a>
+
+## Signaler un problème
+
+L'application a un formulaire pour les bugs. Tu n'as pas besoin d'un compte GitHub ou Discord pour l'utiliser.
+
+1. Ouvre **Settings** (Paramètres) et touche **Report a problem** (signaler un problème) tout en bas. Sur l'accueil, il se trouve aussi dans les favoris, à côté de **FAQ**.
+2. Choisis le type de problème et écris ce qui s'est passé. N'indique pas de mots de passe, de clés ni de données personnelles. Tu ne peux pas envoyer d'images : décris ce qu'elles montrent.
+3. Pour **Offensive AI reply** (réponse choquante de l'IA), tu peux aussi coller la réponse. L'application remplit le service d'IA et le modèle du chat ouvert.
+4. Touche **Check before sending** (vérifier avant l'envoi). L'application affiche tout ce que contient le signalement. Pour modifier ou retirer quelque chose, touche **Go back** (retour).
+5. Touche **Send** (envoyer).
+
+Si ça n'a pas marché, l'application te dit pourquoi et garde ce que tu as écrit. Touche **Try again** (réessayer).
+
+Le signalement est envoyé à l'équipe de Marinara sur Discord et supprimé après 90 jours. Personne ne peut y répondre, car il ne contient pas tes coordonnées. Si tu veux une réponse, écris à marinara_spaghetti@proton.me.
+
+Comme pour tout site web que tu ouvres, la requête montre aussi ton adresse internet. Quand l'application affiche un Marinara qui tourne sur un autre appareil, la requête montre aussi l'adresse de ce Marinara.
+
 ## Guides associés
 
 - [Installation de Marinara Engine](../INSTALLATION.md)

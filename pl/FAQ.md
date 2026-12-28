@@ -143,7 +143,7 @@ Na ekranie głównym kliknij **Documentation** (dokumentacja) na pasku skrótów
 
 ## Gdzie szukać pomocy albo zgłosić błąd?
 
-Zacznij od przewodnika [Rozwiązywanie problemów](TROUBLESHOOTING.md). Na ekranie głównym **Discord** otwiera czat społeczności, a **Support** (wsparcie) – stronę wsparcia projektu. Błędy i propozycje funkcji zgłaszaj na stronie projektu w serwisie GitHub.
+Zacznij od przewodnika [Rozwiązywanie problemów](TROUBLESHOOTING.md). Na ekranie głównym **Discord** otwiera czat społeczności, a **Support** (wsparcie) – stronę wsparcia projektu. Błędy i propozycje funkcji zgłaszaj na stronie projektu w serwisie GitHub. W aplikacji na Androida możesz też [zgłosić problem](installation/android-app.md#report-a-problem) bez konta w serwisie GitHub.
 
 ## Powiązane przewodniki
 
