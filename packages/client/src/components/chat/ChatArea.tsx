@@ -8,6 +8,7 @@ import {
   roleplaySoundCuePlaces,
   roleplayTTSSoundCues,
 } from "../../lib/roleplay-tts-sounds";
+import { roleplayPersonaWhispers } from "../../lib/roleplay-tts-whispers";
 import {
   Suspense,
   lazy,
@@ -3871,6 +3872,7 @@ const LocalChatArea = memo(function LocalChatArea({
             resolveCharacterIdForSpeaker: (speaker) => findTTSCharacterIdBySpeakerName(speaker, characterMap, persona),
             persona,
             isAmbiguousSpeaker: (speaker) => isTTSSpeakerAmbiguous(speaker, characterMap, persona),
+            whispers: mode === "roleplay" ? roleplayPersonaWhispers(text, message, personaInfo?.id) : [],
             speakers:
               mode === "roleplay" && !ownUserMessage
                 ? {

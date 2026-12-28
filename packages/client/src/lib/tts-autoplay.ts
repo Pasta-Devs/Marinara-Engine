@@ -1,4 +1,4 @@
-import { stripEngineResultBlocks } from "@marinara-engine/shared";
+import { getRoleplayWhispers, stripEngineResultBlocks } from "@marinara-engine/shared";
 import { parseMessageExtraRecord } from "./chat-message-extra";
 
 export type TTSAutoplayMessage = {
@@ -85,8 +85,15 @@ export function findSplitReplyEarlierParts<T extends TTSAutoplayMessage & { extr
 }
 
 export function getTTSAutoplayRevision(message?: TTSAutoplayMessage | null): string | null {
-  if (!message?.content.trim()) return null;
-  return JSON.stringify([message.id, message.activeSwipeIndex ?? 0, message.content]);
+  if (!message) return null;
+  // A reply that is only a whisper to the user's persona has no text, but its whisper is read (#11880).
+  const whispers = message.content.trim()
+    ? []
+    : getRoleplayWhispers(parseMessageExtraRecord(message.extra)).flatMap(({ command, recipient }) =>
+        recipient.kind === "persona" ? [command.text] : [],
+      );
+  if (!message.content.trim() && !whispers.length) return null;
+  return JSON.stringify([message.id, message.activeSwipeIndex ?? 0, message.content, ...whispers]);
 }
 
 /** Read only a take that is still in the group transcript and is not being replaced. */

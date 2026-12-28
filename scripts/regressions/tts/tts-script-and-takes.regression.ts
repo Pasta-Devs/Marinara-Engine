@@ -29,7 +29,13 @@ import {
   subscribeTTSTakes,
   takeCacheKey,
 } from "../../../packages/client/src/lib/tts-audio-takes.js";
-import { withTTSVoiceRequestCacheKeys } from "../../../packages/client/src/lib/tts-dialogue.js";
+import {
+  roleplaySoundCuePlaces,
+  placeRoleplaySoundCues,
+} from "../../../packages/client/src/lib/roleplay-tts-sounds.js";
+import { roleplayPersonaWhispers } from "../../../packages/client/src/lib/roleplay-tts-whispers.js";
+import { getTTSAutoplayRevision } from "../../../packages/client/src/lib/tts-autoplay.js";
+import { buildTTSVoiceRequests, withTTSVoiceRequestCacheKeys } from "../../../packages/client/src/lib/tts-dialogue.js";
 import {
   __resetEditedTTSScriptsForTests,
   buildExtractedRoleplayTTSVoiceRequests,
@@ -79,6 +85,44 @@ function createBaseRequests(messageId = "msg-takes-1") {
     ],
     config,
     messageId,
+  );
+}
+
+const WHISPER_REPLY = 'Mira leans closer. "Stay here." She walks to the door.';
+
+/** The place the server saves for a command written before `next`: its offset and the text that leads up to it. */
+function placeBefore(content: string, next: string) {
+  const contentOffset = content.indexOf(next);
+  return { contentOffset, contentAnchor: contentOffset ? content.slice(0, contentOffset) : content };
+}
+
+/** A Roleplay reply by Mira with the command activity the server saves for each whisper, at `before` in its text. */
+function replyWithWhispers(
+  content: string,
+  whispers: Array<{ to: string; text: string; before?: string; kind?: "persona" | "character" }>,
+) {
+  return {
+    id: "msg-whisper",
+    role: "assistant",
+    content,
+    extra: {
+      roleplayCommandActivity: whispers.map(({ to, text, before, kind = "persona" }) => ({
+        command: { type: "whisper", character: to, text },
+        raw: "[whisper]",
+        whisperRecipient: { id: to, kind },
+        ...(before ? placeBefore(content, before) : {}),
+      })),
+    },
+  };
+}
+
+function standardLines(message: ReturnType<typeof replyWithWhispers>, options: { dialogueOnly?: boolean } = {}) {
+  const lineConfig = { ...config, roleplaySpeakerExtractorEnabled: false, ...options };
+  const whispers = roleplayPersonaWhispers(message.content, message, "ash");
+  return withTTSVoiceRequestCacheKeys(
+    buildTTSVoiceRequests(message.content, lineConfig, "Mira", null, undefined, null, undefined, whispers),
+    lineConfig,
+    message.id,
   );
 }
 
@@ -969,6 +1013,179 @@ await runNamedCases([
           "cancelling during batch synthesis does not mark ungenerated lines as ready",
         );
       });
+    },
+  },
+  {
+    name: "A whisper to the user's persona is read where it was written, and no other whisper is (#11880)",
+    run: () => {
+      const reply = replyWithWhispers(WHISPER_REPLY, [
+        { to: "ash", text: "I know who took it.", before: "She walks" },
+        { to: "sofia", kind: "character", text: "He must never learn this." },
+        { to: "other-persona", text: "This was for somebody else." },
+        { to: "ash", kind: "character", text: "A character with the persona's id." },
+      ]);
+      assert.deepEqual(
+        standardLines(reply).map(({ text, speaker, tone }) => [text, speaker, tone]),
+        [
+          ['Mira leans closer. "Stay here."', "Mira", undefined],
+          ["I know who took it.", "Mira", "whispered"],
+          ["She walks to the door.", "Mira", undefined],
+        ],
+      );
+      assert.deepEqual(
+        standardLines(reply, { dialogueOnly: true }).map(({ text, tone }) => [text, tone]),
+        [
+          ["Stay here.", undefined],
+          ["I know who took it.", "whispered"],
+        ],
+        "Only read dialogues still reads a whisper written without quotes",
+      );
+      assert.deepEqual(
+        standardLines(replyWithWhispers(WHISPER_REPLY, [{ to: "ash", text: 'She breathes, "Run." Then, "Now."' }]), {
+          dialogueOnly: true,
+        }).map(({ text }) => text),
+        ["Stay here.", "Run.", "Now."],
+        "a quoted whisper reads its quotes, and one that saved no place is read at the end",
+      );
+      assert.deepEqual(roleplayPersonaWhispers(reply.content, { ...reply, role: "user" }, "ash"), []);
+
+      const forPersona = replyWithWhispers("", [{ to: "ash", text: "Follow me." }]);
+      assert.deepEqual(
+        standardLines(forPersona, { dialogueOnly: true }).map(({ text, tone }) => [text, tone]),
+        [["Follow me.", "whispered"]],
+        "a reply that is only a whisper to the persona is speakable",
+      );
+      assert.ok(getTTSAutoplayRevision(forPersona), "and Auto-play reads it");
+      const forSofia = replyWithWhispers("", [{ to: "sofia", kind: "character", text: "Keep this from him." }]);
+      assert.deepEqual(standardLines(forSofia), []);
+      assert.equal(
+        getTTSAutoplayRevision(forSofia),
+        null,
+        "a reply that is only a secret between characters is silent",
+      );
+    },
+  },
+  {
+    name: "Lines around a whisper keep their cache keys and takes, and each swipe reads its own whisper (#11880)",
+    run: () => {
+      const keysOf = (lines: ReturnType<typeof standardLines>) =>
+        lines.map(({ cacheKey, cacheAliases }) => ({ cacheKey, cacheAliases }));
+      const plain = standardLines(replyWithWhispers(WHISPER_REPLY, []), { dialogueOnly: true });
+      const swipe = (text: string) =>
+        standardLines(replyWithWhispers(WHISPER_REPLY, [{ to: "ash", text, before: "Mira leans" }]), {
+          dialogueOnly: true,
+        });
+      const [first, second] = [swipe("The first secret."), swipe("The second secret.")];
+      assert.equal(first[0]?.text, "The first secret.");
+      assert.equal(second[0]?.text, "The second secret.");
+      assert.notEqual(first[0]?.cacheKey, second[0]?.cacheKey, "the whisper is part of its line's key");
+      assert.deepEqual(keysOf(first.slice(1)), keysOf(plain), "audio saved before whispers were read still plays");
+      const spoken = replyWithWhispers("Follow me.", [{ to: "ash", text: "Follow me." }]);
+      const [aloud, whispered] = standardLines(spoken);
+      assert.notEqual(aloud?.cacheKey, whispered?.cacheKey);
+      assert.notDeepEqual(
+        aloud?.cacheAliases,
+        whispered?.cacheAliases,
+        "the same words are not whispered with old audio",
+      );
+    },
+  },
+  {
+    name: "Sounds and whispers keep the order the character wrote them in (#11880)",
+    run: () => {
+      const reply = replyWithWhispers(WHISPER_REPLY, [{ to: "ash", text: "Listen.", before: "She walks" }]);
+      const sound = (description: string) => ({
+        command: { type: "sound", description },
+        raw: "[sound]",
+        ...placeBefore(WHISPER_REPLY, "She walks"),
+      });
+      const extra = {
+        roleplayCommandActivity: [sound("before"), ...reply.extra.roleplayCommandActivity, sound("after")],
+      };
+      const lines = standardLines({ ...reply, extra } as typeof reply);
+      const places = roleplaySoundCuePlaces(WHISPER_REPLY, extra);
+      const placed = placeRoleplaySoundCues(lines, WHISPER_REPLY, places);
+      assert.deepEqual(
+        places.map(({ description }, index) => [description, placed.lines[placed.indexes[index]!]?.text]),
+        [
+          ["before", "Listen."],
+          ["after", "She walks to the door."],
+        ],
+      );
+    },
+  },
+  {
+    name: "The speaker extractor and its script include a whisper to the persona, without sending it (#11880)",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetEditedTTSScriptsForTests();
+      const originalFetch = globalThis.fetch;
+      const asked: string[] = [];
+      const answer: TTSRoleplaySpeakerSegment[] = [
+        { kind: "narration", text: "Mira leans closer." },
+        { kind: "dialogue", speaker: "Mira", text: "Stay here." },
+        { kind: "narration", text: "She walks to the door." },
+      ];
+      globalThis.fetch = async (_url, init) => {
+        asked.push(String(init?.body));
+        return Response.json({ segments: answer });
+      };
+      try {
+        const input = (message: ReturnType<typeof replyWithWhispers>) => ({
+          text: message.content,
+          config,
+          fallbackSpeaker: "Mira",
+          whispers: roleplayPersonaWhispers(message.content, message, "ash"),
+          speakers: { chatName: "Tavern", characters: ["Mira", "Sofia"], user: "Ash", debugMode: false },
+        });
+        const textsOf = async (message: ReturnType<typeof replyWithWhispers>) =>
+          (await buildMessageTTSVoiceRequests(input(message))).requests.map(({ text, tone }) => [text, tone]);
+        const plain = replyWithWhispers(WHISPER_REPLY, [
+          { to: "sofia", kind: "character", text: "He must never learn this." },
+        ]);
+        const reply = replyWithWhispers(WHISPER_REPLY, [
+          { to: "ash", text: "I know who took it.", before: "She walks" },
+          { to: "sofia", kind: "character", text: "He must never learn this." },
+        ]);
+        const plainLines = answer.map(({ text }) => [text, undefined]);
+        const whisperLine = ["I know who took it.", "whispered"];
+        const withWhisper = [...plainLines.slice(0, 2), whisperLine, plainLines[2]];
+
+        assert.deepEqual(await textsOf(plain), plainLines, "a whisper to a character stays silent");
+        assert.deepEqual(await textsOf(reply), withWhisper);
+        assert.equal(asked.length, 1, "the answer the extractor gave before is used again");
+        assert.ok(!asked.join().includes("took it") && !asked.join().includes("never learn"), "no whisper is sent");
+        assert.deepEqual(await textsOf(replyWithWhispers("", [{ to: "ash", text: "Follow me." }])), [
+          ["Follow me.", "whispered"],
+        ]);
+        assert.equal(asked.length, 1, "a reply that is only a whisper needs no extractor");
+
+        // A script edited before whispers were read gets them; one saved with them is read as it was saved.
+        const before = computeTTSSpeakerSegmentsCacheKey(input(plain))!;
+        await saveCachedRoleplayTTSSegments(before.speakersCacheKey, [answer[0]!, answer[2]!], { userEdited: true });
+        assert.deepEqual(await textsOf(reply), [plainLines[0], whisperLine, plainLines[2]]);
+        const script = computeTTSSpeakerSegmentsCacheKey(input(reply))!;
+        const segments = await readCachedRoleplayTTSSegments(script.speakersCacheKey, script.addWhispers);
+        assert.equal(segments?.length, 3);
+        await saveCachedRoleplayTTSSegments(
+          script.speakersCacheKey,
+          segments!.map((segment) => (segment.kind === "dialogue" ? { ...segment, text: "I saw him." } : segment)),
+          { userEdited: true },
+        );
+        const edited = (await buildMessageTTSVoiceRequests(input(reply))).requests;
+        assert.deepEqual(
+          edited.map(({ text }) => text),
+          ["Mira leans closer.", "I saw him.", "She walks to the door."],
+        );
+        assert.ok(edited[1]?.whisper, "a saved whisper line is still known as one");
+        assert.deepEqual(await textsOf(plain), [plainLines[0], plainLines[2]], "another swipe keeps its own script");
+        await saveCachedRoleplayTTSSegments(script.speakersCacheKey, answer, { userEdited: false });
+        assert.deepEqual(await textsOf(reply), withWhisper, "Re-extract drops the edits and keeps the whisper");
+      } finally {
+        globalThis.fetch = originalFetch;
+        __resetTTSMemoryCacheForTests();
+        __resetEditedTTSScriptsForTests();
+      }
     },
   },
 ]);

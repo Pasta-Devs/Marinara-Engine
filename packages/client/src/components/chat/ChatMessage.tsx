@@ -156,6 +156,7 @@ import {
   roleplaySoundCuePlaces,
   roleplayTTSSoundCues,
 } from "../../lib/roleplay-tts-sounds";
+import { isRoleplayWhisperToPersona, roleplayPersonaWhispers } from "../../lib/roleplay-tts-whispers";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
   buildTTSVoiceRequests,
@@ -2837,6 +2838,10 @@ export const ChatMessage = memo(function ChatMessage({
     (speaker?: string | null) => isTTSSpeakerAmbiguous(speaker, characterMap ?? [], ttsPersona),
     [characterMap, ttsPersona],
   );
+  const personaWhispers = useMemo(
+    () => (isRoleplay ? roleplayPersonaWhispers(spokenContent, { role: message.role, extra }, personaInfo?.id) : []),
+    [extra, isRoleplay, message.role, personaInfo?.id, spokenContent],
+  );
   const soundCuePlaces = useMemo(() => roleplaySoundCuePlaces(spokenContent, extra), [extra, spokenContent]);
   // The visual novel's paragraphs, the cuts at sound cues, then the cache keys Auto-play gives the same lines.
   const keyBaseTTSVoiceRequests = useCallback(
@@ -2871,6 +2876,7 @@ export const ChatMessage = memo(function ChatMessage({
         resolveTTSCharacterId,
         message.role === "user" && !mappedUserPersona ? undefined : ttsPersona,
         ambiguousTTSSpeaker,
+        personaWhispers,
       ),
     );
   }, [
@@ -2884,6 +2890,7 @@ export const ChatMessage = memo(function ChatMessage({
     ttsPersona,
     mappedUserPersona,
     message.role,
+    personaWhispers,
   ]);
   const buildBaseTTSRequestsWithOrigins = useCallback(
     (
@@ -2929,6 +2936,7 @@ export const ChatMessage = memo(function ChatMessage({
         resolveCharacterIdForSpeaker: resolveTTSCharacterId,
         persona: ttsPersona,
         isAmbiguousSpeaker: ambiguousTTSSpeaker,
+        whispers: personaWhispers,
         speakers: {
           chatName: getChatDisplayName(useChatStore.getState().activeChat),
           characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
@@ -2945,6 +2953,7 @@ export const ChatMessage = memo(function ChatMessage({
       chatCharacterIds,
       message.characterId,
       personaInfo?.name,
+      personaWhispers,
       resolveTTSCharacterId,
       spokenContent,
       ttsConfig,
@@ -2984,6 +2993,8 @@ export const ChatMessage = memo(function ChatMessage({
     return computeTTSSpeakerSegmentsCacheKey({
       text: spokenContent,
       config: ttsConfig,
+      fallbackSpeaker: ttsSpeakerName,
+      whispers: personaWhispers,
       speakers: {
         chatName: getChatDisplayName(useChatStore.getState().activeChat),
         characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
@@ -2997,9 +3008,11 @@ export const ChatMessage = memo(function ChatMessage({
     chatCharacterIds,
     message.characterId,
     personaInfo?.name,
+    personaWhispers,
     showTTSScriptModal,
     spokenContent,
     ttsConfig,
+    ttsSpeakerName,
     usesTTSSpeakerExtractor,
   ]);
   const ttsSpeakerSuggestions = useMemo(() => {
@@ -3185,9 +3198,15 @@ export const ChatMessage = memo(function ChatMessage({
     // Display regexes/macros can remove or merge source paragraphs. Match the
     // speech against the very same text that the VN renderer splits below.
     const mapped = withRoleplayTTSParagraphs(visualNovelSpeech.requests, displayContent, ttsConfig, false);
-    const index = mapped[visualNovelSpeech.chunkIndex]?.paragraphIndex;
-    if (index !== undefined) onVisualNovelSpeechParagraph(index);
-  }, [displayContent, message.id, onVisualNovelSpeechParagraph, ttsConfig, visualNovel, visualNovelSpeech]);
+    const request = mapped[visualNovelSpeech.chunkIndex];
+    // A whisper to the persona is read with the paragraph its card is in.
+    const whisper = request?.whisper && getRoleplayCommandActivity(extra)[request.whisper.index];
+    const index = whisper
+      ? splitRoleplayParagraphs(displayContent.slice(0, getRoleplayCommandContentOffset(displayContent, whisper) + 1))
+          .length - 1
+      : request?.paragraphIndex;
+    if (index !== undefined) onVisualNovelSpeechParagraph(Math.max(0, index));
+  }, [displayContent, extra, message.id, onVisualNovelSpeechParagraph, ttsConfig, visualNovel, visualNovelSpeech]);
 
   const displayName = isUser ? userName : charName;
   const userAvatar = isUser ? userMessageAvatar(msgPersona, personaInfo) : null;
@@ -3801,9 +3820,7 @@ export const ChatMessage = memo(function ChatMessage({
           isStreaming={!!isStreaming}
           character={command.command.character}
           text={command.command.text}
-          knownToUser={
-            isUser || (command.recipient.kind === "persona" && command.recipient.id === (personaInfo?.id ?? "user"))
-          }
+          knownToUser={isUser || isRoleplayWhisperToPersona(command.recipient, personaInfo?.id)}
         />
       ) : (
         <RoleplayDiceRoll
