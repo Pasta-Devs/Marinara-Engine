@@ -4100,7 +4100,7 @@
   "desktop.channel.noSourceMode": "Source mode can't be turned on while Marinara Engine runs {{label}}. Choose Latest Stable in Settings > Advanced > Server & Updates first.",
   "desktop.channel.noteSwitching": "This can take ten minutes or more. Marinara Engine starts once it's done.",
   "desktop.channel.noteUpdating": "This can take ten minutes or more. Marinara Engine keeps running, and restarts once it's done.",
-  "desktop.channel.notFound": "GitHub has no branch named {{branch}}. Choose another channel in Settings > Advanced > Server & Updates.",
+  "desktop.channel.notFound": "GitHub has no branch named {{branch}}.",
   "desktop.channel.notListed": "{{label}} ({{branch}}) is no longer a release channel, so the app didn't switch to it.",
   "desktop.channel.notUpdated": "{{label}} was not updated",
   "desktop.channel.olderFormat": "{{label}} saves data in storage format {{format}}, but your data already uses format {{data}}, so {{label}} can't open it. Choose a newer channel, or restore a backup from before the switch.",
