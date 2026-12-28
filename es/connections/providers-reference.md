@@ -72,7 +72,7 @@ Un agregador es un servicio en el que una sola clave da acceso a modelos de much
 
 1. Una clave JSON de cuenta de servicio (un archivo que te da Google Cloud y que nombra una cuenta de servicio).
 2. Un token de acceso OAuth, por ejemplo de `gcloud auth print-access-token`.
-3. Una API key de Vertex.
+3. Una API key de Vertex. Google no ofrece la lista de sus modelos con estas API keys, así que el selector de modelos muestra la lista propia de Marinara.
 
 **Gemini 4 Argon**, **Gemini 4 Carbon** y **Gemini 4 Neon** solo se ejecutan en las ubicaciones `global`, `us` y `eu`, no en una sola región como `us-central1`, según una nota en el código de Marinara que sigue la documentación de Google. Para usar cualquiera de ellos, establece la dirección en `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`. Con otra ubicación, Google devuelve un error y Marinara lo muestra.
 

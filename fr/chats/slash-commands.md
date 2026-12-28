@@ -32,7 +32,7 @@ Elles fonctionnent en Conversation et en Roleplay.
 | `/continue` | Ajoute du texte à la dernière réponse de l'IA, sans nouveau message. Alias : `/cont`. **Settings → General → Responses → Add a new line before /continue text** (Paramètres → Général → Réponses → ajouter une nouvelle ligne avant le texte de /continue) détermine si le texte commence après une ligne vide ou juste à la coupure. |
 | `/goto` | Fait défiler le chat jusqu'à un numéro de message. Alias : `/jump`, `/scroll`. Format : `/goto [number]`. |
 | `/hide` | Masque des messages au modèle pour les tours suivants. Format : `/hide [range] [name (optional)]`. |
-| `/unhide` | Rétablit les messages masqués globalement. Format : `/unhide [range]`. |
+| `/unhide` | Envoie de nouveau au modèle les messages masqués. Format : `/unhide [range] [name (optional)]`. |
 | `/sys` | Ajoute un message système. Il apparaît dans le chat et oriente le modèle, mais aucun personnage ne le prononce. Alias : `/system`. Format : `/sys [message]`. |
 | `/prompt` | Ouvre l'aperçu du prompt de ce chat sans envoyer de message. `{{prompt}}` fait la même chose. Voir [Peek Prompt](peek-prompt.md). |
 | `/macros` | Liste les macros de prompt comme `{{user}}` et `{{char}}`. Alias : `/macro`. |
@@ -49,14 +49,17 @@ Exemples :
 
 `/hide` et `/unhide` acceptent un numéro, une plage, ou un mélange des deux : `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. Les messages masqués restent dans le chat, mais le modèle ne les lit pas.
 
-En Roleplay, ajoute un nom de personnage après la plage pour masquer les messages uniquement pour ce personnage. Les autres personnages y gardent accès.
+En Roleplay, ajoute un nom de personnage après la plage pour masquer les messages uniquement pour ce personnage, ou pour annuler ce masquage. Ce que les autres personnages peuvent voir ne change pas.
 
 ```text
 /hide 3-8 Maukie
 /hide 2-5,9 "Powers That Be"
+/unhide 3-8 Maukie
 ```
 
-Mets entre guillemets les noms qui contiennent des espaces. Les anciennes formes avec le nom en premier, comme `/hide Maukie 3-8`, fonctionnent toujours. Si un nom correspond à plusieurs personnages, utilise le nom complet. Mets les noms numériques entre guillemets pour les distinguer des numéros de message, par exemple `/hide 1 "123"`. Pour consulter ou annuler un masquage propre à un personnage, utilise le sélecteur d'avatars **Hide from AI** (masquer pour l'IA) du message dans un chat Roleplay de groupe, ou **Unhide from AI** (réafficher pour l'IA) dans un chat avec un seul personnage. `/unhide` n'annule que le masquage global.
+Sans nom, `/unhide` ne rétablit que les messages masqués pour tout le monde. Avec un nom, la commande laisse ces messages de côté.
+
+Mets entre guillemets les noms qui contiennent des espaces. Les anciennes formes avec le nom en premier, comme `/hide Maukie 3-8`, fonctionnent toujours. Si un nom correspond à plusieurs personnages, utilise le nom complet. Mets les noms numériques entre guillemets pour les distinguer des numéros de message, par exemple `/hide 1 "123"`. Pour voir à qui un message est masqué, ouvre son sélecteur d'avatars **Hide from AI** (masquer pour l'IA) dans un chat Roleplay de groupe.
 
 `/remind` prend une durée avec `h` (heures), `m` (minutes) ou `s` (secondes), puis un message. Le rappel est enregistré uniquement dans la session de ton navigateur : garde l'onglet ouvert jusqu'à ce qu'il apparaisse.
 

@@ -37,6 +37,7 @@ Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天
 | **Delete** | 删除这条消息。 |
 | **Translate**(翻译) / **Hide translation**(隐藏译文) | 把消息翻译成你的语言，之后再隐藏译文。 |
 | **Add reaction**(添加表情反应) | 打开表情选择器。仅限 Conversation。 |
+| **Change speaker**(更改发言者) | 仅限群聊。把一条 AI 消息改归另一个角色，在 Roleplay 中也可以改归旁白。见[更改消息的发言者](#change-who-said-a-message)。 |
 | **Hide from AI**(对 AI 隐藏) / **Unhide from AI**(恢复对 AI 显示) | 停止或恢复把这条消息发给模型。在 Roleplay 群聊里会打开一个角色选择器。 |
 | **Bookmark, pin or note**(添加书签、固定或记笔记) | 给消息加书签；或者固定它，让它超出历史上限后仍留在提示词里（每个聊天最多 10 条）；或者添加一条 **Private note**(私人笔记)。除非开启 **Show the note to the narrator character**(向旁白角色展示笔记)，否则模型永远看不到笔记。这个开关适用于单角色聊天，以及角色各自回复的群聊。 |
 | **Branch from here**(从这里分支) | 把截至这条消息的聊天复制成一个新分支。场景聊天里没有。 |
@@ -126,6 +127,21 @@ Marinara 会在新文字前面加一个空行。想让新文字直接紧接上�
 要隐藏一段范围的消息，用 `/hide` 和 `/unhide`。见[斜杠命令](slash-commands.md)。消息编号从第一条消息开始，从 1 算起。
 
 开启 Advanced Memory 的 **Decide who sees new messages**(决定谁能看到新消息) 后，在角色逐个回复的群聊里，新消息会自动对不在场的角色隐藏。你自己的选择始终优先。见[决定谁能看到新消息](../agents/advanced-memory.md#deciding-who-sees-new-messages)。
+
+<a id="change-who-said-a-message"></a>
+
+## 更改消息的发言者
+
+在群聊里，你可以把一条 AI 消息改归另一个发言者，不必删除它。
+
+1. 打开这条消息的 **More actions**，点击 **Change speaker**。在电脑上，也可以右键点击消息。
+2. 选择一个角色。在 Roleplay 中，也可以选择 **Narrator**(旁白)。
+
+消息会显示新的发言者，之后的回合也会把它当作这个发言者说的话。文字、备选回复、推理内容和时间都不变。
+
+- 消息现有的所有备选回复都会一起更改，即使它们出自不同的发言者。之后生成的备选回复，谁写的就归谁。
+- 如果这条消息原本对你选的角色隐藏，该角色就能重新读到它。
+- 在文字里写明了发言者名字的 Conversation **Grouped**(合并) 消息没有 **Change speaker** 按钮。请改为编辑文字里的名字。
 
 <a id="message-display-toggles"></a>
 

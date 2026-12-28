@@ -90,7 +90,7 @@ Neben **Attach files or photos** und **Generate a picture** bietet das Plus-Men�
   - **Text a character** (Charakter anschreiben) in Roleplay fragt, wem du schreibst, nach dem Text und, bei einer verknüpften Conversation, ob er an den verknüpften Chat oder an einen privaten Chat geht. Siehe [Einen Charakter aus der Story anschreiben](connected-chats.md#text-a-character-from-the-story).
   - **New scene** (Neue Szene) fragt, was passiert. Ohne Eingabe setzt die Szene das bisherige Gespräch fort. Wie `/scene` zweigt der Eintrag eine Roleplay-Szene vom Chat ab.
   - **HTML panel** (HTML-Panel) in Roleplay fragt, was das Panel zeigen soll. Es gibt vier Vorlagen für den Einstieg: **Karte**, **Brief**, **Notice board** (Pinnwand) und **Charakterbogen**. Das Panel wird als statisches Bild ohne Skripte dargestellt und ist deshalb nicht interaktiv.
-  - **Nachrichten** ist ein Untermenü mit **Hide messages** (Nachrichten ausblenden), **Unhide messages** (Nachrichten wieder einblenden) und **Go to message** (Zur Nachricht springen). Bei den ersten beiden gibst du eine Nachricht oder die erste und letzte Nachricht eines Bereichs an. Die Zählung beginnt bei der ersten Nachricht im Chat. In Roleplay kann **Hide messages** die Nachrichten auch nur für einen bestimmten Charakter ausblenden. Bei **Go to message** gibst du eine Nummer ein und der Chat scrollt zu dieser Nachricht.
+  - **Nachrichten** ist ein Untermenü mit **Hide messages** (Nachrichten ausblenden), **Unhide messages** (Nachrichten wieder einblenden) und **Go to message** (Zur Nachricht springen). Bei den ersten beiden gibst du eine Nachricht oder die erste und letzte Nachricht eines Bereichs an. Die Zählung beginnt bei der ersten Nachricht im Chat. In Roleplay lässt sich beides auch auf einen einzelnen Charakter beschränken. Bei **Go to message** gibst du eine Nummer ein und der Chat scrollt zu dieser Nachricht.
   - **Illustrieren** kann einen Nachrichtenbereich als Vorlage nutzen, etwa 4 bis 9. Gib an, was auf dem Bild zu sehen sein soll. Wähle beliebig viele Beteiligte aus den Charakteren im Chat und **Me** oder lass offen, wer darin vorkommt, damit die Szene es bestimmt. Lass den Bereich leer, um die letzten Nachrichten zu verwenden.
   - Fehlt eine Angabe, etwa der Text einer Erinnerung, zeigt das Formular den Hinweis direkt am Feld an und führt den Befehl nicht aus.
   - Wenn du ein Formular schließt, bleiben deine Eingaben für diesen Chat erhalten, bis du den Befehl ausführst.
@@ -148,6 +148,8 @@ Bevor das erste Wort eintrifft, siehst du den Namen des Charakters mit drei anim
 
 Steht der Status eines Charakters auf beschäftigt oder abwesend, erscheint statt der Punkte eine Warteanzeige. Die Antwort startet, sobald der Charakter verfügbar ist.
 
+Ein Dienst kann eine Anfrage ablehnen, weil du in kurzer Zeit zu viele geschickt hast. Marinara wartet dann und versucht es erneut, bis zu 6-mal. Währenddessen zählt eine Zeile neben den Punkten die Sekunden herunter und nennt den nächsten Versuch, zum Beispiel **Rate limited. Retrying in 12s (3/6)…**. Hat dein Konto ein Limit bei **Requests per minute** (Anfragen pro Minute), kann dort auch **Pacing requests. Continuing in 4s…** stehen. Du kannst die Antwort auch während der Wartezeit stoppen.
+
 ## Das Thinking des Modells ansehen
 
 Manche Modelle geben eine verborgene Gedankenspur zurück, „Thinking“ genannt. Hat eine Antwort eine, erscheint an der Nachricht ein Gehirn-Symbol, **View model thoughts** (Gedanken des Modells anzeigen). Klick darauf, um die Gedanken zu lesen.
@@ -182,7 +184,7 @@ Tritt ein Fehler immer wieder auf, siehe [Fehlerbehebung](../TROUBLESHOOTING.md)
 
 ## Langsame Verbindungen und Tabs auf dem Handy
 
-Eine lange Antwort kann eine Weile dauern. Du kannst sie jederzeit stoppen. Auf dem Handy pausiert der Browser einen Chat-Tab womöglich, wenn du zu etwas anderem wechselst. Streamte gerade eine Antwort, zeigt Marinara **Finishing in background...** und prüft dann, ob die Antwort auf dem Server fertig geworden ist. Ist sie nicht aufgetaucht, lade den Chat kurz darauf neu.
+Eine lange Antwort kann eine Weile dauern. Du kannst sie jederzeit stoppen. Auf dem Handy pausiert der Browser einen Chat-Tab womöglich, wenn du zu etwas anderem wechselst. Streamte gerade eine Antwort, zeigt Marinara **Finishing in background...** und prüft dann, ob die Antwort auf dem Server fertig geworden ist. Ist sie nicht aufgetaucht, lade den Chat kurz darauf neu. Ist die Antwort fehlgeschlagen, während du weg warst, nennt dir die Fehlermeldung den Grund.
 
 ## Verwandte Anleitungen
 

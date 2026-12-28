@@ -90,7 +90,7 @@ En plus de **Attach files or photos** et de **Generate a picture**, le menu plus
   - **Text a character** (écrire à un personnage) en Roleplay demande à qui tu écris, le message et, avec une Conversation liée, s'il va dans le chat lié ou dans un chat privé. Voir [Écrire à un personnage depuis l'histoire](connected-chats.md#text-a-character-from-the-story).
   - **New scene** (nouvelle scène) demande ce qui se passe. Si tu ne précises rien, la scène poursuit la conversation. Comme `/scene`, cette commande crée une branche de Roleplay à partir du chat.
   - **HTML panel** (panneau HTML) en Roleplay demande ce que le panneau doit montrer. Quatre modèles sont proposés pour commencer : **Carte**, **Lettre**, **Notice board** (tableau d'affichage) et **Fiche de personnage**. Le panneau est affiché comme une image fixe sans scripts : il n'est donc pas interactif.
-  - **Messages** est un sous-menu avec **Hide messages** (masquer des messages), **Unhide messages** (réafficher des messages) et **Go to message** (aller au message). Les deux premiers demandent un numéro de message ou une plage du premier au dernier. Les numéros commencent au premier message du chat. En Roleplay, **Hide messages** peut masquer les messages pour un seul personnage. **Go to message** demande un numéro et fait défiler le chat jusqu'à ce message.
+  - **Messages** est un sous-menu avec **Hide messages** (masquer des messages), **Unhide messages** (réafficher des messages) et **Go to message** (aller au message). Les deux premiers demandent un numéro de message ou une plage du premier au dernier. Les numéros commencent au premier message du chat. En Roleplay, les deux peuvent s'appliquer à un seul personnage. **Go to message** demande un numéro et fait défiler le chat jusqu'à ce message.
   - **Illustrer** peut s'appuyer sur une plage de messages, par exemple de 4 à 9. Précise ce qu'il faut montrer et sélectionne autant de personnes que tu veux parmi les personnages du chat et **Me**. Pour que la scène décide qui apparaît, ne choisis personne. Laisse la plage vide pour utiliser les derniers messages.
   - Si un élément manque, par exemple le texte d'un rappel, le formulaire l'indique à côté du champ concerné et n'exécute pas la commande.
   - Quand tu fermes un formulaire, tes saisies restent mémorisées pour ce chat jusqu'à ce que tu exécutes la commande.
@@ -148,6 +148,8 @@ Avant l'arrivée du premier mot, tu vois le nom du personnage avec trois points 
 
 Si le statut d'un personnage indique qu'il est occupé ou absent, un indicateur d'attente remplace les points. La réponse démarre quand le personnage est disponible.
 
+Un service peut refuser une requête parce que tu en as envoyé trop en peu de temps. Marinara attend alors et réessaie, jusqu'à 6 fois. Pendant l'attente, une ligne à côté des points décompte les secondes et indique le prochain essai, par exemple **Rate limited. Retrying in 12s (3/6)…**. Si ton compte a une limite de **Requests per minute** (requêtes par minute), la ligne peut aussi afficher **Pacing requests. Continuing in 4s…**. Tu peux arrêter la réponse pendant l'attente.
+
 ## Voir la réflexion du modèle
 
 Certains modèles renvoient une trace de raisonnement cachée, appelée "thinking". Quand une réponse en comporte une, une icône de cerveau, **View model thoughts** (voir les pensées du modèle), apparaît sur le message. Clique dessus pour lire le raisonnement.
@@ -182,7 +184,7 @@ Si une erreur revient sans cesse, voir [Dépannage](../TROUBLESHOOTING.md).
 
 ## Connexions lentes et onglets sur mobile
 
-Une longue réponse peut prendre du temps. Tu peux l'arrêter à tout moment. Sur un téléphone, le navigateur peut mettre en pause l'onglet d'un chat quand tu passes à autre chose. Si une réponse était en streaming, Marinara affiche **Finishing in background...**, puis vérifie si la réponse s'est terminée sur le serveur. Si elle n'est pas apparue, actualise le chat un peu plus tard.
+Une longue réponse peut prendre du temps. Tu peux l'arrêter à tout moment. Sur un téléphone, le navigateur peut mettre en pause l'onglet d'un chat quand tu passes à autre chose. Si une réponse était en streaming, Marinara affiche **Finishing in background...**, puis vérifie si la réponse s'est terminée sur le serveur. Si elle n'est pas apparue, actualise le chat un peu plus tard. Si la réponse a échoué pendant ton absence, l'erreur t'indique pourquoi.
 
 ## Guides associés
 

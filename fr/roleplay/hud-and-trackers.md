@@ -55,7 +55,10 @@ Un [agent personnalisé](../agents/custom-agents.md#what-a-tracker-agent-may-ret
 Tous les champs sont modifiables : tu peux donc corriger une valeur sur laquelle l'IA s'est trompée. Ta modification est enregistrée tout de suite. La réponse suivante part de ta valeur corrigée, y compris quand tu régénères la réponse que tu as corrigée ou que tu en demandes un swipe (une réponse alternative).
 
 1. Ouvre le tracker : appuie sur son bouton sur téléphone, ou ouvre sa section dans le Tracker Panel ou la fenêtre Trackers sur ordinateur.
-2. Clique sur la valeur et tape la nouvelle.
+2. Clique sur la valeur et tape la nouvelle. Sur téléphone, appuie deux fois sur la valeur dans **Player & Tracker**.
+3. Pour un texte long, clique sur **Expand editor** (agrandir l'éditeur, les deux flèches au-dessus du champ) et écris dans un grand éditeur. Sur téléphone, il remplit l'écran. Ferme-le pour enregistrer.
+
+**Expand editor** apparaît pendant que tu modifies un texte comme **Look**, **Outfit**, **Thinks**, une valeur de monde, un champ personnalisé ou une quête. Quand le champ n'a qu'une ligne, un texte avec des retours à la ligne s'ouvre tout de suite dans le grand éditeur. Si une réponse change le champ pendant que l'éditeur est ouvert, le texte que tu as tapé est gardé à la fermeture, ou celui de la réponse si tu n'as rien tapé. Quand une réponse reformule ou supprime l'objectif de quête que tu modifies, l'éditeur se ferme sans enregistrer. Un tracker détaché dans sa propre fenêtre de navigateur n'a pas de bouton **Expand editor**.
 
 - **World State** : **Location**, **Date**, **Time**, **Weather**, **Temperature** et les champs de monde personnalisés.
 - **Persona Stats** : une ligne **Status**, et des barres nommées avec une valeur actuelle et une valeur maximale. Ajoute ou supprime des barres. Si les **Persona fields** (champs du persona) correspondants sont activés dans l'agent, une ligne **Outfit**, tes champs personnalisés et tes réserves de RPG, comme les HP et les MP, s'affichent aussi sous les barres. Modifie-les et verrouille-les comme les barres. Les réserves viennent du persona et les noms des champs personnalisés, des réglages de l'agent.
@@ -189,12 +192,12 @@ Ouvre-le depuis l'un de ces endroits :
 Il s'ouvre sur la section du tracker d'où tu viens. World State s'ouvre sur **Scene**, par exemple.
 
 - **Ligne du tour** : sous le champ de recherche. Elle nomme le message et le swipe que tu modifies, par exemple "Editing message #12 · swipe 2 of 3". **Latest** (le plus récent) marque le tour le plus récent. Chaque swipe a son propre état : change donc de swipe d'abord pour en modifier un autre.
-- **Sections** : **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** et **Active Quests**. Sur téléphone, ce sont des pastilles au-dessus de l'éditeur. Un point signale une section modifiée.
+- **Sections** : **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** et **Active Quests**. Sur téléphone, ce sont des pastilles au-dessus de l'éditeur. Un point signale une section modifiée. **Persona Stats** affiche aussi les champs désactivés dans les réglages de l'agent.
 - **Recherche** : tape une clé ou une valeur, comme `mood`. Clique sur un résultat pour y aller directement.
 - **Fields** (champs) : chaque section s'ouvre en **Fields**, avec des champs pour le texte, les nombres et les valeurs activé/désactivé.
 - **No value** (aucune valeur) : un champ vide propose un choix entre **Text** (texte), **Number** (nombre) ou **On/off** (activé/désactivé).
 - **Add item** (ajouter un élément) : ajoute une entrée, en copiant celle du dessus.
-- **Add** (ajouter) : ajoute un champ nommé à une section ou à une carte vide.
+- **Add** (ajouter) : ajoute un champ nommé à une section, à une carte vide ou aux champs personnalisés d'un personnage.
 - **×** : retire une entrée, ou vide une valeur.
 - **JSON** : modifie les données brutes. **Format** (mettre en forme) les remet en ordre. Une section au JSON invalide ne peut pas être enregistrée tant que tu ne l'as pas corrigée.
 - **Revert** (annuler) : défait tes changements dans une section.

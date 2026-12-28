@@ -73,7 +73,7 @@ Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. A
 
 1. Klucz konta usługi w formacie JSON (plik od Google Cloud, który wskazuje konto usługi).
 2. Token dostępu OAuth, na przykład z `gcloud auth print-access-token`.
-3. Klucz API Vertex.
+3. Klucz API Vertex. Google nie podaje listy swoich modeli dla takich kluczy, więc selektor modeli pokazuje własną listę aplikacji Marinara.
 
 **Gemini 4 Argon**, **Gemini 4 Carbon** i **Gemini 4 Neon** działają tylko w lokalizacjach `global`, `us` i `eu`, a nie w pojedynczym regionie, takim jak `us-central1`, według uwagi w kodzie aplikacji Marinara, która opiera się na dokumentacji Google. Żeby skorzystać z któregokolwiek z nich, ustaw adres `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`. Przy innej lokalizacji Google zwraca błąd, a Marinara go pokazuje.
 

@@ -175,6 +175,17 @@ Gdy automatyczne odtwarzanie albo **Speak** czyta odpowiedź w trybie Roleplay, 
 
 Gdy nic nie czyta odpowiedzi, każdy dźwięk odtwarza się, gdy tylko jest gotowy.
 
+<a id="whispers-to-your-persona"></a>
+
+### Szepty do twojej persony
+
+Gdy automatyczne odtwarzanie albo **Speak** czyta odpowiedź w trybie Roleplay, [szept](../roleplay/commands.md#whispers-and-secrets) do twojej persony jest czytany w miejscu, w którym zapisała go postać, głosem postaci, która wysłała odpowiedź. Odpowiedź złożona tylko z szeptu do twojej persony też jest czytana.
+
+- Głos dostaje wskazówkę, żeby szeptać. Efekt zależy od modelu głosu, a niektóre modele ignorują tę wskazówkę.
+- Przy włączonym **Only read dialogues** szept bez cudzysłowu jest czytany w całości.
+- **Roleplay speaker extractor** nie dostaje szeptu. Mimo to szept ma własny wiersz w **Voice script & takes** (tekst dla głosu i nagrania), gdzie możesz go edytować.
+- Szept do postaci nigdy nie jest czytany na głos, nawet po wybraniu **Reveal a secret** (odkryj sekret).
+
 ### Filtry tekstu i wskazówki dotyczące emocji
 
 Te filtry działają przy ręcznym i automatycznym odtwarzaniu, także dla narracji Game i rozpoznawania mówców w trybie Roleplay. Bloki kodu, emoji i naklejki są domyślnie pomijane. Pozostałe dwa filtry są początkowo wyłączone.

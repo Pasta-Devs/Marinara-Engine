@@ -32,7 +32,7 @@
 | `/continue` | 在最后一条 AI 回复后面接着写，不新发一条消息。也可以用 `/cont`。**Settings → General → Responses → Add a new line before /continue text**(设置 → 常规 → 回复 → 在 /continue 文本前另起一行) 决定续写内容是空一行再开始，还是紧接着断点继续。 |
 | `/goto` | 把聊天滚动到指定编号的消息。也可以用 `/jump`、`/scroll`。格式：`/goto [number]`。 |
 | `/hide` | 在之后的回合里对模型隐藏消息。格式：`/hide [range] [name (optional)]`。 |
-| `/unhide` | 恢复全局隐藏的消息。格式：`/unhide [range]`。 |
+| `/unhide` | 把隐藏的消息重新发给模型。格式：`/unhide [range] [name (optional)]`。 |
 | `/sys` | 添加一条系统消息。它会显示在聊天里并影响模型，但不属于任何角色的发言。也可以用 `/system`。格式：`/sys [message]`。 |
 | `/prompt` | 打开当前聊天的提示词预览，不发送消息。输入 `{{prompt}}` 效果相同。见[Peek Prompt](peek-prompt.md)。 |
 | `/macros` | 列出 `{{user}}`、`{{char}}` 这类提示词宏。也可以用 `/macro`。 |
@@ -49,14 +49,17 @@
 
 `/hide` 和 `/unhide` 接受单个编号、一段区间，或者两者混写：`/hide 5`、`/hide 3-8`、`/hide 2-5,9,12`。隐藏的消息仍留在聊天里，但模型不会读取。
 
-在 Roleplay 中，在区间后面加上角色名，就能只对该角色隐藏这些消息。其他角色仍能看到。
+在 Roleplay 中，在区间后面加上角色名，就能只对该角色隐藏这些消息，或撤销这种隐藏。其他角色能看到的消息不变。
 
 ```text
 /hide 3-8 Maukie
 /hide 2-5,9 "Powers That Be"
+/unhide 3-8 Maukie
 ```
 
-含空格的名字要加引号。名字在前的旧写法，比如 `/hide Maukie 3-8`，仍然可用。如果名字匹配多个角色，请使用全名。纯数字的名字要加引号，以免和消息编号混淆，例如 `/hide 1 "123"`。要查看或取消针对特定角色的隐藏，在 Roleplay 群聊中使用消息上的 **Hide from AI**(对 AI 隐藏) 头像选择器，在只有一个角色的聊天中使用 **Unhide from AI**(对 AI 恢复显示)。`/unhide` 只取消全局隐藏。
+不加名字时，`/unhide` 只恢复对所有人隐藏的消息。加上名字时，它会跳过这些消息。
+
+含空格的名字要加引号。名字在前的旧写法，比如 `/hide Maukie 3-8`，仍然可用。如果名字匹配多个角色，请使用全名。纯数字的名字要加引号，以免和消息编号混淆，例如 `/hide 1 "123"`。要查看一条消息对谁隐藏，在 Roleplay 群聊中打开这条消息的 **Hide from AI**(对 AI 隐藏) 头像选择器。
 
 `/remind` 先跟时间，用 `h`(小时)、`m`(分钟) 或 `s`(秒) 表示，再跟提醒内容。提醒只存在于当前浏览器会话里，所以在提醒出现之前别关掉选项卡。
 

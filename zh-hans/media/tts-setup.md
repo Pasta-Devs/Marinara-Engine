@@ -179,6 +179,17 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 
 没有朗读这条回复时，每段音效一准备好就会播放。
 
+<a id="whispers-to-your-persona"></a>
+
+### 发给用户角色的悄悄话
+
+自动朗读或 **Speak** 朗读 Roleplay 回复时，发给你用户角色的[悄悄话](../roleplay/commands.md#whispers-and-secrets)会在角色写下它的位置朗读，用的是发送这条回复的角色的声音。如果一条回复里只有发给你用户角色的悄悄话，也会朗读。
+
+- 声音会收到低声耳语的提示。实际效果取决于语音模型，有些模型会忽略这个提示。
+- 开启 **Only read dialogues** 时，没有引号的悄悄话会整段朗读。
+- **Roleplay speaker extractor** 不会收到悄悄话。不过，悄悄话在 **Voice script & takes**(朗读台词与录音) 里仍有自己的一行，可以在那里编辑。
+- 发给角色的悄悄话绝不会被朗读，即使你选择了 **Reveal a secret**(揭示秘密) 也一样。
+
 ### 文本过滤和情绪提示
 
 这些过滤选项同时适用于手动朗读和自动朗读，包括 Game 旁白和 Roleplay 说话人提取。默认跳过代码块、emoji 和贴纸，另外两项默认关闭。
