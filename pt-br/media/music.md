@@ -136,7 +136,7 @@ O player mostra a capa ou miniatura da faixa, o título e o artista ou canal. Os
 - **YouTube**: tocar ou pausar, uma seta que abre um pequeno painel de vídeo em 16:9, **Stop** e volume com mudo.
 - **Custom**: tocar ou pausar e volume.
 
-Quando o aplicativo de Android roda Marinara no próprio celular, o YouTube só toca enquanto você vê o player. O player abre abaixo da barra superior com a primeira música. Ele pausa quando algo o cobre, quando você sai do aplicativo ou quando clica em **Pause and hide video** (pausar e ocultar o vídeo), e continua quando você o vê de novo. Quando o aplicativo de iPhone roda Marinara no próprio celular, o YouTube não toca. Use **Spotify** ou **Custom** nesse caso.
+Quando o aplicativo de Android ou de iPhone roda Marinara no próprio aparelho, o YouTube só toca enquanto você vê o player. O player abre abaixo da barra superior com a primeira música. Ele pausa quando algo o cobre, quando você sai do aplicativo ou quando clica em **Pause and hide video** (pausar e ocultar o vídeo), e continua quando você o vê de novo. O player do aplicativo de iPhone não tem controle de volume, porque o iOS não deixa o aplicativo mudar o volume do YouTube. Use os botões de volume do seu iPhone ou iPad.
 
 ## DJ Mari: montador de playlists com IA
 

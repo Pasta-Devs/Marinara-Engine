@@ -1,5 +1,6 @@
 {
   "language": "ko",
+  "sourceCommit": "99110de11589dc72764f5d914448fa2bc0c9d635",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -93,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "5fa59dd9bcbc3b271d29a6ec774119e3f0b764af35b2f83a734981368e1723d6",
-      "bytes": 25049
+      "sha256": "005091bea08c9ad51a32af0ab86482ffc9b666449b0ac1fb7cdf70690bfd1c14",
+      "bytes": 26203
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -548,8 +549,8 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "8a8216326f13859a471099e3254da2b3a0a44e4b612795d796eab6385e5788fb",
-      "bytes": 9999
+      "sha256": "045755af1005421a6033c9637c3b0557bb2bac26abd3311bccf261c50109ffc6",
+      "bytes": 10256
     },
     {
       "path": "home/welcome.md",
@@ -558,8 +559,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "befad28620ccb978cdc7e6900f1aa3bfce47ae2cea8b147e6f21fb68c937c61e",
-      "bytes": 19467
+      "sha256": "a72d3ef46d11516ef59544838e1a0f0437994d2a9f258dc07d2df9f8d61bcf6b",
+      "bytes": 19819
     },
     {
       "path": "installation/android-termux.md",
@@ -573,8 +574,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "9a8f49aed410037946b4158e3b7372cd28560fae9a294a27315c32a807cd759b",
-      "bytes": 28581
+      "sha256": "29a68cf1b1e5f89550b84e59e18eef5d986ccfbdea4ea5f614be07725978534f",
+      "bytes": 28808
     },
     {
       "path": "installation/ios-pwa.md",
@@ -668,8 +669,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "1faf26824409dd05360c9e92dc6e75ab7081da7ea6f870fb08535a697aedab46",
-      "bytes": 23703
+      "sha256": "813bdd3a44ff76c1a2d053ef1b32ca0ee7ca786eb9aaa0f4c80855204642e613",
+      "bytes": 23755
     },
     {
       "path": "media/prompt-overrides.md",

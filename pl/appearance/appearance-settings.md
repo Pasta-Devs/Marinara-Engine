@@ -68,6 +68,25 @@ Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 - **Wyłącz sezonowe motywy ME** wyłącza świąteczne dekoracje i automatyczne zmiany Mari. Nie zmienia terminów odblokowania świątecznych wersji Mari.
 - **Chat Settings in the top bar** (ustawienia czatu na górnym pasku, domyślnie wyłączone) przenosi przycisk **Chat Settings** znad czatu na górny pasek, obok **More** (więcej), na telefonie lub w oknie o szerokości poniżej 768 pikseli. Działa w każdym trybie czatu. W szerszych oknach przycisk nadal pływa nad czatem.
 
+### App icon
+
+Aplikacja na komputer i aplikacje na telefon mogą pokazywać inną ikonę. W przeglądarce tego ustawienia nie ma, w pakiecie Termux APK też nie.
+
+1. Otwórz **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji).
+2. W części **App icon** (ikona aplikacji) wybierz jedną z siedmiu ikon.
+
+Żeby wrócić do zwykłej ikony, wybierz **Default** (domyślna).
+
+| Aplikacja | Gdzie widać twoją ikonę |
+| --- | --- |
+| Android | Na ekranie głównym i na liście aplikacji, kilka sekund po wyjściu z aplikacji. |
+| iPhone i iPad | Na ekranie początkowym, od razu. System pokazuje komunikat o zmianie. |
+| Windows | W oknie, na pasku zadań i w obszarze powiadomień. Skróty zachowują domyślną ikonę. |
+| macOS | W Docku, dopóki aplikacja jest otwarta. |
+| Linux | W oknie i w zasobniku systemowym. Dok i menu aplikacji mogą zachować domyślną ikonę. |
+
+Aplikacja zapamiętuje ten wybór na urządzeniu, na którym go dokonasz. Nie ma go w kopiach zapasowych ani w profilu, a inne urządzenia zachowują własną ikonę. Aktualizacja aplikacji go nie zmienia.
+
 ### Chat widget style
 
 **Styl widgetów czatu** zmienia wygląd przesuwanych przycisków, okien i sekcji czatu. Nie wymaga CSS.

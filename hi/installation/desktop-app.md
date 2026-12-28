@@ -127,6 +127,8 @@ AppImage एक ही फ़ाइल है जिसमें पूरा �
 
 अगर आपका Linux डेस्कटॉप कोई आइकन नहीं दिखाता, तो विंडो वापस लाने के लिए ऐप दोबारा शुरू करें। ऐप बंद करने के लिए <kbd>Ctrl</kbd>+<kbd>Q</kbd> दबाएँ।
 
+ऐप को दूसरा आइकन देने के लिए **Settings → Appearance → App Style** में [**App icon**](../appearance/appearance-settings.md#app-icon) (ऐप आइकन) इस्तेमाल करें। macOS के मेन्यू बार का आइकन नहीं बदलता।
+
 मेन्यू और ऐप के अपने संदेश उसी भाषा में दिखते हैं, जो आप **Settings → General → App Behavior → Language** (सेटिंग्स → जनरल → ऐप का व्यवहार → भाषा) में चुनते हैं।
 
 <a id="update-the-app"></a>

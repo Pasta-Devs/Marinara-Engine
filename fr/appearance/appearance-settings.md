@@ -68,6 +68,25 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 - **Désactiver les thèmes saisonniers de ME** désactive les décorations des fêtes et les changements automatiques de Mari. Cela ne change pas les dates de déblocage des Maris des fêtes.
 - **Chat Settings in the top bar** (Chat Settings dans la barre du haut), désactivé par défaut, déplace le bouton **Chat Settings** dans la barre du haut, à côté de **More**, sur un téléphone ou dans une fenêtre étroite de moins de 768 pixels. Le bouton ne flotte alors plus au-dessus du chat. Ce réglage s'applique dans tous les modes de chat. Dans une fenêtre plus large, le bouton reste flottant.
 
+### App icon
+
+L'application de bureau et les applications pour téléphone peuvent afficher une autre icône. Ce réglage n'existe pas dans un navigateur, ni dans l'APK Termux.
+
+1. Ouvre **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application).
+2. Sous **App icon** (icône de l'application), choisis l'une des sept icônes.
+
+Pour revenir à l'icône habituelle, choisis **Default** (par défaut).
+
+| Application | Ce qui affiche ton icône |
+| --- | --- |
+| Android | L'écran d'accueil et la liste des applications, quelques secondes après que tu as quitté l'application. |
+| iPhone et iPad | L'écran d'accueil, tout de suite. Le système affiche un message à ce sujet. |
+| Windows | La fenêtre, la barre des tâches et la zone de notification. Les raccourcis gardent l'icône par défaut. |
+| macOS | Le Dock, tant que l'application est ouverte. |
+| Linux | La fenêtre et la zone de notification. Le dock et le menu des applications peuvent garder l'icône par défaut. |
+
+L'application garde ce choix sur l'appareil où tu l'as fait. Il n'est ni dans tes sauvegardes ni dans ton profil, et tes autres appareils gardent leur propre icône. Une mise à jour de l'application ne le change pas.
+
 ### Chat widget style
 
 **Style des widgets du chat** change le style des boutons, des fenêtres et des sections déplaçables du chat. Aucun CSS n'est nécessaire.

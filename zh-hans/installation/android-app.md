@@ -87,6 +87,10 @@ Marinara 直接在手机上运行时，你可以在 **Settings → Advanced → 
 
 Marinara 直接在手机上运行时，在你的聊天发往某个 AI 服务之前，会就这个服务询问一次。问题是 **Send your chats to …?**(把你的聊天发送给…?)，其中带有服务的名称。同意就点击 **Allow**(允许)。如果点击 **Not now**(暂不)，就不会向那里发送任何内容。要更改你的回答，请打开 **Connections**(连接)，点击账号上的 **⋯**，选择 **Edit account**(编辑账号)，然后查看 **What this phone sends**(这部手机发送的内容)。对于你手机上或家庭网络里的模型，不会询问。第一次用 Google Translate 或 DeepL 翻译消息时，也会出现同样的问题。这个回答可以在 **Chat Settings**(聊天设置) 的 **Translation**(翻译) 中更改。
 
+### 更换应用图标
+
+打开 **Settings → Appearance → App Style**，在 **App icon**(应用图标) 下选一个。离开应用几秒之后，主屏幕就会显示它。更换图标会关闭应用，所以下次打开时应用会重新启动。见 [App icon](../appearance/appearance-settings.md#app-icon)。
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 在生成回复时离开应用

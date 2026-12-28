@@ -67,6 +67,25 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 - **Saisonale ME-Themes deaktivieren** schaltet Feiertagsdekorationen und automatische Mari-Wechsel aus. Wann Feiertags-Maris freigeschaltet werden, ändert sich dadurch nicht.
 - **Chat Settings in the top bar** (Chat-Einstellungen in der oberen Leiste, standardmäßig aus) verschiebt die Schaltfläche **Chat Settings** am Telefon oder in einem schmalen Fenster (unter 768 Pixeln) in die obere Leiste neben **More**, statt sie über dem Chat schweben zu lassen. Das gilt in jedem Chat-Modus. In breiteren Fenstern schwebt die Schaltfläche weiterhin.
 
+### App icon
+
+Die Desktop-App und die Handy-Apps können ein anderes Symbol zeigen. Im Browser gibt es diese Einstellung nicht, in der Termux-APK auch nicht.
+
+1. Öffne **Settings → Appearance → App Style** (Einstellungen → Erscheinungsbild → App-Stil).
+2. Wähl unter **App icon** (App-Symbol) eines der sieben Symbole.
+
+Um zum üblichen Symbol zurückzukehren, wähl **Default** (Standard).
+
+| App | Wo dein Symbol erscheint |
+| --- | --- |
+| Android | Auf dem Startbildschirm und in der App-Liste, ein paar Sekunden nachdem du die App verlassen hast. |
+| iPhone und iPad | Auf dem Home-Bildschirm, sofort. Das System zeigt dazu eine Meldung. |
+| Windows | Im Fenster, in der Taskleiste und im Infobereich. Verknüpfungen behalten das Standardsymbol. |
+| macOS | Im Dock, solange die App geöffnet ist. |
+| Linux | Im Fenster und im Infobereich. Dock und Anwendungsmenü behalten eventuell das Standardsymbol. |
+
+Die App merkt sich diese Auswahl auf dem Gerät, auf dem du sie getroffen hast. Sie steckt weder in deinen Backups noch in deinem Profil, und deine anderen Geräte behalten ihr eigenes Symbol. Ein Update der App ändert daran nichts.
+
 ### Chat widget style
 
 **Chat-Widget-Stil** gestaltet verschiebbare Chat-Schaltflächen, Fenster und Abschnitte um. Dafür brauchst du kein CSS.

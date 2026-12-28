@@ -45,7 +45,7 @@ La carte de Mari s'affiche à côté des vrais écrans, et un anneau montre où 
 
 Tu choisis ton propre chemin :
 
-- **Ton personnage.** Choisis **Write my own** (écrire le mien), ou **Pick one made by others** (en choisir un créé par d'autres) pour parcourir des fiches de personnage que des gens partagent en ligne.
+- **Ton personnage.** Choisis **Write my own** (écrire le mien), ou **Pick one made by others** (en choisir un créé par d'autres) pour parcourir des fiches de personnage que des gens partagent en ligne. Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, Mari te donne à la place des liens vers des sites web avec des fiches de personnage. Tu y télécharges une fiche sous forme de fichier, et elle te montre comment l'importer.
 - **Ton persona.** C'est qui tu es dans l'histoire. Tu peux passer cette étape.
 - **L'IA.** **A free one** (une gratuite) utilise AI Horde, où des bénévoles partagent leurs ordinateurs. Elle ne coûte rien et ne demande pas d'inscription, mais elle peut être lente. Choisis **I have a key** (j'ai une clé) si tu as une clé API (un code secret, un peu comme un mot de passe) d'un autre service. Avec **Skip for now** (passer pour l'instant), tu vas au bout de l'introduction, mais ton personnage ne peut pas répondre tant que tu n'as pas ajouté de compte.
 

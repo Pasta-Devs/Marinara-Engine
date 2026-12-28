@@ -136,7 +136,7 @@ Der Player zeigt Cover oder Vorschaubild des Titels sowie Titel und Interpret od
 - **YouTube**: Play oder Pause, ein Pfeil, der ein kleines 16:9-Videopanel öffnet, **Stop** sowie Lautstärke mit Stummschaltung.
 - **Custom**: Play oder Pause und Lautstärke.
 
-Wenn die Android-App Marinara auf dem Handy selbst ausführt, spielt YouTube nur, solange du den Player siehst. Der Player öffnet sich mit dem ersten Song unter der oberen Leiste. Er pausiert, wenn etwas ihn verdeckt, wenn du die App verlässt oder wenn du auf **Pause and hide video** (Video pausieren und ausblenden) klickst, und spielt weiter, sobald du ihn wieder siehst. Wenn die iPhone-App Marinara auf dem iPhone selbst ausführt, spielt YouTube nicht. Nutz dort stattdessen **Spotify** oder **Custom**.
+Wenn die Android- oder die iPhone-App Marinara auf dem Gerät selbst ausführt, spielt YouTube nur, solange du den Player siehst. Der Player öffnet sich mit dem ersten Song unter der oberen Leiste. Er pausiert, wenn etwas ihn verdeckt, wenn du die App verlässt oder wenn du auf **Pause and hide video** (Video pausieren und ausblenden) klickst, und spielt weiter, sobald du ihn wieder siehst. Der Player in der iPhone-App hat keinen Lautstärkeregler, weil iOS die App die Lautstärke von YouTube nicht ändern lässt. Nutz die Lautstärketasten an deinem iPhone oder iPad.
 
 ## DJ Mari: Playlists von der KI
 

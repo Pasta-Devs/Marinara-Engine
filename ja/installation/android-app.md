@@ -87,6 +87,10 @@ Marinaraの手前にある[ログイン用プロキシ](../REMOTE_ACCESS.md#logi
 
 スマートフォン自体でMarinaraを動かしている場合は、チャットがAIサービスに送られる前に、サービスごとに1回だけ確認があります。表示される質問は、サービス名の入った**Send your chats to …?**(チャットを…に送りますか?)です。同意する場合は**Allow**(許可)をタップします。**Not now**(今はしない)をタップすると、そのサービスには何も送られません。答えを変えるには、**Connections**(接続)を開き、アカウントの**⋯**をタップし、**Edit account**(アカウントの編集)を選んで、**What this phone sends**(このスマートフォンが送るもの)を見てください。スマートフォン上のモデルや自宅のネットワーク上のモデルについては、質問は出ません。Google TranslateやDeepLで初めてメッセージを翻訳するときにも、同じ質問が表示されます。その答えは、**Chat Settings**(チャット設定)の**Translation**(翻訳)で変えられます。
 
+### アプリのアイコンを変える
+
+**Settings → Appearance → App Style**を開き、**App icon**(アプリのアイコン)で1つ選びます。アプリを離れてから数秒後に、ホーム画面のアイコンが変わります。このときアプリは閉じるので、次に開くと最初から起動します。[App icon](../appearance/appearance-settings.md#app-icon)を参照してください。
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 返信の途中でアプリを離れる
