@@ -18,11 +18,11 @@
 // The numbers come from a simulator, or a Mac: they compare runs with each other, not an iPhone's speed. It prints a line
 // a check and writes ios-interface.json, the app's log and screenshots to --out.
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -255,10 +255,31 @@ const site = createServer((request, response) => {
 await new Promise((resolve) => site.listen(0, "127.0.0.1", () => resolve(undefined)));
 const SITE = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (site.address()).port}`;
 
+// The key to the saved API keys
+
+/** Where an app before this one kept it. */
+const keyFile = join(app.data, "data/.encryption-key");
+const oldKey = randomBytes(32).toString("hex");
+/** Empties the keychain: the simulator's, or on a Mac the file that stands in for it (Mac/main.swift). */
+const emptyKeychain = async () => {
+  if (device) await sh("xcrun", ["simctl", "keychain", device, "reset"]);
+  else rmSync(`${app.data}-keychain`, { force: true });
+};
+/** The Connection as the client's list has it. @returns {Promise<any>} */
+const listed = async () => {
+  const { accountId } = (await api(page, "GET", `/api/connections/${connectionId}`)).json;
+  return (await api(page, "GET", "/api/connection-accounts")).json.find(
+    (/** @type {any} */ one) => one.id === accountId,
+  );
+};
+
 // The run
 
-await part("first start", "the first start, on empty files", async () => {
+await part("first start", "the first start, on files with nothing but the key of an app before this one", async () => {
   await connectScreen();
+  await emptyKeychain();
+  mkdirSync(dirname(keyFile), { recursive: true });
+  writeFileSync(keyFile, oldKey);
   const { openedAt, drawn } = await open();
   const ready = await waitFor("the core to be ready", async () => {
     const now = await state();
@@ -285,6 +306,22 @@ async function makeChat(name) {
   assert.equal(chat.status, 200, js(chat.json));
   return chat.json.id;
 }
+/** The Connection's API key as the core saved it. @returns {string} */
+const savedKey = () => {
+  const tables = join(app.data, "data/storage/tables");
+  const files = readdirSync(tables, { recursive: true }).map(String);
+  const saved = files
+    .filter((file) => /connection/u.test(file) && file.endsWith(".json"))
+    .map((file) => /"apiKeyEncrypted":\s*"([0-9a-f:]+)"/u.exec(readFileSync(join(tables, file), "utf8"))?.[1]);
+  return saved.find(Boolean) ?? "";
+};
+/** Node's own reading of what CryptoKit wrote, as an Engine elsewhere writes and reads it. @param {string} key @param {string} saved */
+const openWith = (key, saved) => {
+  const [nonce, text, tag] = saved.split(":").map((part) => Buffer.from(part, "hex"));
+  assert.ok(nonce && text && tag, `an encrypted key: ${saved}`);
+  const decipher = createDecipheriv("aes-256-gcm", Buffer.from(key, "hex"), nonce).setAuthTag(tag);
+  return Buffer.concat([decipher.update(text), decipher.final()]).toString();
+};
 await part("data", "a connection to the stand-in provider, a character and a chat", async () => {
   const connection = await api(page, "POST", "/api/connections", {
     name: "QC provider",
@@ -297,6 +334,8 @@ await part("data", "a connection to the stand-in provider, a character and a cha
   const character = await api(page, "POST", "/api/characters", { data: { name: "Ada" } });
   assert.equal(character.status, 200, js(character.json));
   connectionId = connection.json.id;
+  assert.equal(openWith(oldKey, savedKey()), "qc-not-a-key", "encrypted with the key that the files came with");
+  assert.ok(existsSync(keyFile), "its file stays until a later start finds the key in the keychain");
   adaId = character.json.id;
   chatId = await makeChat("QC chat");
   await page.run("localStorage.removeItem('marinara-active-chat-id'), true");
@@ -325,6 +364,9 @@ await part("cold start", "a cold start with data: the app anew", async () => {
   };
   await screenshot("2-home-cold-start");
   note(js(report.coldStart));
+  assert.ok(!existsSync(keyFile), "the key is in the keychain, so its file went");
+  const { state: works, apiKeyLast4 } = await listed();
+  assert.deepEqual([works, apiKeyLast4], ["ok", "-key"], "it opens the saved API key");
   assert.equal(await page.run(`localStorage.getItem("qc-kept")`), "yes", "the client's settings outlived the app");
   assert.deepEqual((await api(page, "GET", "/api/access/admin-browser")).json, { saved: true }, "so did the cookie");
   assert.equal((await api(page, "DELETE", "/api/access/admin-secret")).status, 204);
@@ -1535,6 +1577,31 @@ if (device) {
   });
 }
 
+await part(
+  "lost keys",
+  "the files without the keychain, as on another iPhone: the app says which key is needed",
+  async () => {
+    await restart();
+    await emptyKeychain();
+    const saved = savedKey();
+    await open();
+    await closeWelcomes();
+    const lost = await listed();
+    assert.deepEqual([lost.state, lost.keyLost], ["needs_key", true], js(lost));
+    await waitFor("the banner with the Connection's name", () =>
+      page.run(
+        `["Some API keys are needed again", ${js(`saved for ${lost.name}.`)}].every((text) => document.body.innerText.includes(text))`,
+      ),
+    );
+    await screenshot("6-lost-keys");
+    assert.equal(savedKey(), saved, "what cannot be read stays as it is");
+    const again = await api(page, "PATCH", `/api/connection-accounts/${lost.id}`, { apiKey: "qc-not-a-key" });
+    assert.equal(again.status, 200, js(again.json));
+    const { state: now, keyLost } = await listed();
+    assert.deepEqual([now, keyLost], ["ok", undefined], "with its key again it works");
+  },
+);
+
 /** Processor time a process has used, in ms. @param {number} pid */
 async function processorMs(pid) {
   const [seconds = 0, minutes = 0, hours = 0] = (await sh("ps", ["-o", "time=", "-p", String(pid)]))
@@ -1549,7 +1616,7 @@ await part("idle", "Home with nothing happening", async () => {
   await closeWelcomes();
   await click(page, "Home");
   await sleep(1_000);
-  await screenshot("6-home-idle");
+  await screenshot("7-home-idle");
   const animations =
     await page.run(`[...new Set(document.getAnimations().filter((one) => one.playState === "running").map((one) =>
     (one.animationName ?? one.constructor.name) + " on " + (one.effect?.target?.className?.toString().slice(0, 80) ?? "")))]`);

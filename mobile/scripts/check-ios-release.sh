@@ -59,6 +59,10 @@ done
 while IFS= read -r package; do
   grep -F -x -q -- "$package" <<< "$entries" || fail "The third-party notices have no entry for $package"
 done <<< "$packages"
+# iOS encrypts for the app (SecretsPlugin.swift). @noble/hashes, which is in the bundle, only hashes.
+if ciphers=$(grep -E -x '@noble/ciphers|@stablelib/.*|aes-js|asmcrypto.js|crypto-js|libsodium.*|node-forge|openpgp|sjcl|tweetnacl' <<< "$packages"); then
+  fail "The release build holds code that encrypts, beside iOS's own: $ciphers"
+fi
 echo "The release build carries its third-party notices ($(grep -c . <<< "$entries") entries)."
 
 # Apple's required-reason list, as far as a program imports functions and classes of it: the category of the reason, and

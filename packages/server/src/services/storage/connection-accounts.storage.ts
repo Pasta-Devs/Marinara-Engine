@@ -14,7 +14,7 @@ import { eq, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { cleanApiKey, decryptConnectionKey, encryptApiKey, withCleanKeys } from "../../utils/crypto.js";
+import { cleanApiKey, decryptConnectionKey, encryptApiKey, isLostApiKey, withCleanKeys } from "../../utils/crypto.js";
 import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   DECISION_SOURCE_BASE_URLS,
@@ -441,6 +441,7 @@ export function accountAllowsLoadedModel(
 
 export function toAccountListItem(account: ConnectionAccountRow, modelCount: number): ConnectionAccountListItem {
   const key = decryptConnectionKey(account.apiKeyEncrypted);
+  const keyLost = isLostApiKey(account.apiKeyEncrypted);
   const review = account.profileImportReviewRequired === "true";
   const enabled = account.enabled !== "false";
   return {
@@ -449,6 +450,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     provider: account.provider,
     baseUrl: account.baseUrl,
     hasApiKey: !!key,
+    ...(keyLost ? { keyLost: true as const } : {}),
     // Short keys would be mostly revealed by their last characters.
     apiKeyLast4: key.length >= 8 ? key.slice(-4) : "",
     hasManagementToken: !!decryptConnectionKey(account.managementTokenEncrypted),
@@ -475,7 +477,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     ),
     profileImportReviewRequired: review,
     modelCount,
-    state: !enabled ? "off" : review || accountNeedsKey(account) ? "needs_key" : "ok",
+    state: !enabled ? "off" : review || keyLost || accountNeedsKey(account) ? "needs_key" : "ok",
     createdAt: account.createdAt,
     updatedAt: account.updatedAt,
   };

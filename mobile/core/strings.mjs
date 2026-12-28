@@ -19,6 +19,9 @@ export const strings = {
   lacks: "It lacks {features}.",
   version: "It is version {version}.",
   loadFailed: "Loading the core failed: {said}",
+  /** The iPhone's keychain, which has the key to the saved API keys (ios-secrets.mjs). */
+  keychainLocked:
+    "The iPhone's keychain does not answer, so saved API keys can be neither read nor saved now. Unlock the iPhone and try again.",
 };
 
 /**

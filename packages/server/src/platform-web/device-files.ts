@@ -67,6 +67,7 @@
 // into the data folder is a write whose bytes are read from the app's files when its turn in the queue comes.
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { dataPath } from "../platform/data-layout.js";
+import { hostSecrets } from "./host-secrets.js";
 import { hostSetting } from "./host-settings.js";
 import { basename, resolve } from "./node/path.js";
 import { openShippedTree, type ShippedTree } from "./shipped-files.js";
@@ -343,9 +344,9 @@ const parentOf = (relative: string) => (relative.includes("/") ? relative.slice(
  * marker of an unfinished data clear (clear-data-files.ts), the background library's folders
  * (background-library-organization-file.ts) and its tags (background-library-meta.ts, which the start-up's background
  * seed updates), the game assets' folder descriptions (asset-manifest.service.ts), the app login, its browser sessions and the admin secret (config/login-credential.ts, through
- * files.ts), and the saved encryption key (utils/crypto.ts, through encryption-key-file.ts), without which no saved API
- * key opens. That one is left out when the host's settings hand over an ENCRYPTION_KEY, which utils/crypto.ts uses
- * instead: the saved key is never read then. Two more lose nothing to a refused read but would redo work on every use:
+ * files.ts), and the saved encryption key (secret-cipher.ts, through encryption-key-file.ts), without which no saved API
+ * key opens. That one is left out when the host's settings hand over an ENCRYPTION_KEY, which is used instead, and where
+ * the app encrypts itself (host-secrets.ts): the saved key is never read then. Two more lose nothing to a refused read but would redo work on every use:
  * the game assets' list (asset-manifest.service.ts, a few hundred bytes per asset), which the background library, the
  * game assets and the music agent read on requests and would scan and write again each time, and the default game
  * assets' hash (seed-game-assets.ts), which tells each start the bundle is already copied. The built-in model's
@@ -366,7 +367,7 @@ const KEPT_READABLE = (root: string) => [
   `${root}/.remote-login.json`,
   `${root}/.remote-sessions.json`,
   `${root}/.admin-secret.json`,
-  ...(hostSetting("ENCRYPTION_KEY")?.trim() ? [] : [`${root}/.encryption-key`]),
+  ...(hostSetting("ENCRYPTION_KEY")?.trim() || hostSecrets() ? [] : [`${root}/.encryption-key`]),
   // Shipped: the build's facts, which config/build-info.ts reads synchronously for the health answer and the logs.
   "/packages/server/src/config/build-meta.json",
 ];

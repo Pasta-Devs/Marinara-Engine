@@ -6,46 +6,33 @@ import Security
 /// keychain keeps an item with this accessibility on the device that made it. A backup restored to another iPhone brings
 /// the packages, their marks and no secret, and the core has that iPhone download them again.
 enum PackageKey {
-    private static var item: [CFString: Any] {
-        [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrService: "marinara.official-packages",
-            kSecAttrAccount: "download-mark",
-        ]
-    }
+    private static let item = KeychainItem(
+        service: "marinara.official-packages", account: "download-mark",
+        accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
 
     /// The secret as hexadecimal text, made the first time. Empty when the keychain does not answer: the core then runs no
     /// package's code until it does. A secret that is there is never replaced, since its packages would stop with it.
     static func read(note: (String) -> Void) -> String {
         #if os(iOS)
-        var found: CFTypeRef?
-        let query = item.merging([kSecReturnData: true]) { $1 }
-        let status = SecItemCopyMatching(query as CFDictionary, &found)
-        if status == errSecSuccess, let secret = found as? Data, secret.count == 32 { return hex(secret) }
-        guard status == errSecItemNotFound else {
-            note("The keychain did not give the packages' secret: \(status)")
+        do {
+            if let secret = try item.read() { return secret.count == 32 ? secret.hex : "" }
+        } catch {
+            note("The keychain did not give the packages' secret: \(error)")
             return ""
         }
         var bytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return "" }
-        let made = item.merging([
-            kSecValueData: Data(bytes),
-            kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-        ]) { $1 }
-        let added = SecItemAdd(made as CFDictionary, nil)
-        guard added == errSecSuccess else {
-            note("The keychain did not keep the packages' secret: \(added)")
+        do {
+            try item.save(Data(bytes))
+        } catch {
+            note("The keychain did not keep the packages' secret: \(error)")
             return ""
         }
-        return hex(Data(bytes))
+        return Data(bytes).hex
         #else
         // The Mac program that checks the scheme and the plugins (Mac/main.swift) runs no packages, and it leaves the
         // keychain of the person's Mac alone.
         return ""
         #endif
-    }
-
-    private static func hex(_ bytes: Data) -> String {
-        bytes.map { String(format: "%02x", $0) }.joined()
     }
 }

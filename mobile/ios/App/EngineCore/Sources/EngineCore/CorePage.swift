@@ -19,9 +19,12 @@ public final class CorePage: NSObject, WKNavigationDelegate {
     private static let keyName = "marinaraCoreKey"
     /// Where it finds the secret this iPhone marks its downloaded packages with (PackageKey.swift).
     private static let packageKeyName = "marinaraPackageKey"
+    /// Where it finds the key with which the core's worker calls the app's encryption (SecretsPlugin.swift).
+    private static let workerKeyName = "marinaraSecretsKey"
 
     public let webView: WKWebView
     private let scheme: CoreScheme
+    private let plugins: [CorePlugin]
     private let note: (String) -> Void
     /// The load the app asked for, until it commits or fails.
     private var ownLoad: WKNavigation?
@@ -31,7 +34,7 @@ public final class CorePage: NSObject, WKNavigationDelegate {
 
     /// `folder` holds index.html and what it loads. `note` writes a line to the app's log, on the main thread.
     public init(folder: URL, plugins: [CorePlugin], note: @escaping (String) -> Void) {
-        self.note = note
+        (self.note, self.plugins) = (note, plugins)
         scheme = CoreScheme(folder: folder, plugins: plugins, note: note)
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
@@ -47,16 +50,18 @@ public final class CorePage: NSObject, WKNavigationDelegate {
 
     /// Loads the page, or loads it again, with a new key: what a page before it still asks for is refused.
     public func load() {
-        var bytes = [UInt8](repeating: 0, count: 32)
+        var bytes = [UInt8](repeating: 0, count: 64)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
             return note("The core's page did not load: no random bytes for its key")
         }
-        let key = bytes.map { String(format: "%02x", $0) }.joined()
-        scheme.key = key
+        let (key, workerKey) = (Data(bytes.prefix(32)).hex, Data(bytes.suffix(32)).hex)
+        (scheme.key, scheme.workerKey) = (key, workerKey)
+        plugins.forEach { $0.pageLoads(note: note) }
         let scripts = webView.configuration.userContentController
         scripts.removeAllUserScripts()
         scripts.addUserScript(WKUserScript(
-            source: "window.\(Self.keyName) = '\(key)'; window.\(Self.packageKeyName) = '\(PackageKey.read(note: note))'",
+            source: "window.\(Self.keyName) = '\(key)'; window.\(Self.packageKeyName) = '\(PackageKey.read(note: note))'; "
+                + "window.\(Self.workerKeyName) = '\(workerKey)'",
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
         ownLoad = webView.load(URLRequest(url: Self.address))
     }
@@ -100,7 +105,7 @@ public final class CorePage: NSObject, WKNavigationDelegate {
 
     /// Ends the page for good: nothing it still asks for is answered.
     func unload() {
-        scheme.key = nil
+        (scheme.key, scheme.workerKey) = (nil, nil)
         onEnded = nil
         webView.stopLoading()
         webView.removeFromSuperview()
