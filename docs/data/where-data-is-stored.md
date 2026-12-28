@@ -52,6 +52,8 @@ If you copy your data to a new computer without this file, Marinara cannot read 
 
 Some setups give the key through the `ENCRYPTION_KEY` environment variable instead. Then there is no file to copy. Keep that value safe on its own. See the [Server Configuration Reference](../CONFIGURATION.md).
 
+In the iPhone and iPad app, the key is in the device's keychain, the place where iOS keeps passwords. There is no key file. If you move your data to another iPhone and the key does not come along, a banner names the accounts that need their API key again. Enter each key in **Connections**.
+
 ## Copy your data from Android
 
 On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. This is true of the Android app and of Termux. Use **Settings → Data → Backup & Restore → Download Backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
