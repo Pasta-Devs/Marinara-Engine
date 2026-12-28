@@ -4,6 +4,8 @@ The **Card Browser** finds character cards on public sites and imports them into
 
 A character card is a file that contains one character's name, personality, greeting and other details. You do not need an account or an API key to browse and import at the default settings.
 
+When the phone app runs Marinara on the phone itself, it has no Card Browser. The **Download** buttons are greyed out, and tapping one tells you so. You can still [import a card file](import-export.md#importing-a-character).
+
 ## Open the Card Browser
 
 1. Click **Characters** or **Personas** in the top navigation bar. If you do not see them, open **More** first.
