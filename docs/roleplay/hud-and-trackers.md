@@ -140,7 +140,7 @@ A chat keeps its own bars and custom fields. When you add one to a card, or chan
 
 The [State Editor](#the-state-editor) has the same button. It shows only when the chat has the **Persona Stats** or **Character Tracker** agent on.
 
-- **Persona bars**: adds the bars the chat does not have, and takes the maximum and color of the others from the card. A value above the new maximum drops to it. A locked value or maximum stays as it is.
+- **Persona bars**: adds the bars the chat does not have, and takes the maximum and color of the others from the card. A value above the new maximum drops to it, and one below the new minimum rises to it. A locked value or maximum stays as it is.
 - **Persona custom fields**: adds the missing ones from the card and from the **Persona Stats** agent's settings.
 - **Characters in the scene**: adds the custom fields their card has and they do not.
 

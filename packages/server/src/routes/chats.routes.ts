@@ -2583,14 +2583,20 @@ export async function chatsRoutes(app: FastifyInstance) {
       const { fields, added, updated } = await resolveTrackerCardSync(app.db, chat, row);
       if (Object.keys(fields).length > 0) {
         const target = row.messageId ? { messageId: row.messageId, swipeIndex: row.swipeIndex } : {};
-        await updateGameState({ params: req.params, body: { ...fields, ...target, manual: true } }, reply);
+        const body = { ...fields, ...target, manual: true };
+        await updateGameState({ params: req.params, body }, reply, { keepBarValues: true });
         if (reply.sent) return reply;
       }
       return { added, updated };
     });
   });
 
-  async function updateGameState(req: { params: { id: string }; body: unknown }, reply: FastifyReply) {
+  async function updateGameState(
+    req: { params: { id: string }; body: unknown },
+    reply: FastifyReply,
+    // "Sync from card" has bounded the values itself, and left the locked ones as they are.
+    { keepBarValues = false } = {},
+  ) {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
     const body = req.body as Record<string, unknown>;
@@ -2669,7 +2675,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!rows.success) return reply.status(400).send({ error: `${key} must be a list of stat rows or null` });
       fields[key] = rows.data as any[];
     }
-    if (fields.personaStats?.length) {
+    if (fields.personaStats?.length && !keepBarValues) {
       // What the card defines stays on the card; here it only bounds the value.
       const identity = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
       const bars = configuredPersonaStatBars(identity?.personaStats);

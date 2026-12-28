@@ -8,6 +8,7 @@ import {
   normalizePersonaStats,
   normalizeTrackerFieldLocksForState,
   personaCustomFieldSeeds,
+  personaStatMin,
   personaStatTrackerLockKey,
   type CharacterStat,
   type ChatMode,
@@ -45,7 +46,7 @@ function missingRows<T extends { name: string }>(rows: readonly T[], taken: read
 /**
  * What "Sync from card" (#11941) changes in a chat's tracker state: bars and custom fields that the cards have and the
  * chat doesn't, and the maximum and color of the bars both have. Values the chat has stay, clamped to a changed
- * maximum unless locked, and so does every row only the chat has.
+ * maximum or the card's minimum unless locked, and so does every row only the chat has.
  */
 export async function resolveTrackerCardSync(
   db: DB,
@@ -80,7 +81,9 @@ export async function resolveTrackerCardSync(
         const locked = (field: "value" | "max") =>
           isTrackerFieldLocked(locks, personaStatTrackerLockKey(bar, field, index));
         const max = locked("max") ? bar.max : card.max;
-        const value = locked("value") || max === bar.max ? bar.value : clamp(bar.value, 0, max);
+        // A bar with a minimum is always kept inside the card's: the chat doesn't know if the minimum changed.
+        const sameBounds = max === bar.max && card.min === undefined;
+        const value = locked("value") || sameBounds ? bar.value : clamp(bar.value, personaStatMin(card, max), max);
         if (max === bar.max && value === bar.value && card.color === bar.color) return bar;
         sync.updated.push(bar.name);
         return { ...bar, value, max, color: card.color };
