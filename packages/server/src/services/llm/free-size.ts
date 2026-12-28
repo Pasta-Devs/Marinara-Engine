@@ -70,17 +70,17 @@ const sizeKey = (baseUrl: string, apiKey: string, model: string) => JSON.stringi
 
 /** The free size this key met for this model in the last minutes. */
 export function freeSize(baseUrl: string, apiKey: string, model: string): FreeSize {
-  const entry = sizes.get(sizeKey(baseUrl, apiKey, model));
-  return entry && entry.until > Date.now() ? entry : {};
+  const now = Date.now();
+  // Every request comes by here, so no key outlives its five minutes by much.
+  for (const [key, entry] of sizes) if (entry.until <= now) sizes.delete(key);
+  return sizes.get(sizeKey(baseUrl, apiKey, model)) ?? {};
 }
 
 export function rememberFreeSize(baseUrl: string, apiKey: string, model: string, size: FreeSize): void {
-  const now = Date.now();
-  for (const [key, entry] of sizes) if (entry.until <= now) sizes.delete(key);
   const before = freeSize(baseUrl, apiKey, model);
   sizes.set(sizeKey(baseUrl, apiKey, model), {
     output: size.output ?? before.output,
     input: size.input ?? before.input,
-    until: now + TTL_MS,
+    until: Date.now() + TTL_MS,
   });
 }
