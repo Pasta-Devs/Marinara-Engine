@@ -259,6 +259,17 @@ for (const gameOnly of [
   );
   assert.deepEqual(JSON.parse(migrated.personaStats), expected, `migration keeps ${Object.keys(gameOnly)[0]}`);
 }
+// #11940: a profile backup writes the flat row, and restoring it goes through the migration.
+const trackerFields = [{ name: "Injuries", value: "None", trackingNote: "Only what still hurts." }];
+const profileRow = personaRowFromStored(
+  storedPersonaFromRow({ ...minimalRow, trackerCustomFieldDefaults: JSON.stringify(trackerFields) }),
+);
+const restoredFields = personaRowFromStored(
+  migrateLegacyPersonaRow(profileRow as unknown as Record<string, unknown>) as unknown as Parameters<
+    typeof personaRowFromStored
+  >[0],
+).trackerCustomFieldDefaults;
+assert.deepEqual(JSON.parse(restoredFields || "[]"), trackerFields, "a restored profile keeps the tracker fields");
 // An empty object and wrong types still mean "no stats".
 for (const none of ["{}", '{"enabled":"yes","bars":[]}', '{"enabled":true,"bars":{}}']) {
   assert.equal(personaRowFromStored(storedPersonaFromRow({ ...minimalRow, personaStats: none })).personaStats, "");

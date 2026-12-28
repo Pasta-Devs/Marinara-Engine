@@ -17,6 +17,7 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const {
   applyTrackerFieldLocksToGameStatePatch,
   characterDataSchema,
@@ -720,15 +721,18 @@ try {
     removeProjection();
   }
 
-  // #11940: the tracking notes of a persona card's fields resolve their macros on a turn and on a retry, like the
-  // persona's other text. A field's starting value is saved as written, like a character card's.
+  // #11940: the tracking notes of a persona card's fields resolve their macros on a turn and on a retry. They can name
+  // a lorebook that nothing else does, and what they write stays inside them. A field's starting value is saved as
+  // written, like a character card's.
+  const noteBooks = createLorebooksStorage(db);
+  const noteBook = await noteBooks.create({ name: "Compliments" });
+  await noteBooks.createEntry({ lorebookId: noteBook!.id, name: "First", content: "Nice coat.", keys: ["coat"] });
+  const trackingNote = `Rises when {{char}} praises {{user}}.{{setvar::noteOnly::changed}} {{lorebooksize::${noteBook!.id}}} known.`;
   const notePersona = await characterStore.createPersona({
     data: {
       name: "Ilse",
       extensions: {
-        trackerCustomFieldDefaults: [
-          { name: "Pride", value: "{{user}} is modest", trackingNote: "Rises when {{char}} praises {{user}}." },
-        ],
+        trackerCustomFieldDefaults: [{ name: "Pride", value: "{{user}} is modest", trackingNote }],
       },
     },
   });
@@ -763,7 +767,9 @@ try {
   }
   const notePrompts = trackerPrompts.slice(noteStart);
   assert.equal(notePrompts.length, 2, "the turn, then the retry");
-  for (const prompt of notePrompts) assert.ok(prompt.includes("- Pride: Rises when Maren praises Ilse."), prompt);
+  for (const prompt of notePrompts)
+    assert.ok(prompt.includes("- Pride: Rises when Maren praises Ilse. 1 known."), prompt);
+  assert.equal((await storedVariables(noteChat!.id))?.noteOnly, undefined, "a note's variables stay out of the chat");
 
   // #10885: agents read the main prompt's time context on a turn and on a retry. {{idle_duration}} counts from the
   // message before this turn, time macros use the chat's zone, and Conversation history carries each message's
