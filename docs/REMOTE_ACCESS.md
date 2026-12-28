@@ -18,14 +18,14 @@ Before you start, let other devices reach the server:
 - **Desktop app:** follow [Let other devices connect](installation/desktop-app.md#let-other-devices-connect).
 - **Docker or Podman:** follow [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device).
 - **`pnpm start`:** set `HOST=0.0.0.0` in `.env` and restart.
-- **Android app:** a Marinara that runs in the app answers only that app, so other devices cannot open it.
+- **Android app, iPhone and iPad app:** a Marinara that runs in the app answers only that app, so other devices cannot open it.
 
 1. Set a login (see [Option 1](#option-1-login-recommended)). From the other device, you can do it on the page that blocks you, with the one-time setup code from the server log.
 2. On the computer that runs Marinara, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it, for example `http://192.168.1.50:7860`. If there are several addresses, pick the one for the network your other device uses.
-3. On the other device, scan the QR code with the camera, or open the address in a browser. In the Android app, [connect to it](installation/android-app.md#connect-to-marinara-on-another-device) instead.
+3. On the other device, scan the QR code with the camera, or open the address in a browser. In the [Android app](installation/android-app.md#connect-to-marinara-on-another-device) or the [iPhone and iPad app](installation/iphone-app.md#connect-to-marinara-on-another-device), connect to it instead.
 4. Sign in with your username and password. To add more devices without typing the password, use **Add a device** in **Settings → Advanced → Access**.
 
-Do not use `127.0.0.1` or `localhost` on the other device. That address means the device itself. On an iPhone or iPad, you can then save Marinara to the Home Screen: see [Add to Home Screen](installation/ios-pwa.md#add-to-home-screen).
+Do not use `127.0.0.1` or `localhost` on the other device. That address means the device itself. In Safari on an iPhone or iPad, you can then save Marinara to the Home Screen: see [Add to Home Screen](installation/ios-pwa.md#add-to-home-screen).
 
 ### Find the address yourself
 
