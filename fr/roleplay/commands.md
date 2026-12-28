@@ -1,6 +1,6 @@
 # Commandes de Roleplay
 
-Les commandes sont des actions qu'un personnage peut effectuer de lui-même dans un chat Roleplay. Le personnage écrit une commande dans sa réponse sous forme d'un court texte entre crochets, comme `[illustrate: ...]`. Marinara lit les crochets, effectue l'action et masque les crochets dans le message. Utilise-les pour que les personnages affichent une image, jouent un son, gardent un secret ou lancent un combat sans que tu le demandes. Elles sont toutes facultatives et désactivées au départ.
+Les commandes sont des actions qu'un personnage peut effectuer de lui-même dans un chat Roleplay. Le personnage écrit une commande dans sa réponse sous forme d'un court texte entre crochets, comme `[illustrate: ...]`. Marinara lit les crochets, effectue l'action et masque les crochets dans le message. Utilise-les pour que les personnages affichent une image, jouent un son, gardent un secret, cachent qui est quelqu'un ou lancent un combat sans que tu le demandes. Elles sont toutes facultatives et désactivées au départ.
 
 <a id="turn-on-a-command"></a>
 
@@ -16,9 +16,9 @@ Les commandes sont des actions qu'un personnage peut effectuer de lui-même dans
 - **Murmure** : utilise un chat solo, ou un chat de groupe avec la génération **Individuel**.
 - **Indices sonores** : rien de plus pour jouer les sons des ressources de jeu. Pour générer de nouveaux sons, choisis une connexion Musique et effets sonores avec les effets sonores activés.
 - **Images de la galerie** : des images avec une description dans la galerie de chaque personnage. Jusqu'à 20 des plus récentes sont proposées, sans les emojis ni les autocollants. Voir [Décrire les images](../characters/galleries.md#describe-pictures).
-- **Documents**, **Artefacts HTML**, **Notes personnelles**, **Rappels**, **Jets de dés**, **Messages privés**, **Interruptions** : rien de plus.
+- **Documents**, **Artefacts HTML**, **Masks** (masques), **Notes personnelles**, **Rappels**, **Jets de dés**, **Messages privés**, **Interruptions** : rien de plus.
 
-**Jets de dés**, **Combat**, **Documents** et **Murmure** demandent aussi qui peut les utiliser : **Tous** les personnages, ou seulement le **Narrateur**. Le narrateur est le personnage que tu choisis sous **Personnage narrateur**. Le narrateur peut utiliser les commandes réservées au narrateur et lire les notes, les rappels et les murmures de tout le monde.
+**Jets de dés**, **Combat**, **Documents**, **Murmure** et **Masks** demandent aussi qui peut les utiliser : **Tous** les personnages, ou seulement le **Narrateur**. Le narrateur est le personnage que tu choisis sous **Personnage narrateur**. Le narrateur peut utiliser les commandes réservées au narrateur et lire les notes, les rappels, les murmures et les masques de tout le monde.
 
 Si ça n'a pas marché : il manque à une commande grisée son agent ou le bon type de chat. Lis la ligne sous son interrupteur.
 
@@ -86,6 +86,35 @@ Les agents peuvent aussi lire les murmures :
 - Chaque murmure est marqué comme privé et nomme son destinataire. Un agent peut utiliser un murmure dans ce qu'il écrit, comme une entrée de lorebook ou une note de tracker, et d'autres personnages peuvent alors voir ce texte.
 - Dans un salon multijoueur hébergé, les agents et l'ordre de réponse **Intelligent** ne reçoivent aucun murmure.
 - Relationship Tracker et Memory Nag lisent eux-mêmes le chat et ne voient pas les murmures.
+
+## Cacher une vérité derrière une formule
+
+Active **Masks** pour qu'un personnage ou le narrateur puisse te cacher quelque chose, par exemple l'identité d'un inconnu ou le contenu d'une boîte, tout en fixant la vérité à l'avance. La commande est `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Tu lis seulement la formule, au fil de la phrase. Les réponses suivantes reçoivent la formule et la vérité, donc l'histoire reste cohérente. Les masques fonctionnent dans les chats solo et dans les deux types de chat de groupe.
+
+Qui reçoit la vérité dans son prompt :
+
+- Dans un chat solo, ou avec la génération **Fusionné (narrateur)** : le personnage ou le narrateur qui répond.
+- Avec la génération **Individuel** : le personnage qui a écrit le masque, le narrateur et les personnages que le masque nomme avec `known="name, name"`. Marinara ignore un nom inconnu ou qui correspond à deux personnages. Tous les autres reçoivent seulement la formule.
+- Ton persona reçoit seulement la formule quand tu utilises **Impersonate** (incarner).
+
+**Masked phrases** (formules masquées), sous l'interrupteur, règle ce que tu vois :
+
+| Option | Ce que tu vois |
+| --- | --- |
+| **Hidden** (masqué, par défaut) | Rien ne signale la formule, et aucun avis n'indique qu'un personnage a utilisé un masque. |
+| **Spoiler** | La formule est soulignée en pointillé. Sélectionne-la pour lire sa vérité ou pour choisir **Modifier**. |
+
+Pour lire, modifier ou retirer un masque, même avec **Hidden** :
+
+1. Sous le message, ouvre **More actions** (plus d'actions) et choisis **Masks**. Tant que la commande est active, chaque message a cette entrée : elle ne trahit donc aucun masque.
+2. Modifie le texte sous **Truth** (vérité), puis choisis **Enregistrer**. Avec la génération **Individuel**, tu peux aussi activer des personnages sous **Who else knows the truth** (qui d'autre connaît la vérité).
+3. Pour enlever un masque, choisis **Remove** (retirer). La formule reste dans le message. Les réponses suivantes ne reçoivent plus la vérité.
+
+Tu peux écrire un masque dans ton propre message, ou quand tu modifies n'importe quel message. Quand tu modifies un message qui contient un masque, garde sa formule dans le texte. Si tu la supprimes ou la reformules, le masque disparaît aussi.
+
+> **Remarque :** La vérité peut quand même te parvenir par d'autres voies. Un personnage peut la laisser échapper dans une réponse. Les agents qui lisent les murmures, comme les trackers et Lorebook Keeper, lisent aussi les masques, et ce qu'ils écrivent peut trahir la vérité. [Peek Prompt](../chats/peek-prompt.md) affiche tout le prompt, avec chaque vérité.
+
+Les résumés du chat et [Advanced Memory Recall](../agents/advanced-memory.md) lisent seulement la formule. Dans un salon multijoueur hébergé, les invités et les agents reçoivent eux aussi seulement la formule.
 
 ## Notes dans un groupe Merged
 

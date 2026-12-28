@@ -1255,9 +1255,9 @@ Lorebooks 步骤最多可选择 100 条已启用的单独条目，也包括尚�
 
 ### Capability API 1.71：按智能体读到的样子读取消息
 
-在 Roleplay 中，一条消息可以带有不属于其 `content` 的耳语。Engine 运行的每个智能体都会读到这些耳语，现在自行读取聊天的包也能读到同样的文本。`persistence.listMessages(chatId)` 返回的每条记录都多了 `agentContent`：即 Engine 智能体读到的消息。每条耳语都留在原位，标为 `[Private whisper to <name>: …]`；只有耳语的消息，读到的就是它的耳语。角色递交的文档（例如一封信）跟在消息后面。玩家的私人笔记不包含在内。
+在 Roleplay 中，一条消息可以带有不属于其 `content` 的耳语。Engine 运行的每个智能体都会读到这些耳语，现在自行读取聊天的包也能读到同样的文本。`persistence.listMessages(chatId)` 返回的每条记录都多了 `agentContent`：即 Engine 智能体读到的消息。每条耳语都留在原位，标为 `[Private whisper to <name>: …]`；只有耳语的消息，读到的就是它的耳语。带面具的说法显示为 `[mask: show="…" truth="…"]`，玩家只会读到 `show`。角色递交的文档（例如一封信）跟在消息后面。玩家的私人笔记不包含在内。
 
-`agentContent` 只在 Roleplay 聊天中存在。其他模式下没有它，房主主持的多人模式房间里也没有，那里所有人都能看到智能体写出的内容。`content` 始终不变：它仍是公开文本。`extra` 也不变：它是消息保存的数据，在任何模式下都包含每一条耳语。绝不要把由它生成的文本展示给耳语对象以外的玩家或角色。
+`agentContent` 只在 Roleplay 聊天中存在。其他模式下没有它，房主主持的多人模式房间里也没有，那里所有人都能看到智能体写出的内容。`content` 始终不变：它仍是公开文本。`extra` 也不变：它是消息保存的数据，在任何模式下都包含每一条耳语。绝不要把由它生成的文本展示给耳语对象以外的玩家或角色，也绝不要展示面具的真相。
 
 ```ts
 const messages = await api.runtime.persistence.listMessages(chatId);
