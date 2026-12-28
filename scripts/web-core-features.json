@@ -113,6 +113,8 @@
     },
     "HTMLAnchorElement.prototype.hash": { "mdn": "api.HTMLAnchorElement.hash", "ios": "1", "webview": "4.4" },
     "HTMLAnchorElement.prototype.href": { "mdn": "api.HTMLAnchorElement.href", "ios": "1", "webview": "4.4" },
+    "HTMLAnchorElement.prototype.rel": { "mdn": "api.HTMLAnchorElement.rel", "ios": "1", "webview": "4.4" },
+    "HTMLAnchorElement.prototype.target": { "mdn": "api.HTMLAnchorElement.target", "ios": "1", "webview": "4.4" },
     "HTMLAnchorElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
     "HTMLButtonElement.prototype.addEventListener": {
       "mdn": "api.EventTarget.addEventListener",
@@ -128,6 +130,7 @@
     "HTMLCanvasElement.prototype.height": { "mdn": "api.HTMLCanvasElement.height", "ios": "1", "webview": "4.4" },
     "HTMLCanvasElement.prototype.width": { "mdn": "api.HTMLCanvasElement.width", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
+    "HTMLElement.prototype.appendChild": { "mdn": "api.Node.appendChild", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.clientHeight": { "mdn": "api.Element.clientHeight", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.clientWidth": { "mdn": "api.Element.clientWidth", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.dataset": { "mdn": "api.HTMLElement.dataset", "ios": "5", "webview": "3" },
@@ -163,6 +166,7 @@
     "HTMLInputElement.prototype.readOnly": { "mdn": "api.HTMLInputElement.readOnly", "ios": "1", "webview": "4.4" },
     "HTMLInputElement.prototype.setAttribute": { "mdn": "api.Element.setAttribute", "ios": "1", "webview": "4.4" },
     "HTMLInputElement.prototype.value": { "mdn": "api.HTMLInputElement.value", "ios": "1", "webview": "4.4" },
+    "HTMLLIElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
     "HTMLOrSVGElement.prototype.focus": { "mdn": "api.HTMLElement.focus", "ios": "1", "webview": "4.4" },
     "HTMLScriptElement.prototype.onerror": { "mdn": "api.HTMLElement.error_event", "ios": "1", "webview": "4.4" },
     "HTMLScriptElement.prototype.onload": { "mdn": "api.HTMLElement.load_event", "ios": "1", "webview": "4.4" },
@@ -492,6 +496,8 @@
       "note": "MDN gives iOS 15.2 in a cross-origin isolated page only (COOP and COEP headers, which mobile/ does not make the app's pages) and no Android WebView",
       "covered": "platform/atomic-write.ts tests for it and retries at once without it; scripts/regressions/server/shared-route-helpers.regression.ts runs that with it taken away"
     },
+    "Storage.prototype.getItem": { "mdn": "api.Storage.getItem", "ios": "3.2", "webview": "4.4" },
+    "Storage.prototype.setItem": { "mdn": "api.Storage.setItem", "ios": "3.2", "webview": "4.4" },
     "SubmitEvent.prototype.preventDefault": { "mdn": "api.Event.preventDefault", "ios": "1", "webview": "4.4" },
     "Symbol.dispose": {
       "mdn": "javascript.builtins.Symbol.dispose",
@@ -604,6 +610,7 @@
     "reportError": { "mdn": "api.reportError", "ios": "15.4", "webview": "95" },
     "requestAnimationFrame": { "mdn": "api.Window.requestAnimationFrame", "ios": "7", "webview": "4.4" },
     "scrollTo": { "mdn": "api.Window.scrollTo", "ios": "1", "webview": "4.4" },
+    "sessionStorage": { "mdn": "api.Window.sessionStorage", "ios": "3.2", "webview": "4.4" },
     "setInterval": { "mdn": "api.setInterval", "ios": "1", "webview": "4.4" },
     "setTimeout": { "mdn": "api.setTimeout", "ios": "1", "webview": "4.4" },
     "structuredClone": { "mdn": "api.structuredClone", "ios": "15.4", "webview": "98" },

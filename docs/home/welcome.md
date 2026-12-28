@@ -19,11 +19,23 @@ If you have no account yet, the add-account window opens first and ends with **S
 
 Marinara does not include an online AI. Most people connect to an online service. You can also download the **Built-in model**, a small model that runs on your computer with no API key. It is good for small helper jobs, not for your main chat. See [Built-in model setup](../connections/local-model.md).
 
-The first time you open Marinara, it asks for your language. A short guided tour starts after that. See [The First-Time Tutorial](tutorial.md). When the tour ends, Professor Mari offers to help you make your first character and chat. You can also [play the introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay) later. Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+The first time you open Marinara, it asks for your age and your language. A short guided tour starts after that. See [The First-Time Tutorial](tutorial.md). When the tour ends, Professor Mari offers to help you make your first character and chat. You can also [play the introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay) later. Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+
+### Confirm your age and accept the terms
+
+Marinara Engine is for adults only. Before anything else, it asks whether you are 18 or older and shows the terms of use. An install from before this screen asks after its update.
+
+1. Under **Are you 18 or older?**, click **Yes**. Marinara asks this once and never again on that install.
+2. Read the main points. The links open the full **Terms of use** and the **Privacy policy**.
+3. Click **Accept**. If the terms change later, Marinara may show them once more.
+
+The server keeps both answers, so your other browsers do not ask again, on any device. The app on each phone asks once for itself. On a server that several people use, one answer counts for all of them.
+
+**No** closes the desktop app and the Android app. A browser and an iPhone show **Marinara Engine is for adults only** instead, and you close the page or the app yourself. If you clicked **No** by mistake, close the browser tab or the app and open Marinara again.
 
 ### Choose your language
 
-A new install shows the languages before anything else, each by its own name. If Marinara has your device's language, it is already selected.
+Then a new install shows the languages, each by its own name. If Marinara has your device's language, it is already selected.
 
 1. Pick a language.
 2. Click **Continue**. Every language except English is downloaded once, so this step needs an internet connection.
