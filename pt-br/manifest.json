@@ -164,8 +164,8 @@
     },
     {
       "path": "characters/sprites.md",
-      "sha256": "19747f7fdfca67b3f194a8c5a8e4e714d21636812d23c6e08dab08b334eadbfd",
-      "bytes": 18560
+      "sha256": "aafe54ddb79943964f6d36cd0085b8a9a2c231f5b917658f7d43e61fe8760afe",
+      "bytes": 18550
     },
     {
       "path": "characters/wardrobe.md",
@@ -369,8 +369,8 @@
     },
     {
       "path": "development/multiplayer.md",
-      "sha256": "2d63c49901efeb3d7f64433a1d0aabc2a1d75f40ec951f9d29e874d6767b55cf",
-      "bytes": 22753
+      "sha256": "2062deb3572a93e5c3f6c6c0eb3bfbbc4269def94dc060c46dc8159e839bb1df",
+      "bytes": 22899
     },
     {
       "path": "development/noodle-internals.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "4a38d1d6cbdfbf82cfd50eef39174c10aa463dcee473b7816a0f644308219ac4",
-      "bytes": 258216
+      "sha256": "078089c5db3c8c7fbe6669dec2ae1e975d1987fda473074f70f6accc0fb225d2",
+      "bytes": 258356
     },
     {
       "path": "development/overworld-games.md",
@@ -739,8 +739,8 @@
     },
     {
       "path": "roleplay/commands.md",
-      "sha256": "b067b58f8b78718815bbe0e4976015a9723b4a220ae6a23981c09256ea025d27",
-      "bytes": 13167
+      "sha256": "00a81079bb7c5919434cc7d7c860d5a7c78bb57511ae8a27ad7a61ba9c869e39",
+      "bytes": 16057
     },
     {
       "path": "roleplay/getting-started.md",
@@ -774,8 +774,8 @@
     },
     {
       "path": "settings/multiplayer.md",
-      "sha256": "8aebd20fcf73b336385e7ea40dc71c331db453ae167388f0edaf839213ce3fee",
-      "bytes": 14142
+      "sha256": "38e543720b257141c098bc7cef93c9203e6b8be05d9206b0e594721a677b6c4e",
+      "bytes": 14263
     },
     {
       "path": "settings/settings-overview.md",

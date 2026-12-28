@@ -11181,7 +11181,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "페르소나 및 캐릭터 검색",
   "ui.characterSheetReference.appearanceOptional": "설명을 비워 두어도 됩니다. 생김새는 시트가 보여 줍니다.",
   "ui.characterSheetReference.label": "캐릭터 시트를 참조로 사용",
-  "ui.characterSheetReference.unsupported": "이 이미지 연결은 참조 이미지를 받지 못하므로 설명을 쓰세요.",
+  "ui.characterSheetReference.unsupported": "이 연결은 참조 이미지를 받지 못하므로 설명을 쓰세요.",
   "ui.chat.activelorebookentriescontent.active": "개 활성 • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "현재 위치",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "현재 위치 설정 정보",

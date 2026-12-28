@@ -165,7 +165,7 @@ Kliknij **Select**, żeby pokazać pola wyboru i **Select all sprites** (zaznacz
 
 Gdy generujesz awatar, obraz stroju, naklejki, emoji lub sprite'y, zaznacz **Use the character sheet as a reference**, żeby narysować je na podstawie arkusza. Opis może wtedy zostać pusty. Pole jest od razu zaznaczone, gdy włączono **Use as reference for illustrations**, a pole awatara jest wtedy niezaznaczone. Możesz zaznaczyć oba.
 
-Jeśli pole jest wyszarzone, połączenie obrazów nie przyjmuje obrazów referencyjnych. Wybierz inne połączenie albo wpisz opis.
+Jeśli pole jest wyszarzone, połączenie nie przyjmuje obrazów referencyjnych. Wybierz inne połączenie albo wpisz opis.
 
 ## Eksportowanie sprite'ów
 

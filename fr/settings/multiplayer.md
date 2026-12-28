@@ -122,7 +122,7 @@ Tout s'exécute sur l'Engine de l'hôte. Un invité n'exécute jamais de command
 | Chats de groupe | L'hôte choisit les personnages IA. `{{user}}` désigne le persona de l'hôte, pas le dernier invité qui a parlé. |
 | Emplois du temps de Conversation | Seul l'hôte les exécute. Ils se mettent en pause quand aucun joueur n'a été vu depuis 45 secondes et ne s'exécutent jamais en Game Mode. |
 | Souvenirs, changements d'emploi du temps, réactions | Ils restent dans le chat de ce salon. Ils ne modifient jamais les souvenirs d'un personnage dans d'autres chats. |
-| Notes et chuchotements de Roleplay | Les notes privées restent privées. Un chuchotement n'est visible que par le joueur auquel il est destiné, mais l'hôte stocke quand même ce chuchotement. Les agents ne lisent jamais les chuchotements. |
+| Notes, chuchotements et masques de Roleplay | Les notes privées restent privées. Un chuchotement n'est visible que par le joueur auquel il est destiné, mais l'hôte stocke quand même ce chuchotement. Les invités voient seulement la formule d'un masque, jamais sa vérité. Les agents ne lisent jamais les chuchotements ni la vérité derrière un masque. |
 | Scènes entre chats et rappels du navigateur | Indisponibles. Décris une scène dans le chat, ou utilise plutôt les emplois du temps de Conversation. |
 | Lorebooks | Uniquement les recueils de faits sur ton univers que l'hôte a associés au salon. Les lorebooks globaux et les souvenirs d'autres chats sont exclus. |
 | Trackers, résumés et état de Game | Les joueurs ne voient que les parties publiques. Le raisonnement caché, les prompts de débogage et les notes privées du GM restent chez l'hôte. |

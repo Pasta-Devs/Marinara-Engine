@@ -10857,7 +10857,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "البحث عن شخصيات المستخدم والشخصيات",
   "ui.characterSheetReference.appearanceOptional": "يمكن أن يبقى الوصف فارغا: الورقة تُظهر المظهر.",
   "ui.characterSheetReference.label": "استخدام ورقة الشخصية كمرجع",
-  "ui.characterSheetReference.unsupported": "لا يدعم اتصال الصور هذا الصور المرجعية، لذا اكتب وصفا.",
+  "ui.characterSheetReference.unsupported": "لا يدعم هذا الاتصال الصور المرجعية، لذا اكتب وصفا.",
   "ui.chat.activelorebookentriescontent.active": "نشط • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "الموقع الحالي",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "معرفة الموقع الحالي",

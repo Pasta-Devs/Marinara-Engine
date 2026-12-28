@@ -169,7 +169,7 @@ A **Character Sheet** (ficha de personagem) fica no topo da seção **Images**, 
 
 Ao gerar um avatar, uma imagem de roupa, stickers, emojis ou sprites, marque **Use the character sheet as a reference** para desenhá-los a partir da ficha. Aí você pode deixar a descrição vazia. A caixa começa marcada quando **Use as reference for illustrations** está ativado, e nesse caso a do avatar começa desmarcada. Você pode marcar as duas.
 
-Se a caixa estiver esmaecida, a conexão de imagem não pode receber imagens de referência. Escolha outra conexão ou escreva uma descrição.
+Se a caixa estiver esmaecida, a conexão não pode receber imagens de referência. Escolha outra conexão ou escreva uma descrição.
 
 ## Exporte os sprites
 
