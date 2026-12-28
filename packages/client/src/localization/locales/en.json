@@ -15167,7 +15167,7 @@
   "ui.connections.connectioneditor.useCustomDefaultsForThisConnection": "Use custom defaults for this model",
   "ui.connections.connectioneditor.useGrokCliDefault": "Use the Grok CLI default",
   "ui.connections.connectioneditor.userpromptsubmit": "UserPromptSubmit",
-  "ui.connections.connectioneditor.usesTemporaryPublicLinksWhenSeedanceNeedsFirstLast": "Uses temporary public links when Seedance needs first/last-frame references and cannot fetch local Marinara URLs.",
+  "ui.connections.connectioneditor.usesTemporaryPublicLinksWhenSeedanceNeedsFirstLast": "Seedance can only load pictures from a public web link. When the first or last frame has none, Marinara uploads it to Litterbox (litterbox.catbox.moe), a public file host. Anyone who has the link can open the picture until the link expires.",
   "ui.connections.connectioneditor.usesVertexAiSGeminiEndpointSetBaseUrl": "Uses Vertex AI's Gemini endpoint. Set Base URL to your project and location, then paste either a service account JSON key, an OAuth access token, or a Vertex API key when your project supports API key auth.",
   "ui.connections.connectioneditor.useThisConnection": "Use this provider",
   "ui.connections.connectioneditor.value1": "({{value1}})",
