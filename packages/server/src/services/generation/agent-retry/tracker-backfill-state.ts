@@ -25,6 +25,7 @@ import {
   type TrackerFieldLocks,
 } from "@marinara-engine/shared";
 import { parseGameStateRow, regeneratedSwipeTrackerBase } from "../../../routes/generate/generate-route-utils.js";
+import { trimmedStringOrNull as filled } from "../../../utils/large-json.js";
 import type { TrackerWardrobeChangeEvent } from "../agent-result-effects/tracker-wardrobe.js";
 
 type StateRow = Record<string, unknown>;
@@ -44,8 +45,6 @@ const INVENTORY_GROUPS = [
   ["equipped", "inventoryTrackerEquipped"],
   ["inventory", "inventoryTrackerInventory"],
 ] as const;
-
-const filled = (value: unknown) => typeof value === "string" && value.trim() !== "";
 
 function named<T extends { name: string }>(rows: readonly T[] | null | undefined, name: string): T | undefined {
   const key = normalizeTextForMatch(name);

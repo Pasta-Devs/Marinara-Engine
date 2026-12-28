@@ -2,7 +2,12 @@
 // The run belongs to the chat, not to this dialog: closing it leaves the run going, and opening it again shows it.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { BUILT_IN_AGENTS, BUILT_IN_TRACKER_AGENT_TYPES, estimateAgentLoadCost } from "@marinara-engine/shared";
+import {
+  BUILT_IN_AGENTS,
+  BUILT_IN_TRACKER_AGENT_TYPES,
+  estimateAgentLoadCost,
+  mergeBuiltInAgentSettings,
+} from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
 import { Checkbox } from "../ui/Checkbox";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
@@ -72,7 +77,7 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
       phase,
       connectionId: config?.connectionId ?? null,
       promptTemplate: "",
-      ownRequest: config?.settings.batchWithOtherAgents === false,
+      ownRequest: mergeBuiltInAgentSettings(type, config?.settings).batchWithOtherAgents === false,
     })),
     chat?.connectionId ?? null,
   ).extraCalls;
