@@ -29,7 +29,7 @@
 | **Hello World** | Milestone | Professor Mari को पहला संदेश भेजें। |
 | **Please Handle With Care** | Milestone | Professor Mari की तस्वीर को स्क्रीन पर इधर-उधर खींचें। |
 | **One Of Us** | Community | **Discord** बुकमार्क पर, या **Community** (कम्युनिटी) विजेट के **Discord** लिंक पर क्लिक करें। |
-| **Based Backer** | Community | बुकमार्क में या **Community** विजेट में **Support** (इससे Ko-fi खुलता है) पर क्लिक करें। जब फ़ोन का ऐप Marinara को फ़ोन पर ही चलाता है, तो उसमें **Support** लिंक नहीं होता। |
+| **Based Backer** | Community | बुकमार्क में या **Community** विजेट में **Support** (इससे Ko-fi खुलता है) पर क्लिक करें। जब फ़ोन का ऐप Marinara को फ़ोन पर ही चलाता है, तो उसमें **Support** लिंक नहीं होता और यह अचीवमेंट भी नहीं दिखता, जब तक कि वह आपको पहले से न मिला हो। |
 | **Backseat Appreciator** | Community | बुकमार्क में या **Community** विजेट में **Credits** पर क्लिक करें। |
 | **Who Needs IRL Friends** | Creation | Conversation चैट बनाएँ (5, 25, 100)। |
 | **They Feel Real To Me** | Creation | Roleplay चैट बनाएँ (5, 25, 100)। |

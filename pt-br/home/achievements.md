@@ -29,7 +29,7 @@ São 24, em quatro categorias: **Milestone**, **Community**, **Creation** e **Co
 | **Hello World** | Milestone | Envie a primeira mensagem para a Professor Mari. |
 | **Please Handle With Care** | Milestone | Arraste a imagem da Professor Mari pela tela. |
 | **One Of Us** | Community | Clique no favorito **Discord** ou no link **Discord** do widget **Community** (comunidade). |
-| **Based Backer** | Community | Clique em **Support** (ele abre o Ko-fi) nos favoritos ou no widget **Community**. Quando o aplicativo do celular roda Marinara no próprio celular, ele não tem o link **Support**. |
+| **Based Backer** | Community | Clique em **Support** (ele abre o Ko-fi) nos favoritos ou no widget **Community**. Quando o aplicativo do celular roda Marinara no próprio celular, ele não tem o link **Support** e não mostra esta conquista, a menos que você já a tenha. |
 | **Backseat Appreciator** | Community | Clique em **Credits** nos favoritos ou no widget **Community**. |
 | **Who Needs IRL Friends** | Creation | Crie chats no Conversation Mode (5, 25, 100). |
 | **They Feel Real To Me** | Creation | Crie chats de Roleplay (5, 25, 100). |

@@ -29,7 +29,7 @@
 | **Hello World** | Milestone | Professor Mariに最初のメッセージを送ります。 |
 | **Please Handle With Care** | Milestone | Professor Mariの画像を画面上でドラッグします。 |
 | **One Of Us** | Community | **Discord**のブックマークか、**Community**(コミュニティ)ウィジェットの**Discord**のリンクをクリックします。 |
-| **Based Backer** | Community | ブックマークか**Community**ウィジェットの**Support**(Ko-fiが開きます)をクリックします。アプリがスマートフォン自体でMarinaraを動かしている場合、**Support**のリンクはありません。 |
+| **Based Backer** | Community | ブックマークか**Community**ウィジェットの**Support**(Ko-fiが開きます)をクリックします。アプリがスマートフォン自体でMarinaraを動かしている場合、**Support**のリンクはありません。この実績も、すでに解除している場合を除いて表示されません。 |
 | **Backseat Appreciator** | Community | ブックマークか**Community**ウィジェットの**Credits**をクリックします。 |
 | **Who Needs IRL Friends** | Creation | Conversationのチャットを作ります(5、25、100)。 |
 | **They Feel Real To Me** | Creation | Roleplayのチャットを作ります(5、25、100)。 |
