@@ -177,6 +177,8 @@ rows.push(
 assert.equal(phoneToastTop(), 158, "hidden and offscreen headers cannot push a toast offscreen");
 rows = [windowHeader, bubbleRow, header(300, 340)];
 assert.equal(phoneToastTop(), 158, "a bubble moved away from the top does not extend the header stack");
+rows = [header(100, 400, 0, 390, "visible", "[data-phone-toast-below]")];
+assert.equal(phoneToastTop(), 408, "a toast stays under the phone app's YouTube player, however far down it starts");
 rows = [];
 topObstacles = [tacticalToolbar];
 assert.equal(phoneToastTop(), 152, "a measured tactical toolbar extends the top header stack");

@@ -62,6 +62,16 @@ const YOUTUBE_LOGO_CLASS = "text-[#FF0000]";
 // YouTube's rules for an app that shows its player: at least 200 by 200 pixels, 480 by 270 where there is room, on
 // screen and uncovered for as long as it plays. When the app itself runs the Engine, it keeps them: the panel below
 // opens with the first track, and the player starts, pauses and goes on with what is seen of it.
+/**
+ * The panel lies over the chat's floating buttons (PHONE_BUBBLE_Z_INDEX), since one on the player would keep it paused,
+ * and leaves their row under the top bar free where the screen is high enough. A low screen, as with the keyboard open
+ * or on the phone's side, gets the smallest player.
+ */
+const PHONE_PANEL_CLASS = cn(
+  "top-[calc(env(safe-area-inset-top)+var(--mari-topbar-height,3rem)+0.5rem)] z-[45] max-w-[480px]",
+  "max-md:[@media(min-height:481px)]:top-[calc(env(safe-area-inset-top)+var(--mari-topbar-height,3rem)+3.25rem)]",
+  "[@media(max-height:480px)]:max-w-[356px]",
+);
 /** Too low for the panel, as a phone on its side with the keyboard open. */
 const NO_ROOM_QUERY = "(max-height: 319px)";
 /**
@@ -126,12 +136,12 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const pausedByPersonRef = useRef(false);
   const noRoom = useMatchMedia(NO_ROOM_QUERY);
   const pageVisible = usePageActivity();
-  const uncovered = useUncovered(hostRef, RUNS_ON_PHONE);
 
   volumeRef.current = playerVolume;
   const active = musicPlayerActive && (mobile || desktopViewport);
   const videoShown =
     active && showVideo && (RUNS_ON_PHONE ? !!nowPlaying && !noRoom : !!nowPlaying || loading || !!error);
+  const uncovered = useUncovered(hostRef, RUNS_ON_PHONE && videoShown);
   const mayPlay = !RUNS_ON_PHONE || (videoShown && uncovered && pageVisible);
   const mayPlayRef = useRef(mayPlay);
   mayPlayRef.current = mayPlay;
@@ -290,8 +300,9 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
   const togglePlay = () => {
     const player = playerRef.current;
+    // Noted here and not only when YouTube tells of it, which can be after the player is covered.
+    pausedByPersonRef.current = videoShown && !paused;
     if (RUNS_ON_PHONE && !videoShown) {
-      pausedByPersonRef.current = false;
       setShowVideo(true);
       return;
     }
@@ -460,11 +471,10 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     <div
       data-component="YouTubeVideoPanel"
       data-video-shown={videoShown ? "true" : undefined}
+      data-phone-toast-below={RUNS_ON_PHONE && videoShown ? "" : undefined}
       className={cn(
-        "fixed z-40 w-[calc(100vw-1rem)] overflow-hidden rounded-xl border shadow-[0_18px_50px_rgba(0,0,0,0.35)] transition-opacity",
-        RUNS_ON_PHONE
-          ? "top-[calc(env(safe-area-inset-top)+var(--mari-topbar-height,3rem)+0.5rem)] max-w-[480px] [@media(max-height:480px)]:max-w-[356px]"
-          : "top-14 max-w-80",
+        "fixed w-[calc(100vw-1rem)] overflow-hidden rounded-xl border shadow-[0_18px_50px_rgba(0,0,0,0.35)] transition-opacity",
+        RUNS_ON_PHONE ? PHONE_PANEL_CLASS : "top-14 z-40 max-w-80",
         MUSIC_PLAYER_SHELL_BORDER_CLASS,
         MUSIC_PLAYER_SHELL_BG_CLASS,
         videoShown
@@ -477,7 +487,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
         ref={hostRef}
         className={cn("aspect-video w-full bg-black [&_iframe]:size-full", RUNS_ON_PHONE && "min-h-[200px]")}
       />
-      {mobile && RUNS_ON_PHONE ? (
+      {mobile && RUNS_ON_PHONE && videoShown ? (
         <div className="p-2">
           <div className="flex items-center gap-2">{compactBody}</div>
           <div className="mt-1 [@media(max-height:480px)]:hidden">{volumeControls}</div>

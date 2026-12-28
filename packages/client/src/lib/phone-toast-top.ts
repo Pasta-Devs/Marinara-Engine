@@ -15,7 +15,10 @@ const PHONE_HEADER_ROWS = [
   ".mari-editor-header",
   "[data-chat-window-top-obstacle]",
   "[data-phone-toast-header]",
+  "[data-phone-toast-below]",
 ].join(",");
+// YouTube's player in the phone apps: a toast over it would pause it, however far down it starts.
+const ALWAYS_ABOVE_TOASTS = "[data-phone-toast-below]";
 // A row starting this close below the rows above it belongs to the same stack (the chat's buttons sit
 // 8px under the top bar); anything further down, such as a chat button moved lower, does not.
 const STACK_GAP_PX = 16;
@@ -28,9 +31,9 @@ export function phoneToastTop(): number {
   let bottom = document.querySelector(TOP_BAR)?.getBoundingClientRect().bottom ?? 0;
   const rows = Array.from(document.querySelectorAll(PHONE_HEADER_ROWS))
     .filter((row) => getComputedStyle(row).visibility === "visible")
-    .map((row) => row.getBoundingClientRect())
+    .map((row) => ({ rect: row.getBoundingClientRect(), alwaysAbove: row.matches(ALWAYS_ABOVE_TOASTS) }))
     .filter(
-      (rect) =>
+      ({ rect }) =>
         rect.width > 0 &&
         rect.height > 0 &&
         rect.right > 0 &&
@@ -38,9 +41,9 @@ export function phoneToastTop(): number {
         rect.bottom > 0 &&
         rect.top < window.innerHeight,
     )
-    .sort((a, b) => a.top - b.top);
-  for (const rect of rows) {
-    if (rect.top <= bottom + STACK_GAP_PX) bottom = Math.max(bottom, rect.bottom);
+    .sort((a, b) => a.rect.top - b.rect.top);
+  for (const { rect, alwaysAbove } of rows) {
+    if (alwaysAbove || rect.top <= bottom + STACK_GAP_PX) bottom = Math.max(bottom, rect.bottom);
   }
   return Math.round(bottom + TOAST_GAP_PX);
 }

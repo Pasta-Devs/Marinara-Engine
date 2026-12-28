@@ -100,8 +100,12 @@ const extensionsOnPhone = text(/^Third-party extensions don.t run when the Engin
 
 /** Opens one of the panels: from More on a phone, from its own button in the top bar on a tablet. */
 async function openPanel(page: Page, name: string) {
-  const more = page.getByRole("button", { name: "More", exact: true });
   await expect(page.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
+  await tapPanel(page, name);
+}
+
+async function tapPanel(page: Page, name: string) {
+  const more = page.getByRole("button", { name: "More", exact: true });
   if (!(await more.isVisible())) {
     const own = page.getByRole("button", { name: new RegExp(`^${name}`, "u") }).first();
     return void (await own.click());
@@ -1140,65 +1144,6 @@ for (const { size, viewport } of [
       await leave(page);
     });
 
-    test("Music DJ's YouTube plays while its player is seen, and only then", async ({ browserName }) => {
-      test.skip(browserName === "webkit", "YouTube does not play in the iPhone app");
-      const { page } = await visit(context, phone, YOUTUBE);
-      const panel = page.locator('[data-component="YouTubeVideoPanel"][data-video-shown]');
-      const player = page.locator("html[data-youtube]");
-      const composer = page.locator(".mari-chat-input textarea").first();
-      await expect(player, "nothing loads before there is a track").toHaveCount(0);
-      await composer.fill("Play something.");
-      await composer.press("Enter");
-      await expect(panel).toBeVisible();
-      // The message that names the song lies over the player at first.
-      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
-      const [video, input] = [await panel.locator("iframe").boundingBox(), await composer.boundingBox()];
-      expect(video!.height).toBeGreaterThanOrEqual(viewport === TABLET ? 268 : 200);
-      expect(video!.width).toBeGreaterThanOrEqual(viewport === TABLET ? 478 : 200);
-      expect(video!.y + video!.height, "the text field is free").toBeLessThan(input!.y);
-
-      // Covered by a panel, and seen again.
-      await openPanel(page, "Settings");
-      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
-      await page.keyboard.press("Escape");
-      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
-
-      // Behind another app.
-      const goBehind = (state: "hidden" | "visible") =>
-        page.evaluate((visibility) => {
-          Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
-          document.dispatchEvent(new Event("visibilitychange"));
-        }, state);
-      await goBehind("hidden");
-      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
-      await goBehind("visible");
-      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
-
-      // Paused by hand, it stays so when it is covered and seen again.
-      await page.getByRole("button", { name: "Pause", exact: true }).click();
-      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
-      await goBehind("hidden");
-      await goBehind("visible");
-      await page.waitForTimeout(500);
-      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
-
-      // Hidden, and shown again by Play.
-      await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
-      await page.getByRole("button", { name: "Pause and hide video", exact: true }).click();
-      await expect(panel).toHaveCount(0);
-      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
-      if (viewport === PHONE) await page.locator('[data-component="MobileMusicWidgetLayer"] > div').first().click();
-      await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect(panel).toBeVisible();
-      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
-
-      await page.getByRole("button", { name: "Stop", exact: true }).click();
-      await expect(panel).toHaveCount(0);
-      await expect(player).toHaveAttribute("data-youtube", "stopped rain-1");
-      await leave(page);
-    });
-
     test("what it says about a restart for a package: to close the app and open it again", async () => {
       await restartTexts(context, phone, "phone");
     });
@@ -1240,6 +1185,66 @@ for (const { size, viewport } of [
       await switchOf(NOTICES)(page).click();
       await expect(toast(page)).toHaveText("Could not save this setting.");
       await expect(switchOf(NOTICES)(page)).toBeChecked();
+      await leave(page);
+    });
+
+    test("Music DJ's YouTube plays while its player is seen, and only then", async ({ browserName }) => {
+      test.skip(browserName === "webkit", "YouTube does not play in the iPhone app");
+      const { page } = await visit(context, phone, YOUTUBE);
+      const panel = page.locator('[data-component="YouTubeVideoPanel"][data-video-shown]');
+      const player = page.locator("html[data-youtube]");
+      const composer = page.locator(".mari-chat-input textarea").first();
+      await expect(player, "nothing loads before there is a track").toHaveCount(0);
+      await composer.fill("Play something.");
+      await page.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(panel).toBeVisible();
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+      const [video, input] = [await panel.locator("iframe").boundingBox(), await composer.boundingBox()];
+      expect(video!.height).toBeGreaterThanOrEqual(viewport === TABLET ? 268 : 200);
+      expect(video!.width).toBeGreaterThanOrEqual(viewport === TABLET ? 478 : 200);
+      expect(video!.y + video!.height, "the text field is free").toBeLessThan(input!.y);
+      const named = await page.getByText("Playing YouTube: rain").boundingBox();
+      expect(named!.y, "the message that names the song is under the player").toBeGreaterThan(video!.y + video!.height);
+
+      // Covered by a panel, and seen again.
+      await tapPanel(page, "Settings");
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      await page.keyboard.press("Escape");
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+
+      // Behind another app.
+      const goBehind = (state: "hidden" | "visible") =>
+        page.evaluate((visibility) => {
+          Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }, state);
+      await goBehind("hidden");
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      await goBehind("visible");
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+
+      // Paused by hand, it stays so when it is covered and seen again.
+      await page.getByRole("button", { name: "Pause", exact: true }).click();
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      await goBehind("hidden");
+      await goBehind("visible");
+      await page.waitForTimeout(500);
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+
+      // Hidden, and shown again by Play.
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+      await page.getByRole("button", { name: "Pause and hide video", exact: true }).click();
+      await expect(panel).toHaveCount(0);
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      if (viewport === PHONE) await page.locator('[data-component="MobileMusicWidgetLayer"] > div').first().click();
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await expect(panel).toBeVisible();
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await expect(panel).toHaveCount(0);
+      await expect(player).toHaveAttribute("data-youtube", "stopped rain-1");
       await leave(page);
     });
 
