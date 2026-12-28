@@ -136,8 +136,6 @@ In **Images → Sprites**, a linked folder shows a badge such as **Outfit · Whi
 
 With **Send Avatar References** on, the Illustrator, selfies and clips (except a clip that starts from the avatar) send a worn outfit's reference pictures after the avatar or Character Sheet. For a worn transformation, they send its first reference picture instead of the avatar or Character Sheet. A picture with **Reference for image generation** off is never sent.
 
-With **Send Avatar References** off, no wardrobe pictures are sent. A Character Sheet with **Use as reference for illustrations** on still goes to illustrations and selfies, except while a transformation with a reference picture is worn, because the sheet would show the wrong look.
-
 - For the Illustrator they follow **Reference pictures go to**, so its prompt writer can see them too. See [Illustrator](../media/illustrator-agent.md). Selfies always send them to the image model, like the avatar.
 - Each character's own picture is sent first. Outfit pictures use any remaining reference slots.
 - An image service that starts the picture from its first reference, such as Stability AI, gets only a transformation's first reference picture.
@@ -145,6 +143,8 @@ With **Send Avatar References** off, no wardrobe pictures are sent. A Character 
 - Regenerating an image sends the same pictures again, if the connection you regenerate with accepts them. A connection that starts from its first reference gets only the transformation pictures.
 - Exported cards carry the pictures.
 - On NovelAI V5, tick **Only the outfit** under an outfit picture when someone else wears the clothes in it: NovelAI then takes the clothes, not that person's face. See [Image providers](../media/image-providers.md).
+
+With **Send Avatar References** off, no wardrobe pictures are sent. A Character Sheet with **Use as reference for illustrations** on still goes to illustrations and selfies, except while a transformation with a reference picture is worn, because the sheet would show the wrong look.
 
 ## Related guides
 

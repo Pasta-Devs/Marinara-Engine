@@ -5607,11 +5607,18 @@ test("Portraits and sprites are drawn from the character sheet without a descrip
 
     const useSheet = (dialog: Locator) =>
       dialog.getByRole("checkbox", { name: /^Use the character sheet as a reference/ });
-    await editor.getByRole("button", { name: "Generate avatar with AI", exact: true }).first().click();
     const portrait = page.getByRole("dialog").filter({ has: page.getByText("Use the character sheet as a reference") });
-    await waitForPickerWindow(portrait);
+    const openPortrait = async () => {
+      await openEditorSection(page, "Basics");
+      await editor
+        .locator(".mari-editor-band-actions")
+        .getByRole("button", { name: "Generate with AI", exact: true })
+        .click();
+      await waitForPickerWindow(portrait);
+    };
+    await openPortrait();
     // With the card's switch off, the avatar is the likeness and an empty description draws nothing.
-    const useAvatar = portrait.getByRole("checkbox", { name: /Use current avatar as a likeness reference/ });
+    const useAvatar = portrait.getByRole("checkbox", { name: /Use current avatar as a reference/ });
     const draw = portrait.getByRole("button", { name: /^(Generate|Regenerate)$/u });
     await chooseConnection(page, portrait.locator("[data-connection-value]"), takesPictures);
     await expect(useAvatar).toBeChecked();
@@ -5625,10 +5632,10 @@ test("Portraits and sprites are drawn from the character sheet without a descrip
     await portrait.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(portrait).toHaveCount(0);
 
+    await openImagesSubsection(editor, "Character Sheet");
     await forIllustrations.locator("..").click();
     await expect.poll(async () => (await extensions()).useCharacterSheetAsReference).toBe(true);
-    await editor.getByRole("button", { name: "Generate avatar with AI", exact: true }).first().click();
-    await waitForPickerWindow(portrait);
+    await openPortrait();
     await expect(useSheet(portrait)).toBeChecked();
     await expect(useAvatar).not.toBeChecked();
     // This model never sees a reference picture, so the sheet can't stand in for a description.
@@ -5647,7 +5654,7 @@ test("Portraits and sprites are drawn from the character sheet without a descrip
     const maker = page.getByRole("dialog", { name: "Generate Sprites" });
     await waitForPickerWindow(maker);
     await chooseConnection(page, maker.locator("[data-connection-value]"), takesPictures);
-    const make = maker.getByRole("button", { name: "Generate Sprites", exact: true });
+    const make = maker.getByRole("button", { name: "Generate Pose Sheet", exact: true });
     await expect(useSheet(maker)).toBeChecked();
     await expect(maker.getByRole("checkbox", { name: /Use current avatar as a reference image/ })).not.toBeChecked();
     await useSheet(maker).uncheck();
