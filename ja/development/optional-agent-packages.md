@@ -405,7 +405,7 @@ Decisionモデルを持たないユーザーでも動くよう、すべての利
 - 現在組み込みになっているすべてのエージェント
 - RoleplayとGame向けの階層型の空間マップ
 - Conversationの音声通話とビデオ通話
-- UNO
+- Last Card
 - Chess
 - Poker
 - 8-Ball Pool

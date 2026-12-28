@@ -52,13 +52,13 @@ Conversation – это режим чата в стиле мессенджера
 | **Music** | Включать песни в активном проигрывателе Music Player. | Music DJ |
 | **Haptics** | Управлять подключенными устройствами тактильной отдачи. | Haptic Feedback |
 | **Calls** | Позвонить вам. | Calls |
-| **UNO** | Начать партию в UNO или принять приглашение. | UNO |
+| **Last Card** | Начать партию в Last Card или принять приглашение. | Last Card |
 | **Chess** | Принять вызов на партию в шахматы. | Chess |
 | **Poker** | Сесть за стол за партию в покер Texas Hold'em. | Poker |
 | **8-Ball Pool** | Собрать партию в пул. | 8-Ball Pool |
 | **Tic-Tac-Toe** | Принять вызов на партию в крестики-нолики. | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | Принять матч. | Rock-Paper-Scissors |
-| Другие игры, по названию игры | Начать игру или принять приглашение. | Эта игра, например Blackjack или Wordle |
+| Другие игры, по названию игры | Начать игру или принять приглашение. | Эта игра, например Blackjack или Five Letters |
 
 О **Influence** и **Notes** см. [Связь чата Conversation с чатом Roleplay или Game](../chats/connected-chats.md). В последнем столбце указан агент, которого нужно установить из **Agent Organizer**.
 
@@ -110,7 +110,7 @@ Conversation – это режим чата в стиле мессенджера
 
 - [Селфи](selfies.md): персонажи присылают сгенерированные фотографии себя.
 - [Аудио- и видеозвонки в режиме Conversation](calls.md)
-- [Настольные игры в режиме Conversation](table-games.md): начните игру командой `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` или `/rps`.
+- [Настольные игры в режиме Conversation](table-games.md): начните игру командой `/lastcard`, `/chess`, `/poker`, `/8ball`, `/tictactoe` или `/rps`.
 - [Расписания персонажей и автономные сообщения](schedules.md)
 - [Профили в режиме Conversation](profiles.md)
 - [Пользовательские эмодзи, стикеры и GIF](emoji-stickers-gifs.md)

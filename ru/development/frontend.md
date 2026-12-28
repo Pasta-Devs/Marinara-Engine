@@ -700,13 +700,13 @@ Personal Extensions – это изолированный код, который
 | `story-writer` | feature | Добавляет на Home Story Writer – пространство для совместного написания книги |
 | `gacha-forge` | feature | Добавляет на Home игровой режим гачи |
 | `blackjack` | feature | Добавляет стол Blackjack в режиме Conversation |
-| `uno`                    | feature         | Добавляет стол UNO в режиме Conversation                              |
+| `uno`                    | feature         | Добавляет стол Last Card в режиме Conversation                        |
 | `chess`                  | feature         | Добавляет шахматную доску в режиме Conversation                             |
 | `poker`                  | feature         | Добавляет стол Texas Hold'em в режиме Conversation                         |
 | `eightball`              | feature         | Добавляет бильярдный стол 8-Ball в режиме Conversation                     |
 | `tic-tac-toe`            | feature         | Добавляет поле для крестиков-ноликов в режиме Conversation                       |
 | `rock-paper-scissors`    | feature         | Добавляет игру в камень-ножницы-бумагу в режиме Conversation                     |
-| `wordle` | feature | Добавляет ежедневную гонку Wordle в режиме Conversation |
+| `wordle` | feature | Добавляет ежедневную гонку Five Letters в режиме Conversation |
 
 ### Типы результатов агентов
 

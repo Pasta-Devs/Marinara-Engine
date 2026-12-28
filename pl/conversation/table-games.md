@@ -1,6 +1,6 @@
 # Gry stołowe w trybie Conversation
 
-Zagraj w UNO, szachy, pokera, bilard 8-Ball Pool, kółko i krzyżyk oraz papier-kamień-nożyce z postaciami z czatu Conversation. Aplikacja rozdaje karty lub ustawia planszę, pilnuje każdej reguły i sprawia, że każda zasiadająca postać opisuje swoje ruchy w swojej roli. Podczas gry nad polem wiadomości pojawia się plansza na żywo.
+Zagraj w Last Card, szachy, pokera, bilard 8-Ball Pool, kółko i krzyżyk oraz papier-kamień-nożyce z postaciami z czatu Conversation. Aplikacja rozdaje karty lub ustawia planszę, pilnuje każdej reguły i sprawia, że każda zasiadająca postać opisuje swoje ruchy w swojej roli. Podczas gry nad polem wiadomości pojawia się plansza na żywo.
 
 Każda gra to opcjonalny pakiet. Zainstaluj te, które chcesz mieć, w **Agents → Agent Organizer** (organizator agentów) i uruchom aplikację Marinara Engine ponownie, jeśli katalog o to poprosi. Gra, której nie zainstalowano, nie ma komendy slash, nie pojawia się w wyborze gier, a jej przełącznik **Commands** pozostaje ukryty.
 
@@ -22,7 +22,7 @@ Jeśli to nie zadziałało: komenda nie istnieje albo nic nie robi, gdy gra nie 
 
 | Gra | Komenda | Gracze |
 | --- | --- | --- |
-| UNO | `/uno` | Ty plus od 1 do 9 postaci |
+| Last Card | `/lastcard` | Ty plus od 1 do 9 postaci |
 | Chess | `/chess` | Ty i jedna postać |
 | Poker | `/poker` | Ty plus od 1 do 7 postaci |
 | 8-Ball Pool | `/8ball` lub `/pool` | Ty i jedna postać |
@@ -32,17 +32,17 @@ Jeśli to nie zadziałało: komenda nie istnieje albo nic nie robi, gdy gra nie 
 Inne sposoby rozpoczęcia gry:
 
 - Wpisz `/games` (albo `/game` lub `/play`), aby wybrać z zainstalowanych gier.
-- Powiedz to w zwykłej wiadomości, na przykład "let's play uno", "start a game of chess" albo "deal me into poker". Okno konfiguracji się otwiera, a twoja wiadomość nadal się wysyła, więc postać może zareagować na zaproszenie. Dzieje się tak tylko wtedy, gdy ta gra nie jest jeszcze uruchomiona.
+- Powiedz to w zwykłej wiadomości, na przykład "let's play last card", "start a game of chess" albo "deal me into poker". Okno konfiguracji się otwiera, a twoja wiadomość nadal się wysyła, więc postać może zareagować na zaproszenie. Dzieje się tak tylko wtedy, gdy ta gra nie jest jeszcze uruchomiona.
 - Postać może sama zaproponować lub przyjąć grę. Jej odpowiedź od razu rozpoczyna grę z domyślnymi regułami i bez okna konfiguracji. Jeśli jest zajęta albo odmawia, mówi o tym w swojej roli.
 - Postać może to zrobić tylko wtedy, gdy przełącznik **Commands** tej gry jest włączony (zobacz [Pozwól postaciom rozpoczynać gry samodzielnie](#let-characters-start-games-on-their-own)).
 
-## UNO
+## Last Card
 
-Okno konfiguracji ma tytuł **Start UNO**.
+Dopasuj kolor lub liczbę do wierzchniej karty i pozbądź się wszystkich kart przed innymi, aby wygrać. Okno konfiguracji ma tytuł **Start Last Card**.
 
 - **Players**: zaznacz każdą postać, która gra jako bot. Domyślnie wszystkie są zaznaczone. Opcja **You go first** jest domyślnie zaznaczona.
 - **Starting hand**: liczba kart na gracza, od 1 do 10. Domyślnie **7**.
-- **Penalize missed UNO**: domyślnie zaznaczone. Gracz przyłapany bez zgłoszenia UNO dobiera 2 karty, a przycisk **Catch!** jest aktywny.
+- **Penalize missed "Last card!"**: domyślnie zaznaczone. Gracz przyłapany z jedną kartą bez zgłoszenia "Last card!" dobiera 2 karty, a przycisk **Catch!** jest aktywny.
 - **House rules**, domyślnie wszystkie wyłączone:
   - **Stacking**: dokładaj +2/+4 na następnego gracza zamiast dobierać.
   - **Draw to match**: dobieraj dalej, aż dobierzesz kartę, którą można zagrać.
@@ -56,8 +56,8 @@ Na planszy:
 
 - Karty, które można zagrać, są uniesione, a pozostałe karty są przyciemnione. Kliknij kartę, aby ją zagrać.
 - Karta Wild otwiera okno "Pick a color:". Przy włączonej opcji **7-0 rule** siódemka otwiera okno "Swap hands with:".
-- Przyciski pojawiają się w miarę potrzeby: **Draw**, **Pass**, **Call UNO!** i **Catch!**.
-- Zagranie przedostatniej karty zgłasza UNO za ciebie.
+- Przyciski pojawiają się w miarę potrzeby: **Draw**, **Pass**, **Last card!** i **Catch!**.
+- Zagranie przedostatniej karty zgłasza "Last card!" za ciebie.
 - Baner pokazuje "{winner} wins!" albo "Game over".
 
 ## Szachy
@@ -96,18 +96,18 @@ W grze **Tic-Tac-Toe** wybierz przeciwnika i to, czy grasz **X**, **O**, czy los
 
 W grze **Rock-Paper-Scissors** wybierz przeciwnika i mecz do dwóch wygranych z trzech, pięciu lub siedmiu partii. W każdej rundzie wybierz **Rock**, **Paper** albo **Scissors**. Wybory pozostają ukryte, dopóki obie strony ich nie złożą, a potem aktualizują się wynik i licznik.
 
-## Blackjack, Wordle i inne pakiety gier
+## Blackjack, Five Letters i inne pakiety gier
 
-Blackjack i Wordle to także oficjalne pakiety gier dla trybu Conversation. Zainstaluj je w ten sam sposób. Po instalacji uruchamia się je przez `/games`, a każdy ma własny przełącznik **Commands** (zobacz [Pozwól postaciom rozpoczynać gry samodzielnie](#let-characters-start-games-on-their-own)).
+Blackjack i Five Letters to także oficjalne pakiety gier dla trybu Conversation. Zainstaluj je w ten sam sposób. Po instalacji uruchamia się je przez `/games`, a każdy ma własny przełącznik **Commands** (zobacz [Pozwól postaciom rozpoczynać gry samodzielnie](#let-characters-start-games-on-their-own)).
 
 - **Blackjack**: zagraj w blackjacka przeciwko kasynu.
-- **Wordle**: jedno słowo dziennie, odgadywane na wyścigi z twoimi postaciami.
+- **Five Letters**: jedno słowo dziennie, odgadywane na wyścigi z twoimi postaciami.
 
 ## Zakończ grę wcześniej
 
 Każda plansza ma przycisk X.
 
-- **UNO**: **End game**. Najpierw pyta "End this UNO game?".
+- **Last Card**: **End game**. Najpierw pyta "End this game?".
 - **Chess**: **Resign**. Najpierw pyta "Resign and end this game?".
 - **Poker**: **End game**. Najpierw pyta "End this poker game?". Po zakończeniu sesji przycisk nazywa się **Close**.
 - **8-Ball Pool**: **End game**. Najpierw pyta "End this pool game?". Po zakończeniu meczu przycisk nazywa się **Close**.
@@ -121,7 +121,7 @@ Przedwczesne zakończenie gry usuwa jej stan i nie zapisuje zwycięzcy.
 
 Otwórz **Chat Settings → Agents → Commands** albo użyj kroku **Automation** przy tworzeniu czatu. Główny przełącznik **Commands** steruje wszystkimi działaniami uruchamianymi przez postacie, w tym grami stołowymi, selfie i rozmowami. Gdy jest wyłączony, postacie nie rozpoczynają niczego samodzielnie.
 
-Każda zainstalowana gra ma własny przełącznik, który jest włączony, chyba że go wyłączysz: **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** i **Rock-Paper-Scissors**. Inne pakiety gier, np. Blackjack lub Wordle, mają przełącznik o nazwie gry. Zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use).
+Każda zainstalowana gra ma własny przełącznik, który jest włączony, chyba że go wyłączysz: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** i **Rock-Paper-Scissors**. Inne pakiety gier, np. Blackjack lub Five Letters, mają przełącznik o nazwie gry. Zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use).
 
 Te przełączniki kontrolują tylko to, co robią postacie. Komenda slash gry i fraza "let's play" działają nawet wtedy, gdy przełącznik jest wyłączony.
 

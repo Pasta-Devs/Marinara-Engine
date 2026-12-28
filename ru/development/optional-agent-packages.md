@@ -418,7 +418,7 @@ if (result && (result.answers.danger ?? 0) >= result.threshold) {
 - все агенты, встроенные на сегодня;
 - иерархические пространственные карты для режимов Roleplay и Game;
 - аудио- и видеозвонки в режиме Conversation;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;

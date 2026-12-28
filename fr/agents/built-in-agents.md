@@ -262,7 +262,7 @@ Ajoute à une histoire des lieux imbriqués et des liens spatiaux. Tu crées des
 
 ## Misc Agents
 
-Les Misc Agents ajoutent des extras comme des images, de la musique, des réactions du public et des mises à jour de fiches. Ce groupe contient aussi des packages de fonctionnalité comme Calls, Storyboard et 2D and 3D Avatars, ainsi que les jeux de chat Conversation (d'UNO à Wordle), qu'**Agent Organizer** classe sous **Jeux de chat**.
+Les Misc Agents ajoutent des extras comme des images, de la musique, des réactions du public et des mises à jour de fiches. Ce groupe contient aussi des packages de fonctionnalité comme Calls, Storyboard et 2D and 3D Avatars, ainsi que les jeux de chat Conversation (de Last Card à Five Letters), qu'**Agent Organizer** classe sous **Jeux de chat**.
 
 ### Echo Chamber
 
@@ -378,13 +378,13 @@ Ajoute des appels audio et vidéo en direct avec les personnages de Conversation
 - **Où ça marche** : Conversation.
 - **Réglages clés** : ouvre **Chat Settings → Agents → Calls** pour activer les appels et régler la voix, le micro, la sonnerie et la vidéo. Voir [Appels audio et vidéo en Conversation](../conversation/calls.md). L'installer ou le retirer demande un redémarrage.
 
-### UNO
+### Last Card
 
-Ajoute une table de UNO avec application des règles, pour toi et les personnages de Conversation, avec des règles maison et de deux à dix joueurs.
+Ajoute une table avec application des règles pour Last Card, un jeu de cartes où l'on associe couleurs et chiffres, pour toi et les personnages de Conversation, avec des règles maison et de deux à dix joueurs.
 
 - **Intégration** : package de jeu pour Conversation.
 - **Où ça marche** : Conversation.
-- **Réglages clés** : lance-le depuis le sélecteur de jeux ou avec `/uno`, puis choisis les joueurs et les règles maison. L'installer ou le retirer demande un redémarrage.
+- **Réglages clés** : lance-le depuis le sélecteur de jeux ou avec `/lastcard`, puis choisis les joueurs et les règles maison. L'installer ou le retirer demande un redémarrage.
 
 ### Chess
 
@@ -434,13 +434,13 @@ Ajoute une table de blackjack contre la banque pour les personnages de Conversat
 - **Où ça marche** : Conversation.
 - **Réglages clés** : lance une table avec `/blackjack` ou depuis le prompt d'un personnage, et active **Blackjack** sous **Chat Settings → Agents → Commands** (réglages du chat → Agents → commandes) pour que les personnages puissent lancer une partie d'eux-mêmes. Son installation demande un redémarrage, pas sa désinstallation.
 
-### Wordle
+### Five Letters
 
-Ajoute une course quotidienne au mot Wordle avec les personnages de Conversation.
+Ajoute une course quotidienne pour trouver un mot de cinq lettres avec les personnages de Conversation.
 
 - **Intégration** : package de jeu pour Conversation.
 - **Où ça marche** : Conversation.
-- **Réglages clés** : lance la partie du jour avec `/wordle`, et active **Wordle** sous **Chat Settings → Agents → Commands** pour que les personnages puissent lancer d'eux-mêmes la partie du jour. Son installation demande un redémarrage, pas sa désinstallation.
+- **Réglages clés** : lance la partie du jour avec `/fiveletters`, et active **Five Letters** sous **Chat Settings → Agents → Commands** pour que les personnages puissent lancer d'eux-mêmes la partie du jour. Son installation demande un redémarrage, pas sa désinstallation.
 
 ## Guides associés
 

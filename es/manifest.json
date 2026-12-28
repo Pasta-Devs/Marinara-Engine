@@ -59,8 +59,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "bef3b4ac8797daf4a3498a252b24e49dfd04d47e8c4183eecb3758b8efc52fd5",
-      "bytes": 43953
+      "sha256": "1e829f29be811072b95ef749078e99772f8e4220d666076dbf038831e1d9e2df",
+      "bytes": 44072
     },
     {
       "path": "agents/custom-agents.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "a9fbf40f0c7637b16178014b745e8df14bdb19f63c7a3941a0c420950275a6fe",
-      "bytes": 16360
+      "sha256": "79632ae2d5d7900c7c066f6201bdc9c6a4a3205e2de0f6b7582eef8b179ce01e",
+      "bytes": 16371
     },
     {
       "path": "chats/windows-and-layouts.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/getting-started.md",
-      "sha256": "a3df295e865fd8653969628b23264f447b4645a7bea921a4d70abad30448e96c",
-      "bytes": 8884
+      "sha256": "fc105af5dbd39761dae8400a5f124c72c2baaa4c43fadf7f1cf9877fb4b63487",
+      "bytes": 8913
     },
     {
       "path": "conversation/profiles.md",
@@ -304,8 +304,8 @@
     },
     {
       "path": "conversation/table-games.md",
-      "sha256": "7f083ce42b16fe789d3b7bc75d449e6b3dcdc3ebc8b194eab8805198a49eed50",
-      "bytes": 9769
+      "sha256": "d6a03ac25c209651356d52cd696fcfeb27cf6fec9f6442e94fc4d91af04e84f2",
+      "bytes": 10003
     },
     {
       "path": "data/backup-and-restore.md",
@@ -339,7 +339,7 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "2720f8f476dc182b4143c6609e93ce84e597bc49977ff4c30dfab012dc118830",
+      "sha256": "44d7a5252c5aefc859c52d5c17ea72aa869a5600aec9d208e5a524d972d6d6c0",
       "bytes": 70658
     },
     {
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "63ab7ce3710de163ac80d5a54f9d8aa95228d019ca16b39eb2b6e613f8595c14",
-      "bytes": 274459
+      "sha256": "c2f90d1347da6f546b59497c5f30c21d66dfd517e0d904f8e94493d52bbced6d",
+      "bytes": 274465
     },
     {
       "path": "development/overworld-games.md",

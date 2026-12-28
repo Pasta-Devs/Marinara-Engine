@@ -52,13 +52,13 @@ Commandsは、キャラクターが自分で決めて行う操作です。利用
 | **Music** | アクティブなMusic Playerで曲を再生する。 | Music DJ |
 | **Haptics** | 接続した触覚デバイスを操作する。 | Haptic Feedback |
 | **Calls** | 通話をかけてくる。 | Calls |
-| **UNO** | UNOを始める、またはUNOの誘いを受ける。 | UNO |
+| **Last Card** | Last Cardを始める、またはLast Cardの誘いを受ける。 | Last Card |
 | **Chess** | チェスの勝負を受ける。 | Chess |
 | **Poker** | テキサスホールデムの席に着く。 | Poker |
 | **8-Ball Pool** | ビリヤードのラックを組む。 | 8-Ball Pool |
 | **Tic-Tac-Toe** | 三目並べの勝負を受ける。 | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | 勝負を受ける。 | Rock-Paper-Scissors |
-| その他のゲーム(ゲーム名で呼び出し) | ゲームを始めるか、申し出を受けます。 | BlackjackやWordleなど、該当するゲーム |
+| その他のゲーム(ゲーム名で呼び出し) | ゲームを始めるか、申し出を受けます。 | BlackjackやFive Lettersなど、該当するゲーム |
 
 **Influence**と**Notes**については、[ConversationをRoleplayやGameにつなぐ](../chats/connected-chats.md)を参照してください。右端の列は、**Agent Organizer**からインストールするエージェントの名前です。
 
@@ -110,7 +110,7 @@ Conversationのチャットでは、キャラクターカードの**First Messag
 
 - [自撮り写真](selfies.md): キャラクターが、自分の生成した写真を送ってきます。
 - [Conversationの音声通話とビデオ通話](calls.md)
-- [Conversationモードのテーブルゲーム](table-games.md): `/uno`、`/chess`、`/poker`、`/8ball`、`/tictactoe`、`/rps`でゲームを始めます。
+- [Conversationモードのテーブルゲーム](table-games.md): `/lastcard`、`/chess`、`/poker`、`/8ball`、`/tictactoe`、`/rps`でゲームを始めます。
 - [キャラクタースケジュールと自律メッセージ](schedules.md)
 - [Conversationモードのプロフィール(表示名、About Me、振る舞い)](profiles.md)
 - [カスタム絵文字、カスタムスタンプ、GIF](emoji-stickers-gifs.md)

@@ -378,7 +378,7 @@ Engine 战斗自行决定普通敌人的行为。GM 方的每个非首领敌人�
 - 目前所有内置智能体；
 - Roleplay 和 Game 用的分层空间地图；
 - Conversation 的语音和视频通话；
-- UNO；
+- Last Card；
 - 国际象棋；
 - 扑克；
 - 八球台球；

@@ -412,7 +412,7 @@ Se preparan más mejoras de combate. Antes de usar un modelo de decisión en cua
 - todos los agentes integrados actuales;
 - mapas espaciales jerárquicos para Roleplay y Game;
 - llamadas de audio y video de Conversation;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;

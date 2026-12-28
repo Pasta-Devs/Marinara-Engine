@@ -1,6 +1,6 @@
 # Conversation 桌游
 
-在 Conversation(对话模式) 聊天中，与角色玩 UNO、Chess(国际象棋)、Poker(扑克)、8-Ball Pool(美式八球)、Tic-Tac-Toe(井字棋) 和 Rock-Paper-Scissors(石头剪刀布)。Marinara 负责发牌或摆好棋盘，执行每一条规则，并让每个入座的角色以其角色的口吻讲述自己的走法。你游戏时，消息框上方会显示一块实时棋盘。
+在 Conversation(对话模式) 聊天中，与角色玩 Last Card、Chess(国际象棋)、Poker(扑克)、8-Ball Pool(美式八球)、Tic-Tac-Toe(井字棋) 和 Rock-Paper-Scissors(石头剪刀布)。Marinara 负责发牌或摆好棋盘，执行每一条规则，并让每个入座的角色以其角色的口吻讲述自己的走法。你游戏时，消息框上方会显示一块实时棋盘。
 
 每款游戏都是可选包。从 **Agents → Agent Organizer**(智能体管理器) 安装你想要的游戏；如果目录提示重启，请重启 Marinara。未安装的游戏没有斜杠命令，不会出现在游戏选择器中，它的 **Commands** 开关也会保持隐藏。
 
@@ -22,7 +22,7 @@
 
 | 游戏 | 命令 | 玩家 |
 | --- | --- | --- |
-| UNO | `/uno` | 你，加上 1 到 9 个角色 |
+| Last Card | `/lastcard` | 你，加上 1 到 9 个角色 |
 | Chess | `/chess` | 你和一个角色 |
 | Poker | `/poker` | 你，加上 1 到 7 个角色 |
 | 8-Ball Pool | `/8ball` 或 `/pool` | 你和一个角色 |
@@ -32,17 +32,17 @@
 其他开始游戏的方式：
 
 - 输入 `/games`（或 `/game` 或 `/play`），从已安装的游戏中选择。
-- 在普通消息中直接说出，例如 “let's play uno”、“start a game of chess” 或 “deal me into poker”。设置窗口会打开，你的消息仍会发送，因此角色可以回应你的邀请。只有当该游戏尚未在运行时，才会发生这种情况。
+- 在普通消息中直接说出，例如 “let's play last card”、“start a game of chess” 或 “deal me into poker”。设置窗口会打开，你的消息仍会发送，因此角色可以回应你的邀请。只有当该游戏尚未在运行时，才会发生这种情况。
 - 角色可以自行提议或接受一局游戏。角色的回复会立即以默认规则开始游戏，不会打开设置窗口。如果角色正忙或拒绝，会以角色的口吻说明。
 - 只有当该游戏的 **Commands** 开关开启时，角色才能这样做（参见[让角色自己发起游戏](#let-characters-start-games-on-their-own)）。
 
-## UNO
+## Last Card
 
-设置窗口的标题为 **Start UNO**。
+打出与顶牌颜色或数字相同的牌，最先出完手牌就获胜。设置窗口的标题为 **Start Last Card**。
 
 - **Players**(玩家)：勾选每个以机器人身份参与的角色。默认全部勾选。**You go first**（你先出）默认勾选。
 - **Starting hand**(起始手牌)：每位玩家的牌数，范围为 1 到 10。默认为 **7**。
-- **Penalize missed UNO**(惩罚漏喊 UNO)：默认勾选。若玩家在没有宣告 UNO 时被抓住，需摸 2 张牌，并启用 **Catch!**。
+- **Penalize missed "Last card!"**(惩罚漏喊 “Last card!”)：默认勾选。玩家只剩一张牌却没有喊 “Last card!” 而被抓住时，需摸 2 张牌，并启用 **Catch!**。
 - **House rules**（自定规则），默认全部关闭：
   - **Stacking**(叠加)：把 +2/+4 叠加给下一位玩家，而不是摸牌。
   - **Draw to match**(摸到可出为止)：一直摸牌，直到摸到可以出的牌。
@@ -56,8 +56,8 @@
 
 - 可以出的牌会抬起，其余的牌变暗。点击一张牌即可打出。
 - 打出万能牌会弹出 “Pick a color:”。开启 **7-0 rule** 后，打出 7 会弹出 “Swap hands with:”。
-- 按需显示按钮：**Draw**、**Pass**、**Call UNO!** 和 **Catch!**。
-- 打出你的倒数第二张牌时，会替你宣告 UNO。
+- 按需显示按钮：**Draw**、**Pass**、**Last card!** 和 **Catch!**。
+- 打出你的倒数第二张牌时，会替你喊出 “Last card!”。
 - 横幅显示 “{winner} wins!” 或 “Game over”。
 
 ## Chess
@@ -96,18 +96,18 @@
 
 在 **Rock-Paper-Scissors** 中，选择对手，以及三局两胜、五局三胜或七局四胜。每一轮选择 **Rock**（石头）、**Paper**（布）或 **Scissors**（剪刀）。双方都选定之前，选择保持隐藏；然后结果和比分才会更新。
 
-## Blackjack、Wordle 和其他游戏包
+## Blackjack、Five Letters 和其他游戏包
 
-Blackjack 和 Wordle 也是 Conversation Mode 的官方游戏包，安装方式相同。安装后，从 `/games` 启动；每个游戏也有自己的 **Commands** 开关（参见[让角色自己发起游戏](#let-characters-start-games-on-their-own)）。
+Blackjack 和 Five Letters 也是 Conversation Mode 的官方游戏包，安装方式相同。安装后，从 `/games` 启动；每个游戏也有自己的 **Commands** 开关（参见[让角色自己发起游戏](#let-characters-start-games-on-their-own)）。
 
 - **Blackjack**：和庄家玩二十一点。
-- **Wordle**：每天一个单词，和角色比赛猜词。
+- **Five Letters**：每天一个单词，和角色比赛猜词。
 
 ## 提前结束游戏
 
 每个棋盘都有一个 X 按钮。
 
-- **UNO**：**End game**(结束游戏)。它会先询问 “End this game?”。
+- **Last Card**：**End game**(结束游戏)。它会先询问 “End this game?”。
 - **Chess**：**Resign**(认输)。它会先询问 “Resign and end this game?”。
 - **Poker**：**End game**。它会先询问 “End this poker game?”。会话结束后，按钮会显示 **Close**(关闭)。
 - **8-Ball Pool**：**End game**。它会先询问 “End this pool game?”。比赛结束后，按钮会显示 **Close**。
@@ -120,7 +120,7 @@ Blackjack 和 Wordle 也是 Conversation Mode 的官方游戏包，安装方式�
 
 打开 **Chat Settings → Agents → Commands**，或在创建聊天时使用 **Automation**(自动化) 步骤。总开关 **Commands** 管控所有由角色执行的动作，包括桌游、自拍和通话。关闭它后，角色不会自行发起任何事项。
 
-每款已安装的游戏都有自己的开关，除非你关闭，否则默认开启：**UNO**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-Tac-Toe** 和 **Rock-Paper-Scissors**。其他游戏包（例如 Blackjack 或 Wordle）的开关以游戏名命名。参见[选择角色可以使用的命令](getting-started.md#choose-which-commands-a-character-can-use)。
+每款已安装的游戏都有自己的开关，除非你关闭，否则默认开启：**Last Card**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-Tac-Toe** 和 **Rock-Paper-Scissors**。其他游戏包（例如 Blackjack 或 Five Letters）的开关以游戏名命名。参见[选择角色可以使用的命令](getting-started.md#choose-which-commands-a-character-can-use)。
 
 这些开关只控制角色的行为。游戏的斜杠命令和 “let's play” 这类说法，即使该开关关闭也能使用。
 

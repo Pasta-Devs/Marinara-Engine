@@ -151,7 +151,7 @@ Solo funcionan en un chat de Conversation.
 | `/games` | Abre el selector de juegos instalados. `/game` y `/play` hacen lo mismo. |
 | `/selfie` | Envía una selfie con el agente Illustrator, de un personaje o tuya con `me`, y admite una descripción de lo que debe mostrar. Consulta [Pedir una selfie a mano](../conversation/selfies.md#ask-for-a-selfie-by-hand). Añade `with="Name, Name"` para una selfie grupal. Formato: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Hace que un personaje envíe un mensaje de video corto, con los ajustes de **Video messages** (Mensajes de video) del chat. Consulta [Mensajes de video](../conversation/selfies.md#video-messages). Formato: `/video [name (optional)]`. |
-| `/uno` | Inicia una partida de UNO con los personajes del chat. |
+| `/lastcard` | Inicia una partida de Last Card con los personajes del chat. |
 | `/chess` | Inicia una partida de ajedrez uno contra uno con un personaje. |
 | `/poker` | Inicia una partida de Texas Hold'em con los personajes. |
 | `/8ball` | Inicia una partida uno contra uno de billar bola 8 con un personaje. `/pool` hace lo mismo. |

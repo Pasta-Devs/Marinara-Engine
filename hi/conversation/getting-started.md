@@ -52,13 +52,13 @@ Commands वे काम हैं जो कैरेक्टर खुद �
 | **Music** | चालू Music Player पर गाने चलाना | Music DJ |
 | **Haptics** | जुड़े हुए हैप्टिक डिवाइस चलाना | Haptic Feedback |
 | **Calls** | आपको कॉल के लिए रिंग करना | Calls |
-| **UNO** | UNO की बाज़ी शुरू करना या स्वीकार करना | UNO |
+| **Last Card** | Last Card की बाज़ी शुरू करना या स्वीकार करना | Last Card |
 | **Chess** | शतरंज की चुनौती स्वीकार करना | Chess |
 | **Poker** | Texas Hold'em खेलने बैठना | Poker |
 | **8-Ball Pool** | पूल की बाज़ी लगाना | 8-Ball Pool |
 | **Tic-Tac-Toe** | tic-tac-toe की चुनौती स्वीकार करना | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | एक मुकाबला स्वीकार करना | Rock-Paper-Scissors |
-| गेम के नाम वाले दूसरे कमांड | वह गेम शुरू या स्वीकार करना | वही गेम, जैसे Blackjack या Wordle |
+| गेम के नाम वाले दूसरे कमांड | वह गेम शुरू या स्वीकार करना | वही गेम, जैसे Blackjack या Five Letters |
 
 **Influence** और **Notes** के लिए [Conversation को Roleplay या Game से जोड़ना](../chats/connected-chats.md) देखें। आखिरी कॉलम उस एजेंट का नाम बताता है जिसे **Agent Organizer** से इंस्टॉल करना है।
 
@@ -110,7 +110,7 @@ Conversation चैट कैरेक्टर कार्ड का **First M
 
 - [सेल्फ़ी](selfies.md): कैरेक्टर अपनी जेनरेट की हुई तस्वीरें भेजते हैं।
 - [Conversation में ऑडियो और वीडियो कॉल](calls.md)
-- [Conversation मोड के टेबल गेम](table-games.md): `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` या `/rps` से गेम शुरू करें।
+- [Conversation मोड के टेबल गेम](table-games.md): `/lastcard`, `/chess`, `/poker`, `/8ball`, `/tictactoe` या `/rps` से गेम शुरू करें।
 - [कैरेक्टर शेड्यूल और ऑटोनॉमस मैसेजिंग](schedules.md)
 - [Conversation मोड की प्रोफ़ाइल (Display Name, About Me, Behavior)](profiles.md)
 - [कस्टम इमोजी, स्टिकर और GIF](emoji-stickers-gifs.md)

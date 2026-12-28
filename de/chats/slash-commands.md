@@ -151,7 +151,7 @@ Diese Befehle funktionieren nur in einem Conversation-Chat.
 | `/games` | Öffnet die Auswahl der installierten Spiele. `/game` und `/play` machen dasselbe. |
 | `/selfie` | Sendet ein Selfie mit dem Illustrator-Agenten. Gib an, welcher Charakter es sendet, oder verwende `me` für dein eigenes Selfie. Gib an, was darauf zu sehen sein soll. Siehe [Ein Selfie von Hand anfordern](../conversation/selfies.md#ask-for-a-selfie-by-hand). Füge für ein Gruppen-Selfie `with="Name, Name"` hinzu. Format: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Lässt einen Charakter eine kurze Videonachricht schicken, mit den Einstellungen unter **Video messages** (Videonachrichten) dieses Chats. Siehe [Videonachrichten](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
-| `/uno` | Startet eine Partie UNO mit den Charakteren im Chat. |
+| `/lastcard` | Startet eine Partie Last Card mit den Charakteren im Chat. |
 | `/chess` | Startet eine Schachpartie zu zweit mit einem Charakter. |
 | `/poker` | Startet eine Runde Texas Hold'em mit den Charakteren. |
 | `/8ball` | Startet eine 8-Ball-Poolpartie zu zweit mit einem Charakter. `/pool` macht dasselbe. |

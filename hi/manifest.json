@@ -59,8 +59,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "bc70b6155b960e5033a30b48fe63313a5ebb6b4f461ec0f2a59007b3b9c0c6ca",
-      "bytes": 82155
+      "sha256": "f75348886c0ed5081548026d2583a07dc8fc3953972f3124133ca83ebc1890f5",
+      "bytes": 82364
     },
     {
       "path": "agents/custom-agents.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "081e384e68e4ad1395ecf58930e8e0b6723685648ce4c147febadda647a41147",
-      "bytes": 31187
+      "sha256": "a5c13977781581c40032cb39d754797a316c8ac9019ad1a5a337ecdcf29307d4",
+      "bytes": 31198
     },
     {
       "path": "chats/windows-and-layouts.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/getting-started.md",
-      "sha256": "2de7eff12fd394b5ed2b98faddeee4280db4b2292eaea8f018b1fadfcc30a776",
-      "bytes": 17672
+      "sha256": "00c2db063860865b0dfb9fd49c53ee283b3e036f1f915561ea9e6238d7477bd3",
+      "bytes": 17701
     },
     {
       "path": "conversation/profiles.md",
@@ -304,8 +304,8 @@
     },
     {
       "path": "conversation/table-games.md",
-      "sha256": "f6798b343310076e8d1babd19bf71f4383542bd5c62c67b7c9696be9e8872814",
-      "bytes": 18842
+      "sha256": "5b862630b836fe13797d3ae6ad755b4d0cdfdab7d5f8d7706b5102a7b8afa13f",
+      "bytes": 19237
     },
     {
       "path": "data/backup-and-restore.md",
@@ -339,8 +339,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "326dafe8fe535bf752855933be19fb8aafe7ec566b76c579d9d1d75356e5e9d3",
-      "bytes": 110205
+      "sha256": "846a76d0cf32835c4b7b026ab34e5bf4cc98d34f9f240bc9d4a93c4e825fc755",
+      "bytes": 110211
     },
     {
       "path": "development/game-combat-ai.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "025cf2b421ed8f0ac14ab2fb632c1b6069657a42bb91190a67aec5cb3b713665",
-      "bytes": 496905
+      "sha256": "500b3992b734e860f96322584dd5a2c171027c3003173163089e4caa1c6eea12",
+      "bytes": 496911
     },
     {
       "path": "development/overworld-games.md",

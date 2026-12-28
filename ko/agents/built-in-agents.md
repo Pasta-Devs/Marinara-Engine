@@ -262,7 +262,7 @@ Roleplay 채팅마다 짧고 편집 가능한 기억 보관함을 유지합니�
 
 ## Misc 에이전트
 
-기타 에이전트는 이미지, 음악, 관객 반응, 카드 업데이트 등의 기능을 더합니다. 이 그룹에는 Calls, Storyboard, 2D 및 3D Avatars 같은 기능 패키지와 Conversation 채팅 게임(UNO부터 Wordle까지)도 들어 있습니다. **Agent Organizer**에서는 이 게임들을 **Chat games** 아래에 표시합니다.
+기타 에이전트는 이미지, 음악, 관객 반응, 카드 업데이트 등의 기능을 더합니다. 이 그룹에는 Calls, Storyboard, 2D 및 3D Avatars 같은 기능 패키지와 Conversation 채팅 게임(Last Card부터 Five Letters까지)도 들어 있습니다. **Agent Organizer**에서는 이 게임들을 **Chat games** 아래에 표시합니다.
 
 ### Echo Chamber
 
@@ -378,13 +378,13 @@ Conversation 캐릭터와 실시간 음성 통화와 영상 통화를 할 수 �
 - **사용 가능한 곳**: Conversation.
 - **주요 설정**: **Chat Settings → Agents → Calls**를 열어 통화를 켜고 음성, 마이크, 벨소리, 영상 동작을 정하세요. [Conversation 음성 통화와 영상 통화](../conversation/calls.md)를 참고하세요. 설치하거나 제거하면 재시작해야 합니다.
 
-### UNO
+### Last Card
 
-규칙이 강제되는 UNO 테이블을 열어 Conversation 캐릭터들과 함께 즐길 수 있게 합니다. 하우스 룰이 있으며 2명에서 10명까지 참여할 수 있습니다.
+규칙이 강제되는 Last Card 테이블을 열어 Conversation 캐릭터들과 함께 즐길 수 있게 합니다. Last Card는 색과 숫자를 맞추는 카드 게임입니다. 하우스 룰이 있으며 2명에서 10명까지 참여할 수 있습니다.
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: 게임 선택기에서 시작하거나 `/uno`로 시작한 뒤 참가자와 하우스 룰을 고르세요. 설치하거나 제거하면 재시작해야 합니다.
+- **주요 설정**: 게임 선택기에서 시작하거나 `/lastcard`로 시작한 뒤 참가자와 하우스 룰을 고르세요. 설치하거나 제거하면 재시작해야 합니다.
 
 ### Chess
 
@@ -434,13 +434,13 @@ Conversation 캐릭터와 함께 딜러(하우스)를 상대로 하는 Blackjack
 - **사용 가능한 곳**: Conversation.
 - **주요 설정**: `/blackjack`이나 캐릭터 프롬프트로 테이블을 시작하세요. 캐릭터가 스스로 게임을 시작하게 하려면 **Chat Settings → Agents → Commands**에서 **Blackjack**을 켜세요. 설치하면 재시작해야 하지만, 제거할 때는 재시작하지 않아도 됩니다.
 
-### Wordle
+### Five Letters
 
-Conversation 캐릭터와 함께 매일 Wordle 단어 맞히기 경주를 펼칩니다.
+Conversation 캐릭터와 함께 매일 다섯 글자 영어 단어 맞히기 경주를 펼칩니다.
 
 - **연동 방식**: Conversation 게임 패키지.
 - **사용 가능한 곳**: Conversation.
-- **주요 설정**: `/wordle`로 오늘의 게임을 시작하세요. 캐릭터가 스스로 오늘의 게임을 시작하게 하려면 **Chat Settings → Agents → Commands**에서 **Wordle**을 켜세요. 설치하면 재시작해야 하지만, 제거할 때는 재시작하지 않아도 됩니다.
+- **주요 설정**: `/fiveletters`로 오늘의 게임을 시작하세요. 캐릭터가 스스로 오늘의 게임을 시작하게 하려면 **Chat Settings → Agents → Commands**에서 **Five Letters**를 켜세요. 설치하면 재시작해야 하지만, 제거할 때는 재시작하지 않아도 됩니다.
 
 ## 관련 가이드
 
