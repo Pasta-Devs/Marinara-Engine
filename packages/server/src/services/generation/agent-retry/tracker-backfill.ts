@@ -279,16 +279,6 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
   };
 }
 
-/** What the trackers' results write into the chat's metadata, next to its tracker states. */
-const TRACKER_METADATA_KEYS = [
-  CHAT_WARDROBE_METADATA_KEY,
-  "gameJournal",
-  "gameNpcs",
-  "gameMap",
-  "gameMaps",
-  "activeGameMapId",
-];
-
 /**
  * Returns a call that puts the chat's trackers back to what they are now. It writes only what changed since: deleting a
  * state would delete its game checkpoints too.
@@ -312,10 +302,16 @@ async function rememberTrackers(db: DB, chatId: string): Promise<() => Promise<v
       }
       for (const id of changed.keys()) await tx.delete(gameStateSnapshots).where(eq(gameStateSnapshots.id, id));
     });
-    const now = await readMetadata();
-    const keys = TRACKER_METADATA_KEYS.filter((key) => !isDeepStrictEqual(now[key], metadata[key]));
-    if (keys.length === 0) return;
-    await chats.patchMetadata(chatId, Object.fromEntries(keys.map((key) => [key, metadata[key]])));
+    if (isDeepStrictEqual(await readMetadata(), metadata)) return;
+    // What the trackers' results write next to the states.
+    await chats.patchMetadata(chatId, {
+      [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
+      gameJournal: metadata.gameJournal,
+      gameNpcs: metadata.gameNpcs,
+      gameMap: metadata.gameMap,
+      gameMaps: metadata.gameMaps,
+      activeGameMapId: metadata.activeGameMapId,
+    });
   };
 }
 
