@@ -70,5 +70,5 @@ export function resolveCharacterTargetIndex(
 /** Row key that stays with a character when others come and go, so an open edit does too. */
 export function getCharacterRowKey(characters: PresentCharacter[], index: number) {
   const id = characters[index]?.characterId;
-  return resolveCharacterTargetIndex(characters, id, -1) === index ? id : `${id}-${index}`;
+  return resolveCharacterTargetIndex(characters, id, -1) === index ? `id-${id}` : `row-${index}`;
 }

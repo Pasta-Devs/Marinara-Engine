@@ -56,7 +56,7 @@ Every field is editable, so you can correct a value the AI got wrong. Your edit 
 2. Click the value and type the new one. On a phone, tap the value twice in **Player & Tracker**.
 3. For a long text, click **Expand editor** (the two arrows above the field) to write in a large editor. It fills the screen on a phone. Close it to save.
 
-**Expand editor** appears while you edit a text such as **Look**, **Outfit**, **Thinks**, a world value, a custom field or a quest. A text with line breaks opens in the large editor at once. If a reply changes the field while the editor is open, closing it keeps the text you typed, or the reply's text if you typed nothing. A tracker popped out into its own browser window has no **Expand editor**.
+**Expand editor** appears while you edit a text such as **Look**, **Outfit**, **Thinks**, a world value, a custom field or a quest. Where the field has only one line, a text with line breaks opens in the large editor at once. If a reply changes the field while the editor is open, closing it keeps the text you typed, or the reply's text if you typed nothing. When a reply rewords or removes the quest objective you are editing, the editor closes without saving. A tracker popped out into its own browser window has no **Expand editor**.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** and custom world fields.
 - **Persona Stats**: a **Status** line, and named bars with a current and a max value. Add or remove bars. With the matching **Persona fields** switched on in the agent, it also shows an **Outfit** line, your custom fields, and your RPG pools such as HP and MP under the bars. Edit and lock them like the bars; pools and custom field names come from the persona and the agent's settings.

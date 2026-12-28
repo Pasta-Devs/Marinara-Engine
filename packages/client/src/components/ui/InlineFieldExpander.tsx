@@ -48,14 +48,14 @@ export function useInlineFieldExpander({
   const { t: localizeUi } = useTranslation();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const largeTextRef = useRef("");
-  const startValueRef = useRef(value);
+  const startRef = useRef({ title, value });
   const [available, setAvailable] = useState(false);
   // null until first used: a tracker holds dozens of these fields.
   const [expanded, setExpanded] = useState<boolean | null>(null);
 
   useLayoutEffect(() => {
-    if (!editing) startValueRef.current = value;
-  }, [editing, value]);
+    if (!editing) startRef.current = { title, value };
+  }, [editing, title, value]);
 
   useLayoutEffect(() => {
     const field = fieldRef.current;
@@ -64,7 +64,7 @@ export function useInlineFieldExpander({
     const canExpand = editing && !!title && field?.ownerDocument === document;
     setAvailable(canExpand);
     // A one-line input drops line breaks as soon as you type in it.
-    if (canExpand && field instanceof HTMLInputElement && startValueRef.current.includes("\n")) setExpanded(true);
+    if (canExpand && field instanceof HTMLInputElement && startRef.current.value.includes("\n")) setExpanded(true);
   }, [editing, fieldRef, title]);
 
   const keepsEditing = (event: FocusEvent) =>
@@ -85,8 +85,11 @@ export function useInlineFieldExpander({
     fieldRef.current?.focus();
   };
 
-  /** Compared with the text the edit began with, so an update that came meanwhile is not undone by an untouched field. */
-  const isChanged = (text: string) => text.trim() !== startValueRef.current.trim();
+  /**
+   * Compared with the text the edit began with, so an untouched field doesn't undo an update that came meanwhile.
+   * Under another title the row shows another field by now (a reply removed one above it), so nothing is saved there.
+   */
+  const isChanged = (text: string) => title === startRef.current.title && text.trim() !== startRef.current.value.trim();
 
   const expander = title ? (
     <>

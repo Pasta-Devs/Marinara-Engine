@@ -150,7 +150,7 @@ function CustomFieldList({
                     value={field.value}
                     onSave={(value) => updateField(index, { ...field, value })}
                     placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
-                    expandTitle={visibleText(field.name, "Field")}
+                    expandTitle={field.name || localizeUi("ui.trackerPanel.charactertrackercard.field")}
                     className={cn(
                       "min-w-0 justify-start px-0.5 py-0 text-left",
                       valueTypography,

@@ -837,7 +837,7 @@ export function CombinedPlayerPanel({
                       className="flex-1 min-w-0"
                       placeholder={localizeUi("ui.chat.combinedplayerpanel.value")}
                       locked={valueLock.locked || field.locked}
-                      expandTitle={field.name || localizeUi("ui.chat.combinedplayerpanel.field")}
+                      expandTitle={field.name || localizeUi("ui.trackerPanel.charactertrackercard.field")}
                     />
                     <HudFieldLockButton
                       locked={valueLock.locked || field.locked}
@@ -1164,7 +1164,7 @@ export function CustomTrackerPanel({
                 className="flex-1 min-w-0"
                 placeholder={localizeUi("ui.chat.combinedplayerpanel.value")}
                 locked={valueLock.locked || field.locked}
-                expandTitle={field.name || localizeUi("ui.chat.combinedplayerpanel.field")}
+                expandTitle={field.name || localizeUi("ui.trackerPanel.charactertrackercard.field")}
               />
               <HudFieldLockButton
                 locked={valueLock.locked || field.locked}
@@ -2031,6 +2031,8 @@ function QuestCardEditable({
                   label={localizeUi("ui.chat.questcardeditable.objectiveCompletion")}
                 />
                 <InlineEdit
+                  // A reply can put another objective in this row; an edit begun on this one must not land there.
+                  key={objective.text}
                   value={objective.text}
                   onSave={(value) => updateObjectiveText(idx, value)}
                   className={cn("flex-1", objective.completed && "line-through opacity-50")}

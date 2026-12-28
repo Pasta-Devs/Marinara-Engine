@@ -372,7 +372,7 @@ export function CharacterTrackerCard({
           {showMood && (
             <CompactCharacterField
               icon={<HeartPulse size="0.6875rem" />}
-              accessibleLabel="Mood"
+              accessibleLabel={localizeUi("ui.chat.combinedplayerpanel.mood")}
               value={character.mood}
               placeholder={localizeUi("ui.trackerPanel.charactertrackercard.mood")}
               onSave={(mood) => onUpdate({ ...character, mood })}
@@ -388,7 +388,7 @@ export function CharacterTrackerCard({
           {showAppearance && (
             <CompactCharacterField
               icon={<Eye size="0.6875rem" />}
-              accessibleLabel="Look"
+              accessibleLabel={localizeUi("ui.chat.combinedplayerpanel.look")}
               value={character.appearance}
               placeholder={localizeUi("chat.settings.inlineEditor.fields.appearance")}
               onSave={(appearance) => onUpdate({ ...character, appearance: appearance || null })}
@@ -403,7 +403,7 @@ export function CharacterTrackerCard({
           {showOutfit && (
             <CompactCharacterField
               icon={<Shirt size="0.6875rem" />}
-              accessibleLabel="Outfit"
+              accessibleLabel={localizeUi("ui.chat.combinedplayerpanel.outfit")}
               value={character.outfit}
               placeholder={localizeUi("ui.trackerPanel.charactertrackercard.outfit")}
               onSave={(outfit) => onUpdate({ ...character, outfit: outfit || null })}

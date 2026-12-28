@@ -224,8 +224,7 @@ export function QuestRow({
           <span className={cn(OBJECTIVE_RAIL_CLASS, addMode ? "bottom-4" : "bottom-1")} />
           {quest.objectives.map((objective, index) => (
             <QuestObjectiveRow
-              // Not its text: a reply that rewords it would close the editor it is open in.
-              key={index}
+              key={`${objective.text}-${index}`}
               objective={objective}
               deleteMode={deleteMode}
               objectiveGridColumns={objectiveGridColumns}
