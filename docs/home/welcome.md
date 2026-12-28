@@ -29,7 +29,7 @@ Marinara Engine is for adults only. Before anything else, it asks whether you ar
 2. Read the main points. The links open the full **Terms of use** and the **Privacy policy**.
 3. Click **Accept**. If the terms change later, Marinara may show them once more.
 
-The server keeps both answers, so your other browsers and devices do not ask again. On a server that several people use, one answer counts for all of them.
+The server keeps both answers, so your other browsers do not ask again, on any device. The app on each phone asks once for itself. On a server that several people use, one answer counts for all of them.
 
 **No** closes the desktop app and the Android app. A browser and an iPhone show **Marinara Engine is for adults only** instead, and you close the page or the app yourself. If you clicked **No** by mistake, close the browser tab or the app and open Marinara again.
 
