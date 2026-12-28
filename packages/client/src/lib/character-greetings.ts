@@ -109,6 +109,8 @@ export function greetingBody(text: string, allowTags = true): string {
   if (!isHeader) return text.trim();
   const tags = allowTags ? GREETING_TAG_PREFIX.exec(header) : null;
   const rest = tags ? header.slice(tags[0].length) : header;
+  // Tags on a line of their own can have the title line under them.
+  if (tags && !rest.trim()) return greetingBody(lines.slice(1).join("\n"), false);
   const named = GREETING_TITLE_PREFIX.exec(rest);
   const afterTitle = named ? rest.slice(named[0].length) : rest;
   // Prose after a plain-sentence title shares the header line; keep it.
@@ -125,7 +127,9 @@ export function greetingTitleOf(text: string, allowTags = true): string {
   if (header.title) return header.title;
   if (!header.tagText) return "";
   const title = parseGreeting(text, allowTags).title;
-  return header.rest.split("\n", 1)[0]!.replace(/[*_"]/g, "").trim() === title ? title : "";
+  const [first = "", ...below] = header.rest.split("\n");
+  // A greeting that is one line long is its own text, not a title over nothing.
+  return below.join("").trim() && first.replace(/[*_"]/g, "").trim() === title ? title : "";
 }
 
 export const hasGreetingTags = (texts: readonly string[]) =>

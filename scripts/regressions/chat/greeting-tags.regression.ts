@@ -90,6 +90,12 @@ assert.equal(hasGreetingTags(["[OOC] Be kind.\nHi.", "Plain greeting."]), false)
 assert.equal(greetingTitleOf("[OOC] Be kind.\nHi.", false), "");
 assert.equal(greetingBody("**Note**\n[OOC] Note\nBody", false), "[OOC] Note\nBody");
 
+// A title under a tags-only line shows once, and a one-line greeting is not also its own title.
+assert.equal(greetingTitleOf("[Summer]\n**Rooftop**\nThe door sticks."), "Rooftop");
+assert.equal(greetingBody("[Summer]\n**Rooftop**\nThe door sticks."), "The door sticks.");
+assert.equal(greetingBody("[Summer]\nThe door sticks."), "The door sticks.");
+assert.equal(greetingTitleOf("[Summer] Hello."), "");
+
 console.log("greeting-tags regression passed");
 
 // A header sharing its line with the text keeps that text in the opened body.

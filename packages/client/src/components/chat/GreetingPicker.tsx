@@ -105,13 +105,15 @@ export function GreetingPicker({
   const shown = greetings.filter((g) => matchesGreetingTags(g.tags, picked));
   const [open, setOpen] = useState(false);
 
-  // Deleting or editing a greeting renumbers or retags the swipes, so the matches are worked out again.
+  // Deleting or editing a greeting renumbers or retags the swipes, so the matches are worked out again. A
+  // greeting outside them (after a delete, or picked from the list) ends the filter.
+  const switching = useRef(false);
   useEffect(() => {
-    if (!filter || !greetings.length) return;
+    if (switching.current || !filter || !greetings.length) return;
     const indices = greetings.filter((g) => matchesGreetingTags(g.tags, filter.picked)).map((g) => g.index);
-    if (indices.join() === filter.indices.join()) return;
-    setFilter(messageId, indices.length ? { picked: filter.picked, indices } : undefined);
-  }, [filter, greetings, messageId, setFilter]);
+    if (!indices.includes(activeSwipeIndex)) setFilter(messageId, undefined);
+    else if (indices.join() !== filter.indices.join()) setFilter(messageId, { picked: filter.picked, indices });
+  }, [activeSwipeIndex, filter, greetings, messageId, setFilter]);
   // Phones get the shared bottom sheet instead of the popover.
   const [phone, setPhone] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -148,7 +150,9 @@ export function GreetingPicker({
     setFilter(messageId, active ? { picked: next, indices: found.map((g) => g.index) } : undefined);
     if (found.length && !found.some((g) => g.index === activeSwipeIndex)) {
       // A failed switch leaves the old greeting on screen, so the old filter goes back with it.
+      switching.current = true;
       void Promise.resolve(onSetActiveSwipe(found[0]!.index)).then((saved) => {
+        switching.current = false;
         if (saved === false) setFilter(messageId, filter);
       });
     }

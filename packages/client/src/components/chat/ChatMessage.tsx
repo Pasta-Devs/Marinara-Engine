@@ -2716,6 +2716,12 @@ export const ChatMessage = memo(function ChatMessage({
     : greetingHeader?.tagText
       ? message.content.slice(greetingHeader.tagText.length)
       : message.content;
+  // Seeded like the body, so a {{random}} title does not change on every render.
+  const shownTitle = greetingTitle
+    ? resolveMessageMacros(greetingTitle, displayMacroContext, {
+        randomSeed: `${message.id}:${message.activeSwipeIndex ?? 0}`,
+      })
+    : "";
   const displayContent = useMemo(() => formatDisplayContent(shownContent), [formatDisplayContent, shownContent]);
 
   // TTS
@@ -5044,7 +5050,7 @@ export const ChatMessage = memo(function ChatMessage({
                         src={displayAvatarUrl}
                         alt=""
                         className="h-full w-full object-cover"
-                        style={compactAvatarCropStyle}
+                        style={roleplayAvatarCropStyle(compactAvatarCrop, "circle")}
                       />
                     </button>
                   ) : (
@@ -5230,9 +5236,7 @@ export const ChatMessage = memo(function ChatMessage({
                   {roleplayBubbleContent && (
                     <div className="min-w-0 flex-1 px-3 py-3">
                       {greetingTitle && (
-                        <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">
-                          {resolveMessageMacros(greetingTitle, displayMacroContext)}
-                        </h3>
+                        <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">{shownTitle}</h3>
                       )}
                       {roleplayBubbleContent}
                     </div>
@@ -5241,9 +5245,7 @@ export const ChatMessage = memo(function ChatMessage({
               ) : roleplayBubbleContent ? (
                 <div className="px-4 py-3">
                   {greetingTitle && (
-                    <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">
-                      {resolveMessageMacros(greetingTitle, displayMacroContext)}
-                    </h3>
+                    <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">{shownTitle}</h3>
                   )}
                   {roleplayBubbleContent}
                 </div>
