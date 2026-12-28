@@ -63,6 +63,7 @@ import { resetMemoryRecallVectorizerCache } from "../services/memory-recall-embe
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { parameterRefusalService, refusedGenerationParameters } from "../services/llm/parameter-refusals.js";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
+import { imageConnectionTakesReferences } from "../services/image/writer-reference-pictures.js";
 import { logger } from "../lib/logger.js";
 import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
@@ -206,9 +207,15 @@ export async function connectionsRoutes(app: FastifyInstance) {
     }
   };
 
-  app.get("/", async () => {
-    return storage.list();
-  });
+  // An image connection says whether it sends reference pictures to its model: only the server knows (its service,
+  // model, address and workflow decide), and the picture windows ask before they offer a character sheet (#11975).
+  app.get("/", async () =>
+    (await storage.list()).map((conn) =>
+      conn.provider === "image_generation"
+        ? { ...conn, takesReferencePictures: imageConnectionTakesReferences(conn) }
+        : conn,
+    ),
+  );
 
   app.post("/refresh-local-context", async () => refreshLocalContextSizes(storage));
 

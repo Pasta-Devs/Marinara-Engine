@@ -53,7 +53,7 @@ import { generateIllustratorImageVariants } from "../../image/illustrator-image-
 import { createPendingGalleryImages, generatedGalleryPictureDataUrl } from "../../image/gallery-image-generation.js";
 import {
   imageConnectionTakesEntryPictures,
-  imageModelGetsReferencePictures,
+  illustratorReferencePictures,
 } from "../../image/writer-reference-pictures.js";
 import {
   generateCheckedPicture,
@@ -953,16 +953,16 @@ export async function applyRetryResultEffects(args: {
             // Collect optional character visual context. Prefer avatar portraits
             // for references, then fall back to full-body sprites.
             const subjectOnly = illustratorPromptReviewOverride?.subjectOnly === true;
-            const avatarReferencesOn =
-              usesChatIllustratorSettings && typeof chatMeta.illustratorUseAvatarReferences === "boolean"
-                ? chatMeta.illustratorUseAvatarReferences
-                : imagePromptAgent?.resolved.settings?.useAvatarReferences === true;
-            // The image model gets none for "Prompt writer", or for "Automatic" when it cannot take them.
-            const imageModelGetsReferences =
-              !subjectOnly &&
-              (!usesChatIllustratorSettings ||
-                imageModelGetsReferencePictures(chatMeta, imagePromptAgent?.resolved.settings, imgConnFull));
-            const useAvatarRefs = imageModelGetsReferences && avatarReferencesOn;
+            const {
+              avatarReferencesOn,
+              imageModelGetsReferences,
+              include: includeReferences,
+            } = illustratorReferencePictures({
+              chatMeta,
+              agentSettings: imagePromptAgent?.resolved.settings,
+              imageConnection: imgConnFull,
+              usesChatSettings: usesChatIllustratorSettings,
+            });
             const includeCharacterAppearance =
               !subjectOnly &&
               (usesChatIllustratorSettings && typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
@@ -1006,7 +1006,7 @@ export async function applyRetryResultEffects(args: {
                 agentContext.mainResponse ?? "",
               ].join("\n"),
               fallbackToChatCharacters: false,
-              includeReferenceImages: useAvatarRefs,
+              includeReferenceImages: !subjectOnly && includeReferences,
               includePersonaWhenMentionedInPrompt: false,
               ...(pickedCast ? { inferCharactersFromPrompt: false } : {}),
               includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
@@ -1065,7 +1065,7 @@ export async function applyRetryResultEffects(args: {
             // shows, and holds back lorebook pictures, only with avatar references on.
             const references = await assembleReferencePictures({
               location: spatialLocationReferenceImage,
-              cast: useAvatarRefs ? referenceResolution.referencePictures : [],
+              cast: referenceResolution.referencePictures,
               readLorebook:
                 !subjectOnly &&
                 (!avatarReferencesOn || imageModelGetsReferences) &&
@@ -1314,11 +1314,12 @@ export async function applyRetryResultEffects(args: {
                   connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
                   negativePrompt: promptSubmission.negativePrompt,
                   characterPrompts: illustratorCharacterPrompts,
-                  ...(useAvatarRefs
+                  ...(!subjectOnly && includeReferences
                     ? recordedReferenceIds(
                         references,
                         { characterIds: referenceResolution.characterIds, personaId: referenceResolution.personaId },
                         referenceRoom,
+                        includeReferences === "sheets",
                       )
                     : { referenceCharacterIds: [], referencePersonaId: null }),
                   locationImageId: references.locationKept ? retryOwnerSpatialProjection?.referenceImageId : null,

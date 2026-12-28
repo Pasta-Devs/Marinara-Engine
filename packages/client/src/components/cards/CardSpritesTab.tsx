@@ -32,6 +32,7 @@ import {
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
+import type { CharacterSheetReference } from "../ui/character-sheet-reference";
 import { Trash2, X, Image, Upload, Plus, Crop, ImageDown, Eraser, Wand2, RotateCcw, Pencil } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { downloadSpriteFile } from "../../lib/sprite-download";
@@ -97,6 +98,7 @@ export function CardSpritesTab({
   cardName,
   defaultAppearance,
   defaultAvatarUrl,
+  characterSheet,
   wardrobe,
 }: {
   library: CardLibrary;
@@ -104,6 +106,7 @@ export function CardSpritesTab({
   cardName?: string;
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
+  characterSheet?: CharacterSheetReference | null;
   /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
   wardrobe?: SpriteLibraryWardrobe;
 }) {
@@ -1044,6 +1047,7 @@ export function CardSpritesTab({
           existingExpressionSprites={portraitExpressionSprites}
           defaultAppearance={defaultAppearance}
           defaultAvatarUrl={defaultAvatarUrl}
+          characterSheet={characterSheet}
           onSpritesGenerated={() => {
             queryClient.invalidateQueries({ queryKey: spriteKeys.list(cardId) });
           }}

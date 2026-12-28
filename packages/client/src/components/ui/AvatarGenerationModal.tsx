@@ -4,7 +4,7 @@ import { toastError } from "../../lib/error-text";
 import { useConnections } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
-import { readBlobAsDataUrl } from "../../lib/read-file";
+import { imageUrlToDataUrl } from "../../lib/read-file";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
@@ -13,6 +13,11 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { gallerySheetGrid, parseGallerySheetNames } from "@marinara-engine/shared";
+import {
+  CharacterSheetReferenceRow,
+  useLikenessReferences,
+  type CharacterSheetReference,
+} from "./character-sheet-reference";
 import { GallerySheetCells, useGallerySheetCells, type GallerySheetCut } from "./GallerySheetCells";
 import type { GalleryImageUploadMetadata } from "../../lib/gallery-image-upload";
 
@@ -64,6 +69,8 @@ type AvatarGenerationModalProps = {
   /** The draft's negative image tags (only when its image appearance is on); sent for an avatar, no field shown. */
   negativeTags?: string;
   defaultAvatarUrl?: string | null;
+  /** The card's character sheet, offered where the avatar is offered as a likeness. */
+  characterSheet?: CharacterSheetReference | null;
   neutralFullBodyReferenceUrl?: string | null;
   onClose: () => void;
   onUseAvatar: (avatarDataUrl: string, metadata?: GalleryImageUploadMetadata) => Promise<void> | void;
@@ -80,20 +87,11 @@ type ImageConnectionOption = {
   model?: string;
   provider?: string;
   defaultForAgents?: boolean | string;
+  takesReferencePictures?: boolean;
 };
 
 function isDefaultImageConnection(connection: ImageConnectionOption): boolean {
   return connection.defaultForAgents === true || connection.defaultForAgents === "true";
-}
-
-async function imageUrlToDataUrl(src: string, errorMessage: string): Promise<string> {
-  if (src.startsWith("data:")) return src;
-  const response = await fetch(src);
-  if (!response.ok) throw new Error(errorMessage);
-  const blob = await response.blob();
-  return await readBlobAsDataUrl(blob).catch(() => {
-    throw new Error(errorMessage);
-  });
 }
 
 export function AvatarGenerationModal({
@@ -105,6 +103,7 @@ export function AvatarGenerationModal({
   defaultAppearance,
   negativeTags,
   defaultAvatarUrl,
+  characterSheet,
   neutralFullBodyReferenceUrl,
   onClose,
   onUseAvatar,
@@ -129,7 +128,6 @@ export function AvatarGenerationModal({
   const debugMode = useUIStore((s) => s.debugMode);
   const [appearance, setAppearance] = useState(defaultAppearance ?? "");
   const [connectionId, setConnectionId] = useState<string | null>(null);
-  const [useCurrentAvatarReference, setUseCurrentAvatarReference] = useState(false);
   const [useNeutralFullBodyReference, setUseNeutralFullBodyReference] = useState(false);
   const [generatedAvatar, setGeneratedAvatar] = useState<string | null>(null);
   const [generatedPrompt, setGeneratedPrompt] = useState("");
@@ -157,6 +155,13 @@ export function AvatarGenerationModal({
   const isBackground = mode === "background";
   const isStickerSheet = mode === "sticker-sheet" || mode === "emoji-sheet";
   const isWide = isCharacterSheet || isBackground;
+  // Not for a place, a lorebook cover or the sheet itself.
+  const offeredSheet = isCharacterSheet || isCover || isBackground ? null : (characterSheet ?? null);
+  const sheetUnsupported =
+    imageConnections.find((connection) => connection.id === effectiveConnectionId)?.takesReferencePictures === false;
+  const likeness = useLikenessReferences(offeredSheet, sheetUnsupported);
+  // Only the full prompt or an appearance can be drawn from, unless the sheet shows the looks.
+  const nothingToDraw = fullPrompt ? !fullPrompt.prompt.trim() : !appearance.trim() && !likeness.sheetTicked;
   const sheetNames = useMemo(
     () => (isStickerSheet ? parseGallerySheetNames(stickerNames[mode]) : []),
     [isStickerSheet, mode, stickerNames],
@@ -184,7 +189,7 @@ export function AvatarGenerationModal({
     setGalleryKind("character-sheet");
     sheetCells.reset();
     setAppearance(galleryCreate ? galleryCreate.seeds["character-sheet"] : (defaultAppearance ?? ""));
-    setUseCurrentAvatarReference(!!defaultAvatarUrl);
+    likeness.reset();
     setUseNeutralFullBodyReference(false);
     setGeneratedAvatar(null);
     setGeneratedPrompt("");
@@ -247,9 +252,13 @@ export function AvatarGenerationModal({
     connectionId: effectiveConnectionId,
     purpose: mode,
     name: payloadName,
-    // The server wants a description; a card with none (or a hand-written full prompt) still gets one. The
-    // preview is built from the fields alone, so rebuilding never wraps the open full prompt inside itself.
-    appearance: appearance.trim() || (options.forPreview ? "" : fullPrompt?.prompt.trim()) || payloadName,
+    // Without the character sheet the server wants a description; a card with none (or a hand-written full prompt)
+    // still gets one. The preview is built from the fields alone, so rebuilding never wraps the open full prompt
+    // inside itself.
+    appearance:
+      appearance.trim() ||
+      (likeness.sheetTicked ? "" : (options.forPreview ? "" : fullPrompt?.prompt.trim()) || payloadName),
+    ...(likeness.sheetTicked ? { characterSheetReference: true } : {}),
     negativeTags: negativeTags?.trim() || undefined,
     referenceImages,
     // An item's picture takes only the likeness from the avatar, not its clothes (NovelAI V5 reference outfit).
@@ -283,7 +292,7 @@ export function AvatarGenerationModal({
 
   const handleGenerate = async () => {
     if (!effectiveConnectionId || generating) return;
-    if (fullPrompt ? !fullPrompt.prompt.trim() : !appearance.trim()) return;
+    if (nothingToDraw) return;
     if (isStickerSheet && sheetNames.length === 0) return;
     setGenerating(true);
     sheetCells.reset();
@@ -292,7 +301,8 @@ export function AvatarGenerationModal({
       const referenceUrls = [
         isCharacterSheet && useNeutralFullBodyReference && neutralFullBodyReferenceUrl,
         // A background shows the place, not the character, so it sends no likeness.
-        !isBackground && useCurrentAvatarReference && defaultAvatarUrl,
+        !isBackground && likeness.avatarTicked && defaultAvatarUrl,
+        likeness.sheetTicked && offeredSheet?.url,
       ].filter((url): url is string => typeof url === "string" && url.length > 0);
       const referenceImages = referenceUrls.length
         ? await Promise.all(
@@ -453,7 +463,7 @@ export function AvatarGenerationModal({
               onClick={handleGenerate}
               disabled={
                 !effectiveConnectionId ||
-                (fullPrompt ? !fullPrompt.prompt.trim() : !appearance.trim()) ||
+                nothingToDraw ||
                 (isStickerSheet && sheetNames.length === 0) ||
                 generating ||
                 saving
@@ -655,8 +665,8 @@ export function AvatarGenerationModal({
               {defaultAvatarUrl && !isBackground && (
                 <label className="flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
                   <Checkbox
-                    checked={useCurrentAvatarReference}
-                    onChange={(event) => setUseCurrentAvatarReference(event.target.checked)}
+                    checked={likeness.avatarTicked}
+                    onChange={(event) => likeness.setAvatarTicked(event.target.checked)}
                     className="accent-[var(--primary)]"
                   />
                   <img
@@ -678,6 +688,15 @@ export function AvatarGenerationModal({
                     )}
                   </span>
                 </label>
+              )}
+
+              {offeredSheet && (
+                <CharacterSheetReferenceRow
+                  sheet={offeredSheet}
+                  checked={likeness.sheetTicked}
+                  unsupported={sheetUnsupported}
+                  onChange={likeness.setSheetTicked}
+                />
               )}
             </div>
 

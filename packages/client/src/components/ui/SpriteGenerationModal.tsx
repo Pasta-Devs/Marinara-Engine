@@ -13,7 +13,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
-import { readBlobAsDataUrl } from "../../lib/read-file";
+import { imageUrlToDataUrl, readBlobAsDataUrl } from "../../lib/read-file";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import {
   imageConnectionMakesTransparentPicture,
@@ -26,6 +26,11 @@ import { Spinner } from "./Spinner";
 import { clampPercent, cropSpriteDataUrl, percentToPixels } from "./SpriteFrameEditor";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
+import {
+  CharacterSheetReferenceRow,
+  useLikenessReferences,
+  type CharacterSheetReference,
+} from "./character-sheet-reference";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 import { pickFiles } from "../../lib/pick-files";
@@ -45,6 +50,8 @@ interface SpriteGenerationModalProps {
   defaultAppearance?: string;
   /** Pre-filled avatar (base64 data URL) for reference */
   defaultAvatarUrl?: string | null;
+  /** The card's character sheet, offered as a reference beside the avatar. */
+  characterSheet?: CharacterSheetReference | null;
   /** Callback after sprites are saved, with the label each was saved as and the face it was drawn as */
   onSpritesGenerated?: (saved: Array<{ label: string; drawnAs?: string }>) => void;
   /** Expressions offered instead of the full list, in order; grids larger than the list are hidden. The
@@ -125,6 +132,7 @@ type GenerationConnectionOption = {
   imageGenerationSource?: string | null;
   imageService?: string | null;
   imageTransparency?: "supported" | "unsupported" | null;
+  takesReferencePictures?: boolean;
 };
 
 interface SliceAdjustments {
@@ -591,6 +599,7 @@ export function SpriteGenerationModal({
   existingExpressionSprites = [],
   defaultAppearance,
   defaultAvatarUrl,
+  characterSheet = null,
   onSpritesGenerated,
   expressionChoices,
   expressionGroups,
@@ -610,7 +619,6 @@ export function SpriteGenerationModal({
   // Config state
   const [appearance, setAppearance] = useState(defaultAppearance ?? "");
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
-  const [useCurrentAvatarReference, setUseCurrentAvatarReference] = useState(false);
   // On by default: a saved sprite keeps new art looking like the art the character already has.
   const [useSavedSpriteReference, setUseSavedSpriteReference] = useState(true);
   const [preset, setPreset] = useState<PresetKey>(DEFAULT_SPRITE_PRESET);
@@ -777,38 +785,6 @@ export function SpriteGenerationModal({
   // Pictures still showing the solid background a see-through Model sent back (not cleaned yet).
   const opaqueCellCount = cells.filter((cell) => cell.opaque && cell.dataUrl === cell.rawDataUrl).length;
   const activeFrameCell = activeFrameIndex === null ? null : (cells[activeFrameIndex] ?? null);
-  const hasCurrentAvatarReference = !!defaultAvatarUrl;
-  // The saved face the character rests on (neutral when there is one), drawn from as a reference.
-  const savedSpriteReferenceUrl = useMemo(
-    () =>
-      (
-        existingPortraitSprites.find((sprite) => sprite.expression === "neutral") ??
-        existingPortraitSprites.find((sprite) => ["idle", "default", "calm", "normal"].includes(sprite.expression)) ??
-        existingPortraitSprites[0]
-      )?.url ?? null,
-    [existingPortraitSprites],
-  );
-  const savedSpriteReferenceOn = useSavedSpriteReference && !!savedSpriteReferenceUrl;
-  const avatarReferenceOn = useCurrentAvatarReference && hasCurrentAvatarReference;
-  const maxUploadedReferenceImages = 4 - Number(avatarReferenceOn) - Number(savedSpriteReferenceOn);
-  // The saved sprite can turn on after uploads (its list loads late): never keep an upload that would not be sent.
-  useEffect(() => {
-    setReferenceImages((prev) =>
-      prev.length > maxUploadedReferenceImages ? prev.slice(0, Math.max(0, maxUploadedReferenceImages)) : prev,
-    );
-  }, [maxUploadedReferenceImages, referenceImages.length]);
-  const effectiveReferenceImages = useMemo(
-    () =>
-      [
-        avatarReferenceOn ? defaultAvatarUrl : null,
-        savedSpriteReferenceOn ? savedSpriteReferenceUrl : null,
-        ...referenceImages,
-      ]
-        .filter((img): img is string => !!img)
-        .slice(0, 4),
-    [avatarReferenceOn, defaultAvatarUrl, referenceImages, savedSpriteReferenceOn, savedSpriteReferenceUrl],
-  );
-
   const defaultImageConnectionId = imageConnections.find(isDefaultGenerationConnection)?.id ?? null;
   const defaultVideoConnectionId = videoConnections.find(isDefaultGenerationConnection)?.id ?? null;
   const effectiveConnectionId = animatedExpressionMode
@@ -822,6 +798,76 @@ export function SpriteGenerationModal({
         : (imageConnections.find((connection) => connection.id === effectiveConnectionId) ?? null),
     [animatedExpressionMode, effectiveConnectionId, imageConnections],
   );
+  // A video connection takes one picture; whether an image connection takes any depends on its service and model.
+  const sheetUnsupported = selectedImageConnection?.takesReferencePictures === false;
+  const {
+    avatarTicked,
+    sheetTicked,
+    setAvatarTicked,
+    setSheetTicked,
+    reset: resetLikeness,
+  } = useLikenessReferences(characterSheet, sheetUnsupported);
+  const hasCurrentAvatarReference = !!defaultAvatarUrl;
+  // The saved face the character rests on (neutral when there is one), drawn from as a reference.
+  const savedSpriteReferenceUrl = useMemo(
+    () =>
+      (
+        existingPortraitSprites.find((sprite) => sprite.expression === "neutral") ??
+        existingPortraitSprites.find((sprite) => ["idle", "default", "calm", "normal"].includes(sprite.expression)) ??
+        existingPortraitSprites[0]
+      )?.url ?? null,
+    [existingPortraitSprites],
+  );
+  const savedSpriteReferenceOn = useSavedSpriteReference && !!savedSpriteReferenceUrl;
+  const avatarReferenceOn = avatarTicked && hasCurrentAvatarReference;
+  const maxUploadedReferenceImages =
+    4 - Number(avatarReferenceOn) - Number(sheetTicked) - Number(savedSpriteReferenceOn);
+  // The saved sprite can turn on after uploads (its list loads late): never keep an upload that would not be sent.
+  useEffect(() => {
+    setReferenceImages((prev) =>
+      prev.length > maxUploadedReferenceImages ? prev.slice(0, Math.max(0, maxUploadedReferenceImages)) : prev,
+    );
+  }, [maxUploadedReferenceImages, referenceImages.length]);
+  const effectiveReferenceImages = useMemo(
+    () =>
+      [
+        avatarReferenceOn ? defaultAvatarUrl : null,
+        sheetTicked ? characterSheet?.url : null,
+        savedSpriteReferenceOn ? savedSpriteReferenceUrl : null,
+        ...referenceImages,
+      ]
+        .filter((img): img is string => !!img)
+        .slice(0, 4),
+    [
+      avatarReferenceOn,
+      characterSheet?.url,
+      defaultAvatarUrl,
+      referenceImages,
+      savedSpriteReferenceOn,
+      savedSpriteReferenceUrl,
+      sheetTicked,
+    ],
+  );
+  /** What a request says of the character: the appearance and the references, the sheet read here because the server
+   *  reads avatar and sprite addresses itself, but no gallery picture's. */
+  const requestLikeness = useCallback(
+    async () => ({
+      appearance,
+      ...(sheetTicked ? { characterSheetReference: true } : {}),
+      referenceImages:
+        effectiveReferenceImages.length > 0
+          ? await Promise.all(
+              effectiveReferenceImages.map((image) =>
+                image === characterSheet?.url
+                  ? imageUrlToDataUrl(image, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed"))
+                  : image,
+              ),
+            )
+          : undefined,
+    }),
+    [appearance, characterSheet?.url, effectiveReferenceImages, localizeUi, sheetTicked],
+  );
+
   const selectedImageModel = selectedImageConnection?.model?.trim().toLowerCase() ?? "";
   // Whether the chosen Model draws see-through pictures (its Transparent backgrounds setting, or a known model).
   const selectedConnectionDrawsTransparency = selectedImageConnection
@@ -927,7 +973,7 @@ export function SpriteGenerationModal({
     setNoBackground(true);
     setAppearance(defaultAppearance ?? "");
     setReferenceImages([]);
-    setUseCurrentAvatarReference(!!defaultAvatarUrl);
+    resetLikeness();
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -948,7 +994,7 @@ export function SpriteGenerationModal({
   }, [
     abortActiveGeneration,
     defaultAppearance,
-    defaultAvatarUrl,
+    resetLikeness,
     entityId,
     expressionChoices,
     initialExpressions,
@@ -963,7 +1009,7 @@ export function SpriteGenerationModal({
     abortActiveGeneration();
     setAppearance(defaultAppearance ?? "");
     setReferenceImages([]);
-    setUseCurrentAvatarReference(!!defaultAvatarUrl);
+    resetLikeness();
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -979,7 +1025,7 @@ export function SpriteGenerationModal({
     setNativeTransparentPng(true);
     setNoBackground(true);
     setError(null);
-  }, [abortActiveGeneration, defaultAppearance, defaultAvatarUrl, entityId]);
+  }, [abortActiveGeneration, defaultAppearance, resetLikeness, entityId]);
 
   useEffect(() => {
     if (activeFrameIndex !== null && activeFrameIndex >= cells.length) {
@@ -1072,10 +1118,14 @@ export function SpriteGenerationModal({
   );
 
   const sheetRequestBody = useCallback(
-    (expressions: string[], grid: SpriteGrid, matchedFullBodyMode: boolean, neutralFullBodyReference?: string) => ({
+    async (
+      expressions: string[],
+      grid: SpriteGrid,
+      matchedFullBodyMode: boolean,
+      neutralFullBodyReference?: string,
+    ) => ({
       connectionId: effectiveConnectionId,
-      appearance,
-      referenceImages: effectiveReferenceImages.length > 0 ? effectiveReferenceImages : undefined,
+      ...(await requestLikeness()),
       expressions,
       cols: grid.cols,
       rows: grid.rows,
@@ -1094,9 +1144,8 @@ export function SpriteGenerationModal({
       ...(checkExpressions && decisionReadsPictures && spriteType === "expressions" ? { checkExpressions: true } : {}),
     }),
     [
-      appearance,
+      requestLikeness,
       effectiveConnectionId,
-      effectiveReferenceImages,
       nativeTransparentPng,
       noBackground,
       cleanupStrength,
@@ -1120,7 +1169,7 @@ export function SpriteGenerationModal({
       const signal = generationControllerRef.current?.signal;
       if (signal?.aborted) throw new SpriteGenerationAbortedError();
 
-      const payload = sheetRequestBody(expressions, grid, matchedFullBodyMode, neutralFullBodyReference);
+      const payload = await sheetRequestBody(expressions, grid, matchedFullBodyMode, neutralFullBodyReference);
 
       // Prompts already reviewed with the run's other pictures; the server picks this picture's by id.
       if (reviewedPrompts) {
@@ -1169,8 +1218,7 @@ export function SpriteGenerationModal({
 
       const payload = {
         connectionId: effectiveConnectionId,
-        appearance,
-        referenceImages: effectiveReferenceImages.length > 0 ? effectiveReferenceImages : undefined,
+        ...(await requestLikeness()),
         expressions,
         nativeTransparentPng,
         noBackground,
@@ -1214,9 +1262,8 @@ export function SpriteGenerationModal({
       );
     },
     [
-      appearance,
+      requestLikeness,
       effectiveConnectionId,
-      effectiveReferenceImages,
       nativeTransparentPng,
       noBackground,
       openPromptReview,
@@ -1495,7 +1542,7 @@ export function SpriteGenerationModal({
           for (const [index, batch] of faceBatches.entries()) {
             const preview = await api.post<GenerateSheetPreviewResult>(
               "/sprites/generate-sheet/preview",
-              sheetRequestBody(batch, generationGrid, false),
+              await sheetRequestBody(batch, generationGrid, false),
               { signal: controller.signal },
             );
             // The pictures share a grid, so the server's titles match; name each card after its faces. The ids
@@ -1704,7 +1751,7 @@ export function SpriteGenerationModal({
     try {
       const preview = await api.post<GenerateSheetPreviewResult>(
         "/sprites/generate-sheet/preview",
-        sheetRequestBody(batch, generationGrid, false),
+        await sheetRequestBody(batch, generationGrid, false),
         { signal: controller.signal },
       );
       if (generationRunIdRef.current !== runId) return;
@@ -2193,7 +2240,7 @@ export function SpriteGenerationModal({
                   generationUnavailable ||
                   !effectiveConnectionId ||
                   cappedSelectedExpressions.length === 0 ||
-                  !appearance.trim()
+                  (!appearance.trim() && !sheetTicked)
                 }
                 title={generationUnavailable ? generationUnavailableReason : undefined}
                 className={SHEET_BUTTON_PRIMARY}
@@ -2361,10 +2408,10 @@ export function SpriteGenerationModal({
               {hasCurrentAvatarReference && (
                 <label className="mb-2 flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
                   <Checkbox
-                    checked={useCurrentAvatarReference}
+                    checked={avatarTicked}
                     onChange={(e) => {
                       const enabled = e.target.checked;
-                      setUseCurrentAvatarReference(enabled);
+                      setAvatarTicked(enabled);
                       // Keep the uploads within what is left of the four, so every shown reference is sent.
                       if (enabled) {
                         setReferenceImages((prev) => prev.slice(0, Math.max(0, 3 - Number(savedSpriteReferenceOn))));
@@ -2381,6 +2428,16 @@ export function SpriteGenerationModal({
                     {localizeUi("ui.ui.spritegenerationmodal.useCurrentAvatarAsAReferenceImage")}
                   </span>
                 </label>
+              )}
+              {characterSheet && (
+                <div className="mb-2">
+                  <CharacterSheetReferenceRow
+                    sheet={characterSheet}
+                    checked={sheetTicked}
+                    unsupported={sheetUnsupported}
+                    onChange={setSheetTicked}
+                  />
+                </div>
               )}
               {savedSpriteReferenceUrl && (
                 <label className="mb-2 flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
@@ -2405,7 +2462,7 @@ export function SpriteGenerationModal({
               )}
               <div className="flex items-start gap-3">
                 <div className="flex flex-wrap gap-2">
-                  {useCurrentAvatarReference && defaultAvatarUrl && (
+                  {avatarReferenceOn && defaultAvatarUrl && (
                     <div className="relative">
                       <img
                         src={defaultAvatarUrl}

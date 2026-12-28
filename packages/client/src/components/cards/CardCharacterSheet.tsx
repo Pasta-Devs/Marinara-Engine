@@ -116,6 +116,18 @@ export function CardCharacterSheetSection({
           {localizeUi(expanded ? "sprites.library.close" : "sprites.library.manage")}
         </button>
       </div>
+      {/* Outside "Manage", so it is seen as soon as a sheet is chosen. */}
+      {selectedImage && (
+        <SettingsSwitch
+          label={<span className="font-medium">{localizeUi("ui.characters.charactersheet.useAsReference")}</span>}
+          description={localizeUi("ui.characters.charactersheet.useAsReferenceDescription")}
+          checked={useAsReference}
+          disabled={pending}
+          onChange={(checked) => void handleChange({ useCharacterSheetAsReference: checked })}
+          labelPosition="start"
+          className="justify-between"
+        />
+      )}
       {expanded && (
         <div id={referenceId} className="grid gap-5 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
           <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
@@ -173,16 +185,6 @@ export function CardCharacterSheetSection({
               onFilesSelected={(files) => void handleUpload(files)}
               icon={<Upload size="1rem" />}
               className="w-full"
-            />
-
-            <SettingsSwitch
-              label={<span className="font-medium">{localizeUi("ui.characters.charactersheet.useAsReference")}</span>}
-              description={localizeUi("ui.characters.charactersheet.useAsReferenceDescription")}
-              checked={Boolean(selectedImage) && useAsReference}
-              disabled={!selectedImage || pending}
-              onChange={(checked) => void handleChange({ useCharacterSheetAsReference: checked })}
-              labelPosition="start"
-              className="justify-between"
             />
 
             {(selectedImage || selectionMissing) && (

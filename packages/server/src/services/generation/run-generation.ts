@@ -61,7 +61,7 @@ import {
   WRITER_REFERENCE_NAMES_MEMORY_KEY,
   collectWriterReferencePictures,
   imageConnectionTakesEntryPictures,
-  imageModelGetsReferencePictures,
+  illustratorReferencePictures,
   readWriterReferenceNames,
   writerRejectsPictures,
   writerVisionKey,
@@ -16541,15 +16541,16 @@ export function createGenerationRunner(
                       // portraits for references, then fall back to full-body sprites.
                       // Illustrate commands follow the same reference switch as automatic and manual
                       // illustrations; naming characters only narrows whose references are sent.
-                      const avatarReferencesOn =
-                        usesChatIllustratorSettings && typeof chatMeta.illustratorUseAvatarReferences === "boolean"
-                          ? chatMeta.illustratorUseAvatarReferences
-                          : imagePromptAgent?.settings?.useAvatarReferences === true;
-                      // The image model gets none for "Prompt writer", or for "Automatic" when it cannot take them.
-                      const imageModelGetsReferences =
-                        !usesChatIllustratorSettings ||
-                        imageModelGetsReferencePictures(chatMeta, imagePromptAgent?.settings, imgConnFull);
-                      const useAvatarRefs = avatarReferencesOn && imageModelGetsReferences;
+                      const {
+                        avatarReferencesOn,
+                        imageModelGetsReferences,
+                        include: includeReferences,
+                      } = illustratorReferencePictures({
+                        chatMeta,
+                        agentSettings: imagePromptAgent?.settings,
+                        imageConnection: imgConnFull,
+                        usesChatSettings: usesChatIllustratorSettings,
+                      });
                       const includeCharacterAppearance =
                         usesChatIllustratorSettings &&
                         typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
@@ -16582,7 +16583,7 @@ export function createGenerationRunner(
                           completedResponse,
                         ].join("\n"),
                         fallbackToChatCharacters: false,
-                        includeReferenceImages: useAvatarRefs,
+                        includeReferenceImages: includeReferences,
                         includePersonaWhenMentionedInPrompt: false,
                         includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
                         // A reference budget picks among all of them (#10227); without one the location keeps a slot.
@@ -16640,7 +16641,7 @@ export function createGenerationRunner(
                       // "Reference pictures go to" shows, and holds back lorebook pictures, only with avatar references on.
                       const references = await assembleReferencePictures({
                         location: spatialLocationReferenceImage,
-                        cast: useAvatarRefs ? referenceResolution.referencePictures : [],
+                        cast: referenceResolution.referencePictures,
                         readLorebook:
                           (!avatarReferencesOn || imageModelGetsReferences) &&
                           imageConnectionTakesEntryPictures(imgConnFull)
@@ -16821,7 +16822,7 @@ export function createGenerationRunner(
                               ? (imageResult.effectiveNegativePrompt ?? providerAwareImageFallback.negativePrompt ?? "")
                               : finalNegativePrompt,
                             characterPrompts: illustratorCharacterPrompts,
-                            ...(useAvatarRefs
+                            ...(includeReferences
                               ? recordedReferenceIds(
                                   references,
                                   {
@@ -16829,6 +16830,7 @@ export function createGenerationRunner(
                                     personaId: referenceResolution.personaId,
                                   },
                                   referenceRoom,
+                                  includeReferences === "sheets",
                                 )
                               : { referenceCharacterIds: [], referencePersonaId: null }),
                             locationImageId: references.locationKept

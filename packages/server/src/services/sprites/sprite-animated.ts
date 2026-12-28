@@ -21,6 +21,7 @@ import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { resolveVideoConnectionFallback } from "../generation/media-connection-fallback.js";
 import { convertMp4ToGif } from "../../platform/ffmpeg-gif.js";
 import { getSharp } from "../image/sharp-runtime.js";
+import { SHEET_APPEARANCE } from "../image/sheet-appearance.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import {
@@ -177,7 +178,7 @@ async function resolveVideoReferenceImage(input?: string): Promise<VideoReferenc
 }
 
 /** The video prompts an animated expression request would send, one per expression, for the user to review first.
- *  `body.appearance` must not be blank (the route checks it). */
+ *  A blank `body.appearance` is drawn from the character sheet (the route checks that one is sent). */
 export async function previewAnimatedExpressionPrompts(
   db: DB,
   body: SpriteGenerateAnimatedBody,
@@ -194,7 +195,7 @@ export async function previewAnimatedExpressionPrompts(
   );
   const promptOverridesStorage = createPromptOverridesStorage(db);
   const promptOverrides = readSpritePromptOverrides(body.promptOverrides);
-  const appearance = body.appearance!.trim();
+  const appearance = body.appearance?.trim() || SHEET_APPEARANCE;
   const items = await Promise.all(
     expressions.map(async (expression) => {
       const prompt = await buildAnimatedExpressionPrompt({
@@ -220,7 +221,7 @@ export async function previewAnimatedExpressionPrompts(
 }
 
 /** Reads what an animated expression request needs and returns its generation, which runs under the sprite
- *  deadline. `body.appearance` must not be blank (the route checks it). */
+ *  deadline. A blank `body.appearance` is drawn from the character sheet (the route checks that one is sent). */
 export async function prepareAnimatedExpressions(
   db: DB,
   body: SpriteGenerateAnimatedBody,
@@ -239,7 +240,7 @@ export async function prepareAnimatedExpressions(
   );
   const promptOverridesStorage = createPromptOverridesStorage(db);
   const promptOverrides = readSpritePromptOverrides(body.promptOverrides);
-  const appearance = body.appearance!.trim();
+  const appearance = body.appearance?.trim() || SHEET_APPEARANCE;
   const rawRefs = body.referenceImages?.length
     ? body.referenceImages
     : body.referenceImage

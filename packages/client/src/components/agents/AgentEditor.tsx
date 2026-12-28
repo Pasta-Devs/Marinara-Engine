@@ -5909,7 +5909,7 @@ export function AgentEditor() {
                       "ui.agents.agenteditor.sendsReferencesOnlyForCharactersOrPersonaNamesMatched",
                     )}
                   />
-                  {isIllustratorAgent && localUseAvatarReferences && (
+                  {isIllustratorAgent && (
                     <div className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
                       <span className="text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.agents.agenteditor.referencePictureTarget")}

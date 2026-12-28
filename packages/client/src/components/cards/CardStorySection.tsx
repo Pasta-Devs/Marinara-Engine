@@ -13,6 +13,7 @@ import {
 import { MariFieldReview } from "../characters/MariFieldReview";
 import { EditorSection } from "../ui/EditorShell";
 import { MacroTextarea } from "../ui/MacroTextarea";
+import { useCharacterSheetReference } from "../ui/character-sheet-reference";
 import { CardColorsSection } from "./CardColorsSection";
 import { CardFieldsTab, type CardFieldsTabField, type CardFieldsTabFieldContext } from "./CardFieldsTab";
 import { CardProseSectionHeader } from "./CardProse";
@@ -310,6 +311,7 @@ export function CardStorySection({
   const { t: localizeUi } = useUiTranslation();
   const isCharacter = library === "character";
   const ext = extensionsOf(data);
+  const characterSheet = useCharacterSheetReference(library, cardId, ext);
   const values: Record<CardFieldKey, string> = {
     summary: stringOrEmpty(data.summary),
     description: stringOrEmpty(data.description),
@@ -421,6 +423,7 @@ export function CardStorySection({
       onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
       wardrobeJumps={wardrobeJumps}
       avatarUrl={avatarUrl}
+      characterSheet={characterSheet}
       renderFooter={chipsFor}
       onTextareaRef={(key, element) => {
         fieldRefs.current[key] = element;

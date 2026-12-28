@@ -55,6 +55,8 @@ export type SpriteGenerateSheetBody = {
   appearance?: string;
   referenceImage?: string;
   referenceImages?: string[];
+  /** One of the reference pictures is the card's character sheet, so `appearance` may be empty (#11975). */
+  characterSheetReference?: boolean;
   expressions?: string[];
   cols?: number;
   rows?: number;
@@ -472,7 +474,7 @@ function buildFullBodyExpressionSheetPrompt({
     fillerCount > 0
       ? `fill the remaining ${fillerCount} cells with neutral relaxed standing idle filler sprites; filler cells are ignored after slicing,`
       : undefined,
-    `${appearance},`,
+    appearance && `${appearance},`,
     `each cell shows one complete full-body character from head to toe, centered upright, feet visible, no cropping,`,
     `the character must use no more than 78% of the cell height; leave at least 10% empty padding above the head and 12% empty padding below the feet inside every cell,`,
     `feet and shoes must be clearly above the bottom border or gutter, especially in the final row, never touching or cut by the cell edge,`,
