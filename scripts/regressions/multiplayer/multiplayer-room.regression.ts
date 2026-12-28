@@ -1155,6 +1155,33 @@ try {
     }).messages.length,
     0,
   );
+  // A guest reads a mask's phrase; its truth is in no part of what the room sends.
+  const maskedRow = {
+    id: "masked_12345",
+    role: "assistant",
+    characterId: null,
+    content: "A tall guest waits.",
+    extra: {
+      roleplayCommandActivity: [
+        {
+          command: { type: "mask", show: "A tall guest", truth: "KING OREN" },
+          raw: '[mask: show="A tall guest" truth="KING OREN"]',
+          contentOffset: 0,
+        },
+      ],
+    },
+    createdAt: new Date().toISOString(),
+  };
+  const maskedView = JSON.stringify(
+    projectRoomSnapshot({
+      room: next,
+      chat: { name: "Roleplay", mode: "roleplay" },
+      selfId: guestPlayer.id,
+      connected: new Set(),
+      messages: [maskedRow],
+    }),
+  );
+  assert.ok(maskedView.includes("A tall guest waits.") && !maskedView.includes("KING OREN"), maskedView);
   await store.stop();
   await assert.rejects(
     store.action(guestPlayer.id, action(1, { type: "pass", roundId: next.round!.id, submissionRevision: 0 })),

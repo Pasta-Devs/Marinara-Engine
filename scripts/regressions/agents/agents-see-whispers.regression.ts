@@ -44,6 +44,7 @@ const selectorPrompts: string[] = [];
 let decisionAnswers: Record<string, number> = {};
 let selectorAnswer: string[] = [];
 let outputs: string[] = [];
+let agentNote = "Agent note.";
 const provider = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw);
   if (request.url?.endsWith("/systemone")) {
@@ -77,7 +78,7 @@ const provider = await startFakeProvider((request, response, raw) => {
       : sentinel === "REWRITE_AGENT_FIXTURE"
         ? JSON.stringify({ editNeeded: false, editedText: "", changes: [] })
         : sentinel
-          ? "Agent note."
+          ? agentNote
           : outputs.shift();
   assert.notEqual(content, undefined, "unexpected provider request");
   if (body.stream) {
@@ -246,6 +247,57 @@ try {
   const bobView = mainPrompts.at(-1)!;
   assert(bobView.includes("USER_SECRET") && bobView.includes("REPLY_SECRET"), "the recipient keeps its whispers");
   assert(!bobView.includes("PERSONA_SECRET") && !bobView.includes("[Private whisper to Bob:"));
+
+  // Masks (#11970): agents read the phrase and its truth in place, hear once how to use them, and what they return
+  // holds only the phrase. Without a mask in what they read, their request says nothing about it.
+  assert(!/\[mask/u.test(latest("POST_AGENT_FIXTURE")), "no mask, no line about it");
+  await chats.patchMetadata(chat.id, { roleplayCommandToggles: { whisper: true, mask: true } });
+  await generate(
+    'A [mask: show="tall guest" truth="KING_OREN"] nods. [whisper: character="Bob" text="MASK_WHISPER"]',
+    alice.id,
+  );
+  const maskSeen = '[mask: show=\\"tall guest\\" truth=\\"KING_OREN\\"]';
+  assert(
+    inOrder(latest("POST_AGENT_FIXTURE"), `A ${maskSeen} nods.`, "[Private whisper to Bob: MASK_WHISPER]"),
+    latest("POST_AGENT_FIXTURE"),
+  );
+  agentNote = 'Watch [mask: show="tall guest" truth="KING_OREN"].';
+  const maskedTurn = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: chat.id, forCharacterId: ((outputs = ["Bob waits."]), bob.id) },
+  });
+  agentNote = "Agent note.";
+  assert.equal(maskedTurn.statusCode, 200, maskedTurn.body);
+  const maskEcho = latest("PRE_AGENT_FIXTURE");
+  assert(maskEcho.includes(maskSeen), maskEcho);
+  assert.equal(count(maskEcho, "use show in anything the user sees"), 1);
+  assert(maskedTurn.body.includes("Watch tall guest."), "the agent's note reaches the user with the phrase");
+  assert(!maskedTurn.body.includes("KING_OREN"), "and never with the truth");
+  assert(!mainPrompts.at(-1)!.includes("KING_OREN"), "nor does it tell Bob");
+  const maskedPackageView = await createCapabilityPersistenceHost(db).listMessages(chat.id);
+  assert(
+    maskedPackageView.some(
+      ({ content, agentContent }) =>
+        content.includes("A tall guest nods.") && agentContent?.includes('truth="KING_OREN"'),
+    ),
+  );
+  // A limit that cuts the phrase off cuts its truth off too.
+  const cutMask = {
+    role: "assistant",
+    content: "Here waits a tall guest.",
+    extra: {
+      roleplayCommandActivity: [
+        { command: { type: "mask", show: "tall guest", truth: "KING" }, raw: "", contentOffset: 13 },
+      ],
+    },
+  };
+  assert.equal(roleplayAgentText(cutMask.content, cutMask, new Map(), false, 15), "Here waits a ta");
+  assert.equal(
+    roleplayAgentText(cutMask.content, cutMask, new Map(), false, 900),
+    'Here waits a [mask: show="tall guest" truth="KING"].',
+  );
+  assert.equal(roleplayAgentText(cutMask.content, cutMask, null), cutMask.content);
 
   // Deleted and failed whispers are not live, so no agent reads them.
   const whisper = (text: string, extra: Record<string, unknown>) => ({
@@ -638,7 +690,7 @@ try {
     enableTools: false,
     enableMemoryRecall: false,
     roleplayCommandsEnabled: true,
-    roleplayCommandToggles: { whisper: true },
+    roleplayCommandToggles: { whisper: true, mask: true },
     groupChatMode: "individual",
     groupResponseOrder: "manual",
   });
@@ -646,6 +698,11 @@ try {
     chatId: roomChat.id,
     role: "user",
     content: 'The door creaks. [whisper: character="Alice" text="ROOM_SECRET"]',
+  });
+  await chats.createMessage({
+    chatId: roomChat.id,
+    role: "user",
+    content: '[mask: show="A stranger" truth="ROOM_TRUTH"] steps in.',
   });
   await chats.patchMetadata(roomChat.id, { multiplayer: room });
   const runRoom = async (output: string, forCharacterId?: string) => {
@@ -672,6 +729,7 @@ try {
   const roomTracker = latest("ROOM_TRACKER_FIXTURE");
   assert(roomTracker.includes("The door creaks."), "the room's tracker ran on the room's history");
   assert(!roomTracker.includes("ROOM_SECRET"), "a room's agents never read a whisper");
+  assert(roomTracker.includes("A stranger steps in.") && !/ROOM_TRUTH|\[mask/u.test(roomTracker), "nor a truth");
   // Nor does the room's Smart speaker selection.
   await chats.patchMetadata(roomChat.id, { groupResponseOrder: "smart" });
   selectorAnswer = [bob.id];
@@ -699,6 +757,7 @@ try {
   });
   assert.equal(ended.statusCode, 200, ended.body);
   assert(latest("ROOM_TRACKER_FIXTURE").includes("[Private whisper to Alice: ROOM_SECRET]"));
+  assert(latest("ROOM_TRACKER_FIXTURE").includes('[mask: show=\\"A stranger\\" truth=\\"ROOM_TRUTH\\"] steps in.'));
   const endedView = await persistence.listMessages(roomChat.id);
   assert(
     endedView.some((message) => message.agentContent === "The door creaks. [Private whisper to Alice: ROOM_SECRET]"),
