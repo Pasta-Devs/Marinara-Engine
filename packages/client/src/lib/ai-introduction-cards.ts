@@ -106,6 +106,8 @@ export interface IntroductionCard {
   /** Mari, while the card points at nothing. */
   pose: MariPose;
   choices?: readonly IntroductionChoice[];
+  /** Websites to visit. They open in the browser, and the card stays. */
+  links?: readonly { name: string; address: string }[];
   targets?: readonly IntroductionTarget[];
   /** More controls to put the ring around, with the first target. */
   alsoRing?: readonly string[];
@@ -247,9 +249,28 @@ function madeChat(snapshot: IntroductionSnapshot, state: IntroductionState): Int
 }
 
 /**
- * A phone's own core has no browser of shared cards. There, whoever does not write a character brings a card file: this
- * card stands in for the browser's.
+ * Where people share their characters. Each address shows characters to anyone and lets them download a card without an
+ * account.
  */
+const CARD_WEBSITES = [
+  { name: "Character Tavern", address: "https://character-tavern.com/search/cards" },
+  { name: "AI Character Cards", address: "https://aicharactercards.com/" },
+];
+
+/**
+ * A phone's own core has no browser of shared cards. There, whoever does not write a character downloads a card from a
+ * website and imports the file: these two cards stand in for the browser's.
+ */
+const WEBSITES_CARD: IntroductionCard = {
+  id: "pick-websites",
+  section: "character",
+  kind: "explain",
+  when: picks,
+  textKey: "onboarding.introduction.cards.pickWebsites",
+  labels: { next: LABELS.next },
+  pose: "explaining",
+  links: CARD_WEBSITES,
+};
 const FILE_CARD: IntroductionCard = {
   id: "pick-file",
   section: "character",
@@ -302,10 +323,7 @@ const ALL_CARDS: readonly IntroductionCard[] = [
     pose: "thinking",
     choices: [
       { textKey: "onboarding.introduction.choices.write", choose: { character: "write" } },
-      {
-        textKey: RUNS_ON_PHONE ? "onboarding.introduction.choices.pickFile" : "onboarding.introduction.choices.pick",
-        choose: { character: "pick" },
-      },
+      { textKey: "onboarding.introduction.choices.pick", choose: { character: "pick" } },
     ],
   },
   {
@@ -769,7 +787,9 @@ const ALL_CARDS: readonly IntroductionCard[] = [
 ];
 
 export const INTRODUCTION_CARDS = RUNS_ON_PHONE
-  ? ALL_CARDS.flatMap((card) => (card.id === "pick-open" ? [FILE_CARD] : card.place === "browser" ? [] : [card]))
+  ? ALL_CARDS.flatMap((card) =>
+      card.id === "pick-open" ? [WEBSITES_CARD, FILE_CARD] : card.place === "browser" ? [] : [card],
+    )
   : ALL_CARDS;
 
 const FIRST_CARD = INTRODUCTION_CARDS[0]!;
