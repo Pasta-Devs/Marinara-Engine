@@ -98,7 +98,7 @@ YouTube's cookies are not saved on the iPhone. They are gone when you stop the m
 
 ### Change the app's icon
 
-Open **Settings → Appearance → App Style** and pick one under **App icon**. The Home Screen shows it at once, and iOS tells you about the change in a message. See [App icon](../appearance/appearance-settings.md#app-icon).
+This setting needs iOS 16.4 or iPadOS 16.4 or newer. Open **Settings → Appearance → App Style** and pick one under **App icon**. The Home Screen shows it at once, and iOS tells you about the change in a message. See [App icon](../appearance/appearance-settings.md#app-icon).
 
 ### Leave the app during a reply
 
