@@ -581,10 +581,15 @@ test("a Merged reply stays the Narrator's in Individual, and Change speaker move
 
     const change = async (choice: string, picture?: string) => {
       await row.hover();
-      const more = row.getByRole("button", { name: "More actions" });
-      if (!(await more.isVisible())) await row.getByText("The rain stops", { exact: false }).click();
-      await more.click();
-      await page.getByRole("dialog", { name: "More actions" }).getByRole("button", { name: "Change speaker" }).click();
+      const bar = row.locator(".mari-message-actions").first();
+      // A phone shows the actions after a tap.
+      if (await bar.evaluate((element) => getComputedStyle(element).opacity !== "1"))
+        await row.getByText("The rain stops over the harbor.").click();
+      await bar.getByRole("button", { name: "More actions" }).click();
+      await page
+        .getByRole("dialog", { name: "More actions" })
+        .getByRole("button", { name: "Change speaker", exact: true })
+        .click();
       const picker = page.getByRole("menu", { name: "Choose who said this message" });
       await expect(picker).toBeInViewport({ ratio: 1 });
       await expect(picker.getByRole("menuitemradio")).toHaveCount(3);
