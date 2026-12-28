@@ -431,6 +431,7 @@ async function appIcon(page) {
     const heard = [];
     /** @type {any} */ (globalThis).heard = heard;
     if (shell.dock) shell.dock.setIcon = (file) => void heard.push(file);
+    /** @param {string | import("electron").NativeImage} picture */
     BrowserWindow.prototype.setIcon = (picture) => void heard.push(typeof picture === "string" || picture.getSize());
     Tray.prototype.setImage = () => void heard.push("tray");
   });
