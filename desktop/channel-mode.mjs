@@ -5,7 +5,7 @@
 // Stable is the built-in Engine. A switch is saved at once and done at the next start, before the Engine starts. While a
 // branch runs, the app asks at each start whether to update it when the branch has a newer commit. main.mjs loads this
 // once a channel is chosen or asked about, and lends it what it needs of the shell.
-import { mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { cp, readdir, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -112,6 +112,8 @@ export function createChannelMode(shell) {
   let stopped = false;
   /** Why the channel's Engine does not run, or what stopped the last run. @type {string | null} */
   let why = null;
+  /** The channel whose copy this start of the app runs, as prepare() found it. @type {Channel | undefined} */
+  let current = settings.channel;
   /** The backup made before this start, to say where it is. @type {string | null} */
   let backedUp = null;
 
@@ -234,7 +236,7 @@ export function createChannelMode(shell) {
     const places = channelPlaces(home, channel, commit);
     const found = readRecord(places);
     if (found?.state === "ready" && found.commit === commit) return places;
-    if (found) await Promise.all([remove(places.folder), remove(places.own)]);
+    if (found) await removeCopy(places, true);
     await removeOthers([channel.commit, commit]);
     let free;
     try {
@@ -283,10 +285,27 @@ export function createChannelMode(shell) {
     try {
       await build(list, places, signal, show);
     } catch (error) {
-      await Promise.all([remove(places.folder), remove(places.own)]);
+      await removeCopy(places, false);
       throw error;
     }
     return places;
+  }
+
+  /**
+   * Removes a copy that is not built and its tools, unless the data folder or the store is in them, also through a link.
+   * Then nothing goes, and with `refuse` the copy is not made.
+   * @param {import("./source-copy.mjs").CopyPlaces} places @param {boolean} refuse
+   */
+  async function removeCopy(places, refuse) {
+    const held = [shell.dataDir(), shell.store()];
+    const there = [places.folder, places.own].filter((path) => lstatSync(path, { throwIfNoEntry: false }));
+    const kept = there.find((path) => !mayRemove(path, held));
+    if (kept) {
+      log(`Not removing ${kept}: the data is in it.`);
+      if (refuse) throw new SourceError("other", t("desktop.channel.dataInCopy", { folder: kept }));
+      return;
+    }
+    await Promise.all(there.map((path) => remove(path)));
   }
 
   /**
@@ -454,9 +473,12 @@ export function createChannelMode(shell) {
     return outcome;
   }
 
-  /** The copy that runs for the channel in the settings, or null. */
-  function readyCopy() {
-    const channel = settings.channel;
+  /**
+   * The copy that runs for a channel, or null: by default the one whose Engine this start of the app runs. A switch
+   * saved after that waits for the next start of the app, and a restart of the Engine alone keeps the channel it had.
+   * @param {Channel | undefined} [channel]
+   */
+  function readyCopy(channel = current) {
     if (!channel?.commit) return null;
     const places = channelPlaces(home, channel, channel.commit);
     const record = readRecord(places);
@@ -474,6 +496,7 @@ export function createChannelMode(shell) {
       settings.channel = before;
       throw new SourceError("other", `${t("desktop.settingNotSaved")} ${notSaved}`);
     }
+    current = settings.channel;
     givenUp = false;
     early = 0;
   }
@@ -541,6 +564,7 @@ export function createChannelMode(shell) {
     async prepare() {
       if (!own) return;
       const channel = settings.channel;
+      current = channel;
       if (!channel) return void (await removeOthers([]));
       if (settings.sourceMode) {
         why = t("desktop.channel.sourceModeOn");
@@ -769,7 +793,7 @@ export function createChannelMode(shell) {
       late = false;
       cannotOpen = false;
       running = null;
-      if (!settings.channel || settings.sourceMode || givenUp || work?.kind === "switching") return null;
+      if (!current || settings.sourceMode || givenUp || work?.kind === "switching") return null;
       const places = readyCopy();
       if (!places) return null;
       running = basename(places.folder);
@@ -783,7 +807,7 @@ export function createChannelMode(shell) {
         );
         wait.unref();
       });
-      log(`Starting the Engine of ${settings.channel.branch} from ${places.folder}.`);
+      log(`Starting the Engine of ${current.branch} from ${places.folder}.`);
       return { entry: places.entry, folder: places.folder, program };
     },
 

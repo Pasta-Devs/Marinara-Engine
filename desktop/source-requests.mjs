@@ -56,6 +56,8 @@ export function plainReason(reason) {
 export function createServerRequests(shell, now = () => performance.now(), wait = sleep) {
   /** A question is open, or what the person accepted is going on. */
   let busy = false;
+  /** The question of a channel switch is open: Settings follows it until it closes. */
+  let askingSwitch = false;
   let declinedAt = Number.NEGATIVE_INFINITY;
   /** @type {Promise<unknown>} */
   let said = Promise.resolve();
@@ -122,7 +124,7 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
     },
 
     async "channel:state"() {
-      return { value: (await shell.channelMode()).state() };
+      return { value: { ...(await shell.channelMode()).state(), asking: askingSwitch } };
     },
 
     /** A switch the person picked in Settings. The app reads the list itself, and only takes a channel that it has. */
@@ -149,8 +151,11 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
         if (source.working()) return { answered: { answer: "busy" } };
         const sourceOn = source.state().on;
         const detail = sourceOn ? `${question.detail}\n\n${mode.sourceModeGoesOff()}` : question.detail;
-        if (!(await shell.ask({ message: question.message, detail, byItself: false })))
-          return { answered: { answer: "declined" } };
+        askingSwitch = true;
+        const accepted = await shell
+          .ask({ message: question.message, detail, byItself: false })
+          .finally(() => (askingSwitch = false));
+        if (!accepted) return { answered: { answer: "declined" } };
         return {
           answered: { answer: "accepted" },
           act: async () => {

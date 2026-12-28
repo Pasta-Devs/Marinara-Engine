@@ -12,6 +12,8 @@ export type DesktopChannelState =
       /** The Engine that runs is the channel's. */
       running: boolean;
       work: "switching" | "updating" | null;
+      /** The question of a switch is open. An older app does not say. */
+      asking?: boolean;
       /** Why the channel's Engine does not run, in the app's language. */
       problem: string | null;
       /** The channels to choose from. */
