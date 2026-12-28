@@ -17,7 +17,7 @@ import { logger } from "../../../lib/logger.js";
 import { isMessageHiddenFromAI, parseExtra, parseGameStateRow } from "../../../routes/generate/generate-route-utils.js";
 import { createGenerationEventSink, sendSseEvent } from "../../../routes/generate/sse.js";
 import { loadPersonaStatsFieldSettings } from "../../agents/agent-tracker-context.js";
-import { configuredPersonaPools } from "../../agents/persona-stat-bars.js";
+import { configuredPersonaPools, configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { seedNewRoleplayChatTrackerDefaults } from "../../chats/chat-card-setup.js";
 import { resolveChatCharacterIds } from "../../chats/chat-records.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
@@ -117,7 +117,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     const persona = await resolvePersonaContext(createCharactersStorage(scratch), chat);
     const personaFields = await loadPersonaStatsFieldSettings(createAgentsStorage(db));
     const seeds: PersonaTrackerSeeds = {
-      bars: persona.personaStats?.enabled ? persona.personaStats.bars : [],
+      bars: configuredPersonaStatBars(persona.personaStats),
       pools: configuredPersonaPools(persona.rpgStats) ?? [],
       customFields: personaCustomFieldSeeds(personaFields.customFields, persona.customFields),
     };

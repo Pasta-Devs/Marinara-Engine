@@ -1063,7 +1063,10 @@ try {
     data: {
       name: "Wanderer",
       extensions: {
-        personaStats: { enabled: true, bars: [bar("Energy", 100, 100), bar("Focus", 50, 50)] },
+        personaStats: {
+          enabled: true,
+          bars: [bar("Energy", 100, 100), { ...bar("Focus", 50, 50), min: -50, trackingNote: "Falls with noise." }],
+        },
         trackerCustomFieldDefaults: [{ name: "Pride", value: "modest", trackingNote: "Rises with praise." }],
       },
     },
@@ -1171,7 +1174,7 @@ try {
         "character-tracker": { presentCharacters: { updates: [{ name: "Tomas", mood: "tired" }] } },
         "inventory-tracker": {},
         "custom-tracker": { fields: { updates: [{ name: "Debt", value: "paid" }] } },
-        "persona-stats": { stats: { updates: [{ name: "Focus", value: 20 }] }, status: "Resting" },
+        "persona-stats": { stats: { updates: [{ name: "Focus", value: -20 }] }, status: "Resting" },
         quest: { updates: [] },
       };
     }
@@ -1261,6 +1264,7 @@ try {
     "the state is handed on",
   );
   assert.ok(steps[0]!.includes("PRESENT_CASTLE"), "a kept value is there");
+  assert.match(steps[1]!, /Focus \(min -50, max 50.*Falls with noise\./, "the card's bar options are read");
   assert.deepEqual(
     keptEvents.filter((event) => event.type === "tracker_backfill_progress").map((event) => event.data),
     [
@@ -1297,7 +1301,7 @@ try {
     keptState.personaStats?.map(({ name, value }) => [name, value]),
     [
       ["Energy", 40],
-      ["Focus", 20],
+      ["Focus", -20],
     ],
     "a bar at the card's value counts as empty",
   );
@@ -1345,7 +1349,7 @@ try {
   assert.deepEqual(outfitChanges(replacedEvents), [["Armor"]], "the chat changes the outfit once, to the last one");
   assert.deepEqual(
     replacedState.personaStats?.map(({ value }) => value),
-    [80, 20],
+    [80, -20],
   );
   assert.deepEqual(replacedState.playerStats?.inventoryTrackerInventory, [{ name: "Coin", qty: 2 }]);
   assert.equal(replacedState.playerStats?.customTrackerFields?.[1]?.value, "paid");
