@@ -88,12 +88,14 @@ function youTubeFrame() {
   return frame;
 }
 
-/** Load the YouTube IFrame Player API script exactly once. */
+const DID_NOT_LOAD = "youtube-did-not-load";
+
+/** Load the YouTube IFrame Player API script once. After a failure the next call tries again. */
 function loadYouTubeApi(): Promise<void> {
   const w = window as any;
   if (w.YT?.Player) return Promise.resolve();
   if (ytApiPromise) return ytApiPromise;
-  ytApiPromise = new Promise<void>((resolve) => {
+  ytApiPromise = new Promise<void>((resolve, reject) => {
     const prev = w.onYouTubeIframeAPIReady;
     w.onYouTubeIframeAPIReady = () => {
       prev?.();
@@ -101,6 +103,11 @@ function loadYouTubeApi(): Promise<void> {
     };
     const tag = document.createElement("script");
     tag.src = "https://www.youtube.com/iframe_api";
+    tag.onerror = () => {
+      tag.remove();
+      ytApiPromise = null;
+      reject(new Error(DID_NOT_LOAD));
+    };
     document.head.appendChild(tag);
   });
   return ytApiPromise;
@@ -147,7 +154,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
    * the iPhone app lost its player for, and waits for Play.
    */
   const [wanted, setWanted] = useState<{ videoId: string; gone?: boolean } | null>(null);
-  const error = failure ?? (wanted?.gone ? localizeUi("ui.chat.youtubeplayer.didNotLoad") : null);
+  const didNotLoad = failure === DID_NOT_LOAD || (!failure && wanted?.gone);
+  const error = didNotLoad ? localizeUi("ui.chat.youtubeplayer.didNotLoad") : failure;
   const loadedVideoRef = useRef<string | null>(null);
   const pausedByPersonRef = useRef(false);
   /** YouTube has yet to tell of a pause that came from here, not from the person. */
@@ -305,12 +313,16 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       return;
     }
     let cancelled = false;
-    void ensurePlayer().then((player) => {
-      if (cancelled || pausedByPersonRef.current) return;
-      if (loadedVideoRef.current === wanted.videoId) return player.playVideo();
-      loadedVideoRef.current = wanted.videoId;
-      player.loadVideoById(wanted.videoId);
-    });
+    ensurePlayer()
+      .then((player) => {
+        if (cancelled || pausedByPersonRef.current) return;
+        if (loadedVideoRef.current === wanted.videoId) return player.playVideo();
+        loadedVideoRef.current = wanted.videoId;
+        player.loadVideoById(wanted.videoId);
+      })
+      .catch(() => {
+        if (!cancelled) setWanted({ ...wanted, gone: true });
+      });
     return () => {
       cancelled = true;
     };
@@ -324,6 +336,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     }
     lastQueryRef.current = "";
     loadedVideoRef.current = null;
+    // A search that still runs is cancelled and says nothing more.
+    setLoading(false);
     setWanted(null);
     setNowPlaying(null);
     if (RUNS_ON_PHONE) setPaused(true);

@@ -8,6 +8,7 @@ import {
   mapTrackerReplyRows,
   normalizeTrackerFieldLocksForState,
   pickTrackerReplyFields,
+  personaCustomFieldSeeds,
   resolvePersonaStatsFieldSettings,
   trackerFieldLocksAreEmpty,
   trackerReplyText,
@@ -117,7 +118,7 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
       hasOutfit: fieldsOn.includes("outfit"),
       customFields: data.customFields,
       hasCustomFields: fieldsOn.includes("customFields"),
-      configuredCustomFields: customFields,
+      configuredCustomFields: personaCustomFieldSeeds(customFields, deps.trackers.personaCustomFields),
       snapshot,
       lockState,
     });

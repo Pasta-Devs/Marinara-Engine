@@ -46,6 +46,8 @@ const LEGACY_PERSONA_COLUMNS: Record<
   boxColor: "box_color",
   trackerCardColors: "tracker_card_colors",
   personaStats: "persona_stats",
+  // Newer than format 11 too, but a profile writes its personas as flat rows (`sanitizeProfileTableRows`).
+  trackerCustomFieldDefaults: "tracker_custom_field_defaults",
   tags: "tags",
   savedStatusOptions: "saved_status_options",
   nameAliases: "name_aliases",

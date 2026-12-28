@@ -206,6 +206,7 @@ export async function resolvePersonaContext(
     personaFields,
     personaAvatarPath,
     personaStats,
+    customFields: persona.customFields,
     rpgStats,
     imageAppearanceOverride,
     imageNegativeTags,
@@ -522,6 +523,7 @@ export async function buildRetryAgentContext(args: {
       ...recentMessages.map((message: any) => (typeof message.content === "string" ? message.content : "")),
       // Agent prompts and the author's note too, so `{{include::...}}` in them has lorebooks to read (#7212).
       ...resolvedAgents.flatMap((agent) => [agent.promptTemplate, JSON.stringify(agent.settings)]),
+      ...(personaContext.customFields?.map((field) => field.trackingNote ?? "") ?? []),
       typeof chatMeta.authorNotes === "string" ? chatMeta.authorNotes : "",
     ],
   });
@@ -810,6 +812,7 @@ export async function buildRetryAgentContext(args: {
         description: personaContext.personaDescription,
         ...personaContext.personaFields,
         personaStats: personaContext.personaStats,
+        customFields: personaContext.customFields,
         rpgStats: personaContext.rpgStats,
         wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
         // A persona that is one of the chat's characters, active or not, is the Character Tracker's (#10465).

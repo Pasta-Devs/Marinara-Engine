@@ -38,6 +38,8 @@ export interface TrackerEffectTarget {
   /** Card definitions initialize bars; model output can only change their current totals. */
   personaStats: NonNullable<AgentContext["persona"]>["personaStats"];
   personaPools?: CharacterStat[];
+  /** The persona card's tracker custom fields, for a chat that has none yet (#11940). */
+  personaCustomFields?: NonNullable<AgentContext["persona"]>["customFields"];
   /** The card the user plays, when Persona Stats may change its outfit or Form (#10465). */
   personaWardrobe?: PersonaWardrobeOwner | null;
   /** The Quest Tracker's updates make a new list instead of changing the stored one; locked quests stay. */

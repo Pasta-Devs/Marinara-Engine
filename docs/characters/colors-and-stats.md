@@ -83,6 +83,22 @@ JSON is a plain-text format for data. It lets you copy a whole set of status bar
 
 If the text is not valid JSON, or a bar is missing one of those values or has a `max` below 1, an error shows above the box and the bars stay as they were until you fix it. To see the bars as rows again, click **Fields**.
 
+### Tracker custom fields
+
+**Tracker Custom Fields** are text fields that the trackers keep up to date, such as injuries or a reputation. Each one has a name and a starting value. Characters and personas both have them, and they work with the stat switches off.
+
+- A character's fields are copied into each new Roleplay chat with that character. The **Character Tracker** agent updates them.
+- A persona's fields need **Custom fields** switched on under **Persona fields** in the **Persona Stats** agent. A chat that has no persona fields yet starts with the names from the agent's settings and the ones on the persona. When both have the same name, the persona's starting value is used.
+
+To add a field to a persona:
+
+1. In the persona's **Game stats** section, find **Tracker Custom Fields** and click **Add**.
+2. Type a **Field name** and an **Initial value**.
+3. Optional: in the box below them, write how the agent should track the field, for example when to change it. Only the Persona Stats agent reads this note.
+4. Click **Save** in the header.
+
+A chat that already has persona fields keeps its own list when you change the card or switch to another persona.
+
 ### MRPG picks on a card
 
 Both **Game stats** sections have a **Game Mode** section with an **MRPG** block, for games that use MRPG classes (every new game). Each game rolls a character's MRPG stats anew, so the card stores no numbers, only three choices. A guided builder asks for them one step at a time:
@@ -138,6 +154,7 @@ The **Game stats** section sets the chat's starting state. Agents update only tr
 | Character **Pools** such as HP | The **Character Tracker** agent, from combat, healing and story events. It does not track the player's persona. |
 | **Persona Status Bars** | The **Persona Stats** agent, after each message. |
 | Persona **Pools** such as HP | The **Persona Stats** agent, when **RPG pools** is on under its **Persona fields**. Each chat starts from the values here. |
+| **Tracker Custom Fields** | The **Character Tracker** agent for characters. The **Persona Stats** agent for your persona, when **Custom fields** is on under its **Persona fields**. |
 | **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for use in combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
 
 If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Game stats** section alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).

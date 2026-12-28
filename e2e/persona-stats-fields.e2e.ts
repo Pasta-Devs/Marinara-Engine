@@ -3,6 +3,7 @@
 // both tracker styles: the Tracker Panel and the Tracker window. With the default switches none of them show,
 // even when the chat holds their values.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { openEditorSection } from "./editor-sections.js";
 import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
 const ALL_FIELDS_ON = {
@@ -143,6 +144,53 @@ for (const theme of ONE_THEME) {
       await drawer.screenshot({ path: info.outputPath(`persona-fields-window-${theme}.png`), animations: "disabled" });
     } finally {
       await request.delete(`/api/chats/${chat.id}?force=true`);
+    }
+  });
+}
+
+// #11940: a persona card has the character card's tracker fields, plus a note for the Persona Stats agent.
+for (const kind of ["persona", "character"] as const) {
+  test(`the ${kind} editor saves tracker custom fields on the card`, async ({ page, request }, info) => {
+    const persona = kind === "persona";
+    const name = `Tracked ${kind} ${info.project.name}`;
+    const url = persona ? "/api/characters/personas" : "/api/characters";
+    const created = await request.post(url, { data: persona ? { name } : { data: { name } } });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const { id } = (await created.json()) as { id: string };
+    try {
+      await prepareApp(page);
+      await page.goto("/");
+      await page.evaluate(
+        async ({ persona, id }) => {
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          const state = useUIStore.getState();
+          (persona ? state.openPersonaDetail : state.openCharacterDetail)(id);
+        },
+        { persona, id },
+      );
+      await openEditorSection(page, "Game stats");
+      const card = page.locator(".mari-editor-card").filter({ hasText: "Tracker Custom Fields" });
+      await card.getByRole("button", { name: "Add", exact: true }).click();
+      await card.getByPlaceholder("Field name").fill("Injuries");
+      await card.getByPlaceholder("Initial value").fill("None");
+      const note = card.getByRole("textbox", { name: "Tracking note", exact: true });
+      if (persona) {
+        await expect(card.getByText("Custom fields is switched on in the Persona Stats agent")).toBeVisible();
+        await note.fill("Only what still hurts.");
+      } else {
+        // Only Persona Stats reads tracking notes.
+        await expect(note).toHaveCount(0);
+      }
+      await page.locator(".mari-editor-header .mari-editor-action--save").click();
+      await expect
+        .poll(async () => {
+          const row = await (await request.get(`/api/characters/${id}`)).json();
+          const data = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
+          return data.extensions.trackerCustomFieldDefaults;
+        })
+        .toEqual([{ name: "Injuries", value: "None", ...(persona && { trackingNote: "Only what still hurts." }) }]);
+    } finally {
+      await request.delete(`${url}/${id}`);
     }
   });
 }
