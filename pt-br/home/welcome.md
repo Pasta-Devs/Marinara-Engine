@@ -31,7 +31,7 @@ Marinara Engine é só para adultos. Antes de qualquer outra coisa, ele pergunta
 2. Leia os pontos principais. Os links abrem os termos de uso completos (**Terms of use**) e a política de privacidade (**Privacy policy**).
 3. Clique em **Accept** (aceitar). Se os termos mudarem depois, Marinara pode mostrá-los mais uma vez.
 
-O servidor guarda as duas respostas, então os seus outros navegadores e dispositivos não perguntam de novo. Em um servidor usado por várias pessoas, uma resposta vale para todas.
+O servidor guarda as duas respostas, então os seus outros navegadores não perguntam de novo em nenhum dispositivo. O aplicativo de cada celular pergunta uma vez por conta própria. Em um servidor usado por várias pessoas, uma resposta vale para todas.
 
 **No** (não) fecha o aplicativo para computador e o aplicativo Android. Um navegador e um iPhone mostram no lugar **Marinara Engine is for adults only** (Marinara Engine é só para adultos), e você mesmo fecha a página ou o aplicativo. Se você clicou em **No** por engano, feche a aba do navegador ou o aplicativo e abra Marinara de novo.
 

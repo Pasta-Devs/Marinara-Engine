@@ -31,7 +31,7 @@ Marinara Engine est réservé aux adultes. Avant toute autre chose, il te demand
 2. Lis les points principaux. Les liens ouvrent les conditions d'utilisation complètes (**Terms of use**) et la politique de confidentialité (**Privacy policy**).
 3. Clique sur **Accept** (accepter). Si les conditions changent plus tard, Marinara peut te les montrer encore une fois.
 
-Le serveur garde les deux réponses : tes autres navigateurs et appareils ne redemandent donc rien. Sur un serveur utilisé par plusieurs personnes, une réponse vaut pour toutes.
+Le serveur garde les deux réponses : tes autres navigateurs ne redemandent donc rien, sur aucun appareil. L'application de chaque téléphone le demande une fois de son côté. Sur un serveur utilisé par plusieurs personnes, une réponse vaut pour toutes.
 
 **No** (non) ferme l'application de bureau et l'application Android. Un navigateur et un iPhone affichent à la place **Marinara Engine is for adults only** (Marinara Engine est réservé aux adultes), et tu fermes toi-même la page ou l'application. Si tu as cliqué sur **No** par erreur, ferme l'onglet du navigateur ou l'application, puis rouvre Marinara.
 
