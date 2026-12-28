@@ -1,18 +1,21 @@
 // What the phone apps' "Report a problem" form sends, and how (components/modals/ReportProblemModal.tsx). A report goes
 // straight from the page to the receiver, which posts it to the team's channel. It holds the fields below and nothing
 // else: no chat, name, key, address or anything that tells one person or phone from another.
+//
+// Both apps let their pages do that: connect-src allows https: with the Engine on the phone and elsewhere (the server's
+// security-headers.ts), the iPhone's own fetch (mobile/core/ios-interface.js) leaves other origins alone, and Android's
+// web view refuses loopback addresses only. The browser names the page's origin to the receiver, which is the address of
+// an Engine that is not on the phone, and the form says so.
 import { APP_VERSION, PROVIDERS, type APIProvider } from "@marinara-engine/shared";
 import { RUNS_ON_PHONE } from "./build-flags";
 import { isInPhoneApp } from "./phone-app";
 
-/**
- * Where the receiver of the reports is: an https address without a slash at its end. Both apps' pages may reach it as
- * it is, since connect-src allows https: (security-headers.ts in the server). While it is empty, no entry shows.
- */
+/** Where the receiver is: an https address without a slash at its end. While it is empty, no entry shows. */
 const REPORT_RECEIVER: string = "";
 /** The receiver deletes a report from the channel after this many days, and the form says so. Keep the two the same. */
 export const REPORT_KEPT_DAYS = 90;
-const REPORT_TIMEOUT_MS = 20_000;
+/** The receiver answers once Discord has the report, which can take it 15 seconds. */
+const REPORT_TIMEOUT_MS = 30_000;
 
 export type ReportKind = "bug" | "ai-reply" | "other";
 /** Version 1 of the format, as the receiver takes it: it refuses a report with any other field, whole. */

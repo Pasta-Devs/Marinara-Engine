@@ -8330,7 +8330,7 @@
   "reportProblem.discard.message": "The report wasn't sent. What you wrote will be lost.",
   "reportProblem.discard.title": "Close this report?",
   "reportProblem.empty": "Left empty",
-  "reportProblem.failure.busy": "Too many reports are coming in right now. Wait a few minutes and try again.",
+  "reportProblem.failure.busy": "Too many reports are coming in right now. Try again later.",
   "reportProblem.failure.kept": "Everything you wrote is still here.",
   "reportProblem.failure.noAnswer": "No answer came, so the report may not have arrived. Check your connection and try again.",
   "reportProblem.failure.offline": "You're offline. Connect to the internet and try again.",

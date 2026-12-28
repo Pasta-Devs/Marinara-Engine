@@ -1,6 +1,7 @@
 // "Report a problem" in the phone apps. The person writes, then sees each field of the report as it will go, and only
 // Send on that view sends it (lib/problem-report.ts). Nothing is kept: closing the form forgets what was written.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
@@ -58,6 +59,8 @@ const FIELD_CLASS = "w-full px-3 py-2 text-sm max-sm:text-base";
 
 type Field = keyof typeof REPORT_LIMITS;
 const fieldId = (name: Field) => `report-problem-${name}`;
+/** Kept outside the form, so React calls it only as the element comes. */
+const bringIntoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
 
 export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
@@ -71,6 +74,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
   const [report, setReport] = useState<ProblemReport | null>(null);
   const [failure, setFailure] = useState<ReportFailure | null>(null);
   const [sending, setSending] = useState<AbortController | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
 
   const connection = (connections as { id: string; provider?: string; model?: string }[] | undefined)?.find(
@@ -123,11 +127,14 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
     });
   };
 
-  /** Goes to the view of `next`, or back to the fields, and puts the focus at its start. */
+  /** Goes to the view of `next`, or back to the fields, at its top and with the focus there. */
   const show = (next: ProblemReport | null) => {
-    setReport(next);
-    setFailure(null);
-    requestAnimationFrame(() => viewRef.current?.focus());
+    flushSync(() => {
+      setReport(next);
+      setFailure(null);
+    });
+    scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    viewRef.current?.focus({ preventScroll: true });
   };
 
   const send = async () => {
@@ -178,7 +185,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
               rows={rows}
               className={cn(FIELD_CLASS, "block resize-y leading-relaxed")}
             />
-            <p className="text-end text-xs text-[var(--muted-foreground)]" dir="auto">
+            <p className="text-end text-xs text-[var(--muted-foreground)]">
               {t("reportProblem.count", {
                 used: formatNumber(count),
                 most: formatNumber(REPORT_LIMITS[name]),
@@ -204,6 +211,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
       title={t("reportProblem.title")}
       width="max-w-lg"
       dataComponent="ReportProblemModal"
+      contentRef={scrollRef}
       footer={
         report ? (
           <>
@@ -260,6 +268,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
           </p>
           {failure && (
             <p
+              ref={bringIntoView}
               role="alert"
               className="rounded-xl border border-[var(--destructive)] px-3 py-2.5 text-sm leading-relaxed text-[var(--foreground)]"
             >
@@ -321,9 +330,9 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
                 {t("reportProblem.hint.details")}
               </p>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
-              {kind === "ai-reply" && field("service")}
-              {kind === "ai-reply" && field("model")}
+            {kind === "ai-reply" && field("service")}
+            {kind === "ai-reply" && field("model")}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-end gap-3">
               {field("app")}
               {field("system", /\d/u.test(device.system) ? undefined : t("reportProblem.hint.system"))}
             </div>

@@ -8,7 +8,9 @@ type Where = "phone app" | "Engine on this phone" | "old Android app" | "browser
 type Answer = { status: number; json: unknown } | "none";
 
 const form = (page: Page) => page.getByRole("dialog", { name: "Report a problem", exact: true });
-const entry = (page: Page) => page.getByRole("button", { name: "Report a problem", exact: true });
+const entry = (within: Page | Locator) => within.getByRole("button", { name: "Report a problem", exact: true });
+/** Settings, which a tablet shows beside Home. */
+const settings = (page: Page) => page.locator(".mari-settings-panel-chrome");
 const press = (within: Locator, name: string) => within.getByRole("button", { name, exact: true }).click();
 
 /** Opens the app as `where` shows it. Returns what the receiver got, answered with `answers` in turn. */
@@ -59,7 +61,7 @@ async function openApp(page: Page, where: Where, { receiver = RECEIVER, answers 
 /** To Settings as from anywhere: over More on a phone. */
 async function openSettings(page: Page) {
   const more = page.getByRole("button", { name: "More", exact: true });
-  await expect(page.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Panel navigation" })).toBeVisible();
   if (await more.isVisible()) {
     await more.click();
     await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
@@ -103,7 +105,7 @@ for (const { where, receiver, shows } of [
     }
     await page.keyboard.press("Escape");
     await openSettings(page);
-    await expect(entry(page).filter({ visible: true })).toHaveCount(shows ? 1 : 0);
+    await expect(entry(settings(page))).toHaveCount(shows ? 1 : 0);
   });
 }
 
@@ -131,7 +133,7 @@ test("a report about an AI reply: seen whole before it goes, and nothing else go
 
     const received = await openApp(page, "phone app", { chatId, answers: [{ status: 200, json: { ok: true } }] });
     await openSettings(page);
-    await entry(page).filter({ visible: true }).click();
+    await entry(settings(page)).click();
     const dialog = form(page);
 
     // Nothing written yet: the form says what is missing and stays.
@@ -157,6 +159,7 @@ test("a report about an AI reply: seen whole before it goes, and nothing else go
       "Phone system": "Android 17",
       "Report format": "1",
     };
+    await expect(dialog.getByRole("heading", { name: "This is what will be sent" })).toBeInViewport();
     expect(await rows(dialog)).toEqual(all);
     expect(received).toEqual([]);
 
@@ -185,7 +188,7 @@ test("a report about an AI reply: seen whole before it goes, and nothing else go
     expect(headers.referer).toBeUndefined();
 
     // A form opened again starts empty.
-    await entry(page).filter({ visible: true }).click();
+    await entry(settings(page)).click();
     await expect(dialog.getByLabel("What happened")).toHaveValue("");
   } finally {
     for (const path of made.reverse()) await request.delete(path);
@@ -205,7 +208,7 @@ test("a report that does not arrive stays, with what went wrong, until it does",
   ];
   const received = await openApp(page, "phone app", { answers });
   await openSettings(page);
-  await entry(page).filter({ visible: true }).click();
+  await entry(settings(page)).click();
   const dialog = form(page);
   await dialog.getByLabel("What happened").fill("The app closed.");
   await press(dialog, "Check before sending");
@@ -213,6 +216,7 @@ test("a report that does not arrive stays, with what went wrong, until it does",
   const alert = dialog.getByRole("alert");
   for (const words of ["Too many reports", "wasn't accepted", "couldn't be delivered", "couldn't be delivered"]) {
     await expect(alert).toContainText(words);
+    await expect(alert).toBeInViewport({ ratio: 1 });
     await expect(alert).toContainText("Everything you wrote is still here.");
     await press(dialog, "Try again");
   }

@@ -1608,7 +1608,10 @@ export function SettingsPanel() {
 
       {canReportProblem() && (
         <div className="shrink-0 border-t border-[var(--border)]/60 px-3 py-2">
-          <SettingsButton className="min-h-11 w-full" onClick={() => useUIStore.getState().openModal("report-problem")}>
+          <SettingsButton
+            className="min-h-11 w-full text-xs"
+            onClick={() => useUIStore.getState().openModal("report-problem")}
+          >
             <Bug size="0.875rem" />
             {t("reportProblem.title")}
           </SettingsButton>
