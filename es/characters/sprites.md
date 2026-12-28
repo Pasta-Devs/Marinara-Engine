@@ -100,8 +100,8 @@ Antes de empezar: añade una conexión de generación de imágenes. Para sprites
 1. Abre **Add sprites** y haz clic en **Generate Sprite** (generar sprite). Se abre la ventana **Generate Sprites** (generar sprites).
 2. Elige una fuente en la parte superior: **Expressions (Portrait)** o **Full-body**.
 3. Elige una **Image Generation Connection** (conexión de generación de imágenes).
-4. Opcionalmente, añade hasta cuatro **Imágenes de referencia**, o marca una casilla para usar el avatar actual o la hoja de personaje como referencia. Cuando el personaje ya tiene sprites, **Usar un sprite guardado como imagen de referencia** está activado: su rostro en reposo (neutral cuando lo hay) se envía con la solicitud, para que los nuevos sprites se parezcan a los que tienes.
-5. Escribe una **Appearance Description** (descripción de aspecto). Es obligatoria.
+4. Opcionalmente, añade **Imágenes de referencia**, o marca una casilla para usar el avatar actual o la [hoja del personaje](#character-sheet) como referencia. Se envían hasta cuatro imágenes, y cada casilla marcada cuenta como una. Cuando el personaje ya tiene sprites, **Usar un sprite guardado como imagen de referencia** está activado: su rostro en reposo (neutral cuando lo hay) se envía con la solicitud, para que los nuevos sprites se parezcan a los que tienes.
+5. Escribe una **Appearance Description** (descripción de aspecto). Es obligatoria, salvo que **Use the character sheet as a reference** (Usar la hoja del personaje como referencia) esté marcada.
 6. Opcionalmente, activa **Fondo de sprite transparente**. Marinara hace que el fondo sea transparente. A un modelo que dibuja imágenes transparentes se le pide una, y sus bordes se conservan exactamente como se dibujaron. Cualquier otro modelo dibuja un fondo liso verde, magenta o cian que se distinga de los colores de tu **Descripción del aspecto**, y Marinara lo quita. La línea debajo de la casilla indica qué caso se aplica. Los modelos que dibujan imágenes transparentes se definen en la conexión: consulta [Fondos transparentes](../media/image-providers.md#transparent-backgrounds).
 7. Define **Expression Count** (cantidad de expresiones), o **Pose Count** (cantidad de poses) para cuerpo completo, y elige qué expresiones o poses hacer.
 8. Opcional, para expresiones: marca **Flag faces that don't match their expression** (Marcar los rostros que no coincidan con su expresión). Un [modelo de decisión que lee imágenes](../connections/decision-models.md#features-that-look-at-pictures) examina cada cara después de dibujarla y marca con **Check** (Revisar) las que podrían no mostrar su expresión, para que puedas desmarcarlas o volver a dibujarlas. Cada cara tarda un momento. Sin un modelo así, la casilla aparece en gris.
@@ -165,7 +165,13 @@ Haz clic en **Select** para mostrar las casillas y **Select all sprites** (selec
 
 ### Character Sheet
 
-La **Character Sheet** (Hoja del personaje) está arriba, en la sección **Images**, encima de los sprites. Para abrirla, haz clic en **Manage** (Gestionar). Crea o sube ahí una hoja. Activa **Use character sheet** (Usar hoja del personaje) para que se prefiera para el parecido del personaje.
+La **Character Sheet** (Hoja del personaje) está arriba, en la sección **Images**, encima de los sprites. Es una imagen que muestra a los modelos de imagen cómo es el personaje, a menudo desde varios lados. Haz clic en **Manage** (Gestionar) para crear, subir o elegir una.
+
+**Use as reference for illustrations** (Usar como referencia para las ilustraciones), debajo de la hoja, la envía en lugar del avatar en las imágenes del [Illustrator](../media/illustrator-agent.md), los [selfies](../conversation/selfies.md) y los clips. El Illustrator y los selfies la envían aunque **Send Avatar References** (Enviar referencias de avatar) esté desactivado. Los clips siguen ese ajuste. El servicio de imágenes debe aceptar imágenes de referencia, y algunos cobran por cada una: NovelAI cobra Anlas.
+
+Cuando generes un avatar, una imagen de atuendo, stickers, emojis o sprites, marca **Use the character sheet as a reference** para dibujarlos a partir de la hoja. Entonces puedes dejar vacía la descripción. La casilla empieza marcada cuando **Use as reference for illustrations** está activado, y en ese caso la del avatar empieza sin marcar. Puedes marcar las dos.
+
+Si la casilla aparece atenuada, la conexión de imágenes no puede recibir imágenes de referencia. Elige otra conexión o escribe una descripción.
 
 ## Exportar sprites
 

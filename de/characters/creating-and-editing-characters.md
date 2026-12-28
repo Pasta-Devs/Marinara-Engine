@@ -123,7 +123,7 @@ Für den Illustrator gelten sie gemäß **Attach Card Appearance**. Siehe [Illus
 
 Der Abschnitt **Bilder** bündelt alles, was das Aussehen eines Charakters auf Bildern bestimmt. Mit den Schaltflächen oben springst du zum jeweiligen Teil:
 
-- **Charakterbogen**: ein Referenzbild des Charakters. Klick auf **Verwalten**, um eins zu erstellen, hochzuladen oder auszuwählen. Schalte **Use character sheet** ein, damit Marinara es bei der Bildgenerierung dem Avatar vorzieht. Siehe [Charakterbogen](sprites.md#character-sheet).
+- **Charakterbogen**: ein Referenzbild des Charakters. Klick auf **Verwalten**, um eins zu erstellen, hochzuladen oder auszuwählen. Schalte darunter **Use as reference for illustrations** (als Referenz für Illustrationen verwenden) ein, damit Marinara es in Illustrationen, Selfies und Clips anstelle des Avatars sendet. Siehe [Charakterbogen](sprites.md#character-sheet).
 - **Selfie instructions** (Selfie-Anweisungen): optionale Vorgaben für die Conversation-Selfies dieses Charakters, etwa zum Kamerastil oder zum Gesichtsausdruck. Noodle und Slurp können sie ebenfalls nutzen, wenn du das in ihren Einstellungen einschaltest. Siehe [Selfies](../conversation/selfies.md).
 - **Sprites**: Gesichtsausdrücke, Ganzkörper-Sprites und Anrufclips. Siehe [Charakter-Sprites](sprites.md).
 - **Gallery** (Galerie): Bilder und Videos, die beim Charakter gespeichert sind. Siehe [Galerien für Charaktere und Personas](galleries.md).
@@ -196,7 +196,7 @@ Bevor du anfängst: Füg eine Verbindung zur Bildgenerierung hinzu. Die Schaltfl
 1. Zeig mit der Maus auf die Avatar-Kachel und klick auf die Zauberstab-Schaltfläche. Das Fenster **Generate Character Avatar** öffnet sich.
 2. Wähl eine **Image Generation Connection** (Verbindung zur Bildgenerierung).
 3. Prüfe oder bearbeite den **Avatar-Prompt**. Er startet mit den **Bild-Tags** unter **Aussehen**, wenn **Für Bild-Prompts verwenden** angehakt ist und sie ausgefüllt sind. Andernfalls nutzt er **Aussehen**, dann **Beschreibung**, dann **Persönlichkeit** – das erste Feld, das Text enthält.
-4. Hat die Karte bereits einen Avatar, kannst du **Use current avatar as a reference** ankreuzen.
+4. Hat die Karte bereits einen Avatar, kannst du **Use current avatar as a reference** ankreuzen. Hat sie einen [Charakterbogen](sprites.md#character-sheet), kannst du **Use the character sheet as a reference** (den Charakterbogen als Referenz verwenden) ankreuzen und den Prompt leer lassen.
 5. Klick auf **Generate**. Für einen weiteren Versuch klick auf **Regenerate**.
 6. Gefällt dir das Ergebnis, klick auf **Use Avatar**.
 

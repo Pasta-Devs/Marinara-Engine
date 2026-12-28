@@ -123,7 +123,7 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 
 **Images** 섹션에서는 이미지 속 캐릭터의 모습을 설정합니다. 상단의 버튼을 눌러 각 구역으로 이동하세요.
 
-- **Character Sheet**(캐릭터 시트). 캐릭터의 참조 이미지입니다. **Manage**(관리)를 클릭해 시트를 만들거나 업로드하거나 고르세요. 이미지 생성 시 아바타보다 우선하려면 **Use character sheet**(참조 이미지로 사용)를 켜세요. [Character Sheet](sprites.md#character-sheet)를 참고하세요.
+- **Character Sheet**(캐릭터 시트). 캐릭터의 참조 이미지입니다. **Manage**(관리)를 클릭해 시트를 만들거나 업로드하거나 고르세요. 시트 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켜면 일러스트, 셀카, 클립에 아바타 대신 시트를 보냅니다. [Character Sheet](sprites.md#character-sheet)를 참고하세요.
 - **Selfie instructions**(셀카 지침). 카메라 스타일이나 표정 등 캐릭터의 Conversation 셀카에 넣는 선택 사항입니다. Noodle과 Slurp에서도 각 설정에서 켜면 사용할 수 있습니다. [셀카](../conversation/selfies.md)를 참고하세요.
 - **Sprites**(스프라이트). 표정, 전신 스프라이트, 통화 클립입니다. [캐릭터 스프라이트](sprites.md)를 참고하세요.
 - **Gallery**(갤러리). 캐릭터에 연결해 보관하는 이미지와 동영상입니다. [캐릭터와 페르소나 갤러리](galleries.md)를 참고하세요.
@@ -196,7 +196,7 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 1. 아바타 타일 위에 마우스를 올리고 마법봉 버튼을 클릭하세요. **Generate Character Avatar**(캐릭터 아바타 생성) 창이 열립니다.
 2. **Image Generation Connection**(이미지 생성 연결)을 고르세요.
 3. **Avatar Prompt**(아바타 프롬프트)를 확인하거나 고치세요. **Use for image prompts**가 체크되어 있고 **Appearance**의 **Image tags**가 채워져 있으면 그 태그로 시작합니다. 그렇지 않으면 **Appearance**, **Description**, **Personality** 중 먼저 텍스트가 있는 것을 씁니다.
-4. 카드에 이미 아바타가 있으면 **Use current avatar as a reference**(현재 아바타를 참조로 사용)를 체크할 수 있습니다.
+4. 카드에 이미 아바타가 있으면 **Use current avatar as a reference**(현재 아바타를 참조로 사용)를 체크할 수 있습니다. [Character Sheet](sprites.md#character-sheet)가 있으면 **Use the character sheet as a reference**(캐릭터 시트를 참조로 사용)를 체크하고 프롬프트를 비워 둘 수 있습니다.
 5. **Generate**(생성)를 클릭하세요. 다시 시도하려면 **Regenerate**(재생성)를 클릭하세요.
 6. 결과가 마음에 들면 **Use Avatar**(아바타 사용)를 클릭하세요.
 

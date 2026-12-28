@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "031bf23f9e95d645230588405810c1d4399a78a7",
+  "sourceCommit": "b2f24fa3c829c2ea2f1e2dda278a1e3a0aee85d5",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -134,13 +134,13 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "4de389bd401da7ec3b54bda716f8e1a5fca72eddcb40789c66e392d906b5f920",
-      "bytes": 33333
+      "sha256": "2dd95d1fccc9b2caae4ea3daa160df18db4db5710d7d19bfc3f4953ab4066806",
+      "bytes": 33585
     },
     {
       "path": "characters/galleries.md",
-      "sha256": "f4d819546c345db6543beeb79cab6212e21f716eb228d310377825171f0997e2",
-      "bytes": 14865
+      "sha256": "f3ff8cd59800e20dbb0c3579470ea04bfdf147c383ceaf7ba29f91416e01831b",
+      "bytes": 15038
     },
     {
       "path": "characters/import-export.md",
@@ -164,13 +164,13 @@
     },
     {
       "path": "characters/sprites.md",
-      "sha256": "c65f499228f68fe772c2c68e1260c5179aca619a6dd5ac03f13dee12c1c50671",
-      "bytes": 20844
+      "sha256": "7a7ea8e304d6d2a07d2534d75ecda4b4a5fdcafed82db0615f51531cd1f203ee",
+      "bytes": 22222
     },
     {
       "path": "characters/wardrobe.md",
-      "sha256": "ef091940c52a3bdf2eb4fc53cbb3d40d0cab2f6b6e876f7c5b23f0f4c5a68b78",
-      "bytes": 21788
+      "sha256": "120949250b599d8f65ba9f597f7487590cb59eccf9145b7dca524f9e70b34a4d",
+      "bytes": 22188
     },
     {
       "path": "chats/branches.md",
@@ -219,8 +219,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "154f314303496f8cd4c3b527580eb43d28b47a9c8e4172d20803d0eb982e5451",
-      "bytes": 22644
+      "sha256": "90089188590cf70ade7d37205fba8b2c5248b8e541a8a51f83a7c053ef7ca06a",
+      "bytes": 22852
     },
     {
       "path": "chats/settings-profiles.md",
@@ -299,8 +299,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "5564739ce8b565b1c027da0efde2f979d115f06176b09756263cbbc3f53e12bf",
-      "bytes": 18379
+      "sha256": "d742ae7c02b295237524f2bf2ad083137c3d2cbbf9837298fdd344b8d47495e6",
+      "bytes": 18596
     },
     {
       "path": "conversation/table-games.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "ec5d1b23623d64b49893396bc4c56b37616a13c3d111d84dbaac3b7da30cebac",
-      "bytes": 25354
+      "sha256": "3d0c51e62a2f81a4c388619cbd1cd976f6602a5de726935188695cc74c9a87fb",
+      "bytes": 25758
     },
     {
       "path": "media/image-providers.md",

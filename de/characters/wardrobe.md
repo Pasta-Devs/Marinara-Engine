@@ -80,7 +80,7 @@ Er nutzt dieselbe Verbindung wie der Zauberstab der Karte (siehe [Ein Kartenfeld
 
 ## Ein Bild eines Eintrags generieren
 
-Klick unter **Bilder** eines Eintrags auf **Mit KI generieren**. Der Avatar-Generator öffnet sich und ist darauf eingestellt, den Charakter von Kopf bis Fuß zu zeichnen, damit das ganze Outfit zu sehen ist. Sein Prompt wird so ausgefüllt, wie ihn ein Chat senden würde, der nur diesen Eintrag trägt: **Aussehen** mit dem Outfit danach oder nur die Verwandlung, als Bild-Tags, wenn die Karte sie verwendet, samt negativen Tags. Der Avatar der Karte wird als Referenz für die Ähnlichkeit angeboten. Klick auf **Add to Pictures** (zu den Bildern hinzufügen), um das Ergebnis zu den Bildern des Eintrags hinzuzufügen. Dort kannst du eine Bildunterschrift ergänzen oder **Avatar while worn** (Avatar beim Tragen) ankreuzen.
+Klick unter **Bilder** eines Eintrags auf **Mit KI generieren**. Der Avatar-Generator öffnet sich und ist darauf eingestellt, den Charakter von Kopf bis Fuß zu zeichnen, damit das ganze Outfit zu sehen ist. Sein Prompt wird so ausgefüllt, wie ihn ein Chat senden würde, der nur diesen Eintrag trägt: **Aussehen** mit dem Outfit danach oder nur die Verwandlung, als Bild-Tags, wenn die Karte sie verwendet, samt negativen Tags. Der Avatar und der [Charakterbogen](sprites.md#character-sheet) der Karte werden als Referenz für die Ähnlichkeit angeboten. Klick auf **Add to Pictures** (zu den Bildern hinzufügen), um das Ergebnis zu den Bildern des Eintrags hinzuzufügen. Dort kannst du eine Bildunterschrift ergänzen oder **Avatar while worn** (Avatar beim Tragen) ankreuzen.
 
 ## Ein Bild beim Tragen als Avatar verwenden
 
@@ -157,6 +157,8 @@ Bei eingeschaltetem **Avatar-Referenzen senden** senden Illustrator, Selfies und
 - Beim Neugenerieren eines Bildes werden dieselben Bilder erneut gesendet, sofern die dabei verwendete Verbindung sie annimmt. Eine Verbindung, die mit ihrer ersten Referenz beginnt, erhält nur die Verwandlungsbilder.
 - Exportierte Karten enthalten die Bilder.
 - Kreuze bei NovelAI V5 unter einem Outfit-Bild **Nur das Outfit** an, wenn jemand anderes die Kleidung darauf trägt: NovelAI übernimmt dann die Kleidung, nicht das Gesicht dieser Person. Siehe [Bildanbieter](../media/image-providers.md).
+
+Bei ausgeschaltetem **Avatar-Referenzen senden** werden keine Garderobenbilder gesendet. Ein Charakterbogen mit eingeschaltetem **Use as reference for illustrations** (als Referenz für Illustrationen verwenden) geht weiterhin an Illustrationen und Selfies, außer solange eine Verwandlung mit Referenzbild getragen wird, denn der Bogen würde das falsche Aussehen zeigen.
 
 ## Verwandte Anleitungen
 

@@ -80,7 +80,7 @@ Ela usa a mesma conexão da varinha do card (veja [Escrever um campo do card com
 
 ## Gerar uma imagem de um item
 
-Em **Images** de um item, clique em **Generate with AI**. O gerador de avatar abre já configurado para desenhar o personagem da cabeça aos pés, para que toda a roupa fique visível. O prompt é preenchido como um chat que usa só esse item o enviaria: **Appearance** com a roupa depois dela, ou só a transformação, como tags de imagem quando o card as usa, com as tags a evitar. O avatar do card é oferecido como referência de semelhança. Clique em **Add to Pictures** (adicionar às imagens) para adicionar o resultado às imagens do item, onde você pode colocar uma legenda ou marcar **Avatar while worn** (avatar enquanto estiver em uso).
+Em **Images** de um item, clique em **Generate with AI**. O gerador de avatar abre já configurado para desenhar o personagem da cabeça aos pés, para que toda a roupa fique visível. O prompt é preenchido como um chat que usa só esse item o enviaria: **Appearance** com a roupa depois dela, ou só a transformação, como tags de imagem quando o card as usa, com as tags a evitar. O avatar e a [Character Sheet](sprites.md#character-sheet) do card são oferecidos como referência de semelhança. Clique em **Add to Pictures** (adicionar às imagens) para adicionar o resultado às imagens do item, onde você pode colocar uma legenda ou marcar **Avatar while worn** (avatar enquanto estiver em uso).
 
 ## Usar uma imagem como avatar enquanto o item estiver em uso
 
@@ -157,6 +157,8 @@ Com **Send Avatar References** (enviar avatares como referência) ativado, o Ill
 - Regenerar uma imagem envia as mesmas imagens de novo, se a conexão usada para regenerar as aceitar. Uma conexão que começa pela primeira referência recebe só as imagens de transformação.
 - Cards exportados levam as imagens.
 - No NovelAI V5, marque **Only the outfit** (só a roupa) abaixo de uma imagem de roupa quando outra pessoa veste as roupas nela: o NovelAI usa as roupas, não o rosto dessa pessoa. Veja [Provedores de imagem](../media/image-providers.md).
+
+Com **Send Avatar References** desativado, nenhuma imagem do guarda-roupa é enviada. Uma Character Sheet com **Use as reference for illustrations** (usar como referência para ilustrações) ativado ainda vai para as ilustrações e selfies, exceto enquanto uma transformação com imagem de referência está em uso, porque a ficha mostraria a aparência errada.
 
 ## Guias relacionados
 

@@ -123,7 +123,7 @@ Para o Illustrator, elas seguem **Attach Card Appearance**. Veja [Agente Illustr
 
 A seção **Images** reúne como o personagem aparece nas imagens. Os botões no topo levam a cada parte:
 
-- **Character Sheet**: uma imagem de referência do personagem. Clique em **Manage** para criar, enviar ou escolher uma, e ative **Use character sheet** (usar como imagem de referência) para preferi-la ao avatar ao gerar imagens. Veja [Character Sheet](sprites.md#character-sheet).
+- **Character Sheet**: uma imagem de referência do personagem. Clique em **Manage** para criar, enviar ou escolher uma. Ative **Use as reference for illustrations** (usar como referência para ilustrações), abaixo dela, para enviá-la no lugar do avatar em ilustrações, selfies e clipes. Veja [Character Sheet](sprites.md#character-sheet).
 - **Selfie instructions** (instruções para selfies) são orientações opcionais para as selfies do personagem no modo Conversation, como o estilo da câmera ou as expressões. Noodle e Slurp também podem usá-las se você ativar a opção nas configurações deles. Veja [Selfies](../conversation/selfies.md).
 - **Sprites** reúne expressões, sprites de corpo inteiro e clipes de chamadas. Veja [Sprites de personagem](sprites.md).
 - **Gallery** (galeria) guarda imagens e vídeos vinculados ao personagem. Veja [Galerias de personagem e de persona](galleries.md).
@@ -196,7 +196,7 @@ Antes de começar: adicione uma conexão de geração de imagens. O botão de av
 1. Passe o mouse sobre o quadro do avatar e clique no botão de varinha. A janela **Generate Character Avatar** abre.
 2. Escolha uma **Image Generation Connection** (conexão de geração de imagens).
 3. Confira ou edite o **Avatar Prompt**. Ele parte das **Tags de imagem** de **Appearance** quando **Usar nos prompts de imagem** está marcado e elas estão preenchidas. Caso contrário, usa **Appearance**, depois **Description** e depois **Personality**, o primeiro que tiver texto.
-4. Se o card já tiver um avatar, você pode marcar **Use current avatar as a reference**.
+4. Se o card já tiver um avatar, você pode marcar **Use current avatar as a reference**. Se ele tiver uma [Character Sheet](sprites.md#character-sheet), você pode marcar **Use the character sheet as a reference** (usar a ficha de personagem como referência) e deixar o prompt vazio.
 5. Clique em **Generate**. Para tentar de novo, clique em **Regenerate**.
 6. Clique em **Use Avatar** quando gostar do resultado.
 

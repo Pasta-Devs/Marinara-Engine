@@ -59,7 +59,7 @@ Al cerrar el formulario, cambiar de chat o recargar la página, se borran todas 
 
 Con un modelo de imágenes de NovelAI, el prompt de imagen incluye una descripción de personaje para cada persona seleccionada que tenga etiquetas de imagen. Si **Write the prompt for me** está activado, el Prompt Model redacta esas descripciones también. La revisión del prompt muestra estas descripciones, y Marinara las envía con el prompt que confirmas.
 
-El ajuste del chat decide si los avatares se envían al modelo de imágenes como referencia. En Conversation se usa el ajuste de selfies, en Roleplay el de Illustrator y en el modo Game el de la propia partida. Si los avatares se enviaron como referencia, se indica debajo de la imagen.
+El ajuste del chat decide si los avatares se envían al modelo de imágenes como referencia. En Conversation se usa el ajuste de selfies, en Roleplay el de Illustrator y en el modo Game el de la propia partida. Una [hoja del personaje](../characters/sprites.md#character-sheet) con **Use as reference for illustrations** (Usar como referencia para las ilustraciones) activado se envía aunque ese ajuste esté desactivado. Si los avatares o las hojas se enviaron como referencia, se indica debajo de la imagen.
 
 La imagen adjunta conserva su vínculo con la galería. Haz clic en ella en el mensaje enviado para abrirla en el visor, donde se muestra el prompt y puedes elegir **Regenerate**. Una versión nueva reemplaza la imagen en el mensaje. Si la borras de la galería, también se quita del mensaje.
 
