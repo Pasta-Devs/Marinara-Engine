@@ -69,7 +69,12 @@ final class ReplyNotifications: NSObject, WKScriptMessageHandlerWithReply {
         Task {
             switch said["type"] as? String {
             case "ask":
-                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                do {
+                    _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                } catch {
+                    // The page then hears "default", and can ask again.
+                    Trace.note("iOS did not ask about notifications: \(error)")
+                }
             case "notify" where isAway:
                 await show(said["title"] as? String ?? "", tag: said["tag"] as? String ?? "")
             default:
