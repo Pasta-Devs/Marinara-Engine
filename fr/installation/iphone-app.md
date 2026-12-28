@@ -100,6 +100,10 @@ Quand Marinara tourne sur l'iPhone lui-même, YouTube ne joue que tant que tu vo
 
 Les cookies de YouTube ne sont pas enregistrés sur l'iPhone. Ils disparaissent quand tu arrêtes la musique, choisis une autre source de musique ou fermes l'application. YouTube a besoin d'une clé API gratuite. Voir [Configurer YouTube](../media/music.md#set-up-youtube).
 
+### Changer l'icône de l'application
+
+Ouvre **Settings → Appearance → App Style** et choisis-en une sous **App icon** (icône de l'application). L'écran d'accueil l'affiche aussitôt, et iOS te signale le changement par un message. Voir [App icon](../appearance/appearance-settings.md#app-icon).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Passer à une autre application pendant une réponse

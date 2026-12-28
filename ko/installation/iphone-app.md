@@ -100,6 +100,10 @@ Marinara를 iPhone 자체에서 실행할 때는 플레이어가 보이는 동�
 
 YouTube의 쿠키는 iPhone에 저장되지 않습니다. 음악을 멈추거나, 다른 음악 소스를 고르거나, 앱을 닫으면 사라집니다. YouTube를 쓰려면 무료 API 키가 필요합니다. [YouTube 설정](../media/music.md#set-up-youtube)을 참고하세요.
 
+### 앱 아이콘 바꾸기
+
+**Settings → Appearance → App Style**을 열고 **App icon**(앱 아이콘)에서 하나를 고르세요. 홈 화면에 바로 표시되고, iOS가 아이콘이 바뀌었다는 메시지를 보여 줍니다. [App icon](../appearance/appearance-settings.md#app-icon)을 참고하세요.
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 답변을 쓰는 동안 앱에서 나가기

@@ -100,6 +100,10 @@
 
 Файлы cookie YouTube не сохраняются на iPhone. Они пропадают, когда вы останавливаете музыку, выбираете другой источник музыки или закрываете приложение. Для YouTube нужен бесплатный ключ API. См. [Настройка YouTube](../media/music.md#set-up-youtube).
 
+### Смена значка приложения
+
+Откройте **Settings → Appearance → App Style** и выберите значок в разделе **App icon** (значок приложения). Домашний экран покажет его сразу, а iOS сообщит о смене значка. См. [App icon](../appearance/appearance-settings.md#app-icon).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Выход из приложения во время ответа

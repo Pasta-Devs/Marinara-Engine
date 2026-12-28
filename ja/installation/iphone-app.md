@@ -100,6 +100,10 @@ iPhone自体でMarinaraを動かしている場合、YouTubeはプレーヤー�
 
 YouTubeのCookieはiPhoneに保存されません。音楽を止めたとき、別の音楽ソースを選んだとき、アプリを閉じたときに消えます。YouTubeには無料のAPIキーが必要です。[YouTubeの設定](../media/music.md#set-up-youtube)を参照してください。
 
+### アプリのアイコンを変える
+
+**Settings → Appearance → App Style**を開き、**App icon**(アプリのアイコン)で1つ選びます。ホーム画面のアイコンがすぐに変わり、変更したことを知らせるメッセージがiOSに表示されます。[App icon](../appearance/appearance-settings.md#app-icon)を参照してください。
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 返信の途中でアプリを離れる

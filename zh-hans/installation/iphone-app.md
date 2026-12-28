@@ -100,6 +100,10 @@ Marinara 直接在 iPhone 上运行时，只有在你看得到播放器时 YouTu
 
 YouTube 的 Cookie 不会保存在 iPhone 上。停止音乐、选择其他音乐来源或关闭应用时，它们就会消失。使用 YouTube 需要一个免费的 API 密钥。见[设置 YouTube](../media/music.md#set-up-youtube)。
 
+### 更换应用图标
+
+打开 **Settings → Appearance → App Style**，在 **App icon**(应用图标) 下选一个。主屏幕会立即显示它，iOS 会弹出一条消息告诉你图标已更换。见 [App icon](../appearance/appearance-settings.md#app-icon)。
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 在生成回复时离开应用

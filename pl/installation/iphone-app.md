@@ -100,6 +100,10 @@ Gdy Marinara działa na samym iPhonie, YouTube gra tylko wtedy, gdy widzisz jego
 
 Pliki cookie YouTube nie są zapisywane na iPhonie. Znikają, gdy zatrzymasz muzykę, wybierzesz inne źródło muzyki albo zamkniesz aplikację. YouTube wymaga bezpłatnego klucza API. Zobacz [Konfiguracja YouTube](../media/music.md#set-up-youtube).
 
+### Zmiana ikony aplikacji
+
+Otwórz **Settings → Appearance → App Style** i wybierz ikonę w części **App icon** (ikona aplikacji). Ekran początkowy pokaże ją od razu, a iOS poinformuje o zmianie w komunikacie. Zobacz [App icon](../appearance/appearance-settings.md#app-icon).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Wychodzenie z aplikacji w trakcie odpowiedzi

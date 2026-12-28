@@ -100,6 +100,10 @@ Cuando Marinara se ejecuta en el propio iPhone, YouTube solo suena mientras ves 
 
 Las cookies de YouTube no se guardan en el iPhone. Desaparecen cuando detienes la música, eliges otra fuente de música o cierras la app. YouTube necesita una API key gratuita. Consulta [Configurar YouTube](../media/music.md#set-up-youtube).
 
+### Cambiar el icono de la app
+
+Abre **Settings → Appearance → App Style** y elige uno en **App icon** (Icono de la app). La pantalla de inicio lo muestra al instante, y iOS te avisa del cambio con un mensaje. Consulta [App icon](../appearance/appearance-settings.md#app-icon).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Salir de la app durante una respuesta

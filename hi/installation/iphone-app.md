@@ -100,6 +100,10 @@ Marinara के आगे लगी [लॉगिन प्रॉक्सी](.
 
 YouTube की कुकी iPhone पर सेव नहीं होतीं। संगीत बंद करने पर, संगीत का कोई दूसरा सोर्स चुनने पर या ऐप बंद करने पर वे मिट जाती हैं। YouTube के लिए एक मुफ़्त API कुंजी चाहिए। [YouTube सेट करना](../media/music.md#set-up-youtube) देखें।
 
+### ऐप का आइकन बदलना
+
+**Settings → Appearance → App Style** खोलें और **App icon** (ऐप आइकन) में एक आइकन चुनें। Home Screen उसे तुरंत दिखाती है, और iOS एक संदेश में इस बदलाव के बारे में बताता है। देखें [App icon](../appearance/appearance-settings.md#app-icon)।
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### जवाब के बीच में ऐप से बाहर जाना
