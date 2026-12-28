@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "e53d452a8c7ae3bd750a18529f197a0b3e7b9e5c",
+  "sourceCommit": "a354bb3b3e429767b2f0206cb18483aa1266627c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -584,8 +584,8 @@
     },
     {
       "path": "installation/iphone-app.md",
-      "sha256": "ac043f607c0c03843324f0324dddf9596a9721429eeb1b38d8ef4a29f6e154cc",
-      "bytes": 21017
+      "sha256": "c6e42f5814b983661e8d89e9d1726835d058c3de9f76dc20a96d3940e6b245af",
+      "bytes": 21371
     },
     {
       "path": "installation/macos-linux.md",
