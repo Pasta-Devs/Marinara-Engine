@@ -393,8 +393,11 @@ export function ConversationMessageGrouped({
           // Whitespace-only segment: render nothing — an empty [data-card-css]
           // wrapper would let container-styling themes paint a phantom box.
           if (!segHasText) return null;
-          // Every second entry holds the line breaks between two paragraphs.
-          const [firstParagraph, ...laterParagraphs] = combinedText.trim().split(/(\n(?:[^\S\n]*\n)+)/);
+          // Every second entry holds the line breaks between two paragraphs. A run needs one line without any spaces, so
+          // code whose blank lines hold its indent stays whole.
+          const [firstParagraph, ...laterParagraphs] = combinedText
+            .trim()
+            .split(/(\n(?:[^\S\n]+\n)*\n(?:[^\S\n]*\n)*)/);
 
           return (
             <Fragment key={i}>

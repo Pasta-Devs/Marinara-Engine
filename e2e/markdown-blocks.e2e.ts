@@ -22,6 +22,7 @@ for (const view of ["Roleplay", "Classic", "Bubbles", "Classic group reply"] as 
     const character = group
       ? await (await request.post("/api/characters", { data: { data: { name: "Blank line speaker" } } })).json()
       : null;
+    const content = `${paragraphText}\n\n\`\`\`\nfirst\n \nsecond\n\`\`\``;
     const chat = await createChat(request, {
       name: "Paragraph breaks",
       mode: roleplay ? "roleplay" : "conversation",
@@ -30,7 +31,7 @@ for (const view of ["Roleplay", "Classic", "Bubbles", "Classic group reply"] as 
       messages: [
         {
           role: "assistant",
-          content: group ? `<speaker="Blank line speaker">${paragraphText}</speaker>` : paragraphText,
+          content: group ? `<speaker="Blank line speaker">${content}</speaker>` : content,
         },
       ],
     });
@@ -43,6 +44,7 @@ for (const view of ["Roleplay", "Classic", "Bubbles", "Classic group reply"] as 
       await expect(paragraphs).toHaveText(["First line. Second line.", "New paragraph.", "Extra paragraph."], {
         useInnerText: true,
       });
+      await expect(message.locator("pre")).toContainText(/first\s+second/);
       const [line, paragraph, extra] = (await lineSteps(paragraphs)) as [number, number, number];
       expect(line).toBeGreaterThan(0);
       if (roleplay) {
@@ -252,6 +254,7 @@ for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
             .toBeLessThanOrEqual(1);
         }
         if (rendering === "plain Markdown") {
+          expect.soft(geometry.lineStep).toBeGreaterThan(0);
           expect.soft(geometry.paragraphStep).toBeCloseTo(geometry.lineStep * 2, 0);
           expect.soft(geometry.extraStep).toBeCloseTo(geometry.lineStep * 3, 0);
         }
