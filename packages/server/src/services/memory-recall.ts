@@ -2,6 +2,7 @@
 // Chunks conversation messages into groups, embeds them, and provides
 // semantic recall: given a query, find the most relevant past
 // conversation fragments from specified chats.
+import { isNarratorMessage, NARRATOR_SPEAKER_NAME } from "@marinara-engine/shared";
 import { z } from "zod";
 import { eq, desc, and, gt, inArray, isNotNull, isNull, lt } from "../db/file-query.js";
 import type { DB } from "../db/connection.js";
@@ -548,6 +549,11 @@ async function lastChunkedMessageAt(db: DB, chatId: string): Promise<string | nu
   return last?.lastMessageAt ?? null;
 }
 
+/** What a chunk's line is made from. */
+function chunkSource(message: { role: string; characterId: string | null; content: string; extra: string }): string {
+  return JSON.stringify([message.content, isNarratorMessage(message) ? null : message.characterId]);
+}
+
 /** Chunk and embed the chat's next un-chunked messages, at most CHUNKS_PER_PASS chunks of them. */
 async function chunkAndEmbedPass(
   db: DB,
@@ -585,12 +591,13 @@ async function chunkAndEmbedPass(
       role: messages.role,
       characterId: messages.characterId,
       content: messages.content,
+      extra: messages.extra,
       createdAt: messages.createdAt,
     })
     .from(messages)
     .where(eq(messages.chatId, chatId))
     .orderBy(messages.createdAt);
-  const contentAtStart = new Map(allMessages.map((message) => [message.id, message.content]));
+  const sourceAtStart = new Map(allMessages.map((message) => [message.id, chunkSource(message)]));
   const [chat] = await db.select({ mode: chats.mode }).from(chats).where(eq(chats.id, chatId)).limit(1);
   if (chat?.mode === "roleplay") {
     for (const message of allMessages) {
@@ -669,8 +676,8 @@ async function chunkAndEmbedPass(
       const name =
         m.role === "user"
           ? nameMap.userName
-          : m.role === "narrator" || m.role === "system"
-            ? "Narrator"
+          : m.role === "system" || isNarratorMessage(m)
+            ? NARRATOR_SPEAKER_NAME
             : ((m.characterId && nameMap.characterNames[m.characterId]) ?? "Character");
       return `${name}: ${m.content}`;
     });
@@ -745,20 +752,27 @@ async function chunkAndEmbedPass(
   if (options.signal?.aborted) throw options.signal.reason ?? new DOMException("Embedding was aborted", "AbortError");
   const savedCount = await db.transaction(async (tx) => {
     if (options.signal?.aborted) throw options.signal.reason ?? new DOMException("Embedding was aborted", "AbortError");
-    // A message can be edited, swiped or deleted while the embedder works. Storage then drops the saved chunks from that
-    // message on, and new ones must not leave a gap behind them. Of these chunks, only those before it still hold.
+    // A message can be edited, swiped, given another speaker or deleted while the embedder works. Storage then drops
+    // the saved chunks from that message on, and new ones must not leave a gap behind them. Of these chunks, only
+    // those before it still hold.
     if (!replaceExisting && (await lastChunkedMessageAt(tx, chatId)) !== after) return 0;
-    const currentContent = new Map(
+    const currentSource = new Map(
       (
         await tx
-          .select({ id: messages.id, content: messages.content })
+          .select({
+            id: messages.id,
+            role: messages.role,
+            characterId: messages.characterId,
+            content: messages.content,
+            extra: messages.extra,
+          })
           .from(messages)
           .where(eq(messages.chatId, chatId))
-      ).map((message) => [message.id, message.content]),
+      ).map((message) => [message.id, chunkSource(message)]),
     );
     const changed = unchunked
       .slice(0, passCount)
-      .find((message) => currentContent.get(message.id) !== contentAtStart.get(message.id));
+      .find((message) => currentSource.get(message.id) !== sourceAtStart.get(message.id));
     const current = changed ? rows.filter((row) => row.lastMessageAt < changed.createdAt) : rows;
     if (replaceExisting) {
       await tx.delete(memoryChunks).where(and(eq(memoryChunks.chatId, chatId), isNull(memoryChunks.sourceChatId)));

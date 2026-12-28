@@ -22,6 +22,7 @@ import {
   type ChatStatsMessage,
   type GlobalChatSearchResponse,
   type GlobalChatSearchResult,
+  isNarratorMessage,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { chats, characters, messages } from "../../db/schema/index.js";
@@ -76,6 +77,11 @@ export function isReaderVisibleMessage(message: { role?: unknown; content?: unkn
 
 function normalizeRole(role: unknown): ChatSearchRole {
   return SEARCH_ROLES.has(role as ChatSearchRole) ? (role as ChatSearchRole) : "assistant";
+}
+
+/** A row's role in results: a reply the Narrator said is the Narrator's, not a character's. */
+function readerRole(row: MessageRow): ChatSearchRole {
+  return isNarratorMessage(row) ? "narrator" : normalizeRole(row.role);
 }
 
 async function listChatMessages(db: DB, chatId: string): Promise<MessageRow[]> {
@@ -210,14 +216,13 @@ export async function searchAllChats(db: DB, params: GlobalChatSearchParams): Pr
     // Newest matches first inside each chat, so recent context surfaces sooner.
     for (let index = rows.length - 1; index >= 0; index -= 1) {
       const row = rows[index]!;
-      const rowRole = normalizeRole(row.role);
-      if (role && rowRole !== role) continue;
       if (from !== null || to !== null) {
         const time = parseChatTimestamp(row.createdAt);
         if (time === null || (from !== null && time < from) || (to !== null && time > to)) continue;
       }
       if (!matchesChatSearchQuery(row.content, query)) continue;
       if (!isReaderVisibleMessage(row)) continue;
+      if (role && readerRole(row) !== role) continue;
       matched += 1;
       chatMatches += 1;
       if (perChat ? pending.length < perChat : matched > offset && matched <= wanted) pending.push({ row, index });
@@ -239,7 +244,7 @@ export async function searchAllChats(db: DB, params: GlobalChatSearchParams): Pr
     // A perChat page stops at `limit` hits; the chat counts above still cover every chat.
     const room = perChat ? Math.max(0, limit - response.results.length) : pending.length;
     for (const { row, index } of pending.slice(0, room)) {
-      const rowRole = normalizeRole(row.role);
+      const rowRole = readerRole(row);
       const snippet = buildChatSearchSnippet(row.content, query);
       const speaker = rowRole === "assistant" && chat.mode !== "game";
       const result: GlobalChatSearchResult = {
@@ -299,7 +304,8 @@ export async function computeStoredChatStats(db: DB, chat: ChatRow, params: Chat
     messageNumbers.set(row.id, index + 1);
     let speakerKey: string = role;
     let speakerName = role === "user" ? userName : "Narrator";
-    if (role === "assistant" && chat.mode !== "game") {
+    if (isNarratorMessage(row)) speakerKey = "narrator";
+    else if (role === "assistant" && chat.mode !== "game") {
       speakerKey = row.characterId ? `character:${row.characterId}` : "character:primary";
       speakerName = names.get(row.characterId) ?? primaryCharacter;
     }

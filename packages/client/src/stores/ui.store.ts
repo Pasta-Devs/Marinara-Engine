@@ -63,6 +63,8 @@ import type { IntroductionState } from "../lib/ai-introduction-state";
 import { addApprovedRemoteImageUrl, normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import { reducedEffectsByHand, type ReducedEffectsSetBy } from "../lib/hardware-acceleration";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
+import { explainBrowserUnavailable } from "../lib/card-browser";
 import {
   foldAppBackgroundColor,
   normalizeUiStyleOverride,
@@ -163,7 +165,8 @@ export type ChatWidgetPreset = "default" | "dottore" | "mari";
 export type ChatWidgetShape = "preset" | "rounded" | "square" | "cut-corner" | "arched";
 
 export function normalizeChatWidgetPreset(value: unknown): ChatWidgetPreset {
-  return value === "dottore" || value === "mari" ? value : "default";
+  // A phone's app has no Dottore style: a saved one shows the default.
+  return value === "mari" || (value === "dottore" && !RUNS_ON_PHONE) ? value : "default";
 }
 
 export function normalizeChatWidgetShape(value: unknown): ChatWidgetShape {
@@ -4193,26 +4196,32 @@ export const useUIStore = create<UIState>()(
         setAgentCatalogPage: (agentCatalogInitialPackageId) => set({ agentCatalogInitialPackageId }),
         // ponytail: the kind is not part of the surface history, so the two browsers replace each other like two
         // editors of one kind do, and Back to a browser shows the kind opened last. Upgrade path: key it like cardLibraryKind.
-        openBotBrowser: () =>
+        openBotBrowser: () => {
+          if (RUNS_ON_PHONE) return explainBrowserUnavailable("cards");
           set((s) => ({
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "cards",
             ...getMobileDetailReturnState(s),
-          })),
-        openBotBrowserCard: (botBrowserCardLookup) =>
+          }));
+        },
+        openBotBrowserCard: (botBrowserCardLookup) => {
+          if (RUNS_ON_PHONE) return explainBrowserUnavailable("cards");
           set((s) => ({
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "cards",
             botBrowserCardLookup,
             ...getMobileDetailReturnState(s),
-          })),
+          }));
+        },
         clearBotBrowserCardLookup: () => set({ botBrowserCardLookup: null }),
-        openLorebookBrowser: () =>
+        openLorebookBrowser: () => {
+          if (RUNS_ON_PHONE) return explainBrowserUnavailable("lorebooks");
           set((s) => ({
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "lorebooks",
             ...getMobileDetailReturnState(s),
-          })),
+          }));
+        },
         closeBotBrowser: () => set((s) => leaveMainSurface(s, { botBrowserOpen: false })),
         openGameAssetsBrowser: () =>
           set((s) => ({ ...enterMainSurface(s, { gameAssetsBrowserOpen: true }), ...getMobileDetailReturnState(s) })),
@@ -5588,6 +5597,8 @@ export const useUIStore = create<UIState>()(
             persisted.conversationBackgroundImageOpacity,
           ),
           chatWidgetPreset: normalizeChatWidgetPreset(persisted.chatWidgetPreset),
+          // Left open by a version of the phone app that still had it.
+          ...(RUNS_ON_PHONE ? { botBrowserOpen: false } : {}),
           roleplayChatPosition: normalizeRoleplayChatPosition(persisted.roleplayChatPosition),
           sidebarSide: normalizeSidebarSide(persisted.sidebarSide),
           hiddenHomeTabIds: normalizePanelStringArray(persisted.hiddenHomeTabIds),

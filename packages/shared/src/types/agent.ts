@@ -393,7 +393,8 @@ export interface AgentContext {
     id?: string;
     role: string;
     content: string;
-    characterId?: string;
+    /** Null when the Narrator said it (`messageSpeakerId`). */
+    characterId?: string | null;
     /** Speaker label for agent history; set only when the message has exactly one speaker. */
     speakerName?: string;
     /** Tracker state snapshot for this message (if any). */

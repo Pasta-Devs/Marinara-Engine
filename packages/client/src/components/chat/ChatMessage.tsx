@@ -25,6 +25,9 @@ import {
   type AvatarCrop,
   trimmedStringOrNull,
   escapeXmlAttribute,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
 import { textFromTitle } from "../../lib/linked-chat-title";
@@ -212,6 +215,15 @@ import { toastError } from "../../lib/error-text";
 import { MessageThinkingModal } from "./MessageThinkingModal";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, MessageActionRowContext } from "./MessageActionButton";
 import { MessageActionBar, MessageActionsContextMenu, type MessageActionItem } from "./MessageActionBar";
+import { ChangeSpeakerAction } from "./ChangeSpeakerAction";
+import {
+  AIVisibilityAvatar,
+  AIVisibilityGroupAvatar,
+  buildAIVisibilityCharacters,
+  useMessageActionPopover,
+  type AIVisibilityCharacter,
+} from "./AIVisibilityAvatars";
+import { showsAsNarrator } from "../../lib/message-speaker";
 import { useContextMenu } from "../../hooks/use-context-menu";
 import { MessageMarkIndicators, MessageMarksAction, type MessageNoteSharing } from "./MessageMarks";
 import { RoleplayStoryboardMessageMedia } from "./RoleplayStoryboardMessageMedia";
@@ -351,75 +363,12 @@ function isMessageQuickEditIgnoredTarget(target: EventTarget | null): boolean {
   );
 }
 
-type AIVisibilityCharacter = {
-  id: string;
-  name: string;
-  avatarUrl: string | null;
-  avatarCrop: AvatarCrop | null | undefined;
-  nameColor?: string;
-};
-
 type ToggleConversationStart = (
   messageId: string,
   sharedStart: boolean,
   conversationStartForCharacterIds: string[],
 ) => void;
 type ToggleHiddenFromAI = (messageId: string, hiddenFromAll: boolean, hiddenFromAICharacterIds?: string[]) => void;
-
-function AIVisibilityAvatar({ character, className }: { character: AIVisibilityCharacter; className: string }) {
-  return (
-    <Avatar
-      src={character.avatarUrl}
-      crop={character.avatarCrop}
-      className={cn("isolate bg-[var(--marinara-chat-chrome-panel-bg)]", className)}
-      fallbackFrameClassName="bg-[var(--marinara-chat-chrome-highlight-bg)]"
-      fallbackClassName="font-semibold text-[var(--marinara-chat-chrome-highlight-text)]"
-      fallback={character.name.trim().charAt(0).toUpperCase() || "?"}
-    />
-  );
-}
-
-function AIVisibilityGroupAvatar({
-  characters,
-  className = "h-7 w-7",
-}: {
-  characters: AIVisibilityCharacter[];
-  className?: string;
-}) {
-  const visible = characters.slice(0, 2);
-  if (visible.length <= 1) {
-    const character = visible[0];
-    return character ? (
-      <AIVisibilityAvatar character={character} className={className} />
-    ) : (
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex items-center justify-center rounded-full bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]",
-          className,
-        )}
-      >
-        <User size="55%" />
-      </span>
-    );
-  }
-
-  return (
-    <span aria-hidden="true" className={cn("relative block", className)}>
-      {visible.map((character, index) => (
-        <span
-          key={character.id}
-          className={cn(
-            "absolute h-[72%] w-[72%] rounded-full ring-1 ring-[var(--marinara-chat-chrome-panel-bg)]",
-            index === 0 ? "left-0 top-0 z-10" : "bottom-0 right-0",
-          )}
-        >
-          <AIVisibilityAvatar character={character} className="h-full w-full" />
-        </span>
-      ))}
-    </span>
-  );
-}
 
 function AIVisibilityRecipientAvatars({
   characters,
@@ -463,23 +412,6 @@ function AIVisibilityRecipientAvatars({
   );
 }
 
-function useMessageActionMenu() {
-  const [open, setOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  // Escape hands focus back to the button; a click elsewhere keeps the focus it moved to.
-  const close = useCallback(() => {
-    setOpen(false);
-    const button = buttonRef.current;
-    const active = button?.ownerDocument.activeElement;
-    if (button && (!active || active === button.ownerDocument.body || active.closest("[data-component='Popover']"))) {
-      button.focus({ preventScroll: true });
-    }
-  }, []);
-
-  return { open, setOpen, buttonRef, close };
-}
-
 function HideFromAIAction({
   messageId,
   hiddenFromAll,
@@ -496,7 +428,7 @@ function HideFromAIAction({
   align?: "left" | "right";
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { open, setOpen, buttonRef, close } = useMessageActionMenu();
+  const { open, setOpen, buttonRef, close } = useMessageActionPopover();
   const isGroupChat = characters.length > 1;
   const hasRestriction = hiddenFromAll || hiddenCharacterIds.length > 0;
 
@@ -619,7 +551,7 @@ function ConversationStartAction({
   align?: "left" | "right";
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { open, setOpen, buttonRef, close } = useMessageActionMenu();
+  const { open, setOpen, buttonRef, close } = useMessageActionPopover();
   const isGroupChat = characters.length > 1;
   const hasStart = sharedStart || characterIds.length > 0;
 
@@ -2670,21 +2602,10 @@ export const ChatMessage = memo(function ChatMessage({
     if (message.characterId) allowedIds.add(message.characterId);
     return new Map(Array.from(characterMap).filter(([id]) => allowedIds.has(id)));
   }, [characterMap, chatCharacterIds, message.characterId]);
-  const aiVisibilityCharacters = useMemo<AIVisibilityCharacter[]>(() => {
-    const result: AIVisibilityCharacter[] = [];
-    for (const id of chatCharacterIds ?? []) {
-      const character = characterMap?.get(id);
-      if (!character) continue;
-      result.push({
-        id,
-        name: character.name,
-        avatarUrl: character.avatarUrl,
-        avatarCrop: character.avatarCrop,
-        nameColor: character.nameColor,
-      });
-    }
-    return result;
-  }, [characterMap, chatCharacterIds]);
+  const aiVisibilityCharacters = useMemo(
+    () => buildAIVisibilityCharacters(chatCharacterIds, characterMap),
+    [characterMap, chatCharacterIds],
+  );
 
   // Resolve character info from characters that actually belong to this chat.
   const charInfo = message.characterId && scopedCharacterMap ? scopedCharacterMap.get(message.characterId) : null;
@@ -2820,14 +2741,14 @@ export const ChatMessage = memo(function ChatMessage({
   );
   const ttsPersona = useMemo(() => resolveTTSMessagePersona(message, personaInfo), [message, personaInfo]);
   const mappedUserPersona = message.role === "user" && ttsConfig && getTTSPersonaVoice(ttsConfig, ttsPersona);
-  const ttsFallbackId =
-    message.role === "user" ? (mappedUserPersona ? ttsPersona?.id : undefined) : message.characterId;
+  const speakerId = messageSpeakerId(message);
+  const ttsFallbackId = message.role === "user" ? (mappedUserPersona ? ttsPersona?.id : undefined) : speakerId;
   const ttsSpeakerName = mappedUserPersona
     ? ttsPersona?.name
-    : message.role === "narrator"
-      ? "Narrator"
-      : message.characterId
-        ? characterMap?.get(message.characterId)?.name
+    : isNarratorMessage(message)
+      ? NARRATOR_SPEAKER_NAME
+      : speakerId
+        ? characterMap?.get(speakerId)?.name
         : undefined;
   // Same lookup as autoplay in ChatArea, so replaying a message uses the voice it autoplayed with.
   const resolveTTSCharacterId = useCallback(
@@ -2941,7 +2862,7 @@ export const ChatMessage = memo(function ChatMessage({
           chatName: getChatDisplayName(useChatStore.getState().activeChat),
           characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
           user: personaInfo?.name,
-          messageAuthor: message.characterId ? characterMap?.get(message.characterId)?.name : undefined,
+          messageAuthor: speakerId ? characterMap?.get(speakerId)?.name : undefined,
           debugMode: useUIStore.getState().debugMode,
         },
         cachedOnly,
@@ -2951,10 +2872,10 @@ export const ChatMessage = memo(function ChatMessage({
       ambiguousTTSSpeaker,
       characterMap,
       chatCharacterIds,
-      message.characterId,
       personaInfo?.name,
       personaWhispers,
       resolveTTSCharacterId,
+      speakerId,
       spokenContent,
       ttsConfig,
       ttsFallbackId,
@@ -2999,17 +2920,17 @@ export const ChatMessage = memo(function ChatMessage({
         chatName: getChatDisplayName(useChatStore.getState().activeChat),
         characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
         user: personaInfo?.name,
-        messageAuthor: message.characterId ? characterMap?.get(message.characterId)?.name : undefined,
+        messageAuthor: speakerId ? characterMap?.get(speakerId)?.name : undefined,
         debugMode: useUIStore.getState().debugMode,
       },
     });
   }, [
     characterMap,
     chatCharacterIds,
-    message.characterId,
     personaInfo?.name,
     personaWhispers,
     showTTSScriptModal,
+    speakerId,
     spokenContent,
     ttsConfig,
     ttsSpeakerName,
@@ -3226,7 +3147,7 @@ export const ChatMessage = memo(function ChatMessage({
     : isUser
       ? getAvatarCropStyle(personaAvatarCrop)
       : getAvatarCropStyle(resolvedCharacterInfo?.avatarCrop);
-  const isMergedGroup = groupChatMode === "merged" && !isUser && (chatCharacterIds?.length ?? 0) > 1;
+  const isMergedGroup = showsAsNarrator(message, groupChatMode, chatCharacterIds?.length ?? 0);
 
   // Resolve colors: character colors for assistant, persona colors for user
   // Prefer per-message persona snapshot colors over current persona
@@ -4373,6 +4294,8 @@ export const ChatMessage = memo(function ChatMessage({
   // ones and lists the rest under More, so the order here doesn't matter.
   const messageActionMode = isRoleplay || chatMode !== "conversation" ? "roleplay" : "conversation";
   const messageActionAlign = isUser ? "right" : "left";
+  const canChangeSpeaker =
+    !isStreaming && (message.role === "assistant" || isNarrator) && aiVisibilityCharacters.length > 1;
   const buildMessageActionItems = (voiceControls: ReactNode): MessageActionItem[] => {
     const items: MessageActionItem[] = [
       {
@@ -4458,6 +4381,19 @@ export const ChatMessage = memo(function ChatMessage({
             characterIds={conversationStartForCharacterIds}
             characters={aiVisibilityCharacters}
             onToggle={onToggleConversationStart}
+            align={messageActionAlign}
+          />
+        ),
+      });
+    }
+    if (canChangeSpeaker) {
+      items.push({
+        id: "changeSpeaker",
+        node: (
+          <ChangeSpeakerAction
+            message={message}
+            characters={aiVisibilityCharacters}
+            narrator={chatMode === "conversation" ? undefined : { shown: isMergedGroup || isNarrator }}
             align={messageActionAlign}
           />
         ),
@@ -5850,7 +5786,7 @@ function MessageAudioMenu({
   dark?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { open, setOpen, buttonRef, close } = useMessageActionMenu();
+  const { open, setOpen, buttonRef, close } = useMessageActionPopover();
   const contentRef = useRef<HTMLDivElement>(null);
   const label = localizeUi("ui.chat.chatmessage.voiceControls");
 

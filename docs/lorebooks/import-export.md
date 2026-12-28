@@ -26,7 +26,7 @@ If it did not work: read the error next to the file. A file that is not a lorebo
 
 ## Download a lorebook from Chub
 
-Lorebooks shared on [Chub](https://chub.ai/lorebooks) can be imported without saving a file first.
+Lorebooks shared on [Chub](https://chub.ai/lorebooks) can be imported without saving a file first. When the phone app runs Marinara on the phone itself, **Download** is greyed out, and you import a lorebook file instead.
 
 1. Open the **Lorebooks** panel.
 2. Click **Download** at the top. The Card Browser opens with the title **Browse lorebooks online**.

@@ -539,3 +539,76 @@ for (const variant of ["single-roleplay", "individual-roleplay", "conversation",
     }
   });
 }
+
+// #11890: a Merged reply is saved under the first character; Individual must not show it as that character's own.
+// #11891: Change speaker moves it to another character of the chat, or back to the Narrator.
+test("a Merged reply stays the Narrator's in Individual, and Change speaker moves it", async ({
+  page,
+  request,
+}, info) => {
+  test.skip(baseline, "Change speaker is new.");
+  const data = fixture(request);
+  try {
+    const ava = await data.character("Ava", "#2a6fdb");
+    const bea = await data.character("Bea", "#c0392b");
+    const chat = await data.create("/api/chats", {
+      name: "Who said it",
+      mode: "roleplay",
+      characterIds: [ava.id, bea.id],
+    });
+    const metadata = await request.patch(`/api/chats/${chat.id}/metadata`, {
+      data: { groupChatMode: "individual", enableAgents: false },
+    });
+    expect(metadata.ok(), await metadata.text()).toBeTruthy();
+    const merged = await data.create(`/api/chats/${chat.id}/messages`, {
+      role: "assistant",
+      characterId: ava.id,
+      content: "The rain stops over the harbor.",
+      extra: { mergedRosterCharacterIds: [ava.id, bea.id] },
+    });
+    await data.create(`/api/chats/${chat.id}/messages`, {
+      role: "assistant",
+      characterId: ava.id,
+      content: "Finally, some sun.",
+      extra: { mergedRosterCharacterIds: [] },
+    });
+    await openChat(page, chat.id);
+    const row = page.locator(`[data-message-id="${merged.id}"]`);
+    const name = row.locator(".mari-message-name").first();
+    await expect(name).toContainText("Narrator");
+    await expect(page.locator(".mari-message-name", { hasText: "Ava" })).toHaveCount(1);
+    await capture(page, info, "individual-keeps-narrator");
+
+    const change = async (choice: string, picture?: string) => {
+      await row.hover();
+      const bar = row.locator(".mari-message-actions").first();
+      // A phone shows the actions after a tap.
+      if (await bar.evaluate((element) => getComputedStyle(element).opacity !== "1"))
+        await row.getByText("The rain stops over the harbor.").click();
+      await bar.getByRole("button", { name: "More actions" }).click();
+      await page
+        .getByRole("dialog", { name: "More actions" })
+        .getByRole("button", { name: "Change speaker", exact: true })
+        .click();
+      const picker = page.getByRole("menu", { name: "Choose who said this message" });
+      await expect(picker).toBeInViewport({ ratio: 1 });
+      await expect(picker.getByRole("menuitemradio")).toHaveCount(3);
+      if (picture) await capture(page, info, picture);
+      await picker.getByRole("menuitemradio", { name: choice, exact: true }).click();
+      await expect(picker).toBeHidden();
+    };
+    await change("Bea", "change-speaker-picker");
+    await expect(name).toHaveText("Bea");
+    await expect(
+      row.locator(`.mari-message-avatar img[src*="${bea.id}"], img[src="${bea.avatarUrl}"]`),
+    ).not.toHaveCount(0);
+    await page.reload();
+    await expect(name).toHaveText("Bea");
+    await expect(row).toContainText("The rain stops over the harbor.");
+    await capture(page, info, "changed-to-bea");
+    await change("Narrator");
+    await expect(name).toContainText("Narrator");
+  } finally {
+    await data.cleanup();
+  }
+});

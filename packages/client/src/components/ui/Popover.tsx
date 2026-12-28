@@ -286,6 +286,8 @@ export interface MenuItem {
   icon?: ReactNode;
   onSelect: () => void;
   disabled?: boolean;
+  /** Not possible here: looks and is announced as disabled, but pressing it still runs `onSelect`, which says why. */
+  unavailable?: boolean;
   destructive?: boolean;
   /** Muted second line, such as the Connection a Model belongs to. */
   hint?: string;
@@ -388,6 +390,7 @@ export function MenuItems({
             data-menu-item-id={item.id}
             data-menu-submenu={item.opensSubmenu ? "" : undefined}
             disabled={item.disabled}
+            aria-disabled={item.unavailable || undefined}
             onClick={() => {
               if (item.disabled) return;
               item.onSelect();
@@ -396,7 +399,7 @@ export function MenuItems({
             className={cn(
               "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
               sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
-              item.disabled
+              item.disabled || item.unavailable
                 ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
                 : item.destructive
                   ? destructiveTone === "accent"

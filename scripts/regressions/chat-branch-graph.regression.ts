@@ -139,6 +139,21 @@ try {
   assert.equal(emptyEntry.fork, null);
   assert.deepEqual(entries.get(empty.id)?.tip, null, "an empty chat has no tip");
 
+  // A Merged reply is saved under the chat's first character, but the Narrator said it (#11890).
+  const merged = await app.inject({
+    method: "POST",
+    url: `/api/chats/${empty.id}/messages`,
+    payload: {
+      role: "assistant",
+      characterId: "first",
+      content: "The rain stops.",
+      extra: { mergedRosterCharacterIds: ["first", "second"] },
+    },
+  });
+  assert.equal(merged.statusCode, 200);
+  const mergedTip = (await graph(emptyBranch.groupId)).get(empty.id)!.tip!;
+  assert.deepEqual([mergedTip.role, mergedTip.characterId], ["narrator", null]);
+
   // An unknown group is just empty.
   assert.equal((await graph("no-such-group")).size, 0);
 } finally {

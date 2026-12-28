@@ -2344,14 +2344,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.bookmarks.discord")}
                 </BrowserBookmark>
-                <BrowserBookmark
-                  href="https://ko-fi.com/marinara_spaghetti"
-                  onClick={() => trackHomeAction("kofi_clicked")}
-                  icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                  tone="#ff6433"
-                >
-                  {t("home.actions.support")}
-                </BrowserBookmark>
+                {RUNS_ON_PHONE ? null : (
+                  <BrowserBookmark
+                    href="https://ko-fi.com/marinara_spaghetti"
+                    onClick={() => trackHomeAction("kofi_clicked")}
+                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                    tone="#ff6433"
+                  >
+                    {t("home.actions.support")}
+                  </BrowserBookmark>
+                )}
                 <BrowserBookmark
                   onClick={() => {
                     trackHomeAction("credits_viewed");
@@ -2438,17 +2440,19 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.bookmarks.discord")}
                 </MobileBrowserBookmark>
-                <MobileBrowserBookmark
-                  href="https://ko-fi.com/marinara_spaghetti"
-                  onClick={() => {
-                    setMobileBookmarksOpen(false);
-                    trackHomeAction("kofi_clicked");
-                  }}
-                  icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                  tone="#ff6433"
-                >
-                  {t("home.actions.support")}
-                </MobileBrowserBookmark>
+                {RUNS_ON_PHONE ? null : (
+                  <MobileBrowserBookmark
+                    href="https://ko-fi.com/marinara_spaghetti"
+                    onClick={() => {
+                      setMobileBookmarksOpen(false);
+                      trackHomeAction("kofi_clicked");
+                    }}
+                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                    tone="#ff6433"
+                  >
+                    {t("home.actions.support")}
+                  </MobileBrowserBookmark>
+                )}
                 <MobileBrowserBookmark
                   onClick={() => {
                     setMobileBookmarksOpen(false);
@@ -3121,7 +3125,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                         accent={HOME_MODULE_ACCENTS.accent}
                         className="h-full"
                       >
-                        <div className="mari-home-widget-shortcut-list grid h-full grid-rows-3 gap-1">
+                        <div
+                          className={cn(
+                            "mari-home-widget-shortcut-list grid h-full gap-1",
+                            RUNS_ON_PHONE ? "grid-rows-2" : "grid-rows-3",
+                          )}
+                        >
                           <HomeWidgetShortcut
                             href="https://discord.com/invite/KdAkTg94ME"
                             onClick={() => trackHomeAction("discord_clicked")}
@@ -3129,13 +3138,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             title={t("home.community.discordTitle")}
                             description={t("home.community.discordDescription")}
                           />
-                          <HomeWidgetShortcut
-                            href="https://ko-fi.com/marinara_spaghetti"
-                            onClick={() => trackHomeAction("kofi_clicked")}
-                            icon="/home/tab-icons/kofi.png"
-                            title={t("home.community.supportTitle")}
-                            description={t("home.community.supportDescription")}
-                          />
+                          {RUNS_ON_PHONE ? null : (
+                            <HomeWidgetShortcut
+                              href="https://ko-fi.com/marinara_spaghetti"
+                              onClick={() => trackHomeAction("kofi_clicked")}
+                              icon="/home/tab-icons/kofi.png"
+                              title={t("home.community.supportTitle")}
+                              description={t("home.community.supportDescription")}
+                            />
+                          )}
                           <HomeWidgetShortcut
                             onClick={() => {
                               trackHomeAction("credits_viewed");

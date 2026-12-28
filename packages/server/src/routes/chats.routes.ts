@@ -36,6 +36,7 @@ import {
   clampChatSummaryPreviousCount,
   markAutonomousUnreadSchema,
   reassignMessagePersonaSchema,
+  changeMessageSpeakerSchema,
   normalizeChatSummaryEntries,
   normalizeSummaryReadBehind,
   normalizeAdvancedMemorySettings,
@@ -2406,6 +2407,51 @@ export async function chatsRoutes(app: FastifyInstance) {
       return { success: true, updatedCount: result.updatedCount };
     });
   });
+
+  // Change who said one saved reply of a group chat (#11891). Its text, swipes, reasoning and time stay as they are.
+  app.post<{ Params: { chatId: string; messageId: string } }>(
+    "/:chatId/messages/:messageId/speaker",
+    async (req, reply) => {
+      const parsed = changeMessageSpeakerSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? "Invalid request body" });
+      }
+      const { characterId } = parsed.data;
+      return withChatMetadataPatchQueue(req.params.chatId, async () => {
+        const chat = await storage.getById(req.params.chatId);
+        if (!chat) return notFound(reply, "Chat not found");
+        const message = await storage.getMessage(req.params.messageId);
+        if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
+        if (message.role !== "assistant" && message.role !== "narrator") {
+          return reply.status(400).send({ error: "Only a character's or the Narrator's message can change speaker." });
+        }
+        const chatCharacterIds = resolveChatCharacterIds(chat.characterIds);
+        if (chat.mode === "game" || chatCharacterIds.length < 2) {
+          return reply.status(400).send({ error: "Only a group chat's messages can change speaker." });
+        }
+        if (characterId === null && chat.mode !== "roleplay") {
+          return reply.status(400).send({ error: "Only a Roleplay message can belong to the Narrator." });
+        }
+        if (characterId !== null && !chatCharacterIds.includes(characterId)) {
+          return reply.status(400).send({ error: "This character is not in the chat." });
+        }
+        // A narrator row (a scene's description, a dice roll) is the Narrator's already.
+        if (characterId === null && message.role === "narrator") return message;
+        const character = characterId === null ? null : await createCharactersStorage(app.db).getById(characterId);
+        if (characterId !== null && !character) return notFound(reply, "Character not found");
+        const updated = await storage.setMessageSpeaker(
+          req.params.messageId,
+          characterId && character
+            ? { characterId, characterName: readCharacterNameFromRow(character) || "Character" }
+            : null,
+        );
+        if (!updated) return notFound(reply, "Message not found");
+        // The reply to a player's /dm names its writer on the story's "Text from" card.
+        const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+        return syncedStoryChatId ? { ...updated, syncedStoryChatId } : updated;
+      });
+    },
+  );
 
   // Get latest game state for a chat (respects the active swipe of the last assistant message)
   app.get<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {

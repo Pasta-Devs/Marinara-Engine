@@ -16,6 +16,8 @@ import {
   readRoleplayPersonaDmText,
   readRoleplayTextEnvelope,
   stripLeadingMessageTimestamps,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 
 import { conversationPromptHistoryContent } from "../../routes/generate/conversation-prompt-formatting.js";
@@ -180,10 +182,8 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     narrationMaxChars: CHAT_EVENT_MESSAGE_CHARS,
   }).trim();
   if (!text) return null;
-  const speaker =
-    typeof row.characterId === "string" && row.characterId
-      ? ((await ctx.characterName(row.characterId)) ?? "Character")
-      : "Narrator";
+  const speakerId = messageSpeakerId(row);
+  const speaker = speakerId ? ((await ctx.characterName(speakerId)) ?? "Character") : NARRATOR_SPEAKER_NAME;
   return { messageId, speaker, text };
 }
 

@@ -80,6 +80,8 @@ If your device asks for reduced motion, both animations are skipped.
 | **Dottore**    | Icy blue instrument frames, pale metal edges and cut corners.                                                                     |
 | **Prof. Mari** | Gold-trimmed storybook frames, gemstone blues and Primogems on window titles. Its buttons use the same background as its windows. |
 
+When the phone app runs Marinara on the phone itself, it has no **Dottore** style.
+
 Each style has its own font, works in light and dark mode, and styles buttons, windows and expandable sections together. Choosing a style resets **Font**, **Shape** and all three colors. Your window positions stay.
 
 You can change these separately:

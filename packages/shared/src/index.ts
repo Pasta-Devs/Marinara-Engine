@@ -300,6 +300,7 @@ export * from "./utils/managed-generation-parameters.js";
 export * from "./utils/conversation-presence.js";
 export * from "./utils/conversation-schedule-links.js";
 export * from "./utils/merged-avatar-roster.js";
+export * from "./utils/message-speaker.js";
 export * from "./utils/avatar-crop.js";
 export * from "./utils/avatar-humanoid-bones.js";
 export * from "./utils/persona-normalization.js";

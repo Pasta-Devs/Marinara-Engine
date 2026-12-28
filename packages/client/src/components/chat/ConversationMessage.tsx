@@ -52,6 +52,7 @@ import {
 } from "./ConversationMessageShared";
 import { MessageReplyPreview } from "./MessageReplyPreview";
 import { ConversationMessageActions } from "./ConversationMessageActions";
+import { buildAIVisibilityCharacters } from "./AIVisibilityAvatars";
 import { SystemMessage } from "./SystemMessage";
 import { RoleplayMessagePreview } from "./ChatMessage";
 import { MessageMarkIndicators } from "./MessageMarks";
@@ -317,6 +318,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     if (message.characterId) allowedIds.add(message.characterId);
     return new Map(Array.from(characterMap).filter(([id]) => allowedIds.has(id)));
   }, [characterMap, chatCharacterIds, message.characterId]);
+
+  const speakerCharacters = useMemo(
+    () => buildAIVisibilityCharacters(chatCharacterIds, characterMap),
+    [characterMap, chatCharacterIds],
+  );
 
   const charInfo = message.characterId && scopedCharacterMap ? scopedCharacterMap.get(message.characterId) : null;
   const fallbackChatCharacterEntry = useMemo(() => {
@@ -1540,6 +1546,7 @@ export const ConversationMessage = memo(function ConversationMessage({
               onShowThinking={() => setShowThinking(true)}
               onPickReaction={handleToggleReaction}
               speech={speechAction}
+              speakerCharacters={groupedSegments || isStreaming ? undefined : speakerCharacters}
               contextMenu={messageContextMenu.menu}
               onCloseContextMenu={messageContextMenu.close}
             />

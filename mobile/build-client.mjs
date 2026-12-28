@@ -14,7 +14,7 @@
 import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { markPhoneClient } from "./phone-client.mjs";
+import { isLeftOutPicture, markPhoneClient } from "./phone-client.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -46,6 +46,7 @@ if (!existsSync(join(dist, "index.html")) || !existsSync(modules)) {
  * - Vite's own notes on the build;
  * - multiplayer/, the page a computer serves to a room's guests, with its own copy of the client's pictures: a phone
  *   serves no room;
+ * - Dottore's pictures (isLeftOutPicture), which the marked client never asks for;
  * - the service worker: it is there for notifications, and Android's web view shows none. The client goes on without
  *   one, as it does in any browser that has none.
  */
@@ -54,8 +55,11 @@ const LEFT_OUT = /^(?:\.vite|multiplayer|sw\.js)$/u;
 rmSync(out, { recursive: true, force: true });
 cpSync(dist, out, {
   recursive: true,
-  filter: (from) =>
-    !LEFT_OUT.test(relative(dist, from).split(sep)[0] ?? "") && !from.endsWith(".br") && !from.endsWith(".gz"),
+  filter: (from) => {
+    const path = relative(dist, from).split(sep);
+    if (LEFT_OUT.test(path[0] ?? "") || isLeftOutPicture(path.join("/"))) return false;
+    return !from.endsWith(".br") && !from.endsWith(".gz");
+  },
 });
 copyFileSync(modules, modulesFile);
 writeFileSync(join(out, "index.html"), markPhoneClient(readFileSync(join(dist, "index.html"), "utf8")));
