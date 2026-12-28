@@ -1,0 +1,177 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:0.89804,0.54902,0.34118,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.14000,0.14000,0.16000,1.00000",
+          "srgb:0.05000,0.05000,0.06000,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "noodles",
+      "layers": [
+        {
+          "image-name-specializations": [
+            {
+              "value": "noodles-lines.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "noodles-lines-color.svg"
+            }
+          ],
+          "name": "noodles-lines",
+          "glass": true
+        },
+        {
+          "image-name-specializations": [
+            {
+              "value": "noodles-fill.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "noodles-fill-color.svg"
+            }
+          ],
+          "name": "noodles-fill",
+          "glass": true,
+          "opacity": 0.18
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "bow",
+      "layers": [
+        {
+          "image-name-specializations": [
+            {
+              "value": "bow-lines.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "bow-lines-color.svg"
+            }
+          ],
+          "name": "bow-lines",
+          "glass": true
+        },
+        {
+          "image-name-specializations": [
+            {
+              "value": "bow-fill.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "bow-fill-color.svg"
+            }
+          ],
+          "name": "bow-fill",
+          "glass": true,
+          "opacity": 0.18
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "plate",
+      "layers": [
+        {
+          "image-name-specializations": [
+            {
+              "value": "plate-lines.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "plate-lines-color.svg"
+            }
+          ],
+          "name": "plate-lines",
+          "glass": true
+        },
+        {
+          "image-name-specializations": [
+            {
+              "value": "plate-fill.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "plate-fill-color.svg"
+            }
+          ],
+          "name": "plate-fill",
+          "glass": true,
+          "opacity": 0.18
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "background",
+      "layers": [
+        {
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
+          "image-name": "background.svg",
+          "name": "background"
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

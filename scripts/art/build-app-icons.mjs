@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 // ──────────────────────────────────────────────
-// The installed apps' icons: the white logo on the gradient square, in the form each system asks for; and the logo in the
-// app's colours on nothing, for the phone apps' first screen (mobile/connect/). And the icons a person can choose instead
-// in Settings > Appearance > App icon.
+// The installed apps' icons, in the form each system asks for, and the logo in the app's colours on nothing, for the
+// phone apps' first screen (mobile/connect/).
 //
 //   pnpm art:app-icons   (node scripts/art/build-app-icons.mjs, after pnpm install)
 //
-// Made from the maintainer's artwork in scripts/art/app-icon/: background.png, the gradient square with its own
-// rounded corners, and logo.png, the logo in black on a transparent picture. Change one and run this again. The files
-// it writes are committed, so no build runs it. The web interface keeps its own icons (packages/client/public/).
-//
-// The icons to choose from are Gunterlie's, drawn in Apple's Icon Composer (mobile/ios/App/App/AppIcons/*.icon). Xcode
-// builds the iPhone app's from those folders itself; this makes the other apps' and the settings' small pictures.
+// The icons are Gunterlie's, drawn in Apple's Icon Composer (mobile/ios/App/App/AppIcons/*.icon). The apps start with
+// Default, and a person can choose another in Settings > Appearance > App icon. Xcode builds the iPhone app's from those
+// folders itself; this makes the other apps' and the settings' small pictures. The menu bar and the first screen have the
+// maintainer's logo from scripts/art/app-icon/logo.png, black on a transparent picture. Change one and run this again.
+// The files it writes are committed, so no build runs it. The web interface keeps its own icons
+// (packages/client/public/).
 // ──────────────────────────────────────────────
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -20,59 +19,14 @@ import { dirname, join } from "node:path";
 const root = join(import.meta.dirname, "../..");
 const sharp = createRequire(join(root, "packages/server/package.json"))("sharp");
 
-// The maintainer's square in pixels: its side, the radius of its corners, and where the logo sits in it, a little above
-// the middle.
-const ART = { side: 1157, radius: 72, logo: { width: 1112, left: 18, top: 96 } };
+const DRAWN = "mobile/ios/App/App/AppIcons";
+/** The icon that every app starts with. */
+const FIRST = "MariDefault";
 
+/** The corners of the square on Windows and Linux, as a part of its side. */
+const ROUND = 1 / 16;
 /** Apple's template for a macOS icon: a square of 824 px centred in 1024, with corners of 185.4 px. */
 const MAC = { side: 824, radius: 185.4, margin: 100 };
-
-const { data, info } = await sharp(join(import.meta.dirname, "app-icon/background.png"))
-  .ensureAlpha()
-  .raw()
-  .toBuffer({ resolveWithObject: true });
-if (info.width !== ART.side || info.height !== ART.side)
-  throw new Error(`background.png is not ${ART.side} px square.`);
-
-/**
- * The gradient without corners of its own, and with `bleed` px more on each side. Its colour follows x + y, so a pixel
- * the artwork does not cover takes the artwork's colour at the same x + y on the diagonal from the top left, or past
- * the diagonal's ends the end's colour.
- */
-function gradient(bleed = 0) {
-  const side = ART.side + 2 * bleed;
-  const at = (x, y) => (y * ART.side + x) * 4;
-  const covered = (x, y) => x >= 0 && y >= 0 && x < ART.side && y < ART.side && data[at(x, y) + 3] === 255;
-  let first = 0;
-  while (first < ART.side && !covered(first, first)) first++;
-  if (first === ART.side) throw new Error("background.png has no opaque pixel on its diagonal.");
-  let last = ART.side - 1;
-  while (!covered(last, last)) last--;
-  const pixels = Buffer.alloc(side * side * 3);
-  for (let i = 0; i < side * side; i++) {
-    const [x, y] = [(i % side) - bleed, Math.floor(i / side) - bleed];
-    const diagonal = Math.min(last, Math.max(first, Math.round((x + y) / 2)));
-    const from = covered(x, y) ? at(x, y) : at(diagonal, diagonal);
-    data.copy(pixels, i * 3, from, from + 3);
-  }
-  return sharp(pixels, { raw: { width: side, height: side, channels: 3 } })
-    .png()
-    .toBuffer();
-}
-
-/** The logo in white at `scale`, moved by `offset` px, for sharp's composite. */
-async function logo(scale, offset = 0) {
-  const input = await sharp(join(import.meta.dirname, "app-icon/logo.png"))
-    .resize({ width: Math.round(ART.logo.width * scale) })
-    .negate({ alpha: false })
-    .png()
-    .toBuffer();
-  return {
-    input,
-    left: Math.round(ART.logo.left * scale + offset),
-    top: Math.round(ART.logo.top * scale + offset),
-  };
-}
 
 /** What cuts the corners of a square of `side` px with `radius` px, for sharp's composite. */
 const corners = (side, radius) => ({
@@ -82,101 +36,19 @@ const corners = (side, radius) => ({
   blend: "dest-in",
 });
 
-/** The gradient square with the logo, `side` px, its corners cut with `radius` px (0: a full square). */
-async function square(side, radius) {
-  return sharp(
-    await sharp(await gradient())
-      .resize(side)
-      .png()
-      .toBuffer(),
-  )
-    .composite([await logo(side / ART.side), corners(side, radius)])
-    .png()
-    .toBuffer();
-}
-
 async function write(file, image, options = {}) {
   mkdirSync(dirname(join(root, file)), { recursive: true });
   await image.png({ compressionLevel: 9, ...options }).toFile(join(root, file));
   console.log(file);
 }
 
-// Windows and Linux: the rounded square fills the canvas.
-await write("desktop/icons/icon.png", sharp(await square(1024, (ART.radius * 1024) / ART.side)));
-
-// macOS: Apple's template. macOS 26 and later cut their own corners, which are slightly rounder.
-const around = (/** @type {number} */ margin) => ({
-  top: margin,
-  right: margin,
-  bottom: margin,
-  left: margin,
-  background: "#0000",
-});
-await write("desktop/icons/mac.png", sharp(await square(MAC.side, MAC.radius)).extend(around(MAC.margin)));
-
-// The macOS menu bar: the logo alone, which main.mjs hands to macOS as a template image, black on nothing.
-await write(
-  "desktop/icons/menu-bar.png",
-  sharp(join(import.meta.dirname, "app-icon/logo.png")).resize(256, 256, { fit: "contain", background: "#0000" }),
-);
-
-// iPhone and iPad: the gradient to every edge and no transparency. The system cuts the corners.
-await write(
-  "mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
-  sharp(await square(1024, 0)).removeAlpha(),
-);
-
-// Android: the adaptive icon's layers, 108 dp square (res/mipmap-anydpi-v26/ic_launcher.xml). A launcher shows the
-// middle 72 dp in a shape of its own, so the artwork's square fills that part and the gradient runs on around it. The
-// logo is 60 dp wide: at that size it is whole inside the 66 dp circle that no shape cuts into.
-const dp = 4;
-const scale = 60 / ART.logo.width;
-const layers = {
-  background: await gradient(Math.round((ART.side * 18) / 72)),
-  foreground: await sharp({ create: { width: 108 * dp, height: 108 * dp, channels: 4, background: "#0000" } })
-    .composite([await logo(scale * dp, (54 - (ART.side / 2) * scale) * dp)])
-    .png()
-    .toBuffer(),
-};
-for (const [density, pixels] of Object.entries({ mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 })) {
-  for (const [layer, picture] of Object.entries(layers)) {
-    const file = `mobile/android/app/src/main/res/mipmap-${density}/ic_launcher_${layer}.png`;
-    await write(file, sharp(picture).resize(pixels));
-  }
-}
-
-// The phone apps' first screen: the logo from cyan over orange to pink, Home's three accents (styles/globals.css,
-// --marinara-app-accent-gradient), as wide as the screen shows it on a phone with three pixels to a point. A palette
-// keeps it at a third of the size, and nobody sees the difference.
-const screen = await sharp(join(import.meta.dirname, "app-icon/logo.png"))
-  .resize({ width: 600 })
-  .png()
-  .toBuffer();
-const { height } = await sharp(screen).metadata();
-const colours = `<svg width="600" height="${height}"><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-  <stop offset="0.2" stop-color="#36cdde"/><stop offset="0.55" stop-color="#f29744"/><stop offset="0.9" stop-color="#ec4b97"/>
-  </linearGradient><rect width="600" height="${height}" fill="url(#g)"/></svg>`;
-await write(
-  "mobile/connect/logo.png",
-  sharp(
-    await sharp(Buffer.from(colours))
-      .composite([{ input: screen, blend: "dest-in" }])
-      .png()
-      .toBuffer(),
-  ),
-  { palette: true, effort: 10 },
-);
-
-// ── The icons to choose from ──
-
-const DRAWN = "mobile/ios/App/App/AppIcons";
 /** The parts of each drawing: its lines, and what they enclose, which Icon Composer shows at 18 % (icon.json). */
 const PARTS = ["noodles", "bow", "plate"].flatMap((part) => [
   { name: `${part}_fill`, file: `${part}-fill.svg`, opacity: 0.18 },
   { name: `${part}_lines`, file: `${part}-lines.svg`, opacity: 1 },
 ]);
 
-/** One layer of a drawing: a gradient over a path, or over the whole square (the background). */
+/** One layer of a drawing: a gradient or one colour over a path, or over the whole square (the background). */
 function layer(icon, file) {
   const svg = readFileSync(join(root, DRAWN, `${icon}.icon/Assets/${file}`), "utf8");
   const [, ...ends] = /<linearGradient[^>]* x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/.exec(svg) ?? [];
@@ -184,13 +56,16 @@ function layer(icon, file) {
     at,
     colour,
   }));
+  const path = / d="([^"]+)"/.exec(svg)?.[1];
+  const colour = /<path fill="(#[\da-f]{3})"/.exec(svg)?.[1];
+  if (colour) return { ends: [0, 0, 1024, 1024], stops: [0, 1].map((at) => ({ at, colour })), path };
   if (ends.length !== 4 || stops.length < 2)
     throw new Error(`${icon}: ${file} is not a gradient in the form expected.`);
-  return { ends, stops, path: / d="([^"]+)"/.exec(svg)?.[1] };
+  return { ends, stops, path };
 }
 
-/** The drawing in its colours for a light screen, `side` px, to every edge. */
-async function drawing(icon, side) {
+/** The drawing in its colours for a light screen, `side` px, its corners cut with `radius` px (0: a full square). */
+async function drawing(icon, side, radius = 0) {
   const layers = [{ file: "background.svg", opacity: 1 }, ...PARTS].map(({ file, opacity }, i) => {
     const { ends, stops, path } = layer(icon, file);
     const [x1, y1, x2, y2] = ends;
@@ -201,6 +76,7 @@ async function drawing(icon, side) {
     }"/>`;
   });
   return sharp(Buffer.from(`<svg width="${side}" height="${side}" viewBox="0 0 1024 1024">${layers.join("")}</svg>`))
+    .composite([corners(side, radius)])
     .png()
     .toBuffer();
 }
@@ -209,32 +85,43 @@ const icons = readdirSync(join(root, DRAWN))
   .filter((folder) => folder.endsWith(".icon"))
   .map((folder) => folder.slice(0, -".icon".length));
 
+// The desktop app: the square fills the canvas on Windows and Linux, and has Apple's margin on macOS. macOS 26 and later
+// cut their own corners, which are slightly rounder. The first icon is the program's own, at 1024 px. While the app runs,
+// Windows and Linux take 256 px at most, and the Dock twice its largest icon, 128 points.
 for (const icon of icons) {
-  // Windows and Linux take 256 px at most, and the Dock twice its largest icon, 128 points.
-  const flat = sharp(await drawing(icon, 256)).composite([corners(256, (ART.radius * 256) / ART.side)]);
-  await write(`desktop/icons/choices/${icon}.png`, flat);
-  const [side, margin] = [MAC.side / 2, MAC.margin / 2];
-  const mac = await sharp(await drawing(icon, side))
-    .composite([corners(side, MAC.radius / 2)])
-    .png()
-    .toBuffer();
-  await write(`desktop/icons/choices-mac/${icon}.png`, sharp(mac).extend(around(margin)));
+  const first = icon === FIRST;
+  const side = first ? 1024 : 256;
+  await write(
+    `desktop/icons/${first ? "icon" : `choices/${icon}`}.png`,
+    sharp(await drawing(icon, side, side * ROUND)),
+  );
+  const part = first ? 1 : 0.5;
+  const margin = MAC.margin * part;
+  await write(
+    `desktop/icons/${first ? "mac" : `choices-mac/${icon}`}.png`,
+    sharp(await drawing(icon, MAC.side * part, MAC.radius * part)).extend({
+      top: margin,
+      right: margin,
+      bottom: margin,
+      left: margin,
+      background: "#0000",
+    }),
+  );
 }
 
 // The settings' grid, which cuts the corners itself.
-for (const [name, picture] of [
-  ["Default", await square(128, 0)],
-  ...(await Promise.all(icons.map(async (icon) => [icon, await drawing(icon, 128)]))),
-]) {
-  const file = `packages/client/src/assets/app-icons/${name}.webp`;
+for (const icon of icons) {
+  const file = `packages/client/src/assets/app-icons/${icon === FIRST ? "Default" : icon}.webp`;
   mkdirSync(dirname(join(root, file)), { recursive: true });
-  await sharp(picture).webp({ quality: 90 }).toFile(join(root, file));
+  await sharp(await drawing(icon, 128))
+    .webp({ quality: 90 })
+    .toFile(join(root, file));
   console.log(file);
 }
 
-// Android: one adaptive icon each, drawn from the same paths. As above, the middle 72 dp hold the drawing's square, so it
-// is whole in every launcher's shape, and the background's gradient runs on around it. The paths are the same in every
-// icon, so they are resources of their own; a launcher's one colour takes the foreground's opacity (themed icons).
+// Android: an adaptive icon each, 108 dp square. A launcher shows the middle 72 dp in a shape of its own, so the drawing's
+// square fills that part and the background's gradient runs on around it. The paths are the same in every icon, so they
+// are resources of their own; a launcher's one colour takes the foreground's opacity (themed icons).
 const res = "mobile/android/app/src/main/res";
 const made = "<!-- scripts/art/build-app-icons.mjs writes this file. -->";
 const paths = PARTS.map(({ name, file }) => {
@@ -276,7 +163,7 @@ ${stops.map(({ at, colour }) => `                            <item android:offse
   const front = vector(PARTS.map(({ name, ...of }) => part({ ...of, data: `@string/app_icon_${name}` })));
   const back = vector([part({ file: "background.svg", opacity: 1, data: "M-256,-256H1280V1280H-256Z" })]);
   writeXml(
-    `${res}/mipmap-anydpi-v26/ic_launcher_${icon.toLowerCase()}.xml`,
+    `${res}/mipmap-anydpi-v26/ic_launcher${icon === FIRST ? "" : `_${icon.toLowerCase()}`}.xml`,
     `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <background>
@@ -292,7 +179,62 @@ ${front}
   );
 }
 
+// Android draws a notification's icon in one colour from its shape alone: the lines, with little room around them.
+const lines = PARTS.filter(({ opacity }) => opacity === 1);
+const shape = `<svg width="1024" height="1024">${lines.map(({ file }) => `<path fill-rule="evenodd" d="${layer(FIRST, file).path}"/>`).join("")}</svg>`;
+const { info } = await sharp(Buffer.from(shape)).trim().toBuffer({ resolveWithObject: true });
+const side = Math.round(Math.max(info.width, info.height) * 1.1);
+writeXml(
+  `${res}/drawable/ic_notification.xml`,
+  `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="${side}"
+    android:viewportHeight="${side}">
+    <group
+        android:translateX="${Math.round(info.trimOffsetLeft + (side - info.width) / 2)}"
+        android:translateY="${Math.round(info.trimOffsetTop + (side - info.height) / 2)}">
+${lines
+  .map(
+    ({ name }) => `        <path
+            android:fillColor="#fff"
+            android:fillType="evenOdd"
+            android:pathData="@string/app_icon_${name}" />`,
+  )
+  .join("\n")}
+    </group>
+</vector>`,
+);
+
 function writeXml(file, xml) {
   writeFileSync(join(root, file), `<?xml version="1.0" encoding="utf-8"?>\n${made}\n${xml}\n`);
   console.log(file);
 }
+
+// The macOS menu bar: the logo alone, which main.mjs hands to macOS as a template image, black on nothing.
+await write(
+  "desktop/icons/menu-bar.png",
+  sharp(join(import.meta.dirname, "app-icon/logo.png")).resize(256, 256, { fit: "contain", background: "#0000" }),
+);
+
+// The phone apps' first screen: the logo from cyan over orange to pink, Home's three accents (styles/globals.css,
+// --marinara-app-accent-gradient), as wide as the screen shows it on a phone with three pixels to a point. A palette
+// keeps it at a third of the size, and nobody sees the difference.
+const screen = await sharp(join(import.meta.dirname, "app-icon/logo.png"))
+  .resize({ width: 600 })
+  .png()
+  .toBuffer();
+const { height } = await sharp(screen).metadata();
+const colours = `<svg width="600" height="${height}"><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0.2" stop-color="#36cdde"/><stop offset="0.55" stop-color="#f29744"/><stop offset="0.9" stop-color="#ec4b97"/>
+  </linearGradient><rect width="600" height="${height}" fill="url(#g)"/></svg>`;
+await write(
+  "mobile/connect/logo.png",
+  sharp(
+    await sharp(Buffer.from(colours))
+      .composite([{ input: screen, blend: "dest-in" }])
+      .png()
+      .toBuffer(),
+  ),
+  { palette: true, effort: 10 },
+);
