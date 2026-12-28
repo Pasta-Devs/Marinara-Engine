@@ -70,7 +70,7 @@ import {
   type RecoveredSpatialOwnerTurnResponse,
 } from "./spatial-owner-turn-recovery";
 import type { PendingAgentWriteApproval, PendingCardUpdate } from "../stores/agent.store";
-import type { DelayedCharacterInfo } from "../stores/chat.store";
+import type { DelayedCharacterInfo, GenerationPause } from "../stores/chat.store";
 import {
   applyQuestUpdatesToPlayerStats,
   applyTrackerFieldLocksToGameStatePatch,
@@ -1255,18 +1255,22 @@ function wait(ms: number, signal?: AbortSignal) {
   });
 }
 
-async function waitForServerGenerationToSettle(chatId: string, signal: AbortSignal) {
+/** What GET /generate/status says; `failure` is why the chat's last generation failed, with that request's `stopId`. */
+type GenerationStatus = { active: boolean; failure?: { stopId: string; message: string } };
+
+/** The status once the server no longer works on the chat, or null when the wait ended first. */
+async function waitForServerGenerationToSettle(chatId: string, signal: AbortSignal): Promise<GenerationStatus | null> {
   const startedAt = Date.now();
   while (!signal.aborted && Date.now() - startedAt < PASSIVE_STREAM_SETTLE_MAX_WAIT_MS) {
     try {
-      const status = await api.get<{ active: boolean }>(`/generate/status/${encodeURIComponent(chatId)}`);
-      if (!status.active) return true;
+      const status = await api.get<GenerationStatus>(`/generate/status/${encodeURIComponent(chatId)}`);
+      if (!status.active) return status;
     } catch {
       // The resumed browser may still be restoring network access; keep polling.
     }
     await wait(PASSIVE_STREAM_SETTLE_POLL_MS, signal);
   }
-  return false;
+  return null;
 }
 
 async function waitForServerTranslationToSettle(qc: QueryClient, chatId: string) {
@@ -2159,13 +2163,18 @@ export function useGenerate() {
       else abortController.signal.addEventListener("abort", forwardStreamAbort, { once: true });
       let lastStreamEventAt = Date.now();
       let streamStalled = false;
+      /** Why this turn left no reply, from the server when it failed out of this stream's sight (#11882). */
+      let lostFailure: string | null = null;
+      const noteLostFailure = ({ failure }: GenerationStatus) => {
+        if (failure?.stopId === stopId) lostFailure = failure.message;
+      };
       let stallCheckPending = false;
       const stallWatchdog = setInterval(() => {
         if (sawDoneEvent || replyErrorSeen || streamController.signal.aborted || stallCheckPending) return;
         if (Date.now() - lastStreamEventAt < STREAM_STALL_CHECK_MS) return;
         stallCheckPending = true;
         api
-          .get<{ active: boolean }>(`/generate/status/${encodeURIComponent(params.chatId)}`, {
+          .get<GenerationStatus>(`/generate/status/${encodeURIComponent(params.chatId)}`, {
             signal: requestTimeoutSignal(15_000),
           })
           .then((status) => {
@@ -2174,6 +2183,7 @@ export function useGenerate() {
               lastStreamEventAt = Date.now();
               return;
             }
+            noteLostFailure(status);
             streamStalled = true;
             streamController.abort();
           })
@@ -2236,6 +2246,8 @@ export function useGenerate() {
               // Another connection took this reply over (api-client shows the notice).
               const notice = readMainFallback(event.data);
               if (notice) {
+                // It answers now, so a pause of the first connection no longer holds the reply back.
+                if (isActiveChat()) useChatStore.getState().setGenerationPhase(null);
                 // Without `failed` the first connection cannot answer at all, so every later turn asks this one.
                 if (!notice.failed) firstConnectionId = notice.connectionId;
                 followModel(notice.connectionId);
@@ -2439,7 +2451,17 @@ export function useGenerate() {
 
             case "progress": {
               if (!isActiveChat()) break;
-              const phase = (event.data as { phase?: string })?.phase;
+              const progress = event.data as Partial<GenerationPause> & { phase?: string; delayMs?: number };
+              const phase = progress?.phase;
+              if (phase === "rate_limited" || phase === "throttled") {
+                useChatStore.getState().setGenerationPhase({
+                  reason: phase,
+                  attempt: progress.attempt ?? 0,
+                  maxAttempts: progress.maxAttempts ?? 0,
+                  resumesAt: Date.now() + (progress.delayMs ?? 0),
+                });
+                break;
+              }
               const labels: Record<string, string> = {
                 embedding: "Preparing context...",
                 assembling: "Building prompt...",
@@ -3819,7 +3841,8 @@ export function useGenerate() {
           passiveStreamRecovered = true;
           if (isActiveChat()) useChatStore.getState().setGenerationPhase("Finishing in background...");
           const settled = await waitForServerGenerationToSettle(params.chatId, abortController.signal);
-          passiveStreamSettled = settled;
+          passiveStreamSettled = settled !== null;
+          if (settled) noteLostFailure(settled);
           if (!abortController.signal.aborted) {
             // Force the fetch even when the chat is off screen: this is the one
             // caller that reads the result as a discovery signal (the durable
@@ -3857,7 +3880,11 @@ export function useGenerate() {
               // so the run failed: say so and offer Retry rather than leave the user with nothing, and report an
               // unsaved turn so the input hands back what was typed.
               replyErrorSeen = true;
-              setGenerateReplyError(showError(translate("generation.stoppedWithoutReply")), params.chatId, qc);
+              setGenerateReplyError(
+                showError(lostFailure ?? translate("generation.stoppedWithoutReply")),
+                params.chatId,
+                qc,
+              );
               window.dispatchEvent(new CustomEvent("marinara:generation-error", { detail: { chatId: params.chatId } }));
               return await confirmDurableSubmittedUserTurn();
             }
@@ -3916,7 +3943,7 @@ export function useGenerate() {
           }
         }
         const failure = streamStalled
-          ? { message: translate("generation.stoppedWithoutReply") }
+          ? { message: lostFailure ?? translate("generation.stoppedWithoutReply") }
           : describeError(error, "Generation failed");
         replyErrorSeen = true;
         setGenerateReplyError(

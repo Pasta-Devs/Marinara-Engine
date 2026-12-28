@@ -580,6 +580,7 @@ import {
 import { parsePresetParameters } from "../prompt/assembler.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { withLlmRequestTimeout, type ChatMessage, type ChatOptions, type LLMUsage } from "../llm/base-provider.js";
+import { MAX_RATE_LIMIT_RETRIES } from "../llm/rate-limit-aware-provider.js";
 import { executeToolCalls } from "../tools/tool-executor.js";
 import { createAgentPipeline, type ResolvedAgent, type AgentInjection } from "../agents/agent-pipeline.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -869,6 +870,7 @@ import type { ActiveAgentRun } from "./agent-retry/run-agent-retry.js";
 import { fingerprintChatSummary } from "../prompt/chat-summary-fingerprint.js";
 import {
   endGenerationOutput,
+  generationOutputError,
   generationOutputSettled,
   isSseReplyWritable,
   onGenerationOutputClose,
@@ -1238,17 +1240,35 @@ const SENT_SELFIE_MIME_TYPES: Record<string, string> = {
   gif: "image/gif",
 };
 
+/** Why a chat's last generation failed, for a client whose stream broke off before it could say so (#11882). */
+export interface GenerationFailure {
+  /** The id the request came with, so a client never takes another turn's failure for its own. */
+  stopId: string;
+  /** The text of the stream's "error" event. */
+  message: string;
+}
+
+/** How long a failure is kept: as long as a client waits for a generation it lost sight of. */
+const GENERATION_FAILURE_KEPT_MS = 30 * 60_000;
+
 /** The registries a generation shares with the routes that report on it or stop it. */
 export interface GenerationRegistries {
   activeGenerations: Map<string, ActiveAgentRun>;
   activeAgentRuns: Map<string, Set<ActiveAgentRun>>;
   activeCustomLorebookReadBehindRuns: Set<string>;
   pendingTranslations: Map<string, number>;
+  lastFailures: Map<string, GenerationFailure>;
 }
 
 export function createGenerationRunner(
   db: DB,
-  { activeGenerations, activeAgentRuns, activeCustomLorebookReadBehindRuns, pendingTranslations }: GenerationRegistries,
+  {
+    activeGenerations,
+    activeAgentRuns,
+    activeCustomLorebookReadBehindRuns,
+    pendingTranslations,
+    lastFailures,
+  }: GenerationRegistries,
 ): GenerationRunner {
   const isDebug = logger.isLevelEnabled("debug");
 
@@ -1549,6 +1569,7 @@ export function createGenerationRunner(
       stopId: input.stopId,
     };
     activeGenerations.set(input.chatId, activeGenerationRecord);
+    lastFailures.delete(input.chatId);
     const releaseActiveGeneration = () => {
       if (activeGenerations.get(input.chatId)?.abortController === abortController) {
         activeGenerations.delete(input.chatId);
@@ -2025,6 +2046,14 @@ export function createGenerationRunner(
 
     const sendProgress = (phase: string) => {
       sendSseEvent(reply, { type: "progress", data: { phase } });
+    };
+    // A pause of up to a minute, six times over, looks like a hang unless the chat says what it waits for (#11883).
+    const onRateLimitPause: ChatOptions["onRateLimitPause"] = ({ attempt, delayMs, reason }) => {
+      const phase = reason === "throttle" ? "throttled" : "rate_limited";
+      sendSseEvent(reply, {
+        type: "progress",
+        data: { phase, attempt, maxAttempts: MAX_RATE_LIMIT_RETRIES, delayMs },
+      });
     };
 
     const translationMessages = new Map<string, number>();
@@ -10574,6 +10603,7 @@ export function createGenerationRunner(
                   encryptedReasoningItems = items;
                 },
             onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+            onRateLimitPause,
           };
 
           let narratorMessages = initialProviderMessages;
@@ -10649,6 +10679,7 @@ export function createGenerationRunner(
                           encryptedReasoningItems = items;
                         },
                     onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+                    onRateLimitPause,
                   };
                 },
                 streaming: input.streaming,
@@ -17902,6 +17933,15 @@ export function createGenerationRunner(
       }
       stopSseKeepalive();
       detachCloseListener();
+      // Before the release: a client that finds the chat idle reads why in the same answer.
+      const failureMessage = generationOutputError(reply);
+      if (failureMessage && input.stopId) {
+        const failure: GenerationFailure = { stopId: input.stopId, message: failureMessage };
+        lastFailures.set(input.chatId, failure);
+        setTimeout(() => {
+          if (lastFailures.get(input.chatId) === failure) lastFailures.delete(input.chatId);
+        }, GENERATION_FAILURE_KEPT_MS).unref?.();
+      }
       releaseActiveGeneration();
       releaseActiveAgentRun();
       if (!clientDisconnected && isSseReplyWritable(reply)) {

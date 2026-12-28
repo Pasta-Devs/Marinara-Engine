@@ -97,6 +97,7 @@ import {
 import { cleanNpcAvatarDisplayName, normalizeNpcAvatarName } from "../../lib/game-npc-avatar";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
+import { RateLimitPause } from "../chat/RateLimitPause";
 import { useUIStore } from "../../stores/ui.store";
 import { getActivePackageMusicSource, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";
@@ -2619,7 +2620,7 @@ function GameSurfaceComponent({
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const quoteFormat = useUIStore((s) => s.quoteFormat);
   const musicPlayerSource = useUIStore((s) => s.musicPlayerSource);
-  const generationPhase = useChatStore((s) => s.generationPhase);
+  const generationPhase = useChatStore((s) => (typeof s.generationPhase === "string" ? s.generationPhase : null));
   const gameSnapshot = useGameStateStore((s) => (s.current?.chatId === activeChatId ? s.current : null));
   // Indoors the weather stays outside: no rain or snow across the room.
   const gameSceneShelter = useSceneShelter(activeChatId, chatMeta, gameSnapshot?.location ?? null);
@@ -13683,14 +13684,16 @@ function GameSurfaceComponent({
                         <div className="flex items-center gap-3 text-sm text-[var(--muted-foreground)] dark:text-white/60">
                           <Spinner size="lg" className="text-[var(--foreground)]/70 dark:text-white/70" />
                           <span>
-                            {generationPhase ??
-                              (hasEverHadPlayableContent && !sceneProcessed
-                                ? "Preparing the scene..."
-                                : hasEverHadPlayableContent && pendingAssetGeneration && !assetGenerationFailed
-                                  ? "Generating images..."
-                                  : hasEverHadPlayableContent && isStreaming
-                                    ? "The GM is narrating..."
-                                    : "The adventure begins...")}
+                            <RateLimitPause>
+                              {generationPhase ??
+                                (hasEverHadPlayableContent && !sceneProcessed
+                                  ? "Preparing the scene..."
+                                  : hasEverHadPlayableContent && pendingAssetGeneration && !assetGenerationFailed
+                                    ? "Generating images..."
+                                    : hasEverHadPlayableContent && isStreaming
+                                      ? "The GM is narrating..."
+                                      : "The adventure begins...")}
+                            </RateLimitPause>
                           </span>
                         </div>
                       )}
