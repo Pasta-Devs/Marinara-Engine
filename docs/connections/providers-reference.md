@@ -72,7 +72,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 1. A service-account JSON key (a file Google Cloud gives you that names a service account).
 2. An OAuth access token, for example from `gcloud auth print-access-token`.
-3. A Vertex API key.
+3. A Vertex API key. Google does not list its models for these keys, so the model picker shows Marinara's own list.
 
 **Gemini 4 Argon**, **Gemini 4 Carbon**, and **Gemini 4 Neon** run only in the `global`, `us`, and `eu` locations, not in one region such as `us-central1`, according to a note in Marinara's code that follows Google's documentation. To use any of them, set the address to `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`. With another location, Google returns an error and Marinara shows it.
 
