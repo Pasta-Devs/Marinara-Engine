@@ -150,7 +150,7 @@ Un chat garde ses propres barres et champs personnalisés. Si tu en ajoutes sur 
 
 Le [State Editor](#the-state-editor) a le même bouton. Il n'apparaît que si l'agent **Persona Stats** ou **Character Tracker** est activé dans le chat.
 
-- **Barres du persona** : ajoute les barres que le chat n'a pas, et prend sur la carte le maximum et la couleur des autres. Une valeur au-dessus du nouveau maximum descend jusqu'à lui. Une valeur ou un maximum verrouillé ne change pas.
+- **Barres du persona** : ajoute les barres que le chat n'a pas, et prend sur la carte le maximum et la couleur des autres. Une valeur au-dessus du nouveau maximum descend jusqu'à lui, et une valeur sous le nouveau minimum remonte jusqu'à lui. Une valeur ou un maximum verrouillé ne change pas.
 - **Champs personnalisés du persona** : ajoute ceux qui manquent, depuis la carte et les réglages de l'agent **Persona Stats**.
 - **Personnages de la scène** : ajoute les champs personnalisés que leur carte a et qu'ils n'ont pas.
 

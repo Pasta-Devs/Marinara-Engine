@@ -150,7 +150,7 @@ Um chat guarda as próprias barras e os próprios campos personalizados. Quando 
 
 O [State Editor](#the-state-editor) tem o mesmo botão. Ele só aparece quando o chat tem o agente **Persona Stats** ou **Character Tracker** ativado.
 
-- **Barras da persona**: adiciona as barras que o chat não tem e pega do card o máximo e a cor das outras. Um valor acima do novo máximo desce até ele. Um valor ou máximo bloqueado fica como está.
+- **Barras da persona**: adiciona as barras que o chat não tem e pega do card o máximo e a cor das outras. Um valor acima do novo máximo desce até ele, e um valor abaixo do novo mínimo sobe até ele. Um valor ou máximo bloqueado fica como está.
 - **Campos personalizados da persona**: adiciona os que faltam, do card e das configurações do agente **Persona Stats**.
 - **Personagens na cena**: adiciona os campos personalizados que o card deles tem e eles não.
 

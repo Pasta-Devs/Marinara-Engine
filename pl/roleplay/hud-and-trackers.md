@@ -150,7 +150,7 @@ Czat ma własne paski i własne pola. Gdy dodasz coś do karty albo zmienisz mak
 
 [State Editor](#the-state-editor) ma ten sam przycisk. Widać go tylko wtedy, gdy w czacie włączony jest agent **Persona Stats** lub **Character Tracker**.
 
-- **Paski persony**: dodaje paski, których czat nie ma, a pozostałym nadaje maksimum i kolor z karty. Wartość powyżej nowego maksimum spada do niego. Zablokowana wartość lub zablokowane maksimum się nie zmienia.
+- **Paski persony**: dodaje paski, których czat nie ma, a pozostałym nadaje maksimum i kolor z karty. Wartość powyżej nowego maksimum spada do niego, a wartość poniżej nowego minimum do niego rośnie. Zablokowana wartość lub zablokowane maksimum się nie zmienia.
 - **Własne pola persony**: dodaje brakujące pola z karty i z ustawień agenta **Persona Stats**.
 - **Postacie w scenie**: dodaje własne pola, które są na ich karcie, a których im brakuje.
 
