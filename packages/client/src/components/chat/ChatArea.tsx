@@ -1,4 +1,6 @@
 import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useWrittenGreetings } from "../../hooks/use-greetings";
+import { useGreetingFilterStore } from "../../stores/greeting-filter.store";
 import { ChatContextQuickPickersProvider } from "./ChatContextQuickPickers";
 import { gameCardIds, mergeCardsById } from "../../lib/chat-cards";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
@@ -3426,14 +3428,40 @@ const LocalChatArea = memo(function LocalChatArea({
     Boolean(peekPromptData) ||
     encounterActive;
 
+  // While a new Roleplay's greeting is still being chosen, arrows and finger swipes page through it
+  // even with intuitive swipe navigation off. They never generate a reply from here.
+  const openingOnly =
+    isRoleplay &&
+    messages?.filter((entry) => entry.role !== "system").length === 1 &&
+    latestAssistantMessageForSwipes?.role === "assistant" &&
+    (latestAssistantMessageForSwipes.swipeCount ?? 1) > 1;
+  const openingGreetings = useWrittenGreetings(
+    activeChatId ?? "",
+    latestAssistantMessageForSwipes?.id ?? "",
+    openingOnly,
+  );
+  const choosingGreeting = openingOnly && openingGreetings.several;
+  const swipeKeysOn = intuitiveSwipeNavigation || choosingGreeting;
+
   const navigateLatestSwipe = useCallback(
     (direction: -1 | 1) => {
       const supportsMode = chatMode === "conversation" || isRoleplay;
-      if (!supportsMode || !intuitiveSwipeNavigation || intuitiveSwipeBlocked) return false;
+      if (!supportsMode || !swipeKeysOn || intuitiveSwipeBlocked) return false;
       if (!activeChatId || isStreaming || !latestAssistantMessageForSwipes) return false;
 
       const swipeCount = latestAssistantMessageForSwipes.swipeCount ?? 1;
       const activeIndex = latestAssistantMessageForSwipes.activeSwipeIndex ?? 0;
+
+      // A tag filter on the greeting narrows what the arrows step through.
+      const only = choosingGreeting
+        ? useGreetingFilterStore.getState().filters[latestAssistantMessageForSwipes.id]?.indices
+        : undefined;
+      if (only?.includes(activeIndex)) {
+        const next = only[only.indexOf(activeIndex) + direction];
+        if (next === undefined) return false;
+        handleSetActiveSwipe(latestAssistantMessageForSwipes.id, next);
+        return true;
+      }
 
       if (direction < 0) {
         if (activeIndex <= 0) return false;
@@ -3446,13 +3474,15 @@ const LocalChatArea = memo(function LocalChatArea({
         return true;
       }
 
-      if (!intuitiveSwipeRerollLatest) return false;
+      if (!intuitiveSwipeRerollLatest || choosingGreeting) return false;
       void handleRegenerate(latestAssistantMessageForSwipes.id, { skipTouchConfirm: true });
       return true;
     },
     [
       activeChatId,
       chatMode,
+      choosingGreeting,
+      swipeKeysOn,
       handleRegenerate,
       handleSetActiveSwipe,
       intuitiveSwipeBlocked,
@@ -3465,7 +3495,7 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   useEffect(() => {
-    if (!intuitiveSwipeNavigation || intuitiveSwipeBlocked) return;
+    if (!swipeKeysOn || intuitiveSwipeBlocked) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
@@ -3486,7 +3516,7 @@ const LocalChatArea = memo(function LocalChatArea({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [intuitiveSwipeBlocked, intuitiveSwipeNavigation, latestAssistantMessageForSwipes, navigateLatestSwipe]);
+  }, [intuitiveSwipeBlocked, swipeKeysOn, latestAssistantMessageForSwipes, navigateLatestSwipe]);
 
   // Up-Arrow recall of the most recent message (user OR assistant) — runs
   // independently of swipe nav so the shortcut works with that toggle off.
@@ -3543,7 +3573,7 @@ const LocalChatArea = memo(function LocalChatArea({
   ]);
 
   useEffect(() => {
-    if (!intuitiveSwipeNavigation || intuitiveSwipeBlocked) return;
+    if (!swipeKeysOn || intuitiveSwipeBlocked) return;
 
     const handleTouchStart = (event: TouchEvent) => {
       const target = event.target;
@@ -3585,7 +3615,7 @@ const LocalChatArea = memo(function LocalChatArea({
       window.removeEventListener("touchstart", handleTouchStart);
       window.removeEventListener("touchend", handleTouchEnd);
     };
-  }, [intuitiveSwipeBlocked, intuitiveSwipeNavigation, navigateLatestSwipe]);
+  }, [intuitiveSwipeBlocked, swipeKeysOn, navigateLatestSwipe]);
 
   useEffect(() => {
     // A remount on the same chat keeps its open wizard; switching chats closes it.

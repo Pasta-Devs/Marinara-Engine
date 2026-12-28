@@ -68,7 +68,8 @@ function dropRepeatedHeader(text: string, after: string): string {
 
 /** A header or repeat line reduced to its words: no markup, quotes or one pair of parentheses. */
 function plainHeader(line: string): string {
-  const bare = line.replace(/[*_"]/g, "").trim();
+  // The repeat often carries the tags again.
+  const bare = line.replace(GREETING_TAG_PREFIX, "").replace(/[*_"]/g, "").trim();
   return (/^\((.*)\)$/.exec(bare)?.[1] ?? bare).trim();
 }
 
@@ -96,6 +97,15 @@ export function greetingBody(text: string, allowTags = true): string {
   const below = stripRepeatedHeader(rest, lines.slice(1).join("\n").trimStart());
   // Header and text may share one line: with nothing below, keep what follows the tags or title.
   return [lead.trim(), below].filter(Boolean).join("\n") || afterTitle.trim();
+}
+
+/** The title to show above a greeting: a written **Title**, or a tagged first line that is nothing else. */
+export function greetingTitleOf(text: string): string {
+  const header = splitGreetingHeader(text);
+  if (header.title) return header.title;
+  if (!header.tagText) return "";
+  const title = parseGreeting(text).title;
+  return header.rest.split("\n", 1)[0]!.replace(/[*_"]/g, "").trim() === title ? title : "";
 }
 
 /** Brackets count as tags only when at least two greetings use them, so a single `[OOC]` opener stays text. */
