@@ -598,7 +598,7 @@ const addFieldRows = (sectionId: string, value: unknown) =>
 const characterCard = (customFields: Record<string, string>) => [
   { name: "Gwen", customFields, stats: [{ name: "HP", value: 3, max: 9, color: "red" }] },
 ];
-for (const customFields of [{}, { Rank: "Captain" }]) {
+for (const customFields of [{}, { Rank: "Captain" }] as Array<Record<string, string>>) {
   assert.equal(
     addFieldRows("character-tracker", characterCard(customFields)),
     2,
