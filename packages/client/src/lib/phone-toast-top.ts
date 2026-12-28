@@ -17,12 +17,15 @@ const PHONE_HEADER_ROWS = [
   "[data-phone-toast-header]",
   "[data-phone-toast-below]",
 ].join(",");
-// YouTube's player in the phone apps: a toast over it would pause it, however far down it starts.
+// YouTube's player in the phone apps: a toast over it would pause it, however far down it starts. Where no toast fits
+// under it, the toast has its usual place and the player pauses.
 const ALWAYS_ABOVE_TOASTS = "[data-phone-toast-below]";
 // A row starting this close below the rows above it belongs to the same stack (the chat's buttons sit
 // 8px under the top bar); anything further down, such as a chat button moved lower, does not.
 const STACK_GAP_PX = 16;
 const TOAST_GAP_PX = 8;
+// A short toast with its gap.
+const TOAST_ROOM_PX = 72;
 const TOP_BAR = '[data-component="TopBar"]';
 const HEADERS = `${TOP_BAR},${PHONE_HEADER_ROWS}`;
 
@@ -43,7 +46,8 @@ export function phoneToastTop(): number {
     )
     .sort((a, b) => a.rect.top - b.rect.top);
   for (const { rect, alwaysAbove } of rows) {
-    if (alwaysAbove || rect.top <= bottom + STACK_GAP_PX) bottom = Math.max(bottom, rect.bottom);
+    const over = alwaysAbove ? rect.bottom + TOAST_ROOM_PX <= window.innerHeight : rect.top <= bottom + STACK_GAP_PX;
+    if (over) bottom = Math.max(bottom, rect.bottom);
   }
   return Math.round(bottom + TOAST_GAP_PX);
 }

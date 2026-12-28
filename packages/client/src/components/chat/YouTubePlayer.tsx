@@ -115,6 +115,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
+  /** The one player, from when it is asked for: a second call before it is ready must not make another. */
+  const madePlayerRef = useRef<Promise<YTPlayer> | null>(null);
   const lastNonceRef = useRef(0);
   const lastQueryRef = useRef("");
   const volumeRef = useRef<number | null>(null);
@@ -128,12 +130,15 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
+  // On a phone it says what the player does, so a track that waits to be seen counts as paused.
+  const [paused, setPaused] = useState(RUNS_ON_PHONE);
   const [showVideo, setShowVideo] = useState(RUNS_ON_PHONE);
-  /** On a phone: the track to play once the player is seen. */
-  const [videoId, setVideoId] = useState<string | null>(null);
+  /** On a phone: what to play once the player is seen. A new object each time somebody asks for it. */
+  const [wanted, setWanted] = useState<{ videoId: string } | null>(null);
   const loadedVideoRef = useRef<string | null>(null);
   const pausedByPersonRef = useRef(false);
+  /** YouTube has yet to tell of a pause that came from here, not from the person. */
+  const pausedUnseenRef = useRef(false);
   const noRoom = useMatchMedia(NO_ROOM_QUERY) && RUNS_ON_PHONE;
   const pageVisible = usePageActivity();
 
@@ -146,9 +151,12 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const mayPlayRef = useRef(mayPlay);
   mayPlayRef.current = mayPlay;
 
-  /** Create the IFrame player on first use (idempotent). */
-  const ensurePlayer = useCallback(async () => {
-    if (playerRef.current) return playerRef.current;
+  const pauseUnseen = useCallback((player: YTPlayer | null) => {
+    pausedUnseenRef.current = true;
+    player?.pauseVideo();
+  }, []);
+
+  const createPlayer = useCallback(async () => {
     await loadYouTubeApi();
     const w = window as any;
     const inner = document.createElement("div"); // YT replaces this node; React never tracks it
@@ -168,12 +176,14 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
             // 1 = playing, 2 = paused, 0 = ended
             if (e.data === 1) setPaused(false);
             if (e.data === 2) setPaused(true);
+            const pausedUnseen = e.data === 2 && pausedUnseenRef.current;
+            if (e.data === 1 || e.data === 2) pausedUnseenRef.current = false;
             if (!mayPlayRef.current) {
               // Nobody sees it: neither a tap elsewhere nor the end of the track starts it.
-              if (e.data === 1) player.pauseVideo();
+              if (e.data === 1) pauseUnseen(player);
               return;
             }
-            if (e.data === 1 || e.data === 2) pausedByPersonRef.current = e.data === 2;
+            if ((e.data === 1 || e.data === 2) && !pausedUnseen) pausedByPersonRef.current = e.data === 2;
             // Loop the current track until the DJ picks a new one.
             if (e.data === 0) {
               player.seekTo(0, true);
@@ -183,19 +193,29 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
         },
       });
     });
-  }, []);
+  }, [pauseUnseen]);
+
+  /** The IFrame player, created on first use. */
+  const ensurePlayer = useCallback(
+    () =>
+      (madePlayerRef.current ??= createPlayer().catch((failure) => {
+        madePlayerRef.current = null;
+        throw failure;
+      })),
+    [createPlayer],
+  );
+
+  useEffect(() => {
+    if (PLAYER_REFUSED && active && youtubePlay) setError(localizeUi("ui.chat.youtubeplayer.notOnIphone"));
+  }, [active, youtubePlay, localizeUi]);
 
   // React to a new "play" intent.
   useEffect(() => {
-    if (!active) return; // player disabled or handled by the other viewport instance
+    if (!active || PLAYER_REFUSED) return; // player disabled or handled by the other viewport instance
     if (!youtubePlay) return;
     if (youtubePlay.nonce === lastNonceRef.current) return;
     lastNonceRef.current = youtubePlay.nonce;
     const query = youtubePlay.searchQuery;
-    if (PLAYER_REFUSED) {
-      setError(localizeUi("ui.chat.youtubeplayer.notOnIphone"));
-      return;
-    }
     // Skip if the DJ asked for the same track again — don't restart playback.
     if (query === lastQueryRef.current && playerRef.current) return;
 
@@ -215,14 +235,17 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
         lastQueryRef.current = query;
         player?.loadVideoById(top.videoId);
         if (volumeRef.current != null) player?.setVolume(volumeRef.current);
-        if (RUNS_ON_PHONE) setVideoId(top.videoId);
+        if (RUNS_ON_PHONE) {
+          pausedByPersonRef.current = false;
+          setWanted({ videoId: top.videoId });
+        }
         setNowPlaying({
           title: top.title,
           mood: youtubePlay.mood,
           channel: top.channel,
           thumbnail: top.thumbnail,
         });
-        setPaused(false);
+        if (!RUNS_ON_PHONE) setPaused(false);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "YouTube playback failed");
       } finally {
@@ -232,32 +255,28 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [youtubePlay, ensurePlayer, active, localizeUi]);
+  }, [youtubePlay, ensurePlayer, active]);
 
   // On a phone the player starts, pauses and goes on with what is seen of it.
   useEffect(() => {
-    if (!RUNS_ON_PHONE || !videoId) return;
+    if (!RUNS_ON_PHONE || !wanted) return;
     if (!mayPlay) {
-      playerRef.current?.pauseVideo();
+      pauseUnseen(playerRef.current);
       return;
     }
     let cancelled = false;
     void ensurePlayer().then((player) => {
-      if (cancelled) return;
-      if (loadedVideoRef.current !== videoId) {
-        loadedVideoRef.current = videoId;
-        pausedByPersonRef.current = false;
-        player.loadVideoById(videoId);
-      } else if (!pausedByPersonRef.current) player.playVideo();
+      if (cancelled || pausedByPersonRef.current) return;
+      if (loadedVideoRef.current === wanted.videoId) return player.playVideo();
+      loadedVideoRef.current = wanted.videoId;
+      player.loadVideoById(wanted.videoId);
     });
     return () => {
       cancelled = true;
     };
-  }, [videoId, mayPlay, ensurePlayer]);
+  }, [wanted, mayPlay, ensurePlayer, pauseUnseen]);
 
-  // Stop playback immediately if the user disables the player mid-track.
-  useEffect(() => {
-    if (active) return;
+  const stop = useCallback(() => {
     try {
       playerRef.current?.stopVideo();
     } catch {
@@ -265,9 +284,15 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     }
     lastQueryRef.current = "";
     loadedVideoRef.current = null;
-    setVideoId(null);
+    setWanted(null);
     setNowPlaying(null);
-  }, [active]);
+    if (RUNS_ON_PHONE) setPaused(true);
+  }, []);
+
+  // Stop playback immediately if the user disables the player mid-track.
+  useEffect(() => {
+    if (!active) stop();
+  }, [active, stop]);
 
   // When the DJ picks a volume, fold it into the user-facing player volume so the
   // slider stays the single source of truth (the effect below applies it to the player).
@@ -289,21 +314,26 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   // Clean up the player on unmount.
   useEffect(() => {
     return () => {
-      try {
-        playerRef.current?.destroy();
-      } catch {
-        // The embed may already be torn down.
-      }
+      // One that is still being made goes as soon as it is there.
+      void madePlayerRef.current
+        ?.then((player) => player.destroy())
+        .catch(() => {
+          // The embed may already be torn down.
+        });
+      madePlayerRef.current = null;
       playerRef.current = null;
     };
   }, []);
 
   const togglePlay = () => {
     const player = playerRef.current;
-    // Noted here and not only when YouTube tells of it, which can be after the player is covered.
-    pausedByPersonRef.current = videoShown && !paused;
-    if (RUNS_ON_PHONE && !videoShown) {
+    if (RUNS_ON_PHONE) {
+      // Noted here and not only when YouTube tells of it, which can be after the player is covered.
+      pausedByPersonRef.current = videoShown && !paused;
+      if (pausedByPersonRef.current) return player?.pauseVideo();
       setShowVideo(true);
+      // It starts where every track does, once it is seen.
+      setWanted((track) => track && { ...track });
       return;
     }
     if (!player) return;
@@ -312,15 +342,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   };
 
   const close = () => {
-    try {
-      playerRef.current?.stopVideo();
-    } catch {
-      // The embed may not be ready yet; then there is nothing to stop.
-    }
-    lastQueryRef.current = "";
-    loadedVideoRef.current = null;
-    setVideoId(null);
-    setNowPlaying(null);
+    stop();
     setError(null);
     clearYoutube();
   };

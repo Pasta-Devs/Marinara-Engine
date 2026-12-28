@@ -907,7 +907,8 @@ window.YT = { Player: class {
       document.documentElement.dataset.youtube = words + " " + this.id;
       setTimeout(() => events.onStateChange({ data }));
     };
-    setTimeout(() => events.onReady());
+    // Not at once, as YouTube's own: the test covers the player before it is ready.
+    setTimeout(() => events.onReady(), 700);
   }
   loadVideoById(id) { this.id = id; this.say("playing", 1); }
   playVideo() { this.say("playing", 1); }
@@ -932,7 +933,7 @@ const YOUTUBE: Screen = {
       route.fulfill({
         contentType: "text/event-stream",
         body: [
-          { type: "youtube_command", data: { searchQuery: "rain" } },
+          { type: "youtube_command", data: { searchQuery: route.request().postDataJSON().userMessage } },
           { type: "done", data: {} },
         ]
           .map((event) => `data: ${JSON.stringify(event)}\n\n`)
@@ -1195,10 +1196,25 @@ for (const { size, viewport } of [
       const player = page.locator("html[data-youtube]");
       const composer = page.locator(".mari-chat-input textarea").first();
       await expect(player, "nothing loads before there is a track").toHaveCount(0);
-      await composer.fill("Play something.");
-      await page.getByRole("button", { name: "Send", exact: true }).click();
+      const askFor = async (song: string) => {
+        await composer.fill(song);
+        await page.getByRole("button", { name: "Send", exact: true }).click();
+      };
+      await askFor("rain");
       await expect(panel).toBeVisible();
+
+      // Behind another app while the player is made, there is still only one.
+      const goBehind = (state: "hidden" | "visible") =>
+        page.evaluate((visibility) => {
+          Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }, state);
+      await expect(panel.locator("iframe")).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Pause", exact: true }), "nothing plays yet").toHaveCount(0);
+      await goBehind("hidden");
+      await goBehind("visible");
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+      await expect(panel.locator("iframe")).toHaveCount(1);
       const [video, input] = [await panel.locator("iframe").boundingBox(), await composer.boundingBox()];
       expect(video!.height).toBeGreaterThanOrEqual(viewport === TABLET ? 268 : 200);
       expect(video!.width).toBeGreaterThanOrEqual(viewport === TABLET ? 478 : 200);
@@ -1233,11 +1249,6 @@ for (const { size, viewport } of [
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
 
       // Behind another app.
-      const goBehind = (state: "hidden" | "visible") =>
-        page.evaluate((visibility) => {
-          Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
-          document.dispatchEvent(new Event("visibilitychange"));
-        }, state);
       await goBehind("hidden");
       await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
       await goBehind("visible");
@@ -1249,6 +1260,11 @@ for (const { size, viewport } of [
       await goBehind("hidden");
       await goBehind("visible");
       await page.waitForTimeout(500);
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      // Asked for in other words, the same video plays again.
+      await askFor("more rain");
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+      await page.getByRole("button", { name: "Pause", exact: true }).click();
       await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
 
       // Hidden, and shown again by Play.
