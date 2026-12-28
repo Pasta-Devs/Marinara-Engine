@@ -90,7 +90,7 @@ Além de **Attach files or photos** e **Generate a picture**, o menu do botão d
   - **Text a character** (enviar mensagem a um personagem) em Roleplay pede para quem você envia, o texto e, com uma Conversation ligada, se ele vai para o chat ligado ou para um chat privado. Veja [Enviar uma mensagem a um personagem pela história](connected-chats.md#text-a-character-from-the-story).
   - **New scene** (nova cena) pergunta o que acontece. Se você deixar em branco, a cena continua a conversa até aqui. A opção cria uma cena de Roleplay como ramificação do chat, assim como `/scene`.
   - **HTML panel** (painel HTML) em Roleplay pergunta o que o painel deve mostrar, com quatro pontos de partida: **Map** (mapa), **Letter** (carta), **Notice board** (quadro de avisos) e **Character sheet** (ficha de personagem). O painel é renderizado como uma imagem estática, sem scripts, então não é interativo.
-  - **Messages** (mensagens) abre um submenu com **Hide messages** (ocultar mensagens), **Unhide messages** (reexibir mensagens) e **Go to message** (ir para a mensagem). As duas primeiras opções pedem o número de uma mensagem ou o primeiro e o último número de um intervalo. A contagem começa na primeira mensagem do chat. Em Roleplay, **Hide messages** pode ocultá-las de um único personagem. **Go to message** pede um número e rola o chat até essa mensagem.
+  - **Messages** (mensagens) abre um submenu com **Hide messages** (ocultar mensagens), **Unhide messages** (reexibir mensagens) e **Go to message** (ir para a mensagem). As duas primeiras opções pedem o número de uma mensagem ou o primeiro e o último número de um intervalo. A contagem começa na primeira mensagem do chat. Em Roleplay, as duas podem valer para um único personagem. **Go to message** pede um número e rola o chat até essa mensagem.
   - Em **Illustrate** (ilustrar), indique o que a imagem deve mostrar. Você também pode informar um intervalo de mensagens, como de 4 a 9, e selecionar quantas pessoas quiser entre os personagens do chat e **Me**. Para a cena decidir quem aparece, deixe a seleção vazia. Deixe o intervalo vazio para usar as mensagens mais recentes.
   - Se algo estiver faltando, como o texto de um lembrete, o formulário avisa ao lado do campo e não executa o comando.
   - Fechar um formulário guarda o que você preencheu para aquele chat, até rodar o comando.
@@ -148,6 +148,8 @@ Antes de a primeira palavra chegar, você vê o nome do personagem com três pon
 
 Se o status de um personagem for ocupado ou ausente, um indicador de espera aparece no lugar dos pontinhos. A resposta começa quando o personagem fica disponível.
 
+Um serviço pode recusar uma requisição porque você enviou muitas em pouco tempo. Nesse caso, Marinara espera e tenta de novo, até 6 vezes. Durante a espera, uma linha ao lado dos pontinhos faz a contagem regressiva dos segundos e indica a próxima tentativa, por exemplo **Rate limited. Retrying in 12s (3/6)…**. Se a sua conta tiver um limite de **Requests per minute** (requisições por minuto), a linha também pode mostrar **Pacing requests. Continuing in 4s…**. Você pode parar a resposta durante a espera.
+
 ## Ver o raciocínio do modelo
 
 Alguns modelos devolvem um rastro de raciocínio oculto, chamado de "thinking". Quando uma resposta tem um, aparece na mensagem um ícone de cérebro, **View model thoughts** (ver o raciocínio do modelo). Clique nele para ler o raciocínio.
@@ -182,7 +184,7 @@ Se um erro continuar acontecendo, veja [Solução de problemas](../TROUBLESHOOTI
 
 ## Conexões lentas e abas no celular
 
-Uma resposta longa pode demorar. Você pode pará-la a qualquer momento. No celular, o navegador pode pausar a aba de um chat quando você sai dela. Se uma resposta estava em streaming, Marinara mostra **Finishing in background...** e depois verifica se a resposta terminou no servidor. Se ela não tiver aparecido, atualize o chat daqui a pouco.
+Uma resposta longa pode demorar. Você pode pará-la a qualquer momento. No celular, o navegador pode pausar a aba de um chat quando você sai dela. Se uma resposta estava em streaming, Marinara mostra **Finishing in background...** e depois verifica se a resposta terminou no servidor. Se ela não tiver aparecido, atualize o chat daqui a pouco. Se a resposta falhou enquanto você estava fora, o erro diz o motivo.
 
 ## Guias relacionados
 

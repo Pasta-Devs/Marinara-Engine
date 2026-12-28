@@ -37,6 +37,7 @@ Roleplay und Conversation merken sich jeweils ihre eigene Auswahl. Sie gilt für
 | **Delete** | Löscht die Nachricht. |
 | **Translate** / **Hide translation** (Übersetzen / Übersetzung ausblenden) | Übersetzt die Nachricht in deine Sprache und blendet die Übersetzung danach wieder aus. |
 | **Add reaction** (Reaktion hinzufügen) | Öffnet eine Emoji-Auswahl. Nur in Conversation. |
+| **Change speaker** (Sprecher ändern) | Nur in Gruppenchats. Ordnet eine KI-Nachricht einem anderen Charakter zu, in Roleplay auch dem Erzähler. Siehe [Ändern, wer eine Nachricht gesagt hat](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI** (vor der KI verbergen / wieder für die KI sichtbar machen) | Schickt diese Nachricht nicht mehr an das Modell oder wieder mit. In einem Roleplay-Gruppenchat öffnet sich eine Charakterauswahl. |
 | **Bookmark, pin or note** (Lesezeichen, anheften oder Notiz) | Setzt ein Lesezeichen auf die Nachricht, heftet sie an, damit sie auch jenseits des Verlaufslimits im Prompt bleibt (bis zu 10 pro Chat), oder fügt eine **Private note** (private Notiz) hinzu. Das Modell sieht eine Notiz nie, es sei denn, du schaltest **Show the note to the narrator character** (Notiz dem Erzählercharakter zeigen) ein. Das funktioniert in Chats mit einem Charakter und in Gruppenchats mit einzelnen Antworten. |
 | **Branch from here** (ab hier verzweigen) | Kopiert den Chat bis zu dieser Nachricht in eine neue Verzweigung. Nicht in Szenen-Chats. |
@@ -126,6 +127,21 @@ Verbirgst du eine Nachricht vor einem Charakter, und enthält sie eine Flüstern
 Einen Bereich verbirgst du mit `/hide` und `/unhide`. Siehe [Slash-Befehle](slash-commands.md). Die Nachrichtennummern beginnen bei 1 mit der ersten Nachricht.
 
 Ist in Advanced Memory **Decide who sees new messages** (entscheiden, wer neue Nachrichten sieht) eingeschaltet, werden neue Nachrichten in einem Gruppenchat, in dem die Charaktere einzeln nacheinander antworten, automatisch vor abwesenden Charakteren verborgen. Deine eigene Auswahl hat immer Vorrang. Siehe [Entscheiden, wer neue Nachrichten sieht](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+
+<a id="change-who-said-a-message"></a>
+
+## Ändern, wer eine Nachricht gesagt hat
+
+In einem Gruppenchat kannst du eine KI-Nachricht einem anderen Sprecher zuordnen, ohne sie zu löschen.
+
+1. Öffne **More actions** an der Nachricht und klick auf **Change speaker**. Am Computer kannst du die Nachricht auch mit der rechten Maustaste anklicken.
+2. Wähl einen Charakter. In Roleplay kannst du auch **Narrator** (Erzähler) wählen.
+
+Die Nachricht zeigt den neuen Sprecher, und in späteren Zügen gilt sie als seine. Text, Swipes, Gedanken des Modells und Zeitangabe bleiben gleich.
+
+- Alle Swipes, die die Nachricht jetzt hat, wechseln mit, auch wenn verschiedene Sprecher sie geschrieben haben. Ein Swipe, den du später generierst, gehört dem, der ihn schreibt.
+- War die Nachricht vor dem gewählten Charakter verborgen, kann er sie wieder lesen.
+- Eine **Grouped**-Nachricht in Conversation, die ihre Sprecher im Text nennt, hat keine Schaltfläche **Change speaker**. Bearbeite stattdessen die Namen im Text.
 
 <a id="message-display-toggles"></a>
 

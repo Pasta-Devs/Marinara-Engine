@@ -73,7 +73,7 @@
 
 1. 서비스 계정 JSON 키(Google Cloud가 발급하는, 서비스 계정을 지정한 파일).
 2. OAuth 접근 토큰. 예를 들어 `gcloud auth print-access-token`으로 얻은 토큰입니다.
-3. Vertex API 키.
+3. Vertex API 키. 이런 키에는 Google이 모델 목록을 제공하지 않으므로, 모델 선택 창에는 Marinara의 자체 목록이 표시됩니다.
 
 Google 문서를 따른 Marinara 코드의 주석에 따르면, **Gemini 4 Argon**, **Gemini 4 Carbon**, **Gemini 4 Neon**은 `us-central1` 같은 단일 리전이 아닌 `global`, `us`, `eu` 위치에서만 실행됩니다. 이 중 하나를 사용하려면 주소를 `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`로 설정하세요. 다른 위치를 쓰면 Google이 오류를 돌려주고 Marinara가 그 오류를 표시합니다.
 

@@ -55,7 +55,10 @@ Un [agente personalizado](../agents/custom-agents.md#what-a-tracker-agent-may-re
 Todos los campos son editables, así que puedes corregir un valor en el que la IA se equivocó. Tu edición se guarda al instante. La siguiente respuesta parte de tu valor corregido, también cuando regeneras la respuesta que corregiste o generas un swipe (respuesta alternativa) de ella.
 
 1. Abre el tracker: toca su botón en un teléfono, o abre su sección en el Tracker Panel o en la ventana Trackers en una computadora.
-2. Haz clic en el valor y escribe el nuevo.
+2. Haz clic en el valor y escribe el nuevo. En un teléfono, toca dos veces el valor en **Player & Tracker**.
+3. Para un texto largo, haz clic en **Expand editor** (Ampliar editor; las dos flechas sobre el campo) y escribe en un editor grande. En un teléfono ocupa toda la pantalla. Ciérralo para guardar.
+
+**Expand editor** aparece mientras editas un texto como **Look**, **Outfit**, **Thinks**, un valor del mundo, un campo personalizado o una misión. Si el campo tiene una sola línea, un texto con saltos de línea se abre de inmediato en el editor grande. Si una respuesta cambia el campo mientras el editor está abierto, al cerrarlo se conserva el texto que escribiste, o el de la respuesta si no escribiste nada. Cuando una respuesta reformula o quita el objetivo de misión que estás editando, el editor se cierra sin guardar. Un tracker sacado a su propia ventana del navegador no tiene **Expand editor**.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** y los campos personalizados del mundo.
 - **Persona Stats**. Una línea de **Status** y barras con nombre, valor actual y máximo. Añade o quita barras. Si activas los interruptores correspondientes en **Persona fields** (Campos de la persona) del agente, también muestra una línea de **Outfit**, tus campos personalizados y tus reservas de RPG, como HP y MP, debajo de las barras. Edítalos y bloquéalos igual que las barras. Las reservas vienen de la persona y los nombres de los campos, de los ajustes del agente.
@@ -189,12 +192,12 @@ El **State Editor** muestra todos los valores de los trackers del turno actual e
 Se abre en la sección del tracker desde el que llegaste. World State se abre en **Scene**, por ejemplo.
 
 - **Línea del turno**: la línea debajo del cuadro de búsqueda. Indica el mensaje y el swipe que estás editando, por ejemplo "Editing message #12 · swipe 2 of 3". **Latest** marca el turno más reciente. Cada swipe tiene su propio estado, así que cambia primero de swipe para editar otro.
-- **Secciones**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** y **Active Quests**. En un teléfono son chips sobre el editor. Un punto marca una sección cambiada.
+- **Secciones**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** y **Active Quests**. En un teléfono son chips sobre el editor. Un punto marca una sección cambiada. **Persona Stats** también muestra los campos que están desactivados en los ajustes del agente.
 - **Búsqueda**: escribe una clave o un valor, como `mood`. Haz clic en un resultado para ir a él.
 - **Fields** (Campos): cada sección se abre como **Fields**, con cuadros para texto, números y valores de sí/no.
 - **No value** (Sin valor): un campo vacío muestra una opción para elegir entre **Text** (Texto), **Number** (Número) u **On/off** (Sí/no).
 - **Add item** (Añadir elemento): añade una entrada, copiando la de arriba.
-- **Add** (Añadir): añade un campo con nombre a una sección o a una tarjeta vacía.
+- **Add** (Añadir): añade un campo con nombre a una sección, a una tarjeta vacía o a los campos personalizados de un personaje.
 - **×**: quita una entrada o vacía un valor.
 - **JSON**: edita los datos sin procesar. **Format** (Dar formato) los ordena. Una sección con JSON roto no se puede guardar hasta que lo corrijas.
 - **Revert** (Revertir): deshace tus cambios en una sección.

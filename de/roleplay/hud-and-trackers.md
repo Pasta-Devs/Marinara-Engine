@@ -55,7 +55,10 @@ Ein [eigener Agent](../agents/custom-agents.md#what-a-tracker-agent-may-return) 
 Jedes Feld lässt sich bearbeiten, sodass du einen Wert korrigieren kannst, den die KI falsch erfasst hat. Deine Änderung wird sofort gespeichert. Die nächste Antwort geht von deinem korrigierten Wert aus, auch wenn du die korrigierte Antwort neu generierst oder per Swipe eine alternative Antwort wählst.
 
 1. Öffne den Tracker: Tippe am Telefon auf seine Schaltfläche, oder öffne am Computer seinen Abschnitt im Tracker Panel oder im Trackers-Fenster.
-2. Klick auf den Wert und gib den neuen ein.
+2. Klick auf den Wert und gib den neuen ein. Am Telefon tippst du in **Player & Tracker** zweimal auf den Wert.
+3. Klick bei einem langen Text auf **Expand editor** (Editor vergrößern, die beiden Pfeile über dem Feld), um in einem großen Editor zu schreiben. Am Telefon füllt er den ganzen Bildschirm. Schließ ihn, um zu speichern.
+
+**Expand editor** erscheint, während du einen Text bearbeitest, etwa **Look**, **Outfit**, **Thinks**, einen Weltwert, ein eigenes Feld oder eine Quest. Hat das Feld nur eine Zeile, öffnet sich ein Text mit Zeilenumbrüchen sofort im großen Editor. Ändert eine Antwort das Feld, während der Editor offen ist, bleibt beim Schließen dein eingegebener Text erhalten, oder der Text der Antwort, falls du nichts eingegeben hast. Formuliert eine Antwort das Quest-Ziel um, das du gerade bearbeitest, oder entfernt sie es, schließt sich der Editor, ohne zu speichern. Ein Tracker, den du in ein eigenes Browserfenster herausgelöst hast, hat keinen **Expand editor**.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** und eigene Weltfelder.
 - **Persona Stats**: eine Zeile **Status** und benannte Balken mit aktuellem Wert und Maximalwert. Balken lassen sich hinzufügen und entfernen. Sind die passenden **Persona fields** (Persona-Felder) im Agenten eingeschaltet, zeigt er unter den Balken außerdem eine Zeile **Outfit**, deine benutzerdefinierten Felder und deine RPG-Ressourcen wie HP und MP. Bearbeite und sperr sie wie die Balken. Die Ressourcen kommen von der Persona, die Namen der benutzerdefinierten Felder aus den Einstellungen des Agenten.
@@ -189,12 +192,12 @@ Du öffnest ihn auf jedem dieser Wege:
 Er öffnet sich im Abschnitt des Trackers, von dem du kommst. World State öffnet sich zum Beispiel bei **Scene**.
 
 - **Zeile zum Zug**: die Zeile unter dem Suchfeld. Sie nennt die Nachricht und den Swipe, die du bearbeitest, zum Beispiel „Editing message #12 · swipe 2 of 3“. **Latest** kennzeichnet den neuesten Zug. Jeder Swipe hat seinen eigenen Zustand; wische also zuerst, um einen anderen zu bearbeiten.
-- **Abschnitte**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** und **Active Quests**. Am Telefon stehen sie als Chips über dem Editor. Ein Punkt markiert einen geänderten Abschnitt.
+- **Abschnitte**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** und **Active Quests**. Am Telefon stehen sie als Chips über dem Editor. Ein Punkt markiert einen geänderten Abschnitt. **Persona Stats** zeigt auch Felder, die in den Einstellungen des Agenten ausgeschaltet sind.
 - **Suche**: Gib einen Schlüssel oder Wert ein, etwa `mood`. Klick auf ein Ergebnis, um dorthin zu springen.
 - **Fields** (Felder): Jeder Abschnitt öffnet sich als **Fields**, mit Eingabefeldern für Text, Zahlen und An/Aus-Werte.
 - **No value**: Ein leeres Feld zeigt eine Auswahl aus **Text**, **Number** (Zahl) und **On/off** (an/aus).
 - **Add item** (Eintrag hinzufügen): fügt einen Eintrag hinzu und kopiert dabei den darüber.
-- **Add** (Hinzufügen): ergänzt einen Abschnitt oder eine leere Karte um ein benanntes Feld.
+- **Add** (Hinzufügen): ergänzt einen Abschnitt, eine leere Karte oder die eigenen Felder eines Charakters um ein benanntes Feld.
 - **×**: entfernt einen Eintrag oder leert einen Wert.
 - **JSON**: Hier bearbeitest du die Rohdaten. **Format** (formatieren) räumt sie auf. Ein Abschnitt mit fehlerhaftem JSON lässt sich erst speichern, wenn du den Fehler behoben hast.
 - **Revert** (zurücksetzen): macht deine Änderungen an einem Abschnitt rückgängig.

@@ -37,6 +37,7 @@ Tryby Roleplay i Conversation zachowują osobne ustawienia. Obowiązują one we 
 | **Delete** | Usuwa wiadomość. |
 | **Translate** (tłumaczenie) / **Hide translation** (ukrycie tłumaczenia) | Tłumaczy wiadomość na twój język, a potem chowa tłumaczenie. |
 | **Add reaction** (dodanie reakcji) | Otwiera wybór emoji. Tylko w trybie Conversation. |
+| **Change speaker** (zmiana mówiącego) | Tylko w czatach grupowych. Przypisuje wiadomość AI innej postaci, a w trybie Roleplay także narratorowi. Zobacz [Zmiana autora wiadomości](#change-who-said-a-message). |
 | **Hide from AI** (ukrycie przed AI) / **Unhide from AI** (odkrycie przed AI) | Wstrzymuje lub wznawia wysyłanie tej wiadomości do modelu. W czacie grupowym w trybie Roleplay otwiera wybór postaci. |
 | **Bookmark, pin or note** (dodaj zakładkę, przypnij lub dodaj notatkę) | Dodaje wiadomość do zakładek, przypina ją, żeby zostawała w prompcie także poza limitem historii (do 10 na czat), albo dodaje **Private note** (prywatną notatkę). Model nigdy nie widzi notatki, chyba że włączysz **Show the note to the narrator character** (pokaż notatkę postaci narratora). Działa to w czatach z jedną postacią i w czatach grupowych, w których postacie odpowiadają osobno. |
 | **Branch from here** (utworzenie gałęzi stąd) | Kopiuje czat aż do tej wiadomości do nowej gałęzi. Niedostępne w czatach sceny. |
@@ -126,6 +127,21 @@ Jeśli ukryjesz wiadomość przed jedną postacią, a wiadomość zawiera szept 
 Aby ukryć zakres wiadomości, użyj komend `/hide` i `/unhide`. Zobacz [Lista komend slash](slash-commands.md). Numery wiadomości zaczynają się od 1 przy pierwszej wiadomości.
 
 Gdy w funkcji Advanced Memory włączona jest opcja **Decide who sees new messages** (decydowanie, kto widzi nowe wiadomości), nowe wiadomości w czacie grupowym, w którym postacie odpowiadają po kolei, są automatycznie ukrywane przed nieobecnymi postaciami. Twój własny wybór zawsze ma pierwszeństwo. Zobacz [Decydowanie, kto widzi nowe wiadomości](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+
+<a id="change-who-said-a-message"></a>
+
+## Zmiana autora wiadomości
+
+W czacie grupowym możesz przypisać wiadomość AI komuś innemu bez jej usuwania.
+
+1. Otwórz **More actions** przy wiadomości i kliknij **Change speaker**. Na komputerze możesz też kliknąć wiadomość prawym przyciskiem myszy.
+2. Wybierz postać. W trybie Roleplay możesz też wybrać **Narrator**.
+
+Wiadomość pokazuje nowego autora, a w późniejszych turach jest czytana jako jego wypowiedź. Tekst, swipe'y, rozumowanie i czas pozostają bez zmian.
+
+- Razem z wiadomością zmieniają się wszystkie swipe'y, które ma w tej chwili, także napisane przez różnych autorów. Swipe wygenerowany później należy do tego, kto go napisze.
+- Jeśli wiadomość była ukryta przed wybraną postacią, ta postać może ją znowu czytać.
+- Wiadomość **Grouped** (grupowo) w trybie Conversation, która podaje w tekście imiona mówiących, nie ma przycisku **Change speaker**. Zamiast tego zmień imiona w tekście.
 
 <a id="message-display-toggles"></a>
 

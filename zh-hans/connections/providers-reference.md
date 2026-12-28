@@ -72,7 +72,7 @@
 
 1. 服务账号 JSON 密钥（Google Cloud 给你的、指明某个服务账号的文件）。
 2. OAuth 访问 Token，例如 `gcloud auth print-access-token` 的输出。
-3. Vertex API 密钥。
+3. Vertex API 密钥。Google 不会为这类密钥列出它的模型，所以模型选择器显示的是 Marinara 自己的列表。
 
 根据 Marinara 代码里一条依照 Google 文档写的注释，**Gemini 4 Argon**、**Gemini 4 Carbon** 和 **Gemini 4 Neon** 只在 `global`、`us` 和 `eu` 这几个位置运行，不在 `us-central1` 这样的单个地区运行。要使用其中任何一个，把地址设为 `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`。用其他位置时，Google 会返回错误，Marinara 会把它显示出来。
 

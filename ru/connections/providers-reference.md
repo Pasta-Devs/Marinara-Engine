@@ -73,7 +73,7 @@
 
 1. Ключ сервисного аккаунта в формате JSON (файл, который выдает Google Cloud и в котором указан сервисный аккаунт).
 2. Токен доступа OAuth, например полученный командой `gcloud auth print-access-token`.
-3. Ключ Vertex API.
+3. Ключ Vertex API. Для таких ключей Google не выдает список своих моделей, поэтому в окне выбора показан собственный список Marinara.
 
 **Gemini 4 Argon**, **Gemini 4 Carbon** и **Gemini 4 Neon** работают только в локациях `global`, `us` и `eu`, а не в отдельном регионе вроде `us-central1`. Так сказано в примечании в коде Marinara, которое следует документации Google. Чтобы использовать любую из этих моделей, задайте адрес `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`. С другой локацией Google возвращает ошибку, и Marinara ее показывает.
 
