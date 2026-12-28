@@ -599,8 +599,8 @@
     },
     {
       "path": "integrations/haptic-feedback.md",
-      "sha256": "65f120b7572d56692f48e28cc0c972a70fca4eae423aca611ee3ed3ab447e6ea",
-      "bytes": 7958
+      "sha256": "2551dcb91da10d0f9fbed6b9c1f6ea5c5af134195917b533caf483f24cddf299",
+      "bytes": 7827
     },
     {
       "path": "integrations/home-assistant.md",
