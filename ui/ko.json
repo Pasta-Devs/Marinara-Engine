@@ -3336,7 +3336,7 @@
   "desktop.channel.builtIn": "Marinara Engine이 {{label}} 대신 Latest Stable로 실행 중입니다",
   "desktop.channel.builtInDetail": "{{reason}} 앱은 다음에 시작할 때 다시 시도합니다. 그만두려면 설정 > 고급 > 업데이트에서 Latest Stable을 선택하세요. {{log}}",
   "desktop.channel.cancelled": "전환을 취소했습니다.",
-  "desktop.channel.dataInCopy": "앱이 이 릴리스 채널의 복사본을 교체할 수 있도록 데이터 폴더를 {{folder}} 밖으로 옮기세요.",
+  "desktop.channel.dataInCopy": "앱이 이 릴리스 채널의 복사본을 교체할 수 있도록 데이터 폴더와 파일 저장 폴더를 {{folder}} 밖으로 옮기세요.",
   "desktop.channel.delisted": "{{label}}({{branch}})은(는) 더 이상 릴리스 채널이 아닙니다.",
   "desktop.channel.different": "다운로드한 파일이 GitHub에 나와 있는 이 버전의 파일과 일치하지 않아, 앱이 삭제하고 아무것도 실행하지 않았습니다. 나중에 다시 시도하세요.",
   "desktop.channel.downloading": "소스 코드 다운로드 중: {{size}}",

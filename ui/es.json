@@ -3275,7 +3275,7 @@
   "desktop.channel.builtIn": "Marinara Engine está ejecutando Latest Stable en lugar de {{label}}",
   "desktop.channel.builtInDetail": "{{reason}} La app lo vuelve a intentar la próxima vez que se inicie. Para que deje de intentarlo, elige Latest Stable en Configuración > Avanzado > Actualizaciones. {{log}}",
   "desktop.channel.cancelled": "Se canceló el cambio.",
-  "desktop.channel.dataInCopy": "Mueve la carpeta de datos fuera de {{folder}} para que la app pueda reemplazar la copia de este canal de versiones.",
+  "desktop.channel.dataInCopy": "Mueve la carpeta de datos y la carpeta de almacenamiento de archivos fuera de {{folder}} para que la app pueda reemplazar la copia de este canal de versiones.",
   "desktop.channel.delisted": "{{label}} ({{branch}}) ya no es un canal de versiones.",
   "desktop.channel.different": "La descarga no coincide con los archivos que GitHub indica para esta versión, así que la app la borró y no ejecutó nada de ella. Inténtalo de nuevo más tarde.",
   "desktop.channel.downloading": "Descargando el código fuente: {{size}}",

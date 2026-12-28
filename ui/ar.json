@@ -3287,7 +3287,7 @@
   "desktop.channel.builtIn": "يعمل Marinara Engine بإصدار Latest Stable بدلًا من {{label}}",
   "desktop.channel.builtInDetail": "{{reason}} سيحاول التطبيق مرة أخرى عند تشغيله التالي. لإيقاف المحاولات، اختر Latest Stable في الإعدادات > متقدم > التحديثات. {{log}}",
   "desktop.channel.cancelled": "تم إلغاء التبديل.",
-  "desktop.channel.dataInCopy": "انقل مجلد البيانات خارج {{folder}} حتى يتمكن التطبيق من استبدال نسخة قناة الإصدارات هذه.",
+  "desktop.channel.dataInCopy": "انقل مجلد البيانات ومجلد تخزين الملفات خارج {{folder}} حتى يتمكن التطبيق من استبدال نسخة قناة الإصدارات هذه.",
   "desktop.channel.delisted": "لم تعد {{label}} ({{branch}}) قناة إصدارات.",
   "desktop.channel.different": "لا يطابق التنزيل الملفات التي يذكرها GitHub لهذا الإصدار، لذلك حذفه التطبيق ولم يشغّل منه شيئًا. حاول مرة أخرى لاحقًا.",
   "desktop.channel.downloading": "جارٍ تنزيل الشيفرة المصدرية: {{size}}",

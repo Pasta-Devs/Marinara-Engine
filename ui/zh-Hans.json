@@ -3278,7 +3278,7 @@
   "desktop.channel.builtIn": "Marinara Engine 正在运行 Latest Stable，而不是 {{label}}",
   "desktop.channel.builtInDetail": "{{reason}} 应用会在下次启动时重试。如果不想再重试，请在“设置 > 高级 > 更新”中选择 Latest Stable。{{log}}",
   "desktop.channel.cancelled": "已取消切换。",
-  "desktop.channel.dataInCopy": "请将数据文件夹移出 {{folder}}，以便应用替换此发行通道的副本。",
+  "desktop.channel.dataInCopy": "请将数据文件夹和文件存储文件夹移出 {{folder}}，以便应用替换此发行通道的副本。",
   "desktop.channel.delisted": "{{label}}（{{branch}}）已不再是发行通道。",
   "desktop.channel.different": "下载的内容与 GitHub 为此版本列出的文件不一致，因此应用已将其删除，没有运行其中任何内容。请稍后再试。",
   "desktop.channel.downloading": "正在下载源代码：{{size}}",

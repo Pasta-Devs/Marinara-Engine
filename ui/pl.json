@@ -3278,7 +3278,7 @@
   "desktop.channel.builtIn": "Marinara Engine działa na Latest Stable zamiast na {{label}}",
   "desktop.channel.builtInDetail": "{{reason}} Aplikacja spróbuje ponownie przy następnym uruchomieniu. Aby przestała próbować, wybierz Latest Stable w Ustawienia > Zaawansowane > Aktualizacje. {{log}}",
   "desktop.channel.cancelled": "Zmiana kanału została anulowana.",
-  "desktop.channel.dataInCopy": "Przenieś folder danych poza {{folder}}, aby aplikacja mogła zastąpić kopię tego kanału wydań.",
+  "desktop.channel.dataInCopy": "Przenieś folder danych i folder przechowywania plików poza {{folder}}, aby aplikacja mogła zastąpić kopię tego kanału wydań.",
   "desktop.channel.delisted": "{{label}} ({{branch}}) nie jest już kanałem wydań.",
   "desktop.channel.different": "Pobrane pliki nie zgadzają się z plikami, które GitHub podaje dla tej wersji, więc aplikacja je usunęła i niczego z nich nie uruchomiła. Spróbuj ponownie później.",
   "desktop.channel.downloading": "Pobieranie kodu źródłowego: {{size}}",
