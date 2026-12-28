@@ -9,7 +9,7 @@ export type SpriteCleanupEngine = "auto" | "backgroundremover" | "builtin";
 export type UsedSpriteCleanupEngine = "backgroundremover" | "builtin";
 
 /** Builtin matte cleanup revision, advertised so clients can refresh derived cutout caches. */
-export const SPRITE_CLEANUP_REVISION = 6;
+export const SPRITE_CLEANUP_REVISION = 7;
 
 export type SpriteChromaMatte = {
   id: "green" | "magenta" | "cyan";
@@ -894,19 +894,42 @@ export async function removeUniformSpriteBackgroundPng(
         }
         return best;
       };
-      const blends = [...core].map((index) => bestBlend(index, besideColors));
+      // In a small gap the ink line at its edge mixes in too, so each color also counts half darkened by the darkest one.
+      const white = { red: 255, green: 255, blue: 255 };
+      const ink = besideColors.reduce((dark, color) => (rgbLuma(color) < rgbLuma(dark) ? color : dark), white);
+      const inkedColors = besideColors.map((color) => ({
+        red: (color.red + ink.red) / 2,
+        green: (color.green + ink.green) / 2,
+        blue: (color.blue + ink.blue) / 2,
+      }));
+      const mixes = [...besideColors, ...inkedColors];
+      const blends = [...core].map((index) => bestBlend(index, mixes));
       const middle = blends.sort((left, right) => left.coverage - right.coverage).slice(0, Math.ceil(core.size / 2));
-      const backdrop = middle.filter(({ coverage, residual }) => coverage <= 0.7 && residual <= 10);
+      // How much of the backdrop shows, for the middle as a whole: single pixels of a small gap vary too much.
+      const strength = 1 - middle[Math.floor(middle.length / 2)]!.coverage;
+      // Where little of it shows, a gap still ends at the edge of a finger. A painted shimmer fades out slowly.
+      const hasHardEdge = () => {
+        const drops = [...core].map((index) => {
+          let drop = 0;
+          forEachNeighbor(index, (next) => {
+            if (!core.has(next)) drop = Math.max(drop, tint[index]! - tint[next]!);
+          });
+          return drop;
+        });
+        return medianNumber(drops.filter(Boolean), 0) >= peakTint * 0.4;
+      };
+      const isStrong = strength >= 0.35 || (strength >= 0.3 && hasHardEdge());
+      const backdrop = isStrong ? middle.filter(({ residual }) => residual <= 9) : [];
       // An outline hides the color beside the gap. Strong backdrop with only dark ink mixed in needs no comparison.
       const peakColor = readPixel(peak, data);
       const isOutlined = peakTint >= matteChromaDominance * 0.6 && isMatteShade(peakColor, chromaDominance(peakColor));
-      if (!isOutlined && backdrop.length <= (middle.length * 2) / 3) continue;
+      if (!isOutlined && backdrop.length <= middle.length * 0.6) continue;
       for (const index of [...gap, ...rim]) {
         const observed = readPixel(index, data);
         const isRim = tint[index]! <= 8;
         let blend = bestBlend(index, beyondColors);
         // The gap can also lie in a band as thin as its rim.
-        if (!isRim && blend.residual > chromaTolerance) blend = bestBlend(index, besideColors);
+        if (!isRim && blend.residual > chromaTolerance) blend = bestBlend(index, mixes);
         // A color of its own is not a mix with the colors beside it. Clean ink stays, and a tinted outline loses its tint.
         const isMix = blend.residual <= chromaTolerance;
         if (isRim && !isMix) continue;
