@@ -11,9 +11,9 @@ const ALL_FIELDS_ON = {
   personaCustomFields: ["Reputation"],
 };
 
-async function createPersonaChat(request: APIRequestContext) {
+async function createPersonaChat(request: APIRequestContext, personaId?: string) {
   const response = await request.post("/api/chats", {
-    data: { name: "Persona fields chat", mode: "roleplay", characterIds: [] },
+    data: { name: "Persona fields chat", mode: "roleplay", characterIds: [], personaId },
   });
   expect(response.ok()).toBeTruthy();
   const chat = (await response.json()) as { id: string };
@@ -147,6 +147,54 @@ for (const theme of ONE_THEME) {
     }
   });
 }
+
+// #11941: the chat above starts at Stamina 6/10; the card has since lowered its maximum and gained a bar.
+test("Sync from card brings the card's bars into the chat", async ({ page, request }, info) => {
+  const created = await request.post("/api/characters/personas", { data: { name: `Synced ${info.project.name}` } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id: personaId } = (await created.json()) as { id: string };
+  const chat = await createPersonaChat(request, personaId);
+  const setBars = async (bars: Array<{ name: string; value: number; max: number; color: string }>) => {
+    const saved = await request.patch(`/api/characters/personas/${personaId}`, {
+      data: { personaStats: { enabled: true, bars } },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+  };
+  const savedBars = async () => (await (await request.get(`/api/chats/${chat.id}/game-state`)).json()).personaStats;
+  const stamina = { name: "Stamina", value: 5, max: 5, color: "#f97316" };
+  const mana = { name: "Mana", value: 3, max: 9, color: "#3b82f6" };
+  const grit = { name: "Grit", value: 1, max: 2, color: "#a855f7" };
+  try {
+    await setBars([stamina, mana]);
+    await prepare(page, chat.id, {
+      trackerPanelEnabled: true,
+      trackerPanelOpen: true,
+      trackerPanelOpenByChatId: { [chat.id]: true },
+    });
+    await page.goto("/");
+    const panel = await openTrackerPanel(page, info.project.name.includes("mobile"));
+    await expect(panel.getByText("Stamina", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await panel.getByRole("button", { name: "Open tracker settings", exact: true }).click();
+    const sync = panel.getByRole("button", { name: "Sync from card", exact: true });
+    await sync.click();
+    await expect(page.getByText("Added: Mana. Updated: Stamina.", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Mana", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    expect(await savedBars()).toEqual([stamina, mana]);
+    await sync.click();
+    await expect(page.getByText("The trackers already match the cards.", { exact: true })).toBeVisible();
+
+    await setBars([stamina, mana, grit]);
+    await panel.getByRole("button", { name: "Open in State Editor", exact: true }).click();
+    const editor = page.getByRole("dialog", { name: "State Editor" });
+    await editor.getByRole("button", { name: "Sync from card", exact: true }).click();
+    await expect(page.getByText("Added: Grit.", { exact: true })).toBeVisible();
+    await expect(editor.getByText("Editing", { exact: false }).first()).toBeVisible();
+    expect(await savedBars()).toEqual([stamina, mana, grit]);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+    await request.delete(`/api/characters/personas/${personaId}`);
+  }
+});
 
 // #11940: a persona card has the character card's tracker fields, plus a note for the Persona Stats agent.
 for (const kind of ["persona", "character"] as const) {

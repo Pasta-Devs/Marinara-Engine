@@ -131,6 +131,21 @@ The buttons in the panel header change the tracker's structure:
 
 Agents update the values of your custom fields. An agent can also delete a world field or a **Custom Tracker** field by naming it under `removed` in its answer. To keep a field, [lock it](#lock-mode).
 
+### Bring card changes into a chat
+
+A chat keeps its own bars and custom fields. When you add one to a card, or change a bar's maximum or color, a chat you already started stays as it was. **Sync from card** updates it, and sends nothing to a model.
+
+1. Click the gear (**Open tracker settings**) in the Tracker Panel header.
+2. Click the card button (**Sync from card**). A message names what was added or updated.
+
+The [State Editor](#the-state-editor) has the same button. It shows only when the chat has the **Persona Stats** or **Character Tracker** agent on.
+
+- **Persona bars**: adds the bars the chat does not have, and takes the maximum and color of the others from the card. A value above the new maximum drops to it. A locked value or maximum stays as it is.
+- **Persona custom fields**: adds the missing ones from the card and from the **Persona Stats** agent's settings.
+- **Characters in the scene**: adds the custom fields their card has and they do not.
+
+Current values stay, and so do bars and fields that only the chat has.
+
 ### Make a new portrait
 
 A character's large card can make a new portrait once the Character Tracker has an image connection. On a compact card, click **Feature character card** to open the large one. The Trackers window always shows large cards. Hover the portrait and click the eye button to make one from the **Look**, or the shirt button for the **Look** and **Outfit**. The shirt button shows only when the character has an outfit. For character cards, this saves a portrait for the current scene only and does not replace the card's own avatar, and you can click **Revert to card portrait** in the top-right corner to switch back to the card portrait. The old portrait stays until the new one is ready; if making one fails, you keep the old one. Characters currently shown with an expression sprite hide these buttons until **Use expression sprites for tracker portraits** is turned off or no matching sprite exists.
@@ -183,6 +198,7 @@ It opens on the section of the tracker you came from. World State opens on **Sce
 
 - **Turn line**: the line under the search box. It names the message and swipe you are editing, for example "Editing message #12 · swipe 2 of 3". **Latest** marks the newest turn. Each swipe has its own state, so swipe first to edit another one.
 - **Sections**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** and **Active Quests**. On a phone they are chips above the editor. A dot marks a changed section. **Persona Stats** also shows fields that are switched off in the agent's settings.
+- **Sync from card**: brings new bars and custom fields from the cards into this turn. See [Bring card changes into a chat](#bring-card-changes-into-a-chat).
 - **Search**: type a key or value, such as `mood`. Click a result to jump to it.
 - **Fields**: each section opens as **Fields**, with boxes for text, numbers and on/off values.
 - **No value**: an empty field shows a choice of **Text**, **Number** or **On/off**.

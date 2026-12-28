@@ -198,6 +198,7 @@ import {
   dropRemovedChatCardVariables,
   seedNewRoleplayChatTrackerDefaults,
 } from "../services/chats/chat-card-setup.js";
+import { resolveTrackerCardSync } from "../services/chats/sync-tracker-cards.js";
 import {
   isHomeProfessorMariChat,
   hasProfessorMariCharacter,
@@ -2559,6 +2560,29 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   app.patch<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
     return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
+  });
+
+  // Bring the bars and custom fields of the chat's cards into the trackers it shows (#11941). Saved as a hand edit,
+  // like the State Editor's, so a regenerated reply keeps it.
+  app.post<{ Params: { id: string } }>("/:id/game-state/sync-from-cards", async (req, reply) => {
+    return withChatMetadataPatchQueue(req.params.id, async () => {
+      const chat = await storage.getById(req.params.id);
+      if (!chat) return notFound(reply, "Chat not found");
+      const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
+      const row = await createGameStateStorage(app.db).getForGeneration(req.params.id, {
+        preferLatestVisible: true,
+        visibleAnchor: resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id)),
+      });
+      // Without a saved state the chat still starts from the cards by itself.
+      if (!row) return { added: [], updated: [] };
+      const { fields, added, updated } = await resolveTrackerCardSync(app.db, chat, row);
+      if (Object.keys(fields).length > 0) {
+        const target = row.messageId ? { messageId: row.messageId, swipeIndex: row.swipeIndex } : {};
+        await updateGameState({ params: req.params, body: { ...fields, ...target, manual: true } }, reply);
+        if (reply.sent) return reply;
+      }
+      return { added, updated };
+    });
   });
 
   async function updateGameState(req: { params: { id: string }; body: unknown }, reply: FastifyReply) {

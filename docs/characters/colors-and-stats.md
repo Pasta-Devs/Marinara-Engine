@@ -97,7 +97,7 @@ To add a field to a persona:
 3. Optional: in the box below them, write how the agent should track the field, for example when to change it. Only the Persona Stats agent reads this note.
 4. Click **Save** in the header.
 
-A chat that already has persona fields keeps its own list when you change the card or switch to another persona.
+A chat that already has persona fields keeps its own list when you change the card or switch to another persona. To add the new fields to it, use [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat).
 
 ### MRPG picks on a card
 
