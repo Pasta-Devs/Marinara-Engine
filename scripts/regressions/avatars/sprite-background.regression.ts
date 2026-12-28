@@ -666,6 +666,58 @@ const separated = await decodeRaw(
 );
 assert.deepEqual(pixelAt(separated.data, width, 20, 10), pixelAt(curved, width, 20, 10));
 
+// A closed gap between two fingers can hold no pure matte pixel, near the backdrop or far from it (#11841). The skin
+// around it explains its color. A gem of the same size has a color of its own.
+for (const [matte, gem] of [
+  [
+    [255, 0, 255],
+    [195, 35, 131],
+  ],
+  [
+    [0, 255, 0],
+    [36, 175, 84],
+  ],
+  [
+    [0, 255, 255],
+    [42, 157, 152],
+  ],
+] as const) {
+  const size = 72;
+  const skin = [212, 156, 130];
+  const pixels = solidImage(size, size, [...matte, 255]);
+  for (let y = 8; y < 64; y++) for (let x = 8; x < 64; x++) setPixel(pixels, size, x, y, [212, 156, 130, 255]);
+  const gaps = [
+    [12, 34],
+    [34, 34],
+  ] as const;
+  // The backdrop shows through the middle at 60% and through the rim at 25%.
+  const shows = (x: number, y: number) => (x === 0 || x === 3 || y === 0 || y === 5 ? 0.25 : 0.6);
+  for (let y = 0; y < 6; y++) {
+    for (let x = 0; x < 4; x++) {
+      const mix = skin.map((value, channel) => Math.round(value + (matte[channel]! - value) * shows(x, y)));
+      for (const [left, top] of gaps) setPixel(pixels, size, left + x, top + y, [mix[0]!, mix[1]!, mix[2]!, 255]);
+      setPixel(pixels, size, 50 + x, 34 + y, [...gem, 255]);
+    }
+  }
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, size, size))).buffer,
+  );
+  for (let y = 0; y < 6; y++) {
+    for (let x = 0; x < 4; x++) {
+      for (const [left, top] of gaps) {
+        const { red, green, blue, alpha } = pixelAt(data, size, left + x, top + y);
+        const label = `${left + x},${top + y} on ${matte}: ${[red, green, blue, alpha]}`;
+        assert.ok(Math.abs(alpha - 255 * (1 - shows(x, y))) <= 3, `see through the gap at ${label}`);
+        assert.ok(
+          [red, green, blue].every((value, channel) => Math.abs(value - skin[channel]!) <= 4),
+          `leave skin color in the gap at ${label}`,
+        );
+      }
+      assert.deepEqual(pixelAt(data, size, 50 + x, 34 + y), pixelAt(pixels, size, 50 + x, 34 + y), `keep ${gem}`);
+    }
+  }
+}
+
 // A gray shade can look like a blend of dark ink and white. It must not extend cleanup into the interior.
 const stripedPixels = solidImage(width, height, [255, 255, 255, 255]);
 for (let y = 8; y < 32; y++) {
