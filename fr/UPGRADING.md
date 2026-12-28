@@ -7,12 +7,13 @@ Passe Marinara Engine à une version plus récente, vérifie les mises à jour d
 | Ton type d'installation | Comment mettre à jour |
 | --- | --- |
 | Application de bureau | Clique sur **Install and restart** (installer et redémarrer) quand l'application te le demande. Voir [Application de bureau](#desktop-app). |
-| Application Android | Télécharge le dernier APK et ouvre-le. Voir [Application Android](#android-app). |
+| Application Android | Mets-la à jour depuis l'endroit où tu l'as obtenue. Voir [Application Android](#android-app). |
 | Docker ou Podman | Récupère la nouvelle image et redémarre. Voir [Docker ou Podman](#docker-or-podman). |
 | Installateur Windows ou `start.bat` | Ferme Marinara et rouvre-le. Voir [Windows](#windows). |
 | `start.sh` sur macOS ou Linux | Relance `./start.sh`. Voir [macOS et Linux](#macos-and-linux). |
 | Termux sur Android | Exécute le lanceur, ou utilise l'APK Termux. Voir [Android (Termux)](#android-termux). |
-| iPhone ou iPad | Mets à jour l'appareil qui fait tourner le serveur. Voir [iPhone et iPad](#iphone-and-ipad). |
+| Application pour iPhone ou iPad | Une fois qu'elle sera sur l'App Store, les mises à jour viendront de là. Voir [iPhone et iPad](#iphone-and-ipad). |
+| iPhone ou iPad dans Safari | Mets à jour l'appareil qui fait tourner Marinara. Voir [iPhone et iPad](#iphone-and-ipad). |
 
 Les lignes Windows, `start.sh` et Termux correspondent aux anciennes façons de faire tourner Marinara, et la version 3.0 est la dernière pour elles. Pour passer à une application, voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
 
@@ -49,10 +50,10 @@ Une installation `.deb` sous Linux ne peut pas se remplacer toute seule. Elle pr
 
 ### Application Android
 
-L'application ne cherche pas les nouvelles versions toute seule.
+L'application ne cherche pas les nouvelles versions toute seule. Récupère les nouvelles versions là où tu as obtenu l'application.
 
-1. Sur ton téléphone, [télécharge la dernière application Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk).
-2. Ouvre le fichier téléchargé et laisse Android l'installer par-dessus l'application que tu as.
+- Si tu as installé l'application depuis Google Play, Google Play la met à jour.
+- Si tu as installé le fichier depuis GitHub, [télécharge la dernière application Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) sur ton téléphone. Ouvre le fichier téléchargé et laisse Android l'installer par-dessus l'application que tu as.
 
 > **Avertissement :** ne désinstalle pas l'application avant. Android supprime tes chats et tes personnages avec elle.
 
@@ -120,7 +121,11 @@ Si tu utilises l'APK Termux, [télécharge le plus récent](https://github.com/P
 
 ### iPhone et iPad
 
-Ces appareils ne font pas tourner le serveur. L'icône de l'écran d'accueil est une PWA, un site web enregistré sur l'écran d'accueil qui s'ouvre comme une application.
+**Avec l'application pour iPhone et iPad :** l'application fait tourner Marinara sur l'appareil lui-même. Elle est en phase de test et arrivera sur l'App Store une fois qu'Apple l'aura approuvée. Les mises à jour viendront alors de l'App Store. Voir [Mettre à jour l'application](installation/iphone-app.md#update-the-app). Si l'application ouvre un Marinara sur un autre appareil, mets aussi Marinara à jour là-bas.
+
+> **Avertissement :** ne désinstalle pas l'application pour la mettre à jour. iOS supprime tes chats et tes personnages avec elle.
+
+**Avec Safari ou une icône sur l'écran d'accueil :** Marinara tourne sur un autre appareil. L'icône est une PWA, un site web enregistré sur l'écran d'accueil qui s'ouvre comme une application.
 
 1. Mets à jour l'ordinateur, l'hôte de conteneurs ou l'appareil Android qui fait tourner ton serveur Marinara. Suis sa section ci-dessus.
 2. Recharge l'application de l'écran d'accueil ou l'onglet Safari.
@@ -199,9 +204,16 @@ Choisis cette voie si tu fais tourner Marinara sans fenêtre (headless), par exe
 
 Tu fais une sauvegarde dans Termux et tu l'importes dans l'application Android. Voir [Reprendre tes données depuis Termux](installation/android-app.md#move-your-data-over-from-termux).
 
+### Vers l'application pour iPhone et iPad
+
+Tes chats sont sur l'ordinateur ou le serveur qui fait tourner Marinara, même si tu l'ouvres dans Safari ou depuis une icône de l'écran d'accueil. Tu as deux possibilités :
+
+- **Les laisser là.** Connecte l'application à ce Marinara. Il n'y a rien à transférer. Voir [Se connecter à Marinara sur un autre appareil](installation/iphone-app.md#connect-to-marinara-on-another-device).
+- **Les transférer sur ton iPhone ou ton iPad.** L'application n'a alors besoin d'aucun autre appareil. Tu fais une sauvegarde là où Marinara tourne et tu l'importes dans l'application. Voir [Reprendre tes données depuis un autre Marinara](installation/iphone-app.md#move-your-data-over-from-another-marinara).
+
 ## Mettre à jour depuis l'application
 
-Marinara peut interroger GitHub pour repérer une version plus récente. Certaines installations peuvent aussi appliquer la mise à jour depuis le navigateur. L'application de bureau, elle, se met à jour toute seule, et l'application Android n'a pas de recherche de mises à jour : cette section ne les concerne donc pas.
+Marinara peut interroger GitHub pour repérer une version plus récente. Certaines installations peuvent aussi appliquer la mise à jour depuis le navigateur. L'application de bureau, elle, se met à jour toute seule, et les applications mobiles n'ont pas de recherche de mises à jour : cette section ne les concerne donc pas.
 
 1. Ouvre **Settings**.
 2. Va dans l'onglet **Advanced**.
@@ -334,6 +346,7 @@ Pour les messages d'erreur et les correctifs, consulte [Résoudre les problèmes
 - [Résoudre les problèmes de Marinara Engine](TROUBLESHOOTING.md)
 - [Guide d'installation de l'application de bureau](installation/desktop-app.md)
 - [Guide d'installation de l'application Android](installation/android-app.md)
+- [Guide d'installation de l'application pour iPhone et iPad](installation/iphone-app.md)
 - [Guide d'installation Windows](installation/windows.md)
 - [Guide d'installation macOS / Linux](installation/macos-linux.md)
 - [Lancer via un conteneur (Docker / Podman)](installation/containers.md)

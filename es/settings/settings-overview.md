@@ -140,7 +140,7 @@ Las secciones aparecen en este orden. Algunas solo se muestran en una app o solo
 
 | Sección | Qué contiene | Leer más |
 | --- | --- | --- |
-| **Engine in This App** (Engine en esta app) | Qué Engine abre la app del teléfono: el del teléfono o el de otro dispositivo. Solo en las apps para teléfonos. | [App de Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** (Engine en esta app) | Qué Engine abre la app del teléfono: el del teléfono o el de otro dispositivo. Solo en las apps para teléfonos. | [App de Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [App para iPhone y iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access** (Acceso) | El inicio de sesión que permite abrir Marinara desde otros dispositivos. No aparece en la app del teléfono. | [Acceso remoto](../REMOTE_ACCESS.md) |
 | **Multiplayer** (Multijugador) | Alojar sesiones compartidas y unirse a ellas. No aparece en la app del teléfono. | [Multijugador](multiplayer.md) |
 | **Features** (Funciones) | Comportamientos opcionales del servidor, todos desactivados de forma predeterminada. | [Interruptores de funciones](features.md) |

@@ -20,14 +20,14 @@
 - **桌面应用：**按[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)操作。
 - **Docker 或 Podman：**按[从其他设备打开 Marinara](installation/containers.md#open-marinara-from-another-device)操作。
 - **`pnpm start`：**在 `.env` 中设置 `HOST=0.0.0.0`，然后重启。
-- **Android 应用：**在应用中运行的 Marinara 只响应该应用，其他设备无法打开它。
+- **Android 应用、iPhone 和 iPad 应用：**在应用中运行的 Marinara 只响应该应用，其他设备无法打开它。
 
 1. 设置登录（见[选项 1](#option-1-login-recommended)）。在其他设备上，可以用服务器日志里的一次性设置码，在阻止访问的页面上完成设置。
 2. 在运行 Marinara 的电脑上，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。**Open on a phone or tablet**(在手机或平板上打开) 下会显示地址及其二维码，例如 `http://192.168.1.50:7860`。如果有多个地址，选择其他设备所用网络对应的地址。
-3. 在其他设备上，用相机扫描二维码，或在浏览器中打开地址。如果使用 Android 应用，则[连接到它](installation/android-app.md#connect-to-marinara-on-another-device)。
+3. 在其他设备上，用相机扫描二维码，或在浏览器中打开地址。如果使用 [Android 应用](installation/android-app.md#connect-to-marinara-on-another-device)或 [iPhone 和 iPad 应用](installation/iphone-app.md#connect-to-marinara-on-another-device)，则改为让应用连接到它。
 4. 用用户名和密码登录。要添加更多设备而不用输入密码，可以使用 **Settings → Advanced → Access** 中的 **Add a device**(添加设备)。
 
-不要在其他设备上使用 `127.0.0.1` 或 `localhost`，这些地址指的是设备自身。在 iPhone 或 iPad 上，之后还可以把 Marinara 保存到主屏幕：见[添加到主屏幕](installation/ios-pwa.md#add-to-home-screen)。
+不要在其他设备上使用 `127.0.0.1` 或 `localhost`，这些地址指的是设备自身。在 iPhone 或 iPad 的 Safari 里，之后还可以把 Marinara 保存到主屏幕：见[添加到主屏幕](installation/ios-pwa.md#add-to-home-screen)。
 
 <a id="find-the-address-yourself"></a>
 

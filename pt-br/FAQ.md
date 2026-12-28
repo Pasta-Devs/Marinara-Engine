@@ -12,7 +12,7 @@ Depois disso, abra **Settings → Advanced → Access** (Configurações → Ava
 
 ## Existe um aplicativo de celular para Marinara?
 
-Sim, para Android. O [aplicativo Android](installation/android-app.md) roda Marinara no celular por conta própria e também pode abrir um Marinara em outro dispositivo.
+Sim. O [aplicativo Android](installation/android-app.md) e o [aplicativo para iPhone e iPad](installation/iphone-app.md) rodam Marinara no celular ou tablet por conta própria e também podem abrir um Marinara em outro dispositivo. O aplicativo para iPhone e iPad está em testes e chegará à App Store quando a Apple o aprovar.
 
 Em qualquer celular ou tablet, você também pode abrir em um navegador o Marinara de outro dispositivo. A maioria dos navegadores oferece **Add to Home Screen** ou **Install App** (adicionar à tela inicial ou instalar o aplicativo), o que salva o aplicativo como um PWA (um site que abre como um aplicativo, sem a barra do navegador). No iPhone e no iPad, veja o [Guia do PWA para iOS](installation/ios-pwa.md).
 
@@ -111,11 +111,11 @@ Abra **Settings → Data → Backup & Restore** (Configurações → Dados → B
 
 ## Como funcionam as extensões e posso importar código de terceiros?
 
-Por padrão, só a Professor Mari cria rascunhos de Personal Extension. Um rascunho começa desativado, e você aprova o código exato dele antes que ele rode. As importações de terceiros ficam ocultas até o anfitrião definir `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` e você aceitar o aviso em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo). Quando Marinara roda no celular pelo aplicativo Android, as extensões de outras pessoas não rodam. Para usá-las, conecte o aplicativo a um Marinara em um computador. Veja [Extensões pessoais](extending/personal-extensions.md).
+Por padrão, só a Professor Mari cria rascunhos de Personal Extension. Um rascunho começa desativado, e você aprova o código exato dele antes que ele rode. As importações de terceiros ficam ocultas até o anfitrião definir `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` e você aceitar o aviso em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo). Quando Marinara roda no celular ou tablet pelo aplicativo Android ou pelo aplicativo para iPhone e iPad, as extensões de outras pessoas não rodam. Para usá-las, conecte o aplicativo a um Marinara em um computador. Veja [Extensões pessoais](extending/personal-extensions.md).
 
 ## Onde meus dados ficam guardados?
 
-No dispositivo que executa Marinara. O aplicativo para computador e o aplicativo Android têm cada um a própria pasta de dados. As outras instalações usam a pasta `data` da instalação. Nada fica guardado na nuvem. Veja [Onde os seus dados ficam guardados](data/where-data-is-stored.md).
+No dispositivo que executa Marinara. O aplicativo para computador e os aplicativos para celular têm cada um a própria pasta de dados. As outras instalações usam a pasta `data` da instalação. Marinara não guarda nada na nuvem. Um backup que o iPhone ou iPad faz por conta própria, inclusive no iCloud, contém os dados do aplicativo. Veja [Onde os seus dados ficam guardados](data/where-data-is-stored.md).
 
 ## Vou perder meus dados ao atualizar?
 
@@ -143,7 +143,7 @@ Na tela inicial, clique em **Documentation** (documentação) nos favoritos. No 
 
 ## Onde consigo ajuda ou relato um problema?
 
-Comece por [Solução de problemas](TROUBLESHOOTING.md). Na tela inicial, **Discord** abre o chat da comunidade e **Support** abre a página de suporte do projeto. Relate bugs e peça recursos novos na página do projeto no GitHub. No aplicativo para Android, você também pode [relatar um problema](installation/android-app.md#report-a-problem) sem uma conta no GitHub.
+Comece por [Solução de problemas](TROUBLESHOOTING.md). Na tela inicial, **Discord** abre o chat da comunidade e **Support** abre a página de suporte do projeto. Relate bugs e peça recursos novos na página do projeto no GitHub. No [aplicativo Android](installation/android-app.md#report-a-problem) e no [aplicativo para iPhone e iPad](installation/iphone-app.md#report-a-problem), você também pode relatar um problema sem uma conta no GitHub.
 
 ## Guias relacionados
 

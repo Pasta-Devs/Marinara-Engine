@@ -30,7 +30,7 @@ Marinara Engineのデータのコピーを保存し、後から戻す方法を�
 
 > **Warning:** バックアップには、保存済みのAPIキーと、それを復号する`.encryption-key`ファイルが入っています。絶対に共有しないでください。他人に見られない場所に保管してください。
 
-Androidではアプリのデータフォルダーに手が届きません。そのため、デバイスの外にコピーを取り出すには**Download Backup**を使います。
+AndroidとiPhone、iPadでは、アプリのデータフォルダーに手が届きません。そのため、デバイスの外にコピーを取り出すには**Download Backup**を使います。
 
 うまくいかなかった場合: 「Backup preparation timed out after one hour.」と表示されたら、もう一度試してください。別のデバイスからダウンロードできない場合は、**Admin Access**を確認してください(上記を参照)。
 

@@ -12,7 +12,7 @@ Marinara 以服务器的形式跑在一台电脑上，在另一台设备上用�
 
 ## Marinara 有手机应用吗？
 
-有，适用于 Android。[Android 应用](installation/android-app.md)可以独立在手机上运行 Marinara，也可以打开另一台设备上的 Marinara。
+有。[Android 应用](installation/android-app.md)和 [iPhone 和 iPad 应用](installation/iphone-app.md)可以独立在手机或平板上运行 Marinara，也可以打开另一台设备上的 Marinara。iPhone 和 iPad 应用正在测试中，Apple 批准后就会在 App Store 上架。
 
 在任何手机或平板上，你也可以用浏览器打开另一台设备上的 Marinara。大多数浏览器都有 **Add to Home Screen**(添加到主屏幕) 或 **Install App**(安装应用)，可以把它保存为 PWA(像应用一样打开、没有浏览器地址栏的网站)。iPhone 和 iPad 见 [iOS PWA 指南](installation/ios-pwa.md)。
 
@@ -111,11 +111,11 @@ Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Ag
 
 ## 扩展是怎么运作的？能导入第三方代码吗？
 
-默认情况下，只有 Professor Mari 能创建 Personal Extension(个人扩展) 草稿。草稿一开始是关闭的，你要先批准它的确切代码，它才会运行。第三方导入默认隐藏，直到主机管理者在 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并且你在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下接受警告。如果 Marinara 是在手机上的 Android 应用里运行的，别人写的扩展无法运行。要使用它们，请把应用连接到电脑上的 Marinara。见[个人扩展](extending/personal-extensions.md)。
+默认情况下，只有 Professor Mari 能创建 Personal Extension(个人扩展) 草稿。草稿一开始是关闭的，你要先批准它的确切代码，它才会运行。第三方导入默认隐藏，直到主机管理者在 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并且你在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下接受警告。如果 Marinara 是在手机或平板上的 Android 应用或 iPhone 和 iPad 应用里运行的，别人写的扩展无法运行。要使用它们，请把应用连接到电脑上的 Marinara。见[个人扩展](extending/personal-extensions.md)。
 
 ## 数据存在哪里？
 
-存在运行 Marinara 的那台设备上。桌面应用和 Android 应用有各自的数据文件夹。其他安装方式使用安装目录里的 `data` 文件夹。云端不存任何东西。见[你的数据保存在哪里](data/where-data-is-stored.md)。
+存在运行 Marinara 的那台设备上。桌面应用和手机应用有各自的数据文件夹。其他安装方式使用安装目录里的 `data` 文件夹。Marinara 不在云端存任何东西。iPhone 或 iPad 自己制作的备份（包括 iCloud 备份）会包含应用的数据。见[你的数据保存在哪里](data/where-data-is-stored.md)。
 
 ## 更新会不会把数据弄丢？
 
@@ -143,7 +143,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用，也能�
 
 ## 去哪里求助或者报 Bug？
 
-先看[故障排查](TROUBLESHOOTING.md)。在主页上，**Discord** 通向社区聊天，**Support**(支持) 打开项目的支持页面。Bug 和功能需求请到项目的 GitHub 页面提交。在 Android 应用里，没有 GitHub 账号也可以[报告问题](installation/android-app.md#report-a-problem)。
+先看[故障排查](TROUBLESHOOTING.md)。在主页上，**Discord** 通向社区聊天，**Support**(支持) 打开项目的支持页面。Bug 和功能需求请到项目的 GitHub 页面提交。在 [Android 应用](installation/android-app.md#report-a-problem)和 [iPhone 和 iPad 应用](installation/iphone-app.md#report-a-problem)里，没有 GitHub 账号也可以报告问题。
 
 ## 相关指南
 

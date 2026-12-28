@@ -9,14 +9,14 @@ Marinara działa na twoim własnym urządzeniu. Wybierz poniżej przewodnik dla 
 | Windows, macOS lub Linux | [Przewodnik instalacji aplikacji desktopowej](installation/desktop-app.md) |
 | Telefon lub tablet z systemem Android | [Przewodnik instalacji aplikacji na system Android](installation/android-app.md) |
 | Docker lub Podman | [Uruchamianie w kontenerze (Docker / Podman)](installation/containers.md) |
-| iPhone lub iPad | [Przewodnik po PWA na iOS / iPadOS](installation/ios-pwa.md) |
+| iPhone lub iPad | [Aplikacja na iPhone'a i iPada](installation/iphone-app.md) albo [Safari](installation/ios-pwa.md) |
 
 ## Co wybrać?
 
 - **Windows, macOS lub Linux:** użyj aplikacji desktopowej. Pobierasz jeden plik, a Marinara otwiera się we własnym oknie. Jeśli na tym komputerze jest już używana aplikacja Marinara Engine, aplikacja desktopowa zaproponuje skopiowanie danych.
 - **Android:** użyj aplikacji na system Android. Działa na telefonie samodzielnie. Potrafi też otworzyć aplikację Marinara Engine na innym urządzeniu.
 - **Domowy serwer albo inny komputer bez ekranu:** użyj programu Docker lub Podman. Kontener nie wymaga Node.js ani budowania czegokolwiek, ale najpierw trzeba zainstalować program Docker.
-- **iPhone lub iPad:** Marinara nie może jeszcze działać na tych urządzeniach. Uruchom aplikację Marinara Engine na komputerze albo domowym serwerze, a potem otwórz ją w przeglądarce Safari. Jak to zrobić, wyjaśnia przewodnik dla systemu iOS.
+- **iPhone lub iPad:** aplikacja działa na iPhonie lub iPadzie samodzielnie. Potrafi też otworzyć aplikację Marinara na innym urządzeniu. Aplikacja jest w fazie testów i trafi do App Store, gdy Apple ją zatwierdzi. Do tego czasu uruchom aplikację Marinara Engine na komputerze albo domowym serwerze i [otwórz ją w przeglądarce Safari](installation/ios-pwa.md).
 - **Chcesz edytować kod:** uruchom aplikację ze źródeł. Oznacza to, że pobierasz kod i budujesz aplikację na swoim komputerze. Zobacz [Windows bez programu uruchamiającego](installation/windows.md#manual-setup-without-the-launcher) albo [macOS i Linux bez programu uruchamiającego](installation/macos-linux.md#manual-setup-without-the-launcher).
 
 ### Wcześniejsze sposoby instalacji
@@ -33,12 +33,13 @@ Przy nowej instalacji użyj jednej z aplikacji opisanych wyżej. Te sposoby zost
 
 - Do aplikacji desktopowej: nic więcej.
 - Do aplikacji na system Android: system Android 8 lub nowszy. Żeby Marinara działała na samym telefonie, potrzebny jest też aktualny składnik **Android System WebView**. Zobacz [Zanim zaczniesz](installation/android-app.md#before-you-start).
+- Do aplikacji na iPhone'a i iPada: iOS 16 lub iPadOS 16 albo nowszy. Żeby Marinara działała na samym urządzeniu, potrzebujesz wersji 17.4 lub nowszej.
 - Do uruchomienia ze źródeł: **Node.js** w wersji 24, 25 lub 26 oraz **Git**. Node.js uruchamia aplikację. Git pobiera kod i go aktualizuje. Przewodniki dla poszczególnych platform zawierają linki do pobrania obu narzędzi.
 - Dla kontenera Docker lub Podman: Node.js nie jest potrzebny. Zalecana konfiguracja z Compose używa narzędzia Git tylko raz, do pobrania plików projektu.
 
 ## Otwieranie aplikacji Marinara Engine
 
-Aplikacja desktopowa i aplikacja na system Android pokazują aplikację Marinara Engine we własnym oknie. Przy każdej innej instalacji otwórz ten adres w przeglądarce na tym samym urządzeniu, gdy Marinara działa. Nie używaj go z innego urządzenia.
+Aplikacja desktopowa i aplikacje na telefon pokazują aplikację Marinara Engine we własnym oknie. Przy każdej innej instalacji otwórz ten adres w przeglądarce na tym samym urządzeniu, gdy Marinara działa. Nie używaj go z innego urządzenia.
 
 ```text
 http://127.0.0.1:7860
@@ -48,7 +49,7 @@ http://127.0.0.1:7860
 
 ## Otwieranie aplikacji Marinara Engine na telefonie
 
-Na telefonie z systemem Android [aplikacja na system Android](installation/android-app.md) działa bez innego urządzenia. Żeby z telefonu otworzyć aplikację Marinara Engine działającą na komputerze lub domowym serwerze, zobacz [Dostęp z telefonu lub tabletu](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). Dla telefonu iPhone zobacz [iOS i iPadOS](installation/ios-pwa.md).
+[Aplikacja na system Android](installation/android-app.md) i [aplikacja na iPhone'a i iPada](installation/iphone-app.md) działają bez innego urządzenia. Żeby z telefonu otworzyć aplikację Marinara Engine działającą na komputerze lub domowym serwerze, zobacz [Dostęp z telefonu lub tabletu](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). Żeby otworzyć ją w przeglądarce Safari na iPhonie lub iPadzie, zobacz [iOS i iPadOS](installation/ios-pwa.md).
 
 ## Po instalacji
 

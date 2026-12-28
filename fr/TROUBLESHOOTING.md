@@ -3,7 +3,7 @@
 Trouve ton symptôme, puis applique la solution. La plupart des problèmes disparaissent quand tu redémarres Marinara.
 
 - **Application de bureau :** choisis **Quit Marinara Engine** (quitter Marinara Engine) dans le menu de l'icône de notification, puis relance l'application. Sur un bureau Linux qui n'affiche pas d'icône de notification, appuie sur <kbd>Ctrl</kbd>+<kbd>Q</kbd> dans la fenêtre.
-- **Application Android :** balaie-la hors de la liste des applications récentes, puis rouvre-la. Si l'application est connectée à un autre appareil, redémarre Marinara sur cet appareil.
+- **Application Android et application pour iPhone et iPad :** balaie-la hors de la liste des applications récentes, puis rouvre-la. Si l'application est connectée à un autre appareil, redémarre Marinara sur cet appareil.
 - **Autres installations :** utilise le lanceur (`start.bat`, `start.sh` ou `start-termux.sh`).
 
 ## Les premiers réflexes
@@ -34,7 +34,7 @@ Un téléphone, une tablette ou un autre ordinateur ne peut pas ouvrir Marinara.
 
 Le plus souvent, c'est l'une de ces trois causes :
 
-- **Adresse.** La page dépasse le délai d'attente. Le serveur écoute sur `127.0.0.1` (cet ordinateur uniquement), sauf si `HOST=0.0.0.0` est défini. Les lanceurs le définissent. Avec `pnpm start` ou l'application de bureau, définis-le toi-même. Pour l'application de bureau, voir [Autoriser les autres appareils à se connecter](installation/desktop-app.md#let-other-devices-connect). Pour Docker, publie le port : voir [Ouvrir Marinara depuis un autre appareil](installation/containers.md#open-marinara-from-another-device). Marinara exécuté dans l'application Android ne répond qu'à cette application.
+- **Adresse.** La page dépasse le délai d'attente. Le serveur écoute sur `127.0.0.1` (cet ordinateur uniquement), sauf si `HOST=0.0.0.0` est défini. Les lanceurs le définissent. Avec `pnpm start` ou l'application de bureau, définis-le toi-même. Pour l'application de bureau, voir [Autoriser les autres appareils à se connecter](installation/desktop-app.md#let-other-devices-connect). Pour Docker, publie le port : voir [Ouvrir Marinara depuis un autre appareil](installation/containers.md#open-marinara-from-another-device). Marinara exécuté dans l'application Android ou l'application pour iPhone et iPad ne répond qu'à cette application.
 - **Réseau.** Les deux appareils doivent être sur le même réseau Wi-Fi, et aucun pare-feu ne doit bloquer le port. Le port par défaut est `7860`, ou ton `PORT`.
 - **Connexion.** La page affiche **Accès bloqué** ou renvoie **403**. Configure un identifiant avec le code de configuration à usage unique du journal du serveur, ou dans **Paramètres → Avancé → Accès**. Voir [Option 1 : connexion](REMOTE_ACCESS.md#option-1-login-recommended). Si `IP_ALLOWLIST` est défini, ajoute l'adresse de l'appareil à la liste ou supprime ce réglage : un appareil absent de la liste reçoit une erreur **403** même avec un identifiant.
 
@@ -392,6 +392,29 @@ Cette section concerne l'[application Android](installation/android-app.md), `ma
 | Un fichier JSON est trop volumineux pour être importé | Dans le Marinara d'où il vient, utilise **Download Backup** (télécharger la sauvegarde), puis importe ce fichier ZIP. |
 | `Import failed: ENOSPC: no space left on device` | L'import a besoin d'environ deux fois la taille du fichier en espace libre. Libère de la place, puis relance l'import. |
 
+<a id="iphone-and-ipad-app-problems"></a>
+
+## Problèmes de l'application pour iPhone et iPad
+
+Cette section concerne l'[application pour iPhone et iPad](installation/iphone-app.md). Si tu ouvres Marinara dans Safari ou depuis une icône de l'écran d'accueil, voir le [Guide de la PWA iOS / iPadOS](installation/ios-pwa.md).
+
+| Message ou symptôme | Solution |
+| --- | --- |
+| Il n'y a pas de bouton **Start Marinara Engine** (démarrer Marinara Engine), et l'écran te dit de mettre à jour iOS ou iPadOS | Mets-le à jour dans les réglages de l'appareil, sous **General → Software Update** (Général → Mise à jour logicielle), puis rouvre Marinara Engine. En attendant, tu peux te connecter à un Marinara qui tourne sur un autre appareil. |
+| **This phone's storage is full.** | Libère de la place, puis touche **Try again**. |
+| **Marinara Engine stopped three times in a row** | L'appareil manque de mémoire. Ferme d'autres applications, puis touche **Try again**. |
+| **Nothing answered there.** | Vérifie que Marinara tourne sur l'autre appareil, qu'il laisse entrer d'autres appareils et que l'iPhone ou l'iPad est sur le même réseau. |
+| **This phone does not let the app reach your network.** | Dans les réglages de l'appareil, ouvre **Privacy & Security → Local Network** (Confidentialité et sécurité → Réseau local) et active Marinara Engine. Touche ensuite **Try again** dans l'application. |
+| **This phone opens http:// only on your own network** | Utilise une adresse IP, un nom sans point ou un nom qui se termine par `.local`. Pour toute autre adresse, utilise `https://`. |
+| **This phone does not trust the Engine's certificate.** | Utilise un certificat d'une autorité reconnue, ou une adresse en `http://` sur ton réseau domestique. |
+| **This phone keeps the app off the camera.** | Touche **Open the app's settings** (ouvrir les réglages de l'application) et active l'appareil photo, ou saisis l'adresse. |
+| Une réponse s'interrompt quand tu quittes l'application | Voir [Passer à une autre application pendant une réponse](installation/iphone-app.md#leave-the-app-during-a-reply). |
+| La page de connexion de Google ne s'ouvre pas quand tu te connectes par un proxy de connexion | Google n'affiche cette page que dans un navigateur. Choisis une autre façon de te connecter, ou utilise la connexion propre à Marinara. |
+| **Some API keys are needed again** | Les données viennent d'un autre appareil, sans la clé qui déverrouille tes clés API. Saisis à nouveau chaque clé dans **Connections** (Connexions). |
+| Un agent affiche "Not downloaded on this device. Get it again to use it." | Télécharge à nouveau l'agent dans **Agent Organizer** (organisateur d'agents). Ses données sont toujours là. |
+| Un fichier JSON est trop volumineux pour être importé | Dans le Marinara d'où il vient, utilise **Download Backup** (télécharger la sauvegarde), puis importe ce fichier ZIP. |
+| `Import failed: ENOSPC: no space left on device` | L'import a besoin de plus d'espace libre que la taille du fichier. Libère de la place, puis relance l'import. |
+
 <a id="android-problems"></a>
 
 <a id="termux-problems"></a>
@@ -537,7 +560,7 @@ La section reste masquée tant que tu n'as pas activé les deux réglages ci-des
 
 Si l'interrupteur est désactivé, l'indicateur de l'hôte est encore à faux, ou l'application n'a pas vu le changement. Vérifie que tu as modifié le `.env` actif décrit dans [Configuration du serveur](CONFIGURATION.md). Sur Docker, c'est normalement `/app/data/.env`.
 
-Quand Marinara tourne sur ton téléphone dans l'[application Android](installation/android-app.md), l'interrupteur reste toujours désactivé, et **External Extensions** affiche un message à la place des boutons d'import. Pour utiliser les extensions d'autres personnes, ouvre **Settings → Advanced → Engine in This App** (Paramètres → Avancé → Engine dans cette application), touche **Connect to another device** (se connecter à un autre appareil) et connecte-toi à un Marinara sur un ordinateur.
+Quand Marinara tourne sur ton téléphone ou ta tablette dans l'[application Android](installation/android-app.md) ou l'[application pour iPhone et iPad](installation/iphone-app.md), l'interrupteur reste toujours désactivé, et **External Extensions** affiche un message à la place des boutons d'import. Pour utiliser les extensions d'autres personnes, ouvre **Settings → Advanced → Engine in This App** (Paramètres → Avancé → Engine dans cette application), touche **Connect to another device** (se connecter à un autre appareil) et connecte-toi à un Marinara sur un ordinateur.
 
 Tant que l'un des deux réglages est désactivé, les enregistrements d'extensions externes n'apparaissent pas et ne peuvent pas s'exécuter. Réactiver les réglages ne réactive pas les extensions.
 

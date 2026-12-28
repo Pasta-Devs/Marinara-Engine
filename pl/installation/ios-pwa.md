@@ -1,6 +1,8 @@
 # Przewodnik po PWA na iOS / iPadOS
 
-Korzystaj z aplikacji Marinara Engine na urządzeniu iPhone lub iPad. Marinara nie może jeszcze działać na tych urządzeniach, więc w przeglądarce Safari otwierasz aplikację Marinara działającą na innym urządzeniu. Potem możesz zapisać ją na ekranie początkowym jako PWA. PWA (Progressive Web App) to strona internetowa otwierana we własnym oknie, jak aplikacja.
+Korzystaj z Marinara Engine na urządzeniu iPhone lub iPad bez instalowania aplikacji. W przeglądarce Safari otwierasz aplikację Marinara działającą na innym urządzeniu. Potem możesz zapisać ją na ekranie początkowym jako PWA. PWA (Progressive Web App) to strona internetowa otwierana we własnym oknie, jak aplikacja.
+
+Żeby Marinara działała na samym iPhonie lub iPadzie, zobacz [aplikację na iPhone'a i iPada](iphone-app.md). Aplikacja jest w fazie testów i trafi do App Store, gdy Apple ją zatwierdzi.
 
 ## Gdzie działa serwer
 
@@ -10,7 +12,7 @@ Uruchom aplikację Marinara na jednym z tych urządzeń i pozostaw ją uruchomio
 - Serwer domowy lub komputer z [kontenerem Docker lub Podman](containers.md).
 - Wcześniejsza instalacja: [Windows](windows.md), [macOS lub Linux](macos-linux.md) albo [Termux na systemie Android](android-termux.md).
 
-[Aplikacja na system Android](android-app.md) nie może obsługiwać innych urządzeń.
+[Aplikacja na system Android](android-app.md) i [aplikacja na iPhone'a i iPada](iphone-app.md) nie mogą obsługiwać innych urządzeń.
 
 <a id="quick-path"></a>
 <a id="connect-from-safari"></a>
@@ -81,6 +83,7 @@ Zobacz [Zablokowany dostęp po aktualizacji](../REMOTE_ACCESS.md#locked-out-afte
 
 ## Powiązane przewodniki
 
+- [Przewodnik instalacji aplikacji na iPhone'a i iPada](iphone-app.md)
 - [Dostęp zdalny: logowanie i lista dozwolonych adresów IP](../REMOTE_ACCESS.md)
 - [Najczęściej zadawane pytania](../FAQ.md)
 - [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md)

@@ -15,7 +15,7 @@ Marinara tworzy pusty plik `.env` przy pierwszym uruchomieniu. Każda linia ma p
 | Aplikacja desktopowa | [Folder danych](installation/desktop-app.md#find-your-data-and-settings) aplikacji |
 | Instalacja ze źródeł, z instalatora dla systemu Windows albo w środowisku Termux | Główny folder projektu |
 | Oficjalny obraz Docker lub Podman | `/app/data/.env`, w tym samym wolumenie co dane |
-| Aplikacja na system Android | Brak. Na telefonie nie ma takiego pliku do edycji. |
+| Aplikacja na system Android, aplikacja na iPhone'a i iPada | Brak. Na telefonie nie ma takiego pliku do edycji. |
 
 1. Otwórz plik `.env.example` w głównym folderze projektu. Wymienia on wszystkie ustawienia razem z wartościami domyślnymi. Jeśli korzystasz z aplikacji desktopowej albo kontenera, przeczytaj [`.env.example` w serwisie GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Skopiuj potrzebną linię do `.env`.

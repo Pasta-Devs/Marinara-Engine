@@ -4,33 +4,33 @@
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "99af161408068c05a5e32e645af7fae1638c6ce5006a2b217f84f0ceee361962",
-      "bytes": 47073
+      "sha256": "793dff537ba6ca6a72a2b15abac6f85111640991eda7c0a3b741e0480f5f9bab",
+      "bytes": 47104
     },
     {
       "path": "FAQ.md",
-      "sha256": "e7a35986d133c8aa59deb0432332ef848f16b299ec72641ea65c512359886dc6",
-      "bytes": 14558
+      "sha256": "fa7695e931148fe7637ae7c048dd2f04f774b1a6033fd9126e09fb70dfa918cf",
+      "bytes": 14965
     },
     {
       "path": "INSTALLATION.md",
-      "sha256": "8b95e8ee060c60aed4be6ab81d6a15ed0ed429f126eff78dc0897e80f95cbf62",
-      "bytes": 4431
+      "sha256": "8753c0ce8495cf13ad1b69babca93d340697d24658364e233d3fdcf2a1cf3675",
+      "bytes": 4871
     },
     {
       "path": "REMOTE_ACCESS.md",
-      "sha256": "4e3f9dab0af628aa042a0e679750069bb9d7e27da01842e1b663df65355dcfc4",
-      "bytes": 40737
+      "sha256": "11a867db567621f35baa014bea73540d5ae5af15d1005fc739042e0d965f3734",
+      "bytes": 40892
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "75e5463ace2425f3f1d3a592a5337a491fbded76bcf731c2a34053976d251156",
-      "bytes": 62371
+      "sha256": "fb4053823e3d457ca61029dbf3d90213c278008056436af014ae95bd513735b6",
+      "bytes": 65877
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "9cb867741689eef0c9dfd3d07bf1e34d3de3d15bf774db5908c94966b64bf521",
-      "bytes": 26979
+      "sha256": "7d4c0bcfeac88f10b5ecdc1ce6e00d681c581bf885807c53aec2c2315374a4a1",
+      "bytes": 28629
     },
     {
       "path": "agents/advanced-memory.md",
@@ -39,8 +39,8 @@
     },
     {
       "path": "agents/agent-repositories.md",
-      "sha256": "a3aacfe7ab5e30c23dffc96d73aede9dadb9240a0c9ca88630ed7a0e48a18075",
-      "bytes": 6757
+      "sha256": "1b9f4c70a5b67ac40292f352b173a639d80871795aa70df4cf5e33d323bacbe7",
+      "bytes": 6979
     },
     {
       "path": "agents/agents-overview.md",
@@ -309,8 +309,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "701dac6f1eb362046867f27f992aeca4d9ccb680b1649055aea2520e53c094de",
-      "bytes": 14816
+      "sha256": "2d07657d96e29058c347a8a00f3ca14462afcd3847a8a2ec75312985960421da",
+      "bytes": 14839
     },
     {
       "path": "data/clearing-data.md",
@@ -324,8 +324,8 @@
     },
     {
       "path": "data/where-data-is-stored.md",
-      "sha256": "e77b39ec1a8ae8f5a7279e383364773603e08a08e591002dd5dea59c9daa968d",
-      "bytes": 6632
+      "sha256": "47c844c8b34cce4a9f51e61f023984e3f74bad8b916828b79202a8b04d9c7050",
+      "bytes": 6937
     },
     {
       "path": "development/architecture-map.md",
@@ -404,8 +404,8 @@
     },
     {
       "path": "extending/personal-extensions.md",
-      "sha256": "81f7a6b8ef14f6c8d1c5045a69c818defa0061e4554096360b9ffdbc46e1685b",
-      "bytes": 11086
+      "sha256": "a648e79e6bf4ed601ef38f16e83aa36adee2f531858bc73734641f41d8dfdb5b",
+      "bytes": 11167
     },
     {
       "path": "extending/regex-scripts.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "09e04b181c88e9c3413f6e000bbb531ea50a060cda451c247e0f417ab28b3777",
-      "bytes": 18517
+      "sha256": "1652e181e9b4d9f2b631c8cd5cd7e4ddd9b9e2d086e909688c4a57f4c049a591",
+      "bytes": 18632
     },
     {
       "path": "installation/android-termux.md",
@@ -579,8 +579,13 @@
     },
     {
       "path": "installation/ios-pwa.md",
-      "sha256": "326d5a1cac8ad3e43114a1bebb23ee5c98e3b342dbc9c121578ef6dc3ce83f45",
-      "bytes": 7015
+      "sha256": "239758023a9e1468caa50376219d9bce0b70974132af3f2d4b1664a82217e5c9",
+      "bytes": 7281
+    },
+    {
+      "path": "installation/iphone-app.md",
+      "sha256": "c4ce77cc7a2bc2c75efea6c2f7030563cf912ab08985eb4e5ec25f5194304ca7",
+      "bytes": 20630
     },
     {
       "path": "installation/macos-linux.md",
@@ -669,8 +674,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "11652e89ffb1fa6e272b7b6d83495bea70772dc71a4c8ea354eaad0c303b84bf",
-      "bytes": 21211
+      "sha256": "399fa37bbf1fe947443a3af3bc8d7ffc024b054081345dc087f90abaa8f188df",
+      "bytes": 21240
     },
     {
       "path": "media/prompt-overrides.md",
@@ -774,8 +779,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "9bd7e3e9ca0fc0fff6ee49287177db2f124bbb9d71de20eee776df18bb230374",
-      "bytes": 21506
+      "sha256": "d0bb0375a50ea62362ded029ae67acbae643c5a2a9efe979f9e14d7558ffa743",
+      "bytes": 21616
     }
   ]
 }

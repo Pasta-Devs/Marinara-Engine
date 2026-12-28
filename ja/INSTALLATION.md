@@ -9,14 +9,14 @@ Marinaraは自分のデバイスで動きます。下の表から、使ってい
 | Windows、macOS、Linux | [デスクトップアプリ](installation/desktop-app.md) |
 | Androidのスマートフォンやタブレット | [Androidアプリ](installation/android-app.md) |
 | DockerまたはPodman | [コンテナーでの実行(Docker / Podman)](installation/containers.md) |
-| iPhoneやiPad | [iOS / iPadOS](installation/ios-pwa.md) |
+| iPhoneやiPad | [iPhoneとiPadのアプリ](installation/iphone-app.md)、または[Safari](installation/ios-pwa.md) |
 
 ## どれを選べばよいか?
 
 - **Windows、macOS、Linux:** デスクトップアプリを使います。ファイルを1つダウンロードするだけで、Marinaraが専用のウィンドウで開きます。そのコンピューターですでにMarinaraを使っている場合は、アプリがデータのコピーを提案します。
 - **Android:** Androidアプリを使います。スマートフォンだけでMarinaraを動かします。別のデバイスのMarinaraを開くこともできます。
 - **家庭内のサーバーなど、画面のないコンピューター:** DockerまたはPodmanを使います。コンテナーならNode.jsは不要で、ビルドも行いませんが、先にDockerをインストールする必要があります。
-- **iPhoneまたはiPad:** これらのデバイスでは、まだMarinaraを動かせません。コンピューターまたはホームサーバーで動かし、Safariで開いてください。iOSガイドで手順を説明しています。
+- **iPhoneまたはiPad:** アプリは、iPhoneやiPadだけでMarinaraを動かします。別のデバイスのMarinaraを開くこともできます。アプリはテスト中で、Appleに承認されしだいApp Storeで公開されます。それまでは、コンピューターまたはホームサーバーでMarinaraを動かし、[Safariで開いてください](installation/ios-pwa.md)。
 - **コードを編集したい場合:** ソースから実行します。コードをダウンロードし、自分のコンピューターでアプリをビルドする方法です。[Windowsでランチャーを使わない方法](installation/windows.md#manual-setup-without-the-launcher)または[macOSとLinuxでランチャーを使わない方法](installation/macos-linux.md#manual-setup-without-the-launcher)を参照してください。
 
 ### 以前からのインストール方法
@@ -33,12 +33,13 @@ Marinaraは自分のデバイスで動きます。下の表から、使ってい
 
 - デスクトップアプリの場合: ほかに必要なものはありません。
 - Androidアプリの場合: Android 8以降が必要です。スマートフォン自体でMarinaraを動かすには、新しい**Android System WebView**も必要です。[始める前に](installation/android-app.md#before-you-start)を参照してください。
+- iPhoneとiPadのアプリの場合: iOS 16またはiPadOS 16以降が必要です。デバイス自体でMarinaraを動かすには、バージョン17.4以降が必要です。
 - ソースから実行する場合: **Node.js**のバージョン24、25、26のいずれかと、**Git**が必要です。Node.jsはアプリを動かします。Gitはコードをダウンロードし、アップデートします。どちらのダウンロード先へのリンクも、プラットフォームごとのガイドにあります。
 - DockerまたはPodmanの場合: Node.jsは不要です。推奨しているCompose構成では、プロジェクトのファイルをダウンロードするために、Gitを一度だけ使います。
 
 ## Marinaraを開く
 
-デスクトップアプリとAndroidアプリは、Marinaraを専用のウィンドウに表示します。そのほかのインストールでは、Marinaraが動いているあいだに、同じデバイスのブラウザーで次のアドレスを開きます。このアドレスは別のデバイスからは使わないでください。
+デスクトップアプリとスマートフォンのアプリは、Marinaraを専用のウィンドウに表示します。そのほかのインストールでは、Marinaraが動いているあいだに、同じデバイスのブラウザーで次のアドレスを開きます。このアドレスは別のデバイスからは使わないでください。
 
 ```text
 http://127.0.0.1:7860
@@ -48,7 +49,7 @@ http://127.0.0.1:7860
 
 ## スマートフォンでMarinaraを開く
 
-Androidのスマートフォンでは、[Androidアプリ](installation/android-app.md)で、ほかのデバイスなしにMarinaraを動かせます。コンピューターやホームサーバーで動くMarinaraをスマートフォンから開くには、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。iPhoneについては、[iOSとiPadOS](installation/ios-pwa.md)を参照してください。
+[Androidアプリ](installation/android-app.md)と[iPhoneとiPadのアプリ](installation/iphone-app.md)では、ほかのデバイスなしにMarinaraを動かせます。コンピューターやホームサーバーで動くMarinaraをスマートフォンから開くには、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。iPhoneやiPadのSafariで開くには、[iOSとiPadOS](installation/ios-pwa.md)を参照してください。
 
 ## インストールが終わったら
 

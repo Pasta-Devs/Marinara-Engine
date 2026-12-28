@@ -73,6 +73,8 @@ Music DJ 在 Roleplay 聊天里运行时，它的卡片上有一个 **Spotify so
 - **Artist**：围绕一位艺人搜索，在 **Artist** 输入框里填写。
 - **Any Spotify**：当搜索适合当前场景时，让 DJ 使用 Spotify 搜索。
 
+<a id="set-up-youtube"></a>
+
 ## 设置 YouTube
 
 YouTube 模式需要一个免费的 YouTube Data API 密钥。API 密钥是一串秘密代码，Marinara 拿着它就能代表你使用某项服务。不需要登录 YouTube，也不需要 Premium。

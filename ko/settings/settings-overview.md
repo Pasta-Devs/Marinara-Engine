@@ -152,7 +152,7 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 
 | 섹션 | 포함된 내용 | 자세히 보기 |
 | --- | --- | --- |
-| **Engine in This App**(이 앱의 Engine) | 휴대폰 앱에서 열 Engine을 휴대폰의 Engine과 다른 기기의 Engine 중에서 고릅니다. 휴대폰 앱에만 있습니다. | [Android 앱](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App**(이 앱의 Engine) | 휴대폰 앱에서 열 Engine을 휴대폰의 Engine과 다른 기기의 Engine 중에서 고릅니다. 휴대폰 앱에만 있습니다. | [Android 앱](../installation/android-app.md#switch-between-your-phone-and-another-device), [iPhone 및 iPad 앱](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access**(접근) | 다른 기기에서 Marinara를 열 수 있게 하는 로그인입니다. 휴대폰 앱에는 없습니다. | [원격 접근](../REMOTE_ACCESS.md) |
 | **Multiplayer**(멀티플레이어) | 공유 세션 호스팅과 참가입니다. 휴대폰 앱에는 없습니다. | [멀티플레이어](multiplayer.md) |
 | **Features**(기능) | 선택적인 서버 동작입니다. 기본값은 모두 꺼짐입니다. | [기능 스위치](features.md) |

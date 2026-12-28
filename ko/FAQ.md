@@ -12,7 +12,7 @@ Marinara는 컴퓨터 한 대에서 서버로 실행되고, 다른 기기의 브
 
 ## Marinara 전용 모바일 앱이 있나요?
 
-네, Android용 앱이 있습니다. [Android 앱](installation/android-app.md)은 휴대폰만으로 Marinara를 실행하며, 다른 기기의 Marinara를 열 수도 있습니다.
+네, 있습니다. [Android 앱](installation/android-app.md)과 [iPhone 및 iPad 앱](installation/iphone-app.md)은 휴대폰이나 태블릿만으로 Marinara를 실행하며, 다른 기기의 Marinara를 열 수도 있습니다. iPhone 및 iPad 앱은 테스트 중이며, Apple의 승인을 받으면 App Store에 나옵니다.
 
 어떤 휴대폰이나 태블릿에서든 다른 기기의 Marinara를 브라우저로 열 수도 있습니다. 대부분의 브라우저는 **Add to Home Screen**(홈 화면에 추가)이나 **Install App**(앱 설치)을 제공하며, 이렇게 하면 웹 앱이 PWA(Progressive Web App, 브라우저 바 없이 앱처럼 열리는 웹사이트)로 저장됩니다. iPhone과 iPad는 [iOS / iPadOS PWA 가이드](installation/ios-pwa.md)를 참고하세요.
 
@@ -111,11 +111,11 @@ Noodle은 캐릭터들을 위한 가상의 로컬 소셜 네트워크입니다. 
 
 ## 확장 기능은 어떻게 동작하며, 외부 코드를 가져올 수 있나요?
 
-기본 상태에서는 Professor Mari만 Personal Extension 초안을 만듭니다. 초안은 꺼진 상태로 시작하며, 실행되기 전에 정확한 코드를 직접 승인해야 합니다. 외부 코드 가져오기는 호스트가 `.env`에 `ENABLE_EXTERNAL_EXTENSIONS=true`를 설정하고 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 경고에 동의하기 전까지 숨겨져 있습니다. 휴대폰의 Android 앱에서 Marinara를 실행하는 경우 다른 사람이 만든 확장은 실행되지 않습니다. 사용하려면 앱을 컴퓨터의 Marinara에 연결하세요. [개인 확장](extending/personal-extensions.md)을 참고하세요.
+기본 상태에서는 Professor Mari만 Personal Extension 초안을 만듭니다. 초안은 꺼진 상태로 시작하며, 실행되기 전에 정확한 코드를 직접 승인해야 합니다. 외부 코드 가져오기는 호스트가 `.env`에 `ENABLE_EXTERNAL_EXTENSIONS=true`를 설정하고 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 경고에 동의하기 전까지 숨겨져 있습니다. 휴대폰이나 태블릿의 Android 앱 또는 iPhone 및 iPad 앱에서 Marinara를 실행하는 경우 다른 사람이 만든 확장은 실행되지 않습니다. 사용하려면 앱을 컴퓨터의 Marinara에 연결하세요. [개인 확장](extending/personal-extensions.md)을 참고하세요.
 
 ## 데이터는 어디에 저장되나요?
 
-Marinara를 실행하는 기기에 저장됩니다. 데스크톱 앱과 Android 앱에는 각각 전용 데이터 폴더가 있습니다. 다른 방식으로 설치했다면 설치 폴더 안의 `data` 폴더를 씁니다. 클라우드에는 아무것도 저장되지 않습니다. [데이터를 저장하는 위치](data/where-data-is-stored.md)를 참고하세요.
+Marinara를 실행하는 기기에 저장됩니다. 데스크톱 앱과 휴대폰 앱에는 각각 전용 데이터 폴더가 있습니다. 다른 방식으로 설치했다면 설치 폴더 안의 `data` 폴더를 씁니다. Marinara는 클라우드에 아무것도 저장하지 않습니다. iPhone이나 iPad가 스스로 만드는 백업에는 iCloud 백업을 포함해 앱의 데이터가 들어갑니다. [데이터를 저장하는 위치](data/where-data-is-stored.md)를 참고하세요.
 
 ## 업데이트하면 데이터가 사라지나요?
 
@@ -143,7 +143,7 @@ Professor Mari는 홈 화면에 있는 내장 어시스턴트입니다. 앱을 �
 
 ## 도움을 받거나 버그를 신고하려면 어디로 가야 하나요?
 
-[문제 해결](TROUBLESHOOTING.md)부터 확인하세요. 홈에서 **Discord**를 누르면 커뮤니티 채팅이, **Support**(지원)를 누르면 프로젝트 지원 페이지가 열립니다. 버그 신고와 기능 요청은 프로젝트의 GitHub 페이지에서 하세요. Android 앱에서는 GitHub 계정 없이도 [문제를 신고](installation/android-app.md#report-a-problem)할 수 있습니다.
+[문제 해결](TROUBLESHOOTING.md)부터 확인하세요. 홈에서 **Discord**를 누르면 커뮤니티 채팅이, **Support**(지원)를 누르면 프로젝트 지원 페이지가 열립니다. 버그 신고와 기능 요청은 프로젝트의 GitHub 페이지에서 하세요. [Android 앱](installation/android-app.md#report-a-problem)과 [iPhone 및 iPad 앱](installation/iphone-app.md#report-a-problem)에서는 GitHub 계정 없이도 문제를 신고할 수 있습니다.
 
 ## 관련 가이드
 
