@@ -206,6 +206,7 @@ export async function resolvePersonaContext(
     personaFields,
     personaAvatarPath,
     personaStats,
+    customFields: persona.customFields,
     rpgStats,
     imageAppearanceOverride,
     imageNegativeTags,
@@ -806,6 +807,7 @@ export async function buildRetryAgentContext(args: {
         description: personaContext.personaDescription,
         ...personaContext.personaFields,
         personaStats: personaContext.personaStats,
+        customFields: personaContext.customFields,
         rpgStats: personaContext.rpgStats,
         wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
         // A persona that is one of the chat's characters, active or not, is the Character Tracker's (#10465).

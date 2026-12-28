@@ -1,5 +1,6 @@
 import type { CustomTrackerField } from "../types/game-state.js";
 import type { CharacterTrackerCustomFieldDefault } from "../types/character.js";
+import { cutWardrobeText } from "../schemas/wardrobe.schema.js";
 import { trackerReplyText } from "./tracker-updates.js";
 
 export function formatCustomTrackerFieldForPrompt(field: unknown): string {
@@ -12,6 +13,9 @@ export function formatCustomTrackerFieldForPrompt(field: unknown): string {
   const lockLabel = trackerField.locked === true ? " (locked)" : "";
   return `- ${name}: ${value}${lockLabel}`;
 }
+
+/** The longest tracking note a card's tracker field keeps. */
+export const TRACKING_NOTE_MAX = 500;
 
 export function normalizeCharacterTrackerCustomFieldDefaults(value: unknown): CharacterTrackerCustomFieldDefault[] {
   if (!Array.isArray(value)) return [];
@@ -26,9 +30,12 @@ export function normalizeCharacterTrackerCustomFieldDefaults(value: unknown): Ch
     const comparableName = name.normalize("NFKC").toLocaleLowerCase("en-US").replace(/\s+/gu, " ");
     if (seenNames.has(comparableName)) continue;
     seenNames.add(comparableName);
+    const trackingNote =
+      typeof record.trackingNote === "string" ? cutWardrobeText(record.trackingNote.trim(), TRACKING_NOTE_MAX) : "";
     fields.push({
       name,
       value: typeof record.value === "string" ? record.value : record.value == null ? "" : String(record.value),
+      ...(trackingNote ? { trackingNote } : {}),
     });
   }
   return fields;

@@ -16,7 +16,7 @@ export type CharacterTrackerField = (typeof CHARACTER_TRACKER_FIELDS)[number];
 
 const FIELDS_OFF_SETTING = "characterFieldsOff";
 const DEFAULT_CUSTOM_FIELDS_SETTING = "defaultCustomFields";
-const MAX_DEFAULT_CUSTOM_FIELDS = 20;
+export const MAX_DEFAULT_CUSTOM_FIELDS = 20;
 const MAX_CUSTOM_FIELD_NAME_LENGTH = 64;
 
 export interface CharacterTrackerFieldSettings {
@@ -26,7 +26,8 @@ export interface CharacterTrackerFieldSettings {
   defaultCustomFields: string[];
 }
 
-function comparableFieldName(name: string): string {
+/** How two field names are compared: trimmed, ignoring case. */
+export function comparableFieldName(name: string): string {
   return name.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/\s+/gu, " ");
 }
 

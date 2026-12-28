@@ -7,7 +7,13 @@
  * Values saved before stay in the snapshots, so switching the field back on shows them again.
  */
 import { parseAgentSettingsRecord } from "../../types/agent.js";
-import { normalizeDefaultCustomFieldNames } from "./tracker-character-fields.js";
+import type { CharacterTrackerCustomFieldDefault } from "../../types/character.js";
+import { normalizeCharacterTrackerCustomFieldDefaults } from "../../utils/custom-tracker-fields.js";
+import {
+  MAX_DEFAULT_CUSTOM_FIELDS,
+  comparableFieldName,
+  normalizeDefaultCustomFieldNames,
+} from "./tracker-character-fields.js";
 
 /** The persona fields, named by their key in the agent's output schema, in display order. */
 export const PERSONA_STATS_FIELDS = ["status", "stats", "pools", "outfit", "customFields"] as const;
@@ -35,6 +41,26 @@ function fieldsInOrder(selected: readonly unknown[]): PersonaStatsField[] {
 /** Custom field names, trimmed and unique; a persona field's own name is skipped. */
 export function normalizePersonaCustomFieldNames(value: unknown): string[] {
   return normalizeDefaultCustomFieldNames(value, PERSONA_STATS_FIELDS);
+}
+
+/** A persona card's `trackerCustomFieldDefaults` as Persona Stats reads them (#11940), under the names' own limits. */
+export function normalizePersonaCardCustomFields(value: unknown): CharacterTrackerCustomFieldDefault[] {
+  return normalizeCharacterTrackerCustomFieldDefaults(value)
+    .flatMap((field) => normalizePersonaCustomFieldNames([field.name]).map((name) => ({ ...field, name })))
+    .slice(0, MAX_DEFAULT_CUSTOM_FIELDS);
+}
+
+/** The custom fields a chat without any starts with: the agent's names, then the card's. The card's value wins. */
+export function personaCustomFieldSeeds(
+  names: readonly string[],
+  cardFields: readonly CharacterTrackerCustomFieldDefault[] = [],
+): Array<{ name: string; value: string }> {
+  const seeds = new Map(names.map((name) => [comparableFieldName(name), { name, value: "" }]));
+  for (const { name, value } of cardFields) {
+    const key = comparableFieldName(name);
+    seeds.set(key, { name: seeds.get(key)?.name ?? name, value });
+  }
+  return [...seeds.values()];
 }
 
 export function resolvePersonaStatsFieldSettings(settings: unknown): PersonaStatsFieldSettings {

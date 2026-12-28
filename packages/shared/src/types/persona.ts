@@ -1,6 +1,11 @@
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
 import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
-import type { CombatIconChoice, ConvoBehaviorConfig, RPGStatsConfig } from "./character.js";
+import type {
+  CharacterTrackerCustomFieldDefault,
+  CombatIconChoice,
+  ConvoBehaviorConfig,
+  RPGStatsConfig,
+} from "./character.js";
 import type { AvatarCrop } from "./avatar-crop.js";
 
 /** A user persona (the player's character/identity). */
@@ -60,6 +65,8 @@ export interface Persona {
   trackerCardColors: TrackerCardColorConfig;
   /** Persona status bars configuration (Satiety, Energy, etc.) */
   personaStats?: PersonaStatsConfig;
+  /** The Persona Stats custom fields the card starts with (#11940). */
+  trackerCustomFieldDefaults?: CharacterTrackerCustomFieldDefault[];
   /** Tags for organizing personas */
   tags: string[];
   /** Saved Conversation mode activity/status text options for this persona */

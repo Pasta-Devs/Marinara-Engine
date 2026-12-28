@@ -88,6 +88,11 @@ export const PERSONA_VERSION_COMPARE_FIELDS: Array<{
   { key: "dialogueColor", label: "Dialogue Color" },
   { key: "boxColor", label: "Box Color" },
   { key: "personaStats", label: "Persona Stats" },
+  {
+    key: "trackerCustomFieldDefaults",
+    label: "Tracker Custom Fields",
+    labelKey: "ui.characters.statstab.trackerCustomFields",
+  },
   { key: "tags", label: "Tags" },
   { key: "nameAliases", label: "Other names", labelKey: "ui.cards.otherNames.label" },
   { key: "savedStatusOptions", label: "Saved Status Options" },
@@ -123,6 +128,9 @@ export function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaC
     boxColor: formData.boxColor,
     trackerCardColors: serializeTrackerCardColorConfig(formData.trackerCardColors),
     personaStats: formData.personaStats ? JSON.stringify(formData.personaStats) : "",
+    trackerCustomFieldDefaults: formData.trackerCustomFieldDefaults?.length
+      ? JSON.stringify(formData.trackerCustomFieldDefaults)
+      : "",
     tags: JSON.stringify(formData.tags),
     savedStatusOptions: JSON.stringify(formData.savedStatusOptions),
     nameAliases: JSON.stringify(formData.nameAliases),
@@ -165,6 +173,7 @@ export function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof 
     key === "avatarCrop" ||
     key === "trackerCardColors" ||
     key === "personaStats" ||
+    key === "trackerCustomFieldDefaults" ||
     key === "tags" ||
     key === "nameAliases"
   ) {

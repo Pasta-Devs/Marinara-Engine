@@ -59,6 +59,7 @@ const PERSONA_EXTENSION_KEYS = new Set([
   "dialogueColor",
   "boxColor",
   "trackerCardColors",
+  "trackerCustomFieldDefaults",
   "savedStatusOptions",
   "nameAliases",
   "convoDisplayName",
@@ -231,6 +232,8 @@ export interface PersonaFormData {
   trackerCardColors: TrackerCardColorConfig;
   /** Status bars + RPG stats, kept decoded in form state; serialized at save/snapshot boundaries. */
   personaStats: PersonaStatsConfig | null;
+  /** Persona Stats custom fields the card starts with (#11940). */
+  trackerCustomFieldDefaults?: Persona["trackerCustomFieldDefaults"];
   tags: string[];
   /** Saved Conversation mode activity/status options, kept decoded in form state. */
   savedStatusOptions: string[];
@@ -277,6 +280,7 @@ export function personaFormFromPersona(persona: Persona): PersonaFormData {
     boxColor: persona.boxColor ?? "",
     trackerCardColors: parseTrackerCardColorConfig(persona.trackerCardColors),
     personaStats: persona.personaStats ?? null,
+    trackerCustomFieldDefaults: persona.trackerCustomFieldDefaults,
     tags: persona.tags ?? [],
     savedStatusOptions: persona.savedStatusOptions ?? [],
     nameAliases: persona.nameAliases ?? [],
