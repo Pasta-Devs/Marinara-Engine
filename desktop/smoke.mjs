@@ -390,6 +390,79 @@ async function reducedEffects(page, { accelerated, press = false }) {
   return { on: row.on, note: row.note };
 }
 
+/**
+ * App icon in Settings, in the section that reducedEffects leaves open. A page may name an icon only after a click, and the
+ * app takes none that it does not have; one that it has shows at once and at the next start, and the first one comes back.
+ * @param {import("playwright-core").Page} page
+ * @returns {Promise<import("playwright-core").Page>} The window after that new start.
+ */
+async function appIcon(page) {
+  /** The icon that the app says it has, and the one in its settings file. @param {import("playwright-core").Page} of */
+  const icon = async (of) => [
+    await of.evaluate(() => /** @type {any} */ (globalThis).marinaraAppIcon.current()),
+    readSettings().icon,
+  ];
+  /** Playwright's evaluate counts as a click. @param {import("playwright-core").Page} on @param {string} name */
+  const ask = async (on, name, wait = 0) => {
+    await on.evaluate(
+      ([wanted, ms]) => {
+        const choose = () => /** @type {any} */ (globalThis).marinaraAppIcon.choose(wanted);
+        if (ms) setTimeout(choose, Number(ms));
+        else choose();
+      },
+      [name, wait],
+    );
+    await sleep(wait + 1_000);
+  };
+  assert.deepEqual(await icon(page), ["Default", undefined]);
+  const icons = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("#settings-control-app-icon input"), (radio) => radio.getAttribute("value")),
+  );
+  assert.equal(icons.length, 7, `Settings shows the default icon and six others: ${icons}`);
+  // Chromium lets a click count for five seconds.
+  await ask(page, "MariPesto", 6_000);
+  assert.deepEqual(await icon(page), ["Default", undefined], "a page cannot choose without a click");
+  await ask(page, "../icon");
+  assert.deepEqual(await icon(page), ["Default", undefined], "the app takes no icon that it does not have");
+
+  // What the system hears: the Dock a file, or null for the app's own icon, and the window and the tray a picture.
+  await app?.evaluate(({ app: shell, BrowserWindow, Tray }) => {
+    /** @type {unknown[]} */
+    const heard = [];
+    /** @type {any} */ (globalThis).heard = heard;
+    if (shell.dock) shell.dock.setIcon = (file) => void heard.push(file);
+    BrowserWindow.prototype.setIcon = (picture) => void heard.push(typeof picture === "string" || picture.getSize());
+    Tray.prototype.setImage = () => void heard.push("tray");
+  });
+  await page.evaluate(() => {
+    const pesto = document.querySelector('#settings-control-app-icon input[value="MariPesto"]');
+    /** @type {HTMLInputElement} */ (pesto).click();
+  });
+  await sleep(1_000);
+  assert.deepEqual(await icon(page), ["MariPesto", "MariPesto"], "the icon chosen in Settings is saved");
+  assert.equal(
+    await page.evaluate(() =>
+      document.querySelector("#settings-control-app-icon input:checked")?.getAttribute("value"),
+    ),
+    "MariPesto",
+    "Settings marks the icon that the app has",
+  );
+  const heard = await app?.evaluate(() => /** @type {any} */ (globalThis).heard);
+  if (process.platform === "darwin") assert.match(String(heard), /choices-mac\/MariPesto\.png$/u);
+  else assert.deepEqual(heard, [{ width: 256, height: 256 }, "tray"], "the window and the tray show it at once");
+
+  await closeWindow();
+  const again = await launch();
+  await again.waitForFunction(() => /** @type {any} */ (globalThis).marinaraAppIcon.current(), null, { polling: 250 });
+  assert.deepEqual(await icon(again), ["MariPesto", "MariPesto"], "the next start has it");
+  await ask(again, "Default");
+  assert.deepEqual(await icon(again), ["Default", undefined], "the default icon is back");
+  console.log(
+    "[smoke] An icon chosen in Settings showed at once and after a new start, and the default one came back.",
+  );
+  return again;
+}
+
 /** Closes the window the way a person does while Keep running is on, and waits until it is gone. */
 async function closeWindowToTray() {
   await app?.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
@@ -1616,6 +1689,7 @@ try {
       "stayed off after a new start, and on by hand it stayed on with acceleration back on.",
   );
 
+  reopened = await appIcon(reopened);
   if (packaged) await useTlsFromRelativePaths(reopened);
 
   // A restart onto a PORT that cannot be used: the app says so and quits instead of staying open without a server.

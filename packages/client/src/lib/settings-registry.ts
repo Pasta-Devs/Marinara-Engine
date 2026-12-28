@@ -1252,6 +1252,18 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     kind: "Button group",
   },
   {
+    // In the phone and desktop apps alone (useHiddenSettings).
+    id: "app-icon",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.appIcon.title",
+    label: "App icon",
+    description: "Choose the icon this app has on your device.",
+    descriptionKey: "settings.appearance.appIcon.description",
+    aliases: ["icon", "logo", "home screen", "dock", "taskbar", "tray", "launcher"],
+    keywords: ["change icon", "gunterlie"],
+    kind: "Picker",
+  },
+  {
     id: "custom-cursor",
     sectionId: "app-style",
     labelKey: "settings.controls.customPointer.label",

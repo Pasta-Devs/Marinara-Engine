@@ -583,6 +583,79 @@ test("A phone's own Engine says where third-party extensions work, at their swit
   );
 });
 
+test("App icon shows only in an app that can change it, and marks the one the app has", async ({ page }) => {
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "appearance",
+  });
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const title = catalog["settings.appearance.appIcon.title"];
+  const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+  const openAppStyle = async () => {
+    await page.goto("/");
+    await waitForSidebar(page);
+    await pane.locator("#settings-topic-app-style").click();
+    await expect(pane.locator("#settings-section-app-style")).toBeVisible();
+  };
+  // A browser has no icon to change.
+  await openAppStyle();
+  await expect(pane.locator("#settings-control-disable-seasonal-themes")).toBeVisible();
+  await expect(pane.getByRole("radiogroup", { name: title, exact: true })).toHaveCount(0);
+  await search.fill(title);
+  await expect(pane.locator("#settings-search-results").getByText(title, { exact: true })).toHaveCount(0);
+
+  // What the phone and desktop apps give the page. This one has never heard of two of the icons.
+  await page.addInitScript(() => {
+    const app = { current: "", asked: [] as string[] };
+    const show = (icon: string) => {
+      app.current = icon;
+      window.dispatchEvent(new Event("marinara:app-icon"));
+    };
+    Object.assign(window, {
+      testApp: { asked: app.asked, show },
+      marinaraAppIcon: {
+        icons: () => ["Default", "MariMidnight", "MariMarinara", "MariPesto", "MariCarbonara"],
+        current: () => app.current,
+        choose: (icon: string) => void app.asked.push(icon),
+      },
+    });
+  });
+  type TestApp = { testApp: { asked: string[]; show: (icon: string) => void } };
+  const asked = () => page.evaluate(() => (window as unknown as TestApp).testApp.asked);
+  const show = (icon: string) => page.evaluate((name) => (window as unknown as TestApp).testApp.show(name), icon);
+  await openAppStyle();
+  const icons = pane.getByRole("radiogroup", { name: title, exact: true });
+  await expect(icons, "until the app has said which one it shows").toHaveCount(0);
+  await show("Default");
+  await expect(icons.getByRole("radio")).toHaveCount(5);
+  const radio = (name: string) => icons.getByRole("radio", { name, exact: true });
+  await expect(radio("Default")).toBeChecked();
+  await expect(pane.getByText(catalog["settings.appearance.appIcon.credit"], { exact: true })).toBeVisible();
+  for (const label of await icons.locator("label").all()) {
+    const box = (await label.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(await label.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(128);
+  }
+  expect(await asked(), "looking at the setting asks for nothing").toEqual([]);
+
+  // The mark follows the app, which may refuse.
+  await icons.getByText("Pesto", { exact: true }).click();
+  expect(await asked()).toEqual(["MariPesto"]);
+  await expect(radio("Default")).toBeChecked();
+  await show("MariPesto");
+  await expect(radio("Pesto")).toBeChecked();
+  await radio("Pesto").focus();
+  await page.keyboard.press("ArrowLeft");
+  expect(await asked()).toEqual(["MariPesto", "MariMarinara"]);
+
+  await search.fill(title);
+  await pane.locator("#settings-search-results").getByText(title, { exact: true }).click();
+  await expect(icons).toBeVisible();
+});
+
 test("Chat Image and Video shortcuts open their specific generation topics", async ({ page, request }) => {
   test.setTimeout(120_000);
   await seedUIState(page, {
