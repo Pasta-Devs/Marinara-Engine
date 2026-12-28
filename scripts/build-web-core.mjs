@@ -42,6 +42,7 @@ export const SHIPPED_MANIFEST = "shipped.json";
 /** The list of the bundle's files beside it. */
 export const MODULES_FILE = "modules.json";
 export const ASSETS = "packages/server/src/assets";
+export const DEFAULT_PRESET = "packages/server/src/db/default-preset.json";
 /** The default game assets. shipped.json carries their hash (folderHashes), which a phone's seed takes from there. */
 export const GAME_ASSETS_BUNDLE = `${ASSETS}/default-game-assets`;
 
@@ -68,7 +69,7 @@ function isReadDoc(path) {
  */
 export const SHIPPED_FILES = [
   {
-    path: "packages/server/src/db/default-preset.json",
+    path: DEFAULT_PRESET,
     readBy: "db/seed.ts: the default preset, without which no start",
   },
   {
@@ -110,6 +111,38 @@ function linkGuidesOnGitHub(text, path, commit) {
     if (!GUIDES_NOT_ON_IPHONE.includes(guide)) return target;
     return `https://github.com/Pasta-Devs/Marinara-Engine/blob/${commit ?? "staging"}/${guide}`;
   });
+}
+
+/**
+ * The default preset's `json` for the phone apps, which come without its Guidelines section and the NSFW or SFW choice
+ * that fills it: the section, its place in the order, the choice with its default, and the one condition that asks for
+ * the choice. Everything else stays word for word. Throws when the preset no longer has them this way, so nobody
+ * changes the choice without seeing what phones get.
+ */
+export function phoneDefaultPreset(json) {
+  const envelope = JSON.parse(json);
+  const { preset, sections, choiceBlocks } = envelope.data;
+  const only = (rows, wanted) => {
+    const found = rows.filter(wanted);
+    if (found.length !== 1) throw new Error(`${DEFAULT_PRESET}: expected one Guidelines section and one choice for it`);
+    return found[0];
+  };
+  const section = only(sections, (row) => row.content === "{{guidelines}}");
+  const choice = only(choiceBlocks, (row) => row.variableName === "guidelines");
+  envelope.data.sections = sections
+    .filter((row) => row !== section)
+    .map((row) => ({
+      ...row,
+      content: row.content.replace(/\{\{#if guidelines contains "[^"]*"\}\}.*?\{\{\/if\}\}/gu, ""),
+    }));
+  envelope.data.choiceBlocks = choiceBlocks.filter((row) => row !== choice);
+  preset.sectionOrder = JSON.stringify(JSON.parse(preset.sectionOrder).filter((id) => id !== section.id));
+  const { guidelines: _left, ...defaultChoices } = JSON.parse(preset.defaultChoices);
+  preset.defaultChoices = JSON.stringify(defaultChoices);
+  const phone = `${JSON.stringify(envelope, null, 2)}\n`;
+  if (phone.includes("guidelines"))
+    throw new Error(`${DEFAULT_PRESET}: something else in it reads the guidelines choice`);
+  return phone;
 }
 
 /** The build's facts, which config/build-info.ts reads, written for the phone build as the Node build writes its own. */
@@ -210,7 +243,9 @@ export async function writeShippedFiles({ root = repositoryRoot, out, iphone = f
     if (iphone && GUIDES_NOT_ON_IPHONE.includes(path)) continue;
     const target = join(folder, path);
     mkdirSync(dirname(target), { recursive: true });
-    if (iphone && path.endsWith(".md")) {
+    if (path === DEFAULT_PRESET) {
+      writeFileSync(target, phoneDefaultPreset(readFileSync(source, "utf8")));
+    } else if (iphone && path.endsWith(".md")) {
       writeFileSync(target, linkGuidesOnGitHub(readFileSync(source, "utf8"), path, commit));
     } else {
       copyFileSync(source, target);

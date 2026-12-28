@@ -3673,7 +3673,12 @@ function AppearanceSettings() {
             <p className="mb-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
               {localizeUi("settings.controls.chatWidgetStyle.help")}
             </p>
-            <div className="grid grid-cols-1 gap-2 @min-[34rem]:grid-cols-3">
+            <div
+              className={cn(
+                "grid grid-cols-1 gap-2",
+                RUNS_ON_PHONE ? "@min-[34rem]:grid-cols-2" : "@min-[34rem]:grid-cols-3",
+              )}
+            >
               {(
                 [
                   {
@@ -3693,6 +3698,8 @@ function AppearanceSettings() {
                   },
                 ] as const
               ).map((preset) => {
+                // A phone's app comes without his pictures.
+                if (RUNS_ON_PHONE && preset.id === "dottore") return null;
                 const selected = chatWidgetPreset === preset.id;
                 const descriptionId = `chat-widget-preset-${preset.id}-description`;
                 return (

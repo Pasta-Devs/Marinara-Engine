@@ -256,6 +256,7 @@ export function ImportExportModal({
           <div className="grid gap-2 sm:grid-cols-2">
             <button
               type="button"
+              data-tour="import-choice"
               aria-disabled={Boolean(importDisabledReason) || undefined}
               title={importDisabledReason}
               onClick={() => {

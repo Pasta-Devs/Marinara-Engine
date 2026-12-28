@@ -262,12 +262,20 @@ const ALL_SERVICE_GROUPS: ServiceGroupDefinition[] = [
     ],
   },
 ];
+/** What moves on a phone: LinkAPI stands at its letter in the A–Z list, not among the known names. */
+const PHONE_SERVICES: Partial<Record<ServiceGroupDefinition["id"], (services: ServiceId[]) => ServiceId[]>> = {
+  popular: (services) => services.filter((service) => service !== "linkapi"),
+  all: (services) => [...services, "linkapi"],
+};
 /**
  * The Add window's sections, in order. Known names first; "All providers" sorts A–Z. A phone has no program that could
  * sign a plan in (#11270).
  */
 export const SERVICE_GROUPS = RUNS_ON_PHONE
-  ? ALL_SERVICE_GROUPS.filter((group) => group.id !== "plan")
+  ? ALL_SERVICE_GROUPS.filter((group) => group.id !== "plan").map((group) => ({
+      ...group,
+      services: PHONE_SERVICES[group.id]?.(group.services) ?? group.services,
+    }))
   : ALL_SERVICE_GROUPS;
 /** Old names people still search for. */
 export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
