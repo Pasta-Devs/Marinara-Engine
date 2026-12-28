@@ -127,6 +127,8 @@ Pour garder les effets, désactive **Reduce motion and effects** dans **Settings
 
 Si ton bureau Linux n'affiche pas d'icône, relance l'application pour faire revenir la fenêtre. Pour quitter, appuie sur <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
+Pour donner une autre icône à l'application, utilise [**App icon**](../appearance/appearance-settings.md#app-icon) (icône de l'application) dans **Settings → Appearance → App Style**. L'icône de la barre des menus de macOS ne change pas.
+
 Le menu et les messages de l'application elle-même utilisent la langue que tu choisis dans **Settings → General → App Behavior → Language** (Paramètres → Général → Comportement de l'application → Langue).
 
 <a id="update-the-app"></a>

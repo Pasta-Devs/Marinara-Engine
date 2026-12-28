@@ -127,6 +127,8 @@ AppImageは、アプリ全体が入った1つのファイルです。システ�
 
 Linuxデスクトップにアイコンが表示されない場合は、アプリをもう一度起動するとウィンドウが戻ります。終了するには<kbd>Ctrl</kbd>+<kbd>Q</kbd>を押します。
 
+アプリのアイコンを変えるには、**Settings → Appearance → App Style**の[**App icon**](../appearance/appearance-settings.md#app-icon)(アプリのアイコン)を使います。macOSのメニューバーのアイコンは変わりません。
+
 メニューとアプリ自身のメッセージは、**Settings → General → App Behavior → Language**(設定 → 一般 → アプリの動作 → 言語)で選んだ言語で表示されます。
 
 <a id="update-the-app"></a>

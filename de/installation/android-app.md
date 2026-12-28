@@ -87,6 +87,10 @@ Wenn Marinara auf dem Handy selbst läuft, kannst du unter **Settings → Advanc
 
 Wenn Marinara auf dem Handy selbst läuft, fragt es für jeden KI-Dienst einmal nach, bevor deine Chats dorthin gehen. Die Frage lautet **Send your chats to …?** (Deine Chats an … senden?) mit dem Namen des Dienstes. Tipp auf **Allow** (Zulassen), wenn du einverstanden bist. Wenn du auf **Not now** (Jetzt nicht) tippst, wird nichts dorthin gesendet. Um deine Antwort zu ändern, öffne **Connections** (Verbindungen), tipp beim Konto auf **⋯**, wähl **Edit account** (Konto bearbeiten) und sieh unter **What this phone sends** (Was dieses Handy sendet) nach. Für ein Modell auf deinem Handy oder in deinem Heimnetz kommt keine Frage. Vor deiner ersten Übersetzung mit Google Translate oder DeepL kommt dieselbe Frage. Diese Antwort änderst du in **Chat Settings** (Chat-Einstellungen) unter **Translation** (Übersetzung).
 
+### Das App-Symbol ändern
+
+Öffne **Settings → Appearance → App Style** und wähl unter **App icon** (App-Symbol) eines aus. Der Startbildschirm zeigt es ein paar Sekunden, nachdem du die App verlassen hast. Der Wechsel schließt die App, sie startet also beim nächsten Öffnen neu. Siehe [App icon](../appearance/appearance-settings.md#app-icon).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### App während einer Antwort verlassen
