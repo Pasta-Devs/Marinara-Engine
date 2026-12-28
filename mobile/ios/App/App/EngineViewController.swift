@@ -142,8 +142,14 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     override func viewDidLoad() {
         super.viewDidLoad()
         phone?.saves = files
+        phone?.youTube.opens = { UIApplication.shared.open($0) }
         notifications.open()
         load()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        phone?.youTube.fit()
     }
 
     /// Loads the Engine's first page, or loads it anew.
@@ -186,6 +192,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func stop() {
         closed = true
         observations = []
+        phone?.youTube.leave()
         files.close()
         let waiting = signIns
         signIns = []
@@ -628,6 +635,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         guard !closed else { return }
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 120 } + [now]
+        phone?.youTube.leave()
         Trace.note("The Engine page's process ended (\(crashes.count) in two minutes)")
         webView.isOpaque = false
         if crashes.count >= 3 {

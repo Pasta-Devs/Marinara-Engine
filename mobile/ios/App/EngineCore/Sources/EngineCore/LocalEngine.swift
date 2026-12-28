@@ -51,6 +51,7 @@ public final class LocalEngine: InterfaceHost {
         set { scheme.saves = newValue }
     }
 
+    public let youTube: YouTubePlayer
     let page: CorePage
     let relay = CoreRelay()
     private(set) var scheme: InterfaceScheme
@@ -80,8 +81,9 @@ public final class LocalEngine: InterfaceHost {
         else { return nil }
         (self.note, self.script, self.plugins) = (note, script, plugins + [relay])
         page = CorePage(folder: files.core, plugins: self.plugins, note: note)
+        youTube = YouTubePlayer(note: note)
         scheme = InterfaceScheme(
-            key: key, files: interface, relay: relay, cookies: CookieJar(file: files.cookies), note: note)
+            key: key, files: interface, relay: relay, cookies: CookieJar(file: files.cookies), youTube: youTube, note: note)
         page.onEnded = { [weak self] in self?.restart("its process ended") }
         relay.onBroken = { [weak self] in self?.linkBroke() }
         relay.onState = { [weak self] in
@@ -223,6 +225,7 @@ public final class LocalEngine: InterfaceHost {
         }
         #if DEBUG
         if check.leavesPolicyOut { scheme.files.common["Content-Security-Policy"] = nil }
+        youTube.standIn = check.youTube
         scripts.addUserScript(WKUserScript(source: check.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #endif
         let compiled = { [weak self] (rule: WKContentRuleList?, error: Error?) in
@@ -297,6 +300,8 @@ public final class LocalEngine: InterfaceHost {
         var leavesPolicyOut = false
         /// Runs in the interface's main frame before its own scripts.
         var script = ""
+        /// Runs in the place of YouTube's script.
+        var youTube: String?
     }
     var check = Check()
 
