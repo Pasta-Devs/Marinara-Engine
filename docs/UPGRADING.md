@@ -4,15 +4,16 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 
 ## Which update method is mine?
 
-| How you installed                | How to update                                                                     |
-| -------------------------------- | --------------------------------------------------------------------------------- |
-| Desktop app                      | Click **Install and restart** when the app asks. See [Desktop app](#desktop-app). |
-| Android app                      | Download the newest APK and open it. See [Android app](#android-app).             |
-| Docker or Podman                 | Pull the new image and restart. See [Docker or Podman](#docker-or-podman).        |
-| Windows installer or `start.bat` | Close Marinara and open it again. See [Windows](#windows).                        |
-| `start.sh` on macOS or Linux     | Run `./start.sh` again. See [macOS and Linux](#macos-and-linux).                  |
-| Termux on Android                | Run the launcher or use the Termux APK. See [Android (Termux)](#android-termux).  |
-| iPhone or iPad                   | Update the server device. See [iPhone and iPad](#iphone-and-ipad).                |
+| How you installed                | How to update                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Desktop app                      | Click **Install and restart** when the app asks. See [Desktop app](#desktop-app).              |
+| Android app                      | Update it from the place where you got it. See [Android app](#android-app).                    |
+| Docker or Podman                 | Pull the new image and restart. See [Docker or Podman](#docker-or-podman).                     |
+| Windows installer or `start.bat` | Close Marinara and open it again. See [Windows](#windows).                                     |
+| `start.sh` on macOS or Linux     | Run `./start.sh` again. See [macOS and Linux](#macos-and-linux).                               |
+| Termux on Android                | Run the launcher or use the Termux APK. See [Android (Termux)](#android-termux).               |
+| iPhone or iPad app               | Once it is in the App Store, updates come from there. See [iPhone and iPad](#iphone-and-ipad). |
+| iPhone or iPad in Safari         | Update the device that runs Marinara. See [iPhone and iPad](#iphone-and-ipad).                 |
 
 The Windows, `start.sh` and Termux rows are earlier ways to run Marinara, and version 3.0 is the last version for them. To switch to an app, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
 
@@ -43,10 +44,10 @@ The `.deb` install on Linux cannot replace itself. It offers **Open the download
 
 ### Android app
 
-The app does not look for new versions by itself.
+The app does not look for new versions by itself. Get new versions from the place where you got the app.
 
-1. On your phone, [download the newest Android app](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk).
-2. Open the downloaded file and let Android install it over the app you have.
+- If you installed the app from Google Play, Google Play updates it.
+- If you installed the file from GitHub, [download the newest Android app](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) on your phone. Open the downloaded file and let Android install it over the app you have.
 
 > **Warning:** Do not remove the app first. Android deletes your chats and characters with it.
 
@@ -108,7 +109,11 @@ If you use the Termux APK, [download the latest one](https://github.com/Pasta-De
 
 ### iPhone and iPad
 
-These devices do not run the server. The Home Screen icon is a PWA, a website saved to the Home Screen that opens like an app.
+**With the iPhone and iPad app:** the app runs Marinara on the device itself. It is in testing and will come to the App Store once Apple has approved it. Updates then come from the App Store. See [Update the app](installation/iphone-app.md#update-the-app). If the app opens a Marinara on another device, update Marinara there too.
+
+> **Warning:** Do not remove the app to update it. iOS deletes your chats and characters with it.
+
+**With Safari or an icon on the Home Screen:** Marinara runs on another device. The icon is a PWA, a website saved to the Home Screen that opens like an app.
 
 1. Update the computer, container host or Android device that runs your Marinara server. Use its section above.
 2. Reload the Home Screen app or the Safari tab.
@@ -183,9 +188,16 @@ Use this if you run Marinara headless, for example on a server. Use it too if th
 
 You make a backup in Termux and import it in the Android app. See [Move your data over from Termux](installation/android-app.md#move-your-data-over-from-termux).
 
+### To the iPhone and iPad app
+
+Your chats are on the computer or server that runs Marinara, also if you open it in Safari or from an icon on your Home Screen. You have two choices:
+
+- **Keep them there.** Connect the app to that Marinara. Nothing has to be moved. See [Connect to Marinara on another device](installation/iphone-app.md#connect-to-marinara-on-another-device).
+- **Move them to your iPhone or iPad.** The app then needs no other device. You make a backup where Marinara runs and import it in the app. See [Move your data over from another Marinara](installation/iphone-app.md#move-your-data-over-from-another-marinara).
+
 ## Update from inside the app
 
-Marinara can check GitHub for a newer version. Some installs can also apply the update from the browser. The desktop app updates itself instead, and the Android app has no update check, so this section is not for them.
+Marinara can check GitHub for a newer version. Some installs can also apply the update from the browser. The desktop app updates itself instead, and the phone apps have no update check, so this section is not for them.
 
 1. Open **Settings**.
 2. Go to the **Advanced** tab.
@@ -310,6 +322,7 @@ For error messages and fixes, see [Troubleshooting Marinara Engine](TROUBLESHOOT
 - [Troubleshooting Marinara Engine](TROUBLESHOOTING.md)
 - [Desktop App Installation Guide](installation/desktop-app.md)
 - [Android App Installation Guide](installation/android-app.md)
+- [iPhone and iPad App Installation Guide](installation/iphone-app.md)
 - [Windows Installation Guide](installation/windows.md)
 - [macOS / Linux Installation Guide](installation/macos-linux.md)
 - [Run via Container (Docker / Podman)](installation/containers.md)

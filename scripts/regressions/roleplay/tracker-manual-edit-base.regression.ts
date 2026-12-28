@@ -24,9 +24,9 @@ const { createAgentsStorage } = await import("../../../packages/server/src/servi
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
-const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const {
   replaceBuiltInAgentDefinitions,
   characterCustomFieldTrackerLockKey,
@@ -1233,6 +1233,62 @@ try {
     }
   }
 
+  // ── #11937: a bar's minimum comes from the persona's card. The agent and a manual edit stay inside it, and the saved
+  // rows keep their shape. A bar without one takes what was typed, as before.
+  {
+    const warmth = { name: "Warmth", value: 0, max: 100, color: "#22c55e" };
+    const energy = { name: "Energy", value: 50, max: 100, color: "#22c55e" };
+    const cardBars = [{ ...warmth, min: -100, trackingNote: "Cold to hot.", ranges: [] }, energy];
+    const answer = (value: number) => {
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: {
+          updates: [
+            { name: "warmth", value },
+            { name: "Energy", value },
+          ],
+        },
+        configuredBars: cardBars,
+        status: "",
+        snapshot: { personaStats: [warmth, energy] },
+        lockState: null,
+      });
+      return JSON.parse(patch.updates.personaStats!).map((row: { value: number }) => row.value);
+    };
+    assert.deepEqual(answer(-40), [-40, 0]);
+    assert.deepEqual(answer(-400), [-100, 0]);
+    assert.deepEqual(answer(400), [100, 100]);
+
+    const persona = await createCharactersStorage(db).createPersona({
+      persona: { name: "Ylva", description: "", personaStats: { enabled: true, bars: cardBars } },
+    });
+    const chat = await chats.create({
+      name: "Bar minimum",
+      mode: "roleplay",
+      characterIds: [],
+      personaId: persona!.id,
+      connectionId: connection.id,
+    });
+    const patchStats = async (rows: unknown[]) => {
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/api/chats/${chat!.id}/game-state`,
+        payload: { personaStats: rows, manual: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return parseGameStateRow(response.json()).personaStats;
+    };
+    assert.deepEqual(
+      await patchStats([
+        { ...cardBars[0], value: -400 },
+        { ...energy, value: 180 },
+      ]),
+      [
+        { ...warmth, value: -100 },
+        { ...energy, value: 180 },
+      ],
+    );
+  }
+
   // ── #11941: "Sync from card" adds what the cards have, takes a bar's maximum and color, and keeps every value ──
   {
     const cards = createCharactersStorage(db);
@@ -1247,6 +1303,8 @@ try {
               { name: "Focus", value: 5, max: 10, color: "#3b82f6" },
               { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
               { name: "HEALTH", value: 5, max: 20, color: "#ffffff" },
+              { name: "Standing", value: 0, max: 100, color: "#eab308", min: -100 },
+              { name: "Grudge", value: 0, max: 100, color: "#f97316", min: -100 },
             ],
           },
           trackerCustomFieldDefaults: [
@@ -1299,6 +1357,8 @@ try {
     const focus = { name: "Focus", value: 14, max: 20, color: "#000000" };
     // Told apart from "health" by case, and typed past a maximum that is still the card's.
     const spirit = { name: "HEALTH", value: 25, max: 20, color: "#ffffff" };
+    const standing = { name: "Standing", value: -40, max: 100, color: "#eab308" };
+    const grudge = { name: "Grudge", value: -50, max: 100, color: "#f97316" };
     const guest = { characterId: "guest", name: "Guest", mood: "wary", customFields: { Debt: "large" } };
     await states.create({
       chatId: chat.id,
@@ -1315,7 +1375,7 @@ try {
         guest,
       ] as never,
       recentEvents: [],
-      personaStats: [{ name: "health", value: 130, max: 150, color: "#111111" }, lucky, focus, spirit],
+      personaStats: [{ name: "health", value: 130, max: 150, color: "#111111" }, lucky, focus, spirit, standing, grudge],
       playerStats: {
         stats: [],
         attributes: null,
@@ -1333,6 +1393,7 @@ try {
         fieldLocks: {
           [personaStatTrackerLockKey(focus, "value", 2)]: true,
           [personaStatTrackerLockKey(focus, "max", 2)]: true,
+          [personaStatTrackerLockKey(grudge, "value", 5)]: true,
         },
       },
     );
@@ -1351,6 +1412,8 @@ try {
       lucky,
       { ...focus, color: "#3b82f6" },
       spirit,
+      standing,
+      grudge,
       { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
     ]);
     assert.deepEqual(synced.playerStats.personaCustomFields, [
@@ -1367,6 +1430,14 @@ try {
       "a regenerated reply keeps the sync, like any other edit",
     );
     assert.deepEqual(await syncCards(), upToDate);
+
+    // #11937: a higher minimum on the card raises a value below it, but not a locked one.
+    const extensions = structuredClone((await cards.getPersona(persona.id))!.data.extensions) as any;
+    for (const bar of extensions.personaStats.bars) if (bar.min !== undefined) bar.min = -20;
+    await cards.updatePersona(persona.id, { data: { extensions } } as never);
+    assert.deepEqual(await syncCards(), { added: [], updated: ["Standing"] });
+    const raised = (await chatApi.panel()).personaStats;
+    assert.deepEqual(raised.slice(4, 6), [{ ...standing, value: -20 }, grudge]);
   }
 
   console.log("tracker manual edit base regression passed");

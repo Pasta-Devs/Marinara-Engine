@@ -8,6 +8,7 @@ import {
   partyTemperamentFallback,
   withKeptTemperament,
   combatTacticsSchema,
+  findPersonaStatBar,
   gameWorldKitFromMetadata,
   worldAssetsForFamily,
   worldBattlefields,
@@ -167,6 +168,8 @@ import {
 import { useConnections } from "../../hooks/use-connections";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useCharacterTrackerFieldsOff } from "../../features/tracker-panel/hooks/use-character-tracker-fields-off";
+import { usePersonaCardBars } from "../../features/tracker-panel/hooks/use-persona-card-bars";
+import { getStatEditBounds, getStatRange } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import {
   capabilityPackageKeys,
   rulesetCatalogQuery,
@@ -11181,6 +11184,7 @@ function GameSurfaceComponent({
 
   // Fields switched off in the Character Tracker's settings stay off the party cards (#10266).
   const characterFieldsOff = useCharacterTrackerFieldsOff();
+  const personaCardBars = usePersonaCardBars();
   const partyCards = useMemo(() => {
     const cards: Record<
       string,
@@ -11223,6 +11227,19 @@ function GameSurfaceComponent({
       (bags.find((bag) => gameInventoryBagKey(bag.holder) === gameInventoryBagKey(holder))?.items ?? []).map(
         (item) => ({ name: item.name, quantity: item.quantity }),
       );
+
+    const personaStats = (gameSnapshot?.personaStats ?? []).map((stat) => {
+      const bar = findPersonaStatBar(personaCardBars, stat.name);
+      const range = getStatRange(stat, bar);
+      return {
+        name: stat.name,
+        value: stat.value,
+        max: stat.max,
+        color: range?.color || stat.color,
+        min: getStatEditBounds(stat, bar).min,
+        label: range?.label.trim(),
+      };
+    });
 
     // Build base cards from character data — name and avatar only.
     // Subtitle, status, stats, etc. come exclusively from the game snapshot.
@@ -11311,12 +11328,7 @@ function GameSurfaceComponent({
         ),
         status: gameSnapshot?.playerStats?.status || undefined,
         stats: [
-          ...(gameSnapshot?.personaStats ?? []).map((s) => ({
-            name: s.name,
-            value: s.value,
-            max: s.max,
-            color: s.color,
-          })),
+          ...personaStats,
           ...(gameSnapshot?.playerStats?.stats ?? []).map((s) => ({
             name: s.name,
             value: s.value,
@@ -11347,12 +11359,7 @@ function GameSurfaceComponent({
         level: sessionNumber,
         status: gameSnapshot?.playerStats?.status || undefined,
         stats: [
-          ...(gameSnapshot?.personaStats ?? []).map((s) => ({
-            name: s.name,
-            value: s.value,
-            max: s.max,
-            color: s.color,
-          })),
+          ...personaStats,
           ...(gameSnapshot?.playerStats?.stats ?? []).map((s) => ({
             name: s.name,
             value: s.value,
@@ -11427,6 +11434,7 @@ function GameSurfaceComponent({
     gameSnapshot,
     characterFieldsOff,
     personaInfo,
+    personaCardBars,
     characters,
     npcs,
     sessionNumber,

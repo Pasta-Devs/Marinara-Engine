@@ -6,8 +6,12 @@ import {
   getRoleplayStoryInfluence,
   MARI_PRESET_IDS,
   parseLorebookWriterOrder,
+  clampEditedPersonaStat,
+  findPersonaStatBar,
   partialInput,
   personaStatBarSchema,
+  personaStatRow,
+  type PersonaStatBar,
 } from "@marinara-engine/shared";
 import {
   cleanupDeletedMessagesInfluences,
@@ -97,6 +101,7 @@ import { createMessageTrashStorage, MessageTrashPinnedLimitError } from "../serv
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { personaSnapshotFromIdentity, resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { configuredPersonaStatBars } from "../services/agents/persona-stat-bars.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { isFeatureEnabled } from "../services/features/feature-settings.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -2663,6 +2668,14 @@ export async function chatsRoutes(app: FastifyInstance) {
       const rows = manualPersonaStatRowsSchema.safeParse(body[key]);
       if (!rows.success) return reply.status(400).send({ error: `${key} must be a list of stat rows or null` });
       fields[key] = rows.data as any[];
+    }
+    if (fields.personaStats?.length) {
+      // What the card defines stays on the card; here it only bounds the value.
+      const identity = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
+      const bars = configuredPersonaStatBars(identity?.personaStats);
+      fields.personaStats = (fields.personaStats as PersonaStatBar[]).map((row) =>
+        personaStatRow(clampEditedPersonaStat(row, findPersonaStatBar(bars, row.name))),
+      );
     }
     if (body.fieldLocks !== undefined) fields.fieldLocks = normalizeTrackerFieldLocks(body.fieldLocks);
     if (body.hiddenTrackerFields !== undefined)
