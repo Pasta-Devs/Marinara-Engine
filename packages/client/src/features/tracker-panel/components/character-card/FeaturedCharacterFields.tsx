@@ -135,6 +135,7 @@ function FeaturedFieldTile({
             textClass,
           )}
           previewLineCount={previewLines}
+          expandTitle={accessibleLabel}
           {...lock}
         />
       )}

@@ -107,6 +107,7 @@ export function QuestObjectiveRow({
           value={objective.text}
           onSave={(text) => onUpdateText(text || "Objective")}
           placeholder={localizeUi("ui.trackerPanel.questobjectiverow.objective")}
+          expandTitle={localizeUi("ui.trackerPanel.questobjectiverow.objective")}
           title={localizeUi("ui.trackerPanel.questobjectiverow.objectiveValue1", {
             value1: visibleText(objective.text, "Objective"),
           })}

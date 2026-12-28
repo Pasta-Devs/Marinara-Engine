@@ -119,6 +119,7 @@ export function CompactCharacterField({
           scrollOnHover={!readable}
           twoLinePreview={readable}
           showEditHint={false}
+          expandTitle={accessibleLabel}
           {...lock}
         />
       )}

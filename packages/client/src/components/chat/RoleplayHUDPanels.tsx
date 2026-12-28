@@ -73,6 +73,7 @@ import { trackerEditableText } from "../../features/tracker-panel/lib/tracker-di
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { InventoryTrackerPanel as InventoryTrackerGridPanel } from "../../features/tracker-panel/components/sections/InventoryTrackerPanel";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
+import { useInlineFieldExpander } from "../ui/InlineFieldExpander";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
 import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 
@@ -836,6 +837,7 @@ export function CombinedPlayerPanel({
                       className="flex-1 min-w-0"
                       placeholder={localizeUi("ui.chat.combinedplayerpanel.value")}
                       locked={valueLock.locked || field.locked}
+                      expandTitle={field.name || localizeUi("ui.chat.combinedplayerpanel.field")}
                     />
                     <HudFieldLockButton
                       locked={valueLock.locked || field.locked}
@@ -1162,6 +1164,7 @@ export function CustomTrackerPanel({
                 className="flex-1 min-w-0"
                 placeholder={localizeUi("ui.chat.combinedplayerpanel.value")}
                 locked={valueLock.locked || field.locked}
+                expandTitle={field.name || localizeUi("ui.chat.combinedplayerpanel.field")}
               />
               <HudFieldLockButton
                 locked={valueLock.locked || field.locked}
@@ -1456,6 +1459,7 @@ function InlineEdit({
   scrollOnHover = false,
   showEditHint = true,
   locked = false,
+  expandTitle,
 }: {
   value: string;
   onSave: (v: string) => void;
@@ -1464,6 +1468,8 @@ function InlineEdit({
   scrollOnHover?: boolean;
   showEditHint?: boolean;
   locked?: boolean;
+  /** Offers the large editor under this title, for texts that can grow long. */
+  expandTitle?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -1494,11 +1500,20 @@ function InlineEdit({
     setShowTip(false);
   }, [value, scrollOnHover]);
 
-  const commit = () => {
-    const trimmed = draft.trim();
-    if (trimmed !== value) onSave(trimmed);
+  const commit = (text = draft) => {
+    if (isChanged(text)) onSave(text.trim());
     setEditing(false);
   };
+  const { expander, keepsEditing, handleFieldTab, isChanged } = useInlineFieldExpander({
+    title: expandTitle,
+    value,
+    draft,
+    editing,
+    placeholder,
+    fieldRef: ref,
+    restingRef: buttonRef,
+    onCommit: commit,
+  });
 
   const measureScrollOverflow = () => {
     if (!canScroll) return false;
@@ -1544,77 +1559,86 @@ function InlineEdit({
 
   if (editing) {
     return (
-      <input
-        ref={ref}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") commit();
-          if (e.key === "Escape") setEditing(false);
-        }}
-        onBlur={commit}
-        className={cn(
-          "rounded border border-[var(--border)] bg-[var(--muted)]/20 px-1.5 py-0.5 text-[0.625rem] text-[var(--foreground)] outline-none focus:border-[var(--foreground)]/30",
-          locked && HUD_LOCKED_FIELD_CLASS,
-          className,
-        )}
-        placeholder={placeholder}
-      />
+      <>
+        <input
+          ref={ref}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            handleFieldTab(e);
+            if (e.key === "Enter") commit();
+            if (e.key === "Escape") setEditing(false);
+          }}
+          onBlur={(e) => {
+            if (!keepsEditing(e)) commit();
+          }}
+          className={cn(
+            "rounded border border-[var(--border)] bg-[var(--muted)]/20 px-1.5 py-0.5 text-[0.625rem] text-[var(--foreground)] outline-none focus:border-[var(--foreground)]/30",
+            locked && HUD_LOCKED_FIELD_CLASS,
+            className,
+          )}
+          placeholder={placeholder}
+        />
+        {expander}
+      </>
     );
   }
 
   return (
-    <button
-      ref={buttonRef}
-      onClick={handleClick}
-      onTouchStart={handleTouchStart}
-      onMouseEnter={measureScrollOverflow}
-      onFocus={measureScrollOverflow}
-      onMouseLeave={resetScrollOverflow}
-      onBlur={resetScrollOverflow}
-      title={value || undefined}
-      aria-label={value || placeholder}
-      className={cn(
-        "group relative flex min-w-0 items-center overflow-hidden rounded px-0.5 text-left transition-colors hover:bg-[var(--muted)]/20",
-        locked && HUD_LOCKED_FIELD_CLASS,
-        className,
-      )}
-    >
-      <span
-        ref={scrollFieldRef}
+    <>
+      <button
+        ref={buttonRef}
+        onClick={handleClick}
+        onTouchStart={handleTouchStart}
+        onMouseEnter={measureScrollOverflow}
+        onFocus={measureScrollOverflow}
+        onMouseLeave={resetScrollOverflow}
+        onBlur={resetScrollOverflow}
+        title={value || undefined}
+        aria-label={value || placeholder}
         className={cn(
-          "min-w-0 flex-1 overflow-hidden whitespace-nowrap scrollbar-hide text-[0.625rem] text-[var(--foreground)]/70",
-          shouldScroll && "roleplay-hud-scroll-field",
+          "group relative flex min-w-0 items-center overflow-hidden rounded px-0.5 text-left transition-colors hover:bg-[var(--muted)]/20",
+          locked && HUD_LOCKED_FIELD_CLASS,
+          className,
         )}
       >
-        {canScroll && (
-          <span
-            ref={scrollMeasureRef}
-            aria-hidden="true"
-            className="pointer-events-none invisible absolute left-0 top-0 block w-max max-w-none whitespace-nowrap"
-          >
-            {value}
-          </span>
-        )}
-        {canScroll && shouldScroll ? (
-          <span className={cn("roleplay-hud-scroll-track", showTip && "roleplay-hud-scroll-track--active")}>
-            <span className="pr-6">{value}</span>
-            <span className="pr-6" aria-hidden>
+        <span
+          ref={scrollFieldRef}
+          className={cn(
+            "min-w-0 flex-1 overflow-hidden whitespace-nowrap scrollbar-hide text-[0.625rem] text-[var(--foreground)]/70",
+            shouldScroll && "roleplay-hud-scroll-field",
+          )}
+        >
+          {canScroll && (
+            <span
+              ref={scrollMeasureRef}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute left-0 top-0 block w-max max-w-none whitespace-nowrap"
+            >
               {value}
             </span>
-          </span>
-        ) : (
-          value || <span className="italic text-[var(--muted-foreground)]/50">{placeholder ?? "—"}</span>
+          )}
+          {canScroll && shouldScroll ? (
+            <span className={cn("roleplay-hud-scroll-track", showTip && "roleplay-hud-scroll-track--active")}>
+              <span className="pr-6">{value}</span>
+              <span className="pr-6" aria-hidden>
+                {value}
+              </span>
+            </span>
+          ) : (
+            value || <span className="italic text-[var(--muted-foreground)]/50">{placeholder ?? "—"}</span>
+          )}
+        </span>
+        {showEditHint && (
+          <Pencil
+            size="0.4375rem"
+            className="pointer-events-none absolute right-0.5 top-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-40"
+          />
         )}
-      </span>
-      {showEditHint && (
-        <Pencil
-          size="0.4375rem"
-          className="pointer-events-none absolute right-0.5 top-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-40"
-        />
-      )}
-      <InlinePreviewPortal open={showTip} value={value} anchorRef={buttonRef} />
-    </button>
+        <InlinePreviewPortal open={showTip} value={value} anchorRef={buttonRef} />
+      </button>
+      {expander}
+    </>
   );
 }
 
@@ -1750,6 +1774,7 @@ function PersonaStatusField({
         placeholder={placeholder ?? localizeUi("ui.chat.personastatusfield.statusNotTracked")}
         scrollOnHover
         locked={locked}
+        expandTitle={label ?? localizeUi("ui.chat.personastatusfield.currentStatus")}
       />
     </div>
   );
@@ -1963,6 +1988,7 @@ function QuestCardEditable({
           className={cn("flex-1 !font-medium", quest.completed && "line-through opacity-50")}
           placeholder={localizeUi("ui.chat.questcardeditable.questName")}
           locked={questNameLock.locked}
+          expandTitle={localizeUi("ui.chat.questcardeditable.questName")}
         />
         <HudFieldLockButton
           {...questNameLock}
@@ -2010,6 +2036,7 @@ function QuestCardEditable({
                   className={cn("flex-1", objective.completed && "line-through opacity-50")}
                   placeholder={localizeUi("ui.chat.questcardeditable.objective")}
                   locked={textLock.locked}
+                  expandTitle={localizeUi("ui.chat.questcardeditable.objective")}
                 />
                 <HudFieldLockButton {...textLock} label={localizeUi("ui.chat.questcardeditable.objectiveText")} />
                 <button
@@ -2066,7 +2093,15 @@ function LabeledEdit({
           className="absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 bg-[var(--popover)]/85 shadow-sm"
         />
       </span>
-      <InlineEdit value={value} onSave={onSave} className="min-w-0" placeholder="—" scrollOnHover locked={locked} />
+      <InlineEdit
+        value={value}
+        onSave={onSave}
+        className="min-w-0"
+        placeholder="—"
+        scrollOnHover
+        locked={locked}
+        expandTitle={label}
+      />
     </div>
   );
 }
@@ -2092,19 +2127,30 @@ function WorldFieldRow({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (editing) {
-      setDraft(value);
-      inputRef.current?.focus();
-    }
-  }, [editing, value]);
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
 
-  const commit = () => {
-    const trimmed = draft.trim();
-    if (trimmed && trimmed !== value) onSave(trimmed);
+  const startEditing = () => {
+    setDraft(value);
+    setEditing(true);
+  };
+  const commit = (text = draft) => {
+    if (text.trim() && isChanged(text)) onSave(text.trim());
     setEditing(false);
   };
+  const { expander, keepsEditing, handleFieldTab, isChanged } = useInlineFieldExpander({
+    title: label,
+    value,
+    draft,
+    editing,
+    placeholder: label,
+    fieldRef: inputRef,
+    restingRef: buttonRef,
+    onCommit: commit,
+  });
 
   return (
     <div
@@ -2124,10 +2170,13 @@ function WorldFieldRow({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
+              handleFieldTab(e);
               if (e.key === "Enter") commit();
               if (e.key === "Escape") setEditing(false);
             }}
-            onBlur={commit}
+            onBlur={(e) => {
+              if (!keepsEditing(e)) commit();
+            }}
             className={cn(
               "w-full rounded bg-transparent px-1 py-0.5 text-[0.6875rem] font-medium outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 placeholder:text-[var(--muted-foreground)]/40",
               locked && HUD_LOCKED_FIELD_CLASS,
@@ -2137,7 +2186,8 @@ function WorldFieldRow({
           />
         ) : (
           <button
-            onClick={() => setEditing(true)}
+            ref={buttonRef}
+            onClick={startEditing}
             className={cn(
               "w-full truncate rounded px-1 py-0.5 text-left text-[0.6875rem] font-medium",
               value ? "text-[var(--foreground)]/80" : "text-[var(--muted-foreground)]/50 italic",
@@ -2147,10 +2197,11 @@ function WorldFieldRow({
             {value || `Set ${label.toLowerCase()}…`}
           </button>
         )}
+        {expander}
       </div>
       {!editing && (
         <button
-          onClick={() => setEditing(true)}
+          onClick={startEditing}
           className="shrink-0 text-[var(--muted-foreground)]/30 opacity-0 group-hover/row:opacity-100 transition-opacity"
           title={localizeUi("ui.chat.worldfieldrow.editValue1", { value1: label.toLowerCase() })}
         >

@@ -136,6 +136,7 @@ function CompactThoughtBubble({
               value={value ?? ""}
               onSave={onSave}
               placeholder={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
+              expandTitle={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
               className="min-h-4 w-full min-w-0 px-0 py-0 text-[0.59375rem] font-medium italic leading-[1.05] [--foreground:var(--tracker-profile-text)] [--muted-foreground:var(--tracker-profile-muted-text)] hover:bg-[var(--tracker-profile-accent-solid)]/10"
               showEditHint={false}
               previewLineCount={3}
@@ -483,6 +484,7 @@ export function CharacterTrackerCard({
                 onSave={(nextValue) => updateCustomField(name, name, nextValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
                 ariaLabel={`${name} value`}
+                expandTitle={name}
                 className="min-w-0 px-0.5 py-0"
                 scrollOnHover={!readableCustomFields}
                 twoLinePreview={readableCustomFields}

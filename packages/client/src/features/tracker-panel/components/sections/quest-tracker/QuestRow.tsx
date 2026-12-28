@@ -171,6 +171,7 @@ export function QuestRow({
             value={quest.name}
             onSave={(name) => onUpdate({ ...quest, name: name || "Quest" })}
             placeholder={localizeUi("ui.trackerPanel.questrow.quest")}
+            expandTitle={localizeUi("ui.trackerPanel.questrow.quest")}
             title={localizeUi("ui.trackerPanel.questrow.questValue1", { value1: questTitle })}
             showEditHint={false}
             fitPreview={!wrapsText}
@@ -223,7 +224,8 @@ export function QuestRow({
           <span className={cn(OBJECTIVE_RAIL_CLASS, addMode ? "bottom-4" : "bottom-1")} />
           {quest.objectives.map((objective, index) => (
             <QuestObjectiveRow
-              key={`${objective.text}-${index}`}
+              // Not its text: a reply that rewords it would close the editor it is open in.
+              key={index}
               objective={objective}
               deleteMode={deleteMode}
               objectiveGridColumns={objectiveGridColumns}
