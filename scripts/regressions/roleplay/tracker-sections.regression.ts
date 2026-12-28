@@ -299,7 +299,7 @@ try {
               max: 100,
               color: "#22c55e",
               direction: "high_bad",
-              trackingNote: "TRACKING_NOTE",
+              trackingNote: "TRACKING_NOTE of {{user}}",
               ranges: [
                 { min: 0, max: 79, label: "Fine", effect: "INACTIVE_EFFECT" },
                 { min: 80, max: 100, label: "Exhausted", effect: "{{user}} has {{random::ROLL_A::ROLL_B}}." },
@@ -423,7 +423,7 @@ try {
       return prompt;
     };
     const own = await agentPrompt("persona-stats");
-    assert.match(own, /- fatigue \(max 100, high is bad, color #22c55e\): TRACKING_NOTE/u);
+    assert.match(own, /- fatigue \(max 100, high is bad, color #22c55e\): TRACKING_NOTE of Ylva\n/u);
     assert.ok(own.includes('"name":"fatigue","value":88,"max":100,"color":"#22c55e"}'), own);
     assert.match(await agentPrompt("quest"), /- fatigue \(max 100, color #22c55e\)\n/u);
   }

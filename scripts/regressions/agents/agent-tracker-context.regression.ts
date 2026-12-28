@@ -361,7 +361,7 @@ const cases: RegressionCase[] = [
       const bar = { name: "Fatigue", value: 10, max: 100, color: "#22c55e" };
       const parts = {
         direction: "high_bad",
-        trackingNote: "Rises\n at work.",
+        trackingNote: "Rises\n when {{user}} works.{{setvar::rested::no}}",
         ranges: [{ min: 0, max: 100, label: "Tired", effect: "RANGE_EFFECT" }],
       };
       const request = async (agents: unknown[], bars: unknown[], personaStats: unknown = null) => {
@@ -381,11 +381,11 @@ const cases: RegressionCase[] = [
         // The chat's rows, and what the agents read of them, never carry the card's parts.
         const full = await request(agents, [{ ...bar, ...parts }]);
         assert.equal(
-          full.replace(", high is bad, color #22c55e): Rises at work.", ", color #22c55e)"),
+          full.replace(", high is bad, color #22c55e): Rises when Player works.", ", color #22c55e)"),
           today,
           "only the bar's own line differs",
         );
-        assert.equal(full.includes("high is bad, color #22c55e): Rises at work."), agents.includes(own));
+        assert.equal(full.includes("high is bad, color #22c55e): Rises when Player works."), agents.includes(own));
         assert.equal(await request(agents, [{ ...bar, direction: "low_bad", trackingNote: " " }]), today);
         assert.equal(
           (await request(agents, [{ ...bar, direction: "neutral" }])).includes("(max 100, neutral, color #22c55e)"),

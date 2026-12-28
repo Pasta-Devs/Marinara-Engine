@@ -3302,7 +3302,7 @@ export function buildLoreBlock(
         const bar = findPersonaStatBar(context.persona.personaStats.bars, definition.name);
         const min = personaStatMin(bar, definition.max);
         const direction = tracksPersonaStats ? PERSONA_STAT_DIRECTION_HINTS[bar?.direction ?? "low_bad"] : "";
-        const note = tracksPersonaStats ? bar?.trackingNote?.trim().replace(/\s+/gu, " ") : "";
+        const note = tracksPersonaStats ? trackingNoteText(context, bar?.trackingNote) : "";
         parts.push(
           `- ${definition.name} (${min !== 0 ? `min ${min}, ` : ""}max ${definition.max}${direction}, color ${definition.color})${note ? `: ${note}` : ""}`,
         );
@@ -3334,6 +3334,11 @@ export function buildLoreBlock(
 
   parts.push(`</lore>`);
   return parts.join("\n");
+}
+
+/** A card's tracking note on one line. Its macros resolve like an agent prompt's, so what one writes stays inside it. */
+function trackingNoteText(context: AgentContext, note: string | undefined): string {
+  return note ? resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ").trim() : "";
 }
 
 const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;
