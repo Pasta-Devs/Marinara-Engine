@@ -172,7 +172,7 @@ export interface ProfessorMariQuickPromptRequest {
 }
 
 /**
- * Capability words mapped to the official Agent package id(s) that cover them,
+ * Capability words (or two-word names) mapped to the official Agent package id(s) that cover them,
  * so "does Marinara do images/music/maps" questions can point at the real
  * package. Shared so the server (grounding text) and the client (the
  * "Download Agents" chip, computed from the already-typed query, no extra
@@ -197,6 +197,7 @@ export const OMNIBAR_CAPABILITY_AGENT_KEYWORDS: Readonly<Record<string, readonly
   chess: ["chess"],
   poker: ["poker"],
   uno: ["uno"],
+  "last card": ["uno"],
   combat: ["combat"],
   battle: ["combat"],
   haptic: ["haptic"],
@@ -206,9 +207,11 @@ export const OMNIBAR_CAPABILITY_AGENT_KEYWORDS: Readonly<Record<string, readonly
 export function matchOmnibarCapabilityAgentPackageIds(query: string): string[] {
   const words = query.toLowerCase().match(/[a-z]+/g) ?? [];
   const ids = new Set<string>();
-  for (const word of words) {
-    for (const id of OMNIBAR_CAPABILITY_AGENT_KEYWORDS[word] ?? []) ids.add(id);
-  }
+  words.forEach((word, index) => {
+    for (const term of [word, `${word} ${words[index + 1]}`]) {
+      for (const id of OMNIBAR_CAPABILITY_AGENT_KEYWORDS[term] ?? []) ids.add(id);
+    }
+  });
   return [...ids].slice(0, 3);
 }
 

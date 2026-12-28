@@ -3,7 +3,10 @@
 import assert from "node:assert/strict";
 import { buildConnectionTestCatalogUrl } from "../../../packages/server/src/services/connections/provider-requests.js";
 import { buildGoogleModelsPageUrl } from "../../../packages/server/src/services/connections/model-discovery.js";
-import { normalizeGoogleGenerativeLanguageBaseUrl } from "../../../packages/server/src/services/llm/providers/google.provider.js";
+import {
+  buildGoogleVertexModelUrl,
+  normalizeGoogleGenerativeLanguageBaseUrl,
+} from "../../../packages/server/src/services/llm/providers/google.provider.js";
 
 const googleModelsPageUrl = buildGoogleModelsPageUrl(
   "https://gemini-proxy.example.test/v1beta",
@@ -62,6 +65,35 @@ assert.equal(
   false,
   "Gemini API keys must stay out of model URLs",
 );
+
+// #11903: Google lists Vertex models only in v1beta1 and outside every project. Every address that works for replies
+// must find that list, and still build the same reply address.
+{
+  const google = "https://aiplatform.googleapis.com";
+  const project = "/projects/my-project/locations/global";
+  const models = "/publishers/google/models";
+  for (const [baseUrl, listed, replies] of [
+    [`${google}/v1${project}`, google, `${google}/v1${project}`],
+    [`${google}/v1${project}/`, google, `${google}/v1${project}`],
+    [`${google}/v1beta1${project}`, google, `${google}/v1beta1${project}`],
+    [`${google}/v1${project}${models}`, google, `${google}/v1${project}`],
+    [`${google}/v1${project}${models}/gemini-x:generateContent`, google, `${google}/v1${project}`],
+    [`${google}/v1`, google, `${google}/v1`],
+    [
+      "https://us-central1-aiplatform.googleapis.com/v1/projects/p/locations/us-central1",
+      "https://us-central1-aiplatform.googleapis.com",
+      "https://us-central1-aiplatform.googleapis.com/v1/projects/p/locations/us-central1",
+    ],
+    [
+      `https://proxy.example.test/vertex/v1${project}`,
+      "https://proxy.example.test/vertex",
+      `https://proxy.example.test/vertex/v1${project}`,
+    ],
+  ] as const) {
+    assert.equal(buildGoogleVertexModelUrl(baseUrl, "m", "models"), `${listed}/v1beta1${models}`, baseUrl);
+    assert.equal(buildGoogleVertexModelUrl(baseUrl, "m", "countTokens"), `${replies}${models}/m:countTokens`, baseUrl);
+  }
+}
 
 // Issue #3993 — ComfyUI model fetch must list the DiffusionModels (UNETLoader)
 // folder and keep missing loader metadata distinguishable from an empty list.

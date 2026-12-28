@@ -28,6 +28,7 @@ import { ConversationPresenceCard } from "./ConversationPresenceCard";
 import { ConversationOfflineReplyRow, ConversationReplyNowRow } from "./ConversationReplyNow";
 import { useConversationReplyNow } from "../../hooks/use-conversation-reply-now";
 import { PendingTypingDots } from "./PendingTypingDots";
+import { RateLimitPause } from "./RateLimitPause";
 import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
 import { PinnedImageOverlay } from "./PinnedImageOverlay";
 import { useChatStore } from "../../stores/chat.store";
@@ -1555,7 +1556,9 @@ export function ConversationView({
               label={liveTypingLabel}
               small
             />
-            <span className="mari-typing-text italic">{liveTypingText}</span>
+            <span className="mari-typing-text italic">
+              <RateLimitPause>{liveTypingText}</RateLimitPause>
+            </span>
           </div>
         )}
 

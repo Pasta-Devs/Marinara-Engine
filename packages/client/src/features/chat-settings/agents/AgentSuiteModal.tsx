@@ -45,6 +45,7 @@ import { getChatCharacterIds } from "../../../lib/chat-macros";
 import { filterLanguageGenerationConnections } from "../../../lib/connection-filters";
 import {
   AGENT_SUITE_TRACKER_SLICES,
+  refreshUntouchedTrackerFields,
   trackerSliceErrorMessage,
   trackerSlicePatchError,
 } from "../../../lib/agent-suite-tracker-slices";
@@ -142,7 +143,8 @@ interface DataBlockProps {
   description?: string;
   mode: "text" | "json";
   value: string;
-  onSave: (draft: string) => Promise<void>;
+  /** `opened` is the value the draft was started from. */
+  onSave: (draft: string, opened: string) => Promise<void>;
   onDirtyChange: (blockId: string, dirty: boolean) => void;
   disabled: boolean;
   agentName: string;
@@ -179,6 +181,10 @@ function DataBlock({
   // draft === null means pristine: the textarea mirrors the server value and
   // silently follows refetches. Any edit detaches it until Save or Reset.
   const [draft, setDraft] = useState<string | null>(null);
+  const openedValueRef = useRef(value);
+  useEffect(() => {
+    if (draft === null) openedValueRef.current = value;
+  }, [draft, value]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -228,7 +234,7 @@ function DataBlock({
     setError(null);
     setSaving(true);
     try {
-      await onSave(currentText);
+      await onSave(currentText, openedValueRef.current);
       setDraft(null);
       setSelection(null);
     } catch (err) {
@@ -241,6 +247,7 @@ function DataBlock({
   const handleRewrite = useCallback(async () => {
     if (busy || !instruction.trim() || !rewriteConnectionId) return;
     const text = currentText;
+    const openedValue = openedValueRef.current;
     const clamped =
       selection && selection.sourceText === text && selection.start < selection.end && selection.end <= text.length
         ? { start: selection.start, end: selection.end }
@@ -282,6 +289,8 @@ function DataBlock({
       const next = clamped
         ? text.slice(0, clamped.start) + result.rewrittenText + text.slice(clamped.end)
         : result.rewrittenText;
+      // The text it started from: the block may have followed a tracker update while the model was writing.
+      openedValueRef.current = openedValue;
       setDraft(next);
       setSelection(null);
       toast.success(localizeUi("ui.chat.datablock.aiRewriteAppliedToTheDraftReviewAndSave"));
@@ -758,7 +767,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
   );
 
   const saveTrackerSlice = useCallback(
-    async (agentId: string, draftText: string) => {
+    async (agentId: string, draftText: string, openedText: string) => {
       const slice = AGENT_SUITE_TRACKER_SLICES[agentId];
       if (!slice) throw new Error("No tracker snapshot to update");
       // Flush queued HUD edits, then build the patch from a fresh snapshot so
@@ -768,7 +777,12 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
       const snapshot = await api.get<GameState | null>(`/chats/${chat.id}/game-state`);
       if (!snapshot) throw new Error("No tracker snapshot to update");
       qc.setQueryData(gameStateKey, snapshot);
-      const patch = slice.buildPatch(snapshot, JSON.parse(draftText));
+      const draft = refreshUntouchedTrackerFields(
+        JSON.parse(draftText),
+        JSON.parse(openedText),
+        slice.getValue(snapshot),
+      );
+      const patch = slice.buildPatch(snapshot, draft);
       const sliceError = trackerSlicePatchError(patch);
       if (sliceError) throw new Error(trackerSliceErrorMessage(sliceError, localizeUi));
       // Target the exact row the snapshot came from, like use-game-state-patcher.
@@ -1086,10 +1100,10 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                           key={`${selectedAgent.id}:tracker`}
                           blockId={`${selectedAgent.id}:tracker`}
                           label={trackerSlice.label}
-                          description={trackerSlice.description}
+                          description={localizeUi(trackerSlice.descriptionKey)}
                           mode="json"
                           value={serializeValue(trackerSlice.getValue(gameStateQuery.data), "json")}
-                          onSave={(draftText) => saveTrackerSlice(selectedAgent.id, draftText)}
+                          onSave={(draftText, openedText) => saveTrackerSlice(selectedAgent.id, draftText, openedText)}
                           onDirtyChange={handleBlockDirtyChange}
                           disabled={isAgentProcessing}
                           agentName={selectedAgent.name}

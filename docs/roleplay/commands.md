@@ -64,6 +64,7 @@ Choose **Who can start combat**: **All** characters, or only the **Narrator**. Y
 Turn on **Whisper** for private asides, secrets and visions inside a reply. The command is `[whisper: character="name" text="the secret"]`. Name exactly one character in the chat, or your persona. Only that character, the narrator and the sender get the text in their prompts. The sender is the character who whispered, or your persona when you use Impersonate. Marinara ignores a whisper with an unknown or ambiguous name, so the secret does not leak.
 
 - **Reveal a secret** shows a whisper on your screen. It changes only what you see, not what characters know. Whispers to your persona are visible at once.
+- When a voice reads the reply, it whispers what was whispered to your persona. Whispers to a character are never read aloud. See [Whispers to your persona](../media/tts-setup.md#whispers-to-your-persona).
 - **Edit whisper** lets you change the text, then **Save**. To remove a whisper, clear its text and **Save**. **Cancel** leaves it as it was.
 - You can write a whisper in your own message to whisper to one character. The same bracketed command works when you edit a character's or narrator's message. The text can span lines and keep quotes, such as `text=""I love you.""`.
 - A message that contains only a whisper is hidden from the characters who are not meant to receive it.

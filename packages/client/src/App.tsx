@@ -60,7 +60,7 @@ import {
   reloadBrowser,
   subscribeMissingScriptRecovery,
 } from "./lib/browser-runtime";
-import { recordClientError } from "./lib/client-runtime-diagnostics";
+import { describeRenderError, recordClientError } from "./lib/client-runtime-diagnostics";
 import { showAppUpdatePrompt } from "./lib/app-update-prompt";
 import { UI_PERSISTENCE_HOST_COPY } from "./lib/ui-persistence";
 import { formatRuntimeBuild, getServerRuntimeBuild, isRuntimeBuildCurrent } from "./lib/runtime-build";
@@ -175,16 +175,6 @@ const THEME_ACCENT_PULSE_ENABLED_VALUES = new Set(["1", "true", "yes", "on", "en
 const ACCENT_SOURCE_SELF_REFERENCE_RE =
   /var\(\s*--(?:primary|ring|accent|sidebar-accent|sidebar-accent-foreground|marinara-app-accent-solid|marinara-app-accent-gradient|marinara-chat-chrome-accent|marinara-chat-chrome-accent-gradient)\b/i;
 
-function formatRecoveryError(error: unknown) {
-  if (error instanceof Error) return error.message;
-  if (typeof error === "string") return error;
-  try {
-    return JSON.stringify(error) ?? "Unknown render error";
-  } catch {
-    return String(error);
-  }
-}
-
 function getRecoveryChromeStyle(): CSSProperties {
   const { appAccentColor, chatChromeTextColor, theme } = useUIStore.getState();
   const defaultAccent = getDefaultAppAccentColor();
@@ -207,15 +197,18 @@ function getRecoveryChromeStyle(): CSSProperties {
   } as CSSProperties;
 }
 
-export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { error: unknown; hasError: boolean }> {
-  state: { error: unknown; hasError: boolean } = { error: null, hasError: false };
+type RecoveryState = { error: unknown; hasError: boolean; componentStack?: string | null };
+
+export class AppRecoveryBoundary extends Component<{ children: ReactNode }, RecoveryState> {
+  state: RecoveryState = { error: null, hasError: false };
 
   static getDerivedStateFromError(error: unknown) {
     return { error, hasError: true };
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    recordClientError("render-error", error);
+    recordClientError("render-error", error, info.componentStack);
+    this.setState({ componentStack: info.componentStack });
     console.error("[AppRecoveryBoundary] Unhandled render error", error, info.componentStack);
   }
 
@@ -234,11 +227,22 @@ export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { er
 
   render() {
     if (!this.state.hasError) return this.props.children;
-    return <AppRecoveryPage error={this.state.error} onResetLocalUiState={this.resetLocalUiState} />;
+    const { error, componentStack } = this.state;
+    return (
+      <AppRecoveryPage error={error} componentStack={componentStack} onResetLocalUiState={this.resetLocalUiState} />
+    );
   }
 }
 
-function AppRecoveryPage({ error, onResetLocalUiState }: { error: unknown; onResetLocalUiState: () => void }) {
+function AppRecoveryPage({
+  error,
+  componentStack,
+  onResetLocalUiState,
+}: {
+  error: unknown;
+  componentStack?: string | null;
+  onResetLocalUiState: () => void;
+}) {
   const { t } = useTranslation();
   const missingScript = useSyncExternalStore(subscribeMissingScriptRecovery, () => getMissingScriptRecovery(error));
   const serverUnreachable = missingScript === "unreachable";
@@ -262,7 +266,7 @@ function AppRecoveryPage({ error, onResetLocalUiState }: { error: unknown; onRes
           </p>
           {!serverUnreachable && (
             <pre className="mari-chrome-accent-text-muted mari-accent-animated mt-3 max-h-32 overflow-auto rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] p-2 text-xs">
-              {formatRecoveryError(error)}
+              {describeRenderError(error, componentStack)}
             </pre>
           )}
           <div className="mt-4 flex flex-wrap gap-2">

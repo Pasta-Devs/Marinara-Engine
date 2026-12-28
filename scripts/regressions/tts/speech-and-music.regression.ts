@@ -3,6 +3,7 @@ import {
   SPOTIFY_RECENT_TRACK_HISTORY_LIMIT,
   ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION,
   GAME_TTS_EMOTIONS,
+  TTS_WHISPER_TONE,
   isPackageMusicProvider,
   musicPackageSourceId,
   musicPlayerSourceForPackage,
@@ -27,7 +28,10 @@ import {
   type PackageMusicSource,
 } from "../../../packages/client/src/lib/music-sources.js";
 import { executeToolCalls } from "../../../packages/server/src/services/tools/tool-executor.js";
-import { buildElevenLabsTextInput } from "../../../packages/server/src/services/audio/tts-provider.js";
+import {
+  buildElevenLabsTextInput,
+  buildSpeechInstructions,
+} from "../../../packages/server/src/services/audio/tts-provider.js";
 import {
   detectTTSAudioMimeType,
   resolveTTSAudioResponseContentType,
@@ -559,6 +563,10 @@ const cases: RegressionCase[] = [
       // Any other tone is a cue written to be performed (the Roleplay speaker extractor's) and is kept as written.
       assert.equal(buildElevenLabsTextInput("Stay close.", "[soft]\n", "eleven_v3"), "[soft] Stay close.");
       assert.equal(buildElevenLabsTextInput("No cue needed.", " \n[] ", "eleven_v4"), "No cue needed.");
+      // A whisper to the user's persona gets the documented tag, or the plain direction elsewhere (#11880).
+      assert.equal(buildElevenLabsTextInput("Follow me.", TTS_WHISPER_TONE, "eleven_v3"), "[whispers] Follow me.");
+      assert.equal(buildElevenLabsTextInput("Follow me.", TTS_WHISPER_TONE, "eleven_flash_v2_5"), "Follow me.");
+      assert.match(buildSpeechInstructions({ tone: TTS_WHISPER_TONE }) ?? "", /^Use a whispered tone\./);
 
       // A model without audio tags reads any bracket aloud, so it never gets one; NanoGPT's Eleven v3 does.
       for (const model of [

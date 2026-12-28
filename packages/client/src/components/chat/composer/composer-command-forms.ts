@@ -162,7 +162,6 @@ const HTML_STARTERS: readonly ComposerFormStarter[] = ["map", "letter", "noticeB
   textKey: `${KEY}.html.starters.${id}.text`,
 }));
 
-// Hide and Unhide take a range, which they need; Hide can also keep the messages from one character only.
 const SCENE_FORM: ComposerFormSpec = {
   command: "scene",
   titleKey: "chat.input.menu.commands.scene.label",
@@ -175,6 +174,7 @@ const SCENE_FORM: ComposerFormSpec = {
   },
 };
 
+// Hide and Unhide take a range, which they need; in Roleplay they can also be for one character only.
 const HIDE_FORM: ComposerFormSpec = {
   command: "hide",
   titleKey: "chat.input.menu.commands.hide.label",
@@ -192,6 +192,12 @@ const UNHIDE_FORM: ComposerFormSpec = {
   titleKey: "chat.input.menu.commands.unhide.label",
   actionKey: `${KEY}.unhide.action`,
   range: { required: true, labelKey: `${KEY}.unhide.range`, hintKey: `${KEY}.unhide.rangeHint` },
+  who: {
+    labelKey: `${KEY}.unhide.who`,
+    hintKey: `${KEY}.unhide.whoHint`,
+    anyone: true,
+    anyoneKeys: { label: `${KEY}.unhide.everyone`, hint: `${KEY}.unhide.everyoneHint` },
+  },
 };
 const GOTO_FORM: ComposerFormSpec = {
   command: "goto",
@@ -236,7 +242,7 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       text: { labelKey: `${KEY}.remind.text`, placeholderKey: `${KEY}.remind.placeholder`, required: true },
     },
     hide: { ...HIDE_FORM, who: undefined },
-    unhide: UNHIDE_FORM,
+    unhide: { ...UNHIDE_FORM, who: undefined },
     goto: GOTO_FORM,
     scene: SCENE_FORM,
   },
@@ -462,7 +468,8 @@ function namedCharacterId(
       const read = resolveAsCommandTarget(`${quotedName(name)} and more`, characters);
       return read.message === "and more" ? (read.target?.id ?? undefined) : undefined;
     }
-    case "hide": {
+    case "hide":
+    case "unhide": {
       const read = parseTargetedHideArguments(`1 ${quotedName(name)}`, "roleplay", characters);
       return read.kind === "targeted" ? read.character.id : undefined;
     }
@@ -756,7 +763,7 @@ export function buildComposerCommandLine(
   }
 }
 
-/** A name in quote marks, as `/as` and `/hide` read one: `"` and `\\` inside are escaped. */
+/** A name in quote marks, as `/as`, `/hide` and `/unhide` read one: `"` and `\\` inside are escaped. */
 function quotedName(name: string): string {
   return `"${name.replace(/["\\]/gu, (char) => `\\${char}`)}"`;
 }

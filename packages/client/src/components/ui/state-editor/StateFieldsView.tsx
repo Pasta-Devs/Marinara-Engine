@@ -46,6 +46,9 @@ const SECTION_ROOT_LIST: Record<string, string | undefined> = {
  */
 const NO_ROOT_ADD = new Set(["character-tracker", "quest"]);
 
+/** Objects keyed by names the user picks, so they can always take one more. Other nested objects have a fixed shape. */
+const NAMED_FIELD_MAPS = new Set<StateEditorPath[number]>(["customFields"]);
+
 const isContainer = (value: unknown) => Array.isArray(value) || isJsonRecord(value);
 
 const INPUT =
@@ -396,15 +399,16 @@ export function StateFieldsView({
     }
     if (isJsonRecord(node)) {
       const entries = Object.entries(node).filter(([, item]) => item !== undefined);
-      // Where the add control earns its space: the section itself, an object with nothing to show yet,
-      // and an entry of a list with no declared shape — without the last one a `{}` entry could only
-      // ever get a single field before this row disappeared.
+      // Where the add control earns its space: the section itself, an object with nothing to show yet, a
+      // character's custom fields, and an entry of a list with no declared shape — without the last one a
+      // `{}` entry could only ever get a single field before this row disappeared.
+      const lastStep = path[path.length - 1];
       const showAddField =
         !readOnly &&
-        (path.length === 0 ||
+        (lastStep === undefined ||
           entries.length === 0 ||
-          (typeof path[path.length - 1] === "number" &&
-            !hasDeclaredStateEntry(listKeyAt(path.slice(0, -1)), sectionId)));
+          NAMED_FIELD_MAPS.has(lastStep) ||
+          (typeof lastStep === "number" && !hasDeclaredStateEntry(listKeyAt(path.slice(0, -1)), sectionId)));
       return (
         <>
           {entries.length === 0

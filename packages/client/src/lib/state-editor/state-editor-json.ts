@@ -295,6 +295,8 @@ const EMPTY_STATE_ENTRIES: Record<string, unknown> = {
   worldCustomFields: { name: "", value: "", icon: "" },
   customTrackerFields: { name: "", value: "" },
   stats: { name: "", value: 0, max: 0, color: "" },
+  personaPools: { name: "", value: 0, max: 0, color: "" },
+  personaCustomFields: { name: "", value: "" },
   // Persona Stats shows playerStats.inventory, whose rows count `quantity`.
   inventory: { name: "", description: "", quantity: 1, location: "" },
   currencies: INVENTORY_TRACKER_ROW,

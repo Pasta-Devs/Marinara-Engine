@@ -1,6 +1,6 @@
 # Conversation Table Games
 
-Play UNO, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe and Rock-Paper-Scissors against the characters of a Conversation chat. Marinara deals the cards or sets up the board, enforces every rule and has each seated character narrate its moves in character. A live board appears above the message box while you play.
+Play Last Card, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe and Rock-Paper-Scissors against the characters of a Conversation chat. Marinara deals the cards or sets up the board, enforces every rule and has each seated character narrate its moves in character. A live board appears above the message box while you play.
 
 Each game is an optional package. Install the ones you want from **Agents → Agent Organizer**, and restart Marinara if the catalog asks. A game you have not installed has no slash command, does not appear in the games picker, and its **Commands** switch stays hidden.
 
@@ -22,7 +22,7 @@ If it did not work: the command is missing or does nothing when the game is not 
 
 | Game | Command | Players |
 | --- | --- | --- |
-| UNO | `/uno` | You plus 1 to 9 characters |
+| Last Card | `/lastcard` | You plus 1 to 9 characters |
 | Chess | `/chess` | You and one character |
 | Poker | `/poker` | You plus 1 to 7 characters |
 | 8-Ball Pool | `/8ball` or `/pool` | You and one character |
@@ -32,17 +32,17 @@ If it did not work: the command is missing or does nothing when the game is not 
 Other ways to start a game:
 
 - Type `/games` (or `/game` or `/play`) to pick from the installed games.
-- Say it in a normal message, such as "let's play uno", "start a game of chess" or "deal me into poker". The setup window opens and your message still sends, so a character can react to your invite. This happens only when that game is not already running.
+- Say it in a normal message, such as "let's play last card", "start a game of chess" or "deal me into poker". The setup window opens and your message still sends, so a character can react to your invite. This happens only when that game is not already running.
 - A character can offer or accept a game on its own. The character's reply then starts the game at once with the default rules and no setup window. If the character is busy or declines, they say so in character.
 - A character can only do this when the game's **Commands** switch is on (see [Let characters start games](#let-characters-start-games-on-their-own)).
 
-## UNO
+## Last Card
 
-The setup window is titled **Start UNO**.
+Match the color or the number of the top card, and empty your hand first to win. The setup window is titled **Start Last Card**.
 
 - **Players**: tick each character who plays as a bot. All are ticked by default. **You go first** is ticked by default.
 - **Starting hand**: cards per player, 1 to 10. The default is **7**.
-- **Penalize missed UNO**: ticked by default. A player caught without declaring UNO draws 2 cards, and **Catch!** is active.
+- **Penalize missed "Last card!"**: ticked by default. A player caught with one card left who has not called "Last card!" draws 2 cards, and **Catch!** is active.
 - **House rules**, all off by default:
   - **Stacking**: stack +2/+4 onto the next player instead of drawing.
   - **Draw to match**: keep drawing until you draw a playable card.
@@ -56,8 +56,8 @@ On the board:
 
 - Playable cards are raised and the other cards are dimmed. Click a card to play it.
 - A wild card opens "Pick a color:". With **7-0 rule** on, a 7 opens "Swap hands with:".
-- Buttons appear as needed: **Draw**, **Pass**, **Call UNO!** and **Catch!**.
-- Playing your second-to-last card declares UNO for you.
+- Buttons appear as needed: **Draw**, **Pass**, **Last card!** and **Catch!**.
+- Playing your second-to-last card calls "Last card!" for you.
 - A banner reads "{winner} wins!" or "Game over".
 
 ## Chess
@@ -96,18 +96,18 @@ In **Tic-Tac-Toe**, choose the opponent and whether you play **X**, **O** or a r
 
 In **Rock-Paper-Scissors**, choose the opponent and a best-of-three, five or seven match. Pick **Rock**, **Paper** or **Scissors** each round. Choices stay hidden until both are in, then the result and score update.
 
-## Blackjack, Wordle and other game packages
+## Blackjack, Five Letters and other game packages
 
-Blackjack and Wordle are also official game packages for Conversation Mode. Install them the same way. Once installed, you start one from `/games`, and it has its own **Commands** switch (see [Let characters start games](#let-characters-start-games-on-their-own)).
+Blackjack and Five Letters are also official game packages for Conversation Mode. Install them the same way. Once installed, you start one from `/games`, and it has its own **Commands** switch (see [Let characters start games](#let-characters-start-games-on-their-own)).
 
 - **Blackjack**: play blackjack against the house.
-- **Wordle**: one word a day, raced with your characters.
+- **Five Letters**: one word a day, raced with your characters.
 
 ## End a game early
 
 Every board has an X button.
 
-- **UNO**: **End game**. It asks "End this game?" first.
+- **Last Card**: **End game**. It asks "End this game?" first.
 - **Chess**: **Resign**. It asks "Resign and end this game?" first.
 - **Poker**: **End game**. It asks "End this poker game?" first. After the session ends it reads **Close**.
 - **8-Ball Pool**: **End game**. It asks "End this pool game?" first. After the match ends it reads **Close**.
@@ -119,7 +119,7 @@ Ending a game early deletes its state and records no winner.
 
 Open **Chat Settings → Agents → Commands**, or use the **Automation** step when you create the chat. The master **Commands** switch controls all character-run actions, including table games, selfies and calls. With it off, characters start nothing on their own.
 
-Each installed game has its own switch, on unless you turn it off: **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** and **Rock-Paper-Scissors**. Other game packages, such as Blackjack or Wordle, get a switch named after the game. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use).
+Each installed game has its own switch, on unless you turn it off: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** and **Rock-Paper-Scissors**. Other game packages, such as Blackjack or Five Letters, get a switch named after the game. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use).
 
 These switches control only what characters do. A game's slash command and the "let's play" phrase work even when its switch is off.
 

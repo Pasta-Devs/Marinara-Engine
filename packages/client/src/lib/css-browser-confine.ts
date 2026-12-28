@@ -291,16 +291,16 @@ export function confineCss(css: string, scopeSelector: string, policy: CssPolicy
   }
 }
 
-let spareRule: CSSStyleRule | undefined;
+// The sheet, not its rule: a rule does not keep its sheet, and without one Firefox throws at the next `cssText`.
+let spareSheet: CSSStyleSheet | undefined;
 
 /** A declaration block that styles nothing. It parses declarations and nothing else. */
 function spareBlock(): CSSStyleDeclaration {
-  if (!spareRule) {
-    const sheet = new CSSStyleSheet();
-    sheet.insertRule("x {}", 0);
-    spareRule = sheet.cssRules[0] as CSSStyleRule;
+  if (!spareSheet) {
+    spareSheet = new CSSStyleSheet();
+    spareSheet.insertRule("x {}", 0);
   }
-  return spareRule.style;
+  return (spareSheet.cssRules[0] as CSSStyleRule).style;
 }
 
 /**

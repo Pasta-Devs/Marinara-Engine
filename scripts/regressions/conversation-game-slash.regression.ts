@@ -13,7 +13,7 @@ const availability = {
     "rock-paper-scissors",
   ]),
   conversationGames: [
-    { packageId: "uno", packageName: "UNO", command: "/uno", aliases: ["uno"] },
+    { packageId: "uno", packageName: "Last Card", command: "/lastcard", aliases: ["uno"] },
     { packageId: "chess", packageName: "Chess", command: "/chess", aliases: ["chess"] },
     { packageId: "poker", packageName: "Poker", command: "/poker", aliases: ["poker", "hold'em"] },
     {
@@ -37,12 +37,12 @@ const availability = {
   ],
 };
 
-for (const command of ["/uno", "/chess", "/poker", "/8ball", "/tictactoe", "/rps"]) {
+for (const command of ["/lastcard", "/uno", "/chess", "/poker", "/8ball", "/tictactoe", "/rps"]) {
   assert.ok(matchSlashCommand(command, availability), `${command} must be registered after its package is installed`);
 }
 
 const uno = matchSlashCommand("/uno", availability);
-assert.equal(uno?.command.name, "uno", "An installed game's primary slash command must be registered");
+assert.equal(uno?.command.name, "lastcard", "A renamed game's earlier command must still open it");
 await uno?.command.execute("", { chatId: "conversation-chat", mode: "conversation" } as never);
 assert.deepEqual(useConversationGamesStore.getState().setup, {
   packageId: "uno",
@@ -54,7 +54,7 @@ assert.equal(pool?.command.name, "8ball", "Single-token package aliases must bec
 const ttt = matchSlashCommand("/ttt", availability);
 assert.equal(ttt?.command.name, "tictactoe", "Tic-Tac-Toe's short alias must open the installed game");
 assert.equal(
-  getSlashCompletions("/un", availability).some((command) => command.name === "uno"),
+  getSlashCompletions("/last", availability).some((command) => command.name === "lastcard"),
   true,
   "Installed game commands must appear in slash autocomplete",
 );

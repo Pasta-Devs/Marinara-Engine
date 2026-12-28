@@ -46,6 +46,8 @@
 .omnibar-settings-sheet {
   position: absolute;
   inset: 0;
+  /* The view covers the omnibar's header, which holds the status bar's height. */
+  padding-top: env(safe-area-inset-top);
   /* Above everything the panel stacks, the header sprite included. */
   z-index: 100;
   /* --card is translucent; laid over the opaque background so the list never shows through. */
@@ -55,7 +57,7 @@
 .omnibar-settings-sheet__card {
   height: 100%;
   overflow-y: auto;
-  padding: 0 0.75rem 0.75rem;
+  padding: 0 0.75rem max(0.75rem, var(--mari-bottom-clearance));
 }
 
 .omnibar-settings-sheet__header {
@@ -389,6 +391,7 @@
    that window's sliders, and the window resizes behind it as the slider moves. Blur brings the full sheet back. */
 .omnibar-settings-sheet[data-sizing] {
   inset: auto;
+  padding-top: 0;
   bottom: 1rem;
   left: 50%;
   width: min(32rem, calc(100% - 2rem));
