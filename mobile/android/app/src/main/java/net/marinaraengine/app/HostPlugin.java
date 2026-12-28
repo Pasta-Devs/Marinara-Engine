@@ -104,7 +104,7 @@ public class HostPlugin extends Plugin {
 
     private static final String TAG = "MarinaraHost";
     private static final String BLANK = "about:blank";
-    private static final String PREFERENCES = "host";
+    static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
     /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
     private static final String PHONE = "phone";

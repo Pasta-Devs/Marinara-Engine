@@ -212,6 +212,7 @@ import {
 import { TrackerCardColorSettings } from "./settings/TrackerCardColorSettings";
 import { PushNotificationSettings } from "./settings/PushNotificationSettings";
 import { UiStyleSettings } from "./settings/UiStyleSettings";
+import { AppIconSetting } from "./settings/AppIconSetting";
 import { ImageStyleProfilesEditor } from "./settings/ImageStyleProfilesEditor";
 import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
@@ -3590,6 +3591,8 @@ function AppearanceSettings() {
               className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
             />
           </div>
+
+          <AppIconSetting anchorId={getSettingsControlAnchorId("app-icon")} />
 
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("disable-seasonal-themes")}

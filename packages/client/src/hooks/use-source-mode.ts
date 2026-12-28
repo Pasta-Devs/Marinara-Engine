@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SourceModeReply, SourceModeState } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { useAppIcon } from "../lib/app-icon";
 import { sourceModeKeys } from "../lib/query-keys";
 import { useDesktopChannel } from "./use-desktop-channel";
 import { useServerIsDesktopApp } from "./use-update-channel";
@@ -52,12 +53,14 @@ export function useHiddenSettings(): ReadonlySet<string> {
   const hasSourceMode = useSourceMode() !== undefined;
   // The desktop app has release channels of its own once its shell says so (DesktopChannelSettings).
   const hasDesktopChannels = useDesktopChannel() !== undefined;
+  const hasAppIcon = useAppIcon() !== "";
   return useMemo(
     () =>
       new Set([
         ...(serverIsDesktopApp && !hasDesktopChannels ? ["release-channel"] : []),
         ...(hasSourceMode ? [] : ["source-mode"]),
+        ...(hasAppIcon ? [] : ["app-icon"]),
       ]),
-    [serverIsDesktopApp, hasDesktopChannels, hasSourceMode],
+    [serverIsDesktopApp, hasDesktopChannels, hasSourceMode, hasAppIcon],
   );
 }
