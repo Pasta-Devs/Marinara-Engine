@@ -721,6 +721,17 @@ for (const [matte, ...gems] of [
       paint(34 + x, 60 + y, ink, outline ? 0.3 : 0.9);
     }
   }
+  // A small soft gap shows less of the backdrop, and the ink line at its edge mixes in.
+  const line = skin.map((value, channel) => (value + ink[channel]!) / 2);
+  const soft = [
+    [skin, 0.15],
+    [skin, 0.44],
+    [skin, 0.38],
+    [skin, 0.27],
+    [line, 0.27],
+    [ink, 0],
+  ] as const;
+  for (let y = 0; y < 6; y++) soft.forEach(([color, shows], x) => paint(33 + x, 74 + y, color, shows));
   const kept: [number, number][] = [];
   for (let y = 0; y < 6; y++) {
     for (let x = 0; x < 4; x++) {
@@ -737,6 +748,13 @@ for (const [matte, ...gems] of [
       if (distance > 15) continue;
       if (distance > 12) paint(x, y, skin, 0.6);
       else paint(x, y, ink);
+      kept.push([x, y]);
+    }
+  }
+  // A painted shimmer in the color of a gap fades out slowly.
+  for (let y = 33; y < 48; y++) {
+    for (let x = 43; x < 58; x++) {
+      paint(x, y, skin, Math.max(0, 0.42 - Math.hypot(x - 50, y - 40) * 0.06));
       kept.push([x, y]);
     }
   }
@@ -762,6 +780,17 @@ for (const [matte, ...gems] of [
       [outline.red, outline.green, outline.blue].every((value, channel) => Math.abs(value - ink[channel]!) <= 12),
       `leave ink color in the outline at 34,${y} on ${matte}: ${JSON.stringify(outline)}`,
     );
+  }
+  for (let y = 74; y < 80; y++) {
+    soft.forEach(([color, shows], x) => {
+      const { red, green, blue, alpha } = pixelAt(data, size, 33 + x, y);
+      const label = `${33 + x},${y} on ${matte}: ${[red, green, blue, alpha]}`;
+      assert.ok(Math.abs(alpha - 255 * (1 - shows)) <= 24, `see through the soft gap at ${label}`);
+      assert.ok(
+        [red, green, blue].every((value, channel) => Math.abs(value - color[channel]!) <= 24),
+        `leave the color around the soft gap at ${label}`,
+      );
+    });
   }
   for (const [x, y] of kept) {
     assert.deepEqual(pixelAt(data, size, x, y), pixelAt(pixels, size, x, y), `keep ${x},${y} on ${matte}`);
