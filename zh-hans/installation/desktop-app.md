@@ -144,6 +144,37 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 用 `.deb` 安装的应用无法替换自己；AppImage 如果放在应用不能写入的文件夹里，也是一样。这时应用会提供 **Open the download page**(打开下载页面)。下载新版本，退出 Marinara，然后用它覆盖你现有的版本。
 
+<a id="switch-to-a-pre-release-channel"></a>
+
+## 切换到预发布通道
+
+应用自带 **Latest Stable**，也就是最新的正式发布版本。你可以把它切换到 **Staging/UAT** 这样的预发布分支，在新功能发布前先试用。预发布版本可能还没做完。
+
+1. 打开 **Settings → Advanced → Server & Updates**(设置 → 高级 → 服务器与更新)，找到 **Release Channel**(发布通道)。
+2. 选一个通道。下面那行会说明这个通道是什么。
+3. 点击 **Switch channel**(切换通道)，然后在应用的询问里点击 **Accept**(接受)。
+4. 点击 **Restart now**(立即重启)；如果想在下次启动应用时再切换，点击 **Later**(稍后)。
+
+在新通道上第一次启动需要十分钟或更久。应用会从 GitHub 下载这个分支，检查每个文件，然后在一个显示进度的窗口里安装并构建它。之后 Marinara 会在这个通道上启动，托盘图标的菜单里会显示 **Channel:**(通道) 和它的名字。
+
+如果某个通道用比你现有数据更新的存储格式保存数据，应用会先把你的数据复制到数据文件夹里的 `storage-backups` 文件夹，并告诉你位置。旧版本打不开新格式的数据，所以在确定要留在这个通道之前，请保留这份副本。
+
+<a id="update-a-pre-release-channel"></a>
+
+### 更新预发布通道
+
+应用每次启动时都会检查通道的分支有没有更新的版本，更新前会先问你。点击 **Update**(更新)，应用会在 Marinara 继续运行的同时构建新版本。构建完成后 Marinara 会重启。选 **Later** 的话，应用会在下一个更新的版本出现时再问，或者在你从托盘图标的菜单里选 **Check for updates now** 时再问。
+
+<a id="go-back-to-latest-stable"></a>
+
+### 回到 Latest Stable
+
+在 **Release Channel** 里选 **Latest Stable**，点击 **Switch channel**，然后重启应用。下次启动时，应用会删除这个通道的文件。
+
+如果这个通道已经用更新的存储格式保存了你的数据，应用会拒绝切换回去，因为 Latest Stable 打不开这些数据。请留在这个通道上，等 Latest Stable 跟上，或者恢复 `storage-backups` 里的副本。
+
+如果某个通道构建失败或无法启动，Marinara 这一次会运行 Latest Stable，告诉你原因，并在下次启动时再试。通道和[源码模式](#let-professor-mari-change-marinaras-own-code)不能同时开启：切换到通道会关闭源码模式。
+
 <a id="find-your-data-and-settings"></a>
 
 ## 找到你的数据和设置
@@ -287,7 +318,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 - **Speech-to-text**(语音转文字)，也就是聊天输入框里的麦克风按钮，在应用的窗口里不能用。在托盘图标的菜单里选择 **Open in browser**，然后在支持它的浏览器里听写，例如 Chrome 或 Safari。在 Mac 上，应用完全无法使用麦克风。
 - **拼写检查**在 Windows 和 Linux 上跟随你的系统语言，在英语、法语、德语、印地语、韩语、波兰语、葡萄牙语、俄语和西班牙语中无需联网即可使用。对于其他语言，Linux 上没有拼写检查，而 Windows 如果安装了该语言，就会使用自带的拼写检查。macOS 使用自带的拼写检查。
 - **右键点击**带下划线的单词，可以选择一个建议，或选择 **Add to dictionary**(添加到词典)。在 macOS 和 Windows 上，**Add to dictionary** 还会把单词加入系统词典，其他程序也使用这个词典。在任何文本框中点击右键，都会出现 **Cut**(剪切)、**Copy** 和 **Paste**(粘贴)。
-- **更新**由应用自己提供。**Settings** 里没有 **Release Channel**(发布通道)，也没有 **Apply Update**(应用更新)。
+- **更新**由应用自己提供。**Settings** 里有 **Release Channel**(发布通道)，但没有 **Apply Update**(应用更新)。参见[切换到预发布通道](#switch-to-a-pre-release-channel)。
 
 ## 卸载应用
 

@@ -225,6 +225,9 @@ Marinara puede comprobar en GitHub si hay una versión más reciente. Algunas in
 
 - **Latest Stable:** los lanzamientos etiquetados como `vX.Y.Z`. Esta es la opción normal.
 - **Staging/UAT:** compilaciones de prueba previas al lanzamiento, que pueden estar sin terminar. Elegirla muestra el aviso "Staging builds are pre-release tester builds. Back up your app data before applying them."
+- Aquí también aparecen otras ramas de prelanzamiento cuando el equipo de Marinara las incluye, cada una con su propio aviso. La lista es `release-channels.json` en el repositorio.
+
+La app de escritorio tiene su propio selector de **Release Channel**. Consulta [Cambiar a un canal de prelanzamiento](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
 Cuando eliges un canal distinto en un navegador de la propia computadora del servidor, el botón de actualización dice **Switch to** seguido del nombre del canal. Funciona incluso cuando las actualizaciones normales dentro de la app están desactivadas, y muestra **Switching…** mientras se ejecuta. Los dispositivos remotos no pueden hacerlo salvo que cumplan las condiciones de **Apply Update** de abajo.
 
@@ -245,7 +248,7 @@ Si la comprobación falla, ves "Could not check for updates. Try again later." E
 **Apply Update** (Aplicar actualización) actualiza una copia de git desde el navegador. Aparece solo cuando se cumplen todas estas condiciones:
 
 - La instalación es una copia de git. Los contenedores y otras instalaciones no pueden aplicar de esta forma.
-- La rama es `main`, `master` o `staging`, o un checkout desacoplado (detached). Una copia en cualquier otra rama cuenta como un checkout de desarrollo y Marinara se niega.
+- La rama es `main`, `master`, `staging` o la rama de un canal de versiones de la lista, o un checkout desacoplado (detached). Una copia en cualquier otra rama cuenta como un checkout de desarrollo y Marinara se niega.
 - El dueño del servidor definió `UPDATES_APPLY_ENABLED=true` en el archivo `.env` del servidor.
 - `UPDATES_APPLY_DISABLED` no está definido. Bloquea toda aplicación, incluido el cambio de canal, y los lanzadores de desarrollo lo definen.
 

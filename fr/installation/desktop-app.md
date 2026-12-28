@@ -144,6 +144,37 @@ Pour arrêter les recherches automatiques, désactive **Check for updates automa
 
 L'installation `.deb` ne peut pas se remplacer toute seule, et une AppImage placée dans un dossier où elle ne peut pas écrire non plus. L'application propose alors **Open the download page** (ouvrir la page de téléchargement). Télécharge la nouvelle version, quitte Marinara et installe-la par-dessus celle que tu as.
 
+<a id="switch-to-a-pre-release-channel"></a>
+
+## Passer à un canal de préversion
+
+L'application est fournie avec **Latest Stable**, la dernière version publiée. Tu peux la faire passer sur une branche de préversion, comme **Staging/UAT**, pour essayer de nouvelles fonctions avant leur sortie. Les préversions peuvent être inachevées.
+
+1. Ouvre **Settings → Advanced → Server & Updates** (paramètres → avancé → serveur et mises à jour) et trouve **Release Channel** (canal de publication).
+2. Choisis un canal. La ligne en dessous indique ce qu'est ce canal.
+3. Clique sur **Switch channel** (changer de canal), puis sur **Accept** (accepter) dans la question de l'application.
+4. Clique sur **Restart now** (redémarrer maintenant), ou sur **Later** (plus tard) pour changer au prochain démarrage de l'application.
+
+Le premier démarrage sur un nouveau canal prend dix minutes ou plus. L'application télécharge la branche depuis GitHub, vérifie chaque fichier, puis l'installe et la compile dans une fenêtre qui montre la progression. Ensuite, Marinara démarre sur ce canal, et le menu de l'icône de notification affiche **Channel:** (canal) suivi de son nom.
+
+Quand un canal enregistre tes données dans un format de stockage plus récent que celui de tes données, l'application copie d'abord tes données dans le dossier `storage-backups` de ton dossier de données et te dit où. Les anciennes versions ne peuvent pas ouvrir des données dans un format plus récent, alors garde cette copie jusqu'à ce que tu sois sûr de vouloir rester.
+
+<a id="update-a-pre-release-channel"></a>
+
+### Mettre à jour un canal de préversion
+
+À chaque démarrage, l'application vérifie si la branche du canal a une version plus récente et demande avant de mettre à jour. Clique sur **Update** (mettre à jour) pour compiler la nouvelle version pendant que Marinara continue de tourner. Marinara redémarre une fois la compilation terminée. Avec **Later**, l'application redemande à la prochaine version plus récente, ou quand tu choisis **Check for updates now** dans le menu de l'icône de notification.
+
+<a id="go-back-to-latest-stable"></a>
+
+### Revenir à Latest Stable
+
+Choisis **Latest Stable** sous **Release Channel**, clique sur **Switch channel**, puis redémarre l'application. L'application supprime les fichiers du canal au prochain démarrage.
+
+Si le canal a déjà enregistré tes données dans un format de stockage plus récent, l'application refuse de revenir en arrière, car Latest Stable ne peut pas ouvrir ces données. Reste sur le canal jusqu'à ce que Latest Stable ait rattrapé son retard, ou restaure la copie de `storage-backups`.
+
+Si la compilation d'un canal échoue ou ne démarre pas, Marinara exécute Latest Stable pour ce démarrage, te dit pourquoi et réessaie au prochain démarrage. Le canal et le [mode code source](#let-professor-mari-change-marinaras-own-code) ne peuvent pas être actifs en même temps : passer à un canal désactive le mode code source.
+
 <a id="find-your-data-and-settings"></a>
 
 ## Trouver tes données et tes réglages
@@ -287,7 +318,7 @@ La copie reste sur le disque avec ses modifications, et l'application la réutil
 - **Speech-to-text** (reconnaissance vocale), le bouton de microphone des champs de saisie du chat, ne fonctionne pas dans la fenêtre de l'application. Choisis **Open in browser** dans le menu de l'icône de notification et dicte ton texte là, dans un navigateur qui le permet, comme Chrome ou Safari. Sur un Mac, l'application ne peut pas du tout utiliser le microphone.
 - **Le correcteur orthographique** suit la langue de ton système sous Windows et Linux, et fonctionne sans connexion internet en anglais, français, allemand, hindi, coréen, polonais, portugais, russe et espagnol. Pour toute autre langue, il n'y a pas de correcteur orthographique sous Linux, et Windows utilise le sien si cette langue y est installée. macOS utilise son propre correcteur orthographique.
 - **Fais un clic droit** sur un mot souligné pour choisir une suggestion ou **Add to dictionary** (ajouter au dictionnaire). Sous macOS et Windows, **Add to dictionary** ajoute aussi le mot au dictionnaire du système, que d'autres programmes utilisent. Dans tout champ de texte, un clic droit propose **Cut** (couper), **Copy** et **Paste** (coller).
-- **Les mises à jour** viennent de l'application elle-même. Dans **Settings**, il n'y a ni **Release Channel** (canal de publication) ni **Apply Update** (appliquer la mise à jour).
+- **Les mises à jour** viennent de l'application elle-même. Dans **Settings**, il y a **Release Channel** (canal de publication), mais pas **Apply Update** (appliquer la mise à jour). Voir [Passer à un canal de préversion](#switch-to-a-pre-release-channel).
 
 ## Désinstaller l'application
 

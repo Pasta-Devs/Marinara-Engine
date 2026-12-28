@@ -29,8 +29,8 @@
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "4d0782106516efb9e7e3d2541c0415b3ff807e9e708db3bcdbacecb2872d3060",
-      "bytes": 30942
+      "sha256": "e1d46a4245b5d67c3c259092baefd542a05ca5e4e36eee8aef7b6b973eb9524e",
+      "bytes": 31370
     },
     {
       "path": "agents/advanced-memory.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "29a68cf1b1e5f89550b84e59e18eef5d986ccfbdea4ea5f614be07725978534f",
-      "bytes": 28808
+      "sha256": "8a1739e3d86dbfbeabac01472721c8506c1b4c208f83ca3ee53b22fa6dd92cd6",
+      "bytes": 31946
     },
     {
       "path": "installation/ios-pwa.md",

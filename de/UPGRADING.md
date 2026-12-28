@@ -221,6 +221,9 @@ Marinara kann bei GitHub nach einer neueren Version suchen. Manche Installatione
 
 - **Latest Stable:** getaggte `vX.Y.Z`-Releases. Das ist die übliche Wahl.
 - **Staging/UAT:** Vorab-Builds für Testende, die unfertig sein können. Bei dieser Wahl erscheint die Warnung „Staging builds are pre-release tester builds. Back up your app data before applying them.“
+- Weitere Vorabversions-Branches erscheinen hier ebenfalls, wenn das Marinara-Team sie aufnimmt, jeder mit einer eigenen Warnung. Die Liste ist `release-channels.json` im Repository.
+
+Die Desktop-App hat eine eigene Auswahl für **Release Channel**. Siehe [Zu einem Vorabversions-Kanal wechseln](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
 Wählst du in einem Browser auf dem Rechner des Servers einen anderen Kanal, heißt die Update-Schaltfläche **Switch to**, gefolgt vom Kanalnamen. Sie funktioniert selbst dann, wenn gewöhnliche Updates in der App abgeschaltet sind, und zeigt **Switching…**, solange der Wechsel läuft. Entfernte Geräte können das nur, wenn sie die Bedingungen für **Apply Update** (Update einspielen) unten erfüllen.
 
@@ -241,7 +244,7 @@ Schlägt die Prüfung fehl, erscheint „Could not check for updates. Try again 
 **Apply Update** aktualisiert eine Git-Kopie aus dem Browser heraus. Die Schaltfläche erscheint nur, wenn alle diese Punkte zutreffen:
 
 - Die Installation ist eine Git-Kopie. Container und andere Installationen können Updates nicht auf diesem Weg einspielen.
-- Der Branch ist `main`, `master` oder `staging`, oder die Kopie steht ohne Branch auf einem Commit (detached). Eine Kopie auf einem anderen Branch gilt als Entwicklungs-Installation, und Marinara verweigert das Update.
+- Der Branch ist `main`, `master`, `staging` oder der Branch eines aufgeführten Release-Kanals, oder die Kopie steht ohne Branch auf einem Commit (detached). Eine Kopie auf einem anderen Branch gilt als Entwicklungs-Installation, und Marinara verweigert das Update.
 - Der Server-Betreiber hat `UPDATES_APPLY_ENABLED=true` in der `.env`-Datei des Servers gesetzt.
 - `UPDATES_APPLY_DISABLED` ist nicht gesetzt. Diese Variable sperrt jedes Einspielen, auch den Kanalwechsel, und Launcher für Entwickler setzen sie.
 

@@ -144,6 +144,37 @@ Um die automatische Suche abzuschalten, schalte im Menü des Tray-Symbols **Chec
 
 Eine `.deb`-Installation kann sich nicht selbst ersetzen, und ein AppImage kann es auch nicht, wenn es nicht in seinen Ordner schreiben darf. Die App bietet dann **Open the download page** (Downloadseite öffnen) an. Lade die neue Version herunter, beende Marinara und installier sie über die vorhandene.
 
+<a id="switch-to-a-pre-release-channel"></a>
+
+## Zu einem Vorabversions-Kanal wechseln
+
+Die App kommt mit **Latest Stable**, dem neuesten Release. Du kannst sie auf einen Vorabversions-Branch wie **Staging/UAT** umstellen, um neue Funktionen auszuprobieren, bevor sie erscheinen. Vorabversionen können unfertig sein.
+
+1. Öffne **Settings → Advanced → Server & Updates** (Einstellungen → Erweitert → Server und Updates) und such **Release Channel** (Release-Kanal).
+2. Wähle einen Kanal. Die Zeile darunter sagt, was das für ein Kanal ist.
+3. Klick auf **Switch channel** (Kanal wechseln) und dann in der Frage der App auf **Accept** (annehmen).
+4. Klick auf **Restart now** (jetzt neu starten) oder auf **Later** (später), um beim nächsten Start der App zu wechseln.
+
+Der erste Start auf einem neuen Kanal dauert zehn Minuten oder länger. Die App lädt den Branch von GitHub herunter, prüft jede Datei und installiert und baut ihn dann in einem Fenster, das den Fortschritt zeigt. Danach startet Marinara auf diesem Kanal, und im Menü des Tray-Symbols steht **Channel:** (Kanal) mit seinem Namen.
+
+Speichert ein Kanal deine Daten in einem neueren Speicherformat, als deine Daten haben, kopiert die App deine Daten zuerst in den Ordner `storage-backups` in deinem Datenordner und sagt dir, wo die Kopie liegt. Ältere Versionen können Daten in einem neueren Format nicht öffnen, also behalte die Kopie, bis du sicher bist, dass du bleiben willst.
+
+<a id="update-a-pre-release-channel"></a>
+
+### Einen Vorabversions-Kanal aktualisieren
+
+Bei jedem Start prüft die App, ob der Branch des Kanals eine neuere Version hat, und fragt, bevor sie aktualisiert. Klick auf **Update** (aktualisieren), um die neue Version zu bauen, während Marinara weiterläuft. Sobald sie gebaut ist, startet Marinara neu. Mit **Later** fragt die App bei der nächsten neueren Version wieder, oder wenn du im Menü des Tray-Symbols **Check for updates now** wählst.
+
+<a id="go-back-to-latest-stable"></a>
+
+### Zurück zu Latest Stable
+
+Wähle unter **Release Channel** den Kanal **Latest Stable**, klick auf **Switch channel** und starte die App dann neu. Beim nächsten Start löscht die App die Dateien des Kanals.
+
+Hat der Kanal deine Daten schon in einem neueren Speicherformat gespeichert, verweigert die App den Wechsel zurück, weil Latest Stable diese Daten nicht öffnen kann. Bleib auf dem Kanal, bis Latest Stable aufgeholt hat, oder stelle die Kopie aus `storage-backups` wieder her.
+
+Schlägt der Build eines Kanals fehl oder startet er nicht, führt Marinara bei diesem Start Latest Stable aus, sagt dir warum und versucht es beim nächsten Start noch einmal. Der Kanal und der [Quellcode-Modus](#let-professor-mari-change-marinaras-own-code) können nicht gleichzeitig an sein: Ein Wechsel zu einem Kanal schaltet den Quellcode-Modus aus.
+
 <a id="find-your-data-and-settings"></a>
 
 ## Deine Daten und Einstellungen finden
@@ -287,7 +318,7 @@ Die Kopie bleibt mit ihren Änderungen auf dem Laufwerk, und die App verwendet s
 - **Speech-to-text**, die Mikrofon-Schaltfläche in den Chat-Eingabefeldern, funktioniert im Fenster der App nicht. Wähl im Menü des Tray-Symbols **Open in browser** und diktier dort, in einem Browser, der das unterstützt, etwa Chrome oder Safari. Auf einem Mac kann die App das Mikrofon überhaupt nicht nutzen.
 - **Die Rechtschreibprüfung** richtet sich unter Windows und Linux nach der Sprache deines Systems und funktioniert ohne Internetverbindung für Englisch, Französisch, Deutsch, Hindi, Koreanisch, Polnisch, Portugiesisch, Russisch und Spanisch. Für jede andere Sprache gibt es unter Linux keine Rechtschreibprüfung, und Windows verwendet seine eigene, wenn diese Sprache dort installiert ist. macOS verwendet seine eigene Rechtschreibprüfung.
 - **Klick mit der rechten Maustaste** auf ein unterstrichenes Wort und wähl einen Vorschlag oder **Add to dictionary** (zum Wörterbuch hinzufügen). Unter macOS und Windows trägt **Add to dictionary** das Wort zusätzlich in das Wörterbuch des Systems ein, das auch andere Programme nutzen. In jedem Textfeld bietet ein Rechtsklick **Cut** (Ausschneiden), **Copy** und **Paste** (Einfügen).
-- **Updates** kommen von der App selbst. In den **Settings** gibt es weder **Release Channel** (Release-Kanal) noch **Apply Update** (Update einspielen).
+- **Updates** kommen von der App selbst. In den **Settings** gibt es **Release Channel** (Release-Kanal), aber kein **Apply Update** (Update einspielen). Siehe [Zu einem Vorabversions-Kanal wechseln](#switch-to-a-pre-release-channel).
 
 ## App deinstallieren
 

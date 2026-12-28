@@ -225,6 +225,9 @@ Marinara pode consultar o GitHub para ver se existe uma versão mais nova. Algum
 
 - **Latest Stable:** as versões marcadas como `vX.Y.Z`. É a escolha normal.
 - **Staging/UAT:** compilações de teste, anteriores ao lançamento, que podem estar inacabadas. Ao escolher esse canal, aparece o aviso "Staging builds are pre-release tester builds. Back up your app data before applying them."
+- Outros branches de pré-lançamento também aparecem aqui quando a equipe do Marinara os inclui, cada um com seu próprio aviso. A lista é o `release-channels.json` do repositório.
+
+O aplicativo para desktop tem seu próprio seletor de **Release Channel**. Veja [Trocar para um canal de pré-lançamento](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
 Quando você escolhe outro canal em um navegador no próprio computador do servidor, o botão de atualização mostra **Switch to** (mudar para) seguido do nome do canal. Ele funciona mesmo com as atualizações normais dentro do aplicativo desligadas, e mostra **Switching…** enquanto roda. Os dispositivos remotos só conseguem fazer isso se atenderem às condições de **Apply Update** (aplicar a atualização) descritas abaixo.
 
@@ -245,7 +248,7 @@ Se a verificação falhar, aparece "Could not check for updates. Try again later
 O botão **Apply Update** atualiza uma instalação via Git pelo navegador. Ele só aparece quando todas estas condições são verdadeiras:
 
 - A instalação é via Git. Contêineres e outras instalações não conseguem aplicar a atualização por esse caminho.
-- O branch é `main`, `master` ou `staging`, ou um checkout destacado. Uma cópia em qualquer outro branch conta como uma cópia de desenvolvimento, e Marinara se recusa.
+- O branch é `main`, `master`, `staging` ou o branch de um canal de versão da lista, ou um checkout destacado. Uma cópia em qualquer outro branch conta como uma cópia de desenvolvimento, e Marinara se recusa.
 - O dono do servidor definiu `UPDATES_APPLY_ENABLED=true` no arquivo `.env` do servidor.
 - `UPDATES_APPLY_DISABLED` não está definido. Ele bloqueia toda aplicação de atualização, inclusive a troca de canal, e os inicializadores de desenvolvimento o definem.
 
