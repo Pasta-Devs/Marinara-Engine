@@ -254,11 +254,14 @@ export class ContextFitError extends Error {
 export class LLMHttpError extends Error {
   readonly status: number;
   readonly retryAfterMs?: number;
-  constructor(message: string, options: { status: number; retryAfterMs?: number }) {
+  /** The provider said the quota or balance is used up, so waiting a minute and asking again cannot help. */
+  readonly quotaExhausted?: boolean;
+  constructor(message: string, options: { status: number; retryAfterMs?: number; quotaExhausted?: boolean }) {
     super(message);
     this.name = "LLMHttpError";
     this.status = options.status;
     this.retryAfterMs = options.retryAfterMs;
+    this.quotaExhausted = options.quotaExhausted;
   }
 }
 
@@ -280,11 +283,51 @@ export function parseRetryAfterMs(headerValue: string | null | undefined): numbe
   return deltaMs > 0 ? deltaMs : 0;
 }
 
-/** Read the status + Retry-After off a Response and build a typed rate-limit-aware error. */
-export function llmHttpErrorFromResponse(message: string, response: Response): LLMHttpError {
+/**
+ * What OpenAI puts in `error.code` (or, for the first, `error.type`) of a 429 whose balance or spend limit is used up.
+ * Its error guide says retrying these does not restore access.
+ */
+const EXHAUSTED_QUOTA_CODES = new Set<unknown>([
+  "insufficient_quota",
+  "credit_balance_exhausted",
+  "organization_spend_limit_exceeded",
+  "project_spend_limit_exceeded",
+  "api_key_spend_limit_exceeded",
+  "organization_usage_limit_exceeded",
+]);
+
+/**
+ * True only when a 429's body plainly says the quota is used up for today or the account is empty. Everything else,
+ * per-minute limits and bodies we cannot read included, stays an ordinary rate limit that is worth waiting out.
+ */
+function saysQuotaExhausted(body: string): boolean {
+  try {
+    const parsed = JSON.parse(body);
+    // Google's OpenAI-compatible endpoint wraps the error in an array.
+    const error = (Array.isArray(parsed) ? parsed[0] : parsed)?.error;
+    if (EXHAUSTED_QUOTA_CODES.has(error?.code) || EXHAUSTED_QUOTA_CODES.has(error?.type)) return true;
+    if (error?.status !== "RESOURCE_EXHAUSTED") return false;
+    // Google sends a RetryInfo of a few seconds even with a used-up daily quota, so that is not read here. Its JSON
+    // leaves out a `quotaValue` of 0, which then shows only in the message ("limit: 0, model: ...").
+    if (/\blimit: 0(?![\d.])/u.test(String(error.message))) return true;
+    const details: Array<{ violations?: Array<{ quotaId?: unknown; quotaValue?: unknown }> }> = error.details ?? [];
+    return details
+      .flatMap((detail) => detail.violations ?? [])
+      .some(({ quotaId, quotaValue }) => /per-?day/iu.test(String(quotaId)) || String(quotaValue) === "0");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Read the status + Retry-After off a Response and build a typed rate-limit-aware error. `body` is the whole error
+ * body, before it is shortened for the message.
+ */
+export function llmHttpErrorFromResponse(message: string, response: Response, body = ""): LLMHttpError {
   return new LLMHttpError(message, {
     status: response.status,
     retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")),
+    quotaExhausted: response.status === 429 && saysQuotaExhausted(body),
   });
 }
 
@@ -1167,7 +1210,7 @@ export abstract class BaseLLMProvider {
     });
     if (!res.ok) {
       const body = await res.text();
-      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res, body);
     }
     const json = await res.json();
     return parseEmbeddingResponse(json);
@@ -1191,7 +1234,7 @@ export abstract class BaseLLMProvider {
     });
     if (!res.ok) {
       const body = await res.text();
-      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res, body);
     }
     return parseEmbeddingResponse(await res.json());
   }

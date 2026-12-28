@@ -1093,6 +1093,16 @@ async function runTyped(line: string): Promise<FormRun> {
   const unhide = await runForm("roleplay", "unhide", { rangeFrom: 1, rangeTo: 3 });
   assert.equal(unhide.line, "/unhide 1-3");
   assert.equal(unhide.requests.filter((request) => request.method === "PATCH").length, 0, "nothing was hidden");
+  // Unhide has Hide's picker in Roleplay, and no picker in Conversation.
+  const unhideBob = await runForm("roleplay", "unhide", { rangeFrom: 1, rangeTo: 3, who: "bob" });
+  assert.equal(unhideBob.line, '/unhide 1-3 "Bob \\"Builder\\" Lee"');
+  assert.equal(unhideBob.feedback, undefined, "the name is read back");
+  assert.equal(getComposerFormSpec("conversation", "unhide")!.who, undefined);
+  assert.equal(
+    unreachableCharacters(getComposerFormSpec("roleplay", "unhide")!, { mode: "roleplay", characters: cast, persona })
+      .size,
+    0,
+  );
 
   const goto = await runForm("conversation", "goto", { number: 9 });
   assert.equal(goto.line, "/goto 9");
