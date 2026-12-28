@@ -348,7 +348,12 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     pose: "explaining",
     place: "character",
     field: PERSONALITY,
-    targets: [{ at: PERSONALITY }, ...toCharacterEditor],
+    targets: [
+      { at: PERSONALITY },
+      // The editor starts with the fields most cards use; the others are added.
+      { at: inEditor("character", '[data-add-field="personality"]'), press: "Personality" },
+      ...toCharacterEditor,
+    ],
   },
   {
     id: "write-greeting",
@@ -639,7 +644,8 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     needs: "chat",
     textKey: (state, snapshot) => {
       if (snapshot.characters === 0) return "onboarding.introduction.cards.chatPickNobody";
-      return state.made.persona
+      // A persona of their own is often picked for the chat already.
+      return state.made.persona && !snapshot.chat?.hasPersona
         ? "onboarding.introduction.cards.chatPickBoth"
         : "onboarding.introduction.cards.chatPick";
     },
@@ -669,10 +675,12 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     kind: "action",
     needs: "chat",
     textKey: "onboarding.introduction.cards.chatCreate",
-    labels: { start: "ui.chat.conversationquicksetup.startChatting" },
+    labels: { start: "chat.setupPage.start" },
     pose: "explaining",
     place: "chat",
     targets: [
+      // The list of characters stays open for a second pick, and on a phone it covers Start.
+      { at: '[data-tour="character-select-done"]', first: "ui.characterselect.done" },
       { at: '[data-tour="chat-setup-start"]' },
       { at: '[data-tour="chat-setup-next"]', first: LABELS.next },
       ...toChat(true),

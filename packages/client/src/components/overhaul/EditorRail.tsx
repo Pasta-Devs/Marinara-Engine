@@ -595,7 +595,13 @@ export function AddFieldChips({
   return (
     <div className="ov-addchips">
       {items.map((item) => (
-        <button key={item.id} type="button" className="ov-addchip" onClick={() => onAdd(item.id)}>
+        <button
+          key={item.id}
+          type="button"
+          className="ov-addchip"
+          data-add-field={item.id}
+          onClick={() => onAdd(item.id)}
+        >
           <Plus size={13} aria-hidden="true" />
           {localize(item.label)}
         </button>

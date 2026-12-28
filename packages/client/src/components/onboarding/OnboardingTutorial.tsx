@@ -483,7 +483,7 @@ export const TUTORIAL_PRIMARY_BUTTON_CLASS =
   "ov-hit-y flex items-center gap-1.5 rounded-lg border border-transparent bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] active:scale-95";
 // Documentation and Teach me the AI basics: the plain secondary button (text on the secondary fill, at least 4.5:1).
 // The chrome's "active" tokens read as a disabled button at about 3.1:1 in some themes (QC panel 8, V-96).
-const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
+export const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
   "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] shadow-sm transition-all hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
 
 function visibleBox(el: Element): DOMRect | null {
@@ -1558,19 +1558,6 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         <BookOpen size="1rem" />
         {localizeUi("home.actions.documentation")}
       </button>
-      <label
-        htmlFor="onboarding-docs-language"
-        className="text-[0.6875rem] font-medium text-[var(--marinara-chat-chrome-panel-text)]"
-      >
-        {localizeUi("settings.application.docsLanguage.label")}
-      </label>
-      <LanguagePicker
-        id="onboarding-docs-language"
-        label={localizeUi("settings.application.docsLanguage.label")}
-        value={effectiveDocsLanguagePick}
-        onChange={setDocsLanguagePick}
-        options={docsLanguageOptions.length > 0 ? docsLanguageOptions : [{ code: "en", label: "English" }]}
-      />
       {kind === "full" && isLast ? (
         // The AI basics and the introduction to AI roleplay, inside the tour's last card instead of windows after it.
         <>
@@ -1586,6 +1573,19 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
           ) : null}
         </>
       ) : null}
+      <label
+        htmlFor="onboarding-docs-language"
+        className="text-[0.6875rem] font-medium text-[var(--marinara-chat-chrome-panel-text)]"
+      >
+        {localizeUi("settings.application.docsLanguage.label")}
+      </label>
+      <LanguagePicker
+        id="onboarding-docs-language"
+        label={localizeUi("settings.application.docsLanguage.label")}
+        value={effectiveDocsLanguagePick}
+        onChange={setDocsLanguagePick}
+        options={docsLanguageOptions.length > 0 ? docsLanguageOptions : [{ code: "en", label: "English" }]}
+      />
     </div>
   ) : undefined;
 

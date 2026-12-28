@@ -395,7 +395,12 @@ export function CharacterSelect(props: CharacterSelectProps) {
             // Several picks have no single click that ends them: a Done row closes the list (QC panel 2, D4; on a
             // phone there is no outside to tap).
             <div className="ov-picker-done">
-              <button type="button" className="ov-btn ov-btn--primary" onClick={close}>
+              <button
+                data-tour="character-select-done"
+                type="button"
+                className="ov-btn ov-btn--primary"
+                onClick={close}
+              >
                 {t("ui.characterselect.done")}
               </button>
             </div>

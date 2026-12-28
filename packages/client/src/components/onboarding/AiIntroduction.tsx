@@ -56,6 +56,7 @@ import { getPhoneLayout, getPointingSprite, getRingStyle, PHONE_CARD_CLASS } fro
 import {
   getTutorialTopOffset,
   TUTORIAL_CARD_CLASS,
+  TUTORIAL_DOCUMENTATION_BUTTON_CLASS,
   TUTORIAL_PRIMARY_BUTTON_CLASS,
   TUTORIAL_SECONDARY_BUTTON_CLASS,
 } from "./OnboardingTutorial";
@@ -91,9 +92,6 @@ const LAYER_CLASS =
   "mari-chrome-token-scope pointer-events-none fixed inset-0 z-[calc(var(--mari-layer-picker)+1)] pb-(--mari-bottom-clearance)";
 /** From the left of a card with Mari beside its text to the middle of her picture. */
 const SIDE_MARI_X = 44;
-const CHOICE_BUTTON_CLASS =
-  "flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-2 text-sm font-semibold text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
-
 function save(aiIntroduction: IntroductionState) {
   useUIStore.setState({ aiIntroduction });
 }
@@ -197,7 +195,11 @@ function IntroductionQuestion({ state }: { state: IntroductionState }) {
           {t("onboarding.introduction.question.body")}
         </p>
         <div className="clear-both flex flex-col gap-2">
-          <button type="button" onClick={() => save({ ...state, status: "running" })} className={CHOICE_BUTTON_CLASS}>
+          <button
+            type="button"
+            onClick={() => save({ ...state, status: "running" })}
+            className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}
+          >
             {t("onboarding.introduction.question.yes")}
           </button>
           <button
@@ -666,7 +668,12 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
         {buttons.length > 0 && (
           <div className={cn("clear-both flex flex-col gap-2", compact ? "mb-2" : "mb-4")}>
             {buttons.map((button) => (
-              <button key={button.text} type="button" className={CHOICE_BUTTON_CLASS} onClick={button.press}>
+              <button
+                key={button.text}
+                type="button"
+                className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}
+                onClick={button.press}
+              >
                 {t(button.text)}
               </button>
             ))}

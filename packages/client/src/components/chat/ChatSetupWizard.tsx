@@ -2119,6 +2119,7 @@ function ConversationQuickSetup({
               }}
               disabled={needsSetup || scheduleState !== "idle"}
               className="ov-setup__btn is-primary"
+              data-tour="chat-setup-start"
             >
               {/* One label on every width and in every mode (QC panel 5, X14). */}
               {localizeUi("chat.setupPage.start")}
@@ -2135,10 +2136,14 @@ function ConversationQuickSetup({
             }
             top
           >
-            <div className="ov-grow ov-setup__field">{renderConversationCharacters()}</div>
+            <div className="ov-grow ov-setup__field" data-tour="chat-setup-characters">
+              {renderConversationCharacters()}
+            </div>
           </OvRow>
           <OvRow label={localizeUi("chat.setupPage.yourPersona")} top>
-            <div className="ov-grow ov-setup__field">{renderConversationPersona()}</div>
+            <div className="ov-grow ov-setup__field" data-tour="chat-setup-persona">
+              {renderConversationPersona()}
+            </div>
           </OvRow>
         </SetupSection>
         <SetupSection title={localizeUi("chat.setupPage.howTheyTalk")}>
