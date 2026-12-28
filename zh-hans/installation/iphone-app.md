@@ -102,7 +102,7 @@ YouTube 的 Cookie 不会保存在 iPhone 上。停止音乐、选择其他音�
 
 ### 更换应用图标
 
-打开 **Settings → Appearance → App Style**，在 **App icon**(应用图标) 下选一个。主屏幕会立即显示它，iOS 会弹出一条消息告诉你图标已更换。见 [App icon](../appearance/appearance-settings.md#app-icon)。
+此设置需要 iOS 16.4 或 iPadOS 16.4 或更高版本。打开 **Settings → Appearance → App Style**，在 **App icon**(应用图标) 下选一个。主屏幕会立即显示它，iOS 会弹出一条消息告诉你图标已更换。见 [App icon](../appearance/appearance-settings.md#app-icon)。
 
 <a id="leave-the-app-during-a-reply"></a>
 

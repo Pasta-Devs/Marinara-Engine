@@ -102,7 +102,7 @@ YouTube की कुकी iPhone पर सेव नहीं होतीं
 
 ### ऐप का आइकन बदलना
 
-**Settings → Appearance → App Style** खोलें और **App icon** (ऐप आइकन) में एक आइकन चुनें। Home Screen उसे तुरंत दिखाती है, और iOS एक संदेश में इस बदलाव के बारे में बताता है। देखें [App icon](../appearance/appearance-settings.md#app-icon)।
+इस सेटिंग के लिए iOS 16.4 या iPadOS 16.4 या उससे नया वर्ज़न चाहिए। **Settings → Appearance → App Style** खोलें और **App icon** (ऐप आइकन) में एक आइकन चुनें। Home Screen उसे तुरंत दिखाती है, और iOS एक संदेश में इस बदलाव के बारे में बताता है। देखें [App icon](../appearance/appearance-settings.md#app-icon)।
 
 <a id="leave-the-app-during-a-reply"></a>
 

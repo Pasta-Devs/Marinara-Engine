@@ -102,7 +102,7 @@ Las cookies de YouTube no se guardan en el iPhone. Desaparecen cuando detienes l
 
 ### Cambiar el icono de la app
 
-Abre **Settings → Appearance → App Style** y elige uno en **App icon** (Icono de la app). La pantalla de inicio lo muestra al instante, y iOS te avisa del cambio con un mensaje. Consulta [App icon](../appearance/appearance-settings.md#app-icon).
+Este ajuste necesita iOS 16.4 o iPadOS 16.4, o una versión más reciente. Abre **Settings → Appearance → App Style** y elige uno en **App icon** (Icono de la app). La pantalla de inicio lo muestra al instante, y iOS te avisa del cambio con un mensaje. Consulta [App icon](../appearance/appearance-settings.md#app-icon).
 
 <a id="leave-the-app-during-a-reply"></a>
 

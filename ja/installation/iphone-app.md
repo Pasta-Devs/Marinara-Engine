@@ -102,7 +102,7 @@ YouTubeのCookieはiPhoneに保存されません。音楽を止めたとき、�
 
 ### アプリのアイコンを変える
 
-**Settings → Appearance → App Style**を開き、**App icon**(アプリのアイコン)で1つ選びます。ホーム画面のアイコンがすぐに変わり、変更したことを知らせるメッセージがiOSに表示されます。[App icon](../appearance/appearance-settings.md#app-icon)を参照してください。
+この設定にはiOS 16.4またはiPadOS 16.4以降が必要です。**Settings → Appearance → App Style**を開き、**App icon**(アプリのアイコン)で1つ選びます。ホーム画面のアイコンがすぐに変わり、変更したことを知らせるメッセージがiOSに表示されます。[App icon](../appearance/appearance-settings.md#app-icon)を参照してください。
 
 <a id="leave-the-app-during-a-reply"></a>
 

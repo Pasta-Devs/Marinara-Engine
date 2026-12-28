@@ -102,7 +102,7 @@ Les cookies de YouTube ne sont pas enregistrés sur l'iPhone. Ils disparaissent 
 
 ### Changer l'icône de l'application
 
-Ouvre **Settings → Appearance → App Style** et choisis-en une sous **App icon** (icône de l'application). L'écran d'accueil l'affiche aussitôt, et iOS te signale le changement par un message. Voir [App icon](../appearance/appearance-settings.md#app-icon).
+Ce réglage nécessite iOS 16.4 ou iPadOS 16.4, ou une version plus récente. Ouvre **Settings → Appearance → App Style** et choisis-en une sous **App icon** (icône de l'application). L'écran d'accueil l'affiche aussitôt, et iOS te signale le changement par un message. Voir [App icon](../appearance/appearance-settings.md#app-icon).
 
 <a id="leave-the-app-during-a-reply"></a>
 

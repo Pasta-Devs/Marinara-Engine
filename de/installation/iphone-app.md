@@ -102,7 +102,7 @@ Die Cookies von YouTube werden nicht auf dem iPhone gespeichert. Sie sind weg, w
 
 ### Das App-Symbol ändern
 
-Öffne **Settings → Appearance → App Style** und wähl unter **App icon** (App-Symbol) eines aus. Der Home-Bildschirm zeigt es sofort, und iOS weist dich in einer Meldung auf den Wechsel hin. Siehe [App icon](../appearance/appearance-settings.md#app-icon).
+Diese Einstellung braucht iOS 16.4 oder iPadOS 16.4 oder neuer. Öffne **Settings → Appearance → App Style** und wähl unter **App icon** (App-Symbol) eines aus. Der Home-Bildschirm zeigt es sofort, und iOS weist dich in einer Meldung auf den Wechsel hin. Siehe [App icon](../appearance/appearance-settings.md#app-icon).
 
 <a id="leave-the-app-during-a-reply"></a>
 

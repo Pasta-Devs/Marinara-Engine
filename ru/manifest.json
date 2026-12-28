@@ -584,8 +584,8 @@
     },
     {
       "path": "installation/iphone-app.md",
-      "sha256": "434dbb9616eb61794fe36a38495d8c28e12faf67742b936e85befdd265421aac",
-      "bytes": 32104
+      "sha256": "c61b39606eaaeb06ad04dbbe6b440e16b9ec310229d12b556a01451dc927f31f",
+      "bytes": 32223
     },
     {
       "path": "installation/macos-linux.md",

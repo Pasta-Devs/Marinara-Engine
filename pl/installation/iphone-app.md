@@ -102,7 +102,7 @@ Pliki cookie YouTube nie są zapisywane na iPhonie. Znikają, gdy zatrzymasz muz
 
 ### Zmiana ikony aplikacji
 
-Otwórz **Settings → Appearance → App Style** i wybierz ikonę w części **App icon** (ikona aplikacji). Ekran początkowy pokaże ją od razu, a iOS poinformuje o zmianie w komunikacie. Zobacz [App icon](../appearance/appearance-settings.md#app-icon).
+To ustawienie wymaga systemu iOS 16.4 lub iPadOS 16.4 albo nowszego. Otwórz **Settings → Appearance → App Style** i wybierz ikonę w części **App icon** (ikona aplikacji). Ekran początkowy pokaże ją od razu, a iOS poinformuje o zmianie w komunikacie. Zobacz [App icon](../appearance/appearance-settings.md#app-icon).
 
 <a id="leave-the-app-during-a-reply"></a>
 

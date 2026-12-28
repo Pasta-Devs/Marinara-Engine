@@ -102,7 +102,7 @@
 
 ### Смена значка приложения
 
-Откройте **Settings → Appearance → App Style** и выберите значок в разделе **App icon** (значок приложения). Домашний экран покажет его сразу, а iOS сообщит о смене значка. См. [App icon](../appearance/appearance-settings.md#app-icon).
+Для этой настройки нужна iOS 16.4 или iPadOS 16.4 либо более новая версия. Откройте **Settings → Appearance → App Style** и выберите значок в разделе **App icon** (значок приложения). Домашний экран покажет его сразу, а iOS сообщит о смене значка. См. [App icon](../appearance/appearance-settings.md#app-icon).
 
 <a id="leave-the-app-during-a-reply"></a>
 

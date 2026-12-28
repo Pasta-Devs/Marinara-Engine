@@ -102,7 +102,7 @@ YouTube의 쿠키는 iPhone에 저장되지 않습니다. 음악을 멈추거나
 
 ### 앱 아이콘 바꾸기
 
-**Settings → Appearance → App Style**을 열고 **App icon**(앱 아이콘)에서 하나를 고르세요. 홈 화면에 바로 표시되고, iOS가 아이콘이 바뀌었다는 메시지를 보여 줍니다. [App icon](../appearance/appearance-settings.md#app-icon)을 참고하세요.
+이 설정은 iOS 16.4 또는 iPadOS 16.4 이상에서 쓸 수 있습니다. **Settings → Appearance → App Style**을 열고 **App icon**(앱 아이콘)에서 하나를 고르세요. 홈 화면에 바로 표시되고, iOS가 아이콘이 바뀌었다는 메시지를 보여 줍니다. [App icon](../appearance/appearance-settings.md#app-icon)을 참고하세요.
 
 <a id="leave-the-app-during-a-reply"></a>
 
