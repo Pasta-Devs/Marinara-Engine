@@ -26,6 +26,7 @@ const {
   applyTrackerFieldLocksToGameStatePatch,
   characterDataSchema,
   replaceBuiltInAgentDefinitions,
+  readChatWardrobePick,
   setChatWardrobePick,
   worldCustomFieldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
@@ -1065,6 +1066,7 @@ try {
             { id: "gown", name: "Ballgown", mode: "outfit", prose: "Silk." },
             { id: "armor", name: "Armor", mode: "outfit", prose: "Silk." },
             { id: "linen", name: "Linen shirt", mode: "outfit", prose: "Linen.", default: true },
+            { id: "wolf", name: "Wolf", mode: "transformation", prose: "Grey fur." },
           ],
         },
       },
@@ -1435,6 +1437,24 @@ try {
     "character-tracker": { presentCharacters: [], wardrobe: [{ character: "Mira", outfit: "Linen shirt" }] },
   });
   assert.deepEqual(outfitChanges(await backfill(redressed.id, { keepFilled: false })), [["Linen shirt"]]);
+  // A Form that comes later hides it, also when the chat wore another outfit.
+  answerTrackers = async (prompt) => ({
+    ...storyAnswers(prompt),
+    "character-tracker": {
+      presentCharacters: [],
+      wardrobe: [{ character: "Mira", ...(prompt.includes("MSG_14_") ? { form: "Wolf" } : { outfit: "Linen shirt" }) }],
+    },
+  });
+  for (const outfit of [null, "gown"]) {
+    const wolf = await backfillChat({ presentCharacters: [] });
+    const metadata = JSON.parse(wolf.before.chat!.metadata);
+    await chats.patchMetadata(wolf.id, setChatWardrobePick(metadata, "character", mira.id, "outfit", outfit));
+    await backfill(wolf.id, { keepFilled: false });
+    assert.deepEqual(readChatWardrobePick(JSON.parse((await chats.getById(wolf.id))!.metadata), "character", mira.id), {
+      formId: "wolf",
+      ...(outfit ? { outfitOff: true } : {}),
+    });
+  }
   answerTrackers = answerFailing;
 
   // A step whose answers came but did not all reach the state is read again too, from the state before it.

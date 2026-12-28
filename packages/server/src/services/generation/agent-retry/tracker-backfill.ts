@@ -5,9 +5,11 @@
 import {
   BUILT_IN_TRACKER_AGENT_TYPES,
   CHAT_WARDROBE_METADATA_KEY,
+  cardWardrobe,
   normalizeQuestUpdates,
   personaCustomFieldSeeds,
   readChatWardrobePick,
+  resolveActiveWardrobe,
   type AgentResult,
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
@@ -116,7 +118,8 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     // What the characters wear now is not what they wore then.
     if (!keepFilled) await scratchChats.patchMetadata(chatId, { [CHAT_WARDROBE_METADATA_KEY]: {} });
 
-    const persona = await resolvePersonaContext(createCharactersStorage(scratch), chat);
+    const characters = createCharactersStorage(scratch);
+    const persona = await resolvePersonaContext(characters, chat);
     const personaFields = await loadPersonaStatsFieldSettings(createAgentsStorage(db));
     const seeds: PersonaTrackerSeeds = {
       bars: configuredPersonaStatBars(persona.personaStats),
@@ -236,6 +239,22 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     const { stored: latest } = await readChat();
     const { metadata } = (await chats.getById(chatId)) ?? chat;
     const end = await scratchStates.getLatest(chatId);
+    const worn = (await scratchChats.getById(chatId))?.metadata;
+    const changes: TrackerWardrobeChangeEvent[] = [];
+    for (const change of wardrobe) {
+      const picked = hasPick(metadata, change);
+      if (keepFilled && picked) continue;
+      const hidden =
+        change.slot === "outfit" &&
+        change.itemName &&
+        !resolveActiveWardrobe(
+          cardWardrobe((await characters.getById(change.characterId))?.data),
+          readPick(worn, change.characterId),
+        ).outfit;
+      // A Form put on later hides the card's own outfit. Named again after the Form, it would be worn over it.
+      if (!hidden) changes.push(change);
+      else if (picked) changes.push({ ...change, itemName: null });
+    }
     signal.throwIfAborted();
     const replies = trackerBackfillReplies(
       keepStoredTrackerValues(end ?? start, latest, base, seeds, keepFilled),
@@ -243,7 +262,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
       {
         questDescriptions,
         foundLists,
-        wardrobe: keepFilled ? wardrobe.filter((change) => !hasPick(metadata, change)) : wardrobe,
+        wardrobe: changes,
       },
       keepFilled,
     );
@@ -315,10 +334,15 @@ async function rememberTrackers(db: DB, chatId: string): Promise<() => Promise<v
   };
 }
 
+function readPick(chatMetadata: unknown, characterId: string) {
+  const metadata = parseExtra(chatMetadata);
+  return (
+    readChatWardrobePick(metadata, "character", characterId) ?? readChatWardrobePick(metadata, "persona", characterId)
+  );
+}
+
 /** The chat already had an outfit, or a Form, picked for this card before the run. */
 function hasPick(chatMetadata: unknown, { characterId, slot }: TrackerWardrobeChangeEvent): boolean {
-  const pick =
-    readChatWardrobePick(parseExtra(chatMetadata), "character", characterId) ??
-    readChatWardrobePick(parseExtra(chatMetadata), "persona", characterId);
+  const pick = readPick(chatMetadata, characterId);
   return slot === "form" ? !!pick?.formId : !!pick?.outfitId || !!pick?.outfitOff;
 }
