@@ -1,6 +1,5 @@
 {
   "language": "es",
-  "sourceCommit": "732137e6103574a7298d343004f4cbaea26830dd",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -9,8 +8,8 @@
     },
     {
       "path": "FAQ.md",
-      "sha256": "e3045f5e155d33cc82f4fc0ef34ae1f521610c23dcd6a62b77bab98b13511efb",
-      "bytes": 14854
+      "sha256": "98cd7509762b7fff3f5c817b00cfb03e755a1adfceb46c385719ac9243c94b9a",
+      "bytes": 14989
     },
     {
       "path": "INSTALLATION.md",
@@ -559,8 +558,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "60c2941823e1c0bb469be22b0def12fc4195da2ac1a34673d4dd28b9aad95aeb",
-      "bytes": 16671
+      "sha256": "3c79c2827d171793c982cbb34bdbbc4f0d903f2de2eb393091a9da6eb77f43ac",
+      "bytes": 18057
     },
     {
       "path": "installation/android-termux.md",

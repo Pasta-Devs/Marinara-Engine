@@ -143,7 +143,7 @@ Professor Mari는 홈 화면에 있는 내장 어시스턴트입니다. 앱을 �
 
 ## 도움을 받거나 버그를 신고하려면 어디로 가야 하나요?
 
-[문제 해결](TROUBLESHOOTING.md)부터 확인하세요. 홈에서 **Discord**를 누르면 커뮤니티 채팅이, **Support**(지원)를 누르면 프로젝트 지원 페이지가 열립니다. 버그 신고와 기능 요청은 프로젝트의 GitHub 페이지에서 하세요.
+[문제 해결](TROUBLESHOOTING.md)부터 확인하세요. 홈에서 **Discord**를 누르면 커뮤니티 채팅이, **Support**(지원)를 누르면 프로젝트 지원 페이지가 열립니다. 버그 신고와 기능 요청은 프로젝트의 GitHub 페이지에서 하세요. Android 앱에서는 GitHub 계정 없이도 [문제를 신고](installation/android-app.md#report-a-problem)할 수 있습니다.
 
 ## 관련 가이드
 
