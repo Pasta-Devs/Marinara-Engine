@@ -22,6 +22,9 @@ import {
   getRoleplayCommandNoticeDisplay,
   getRoleplayArtifacts,
   getRoleplayCommandContentOffset,
+  getRoleplayMaskDisplay,
+  isRoleplayCommandEnabled,
+  placeRoleplayMasks,
   type AvatarCrop,
   trimmedStringOrNull,
   escapeXmlAttribute,
@@ -47,6 +50,7 @@ import {
   RoleplayDirectMessage,
   replaceRoleplayCommandMarkers,
 } from "./RoleplayCommandResults";
+import { RoleplayMaskPhrase, RoleplayMasksDialog } from "./RoleplayMasks";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import {
   buildInlineNameColorMap,
@@ -137,6 +141,8 @@ import {
   useId,
   useLayoutEffect,
   useCallback,
+  isValidElement,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -2545,6 +2551,12 @@ export const ChatMessage = memo(function ChatMessage({
     () => getRoleplayCommandNoticeDisplay(parseChatMetadata(activeChatMetadata)),
     [activeChatMetadata],
   );
+  /** Null without the mask command: its phrases are plain text then, and no menu entry lists them. */
+  const maskDisplay = useMemo(() => {
+    const metadata = parseChatMetadata(activeChatMetadata);
+    return isRoleplay && isRoleplayCommandEnabled(metadata, "mask") ? getRoleplayMaskDisplay(metadata) : null;
+  }, [activeChatMetadata, isRoleplay]);
+  const [masksDialog, setMasksDialog] = useState<{ focusIndex: number | null } | null>(null);
   const scopedRegexMode = useMemo(() => parseChatMetadata(activeChatMetadata).scopedRegexMode, [activeChatMetadata]);
   // The chat's variables, so {{name}} in a message shows what the model reads. Memoized on the raw
   // metadata: a new object every render would rebuild every message's display text.
@@ -3559,6 +3571,30 @@ export const ChatMessage = memo(function ChatMessage({
   }, [isRoleplay, isUser, visualNovel, extra.attachments]);
 
   const inlineRoleplayCommands = useMemo(() => {
+    const masks =
+      maskDisplay === "spoiler"
+        ? placeRoleplayMasks(
+            fullText,
+            // The text has its macros and display scripts applied, so a phrase with one is looked up the same way.
+            getRoleplayCommandActivity(extra).map((activity) =>
+              activity.command.type === "mask" && !fullText.includes(activity.command.show)
+                ? {
+                    ...activity,
+                    command: {
+                      ...activity.command,
+                      show: formatDisplayContent(activity.command.show) || activity.command.show,
+                    },
+                  }
+                : activity,
+            ),
+          ).filter(
+            // Not inside an HTML tag, where a phrase is part of an attribute.
+            ({ start }) => {
+              const before = fullText.slice(0, start);
+              return before.lastIndexOf("<") <= before.lastIndexOf(">");
+            },
+          )
+        : [];
     const commands = isRoleplay
       ? [
           ...(isUser ? [] : readRoleplayDiceRolls(fullText, extra).map((roll) => ({ ...roll, kind: "roll" as const }))),
@@ -3603,7 +3639,17 @@ export const ChatMessage = memo(function ChatMessage({
                 while (fullText[offset] === "\n" || fullText[offset] === "\r") offset++;
                 return { kind: "artifact" as const, index, html: artifact.html, offset };
               })),
-        ].sort((a, b) => a.offset - b.offset || a.index - b.index)
+          ...masks.map((mask) => ({ ...mask, kind: "mask" as const, offset: mask.start })),
+        ]
+          .map((command) => {
+            // A mask takes its phrase's place, so a card inside the phrase follows it.
+            const mask =
+              command.kind === "mask" ? null : masks.find((m) => command.offset > m.start && command.offset < m.end);
+            return mask ? { ...command, offset: mask.end } : command;
+          })
+          .sort(
+            (a, b) => a.offset - b.offset || Number(a.kind === "mask") - Number(b.kind === "mask") || a.index - b.index,
+          )
       : [];
     let paragraphStart = 0;
     let nextParagraphStart = Number.POSITIVE_INFINITY;
@@ -3620,7 +3666,17 @@ export const ChatMessage = memo(function ChatMessage({
         if (found >= 0) nextParagraphStart = found;
       }
     }
-    return commands
+    // A masked phrase is marked line by line, and in Visual Novel only where the shown paragraph holds it.
+    const lines = commands.flatMap((command) =>
+      command.kind !== "mask" || paragraphStart < 0
+        ? [command]
+        : [...fullText.slice(command.start, command.end).matchAll(/[^\r\n]+/gu)].flatMap(({ 0: line, index }) => {
+            const start = Math.max(command.start + index, paragraphStart);
+            const end = Math.min(command.start + index + line.length, paragraphStart + text.length);
+            return start < end ? [{ ...command, start, end, offset: start }] : [];
+          }),
+    );
+    return lines
       .filter(
         // The first paragraph also takes what sits before its trimmed text, such as a card at the top of the reply.
         (command) =>
@@ -3634,6 +3690,8 @@ export const ChatMessage = memo(function ChatMessage({
     isUser,
     fullText,
     extra,
+    formatDisplayContent,
+    maskDisplay,
     rulesetRecords,
     illustrationsByCommand,
     visualNovel,
@@ -3701,7 +3759,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const renderInlineRoleplayCommand = useCallback(
-    (command: (typeof inlineRoleplayCommands)[number]) =>
+    (command: (typeof inlineRoleplayCommands)[number], maskChildren?: ReactNode) =>
       command.kind === "illustration" ? (
         <div
           key={`illustration-${message.id}-${message.activeSwipeIndex}-${command.index}`}
@@ -3743,6 +3801,14 @@ export const ChatMessage = memo(function ChatMessage({
           text={command.command.text}
           knownToUser={isUser || isRoleplayWhisperToPersona(command.recipient, personaInfo?.id)}
         />
+      ) : command.kind === "mask" ? (
+        <RoleplayMaskPhrase
+          key={`mask-${message.id}-${message.activeSwipeIndex}-${command.index}-${command.start}`}
+          mask={command}
+          onEdit={() => setMasksDialog({ focusIndex: command.index })}
+        >
+          {maskChildren}
+        </RoleplayMaskPhrase>
       ) : (
         <RoleplayDiceRoll
           key={`roll-${message.id}-${message.activeSwipeIndex}-${command.index}`}
@@ -3783,17 +3849,29 @@ export const ChatMessage = memo(function ChatMessage({
         ownDialogueColor,
         remoteImages,
       );
+    // A masked phrase reads as it does unmarked: its HTML goes the same way as the message's.
+    const renderPhrase = ({ index, start, end }: { index: number; start: number; end: number }) => {
+      const phrase = fullText.slice(start, end);
+      const node = HTML_TAG_RE.test(phrase) && renderPart(phrase);
+      const html = isValidElement<ComponentProps<"span">>(node) && node.props.dangerouslySetInnerHTML;
+      return html ? (
+        <span onClick={handleRemoteImageClick} dangerouslySetInnerHTML={html} />
+      ) : (
+        applyInlineMarkdown(phrase, `mask-${index}-${start}`)
+      );
+    };
     let markerPrefix = "\uE000";
     while (text.includes(markerPrefix)) markerPrefix = "\uE000" + markerPrefix;
     const slots = new Map<string, ReactNode>();
     let markedText = text;
     for (const command of inlineRoleplayCommands) {
-      const marker = `${markerPrefix}${command.kind}-${command.index}\uE001`;
-      slots.set(marker, renderInlineRoleplayCommand(command));
+      const marker = `${markerPrefix}${command.kind}-${command.index}-${command.offset}\uE001`;
+      slots.set(marker, renderInlineRoleplayCommand(command, command.kind === "mask" && renderPhrase(command)));
     }
     for (const roll of [...inlineRoleplayCommands].reverse()) {
-      const marker = `${markerPrefix}${roll.kind}-${roll.index}\uE001`;
-      markedText = markedText.slice(0, roll.offset) + marker + markedText.slice(roll.offset);
+      const marker = `${markerPrefix}${roll.kind}-${roll.index}-${roll.offset}\uE001`;
+      const end = roll.offset + (roll.kind === "mask" ? roll.end - roll.start : 0);
+      markedText = markedText.slice(0, roll.offset) + marker + markedText.slice(end);
     }
     const prose = replaceRoleplayCommandMarkers(renderPart(markedText), slots);
     return (
@@ -3808,6 +3886,7 @@ export const ChatMessage = memo(function ChatMessage({
     extra.replyTo,
     isUser,
     text,
+    fullText,
     dialogueColor,
     speakerColorMap,
     boldDialogue,
@@ -3927,7 +4006,9 @@ export const ChatMessage = memo(function ChatMessage({
   const renderedTranslationOnly = (
     <>
       {renderedTranslation}
-      {inlineRoleplayCommands.map(renderInlineRoleplayCommand)}
+      {inlineRoleplayCommands
+        .filter(({ kind }) => kind !== "mask")
+        .map((command) => renderInlineRoleplayCommand(command))}
     </>
   );
 
@@ -4348,6 +4429,19 @@ export const ChatMessage = memo(function ChatMessage({
         ),
       },
     ];
+    // In every message, so the entry doesn't tell which ones hold a mask.
+    if (maskDisplay) {
+      items.push({
+        id: "masks",
+        node: (
+          <ActionBtn
+            icon={<VenetianMask size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => setMasksDialog({ focusIndex: null })}
+            title={t("roleplay.commands.mask.label")}
+          />
+        ),
+      });
+    }
     if (chatMode === "conversation" && !isStreaming) {
       items.push({ id: "reply", node: <ReplyToMessageButton message={message} name={displayName} /> });
     }
@@ -4482,6 +4576,16 @@ export const ChatMessage = memo(function ChatMessage({
     return items;
   };
 
+  const masksDialogNode = masksDialog && (
+    <RoleplayMasksDialog
+      message={message}
+      extra={extra}
+      isStreaming={!!isStreaming}
+      cast={noteSharing}
+      focusIndex={masksDialog.focusIndex}
+      onClose={() => setMasksDialog(null)}
+    />
+  );
   const ttsScriptModal =
     ttsScriptModalMounted && ttsConfig ? (
       <Suspense fallback={null}>
@@ -4585,6 +4689,7 @@ export const ChatMessage = memo(function ChatMessage({
           </div>
         </div>
         {ttsScriptModal}
+        {masksDialogNode}
         {messageContextMenu.menu && (
           <MessageActionsContextMenu
             mode={messageActionMode}
@@ -4861,6 +4966,7 @@ export const ChatMessage = memo(function ChatMessage({
             ) : null}
           </div>
           {ttsScriptModal}
+          {masksDialogNode}
           {imageLightbox && (
             <ChatImageLightbox
               image={imageLightbox.image}
@@ -5366,6 +5472,7 @@ export const ChatMessage = memo(function ChatMessage({
           />
         )}
         {ttsScriptModal}
+        {masksDialogNode}
         {messageContextMenu.menu && (
           <MessageActionsContextMenu
             mode={messageActionMode}
@@ -5805,6 +5912,7 @@ export const ChatMessage = memo(function ChatMessage({
         />
       )}
       {ttsScriptModal}
+      {masksDialogNode}
 
       {imageLightbox && (
         <ChatImageLightbox

@@ -58,6 +58,7 @@ import { removeChatGameSceneVideos } from "../../platform/game-scene-video-files
 import {
   getRoleplayCommandActivity,
   reanchorRoleplayCommandActivity,
+  settleRoleplayMasks,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   normalizeTranslatorSettings,
   getChatWindowDefaultSettingsKey,
@@ -3307,8 +3308,11 @@ export function createChatsStorage(db: DB) {
         const existing = await this.getMessage(id);
         const prepare =
           existing && (existing.role === "user" || options.authored)
-            ? // Only a typed whisper needs the persona, so other edits skip its lookup.
-              await userRoleplayPreparer(existing.chatId, existing.role !== "user" && /\[whisper/iu.test(content))
+            ? // Only a typed whisper or mask needs the persona, so other edits skip its lookup.
+              await userRoleplayPreparer(
+                existing.chatId,
+                existing.role !== "user" && /\[(?:whisper|mask)/iu.test(content),
+              )
             : null;
         const prepared = prepare?.(content, existing?.extra);
         content = prepared?.content ?? content;
@@ -3330,16 +3334,17 @@ export function createChatsStorage(db: DB) {
             }
           }
           const activity = getRoleplayCommandActivity(extra);
-          if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))
-            return extra;
+          if (!existing || !activity.some((item) => item.contentOffset !== undefined)) return extra;
+          if (before === content && typedCount <= 0) return extra;
           const kept = activity.length - Math.max(0, typedCount);
-          return {
-            ...extra,
-            roleplayCommandActivity: [
-              ...reanchorRoleplayCommandActivity(before, content, activity.slice(0, kept)),
-              ...activity.slice(kept),
-            ],
-          };
+          const edited = [
+            ...(before === content
+              ? activity.slice(0, kept)
+              : reanchorRoleplayCommandActivity(before, content, activity.slice(0, kept))),
+            ...activity.slice(kept),
+          ];
+          // A person who removes a masked phrase removes its mask. A rewrite may bring the phrase back, so it doesn't.
+          return { ...extra, roleplayCommandActivity: prepared ? settleRoleplayMasks(content, edited) : edited };
         };
 
         // Conversation-mode prompt history prefers `conversationCommandContent` (the raw

@@ -8,6 +8,7 @@ import {
   getRoleplayWhispers,
   getRoleplayDocuments,
   getRoleplayCommandContentOffset,
+  placeRoleplayMasks,
   ROLEPLAY_COMMAND_KEYS,
   ROLEPLAY_NARRATOR_NOTES_OWNER,
   normalizeChatSummaryEntries,
@@ -16,6 +17,7 @@ import {
   type RoleplayCommandKey,
   type RoleplayCommand,
   type RoleplayCommandActivity,
+  type RoleplayMask,
   type RoleplayWhisperRecipient,
   type WrapFormat,
   messageSpeakerId,
@@ -24,6 +26,8 @@ import {
   directMessageSpans,
   directMessageTagStart,
   parseQuotedParam,
+  QUOTE_PAIRS,
+  quotedParamRange,
   readDirectMessageTag,
 } from "../conversation/character-commands.js";
 import { wrapContent } from "../prompt/format-engine.js";
@@ -41,6 +45,14 @@ const COMMAND_NAMES = [...ROLEPLAY_COMMAND_KEYS, "dismiss_notes", "dismiss_memor
 const COMMAND_START = new RegExp(`\\[(${COMMAND_NAMES.join("|")})(?=\\s|:|\\]|$)\\s*:?\\s*`, "giu");
 const PREFIXES = COMMAND_NAMES.map((name) => `[${name}`);
 const MAX_COMMAND_LENGTH = 32_000;
+const MASK_START = /^[\s,]*(?:show|truth|known)\s*=/iu;
+
+/** What models read about [mask]. The command's own line, its addition in an Individual group, and the agents' line. */
+const MASK_REMINDER =
+  '- [mask: show="visible phrase" truth="hidden truth"] puts a phrase into your prose that hides something the user\'s character does not know yet: a name, a disguise, hidden contents or a choice you settle in advance. The user reads only show; you and the appointed narrator keep seeing the truth. Write show so that the sentence reads naturally around it, never hint at the truth outside the command, and drop the mask once the truth is out.';
+const MASK_KNOWN_REMINDER =
+  ' Add known="name, name" (exact chat character names) for characters who already know the truth.';
+const MASK_AGENT_LINE = "In [mask: ...], use show in anything the user sees and truth only to keep track.";
 /** A bare `<commands>` or `</commands>`: the prompt's block wrapper, which some models copy into the reply (#10820). */
 const COMMANDS_WRAPPER = /<\/?commands\s*>/giu;
 
@@ -61,8 +73,39 @@ export function roleplayCommandKey(command: RoleplayCommand): RoleplayCommandKey
   return command.type;
 }
 
-/** A quote-aware scanner: a note or document may itself contain brackets and newlines. */
-function commandEnd(text: string, start: number): number {
+/** What follows the quote that ends a value: the command's end, punctuation or the next key. */
+const VALUE_END = /^\s*(?:$|[^\s\p{L}\p{N}"“”‘’]|\w+\s*=)/u;
+
+/**
+ * A mask's end by the quotes its fields are read with, so a bracket in its truth never ends it. -1 when no quote
+ * closes a value, or when another mask starts inside one.
+ */
+function maskEnd(text: string, start: number): number {
+  let quote = "";
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i]!;
+    if (quote) {
+      if (char === "\\") i++;
+      else if (char === quote && VALUE_END.test(text.slice(i + 1))) quote = "";
+      else if (char === "[" && /^\[mask\b/iu.test(text.slice(i, i + 6))) return -1;
+    } else if (char in QUOTE_PAIRS && !VALUE_END.test(text.slice(i + 1))) quote = QUOTE_PAIRS[char]!;
+    else if (char === "[") depth++;
+    else if (char === "]" && --depth === 0) return i + 1;
+  }
+  return -1;
+}
+
+/**
+ * A quote-aware scanner: a note or document may itself contain brackets and newlines. `whole` is false while more of
+ * the text may come: a mask whose quotes don't add up ends at its bracket only once nothing more can.
+ */
+function commandEnd(text: string, start: number, whole = true): number {
+  const mask = /^\[mask\b/iu.test(text.slice(start, start + 6));
+  if (mask) {
+    const end = maskEnd(text, start);
+    if (end >= 0 || !whole) return end;
+  }
   let quote = "";
   let depth = 0;
   for (let i = start; i < text.length; i++) {
@@ -70,17 +113,52 @@ function commandEnd(text: string, start: number): number {
     if (quote) {
       if (char === "\\") i++;
       else if (char === quote) quote = "";
-    } else if (char === '"' || char === "“") {
-      quote = char === "“" ? "”" : char;
+    } else if (char === '"' || char === "“" || (mask && char === "‘")) {
+      quote = QUOTE_PAIRS[char]!;
     } else if (char === "[") depth++;
     else if (char === "]" && --depth === 0) return i + 1;
   }
   return -1;
 }
 
+/** A mask's quoted values, read one after the other, so a key written inside a value is part of that value. */
+function readMaskFields(body: string): { show: string; truth: string; known: string } {
+  const fields: Record<string, string> = {};
+  let rest = body;
+  for (let key; (key = /^[\s,]*(\w+)\s*=/u.exec(rest)?.[1]);) {
+    const range = quotedParamRange(rest, key);
+    if (!range || rest.slice(0, range.start).replace(/[\s,]/gu, "")) break;
+    fields[key.toLowerCase()] ||= parseQuotedParam(rest, key)?.trim() ?? "";
+    rest = rest.slice(range.end);
+  }
+  const { show = "", truth = "", known = "" } = fields;
+  // The phrase stands in the message, so what a missing quote or a command inside it would bring along is cut. Without
+  // a truth, what follows a quote in it may be that truth, so only the text before the quote is safe.
+  const safe = truth ? show : /^["“”‘]*(?:[^"“”‘’]|’(?=\p{L}))*/u.exec(show)![0];
+  // With one, words such as `known=unknown` are the phrase's own, and only a key with its quote is another field.
+  const phrase = safe.split(truth ? /[\s,]*\b(?:truth|known)\s*=\s*["“”‘]/iu : /[\s,]*\b(?:truth|known)\s*=/iu)[0]!;
+  return { show: phrase && parseCommands(phrase).content.trim(), truth, known };
+}
+
+/** `text` with each [mask: …] in it reduced to its phrase, for text no reply parser reads, such as a rewrite. */
+export function showRoleplayMasks(text: string): string {
+  return /\[mask/iu.test(text) ? parseCommands(text, "masks").content : text;
+}
+
+/** An agent's parsed result with each copied [mask: …] reduced the same way: agents' results reach the user. */
+export function showRoleplayMasksIn<T>(result: T): T {
+  if (typeof result === "string") return showRoleplayMasks(result) as T;
+  if (Array.isArray(result)) return result.map(showRoleplayMasksIn) as T;
+  if (!result || typeof result !== "object") return result;
+  return Object.fromEntries(
+    Object.entries(result).map(([key, value]) => [showRoleplayMasks(key), showRoleplayMasksIn(value)]),
+  ) as T;
+}
+
 function readCommand(type: string, body: string): RoleplayCommand | null {
   const field = (key: string, limit: number) => {
-    const value = parseQuotedParam(body, key)?.trim() ?? "";
+    // Another command's text can reach the user, as a document or an interrupted line does: only the phrase goes there.
+    const value = showRoleplayMasks(parseQuotedParam(body, key)?.trim() ?? "");
     return value.length <= limit ? value : "";
   };
   const content = field("content", type === "notes" ? 8_000 : type === "memory" ? 1_000 : 16_000);
@@ -178,6 +256,13 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
       const text = field("text", 16_000);
       return character && text ? { type, character, text } : null;
     }
+    case "mask": {
+      const { show, truth, known } = readMaskFields(body);
+      const names = known.length > 2_000 ? [] : known.split(",").flatMap((name) => name.trim() || []);
+      return show && truth && show.length <= 1_000 && truth.length <= 4_000
+        ? { type, show, truth, ...(names.length ? { known: names } : {}) }
+        : null;
+    }
     case "gallery": {
       const id = field("id", 80);
       return id ? { type, id } : null;
@@ -187,9 +272,15 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
   }
 }
 
+/**
+ * `source`: a model's reply holds every command; a person's text only whispers, notes and masks; "masks" reads those
+ * alone. Outside a reply, "[mask" is a command when one of its fields follows, or anywhere with `maskOn`: a person may
+ * have typed "[mask: on]" as plain text.
+ */
 function parseCommands(
   text: string,
-  userPrivateOnly = false,
+  source: "reply" | "user" | "masks" = "reply",
+  maskOn = false,
 ): {
   content: string;
   commands: RoleplayCommand[];
@@ -205,54 +296,69 @@ function parseCommands(
   let content = "";
   let cursor = 0;
   let invalid = 0;
+  const reply = source === "reply";
   const recordInvalid = (type: string, raw: string) => {
     invalid++;
-    if (!userPrivateOnly) return;
+    if (source !== "user") return;
     const previous = activity.find((item) => item.error === "roleplay.commands.errors.invalidPrivate");
     if (previous) previous.raw += `\n${raw}`;
     else
       activity.push({
-        command: type === "whisper" ? { type: "whisper", character: "", text: "" } : { type: "notes", content: "" },
+        command:
+          type === "whisper"
+            ? { type: "whisper", character: "", text: "" }
+            : type === "mask"
+              ? { type: "mask", show: "", truth: "" }
+              : { type: "notes", content: "" },
         raw,
         error: "roleplay.commands.errors.invalidPrivate",
       });
   };
   let roll: { command: Extract<RoleplayCommand, { type: "roll" }>; start: number; end: number } | undefined;
-  const starts = userPrivateOnly ? /\[(whisper|notes)(?=\s|:|\]|$)\s*:?\s*/giu : new RegExp(COMMAND_START);
+  const starts = reply
+    ? new RegExp(COMMAND_START)
+    : source === "user"
+      ? /\[(whisper|notes|mask)(?=\s|:|\]|$)\s*:?\s*/giu
+      : /\[(mask)(?=\s|:|\]|$)\s*:?\s*/giu;
   let match: RegExpExecArray | null;
   while ((match = starts.exec(text))) {
+    const type = match[1]!.toLowerCase();
     // DMs retain their existing resolver and visible fallback for invalid targets.
-    if (match[1]!.toLowerCase() === "dm") continue;
-    content += userPrivateOnly
-      ? text.slice(cursor, match.index)
-      : stripCommandsWrapper(text.slice(cursor, match.index));
+    if (type === "dm") continue;
+    const bodyStart = match.index + match[0].length;
+    if (type === "mask" && !reply && !maskOn && !MASK_START.test(text.slice(bodyStart))) continue;
+    content += reply ? stripCommandsWrapper(text.slice(cursor, match.index)) : text.slice(cursor, match.index);
     const end = commandEnd(text, match.index);
+    // The phrase stays in the text also when the rest of the command is missing or broken.
+    const phrase = type === "mask" ? readMaskFields(text.slice(bodyStart, end < 0 ? undefined : end - 1)).show : "";
     if (end < 0) {
-      recordInvalid(match[1]!.toLowerCase(), text.slice(match.index));
+      recordInvalid(type, text.slice(match.index));
+      content += phrase;
       cursor = text.length;
       break;
     }
-    const body = text.slice(match.index + match[0].length, end - 1);
-    const command = end - match.index <= MAX_COMMAND_LENGTH ? readCommand(match[1]!.toLowerCase(), body) : null;
+    const body = text.slice(bodyStart, end - 1);
+    const command = end - match.index <= MAX_COMMAND_LENGTH ? readCommand(type, body) : null;
     if (command && commands.length < 24) {
       commands.push(command);
       const item = {
         command,
         raw: text.slice(match.index, end),
-        ...(command.type === "whisper" ? { contentOffset: content.length } : {}),
+        ...(command.type === "whisper" || command.type === "mask" ? { contentOffset: content.length } : {}),
       };
       activity.push(item);
       positions.set(item, content.length);
       if (command.type === "roll" && !roll) roll = { command, start: match.index, end };
-    } else recordInvalid(match[1]!.toLowerCase(), text.slice(match.index, end));
+    } else recordInvalid(type, text.slice(match.index, end));
+    content += phrase;
     cursor = end;
     starts.lastIndex = end;
   }
-  content += userPrivateOnly ? text.slice(cursor) : stripCommandsWrapper(text.slice(cursor));
+  content += reply ? stripCommandsWrapper(text.slice(cursor)) : text.slice(cursor);
   const lastBracket = content.lastIndexOf("[");
   const suffix = content.slice(lastBracket).toLowerCase();
   if (
-    !userPrivateOnly &&
+    reply &&
     lastBracket >= 0 &&
     suffix !== "[" &&
     PREFIXES.some((prefix) => prefix !== "[dm" && prefix.startsWith(suffix))
@@ -268,13 +374,13 @@ export function parseRoleplayCommands(text: string) {
 }
 
 /** User-authored private tags are never public, including disabled, malformed, or unfinished ones. */
-export function parseRoleplayUserCommands(text: string) {
-  return parseCommands(text, true);
+export function parseRoleplayUserCommands(text: string, maskOn = false) {
+  return parseCommands(text, "user", maskOn);
 }
 
 /**
- * Preserve per-swipe activities; new user tags can only write notes or whisper to a current character, or, with
- * `persona` (a character's or narrator's message being edited), to the persona as that message's own whispers can.
+ * Preserve per-swipe activities; new user tags can only write notes, mask a phrase or whisper to a current character,
+ * or, with `persona` (a character's or narrator's message being edited), to the persona as that message's own can.
  */
 export function prepareUserRoleplayCommands(args: {
   content: string;
@@ -283,26 +389,28 @@ export function prepareUserRoleplayCommands(args: {
   characters: readonly { id: string; name: string }[];
   persona?: { id: string; name: string };
 }): { content: string; extra: Record<string, unknown> } {
-  const parsed = parseRoleplayUserCommands(args.content);
+  const parsed = parseRoleplayUserCommands(args.content, isRoleplayCommandEnabled(args.metadata, "mask"));
+  const recipientOf = (name: string) => {
+    if (args.persona) return resolveRoleplayWhisperRecipient(name, args.characters, args.persona);
+    const recipientName = normalizeCharacterLookupName(name);
+    const matches = args.characters.filter(
+      (character) => normalizeCharacterLookupName(character.name) === recipientName,
+    );
+    return matches.length === 1 ? ({ id: matches[0]!.id, kind: "character" } as const) : null;
+  };
   if (!parsed.activity.length) return { content: parsed.content, extra: args.extra };
   for (const activity of parsed.activity) {
     if (activity.error) continue;
     if (!isRoleplayCommandEnabled(args.metadata, roleplayCommandKey(activity.command))) {
       activity.error = "roleplay.commands.errors.disabled";
     } else if (activity.command.type === "whisper") {
-      const recipientName = normalizeCharacterLookupName(activity.command.character);
-      const matches = args.characters.filter(
-        (character) => normalizeCharacterLookupName(character.name) === recipientName,
-      );
-      const recipient = args.persona
-        ? resolveRoleplayWhisperRecipient(activity.command.character, args.characters, args.persona)
-        : matches.length === 1
-          ? ({ id: matches[0]!.id, kind: "character" } as const)
-          : null;
+      const recipient = recipientOf(activity.command.character);
       if (recipient) activity.whisperRecipient = recipient;
       else activity.error = "roleplay.commands.errors.whisperRecipient";
+    } else if (activity.command.type === "mask") {
+      activity.maskKnownBy = resolveRoleplayMaskKnownBy(activity.command, recipientOf);
     }
-    if (activity.command.type === "whisper") {
+    if (activity.command.type === "whisper" || activity.command.type === "mask") {
       const offset = activity.contentOffset ?? parsed.content.length;
       activity.contentAnchor =
         offset === 0 ? parsed.content.slice(0, 80) : parsed.content.slice(Math.max(0, offset - 80), offset);
@@ -373,7 +481,7 @@ export class RoleplayCommandStreamFilter {
       if (match) {
         visible += this.pending.slice(0, match.index);
         this.pending = this.pending.slice(match.index);
-        const end = commandEnd(this.pending, 0);
+        const end = commandEnd(this.pending, 0, false);
         if (end < 0) {
           if (this.pending.length > MAX_COMMAND_LENGTH) {
             this.dropping = true;
@@ -381,6 +489,8 @@ export class RoleplayCommandStreamFilter {
           }
           return visible;
         }
+        if (match[1]!.toLowerCase() === "mask")
+          visible += readMaskFields(this.pending.slice(match[0].length, end - 1)).show;
         this.pending = this.pending.slice(end);
         if (this.stopAtRoll && match[1]!.toLowerCase() === "roll") {
           this.rollRequested = true;
@@ -425,7 +535,15 @@ export class RoleplayCommandStreamFilter {
         return head + this.push(rest) + this.flush();
       }
     }
-    // An incomplete reserved command is private too.
+    // An incomplete reserved command is private too, except the phrase a cut-off or broken mask already shows.
+    const mask = /^\[mask(?=\s|:)\s*:?\s*/iu.exec(this.pending);
+    if (mask) {
+      const end = commandEnd(this.pending, 0);
+      const { show } = readMaskFields(this.pending.slice(mask[0].length, end < 0 ? undefined : end - 1));
+      const rest = end < 0 ? "" : this.pending.slice(end);
+      this.pending = "";
+      return show + (rest && this.push(rest) + this.flush());
+    }
     const visible = this.pending === "[" || isHeldTagPrefix(this.pending) ? this.pending : "";
     this.pending = "";
     return visible;
@@ -481,6 +599,40 @@ export function resolveRoleplayWhisperRecipient(
   );
   const match = matches.length === 1 ? matches[0] : undefined;
   return match ? { id: match.id, kind: match.kind } : null;
+}
+
+/**
+ * A mask in the ending that was cut off a reply goes with it, not to an earlier mention of its phrase. Mentions are
+ * counted from the end, as the cleanup may also take the speaker's name in front: `raw` is the reply the prefixes are
+ * from, `whole` the cleaned one and `trimmed` the same without its ending.
+ */
+export function dropCutRoleplayMasks(
+  prefixes: ReadonlyMap<RoleplayCommandActivity, string>,
+  raw: string,
+  whole: string,
+  trimmed: string,
+): void {
+  for (const [activity, prefix] of prefixes) {
+    if (activity.command.type !== "mask") continue;
+    const { show } = activity.command;
+    const mentions = (text: string) => text.split(show).length;
+    if (mentions(raw) - mentions(prefix) <= mentions(whole) - mentions(trimmed)) activity.deleted = true;
+  }
+}
+
+/** The characters a mask's `known` names. A name that fits nobody, more than one or the persona is left out. */
+export function resolveRoleplayMaskKnownBy(
+  command: { known?: string[] },
+  recipientOf: (name: string) => RoleplayWhisperRecipient | null,
+): string[] {
+  return [
+    ...new Set(
+      (command.known ?? []).flatMap((name) => {
+        const recipient = recipientOf(name);
+        return recipient?.kind === "character" ? [recipient.id] : [];
+      }),
+    ),
+  ];
 }
 
 /**
@@ -580,12 +732,70 @@ function placeRoleplayWhispers(
     .sort((a, b) => a.offset - b.offset || a.index - b.index);
 }
 
+/** The command as a reader who knows the truth gets it, in the form the model writes it. */
+function maskCommandText(show: string, truth: string): string {
+  const quoted = (value: string) => `"${value.replace(/["\\]/gu, "\\$&").replace(/\r?\n/gu, "\\n")}"`;
+  return `[mask: show=${quoted(show)} truth=${quoted(truth)}]`;
+}
+
+/** `content` may depend on the text around its place. */
+type PromptEdit = { start: number; end: number; content: string | ((before: string, after: string) => string) };
+
+/**
+ * The masks of `source` that `sees` lets through, each as a replacement of its phrase in `text`, a prompt body built
+ * from `source`. A phrase that a macro or a regex script changed there gets its command after the text instead.
+ */
+function maskEdits(text: string, source: HistoryMessage, sees: (mask: RoleplayMask) => boolean): PromptEdit[] {
+  const body = visibleBody(source);
+  // The masks' own record decides which still count: those whose phrase stands in the saved message.
+  const live = placeRoleplayMasks(body, getRoleplayCommandActivity(parseExtra(source.extra))).filter(sees);
+  if (!live.length) return [];
+  const bodyStart = text.indexOf(body);
+  const unchanged = bodyStart >= 0 && bodyStart === text.lastIndexOf(body);
+  const inText = unchanged
+    ? live.map((mask) => ({ ...mask, start: mask.start + bodyStart, end: mask.end + bodyStart }))
+    : placeRoleplayMasks(
+        text,
+        live.map((mask) => mask.activity),
+      );
+  return live.map(({ activity, command }) => {
+    const place = inText.find((mask) => mask.activity === activity);
+    return place
+      ? {
+          start: place.start,
+          end: place.end,
+          content: maskCommandText(text.slice(place.start, place.end), command.truth),
+        }
+      : { start: text.length, end: text.length, content: ` ${maskCommandText(command.show, command.truth)}` };
+  });
+}
+
+/** Whispers go in at their place and masks over their phrase, from the end so earlier places stay true. */
+function applyPromptEdits(text: string, edits: readonly PromptEdit[]): string {
+  const ordered = edits
+    .map((edit) => {
+      // A whisper placed inside a masked phrase follows the phrase.
+      const around = edits.find(
+        (other) => edit.start === edit.end && edit.start > other.start && edit.start < other.end,
+      );
+      return around ? { ...edit, start: around.end, end: around.end } : edit;
+    })
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  return ordered.reduceRight((result, { start, end, content }) => {
+    const before = result.slice(0, start);
+    const after = result.slice(end);
+    return before + (typeof content === "string" ? content : content(before, after)) + after;
+  }, text);
+}
+
 /** Insert secrets at their saved positions in the final viewer's retained history, after copying shared prompts. */
 export function appendRoleplayWhispers(
   prompt: GenerationPromptMessage[],
   history: readonly HistoryMessage[],
   viewer: RoleplayWhisperRecipient | null,
   narratorId: string | null,
+  /** A solo or Merged reply, whose one voice knows what is behind every mask. */
+  seesEveryMask = false,
 ): boolean {
   const sources = new Map(history.map((message) => [message.id, message]));
   // A whisper-only stand-in delivers only the viewer's own whispers, never the narrator's or sender's view.
@@ -619,13 +829,34 @@ export function appendRoleplayWhispers(
   for (const message of prompt) {
     if (message.contextKind !== "history") continue;
     const source = sources.get(message.whisperSourceId ?? message.id);
+    if (!source) continue;
     const whispers = whispersFor(message);
-    if (!source || !whispers.length) continue;
-    const positioned = placeRoleplayWhispers(message.content, source, whispers, !!message.whisperSourceId);
-    for (const { command, offset } of positioned.reverse()) {
-      const fragment = `\n\n[Private whisper to ${command.character} (known only to its sender, this recipient and the appointed narrator)]\n${command.text}\n[End of private whisper]\n\n`;
-      message.content = message.content.slice(0, offset) + fragment + message.content.slice(offset);
-    }
+    // A character's own masks, the narrator's view of all, and those that name the viewer. The persona gets none.
+    const masks =
+      message.whisperSourceId || (source.role !== "assistant" && source.role !== "user")
+        ? []
+        : maskEdits(
+            message.content,
+            source,
+            ({ activity }) =>
+              seesEveryMask ||
+              (viewer?.kind === "character" &&
+                (viewer.id === narratorId ||
+                  (source.role === "assistant" && messageSpeakerId(source) === viewer.id) ||
+                  !!activity.maskKnownBy?.includes(viewer.id))),
+          );
+    if (!whispers.length && !masks.length) continue;
+    const positioned = whispers.length
+      ? placeRoleplayWhispers(message.content, source, whispers, !!message.whisperSourceId)
+      : [];
+    message.content = applyPromptEdits(message.content, [
+      ...positioned.map(({ command, offset }) => ({
+        start: offset,
+        end: offset,
+        content: `\n\n[Private whisper to ${command.character} (known only to its sender, this recipient and the appointed narrator)]\n${command.text}\n[End of private whisper]\n\n`,
+      })),
+      ...masks,
+    ]);
     added = true;
   }
   return added;
@@ -675,7 +906,9 @@ export function placeRoleplayActivityInParts(
 ): RoleplayCommandActivity[][] {
   const placed = parts.map((): RoleplayCommandActivity[] => []);
   for (const item of activity) {
-    const offset = item.command.type === "interrupt" ? null : placeOf(item);
+    const place = item.command.type === "interrupt" ? null : placeOf(item);
+    // A mask stands for the text after its place, so one that opens a part belongs to it.
+    const offset = place !== null && item.command.type === "mask" ? place + 1 : place;
     let index = parts.length - 1;
     if (offset !== null) {
       index = 0;
@@ -703,6 +936,7 @@ export function placeRoleplayActivityInParts(
  * A message as agents read it: `text`, the agent-facing body built from `source`, with each live whisper at its
  * saved place, marked as private with its recipient's name from `names`. A whisper-only message, or a `standIn`,
  * reads as its whispers alone. `names` is null where agents do not read whispers (see roleplayAgentsSeeWhispers).
+ * A masked phrase reads as its command, truth included.
  * `limit` cuts the text and each whisper to that many characters on their own, so a long whisper cannot crowd the
  * text out; a whisper whose place is cut off follows the cut text. A message with no whispers comes back uncut.
  * Character responders never get this text; their whispers come from appendRoleplayWhispers.
@@ -716,7 +950,8 @@ export function roleplayAgentText(
 ): string {
   if (!names || (source?.role !== "user" && source?.role !== "assistant")) return text;
   const whispers = getRoleplayWhispers(parseExtra(source.extra));
-  if (!whispers.length) return text;
+  const masks = standIn ? [] : maskEdits(text, source, () => true);
+  if (!whispers.length && !masks.length) return text;
   let result = text;
   let positioned: Array<RoleplayWhisper & { offset: number }>;
   if (standIn || !visibleBody(source).trim()) {
@@ -728,13 +963,16 @@ export function roleplayAgentText(
   } else positioned = placeRoleplayWhispers(text, source, whispers, false);
   result = result.slice(0, limit);
   const end = result.length;
-  for (const { command, recipient, offset } of positioned.reverse()) {
-    const before = result.slice(0, Math.min(offset, end));
-    const after = result.slice(Math.min(offset, end));
-    const whisper = `[Private whisper to ${names.get(recipient.id) ?? command.character}: ${command.text.slice(0, limit)}]`;
-    result = `${before}${/\S$/u.test(before) ? " " : ""}${whisper}${/^\S/u.test(after) ? " " : ""}${after}`;
-  }
-  return result;
+  return applyPromptEdits(result, [
+    ...positioned.map(({ command, recipient, offset }) => ({
+      start: Math.min(offset, end),
+      end: Math.min(offset, end),
+      content: (before: string, after: string) =>
+        `${/\S$/u.test(before) ? " " : ""}[Private whisper to ${names.get(recipient.id) ?? command.character}: ${command.text.slice(0, limit)}]${/^\S/u.test(after) ? " " : ""}`,
+    })),
+    // A phrase that is cut off takes its truth with it.
+    ...masks.filter((mask) => mask.end <= end),
+  ]);
 }
 
 /**
@@ -776,6 +1014,30 @@ export function roleplayAgentPrompt<T extends GenerationPromptMessage>(
     const content = roleplayAgentText(message.content, source, names, !!message.whisperSourceId);
     return content === message.content ? message : { ...message, content };
   });
+}
+
+/** An agent's request with the line on how to read masks, when one stands in what the agent reads. */
+export function withRoleplayMaskLine<T extends { role: string; content: string }>(messages: T[]): T[] {
+  if (
+    !messages.some((message) => message.content.includes('[mask: show="')) ||
+    messages.some((message) => message.content.includes(MASK_AGENT_LINE))
+  )
+    return messages;
+  const index = Math.max(
+    0,
+    messages.findIndex((message) => message.role === "system"),
+  );
+  return messages.map((message, at) =>
+    at !== index
+      ? message
+      : {
+          ...message,
+          content:
+            message.role === "system"
+              ? `${message.content}\n\n${MASK_AGENT_LINE}`
+              : `${MASK_AGENT_LINE}\n\n${message.content}`,
+        },
+  );
 }
 
 /** Attach a message's private note for the one character the user shared it with. */
@@ -1038,6 +1300,8 @@ export function buildRoleplayCommandsReminder(args: {
     lines.push(
       '- [whisper: character="name" text="text hidden from anyone but the specified character"] Hides a part of the message and makes it available only to a selected character. No one else will be able to access it, except for you (the sender) and the appointed narrator. This can be used to whisper secrets, show visions, etc. Name exactly one chat character or the user\'s persona. Put the command where the secret belongs in the message, and do not repeat its text in public narration. The text may span several lines and quote dialogue as is, for example text=""I love you."".',
     );
+  if (enabled("mask"))
+    lines.push(MASK_REMINDER + (args.privateAvailable && args.characterNames.length > 1 ? MASK_KNOWN_REMINDER : ""));
   if (enabled("roll"))
     lines.push(
       // A chat played by a ruleset rolls its checks off the character sheets (the ruleset block below),

@@ -300,6 +300,7 @@ import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
   getRoleplayCommandActivity,
+  settleRoleplayMasks,
   applyGameInventoryTags,
   rulesetCombatRoller,
   dropForgedStorySources,
@@ -424,7 +425,9 @@ import {
   roleplayAgentText,
   roleplayCommandKey,
   roleplayHiddenWhisperMessageIds,
+  dropCutRoleplayMasks,
   latestRoleplayUserInput,
+  resolveRoleplayMaskKnownBy,
   resolveRoleplayWhisperRecipient,
   resolveRoleplayNoteOwner,
   activeRoleplayNoteCharacters,
@@ -10207,6 +10210,7 @@ export function createGenerationRunner(
               charInfo.some((character) => character.id === chatMeta.roleplayCommandNarratorId)
                 ? (chatMeta.roleplayCommandNarratorId as string)
                 : null,
+              !input.impersonate && (allCharacterIds.length <= 1 || !usesIndividualGroupGeneration),
             );
           // A note the user shared with the replying character is private context, like a whisper.
           const roleplayNoteContext =
@@ -11036,6 +11040,12 @@ export function createGenerationRunner(
                 activity.whisperRecipient = recipient;
                 roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
               }
+              if (command.type === "mask") {
+                activity.maskKnownBy = resolveRoleplayMaskKnownBy(command, (name) =>
+                  resolveRoleplayWhisperRecipient(name, charInfo, { id: identity?.id ?? "user", name: personaName }),
+                );
+                roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
+              }
               if (command.type === "document") activity.documentStyle = Math.floor(Math.random() * 3);
               const requiredAgent =
                 command.type === "illustrate" || command.type === "video"
@@ -11287,7 +11297,7 @@ export function createGenerationRunner(
           }
 
           // A defined intro was written, not cut off: it is kept whole.
-          const cleanedReply = cleanGeneratedReply(fullResponse, {
+          const cleanup = {
             chatId: input.chatId,
             chatMode,
             impersonate: input.impersonate,
@@ -11298,10 +11308,17 @@ export function createGenerationRunner(
             charInfo,
             trimIncompleteEnding:
               input.trimIncompleteModelOutput && !input.impersonate && definedIntro?.mode !== "defined",
-          });
+          };
+          const cleanedReply = cleanGeneratedReply(fullResponse, cleanup);
           if ("dropped" in cleanedReply) {
             sendSseEvent(reply, { type: "content_replace", data: "" });
             return null;
+          }
+          const hasMask = [...roleplayInlinePrefixes.keys()].some(({ command }) => command.type === "mask");
+          if (cleanedReply.trimmedEnding && hasMask) {
+            const whole = cleanGeneratedReply(fullResponse, { ...cleanup, trimIncompleteEnding: false });
+            if ("text" in whole)
+              dropCutRoleplayMasks(roleplayInlinePrefixes, fullResponse, whole.text, cleanedReply.text);
           }
           fullResponse = cleanedReply.text;
           if (cleanedReply.changed) contentReplaced = true;
@@ -13181,6 +13198,9 @@ export function createGenerationRunner(
                       : placedContent.slice(Math.max(0, activity.contentOffset - 80), activity.contentOffset);
                 }
               }
+              // A mask is saved right where its phrase stands. One whose phrase cleanup took out is saved as removed.
+              for (const [index, settled] of settleRoleplayMasks(placedContent, roleplayActivity).entries())
+                Object.assign(roleplayActivity[index]!, settled);
               if (replyParts) {
                 const placed = placeRoleplayActivityInParts(replyParts, roleplayActivity, (item) => {
                   if (typeof item.contentOffset === "number") return item.contentOffset;
