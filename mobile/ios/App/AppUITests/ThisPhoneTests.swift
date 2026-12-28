@@ -15,7 +15,24 @@ final class ThisPhoneTests: QCTestCase {
 
     func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
+        app.launchArguments = []
         app.launch()
+
+        try step("a fresh install asks for the age and shows the terms before anything else, and never again") {
+            let accept = app.webViews.buttons["Accept"]
+            for (field, text) in [("Day", "1"), ("Month", "1"), ("Year", "1990")] {
+                let input = app.webViews.textFields[field]
+                XCTAssertTrue(input.waitForExistence(timeout: 120), "the field for \(field)")
+                input.tap()
+                input.typeText(text)
+            }
+            XCTAssertEqual(try connectView(), "", "nothing else is on the screen")
+            shot("this-phone-0-age")
+            let goOn = app.webViews.buttons["Continue"]
+            try tap(goOn, until: "the terms", timeout: 30) { accept.exists }
+            shot("this-phone-0-terms")
+            accept.tap()
+        }
 
         try step("a fresh install shows one button, and nothing to type into") {
             try waitForStart("1-start")

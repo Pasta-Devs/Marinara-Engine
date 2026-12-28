@@ -385,6 +385,8 @@ async function start() {
     await callHost("acceptTerms", { version: termsVersion }).catch(() => {});
     find("main").hidden = false;
   }
+  // The connect box is the page's one form from here on.
+  find("#first").remove();
   if (state.autoConnect) await connect(state.address, true);
   else if (canStart && phone && phone.autoStart) await startOnPhone();
   else show(canStart && !state.error && !state.change ? "start" : "box");

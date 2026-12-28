@@ -11,6 +11,7 @@
 // - The box's scanner, with a drawn code in the camera's place: it fits, asks for the camera with the tap and not before,
 //   connects to the address it reads, stays open over a code that holds something else, says why there is no picture,
 //   and stops the camera however it closes.
+// - An app that was never opened asks for the age and shows the terms first, and opens nothing before they are accepted.
 // It leaves a picture of every state in the run's results. The apps' own checks tap the same screen
 // (mobile/scripts/emulator-this-phone.mjs, mobile/ios/App/AppUITests/ThisPhoneTests.swift).
 import { mkdirSync, readFileSync } from "node:fs";
@@ -52,12 +53,19 @@ type Strings = Record<
   scan: Record<"label" | "hint" | "cancel" | "other", string> & { errors: Record<string, string> };
   errors: Record<string, string>;
   notices: Record<"title" | "back", string>;
+  first: Record<"title" | "agree" | "link" | "accept", string> & {
+    birth: Record<"title" | "note" | "day" | "month" | "year" | "notADate" | "continue", string>;
+    points: Record<string, string>;
+    tooYoung: Record<"title" | "body", string>;
+  };
 };
 const { strings } = (await import(pathToFileURL(join(FOLDER, "strings.mjs")).href)) as { strings: Strings };
 /** What the app answers to state(): HostState in connect.mjs. */
 type HostState = {
   address: string;
   autoConnect: boolean;
+  /** The version of the terms that the person accepted. open() says a later one than any where a state says nothing. */
+  terms?: number;
   change?: boolean;
   error?: string;
   phone?: {
@@ -418,7 +426,7 @@ async function open(page: Page, state: State, size: string, text = 1) {
       });
     },
     {
-      state: state.state as HostState,
+      state: { terms: 99, ...state.state } as HostState,
       answers: state.answers ?? {},
       covering: covers(size),
       noCamera: state.noCamera,
@@ -871,4 +879,131 @@ test("a camera that never gives a picture is given up", async ({ page }) => {
   await expect(scanner(page)).toBeVisible();
   await page.clock.fastForward(11_000);
   await expect(page.locator("#error")).toHaveText(strings.scan.errors.failed!);
+});
+
+// The very first screen
+
+const first = (page: Page) => page.locator("#first");
+/** An app that was never opened. It would open the Engine on this phone at once, so what it asks first shows. */
+const neverOpened: State = {
+  state: { ...fresh, terms: 0, phone: { autoStart: true } },
+  answers: { acceptTerms: {} },
+  shows: [],
+};
+const type = async (page: Page, day: string, month: string, year: string) => {
+  await page.getByLabel(strings.first.birth.day, { exact: true }).fill(day);
+  await page.getByLabel(strings.first.birth.month, { exact: true }).fill(month);
+  await page.getByLabel(strings.first.birth.year, { exact: true }).fill(year);
+  await page.keyboard.press("Enter");
+};
+const titleOf = (page: Page, name: string) => first(page).getByRole("heading", { name, exact: true });
+
+test("an app that was never opened asks for the age and shows the terms before it opens anything", async ({ page }) => {
+  await open(page, neverOpened, PHONE);
+  const { birth, title, accept, link } = strings.first;
+  await expect(titleOf(page, birth.title)).toBeVisible();
+  await expect(page.locator("main")).toBeHidden();
+  expect((await shown(page, "#first")).join(" "), "no hint about the answer that opens the app").not.toMatch(
+    /18|adult/iu,
+  );
+
+  await type(page, "31", "2", "1990");
+  await expect(first(page).getByRole("alert")).toHaveText(birth.notADate);
+  await expect(first(page).getByRole("textbox").first()).toBeFocused();
+  await type(page, "1", "1", "1990");
+  await expect(titleOf(page, title)).toBeFocused();
+  await expect(first(page).getByRole("alert")).toHaveCount(0);
+  await expect(first(page).getByRole("link")).toHaveText([link, strings.privacy]);
+  expect(await calls(page), "nothing opens, and the date goes nowhere").toEqual([["state", {}]]);
+
+  await first(page).getByRole("button", { name: accept, exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText(strings.phone.starting);
+  await expect(first(page)).toHaveCount(0);
+  expect(await calls(page)).toEqual([
+    ["state", {}],
+    ["acceptTerms", { version: 1 }],
+    ["startOnPhone", {}],
+  ]);
+});
+
+test("somebody under 18 gets a last word, which a reload keeps", async ({ page }) => {
+  await open(page, neverOpened, PHONE);
+  await type(page, "1", "1", String(new Date().getFullYear() - 10));
+  const { title, body } = strings.first.tooYoung;
+  for (const reloaded of [false, true]) {
+    if (reloaded) await page.reload();
+    await expect(titleOf(page, title)).toBeFocused();
+    expect(await shown(page, "#first")).toEqual([title, body]);
+  }
+  await expect(page.locator("main")).toBeHidden();
+  expect((await calls(page)).filter((call) => (call as string[])[0] !== "state")).toEqual([]);
+});
+
+test("an answer that the app cannot save keeps nobody out", async ({ page }) => {
+  await open(page, neverOpened, PHONE);
+  await page.evaluate(() => {
+    const { Capacitor } = window as unknown as { Capacitor: { nativePromise: (...call: unknown[]) => unknown } };
+    const before = Capacitor.nativePromise;
+    Capacitor.nativePromise = (...call) =>
+      call[1] === "acceptTerms" ? Promise.reject(new Error("stand-in")) : before(...call);
+  });
+  await type(page, "1", "1", "1990");
+  await first(page).getByRole("button", { name: strings.first.accept, exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText(strings.phone.starting);
+});
+
+test("the very first screen has everything in reach on every screen, with larger text and over a keyboard", async ({
+  browser,
+}) => {
+  for (const [size, screen] of Object.entries(SCREENS)) {
+    for (const text of [1, 1.6]) {
+      const page = await browser.newPage();
+      await open(page, neverOpened, size, text);
+      await expect(titleOf(page, strings.first.birth.title)).toBeVisible();
+      const name = `${size}-first${text > 1 ? "-large-text" : ""}`;
+      /** What of it cannot be brought into view, and whether it moves sideways. */
+      const outOfReach = (edges: { bottom: number }, only?: string) =>
+        page.evaluate(
+          ({ edges, only }) => {
+            const place = document.querySelector<HTMLElement>("#first")!;
+            const wrong: string[] = [];
+            if (place.scrollWidth > place.clientWidth) wrong.push(`it is ${place.scrollWidth} wide`);
+            for (const one of place.querySelectorAll<HTMLElement>(only ?? "h1, p, li, input, button, a")) {
+              if (!one.getClientRects().length || (!one.textContent!.trim() && !one.matches("input"))) continue;
+              if (!only) one.scrollIntoView({ block: "nearest" });
+              const { top, bottom, left, right } = one.getBoundingClientRect();
+              const height = window.visualViewport!.height - edges.bottom;
+              const words = one.id || one.textContent!.slice(0, 30);
+              if (left < 0 || right > innerWidth + 0.5) wrong.push(`${words} is at ${left} to ${right}`);
+              if (bottom - top < height && (top < -0.5 || bottom > height + 0.5)) {
+                wrong.push(`${words} is at ${Math.round(top)} to ${Math.round(bottom)} of ${height}`);
+              }
+            }
+            if (!only) place.scrollTop = 0;
+            return wrong;
+          },
+          { edges, only },
+        );
+      await page.screenshot({ path: pictures(`${name}-birth`) });
+      expect.soft(await outOfReach({ bottom: 0 }), `${name}: the date`).toEqual([]);
+
+      const year = page.getByLabel(strings.first.birth.year, { exact: true });
+      await year.focus();
+      if (covers(size)) await page.evaluate((up) => (window as unknown as Stand).cover(up), screen.keyboard);
+      else await page.setViewportSize({ width: screen.width, height: screen.height - screen.keyboard });
+      await expect.poll(() => outOfReach({ bottom: 0 }, "input[name=year]"), { message: name }).toEqual([]);
+      if (text === 1 && screen.height > screen.width) {
+        expect.soft(await outOfReach({ bottom: 0 }, "form button"), `${name}, with the keyboard`).toEqual([]);
+      }
+      await page.screenshot({ path: pictures(`${name}-birth-keyboard`) });
+      if (covers(size)) await page.evaluate(() => (window as unknown as Stand).cover(0));
+      else await page.setViewportSize({ width: screen.width, height: screen.height });
+
+      await type(page, "1", "1", "1990");
+      await expect(titleOf(page, strings.first.title)).toBeFocused();
+      await page.screenshot({ path: pictures(`${name}-terms`) });
+      expect.soft(await outOfReach({ bottom: 0 }), `${name}: the terms`).toEqual([]);
+      await page.close();
+    }
+  }
 });

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext, Page, Route } from "@playwright/test";
+import { ACCEPTED_TERMS, TERMS_STORAGE_KEY } from "../scripts/first-start-terms.mjs";
 import type { pickPersistedUIState } from "../packages/client/src/stores/ui.store.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import {
@@ -110,7 +111,9 @@ export async function seedUIState(
     await context.route(UI_SETTINGS_URL, serveNoSavedUISettings);
   }
   await page.addInitScript(
-    ({ name, version, state, mode }) => {
+    ({ name, version, state, mode, terms }) => {
+      // The server has the answer too (global-setup.mjs), but a test may answer for the server.
+      localStorage.setItem(terms.key, terms.accepted);
       const stored = localStorage.getItem(name);
       if (mode === "if-missing" && stored) return;
       let previous = {};
@@ -144,6 +147,7 @@ export async function seedUIState(
         ...state,
       },
       mode,
+      terms: { key: TERMS_STORAGE_KEY, accepted: ACCEPTED_TERMS },
     },
   );
 }

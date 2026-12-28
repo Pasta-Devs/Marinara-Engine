@@ -36,6 +36,7 @@ import {
   lightenDrawing,
   openPage,
   PACKAGE,
+  passTerms,
   pidOf,
   replyNotifications,
   ROAD,
@@ -422,6 +423,13 @@ await part("a fresh install shows one button, and the connect box in its place a
   launch();
   forwardDriver();
   await attach();
+  // Once per install: every later launch below would wait here in vain for the button or the box.
+  await waitFor("the question for the age", () =>
+    shown().run(`Boolean(document.querySelector("#first:not([hidden])"))`),
+  );
+  assert.equal(await shown().run("document.documentElement.dataset.view ?? ''"), "", "nothing else is on the screen");
+  screenshot("0-age");
+  await passTerms(shown());
   const first = await choices();
   note(js(first));
   const nothing = { off: false, error: "", detail: "", needs: "", formError: "", address: "", back: true };
@@ -981,6 +989,7 @@ if (release) {
     // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
     await attach();
+    await passTerms(shown());
     await choices();
     await sleep(5_000);
     await choices();

@@ -28,6 +28,7 @@ import {
   ON_ROAD,
   openPage,
   PACKAGE,
+  passTerms,
   pidOf,
   ready,
   request,
@@ -123,9 +124,10 @@ async function asksNothing(what) {
 
 // The connect screen
 
-async function openScreen() {
+async function openScreen(fresh = false) {
   startApp();
   const screen = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
+  if (fresh) await passTerms(screen);
   await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
@@ -153,7 +155,7 @@ say(`Android ${adb("shell", "getprop", "ro.build.version.release")}, ${lightenDr
 assert.ok(Number(adb("shell", "getprop", "ro.build.version.sdk")) >= 37, "this check needs Android 17");
 
 await installApp(apk);
-let page = await openScreen();
+let page = await openScreen(true);
 await asksNothing("a fresh install's first launch");
 say("a fresh install asks nothing when it starts");
 
@@ -257,6 +259,7 @@ allowInSettings();
 adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
 await tapIcon();
 page = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
+await passTerms(page);
 const view = () => page.run("document.documentElement.dataset.view");
 await waitFor("the start button", async () => (await view()) === "start");
 await page.run("document.getElementById('open-box').click(), true");

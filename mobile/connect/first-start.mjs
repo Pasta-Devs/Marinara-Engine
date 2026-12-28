@@ -112,6 +112,15 @@ export function askFirst() {
     if (step !== "birth") title.focus();
   };
 
+  // Over a keyboard the screen has little room (fit() in connect.mjs): what is being typed and its button stay in it.
+  const keepInView = () => {
+    if (!form.contains(document.activeElement)) return;
+    form.scrollIntoView(false);
+    /** @type {Element} */ (document.activeElement).scrollIntoView({ block: "nearest" });
+  };
+  addEventListener("resize", keepInView);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", keepInView);
+
   return new Promise((/** @type {(accepted: void) => void} */ resolve) => {
     form.addEventListener("submit", (event) => {
       event.preventDefault();

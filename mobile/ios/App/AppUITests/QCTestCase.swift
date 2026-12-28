@@ -46,6 +46,8 @@ class QCTestCase: XCTestCase {
         continueAfterFailure = false
         waitForRest()
         app.launchEnvironment["MARINARA_DRIVER_PORT"] = String(Self.driverPort)
+        // Past the app's very first screen (scripts/first-start-terms.mjs has the same). testTheChoice answers that.
+        app.launchArguments = ["-terms", "99"]
     }
 
     override func tearDown() {

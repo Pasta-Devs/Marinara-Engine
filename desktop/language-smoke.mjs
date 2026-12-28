@@ -22,6 +22,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { clickPastTerms } from "../scripts/first-start-terms.mjs";
 import { clickPastLanguageScreen, freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 
 const desktop = import.meta.dirname;
@@ -314,6 +315,7 @@ async function check(name, run) {
 
 try {
   await launch();
+  await until(() => inPage(clickPastTerms).catch(() => false), "the window asks a new install for the age first");
   await until(
     () => inPage(clickPastLanguageScreen).catch(() => false),
     "the window shows a new install's language screen",
