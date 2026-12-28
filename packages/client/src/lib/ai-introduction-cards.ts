@@ -1,6 +1,7 @@
 // The introduction to AI roleplay (#11696): its cards, and the way through them
 //
-// Data and plain functions only: no React, no page, no store (but RUNS_ON_PHONE picks the cards, once). The component (AiIntroduction.tsx) takes a snapshot of the
+// Data and plain functions only: no React, no page, no store. Only whether the app runs on a phone's own core is read
+// here, once. The component (AiIntroduction.tsx) takes a snapshot of the
 // app and asks here what to show and whether a card's action is done. The words are an approved script, in
 // en.json under `onboarding.introduction`; a name in bold is the app's own label, filled in from the control's own key.
 import { RUNS_ON_PHONE } from "./build-flags";
