@@ -983,20 +983,22 @@ window.onYouTubeIframeAPIReady();
 const IPHONE_YOUTUBE = `
 window.marinaraYouTube = {
   heard: null,
-  async ask({ what, video, place }) {
+  async ask({ what, id, video, place }) {
     const page = document.documentElement;
+    if (what === "open") this.id = id;
+    else if (what !== "place" && id !== this.id) return { ok: false };
     const say = (words, state) => {
-      page.dataset.youtube = words + " " + this.id;
-      setTimeout(() => this.heard({ state }));
+      page.dataset.youtube = words + " " + this.video;
+      setTimeout(() => this.heard({ id, state }));
     };
-    if (video) this.id = video;
+    if (video) this.video = video;
     if (what === "place") page.toggleAttribute("data-place", !!place);
     if (what === "place" && place) page.dataset.place = JSON.stringify(place);
     if (what === "open" && window.refusesPlayer) return { ok: (window.refusesPlayer = false) };
-    if (what === "open") window.youtubeReady = () => this.heard({ ready: 1 });
+    if (what === "open") window.youtubeReady = () => this.heard({ id, ready: 1 });
     if (what === "load" || what === "play") say("playing", 1);
     if (what === "pause") say("paused", 2);
-    if (what === "close") page.dataset.youtube = "stopped " + this.id;
+    if (what === "close") page.dataset.youtube = "stopped " + this.video;
     return { ok: true };
   },
 };
@@ -1398,7 +1400,8 @@ for (const { size, viewport } of [
       if (iPhone) {
         const appSays = (said: object) =>
           page.evaluate((what) => {
-            (window as unknown as { marinaraYouTube: { heard: (said: object) => void } }).marinaraYouTube.heard(what);
+            const app = window as unknown as { marinaraYouTube: { id: number; heard: (said: object) => void } };
+            app.marinaraYouTube.heard({ id: app.marinaraYouTube.id, ...what });
           }, said);
         // The app's own save dialog over the player.
         await appSays({ covered: 1 });

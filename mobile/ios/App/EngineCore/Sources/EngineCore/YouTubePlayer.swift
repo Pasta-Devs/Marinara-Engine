@@ -14,13 +14,15 @@ import WebKit
 /// numbers. What YouTube stores is kept in memory, apart from the interface's own, and goes with the player.
 @MainActor
 public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
-    /// What the interface asks. `width` in a place is that of the page then, in points.
+    /// What the interface asks. `of` in a place is the page's width then, in points. `id` is the interface's number for the
+    /// player it means, so that one that it has replaced neither asks nor says anything more.
     private struct Asked: Decodable {
         struct Place: Decodable, Equatable {
             let left, top, width, height, of: CGFloat
         }
 
         let what: String
+        var id: Int?
         var video: String?
         var to: Double?
         var place: Place?
@@ -31,9 +33,11 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
     private let note: (String) -> Void
     private weak var page: WKWebView?
     private(set) var view: WKWebView?
+    private var id: Int?
     private var place: Asked.Place?
     private var isLoading = false
-    /// Whether something of the app's own lies over the player: a file picker, a save dialog, an alert.
+    /// Whether the player is out of sight without the interface's doing: something of the app's own lies over it (a file
+    /// picker, a save dialog, an alert), or its place is from before a turn. It does not play then.
     private var isCovered = false
     private var watch: Timer?
     #if DEBUG
@@ -50,6 +54,7 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
     /// Whether it was asked something it does.
     func answer(_ bytes: Data, from page: WKWebView) -> Bool {
         guard let asked = try? JSONDecoder().decode(Asked.self, from: bytes) else { return false }
+        guard ["place", "open"].contains(asked.what) || asked.id == id else { return false }
         switch asked.what {
         case "place":
             self.page = page
@@ -59,12 +64,13 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
             return place != nil || asked.place == nil
         case "open":
             guard place != nil else { return false }
+            id = asked.id
             open(over: page)
         case "load":
             guard place != nil, let video = asked.video, Self.isVideo(video) else { return false }
-            run("loadVideoById('\(video)')")
+            run("\(isCovered ? "cue" : "load")VideoById('\(video)')")
         case "play":
-            guard place != nil else { return false }
+            guard place != nil, !isCovered else { return false }
             run("playVideo()")
         case "pause":
             run("pauseVideo()")
@@ -93,10 +99,11 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
         view?.evaluateJavaScript("player.\(call)", completionHandler: nil)
     }
 
-    /// The player is ready, its state and its error in YouTube's own numbers, and whether something of the app's covers it.
+    /// The player is ready, its state and its error in YouTube's own numbers, and whether it is covered (`isCovered`).
     /// The error 0 is the app's: there is no player any more.
     private func tell(_ what: String, _ value: Int) {
-        page?.evaluateJavaScript("window.marinaraYouTube?.heard?.({ \(what): \(value) })", completionHandler: nil)
+        page?.evaluateJavaScript(
+            "window.marinaraYouTube?.heard?.({ id: \(id ?? 0), \(what): \(value) })", completionHandler: nil)
     }
 
     // MARK: The web view
@@ -160,16 +167,29 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
     }
 
     /// Puts the player over its place. After a turn of the phone, or a new width of the window, the place is another one,
-    /// and the player is out of sight until the interface has named it.
+    /// and the player is out of sight and pauses until the interface has named it.
     public func fit() {
         guard let view else { return }
         guard let place, let page, abs(place.of - page.bounds.width) < 1 else {
             view.isHidden = true
+            if place != nil { cover(true) }
             return
         }
         let frame = CGRect(x: place.left, y: place.top, width: place.width, height: place.height)
         view.frame = page.convert(frame, to: view.superview)
         view.isHidden = false
+        #if os(iOS)
+        look()
+        #else
+        cover(false)
+        #endif
+    }
+
+    private func cover(_ covered: Bool) {
+        guard covered != isCovered else { return }
+        isCovered = covered
+        tell("covered", covered ? 1 : 0)
+        if covered { run("pauseVideo()") }
     }
 
     #if os(iOS)
@@ -178,11 +198,7 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
     private func look() {
         guard let view, !view.isHidden, let window = view.window else { return }
         let top = window.hitTest(view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: window), with: nil)
-        let covered = top?.isDescendant(of: view) != true
-        guard covered != isCovered else { return }
-        isCovered = covered
-        tell("covered", covered ? 1 : 0)
-        if covered { run("pauseVideo()") }
+        cover(top?.isDescendant(of: view) != true)
     }
     #endif
 

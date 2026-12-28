@@ -59,8 +59,11 @@ public final class InterfaceDriver {
         guard let engine, let view = view() else { return reply(404, ["error": "The interface is not open"]) }
         switch (method, path) {
         case ("POST", "/interface/js"):
-            let player = input["page"] as? String == "youTube" ? engine.youTube.view : nil
-            DriverServer.run(input, in: player ?? (input["page"] as? String == "core" ? engine.coreView : view), reply)
+            let page = input["page"] as? String
+            guard let asked = page == "youTube" ? engine.youTube.view : page == "core" ? engine.coreView : view else {
+                return reply(404, ["error": "There is no player"])
+            }
+            DriverServer.run(input, in: asked, reply)
         case ("GET", "/interface/youtube"):
             guard let player = engine.youTube.view else { return reply(200, ["shown": false, "there": false]) }
             let place = view.convert(player.bounds, from: player)

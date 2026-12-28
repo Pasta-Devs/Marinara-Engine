@@ -1161,6 +1161,7 @@ window.YT = { Player: class {
     setTimeout(() => events.onReady());
   }
   loadVideoById(id) { this.id = id; this.playVideo(); }
+  cueVideoById(id) { this.id = id; }
   playVideo() { this.sound.play().catch((error) => { this.refused = String(error); }); }
   pauseVideo() { this.sound.pause(); }
   seekTo(to) { this.sought = to; }
@@ -1234,11 +1235,23 @@ await part("youtube", "YouTube's player over the interface, with a stand-in for 
   await waitFor("the start of the song", async () => (await inPlayer("standIn.sought")) === 0);
   await screenshot("6-youtube");
 
-  // The width of a page before the phone was turned: out of sight until the page names the new place.
+  // The width of a page before the phone was turned: out of sight and paused until the page names the new place.
   await ask({ what: "place", place: { ...place, of: width + 200 } });
   assert.equal((await shown()).shown, false, "a place of another width is not shown");
+  await waitFor("the page to hear that it is out of sight", async () => (await heard("covered")) === 1);
+  await waitFor("the pause out of sight", async () => (await heard("state")) === 2);
+  assert.equal(await ask({ what: "play" }), false, "nothing plays out of sight");
+  assert.equal(await ask({ what: "load", video: "rain-song_2" }), true);
+  await waitFor("the other song to wait", async () => (await inPlayer("standIn.id")) === "rain-song_2");
+  assert.equal(await inPlayer("standIn.sound.paused"), true, "a song that is loaded out of sight does not play");
   await ask({ what: "place", place });
   assert.equal((await shown()).shown, true);
+  await waitFor("the page to hear that it is seen", async () => (await heard("covered")) === 0);
+
+  // What is meant for another player than the one there is does nothing.
+  assert.equal(await ask({ what: "close", id: 7 }), false, "one before it does not close it");
+  assert.equal(await ask({ what: "load", video: "rain-song_1" }), true);
+  await waitFor("the first song to play again", async () => (await heard("state")) === 1);
 
   // Without a place it is gone from sight, does not play, and does not start.
   await ask({ what: "place" });

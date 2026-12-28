@@ -125,6 +125,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const playerRef = useRef<YTPlayer | null>(null);
   /** The one player, from when it is asked for: a second call before it is ready must not make another. */
   const madePlayerRef = useRef<Promise<YTPlayer> | null>(null);
+  const appPlayerRef = useRef<AppYouTubePlayer | null>(null);
   const lastNonceRef = useRef(0);
   const lastQueryRef = useRef("");
   const volumeRef = useRef<number | null>(null);
@@ -137,7 +138,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     thumbnail: string | null;
   } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setError] = useState<string | null>(null);
   // On a phone it says what the player does, so a track that waits to be seen counts as paused.
   const [paused, setPaused] = useState(RUNS_ON_PHONE);
   const [showVideo, setShowVideo] = useState(RUNS_ON_PHONE);
@@ -146,11 +147,12 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
    * the iPhone app lost its player for, and waits for Play.
    */
   const [wanted, setWanted] = useState<{ videoId: string; gone?: boolean } | null>(null);
+  const error = failure ?? (wanted?.gone ? localizeUi("ui.chat.youtubeplayer.didNotLoad") : null);
   const loadedVideoRef = useRef<string | null>(null);
   const pausedByPersonRef = useRef(false);
   /** YouTube has yet to tell of a pause that came from here, not from the person. */
   const pausedUnseenRef = useRef(false);
-  /** The iPhone app shows something of its own over the player. A ref too: the pause it brings comes right after. */
+  /** The iPhone app keeps the player from sight (AppYouTubePlayer). A ref too: the pause it brings comes right after. */
   const [appCovers, setAppCovers] = useState(false);
   const appCoversRef = useRef(false);
   const noRoom = useMatchMedia(NO_ROOM_QUERY) && RUNS_ON_PHONE;
@@ -173,7 +175,9 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
   /** Lets the player go. The next track, or Play, asks for a new one. */
   const dropPlayer = useCallback(() => {
-    // One that is still being made goes as soon as it is there.
+    appPlayerRef.current?.destroy();
+    appPlayerRef.current = null;
+    // YouTube's own that is still being made goes as soon as it is there.
     void madePlayerRef.current
       ?.then((player) => player.destroy())
       .catch(() => {
@@ -188,8 +192,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   }, []);
 
   const createPlayer = useCallback(async () => {
-    if (APP_SHOWS_YOUTUBE) setError(null);
-    else await loadYouTubeApi();
+    if (!APP_SHOWS_YOUTUBE) await loadYouTubeApi();
     const w = window as any;
     const Player = APP_SHOWS_YOUTUBE ? AppYouTubePlayer : w.YT.Player;
     const frame = APP_SHOWS_YOUTUBE ? null : youTubeFrame(); // React never tracks it
@@ -229,12 +232,12 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
             dropPlayer();
             setWanted((track) => track && { ...track, gone: true });
             setPaused(true);
-            setError(localizeUi("ui.chat.youtubeplayer.didNotLoad"));
           },
         },
       });
+      if (player instanceof AppYouTubePlayer) appPlayerRef.current = player;
     });
-  }, [pauseUnseen, dropPlayer, localizeUi]);
+  }, [pauseUnseen, dropPlayer]);
 
   /** The IFrame player, created on first use. */
   const ensurePlayer = useCallback(

@@ -15,8 +15,11 @@ export type YTPlayer = {
   destroy: () => void;
 };
 
-/** What the app says, one at a time: YouTube's own numbers, but for the error 0, after which there is no player. */
-type Said = { ready?: number; state?: number; error?: number; covered?: number };
+/**
+ * What the app says of the player with that `id`, one at a time: YouTube's own numbers, but for the error 0, after which
+ * there is no player.
+ */
+type Said = { id: number; ready?: number; state?: number; error?: number; covered?: number };
 type AppYouTube = { ask: (asked: object) => Promise<{ ok: boolean }>; heard: ((said: Said) => void) | null };
 
 /** The app's half (mobile/core/ios-interface.js). It is there in the iPhone app alone, with the Engine on this phone. */
@@ -25,19 +28,17 @@ const app: AppYouTube | undefined =
 export const APP_SHOWS_YOUTUBE = !!app;
 
 let last: Promise<unknown> = Promise.resolve();
-/**
- * One after another, so that the app hears them in their order. A player or a video that it refuses, as with a place from
- * before a turn, counts as no player: Play asks again.
- */
-function ask(what: string, more?: object): void {
+/** One after another, so that the app hears them in their order. `refused` runs when the app does not do it. */
+function ask(asked: object, refused?: () => void): void {
   last = last
-    .then(() => app?.ask({ what, ...more }))
+    .then(() => app?.ask(asked))
     .then((answer) => {
-      if (answer?.ok === false && (what === "open" || what === "load")) app?.heard?.({ error: 0 });
+      if (answer?.ok === false) refused?.();
     })
     .catch(() => {});
 }
 
+let players = 0;
 /** Made as YouTube's own player is, with its events and two of the app's. */
 export class AppYouTubePlayer implements YTPlayer {
   constructor(
@@ -48,29 +49,42 @@ export class AppYouTubePlayer implements YTPlayer {
       events: {
         onReady: () => void;
         onStateChange: (event: { data: number }) => void;
-        /** Something of the app's lies over the player, or no longer does: a file picker, a save dialog. */
+        /** The app keeps the player from sight, or no longer does: under a file picker, or right after a turn. */
         onCovered: (covered: boolean) => void;
-        /** YouTube's script did not load, or iOS ended the player. YouTube's other errors show in the player. */
+        /** The app has no player: YouTube's script did not load, say. YouTube's other errors show in the player. */
         onGone: () => void;
       };
     },
   ) {
-    app!.heard = ({ ready, state, error, covered }) => {
+    app!.heard = ({ id, ready, state, error, covered }) => {
+      // The player before this one can still have had something to say.
+      if (id !== this.id || this.over) return;
       if (ready !== undefined) events.onReady();
       if (state !== undefined) events.onStateChange({ data: state });
       if (covered !== undefined) events.onCovered(covered === 1);
       if (error === 0) events.onGone();
     };
-    ask("open");
+    this.ask("open");
   }
-  loadVideoById = (video: string) => ask("load", { video });
-  playVideo = () => ask("play");
-  pauseVideo = () => ask("pause");
-  stopVideo = () => ask("close");
+  private readonly id = ++players;
+  private over = false;
+  private ask(what: string, more?: object) {
+    ask({ what, id: this.id, ...more }, () => {
+      if (what === "open" || what === "load") app!.heard?.({ id: this.id, error: 0 });
+    });
+  }
+  loadVideoById = (video: string) => this.ask("load", { video });
+  playVideo = () => this.ask("play");
+  pauseVideo = () => this.ask("pause");
+  stopVideo = () => this.ask("close");
   // iOS lets no page set the volume.
   setVolume = () => {};
-  seekTo = (to: number) => ask("seek", { to });
-  destroy = () => ask("close");
+  seekTo = (to: number) => this.ask("seek", { to });
+  /** At once, ready or not. */
+  destroy = () => {
+    if (!this.over) this.ask("close");
+    this.over = true;
+  };
 }
 
 /** Tells the app where the player belongs while `shown`, in points of the page's web view. Without a place it is gone. */
@@ -91,7 +105,7 @@ export function useAppYouTubePlace(ref: RefObject<Element | null>, shown: boolea
         of: viewport.width * scale,
       };
       if (told === (told = JSON.stringify(place))) return;
-      ask("place", { place });
+      ask({ what: "place", place });
     };
     tell();
     const sized = new ResizeObserver(tell);
@@ -107,7 +121,7 @@ export function useAppYouTubePlace(ref: RefObject<Element | null>, shown: boolea
       viewport.removeEventListener("resize", tell);
       viewport.removeEventListener("scroll", tell);
       clearInterval(timer);
-      ask("place");
+      ask({ what: "place" });
     };
   }, [ref, shown]);
 }
