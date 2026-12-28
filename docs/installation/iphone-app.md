@@ -186,7 +186,7 @@ A file can come from somebody else, so every import switches these off. Check th
 
 - API keys, the values of an account's own headers, webhook addresses and agents' keys.
 - The link between a branch and the chat it came from. The branches are there, with their names.
-- Installed agents. Most of their data is imported, and you see it again when you install the agent. Slurp's data is not.
+- Installed agents. Most of their data is imported, and you see it again when you install the agent. Slurp's data is not imported.
 - Models you downloaded, older backups and logs.
 
 ## Report a problem
