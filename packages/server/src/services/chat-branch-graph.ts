@@ -68,13 +68,17 @@ export async function readChatBranchGraph(
     if (shape.tip) labelIds.add(shape.tip.row.id);
   }
   const contents = await storage.getMessageContents([...labelIds]);
-  const label = (point: { row: MessageOutline; index: number } | null): ChatBranchGraphMessage | null =>
-    point && {
+  const label = (point: { row: MessageOutline; index: number } | null): ChatBranchGraphMessage | null => {
+    if (!point) return null;
+    const saved = contents.get(point.row.id);
+    const message = { ...point.row, extra: saved?.extra };
+    return {
       messageId: point.row.id,
       index: point.index,
-      role: isNarratorMessage(point.row) ? "narrator" : point.row.role,
-      characterId: messageSpeakerId(point.row),
-      snippet: toBranchGraphSnippet(contents.get(point.row.id) ?? ""),
+      role: isNarratorMessage(message) ? "narrator" : point.row.role,
+      characterId: messageSpeakerId(message),
+      snippet: toBranchGraphSnippet(saved?.content ?? ""),
     };
+  };
   return shapes.map(({ fork, tip, ...shape }) => ({ ...shape, fork: label(fork), tip: label(tip) }));
 }

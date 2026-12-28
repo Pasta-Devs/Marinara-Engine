@@ -2755,7 +2755,6 @@ export function createChatsStorage(db: DB) {
           chatId: messages.chatId,
           role: messages.role,
           characterId: messages.characterId,
-          extra: messages.extra,
           createdAt: messages.createdAt,
         })
         .from(messages)
@@ -2763,13 +2762,14 @@ export function createChatsStorage(db: DB) {
         .orderBy(messages.createdAt, messages.id);
     },
 
-    async getMessageContents(ids: string[]): Promise<Map<string, string>> {
-      if (ids.length === 0) return new Map();
-      const rows = await db
-        .select({ id: messages.id, content: messages.content })
-        .from(messages)
-        .where(inArray(messages.id, ids));
-      return new Map(rows.map((row) => [row.id, row.content]));
+    async getMessageContents(ids: string[]) {
+      const rows = ids.length
+        ? await db
+            .select({ id: messages.id, content: messages.content, extra: messages.extra })
+            .from(messages)
+            .where(inArray(messages.id, ids))
+        : [];
+      return new Map(rows.map((row) => [row.id, row]));
     },
 
     /** Call while holding the edited question's patch queue. Only the confirmed replies may follow it. */
