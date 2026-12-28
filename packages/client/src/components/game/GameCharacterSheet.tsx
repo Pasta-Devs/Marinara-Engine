@@ -1183,8 +1183,8 @@ export function GameCharacterSheet({
               />
               <div className="space-y-2">
                 {sheetStats.map((stat) => {
-                  const max = Math.max(1, stat.max ?? 100);
                   const min = stat.min ?? 0;
+                  const max = min === 0 ? Math.max(1, stat.max ?? 100) : (stat.max ?? 100);
                   const value = clamp(stat.value, min, max);
                   return (
                     <div key={stat.name}>

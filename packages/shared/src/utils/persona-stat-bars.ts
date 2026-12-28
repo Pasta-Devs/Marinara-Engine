@@ -80,10 +80,16 @@ export function clampEditedPersonaStat<T extends StatRow>(row: T, bar: PersonaSt
   return value === row.value ? row : { ...row, value };
 }
 
+/** A number rounded down to as many decimals as `like` is written with. */
+function floorLike(value: number, like: number): number {
+  const step = 10 ** (String(like).split(".")[1]?.length ?? 0);
+  return Math.floor(value * step) / step;
+}
+
 /**
  * The range a row's value is in: the first one that holds it, so an earlier range wins an overlap. A value between two
- * ranges that touch when written (49.5 with 0-49 and 50-79) belongs to the lower one: it is rounded down to as many
- * decimals as the ranges themselves use. A real gap between ranges has none. A value past an end counts as that end.
+ * ranges that touch when written (49.5 with 0-49 and 50-79) belongs to the lower one, because it is rounded down to as
+ * many decimals as that range's end has. A real gap between ranges has none. A value past an end counts as that end.
  */
 export function activePersonaStatRange(
   bar: PersonaStatBar | undefined,
@@ -92,12 +98,8 @@ export function activePersonaStatRange(
 ): PersonaStatRange | undefined {
   if (!bar?.ranges?.length || !Number.isFinite(value)) return undefined;
   const inBar = clamp(value, personaStatMin(bar, max), max);
-  const holding = (number: number) => bar.ranges!.find((range) => range.min <= number && number <= range.max);
-  const decimals = Math.max(
-    ...bar.ranges.flatMap((range) => [range.min, range.max]).map((end) => String(end).split(".")[1]?.length ?? 0),
-  );
-  const step = 10 ** decimals;
-  return holding(inBar) ?? holding(Math.floor(inBar * step) / step);
+  const above = bar.ranges.filter((range) => range.min <= inBar);
+  return above.find((range) => inBar <= range.max) ?? above.find((range) => floorLike(inBar, range.max) <= range.max);
 }
 
 /** How full a bar or gauge is, 0 to 100. */

@@ -30,6 +30,7 @@ import { cn } from "../../lib/utils";
 import { NEUTRAL_PANEL_HEADER, NEUTRAL_PANEL_TITLE } from "../ui/neutral-surface-styles";
 import {
   coerceStatNumber,
+  getLowestStatMax,
   getStatEditBounds,
   getStatMin,
   getStatPercent,
@@ -1927,7 +1928,7 @@ function StatBarEditable({
           <HudStatNumber
             value={max}
             onChange={onUpdateMax}
-            bounds={cardBar?.min === undefined ? {} : { min: Math.max(0, cardBar.min) }}
+            bounds={cardBar?.min === undefined ? {} : { min: getLowestStatMax(cardBar) }}
             className={cn(maxLocked && HUD_LOCKED_FIELD_CLASS)}
           />
           <HudFieldLockButton

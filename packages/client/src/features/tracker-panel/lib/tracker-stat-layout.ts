@@ -50,6 +50,11 @@ export function getStatRange(stat: CharacterStat, bar?: PersonaStatBar) {
   return activePersonaStatRange(bar, coerceStatNumber(stat.value), coerceStatNumber(stat.max));
 }
 
+/** The lowest maximum that can be typed: one step above the minimum the bar's card sets, never below 0. */
+export function getLowestStatMax(bar?: PersonaStatBar) {
+  return bar?.min === undefined ? 0 : Math.max(0, Math.floor(bar.min) + 1);
+}
+
 /** The bounds a typed value keeps to: only a bar whose card sets a minimum has them. */
 export function getStatEditBounds(stat: CharacterStat, bar?: PersonaStatBar): { min?: number; max?: number } {
   const max = coerceStatNumber(stat.max);

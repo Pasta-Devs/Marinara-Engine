@@ -16,6 +16,7 @@ import type { TrackerStatDisplayMode } from "../../../../stores/ui.store";
 import type { TrackerStatDensity } from "../../tracker-panel.types";
 import { visibleText } from "../../lib/tracker-display";
 import {
+  getLowestStatMax,
   getStatEditBounds,
   getStatMin,
   getStatPercent,
@@ -192,7 +193,7 @@ function StatBar({
     <InlineNumber
       value={stat.max}
       onChange={onUpdateMax}
-      min={0}
+      min={getLowestStatMax(bar)}
       title={localizeUi("ui.agents.regexscripteditor.max")}
       className={valueInputClass}
       locked={maxLocked}

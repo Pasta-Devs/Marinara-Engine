@@ -19,7 +19,7 @@ const { createConnectionsStorage } =
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
+const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 const trackerTypes = [
   "world-state",
   "character-tracker",
@@ -286,6 +286,9 @@ try {
   // #11937: the range a persona's bar is in puts its effect on the bar's line, once and in the same words in a reply,
   // a regeneration, an impersonation and both previews, with or without a preset section.
   {
+    // A card outside the chat that only the effect names.
+    const stranger = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Stranger" }));
+    assert.ok(stranger);
     const persona = await createCharactersStorage(db).createPersona({
       persona: {
         name: "Ylva",
@@ -302,7 +305,12 @@ try {
               trackingNote: "TRACKING_NOTE of {{user}}",
               ranges: [
                 { min: 0, max: 79, label: "Fine", effect: "INACTIVE_EFFECT" },
-                { min: 80, max: 100, label: "Exhausted", effect: "{{user}} has {{random::ROLL_A::ROLL_B}}." },
+                {
+                  min: 80,
+                  max: 100,
+                  label: "Exhausted",
+                  effect: `{{user}} has {{random::ROLL_A::ROLL_B}} from {{${stranger.id}}}.`,
+                },
               ],
             },
             { name: "Thermal Comfort", min: -100, value: 0, max: 100, color: "#22c55e" },
@@ -383,15 +391,14 @@ try {
             .join("\n") as string)
         : received;
     };
-    const rolls = new Set<string>();
     const verify = (prompt: string, where: string) => {
       const lines = prompt.split("\n").filter((line) => /fatigue/iu.test(line));
       assert.equal(lines.length, 1, `${where} has the bar once`);
-      assert.match(lines[0]!, /^- fatigue: 88\/100 \(Exhausted: Ylva has ROLL_[AB]\.\)$/u, where);
-      rolls.add(lines[0]!);
+      assert.match(lines[0]!, /^- fatigue: 88\/100 \(Exhausted: Ylva has ROLL_[AB] from Stranger\.\)$/u, where);
       assert.ok(prompt.includes("\n- Thermal Comfort: -20 (-100 to 100)"), `${where} names both ends of a bar below 0`);
       assert.equal(prompt.match(/ROLL_/gu)?.length, 1, `${where} has the effect once`);
       assert.doesNotMatch(prompt, /INACTIVE_EFFECT|TRACKING_NOTE|high is bad/u, `${where} has only the active effect`);
+      return lines[0]!;
     };
     const peek = async () =>
       (
@@ -408,8 +415,9 @@ try {
     }
     verify(await post("/"), "a reply");
     const reply = (await chats.listMessages(chat.id)).filter((message) => message.role === "assistant").at(-1)!;
+    const rolls = new Set<string>();
     for (let swipe = 0; swipe < 40 && rolls.size < 2; swipe += 1) {
-      verify(await post("/", { regenerateMessageId: reply.id }), "a regeneration");
+      rolls.add(verify(await post("/", { regenerateMessageId: reply.id }), "a regeneration"));
     }
     assert.equal(rolls.size, 2, "each generation resolves the effect's macros anew");
     const saved = await states.getByChatAndMessage(chat.id, prior.id, 0);

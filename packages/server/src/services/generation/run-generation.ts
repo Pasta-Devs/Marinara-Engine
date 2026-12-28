@@ -599,7 +599,11 @@ import {
   resolveAgentResultType,
   type AgentExecConfig,
 } from "../agents/agent-executor.js";
-import { configuredPersonaPools, configuredPersonaStatBars } from "../agents/persona-stat-bars.js";
+import {
+  configuredPersonaPools,
+  configuredPersonaStatBars,
+  personaTrackingNotes,
+} from "../agents/persona-stat-bars.js";
 import { matchCustomAgentActivation } from "../../routes/generate/agent-activation.js";
 import { listCharacterSprites } from "../game/sprite.service.js";
 import {
@@ -3887,8 +3891,7 @@ export function createGenerationRunner(
               agent.promptTemplate ?? "",
               JSON.stringify(agent.settings),
             ]),
-            ...(persona?.customFields?.map((field) => field.trackingNote ?? "") ?? []),
-            ...personaStatBars.map((bar) => bar.trackingNote ?? ""),
+            ...personaTrackingNotes(persona),
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",
@@ -4489,7 +4492,10 @@ export function createGenerationRunner(
             individualGroupTurns: deferGroupPromptRegex,
             cardTexts: promptCardTexts,
             // Injected below, after assembly.
-            sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
+            sharedReferenceSources: [
+              ...(typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : []),
+              ...personaStatEffects,
+            ],
             personaId,
             personaName,
             personaPhoneticName,
@@ -15089,7 +15095,11 @@ export function createGenerationRunner(
               ...pipelineAgents.filter((agent) => agent.phase === "post_processing"),
               ...activatedTextRewriteRunAgents,
               ...(lorebookKeeperAgent ? [lorebookKeeperAgent] : []),
-            ].map((agent) => [effectiveAgentPromptTemplate(agent), agent.settings]),
+            ].map((agent) => [
+              effectiveAgentPromptTemplate(agent),
+              agent.settings,
+              agent.type === "persona-stats" ? personaTrackingNotes(persona) : [],
+            ]),
           );
 
           const postAgentDecisions =

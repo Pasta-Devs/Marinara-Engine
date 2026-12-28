@@ -2,7 +2,13 @@ import type { CharacterStat, PersonaStatBar, SupportedStatIcon } from "@marinara
 import { StatIconPicker } from "../../../../components/ui/StatIconPicker";
 import { cn } from "../../../../lib/utils";
 import { visibleText } from "../../lib/tracker-display";
-import { getStatEditBounds, getStatMin, getStatPercent, getStatRange } from "../../lib/tracker-stat-layout";
+import {
+  getLowestStatMax,
+  getStatEditBounds,
+  getStatMin,
+  getStatPercent,
+  getStatRange,
+} from "../../lib/tracker-stat-layout";
 import { InlineEdit, InlineNumber } from "./InlineControls";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -235,7 +241,7 @@ export function StatGauge({
                 <InlineNumber
                   value={stat.max}
                   onChange={(nextMax) => onUpdate({ ...stat, max: nextMax })}
-                  min={0}
+                  min={getLowestStatMax(bar)}
                   title={localizeUi("ui.agents.regexscripteditor.max")}
                   className={cn("min-w-0 px-0 py-0 text-left", numberClass)}
                   locked={maxLocked}

@@ -1107,6 +1107,7 @@ export async function peekChatPrompt(
           lorebookCharacterIds,
           decisions: promptMacroContext.decisions,
           lorebookDecisions,
+          sharedReferenceSources: personaStatEffects,
           groupCharacterIds: assistantCharacterIds,
           personaId,
           personaName,

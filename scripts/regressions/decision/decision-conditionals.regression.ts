@@ -23,6 +23,7 @@ const {
   resolveMacros,
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   DECISION_LOCAL_SLOT_IDS,
+  replaceBuiltInAgentDefinitions,
   characterDataSchema,
 } = await import("../../../packages/shared/dist/index.js");
 const { DECISION_SETTINGS_KEYS } = await import("../../../packages/server/src/services/decision/decision-default.js");
@@ -818,6 +819,75 @@ try {
   assert.ok(retriedPrompts.includes("POST_AGENT_YES"), "the retried post-processing agent keeps its reply's answer");
   assert.equal(decisionBodies.length, beforeRetry.decisions, "a retry of an answered turn asks nothing");
   noul = 0.9;
+
+  // #11937, #11940: the tracking notes on a persona's card are asked with the Persona Stats agent that reads them.
+  replaceBuiltInAgentDefinitions([
+    {
+      id: "persona-stats",
+      name: "Persona Stats",
+      description: "Synthetic tracker",
+      phase: "post_processing",
+      enabledByDefault: false,
+      category: "tracker",
+      defaultTools: [],
+      defaultPromptTemplate: "Return JSON.",
+    },
+  ]);
+  await agents.create({
+    type: "persona-stats",
+    name: "Persona Stats",
+    phase: "post_processing",
+    connectionId: chatConnection.id,
+    promptTemplate: "Return JSON.",
+    settings: {},
+  });
+  const trackedPersona = await createCharactersStorage(db).createPersona({
+    persona: {
+      name: "Ilse",
+      description: "",
+      personaStats: {
+        enabled: true,
+        bars: [
+          {
+            name: "Fatigue",
+            value: 10,
+            max: 100,
+            color: "#22c55e",
+            trackingNote: `{{#if decision:"The latest reply tires {{user}}"}}BAR_NOTE_YES{{else}}BAR_NOTE_NO{{/if}}`,
+          },
+        ],
+      },
+    },
+  });
+  const trackedChat = await chats.create({
+    name: "Decision tracking notes",
+    mode: "roleplay",
+    characterIds: [character.id],
+    personaId: trackedPersona!.id,
+    connectionId: chatConnection.id,
+    promptPresetId: preset.id,
+  });
+  assert(trackedChat);
+  await chats.patchMetadata(trackedChat.id, {
+    enableAgents: true,
+    enableMemoryRecall: false,
+    activeAgentIds: ["persona-stats"],
+  });
+  for (const [url, payload, questions] of [
+    ["/api/generate/", { userMessage: "We climb all night." }, 1],
+    ["/api/generate/retry-agents", { agentTypes: ["persona-stats"] }, 0],
+  ] as const) {
+    const from = { prompts: prompts.length, decisions: decisionBodies.length };
+    const response = await app.inject({ method: "POST", url, payload: { chatId: trackedChat.id, ...payload } });
+    assert.equal(response.statusCode, 200, response.body);
+    const sent = prompts.slice(from.prompts).join("\n");
+    assert.ok(sent.includes("BAR_NOTE_YES") && !sent.includes("BAR_NOTE_NO"), `${url}: the note has its answer`);
+    assert.equal(
+      asked(from.decisions, "The latest reply tires Ilse").length,
+      questions,
+      `${url}: asked once per reply`,
+    );
+  }
 
   // Conversation mode: the chat's system prompt replaces the preset sections, so its
   // statements are asked and the preset's are not.

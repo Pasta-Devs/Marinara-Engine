@@ -163,6 +163,11 @@ const cases: RegressionCase[] = [
         plain("1.55/100 (LOW: is LOW)"),
       );
       assert.equal(
+        lines({ ranges: [range(0, 49, "LOW"), range(50, 79, "MID"), range(80.5, 100, "TOP")] }, 49.5),
+        plain("49.5/100 (LOW: is LOW)"),
+        "another range's decimals change nothing between these two",
+      );
+      assert.equal(
         lines({ min: -100, ranges: [range(-100, -60, "COLD")] }, -80),
         plain("-80 (-100 to 100; COLD: is COLD)"),
       );

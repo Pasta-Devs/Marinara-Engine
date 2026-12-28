@@ -1295,7 +1295,10 @@ export async function prepareDryRun(
       individualGroupTurns: deferGroupPromptRegex,
       cardTexts: promptCardTexts,
       // Injected below, after assembly.
-      sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
+      sharedReferenceSources: [
+        ...(typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : []),
+        ...personaStatEffects,
+      ],
       personaId,
       personaName,
       personaDescription,
