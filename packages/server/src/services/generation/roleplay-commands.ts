@@ -135,7 +135,8 @@ function readMaskFields(body: string): { show: string; truth: string; known: str
   // The phrase stands in the message, so what a missing quote or a command inside it would bring along is cut. Without
   // a truth, what follows a quote in it may be that truth, so only the text before the quote is safe.
   const safe = truth ? show : /^["“”‘]*(?:[^"“”‘’]|’(?=\p{L}))*/u.exec(show)![0];
-  const phrase = safe.split(/[\s,]*\b(?:truth|known)\s*=/iu)[0]!;
+  // With one, words such as `known=unknown` are the phrase's own, and only a key with its quote is another field.
+  const phrase = safe.split(truth ? /[\s,]*\b(?:truth|known)\s*=\s*["“”‘]/iu : /[\s,]*\b(?:truth|known)\s*=/iu)[0]!;
   return { show: phrase && parseCommands(phrase).content.trim(), truth, known };
 }
 
@@ -149,7 +150,9 @@ export function showRoleplayMasksIn<T>(result: T): T {
   if (typeof result === "string") return showRoleplayMasks(result) as T;
   if (Array.isArray(result)) return result.map(showRoleplayMasksIn) as T;
   if (!result || typeof result !== "object") return result;
-  return Object.fromEntries(Object.entries(result).map(([key, value]) => [key, showRoleplayMasksIn(value)])) as T;
+  return Object.fromEntries(
+    Object.entries(result).map(([key, value]) => [showRoleplayMasks(key), showRoleplayMasksIn(value)]),
+  ) as T;
 }
 
 function readCommand(type: string, body: string): RoleplayCommand | null {
@@ -598,12 +601,19 @@ export function resolveRoleplayWhisperRecipient(
   return match ? { id: match.id, kind: match.kind } : null;
 }
 
-/** A mask in the ending that was cut off a reply goes with it, not to an earlier mention of its phrase. */
-export function dropCutRoleplayMasks(reply: string, prefixes: ReadonlyMap<RoleplayCommandActivity, string>): void {
+/**
+ * A mask in the ending that was cut off a reply goes with it, not to an earlier mention of its phrase. `clean` is what
+ * else the reply went through, such as losing the speaker's name in front.
+ */
+export function dropCutRoleplayMasks(
+  reply: string,
+  prefixes: ReadonlyMap<RoleplayCommandActivity, string>,
+  clean: (text: string) => string,
+): void {
   for (const [activity, prefix] of prefixes) {
     if (activity.command.type !== "mask") continue;
     const { show } = activity.command;
-    if (reply.split(show).length <= prefix.split(show).length) activity.deleted = true;
+    if (reply.split(show).length < clean(prefix + show).split(show).length) activity.deleted = true;
   }
 }
 

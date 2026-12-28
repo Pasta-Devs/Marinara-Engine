@@ -11297,7 +11297,7 @@ export function createGenerationRunner(
           }
 
           // A defined intro was written, not cut off: it is kept whole.
-          const cleanedReply = cleanGeneratedReply(fullResponse, {
+          const cleanup = {
             chatId: input.chatId,
             chatMode,
             impersonate: input.impersonate,
@@ -11308,7 +11308,8 @@ export function createGenerationRunner(
             charInfo,
             trimIncompleteEnding:
               input.trimIncompleteModelOutput && !input.impersonate && definedIntro?.mode !== "defined",
-          });
+          };
+          const cleanedReply = cleanGeneratedReply(fullResponse, cleanup);
           if ("dropped" in cleanedReply) {
             sendSseEvent(reply, { type: "content_replace", data: "" });
             return null;
@@ -11327,10 +11328,12 @@ export function createGenerationRunner(
             }
           }
           // The "Trim incomplete sentences" setting shortened the reply; say so rather than cut it silently (#8643).
-          if (cleanedReply.trimmedEnding) {
-            sendSseEvent(reply, { type: "reply_trimmed" });
-            dropCutRoleplayMasks(fullResponse, roleplayInlinePrefixes);
-          }
+          if (cleanedReply.trimmedEnding) sendSseEvent(reply, { type: "reply_trimmed" });
+          if (cleanedReply.trimmedEnding)
+            dropCutRoleplayMasks(fullResponse, roleplayInlinePrefixes, (text) => {
+              const cleaned = cleanGeneratedReply(text, { ...cleanup, trimIncompleteEnding: false });
+              return "text" in cleaned ? cleaned.text : "";
+            });
           const oocMessages = cleanedReply.oocMessages;
 
           // The outcome rewrite must see the commands it is asked to retain or reject.

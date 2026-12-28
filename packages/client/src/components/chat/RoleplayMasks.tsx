@@ -45,7 +45,7 @@ export function RoleplayMaskPhrase({
         tabIndex={0}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t("roleplay.commands.mask.phrase", { phrase: phrase.replace(/[*_~`]/gu, "") })}
+        aria-label={t("roleplay.commands.mask.phrase", { phrase: phrase.replace(/<[^>]*>|[*_~`]/gu, "") })}
         data-roleplay-mask
         // The padding grows only what a finger can hit; an inline box's own padding doesn't move the lines.
         className="cursor-pointer rounded-sm underline decoration-current/45 decoration-dotted underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] pointer-coarse:py-3"

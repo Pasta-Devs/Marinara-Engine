@@ -1141,6 +1141,16 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await patch(`/api/chats/${chat.id}/metadata`, { roleplayDisplayStyle: "classic" });
     await page.reload();
     await expect(message.locator("[data-roleplay-mask]")).toHaveText(["a stranger.", "Nobody knows him"]);
+    // A phrase with a macro or HTML reads as it does unmarked.
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content:
+        '[mask: show="{{char}}" truth="The queen"] opens [mask: show="<em>a small</em> box" truth="A bomb"] at dawn.',
+    });
+    await page.reload();
+    await expect(message.locator("[data-roleplay-mask]")).toHaveText([/^Alice$/u, /^a small box$/u]);
+    await expect(message.locator("[data-roleplay-mask] em")).toHaveText("a small");
+    await expect(prose).toContainText("Alice opens a small box at dawn.");
+    await expect(message.locator("[data-roleplay-mask]").last()).toHaveAccessibleName(/^a small box, masked/u);
   } finally {
     await fixture.cleanup();
   }

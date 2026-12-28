@@ -1513,6 +1513,7 @@ assert.deepEqual(getRoleplayCommandNoticeVisibility(noticeActivity.slice(0, 3) a
       "a guest waves.",
       'He said "SECRET] now" loudly',
     ],
+    ['[mask: show="a note saying known=unknown" truth="A bomb"].', "a note saying known=unknown.", "A bomb"],
     // Another command inside the phrase leaves nothing of its own there.
     ['[mask: show="a [mask: show=\\"box\\" truth=\\"INNER\\"]" truth="A bomb"].', "a box.", "A bomb"],
   ] as const) {
@@ -1554,10 +1555,13 @@ assert.deepEqual(getRoleplayCommandNoticeVisibility(noticeActivity.slice(0, 3) a
     `[document: kind="letter" title="Note" content="Meet ${maskRaw.replaceAll('"', '\\"')} at dawn."]`,
   ).commands[0];
   assert.equal(letter?.type === "document" && letter.content, "Meet a man in a green sweater at dawn.");
-  assert.deepEqual(showRoleplayMasksIn({ editedText: `Then ${maskRaw} left.`, changes: [{ description: "x" }] }), {
-    editedText: "Then a man in a green sweater left.",
-    changes: [{ description: "x" }],
-  });
+  assert.deepEqual(
+    showRoleplayMasksIn({ editedText: `Then ${maskRaw} left.`, changes: [{ customFields: { [maskRaw]: "x" } }] }),
+    {
+      editedText: "Then a man in a green sweater left.",
+      changes: [{ customFields: { "a man in a green sweater": "x" } }],
+    },
+  );
 
   // What the user types is read the same way. Without the command, "[mask" is a command only with its fields.
   const typed = (content: string, enabled = true) =>

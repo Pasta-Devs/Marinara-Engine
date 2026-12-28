@@ -141,6 +141,8 @@ import {
   useId,
   useLayoutEffect,
   useCallback,
+  isValidElement,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -3532,9 +3534,26 @@ export const ChatMessage = memo(function ChatMessage({
   const inlineRoleplayCommands = useMemo(() => {
     const masks =
       maskDisplay === "spoiler"
-        ? placeRoleplayMasks(fullText, getRoleplayCommandActivity(extra)).filter(
+        ? placeRoleplayMasks(
+            fullText,
+            // The text has its macros and display scripts applied, so a phrase with one is looked up the same way.
+            getRoleplayCommandActivity(extra).map((activity) =>
+              activity.command.type === "mask" && !fullText.includes(activity.command.show)
+                ? {
+                    ...activity,
+                    command: {
+                      ...activity.command,
+                      show: formatDisplayContent(activity.command.show) || activity.command.show,
+                    },
+                  }
+                : activity,
+            ),
+          ).filter(
             // Not inside an HTML tag, where a phrase is part of an attribute.
-            ({ start }) => fullText.lastIndexOf("<", start) <= fullText.lastIndexOf(">", start),
+            ({ start }) => {
+              const before = fullText.slice(0, start);
+              return before.lastIndexOf("<") <= before.lastIndexOf(">");
+            },
           )
         : [];
     const commands = isRoleplay
@@ -3632,6 +3651,7 @@ export const ChatMessage = memo(function ChatMessage({
     isUser,
     fullText,
     extra,
+    formatDisplayContent,
     maskDisplay,
     rulesetRecords,
     illustrationsByCommand,
@@ -3700,7 +3720,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const renderInlineRoleplayCommand = useCallback(
-    (command: (typeof inlineRoleplayCommands)[number]) =>
+    (command: (typeof inlineRoleplayCommands)[number], maskChildren?: ReactNode) =>
       command.kind === "illustration" ? (
         <div
           key={`illustration-${message.id}-${message.activeSwipeIndex}-${command.index}`}
@@ -3749,7 +3769,7 @@ export const ChatMessage = memo(function ChatMessage({
           phrase={fullText.slice(command.start, command.end)}
           onEdit={() => setMasksDialog({ focusIndex: command.index })}
         >
-          {applyInlineMarkdown(fullText.slice(command.start, command.end), `mask-${command.index}-${command.start}`)}
+          {maskChildren}
         </RoleplayMaskPhrase>
       ) : (
         <RoleplayDiceRoll
@@ -3792,13 +3812,20 @@ export const ChatMessage = memo(function ChatMessage({
         ownDialogueColor,
         remoteImages,
       );
+    // A masked phrase reads as it does unmarked: its HTML goes the same way as the message's.
+    const renderPhrase = ({ index, start, end }: { index: number; start: number; end: number }) => {
+      const phrase = fullText.slice(start, end);
+      const node = HTML_TAG_RE.test(phrase) && renderPart(phrase);
+      const html = isValidElement<ComponentProps<"span">>(node) && node.props.dangerouslySetInnerHTML;
+      return html ? <span dangerouslySetInnerHTML={html} /> : applyInlineMarkdown(phrase, `mask-${index}-${start}`);
+    };
     let markerPrefix = "\uE000";
     while (text.includes(markerPrefix)) markerPrefix = "\uE000" + markerPrefix;
     const slots = new Map<string, ReactNode>();
     let markedText = text;
     for (const command of inlineRoleplayCommands) {
       const marker = `${markerPrefix}${command.kind}-${command.index}-${command.offset}\uE001`;
-      slots.set(marker, renderInlineRoleplayCommand(command));
+      slots.set(marker, renderInlineRoleplayCommand(command, command.kind === "mask" && renderPhrase(command)));
     }
     for (const roll of [...inlineRoleplayCommands].reverse()) {
       const marker = `${markerPrefix}${roll.kind}-${roll.index}-${roll.offset}\uE001`;
@@ -3818,6 +3845,7 @@ export const ChatMessage = memo(function ChatMessage({
     extra.replyTo,
     isUser,
     text,
+    fullText,
     dialogueColor,
     speakerColorMap,
     boldDialogue,
@@ -3937,7 +3965,9 @@ export const ChatMessage = memo(function ChatMessage({
   const renderedTranslationOnly = (
     <>
       {renderedTranslation}
-      {inlineRoleplayCommands.filter(({ kind }) => kind !== "mask").map(renderInlineRoleplayCommand)}
+      {inlineRoleplayCommands
+        .filter(({ kind }) => kind !== "mask")
+        .map((command) => renderInlineRoleplayCommand(command))}
     </>
   );
 

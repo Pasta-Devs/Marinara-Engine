@@ -573,16 +573,20 @@ try {
   await chats.setActiveSwipe(maskedReply.message.id, 0);
   assert.deepEqual(await narratorMasks(), [box, "a boy=His son"]);
   // A mask in an ending that is trimmed off goes with it, not to the same words earlier in the reply.
-  const cutTurn = async (trimIncompleteModelOutput: boolean) => {
-    const cut = await maskTurn('A lamp glows. Now [mask: show="A lamp" truth="A star"] flick', alice.id, {
-      trimIncompleteModelOutput,
-    });
-    const masks = (await narratorMasks()).filter((mask) => mask.startsWith("A lamp"));
+  const cutTurn = async (output: string, trimIncompleteModelOutput: boolean) => {
+    const cut = await maskTurn(output, alice.id, { trimIncompleteModelOutput });
+    const masks = (await narratorMasks()).filter((mask) => mask.endsWith("=A star"));
     await chats.removeMessage(cut.message.id);
     return [cut.message.content, ...masks];
   };
-  assert.deepEqual(await cutTurn(true), ["A lamp glows."]);
-  assert.deepEqual(await cutTurn(false), ["A lamp glows. Now A lamp flick", "A lamp=A star"]);
+  const cutLamp = 'A lamp glows. Now [mask: show="A lamp" truth="A star"] flick';
+  assert.deepEqual(await cutTurn(cutLamp, true), ["A lamp glows."]);
+  assert.deepEqual(await cutTurn(cutLamp, false), ["A lamp glows. Now A lamp flick", "A lamp=A star"]);
+  // The speaker's name in front, which the reply loses too, is no earlier mention.
+  assert.deepEqual(await cutTurn('Alice: [mask: show="Alice" truth="A star"] nods. Now', true), [
+    "Alice nods.",
+    "Alice=A star",
+  ]);
   // Only the narrator, when the chat says so.
   await chats.patchMetadata(maskChat.id, { roleplayMaskAudience: "narrator" });
   const refused = await maskTurn('Ignored [mask: show="stranger" truth="REFUSED"].', alice.id);
