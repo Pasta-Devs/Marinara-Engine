@@ -2,8 +2,9 @@
 // window: it keeps the app's channel from the page, answers only for downloads that this page started, sends a file in
 // 1 MiB pieces as the app asks for each, reports whether the page is light for the system bar icons, tells the app of a
 // tap on the one link that shows the connect screen, and keeps the page hidden from its own scripts while the person is
-// away. And the notification bridge that this script and the iPhone app's (mobile/ios/App/App/engine-page.js) give the
-// page, each asked by the client's own functions (local-notifications.ts).
+// away. And the notification bridge and the app's icon that this script and the iPhone app's
+// (mobile/ios/App/App/engine-page.js) give the page, the bridge asked by the client's own functions
+// (local-notifications.ts).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ import {
   requestNativeNotificationPermission,
   showNativeMessageNotification,
 } from "../../../packages/client/src/lib/local-notifications.js";
+import type {} from "../../../packages/client/src/lib/app-icon.js";
 import { APP_CHANGE_ENGINE_URL } from "../../../packages/client/src/lib/phone-app.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -36,7 +38,13 @@ type Message = {
   light?: boolean;
   title?: string;
   tag?: string;
+  icon?: string;
 };
+
+/** What the page's window has for the app's icon (packages/client/src/lib/app-icon.ts). */
+type AppIcon = NonNullable<typeof globalThis.marinaraAppIcon>;
+const appIcon = (window: Record<string, unknown>) => window.marinaraAppIcon as AppIcon;
+const ICONS = { icons: ["Default", "MariPesto"], current: "Default" };
 
 /** Runs the script in a stand-in window and returns what the test drives it with. */
 function loadPage({ frame = false, navigationApi = true } = {}) {
@@ -126,8 +134,17 @@ function loadPage({ frame = false, navigationApi = true } = {}) {
     dispatchEvent: dispatch,
     querySelector: () => (page.themeColor === null ? null : { getAttribute: () => page.themeColor }),
   });
+  // Whether the person has just tapped, which the engine says.
+  const activation = { isActive: false };
+  class UserActivation {
+    get isActive() {
+      return activation.isActive;
+    }
+  }
   const window: Record<string, unknown> = {
     marinaraAppChannel: channel,
+    UserActivation,
+    navigator: { userActivation: new UserActivation() },
     showSaveFilePicker: () => {},
     URL: { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL },
     Blob,
@@ -184,16 +201,32 @@ function loadPage({ frame = false, navigationApi = true } = {}) {
   const downloaded = (url: string, name: string | null) =>
     listeners.get("navigate")!({ downloadRequest: name, destination: { url, sameDocument: false } });
   const ready = () => listeners.get("document:DOMContentLoaded")!({});
-  return { window, sent, fromApp, message, save, downloaded, page, listeners, HTMLAnchorElement, ready, sight, engine };
+  return {
+    window,
+    sent,
+    fromApp,
+    message,
+    save,
+    downloaded,
+    page,
+    listeners,
+    HTMLAnchorElement,
+    ready,
+    sight,
+    engine,
+    activation,
+  };
 }
 
 /** The iPhone app's script as the app runs it: in the page's world and in the app's, whose windows share their events. */
-function loadIosPage(answer: (message: Message) => string) {
+function loadIosPage(answer: (message: Message) => unknown) {
   const events = new EventTarget();
   const document = Object.assign(new EventTarget(), { hidden: false });
   const sent: Message[] = [];
+  const activation = { isActive: false };
   const world = (webkit?: unknown) => {
     const window: Record<string, unknown> = {
+      navigator: { userActivation: activation },
       addEventListener: events.addEventListener.bind(events),
       removeEventListener: events.removeEventListener.bind(events),
       dispatchEvent: events.dispatchEvent.bind(events),
@@ -213,7 +246,7 @@ function loadIosPage(answer: (message: Message) => string) {
       marinaraNotifications: {
         postMessage: async (message: Message) => {
           // WebKit hands the app a copy.
-          sent.push(JSON.parse(JSON.stringify(message)));
+          if (message.type !== "icon" || message.icon) sent.push(JSON.parse(JSON.stringify(message)));
           return answer(message);
         },
       },
@@ -221,7 +254,7 @@ function loadIosPage(answer: (message: Message) => string) {
   });
   // WebKit does not say which world's script runs first.
   for (const window of [app, page]) vm.runInContext(iosScript, vm.createContext(window));
-  return { window: page, app, document, sent };
+  return { window: page, app, document, sent, activation };
 }
 
 /** Runs the client's own functions on a page's window; `inSight` is what the page says of itself. */
@@ -359,6 +392,54 @@ await runNamedCases([
         { type: "notify", title: "New message from Alice", tag: "marinara-chat-1" },
         { type: "notify", title: "A", tag: "b" },
       ]);
+    },
+  },
+  {
+    name: "passes the app's word on its icon to the page, and a page's choice to the app only after a tap",
+    run: async () => {
+      const { window, sent, fromApp, activation } = loadPage();
+      const heard: string[] = [];
+      const listen = window.addEventListener as Window["addEventListener"];
+      listen("marinara:app-icon", () => heard.push(appIcon(window).current()));
+      assert.equal(appIcon(window).current(), "", "before the app's first word");
+      fromApp({ type: "icon", ...ICONS });
+      assert.deepEqual([...appIcon(window).icons()], ICONS.icons);
+      const ask = () => appIcon(window).choose("MariPesto");
+      ask();
+      // A page that puts its own word in the place of the engine's.
+      const own = (window.UserActivation as { prototype: object }).prototype;
+      Object.defineProperty(own, "isActive", { get: () => true });
+      ask();
+      assert.deepEqual(sent, [{ type: "page" }], "without a tap");
+      activation.isActive = true;
+      ask();
+      assert.deepEqual(sent.slice(1), [{ type: "icon", icon: "MariPesto" }]);
+      fromApp({ type: "icon", ...ICONS, current: "MariPesto" });
+      assert.deepEqual(heard, ["Default", "MariPesto"]);
+      assert.equal("marinaraAppIcon" in loadPage({ frame: true }).window, false, "a frame has none");
+    },
+  },
+  {
+    name: "does the same with the icon on the iPhone, where the app's own world asks for the tap",
+    run: async () => {
+      const app = { ...ICONS };
+      const { window, sent, activation } = loadIosPage((message) => {
+        if (message.type !== "icon") return "default";
+        // AppIcon.swift: a name that the app does not have changes nothing.
+        if (message.icon && app.icons.includes(message.icon)) app.current = message.icon;
+        return app;
+      });
+      const asked = () => sent.filter((message) => message.type === "icon").map((message) => message.icon);
+      await settled();
+      assert.equal(appIcon(window).current(), "Default", "the app says it before the page asks");
+      appIcon(window).choose("MariPesto");
+      await settled();
+      assert.deepEqual(asked(), [], "without a tap");
+      activation.isActive = true;
+      for (const name of ["Gone", "MariPesto"]) appIcon(window).choose(name);
+      await settled();
+      assert.deepEqual(asked(), ["Gone", "MariPesto"]);
+      assert.equal(appIcon(window).current(), "MariPesto");
     },
   },
   {

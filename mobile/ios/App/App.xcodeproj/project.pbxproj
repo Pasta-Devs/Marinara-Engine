@@ -34,6 +34,13 @@
 		A1B2C3D40000000000000112 /* AppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000012 /* AppUITests.swift */; };
 		A1B2C3D40000000000000114 /* ThisPhoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000014 /* ThisPhoneTests.swift */; };
 		A1B2C3D40000000000000115 /* FilesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000015 /* FilesTests.swift */; };
+		A1B2C3D4000000000000011A /* AppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000001A /* AppIcon.swift */; };
+		A1B2C3D40000000000000130 /* MariMidnight.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000030 /* MariMidnight.icon */; };
+		A1B2C3D40000000000000131 /* MariMarinara.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000031 /* MariMarinara.icon */; };
+		A1B2C3D40000000000000132 /* MariPesto.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000032 /* MariPesto.icon */; };
+		A1B2C3D40000000000000133 /* MariCarbonara.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000033 /* MariCarbonara.icon */; };
+		A1B2C3D40000000000000134 /* MariBeetroot.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000034 /* MariBeetroot.icon */; };
+		A1B2C3D40000000000000135 /* MariSquidInk.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000035 /* MariSquidInk.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -76,6 +83,13 @@
 		A1B2C3D40000000000000014 /* ThisPhoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThisPhoneTests.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000015 /* FilesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesTests.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000013 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D4000000000000001A /* AppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcon.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000030 /* MariMidnight.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MariMidnight.icon; sourceTree = "<group>"; };
+		A1B2C3D40000000000000031 /* MariMarinara.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MariMarinara.icon; sourceTree = "<group>"; };
+		A1B2C3D40000000000000032 /* MariPesto.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MariPesto.icon; sourceTree = "<group>"; };
+		A1B2C3D40000000000000033 /* MariCarbonara.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MariCarbonara.icon; sourceTree = "<group>"; };
+		A1B2C3D40000000000000034 /* MariBeetroot.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MariBeetroot.icon; sourceTree = "<group>"; };
+		A1B2C3D40000000000000035 /* MariSquidInk.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MariSquidInk.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -131,11 +145,13 @@
 				A1B2C3D40000000000000007 /* DebugDriver.swift */,
 				A1B2C3D4000000000000000B /* BackgroundWork.swift */,
 				A1B2C3D4000000000000000D /* ReplyNotifications.swift */,
+				A1B2C3D4000000000000001A /* AppIcon.swift */,
 				A1B2C3D4000000000000000E /* engine-page.js */,
 				A1B2C3D4000000000000000F /* App.entitlements */,
 				A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
+				A1B2C3D4000000000000001B /* AppIcons */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
@@ -155,6 +171,19 @@
 				A1B2C3D40000000000000015 /* FilesTests.swift */,
 			);
 			path = AppUITests;
+			sourceTree = "<group>";
+		};
+		A1B2C3D4000000000000001B /* AppIcons */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D40000000000000030 /* MariMidnight.icon */,
+				A1B2C3D40000000000000031 /* MariMarinara.icon */,
+				A1B2C3D40000000000000032 /* MariPesto.icon */,
+				A1B2C3D40000000000000033 /* MariCarbonara.icon */,
+				A1B2C3D40000000000000034 /* MariBeetroot.icon */,
+				A1B2C3D40000000000000035 /* MariSquidInk.icon */,
+			);
+			path = AppIcons;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -252,6 +281,12 @@
 				A1B2C3D40000000000000109 /* core in Resources */,
 				A1B2C3D4000000000000010A /* interface in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				A1B2C3D40000000000000130 /* MariMidnight.icon in Resources */,
+				A1B2C3D40000000000000131 /* MariMarinara.icon in Resources */,
+				A1B2C3D40000000000000132 /* MariPesto.icon in Resources */,
+				A1B2C3D40000000000000133 /* MariCarbonara.icon in Resources */,
+				A1B2C3D40000000000000134 /* MariBeetroot.icon in Resources */,
+				A1B2C3D40000000000000135 /* MariSquidInk.icon in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A1B2C3D40000000000000108 /* PrivacyInfo.xcprivacy in Resources */,
@@ -285,6 +320,7 @@
 				A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */,
 				A1B2C3D4000000000000010B /* BackgroundWork.swift in Sources */,
 				A1B2C3D4000000000000010D /* ReplyNotifications.swift in Sources */,
+				A1B2C3D4000000000000011A /* AppIcon.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -432,6 +468,7 @@
 		504EC3171FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "MariMidnight MariMarinara MariPesto MariCarbonara MariBeetroot MariSquidInk";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -454,6 +491,7 @@
 		504EC3181FED79650016851F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "MariMidnight MariMarinara MariPesto MariCarbonara MariBeetroot MariSquidInk";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;

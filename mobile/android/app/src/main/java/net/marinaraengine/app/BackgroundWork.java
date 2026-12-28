@@ -33,6 +33,9 @@ import android.webkit.WebView;
  * storage refused ends both as well: every change that was open has been reported as not saved, the core does not make a
  * refused file change again by itself, and to stay awake would not help a storage that is full. One that failed on its
  * way means that the core has gone. All on the UI thread.
+ *
+ * <p>Once the person is away and nothing is in hand, an icon that they chose for the app takes the place of the one before
+ * (AppIcon).
  */
 final class BackgroundWork {
 
@@ -114,7 +117,8 @@ final class BackgroundWork {
         } else if (on) {
             write(WRITE_MS);
             return;
-        } else if (SystemClock.elapsedRealtime() - leftAt > PAUSE_MS) {
+        } else if (activity.core() == null || SystemClock.elapsedRealtime() - leftAt > PAUSE_MS) {
+            AppIcon.settle(activity);
             return;
         }
         main.postDelayed(look, LOOK_MS);
@@ -157,8 +161,12 @@ final class BackgroundWork {
         Runnable written = () -> {
             if (done[0] || leave != leaves || !on) return;
             done[0] = true;
-            if (!over && sinceWork() <= PAUSE_MS) look();
-            else rest();
+            if (!over && sinceWork() <= PAUSE_MS) {
+                look();
+                return;
+            }
+            rest();
+            AppIcon.settle(activity);
         };
         main.postDelayed(written, atMost);
         core.pause().whenComplete((error, failure) -> main.post(written));
