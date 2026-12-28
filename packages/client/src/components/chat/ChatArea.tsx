@@ -103,8 +103,12 @@ import {
   type ConversationScheduleLink,
   type SpriteSide,
   type WeekSchedule,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
+import { showsAsNarrator } from "../../lib/message-speaker";
 import { useUIStore } from "../../stores/ui.store";
 import { useAgentStore, EMPTY_AGENT_TYPES } from "../../stores/agent.store";
 import { isBuiltInTrackerAgentType, resolveTrackerRerunTypes } from "../../lib/tracker-agents";
@@ -2878,7 +2882,7 @@ const LocalChatArea = memo(function LocalChatArea({
         const snapshotName = getPersonaSnapshotName(parseMessageExtraRecord(message.extra));
         return snapshotName || personaInfo?.name || localizeUi("ui.chat.messagemarks.you");
       }
-      if (message.role === "narrator") return localizeUi("ui.chat.chatmessage.narrator");
+      if (isNarratorMessage(message)) return localizeUi("ui.chat.chatmessage.narrator");
       if (message.role === "system") return localizeUi("ui.chat.messagemarks.system");
       return (
         (message.characterId && characterMap.get(message.characterId)?.name) ||
@@ -3173,7 +3177,7 @@ const LocalChatArea = memo(function LocalChatArea({
         ? ""
         : forkMessage.role === "user"
           ? localizeUi("chat.settings.branchGraphSpeakerYou")
-          : forkMessage.role === "narrator"
+          : isNarratorMessage(forkMessage)
             ? localizeUi("chat.settings.branchGraphSpeakerNarrator")
             : (forkMessage.characterId && characterMap.get(forkMessage.characterId)?.name) ||
               localizeUi("chat.settings.branchGraphSpeakerReply");
@@ -3854,14 +3858,14 @@ const LocalChatArea = memo(function LocalChatArea({
           });
           const persona = resolveTTSMessagePersona(message, personaInfo);
           const ownUserMessage = message.role === "user";
+          const authorId = messageSpeakerId(message);
+          const messageAuthor = authorId ? characterMap.get(authorId)?.name : undefined;
           const fallbackSpeaker = ownUserMessage
             ? persona?.name || "User"
-            : message.role === "narrator"
-              ? "Narrator"
-              : message.characterId
-                ? characterMap.get(message.characterId)?.name
-                : undefined;
-          const fallbackId = ownUserMessage ? persona?.id : message.characterId;
+            : isNarratorMessage(message)
+              ? NARRATOR_SPEAKER_NAME
+              : messageAuthor;
+          const fallbackId = ownUserMessage ? persona?.id : authorId;
           // The Speak button (ChatMessage) builds them the same way, so it replays these clips from the cache.
           const { requests } = await buildMessageTTSVoiceRequests({
             text,
@@ -3877,7 +3881,7 @@ const LocalChatArea = memo(function LocalChatArea({
                     chatName: getChatDisplayName(chat),
                     characters: characterNames,
                     user: personaInfo?.name,
-                    messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
+                    messageAuthor,
                     debugMode: useUIStore.getState().debugMode,
                   }
                 : null,
@@ -4285,6 +4289,12 @@ const LocalChatArea = memo(function LocalChatArea({
     const curr = messages[i];
     if (startsNewAssistantBubble(curr)) return false;
     if (prev.role !== curr.role || prev.characterId !== curr.characterId) return false;
+    // A Merged reply is saved under the first character, whose own next message starts a new group.
+    if (
+      showsAsNarrator(prev, groupChatMode, chatCharIds.length) !==
+      showsAsNarrator(curr, groupChatMode, chatCharIds.length)
+    )
+      return false;
     // Break grouping when persona changes between consecutive user messages
     if (prev.role === "user" && curr.role === "user") {
       const prevExtra = typeof prev.extra === "string" ? JSON.parse(prev.extra) : (prev.extra ?? {});

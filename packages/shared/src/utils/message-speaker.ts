@@ -22,8 +22,8 @@ export function messageSpeakerOverride(extra: unknown): "character" | "narrator"
 }
 
 /**
- * Whether the Narrator said this message, whatever the chat's group mode is now (#11890): a `/narrator` message, or a
- * reply written in Merged mode. A Merged reply is saved under the chat's first character, so its `characterId` does not
+ * Whether the Narrator said this message, whatever the chat's group mode is now (#11890): a `narrator` row, such as
+ * a scene's description, or a reply written in Merged mode. A Merged reply is saved under the chat's first character, so its `characterId` does not
  * name its speaker; the roster it was written with (`mergedRosterCharacterIds`) marks it. `extra` is the shown swipe's,
  * as an object or as saved JSON.
  *

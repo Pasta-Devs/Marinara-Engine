@@ -2435,7 +2435,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (characterId !== null && !chatCharacterIds.includes(characterId)) {
           return reply.status(400).send({ error: "This character is not in the chat." });
         }
-        // A /narrator message is the Narrator's already.
+        // A narrator row (a scene's description, a dice roll) is the Narrator's already.
         if (characterId === null && message.role === "narrator") return message;
         const updated = await storage.setMessageSpeaker(req.params.messageId, characterId);
         if (!updated) return notFound(reply, "Message not found");

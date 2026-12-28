@@ -40,6 +40,8 @@ Open **Chat Settings → Group Chat**. The section appears only when the chat ha
 - One reply voices every character. It is **Merged (Narrator)** in Roleplay and **Grouped** in Conversation. This is the default. In Roleplay, the narrator is a voice that describes the scene, and it is part of the same reply.
 - **Individual** gives each character their own reply.
 
+Switching the mode affects only new replies. In Roleplay, a **Merged (Narrator)** reply stays the Narrator's after you switch to **Individual**: in the chat, in exports and in what the model reads. Replies made before version 2.5.2 do not record who spoke, so **Individual** shows them under the first character's name. To correct one, use [Change speaker](messages.md#change-who-said-a-message).
+
 In Conversation, switching to **Individual** shows a warning, **Individual replies can use many tokens**. Each responding character uses a separate model request, and large groups with Autonomous Messaging use tokens quickly.
 
 ### Color Dialogues (Roleplay, Merged only)

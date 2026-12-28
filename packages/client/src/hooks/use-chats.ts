@@ -17,7 +17,8 @@ import { api, ApiError, isRequestTimeoutError, requestTimeoutSignal } from "../l
 import { EXPORT_FAILED_TOAST_ID } from "../lib/file-download";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
-import { chatKeys, advancedMemoryKeys, chatMessageSearchKeys } from "../lib/chat-keys";
+import { chatKeys, advancedMemoryKeys, chatMessageSearchKeys, invalidateChatMessages } from "../lib/chat-keys";
+import { toastError } from "../lib/error-text";
 import { readChatMetadata, remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
 import { useAgentStore } from "../stores/agent.store";
 import { useGameStateStore } from "../stores/game-state.store";
@@ -2272,6 +2273,28 @@ export function useReassignMessagePersonas(chatId: string | null) {
       qc.invalidateQueries({ queryKey: chatKeys.personaAttributions(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
     },
+  });
+}
+
+/** Change who said one saved reply of a group chat (#11891); a null character is the Narrator. */
+export function useChangeMessageSpeaker(chatId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, characterId }: { messageId: string; characterId: string | null }) =>
+      api.post<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/speaker`, { characterId }),
+    onSuccess: (updated, { messageId }) => {
+      refreshSyncedStory(qc, updated);
+      const { syncedStoryChatId: _synced, ...message } = updated;
+      qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
+        replaceCachedMessage(old, messageId, (msg) => ({ ...msg, ...normalizeHydratedMessage(message) })),
+      );
+      // A swipe switch reads this cache before it refetches, so an old copy would show the earlier speaker.
+      qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) });
+      qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) });
+      qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+      void invalidateChatMessages(qc, chatId);
+    },
+    onError: (error) => toastError(error, translate("chat.message.changeSpeaker.failed")),
   });
 }
 

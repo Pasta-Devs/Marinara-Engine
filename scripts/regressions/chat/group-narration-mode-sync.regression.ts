@@ -142,6 +142,103 @@ try {
   const reported = { appliedChatPresetId: "deleted-profile", groupChatMode: "individual", groupResponseOrder: "smart" };
   await chats.patchMetadata(chat.id, reported);
   expectMode(normalizeGroupChatMode(reported.groupChatMode), await generate(), "reported chat");
+
+  // #11890: a Merged reply stays the Narrator's after a switch to Individual, though it is saved under the first
+  // character. #11891: Change speaker then moves a saved reply, with every version it has, to who said it.
+  const cast = await chats.create({
+    name: "Who said it",
+    mode: "roleplay",
+    characterIds: [joe.id, jane.id],
+    connectionId: connection.id,
+    promptPresetId: preset.id,
+  });
+  assert(cast);
+  await chats.patchMetadata(cast.id, {
+    enableAgents: false,
+    enableTools: false,
+    enableMemoryRecall: false,
+    groupChatMode: "merged",
+    groupSpeakerNamesInHistory: true,
+  });
+  const opening = await chats.createMessage({ chatId: cast.id, role: "user", content: "Hello again." });
+  await generate({ chatId: cast.id });
+  const castReply = async () =>
+    (await chats.listMessages(cast.id)).find((message: any) => message.role === "assistant")!;
+  const merged = await castReply();
+  assert.equal(merged.characterId, joe.id);
+  await generate({ chatId: cast.id, regenerateMessageId: merged.id });
+  await chats.patchMetadata(cast.id, { groupChatMode: "individual" });
+  const janeReads = async () => {
+    const [prompt] = await generate({ chatId: cast.id, forCharacterId: jane.id });
+    // Each check reads the same history: only the reply under test.
+    const last = (await chats.listMessages(cast.id)).at(-1)!;
+    assert.notEqual(last.id, merged.id);
+    await chats.removeMessage(last.id);
+    return prompt!;
+  };
+  const exported = async () => (await app.inject({ url: `/api/chats/${cast.id}/export?format=text` })).body;
+  let prompt = await janeReads();
+  assert(prompt.includes("Narrator: A reply."), `Individual reads a Merged reply as the Narrator's:\n${prompt}`);
+  assert(!prompt.includes("Joe Smith: A reply."), "and never as the first character's own line");
+  assert.match(await exported(), /Narrator/u, "an export names the Narrator");
+  assert.doesNotMatch(await exported(), /Joe Smith/u);
+
+  const speak = (messageId: string, characterId: string | null, chatId = cast.id) =>
+    app.inject({ method: "POST", url: `/api/chats/${chatId}/messages/${messageId}/speaker`, payload: { characterId } });
+  const record = (extra: unknown) => (typeof extra === "string" ? JSON.parse(extra) : extra) as Record<string, unknown>;
+  await chats.updateMessageExtra(merged.id, { hiddenFromAICharacterIds: [jane.id, joe.id], thinking: "A thought." });
+  const before = await castReply();
+  const moved = await speak(merged.id, jane.id);
+  assert.equal(moved.statusCode, 200, moved.body);
+  let after = await castReply();
+  assert.equal(after.characterId, jane.id);
+  assert.deepEqual(
+    [after.content, after.createdAt, after.activeSwipeIndex, record(after.extra).thinking],
+    [before.content, before.createdAt, before.activeSwipeIndex, "A thought."],
+    "the text, time, shown version and reasoning stay",
+  );
+  assert.deepEqual(record(after.extra).hiddenFromAICharacterIds, [joe.id], "never hidden from the one who says it");
+  const versions = await chats.getSwipes(merged.id);
+  assert.equal(versions.length, 2);
+  assert(versions.every((version: any) => record(version.extra).speakerOverride === "character"));
+  assert(
+    versions.every((version: any) => (record(version.extra).mergedRosterCharacterIds as unknown[]).length === 2),
+    "the saved roster stays, so the Narrator can be chosen again as they were",
+  );
+  await chats.updateMessageExtra(merged.id, { hiddenFromAICharacterIds: [] });
+  prompt = await janeReads();
+  assert(!/(?:Narrator|Joe Smith): A reply\./u.test(prompt), "the new speaker's own line is not somebody else's");
+  assert.match(await exported(), /Jane Doe/u);
+
+  assert.equal((await speak(merged.id, null)).statusCode, 200, "Roleplay offers the Narrator");
+  after = await castReply();
+  assert.equal(after.characterId, jane.id, "regenerating still has a character");
+  assert((await janeReads()).includes("Narrator: A reply."));
+  // A version written later belongs to whoever writes it.
+  await generate({ chatId: cast.id, regenerateMessageId: merged.id });
+  assert.equal(record((await castReply()).extra).speakerOverride, undefined);
+  assert.doesNotMatch(await exported(), /Narrator/u);
+
+  // Refused: a character outside the chat, a user message, another chat's message, one character, no Narrator.
+  const outsider = await characters.create(characterDataSchema.parse({ name: "Out Sider" }));
+  assert(outsider && opening);
+  assert.equal((await speak(merged.id, outsider.id)).statusCode, 400);
+  assert.equal((await speak(opening.id, jane.id)).statusCode, 400);
+  assert.equal((await speak(merged.id, jane.id, chat.id)).statusCode, 404);
+  for (const [mode, characterIds, characterId] of [
+    ["roleplay", [joe.id], joe.id],
+    ["conversation", [joe.id, jane.id], null],
+  ] as const) {
+    const other = await chats.create({ name: "Refused", mode, characterIds: [...characterIds] });
+    assert(other);
+    const line = await chats.createMessage({
+      chatId: other.id,
+      role: "assistant",
+      characterId: joe.id,
+      content: "A line.",
+    });
+    assert.equal((await speak(line!.id, characterId, other.id)).statusCode, 400, `${mode}: refused`);
+  }
 } finally {
   await app.close();
   await provider.close();
