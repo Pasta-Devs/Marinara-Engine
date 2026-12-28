@@ -1246,6 +1246,7 @@ try {
               { name: "Health", value: 90, max: 100, color: "#ef4444" },
               { name: "Focus", value: 5, max: 10, color: "#3b82f6" },
               { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
+              { name: "HEALTH", value: 5, max: 20, color: "#ffffff" },
             ],
           },
           trackerCustomFieldDefaults: [
@@ -1296,6 +1297,8 @@ try {
     assert.ok(reply);
     const lucky = { name: "Luck", value: 2, max: 3, color: "#22c55e" };
     const focus = { name: "Focus", value: 14, max: 20, color: "#000000" };
+    // Told apart from "health" by case, and typed past a maximum that is still the card's.
+    const spirit = { name: "HEALTH", value: 25, max: 20, color: "#ffffff" };
     const guest = { characterId: "guest", name: "Guest", mood: "wary", customFields: { Debt: "large" } };
     await states.create({
       chatId: chat.id,
@@ -1312,7 +1315,7 @@ try {
         guest,
       ] as never,
       recentEvents: [],
-      personaStats: [{ name: "health", value: 130, max: 150, color: "#111111" }, lucky, focus],
+      personaStats: [{ name: "health", value: 130, max: 150, color: "#111111" }, lucky, focus, spirit],
       playerStats: {
         stats: [],
         attributes: null,
@@ -1347,6 +1350,7 @@ try {
       { name: "health", value: 100, max: 100, color: "#ef4444" },
       lucky,
       { ...focus, color: "#3b82f6" },
+      spirit,
       { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
     ]);
     assert.deepEqual(synced.playerStats.personaCustomFields, [

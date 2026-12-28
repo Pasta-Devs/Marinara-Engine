@@ -205,9 +205,13 @@ export function GameStateEditorModal({ open, onClose, chatId, initialSectionId }
   }, [gameStateQuery]);
 
   const cardSync = useTrackerCardSync(chatId);
+  const [syncing, setSyncing] = useState(false);
   const syncFromCard = async () => {
     if (!cardSync || !(await confirmDiscard(localizeUi("ui.stateEditor.discard.message")))) return;
+    // The editor waits, or the reload would drop what was typed meanwhile.
+    setSyncing(true);
     if (await cardSync.run()) await reload();
+    setSyncing(false);
   };
 
   const save = useCallback(
@@ -284,57 +288,59 @@ export function GameStateEditorModal({ open, onClose, chatId, initialSectionId }
           {localizeUi("ui.stateEditor.gameState.noState")}
         </p>
       ) : (
-        <StateEditor
-          key={editorKey}
-          sections={sections}
-          initialSectionId={initialSectionId}
-          onSave={save}
-          onDirtyChange={handleDirtyChange}
-          reviewSubtitle={(count) => localizeUi("ui.stateEditor.gameState.reviewSubtitle", { count })}
-          notice={
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 flex-1 basis-48">
-                  <SnapshotLabel chatId={chatId} snapshot={snapshot} />
+        <div className="contents" inert={syncing}>
+          <StateEditor
+            key={editorKey}
+            sections={sections}
+            initialSectionId={initialSectionId}
+            onSave={save}
+            onDirtyChange={handleDirtyChange}
+            reviewSubtitle={(count) => localizeUi("ui.stateEditor.gameState.reviewSubtitle", { count })}
+            notice={
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <SnapshotLabel chatId={chatId} snapshot={snapshot} />
+                  </div>
+                  {cardSync ? (
+                    <button
+                      type="button"
+                      onClick={() => void syncFromCard()}
+                      disabled={cardSync.busy}
+                      className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md bg-[var(--secondary)] px-2.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <IdCard size="0.8125rem" />
+                      {localizeUi("ui.trackerPanel.cardSync.action")}
+                    </button>
+                  ) : null}
                 </div>
-                {cardSync ? (
-                  <button
-                    type="button"
-                    onClick={() => void syncFromCard()}
-                    disabled={cardSync.busy}
-                    className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md bg-[var(--secondary)] px-2.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                {stale ? (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] ring-1 ring-[var(--marinara-app-accent-static)]/30"
                   >
-                    <IdCard size="0.8125rem" />
-                    {localizeUi("ui.trackerPanel.cardSync.action")}
-                  </button>
+                    <AlertTriangle size="0.875rem" className="shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      {localizeUi(
+                        stale === "turn"
+                          ? "ui.stateEditor.gameState.turnMovedOnNotice"
+                          : "ui.stateEditor.gameState.sectionsChangedNotice",
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void reload()}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-md bg-[var(--secondary)] px-2.5 font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)]"
+                    >
+                      <RefreshCw size="0.75rem" />
+                      {localizeUi("ui.stateEditor.gameState.reload")}
+                    </button>
+                  </div>
                 ) : null}
               </div>
-              {stale ? (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] ring-1 ring-[var(--marinara-app-accent-static)]/30"
-                >
-                  <AlertTriangle size="0.875rem" className="shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    {localizeUi(
-                      stale === "turn"
-                        ? "ui.stateEditor.gameState.turnMovedOnNotice"
-                        : "ui.stateEditor.gameState.sectionsChangedNotice",
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void reload()}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md bg-[var(--secondary)] px-2.5 font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)]"
-                  >
-                    <RefreshCw size="0.75rem" />
-                    {localizeUi("ui.stateEditor.gameState.reload")}
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          }
-        />
+            }
+          />
+        </div>
       )}
     </Modal>
   );

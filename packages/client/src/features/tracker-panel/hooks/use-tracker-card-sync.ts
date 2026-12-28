@@ -33,17 +33,16 @@ export function useTrackerCardSync(chatId: string | null) {
     if (!chatId) return false;
     const { setRefreshingChat, clearRefreshingChat } = useGameStateStore.getState();
     try {
-      await flushGameStatePatch(chatId);
       // An edit made meanwhile would save the lists from before the sync, so the trackers wait like during a rerun.
       setRefreshingChat(chatId);
+      await flushGameStatePatch(chatId);
       const { added, updated } = await api.post<{ added: string[]; updated: string[] }>(
         `/chats/${chatId}/game-state/sync-from-cards`,
       );
-      if (added.length + updated.length > 0) {
-        const saved = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
-        if (useChatStore.getState().activeChatId === chatId) useGameStateStore.getState().setGameState(saved);
-        void qc.invalidateQueries({ queryKey: agentKeys.suiteGameState(chatId) });
-      }
+      // Also when nothing changed: an earlier try may have saved the sync and failed to load it.
+      const saved = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
+      if (useChatStore.getState().activeChatId === chatId) useGameStateStore.getState().setGameState(saved);
+      void qc.invalidateQueries({ queryKey: agentKeys.suiteGameState(chatId) });
       const parts = [
         ...(added.length > 0 ? [t("ui.trackerPanel.cardSync.added", { names: listNames(added) })] : []),
         ...(updated.length > 0 ? [t("ui.trackerPanel.cardSync.updated", { names: listNames(updated) })] : []),

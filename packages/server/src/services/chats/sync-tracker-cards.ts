@@ -44,7 +44,7 @@ function missingRows<T extends { name: string }>(rows: readonly T[], taken: read
 
 /**
  * What "Sync from card" (#11941) changes in a chat's tracker state: bars and custom fields that the cards have and the
- * chat doesn't, and the maximum and color of the bars both have. Values the chat has stay, clamped to the card's
+ * chat doesn't, and the maximum and color of the bars both have. Values the chat has stay, clamped to a changed
  * maximum unless locked, and so does every row only the chat has.
  */
 export async function resolveTrackerCardSync(
@@ -72,12 +72,15 @@ export async function resolveTrackerCardSync(
       const bars = saved.map((bar, index) => {
         if (!isNamedTrackerRow(bar)) return bar;
         const name = comparableFieldName(bar.name);
-        const card = personaStats.bars.find((candidate) => comparableFieldName(candidate.name) === name);
+        // A card may tell two bars apart by case alone.
+        const card =
+          personaStats.bars.find((candidate) => candidate.name === bar.name) ??
+          personaStats.bars.find((candidate) => comparableFieldName(candidate.name) === name);
         if (!card) return bar;
         const locked = (field: "value" | "max") =>
           isTrackerFieldLocked(locks, personaStatTrackerLockKey(bar, field, index));
         const max = locked("max") ? bar.max : card.max;
-        const value = locked("value") ? bar.value : clamp(bar.value, 0, max);
+        const value = locked("value") || max === bar.max ? bar.value : clamp(bar.value, 0, max);
         if (max === bar.max && value === bar.value && card.color === bar.color) return bar;
         sync.updated.push(bar.name);
         return { ...bar, value, max, color: card.color };

@@ -191,9 +191,20 @@ test("Sync from card brings the card's bars into the chat", async ({ page, reque
     await setBars([stamina, mana, grit]);
     await panel.getByRole("button", { name: "Open in State Editor", exact: true }).click();
     const editor = page.getByRole("dialog", { name: "State Editor" });
+    // The editor takes no edits until it shows the result, which would drop them.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/game-state/sync-from-cards", async (route) => {
+      await held;
+      await route.continue();
+    });
     await editor.getByRole("button", { name: "Sync from card", exact: true }).click();
+    await editor.getByText("Text", { exact: true }).first().click({ force: true });
+    await expect(editor.getByLabel("Date", { exact: true })).toHaveCount(0);
+    release();
     await expectMessage("Added: Grit.");
-    await expect(editor.getByText("Editing", { exact: false }).first()).toBeVisible();
+    await editor.getByLabel("Search keys and values").fill("Grit");
+    await expect(editor.getByRole("button", { name: /Grit/ }).first()).toBeVisible();
     expect(await savedBars()).toEqual([stamina, mana, grit]);
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);
