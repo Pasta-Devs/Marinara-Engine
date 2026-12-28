@@ -24,6 +24,7 @@ import {
   normalizePersonalExtensionCapabilities,
   PUSH_NOTIFICATION_SETTINGS_KEY,
   SPEECH_TO_TEXT_SETTINGS_KEY,
+  TERMS_OF_USE_SETTINGS_KEY,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
   TTS_SOURCES,
@@ -124,8 +125,8 @@ export const PROFILE_LOCAL_DESTINATION_ROWS: Record<string, { key: string; colum
 
 /**
  * App settings that belong to this install, like the connection keys: the Tripo key, the Undo record, where push
- * notifications go, Professor Mari's permissions mode, runtime and skill gate, and the switches that allow custom
- * Agent imports and External Extensions. A profile is exported without them, and an import keeps this install's own.
+ * notifications go, Professor Mari's permissions mode, runtime and skill gate, the switches that allow custom
+ * Agent imports and External Extensions, and that the terms of use were accepted. A profile is exported without them, and an import keeps this install's own.
  */
 const PROFILE_INSTALL_ONLY_SETTINGS = new Set<string>([
   TRIPO_API_KEY_SETTING,
@@ -136,6 +137,7 @@ const PROFILE_INSTALL_ONLY_SETTINGS = new Set<string>([
   MARI_SKILL_GATE_SETTINGS_KEY,
   CUSTOM_AGENT_IMPORTS_SETTINGS_KEY,
   EXTERNAL_EXTENSIONS_SETTINGS_KEY,
+  TERMS_OF_USE_SETTINGS_KEY,
 ]);
 
 /** A settings row a profile carries: one keyed by text (the app reads settings by it) and not one of the above. */
