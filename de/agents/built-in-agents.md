@@ -262,7 +262,7 @@ Ergänzt eine Geschichte um verschachtelte Orte und räumliche Verknüpfungen. D
 
 ## Misc-Agenten
 
-Misc-Agenten liefern Extras wie Bilder, Musik, Publikumsreaktionen und Aktualisierungen von Karten. Zu dieser Gruppe gehören auch Feature-Pakete wie Calls, Storyboard und 2D and 3D Avatars sowie die Conversation-Chat-Spiele (UNO bis Wordle), die **Agent Organizer** unter **Chat games** auflistet.
+Misc-Agenten liefern Extras wie Bilder, Musik, Publikumsreaktionen und Aktualisierungen von Karten. Zu dieser Gruppe gehören auch Feature-Pakete wie Calls, Storyboard und 2D and 3D Avatars sowie die Conversation-Chat-Spiele (Last Card bis Five Letters), die **Agent Organizer** unter **Chat games** auflistet.
 
 ### Echo Chamber
 
@@ -378,13 +378,13 @@ Ergänzt Live-Audio- und -Videoanrufe mit Conversation-Charakteren: selbst gesta
 - **Einsatzbereich**: Conversation.
 - **Wichtige Einstellungen**: Öffne **Chat Settings → Agents → Calls**, um Anrufe einzuschalten und Sprachausgabe, Mikrofon, Klingeln und Videoverhalten festzulegen. Siehe [Audio- und Videoanrufe in Conversation](../conversation/calls.md). Installation und Entfernung erfordern einen Neustart.
 
-### UNO
+### Last Card
 
-Bringt einen regelgetreuen UNO-Tisch für dich und Conversation-Charaktere, mit Hausregeln und zwei bis zehn Mitspielenden.
+Bringt einen regelgetreuen Tisch für Last Card, ein Kartenspiel, bei dem du passende Farben und Zahlen ablegst, für dich und Conversation-Charaktere, mit Hausregeln und zwei bis zehn Mitspielenden.
 
 - **Integration**: Conversation-Spielepaket.
 - **Einsatzbereich**: Conversation.
-- **Wichtige Einstellungen**: Starte es über die Spieleauswahl oder mit `/uno` und wähle dann Mitspielende und Hausregeln. Installation und Entfernung erfordern einen Neustart.
+- **Wichtige Einstellungen**: Starte es über die Spieleauswahl oder mit `/lastcard` und wähle dann Mitspielende und Hausregeln. Installation und Entfernung erfordern einen Neustart.
 
 ### Chess
 
@@ -434,13 +434,13 @@ Bringt einen Blackjack-Tisch gegen die Bank für Conversation-Charaktere.
 - **Einsatzbereich**: Conversation.
 - **Wichtige Einstellungen**: Eröffne einen Tisch mit `/blackjack` oder über die Aufforderung eines Charakters und schalte **Blackjack** unter **Chat Settings → Agents → Commands** ein, damit Charaktere von sich aus ein Spiel beginnen können. Die Installation erfordert einen Neustart, die Entfernung nicht.
 
-### Wordle
+### Five Letters
 
-Bringt ein tägliches Wordle-Wettraten mit Conversation-Charakteren.
+Bringt ein tägliches Wettraten um ein Wort mit fünf Buchstaben, gemeinsam mit Conversation-Charakteren.
 
 - **Integration**: Conversation-Spielepaket.
 - **Einsatzbereich**: Conversation.
-- **Wichtige Einstellungen**: Starte das heutige Spiel mit `/wordle` und schalte **Wordle** unter **Chat Settings → Agents → Commands** ein, damit Charaktere das heutige Spiel von sich aus beginnen können. Die Installation erfordert einen Neustart, die Entfernung nicht.
+- **Wichtige Einstellungen**: Starte das heutige Spiel mit `/fiveletters` und schalte **Five Letters** unter **Chat Settings → Agents → Commands** ein, damit Charaktere das heutige Spiel von sich aus beginnen können. Die Installation erfordert einen Neustart, die Entfernung nicht.
 
 ## Verwandte Anleitungen
 

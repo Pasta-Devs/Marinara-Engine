@@ -700,13 +700,13 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 | `story-writer` | feature | Home में Story Writer जोड़ता है, जो साथ मिलकर किताब लिखने की एक जगह है |
 | `gacha-forge` | feature | Home में एक गाचा गेम मोड जोड़ता है |
 | `blackjack` | feature | Conversation में Blackjack की टेबल जोड़ता है |
-| `uno`                    | feature         | Conversation में UNO की टेबल जोड़ता है                              |
+| `uno`                    | feature         | Conversation में Last Card की टेबल जोड़ता है                        |
 | `chess`                  | feature         | Conversation में शतरंज का बोर्ड जोड़ता है                            |
 | `poker`                  | feature         | Conversation में Texas Hold'em की टेबल जोड़ता है                     |
 | `eightball`              | feature         | Conversation में 8-Ball Pool की टेबल जोड़ता है                       |
 | `tic-tac-toe`            | feature         | Conversation में Tic-Tac-Toe का बोर्ड जोड़ता है                      |
 | `rock-paper-scissors`    | feature         | Conversation में Rock-Paper-Scissors के मैच जोड़ता है                |
-| `wordle` | feature | Conversation में रोज़ की Wordle रेस जोड़ता है |
+| `wordle` | feature | Conversation में रोज़ की Five Letters रेस जोड़ता है |
 
 ### एजेंट रिज़ल्ट टाइप
 

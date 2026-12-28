@@ -1,6 +1,6 @@
 # Conversationモードのテーブルゲーム
 
-Conversationのチャットのキャラクターを相手に、UNO、チェス、ポーカー、8-Ball Pool、Tic-Tac-Toe、Rock-Paper-Scissorsで遊びます。Marinaraがカードを配ったり盤面を用意したりし、すべてのルールを適用し、席に着いたキャラクターが、キャラクターらしく手を語ります。遊んでいるあいだ、メッセージ入力欄の上にライブの盤面が表示されます。
+Conversationのチャットのキャラクターを相手に、Last Card、チェス、ポーカー、8-Ball Pool、Tic-Tac-Toe、Rock-Paper-Scissorsで遊びます。Marinaraがカードを配ったり盤面を用意したりし、すべてのルールを適用し、席に着いたキャラクターが、キャラクターらしく手を語ります。遊んでいるあいだ、メッセージ入力欄の上にライブの盤面が表示されます。
 
 ゲームは、それぞれが任意のパッケージです。使いたいものを**Agents → Agent Organizer**からインストールし、カタログが求めたら、Marinaraを再起動してください。インストールしていないゲームには、スラッシュコマンドがなく、ゲームの選択画面にも表示されず、**Commands**スイッチも隠れたままです。
 
@@ -22,7 +22,7 @@ Conversationのチャットのキャラクターを相手に、UNO、チェス�
 
 | ゲーム | コマンド | プレイヤー |
 | --- | --- | --- |
-| UNO | `/uno` | 自分と、キャラクター1〜9人。 |
+| Last Card | `/lastcard` | 自分と、キャラクター1〜9人。 |
 | Chess | `/chess` | 自分と、キャラクター1人。 |
 | Poker | `/poker` | 自分と、キャラクター1〜7人。 |
 | 8-Ball Pool | `/8ball`または`/pool` | 自分と、キャラクター1人。 |
@@ -32,17 +32,17 @@ Conversationのチャットのキャラクターを相手に、UNO、チェス�
 ゲームを始めるほかの方法は次のとおりです。
 
 - `/games`(または`/game`、`/play`)と入力して、インストール済みのゲームから選びます。
-- 「let's play uno」「start a game of chess」「deal me into poker」のように、通常のメッセージで伝えます。セットアップウィンドウが開き、メッセージも送信されるので、キャラクターが招待に反応できます。これは、ゲームがまだ進行中でないときに起きます。
+- 「let's play last card」「start a game of chess」「deal me into poker」のように、通常のメッセージで伝えます。セットアップウィンドウが開き、メッセージも送信されるので、キャラクターが招待に反応できます。これは、ゲームがまだ進行中でないときに起きます。
 - キャラクターが、自分から、ゲームに誘ったり、誘いを受けたりできます。そのキャラクターの返信で、デフォルトのルールのまま、セットアップウィンドウなしですぐにゲームが始まります。そのキャラクターが忙しい場合や誘いを断る場合は、キャラクターらしくそう伝えます。
 - キャラクターがこれをできるのは、そのゲームの**Commands**スイッチがオンのときだけです([キャラクターが自分でゲームを始められるようにする](#let-characters-start-games-on-their-own)を参照)。
 
-## UNO
+## Last Card
 
-セットアップウィンドウのタイトルは**Start UNO**です。
+いちばん上のカードと色か数字が同じカードを出し、最初に手札をなくした人が勝ちです。セットアップウィンドウのタイトルは**Start Last Card**です。
 
 - **Players**: ボットとして遊ぶキャラクターにチェックを入れます。デフォルトでは、すべてにチェックが入っています。**You go first**は、デフォルトでチェックが入っています。
 - **Starting hand**: 1人あたりのカードの枚数で、1〜10枚です。デフォルトは**7**です。
-- **Penalize missed UNO**: チェックが入っています。UNOを宣言せずにいるところを見つかったプレイヤーは、2枚引き、**Catch!**が有効になります。
+- **Penalize missed "Last card!"**: チェックが入っています。残り1枚なのに「Last card!」と宣言していないところを見つかったプレイヤーは、2枚引き、**Catch!**が有効になります。
 - **House rules**: すべて、デフォルトでオフです。
   - **Stacking**: +2/+4を、次のプレイヤーに引かせずに重ねます。
   - **Draw to match**: 出せるカードが出るまで引き続けます。
@@ -56,8 +56,8 @@ Conversationのチャットのキャラクターを相手に、UNO、チェス�
 
 - 出せるカードは持ち上がって表示され、ほかのカードは暗くなります。カードをクリックして出します。
 - ワイルドカードでは、「Pick a color:」が開きます。**7-0 rule**がオンなら、7で「Swap hands with:」が開きます。
-- 必要に応じて、**Draw**、**Pass**、**Call UNO!**、**Catch!**のボタンが表示されます。
-- 手札の後ろから2枚目のカードを出すと、UNOが自動で宣言されます。
+- 必要に応じて、**Draw**、**Pass**、**Last card!**、**Catch!**のボタンが表示されます。
+- 手札の後ろから2枚目のカードを出すと、「Last card!」が自動で宣言されます。
 - バナーに「{winner} wins!」または「Game over」と表示されます。
 
 ## Chess
@@ -96,18 +96,18 @@ Conversationのチャットのキャラクターを相手に、UNO、チェス�
 
 **Rock-Paper-Scissors**では、対戦相手と、3回、5回、7回のうち何回先取かを選びます。毎ラウンド、**Rock**、**Paper**、**Scissors**を選びます。選択は、両方が出そろうまで隠れたままで、その後、結果とスコアが更新されます。
 
-## Blackjack、Wordle、その他のゲームパッケージ
+## Blackjack、Five Letters、その他のゲームパッケージ
 
-BlackjackとWordleも、Conversation Mode向けの公式ゲームパッケージです。同じ手順でインストールしてください。インストールすると、`/games`から始められ、それぞれ専用の**Commands**(コマンド)スイッチが使えます([キャラクターが自分でゲームを始められるようにする](#let-characters-start-games-on-their-own)を参照)。
+BlackjackとFive Lettersも、Conversation Mode向けの公式ゲームパッケージです。同じ手順でインストールしてください。インストールすると、`/games`から始められ、それぞれ専用の**Commands**(コマンド)スイッチが使えます([キャラクターが自分でゲームを始められるようにする](#let-characters-start-games-on-their-own)を参照)。
 
 - **Blackjack**: ハウスを相手にブラックジャックを遊びます。
-- **Wordle**: 1日1つの単語を、キャラクターと競って当てます。
+- **Five Letters**: 1日1つの単語を、キャラクターと競って当てます。
 
 ## ゲームを途中で終える
 
 どの盤にも、Xボタンがあります。
 
-- **UNO**: **End game**。先に「End this game?」と確認されます。
+- **Last Card**: **End game**。先に「End this game?」と確認されます。
 - **Chess**: **Resign**。先に「Resign and end this game?」と確認されます。
 - **Poker**: **End game**。先に「End this poker game?」と確認されます。セッションが終わった後は、**Close**と表示されます。
 - **8-Ball Pool**: **End game**。先に「End this pool game?」と確認されます。試合が終わった後は、**Close**と表示されます。
@@ -121,7 +121,7 @@ BlackjackとWordleも、Conversation Mode向けの公式ゲームパッケージ
 
 **Chat Settings → Agents → Commands**を開くか、チャットを作るときに**Automation**のステップを使います。マスターの**Commands**スイッチは、テーブルゲーム、自撮り写真、通話を含む、キャラクター主導のすべての操作を制御します。オフのときは、キャラクターが自分から何かを始めることはありません。
 
-インストールしたゲームには、それぞれ専用のスイッチがあり、オフにしない限りオンです。**UNO**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-Tac-Toe**、**Rock-Paper-Scissors**です。BlackjackやWordleなど、ほかのゲームパッケージにはゲーム名の付いたスイッチが表示されます。[キャラクターが使えるCommandsの選択](getting-started.md#choose-which-commands-a-character-can-use)を参照してください。
+インストールしたゲームには、それぞれ専用のスイッチがあり、オフにしない限りオンです。**Last Card**、**Chess**、**Poker**、**8-Ball Pool**、**Tic-Tac-Toe**、**Rock-Paper-Scissors**です。BlackjackやFive Lettersなど、ほかのゲームパッケージにはゲーム名の付いたスイッチが表示されます。[キャラクターが使えるCommandsの選択](getting-started.md#choose-which-commands-a-character-can-use)を参照してください。
 
 これらのスイッチが制御するのは、キャラクターができることだけです。ゲームのスラッシュコマンドと、「let's play」という言い方は、スイッチがオフでも動作します。
 

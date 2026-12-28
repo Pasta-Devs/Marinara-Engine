@@ -151,7 +151,7 @@
 | `/games` | 打开已安装游戏的选择器。`/game` 和 `/play` 的作用相同。 |
 | `/selfie` | 用 Illustrator 智能体发送角色的自拍，也可以用 `me` 发送你的用户角色的自拍。你还可以描述照片要展示什么。见[手动请求自拍](../conversation/selfies.md#ask-for-a-selfie-by-hand)。添加 `with="Name, Name"` 可拍合照。格式：`/selfie [name or me] [with="Name, Name"] [what it should show]`。 |
 | `/video` | 让角色发一条短视频消息，使用这个聊天的 **Video messages**(视频消息) 设置。见[视频消息](../conversation/selfies.md#video-messages)。格式：`/video [name (optional)]`。 |
-| `/uno` | 和聊天里的角色开一局 UNO。 |
+| `/lastcard` | 和聊天里的角色开一局 Last Card。 |
 | `/chess` | 和一个角色单挑国际象棋。 |
 | `/poker` | 和角色们开一局德州扑克。 |
 | `/8ball` | 和一个角色单挑美式八球台球。`/pool` 的作用相同。 |

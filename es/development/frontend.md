@@ -700,13 +700,13 @@ El Engine ligero se envía con un registro de agentes en tiempo de ejecución va
 | `story-writer`           | feature         | Añade Story Writer, un espacio para escribir un libro en coautoría, a Home |
 | `gacha-forge`            | feature         | Añade un modo de juego gacha a Home                               |
 | `blackjack`              | feature         | Añade la mesa de Blackjack de Conversation                        |
-| `uno`                    | feature         | Añade la mesa de UNO de Conversation                              |
+| `uno`                    | feature         | Añade la mesa de Last Card de Conversation                        |
 | `chess`                  | feature         | Añade el tablero de Chess de Conversation                         |
 | `poker`                  | feature         | Añade la mesa de Texas Hold'em de Conversation                    |
 | `eightball`              | feature         | Añade la mesa de 8-Ball Pool de Conversation                      |
 | `tic-tac-toe`            | feature         | Añade el tablero de Tic-Tac-Toe de Conversation                   |
 | `rock-paper-scissors`    | feature         | Añade las partidas de Rock-Paper-Scissors de Conversation         |
-| `wordle`                 | feature         | Añade la carrera diaria de Wordle de Conversation                 |
+| `wordle`                 | feature         | Añade la carrera diaria de Five Letters de Conversation           |
 
 ### Tipos de resultado de los agentes
 

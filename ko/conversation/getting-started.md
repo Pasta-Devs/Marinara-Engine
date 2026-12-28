@@ -52,13 +52,13 @@
 | **Music** | 활성 Music Player로 노래를 재생합니다. | Music DJ |
 | **Haptics** | 연결된 햅틱 기기를 제어합니다. | Haptic Feedback |
 | **Calls** | 통화를 걸어옵니다. | Calls |
-| **UNO** | UNO 판을 시작하거나 수락합니다. | UNO |
+| **Last Card** | Last Card 판을 시작하거나 수락합니다. | Last Card |
 | **Chess** | 체스 도전을 수락합니다. | Chess |
 | **Poker** | Texas Hold'em 테이블에 앉습니다. | Poker |
 | **8-Ball Pool** | 포켓볼 한 게임을 준비합니다. | 8-Ball Pool |
 | **Tic-Tac-Toe** | 틱택토 도전을 수락합니다. | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | 가위바위보 대결을 수락합니다. | Rock-Paper-Scissors |
-| 기타 게임(게임 이름으로 호출) | 해당 게임을 시작하거나 제안을 수락합니다. | Blackjack이나 Wordle 등 해당 게임 |
+| 기타 게임(게임 이름으로 호출) | 해당 게임을 시작하거나 제안을 수락합니다. | Blackjack이나 Five Letters 등 해당 게임 |
 
 **Influence**와 **Notes**는 [Conversation을 Roleplay나 Game에 연결하기](../chats/connected-chats.md)를 참고하세요. 마지막 열은 **Agent Organizer**에서 설치할 에이전트 이름입니다.
 
@@ -110,7 +110,7 @@ Conversation 채팅은 캐릭터 카드의 **First Message**(첫 메시지)를 �
 
 - [셀카](selfies.md): 캐릭터가 자신을 생성한 사진을 보냅니다.
 - [Conversation 음성 통화와 영상 통화](calls.md)
-- [테이블 게임](table-games.md): `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe`, `/rps`로 게임을 시작합니다.
+- [테이블 게임](table-games.md): `/lastcard`, `/chess`, `/poker`, `/8ball`, `/tictactoe`, `/rps`로 게임을 시작합니다.
 - [캐릭터 스케줄과 자율 메시지](schedules.md)
 - [Conversation Mode 프로필](profiles.md)
 - [사용자 지정 이모지, 스티커, GIF](emoji-stickers-gifs.md)

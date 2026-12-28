@@ -151,7 +151,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/games` | インストール済みのゲームの選択画面を開きます。`/game`と`/play`も同じ動作です。 |
 | `/selfie` | Illustratorエージェントを使い、キャラクターの自撮り写真を送ります。自分のペルソナの写真なら`me`を指定します。写真に何を描くかも指定できます。[手動で自撮り写真を頼む](../conversation/selfies.md#ask-for-a-selfie-by-hand)を参照してください。グループの自撮り写真には`with="Name, Name"`を加えます。書式は`/selfie [name or me] [with="Name, Name"] [what it should show]`です。 |
 | `/video` | チャットの**Video messages**(動画メッセージ)の設定を使い、キャラクターに短い動画メッセージを送ってもらいます。[動画メッセージ](../conversation/selfies.md#video-messages)を参照してください。書式は`/video [name (optional)]`です。 |
-| `/uno` | チャットにいるキャラクターとUNOを始めます。 |
+| `/lastcard` | チャットにいるキャラクターとLast Cardを始めます。 |
 | `/chess` | キャラクターと1対1のチェスを始めます。 |
 | `/poker` | キャラクターとテキサスホールデムを始めます。 |
 | `/8ball` | キャラクターと1対1のエイトボール(ビリヤード)を始めます。`/pool`でも同じ動作です。 |

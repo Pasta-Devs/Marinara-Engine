@@ -1,6 +1,6 @@
 # Jeux de table en Conversation
 
-Joue à UNO, aux échecs, au poker, au billard 8-Ball Pool, au morpion et à Pierre-Feuille-Ciseaux contre les personnages d'un chat Conversation. Marinara distribue les cartes ou prépare le plateau, applique chaque règle et fait raconter ses coups par chaque personnage assis, en restant dans son rôle. Un plateau en direct apparaît au-dessus du champ de message pendant que tu joues.
+Joue à Last Card, aux échecs, au poker, au billard 8-Ball Pool, au morpion et à Pierre-Feuille-Ciseaux contre les personnages d'un chat Conversation. Marinara distribue les cartes ou prépare le plateau, applique chaque règle et fait raconter ses coups par chaque personnage assis, en restant dans son rôle. Un plateau en direct apparaît au-dessus du champ de message pendant que tu joues.
 
 Chaque jeu est un package facultatif. Installe ceux que tu veux depuis **Agents → Agent Organizer**, et redémarre Marinara si le catalogue le demande. Un jeu que tu n'as pas installé n'a pas de commande slash, n'apparaît pas dans le sélecteur de jeux, et son interrupteur **Commands** reste masqué.
 
@@ -22,7 +22,7 @@ Si ça n'a pas marché : la commande manque ou ne fait rien quand le jeu n'est p
 
 | Jeu | Commande | Joueurs |
 | --- | --- | --- |
-| UNO | `/uno` | Toi plus 1 à 9 personnages |
+| Last Card | `/lastcard` | Toi plus 1 à 9 personnages |
 | Chess | `/chess` | Toi et un personnage |
 | Poker | `/poker` | Toi plus 1 à 7 personnages |
 | 8-Ball Pool | `/8ball` ou `/pool` | Toi et un personnage |
@@ -32,17 +32,17 @@ Si ça n'a pas marché : la commande manque ou ne fait rien quand le jeu n'est p
 Autres façons de démarrer une partie :
 
 - Tape `/games` (ou `/game` ou `/play`) pour choisir parmi les jeux installés.
-- Dis-le dans un message normal, comme "let's play uno", "start a game of chess" ou "deal me into poker". La fenêtre de configuration s'ouvre, et ton message est quand même envoyé, donc un personnage peut réagir à ton invitation. Cela arrive seulement quand le jeu n'est pas déjà en cours.
+- Dis-le dans un message normal, comme "let's play last card", "start a game of chess" ou "deal me into poker". La fenêtre de configuration s'ouvre, et ton message est quand même envoyé, donc un personnage peut réagir à ton invitation. Cela arrive seulement quand le jeu n'est pas déjà en cours.
 - Un personnage peut proposer ou accepter une partie de lui-même. Sa réponse démarre alors la partie tout de suite avec les règles par défaut et sans fenêtre de configuration. S'il est occupé ou refuse, il le dit dans son rôle.
 - Un personnage ne peut le faire que quand l'interrupteur **Commands** du jeu est activé (voir [Laisser les personnages lancer des parties seuls](#let-characters-start-games-on-their-own)).
 
-## UNO
+## Last Card
 
-La fenêtre de configuration s'intitule **Start UNO**.
+Pose une carte de la même couleur ou du même chiffre que la carte du dessus, et vide ta main en premier pour gagner. La fenêtre de configuration s'intitule **Start Last Card**.
 
 - **Players** : coche chaque personnage qui joue comme bot. Tous sont cochés par défaut. **You go first** est coché par défaut.
 - **Starting hand** : cartes par joueur, de 1 à 10. La valeur par défaut est **7**.
-- **Penalize missed UNO** : coché par défaut. Un joueur pris sans avoir déclaré UNO pioche 2 cartes, et **Catch!** est actif.
+- **Penalize missed "Last card!"** : coché par défaut. Un joueur pris avec une seule carte sans avoir annoncé "Last card!" pioche 2 cartes, et **Catch!** est actif.
 - **House rules**, toutes désactivées par défaut :
   - **Stacking** : empile +2/+4 sur le joueur suivant au lieu de piocher.
   - **Draw to match** : continue de piocher jusqu'à tirer une carte jouable.
@@ -56,8 +56,8 @@ Sur le plateau :
 
 - Les cartes jouables se soulèvent et les autres cartes s'assombrissent. Clique sur une carte pour la jouer.
 - Une carte joker ouvre "Pick a color:". Avec **7-0 rule** activé, un 7 ouvre "Swap hands with:".
-- Des boutons apparaissent selon le besoin : **Draw**, **Pass**, **Call UNO!** et **Catch!**.
-- Jouer ton avant-dernière carte déclare UNO pour toi.
+- Des boutons apparaissent selon le besoin : **Draw**, **Pass**, **Last card!** et **Catch!**.
+- Jouer ton avant-dernière carte annonce "Last card!" pour toi.
 - Une bannière indique "{winner} wins!" ou "Game over".
 
 ## Chess
@@ -96,18 +96,18 @@ Dans **Tic-Tac-Toe**, choisis l'adversaire et si tu joues les **X**, les **O** o
 
 Dans **Rock-Paper-Scissors**, choisis l'adversaire et un meilleur-des-trois, cinq ou sept manches. Choisis **Rock**, **Paper** ou **Scissors** à chaque manche. Les choix restent masqués jusqu'à ce que les deux soient faits, puis le résultat et le score se mettent à jour.
 
-## Blackjack, Wordle et autres paquets de jeux
+## Blackjack, Five Letters et autres paquets de jeux
 
-Blackjack et Wordle sont aussi des paquets de jeux officiels pour le mode Conversation. Installe-les de la même façon. Une fois installé, tu lances un jeu depuis `/games`, et il a son propre interrupteur **Commands** (voir [Laisser les personnages lancer des parties seuls](#let-characters-start-games-on-their-own)).
+Blackjack et Five Letters sont aussi des paquets de jeux officiels pour le mode Conversation. Installe-les de la même façon. Une fois installé, tu lances un jeu depuis `/games`, et il a son propre interrupteur **Commands** (voir [Laisser les personnages lancer des parties seuls](#let-characters-start-games-on-their-own)).
 
 - **Blackjack** : joue au blackjack contre la banque.
-- **Wordle** : un mot par jour, à trouver avant tes personnages.
+- **Five Letters** : un mot par jour, à trouver avant tes personnages.
 
 ## Terminer une partie plus tôt
 
 Chaque plateau a un bouton X.
 
-- **UNO** : **End game**. Il demande d'abord "End this game?"
+- **Last Card** : **End game**. Il demande d'abord "End this game?"
 - **Chess** : **Resign**. Il demande "Resign and end this game?"
 - **Poker** : **End game**. Il demande "End this poker game?" Après la fin de la session, il affiche **Close**.
 - **8-Ball Pool** : **End game**. Il demande d'abord "End this pool game?" Après la fin du match, il affiche **Close**.
@@ -121,7 +121,7 @@ Terminer une partie plus tôt supprime son état et n'enregistre aucun gagnant.
 
 Ouvre **Chat Settings → Agents → Commands**, ou utilise l'étape **Automation** quand tu crées le chat. L'interrupteur principal **Commands** contrôle toutes les actions lancées par les personnages, y compris les jeux de table, les selfies et les appels. Quand il est désactivé, les personnages ne lancent rien seuls.
 
-Chaque jeu installé a son propre interrupteur, activé sauf si tu le désactives : **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** et **Rock-Paper-Scissors**. Les autres jeux installables, comme Blackjack ou Wordle, ont un interrupteur qui porte le nom du jeu. Voir [Choisir quelles Commands un personnage peut utiliser](getting-started.md#choose-which-commands-a-character-can-use).
+Chaque jeu installé a son propre interrupteur, activé sauf si tu le désactives : **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** et **Rock-Paper-Scissors**. Les autres jeux installables, comme Blackjack ou Five Letters, ont un interrupteur qui porte le nom du jeu. Voir [Choisir quelles Commands un personnage peut utiliser](getting-started.md#choose-which-commands-a-character-can-use).
 
 Ces interrupteurs contrôlent seulement ce que font les personnages. La commande slash d'un jeu et la phrase "let's play" fonctionnent même quand son interrupteur est désactivé.
 

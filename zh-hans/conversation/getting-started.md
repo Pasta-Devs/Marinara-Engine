@@ -51,13 +51,13 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 | **Music**(音乐) | 通过当前的音乐播放器播放歌曲。 | Music DJ |
 | **Haptics**(触感) | 控制已连接的触感设备。 | Haptic Feedback |
 | **Calls**(通话) | 给你打来电话。 | Calls |
-| **UNO** | 开始或接受一局 UNO。 | UNO |
+| **Last Card** | 开始或接受一局 Last Card。 | Last Card |
 | **Chess**(国际象棋) | 接受国际象棋挑战。 | Chess |
 | **Poker**(扑克) | 入座参加德州扑克。 | Poker |
 | **8-Ball Pool** | 摆好球，开始一局台球。 | 8-Ball Pool |
 | **Tic-Tac-Toe**(井字棋) | 接受井字棋挑战。 | Tic-Tac-Toe |
 | **Rock-Paper-Scissors**(石头剪刀布) | 接受一场对局。 | Rock-Paper-Scissors |
-| 其他游戏，以游戏名命名 | 发起或接受该游戏的对局。 | 对应游戏，例如 Blackjack 或 Wordle |
+| 其他游戏，以游戏名命名 | 发起或接受该游戏的对局。 | 对应游戏，例如 Blackjack 或 Five Letters |
 
 **Influence** 和 **Notes** 的说明见[把 Conversation 聊天连接到 Roleplay 或 Game](../chats/connected-chats.md)。表格最后一列写的是需要从 **Agent Organizer** 安装的智能体。
 
@@ -107,7 +107,7 @@ Conversation 聊天不使用角色卡的 **First Message**(开场白)，也不�
 
 - [自拍](selfies.md)：角色发送它们自己的生成照片。
 - [Conversation 音频和视频通话](calls.md)
-- [Conversation 桌游](table-games.md)：用 `/uno`、`/chess`、`/poker`、`/8ball`、`/tictactoe` 或 `/rps` 开始一局游戏。
+- [Conversation 桌游](table-games.md)：用 `/lastcard`、`/chess`、`/poker`、`/8ball`、`/tictactoe` 或 `/rps` 开始一局游戏。
 - [角色日程与自主消息](schedules.md)
 - [Conversation 模式个人资料](profiles.md)
 - [自定义表情、贴纸和 GIF](emoji-stickers-gifs.md)

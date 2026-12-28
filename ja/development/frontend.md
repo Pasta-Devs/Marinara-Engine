@@ -700,13 +700,13 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 | `story-writer` | feature | 共同で本を書くワークスペースStory WriterをHomeに追加します |
 | `gacha-forge` | feature | ガチャのゲームモードをHomeに追加します |
 | `blackjack` | feature | ConversationにBlackjackのテーブルを追加する |
-| `uno`                    | feature         | ConversationにUNOのテーブルを追加する                               |
+| `uno`                    | feature         | ConversationにLast Cardのテーブルを追加する                         |
 | `chess`                  | feature         | ConversationにChessの盤面を追加する                              |
 | `poker`                  | feature         | ConversationにTexas Hold'emのテーブルを追加する                         |
 | `eightball`              | feature         | Conversationに8-Ball Poolのテーブルを追加する                       |
 | `tic-tac-toe`            | feature         | ConversationにTic-Tac-Toeの盤面を追加する                        |
 | `rock-paper-scissors`    | feature         | ConversationにRock-Paper-Scissorsの対戦を追加する                     |
-| `wordle` | feature | Conversationに毎日のWordleのレースを追加する |
+| `wordle` | feature | Conversationに毎日のFive Lettersのレースを追加する |
 
 ### エージェントの結果の種別
 

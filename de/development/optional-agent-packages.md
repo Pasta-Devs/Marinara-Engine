@@ -413,7 +413,7 @@ Weitere Kampfverbesserungen folgen. Bevor du irgendwo in der Kampfpipeline ein D
 - alle bisher fest eingebauten Agenten;
 - hierarchische räumliche Karten für Roleplay und Game;
 - Audio- und Videoanrufe in Conversation;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;

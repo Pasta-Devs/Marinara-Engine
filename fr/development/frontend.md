@@ -700,13 +700,13 @@ Le moteur, volontairement léger, est livré avec un registre d'agents vide à l
 | `story-writer`           | feature         | Ajoute à Home Story Writer, un espace d'écriture de livre à quatre mains |
 | `gacha-forge` | feature | Ajoute un mode de jeu gacha à Home |
 | `blackjack`              | feature         | Ajoute la table de blackjack en Conversation |
-| `uno`                    | feature         | Ajoute la table d'UNO en Conversation |
+| `uno`                    | feature         | Ajoute la table de Last Card en Conversation |
 | `chess`                  | feature         | Ajoute l'échiquier en Conversation |
 | `poker`                  | feature         | Ajoute la table de Texas Hold'em en Conversation |
 | `eightball`              | feature         | Ajoute la table de billard 8-Ball en Conversation |
 | `tic-tac-toe`            | feature         | Ajoute le morpion en Conversation |
 | `rock-paper-scissors`    | feature         | Ajoute les parties de pierre-feuille-ciseaux en Conversation |
-| `wordle`                 | feature         | Ajoute la course quotidienne Wordle en Conversation |
+| `wordle`                 | feature         | Ajoute la course quotidienne Five Letters en Conversation |
 
 ### Types de résultat des agents
 
