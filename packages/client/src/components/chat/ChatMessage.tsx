@@ -29,7 +29,12 @@ import {
   messageSpeakerId,
   NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
-import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
+import {
+  applyInlineMarkdown,
+  applyInlineMarkdownHTML,
+  mapRenderedText,
+  renderMarkdownBlocks,
+} from "../../lib/markdown";
 import { textFromTitle } from "../../lib/linked-chat-title";
 import { SystemMessage } from "./SystemMessage";
 import { createSpeakerPartSplitter, protectMarkdownCode } from "../../lib/markdown-code";
@@ -132,7 +137,6 @@ import {
   useId,
   useLayoutEffect,
   useCallback,
-  cloneElement,
   type ReactNode,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -1522,18 +1526,9 @@ function colorNamesInNodes(
   const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length);
   const nameRegex = new RegExp(`\\b(${escaped.join("|")})\\b`, "gi");
 
-  const isCodeNode = (node: ReactNode): boolean => {
-    if (node && typeof node === "object" && "props" in node) {
-      const tagName = (node as React.ReactElement).type;
-      return tagName === "code" || tagName === "pre";
-    }
-    return false;
-  };
-
-  // Check if a node is a dialogue-colored context (skip names inside it)
-  const isColoredContext = (node: ReactNode): boolean => {
-    if (!node || typeof node !== "object" || !("props" in node)) return false;
-    const element = node as React.ReactElement;
+  // Names inside code and inside dialogue with a color of its own stay as they are.
+  const keepsItsText = (element: React.ReactElement): boolean => {
+    if (element.type === "code" || element.type === "pre") return true;
     const props = element.props as Record<string, unknown>;
     if ("data-spk" in props) return true;
     if (props.style && typeof props.style === "object") {
@@ -1597,29 +1592,7 @@ function colorNamesInNodes(
     return parts;
   };
 
-  const processNode = (node: ReactNode, idx: number): ReactNode => {
-    if (node === null || node === undefined || typeof node === "boolean") return node;
-    if (typeof node === "string") return processString(node, idx);
-    if (typeof node === "number") return node;
-    if (isCodeNode(node) || isColoredContext(node)) return node;
-
-    if (typeof node === "object" && "props" in node) {
-      const element = node as React.ReactElement;
-      const props = element.props as Record<string, unknown>;
-      if (props.children !== undefined) {
-        const children = Array.isArray(props.children)
-          ? props.children.map((c: ReactNode, i: number) => processNode(c, i))
-          : processNode(props.children as ReactNode, 0);
-        return cloneElement(element, {}, children);
-      }
-    }
-    return node;
-  };
-
-  if (Array.isArray(nodes)) {
-    return nodes.map((n, i) => processNode(n, i));
-  }
-  return processNode(nodes, 0);
+  return mapRenderedText(nodes, processString, keepsItsText);
 }
 
 /**
@@ -1777,19 +1750,7 @@ function highlightAnswersInNodes(nodes: ReactNode, values: readonly string[], te
     );
   };
 
-  const processNode = (node: ReactNode, idx: number): ReactNode => {
-    if (typeof node === "string") return processString(node, idx);
-    if (!node || typeof node !== "object" || !("props" in node)) return node;
-    const element = node as React.ReactElement;
-    const props = element.props as Record<string, unknown>;
-    if (props.children === undefined) return element;
-    const children = Array.isArray(props.children)
-      ? props.children.map((child: ReactNode, i: number) => processNode(child, i))
-      : processNode(props.children as ReactNode, 0);
-    return cloneElement(element, {}, children);
-  };
-
-  return Array.isArray(nodes) ? nodes.map((node, i) => processNode(node, i)) : processNode(nodes, 0);
+  return mapRenderedText(nodes, processString);
 }
 
 export function RoleplayMessagePreview({
