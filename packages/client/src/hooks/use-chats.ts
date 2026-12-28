@@ -780,6 +780,17 @@ export function useChatMessageCount(chatId: string | null) {
   });
 }
 
+/** How many messages a tracker backfill can read (#11942): from the chat's start marker, without the hidden ones. */
+export function useTrackerBackfillMessageCount(chatId: string) {
+  return useQuery({
+    queryKey: chatKeys.trackerBackfillCount(chatId),
+    queryFn: () => api.get<{ count: number }>(`/chats/${chatId}/tracker-backfill/message-count`),
+    select: (data) => data.count,
+    enabled: !!chatId,
+    staleTime: 0,
+  });
+}
+
 export function useChatMemories(chatId: string | null, enabled = true) {
   return useQuery({
     queryKey: chatKeys.memories(chatId ?? ""),

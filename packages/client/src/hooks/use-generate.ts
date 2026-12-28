@@ -124,6 +124,8 @@ type RetryAgentsOptions = {
   forceImageGeneration?: boolean;
   /** The player's direction for a Guided CYOA re-roll. */
   cyoaGuidance?: string;
+  /** Read the chat from old to new in steps and save only the end (#11942). Without `lastMessages`, the whole chat. */
+  trackerBackfill?: { lastMessages?: number; stepMessages: number; keepFilled: boolean };
 };
 
 type RetryAgentsFn = (chatId: string, agentTypes: string[], options?: RetryAgentsOptions) => Promise<boolean>;
@@ -743,6 +745,7 @@ function createGenerationSubmissionId(): string {
 }
 import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useAgentStore } from "../stores/agent.store";
+import { useTrackerBackfillStore, type TrackerBackfillStep } from "../stores/backfill.store";
 import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from "../lib/agent-result-ownership";
 import { isDiceRollResult } from "../lib/dice-roll-result";
 import { getMapId, useGameModeStore } from "../stores/game-mode.store";
@@ -4332,6 +4335,7 @@ export function useGenerate() {
         (agentType) => isBuiltInTrackerAgentType(agentType) || !isBuiltInAgentType(agentType),
       );
       setProcessingRun(agentProcessingRunId, true, chatId);
+      if (options?.trackerBackfill) useTrackerBackfillStore.getState().setRun(chatId, null);
       if (isTrackerRetry) {
         useGameStateStore.getState().setRefreshingChat(chatId);
         // The retry reads the tracker when it ends. The last reply's own read must not end the reload first.
@@ -4344,6 +4348,7 @@ export function useGenerate() {
       let hasError = false;
       let imagePromptReviewRequested = false;
       let customLorebookBackfillEmpty = false;
+      let finished = false;
 
       try {
         const flushPatch = useGameStateStore.getState().flushPatch;
@@ -4390,6 +4395,7 @@ export function useGenerate() {
               : {}),
             ...(options?.forceImageGeneration ? { forceImageGeneration: true } : {}),
             ...(options?.cyoaGuidance ? { cyoaGuidance: options.cyoaGuidance } : {}),
+            ...(options?.trackerBackfill ? { trackerBackfill: options.trackerBackfill } : {}),
             musicPlayerEnabled: useUIStore.getState().musicPlayerEnabled,
             musicPlayerSource: retryMusicPlayerSource,
             lorebookKeeperBackfill: options?.lorebookKeeperBackfill === true,
@@ -4402,6 +4408,10 @@ export function useGenerate() {
           switch (event.type) {
             case "agent_warning": {
               showAgentWarning(event.data, chatId);
+              break;
+            }
+            case "tracker_backfill_progress": {
+              useTrackerBackfillStore.getState().setRun(chatId, event.data as TrackerBackfillStep);
               break;
             }
             case "custom_lorebook_backfill_empty": {
@@ -4772,10 +4782,16 @@ export function useGenerate() {
             }
             case "error": {
               hasError = true;
-              showError((event.data as string) || "Agent retry failed");
+              const unread = event.trackerBackfill as { from: number; to: number; reason: string } | undefined;
+              showError(
+                unread
+                  ? translate("chat.trackers.backfill.failed", unread)
+                  : (event.data as string) || "Agent retry failed",
+              );
               break;
             }
             case "done": {
+              finished = true;
               if (spriteChangeReceived) {
                 qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
               }
@@ -4795,12 +4811,16 @@ export function useGenerate() {
         if (!hasError && !imagePromptReviewRequested) {
           if (customLorebookBackfillEmpty) {
             // The status event already explained that there was no work to do.
+          } else if (options?.trackerBackfill && !finished) {
+            toast.info(translate("chat.trackers.backfill.stopped"));
           } else if (options?.lorebookKeeperBackfill) {
             toast.success("Lorebook Keeper backfill completed");
           } else if (options?.customLorebookBackfill) {
             toast.success(translate("ui.chat.customAgentBackfill.completed"));
           } else if (agentResultCount === 0) {
             toast.warning("No agents ran. Add tracker agents to this chat or check their connection settings.");
+          } else if (options?.trackerBackfill) {
+            toast.success(translate("chat.trackers.backfill.completed"));
           } else if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
             toast.warning("Agent run finished, but no tracker changes were returned.");
           } else {
@@ -4808,7 +4828,10 @@ export function useGenerate() {
           }
         }
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return false;
+        if (error instanceof DOMException && error.name === "AbortError") {
+          if (options?.trackerBackfill) toast.info(translate("chat.trackers.backfill.stopped"));
+          return false;
+        }
         hasError = true;
         const msg =
           error instanceof Error
@@ -4826,6 +4849,7 @@ export function useGenerate() {
         }
         const stillOwner = useChatStore.getState().abortControllers.get(chatId) === abortController;
         setProcessingRun(agentProcessingRunId, false, chatId);
+        if (options?.trackerBackfill) useTrackerBackfillStore.getState().endRun(chatId);
         if (stillOwner) {
           useChatStore.getState().setAbortController(chatId, null);
           useChatStore.getState().setBackgroundIllustration(chatId, false);
@@ -4836,7 +4860,11 @@ export function useGenerate() {
         }
       }
       // A still-only picture waiting for prompt review isn't drawn yet; the review's Continue animates it.
-      return !hasError && !(options?.illustratorStillOnly && imagePromptReviewRequested);
+      return (
+        !hasError &&
+        !(options?.illustratorStillOnly && imagePromptReviewRequested) &&
+        !(options?.trackerBackfill && !finished)
+      );
     },
     [
       addResult,

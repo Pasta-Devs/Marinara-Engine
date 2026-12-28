@@ -2,7 +2,8 @@
 // the chat's top buttons into Chat Settings drawers, and Search messages sits under Profile setup.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { createServer } from "node:http";
+import { prepareApp, seedUIState } from "./ui-state-fixture.js";
 import {
   chatSettingsDrawer,
   drawerToggle,
@@ -275,5 +276,146 @@ test("the Agent activity icon shows running and failed agents until it is opened
     await expect(dot).toBeVisible();
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
+
+// #11942: Backfill Trackers, next to Re-run Trackers.
+test("Backfill Trackers shows its cost and progress, saves nothing when stopped, and shows the end state", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  /** Held steps, oldest first; each answers once it is called. */
+  const held: Array<() => void> = [];
+  const asked: string[] = [];
+  const provider = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    if (request.method !== "POST") {
+      response.writeHead(404).end();
+      return;
+    }
+    const body = JSON.parse(Buffer.concat(chunks).toString()) as { stream?: boolean; messages: unknown };
+    asked.push(JSON.stringify(body.messages));
+    await new Promise<void>((resolve) => held.push(resolve));
+    const content = JSON.stringify({ location: `Harbor ${asked.length}`, weather: "Fog" });
+    response.writeHead(200, { "content-type": body.stream ? "text/event-stream" : "application/json" });
+    response.end(
+      body.stream
+        ? `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`
+        : JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }),
+    );
+  });
+  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+  const { port } = provider.address() as { port: number };
+  const post = async (path: string, data: unknown) => {
+    const response = await request.post(`/api/${path}`, { data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return (await response.json()) as { id: string };
+  };
+  const connection = await post("connections", {
+    name: "Backfill stand-in",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${port}/v1`,
+    model: "fixture",
+    apiKey: "",
+  });
+  const trackers: Array<{ id: string }> = [];
+  for (const [type, name] of [
+    ["world-state", "World State"],
+    ["quest", "Quest Tracker"],
+  ]) {
+    trackers.push(
+      await post("agents", {
+        type,
+        name,
+        phase: "post_processing",
+        connectionId: connection.id,
+        promptTemplate: "Return JSON.",
+        settings: { customCapabilities: { edit_trackers: true } },
+      }),
+    );
+  }
+  const chat = await createApiChat(request, {
+    name: "Backfill Trackers",
+    mode: "roleplay",
+    connectionId: connection.id,
+    metadata: { enableAgents: true, activeAgentIds: ["world-state", "quest"] },
+    messages: Array.from({ length: 12 }, (_, index) => ({
+      role: index % 2 === 0 ? ("user" as const) : ("assistant" as const),
+      content: `Message ${index + 1}.`,
+    })),
+  });
+  const location = async () =>
+    ((await (await request.get(`/api/chats/${chat.id}/game-state`)).json()) as { location?: string } | null)
+      ?.location ?? null;
+  try {
+    await prepareApp(page, { chatId: chat.id });
+    await page.goto("/");
+    const open = async (name: string) => {
+      const activity = await openChatSettingsTool(page, "agent-activity");
+      await activity.getByRole("button", { name, exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Backfill Trackers" });
+      await expect(dialog).toBeVisible();
+      return dialog;
+    };
+
+    let dialog = await open("Backfill Trackers");
+    await expect(dialog.getByText("1 step, about 1 request.")).toBeVisible();
+    await dialog.getByRole("checkbox", { name: "Quest Tracker" }).uncheck();
+    await dialog.getByLabel("Messages per step").fill("5");
+    await dialog.getByLabel("Messages per step").blur();
+    await expect(dialog.getByText("3 steps, about 3 requests.")).toBeVisible();
+    await expect(dialog.getByRole("checkbox", { name: "Keep values that are already filled in" })).toBeChecked();
+
+    // Every control is a 44 px target on a phone.
+    if (await page.evaluate(() => matchMedia("(max-width: 639px)").matches)) {
+      const controls = dialog.locator("label:has(input), input[inputmode], .mari-modal-panel button:not([aria-label])");
+      for (const box of await controls.evaluateAll((all) =>
+        all.map((element) => element.getBoundingClientRect().height),
+      ))
+        expect(box).toBeGreaterThanOrEqual(44);
+    }
+
+    // It runs on with the dialog closed, holds the chat's agents busy, and Stop leaves the chat as it was.
+    await dialog.getByRole("button", { name: "Start Backfill" }).click();
+    await expect(dialog.getByText("Reading messages 1–5 (step 1 of 3)")).toBeVisible();
+    await expect.poll(() => held.length).toBe(1);
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const activity = await openChatSettingsTool(page, "agent-activity");
+    await expect(activity.getByRole("button", { name: "Running..." })).toBeDisabled();
+    held.shift()!();
+    dialog = await open("Show Backfill Progress");
+    await expect(dialog.getByText("Reading messages 6–10 (step 2 of 3)")).toBeVisible();
+    await expect(dialog.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    await dialog.getByRole("button", { name: "Stop", exact: true }).click();
+    await expect(page.getByText("Backfill stopped. Nothing was saved.")).toBeVisible();
+    expect(await location()).toBeNull();
+
+    // Left to finish, it closes the dialog and the trackers show the end of it.
+    asked.length = 0;
+    held.splice(0).forEach((answer) => answer());
+    await dialog.getByRole("checkbox", { name: "Quest Tracker" }).uncheck();
+    await dialog.getByRole("radio", { name: "Last messages" }).check();
+    await dialog.getByRole("textbox", { name: "Last messages" }).fill("4");
+    await expect(dialog.getByText("1 step, about 1 request.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Start Backfill" }).click();
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    held.splice(0).forEach((answer) => answer());
+    await expect(page.getByText("The trackers caught up with the chat.")).toBeVisible();
+    await expect(dialog).toBeHidden();
+    expect(asked[0]).toContain("Message 9.");
+    expect(asked[0]).not.toContain("Message 8.");
+    expect(await location()).toMatch(/^Harbor/u);
+  } finally {
+    held.splice(0).forEach((answer) => answer());
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+    for (const tracker of trackers) await request.delete(`/api/agents/${tracker.id}`);
+    await request.delete(`/api/connections/${connection.id}`);
+    await new Promise<void>((resolve) => {
+      provider.closeAllConnections();
+      provider.close(() => resolve());
+    });
   }
 });

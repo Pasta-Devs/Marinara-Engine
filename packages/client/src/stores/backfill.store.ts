@@ -53,3 +53,29 @@ export const useRollingBackfillStore = create<RollingBackfillState>((set, get) =
       abortController: null,
     }),
 }));
+
+/** The step a tracker backfill is reading (#11942), as the server reports it. */
+export interface TrackerBackfillStep {
+  step: number;
+  steps: number;
+  /** The numbers of the first and last message of the step. */
+  from: number;
+  to: number;
+}
+
+interface TrackerBackfillState {
+  /** The chats with a running tracker backfill; null until its first step starts. */
+  runs: Record<string, TrackerBackfillStep | null>;
+  setRun: (chatId: string, step: TrackerBackfillStep | null) => void;
+  endRun: (chatId: string) => void;
+}
+
+export const useTrackerBackfillStore = create<TrackerBackfillState>((set) => ({
+  runs: {},
+  setRun: (chatId, step) => set((state) => ({ runs: { ...state.runs, [chatId]: step } })),
+  endRun: (chatId) =>
+    set((state) => {
+      const { [chatId]: _ended, ...runs } = state.runs;
+      return { runs };
+    }),
+}));
