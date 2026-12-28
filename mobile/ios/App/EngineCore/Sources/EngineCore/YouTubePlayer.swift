@@ -189,15 +189,17 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
 
     private var html: String {
         var script = "<script src=\"https://www.youtube.com/iframe_api\" onerror=\"tell({ error: 0 })\"></script>"
+        var policy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://www.youtube.com; "
+            + "frame-src https://www.youtube.com"
         #if DEBUG
-        if let standIn { script = "<script>\(standIn)</script>" }
+        // Its sound is its own, where YouTube's is in YouTube's frame.
+        if let standIn { (script, policy) = ("<script>\(standIn)</script>", policy + "; media-src data:") }
         #endif
         return """
             <!doctype html>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; \
-            script-src 'unsafe-inline' https://www.youtube.com; frame-src https://www.youtube.com">
+            <meta http-equiv="Content-Security-Policy" content="\(policy)">
             <style>html, body, #player { margin: 0; width: 100%; height: 100%; border: 0; overflow: hidden; background: #000 }</style>
             <div id="player"></div>
             <script>

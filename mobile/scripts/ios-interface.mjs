@@ -1073,6 +1073,186 @@ await part("guards", "the guards: other hosts, other pages, and frames of every 
   await postForms();
 });
 
+// YouTube's player
+
+/** A tone of a second, as a page plays it. */
+const TONE = `data:audio/wav;base64,${tone().toString("base64")}`;
+function tone() {
+  const wave = Buffer.alloc(44 + 8000);
+  wave.write("RIFF", 0);
+  wave.writeUInt32LE(36 + 8000, 4);
+  wave.write("WAVEfmt ", 8);
+  for (const [at, value] of [
+    [16, 16],
+    [24, 8000],
+    [28, 8000],
+    [40, 8000],
+  ]) {
+    wave.writeUInt32LE(value, at);
+  }
+  for (const [at, value] of [
+    [20, 1],
+    [22, 1],
+    [32, 1],
+    [34, 8],
+  ]) {
+    wave.writeUInt16LE(value, at);
+  }
+  wave.write("data", 36);
+  for (let at = 0; at < 8000; at += 1) wave[44 + at] = 128 + Math.round(8 * Math.sin(at / 3));
+  return wave;
+}
+/**
+ * In the place of YouTube's script, so that no check asks YouTube: a player that plays a sound and counts what it does,
+ * with a link as YouTube's logo is one.
+ */
+const YOUTUBE_STAND_IN = `
+window.YT = { Player: class {
+  constructor(id, { events }) {
+    this.sound = Object.assign(new Audio(${js(TONE)}), { loop: true });
+    this.sound.onplaying = () => events.onStateChange({ data: 1 });
+    this.sound.onpause = () => events.onStateChange({ data: 2 });
+    window.standIn = this;
+    const link = Object.assign(document.createElement("a"), { href: "https://www.youtube.com/watch?v=qc", target: "_blank" });
+    document.getElementById(id).append(link);
+    this.link = link;
+    setTimeout(() => events.onReady());
+  }
+  loadVideoById(id) { this.id = id; this.playVideo(); }
+  playVideo() { this.sound.play().catch((error) => { this.refused = String(error); }); }
+  pauseVideo() { this.sound.pause(); }
+  seekTo(to) { this.sought = to; }
+} };
+onYouTubeIframeAPIReady();`;
+
+await part("youtube", "YouTube's player over the interface, with a stand-in for YouTube's script", async () => {
+  await open({ youTube: YOUTUBE_STAND_IN });
+  await closeWelcomes();
+  const shown = () => driver("/interface/youtube");
+  /** In the page around the player. @param {string} expression @returns {Promise<any>} */
+  const inPlayer = async (expression) => {
+    const script = `return JSON.stringify((await (${expression})) ?? null)`;
+    return JSON.parse((await driver("/interface/js", { page: "youTube", script })).value);
+  };
+  /** What the client's half asks, and whether the app does it. @param {object} asked @returns {Promise<boolean>} */
+  const ask = async (asked) => page.run(`marinaraYouTube.ask(${js(asked)}).then((answer) => answer.ok)`);
+  /** The last thing the player said of one kind. @param {string} what @returns {Promise<number | undefined>} */
+  const heard = (what) => page.run(`qcHeard.filter((said) => ${js(what)} in said).at(-1)?.[${js(what)}]`);
+  const [width] = await page.run("[innerWidth]");
+  const place = { left: 8, top: 120, width: width - 16, height: 210, of: width };
+
+  await page.run("(window.qcHeard = [], marinaraYouTube.heard = (said) => void qcHeard.push(said), true)");
+  assert.equal(await ask({ what: "open" }), false, "no player without a place");
+  for (const wrong of [
+    { ...place, height: 150 },
+    { ...place, top: -20 },
+    { ...place, left: 40 },
+  ]) {
+    assert.equal(await ask({ what: "place", place: wrong }), false, `not a place for the player: ${js(wrong)}`);
+  }
+  assert.equal(await ask({ what: "place", place }), true);
+  assert.equal(await ask({ what: "open" }), true);
+  await waitFor("the player to be ready", async () => (await heard("ready")) === 1);
+  const there = await shown();
+  note(js(there));
+  assert.deepEqual(
+    [there.shown, there.place, there.keeps],
+    [true, [place.left, place.top, place.width, place.height], false],
+    "it lies over its place, and keeps nothing that YouTube stores",
+  );
+  assert.equal(new URL(there.address).protocol, "https:", "YouTube is told an address made of the app's name");
+
+  for (const id of ["x'); alert(1); ('", "short", "https://y.t"]) {
+    assert.equal(await ask({ what: "load", video: id }), false, `not a video's id: ${id}`);
+  }
+  // The Engine's own sounds play on beside the music, whichever began first.
+  const sounds = (/** @type {string} */ name) =>
+    `(async () => { window.${name} = Object.assign(new Audio(${js(TONE)}), { loop: true }); await ${name}.play(); return true; })()`;
+  await page.run(sounds("qcVoice"));
+  assert.equal(await ask({ what: "load", video: "rain-song_1" }), true);
+  await waitFor("the song to play", async () => (await heard("state")) === 1);
+  assert.equal(await inPlayer("standIn.id"), "rain-song_1");
+  await page.run(sounds("qcEffect"));
+  await sleep(1_500);
+  const together = {
+    voice: await page.run("!qcVoice.paused"),
+    effect: await page.run("!qcEffect.paused"),
+    music: await inPlayer("!standIn.sound.paused"),
+  };
+  note(`sounds that play together: ${js(together)}`);
+  report.youTube = { together };
+  soft(together.voice && together.effect && together.music, "the Engine's sounds and the music play together");
+  await page.run("(qcVoice.pause(), qcEffect.pause(), true)");
+
+  assert.equal(await ask({ what: "pause" }), true);
+  await waitFor("the pause", async () => (await heard("state")) === 2);
+  assert.equal(await ask({ what: "play" }), true);
+  await waitFor("the song to go on", async () => (await heard("state")) === 1);
+  assert.equal(await ask({ what: "seek", to: 0 }), true);
+  await waitFor("the start of the song", async () => (await inPlayer("standIn.sought")) === 0);
+  await screenshot("6-youtube");
+
+  // The width of a page before the phone was turned: out of sight until the page names the new place.
+  await ask({ what: "place", place: { ...place, of: width + 200 } });
+  assert.equal((await shown()).shown, false, "a place of another width is not shown");
+  await ask({ what: "place", place });
+  assert.equal((await shown()).shown, true);
+
+  // Without a place it is gone from sight, does not play, and does not start.
+  await ask({ what: "place" });
+  await waitFor("the pause without a place", async () => (await heard("state")) === 2);
+  assert.equal((await shown()).shown, false);
+  assert.equal(await ask({ what: "play" }), false, "nothing plays without a place");
+  await ask({ what: "place", place });
+
+  // YouTube's logo leads to the browser, and the player stays.
+  await inPlayer("(standIn.link.click(), true)");
+  await waitFor("the link", async () => (await logged("A link of YouTube's opens in the browser")) > 0);
+  await inPlayer("(setTimeout(() => (location.href = 'https://www.youtube.com/')), true)");
+  await sleep(500);
+  assert.equal(await inPlayer("standIn.id"), "rain-song_1", "the page around the player goes nowhere");
+  const reach = await inPlayer(`(async () => ({
+    app: await fetch("marinara-ui://app/api/health", { mode: "no-cors" }).then(() => "reached", () => "refused"),
+    names: ["marinaraYouTube", "marinaraInterfaceKey", "Capacitor", "MarinaraAndroid"].filter((name) => name in window),
+    handlers: ["player", "marinaraNotifications"].filter((name) => window.webkit?.messageHandlers?.[name]),
+  }))()`);
+  assert.deepEqual(
+    reach,
+    { app: "refused", names: [], handlers: ["player"] },
+    "the player reaches nothing of the app's",
+  );
+
+  if (device) {
+    // The app's own save dialog comes over the player.
+    await ask({ what: "play" });
+    await waitFor("the song to play under no dialog", async () => (await heard("state")) === 1);
+    const seen = (await reached()).length;
+    await page.run(`(() => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["over the player"], { type: "text/plain" }));
+      link.download = "over.txt";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      return true;
+    })()`);
+    await savedFile(seen, /^over\.txt$/);
+    await waitFor("the page to hear what covers the player", async () => (await heard("covered")) === 1);
+    await waitFor("the pause under the dialog", async () => (await heard("state")) === 2);
+    await screenshot("7-youtube-covered");
+  }
+
+  // Its end, and that of the page it belongs to.
+  await ask({ what: "close" });
+  assert.equal((await shown()).there, false);
+  await ask({ what: "place", place });
+  await ask({ what: "open" });
+  await waitFor("another player", async () => (await shown()).there);
+  await page.run("(setTimeout(() => location.reload()), true)");
+  await waitFor("the player to go with its page", async () => !(await shown()).there);
+  await reopen();
+});
+
 // Ends and returns
 
 /** Reads a reply without end in the page and answers once it runs. @param {string} chat */
