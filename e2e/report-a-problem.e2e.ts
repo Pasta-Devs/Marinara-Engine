@@ -5,7 +5,7 @@ import { APP_VERSION, prepareApp } from "./ui-state-fixture.ts";
 
 const RECEIVER = "https://reports.invalid";
 type Where = "phone app" | "Engine on this phone" | "old Android app" | "browser";
-type Answer = { status: number; json: unknown } | "none";
+type Answer = { status: number; json?: unknown; body?: string } | "none";
 
 const form = (page: Page) => page.getByRole("dialog", { name: "Report a problem", exact: true });
 const entry = (within: Page | Locator) => within.getByRole("button", { name: "Report a problem", exact: true });
@@ -208,7 +208,7 @@ test("a report that does not arrive stays, with what went wrong, until it does",
     { status: 400, json: { ok: false, error: "invalid" } },
     { status: 502, json: { ok: false, error: "unavailable" } },
     // Something in between that answers everything, such as a hotel's sign-in page.
-    { status: 200, json: "Welcome" },
+    { status: 200, body: "<p>Welcome</p>" },
     "none",
     "none",
     { status: 200, json: { ok: true } },

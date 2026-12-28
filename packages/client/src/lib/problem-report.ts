@@ -91,7 +91,10 @@ export async function sendProblemReport(report: ProblemReport, signal: AbortSign
     if (answer.status === 400) return "refused";
     const said = answer.ok ? ((await answer.json()) as { ok?: unknown } | null) : null;
     return said?.ok === true ? null : "unavailable";
-  } catch {
+  } catch (error) {
+    // An answer that isn't JSON came from something else, such as a hotel's sign-in page.
+    // Compared by name: WebKit throws a DOMException here, not a SyntaxError.
+    if ((error as Error).name === "SyntaxError") return "unavailable";
     return navigator.onLine ? "no-answer" : "offline";
   }
 }
