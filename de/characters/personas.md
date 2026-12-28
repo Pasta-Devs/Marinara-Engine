@@ -103,7 +103,7 @@ Diese Funktionen arbeiten wie bei Charakteren, nur mit der Persona als Gegenstan
 
 ### Spielwerte
 
-Der Abschnitt **Game stats** hat zwei getrennte Blöcke: **Persona-Werte aktivieren** (Statusleisten für Bedürfnisse wie Hunger und Stimmung, die der Agent **Persona Stats** im Verlauf der Geschichte anpasst) und **Roleplay-Werte aktivieren** (Ressourcen wie HP und Attribute wie Stärke). Außerdem enthält er das **Game Mode Icon** und, wenn ein Game-Mode-Regelsatz installiert ist, **Regelsatz-Bögen**. Die Werte, die du festlegst, sind die Startwerte für neue Chats. Siehe [Persona-Werte](colors-and-stats.md#persona-stats) und [Wie Agenten deine Werte aktualisieren](colors-and-stats.md#how-agents-update-your-stats).
+Der Abschnitt **Game stats** hat zwei getrennte Blöcke: **Persona-Werte aktivieren** (Statusleisten für Bedürfnisse wie Hunger und Stimmung, die der Agent **Persona Stats** im Verlauf der Geschichte anpasst) und **Roleplay-Werte aktivieren** (Ressourcen wie HP und Attribute wie Stärke). Außerdem enthält er **Eigene Tracker-Felder** (siehe [Eigene Tracker-Felder](colors-and-stats.md#tracker-custom-fields)), das **Game Mode Icon** und, wenn ein Game-Mode-Regelsatz installiert ist, **Regelsatz-Bögen**. Die Werte, die du festlegst, sind die Startwerte für neue Chats. Siehe [Persona-Werte](colors-and-stats.md#persona-stats) und [Wie Agenten deine Werte aktualisieren](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Personas importieren und exportieren
 

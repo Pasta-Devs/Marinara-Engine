@@ -121,6 +121,24 @@ Le JSON est un format de données en texte brut. Il te permet de copier tout un 
 
 Si le texte n'est pas du JSON valide, s'il manque `name`, `value`, `max` ou `color` à une barre ou si une de ses autres valeurs est inutilisable, une erreur au-dessus de la zone de texte dit quoi corriger. Les barres restent telles qu'elles étaient jusqu'à ce que tu la corriges. Pour revoir les barres sous forme de lignes, clique sur **Fields** (champs).
 
+<a id="tracker-custom-fields"></a>
+
+### Champs personnalisés du tracker
+
+Les **Tracker Custom Fields** (champs personnalisés du tracker) sont des champs de texte que les trackers tiennent à jour, comme les blessures ou la réputation. Chacun a un nom et une valeur initiale. Les personnages et les personas en ont, et ils fonctionnent même quand les interrupteurs des caractéristiques sont désactivés.
+
+- Les champs d'un personnage sont copiés dans chaque nouveau chat Roleplay avec ce personnage. L'agent **Character Tracker** les met à jour.
+- Pour les champs d'un persona, active **Custom fields** (champs personnalisés) dans les **Persona fields** (champs du persona) de l'agent **Persona Stats**. Un chat qui n'a pas encore de champs de persona commence avec les noms des paramètres de l'agent et ceux du persona. Si le même nom figure aux deux endroits, la valeur initiale du persona est utilisée.
+
+Pour ajouter un champ à un persona :
+
+1. Dans la section **Game stats** du persona, repère **Tracker Custom Fields** et clique sur **Add**.
+2. Saisis un **Field name** (nom du champ) et une **Initial value** (valeur initiale).
+3. Facultatif : dans la zone en dessous, écris comment l'agent doit suivre le champ, par exemple quand le modifier. Seul l'agent Persona Stats lit cette note.
+4. Clique sur **Save** dans l'en-tête.
+
+Un chat qui a déjà des champs de persona garde sa propre liste quand tu modifies la fiche ou que tu changes de persona.
+
 <a id="mrpg-picks-on-a-card"></a>
 
 ### Choix MRPG sur une fiche
@@ -184,6 +202,7 @@ La section **Statistiques de jeu** définit l'état de départ du chat. Les agen
 | Les **Pools** des personnages, comme les HP | L'agent **Character Tracker**, selon les combats, les soins et les événements de l'histoire. Il ne suit pas le persona du joueur. |
 | **Persona Status Bars** | L'agent **Persona Stats**, après chaque message. |
 | Les **Pools** du persona, comme les HP | L'agent **Persona Stats**, lorsque **RPG pools** (réserves de RPG) est activé dans ses **Persona fields** (champs du persona). Chaque chat commence avec les valeurs définies ici. |
+| **Tracker Custom Fields** | Pour les personnages, l'agent **Character Tracker**. Pour ton persona, l'agent **Persona Stats**, lorsque **Custom fields** est activé dans ses **Persona fields**. |
 | Les **Caractéristiques de Roleplay**, comme STR et DEX | Aucun agent. Elles sont envoyées avec la fiche pour le combat et le Game Mode, ainsi que pour les jets facultatifs en Roleplay ou en Game Mode. |
 
 Si tu n'actives pas l'agent correspondant, les valeurs gérées par les trackers restent aux valeurs par défaut que tu as définies. À elle seule, la section **Statistiques de jeu** ne met rien à jour en cours de partie. Pour activer ces agents, voir [Référence des agents téléchargeables](../agents/built-in-agents.md).

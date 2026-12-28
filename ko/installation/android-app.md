@@ -87,6 +87,10 @@ Marinara를 휴대폰 자체에서 실행할 때는 **Settings → Advanced → 
 
 Marinara를 휴대폰 자체에서 실행할 때는 채팅을 AI 서비스로 보내기 전에 서비스마다 한 번씩 묻습니다. 질문은 서비스 이름이 들어간 **Send your chats to …?**(채팅을 …(으)로 보낼까요?)입니다. 동의하면 **Allow**(허용)를 누르세요. **Not now**(나중에)를 누르면 그 서비스로 아무것도 보내지 않습니다. 답을 바꾸려면 **Connections**(연결)를 열고 계정의 **⋯**을 누른 다음 **Edit account**(계정 편집)를 고르고 **What this phone sends**(이 휴대폰이 보내는 것) 아래를 보세요. 휴대폰이나 집 네트워크에 있는 모델에 대해서는 묻지 않습니다. Google Translate나 DeepL로 메시지를 처음 번역할 때도 같은 질문이 나옵니다. 그 답은 **Chat Settings**(채팅 설정)의 **Translation**(번역)에서 바꿀 수 있습니다.
 
+### 앱 아이콘 바꾸기
+
+**Settings → Appearance → App Style**을 열고 **App icon**(앱 아이콘)에서 하나를 고르세요. 앱에서 나가고 몇 초 뒤에 홈 화면에 표시됩니다. 이때 앱이 닫히므로 다음에 열면 새로 시작합니다. [App icon](../appearance/appearance-settings.md#app-icon)을 참고하세요.
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 답변을 쓰는 동안 앱에서 나가기

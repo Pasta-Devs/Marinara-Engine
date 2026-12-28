@@ -103,7 +103,7 @@ Te funkcje działają tak samo jak u postaci, tylko ich przedmiotem jest persona
 
 ### Statystyki gry
 
-Sekcja **Game stats** ma dwa osobne bloki: **Enable Persona Stats** (włączenie statystyk persony, czyli pasków potrzeb takich jak głód i nastrój, które agent **Persona Stats** dostosowuje w miarę rozwoju historii) i **Enable Roleplay Stats** (Włącz Statystyki Roleplay, czyli pule takie jak HP i atrybuty takie jak siła). Zawiera też **Game Mode Icon** (ikona trybu Game Mode), a gdy jest zainstalowany zestaw zasad Game Mode, również **Ruleset sheets** (arkusze zestawów zasad). Ustawione tu wartości są domyślnymi wartościami startowymi dla nowych czatów. Zobacz [Statystyki persony](colors-and-stats.md#persona-stats) i [Jak agenci aktualizują twoje statystyki](colors-and-stats.md#how-agents-update-your-stats).
+Sekcja **Game stats** ma dwa osobne bloki: **Enable Persona Stats** (włączenie statystyk persony, czyli pasków potrzeb takich jak głód i nastrój, które agent **Persona Stats** dostosowuje w miarę rozwoju historii) i **Enable Roleplay Stats** (Włącz Statystyki Roleplay, czyli pule takie jak HP i atrybuty takie jak siła). Zawiera też **Tracker Custom Fields** (zobacz [Własne pola trackera](colors-and-stats.md#tracker-custom-fields)), **Game Mode Icon** (ikona trybu Game Mode), a gdy jest zainstalowany zestaw zasad Game Mode, również **Ruleset sheets** (arkusze zestawów zasad). Ustawione tu wartości są domyślnymi wartościami startowymi dla nowych czatów. Zobacz [Statystyki persony](colors-and-stats.md#persona-stats) i [Jak agenci aktualizują twoje statystyki](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Import i eksport person
 

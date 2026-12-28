@@ -121,6 +121,24 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 
 如果文本不是合法的 JSON，或者某条状态条缺了 `name`、`value`、`max` 或 `color`，或者它的其他值无法使用，文本框上方的错误会说明要改什么。在你改正之前，状态条保持原样。想重新按行查看状态条，点击 **Fields**(字段)。
 
+<a id="tracker-custom-fields"></a>
+
+### 追踪器自定义字段
+
+**Tracker Custom Fields**(追踪器自定义字段) 是由追踪器保持更新的文本字段，例如伤势或名声。每个字段都有名称和初始值。角色和用户角色都有这些字段，属性开关关闭时也能使用。
+
+- 角色的字段会复制到每个有该角色的新 Roleplay 聊天里，由 **Character Tracker** 智能体更新。
+- 用户角色的字段需要在 **Persona Stats** 智能体的 **Persona fields**(用户角色字段) 下开启 **Custom fields**(自定义字段)。还没有用户角色字段的聊天，会从智能体设置里的名称和用户角色上的字段开始。两边有同名字段时，使用用户角色上的初始值。
+
+给用户角色添加字段：
+
+1. 在用户角色的 **Game stats** 分区里，找到 **Tracker Custom Fields**，点击 **Add**。
+2. 填写 **Field name**(字段名称) 和 **Initial value**(初始值)。
+3. 可选：在下方的文本框里写明智能体该怎样追踪这个字段，例如什么时候修改它。只有 Persona Stats 智能体会读取这条备注。
+4. 点击顶部的 **Save**。
+
+已经有用户角色字段的聊天，在你修改卡片或切换到其他用户角色时，会保留自己的列表。
+
 <a id="mrpg-picks-on-a-card"></a>
 
 ### 卡片上的 MRPG 选择
@@ -184,6 +202,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 | 角色的 **Pools**，例如 HP | **Character Tracker** 智能体，根据战斗、治疗和剧情事件修改。它不追踪玩家的用户角色。 |
 | **Persona Status Bars** | **Persona Stats** 智能体，在每条消息之后修改。 |
 | 用户角色的 **Pools**，例如 HP | **Persona Stats** 智能体，在其 **Persona fields**(用户角色字段) 下开启 **RPG pools**(RPG 资源) 时修改。每个聊天从这里的数值开始。 |
+| **Tracker Custom Fields** | 角色的字段由 **Character Tracker** 智能体修改。用户角色的字段由 **Persona Stats** 智能体修改，前提是在其 **Persona fields** 下开启 **Custom fields**。 |
 | **Roleplay Stats**(角色扮演属性)，例如 STR 和 DEX | 没有智能体修改。它们会随卡片一起发送，用于战斗和 Game Mode，以及 Roleplay 或 Game Mode 中的可选掷骰。 |
 
 如果不开启对应的智能体，由追踪器管理的数值就一直停在你设定的默认值上。单靠 **Game stats** 分区，游玩时不会更新任何东西。要开启这些智能体，见[可下载智能体参考](../agents/built-in-agents.md)。

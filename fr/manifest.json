@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "a8fa31b6de4497a8888ca1ce4ed02ffc156ec298",
+  "sourceCommit": "01d82d461c6a2e9a4149684a49b6391be772dd68",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -59,8 +59,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "22dcdb649a37e878632c352c8c31b90432f8e4a15ff1fb08ca4b99302e1e57d5",
-      "bytes": 45382
+      "sha256": "26908cf8e17738f5eeb4dc723a524367258e86181200364df9ff9ad745c22528",
+      "bytes": 45470
     },
     {
       "path": "agents/custom-agents.md",
@@ -94,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "a4877b812bbbe42f25e93bd423a169f087ba134877b1dce44ed8980a3d0de0fd",
-      "bytes": 23566
+      "sha256": "e7d24f9a0a647ceba097c922e3c4d49e632bdaa624117f9ff1096da87bc3c939",
+      "bytes": 24808
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -129,8 +129,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "aeddd546d6c612d50451b34213b0b151bb0df57783a56e4eb8f1631f7dce3fd1",
-      "bytes": 19511
+      "sha256": "4116423a67de8a6de956beb4b15f34a570a214f9924828b13ec5cb2e4d2cc72c",
+      "bytes": 21179
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -159,8 +159,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "e4b1a01099a5ac88b6ad5fc17b775f16c3e6795ed9e35ed3a672db500cda87f2",
-      "bytes": 14781
+      "sha256": "d0db6830e33accf59836db636f5cd3f70f657fed69c5fd555d1a0ed12999b498",
+      "bytes": 14904
     },
     {
       "path": "characters/sprites.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "3b6f67a2d3d075b3c5fa12750f1ed7dcbb5563d11fb159623cb7320c5a5c004a",
-      "bytes": 19312
+      "sha256": "ab50f19f90303944f772382219eb4f1de6d49ed1f6dcfe11c6d71592395412d9",
+      "bytes": 19696
     },
     {
       "path": "installation/android-termux.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "51d8693961608f897c01fc641c89fbb42be531a976e3611af6d9345284c8a543",
-      "bytes": 27188
+      "sha256": "c5d61e940aaee72b0a869cebed240df7310c444ab586ed3c08938e3b0b98f445",
+      "bytes": 27435
     },
     {
       "path": "installation/ios-pwa.md",

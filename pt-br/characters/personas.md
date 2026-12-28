@@ -103,7 +103,7 @@ Estes recursos funcionam como nos personagens, com a persona como assunto:
 
 ### Status de jogo
 
-A seção **Game stats** tem dois blocos separados: **Enable Persona Stats** (barras de status para necessidades como fome e humor, que o agente **Persona Stats** ajusta conforme a história avança) e **Enable Roleplay Stats** (reservas como HP e atributos como força). Ela também tem **Game Mode Icon** (ícone de Game Mode) e, quando há um conjunto de regras de Game Mode instalado, **Ruleset sheets** (fichas de conjuntos de regras). Os valores que você define são o ponto de partida padrão dos chats novos. Veja [Status da persona](colors-and-stats.md#persona-stats) e [Como os agentes atualizam os seus status](colors-and-stats.md#how-agents-update-your-stats).
+A seção **Game stats** tem dois blocos separados: **Enable Persona Stats** (barras de status para necessidades como fome e humor, que o agente **Persona Stats** ajusta conforme a história avança) e **Enable Roleplay Stats** (reservas como HP e atributos como força). Ela também tem **Tracker Custom Fields** (veja [Campos personalizados do tracker](colors-and-stats.md#tracker-custom-fields)), **Game Mode Icon** (ícone de Game Mode) e, quando há um conjunto de regras de Game Mode instalado, **Ruleset sheets** (fichas de conjuntos de regras). Os valores que você define são o ponto de partida padrão dos chats novos. Veja [Status da persona](colors-and-stats.md#persona-stats) e [Como os agentes atualizam os seus status](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Importar e exportar personas
 

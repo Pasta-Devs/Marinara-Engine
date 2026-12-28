@@ -87,6 +87,10 @@ Quand Marinara tourne sur le téléphone lui-même, tu peux désactiver deux té
 
 Quand Marinara tourne sur le téléphone lui-même, il pose une question une seule fois par service d'IA avant que tes chats y partent. La question est **Send your chats to …?** (envoyer tes chats à … ?) avec le nom du service. Touche **Allow** (autoriser) pour accepter. Si tu touches **Not now** (pas maintenant), rien n'y est envoyé. Pour changer ta réponse, ouvre **Connections** (Connexions), touche **⋯** sur le compte, choisis **Edit account** (modifier le compte) et regarde sous **What this phone sends** (ce que ce téléphone envoie). Il n'y a pas de question pour un modèle sur ton téléphone ou sur ton réseau domestique. La même question apparaît quand tu traduis un message pour la première fois avec Google Translate ou DeepL. Cette réponse se change dans **Chat Settings** (réglages du chat), sous **Translation** (traduction).
 
+### Changer l'icône de l'application
+
+Ouvre **Settings → Appearance → App Style** et choisis-en une sous **App icon** (icône de l'application). L'écran d'accueil l'affiche quelques secondes après que tu as quitté l'application. Le changement ferme l'application, qui redémarre donc à la prochaine ouverture. Voir [App icon](../appearance/appearance-settings.md#app-icon).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Passer à une autre application pendant une réponse

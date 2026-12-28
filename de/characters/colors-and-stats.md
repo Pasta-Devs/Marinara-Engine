@@ -121,6 +121,24 @@ JSON ist ein reines Textformat für Daten. Damit kopierst du einen ganzen Satz S
 
 Ist der Text kein gültiges JSON, fehlt einer Leiste `name`, `value`, `max` oder `color` oder lässt sich einer ihrer anderen Werte nicht verwenden, steht über dem Textfeld, was du korrigieren musst. Die Leisten bleiben bis dahin, wie sie waren. Um die Leisten wieder als Zeilen zu sehen, klick auf **Fields** (Felder).
 
+<a id="tracker-custom-fields"></a>
+
+### Eigene Tracker-Felder
+
+**Tracker Custom Fields** (eigene Tracker-Felder) sind Textfelder, die die Tracker aktuell halten, zum Beispiel Verletzungen oder ein Ruf. Jedes Feld hat einen Namen und einen Startwert. Es gibt sie bei Charakteren und Personas, und sie funktionieren auch, wenn die Schalter für die Werte aus sind.
+
+- Die Felder eines Charakters werden in jeden neuen Roleplay-Chat mit diesem Charakter kopiert. Der Agent **Character Tracker** aktualisiert sie.
+- Für die Felder einer Persona muss beim Agenten **Persona Stats** unter **Persona fields** (Persona-Felder) die Option **Custom fields** (eigene Felder) eingeschaltet sein. Ein Chat, der noch keine Persona-Felder hat, beginnt mit den Namen aus den Einstellungen des Agenten und denen der Persona. Kommt ein Name an beiden Stellen vor, gilt der Startwert der Persona.
+
+So fügst du einer Persona ein Feld hinzu:
+
+1. Such im Bereich **Game stats** der Persona nach **Tracker Custom Fields** und klick auf **Add**.
+2. Gib einen **Field name** (Feldname) und einen **Initial value** (Startwert) ein.
+3. Optional: Schreib in das Feld darunter, wie der Agent den Wert führen soll, zum Beispiel wann er ihn ändert. Nur der Agent Persona Stats liest diese Notiz.
+4. Klick in der Kopfzeile auf **Save**.
+
+Ein Chat, der schon Persona-Felder hat, behält seine eigene Liste, wenn du die Karte änderst oder zu einer anderen Persona wechselst.
+
 <a id="mrpg-picks-on-a-card"></a>
 
 ### MRPG-Auswahl auf einer Karte
@@ -184,6 +202,7 @@ Der Bereich **Game stats** legt den Startzustand des Chats fest. Agenten aktuali
 | **Pools** eines Charakters wie HP | Der Agent **Character Tracker**, abhängig von Kämpfen, Heilung und Ereignissen der Geschichte. Die Persona des Spielers verfolgt er nicht. |
 | **Persona Status Bars** | Der Agent **Persona Stats**, nach jeder Nachricht. |
 | **Pools** der Persona wie HP | Der Agent **Persona Stats**, wenn **RPG pools** (RPG-Ressourcen) unter seinen **Persona fields** (Persona-Felder) eingeschaltet ist. Jeder Chat beginnt mit den hier eingestellten Werten. |
+| **Tracker Custom Fields** | Bei Charakteren der Agent **Character Tracker**. Bei deiner Persona der Agent **Persona Stats**, wenn **Custom fields** unter seinen **Persona fields** eingeschaltet ist. |
 | **Roleplay-Werte** wie STR und DEX | Kein Agent. Sie werden mit der Karte für Kampf und Game Mode mitgeschickt sowie für optionale Würfe in Roleplay oder Game Mode. |
 
 Schaltest du den passenden Agenten nicht ein, bleiben die Tracker-Werte auf den Standardwerten, die du gesetzt hast. Der Bereich **Game stats** allein aktualisiert während des Spiels nichts. Wie du diese Agenten einschaltest, steht unter [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).

@@ -103,7 +103,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ### 游戏属性
 
-**Game stats** 分区有两个独立的区块：**Enable Persona Stats**(启用用户角色状态)（饥饿、心情这类需求的状态条，由 **Persona Stats**(用户角色属性) 智能体随着剧情推进调整）和 **Enable Roleplay Stats**(启用角色扮演属性)（HP 这类资源池和力量这类属性）。其中还有 **Game Mode Icon**(游戏模式图标)，安装 Game Mode 规则集后还会有 **Ruleset sheets**(规则集人物卡)。这里设置的数值是新聊天的起始默认值。见[用户角色属性](colors-and-stats.md#persona-stats)和[智能体如何更新属性](colors-and-stats.md#how-agents-update-your-stats)。
+**Game stats** 分区有两个独立的区块：**Enable Persona Stats**(启用用户角色状态)（饥饿、心情这类需求的状态条，由 **Persona Stats**(用户角色属性) 智能体随着剧情推进调整）和 **Enable Roleplay Stats**(启用角色扮演属性)（HP 这类资源池和力量这类属性）。其中还有 **Tracker Custom Fields**（见[追踪器自定义字段](colors-and-stats.md#tracker-custom-fields)）和 **Game Mode Icon**(游戏模式图标)，安装 Game Mode 规则集后还会有 **Ruleset sheets**(规则集人物卡)。这里设置的数值是新聊天的起始默认值。见[用户角色属性](colors-and-stats.md#persona-stats)和[智能体如何更新属性](colors-and-stats.md#how-agents-update-your-stats)。
 
 ## 导入和导出用户角色
 
