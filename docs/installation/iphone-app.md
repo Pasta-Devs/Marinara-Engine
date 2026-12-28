@@ -96,6 +96,10 @@ When Marinara runs on the iPhone itself, YouTube plays only while you can see it
 
 YouTube's cookies are not saved on the iPhone. They are gone when you stop the music, choose another music source or close the app. YouTube needs a free API key. See [Set up YouTube](../media/music.md#set-up-youtube).
 
+### Change the app's icon
+
+Open **Settings → Appearance → App Style** and pick one under **App icon**. The Home Screen shows it at once, and iOS tells you about the change in a message. See [App icon](../appearance/appearance-settings.md#app-icon).
+
 ### Leave the app during a reply
 
 You can use another app or lock the iPhone while Marinara writes a reply. How long it can go on depends on iOS:
