@@ -3282,7 +3282,7 @@
   "desktop.channel.noSourceMode": "Der Quellcode-Modus lässt sich nicht einschalten, solange Marinara Engine {{label}} ausführt. Wähle zuerst Latest Stable unter Einstellungen > Erweitert > Aktualisierungen.",
   "desktop.channel.noteSwitching": "Das kann zehn Minuten oder länger dauern. Marinara Engine startet, sobald es fertig ist.",
   "desktop.channel.noteUpdating": "Das kann zehn Minuten oder länger dauern. Marinara Engine läuft weiter und startet neu, sobald es fertig ist.",
-  "desktop.channel.notFound": "Auf GitHub gibt es keinen Branch namens {{branch}}. Wähle unter Einstellungen > Erweitert > Aktualisierungen einen anderen Kanal.",
+  "desktop.channel.notFound": "Auf GitHub gibt es keinen Branch namens {{branch}}.",
   "desktop.channel.notListed": "{{label}} ({{branch}}) ist kein Release-Kanal mehr, deshalb hat die App nicht dorthin gewechselt.",
   "desktop.channel.notUpdated": "{{label}} wurde nicht aktualisiert",
   "desktop.channel.olderFormat": "{{label}} speichert Daten im Speicherformat {{format}}, deine Daten nutzen aber schon Format {{data}}. Deshalb kann {{label}} sie nicht öffnen. Wähle einen neueren Kanal oder stelle eine Sicherung von vor dem Wechsel wieder her.",

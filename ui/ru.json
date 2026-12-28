@@ -3282,7 +3282,7 @@
   "desktop.channel.noSourceMode": "Режим исходного кода нельзя включить, пока Marinara Engine работает на {{label}}. Сначала выберите Latest Stable в Настройки > Дополнительно > Обновления.",
   "desktop.channel.noteSwitching": "Это может занять десять минут или больше. Marinara Engine запустится, когда все будет готово.",
   "desktop.channel.noteUpdating": "Это может занять десять минут или больше. Marinara Engine продолжает работать и перезапустится, когда все будет готово.",
-  "desktop.channel.notFound": "На GitHub нет ветки с именем {{branch}}. Выберите другой канал в Настройки > Дополнительно > Обновления.",
+  "desktop.channel.notFound": "На GitHub нет ветки с именем {{branch}}.",
   "desktop.channel.notListed": "{{label}} ({{branch}}) больше не является каналом выпусков, поэтому приложение на него не переключилось.",
   "desktop.channel.notUpdated": "{{label}} не обновлен",
   "desktop.channel.olderFormat": "{{label}} сохраняет данные в формате хранения {{format}}, но ваши данные уже в формате {{data}}, поэтому {{label}} не может их открыть. Выберите более новый канал или восстановите резервную копию, сделанную до переключения.",

@@ -3285,7 +3285,7 @@
   "desktop.channel.noSourceMode": "O modo código-fonte não pode ser ativado enquanto o Marinara Engine roda {{label}}. Primeiro escolha Latest Stable em Configurações > Avançado > Atualizações.",
   "desktop.channel.noteSwitching": "Isso pode levar dez minutos ou mais. O Marinara Engine inicia quando terminar.",
   "desktop.channel.noteUpdating": "Isso pode levar dez minutos ou mais. O Marinara Engine continua rodando e reinicia quando terminar.",
-  "desktop.channel.notFound": "O GitHub não tem nenhum branch chamado {{branch}}. Escolha outro canal em Configurações > Avançado > Atualizações.",
+  "desktop.channel.notFound": "O GitHub não tem nenhum branch chamado {{branch}}.",
   "desktop.channel.notListed": "{{label}} ({{branch}}) não é mais um canal de versões, então o app não trocou para ele.",
   "desktop.channel.notUpdated": "{{label}} não foi atualizado",
   "desktop.channel.olderFormat": "{{label}} salva os dados no formato de armazenamento {{format}}, mas seus dados já usam o formato {{data}}, então {{label}} não consegue abri-los. Escolha um canal mais novo ou restaure um backup de antes da troca.",

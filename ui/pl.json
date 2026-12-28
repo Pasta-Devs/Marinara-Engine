@@ -3285,7 +3285,7 @@
   "desktop.channel.noSourceMode": "Trybu kodu źródłowego nie można włączyć, gdy Marinara Engine działa na {{label}}. Najpierw wybierz Latest Stable w Ustawienia > Zaawansowane > Aktualizacje.",
   "desktop.channel.noteSwitching": "To może potrwać dziesięć minut lub dłużej. Marinara Engine uruchomi się, gdy wszystko będzie gotowe.",
   "desktop.channel.noteUpdating": "To może potrwać dziesięć minut lub dłużej. Marinara Engine działa dalej i uruchomi się ponownie, gdy wszystko będzie gotowe.",
-  "desktop.channel.notFound": "Na GitHubie nie ma gałęzi o nazwie {{branch}}. Wybierz inny kanał w Ustawienia > Zaawansowane > Aktualizacje.",
+  "desktop.channel.notFound": "Na GitHubie nie ma gałęzi o nazwie {{branch}}.",
   "desktop.channel.notListed": "{{label}} ({{branch}}) nie jest już kanałem wydań, więc aplikacja się na niego nie przełączyła.",
   "desktop.channel.notUpdated": "Nie zaktualizowano kanału {{label}}",
   "desktop.channel.olderFormat": "{{label}} zapisuje dane w formacie przechowywania {{format}}, ale Twoje dane używają już formatu {{data}}, więc {{label}} nie może ich otworzyć. Wybierz nowszy kanał albo przywróć kopię zapasową sprzed zmiany.",

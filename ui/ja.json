@@ -3282,7 +3282,7 @@
   "desktop.channel.noSourceMode": "Marinara Engineが{{label}}で動作している間は、ソースモードをオンにできません。先に設定 > 詳細設定 > アップデートでLatest Stableを選んでください。",
   "desktop.channel.noteSwitching": "10分以上かかることがあります。完了するとMarinara Engineが起動します。",
   "desktop.channel.noteUpdating": "10分以上かかることがあります。Marinara Engineはその間も動作し、完了すると再起動します。",
-  "desktop.channel.notFound": "GitHubに{{branch}}という名前のブランチはありません。設定 > 詳細設定 > アップデートで別のチャンネルを選んでください。",
+  "desktop.channel.notFound": "GitHubに{{branch}}という名前のブランチはありません。",
   "desktop.channel.notListed": "{{label}}({{branch}})はリリースチャンネルではなくなったため、アプリは切り替えませんでした。",
   "desktop.channel.notUpdated": "{{label}}はアップデートされませんでした",
   "desktop.channel.olderFormat": "{{label}}はストレージ形式{{format}}でデータを保存しますが、データはすでに形式{{data}}を使っているため、{{label}}では開けません。新しいチャンネルを選ぶか、切り替え前のバックアップを復元してください。",

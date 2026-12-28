@@ -3285,7 +3285,7 @@
   "desktop.channel.noSourceMode": "Le mode source ne peut pas être activé tant que Marinara Engine exécute {{label}}. Choisis d'abord Latest Stable dans Paramètres > Avancé > Mises à jour.",
   "desktop.channel.noteSwitching": "Cela peut prendre dix minutes ou plus. Marinara Engine démarre une fois que c'est fini.",
   "desktop.channel.noteUpdating": "Cela peut prendre dix minutes ou plus. Marinara Engine continue de tourner et redémarre une fois que c'est fini.",
-  "desktop.channel.notFound": "GitHub n'a aucune branche nommée {{branch}}. Choisis un autre canal dans Paramètres > Avancé > Mises à jour.",
+  "desktop.channel.notFound": "GitHub n'a aucune branche nommée {{branch}}.",
   "desktop.channel.notListed": "{{label}} ({{branch}}) n'est plus un canal de publication, donc l'app n'y est pas passée.",
   "desktop.channel.notUpdated": "{{label}} n'a pas été mis à jour",
   "desktop.channel.olderFormat": "{{label}} enregistre les données au format de stockage {{format}}, mais tes données utilisent déjà le format {{data}}, donc {{label}} ne peut pas les ouvrir. Choisis un canal plus récent ou restaure une sauvegarde d'avant le changement.",

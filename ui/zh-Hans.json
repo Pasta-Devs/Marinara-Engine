@@ -3285,7 +3285,7 @@
   "desktop.channel.noSourceMode": "Marinara Engine 运行 {{label}} 时无法开启源代码模式。请先在“设置 > 高级 > 更新”中选择 Latest Stable。",
   "desktop.channel.noteSwitching": "这可能需要十分钟或更久。完成后 Marinara Engine 会启动。",
   "desktop.channel.noteUpdating": "这可能需要十分钟或更久。Marinara Engine 会继续运行，完成后重启。",
-  "desktop.channel.notFound": "GitHub 上没有名为 {{branch}} 的分支。请在“设置 > 高级 > 更新”中选择其他通道。",
+  "desktop.channel.notFound": "GitHub 上没有名为 {{branch}} 的分支。",
   "desktop.channel.notListed": "{{label}}（{{branch}}）已不再是发行通道，因此应用没有切换过去。",
   "desktop.channel.notUpdated": "{{label}} 未更新",
   "desktop.channel.olderFormat": "{{label}} 以存储格式 {{format}} 保存数据，但你的数据已经使用格式 {{data}}，因此 {{label}} 无法打开。请选择更新的通道，或恢复切换前的备份。",

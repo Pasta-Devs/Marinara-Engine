@@ -3282,7 +3282,7 @@
   "desktop.channel.noSourceMode": "जब Marinara Engine {{label}} चला रहा हो, तब सोर्स मोड चालू नहीं हो सकता। पहले सेटिंग्स > एडवांस्ड > अपडेट में Latest Stable चुनें।",
   "desktop.channel.noteSwitching": "इसमें दस मिनट या उससे ज़्यादा लग सकते हैं। पूरा होने पर Marinara Engine शुरू हो जाएगा।",
   "desktop.channel.noteUpdating": "इसमें दस मिनट या उससे ज़्यादा लग सकते हैं। Marinara Engine चलता रहेगा, और पूरा होने पर रीस्टार्ट होगा।",
-  "desktop.channel.notFound": "GitHub पर {{branch}} नाम की कोई ब्रांच नहीं है। सेटिंग्स > एडवांस्ड > अपडेट में कोई दूसरा चैनल चुनें।",
+  "desktop.channel.notFound": "GitHub पर {{branch}} नाम की कोई ब्रांच नहीं है।",
   "desktop.channel.notListed": "{{label}} ({{branch}}) अब रिलीज़ चैनल नहीं है, इसलिए ऐप ने उस पर स्विच नहीं किया।",
   "desktop.channel.notUpdated": "{{label}} अपडेट नहीं हुआ",
   "desktop.channel.olderFormat": "{{label}} डेटा को स्टोरेज फ़ॉर्मैट {{format}} में सेव करता है, लेकिन आपका डेटा पहले से फ़ॉर्मैट {{data}} में है, इसलिए {{label}} उसे नहीं खोल सकता। कोई नया चैनल चुनें, या स्विच से पहले का बैकअप वापस लाएँ।",

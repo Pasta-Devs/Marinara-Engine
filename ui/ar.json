@@ -3294,7 +3294,7 @@
   "desktop.channel.noSourceMode": "لا يمكن تشغيل وضع المصدر أثناء تشغيل Marinara Engine للقناة {{label}}. اختر Latest Stable أولًا في الإعدادات > متقدم > التحديثات.",
   "desktop.channel.noteSwitching": "قد يستغرق هذا عشر دقائق أو أكثر. سيبدأ Marinara Engine عند الانتهاء.",
   "desktop.channel.noteUpdating": "قد يستغرق هذا عشر دقائق أو أكثر. يستمر Marinara Engine في العمل، ثم يعيد التشغيل عند الانتهاء.",
-  "desktop.channel.notFound": "لا يوجد على GitHub فرع باسم {{branch}}. اختر قناة أخرى في الإعدادات > متقدم > التحديثات.",
+  "desktop.channel.notFound": "لا يوجد على GitHub فرع باسم {{branch}}.",
   "desktop.channel.notListed": "لم تعد {{label}} ({{branch}}) قناة إصدارات، لذلك لم يبدّل التطبيق إليها.",
   "desktop.channel.notUpdated": "لم يتم تحديث {{label}}",
   "desktop.channel.olderFormat": "تحفظ {{label}} البيانات بتنسيق التخزين {{format}}، لكن بياناتك تستخدم بالفعل التنسيق {{data}}، لذلك لا تستطيع {{label}} فتحها. اختر قناة أحدث، أو استعد نسخة احتياطية من قبل التبديل.",

@@ -3282,7 +3282,7 @@
   "desktop.channel.noSourceMode": "El modo código fuente no se puede activar mientras Marinara Engine ejecuta {{label}}. Primero elige Latest Stable en Configuración > Avanzado > Actualizaciones.",
   "desktop.channel.noteSwitching": "Esto puede tardar diez minutos o más. Marinara Engine se inicia cuando termine.",
   "desktop.channel.noteUpdating": "Esto puede tardar diez minutos o más. Marinara Engine sigue funcionando y se reinicia cuando termine.",
-  "desktop.channel.notFound": "GitHub no tiene ninguna rama llamada {{branch}}. Elige otro canal en Configuración > Avanzado > Actualizaciones.",
+  "desktop.channel.notFound": "GitHub no tiene ninguna rama llamada {{branch}}.",
   "desktop.channel.notListed": "{{label}} ({{branch}}) ya no es un canal de versiones, así que la app no cambió a él.",
   "desktop.channel.notUpdated": "No se actualizó {{label}}",
   "desktop.channel.olderFormat": "{{label}} guarda los datos en el formato de almacenamiento {{format}}, pero tus datos ya usan el formato {{data}}, así que {{label}} no puede abrirlos. Elige un canal más nuevo o restaura una copia de seguridad de antes del cambio.",
