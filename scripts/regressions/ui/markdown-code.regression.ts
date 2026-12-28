@@ -70,4 +70,21 @@ renderMarkdownBlocks('<speaker="Gon">"Hi."\n\n---\n\n"Still Gon."</speaker>\n\n-
   return [block];
 });
 assert.deepEqual(drawnSpeakers, ["Gon", "Gon", null]);
+
+// #11904: Roleplay shows each blank line as an empty line. In Conversation the first is only the gap below the
+// paragraph (CSS). A quote's own margin stands for the first one in both.
+const { renderToStaticMarkup } = createRequire(new URL("../../../packages/client/package.json", import.meta.url))(
+  "react-dom/server",
+);
+const drawn = (text: string, blankLines: "written" | "compact") =>
+  (renderToStaticMarkup(renderMarkdownBlocks(text, (inline) => [inline], "md", blankLines)) as string)
+    .replace(/<p[^>]*>/g, "[")
+    .replace(/<\/p>/g, "]")
+    .replace(/<\/?span[^>]*>/g, "");
+assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd", "written"), "[a\nb]\n[c]\n\n\n[d]");
+assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd", "compact"), "[a\nb][c]\n\n[d]");
+for (const style of ["written", "compact"] as const) {
+  assert.match(drawn("a\n\n> q\n\nb", style), /^\[a\]<blockquote.*<\/blockquote>\[b\]$/s);
+  assert.match(drawn("a\n\n\n> q\n\n\nb", style), /^\[a\]\n<blockquote.*<\/blockquote>\n\[b\]$/s);
+}
 console.log("Markdown literal-code protection regression passed");

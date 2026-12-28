@@ -918,7 +918,9 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   // Bubble-specific derived values
   const streamingBubbleDraftContent =
-    isBubbleStyle && !!isStreaming && displayedContentParts?.length ? displayedContentParts.join("\n\n") : null;
+    isBubbleStyle && !!isStreaming && displayedContentParts?.length
+      ? displayedContentParts.map((part) => part.text).join("\n\n")
+      : null;
   const shouldHideUserAvatar = (isUser && !!hideUserAvatar) || (isBubbleStyle && isUser);
   const bubbleCornerClass = isUser
     ? bubbleGroupPosition === "single"

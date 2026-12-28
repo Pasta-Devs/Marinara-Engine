@@ -1,41 +1,77 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createChat, openChat } from "./chat-fixture.js";
+import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const paragraphText = "**First line.**\n**Second line.**\n\n**New paragraph.**\n\n\n**Extra paragraph.**";
 
-function expectParagraphSpacing(lineStep: number, paragraphStep: number, extraStep: number) {
-  expect(lineStep).toBeGreaterThan(0);
-  expect(paragraphStep).toBeGreaterThan(lineStep);
-  expect(paragraphStep).toBeLessThan(lineStep * 2);
-  expect(Math.abs(extraStep - paragraphStep)).toBeLessThanOrEqual(1);
+/** How far below the line before it each bold line of `paragraphText` starts. */
+function lineSteps(paragraphs: Locator) {
+  return paragraphs.locator("strong").evaluateAll((elements) => {
+    const tops = elements.map((element) => element.getBoundingClientRect().top);
+    return tops.slice(1).map((top, index) => top - tops[index]!);
+  });
 }
 
-for (const mode of ["conversation", "roleplay"] as const) {
-  test(`${mode} keeps single line breaks and separates paragraphs`, async ({ page, request }) => {
+for (const view of ["Roleplay", "Classic", "Bubbles", "Classic group reply"] as const) {
+  test(`${view} shows paragraphs, line breaks and blank lines`, async ({ page, request }) => {
+    const roleplay = view === "Roleplay";
+    const group = view === "Classic group reply";
+    const character = group
+      ? await (await request.post("/api/characters", { data: { data: { name: "Blank line speaker" } } })).json()
+      : null;
     const chat = await createChat(request, {
       name: "Paragraph breaks",
-      mode,
-      metadata: mode === "conversation" ? { conversationSetupComplete: true } : {},
-      messages: [{ role: "assistant", content: paragraphText }],
+      mode: roleplay ? "roleplay" : "conversation",
+      characterIds: character ? [character.id] : [],
+      metadata: roleplay ? {} : { conversationSetupComplete: true },
+      messages: [
+        {
+          role: "assistant",
+          content: group ? `<speaker="Blank line speaker">${paragraphText}</speaker>` : paragraphText,
+        },
+      ],
     });
+    // The built-in Collapse Excess Newlines script leaves one blank line of any run, so the text shows without it first.
+    await page.route("**/api/regex-scripts", (route) => route.fulfill({ json: [] }));
     try {
-      await openChat(page, chat.id);
-      const paragraphs = page.locator("[data-message-id] .mari-message-content p");
+      await openChat(page, chat.id, { conversationMessageStyle: view === "Bubbles" ? "bubble" : "classic" });
+      const message = page.locator("[data-message-id]");
+      const paragraphs = message.locator("p.mari-md-paragraph");
       await expect(paragraphs).toHaveText(["First line. Second line.", "New paragraph.", "Extra paragraph."], {
         useInnerText: true,
       });
-      const lines = paragraphs.locator("strong");
-      await expect(lines).toHaveText(["First line.", "Second line.", "New paragraph.", "Extra paragraph."]);
-      const steps = await lines.evaluateAll((elements) => {
-        const top = (index: number) => elements[index]!.getBoundingClientRect().top;
-        return [top(1) - top(0), top(2) - top(1), top(3) - top(2)] as const;
-      });
-      expectParagraphSpacing(...steps);
+      const [line, paragraph, extra] = (await lineSteps(paragraphs)) as [number, number, number];
+      expect(line).toBeGreaterThan(0);
+      if (roleplay) {
+        expect(paragraph).toBeCloseTo(line * 2, 0);
+      } else {
+        expect(paragraph).toBeGreaterThan(line);
+        expect(paragraph).toBeLessThan(line * 1.5);
+      }
+      expect(extra).toBeCloseTo(paragraph + line, 0);
+
+      if (roleplay) {
+        const edited = `**Before.**${"\n".repeat(11)}**After.**`;
+        await showMessageActions(message);
+        await message.getByRole("button", { name: "Edit", exact: true }).click();
+        await message.locator("[data-chat-message-editor]").fill(edited);
+        await message.getByRole("button", { name: "Save edit", exact: true }).click();
+        await expect(paragraphs).toHaveText(["Before.", "After."]);
+        expect((await lineSteps(paragraphs))[0]).toBeCloseTo(line * 11, 0);
+        const saved = await (await request.get(`/api/chats/${chat.id}/messages`)).json();
+        expect(saved.map((entry: { content: string }) => entry.content)).toEqual([edited]);
+        return;
+      }
+      await page.unroute("**/api/regex-scripts");
+      await page.reload();
+      await expect(paragraphs).toHaveCount(3);
+      await expect.poll(async () => (await lineSteps(paragraphs))[2]).toBeCloseTo(paragraph, 0);
     } finally {
       await request.delete(`/api/chats/${chat.id}`);
+      if (character) await request.delete(`/api/characters/${character.id}`);
     }
   });
 }
@@ -200,7 +236,8 @@ for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
             .toBeLessThanOrEqual(1);
         }
         if (rendering === "plain Markdown") {
-          expectParagraphSpacing(geometry.lineStep, geometry.paragraphStep, geometry.extraStep);
+          expect.soft(geometry.paragraphStep).toBeCloseTo(geometry.lineStep * 2, 0);
+          expect.soft(geometry.extraStep).toBeCloseTo(geometry.lineStep * 3, 0);
         }
         await expect.soft(row.locator("blockquote").first()).toHaveCSS("border-top-color", "rgb(59, 130, 246)");
       }

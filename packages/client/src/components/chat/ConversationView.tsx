@@ -215,7 +215,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[
   let blankLinesBefore = 0;
   let index = 0;
   const pushBlock = (block: ConversationMessagePart) => {
-    blocks.push(blankLinesBefore > 0 && blocks.length > 0 ? { ...block, blankLinesBefore } : block);
+    blocks.push({ ...block, blankLinesBefore: blocks.length > 0 ? blankLinesBefore : 0 });
     blankLinesBefore = 0;
   };
 
