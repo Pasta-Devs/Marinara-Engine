@@ -29,7 +29,7 @@
 | **Hello World** | Milestone | Professor Mari에게 첫 메시지를 보냅니다. |
 | **Please Handle With Care** | Milestone | Professor Mari의 그림을 화면 여기저기로 끌어 옮깁니다. |
 | **One Of Us** | Community | **Discord** 북마크나 **Community** 위젯의 **Discord** 링크를 클릭합니다. |
-| **Based Backer** | Community | 북마크나 **Community** 위젯에서 **Support**(지원)를 클릭합니다(Ko-fi가 열립니다). 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 **Support** 링크가 없습니다. |
+| **Based Backer** | Community | 북마크나 **Community** 위젯에서 **Support**(지원)를 클릭합니다(Ko-fi가 열립니다). 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 **Support** 링크가 없고, 이미 획득한 경우가 아니면 이 업적도 표시되지 않습니다. |
 | **Backseat Appreciator** | Community | 북마크나 **Community** 위젯에서 **Credits**(크레딧)를 클릭합니다. |
 | **Who Needs IRL Friends** | Creation | Conversation 채팅을 만듭니다(5, 25, 100). |
 | **They Feel Real To Me** | Creation | Roleplay 채팅을 만듭니다(5, 25, 100). |

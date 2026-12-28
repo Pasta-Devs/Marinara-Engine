@@ -29,7 +29,7 @@
 | **Hello World** | Milestone | 给 Professor Mari 发出第一条消息。 |
 | **Please Handle With Care** | Milestone | 把 Professor Mari 的图片在屏幕上拖来拖去。 |
 | **One Of Us** | Community | 点击 **Discord** 书签，或 **Community** 小组件里的 **Discord** 链接。 |
-| **Based Backer** | Community | 在书签或 **Community** 小组件里点击 **Support**，它会打开 Ko-fi。如果手机应用直接在手机上运行 Marinara，就没有 **Support** 链接。 |
+| **Based Backer** | Community | 在书签或 **Community** 小组件里点击 **Support**，它会打开 Ko-fi。如果手机应用直接在手机上运行 Marinara，就没有 **Support** 链接，也不会显示这项成就，除非你已经解锁了它。 |
 | **Backseat Appreciator** | Community | 点击书签或 **Community** 小组件里的 **Credits**。 |
 | **Who Needs IRL Friends** | Creation | 创建 Conversation(对话模式) 聊天（5、25、100）。 |
 | **They Feel Real To Me** | Creation | 创建 Roleplay(角色扮演) 聊天（5、25、100）。 |

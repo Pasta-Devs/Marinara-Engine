@@ -29,7 +29,7 @@
 | **Hello World** | Milestone | Отправьте первое сообщение ассистенту Professor Mari. |
 | **Please Handle With Care** | Milestone | Перетащите картинку Professor Mari по экрану. |
 | **One Of Us** | Community | Нажмите закладку **Discord** или ссылку **Discord** в виджете **Community**. |
-| **Based Backer** | Community | Нажмите **Support** (открывает Ko-fi) в закладках или в виджете **Community**. Если мобильное приложение запускает Marinara на самом телефоне, ссылки **Support** в нем нет. |
+| **Based Backer** | Community | Нажмите **Support** (открывает Ko-fi) в закладках или в виджете **Community**. Если мобильное приложение запускает Marinara на самом телефоне, ссылки **Support** в нем нет, а это достижение не показывается, если только вы его уже не получили. |
 | **Backseat Appreciator** | Community | Нажмите **Credits** в закладках или в виджете **Community**. |
 | **Who Needs IRL Friends** | Creation | Создайте чаты Conversation (5, 25, 100). |
 | **They Feel Real To Me** | Creation | Создайте чаты Roleplay (5, 25, 100). |

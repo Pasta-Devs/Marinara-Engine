@@ -29,7 +29,7 @@ Es gibt 24, in vier Kategorien: **Milestone**, **Community**, **Creation** und *
 | **Hello World** | Milestone | Schick deine erste Nachricht an Professor Mari. |
 | **Please Handle With Care** | Milestone | Zieh das Bild von Professor Mari über den Bildschirm. |
 | **One Of Us** | Community | Klick auf das Lesezeichen **Discord** oder auf den Link **Discord** im Widget **Community**. |
-| **Based Backer** | Community | Klick in den Lesezeichen oder im Widget **Community** auf **Support** (öffnet Ko-fi). Wenn die Handy-App Marinara auf dem Handy selbst ausführt, gibt es keinen Link **Support**. |
+| **Based Backer** | Community | Klick in den Lesezeichen oder im Widget **Community** auf **Support** (öffnet Ko-fi). Wenn die Handy-App Marinara auf dem Handy selbst ausführt, gibt es keinen Link **Support**, und diese Errungenschaft fehlt, außer du hast sie schon. |
 | **Backseat Appreciator** | Community | Klick in den Lesezeichen oder im Widget **Community** auf **Credits**. |
 | **Who Needs IRL Friends** | Creation | Leg Conversation-Chats an (5, 25, 100). |
 | **They Feel Real To Me** | Creation | Leg Roleplay-Chats an (5, 25, 100). |
