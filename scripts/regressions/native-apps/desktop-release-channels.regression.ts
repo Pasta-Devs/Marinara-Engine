@@ -5,7 +5,17 @@
 // changes nothing without a press in the shell's own question.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -17,13 +27,23 @@ import {
   savedChannel,
   treeList,
 } from "../../../desktop/channel-list.mjs";
-import { asStored, gitBlobHash, SourceError, unpackSource } from "../../../desktop/source-copy.mjs";
+import {
+  asStored,
+  gitBlobHash,
+  placesIn,
+  removeLeftovers,
+  SourceError,
+  unpackSource,
+  writeRecord,
+} from "../../../desktop/source-copy.mjs";
+import { prepareMove } from "../../../desktop/move-data.mjs";
 import { createServerRequests } from "../../../desktop/source-requests.mjs";
 import { isSafeBranchName as serverIsSafeBranchName } from "../../../packages/server/src/services/updates/release-channels.ts";
 import { runNamedCases, waitFor } from "../fixtures/named-cases.ts";
-import { pieces, tar } from "../fixtures/source-mode-app.ts";
+import { channelModeOf, pieces, tar } from "../fixtures/source-mode-app.ts";
 
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
+const readdirOf = (folder: string) => readdirSync(folder).sort();
 const scratch = mkdtempSync(join(tmpdir(), "marinara-release-channels-"));
 const commit = "89abcdef0123456789abcdef0123456789abcdef";
 
@@ -71,6 +91,55 @@ const unpacks = async (files: Record<string, string>, archive = archiveOf(files)
 };
 const refused = async (work: Promise<unknown>, pattern: RegExp) =>
   assert.rejects(work, (error) => error instanceof SourceError && pattern.test(error.message));
+
+// The channel mode of a packaged app (format 13), with a person's folder and a stand-in for GitHub.
+const userData = join(scratch, "user data");
+const answers = { list: '{ "channels": [] }' as string | null, commit: commit, asked: [] as string[] };
+const { createChannelMode } = await channelModeOf(join(scratch, "app"), {
+  list: { version: "2.5.4", commit, bytes: 0, hash: "sha256", files: {}, storageFormat: 13 } as never,
+  userData,
+  fetch: async (address: string) => {
+    answers.asked.push(address);
+    if (address.endsWith("release-channels.json")) {
+      if (answers.list === null) throw new TypeError("offline");
+      return new Response(answers.list);
+    }
+    if (address.includes("/commits/")) return new Response(answers.commit);
+    return new Response(null, { status: 404 });
+  },
+});
+const overhaul = { id: "overhaul", branch: "ui/kolacheee", label: "ui/kolacheee" };
+const listing = JSON.stringify({ channels: [{ ...overhaul, warning: "Back up first." }] });
+/** A copy of the channel at `at` that is built already, which writes storage format `format`. */
+function builtCopy(at: string, format: number) {
+  const places = placesIn(join(userData, "channels", `overhaul-${at.slice(0, 8)}`));
+  mkdirSync(join(places.folder, "packages/server/dist"), { recursive: true });
+  writeRecord(places, { version: "overhaul", commit: at, state: "ready" });
+  writeFileSync(places.list, JSON.stringify({ version: "overhaul", commit: at, storageFormat: format }));
+  return places;
+}
+/** A channel mode on the data in `dataDir`, whose store is `store`. */
+function channelMode(channel: object, { dataDir = join(scratch, "data"), store = join(dataDir, "storage") } = {}) {
+  const told: string[] = [];
+  const shell = {
+    settings: { channel: channel as never, sourceMode: false, checkForUpdates: true },
+    unsaved: null as Error | null,
+    saveSettings: () => shell.unsaved,
+    tell: (message: string, detail: string) => void told.push(`${message} ${detail}`),
+    choose: async () => -1,
+    progressWindow: async () => ({ show() {}, close() {} }),
+    size: (bytes: number) => `${bytes} bytes`,
+    count: String,
+    logLocation: () => "",
+    store: () => store,
+    dataDir: () => dataDir,
+    whenServerReady: (action: () => void) => action(),
+    restartServer: async () => {},
+    restartApp: () => {},
+    blocked: () => false,
+  };
+  return { mode: createChannelMode(shell), shell, told };
+}
 
 try {
   await runNamedCases([
@@ -213,14 +282,139 @@ try {
       },
     },
     {
+      name: "a saved channel that the list no longer has does not run, and nothing of it is built",
+      run: async () => {
+        answers.asked = [];
+        answers.list = '{ "channels": [] }';
+        const gone = channelMode({ ...overhaul });
+        await gone.mode.prepare();
+        assert.equal(gone.mode.toStart(), null);
+        assert.match(gone.mode.state().problem ?? "", /no longer a release channel/u);
+        assert.match(gone.told.join("\n"), /Latest Stable instead of ui\/kolacheee/u);
+        assert.ok(!answers.asked.some((address) => address.includes("/commits/")), "no newer commit is looked for");
+        // The list cannot be read: a copy that is built runs, and none is made.
+        answers.list = null;
+        const unread = channelMode({ ...overhaul });
+        await unread.mode.prepare();
+        assert.equal(unread.mode.toStart(), null);
+        assert.ok(!answers.asked.some((address) => address.includes("/commits/")));
+        const at = "1".repeat(40);
+        const places = builtCopy(at, 13);
+        const offline = channelMode({ ...overhaul, commit: at });
+        await offline.mode.prepare();
+        assert.equal(offline.mode.toStart()?.folder, places.folder);
+        // Listed again, it runs.
+        answers.list = listing;
+        const back = channelMode({ ...overhaul, commit: at });
+        await back.mode.prepare();
+        assert.equal(back.mode.toStart()?.folder, places.folder);
+      },
+    },
+    {
+      name: "a commit that cannot be saved is not used",
+      run: async () => {
+        answers.list = listing;
+        answers.commit = "2".repeat(40);
+        builtCopy(answers.commit, 13);
+        const unsaved = channelMode({ ...overhaul });
+        unsaved.shell.unsaved = new Error("disk full");
+        await unsaved.mode.prepare();
+        assert.equal(unsaved.shell.settings.channel.commit, undefined, "the setting keeps what it had");
+        assert.equal(unsaved.mode.toStart(), null);
+        assert.match(unsaved.mode.state().problem ?? "", /could not save this setting.*disk full/u);
+        const saved = channelMode({ ...overhaul });
+        await saved.mode.prepare();
+        assert.equal(saved.shell.settings.channel.commit, answers.commit);
+      },
+    },
+    {
+      name: "the backup before a newer format is a copy of the files, also through links and in the data folder itself",
+      run: async () => {
+        answers.list = listing;
+        const at = "3".repeat(40);
+        builtCopy(at, 14);
+        const backupOf = (dataDir: string) => {
+          const backups = join(dataDir, "storage-backups");
+          const [only] = readdirOf(backups);
+          return join(backups, only);
+        };
+        // A store that is a link to the data elsewhere, with a link inside it as well.
+        const linked = join(scratch, "linked data");
+        const real = join(scratch, "real store");
+        const outside = join(scratch, "outside");
+        mkdirSync(join(real, "chats"), { recursive: true });
+        mkdirSync(outside, { recursive: true });
+        mkdirSync(linked, { recursive: true });
+        writeFileSync(join(real, "manifest.json"), '{ "version": 13 }');
+        writeFileSync(join(outside, "image.png"), "image");
+        symlinkSync(outside, join(real, "gallery"), "junction");
+        symlinkSync(real, join(linked, "storage"), "junction");
+        const throughLink = channelMode({ ...overhaul, commit: at }, { dataDir: linked });
+        await throughLink.mode.prepare();
+        assert.equal(throughLink.mode.state().problem, null);
+        const backup = backupOf(linked);
+        assert.equal(lstatSync(backup).isSymbolicLink(), false);
+        assert.equal(lstatSync(join(backup, "gallery")).isSymbolicLink(), false);
+        writeFileSync(join(outside, "image.png"), "changed");
+        assert.equal(
+          readFileSync(join(backup, "gallery", "image.png"), "utf8"),
+          "image",
+          "the linked folder's files too",
+        );
+        writeFileSync(join(real, "manifest.json"), '{ "version": 14 }');
+        assert.equal(
+          JSON.parse(readFileSync(join(backup, "manifest.json"), "utf8")).version,
+          13,
+          "a copy, not the data",
+        );
+        // FILE_STORAGE_DIR=.: the store is the data folder, which holds the backups too.
+        const flat = join(scratch, "flat data");
+        mkdirSync(flat, { recursive: true });
+        writeFileSync(join(flat, "manifest.json"), '{ "version": 13 }');
+        const same = channelMode({ ...overhaul, commit: at }, { dataDir: flat, store: flat });
+        await same.mode.prepare();
+        assert.equal(same.mode.state().problem, null);
+        const copied = backupOf(flat);
+        assert.equal(JSON.parse(readFileSync(join(copied, "manifest.json"), "utf8")).version, 13);
+        assert.equal(existsSync(join(copied, "storage-backups")), false, "the backups stay out of the backup");
+      },
+    },
+    {
+      name: "the cleanup beside the copies takes only what the app made, and never the data",
+      run: async () => {
+        const home = join(scratch, "cleanup");
+        const data = join(home, ".new-0123456789ab");
+        for (const name of [".new-data", ".new-aaaaaaaaaaaa", data])
+          mkdirSync(resolve(home, name), { recursive: true });
+        symlinkSync(join(scratch, "outside"), join(home, ".new-bbbbbbbbbbbb"), "junction");
+        writeFileSync(join(home, ".new-cccccccccccc.tar.gz"), "a download");
+        // A store given by a path through a link in a folder there: the folder holds it, wherever the link leads.
+        const holder = join(home, ".new-dddddddddddd");
+        mkdirSync(holder);
+        symlinkSync(join(scratch, "outside"), join(holder, "storage"), "junction");
+        await removeLeftovers(home, undefined, [data, join(holder, "storage")]);
+        assert.deepEqual(readdirOf(home), [".new-0123456789ab", ".new-bbbbbbbbbbbb", ".new-data", ".new-dddddddddddd"]);
+        assert.ok(existsSync(join(scratch, "outside", "image.png")), "a link's folder stays");
+        const refusal = await prepareMove(join(userData, "channels", "my data"), {
+          ...{ dataDir: join(scratch, "data"), storageDir: join(scratch, "data", "storage") },
+          ...{ programFolder: join(scratch, "app"), downloads: join(scratch, "downloads"), env: {} },
+          copies: [join(userData, "channels")],
+        });
+        assert.equal("refusal" in refusal && refusal.refusal.reason, "in-copies");
+      },
+    },
+    {
       name: "a switch that the server asks for happens only after a press, and only for a listed channel",
       run: async () => {
         const switched: string[] = [];
         let listed = true;
         let sourceOn = false;
+        let sourceWorking = false;
         let turnedOff = 0;
+        const notSaved: unknown[] = [];
         const asked: string[] = [];
         let press = true;
+        let whileAsked = () => {};
         const mode = {
           available: true,
           state: () => ({ channel: null }),
@@ -228,14 +422,21 @@ try {
           isListed: async () => listed,
           notListed: () => "not listed",
           sourceModeGoesOff: () => "source mode goes off",
+          sourceModeBusy: () => "source mode is busy",
+          notSaved: (why: unknown) => void notSaved.push(why),
           question: () => ({ message: "Switch?", detail: "about" }),
           switchTo: async (to: { id: string }) => void switched.push(to.id),
         };
         const server = { connected: true, send: (_message: unknown, done: () => void) => done(), once() {} };
         const requests = createServerRequests({
-          sourceMode: async () => ({ state: () => ({ on: sourceOn }), turnOff: () => void (turnedOff += 1) }) as never,
+          sourceMode: async () =>
+            ({
+              state: () => ({ on: sourceOn }),
+              working: () => sourceWorking,
+              turnOff: () => void (turnedOff += 1),
+            }) as never,
           channelMode: async () => mode as never,
-          ask: async ({ detail }) => (asked.push(detail), press),
+          ask: async ({ detail }) => (asked.push(detail), whileAsked(), press),
           busy: () => false,
           isServer: (child) => child === (server as never),
         });
@@ -271,6 +472,19 @@ try {
         assert.match(asked.at(-1) ?? "", /source mode goes off/u);
         assert.deepEqual(switched, ["overhaul"]);
         assert.equal(turnedOff, 1);
+        // While source mode builds its copy no switch is asked, and one that it began while asked is not saved.
+        sourceOn = false;
+        sourceWorking = true;
+        const askedBefore = asked.length;
+        assert.deepEqual(await request(overhaul), { answer: "busy" });
+        assert.equal(asked.length, askedBefore);
+        sourceWorking = false;
+        whileAsked = () => void (sourceWorking = true);
+        assert.deepEqual(await request(overhaul), { answer: "accepted" });
+        assert.deepEqual(switched, ["overhaul"], "the switch is not saved");
+        assert.deepEqual(notSaved, ["source mode is busy"]);
+        whileAsked = () => {};
+        sourceWorking = false;
         assert.deepEqual(await request({ id: "stable", branch: "main", label: "Latest Stable" }), { answer: "same" });
       },
     },

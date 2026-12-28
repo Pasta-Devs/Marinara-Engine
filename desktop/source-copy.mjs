@@ -6,9 +6,19 @@
 // The app loads this only once source mode is used.
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { chmod, mkdir, open, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { pipeline, Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
@@ -438,25 +448,64 @@ export function otherStorageFormat(folder, list, built = false) {
 
 /** What begins with this beside the copies is no copy yet, or none any more. */
 export const NEW = ".new-";
+/** The names that the app gives those: NEW and 12 hex digits, and a download beside one. */
+const NEW_NAME = /^\.new-[0-9a-f]{12}(?:\.tar\.gz)?$/u;
 /**
  * Removes what a crash left of an earlier download or removal, and what the app kept for a copy that was never put in
- * place, as for a version that an update has replaced by now.
+ * place, as for a version that an update has replaced by now. Only names the app makes go, and never the data.
  * @param {string} home @param {string} [kept] The folder of one that is about to be.
+ * @param {(string | null | undefined)[]} [held] The data folder and the store, wherever they were moved.
  */
-export async function removeLeftovers(home, kept) {
+export async function removeLeftovers(home, kept, held = []) {
   const names = await readdir(home);
   const isLeft = (/** @type {string} */ name) => name.endsWith(".tools") && !names.includes(name.slice(0, -6));
-  for (const name of names)
-    if (name.startsWith(NEW) || (isLeft(name) && join(home, name) !== kept)) await remove(join(home, name));
+  for (const name of names) {
+    const path = join(home, name);
+    if (!NEW_NAME.test(name) && !(isLeft(name) && path !== kept)) continue;
+    if (!mayRemove(path, held)) continue;
+    await remove(path);
+  }
+}
+
+/** A path with its links followed, or as it is when it is not there. @param {string} path */
+const followed = (path) => {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return resolve(path);
+  }
+};
+
+/**
+ * Whether a folder that the app made beside its copies may go: a real folder, not a link, that is not the data folder
+ * or the store and holds neither, also where a link in their paths leads.
+ * @param {string} path @param {(string | null | undefined)[]} held The data folder and the store.
+ */
+export function mayRemove(path, held) {
+  try {
+    if (lstatSync(path).isSymbolicLink()) return false;
+  } catch {
+    return false;
+  }
+  const own = [resolve(path), followed(path)];
+  // Both as written and with links followed: a store that is a link inside the folder holds it as much as one in it.
+  return !held.some(
+    (one) =>
+      !!one &&
+      [resolve(String(one)), followed(String(one))].some((data) =>
+        own.some((folder) => data === folder || data.startsWith(`${folder}${sep}`)),
+      ),
+  );
 }
 
 /**
  * An empty folder for a download, beside the copies, so that putting it in place is one rename.
  * @param {string} home @param {string} [kept] As for removeLeftovers.
+ * @param {(string | null | undefined)[]} [held] As for removeLeftovers.
  */
-export async function makeDownloadFolder(home, kept) {
+export async function makeDownloadFolder(home, kept, held) {
   await mkdir(home, { recursive: true, mode: 0o700 });
-  await removeLeftovers(home, kept);
+  await removeLeftovers(home, kept, held);
   const folder = join(home, `${NEW}${randomBytes(6).toString("hex")}`);
   await mkdir(folder);
   return folder;

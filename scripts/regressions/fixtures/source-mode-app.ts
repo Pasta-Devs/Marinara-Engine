@@ -85,3 +85,9 @@ export const session = { fromPartition: () => ({ setUserAgent() {}, webRequest: 
   given.app = app;
   return import(pathToFileURL(join(root, "desktop/source-mode.mjs")).href);
 }
+
+/** channel-mode.mjs in the same way: `list` is the app's own, with the storage format of its built-in Engine. */
+export async function channelModeOf(root: string, app: Parameters<typeof sourceModeOf>[1]) {
+  await sourceModeOf(root, app);
+  return import(pathToFileURL(join(root, "desktop/channel-mode.mjs")).href);
+}

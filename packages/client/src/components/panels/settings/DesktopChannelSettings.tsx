@@ -14,23 +14,19 @@ import { SETTINGS_HINT_CLASS, SettingsButton } from "./SettingControls";
 export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
   const { t } = useTranslation();
   const noteId = useId();
-  // While the app's question is still open, the answer comes later: follow the state until it does.
-  const [waiting, setWaiting] = useState(false);
-  const state = useDesktopChannel({ follow: waiting });
+  // While the app's question is still open, the answer comes later: follow the state until the channel changes, as long
+  // as this is on the screen.
+  const [waitingSince, setWaitingSince] = useState<number | null>(null);
+  const state = useDesktopChannel({ followSince: waitingSince });
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = state?.channel?.id ?? "stable";
-  useEffect(() => setWaiting(false), [chosen]);
-  useEffect(() => {
-    if (!waiting) return;
-    const stop = setTimeout(() => setWaiting(false), 10 * 60_000);
-    return () => clearTimeout(stop);
-  }, [waiting]);
+  useEffect(() => setWaitingSince(null), [chosen]);
   const switchChannel = useSwitchDesktopChannel(
     ({ answer, message }) => {
       if (answer === "busy") toast.info(t("settings.desktopChannel.busy"));
       else if (answer === "refused") toast.error(message || t("settings.sourceMode.failed"));
       else if (answer === "no-answer") {
-        setWaiting(true);
+        setWaitingSince(Date.now());
         toast.info(t("settings.sourceMode.questionOpen"));
       } else if (answer === "not-available") toast.error(t("settings.sourceMode.failed"));
     },
