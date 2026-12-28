@@ -300,6 +300,7 @@ try {
       files: [
         "channel-list.mjs",
         "channel-mode.mjs",
+        "channel-names.mjs",
         "language.mjs",
         "main.mjs",
         "move-data.mjs",
