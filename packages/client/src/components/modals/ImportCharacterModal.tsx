@@ -667,7 +667,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           <div
             className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
             data-import-card-update
-            data-tour="import-question"
+            data-tour={isPersona ? undefined : "import-question"}
           >
             <div className="flex items-start gap-3">
               <RefreshCw className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
@@ -720,7 +720,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         {pendingLorebookChoice && (
           <div
             className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
-            data-tour="import-question"
+            data-tour={isPersona ? undefined : "import-question"}
           >
             <div className="flex items-start gap-3">
               <BookOpen className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />

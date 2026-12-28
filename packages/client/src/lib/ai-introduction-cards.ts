@@ -796,6 +796,12 @@ export const INTRODUCTION_CARDS = RUNS_ON_PHONE
 
 const FIRST_CARD = INTRODUCTION_CARDS[0]!;
 const CARDS_BY_ID = new Map(INTRODUCTION_CARDS.map((card) => [card.id, card]));
+if (RUNS_ON_PHONE) {
+  // A place saved at the browser of shared cards, which phones had once and a computer has, goes on at the websites.
+  for (const { id, place } of ALL_CARDS) {
+    if (id === "pick-open" || place === "browser") CARDS_BY_ID.set(id, WEBSITES_CARD);
+  }
+}
 
 /** The card on screen. A card this version does not know (a damaged place) is the first one. */
 export function introductionCard(state: IntroductionState): IntroductionCard {
@@ -838,14 +844,15 @@ export function skipCard(state: IntroductionState, snapshot: IntroductionSnapsho
 
 /** The card before, on the person's own way. Nothing they made changes. */
 export function previousCard(state: IntroductionState, snapshot: IntroductionSnapshot): IntroductionState {
-  // Not to a card of a way they have left, or one this version does not know.
+  // Not to the card on screen, a card of a way they have left, or one this version does not know.
+  const current = introductionCard(state);
   const last = state.trail.findLastIndex((id) => {
     const card = CARDS_BY_ID.get(id);
-    return !!card && isOnPath(card, state, snapshot);
+    return !!card && card !== current && isOnPath(card, state, snapshot);
   });
   if (last >= 0) return { ...state, card: state.trail[last]!, trail: state.trail.slice(0, last) };
   // The way was damaged: the card before in the script.
-  const index = INTRODUCTION_CARDS.indexOf(introductionCard(state));
+  const index = INTRODUCTION_CARDS.indexOf(current);
   const before = INTRODUCTION_CARDS.slice(0, index).findLast((card) => isOnPath(card, state, snapshot));
   return before ? { ...state, card: before.id, trail: [] } : state;
 }
