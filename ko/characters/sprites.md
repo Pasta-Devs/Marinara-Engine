@@ -100,8 +100,8 @@ Game Mode에서는 말하거나 싸우는 캐릭터의 전신 스프라이트가
 1. **Add sprites**를 열고 **Generate Sprite**(스프라이트 생성)를 클릭하세요. **Generate Sprites**(스프라이트 생성) 창이 열립니다.
 2. 위쪽에서 소스를 고르세요. **Expressions (Portrait)**(표정(인물)) 또는 **Full-body**입니다.
 3. **Image Generation Connection**(이미지 생성 연결)을 고르세요.
-4. 필요하면 **Reference Images**(참조 이미지)를 최대 4장까지 추가하거나, 체크박스를 켜서 현재 아바타나 캐릭터 시트를 참조로 쓰세요. 캐릭터에 이미 스프라이트가 있으면 **Use a saved sprite as a reference image**(저장된 스프라이트를 참조 이미지로 사용)가 켜져 있습니다. 기본 표정(neutral이 있으면 그 표정)을 요청과 함께 보내므로 새 스프라이트가 기존 스프라이트와 비슷하게 만들어집니다.
-5. **Appearance Description**(외형 설명)을 쓰세요. 이 항목은 필수입니다.
+4. 필요하면 **Reference Images**(참조 이미지)를 추가하거나, 체크박스를 켜서 현재 아바타나 [캐릭터 시트](#character-sheet)를 참조로 쓰세요. 이미지는 최대 4장까지 보내며, 켠 체크박스는 각각 한 장으로 셉니다. 캐릭터에 이미 스프라이트가 있으면 **Use a saved sprite as a reference image**(저장된 스프라이트를 참조 이미지로 사용)가 켜져 있습니다. 기본 표정(neutral이 있으면 그 표정)을 요청과 함께 보내므로 새 스프라이트가 기존 스프라이트와 비슷하게 만들어집니다.
+5. **Appearance Description**(외형 설명)을 쓰세요. **Use the character sheet as a reference**(캐릭터 시트를 참조로 사용)를 체크하지 않았다면 필수입니다.
 6. 필요하면 **Transparent sprite background**(투명 스프라이트 배경)를 켜세요. Marinara가 배경을 투명하게 만듭니다. 투명한 그림을 그리는 모델에는 투명 배경을 요청하고, 그려진 가장자리를 그대로 유지합니다. 그 밖의 모델은 **Appearance Description**의 색과 다른 단색 초록, 마젠타, 청록 배경을 그리고, Marinara가 그 배경을 제거합니다. 체크박스 아래 줄에 어느 방식이 적용되는지 표시됩니다. 어떤 모델이 투명한 그림을 그리는지는 연결에서 설정합니다. [투명 배경](../media/image-providers.md#transparent-backgrounds)을 참고하세요.
 7. **Expression Count**(표정 수) 또는 전신의 경우 **Pose Count**(포즈 수)를 정하고, 만들 표정이나 포즈를 고르세요.
 8. 선택 사항, 표정 생성 시: **Flag faces that don't match their expression**(지정한 표정과 다른 얼굴 표시)을 체크하세요. [이미지를 읽는 판단 모델](../connections/decision-models.md#features-that-look-at-pictures)이 각 얼굴을 그린 뒤 확인하고 지정한 표정과 다를 수 있는 얼굴에 **Check**(확인)를 표시하므로, 선택을 해제하거나 다시 그릴 수 있습니다. 얼굴마다 잠시 시간이 걸립니다. 이런 모델이 없으면 체크박스가 비활성화됩니다.
@@ -165,7 +165,13 @@ Marinara가 안전용 사본을 남겨 둡니다. "Last cleanup has a restore po
 
 ### Character Sheet
 
-**Character Sheet**는 **Images** 섹션의 상단에서 스프라이트 위에 있습니다. **Manage**(관리)를 열어 시트를 만들거나 업로드하세요. 캐릭터의 생김새를 맞출 때 이 시트를 우선 쓰려면 **Use character sheet**를 켜세요.
+**Character Sheet**(캐릭터 시트)는 **Images** 섹션의 상단에서 스프라이트 위에 있습니다. 캐릭터의 생김새를 이미지 모델에 보여 주는 그림으로, 여러 방향에서 본 모습을 담는 경우가 많습니다. **Manage**(관리)를 클릭해 시트를 만들거나 업로드하거나 고르세요.
+
+시트 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켜면 [Illustrator](../media/illustrator-agent.md) 그림, [셀카](../conversation/selfies.md), 클립에 아바타 대신 시트를 보냅니다. Illustrator와 셀카는 **Send Avatar References**(아바타 참조 전송)가 꺼져 있어도 시트를 보냅니다. 클립은 그 설정을 따릅니다. 이미지 서비스가 참조 이미지를 받아야 하며, 한 장마다 요금을 받는 서비스도 있습니다. NovelAI는 Anlas를 차감합니다.
+
+아바타, 의상 그림, 스티커, 이모지, 스프라이트를 생성할 때 **Use the character sheet as a reference**를 체크하면 시트를 바탕으로 그립니다. 그러면 설명을 비워 둘 수 있습니다. **Use as reference for illustrations**가 켜져 있으면 이 체크박스는 처음부터 켜져 있고 아바타의 체크박스는 꺼져 있습니다. 둘 다 체크할 수도 있습니다.
+
+체크박스가 회색이면 이미지 연결이 참조 이미지를 받지 못합니다. 다른 연결을 고르거나 설명을 쓰세요.
 
 ## 스프라이트 내보내기
 

@@ -59,7 +59,7 @@ Marinara는 이미지, PDF 파일, 일반 텍스트 파일(`.txt`, `.md`, `.mark
 
 NovelAI 이미지 모델을 쓰면 고른 인물 중 이미지 태그가 있는 사람의 캐릭터별 설명이 이미지 프롬프트에 따로 포함됩니다. **Write the prompt for me**가 켜져 있으면 Prompt Model이 이 설명도 씁니다. 검토 화면에서 볼 수 있으며 확인한 프롬프트와 함께 전송됩니다.
 
-인물의 아바타를 참고 이미지로 이미지 모델에 보낼지는 채팅 자체 설정을 따릅니다. Conversation에서는 셀피 설정, Roleplay에서는 Illustrator 설정, Game에서는 Game 설정을 사용합니다. 참고 이미지를 보냈다면 그림 아래 줄에 표시됩니다.
+인물의 아바타를 참고 이미지로 이미지 모델에 보낼지는 채팅 자체 설정을 따릅니다. Conversation에서는 셀피 설정, Roleplay에서는 Illustrator 설정, Game에서는 Game 설정을 사용합니다. **Use as reference for illustrations**(일러스트 참조로 사용)를 켠 [Character Sheet](../characters/sprites.md#character-sheet)는 그 설정이 꺼져 있어도 보냅니다. 아바타나 시트를 참고 이미지로 보냈다면 그림 아래 줄에 표시됩니다.
 
 첨부한 그림은 갤러리 링크를 유지합니다. 전송한 메시지에서 그림을 클릭하면 이미지 뷰어가 열려 **Regenerate**를 사용할 수 있고 프롬프트도 보입니다. 새 버전은 메시지의 그림을 대체하며, 갤러리에서 삭제하면 메시지에서도 사라집니다.
 

@@ -45,8 +45,9 @@ Gallery 里的 **Generate with AI**(用 AI 生成) 会通过图像生成连接�
 1. 打开 **Images → Gallery**，点击 **Generate with AI**。
 2. 选择 **Type**，如果想换个外观或地点，可以修改提示词。
 3. 生成贴纸或 Emoji 合集图时，在 **Stickers to draw**(要绘制的贴纸) 或 **Emoji to draw**(要绘制的 Emoji) 中列出名称，用逗号分隔。一张合集图最多容纳 16 个。
-4. 点击 **Generate**(生成)。
-5. 点击 **Save as Background**(保存为背景)、**Save Stickers**(保存贴纸) 或 **Save Emoji**(保存 Emoji)，或者 **Save as Character Sheet**(保存为角色设定图)。
+4. 贴纸和 Emoji 可以根据头像或[角色设定图](sprites.md#character-sheet)来画：勾选你想用的那一项。
+5. 点击 **Generate**(生成)。
+6. 点击 **Save as Background**(保存为背景)、**Save Stickers**(保存贴纸) 或 **Save Emoji**(保存 Emoji)，或者 **Save as Character Sheet**(保存为角色设定图)。
 
 ### 调整合集图的切分结果
 

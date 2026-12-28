@@ -80,7 +80,7 @@ Używa tego samego połączenia co różdżka karty (zobacz [Pisanie pola karty 
 
 ## Generowanie obrazu elementu
 
-W sekcji **Obrazy** elementu kliknij **Wygeneruj z AI**. Otwiera się generator awatara ustawiony na rysowanie postaci od stóp do głów, więc widać cały strój. Prompt wypełnia się tak, jak wysłałby go czat używający tylko tego elementu: **Wygląd**, a po nim strój, lub sama przemiana, w postaci tagów obrazów, gdy karta ich używa, wraz z tagami negatywnymi. Awatar karty jest proponowany jako odniesienie dla podobieństwa. Kliknij **Add to Pictures** (dodanie do obrazów), żeby dodać wynik do obrazów elementu, gdzie możesz nadać mu podpis lub zaznaczyć **Avatar while worn** (awatar podczas noszenia).
+W sekcji **Obrazy** elementu kliknij **Wygeneruj z AI**. Otwiera się generator awatara ustawiony na rysowanie postaci od stóp do głów, więc widać cały strój. Prompt wypełnia się tak, jak wysłałby go czat używający tylko tego elementu: **Wygląd**, a po nim strój, lub sama przemiana, w postaci tagów obrazów, gdy karta ich używa, wraz z tagami negatywnymi. Awatar i [arkusz postaci](sprites.md#character-sheet) z karty są proponowane jako odniesienie dla podobieństwa. Kliknij **Add to Pictures** (dodanie do obrazów), żeby dodać wynik do obrazów elementu, gdzie możesz nadać mu podpis lub zaznaczyć **Avatar while worn** (awatar podczas noszenia).
 
 ## Używanie obrazu jako awatara podczas noszenia
 
@@ -157,6 +157,8 @@ Przy włączonej opcji **Wysyłaj referencje awatarów** agent Illustrator, self
 - Ponowne generowanie obrazu wysyła te same obrazy jeszcze raz, jeśli przyjmuje je połączenie użyte do ponownego generowania. Połączenie zaczynające od pierwszej referencji otrzymuje tylko obrazy przemiany.
 - Eksportowane karty zawierają obrazy.
 - W NovelAI V5 zaznacz **Tylko strój** pod obrazem stroju, gdy ubrania nosi na nim ktoś inny: NovelAI bierze wtedy ubrania, a nie twarz tej osoby. Zobacz [Dostawcy obrazów](../media/image-providers.md).
+
+Przy wyłączonej opcji **Wysyłaj referencje awatarów** nie są wysyłane żadne obrazy z garderoby. Arkusz postaci z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji) nadal trafia do ilustracji i selfie, z wyjątkiem czasu, gdy używana jest przemiana z obrazem referencyjnym, bo arkusz pokazywałby niewłaściwy wygląd.
 
 ## Powiązane przewodniki
 

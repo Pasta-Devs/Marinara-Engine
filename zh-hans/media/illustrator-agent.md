@@ -78,14 +78,16 @@ Game Mode 没有 **Prompt Mode**(提示词模式) 和 **Prompt Model**(提示词
 
 **Send Avatar References**(发送头像参考图) 会把角色和用户角色的头像或立绘作为参考图发给图像服务，让模型照着画出同一张脸或同一身衣服。不是每个服务都接受参考图。在 Roleplay 聊天里，它和 **Attach Card Appearance** 一样是一个列表。包含视频时，**First frame**(首帧) 为 **Prompt only** 的短片会从角色的头像或立绘开始，这个选项也会显示为 **Prompt only (avatar from Send Avatar References)**。
 
-为图片开启 **Send Avatar References** 后，**Reference pictures go to**(参考图发送给) 决定把参考图交给谁：
+角色或用户角色如果打开了[角色设定图](../characters/sprites.md#character-sheet)下方的 **Use as reference for illustrations**(用作插图参考)，就会发送这张设定图，代替头像。即使 **Send Avatar References** 关闭，设定图也会发送给插图。这时只发送设定图，不发送头像和立绘。
+
+**Reference pictures go to**(参考图发送给) 决定把参考图交给谁，设定图也包括在内：
 
 - **Automatic**(自动)（默认）：图像模型的连接接受参考图时，发给图像模型，否则发给写提示词的模型。
 - **Image model**(图像模型)：只发给图像模型。连接不接受参考图时，就不发送。
 - **Prompt writer**(提示词编写模型)：只发给 Illustrator 写提示词的模型，由它查看图片并在图像提示词里描述看到的内容。
 - **Both**(两者)：同时发给图像模型和写提示词的模型。
 
-遇到 NovelAI V5 这类会忽略参考图的图像模型时，可以让写提示词的模型来处理参考图。这需要编写模型能读取图片。如果它拒绝接收图片，请求会去掉图片后重发，直到服务器重启前都不会再向这个编写模型发送图片。连接被标为不支持读图的编写模型也不会收到图片。向编写模型发送图片每次都会消耗 Token。最多发送四张图片：优先使用 `[illustrate: characters="…"]` 点名的角色卡，否则使用聊天里启用的角色和用户角色，然后是它们穿着的[衣橱](../characters/wardrobe.md#reference-pictures)项目的图片，最后是激活的世界书条目的图片。在 **What to carry over from the pictures**(从图片中保留什么) 里，你可以说明编写模型应该照搬什么，例如只要角色外观，不要画风。Roleplay 聊天可以在 **Send Avatar References** 下单独设置 **Reference pictures go to**。
+遇到不能接收参考图的图像连接时，例如 Pollinations 或 V4.5 之前的 NovelAI 模型，可以让写提示词的模型来处理参考图。这需要编写模型能读取图片。如果它拒绝接收图片，请求会去掉图片后重发，直到服务器重启前都不会再向这个编写模型发送图片。连接被标为不支持读图的编写模型也不会收到图片。向编写模型发送图片每次都会消耗 Token。最多发送四张图片：优先使用 `[illustrate: characters="…"]` 点名的角色卡，否则使用聊天里启用的角色和用户角色，然后是它们穿着的[衣橱](../characters/wardrobe.md#reference-pictures)项目的图片，最后是激活的世界书条目的图片。在 **What to carry over from the pictures**(从图片中保留什么) 里，你可以说明编写模型应该照搬什么，例如只要角色外观，不要画风。Roleplay 聊天可以在 **Send Avatar References** 下单独设置 **Reference pictures go to**。
 
 在 Roleplay 聊天里，世界书条目 **Reference images**(参考图) 中的图片也会发给图像模型，前提是这个条目在这次回复中处于激活状态。可以用它们指定图片要照着画的服装、道具或房间。这不需要开启任何设置。只有接受参考图的图像服务才会收到它们。Stability AI、Arli AI、SD Web UI 和 Draw Things 收不到，因为它们会从条目的图片开始画这张图。开启 **Send Avatar References** 时，它们和头像一样遵循 **Reference pictures go to**：**Prompt writer** 会改把它们发给编写模型，放在出场角色的图片之后。它们排在 [World Maps](../agents/hierarchical-maps.md) 的 **Location reference image**(地点参考图) 和头像之后，总数不超过六张。**Position**(位置) 设为 **Outlet** 的条目，只有在用到它的 Outlet 时才发送图片，而且从不通过 Gallery 的 **Illustrate**(生成插图) 按钮发送。
 

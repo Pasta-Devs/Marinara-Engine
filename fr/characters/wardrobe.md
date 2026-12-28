@@ -80,7 +80,7 @@ Elle utilise la même connexion que la baguette de la fiche (voir [Écrire un ch
 
 ## Générer une image d'un élément
 
-Dans les **Images** d'un élément, clique sur **Générer avec l'IA**. Le générateur d'avatar s'ouvre, réglé pour dessiner le personnage de la tête aux pieds, afin que toute la tenue soit visible. Son prompt est rempli comme un chat ne portant que cet élément l'enverrait : **Apparence** suivie de la tenue, ou seulement la transformation, sous forme de tags d'image si la fiche les utilise, avec leurs tags négatifs. L'avatar de la fiche est proposé comme référence de ressemblance. Clique sur **Add to Pictures** (ajouter aux images) pour ajouter le résultat aux images de l'élément, où tu peux lui donner une légende ou cocher **Avatar while worn** (avatar quand l'élément est porté).
+Dans les **Images** d'un élément, clique sur **Générer avec l'IA**. Le générateur d'avatar s'ouvre, réglé pour dessiner le personnage de la tête aux pieds, afin que toute la tenue soit visible. Son prompt est rempli comme un chat ne portant que cet élément l'enverrait : **Apparence** suivie de la tenue, ou seulement la transformation, sous forme de tags d'image si la fiche les utilise, avec leurs tags négatifs. L'avatar et la [fiche de personnage](sprites.md#character-sheet) sont proposés comme référence de ressemblance. Clique sur **Add to Pictures** (ajouter aux images) pour ajouter le résultat aux images de l'élément, où tu peux lui donner une légende ou cocher **Avatar while worn** (avatar quand l'élément est porté).
 
 ## Utiliser une image comme avatar pendant le port
 
@@ -157,6 +157,8 @@ Avec **Envoyer l'avatar en référence** activé, Illustrator, les selfies et le
 - Régénérer une image renvoie les mêmes images, dans la mesure où la connexion utilisée les accepte : une connexion qui part de sa première référence ne reçoit que les images de transformation.
 - Les fiches exportées emportent les images.
 - Sur NovelAI V5, coche **Uniquement la tenue** sous une image de tenue quand quelqu'un d'autre y porte les vêtements : NovelAI reprend alors les vêtements, pas le visage de cette personne. Voir [Fournisseurs d'images](../media/image-providers.md).
+
+Avec **Envoyer l'avatar en référence** désactivé, aucune image de la garde-robe n'est envoyée. Une fiche de personnage avec **Use as reference for illustrations** (utiliser comme référence pour les illustrations) activé part toujours avec les illustrations et les selfies, sauf tant qu'une transformation avec une image de référence est portée, car la fiche montrerait la mauvaise apparence.
 
 ## Guides associés
 

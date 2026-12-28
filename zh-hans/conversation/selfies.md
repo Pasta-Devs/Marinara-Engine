@@ -28,7 +28,7 @@
 - **Image Style**：一组保存好的画风词，例如 “anime”。默认值为高级设置中风格方案的默认风格。参见[图像风格方案](../media/style-profiles.md)。
 - **Images Per Generation**：每次生成时，为每张插图或自拍制作多少个变体。
 - **Resolution**：图片尺寸。自拍有图像模型时才会显示。默认值为 896x1152。
-- **Send Avatar References**：把角色的头像或立绘作为参考图发送。默认关闭。只有图像服务接受参考图时才有效。
+- **Send Avatar References**：把角色的头像或立绘作为参考图发送。默认关闭。只有图像服务接受参考图时才有效。打开了 **Use as reference for illustrations**(用作插图参考) 的[角色设定图](../characters/sprites.md#character-sheet)会代替头像发送，这项设置关闭时也一样。
 - **Attach Card Appearance**：把每个被点名角色卡片上的 **Appearance**(外观) 文字加入提示词。默认关闭。
 
 **Resolution** 可选：512x512、512x768、768x768、768x1024、896x1152 和 1024x1024。896x1152 是一种高的竖构图，适合大多数自拍。

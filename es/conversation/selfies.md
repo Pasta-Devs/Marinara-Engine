@@ -28,7 +28,7 @@ Todos estos están en **Illustrator Settings** y se aplican solo a este chat.
 - **Image Style**: un conjunto guardado de palabras de estilo artístico, como "anime". El valor predeterminado es el estilo predeterminado de Style Profiles en los ajustes avanzados. Consulta [Perfiles de estilo de imagen](../media/style-profiles.md).
 - **Images Per Generation**: cuántas variantes hacer para cada ilustración o selfie.
 - **Resolution**: el tamaño de la imagen. Se muestra cuando las selfies tienen un modelo de imágenes. El valor predeterminado es 896x1152.
-- **Send Avatar References**: envía el avatar o el sprite del personaje como imagen de referencia. Desactivado de forma predeterminada. Funciona solo si el servicio de imágenes acepta imágenes de referencia.
+- **Send Avatar References**: envía el avatar o el sprite del personaje como imagen de referencia. Desactivado de forma predeterminada. Funciona solo si el servicio de imágenes acepta imágenes de referencia. Una [hoja del personaje](../characters/sprites.md#character-sheet) con **Use as reference for illustrations** (Usar como referencia para las ilustraciones) activado se envía en lugar del avatar, también cuando este ajuste está desactivado.
 - **Attach Card Appearance**: añade al prompt el texto de **Appearance** de la tarjeta de cada personaje nombrado. Desactivado de forma predeterminada.
 
 Opciones de **Resolution**: 512x512, 512x768, 768x768, 768x1024, 896x1152 y 1024x1024. 896x1152 es un retrato alto que sirve para la mayoría de las selfies.

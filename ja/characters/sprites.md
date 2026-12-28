@@ -100,8 +100,8 @@ Game Modeでは、話しているキャラクターや戦っているキャラ�
 1. **Add sprites**を開き、**Generate Sprite**(スプライトの生成)をクリックします。**Generate Sprites**ウィンドウが開きます。
 2. 上部でソースを選びます。**Expressions (Portrait)**(ポートレートの表情)か**Full-body**です。
 3. **Image Generation Connection**(画像生成の接続)を選びます。
-4. 必要に応じて**Reference Images**(参照画像)を最大4枚まで追加するか、チェックボックスにチェックを入れて現在のアバターやキャラクターシートを参照画像として使います。キャラクターにすでにスプライトがある場合は、**Use a saved sprite as a reference image**(保存済みのスプライトを参照画像として使う)がオンになります。通常の表情(neutralがあればそれ)がリクエストに添付され、新しいスプライトの見た目が既存のものに揃います。
-5. **Appearance Description**(外見の説明)を書きます。これは必須です。
+4. 必要に応じて**Reference Images**(参照画像)を追加するか、チェックボックスにチェックを入れて現在のアバターや[Character Sheet](#character-sheet)を参照画像として使います。送る画像は最大4枚で、チェックを入れた項目はそれぞれ1枚と数えます。キャラクターにすでにスプライトがある場合は、**Use a saved sprite as a reference image**(保存済みのスプライトを参照画像として使う)がオンになります。通常の表情(neutralがあればそれ)がリクエストに添付され、新しいスプライトの見た目が既存のものに揃います。
+5. **Appearance Description**(外見の説明)を書きます。**Use the character sheet as a reference**(キャラクターシートを参照として使う)にチェックを入れた場合を除き、必須です。
 6. 必要に応じて**Transparent sprite background**(スプライトの透過背景)をオンにします。Marinaraが背景を透明にします。背景が透明な画像を描けるモデルには透明な背景を要求し、描かれたままの輪郭を保ちます。それ以外のモデルでは、**Appearance Description**の色とは異なる単色のグリーン、マゼンタ、シアンのいずれかで背景を描き、Marinaraが背景を取り除きます。チェックボックスの下の行に、どちらが適用されるかが表示されます。どのモデルが透明な背景を描けるかは、接続で設定します。[透過背景](../media/image-providers.md#transparent-backgrounds)を参照してください。
 7. **Expression Count**(表情の数)、全身の場合は**Pose Count**(ポーズの数)を設定し、作る表情やポーズを選びます。
 8. 任意、表情の場合: **Flag faces that don't match their expression**(指定の表情に合わない顔に印を付ける)にチェックを入れます。[画像を読み取れる判定モデル](../connections/decision-models.md#features-that-look-at-pictures)が描画後の顔を1つずつ確認し、指定の表情に見えない可能性がある顔に**Check**(確認)の印を付けます。チェックを外したり、描き直したりできます。顔ごとに少し時間がかかります。対応するモデルがない場合、このチェックボックスはグレー表示になります。
@@ -165,7 +165,13 @@ Marinaraは安全のためにコピーを残します。「Last cleanup has a re
 
 ### Character Sheet
 
-**Character Sheet**は、**Images**セクションの上部、スプライトより上にあります。**Manage**(管理)からシートを作成またはアップロードします。キャラクターの見た目を再現するときに優先させるには、**Use character sheet**(キャラクターシートを使う)をオンにします。
+**Character Sheet**(キャラクターシート)は、**Images**セクションの上部、スプライトより上にあります。キャラクターの見た目を画像モデルに伝える画像で、複数の向きから描いたものがよく使われます。**Manage**(管理)から作成、アップロード、選択ができます。
+
+シートの下の**Use as reference for illustrations**(イラストの参照として使う)をオンにすると、[Illustrator](../media/illustrator-agent.md)の画像、[セルフィー](../conversation/selfies.md)、クリップで、アバターの代わりにシートを送ります。Illustratorとセルフィーは、**Send Avatar References**(アバター参照を送信)がオフでもシートを送ります。クリップはこの設定に従います。画像サービスが参照画像に対応している必要があり、1枚ごとに料金がかかるサービスもあります。NovelAIではAnlasを消費します。
+
+アバター、衣装の画像、スタンプ、絵文字、スプライトを生成するときに**Use the character sheet as a reference**にチェックを入れると、シートをもとに描きます。その場合、説明は空のままにできます。**Use as reference for illustrations**がオンのときは、このチェックが最初から入り、アバターのチェックは外れています。両方にチェックを入れることもできます。
+
+チェックボックスがグレー表示の場合、その画像接続は参照画像に対応していません。別の接続を選ぶか、説明を書いてください。
 
 ## スプライトのエクスポート
 

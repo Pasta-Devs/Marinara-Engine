@@ -123,7 +123,7 @@ W agencie Illustrator zależą one od ustawienia **Attach Card Appearance**. Zob
 
 Sekcja **Images** zbiera ustawienia wyglądu postaci na obrazach. Przyciski u góry prowadzą do poszczególnych części:
 
-- **Character Sheet** (arkusz postaci) to obraz referencyjny postaci. Kliknij **Manage** (zarządzanie), aby utworzyć, wgrać lub wybrać arkusz. Włącz **Use character sheet** (użycie arkusza postaci), żeby podczas generowania obrazów arkusz miał pierwszeństwo przed awatarem. Zobacz [Arkusz postaci](sprites.md#character-sheet).
+- **Character Sheet** (arkusz postaci) to obraz referencyjny postaci. Kliknij **Manage** (zarządzanie), aby utworzyć, wgrać lub wybrać arkusz. Włącz pod nim **Use as reference for illustrations** (użycie jako referencji do ilustracji), żeby w ilustracjach, selfie i klipach był wysyłany zamiast awatara. Zobacz [Arkusz postaci](sprites.md#character-sheet).
 - **Selfie instructions** (instrukcje do selfie) to opcjonalne wskazówki dla selfie postaci w trybie Conversation, np. styl zdjęcia lub wyraz twarzy. Noodle i Slurp też mogą z nich korzystać po włączeniu tej opcji w ich ustawieniach. Zobacz [Selfie](../conversation/selfies.md).
 - **Sprites** (sprite'y) zawiera wyrazy twarzy, sprite'y całej sylwetki i klipy do połączeń. Zobacz [Sprite'y postaci](sprites.md).
 - **Gallery** (galeria) przechowuje obrazy i filmy powiązane z postacią. Zobacz [Galerie postaci i person](galleries.md).
@@ -196,7 +196,7 @@ Zanim zaczniesz: dodaj połączenie do generowania obrazów. Przycisk awatara AI
 1. Najedź na kafelek awatara i kliknij przycisk różdżki. Otwiera się okno **Generate Character Avatar** (generowanie awatara postaci).
 2. Wybierz połączenie w polu **Image Generation Connection** (połączenie do generowania obrazów).
 3. Przejrzyj lub popraw pole **Prompt awatara**. Prompt zaczyna się od tagów z zakładki **Tagi obrazów** w sekcji **Wygląd**, gdy zaznaczono **Używaj do promptów obrazów** i wpisano tagi. W przeciwnym razie korzysta z pola **Wygląd**, potem **Opis**, a potem **Osobowość**, zależnie od tego, które pierwsze zawiera tekst.
-4. Jeśli karta ma już awatar, można zaznaczyć pole wyboru **Use current avatar as a reference** (użycie bieżącego awatara jako referencji).
+4. Jeśli karta ma już awatar, można zaznaczyć pole wyboru **Use current avatar as a reference** (użycie bieżącego awatara jako referencji). Jeśli karta ma [arkusz postaci](sprites.md#character-sheet), można zaznaczyć **Use the character sheet as a reference** (użycie arkusza postaci jako referencji) i zostawić prompt pusty.
 5. Kliknij **Generate** (generuj). Żeby spróbować ponownie, kliknij **Regenerate**.
 6. Kiedy wynik ci się podoba, kliknij **Use Avatar** (użycie awatara).
 

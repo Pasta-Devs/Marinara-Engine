@@ -45,8 +45,9 @@ Zanim zaczniesz: dodaj połączenie do generowania obrazów.
 1. Otwórz **Obrazy → Galeria** i kliknij **Wygeneruj z AI**.
 2. Wybierz **Typ** i zmień prompt, jeśli chcesz uzyskać inny wygląd lub miejsce.
 3. Dla arkusza naklejek lub emoji wpisz nazwy w polu **Stickers to draw** (naklejki do narysowania) lub **Emoji to draw** (emoji do narysowania), oddzielając je przecinkami. Na jednym arkuszu mieści się ich do 16.
-4. Kliknij **Generuj**.
-5. Kliknij **Save as Background** (zapisanie jako tło), **Save Stickers** (zapisanie naklejek), **Save Emoji** (zapisanie emoji) albo **Zapisz jako arkusz postaci**.
+4. Naklejki i emoji można rysować na podstawie awatara albo [arkusza postaci](sprites.md#character-sheet): zaznacz pole wyboru przy tym, którego chcesz użyć.
+5. Kliknij **Generuj**.
+6. Kliknij **Save as Background** (zapisanie jako tło), **Save Stickers** (zapisanie naklejek), **Save Emoji** (zapisanie emoji) albo **Zapisz jako arkusz postaci**.
 
 ### Poprawianie podziału arkusza
 

@@ -45,8 +45,9 @@ Gallery의 **Generate with AI**(AI로 생성)는 이미지 생성 연결을 사�
 1. **Images → Gallery**를 열고 **Generate with AI**를 클릭하세요.
 2. **Type**을 고르고, 다른 모습이나 장소를 원하면 프롬프트를 수정하세요.
 3. 스티커 시트나 이모지 시트라면 **Stickers to draw** 또는 **Emoji to draw**에 이름을 쉼표로 구분해서 적으세요. 한 시트에 최대 16개까지 넣을 수 있습니다.
-4. **Generate**(생성)를 클릭하세요.
-5. **Save as Background**, **Save Stickers**, **Save Emoji** 또는 **Save as Character Sheet**(캐릭터 시트로 저장)를 클릭하세요.
+4. 스티커와 이모지는 아바타나 [Character Sheet](sprites.md#character-sheet)를 바탕으로 그릴 수 있습니다. 원하는 쪽의 체크박스를 켜세요.
+5. **Generate**(생성)를 클릭하세요.
+6. **Save as Background**, **Save Stickers**, **Save Emoji** 또는 **Save as Character Sheet**(캐릭터 시트로 저장)를 클릭하세요.
 
 ### 시트가 잘린 모양 수정하기
 
