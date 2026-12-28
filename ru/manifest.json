@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "b880ae9492798d11b005a8608c43dcfddc441570",
+  "sourceCommit": "02e14e0c545eed0e648084cdc52d015917c26db9",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -599,8 +599,8 @@
     },
     {
       "path": "integrations/haptic-feedback.md",
-      "sha256": "2538076d7cc082ef2b3ad1cb056734070d4347690a16032d378275988ca85ed0",
-      "bytes": 12657
+      "sha256": "bc78a94e94bf9e93846ef30187c1f5ac90b7403479fd12d7bf90f7b1f8b2e84f",
+      "bytes": 12440
     },
     {
       "path": "integrations/home-assistant.md",
