@@ -528,17 +528,18 @@ export const ConversationMessage = memo(function ConversationMessage({
         continue;
       }
       // The display scripts see each part alone, so they get the line breaks between two parts here. The built-in
-      // Collapse Excess Newlines then works as it does in Bubbles.
-      const breaks = "\n".repeat(blankLinesBefore + 1);
-      const shownBreaks =
-        blankLinesBefore > 1
-          ? applyToAIOutput(breaks, {
-              depth: messageDepth,
-              scopedMode: scopedRegexMode,
-              characterId: message.characterId,
-            })
-          : breaks;
-      paragraphs.push({ text, blankLinesBefore: shownBreaks.split("\n").length - 2 });
+      // Collapse Excess Newlines then works as it does in Bubbles. A script that writes text there keeps the count.
+      let shownBlankLines = blankLinesBefore;
+      if (blankLinesBefore > 1) {
+        // One line break ends the part before, and each blank line adds one.
+        const breaks = applyToAIOutput("\n".repeat(blankLinesBefore + 1), {
+          depth: messageDepth,
+          scopedMode: scopedRegexMode,
+          characterId: message.characterId,
+        });
+        if (!breaks.trim()) shownBlankLines = Math.max(0, breaks.split("\n").length - 2);
+      }
+      paragraphs.push({ text, blankLinesBefore: shownBlankLines });
     }
     return paragraphs;
   }, [

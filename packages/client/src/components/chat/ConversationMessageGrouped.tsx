@@ -454,7 +454,7 @@ export function ConversationMessageGrouped({
                       style={messageTextStyle}
                     >
                       <MessageContent
-                        content={firstParagraph!}
+                        content={firstParagraph!.trim()}
                         mentionNames={mentionNames}
                         emojiMap={emojiMap}
                         stickerMap={stickerMap}

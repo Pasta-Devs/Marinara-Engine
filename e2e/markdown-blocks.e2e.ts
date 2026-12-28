@@ -69,6 +69,22 @@ for (const view of ["Roleplay", "Classic", "Bubbles", "Classic group reply"] as 
       await page.reload();
       await expect(paragraphs).toHaveCount(3);
       await expect.poll(async () => (await lineSteps(paragraphs))[2]).toBeCloseTo(paragraph, 0);
+      if (view !== "Classic") return;
+      // Classic cannot show text that a script writes between two parts, but it keeps the blank lines there.
+      await page.route("**/api/regex-scripts", async (route) => {
+        const response = await route.fetch();
+        const scripts = (await response.json()) as { name: string }[];
+        const replaceString = "* * *";
+        await route.fulfill({
+          response,
+          json: scripts.map((script) =>
+            script.name === "Collapse Excess Newlines" ? { ...script, replaceString } : script,
+          ),
+        });
+      });
+      await page.reload();
+      await expect(paragraphs).toHaveCount(3);
+      await expect.poll(async () => (await lineSteps(paragraphs))[2]).toBeCloseTo(paragraph + line, 0);
     } finally {
       await request.delete(`/api/chats/${chat.id}`);
       if (character) await request.delete(`/api/characters/${character.id}`);
