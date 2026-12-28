@@ -148,6 +148,7 @@ import { collectCapabilityLorebookClaims } from "../services/capability-packages
 import { mergeTrackerPortraitPicks, storedTrackerPortrait } from "../services/game/tracker-npc-portraits.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
+import { trackerBackfillMessages } from "../services/generation/agent-retry/tracker-backfill.js";
 import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-summary-runtime.js";
 import {
   PersonaDmError,
@@ -1782,6 +1783,13 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Total message count for a chat (lightweight, for absolute numbering)
   app.get<{ Params: { id: string } }>("/:id/message-count", async (req) => {
     return { count: await storage.countMessages(req.params.id) };
+  });
+
+  // How many messages a tracker backfill can read (#11942): from the start marker, without the ones hidden from the AI.
+  app.get<{ Params: { id: string } }>("/:id/tracker-backfill/message-count", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+    return { count: trackerBackfillMessages(await storage.listMessages(chat.id), chat.mode).length };
   });
 
   // Older Roleplay messages no summary covers yet, which the next prompt still sends past the recent tail (#8831).

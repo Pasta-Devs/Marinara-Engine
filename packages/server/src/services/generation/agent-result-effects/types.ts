@@ -17,7 +17,8 @@ import type { createLorebooksStorage } from "../../storage/lorebooks.storage.js"
 import type { PinnedSceneBackground } from "../location-background-pins.js";
 import type { PersonaWardrobeOwner, TrackerWardrobeChangeEvent } from "./tracker-wardrobe.js";
 
-export type AgentResultEffectOrigin = "generate" | "retry";
+/** `backfill`: a step of a tracker backfill (#11942), whose state is a scratch copy and never the chat's. */
+export type AgentResultEffectOrigin = "generate" | "retry" | "backfill";
 
 /** A game-state snapshot row as the tracker effects read it. */
 export type TrackerSnapshotRow = {
@@ -39,6 +40,8 @@ export interface TrackerEffectTarget {
   personaPools?: CharacterStat[];
   /** The card the user plays, when Persona Stats may change its outfit or Form (#10465). */
   personaWardrobe?: PersonaWardrobeOwner | null;
+  /** The Quest Tracker's updates make a new list instead of changing the stored one; locked quests stay. */
+  replaceQuests?: boolean;
   /** The capability gate: built-in agents always pass, a custom agent needs "edit trackers". */
   canEditTrackers: (result: AgentResult) => boolean;
   /** The snapshot for this message and swipe, created from the route's baseline when it doesn't exist yet. */

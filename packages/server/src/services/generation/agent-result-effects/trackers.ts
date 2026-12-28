@@ -232,9 +232,12 @@ export async function applyQuestResult(result: AgentResult, deps: AgentResultEff
     );
     if (updates.length === 0) return;
     const snapshot = await loadSnapshot(deps);
-    const questMerge = applyQuestUpdatesToPlayerStats(parseSnapshotPlayerStats(snapshot), updates, {
-      autoRemoveFullyCompleted: true,
-    });
+    const playerStats = parseSnapshotPlayerStats(snapshot);
+    const questMerge = applyQuestUpdatesToPlayerStats(
+      deps.trackers.replaceQuests ? { ...playerStats, activeQuests: [] } : playerStats,
+      updates,
+      { autoRemoveFullyCompleted: true },
+    );
     const lockState = lockStateOf(snapshot);
     const questPatch = buildLockedPlayerStatsArrayPatch<any>({
       field: "activeQuests",

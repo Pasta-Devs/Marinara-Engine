@@ -60,6 +60,8 @@ export const CHARACTER_TRACKER_STEPS: Record<
 > = {
   generate: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
   retry: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
+  // A backfill's steps only work out the state. Its end result comes in as a `retry` and does the rest once.
+  backfill: { fillAvatars: false, drawPortraits: false, journal: false, wardrobe: true },
 };
 
 /** NPC portraits being drawn right now, per chat. A second re-run while one is still drawing skips that NPC. */
