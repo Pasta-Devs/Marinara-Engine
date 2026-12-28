@@ -139,6 +139,23 @@ Chat Settings 里的 **Reset View**(重置视图) 会清除保存的排列，之
 
 智能体会更新你自定义字段的值。智能体在回答的 `removed` 里写出名称，也可以删除世界字段或 **Custom Tracker** 字段。想保留某个字段，请[锁定它](#lock-mode)。
 
+<a id="bring-card-changes-into-a-chat"></a>
+
+### 把卡片的改动带进聊天
+
+每个聊天都有自己的状态条和自定义字段。在卡片上新增状态条或字段，或者修改状态条的上限或颜色，已经开始的聊天不会跟着变。**Sync from card**(从卡片同步) 会更新聊天，而且不向模型发送任何内容。
+
+1. 点击 Tracker Panel 顶栏里的齿轮（**Open tracker settings**）。
+2. 点击卡片按钮（**Sync from card**）。提示会列出新增或更新了哪些内容。
+
+[State Editor](#the-state-editor) 里也有这个按钮。只有聊天开启了 **Persona Stats** 或 **Character Tracker** 智能体时，它才会出现。
+
+- **用户角色的状态条**：添加聊天里没有的状态条，其余状态条的上限和颜色改为与卡片一致。超过新上限的数值会降到上限。锁定的数值或上限保持不变。
+- **用户角色的自定义字段**：从卡片和 **Persona Stats** 智能体的设置里补上缺少的字段。
+- **场景中的角色**：补上其卡片有而角色没有的自定义字段。
+
+当前的数值会保留，只存在于聊天里的状态条和字段也会保留。
+
 ### 生成新肖像
 
 Character Tracker 有了图像连接后，角色的大卡片就能生成新肖像。在紧凑卡片上，点击 **Feature character card**(设为重点角色卡片) 打开大卡片。Trackers 窗口始终显示大卡片。把鼠标悬停在肖像上，点眼睛按钮按 **Look** 生成一张，或点衬衫按钮按 **Look** 和 **Outfit** 生成。只有角色有服装时，才会出现衬衫按钮。对于角色卡，这会保存一张当前场景专用的肖像，不会替换角色卡自己的头像；点击肖像右上角的 **Revert to card portrait**(恢复为角色卡肖像) 就能换回角色卡肖像。新肖像生成好之前，旧肖像会一直保留；生成失败时，旧肖像也会保留。当前用表情立绘显示的角色会隐藏这些按钮，直到关闭 **Use expression sprites for tracker portraits**(追踪器肖像使用表情立绘)，或者没有匹配的立绘为止。
@@ -193,6 +210,7 @@ Marinara 会保存一份副本，所以之后可以删除原图。对于角色�
 
 - **回合行**：在搜索框下方。它写明你正在编辑的是哪条消息的哪条备选回复，例如“Editing message #12 · swipe 2 of 3”。**Latest**(最新) 标出最新的回合。每条备选回复都有自己的状态，所以想编辑另一条，先切换备选回复。
 - **分区**：**Scene**、**Present Characters**、**Persona Stats**、**Inventory Tracker**、**Custom Tracker Fields** 和 **Active Quests**。手机上，它们是编辑器上方的一排小标签。带圆点的分区表示改过。**Persona Stats** 还会显示在智能体设置中关闭的字段。
+- **Sync from card**：把卡片上新的状态条和自定义字段带进这个回合。见[把卡片的改动带进聊天](#bring-card-changes-into-a-chat)。
 - **搜索**：输入一个键或值，例如 `mood`。点击结果就能跳过去。
 - **Fields**(字段)：每个分区都以 **Fields** 打开，文字、数字和开关值都显示为输入框。
 - **No value**(无值)：空字段会提供 **Text**(文本)、**Number**(数字) 或 **On/off**(开关) 可选。

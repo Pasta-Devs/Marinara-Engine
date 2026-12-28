@@ -139,6 +139,23 @@ Les boutons de l'en-tête du panneau changent la structure du tracker :
 
 Les agents mettent à jour les valeurs de tes champs personnalisés. Un agent peut aussi supprimer un champ de monde ou un champ **Custom Tracker** en le nommant sous `removed` dans sa réponse. Pour garder un champ, [verrouille-le](#lock-mode).
 
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Reporter les changements d'une carte dans un chat
+
+Un chat garde ses propres barres et champs personnalisés. Si tu en ajoutes sur une carte, ou si tu changes le maximum ou la couleur d'une barre, un chat déjà commencé reste comme il était. **Sync from card** (synchroniser depuis la carte) le met à jour, sans rien envoyer à un modèle.
+
+1. Clique sur l'engrenage (**Open tracker settings**) dans l'en-tête du Tracker Panel.
+2. Clique sur le bouton en forme de carte (**Sync from card**). Un message indique ce qui a été ajouté ou mis à jour.
+
+Le [State Editor](#the-state-editor) a le même bouton. Il n'apparaît que si l'agent **Persona Stats** ou **Character Tracker** est activé dans le chat.
+
+- **Barres du persona** : ajoute les barres que le chat n'a pas, et prend sur la carte le maximum et la couleur des autres. Une valeur au-dessus du nouveau maximum descend jusqu'à lui. Une valeur ou un maximum verrouillé ne change pas.
+- **Champs personnalisés du persona** : ajoute ceux qui manquent, depuis la carte et les réglages de l'agent **Persona Stats**.
+- **Personnages de la scène** : ajoute les champs personnalisés que leur carte a et qu'ils n'ont pas.
+
+Les valeurs actuelles restent, tout comme les barres et les champs que seul le chat possède.
+
 ### Créer un nouveau portrait
 
 La grande carte d'un personnage peut créer un nouveau portrait dès que Character Tracker dispose d'une connexion d'images. Sur une carte compacte, clique sur **Feature character card** (mettre en avant la carte du personnage) pour ouvrir la grande carte. La fenêtre Trackers affiche toujours de grandes cartes. Survole le portrait et clique sur le bouton en forme d'œil pour en créer un à partir de **Look**, ou sur le bouton en forme de chemise pour **Look** et **Outfit**. Le bouton en forme de chemise n'apparaît que si le personnage a une tenue. Pour les fiches de personnage, cela enregistre un portrait propre à la scène sans remplacer l'avatar de la fiche, et tu peux cliquer sur **Revert to card portrait** (revenir au portrait de la fiche), dans le coin supérieur droit, pour revenir au portrait de la fiche. L'ancien portrait reste en place jusqu'à ce que le nouveau soit prêt ; si la création échoue, tu gardes l'ancien. Les personnages actuellement affichés avec un sprite d'expression masquent ces boutons jusqu'à ce que tu désactives **Use expression sprites for tracker portraits** (utiliser les sprites d'expression pour les portraits des trackers) ou qu'aucun sprite correspondant n'existe.
@@ -193,6 +210,7 @@ Il s'ouvre sur la section du tracker d'où tu viens. World State s'ouvre sur **S
 
 - **Ligne du tour** : sous le champ de recherche. Elle nomme le message et le swipe que tu modifies, par exemple "Editing message #12 · swipe 2 of 3". **Latest** (le plus récent) marque le tour le plus récent. Chaque swipe a son propre état : change donc de swipe d'abord pour en modifier un autre.
 - **Sections** : **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** et **Active Quests**. Sur téléphone, ce sont des pastilles au-dessus de l'éditeur. Un point signale une section modifiée. **Persona Stats** affiche aussi les champs désactivés dans les réglages de l'agent.
+- **Sync from card** : apporte dans ce tour les nouvelles barres et les nouveaux champs personnalisés des cartes. Voir [Reporter les changements d'une carte dans un chat](#bring-card-changes-into-a-chat).
 - **Recherche** : tape une clé ou une valeur, comme `mood`. Clique sur un résultat pour y aller directement.
 - **Fields** (champs) : chaque section s'ouvre en **Fields**, avec des champs pour le texte, les nombres et les valeurs activé/désactivé.
 - **No value** (aucune valeur) : un champ vide propose un choix entre **Text** (texte), **Number** (nombre) ou **On/off** (activé/désactivé).

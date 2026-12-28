@@ -105,7 +105,7 @@ Jeśli tekst nie jest poprawnym kodem JSON, pasek nie ma którejś z tych warto�
 3. Opcjonalnie: w polu poniżej napisz, jak agent ma śledzić to pole, na przykład kiedy je zmieniać. Tę notatkę czyta tylko agent Persona Stats.
 4. Kliknij **Save** w nagłówku.
 
-Czat, który ma już pola persony, zachowuje własną listę, gdy zmienisz kartę albo przełączysz się na inną personę.
+Czat, który ma już pola persony, zachowuje własną listę, gdy zmienisz kartę albo przełączysz się na inną personę. Aby dodać do niej nowe pola, użyj [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat).
 
 <a id="mrpg-picks-on-a-card"></a>
 

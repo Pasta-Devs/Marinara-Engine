@@ -139,6 +139,23 @@ Los botones de la cabecera del panel cambian la estructura del tracker:
 
 Los agentes actualizan los valores de tus campos personalizados. Un agente también puede borrar un campo del mundo o un campo de **Custom Tracker** si lo nombra en `removed` en su respuesta. Para conservar un campo, [bloquéalo](#lock-mode).
 
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Llevar los cambios de una tarjeta a un chat
+
+Un chat guarda sus propias barras y campos personalizados. Si añades uno a una tarjeta, o cambias el máximo o el color de una barra, un chat que ya empezaste se queda como estaba. **Sync from card** (Sincronizar desde la tarjeta) lo pone al día y no envía nada a ningún modelo.
+
+1. Haz clic en el engranaje (**Open tracker settings**) de la cabecera del Tracker Panel.
+2. Haz clic en el botón de la tarjeta (**Sync from card**). Un mensaje indica qué se ha añadido o actualizado.
+
+El [State Editor](#the-state-editor) tiene el mismo botón. Solo aparece cuando el chat tiene activado el agente **Persona Stats** o **Character Tracker**.
+
+- **Barras de la persona**: añade las barras que el chat no tiene y toma de la tarjeta el máximo y el color de las demás. Un valor por encima del nuevo máximo baja hasta él. Un valor o un máximo bloqueado se queda como está.
+- **Campos personalizados de la persona**: añade los que faltan de la tarjeta y de los ajustes del agente **Persona Stats**.
+- **Personajes de la escena**: añade los campos personalizados que tiene su tarjeta y ellos no.
+
+Los valores actuales se conservan, y también las barras y los campos que solo tiene el chat.
+
 ### Crear un retrato nuevo
 
 La tarjeta grande de un personaje puede crear un retrato nuevo cuando el Character Tracker tiene una conexión de imágenes. En una tarjeta compacta, haz clic en **Feature character card** (Destacar tarjeta de personaje) para abrir la grande. La ventana Trackers siempre muestra tarjetas grandes. Pasa el cursor sobre el retrato y haz clic en el botón del ojo para crear uno a partir del **Look**, o en el botón de la camisa para el **Look** y el **Outfit**. El botón de la camisa solo aparece cuando el personaje tiene un atuendo. En las tarjetas de personaje, esto guarda un retrato solo para la escena actual y no reemplaza el avatar propio de la tarjeta, y puedes hacer clic en **Revert to card portrait** (Volver al retrato de la tarjeta), en la esquina superior derecha, para volver al retrato de la tarjeta. El retrato anterior se queda hasta que el nuevo está listo; si la creación falla, conservas el anterior. Los personajes que se muestran en ese momento con un sprite de expresión ocultan estos botones hasta que se desactiva **Use expression sprites for tracker portraits** (Usar sprites de expresión en los retratos de los trackers) o hasta que no exista un sprite que coincida.
@@ -193,6 +210,7 @@ Se abre en la sección del tracker desde el que llegaste. World State se abre en
 
 - **Línea del turno**: la línea debajo del cuadro de búsqueda. Indica el mensaje y el swipe que estás editando, por ejemplo "Editing message #12 · swipe 2 of 3". **Latest** marca el turno más reciente. Cada swipe tiene su propio estado, así que cambia primero de swipe para editar otro.
 - **Secciones**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** y **Active Quests**. En un teléfono son chips sobre el editor. Un punto marca una sección cambiada. **Persona Stats** también muestra los campos que están desactivados en los ajustes del agente.
+- **Sync from card**: trae a este turno las barras y los campos personalizados nuevos de las tarjetas. Consulta [Llevar los cambios de una tarjeta a un chat](#bring-card-changes-into-a-chat).
 - **Búsqueda**: escribe una clave o un valor, como `mood`. Haz clic en un resultado para ir a él.
 - **Fields** (Campos): cada sección se abre como **Fields**, con cuadros para texto, números y valores de sí/no.
 - **No value** (Sin valor): un campo vacío muestra una opción para elegir entre **Text** (Texto), **Number** (Número) u **On/off** (Sí/no).

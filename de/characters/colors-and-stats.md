@@ -105,7 +105,7 @@ So fügst du einer Persona ein Feld hinzu:
 3. Optional: Schreib in das Feld darunter, wie der Agent den Wert führen soll, zum Beispiel wann er ihn ändert. Nur der Agent Persona Stats liest diese Notiz.
 4. Klick in der Kopfzeile auf **Save**.
 
-Ein Chat, der schon Persona-Felder hat, behält seine eigene Liste, wenn du die Karte änderst oder zu einer anderen Persona wechselst.
+Ein Chat, der schon Persona-Felder hat, behält seine eigene Liste, wenn du die Karte änderst oder zu einer anderen Persona wechselst. Um ihm die neuen Felder hinzuzufügen, nimm [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat).
 
 <a id="mrpg-picks-on-a-card"></a>
 

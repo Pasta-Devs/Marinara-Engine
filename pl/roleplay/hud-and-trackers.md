@@ -139,6 +139,23 @@ Przyciski w nagłówku panelu zmieniają strukturę trackera:
 
 Agenci aktualizują wartości twoich własnych pól. Agent może też usunąć pole świata albo pole **Custom Tracker**, gdy poda jego nazwę w `removed` w swojej odpowiedzi. Aby zachować pole, [zablokuj je](#lock-mode).
 
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Przenieś zmiany z karty do czatu
+
+Czat ma własne paski i własne pola. Gdy dodasz coś do karty albo zmienisz maksimum lub kolor paska, rozpoczęty już czat zostaje taki, jaki był. **Sync from card** (synchronizuj z kartą) go aktualizuje i niczego nie wysyła do modelu.
+
+1. Kliknij zębatkę (**Open tracker settings**) w nagłówku Tracker Panel.
+2. Kliknij przycisk z kartą (**Sync from card**). Komunikat wymienia, co dodano lub zaktualizowano.
+
+[State Editor](#the-state-editor) ma ten sam przycisk. Widać go tylko wtedy, gdy w czacie włączony jest agent **Persona Stats** lub **Character Tracker**.
+
+- **Paski persony**: dodaje paski, których czat nie ma, a pozostałym nadaje maksimum i kolor z karty. Wartość powyżej nowego maksimum spada do niego. Zablokowana wartość lub zablokowane maksimum się nie zmienia.
+- **Własne pola persony**: dodaje brakujące pola z karty i z ustawień agenta **Persona Stats**.
+- **Postacie w scenie**: dodaje własne pola, które są na ich karcie, a których im brakuje.
+
+Bieżące wartości zostają, podobnie jak paski i pola, które ma tylko czat.
+
 ### Utwórz nowy portret
 
 Na dużej karcie postaci da się utworzyć nowy portret, gdy agent Character Tracker ma połączenie do obrazów. Na kompaktowej karcie kliknij **Feature character card** (wyróżnienie karty postaci), żeby otworzyć dużą kartę. Okno Trackers zawsze pokazuje duże karty. Najedź na portret i kliknij przycisk z ikoną oka, żeby utworzyć portret na podstawie pola **Look**, albo przycisk z ikoną koszuli, żeby utworzyć go na podstawie pól **Look** i **Outfit**. Przycisk z ikoną koszuli pojawia się tylko wtedy, gdy postać ma strój. W przypadku kart postaci zapisuje to portret tylko dla bieżącej sceny i nie zastępuje awatara samej karty, a żeby wrócić do portretu z karty, kliknij **Revert to card portrait** (powrót do portretu z karty) w prawym górnym rogu. Stary portret zostaje, dopóki nowy nie będzie gotowy; jeśli tworzenie się nie powiedzie, zostaje stary portret. Postacie pokazywane w danej chwili ze sprite'em wyrazu twarzy ukrywają te przyciski, dopóki ustawienie **Use expression sprites for tracker portraits** jest włączone i istnieje pasujący sprite.
@@ -193,6 +210,7 @@ Edytor otwiera się na sekcji trackera, z którego go otwarto. Na przykład Worl
 
 - **Linia tury**: wiersz pod polem wyszukiwania. Podaje wiadomość i swipe, które edytujesz, na przykład "Editing message #12 · swipe 2 of 3". **Latest** (najnowsza) oznacza najnowszą turę. Każdy swipe ma własny stan, więc żeby edytować inny, najpierw przełącz swipe'a.
 - **Sekcje**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** i **Active Quests**. Na telefonie są chipami nad edytorem. Kropka oznacza sekcję ze zmianami. **Persona Stats** pokazuje też pola wyłączone w ustawieniach agenta.
+- **Sync from card**: przenosi nowe paski i własne pola z kart do tej tury. Zobacz [Przenieś zmiany z karty do czatu](#bring-card-changes-into-a-chat).
 - **Wyszukiwanie**: wpisz klucz lub wartość, na przykład `mood`. Kliknij wynik, aby od razu do niego przejść.
 - **Fields** (pola): każda sekcja otwiera się jako **Fields**, z polami na tekst, liczby i wartości włącz/wyłącz.
 - **No value** (brak wartości): puste pole pokazuje wybór między **Text** (tekst), **Number** (liczba) i **On/off** (włącz/wyłącz).
