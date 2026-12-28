@@ -43,7 +43,7 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
   const { enabledAgentTypes, busy } = useChatAgentRuns(chatId);
   const { data: chat } = useChat(chatId);
   const { data: agentConfigs } = useAgentConfigs();
-  const { data: messageCount } = useTrackerBackfillMessageCount(chatId);
+  const { data: messageCount, isError: countFailed, refetch: recount } = useTrackerBackfillMessageCount(chatId);
   const { retryAgents } = useGenerate();
   /** Undefined when no backfill runs, null before its first step. */
   const run = useTrackerBackfillStore((s) => s.runs[chatId]);
@@ -78,7 +78,7 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
   const requests = steps * requestsPerStep;
   const estimate =
     messageCount === undefined
-      ? t("chat.trackers.backfill.counting")
+      ? t(countFailed ? "chat.trackers.backfill.countFailed" : "chat.trackers.backfill.counting")
       : readable === 0
         ? t("chat.trackers.backfill.empty")
         : t("chat.trackers.backfill.estimate", {
@@ -110,6 +110,7 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
             <button
               type="button"
               onClick={() => useChatStore.getState().stopGeneration(chatId)}
+              disabled={run?.saving}
               className={SHEET_BUTTON_DESTRUCTIVE}
             >
               {t("ui.chat.summarypopover.stop")}
@@ -120,14 +121,20 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
           </>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={() => void start()}
-              disabled={busy || chosen.length === 0 || steps === 0}
-              className={SHEET_BUTTON_PRIMARY}
-            >
-              {t("chat.trackers.backfill.start")}
-            </button>
+            {countFailed && messageCount === undefined ? (
+              <button type="button" onClick={() => void recount()} className={SHEET_BUTTON_PRIMARY}>
+                {t("capabilities.actions.tryAgain")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void start()}
+                disabled={busy || chosen.length === 0 || steps === 0}
+                className={SHEET_BUTTON_PRIMARY}
+              >
+                {t("chat.trackers.backfill.start")}
+              </button>
+            )}
             <button type="button" onClick={onClose} className={SHEET_BUTTON_QUIET}>
               {t("chat.delete.dialog.cancel")}
             </button>
@@ -142,9 +149,15 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
       {running ? (
         <div className="space-y-3">
           <BackfillProgress
-            completed={run ? run.step - 1 : 0}
+            completed={run ? (run.saving ? run.steps : run.step - 1) : 0}
             total={run?.steps ?? 1}
-            label={run ? t("chat.trackers.backfill.progress", { ...run }) : t("chat.trackers.backfill.starting")}
+            label={
+              run?.saving
+                ? t("chat.trackers.backfill.saving")
+                : run
+                  ? t("chat.trackers.backfill.progress", { ...run })
+                  : t("chat.trackers.backfill.starting")
+            }
           />
           <p className={HELP_CLASS}>{t("chat.trackers.backfill.runningHelp")}</p>
         </div>

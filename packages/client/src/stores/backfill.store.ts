@@ -61,6 +61,8 @@ export interface TrackerBackfillStep {
   /** The numbers of the first and last message of the step. */
   from: number;
   to: number;
+  /** Every step is read and the end is being saved, which Stop no longer holds back. */
+  saving?: boolean;
 }
 
 interface TrackerBackfillState {

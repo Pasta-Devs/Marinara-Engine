@@ -4349,6 +4349,10 @@ export function useGenerate() {
       let imagePromptReviewRequested = false;
       let customLorebookBackfillEmpty = false;
       let finished = false;
+      const reportStoppedBackfill = () => {
+        const saving = useTrackerBackfillStore.getState().runs[chatId]?.saving;
+        toast.info(translate(saving ? "chat.trackers.backfill.stoppedSaving" : "chat.trackers.backfill.stopped"));
+      };
 
       try {
         const flushPatch = useGameStateStore.getState().flushPatch;
@@ -4812,7 +4816,7 @@ export function useGenerate() {
           if (customLorebookBackfillEmpty) {
             // The status event already explained that there was no work to do.
           } else if (options?.trackerBackfill && !finished) {
-            toast.info(translate("chat.trackers.backfill.stopped"));
+            reportStoppedBackfill();
           } else if (options?.lorebookKeeperBackfill) {
             toast.success("Lorebook Keeper backfill completed");
           } else if (options?.customLorebookBackfill) {
@@ -4829,7 +4833,7 @@ export function useGenerate() {
         }
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
-          if (options?.trackerBackfill) toast.info(translate("chat.trackers.backfill.stopped"));
+          if (options?.trackerBackfill) reportStoppedBackfill();
           return false;
         }
         hasError = true;
@@ -4853,6 +4857,8 @@ export function useGenerate() {
         if (stillOwner) {
           useChatStore.getState().setAbortController(chatId, null);
           useChatStore.getState().setBackgroundIllustration(chatId, false);
+          // Coming back to the chat during the run showed it as streaming.
+          if (useChatStore.getState().streamingChatId === chatId) useChatStore.getState().setStreaming(false);
         }
         if (isTrackerRetry) useGameStateStore.getState().clearRefreshingChat(chatId);
         if (hasError && isActiveChat()) {

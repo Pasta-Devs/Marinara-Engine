@@ -402,11 +402,21 @@ test("Backfill Trackers shows its cost and progress, saves nothing when stopped,
     await expect(dialog.getByText("1 step, about 1 request.")).toBeVisible();
     await dialog.getByRole("button", { name: "Start Backfill" }).click();
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    // Leaving the chat and coming back shows it as busy until the end, and no longer.
+    for (const id of [null, chat.id]) {
+      await page.evaluate(async (chatId) => {
+        const path = "/src/stores/chat.store.ts";
+        const { useChatStore } = await import(path);
+        useChatStore.getState().setActiveChatId(chatId);
+      }, id);
+    }
+    await expect(page.getByRole("button", { name: "Stop generating" })).toBeVisible();
     dialog = await open("Show Backfill Progress");
     await expect.poll(() => held.length).toBeGreaterThan(0);
     held.splice(0).forEach((answer) => answer());
     await expect(page.getByText("The trackers caught up with the chat.")).toBeVisible();
     await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Stop generating" })).toHaveCount(0);
     expect(asked[0]).toContain("Message 9.");
     expect(asked[0]).not.toContain("Message 8.");
     expect(await location()).toMatch(/^Harbor/u);

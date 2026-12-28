@@ -194,7 +194,7 @@ export type AgentRetryOptions = {
   backfillStep?: {
     messages: any[];
     target: { messageId: string; swipeIndex: number };
-    onResults: (agents: readonly ResolvedAgent[], results: readonly AgentResult[]) => void;
+    onResults: (results: readonly AgentResult[]) => void;
   };
   /** The end of a tracker backfill: these results are saved as if the agents had just returned them. */
   backfillResults?: { results: AgentResult[]; replaceQuests: boolean };
@@ -1378,10 +1378,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       new Map([...customLorebookReadBehindTargets].map(([agentId, target]) => [agentId, target.messageId])),
       abortController.signal,
     );
-    backfillStep?.onResults(
-      nonLorebookAgents.map((entry) => entry.resolved),
-      permittedResults,
-    );
+    backfillStep?.onResults(permittedResults);
     for (const entry of lorebookKeeperRunEntries) {
       if (abortController.signal.aborted) return;
       try {

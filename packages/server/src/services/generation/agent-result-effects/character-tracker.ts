@@ -356,6 +356,7 @@ async function applyPresentCharacters(
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
+    if (deps.origin === "backfill") throw err;
     logger.error(
       err,
       "[agent-effects] Failed to apply character-tracker update origin=%s chatId=%s messageId=%s swipeIndex=%d",

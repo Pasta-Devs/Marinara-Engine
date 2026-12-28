@@ -23,6 +23,7 @@ const {
   applyTrackerFieldLocksToGameStatePatch,
   characterDataSchema,
   replaceBuiltInAgentDefinitions,
+  setChatWardrobePick,
   worldCustomFieldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
 const { parseGameStateRow } = await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
@@ -1271,6 +1272,7 @@ try {
       { step: 1, steps: 3, from: 3, to: 8 },
       { step: 2, steps: 3, from: 9, to: 13 },
       { step: 3, steps: 3, from: 14, to: 14 },
+      { step: 3, steps: 3, from: 14, to: 14, saving: true },
     ],
   );
   const lastProgress = keptEvents.map((event) => event.type).lastIndexOf("tracker_backfill_progress");
@@ -1398,17 +1400,36 @@ try {
   assert.deepEqual(refusedPrompts.map(messagesRead), [[14]]);
   assert.equal(recovered.at(-1)?.type, "done");
 
+  // An outfit picked while the steps run is kept as well.
+  const dressed = await backfillChat({ presentCharacters: [] });
+  const pickGown = async (prompt: string) => {
+    if (prompt.includes("MSG_14_")) {
+      const metadata = JSON.parse((await chats.getById(dressed.id))!.metadata);
+      await chats.patchMetadata(dressed.id, setChatWardrobePick(metadata, "character", mira.id, "outfit", "gown"));
+    }
+    return storyAnswers(prompt);
+  };
+  const answerFailing = answerTrackers;
+  answerTrackers = pickGown;
+  assert.deepEqual(outfitChanges(await backfill(dressed.id)), []);
+  answerTrackers = answerFailing;
+
   // A step whose answers came but did not reach the state is read again too.
   const unapplied = await backfillChat();
   await chats.patchMetadata(unapplied.id, { activeAgentIds: [...backfillTypes, "hierarchical-maps"] });
-  let breaks = 1;
+  /** Only a step's effects ask for the reply it belongs to. */
+  let applied = 0;
+  let brokenSaves = 1;
   const removeFailingProjection = registerCapabilityService("hierarchical-maps:projection", {
     resolveOwnerSpatialProjection: async (_chatId: string, options: { exactAnchor?: unknown }) => {
-      // Only a step's effects ask for the reply it belongs to.
-      if (options.exactAnchor && breaks-- > 0) throw new Error("NOT_APPLIED");
+      if (options.exactAnchor && ++applied === 1) throw new Error("NOT_APPLIED");
       return null;
     },
-    projectGameSnapshotLocation: (snapshot: object | null) => snapshot,
+    projectGameSnapshotLocation: (snapshot: object | null) => {
+      // The second step: the error of a tracker's own save, which a re-run only logs.
+      if (applied === 3 && brokenSaves-- > 0) throw new Error("NOT_SAVED");
+      return snapshot;
+    },
   });
   try {
     promptStart = trackerPrompts.length;
@@ -1416,7 +1437,7 @@ try {
     steps = trackerPrompts.slice(promptStart);
     assert.deepEqual(
       steps.map((prompt) => messagesRead(prompt)[0]),
-      [3, 3, 9, 14],
+      [3, 3, 9, 9, 14],
     );
     assert.equal(applied.at(-1)?.type, "done");
     assert.equal((await endState(unapplied)).weather, "Fog");
@@ -1435,6 +1456,26 @@ try {
   assert.match(failure.data, /could not read messages 14-14, so nothing was saved/);
   assert.partialDeepStrictEqual(failure.trackerBackfill, { from: 14, to: 14 });
   assert.deepEqual(await failed.contents(), failed.before);
+
+  // So do a step that is larger than the model's context, and a tracker whose connection is gone.
+  refusals = 0;
+  const connectionStore = createConnectionsStorage(db);
+  await connectionStore.update(connection.id, { maxContext: 4000 });
+  const tooLong = await backfillChat();
+  promptStart = trackerPrompts.length;
+  const tooLongFailure = (await backfill(tooLong.id, { lastMessages: 8 })).at(-1)!;
+  assert.match(tooLongFailure.data, /messages 7-11, .*exceeds the context cap/);
+  assert.equal(trackerPrompts.length, promptStart, "nothing is sent without its oldest messages");
+  assert.deepEqual(await tooLong.contents(), tooLong.before);
+  assert.equal((await backfill(tooLong.id, { lastMessages: 5 })).at(-1)?.type, "done", "shorter messages fit");
+  await connectionStore.update(connection.id, { maxContext: connection.maxContext });
+  const questAgent = (await agents.list()).find((agent) => agent.type === "quest")!;
+  await agents.update(questAgent.id, { connectionId: "deleted-connection" });
+  const disconnected = await backfillChat();
+  const disconnectedEvents = await backfill(disconnected.id);
+  assert.partialDeepStrictEqual(disconnectedEvents.at(-1)!.trackerBackfill, { from: 3, to: 8 });
+  assert.deepEqual(await disconnected.contents(), disconnected.before);
+  await agents.update(questAgent.id, { connectionId: connection.id });
 
   // So does a Stop.
   const stopped = await backfillChat();

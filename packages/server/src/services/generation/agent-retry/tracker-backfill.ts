@@ -166,10 +166,9 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
             backfillStep: {
               messages: messages.map(({ message }) => message),
               target,
-              onResults: (agents, results) => {
-                failed = agents
-                  .map((agent) => agent.type)
-                  .filter((type) => !results.some((result) => result.agentType === type && result.success));
+              onResults: (results) => {
+                // Also a tracker without a result, such as one whose connection is gone.
+                failed = types.filter((type) => !results.some((result) => result.agentType === type && result.success));
                 reason = results.find((result) => !result.success)?.error ?? "";
                 for (const result of results) {
                   if (!result.success) continue;
@@ -202,10 +201,12 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
       return { failed, reason };
     };
 
+    let progress = {};
     for (let step = 0; step < steps; step++) {
       const messages = history.slice(step * stepMessages, (step + 1) * stepMessages);
       const range = { from: messages[0]!.number, to: messages.at(-1)!.number };
-      sendSseEvent(reply, { type: "tracker_backfill_progress", data: { step: step + 1, steps, ...range } });
+      progress = { step: step + 1, steps, ...range };
+      sendSseEvent(reply, { type: "tracker_backfill_progress", data: progress });
       let outcome = await readStretch(agentTypes, messages, step === 0);
       if (outcome.failed.length > 0) outcome = await readStretch(outcome.failed, messages, false);
       if (outcome.failed.length === 0) continue;
@@ -225,8 +226,9 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
       return;
     }
 
-    // Read again: the person may have changed a tracker meanwhile.
+    // Read again: the person may have changed a tracker or an outfit meanwhile.
     const { stored: latest } = await readChat();
+    const { metadata } = (await chats.getById(chatId)) ?? chat;
     const end = await scratchStates.getLatest(chatId);
     signal.throwIfAborted();
     const replies = trackerBackfillReplies(
@@ -235,10 +237,12 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
       {
         questDescriptions,
         foundLists,
-        wardrobe: keepFilled ? wardrobe.filter((change) => !hasPick(chat.metadata, change)) : wardrobe,
+        wardrobe: keepFilled ? wardrobe.filter((change) => !hasPick(metadata, change)) : wardrobe,
       },
       keepFilled,
     );
+    // From here a stop would leave half of it saved, so it no longer counts, and the screen is told.
+    sendSseEvent(reply, { type: "tracker_backfill_progress", data: { ...progress, saving: true } });
     await saveResults(
       {
         ...options,
@@ -247,7 +251,6 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
           replaceQuests: !keepFilled && questDescriptions.size > 0,
         },
       },
-      // From here a stop would leave half of it saved.
       { ...run, abortController: new AbortController() },
     );
   };
