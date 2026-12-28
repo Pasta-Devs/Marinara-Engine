@@ -11,6 +11,7 @@ import {
   type AgentResult,
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
+import { eq } from "../../../db/file-query.js";
 import { chats as chatsTable, gameStateSnapshots } from "../../../db/schema/index.js";
 import { withScratchTables } from "../../../db/scratch-tables.js";
 import { logger } from "../../../lib/logger.js";
@@ -137,16 +138,18 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
 
     /** Runs these trackers over one stretch and returns the ones that failed, with the reason. */
     const readStretch = async (types: string[], messages: typeof history, firstStep: boolean) => {
-      let failed = types;
-      let reason = "";
+      const putBack = await rememberTrackers(scratch, chatId);
+      let results: readonly AgentResult[] = [];
+      const outfits: TrackerWardrobeChangeEvent[] = [];
+      const lists: string[] = [];
       const output = createGenerationEventSink({
         onEvent: (event) => {
           if (event.type === "wardrobe_changed") {
-            wardrobe.push(...(event.data as { changes: TrackerWardrobeChangeEvent[] }).changes);
+            outfits.push(...(event.data as { changes: TrackerWardrobeChangeEvent[] }).changes);
           } else if (event.type === "game_state_patch") {
             const { playerStats } = event.data as { playerStats?: Record<string, unknown> };
             for (const [list, rows] of Object.entries(playerStats ?? {})) {
-              if (Array.isArray(rows) && rows.length > 0) foundLists.add(list);
+              if (Array.isArray(rows) && rows.length > 0) lists.push(list);
             }
           } else if (
             event.type === "agent_debug" ||
@@ -166,26 +169,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
             backfillStep: {
               messages: messages.map(({ message }) => message),
               target,
-              onResults: (results) => {
-                // Also a tracker without a result, such as one whose connection is gone.
-                failed = types.filter((type) => !results.some((result) => result.agentType === type && result.success));
-                reason = results.find((result) => !result.success)?.error ?? "";
-                for (const result of results) {
-                  if (!result.success) continue;
-                  const sofar = totals.get(result.agentType);
-                  totals.set(result.agentType, {
-                    ...result,
-                    tokensUsed: result.tokensUsed + (sofar?.tokensUsed ?? 0),
-                    durationMs: result.durationMs + (sofar?.durationMs ?? 0),
-                  });
-                  if (result.agentType !== "quest") continue;
-                  for (const { questName, description } of normalizeQuestUpdates(
-                    (result.data as { updates?: unknown } | null)?.updates,
-                  )) {
-                    questDescriptions.set(questName, description || questDescriptions.get(questName) || "");
-                  }
-                }
-              },
+              onResults: (stepResults) => (results = stepResults),
             },
           },
           { ...run, reply: output, activeAgentRun: { ...activeAgentRun } },
@@ -193,12 +177,33 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
       } catch (error) {
         signal.throwIfAborted();
         logger.warn(error, "[tracker-backfill] Step failed chatId=%s", chatId);
-        // The answers may be in and still not be in the state, so all of these trackers read the stretch again.
-        failed = types;
-        reason = error instanceof Error ? error.message : "";
+        // Some of the answers may be in the state already. It goes back, and all of these trackers read again.
+        await putBack();
+        return { failed: types, reason: error instanceof Error ? error.message : "" };
       }
       signal.throwIfAborted();
-      return { failed, reason };
+      wardrobe.push(...outfits);
+      for (const list of lists) foundLists.add(list);
+      const read = results.filter((result) => result.success);
+      for (const result of read) {
+        const sofar = totals.get(result.agentType);
+        totals.set(result.agentType, {
+          ...result,
+          tokensUsed: result.tokensUsed + (sofar?.tokensUsed ?? 0),
+          durationMs: result.durationMs + (sofar?.durationMs ?? 0),
+        });
+        if (result.agentType !== "quest") continue;
+        for (const { questName, description } of normalizeQuestUpdates(
+          (result.data as { updates?: unknown } | null)?.updates,
+        )) {
+          questDescriptions.set(questName, description || questDescriptions.get(questName) || "");
+        }
+      }
+      return {
+        // Also a tracker without a result, such as one whose connection is gone.
+        failed: types.filter((type) => !read.some((result) => result.agentType === type)),
+        reason: results.find((result) => !result.success)?.error ?? "",
+      };
     };
 
     let progress = {};
@@ -243,16 +248,58 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     );
     // From here a stop would leave half of it saved, so it no longer counts, and the screen is told.
     sendSseEvent(reply, { type: "tracker_backfill_progress", data: { ...progress, saving: true } });
-    await saveResults(
-      {
-        ...options,
-        backfillResults: {
-          results: [...totals.values()].map((result) => ({ ...result, data: replies[result.agentType] })),
-          replaceQuests: !keepFilled && questDescriptions.size > 0,
-        },
-      },
-      { ...run, abortController: new AbortController() },
-    );
+    const save = async () => {
+      const putBack = await rememberTrackers(db, chatId);
+      const events: Parameters<typeof sendSseEvent>[1][] = [];
+      try {
+        await saveResults(
+          {
+            ...options,
+            backfillResults: {
+              results: [...totals.values()].map((result) => ({ ...result, data: replies[result.agentType] })),
+              replaceQuests: !keepFilled && questDescriptions.size > 0,
+            },
+          },
+          {
+            ...run,
+            reply: createGenerationEventSink({ onEvent: (event) => events.push(event), onFinish: () => {} }),
+            abortController: new AbortController(),
+          },
+        );
+      } catch (error) {
+        logger.error(error, "[tracker-backfill] Could not save chatId=%s", chatId);
+        await putBack();
+        const reason = error instanceof Error ? error.message : "";
+        throw new Error(`The trackers could not be saved, so nothing has changed. ${reason}`.trim());
+      }
+      for (const event of events) sendSseEvent(reply, event);
+    };
+    await (activeAgentRun.saving = save());
+  };
+}
+
+/** What the trackers' results write into the chat's metadata, next to its tracker states. */
+const TRACKER_METADATA_KEYS = [
+  CHAT_WARDROBE_METADATA_KEY,
+  "gameJournal",
+  "gameNpcs",
+  "gameMap",
+  "gameMaps",
+  "activeGameMapId",
+];
+
+/** Returns a call that puts the chat's trackers back to what they are now. */
+async function rememberTrackers(db: DB, chatId: string): Promise<() => Promise<void>> {
+  const chats = createChatsStorage(db);
+  const ofChat = eq(gameStateSnapshots.chatId, chatId);
+  const states = await db.select().from(gameStateSnapshots).where(ofChat);
+  const metadata = parseExtra((await chats.getById(chatId))?.metadata);
+  return async () => {
+    await db.transaction(async (tx) => {
+      await tx.delete(gameStateSnapshots).where(ofChat);
+      if (states.length > 0) await tx.insert(gameStateSnapshots).values(states);
+    });
+    await chats.patchMetadata(chatId, Object.fromEntries(TRACKER_METADATA_KEYS.map((key) => [key, metadata[key]])));
   };
 }
 

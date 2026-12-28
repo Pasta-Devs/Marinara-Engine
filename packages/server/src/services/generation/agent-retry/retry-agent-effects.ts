@@ -153,6 +153,7 @@ import { retryLorebookImageEntries, retryIllustratorClipCast, readRetryTextRewri
 export async function applyRetryResultEffects(args: {
   db: DB;
   origin?: AgentResultEffectOrigin;
+  strict?: boolean;
   /** The quests in the results are the whole list (a tracker backfill that replaces the old values). */
   replaceQuests?: boolean;
   reply: any;
@@ -705,6 +706,7 @@ export async function applyRetryResultEffects(args: {
     // this saves them.
     await applyAgentResultEffect(result, {
       origin,
+      strict: args.strict,
       chatId,
       messageId: retryMessageId,
       swipeIndex: retrySwipeIndex,

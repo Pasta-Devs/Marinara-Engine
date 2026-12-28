@@ -17,10 +17,7 @@ import type { createLorebooksStorage } from "../../storage/lorebooks.storage.js"
 import type { PinnedSceneBackground } from "../location-background-pins.js";
 import type { PersonaWardrobeOwner, TrackerWardrobeChangeEvent } from "./tracker-wardrobe.js";
 
-/**
- * `backfill`: a step of a tracker backfill (#11942), whose state is a scratch copy and never the chat's. A result it
- * cannot apply throws, so the step is read again; the other origins log it and go on.
- */
+/** `backfill`: a step of a tracker backfill (#11942), whose state is a scratch copy and never the chat's. */
 export type AgentResultEffectOrigin = "generate" | "retry" | "backfill";
 
 /** A game-state snapshot row as the tracker effects read it. */
@@ -216,6 +213,8 @@ export interface CharacterTrackerTarget {
 
 export interface AgentResultEffectDeps {
   origin: AgentResultEffectOrigin;
+  /** A tracker backfill: a result that cannot be applied throws, instead of being logged and left out. */
+  strict?: boolean;
   chatId: string;
   /** The assistant message the agents ran for. */
   messageId: string | null;

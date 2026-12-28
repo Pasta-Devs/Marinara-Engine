@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { setTimeout as sleep } from "node:timers/promises";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
@@ -1414,36 +1415,85 @@ try {
   assert.deepEqual(outfitChanges(await backfill(dressed.id)), []);
   answerTrackers = answerFailing;
 
-  // A step whose answers came but did not reach the state is read again too.
+  // A step whose answers came but did not all reach the state is read again too, from the state before it.
   const unapplied = await backfillChat();
   await chats.patchMetadata(unapplied.id, { activeAgentIds: [...backfillTypes, "hierarchical-maps"] });
-  /** Only a step's effects ask for the reply it belongs to. */
+  /** Only the effects of a step, and of the save at the end, ask for the reply they belong to. */
   let applied = 0;
-  let brokenSaves = 1;
+  let trackerReads = 0;
+  let failAt = [0, 0];
+  let whileSaving = async () => {};
   const removeFailingProjection = registerCapabilityService("hierarchical-maps:projection", {
     resolveOwnerSpatialProjection: async (_chatId: string, options: { exactAnchor?: unknown }) => {
-      if (options.exactAnchor && ++applied === 1) throw new Error("NOT_APPLIED");
+      if (!options.exactAnchor) return null;
+      applied++;
+      trackerReads = 0;
+      if (applied === 1) throw new Error("NOT_APPLIED");
+      if (applied === 6) await whileSaving();
       return null;
     },
+    injectOwnerSpatialPrompt: () => undefined,
     projectGameSnapshotLocation: (snapshot: object | null) => {
-      // The second step: the error of a tracker's own save, which a re-run only logs.
-      if (applied === 3 && brokenSaves-- > 0) throw new Error("NOT_SAVED");
+      // The error of a tracker's own save, which a re-run only logs, after other trackers were saved.
+      if (applied === failAt[0] && ++trackerReads === failAt[1]) throw new Error("NOT_SAVED");
       return snapshot;
     },
   });
   try {
+    let storms = 1;
+    answerTrackers = async (prompt) => {
+      const answers = storyAnswers(prompt);
+      const stormy = messagesRead(prompt)[0] === 9 && storms-- > 0;
+      return stormy ? { ...answers, "world-state": { location: "Bridge", weather: "Storm" } } : answers;
+    };
+    failAt = [3, 4];
     promptStart = trackerPrompts.length;
-    const applied = await backfill(unapplied.id);
+    // A reply asked for while the end is saved waits for it.
+    let reply: ReturnType<typeof app.inject> | undefined;
+    const mainPromptCount = mainPrompts.length;
+    whileSaving = async () => {
+      reply = app.inject({
+        method: "POST",
+        url: "/api/generate",
+        payload: { chatId: unapplied.id, connectionId: connection.id, userMessage: "And then?", streaming: false },
+      });
+      reply.catch(() => {});
+      for (let waited = 0; waited < 20 && mainPrompts.length === mainPromptCount; waited++) await sleep(50);
+      assert.equal(mainPrompts.length, mainPromptCount, "a reply waits for the save");
+    };
+    const appliedEvents = await backfill(unapplied.id);
     steps = trackerPrompts.slice(promptStart);
     assert.deepEqual(
       steps.map((prompt) => messagesRead(prompt)[0]),
       [3, 3, 9, 9, 14],
     );
-    assert.equal(applied.at(-1)?.type, "done");
-    assert.equal((await endState(unapplied)).weather, "Fog");
+    assert.equal(appliedEvents.at(-1)?.type, "done");
+    assert.equal((await endState(unapplied)).weather, "Fog", "nothing of the first try stays");
+    const replied = await reply;
+    assert.ok(mainPrompts.length > mainPromptCount, replied?.body);
+
+    // An end that cannot be saved whole is not saved at all, and the screen shows none of it.
+    answerTrackers = async (prompt) => storyAnswers(prompt);
+    const unsaved = await backfillChat();
+    await chats.patchMetadata(unsaved.id, { activeAgentIds: [...backfillTypes, "hierarchical-maps"] });
+    const unsavedBefore = await unsaved.contents();
+    applied = 1;
+    whileSaving = async () => {};
+    // The save's context asks once too.
+    failAt = [6, 6];
+    const unsavedEvents = await backfill(unsaved.id, { keepFilled: false });
+    assert.equal(applied, 6);
+    assert.equal(unsavedEvents.at(-1)?.type, "error");
+    assert.match(unsavedEvents.at(-1)!.data, /could not be saved, so nothing has changed/);
+    assert.ok(!unsavedEvents.some((event) => event.type === "game_state_patch"));
+    const { chat: unsavedChat, ...unsavedRest } = await unsaved.contents();
+    const { chat: chatBefore, ...restBefore } = unsavedBefore;
+    assert.deepEqual(JSON.parse(unsavedChat!.metadata), JSON.parse(chatBefore!.metadata));
+    assert.deepEqual(unsavedRest, restBefore);
   } finally {
     removeFailingProjection();
   }
+  answerTrackers = answerFailing;
 
   // The second failure ends the run, and nothing of it is saved.
   const failed = await backfillChat();

@@ -149,6 +149,8 @@ export type ActiveAgentRun = {
   presenceSkips?: ConversationPresenceSkips;
   /** #10955: the id the client gave this run; a Stop that sends another id leaves it running. */
   stopId?: string;
+  /** #11942: a tracker backfill's save, which no Stop ends; a new reply waits for it. */
+  saving?: Promise<unknown>;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {
@@ -1374,7 +1376,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
       agentsStore,
       chatId,
       retryMessageId,
-      backfillStep ? [] : permittedResults,
+      backfillStep || backfillResults ? [] : permittedResults,
       new Map([...customLorebookReadBehindTargets].map(([agentId, target]) => [agentId, target.messageId])),
       abortController.signal,
     );
@@ -1397,6 +1399,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
     await applyRetryResultEffects({
       db,
       origin: backfillStep ? "backfill" : "retry",
+      strict: !!(backfillStep || backfillResults),
       replaceQuests: backfillResults?.replaceQuests,
       reply,
       chatId,
@@ -1439,6 +1442,8 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
           }
         : undefined,
     });
+    // After the trackers: a backfill that could not save them records nothing.
+    if (backfillResults) await persistRetryResults(agentsStore, chatId, retryMessageId, permittedResults);
 
     if (customLorebookBackfillTarget && customLorebookBackfillEffectStatus === "applied") {
       // Backfill exposes only idempotent lorebook writes, so a cursor write

@@ -74,7 +74,7 @@ async function writeJournal(deps: AgentResultEffectDeps, transform: Parameters<t
 
 function logFailure(err: unknown, deps: AgentResultEffectDeps, what: string, level: "error" | "warn" = "error") {
   deps.signal?.throwIfAborted();
-  if (deps.origin === "backfill") throw err;
+  if (deps.strict) throw err;
   logger[level](
     err,
     "[agent-effects] Failed to apply %s origin=%s chatId=%s messageId=%s swipeIndex=%d",

@@ -150,6 +150,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       tracked = { characters: handover.previousCharacters, fieldLocks: handover.fieldLocks };
     } catch (err) {
       deps.signal?.throwIfAborted();
+      if (deps.strict) throw err;
       logger.warn(err, "[agent-effects] tracker wardrobe: could not read the tracker locks origin=%s", deps.origin);
       return;
     }
@@ -356,7 +357,7 @@ async function applyPresentCharacters(
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
-    if (deps.origin === "backfill") throw err;
+    if (deps.strict) throw err;
     logger.error(
       err,
       "[agent-effects] Failed to apply character-tracker update origin=%s chatId=%s messageId=%s swipeIndex=%d",

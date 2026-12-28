@@ -315,7 +315,7 @@ async function applyWardrobeChanges(
     return changed;
   } catch (err) {
     deps.signal?.throwIfAborted();
-    if (deps.origin === "backfill") throw err;
+    if (deps.strict) throw err;
     logger.warn(
       err,
       "[agent-effects] %s: failed to change the wardrobe origin=%s chatId=%s",
