@@ -470,6 +470,33 @@ for (const mode of MODES) {
         await expect(formLine(page, "New scene")).toHaveText("/scene A rainy night");
       });
 
+      // The menu hands focus back one frame after it closes, and WebKit can hold that frame back (#11901).
+      test("a form's field keeps the focus when the closed menu's frame comes late", async ({ page }) => {
+        await openChat(page, chatId);
+        await openMenu(page);
+        await page.evaluate(() => {
+          const request = window.requestAnimationFrame;
+          const late: FrameRequestCallback[] = [];
+          window.requestAnimationFrame = (frame) => late.push(frame);
+          window.addEventListener(
+            "late-frames",
+            () => {
+              window.requestAnimationFrame = request;
+              late.forEach((frame) => request(frame));
+            },
+            { once: true },
+          );
+        });
+        await row(page, "New scene").click();
+        const scene = form(page, "New scene");
+        const field = scene.getByLabel("What happens (optional)");
+        await field.focus();
+        await page.evaluate(() => window.dispatchEvent(new Event("late-frames")));
+        // The sheet slides up in a frame after the menu's.
+        await waitForPickerWindow(scene);
+        await expect(field).toBeFocused();
+      });
+
       test("Speak as and HTML panel build their lines", async ({ page, request }, testInfo) => {
         await openChat(page, chatId);
         // A picture attached first goes with the character's message, as typed /as takes it (#10674).

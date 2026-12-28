@@ -76,13 +76,15 @@ assert.deepEqual(drawnSpeakers, ["Gon", "Gon", null]);
 const { renderToStaticMarkup } = createRequire(new URL("../../../packages/client/package.json", import.meta.url))(
   "react-dom/server",
 );
+// "_" is the margin that stands for the first empty line between two paragraphs, so that a browser copies it once.
 const drawn = (text: string, blankLines: "written" | "compact") =>
   (renderToStaticMarkup(renderMarkdownBlocks(text, (inline) => [inline], "md", blankLines)) as string)
+    .replace(/<p[^>]*after-empty-line[^>]*>/g, "_[")
     .replace(/<p[^>]*>/g, "[")
     .replace(/<\/p>/g, "]")
     .replace(/<\/?span[^>]*>/g, "");
-assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd", "written"), "[a\nb]\n[c]\n\n\n[d]");
-assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd", "compact"), "[a\nb][c]\n\n[d]");
+assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd", "written"), "[a\nb]_[c]_[\n\nd]");
+assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd", "compact"), "[a\nb][c][\n\nd]");
 for (const style of ["written", "compact"] as const) {
   assert.match(drawn("a\n\n> q\n\nb", style), /^\[a\]<blockquote.*<\/blockquote>\[b\]$/s);
   assert.match(drawn("a\n\n\n> q\n\n\nb", style), /^\[a\]\n<blockquote.*<\/blockquote>\n\[b\]$/s);
