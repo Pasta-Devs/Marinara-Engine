@@ -425,12 +425,32 @@ try {
           mkdirSync(resolve(home, name), { recursive: true });
         symlinkSync(join(scratch, "outside"), join(home, ".new-bbbbbbbbbbbb"), "junction");
         writeFileSync(join(home, ".new-cccccccccccc.tar.gz"), "a download");
+        // The tools of a copy that is gone go. A folder that only ends in .tools stays, like one without the app's record.
+        for (const name of [
+          "overhaul-01234567.tools",
+          "3.1.0-eeeeeeee.tools",
+          "my-data.tools",
+          "staging-89abcdef.tools",
+        ])
+          mkdirSync(join(home, name));
+        for (const name of ["overhaul-01234567.tools", "3.1.0-eeeeeeee.tools", "my-data.tools"])
+          writeFileSync(join(home, name, "copy.json"), "{}");
+        // Source mode puts the download in before the record, and a stop in between leaves only that.
+        mkdirSync(join(home, "3.2.0-beta.1-dddddddd.tools"));
+        writeFileSync(join(home, "3.2.0-beta.1-dddddddd.tools", "source.tar.gz"), "a download");
         // A store given by a path through a link in a folder there: the folder holds it, wherever the link leads.
         const holder = join(home, ".new-dddddddddddd");
         mkdirSync(holder);
         symlinkSync(join(scratch, "outside"), join(holder, "storage"), "junction");
         await removeLeftovers(home, undefined, [data, join(holder, "storage")]);
-        assert.deepEqual(readdirOf(home), [".new-0123456789ab", ".new-bbbbbbbbbbbb", ".new-data", ".new-dddddddddddd"]);
+        assert.deepEqual(readdirOf(home), [
+          ".new-0123456789ab",
+          ".new-bbbbbbbbbbbb",
+          ".new-data",
+          ".new-dddddddddddd",
+          "my-data.tools",
+          "staging-89abcdef.tools",
+        ]);
         assert.ok(existsSync(join(scratch, "outside", "image.png")), "a link's folder stays");
         const refusal = await prepareMove(join(userData, "channels", "my data"), {
           ...{ dataDir: join(scratch, "data"), storageDir: join(scratch, "data", "storage") },
