@@ -45,7 +45,7 @@ Maris Karte steht neben den echten Bildschirmen, und ein Ring zeigt, was du als 
 
 Du wählst deinen eigenen Weg:
 
-- **Dein Charakter.** Wähl **Write my own** (Selbst schreiben) oder **Pick one made by others** (Einen fertigen aussuchen), um Charakterkarten anzusehen, die andere online teilen.
+- **Dein Charakter.** Wähl **Write my own** (Selbst schreiben) oder **Pick one made by others** (Einen fertigen aussuchen), um Charakterkarten anzusehen, die andere online teilen. Wenn die Handy-App Marinara auf dem Handy selbst ausführt, verlinkt Mari stattdessen Websites mit Charakterkarten. Dort lädst du eine als Datei herunter, und sie zeigt dir, wie du sie importierst.
 - **Deine Persona.** Das bist du in der Geschichte. Du kannst sie überspringen.
 - **Die KI.** **A free one** (Eine kostenlose) nutzt AI Horde. Dort stellen Freiwillige ihre Computer zur Verfügung. Das kostet nichts und braucht keine Anmeldung, kann aber langsam sein. Wähl **I have a key** (Ich habe einen Key), wenn du einen API-Key (einen geheimen Code, ähnlich einem Passwort) von einem anderen Dienst hast. Mit **Skip for now** (Vorerst überspringen) spielst du die Einführung zu Ende, aber dein Charakter kann erst antworten, wenn du ein Konto hinzufügst.
 
