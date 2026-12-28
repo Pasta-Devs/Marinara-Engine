@@ -40,7 +40,7 @@ import {
   memory,
   openPage,
   PACKAGE,
-  passTerms,
+  passFirstStart,
   pidOf,
   ready,
   renderers,
@@ -401,7 +401,7 @@ report.screen = lightenDrawing();
 startApp();
 forwardDriver();
 let page = await attach(`${APP_ORIGIN}/`);
-await passTerms(page);
+await passFirstStart(page);
 await waitFor("the connect screen", () => page.run("document.readyState === 'complete'"));
 report.webView = (await state()).webView;
 const offset = (await clockOffset()).offset;

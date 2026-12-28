@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { TERMS_LAUNCH_ARGUMENTS } from "../../scripts/first-start-terms.mjs";
+import { FIRST_START_LAUNCH_ARGUMENTS } from "../../scripts/first-start-terms.mjs";
 
 const BUNDLE = "net.marinaraengine.app";
 const mobile = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,7 +38,7 @@ export async function launchApp(device, port) {
   const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const app = [device, BUNDLE, ...TERMS_LAUNCH_ARGUMENTS];
+      const app = [device, BUNDLE, ...FIRST_START_LAUNCH_ARGUMENTS];
       return await sh("xcrun", ["simctl", "launch", "--terminate-running-process", ...app], settings);
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);

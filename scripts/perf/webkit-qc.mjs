@@ -24,7 +24,7 @@ import { connect } from "node:net";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { clickPastTerms } from "../first-start-terms.mjs";
+import { clickPastFirstStart } from "../first-start-terms.mjs";
 
 const DRIVER = `http://127.0.0.1:${process.env.WEBKIT_QC_DRIVER_PORT ?? 4444}`;
 const PROXY_PORT = Number(process.env.WEBKIT_QC_PROXY_PORT ?? 7899);
@@ -257,7 +257,7 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
       const end = Date.now() + timeoutMs;
       while (Date.now() < end) {
         const ok = await run(
-          `(${clickPastTerms})(); ` +
+          `(${clickPastFirstStart})(); ` +
             "const screen = document.querySelector('[data-component=\"FirstStartLanguage\"]'); const english = screen?.querySelector('input[value=\"en\"]'); (english?.checked ? screen.querySelector('button') : english)?.click(); " +
             "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
         ).catch(() => false);

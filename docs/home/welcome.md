@@ -19,20 +19,19 @@ If you have no account yet, the add-account window opens first and ends with **S
 
 Marinara does not include an online AI. Most people connect to an online service. You can also download the **Built-in model**, a small model that runs on your computer with no API key. It is good for small helper jobs, not for your main chat. See [Built-in model setup](../connections/local-model.md).
 
-The first time you open Marinara, it asks for your date of birth and your language. A short guided tour starts after that. See [The First-Time Tutorial](tutorial.md). When the tour ends, Professor Mari offers to help you make your first character and chat. You can also [play the introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay) later. Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+The first time you open Marinara, it asks for your age and your language. A short guided tour starts after that. See [The First-Time Tutorial](tutorial.md). When the tour ends, Professor Mari offers to help you make your first character and chat. You can also [play the introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay) later. Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
 
-### Enter your date of birth and accept the terms
+### Confirm your age and accept the terms
 
-Marinara Engine is for adults only. It asks for your date of birth and shows the terms of use before anything else, once for each install. An install from before this screen asks after its update.
+Marinara Engine is for adults only. Before anything else, it asks whether you are 18 or older and shows the terms of use. An install from before this screen asks after its update.
 
-1. Type your date of birth. Marinara does not save it or send it anywhere.
-2. Click **Continue**.
-3. Read the main points. The links open the full **Terms of use** and the **Privacy policy**.
-4. Click **Accept**.
+1. Under **Are you 18 or older?**, click **Yes**. Marinara asks this once and never again on that install.
+2. Read the main points. The links open the full **Terms of use** and the **Privacy policy**.
+3. Click **Accept**. If the terms change later, Marinara may show them once more.
 
-The server keeps the answer, so your other browsers and devices do not ask again. On a server that several people use, one answer counts for all of them.
+The server keeps both answers, so your other browsers and devices do not ask again. On a server that several people use, one answer counts for all of them.
 
-If you see **Sorry, not yet**, the date you typed makes you younger than 18. If you mistyped it, close the browser tab or the app, open Marinara again and type the right date.
+**No** closes the desktop app and the Android app. A browser and an iPhone show **Marinara Engine is for adults only** instead, and you close the page or the app yourself. If you clicked **No** by mistake, close the browser tab or the app and open Marinara again.
 
 ### Choose your language
 

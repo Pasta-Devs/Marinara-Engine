@@ -15,8 +15,8 @@ export function isInPhoneApp(): boolean {
 
 /**
  * The version of the terms of use that the person accepted in the app before it opened this page, or 0. The app opens no
- * Engine without that, and its script says so before the page's own run (engine_page.js on Android, engine-page.js on
- * iOS). An app from before the question says nothing, and the page asks then.
+ * Engine without that and a Yes to the question for the age, and its script says so before the page's own run
+ * (engine_page.js on Android, engine-page.js on iOS). An app from before the question says nothing, and the page asks then.
  */
 export function termsAcceptedInPhoneApp(): number {
   if (typeof window === "undefined") return 0;

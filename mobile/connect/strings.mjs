@@ -12,15 +12,7 @@ export const strings = {
    * (onboarding.terms.* in the client's en.json); first-start-terms.regression.ts fails when they differ.
    */
   first: {
-    birth: {
-      title: "When were you born?",
-      note: "Type your date of birth to go on. The app doesn't save it or send it anywhere.",
-      day: "Day",
-      month: "Month",
-      year: "Year",
-      notADate: "That is not a date of birth. Type the day and the month as numbers, and all four digits of the year.",
-      continue: "Continue",
-    },
+    age: { title: "Are you 18 or older?", yes: "Yes", no: "No" },
     title: "Terms of use",
     points: {
       adults: "Marinara Engine is for adults only. You must be 18 or older.",
@@ -33,10 +25,8 @@ export const strings = {
     agree: "These are the main points. By accepting, you agree to the full terms of use.",
     link: "Terms of use",
     accept: "Accept",
-    tooYoung: {
-      title: "Sorry, not yet",
-      body: "Marinara Engine is made for adults, so it can't open for you yet. Thank you for your honest answer. The date you typed was not saved.",
-    },
+    /** After a No, on a phone where the app cannot close itself. */
+    adultsOnly: { title: "Marinara Engine is for adults only", closeApp: "You can close the app now." },
   },
   /** The box that connects to an Engine on another device. */
   heading: "Connect to your Engine",

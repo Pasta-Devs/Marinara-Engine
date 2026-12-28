@@ -1,22 +1,23 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { birthPartOrder, isAdult, type BirthPart } from "../../lib/first-start-terms";
+import { isInPhoneApp } from "../../lib/phone-app";
 import { cn } from "../../lib/utils";
-import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
-import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
+import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
+
+declare global {
+  /** Quits the desktop app after a click (desktop/preload.cjs). Not there anywhere else. */
+  var marinaraQuit: (() => void) | undefined;
+}
 
 const TITLE_ID = "first-start-terms-title";
-const NOTE_ID = "first-start-terms-note";
-const ERROR_ID = "first-start-terms-error";
-const FORM_ID = "first-start-terms-birth";
-/** In sessionStorage: a reload does not ask again, and the app does once it was closed and opened. */
-const TOO_YOUNG_KEY = "marinara-first-start-too-young";
+/** In sessionStorage after a No: a reload does not ask again, and the app does once it was closed and opened. */
+const REFUSED_KEY = "marinara-first-start-refused";
 const TITLES = {
-  birth: "onboarding.terms.birth.title",
+  age: "onboarding.terms.age.title",
   terms: "onboarding.terms.title",
-  tooYoung: "onboarding.terms.tooYoung.title",
+  adultsOnly: "onboarding.terms.adultsOnly.title",
 } as const;
 const POINTS = ["adults", "ai", "yours", "data", "forbidden"] as const;
 const LINKS = [
@@ -24,50 +25,47 @@ const LINKS = [
   ["settings.updates.privacyPolicy", "https://marinaraengine.net/privacy-policy/"],
 ] as const;
 
-function wasTooYoung(): boolean {
+function wasRefused(): boolean {
   try {
-    return sessionStorage.getItem(TOO_YOUNG_KEY) !== null;
+    return sessionStorage.getItem(REFUSED_KEY) !== null;
   } catch {
     return false;
   }
 }
 
 /**
- * The first screen of all, once per install: the date of birth, then the terms of use in short. The phone apps show the
- * same as their own first screen (mobile/connect/first-start.mjs); a change of the words belongs in both.
+ * The first screen of all: whether the person is 18 or older, then the terms of use in short. A No quits the desktop app.
+ * No page can close its browser's tab or an app on a phone, so there the last screen says that the person can. The phone
+ * apps show the same as their own first screen (mobile/connect/first-start.mjs); a change of the words belongs in both.
  */
-export function FirstStartTermsScreen({ onAccept }: { onAccept: () => void }) {
+export function FirstStartTermsScreen({
+  ask,
+  onAdult,
+  onAccept,
+}: {
+  ask: "age" | "terms";
+  onAdult: () => void;
+  onAccept: () => void;
+}) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<keyof typeof TITLES>(() => (wasTooYoung() ? "tooYoung" : "birth"));
-  const [failed, setFailed] = useState(false);
-  const [order] = useState(() => birthPartOrder());
+  const [refused, setRefused] = useState(wasRefused);
+  const step = ask === "age" && refused ? "adultsOnly" : ask;
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const firstFieldRef = useRef<HTMLInputElement>(null);
-  const openedAt = useRef(step);
+  const openedAt = useRef<string>(step);
 
   // The button that had the focus is gone: a screen reader goes on at the new title.
   useEffect(() => {
     if (step !== openedAt.current) titleRef.current?.focus();
   }, [step]);
 
-  const checkBirth = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const typed = new FormData(event.currentTarget);
-    const read = (part: BirthPart) => String(typed.get(part) ?? "");
-    const adult = isAdult({ day: read("day"), month: read("month"), year: read("year") });
-    setFailed(adult === null);
-    if (adult === null) {
-      firstFieldRef.current?.focus();
-      return;
+  const refuse = () => {
+    try {
+      sessionStorage.setItem(REFUSED_KEY, "1");
+    } catch {
+      // Blocked: the answer holds until the page is left.
     }
-    if (!adult) {
-      try {
-        sessionStorage.setItem(TOO_YOUNG_KEY, "1");
-      } catch {
-        // Blocked: the answer holds until the page is left.
-      }
-    }
-    setStep(adult ? "terms" : "tooYoung");
+    setRefused(true);
+    globalThis.marinaraQuit?.();
   };
 
   return (
@@ -81,15 +79,31 @@ export function FirstStartTermsScreen({ onAccept }: { onAccept: () => void }) {
       dataComponent="FirstStartTerms"
       width="max-w-xl"
       backdrop="none"
-      initialFocusRef={step === "birth" ? firstFieldRef : titleRef}
+      // Not a button, so that Enter and Space choose nothing by themselves.
+      initialFocusRef={titleRef}
       footer={
-        step === "birth" ? (
-          <button key="birth" type="submit" form={FORM_ID} className={cn(SHEET_BUTTON_PRIMARY, "min-h-11")}>
-            {t("onboarding.terms.birth.continue")}
-          </button>
+        step === "age" ? (
+          <>
+            {(["yes", "no"] as const).map((answer) => (
+              <button
+                key={answer}
+                type="button"
+                data-answer={answer}
+                onClick={answer === "yes" ? onAdult : refuse}
+                className={cn(SHEET_BUTTON_SECONDARY, "min-h-11 min-w-24")}
+              >
+                {t(`onboarding.terms.age.${answer}`)}
+              </button>
+            ))}
+          </>
         ) : (
           step === "terms" && (
-            <button key="terms" type="button" onClick={onAccept} className={cn(SHEET_BUTTON_PRIMARY, "min-h-11")}>
+            <button
+              type="button"
+              data-answer="accept"
+              onClick={onAccept}
+              className={cn(SHEET_BUTTON_PRIMARY, "min-h-11")}
+            >
               {t("onboarding.terms.accept")}
             </button>
           )
@@ -104,41 +118,6 @@ export function FirstStartTermsScreen({ onAccept }: { onAccept: () => void }) {
       >
         {t(TITLES[step])}
       </h2>
-      {step === "birth" && (
-        <form id={FORM_ID} noValidate autoComplete="off" onSubmit={checkBirth} className="mt-2">
-          <p id={NOTE_ID} className="text-sm leading-relaxed">
-            {t("onboarding.terms.birth.note")}
-          </p>
-          <div role="group" aria-labelledby={TITLE_ID} aria-describedby={NOTE_ID} className="mt-4 flex flex-wrap gap-3">
-            {order.map((part, index) => (
-              <label
-                key={part}
-                className={cn("min-w-[4.5rem] text-sm font-medium", part === "year" ? "grow-2" : "grow")}
-              >
-                {t(`onboarding.terms.birth.${part}`)}
-                <Input
-                  ref={index === 0 ? firstFieldRef : undefined}
-                  name={part}
-                  type="text"
-                  inputMode="numeric"
-                  // The browser would remember what was typed, too.
-                  autoComplete="off"
-                  maxLength={part === "year" ? 4 : 2}
-                  size={4}
-                  aria-invalid={failed || undefined}
-                  aria-describedby={failed ? ERROR_ID : undefined}
-                  className="mt-1.5 h-11 w-full text-center text-base"
-                />
-              </label>
-            ))}
-          </div>
-          {failed && (
-            <p id={ERROR_ID} role="alert" className="mt-3 text-sm leading-relaxed text-[var(--destructive)]">
-              {t("onboarding.terms.birth.notADate")}
-            </p>
-          )}
-        </form>
-      )}
       {step === "terms" && (
         <div className="mt-2 text-sm leading-relaxed">
           <ul className="list-outside list-disc space-y-2 ps-5">
@@ -162,7 +141,11 @@ export function FirstStartTermsScreen({ onAccept }: { onAccept: () => void }) {
           </p>
         </div>
       )}
-      {step === "tooYoung" && <p className="mt-2 text-sm leading-relaxed">{t("onboarding.terms.tooYoung.body")}</p>}
+      {step === "adultsOnly" && (
+        <p className="mt-2 text-sm leading-relaxed">
+          {t(`onboarding.terms.adultsOnly.${isInPhoneApp() || globalThis.marinaraQuit ? "closeApp" : "closePage"}`)}
+        </p>
+      )}
     </Modal>
   );
 }

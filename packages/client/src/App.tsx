@@ -584,7 +584,7 @@ export function App() {
   useLegacyThemeMigration();
   useSettingsSync();
   // Before anything else the app asks whether the person is an adult and shows the terms of use.
-  const { status: termsStatus, accept: acceptTerms } = useFirstStartTerms();
+  const { status: termsStatus, confirmAdult, acceptTerms } = useFirstStartTerms();
   // A new install then chooses its language, on a screen of its own. A browser that has nothing saved waits for the
   // server's settings, which say whether the install is new; the app then opens as always when they do not arrive.
   // Settings that come later still apply, and a screen that is due waits for the next start.
@@ -1439,9 +1439,9 @@ export function App() {
       <div className="mari-app-background-paint fixed inset-0">
         {/* The effects above read the theme's colors from the page, and do not run again when the app opens. */}
         <CustomThemeInjector />
-        {termsStatus === "ask" && (
+        {(termsStatus === "age" || termsStatus === "terms") && (
           <Suspense fallback={null}>
-            <LazyFirstStartTermsScreen onAccept={acceptTerms} />
+            <LazyFirstStartTermsScreen ask={termsStatus} onAdult={confirmAdult} onAccept={acceptTerms} />
           </Suspense>
         )}
         {firstStart === "ask" && (

@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { acceptTermsOnServer } from "../scripts/first-start-terms.mjs";
+import { answerFirstStartOnServer } from "../scripts/first-start-terms.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dataDir = resolve(repoRoot, ".tmp/playwright-data");
@@ -18,10 +18,10 @@ export default async function globalSetup(config) {
   // in memory, so global setup only guarantees that the directory exists.
   mkdirSync(dataDir, { recursive: true });
 
-  // The servers run by now. Each keeps the answer to the first start's question, so every page opens the app itself.
+  // The servers run by now. Each keeps the answers to the first start's screen, so every page opens the app itself.
   // A CI shard may start only one of them (PLAYWRIGHT_ONLY_PROJECT).
   const servers = [...new Set(config.projects.map((project) => new URL(project.use.baseURL).origin))];
-  const answers = await Promise.allSettled(servers.map(acceptTermsOnServer));
+  const answers = await Promise.allSettled(servers.map(answerFirstStartOnServer));
   if (answers.every((answer) => answer.status === "rejected")) throw answers[0].reason;
 }
 

@@ -1,6 +1,6 @@
 # The First-Time Tutorial
 
-The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [accept the terms](welcome.md#enter-your-date-of-birth-and-accept-the-terms) and [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
+The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [accept the terms](welcome.md#confirm-your-age-and-accept-the-terms) and [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
 
 ## Replay the tutorial
 

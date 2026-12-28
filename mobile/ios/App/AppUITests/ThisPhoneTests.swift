@@ -18,18 +18,26 @@ final class ThisPhoneTests: QCTestCase {
         app.launchArguments = []
         app.launch()
 
-        try step("a fresh install asks for the age and shows the terms before anything else, and never again") {
-            let accept = app.webViews.buttons["Accept"]
-            for (field, text) in [("Day", "1"), ("Month", "1"), ("Year", "1990")] {
-                let input = app.webViews.textFields[field]
-                XCTAssertTrue(input.waitForExistence(timeout: 120), "the field for \(field)")
-                input.tap()
-                input.typeText(text)
-            }
+        let yes = app.webViews.buttons["Yes"]
+        let accept = app.webViews.buttons["Accept"]
+        try step("a fresh install asks for the age before anything else, and a No leaves a last word and no button") {
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question")
             XCTAssertEqual(try connectView(), "", "nothing else is on the screen")
             shot("this-phone-0-age")
-            let goOn = app.webViews.buttons["Continue"]
-            try tap(goOn, until: "the terms", timeout: 30) { accept.exists }
+            let last = app.webViews.staticTexts["You can close the app now."]
+            try tap(app.webViews.buttons["No"], until: "the last word", timeout: 30) { last.exists }
+            XCTAssertEqual(app.webViews.buttons.count, 0, "there is nothing to tap")
+            XCTAssertEqual(app.state, .runningForeground, "the app does not close itself")
+            shot("this-phone-0-adults-only")
+        }
+
+        try step("opened again, it asks again, and after a Yes only the terms, until they are accepted") {
+            relaunch()
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question again")
+            try tap(yes, until: "the terms", timeout: 30) { accept.exists }
+            relaunch()
+            XCTAssertTrue(accept.waitForExistence(timeout: 120), "the terms after a relaunch")
+            XCTAssertFalse(yes.exists, "the question is answered")
             shot("this-phone-0-terms")
             accept.tap()
         }

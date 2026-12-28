@@ -19,7 +19,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { installApp, passTerms, pidOf, screenTree, sendAddress } from "./emulator-kit.mjs";
+import { installApp, passFirstStart, pidOf, screenTree, sendAddress } from "./emulator-kit.mjs";
 import { PASS_LANGUAGE_SCREEN } from "./interface-cases.mjs";
 import { SECRET, signInSites } from "./sign-in-sites.mjs";
 
@@ -335,7 +335,7 @@ let page = await openWebView();
 step("the first launch asks for the age and shows the terms, and then shows the connect screen");
 await waitFor("the question", () => page.run("Boolean(document.querySelector('#first:not([hidden])'))"));
 screenshot("0-first-screen");
-await passTerms(page);
+await passFirstStart(page);
 await waitFor("the connect screen", () => connectScreenReady(page));
 assert.equal(await page.run("document.getElementById('address').value"), "");
 screenshot("1-connect-screen");

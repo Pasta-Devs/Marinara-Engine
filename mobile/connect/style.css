@@ -603,8 +603,8 @@ form [type="submit"],
   margin-top: 16px;
 }
 
-/* The very first screen (first-start.mjs) stands in the screen's place and scrolls in its own, so a keyboard, a phone on
-   its side and larger text leave all of it in reach. */
+/* The very first screen (first-start.mjs) stands in the screen's place and scrolls in its own, so a phone on its side and
+   larger text leave all of it in reach. */
 #first {
   display: flex;
   height: 100vh;
@@ -641,48 +641,23 @@ form [type="submit"],
   outline: none;
 }
 
-#first form,
+#age,
 #terms,
-#too-young {
+#adults-only {
   margin: 14px 0 0;
 }
 
-#first form {
-  display: block;
-  padding: 14px;
-}
-
-#birth {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 2px -5px 0;
-}
-
-#birth label {
-  flex: 1 1 4.5em;
-  margin: 10px 5px 0;
-  font-weight: 700;
-}
-
-#birth input {
-  margin-top: 4px;
-}
-
-#birth input[aria-invalid="true"] {
-  border-color: var(--danger-line);
-}
-
-#first form [type="submit"],
-#accept {
-  width: 100%;
+#first button {
   margin: 14px 0 0;
 }
 
-#birth-error {
-  margin-top: 12px;
+/* The two answers look the same: neither is the one to choose. */
+#age button {
+  background: var(--pink-fill);
+  border-color: var(--pink-line);
 }
 
-#accept {
+#first [data-answer="accept"] {
   color: var(--on-accent);
   background: var(--pink) linear-gradient(90deg, var(--pink), var(--orange)) border-box;
 }
@@ -712,7 +687,7 @@ form [type="submit"],
   text-underline-offset: 3px;
 }
 
-#too-young {
+#adults-only {
   text-align: center;
 }
 

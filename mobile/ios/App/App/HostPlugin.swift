@@ -13,6 +13,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     let jsName = "Host"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "confirmAdult", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "acceptTerms", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startOnPhone", returnType: CAPPluginReturnPromise),
@@ -34,10 +35,10 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
             guard let main = self?.main else { return call.reject("The app has no screen") }
             let saved = main.saved ?? ""
             let opens = main.engine != nil
-                || main.acceptedTerms && main.opensLast && (main.choseThisPhone || !saved.isEmpty)
+                || main.passedFirstScreen && main.opensLast && (main.choseThisPhone || !saved.isEmpty)
             var state: [String: Any] = [
                 "address": saved, "autoConnect": main.opensLast && !main.choseThisPhone && !saved.isEmpty,
-                "terms": UserDefaults.standard.integer(forKey: "terms"),
+                "adult": main.isAdult, "terms": UserDefaults.standard.integer(forKey: "terms"),
             ]
             if let reason = main.reason { state["error"] = reason }
             state["change"] = main.change
@@ -61,8 +62,14 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         }
     }
 
-    /// The person is an adult and accepted this version of the terms of use. Nothing else of the first screen is kept, the
-    /// date of birth least of all. The connect screen opens no Engine before it (first-start.mjs).
+    /// The person is 18 or older. Kept for as long as the app is installed, whatever happens to the terms after that. The
+    /// connect screen shows a last word to a person who is not: an app on an iPhone does not close itself (QA1561).
+    @objc func confirmAdult(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(Date(), forKey: "adultAt")
+        call.resolve()
+    }
+
+    /// The person accepted this version of the terms of use. The connect screen opens no Engine before (first-start.mjs).
     @objc func acceptTerms(_ call: CAPPluginCall) {
         UserDefaults.standard.set(call.getInt("version") ?? 0, forKey: "terms")
         UserDefaults.standard.set(Date(), forKey: "termsAcceptedAt")

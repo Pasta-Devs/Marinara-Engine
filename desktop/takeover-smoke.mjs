@@ -43,7 +43,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
-import { ACCEPTED_TERMS } from "../scripts/first-start-terms.mjs";
+import { answerFirstStartOnServer } from "../scripts/first-start-terms.mjs";
 import { t } from "./language.mjs";
 import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp as quit } from "./smoke-app.mjs";
 
@@ -201,7 +201,7 @@ async function seed(old) {
 async function fill(origin) {
   // As a version from before the first start's language screen saved them: the app must not ask an old install.
   await api(origin, "/app-settings/ui", "PUT", { value: JSON.stringify({ hasCompletedOnboarding: true }) });
-  await api(origin, "/app-settings/terms-of-use", "PUT", { value: ACCEPTED_TERMS });
+  await answerFirstStartOnServer(origin);
   const character = await api(origin, "/characters", "POST", { data: { name: "Smoke Alice", first_mes: "Hello." } });
   await api(origin, `/characters/${character.id}/avatar`, "POST", {
     avatar: `data:image/png;base64,${icon.toString("base64")}`,

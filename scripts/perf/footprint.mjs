@@ -13,7 +13,7 @@ import { join, posix, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { ACCEPTED_TERMS, TERMS_STORAGE_KEY } from "../first-start-terms.mjs";
+import { FIRST_START_STORAGE } from "../first-start-terms.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SERVER_ROOT = join(ROOT, "packages", "server");
@@ -330,7 +330,7 @@ async function openBrowser(url, own) {
   browser = await chromium.connect(server.wsEndpoint());
   const page = await browser.newPage();
   // In this browser alone, because the data folder may be somebody's own.
-  await page.addInitScript(([key, answer]) => localStorage.setItem(key, answer), [TERMS_STORAGE_KEY, ACCEPTED_TERMS]);
+  await page.addInitScript((answers) => void Object.assign(localStorage, answers), FIRST_START_STORAGE);
   await page.goto(url, { waitUntil: "load" });
   // The app itself, and not a screen before it.
   await page.locator('[data-component="AppShell"]').waitFor();

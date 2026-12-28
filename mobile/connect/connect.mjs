@@ -14,8 +14,9 @@ import { format, helpUrl, privacyUrl, strings } from "./strings.mjs";
 
 /**
  * What state() answers. `change`: the person asked for another Engine while the one on this phone was theirs, so the
- * connect box opens. `terms`: the version of the terms of use that the person accepted (first-start.mjs), 0 before that.
- * @typedef {{ address: string, autoConnect: boolean, terms?: number, change?: boolean, error?: string, phone?: PhoneState }} HostState
+ * connect box opens. `adult`: the person said once that they are 18 or older. `terms`: the version of the terms of use
+ * that they accepted, 0 before that (first-start.mjs).
+ * @typedef {{ address: string, autoConnect: boolean, adult?: boolean, terms?: number, change?: boolean, error?: string, phone?: PhoneState }} HostState
  */
 /** @typedef {{ error?: string, status?: number }} ConnectResult */
 /**
@@ -41,7 +42,7 @@ const capacitor = /** @type {any} */ (window).Capacitor;
 
 /**
  * Calls HostPlugin.
- * @param {"state" | "acceptTerms" | "connect" | "startOnPhone" | "openSettings"} method
+ * @param {"state" | "confirmAdult" | "acceptTerms" | "leave" | "connect" | "startOnPhone" | "openSettings"} method
  * @param {Record<string, string | boolean | number>} [options]
  * @returns {Promise<any>}
  */
@@ -377,16 +378,19 @@ async function start() {
   showStartError(phone && phone.error, phone && phone.detail);
   showError(state.error);
   // Without the app's bridge nothing opens, and the box says why.
-  if (capacitor && !((state.terms || 0) >= termsVersion)) {
+  if (capacitor && !(state.adult && (state.terms || 0) >= termsVersion)) {
     await drawing;
     find("main").hidden = true;
-    await askFirst();
     // An answer that could not be saved keeps nobody out: the next start asks again.
+    await askFirst({
+      adult: Boolean(state.adult),
+      onYes: () => void callHost("confirmAdult").catch(() => {}),
+      // Android closes the app. An iPhone lets no app close itself, and the screen says that the person can.
+      onNo: () => void callHost("leave").catch(() => {}),
+    });
     await callHost("acceptTerms", { version: termsVersion }).catch(() => {});
     find("main").hidden = false;
   }
-  // The connect box is the page's one form from here on.
-  find("#first").remove();
   if (state.autoConnect) await connect(state.address, true);
   else if (canStart && phone && phone.autoStart) await startOnPhone();
   else show(canStart && !state.error && !state.change ? "start" : "box");
