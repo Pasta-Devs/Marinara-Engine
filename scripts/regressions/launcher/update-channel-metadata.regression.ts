@@ -31,6 +31,8 @@ const checkoutBranch = execFileSync("git", ["branch", "--show-current"], {
   encoding: "utf8",
 }).trim();
 assert.deepEqual(listedIds.slice(0, 2), ["stable", "staging"]);
+// The list as it is: a change to it changes this line too.
+assert.deepEqual(listedIds, ["stable", "staging", "overhaul"]);
 
 const app = Fastify();
 app.addHook("onRequest", rateLimitHook);
@@ -52,6 +54,10 @@ try {
   else assert.ok(["stable", "staging"].includes(metadata.channel), metadata.channel);
   if (metadata.currentBranch === "staging") assert.equal(metadata.channel, "staging");
   if (metadata.currentBranch === "main") assert.equal(metadata.channel, "stable");
+  assert.deepEqual(
+    metadata.channels.map((entry: { id: string }) => entry.id),
+    ["stable", "staging", "overhaul"],
+  );
   assert.deepEqual(
     metadata.channels.map((entry: { id: string }) => entry.id),
     listedIds,
@@ -149,6 +155,7 @@ try {
     };
     const standalone = await app.inject({ method: "GET", url: "/api/updates/channel", remoteAddress: elsewhere });
     assert.deepEqual(Object.keys(standalone.json()).sort(), ["channel", "channels", "currentBranch"]);
+    assert.equal(standalone.json().channels.length, 3);
     assert.equal(standalone.json().channels.length, listedIds.length);
     const check = (await app.inject({ method: "GET", url: "/api/updates/check?channel=stable" })).json();
     assert.equal(check.installType, "standalone", JSON.stringify(check));

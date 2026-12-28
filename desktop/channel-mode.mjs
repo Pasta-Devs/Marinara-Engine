@@ -863,9 +863,14 @@ export function createChannelMode(shell) {
       await Promise.race([work?.ended, new Promise((done) => setTimeout(done, wait))]);
     },
 
-    /** Why source mode cannot be turned on: a channel is chosen. Null when it can. */
-    sourceModeRefused: () =>
-      settings.channel ? t("desktop.channel.noSourceMode", { label: settings.channel.label }) : null,
+    /**
+     * Why source mode cannot be turned on: a channel is chosen, or one still runs until the next start of the app after
+     * a switch for later. Null when it can.
+     */
+    sourceModeRefused: () => {
+      const chosen = settings.channel ?? (running ? current : undefined);
+      return chosen ? t("desktop.channel.noSourceMode", { label: chosen.label }) : null;
+    },
     /** Says that a setting could not be saved. @param {unknown} error */
     notSaved: (error) => shell.tell(t("desktop.settingNotSaved"), String(error)),
     /** Why a switch accepted while source mode built its copy was not saved. */

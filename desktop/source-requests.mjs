@@ -151,23 +151,32 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
         if (source.working()) return { answered: { answer: "busy" } };
         const sourceOn = source.state().on;
         const detail = sourceOn ? `${question.detail}\n\n${mode.sourceModeGoesOff()}` : question.detail;
+        // Until the switch is saved: a state read in between would show the old channel as settled.
         askingSwitch = true;
-        const accepted = await shell
-          .ask({ message: question.message, detail, byItself: false })
-          .finally(() => (askingSwitch = false));
-        if (!accepted) return { answered: { answer: "declined" } };
+        const accepted = await shell.ask({ message: question.message, detail, byItself: false }).catch((error) => {
+          askingSwitch = false;
+          throw error;
+        });
+        if (!accepted) {
+          askingSwitch = false;
+          return { answered: { answer: "declined" } };
+        }
         return {
           answered: { answer: "accepted" },
           act: async () => {
-            // Source mode can have started or ended while the question was open.
-            const now = await shell.sourceMode();
-            if (now.working()) return mode.notSaved(mode.sourceModeBusy());
-            if (now.state().on) {
-              const notSaved = now.turnOff();
-              // Source mode stays on: the channel is not saved, since the two never run together.
-              if (notSaved) return mode.notSaved(notSaved);
+            try {
+              // Source mode can have started or ended while the question was open.
+              const now = await shell.sourceMode();
+              if (now.working()) return mode.notSaved(mode.sourceModeBusy());
+              if (now.state().on) {
+                const notSaved = now.turnOff();
+                // Source mode stays on: the channel is not saved, since the two never run together.
+                if (notSaved) return mode.notSaved(notSaved);
+              }
+              await mode.switchTo(to);
+            } finally {
+              askingSwitch = false;
             }
-            await mode.switchTo(to);
           },
         };
       });
