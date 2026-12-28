@@ -514,10 +514,13 @@ export async function checkConnectionAccess(
       treatAsLocalEndpoint: account?.treatAsLocalEndpoint ?? "false",
     } as Parameters<typeof discoverQuietly>[0]),
   ]);
-  const keyCheck = apiKey ? buildKeyCheck(provider, normalizeConnectionTestBaseUrl(baseUrl, provider)) : null;
   // A provider that refuses its model list may still accept the key for replies (Vertex), so its key check decides.
   const listRefused = !discovered.ok && (discovered.status === 401 || discovered.status === 403);
-  if (!discovered.ok && !(listRefused && keyCheck)) {
+  const keyCheck =
+    apiKey && (discovered.ok || listRefused)
+      ? buildKeyCheck(provider, normalizeConnectionTestBaseUrl(baseUrl, provider))
+      : null;
+  if (!discovered.ok && !keyCheck) {
     const status = discovered.status ?? null;
     return {
       supported: true,

@@ -204,6 +204,11 @@ try {
   assert.equal(tested.success, true, JSON.stringify(tested));
   const checked = (await app.inject({ ...typed, url: "/api/connections/check" })).json();
   assert.equal(checked.modelCount, 0, JSON.stringify(checked));
+  // An address that is only half typed gets an answer, also from a provider whose key has its own check.
+  const halfTyped = { provider: "nanogpt", baseUrl: "https://", apiKey: "good" };
+  const answered = await app.inject({ method: "POST", url: "/api/connections/check", payload: halfTyped });
+  assert.equal(answered.statusCode, 200, answered.body);
+  assert.ok(answered.json().error, answered.body);
   assert.deepEqual(authorizations, [`Bearer ${clean}`, `Bearer ${clean}`]);
 
   // A key saved before keys were cleaned is cleaned when it is read, and still shares a Connection with its clean twin.
