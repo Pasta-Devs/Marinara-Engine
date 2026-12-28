@@ -14,6 +14,7 @@ import {
 import { createPortal, flushSync } from "react-dom";
 import { Popover, handleMenuKeyDown } from "../ui/Popover";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import { fitHomeTabs } from "../../lib/home-tab-overflow";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
@@ -351,7 +352,7 @@ const ENGINE_RELEASE_URL = `https://github.com/Pasta-Devs/Marinara-Engine/releas
 const HOME_MODULE_ACCENTS = {
   cyan: "oklch(0.79 0.16 205)",
   orange: "oklch(0.76 0.19 52)",
-  // Explicit custom-widget palette choice; built-in interface accents follow the theme.
+  // For custom widgets that choose it, and the "Report a problem" bookmark.
   pink: "oklch(0.73 0.21 345)",
   accent: "var(--marinara-chat-chrome-accent)",
   violet: "oklch(0.72 0.17 303)",
@@ -2395,6 +2396,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.faqTab")}
                 </BrowserBookmark>
+                {canReportProblem() ? (
+                  <BrowserBookmark
+                    onClick={() => useUIStore.getState().openModal("report-problem")}
+                    icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                    tone={HOME_MODULE_ACCENTS.pink}
+                  >
+                    {t("reportProblem.title")}
+                  </BrowserBookmark>
+                ) : null}
                 {achievementsEnabled ? (
                   <BrowserBookmark
                     onClick={() => setAchievementsOpen(true)}
@@ -2504,6 +2514,18 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.faqTab")}
                 </MobileBrowserBookmark>
+                {canReportProblem() ? (
+                  <MobileBrowserBookmark
+                    onClick={() => {
+                      setMobileBookmarksOpen(false);
+                      useUIStore.getState().openModal("report-problem");
+                    }}
+                    icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                    tone={HOME_MODULE_ACCENTS.pink}
+                  >
+                    {t("reportProblem.title")}
+                  </MobileBrowserBookmark>
+                ) : null}
                 {achievementsEnabled ? (
                   <MobileBrowserBookmark
                     onClick={() => {

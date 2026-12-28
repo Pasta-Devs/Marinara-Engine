@@ -70,6 +70,9 @@ const AgentWriteApprovalModal = lazy(() =>
 const DocsViewerModal = lazy(() =>
   import("../modals/DocsViewerModal").then((module) => ({ default: module.DocsViewerModal })),
 );
+const ReportProblemModal = lazy(() =>
+  import("../modals/ReportProblemModal").then((module) => ({ default: module.ReportProblemModal })),
+);
 const FaqViewerModal = lazy(() =>
   import("../modals/FaqViewerModal").then((module) => ({ default: module.FaqViewerModal })),
 );
@@ -242,6 +245,9 @@ export function ModalRenderer() {
           packageName={modal?.props?.packageName as string | undefined}
         />
       );
+      break;
+    case "report-problem":
+      content = <ReportProblemModal open onClose={closeModal} />;
       break;
     case "faq-viewer":
       content = (

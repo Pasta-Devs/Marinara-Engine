@@ -139,7 +139,7 @@ On the Home screen, click **Documentation** in the bookmarks. On a phone, open t
 
 ## Where do I get help or report a bug?
 
-Start with [Troubleshooting](TROUBLESHOOTING.md). On Home, **Discord** opens the community chat and **Support** opens the project's support page. Report bugs and feature requests on the project's GitHub page.
+Start with [Troubleshooting](TROUBLESHOOTING.md). On Home, **Discord** opens the community chat and **Support** opens the project's support page. Report bugs and feature requests on the project's GitHub page. In the Android app, you can also [report a problem](installation/android-app.md#report-a-problem) without a GitHub account.
 
 ## Related guides
 
