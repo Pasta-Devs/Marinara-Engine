@@ -147,6 +147,7 @@ set "CURRENT_BRANCH="
 for /f "tokens=*" %%i in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%i"
 set "TARGET_BRANCH=main"
 if /I "!CURRENT_BRANCH!"=="staging" set "TARGET_BRANCH=staging"
+if not "!CURRENT_BRANCH!"=="" call :listed_branch
 if "!CURRENT_BRANCH!"=="" (
     git fetch origin "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/staging:refs/remotes/origin/staging" --quiet >nul 2>&1
     git merge-base --is-ancestor HEAD origin/staging >nul 2>&1
@@ -194,8 +195,8 @@ set "DATA_SNAPSHOT_READY=1"
 :: Drop known-safe untracked files that older installer versions placed in
 :: $INSTDIR but are now also tracked in the repo. Without this, git merge
 :: --ff-only refuses to overwrite them and the auto-update silently fails.
-:: The repo copies are byte-identical to what the installer wrote, so this
-:: is non-destructive — git restores them as tracked files after the merge.
+:: The repo copies match what the installer wrote, so this is safe: git
+:: restores them intact.
 if exist "app-icon.ico" (
     git ls-files --error-unmatch "app-icon.ico" >nul 2>&1
     if errorlevel 1 del /q "app-icon.ico" >nul 2>&1
@@ -228,7 +229,7 @@ set "UPDATED_TO_TARGET=0"
 set "ALLOW_DETACHED_FALLBACK=0"
 if /I "!CURRENT_BRANCH!"=="main" set "ALLOW_DETACHED_FALLBACK=1"
 if /I "!CURRENT_BRANCH!"=="master" set "ALLOW_DETACHED_FALLBACK=1"
-if /I "!CURRENT_BRANCH!"=="staging" set "ALLOW_DETACHED_FALLBACK=1"
+if "!CURRENT_BRANCH!"=="!TARGET_BRANCH!" set "ALLOW_DETACHED_FALLBACK=1"
 set "UPDATE_LOG=%TEMP%\marinara-update-!RANDOM!-!RANDOM!.log"
 if exist "!UPDATE_LOG!" del /q "!UPDATE_LOG!" >nul 2>&1
 if "!STASH_FAILED!"=="1" (
@@ -427,6 +428,11 @@ if errorlevel 1 (
     pause
 )
 goto :eof
+
+:listed_branch
+:: A branch that release-channels.json lists follows itself; any other gets main.
+for /f "delims=" %%i in ('node scripts\launcher-channel.mjs "!CURRENT_BRANCH!" 2^>nul') do set "TARGET_BRANCH=%%i"
+exit /b 0
 
 :run_pnpm
 if /I "%PNPM_RUNNER%"=="corepack" (
