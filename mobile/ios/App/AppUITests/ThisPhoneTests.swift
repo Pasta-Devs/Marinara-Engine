@@ -186,7 +186,6 @@ final class ThisPhoneTests: QCTestCase {
                 try waitForPhoneHome()
                 XCTAssertEqual(try openIcons(), name, "after a relaunch")
             }
-            try click("Close panel")
         }
 
         try step("when iOS ends the core's page three times in a row, the screen says so and waits for a tap") {
