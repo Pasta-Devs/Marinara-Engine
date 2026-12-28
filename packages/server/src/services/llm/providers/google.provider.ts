@@ -238,6 +238,7 @@ async function fetchServiceAccountAccessToken(serviceAccount: GoogleServiceAccou
       assertion,
     }),
     bufferResponse: true,
+    onlySignsIn: true,
   });
 
   if (!response.ok) {

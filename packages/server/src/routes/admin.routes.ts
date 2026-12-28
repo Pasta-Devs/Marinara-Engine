@@ -6,6 +6,7 @@ import {
   PROFESSOR_MARI_ID,
   SPEECH_TO_TEXT_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
+  providerPermissionAnswerSchema,
   type PhoneSwitches,
   type RestoredStockPreset,
 } from "@marinara-engine/shared";
@@ -40,6 +41,9 @@ import {
   savePhoneSwitches,
   saveRequestTimeoutSettings,
 } from "../config/runtime-config.js";
+import { providerPermissions } from "../platform/provider-permissions.js";
+import { listAiProviders } from "../services/connections/ai-providers.js";
+import { providerHostOf } from "../services/connections/provider-permission.js";
 import { isRestartPending, restartExitCode, scheduleRestart } from "../platform/server-restart.js";
 import { getServerLogSnapshot } from "../lib/log-buffer.js";
 import { collectRuntimeDiagnostics } from "../lib/runtime-diagnostics.js";
@@ -144,6 +148,23 @@ export async function adminRoutes(app: FastifyInstance) {
       await save(req.body);
       return phoneSwitches();
     });
+  }
+
+  // Which AI providers may get what the person writes (#11270). A computer asks nobody, so it has no such route.
+  const permissions = providerPermissions;
+  if (permissions) {
+    app.get("/provider-permissions", () => listAiProviders(app.db));
+    app.put(
+      "/provider-permissions",
+      { config: { rateLimit: REQUEST_TIMEOUT_SETTINGS_RATE_LIMIT } },
+      async (req, reply) => {
+        if (!requirePrivilegedAccess(req, reply, { feature: "Settings of this phone" })) return;
+        const { host, allowed } = providerPermissionAnswerSchema.parse(req.body);
+        if (providerHostOf(`https://${host}`) !== host) return reply.code(400).send({ error: "Unknown provider" });
+        await permissions.save(host, allowed);
+        return listAiProviders(app.db);
+      },
+    );
   }
 
   // Read-only runtime detail for support, beyond what /api/health serves:

@@ -51,6 +51,7 @@ import {
 import { normalizeUiStyleOverride } from "./lib/ui-style-overrides";
 import { useSidecarStore } from "./stores/sidecar.store";
 import { useDialogStore } from "./stores/dialog.store";
+import { useProviderPermissionStore } from "./stores/provider-permission.store";
 import { accentMotion, createAccentClock, gradientAccentAt, solidAccentAt } from "./lib/accent-animation";
 import { api, requestTimeoutSignal } from "./lib/api-client";
 import {
@@ -95,7 +96,7 @@ import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
 import { BUILD_COMMIT, HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "./lib/build-flags";
 import { customFontKeys } from "./lib/query-keys";
-import { isIntroductionOpen } from "./lib/ai-introduction-state";
+import { introductionStatus, isIntroductionOpen } from "./lib/ai-introduction-state";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
@@ -108,6 +109,13 @@ const LazyModalRenderer = lazy(() =>
 );
 const loadAppShell = () => import("./components/layout/AppShell");
 const LazyAppShell = lazy(() => loadAppShell().then((module) => ({ default: module.AppShell })));
+const LazyProviderPermissionSheet = RUNS_ON_PHONE
+  ? lazy(() =>
+      import("./components/connections/ProviderPermission").then((module) => ({
+        default: module.ProviderPermissionSheet,
+      })),
+    )
+  : null;
 const LazyFirstStartLanguageScreen = lazy(() =>
   import("./components/onboarding/FirstStartLanguageScreen").then((module) => ({
     default: module.FirstStartLanguageScreen,
@@ -547,6 +555,10 @@ export function App() {
   const hasModalOpen = useUIStore((s) => s.modal !== null);
   // The question about the introduction to AI roleplay, or one of its cards (#11696): the other first windows wait.
   const introductionOpen = useUIStore(isIntroductionOpen);
+  // A card of the introduction leads on to the first chat, which needs the answer. The tour and the question do not.
+  const introductionQuestion = useUIStore(
+    (s) => !s.hasCompletedOnboarding || introductionStatus(s.aiIntroduction) === "new",
+  );
   useRestartSheetFromOtherTabs();
   const restartModal = useUIStore((s) => (s.modal?.type === "server-restart" ? s.modal : null));
   const settingsTab = useUIStore((s) => s.settingsTab);
@@ -582,7 +594,8 @@ export function App() {
   const showDownloadModal = useSidecarStore((s) => s.showDownloadModal);
   const setShowDownloadModal = useSidecarStore((s) => s.setShowDownloadModal);
   const fetchSidecarStatus = useSidecarStore((s) => s.fetchStatus);
-  const hasAppDialogOpen = useDialogStore((s) => s.dialog !== null);
+  const askingPermission = useProviderPermissionStore((s) => s.host !== null);
+  const hasAppDialogOpen = useDialogStore((s) => s.dialog !== null) || askingPermission;
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [whatsNewResolved, setWhatsNewResolved] = useState(false);
   const [agentUpdateOpen, setAgentUpdateOpen] = useState(false);
@@ -1513,6 +1526,22 @@ export function App() {
         )
       )}
       <AppDialogRenderer />
+      {LazyProviderPermissionSheet && (
+        <Suspense fallback={null}>
+          <LazyProviderPermissionSheet
+            presentationAllowed={
+              !introductionQuestion &&
+              !hasModalOpen &&
+              !hasAppDialogOpen &&
+              !whatsNewOpen &&
+              !migrationNotice &&
+              !agentUpdateOpen &&
+              !seasonalGreetingOpen &&
+              !chatWindowIntroOpen
+            }
+          />
+        </Suspense>
+      )}
       <AppBannerHost />
       <div
         ref={toasterHostRef}

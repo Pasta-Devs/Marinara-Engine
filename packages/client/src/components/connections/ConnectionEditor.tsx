@@ -89,6 +89,7 @@ import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { ClaudeCodeNotice } from "./ClaudeCodeNotice";
 import { priceBadge } from "./CostBadge";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { PickerChevron, useFieldWindow } from "../ui/PickerField";
 import { PickerFolderList } from "../ui/PickerFolderList";
@@ -2979,6 +2980,9 @@ export function ConnectionEditor({
             </button>
           </div>
         )}
+        <EditorSection title={t("connections.permission.heading")}>
+          {connectionDetailId && <ProviderPermissionLines owner={{ connectionId: connectionDetailId }} plain />}
+        </EditorSection>
         <EditorSection title={t("connections.editor.section.usedFor")}>
           <div className="flex flex-wrap items-center gap-1.5">
             {usedFor.map((item) => (

@@ -73,7 +73,7 @@ export function createModelListService(db: DB) {
 
   // The background refresh uses the same fetch and save.
   const refreshCatalog = async (id: string): Promise<CatalogRefreshOutcome> => {
-    const conn = await storage.getWithKey(id);
+    const conn = await storage.getForKeyCheck(id);
     if (!conn) return { ok: false, error: "The connection is off, under review, or needs an API key." };
     const discovered = await discoverQuietly(conn);
     if (!discovered.ok) return discovered;

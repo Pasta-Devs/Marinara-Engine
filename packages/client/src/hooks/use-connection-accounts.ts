@@ -24,6 +24,7 @@ export const connectionAccountKeys = {
   catalog: (query: string, limit: number) => [...connectionAccountKeys.all, "catalog", query, limit] as const,
   featureModels: () => [...connectionKeys.all, "feature-models"] as const,
   balance: (id: string, upstream = "") => [...connectionAccountKeys.all, "balance", id, upstream] as const,
+  providerPermissions: () => [...connectionAccountKeys.all, "provider-permissions"] as const,
 };
 
 export const FEATURE_MODELS_PATH = `/app-settings/${FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY}`;

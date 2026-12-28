@@ -38,7 +38,8 @@ import {
   createConnectionsStorage,
   ownModelBaseUrl,
 } from "../services/storage/connections.storage.js";
-import { createConnectionAccountsStorage } from "../services/storage/connection-accounts.storage.js";
+import { createConnectionAccountsStorage, requestEndpoint } from "../services/storage/connection-accounts.storage.js";
+import { mayUseConnectionAt } from "../services/connections/provider-permission.js";
 import { registerModelCatalogRefresher } from "../services/connections/model-catalog.js";
 import {
   generativeAudioConnectionError,
@@ -356,8 +357,11 @@ export async function connectionsRoutes(app: FastifyInstance) {
     "/:id/test",
     { config: { rateLimit: CONNECTION_TEST_RATE_LIMIT } },
     async (req, reply) => {
-      const stored = await storage.getWithKey(req.params.id);
-      if (!stored) return unusableConnection(req.params.id, reply);
+      const stored = await storage.getForKeyCheck(req.params.id);
+      // A Decision test asks a question, so it is no key check.
+      if (!stored || (stored.provider === "decision" && !mayUseConnectionAt(requestEndpoint(stored)))) {
+        return unusableConnection(req.params.id, reply);
+      }
       const draft = readTestDraft(req.body);
       if (!draft) return reply.status(400).send({ error: "Invalid key or address" });
       const conn = { ...stored, ...draft };
@@ -452,7 +456,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
   // asking the provider again; a background job keeps it fresh. `refresh=true` (the Refresh and Fetch Models
   // buttons) fetches and replaces it. A saved list carries `fetchedAt`.
   app.get<{ Params: { id: string }; Querystring: { refresh?: string } }>("/:id/models", async (req, reply) => {
-    const conn = await storage.getWithKey(req.params.id);
+    const conn = await storage.getForKeyCheck(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
     if (conn.provider === "audio_generation") return { models: [] };
     // Voice catalogs are not at `${baseUrl}/models` (ElevenLabs answers 404), so reuse the TTS lookup.

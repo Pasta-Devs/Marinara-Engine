@@ -17,9 +17,11 @@ import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import {
   accountBlocksRows,
   credentialEndpoint,
+  requestEndpoint,
   type ConnectionAccountRow,
   type ConnectionRow,
 } from "../storage/connection-accounts.storage.js";
+import { isProviderRefused } from "./provider-permission.js";
 import { catalogOf, connectionSavesModelList } from "../storage/connections.storage.js";
 import { isModelCatalogRefreshDisabled } from "../../config/runtime-config.js";
 import { readNanoGptModelSubscriptionMetadata } from "../nanogpt/subscription-usage.js";
@@ -369,6 +371,7 @@ export function catalogRefreshSkipReason(
   if (!connectionSavesModelList(row.provider) || isLocalAuthProvider(row.provider)) return "no_list";
   if (row.treatAsLocalEndpoint === "true" || isLocalInferenceBaseUrl(credentialEndpoint(row))) return "local";
   if (row.profileImportReviewRequired === "true" || accountBlocksRows(account)) return "blocked";
+  if (isProviderRefused(requestEndpoint(row))) return "blocked";
   const fetchedAt = Date.parse(catalogOf(row, account)?.fetchedAt ?? "");
   if (Number.isFinite(fetchedAt) && nowMs - fetchedAt < CATALOG_FRESH_MS) return "fresh";
   if (backoffUntil > nowMs) return "backoff";

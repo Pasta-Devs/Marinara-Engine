@@ -26,6 +26,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
+import { askAfterPermissionRefusal } from "../lib/error-text";
 import { knowledgePageStatusKey } from "./use-knowledge-sources";
 import { useUIStore } from "../stores/ui.store";
 import type { LocalServer } from "../lib/local-servers";
@@ -51,8 +52,9 @@ export const connectionKeys = {
   defaultEmbedding: () => [...connectionKeys.all, "default-embedding"] as const,
   subscriptionUsage: (id: string) => [...connectionKeys.detail(id), "subscription-usage"] as const,
   moveCandidates: (id: string, accountId: string) => [...connectionKeys.all, "move-candidates", id, accountId] as const,
+  accessChecks: () => ["connection-access-check"] as const,
   accessCheck: (provider: string | null, baseUrl: string, apiKey: string, accountId: string | null) =>
-    ["connection-access-check", provider, baseUrl, apiKey, accountId] as const,
+    [...connectionKeys.accessChecks(), provider, baseUrl, apiKey, accountId] as const,
   localServers: () => ["local-servers"] as const,
   claudeCode: () => [...connectionKeys.all, "claude-code"] as const,
 };
@@ -450,6 +452,7 @@ export function useTestConnection(accountId?: string) {
       });
     },
     onError: (error, input) => {
+      if (askAfterPermissionRefusal(error)) return;
       recordTest(input, error instanceof Error ? error.message : String(error));
       recordConnectionFailure(testId(input), "Test connection", error);
     },
@@ -480,7 +483,8 @@ export function useTestMessage() {
         timeoutMs?: number;
       }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }, { signal }),
     onError: (error, { id, signal }) => {
-      if (!signal?.aborted) recordConnectionFailure(id, "Send test message", error);
+      if (signal?.aborted || askAfterPermissionRefusal(error)) return;
+      recordConnectionFailure(id, "Send test message", error);
     },
     onSuccess: (result, { id }) =>
       result.success

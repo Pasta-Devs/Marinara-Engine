@@ -40,6 +40,8 @@ import {
   base64ByteLength,
   utf8ByteLength,
 } from "@marinara-engine/shared";
+import { requireProviderPermission } from "../connections/provider-permission.js";
+import { requestEndpoint } from "../storage/connection-accounts.storage.js";
 import {
   isNativeNovelAiHost,
   resolveNovelAiCharacterPromptLimit,
@@ -456,6 +458,13 @@ async function generateImageResult(
     };
     const physicalRequest = () =>
       withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {
+        requireProviderPermission(
+          requestEndpoint({
+            provider: "image_generation",
+            imageGenerationSource: resolvedSource,
+            baseUrl: normalizedBaseUrl,
+          }),
+        );
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {

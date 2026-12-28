@@ -16,6 +16,7 @@ import { cleanApiKey, decryptApiKey, encryptApiKey } from "../utils/crypto.js";
 import { safeFetch } from "../utils/security.js";
 import { pcm16ToWav } from "../utils/wav.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
+import { requireProviderPermission } from "./connections/provider-permission.js";
 
 /** OpenAI's own upload limit. A call recording (at most a minute of 16 kHz WAV) stays far below it. */
 export const SPEECH_TO_TEXT_MAX_AUDIO_BYTES = 25 * 1024 * 1024;
@@ -124,6 +125,7 @@ export async function transcribeWithSpeechToTextServer(
     throw new Error("The recording is too large for the speech-to-text server.");
   }
   const endpoint = transcriptionUrl(config.baseUrl);
+  requireProviderPermission(endpoint.href);
   const filename = options.filename && SAFE_FILENAME.test(options.filename) ? options.filename : "audio.wav";
   const mimeType = options.mimeType && SAFE_AUDIO_TYPE.test(options.mimeType) ? options.mimeType : "audio/wav";
   const form = new FormData();

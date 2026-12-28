@@ -73,6 +73,7 @@ import { normalizeProseGuardianPromptTemplate } from "../prose-guardian-settings
 import { resolveCustomWritableLorebookIds } from "../agent-prompt-runtime.js";
 import {
   getAgentFallbackPrompt,
+  AGENT_CONNECTION_WAITS_TEXT,
   resolveAgentConnectionRequest,
   resolveAgentsDefaultConnectionId,
   resolveEffectiveAgentSettings,
@@ -653,7 +654,13 @@ export async function resolveRetryAgents(args: {
       const agentConn = await conns.getWithKey(connectionId);
       resolution = agentConn
         ? resolveStoredRetryConnection(connectionId, agentConn)
-        : { entry: null, unavailableReason: "the configured connection was deleted" };
+        : {
+            entry: null,
+            unavailableReason:
+              (await conns.unavailableReason(connectionId))?.reason === "permission"
+                ? AGENT_CONNECTION_WAITS_TEXT
+                : "the configured connection was deleted",
+          };
     }
 
     retryAgentConnectionCache.set(connectionId, resolution);

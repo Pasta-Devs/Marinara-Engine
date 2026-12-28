@@ -84,7 +84,10 @@
 // gives up. The Set-Cookie header does not reach the core: a web view's Response drops it, and nothing in the core
 // reads it from an outbound answer.
 
+import { ProviderPermissionError } from "../lib/app-error.js";
+import { noteRefusedProvider } from "../services/connections/refused-provider.js";
 import { ipToBytes } from "../utils/ip-cidr.js";
+import { providerPermissions } from "./provider-permissions.js";
 
 /** One of a name's addresses. */
 export interface HostAddress {
@@ -227,6 +230,14 @@ export async function sendThroughHost(
 ): Promise<{ response: Response; reachedAddress: string | null }> {
   const { url, parts, connectTo, signal } = exchange;
   signal?.throwIfAborted();
+  // A provider the person said no to gets nothing at all, whoever asks and whether the address was theirs or came with
+  // a redirect. One they have not answered for yet is held back where what they wrote is sent
+  // (services/connections/provider-permission.ts): a key check may reach it.
+  const provider = url.hostname.replace(/\.$/, "");
+  if (providerPermissions?.answerFor(provider) === false) {
+    noteRefusedProvider(provider);
+    throw new ProviderPermissionError(provider);
+  }
   const stop = new AbortController();
   const stopped = new Promise<never>((_resolve, reject) =>
     stop.signal.addEventListener("abort", () => reject(stop.signal.reason), { once: true }),

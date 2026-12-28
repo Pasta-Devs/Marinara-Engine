@@ -56,6 +56,7 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 
 type ConnectionsStore = {
   getWithKey(id: string): Promise<any | null>;
+  unavailableReason?(id: string): Promise<{ reason: string } | null>;
   getDefaultForAgents(): Promise<any | null>;
   getFallbackForAgents(): Promise<any | null>;
 };
@@ -116,6 +117,8 @@ type AgentConnectionResolution = {
   entry: AgentProviderCacheEntry | null;
   unavailableReason?: string;
   connectionName?: string;
+  /** A phone holds the connection back until the person allows its provider. The agent waits, with no notice per turn. */
+  waitsForPermission?: boolean;
 };
 
 /** The agent's connection id after its own pick, the chat's Illustrator pick and the agents default. */
@@ -208,6 +211,9 @@ const AGENT_CONNECTION_UNAVAILABLE_TEXT = {
   no_model: "no model is selected",
   no_base_url: "the Base URL is empty or cannot be resolved",
 } as const;
+
+/** Why the agent's connection is held back, for a run the person asked for. */
+export const AGENT_CONNECTION_WAITS_TEXT = "this phone may not send to its provider yet; allow it under Connections";
 
 /**
  * Why an agent's own connection cannot answer, or null when it can. Agent runs and the Agents list (#10017) both ask
@@ -404,6 +410,9 @@ async function resolveAgentConnectionProvider(args: {
   }
 
   const agentConn = await args.connections.getWithKey(args.connectionId);
+  if (!agentConn && (await args.connections.unavailableReason?.(args.connectionId))?.reason === "permission") {
+    return { entry: null, waitsForPermission: true };
+  }
   const unavailable = agentConnectionUnavailableReason(agentConn, args.resolveBaseUrl);
   if (unavailable) {
     return {
@@ -636,6 +645,7 @@ export async function resolveAgentPipelineAgents({
       resolvedProvider = { entry: null, unavailableReason: "the local model slot is not serving this agent" };
     }
     if (!resolvedProvider.entry) {
+      if (resolvedProvider.waitsForPermission) continue;
       addUnavailableConnectionWarning(cfg.name ?? cfg.type, resolvedProvider);
       logger.warn(
         "[generate] Skipping agent %s for chat %s because its connection is unavailable: %s",
@@ -746,6 +756,7 @@ export async function resolveAgentPipelineAgents({
       builtInConnection = { entry: null, unavailableReason: "the local model slot is not serving this agent" };
     }
     if (!builtInConnection.entry) {
+      if (builtInConnection.waitsForPermission) continue;
       addUnavailableConnectionWarning(builtIn.name, builtInConnection);
       logger.warn(
         "[generate] Skipping built-in agent %s for chat %s because its connection is unavailable: %s",

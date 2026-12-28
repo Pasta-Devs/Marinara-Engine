@@ -40,6 +40,7 @@ import { ModelRow, ModelTile, menuAt, modelRoleLabels, type MenuAt } from "./Mod
 import { PICTURE_MENU_SELECTOR, PictureMenu } from "./PictureMenu";
 import { StateWord, type EngineTone } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { ConnectionUsageSection, SECTION_HEADING_CLASS } from "./ConnectionBalance";
 import { starAnchorOf } from "../../hooks/use-model-star";
 import { useVoiceRowId } from "../../hooks/use-tts";
@@ -557,6 +558,8 @@ export function ConnectionAccountEditor({
               </p>
             </div>
           )}
+
+          <ProviderPermissionLines owner={{ accountId }} />
 
           <section>
             <h3 className={cn("mb-2 flex items-baseline gap-1.5", SECTION_HEADING_CLASS, "max-sm:!text-[13px]")}>

@@ -21,6 +21,8 @@ import {
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
   PROVIDERS,
+  GENERATIVE_AUDIO_DEFAULTS,
+  TTS_SOURCE_DEFAULTS,
   VIDEO_GENERATION_SOURCES,
   connectionBalanceSource,
   connectionBilling,
@@ -36,10 +38,14 @@ import {
   withKeyTail,
   type ConnectionAccountListItem,
   type CreateConnectionAccountInput,
+  type GenerativeAudioSource,
+  type TTSSource,
   type UpdateConnectionAccountInput,
 } from "@marinara-engine/shared";
 import { setConnectionBudgetScope, setAccountRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { setAccountParallelLimit } from "../llm/account-budget.js";
+import { normalizeCohereOpenAIBaseUrl } from "../llm/cohere-base-url.js";
+import { maySendTo, mayUseConnectionAt } from "../connections/provider-permission.js";
 import { logger } from "../../lib/logger.js";
 // A cycle with connections.storage, safe: the functions are only called at request time.
 import {
@@ -171,6 +177,39 @@ export function credentialEndpoint(row: IdentityRow): string {
   }
 }
 
+type RequestRow = IdentityRow & Partial<Pick<ConnectionRow, "audioGenerationSource">>;
+
+/** Where the row's requests go, for the permission a phone asks: the endpoint above, but what the service makes of it. */
+export function requestEndpoint(row: RequestRow): string {
+  const own = trimUrl(row.baseUrl);
+  switch (row.provider) {
+    case "cohere":
+      return normalizeCohereOpenAIBaseUrl(credentialEndpoint(row));
+    case "audio":
+      return own || TTS_SOURCE_DEFAULTS[(row.audioSource || "elevenlabs") as TTSSource]?.baseUrl || "";
+    case "audio_generation":
+      return (
+        own ||
+        GENERATIVE_AUDIO_DEFAULTS[(row.audioGenerationSource || "elevenlabs") as GenerativeAudioSource]?.baseUrl ||
+        ""
+      );
+    case "image_generation":
+      // Pollinations draws at its own address, whatever the row names.
+      return credentialEndpoint(
+        imageSourceOf(row) === "pollinations" ? { ...row, baseUrl: "", imageGenerationSource: "pollinations" } : row,
+      );
+    case "video_generation":
+      // Gemini, Veo, xAI and OpenRouter videos go to the service's own address when the saved one is no URL.
+      return (
+        credentialEndpoint(
+          URL.canParse(own) ? row : { ...row, baseUrl: "", videoGenerationSource: videoSourceOf(row) },
+        ) || PROVIDERS.video_generation.defaultBaseUrl
+      );
+    default:
+      return credentialEndpoint(row);
+  }
+}
+
 function originOfUrl(url: string): string {
   if (!url) return "";
   try {
@@ -291,8 +330,16 @@ export async function isBlockedByAccount(db: DB, row: { accountId?: string | nul
   return accountBlocksRows(await getConnectionAccount(db, row.accountId));
 }
 
-/** Drop the rows whose account blocks them. One read of the account table for the whole list. */
-export async function withoutBlockedRows<T extends { accountId?: string | null }>(db: DB, rows: T[]): Promise<T[]> {
+/** Drop the rows whose account blocks them, or whose provider waits for the person's permission on a phone. */
+export async function withoutBlockedRows<
+  T extends RequestRow & Pick<ConnectionRow, "isDefault" | "defaultForAgents"> & { accountId?: string | null },
+>(db: DB, all: T[]): Promise<T[]> {
+  // Only a default was somebody's choice: a fallback that is left out is no reason for a failure.
+  const rows = all.filter((row) =>
+    row.isDefault === "true" || row.defaultForAgents === "true"
+      ? mayUseConnectionAt(requestEndpoint(row))
+      : maySendTo(requestEndpoint(row)),
+  );
   if (!rows.some((row) => row.accountId)) return rows;
   const blocked = new Set(
     (await db.select().from(connectionAccounts)).filter(accountBlocksRows).map((account) => account.id),
