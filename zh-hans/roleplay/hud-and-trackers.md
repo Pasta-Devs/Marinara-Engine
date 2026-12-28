@@ -98,6 +98,29 @@
 
 > **警告：** **Clear Trackers** 会清除这个聊天的全部世界追踪状态，而且无法撤销。
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## 用以前的消息补全追踪器
+
+追踪器只读取最新的消息。在很长的聊天里开启追踪器，或者添加了状态条或自定义字段之后，用 **Backfill Trackers**(补全追踪器) 让它把错过的消息读一遍。
+
+开始之前：先为这个聊天开启追踪器。补全会向模型发送很多请求，所以先看看窗口里显示的次数。
+
+1. 打开[智能体活动](getting-started.md#agent-activity)，点击 **Re-run Trackers**(重跑追踪器) 下面的 **Backfill Trackers**。
+2. 在 **Trackers**(追踪器) 下，取消勾选不需要运行的追踪器。
+3. 在 **Messages**(消息) 下，选择 **Whole chat**(整个聊天)，或者选择 **Last messages**(最近的消息) 并填一个数字。如果你用 **Mark as new start**(标记为新起点) 标记过某条消息，整个聊天就从那条消息算起。对 AI 隐藏的消息不会读取。
+4. 设置 **Messages per step**(每步消息数)。追踪器每次读取这么多条消息，从旧到新。
+5. 查看最下面一行，比如 “12 steps, about 12 requests.”（12 步，约 12 次请求），然后点击 **Start Backfill**(开始补全)。
+
+窗口会显示追踪器正在读取哪些消息。你可以关掉它继续看聊天，但在补全结束之前不能发送消息。想再看到它，在 Agent activity 里点击 **Show Backfill Progress**(显示补全进度)。完成后会有一条提示，追踪器会显示新的值，这些值保存在最新的回复上。
+
+- **Keep values that are already filled in**(保留已经填好的值，默认开启)：只填写空着的，或仍是初始值的内容。想替换现有的值就关掉它。无论开关，[锁定的字段](#lock-mode)都保持原来的值。
+- **Messages per step**：5 到 100，默认 20。每步消息少一些，能捕捉更多细节，也适合上下文窗口（模型一次能读的文字量）较小的模型。每步消息多一些，请求次数更少。
+
+结束之前不会保存任何内容。如果你点击 **Stop**(停止)、关闭 Marinara，或者某一步连续失败两次，追踪器会保持原样。
+
+如果没有成功：错误信息会写明追踪器没能读取的是哪些消息。减少 **Messages per step** 再试一次，或者给追踪器智能体换一个上下文窗口更大的模型。
+
 <a id="the-trackers-window"></a>
 
 ## Trackers 窗口
