@@ -604,16 +604,12 @@ try {
         press = true;
         assert.equal((await stateNow()).asking, false);
         // Accepted: the question counts as open until the switch is saved, so that no state in between looks settled.
-        let duringSave: Promise<{ asking?: boolean }> | null = null;
-        whileSaving = () => void (duringSave = stateNow());
+        // Resolved by the save itself, so a switch that is never saved leaves nothing pending and fails the wait.
+        const duringSave = new Promise<{ asking?: boolean }>((done) => {
+          whileSaving = () => done(stateNow());
+        });
         assert.deepEqual(await request({ ...overhaul, id: "other", branch: "ui/other" }), { answer: "accepted" });
-        await waitFor(
-          (async () => {
-            while (!duringSave) await new Promise((done) => setImmediate(done));
-          })(),
-          "the switch is saved",
-        );
-        assert.equal((await duringSave!)?.asking, true);
+        assert.equal((await waitFor(duringSave, "the switch is saved"))?.asking, true);
         whileSaving = () => {};
         assert.equal((await stateNow()).asking, false);
         assert.deepEqual(await request({ id: "stable", branch: "main", label: "Latest Stable" }), { answer: "same" });
