@@ -118,6 +118,7 @@ export function GreetingPicker({
   // Phones get the shared bottom sheet instead of the popover.
   const [phone, setPhone] = useState(false);
   const filterRef = useRef<HTMLButtonElement>(null);
+  const tagsRef = useRef<HTMLDivElement>(null);
 
   const toggle = (slot: number, value: string) => {
     let next = picked.map((values, i) =>
@@ -251,6 +252,7 @@ export function GreetingPicker({
           open={open}
           onClose={() => setOpen(false)}
           anchorRef={filterRef}
+          initialFocusRef={tagsRef}
           side="top"
           align="end"
           role="dialog"
@@ -260,7 +262,10 @@ export function GreetingPicker({
           style={{ background: "var(--background)", backdropFilter: "none" }}
         >
           <p className="px-4 pb-2 pt-3 text-[0.8125rem] font-semibold">{t("ui.chat.greetingpicker.heading")}</p>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4">{tagGroups}</div>
+          {/* Focus lands here, so Tab goes straight to the first tag. */}
+          <div ref={tagsRef} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-4 outline-none">
+            {tagGroups}
+          </div>
           <div className="flex items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
             {shownCount}
             <button type="button" onClick={() => setOpen(false)} className={cn(CONTROL_CLASS, "ml-auto px-4")}>
