@@ -121,12 +121,13 @@ function builtCopy(at: string, format: number) {
 /** A channel mode on the data in `dataDir`, whose store is `store`. */
 function channelMode(channel: object, { dataDir = join(scratch, "data"), store = join(dataDir, "storage") } = {}) {
   const told: string[] = [];
+  const asked: string[] = [];
   const shell = {
     settings: { channel: channel as never, sourceMode: false, checkForUpdates: true },
     unsaved: null as Error | null,
     saveSettings: () => shell.unsaved,
     tell: (message: string, detail: string) => void told.push(`${message} ${detail}`),
-    choose: async () => -1,
+    choose: async ({ message }: { message: string }) => (asked.push(message), -1),
     progressWindow: async () => ({ show() {}, close() {} }),
     size: (bytes: number) => `${bytes} bytes`,
     count: String,
@@ -138,7 +139,7 @@ function channelMode(channel: object, { dataDir = join(scratch, "data"), store =
     restartApp: () => {},
     blocked: () => false,
   };
-  return { mode: createChannelMode(shell), shell, told };
+  return { mode: createChannelMode(shell), shell, told, asked };
 }
 
 try {
@@ -308,6 +309,42 @@ try {
         const back = channelMode({ ...overhaul, commit: at });
         await back.mode.prepare();
         assert.equal(back.mode.toStart()?.folder, places.folder);
+      },
+    },
+    {
+      name: "a newer commit of a channel that the list no longer has, or while it cannot be read, is not offered",
+      run: async () => {
+        const at = "4".repeat(40);
+        const places = builtCopy(at, 13);
+        /** A channel mode whose copy at `at` runs, while the branch has a newer commit. */
+        const running = async () => {
+          answers.list = listing;
+          const one = channelMode({ ...overhaul, commit: at });
+          await one.mode.prepare();
+          assert.equal(one.mode.toStart()?.folder, places.folder);
+          answers.commit = "5".repeat(40);
+          return one;
+        };
+        // Listed: the newer commit is offered.
+        const listedOne = await running();
+        await listedOne.mode.check(false);
+        assert.deepEqual(listedOne.asked, ["ui/kolacheee has an update"]);
+        // No longer listed: nothing is offered, and the next start runs Latest Stable.
+        const delisted = await running();
+        answers.list = '{ "channels": [] }';
+        await delisted.mode.check(false);
+        assert.deepEqual(delisted.asked, []);
+        assert.match(delisted.told.join("\n"), /ui\/kolacheee was not updated .*no longer a release channel/u);
+        assert.match(delisted.mode.state().problem ?? "", /no longer a release channel/u);
+        assert.equal(delisted.mode.toStart(), null);
+        // The list cannot be read: nothing is offered. Asked for, the app says that it could not check.
+        const unread = await running();
+        answers.list = null;
+        await unread.mode.check(false);
+        assert.deepEqual(unread.asked, []);
+        await unread.mode.check(true);
+        assert.deepEqual(unread.asked, ["Marinara Engine could not check for updates"]);
+        assert.equal(unread.mode.state().problem, null, "a copy that is built keeps running");
       },
     },
     {
