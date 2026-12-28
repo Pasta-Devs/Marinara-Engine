@@ -13,6 +13,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     let jsName = "Host"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "acceptTerms", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startOnPhone", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
@@ -32,9 +33,11 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let main = self?.main else { return call.reject("The app has no screen") }
             let saved = main.saved ?? ""
-            let opens = main.engine != nil || main.opensLast && (main.choseThisPhone || !saved.isEmpty)
+            let opens = main.engine != nil
+                || main.acceptedTerms && main.opensLast && (main.choseThisPhone || !saved.isEmpty)
             var state: [String: Any] = [
                 "address": saved, "autoConnect": main.opensLast && !main.choseThisPhone && !saved.isEmpty,
+                "terms": UserDefaults.standard.integer(forKey: "terms"),
             ]
             if let reason = main.reason { state["error"] = reason }
             state["change"] = main.change
@@ -56,6 +59,14 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
             if !opens { self?.webView?.becomeFirstResponder() }
             call.resolve(state)
         }
+    }
+
+    /// The person is an adult and accepted this version of the terms of use. Nothing else of the first screen is kept, the
+    /// date of birth least of all. The connect screen opens no Engine before it (first-start.mjs).
+    @objc func acceptTerms(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(call.getInt("version") ?? 0, forKey: "terms")
+        UserDefaults.standard.set(Date(), forKey: "termsAcceptedAt")
+        call.resolve()
     }
 
     /// Checks that an address answers, then saves and opens it. Resolves with an error code when it does not.

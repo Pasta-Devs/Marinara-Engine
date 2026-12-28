@@ -70,6 +70,29 @@
         <a id="notices-link" href="#third-party-notices"></a>
       </p>
     </main>
+    <!--
+      The app's very first screen, in the screen's place until it is answered (first-start.mjs): the date of birth, then
+      the terms of use in short. It stands after the connect box, whose form is the page's first.
+    -->
+    <section id="first" aria-labelledby="first-title" hidden>
+      <div class="text">
+        <img src="logo.png" alt="" width="600" height="479" decoding="sync" />
+        <h1 id="first-title" tabindex="-1"></h1>
+        <form autocomplete="off" novalidate>
+          <p id="birth-note"></p>
+          <div id="birth" role="group" aria-labelledby="first-title" aria-describedby="birth-note"></div>
+          <p class="error" id="birth-error" role="alert"></p>
+          <button type="submit"></button>
+        </form>
+        <div id="terms" hidden>
+          <ul></ul>
+          <p id="agree"></p>
+          <p class="links"></p>
+          <button type="button" id="accept"></button>
+        </div>
+        <p id="too-young" hidden></p>
+      </div>
+    </section>
     <!-- The camera's picture with the box's Scan button (scan.mjs), in the screen's place. -->
     <section id="scanner" aria-labelledby="scan-hint" hidden>
       <video playsinline muted aria-hidden="true"></video>

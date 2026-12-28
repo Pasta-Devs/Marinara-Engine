@@ -36,6 +36,11 @@ final class MainViewController: UIViewController {
         var detail: String?
     }
 
+    /// The version of the terms of use that a person has to accept on the app's very first screen (first-start.mjs) before
+    /// any Engine opens, with the question for their age. TERMS_OF_USE_VERSION in packages/shared says where else it stands.
+    static let termsVersion = 1
+    var acceptedTerms: Bool { UserDefaults.standard.integer(forKey: "terms") >= Self.termsVersion }
+
     /// Whether the connect screen opens the Engine chosen last without waiting for a tap: once, at launch, unless WebKit
     /// refused the interface's rule since an Engine last opened.
     lazy var opensLast = !ruleRefused
@@ -98,7 +103,7 @@ final class MainViewController: UIViewController {
     /// to load and ask for it. Once that page has asked what to show, it is the one that asks to open the Engine, and gets
     /// this check's answer: when the address failed, the page shows why.
     private func openSaved() {
-        guard opensLast, !choseThisPhone, let origin = Address.origin(ofTyped: saved ?? "") else { return }
+        guard acceptedTerms, opensLast, !choseThisPhone, let origin = Address.origin(ofTyped: saved ?? "") else { return }
         let check = Task { await Address.check(origin) }
         begun = (EngineViewController(origin: origin, main: self), check)
         Task { [weak self] in

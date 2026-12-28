@@ -108,6 +108,9 @@ public class HostPlugin extends Plugin {
     private static final String ADDRESS = "address";
     /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
     private static final String PHONE = "phone";
+    /** The version of the terms of use that the person accepted on the app's very first screen, and when (ms since 1970). */
+    private static final String TERMS = "terms";
+    private static final String TERMS_ACCEPTED_AT = "termsAcceptedAt";
     private static final int TIMEOUT_MS = 8000;
     private static final int MAX_REDIRECTS = 3;
 
@@ -264,6 +267,7 @@ public class HostPlugin extends Plugin {
         JSObject state = new JSObject();
         state.put("address", saved == null ? "" : saved);
         state.put("autoConnect", autoConnect);
+        state.put("terms", preferences().getInt(TERMS, 0));
         if (reason != null) state.put("error", reason);
         state.put("change", change);
         JSObject phone = new JSObject();
@@ -284,6 +288,20 @@ public class HostPlugin extends Plugin {
         // it keeps the new page's reply channel, so an answer sent from here at once can go to the page before, which
         // is gone, and the screen waits forever. The main thread runs this after the handler has kept the channel.
         getBridge().executeOnMainThread(() -> call.resolve(state));
+    }
+
+    /**
+     * The person is an adult and accepted this version of the terms of use. Nothing else of the first screen is kept, the
+     * date of birth least of all. The connect screen opens no Engine before it (first-start.mjs).
+     */
+    @PluginMethod
+    public void acceptTerms(PluginCall call) {
+        preferences()
+            .edit()
+            .putInt(TERMS, call.getInt("version", 0))
+            .putLong(TERMS_ACCEPTED_AT, System.currentTimeMillis())
+            .apply();
+        call.resolve();
     }
 
     /**

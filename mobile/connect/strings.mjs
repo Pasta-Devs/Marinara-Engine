@@ -7,6 +7,37 @@ export const strings = {
   title: "Marinara Engine",
   /** Home's own words (home.hero.title in the client's en.json). */
   tagline: "What shall we cook tonight?",
+  /**
+   * The app's very first screen (first-start.mjs). The Engine asks the same on a computer, with the same words
+   * (onboarding.terms.* in the client's en.json); first-start-terms.regression.ts fails when they differ.
+   */
+  first: {
+    birth: {
+      title: "When were you born?",
+      note: "Type your date of birth to go on. The app doesn't save it or send it anywhere.",
+      day: "Day",
+      month: "Month",
+      year: "Year",
+      notADate: "That is not a date of birth. Type the day and the month as numbers, and all four digits of the year.",
+      continue: "Continue",
+    },
+    title: "Terms of use",
+    points: {
+      adults: "Marinara Engine is for adults only. You must be 18 or older.",
+      ai: "It contains no AI model. You connect an AI service or a model of your choice, and its terms and prices apply to you.",
+      yours: "You are responsible for what you write, import and generate, and for following the law where you live.",
+      data: "We don't collect your chats, characters or pictures. The app keeps them on the device it runs on, and sends what a reply needs to the AI service you chose.",
+      forbidden:
+        "Sexual content about minors is forbidden, invented characters, stories, drawings and AI pictures included. So is sexual or deceiving content about real people who have not agreed to it, and anything else that is illegal.",
+    },
+    agree: "These are the main points. By accepting, you agree to the full terms of use.",
+    link: "Terms of use",
+    accept: "Accept",
+    tooYoung: {
+      title: "Sorry, not yet",
+      body: "Marinara Engine is made for adults, so it can't open for you yet. Thank you for your honest answer. The date you typed was not saved.",
+    },
+  },
   /** The box that connects to an Engine on another device. */
   heading: "Connect to your Engine",
   addressLabel: "Engine address",
@@ -112,6 +143,7 @@ export const strings = {
 
 /** REMOTE_ACCESS.md explains the Engine's login and IP allowlist. */
 export const helpUrl = "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/REMOTE_ACCESS.md";
+export const termsUrl = "https://marinaraengine.net/terms/";
 export const privacyUrl = "https://marinaraengine.net/privacy-policy/";
 
 /**
