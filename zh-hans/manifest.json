@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "732137e6103574a7298d343004f4cbaea26830dd",
+  "sourceCommit": "d4ccbc2a53a40428b2d527922e44a6b4d57f50ac",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -669,8 +669,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "4099f3b4cf0db72b75102d84c109e0cf2a36e078c3cc3dd4f835ca29708b6fd6",
-      "bytes": 19465
+      "sha256": "b56ec76ebec13efabebeff41b3d7284098d49ec6b6e9397f525431d598c2e4b4",
+      "bytes": 19501
     },
     {
       "path": "media/prompt-overrides.md",

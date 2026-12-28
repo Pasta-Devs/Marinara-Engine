@@ -136,7 +136,7 @@ Le lecteur affiche la pochette ou la miniature du morceau, son titre et l'artist
 - **YouTube** : lecture ou pause, une flèche qui ouvre un petit panneau vidéo en 16:9, **Stop** (arrêter), et volume avec sourdine.
 - **Custom** : lecture ou pause et volume.
 
-Quand l'application Android fait tourner Marinara sur le téléphone lui-même, YouTube ne joue que tant que tu vois son lecteur. Le lecteur s'ouvre sous la barre du haut avec la première chanson. Il se met en pause quand quelque chose le couvre, quand tu quittes l'application ou quand tu cliques sur **Pause and hide video** (mettre en pause et masquer la vidéo), et reprend quand tu le revois. Quand l'application iPhone fait tourner Marinara sur le téléphone lui-même, YouTube ne fonctionne pas. Utilise plutôt **Spotify** ou **Custom**.
+Quand l'application Android ou iPhone fait tourner Marinara sur l'appareil lui-même, YouTube ne joue que tant que tu vois son lecteur. Le lecteur s'ouvre sous la barre du haut avec la première chanson. Il se met en pause quand quelque chose le couvre, quand tu quittes l'application ou quand tu cliques sur **Pause and hide video** (mettre en pause et masquer la vidéo), et reprend quand tu le revois. Le lecteur de l'application iPhone n'a pas de réglage du volume, car iOS ne laisse pas l'application changer le volume de YouTube. Utilise les boutons de volume de ton iPhone ou de ton iPad.
 
 ## DJ Mari : le créateur de playlists par IA
 
