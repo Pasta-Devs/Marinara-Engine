@@ -4298,8 +4298,7 @@ function placeInventoryTrackerRootRows(
 
 /** Parse the raw LLM response into a typed result, without the truth of any [mask: …] copied from the story. */
 function parseAgentResponse(...args: Parameters<typeof readAgentResponse>): ReturnType<typeof readAgentResponse> {
-  const result = readAgentResponse(...args);
-  return /\[mask/iu.test(args[1]) ? showRoleplayMasksIn(result) : result;
+  return showRoleplayMasksIn(readAgentResponse(...args));
 }
 
 function readAgentResponse(

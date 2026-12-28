@@ -23,16 +23,20 @@ const ACTION_CLASS =
 /** A masked phrase in the prose, where the chat marks masks: it reads as the text around it and opens its truth. */
 export function RoleplayMaskPhrase({
   mask,
+  phrase,
   children,
   onEdit,
 }: {
   mask: Pick<RoleplayMask, "command">;
+  /** The part of the masked phrase that stands here: a phrase over several lines is marked line by line. */
+  phrase: string;
   children: ReactNode;
   onEdit: () => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
   return (
     <>
       <span
@@ -41,7 +45,7 @@ export function RoleplayMaskPhrase({
         tabIndex={0}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t("roleplay.commands.mask.phrase", { phrase: mask.command.show.replace(/[*_~`]/gu, "") })}
+        aria-label={t("roleplay.commands.mask.phrase", { phrase: phrase.replace(/[*_~`]/gu, "") })}
         data-roleplay-mask
         // The padding grows only what a finger can hit; an inline box's own padding doesn't move the lines.
         className="cursor-pointer rounded-sm underline decoration-current/45 decoration-dotted underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] pointer-coarse:py-3"
@@ -64,6 +68,7 @@ export function RoleplayMaskPhrase({
           open
           onClose={() => setOpen(false)}
           anchorRef={ref}
+          initialFocusRef={editRef}
           role="dialog"
           aria-label={t("roleplay.commands.mask.truth")}
           className="w-[min(20rem,calc(100vw-1rem))] p-3 text-sm"
@@ -72,6 +77,7 @@ export function RoleplayMaskPhrase({
           <p className="mt-1 whitespace-pre-wrap break-words">{mask.command.truth}</p>
           <div className="mt-1 flex justify-end">
             <button
+              ref={editRef}
               type="button"
               className={ACTION_CLASS}
               onClick={() => {

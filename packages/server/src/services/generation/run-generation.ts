@@ -425,6 +425,7 @@ import {
   roleplayAgentText,
   roleplayCommandKey,
   roleplayHiddenWhisperMessageIds,
+  dropCutRoleplayMasks,
   latestRoleplayUserInput,
   resolveRoleplayMaskKnownBy,
   resolveRoleplayWhisperRecipient,
@@ -11324,7 +11325,10 @@ export function createGenerationRunner(
             }
           }
           // The "Trim incomplete sentences" setting shortened the reply; say so rather than cut it silently (#8643).
-          if (cleanedReply.trimmedEnding) sendSseEvent(reply, { type: "reply_trimmed" });
+          if (cleanedReply.trimmedEnding) {
+            sendSseEvent(reply, { type: "reply_trimmed" });
+            dropCutRoleplayMasks(fullResponse, roleplayInlinePrefixes);
+          }
           const oocMessages = cleanedReply.oocMessages;
 
           // The outcome rewrite must see the commands it is asked to retain or reject.

@@ -45,6 +45,8 @@ let decisionAnswers: Record<string, number> = {};
 let selectorAnswer: string[] = [];
 let outputs: string[] = [];
 let agentNote = "Agent note.";
+const noRewrite = JSON.stringify({ editNeeded: false, editedText: "", changes: [] });
+let rewriteOutput = noRewrite;
 const provider = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw);
   if (request.url?.endsWith("/systemone")) {
@@ -76,7 +78,7 @@ const provider = await startFakeProvider((request, response, raw) => {
     sentinel === "ROOM_TRACKER_FIXTURE"
       ? "{}"
       : sentinel === "REWRITE_AGENT_FIXTURE"
-        ? JSON.stringify({ editNeeded: false, editedText: "", changes: [] })
+        ? rewriteOutput
         : sentinel
           ? agentNote
           : outputs.shift();
@@ -262,12 +264,31 @@ try {
     latest("POST_AGENT_FIXTURE"),
   );
   agentNote = 'Watch [mask: show="tall guest" truth="KING_OREN"].';
+  const rewrite = await agents.create({
+    type: "custom-whisper-rewrite",
+    name: "Whisper rewrite",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate: "REWRITE_AGENT_FIXTURE Polish the reply.",
+    settings: { resultType: "text_rewrite", contextSize: 10 },
+  });
+  assert(rewrite);
+  await chats.patchMetadata(chat.id, { activeAgentIds: [pre.type, post.type, rewrite.type] });
+  // A model may also write the command escaped inside JSON.
+  rewriteOutput = JSON.stringify({
+    editNeeded: true,
+    editedText: 'Bob waits by [mask: show="the tall guest" truth="KING_OREN"].',
+    changes: [],
+  }).replace("[mask", "\\u005bmask");
   const maskedTurn = await app.inject({
     method: "POST",
     url: "/api/generate/",
     payload: { chatId: chat.id, forCharacterId: ((outputs = ["Bob waits."]), bob.id) },
   });
   agentNote = "Agent note.";
+  rewriteOutput = noRewrite;
+  await chats.patchMetadata(chat.id, { activeAgentIds: [pre.type, post.type] });
+  assert.equal((await chats.listMessages(chat.id)).at(-1)!.content, "Bob waits by the tall guest.");
   assert.equal(maskedTurn.statusCode, 200, maskedTurn.body);
   const maskEcho = latest("PRE_AGENT_FIXTURE");
   assert(maskEcho.includes(maskSeen), maskEcho);
@@ -358,15 +379,6 @@ try {
   assert.equal(roleplayAgentContinuation("", continuedOnlyWhisper, 1, bobNames), "[Private whisper to Bob: ADDED]");
 
   // A retried agent reads the retried reply with its whispers; a rewrite agent edits only its public text.
-  const rewrite = await agents.create({
-    type: "custom-whisper-rewrite",
-    name: "Whisper rewrite",
-    phase: "post_processing",
-    connectionId: connection.id,
-    promptTemplate: "REWRITE_AGENT_FIXTURE Polish the reply.",
-    settings: { resultType: "text_rewrite", contextSize: 10 },
-  });
-  assert(rewrite);
   await chats.patchMetadata(chat.id, { activeAgentIds: [pre.type, post.type, rewrite.type] });
   const firstReply = (await chats.listMessages(chat.id)).find((message) => message.content.startsWith("Before."))!;
   const retryReply = await app.inject({

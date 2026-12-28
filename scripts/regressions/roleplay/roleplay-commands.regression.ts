@@ -1505,6 +1505,14 @@ assert.deepEqual(getRoleplayCommandNoticeVisibility(noticeActivity.slice(0, 3) a
       'He says "run" and not "stay".\nshow="x" is [gone]',
     ],
     ["[Mask: show=“a cloaked guest” truth=“The queen”] bows.", "a cloaked guest bows.", "The queen"],
+    // A bracket inside the truth never ends the command, whatever quotes the model writes.
+    ["[mask: show=‘a guest’ truth=‘The king’s SECRET]HIDDEN’] waves.", "a guest waves.", "The king’s SECRET]HIDDEN"],
+    ['[mask: show="a guest" truth="SECRET]HIDDEN"] waves.', "a guest waves.", "SECRET]HIDDEN"],
+    [
+      '[mask: show="a guest" truth="He said "SECRET] now" loudly"] waves.',
+      "a guest waves.",
+      'He said "SECRET] now" loudly',
+    ],
     // Another command inside the phrase leaves nothing of its own there.
     ['[mask: show="a [mask: show=\\"box\\" truth=\\"INNER\\"]" truth="A bomb"].', "a box.", "A bomb"],
   ] as const) {
@@ -1524,7 +1532,12 @@ assert.deepEqual(getRoleplayCommandNoticeVisibility(noticeActivity.slice(0, 3) a
     ['A [mask: truth="SECRET"] waits.', "A  waits."],
     ['A [mask: show="" truth="SECRET"] waits.', "A  waits."],
     ['A [mask: show="stranger" truth="SECRET', "A stranger"],
-    ['A [mask: show="stranger truth="SECRET"] waits. "Hi [there]"', "A stranger"],
+    ['A [mask: show="stranger truth="SECRET"] waits. "Hi [there]"', 'A stranger waits. "Hi [there]"'],
+    ['A [mask: show="stranger" truth"SECRET"] waits.', "A stranger waits."],
+    ["A [mask: show=‘stranger’ truth‘SECRET’] waits.", "A stranger waits."],
+    ['A [mask: show="stranger" truth="SECRET";] waits. "Come," he says.', 'A stranger waits. "Come," he says.'],
+    ['A [mask: show="stranger" truth="SECRET" of old] waits. "Come," he says.', 'A stranger waits. "Come," he says.'],
+    ["A [mask: show=‘stranger’ truth=‘SECRET]HID", "A stranger"],
     ['A [mask: show="stranger truth="SECRET" x="] waits.', "A stranger waits."],
     ['A [mask: show="stran', "A "],
     ["A [mask", "A "],
@@ -1564,6 +1577,8 @@ assert.deepEqual(getRoleplayCommandNoticeVisibility(noticeActivity.slice(0, 3) a
   assert.equal(typedMask.content, "I hand over a box now.");
   assert.deepEqual(maskOf(typedMask.extra).maskKnownBy, ["bob"], "unknown and ambiguous names are left out");
   assert.equal(maskOf(typedMask.extra).contentOffset, 12);
+  const longKnown = typed(`[mask: show="a box" truth="A bomb" known="${"x".repeat(1_996)},BobWrong"]`);
+  assert.deepEqual(maskOf(longKnown.extra).maskKnownBy, [], "a name is never cut into another one");
   assert.equal(typed('[mask: show="a box" truth="A bomb"]', false).content, "a box");
   assert.equal(
     maskOf(typed('[mask: show="a box" truth="A bomb"]', false).extra).error,

@@ -964,7 +964,7 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
   page,
   request,
 }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const fixture = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob", "Narrator"]);
   const { chat, characters } = fixture;
   const [alice, bob, narrator] = characters;
@@ -1095,6 +1095,7 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await page.keyboard.press("Enter");
     const popover = page.getByRole("dialog", { name: "Truth", exact: true });
     await expect(popover).toContainText("Joe Smith, her husband");
+    await expect(popover.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
     await page.screenshot({ path: info.outputPath("mask-spoiler-open.png"), animations: "disabled" });
     await page.keyboard.press("Escape");
     await expect(popover).toHaveCount(0);
@@ -1120,6 +1121,26 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await expect(message.locator("[data-roleplay-mask]")).toHaveCount(1);
     expect(await preview(narrator.id)).not.toContain("A bomb");
     expect(await preview(narrator.id)).toContain("Joe Smith, her husband");
+
+    // A phrase over two paragraphs is marked in each, and Visual Novel shows only the current one's part.
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content: 'He is [mask: show="a stranger.\n\nNobody knows him" truth="The king"], it seems.',
+    });
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayDisplayStyle: "visual-novel" });
+    await page.reload();
+    const paragraph = page.getByRole("region", { name: "Current paragraph" });
+    const marked = paragraph.locator("[data-roleplay-mask]");
+    await expect(marked).toHaveText("Nobody knows him");
+    await expect(paragraph).toContainText("Nobody knows him, it seems.");
+    await page.getByRole("button", { name: "Previous paragraph", exact: true }).click();
+    await expect(marked).toHaveText("a stranger.");
+    await expect(marked).toHaveAccessibleName("a stranger., masked phrase. Show the truth");
+    await expect(paragraph).toContainText("He is a stranger.");
+    await expect(paragraph).not.toContainText("Nobody");
+    await page.screenshot({ path: info.outputPath("mask-vn.png"), animations: "disabled" });
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayDisplayStyle: "classic" });
+    await page.reload();
+    await expect(message.locator("[data-roleplay-mask]")).toHaveText(["a stranger.", "Nobody knows him"]);
   } finally {
     await fixture.cleanup();
   }

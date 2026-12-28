@@ -26,6 +26,7 @@ import {
   directMessageSpans,
   directMessageTagStart,
   parseQuotedParam,
+  QUOTE_PAIRS,
   quotedParamRange,
   readDirectMessageTag,
 } from "../conversation/character-commands.js";
@@ -72,8 +73,39 @@ export function roleplayCommandKey(command: RoleplayCommand): RoleplayCommandKey
   return command.type;
 }
 
-/** A quote-aware scanner: a note or document may itself contain brackets and newlines. */
-function commandEnd(text: string, start: number): number {
+/** What follows the quote that ends a value: the command's end, punctuation or the next key. */
+const VALUE_END = /^\s*(?:$|[^\s\p{L}\p{N}"“”‘’]|\w+\s*=)/u;
+
+/**
+ * A mask's end by the quotes its fields are read with, so a bracket in its truth never ends it. -1 when no quote
+ * closes a value, or when another mask starts inside one.
+ */
+function maskEnd(text: string, start: number): number {
+  let quote = "";
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i]!;
+    if (quote) {
+      if (char === "\\") i++;
+      else if (char === quote && VALUE_END.test(text.slice(i + 1))) quote = "";
+      else if (char === "[" && /^\[mask\b/iu.test(text.slice(i, i + 6))) return -1;
+    } else if (char in QUOTE_PAIRS && !VALUE_END.test(text.slice(i + 1))) quote = QUOTE_PAIRS[char]!;
+    else if (char === "[") depth++;
+    else if (char === "]" && --depth === 0) return i + 1;
+  }
+  return -1;
+}
+
+/**
+ * A quote-aware scanner: a note or document may itself contain brackets and newlines. `whole` is false while more of
+ * the text may come: a mask whose quotes don't add up ends at its bracket only once nothing more can.
+ */
+function commandEnd(text: string, start: number, whole = true): number {
+  const mask = /^\[mask\b/iu.test(text.slice(start, start + 6));
+  if (mask) {
+    const end = maskEnd(text, start);
+    if (end >= 0 || !whole) return end;
+  }
   let quote = "";
   let depth = 0;
   for (let i = start; i < text.length; i++) {
@@ -81,8 +113,8 @@ function commandEnd(text: string, start: number): number {
     if (quote) {
       if (char === "\\") i++;
       else if (char === quote) quote = "";
-    } else if (char === '"' || char === "“") {
-      quote = char === "“" ? "”" : char;
+    } else if (char === '"' || char === "“" || (mask && char === "‘")) {
+      quote = QUOTE_PAIRS[char]!;
     } else if (char === "[") depth++;
     else if (char === "]" && --depth === 0) return i + 1;
   }
@@ -100,8 +132,10 @@ function readMaskFields(body: string): { show: string; truth: string; known: str
     rest = rest.slice(range.end);
   }
   const { show = "", truth = "", known = "" } = fields;
-  // The phrase stands in the message, so what a missing quote or a command inside it would bring along is cut.
-  const phrase = show.split(/[\s,]*\b(?:truth|known)\s*=/iu)[0]!;
+  // The phrase stands in the message, so what a missing quote or a command inside it would bring along is cut. Without
+  // a truth, what follows a quote in it may be that truth, so only the text before the quote is safe.
+  const safe = truth ? show : /^["“”‘]*(?:[^"“”‘’]|’(?=\p{L}))*/u.exec(show)![0];
+  const phrase = safe.split(/[\s,]*\b(?:truth|known)\s*=/iu)[0]!;
   return { show: phrase && parseCommands(phrase).content.trim(), truth, known };
 }
 
@@ -221,10 +255,7 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
     }
     case "mask": {
       const { show, truth, known } = readMaskFields(body);
-      const names = known
-        .slice(0, 2_000)
-        .split(",")
-        .flatMap((name) => name.trim() || []);
+      const names = known.length > 2_000 ? [] : known.split(",").flatMap((name) => name.trim() || []);
       return show && truth && show.length <= 1_000 && truth.length <= 4_000
         ? { type, show, truth, ...(names.length ? { known: names } : {}) }
         : null;
@@ -447,7 +478,7 @@ export class RoleplayCommandStreamFilter {
       if (match) {
         visible += this.pending.slice(0, match.index);
         this.pending = this.pending.slice(match.index);
-        const end = commandEnd(this.pending, 0);
+        const end = commandEnd(this.pending, 0, false);
         if (end < 0) {
           if (this.pending.length > MAX_COMMAND_LENGTH) {
             this.dropping = true;
@@ -501,13 +532,16 @@ export class RoleplayCommandStreamFilter {
         return head + this.push(rest) + this.flush();
       }
     }
-    // An incomplete reserved command is private too, except the phrase a cut-off mask already shows.
+    // An incomplete reserved command is private too, except the phrase a cut-off or broken mask already shows.
     const mask = /^\[mask(?=\s|:)\s*:?\s*/iu.exec(this.pending);
-    const visible = mask
-      ? readMaskFields(this.pending.slice(mask[0].length)).show
-      : this.pending === "[" || isHeldTagPrefix(this.pending)
-        ? this.pending
-        : "";
+    if (mask) {
+      const end = commandEnd(this.pending, 0);
+      const { show } = readMaskFields(this.pending.slice(mask[0].length, end < 0 ? undefined : end - 1));
+      const rest = end < 0 ? "" : this.pending.slice(end);
+      this.pending = "";
+      return show + (rest && this.push(rest) + this.flush());
+    }
+    const visible = this.pending === "[" || isHeldTagPrefix(this.pending) ? this.pending : "";
     this.pending = "";
     return visible;
   }
@@ -562,6 +596,15 @@ export function resolveRoleplayWhisperRecipient(
   );
   const match = matches.length === 1 ? matches[0] : undefined;
   return match ? { id: match.id, kind: match.kind } : null;
+}
+
+/** A mask in the ending that was cut off a reply goes with it, not to an earlier mention of its phrase. */
+export function dropCutRoleplayMasks(reply: string, prefixes: ReadonlyMap<RoleplayCommandActivity, string>): void {
+  for (const [activity, prefix] of prefixes) {
+    if (activity.command.type !== "mask") continue;
+    const { show } = activity.command;
+    if (reply.split(show).length <= prefix.split(show).length) activity.deleted = true;
+  }
 }
 
 /** The characters a mask's `known` names. A name that fits nobody, more than one or the persona is left out. */

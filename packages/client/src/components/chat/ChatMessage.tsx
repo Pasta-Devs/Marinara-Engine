@@ -3608,7 +3608,17 @@ export const ChatMessage = memo(function ChatMessage({
         if (found >= 0) nextParagraphStart = found;
       }
     }
-    return commands
+    // A masked phrase is marked line by line, and in Visual Novel only where the shown paragraph holds it.
+    const lines = commands.flatMap((command) =>
+      command.kind !== "mask" || paragraphStart < 0
+        ? [command]
+        : [...fullText.slice(command.start, command.end).matchAll(/[^\r\n]+/gu)].flatMap(({ 0: line, index }) => {
+            const start = Math.max(command.start + index, paragraphStart);
+            const end = Math.min(command.start + index + line.length, paragraphStart + text.length);
+            return start < end ? [{ ...command, start, end, offset: start }] : [];
+          }),
+    );
+    return lines
       .filter(
         // The first paragraph also takes what sits before its trimmed text, such as a card at the top of the reply.
         (command) =>
@@ -3734,11 +3744,12 @@ export const ChatMessage = memo(function ChatMessage({
         />
       ) : command.kind === "mask" ? (
         <RoleplayMaskPhrase
-          key={`mask-${message.id}-${message.activeSwipeIndex}-${command.index}`}
+          key={`mask-${message.id}-${message.activeSwipeIndex}-${command.index}-${command.start}`}
           mask={command}
+          phrase={fullText.slice(command.start, command.end)}
           onEdit={() => setMasksDialog({ focusIndex: command.index })}
         >
-          {applyInlineMarkdown(fullText.slice(command.start, command.end), `mask-${command.index}`)}
+          {applyInlineMarkdown(fullText.slice(command.start, command.end), `mask-${command.index}-${command.start}`)}
         </RoleplayMaskPhrase>
       ) : (
         <RoleplayDiceRoll
@@ -3786,11 +3797,11 @@ export const ChatMessage = memo(function ChatMessage({
     const slots = new Map<string, ReactNode>();
     let markedText = text;
     for (const command of inlineRoleplayCommands) {
-      const marker = `${markerPrefix}${command.kind}-${command.index}\uE001`;
+      const marker = `${markerPrefix}${command.kind}-${command.index}-${command.offset}\uE001`;
       slots.set(marker, renderInlineRoleplayCommand(command));
     }
     for (const roll of [...inlineRoleplayCommands].reverse()) {
-      const marker = `${markerPrefix}${roll.kind}-${roll.index}\uE001`;
+      const marker = `${markerPrefix}${roll.kind}-${roll.index}-${roll.offset}\uE001`;
       const end = roll.offset + (roll.kind === "mask" ? roll.end - roll.start : 0);
       markedText = markedText.slice(0, roll.offset) + marker + markedText.slice(end);
     }

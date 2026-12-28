@@ -264,7 +264,7 @@ export function RoleplayDiceRoll({
 }
 
 /** A masked phrase is part of its sentence; every other command shows as a card between lines. */
-const isInlineMarker = (marker: string) => /mask-\d+\uE001$/u.test(marker);
+const isInlineMarker = (marker: string) => /mask-\d+-\d+\uE001$/u.test(marker);
 
 // The HTML has already passed ChatMessage's sanitizer. Insert only text-node
 // slots into that complete document, so an inline roll cannot break its tags.

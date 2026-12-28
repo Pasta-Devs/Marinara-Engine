@@ -716,7 +716,7 @@ function decodeQuotedParamValue(value: string): string {
   });
 }
 
-const QUOTE_PAIRS: Record<string, string> = {
+export const QUOTE_PAIRS: Record<string, string> = {
   '"': '"',
   "\u201c": "\u201d",
   "\u201d": "\u201d",
