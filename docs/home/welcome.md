@@ -19,11 +19,24 @@ If you have no account yet, the add-account window opens first and ends with **S
 
 Marinara does not include an online AI. Most people connect to an online service. You can also download the **Built-in model**, a small model that runs on your computer with no API key. It is good for small helper jobs, not for your main chat. See [Built-in model setup](../connections/local-model.md).
 
-The first time you open Marinara, it asks for your language. A short guided tour starts after that. See [The First-Time Tutorial](tutorial.md). When the tour ends, Professor Mari offers to help you make your first character and chat. You can also [play the introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay) later. Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+The first time you open Marinara, it asks for your date of birth and your language. A short guided tour starts after that. See [The First-Time Tutorial](tutorial.md). When the tour ends, Professor Mari offers to help you make your first character and chat. You can also [play the introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay) later. Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+
+### Enter your date of birth and accept the terms
+
+Marinara Engine is for adults only. It asks for your date of birth and shows the terms of use before anything else, once for each install. An install from before this screen asks after its update.
+
+1. Type your date of birth. Marinara does not save it or send it anywhere.
+2. Click **Continue**.
+3. Read the main points. The links open the full **Terms of use** and the **Privacy policy**.
+4. Click **Accept**.
+
+The server keeps the answer, so your other browsers and devices do not ask again. On a server that several people use, one answer counts for all of them.
+
+If you see **Sorry, not yet**, the date you typed makes you younger than 18. If you mistyped it, close the browser tab or the app, open Marinara again and type the right date.
 
 ### Choose your language
 
-A new install shows the languages before anything else, each by its own name. If Marinara has your device's language, it is already selected.
+Then a new install shows the languages, each by its own name. If Marinara has your device's language, it is already selected.
 
 1. Pick a language.
 2. Click **Continue**. Every language except English is downloaded once, so this step needs an internet connection.
