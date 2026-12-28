@@ -29,8 +29,8 @@
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "f6ea9120d35d6c927b4573f1d76c971813ffb67b57f560f4dca60a9c0ab1b564",
-      "bytes": 48016
+      "sha256": "fb46a2f2d7f88a57f4d7993a579d358df65e2e358a1fae7ea77ae8ad5bdb61b1",
+      "bytes": 49011
     },
     {
       "path": "agents/advanced-memory.md",
@@ -309,8 +309,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "2c3121259c75b3ec5ab2f020f250ca7e0175437274d86a82ab2d28d31cc595e2",
-      "bytes": 29361
+      "sha256": "d57aa020939365cafebf6b7dc0c32adb916bcb716650f8f0059a2972789f3c4b",
+      "bytes": 29843
     },
     {
       "path": "data/clearing-data.md",
@@ -324,8 +324,8 @@
     },
     {
       "path": "data/where-data-is-stored.md",
-      "sha256": "2b16ac7e08cee17a831eea09326dd0905ef0af2c16e561ecdcb09ad8c85a9c74",
-      "bytes": 11579
+      "sha256": "04c642d1aa958371fd1b0e5cf2a06e5d5ec1a86b38d0641dcd6eb76a8d73da6f",
+      "bytes": 12347
     },
     {
       "path": "development/architecture-map.md",
@@ -549,18 +549,18 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "b150124102e29561efed5b92c1c8edaf8384887d0d5617ec628bafbf9c014fe3",
-      "bytes": 16699
+      "sha256": "bd91fca4461b9c1c60e67cdf286fd39776a5ba74802cea9264bc5988b2d4001f",
+      "bytes": 16806
     },
     {
       "path": "home/welcome.md",
-      "sha256": "46f1ef242360d483a9819a0afa4d976748861946f8ba2b74b09ec383004c956c",
-      "bytes": 15898
+      "sha256": "241a6e087c510afe81efb04bba8704f746f6f635c161f66b18e6a96190b3bdd5",
+      "bytes": 18640
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "ff80b18f803474a3a454c8f59308a8bf1e01d1114857a0dd361b410c16dc6b8b",
-      "bytes": 31589
+      "sha256": "61071b1d4902ea9bf855e4d97fcbe287729a5a892ea146f005c12942d9dc8532",
+      "bytes": 32323
     },
     {
       "path": "installation/android-termux.md",

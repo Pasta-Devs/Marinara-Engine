@@ -18,6 +18,10 @@ Marinara Engine का Android ऐप Marinara को आपके फ़ोन 
 1. अपने फ़ोन पर [Android ऐप डाउनलोड करें](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) पर टैप करें। फ़ाइल का नाम `marinara-engine-android-app.apk` है। APK यानी Android ऐप की इंस्टॉल फ़ाइल।
 2. डाउनलोड की गई फ़ाइल खोलें और Android को ऐप इंस्टॉल करने दें।
 3. **Marinara Engine** खोलें।
+4. **Are you 18 or older?** (क्या आपकी उम्र 18 साल या उससे ज़्यादा है?) के नीचे **Yes** (हाँ) पर टैप करें। **No** (नहीं) ऐप को बंद कर देता है।
+5. इस्तेमाल की शर्तों की मुख्य बातें पढ़ें और **Accept** (स्वीकार करें) पर टैप करें।
+
+ऐप आपकी उम्र एक ही बार पूछता है। अगर शर्तें बाद में बदलती हैं, तो वह उन्हें एक बार फिर दिखा सकता है।
 
 > **Note:** `marinara-engine-android.apk`, जिसके नाम में `-app` नहीं है, Termux APK है। यह Android पर Marinara चलाने का पुराना तरीका है और एक अलग ऐप है। [Termux गाइड](android-termux.md) देखें।
 

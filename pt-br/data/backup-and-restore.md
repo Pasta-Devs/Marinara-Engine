@@ -23,7 +23,7 @@ O `.zip` contém:
 
 - os seus dados de texto salvos (personagens, chats, lorebooks, presets, conexões, configurações);
 - os seus arquivos enviados e gerados, como avatares, sprites, planos de fundo, imagens da galeria, fontes, emojis e stickers personalizados e o seu som de notificação personalizado;
-- o arquivo `.encryption-key`, quando ele existe;
+- o arquivo `.encryption-key`, quando ele existe. O aplicativo para iPhone e iPad não tem esse arquivo (veja [Mantenha o arquivo da chave de criptografia](where-data-is-stored.md#keep-the-encryption-key-file));
 - uma nota `RESTORE.txt` sobre como restaurar os arquivos à mão (veja [Restaurar à mão](#restore-by-hand)).
 
 Para saber os nomes das pastas, veja [Onde o Marinara guarda os seus dados](where-data-is-stored.md).
@@ -170,7 +170,7 @@ Use isto só se **Import Profile** não puder ser usado. O `.zip` tem uma pasta 
 3. Copie as pastas e o arquivo `.encryption-key` da pasta descompactada para a sua pasta de dados. Veja [Onde o Marinara guarda os seus dados](where-data-is-stored.md).
 4. Inicie o Marinara.
 
-Mantenha o arquivo `.encryption-key` na pasta `storage`, ou as chaves de API salvas não podem ser lidas.
+Mantenha o arquivo `.encryption-key` na pasta `storage`, ou as chaves de API salvas não podem ser lidas. Um backup do aplicativo para iPhone ou iPad não tem esse arquivo, então informe as suas chaves de API de novo.
 
 A lista **Existing backups** em **Backup & Restore** normalmente fica vazia. Você não precisa dela.
 

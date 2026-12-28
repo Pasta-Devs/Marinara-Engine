@@ -1,6 +1,6 @@
 # 初回チュートリアル
 
-チュートリアルは、Marinara Engineを初めて開き、[言語を選んだ](welcome.md#choose-your-language)あとに始まるガイドツアーです。アプリに内蔵されたアシスタントのProfessor Mariが、アプリの主要な場所を案内します。ツアーをスキップしたり、もう一度見たり、各ステップの内容を確かめたりするときは、このガイドを参照してください。AIとのロールプレイが初めてなら、2つ目のチュートリアルで、最初のキャラクターとチャットを一緒に作れます。[AIロールプレイ入門](#play-the-introduction-to-ai-roleplay)を参照してください。
+チュートリアルは、Marinara Engineを初めて開き、[利用規約に同意](welcome.md#confirm-your-age-and-accept-the-terms)して[言語を選んだ](welcome.md#choose-your-language)あとに始まるガイドツアーです。アプリに内蔵されたアシスタントのProfessor Mariが、アプリの主要な場所を案内します。ツアーをスキップしたり、もう一度見たり、各ステップの内容を確かめたりするときは、このガイドを参照してください。AIとのロールプレイが初めてなら、2つ目のチュートリアルで、最初のキャラクターとチャットを一緒に作れます。[AIロールプレイ入門](#play-the-introduction-to-ai-roleplay)を参照してください。
 
 ## チュートリアルをもう一度見る
 

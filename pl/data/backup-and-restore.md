@@ -23,7 +23,7 @@ Plik `.zip` zawiera:
 
 - zapisane dane tekstowe (postacie, czaty, lorebooki, presety, połączenia i ustawienia);
 - przesłane i wygenerowane pliki, w tym awatary, sprite'y, tła, obrazy z galerii, czcionki, własne emoji i naklejki oraz własny dźwięk powiadomień;
-- plik `.encryption-key`, jeśli istnieje;
+- plik `.encryption-key`, jeśli istnieje. Aplikacja na iPhone'a i iPada go nie ma (zobacz [Zachowaj plik z kluczem szyfrowania](where-data-is-stored.md#keep-the-encryption-key-file));
 - plik `RESTORE.txt` z instrukcją ręcznego przywracania danych (zobacz [Ręczne przywracanie](#restore-by-hand)).
 
 Nazwy folderów znajdziesz w przewodniku [Gdzie Marinara przechowuje dane](where-data-is-stored.md).
@@ -170,7 +170,7 @@ Użyj tej metody tylko wtedy, gdy nie da się użyć **Import Profile**. W pliku
 3. Skopiuj foldery oraz plik `.encryption-key` z rozpakowanego folderu do folderu danych. Zobacz [Gdzie Marinara przechowuje dane](where-data-is-stored.md).
 4. Uruchom aplikację Marinara Engine.
 
-Trzymaj plik `.encryption-key` razem z folderem `storage`, inaczej nie da się odczytać zapisanych kluczy API.
+Trzymaj plik `.encryption-key` razem z folderem `storage`, inaczej nie da się odczytać zapisanych kluczy API. Kopia zapasowa z aplikacji na iPhone'a lub iPada nie ma tego pliku, więc wpisz klucze API ponownie.
 
 Lista **Existing backups** (istniejące kopie zapasowe) w sekcji **Backup & Restore** zwykle jest pusta. Nie musisz jej używać.
 

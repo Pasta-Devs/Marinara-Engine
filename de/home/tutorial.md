@@ -1,6 +1,6 @@
 # Das Tutorial beim ersten Start
 
-Das Tutorial ist eine geführte Tour, die startet, wenn du Marinara Engine zum ersten Mal öffnest und [deine Sprache gewählt](welcome.md#choose-your-language) hast. Professor Mari, die eingebaute Assistentin, führt dich durch die wichtigsten Bereiche der App. In dieser Anleitung erfährst du, wie du die Tour überspringst, sie erneut ansiehst und was jeder Schritt zeigt. Wenn KI-Roleplay neu für dich ist, erstellt ein zweites Tutorial mit dir deinen ersten Charakter und deinen ersten Chat: siehe [Die Einführung in KI-Roleplay durchspielen](#play-the-introduction-to-ai-roleplay).
+Das Tutorial ist eine geführte Tour, die startet, wenn du Marinara Engine zum ersten Mal öffnest und dort [die Nutzungsbedingungen angenommen](welcome.md#confirm-your-age-and-accept-the-terms) und [deine Sprache gewählt](welcome.md#choose-your-language) hast. Professor Mari, die eingebaute Assistentin, führt dich durch die wichtigsten Bereiche der App. In dieser Anleitung erfährst du, wie du die Tour überspringst, sie erneut ansiehst und was jeder Schritt zeigt. Wenn KI-Roleplay neu für dich ist, erstellt ein zweites Tutorial mit dir deinen ersten Charakter und deinen ersten Chat: siehe [Die Einführung in KI-Roleplay durchspielen](#play-the-introduction-to-ai-roleplay).
 
 ## Das Tutorial erneut ansehen
 

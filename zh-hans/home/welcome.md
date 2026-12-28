@@ -19,13 +19,27 @@ Marinara Engine 是一个用来和 AI 角色聊天、玩角色扮演的应用。
 
 Marinara 不自带在线 AI。多数人会连到在线服务。你也可以下载 **Built-in model**，这是一个在你电脑上运行、不需要 API 密钥的小模型。它适合做轻量的辅助工作，不适合当主力聊天模型。见[内置模型设置](../connections/local-model.md)。
 
-第一次打开 Marinara 时，它会先问你要用哪种语言，然后开始一段简短的引导。见[首次使用的引导教程](tutorial.md)。引导结束后，Professor Mari 会提议一步一步陪你做出第一个角色和第一个聊天。你也可以以后再开始：见[AI 角色扮演入门](tutorial.md#play-the-introduction-to-ai-roleplay)。哪一步卡住了？问问内置助手 Professor Mari：[Professor Mari，你的应用内助手](professor-mari.md)。
+第一次打开 Marinara 时，它会先问你的年龄和要用的语言，然后开始一段简短的引导。见[首次使用的引导教程](tutorial.md)。引导结束后，Professor Mari 会提议一步一步陪你做出第一个角色和第一个聊天。你也可以以后再开始：见[AI 角色扮演入门](tutorial.md#play-the-introduction-to-ai-roleplay)。哪一步卡住了？问问内置助手 Professor Mari：[Professor Mari，你的应用内助手](professor-mari.md)。
+
+<a id="confirm-your-age-and-accept-the-terms"></a>
+
+### 确认年龄并接受条款
+
+Marinara Engine 仅供成年人使用。它会最先问你是否已满 18 岁，并显示使用条款。在这个界面推出之前安装的版本，会在更新之后询问。
+
+1. 在 **Are you 18 or older?**(你已满 18 岁吗？) 下面点击 **Yes**(是)。Marinara 只问这一次，在这个安装里不会再问。
+2. 阅读要点。链接会打开完整的使用条款 (**Terms of use**) 和隐私政策 (**Privacy policy**)。
+3. 点击 **Accept**(接受)。如果条款以后有改动，Marinara 可能会再显示一次。
+
+两个回答都保存在服务器上，所以无论在哪台设备上，你的其他浏览器都不会再问。每部手机上的应用会自己问一次。如果一台服务器有多人使用，一个人的回答对所有人都有效。
+
+**No**(否) 会关闭桌面应用和 Android 应用。浏览器和 iPhone 则会显示 **Marinara Engine is for adults only**(Marinara Engine 仅供成年人使用)，由你自己关闭页面或应用。如果不小心点了 **No**，关掉浏览器标签页或应用，再打开 Marinara 就行。
 
 <a id="choose-your-language"></a>
 
 ### 选择你的语言
 
-新安装的 Marinara 会先列出各种语言，每种语言都用它自己的名称显示。如果列表里有你设备的语言，它已经选好了。
+接着，新安装的 Marinara 会列出各种语言，每种语言都用它自己的名称显示。如果列表里有你设备的语言，它已经选好了。
 
 1. 选一种语言。
 2. 点击 **Continue**(继续)。除英语外，每种语言都要下载一次，所以这一步需要联网。

@@ -18,6 +18,10 @@ Marinara Engine 的 Android 应用可以独立在你的手机或平板上运行 
 1. 在手机上点击[下载 Android 应用](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)。下载的文件是 `marinara-engine-android-app.apk`。APK 就是 Android 的应用安装文件。
 2. 打开下载的文件，让 Android 安装这个应用。
 3. 打开 **Marinara Engine**。
+4. 在 **Are you 18 or older?**(你已满 18 岁吗？) 下面点击 **Yes**(是)。点击 **No**(否) 会关闭应用。
+5. 阅读使用条款的要点，然后点击 **Accept**(接受)。
+
+应用只问一次年龄。如果条款以后有改动，它可能会再显示一次。
 
 > **注意：** 名称里没有 `-app` 的 `marinara-engine-android.apk` 是 Termux APK。那是以前在 Android 上运行 Marinara 的方式，也是另一个独立的应用。见 [Termux 指南](android-termux.md)。
 

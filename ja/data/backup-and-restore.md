@@ -23,7 +23,7 @@ Marinara Engineのデータのコピーを保存し、後から戻す方法を�
 
 - 保存済みのテキストデータ(キャラクター、チャット、ロアブック、プリセット、接続、設定)
 - アップロードしたファイルと生成したファイル(アバター、スプライト、背景、ギャラリーの画像、フォント、カスタム絵文字とスタンプ、自分で設定した通知音など)
-- `.encryption-key`ファイル(存在する場合)
+- `.encryption-key`ファイル(存在する場合)。iPhoneとiPadのアプリにはありません([暗号化キーのファイルを残す](where-data-is-stored.md#keep-the-encryption-key-file)を参照)
 - 手作業での復元方法を書いた`RESTORE.txt`のメモ([手作業での復元](#restore-by-hand)を参照)
 
 フォルダー名については、[Marinaraがデータを保存する場所](where-data-is-stored.md)を参照してください。
@@ -170,7 +170,7 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 3. 展開したフォルダーから、各フォルダーと`.encryption-key`ファイルを、データフォルダーへコピーします。[Marinaraがデータを保存する場所](where-data-is-stored.md)を参照してください。
 4. Marinaraを起動します。
 
-`.encryption-key`ファイルは`storage`フォルダーと一緒に置いてください。そうしないと、保存済みのAPIキーを読み取れません。
+`.encryption-key`ファイルは`storage`フォルダーと一緒に置いてください。そうしないと、保存済みのAPIキーを読み取れません。iPhoneやiPadのアプリのバックアップにはこのファイルがないため、APIキーを入力し直してください。
 
 **Backup & Restore**の**Existing backups**一覧は、通常は空です。この一覧は使う必要がありません。
 

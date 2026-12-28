@@ -1,6 +1,6 @@
 # Samouczek przy pierwszym uruchomieniu
 
-Samouczek to oprowadzenie z przewodnikiem, które uruchamia się przy pierwszym otwarciu aplikacji Marinara Engine, po [wyborze języka](welcome.md#choose-your-language). Professor Mari, wbudowana asystentka, oprowadza cię po najważniejszych częściach aplikacji. Ten przewodnik pomoże ci pominąć samouczek, obejrzeć go ponownie albo sprawdzić, co obejmuje każdy krok. Jeśli roleplay z AI to dla ciebie nowość, drugi samouczek pomoże ci stworzyć pierwszą postać i pierwszy czat: zobacz [Przejście wprowadzenia do roleplayu z AI](#play-the-introduction-to-ai-roleplay).
+Samouczek to oprowadzenie z przewodnikiem, które uruchamia się przy pierwszym otwarciu aplikacji Marinara Engine, po [zaakceptowaniu warunków](welcome.md#confirm-your-age-and-accept-the-terms) i [wyborze języka](welcome.md#choose-your-language). Professor Mari, wbudowana asystentka, oprowadza cię po najważniejszych częściach aplikacji. Ten przewodnik pomoże ci pominąć samouczek, obejrzeć go ponownie albo sprawdzić, co obejmuje każdy krok. Jeśli roleplay z AI to dla ciebie nowość, drugi samouczek pomoże ci stworzyć pierwszą postać i pierwszy czat: zobacz [Przejście wprowadzenia do roleplayu z AI](#play-the-introduction-to-ai-roleplay).
 
 ## Ponowne uruchomienie samouczka
 

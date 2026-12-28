@@ -23,7 +23,7 @@
 
 - 저장된 텍스트 데이터(캐릭터, 채팅, 로어북, 프리셋, 연결, 설정)
 - 업로드하거나 생성한 파일. 아바타, 스프라이트, 배경, 갤러리 이미지, 글꼴, 사용자 지정 이모지와 스티커, 사용자 지정 알림 소리 등입니다.
-- `.encryption-key` 파일(있는 경우)
+- `.encryption-key` 파일(있는 경우). iPhone 및 iPad 앱에는 없습니다([암호화 키 파일 보관하기](where-data-is-stored.md#keep-the-encryption-key-file) 참고)
 - 파일을 직접 복원하는 방법을 적은 `RESTORE.txt` 메모([직접 복원하기](#restore-by-hand) 참고)
 
 폴더 이름은 [Marinara가 데이터를 저장하는 위치](where-data-is-stored.md)를 참고하세요.
@@ -170,7 +170,7 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 3. 압축을 푼 폴더에서 폴더들과 `.encryption-key` 파일을 데이터 폴더로 복사하세요. [Marinara가 데이터를 저장하는 위치](where-data-is-stored.md)를 참고하세요.
 4. Marinara를 시작하세요.
 
-`.encryption-key` 파일은 `storage` 폴더와 함께 두세요. 그렇지 않으면 저장된 API 키를 읽을 수 없습니다.
+`.encryption-key` 파일은 `storage` 폴더와 함께 두세요. 그렇지 않으면 저장된 API 키를 읽을 수 없습니다. iPhone 또는 iPad 앱에서 만든 백업에는 이 파일이 없으므로 API 키를 다시 입력하세요.
 
 **Backup & Restore**의 **Existing backups**(기존 백업) 목록은 평소에 비어 있습니다. 이 목록은 필요하지 않습니다.
 

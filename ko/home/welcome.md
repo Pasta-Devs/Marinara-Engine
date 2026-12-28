@@ -19,13 +19,27 @@ Marinara Engine은 AI 캐릭터와 채팅하고 롤플레이하는 앱입니다.
 
 Marinara에는 온라인 AI가 들어 있지 않습니다. 대부분은 온라인 서비스에 연결합니다. API 키 없이 내 컴퓨터에서 실행되는 작은 모델인 **Built-in model**을 다운로드할 수도 있습니다. 가벼운 보조 작업에 적합하며, 주력 채팅용은 아닙니다. [내장 모델 설정](../connections/local-model.md)을 참고하세요.
 
-Marinara를 처음 열면 먼저 언어를 묻습니다. 그다음 짧은 안내 투어가 시작됩니다. [첫 실행 튜토리얼](tutorial.md)을 참고하세요. 투어가 끝나면 Professor Mari가 첫 캐릭터와 첫 채팅을 단계별로 함께 만들자고 제안합니다. 이것은 나중에 시작할 수도 있습니다. [AI 롤플레이 입문](tutorial.md#play-the-introduction-to-ai-roleplay)을 참고하세요. 단계 중간에 막히면 내장 어시스턴트인 Professor Mari에게 물어보세요. [Professor Mari, 앱 안의 어시스턴트](professor-mari.md)를 참고하세요.
+Marinara를 처음 열면 먼저 나이와 언어를 묻습니다. 그다음 짧은 안내 투어가 시작됩니다. [첫 실행 튜토리얼](tutorial.md)을 참고하세요. 투어가 끝나면 Professor Mari가 첫 캐릭터와 첫 채팅을 단계별로 함께 만들자고 제안합니다. 이것은 나중에 시작할 수도 있습니다. [AI 롤플레이 입문](tutorial.md#play-the-introduction-to-ai-roleplay)을 참고하세요. 단계 중간에 막히면 내장 어시스턴트인 Professor Mari에게 물어보세요. [Professor Mari, 앱 안의 어시스턴트](professor-mari.md)를 참고하세요.
+
+<a id="confirm-your-age-and-accept-the-terms"></a>
+
+### 나이를 확인하고 약관에 동의하기
+
+Marinara Engine은 성인만 사용할 수 있습니다. 무엇보다 먼저 만 18세 이상인지 묻고 이용 약관을 보여 줍니다. 이 화면이 생기기 전에 설치한 경우에는 업데이트한 뒤에 묻습니다.
+
+1. **Are you 18 or older?**(만 18세 이상인가요?) 아래에서 **Yes**(예)를 클릭하세요. Marinara는 이것을 한 번만 묻고, 그 설치에서는 다시 묻지 않습니다.
+2. 주요 내용을 읽으세요. 링크를 열면 전체 이용 약관(**Terms of use**)과 개인정보 처리방침(**Privacy policy**)을 볼 수 있습니다.
+3. **Accept**(동의)를 클릭하세요. 나중에 약관이 바뀌면 Marinara가 한 번 더 보여 줄 수 있습니다.
+
+서버가 두 답변을 모두 저장하므로 어느 기기에서든 다른 브라우저에서는 다시 묻지 않습니다. 휴대폰 앱은 휴대폰마다 따로 한 번 묻습니다. 여러 사람이 쓰는 서버에서는 한 번의 답변이 모두에게 적용됩니다.
+
+**No**(아니요)를 고르면 데스크톱 앱과 Android 앱은 닫힙니다. 브라우저와 iPhone에는 대신 **Marinara Engine is for adults only**(Marinara Engine은 성인만 사용할 수 있습니다)가 표시되며, 페이지나 앱은 직접 닫습니다. 실수로 **No**를 클릭했다면 브라우저 탭이나 앱을 닫고 Marinara를 다시 여세요.
 
 <a id="choose-your-language"></a>
 
 ### 언어 고르기
 
-새로 설치한 Marinara는 가장 먼저 언어 목록을 보여 줍니다. 각 언어는 그 언어로 쓴 이름으로 표시됩니다. 기기의 언어가 목록에 있으면 이미 선택되어 있습니다.
+그다음 새로 설치한 Marinara는 언어 목록을 보여 줍니다. 각 언어는 그 언어로 쓴 이름으로 표시됩니다. 기기의 언어가 목록에 있으면 이미 선택되어 있습니다.
 
 1. 언어를 고르세요.
 2. **Continue**(계속)를 클릭하세요. 영어를 제외한 언어는 한 번 다운로드되므로 이 단계에는 인터넷 연결이 필요합니다.

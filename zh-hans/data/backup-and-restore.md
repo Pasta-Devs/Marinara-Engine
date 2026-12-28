@@ -23,7 +23,7 @@
 
 - 你保存的文本数据（角色、聊天、世界书、预设、连接和设置）；
 - 你上传和生成的文件，例如头像、立绘、背景、图库图片、字体、自定义表情和贴纸，以及你自定义的通知音；
-- `.encryption-key` 文件（如果存在）；
+- `.encryption-key` 文件（如果存在）。iPhone 和 iPad 应用没有这个文件（见[保管加密密钥文件](where-data-is-stored.md#keep-the-encryption-key-file)）；
 - 一份关于手动恢复文件的 `RESTORE.txt` 说明（见 [手动恢复](#restore-by-hand)）。
 
 文件夹的名称见 [Marinara 的数据保存在哪里](where-data-is-stored.md)。
@@ -166,7 +166,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 3. 把解压后文件夹中的各个文件夹和 `.encryption-key` 文件复制到你的数据文件夹。参见 [Marinara 的数据保存在哪里](where-data-is-stored.md)。
 4. 启动 Marinara。
 
-请把 `.encryption-key` 文件和 `storage` 文件夹放在一起保存，否则已保存的 API 密钥将无法读取。
+请把 `.encryption-key` 文件和 `storage` 文件夹放在一起保存，否则已保存的 API 密钥将无法读取。iPhone 或 iPad 应用的备份里没有这个文件，所以请重新填写 API 密钥。
 
 **Backup & Restore** 里的 **Existing backups**(已有备份) 列表通常是空的，你不需要它。
 
