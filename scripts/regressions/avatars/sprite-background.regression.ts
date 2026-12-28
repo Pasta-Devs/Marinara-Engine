@@ -695,16 +695,19 @@ for (const [matte, ...gems] of [
     setPixel(pixels, size, x, y, [red!, green!, blue!, 255]);
   };
   for (let y = 8; y < 88; y++) for (let x = 8; x < 88; x++) paint(x, y, y > 40 && x < 30 ? gold : skin);
-  // Near the backdrop, deep inside, in gold, and long and narrow. The backdrop shows through the rim at 25%.
+  // Near the backdrop, deep inside, in gold, in a thin gold band, and long and narrow.
+  for (let y = 19; y < 27; y++) for (let x = 43; x < 49; x++) paint(x, y, gold);
   const gaps: { x: number; y: number; color: readonly number[]; shows: number }[] = [];
   for (const [left, top, wide, high, color] of [
     [12, 24, 4, 6, skin],
     [34, 34, 4, 6, skin],
     [18, 60, 4, 6, gold],
+    [44, 20, 4, 6, gold],
     [60, 14, 3, 30, skin],
   ] as const) {
     for (let y = 0; y < high; y++) {
       for (let x = 0; x < wide; x++) {
+        // The backdrop shows through the middle at 60% and through the rim at 25%.
         const rim = x === 0 || x === wide - 1 || y === 0 || y === high - 1;
         gaps.push({ x: left + x, y: top + y, color, shows: rim ? 0.25 : 0.6 });
       }
@@ -728,12 +731,13 @@ for (const [matte, ...gems] of [
     }
   }
   // An iris can have the color of a gap, but it goes around a pupil.
-  for (let y = 0; y < 9; y++) {
-    for (let x = 0; x < 9; x++) {
-      if (Math.hypot(x - 4, y - 4) > 4.5) continue;
-      const pupil = Math.hypot(x - 4, y - 4) < 2;
-      paint(60 + x, 60 + y, pupil ? ink : skin, pupil ? 0 : 0.6);
-      kept.push([60 + x, 60 + y]);
+  for (let y = 51; y < 82; y++) {
+    for (let x = 49; x < 80; x++) {
+      const distance = Math.hypot(x - 64, y - 66);
+      if (distance > 15) continue;
+      if (distance > 12) paint(x, y, skin, 0.6);
+      else paint(x, y, ink);
+      kept.push([x, y]);
     }
   }
 

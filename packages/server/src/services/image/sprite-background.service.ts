@@ -814,6 +814,8 @@ export async function removeUniformSpriteBackgroundPng(
     // a stripe leaves a color of its own.
     // ponytail: a small gem in the color that a gap would have there still reads as one, and a tinted detail that touches
     // a gap loses its tint like an outline. The upgrade path is passing in the character's described colors.
+    // Farther from its strongest pixel than this, a tinted spot is more often a painted stripe than a gap.
+    const gapReach = 32;
     const judged = new Uint8Array(pixelCount);
     for (let peak = 0; peak < pixelCount; peak++) {
       const peakTint = tint[peak]!;
@@ -829,8 +831,7 @@ export async function removeUniformSpriteBackgroundPng(
         if (core) judged[index] = 1;
         const xOffset = (index % width) - (peak % width);
         const yOffset = Math.floor(index / width) - Math.floor(peak / width);
-        // Farther than this, a tinted spot is more often a painted stripe than a gap.
-        if (Math.max(Math.abs(xOffset), Math.abs(yOffset)) > 32) {
+        if (Math.max(Math.abs(xOffset), Math.abs(yOffset)) > gapReach) {
           if (core) closed = false;
           continue;
         }
@@ -866,7 +867,8 @@ export async function removeUniformSpriteBackgroundPng(
       const isInside = (index: number) =>
         !core.has(index) &&
         [-width, -1, 1, width].every((step) => {
-          for (let distance = 1; distance <= 16; distance++) if (core.has(index + step * distance)) return true;
+          for (let distance = 1; distance <= gapReach * 2; distance++)
+            if (core.has(index + step * distance)) return true;
           return false;
         });
       if (gap.some(isInside) || rim.some(isInside)) continue;
@@ -901,12 +903,15 @@ export async function removeUniformSpriteBackgroundPng(
       if (!isOutlined && backdrop.length <= (middle.length * 2) / 3) continue;
       for (const index of [...gap, ...rim]) {
         const observed = readPixel(index, data);
-        const { coverage, residual } = bestBlend(index, beyondColors);
+        const isRim = tint[index]! <= 8;
+        let blend = bestBlend(index, beyondColors);
+        // The gap can also lie in a band as thin as its rim.
+        if (!isRim && blend.residual > chromaTolerance) blend = bestBlend(index, besideColors);
         // A color of its own is not a mix with the colors beside it. Clean ink stays, and a tinted outline loses its tint.
-        const isMix = residual <= chromaTolerance;
-        if (tint[index]! <= 8 && !isMix) continue;
+        const isMix = blend.residual <= chromaTolerance;
+        if (isRim && !isMix) continue;
         const tintCoverage = 1 - tint[index]! / matteChromaDominance;
-        unmixPixel(pixelOffset(index), observed, isMix ? Math.min(coverage, tintCoverage) : tintCoverage);
+        unmixPixel(pixelOffset(index), observed, isMix ? Math.min(blend.coverage, tintCoverage) : tintCoverage);
       }
     }
   }
