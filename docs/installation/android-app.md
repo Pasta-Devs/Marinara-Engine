@@ -172,6 +172,22 @@ A file can come from somebody else, so every import switches these off. Check th
 - Installed agents. Most of their data is imported, and you see it again when you install the agent. Slurp's data does not.
 - Models you downloaded, older backups and logs.
 
+## Report a problem
+
+The app has a form for bugs. You do not need a GitHub or Discord account to use it.
+
+1. Open **Settings** and tap **Report a problem** at the bottom. On Home, it is also in the bookmarks, next to **FAQ**.
+2. Choose the kind of problem and write what happened. Do not include passwords, keys or personal details. You cannot send pictures, so describe what they show.
+3. For **Offensive AI reply**, you can also paste the reply. The app fills in the AI service and the model of the open chat.
+4. Tap **Check before sending**. The app shows everything the report contains. To change or remove something, tap **Go back**.
+5. Tap **Send**.
+
+If it did not work, the app tells you why and keeps what you wrote. Tap **Try again**.
+
+The report goes to Marinara's team on Discord and is deleted after 90 days. Nobody can answer it, because it has no contact details. If you want an answer, write to marinara_spaghetti@proton.me.
+
+As with any website you open, the request also shows your internet address. When the app shows a Marinara on another device, it also shows the address of that Marinara.
+
 ## Related guides
 
 - [Marinara Engine Installation](../INSTALLATION.md)

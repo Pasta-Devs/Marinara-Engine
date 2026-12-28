@@ -34,18 +34,8 @@ import { Slider } from "@/components/ui/Slider";
 import { MD_UP_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { usePageActivity } from "../../hooks/use-page-activity";
 import { useUncovered } from "../../hooks/use-uncovered";
+import { APP_SHOWS_YOUTUBE, AppYouTubePlayer, useAppYouTubePlace, type YTPlayer } from "../../lib/app-youtube-player";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
-
-// The YouTube IFrame API attaches itself to window; it has no bundled types.
-type YTPlayer = {
-  loadVideoById: (id: string) => void;
-  playVideo: () => void;
-  pauseVideo: () => void;
-  stopVideo: () => void;
-  setVolume: (v: number) => void;
-  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
-  destroy: () => void;
-};
 
 interface SearchResult {
   videoId: string;
@@ -74,11 +64,6 @@ const PHONE_PANEL_CLASS = cn(
 );
 /** Too low for the panel, as a phone on its side with the keyboard open. */
 const NO_ROOM_QUERY = "(max-height: 319px)";
-/**
- * YouTube refuses a page that does not tell it where it is (error 153). The iPhone app shows the client under an address
- * of its own, marinara-ui:, and WebKit tells no other site such an address.
- */
-const PLAYER_REFUSED = RUNS_ON_PHONE && !window.location.protocol.startsWith("http");
 /**
  * YouTube asks an app to name itself by an address made from its id. The Android app answers this one itself, with a
  * page that holds YouTube's player and passes its messages on (mobile/android, res/raw/youtube_player.html), so YouTube
@@ -140,6 +125,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const playerRef = useRef<YTPlayer | null>(null);
   /** The one player, from when it is asked for: a second call before it is ready must not make another. */
   const madePlayerRef = useRef<Promise<YTPlayer> | null>(null);
+  const appPlayerRef = useRef<AppYouTubePlayer | null>(null);
   const lastNonceRef = useRef(0);
   const lastQueryRef = useRef("");
   const volumeRef = useRef<number | null>(null);
@@ -152,16 +138,23 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     thumbnail: string | null;
   } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setError] = useState<string | null>(null);
   // On a phone it says what the player does, so a track that waits to be seen counts as paused.
   const [paused, setPaused] = useState(RUNS_ON_PHONE);
   const [showVideo, setShowVideo] = useState(RUNS_ON_PHONE);
-  /** On a phone: what to play once the player is seen. A new object each time somebody asks for it. */
-  const [wanted, setWanted] = useState<{ videoId: string } | null>(null);
+  /**
+   * On a phone: what to play once the player is seen. A new object each time somebody asks for it. `gone` is one that
+   * the iPhone app lost its player for, and waits for Play.
+   */
+  const [wanted, setWanted] = useState<{ videoId: string; gone?: boolean } | null>(null);
+  const error = failure ?? (wanted?.gone ? localizeUi("ui.chat.youtubeplayer.didNotLoad") : null);
   const loadedVideoRef = useRef<string | null>(null);
   const pausedByPersonRef = useRef(false);
   /** YouTube has yet to tell of a pause that came from here, not from the person. */
   const pausedUnseenRef = useRef(false);
+  /** The iPhone app keeps the player from sight (AppYouTubePlayer). A ref too: the pause it brings comes right after. */
+  const [appCovers, setAppCovers] = useState(false);
+  const appCoversRef = useRef(false);
   const noRoom = useMatchMedia(NO_ROOM_QUERY) && RUNS_ON_PHONE;
   const pageVisible = usePageActivity();
 
@@ -169,8 +162,9 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const active = musicPlayerActive && (mobile || desktopViewport);
   const videoShown =
     active && showVideo && (RUNS_ON_PHONE ? !!nowPlaying && !noRoom : !!nowPlaying || loading || !!error);
-  const uncovered = useUncovered(hostRef, RUNS_ON_PHONE && videoShown);
-  const mayPlay = !RUNS_ON_PHONE || (videoShown && uncovered && pageVisible);
+  const uncovered = useUncovered(hostRef, RUNS_ON_PHONE && videoShown, APP_SHOWS_YOUTUBE);
+  useAppYouTubePlace(hostRef, videoShown && uncovered);
+  const mayPlay = !RUNS_ON_PHONE || (videoShown && uncovered && pageVisible && !appCovers);
   const mayPlayRef = useRef(mayPlay);
   mayPlayRef.current = mayPlay;
 
@@ -179,13 +173,32 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     player?.pauseVideo();
   }, []);
 
+  /** Lets the player go. The next track, or Play, asks for a new one. */
+  const dropPlayer = useCallback(() => {
+    appPlayerRef.current?.destroy();
+    appPlayerRef.current = null;
+    // YouTube's own that is still being made goes as soon as it is there.
+    void madePlayerRef.current
+      ?.then((player) => player.destroy())
+      .catch(() => {
+        // The embed may already be torn down.
+      });
+    madePlayerRef.current = null;
+    playerRef.current = null;
+    loadedVideoRef.current = null;
+    // The app says nothing of a new player that nothing covers.
+    appCoversRef.current = false;
+    setAppCovers(false);
+  }, []);
+
   const createPlayer = useCallback(async () => {
-    await loadYouTubeApi();
+    if (!APP_SHOWS_YOUTUBE) await loadYouTubeApi();
     const w = window as any;
-    const frame = youTubeFrame(); // React never tracks it
-    hostRef.current?.appendChild(frame);
+    const Player = APP_SHOWS_YOUTUBE ? AppYouTubePlayer : w.YT.Player;
+    const frame = APP_SHOWS_YOUTUBE ? null : youTubeFrame(); // React never tracks it
+    if (frame) hostRef.current?.appendChild(frame);
     return await new Promise<YTPlayer>((resolve) => {
-      const player: YTPlayer = new w.YT.Player(frame, {
+      const player: YTPlayer = new Player(frame, {
         events: {
           onReady: () => {
             if (volumeRef.current != null) player.setVolume(volumeRef.current);
@@ -198,7 +211,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
             if (e.data === 2) setPaused(true);
             const pausedUnseen = e.data === 2 && pausedUnseenRef.current;
             if (e.data === 1 || e.data === 2) pausedUnseenRef.current = false;
-            if (!mayPlayRef.current) {
+            if (!mayPlayRef.current || appCoversRef.current) {
               // Nobody sees it: neither a tap elsewhere nor the end of the track starts it.
               if (e.data === 1) pauseUnseen(player);
               return;
@@ -210,10 +223,21 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
               player.playVideo();
             }
           },
+          // The app's own, which YouTube's player never calls.
+          onCovered: (covered: boolean) => {
+            appCoversRef.current = covered;
+            setAppCovers(covered);
+          },
+          onGone: () => {
+            dropPlayer();
+            setWanted((track) => track && { ...track, gone: true });
+            setPaused(true);
+          },
         },
       });
+      if (player instanceof AppYouTubePlayer) appPlayerRef.current = player;
     });
-  }, [pauseUnseen]);
+  }, [pauseUnseen, dropPlayer]);
 
   /** The IFrame player, created on first use. */
   const ensurePlayer = useCallback(
@@ -225,13 +249,9 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     [createPlayer],
   );
 
-  useEffect(() => {
-    if (PLAYER_REFUSED && active && youtubePlay) setError(localizeUi("ui.chat.youtubeplayer.notOnIphone"));
-  }, [active, youtubePlay, localizeUi]);
-
   // React to a new "play" intent.
   useEffect(() => {
-    if (!active || PLAYER_REFUSED) return; // player disabled or handled by the other viewport instance
+    if (!active) return; // player disabled or handled by the other viewport instance
     if (!youtubePlay) return;
     if (youtubePlay.nonce === lastNonceRef.current) return;
     lastNonceRef.current = youtubePlay.nonce;
@@ -279,7 +299,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
   // On a phone the player starts, pauses and goes on with what is seen of it.
   useEffect(() => {
-    if (!RUNS_ON_PHONE || !wanted) return;
+    if (!RUNS_ON_PHONE || !wanted || wanted.gone) return;
     if (!mayPlay) {
       pauseUnseen(playerRef.current);
       return;
@@ -307,11 +327,16 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     setWanted(null);
     setNowPlaying(null);
     if (RUNS_ON_PHONE) setPaused(true);
-  }, []);
+    // With it goes what YouTube stored in the app.
+    if (APP_SHOWS_YOUTUBE) dropPlayer();
+  }, [dropPlayer]);
 
   // Stop playback immediately if the user disables the player mid-track.
   useEffect(() => {
-    if (!active) stop();
+    if (active) return;
+    stop();
+    // A phone that turns goes from one layout's player to the other's, and back to this one with the same song.
+    if (RUNS_ON_PHONE) lastNonceRef.current = 0;
   }, [active, stop]);
 
   // When the DJ picks a volume, fold it into the user-facing player volume so the
@@ -332,18 +357,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   }, [playerVolume]);
 
   // Clean up the player on unmount.
-  useEffect(() => {
-    return () => {
-      // One that is still being made goes as soon as it is there.
-      void madePlayerRef.current
-        ?.then((player) => player.destroy())
-        .catch(() => {
-          // The embed may already be torn down.
-        });
-      madePlayerRef.current = null;
-      playerRef.current = null;
-    };
-  }, []);
+  useEffect(() => dropPlayer, [dropPlayer]);
 
   const togglePlay = () => {
     const player = playerRef.current;
@@ -353,7 +367,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       if (pausedByPersonRef.current) return player?.pauseVideo();
       setShowVideo(true);
       // It starts where every track does, once it is seen.
-      setWanted((track) => track && { ...track });
+      setWanted((track) => track && { videoId: track.videoId });
       return;
     }
     if (!player) return;
@@ -389,7 +403,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const volumeMuted = playerVolume <= 0;
   const VolumeIcon = volumeMuted ? VolumeX : Volume2;
   const stopPointer = (event: ReactPointerEvent<HTMLElement>) => event.stopPropagation();
-  const volumeControls = (
+  // iOS lets no page set the volume.
+  const volumeControls = APP_SHOWS_YOUTUBE ? null : (
     <div
       className="flex w-full shrink-0 items-center gap-1"
       onPointerDown={stopPointer}
@@ -533,7 +548,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       {mobile && RUNS_ON_PHONE && videoShown ? (
         <div className="p-2">
           <div className="flex items-center gap-2">{compactBody}</div>
-          <div className="mt-1 [@media(max-height:480px)]:hidden">{volumeControls}</div>
+          {volumeControls && <div className="mt-1 [@media(max-height:480px)]:hidden">{volumeControls}</div>}
         </div>
       ) : null}
       {(nowPlaying || error) && !(mobile && RUNS_ON_PHONE) && (
@@ -586,7 +601,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           )}
         >
           {compactBody}
-          <div className="hidden w-24 shrink-0 lg:flex">{volumeControls}</div>
+          {volumeControls && <div className="hidden w-24 shrink-0 lg:flex">{volumeControls}</div>}
           <div
             className={cn(
               "pointer-events-none absolute bottom-0 left-3 right-3 h-px overflow-hidden rounded-full",

@@ -77,11 +77,15 @@ const asking = () => inFront().includes("GrantPermissionsActivity");
 const granted = () => adb("shell", "dumpsys", "package", PACKAGE).includes(`${PERMISSION}: granted=true`);
 /** As the switch in Android's settings: the app runs on. */
 const allowInSettings = () => adb("shell", "pm", "grant", PACKAGE, PERMISSION);
-/** As if the person had never been asked. Android ends the app when it takes a permission away. */
+/**
+ * As if the person had never been asked. Android ends the app when it takes a permission away, and clears its screen a
+ * moment after its process. A start in between goes to that old screen and shows nothing, so force-stop clears it first.
+ */
 async function forget() {
   adb("shell", "pm", "revoke", PACKAGE, PERMISSION);
   adb("shell", "pm", "clear-permission-flags", PACKAGE, PERMISSION, "user-set", "user-fixed");
   await waitFor("the app to end", () => !pidOf());
+  adb("shell", "am", "force-stop", PACKAGE);
 }
 /** The middle of the view on the screen that has `attribute`, or null. @param {string} attribute */
 function middleOf(attribute) {
