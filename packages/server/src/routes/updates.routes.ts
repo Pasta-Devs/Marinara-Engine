@@ -268,8 +268,10 @@ export async function updatesRoutes(app: FastifyInstance) {
 
     try {
       currentBranch = await getCurrentBranch(root);
-      const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
+      // The requested channel first: resolving it refreshes the list, so the current one is read from the same list and
+      // an update of the branch the checkout is on never counts as a switch.
       channel = await resolveUpdateChannel(root, req.body?.channel, currentBranch);
+      const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
       const localChannelSwitchRequested = currentChannel.id !== channel.id && isLoopbackRequest(req);
       const applyHardDisabled = isUpdatesApplyHardDisabled();
       const devBranchCheckout = !isChannelCheckoutBranch(currentBranch, listedChannelBranches());

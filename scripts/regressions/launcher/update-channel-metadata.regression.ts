@@ -38,7 +38,8 @@ try {
   const response = await app.inject({ method: "GET", url: "/api/updates/channel" });
   assert.equal(response.statusCode, 200, response.body);
   const metadata = response.json();
-  assert.ok(["stable", "staging"].includes(metadata.channel));
+  // Any listed channel: run on a listed branch such as ui/kolacheee, the checkout follows that channel.
+  assert.ok(listedIds.includes(metadata.channel), metadata.channel);
   if (metadata.currentBranch === "staging") assert.equal(metadata.channel, "staging");
   if (metadata.currentBranch === "main") assert.equal(metadata.channel, "stable");
   assert.deepEqual(

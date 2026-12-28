@@ -139,7 +139,9 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
       };
       if ((mode.state().channel?.id ?? "stable") === id) return { value: { answer: "same" } };
       return alone(mode, async () => {
-        if (!(await mode.isListed(to))) return { answered: { answer: "refused", message: mode.notListed(to) } };
+        const listed = await mode.isListed(to);
+        if (listed !== true)
+          return { answered: { answer: "refused", message: listed ? listed.unread : mode.notListed(to) } };
         const question = mode.question(to);
         if ("refused" in question) return { answered: { answer: "refused", message: question.refused } };
         const sourceOn = (await shell.sourceMode()).state().on;

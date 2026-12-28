@@ -151,7 +151,7 @@ When a channel saves your data in a newer storage format than your data has, the
 
 ### Update a pre-release channel
 
-Each time the app starts, it checks whether the channel's branch has a newer version and asks before it updates. Click **Update** to build the new version while Marinara keeps running. Marinara restarts once it is built. With **Later**, the app asks again for the next newer version, or when you choose **Check for updates now** in the menu of the tray icon.
+Each time the app starts, it checks whether the channel's branch has a newer version and asks before it updates. It checks the channel only once the app itself is up to date. Click **Update** to build the new version while Marinara keeps running. Marinara restarts once it is built. With **Later**, the app asks again for the next newer version, or when you choose **Check for updates now** in the menu of the tray icon.
 
 ### Go back to Latest Stable
 

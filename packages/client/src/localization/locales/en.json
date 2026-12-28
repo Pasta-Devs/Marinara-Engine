@@ -3585,7 +3585,7 @@
   "desktop.button.ok": "OK",
   "desktop.button.quit": "Quit",
   "desktop.button.yes": "Yes",
-  "desktop.channel.about": "Marinara Engine will download the newest version of the {{branch}} branch, check every file against GitHub, then install and build it the next time it starts. From then on, the Engine runs from {{label}}, and the app asks you each time it starts whether to update to the branch's newest version.",
+  "desktop.channel.about": "Marinara Engine will download the newest version of the {{branch}} branch, check every file against GitHub, then install and build it the next time it starts. From then on, the Engine runs from {{label}}, and when the branch has a newer version, the app asks you at its next start whether to update.",
   "desktop.channel.backedUp": "Your data was backed up",
   "desktop.channel.backedUpDetail": "This channel saves your data in a newer storage format, which older versions of Marinara Engine can't open. A copy of your data from before the switch is in {{folder}}.",
   "desktop.channel.backingUp": "Backing up your data",
