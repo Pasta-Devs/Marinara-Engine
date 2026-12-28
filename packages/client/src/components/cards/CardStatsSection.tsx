@@ -3,12 +3,15 @@ import { Braces, Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   defaultPersonaBars,
+  normalizePersonaStatBarParts,
   normalizeRpgStatPools,
   personaFromCard,
+  PERSONA_STAT_TRACKING_NOTE_MAX,
   type CardLibrary,
   type CharacterData,
   type CharacterTrackerCustomFieldDefault,
   type PersonaStatBar,
+  type PersonaStatBarPart,
   type PersonaStatsConfig,
   type RPGStatsConfig,
   type TrackerCardColorConfig,
@@ -33,6 +36,7 @@ import { StateJsonError, StateJsonField } from "../ui/state-editor/StateJsonFiel
 import { StatIconPicker } from "../ui/StatIconPicker";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "./CardRpgFields";
+import { lowestPersonaBarMax, PersonaBarOptions } from "./PersonaBarOptions";
 import { trackerWithStatIcons } from "./card-editor-fields";
 import { extensionsOf } from "./card-editor-fields";
 
@@ -46,6 +50,12 @@ const PERSONA_RPG_ATTRIBUTES_HELP =
 const DEFAULT_PERSONA_STATS: PersonaStatsConfig = {
   enabled: false,
   bars: defaultPersonaBars(),
+};
+
+const PERSONA_BAR_PART_ERRORS: Record<PersonaStatBarPart, string> = {
+  min: "ui.personas.personastatstab.barsJsonBadMin",
+  direction: "ui.personas.personastatstab.barsJsonBadDirection",
+  trackingNote: "ui.personas.personastatstab.barsJsonBadTrackingNote",
 };
 
 /** Characters: RPG stats and the tracker's custom-field defaults. */
@@ -277,10 +287,11 @@ function PersonaStats({
     updateExtension("trackerCardColors", { ...trackerCardColors, statIcons });
   };
 
-  const updateBar = <K extends keyof PersonaStatBar>(index: number, field: K, value: PersonaStatBar[K]) => {
+  const updateBar = (index: number, patch: Partial<PersonaStatBar>) => {
     const next = [...parsed.bars];
-    next[index] = { ...next[index], [field]: value };
-    if (field === "name" && value !== parsed.bars[index]?.name) {
+    const bar = normalizePersonaStatBarParts({ ...next[index]!, ...patch });
+    next[index] = bar;
+    if (bar.name !== parsed.bars[index]?.name) {
       updateStatIcons(
         remapStatIconAssignments(trackerCardColors.statIcons ?? [], parsed.bars, next, (nextIndex) => nextIndex),
       );
@@ -384,7 +395,12 @@ function PersonaStats({
                     ? localizeUi("ui.stateEditor.editor.invalidJson")
                     : barsError.error === "notList"
                       ? localizeUi("ui.personas.personastatstab.barsJsonNotList")
-                      : localizeUi("ui.personas.personastatstab.barsJsonBadBar", { row: barsError.row })
+                      : barsError.error === "bar"
+                        ? localizeUi("ui.personas.personastatstab.barsJsonBadBar", { row: barsError.row })
+                        : localizeUi(PERSONA_BAR_PART_ERRORS[barsError.part], {
+                            row: barsError.row,
+                            max: PERSONA_STAT_TRACKING_NOTE_MAX,
+                          })
                 }
                 detail={barsError.error === "json" ? barsError.detail : undefined}
               />
@@ -414,11 +430,7 @@ function PersonaStats({
                 {parsed.bars.map((bar, i) => (
                   <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
                     <div className="flex items-center gap-2">
-                      <ColorField
-                        value={bar.color}
-                        onChange={(color) => updateBar(i, "color", color)}
-                        label={bar.name}
-                      />
+                      <ColorField value={bar.color} onChange={(color) => updateBar(i, { color })} label={bar.name} />
                       <StatIconPicker
                         value={resolveStatIconAssignment(
                           trackerCardColors.statIcons ?? [],
@@ -439,7 +451,7 @@ function PersonaStats({
                       />
                       <input
                         value={bar.name}
-                        onChange={(e) => updateBar(i, "name", e.target.value)}
+                        onChange={(e) => updateBar(i, { name: e.target.value })}
                         className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
                         placeholder={localizeUi("ui.personas.personastatstab.statName")}
                       />
@@ -448,10 +460,10 @@ function PersonaStats({
                       </span>
                       <DraftNumberInput
                         value={bar.max}
-                        min={1}
+                        min={lowestPersonaBarMax(bar)}
                         allowEmpty
                         commitOnValidChange
-                        onCommit={(next) => updateBar(i, "max", next ?? 1)}
+                        onCommit={(next) => updateBar(i, { max: next ?? lowestPersonaBarMax(bar) })}
                         className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                       />
                       <button
@@ -465,6 +477,7 @@ function PersonaStats({
                         <X size="0.75rem" />
                       </button>
                     </div>
+                    <PersonaBarOptions bar={bar} onChange={(patch) => updateBar(i, patch)} />
                   </div>
                 ))}
               </div>

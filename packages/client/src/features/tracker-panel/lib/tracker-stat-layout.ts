@@ -1,4 +1,4 @@
-import type { CharacterStat } from "@marinara-engine/shared";
+import { personaStatMin, statFillPercent, type CharacterStat, type PersonaStatBar } from "@marinara-engine/shared";
 import { PERSONA_ADD_STAT_DENSITY_HEIGHT_REM, PERSONA_STAT_DENSITY_HEIGHT_REM } from "./tracker-panel.constants";
 import type { TrackerStatDensity } from "../tracker-panel.types";
 import type { TrackerStatDisplayMode } from "../../../stores/ui.store";
@@ -30,9 +30,17 @@ export function coerceStatNumber(value: unknown, fallback = 0) {
   return Number.isFinite(numeric) ? numeric : fallback;
 }
 
-export function getStatPercent(stat: CharacterStat) {
+/** `bar` is the persona card's bar behind the row; every other stat has none and starts at 0. */
+export function getStatMin(stat: CharacterStat, bar?: PersonaStatBar) {
+  return personaStatMin(bar, coerceStatNumber(stat.max));
+}
+
+export function getStatPercent(stat: CharacterStat, bar?: PersonaStatBar) {
+  return statFillPercent(coerceStatNumber(stat.value), coerceStatNumber(stat.max), getStatMin(stat, bar));
+}
+
+/** The bounds a typed value keeps to: only a bar whose card sets a minimum has them. */
+export function getStatEditBounds(stat: CharacterStat, bar?: PersonaStatBar): { min?: number; max?: number } {
   const max = coerceStatNumber(stat.max);
-  if (max <= 0) return 0;
-  const value = coerceStatNumber(stat.value);
-  return Math.max(0, Math.min(100, (value / max) * 100));
+  return bar?.min !== undefined && bar.min < max ? { min: bar.min, max } : {};
 }

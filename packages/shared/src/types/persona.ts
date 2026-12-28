@@ -119,13 +119,21 @@ export interface TrackerCardColorConfig {
   portraitZoom?: number;
 }
 
-/** A single persona status bar definition. */
+/** Which end of a status bar is the bad one. Missing means `low_bad`. */
+export type PersonaStatBarDirection = "low_bad" | "high_bad" | "neutral";
+
+/** A single persona status bar definition. Only name, value, max and color are ever copied into a chat's tracker. */
 export interface PersonaStatBar {
   name: string;
   value: number;
   max: number;
   /** Hex color for the stat bar */
   color: string;
+  /** The lowest value. Missing means 0. */
+  min?: number;
+  direction?: PersonaStatBarDirection;
+  /** How the bar is to be tracked. Only the Persona Stats agent reads it. */
+  trackingNote?: string;
 }
 
 /** Configuration for persona status bars (needs/physical state). */

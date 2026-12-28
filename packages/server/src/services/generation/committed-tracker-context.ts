@@ -1,11 +1,14 @@
 import {
   compactQuestProgressForContext,
+  findPersonaStatBar,
   formatCustomTrackerFieldForPrompt,
   omitCharacterTrackerFields,
   parseTrackerHiddenFields,
+  personaStatMin,
   resolvePersonaStatsFieldSettings,
   trackerReplyText,
   type CharacterTrackerField,
+  type PersonaStatBar,
   type PersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import { compactPresentCharactersForHiddenFields } from "../agents/agent-tracker-context.js";
@@ -79,6 +82,14 @@ function formatStatLine(stat: any): string | null {
   const name = trimmedStringOrNull(stat?.name);
   if (!name) return null;
   return `- ${name}: ${formatStatValue(stat?.value, stat?.max)}`;
+}
+
+/** A persona's bar. One that doesn't start at 0 names both ends, which value/max can't. */
+function formatPersonaStatLine(stat: any, bars: readonly PersonaStatBar[] | undefined): string | null {
+  const name = trimmedStringOrNull(stat?.name);
+  const min = name ? personaStatMin(findPersonaStatBar(bars, name), Number(stat.max)) : 0;
+  if (min === 0) return formatStatLine(stat);
+  return `- ${name}: ${finiteNumberText(stat.value) ?? "unknown"} (${min} to ${stat.max})`;
 }
 
 function formatStatSummary(stat: any): string | null {
@@ -188,6 +199,8 @@ function committedTrackerParts(args: {
   /** Character Tracker fields switched off in its settings (#10266): left out of the Present Characters lines. */
   characterFieldsOff?: readonly CharacterTrackerField[];
   personaFieldSettings?: PersonaStatsFieldSettings;
+  /** The persona card's own bars, for the parts a saved row doesn't carry. */
+  personaStatBars?: readonly PersonaStatBar[];
 }): string[] {
   if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return [];
 
@@ -245,7 +258,7 @@ function committedTrackerParts(args: {
   if (hasPersonaStats && personaFields.fieldsOn.includes("stats") && snap.personaStats) {
     const psBars = parseJsonOrNull(snap.personaStats);
     if (Array.isArray(psBars) && psBars.length > 0) {
-      const barLines = psBars.map(formatStatLine).filter(isNonEmptyLine);
+      const barLines = psBars.map((bar) => formatPersonaStatLine(bar, args.personaStatBars)).filter(isNonEmptyLine);
       if (barLines.length > 0) trackerParts.push(wrapContent(barLines.join("\n"), "Persona Stats", args.wrapFormat));
     }
   }
@@ -357,6 +370,7 @@ export function buildCommittedTrackerSections(args: {
   omitNarratorNote?: boolean;
   characterFieldsOff?: readonly CharacterTrackerField[];
   personaFieldSettings?: PersonaStatsFieldSettings;
+  personaStatBars?: readonly PersonaStatBar[];
 }): Record<string, string> {
   const sections: Record<string, string> = {};
   for (const agentType of new Set(args.activeAgentIds)) {
@@ -384,6 +398,7 @@ export function injectCommittedTrackerContext(args: {
   wrapFormat: WrapFormat;
   characterFieldsOff?: readonly CharacterTrackerField[];
   personaFieldSettings?: PersonaStatsFieldSettings;
+  personaStatBars?: readonly PersonaStatBar[];
   /** The sentence naming the messages the prompt sends word for word; it goes in even without trackers. */
   presentRange?: string | null;
   /** Return true only when an enabled preset section consumed this saved state. */
@@ -408,6 +423,7 @@ export function injectCommittedTrackerContext(args: {
     excludeAgentIds: placedAgentIds,
     characterFieldsOff: args.characterFieldsOff,
     personaFieldSettings: args.personaFieldSettings,
+    personaStatBars: args.personaStatBars,
     presentRange: args.presentRange,
   });
 

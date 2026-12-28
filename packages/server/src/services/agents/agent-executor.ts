@@ -61,6 +61,8 @@ import {
   resolveCharacterTrackerFieldSettings,
   flattenAgentConditionalMacros,
   normalizeRpgStatPools,
+  findPersonaStatBar,
+  personaStatMin,
   resolveMacros,
   extractLeadingThinkingBlocks,
   findInvalidInventoryTrackerRow,
@@ -1932,7 +1934,12 @@ function buildBatchSystemPrompt(
       role,
       parts.join("\n"),
       extras.rules,
-      buildLoreBlock(context, contextSources, trackerSectionsForAgents(configs)),
+      buildLoreBlock(
+        context,
+        contextSources,
+        trackerSectionsForAgents(configs),
+        configs.some((config) => config.type === "persona-stats"),
+      ),
       extras.data,
       extras.summary,
       extras.lorebook,
@@ -2508,7 +2515,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     ].join("\n"),
     extras.rules,
     buildCustomAgentCapabilityBlock(config, context),
-    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config)),
+    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config), config.type === "persona-stats"),
     extras.data,
     extras.summary,
     extras.lorebook,
@@ -3216,6 +3223,9 @@ export function formatAgentMainResponseForPrompt(context: AgentContext, preserve
     .join("\n\n");
 }
 
+/** What the Persona Stats agent reads about a bar's direction; the usual one goes without saying. */
+const PERSONA_STAT_DIRECTION_HINTS = { low_bad: "", high_bad: ", high is bad", neutral: ", neutral" } as const;
+
 /**
  * Build the lore block for the system message from the agent context.
  * Contains the character and persona context selected for this request.
@@ -3224,6 +3234,8 @@ export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
   trackerSections: TrackerContextSections = new Set(),
+  /** This request includes the Persona Stats agent, the only reader of a bar's direction and tracking note. */
+  tracksPersonaStats = false,
 ): string {
   const parts: string[] = [];
   // Card pool values leave the lore only when this agent's own game state carries them live.
@@ -3287,7 +3299,13 @@ export function buildLoreBlock(
         context.gameState?.personaStats,
         context.persona.personaStats.bars,
       )) {
-        parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
+        const bar = findPersonaStatBar(context.persona.personaStats.bars, definition.name);
+        const min = personaStatMin(bar, definition.max);
+        const direction = tracksPersonaStats ? PERSONA_STAT_DIRECTION_HINTS[bar?.direction ?? "low_bad"] : "";
+        const note = tracksPersonaStats ? bar?.trackingNote?.trim().replace(/\s+/gu, " ") : "";
+        parts.push(
+          `- ${definition.name} (${min !== 0 ? `min ${min}, ` : ""}max ${definition.max}${direction}, color ${definition.color})${note ? `: ${note}` : ""}`,
+        );
       }
     }
     if (context.persona.rpgStats?.enabled) {

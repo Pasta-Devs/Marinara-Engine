@@ -1,9 +1,12 @@
 import { X } from "lucide-react";
 import {
+  clampEditedPersonaStat,
+  findPersonaStatBar,
   isTrackerFieldLocked,
   removeTrackerFieldLockPrefix,
   renameTrackerFieldLockPrefix,
   type CharacterStat,
+  type PersonaStatBar,
   type SupportedStatIcon,
 } from "@marinara-engine/shared";
 import { cn } from "../../../../lib/utils";
@@ -12,7 +15,7 @@ import { TRACKER_BAR, TRACKER_TEXT_ROW } from "../../lib/tracker-panel.constants
 import type { TrackerStatDisplayMode } from "../../../../stores/ui.store";
 import type { TrackerStatDensity } from "../../tracker-panel.types";
 import { visibleText } from "../../lib/tracker-display";
-import { getStatPercent, shouldRenderStatGauges } from "../../lib/tracker-stat-layout";
+import { getStatEditBounds, getStatMin, getStatPercent, shouldRenderStatGauges } from "../../lib/tracker-stat-layout";
 import { InlineAddRow, InlineEdit, InlineNumber } from "./InlineControls";
 import { EmptySection } from "./SectionControls";
 import { StatGauge } from "./StatGauge";
@@ -82,6 +85,7 @@ function GaugeDivider({ ornamentEdge = false }: { ornamentEdge?: boolean }) {
 
 function StatBar({
   stat,
+  bar,
   onUpdateName,
   onUpdateValue,
   onUpdateMax,
@@ -100,6 +104,8 @@ function StatBar({
   onToggleMaxLock,
 }: {
   stat: CharacterStat;
+  /** The persona card's bar behind the row. */
+  bar?: PersonaStatBar;
   onUpdateName: (name: string) => void;
   onUpdateValue: (value: number) => void;
   onUpdateMax: (value: number) => void;
@@ -118,7 +124,8 @@ function StatBar({
   onToggleMaxLock?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const percent = getStatPercent(stat);
+  const percent = getStatPercent(stat, bar);
+  const min = getStatMin(stat, bar);
   const isCompact = density === "compact";
   const isTight = density === "tight";
   const isCondensed = isCompact || isTight;
@@ -173,6 +180,18 @@ function StatBar({
       ? "shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_28%,transparent),0_0_6px_color-mix(in_srgb,var(--primary)_34%,transparent)]"
       : "shadow-[inset_0_1px_0_var(--tracker-profile-stat-fill-highlight),0_0_7px_var(--tracker-profile-stat-fill-glow)]",
   );
+  const maxInput = (
+    <InlineNumber
+      value={stat.max}
+      onChange={onUpdateMax}
+      min={0}
+      title={localizeUi("ui.agents.regexscripteditor.max")}
+      className={valueInputClass}
+      locked={maxLocked}
+      lockMode={lockMode}
+      onToggleLock={onToggleMaxLock}
+    />
+  );
 
   return (
     <div className={statBarContainerClass}>
@@ -197,25 +216,21 @@ function StatBar({
           <InlineNumber
             value={stat.value}
             onChange={onUpdateValue}
+            {...getStatEditBounds(stat, bar)}
             title={localizeUi("ui.trackerPanel.charactertrackercard.value")}
             className={valueInputClass}
             locked={valueLocked}
             lockMode={lockMode}
             onToggleLock={onToggleValueLock}
           />
-          <span className="px-px text-[color:color-mix(in_srgb,var(--tracker-profile-number-text)_58%,transparent)]">
-            /
-          </span>
-          <InlineNumber
-            value={stat.max}
-            onChange={onUpdateMax}
-            min={0}
-            title={localizeUi("ui.agents.regexscripteditor.max")}
-            className={valueInputClass}
-            locked={maxLocked}
-            lockMode={lockMode}
-            onToggleLock={onToggleMaxLock}
-          />
+          {min === 0 && (
+            <>
+              <span className="px-px text-[color:color-mix(in_srgb,var(--tracker-profile-number-text)_58%,transparent)]">
+                /
+              </span>
+              {maxInput}
+            </>
+          )}
         </div>
         {deleteMode && (
           <button
@@ -233,6 +248,12 @@ function StatBar({
           </button>
         )}
       </div>
+      {min !== 0 && (
+        <div className={cn(valueGroupClass, "gap-0.5")}>
+          <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>
+          {maxInput}
+        </div>
+      )}
       <div className={cn(statTrackClass, isInstrument ? "mt-0.5" : "mt-0", barClass)}>
         <div
           className={statFillClass}
@@ -256,6 +277,7 @@ export function StatList({
   onSetIcon,
   onRemapIcons,
   getLockKey,
+  cardBars,
 }: {
   stats: CharacterStat[];
   onUpdate: (stats: CharacterStat[]) => void;
@@ -276,6 +298,8 @@ export function StatList({
     previousIndexForNext: (nextIndex: number) => number | undefined,
   ) => void;
   getLockKey: (index: number, field: "name" | "value" | "max", stat?: CharacterStat) => string;
+  /** The status bars on the persona's card, for the parts a tracker row doesn't carry. */
+  cardBars?: readonly PersonaStatBar[];
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { fieldLocks, lockMode, onToggleFieldLock, onUpdateFieldLocks } = useTrackerLockContext();
@@ -296,7 +320,7 @@ export function StatList({
       );
     }
     const next = [...stats];
-    next[index] = updated;
+    next[index] = clampEditedPersonaStat(updated, findPersonaStatBar(cardBars, updated.name));
     if (previous && previous.name !== updated.name) {
       onRemapIcons(stats, next, (nextIndex) => nextIndex);
     }
@@ -341,6 +365,7 @@ export function StatList({
             <Fragment key={`${stat.name}-${index}`}>
               <StatGauge
                 stat={stat}
+                bar={findPersonaStatBar(cardBars, stat.name)}
                 iconValue={resolvedIcon.value}
                 icon={resolvedIcon.displayIcon}
                 onSelectIcon={(icon) => onSetIcon(stat, occurrence, icon)}
@@ -380,6 +405,7 @@ export function StatList({
           <StatBar
             key={`${stat.name}-${index}`}
             stat={stat}
+            bar={findPersonaStatBar(cardBars, stat.name)}
             onUpdateName={(name) => updateStat(index, { ...stat, name })}
             onUpdateValue={(value) => updateStat(index, { ...stat, value })}
             onUpdateMax={(max) => updateStat(index, { ...stat, max })}

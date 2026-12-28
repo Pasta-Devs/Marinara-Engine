@@ -46,6 +46,7 @@ import { getAssetManifest } from "../../game/asset-manifest.service.js";
 import { readBackgroundMeta } from "../../background-library-meta.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { loadPriorBeholderState } from "../../agents/beholder-state.js";
+import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { createChatsStorage } from "../../storage/chats.storage.js";
@@ -996,6 +997,7 @@ export async function buildRetryAgentContext(args: {
       : null,
     wrapFormat,
     characterFieldsOff,
+    personaStatBars: configuredPersonaStatBars(personaContext.personaStats),
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,

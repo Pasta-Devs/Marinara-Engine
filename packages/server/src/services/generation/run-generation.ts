@@ -598,7 +598,7 @@ import {
   resolveAgentResultType,
   type AgentExecConfig,
 } from "../agents/agent-executor.js";
-import { configuredPersonaPools } from "../agents/persona-stat-bars.js";
+import { configuredPersonaPools, configuredPersonaStatBars } from "../agents/persona-stat-bars.js";
 import { matchCustomAgentActivation } from "../../routes/generate/agent-activation.js";
 import { listCharacterSprites } from "../game/sprite.service.js";
 import {
@@ -7236,6 +7236,7 @@ export function createGenerationRunner(
           beholderState: latestBeholderState,
           wrapFormat,
           characterFieldsOff,
+          personaStatBars: configuredPersonaStatBars(persona?.personaStats),
         });
 
         // Free keyword and cadence checks have already removed ineligible agents.
@@ -8034,6 +8035,7 @@ export function createGenerationRunner(
           chatMetadata: chatMeta,
           wrapFormat,
           characterFieldsOff,
+          personaStatBars: configuredPersonaStatBars(persona?.personaStats),
           presentRange: activeChatSummarySource.layout?.presentRange,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);

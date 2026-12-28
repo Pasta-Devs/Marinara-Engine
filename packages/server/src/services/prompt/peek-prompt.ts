@@ -27,6 +27,7 @@ import type {
   RPGStatsConfig,
   CharacterTrackerField,
   ChatMode,
+  PersonaStatBar,
   PersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
@@ -123,6 +124,7 @@ import {
 } from "../generation/character-prompt-context.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
 import { normalizeBeholderState } from "../agents/beholder-state.js";
+import { configuredPersonaStatBars } from "../agents/persona-stat-bars.js";
 import { readCharacterNameFromRow } from "../generation/roleplay-dm-utils.js";
 import { resolveLorebookTokenBudget } from "../generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../generation/game-gm-prompt-runtime.js";
@@ -155,6 +157,7 @@ function formatPeekTrackerContextBlock(args: {
   activeAgentIds: string[];
   characterFieldsOff: readonly CharacterTrackerField[];
   personaFieldSettings: PersonaStatsFieldSettings;
+  personaStatBars: readonly PersonaStatBar[];
   presentRange?: string | null;
 }): string | null {
   return buildCommittedTrackerContextBlock({
@@ -166,6 +169,7 @@ function formatPeekTrackerContextBlock(args: {
     wrapFormat: args.wrapFormat,
     characterFieldsOff: args.characterFieldsOff,
     personaFieldSettings: args.personaFieldSettings,
+    personaStatBars: args.personaStatBars,
     presentRange: args.presentRange,
   });
 }
@@ -1413,6 +1417,7 @@ export async function peekChatPrompt(
             activeAgentIds: [...activeAgentIds, ...shownTrackers.customAgentTrackers],
             characterFieldsOff,
             personaFieldSettings: shownTrackers.personaFieldSettings,
+            personaStatBars: configuredPersonaStatBars(personaStats),
             presentRange,
           });
           insertPeekContextBlock(assembled.messages, contextBlock);

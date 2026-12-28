@@ -28,11 +28,17 @@ import {
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { NEUTRAL_PANEL_HEADER, NEUTRAL_PANEL_TITLE } from "../ui/neutral-surface-styles";
-import { coerceStatNumber, getStatPercent } from "../../features/tracker-panel/lib/tracker-stat-layout";
+import {
+  coerceStatNumber,
+  getStatEditBounds,
+  getStatMin,
+  getStatPercent,
+} from "../../features/tracker-panel/lib/tracker-stat-layout";
 import type {
   CharacterStat,
   CustomTrackerField,
   InventoryTrackerRow,
+  PersonaStatBar,
   PlayerStats,
   PresentCharacter,
   QuestProgress,
@@ -43,8 +49,10 @@ import {
   characterCustomFieldTrackerLockKey,
   characterTrackerLockKey,
   characterTrackerLockPrefix,
+  clampEditedPersonaStat,
   customTrackerFieldLockPrefix,
   customTrackerLockKey,
+  findPersonaStatBar,
   isTrackerFieldHidden,
   isTrackerFieldLocked,
   personaStatTrackerLockPrefix,
@@ -73,7 +81,9 @@ import { trackerEditableText } from "../../features/tracker-panel/lib/tracker-di
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { InventoryTrackerPanel as InventoryTrackerGridPanel } from "../../features/tracker-panel/components/sections/InventoryTrackerPanel";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { useInlineFieldExpander } from "../ui/InlineFieldExpander";
+import { usePersonaCardBars } from "../../features/tracker-panel/hooks/use-persona-card-bars";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
 import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 
@@ -342,10 +352,12 @@ export function CombinedPlayerPanel({
 }: CombinedPlayerPanelProps) {
   const { t: localizeUi } = useUiTranslation();
   const { lockMode, onSetLockMode, onUpdateFieldLocks, onUpdateHiddenFields } = useTrackerLockContext();
+  const cardBars = usePersonaCardBars();
   const updateBar = (idx: number, field: "value" | "max" | "name", val: number | string) => {
     const previous = personaStats[idx];
     const next = [...personaStats];
-    next[idx] = { ...next[idx]!, [field]: val };
+    const edited = { ...next[idx]!, [field]: val };
+    next[idx] = clampEditedPersonaStat(edited, findPersonaStatBar(cardBars, edited.name));
     if (field === "name" && previous && previous.name !== next[idx]!.name) {
       onUpdateFieldLocks?.((locks) =>
         renameTrackerFieldLockPrefix(
@@ -518,6 +530,7 @@ export function CombinedPlayerPanel({
                     <StatBarEditable
                       key={bar.name}
                       stat={bar}
+                      cardBar={findPersonaStatBar(cardBars, bar.name)}
                       onUpdateName={(name) => updateBar(idx, "name", name)}
                       onUpdateValue={(value) => updateBar(idx, "value", value)}
                       onUpdateMax={(value) => updateBar(idx, "max", value)}
@@ -889,10 +902,12 @@ export function PersonaStatsPanel({
 }: PersonaStatsPanelProps) {
   const { t: localizeUi } = useUiTranslation();
   const { onUpdateFieldLocks } = useTrackerLockContext();
+  const cardBars = usePersonaCardBars();
   const updateBar = (idx: number, field: "value" | "max" | "name", val: number | string) => {
     const previous = bars[idx];
     const next = [...bars];
-    next[idx] = { ...next[idx]!, [field]: val };
+    const edited = { ...next[idx]!, [field]: val };
+    next[idx] = clampEditedPersonaStat(edited, findPersonaStatBar(cardBars, edited.name));
     if (field === "name" && previous && previous.name !== next[idx]!.name) {
       onUpdateFieldLocks?.((locks) =>
         renameTrackerFieldLockPrefix(
@@ -957,6 +972,7 @@ export function PersonaStatsPanel({
               <StatBarEditable
                 key={bar.name}
                 stat={bar}
+                cardBar={findPersonaStatBar(cardBars, bar.name)}
                 onUpdateName={(name) => updateBar(idx, "name", name)}
                 onUpdateValue={(value) => updateBar(idx, "value", value)}
                 onUpdateMax={(value) => updateBar(idx, "max", value)}
@@ -1785,8 +1801,37 @@ function PersonaStatusField({
   );
 }
 
+/** A stat's number. One with bounds is kept as typed until it is done, so "-20" and "50" can be typed at all. */
+function HudStatNumber({
+  value,
+  onChange,
+  bounds,
+  className,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  bounds: { min?: number; max?: number };
+  className?: string;
+}) {
+  const inputClass = cn(
+    "w-12 rounded bg-transparent outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
+    className,
+  );
+  return bounds.min === undefined ? (
+    <input
+      type="number"
+      value={value}
+      onChange={(event) => onChange(Number(event.target.value))}
+      className={inputClass}
+    />
+  ) : (
+    <DraftNumberInput {...bounds} value={value} onCommit={onChange} integer={false} className={inputClass} />
+  );
+}
+
 function StatBarEditable({
   stat,
+  cardBar,
   onUpdateName,
   onUpdateValue,
   onUpdateMax,
@@ -1799,6 +1844,8 @@ function StatBarEditable({
   onToggleMaxLock,
 }: {
   stat: CharacterStat;
+  /** The persona card's bar behind the row. */
+  cardBar?: PersonaStatBar;
   onUpdateName?: (name: string) => void;
   onUpdateValue: (v: number) => void;
   onUpdateMax: (v: number) => void;
@@ -1812,9 +1859,10 @@ function StatBarEditable({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { lockMode } = useTrackerLockContext();
-  const pct = getStatPercent(stat);
+  const pct = getStatPercent(stat, cardBar);
   const value = coerceStatNumber(stat.value);
   const max = coerceStatNumber(stat.max);
+  const min = getStatMin(stat, cardBar);
   const removeButton = onRemove ? (
     <button
       type="button"
@@ -1858,14 +1906,11 @@ function StatBarEditable({
           <span className="text-[0.625rem] font-medium text-[var(--foreground)]/80">{stat.name}</span>
         )}
         <div className="group/field flex items-center gap-0.5 shrink-0 text-[0.5625rem] text-[var(--muted-foreground)]/60">
-          <input
-            type="number"
+          <HudStatNumber
             value={value}
-            onChange={(e) => onUpdateValue(Number(e.target.value))}
-            className={cn(
-              "w-12 rounded bg-transparent text-right outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
-              valueLocked && HUD_LOCKED_FIELD_CLASS,
-            )}
+            onChange={onUpdateValue}
+            bounds={getStatEditBounds(stat, cardBar)}
+            className={cn("text-right", valueLocked && HUD_LOCKED_FIELD_CLASS)}
           />
           <HudFieldLockButton
             locked={valueLocked}
@@ -1875,14 +1920,12 @@ function StatBarEditable({
             })}
           />
           <span>/</span>
-          <input
-            type="number"
+          {min !== 0 && <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>}
+          <HudStatNumber
             value={max}
-            onChange={(e) => onUpdateMax(Number(e.target.value))}
-            className={cn(
-              "w-12 rounded bg-transparent outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40 text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
-              maxLocked && HUD_LOCKED_FIELD_CLASS,
-            )}
+            onChange={onUpdateMax}
+            bounds={cardBar?.min === undefined ? {} : { min: Math.max(0, cardBar.min) }}
+            className={cn(maxLocked && HUD_LOCKED_FIELD_CLASS)}
           />
           <HudFieldLockButton
             locked={maxLocked}

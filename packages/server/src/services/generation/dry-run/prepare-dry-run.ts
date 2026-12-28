@@ -72,6 +72,7 @@ import {
 } from "../../advanced-memory.js";
 import { loadCharacterTrackerFieldsOff, resolveLivePromptPools } from "../../agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../../agents/beholder-state.js";
+import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
@@ -1216,6 +1217,7 @@ export async function prepareDryRun(
           chatMetadata: chatMeta,
           wrapFormat: trackerWrapFormat,
           characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
+          personaStatBars: configuredPersonaStatBars(persona?.personaStats),
         });
       },
       advancedMemoryEnabled,
@@ -1599,6 +1601,7 @@ export async function prepareDryRun(
       chatEnableAgents: resolvedInjectTrackersForRun && dryRunChatEnableAgents,
       ...shownTrackers,
       characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
+      personaStatBars: configuredPersonaStatBars(persona?.personaStats),
       presentRange,
       placeSection: (agentType, content) => {
         const tokens = trackerSectionTokens.get(agentType);
