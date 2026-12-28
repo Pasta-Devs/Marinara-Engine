@@ -45,8 +45,9 @@ Galleryの**Generate with AI**(AIで生成)では、画像生成の接続を使�
 1. **Images → Gallery**(画像 → ギャラリー)を開き、**Generate with AI**をクリックします。
 2. **Type**を選びます。見た目や場所を変えたい場合は、プロンプトを編集します。
 3. スタンプシートや絵文字シートの場合は、**Stickers to draw**(描くスタンプ)または**Emoji to draw**(描く絵文字)に、名前をカンマで区切って入力します。1枚のシートに最大16個まで入ります。
-4. **Generate**(生成)をクリックします。
-5. **Save as Background**(背景として保存)、**Save Stickers**(スタンプを保存)、**Save Emoji**(絵文字を保存)、または**Save as Character Sheet**(キャラクターシートとして保存)をクリックします。
+4. スタンプと絵文字は、アバターまたは[Character Sheet](sprites.md#character-sheet)をもとに描けます。使いたい方のチェックボックスにチェックを入れます。
+5. **Generate**(生成)をクリックします。
+6. **Save as Background**(背景として保存)、**Save Stickers**(スタンプを保存)、**Save Emoji**(絵文字を保存)、または**Save as Character Sheet**(キャラクターシートとして保存)をクリックします。
 
 ### シートの切り抜きを直す
 

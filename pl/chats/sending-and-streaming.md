@@ -61,7 +61,7 @@ Po zamknięciu formularza wszystkie niedołączone obrazy są usuwane, także po
 
 W modelu obrazów NovelAI prompt zawiera osobny opis każdej wybranej osoby, która ma tagi obrazów. Jeśli włączysz **Write the prompt for me**, Prompt Model napisze także te opisy. Widać je na podglądzie promptu, a Marinara wysyła je razem z zatwierdzonym promptem.
 
-O tym, czy awatary osób trafią do modelu obrazów jako obrazy referencyjne, decyduje ustawienie czatu: w Conversation ustawienie selfie, w Roleplay ustawienie Illustratora, a w Game ustawienie tego trybu. Jeśli zostały wysłane, pod obrazem pojawia się o tym informacja.
+O tym, czy awatary osób trafią do modelu obrazów jako obrazy referencyjne, decyduje ustawienie czatu: w Conversation ustawienie selfie, w Roleplay ustawienie Illustratora, a w Game ustawienie tego trybu. [Arkusz postaci](../characters/sprites.md#character-sheet) z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji) jest wysyłany nawet wtedy, gdy to ustawienie jest wyłączone. Jeśli awatary lub arkusze zostały wysłane jako obrazy referencyjne, pod obrazem pojawia się o tym informacja.
 
 Dołączony obraz zachowuje powiązanie z galerią. Kliknij go w wysłanej wiadomości, aby otworzyć podgląd, zobaczyć prompt i skorzystać z **Regenerate** (wygeneruj ponownie). Nowa wersja zastępuje obraz w wiadomości, a usunięcie go z galerii usuwa go z wiadomości.
 

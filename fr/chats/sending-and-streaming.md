@@ -59,7 +59,7 @@ Les images que tu ne joins pas sont supprimées à la fermeture du formulaire, m
 
 Avec un modèle d'images NovelAI, le prompt d'image comprend une description de personnage pour chaque personne choisie qui a des tags d'image. Quand **Write the prompt for me** est activé, le modèle de prompt rédige aussi ces descriptions. La vérification du prompt affiche ces descriptions, et Marinara les envoie avec le prompt que tu confirmes.
 
-L'envoi des avatars comme images de référence au modèle d'images suit le réglage du chat : celui des selfies en Conversation, celui d'Illustrator en Roleplay et le réglage propre à Game. Une ligne sous l'image indique quand ces références ont été envoyées.
+L'envoi des avatars comme images de référence au modèle d'images suit le réglage du chat : celui des selfies en Conversation, celui d'Illustrator en Roleplay et le réglage propre à Game. Une [fiche de personnage](../characters/sprites.md#character-sheet) avec **Use as reference for illustrations** (utiliser comme référence pour les illustrations) activé est envoyée même quand ce réglage est désactivé. Une ligne sous l'image indique quand des avatars ou des fiches ont été envoyés comme références.
 
 Une image jointe reste liée à la galerie. Clique dessus dans le message envoyé pour ouvrir la visionneuse, qui affiche le prompt et propose **Regenerate** (régénérer). Une nouvelle version remplace l'image dans le message. Si tu la supprimes de la galerie, elle disparaît aussi du message.
 

@@ -78,14 +78,16 @@ Game Modeには、**Prompt Mode**と**Prompt Model**の項目がありません�
 
 **Send Avatar References**(アバターを参照画像として送信)は、キャラクターとペルソナのアバター、またはそのスプライトを参照画像として画像サービスに送り、モデルが顔立ちや衣装を真似できるようにします。参照画像を受け付けないサービスもあります。Roleplayのチャットでは、**Attach Card Appearance**と同じような一覧になります。動画を含めると、**First frame**(開始フレーム)が**Prompt only**のクリップはキャラクターのアバターかスプライトから始まり、選択肢の表示は**Prompt only (avatar from Send Avatar References)**になります。
 
-画像の**Send Avatar References**がオンの場合、**Reference pictures go to**(参照画像の送信先)で画像を送る相手を選びます。
+[Character Sheet](../characters/sprites.md#character-sheet)の下の**Use as reference for illustrations**(イラストの参照として使う)がオンのキャラクターやペルソナは、アバターの代わりにそのシートを送ります。シートは、**Send Avatar References**がオフでもイラストに送られます。その場合に送るのはシートだけで、アバターやスプライトは送りません。
+
+**Reference pictures go to**(参照画像の送信先)で、シートも含めた参照画像を送る相手を選びます。
 
 - **Automatic**(自動、デフォルト): 画像モデルの接続が参照画像を受け付けるなら画像モデルへ、そうでなければプロンプトを書くモデルへ送ります。
 - **Image model**(画像モデル): 画像モデルだけに送ります。接続が参照画像を受け付けない場合は、何も送りません。
 - **Prompt writer**(プロンプトを書くモデル): Illustratorのプロンプトを書くモデルだけに送ります。そのモデルが画像を見て、読み取った内容を画像プロンプトに記述します。
 - **Both**(両方): 画像モデルとプロンプトを書くモデルに送ります。
 
-NovelAI V5のように参照画像を無視する画像モデルには、プロンプトを書くモデルの選択肢を使います。書き手には画像を読み取れるモデルが必要です。書き手が画像を拒否した場合は、画像なしでリクエストを送り直し、サーバーを再起動するまで、その書き手には画像を送りません。書き手の接続が画像を読み取れないとされている場合も、画像は送りません。書き手への画像送信は、実行するたびにトークンを消費します。送る画像は最大4枚です。`[illustrate: characters="…"]`で指定したカード、指定がなければチャットのアクティブなキャラクターとペルソナの画像に続けて、着用中の[ワードローブ](../characters/wardrobe.md#reference-pictures)のアイテムの画像、その後に有効なロアブックのエントリーの画像を送ります。**What to carry over from the pictures**(画像から引き継ぐ内容)では、画風ではなくキャラクターの見た目だけにするなど、書き手に何を写し取らせるかを指定します。Roleplayのチャットでは、**Send Avatar References**の下にある**Reference pictures go to**を個別に設定できます。
+PollinationsやV4.5より前のNovelAIモデルのように、参照画像を受け取れない画像接続には、プロンプトを書くモデルの選択肢を使います。書き手には画像を読み取れるモデルが必要です。書き手が画像を拒否した場合は、画像なしでリクエストを送り直し、サーバーを再起動するまで、その書き手には画像を送りません。書き手の接続が画像を読み取れないとされている場合も、画像は送りません。書き手への画像送信は、実行するたびにトークンを消費します。送る画像は最大4枚です。`[illustrate: characters="…"]`で指定したカード、指定がなければチャットのアクティブなキャラクターとペルソナの画像に続けて、着用中の[ワードローブ](../characters/wardrobe.md#reference-pictures)のアイテムの画像、その後に有効なロアブックのエントリーの画像を送ります。**What to carry over from the pictures**(画像から引き継ぐ内容)では、画風ではなくキャラクターの見た目だけにするなど、書き手に何を写し取らせるかを指定します。Roleplayのチャットでは、**Send Avatar References**の下にある**Reference pictures go to**を個別に設定できます。
 
 Roleplayのチャットでは、返信で発動したロアブックのエントリーの**Reference images**(参照画像)にある画像も、画像モデルに送られます。絵に合わせたい衣装、小道具、部屋に使ってください。これをオンにする設定はありません。送られるのは、参照画像を受け付ける画像サービスだけです。Stability AI、Arli AI、SD Web UI、Draw Thingsには送られません。エントリーの画像から絵を描き始めてしまうためです。**Send Avatar References**がオンのときは、アバターと同じように**Reference pictures go to**に従います。**Prompt writer**なら、代わりにプロンプトを書くモデルへ、登場人物の画像の後に送ります。これらの画像は、[World Maps](../agents/hierarchical-maps.md)の**Location reference image**(場所の参照画像)とアバターの後に続き、全部で6枚までです。**Position**(位置)が**Outlet**のエントリーは、そのOutletが使われたときだけ画像を送り、Galleryの**Illustrate**(イラストを生成)ボタンからは送りません。
 

@@ -115,7 +115,7 @@ Character Editor 会把聊天区域换成一整页的工作区。侧边面板把
 
 **Images** 分区集中管理角色在图片中的外观。点击顶部的按钮可跳到对应的区域。
 
-- **Character Sheet**(角色设定图)：用作角色外观的参考图。点击 **Manage**(管理) 创建、上传或选择设定图。打开 **Use character sheet**(使用角色设定图)，生成图片时会优先使用设定图，其次才使用头像。见[角色设定图](sprites.md#character-sheet)。
+- **Character Sheet**(角色设定图)：用作角色外观的参考图。点击 **Manage**(管理) 创建、上传或选择设定图。打开设定图下方的 **Use as reference for illustrations**(用作插图参考)，插图、自拍和短片就会发送设定图，代替头像。见[角色设定图](sprites.md#character-sheet)。
 - **Selfie instructions**(自拍指令)：可为这个角色的 Conversation 自拍添加指令，例如镜头风格或表情。在 Noodle 和 Slurp 的设置中开启后，它们也可以使用这些指令。见[自拍](../conversation/selfies.md)。
 - **Sprites**(立绘)：包含表情、全身立绘和通话片段。见[角色立绘](sprites.md)。
 - **Gallery**(图库)：保存附属于角色的图片和视频。见[角色与用户角色图库](galleries.md)。
@@ -188,7 +188,7 @@ Character Editor 会把聊天区域换成一整页的工作区。侧边面板把
 1. 把鼠标移到头像方块上，点击魔杖按钮。**Generate Character Avatar**(生成角色头像) 窗口会打开。
 2. 选择一个 **Image Generation Connection**(图像生成连接)。
 3. 检查或修改 **Avatar Prompt**(头像提示词)。勾选 **Use for image prompts** 且 **Appearance** 的 **Image tags** 非空时，就以这些标签为起点。否则依次使用 **Appearance**、**Description**、**Personality**，取第一个有内容的字段。
-4. 如果角色卡已经有头像，可以勾选 **Use current avatar as a reference**(用当前头像作参考)。
+4. 如果角色卡已经有头像，可以勾选 **Use current avatar as a reference**(用当前头像作参考)。如果有[角色设定图](sprites.md#character-sheet)，可以勾选 **Use the character sheet as a reference**(使用角色设定图作参考)，并把提示词留空。
 5. 点击 **Generate**(生成)。想再试一次就点 **Regenerate**(重新生成)。
 6. 对结果满意后，点击 **Use Avatar**(使用头像)。
 

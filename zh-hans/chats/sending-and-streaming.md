@@ -59,7 +59,7 @@ Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdo
 
 使用 NovelAI 图像模型时，每个选中且有图片标签的人物都会有各自的角色描述，写入图像提示词。开启 **Write the prompt for me** 时，这些描述也由 Prompt Model 编写。确认提示词的界面会显示这些描述，确认后随提示词一起发送。
 
-人物头像是否作为参考图发给图像模型，取决于聊天自己的设置：Conversation 用自拍设置，Roleplay 用 Illustrator 设置，Game 则用 Game 自己的设置。发过参考图时，图片下方会有一行提示。
+人物头像是否作为参考图发给图像模型，取决于聊天自己的设置：Conversation 用自拍设置，Roleplay 用 Illustrator 设置，Game 则用 Game 自己的设置。打开了 **Use as reference for illustrations**(用作插图参考) 的[角色设定图](../characters/sprites.md#character-sheet)，即使这项设置关闭也会发送。头像或设定图作为参考图发送过时，图片下方会有一行提示。
 
 附加的图片会保留与图库的关联。点击已发送消息中的图片可打开查看器，查看提示词或用 **Regenerate**(重新生成)。新版本会替换消息里的图片；在图库中删除图片，消息中的图片也会移除。
 

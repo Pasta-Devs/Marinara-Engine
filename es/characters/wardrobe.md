@@ -80,7 +80,7 @@ Usa la misma conexión que la varita de la tarjeta (consulta [Escribir un campo 
 
 ## Generar una imagen de un elemento
 
-En **Images** de un elemento, haz clic en **Generate with AI**. Se abre el generador del avatar, configurado para dibujar al personaje de pies a cabeza, de modo que se vea todo el atuendo. Su prompt se rellena como lo enviaría un chat que usara solo ese elemento: **Appearance** seguida del atuendo, o solo la transformación, como etiquetas de imagen cuando la tarjeta las usa, con sus etiquetas negativas. El avatar de la tarjeta se ofrece como referencia del aspecto. Haz clic en **Add to Pictures** (Añadir a Imágenes) para añadir el resultado a las imágenes del elemento, donde puedes ponerle un pie de imagen o marcar **Avatar while worn** (Avatar mientras se lleva puesto).
+En **Images** de un elemento, haz clic en **Generate with AI**. Se abre el generador del avatar, configurado para dibujar al personaje de pies a cabeza, de modo que se vea todo el atuendo. Su prompt se rellena como lo enviaría un chat que usara solo ese elemento: **Appearance** seguida del atuendo, o solo la transformación, como etiquetas de imagen cuando la tarjeta las usa, con sus etiquetas negativas. El avatar y la [hoja del personaje](sprites.md#character-sheet) de la tarjeta se ofrecen como referencia del aspecto. Haz clic en **Add to Pictures** (Añadir a Imágenes) para añadir el resultado a las imágenes del elemento, donde puedes ponerle un pie de imagen o marcar **Avatar while worn** (Avatar mientras se lleva puesto).
 
 ## Usar una imagen como avatar mientras se lleva puesto
 
@@ -157,6 +157,8 @@ Con **Send Avatar References** (Enviar referencias de avatar) activado, Illustra
 - Regenerar una imagen vuelve a enviar las mismas imágenes, si la conexión con la que regeneras las admite. Una conexión que empieza desde su primera referencia recibe solo las imágenes de transformación.
 - Las tarjetas exportadas llevan las imágenes.
 - En NovelAI V5, marca **Only the outfit** (Solo el atuendo) debajo de una imagen de atuendo cuando otra persona lleve la ropa: NovelAI toma entonces la ropa, no la cara de esa persona. Consulta [Proveedores de imágenes](../media/image-providers.md).
+
+Con **Send Avatar References** desactivado, no se envía ninguna imagen del guardarropa. Una hoja del personaje con **Use as reference for illustrations** (Usar como referencia para las ilustraciones) activado sigue yendo a las ilustraciones y los selfies, excepto mientras se usa una transformación con imagen de referencia, porque la hoja mostraría un aspecto equivocado.
 
 ## Guías relacionadas
 

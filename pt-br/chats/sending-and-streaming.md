@@ -59,7 +59,7 @@ Toda imagem que você não anexar é excluída ao fechar o formulário, inclusiv
 
 Com um modelo de imagem da NovelAI, o prompt inclui uma descrição separada para cada pessoa escolhida que tiver tags de imagem. Com **Write the prompt for me** ativado, o Prompt Model escreve essas descrições também. A revisão do prompt mostra essas descrições, e Marinara as envia junto com o prompt que você confirmar.
 
-O uso dos avatares como imagens de referência depende da configuração do próprio chat: a de selfies no Conversation, a do Illustrator no Roleplay e a do próprio Game nesse modo. Se os avatares tiverem sido enviados como referências, aparece uma linha abaixo da imagem.
+O uso dos avatares como imagens de referência depende da configuração do próprio chat: a de selfies no Conversation, a do Illustrator no Roleplay e a do próprio Game nesse modo. Uma [Character Sheet](../characters/sprites.md#character-sheet) com **Use as reference for illustrations** (usar como referência para ilustrações) ativado é enviada mesmo quando essa configuração está desativada. Se avatares ou fichas tiverem sido enviados como referências, aparece uma linha abaixo da imagem.
 
 Uma imagem anexada mantém o vínculo com a galeria. Clique nela na mensagem enviada para abrir o visualizador, onde você pode ver o prompt e usar **Regenerate** (regenerar). Uma nova versão substitui a imagem na mensagem. Excluí-la da galeria a remove da mensagem.
 
