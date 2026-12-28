@@ -11,6 +11,7 @@
 // Needs at least one character on the server. Settings are server-synced, so point it at a test data dir.
 import { readdirSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
+import { clickPastFirstStart } from "../first-start-terms.mjs";
 
 const args = process.argv.slice(2);
 const baseUrl = (args.find((arg) => !arg.startsWith("--")) ?? "http://localhost:7860").replace(/\/$/, "");
@@ -110,10 +111,14 @@ const listLoops = (loops) =>
     .map(([name, count]) => `${name} x${count}`)
     .join(", ") || "none";
 
-/** Opens Home and closes what a first start shows before and over it: the language screen, the tutorial and its question, dialogs, a toast and the chat list. */
+/** Opens Home and closes what a first start shows before and over it: the age and the terms, the language screen, the tutorial and its question, dialogs, a toast and the chat list. */
 async function openHome(page, path = "/") {
   await page.goto(baseUrl + path, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
+  if (await page.locator('[data-component="FirstStartTerms"]').count()) {
+    await page.waitForFunction(clickPastFirstStart);
+    await page.waitForTimeout(2000);
+  }
   const language = page.locator('[data-component="FirstStartLanguage"]');
   if (await language.count()) {
     // English needs no download, and "Skip Tutorial" below is its text.

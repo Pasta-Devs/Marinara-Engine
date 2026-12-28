@@ -11,6 +11,7 @@
 // - The box's scanner, with a drawn code in the camera's place: it fits, asks for the camera with the tap and not before,
 //   connects to the address it reads, stays open over a code that holds something else, says why there is no picture,
 //   and stops the camera however it closes.
+// - An app that was never opened asks for the age and shows the terms first, and opens nothing before they are accepted.
 // It leaves a picture of every state in the run's results. The apps' own checks tap the same screen
 // (mobile/scripts/emulator-this-phone.mjs, mobile/ios/App/AppUITests/ThisPhoneTests.swift).
 import { mkdirSync, readFileSync } from "node:fs";
@@ -52,12 +53,20 @@ type Strings = Record<
   scan: Record<"label" | "hint" | "cancel" | "other", string> & { errors: Record<string, string> };
   errors: Record<string, string>;
   notices: Record<"title" | "back", string>;
+  first: Record<"title" | "agree" | "link" | "accept", string> & {
+    age: Record<"title" | "yes" | "no", string>;
+    points: Record<string, string>;
+    adultsOnly: Record<"title" | "closeApp", string>;
+  };
 };
 const { strings } = (await import(pathToFileURL(join(FOLDER, "strings.mjs")).href)) as { strings: Strings };
 /** What the app answers to state(): HostState in connect.mjs. */
 type HostState = {
   address: string;
   autoConnect: boolean;
+  /** The first screen's two answers. open() says a Yes and a later version than any where a state says nothing. */
+  adult?: boolean;
+  terms?: number;
   change?: boolean;
   error?: string;
   phone?: {
@@ -418,7 +427,7 @@ async function open(page: Page, state: State, size: string, text = 1) {
       });
     },
     {
-      state: state.state as HostState,
+      state: { adult: true, terms: 99, ...state.state } as HostState,
       answers: state.answers ?? {},
       covering: covers(size),
       noCamera: state.noCamera,
@@ -871,4 +880,116 @@ test("a camera that never gives a picture is given up", async ({ page }) => {
   await expect(scanner(page)).toBeVisible();
   await page.clock.fastForward(11_000);
   await expect(page.locator("#error")).toHaveText(strings.scan.errors.failed!);
+});
+
+// The very first screen
+
+const first = (page: Page) => page.locator("#first");
+/** An app that was never opened. It would open the Engine on this phone at once, so what it asks first shows. */
+const neverOpened: State = {
+  state: { ...fresh, adult: false, terms: 0, phone: { autoStart: true } },
+  answers: { confirmAdult: {}, acceptTerms: {} },
+  shows: [],
+};
+const titleOf = (page: Page, name: string) => first(page).getByRole("heading", { name, exact: true });
+const answer = (page: Page, name: string) => first(page).getByRole("button", { name, exact: true }).click();
+
+test("an app that was never opened asks for the age and shows the terms before it opens anything", async ({ page }) => {
+  await open(page, neverOpened, PHONE);
+  const { age, title, accept, link } = strings.first;
+  await expect(titleOf(page, age.title)).toBeFocused();
+  await expect(page.locator("main")).toBeHidden();
+  expect(await shown(page, "#first")).toEqual([age.title, `[${age.yes}]`, `[${age.no}]`]);
+
+  await answer(page, age.yes);
+  await expect(titleOf(page, title)).toBeFocused();
+  await expect(first(page).getByRole("link")).toHaveText([link, strings.privacy]);
+  expect(await calls(page), "the Yes is kept at once, and nothing opens").toEqual([
+    ["state", {}],
+    ["confirmAdult", {}],
+  ]);
+
+  await answer(page, accept);
+  await expect(page.getByRole("status")).toHaveText(strings.phone.starting);
+  await expect(first(page)).toBeHidden();
+  expect((await calls(page)).slice(2)).toEqual([
+    ["acceptTerms", { version: 1 }],
+    ["startOnPhone", {}],
+  ]);
+});
+
+test("after a Yes only the terms are asked for, at the next start and when a new version is due", async ({ page }) => {
+  // 0 is what an app says before the terms were accepted, and older than the version this screen has.
+  await open(page, { ...neverOpened, state: { ...neverOpened.state!, adult: true, terms: 0 } }, PHONE);
+  await expect(titleOf(page, strings.first.title)).toBeFocused();
+  await expect(first(page).getByRole("button")).toHaveText([strings.first.accept]);
+});
+
+test("a No asks the app to close, keeps nothing and leaves a last word without a button", async ({ page }) => {
+  // An iPhone's app has no way to close itself, and answers so.
+  await open(page, { ...neverOpened, answers: {} }, PHONE);
+  await answer(page, strings.first.age.no);
+  const { title, closeApp } = strings.first.adultsOnly;
+  for (const reloaded of [false, true]) {
+    if (reloaded) await page.reload();
+    await expect(titleOf(page, title)).toBeFocused();
+    expect(await shown(page, "#first")).toEqual([title, closeApp]);
+    if (!reloaded) {
+      expect(await calls(page)).toEqual([
+        ["state", {}],
+        ["leave", {}],
+      ]);
+    }
+  }
+  await expect(page.locator("main")).toBeHidden();
+});
+
+test("an answer that the app cannot save keeps nobody out", async ({ page }) => {
+  await open(page, neverOpened, PHONE);
+  await page.evaluate(() => {
+    const { Capacitor } = window as unknown as { Capacitor: { nativePromise: (...call: unknown[]) => unknown } };
+    const before = Capacitor.nativePromise;
+    Capacitor.nativePromise = (...call) =>
+      call[1] === "confirmAdult" || call[1] === "acceptTerms" ? Promise.reject(new Error("stand-in")) : before(...call);
+  });
+  await answer(page, strings.first.age.yes);
+  await answer(page, strings.first.accept);
+  await expect(page.getByRole("status")).toHaveText(strings.phone.starting);
+});
+
+test("the very first screen has everything in reach on every screen and with larger text", async ({ browser }) => {
+  for (const size of Object.keys(SCREENS)) {
+    for (const text of [1, 1.6]) {
+      const page = await browser.newPage();
+      await open(page, neverOpened, size, text);
+      const name = `${size}-first${text > 1 ? "-large-text" : ""}`;
+      /** What of it cannot be brought into view, and whether it moves sideways. */
+      const outOfReach = () =>
+        page.evaluate(() => {
+          const place = document.querySelector<HTMLElement>("#first")!;
+          const wrong: string[] = [];
+          if (place.scrollWidth > place.clientWidth) wrong.push(`it is ${place.scrollWidth} wide`);
+          for (const one of place.querySelectorAll<HTMLElement>("h1, p, li, button, a")) {
+            if (!one.getClientRects().length || !one.textContent!.trim()) continue;
+            one.scrollIntoView({ block: "nearest" });
+            const { top, bottom, left, right } = one.getBoundingClientRect();
+            const words = one.textContent!.slice(0, 30);
+            if (left < 0 || right > innerWidth + 0.5) wrong.push(`${words} is at ${left} to ${right}`);
+            if (bottom - top < innerHeight && (top < -0.5 || bottom > innerHeight + 0.5)) {
+              wrong.push(`${words} is at ${Math.round(top)} to ${Math.round(bottom)} of ${innerHeight}`);
+            }
+          }
+          place.scrollTop = 0;
+          return wrong;
+        });
+      await expect(titleOf(page, strings.first.age.title)).toBeFocused();
+      await page.screenshot({ path: pictures(`${name}-age`) });
+      expect.soft(await outOfReach(), `${name}: the question`).toEqual([]);
+      await answer(page, strings.first.age.yes);
+      await expect(titleOf(page, strings.first.title)).toBeFocused();
+      await page.screenshot({ path: pictures(`${name}-terms`) });
+      expect.soft(await outOfReach(), `${name}: the terms`).toEqual([]);
+      await page.close();
+    }
+  }
 });

@@ -603,6 +603,94 @@ form [type="submit"],
   margin-top: 16px;
 }
 
+/* The very first screen (first-start.mjs) stands in the screen's place and scrolls in its own, so a phone on its side and
+   larger text leave all of it in reach. */
+#first {
+  display: flex;
+  height: 100vh;
+  height: var(--height, 100vh);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 20px;
+  padding: calc(12px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+}
+
+/* In the middle, or from the top when there is more of it than the screen shows. */
+#first .text {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+}
+
+#first img {
+  display: block;
+  width: auto;
+  height: 96px;
+  margin: 0 auto;
+}
+
+#first h1 {
+  margin: 12px 0 0;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+#first h1:focus {
+  outline: none;
+}
+
+#age,
+#terms,
+#adults-only {
+  margin: 14px 0 0;
+}
+
+#first button {
+  margin: 14px 0 0;
+}
+
+/* The two answers look the same: neither is the one to choose. */
+#age button {
+  background: var(--pink-fill);
+  border-color: var(--pink-line);
+}
+
+#first [data-answer="accept"] {
+  color: var(--on-accent);
+  background: var(--pink) linear-gradient(90deg, var(--pink), var(--orange)) border-box;
+}
+
+#terms ul {
+  margin: 0;
+  padding: 0 0 0 20px;
+}
+
+#terms li + li {
+  margin-top: 8px;
+}
+
+#agree {
+  margin-top: 12px;
+}
+
+#terms .links {
+  margin-top: 2px;
+}
+
+#terms a {
+  display: inline-block;
+  margin-right: 20px;
+  padding: 11px 0;
+  color: var(--cyan);
+  text-underline-offset: 3px;
+}
+
+#adults-only {
+  text-align: center;
+}
+
 /* The scanner stands in the screen's place: the camera's picture has what the words and Cancel leave of it. */
 #scanner {
   display: flex;

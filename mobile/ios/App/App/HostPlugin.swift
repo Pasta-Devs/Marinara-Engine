@@ -13,6 +13,8 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     let jsName = "Host"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "confirmAdult", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "acceptTerms", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startOnPhone", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
@@ -32,9 +34,11 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let main = self?.main else { return call.reject("The app has no screen") }
             let saved = main.saved ?? ""
-            let opens = main.engine != nil || main.opensLast && (main.choseThisPhone || !saved.isEmpty)
+            let opens = main.engine != nil
+                || main.passedFirstScreen && main.opensLast && (main.choseThisPhone || !saved.isEmpty)
             var state: [String: Any] = [
                 "address": saved, "autoConnect": main.opensLast && !main.choseThisPhone && !saved.isEmpty,
+                "adult": main.isAdult, "terms": UserDefaults.standard.integer(forKey: "terms"),
             ]
             if let reason = main.reason { state["error"] = reason }
             state["change"] = main.change
@@ -56,6 +60,20 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
             if !opens { self?.webView?.becomeFirstResponder() }
             call.resolve(state)
         }
+    }
+
+    /// The person is 18 or older. Kept for as long as the app is installed, whatever happens to the terms after that. The
+    /// connect screen shows a last word to a person who is not: an app on an iPhone does not close itself (QA1561).
+    @objc func confirmAdult(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(Date(), forKey: "adultAt")
+        call.resolve()
+    }
+
+    /// The person accepted this version of the terms of use. The connect screen opens no Engine before (first-start.mjs).
+    @objc func acceptTerms(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(call.getInt("version") ?? 0, forKey: "terms")
+        UserDefaults.standard.set(Date(), forKey: "termsAcceptedAt")
+        call.resolve()
     }
 
     /// Checks that an address answers, then saves and opens it. Resolves with an error code when it does not.

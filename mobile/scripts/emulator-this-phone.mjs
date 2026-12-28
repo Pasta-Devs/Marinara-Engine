@@ -36,6 +36,7 @@ import {
   lightenDrawing,
   openPage,
   PACKAGE,
+  passFirstStart,
   pidOf,
   replyNotifications,
   ROAD,
@@ -135,11 +136,11 @@ const shown = () => {
   if (!page) throw new Error("no page is open");
   return page;
 };
-/** Attaches to Capacitor's web view, at whichever of its places it is. */
-async function attach() {
+/** Attaches to Capacitor's web view, at whichever of its places it is. @param {string} [closed] the page of one that goes */
+async function attach(closed) {
   page?.close();
   const places = [APP_ORIGIN, INTERFACE, ENGINE].map((origin) => `${origin}/`);
-  page = await openPage(places, DEVTOOLS_PORT, undefined, consoleLines);
+  page = await openPage(places, DEVTOOLS_PORT, closed, consoleLines);
   await page.send("Page.enable");
   for (const engine of [INTERFACE, ENGINE]) {
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(engine) });
@@ -196,6 +197,9 @@ const keyboard = () => /mInputShown=true/.test(adb("shell", "dumpsys", "input_me
 const pressBack = () => adb("shell", "input", "keyevent", "KEYCODE_BACK");
 const inFront = () =>
   new RegExp(`topResumedActivity=.*${PACKAGE}/`).test(adb("shell", "dumpsys", "activity", "activities"));
+
+/** Whether the app is among the recent ones. */
+const isRecent = () => new RegExp(`Recent #\\d+: .*${PACKAGE}`).test(adb("shell", "dumpsys", "activity", "recents"));
 
 /** The tree of the screen that TalkBack gets too, as uiautomator writes it. */
 function tree() {
@@ -422,6 +426,33 @@ await part("a fresh install shows one button, and the connect box in its place a
   launch();
   forwardDriver();
   await attach();
+  const asksAge = () =>
+    waitFor("the question for the age", () =>
+      shown().run(`Boolean(document.querySelector("#first:not([hidden]) #age:not([hidden])"))`),
+    );
+  const showsTerms = () => shown().run(`!document.getElementById("terms").hidden`);
+  await asksAge();
+  assert.ok(isRecent(), "an app that runs is among the recent ones");
+  assert.equal(await shown().run("document.documentElement.dataset.view ?? ''"), "", "nothing else is on the screen");
+  screenshot("0-age");
+  await tap(strings.first.age.no);
+  await waitFor("the app to close", () => !inFront(), 20_000);
+  assert.ok(!isRecent(), "the recent apps show it no longer");
+  const { id: closed } = shown();
+  launch();
+  await attach(closed);
+  await asksAge();
+  assert.ok(!preferences().includes("adultAt"), "nothing is kept of a No");
+  await tap(strings.first.age.yes);
+  await waitFor("the terms", showsTerms);
+  await kill();
+  launch();
+  await attach();
+  await waitFor("the terms after a restart", showsTerms);
+  assert.ok(await shown().run(`document.getElementById("age").hidden`), "the question is answered");
+  screenshot("0-terms");
+  // Once per install: every later launch below would wait here in vain for the button or the box.
+  await passFirstStart(shown());
   const first = await choices();
   note(js(first));
   const nothing = { off: false, error: "", detail: "", needs: "", formError: "", address: "", back: true };
@@ -981,6 +1012,7 @@ if (release) {
     // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
     await attach();
+    await passFirstStart(shown());
     await choices();
     await sleep(5_000);
     await choices();

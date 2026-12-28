@@ -4,6 +4,7 @@
 // dependencies.
 import { execFileSync } from "node:child_process";
 import { connect } from "node:net";
+import { clickPastFirstStart } from "../../scripts/first-start-terms.mjs";
 import {
   answerNo,
   click,
@@ -254,6 +255,13 @@ export async function installApp(apk) {
     adb("shell", "dumpsys", "package", PACKAGE).includes("overlay paths:"),
   );
 }
+
+/**
+ * Answers the very first screen of an app that was never opened, as an adult who accepts the terms of use.
+ * @param {{ run: (code: string) => Promise<any> }} page the connect screen's
+ */
+export const passFirstStart = (page) =>
+  waitFor("the first screen's button to accept", () => page.run(`(${clickPastFirstStart})()`), 30_000, 100);
 
 /** From Android 17 on an app needs a permission to reach this machine. emulator-local-network.mjs has the app ask for it. */
 export function allowLocalNetwork() {

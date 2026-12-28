@@ -38,6 +38,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import { _electron as electron } from "playwright-core";
+import { clickPastFirstStart } from "../scripts/first-start-terms.mjs";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
 import { clickPastLanguageScreen, freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 import { photo } from "./test-pictures.mjs";
@@ -1268,6 +1269,7 @@ try {
   mkdirSync(profile, { recursive: true });
   writeFileSync(settingsFile, '{ "keepRunning": ');
   const page = await launch();
+  await page.waitForFunction(clickPastFirstStart, null, { polling: 250, timeout: 120_000 });
   await page.waitForFunction(clickPastLanguageScreen, null, { polling: 250, timeout: 120_000 });
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
