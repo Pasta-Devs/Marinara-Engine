@@ -1,6 +1,7 @@
 import {
   characterTrackerCustomFieldDefaultsToRecord,
   clamp,
+  clampEditedPersonaStat,
   comparableFieldName,
   isJsonRecord,
   isNamedTrackerRow,
@@ -37,10 +38,10 @@ export interface TrackerCardSync {
   updated: string[];
 }
 
-/** The rows whose name `taken` doesn't have. */
+/** The rows whose name `taken` doesn't have. One without a name can't be told apart, so it is left out. */
 function missingRows<T extends { name: string }>(rows: readonly T[], taken: readonly string[]): T[] {
   const names = new Set(taken.map(comparableFieldName));
-  return rows.filter((row) => !names.has(comparableFieldName(row.name)));
+  return rows.filter((row) => isNamedTrackerRow(row) && !names.has(comparableFieldName(row.name)));
 }
 
 /**
@@ -91,7 +92,10 @@ export async function resolveTrackerCardSync(
       const missing = missingRows(
         personaStats.bars,
         saved.filter(isNamedTrackerRow).map((bar) => bar.name),
-      ).map(({ name, value, max, color }) => ({ name, value, max, color }));
+      ).map((bar) => {
+        const { name, value, max, color } = clampEditedPersonaStat(bar, bar);
+        return { name, value, max, color };
+      });
       sync.added.push(...missing.map((bar) => bar.name));
       if (sync.updated.length > 0 || missing.length > 0) sync.fields.personaStats = [...bars, ...missing];
     }

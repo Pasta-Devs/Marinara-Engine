@@ -206,6 +206,8 @@ export function GameStateEditorModal({ open, onClose, chatId, initialSectionId }
 
   const cardSync = useTrackerCardSync(chatId);
   const [syncing, setSyncing] = useState(false);
+  /** A save that has read the trackers already would write them back over the sync. */
+  const [saving, setSaving] = useState(false);
   const syncFromCard = async () => {
     if (!cardSync || !(await confirmDiscard(localizeUi("ui.stateEditor.discard.message")))) return;
     // The editor waits, or the reload would drop what was typed meanwhile.
@@ -293,7 +295,10 @@ export function GameStateEditorModal({ open, onClose, chatId, initialSectionId }
             key={editorKey}
             sections={sections}
             initialSectionId={initialSectionId}
-            onSave={save}
+            onSave={(changes) => {
+              setSaving(true);
+              return save(changes).finally(() => setSaving(false));
+            }}
             onDirtyChange={handleDirtyChange}
             reviewSubtitle={(count) => localizeUi("ui.stateEditor.gameState.reviewSubtitle", { count })}
             notice={
@@ -306,7 +311,7 @@ export function GameStateEditorModal({ open, onClose, chatId, initialSectionId }
                     <button
                       type="button"
                       onClick={() => void syncFromCard()}
-                      disabled={cardSync.busy}
+                      disabled={cardSync.busy || saving}
                       className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md bg-[var(--secondary)] px-2.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <IdCard size="0.8125rem" />

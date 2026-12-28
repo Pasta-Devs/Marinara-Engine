@@ -1303,8 +1303,10 @@ try {
               { name: "Focus", value: 5, max: 10, color: "#3b82f6" },
               { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
               { name: "HEALTH", value: 5, max: 20, color: "#ffffff" },
+              { name: " ", value: 1, max: 2, color: "#ffffff" },
               { name: "Standing", value: 0, max: 100, color: "#eab308", min: -100 },
               { name: "Grudge", value: 0, max: 100, color: "#f97316", min: -100 },
+              { name: "Warmth", value: 0, max: 100, color: "#ec4899", min: 10 },
             ],
           },
           trackerCustomFieldDefaults: [
@@ -1402,7 +1404,7 @@ try {
     assert.deepEqual(await syncCards(), upToDate, "a chat without the trackers that read cards stays as it is");
     await activate(["persona-stats", "character-tracker"]);
     assert.deepEqual(await syncCards(), {
-      added: ["Mana", "Rank", "Injuries", "Oath (Vera)"],
+      added: ["Mana", "Warmth", "Rank", "Injuries", "Oath (Vera)"],
       updated: ["health", "Focus"],
     });
     const synced = await chatApi.panel();
@@ -1415,6 +1417,7 @@ try {
       standing,
       grudge,
       { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
+      { name: "Warmth", value: 10, max: 100, color: "#ec4899" },
     ]);
     assert.deepEqual(synced.playerStats.personaCustomFields, [
       { name: "reputation", value: "Feared" },
