@@ -32,6 +32,7 @@ import {
   getServerPlatform,
   getUpdateInstallStep,
   isNewerVersion,
+  listedChannelBranches,
   resolveUpdateChannel,
   serializeUpdateChannels,
   buildReleasePayload,
@@ -47,6 +48,7 @@ import {
   getPinnedPnpmVersion,
   getUpdateChannelForCheckout,
   isGitInstall,
+  refreshUpdateChannels,
   moveCheckoutToUpdateTarget,
   fetchUpdateRef,
   resolveGitRef,
@@ -88,7 +90,7 @@ export async function updatesRoutes(app: FastifyInstance) {
     return {
       channel: channel.id,
       currentBranch,
-      channels: serializeUpdateChannels(),
+      channels: serializeUpdateChannels(installType),
       ...(launcher && { launcher: { name: launcher, ...launcherReplacement(launcher) } }),
     };
   });
@@ -109,11 +111,15 @@ export async function updatesRoutes(app: FastifyInstance) {
     const clientPlatform = getClientPlatform(req.headers["user-agent"]);
     const root = getMonorepoRoot();
     const currentBranch = gitInstall ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
+    // A check is someone's click, so it reads the list of channels from GitHub too. The desktop app asks nothing here.
+    const desktopApp = installType === "desktop-app";
+    if (!desktopApp) await refreshUpdateChannels(now);
     const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
     const channel = await resolveUpdateChannel(
       root,
       (req.query as { channel?: unknown } | undefined)?.channel,
       currentBranch,
+      !desktopApp,
     );
     const channelSwitch = isUpdateChannelSwitch(installType, currentChannel.id, channel.id);
     const applyAvailability = getApplyAvailability(
@@ -181,7 +187,7 @@ export async function updatesRoutes(app: FastifyInstance) {
         channel: channel.id,
         channelLabel: channel.label,
         currentBranch,
-        channels: serializeUpdateChannels(),
+        channels: serializeUpdateChannels(installType),
         updateAvailable: channelSwitch || (commitsBehind != null && commitsBehind > 0),
         channelSwitch,
         commitsBehind: commitsBehind ?? 0,
@@ -200,7 +206,7 @@ export async function updatesRoutes(app: FastifyInstance) {
       channel: channel.id,
       channelLabel: channel.label,
       currentBranch,
-      channels: serializeUpdateChannels(),
+      channels: serializeUpdateChannels(installType),
       ...buildReleasePayload(release, channel),
       updateAvailable:
         channelSwitch || (channel.id === "stable" && versionUpdate) || (commitsBehind != null && commitsBehind > 0),
@@ -270,7 +276,7 @@ export async function updatesRoutes(app: FastifyInstance) {
       channel = await resolveUpdateChannel(root, req.body?.channel, currentBranch);
       const localChannelSwitchRequested = currentChannel.id !== channel.id && isLoopbackRequest(req);
       const applyHardDisabled = isUpdatesApplyHardDisabled();
-      const devBranchCheckout = !isChannelCheckoutBranch(currentBranch);
+      const devBranchCheckout = !isChannelCheckoutBranch(currentBranch, listedChannelBranches());
       if (applyHardDisabled || devBranchCheckout) {
         // Hard refusals (#5646): a dev/e2e-launched server, or a checkout
         // sitting on a development branch, must never stash/checkout/rebuild

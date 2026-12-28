@@ -3,6 +3,7 @@
 // commits behind and nothing it can apply. The constants are repeated, since the platform module cannot be imported
 // without Node; scripts/regressions/server/web-core-off-switches.regression.ts keeps them equal.
 import type * as Platform from "../platform/update-checkout.js";
+import { BUILT_IN_UPDATE_CHANNELS, UPDATE_REMOTE } from "../services/updates/release-channels.js";
 import { refuse } from "./not-available.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./update-checkout.js";
@@ -11,33 +12,16 @@ export type Shape = WebVersionOf<typeof Web, typeof Platform>;
 
 const FEATURE = "The in-app updater";
 
-export const UPDATE_REMOTE = "origin";
-export const UPDATE_CHANNELS: typeof Platform.UPDATE_CHANNELS = {
-  stable: {
-    id: "stable",
-    label: "Latest stable",
-    branch: "main",
-    targetRef: `${UPDATE_REMOTE}/main`,
-    fetchRef: `+refs/heads/main:refs/remotes/${UPDATE_REMOTE}/main`,
-  },
-  staging: {
-    id: "staging",
-    label: "Staging/UAT",
-    branch: "staging",
-    targetRef: `${UPDATE_REMOTE}/staging`,
-    fetchRef: `+refs/heads/staging:refs/remotes/${UPDATE_REMOTE}/staging`,
-    warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
-  },
-  overhaul: {
-    id: "overhaul",
-    label: "ui/kolacheee",
-    branch: "ui/kolacheee",
-    targetRef: `${UPDATE_REMOTE}/ui/kolacheee`,
-    fetchRef: `+refs/heads/ui/kolacheee:refs/remotes/${UPDATE_REMOTE}/ui/kolacheee`,
-    warning:
-      "ui/kolacheee is a playtest build that follows staging. Back up your app data first: once it upgrades your data, Latest stable may not be able to read it until the next release.",
-  },
-};
+export { UPDATE_REMOTE };
+export const UPDATE_CHANNELS: typeof Platform.UPDATE_CHANNELS = BUILT_IN_UPDATE_CHANNELS;
+/** The phone follows no branch, so it offers the two built-in channels and reads no list. */
+export const getUpdateChannels: typeof Platform.getUpdateChannels = () => [
+  UPDATE_CHANNELS.stable,
+  UPDATE_CHANNELS.staging,
+];
+export const refreshUpdateChannels: typeof Platform.refreshUpdateChannels = async () => getUpdateChannels();
+export const findUpdateChannel: typeof Platform.findUpdateChannel = (id) =>
+  getUpdateChannels().find((channel) => channel.id === id) ?? null;
 export const DEFAULT_PNPM_DESCRIPTOR =
   "12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61";
 export const STALE_SOURCE_CLEAN_PATHS = ["packages/shared/src", "packages/server/src", "packages/client/src"];

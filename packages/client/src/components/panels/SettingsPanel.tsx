@@ -9263,7 +9263,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     if (confirmed) restartServer.mutate();
   }, [localizeUi, restartServer]);
 
-  type UpdateChannelId = "stable" | "staging" | "overhaul";
+  // "stable", "staging" or another channel the repository's release-channels.json lists.
+  type UpdateChannelId = string;
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
   const installedChannel = useUpdateChannel();
   const updateCheck = useQuery<{
@@ -9292,7 +9293,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     publishedAt?: string;
     releaseTag?: string;
     dockerImage?: string;
-    dockerImageTag?: string;
+    dockerImageTag?: string | null;
     dockerLiteImageTag?: string | null;
     installType: "git" | "docker" | "standalone" | "desktop-app";
     serverPlatform?: "windows" | "macos" | "linux" | "android-termux" | "unknown";
@@ -9352,24 +9353,17 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     },
   });
 
-  const updateChannelOptions = updateCheck.data?.channels ?? [
-    { id: "stable" as const, label: "Latest stable", branch: "main", targetRef: "origin/main", warning: null },
-    {
-      id: "staging" as const,
-      label: "Staging/UAT",
-      branch: "staging",
-      targetRef: "origin/staging",
-      warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
-    },
-    {
-      id: "overhaul" as const,
-      label: "ui/kolacheee",
-      branch: "ui/kolacheee",
-      targetRef: "origin/ui/kolacheee",
-      warning:
-        "ui/kolacheee is a playtest build that follows staging. Back up your app data first: once it upgrades your data, Latest stable may not be able to read it until the next release.",
-    },
-  ];
+  const updateChannelOptions = updateCheck.data?.channels ??
+    installedChannel.data?.channels ?? [
+      { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
+      {
+        id: "staging",
+        label: "Staging/UAT",
+        branch: "staging",
+        targetRef: "origin/staging",
+        warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
+      },
+    ];
   const selectedUpdateChannel = updateChannelOptions.find((channel) => channel.id === selectedUpdateChannelId);
   const currentReleaseLabel = `v${health.data?.version ?? updateCheck.data?.currentVersion ?? APP_VERSION}`;
   const currentCommit = health.data?.commit ?? updateCheck.data?.currentCommit ?? null;

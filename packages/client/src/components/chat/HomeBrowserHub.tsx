@@ -1087,14 +1087,17 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       (c) => isChatProvider(c.provider) && !!c.model,
     );
   const installedChannel = useUpdateChannel();
-  const versionLabel = t(
-    installedChannel.data?.channel === "staging"
-      ? "home.browser.stagingVersion"
-      : installedChannel.data?.channel === "overhaul"
-        ? "home.browser.overhaulVersion"
-        : "home.browser.version",
-    { version: APP_VERSION },
-  );
+  const installedChannelId = installedChannel.data?.channel;
+  // A channel other than the built-in two (release-channels.json) shows its own name.
+  const listedChannel =
+    installedChannelId && installedChannelId !== "stable" && installedChannelId !== "staging"
+      ? installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId)
+      : undefined;
+  const versionLabel = listedChannel
+    ? t("home.browser.channelVersion", { version: APP_VERSION, channel: listedChannel.label })
+    : t(installedChannelId === "staging" ? "home.browser.stagingVersion" : "home.browser.version", {
+        version: APP_VERSION,
+      });
   const queryClient = useQueryClient();
   const homeWidgetCatalog = useHomeWidgetCatalog();
   const installed = useInstalledCapabilityPackages();

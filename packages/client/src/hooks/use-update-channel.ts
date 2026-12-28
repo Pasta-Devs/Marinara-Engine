@@ -15,7 +15,10 @@ export type ServerLauncher = {
 /** The release channel the server's build follows, read without asking GitHub. A phone's own core has none. */
 export function useUpdateChannel() {
   return useQuery<{
-    channel: "stable" | "staging" | "overhaul";
+    /** "stable", "staging" or another channel that release-channels.json lists. */
+    channel: string;
+    /** The channels the server offers, as its own copy of the list has them. */
+    channels?: Array<{ id: string; label: string; branch: string; targetRef: string; warning?: string | null }>;
     /** Only the installed desktop app's server names itself here. */
     installType?: "desktop-app";
     /** Only the owner is told, and only when a start script runs the server. */

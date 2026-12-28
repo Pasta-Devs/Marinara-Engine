@@ -9,50 +9,83 @@ import { promisify } from "node:util";
 import { logger } from "../lib/logger.js";
 import { getBuildCommit } from "../config/build-info.js";
 import { getFileStorageDir, getMonorepoRoot, isDockerRuntime, isPackagedDesktopApp } from "../config/runtime-config.js";
-import { OVERHAUL_BRANCH, type UpdateChannelId } from "../services/updates/update-apply-policy.js";
 import { getHostCapabilities } from "./host.js";
 import type { Launcher } from "./launcher.js";
+import {
+  BUILT_IN_UPDATE_CHANNELS,
+  RELEASE_CHANNELS_FILE,
+  RELEASE_CHANNELS_URL,
+  UPDATE_REMOTE,
+  parseReleaseChannelsText,
+  updateChannelInfo,
+  type ParsedReleaseChannels,
+  type UpdateChannelInfo,
+} from "../services/updates/release-channels.js";
 
 const execFileAsync = promisify(execFile);
 
-export const UPDATE_REMOTE = "origin";
-export type UpdateChannel = UpdateChannelId;
-export type UpdateChannelInfo = {
-  id: UpdateChannel;
-  label: string;
-  branch: "main" | "staging" | typeof OVERHAUL_BRANCH;
-  targetRef: string;
-  fetchRef: string;
-  warning?: string;
-};
-export const UPDATE_CHANNELS: Record<UpdateChannel, UpdateChannelInfo> = {
-  stable: {
-    id: "stable",
-    label: "Latest stable",
-    branch: "main",
-    targetRef: `${UPDATE_REMOTE}/main`,
-    fetchRef: `+refs/heads/main:refs/remotes/${UPDATE_REMOTE}/main`,
-  },
-  staging: {
-    id: "staging",
-    label: "Staging/UAT",
-    branch: "staging",
-    targetRef: `${UPDATE_REMOTE}/staging`,
-    fetchRef: `+refs/heads/staging:refs/remotes/${UPDATE_REMOTE}/staging`,
-    warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
-  },
-  // The UI overhaul playtest branch lives on the official repo, so the same
-  // named fetch works for single-branch installer clones.
-  overhaul: {
-    id: "overhaul",
-    label: "ui/kolacheee",
-    branch: OVERHAUL_BRANCH,
-    targetRef: `${UPDATE_REMOTE}/${OVERHAUL_BRANCH}`,
-    fetchRef: `+refs/heads/${OVERHAUL_BRANCH}:refs/remotes/${UPDATE_REMOTE}/${OVERHAUL_BRANCH}`,
-    warning:
-      "ui/kolacheee is a playtest build that follows staging. Back up your app data first: once it upgrades your data, Latest stable may not be able to read it until the next release.",
-  },
-};
+export { UPDATE_REMOTE };
+/** A channel's id from release-channels.json (services/updates/release-channels.ts): "stable", "staging" or another. */
+export type UpdateChannel = string;
+export type { UpdateChannelInfo };
+/** The two channels every install has, whatever the list says. */
+export const UPDATE_CHANNELS = BUILT_IN_UPDATE_CHANNELS;
+
+let listedChannels: UpdateChannelInfo[] | null = null;
+let listedChannelsFetchedAt = 0;
+const LISTED_CHANNELS_TTL_MS = 15 * 60_000;
+
+function useChannelList(parsed: ParsedReleaseChannels, source: string): UpdateChannelInfo[] {
+  if (parsed.problems.length > 0) {
+    logger.warn("[Update] Parts of %s were left out: %s", source, parsed.problems.join("; "));
+  }
+  listedChannels = parsed.channels.map(updateChannelInfo);
+  return listedChannels;
+}
+
+/**
+ * The channels this install offers, without asking GitHub: the last list read from GitHub, else the install's own
+ * release-channels.json (a checkout's, or the copy the desktop app carries), else Latest Stable and Staging.
+ */
+export function getUpdateChannels(): UpdateChannelInfo[] {
+  if (listedChannels) return listedChannels;
+  const file = resolve(getMonorepoRoot(), RELEASE_CHANNELS_FILE);
+  try {
+    return useChannelList(parseReleaseChannelsText(readFileSync(file, "utf8"), APP_VERSION), file);
+  } catch {
+    listedChannels = [UPDATE_CHANNELS.stable, UPDATE_CHANNELS.staging];
+    return listedChannels;
+  }
+}
+
+/**
+ * Reads the list from the staging branch on GitHub, at most once in 15 minutes. Only an update check asks, which a
+ * person starts. A failed read keeps the list this install had.
+ */
+export async function refreshUpdateChannels(now = Date.now()): Promise<UpdateChannelInfo[]> {
+  if (now - listedChannelsFetchedAt < LISTED_CHANNELS_TTL_MS && listedChannels) return listedChannels;
+  listedChannelsFetchedAt = now;
+  try {
+    const response = await fetch(RELEASE_CHANNELS_URL, {
+      headers: { Accept: "application/json", "User-Agent": `Marinara-Engine/${APP_VERSION}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    const text = await response.text();
+    return useChannelList(parseReleaseChannelsText(text, APP_VERSION), RELEASE_CHANNELS_URL);
+  } catch (err) {
+    logger.warn(err, "[Update] Could not read the list of release channels from GitHub; keeping this install's list");
+    return getUpdateChannels();
+  }
+}
+
+/** The listed channel with this id, or null. */
+export function findUpdateChannel(id: unknown): UpdateChannelInfo | null {
+  if (typeof id !== "string") return null;
+  return getUpdateChannels().find((channel) => channel.id === id) ?? null;
+}
+
 export const DEFAULT_PNPM_DESCRIPTOR =
   "12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61";
 const DEFAULT_PNPM_VERSION = DEFAULT_PNPM_DESCRIPTOR.slice(0, DEFAULT_PNPM_DESCRIPTOR.indexOf("+"));
@@ -112,8 +145,8 @@ async function isDetachedStagingCheckout(root: string): Promise<boolean> {
 }
 
 export async function getUpdateChannelForCheckout(root: string, branch: string | null | undefined) {
-  if (branch === UPDATE_CHANNELS.staging.branch) return UPDATE_CHANNELS.staging;
-  if (branch === UPDATE_CHANNELS.overhaul.branch) return UPDATE_CHANNELS.overhaul;
+  const listed = branch ? getUpdateChannels().find((channel) => channel.branch === branch) : undefined;
+  if (listed) return listed;
   if (!branch && isGitInstall() && (await isDetachedStagingCheckout(root))) return UPDATE_CHANNELS.staging;
   return UPDATE_CHANNELS.stable;
 }

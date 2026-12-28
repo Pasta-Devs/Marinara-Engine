@@ -7885,6 +7885,7 @@
   "home.browser.bookmarks.tutorial": "Tutorial",
   "home.browser.bookmarksCompact": "Open bookmarks",
   "home.browser.bookmarksLabel": "Home bookmarks",
+  "home.browser.channelVersion": "v{{version}} ({{channel}})",
   "home.browser.chromeSettings": "Browser chrome",
   "home.browser.enterFullscreen": "Enter fullscreen",
   "home.browser.exitFullscreen": "Exit fullscreen",
