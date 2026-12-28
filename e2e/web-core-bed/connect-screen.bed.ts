@@ -127,8 +127,8 @@ type Answer = Record<string, unknown>;
 type State = {
   /** What the app answers to state(). */
   state: HostState;
-  /** What it answers to the calls after that. A call without an answer is still being worked on. */
-  answers?: Record<string, Answer>;
+  /** What it answers to the calls after that: null with nothing, as on an iPhone. A call without one still runs. */
+  answers?: Record<string, Answer | null>;
   open?: (page: Page) => Promise<unknown>;
   /** Everything that shows, in the order of the page: the texts, and the names of the controls in brackets. */
   shows: string[];
@@ -400,6 +400,8 @@ async function open(page: Page, state: State, size: string, text = 1) {
         nativePromise: (_plugin: string, method: string, options: unknown) => {
           page.calls.push([method, options]);
           const answer = method === "state" ? state : answers[method];
+          // Capacitor's answer on an iPhone when the app resolves with nothing.
+          if (answer === null) return Promise.resolve(undefined);
           return answer ? Promise.resolve(answer) : new Promise(() => {});
         },
       };
@@ -952,7 +954,7 @@ test("where the law has apps ask Apple for the age range, Apple's answer takes t
     [{ adult: true }, title, true],
     [{ adult: false }, adultsOnly.title, false],
     // Not shared.
-    [{}, age.title, false],
+    [null, age.title, false],
   ] as const) {
     const page = await browser.newPage();
     const answers = { ...neverOpened.answers, ageRangeDue: { due: true }, ageRange };
@@ -966,9 +968,10 @@ test("where the law has apps ask Apple for the age range, Apple's answer takes t
 });
 
 test("the app asks by itself where no law has it ask Apple, and when iOS does not say so", async ({ browser }) => {
-  for (const due of [{ due: false }, undefined]) {
+  // Before iOS 26.2 the app answers with nothing. The last one never answers.
+  for (const due of [{ due: false }, null, undefined]) {
     const page = await browser.newPage();
-    const answers = { ...neverOpened.answers, ...(due && { ageRangeDue: due }) };
+    const answers = { ...neverOpened.answers, ...(due !== undefined && { ageRangeDue: due }) };
     await open(page, { ...neverOpened, platform: "ios", answers }, PHONE);
     await expect(titleOf(page, strings.first.age.title)).toBeFocused({ timeout: 10_000 });
     expect((await calls(page)).map((call) => (call as string[])[0])).toEqual(["state", "ageRangeDue"]);

@@ -1289,6 +1289,160 @@ try {
     );
   }
 
+  // ── #11941: "Sync from card" adds what the cards have, takes a bar's maximum and color, and keeps every value ──
+  {
+    const cards = createCharactersStorage(db);
+    const persona = await cards.createPersona({
+      data: {
+        name: "Player",
+        extensions: {
+          personaStats: {
+            enabled: true,
+            bars: [
+              { name: "Health", value: 90, max: 100, color: "#ef4444" },
+              { name: "Focus", value: 5, max: 10, color: "#3b82f6" },
+              { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
+              { name: "HEALTH", value: 5, max: 20, color: "#ffffff" },
+              { name: " ", value: 1, max: 2, color: "#ffffff" },
+              { name: "Standing", value: 0, max: 100, color: "#eab308", min: -100 },
+              { name: "Grudge", value: 0, max: 100, color: "#f97316", min: -100 },
+              { name: "Warmth", value: 0, max: 100, color: "#ec4899", min: 10 },
+            ],
+          },
+          trackerCustomFieldDefaults: [
+            { name: "Injuries", value: "None", trackingNote: "Only what still hurts." },
+            { name: "Reputation", value: "Unknown" },
+          ],
+        },
+      },
+    } as never);
+    const vera = await cards.create({
+      name: "Vera",
+      extensions: {
+        trackerCustomFieldDefaults: [
+          { name: "Scar", value: "left hand" },
+          { name: "Oath", value: "unsworn" },
+        ],
+      },
+    } as never);
+    assert.ok(persona && vera);
+    await agents.create({
+      type: "persona-stats",
+      name: "Persona Stats",
+      phase: "post_processing",
+      connectionId: connection.id,
+      settings: { personaFieldsOn: ["status", "stats", "customFields"], personaCustomFields: ["Reputation", "Rank"] },
+    });
+    const chat = await chats.create({
+      name: "Card sync",
+      mode: "roleplay",
+      characterIds: [vera.id],
+      personaId: persona.id,
+      connectionId: connection.id,
+      promptPresetId: null,
+    });
+    assert.ok(chat);
+    const activate = (activeAgentIds: string[]) =>
+      chats.patchMetadata(chat.id, { enableAgents: true, activeAgentIds });
+    const syncCards = async () => {
+      const response = await app.inject({ method: "POST", url: `/api/chats/${chat.id}/game-state/sync-from-cards` });
+      assert.equal(response.statusCode, 200, response.body);
+      return response.json();
+    };
+    const upToDate = { added: [], updated: [] };
+    await activate(["persona-stats", "character-tracker"]);
+    assert.deepEqual(await syncCards(), upToDate, "a chat without trackers has nothing to sync yet");
+
+    const reply = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "They camp." });
+    assert.ok(reply);
+    const lucky = { name: "Luck", value: 2, max: 3, color: "#22c55e" };
+    const focus = { name: "Focus", value: 14, max: 20, color: "#000000" };
+    // Told apart from "health" by case, and typed past a maximum that is still the card's.
+    const spirit = { name: "HEALTH", value: 25, max: 20, color: "#ffffff" };
+    const standing = { name: "Standing", value: -40, max: 100, color: "#eab308" };
+    const grudge = { name: "Grudge", value: -50, max: 100, color: "#f97316" };
+    const guest = { characterId: "guest", name: "Guest", mood: "wary", customFields: { Debt: "large" } };
+    await states.create({
+      chatId: chat.id,
+      messageId: reply.id,
+      swipeIndex: 0,
+      date: null,
+      time: null,
+      location: "Camp",
+      weather: null,
+      temperature: null,
+      worldCustomFields: [],
+      presentCharacters: [
+        { characterId: vera.id, name: "Vera", mood: "calm", customFields: { scar: "healed" } },
+        guest,
+      ] as never,
+      recentEvents: [],
+      personaStats: [{ name: "health", value: 130, max: 150, color: "#111111" }, lucky, focus, spirit, standing, grudge],
+      playerStats: {
+        stats: [],
+        attributes: null,
+        skills: {},
+        inventory: [],
+        activeQuests: [],
+        status: "Tired",
+        personaCustomFields: [{ name: "reputation", value: "Feared" }],
+      },
+    });
+    const chatApi = api(chat.id);
+    await chatApi.edit(
+      { messageId: reply.id, swipeIndex: 0 },
+      {
+        fieldLocks: {
+          [personaStatTrackerLockKey(focus, "value", 2)]: true,
+          [personaStatTrackerLockKey(focus, "max", 2)]: true,
+          [personaStatTrackerLockKey(grudge, "value", 5)]: true,
+        },
+      },
+    );
+
+    await activate(["world-state"]);
+    assert.deepEqual(await syncCards(), upToDate, "a chat without the trackers that read cards stays as it is");
+    await activate(["persona-stats", "character-tracker"]);
+    assert.deepEqual(await syncCards(), {
+      added: ["Mana", "Warmth", "Rank", "Injuries", "Oath (Vera)"],
+      updated: ["health", "Focus"],
+    });
+    const synced = await chatApi.panel();
+    assert.equal(synced.messageId, reply.id);
+    assert.deepEqual(synced.personaStats, [
+      { name: "health", value: 100, max: 100, color: "#ef4444" },
+      lucky,
+      { ...focus, color: "#3b82f6" },
+      spirit,
+      standing,
+      grudge,
+      { name: "Mana", value: 30, max: 40, color: "#8b5cf6" },
+      { name: "Warmth", value: 10, max: 100, color: "#ec4899" },
+    ]);
+    assert.deepEqual(synced.playerStats.personaCustomFields, [
+      { name: "reputation", value: "Feared" },
+      { name: "Rank", value: "" },
+      { name: "Injuries", value: "None" },
+    ]);
+    assert.equal(synced.playerStats.status, "Tired");
+    assert.deepEqual(synced.presentCharacters[0].customFields, { scar: "healed", Oath: "unsworn" });
+    assert.deepEqual(synced.presentCharacters[1], guest, "a character without a card stays as it is");
+    assert.deepEqual(
+      Object.keys(synced.manualOverrides ?? {}).sort(),
+      ["personaStats", "playerStats.personaCustomFields", "presentCharacters"],
+      "a regenerated reply keeps the sync, like any other edit",
+    );
+    assert.deepEqual(await syncCards(), upToDate);
+
+    // #11937: a higher minimum on the card raises a value below it, but not a locked one.
+    const extensions = structuredClone((await cards.getPersona(persona.id))!.data.extensions) as any;
+    for (const bar of extensions.personaStats.bars) if (bar.min !== undefined) bar.min = -20;
+    await cards.updatePersona(persona.id, { data: { extensions } } as never);
+    assert.deepEqual(await syncCards(), { added: [], updated: ["Standing"] });
+    const raised = (await chatApi.panel()).personaStats;
+    assert.deepEqual(raised.slice(4, 6), [{ ...standing, value: -20 }, grudge]);
+  }
+
   console.log("tracker manual edit base regression passed");
 } finally {
   await provider.close();
