@@ -107,7 +107,7 @@ const englishLocale = JSON.parse(
     { personaPools: [], playerStats: { ...personaState.playerStats, status: "", personaCustomFields: [] } },
     "clearing a stored field is kept",
   );
-  for (const row of [null, { name: "Reputation" }, { name: "Gold", value: 5 }]) {
+  for (const row of [null, { name: "Reputation" }, { name: " ", value: "Feared" }, { name: "Gold", value: 5 }]) {
     assert.deepEqual(
       personaSlice.buildPatch(gameState, { personaCustomFields: [...customFields, row] }),
       { error: { code: "invalidPersonaCustomField" } },

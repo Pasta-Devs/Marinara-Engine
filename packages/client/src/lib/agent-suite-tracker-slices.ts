@@ -126,7 +126,7 @@ export function refreshUntouchedTrackerFields(draft: unknown, opened: unknown, f
 }
 
 const isNamedText = (row: unknown) =>
-  isJsonRecord(row) && typeof row.name === "string" && typeof row.value === "string";
+  isJsonRecord(row) && typeof row.name === "string" && !!row.name.trim() && typeof row.value === "string";
 
 function personaTrackerValue(gameState: GameState) {
   const { playerStats } = gameState;
