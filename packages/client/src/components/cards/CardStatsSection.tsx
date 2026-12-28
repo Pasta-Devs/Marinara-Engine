@@ -277,6 +277,8 @@ function PersonaStats({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [barsMode, setBarsMode] = useState<StateEditMode>("fields");
+  /** The bars whose options are open, by position. */
+  const [openBars, setOpenBars] = useState<number[]>([]);
   const [barsJson, setBarsJson] = useState<{ personaId: string | null; bars: unknown; text: string } | null>(null);
   // The persona's stats as the card projects them; the persona setter writes back only the parts that changed.
   const persona = personaFromCard({ ...data, extensions: extensionsOf(data) } as CharacterData);
@@ -312,6 +314,7 @@ function PersonaStats({
 
   const removeBar = (index: number) => {
     const nextBars = parsed.bars.filter((_, i) => i !== index);
+    setOpenBars(openBars.filter((open) => open !== index).map((open) => (open > index ? open - 1 : open)));
     updateStatIcons(
       remapStatIconAssignments(trackerCardColors.statIcons ?? [], parsed.bars, nextBars, (nextIndex) =>
         nextIndex < index ? nextIndex : nextIndex + 1,
@@ -485,7 +488,14 @@ function PersonaStats({
                         </button>
                       </div>
                     </div>
-                    <PersonaBarOptions bar={bar} onChange={(patch) => updateBar(i, patch)} />
+                    <PersonaBarOptions
+                      bar={bar}
+                      open={openBars.includes(i)}
+                      onToggle={() =>
+                        setOpenBars(openBars.includes(i) ? openBars.filter((open) => open !== i) : [...openBars, i])
+                      }
+                      onChange={(patch) => updateBar(i, patch)}
+                    />
                   </div>
                 ))}
               </div>

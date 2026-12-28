@@ -145,7 +145,7 @@ export function DraftNumberInput({
     <input
       type="text"
       // A phone's number pads have no minus sign.
-      inputMode={(min === undefined ? integer : min < 0) ? "text" : integer ? "numeric" : "decimal"}
+      inputMode={min === undefined || min < 0 ? "text" : integer ? "numeric" : "decimal"}
       id={id}
       value={draft}
       aria-label={ariaLabel}

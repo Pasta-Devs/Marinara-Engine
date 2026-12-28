@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { ChevronRight, Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
@@ -53,6 +53,7 @@ function PersonaBarRangeFields({
           <span>{t("ui.personas.personastatstab.rangeFrom")}</span>
           <DraftNumberInput
             value={range.min}
+            integer={false}
             onCommit={(min) => onChange({ min, max: Math.max(min, range.max) })}
             className={FIELD_CLASS}
           />
@@ -61,6 +62,7 @@ function PersonaBarRangeFields({
           <span>{t("ui.personas.personastatstab.rangeTo")}</span>
           <DraftNumberInput
             value={range.max}
+            integer={false}
             onCommit={(max) => onChange({ min: Math.min(range.min, max), max })}
             className={FIELD_CLASS}
           />
@@ -119,23 +121,31 @@ function PersonaBarRangeFields({
 /** The optional parts of one status bar, folded away under its row. */
 export function PersonaBarOptions({
   bar,
+  open,
+  onToggle,
   onChange,
 }: {
   bar: PersonaStatBar;
+  open: boolean;
+  onToggle: () => void;
   onChange: (patch: Partial<PersonaStatBar>) => void;
 }) {
   const { t } = useUiTranslation();
-  const [open, setOpen] = useState(false);
   const id = useId();
   const ranges = bar.ranges ?? [];
   const saveRanges = (next: PersonaStatRange[]) => onChange({ ranges: next.length > 0 ? next : undefined });
   const updateRange = (index: number, patch: Partial<PersonaStatRange>) =>
     saveRanges(ranges.map((range, other) => (other === index ? { ...range, ...patch } : range)));
-  // The next one starts where the last one ends.
+  // The next one starts where the last one ends. A last one that leaves no room gives up its upper half.
   const addRange = () => {
-    const start = personaStatMin(bar, bar.max);
     const last = ranges.at(-1);
-    saveRanges([...ranges, { min: Math.min(last ? last.max + 1 : start, bar.max), max: bar.max, label: "" }]);
+    if (!last) return saveRanges([{ min: personaStatMin(bar, bar.max), max: bar.max, label: "" }]);
+    const end = last.max < bar.max ? last.max : Math.max(last.min, Math.floor((last.min + bar.max) / 2));
+    saveRanges([
+      ...ranges.slice(0, -1),
+      { ...last, max: end },
+      { min: Math.min(Math.floor(end) + 1, bar.max), max: bar.max, label: "" },
+    ]);
   };
   const directions: Array<{ value: PersonaStatBarDirection; label: string }> = [
     { value: "low_bad", label: t("ui.personas.personastatstab.directionLowBad") },
@@ -147,7 +157,7 @@ export function PersonaBarOptions({
     <div>
       <button
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={onToggle}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         className="-mb-1 flex min-h-11 items-center gap-1 rounded-lg px-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)] md:pointer-fine:min-h-7"
@@ -162,6 +172,7 @@ export function PersonaBarOptions({
               <span>{t("ui.personas.personastatstab.minimum")}</span>
               <DraftNumberInput
                 value={bar.min ?? null}
+                integer={false}
                 allowEmpty
                 max={Math.ceil(bar.max) - 1}
                 placeholder="0"

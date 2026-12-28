@@ -178,7 +178,10 @@ async function createBarsPersona(request: APIRequestContext, bars: unknown[]) {
 
 test("the persona editor saves a status bar's options and ranges", async ({ page, request }, info) => {
   const { name, value, max, color } = THERMAL_COMFORT;
-  const persona = await createBarsPersona(request, [{ name, value, max, color }]);
+  const persona = await createBarsPersona(request, [
+    { name: "Spare", value, max, color },
+    { name, value, max, color },
+  ]);
   try {
     await prepareApp(page);
     await page.goto("/");
@@ -188,6 +191,12 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
     }, persona.id);
     await openEditorSection(page, "Game stats");
     const fold = page.getByRole("button", { name: "More options", exact: true });
+    await expect(page.getByLabel("Minimum", { exact: true })).toHaveCount(0);
+    // Open options go with their own bar.
+    await fold.first().click();
+    await expect(page.getByLabel("Minimum", { exact: true })).toHaveCount(1);
+    await page.getByRole("button", { name: "Remove Spare", exact: true }).click();
+    await expect(fold).toHaveCount(1);
     await expect(page.getByLabel("Minimum", { exact: true })).toHaveCount(0);
     await fold.click();
     const minimum = page.getByLabel("Minimum", { exact: true });
@@ -212,8 +221,13 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
       .getByRole("group", { name: "-59 to 100", exact: true })
       .getByLabel("Label", { exact: true })
       .fill("Fine");
+    // One that reaches the end of the bar makes room for the next.
     await addRange.click();
-    await page.getByRole("button", { name: "Remove 100 to 100", exact: true }).click();
+    await page.getByRole("button", { name: "Remove 21 to 100", exact: true }).click();
+    const end = page.getByRole("group", { name: "Fine", exact: true }).getByLabel("To", { exact: true });
+    await expect(end).toHaveValue("20");
+    await end.fill("99.5");
+    await end.blur();
     if (info.project.name.includes("mobile")) {
       // The fold and everything in it.
       const small = await fold.locator("..").evaluate((options) =>
@@ -226,7 +240,15 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
     }
     await page.locator(".mari-editor-header .mari-editor-action--save").click();
     const [cold, fine] = THERMAL_COMFORT.ranges;
-    await expect.poll(persona.bars).toEqual([{ ...THERMAL_COMFORT, ranges: [{ ...cold, color }, fine] }]);
+    await expect.poll(persona.bars).toEqual([
+      {
+        ...THERMAL_COMFORT,
+        ranges: [
+          { ...cold, color },
+          { ...fine, max: 99.5 },
+        ],
+      },
+    ]);
 
     // Pasted JSON is longer than the field; the colored text and the line numbers keep to the lines being edited.
     await page.getByRole("button", { name: "JSON", exact: true }).first().click();
