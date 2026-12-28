@@ -203,6 +203,7 @@ import {
   dropRemovedChatCardVariables,
   seedNewRoleplayChatTrackerDefaults,
 } from "../services/chats/chat-card-setup.js";
+import { resolveTrackerCardSync } from "../services/chats/sync-tracker-cards.js";
 import {
   isHomeProfessorMariChat,
   hasProfessorMariCharacter,
@@ -2566,7 +2567,36 @@ export async function chatsRoutes(app: FastifyInstance) {
     return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
   });
 
-  async function updateGameState(req: { params: { id: string }; body: unknown }, reply: FastifyReply) {
+  // Bring the bars and custom fields of the chat's cards into the trackers it shows (#11941). Saved as a hand edit,
+  // like the State Editor's, so a regenerated reply keeps it.
+  app.post<{ Params: { id: string } }>("/:id/game-state/sync-from-cards", async (req, reply) => {
+    return withChatMetadataPatchQueue(req.params.id, async () => {
+      const chat = await storage.getById(req.params.id);
+      if (!chat) return notFound(reply, "Chat not found");
+      const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
+      const row = await createGameStateStorage(app.db).getForGeneration(req.params.id, {
+        preferLatestVisible: true,
+        visibleAnchor: resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id)),
+      });
+      // Without a saved state the chat still starts from the cards by itself.
+      if (!row) return { added: [], updated: [] };
+      const { fields, added, updated } = await resolveTrackerCardSync(app.db, chat, row);
+      if (Object.keys(fields).length > 0) {
+        const target = row.messageId ? { messageId: row.messageId, swipeIndex: row.swipeIndex } : {};
+        const body = { ...fields, ...target, manual: true };
+        await updateGameState({ params: req.params, body }, reply, { keepBarValues: true });
+        if (reply.sent) return reply;
+      }
+      return { added, updated };
+    });
+  });
+
+  async function updateGameState(
+    req: { params: { id: string }; body: unknown },
+    reply: FastifyReply,
+    // "Sync from card" has bounded the values itself, and left the locked ones as they are.
+    { keepBarValues = false } = {},
+  ) {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
     const body = req.body as Record<string, unknown>;
@@ -2645,7 +2675,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!rows.success) return reply.status(400).send({ error: `${key} must be a list of stat rows or null` });
       fields[key] = rows.data as any[];
     }
-    if (fields.personaStats?.length) {
+    if (fields.personaStats?.length && !keepBarValues) {
       // What the card defines stays on the card; here it only bounds the value.
       const identity = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
       const bars = configuredPersonaStatBars(identity?.personaStats);

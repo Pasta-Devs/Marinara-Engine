@@ -47,7 +47,8 @@ const capacitor = /** @type {any} */ (window).Capacitor;
  * @returns {Promise<any>}
  */
 async function callHost(method, options = {}) {
-  return capacitor.nativePromise("Host", method, options);
+  // An iPhone's answer with nothing in it is undefined here, and Android's an empty object.
+  return (await capacitor.nativePromise("Host", method, options)) || {};
 }
 
 const isIos = () => Boolean(capacitor && capacitor.getPlatform && capacitor.getPlatform() === "ios");

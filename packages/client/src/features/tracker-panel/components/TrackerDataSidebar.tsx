@@ -16,6 +16,7 @@ import { cn } from "../../../lib/utils";
 import { closeTrackerPanel } from "../../../lib/tracker-panel-surface";
 import { useTrackerGameState } from "../hooks/use-tracker-game-state";
 import { useTrackerFieldLockUpdater } from "../hooks/use-tracker-field-lock-updater";
+import { useTrackerCardSync } from "../hooks/use-tracker-card-sync";
 import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
 import { useStatIcons } from "../hooks/use-stat-icons";
 import type { PersonaPortraitSaveSnapshot } from "../hooks/use-persona-portrait-save";
@@ -137,6 +138,7 @@ export function TrackerDataSidebar({
     trackerPanelSectionOrder,
     trackerPanelUseExpressionSprites,
   });
+  const cardSync = useTrackerCardSync(activeChatId);
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
   const capabilityTrackerPackages = installedCapabilities.filter(
     (item) =>
@@ -270,6 +272,7 @@ export function TrackerDataSidebar({
           onSetStatDisplayMode={setTrackerStatDisplayMode}
           onToggleDetached={onToggleDetached}
           onClose={closeTrackerPanel}
+          cardSync={cardSync}
           onOpenStateEditor={
             activeChatId
               ? () => useUIStore.getState().openModal("game-state-editor", { chatId: activeChatId })

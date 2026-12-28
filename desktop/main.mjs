@@ -46,6 +46,7 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -120,6 +121,12 @@ const serverEntry = join(root, "packages/server/dist/index.js");
 const clientEntry = join(root, "packages/client/dist/index.html");
 /** The desktop app's own icons, which scripts/art/build-app-icons.mjs writes. */
 const icons = join(import.meta.dirname, "icons");
+/** The icons a person can choose instead (README, "The app's icon"), in the shape this system draws them in. */
+const choicesFolder = join(icons, process.platform === "darwin" ? "choices-mac" : "choices");
+const iconChoices = readdirSync(choicesFolder)
+  .filter((file) => file.endsWith(".png"))
+  .map((file) => file.slice(0, -".png".length));
+const DEFAULT_ICON = "Default";
 const devTools = process.argv.includes("--devtools");
 const hidden = process.argv.includes("--hidden");
 /** A flag's value, as --name=<value> or --name <value>, or null without the flag. @param {string} name */
@@ -164,6 +171,7 @@ const defaultSettings = {
  *   whether to remove it, with when a file in it was last written to before its copy.
  * @property {string} [updateAskedFor] The new version the app has asked about, which it does once for each.
  * @property {string} [language] The language of the window's page when it is not English (followPageLanguage).
+ * @property {string} [icon] The app's icon by its name, when it is not the default one (chooseIcon).
  * @property {string} [sourceTold] Why there is no copy to run although source mode is on, which the app says once.
  * @property {import("./source-mode.mjs").LeftOut} [sourceLeftOut] The files whose changes did not fit a new version.
  * @property {import("./channel-names.mjs").Channel} [channel] The release channel whose Engine runs, when it is not
@@ -197,6 +205,7 @@ function readSettings() {
   if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
   if (typeof saved?.updateAskedFor === "string") settings.updateAskedFor = saved.updateAskedFor;
   if (isLanguage(saved?.language)) settings.language = saved.language;
+  if (iconChoices.includes(saved?.icon)) settings.icon = saved.icon;
   if (typeof saved?.sourceTold === "string") settings.sourceTold = saved.sourceTold;
   if (Array.isArray(saved?.sourceLeftOut?.files)) settings.sourceLeftOut = saved.sourceLeftOut;
   const channel = savedChannel(saved?.channel);
@@ -648,6 +657,11 @@ function createWindow() {
   window.webContents.ipc.on("bring-forward", showWindow);
   // And here for a No to its first question.
   window.webContents.ipc.on("quit", () => app.quit());
+  // And here for the app's icon: what it is, and first another one when the page names it.
+  window.webContents.ipc.handle("icon", (_event, /** @type {unknown} */ name) => {
+    if (name !== undefined) chooseIcon(name);
+    return { icons: [DEFAULT_ICON, ...iconChoices], current: settings.icon ?? DEFAULT_ICON };
+  });
   // The app has one window: links that would open another go to the system browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);
@@ -691,10 +705,42 @@ function createWindow() {
   void window.loadURL(windowOrigin);
 }
 
-/** Windows takes a window's icon from the program and macOS from the app bundle; Linux needs it on the window. */
+/**
+ * The window's icon on Windows and Linux. Windows takes the default one from the program and macOS both from the app;
+ * Linux needs it on the window.
+ */
 function windowIcon() {
-  if (process.platform !== "linux") return {};
-  return { icon: nativeImage.createFromPath(join(icons, "icon.png")).resize({ width: 512, quality: "best" }) };
+  if (process.platform === "darwin" || (process.platform === "win32" && !settings.icon)) return {};
+  return { icon: iconPicture() };
+}
+
+/** The app's icon as the person has it. */
+function iconPicture() {
+  if (settings.icon) return nativeImage.createFromPath(join(choicesFolder, `${settings.icon}.png`));
+  return nativeImage.createFromPath(join(icons, "icon.png")).resize({ width: 512, quality: "best" });
+}
+
+/** Takes the icon that the window's page names, when the app has it, and saves it for the next start. */
+function chooseIcon(/** @type {unknown} */ name) {
+  const before = settings.icon;
+  const icon = name === DEFAULT_ICON ? undefined : iconChoices.find((choice) => choice === name);
+  if (icon === before || (!icon && name !== DEFAULT_ICON)) return;
+  settings.icon = icon;
+  // One that could not be saved would be gone at the next start.
+  if (saveSettings()) settings.icon = before;
+  else showIcon();
+}
+
+/** Shows the app's icon where it can change while the app runs; the macOS menu bar keeps the logo. */
+function showIcon() {
+  if (process.platform === "darwin") {
+    // Null gives the Dock the app bundle's own icon again.
+    const file = settings.icon ? join(choicesFolder, `${settings.icon}.png`) : null;
+    app.dock?.setIcon(/** @type {string} */ (file));
+    return;
+  }
+  for (const open of BrowserWindow.getAllWindows()) open.setIcon(iconPicture());
+  tray?.setImage(trayIcon());
 }
 
 /**
@@ -703,7 +749,7 @@ function windowIcon() {
  */
 function trayIcon() {
   const macos = process.platform === "darwin";
-  const source = nativeImage.createFromPath(join(icons, macos ? "menu-bar.png" : "icon.png"));
+  const source = macos ? nativeImage.createFromPath(join(icons, "menu-bar.png")) : iconPicture();
   // In points: macOS's menu bar icons are about 18 high and Windows's notification area icons 16. Linux sends the
   // largest copy and the panel scales it.
   const size = macos ? 18 : process.platform === "win32" ? 16 : 24;
@@ -2586,6 +2632,7 @@ function addWindowSecret() {
 }
 
 async function start() {
+  if (settings.icon) showIcon();
   if (sourceModeTo !== null && !["on", "off"].includes(sourceModeTo)) return refuse(t("desktop.source.flagOnOrOff"));
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(t(app.isPackaged ? "desktop.start.filesMissing" : "desktop.start.notBuilt", { folder: root }));

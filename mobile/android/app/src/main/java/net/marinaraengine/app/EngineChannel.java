@@ -157,6 +157,7 @@ final class EngineChannel {
             leave();
             page = reply;
             host.tellNotifications();
+            tellIcon();
             return;
         }
         if (type.equals("bars")) {
@@ -167,6 +168,11 @@ final class EngineChannel {
         }
         if (type.equals("change")) {
             host.changeEngine();
+            return;
+        }
+        if (type.equals("icon")) {
+            AppIcon.choose(host.getContext(), data.optString("icon"));
+            tellIcon();
             return;
         }
         if (type.equals("ask")) {
@@ -234,6 +240,15 @@ final class EngineChannel {
             );
         } catch (JSONException ignored) {
             // A string and a boolean always make JSON.
+        }
+    }
+
+    /** Tells the page which icons the app has and which one is the person's (Settings > Appearance). UI thread. */
+    private void tellIcon() {
+        try {
+            page.postMessage(AppIcon.state(host.getContext()).toString());
+        } catch (JSONException ignored) {
+            // Strings always make JSON.
         }
     }
 
