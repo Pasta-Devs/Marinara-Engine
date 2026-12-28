@@ -136,7 +136,7 @@ Odtwarzacz pokazuje okładkę lub miniaturę utworu, tytuł oraz wykonawcę albo
 - **YouTube**: odtwarzanie lub pauza, strzałka otwierająca mały panel wideo 16:9, **Stop** oraz głośność z wyciszeniem.
 - **Custom**: odtwarzanie lub pauza i głośność.
 
-Gdy Marinara działa w aplikacji na Androida na samym telefonie, YouTube gra tylko wtedy, gdy widzisz jego odtwarzacz. Odtwarzacz otwiera się pod górnym paskiem razem z pierwszym utworem. Wstrzymuje się, gdy coś go zasłoni, gdy opuścisz aplikację albo gdy klikniesz **Pause and hide video** (wstrzymanie i ukrycie wideo), i gra dalej, gdy znowu go widzisz. Gdy Marinara działa w aplikacji na iPhone'a na samym telefonie, YouTube nie gra. Użyj tam zamiast tego **Spotify** albo **Custom**.
+Gdy Marinara działa w aplikacji na Androida albo na iPhone'a na samym urządzeniu, YouTube gra tylko wtedy, gdy widzisz jego odtwarzacz. Odtwarzacz otwiera się pod górnym paskiem razem z pierwszym utworem. Wstrzymuje się, gdy coś go zasłoni, gdy opuścisz aplikację albo gdy klikniesz **Pause and hide video** (wstrzymanie i ukrycie wideo), i gra dalej, gdy znowu go widzisz. Odtwarzacz w aplikacji na iPhone'a nie ma regulacji głośności, bo iOS nie pozwala aplikacji zmieniać głośności YouTube. Użyj przycisków głośności na swoim iPhonie lub iPadzie.
 
 ## DJ Mari: playlisty układane przez AI
 
