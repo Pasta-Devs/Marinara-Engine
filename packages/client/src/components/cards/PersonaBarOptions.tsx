@@ -180,20 +180,20 @@ export function PersonaBarOptions({
               />
             </div>
           </div>
-          <label className={LABEL_CLASS}>
-            <span>{t("ui.personas.personastatstab.trackingNote")}</span>
-            <Textarea
-              value={bar.trackingNote ?? ""}
-              onChange={(event) => onChange({ trackingNote: event.target.value || undefined })}
-              maxLength={PERSONA_STAT_TRACKING_NOTE_MAX}
-              rows={3}
-              aria-describedby={`${id}-note`}
-              className="w-full px-2 py-1.5 text-xs"
-            />
-            <span id={`${id}-note`} className="block font-normal">
-              {t("ui.personas.personastatstab.trackingNoteHelp")}
-            </span>
-          </label>
+          <div className="space-y-1 text-[0.6875rem] text-[var(--muted-foreground)]">
+            <label className={LABEL_CLASS}>
+              <span>{t("ui.personas.personastatstab.trackingNote")}</span>
+              <Textarea
+                value={bar.trackingNote ?? ""}
+                onChange={(event) => onChange({ trackingNote: event.target.value || undefined })}
+                maxLength={PERSONA_STAT_TRACKING_NOTE_MAX}
+                rows={3}
+                aria-describedby={`${id}-note`}
+                className="w-full px-2 py-1.5 text-xs"
+              />
+            </label>
+            <p id={`${id}-note`}>{t("ui.personas.personastatstab.trackingNoteHelp")}</p>
+          </div>
           <div className="space-y-2" role="group" aria-labelledby={`${id}-ranges`}>
             <div className="text-[0.6875rem] text-[var(--muted-foreground)]">
               <h4 id={`${id}-ranges`} className="font-medium">

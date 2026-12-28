@@ -435,7 +435,7 @@ function PersonaStats({
               <div className="space-y-2">
                 {parsed.bars.map((bar, i) => (
                   <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <ColorField value={bar.color} onChange={(color) => updateBar(i, { color })} label={bar.name} />
                       <StatIconPicker
                         value={resolveStatIconAssignment(
@@ -458,7 +458,7 @@ function PersonaStats({
                       <input
                         value={bar.name}
                         onChange={(e) => updateBar(i, { name: e.target.value })}
-                        className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                        className="min-w-32 flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
                         placeholder={localizeUi("ui.personas.personastatstab.statName")}
                       />
                       <span className="text-[0.625rem] text-[var(--muted-foreground)]">

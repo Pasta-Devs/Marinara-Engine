@@ -3,6 +3,7 @@
 // both tracker styles: the Tracker Panel and the Tracker window. With the default switches none of them show,
 // even when the chat holds their values.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { openEditorSection } from "./editor-sections.js";
 import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
 const ALL_FIELDS_ON = {
@@ -146,3 +147,116 @@ for (const theme of ONE_THEME) {
     }
   });
 }
+
+// #11937: a persona's bar can have a minimum, a bad end, a tracking note and named ranges with their own color.
+const THERMAL_COMFORT = {
+  name: "Thermal Comfort",
+  value: 0,
+  max: 100,
+  color: "#22c55e",
+  min: -100,
+  direction: "neutral",
+  trackingNote: "-100 = freezing, +100 = overheating.",
+  ranges: [
+    { min: -100, max: -60, label: "Freezing", color: "#3b82f6", effect: "Shivers; numb fingers." },
+    { min: -59, max: 100, label: "Fine" },
+  ],
+};
+
+async function createBarsPersona(request: APIRequestContext, bars: unknown[]) {
+  const response = await request.post("/api/characters/personas", {
+    data: { name: "Bars persona", personaStats: { enabled: true, bars } },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const { id } = (await response.json()) as { id: string };
+  return {
+    id,
+    bars: async () => (await (await request.get(`/api/characters/personas/${id}`)).json()).personaStats.bars,
+    remove: () => request.delete(`/api/characters/personas/${id}`),
+  };
+}
+
+test("the persona editor saves a status bar's options and ranges", async ({ page, request }, info) => {
+  const { name, value, max, color } = THERMAL_COMFORT;
+  const persona = await createBarsPersona(request, [{ name, value, max, color }]);
+  try {
+    await prepareApp(page);
+    await page.goto("/");
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openPersonaDetail(id);
+    }, persona.id);
+    await openEditorSection(page, "Game stats");
+    const fold = page.getByRole("button", { name: "More options", exact: true });
+    await expect(page.getByLabel("Minimum", { exact: true })).toHaveCount(0);
+    await fold.click();
+    const minimum = page.getByLabel("Minimum", { exact: true });
+    await minimum.fill("-100");
+    await minimum.blur();
+    await page.getByRole("combobox", { name: "Bad end", exact: true }).click();
+    await page.getByRole("option", { name: "Neither", exact: true }).click();
+    await page.getByLabel("Tracking note", { exact: true }).fill(THERMAL_COMFORT.trackingNote);
+
+    const addRange = page.getByRole("button", { name: "Add range", exact: true });
+    await addRange.click();
+    const first = page.getByRole("group", { name: "-100 to 100", exact: true });
+    await first.getByLabel("To", { exact: true }).fill("-60");
+    await first.getByLabel("To", { exact: true }).blur();
+    // The group is named after its label once it has one.
+    await page.getByLabel("Label", { exact: true }).fill("Freezing");
+    const freezing = page.getByRole("group", { name: "Freezing", exact: true });
+    await freezing.getByLabel("Effect in the story (macros work)", { exact: true }).fill("Shivers; numb fingers.");
+    await freezing.getByRole("button", { name: "Add a color", exact: true }).click();
+    await addRange.click();
+    await page
+      .getByRole("group", { name: "-59 to 100", exact: true })
+      .getByLabel("Label", { exact: true })
+      .fill("Fine");
+    await addRange.click();
+    await page.getByRole("button", { name: "Remove 100 to 100", exact: true }).click();
+    if (info.project.name.includes("mobile")) {
+      // The fold and everything in it.
+      const small = await fold.locator("..").evaluate((options) =>
+        [...options.querySelectorAll<HTMLElement>("button, input, textarea")]
+          .map((control) => ({ text: control.outerHTML.slice(0, 120), box: control.getBoundingClientRect() }))
+          .filter(({ box }) => box.height < 43.5 || box.width < 43.5)
+          .map(({ text, box }) => `${Math.round(box.width)}x${Math.round(box.height)} ${text}`),
+      );
+      expect(small, "every control of the options is a full touch target").toEqual([]);
+    }
+    await page.locator(".mari-editor-header .mari-editor-action--save").click();
+    const [cold, fine] = THERMAL_COMFORT.ranges;
+    await expect.poll(persona.bars).toEqual([{ ...THERMAL_COMFORT, ranges: [{ ...cold, color }, fine] }]);
+  } finally {
+    await persona.remove();
+  }
+});
+
+test("the Tracker Panel shows a bar's range and fills it from the card's minimum", async ({ page, request }, info) => {
+  const persona = await createBarsPersona(request, [THERMAL_COMFORT]);
+  const chat = await createPersonaChat(request);
+  try {
+    expect((await request.patch(`/api/chats/${chat.id}`, { data: { personaId: persona.id } })).ok()).toBeTruthy();
+    const row = { name: "Thermal comfort", value: -80, max: 100, color: "#22c55e" };
+    const saved = await request.patch(`/api/chats/${chat.id}/game-state`, {
+      data: { manual: true, personaStats: [row] },
+    });
+    expect(saved.ok()).toBeTruthy();
+    await prepare(page, chat.id, {
+      trackerPanelEnabled: true,
+      trackerPanelOpen: true,
+      trackerPanelOpenByChatId: { [chat.id]: true },
+    });
+    await page.goto("/");
+    const panel = await openTrackerPanel(page, info.project.name.includes("mobile"));
+    await expect(panel.getByText("Freezing", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(panel.getByText("-100 to", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    // -80 is a tenth of the way from -100 to 100, in the range's own color.
+    const fill = panel.locator('[style*="width: 10%"]').filter({ visible: true });
+    await expect(fill).toHaveCount(1);
+    await expect(fill).toHaveAttribute("style", /59, 130, 246|#3b82f6/u);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+    await persona.remove();
+  }
+});
