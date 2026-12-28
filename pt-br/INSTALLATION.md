@@ -21,7 +21,7 @@ Marinara roda no seu próprio dispositivo. Escolha abaixo o guia do seu disposit
 
 ### Jeitos antigos de instalar
 
-Para uma instalação nova, use um dos aplicativos acima. Estes jeitos serão removidos em uma versão futura; veja [Passar uma instalação existente para um aplicativo](UPGRADING.md#move-an-existing-install-into-an-app).
+Para uma instalação nova, use um dos aplicativos acima. Estes jeitos serão removidos em uma versão futura; veja [Passar uma instalação existente para um aplicativo](UPGRADING.md#move-an-existing-install-into-an-app). Rodar Marinara sem janela (headless) com Docker ou Podman, por exemplo em um servidor, continua tendo suporte.
 
 | Jeito antigo | Guia |
 | -------------------------------- | ------------------------------------------------------------------ |

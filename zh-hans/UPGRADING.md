@@ -166,7 +166,7 @@ git checkout -B staging origin/staging
 
 ## 把现有安装迁移到应用
 
-3.0 是 Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux 的最后一个版本。以后的版本以桌面应用、Android 应用、iPhone 应用和 Docker 的形式提供。[从源码手动安装](installation/macos-linux.md#manual-setup-without-the-launcher)的方式会保留。
+3.0 是 Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux 的最后一个版本。以后的版本以桌面应用、Android 应用、iPhone 应用和 Docker 的形式提供。今后仍支持用 Docker 或 Podman 以无头方式（没有窗口）运行 Marinara，例如在服务器或 NAS 上。[从源码手动安装](installation/macos-linux.md#manual-setup-without-the-launcher)的方式会保留。
 
 应用会复制你的数据。现有的安装保持原样，所以在你删除它之前，随时可以回去使用。
 
@@ -188,7 +188,7 @@ git checkout -B staging origin/staging
 
 ### 从启动脚本迁移到 Docker 或 Podman
 
-如果没有适合你电脑的桌面应用（例如使用 ARM 处理器的 Linux），或者你更喜欢用容器，就用这种方式。
+如果你以无头方式运行 Marinara，例如在服务器上，就用这种方式。如果没有适合你电脑的桌面应用（例如使用 ARM 处理器的 Linux），或者你更喜欢用容器，也用这种方式。
 
 1. 在现有的安装里做一份备份。见[先做备份](#back-up-first)。
 2. 关闭 Marinara。
