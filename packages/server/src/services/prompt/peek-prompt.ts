@@ -27,6 +27,8 @@ import type {
   RPGStatsConfig,
   CharacterTrackerField,
   ChatMode,
+  PersonaStatBar,
+  PersonaStatRange,
   PersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
@@ -108,7 +110,11 @@ import {
 } from "../../routes/generate/generate-route-utils.js";
 import { filterGameInternalAgentIds, resolveLorebookScopeExclusions } from "../lorebook/game-lorebook-scope.js";
 import { applyRegexScriptsToPromptMessages } from "../regex/regex-application.js";
-import { buildCommittedTrackerContextBlock } from "../generation/committed-tracker-context.js";
+import {
+  buildCommittedTrackerContextBlock,
+  personaStatEffectReader,
+  shownPersonaStatEffects,
+} from "../generation/committed-tracker-context.js";
 import { loadShownTrackers } from "../generation/shown-trackers.js";
 import {
   capabilityPromptLocation,
@@ -123,6 +129,7 @@ import {
 } from "../generation/character-prompt-context.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
 import { normalizeBeholderState } from "../agents/beholder-state.js";
+import { configuredPersonaStatBars } from "../agents/persona-stat-bars.js";
 import { readCharacterNameFromRow } from "../generation/roleplay-dm-utils.js";
 import { resolveLorebookTokenBudget } from "../generation/lorebook-generation-runtime.js";
 import { resolveGameGmPromptTemplate } from "../generation/game-gm-prompt-runtime.js";
@@ -155,6 +162,8 @@ function formatPeekTrackerContextBlock(args: {
   activeAgentIds: string[];
   characterFieldsOff: readonly CharacterTrackerField[];
   personaFieldSettings: PersonaStatsFieldSettings;
+  personaStatBars: readonly PersonaStatBar[];
+  readPersonaStatEffect: (range: PersonaStatRange) => string;
   presentRange?: string | null;
 }): string | null {
   return buildCommittedTrackerContextBlock({
@@ -166,6 +175,8 @@ function formatPeekTrackerContextBlock(args: {
     wrapFormat: args.wrapFormat,
     characterFieldsOff: args.characterFieldsOff,
     personaFieldSettings: args.personaFieldSettings,
+    personaStatBars: args.personaStatBars,
+    readPersonaStatEffect: args.readPersonaStatEffect,
     presentRange: args.presentRange,
   });
 }
@@ -528,6 +539,23 @@ export async function peekChatPrompt(
         const peekLoreSwipeOverride = peekRegenerateMessageId
           ? new Map<string, number>([[peekRegenerateMessageId, -1]])
           : undefined;
+        const promptActiveAgentIds = Array.isArray(chatMeta.activeAgentIds)
+          ? (chatMeta.activeAgentIds as string[])
+          : [];
+        const activePromptAgentIds = filterGameInternalAgentIds(chatMode, promptActiveAgentIds);
+        const shownTrackers = await loadShownTrackers(db, {
+          chatMode: chatMode as ChatMode,
+          activeAgentIds: activePromptAgentIds,
+        });
+        const personaStatBars = configuredPersonaStatBars(personaStats);
+        const personaStatEffects = shownPersonaStatEffects({
+          // Only a preview that a preset assembles shows the trackers.
+          chatEnableAgents:
+            chatMeta.enableAgents === true && !!preset && chatMode !== "conversation" && chatMode !== "game",
+          ...shownTrackers,
+          latestGameState: await readGameSnapshot(),
+          personaStatBars,
+        });
         const promptMacroContext = await buildPromptMacroContext({
           db,
           worldState: await readGameSnapshot(),
@@ -556,6 +584,7 @@ export async function peekChatPrompt(
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             preset ? JSON.stringify(preset) : "",
+            ...personaStatEffects,
           ],
           nameCharacterReferences: !(preset && chatMode !== "conversation" && chatMode !== "game"),
         });
@@ -638,6 +667,7 @@ export async function peekChatPrompt(
                 : []),
               // Resolved in the same macro pass as the prompt.
               chatMeta.authorNotes,
+              ...personaStatEffects,
               ...(chatMode === "game"
                 ? gameGmPromptDecisionTexts(
                     chatMeta,
@@ -1046,14 +1076,6 @@ export async function peekChatPrompt(
           };
         }
         if (!preset) throw new Error(`Prompt preset ${presetId ?? "(none)"} is unavailable`);
-        const promptActiveAgentIds = Array.isArray(chatMeta.activeAgentIds)
-          ? (chatMeta.activeAgentIds as string[])
-          : [];
-        const activePromptAgentIds = filterGameInternalAgentIds(chatMode, promptActiveAgentIds);
-        const shownTrackers = await loadShownTrackers(db, {
-          chatMode: chatMode as ChatMode,
-          activeAgentIds: activePromptAgentIds,
-        });
         const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
           agentsEnabled: chatMeta.enableAgents === true,
           ...shownTrackers,
@@ -1085,6 +1107,7 @@ export async function peekChatPrompt(
           lorebookCharacterIds,
           decisions: promptMacroContext.decisions,
           lorebookDecisions,
+          sharedReferenceSources: personaStatEffects,
           groupCharacterIds: assistantCharacterIds,
           personaId,
           personaName,
@@ -1363,6 +1386,13 @@ export async function peekChatPrompt(
           }
         }
 
+        // Texts added after assembly resolve with the preset's values, as in a real reply.
+        const assembledMacroContext = {
+          ...promptMacroContext,
+          ...assembled.referenceMacros,
+          variables: assembled.macroVariables,
+          agentData: { ...promptMacroContext.agentData, ...assembled.macroAgentData },
+        };
         // #10253: where the preset's Others' Public Faces marker puts them, or after the first system message.
         // No responder is picked, so no face is left out; each real turn leaves out the responder's own.
         let othersPublicFacesNote: string | undefined;
@@ -1372,13 +1402,7 @@ export async function peekChatPrompt(
             profilesById,
             activeCharacterIds: assistantCharacterIds,
             targetCharacterId: "",
-            // Resolve faces with the preset's values, as a real reply does.
-            promptMacroContext: {
-              ...promptMacroContext,
-              ...assembled.referenceMacros,
-              variables: assembled.macroVariables,
-              agentData: { ...promptMacroContext.agentData, ...assembled.macroAgentData },
-            },
+            promptMacroContext: assembledMacroContext,
             wrapFormat,
           });
           placeOtherPublicFacesBlock(assembled.messages, block);
@@ -1413,6 +1437,8 @@ export async function peekChatPrompt(
             activeAgentIds: [...activeAgentIds, ...shownTrackers.customAgentTrackers],
             characterFieldsOff,
             personaFieldSettings: shownTrackers.personaFieldSettings,
+            personaStatBars,
+            readPersonaStatEffect: personaStatEffectReader((effect) => resolveMacros(effect, assembledMacroContext)),
             presentRange,
           });
           insertPeekContextBlock(assembled.messages, contextBlock);

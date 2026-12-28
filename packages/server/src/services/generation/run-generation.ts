@@ -591,6 +591,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import {
   buildAgentReferenceContextBlock,
+  agentTrackingNotes,
   effectiveAgentPromptTemplate,
   executeAgent,
   normalizeAgentContextSize,
@@ -599,7 +600,11 @@ import {
   resolveAgentResultType,
   type AgentExecConfig,
 } from "../agents/agent-executor.js";
-import { configuredPersonaPools } from "../agents/persona-stat-bars.js";
+import {
+  configuredPersonaPools,
+  configuredPersonaStatBars,
+  personaTrackingNotes,
+} from "../agents/persona-stat-bars.js";
 import { matchCustomAgentActivation } from "../../routes/generate/agent-activation.js";
 import { listCharacterSprites } from "../game/sprite.service.js";
 import {
@@ -1178,7 +1183,12 @@ import {
   placeOtherPublicFacesBlock,
 } from "./character-prompt-context.js";
 import { injectSceneContextMessages, resolveSceneBusyCharacterIds } from "./scene-context-runtime.js";
-import { buildCommittedTrackerSections, injectCommittedTrackerContext } from "./committed-tracker-context.js";
+import {
+  buildCommittedTrackerSections,
+  injectCommittedTrackerContext,
+  personaStatEffectReader,
+  shownPersonaStatEffects,
+} from "./committed-tracker-context.js";
 import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
@@ -3841,6 +3851,13 @@ export function createGenerationRunner(
               ? (parsePresetParameters(resolvedPreset.parameters).reasoningEffort ?? null)
               : reasoningEffort,
         });
+        const personaStatBars = configuredPersonaStatBars(persona?.personaStats);
+        const personaStatEffects = shownPersonaStatEffects({
+          chatEnableAgents,
+          ...shownTrackers,
+          latestGameState: await selectedGameStateSnapshotPromise,
+          personaStatBars,
+        });
         const promptMacroContext = await buildPromptMacroContext({
           db,
           worldState: await selectedGameStateSnapshotPromise,
@@ -3875,10 +3892,11 @@ export function createGenerationRunner(
               agent.promptTemplate ?? "",
               JSON.stringify(agent.settings),
             ]),
-            ...(persona?.customFields?.map((field) => field.trackingNote ?? "") ?? []),
+            ...personaTrackingNotes(persona),
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",
+            ...personaStatEffects,
           ],
           nameCharacterReferences: !(presetId && resolvedPreset && chatMode !== "conversation" && chatMode !== "game"),
           swipeOverride: loreSwipeOverride,
@@ -4052,6 +4070,7 @@ export function createGenerationRunner(
             chatMeta.groupScenarioText,
             // Resolved in the same macro pass as the prompt.
             chatMeta.authorNotes,
+            ...personaStatEffects,
             // Conversation mode's system prompt replaces the preset sections: the chat's
             // own prompt when it has one, otherwise the preset's.
             ...(chatMode === "conversation"
@@ -4474,7 +4493,10 @@ export function createGenerationRunner(
             individualGroupTurns: deferGroupPromptRegex,
             cardTexts: promptCardTexts,
             // Injected below, after assembly.
-            sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
+            sharedReferenceSources: [
+              ...(typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : []),
+              ...personaStatEffects,
+            ],
             personaId,
             personaName,
             personaPhoneticName,
@@ -7242,6 +7264,7 @@ export function createGenerationRunner(
           beholderState: latestBeholderState,
           wrapFormat,
           characterFieldsOff,
+          personaStatBars,
         });
 
         // Free keyword and cadence checks have already removed ineligible agents.
@@ -8040,6 +8063,8 @@ export function createGenerationRunner(
           chatMetadata: chatMeta,
           wrapFormat,
           characterFieldsOff,
+          personaStatBars,
+          readPersonaStatEffect: personaStatEffectReader(resolvePersonaPromptMacros),
           presentRange: activeChatSummarySource.layout?.presentRange,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);
@@ -8517,7 +8542,11 @@ export function createGenerationRunner(
         for (const agent of pipelineAgents) {
           if (agent.phase === "post_processing") continue;
           const start = preReplyAgentDecisionTexts.length;
-          collectDecisionTexts([effectiveAgentPromptTemplate(agent), agent.settings], preReplyAgentDecisionTexts, 1);
+          collectDecisionTexts(
+            [effectiveAgentPromptTemplate(agent), agent.settings, agentTrackingNotes(agent.type, agentContext)],
+            preReplyAgentDecisionTexts,
+            1,
+          );
           if (start === preReplyAgentDecisionTexts.length) continue;
           const texts = preReplyAgentDecisionTexts.slice(start);
           preReplyAgentDecisionGroups.push(
@@ -15071,7 +15100,11 @@ export function createGenerationRunner(
               ...pipelineAgents.filter((agent) => agent.phase === "post_processing"),
               ...activatedTextRewriteRunAgents,
               ...(lorebookKeeperAgent ? [lorebookKeeperAgent] : []),
-            ].map((agent) => [effectiveAgentPromptTemplate(agent), agent.settings]),
+            ].map((agent) => [
+              effectiveAgentPromptTemplate(agent),
+              agent.settings,
+              agentTrackingNotes(agent.type, agentContext),
+            ]),
           );
 
           const postAgentDecisions =

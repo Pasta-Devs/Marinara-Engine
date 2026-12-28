@@ -63,6 +63,8 @@ import {
   resolveCharacterTrackerFieldSettings,
   flattenAgentConditionalMacros,
   normalizeRpgStatPools,
+  findPersonaStatBar,
+  personaStatMin,
   resolveMacros,
   extractLeadingThinkingBlocks,
   findInvalidInventoryTrackerRow,
@@ -3224,6 +3226,9 @@ export function formatAgentMainResponseForPrompt(context: AgentContext, preserve
     .join("\n\n");
 }
 
+/** What the Persona Stats agent reads about a bar's direction; the usual one goes without saying. */
+const PERSONA_STAT_DIRECTION_HINTS = { low_bad: "", high_bad: ", high is bad", neutral: ", neutral" } as const;
+
 /**
  * Build the lore block for the system message from the agent context.
  * Contains the character and persona context selected for this request.
@@ -3232,7 +3237,7 @@ export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
   trackerSections: TrackerContextSections = new Set(),
-  /** This request includes the Persona Stats agent, the only reader of the card's tracking notes (#11940). */
+  /** This request includes the Persona Stats agent, the only reader of a bar's direction and the card's tracking notes. */
   tracksPersonaStats = false,
 ): string {
   const parts: string[] = [];
@@ -3297,7 +3302,13 @@ export function buildLoreBlock(
         context.gameState?.personaStats,
         context.persona.personaStats.bars,
       )) {
-        parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
+        const bar = findPersonaStatBar(context.persona.personaStats.bars, definition.name);
+        const min = personaStatMin(bar, definition.max);
+        const direction = tracksPersonaStats ? PERSONA_STAT_DIRECTION_HINTS[bar?.direction ?? "low_bad"] : "";
+        const note = tracksPersonaStats ? trackingNoteText(context, bar?.trackingNote) : "";
+        parts.push(
+          `- ${definition.name} (${min !== 0 ? `min ${min}, ` : ""}max ${definition.max}${direction}, color ${definition.color})${note ? `: ${note}` : ""}`,
+        );
       }
     }
     if (tracksPersonaStats) {
@@ -3332,19 +3343,40 @@ export function buildLoreBlock(
   return parts.join("\n");
 }
 
-/**
- * A line for each of the chat's persona custom fields whose card field has a tracking note. A note's macros resolve
- * like an agent prompt's, so what one writes stays inside it.
- */
-function personaCustomFieldNotes(context: AgentContext): string[] {
+/** A card's tracking note on one line. Its macros resolve like an agent prompt's, so what one writes stays inside it. */
+function trackingNoteText(context: AgentContext, note: string | undefined): string {
+  return note ? resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ").trim() : "";
+}
+
+/** The chat's persona custom fields, each with the tracking note its card field has. */
+function notedPersonaCustomFields(context: AgentContext): Array<{ name: string; note: string | undefined }> {
   const notes = new Map(
     context.persona?.customFields?.map((field) => [comparableFieldName(field.name), field.trackingNote]),
   );
-  return (context.gameState?.playerStats?.personaCustomFields ?? []).filter(isNamedTrackerRow).flatMap(({ name }) => {
-    const note = notes.get(comparableFieldName(name));
-    const text = note && resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ");
+  return (context.gameState?.playerStats?.personaCustomFields ?? [])
+    .filter(isNamedTrackerRow)
+    .map(({ name }) => ({ name, note: notes.get(comparableFieldName(name)) }));
+}
+
+/** A line for each of the chat's persona custom fields whose card field has a tracking note. */
+function personaCustomFieldNotes(context: AgentContext): string[] {
+  return notedPersonaCustomFields(context).flatMap(({ name, note }) => {
+    const text = trackingNoteText(context, note);
     return text ? [`- ${name}: ${text}`] : [];
   });
+}
+
+/** The tracking notes an agent's request shows, as the card has them, so that their Decision questions are asked too. */
+export function agentTrackingNotes(agentType: string, context: AgentContext): string[] {
+  if (agentType !== "persona-stats") return [];
+  const config = context.persona?.personaStats;
+  const bars = config?.enabled && !context.personaStatsFieldSettings?.fieldsOff.includes("stats") ? config.bars : [];
+  return [
+    ...resolvePersonaStatBars(context.gameState?.personaStats, bars).map(
+      ({ name }) => findPersonaStatBar(bars, name)?.trackingNote,
+    ),
+    ...notedPersonaCustomFields(context).map(({ note }) => note),
+  ].flatMap((note) => note || []);
 }
 
 const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;

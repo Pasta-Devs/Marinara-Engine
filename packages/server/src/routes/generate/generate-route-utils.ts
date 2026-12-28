@@ -4,6 +4,7 @@ import {
   characterCustomFieldTrackerLockKey,
   characterStatTrackerLockKey,
   characterTrackerLockPrefix,
+  clamp,
   customTrackerFieldLockPrefix,
   normalizeInventoryTrackerRows,
   normalizeGroupChatMode,
@@ -14,7 +15,9 @@ import {
   renameTrackerFieldLockPrefixes,
   trackerIdentitySlug,
   isTrackerFieldLocked,
+  findPersonaStatBar,
   personaStatComparableName,
+  personaStatMin,
   personaStatTrackerLockKey,
   personaPoolTrackerLockKey,
   personaPoolTrackerLockPrefix,
@@ -39,6 +42,7 @@ import {
   resolveTrackerRowsUpdate,
   roleplayInventoryTrackerRowLockPrefix,
   type CharacterStat,
+  type PersonaStatBar,
   type GameState,
   type InventoryTrackerRow,
   type InventoryTrackerGroup,
@@ -383,7 +387,7 @@ function parseSnapshotPersonaRows(raw: unknown): CharacterStat[] {
 function buildPersonaTotalsUpdate(
   input: unknown,
   saved: unknown,
-  configured: readonly CharacterStat[],
+  configured: readonly PersonaStatBar[],
   enabled: boolean | undefined,
   key: PersonaTrackerKey,
   lockState: GameState | null | undefined,
@@ -407,7 +411,8 @@ function buildPersonaTotalsUpdate(
     const value =
       typeof row.value === "number" || (typeof row.value === "string" && row.value.trim()) ? Number(row.value) : NaN;
     if (Number.isFinite(value)) {
-      changes.push({ name: bar.name, value: Math.max(0, Math.min(value, bar.max)) });
+      const min = personaStatMin(findPersonaStatBar(configured, bar.name), bar.max);
+      changes.push({ name: bar.name, value: clamp(value, min, bar.max) });
     }
   }
   if (!(enabled ?? rows.length > 0) || changes.length === 0) return undefined;
@@ -466,7 +471,7 @@ export function buildLockedPersonaTrackerPatch({
   lockState,
 }: {
   stats: unknown;
-  configuredBars: readonly CharacterStat[];
+  configuredBars: readonly PersonaStatBar[];
   pools?: unknown;
   configuredPools?: readonly CharacterStat[];
   hasPools?: boolean;
