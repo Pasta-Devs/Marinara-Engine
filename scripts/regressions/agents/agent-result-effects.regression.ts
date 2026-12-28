@@ -1894,6 +1894,19 @@ try {
       },
     },
     {
+      name: "a tracker backfill's save draws its portraits once every result is in (#11942)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const strict = { afterAll: [] as Array<() => void> };
+        const save = fakeDeps({ origin: "retry", strict }, { chatId: tracker.chatId, portraitSettings: portraitsOn });
+        await applyAgentResultEffect(characterResult, save.deps);
+        assert.deepEqual(save.portraitCalls, []);
+        for (const start of strict.afterAll) start();
+        assert.deepEqual(save.portraitCalls, ["Mira"]);
+        await save.backgroundSave;
+      },
+    },
+    {
       name: "the per-route step switches turn an extra off for that route only",
       run: async () => {
         const saved = { ...CHARACTER_TRACKER_STEPS.retry };

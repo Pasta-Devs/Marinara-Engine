@@ -213,8 +213,11 @@ export interface CharacterTrackerTarget {
 
 export interface AgentResultEffectDeps {
   origin: AgentResultEffectOrigin;
-  /** A tracker backfill: a result that cannot be applied throws, instead of being logged and left out. */
-  strict?: boolean;
+  /**
+   * A tracker backfill, whose results are applied all or not at all: one that cannot be applied throws, instead of being
+   * logged and left out. `afterAll` holds the background work that starts once every result is in.
+   */
+  strict?: { afterAll: Array<() => void> };
   chatId: string;
   /** The assistant message the agents ran for. */
   messageId: string | null;

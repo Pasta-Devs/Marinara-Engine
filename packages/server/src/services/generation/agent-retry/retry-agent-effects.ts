@@ -577,6 +577,7 @@ export async function applyRetryResultEffects(args: {
     chat?.mode === "game"
       ? storyScenesOf(retryMessageId ? (await chats.getMessage(retryMessageId))?.extra : null)
       : null;
+  const strict = args.strict ? { afterAll: [] as Array<() => void> } : undefined;
   for (const result of sortedResults) {
     if (signal.aborted) return;
     if (result.success && result.type === "text_rewrite" && result.data && typeof result.data === "object") {
@@ -706,7 +707,7 @@ export async function applyRetryResultEffects(args: {
     // this saves them.
     await applyAgentResultEffect(result, {
       origin,
-      strict: args.strict,
+      strict,
       chatId,
       messageId: retryMessageId,
       swipeIndex: retrySwipeIndex,
@@ -1564,6 +1565,7 @@ export async function applyRetryResultEffects(args: {
       }
     }
   }
+  for (const start of strict?.afterAll ?? []) start();
 
   assertRetryActive();
   const illustratorResult = sortedResults.find(

@@ -286,7 +286,8 @@ async function applyWardrobeChanges(
         // The toast follows what the chat wears, not the stored pick: a pick of the default and no pick wear the same.
         const was = worn(before);
         const now = worn(afterPick);
-        if ((was?.id ?? null) === (now?.id ?? null)) continue;
+        // A backfill's step reports every choice, because the chat may wear something else than its copy (#11942).
+        if (deps.origin !== "backfill" && (was?.id ?? null) === (now?.id ?? null)) continue;
         changed.push({
           characterId: card.id,
           characterName: card.name,

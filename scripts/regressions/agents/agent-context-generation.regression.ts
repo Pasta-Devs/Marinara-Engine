@@ -39,6 +39,7 @@ const trackerPrompts: string[] = [];
 const mainPrompts: string[] = [];
 const refusedPrompts: string[] = [];
 const agentQuestions: string[] = [];
+let portraitRequests = 0;
 let trackerOutputs: Record<string, unknown> = {};
 /** The backfill cases answer each request by what it reads; null refuses it. */
 let answerTrackers: ((prompt: string) => Promise<Record<string, unknown> | null>) | null = null;
@@ -53,6 +54,12 @@ const provider = await startFakeProvider(async (req, res, raw) => {
     }
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ answers }));
+    return;
+  }
+  if (req.url?.endsWith("/images/generations")) {
+    portraitRequests++;
+    res.writeHead(400, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: { message: "NO_PORTRAIT" } }));
     return;
   }
   const prompt = body.messages.map((message: { content: unknown }) => JSON.stringify(message.content)).join("\n");
@@ -1057,6 +1064,7 @@ try {
           items: [
             { id: "gown", name: "Ballgown", mode: "outfit", prose: "Silk." },
             { id: "armor", name: "Armor", mode: "outfit", prose: "Silk." },
+            { id: "linen", name: "Linen shirt", mode: "outfit", prose: "Linen.", default: true },
           ],
         },
       },
@@ -1415,6 +1423,18 @@ try {
   const answerFailing = answerTrackers;
   answerTrackers = pickGown;
   assert.deepEqual(outfitChanges(await backfill(dressed.id)), []);
+
+  // The outfit the card starts with is a choice too: it replaces the one the chat wears.
+  const redressed = await backfillChat({ presentCharacters: [] });
+  await chats.patchMetadata(
+    redressed.id,
+    setChatWardrobePick(JSON.parse(redressed.before.chat!.metadata), "character", mira.id, "outfit", "gown"),
+  );
+  answerTrackers = async (prompt) => ({
+    ...storyAnswers(prompt),
+    "character-tracker": { presentCharacters: [], wardrobe: [{ character: "Mira", outfit: "Linen shirt" }] },
+  });
+  assert.deepEqual(outfitChanges(await backfill(redressed.id, { keepFilled: false })), [["Linen shirt"]]);
   answerTrackers = answerFailing;
 
   // A step whose answers came but did not all reach the state is read again too, from the state before it.
@@ -1478,6 +1498,9 @@ try {
     // with a state, whose game checkpoint stays, and for one without.
     answerTrackers = async (prompt) => storyAnswers(prompt);
     whileSaving = async () => {};
+    const characterAgent = (await agents.list()).find((agent) => agent.type === "character-tracker")!;
+    const drawPortraits = { autoGenerateAvatars: true, imageConnectionId: connection.id };
+    await agents.update(characterAgent.id, { settings: { changeOutfitsFromStory: true, ...drawPortraits } });
     // The save's context asks once too.
     failAt = [6, 6];
     for (const hasState of [true, false]) {
@@ -1514,6 +1537,13 @@ try {
       assert.deepEqual(JSON.parse(after.chat!.metadata), JSON.parse(before.chat!.metadata));
       assert.deepEqual({ ...after, chat: null }, { ...before, chat: null });
     }
+    // Portraits are drawn once everything is saved.
+    failAt = [0, 0];
+    assert.equal(portraitRequests, 0);
+    await backfill((await backfillChat()).id);
+    for (let waited = 0; waited < 100 && portraitRequests === 0; waited++) await sleep(50);
+    assert.ok(portraitRequests > 0);
+    await agents.update(characterAgent.id, { settings: { changeOutfitsFromStory: true } });
   } finally {
     removeFailingProjection();
   }

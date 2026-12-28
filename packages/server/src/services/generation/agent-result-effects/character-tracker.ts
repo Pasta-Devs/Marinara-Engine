@@ -348,7 +348,11 @@ async function applyPresentCharacters(
     deps.trackers.emitGameStatePatch({ presentCharacters: characters, ...movedKeys });
     const activeCharacters = omitCharacterTrackerFields(characters, fieldSettings.fieldsOff);
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
-    if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
+    if (steps.drawPortraits) {
+      const draw = () => drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
+      if (deps.strict) deps.strict.afterAll.push(draw);
+      else draw();
+    }
 
     if (steps.journal) {
       await journalNewNpcs(activeCharacters, previousCharacters, cards, deps);
