@@ -667,45 +667,50 @@ const separated = await decodeRaw(
 assert.deepEqual(pixelAt(separated.data, width, 20, 10), pixelAt(curved, width, 20, 10));
 
 // A closed gap between two fingers can hold no pure matte pixel, near the backdrop or far from it (#11841). The skin
-// around it explains its color. A gem of the same size has a color of its own.
-for (const [matte, gem] of [
+// around it explains its color. Gems of the same size have a color of their own.
+for (const [matte, ...gems] of [
   [
     [255, 0, 255],
     [195, 35, 131],
+    [210, 0, 255],
   ],
   [
     [0, 255, 0],
     [36, 175, 84],
+    [0, 210, 45],
   ],
   [
     [0, 255, 255],
     [42, 157, 152],
+    [0, 210, 255],
   ],
 ] as const) {
   const size = 96;
   const skin = [212, 156, 130] as const;
+  const gold = [212, 156, 30] as const;
   const ink = [40, 28, 30] as const;
   const pixels = solidImage(size, size, [...matte, 255]);
   const paint = (x: number, y: number, color: readonly number[], shows = 0) => {
     const [red, green, blue] = color.map((value, channel) => Math.round(value + (matte[channel]! - value) * shows));
     setPixel(pixels, size, x, y, [red!, green!, blue!, 255]);
   };
-  for (let y = 8; y < 88; y++) for (let x = 8; x < 88; x++) paint(x, y, skin);
-  // Near the backdrop, deep inside, and long and narrow. The backdrop shows through the rim at 25%.
-  const gaps: { x: number; y: number; shows: number }[] = [];
-  for (const [left, top, wide, high] of [
-    [12, 34, 4, 6],
-    [34, 34, 4, 6],
-    [60, 14, 3, 30],
+  for (let y = 8; y < 88; y++) for (let x = 8; x < 88; x++) paint(x, y, y > 40 && x < 30 ? gold : skin);
+  // Near the backdrop, deep inside, in gold, and long and narrow. The backdrop shows through the rim at 25%.
+  const gaps: { x: number; y: number; color: readonly number[]; shows: number }[] = [];
+  for (const [left, top, wide, high, color] of [
+    [12, 24, 4, 6, skin],
+    [34, 34, 4, 6, skin],
+    [18, 60, 4, 6, gold],
+    [60, 14, 3, 30, skin],
   ] as const) {
     for (let y = 0; y < high; y++) {
       for (let x = 0; x < wide; x++) {
         const rim = x === 0 || x === wide - 1 || y === 0 || y === high - 1;
-        gaps.push({ x: left + x, y: top + y, shows: rim ? 0.25 : 0.6 });
+        gaps.push({ x: left + x, y: top + y, color, shows: rim ? 0.25 : 0.6 });
       }
     }
   }
-  for (const { x, y, shows } of gaps) paint(x, y, skin, shows);
+  for (const { x, y, color, shows } of gaps) paint(x, y, color, shows);
   // Dark ink around a gap hides the skin that its color could be compared with.
   for (let y = 0; y < 6; y++) {
     for (let x = 0; x < 6; x++) {
@@ -716,8 +721,10 @@ for (const [matte, gem] of [
   const kept: [number, number][] = [];
   for (let y = 0; y < 6; y++) {
     for (let x = 0; x < 4; x++) {
-      paint(74 + x, 34 + y, gem);
-      kept.push([74 + x, 34 + y]);
+      gems.forEach((gem, index) => {
+        paint(74 + x, 20 + 14 * index + y, gem);
+        kept.push([74 + x, 20 + 14 * index + y]);
+      });
     }
   }
   // An iris can have the color of a gap, but it goes around a pupil.
@@ -733,13 +740,13 @@ for (const [matte, gem] of [
   const { data } = await decodeRaw(
     (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, size, size))).buffer,
   );
-  for (const { x, y, shows } of gaps) {
+  for (const { x, y, color, shows } of gaps) {
     const { red, green, blue, alpha } = pixelAt(data, size, x, y);
     const label = `${x},${y} on ${matte}: ${[red, green, blue, alpha]}`;
     assert.ok(Math.abs(alpha - 255 * (1 - shows)) <= 3, `see through the gap at ${label}`);
     assert.ok(
-      [red, green, blue].every((value, channel) => Math.abs(value - skin[channel]!) <= 4),
-      `leave skin color in the gap at ${label}`,
+      [red, green, blue].every((value, channel) => Math.abs(value - color[channel]!) <= 4),
+      `leave the color around the gap at ${label}`,
     );
   }
   for (let y = 61; y < 65; y++) {

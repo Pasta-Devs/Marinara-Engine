@@ -847,7 +847,7 @@ export async function removeUniformSpriteBackgroundPng(
       if (!closed) continue;
 
       const rim: number[] = [];
-      const beyond: RgbColor[] = [];
+      const beyond: number[] = [];
       let ring = gap;
       for (let reach = 1; reach <= 3; reach++) {
         const outer: number[] = [];
@@ -856,8 +856,7 @@ export async function removeUniformSpriteBackgroundPng(
             if (seen.has(next) || tint[next]! > 8 || matteProximity[next] === 1) return;
             seen.add(next);
             outer.push(next);
-            if (reach === 1) rim.push(next);
-            else beyond.push(readPixel(next, data));
+            (reach === 1 ? rim : beyond).push(next);
           });
         }
         ring = outer;
@@ -872,7 +871,18 @@ export async function removeUniformSpriteBackgroundPng(
         });
       if (gap.some(isInside) || rim.some(isInside)) continue;
 
-      const beside = [...rim.map((index) => readPixel(index, data)), ...beyond];
+      /** The colors of these pixels, with near duplicates left out. */
+      const colorsOf = (indexes: number[]) => {
+        const colors = new Map<number, RgbColor>();
+        for (const index of indexes) {
+          const color = readPixel(index, data);
+          colors.set(((color.red >> 2) << 12) | ((color.green >> 2) << 6) | (color.blue >> 2), color);
+        }
+        return [...colors.values()];
+      };
+      const besideColors = colorsOf([...rim, ...beyond]);
+      // The first clean pixel can still hold a little of the gap, so the ones after it give the color to restore.
+      const beyondColors = colorsOf(beyond);
       const bestBlend = (index: number, colors: RgbColor[]) => {
         const observed = readPixel(index, data);
         let best = { coverage: 1, residual: Infinity };
@@ -882,20 +892,20 @@ export async function removeUniformSpriteBackgroundPng(
         }
         return best;
       };
-      const blends = [...core].map((index) => bestBlend(index, beside));
+      const blends = [...core].map((index) => bestBlend(index, besideColors));
       const middle = blends.sort((left, right) => left.coverage - right.coverage).slice(0, Math.ceil(core.size / 2));
       const backdrop = middle.filter(({ coverage, residual }) => coverage <= 0.7 && residual <= 10);
-      // Almost pure backdrop needs no comparison. An outline can hide the color that it is mixed with.
-      if (peakTint < matteChromaDominance * 0.8 && backdrop.length <= (middle.length * 2) / 3) continue;
+      // An outline hides the color beside the gap. Strong backdrop with only dark ink mixed in needs no comparison.
+      const peakColor = readPixel(peak, data);
+      const isOutlined = peakTint >= matteChromaDominance * 0.6 && isMatteShade(peakColor, chromaDominance(peakColor));
+      if (!isOutlined && backdrop.length <= (middle.length * 2) / 3) continue;
       for (const index of [...gap, ...rim]) {
         const observed = readPixel(index, data);
-        // The first clean pixel can still hold a little of the gap, so compare it with the two after it.
-        const inRim = tint[index]! <= 8;
-        const { coverage, residual } = bestBlend(index, inRim ? beyond : beside);
+        const { coverage, residual } = bestBlend(index, beyondColors);
         // A color of its own is not a mix with the colors beside it. Clean ink stays, and a tinted outline loses its tint.
         const isMix = residual <= chromaTolerance;
-        if (inRim && !isMix) continue;
-        const tintCoverage = 1 - chromaDominance(observed) / matteChromaDominance;
+        if (tint[index]! <= 8 && !isMix) continue;
+        const tintCoverage = 1 - tint[index]! / matteChromaDominance;
         unmixPixel(pixelOffset(index), observed, isMix ? Math.min(coverage, tintCoverage) : tintCoverage);
       }
     }
