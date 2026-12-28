@@ -104,7 +104,7 @@ You can write a mask in your own message, or when you edit any message. When you
 
 > **Note:** The truth can still reach you in other ways. A character may let it slip in a reply. Agents that read whispers, such as trackers and Lorebook Keeper, read masks too, and what they write may give the truth away. [Peek Prompt](../chats/peek-prompt.md) shows the whole prompt, with every truth in it.
 
-Chat summaries and Advanced Memory read only the phrase. In a hosted multiplayer room, guests and agents get only the phrase too.
+Chat summaries and [Advanced Memory Recall](../agents/advanced-memory.md) read only the phrase. In a hosted multiplayer room, guests and agents get only the phrase too.
 
 ## Notes in a Merged group
 
