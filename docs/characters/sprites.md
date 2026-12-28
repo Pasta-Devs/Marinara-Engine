@@ -92,8 +92,8 @@ Before you start: add an image-generation connection. For animated sprites you a
 1. Open **Add sprites** and click **Generate Sprite**. The **Generate Sprites** window opens.
 2. Choose a source at the top: **Expressions (Portrait)** or **Full-body**.
 3. Pick an **Image Generation Connection**.
-4. Optionally add up to four **Reference Images**, or tick a box to use the current avatar or the character sheet as a reference. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) is sent with the request, so the new sprites look like the ones you have.
-5. Write an **Appearance Description**. It is required.
+4. Optionally add **Reference Images**, or tick a box to use the current avatar or the [Character Sheet](#character-sheet) as a reference. Up to four pictures are sent, and each ticked box counts as one. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) is sent with the request, so the new sprites look like the ones you have.
+5. Write an **Appearance Description**. It is required, unless **Use the character sheet as a reference** is ticked.
 6. Optionally turn on **Transparent sprite background**. Marinara makes the background see-through. A model that draws see-through pictures is asked for one, and its edges are kept exactly as drawn. Any other model draws a plain green, magenta or cyan background that differs from your **Appearance Description** colors, and Marinara removes it. The line under the box says which applies. Which models draw see-through pictures is set on the connection: see [Transparent backgrounds](../media/image-providers.md#transparent-backgrounds).
 7. Set **Expression Count** (or **Pose Count** for full-body) and pick which expressions or poses to make.
 8. Optional, for expressions: tick **Flag faces that don't match their expression**. A [decision model that reads pictures](../connections/decision-models.md#features-that-look-at-pictures) looks at each face after it is drawn and marks any that may not show its expression with **Check**, so you can untick or redraw it. Each face takes a moment. Without such a model, the box is greyed out.
@@ -153,7 +153,13 @@ Click **Select** to show checkboxes and **Select all sprites**, then drag the se
 
 ### Character Sheet
 
-The **Character Sheet** sits at the top of the **Images** section, above the sprites, and opens with **Manage**. Create or upload a sheet there. Turn on **Use character sheet** to prefer it for the character's likeness.
+The **Character Sheet** sits at the top of the **Images** section, above the sprites. It is a picture that shows image models how the character looks, often from several sides. Click **Manage** to create, upload or pick one.
+
+**Use as reference for illustrations**, under the sheet, sends the sheet in place of the avatar in pictures from the [Illustrator](../media/illustrator-agent.md), [selfies](../conversation/selfies.md) and clips. The Illustrator and selfies send it even when **Send Avatar References** is off. Clips follow that setting. The image service must accept reference pictures, and some charge for each one: NovelAI charges Anlas.
+
+When you generate an avatar, an outfit picture, stickers, emoji or sprites, tick **Use the character sheet as a reference** to draw them from the sheet. You can then leave the description empty. The box starts ticked when **Use as reference for illustrations** is on, and the avatar's box then starts unticked. You can tick both.
+
+If the box is greyed out, the connection can't take reference pictures. Pick another connection or write a description.
 
 ## Export sprites
 

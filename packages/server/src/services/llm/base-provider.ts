@@ -319,6 +319,16 @@ function saysQuotaExhausted(body: string): boolean {
   }
 }
 
+/** The seconds to wait that AI Horde writes into the error body too (`metadata.retry_after`), in milliseconds. */
+function bodyRetryAfterMs(body: string): number | undefined {
+  try {
+    const seconds = JSON.parse(body)?.error?.metadata?.retry_after;
+    return typeof seconds === "number" && seconds >= 0 ? seconds * 1000 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Read the status + Retry-After off a Response and build a typed rate-limit-aware error. `body` is the whole error
  * body, before it is shortened for the message.
@@ -326,7 +336,7 @@ function saysQuotaExhausted(body: string): boolean {
 export function llmHttpErrorFromResponse(message: string, response: Response, body = ""): LLMHttpError {
   return new LLMHttpError(message, {
     status: response.status,
-    retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")),
+    retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")) ?? bodyRetryAfterMs(body),
     quotaExhausted: response.status === 429 && saysQuotaExhausted(body),
   });
 }
@@ -553,6 +563,18 @@ export function measureContextBudget(messages: ChatMessage[], options: ContextFi
   const inputBudget = Math.max(0, maxContext - reservedTokens - maxTokens);
   const estimatedTokens = estimateMessagesTokens(messages);
   return { maxContext, reservedTokens, maxTokens, inputBudget, estimatedTokens, fits: estimatedTokens <= inputBudget };
+}
+
+/** All that a request's prompt takes: its messages, its tools and its response format. */
+export function estimatePromptTokens(
+  messages: ChatMessage[],
+  options: Pick<ContextFitOptions, "tools" | "responseFormat">,
+): number {
+  return (
+    estimateMessagesTokens(messages) +
+    estimateToolDefinitionTokens(options.tools) +
+    (options.responseFormat ? estimateStructuredTokens(options.responseFormat) : 0)
+  );
 }
 
 function cloneMessages(messages: ChatMessage[]): ChatMessage[] {

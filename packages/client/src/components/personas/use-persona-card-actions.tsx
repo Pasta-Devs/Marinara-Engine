@@ -74,6 +74,7 @@ import { canEditAvatar, usePrepareAvatarEdit, type EntityEditableImage } from ".
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
 import { useCharacterSprites } from "../../hooks/use-characters";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
+import { useCharacterSheetReference } from "../ui/character-sheet-reference";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import { EditorSection } from "../ui/EditorShell";
@@ -234,6 +235,7 @@ export function usePersonaCardActions({
   const [characterSheetGeneratorOpen, setCharacterSheetGeneratorOpen] = useState(false);
   const [galleryCreateOpen, setGalleryCreateOpen] = useState(false);
   const tagGalleryCreation = useTagPersonaGalleryImage(personaId ?? "");
+  const characterSheet = useCharacterSheetReference("persona", personaId, personaForm);
   const { data: characterSheetSprites } = useCharacterSprites(
     characterSheetGeneratorOpen || galleryCreateOpen ? personaId : null,
   );
@@ -884,6 +886,7 @@ export function usePersonaCardActions({
             )}
             negativeTags={personaForm.imageAppearanceEnabled ? personaForm.imageNegativeTags.trim() : ""}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             onClose={() => setAvatarGeneratorOpen(false)}
             onUseAvatar={handleGeneratedAvatar}
           />
@@ -919,6 +922,7 @@ export function usePersonaCardActions({
               onSave: handleGalleryCreation,
             }}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             neutralFullBodyReferenceUrl={
               characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
             }
@@ -1027,6 +1031,7 @@ export function usePersonaCardActions({
                       cardName={personaForm.name}
                       defaultAppearance={personaForm.appearance || personaForm.description}
                       defaultAvatarUrl={avatarPreview}
+                      characterSheet={characterSheet}
                       wardrobe={wardrobeJumps.sprites(personaForm.wardrobe.items)}
                     />
                   }

@@ -39,7 +39,7 @@ To start the introduction later, or to play it again:
 1. Go to the Home screen.
 2. Click the **Introduction to AI roleplay** bookmark, or click **Introduction to AI roleplay** in the **Learn the Engine** widget.
 
-Mari's card stands beside the real screens, and a ring shows what to click or fill in next. A card that asks you to do something goes on when you have done it. A card that asks you to type has a **Next** button that turns on once the field has text.
+Mari's card stands beside the real screens, and a ring shows what to click or fill in next. A card that asks you to do something goes on when you have done it. The card for your first message goes on when your character has answered. A card that asks you to type has a **Next** button that turns on once the field has text.
 
 You choose your own way:
 

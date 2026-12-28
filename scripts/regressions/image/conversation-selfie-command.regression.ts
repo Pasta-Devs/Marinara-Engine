@@ -14,8 +14,10 @@
 // - an activated lorebook entry's picture goes only to an image connection that takes references, and never to one
 //   that would start the picture from it.
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { giveCharacterSheet } from "../fixtures/character-sheet.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
@@ -47,10 +49,12 @@ const { createCharacterGalleryStorage } =
   await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
 const { createPersonaGalleryStorage } =
   await import("../../../packages/server/src/services/storage/persona-gallery.storage.js");
-const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
+const { characterDataSchema, parseChatImageGenerationRecord, replaceBuiltInAgentDefinitions } =
+  await import("../../../packages/shared/dist/index.js");
 const { saveLorebookImage } = await import("../../../packages/server/src/services/lorebook/lorebook-images.js");
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const sheetPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 // Which address each prompt-writer request reached, and every prompt sent to the image service.
 const writerUrls: string[] = [];
 // What each prompt-writer request asked, as JSON of its messages.
@@ -815,6 +819,33 @@ try {
     "the chat's own Selfie model wins",
   );
   await connections.update(image.id, { defaultForAgents: false });
+
+  // #11975: a card that sends its character sheet does so without Send Avatar References; a plain avatar waits for it.
+  const xaiMeta = { ...chatMeta, imageGenConnectionId: xai.id };
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "aster.png"), Buffer.from(png, "base64"));
+  await characters.update(aster.id, {}, "/api/avatars/file/aster.png");
+  await selfie({ chatMeta: xaiMeta });
+  assert.deepEqual(initImages, [], "no avatar goes with the setting off");
+  await giveCharacterSheet({
+    db,
+    storeDir: store.dir,
+    characterId: aster.id,
+    picture: Buffer.from(sheetPng, "base64"),
+  });
+  assert.match(await selfie({ chatMeta: xaiMeta }), /reference images of Aster/u);
+  assert.deepEqual(initImages, [sheetPng], "the sheet goes");
+  await selfie({ chatMeta: { ...xaiMeta, selfieUseAvatarReferences: true } });
+  assert.deepEqual(initImages, [sheetPng], "and stands in for the avatar with the setting on");
+  // DALL-E 3 never sees a reference picture, so none is prompted for or recorded for Regenerate.
+  const recordedSheets = async () =>
+    (await createGalleryStorage(db).listByChatId(conversation.id)).filter((row) =>
+      parseChatImageGenerationRecord(row.generation)?.references.characterIds.includes(aster.id),
+    ).length;
+  const sheetsSent = await recordedSheets();
+  assert.ok(sheetsSent >= 2, "the pictures drawn from the sheet record its card");
+  assert.doesNotMatch(await selfie({}), /reference images/u);
+  assert.equal(await recordedSheets(), sheetsSent, "no picture went, so none is recorded");
 
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({

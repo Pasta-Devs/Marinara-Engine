@@ -35,6 +35,7 @@ import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/charac
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
+import { useCharacterSheetReference } from "../ui/character-sheet-reference";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import {
   ArrowRightLeft,
@@ -324,6 +325,7 @@ export function useCharacterCardActions({
   const [characterSheetGeneratorOpen, setCharacterSheetGeneratorOpen] = useState(false);
   const [galleryCreateOpen, setGalleryCreateOpen] = useState(false);
   const tagGalleryCreation = useTagCharacterGalleryImage(characterId ?? "");
+  const characterSheet = useCharacterSheetReference("character", characterId, formData?.extensions);
   const { data: characterSheetSprites } = useCharacterSprites(
     characterSheetGeneratorOpen || galleryCreateOpen ? characterId : null,
   );
@@ -1222,6 +1224,7 @@ export function useCharacterCardActions({
             )}
             negativeTags={imageNegativeTagsGeneratorSeed(formData.extensions)}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             onClose={() => setAvatarGeneratorOpen(false)}
             onUseAvatar={handleGeneratedAvatar}
           />
@@ -1259,6 +1262,7 @@ export function useCharacterCardActions({
               onSave: handleGalleryCreation,
             }}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             neutralFullBodyReferenceUrl={
               characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
             }
@@ -1372,6 +1376,7 @@ export function useCharacterCardActions({
                         (formData.extensions.appearance as string) ?? formData.description,
                       )}
                       defaultAvatarUrl={avatarPreview}
+                      characterSheet={characterSheet}
                       wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
                     />
                   }

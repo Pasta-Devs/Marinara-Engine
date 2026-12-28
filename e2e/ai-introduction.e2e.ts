@@ -156,8 +156,8 @@ async function shareCards(page: Page, name: string | null) {
   );
 }
 
-/** A stand-in AI service that lists two models and answers every message. */
-async function startProvider() {
+/** A stand-in AI service that lists two models and answers every message after the first `failures`. */
+async function startProvider(failures = 0) {
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (part) => (body += part));
@@ -168,6 +168,10 @@ async function startProvider() {
       };
       if (req.url === "/v1/models") return json({ data: [{ id: "horde/alpha" }, { id: "horde/beta" }] });
       if (req.url !== "/v1/chat/completions") return void res.writeHead(404).end();
+      if (failures > 0) {
+        failures -= 1;
+        return void res.writeHead(500).end("The volunteers are busy.");
+      }
       const content = "Hello yourself!";
       if (!(JSON.parse(body) as { stream?: boolean }).stream) {
         return json({ choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }] });
@@ -381,7 +385,7 @@ test("writing a character, no persona and the free connection end in a first cha
 }, testInfo) => {
   test.setTimeout(240_000);
   const name = `Introduced ${testInfo.project.name}`;
-  const provider = await startProvider();
+  const provider = await startProvider(1);
   const { items: rows, hidden: hiddenRows } = await hideExistingItems(page, request, "/api/connections");
   const { hidden: hiddenAccounts } = await hideExistingItems(page, request, "/api/connection-accounts");
   let savedKey: unknown;
@@ -472,6 +476,12 @@ test("writing a character, no persona and the free connection end in a first cha
     await composer.fill("Hello there!");
     await page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).click();
     await expect(page.locator("[data-chat-scroll]")).toContainText("Hello there!");
+    // The first reply fails: Mari stays, says so and points at Retry. The next card comes with the reply.
+    await expect(card(page)).toContainText("The answer didn't come through.");
+    await onCard(page, "chat-hello");
+    const retry = '[data-tour="failed-reply-retry"]';
+    await ringsControl(page, retry);
+    await page.locator(retry).filter({ visible: true }).click();
     await expect(page.locator("[data-chat-scroll]")).toContainText("Hello yourself!");
     for (const id of ["chat-answers", "chat-memory", "agents"]) {
       await onCard(page, id);

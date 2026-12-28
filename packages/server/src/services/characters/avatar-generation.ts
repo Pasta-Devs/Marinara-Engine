@@ -44,6 +44,14 @@ import {
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
+import {
+  appearanceMissing,
+  appearanceMissingToDraw,
+  resolveSheetAppearance,
+  requireReadableSheet,
+  SHEET_REFERENCE_UNSUPPORTED_MESSAGE,
+  sheetReferenceUnsupported,
+} from "../image/sheet-appearance.js";
 import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
@@ -51,7 +59,6 @@ import {
   sanitizeCharacterPrompts,
   supportsNovelAiCharacterPrompts,
 } from "../image/character-prompts.js";
-import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
 import { getAgentFallbackPrompt, resolveEffectiveAgentSettings } from "../generation/agent-resolution.js";
 import type { GenerationFallbackNotifier } from "../generation/fallback-notification.js";
 import type { AvatarPromptOverride } from "../avatars/generation/pngtuber-variants.js";
@@ -67,6 +74,8 @@ export type AvatarGenerationBody = {
   /** Sticker and emoji sheets: the names drawn, one cell each, in grid order. */
   stickers?: string[];
   referenceImages?: string[];
+  /** One of `referenceImages` is the card's character sheet, so `appearance` may be empty (#11975). */
+  characterSheetReference?: boolean;
   /** NovelAI V5: false when the prompt names the outfit, so the references keep only the likeness. */
   preferReferenceOutfit?: boolean;
   width?: number;
@@ -292,7 +301,7 @@ async function buildAvatarGenerationPrompt(
   transparencyTags = false,
 ): Promise<{ prompt: string; preserveSourcePrompt: boolean; userPositive?: string }> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
-  const appearance = body.appearance?.trim() || name;
+  const appearance = body.appearance?.trim() ?? "";
   const builtIn = (prompt: string) => ({ prompt, preserveSourcePrompt: false });
   if (body.purpose === "cover") {
     return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance }));
@@ -332,7 +341,9 @@ async function buildAvatarGenerationPrompt(
   };
 }
 
-async function resolveAvatarGenerationConnection(db: DB, body: AvatarGenerationBody) {
+/** The connection, the request with the appearance its prompt uses, and the fallback connection. */
+async function resolveAvatarGenerationRequest(db: DB, request: AvatarGenerationBody, drawing: boolean) {
+  const body = { ...request };
   if (body.purpose !== undefined && !AVATAR_GENERATION_PURPOSES.includes(body.purpose)) {
     return {
       error: `purpose must be ${AVATAR_GENERATION_PURPOSES.slice(0, -1).join(", ")} or ${AVATAR_GENERATION_PURPOSES.at(-1)}`,
@@ -341,7 +352,11 @@ async function resolveAvatarGenerationConnection(db: DB, body: AvatarGenerationB
   if (!body.connectionId) {
     return { error: "connectionId is required" as const };
   }
-  if (!body.appearance?.trim()) {
+  // Only a picture of the character can be drawn from their sheet: not a place, a cover or the sheet itself.
+  if (body.purpose === "background" || body.purpose === "cover" || body.purpose === "character-sheet") {
+    delete body.characterSheetReference;
+  }
+  if (drawing ? appearanceMissingToDraw(body) : appearanceMissing(body)) {
     return { error: "appearance description is required" as const };
   }
 
@@ -350,7 +365,11 @@ async function resolveAvatarGenerationConnection(db: DB, body: AvatarGenerationB
   if (!conn || conn.provider !== "image_generation") {
     return { error: "Image generation connection not found or could not be decrypted" as const };
   }
-  return { conn };
+  if (sheetReferenceUnsupported(body, conn)) {
+    return { error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE };
+  }
+  const { appearance, fallback } = await resolveSheetAppearance(connections, body, conn);
+  return { conn, body: { ...body, appearance }, fallback };
 }
 
 /** How many native NovelAI captions a connection takes: 0 for any connection that is not NovelAI V4+ on its own host. */
@@ -398,9 +417,10 @@ export async function describeAvatarPromptWriter(
 }
 
 /** The prompt a generation would send, for the user to review before drawing. */
-export async function previewAvatarGeneration(db: DB, body: AvatarGenerationBody) {
-  const resolved = await resolveAvatarGenerationConnection(db, body);
+export async function previewAvatarGeneration(db: DB, request: AvatarGenerationBody) {
+  const resolved = await resolveAvatarGenerationRequest(db, request, false);
   if ("error" in resolved) return refuse(400, resolved.error!);
+  const body = resolved.body;
 
   const imageSettings = await loadImageGenerationUserSettings(db);
   const isCover = body.purpose === "cover";
@@ -458,11 +478,15 @@ export async function previewAvatarGeneration(db: DB, body: AvatarGenerationBody
 }
 
 /** Draw the picture. `onFallback` tells the client when a fallback connection drew it. */
-export async function generateAvatarImage(db: DB, body: AvatarGenerationBody, onFallback: GenerationFallbackNotifier) {
-  const resolved = await resolveAvatarGenerationConnection(db, body);
+export async function generateAvatarImage(
+  db: DB,
+  request: AvatarGenerationBody,
+  onFallback: GenerationFallbackNotifier,
+) {
+  const resolved = await resolveAvatarGenerationRequest(db, request, true);
   if ("error" in resolved) return refuse(400, resolved.error!);
 
-  const conn = resolved.conn;
+  const { conn, body, fallback: imageFallback } = resolved;
   const imageSettings = await loadImageGenerationUserSettings(db);
   const isCover = body.purpose === "cover";
   const purposeInfo = avatarGenerationPurposeInfo(body.purpose);
@@ -499,6 +523,7 @@ export async function generateAvatarImage(db: DB, body: AvatarGenerationBody, on
     // A negative test walks the string; `^[A-Za-z0-9+/=\s]+$` recurses once per character in V8's regexp interpreter.
     .filter((image) => image.startsWith("data:image/") || (image.length > 0 && !/[^A-Za-z0-9+/=\s]/.test(image)))
     .slice(0, 4);
+  requireReadableSheet(request.appearance, referenceImages);
 
   const imgModel = conn.model || "";
   const imgBaseUrl = conn.baseUrl || "https://image.pollinations.ai";
@@ -510,7 +535,6 @@ export async function generateAvatarImage(db: DB, body: AvatarGenerationBody, on
     imageSettings.styleProfiles,
     body.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
   );
-  const imageFallback = await resolveImageConnectionFallback(createConnectionsStorage(db), conn.id);
   const seeThrough = gallerySheetWantsTransparency(body.purpose, conn);
   const compiled = promptOverride
     ? {

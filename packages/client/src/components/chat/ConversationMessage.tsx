@@ -1506,7 +1506,7 @@ export const ConversationMessage = memo(function ConversationMessage({
                 {localizeUi("ui.chat.conversationmessage.failedReply")}
               </button>
               <span aria-hidden="true">·</span>
-              <button type="button" onClick={onRetryFailedReply} className="mari-link">
+              <button type="button" data-tour="failed-reply-retry" onClick={onRetryFailedReply} className="mari-link">
                 {localizeUi("ui.chat.conversationmessage.retryFailedReply")}
               </button>
             </p>

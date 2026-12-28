@@ -1193,6 +1193,116 @@ console.info("Sprite background regression passed.");
         assert.doesNotMatch(prompt, /a bead of sweat/u, `${model}: words taken out of a contract stay out`);
       }
     }
+
+    // #11975: sprites drawn from the card's character sheet need no appearance; without the sheet, or on a connection
+    // that sends no pictures, they still do.
+    const connect = (name: string, extra: Record<string, unknown>) =>
+      connections.create({ name, provider: "image_generation", apiKey: "fixture-key", ...extra } as never);
+    const gptImage = await connect("Takes pictures", {
+      imageGenerationSource: "openai",
+      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      model: "gpt-image-2",
+    });
+    const textOnly = await connect("Text only", {
+      imageGenerationSource: "openai",
+      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      model: "dall-e-3",
+    });
+    const novelAiV5 = await connect("NovelAI", {
+      imageGenerationSource: "novelai",
+      imageService: "novelai",
+      baseUrl: "https://image.novelai.net",
+      model: "nai-diffusion-5-full",
+    });
+    const post = (url: string, connectionId: string, extra: Record<string, unknown>) =>
+      app.inject({
+        method: "POST",
+        url,
+        payload: { connectionId, expressions: ["happy", "sad"], cols: 2, rows: 1, ...extra },
+      });
+    const kinds: Record<string, unknown>[] = [
+      { spriteType: "expressions" },
+      { spriteType: "expressions", expressions: ["happy"], cols: 1 },
+      { spriteType: "full-body" },
+      { spriteType: "full-body", expressions: ["idle"], cols: 1 },
+      { spriteType: "full-body", fullBodyExpressionMode: true },
+      { spriteType: "full-body", fullBodyExpressionMode: true, expressions: ["happy"], cols: 1 },
+    ];
+    for (const kind of kinds) {
+      const label = JSON.stringify(kind);
+      assert.equal((await post("/generate-sheet/preview", gptImage!.id, kind)).statusCode, 400, `${label}: no sheet`);
+      const fromSheet = { ...kind, characterSheetReference: true };
+      for (const [connection, words] of [
+        [gptImage!, 1],
+        [novelAiV5!, 0],
+      ] as const) {
+        const shown = await post("/generate-sheet/preview", connection.id, fromSheet);
+        assert.equal(shown.statusCode, 200, `${label}: ${shown.body}`);
+        for (const { prompt } of shown.json().items as Array<{ prompt: string }>) {
+          assert.equal(
+            count(prompt, "the character in the reference picture,"),
+            words,
+            `${connection.name}: ${prompt}`,
+          );
+          assert.doesNotMatch(prompt, /,\s*,|undefined/u, `${connection.name} ${label}: no hole in the prompt`);
+        }
+      }
+      const refused = await post("/generate-sheet/preview", textOnly!.id, fromSheet);
+      assert.equal(refused.statusCode, 400, `${label}: this connection never sees the sheet`);
+      assert.match(refused.json().error, /can't take reference pictures/u);
+    }
+    for (const url of ["/generate-sheet", "/generate-animated-expressions"]) {
+      const withoutPicture = await post(url, gptImage!.id, { characterSheetReference: true });
+      assert.equal(withoutPicture.statusCode, 400, `${url}: the sheet itself has to come along`);
+      assert.match(withoutPicture.json().error, /appearance description is required/u);
+    }
+    const video = await connections.create({
+      name: "Clips",
+      provider: "video_generation",
+      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      apiKey: "fixture-key",
+      model: "fixture",
+    } as never);
+    const animated = { spriteType: "expressions", expressions: ["happy"] };
+    assert.equal((await post("/generate-animated-expressions/preview", video!.id, animated)).statusCode, 400);
+    const clip = await post("/generate-animated-expressions/preview", video!.id, {
+      ...animated,
+      characterSheetReference: true,
+    });
+    assert.equal(clip.statusCode, 200, clip.body);
+    assert.match(clip.json().items[0].prompt, /the character in the reference picture/u);
+    const workflowWithoutSlot = await connections.create({
+      name: "Clips from text",
+      provider: "video_generation",
+      baseUrl: `http://127.0.0.1:${address.port}`,
+      model: "",
+      videoService: "comfyui",
+      videoGenerationSource: "comfyui",
+      comfyuiWorkflow: JSON.stringify({ 1: { class_type: "Text", inputs: { text: "%prompt%" } } }),
+    } as never);
+    const sheetSent = {
+      ...animated,
+      characterSheetReference: true,
+      referenceImages: [`data:image/png;base64,${Buffer.from("not a picture").toString("base64")}`],
+    };
+    for (const url of ["/generate-animated-expressions/preview", "/generate-animated-expressions"]) {
+      const unseen = await post(url, workflowWithoutSlot!.id, sheetSent);
+      assert.equal(unseen.statusCode, 400, `${url}: a workflow without a picture slot never sees the sheet`);
+      assert.match(unseen.json().error, /can't take reference pictures/u);
+    }
+    // Called past the route, which first asks for ffmpeg.
+    const { prepareAnimatedExpressions } =
+      await import("../../../packages/server/src/services/sprites/sprite-animated.js");
+    await assert.rejects(
+      prepareAnimatedExpressions(db, { ...sheetSent, connectionId: video!.id }, video as never, connections, ["happy"]),
+      /sheet couldn't be read/u,
+    );
+    const unreadable = await post("/generate-sheet", gptImage!.id, {
+      ...sheetSent,
+      referenceImages: ["data:image/png;base64,?"],
+    });
+    assert.equal(unreadable.statusCode, 400, "a sheet that can't be read is no likeness");
+    assert.match(unreadable.body, /sheet couldn't be read/u);
   } finally {
     await app.close();
     provider.closeAllConnections();

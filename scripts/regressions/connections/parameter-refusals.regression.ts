@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 // A service that blocks a setting says so only by refusing it. The Chat Completions path resends without the settings
@@ -18,6 +18,7 @@ try {
     resetParameterRefusalsForTesting,
   } = await import("../../../packages/server/src/services/llm/parameter-refusals.js");
   const { createLLMProvider } = await import("../../../packages/server/src/services/llm/provider-registry.js");
+  const { logger } = await import("../../../packages/server/src/lib/logger.js");
   const { relevantGenerationParameters } =
     await import("../../../packages/shared/src/constants/generation-parameter-relevance.js");
 
@@ -239,6 +240,155 @@ try {
     assert.deepEqual(refusedParameterFields(parameterRefusalService("custom", brokenBase), "some-model"), []);
   } finally {
     await server.close();
+  }
+
+  // AI Horde serves a key without kudos only up to a reply and a prompt size, and names both when it refuses more.
+  // The request is made again within them, by the code and the wording alone: this address is not AI Horde's.
+  {
+    const free = { output: 512, input: 16_384 };
+    const horde: Array<Record<string, unknown>> = [];
+    let shrinkAfterFirst = false;
+    const upfront = "without kudos held upfront.";
+    const cost =
+      "For more, the client needs to already have the required kudos. This request needs 793.52 kudos held upfront, the most it can cost.";
+    const hordeServer = await startFakeProvider((request, response, raw) => {
+      const body = JSON.parse(raw) as Record<string, unknown> & { max_tokens?: number; messages: unknown[] };
+      horde.push(body);
+      const refuse = (message: string, code = "KudosUpfront", status = 403) => {
+        response.writeHead(status, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { message, type: "permission_error", param: null, code, metadata: {} } }));
+      };
+      // Settings are looked at before the size, as AI Horde does.
+      if ("min_p" in body) return refuse("The parameter 'min_p' is not supported.", "UnsupportedChatParameter", 400);
+      // AI Horde counts three characters to a token.
+      const prompt = Math.ceil(JSON.stringify([body.messages, body.tools]).length / 3);
+      const over = { output: (body.max_tokens ?? 512) > free.output, input: prompt > free.input };
+      const workers = "The workers eligible for this request currently serve";
+      const about = `This request's prompt is about ${prompt} tokens.`;
+      const { output, input } = free;
+      if (shrinkAfterFirst) {
+        shrinkAfterFirst = false;
+        free.output = output - 40;
+      }
+      if (request.headers.authorization !== "Bearer has-kudos") {
+        if (over.output && over.input)
+          return refuse(
+            `${workers} up to ${output} tokens, from prompts of up to ${input} tokens, ${upfront} ${about} ${cost}`,
+          );
+        if (over.input) return refuse(`${workers} prompts of up to ${input} tokens ${upfront} ${about} ${cost}`);
+        if (over.output) return refuse(`${workers} up to ${output} tokens ${upfront} ${cost}`);
+      }
+      const message = body.tools
+        ? { tool_calls: [{ index: 0, id: "c", type: "function", function: { name: "roll", arguments: "{}" } }] }
+        : { content: "Welcome!" };
+      if (!body.stream) {
+        response.writeHead(200, { "content-type": "application/json" });
+        return response.end(
+          JSON.stringify({
+            choices: [{ index: 0, message: { role: "assistant", ...message }, finish_reason: "stop" }],
+          }),
+        );
+      }
+      const chunks = [{ delta: message }, { delta: {}, finish_reason: "stop" }];
+      return writeEventStream(response, [
+        ...chunks.map((choice) => ({ choices: [{ index: 0, ...choice }] })),
+        "[DONE]",
+      ]);
+    });
+    const origin = `${hordeServer.origin}/v1`;
+    const hello = [{ role: "user" as const, content: "Hi!" }];
+    const roll = {
+      type: "function" as const,
+      function: { name: "roll", parameters: { type: "object", properties: {} } },
+    };
+    const connect = (key: string) => createLLMProvider("custom", origin, key);
+    const sizes = () => horde.splice(0).map((body) => body.max_tokens);
+    const logged: string[] = [];
+    const warn = logger.warn;
+    logger.warn = ((...args: unknown[]) => void logged.push(JSON.stringify(args))) as typeof logger.warn;
+    const now = Date.now;
+    try {
+      // Streamed, with a setting that is refused first, as the first message of a new chat is.
+      const model = "koboldcpp/large";
+      const stream = async (key: string, options: Record<string, unknown> = {}) => {
+        let text = "";
+        for await (const chunk of connect(key).chat(hello, { model, maxTokens: 4096, stream: true, ...options }))
+          text += chunk;
+        return text;
+      };
+      assert.equal(await stream("secret-key", { minP: 0.05 }), "Welcome!", "the reply comes within the free size");
+      assert.deepEqual(sizes(), [4096, 4096, 512], "asked again with the size the refusal names");
+      assert.equal(await stream("secret-key", { minP: 0.05 }), "Welcome!");
+      assert.deepEqual(sizes(), [512], "the next turn starts with both refusals in mind");
+
+      // Whole answers and tool calls take the same way, and so does a limit set in Custom Parameters.
+      free.output = 300;
+      const called = await connect("tools-key").chatComplete(hello, { model, maxTokens: 4096, tools: [roll] });
+      assert.equal(called.toolCalls[0]?.function.name, "roll");
+      const own = { model, maxTokens: 100, stream: false, customParameters: { max_tokens: 2000 } };
+      assert.equal((await connect("own-key").chatComplete(hello, own)).content, "Welcome!");
+      assert.deepEqual(sizes(), [4096, 300, 2000, 300]);
+      assert.ok(
+        logged.some((line) => line.includes("Custom Parameters") && line.includes("2000")),
+        "and the log says so",
+      );
+      assert.ok(!logged.some((line) => /secret-key|tools-key|own-key/.test(line)), "no key is ever logged");
+
+      // Only for that key and that model, never for a limit that is small enough, and for some minutes.
+      free.output = 512;
+      assert.equal(await stream("has-kudos"), "Welcome!");
+      assert.equal(await stream("secret-key", { model: "koboldcpp/other", maxTokens: 400 }), "Welcome!");
+      Date.now = () => now() + 10 * 60_000;
+      free.output = 1000;
+      assert.equal(await stream("secret-key"), "Welcome!");
+      assert.deepEqual(sizes(), [4096, 400, 4096, 1000], "after some minutes the full size is tried again");
+
+      // The size can shrink between two requests.
+      shrinkAfterFirst = true;
+      assert.equal(await stream("moving-key"), "Welcome!");
+      assert.deepEqual(sizes(), [4096, 1000, 960]);
+
+      // Too little to say anything with, and other refusals: shown as they are.
+      free.output = 20;
+      await assert.rejects(stream("small-key"), /403: .*up to 20 tokens/);
+      assert.deepEqual(sizes(), [4096]);
+
+      // A long chat goes without its oldest messages. The character and the newest message stay whole.
+      Object.assign(free, { output: 512, input: 4096 });
+      const system = { role: "system" as const, content: `You are Robin. ${"An innkeeper. ".repeat(100)}` };
+      const history = Array.from({ length: 60 }, (_, index) => ({
+        role: index % 2 ? ("assistant" as const) : ("user" as const),
+        content: `Message ${index}. ${"Rain on the roof tonight. ".repeat(12)}`,
+        contextKind: "history" as const,
+      }));
+      const turn = { role: "user" as const, content: "And the soup?", contextKind: "history" as const };
+      const long = [system, ...history, turn];
+      const askLong = (messages: typeof long, extra = {}) =>
+        connect("long-key").chatComplete(messages, { model, maxTokens: 4096, stream: false, ...extra });
+      assert.equal((await askLong(long)).content, "Welcome!");
+      const [whole, ...shorter] = horde.splice(0);
+      assert.equal(whole!.messages.length, 62);
+      assert.equal(shorter.length, 1, "one more request is enough");
+      const kept = shorter[0]!.messages as Array<{ content: string }>;
+      assert.equal(shorter[0]!.max_tokens, 512);
+      assert.equal(kept[0]!.content, system.content);
+      assert.equal(kept.at(-1)!.content, turn.content);
+      assert.ok(kept.length > 20 && kept.length < 61, `the newest messages stay: ${kept.length}`);
+      assert.equal(kept.at(-2)!.content, history.at(-1)!.content);
+      assert.equal((await askLong(long)).content, "Welcome!");
+      assert.deepEqual(sizes(), [512], "the next turn is short enough at once");
+
+      // Not where that would cut into the character, or where the chat's memory decides what is sent.
+      const plain = /too long for a free request right now\. It is about [\d,]+ tokens, and AI Horde takes up to 4,096/;
+      const heavy = [{ ...system, content: "An innkeeper. ".repeat(1500) }, turn];
+      await assert.rejects(askLong(heavy as typeof long), plain);
+      await assert.rejects(askLong(long, { preserveContext: true, maxContext: 60_000 }), plain);
+      assert.equal(horde.splice(0).length, 2, "neither is asked twice");
+    } finally {
+      Date.now = now;
+      logger.warn = warn;
+      await hordeServer.close();
+    }
   }
 
   // The panel hides remembered settings, and "Show unsupported parameters" can still reveal them.
