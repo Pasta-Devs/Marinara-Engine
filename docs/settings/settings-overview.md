@@ -136,7 +136,7 @@ The sections appear in this order. Some show only in an app or only on a compute
 
 | Section | What it holds | Read more |
 | --- | --- | --- |
-| **Engine in This App** | Which Engine the phone app opens: the one on the phone or one on another device. Phone apps only. | [Android App](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** | Which Engine the phone app opens: the one on the phone or one on another device. Phone apps only. | [Android App](../installation/android-app.md#switch-between-your-phone-and-another-device), [iPhone and iPad App](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access** | The login that lets other devices open Marinara. Not in the phone app. | [Remote Access](../REMOTE_ACCESS.md) |
 | **Multiplayer** | Hosting and joining shared sessions. Not in the phone app. | [Multiplayer](multiplayer.md) |
 | **Features** | Optional server behaviors, all off by default. | [Feature Switches](features.md) |

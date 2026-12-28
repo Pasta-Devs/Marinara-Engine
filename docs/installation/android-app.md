@@ -99,6 +99,8 @@ Do not swipe the app away from the list of recent apps, and do not tap **Stop** 
 
 The app does not look for new versions by itself. To see the version you have, open **Settings → Advanced → App Version**.
 
+If you installed the app from Google Play, Google Play updates it. If you installed the file from GitHub:
+
 1. Tap [Download the Android app](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) again. The link always gives the newest release.
 2. Open the downloaded file and let Android install it over the app you have.
 

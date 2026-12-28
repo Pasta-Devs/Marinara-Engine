@@ -13,7 +13,7 @@ Marinara creates an empty `.env` the first time it starts. Each line is `KEY=val
 | Desktop app | The app's [data folder](installation/desktop-app.md#find-your-data-and-settings) |
 | Installed from source, with the Windows installer or in Termux | The project root folder |
 | Official Docker or Podman image | `/app/data/.env`, in the same volume as your data |
-| Android app | None. A phone has no such file to edit. |
+| Android app, iPhone and iPad app | None. A phone has no such file to edit. |
 
 1. Open `.env.example` in the project root folder. It lists every setting with its default. With the desktop app or a container, read [`.env.example` on GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copy the line you want into `.env`.
