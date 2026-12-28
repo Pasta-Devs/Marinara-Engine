@@ -1437,14 +1437,16 @@ try {
     "character-tracker": { presentCharacters: [], wardrobe: [{ character: "Mira", outfit: "Linen shirt" }] },
   });
   assert.deepEqual(outfitChanges(await backfill(redressed.id, { keepFilled: false })), [["Linen shirt"]]);
-  // A Form that comes later hides it, also when the chat wore another outfit.
-  answerTrackers = async (prompt) => ({
-    ...storyAnswers(prompt),
-    "character-tracker": {
-      presentCharacters: [],
-      wardrobe: [{ character: "Mira", ...(prompt.includes("MSG_14_") ? { form: "Wolf" } : { outfit: "Linen shirt" }) }],
-    },
-  });
+  // A Form that comes later hides it, also when the chat wore another outfit. What came before it no longer counts.
+  answerTrackers = async (prompt) => {
+    const change = prompt.includes("MSG_14_")
+      ? { form: "Wolf" }
+      : { outfit: prompt.includes("MSG_13_") ? "Linen shirt" : null };
+    return {
+      ...storyAnswers(prompt),
+      "character-tracker": { presentCharacters: [], wardrobe: [{ character: "Mira", ...change }] },
+    };
+  };
   for (const outfit of [null, "gown"]) {
     const wolf = await backfillChat({ presentCharacters: [] });
     const metadata = JSON.parse(wolf.before.chat!.metadata);

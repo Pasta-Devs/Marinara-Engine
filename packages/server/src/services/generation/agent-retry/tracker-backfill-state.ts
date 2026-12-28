@@ -209,9 +209,10 @@ export function trackerBackfillReplies(
   // The chat's own rows first, in its order.
   const place = (id: string) => (storedIds.includes(id) ? storedIds.indexOf(id) : storedIds.length);
   const characters = [...state.presentCharacters].sort((a, b) => place(a.characterId) - place(b.characterId));
-  const wardrobe = [
-    ...new Map(reports.wardrobe.map((change) => [`${change.slot}:${change.characterId}`, change])).values(),
-  ].map((change) => ({ character: change.characterId, [change.slot]: change.itemName }));
+  const wardrobe = reports.wardrobe.map((change) => ({
+    character: change.characterId,
+    [change.slot]: change.itemName,
+  }));
 
   return {
     "world-state": {

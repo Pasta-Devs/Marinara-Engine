@@ -135,7 +135,8 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     const runStep = createAgentRetryRunner(scratch, activeCustomLorebookReadBehindRuns);
     const totals = new Map<string, AgentResult>();
     const questDescriptions = new Map<string, string>();
-    const wardrobe: TrackerWardrobeChangeEvent[] = [];
+    /** The latest choice for each outfit and Form. */
+    const wardrobe = new Map<string, TrackerWardrobeChangeEvent>();
     const foundLists = new Set<string>();
     const steps = Math.ceil(history.length / stepMessages);
     logger.info("[tracker-backfill] chatId=%s messages=%d steps=%d", chatId, history.length, steps);
@@ -186,7 +187,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
         return { failed: types, reason: error instanceof Error ? error.message : "" };
       }
       signal.throwIfAborted();
-      wardrobe.push(...outfits);
+      for (const change of outfits) wardrobe.set(`${change.slot}:${change.characterId}`, change);
       for (const list of lists) foundLists.add(list);
       const read = results.filter((result) => result.success);
       for (const result of read) {
@@ -241,7 +242,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     const end = await scratchStates.getLatest(chatId);
     const worn = (await scratchChats.getById(chatId))?.metadata;
     const changes: TrackerWardrobeChangeEvent[] = [];
-    for (const change of wardrobe) {
+    for (const change of wardrobe.values()) {
       const picked = hasPick(metadata, change);
       if (keepFilled && picked) continue;
       const hidden =
