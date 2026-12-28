@@ -17,7 +17,7 @@ export type YTPlayer = {
 
 /** What the app says, one at a time: YouTube's own numbers, but for the error 0, after which there is no player. */
 type Said = { ready?: number; state?: number; error?: number; covered?: number };
-type AppYouTube = { ask: (asked: object) => Promise<unknown>; heard: ((said: Said) => void) | null };
+type AppYouTube = { ask: (asked: object) => Promise<{ ok: boolean }>; heard: ((said: Said) => void) | null };
 
 /** The app's half (mobile/core/ios-interface.js). It is there in the iPhone app alone, with the Engine on this phone. */
 const app: AppYouTube | undefined =
@@ -25,9 +25,17 @@ const app: AppYouTube | undefined =
 export const APP_SHOWS_YOUTUBE = !!app;
 
 let last: Promise<unknown> = Promise.resolve();
-/** One after another, so that the app hears them in their order. */
+/**
+ * One after another, so that the app hears them in their order. A player or a video that it refuses, as with a place from
+ * before a turn, counts as no player: Play asks again.
+ */
 function ask(what: string, more?: object): void {
-  last = last.then(() => app?.ask({ what, ...more })).catch(() => {});
+  last = last
+    .then(() => app?.ask({ what, ...more }))
+    .then((answer) => {
+      if (answer?.ok === false && (what === "open" || what === "load")) app?.heard?.({ error: 0 });
+    })
+    .catch(() => {});
 }
 
 /** Made as YouTube's own player is, with its events and two of the app's. */

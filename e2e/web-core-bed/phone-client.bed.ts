@@ -992,10 +992,12 @@ window.marinaraYouTube = {
     if (video) this.id = video;
     if (what === "place") page.toggleAttribute("data-place", !!place);
     if (what === "place" && place) page.dataset.place = JSON.stringify(place);
+    if (what === "open" && window.refusesPlayer) return { ok: (window.refusesPlayer = false) };
     if (what === "open") window.youtubeReady = () => this.heard({ ready: 1 });
     if (what === "load" || what === "play") say("playing", 1);
     if (what === "pause") say("paused", 2);
     if (what === "close") page.dataset.youtube = "stopped " + this.id;
+    return { ok: true };
   },
 };
 `;
@@ -1313,6 +1315,15 @@ for (const { size, viewport } of [
         .poll(() => toldYouTube(page))
         .toEqual(iPhone ? null : { at: `${app}/embed/`, origin: app, referrer: interfacePage });
 
+      /** The player that was asked for last is there, as soon as one was. */
+      const playerReady = async () => {
+        await page.waitForFunction(() => (window as unknown as { youtubeReady: unknown }).youtubeReady);
+        await page.evaluate(() => {
+          const here = window as unknown as { youtubeReady: (() => void) | null };
+          here.youtubeReady!();
+          here.youtubeReady = null;
+        });
+      };
       // Behind another app while the player is made, there is still only one.
       const goBehind = (state: "hidden" | "visible") =>
         page.evaluate((visibility) => {
@@ -1323,7 +1334,7 @@ for (const { size, viewport } of [
       await expect(page.getByRole("button", { name: "Pause", exact: true }), "nothing plays yet").toHaveCount(0);
       await goBehind("hidden");
       await goBehind("visible");
-      await page.evaluate(() => (window as unknown as { youtubeReady: () => void }).youtubeReady());
+      await playerReady();
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
       await expect(picture).toHaveCount(1);
       const [video, input] = [await picture.boundingBox(), await composer.boundingBox()];
@@ -1394,12 +1405,20 @@ for (const { size, viewport } of [
         await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
         await appSays({ covered: 0 });
         await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
-        // Without a player, as with no network, Play makes another.
+        // Without a player, as with no network, Play asks for another until there is one, whatever covered the last.
+        const notThere = panel.getByText("YouTube's player did not load");
+        const play = page.getByRole("button", { name: "Play", exact: true });
+        await appSays({ covered: 1 });
+        await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
         await appSays({ error: 0 });
-        await expect(panel.getByText("YouTube's player did not load")).toBeVisible();
-        await page.getByRole("button", { name: "Play", exact: true }).click();
-        await expect(panel.getByText("YouTube's player did not load")).toHaveCount(0);
-        await page.evaluate(() => (window as unknown as { youtubeReady: () => void }).youtubeReady());
+        await expect(notThere).toBeVisible();
+        await page.evaluate(() => Object.assign(window, { refusesPlayer: true }));
+        await play.click();
+        await page.waitForFunction(() => !(window as unknown as { refusesPlayer: boolean }).refusesPlayer);
+        await expect(notThere).toBeVisible();
+        await play.click();
+        await expect(notThere).toHaveCount(0);
+        await playerReady();
         await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
       }
 

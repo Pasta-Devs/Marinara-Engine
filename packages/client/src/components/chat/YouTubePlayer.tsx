@@ -141,8 +141,11 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   // On a phone it says what the player does, so a track that waits to be seen counts as paused.
   const [paused, setPaused] = useState(RUNS_ON_PHONE);
   const [showVideo, setShowVideo] = useState(RUNS_ON_PHONE);
-  /** On a phone: what to play once the player is seen. A new object each time somebody asks for it. */
-  const [wanted, setWanted] = useState<{ videoId: string } | null>(null);
+  /**
+   * On a phone: what to play once the player is seen. A new object each time somebody asks for it. `gone` is one that
+   * the iPhone app lost its player for, and waits for Play.
+   */
+  const [wanted, setWanted] = useState<{ videoId: string; gone?: boolean } | null>(null);
   const loadedVideoRef = useRef<string | null>(null);
   const pausedByPersonRef = useRef(false);
   /** YouTube has yet to tell of a pause that came from here, not from the person. */
@@ -179,6 +182,9 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     madePlayerRef.current = null;
     playerRef.current = null;
     loadedVideoRef.current = null;
+    // The app says nothing of a new player that nothing covers.
+    appCoversRef.current = false;
+    setAppCovers(false);
   }, []);
 
   const createPlayer = useCallback(async () => {
@@ -221,6 +227,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           },
           onGone: () => {
             dropPlayer();
+            setWanted((track) => track && { ...track, gone: true });
             setPaused(true);
             setError(localizeUi("ui.chat.youtubeplayer.didNotLoad"));
           },
@@ -289,7 +296,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
   // On a phone the player starts, pauses and goes on with what is seen of it.
   useEffect(() => {
-    if (!RUNS_ON_PHONE || !wanted) return;
+    if (!RUNS_ON_PHONE || !wanted || wanted.gone) return;
     if (!mayPlay) {
       pauseUnseen(playerRef.current);
       return;
@@ -357,7 +364,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       if (pausedByPersonRef.current) return player?.pauseVideo();
       setShowVideo(true);
       // It starts where every track does, once it is seen.
-      setWanted((track) => track && { ...track });
+      setWanted((track) => track && { videoId: track.videoId });
       return;
     }
     if (!player) return;
