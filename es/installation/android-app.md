@@ -180,6 +180,24 @@ Un archivo puede venir de otra persona, así que toda importación desactiva est
 - Los agentes instalados. La mayoría de sus datos se importa, y vuelve a estar disponible cuando instalas el agente. Los datos de Slurp no se importan.
 - Los modelos que descargaste, las copias de seguridad antiguas y los registros.
 
+<a id="report-a-problem"></a>
+
+## Informar de un problema
+
+La app tiene un formulario para errores. No necesitas una cuenta de GitHub ni de Discord para usarlo.
+
+1. Abre **Settings** (Configuración) y toca **Report a problem** (Informar de un problema) al final. En la pantalla de inicio también está en los marcadores, junto a **FAQ**.
+2. Elige el tipo de problema y escribe qué pasó. No incluyas contraseñas, claves ni datos personales. No puedes enviar imágenes, así que describe lo que muestran.
+3. En **Offensive AI reply** (Respuesta ofensiva de la IA), también puedes pegar la respuesta. La app rellena el servicio de IA y el modelo del chat abierto.
+4. Toca **Check before sending** (Revisar antes de enviar). La app muestra todo lo que contiene el informe. Para cambiar o quitar algo, toca **Go back** (Volver).
+5. Toca **Send** (Enviar).
+
+Si no funcionó, la app te dice por qué y conserva lo que escribiste. Toca **Try again** (Intentar de nuevo).
+
+El informe llega al equipo de Marinara en Discord y se elimina después de 90 días. Nadie puede responderte, porque no contiene datos de contacto. Si quieres una respuesta, escribe a marinara_spaghetti@proton.me.
+
+Como con cualquier sitio web que abres, la solicitud también muestra tu dirección de internet. Cuando la app muestra un Marinara de otro dispositivo, también muestra la dirección de ese Marinara.
+
 ## Guías relacionadas
 
 - [Instalación de Marinara Engine](../INSTALLATION.md)

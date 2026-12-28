@@ -45,7 +45,7 @@ O cartão da Mari fica ao lado das telas de verdade, e um anel mostra onde clica
 
 Você escolhe o caminho:
 
-- **O seu personagem.** Escolha **Write my own** (escrever o meu) ou **Pick one made by others** (escolher um feito por outras pessoas) para ver cards de personagem que as pessoas compartilham na internet.
+- **O seu personagem.** Escolha **Write my own** (escrever o meu) ou **Pick one made by others** (escolher um feito por outras pessoas) para ver cards de personagem que as pessoas compartilham na internet. Quando o aplicativo do celular roda Marinara no próprio celular, Mari mostra, em vez disso, links para sites com cards de personagem. Você baixa um deles como arquivo, e ela mostra como importar.
 - **A sua persona.** É quem você é na história. Você pode pular.
 - **A IA.** **A free one** (uma gratuita) usa o AI Horde, em que voluntários compartilham os seus computadores. Não custa nada e não pede cadastro, mas pode ser lenta. Escolha **I have a key** (tenho uma chave) se você tem uma chave de API (um código secreto, parecido com uma senha) de outro serviço. Com **Skip for now** (pular por enquanto), você termina a introdução, mas o seu personagem não consegue responder até você adicionar uma conta.
 

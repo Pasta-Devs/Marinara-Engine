@@ -143,7 +143,7 @@ En la pantalla de inicio, haz clic en **Documentation** (Documentación) en los 
 
 ## ¿Dónde consigo ayuda o reporto un error?
 
-Empieza con [Solución de problemas](TROUBLESHOOTING.md). En la pantalla de inicio, **Discord** abre el chat de la comunidad y **Support** (Soporte) abre la página de soporte del proyecto. Reporta errores y solicitudes de funciones en la página de GitHub del proyecto.
+Empieza con [Solución de problemas](TROUBLESHOOTING.md). En la pantalla de inicio, **Discord** abre el chat de la comunidad y **Support** (Soporte) abre la página de soporte del proyecto. Reporta errores y solicitudes de funciones en la página de GitHub del proyecto. En la app de Android también puedes [informar de un problema](installation/android-app.md#report-a-problem) sin una cuenta de GitHub.
 
 ## Guías relacionadas
 

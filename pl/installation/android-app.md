@@ -180,6 +180,24 @@ Plik może pochodzić od kogoś innego, więc każdy import wyłącza poniższe 
 - Zainstalowani agenci. Większość ich danych jest importowana i znów je zobaczysz, gdy zainstalujesz agenta. Dane agenta Slurp nie są importowane.
 - Pobrane modele, starsze kopie zapasowe i logi.
 
+<a id="report-a-problem"></a>
+
+## Zgłaszanie problemu
+
+Aplikacja ma formularz do zgłaszania błędów. Nie potrzebujesz do niego konta w serwisie GitHub ani Discord.
+
+1. Otwórz **Settings** (Ustawienia) i dotknij **Report a problem** (zgłoszenie problemu) na samym dole. Na ekranie głównym ten formularz jest też w skrótach, obok **FAQ**.
+2. Wybierz rodzaj problemu i napisz, co się stało. Nie podawaj haseł, kluczy ani danych osobowych. Obrazów nie można wysłać, więc opisz, co na nich widać.
+3. Po wybraniu **Offensive AI reply** (obraźliwa odpowiedź AI) możesz też wkleić tę odpowiedź. Aplikacja wpisuje usługę AI i model otwartego czatu.
+4. Dotknij **Check before sending** (sprawdzenie przed wysłaniem). Aplikacja pokazuje wszystko, co zawiera zgłoszenie. Żeby coś zmienić lub usunąć, dotknij **Go back** (powrót).
+5. Dotknij **Send** (wysłanie).
+
+Jeśli się nie udało, aplikacja podaje powód i zachowuje wpisany tekst. Dotknij **Try again** (ponowna próba).
+
+Zgłoszenie trafia do zespołu aplikacji Marinara na Discordzie i jest usuwane po 90 dniach. Nikt nie może na nie odpowiedzieć, bo nie zawiera danych kontaktowych. Jeśli chcesz dostać odpowiedź, napisz na adres marinara_spaghetti@proton.me.
+
+Tak jak przy każdej otwieranej stronie internetowej, żądanie pokazuje też twój adres internetowy. Gdy aplikacja jest połączona z innym urządzeniem, widać też adres aplikacji Marinara na tym urządzeniu.
+
 ## Powiązane przewodniki
 
 - [Instalacja aplikacji Marinara Engine](../INSTALLATION.md)

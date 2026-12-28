@@ -145,7 +145,7 @@ Sur l'écran d'accueil, clique sur **Documentation** dans les marque-pages. Sur 
 
 ## Où trouver de l'aide ou signaler un bug ?
 
-Commence par [Résoudre les problèmes de Marinara Engine](TROUBLESHOOTING.md). Sur l'accueil, **Discord** ouvre le chat de la communauté et **Support** ouvre la page de support du projet. Signale les bugs et les demandes de fonctionnalités sur la page GitHub du projet.
+Commence par [Résoudre les problèmes de Marinara Engine](TROUBLESHOOTING.md). Sur l'accueil, **Discord** ouvre le chat de la communauté et **Support** ouvre la page de support du projet. Signale les bugs et les demandes de fonctionnalités sur la page GitHub du projet. Dans l'application Android, tu peux aussi [signaler un problème](installation/android-app.md#report-a-problem) sans compte GitHub.
 
 ## Guides associés
 
