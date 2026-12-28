@@ -491,6 +491,8 @@ export interface AgentContext {
     /** Sent instead of the card when the agent's Persona source is set to Public Face. */
     publicFace?: string;
     personaStats?: { enabled: boolean; bars: Array<{ name: string; value: number; max: number; color: string }> };
+    /** The persona card's tracker custom fields, with the notes only Persona Stats gets (#11940). */
+    customFields?: import("./character.js").CharacterTrackerCustomFieldDefault[];
     /** The persona's Wardrobe outfits and Forms and the worn ones, for Persona Stats changing them (#10465). */
     wardrobe?: PersonaWardrobeChoices;
     rpgStats?: {

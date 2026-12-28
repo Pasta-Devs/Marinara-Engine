@@ -46,6 +46,8 @@ import {
   DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
+  comparableFieldName,
+  isNamedTrackerRow,
   isTrackerRowsUpdate,
   MIN_AGENT_MAX_TOKENS,
   normalizeCustomAgentCapabilities,
@@ -116,6 +118,7 @@ import {
   omitCharacterTrackerFieldsFromPreviousOutput,
   omitPersonaStatsFieldsFromPreviousOutput,
   omitPersonaStatsFields,
+  personaCustomFieldSeedsOf,
   resolveAgentTrackerSections,
   trackerSectionsForAgents,
   trackerSectionsForAgentTypes,
@@ -1932,7 +1935,12 @@ function buildBatchSystemPrompt(
       role,
       parts.join("\n"),
       extras.rules,
-      buildLoreBlock(context, contextSources, trackerSectionsForAgents(configs)),
+      buildLoreBlock(
+        context,
+        contextSources,
+        trackerSectionsForAgents(configs),
+        configs.some((config) => config.type === "persona-stats"),
+      ),
       extras.data,
       extras.summary,
       extras.lorebook,
@@ -2508,7 +2516,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     ].join("\n"),
     extras.rules,
     buildCustomAgentCapabilityBlock(config, context),
-    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config)),
+    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config), config.type === "persona-stats"),
     extras.data,
     extras.summary,
     extras.lorebook,
@@ -3224,6 +3232,8 @@ export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
   trackerSections: TrackerContextSections = new Set(),
+  /** This request includes the Persona Stats agent, the only reader of the card's tracking notes (#11940). */
+  tracksPersonaStats = false,
 ): string {
   const parts: string[] = [];
   // Card pool values leave the lore only when this agent's own game state carries them live.
@@ -3290,6 +3300,10 @@ export function buildLoreBlock(
         parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
       }
     }
+    if (tracksPersonaStats) {
+      const notes = personaCustomFieldNotes(context);
+      if (notes.length > 0) parts.push(`Custom field notes:`, ...notes);
+    }
     if (context.persona.rpgStats?.enabled) {
       const rpg = context.persona.rpgStats;
       parts.push(`RPG Stats:`);
@@ -3316,6 +3330,21 @@ export function buildLoreBlock(
 
   parts.push(`</lore>`);
   return parts.join("\n");
+}
+
+/**
+ * A line for each of the chat's persona custom fields whose card field has a tracking note. A note's macros resolve
+ * like an agent prompt's, so what one writes stays inside it.
+ */
+function personaCustomFieldNotes(context: AgentContext): string[] {
+  const notes = new Map(
+    context.persona?.customFields?.map((field) => [comparableFieldName(field.name), field.trackingNote]),
+  );
+  return (context.gameState?.playerStats?.personaCustomFields ?? []).filter(isNamedTrackerRow).flatMap(({ name }) => {
+    const note = notes.get(comparableFieldName(name));
+    const text = note && resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ");
+    return text ? [`- ${name}: ${text}`] : [];
+  });
 }
 
 const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;
@@ -3690,7 +3719,11 @@ function buildAgentExtras(
     ? { ...context.gameState, personaStats: resolvePersonaStatBars(context.gameState?.personaStats, personaBars.bars) }
     : context.gameState;
   const trackerState = context.personaStatsFieldSettings
-    ? omitPersonaStatsFields(trackerStateWithBars, context.personaStatsFieldSettings, true)
+    ? omitPersonaStatsFields(
+        trackerStateWithBars,
+        context.personaStatsFieldSettings,
+        personaCustomFieldSeedsOf(context, context.personaStatsFieldSettings),
+      )
     : trackerStateWithBars;
   const currentGameState = sources.trackerData
     ? buildCurrentGameStateJson(trackerState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))

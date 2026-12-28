@@ -17,6 +17,7 @@ import {
   isTrackerRowsUpdate,
   normalizeTrackerHiddenFields,
   omitCharacterTrackerFields,
+  personaCustomFieldSeeds,
   resolveCharacterTrackerFieldSettings,
   resolvePersonaStatsFieldSettings,
   type AgentContext,
@@ -476,14 +477,21 @@ export async function resolveLivePromptPools(args: {
   };
 }
 
-/** Copy only the state being sent, keeping switched-off values in storage. */
+/** The custom fields this context's chat starts with while it has none: the agent's names and the persona card's. */
+export function personaCustomFieldSeedsOf(context: AgentContext, settings: PersonaStatsFieldSettings) {
+  return settings.fieldsOn.includes("customFields")
+    ? personaCustomFieldSeeds(settings.customFields, context.persona?.customFields)
+    : [];
+}
+
+/** Copy only the state being sent, keeping switched-off values in storage. `customFieldSeeds` fill in for no list. */
 export function omitPersonaStatsFields(
   state: unknown,
   settings: PersonaStatsFieldSettings,
-  seedCustomFields = false,
+  customFieldSeeds: ReturnType<typeof personaCustomFieldSeeds> = [],
 ): unknown {
   if (!isRecord(state)) {
-    if (!seedCustomFields || !settings.fieldsOn.includes("customFields") || !settings.customFields.length) return state;
+    if (!customFieldSeeds.length) return state;
     state = {};
   }
   const next = { ...(state as Record<string, unknown>) };
@@ -501,13 +509,8 @@ export function omitPersonaStatsFields(
   ] as const) {
     if (settings.fieldsOff.includes(field)) delete playerStats[key];
   }
-  if (
-    seedCustomFields &&
-    settings.fieldsOn.includes("customFields") &&
-    playerStats.personaCustomFields == null &&
-    settings.customFields.length
-  ) {
-    playerStats.personaCustomFields = settings.customFields.map((name) => ({ name, value: "" }));
+  if (customFieldSeeds.length && playerStats.personaCustomFields == null) {
+    playerStats.personaCustomFields = customFieldSeeds;
   }
   if (Object.keys(playerStats).length) next.playerStats = playerStats;
   else delete next.playerStats;
@@ -519,7 +522,11 @@ export function omitPersonaStatsFieldsFromAgentContext(
   settings: PersonaStatsFieldSettings,
 ): void {
   context.personaStatsFieldSettings = settings;
-  context.gameState = omitPersonaStatsFields(context.gameState, settings, true) as AgentContext["gameState"];
+  context.gameState = omitPersonaStatsFields(
+    context.gameState,
+    settings,
+    personaCustomFieldSeedsOf(context, settings),
+  ) as AgentContext["gameState"];
   context.recentMessages = context.recentMessages.map((message) =>
     message.gameState
       ? { ...message, gameState: omitPersonaStatsFields(message.gameState, settings) as typeof message.gameState }

@@ -350,6 +350,10 @@ function canonicalizePersonaForExport(stored: PersonaCardRow): {
   // (#7053): `row` is spread from the raw row above, so without this the export
   // carries "false" and the re-import fails schema validation.
   row.imageAppearanceEnabled = parsed.data.imageAppearanceEnabled ?? false;
+  // The tracker fields as a list; a card without them exports no key.
+  if (parsed.data.trackerCustomFieldDefaults?.length)
+    row.trackerCustomFieldDefaults = parsed.data.trackerCustomFieldDefaults;
+  else delete row.trackerCustomFieldDefaults;
   // The wardrobe as an object, not the storage column's JSON string (#10239); the callers embed its pictures.
   row.wardrobe = parsed.data.wardrobe ?? { items: [] };
   // Never restore raw rejected top-level paint over the repaired export copy.

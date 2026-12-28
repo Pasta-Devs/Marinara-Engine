@@ -747,6 +747,7 @@ async function importPersona(data: unknown, db: DB) {
     ...(d.avatarCrop === undefined ? {} : { avatarCrop: d.avatarCrop }),
     ...(d.trackerCardColors === undefined ? {} : { trackerCardColors: d.trackerCardColors }),
     ...(d.personaStats === undefined ? {} : { personaStats: d.personaStats }),
+    ...(d.trackerCustomFieldDefaults === undefined ? {} : { trackerCustomFieldDefaults: d.trackerCustomFieldDefaults }),
     ...(d.tags === undefined ? {} : { tags: d.tags }),
     ...(d.savedStatusOptions === undefined ? {} : { savedStatusOptions: d.savedStatusOptions }),
     ...(d.nameAliases === undefined ? {} : { nameAliases: d.nameAliases }),

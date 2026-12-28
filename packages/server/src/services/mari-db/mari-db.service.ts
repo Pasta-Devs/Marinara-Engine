@@ -625,6 +625,7 @@ const PERSONA_VIEW_JSON_COLUMNS = [
   "avatarCrop",
   "trackerCardColors",
   "personaStats",
+  "trackerCustomFieldDefaults",
   "tags",
   "savedStatusOptions",
   "nameAliases",
@@ -1944,6 +1945,7 @@ const CARD_EXTENSION_KEYS = new Set([
   "boxColor",
   "nameAliases",
   "personaStats",
+  "trackerCustomFieldDefaults",
 ]);
 
 /**

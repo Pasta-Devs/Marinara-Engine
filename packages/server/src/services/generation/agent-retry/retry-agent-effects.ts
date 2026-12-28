@@ -342,6 +342,7 @@ export async function applyRetryResultEffects(args: {
     db,
     personaStats: agentContext.persona?.personaStats,
     personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
+    personaCustomFields: agentContext.persona?.customFields,
     personaWardrobe: personaWardrobeOwner(agentContext.persona),
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
     loadSnapshot: loadRetryTargetGameStateSnapshot,
