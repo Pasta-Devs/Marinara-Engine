@@ -325,6 +325,8 @@ await runNamedCases([
     run: async () => {
       for (const permission of ["granted", "denied"]) {
         const { window, message, fromApp } = loadPage();
+        // The person may take minutes to answer, so no time limit may answer for them.
+        window.setTimeout = (callback: () => void) => void callback();
         const answer = asClient(window, async () => {
           const asked = requestNativeNotificationPermission();
           assert.deepEqual(await message(1), { type: "ask" });
