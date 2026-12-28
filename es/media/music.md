@@ -136,7 +136,7 @@ El reproductor muestra la carátula o miniatura de la pista, el título y el art
 - **YouTube**: reproducir o pausar, una flecha que abre un pequeño panel de video 16:9, **Stop** y volumen con silencio.
 - **Custom**: reproducir o pausar y volumen.
 
-Si la app de Android ejecuta Marinara en el propio teléfono, YouTube solo suena mientras ves su reproductor. El reproductor se abre debajo de la barra superior con la primera canción. Se pausa cuando algo lo tapa, cuando sales de la app o cuando haces clic en **Pause and hide video** (Pausar y ocultar el video), y sigue cuando vuelves a verlo. Si la app de iPhone ejecuta Marinara en el propio teléfono, YouTube no funciona. Usa ahí **Spotify** o **Custom** en su lugar.
+Si la app de Android o de iPhone ejecuta Marinara en el propio dispositivo, YouTube solo suena mientras ves su reproductor. El reproductor se abre debajo de la barra superior con la primera canción. Se pausa cuando algo lo tapa, cuando sales de la app o cuando haces clic en **Pause and hide video** (Pausar y ocultar el video), y sigue cuando vuelves a verlo. El reproductor de la app de iPhone no tiene control de volumen, porque iOS no deja que la app cambie el volumen de YouTube. Usa los botones de volumen de tu iPhone o iPad.
 
 ## DJ Mari: creador de listas de reproducción con IA
 

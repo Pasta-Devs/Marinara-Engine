@@ -136,7 +136,7 @@ Music DJ 使用它找到的第一个文件夹：先是这个聊天的文件夹�
 - **YouTube**：播放或暂停、一个打开 16:9 小视频面板的箭头、**Stop**，以及带静音的音量。
 - **Custom**：播放或暂停和音量。
 
-如果 Android 应用直接在手机上运行 Marinara，只有在你看得到播放器时 YouTube 才会播放。播放器会随第一首歌在顶部栏下方打开。播放器被遮住、你离开应用，或点击 **Pause and hide video**(暂停并隐藏视频) 时，播放会暂停；再次看到播放器时会继续播放。如果 iPhone 应用直接在手机上运行 Marinara，YouTube 无法播放。请改用 **Spotify** 或 **Custom**。
+如果 Android 或 iPhone 应用直接在设备上运行 Marinara，只有在你看得到播放器时 YouTube 才会播放。播放器会随第一首歌在顶部栏下方打开。播放器被遮住、你离开应用，或点击 **Pause and hide video**(暂停并隐藏视频) 时，播放会暂停；再次看到播放器时会继续播放。iPhone 应用的播放器没有音量控件，因为 iOS 不允许应用更改 YouTube 的音量。请使用 iPhone 或 iPad 上的音量键。
 
 ## DJ Mari：AI 歌单生成
 

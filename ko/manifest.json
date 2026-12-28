@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "1f8894c4e7c09fa2d0159b45630913c9da5df5b8",
+  "sourceCommit": "99110de11589dc72764f5d914448fa2bc0c9d635",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -669,8 +669,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "1faf26824409dd05360c9e92dc6e75ab7081da7ea6f870fb08535a697aedab46",
-      "bytes": 23703
+      "sha256": "813bdd3a44ff76c1a2d053ef1b32ca0ee7ca786eb9aaa0f4c80855204642e613",
+      "bytes": 23755
     },
     {
       "path": "media/prompt-overrides.md",
