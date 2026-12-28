@@ -682,39 +682,73 @@ for (const [matte, gem] of [
     [42, 157, 152],
   ],
 ] as const) {
-  const size = 72;
-  const skin = [212, 156, 130];
+  const size = 96;
+  const skin = [212, 156, 130] as const;
+  const ink = [40, 28, 30] as const;
   const pixels = solidImage(size, size, [...matte, 255]);
-  for (let y = 8; y < 64; y++) for (let x = 8; x < 64; x++) setPixel(pixels, size, x, y, [212, 156, 130, 255]);
-  const gaps = [
-    [12, 34],
-    [34, 34],
-  ] as const;
-  // The backdrop shows through the middle at 60% and through the rim at 25%.
-  const shows = (x: number, y: number) => (x === 0 || x === 3 || y === 0 || y === 5 ? 0.25 : 0.6);
-  for (let y = 0; y < 6; y++) {
-    for (let x = 0; x < 4; x++) {
-      const mix = skin.map((value, channel) => Math.round(value + (matte[channel]! - value) * shows(x, y)));
-      for (const [left, top] of gaps) setPixel(pixels, size, left + x, top + y, [mix[0]!, mix[1]!, mix[2]!, 255]);
-      setPixel(pixels, size, 50 + x, 34 + y, [...gem, 255]);
+  const paint = (x: number, y: number, color: readonly number[], shows = 0) => {
+    const [red, green, blue] = color.map((value, channel) => Math.round(value + (matte[channel]! - value) * shows));
+    setPixel(pixels, size, x, y, [red!, green!, blue!, 255]);
+  };
+  for (let y = 8; y < 88; y++) for (let x = 8; x < 88; x++) paint(x, y, skin);
+  // Near the backdrop, deep inside, and long and narrow. The backdrop shows through the rim at 25%.
+  const gaps: { x: number; y: number; shows: number }[] = [];
+  for (const [left, top, wide, high] of [
+    [12, 34, 4, 6],
+    [34, 34, 4, 6],
+    [60, 14, 3, 30],
+  ] as const) {
+    for (let y = 0; y < high; y++) {
+      for (let x = 0; x < wide; x++) {
+        const rim = x === 0 || x === wide - 1 || y === 0 || y === high - 1;
+        gaps.push({ x: left + x, y: top + y, shows: rim ? 0.25 : 0.6 });
+      }
     }
   }
+  for (const { x, y, shows } of gaps) paint(x, y, skin, shows);
+  // Dark ink around a gap hides the skin that its color could be compared with.
+  for (let y = 0; y < 6; y++) {
+    for (let x = 0; x < 6; x++) {
+      const outline = x === 0 || x === 5 || y === 0 || y === 5;
+      paint(34 + x, 60 + y, ink, outline ? 0.3 : 0.9);
+    }
+  }
+  const kept: [number, number][] = [];
+  for (let y = 0; y < 6; y++) {
+    for (let x = 0; x < 4; x++) {
+      paint(74 + x, 34 + y, gem);
+      kept.push([74 + x, 34 + y]);
+    }
+  }
+  // An iris can have the color of a gap, but it goes around a pupil.
+  for (let y = 0; y < 9; y++) {
+    for (let x = 0; x < 9; x++) {
+      if (Math.hypot(x - 4, y - 4) > 4.5) continue;
+      const pupil = Math.hypot(x - 4, y - 4) < 2;
+      paint(60 + x, 60 + y, pupil ? ink : skin, pupil ? 0 : 0.6);
+      kept.push([60 + x, 60 + y]);
+    }
+  }
+
   const { data } = await decodeRaw(
     (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, size, size))).buffer,
   );
-  for (let y = 0; y < 6; y++) {
-    for (let x = 0; x < 4; x++) {
-      for (const [left, top] of gaps) {
-        const { red, green, blue, alpha } = pixelAt(data, size, left + x, top + y);
-        const label = `${left + x},${top + y} on ${matte}: ${[red, green, blue, alpha]}`;
-        assert.ok(Math.abs(alpha - 255 * (1 - shows(x, y))) <= 3, `see through the gap at ${label}`);
-        assert.ok(
-          [red, green, blue].every((value, channel) => Math.abs(value - skin[channel]!) <= 4),
-          `leave skin color in the gap at ${label}`,
-        );
-      }
-      assert.deepEqual(pixelAt(data, size, 50 + x, 34 + y), pixelAt(pixels, size, 50 + x, 34 + y), `keep ${gem}`);
+  for (const { x, y, shows } of gaps) {
+    const { red, green, blue, alpha } = pixelAt(data, size, x, y);
+    const label = `${x},${y} on ${matte}: ${[red, green, blue, alpha]}`;
+    assert.ok(Math.abs(alpha - 255 * (1 - shows)) <= 3, `see through the gap at ${label}`);
+    assert.ok(
+      [red, green, blue].every((value, channel) => Math.abs(value - skin[channel]!) <= 4),
+      `leave skin color in the gap at ${label}`,
+    );
+  }
+  for (let y = 61; y < 65; y++) {
+    for (let x = 35; x < 39; x++) {
+      assert.ok(pixelAt(data, size, x, y).alpha <= 32, `see through the outlined gap at ${x},${y} on ${matte}`);
     }
+  }
+  for (const [x, y] of kept) {
+    assert.deepEqual(pixelAt(data, size, x, y), pixelAt(pixels, size, x, y), `keep ${x},${y} on ${matte}`);
   }
 }
 

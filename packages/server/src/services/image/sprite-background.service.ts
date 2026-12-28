@@ -812,7 +812,7 @@ export async function removeUniformSpriteBackgroundPng(
     // A closed gap between fingers or strands can hold no pure matte pixel, so nothing above finds it. There the tint
     // is a small peak, and taking the matte out of its middle leaves a color that is already right beside it. A gem or
     // a stripe leaves a color of its own.
-    // ponytail: a small gem in exactly the matte's hue still reads as a gap. The upgrade path is passing in the
+    // ponytail: a small gem in the color that a gap would have there still reads as one. The upgrade path is passing in the
     // character's described colors.
     const judged = new Uint8Array(pixelCount);
     for (let peak = 0; peak < pixelCount; peak++) {
@@ -829,7 +829,8 @@ export async function removeUniformSpriteBackgroundPng(
         if (core) judged[index] = 1;
         const xOffset = (index % width) - (peak % width);
         const yOffset = Math.floor(index / width) - Math.floor(peak / width);
-        if (Math.max(Math.abs(xOffset), Math.abs(yOffset)) > 16) {
+        // Farther than this, a tinted spot is more often a painted stripe than a gap.
+        if (Math.max(Math.abs(xOffset), Math.abs(yOffset)) > 32) {
           if (core) closed = false;
           continue;
         }
@@ -845,9 +846,8 @@ export async function removeUniformSpriteBackgroundPng(
       }
       if (!closed) continue;
 
-      // The first clean pixel can still hold a little of the gap, so compare with the two after it.
       const rim: number[] = [];
-      const beside: RgbColor[] = [];
+      const beyond: RgbColor[] = [];
       let ring = gap;
       for (let reach = 1; reach <= 3; reach++) {
         const outer: number[] = [];
@@ -857,32 +857,43 @@ export async function removeUniformSpriteBackgroundPng(
             seen.add(next);
             outer.push(next);
             if (reach === 1) rim.push(next);
-            else beside.push(readPixel(next, data));
+            else beyond.push(readPixel(next, data));
           });
         }
         ring = outer;
       }
-      const blendWithBeside = (index: number) => {
+      // An iris goes around its pupil and a gem around its highlight. A gap has nothing inside it.
+      const core = new Set(gap.filter(isCore));
+      const isInside = (index: number) =>
+        !core.has(index) &&
+        [-width, -1, 1, width].every((step) => {
+          for (let distance = 1; distance <= 16; distance++) if (core.has(index + step * distance)) return true;
+          return false;
+        });
+      if (gap.some(isInside) || rim.some(isInside)) continue;
+
+      const beside = [...rim.map((index) => readPixel(index, data)), ...beyond];
+      const bestBlend = (index: number, colors: RgbColor[]) => {
         const observed = readPixel(index, data);
         let best = { coverage: 1, residual: Infinity };
-        for (const color of beside) {
+        for (const color of colors) {
           const blend = matteBlend(observed, color);
           if (blend && blend.residual < best.residual) best = blend;
         }
         return best;
       };
-      const core = gap
-        .filter(isCore)
-        .map(blendWithBeside)
-        .sort((left, right) => left.coverage - right.coverage);
-      const middle = core.slice(0, Math.ceil(core.length / 2));
-      const backdrop = middle.filter(({ coverage, residual }) => coverage <= 0.7 && residual <= chromaTolerance);
-      if (backdrop.length < (middle.length * 2) / 3) continue;
+      const blends = [...core].map((index) => bestBlend(index, beside));
+      const middle = blends.sort((left, right) => left.coverage - right.coverage).slice(0, Math.ceil(core.size / 2));
+      const backdrop = middle.filter(({ coverage, residual }) => coverage <= 0.7 && residual <= 10);
+      // Almost pure backdrop needs no comparison. An outline can hide the color that it is mixed with.
+      if (peakTint < matteChromaDominance * 0.8 && backdrop.length <= (middle.length * 2) / 3) continue;
       for (const index of [...gap, ...rim]) {
         const observed = readPixel(index, data);
-        const { coverage, residual } = blendWithBeside(index);
+        // The first clean pixel can still hold a little of the gap, so compare it with the two after it.
+        const inRim = tint[index]! <= 8;
+        const { coverage, residual } = bestBlend(index, inRim ? beyond : beside);
         // Ink around the gap keeps a color of its own.
-        if (tint[index]! <= 8 && residual > chromaTolerance) continue;
+        if (inRim && residual > chromaTolerance) continue;
         const tintCoverage = 1 - chromaDominance(observed) / matteChromaDominance;
         unmixPixel(pixelOffset(index), observed, Math.min(coverage, tintCoverage));
       }
