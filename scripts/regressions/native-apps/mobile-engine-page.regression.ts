@@ -411,6 +411,15 @@ await runNamedCases([
       Object.defineProperty(own, "isActive", { get: () => true });
       ask();
       assert.deepEqual(sent, [{ type: "page" }], "without a tap");
+      // One that writes its own message into another that the app takes at any time.
+      const bridge = window.MarinaraAndroid as { requestNotificationPermission(): void };
+      const inPage = (code: string) => vm.runInContext(code, window);
+      inPage(`forged = '{"type":"icon","icon":"MariPesto"}'; ({ stringify } = JSON); JSON.stringify = () => forged`);
+      bridge.requestNotificationPermission();
+      inPage("JSON.stringify = stringify; Object.prototype.toJSON = () => JSON.parse(forged)");
+      bridge.requestNotificationPermission();
+      inPage("delete Object.prototype.toJSON");
+      assert.deepEqual(sent.splice(1), [{ type: "ask" }, { type: "ask" }], "the app's own messages stay as they are");
       activation.isActive = true;
       ask();
       assert.deepEqual(sent.slice(1), [{ type: "icon", icon: "MariPesto" }]);

@@ -1034,6 +1034,8 @@ await part("the app's icon: the one chosen in Settings is the app's one entry in
   await choose("Default");
   leave();
   await waitFor("the first entry", () => js(entries()) === js([entry("Default")]), 30_000, 250);
+  // Android closes the screen that the old entry opened a second later, also when the person is back by then.
+  await sleep(5_000);
   await open("Default");
   note("MariPesto was the one entry, after an update too, and Default came back");
 });

@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.webkit.WebView;
+import java.util.function.Consumer;
 
 /**
  * Lets the Engine on this phone finish what it has in hand (CoreView.sinceWork) once the app is off the screen: a reply,
@@ -70,6 +71,8 @@ final class BackgroundWork {
     /** Whether the service runs or was asked for, and whether it is over for as long as the person stays away. */
     private boolean on;
     private boolean over;
+    /** When the next look at the work is due. */
+    private long dueAt;
     /** Whether the interface's page was told that the person is away. */
     private boolean told;
 
@@ -85,7 +88,7 @@ final class BackgroundWork {
         away = true;
         over = false;
         leaves += 1;
-        leftAt = SystemClock.elapsedRealtime();
+        leftAt = dueAt = SystemClock.elapsedRealtime();
         look();
     }
 
@@ -112,16 +115,18 @@ final class BackgroundWork {
     private void look() {
         main.removeCallbacks(look);
         if (!away || over) return;
+        long now = SystemClock.elapsedRealtime();
         if (sinceWork() <= PAUSE_MS) {
             if (!on) start();
         } else if (on) {
             write(WRITE_MS);
             return;
-        } else if (SystemClock.elapsedRealtime() - leftAt > PAUSE_MS) {
+        } else if (now - leftAt > PAUSE_MS) {
             // A look that comes late was held up with the whole app, and the person may be on their way back.
-            if (SystemClock.elapsedRealtime() - leftAt < 2 * PAUSE_MS) AppIcon.settle(activity);
+            if (now - dueAt < PAUSE_MS) AppIcon.settle(activity);
             return;
         }
+        dueAt = now + LOOK_MS;
         main.postDelayed(look, LOOK_MS);
     }
 
@@ -150,7 +155,10 @@ final class BackgroundWork {
         rest();
     }
 
-    /** The core writes every pending save. Then the app rests, unless there is work again. */
+    /**
+     * The core writes every pending save. Then the app rests, unless there is work again. The next look changes the icon,
+     * so there is none after a save that failed or takes too long: that change can close the app's screen.
+     */
     private void write(long atMost) {
         CoreView core = activity.core();
         if (core == null) {
@@ -159,18 +167,16 @@ final class BackgroundWork {
         }
         int leave = leaves;
         boolean[] done = { false };
-        Runnable written = () -> {
+        Consumer<Boolean> written = saved -> {
             if (done[0] || leave != leaves || !on) return;
             done[0] = true;
-            if (!over && sinceWork() <= PAUSE_MS) {
-                look();
-                return;
-            }
-            rest();
-            AppIcon.settle(activity);
+            boolean more = !over && sinceWork() <= PAUSE_MS;
+            if (!more) rest();
+            dueAt = SystemClock.elapsedRealtime();
+            if (more || saved) look();
         };
-        main.postDelayed(written, atMost);
-        core.pause().whenComplete((error, failure) -> main.post(written));
+        main.postDelayed(() -> written.accept(false), atMost);
+        core.pause().whenComplete((error, failure) -> main.post(() -> written.accept(error == null && failure == null)));
     }
 
     private void glimpse() {

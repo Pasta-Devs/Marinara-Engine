@@ -53,8 +53,11 @@
     if (document.visibilityState !== before) document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
   };
 
+  // Before any script of the page's, and with nothing that such a script can add to every object (toJSON): the page would
+  // write the app's messages by itself otherwise.
+  const { stringify } = JSON;
   /** @param {Record<string, unknown>} message */
-  const tell = (message) => channel.postMessage(JSON.stringify(message));
+  const tell = (message) => channel.postMessage(stringify({ __proto__: null, ...message }));
 
   // The notification that a reply is ready. The client of every Engine since the old Android app (android/) knows that
   // app's object, asks it for the permission as the person turns a switch on, and hears the answer by these two events

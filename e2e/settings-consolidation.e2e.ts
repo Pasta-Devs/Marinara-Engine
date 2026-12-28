@@ -637,7 +637,7 @@ test("App icon shows only in an app that can change it, and marks the one the ap
   for (const label of await icons.locator("label").all()) {
     const box = (await label.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-    expect(await label.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(128);
+    await expect(label.locator("img")).toHaveJSProperty("naturalWidth", 128);
   }
   expect(await asked(), "looking at the setting asks for nothing").toEqual([]);
 
