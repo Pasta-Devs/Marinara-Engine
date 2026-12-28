@@ -907,8 +907,8 @@ window.YT = { Player: class {
       document.documentElement.dataset.youtube = words + " " + this.id;
       setTimeout(() => events.onStateChange({ data }));
     };
-    // Not at once, as YouTube's own: the test covers the player before it is ready.
-    setTimeout(() => events.onReady(), 700);
+    // Not at once, as YouTube's own: the test says when.
+    window.youtubeReady = () => events.onReady();
   }
   loadVideoById(id) { this.id = id; this.say("playing", 1); }
   playVideo() { this.say("playing", 1); }
@@ -1213,6 +1213,7 @@ for (const { size, viewport } of [
       await expect(page.getByRole("button", { name: "Pause", exact: true }), "nothing plays yet").toHaveCount(0);
       await goBehind("hidden");
       await goBehind("visible");
+      await page.evaluate(() => (window as unknown as { youtubeReady: () => void }).youtubeReady());
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
       await expect(panel.locator("iframe")).toHaveCount(1);
       const [video, input] = [await panel.locator("iframe").boundingBox(), await composer.boundingBox()];
