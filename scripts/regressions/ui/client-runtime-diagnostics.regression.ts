@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { startDecorativeInterval } from "../../../packages/client/src/hooks/use-scene-pause.js";
 import {
+  describeRenderError,
   getClientRuntimeDiagnostics,
   recordClientError,
   recordClientReload,
@@ -132,6 +133,50 @@ try {
     },
   });
   assert.doesNotThrow(() => recordClientError("render-error", hostileError));
+
+  // #11902: Firefox throws exceptions that are no Error and whose JSON is {}. The window and the report still name them
+  // and the component, and the report leaves out what a card's author or the user may have written.
+  const thrownBy = (thrown: object) => Object.setPrototypeOf({}, thrown) as object;
+  const firefoxStack =
+    "\nCreatorNotesHtml@https://private-host.test/assets/CreatorNotesHtml-abc123.js:1:77\ndiv@unknown:0:0\n";
+  const chromeStack = "\n    at xe (https://private-host.test/assets/BotBrowserView-abc123.js:2:9)\n    at div";
+  for (const { thrown, stack, shown, recorded } of [
+    {
+      thrown: thrownBy({ name: "NS_ERROR_NOT_AVAILABLE", message: "", result: 0x80040111 }),
+      stack: firefoxStack,
+      shown: "NS_ERROR_NOT_AVAILABLE\nat CreatorNotesHtml (CreatorNotesHtml-abc123.js:1:77)",
+      recorded: {
+        error: "NS_ERROR_NOT_AVAILABLE",
+        component: "CreatorNotesHtml",
+        asset: "CreatorNotesHtml-abc123.js:1:77",
+      },
+    },
+    {
+      thrown: new DOMException(privateText, "NotFoundError"),
+      stack: chromeStack,
+      shown: `${privateText} (8)\nat xe (BotBrowserView-abc123.js:2:9)`,
+      recorded: { error: "NotFoundError", code: 8, component: "xe", asset: "BotBrowserView-abc123.js:2:9" },
+    },
+    {
+      thrown: { name: privateText, code: privateText },
+      stack: null,
+      shown: `${privateText} (${privateText})`,
+      recorded: { error: "Object" },
+    },
+    {
+      thrown: Promise.resolve(),
+      stack: "\n    at Lazy",
+      shown: "Promise\nat Lazy",
+      recorded: { error: "Promise", component: "Lazy" },
+    },
+    { thrown: undefined, stack: undefined, shown: "Undefined", recorded: { error: "Undefined" } },
+    { thrown: privateText, stack: null, shown: privateText, recorded: { error: "String" } },
+  ]) {
+    assert.equal(describeRenderError(thrown, stack), shown);
+    recordClientError("render-error", thrown, stack);
+    const { at: _at, page: _page, build: _build, view: _view, ...event } = getClientRuntimeDiagnostics().events.at(-1)!;
+    assert.deepEqual(event, { kind: "render-error", ...recorded });
+  }
   recordClientRuntimeEvent("message-edited");
   recordClientRuntimeEvent("image-arrived");
   documentStub.visibilityState = "hidden";
