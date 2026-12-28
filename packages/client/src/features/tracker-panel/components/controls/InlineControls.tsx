@@ -298,7 +298,11 @@ export function InlineEdit({
             className={cn(
               "min-w-0",
               useHoverScroll
-                ? cn("block overflow-hidden whitespace-nowrap", scrollActive ? "roleplay-hud-scroll-field" : "truncate")
+                ? cn(
+                    // Hovering swaps the text in here. A press must land on the button around it, or WebKit drops the click.
+                    "pointer-events-none block overflow-hidden whitespace-nowrap",
+                    scrollActive ? "roleplay-hud-scroll-field" : "truncate",
+                  )
                 : multilinePreviewLineCount === "full"
                   ? "flex-1 whitespace-normal break-words leading-[1.12]"
                   : multilinePreviewLineCount === 4

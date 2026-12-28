@@ -94,6 +94,31 @@ for (const view of ["Roleplay", "Classic", "Bubbles", "Classic group reply"] as 
   });
 }
 
+test("text selected in a Roleplay message has its blank lines as written", async ({ page, request }) => {
+  const content = "One.\nTwo.\n\nThree.\n\n\nFour.\n\n\n\nFive.";
+  const chat = await createChat(request, {
+    name: "Copied blank lines",
+    mode: "roleplay",
+    messages: [{ role: "assistant", content }],
+  });
+  // Without the built-in Collapse Excess Newlines script, which leaves one blank line of any run.
+  await page.route("**/api/regex-scripts", (route) => route.fulfill({ json: [] }));
+  try {
+    await openChat(page, chat.id);
+    const text = page.locator("[data-message-id] .mari-message-content");
+    await expect(text).toContainText("Five.");
+    // The clipboard gets the same text.
+    const selected = await text.evaluate((element) => {
+      const selection = window.getSelection()!;
+      selection.selectAllChildren(element);
+      return selection.toString();
+    });
+    expect(selected.trim()).toBe(content);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
+
 for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
   test(`Roleplay Markdown blocks follow Chroma and balance paragraph spacing (${rendering})`, async ({
     page,
