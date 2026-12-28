@@ -1,6 +1,6 @@
 // The banner that asks the owner of an old install to switch to an app (#11682): it shows only when the server names
-// the start script that runs it, says what takes that install's place, links to it and to the guide, and stays away
-// for this version of the Engine once it is put away.
+// the start script that runs it, says what takes that install's place, links to it and opens the guides, and stays away
+// for this version of the Engine once it is put away. e2e/core-flows.e2e.ts clicks the guides' buttons.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import english from "../../../packages/client/src/localization/locales/en.json" with { type: "json" };
@@ -32,12 +32,10 @@ i18n.addResourceBundle("en", "translation", english);
 const { appUpdateKeys } = await import("../../../packages/client/src/lib/query-keys.js");
 const { AppBannerHost } = await import("../../../packages/client/src/components/layout/AppBannerHost.js");
 
-const GUIDE =
-  "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/UPGRADING.md#move-an-existing-install-into-an-app";
 const HEADLESS = "Running Marinara headless, for example on a server? That stays supported with Docker.";
-/** What the banner's links to the container guide say. */
-const containerLinks = (html: string) =>
-  [...html.matchAll(/<a href="[^"]+\/docs\/installation\/containers\.md"[^>]*>([^<]+)</gu)].map(([, label]) => label);
+/** What the banner's buttons say; the one that puts it away has no text. */
+const guideButtons = (html: string) =>
+  [...html.matchAll(/<button type="button"[^>]*>([^<]+)</gu)].map(([, label]) => label);
 const channel = { channel: "stable", currentBranch: "main", channels: [] };
 
 /** What the app's banners look like when the server gives this answer to GET /api/updates/channel. */
@@ -77,9 +75,12 @@ try {
         assert.match(html, /after version 3\.0, so please switch to the desktop app/u);
         assert.match(html, /pick the file ending in windows-x64\.exe/u);
         assert.ok(html.includes('href="https://github.com/Pasta-Devs/Marinara-Engine/releases/latest"'));
-        assert.ok(html.includes(`href="${GUIDE}"`));
         assert.ok(html.includes(HEADLESS));
-        assert.deepEqual(containerLinks(html), ["Set up Docker"], "a headless server has another way than the app");
+        assert.deepEqual(
+          guideButtons(html),
+          ["Set up Docker", "How to move your data"],
+          "a headless server has another way than the app",
+        );
         assert.match(
           started("start.sh", "linux", "x64"),
           /linux-x64\.deb on Ubuntu and Debian, or linux-x64\.AppImage/u,
@@ -94,7 +95,7 @@ try {
         assert.doesNotMatch(html, /desktop app|pick the file/u);
         assert.match(html, /href="[^"]+\/releases\/latest\/download\/marinara-engine-android-app\.apk"/u);
         assert.ok(html.includes(HEADLESS));
-        assert.deepEqual(containerLinks(html), [], "Termux cannot run Docker");
+        assert.deepEqual(guideButtons(html), ["How to move your data"], "Termux cannot run Docker");
       },
     },
     {
@@ -103,7 +104,7 @@ try {
         const html = started("start.sh", "linux", "arm64");
         assert.match(html, /please switch to Docker/u);
         assert.ok(html.includes(HEADLESS));
-        assert.deepEqual(containerLinks(html), ["Set up Docker"]);
+        assert.deepEqual(guideButtons(html), ["Set up Docker", "How to move your data"]);
       },
     },
     {
