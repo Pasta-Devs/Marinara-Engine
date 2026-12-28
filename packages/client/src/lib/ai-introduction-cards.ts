@@ -281,7 +281,9 @@ const FILE_CARD: IntroductionCard = {
   pose: "explaining",
   place: "characters",
   targets: [
-    { at: '[data-tour="character-files"]', window: true },
+    // What the window asks about a file comes above the place for files, where the person is not looking.
+    { at: '[data-tour="import-question"]' },
+    { at: '[data-tour="character-files"]' },
     { at: '[data-tour="import-choice"]' },
     { at: '[data-tour="import-characters"]' },
     ...toPanel("characters"),

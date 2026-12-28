@@ -14,7 +14,8 @@
 //   screen at once, and stay where they were when the phone cannot save them. A computer's client has none.
 // - Custom script tools are off on a phone, and the tool editor names the switch in Settings. Once that is on, the
 //   editor offers a script.
-// - The button to the browser of shared cards is grey on a phone, and a tap says why.
+// - The button to the browser of shared cards is grey on a phone, and a tap says why. Professor Mari's introduction
+//   names websites with cards there, still does when the app was closed in between, and shows how to import one.
 // - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - The switch for Android's status bar is there in the old Android app (by that app's User-Agent), and nowhere else.
@@ -1174,6 +1175,76 @@ for (const { size, viewport } of [
       await expect(toast(page)).toHaveText(/^Downloading cards isn't available in this version of the app/u);
       await expect(downloadButton("Characters")(page)).toBeVisible();
       await leave(page);
+    });
+
+    test("the introduction sends people to websites with cards, and shows how to import one", async ({ browser }) => {
+      // A browser of its own, which keeps the introduction's place when the app is closed and opened again.
+      const own = await browser.newContext({ viewport });
+      const aiIntroduction = { status: "running", card: "character-choice", choices: {}, made: {}, trail: [] };
+      await prepareApp(own, { chatId: null, ui: { aiIntroduction }, mode: "if-missing" });
+      const sites = ["https://character-tavern.com/search/cards", "https://aicharactercards.com/"];
+      for (const site of sites) await own.route(site, (route) => route.fulfill({ body: "A website with cards" }));
+      const open = async () => {
+        const page = await own.newPage();
+        await page.goto(phone.bed.interfaceUrl);
+        const card = page.locator('[data-component="AiIntroduction.Card"]');
+        const press = (name: string) => card.getByRole("button", { name, exact: true }).click();
+        return { page, card, press };
+      };
+
+      const first = await open();
+      await first.press("Pick one made by others");
+      await expect(first.card).toHaveAttribute("data-card", "pick-websites");
+      await expect(first.card).toContainText("PNG or JSON");
+      const links = first.card.getByRole("link");
+      await expect(links).toHaveText(["Character Tavern", "AI Character Cards"]);
+      for (const [index, site] of sites.entries()) {
+        const link = links.nth(index);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const [website] = await Promise.all([own.waitForEvent("page"), link.click()]);
+        await expect(website).toHaveURL(site);
+        await website.close();
+      }
+      await expect(first.card).toHaveAttribute("data-card", "pick-websites");
+      await leave(first.page);
+
+      const { page, card, press } = await open();
+      await expect(card).toHaveAttribute("data-card", "pick-websites");
+      await press("Next");
+      await expect(card).toHaveAttribute("data-card", "pick-file");
+      await expect(card).toContainText("from Downloads, not from Photos");
+      await press("Back");
+      await expect(card).toHaveAttribute("data-card", "pick-websites");
+      await press("Back");
+      await expect(card).toHaveAttribute("data-card", "character-choice");
+      await press("Pick one made by others");
+      await press("Next");
+      await tapPanel(page, "Characters");
+      await page.locator('[data-tour="import-characters"]').click();
+      await page.locator('[data-tour="import-choice"]').click();
+      // The ring is on the place for files, and what the window then asks about the card comes into view.
+      const rings = async (control: Locator) => {
+        const ring = page.locator('[data-component="AiIntroduction.Spotlight"]');
+        const middle = async (one: Locator) => {
+          const box = await one.boundingBox();
+          return box && box.y + box.height / 2;
+        };
+        await expect.poll(async () => Math.abs((await middle(ring))! - (await middle(control))!)).toBeLessThan(12);
+      };
+      const files = page.locator('[data-tour="character-files"]');
+      await rings(files);
+      const chooser = page.waitForEvent("filechooser");
+      await files.click();
+      const entries = [{ keys: ["lamp"], content: "It never goes out.", enabled: true, insertion_order: 0 }];
+      const data = { name: "Zara", description: "Downloaded.", first_mes: "Hi.", character_book: { entries } };
+      const json = { spec: "chara_card_v2", spec_version: "2.0", data };
+      await (await chooser).setFiles({ name: "zara.json", mimeType: "", buffer: Buffer.from(JSON.stringify(json)) });
+      await rings(page.locator('[data-tour="import-question"]'));
+      await page.getByRole("button", { name: "Skip lorebook", exact: true }).click();
+      await expect(card).toHaveAttribute("data-card", "pick-done");
+      await expect(page.getByText("Zara").first()).toBeVisible();
+      await leave(page);
+      await own.close();
     });
 
     test("what it says about a restart for a package: to close the app and open it again", async () => {

@@ -663,7 +663,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
                 href={address}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(CHOICE_BUTTON_CLASS, "gap-1.5")}
+                className={cn(CHOICE_BUTTON_CLASS, "gap-1.5 text-center")}
               >
                 {name} <ExternalLink size="0.875rem" className="shrink-0" aria-hidden />
               </a>

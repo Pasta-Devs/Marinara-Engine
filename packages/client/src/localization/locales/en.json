@@ -8206,7 +8206,7 @@
   "onboarding.introduction.cards.personaSave": "Save it. Now the character knows who they're talking to.",
   "onboarding.introduction.cards.pickAsCharacter": "Choose **{{asCharacter}}**, so the AI will play them.",
   "onboarding.introduction.cards.pickDone": "There they are, in your {{characters}}. A character card is a note that tells the AI who to pretend to be: who they are, how they behave and how they say hello. You can open it and change anything you like.",
-  "onboarding.introduction.cards.pickFile": "Got your file? Press **{{importExport}}**, then **{{import}}**, and choose it. It's in your phone's files, under Downloads. Don't take it from your photos: a picture saved there can lose the character inside.",
+  "onboarding.introduction.cards.pickFile": "Got your file? Press **{{importExport}}**, then **{{import}}**, and choose it from Downloads, not from Photos. A picture saved to Photos can lose the character inside it.",
   "onboarding.introduction.cards.pickImport": "Found someone interesting? Open the card to read about them, then press **{{import}}**.",
   "onboarding.introduction.cards.pickOpen": "Lots of people share characters they made. Let's go and look. Open **{{browse}}** for me.",
   "onboarding.introduction.cards.pickSearch": "These are character cards from sites where people share them. Search for anything you like: a name, a kind of story, a mood.",

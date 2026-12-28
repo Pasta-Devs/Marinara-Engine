@@ -662,11 +662,12 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         </button>
       }
     >
-      <div className="flex flex-col gap-4" data-tour={isPersona ? undefined : "character-files"}>
+      <div className="flex flex-col gap-4">
         {pendingUpdateChoice && (
           <div
             className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
             data-import-card-update
+            data-tour="import-question"
           >
             <div className="flex items-start gap-3">
               <RefreshCw className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
@@ -717,7 +718,10 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           </div>
         )}
         {pendingLorebookChoice && (
-          <div className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4">
+          <div
+            className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
+            data-tour="import-question"
+          >
             <div className="flex items-start gap-3">
               <BookOpen className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
               <div className="min-w-0 flex-1">
@@ -881,6 +885,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           tabIndex={0}
           onClick={openFilePicker}
           onKeyDown={(event) => activateRowFromKey(event, openFilePicker)}
+          data-tour={isPersona ? undefined : "character-files"}
           className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
             dragOver
               ? "border-[var(--primary)] bg-[var(--primary)]/10"

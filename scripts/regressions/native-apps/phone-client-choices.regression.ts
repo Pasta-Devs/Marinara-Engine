@@ -19,7 +19,7 @@ const { getMariAppearancePack, MARI_APPEARANCE_PACKS } =
 const { SERVICE_GROUPS } = await import("../../../packages/client/src/components/modals/create-connection/shared.js");
 const { normalizeChatWidgetPreset } = await import("../../../packages/client/src/stores/ui.store.js");
 
-// Whoever does not write a character brings a card file, and goes on once it is imported.
+// Whoever does not write a character sees the websites, then brings a card file, and goes on once it is imported.
 const app: IntroductionSnapshot = {
   panels: [],
   modal: null,
@@ -39,6 +39,8 @@ while (!introductionCard(state).choices?.some(({ choose }) => choose.character =
   state = nextCard(state, app);
 }
 state = chooseInIntroduction(state, { character: "pick" }, app);
+assert.equal(introductionCard(state).id, "pick-websites");
+state = nextCard(state, app);
 assert.equal(introductionCard(state).id, "pick-file");
 assert.equal(isCardDone(state, app), false);
 state = withMadeInIntroduction(state, "character", "imported")!;
