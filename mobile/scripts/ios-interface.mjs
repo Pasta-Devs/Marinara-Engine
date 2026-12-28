@@ -1151,7 +1151,7 @@ function tone() {
 const YOUTUBE_STAND_IN = `
 window.YT = { Player: class {
   constructor(id, { events }) {
-    this.sound = Object.assign(new Audio(${js(TONE)}), { loop: true });
+    this.sound = Object.assign(new Audio("${TONE}"), { loop: true });
     this.sound.onplaying = () => events.onStateChange({ data: 1 });
     this.sound.onpause = () => events.onStateChange({ data: 2 });
     window.standIn = this;
@@ -1179,7 +1179,7 @@ await part("youtube", "YouTube's player over the interface, with a stand-in for 
   /** What the client's half asks, and whether the app does it. @param {object} asked @returns {Promise<boolean>} */
   const ask = async (asked) => page.run(`marinaraYouTube.ask(${js(asked)}).then((answer) => answer.ok)`);
   /** The last thing the player said of one kind. @param {string} what @returns {Promise<number | undefined>} */
-  const heard = (what) => page.run(`qcHeard.filter((said) => ${js(what)} in said).at(-1)?.[${js(what)}]`);
+  const heard = (what) => page.run(`qcHeard.filter((said) => "${what}" in said).at(-1)?.${what}`);
   const [width] = await page.run("[innerWidth]");
   const place = { left: 8, top: 120, width: width - 16, height: 210, of: width };
 
@@ -1209,7 +1209,7 @@ await part("youtube", "YouTube's player over the interface, with a stand-in for 
   }
   // The Engine's own sounds play on beside the music, whichever began first.
   const sounds = (/** @type {string} */ name) =>
-    `(async () => { window.${name} = Object.assign(new Audio(${js(TONE)}), { loop: true }); await ${name}.play(); return true; })()`;
+    `(async () => { window.${name} = Object.assign(new Audio("${TONE}"), { loop: true }); await ${name}.play(); return true; })()`;
   await page.run(sounds("qcVoice"));
   assert.equal(await ask({ what: "load", video: "rain-song_1" }), true);
   await waitFor("the song to play", async () => (await heard("state")) === 1);
