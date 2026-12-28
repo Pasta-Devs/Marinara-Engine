@@ -23,6 +23,7 @@ on:
       - mobile/core/**
       - mobile/phone-client.mjs
       - mobile/connect/**
+      - e2e/settle.ts
       - e2e/web-core-bed/**
       - playwright.web-core.config.ts
       - scripts/build-package-phone-server.mjs
