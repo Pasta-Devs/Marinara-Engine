@@ -348,6 +348,43 @@ try {
       },
     },
     {
+      name: "a copy that is not built is not replaced while the data is in it",
+      run: async () => {
+        answers.list = listing;
+        answers.commit = "6".repeat(40);
+        const places = placesIn(join(userData, "channels", `overhaul-${answers.commit.slice(0, 8)}`));
+        writeRecord(places, { version: "overhaul", commit: answers.commit, state: "building" });
+        const store = join(places.folder, "storage");
+        mkdirSync(store, { recursive: true });
+        writeFileSync(join(store, "manifest.json"), '{ "version": 13 }');
+        const inside = channelMode({ ...overhaul }, { dataDir: join(scratch, "data"), store });
+        await inside.mode.prepare();
+        assert.match(inside.mode.state().problem ?? "", /Move the data folder out of .*overhaul-66666666/u);
+        assert.ok(existsSync(join(store, "manifest.json")), "the store stays");
+        assert.ok(existsSync(places.record), "so does the copy's record");
+        rmSync(places.folder, { recursive: true });
+        rmSync(places.own, { recursive: true });
+      },
+    },
+    {
+      name: "after a switch for later, a restart of the Engine alone keeps the channel that runs",
+      run: async () => {
+        answers.list = listing;
+        const at = "7".repeat(40);
+        const places = builtCopy(at, 13);
+        const later = channelMode({ ...overhaul, commit: at });
+        await later.mode.prepare();
+        assert.equal(later.mode.toStart()?.folder, places.folder);
+        // Later: the restart question gets no yes.
+        await later.mode.switchTo({ id: "staging", branch: "staging", label: "Staging" });
+        assert.equal(later.mode.state().channel?.id, "staging", "Settings shows the switch for the next start");
+        assert.equal(later.mode.toStart()?.folder, places.folder, "the Engine restarts on the channel it had");
+        await later.mode.switchTo({ id: "stable", branch: "main", label: "Latest Stable" });
+        assert.equal(later.mode.state().channel, null);
+        assert.equal(later.mode.toStart()?.folder, places.folder);
+      },
+    },
+    {
       name: "a commit that cannot be saved is not used",
       run: async () => {
         answers.list = listing;
@@ -542,6 +579,20 @@ try {
         assert.deepEqual(notSaved, ["source mode is busy"]);
         whileAsked = () => {};
         sourceWorking = false;
+        // The state says whether the question of a switch is open, so that Settings stops following it once it closed.
+        const stateNow = async () => {
+          const id = `${++number}`;
+          await requests.receive(server as never, { type: "marinara:request", id, name: "channel:state" });
+          return answers.at(-1) as { asking?: boolean };
+        };
+        let duringQuestion: Promise<{ asking?: boolean }> | null = null;
+        whileAsked = () => void (duringQuestion = stateNow());
+        press = false;
+        assert.deepEqual(await request(overhaul), { answer: "declined" });
+        assert.equal((await duringQuestion!)?.asking, true);
+        whileAsked = () => {};
+        press = true;
+        assert.equal((await stateNow()).asking, false);
         assert.deepEqual(await request({ id: "stable", branch: "main", label: "Latest Stable" }), { answer: "same" });
       },
     },

@@ -3593,6 +3593,7 @@
   "desktop.channel.builtIn": "Marinara Engine is running Latest Stable instead of {{label}}",
   "desktop.channel.builtInDetail": "{{reason}} The app tries again the next time it starts. To stop trying, choose Latest Stable in Settings > Advanced > Server & Updates. {{log}}",
   "desktop.channel.cancelled": "The switch was cancelled.",
+  "desktop.channel.dataInCopy": "Move the data folder out of {{folder}} so the app can replace this release channel's copy.",
   "desktop.channel.delisted": "{{label}} ({{branch}}) is no longer a release channel.",
   "desktop.channel.different": "The download doesn't match the files GitHub lists for this version, so the app deleted it and ran nothing from it. Try again later.",
   "desktop.channel.downloading": "Downloading the source: {{size}}",
