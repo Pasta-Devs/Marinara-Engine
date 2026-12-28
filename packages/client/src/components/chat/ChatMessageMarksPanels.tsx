@@ -4,6 +4,7 @@ import {
   readMessageBookmark,
   type Message,
   type MessageTrashEntry,
+  isNarratorMessage,
 } from "@marinara-engine/shared";
 import { Bookmark, RotateCcw, Trash2 } from "lucide-react";
 import type { TFunction } from "i18next";
@@ -39,7 +40,7 @@ function useSpeakerName(characterIds: string[]) {
         const personaName = typeof extra?.personaSnapshot?.name === "string" ? extra.personaSnapshot.name.trim() : "";
         return personaName || localizeUi("ui.chat.messagemarks.you");
       }
-      if (message.role === "narrator") return localizeUi("ui.chat.chatmessage.narrator");
+      if (isNarratorMessage(message)) return localizeUi("ui.chat.chatmessage.narrator");
       if (message.role === "system") return localizeUi("ui.chat.messagemarks.system");
       return (message.characterId && names.get(message.characterId)) || localizeUi("ui.chat.messagemarks.character");
     },

@@ -6,6 +6,8 @@ import {
   readMessagePrivateNote,
   stripPrivateMessageNote,
   omitChatMetadataLocalDestinations,
+  isNarratorMessage,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { createGameWorldSnapshotsStorage } from "../storage/game-world-snapshots.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
@@ -351,10 +353,10 @@ export async function serializeChatTranscript(
     macroSources: msgs.map((message) => message.content),
   });
 
-  const getDisplayName = (msg: { role: string; characterId?: string | null }) => {
+  const getDisplayName = (msg: { role: string; characterId?: string | null; extra?: unknown }) => {
     if (msg.role === "user") return "User";
     if (msg.role === "system") return "System";
-    if (msg.role === "narrator") return "Narrator";
+    if (isNarratorMessage(msg)) return NARRATOR_SPEAKER_NAME;
     if (msg.characterId && charNameMap.has(msg.characterId)) return charNameMap.get(msg.characterId)!;
     return primaryCharName;
   };
@@ -372,7 +374,7 @@ export async function serializeChatTranscript(
       const displayName = getDisplayName(msg);
       const snapshotName =
         msg.role === "user" && isRecord(extra.personaSnapshot) ? trimmedStringOrNull(extra.personaSnapshot.name) : null;
-      const isCharacterTurn = msg.role === "assistant" && chat.mode !== "game" && displayName !== "Narrator";
+      const isCharacterTurn = msg.role === "assistant" && chat.mode !== "game" && displayName !== NARRATOR_SPEAKER_NAME;
       entries.push({
         speakerKey:
           msg.role === "user" ? "user" : isCharacterTurn ? `character:${msg.characterId ?? "primary"}` : "narrator",

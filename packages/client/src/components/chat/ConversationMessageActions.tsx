@@ -22,11 +22,13 @@ import { MsgAction } from "./ConversationMessageShared";
 import { MESSAGE_ACTION_ICON_SIZE } from "./MessageActionButton";
 import { ReactionAddButton } from "./ReactionAddButton";
 import { MessageMarksAction } from "./MessageMarks";
+import { ChangeSpeakerAction } from "./ChangeSpeakerAction";
+import type { AIVisibilityCharacter } from "./AIVisibilityAvatars";
 import { Spinner } from "../ui/Spinner";
 import { MessageActionBar, MessageActionsContextMenu, type MessageActionItem } from "./MessageActionBar";
 
 export interface ConversationMessageActionsProps {
-  message: Pick<Message, "id" | "chatId" | "content"> & { extra?: unknown };
+  message: Pick<Message, "id" | "chatId" | "content" | "role" | "characterId"> & { extra?: unknown };
   name: string;
   isUser: boolean;
   // Visibility
@@ -61,6 +63,8 @@ export interface ConversationMessageActionsProps {
   onPickReaction?: (emoji: string, imageUrl: string | null) => void;
   /** Speak or stop this message aloud; omit to hide the button (text to speech is off). */
   speech?: { speaking: boolean; loading: boolean; disabled: boolean; hasContent: boolean; onToggle: () => void };
+  /** The chat's characters, for Change speaker; omit to hide it (one character, or a text that names its speakers). */
+  speakerCharacters?: AIVisibilityCharacter[];
   /** Optional point-anchored right-click menu state for the message row. */
   contextMenu?: { x: number; y: number; targetDocument: Document } | null;
   onCloseContextMenu?: () => void;
@@ -96,6 +100,7 @@ export function ConversationMessageActions({
   onShowThinking,
   onPickReaction,
   speech,
+  speakerCharacters,
   contextMenu,
   onCloseContextMenu,
 }: ConversationMessageActionsProps) {
@@ -219,6 +224,12 @@ export function ConversationMessageActions({
           className={regenerateGuidedClass}
         />
       ),
+    });
+  }
+  if (!thinkingOnly && message.role === "assistant" && speakerCharacters && speakerCharacters.length > 1) {
+    items.push({
+      id: "changeSpeaker",
+      node: <ChangeSpeakerAction message={message} characters={speakerCharacters} stopPropagation />,
     });
   }
   if (onToggleHiddenFromAI) {

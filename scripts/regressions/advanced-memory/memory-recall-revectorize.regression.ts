@@ -727,6 +727,40 @@ try {
       partial.map((chunk) => chunk.sourceChatId),
       ["other-chat"],
     );
+
+    // Change speaker while the embedder works (#11891): the chunk prepared under the earlier name is not saved.
+    const spoken = (await chatsStorage.create({ name: "Speakers", mode: "roleplay", characterIds: ["bea", "cal"] }))!;
+    await chatsStorage.createMessagesBatch(
+      spoken.id,
+      Array.from({ length: 5 }, (_, index) => ({
+        role: "assistant" as const,
+        characterId: "bea",
+        content: `Turn ${index}`,
+        createdAt: at(index),
+      })),
+    );
+    const [firstLine] = await chatsStorage.listMessages(spoken.id);
+    let speakerChanged = false;
+    await chunkAndEmbedMessages(
+      db,
+      spoken.id,
+      { userName: "User", characterNames: { bea: "Bea" } },
+      {
+        embeddingSource: {
+          ...installSource,
+          async embed(texts) {
+            if (!speakerChanged) await chatsStorage.setMessageSpeaker(firstLine!.id, null);
+            speakerChanged = true;
+            return texts.map(() => [0, 1]);
+          },
+        },
+      },
+    );
+    assert.deepEqual(
+      (await stored(spoken.id)).map((chunk) => chunk.content.split("\n\n").slice(0, 2)),
+      [["Narrator: Turn 0", "Bea: Turn 1"]],
+      "the chunk names the speaker the message has now",
+    );
   } finally {
     await app.close();
     await embedder.close();

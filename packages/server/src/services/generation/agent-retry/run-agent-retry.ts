@@ -15,6 +15,8 @@ import {
   normalizeMusicPlayerSource,
   undoChatVariableChanges,
   type MusicPlayerSource,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
 import { buildAgentPromptMacroContext, effectiveAgentPromptTemplate } from "../../agents/agent-executor.js";
@@ -617,7 +619,8 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
             name:
               message.role === "user"
                 ? retryPersonaContext.personaName
-                : (context.characters.find((character) => character.id === message.characterId)?.name ?? "Narrator"),
+                : (context.characters.find((character) => character.id === messageSpeakerId(message))?.name ??
+                  NARRATOR_SPEAKER_NAME),
             content: typeof message.content === "string" ? message.content : "",
           }));
         const retried = resolvedAgents.map((entry) => entry.resolved);
