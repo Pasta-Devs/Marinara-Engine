@@ -264,7 +264,8 @@ for (const theme of ["dark", "light"] as const) {
       await expect(content).toHaveText(plain);
       for (let cycle = 0; cycle < 3; cycle++) {
         await message.getByRole("button", { name: "Next swipe", exact: true }).click();
-        await expect(content).toHaveText(expected);
+        // As a person reads it: a blank line between two paragraphs is a gap on the page, not a character.
+        await expect(content).toHaveText(expected, { useInnerText: true });
         await expect(content.locator("em")).toHaveCount(3);
         await expectOwnColor(content.locator("strong").filter({ hasText: "Bram takes" }), BRAM.rgb, "Bram's dialogue");
         await expectOwnColor(content.locator("strong").filter({ hasText: "Ada answers" }), ADA.rgb, "Ada's dialogue");

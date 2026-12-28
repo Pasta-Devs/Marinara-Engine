@@ -13,11 +13,12 @@
 //   answer that comes between two reads back until the next one (InterfaceScheme.swift, StreamAnswer), so a reply would
 //   stop short of its last words at every pause.
 // - It tells the app the name a link with a download attribute gives its file, which WebKit keeps to itself.
+// - It gives the client the way to YouTube's player, which the app shows over the page (YouTubePlayer.swift).
 //
 // An export is the client's own to ask for: a request with X-Marinara-Save (packages/client/src/lib/file-download.ts) has
 // the app write the answer to a file and show the save dialog, and the page gets the answer's head alone.
 //
-// Nothing here gives the page a way to anything but its own server's answers.
+// Nothing here gives the page a way to anything but its own server's answers and that player.
 (() => {
   const page = /** @type {any} */ (window);
   /** @type {string} */
@@ -250,6 +251,12 @@
         send.call(this);
       });
     } else go(carried);
+  };
+
+  // The client asks, and puts its own function at `heard` (packages/client/src/lib/app-youtube-player.ts).
+  page.marinaraYouTube = {
+    ask: (/** @type {object} */ asked) => tell("youtube", JSON.stringify(asked)),
+    heard: null,
   };
 
   addEventListener(

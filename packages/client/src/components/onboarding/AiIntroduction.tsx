@@ -10,7 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDialogFocusScope, FOCUSABLE_SELECTOR, isShown } from "../../hooks/use-dialog-focus-scope";
 import { useIntroductionSnapshot } from "../../hooks/use-introduction-snapshot";
@@ -655,6 +655,21 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
             </p>
           )}
         </div>
+        {card.links && (
+          <div className="clear-both mb-4 flex flex-col gap-2">
+            {card.links.map(({ name, address }) => (
+              <a
+                key={address}
+                href={address}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(CHOICE_BUTTON_CLASS, "gap-1.5 text-center")}
+              >
+                {name} <ExternalLink size="0.875rem" className="shrink-0" aria-hidden />
+              </a>
+            ))}
+          </div>
+        )}
         {buttons.length > 0 && (
           <div className={cn("clear-both flex flex-col gap-2", compact ? "mb-2" : "mb-4")}>
             {buttons.map((button) => (

@@ -14,15 +14,16 @@
 //   screen at once, and stay where they were when the phone cannot save them. A computer's client has none.
 // - Custom script tools are off on a phone, and the tool editor names the switch in Settings. Once that is on, the
 //   editor offers a script.
-// - The button to the browser of shared cards is grey on a phone, and a tap says why.
+// - The button to the browser of shared cards is grey on a phone, and a tap says why. Professor Mari's introduction
+//   names websites with cards there, still does when the app was closed in between, and shows how to import one.
 // - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - The switch for Android's status bar is there in the old Android app (by that app's User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
 //   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
-// - Music DJ's YouTube, with a stand-in for YouTube's player: on a phone it plays while its player is on screen, large
-//   enough and uncovered, and only then. The player's frame says where it plays, although the page itself says nothing:
-//   a computer's address, or the app's own on a phone.
+// - Music DJ's YouTube: on a phone it plays while its player is on screen, large enough and uncovered, and only then. In
+//   Chromium with a stand-in for YouTube's player, whose frame says where it plays, although the page itself says nothing:
+//   a computer's address, or the app's own on a phone. In WebKit for the player the iPhone app shows over the page.
 // - Import Profile on a phone refuses a JSON above the phone's limit before it reads the file, and says which file to
 //   use in its place; a JSON at the limit and a ZIP above it go on to the preview, as that JSON does on a computer.
 import { createHash, randomBytes } from "node:crypto";
@@ -45,7 +46,7 @@ import {
   LOCAL_SIDECAR_CONNECTION_ID,
 } from "@marinara-engine/shared";
 import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../packages/client/src/lib/phone-app.ts";
-import { prepareApp, type UIStateSeed } from "../ui-state-fixture.ts";
+import { prepareApp, syncUISettingsWithServer, type UIStateSeed } from "../ui-state-fixture.ts";
 import { startBed, type Bed } from "./bed.ts";
 
 const PHONE = { width: 390, height: 844 };
@@ -62,6 +63,8 @@ type Screen = {
   chat?: keyof Made["chats"];
   /** What a computer's backup left in the core: the answers it gives then, by path, or what answers in its place. */
   saved?: Record<string, unknown>;
+  /** Runs in the page before the client, as the app's own script does. */
+  script?: string;
   open?: (page: Page) => Promise<unknown>;
   /** Drawn on both, which shows that the screen is open. */
   stays: Find;
@@ -935,6 +938,7 @@ async function visit(context: BrowserContext, { bed, made }: Started, screen: Sc
   for (const [path, json] of Object.entries(answers)) {
     await page.route(`**${path}`, (route) => (typeof json === "function" ? json(route) : route.fulfill({ json })));
   }
+  if (screen.script) await page.addInitScript(screen.script);
   await page.goto(bed.interfaceUrl);
   await screen.open?.(page);
   await expect(screen.stays(page).first(), "the screen is open").toBeVisible();
@@ -972,6 +976,33 @@ window.YT = { Player: class {
   destroy() {}
 } };
 window.onYouTubeIframeAPIReady();
+`;
+/**
+ * The iPhone app's half of its player (mobile/core/ios-interface.js, YouTubePlayer.swift), which writes on the page what it
+ * was asked: `data-youtube` as above, and where the player lies while it has a place (`data-place`).
+ */
+const IPHONE_YOUTUBE = `
+window.marinaraYouTube = {
+  heard: null,
+  async ask({ what, id, video, place }) {
+    const page = document.documentElement;
+    if (what === "open") this.id = id;
+    else if (what !== "place" && id !== this.id) return { ok: false };
+    const say = (words, state) => {
+      page.dataset.youtube = words + " " + this.video;
+      setTimeout(() => this.heard({ id, state }));
+    };
+    if (video) this.video = video;
+    if (what === "place") page.toggleAttribute("data-place", !!place);
+    if (what === "place" && place) page.dataset.place = JSON.stringify(place);
+    if (what === "open" && window.refusesPlayer) return { ok: (window.refusesPlayer = false) };
+    if (what === "open") window.youtubeReady = () => this.heard({ id, ready: 1 });
+    if (what === "load" || what === "play") say("playing", 1);
+    if (what === "pause") say("paused", 2);
+    if (what === "close") page.dataset.youtube = "stopped " + this.video;
+    return { ok: true };
+  },
+};
 `;
 /** A roleplay whose next reply picks a song, for Music DJ on YouTube. */
 const YOUTUBE: Screen = {
@@ -1225,6 +1256,111 @@ for (const { size, viewport } of [
       await leave(page);
     });
 
+    test("the introduction sends people to websites with cards, and shows how to import one", async ({ browser }) => {
+      // The person goes to another app here, so the phone may close this one at any card. Its place is saved in the
+      // page's storage and in the core's settings.
+      const own = await browser.newContext({ viewport });
+      await syncUISettingsWithServer(own);
+      const ui: UIStateSeed = {
+        aiIntroduction: { status: "running", card: "character-choice", choices: {}, made: {}, trail: [] },
+      };
+      await prepareApp(own, { chatId: null, ui, mode: "if-missing" });
+      const sites = ["https://character-tavern.com/search/cards", "https://aicharactercards.com/"];
+      for (const site of sites) await own.route(site, (route) => route.fulfill({ body: "A website with cards" }));
+      const open = async () => {
+        const page = await own.newPage();
+        await page.goto(phone.bed.interfaceUrl);
+        const card = page.locator('[data-component="AiIntroduction.Card"]');
+        const press = (name: string) => card.getByRole("button", { name, exact: true }).click();
+        return { page, card, press };
+      };
+      // From the open Characters panel to the place for files.
+      const openImport = async (page: Page) => {
+        await page.locator('[data-tour="import-characters"]').click();
+        await page.locator('[data-tour="import-choice"]').click();
+        const files = page.locator('[data-tour="character-files"]');
+        const chooser = page.waitForEvent("filechooser");
+        return { files, choose: async () => (await files.click(), await chooser) };
+      };
+
+      // A link is tapped as soon as the card is there, and the app is closed at once. The core has the place already,
+      // also for a page that lost its own storage.
+      let app = await open();
+      const saved = app.page.waitForRequest(
+        (request) =>
+          request.method() === "PUT" &&
+          request.url().endsWith("/api/app-settings/ui") &&
+          request.postData()!.includes("pick-websites"),
+      );
+      await app.press("Pick one made by others");
+      await app.card.getByRole("link").first().click();
+      await app.page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect((await (await saved).response())!.ok()).toBe(true);
+      await app.page.evaluate(() => localStorage.clear());
+      await app.page.close();
+
+      app = await open();
+      await expect(app.card).toHaveAttribute("data-card", "pick-websites");
+      await expect(app.card).toContainText("PNG or JSON");
+      const links = app.card.getByRole("link");
+      await expect(links).toHaveText(["Character Tavern", "AI Character Cards"]);
+      for (const [index, site] of sites.entries()) {
+        const link = links.nth(index);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const [website] = await Promise.all([own.waitForEvent("page"), link.click()]);
+        await expect(website).toHaveURL(site);
+        await website.close();
+      }
+      await expect(app.card).toHaveAttribute("data-card", "pick-websites");
+      await expect(links).toHaveCount(2);
+
+      // Closed on the import card. Back still goes the way the person came.
+      await app.press("Next");
+      await expect(app.card).toHaveAttribute("data-card", "pick-file");
+      await app.page.close();
+      app = await open();
+      await expect(app.card).toHaveAttribute("data-card", "pick-file");
+      await expect(app.card).toContainText("from Downloads, not from Photos");
+      await app.press("Back");
+      await expect(app.card).toHaveAttribute("data-card", "pick-websites");
+      await app.press("Back");
+      await expect(app.card).toHaveAttribute("data-card", "character-choice");
+      await app.press("Pick one made by others");
+      await app.press("Next");
+
+      // Closed while the phone shows its files. The Characters panel is open again after the start.
+      await tapPanel(app.page, "Characters");
+      await (await openImport(app.page)).choose();
+      await app.page.close();
+      app = await open();
+      await expect(app.card).toHaveAttribute("data-card", "pick-file");
+      const { page, card } = app;
+      const { files, choose } = await openImport(page);
+      // The ring is on the place for files, and what the window then asks about the card comes into view.
+      const rings = async (control: Locator) => {
+        const ring = page.locator('[data-component="AiIntroduction.Spotlight"]');
+        const middle = async (one: Locator) => {
+          const box = await one.boundingBox();
+          return box && box.y + box.height / 2;
+        };
+        await expect.poll(async () => Math.abs((await middle(ring))! - (await middle(control))!)).toBeLessThan(12);
+      };
+      await rings(files);
+      const entries = [{ keys: ["lamp"], content: "It never goes out.", enabled: true, insertion_order: 0 }];
+      const data = { name: "Zara", description: "Downloaded.", first_mes: "Hi.", character_book: { entries } };
+      const json = { spec: "chara_card_v2", spec_version: "2.0", data };
+      await (await choose()).setFiles({ name: "zara.json", mimeType: "", buffer: Buffer.from(JSON.stringify(json)) });
+      await rings(page.locator('[data-tour="import-question"]'));
+      await page.getByRole("button", { name: "Skip lorebook", exact: true }).click();
+      await expect(card).toHaveAttribute("data-card", "pick-done");
+      await expect(page.getByText("Zara").first()).toBeVisible();
+      await leave(page);
+      await own.close();
+    });
+
     test("what it says about a restart for a package: to close the app and open it again", async () => {
       await restartTexts(context, phone, "phone");
     });
@@ -1270,36 +1406,66 @@ for (const { size, viewport } of [
     });
 
     test("Music DJ's YouTube plays while its player is seen, and only then", async ({ browserName }) => {
-      test.skip(browserName === "webkit", "YouTube does not play in the iPhone app");
-      const { page } = await visit(context, phone, YOUTUBE);
+      const iPhone = browserName === "webkit";
+      const { page } = await visit(context, phone, { ...YOUTUBE, script: iPhone ? IPHONE_YOUTUBE : undefined });
       const panel = page.locator('[data-component="YouTubeVideoPanel"][data-video-shown]');
+      // The iPhone app shows the player over the part of the panel that is kept for it.
+      const picture = iPhone ? panel.locator("> div").first() : panel.locator("iframe");
       const player = page.locator("html[data-youtube]");
       const composer = page.locator(".mari-chat-input textarea").first();
       await expect(player, "nothing loads before there is a track").toHaveCount(0);
-      await askFor(page, "rain");
+      if (iPhone) {
+        await askFor(page, "rain");
+      } else {
+        // YouTube's script does not load, as with no network: it says so, and Play asks for the script again.
+        await page.route("**/iframe_api", (route) => route.abort("failed"), { times: 1 });
+        await askFor(page, "rain");
+        await expect(panel.getByText("YouTube's player did not load")).toBeVisible();
+        await page.getByRole("button", { name: "Play", exact: true }).click();
+        await expect(panel.getByText("YouTube's player did not load")).toHaveCount(0);
+      }
       await expect(panel).toBeVisible();
       // The Android app answers this address itself, with a page around YouTube's player.
       const app = "https://net.marinaraengine.app";
       const interfacePage = `${new URL(phone.bed.interfaceUrl).origin}/`;
-      await expect.poll(() => toldYouTube(page)).toEqual({ at: `${app}/embed/`, origin: app, referrer: interfacePage });
+      await expect
+        .poll(() => toldYouTube(page))
+        .toEqual(iPhone ? null : { at: `${app}/embed/`, origin: app, referrer: interfacePage });
 
+      /** The player that was asked for last is there, as soon as one was. */
+      const playerReady = async () => {
+        await page.waitForFunction(() => (window as unknown as { youtubeReady: unknown }).youtubeReady);
+        await page.evaluate(() => {
+          const here = window as unknown as { youtubeReady: (() => void) | null };
+          here.youtubeReady!();
+          here.youtubeReady = null;
+        });
+      };
       // Behind another app while the player is made, there is still only one.
       const goBehind = (state: "hidden" | "visible") =>
         page.evaluate((visibility) => {
           Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
           document.dispatchEvent(new Event("visibilitychange"));
         }, state);
-      await expect(panel.locator("iframe")).toHaveCount(1);
+      await expect(picture).toHaveCount(1);
       await expect(page.getByRole("button", { name: "Pause", exact: true }), "nothing plays yet").toHaveCount(0);
       await goBehind("hidden");
       await goBehind("visible");
-      await page.evaluate(() => (window as unknown as { youtubeReady: () => void }).youtubeReady());
+      await playerReady();
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
-      await expect(panel.locator("iframe")).toHaveCount(1);
-      const [video, input] = [await panel.locator("iframe").boundingBox(), await composer.boundingBox()];
+      await expect(picture).toHaveCount(1);
+      const [video, input] = [await picture.boundingBox(), await composer.boundingBox()];
       expect(video!.height).toBeGreaterThanOrEqual(viewport === TABLET ? 268 : 200);
       expect(video!.width).toBeGreaterThanOrEqual(viewport === TABLET ? 478 : 200);
       expect(video!.y + video!.height, "the text field is free").toBeLessThan(input!.y);
+      await expect(page.getByLabel("YouTube volume"), "iOS lets no page set the volume").toHaveCount(iPhone ? 0 : 1);
+      if (iPhone) {
+        const { left, top, width, height, of } = JSON.parse((await player.getAttribute("data-place"))!);
+        expect([left, top, width, height].map(Math.round)).toEqual(
+          [video!.x, video!.y, video!.width, video!.height].map(Math.round),
+        );
+        expect(of).toBe(viewport.width);
+      }
       const named = await page.getByText("Playing YouTube: rain").boundingBox();
       expect(named!.y, "the message that names the song is under the player").toBeGreaterThan(video!.y + video!.height);
 
@@ -1323,11 +1489,56 @@ for (const { size, viewport } of [
       await page.setViewportSize(size);
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
 
+      // On its side and upright again, twice: a phone's two layouts each have a player, and each takes the song over.
+      const onItsSide = { width: size.height, height: size.width };
+      for (const turned of viewport === PHONE ? [onItsSide, size, onItsSide, size] : []) {
+        await page.evaluate(() => delete document.documentElement.dataset.youtube);
+        await page.setViewportSize(turned);
+        await expect(async () => {
+          // A layout can still have its player from the turn before.
+          await page.evaluate(() => {
+            const here = window as unknown as { youtubeReady: (() => void) | null };
+            here.youtubeReady?.();
+            here.youtubeReady = null;
+          });
+          await expect(player).toHaveAttribute("data-youtube", "playing rain-1", { timeout: 500 });
+        }).toPass({ timeout: 15_000 });
+      }
+
       // Covered by a panel, and seen again.
       await tapPanel(page, "Settings");
       await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      await expect(page.locator("html[data-place]"), "the app has no place for the player then").toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+
+      if (iPhone) {
+        const appSays = (said: object) =>
+          page.evaluate((what) => {
+            const app = window as unknown as { marinaraYouTube: { id: number; heard: (said: object) => void } };
+            app.marinaraYouTube.heard({ id: app.marinaraYouTube.id, ...what });
+          }, said);
+        // The app's own save dialog over the player.
+        await appSays({ covered: 1 });
+        await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+        await appSays({ covered: 0 });
+        await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+        // Without a player, as with no network, Play asks for another until there is one, whatever covered the last.
+        const notThere = panel.getByText("YouTube's player did not load");
+        const play = page.getByRole("button", { name: "Play", exact: true });
+        await appSays({ covered: 1 });
+        await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+        await appSays({ error: 0 });
+        await expect(notThere).toBeVisible();
+        await page.evaluate(() => Object.assign(window, { refusesPlayer: true }));
+        await play.click();
+        await page.waitForFunction(() => !(window as unknown as { refusesPlayer: boolean }).refusesPlayer);
+        await expect(notThere).toBeVisible();
+        await play.click();
+        await expect(notThere).toHaveCount(0);
+        await playerReady();
+        await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+      }
 
       // Behind another app.
       await goBehind("hidden");
@@ -1362,6 +1573,22 @@ for (const { size, viewport } of [
       await page.getByRole("button", { name: "Stop", exact: true }).click();
       await expect(panel).toHaveCount(0);
       await expect(player).toHaveAttribute("data-youtube", "stopped rain-1");
+
+      // Stopped while it still looks for a track, it looks no more.
+      const stopButton = page.getByRole("button", { name: "Stop", exact: true });
+      let answer = () => {};
+      await page.route("**/api/youtube/search?*", async (route) => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        await route.fallback();
+      });
+      await askFor(page, "snow");
+      await stopButton.click();
+      await expect(stopButton).toHaveCount(0);
+      const answered = page.waitForResponse("**/api/youtube/search?*");
+      answer();
+      await answered;
+      await expect(stopButton).toHaveCount(0);
+      await expect(panel).toHaveCount(0);
       await leave(page);
     });
 

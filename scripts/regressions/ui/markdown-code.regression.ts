@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createSpeakerPartSplitter, protectMarkdownCode } from "../../../packages/client/src/lib/markdown-code";
-import { renderMarkdownBlocks } from "../../../packages/client/src/lib/markdown.js";
+import {
+  applyInlineMarkdown,
+  mapRenderedText,
+  renderMarkdownBlocks,
+} from "../../../packages/client/src/lib/markdown.js";
 
 for (const source of [
   '7. Dialogue uses `<font color="#HEX">` per NPC.\n\n# Following heading',
@@ -88,5 +92,21 @@ assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd", "compact"), "[a\nb][c][\n\nd]");
 for (const style of ["written", "compact"] as const) {
   assert.match(drawn("a\n\n> q\n\nb", style), /^\[a\]<blockquote.*<\/blockquote>\[b\]$/s);
   assert.match(drawn("a\n\n\n> q\n\n\nb", style), /^\[a\]\n<blockquote.*<\/blockquote>\n\[b\]$/s);
+}
+// Name colors and the marks on a card's answers change the text of a rendered message. They reach it in every paragraph
+// and at any depth, and leave alone what they skip.
+const renamed = (text: string, blankLines?: "written" | "compact") =>
+  (
+    renderToStaticMarkup(
+      mapRenderedText(
+        renderMarkdownBlocks(text, applyInlineMarkdown, "md", blankLines),
+        (part) => part.replaceAll("Kate", "Lois"),
+        (element) => element.type === "code",
+      ),
+    ) as string
+  ).replace(/<(?!code)[^>]*>/g, "");
+for (const style of ["written", "compact", undefined] as const) {
+  assert.doesNotMatch(renamed("Kate\n\nKate, *Kate*\n\n\nKate **is _Kate_**\n\n> Kate\n- Kate", style), /Kate/);
+  assert.match(renamed("Kate and `Kate`", style), /^Lois and <code[^>]*>Kate$/);
 }
 console.log("Markdown literal-code protection regression passed");
