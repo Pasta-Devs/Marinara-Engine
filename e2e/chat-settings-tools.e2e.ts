@@ -393,7 +393,7 @@ test("Backfill Trackers shows its cost and progress, saves nothing when stopped,
     await expect(page.getByText("Backfill stopped. Nothing was saved.")).toBeVisible();
     expect(await location()).toBeNull();
 
-    // Left to finish, it closes the dialog and the trackers show the end of it.
+    // Left to finish, it closes the dialog, also one that was opened again, and the trackers show the end of it.
     asked.length = 0;
     held.splice(0).forEach((answer) => answer());
     await dialog.getByRole("checkbox", { name: "Quest Tracker" }).uncheck();
@@ -401,6 +401,8 @@ test("Backfill Trackers shows its cost and progress, saves nothing when stopped,
     await dialog.getByRole("textbox", { name: "Last messages" }).fill("4");
     await expect(dialog.getByText("1 step, about 1 request.")).toBeVisible();
     await dialog.getByRole("button", { name: "Start Backfill" }).click();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    dialog = await open("Show Backfill Progress");
     await expect.poll(() => held.length).toBeGreaterThan(0);
     held.splice(0).forEach((answer) => answer());
     await expect(page.getByText("The trackers caught up with the chat.")).toBeVisible();

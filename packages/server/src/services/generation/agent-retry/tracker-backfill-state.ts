@@ -182,9 +182,11 @@ export function keepStoredTrackerValues(
 
 /** What the steps reported besides the state, for the end result. */
 export type TrackerBackfillReports = {
-  /** The latest description the Quest Tracker gave each quest. */
+  /** Every quest the Quest Tracker named, with its latest description. */
   questDescriptions: ReadonlyMap<string, string>;
   wardrobe: readonly TrackerWardrobeChangeEvent[];
+  /** The `playerStats` lists that had a row after some step. An empty one that never had any says nothing. */
+  foundLists: ReadonlySet<string>;
 };
 
 /**
@@ -210,7 +212,6 @@ export function trackerBackfillReplies(
   const wardrobe = [
     ...new Map(reports.wardrobe.map((change) => [`${change.slot}:${change.characterId}`, change])).values(),
   ].map((change) => ({ character: change.characterId, [change.slot]: change.itemName }));
-  const inventory = INVENTORY_GROUPS.map(([group, field]) => [group, stats[field] ?? []] as const);
 
   return {
     "world-state": {
@@ -234,14 +235,18 @@ export function trackerBackfillReplies(
       customFields: withValue(stats.personaCustomFields),
       wardrobe,
     },
-    "inventory-tracker": inventory.some(([, rows]) => rows.length > 0) ? Object.fromEntries(inventory) : {},
+    "inventory-tracker": Object.fromEntries(
+      INVENTORY_GROUPS.flatMap(([group, field]) =>
+        reports.foundLists.has(field) ? [[group, stats[field] ?? []]] : [],
+      ),
+    ),
     "custom-tracker": { fields: withValue(stats.customTrackerFields) },
     quest: {
       updates: (stats.activeQuests ?? []).flatMap((quest) =>
         questUpdates(
           quest,
           keepFilled ? storedState?.playerStats?.activeQuests : undefined,
-          reports.questDescriptions.get(quest.name),
+          reports.questDescriptions.get(quest.name) || undefined,
         ),
       ),
     },
@@ -254,7 +259,8 @@ function questUpdates(
   storedQuests: readonly QuestProgress[] | undefined,
   description: string | undefined,
 ) {
-  const same = storedQuests?.find((stored) => stored.questEntryId === quest.questEntryId || stored.name === quest.name);
+  // As the save matches them.
+  const same = storedQuests?.find((stored) => stored.name === quest.name || stored.questEntryId === quest.name);
   if (same && JSON.stringify(same.objectives) === JSON.stringify(quest.objectives)) return [];
   const update = { questName: quest.name, description, objectives: quest.objectives };
   return [

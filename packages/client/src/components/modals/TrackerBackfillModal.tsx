@@ -1,6 +1,6 @@
 // Backfill Trackers (#11942): picks the trackers and the stretch of the chat they read, then shows the running backfill.
 // The run belongs to the chat, not to this dialog: closing it leaves the run going, and opening it again shows it.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BUILT_IN_AGENTS,
@@ -21,6 +21,7 @@ import { formatNumber } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import { useTrackerBackfillStore } from "../../stores/backfill.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useUIStore } from "../../stores/ui.store";
 
 const STEP_MESSAGES = { min: 5, max: 100, default: 20 };
 const DEFAULT_LAST_MESSAGES = 100;
@@ -55,13 +56,6 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
   const [keepFilled, setKeepFilled] = useState(true);
   const rangeName = useId();
   const stepsId = useId();
-  const openRef = useRef(true);
-  useEffect(() => {
-    openRef.current = true;
-    return () => {
-      openRef.current = false;
-    };
-  }, []);
 
   const trackers = BUILT_IN_TRACKER_AGENT_TYPES.filter((type) => enabledAgentTypes.has(type)).map((type) => {
     const config = agentConfigs?.find((agent) => agent.type === type);
@@ -98,7 +92,9 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
       chosen.map((tracker) => tracker.type),
       { trackerBackfill: { ...(wholeChat ? {} : { lastMessages }), stepMessages, keepFilled } },
     );
-    if (finished && openRef.current) onClose();
+    // The dialog on screen may be another one, opened again during the run, or none.
+    const { modal, closeModal } = useUIStore.getState();
+    if (finished && modal?.type === "tracker-backfill" && modal.props?.chatId === chatId) closeModal();
   };
 
   return (
@@ -147,7 +143,7 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
         <div className="space-y-3">
           <BackfillProgress
             completed={run ? run.step - 1 : 0}
-            total={run?.steps ?? 0}
+            total={run?.steps ?? 1}
             label={run ? t("chat.trackers.backfill.progress", { ...run }) : t("chat.trackers.backfill.starting")}
           />
           <p className={HELP_CLASS}>{t("chat.trackers.backfill.runningHelp")}</p>
@@ -182,7 +178,10 @@ export function TrackerBackfillModal({ open, onClose, chatId }: TrackerBackfillM
                 onChange={() => setWholeChat(true)}
                 className="h-4 w-4 accent-[var(--primary)]"
               />
-              {t("chat.trackers.backfill.wholeChat", { count: readable, value: formatNumber(readable) })}
+              {t("chat.trackers.backfill.wholeChat", {
+                count: readable,
+                value: messageCount === undefined ? "…" : formatNumber(readable),
+              })}
             </label>
             <div className="flex flex-wrap items-center gap-x-2">
               <label className={ROW_CLASS}>

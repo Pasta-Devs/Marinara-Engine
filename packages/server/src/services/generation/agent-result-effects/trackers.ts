@@ -231,11 +231,12 @@ export async function applyQuestResult(result: AgentResult, deps: AgentResultEff
       Object.keys(data).join(","),
       JSON.stringify(data).slice(0, 500),
     );
-    if (updates.length === 0) return;
+    const { replaceQuests } = deps.trackers;
+    if (updates.length === 0 && !replaceQuests) return;
     const snapshot = await loadSnapshot(deps);
     const playerStats = parseSnapshotPlayerStats(snapshot);
     const questMerge = applyQuestUpdatesToPlayerStats(
-      deps.trackers.replaceQuests ? { ...playerStats, activeQuests: [] } : playerStats,
+      replaceQuests ? { ...playerStats, activeQuests: [] } : playerStats,
       updates,
       { autoRemoveFullyCompleted: true },
     );
@@ -247,7 +248,7 @@ export async function applyQuestResult(result: AgentResult, deps: AgentResultEff
       lockState,
       basePlayerStats: questMerge.playerStats,
     });
-    if (!questMerge.changed || !questPatch.changed) return;
+    if ((!questMerge.changed && !replaceQuests) || !questPatch.changed) return;
     if (snapshot) {
       await writeSnapshot(deps, snapshot, {
         playerStats: JSON.stringify(questPatch.playerStats),

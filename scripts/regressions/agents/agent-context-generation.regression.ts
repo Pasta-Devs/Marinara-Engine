@@ -1345,6 +1345,29 @@ try {
     ),
   );
 
+  // Quests and items that all came and went leave an empty list. A tracker that found none leaves the old one.
+  const emptied = await backfillChat();
+  answerTrackers = async (prompt) => {
+    const answers = storyAnswers(prompt);
+    return prompt.includes("MSG_13_")
+      ? {
+          ...answers,
+          "inventory-tracker": { inventory: { updates: [], removed: ["Rope"] } },
+          quest: { updates: [quest("Reach the bridge", "complete", true)] },
+        }
+      : answers;
+  };
+  await backfill(emptied.id, { keepFilled: false });
+  const emptiedStats = (await endState(emptied)).playerStats;
+  assert.deepEqual([emptiedStats?.activeQuests, emptiedStats?.inventoryTrackerInventory], [[], []]);
+  const untouched = await backfillChat();
+  await backfill(untouched.id, { keepFilled: false, lastMessages: 1 });
+  const untouchedStats = (await endState(untouched)).playerStats;
+  assert.deepEqual(
+    [untouchedStats?.activeQuests[0]?.name, untouchedStats?.inventoryTrackerInventory],
+    ["Old quest", [{ name: "Old lamp" }]],
+  );
+
   // The last N messages. A step that fails is tried once more, for the trackers that failed.
   const failing = await backfillChat();
   let refusals = 1;
@@ -1355,6 +1378,32 @@ try {
   assert.deepEqual(steps.map(messagesRead), [[8, 9, 10, 11, 12, 13], [14]]);
   assert.deepEqual(refusedPrompts.map(messagesRead), [[14]]);
   assert.equal(recovered.at(-1)?.type, "done");
+
+  // A step whose answers came but did not reach the state is read again too.
+  const unapplied = await backfillChat();
+  await chats.patchMetadata(unapplied.id, { activeAgentIds: [...backfillTypes, "hierarchical-maps"] });
+  let breaks = 1;
+  const removeFailingProjection = registerCapabilityService("hierarchical-maps:projection", {
+    resolveOwnerSpatialProjection: async (_chatId: string, options: { exactAnchor?: unknown }) => {
+      // Only a step's effects ask for the reply it belongs to.
+      if (options.exactAnchor && breaks-- > 0) throw new Error("NOT_APPLIED");
+      return null;
+    },
+    projectGameSnapshotLocation: (snapshot: object | null) => snapshot,
+  });
+  try {
+    promptStart = trackerPrompts.length;
+    const applied = await backfill(unapplied.id);
+    steps = trackerPrompts.slice(promptStart);
+    assert.deepEqual(
+      steps.map((prompt) => messagesRead(prompt)[0]),
+      [3, 3, 9, 14],
+    );
+    assert.equal(applied.at(-1)?.type, "done");
+    assert.equal((await endState(unapplied)).weather, "Fog");
+  } finally {
+    removeFailingProjection();
+  }
 
   // The second failure ends the run, and nothing of it is saved.
   const failed = await backfillChat();

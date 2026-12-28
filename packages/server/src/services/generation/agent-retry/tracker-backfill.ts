@@ -131,6 +131,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     const totals = new Map<string, AgentResult>();
     const questDescriptions = new Map<string, string>();
     const wardrobe: TrackerWardrobeChangeEvent[] = [];
+    const foundLists = new Set<string>();
     const steps = Math.ceil(history.length / stepMessages);
     logger.info("[tracker-backfill] chatId=%s messages=%d steps=%d", chatId, history.length, steps);
 
@@ -142,6 +143,11 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
         onEvent: (event) => {
           if (event.type === "wardrobe_changed") {
             wardrobe.push(...(event.data as { changes: TrackerWardrobeChangeEvent[] }).changes);
+          } else if (event.type === "game_state_patch") {
+            const { playerStats } = event.data as { playerStats?: Record<string, unknown> };
+            for (const [list, rows] of Object.entries(playerStats ?? {})) {
+              if (Array.isArray(rows) && rows.length > 0) foundLists.add(list);
+            }
           } else if (
             event.type === "agent_debug" ||
             event.type === "agent_progress" ||
@@ -174,8 +180,10 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
                     durationMs: result.durationMs + (sofar?.durationMs ?? 0),
                   });
                   if (result.agentType !== "quest") continue;
-                  for (const update of normalizeQuestUpdates((result.data as { updates?: unknown } | null)?.updates)) {
-                    if (update.description) questDescriptions.set(update.questName, update.description);
+                  for (const { questName, description } of normalizeQuestUpdates(
+                    (result.data as { updates?: unknown } | null)?.updates,
+                  )) {
+                    questDescriptions.set(questName, description || questDescriptions.get(questName) || "");
                   }
                 }
               },
@@ -186,6 +194,8 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
       } catch (error) {
         signal.throwIfAborted();
         logger.warn(error, "[tracker-backfill] Step failed chatId=%s", chatId);
+        // The answers may be in and still not be in the state, so all of these trackers read the stretch again.
+        failed = types;
         reason = error instanceof Error ? error.message : "";
       }
       signal.throwIfAborted();
@@ -224,6 +234,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
       latest,
       {
         questDescriptions,
+        foundLists,
         wardrobe: keepFilled ? wardrobe.filter((change) => !hasPick(chat.metadata, change)) : wardrobe,
       },
       keepFilled,
@@ -233,7 +244,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
         ...options,
         backfillResults: {
           results: [...totals.values()].map((result) => ({ ...result, data: replies[result.agentType] })),
-          replaceQuests: !keepFilled,
+          replaceQuests: !keepFilled && questDescriptions.size > 0,
         },
       },
       // From here a stop would leave half of it saved.
