@@ -598,11 +598,13 @@ const addFieldRows = (sectionId: string, value: unknown) =>
 const characterCard = (customFields: Record<string, string>) => [
   { name: "Gwen", customFields, stats: [{ name: "HP", value: 3, max: 9, color: "red" }] },
 ];
-assert.equal(
-  addFieldRows("character-tracker", characterCard({ Rank: "Captain" })),
-  addFieldRows("character-tracker", characterCard({})),
-  "a character's custom fields take another one whether or not they have one already",
-);
+for (const customFields of [{}, { Rank: "Captain" }]) {
+  assert.equal(
+    addFieldRows("character-tracker", characterCard(customFields)),
+    2,
+    "the character and its custom fields each take another field, whether or not it has a custom one already",
+  );
+}
 assert.equal(
   addFieldRows("persona-stats", {
     personaPools: [{ name: "HP", value: 3, max: 9, color: "red" }],

@@ -107,6 +107,13 @@ const englishLocale = JSON.parse(
     { personaPools: [], playerStats: { ...personaState.playerStats, status: "", personaCustomFields: [] } },
     "clearing a stored field is kept",
   );
+  for (const row of [null, { name: "Reputation" }, { name: "Gold", value: 5 }]) {
+    assert.deepEqual(
+      personaSlice.buildPatch(gameState, { personaCustomFields: [...customFields, row] }),
+      { error: { code: "invalidPersonaCustomField" } },
+      "a custom field the trackers can't show is refused",
+    );
+  }
 
   // The Agent Suite saves the whole draft over a fresh snapshot: what a reply changed meanwhile must survive.
   const afterReply = { ...gameState, playerStats: { ...gameState.playerStats, status: "Running" } };
@@ -151,7 +158,7 @@ const englishLocale = JSON.parse(
   const collectKeys = (value: unknown): string[] =>
     typeof value === "string" ? [value] : Object.values(value as object).flatMap(collectKeys);
   const trackerErrorKeys = collectKeys(TRACKER_SLICE_ERROR_KEYS);
-  assert.equal(trackerErrorKeys.length, 21, "every tracker slice error code has a key");
+  assert.equal(trackerErrorKeys.length, 22, "every tracker slice error code has a key");
   for (const key of trackerErrorKeys) {
     assert.equal(typeof englishLocale[key], "string", `${key} must exist in en.json`);
   }

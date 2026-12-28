@@ -182,7 +182,9 @@ function DataBlock({
   // silently follows refetches. Any edit detaches it until Save or Reset.
   const [draft, setDraft] = useState<string | null>(null);
   const openedValueRef = useRef(value);
-  if (draft === null) openedValueRef.current = value;
+  useEffect(() => {
+    if (draft === null) openedValueRef.current = value;
+  }, [draft, value]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -245,6 +247,7 @@ function DataBlock({
   const handleRewrite = useCallback(async () => {
     if (busy || !instruction.trim() || !rewriteConnectionId) return;
     const text = currentText;
+    const openedValue = openedValueRef.current;
     const clamped =
       selection && selection.sourceText === text && selection.start < selection.end && selection.end <= text.length
         ? { start: selection.start, end: selection.end }
@@ -286,6 +289,8 @@ function DataBlock({
       const next = clamped
         ? text.slice(0, clamped.start) + result.rewrittenText + text.slice(clamped.end)
         : result.rewrittenText;
+      // The text it started from: the block may have followed a tracker update while the model was writing.
+      openedValueRef.current = openedValue;
       setDraft(next);
       setSelection(null);
       toast.success(localizeUi("ui.chat.datablock.aiRewriteAppliedToTheDraftReviewAndSave"));
@@ -1095,7 +1100,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                           key={`${selectedAgent.id}:tracker`}
                           blockId={`${selectedAgent.id}:tracker`}
                           label={trackerSlice.label}
-                          description={trackerSlice.description}
+                          description={localizeUi(trackerSlice.descriptionKey)}
                           mode="json"
                           value={serializeValue(trackerSlice.getValue(gameStateQuery.data), "json")}
                           onSave={(draftText, openedText) => saveTrackerSlice(selectedAgent.id, draftText, openedText)}
