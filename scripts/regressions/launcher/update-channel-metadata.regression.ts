@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -18,11 +19,17 @@ import {
 } from "../../../packages/server/src/services/updates/release-channels.js";
 
 // The channels the checkout's own release-channels.json lists: Latest Stable and Staging first.
-const listedIds = (
+const listed = (
   JSON.parse(fs.readFileSync(new URL("../../../release-channels.json", import.meta.url), "utf8")) as {
-    channels: Array<{ id: string }>;
+    channels: Array<{ id: string; branch: string }>;
   }
-).channels.map((entry) => entry.id);
+).channels;
+const listedIds = listed.map((entry) => entry.id);
+// The branch this checkout is on: empty when detached, as in CI.
+const checkoutBranch = execFileSync("git", ["branch", "--show-current"], {
+  cwd: new URL("../../..", import.meta.url),
+  encoding: "utf8",
+}).trim();
 assert.deepEqual(listedIds.slice(0, 2), ["stable", "staging"]);
 
 const app = Fastify();
@@ -38,8 +45,11 @@ try {
   const response = await app.inject({ method: "GET", url: "/api/updates/channel" });
   assert.equal(response.statusCode, 200, response.body);
   const metadata = response.json();
-  // Any listed channel: run on a listed branch such as ui/kolacheee, the checkout follows that channel.
-  assert.ok(listedIds.includes(metadata.channel), metadata.channel);
+  // On a listed branch such as ui/kolacheee the checkout follows that branch's channel. Detached or on another branch, it
+  // follows Latest Stable or Staging.
+  const own = listed.find((entry) => entry.branch === checkoutBranch);
+  if (own) assert.equal(metadata.channel, own.id);
+  else assert.ok(["stable", "staging"].includes(metadata.channel), metadata.channel);
   if (metadata.currentBranch === "staging") assert.equal(metadata.channel, "staging");
   if (metadata.currentBranch === "main") assert.equal(metadata.channel, "stable");
   assert.deepEqual(

@@ -1745,6 +1745,8 @@ function placeRefusalText(refusal) {
       return t("desktop.move.inProgram", { folder: refusal.folder, program: refusal.program });
     case "in-downloads":
       return t("desktop.move.inDownloads", { folder: refusal.folder, downloads: refusal.downloads });
+    case "in-copies":
+      return t("desktop.move.inCopies", { folder: refusal.folder, copies: refusal.copies });
     case "unreadable":
       return t("desktop.move.cannotRead", { folder: refusal.folder, detail: refusal.detail });
     case "unwritable":
@@ -1783,6 +1785,7 @@ const checkPlace = (picked, from) =>
     programFolder,
     downloads: downloadsFolder(),
     env: process.env,
+    copies: ["source", "channels"].map((name) => join(app.getPath("userData"), name)),
   });
 
 /** The window, when it is on the screen: a message box belongs to it then. */
