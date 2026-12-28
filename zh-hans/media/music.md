@@ -136,6 +136,8 @@ Music DJ 使用它找到的第一个文件夹：先是这个聊天的文件夹�
 - **YouTube**：播放或暂停、一个打开 16:9 小视频面板的箭头、**Stop**，以及带静音的音量。
 - **Custom**：播放或暂停和音量。
 
+如果 Android 应用直接在手机上运行 Marinara，只有在你看得到播放器时 YouTube 才会播放。播放器会随第一首歌在顶部栏下方打开。播放器被遮住、你离开应用，或点击 **Pause and hide video**(暂停并隐藏视频) 时，播放会暂停；再次看到播放器时会继续播放。如果 iPhone 应用直接在手机上运行 Marinara，YouTube 无法播放。请改用 **Spotify** 或 **Custom**。
+
 ## DJ Mari：AI 歌单生成
 
 Spotify 迷你播放器上的 **DJ** 按钮（“DJ Mari composes a playlist for you!”）会生成一份有主题的歌单。DJ Mari 会让你已连接的 AI 模型根据你的用户角色、你用得最多的角色，以及所有聊天里的近期内容来生成它。它会把匹配到的歌曲加进一个新建的 Spotify 歌单，名字是“DJ Mari”加当天日期，然后开始播放这个歌单。

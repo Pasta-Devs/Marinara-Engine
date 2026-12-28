@@ -136,6 +136,8 @@ Odtwarzacz pokazuje okładkę lub miniaturę utworu, tytuł oraz wykonawcę albo
 - **YouTube**: odtwarzanie lub pauza, strzałka otwierająca mały panel wideo 16:9, **Stop** oraz głośność z wyciszeniem.
 - **Custom**: odtwarzanie lub pauza i głośność.
 
+Gdy Marinara działa w aplikacji na Androida na samym telefonie, YouTube gra tylko wtedy, gdy widzisz jego odtwarzacz. Odtwarzacz otwiera się pod górnym paskiem razem z pierwszym utworem. Wstrzymuje się, gdy coś go zasłoni, gdy opuścisz aplikację albo gdy klikniesz **Pause and hide video** (wstrzymanie i ukrycie wideo), i gra dalej, gdy znowu go widzisz. Gdy Marinara działa w aplikacji na iPhone'a na samym telefonie, YouTube nie gra. Użyj tam zamiast tego **Spotify** albo **Custom**.
+
 ## DJ Mari: playlisty układane przez AI
 
 Przycisk **DJ** na mini odtwarzaczu Spotify ("DJ Mari composes a playlist for you!") układa tematyczną playlistę. DJ Mari prosi podłączony model AI, żeby ułożył ją na podstawie twojej persony, najczęściej używanej postaci i ostatnich czatów ze wszystkich rozmów. Dopasowane utwory dodaje do nowej playlisty Spotify o nazwie "DJ Mari" z dzisiejszą datą i zaczyna ją odtwarzać.

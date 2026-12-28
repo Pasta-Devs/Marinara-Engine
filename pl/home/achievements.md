@@ -29,7 +29,7 @@ Jest ich 24, w czterech kategoriach: **Milestone**, **Community**, **Creation** 
 | **Hello World** | Milestone | Wyślij pierwszą wiadomość do asystentki Professor Mari. |
 | **Please Handle With Care** | Milestone | Przeciągnij obrazek asystentki Professor Mari po ekranie. |
 | **One Of Us** | Community | Kliknij skrót **Discord** albo link **Discord** w widgecie **Community** (społeczność). |
-| **Based Backer** | Community | Kliknij **Support** (otwiera serwis Ko-fi) na pasku skrótów albo w widgecie **Community**. |
+| **Based Backer** | Community | Kliknij **Support** (otwiera serwis Ko-fi) na pasku skrótów albo w widgecie **Community**. Gdy Marinara działa w aplikacji mobilnej na samym telefonie, linku **Support** nie ma. |
 | **Backseat Appreciator** | Community | Kliknij **Credits** (autorzy) na pasku skrótów albo w widgecie **Community**. |
 | **Who Needs IRL Friends** | Creation | Twórz czaty w trybie Conversation (5, 25, 100). |
 | **They Feel Real To Me** | Creation | Twórz czaty w trybie Roleplay (5, 25, 100). |

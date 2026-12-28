@@ -28,7 +28,7 @@ Si no funcionó: lee el error junto al archivo. Un archivo que no es un lorebook
 
 ## Descargar un lorebook de Chub
 
-Puedes importar lorebooks compartidos en [Chub](https://chub.ai/lorebooks) sin guardar antes un archivo.
+Puedes importar lorebooks compartidos en [Chub](https://chub.ai/lorebooks) sin guardar antes un archivo. Si la app del teléfono ejecuta Marinara en el propio teléfono, **Download** aparece en gris y debes importar un archivo de lorebook en su lugar.
 
 1. Abre el panel **Lorebooks**.
 2. Haz clic en **Download** (Descargar) en la parte superior. Se abre el Card Browser con el título **Browse lorebooks online** (Explorar lorebooks en línea).

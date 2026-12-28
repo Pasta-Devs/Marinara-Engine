@@ -4,6 +4,8 @@
 
 角色卡是一个文件，里面存着一个角色的名字、性格、开场白和其他细节。在默认设置下，浏览和导入都不需要账号，也不需要 API 密钥。
 
+如果手机应用直接在手机上运行 Marinara，应用里就没有 Card Browser。**Download** 按钮显示为灰色，点击后应用会说明这一点。你仍然可以[导入角色卡文件](import-export.md#importing-a-character)。
+
 ## 打开 Card Browser
 
 1. 点击顶部导航栏里的 **Characters**(角色) 或 **Personas**(用户角色)。如果看不到它们，先打开 **More**(更多)。

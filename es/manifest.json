@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "06cb554ff0b9fd74779039a79a9c684d6f82dc5d",
+  "sourceCommit": "3ec3f03c015cfd665795eae545a3a53283868b72",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -94,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "84414de903984032bfa9dbfbc7b84b76bcd1df834909748b2960228c29ca6944",
-      "bytes": 24726
+      "sha256": "9bc5dca54afd74f7f1de0e963d0ff476a5a92c30cd8ab08f39941710939a0edd",
+      "bytes": 24824
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -119,8 +119,8 @@
     },
     {
       "path": "characters/bot-browser.md",
-      "sha256": "e5e4b5e27bffbb7700d300b09cb21a39dc6e2ef052b2e4017ac45f327f06c60a",
-      "bytes": 15685
+      "sha256": "86d497bc9c977e02eb36da5c531aec3a8da52f240eb45b7dddecb42ede7ff566",
+      "bytes": 15942
     },
     {
       "path": "characters/choosing-your-persona.md",
@@ -144,8 +144,8 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "11e9195fee9490ce465d7979f778093f5d2fad2310d4b1c4b3e5550863d78426",
-      "bytes": 12067
+      "sha256": "d64b604cef9c8fda43c6dbfbbe8374cffb68bc089cc454ec6b2a91b20ae578a4",
+      "bytes": 12103
     },
     {
       "path": "characters/interactive-onboarding.md",
@@ -539,8 +539,8 @@
     },
     {
       "path": "home/achievements.md",
-      "sha256": "8461a448efffa7b419c8189dc24585ec360fb696d875ba92a2939209ca596ec4",
-      "bytes": 6144
+      "sha256": "bda8e580c0f921ecb3bfe2f910376b4130ad9e9f5697ffb15c3357ea2b0daa49",
+      "bytes": 6241
     },
     {
       "path": "home/professor-mari.md",
@@ -619,8 +619,8 @@
     },
     {
       "path": "lorebooks/import-export.md",
-      "sha256": "680227d8792c3f8fc845970c55f857618a937793ae2d0d1423d52d24b777f903",
-      "bytes": 8231
+      "sha256": "3907cb8b46ff949fa047a6f2160b0c5f735fa448237a49a2b0ff884a07c99947",
+      "bytes": 8378
     },
     {
       "path": "lorebooks/linking-to-characters.md",
@@ -669,8 +669,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "dd6086f4ec7ab72c455898055fc7388895cbba79c7eecdb0ab7f51171ddc75ba",
-      "bytes": 21632
+      "sha256": "597e4fe71840953540d10864a1c765b5ca90f66bd48a114aab369bbb67154d2c",
+      "bytes": 22110
     },
     {
       "path": "media/prompt-overrides.md",

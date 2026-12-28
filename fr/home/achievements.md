@@ -29,7 +29,7 @@ Il y en a 24, répartis en quatre catégories : **Milestone**, **Community**, **
 | **Hello World** | Milestone | Envoyer ton premier message à Professor Mari. |
 | **Please Handle With Care** | Milestone | Faire glisser l'image de Professor Mari sur l'écran. |
 | **One Of Us** | Community | Cliquer sur le marque-page **Discord**, ou sur le lien **Discord** du widget **Community** (communauté). |
-| **Based Backer** | Community | Cliquer sur **Support** (il ouvre Ko-fi) dans les marque-pages ou dans le widget **Community**. |
+| **Based Backer** | Community | Cliquer sur **Support** (il ouvre Ko-fi) dans les marque-pages ou dans le widget **Community**. Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, elle n'a pas de lien **Support**. |
 | **Backseat Appreciator** | Community | Cliquer sur **Credits** dans les marque-pages ou dans le widget **Community**. |
 | **Who Needs IRL Friends** | Creation | Créer des chats Conversation (5, 25, 100). |
 | **They Feel Real To Me** | Creation | Créer des chats Roleplay (5, 25, 100). |
