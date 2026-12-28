@@ -144,6 +144,37 @@ Para detener las búsquedas automáticas, desactiva **Check for updates automati
 
 La instalación con el archivo `.deb` no puede reemplazarse a sí misma, y tampoco una AppImage en una carpeta en la que no puede escribir. En ese caso, la app ofrece **Open the download page** (Abrir la página de descargas). Descarga la versión nueva, sal de Marinara e instálala encima de la que tienes.
 
+<a id="switch-to-a-pre-release-channel"></a>
+
+## Cambiar a un canal de prelanzamiento
+
+La app viene con **Latest Stable**, la versión publicada más reciente. Puedes cambiarla a una rama de prelanzamiento, como **Staging/UAT**, para probar funciones nuevas antes de que se publiquen. Las versiones de prelanzamiento pueden estar sin terminar.
+
+1. Abre **Settings → Advanced → Server & Updates** (Configuración → Avanzado → Servidor y actualizaciones) y busca **Release Channel** (Canal de versiones).
+2. Elige un canal. La línea de debajo dice qué es ese canal.
+3. Haz clic en **Switch channel** (Cambiar de canal) y luego en **Accept** (Aceptar) en la pregunta de la app.
+4. Haz clic en **Restart now** (Reiniciar ahora), o en **Later** (Más tarde) para cambiar la próxima vez que inicies la app.
+
+El primer inicio en un canal nuevo tarda diez minutos o más. La app descarga la rama desde GitHub, comprueba cada archivo y luego la instala y compila en una ventana que muestra el progreso. Después, Marinara se inicia en ese canal, y el menú del icono de la bandeja muestra **Channel:** (Canal) seguido de su nombre.
+
+Si un canal guarda tus datos en un formato de almacenamiento más nuevo que el que tienen tus datos, la app primero copia tus datos en la carpeta `storage-backups` dentro de tu carpeta de datos y te dice dónde está. Las versiones anteriores no pueden abrir datos en un formato más nuevo, así que guarda esa copia hasta que estés seguro de que quieres quedarte.
+
+<a id="update-a-pre-release-channel"></a>
+
+### Actualizar un canal de prelanzamiento
+
+Cada vez que se inicia, la app comprueba si la rama del canal tiene una versión más nueva y pregunta antes de actualizar. Solo comprueba el canal cuando la propia app está actualizada. Haz clic en **Update** (Actualizar) para compilar la versión nueva mientras Marinara sigue funcionando. Marinara se reinicia cuando termina la compilación. Con **Later**, la app vuelve a preguntar con la siguiente versión más nueva, o cuando eliges **Check for updates now** en el menú del icono de la bandeja.
+
+<a id="go-back-to-latest-stable"></a>
+
+### Volver a Latest Stable
+
+Elige **Latest Stable** en **Release Channel**, haz clic en **Switch channel** y reinicia la app. La app borra los archivos del canal en el siguiente inicio.
+
+Si el canal ya guardó tus datos en un formato de almacenamiento más nuevo, la app se niega a volver, porque Latest Stable no puede abrir esos datos. Quédate en el canal hasta que Latest Stable se ponga al día, o restaura la copia de `storage-backups`.
+
+Si la compilación de un canal falla o no arranca, Marinara ejecuta Latest Stable en ese inicio, te dice por qué y lo vuelve a intentar la próxima vez que se inicie. El canal y el [modo de código fuente](#let-professor-mari-change-marinaras-own-code) no pueden estar activos a la vez: cambiar a un canal desactiva el modo de código fuente.
+
 <a id="find-your-data-and-settings"></a>
 
 ## Encontrar tus datos y ajustes
@@ -287,7 +318,7 @@ La copia se queda en el disco con sus cambios, y la app vuelve a usarla cuando a
 - **Speech-to-text** (Voz a texto), el botón del micrófono en los campos de texto del chat, no funciona en la ventana de la app. Elige **Open in browser** en el menú del icono de la bandeja y dicta allí, en un navegador que lo admita, como Chrome o Safari. En una Mac, la app no puede usar el micrófono en absoluto.
 - **El corrector ortográfico** usa en Windows y Linux el idioma de tu sistema y funciona sin conexión a internet en inglés, francés, alemán, hindi, coreano, polaco, portugués, ruso y español. Para cualquier otro idioma, en Linux no hay corrector ortográfico, y Windows usa el suyo si tiene ese idioma instalado. macOS usa su propio corrector ortográfico.
 - **Haz clic derecho** en una palabra subrayada para elegir una sugerencia o **Add to dictionary** (Añadir al diccionario). En macOS y Windows, **Add to dictionary** también guarda la palabra en el diccionario del sistema, que usan otros programas. En cualquier campo de texto, un clic derecho ofrece **Cut** (Cortar), **Copy** y **Paste** (Pegar).
-- **Las actualizaciones** vienen de la propia app. **Settings** no tiene **Release Channel** (Canal de versiones) ni **Apply Update** (Aplicar actualización).
+- **Las actualizaciones** vienen de la propia app. **Settings** tiene **Release Channel** (Canal de versiones), pero no **Apply Update** (Aplicar actualización). Consulta [Cambiar a un canal de prelanzamiento](#switch-to-a-pre-release-channel).
 
 ## Desinstalar la app
 

@@ -225,6 +225,9 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 
 - **Latest Stable:** 태그가 붙은 `vX.Y.Z` 릴리스입니다. 보통은 이쪽을 고르면 됩니다.
 - **Staging/UAT:** 출시 전 테스터용 빌드로, 아직 미완성일 수 있습니다. 이 채널을 고르면 "Staging builds are pre-release tester builds. Back up your app data before applying them."라는 경고가 표시됩니다.
+- Marinara 팀이 목록에 넣은 다른 프리릴리스 브랜치도 각자의 경고와 함께 여기에 나옵니다. 목록은 저장소의 `release-channels.json`입니다. 컨테이너 설치에는 이미지가 있는 Latest Stable과 Staging/UAT만 표시됩니다.
+
+데스크톱 앱에는 자체 **Release Channel** 선택 항목이 있습니다. [프리릴리스 채널로 바꾸기](installation/desktop-app.md#switch-to-a-pre-release-channel)를 참고하세요.
 
 서버를 실행하는 컴퓨터의 브라우저에서 다른 채널을 고르면 업데이트 버튼이 **Switch to** 뒤에 채널 이름이 붙은 형태로 바뀝니다. 이 버튼은 앱 안의 일반 업데이트가 꺼져 있어도 동작하며, 실행하는 동안 **Switching…**(전환 중…)이 표시됩니다. 원격 기기는 아래 **Apply Update**(업데이트 적용) 조건을 충족해야만 이 작업을 할 수 있습니다.
 
@@ -245,7 +248,7 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 **Apply Update**는 브라우저에서 git 사본을 업데이트합니다. 다음 조건이 모두 충족될 때만 나타납니다.
 
 - 설치 방식이 git 사본입니다. 컨테이너와 그 밖의 설치 방식은 이렇게 적용할 수 없습니다.
-- 브랜치가 `main`, `master`, `staging` 중 하나이거나, 분리된(detached) 체크아웃입니다. 그 밖의 브랜치에 있는 사본은 개발용 체크아웃으로 간주되어 Marinara가 거부합니다.
+- 브랜치가 `main`, `master`, `staging`, 목록에 있는 릴리스 채널의 브랜치 중 하나이거나, 분리된(detached) 체크아웃입니다. 그 밖의 브랜치에 있는 사본은 개발용 체크아웃으로 간주되어 Marinara가 거부합니다.
 - 서버 운영자가 서버의 `.env` 파일에 `UPDATES_APPLY_ENABLED=true`를 설정했습니다.
 - `UPDATES_APPLY_DISABLED`가 설정되어 있지 않습니다. 이 값은 채널 전환을 포함한 모든 적용을 막으며, 개발자용 런처가 설정합니다.
 

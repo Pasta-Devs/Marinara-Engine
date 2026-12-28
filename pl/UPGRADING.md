@@ -225,6 +225,9 @@ Lista rozwijana **Release Channel** (kanał wydań) określa, które wersje śle
 
 - **Latest Stable**: wydania oznaczone tagiem `vX.Y.Z`. To normalny wybór.
 - **Staging/UAT**: przedpremierowe wersje testowe, które mogą być niedokończone. Wybór tej opcji wyświetla ostrzeżenie "Staging builds are pre-release tester builds. Back up your app data before applying them."
+- Pojawiają się tu też inne gałęzie przedpremierowe, gdy zespół Marinara je doda, każda z własnym ostrzeżeniem. Lista to plik `release-channels.json` w repozytorium. Instalacje w kontenerze pokazują tylko Latest Stable i Staging/UAT, bo tylko te dwa mają obrazy.
+
+Aplikacja na komputer ma własny wybór **Release Channel**. Zobacz [Przełącz na kanał przedpremierowy](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
 Gdy wybierzesz inny kanał w przeglądarce na komputerze, na którym działa serwer, przycisk aktualizacji zmienia napis na **Switch to** (przełącz na) z nazwą kanału. Działa nawet wtedy, gdy zwykłe aktualizacje w aplikacji są wyłączone, a na czas pracy pokazuje **Switching…**. Urządzenia zdalne nie mogą tego zrobić, chyba że spełniają opisane niżej warunki przycisku **Apply Update**.
 
@@ -245,7 +248,7 @@ Jeśli sprawdzanie się nie powiedzie, zobaczysz komunikat "Could not check for 
 Przycisk **Apply Update** (wgranie aktualizacji) aktualizuje kopię Git z poziomu przeglądarki. Pojawia się tylko wtedy, gdy spełnione są wszystkie te warunki:
 
 - Instalacja jest kopią Git. Kontenery i inne instalacje nie mogą wgrywać aktualizacji w ten sposób.
-- Gałąź to `main`, `master` lub `staging` albo kopia repozytorium jest odłączona (detached). Kopia na każdej innej gałęzi liczy się jako deweloperska kopia repozytorium i Marinara odmawia.
+- Gałąź to `main`, `master`, `staging` lub gałąź kanału wydań z listy albo kopia repozytorium jest odłączona (detached). Kopia na każdej innej gałęzi liczy się jako deweloperska kopia repozytorium i Marinara odmawia.
 - Właściciel serwera ustawił `UPDATES_APPLY_ENABLED=true` w pliku `.env` serwera.
 - Zmienna `UPDATES_APPLY_DISABLED` nie jest ustawiona. Blokuje ona każde wgranie aktualizacji, łącznie ze zmianą kanału, a ustawiają ją programy uruchamiające dla deweloperów.
 

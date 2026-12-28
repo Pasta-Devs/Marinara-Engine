@@ -225,6 +225,9 @@ Le menu déroulant **Release Channel** (canal de publication) détermine les bui
 
 - **Latest Stable** : les versions taguées `vX.Y.Z`. C'est le choix normal.
 - **Staging/UAT** : les builds de test pré-publication, qui peuvent être inachevées. Le choisir affiche l'avertissement "Staging builds are pre-release tester builds. Back up your app data before applying them."
+- D'autres branches de préversion apparaissent aussi ici quand l'équipe Marinara les ajoute, chacune avec son propre avertissement. La liste est `release-channels.json` dans le dépôt. Les installations en conteneur n'affichent que Latest Stable et Staging/UAT, car seules ces deux ont des images.
+
+L'application de bureau a son propre sélecteur **Release Channel**. Voir [Passer à un canal de préversion](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
 Quand tu choisis un autre canal dans un navigateur situé sur l'ordinateur même du serveur, le bouton de mise à jour affiche **Switch to** (passer à) suivi du nom du canal. Il fonctionne même quand les mises à jour ordinaires depuis l'application sont désactivées, et affiche **Switching…** pendant l'opération. Les appareils distants ne peuvent pas le faire, sauf s'ils remplissent les conditions décrites plus bas pour **Apply Update** (appliquer la mise à jour).
 
@@ -245,7 +248,7 @@ Si la vérification échoue, tu vois "Could not check for updates. Try again lat
 Le bouton **Apply Update** met à jour une copie Git depuis le navigateur. Il n'apparaît que si toutes ces conditions sont remplies :
 
 - L'installation est une copie Git. Les conteneurs et les autres installations ne peuvent pas appliquer de mise à jour de cette façon.
-- La branche est `main`, `master` ou `staging`, ou bien la copie est un checkout détaché. Une copie sur toute autre branche compte comme un checkout de développement et Marinara refuse.
+- La branche est `main`, `master`, `staging` ou la branche d'un canal de publication de la liste, ou bien la copie est un checkout détaché. Une copie sur toute autre branche compte comme un checkout de développement et Marinara refuse.
 - Le propriétaire du serveur a mis `UPDATES_APPLY_ENABLED=true` dans le fichier `.env` du serveur.
 - `UPDATES_APPLY_DISABLED` n'est pas défini. Il bloque toute application de mise à jour, y compris le changement de canal, et les lanceurs de développement le définissent.
 

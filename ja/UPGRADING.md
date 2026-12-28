@@ -225,6 +225,9 @@ MarinaraはGitHubを確認して、新しいバージョンがあるかを調べ
 
 - **Latest Stable:** `vX.Y.Z`のタグが付いたリリースです。通常はこちらを選びます。
 - **Staging/UAT:** リリース前のテスター向けビルドで、未完成の場合があります。選ぶと「Staging builds are pre-release tester builds. Back up your app data before applying them.」という警告が表示されます。
+- Marinaraチームが一覧に加えたほかのプレリリースのブランチも、それぞれの警告付きでここに表示されます。一覧はリポジトリの `release-channels.json` です。コンテナのインストールでは、イメージがあるLatest StableとStaging/UATだけが表示されます。
+
+デスクトップアプリには独自の **Release Channel** の選択肢があります。[プレリリースのチャンネルに切り替える](installation/desktop-app.md#switch-to-a-pre-release-channel)を参照してください。
 
 サーバーを動かしているコンピューター上のブラウザーで別のチャンネルを選ぶと、アップデートのボタンが**Switch to**とチャンネル名の表示に変わります。このボタンは通常のアプリ内アップデートがオフでも動き、実行中は**Switching…**と表示されます。別のデバイスからは、後述の**Apply Update**(アップデートの適用)の条件を満たさないかぎり、この操作はできません。
 
@@ -245,7 +248,7 @@ MarinaraはGitHubを確認して、新しいバージョンがあるかを調べ
 **Apply Update**(アップデートの適用)は、ブラウザーからgitのコピーをアップデートします。このボタンは、次の条件がすべて満たされている場合にだけ表示されます。
 
 - gitのコピーでインストールしていること。コンテナーやその他のインストールでは、この方法で適用できません。
-- ブランチが`main`、`master`、`staging`のいずれかか、detached状態のチェックアウトであること。それ以外のブランチにあるコピーは開発用のチェックアウトとみなされ、Marinaraは適用を拒否します。
+- ブランチが`main`、`master`、`staging`、一覧にあるリリースチャンネルのブランチのいずれかか、detached状態のチェックアウトであること。それ以外のブランチにあるコピーは開発用のチェックアウトとみなされ、Marinaraは適用を拒否します。
 - サーバーの管理者が、サーバーの`.env`ファイルに`UPDATES_APPLY_ENABLED=true`を設定していること。
 - `UPDATES_APPLY_DISABLED`が設定されていないこと。これはチャンネルの切り替えも含めてすべての適用を止める設定で、開発者向けのランチャーが設定します。
 

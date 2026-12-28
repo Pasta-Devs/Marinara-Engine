@@ -144,6 +144,37 @@ Aplikacja szuka nowej wersji przy uruchomieniu. Jeśli zostawiasz ją włączon�
 
 Instalacja z pliku `.deb` nie potrafi podmienić się sama, tak samo jak AppImage w folderze, w którym nie może zapisywać. Aplikacja proponuje wtedy **Open the download page** (Otwórz stronę pobierania). Pobierz nową wersję, zakończ pracę aplikacji i zainstaluj nową wersję na obecnej.
 
+<a id="switch-to-a-pre-release-channel"></a>
+
+## Przełącz na kanał przedpremierowy
+
+Aplikacja przychodzi z kanałem **Latest Stable**, czyli najnowszym wydaniem. Możesz przełączyć ją na gałąź przedpremierową, taką jak **Staging/UAT**, aby wypróbować nowe funkcje przed ich wydaniem. Wersje przedpremierowe mogą być niedokończone.
+
+1. Otwórz **Settings → Advanced → Server & Updates** (Ustawienia → Zaawansowane → Serwer i aktualizacje) i znajdź **Release Channel** (kanał wydań).
+2. Wybierz kanał. Wiersz pod spodem mówi, czym jest ten kanał.
+3. Kliknij **Switch channel** (zmień kanał), a potem **Accept** (akceptuj) w pytaniu aplikacji.
+4. Kliknij **Restart now** (uruchom ponownie teraz) albo **Later** (później), aby przełączyć się przy następnym uruchomieniu aplikacji.
+
+Pierwsze uruchomienie na nowym kanale trwa dziesięć minut lub dłużej. Aplikacja pobiera gałąź z GitHuba, sprawdza każdy plik, a potem instaluje ją i buduje w oknie, które pokazuje postęp. Następnie Marinara uruchamia się na tym kanale, a menu ikony w zasobniku pokazuje **Channel:** (kanał) z jego nazwą.
+
+Gdy kanał zapisuje dane w nowszym formacie przechowywania niż ten, którego używają Twoje dane, aplikacja najpierw kopiuje dane do folderu `storage-backups` w folderze danych i mówi, gdzie jest kopia. Starsze wersje nie potrafią otworzyć danych w nowszym formacie, więc zachowaj tę kopię, dopóki nie masz pewności, że chcesz zostać.
+
+<a id="update-a-pre-release-channel"></a>
+
+### Zaktualizuj kanał przedpremierowy
+
+Przy każdym uruchomieniu aplikacja sprawdza, czy gałąź kanału ma nowszą wersję, i pyta przed aktualizacją. Kanał sprawdza dopiero wtedy, gdy sama aplikacja jest aktualna. Kliknij **Update** (aktualizuj), aby zbudować nową wersję, gdy Marinara działa dalej. Po zbudowaniu Marinara uruchamia się ponownie. Po wybraniu **Later** aplikacja zapyta znowu przy kolejnej nowszej wersji albo gdy wybierzesz **Check for updates now** w menu ikony w zasobniku.
+
+<a id="go-back-to-latest-stable"></a>
+
+### Wróć do Latest Stable
+
+Wybierz **Latest Stable** w **Release Channel**, kliknij **Switch channel**, a potem uruchom aplikację ponownie. Przy następnym uruchomieniu aplikacja usuwa pliki kanału.
+
+Jeśli kanał zapisał już Twoje dane w nowszym formacie przechowywania, aplikacja odmawia powrotu, bo Latest Stable nie potrafi otworzyć tych danych. Zostań na kanale, dopóki Latest Stable go nie dogoni, albo przywróć kopię z `storage-backups`.
+
+Jeśli budowanie kanału się nie uda albo kanał się nie uruchomi, Marinara przy tym uruchomieniu działa na Latest Stable, mówi dlaczego i próbuje ponownie przy następnym uruchomieniu. Kanał i [tryb kodu źródłowego](#let-professor-mari-change-marinaras-own-code) nie mogą być włączone jednocześnie: przełączenie na kanał wyłącza tryb kodu źródłowego.
+
 <a id="find-your-data-and-settings"></a>
 
 ## Gdzie są dane i ustawienia
@@ -287,7 +318,7 @@ Kopia zostaje na dysku razem ze zmianami, a aplikacja używa jej znowu, gdy wł�
 - **Speech-to-text** (zamiana mowy na tekst), czyli przycisk mikrofonu w polach wpisywania czatu, nie działa w oknie aplikacji. Wybierz **Open in browser** w menu ikony w zasobniku i dyktuj tam, w przeglądarce, która to obsługuje, na przykład Chrome lub Safari. Na komputerze Mac aplikacja w ogóle nie może używać mikrofonu.
 - **Sprawdzanie pisowni** w systemach Windows i Linux dopasowuje się do języka systemu i działa bez połączenia z internetem w językach: angielskim, francuskim, niemieckim, hindi, koreańskim, polskim, portugalskim, rosyjskim i hiszpańskim. Dla innych języków w systemie Linux nie ma sprawdzania pisowni, a Windows używa własnego, jeśli dany język jest w nim zainstalowany. System macOS używa własnego sprawdzania pisowni.
 - **Kliknij prawym przyciskiem myszy** podkreślone słowo i wybierz sugerowaną pisownię albo **Add to dictionary** (Dodaj do słownika). W systemach macOS i Windows **Add to dictionary** dodaje słowo także do systemowego słownika, z którego korzystają inne programy. W każdym polu tekstowym kliknięcie prawym przyciskiem myszy pokazuje **Cut** (Wytnij), **Copy** i **Paste** (Wklej).
-- **Aktualizacje** pochodzą z samej aplikacji. W panelu **Settings** nie ma pozycji **Release Channel** (kanał wydań) ani **Apply Update** (wgranie aktualizacji).
+- **Aktualizacje** pochodzą z samej aplikacji. W panelu **Settings** jest pozycja **Release Channel** (kanał wydań), ale nie ma **Apply Update** (wgranie aktualizacji). Zobacz [Przełącz na kanał przedpremierowy](#switch-to-a-pre-release-channel).
 
 ## Odinstalowanie aplikacji
 

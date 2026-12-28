@@ -225,6 +225,9 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - **Latest Stable**：打了 `vX.Y.Z` 标签的正式发布版本，一般选这个。
 - **Staging/UAT**：预发布的测试版构建，可能还没做完。选中它会出现警告“Staging builds are pre-release tester builds. Back up your app data before applying them.”
+- Marinara 团队把其他预发布分支加入列表后，它们也会出现在这里，每个都有自己的警告。这个列表就是仓库里的 `release-channels.json`。容器安装只显示 Latest Stable 和 Staging/UAT，因为只有这两个有镜像。
+
+桌面应用有自己的 **Release Channel** 选择。参见[切换到预发布通道](installation/desktop-app.md#switch-to-a-pre-release-channel)。
 
 在服务器所在电脑的浏览器里选中另一个通道时，更新按钮会变成 **Switch to** 加通道名。即使普通的应用内更新已经关闭，它照样能用，运行期间显示 **Switching…**。远程设备只有满足下面 **Apply Update**(应用更新) 的条件，才能这样切换。
 
@@ -245,7 +248,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 **Apply Update** 在浏览器里更新 git 副本。只有以下条件全部满足时，它才会出现：
 
 - 这是一个 git 副本。容器和其他安装方式没法这样应用更新。
-- 分支是 `main`、`master` 或 `staging`，或者是处于分离（detached）状态的仓库。其他任何分支上的副本都算作开发用的仓库，Marinara 会拒绝更新。
+- 分支是 `main`、`master`、`staging` 或列表中某个发布通道的分支，或者是处于分离（detached）状态的仓库。其他任何分支上的副本都算作开发用的仓库，Marinara 会拒绝更新。
 - 服务器所有者在服务器的 `.env` 文件里设置了 `UPDATES_APPLY_ENABLED=true`。
 - 没有设置 `UPDATES_APPLY_DISABLED`。它会阻止所有应用更新的操作，包括通道切换；开发者用的启动脚本会设置它。
 
