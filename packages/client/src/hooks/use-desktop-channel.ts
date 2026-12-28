@@ -23,8 +23,10 @@ export function useDesktopChannel({ followSince = null }: { followSince?: number
       if (!state.data) return state.error && !isRefused(state.error) ? 10_000 : false;
       if (!state.data.available) return false;
       if (state.data.work) return 5_000;
-      // Following an open question: every 5 s, and after 10 minutes every 15 s.
+      // Following an open question: every 5 s, and after 10 minutes every 15 s, until a state read after the request
+      // says that the question has closed.
       if (followSince === null) return false;
+      if (state.data.asking === false && state.dataUpdatedAt > followSince) return false;
       return Date.now() - followSince < 10 * 60_000 ? 5_000 : 15_000;
     },
   });
