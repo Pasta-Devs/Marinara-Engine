@@ -103,6 +103,7 @@ export async function applyWorldStateResult(result: AgentResult, deps: AgentResu
     }
   } catch (err) {
     signal?.throwIfAborted();
+    if (deps.strict) throw err;
     logger.error(
       err,
       "[agent-effects] Failed to apply world-state tracker update origin=%s chatId=%s messageId=%s swipeIndex=%d",

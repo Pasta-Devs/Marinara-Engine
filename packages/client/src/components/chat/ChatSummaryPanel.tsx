@@ -115,6 +115,7 @@ import {
 } from "../../lib/chat-summary-batch";
 import { privateNoteNames } from "../../lib/chat-summary-private-notes";
 import { Spinner } from "../ui/Spinner";
+import { BackfillProgress } from "./BackfillProgress";
 import { SummaryVectorStatus } from "./SummaryVectorStatus";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
@@ -2472,25 +2473,11 @@ export function ChatSummaryPanel({
                 )}
 
                 {backfillState.status === "running" && backfillState.chatId === chatId && (
-                  <div className="space-y-1.5">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
-                      <div
-                        role="progressbar"
-                        aria-valuenow={backfillState.completedBatches}
-                        aria-valuemin={0}
-                        aria-valuemax={backfillState.totalBatches}
-                        aria-labelledby="backfill-progress-label"
-                        className="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
-                        style={{
-                          width: `${backfillState.totalBatches > 0 ? (backfillState.completedBatches / backfillState.totalBatches) * 100 : 0}%`,
-                        }}
-                      />
-                    </div>
-                    <p
-                      id="backfill-progress-label"
-                      className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]"
-                    >
-                      {backfillState.currentRangeStart && backfillState.currentRangeEnd
+                  <BackfillProgress
+                    completed={backfillState.completedBatches}
+                    total={backfillState.totalBatches}
+                    label={
+                      backfillState.currentRangeStart && backfillState.currentRangeEnd
                         ? localizeUi("chat.summary.backfill.rangeProgress", {
                             start: backfillState.currentRangeStart,
                             end: backfillState.currentRangeEnd,
@@ -2500,9 +2487,9 @@ export function ChatSummaryPanel({
                         : localizeUi("chat.summary.backfill.batchProgress", {
                             completed: backfillState.completedBatches,
                             total: backfillState.totalBatches,
-                          })}
-                    </p>
-                  </div>
+                          })
+                    }
+                  />
                 )}
 
                 <div className="flex items-center justify-center gap-1.5">

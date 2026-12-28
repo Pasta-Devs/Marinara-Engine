@@ -104,6 +104,9 @@ const ChatStatsModal = lazy(() =>
 const GameStateEditorModal = lazy(() =>
   import("../modals/GameStateEditorModal").then((module) => ({ default: module.GameStateEditorModal })),
 );
+const TrackerBackfillModal = lazy(() =>
+  import("../modals/TrackerBackfillModal").then((module) => ({ default: module.TrackerBackfillModal })),
+);
 const ChatVariablesEditorModal = lazy(() =>
   import("../modals/ChatVariablesEditorModal").then((module) => ({ default: module.ChatVariablesEditorModal })),
 );
@@ -335,6 +338,9 @@ export function ModalRenderer() {
           initialSectionId={(modal?.props?.initialSectionId as string) ?? undefined}
         />
       );
+      break;
+    case "tracker-backfill":
+      content = <TrackerBackfillModal open onClose={closeModal} chatId={(modal?.props?.chatId as string) ?? ""} />;
       break;
     case "chat-variables-editor":
       content = <ChatVariablesEditorModal open onClose={closeModal} chatId={(modal?.props?.chatId as string) ?? ""} />;

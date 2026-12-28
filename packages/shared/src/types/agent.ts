@@ -380,6 +380,8 @@ export interface AgentContext {
    * actually holding the sword.
    */
   narrationOverride?: string;
+  /** The messages are one stretch of the story, read in full, and not the history of one reply (a tracker backfill). */
+  isStoryStretch?: boolean;
   chatId: string;
   chatMode: string;
   /** Prompt wrapper format selected for this generation. */
