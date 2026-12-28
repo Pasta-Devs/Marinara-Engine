@@ -51,7 +51,7 @@ export function HomeCharacterLibrary({
               meta: formatCardLibraryMeta(card.creator, card.version),
               avatarCrop: normalizeAvatarCrop(card.avatarCrop) ?? undefined,
             }}
-            onClick={() => useUIStore.getState().openCharacterLibrary(card.id)}
+            onClick={() => useUIStore.getState().openCharacterDetail(card.id)}
           />
         </div>
       ))}

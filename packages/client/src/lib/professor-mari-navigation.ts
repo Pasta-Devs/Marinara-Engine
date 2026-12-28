@@ -21,14 +21,7 @@ export type ProfessorMariNavigationTarget =
   | { kind: "settings"; tab: ProfessorMariSettingsTab; controlId?: string; sectionId?: SettingsSectionId }
   | {
       kind: "surface";
-      surface:
-        | "card-downloads"
-        | "lorebook-downloads"
-        | "character-library"
-        | "persona-library"
-        | "lorebook-library"
-        | "agent-catalog"
-        | "game-assets";
+      surface: "card-downloads" | "lorebook-downloads" | "agent-catalog" | "game-assets";
     }
   | {
       kind: "window";

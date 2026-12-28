@@ -49,7 +49,6 @@ import {
   Check,
   FolderInput,
   Copy,
-  Users,
   UserMinus,
   Tag,
   Hash,
@@ -83,6 +82,14 @@ import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
+import {
+  GRID_ART_CLASS,
+  GRID_CHECKBOX_CLASS,
+  GRID_ROW_CLASS,
+  GridCaption,
+  libraryGridColumns,
+} from "../ui/library-grid";
+import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { Avatar } from "../ui/Avatar";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
@@ -199,7 +206,9 @@ export function CharactersPanel() {
     "characters",
     useUIStore((s) => s.openCharacterDetail),
   );
-  const openCharacterLibrary = useUIStore((s) => s.openCharacterLibrary);
+  const grid = useUIStore((s) => !!s.libraryGridView.characters);
+  const toggleLibraryGridView = useUIStore((s) => s.toggleLibraryGridView);
+  const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const sort = useUIStore((s) => s.characterLibrarySort);
   const setCharacterLibrarySort = useUIStore((s) => s.setCharacterLibrarySort);
@@ -620,6 +629,9 @@ export function CharactersPanel() {
     },
     [openCharacterDetail, rememberPanelScroll],
   );
+
+  /** A tap on a card: the grid previews it, the list opens its editor. */
+  const openCard = (id: string, name: string) => (grid ? setPreview({ id, name }) : openCharacterDetailFromPanel(id));
 
   const characterContextMenu = useContextMenu<{ id: string; name: string }>({
     surface: "library",
@@ -1098,11 +1110,11 @@ export function CharactersPanel() {
               </div>
             )}
           <PanelVirtualList
-            columns={listColumns}
-            listKey={`characters:folder:${group.id}`}
+            columns={grid ? libraryGridColumns : listColumns}
+            listKey={grid ? `grid:${`characters:folder:${group.id}`}` : `characters:folder:${group.id}`}
             count={renderableMemberIds.length}
             getItemKey={(index) => renderableMemberIds[index]!}
-            estimateSize={48}
+            estimateSize={grid ? 130 : 48}
             gap={2}
             pinnedIndex={draggedCharacterId ? renderableMemberIds.indexOf(draggedCharacterId) : -1}
             renderRow={(index) => {
@@ -1170,7 +1182,7 @@ export function CharactersPanel() {
                       toggleSelection(memberId);
                       return;
                     }
-                    openCharacterDetailFromPanel(memberId);
+                    openCard(memberId, memberName);
                   }}
                   onContextMenu={(event) => {
                     characterContextMenu.open(event, { id: memberId, name: memberName });
@@ -1178,7 +1190,7 @@ export function CharactersPanel() {
                   onKeyDown={(event) =>
                     activateRowFromKey(event, () => {
                       if (selectionMode) toggleSelection(memberId);
-                      else openCharacterDetailFromPanel(memberId);
+                      else openCard(memberId, memberName);
                     })
                   }
                   draggable
@@ -1210,6 +1222,7 @@ export function CharactersPanel() {
                       isBulkSelected &&
                       "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                     draggedCharacterId === memberId && "opacity-50",
+                    grid && GRID_ROW_CLASS,
                   )}
                 >
                   {selectionMode && (
@@ -1222,6 +1235,7 @@ export function CharactersPanel() {
                       }
                       className={cn(
                         "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                        grid && GRID_CHECKBOX_CLASS,
                         isBulkSelected
                           ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
                           : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
@@ -1235,7 +1249,12 @@ export function CharactersPanel() {
                     </button>
                   )}
 
-                  <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
+                  <div
+                    className={cn(
+                      "mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+                      grid && GRID_ART_CLASS,
+                    )}
+                  >
                     <Avatar
                       src={member.avatarPath ? avatarPreviewSrc(member.avatarPath) : null}
                       alt={memberName}
@@ -1258,73 +1277,82 @@ export function CharactersPanel() {
                       </div>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <span
-                      className="block truncate text-[0.75rem] font-medium"
-                      style={
-                        memberNameColor
-                          ? memberNameColor.startsWith("linear-gradient")
-                            ? {
-                                background: memberNameColor,
-                                backgroundRepeat: "no-repeat",
-                                backgroundSize: "100% 100%",
-                                WebkitBackgroundClip: "text",
-                                WebkitTextFillColor: "transparent",
-                                backgroundClip: "text",
-                                color: "transparent",
-                                display: "inline-block",
-                              }
-                            : { color: memberNameColor }
-                          : undefined
+                  {grid ? (
+                    <GridCaption
+                      name={memberName}
+                      detail={
+                        memberTokenEstimate !== null ? formatEstimatedTokens(memberTokenEstimate, localizeUi) : null
                       }
-                    >
-                      {memberName}
-                    </span>
-                    {memberTitle && (
-                      <span className="block truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
-                        {memberTitle}
-                      </span>
-                    )}
-                    {memberPreviewMetadata && (
-                      <span className="block truncate text-[0.5625rem] text-[var(--muted-foreground)]">
-                        {memberPreviewMetadata}
-                      </span>
-                    )}
-                    {memberTokenEstimate !== null && (
+                    />
+                  ) : (
+                    <div className="min-w-0 flex-1">
                       <span
-                        className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
-                        title={localizeUi(
-                          "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
-                        )}
+                        className="block truncate text-[0.75rem] font-medium"
+                        style={
+                          memberNameColor
+                            ? memberNameColor.startsWith("linear-gradient")
+                              ? {
+                                  background: memberNameColor,
+                                  backgroundRepeat: "no-repeat",
+                                  backgroundSize: "100% 100%",
+                                  WebkitBackgroundClip: "text",
+                                  WebkitTextFillColor: "transparent",
+                                  backgroundClip: "text",
+                                  color: "transparent",
+                                  display: "inline-block",
+                                }
+                              : { color: memberNameColor }
+                            : undefined
+                        }
                       >
-                        <Hash size="0.5rem" />
-                        {formatEstimatedTokens(memberTokenEstimate, localizeUi)}
+                        {memberName}
                       </span>
-                    )}
-                    {memberTags.length > 0 && (
-                      <span className="mt-0.5 flex flex-wrap gap-0.5">
-                        {memberTags.slice(0, 3).map((tag) => (
-                          <button
-                            type="button"
-                            key={tag}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleIncludedTag(tag);
-                            }}
-                            className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
-                          >
-                            {tag}
-                          </button>
-                        ))}
-                        {memberTags.length > 3 && (
-                          <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
-                            +{memberTags.length - 3}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                  {!selectionMode && (
+                      {memberTitle && (
+                        <span className="block truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
+                          {memberTitle}
+                        </span>
+                      )}
+                      {memberPreviewMetadata && (
+                        <span className="block truncate text-[0.5625rem] text-[var(--muted-foreground)]">
+                          {memberPreviewMetadata}
+                        </span>
+                      )}
+                      {memberTokenEstimate !== null && (
+                        <span
+                          className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
+                          title={localizeUi(
+                            "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
+                          )}
+                        >
+                          <Hash size="0.5rem" />
+                          {formatEstimatedTokens(memberTokenEstimate, localizeUi)}
+                        </span>
+                      )}
+                      {memberTags.length > 0 && (
+                        <span className="mt-0.5 flex flex-wrap gap-0.5">
+                          {memberTags.slice(0, 3).map((tag) => (
+                            <button
+                              type="button"
+                              key={tag}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleIncludedTag(tag);
+                              }}
+                              className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                          {memberTags.length > 3 && (
+                            <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
+                              +{memberTags.length - 3}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {!selectionMode && !grid && (
                     <div
                       data-character-row-actions
                       className="pointer-events-none absolute right-1 top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover/member:opacity-100 [@media(pointer:fine)]:group-focus-within/member:opacity-100 max-md:static max-md:translate-y-0 max-md:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100 group-hover/member:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within/member:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
@@ -1420,6 +1448,7 @@ export function CharactersPanel() {
     >
       <LibraryToolbar
         tone="characters"
+        view={{ grid, onToggle: () => toggleLibraryGridView("characters") }}
         library={{
           download: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.download"),
@@ -1427,12 +1456,6 @@ export function CharactersPanel() {
             icon: Bot,
             onClick: openBotBrowser,
             disabledReason: browserUnavailable("cards"),
-          },
-          openLibrary: {
-            label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),
-            title: localizeUi("ui.panels.characterspanel.openCharactersLibrary"),
-            icon: Users,
-            onClick: () => openCharacterLibrary(),
           },
           dataComponent: "CharacterLibraryActions",
         }}
@@ -1581,11 +1604,11 @@ export function CharactersPanel() {
       )}
 
       <PanelVirtualList
-        columns={listColumns}
-        listKey="characters:root"
+        columns={grid ? libraryGridColumns : listColumns}
+        listKey={grid ? "grid:characters:root" : "characters:root"}
         count={visibleRootCharacters.length}
         getItemKey={(index) => visibleRootCharacters[index]!.id}
-        estimateSize={80}
+        estimateSize={grid ? 130 : 80}
         gap={4}
         pinnedIndex={draggedRootIndex}
         className="min-h-8 shrink-0 rounded-xl transition-colors"
@@ -1646,13 +1669,13 @@ export function CharactersPanel() {
                 if (selectionMode) {
                   toggleSelection(char.id);
                 } else {
-                  openCharacterDetailFromPanel(char.id);
+                  openCard(char.id, charName);
                 }
               }}
               onKeyDown={(event) =>
                 activateRowFromKey(event, () => {
                   if (selectionMode) toggleSelection(char.id);
-                  else openCharacterDetailFromPanel(char.id);
+                  else openCard(char.id, charName);
                 })
               }
               role="button"
@@ -1687,6 +1710,7 @@ export function CharactersPanel() {
                   isBulkSelected &&
                   "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                 draggedCharacterId === char.id && "opacity-50",
+                grid && GRID_ROW_CLASS,
               )}
             >
               {selectionMode && (
@@ -1699,6 +1723,7 @@ export function CharactersPanel() {
                   }
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                    grid && GRID_CHECKBOX_CLASS,
                     isBulkSelected
                       ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
                       : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
@@ -1712,7 +1737,12 @@ export function CharactersPanel() {
                 </button>
               )}
 
-              <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm">
+              <div
+                className={cn(
+                  "mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm",
+                  grid && GRID_ART_CLASS,
+                )}
+              >
                 <Avatar
                   src={avatarUrl ? avatarPreviewSrc(avatarUrl) : null}
                   alt={charName}
@@ -1737,71 +1767,75 @@ export function CharactersPanel() {
               </div>
 
               {/* Info */}
-              <div
-                className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-32 [@media(pointer:coarse)]:pr-32")}
-              >
+              {grid ? (
+                <GridCaption name={charName} detail={formatEstimatedTokens(tokenEstimate, localizeUi)} />
+              ) : (
                 <div
-                  data-character-row-name
-                  className="w-fit max-w-full truncate text-sm font-medium"
-                  style={
-                    charNameColor
-                      ? charNameColor.startsWith("linear-gradient")
-                        ? {
-                            background: charNameColor,
-                            backgroundRepeat: "no-repeat",
-                            backgroundSize: "100% 100%",
-                            WebkitBackgroundClip: "text",
-                            WebkitTextFillColor: "transparent",
-                            backgroundClip: "text",
-                            color: "transparent",
-                            display: "inline-block",
-                          }
-                        : { color: charNameColor }
-                      : undefined
-                  }
+                  className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-32 [@media(pointer:coarse)]:pr-32")}
                 >
-                  {charName}
-                </div>
-                {charTitle && (
-                  <div className="truncate text-[0.625rem] italic text-[var(--muted-foreground)]">{charTitle}</div>
-                )}
-                {previewMetadata && (
-                  <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{previewMetadata}</div>
-                )}
-                <div
-                  className="mari-chrome-text-muted flex items-center gap-1 text-[0.625rem]"
-                  title={localizeUi(
-                    "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
-                  )}
-                >
-                  <Hash size="0.5625rem" />
-                  {formatEstimatedTokens(tokenEstimate, localizeUi)}
-                </div>
-                {charTags.length > 0 && (
-                  <div data-character-row-tags className="mt-0.5 flex flex-wrap gap-0.5">
-                    {charTags.slice(0, 3).map((tag) => (
-                      <button
-                        type="button"
-                        key={tag}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleIncludedTag(tag);
-                        }}
-                        className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                    {charTags.length > 3 && (
-                      <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
-                        +{charTags.length - 3}
-                      </span>
-                    )}
+                  <div
+                    data-character-row-name
+                    className="w-fit max-w-full truncate text-sm font-medium"
+                    style={
+                      charNameColor
+                        ? charNameColor.startsWith("linear-gradient")
+                          ? {
+                              background: charNameColor,
+                              backgroundRepeat: "no-repeat",
+                              backgroundSize: "100% 100%",
+                              WebkitBackgroundClip: "text",
+                              WebkitTextFillColor: "transparent",
+                              backgroundClip: "text",
+                              color: "transparent",
+                              display: "inline-block",
+                            }
+                          : { color: charNameColor }
+                        : undefined
+                    }
+                  >
+                    {charName}
                   </div>
-                )}
-              </div>
+                  {charTitle && (
+                    <div className="truncate text-[0.625rem] italic text-[var(--muted-foreground)]">{charTitle}</div>
+                  )}
+                  {previewMetadata && (
+                    <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{previewMetadata}</div>
+                  )}
+                  <div
+                    className="mari-chrome-text-muted flex items-center gap-1 text-[0.625rem]"
+                    title={localizeUi(
+                      "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
+                    )}
+                  >
+                    <Hash size="0.5625rem" />
+                    {formatEstimatedTokens(tokenEstimate, localizeUi)}
+                  </div>
+                  {charTags.length > 0 && (
+                    <div data-character-row-tags className="mt-0.5 flex flex-wrap gap-0.5">
+                      {charTags.slice(0, 3).map((tag) => (
+                        <button
+                          type="button"
+                          key={tag}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleIncludedTag(tag);
+                          }}
+                          className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                      {charTags.length > 3 && (
+                        <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
+                          +{charTags.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {!selectionMode && (
+              {!selectionMode && !grid && (
                 <LibraryRowActions data-character-row-actions>
                   <ChatResourceActionButton
                     payload={{ version: 1, kind: "character", ids: [char.id], label: charName }}
@@ -1866,6 +1900,19 @@ export function CharactersPanel() {
           );
         }}
       />
+
+      {preview && (
+        <CardPreviewModal
+          target={{ kind: "characters", id: preview.id }}
+          name={preview.name}
+          onClose={() => setPreview(null)}
+          onEdit={() => openCharacterDetailFromPanel(preview.id)}
+          onStartChat={() =>
+            openModal("start-character-chat", { characterId: preview.id, characterName: preview.name })
+          }
+          onMore={(x, y) => characterContextMenu.openAt(x, y, preview)}
+        />
+      )}
 
       {selectionMode && (
         <SelectionActionBar

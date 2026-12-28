@@ -21,7 +21,7 @@ export type LibraryPreviewCard = {
   entryCount?: number;
 };
 
-/** The Full Library card, also used in the optional home widget. */
+/** A character card, used in the optional home widget. */
 export function CardLibraryPreview({
   card,
   kind = "characters",

@@ -49,12 +49,6 @@ function backLabelKey(destination: BackDestination, hasActiveChat: boolean): str
       return "navigation.back.toProfile";
     case "characterDetailId":
       return "navigation.back.toCharacter";
-    case "characterLibraryOpen":
-      return destination.cardLibraryKind === "personas"
-        ? "navigation.back.toPersonaLibrary"
-        : destination.cardLibraryKind === "lorebooks"
-          ? "navigation.back.toLorebookLibrary"
-          : "navigation.back.toCharacterLibrary";
     case "agentCatalogOpen":
       return "navigation.back.toAgentCatalog";
     case "lorebookDetailId":

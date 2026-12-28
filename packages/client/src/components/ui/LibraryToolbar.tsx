@@ -16,6 +16,8 @@ import {
   ChevronsUpDown,
   Download,
   FolderPlus,
+  LayoutGrid,
+  List,
   MoreHorizontal,
   Plus,
   type LucideIcon,
@@ -51,7 +53,6 @@ interface LibraryToolbarProps {
    */
   library?: {
     download: LibraryRowButton & { badge?: string };
-    openLibrary?: LibraryRowButton;
     /** The row's data-component, for e2e and theme hooks (CharacterLibraryActions …). */
     dataComponent?: string;
   };
@@ -71,6 +72,8 @@ interface LibraryToolbarProps {
     extraOptions?: { value: string; label: string }[];
     tokenSort?: boolean;
   };
+  /** The list/grid button next to the sort menu. */
+  view?: { grid: boolean; onToggle: () => void };
   /** Overflow menu (`⋯`) anchored in the trailing square button slot after Search / Sort. */
   moreActions?: {
     label?: string;
@@ -403,6 +406,7 @@ export function LibraryToolbar({
   sort,
   moreActions,
   folder,
+  view,
   children,
 }: LibraryToolbarProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -434,31 +438,25 @@ export function LibraryToolbar({
 
   return (
     <>
-      {library &&
-        (library.openLibrary ? (
-          <SegmentedButtons
-            buttons={[{ ...library.download, tour: `download-${tone}` }, library.openLibrary]}
-            dataComponent={library.dataComponent}
-          />
-        ) : (
-          <Button
-            onClick={library.download.onClick}
-            variant="primary"
-            className="w-full text-xs"
-            data-component={library.dataComponent}
-            title={library.download.title}
-          >
-            <library.download.icon size="0.875rem" />
-            {library.download.label}
-            {library.download.badge && (
-              <span className="rounded-md bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
-                {library.download.badge}
-              </span>
-            )}
-          </Button>
-        ))}
+      {library && (
+        <Button
+          onClick={library.download.onClick}
+          variant="primary"
+          className="w-full text-xs"
+          data-component={library.dataComponent}
+          title={library.download.title}
+        >
+          <library.download.icon size="0.875rem" />
+          {library.download.label}
+          {library.download.badge && (
+            <span className="rounded-md bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
+              {library.download.badge}
+            </span>
+          )}
+        </Button>
+      )}
 
-      {/* Add and Import / Export: two equal halves aligned with the Download | Open Library row above. */}
+      {/* Add and Import / Export: two equal halves aligned with the Download row above. */}
       <div ref={actionRowRef} className="flex gap-2">
         <button
           type="button"
@@ -527,6 +525,21 @@ export function LibraryToolbar({
               className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
             />
           </div>
+        )}
+        {view && (
+          <IconButton
+            onClick={view.onToggle}
+            size="small"
+            className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
+            label={localizeUi(view.grid ? "ui.gameAssets.toolbar.listView" : "ui.gameAssets.toolbar.gridView")}
+            data-library-view-toggle=""
+          >
+            {view.grid ? (
+              <List size="0.875rem" aria-hidden="true" />
+            ) : (
+              <LayoutGrid size="0.875rem" aria-hidden="true" />
+            )}
+          </IconButton>
         )}
         {allMoreItems.length > 0 && (
           <>
