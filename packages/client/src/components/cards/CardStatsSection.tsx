@@ -461,27 +461,29 @@ function PersonaStats({
                         className="min-w-32 flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
                         placeholder={localizeUi("ui.personas.personastatstab.statName")}
                       />
-                      <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                        {localizeUi("ui.personas.personastatstab.max")}
-                      </span>
-                      <DraftNumberInput
-                        value={bar.max}
-                        min={lowestPersonaBarMax(bar)}
-                        allowEmpty
-                        commitOnValidChange
-                        onCommit={(next) => updateBar(i, { max: next ?? lowestPersonaBarMax(bar) })}
-                        className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
-                      />
-                      <button
-                        type="button"
-                        aria-label={localizeUi("ui.personas.personastatstab.removeValue1", {
-                          value1: bar.name || localizeUi("ui.personas.personastatstab.barFallback"),
-                        })}
-                        onClick={() => removeBar(i)}
-                        className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                      >
-                        <X size="0.75rem" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                          {localizeUi("ui.personas.personastatstab.max")}
+                        </span>
+                        <DraftNumberInput
+                          value={bar.max}
+                          min={lowestPersonaBarMax(bar)}
+                          allowEmpty
+                          commitOnValidChange
+                          onCommit={(next) => updateBar(i, { max: next ?? lowestPersonaBarMax(bar) })}
+                          className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
+                        />
+                        <button
+                          type="button"
+                          aria-label={localizeUi("ui.personas.personastatstab.removeValue1", {
+                            value1: bar.name || localizeUi("ui.personas.personastatstab.barFallback"),
+                          })}
+                          onClick={() => removeBar(i)}
+                          className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                        >
+                          <X size="0.75rem" />
+                        </button>
+                      </div>
                     </div>
                     <PersonaBarOptions bar={bar} onChange={(patch) => updateBar(i, patch)} />
                   </div>

@@ -23,7 +23,7 @@ const MAX_LOW_STATE_TINT = 24;
 const GAUGE_RIM_COLOR = "color-mix(in srgb, var(--tracker-profile-number-text) 55%, transparent)";
 
 const GAUGE_SEGMENT_CLASS =
-  "flex min-w-[4.25rem] flex-1 snap-start flex-col items-center justify-center px-1 py-1 @min-[380px]:min-w-[4.75rem] @min-[380px]:py-1.5";
+  "flex min-w-[4.25rem] flex-1 snap-start flex-col items-center px-1 py-1 @min-[380px]:min-w-[4.75rem] @min-[380px]:py-1.5";
 
 const GAUGE_SIZE_CLASS = {
   large: "h-[4.5rem] w-[4.5rem] @min-[380px]:h-[5.75rem] @min-[380px]:w-[5.75rem] @min-[520px]:h-28 @min-[520px]:w-28",

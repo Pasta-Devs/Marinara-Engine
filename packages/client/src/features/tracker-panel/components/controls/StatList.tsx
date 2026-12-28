@@ -257,12 +257,12 @@ function StatBar({
         )}
       </div>
       {(rangeLabel || min !== 0) && (
-        <div className={cn("flex items-baseline justify-between gap-1", isInstrument && "px-0.5")}>
-          <span className={cn("min-w-0 truncate opacity-80", rowTextClass, numberClass)} title={rangeLabel}>
+        <div className={cn("flex flex-wrap items-baseline gap-x-1", isInstrument && "px-0.5")}>
+          <span className={cn("max-w-full truncate opacity-80", rowTextClass, numberClass)} title={rangeLabel}>
             {rangeLabel}
           </span>
           {min !== 0 && (
-            <span className={cn(valueGroupClass, "gap-0.5")}>
+            <span className={cn(valueGroupClass, "ml-auto gap-0.5")}>
               <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>
               {maxInput}
             </span>

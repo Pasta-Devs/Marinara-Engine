@@ -227,6 +227,14 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
     await page.locator(".mari-editor-header .mari-editor-action--save").click();
     const [cold, fine] = THERMAL_COMFORT.ranges;
     await expect.poll(persona.bars).toEqual([{ ...THERMAL_COMFORT, ranges: [{ ...cold, color }, fine] }]);
+
+    // Pasted JSON is longer than the field; the colored text and the line numbers keep to the lines being edited.
+    await page.getByRole("button", { name: "JSON", exact: true }).first().click();
+    const json = page.getByRole("textbox", { name: "Status Bars JSON", exact: true });
+    await json.fill(JSON.stringify([THERMAL_COMFORT, { ...THERMAL_COMFORT, name: "Fatigue" }], null, 2));
+    const behind = () => json.evaluate((field) => [field.scrollTop, field.previousElementSibling!.scrollTop]);
+    await expect.poll(async () => (await behind())[0]).toBeGreaterThan(0);
+    await expect.poll(async () => new Set(await behind()).size, "both layers show the same lines").toBe(1);
   } finally {
     await persona.remove();
   }
