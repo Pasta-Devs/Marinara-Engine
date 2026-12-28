@@ -20,8 +20,8 @@ import org.json.JSONObject;
 
 /**
  * What Capacitor's web view gets while it shows the Engine's interface on this phone's own core (#11270): the
- * interface's own files from the APK (assets/client/, the client build; mobile/build-client.mjs), and a refusal for every
- * other address on this device.
+ * interface's own files from the APK (assets/client/, the client build; mobile/build-client.mjs), the page around
+ * YouTube's player, and a refusal for every other address on this device.
  *
  * <p>Its files. The web view opens at most six connections to one server, and the client's start asks for over a hundred
  * script files, so its first API requests would wait behind them. Answered here they need no connection, and
@@ -34,6 +34,11 @@ import org.json.JSONObject;
  * its frames and its service workers for a loopback address other than the interface's own origin gets a 403 and never
  * leaves the app. A redirect and a WebSocket do not come through here; the content security policy that these files and
  * the core's answers carry stops both (phoneSecurityHeadersHook in the server's security-headers.ts).
+ *
+ * <p>YouTube's player. YouTube wants to hear from an app which one it is: the Referer of its player must be an https
+ * address made from the app's id. A page's requests name the page, so the player stands in a page of its own at that
+ * address (res/raw/youtube_player.html), in a frame of the interface. Nothing else loads from there, no request to that
+ * address leaves the app, and every other request of the interface names what it named before.
  */
 final class InterfaceFiles {
 
@@ -60,6 +65,8 @@ final class InterfaceFiles {
 
     private final Context context;
     private final String origin;
+    /** The app's own address, made from its id, such as https://net.marinaraengine.app. */
+    private final String app;
     /** What the Engine sends with every answer. */
     private final Map<String, String> common = new HashMap<>();
 
@@ -67,6 +74,7 @@ final class InterfaceFiles {
     InterfaceFiles(Context context, String origin) throws IOException {
         this.context = context;
         this.origin = origin;
+        app = "https://" + context.getPackageName();
         try (InputStream in = context.getAssets().open(HEADERS)) {
             ByteArrayOutputStream text = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
@@ -84,6 +92,7 @@ final class InterfaceFiles {
     /** The answer to a request of the web view, or null when it goes on: to InterfaceServer, or out to the web. */
     WebResourceResponse answer(WebResourceRequest request) {
         Uri url = request.getUrl();
+        if (HostPlugin.sameOrigin(url, app)) return "/embed/".equals(url.getPath()) ? player() : refused();
         if (!HostPlugin.sameOrigin(url, origin)) return onThisDevice(url.getHost()) ? refused() : null;
         String path = url.getPath() == null ? "/" : url.getPath();
         String method = request.getMethod();
@@ -112,6 +121,20 @@ final class InterfaceFiles {
             in = text("");
         }
         return new WebResourceResponse(type, textual ? "utf-8" : null, 200, "OK", headers, in);
+    }
+
+    /** The page around YouTube's player, for a frame of the interface and nobody else. */
+    private WebResourceResponse player() {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        headers.put(
+            "Content-Security-Policy",
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://www.youtube.com; " +
+                "base-uri 'none'; form-action 'none'; frame-ancestors " +
+                origin
+        );
+        InputStream page = context.getResources().openRawResource(R.raw.youtube_player);
+        return new WebResourceResponse("text/html", "utf-8", 200, "OK", headers, page);
     }
 
     private InputStream open(String name) {
