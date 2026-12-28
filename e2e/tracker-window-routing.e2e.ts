@@ -691,3 +691,83 @@ test("a long tracker text is edited in the large editor and saved into its field
     await request.delete(`/api/chats/${chat.id}?force=true`);
   }
 });
+
+// A quest objective has no id, so only its text tells whether a reply put another one into the row being edited.
+for (const trackerPanelEnabled of [false, true]) {
+  const surface = trackerPanelEnabled ? "Tracker Panel" : "Trackers";
+  test(`an edited objective gets the focus back, and never lands in another objective (${surface})`, async ({
+    page,
+    request,
+    isMobile,
+  }) => {
+    const chat = await createApiChat(request, {
+      name: "Quest objectives",
+      mode: "roleplay",
+      metadata: { enableAgents: true, activeAgentIds: ["quest"] },
+    });
+    try {
+      const objectives = ["Find the brewery key", "Search the cellar"].map((text) => ({ text, completed: false }));
+      const quest = {
+        questEntryId: "brewery",
+        name: "The Lost Brewery",
+        currentStage: 0,
+        objectives,
+        completed: false,
+      };
+      const playerStats = { stats: [], attributes: null, skills: {}, inventory: [], activeQuests: [quest], status: "" };
+      const state = await request.patch(`/api/chats/${chat.id}/game-state`, { data: { manual: true, playerStats } });
+      expect(state.ok(), await state.text()).toBeTruthy();
+      await prepare(page, chat.id, {
+        trackerPanelEnabled,
+        trackerPanelOpen: trackerPanelEnabled,
+        trackerPanelOpenByChatId: { [chat.id]: trackerPanelEnabled },
+      });
+      await page.goto("/");
+      if (!trackerPanelEnabled) {
+        await page
+          .locator(isMobile ? '[aria-label="Open Player & Tracker"]' : '.mari-window-bubble[data-window="trackers"]')
+          .click();
+      } else {
+        if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+        await waitForTrackerPanel(page);
+      }
+      const objective = (text: string) =>
+        page.getByRole("button", { name: text, exact: true }).filter({ visible: true });
+      const editor = page.locator('[data-component="ExpandedMacroEditor"]');
+      const text = editor.getByRole("textbox");
+      const expand = async (name: string) => {
+        await objective(name).click();
+        await page.getByRole("button", { name: "Expand editor", exact: true }).filter({ visible: true }).click();
+        await expect(text).toHaveValue(name);
+      };
+
+      await expand("Find the brewery key");
+      await text.fill("Find the spare key");
+      await text.press("Escape");
+      await expect(editor).toHaveCount(0);
+      await expect(objective("Find the spare key")).toBeFocused();
+
+      // What a finished reply does to the tracker: here it lists the objectives the other way round.
+      await expand("Find the spare key");
+      await text.fill("Ask the brewer");
+      await page.evaluate(async () => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const { current, setGameState } = useGameStateStore.getState();
+        const [quest] = current.playerStats.activeQuests;
+        const activeQuests = [{ ...quest, objectives: [...quest.objectives].reverse() }];
+        setGameState({ ...current, playerStats: { ...current.playerStats, activeQuests } });
+      });
+      await expect(editor).toHaveCount(0);
+      await expect(objective("Search the cellar")).toBeVisible();
+      await expect(objective("Find the spare key")).toBeVisible();
+      await expect
+        .poll(async () => {
+          const saved = await (await request.get(`/api/chats/${chat.id}/game-state`)).json();
+          return saved.playerStats.activeQuests[0].objectives.map((entry: { text: string }) => entry.text);
+        })
+        .toEqual(["Find the spare key", "Search the cellar"]);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}?force=true`);
+    }
+  });
+}

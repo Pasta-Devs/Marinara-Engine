@@ -1460,6 +1460,7 @@ function InlineEdit({
   showEditHint = true,
   locked = false,
   expandTitle,
+  identifiedByText,
 }: {
   value: string;
   onSave: (v: string) => void;
@@ -1470,6 +1471,8 @@ function InlineEdit({
   locked?: boolean;
   /** Offers the large editor under this title, for texts that can grow long. */
   expandTitle?: string;
+  /** Only the text tells this row from the others, so an edit ends unsaved when a reply changes the text under it. */
+  identifiedByText?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -1507,6 +1510,7 @@ function InlineEdit({
   const { expander, keepsEditing, handleFieldTab, isChanged } = useInlineFieldExpander({
     title: expandTitle,
     value,
+    identifiedByText,
     draft,
     editing,
     placeholder,
@@ -2031,9 +2035,9 @@ function QuestCardEditable({
                   label={localizeUi("ui.chat.questcardeditable.objectiveCompletion")}
                 />
                 <InlineEdit
-                  // A reply can put another objective in this row; an edit begun on this one must not land there.
-                  key={objective.text}
                   value={objective.text}
+                  // A reply can put another objective in this row; an edit begun on this one must not land there.
+                  identifiedByText
                   onSave={(value) => updateObjectiveText(idx, value)}
                   className={cn("flex-1", objective.completed && "line-through opacity-50")}
                   placeholder={localizeUi("ui.chat.questcardeditable.objective")}

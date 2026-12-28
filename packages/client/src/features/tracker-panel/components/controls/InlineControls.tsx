@@ -105,6 +105,7 @@ export function InlineEdit({
   lockMode = false,
   onToggleLock,
   expandTitle,
+  identifiedByText,
 }: {
   value: string | number | null | undefined;
   onSave: (value: string) => void;
@@ -129,6 +130,8 @@ export function InlineEdit({
   onToggleLock?: () => void;
   /** Offers the large editor under this title, for texts that can grow long. */
   expandTitle?: string;
+  /** Only the text tells this row from the others, so an edit ends unsaved when a reply changes the text under it. */
+  identifiedByText?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const currentValue = value === null || value === undefined ? "" : String(value);
@@ -183,6 +186,7 @@ export function InlineEdit({
   const { expander, keepsEditing, handleFieldTab, isChanged } = useInlineFieldExpander({
     title: expandTitle,
     value: currentValue,
+    identifiedByText,
     draft,
     editing,
     placeholder,
