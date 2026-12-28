@@ -178,7 +178,7 @@ const REFERENCE_PICTURE_SUPPORT: Readonly<Record<string, boolean | ((target: Ref
   // The v1 API is text-to-image only.
   stability: ({ baseUrl }) => !isStabilityV1Base(baseUrl),
   togetherai: false,
-  // NovelAI's own host takes references on V4.5 only; a proxy gets them through chat completions.
+  // NovelAI's own host takes references on V4.5 and V5 only; a proxy gets them through chat completions.
   novelai: ({ baseUrl, model }) =>
     !isNativeNovelAiHost(imageHostname(baseUrl)) || isNovelAiPreciseReferenceModel(model || "nai-diffusion-4-5-full"),
   horde: false,

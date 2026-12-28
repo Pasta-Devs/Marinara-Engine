@@ -1,8 +1,8 @@
 /**
  * Writer reference pictures.
  *
- * When the image connection drops reference pictures (NovelAI V5, and every backend the support table marks
- * false), the Illustrator's prompt writer gets them instead, with a user-editable instruction that says what to
+ * When the image connection drops reference pictures (NovelAI before V4.5, and every backend the support table
+ * marks false), the Illustrator's prompt writer gets them instead, with a user-editable instruction that says what to
  * carry over (art style, the character's look, or both). A writer cannot match a model that takes the picture,
  * but it can turn what it sees into prompt words instead of losing the reference entirely.
  */
