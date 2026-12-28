@@ -214,6 +214,10 @@ import { GenerationFallbackMarker } from "./GenerationFallbackMarker";
 import type { ChatImage } from "../../hooks/use-gallery";
 import { ChatImageLightbox } from "./ChatImageLightbox";
 import { SwipeJumpControl } from "./SwipeJumpControl";
+import { GreetingPicker } from "./GreetingPicker";
+import { useWrittenGreetings } from "../../hooks/use-greetings";
+import { useGreetingFilterStore } from "../../stores/greeting-filter.store";
+import { greetingBody, greetingTitleOf, splitGreetingHeader } from "../../lib/character-greetings";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { MessageThinkingModal } from "./MessageThinkingModal";
@@ -2683,7 +2687,42 @@ export const ChatMessage = memo(function ChatMessage({
       scopedRegexMode,
     ],
   );
-  const displayContent = useMemo(() => formatDisplayContent(message.content), [formatDisplayContent, message.content]);
+  const firstRoleplayReply =
+    chatMode === "roleplay" && !isUser && messageOrderIndex === 0 && (message.swipeCount ?? 0) > 1;
+  const greetings = useWrittenGreetings(message.chatId, message.id, firstRoleplayReply);
+  // A new Roleplay's opening message, while nothing has been said yet: the greeting is still being chosen.
+  const choosingGreeting =
+    chatMode === "roleplay" &&
+    !isUser &&
+    !isStreaming &&
+    !multiSelectMode &&
+    messageOrderIndex === 0 &&
+    messageDepth === 0 &&
+    greetings.several;
+  const greetingMatches = useGreetingFilterStore((s) => s.filters[message.id]?.indices);
+  // A greeting's header line(s) show as one title; the tags belong to the filter, not the text.
+  // A generated reply is not a written greeting, so its text is shown as it is.
+  const writtenGreeting = greetings.several && !extra.generationInfo;
+  const greetingHeader = writtenGreeting ? splitGreetingHeader(message.content, greetings.tagged) : null;
+  const writtenTitle = writtenGreeting ? greetingTitleOf(message.content, greetings.tagged) : "";
+  // Where most greetings are named, an unnamed one still gets a heading like the rest.
+  const greetingTitle =
+    writtenTitle ||
+    (writtenGreeting && greetings.mostlyTitled
+      ? localizeUi("ui.chat.greetingpicker.untitled", { number: (message.activeSwipeIndex ?? 0) + 1 })
+      : "");
+  const shownContent = writtenTitle
+    ? greetingBody(message.content, greetings.tagged)
+    : greetingHeader?.tagText
+      ? message.content.slice(greetingHeader.tagText.length)
+      : message.content;
+  // Seeded like the body, so a {{random}} title does not change on every render.
+  const shownTitle = greetingTitle
+    ? resolveMessageMacros(greetingTitle, displayMacroContext, {
+        randomSeed: `${message.id}:${message.activeSwipeIndex ?? 0}`,
+      })
+    : "";
+  const displayContent = useMemo(() => formatDisplayContent(shownContent), [formatDisplayContent, shownContent]);
 
   // TTS
   const { data: ttsConfig } = useTTSConfig();
@@ -4859,6 +4898,7 @@ export const ChatMessage = memo(function ChatMessage({
           ref={msgRef}
           className={cn(
             "mari-message mari-roleplay-message-row group mb-4 flex justify-center gap-3 px-2",
+            choosingGreeting && "max-sm:gap-0 max-sm:px-1",
             isUser ? "mari-message-user flex-row-reverse" : "mari-message-assistant",
             useCompactRectangleAvatar && "mari-roleplay-message-row--rect-avatar",
             (hideRoleplayAvatars || showRoleplayAvatarPanel) && "mari-roleplay-message-row--wide",
@@ -4899,6 +4939,7 @@ export const ChatMessage = memo(function ChatMessage({
             <div
               className={cn(
                 "mari-message-avatar flex flex-col items-center flex-shrink-0 pt-1",
+                choosingGreeting && "max-sm:hidden",
                 roleplayAvatarsScrollable && "mari-scrollable-roleplay-avatar",
               )}
               onContextMenu={handleAvatarContextMenu}
@@ -4988,6 +5029,7 @@ export const ChatMessage = memo(function ChatMessage({
           <div
             className={cn(
               "mari-message-body mari-roleplay-message-body flex min-w-0 flex-col gap-0.5",
+              choosingGreeting && "w-full max-sm:!max-w-full",
               isUser && "items-end",
               editing && "mari-roleplay-message-body--editing",
             )}
@@ -4996,6 +5038,29 @@ export const ChatMessage = memo(function ChatMessage({
             {!isGrouped && (
               <div className={cn("flex items-baseline gap-2 px-1", isUser && "flex-row-reverse")}>
                 {hiddenFromAIHeader}
+                {choosingGreeting &&
+                  (displayAvatarUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => openImageLightbox(displayAvatarUrl)}
+                      aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
+                      className="h-7 w-7 shrink-0 self-center overflow-hidden rounded-full sm:hidden"
+                    >
+                      <img
+                        src={displayAvatarUrl}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        style={roleplayAvatarCropStyle(compactAvatarCrop, "circle")}
+                      />
+                    </button>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="mari-chrome-accent-rail-strong flex h-6 w-6 items-center justify-center self-center rounded-full sm:hidden"
+                    >
+                      <Bot size="0.8rem" className="text-[var(--primary-foreground)]" />
+                    </span>
+                  ))}
                 <span
                   className={cn(
                     "mari-message-name text-[0.75rem] font-bold tracking-tight",
@@ -5068,6 +5133,7 @@ export const ChatMessage = memo(function ChatMessage({
                 <div className={cn("flex min-h-full items-stretch", isUser && "flex-row-reverse")}>
                   <div
                     className={cn(
+                      choosingGreeting && "max-sm:hidden",
                       "mari-roleplay-avatar-panel-rail relative flex w-[calc(5.5rem*var(--roleplay-avatar-scale))] shrink-0 items-start self-stretch overflow-hidden md:w-[calc(6rem*var(--roleplay-avatar-scale))]",
                       isUser ? "border-l border-white/8" : "border-r border-white/8",
                       isUser
@@ -5167,10 +5233,22 @@ export const ChatMessage = memo(function ChatMessage({
                       />
                     </div>
                   </div>
-                  {roleplayBubbleContent && <div className="min-w-0 flex-1 px-3 py-3">{roleplayBubbleContent}</div>}
+                  {roleplayBubbleContent && (
+                    <div className="min-w-0 flex-1 px-3 py-3">
+                      {greetingTitle && (
+                        <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">{shownTitle}</h3>
+                      )}
+                      {roleplayBubbleContent}
+                    </div>
+                  )}
                 </div>
               ) : roleplayBubbleContent ? (
-                <div className="px-4 py-3">{roleplayBubbleContent}</div>
+                <div className="px-4 py-3">
+                  {greetingTitle && (
+                    <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">{shownTitle}</h3>
+                  )}
+                  {roleplayBubbleContent}
+                </div>
               ) : null}
             </div>
 
@@ -5202,17 +5280,33 @@ export const ChatMessage = memo(function ChatMessage({
                 className="invisible"
               />
             )}
-            {showSwipeControls && (
-              <SwipeJumpControl
-                alwaysShow={alwaysDisplaySwipeMenu && !isUser}
-                messageId={message.id}
-                activeSwipeIndex={message.activeSwipeIndex}
-                swipeCount={swipeCount}
-                onSetActiveSwipe={handleSetActiveSwipe}
-                onCreateNextSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
-                picker={swipePicker}
-              />
-            )}
+            {showSwipeControls &&
+              (() => {
+                const pager = (
+                  <SwipeJumpControl
+                    alwaysShow={alwaysDisplaySwipeMenu && !isUser}
+                    messageId={message.id}
+                    activeSwipeIndex={message.activeSwipeIndex}
+                    swipeCount={swipeCount}
+                    onSetActiveSwipe={handleSetActiveSwipe}
+                    onCreateNextSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+                    only={choosingGreeting ? greetingMatches : undefined}
+                    picker={swipePicker}
+                  />
+                );
+                return choosingGreeting ? (
+                  <GreetingPicker
+                    chatId={message.chatId}
+                    messageId={message.id}
+                    activeSwipeIndex={message.activeSwipeIndex}
+                    onSetActiveSwipe={handleSetActiveSwipe}
+                  >
+                    {pager}
+                  </GreetingPicker>
+                ) : (
+                  pager
+                );
+              })()}
 
             <MessageMarkIndicators message={message} className="px-1" />
 
