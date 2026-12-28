@@ -68,6 +68,25 @@ Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 - **Disable seasonal Engine themes** (desativar temas sazonais do ME) desativa as decorações de feriados e as trocas automáticas de Mari. Não muda quando as Maris de feriados são desbloqueadas.
 - **Chat Settings in the top bar** (configurações do chat na barra superior, desativado por padrão) move o botão **Chat Settings** para a barra superior, ao lado de **More** (mais), em celulares e janelas com menos de 768 pixels de largura. Funciona em todos os modos de chat. Em janelas mais largas, o botão continua flutuando sobre o chat.
 
+### App icon
+
+O aplicativo para computador e os aplicativos para celular podem mostrar outro ícone. Navegadores não têm essa configuração, e o APK do Termux também não.
+
+1. Abra **Settings → Appearance → App Style** (Configurações → Aparência → Estilo do aplicativo).
+2. Em **App icon** (ícone do aplicativo), escolha um dos sete ícones.
+
+Para voltar ao ícone de sempre, escolha **Default** (padrão).
+
+| Aplicativo | Onde o seu ícone aparece |
+| --- | --- |
+| Android | Na tela inicial e na lista de aplicativos, alguns segundos depois que você sai do aplicativo. |
+| iPhone e iPad | Na Tela de Início, na hora. O sistema mostra uma mensagem sobre a troca. |
+| Windows | Na janela, na barra de tarefas e na área de notificação. Os atalhos mantêm o ícone padrão. |
+| macOS | No Dock, enquanto o aplicativo está aberto. |
+| Linux | Na janela e na bandeja do sistema. O dock e o menu de aplicativos podem manter o ícone padrão. |
+
+O aplicativo guarda essa escolha no dispositivo em que você a fez. Ela não vai para os seus backups nem para o seu perfil, e os seus outros dispositivos mantêm o próprio ícone. Uma atualização do aplicativo não muda isso.
+
 ### Chat widget style
 
 **Chat widget style** (estilo dos widgets do chat) muda o visual dos botões, das janelas e das seções móveis do chat. Não precisa de CSS.

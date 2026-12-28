@@ -127,6 +127,8 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 如果你的 Linux 桌面不显示图标，再启动一次应用，窗口就会重新出现。要退出，按 <kbd>Ctrl</kbd>+<kbd>Q</kbd>。
 
+想给应用换个图标，就使用 **Settings → Appearance → App Style** 里的 [**App icon**](../appearance/appearance-settings.md#app-icon)(应用图标)。macOS 菜单栏里的图标不会变。
+
 这个菜单和应用自己的消息，使用你在 **Settings → General → App Behavior → Language**(设置 → 常规 → 应用行为 → 语言) 里选择的语言。
 
 <a id="update-the-app"></a>

@@ -94,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "8c8aeecf1c68bad1c0595b09cda9001bc08a220ce6d65f20ae27191b884b6ee4",
-      "bytes": 21429
+      "sha256": "6e439b26175c6c8d5c0dcf8822a3ac7dab2f34fbe8493e4549daed5a016532fe",
+      "bytes": 22587
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "88abe8c1bec20f529757909efb48dbf7674d84d7799a29a3b6192d40f39e1a2e",
-      "bytes": 18250
+      "sha256": "0aa39b7a76df405bc9ba866fec3427f7ab4bde6322d85ac08e3105e060f501f7",
+      "bytes": 18605
     },
     {
       "path": "installation/android-termux.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "0f353ce7a38f8da84c9a1d2f4215efeb2509aac5829fdb3c9fae8aba15d33d28",
-      "bytes": 25995
+      "sha256": "e77ea48195d26f3e004f2b11e8365558eb83a7fa05d4c6db462630931338fb77",
+      "bytes": 26220
     },
     {
       "path": "installation/ios-pwa.md",

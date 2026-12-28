@@ -87,6 +87,10 @@ Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descarg
 
 Cuando Marinara se ejecuta en el propio teléfono, pregunta una vez por cada servicio de IA antes de que tus chats vayan allí. La pregunta es **Send your chats to …?** (¿Enviar tus chats a …?) con el nombre del servicio. Toca **Allow** (Permitir) para aceptar. Si tocas **Not now** (Ahora no), no se envía nada allí. Para cambiar tu respuesta, abre **Connections** (Conexiones), toca **⋯** en la cuenta, elige **Edit account** (Editar cuenta) y mira en **What this phone sends** (Lo que envía este teléfono). No hay pregunta para un modelo en tu teléfono o en la red de tu casa. Google Translate y DeepL reciben la misma pregunta cuando traduces un mensaje con ellos por primera vez. Esa respuesta se cambia en **Chat Settings** (Ajustes del chat), en **Translation** (Traducción).
 
+### Cambiar el icono de la app
+
+Abre **Settings → Appearance → App Style** y elige uno en **App icon** (Icono de la app). La pantalla de inicio lo muestra unos segundos después de que salgas de la app. El cambio cierra la app, así que empieza de nuevo la próxima vez que la abras. Consulta [App icon](../appearance/appearance-settings.md#app-icon).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Salir de la app durante una respuesta
