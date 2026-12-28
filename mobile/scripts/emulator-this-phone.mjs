@@ -972,7 +972,8 @@ await part("the app's icon: the one chosen in Settings is the app's one entry in
           };
           if (click("button", "Skip Tutorial", "No", "Got it")) return null;
           const icons = [...document.querySelectorAll("#settings-control-app-icon input")];
-          if (icons.length) return { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };
+          if (icons[0]?.parentElement.getClientRects().length)
+            return { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };
           const topic = document.querySelector("#settings-topic-app-style");
           topic?.click();
           topic || click("[role=tab]", "Appearance") || click("[role=menuitem]", "Settings") || click("button", "More");

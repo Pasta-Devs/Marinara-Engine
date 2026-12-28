@@ -386,7 +386,7 @@ final class ThisPhoneTests: QCTestCase {
                     + "names.includes(name(one))); one?.click(); return !!one }; "
                     + "if (click('button', ['Skip Tutorial', 'No', 'Got it'])) return false; "
                     + "const icons = document.querySelector('#settings-control-app-icon'); "
-                    + "if (icons) { icons.scrollIntoView({ block: 'center' }); return true } "
+                    + "if (icons?.getClientRects().length) { icons.scrollIntoView({ block: 'center' }); return true } "
                     + "const topic = document.querySelector('#settings-topic-app-style'); topic?.click(); "
                     + "topic || click('[role=tab]', ['Appearance']) || click('[role=menuitem]', ['Settings']) || click('button', ['More']); "
                     + "return false"
