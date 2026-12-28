@@ -4,16 +4,16 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 
 ## Which update method is mine?
 
-| How you installed                | How to update                                                                     |
-| -------------------------------- | --------------------------------------------------------------------------------- |
-| Desktop app                      | Click **Install and restart** when the app asks. See [Desktop app](#desktop-app). |
-| Android app                      | Update it from the place where you got it. See [Android app](#android-app).       |
-| Docker or Podman                 | Pull the new image and restart. See [Docker or Podman](#docker-or-podman).        |
-| Windows installer or `start.bat` | Close Marinara and open it again. See [Windows](#windows).                        |
-| `start.sh` on macOS or Linux     | Run `./start.sh` again. See [macOS and Linux](#macos-and-linux).                  |
-| Termux on Android                | Run the launcher or use the Termux APK. See [Android (Termux)](#android-termux).  |
-| iPhone or iPad app               | Updates come from the App Store. See [iPhone and iPad](#iphone-and-ipad).         |
-| iPhone or iPad in Safari         | Update the device that runs Marinara. See [iPhone and iPad](#iphone-and-ipad).    |
+| How you installed                | How to update                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Desktop app                      | Click **Install and restart** when the app asks. See [Desktop app](#desktop-app).              |
+| Android app                      | Update it from the place where you got it. See [Android app](#android-app).                    |
+| Docker or Podman                 | Pull the new image and restart. See [Docker or Podman](#docker-or-podman).                     |
+| Windows installer or `start.bat` | Close Marinara and open it again. See [Windows](#windows).                                     |
+| `start.sh` on macOS or Linux     | Run `./start.sh` again. See [macOS and Linux](#macos-and-linux).                               |
+| Termux on Android                | Run the launcher or use the Termux APK. See [Android (Termux)](#android-termux).               |
+| iPhone or iPad app               | Once it is in the App Store, updates come from there. See [iPhone and iPad](#iphone-and-ipad). |
+| iPhone or iPad in Safari         | Update the device that runs Marinara. See [iPhone and iPad](#iphone-and-ipad).                 |
 
 The Windows, `start.sh` and Termux rows are earlier ways to run Marinara, and version 3.0 is the last version for them. To switch to an app, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
 

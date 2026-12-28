@@ -94,7 +94,7 @@ When Marinara runs on the iPhone itself, it asks once for each AI service before
 
 When Marinara runs on the iPhone itself, YouTube plays only while you can see its player. The player opens under the top bar with the first song. It pauses when something covers it, when you leave the app or when you tap **Pause and hide video**, and goes on when you see it again. Use the volume buttons of the iPhone, because the player has no volume control.
 
-YouTube's cookies are not saved on the iPhone. They are gone when you stop the music, choose another music source or close the app. To set up YouTube, see [Use the music player](../media/music.md#use-the-music-player).
+YouTube's cookies are not saved on the iPhone. They are gone when you stop the music, choose another music source or close the app. YouTube needs a free API key. See [Set up YouTube](../media/music.md#set-up-youtube).
 
 ### Leave the app during a reply
 
