@@ -696,13 +696,13 @@ The lightweight Engine ships with an empty runtime agent registry. Packages inst
 | `story-writer`           | feature         | Adds Story Writer, a co-writing book workspace, to Home           |
 | `gacha-forge`            | feature         | Adds a gacha game mode to Home                                    |
 | `blackjack`              | feature         | Adds the Conversation Blackjack table                             |
-| `uno`                    | feature         | Adds the Conversation UNO table                                   |
+| `uno`                    | feature         | Adds the Conversation Last Card table                             |
 | `chess`                  | feature         | Adds the Conversation Chess board                                 |
 | `poker`                  | feature         | Adds the Conversation Texas Hold'em table                         |
 | `eightball`              | feature         | Adds the Conversation 8-Ball Pool table                           |
 | `tic-tac-toe`            | feature         | Adds the Conversation Tic-Tac-Toe board                           |
 | `rock-paper-scissors`    | feature         | Adds Conversation Rock-Paper-Scissors matches                     |
-| `wordle`                 | feature         | Adds the Conversation daily Wordle race                           |
+| `wordle`                 | feature         | Adds Five Letters, the Conversation daily word race               |
 
 ### Agent result types
 

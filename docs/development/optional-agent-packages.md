@@ -800,7 +800,7 @@ More combat improvements are on the way. Before you use a decision model anywher
 - all currently built-in agents;
 - hierarchical spatial maps for Roleplay and Game;
 - Conversation audio and video calls;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;

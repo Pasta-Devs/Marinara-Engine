@@ -16634,7 +16634,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
       ["poker", "Poker"],
       ["rock-paper-scissors", "Rock-Paper-Scissors"],
       ["tic-tac-toe", "Tic-Tac-Toe"],
-      ["uno", "UNO"],
+      ["uno", "Last Card"],
     ].map(([id, name]) => ({
       id,
       name,
@@ -16810,7 +16810,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(drawer.getByText("Poker", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Rock-Paper-Scissors", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Tic-Tac-Toe", { exact: true })).toBeVisible();
-    await expect(drawer.getByText("UNO", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Last Card", { exact: true })).toBeVisible();
     const illustratorCard = agentsSection.locator(`#chat-settings-agent-menu-${chat.id}-illustrator`);
     const illustratorCardHeader = illustratorCard.locator("button[aria-expanded]").first();
     await expect(illustratorCard).toBeVisible();

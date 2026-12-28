@@ -50,13 +50,13 @@ Each family has its own switch. All start on except **Videos** and **Gallery Pic
 | **Music** | Play songs through the active Music Player. | Music DJ |
 | **Haptics** | Control connected haptic devices. | Haptic Feedback |
 | **Calls** | Ring you for a call. | Calls |
-| **UNO** | Start or accept a game of UNO. | UNO |
+| **Last Card** | Start or accept a game of Last Card. | Last Card |
 | **Chess** | Accept a chess challenge. | Chess |
 | **Poker** | Sit down for Texas Hold'em. | Poker |
 | **8-Ball Pool** | Rack up a game of pool. | 8-Ball Pool |
 | **Tic-Tac-Toe** | Accept a tic-tac-toe challenge. | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | Accept a match. | Rock-Paper-Scissors |
-| Other games, named after the game | Start or accept that game. | That game, such as Blackjack or Wordle |
+| Other games, named after the game | Start or accept that game. | That game, such as Blackjack or Five Letters |
 
 For **Influence** and **Notes**, see [Connected Chats](../chats/connected-chats.md). The last column names the agent to install from **Agent Organizer**.
 
@@ -104,7 +104,7 @@ More help: [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
 - [Selfies](selfies.md): characters send generated photos of themselves.
 - [Conversation Audio and Video Calls](calls.md)
-- [Table Games](table-games.md): start a game with `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` or `/rps`.
+- [Table Games](table-games.md): start a game with `/lastcard`, `/chess`, `/poker`, `/8ball`, `/tictactoe` or `/rps`.
 - [Character Schedules and Autonomous Messaging](schedules.md)
 - [Conversation Mode Profiles](profiles.md)
 - [Custom Emojis, Stickers, and GIFs](emoji-stickers-gifs.md)

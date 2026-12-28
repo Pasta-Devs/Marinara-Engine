@@ -260,7 +260,7 @@ Adds nested locations and spatial links to a story. You author regions, areas, r
 
 ## Misc agents
 
-Misc agents add extras such as images, music, audience reactions and card updates. This group also holds feature packages such as Calls, Storyboard and 2D and 3D Avatars, and the Conversation chat games (UNO to Wordle), which **Agent Organizer** lists under **Chat games**.
+Misc agents add extras such as images, music, audience reactions and card updates. This group also holds feature packages such as Calls, Storyboard and 2D and 3D Avatars, and the Conversation chat games (Last Card to Five Letters), which **Agent Organizer** lists under **Chat games**.
 
 ### Echo Chamber
 
@@ -376,13 +376,13 @@ Adds live audio and video calls with Conversation characters: calls you start, i
 - **Where it works**: Conversation.
 - **Key settings**: open **Chat Settings → Agents → Calls** to turn calls on and choose speech, microphone, ringing and video behavior. See [Conversation Audio and Video Calls](../conversation/calls.md). Installing or removing it needs a restart.
 
-### UNO
+### Last Card
 
-Adds a rules-enforced UNO table for you and Conversation characters, with house rules and two to ten players.
+Adds a rules-enforced table for Last Card, a card game of matching colors and numbers, for you and Conversation characters, with house rules and two to ten players.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start it from the games picker or with `/uno`, then choose players and house rules. Installing or removing it needs a restart.
+- **Key settings**: start it from the games picker or with `/lastcard`, then choose players and house rules. Installing or removing it needs a restart.
 
 ### Chess
 
@@ -432,13 +432,13 @@ Adds a Blackjack table against the house for Conversation characters.
 - **Where it works**: Conversation.
 - **Key settings**: start a table with `/blackjack` or from a character prompt, and enable **Blackjack** under **Chat Settings → Agents → Commands** so characters can start a game on their own. Installing it needs a restart. Removing it does not.
 
-### Wordle
+### Five Letters
 
-Adds a daily Wordle word race with Conversation characters.
+Adds a daily five-letter word race with Conversation characters.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start today's game with `/wordle`, and enable **Wordle** under **Chat Settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
+- **Key settings**: start today's game with `/fiveletters`, and enable **Five Letters** under **Chat Settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
 
 ## Related guides
 
