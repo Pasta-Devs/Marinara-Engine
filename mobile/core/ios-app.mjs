@@ -7,10 +7,12 @@
 // The app answers a call only with the key of this load of the page. It puts the key on window at document start, in
 // the main frame alone, and takeApp() takes it off: the embedder (embedder.mjs) calls it before anything else runs and
 // hands the function it gets to each plugin's page half. No frame ever has the key, and no later script finds it.
-// The secret this iPhone marks its downloaded packages with comes the same way, and takePackageKey() takes it off.
+// The secret this iPhone marks its downloaded packages with comes the same way, and takePackageKey() takes it off. So does
+// the key for the one part of the app that answers the core's worker itself, its encryption (ios-secrets.mjs).
 
 const KEY = "marinaraCoreKey";
 const PACKAGE_KEY = "marinaraPackageKey";
+const SECRETS_KEY = "marinaraSecretsKey";
 /** Takes `name` off the page, so nothing that runs later finds it. @param {string} name */
 function take(name) {
   const page = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (globalThis));
@@ -51,3 +53,6 @@ export function takeApp() {
  * read it: the core then runs no package's code.
  */
 export const takePackageKey = () => take(PACKAGE_KEY) ?? "";
+
+/** Takes the key with which the core's worker calls the app's encryption, and nothing else of the app. */
+export const takeSecretsKey = () => take(SECRETS_KEY);

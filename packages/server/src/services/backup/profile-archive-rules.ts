@@ -3,6 +3,7 @@
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { BACKUP_FOLDERS, DATA_FOLDERS } from "../../platform/data-layout.js";
 import type { ProfileImportAssetStream } from "../../platform/profile-import-staging.js";
+import { keyStaysBehind } from "../../platform/secret-cipher.js";
 import { ProfileImportRequestError } from "../import/profile-import-errors.js";
 import type { ProfileNoodleImportWarning } from "../import/profile-import-noodle.js";
 import type { ProfileTableSnapshots } from "./profile-rows.js";
@@ -131,8 +132,14 @@ export function buildBackupRestoreNotes(omittedEntries: readonly string[] = []) 
     "",
     "This archive contains a raw filesystem backup for manual recovery.",
     "Treat it as sensitive: full backups include local secret material such as .encryption-key when that file exists.",
-    "Restore .encryption-key together with the storage files to keep saved API keys decryptable.",
-    "If this install used an ENCRYPTION_KEY environment variable instead of a persisted key file, restore that environment variable separately.",
+    ...(keyStaysBehind()
+      ? [
+          "It was made on an iPhone or iPad, which keeps the key to its saved API keys in its own keychain. On another device, enter the API keys again.",
+        ]
+      : [
+          "Restore .encryption-key together with the storage files to keep saved API keys decryptable.",
+          "If this install used an ENCRYPTION_KEY environment variable instead of a persisted key file, restore that environment variable separately.",
+        ]),
     "",
     "For one-click import inside Marinara:",
     "1. Open Settings -> Import.",

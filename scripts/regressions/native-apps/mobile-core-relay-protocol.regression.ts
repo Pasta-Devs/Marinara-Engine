@@ -1072,7 +1072,7 @@ await runNamedCases([
     },
   },
   {
-    name: "the iPhone's embedder takes both keys off the page and hands over the shared settings and the package key",
+    name: "the iPhone's embedder takes its keys off the page and hands over the settings and the keys the core needs",
     run: async () => {
       const { scope, workers, restore } = standInPage();
       const { fetch } = globalThis;
@@ -1090,8 +1090,11 @@ await runNamedCases([
         ] as const) {
           scope.marinaraCoreKey = `key-${page}`;
           if (packageKey !== undefined) scope.marinaraPackageKey = packageKey;
+          scope.marinaraSecretsKey = `worker-${page}`;
           await import(`../../../mobile/core/ios-embedder.mjs?${page}`);
-          assert.ok(!("marinaraCoreKey" in scope) && !("marinaraPackageKey" in scope), "no later script finds a key");
+          for (const name of ["marinaraCoreKey", "marinaraPackageKey", "marinaraSecretsKey"]) {
+            assert.ok(!(name in scope), `no later script finds ${name}`);
+          }
           const until = Date.now() + 5000;
           let handOver: Any;
           while (!(handOver = workers.at(-1)?.posted.find((message) => message.t === "handOver"))) {
@@ -1109,6 +1112,7 @@ await runNamedCases([
             "the settings both apps share, the rule for packages (#11634) even when there is no key, and no other: a " +
               "new one, such as a catalog address, is added here on purpose",
           );
+          assert.equal(handOver.secretsKey, `worker-${page}`, "the worker calls the app's encryption with its own key");
           const { relay } = workers.at(-1)!.posted.find((message) => message.t === "open");
           for (const end of [relay, handOver.files, handOver.http]) end.close();
         }

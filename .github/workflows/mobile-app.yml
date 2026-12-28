@@ -711,6 +711,13 @@ jobs:
           xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
             -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
 
+      # On the Mac itself, without a simulator, and with something that stands in for the keychain.
+      - name: Test how the app keeps the key to the saved API keys
+        id: check-package
+        if: matrix.part == 'interface'
+        timeout-minutes: 10
+        run: swift test --package-path mobile/ios/App/EngineCore --scratch-path "$RUNNER_TEMP/engine-core"
+
       # The release build, with signing off, is the one uploaded. It must hold the Engine on this phone, which only the
       # connect screen's own call may start, and nothing of the debug build's test driver (check-ios-release.sh). It must
       # carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
