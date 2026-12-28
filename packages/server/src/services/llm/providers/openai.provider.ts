@@ -1200,7 +1200,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     upstreamBody: string,
     stream: boolean,
   ): LLMHttpError {
-    const error = llmHttpErrorFromResponse(message, response);
+    const error = llmHttpErrorFromResponse(message, response, upstreamBody);
     if (!stream || (response.status !== 400 && response.status !== 422)) return error;
     let detail = upstreamBody;
     try {
@@ -3357,12 +3357,14 @@ export class OpenAIProvider extends BaseLLMProvider {
           throw llmHttpErrorFromResponse(
             `OpenAI Responses API error ${response.status}: ${sanitizeApiError(retryError)}`,
             response,
+            retryError,
           );
         }
       } else {
         throw llmHttpErrorFromResponse(
           `OpenAI Responses API error ${response.status}: ${sanitizeApiError(errorText)}`,
           response,
+          errorText,
         );
       }
     }
