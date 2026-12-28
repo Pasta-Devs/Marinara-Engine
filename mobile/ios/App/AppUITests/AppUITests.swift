@@ -260,8 +260,8 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(try state()["engineUserScripts"] as? Int, 2, "engine-page.js in the page's world and in the app's own")
             XCTAssertEqual(
                 try js("return Object.keys(window.MarinaraAndroid).join()") as? String,
-                "getNotificationPermission,requestNotificationPermission,showNotification",
-                "the page has the notification functions of the old Android app, and nothing else of it"
+                "termsVersion,getNotificationPermission,requestNotificationPermission,showNotification",
+                "the page has the notification functions of the old Android app and nothing else of it, and the accepted terms"
             )
             let frames = try js("return window.qcFrames") as? [[String: Any]] ?? []
             print("[mobile-qc] the frames found: \(frames)")

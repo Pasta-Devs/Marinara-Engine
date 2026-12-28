@@ -8,13 +8,15 @@
 // scripts. So they keep to iOS 16 and Android WebView 61 ("connectFloor" in scripts/web-core-features.json), which
 // `pnpm web-features:check` holds them to: no ?., ?? or top-level await.
 import { normalizeAddress } from "./address.mjs";
+import { askFirst, termsVersion } from "./first-start.mjs";
 import { scan } from "./scan.mjs";
 import { format, helpUrl, privacyUrl, strings } from "./strings.mjs";
 
 /**
  * What state() answers. `change`: the person asked for another Engine while the one on this phone was theirs, so the
- * connect box opens.
- * @typedef {{ address: string, autoConnect: boolean, change?: boolean, error?: string, phone?: PhoneState }} HostState
+ * connect box opens. `adult`: the person said once that they are 18 or older. `terms`: the version of the terms of use
+ * that they accepted, 0 before that (first-start.mjs).
+ * @typedef {{ address: string, autoConnect: boolean, adult?: boolean, terms?: number, change?: boolean, error?: string, phone?: PhoneState }} HostState
  */
 /** @typedef {{ error?: string, status?: number }} ConnectResult */
 /**
@@ -40,8 +42,8 @@ const capacitor = /** @type {any} */ (window).Capacitor;
 
 /**
  * Calls HostPlugin.
- * @param {"state" | "connect" | "startOnPhone" | "openSettings"} method
- * @param {Record<string, string | boolean>} [options]
+ * @param {"state" | "confirmAdult" | "acceptTerms" | "leave" | "connect" | "startOnPhone" | "openSettings"} method
+ * @param {Record<string, string | boolean | number>} [options]
  * @returns {Promise<any>}
  */
 async function callHost(method, options = {}) {
@@ -158,6 +160,19 @@ function say(/** @type {string} */ message) {
 let drawn = false;
 /** @type {"start" | "box" | undefined} */
 let waiting;
+/** @type {Promise<void>} */
+const drawing = new Promise((resolve) => {
+  // The web view tells Android about the page in the first frame after the load, and the second frame starts after that.
+  addEventListener("load", () => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        drawn = true;
+        if (waiting) show(waiting);
+        resolve();
+      }),
+    );
+  });
+});
 
 // Change server over an open box loads the page anew in the box's own entry. It counts as the start button's from here,
 // or Back would lead from one box to another.
@@ -179,16 +194,6 @@ function show(/** @type {"start" | "box"} */ view) {
   if (view === "box" && box.hidden && canStart) history.pushState("box", "");
   reveal(view);
 }
-
-// The web view tells Android about the page in the first frame after the load, and the second frame starts after that.
-addEventListener("load", () => {
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      drawn = true;
-      if (waiting) show(waiting);
-    }),
-  );
-});
 
 function reveal(/** @type {"start" | "box"} */ view) {
   document.documentElement.dataset.view = view;
@@ -372,6 +377,20 @@ async function start() {
   if (phone && phone.unsupported) find("#needs").textContent = needs(phone.unsupported);
   showStartError(phone && phone.error, phone && phone.detail);
   showError(state.error);
+  // Without the app's bridge nothing opens, and the box says why.
+  if (capacitor && !(state.adult && (state.terms || 0) >= termsVersion)) {
+    await drawing;
+    find("main").hidden = true;
+    // An answer that could not be saved keeps nobody out: the next start asks again.
+    await askFirst({
+      adult: Boolean(state.adult),
+      onYes: () => void callHost("confirmAdult").catch(() => {}),
+      // Android closes the app. An iPhone lets no app close itself, and the screen says that the person can.
+      onNo: () => void callHost("leave").catch(() => {}),
+    });
+    await callHost("acceptTerms", { version: termsVersion }).catch(() => {});
+    find("main").hidden = false;
+  }
   if (state.autoConnect) await connect(state.address, true);
   else if (canStart && phone && phone.autoStart) await startOnPhone();
   else show(canStart && !state.error && !state.change ? "start" : "box");

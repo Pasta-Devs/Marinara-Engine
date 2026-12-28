@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { useAccessWarningBanner } from "../diagnostics/use-access-warning-banner";
 import { useCsrfOriginBanner } from "../diagnostics/use-csrf-origin-banner";
+import { useLostKeysBanner } from "../diagnostics/use-lost-keys-banner";
 import { useRefusedDeviceBanners } from "../diagnostics/use-refused-device-banners";
 import { useStorageHealthBanner } from "../diagnostics/use-storage-health-banner";
 import { useUnfinishedImportBanner } from "../diagnostics/use-unfinished-import-banner";
@@ -40,6 +41,7 @@ export function AppBannerHost() {
   const candidates = [
     useStorageHealthBanner(),
     useUnfinishedImportBanner(),
+    useLostKeysBanner(),
     useCsrfOriginBanner(),
     useAccessWarningBanner(),
     ...useRefusedDeviceBanners(),

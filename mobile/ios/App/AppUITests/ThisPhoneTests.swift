@@ -15,7 +15,32 @@ final class ThisPhoneTests: QCTestCase {
 
     func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
+        app.launchArguments = []
         app.launch()
+
+        let yes = app.webViews.buttons["Yes"]
+        let accept = app.webViews.buttons["Accept"]
+        try step("a fresh install asks for the age before anything else, and a No leaves a last word and no button") {
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question")
+            XCTAssertEqual(try connectView(), "", "nothing else is on the screen")
+            shot("this-phone-0-age")
+            let last = app.webViews.staticTexts["You can close the app now."]
+            try tap(app.webViews.buttons["No"], until: "the last word", timeout: 30) { last.exists }
+            XCTAssertEqual(app.webViews.buttons.count, 0, "there is nothing to tap")
+            XCTAssertEqual(app.state, .runningForeground, "the app does not close itself")
+            shot("this-phone-0-adults-only")
+        }
+
+        try step("opened again, it asks again, and after a Yes only the terms, until they are accepted") {
+            relaunch()
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question again")
+            try tap(yes, until: "the terms", timeout: 30) { accept.exists }
+            relaunch()
+            XCTAssertTrue(accept.waitForExistence(timeout: 120), "the terms after a relaunch")
+            XCTAssertFalse(yes.exists, "the question is answered")
+            shot("this-phone-0-terms")
+            accept.tap()
+        }
 
         try step("a fresh install shows one button, and nothing to type into") {
             try waitForStart("1-start")

@@ -64,6 +64,29 @@ const PHONE_PANEL_CLASS = cn(
 );
 /** Too low for the panel, as a phone on its side with the keyboard open. */
 const NO_ROOM_QUERY = "(max-height: 319px)";
+/**
+ * YouTube asks an app to name itself by an address made from its id. The Android app answers this one itself, with a
+ * page that holds YouTube's player and passes its messages on (mobile/android, res/raw/youtube_player.html), so YouTube
+ * hears of the app and not of the address its server has on the phone.
+ */
+const ANDROID_APP = "https://net.marinaraengine.app";
+
+/**
+ * YouTube's player, for YouTube's script to take over. The Engine's pages tell no other site their address, and YouTube
+ * plays for nobody who keeps it back (error 153), so this one frame tells it. The frame YouTube's script would make asks
+ * for the same, but it gets its address only once it is on the page, and WebKit then goes by the page's policy.
+ */
+function youTubeFrame() {
+  const frame = document.createElement("iframe");
+  const params = { enablejsapi: "1", autoplay: "1", playsinline: "1", modestbranding: "1", rel: "0" };
+  const origin = RUNS_ON_PHONE ? ANDROID_APP : window.location.origin;
+  frame.title = "YouTube";
+  frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.src = `${RUNS_ON_PHONE ? ANDROID_APP : "https://www.youtube.com"}/embed/?${new URLSearchParams({ ...params, origin })}`;
+  return frame;
+}
 
 /** Load the YouTube IFrame Player API script exactly once. */
 function loadYouTubeApi(): Promise<void> {
@@ -163,13 +186,10 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     else await loadYouTubeApi();
     const w = window as any;
     const Player = APP_SHOWS_YOUTUBE ? AppYouTubePlayer : w.YT.Player;
-    const inner = document.createElement("div"); // YT replaces this node; React never tracks it
-    hostRef.current?.appendChild(inner);
+    const frame = APP_SHOWS_YOUTUBE ? null : youTubeFrame(); // React never tracks it
+    if (frame) hostRef.current?.appendChild(frame);
     return await new Promise<YTPlayer>((resolve) => {
-      const player: YTPlayer = new Player(inner, {
-        width: "246",
-        height: "138",
-        playerVars: { autoplay: 1, playsinline: 1, modestbranding: 1, rel: 0 },
+      const player: YTPlayer = new Player(frame, {
         events: {
           onReady: () => {
             if (volumeRef.current != null) player.setVolume(volumeRef.current);
@@ -510,7 +530,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           : "pointer-events-none -left-[9999px] opacity-0",
       )}
     >
-      {/* The IFrame player lives here; YT injects the iframe into this host. */}
+      {/* The IFrame player lives here (youTubeFrame). */}
       <div
         ref={hostRef}
         className={cn("aspect-video w-full bg-black [&_iframe]:size-full", RUNS_ON_PHONE && "min-h-[200px]")}

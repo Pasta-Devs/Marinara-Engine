@@ -494,6 +494,12 @@ try {
         for (const { path } of SHIPPED_FILES) {
           assert.ok(manifest.files.some((file) => under(file.path, path)) || path.endsWith("/board-packs"), `${path}`);
         }
+        // The README is the repository's without its link to Ko-fi, which the phone apps do not have.
+        const lines = (path: string) => readFileSync(path, "utf8").split("\n");
+        assert.deepEqual(
+          lines(shippedAt("README.md")),
+          lines(join(root, "README.md")).filter((line) => !/ko-fi/iu.test(line)),
+        );
         // The default game assets' hash, from the shipped copy with the seed's own function: what a computer's seed
         // computes from the repository's files, so the phone's start can take it from the list instead of the files.
         assert.deepEqual(manifest.folderHashes, {

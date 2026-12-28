@@ -24,6 +24,7 @@ import { connect } from "node:net";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { clickPastFirstStart } from "../first-start-terms.mjs";
 
 const DRIVER = `http://127.0.0.1:${process.env.WEBKIT_QC_DRIVER_PORT ?? 4444}`;
 const PROXY_PORT = Number(process.env.WEBKIT_QC_PROXY_PORT ?? 7899);
@@ -251,12 +252,13 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
     sessionId,
     device,
     run,
-    /** Wait until the app has drawn something and the tap timings box is up. A new install's language screen goes on in English. */
+    /** Wait until the app has drawn something and the tap timings box is up. A new install's first screen is answered, and its language screen goes on in English. */
     async ready(timeoutMs = 30000) {
       const end = Date.now() + timeoutMs;
       while (Date.now() < end) {
         const ok = await run(
-          "const screen = document.querySelector('[data-component=\"FirstStartLanguage\"]'); const english = screen?.querySelector('input[value=\"en\"]'); (english?.checked ? screen.querySelector('button') : english)?.click(); " +
+          `(${clickPastFirstStart})(); ` +
+            "const screen = document.querySelector('[data-component=\"FirstStartLanguage\"]'); const english = screen?.querySelector('input[value=\"en\"]'); (english?.checked ? screen.querySelector('button') : english)?.click(); " +
             "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
         ).catch(() => false);
         if (ok) return;

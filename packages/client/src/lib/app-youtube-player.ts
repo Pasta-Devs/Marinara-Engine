@@ -33,7 +33,7 @@ function ask(what: string, more?: object): void {
 /** Made as YouTube's own player is, with its events and two of the app's. */
 export class AppYouTubePlayer implements YTPlayer {
   constructor(
-    _place: Element,
+    _frame: null,
     {
       events,
     }: {

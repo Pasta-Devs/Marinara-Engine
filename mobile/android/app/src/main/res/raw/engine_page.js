@@ -63,6 +63,8 @@
   // page has for it stays here.
   let permission = "default";
   page.MarinaraAndroid = {
+    /** The app opens no Engine before an adult has accepted these terms of use, so the client asks neither again. */
+    termsVersion: 1,
     getNotificationPermission: () => permission,
     requestNotificationPermission: () => tell({ type: "ask" }),
     /** @param {unknown} title @param {unknown} _line @param {unknown} tag */

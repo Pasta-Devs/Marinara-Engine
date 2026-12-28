@@ -211,6 +211,7 @@ function serveClient(
   }
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
+    "referrer-policy": "no-referrer",
     "cache-control": "no-cache, must-revalidate",
     pragma: "no-cache",
     expires: "0",

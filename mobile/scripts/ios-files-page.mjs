@@ -5,7 +5,7 @@
 // counts the waits for the app alone, not the page making or checking bytes.
 
 import { openAppFiles } from "../core/ios-files.mjs";
-import { takeApp } from "../core/ios-app.mjs";
+import { takeApp, takeSecretsKey } from "../core/ios-app.mjs";
 import * as contract from "./device-files-cases.mjs";
 
 export const TOTAL = 200 * 2 ** 20;
@@ -54,6 +54,7 @@ function check() {
   const page = /** @type {any} */ (globalThis);
   const key = page.marinaraCoreKey;
   const callApp = takeApp();
+  const secretsKey = takeSecretsKey();
   const files = openAppFiles(callApp);
   const snapshot = async () => [...(await files.list())].map((entry) => [entry.path, entry.folder, entry.size]).sort();
 
@@ -221,7 +222,7 @@ function check() {
     async startCore() {
       const { startCorePage } = await import("../core/core-page.mjs");
       const relay = new MessageChannel();
-      startCorePage(relay.port1, { settings: {}, http: /** @type {any} */ ({}), files });
+      startCorePage(relay.port1, { settings: {}, http: /** @type {any} */ ({}), files, secretsKey });
       const line = /** @type {HTMLElement} */ (document.getElementById("state"));
       const end = performance.now() + 30_000;
       while (line.textContent?.includes("starting") && performance.now() < end) {
