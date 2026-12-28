@@ -45,7 +45,7 @@ Karta Mari stoi obok prawdziwych ekranów, a obwódka pokazuje, co teraz klikną
 
 Drogę wybierasz samodzielnie:
 
-- **Twoja postać.** Wybierz **Write my own** (napiszę własną) albo **Pick one made by others** (wybiorę gotową), żeby przejrzeć karty postaci, które ludzie udostępniają w internecie.
+- **Twoja postać.** Wybierz **Write my own** (napiszę własną) albo **Pick one made by others** (wybiorę gotową), żeby przejrzeć karty postaci, które ludzie udostępniają w internecie. Gdy Marinara działa w aplikacji mobilnej na samym telefonie, Mari podaje zamiast tego linki do stron z kartami postaci. Pobierasz tam kartę jako plik, a ona pokazuje, jak go zaimportować.
 - **Twoja persona.** To ty w tej historii. Możesz ją pominąć.
 - **AI.** **A free one** (darmowa) korzysta z AI Horde, gdzie wolontariusze udostępniają swoje komputery. Nic nie kosztuje i nie wymaga rejestracji, ale może działać powoli. Wybierz **I have a key** (mam klucz), jeśli masz klucz API (tajny kod, trochę jak hasło) od innej usługi. Z opcją **Skip for now** (na razie pomiń) dokończysz wprowadzenie, ale postać nie odpowie, dopóki nie dodasz konta.
 
