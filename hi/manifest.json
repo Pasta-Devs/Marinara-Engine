@@ -1,6 +1,6 @@
 {
   "language": "hi",
-  "sourceCommit": "665402670ab426327227d1be43ef76e1fb45dd77",
+  "sourceCommit": "c898135b9be12a8cdd3444c59f413e79eb236d99",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -369,8 +369,8 @@
     },
     {
       "path": "development/multiplayer.md",
-      "sha256": "5cd58bffb6a560311f7bee674943071cb0feb0d11531a69136ad415e36af9468",
-      "bytes": 45537
+      "sha256": "455138f5b94d65eb5ccb222b2993d8653a3309d9692857ad0f16b1790a6e3c36",
+      "bytes": 45841
     },
     {
       "path": "development/noodle-internals.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "500b3992b734e860f96322584dd5a2c171027c3003173163089e4caa1c6eea12",
-      "bytes": 496911
+      "sha256": "6db7cda7b4c9e25e15aa2de0440c13a3852e760487793de615cabad71e7e6ebe",
+      "bytes": 497188
     },
     {
       "path": "development/overworld-games.md",
@@ -739,8 +739,8 @@
     },
     {
       "path": "roleplay/commands.md",
-      "sha256": "31a6074513fa437aa985dbca6748661871593f7bff4623afe6b6e1cfb88b186b",
-      "bytes": 26444
+      "sha256": "631242be81599b76f69f068bc6ffbce86b941b7b7a137da8e00ae8b1ac01c35b",
+      "bytes": 32319
     },
     {
       "path": "roleplay/getting-started.md",
@@ -774,8 +774,8 @@
     },
     {
       "path": "settings/multiplayer.md",
-      "sha256": "79685860fa5e15fc4572d0c1b53afbeac3d02744f19efd30c48524c57489d0d7",
-      "bytes": 28415
+      "sha256": "0a968808e45da97df4e7115a9e81668fff68a7cae58dc6b5d19972d2c14f22b4",
+      "bytes": 28658
     },
     {
       "path": "settings/settings-overview.md",
