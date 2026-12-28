@@ -45,7 +45,7 @@ La tarjeta de Mari se muestra junto a las pantallas reales, y un anillo indica e
 
 Tú eliges el camino:
 
-- **Tu personaje.** Elige **Write my own** (Escribir el mío) o **Pick one made by others** (Elegir uno hecho por otras personas) para ver tarjetas de personaje que la gente comparte en línea.
+- **Tu personaje.** Elige **Write my own** (Escribir el mío) o **Pick one made by others** (Elegir uno hecho por otras personas) para ver tarjetas de personaje que la gente comparte en línea. Si la app del teléfono ejecuta Marinara en el propio teléfono, Mari te da en su lugar enlaces a sitios web con tarjetas de personaje. Allí descargas una como archivo, y ella te muestra cómo importarla.
 - **Tu persona.** Es quien eres tú en la historia. Puedes saltarla.
 - **La IA.** **A free one** (Una gratis) usa AI Horde, donde hay voluntarios que comparten sus computadoras. No cuesta nada ni pide registro, pero puede ser lenta. Elige **I have a key** (Tengo una clave) si tienes una API key (clave de API: un código secreto, como una contraseña) de otro servicio. Con **Skip for now** (Saltar por ahora) terminas la introducción, pero tu personaje no puede responder hasta que añadas una cuenta.
 
