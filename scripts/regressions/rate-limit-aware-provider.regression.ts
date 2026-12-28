@@ -248,6 +248,47 @@ try {
   await quotaServer.close();
 }
 
+// ── AI Horde's "ask again later" ─────────────────────────────────
+// Its address writes the seconds into the error's body as well. With no Retry-After header they still count: a 429
+// waits that long instead of our own backoff, and a 503 is an address that is busy, not one that is down.
+{
+  const answers = [
+    { status: 429, error: { code: "rate_limit_exceeded", message: "2 per 1 second", metadata: { retry_after: 1 } } },
+    { status: 503, error: { code: "FrontAtCapacity", message: "At capacity.", metadata: { retry_after: 0.02 } } },
+  ];
+  const horde = await startFakeProvider((_request, response) => {
+    const refusal = answers.shift();
+    response.writeHead(refusal?.status ?? 200, { "content-type": "application/json" });
+    const message = { role: "assistant", content: "Welcome!" };
+    response.end(
+      JSON.stringify(refusal ? { error: refusal.error } : { choices: [{ index: 0, message, finish_reason: "stop" }] }),
+    );
+  });
+  try {
+    const waits: number[] = [];
+    const reply = await createLLMProvider(
+      "custom",
+      `${horde.origin}/v1`,
+      "0000000000",
+      null,
+      null,
+      null,
+      false,
+      undefined,
+      undefined,
+      "conn-horde",
+    ).chatComplete([{ role: "user", content: "Hi" }], {
+      model: "koboldcpp/some-model",
+      stream: false,
+      onRateLimitPause: ({ delayMs }) => waits.push(delayMs),
+    });
+    assert.equal(reply.content, "Welcome!");
+    assert.deepEqual(waits, [1_000, 20], "each answer's own seconds");
+  } finally {
+    await horde.close();
+  }
+}
+
 // The decorator factory is idempotent (never nests two retry layers).
 const base = new ScriptedProvider(["ok"]);
 const once = withRateLimitAwareProvider(base, "conn-idem");
