@@ -2,6 +2,8 @@
 
 Eine Charakterkarte ist eine Datei mit genau einem Charakter darin: Name, Beschreibung, Persönlichkeit, Begrüßungen und oft ein Avatar-Bild. Importiere Karten, um Charaktere aus anderen Apps und von anderen Seiten hinzuzufügen. Exportiere deine eigenen Charaktere, um sie zu sichern oder weiterzugeben.
 
+<a id="importing-a-character"></a>
+
 ## Einen Charakter importieren
 
 Bevor du anfängst: Du brauchst eine Charakterkarten-Datei auf deinem Gerät. Willst du stattdessen online nach Karten suchen, siehe [Card Browser](bot-browser.md).

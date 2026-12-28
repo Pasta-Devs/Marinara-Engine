@@ -144,8 +144,8 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "a87889ba0302dbdfc5353442918c0bcde49ced6ed130ec6aeca5cb536faf1ca0",
-      "bytes": 11958
+      "sha256": "ed65a3239eec0e2d1c83d231d667b69286fe076d3284f4232ebba0a8a08685c9",
+      "bytes": 11994
     },
     {
       "path": "characters/interactive-onboarding.md",
