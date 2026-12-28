@@ -174,7 +174,7 @@ If you do not turn on the matching agent, tracker-owned values stay at the defau
 
 ## How stats show in the HUD
 
-Enabled stats appear in the HUD during a chat. The HUD is the small panel that shows your live values. Bars show as color-coded gradients. A status bar also shows the label of its current [range](#say-what-a-status-bar-means), and both ends when its minimum is not 0. See [HUD and Trackers](../roleplay/hud-and-trackers.md) for how to move or hide it.
+Enabled stats appear in the HUD during a chat. The HUD is the small panel that shows your live values. Bars show as color-coded gradients. A status bar also shows the label of its current [range](#say-what-a-status-bar-means), and both ends when its minimum is not 0. See [HUD and Trackers](../roleplay/hud-and-trackers.md) for how to move or hide the HUD.
 
 ## Related guides
 

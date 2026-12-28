@@ -710,6 +710,19 @@ try {
   assert.deepEqual(await readBars(barsImport.id), barsRead, "an export imports with every part");
   const barsCopy = await requestJson("POST", `/api/characters/personas/${barsPersona.id}/duplicate`, 200);
   assert.deepEqual(await readBars(barsCopy.id), barsRead, "a duplicate has every part");
+  const profile = JSON.stringify(await requestJson("GET", "/api/backup/export-profile", 200));
+  for (const text of ["Rises at work.", "Can barely stand.", "high_bad"]) {
+    assert.ok(profile.includes(text), `a profile backup has ${text}`);
+  }
+  const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
+  const changed = await getMariDbService(db).executeAction({
+    action: "persona.update",
+    personaId: barsCopy.id,
+    patch: { extensions: { personaStats: { enabled: true, bars: [energyBar, { ...fullBar, min: -8 }] } } },
+    apply: true,
+  });
+  assert.equal(changed.ok, true, JSON.stringify(changed));
+  assert.deepEqual(await readBars(barsCopy.id), [energyBar, { ...fullBar, min: -8 }], "Mari's edit keeps every part");
 
   // Unknown extension metadata in trackerCardColors is preserved through export canonicalization.
   const extensionExportId = "persona-extension-export";
