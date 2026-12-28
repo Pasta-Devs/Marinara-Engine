@@ -10,6 +10,7 @@ import {
 import { useUpdateMessageExtra } from "../../hooks/use-chats";
 import { useRoleplayHtmlArtifactRunning } from "../../hooks/use-roleplay-commands";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { applyInlineMarkdown } from "../../lib/markdown";
 import { useChatStore } from "../../stores/chat.store";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { Modal } from "../ui/Modal";
@@ -40,7 +41,7 @@ export function RoleplayMaskPhrase({
         tabIndex={0}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t("roleplay.commands.mask.phrase", { phrase: mask.command.show })}
+        aria-label={t("roleplay.commands.mask.phrase", { phrase: mask.command.show.replace(/[*_~`]/gu, "") })}
         data-roleplay-mask
         // The padding grows only what a finger can hit; an inline box's own padding doesn't move the lines.
         className="cursor-pointer rounded-sm underline decoration-current/45 decoration-dotted underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] pointer-coarse:py-3"
@@ -181,7 +182,7 @@ function MaskCard({
     >
       <h3 id={`${id}-phrase`} className="flex items-start gap-2 whitespace-pre-wrap break-words font-medium">
         <VenetianMask size="1rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" aria-hidden />
-        <span className="min-w-0">{command.show}</span>
+        <span className="min-w-0">{applyInlineMarkdown(command.show, id)}</span>
       </h3>
       <label htmlFor={`${id}-truth`} className="block text-xs text-[var(--muted-foreground)]">
         {t("roleplay.commands.mask.truth")}
@@ -196,7 +197,7 @@ function MaskCard({
         className="min-h-11 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 leading-5 focus-visible:outline focus-visible:outline-[var(--primary)]"
       />
       {others.length > 0 && (
-        <fieldset className="space-y-1">
+        <fieldset className="min-w-0 space-y-1">
           <legend className="text-xs text-[var(--muted-foreground)]">{t("roleplay.commands.mask.knownBy")}</legend>
           <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{t("roleplay.commands.mask.knownByHint")}</p>
           {others.map((character) => (
@@ -214,6 +215,8 @@ function MaskCard({
                 })
               }
               className="min-h-11 justify-between"
+              labelClassName="wrap-anywhere"
+              switchClassName="relative before:absolute before:-inset-3"
             />
           ))}
         </fieldset>

@@ -10,6 +10,7 @@ import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption } from "./select-field.js";
 import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
+import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
 
 const extra = (value: unknown): Record<string, any> => (typeof value === "string" ? JSON.parse(value) : (value ?? {}));
@@ -984,7 +985,11 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
       roleplayCommandsEnabled: true,
       roleplayCommandNarratorId: narrator.id,
     });
-    await openChat(page, chat.id, { trackerPanelEnabled: false, trackerPanelOpen: false });
+    await openChat(page, chat.id, {
+      trackerPanelEnabled: false,
+      trackerPanelOpen: false,
+      messageActionPins: DEFAULT_MESSAGE_ACTION_PINS,
+    });
     await page.evaluate(async () => {
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       useChatStore.getState().setShouldOpenSettings(true);
@@ -1081,7 +1086,7 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await expect(prose).toContainText('"You know the man in a green sweater," she says, and lifts a small box.');
     const phrase = message.getByRole("button", { name: "the man in a green sweater, masked phrase. Show the truth" });
     await expect(phrase).toHaveText("the man in a green sweater");
-    await expect(message.locator("p").filter({ has: phrase })).toHaveCount(1);
+    await expect(message.locator("p").filter({ has: page.locator("[data-roleplay-mask]") })).toHaveCount(1);
     await expect(page.locator("body")).not.toContainText("Joe Smith");
     if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches))
       expect((await phrase.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -1094,12 +1099,12 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await page.keyboard.press("Escape");
     await expect(popover).toHaveCount(0);
     await expect(phrase).toBeFocused();
-    const box = message.getByRole("button", { name: /^a \*small\* box, masked phrase/u });
+    const box = message.getByRole("button", { name: /^a small box, masked phrase/u });
     await expect(box.locator("em")).toHaveText("small");
     await box.click();
     await expect(popover).toContainText("A bomb");
     await popover.getByRole("button", { name: "Edit", exact: true }).click();
-    const boxCard = dialog.getByRole("region", { name: "a *small* box", exact: true });
+    const boxCard = dialog.getByRole("region", { name: "a small box", exact: true });
     await expect(boxCard.getByRole("textbox", { name: "Truth", exact: true })).toBeFocused();
     await boxCard.getByRole("button", { name: "Remove", exact: true }).click();
     await page
