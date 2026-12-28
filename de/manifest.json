@@ -59,8 +59,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "c396f34609a954f8415566c1616dc642b4a951efb7f7257f364166a25ceb4e2d",
-      "bytes": 43715
+      "sha256": "a8f2e4bba1f5e5c17f98253251d4229fc2e4a51acf07c4c22a303bcb6aed33f3",
+      "bytes": 43790
     },
     {
       "path": "agents/custom-agents.md",
@@ -129,8 +129,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "a6c308df07942a3bdd166c8b12015980fdba9c956b83fe33c82fc51073ab07dd",
-      "bytes": 15266
+      "sha256": "5994d1e98ac9d4da44f0454546ac77aabc55739f99a493ad931f34ad5b0c8655",
+      "bytes": 16916
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -159,8 +159,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "b949d7fa4dfb384dcaa80f68d6f2a895d537905939815d7f2dea0741e9de9ee0",
-      "bytes": 14149
+      "sha256": "740360645b2c9f1bce3f233b0c55e74c7734db1dedc7e27d94c22ec8faebf258",
+      "bytes": 14251
     },
     {
       "path": "characters/sprites.md",

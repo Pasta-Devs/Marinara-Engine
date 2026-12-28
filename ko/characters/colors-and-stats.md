@@ -89,6 +89,24 @@ JSON은 일반 텍스트로 된 데이터 형식입니다. JSON을 쓰면 상태
 
 텍스트가 유효한 JSON이 아니거나, 막대에 이 값 중 하나가 빠졌거나, `max`가 1보다 작으면 상자 위에 오류가 표시되고, 고칠 때까지 막대는 그대로 유지됩니다. 막대를 다시 행으로 보려면 **Fields**(필드)를 클릭하세요.
 
+<a id="tracker-custom-fields"></a>
+
+### 트래커 커스텀 필드
+
+**Tracker Custom Fields**(트래커 커스텀 필드)는 부상이나 평판처럼 트래커가 최신 상태로 유지하는 텍스트 필드입니다. 필드마다 이름과 초기값이 있습니다. 캐릭터와 페르소나 모두에 있으며, 스탯 스위치가 꺼져 있어도 작동합니다.
+
+- 캐릭터의 필드는 그 캐릭터와 시작하는 새 Roleplay 채팅마다 복사됩니다. **Character Tracker** 에이전트가 갱신합니다.
+- 페르소나의 필드를 쓰려면 **Persona Stats** 에이전트의 **Persona fields** 아래에서 **Custom fields**(사용자 정의 필드)를 켜야 합니다. 아직 페르소나 필드가 없는 채팅은 에이전트 설정에 있는 이름과 페르소나의 필드로 시작합니다. 같은 이름이 양쪽에 있으면 페르소나의 초기값을 씁니다.
+
+페르소나에 필드를 추가하려면:
+
+1. 페르소나의 **Game stats** 섹션에서 **Tracker Custom Fields**를 찾아 **Add**를 클릭하세요.
+2. **Field name**(필드 이름)과 **Initial value**(초기값)를 입력하세요.
+3. 선택 사항: 그 아래 상자에 언제 바꿀지 등 에이전트가 이 필드를 추적하는 방법을 적으세요. 이 메모는 Persona Stats 에이전트만 읽습니다.
+4. 헤더에서 **Save**를 클릭하세요.
+
+이미 페르소나 필드가 있는 채팅은 카드를 바꾸거나 다른 페르소나로 전환해도 자기 목록을 유지합니다.
+
 <a id="mrpg-picks-on-a-card"></a>
 
 ### 카드의 MRPG 선택 사항
@@ -152,6 +170,7 @@ Professor Mari에게 시트를 채우거나 바꿔 달라고 요청할 수도 �
 | HP 같은 캐릭터 **Pools** | **Character Tracker** 에이전트가 전투, 치료, 이야기 속 사건에 따라 바꿉니다. 플레이어의 페르소나는 추적하지 않습니다. |
 | HP 같은 페르소나 **Pools** | **Persona Stats** 에이전트의 **Persona fields** 아래 **RPG pools**가 켜져 있으면 이 에이전트가 바꿉니다. 채팅마다 여기 적힌 값에서 시작합니다. |
 | **Persona Status Bars** | **Persona Stats**(페르소나 스탯) 에이전트가 매 메시지 후에 바꿉니다. |
+| **Tracker Custom Fields** | 캐릭터의 필드는 **Character Tracker** 에이전트가 바꿉니다. 페르소나의 필드는 **Persona Stats** 에이전트의 **Persona fields** 아래 **Custom fields**가 켜져 있으면 이 에이전트가 바꿉니다. |
 | STR, DEX 같은 **Roleplay Stats**(롤플레이 스탯) | 어떤 에이전트도 바꾸지 않습니다. 전투와 Game Mode, 그리고 Roleplay나 Game Mode의 선택적 굴림에 쓰도록 카드와 함께 전송됩니다. |
 
 짝이 되는 에이전트를 켜지 않으면 트래커 소유 값은 지정한 기본값 그대로 머무릅니다. **Game stats** 섹션만으로는 플레이 중에 아무것도 갱신되지 않습니다. 이 에이전트를 켜는 방법은 [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)를 참고하세요.

@@ -101,7 +101,7 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 ### Game stats
 
-**Game stats**(ゲームのステータス)セクションには、独立した2つのブロックがあります。**Enable Persona Stats**(Persona Statsを有効にする)は空腹や気分などの状態を示すステータスバーで、物語の進行に合わせて**Persona Stats**エージェントが調整します。**Enable Roleplay Stats**(ロールプレイ用ステータスを有効にする)はHPなどのプールや筋力などの能力値です。**Game Mode Icon**(Game Modeのアイコン)もあり、Game Modeのルールセットがインストールされていると**Ruleset sheets**(ルールセットのシート)も表示されます。ここで設定した値は、新しいチャットの開始時のデフォルトです。[ペルソナのステータス](colors-and-stats.md#persona-stats)と[エージェントによるステータスの更新](colors-and-stats.md#how-agents-update-your-stats)を参照してください。
+**Game stats**(ゲームのステータス)セクションには、独立した2つのブロックがあります。**Enable Persona Stats**(Persona Statsを有効にする)は空腹や気分などの状態を示すステータスバーで、物語の進行に合わせて**Persona Stats**エージェントが調整します。**Enable Roleplay Stats**(ロールプレイ用ステータスを有効にする)はHPなどのプールや筋力などの能力値です。**Tracker Custom Fields**([トラッカーのカスタム項目](colors-and-stats.md#tracker-custom-fields)を参照)と**Game Mode Icon**(Game Modeのアイコン)もあり、Game Modeのルールセットがインストールされていると**Ruleset sheets**(ルールセットのシート)も表示されます。ここで設定した値は、新しいチャットの開始時のデフォルトです。[ペルソナのステータス](colors-and-stats.md#persona-stats)と[エージェントによるステータスの更新](colors-and-stats.md#how-agents-update-your-stats)を参照してください。
 
 ## ペルソナのインポートとエクスポート
 

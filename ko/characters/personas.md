@@ -103,7 +103,7 @@ Persona Editor는 [Character Editor](creating-and-editing-characters.md#the-char
 
 ### 게임 스탯
 
-**Game stats** 섹션에는 서로 다른 두 블록이 있습니다. **Enable Persona Stats**(페르소나 능력치 활성화)는 허기와 기분 같은 욕구를 나타내는 상태 막대이며, **Persona Stats**(페르소나 스탯) 에이전트가 이야기 전개에 따라 조정합니다. **Enable Roleplay Stats**(롤플레이 스탯 활성화)는 HP 같은 풀과 힘 같은 속성입니다. **Game Mode Icon**(Game Mode 아이콘)도 있으며, Game Mode 규칙 집합이 설치되어 있으면 **Ruleset sheets**(룰셋 시트)도 있습니다. 여기서 정한 값은 새 채팅을 시작할 때의 기본값입니다. [페르소나 스탯](colors-and-stats.md#persona-stats)과 [에이전트가 스탯을 갱신하는 방식](colors-and-stats.md#how-agents-update-your-stats)을 참고하세요.
+**Game stats** 섹션에는 서로 다른 두 블록이 있습니다. **Enable Persona Stats**(페르소나 능력치 활성화)는 허기와 기분 같은 욕구를 나타내는 상태 막대이며, **Persona Stats**(페르소나 스탯) 에이전트가 이야기 전개에 따라 조정합니다. **Enable Roleplay Stats**(롤플레이 스탯 활성화)는 HP 같은 풀과 힘 같은 속성입니다. **Tracker Custom Fields**([트래커 커스텀 필드](colors-and-stats.md#tracker-custom-fields) 참고)와 **Game Mode Icon**(Game Mode 아이콘)도 있으며, Game Mode 규칙 집합이 설치되어 있으면 **Ruleset sheets**(룰셋 시트)도 있습니다. 여기서 정한 값은 새 채팅을 시작할 때의 기본값입니다. [페르소나 스탯](colors-and-stats.md#persona-stats)과 [에이전트가 스탯을 갱신하는 방식](colors-and-stats.md#how-agents-update-your-stats)을 참고하세요.
 
 ## 페르소나 가져오기와 내보내기
 

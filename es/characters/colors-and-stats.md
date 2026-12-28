@@ -89,6 +89,24 @@ JSON es un formato de datos de texto plano. Te permite copiar un conjunto comple
 
 Si el texto no es JSON válido, o a una barra le falta alguno de esos valores o tiene un `max` menor que 1, aparece un error encima del cuadro y las barras se quedan como estaban hasta que lo corrijas. Para volver a ver las barras como filas, haz clic en **Fields** (Campos).
 
+<a id="tracker-custom-fields"></a>
+
+### Campos personalizados del tracker
+
+Los **Tracker Custom Fields** (Campos personalizados del tracker) son campos de texto que los trackers mantienen al día, como las heridas o la reputación. Cada uno tiene un nombre y un valor inicial. Los tienen tanto los personajes como las personas, y funcionan aunque los interruptores de estadísticas estén desactivados.
+
+- Los campos de un personaje se copian en cada chat nuevo de Roleplay con ese personaje. El agente **Character Tracker** los actualiza.
+- Los campos de una persona necesitan que **Custom fields** (Campos personalizados) esté activado en **Persona fields** (Campos de la persona), en el agente **Persona Stats**. Un chat que aún no tiene campos de la persona empieza con los nombres de los ajustes del agente y con los de la persona. Si los dos tienen el mismo nombre, se usa el valor inicial de la persona.
+
+Para añadir un campo a una persona:
+
+1. En la sección **Game stats** de la persona, busca **Tracker Custom Fields** y haz clic en **Add**.
+2. Escribe un **Field name** (Nombre del campo) y un **Initial value** (Valor inicial).
+3. Opcional: en el cuadro de debajo, escribe cómo debe seguir el agente ese campo, por ejemplo cuándo cambiarlo. Solo el agente Persona Stats lee esta nota.
+4. Haz clic en **Save** en el encabezado.
+
+Un chat que ya tiene campos de la persona conserva su propia lista cuando cambias la tarjeta o pasas a otra persona.
+
 <a id="mrpg-picks-on-a-card"></a>
 
 ### Elecciones MRPG en una tarjeta
@@ -152,6 +170,7 @@ La sección **Game stats** define el estado inicial del chat. Los agentes solo a
 | **Pools** del personaje, como HP | El agente **Character Tracker**, a partir del combate, la curación y los eventos de la historia. No sigue la persona del jugador. |
 | **Persona Status Bars** | El agente **Persona Stats**, después de cada mensaje. |
 | **Pools** de la persona, como HP | El agente **Persona Stats**, si **RPG pools** está activado en **Persona fields**. Cada chat empieza con los valores de aquí. |
+| **Tracker Custom Fields** | En los personajes, el agente **Character Tracker**. En tu persona, el agente **Persona Stats**, si **Custom fields** está activado en **Persona fields**. |
 | **Roleplay Stats** (Estadísticas de Roleplay), como STR y DEX | Ningún agente. Se envían con la tarjeta para el combate y Game Mode, y para las tiradas opcionales en Roleplay o Game Mode. |
 
 Si no activas el agente correspondiente, los valores de los trackers se quedan en los predeterminados que definiste. La sección **Game stats** por sí sola no actualiza nada durante el juego. Para activar estos agentes, consulta [Referencia de agentes descargables](../agents/built-in-agents.md).
