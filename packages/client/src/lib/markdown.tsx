@@ -4,6 +4,7 @@ import { convertBasicLatexSymbols, convertBasicLatexSymbolsInHtml } from "./late
 import { useUIStore } from "../stores/ui.store";
 import { DISCORD_SUBTEXT_RE, INLINE_MD_RE, MD_LINK_TARGET_SOURCE } from "./inline-markdown-regex";
 import { MessageImage } from "./remote-image-placeholder";
+import { cn } from "./utils";
 
 // Inline Markdown
 
@@ -398,12 +399,7 @@ export type MessageBlankLines = "written" | "compact";
 /** The empty lines that stand for `count` blank lines in the text. */
 export function renderBlankLines(count: number, style: MessageBlankLines, key?: string): ReactNode {
   const emptyLines = style === "compact" ? count - 1 : count;
-  if (emptyLines < 1) return null;
-  return (
-    <span key={key} className={style === "compact" ? "mari-md-extra-lines" : undefined}>
-      {"\n".repeat(emptyLines)}
-    </span>
-  );
+  return emptyLines < 1 ? null : <span key={key}>{"\n".repeat(emptyLines)}</span>;
 }
 
 /**
@@ -436,10 +432,15 @@ export function renderMarkdownBlocks(
 
   // Flush helpers
 
-  const pushText = (textLines: string[]) => {
+  const pushText = (textLines: string[], blankLinesAbove = 0) => {
     const TextBlock = blankLines ? "p" : "span";
+    const afterEmptyLine = blankLines === "written" && blankLinesAbove > 0;
     segments.push(
-      <TextBlock key={`${keyBase}t${key++}`} className={blankLines ? "mari-md-paragraph" : undefined}>
+      <TextBlock
+        key={`${keyBase}t${key++}`}
+        className={blankLines ? cn("mari-md-paragraph", afterEmptyLine && "mari-md-after-empty-line") : undefined}
+      >
+        {blankLinesAbove > 1 && "\n".repeat(blankLinesAbove - 1)}
         {renderInline(textLines.join("\n"), `${keyBase}t${key}`)}
       </TextBlock>,
     );
@@ -452,16 +453,25 @@ export function renderMarkdownBlocks(
   };
 
   const flushParagraphs = (style: MessageBlankLines, atEnd: boolean) => {
+    let blankLinesAbove = 0;
     while (textBuffer.length > 0) {
       const blank = !textBuffer[0]!.trim();
       const end = textBuffer.findIndex((line) => !line.trim() !== blank);
       const run = textBuffer.splice(0, end < 0 ? textBuffer.length : end);
       if (!blank) {
-        pushText(run);
+        pushText(run, blankLinesAbove);
+        blankLinesAbove = 0;
         continue;
       }
       // The next block starts its own line, so the last line break before it is no empty line.
       const beforeBlock = textBuffer.length === 0;
+      // Between two paragraphs the first blank line is only the upper one's margin, since a browser puts a blank line
+      // there in copied text by itself. Each further one is a line break that opens the lower paragraph.
+      const previous = segments.at(-1);
+      if (!beforeBlock && isValidElement(previous) && previous.type === "p") {
+        blankLinesAbove = run.length;
+        continue;
+      }
       const edge = segments.length === 0 || (beforeBlock && atEnd);
       if (style === "compact" && edge) continue;
       const count = style === "written" && (beforeBlock || followsQuoteOrRule()) ? run.length - 1 : run.length;

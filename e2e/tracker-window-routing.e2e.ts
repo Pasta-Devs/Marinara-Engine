@@ -650,7 +650,16 @@ test("a long tracker text is edited in the large editor and saved into its field
         setGameState({ ...current, presentCharacters });
       }, thrum);
 
+    // Hovering swaps a phone row's text, and WebKit drops a click whose press landed on text that is gone (#11901).
+    if (isMobile) {
+      const pressed = await field("stocky dwarf with a braided beard").evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return document.elementFromPoint(x + width / 2, y + height / 2) === button;
+      });
+      expect(pressed).toBe(true);
+    }
     await field("stocky dwarf with a braided beard").click();
+    await expect(expand).toBeVisible();
     if (isMobile) {
       const button = await expand.boundingBox();
       expect(Math.min(button!.width, button!.height)).toBeGreaterThanOrEqual(44);
