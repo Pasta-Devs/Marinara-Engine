@@ -1,7 +1,7 @@
 /**
  * Illustrator reference pictures: where "Send avatar references" sends them (experiment, V-102 Fallback A).
  * The image model takes them as references; the prompt writer sees them and describes what it sees. The writer
- * is the fallback for image connections that drop reference pictures (NovelAI V5 and every backend that takes
+ * is the fallback for image connections that drop reference pictures (NovelAI before V4.5 and every backend that takes
  * none). The instruction is user text that says what to carry over: art style, the character's look, or both.
  */
 export const REFERENCE_PICTURE_TARGETS = ["auto", "image", "writer", "both"] as const;
@@ -39,7 +39,7 @@ export function resolveReferencePictureTarget(
 }
 
 /**
- * Who gets the pictures once "Send avatar references" is on for images. `auto` sends them to the image model when
+ * Who gets the pictures an illustration sends of its cast. `auto` sends them to the image model when
  * its connection takes them, else to the writer.
  */
 export function routeReferencePictures(

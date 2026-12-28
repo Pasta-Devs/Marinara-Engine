@@ -57,7 +57,7 @@ Every picture you don't attach is deleted when the form closes, also when you sw
 
 With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the Prompt Model writes those captions too. The prompt review shows these captions, and Marinara sends them with the prompt you confirm.
 
-Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. When avatars were sent as references, a line under the picture says so.
+Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. A [Character Sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on is sent even when that setting is off. When avatars or sheets were sent as references, a line under the picture says so.
 
 An attached picture keeps its link to the gallery. Click it in the sent message to open it in the image viewer, where **Regenerate** is offered and the prompt is shown. A new version replaces the picture in the message, and deleting it from the gallery removes it from the message.
 

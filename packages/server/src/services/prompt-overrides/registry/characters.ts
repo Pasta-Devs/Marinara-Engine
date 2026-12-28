@@ -195,6 +195,12 @@ export const CHARACTERS_GALLERY_BACKGROUND: PromptOverrideKeyDef<CharactersGalle
   },
 };
 
+/** Blank for a sheet drawn from the character sheet on a connection that gets no words about it (#11975). */
+function canonicalAppearance(ctx: CharactersStickerSheetCtx): string[] {
+  const appearance = ctx.appearance.replace(/[.\s]+$/, "");
+  return appearance ? [`Canonical appearance: ${appearance}.`] : [];
+}
+
 function stickerGridLine(ctx: CharactersStickerSheetCtx): string {
   return `Lay out exactly ${ctx.count} separate ${ctx.count === 1 ? "image" : "images"} in an even ${ctx.cols} by ${ctx.rows} grid of equal square cells, reading left to right, top to bottom, in this order: ${ctx.expressions}.`;
 }
@@ -219,7 +225,7 @@ export const CHARACTERS_STICKER_SHEET: PromptOverrideKeyDef<CharactersStickerShe
   defaultBuilder: (ctx) =>
     [
       `Create a sticker sheet of expressive chat stickers of ${ctx.name}.`,
-      `Canonical appearance: ${ctx.appearance.replace(/[.\s]+$/, "")}.`,
+      ...canonicalAppearance(ctx),
       stickerGridLine(ctx),
       "Each sticker shows the same character, recognisable in every cell, as a cute, punchy chibi or upper-body pose that acts out its emotion with face, hands and a small prop or effect when it helps.",
       "Every sticker has a thick clean white outline, is centered in its own cell with generous empty space around it, and never touches or overlaps a neighbouring cell.",
@@ -244,7 +250,7 @@ export const CHARACTERS_EMOJI_SHEET: PromptOverrideKeyDef<CharactersStickerSheet
   defaultBuilder: (ctx) =>
     [
       `Create a custom emoji sheet of ${ctx.name}'s face.`,
-      `Canonical appearance: ${ctx.appearance.replace(/[.\s]+$/, "")}.`,
+      ...canonicalAppearance(ctx),
       stickerGridLine(ctx),
       "Each emoji is a simple, bold head-and-face icon of the same character with one exaggerated, instantly readable expression, designed to stay clear when shown very small.",
       "Bold shapes, strong outlines, few details, the head filling most of its cell and centered with a small even margin, never touching a neighbouring cell.",

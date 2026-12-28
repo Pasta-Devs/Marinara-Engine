@@ -22,6 +22,7 @@ import {
   suppressesReferencePromptLine,
   resolveIllustratorCharacterReferences,
   type IllustratorPersonaReference,
+  type ReferencePictureInclusion,
 } from "../image/illustrator-references.js";
 import {
   compileImagePrompt,
@@ -61,7 +62,10 @@ import {
   referencePictureRoom,
   type ReferencePicture,
 } from "../image/reference-budget.js";
-import { imageConnectionTakesEntryPictures } from "../image/writer-reference-pictures.js";
+import {
+  imageConnectionTakesEntryPictures,
+  imageConnectionTakesReferences,
+} from "../image/writer-reference-pictures.js";
 
 type CharactersStore = {
   getById(id: string, chatId?: string): Promise<{ id: string; data: unknown; avatarPath?: string | null } | null>;
@@ -547,7 +551,6 @@ async function generateSelfie(
     imageFallback,
   );
   let finalSelfiePrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
-  let selfieReferenceImages: string[] | undefined;
   let selfieReferenceCharacterIds: string[] = [];
   let selfieReferencePersonaId: string | null = null;
   let selfieCastPictures: ReferencePicture[] = [];
@@ -563,91 +566,93 @@ async function generateSelfie(
   let attachmentWithNames = companionNames;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
   const selfieIncludeCharacterAppearance = args.chatMeta.selfieIncludeCharacterAppearance === true;
-  if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
-    // A named group is exactly who was named; otherwise a request for "everyone" asks for the whole cast.
-    const castNames = isGroupSelfie
-      ? [args.charName, ...companionNames]
-      : resolveConversationSelfieRequestedNames({
-          speakerName: args.charName,
-          chatCharacters: args.charInfo,
-          characterWritten: args.characterWritten === true,
-          characterExchanges: !!args.chatMeta.characterExchanges,
-          generationGuide: args.generationGuide,
-          commandContext: args.command.context,
-          // A writer that read the chat or agents' notes can echo "group selfie" from them: then only the request
-          // itself asks for a group.
-          imagePrompt: recentConversation || agentNotes ? null : imagePrompt,
-        });
-    // The persona isn't one of the chat's characters, so the persona's own group selfie adds them to the cast.
-    const requestedNames = personaSubject ? Array.from(new Set([...castNames, args.charName])) : castNames;
+  // With avatar references off, only the sheets of cards that send theirs go (#11975); none to an image model that
+  // takes no reference pictures.
+  const includeReferences: ReferencePictureInclusion =
+    imageConnectionTakesReferences(imgConnFull) && (selfieUseAvatarReferences || "sheets");
+  // A named group is exactly who was named; otherwise a request for "everyone" asks for the whole cast.
+  const castNames = isGroupSelfie
+    ? [args.charName, ...companionNames]
+    : resolveConversationSelfieRequestedNames({
+        speakerName: args.charName,
+        chatCharacters: args.charInfo,
+        characterWritten: args.characterWritten === true,
+        characterExchanges: !!args.chatMeta.characterExchanges,
+        generationGuide: args.generationGuide,
+        commandContext: args.command.context,
+        // A writer that read the chat or agents' notes can echo "group selfie" from them: then only the request
+        // itself asks for a group.
+        imagePrompt: recentConversation || agentNotes ? null : imagePrompt,
+      });
+  // The persona isn't one of the chat's characters, so the persona's own group selfie adds them to the cast.
+  const requestedNames = personaSubject ? Array.from(new Set([...castNames, args.charName])) : castNames;
+  // A character's selfie with Character Exchanges off shows only the sender, whatever the prompt names.
+  const senderOnly = args.characterWritten === true && !args.chatMeta.characterExchanges && !isGroupSelfie;
+  const referenceResolution = await resolveIllustratorCharacterReferences({
+    charactersStore: args.chars,
+    chatProjection: { chatId: args.chatId, getById: args.chars.getById },
+    characterGallery: createCharacterGalleryStorage(args.db),
+    chatCharacters: args.charInfo.map((character) => ({
+      id: character.id,
+      name: character.name,
+      avatarPath: character.avatarPath,
+      appearance: character.appearance,
+      // #7053: pass the override explicitly. Without it the appended
+      // appearance-reference block would quote the RAW card appearance while
+      // the system prompt above already uses the override, so both texts
+      // would reach the image model on the same request.
+      appearanceOverride: character.imageAppearanceOverride ?? null,
+    })),
+    // A character's selfie leaves the user out, a group shot of everyone too.
+    persona: personaSubject?.reference ?? companionPersona,
+    requestedNames,
+    // The writer can also repeat a name from the agents' notes ("at Cora's house"): then only the request names people.
+    promptText: [args.charName, args.command.context ?? "", agentNotes ? "" : imagePrompt].join("\n"),
+    fallbackToChatCharacters: false,
+    // A named group is exactly who was named, so a name in the prompt ("at Cora's house") adds no one; the budget
+    // covers the whole group (the sender and up to 6 more), so no one loses their appearance or picture.
+    ...(isGroupSelfie || senderOnly
+      ? { inferCharactersFromPrompt: false, includePersonaWhenMentionedInPrompt: false }
+      : {}),
+    maxReferences: Math.max(6, requestedNames.length),
+    includeReferenceImages: includeReferences,
+    includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
+    personaGallery: createPersonaGalleryStorage(args.db),
+  });
+  if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance || referenceResolution.referenceImages.length > 0) {
+    selfieResolvedCharacterIds = Array.from(
+      new Set([...selfieResolvedCharacterIds, ...referenceResolution.characterIds]),
+    );
     // Group wording expands the cast; record the others (not the sender, character or persona) for the history note.
     if (!isGroupSelfie) {
       attachmentWithNames = Array.from(new Set(castNames.filter((name) => name !== args.charName)));
     }
-    // A character's selfie with Character Exchanges off shows only the sender, whatever the prompt names.
-    const senderOnly = args.characterWritten === true && !args.chatMeta.characterExchanges && !isGroupSelfie;
-    const referenceResolution = await resolveIllustratorCharacterReferences({
-      charactersStore: args.chars,
-      chatProjection: { chatId: args.chatId, getById: args.chars.getById },
-      characterGallery: createCharacterGalleryStorage(args.db),
-      chatCharacters: args.charInfo.map((character) => ({
-        id: character.id,
-        name: character.name,
-        avatarPath: character.avatarPath,
-        appearance: character.appearance,
-        // #7053: pass the override explicitly. Without it the appended
-        // appearance-reference block would quote the RAW card appearance while
-        // the system prompt above already uses the override, so both texts
-        // would reach the image model on the same request.
-        appearanceOverride: character.imageAppearanceOverride ?? null,
-      })),
-      // A character's selfie leaves the user out, a group shot of everyone too.
-      persona: personaSubject?.reference ?? companionPersona,
-      requestedNames,
-      // The writer can also repeat a name from the agents' notes ("at Cora's house"): then only the request names people.
-      promptText: [args.charName, args.command.context ?? "", agentNotes ? "" : imagePrompt].join("\n"),
-      fallbackToChatCharacters: false,
-      // A named group is exactly who was named, so a name in the prompt ("at Cora's house") adds no one; the budget
-      // covers the whole group (the sender and up to 6 more), so no one loses their appearance or picture.
-      ...(isGroupSelfie || senderOnly
-        ? { inferCharactersFromPrompt: false, includePersonaWhenMentionedInPrompt: false }
-        : {}),
-      maxReferences: Math.max(6, requestedNames.length),
-      includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
-      personaGallery: createPersonaGalleryStorage(args.db),
-    });
-    selfieResolvedCharacterIds = Array.from(
-      new Set([...selfieResolvedCharacterIds, ...referenceResolution.characterIds]),
+  }
+  // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone. The
+  // persona counts as a subject too.
+  if (selfieIncludeCharacterAppearance && !isGroupSelfie) {
+    const loneTags = loneSubjectNegativeTags(
+      [...referenceResolution.characterIds, ...(referenceResolution.personaId ? [referenceResolution.personaId] : [])],
+      personaSubject
+        ? [...args.charInfo, { id: personaSubject.reference.id, imageNegativeTags: personaSubject.imageNegativeTags }]
+        : args.charInfo,
     );
-    // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone. The
-    // persona counts as a subject too.
-    if (selfieIncludeCharacterAppearance && !isGroupSelfie) {
-      const loneTags = loneSubjectNegativeTags(
-        [
-          ...referenceResolution.characterIds,
-          ...(referenceResolution.personaId ? [referenceResolution.personaId] : []),
-        ],
-        personaSubject
-          ? [...args.charInfo, { id: personaSubject.reference.id, imageNegativeTags: personaSubject.imageNegativeTags }]
-          : args.charInfo,
-      );
-      if (loneTags) selfieNegativeWithTags = mergeNegativePrompt(selfieNegativePrompt, loneTags);
-    }
-    if (selfieIncludeCharacterAppearance && referenceResolution.appearanceBlock) {
-      finalSelfiePrompt += `\n\n${referenceResolution.appearanceBlock}`;
-      logger.debug("[selfie] Added character appearance notes for: %s", referenceResolution.appearanceNames.join(", "));
-    }
-    if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
-      selfieCastPictures = referenceResolution.referencePictures;
-      selfieReferenceCharacterIds = referenceResolution.characterIds;
-      // Recorded only when the persona's picture went with the request, so Regenerate never adds one it lacked.
-      const personaPictureSent = referenceResolution.referencePictures.some(
-        (picture) =>
-          picture.kind === "persona" ||
-          (!!referenceResolution.personaId && picture.replacesId === referenceResolution.personaId),
-      );
-      selfieReferencePersonaId = personaPictureSent ? referenceResolution.personaId : null;
-    }
+    if (loneTags) selfieNegativeWithTags = mergeNegativePrompt(selfieNegativePrompt, loneTags);
+  }
+  if (selfieIncludeCharacterAppearance && referenceResolution.appearanceBlock) {
+    finalSelfiePrompt += `\n\n${referenceResolution.appearanceBlock}`;
+    logger.debug("[selfie] Added character appearance notes for: %s", referenceResolution.appearanceNames.join(", "));
+  }
+  if (referenceResolution.referenceImages.length > 0) {
+    selfieCastPictures = referenceResolution.referencePictures;
+    selfieReferenceCharacterIds = referenceResolution.characterIds;
+    // Recorded only when the persona's picture went with the request, so Regenerate never adds one it lacked.
+    const personaPictureSent = referenceResolution.referencePictures.some(
+      (picture) =>
+        picture.kind === "persona" ||
+        (!!referenceResolution.personaId && picture.replacesId === referenceResolution.personaId),
+    );
+    selfieReferencePersonaId = personaPictureSent ? referenceResolution.personaId : null;
   }
   // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698); a NovelAI
   // reference budget drops the least useful first (#10227). The picture check below still compares against the
@@ -662,7 +667,6 @@ async function generateSelfie(
     room: selfieReferenceRoom,
   });
   if (references.cast.length > 0) {
-    selfieReferenceImages = references.cast.map((picture) => picture.image);
     if (references.castLine && !suppressReferencePromptLine) {
       finalSelfiePrompt += `\n\n${references.castLine}`;
     }
@@ -744,11 +748,11 @@ async function generateSelfie(
     const pictureCheckMode = normalizePictureCheckMode(args.chatMeta.pictureCheck);
     const pictureCheckBackend =
       pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(args.db, args.signal);
-    // The subject's own picture: a persona's comes after the cast's, and without one there is nothing to compare.
+    // The subject's own picture, which others' may precede; without one there is nothing to compare.
     const selfieReference = sniffedPictureDataUrl(
-      personaSubject
-        ? references.cast.find((picture) => picture.kind === "persona")?.image
-        : selfieReferenceImages?.[0],
+      references.cast.find((picture) =>
+        personaSubject ? picture.kind === "persona" : picture.ownerId === args.characterId,
+      )?.image,
     );
     const selfieCheckLines: PictureCheckLine[] = [
       ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
@@ -795,6 +799,7 @@ async function generateSelfie(
       references,
       { characterIds: selfieReferenceCharacterIds, personaId: selfieReferencePersonaId },
       selfieReferenceRoom,
+      includeReferences === "sheets",
     );
     for (const [variantIndex, imageResult] of imageResults.entries()) {
       const { filePath } = imageResult;

@@ -7,6 +7,12 @@ import { logger } from "../lib/logger.js";
 import { SPRITE_RENAME_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { getBackgroundRemoverStatus } from "../platform/background-remover.js";
 import { pixelizeImage, PixelizeInputError } from "../services/image/pixelize.service.js";
+import {
+  appearanceMissing,
+  appearanceMissingToDraw,
+  SHEET_REFERENCE_UNSUPPORTED_MESSAGE,
+  sheetReferenceUnsupported,
+} from "../services/image/sheet-appearance.js";
 import { SPRITE_CLEANUP_REVISION, type SpriteCleanupEngine } from "../services/image/sprite-background.service.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import {
@@ -28,7 +34,11 @@ import {
   previewSpriteSheetPrompts,
   SpriteGenerationTimeoutError,
 } from "../services/sprites/sprite-generation.js";
-import { prepareAnimatedExpressions, previewAnimatedExpressionPrompts } from "../services/sprites/sprite-animated.js";
+import {
+  prepareAnimatedExpressions,
+  previewAnimatedExpressionPrompts,
+  videoConnectionTakesReferences,
+} from "../services/sprites/sprite-animated.js";
 import { resolveFfmpegCommand } from "../platform/ffmpeg-gif.js";
 import {
   listSpriteCatalog,
@@ -449,7 +459,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!body.connectionId) {
       return reply.status(400).send({ error: "connectionId is required" });
     }
-    if (!body.appearance?.trim()) {
+    if (appearanceMissing(body)) {
       return reply.status(400).send({ error: "appearance description is required" });
     }
     if (!body.expressions || body.expressions.length === 0) {
@@ -463,6 +473,10 @@ export async function spritesRoutes(app: FastifyInstance) {
     const conn = await connections.getWithKey(body.connectionId);
     if (!conn) {
       return notFound(reply, "Image generation connection not found or could not be decrypted");
+    }
+
+    if (sheetReferenceUnsupported(body, conn)) {
+      return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
     }
 
     const preview = await previewSpriteSheetPrompts(app.db, body, conn);
@@ -482,7 +496,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!body.connectionId) {
       return reply.status(400).send({ error: "connectionId is required" });
     }
-    if (!body.appearance?.trim()) {
+    if (appearanceMissing(body)) {
       return reply.status(400).send({ error: "appearance description is required" });
     }
     const expressions = buildAnimatedExpressionList(body);
@@ -497,6 +511,9 @@ export async function spritesRoutes(app: FastifyInstance) {
     }
     if ((conn as Record<string, unknown>).provider !== "video_generation") {
       return reply.status(400).send({ error: "Selected connection is not a Video Generation connection" });
+    }
+    if (!body.appearance?.trim() && !videoConnectionTakesReferences(conn)) {
+      return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
     }
 
     return previewAnimatedExpressionPrompts(app.db, body, expressions);
@@ -512,7 +529,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!body.connectionId) {
       return reply.status(400).send({ error: "connectionId is required" });
     }
-    if (!body.appearance?.trim()) {
+    if (appearanceMissingToDraw(body)) {
       return reply.status(400).send({ error: "appearance description is required" });
     }
     const expressions = buildAnimatedExpressionList(body);
@@ -527,6 +544,9 @@ export async function spritesRoutes(app: FastifyInstance) {
     }
     if ((conn as Record<string, unknown>).provider !== "video_generation") {
       return reply.status(400).send({ error: "Selected connection is not a Video Generation connection" });
+    }
+    if (!body.appearance?.trim() && !videoConnectionTakesReferences(conn)) {
+      return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
     }
     try {
       resolveFfmpegCommand();
@@ -564,7 +584,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!body.connectionId) {
       return reply.status(400).send({ error: "connectionId is required" });
     }
-    if (!body.appearance?.trim()) {
+    if (appearanceMissingToDraw(body)) {
       return reply.status(400).send({ error: "appearance description is required" });
     }
     if (!body.expressions || body.expressions.length === 0) {
@@ -579,6 +599,10 @@ export async function spritesRoutes(app: FastifyInstance) {
     const conn = await connections.getWithKey(body.connectionId);
     if (!conn) {
       return notFound(reply, "Image generation connection not found or could not be decrypted");
+    }
+
+    if (sheetReferenceUnsupported(body, conn)) {
+      return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
     }
 
     const run = await prepareSpriteSheetGeneration(app.db, body, conn, connections);

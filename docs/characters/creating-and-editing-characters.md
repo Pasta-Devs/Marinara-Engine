@@ -113,7 +113,7 @@ For the Illustrator they follow **Attach Card Appearance**. See [Illustrator](..
 
 The **Images** section gathers how a character looks in pictures. Its buttons at the top jump to each part:
 
-- **Character Sheet**: a reference image of the character. Click **Manage** to create, upload or pick one, and turn on **Use character sheet** to prefer it over the avatar when generating images. See [Character Sheet](sprites.md#character-sheet).
+- **Character Sheet**: a reference image of the character. Click **Manage** to create, upload or pick one. Turn on **Use as reference for illustrations** under it to send it in place of the avatar in illustrations, selfies and clips. See [Character Sheet](sprites.md#character-sheet).
 - **Selfie instructions**: optional directions for this character's Conversation selfies, such as camera style or expressions. Noodle and Slurp can use them too when you turn that on in their settings. See [Selfies](../conversation/selfies.md).
 - **Sprites**: expressions, full-body sprites and call clips. See [Character Sprites](sprites.md).
 - **Gallery**: images and videos kept with the character. See [Character and Persona Galleries](galleries.md).
@@ -180,7 +180,7 @@ Before you start: add an image-generation connection. The AI avatar button appea
 1. Hover the avatar tile and click the wand button. The **Generate Character Avatar** window opens.
 2. Pick an **Image Generation Connection**.
 3. Check or edit the **Avatar Prompt**. It starts from the **Image tags** of **Appearance** when **Use for image prompts** is ticked and they are filled. Otherwise it uses **Appearance**, then **Description**, then **Personality**, whichever has text first.
-4. If the card already has an avatar, you can tick **Use current avatar as a reference**.
+4. If the card already has an avatar, you can tick **Use current avatar as a reference**. If it has a [Character Sheet](sprites.md#character-sheet), you can tick **Use the character sheet as a reference** and leave the prompt empty.
 5. Click **Generate**. To try again, click **Regenerate**.
 6. Click **Use Avatar** when you like the result.
 

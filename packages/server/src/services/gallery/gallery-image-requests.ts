@@ -41,11 +41,12 @@ import { loadCharacterPromptInfo } from "../generation/character-prompt-context.
 import {
   imageConnectionTakesEntryPictures,
   imageConnectionTakesReferences,
-  imageModelGetsReferencePictures,
+  illustratorReferencePictures,
 } from "../image/writer-reference-pictures.js";
 import { ComposerPictureWriterError, writeComposerPicturePrompt } from "../image/composer-picture-writer.js";
 import {
   readRecordedReferencePictures,
+  type ReferencePictureInclusion,
   recordedWardrobePathsFor,
   resolveIllustratorCharacterReferences,
   suppressesReferencePromptLine,
@@ -377,15 +378,16 @@ export function createGalleryImageRequests(db: DB) {
       preserveFullScenePrompt: true,
     });
 
-    // The chat's avatar-reference setting decides (Roleplay and Conversation; Game has none for a picture yet), and
-    // only for the people picked. The pictures are recorded so Regenerate sends them again.
+    // The chat's avatar-reference setting decides (off, only sheets whose card sends them), and only for the people
+    // picked. The pictures are recorded so Regenerate sends them again.
     const referenceRoom = referencePictureRoom(context.imageDefaults);
     let references: Awaited<ReturnType<typeof assembleReferencePictures>> | null = null;
     let recordedReferences: ReturnType<typeof recordedReferenceIds> = {
       referenceCharacterIds: [],
       referencePersonaId: null,
     };
-    if (await pictureAvatarReferencesOn(context, metadata)) {
+    const includeReferences = await pictureReferencesIncluded(context, metadata);
+    if (includeReferences) {
       const toReference = (character: {
         id: string;
         name: string;
@@ -430,7 +432,7 @@ export function createGalleryImageRequests(db: DB) {
         requestedNames: people.map((person) => person.name),
         promptText: "",
         fallbackToChatCharacters: false,
-        includeReferenceImages: true,
+        includeReferenceImages: includeReferences,
         includePersonaWhenMentionedInPrompt: false,
         includeWardrobeExtras: imageConnectionTakesEntryPictures(context.imageConnection),
         maxReferences: 6,
@@ -452,6 +454,7 @@ export function createGalleryImageRequests(db: DB) {
           assembled,
           { characterIds: resolution.characterIds, personaId: personaPictureSent ? resolution.personaId : null },
           referenceRoom,
+          includeReferences === "sheets",
         );
       }
     }
@@ -502,28 +505,33 @@ export function createGalleryImageRequests(db: DB) {
   }
 
   /**
-   * Whether the picked people's avatar pictures go with the picture: the chat's own setting (Conversation's selfie one,
-   * Roleplay's Illustrator one, which the image connection may veto). Game has no such setting for a picture yet.
+   * Which of the picked people's pictures go with the picture: the chat's own avatar-reference setting (Conversation's
+   * selfie one, Game's, Roleplay's Illustrator one, which the image connection may veto), else only character sheets.
    */
-  async function pictureAvatarReferencesOn(
+  async function pictureReferencesIncluded(
     context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>,
     metadata: Record<string, unknown>,
-  ) {
+  ): Promise<ReferencePictureInclusion> {
     // Conversation and Game also need an image model that takes reference pictures (Roleplay's check includes it).
     if (context.chat.mode === "conversation") {
-      return metadata.selfieUseAvatarReferences === true && imageConnectionTakesReferences(context.imageConnection);
+      return (
+        imageConnectionTakesReferences(context.imageConnection) &&
+        (metadata.selfieUseAvatarReferences === true || "sheets")
+      );
     }
     // Game's own setting, on unless turned off, as its scene pictures read it.
     if (context.chat.mode === "game") {
-      return metadata.gameImageUseAvatarReferences !== false && imageConnectionTakesReferences(context.imageConnection);
+      return (
+        imageConnectionTakesReferences(context.imageConnection) &&
+        (metadata.gameImageUseAvatarReferences !== false || "sheets")
+      );
     }
     if (context.chat.mode !== "roleplay") return false;
-    const agentSettings = parseJsonRecord((await createAgentsStorage(db).getByType("illustrator"))?.settings);
-    const on =
-      typeof metadata.illustratorUseAvatarReferences === "boolean"
-        ? metadata.illustratorUseAvatarReferences
-        : agentSettings.useAvatarReferences === true;
-    return on && imageModelGetsReferencePictures(metadata, agentSettings, context.imageConnection);
+    return illustratorReferencePictures({
+      chatMeta: metadata,
+      agentSettings: parseJsonRecord((await createAgentsStorage(db).getByType("illustrator"))?.settings),
+      imageConnection: context.imageConnection,
+    }).include;
   }
 
   async function previewGalleryImages(chatId: string, input: z.infer<typeof previewGalleryImagesSchema>) {

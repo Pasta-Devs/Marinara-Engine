@@ -36,6 +36,7 @@ import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
+import type { CharacterSheetReference } from "../ui/character-sheet-reference";
 import { CardFieldWand } from "../characters/CardFieldWand";
 import { useWardrobeItemGeneration } from "../../hooks/use-wardrobe-item-generation";
 import { Select } from "../ui/Select";
@@ -61,6 +62,7 @@ export type WardrobeCardDraft = {
   imageAppearanceEnabled: boolean;
   imageNegativeTags: string;
   avatarUrl: string | null;
+  characterSheet: CharacterSheetReference | null;
 };
 
 /**
@@ -809,6 +811,7 @@ function WardrobeItemImages({
               defaultAppearance={picture.prompt}
               negativeTags={picture.negative}
               defaultAvatarUrl={picture.avatarUrl}
+              characterSheet={card.characterSheet}
               onClose={() => setPicture(null)}
               onUseAvatar={addGenerated}
             />

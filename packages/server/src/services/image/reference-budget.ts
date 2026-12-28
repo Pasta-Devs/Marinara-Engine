@@ -133,13 +133,16 @@ export interface AssembledReferencePictures {
 /**
  * The reference ids a generation record keeps (#10227). Without a budget, every selected id as before; with one,
  * only those whose main picture went out, so Regenerate re-reads the same faces instead of the first in cast order.
+ * Likewise when only character sheets went (#11975): Regenerate would add the others' avatars.
  */
 export function recordedReferenceIds(
   references: Pick<AssembledReferencePictures, "keptCharacterIds" | "personaKept">,
   selected: { characterIds: string[]; personaId: string | null },
   room: number | null,
+  sheetsOnly = false,
 ): { referenceCharacterIds: string[]; referencePersonaId: string | null } {
-  if (room === null) return { referenceCharacterIds: selected.characterIds, referencePersonaId: selected.personaId };
+  if (room === null && !sheetsOnly)
+    return { referenceCharacterIds: selected.characterIds, referencePersonaId: selected.personaId };
   return {
     referenceCharacterIds: references.keptCharacterIds,
     referencePersonaId: references.personaKept ? selected.personaId : null,
