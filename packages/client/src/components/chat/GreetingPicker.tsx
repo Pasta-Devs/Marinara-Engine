@@ -1,9 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ListFilter, Shuffle, X } from "lucide-react";
-import { createPortal } from "react-dom";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
-import { parseGreetings } from "../../lib/character-greetings";
+import {
+  compareGreetingTags,
+  hasGreetingTag,
+  matchesGreetingTags,
+  parseGreetings,
+} from "../../lib/character-greetings";
+import { NARROW_PHONE_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { Modal } from "../ui/Modal";
+import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useMessageSwipes } from "../../hooks/use-chats";
 import { useGreetingFilterStore } from "../../stores/greeting-filter.store";
 
@@ -52,12 +59,6 @@ interface GreetingPickerProps {
 
 const SLOTS = [0, 1, 2, 3];
 const NO_PICKS: string[][] = [[], [], [], []];
-/** Ticks within one tag position widen the result; across positions they narrow it. */
-const matches = (tags: string[], picked: string[][], skip = -1) =>
-  picked.every(
-    (values, slot) =>
-      slot === skip || !values.length || values.some((v) => (slot < 3 ? tags[slot] === v : tags.slice(3).includes(v))),
-  );
 
 /** Extras around the pager while a new chat's greeting is being chosen: a tag filter and a random pick. */
 export function GreetingPicker({
@@ -88,7 +89,7 @@ export function GreetingPicker({
         slot,
         values: [
           ...new Set(greetings.flatMap((g) => (slot < 3 ? g.tags.slice(slot, slot + 1) : g.tags.slice(3)))),
-        ].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })),
+        ].sort(compareGreetingTags),
       })).filter((group) => group.values.length > 0),
     [greetings],
   );
@@ -97,14 +98,14 @@ export function GreetingPicker({
   const setFilter = useGreetingFilterStore((s) => s.setFilter);
   const picked = filter?.picked ?? NO_PICKS;
   const ticked = picked.flat();
-  const shown = greetings.filter((g) => matches(g.tags, picked));
+  const shown = greetings.filter((g) => matchesGreetingTags(g.tags, picked));
   const [open, setOpen] = useState(false);
-  // Phones get the panel as a bottom sheet over the whole screen.
+  // Phones get the shared bottom sheet instead of the popover.
   const [phone, setPhone] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || phone) return;
     const close = (event: Event) => {
       if (event instanceof KeyboardEvent) {
         if (event.key !== "Escape") return;
@@ -119,17 +120,17 @@ export function GreetingPicker({
       window.removeEventListener("keydown", close);
       window.removeEventListener("pointerdown", close);
     };
-  }, [open, ref]);
+  }, [open, phone, ref]);
 
   const toggle = (slot: number, value: string) => {
     let next = picked.map((values, i) =>
       i !== slot ? values : values.includes(value) ? values.filter((v) => v !== value) : [...values, value],
     );
-    let found = greetings.filter((g) => matches(g.tags, next));
+    let found = greetings.filter((g) => matchesGreetingTags(g.tags, next));
     // Unticking can leave ticks elsewhere that no longer fit anything; drop those.
     if (!found.length) {
       next = next.map((values, i) => (i === slot ? values : []));
-      found = greetings.filter((g) => matches(g.tags, next));
+      found = greetings.filter((g) => matchesGreetingTags(g.tags, next));
     }
     const active = next.some((values) => values.length);
     setFilter(messageId, active ? { picked: next, indices: found.map((g) => g.index) } : undefined);
@@ -141,66 +142,48 @@ export function GreetingPicker({
     if (others.length) void onSetActiveSwipe(others[Math.floor(Math.random() * others.length)]!.index);
   };
 
-  const panel = (
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-label={t("ui.chat.greetingpicker.heading")}
-      className={cn(
-        "flex flex-col border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shadow-2xl shadow-black/50",
-        phone
-          ? "max-h-[75dvh] w-full rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]"
-          : "absolute bottom-full right-0 z-30 mb-2 max-h-[min(24rem,55dvh)] w-full max-w-md rounded-2xl border",
-      )}
-    >
-      <p className="px-4 pb-2 pt-3 text-[0.8125rem] font-semibold">{t("ui.chat.greetingpicker.heading")}</p>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
-        {groups.map((group) => (
-          <div key={group.slot} className="flex flex-wrap gap-1.5 border-t border-[var(--border)] py-2.5">
-            {group.values.map((value) => {
-              const on = picked[group.slot]!.includes(value);
-              const count = greetings.filter(
-                (g) =>
-                  matches(g.tags, picked, group.slot) &&
-                  (group.slot < 3 ? g.tags[group.slot] === value : g.tags.slice(3).includes(value)),
-              ).length;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  disabled={!on && count === 0}
-                  onClick={() => toggle(group.slot, value)}
-                  className={cn(
-                    CONTROL_CLASS,
-                    "inline-flex items-center gap-1.5 pl-2 pr-3",
-                    on && "!border-[var(--primary)] !bg-[var(--primary)] !text-[var(--primary-foreground)]",
-                  )}
+  const tagGroups = (
+    <>
+      {groups.map((group) => (
+        <div key={group.slot} className="flex flex-wrap gap-1.5 border-t border-[var(--border)] py-2.5">
+          {group.values.map((value) => {
+            const on = picked[group.slot]!.includes(value);
+            const count = greetings.filter(
+              (g) => matchesGreetingTags(g.tags, picked, group.slot) && hasGreetingTag(g.tags, group.slot, value),
+            ).length;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                disabled={!on && count === 0}
+                onClick={() => toggle(group.slot, value)}
+                className={cn(
+                  CONTROL_CLASS,
+                  "inline-flex items-center gap-1.5 pl-2 pr-3",
+                  on && "!border-[var(--primary)] !bg-[var(--primary)] !text-[var(--primary-foreground)]",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-3.5 w-3.5 items-center justify-center rounded border border-current opacity-70"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex h-3.5 w-3.5 items-center justify-center rounded border border-current opacity-70"
-                  >
-                    {on && <Check size="0.7rem" />}
-                  </span>
-                  {value}
-                  <span className="tabular-nums opacity-60">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 border-t border-[var(--border)] px-4 py-2.5 text-[0.75rem]">
-        <span aria-live="polite" className="opacity-70">
-          {t("ui.chat.greetingpicker.shown", { shown: shown.length, total: greetings.length })}
-        </span>
-        <button type="button" onClick={() => setOpen(false)} className={cn(CONTROL_CLASS, "ml-auto px-4")}>
-          {t("ui.chat.greetingpicker.done")}
-        </button>
-      </div>
-    </div>
+                  {on && <Check size="0.7rem" />}
+                </span>
+                {value}
+                <span className="tabular-nums opacity-60">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+  const shownCount = (
+    <span aria-live="polite" className="text-[0.75rem] opacity-70">
+      {t("ui.chat.greetingpicker.shown", { shown: shown.length, total: greetings.length })}
+    </span>
   );
 
   return (
@@ -218,7 +201,7 @@ export function GreetingPicker({
             type="button"
             aria-expanded={open}
             onClick={() => {
-              setPhone(window.matchMedia("(max-width: 639px)").matches);
+              setPhone(matchesMediaQuery(NARROW_PHONE_QUERY));
               setOpen((value) => !value);
             }}
             className={cn(
@@ -258,13 +241,39 @@ export function GreetingPicker({
           <Shuffle size="0.875rem" aria-hidden="true" />
         </button>
       </div>
-      {open &&
-        (phone
-          ? createPortal(
-              <div className="fixed inset-0 z-[9999] flex items-end bg-black/60">{panel}</div>,
-              document.body,
-            )
-          : panel)}
+      {open && !phone && (
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-label={t("ui.chat.greetingpicker.heading")}
+          className="absolute bottom-full right-0 z-30 mb-2 flex max-h-[min(24rem,55dvh)] w-full max-w-md flex-col rounded-2xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shadow-2xl shadow-black/50"
+        >
+          <p className="px-4 pb-2 pt-3 text-[0.8125rem] font-semibold">{t("ui.chat.greetingpicker.heading")}</p>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4">{tagGroups}</div>
+          <div className="flex items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
+            {shownCount}
+            <button type="button" onClick={() => setOpen(false)} className={cn(CONTROL_CLASS, "ml-auto px-4")}>
+              {t("ui.chat.greetingpicker.done")}
+            </button>
+          </div>
+        </div>
+      )}
+      {phone && (
+        <Modal
+          open={open}
+          onClose={() => setOpen(false)}
+          title={t("ui.chat.greetingpicker.heading")}
+          opaque
+          footer={
+            <button type="button" onClick={() => setOpen(false)} className={SHEET_BUTTON_PRIMARY}>
+              {t("ui.chat.greetingpicker.done")}
+            </button>
+          }
+        >
+          {tagGroups}
+          {shownCount}
+        </Modal>
+      )}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {
   greetingBody,
+  greetingTitleOf,
+  matchesGreetingTags,
   parseGreeting,
   parseGreetings,
   setGreetingHeader,
@@ -70,6 +72,17 @@ assert.equal(greetingBody("[OOC] Be kind.\nHi.", false), "[OOC] Be kind.\nHi.");
 
 // A tagged header line still matches its repeat once the tags are set aside.
 assert.equal(parseGreeting("[Ep2] **Rooftop**\nRooftop\nThe door sticks.").preview, "The door sticks.");
+
+// Picking a greeting in the chat: a header repeated with its tags shows once, and the tags stay out of the text.
+assert.equal(greetingBody("[Ep2][hot] Rooftop\n[Ep2][hot] Rooftop\nThe door sticks."), "The door sticks.");
+assert.equal(greetingTitleOf("[Ep2] Rooftop\n\nThe door sticks."), "Rooftop");
+assert.equal(greetingTitleOf("**Car wash**\n*Suzie waves.*"), "Car wash");
+assert.equal(greetingTitleOf("[Ep2] The door sticks. It always does."), "");
+assert.equal(greetingTitleOf("Plain one."), "");
+// Tags at one position widen the filter; tags at two positions narrow it.
+assert.equal(matchesGreetingTags(["Spring", "Calm"], [["Spring", "Winter"], [], [], []]), true);
+assert.equal(matchesGreetingTags(["Spring", "Calm"], [["Spring"], ["Trouble"], [], []]), false);
+assert.equal(matchesGreetingTags(["Spring", "Calm"], [["Spring"], ["Trouble"], [], []], 1), true);
 
 console.log("greeting-tags regression passed");
 

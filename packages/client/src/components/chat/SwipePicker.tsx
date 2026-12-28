@@ -10,6 +10,10 @@ import {
   parseGreeting,
   parseGreetings,
   type GreetingEntry,
+  compareGreetingTags,
+  greetingTagSlot,
+  hasGreetingTag,
+  matchesGreetingTags,
 } from "../../lib/character-greetings";
 import { cn } from "../../lib/utils";
 import { RoleplayMessagePreview } from "./ChatMessage";
@@ -30,13 +34,6 @@ interface SwipePickerProps {
 }
 
 type Row = GreetingEntry & { index: number; haystack: string; body: string };
-/** Tag positions 4 and later share the last filter group. */
-const tagSlot = (position: number) => Math.min(position, 3);
-const byTag = (a: string, b: string) =>
-  Number(a === "Any") - Number(b === "Any") || a.localeCompare(b, undefined, { numeric: true });
-const hasTag = (row: Row, slot: number, value: string) =>
-  slot < 3 ? row.tags[slot] === value : row.tags.slice(3).includes(value);
-
 /**
  * Swipe picker for any message. On the chat's first message every alternate greeting is a swipe,
  * so this is also the greeting picker; leading `[tag]` groups in the text become filter chips.
@@ -87,16 +84,13 @@ export function SwipePicker({
 
   const groups = useMemo(() => {
     const values = [new Set<string>(), new Set<string>(), new Set<string>(), new Set<string>()];
-    for (const row of rows) row.tags.forEach((tag, position) => values[tagSlot(position)]!.add(tag));
-    return values.map((set) => [...set].sort(byTag));
+    for (const row of rows) row.tags.forEach((tag, position) => values[greetingTagSlot(position)]!.add(tag));
+    return values.map((set) => [...set].sort(compareGreetingTags));
   }, [rows]);
 
   const needle = query.trim().toLowerCase();
   const matches = (row: Row, skipSlot: number) =>
-    (!needle || row.haystack.includes(needle)) &&
-    filters.every(
-      (picked, slot) => slot === skipSlot || !picked.length || picked.some((value) => hasTag(row, slot, value)),
-    );
+    (!needle || row.haystack.includes(needle)) && matchesGreetingTags(row.tags, filters, skipSlot);
 
   // Sections by the first tag in card order; keyboard order follows the visual order.
   const bySection = new Map<string, Row[]>();
@@ -105,7 +99,7 @@ export function SwipePicker({
     const key = row.tags[0] ?? "";
     bySection.set(key, [...(bySection.get(key) ?? []), row]);
   }
-  const sections = [...bySection.entries()].sort(([a], [b]) => Number(!a) - Number(!b) || byTag(a, b));
+  const sections = [...bySection.entries()].sort(([a], [b]) => Number(!a) - Number(!b) || compareGreetingTags(a, b));
   const visible = sections.flatMap(([, sectionRows]) => sectionRows);
   // On wide screens the pane next to the list reads the active row; on phones it replaces the list while reading.
   const reader = visible[activeRow];
@@ -190,7 +184,7 @@ export function SwipePicker({
   const chips = groups.map((values, slot) =>
     values.map((value) => {
       const on = filters[slot]!.includes(value);
-      const count = rows.filter((row) => matches(row, slot) && hasTag(row, slot, value)).length;
+      const count = rows.filter((row) => matches(row, slot) && hasGreetingTag(row.tags, slot, value)).length;
       return (
         <button
           key={`${slot}-${value}`}

@@ -32,6 +32,22 @@ export function parseGreeting(text: string, allowTags = true): GreetingEntry {
   return { tags, title: plain.slice(0, end).trim(), preview: match ? dropRepeatedHeader(rest, preview) : preview };
 }
 
+/** Tag positions 4 and later share the last filter group. */
+export const greetingTagSlot = (position: number) => Math.min(position, 3);
+
+export const hasGreetingTag = (tags: readonly string[], slot: number, value: string) =>
+  slot < 3 ? tags[slot] === value : tags.slice(3).includes(value);
+
+/** Ticks within one tag position widen the result; across positions they narrow it. */
+export const matchesGreetingTags = (tags: readonly string[], picked: readonly string[][], skipSlot = -1) =>
+  picked.every(
+    (values, slot) => slot === skipSlot || !values.length || values.some((value) => hasGreetingTag(tags, slot, value)),
+  );
+
+/** Filter order: numbers count as numbers, and "Any" goes last. */
+export const compareGreetingTags = (a: string, b: string) =>
+  Number(a === "Any") - Number(b === "Any") || a.localeCompare(b, undefined, { numeric: true });
+
 /** Lists from this size on get search and filters, in the picker and in the character editor. */
 export const GREETING_LIST_MIN = 8;
 
