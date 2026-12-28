@@ -306,6 +306,7 @@ import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { SourceModeSettings } from "./settings/SourceModeSettings";
 import { FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
+import { DesktopChannelSettings } from "./settings/DesktopChannelSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
   ExternalExtensionsPhoneNote,
@@ -9502,6 +9503,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       >
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-2">
+            {hasSetting("release-channel") && serverIsDesktopApp && (
+              <DesktopChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
+            )}
             {hasSetting("release-channel") && !serverIsDesktopApp && (
               <>
                 <div

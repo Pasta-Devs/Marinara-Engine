@@ -1,5 +1,3 @@
-/** The UI overhaul playtest branch on Pasta-Devs, offered as its own release channel. */
-
 /**
  * Ordinary in-app updates remain opt-in. A deliberate release-channel switch
  * from a loopback browser is allowed because the channel selector is itself the

@@ -53,12 +53,34 @@ export class SourceError extends Error {
 /**
  * The source files of the commit the app was made from, by path from the repository's root: each one's size and the
  * SHA-256 of its bytes as an archive of the commit has them. The storage format is that of the app's own Engine, and
- * download is the size of the archive as GitHub sends it, about.
+ * download is the size of the archive as GitHub sends it, about. A release channel's list (channel-mode.mjs) comes from
+ * GitHub's tree of the commit instead: `hash` is "git-blob" then, and each file has the size and the SHA-1 that git
+ * stores for it (gitBlobHash).
  * @typedef {{ version: string, commit: string, bytes: number, storageFormat?: number, download?: number,
- *   files: Record<string, [size: number, sha256: string]> }} SourceList
+ *   hash?: "git-blob", files: Record<string, [size: number, hash: string]> }} SourceList
  */
 
 export const sha256 = (/** @type {Uint8Array} */ bytes) => createHash("sha256").update(bytes).digest("hex");
+/** The id git gives a file's bytes, as a tree lists it. @param {Uint8Array} bytes */
+export const gitBlobHash = (bytes) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+/**
+ * A file as git stores it, from its bytes in an archive. .gitattributes has *.bat checked out with CRLF, and the archive
+ * has them so too: git stores them with LF. Every other file is stored as the archive has it (`* text=auto eol=lf`).
+ * @param {string} path @param {Uint8Array} bytes
+ */
+export function asStored(path, bytes) {
+  if (!path.endsWith(".bat")) return bytes;
+  return Buffer.from(Buffer.from(bytes).toString("latin1").replaceAll("\r\n", "\n"), "latin1");
+}
+/**
+ * Whether bytes from an archive are the file that the list names: its size and its hash.
+ * @param {SourceList} list @param {string} path @param {Uint8Array} bytes @param {[number, string]} listed
+ */
+function matches(list, path, bytes, [size, hash]) {
+  if (list.hash !== "git-blob") return bytes.length === size && sha256(bytes) === hash;
+  const stored = asStored(path, bytes);
+  return stored.length === size && gitBlobHash(stored) === hash;
+}
 const TAR_BLOCK = 512;
 
 /**
@@ -179,7 +201,9 @@ export function readList(folder) {
  * header; the folders have headers too.
  * @param {SourceList} list
  */
-const mostBytes = ({ bytes, files }) => bytes + Object.keys(files).length * 8 * TAR_BLOCK + MIB;
+const mostBytes = ({ bytes, files, hash }) =>
+  // A .bat file has a CR more on each line in the archive than git's size says: twice the size covers it.
+  bytes * (hash === "git-blob" ? 2 : 1) + Object.keys(files).length * 8 * TAR_BLOCK + MIB;
 
 /**
  * Unpacks an archive of the source into an empty folder and checks it against the list: exactly the listed files, each
@@ -196,11 +220,14 @@ export async function unpackSource(chunks, list, folder, onProgress = () => {}) 
     const path = pathInside(entry.path);
     if (path === null || entry.kind !== "file")
       throw new SourceError("different", `${entry.path} is no file of the source`);
-    const [size, hash] = wanted.get(path) ?? [];
-    if (size === undefined) throw new SourceError("different", `${path} is not in the list, or is there twice`);
-    if (entry.size !== size) throw new SourceError("different", `${path} has ${entry.size} bytes instead of ${size}`);
+    const listed = wanted.get(path);
+    if (listed === undefined) throw new SourceError("different", `${path} is not in the list, or is there twice`);
+    const [size] = listed;
+    // The size of a .bat file in a channel's list is git's, without its CRs.
+    const sized = list.hash === "git-blob" && path.endsWith(".bat") ? entry.size >= size : entry.size === size;
+    if (!sized) throw new SourceError("different", `${path} has ${entry.size} bytes instead of ${size}`);
     const bytes = await entry.read();
-    if (sha256(bytes) !== hash) throw new SourceError("different", `${path} has another hash`);
+    if (!matches(list, path, bytes, listed)) throw new SourceError("different", `${path} has another hash`);
     wanted.delete(path);
     const target = join(folder, path);
     await mkdir(dirname(target), { recursive: true });
@@ -250,7 +277,8 @@ export async function readOriginals(archive, list, paths) {
     const path = entry.kind === "file" ? pathInside(entry.path) : null;
     if (path === null || !wanted.delete(path)) continue;
     const bytes = Buffer.from(await entry.read());
-    if (sha256(bytes) !== list.files[path]?.[1])
+    const listed = list.files[path];
+    if (!listed || !matches(list, path, bytes, listed))
       throw new SourceError("different", `${path} in ${archive} has another hash`);
     found.set(path, bytes);
     if (wanted.size === 0) break;
