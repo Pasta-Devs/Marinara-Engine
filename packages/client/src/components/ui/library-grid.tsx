@@ -1,7 +1,33 @@
 // The grid view of the sidebar libraries: the same rows, drawn as tiles.
+import type { ComponentProps } from "react";
+import type { LucideIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useUIStore, type CardLibraryKind } from "../../stores/ui.store";
+import { usePanelListColumns } from "../layout/panel-layout";
+import { PanelVirtualList } from "../panels/PanelVirtualList";
+import { ListGridSwitch } from "./ListGridSwitch";
 
 /** Three tiles in a sidebar, more once a floating panel window is wide. */
-export const libraryGridColumns = (width: number) => Math.max(3, Math.floor(width / 130));
+const libraryGridColumns = (width: number) => Math.max(3, Math.floor(width / 130));
+
+/** A sidebar collection, as list rows or as grid tiles. In the grid, style each row with the classes below. */
+export function LibraryList({
+  grid,
+  listKey,
+  estimateSize,
+  ...props
+}: Omit<ComponentProps<typeof PanelVirtualList>, "columns"> & { grid: boolean }) {
+  const listColumns = usePanelListColumns();
+  return (
+    <PanelVirtualList
+      {...props}
+      columns={grid ? libraryGridColumns : listColumns}
+      // Tiles and rows differ in height, so each view remembers its own measurements.
+      listKey={grid ? `grid:${listKey}` : listKey}
+      estimateSize={grid ? 130 : estimateSize}
+    />
+  );
+}
 
 /** Turns a list row into a tile. Merge it after the row's own classes. */
 export const GRID_ROW_CLASS = "h-full min-h-0 flex-col items-stretch justify-start gap-1 p-1";
@@ -19,5 +45,47 @@ export function GridCaption({ name, detail }: { name: string; detail?: string | 
       </span>
       {detail && <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">{detail}</span>}
     </span>
+  );
+}
+
+/** The heading above a sidebar's items: what they are, how many, and the list/grid switch. */
+export function LibrarySectionHeader({
+  kind,
+  icon: Icon,
+  label,
+  count,
+  selected,
+}: {
+  kind: CardLibraryKind;
+  icon: LucideIcon;
+  label: string;
+  /** Items shown below, with a "+" while more pages are waiting. */
+  count: number | string;
+  /** How many are selected, in selection mode. */
+  selected?: number;
+}) {
+  const { t } = useTranslation();
+  const grid = useUIStore((s) => !!s.libraryGridView[kind]);
+  const toggle = useUIStore((s) => s.toggleLibraryGridView);
+  return (
+    <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+      <Icon size="0.6875rem" />
+      <span>
+        {label} ({count})
+      </span>
+      {selected !== undefined && (
+        <span className="text-[0.625rem] font-normal normal-case">
+          · {selected} {t("ui.panels.npcdefaultvoicepool.selected")}
+        </span>
+      )}
+      <span className="ml-auto">
+        <ListGridSwitch
+          grid={grid}
+          onChange={(next) => {
+            if (next !== grid) toggle(kind);
+          }}
+        />
+      </span>
+    </div>
   );
 }

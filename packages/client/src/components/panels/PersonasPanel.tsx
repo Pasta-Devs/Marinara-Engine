@@ -66,13 +66,12 @@ import {
   GRID_CHECKBOX_CLASS,
   GRID_ROW_CLASS,
   GridCaption,
-  libraryGridColumns,
+  LibrarySectionHeader,
+  LibraryList,
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
-import { PanelVirtualList } from "./PanelVirtualList";
-import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import {
@@ -131,7 +130,6 @@ function getPersonaPreviewMetadata(p: Persona): string | null {
 
 export function PersonasPanel() {
   // #10024: a wide floating window lays the rows out in columns.
-  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("persona");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const { t: localizeUi } = useUiTranslation();
@@ -149,7 +147,6 @@ export function PersonasPanel() {
     useUIStore((s) => s.openPersonaDetail),
   );
   const grid = useUIStore((s) => !!s.libraryGridView.personas);
-  const toggleLibraryGridView = useUIStore((s) => s.toggleLibraryGridView);
   const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
   /** A tap on a card: the grid previews it, the list opens its editor. */
   const openCard = (id: string, name: string) => (grid ? setPreview({ id, name }) : openPersonaDetail(id));
@@ -870,12 +867,12 @@ export function PersonasPanel() {
               </p>
             )
           ) : (
-            <PanelVirtualList
-              columns={grid ? libraryGridColumns : listColumns}
-              listKey={grid ? `grid:${`personas:folder:${group.id}`}` : `personas:folder:${group.id}`}
+            <LibraryList
+              grid={grid}
+              listKey={`personas:folder:${group.id}`}
               count={renderableMemberIds.length}
               getItemKey={(index) => renderableMemberIds[index]!}
-              estimateSize={grid ? 130 : 56}
+              estimateSize={56}
               gap={2}
               pinnedIndex={draggedPersonaId ? renderableMemberIds.indexOf(draggedPersonaId) : -1}
               renderRow={(index) => {
@@ -1059,7 +1056,6 @@ export function PersonasPanel() {
     <div className="flex min-h-full flex-col gap-2 p-3">
       <LibraryToolbar
         tone="personas"
-        view={{ grid, onToggle: () => toggleLibraryGridView("personas") }}
         library={{
           download: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.download"),
@@ -1153,6 +1149,14 @@ export function PersonasPanel() {
 
       <div className="flex flex-col gap-0.5">{groupTree.roots.map(renderFolder)}</div>
 
+      <LibrarySectionHeader
+        kind="personas"
+        icon={VenetianMask}
+        label={localizeUi("navigation.topbar.personas")}
+        count={`${visibleRootPersonas.length}${!clientOnlyPersonaFilterActive && personaPages.hasNextPage ? "+" : ""}`}
+        selected={selectionMode ? selectedPersonaIds.size : undefined}
+      />
+
       {isLoading && <PanelListSkeleton rows={2} rowClassName="h-16 rounded-xl" />}
 
       {!isLoading && list.length === 0 && (
@@ -1181,12 +1185,12 @@ export function PersonasPanel() {
         </div>
       )}
 
-      <PanelVirtualList
-        columns={grid ? libraryGridColumns : listColumns}
-        listKey={grid ? "grid:personas:root" : "personas:root"}
+      <LibraryList
+        grid={grid}
+        listKey="personas:root"
         count={visibleRootPersonas.length}
         getItemKey={(index) => visibleRootPersonas[index]!.id}
-        estimateSize={grid ? 130 : 64}
+        estimateSize={64}
         gap={4}
         pinnedIndex={draggedRootIndex}
         paging={

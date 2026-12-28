@@ -79,15 +79,14 @@ import {
   GRID_CHECKBOX_CLASS,
   GRID_ROW_CLASS,
   GridCaption,
-  libraryGridColumns,
+  LibrarySectionHeader,
+  LibraryList,
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { LorebookSelectionEnableActions } from "./library/LorebookSelectionEnableActions";
 import { LorebookSetsSection } from "./library/LorebookSetsSection";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
-import { PanelVirtualList } from "./PanelVirtualList";
-import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -119,7 +118,6 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export function LorebooksPanel() {
   // #10024: a wide floating window lays the rows out in columns.
-  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("lorebook");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const { data: lorebookFolders = [] } = useLibraryFolders("lorebooks");
@@ -234,7 +232,6 @@ export function LorebooksPanel() {
         : undefined,
   });
   const grid = useUIStore((s) => !!s.libraryGridView.lorebooks);
-  const toggleLibraryGridView = useUIStore((s) => s.toggleLibraryGridView);
   const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
   const lorebooks = useMemo(() => flattenLorebookPages(lorebookPages.data), [lorebookPages.data]);
   // Read from the list, so the preview follows its Active switch and closes when the lorebook is deleted.
@@ -988,12 +985,12 @@ export function LorebooksPanel() {
               </p>
             )
           ) : (
-            <PanelVirtualList
-              columns={grid ? libraryGridColumns : listColumns}
-              listKey={grid ? `grid:${`lorebooks:folder:${folder.id}`}` : `lorebooks:folder:${folder.id}`}
+            <LibraryList
+              grid={grid}
+              listKey={`lorebooks:folder:${folder.id}`}
               count={folderItems.length}
               getItemKey={(index) => folderItems[index]!.id}
-              estimateSize={grid ? 130 : 64}
+              estimateSize={64}
               gap={2}
               pinnedIndex={folderItems.findIndex((lb) => lb.id === draggedLorebookId)}
               renderRow={(index) => renderLorebookRow(folderItems[index]!)}
@@ -1008,7 +1005,6 @@ export function LorebooksPanel() {
     <div className="flex min-h-full flex-col gap-2 p-3">
       <LibraryToolbar
         tone="lorebooks"
-        view={{ grid, onToggle: () => toggleLibraryGridView("lorebooks") }}
         library={{
           download: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.download"),
@@ -1160,6 +1156,14 @@ export function LorebooksPanel() {
 
       <div className="flex flex-col gap-0.5">{lorebookFolderTree.roots.map(renderLorebookFolder)}</div>
 
+      <LibrarySectionHeader
+        kind="lorebooks"
+        icon={BookOpen}
+        label={localizeUi("navigation.topbar.lorebooks")}
+        count={`${rootLorebooks.length}${lorebookPages.hasNextPage ? "+" : ""}`}
+        selected={selectionMode ? selectedLorebookIds.size : undefined}
+      />
+
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
       {!isLoading && sorted.length === 0 && (
@@ -1195,12 +1199,12 @@ export function LorebooksPanel() {
             </div>
           )}
 
-          <PanelVirtualList
-            columns={grid ? libraryGridColumns : listColumns}
-            listKey={grid ? "grid:lorebooks:root" : "lorebooks:root"}
+          <LibraryList
+            grid={grid}
+            listKey="lorebooks:root"
             count={rootLorebooks.length}
             getItemKey={(index) => rootLorebooks[index]!.id}
-            estimateSize={grid ? 130 : 64}
+            estimateSize={64}
             gap={4}
             pinnedIndex={rootLorebooks.findIndex((lb) => lb.id === draggedLorebookId)}
             paging={{

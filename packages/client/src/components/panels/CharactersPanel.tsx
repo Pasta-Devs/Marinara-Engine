@@ -87,14 +87,13 @@ import {
   GRID_CHECKBOX_CLASS,
   GRID_ROW_CLASS,
   GridCaption,
-  libraryGridColumns,
+  LibrarySectionHeader,
+  LibraryList,
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { Avatar } from "../ui/Avatar";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
-import { PanelVirtualList } from "./PanelVirtualList";
-import { usePanelListColumns } from "../layout/panel-layout";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
@@ -188,7 +187,6 @@ function getCharacterPreviewMetadata(char: ParsedCharacterRow): string | null {
 
 export function CharactersPanel() {
   // #10024: a wide floating window lays the rows out in columns.
-  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("character");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const { t: localizeUi } = useUiTranslation();
@@ -207,7 +205,6 @@ export function CharactersPanel() {
     useUIStore((s) => s.openCharacterDetail),
   );
   const grid = useUIStore((s) => !!s.libraryGridView.characters);
-  const toggleLibraryGridView = useUIStore((s) => s.toggleLibraryGridView);
   const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const sort = useUIStore((s) => s.characterLibrarySort);
@@ -1109,12 +1106,12 @@ export function CharactersPanel() {
                 {localizeUi("ui.panels.characterspanel.dropCharactersHere")}
               </div>
             )}
-          <PanelVirtualList
-            columns={grid ? libraryGridColumns : listColumns}
-            listKey={grid ? `grid:${`characters:folder:${group.id}`}` : `characters:folder:${group.id}`}
+          <LibraryList
+            grid={grid}
+            listKey={`characters:folder:${group.id}`}
             count={renderableMemberIds.length}
             getItemKey={(index) => renderableMemberIds[index]!}
-            estimateSize={grid ? 130 : 48}
+            estimateSize={48}
             gap={2}
             pinnedIndex={draggedCharacterId ? renderableMemberIds.indexOf(draggedCharacterId) : -1}
             renderRow={(index) => {
@@ -1448,7 +1445,6 @@ export function CharactersPanel() {
     >
       <LibraryToolbar
         tone="characters"
-        view={{ grid, onToggle: () => toggleLibraryGridView("characters") }}
         library={{
           download: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.download"),
@@ -1559,17 +1555,13 @@ export function CharactersPanel() {
         {groupTree.roots.map(renderFolder)}
       </div>
 
-      {/* Characters Section Header */}
-      <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-        <User size="0.6875rem" />
-        {localizeUi("ui.panels.characterspanel.characters")}
-        {filteredCharacters.length})
-        {selectionMode && (
-          <span className="text-[0.625rem] font-normal normal-case">
-            · {selectedCharacterIds.size} {localizeUi("ui.panels.npcdefaultvoicepool.selected")}
-          </span>
-        )}
-      </div>
+      <LibrarySectionHeader
+        kind="characters"
+        icon={User}
+        label={localizeUi("navigation.topbar.characters")}
+        count={filteredCharacters.length}
+        selected={selectionMode ? selectedCharacterIds.size : undefined}
+      />
 
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
@@ -1603,12 +1595,12 @@ export function CharactersPanel() {
         </div>
       )}
 
-      <PanelVirtualList
-        columns={grid ? libraryGridColumns : listColumns}
-        listKey={grid ? "grid:characters:root" : "characters:root"}
+      <LibraryList
+        grid={grid}
+        listKey="characters:root"
         count={visibleRootCharacters.length}
         getItemKey={(index) => visibleRootCharacters[index]!.id}
-        estimateSize={grid ? 130 : 80}
+        estimateSize={80}
         gap={4}
         pinnedIndex={draggedRootIndex}
         className="min-h-8 shrink-0 rounded-xl transition-colors"

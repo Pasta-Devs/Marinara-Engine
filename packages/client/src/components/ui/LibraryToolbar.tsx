@@ -16,8 +16,6 @@ import {
   ChevronsUpDown,
   Download,
   FolderPlus,
-  LayoutGrid,
-  List,
   MoreHorizontal,
   Plus,
   type LucideIcon,
@@ -72,8 +70,6 @@ interface LibraryToolbarProps {
     extraOptions?: { value: string; label: string }[];
     tokenSort?: boolean;
   };
-  /** The list/grid button next to the sort menu. */
-  view?: { grid: boolean; onToggle: () => void };
   /** Overflow menu (`⋯`) anchored in the trailing square button slot after Search / Sort. */
   moreActions?: {
     label?: string;
@@ -406,7 +402,6 @@ export function LibraryToolbar({
   sort,
   moreActions,
   folder,
-  view,
   children,
 }: LibraryToolbarProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -525,21 +520,6 @@ export function LibraryToolbar({
               className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
             />
           </div>
-        )}
-        {view && (
-          <IconButton
-            onClick={view.onToggle}
-            size="small"
-            className="h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
-            label={localizeUi(view.grid ? "ui.gameAssets.toolbar.listView" : "ui.gameAssets.toolbar.gridView")}
-            data-library-view-toggle=""
-          >
-            {view.grid ? (
-              <List size="0.875rem" aria-hidden="true" />
-            ) : (
-              <LayoutGrid size="0.875rem" aria-hidden="true" />
-            )}
-          </IconButton>
         )}
         {allMoreItems.length > 0 && (
           <>
