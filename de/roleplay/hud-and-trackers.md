@@ -98,6 +98,29 @@ In **Agent activity** lässt du alle Tracker erneut laufen, wiederholst fehlgesc
 
 > **Warnung:** **Clear Trackers** löscht den gesamten erfassten Weltzustand des Chats und lässt sich nicht rückgängig machen.
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## Tracker aus früheren Nachrichten füllen
+
+Tracker lesen nur die neuesten Nachrichten. Wenn du in einem langen Chat einen Tracker einschaltest oder einen Balken oder ein eigenes Feld hinzufügst, lass ihn mit **Backfill Trackers** (Tracker nachholen) die Nachrichten lesen, die ihm fehlen.
+
+Bevor du anfängst: Schalte die Tracker für diesen Chat ein. Ein Durchlauf schickt viele Anfragen an das Modell. Sieh dir deshalb zuerst die Zahl an, die das Fenster zeigt.
+
+1. Öffne [Agent activity](getting-started.md#agent-activity) und klick unter **Re-run Trackers** (Tracker erneut laufen lassen) auf **Backfill Trackers**.
+2. Entferne unter **Trackers** das Häkchen bei jedem Tracker, der nicht laufen soll.
+3. Wähle unter **Messages** (Nachrichten) entweder **Whole chat** (ganzer Chat) oder **Last messages** (letzte Nachrichten) und eine Zahl. Der ganze Chat beginnt bei der Nachricht, die du mit **Mark as new start** (als neuen Anfang markieren) markiert hast, falls es eine gibt. Nachrichten, die vor der KI verborgen sind, bleiben außen vor.
+4. Stell **Messages per step** (Nachrichten pro Schritt) ein. So viele Nachrichten lesen die Tracker auf einmal, von alt nach neu.
+5. Prüf die Zeile ganz unten, zum Beispiel "12 steps, about 12 requests." (12 Schritte, etwa 12 Anfragen), und klick auf **Start Backfill** (Nachholen starten).
+
+Das Fenster zeigt, welche Nachrichten die Tracker gerade lesen. Du kannst es schließen und im Chat weiterlesen, aber bis zum Ende keine Nachricht senden. Um es wieder zu öffnen, klick in Agent activity auf **Show Backfill Progress** (Fortschritt zeigen). Am Ende erscheint eine Meldung, und die Tracker zeigen die neuen Werte. Sie sind an der neuesten Antwort gespeichert.
+
+- **Keep values that are already filled in** (bereits ausgefüllte Werte behalten; standardmäßig an): füllt nur, was leer ist oder noch seinen Startwert hat. Schalte es aus, um die jetzigen Werte zu ersetzen. [Gesperrte Felder](#lock-mode) behalten ihren Wert in beiden Fällen.
+- **Messages per step**: 5 bis 100, standardmäßig 20. Mit weniger Nachrichten pro Schritt erfassen die Tracker mehr Einzelheiten, und es passt auch bei Modellen mit kleinem Kontextfenster (der Textmenge, die ein Modell auf einmal lesen kann). Mit mehr Nachrichten pro Schritt sind es weniger Anfragen.
+
+Vor dem Ende wird nichts gespeichert. Wenn du auf **Stop** (Stopp) klickst, Marinara schließt oder ein Schritt zweimal fehlschlägt, bleiben die Tracker, wie sie waren.
+
+Falls es nicht geklappt hat: Die Fehlermeldung nennt die Nachrichten, die die Tracker nicht lesen konnten. Starte noch einmal mit weniger **Messages per step** oder nimm für die Tracker-Agenten ein Modell mit größerem Kontextfenster.
+
 <a id="the-trackers-window"></a>
 
 ## Das Trackers-Fenster

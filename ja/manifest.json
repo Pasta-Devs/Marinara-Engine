@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "01d82d461c6a2e9a4149684a49b6391be772dd68",
+  "sourceCommit": "90d977bd7596451278e7c65d1f748c27cf8da35d",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -744,8 +744,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "70e80d2dcecab32ecc16228fc39057ebd9103a1b973d1aefb1c09b097ffad842",
-      "bytes": 29108
+      "sha256": "6a840ec8785e43b540535fd7ae9aed7f86fea682d3bdc5266c9824ca7bb9956f",
+      "bytes": 32457
     },
     {
       "path": "roleplay/narrative-director.md",

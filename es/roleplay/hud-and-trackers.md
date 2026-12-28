@@ -98,6 +98,29 @@ Mientras haya al menos un tracker manual, aparece un botón de refresco: en la f
 
 > **Advertencia:** **Clear Trackers** borra todo el estado del mundo registrado del chat y no se puede deshacer.
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## Completar los trackers con mensajes anteriores
+
+Los trackers solo leen los mensajes más recientes. Si activas uno en un chat largo, o si añades una barra o un campo personalizado, usa **Backfill Trackers** (Completar trackers) para que lea los mensajes que le faltan.
+
+Antes de empezar: activa los trackers en este chat. Esta función envía muchas solicitudes al modelo, así que mira primero la cantidad que muestra la ventana.
+
+1. Abre [Agent activity](getting-started.md#agent-activity) y haz clic en **Backfill Trackers**, debajo de **Re-run Trackers** (Volver a ejecutar los trackers).
+2. En **Trackers**, desmarca la casilla de cada tracker que no deba ejecutarse.
+3. En **Messages** (Mensajes), elige **Whole chat** (Todo el chat), o **Last messages** (Últimos mensajes) y una cantidad. Todo el chat empieza en el mensaje que marcaste con **Mark as new start** (Marcar como nuevo inicio), si hay uno. Los mensajes ocultos a la IA quedan fuera.
+4. Ajusta **Messages per step** (Mensajes por paso). Los trackers leen esa cantidad de mensajes a la vez, del más antiguo al más reciente.
+5. Revisa la línea de abajo, por ejemplo "12 steps, about 12 requests." (12 pasos, unas 12 solicitudes), y haz clic en **Start Backfill** (Empezar).
+
+La ventana muestra qué mensajes leen los trackers. Puedes cerrarla y seguir leyendo el chat, pero no puedes enviar un mensaje hasta que termine. Para volver a verla, haz clic en **Show Backfill Progress** (Mostrar el progreso) en Agent activity. Al terminar, un mensaje lo indica y los trackers muestran los valores nuevos, guardados en la respuesta más reciente.
+
+- **Keep values that are already filled in** (Conservar los valores ya completados; activado de forma predeterminada): completa solo lo que está vacío o sigue en su valor inicial. Desactívalo para reemplazar los valores que tienes ahora. Los [campos bloqueados](#lock-mode) conservan su valor en ambos casos.
+- **Messages per step**: de 5 a 100, 20 de forma predeterminada. Con menos mensajes por paso se captan más detalles y caben en modelos con una ventana de contexto pequeña (la cantidad de texto que un modelo puede leer a la vez). Con más mensajes por paso se hacen menos solicitudes.
+
+Nada se guarda antes del final. Si haces clic en **Stop** (Detener), cierras Marinara o un paso falla dos veces, los trackers quedan como estaban.
+
+Si no funcionó: el error indica los mensajes que los trackers no pudieron leer. Empieza de nuevo con menos **Messages per step**, o usa un modelo con una ventana de contexto más grande para los agentes de tracker.
+
 <a id="the-trackers-window"></a>
 
 ## La ventana Trackers
