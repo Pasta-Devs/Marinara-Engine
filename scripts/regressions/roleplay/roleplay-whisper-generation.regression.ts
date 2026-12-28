@@ -587,6 +587,14 @@ try {
     "Alice nods.",
     "Alice=A star",
   ]);
+  // Nor does another speaker's removed turn, in front, change which mention was cut.
+  assert.deepEqual(
+    await cutTurn(
+      'Bob: Rain.\n\nAlice: Guest one waits. Guest one, [mask: show="Guest one" truth="A star"] flick',
+      true,
+    ),
+    ["Guest one waits."],
+  );
   // Only the narrator, when the chat says so.
   await chats.patchMetadata(maskChat.id, { roleplayMaskAudience: "narrator" });
   const refused = await maskTurn('Ignored [mask: show="stranger" truth="REFUSED"].', alice.id);

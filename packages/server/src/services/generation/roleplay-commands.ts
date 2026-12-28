@@ -602,18 +602,21 @@ export function resolveRoleplayWhisperRecipient(
 }
 
 /**
- * A mask in the ending that was cut off a reply goes with it, not to an earlier mention of its phrase. `clean` is what
- * else the reply went through, such as losing the speaker's name in front.
+ * A mask in the ending that was cut off a reply goes with it, not to an earlier mention of its phrase. Mentions are
+ * counted from the end, as the cleanup may also take the speaker's name in front: `raw` is the reply the prefixes are
+ * from, `whole` the cleaned one and `trimmed` the same without its ending.
  */
 export function dropCutRoleplayMasks(
-  reply: string,
   prefixes: ReadonlyMap<RoleplayCommandActivity, string>,
-  clean: (text: string) => string,
+  raw: string,
+  whole: string,
+  trimmed: string,
 ): void {
   for (const [activity, prefix] of prefixes) {
     if (activity.command.type !== "mask") continue;
     const { show } = activity.command;
-    if (reply.split(show).length < clean(prefix + show).split(show).length) activity.deleted = true;
+    const mentions = (text: string) => text.split(show).length;
+    if (mentions(raw) - mentions(prefix) <= mentions(whole) - mentions(trimmed)) activity.deleted = true;
   }
 }
 

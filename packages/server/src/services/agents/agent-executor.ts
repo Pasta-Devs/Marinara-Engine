@@ -92,7 +92,7 @@ import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
 import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
-import { showRoleplayMasksIn, withRoleplayMaskLine } from "../generation/roleplay-commands.js";
+import { showRoleplayMasks, showRoleplayMasksIn, withRoleplayMaskLine } from "../generation/roleplay-commands.js";
 import { normalizeCyoaChoiceOutput } from "./cyoa-choice-normalization.js";
 import { getAssetManifest } from "../game/asset-manifest.service.js";
 import { toolRoundsAsText } from "../tools/tool-executor.js";
@@ -4302,11 +4302,7 @@ function placeInventoryTrackerRootRows(
 }
 
 /** Parse the raw LLM response into a typed result, without the truth of any [mask: …] copied from the story. */
-function parseAgentResponse(...args: Parameters<typeof readAgentResponse>): ReturnType<typeof readAgentResponse> {
-  return showRoleplayMasksIn(readAgentResponse(...args));
-}
-
-function readAgentResponse(
+function parseAgentResponse(
   config: Pick<AgentExecConfig, "type" | "settings">,
   responseText: string,
   context?: Pick<AgentContext, "gameState">,
@@ -4321,7 +4317,7 @@ function readAgentResponse(
       // Repairing a cut-off inventory array turns missing rows into deletions.
       // Require complete JSON before any saved inventory can be replaced.
       const jsonStr = extractJson(responseText, resultType !== "inventory_tracker_update");
-      const parsedData: unknown = JSON.parse(jsonStr);
+      const parsedData: unknown = showRoleplayMasksIn(JSON.parse(jsonStr));
       if (!parsedData || typeof parsedData !== "object" || Array.isArray(parsedData)) {
         throw new Error("Structured agent response must be a JSON object");
       }
@@ -4356,7 +4352,7 @@ function readAgentResponse(
           const names = placement.unplaced.join(", ");
           logger.warn("[agent] %s returned ungrouped inventory changes it could not place: %s", config.type, names);
           const reason = `Changes to ${names} named no group, and no single tracked group holds them. Put every change under "currencies", "equipped" or "inventory".`;
-          return { type: resultType, data: { raw: responseText, parseError: true, reason } };
+          return { type: resultType, data: { raw: showRoleplayMasks(responseText), parseError: true, reason } };
         }
         if (placement.placed > 0) {
           logger.warn(
@@ -4374,13 +4370,13 @@ function readAgentResponse(
       }
       return { type: resultType, data };
     } catch {
-      return { type: resultType, data: { raw: responseText, parseError: true } };
+      return { type: resultType, data: { raw: showRoleplayMasks(responseText), parseError: true } };
     }
   }
 
   // Text-based context-injection agents. Sanitize before injection so
   // leaked tracker/roleplay content can't reach the main prompt.
-  return { type: resultType, data: { text: sanitizeTextAgentResponse(responseText) } };
+  return { type: resultType, data: { text: showRoleplayMasks(sanitizeTextAgentResponse(responseText)) } };
 }
 
 /** Extract JSON from a response that may contain markdown fences. */

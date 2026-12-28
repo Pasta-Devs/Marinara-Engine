@@ -3815,7 +3815,11 @@ export const ChatMessage = memo(function ChatMessage({
       const phrase = fullText.slice(start, end);
       const node = HTML_TAG_RE.test(phrase) && renderPart(phrase);
       const html = isValidElement<ComponentProps<"span">>(node) && node.props.dangerouslySetInnerHTML;
-      return html ? <span dangerouslySetInnerHTML={html} /> : applyInlineMarkdown(phrase, `mask-${index}-${start}`);
+      return html ? (
+        <span onClick={handleRemoteImageClick} dangerouslySetInnerHTML={html} />
+      ) : (
+        applyInlineMarkdown(phrase, `mask-${index}-${start}`)
+      );
     };
     let markerPrefix = "\uE000";
     while (text.includes(markerPrefix)) markerPrefix = "\uE000" + markerPrefix;

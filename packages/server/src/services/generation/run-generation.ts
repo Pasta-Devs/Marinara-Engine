@@ -11314,6 +11314,12 @@ export function createGenerationRunner(
             sendSseEvent(reply, { type: "content_replace", data: "" });
             return null;
           }
+          const hasMask = [...roleplayInlinePrefixes.keys()].some(({ command }) => command.type === "mask");
+          if (cleanedReply.trimmedEnding && hasMask) {
+            const whole = cleanGeneratedReply(fullResponse, { ...cleanup, trimIncompleteEnding: false });
+            if ("text" in whole)
+              dropCutRoleplayMasks(roleplayInlinePrefixes, fullResponse, whole.text, cleanedReply.text);
+          }
           fullResponse = cleanedReply.text;
           if (cleanedReply.changed) contentReplaced = true;
           if (chatMode === "conversation" && !input.impersonate) {
@@ -11329,11 +11335,6 @@ export function createGenerationRunner(
           }
           // The "Trim incomplete sentences" setting shortened the reply; say so rather than cut it silently (#8643).
           if (cleanedReply.trimmedEnding) sendSseEvent(reply, { type: "reply_trimmed" });
-          if (cleanedReply.trimmedEnding)
-            dropCutRoleplayMasks(fullResponse, roleplayInlinePrefixes, (text) => {
-              const cleaned = cleanGeneratedReply(text, { ...cleanup, trimIncompleteEnding: false });
-              return "text" in cleaned ? cleaned.text : "";
-            });
           const oocMessages = cleanedReply.oocMessages;
 
           // The outcome rewrite must see the commands it is asked to retain or reject.
