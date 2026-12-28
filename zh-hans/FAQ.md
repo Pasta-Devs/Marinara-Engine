@@ -143,7 +143,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用，也能�
 
 ## 去哪里求助或者报 Bug？
 
-先看[故障排查](TROUBLESHOOTING.md)。在主页上，**Discord** 通向社区聊天，**Support**(支持) 打开项目的支持页面。Bug 和功能需求请到项目的 GitHub 页面提交。
+先看[故障排查](TROUBLESHOOTING.md)。在主页上，**Discord** 通向社区聊天，**Support**(支持) 打开项目的支持页面。Bug 和功能需求请到项目的 GitHub 页面提交。在 Android 应用里，没有 GitHub 账号也可以[报告问题](installation/android-app.md#report-a-problem)。
 
 ## 相关指南
 
