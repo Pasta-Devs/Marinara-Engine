@@ -3273,7 +3273,7 @@
   "desktop.channel.backingUp": "Haciendo una copia de seguridad de tus datos",
   "desktop.channel.backupFailed": "No se pudo hacer una copia de seguridad de tus datos, así que la app no cambió de canal: {{detail}}",
   "desktop.channel.builtIn": "Marinara Engine está ejecutando Latest Stable en lugar de {{label}}",
-  "desktop.channel.builtInDetail": "{{reason}} La app lo vuelve a intentar la próxima vez que se inicie. Para que deje de intentarlo, elige Latest Stable en Configuración > Avanzado > Actualizaciones. El registro tiene los detalles: {{log}}",
+  "desktop.channel.builtInDetail": "{{reason}} La app lo vuelve a intentar la próxima vez que se inicie. Para que deje de intentarlo, elige Latest Stable en Configuración > Avanzado > Actualizaciones. {{log}}",
   "desktop.channel.cancelled": "Se canceló el cambio.",
   "desktop.channel.different": "La descarga no coincide con los archivos que GitHub indica para esta versión, así que la app la borró y no ejecutó nada de ella. Inténtalo de nuevo más tarde.",
   "desktop.channel.downloading": "Descargando el código fuente: {{size}}",

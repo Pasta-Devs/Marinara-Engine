@@ -3276,7 +3276,7 @@
   "desktop.channel.backingUp": "Sauvegarde de tes données",
   "desktop.channel.backupFailed": "Tes données n'ont pas pu être sauvegardées, donc l'app n'a pas changé de canal : {{detail}}",
   "desktop.channel.builtIn": "Marinara Engine exécute Latest Stable au lieu de {{label}}",
-  "desktop.channel.builtInDetail": "{{reason}} L'app réessaie au prochain démarrage. Pour qu'elle arrête, choisis Latest Stable dans Paramètres > Avancé > Mises à jour. Le journal contient les détails : {{log}}",
+  "desktop.channel.builtInDetail": "{{reason}} L'app réessaie au prochain démarrage. Pour qu'elle arrête, choisis Latest Stable dans Paramètres > Avancé > Mises à jour. {{log}}",
   "desktop.channel.cancelled": "Le changement a été annulé.",
   "desktop.channel.different": "Le téléchargement ne correspond pas aux fichiers que GitHub indique pour cette version, donc l'app l'a supprimé et n'en a rien exécuté. Réessaie plus tard.",
   "desktop.channel.downloading": "Téléchargement du code source : {{size}}",

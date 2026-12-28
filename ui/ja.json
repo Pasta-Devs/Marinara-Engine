@@ -3273,7 +3273,7 @@
   "desktop.channel.backingUp": "データをバックアップしています",
   "desktop.channel.backupFailed": "データをバックアップできなかったため、アプリは切り替えませんでした: {{detail}}",
   "desktop.channel.builtIn": "Marinara Engineは{{label}}ではなくLatest Stableで動作しています",
-  "desktop.channel.builtInDetail": "{{reason}} アプリは次回の起動時にもう一度試します。やめるには、設定 > 詳細設定 > アップデートでLatest Stableを選んでください。詳細はログにあります: {{log}}",
+  "desktop.channel.builtInDetail": "{{reason}} アプリは次回の起動時にもう一度試します。やめるには、設定 > 詳細設定 > アップデートでLatest Stableを選んでください。{{log}}",
   "desktop.channel.cancelled": "切り替えをキャンセルしました。",
   "desktop.channel.different": "ダウンロードしたファイルがGitHubに記載されたこのバージョンのファイルと一致しないため、アプリは削除し、何も実行していません。しばらくしてからもう一度お試しください。",
   "desktop.channel.downloading": "ソースコードをダウンロード中: {{size}}",

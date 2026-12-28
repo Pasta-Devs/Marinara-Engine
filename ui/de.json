@@ -3273,7 +3273,7 @@
   "desktop.channel.backingUp": "Deine Daten werden gesichert",
   "desktop.channel.backupFailed": "Deine Daten konnten nicht gesichert werden, deshalb hat die App nicht gewechselt: {{detail}}",
   "desktop.channel.builtIn": "Marinara Engine läuft mit Latest Stable statt mit {{label}}",
-  "desktop.channel.builtInDetail": "{{reason}} Die App versucht es beim nächsten Start noch einmal. Wenn du das nicht willst, wähle Latest Stable unter Einstellungen > Erweitert > Aktualisierungen. Details stehen im Protokoll: {{log}}",
+  "desktop.channel.builtInDetail": "{{reason}} Die App versucht es beim nächsten Start noch einmal. Wenn du das nicht willst, wähle Latest Stable unter Einstellungen > Erweitert > Aktualisierungen. {{log}}",
   "desktop.channel.cancelled": "Der Wechsel wurde abgebrochen.",
   "desktop.channel.different": "Der Download passt nicht zu den Dateien, die GitHub für diese Version auflistet. Die App hat ihn deshalb gelöscht und nichts daraus ausgeführt. Versuch es später noch einmal.",
   "desktop.channel.downloading": "Quellcode wird heruntergeladen: {{size}}",

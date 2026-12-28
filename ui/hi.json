@@ -3273,7 +3273,7 @@
   "desktop.channel.backingUp": "आपके डेटा का बैकअप बन रहा है",
   "desktop.channel.backupFailed": "आपके डेटा का बैकअप नहीं बन सका, इसलिए ऐप ने स्विच नहीं किया: {{detail}}",
   "desktop.channel.builtIn": "Marinara Engine {{label}} की जगह Latest Stable चला रहा है",
-  "desktop.channel.builtInDetail": "{{reason}} अगली बार शुरू होने पर ऐप फिर कोशिश करेगा। कोशिश बंद करने के लिए सेटिंग्स > एडवांस्ड > अपडेट में Latest Stable चुनें। पूरी जानकारी लॉग में है: {{log}}",
+  "desktop.channel.builtInDetail": "{{reason}} अगली बार शुरू होने पर ऐप फिर कोशिश करेगा। कोशिश बंद करने के लिए सेटिंग्स > एडवांस्ड > अपडेट में Latest Stable चुनें। {{log}}",
   "desktop.channel.cancelled": "स्विच रद्द कर दिया गया।",
   "desktop.channel.different": "डाउनलोड उन फ़ाइलों से मेल नहीं खाता जो GitHub इस वर्शन के लिए बताता है, इसलिए ऐप ने उसे हटा दिया और उससे कुछ नहीं चलाया। बाद में फिर कोशिश करें।",
   "desktop.channel.downloading": "सोर्स कोड डाउनलोड हो रहा है: {{size}}",
