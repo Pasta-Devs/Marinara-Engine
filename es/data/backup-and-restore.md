@@ -30,7 +30,7 @@ Para ver los nombres de las carpetas, consulta [Dónde guarda Marinara tus datos
 
 > **Advertencia:** una copia de seguridad contiene tus API keys (claves de API) guardadas y el archivo `.encryption-key` que las desbloquea. No la compartas nunca. Guárdala en un lugar privado.
 
-En Android no puedes acceder a la carpeta de datos de la app, así que **Download Backup** es la forma de sacar una copia del dispositivo.
+En Android, iPhone y iPad no puedes acceder a la carpeta de datos de la app, así que **Download Backup** es la forma de sacar una copia del dispositivo.
 
 Si no funcionó: si ves "Backup preparation timed out after one hour.", inténtalo de nuevo. Si otro dispositivo no puede descargar, revisa **Admin Access** (consulta arriba).
 

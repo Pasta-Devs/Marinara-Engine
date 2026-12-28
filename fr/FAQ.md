@@ -12,7 +12,7 @@ Une fois cela fait, ouvre **Paramètres → Avancé → Accès** sur l'ordinateu
 
 ## Existe-t-il une application mobile pour Marinara ?
 
-Oui, pour Android. L'[application Android](installation/android-app.md) fait tourner Marinara directement sur le téléphone, et elle peut aussi ouvrir un Marinara qui tourne sur un autre appareil.
+Oui. L'[application Android](installation/android-app.md) et l'[application pour iPhone et iPad](installation/iphone-app.md) font tourner Marinara directement sur le téléphone ou la tablette, et elles peuvent aussi ouvrir un Marinara qui tourne sur un autre appareil. L'application pour iPhone et iPad est en phase de test et arrivera sur l'App Store une fois qu'Apple l'aura approuvée.
 
 Sur n'importe quel téléphone ou tablette, tu peux aussi ouvrir dans un navigateur le Marinara d'un autre appareil. La plupart des navigateurs proposent **Add to Home Screen** (ajouter à l'écran d'accueil) ou **Install App** (installer l'application), qui l'enregistre comme PWA (un site web qui s'ouvre comme une application, sans barre de navigateur). Sur iPhone et iPad, voir le [guide PWA pour iOS](installation/ios-pwa.md).
 
@@ -113,11 +113,11 @@ Ouvre **Settings → Data → Backup & Restore** (Paramètres → Données → S
 
 ## Comment fonctionnent les extensions, et puis-je importer du code tiers ?
 
-Par défaut, seule Professor Mari crée des brouillons de Personal Extension. Un brouillon démarre désactivé, et tu approuves son code exact avant qu'il ne s'exécute. Les imports tiers restent masqués tant que `ENABLE_EXTERNAL_EXTENSIONS=true` n'est pas défini dans le `.env` de l'hôte et que tu n'as pas accepté l'avertissement sous **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger). Quand Marinara tourne sur ton téléphone dans l'application Android, les extensions d'autres personnes ne fonctionnent pas. Pour les utiliser, connecte l'application à un Marinara sur un ordinateur. Voir [Extensions personnelles](extending/personal-extensions.md).
+Par défaut, seule Professor Mari crée des brouillons de Personal Extension. Un brouillon démarre désactivé, et tu approuves son code exact avant qu'il ne s'exécute. Les imports tiers restent masqués tant que `ENABLE_EXTERNAL_EXTENSIONS=true` n'est pas défini dans le `.env` de l'hôte et que tu n'as pas accepté l'avertissement sous **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger). Quand Marinara tourne sur ton téléphone ou ta tablette dans l'application Android ou l'application pour iPhone et iPad, les extensions d'autres personnes ne fonctionnent pas. Pour les utiliser, connecte l'application à un Marinara sur un ordinateur. Voir [Extensions personnelles](extending/personal-extensions.md).
 
 ## Où mes données sont-elles stockées ?
 
-Sur l'appareil qui fait tourner Marinara. L'application de bureau et l'application Android ont leur propre dossier de données, et les autres installations utilisent le dossier `data` de l'installation. Rien n'est stocké dans le cloud. Voir [Où Marinara enregistre tes données](data/where-data-is-stored.md).
+Sur l'appareil qui fait tourner Marinara. L'application de bureau et les applications mobiles ont leur propre dossier de données, et les autres installations utilisent le dossier `data` de l'installation. Marinara ne stocke rien dans le cloud. La sauvegarde qu'un iPhone ou un iPad fait de lui-même, y compris dans iCloud, contient les données de l'application. Voir [Où Marinara enregistre tes données](data/where-data-is-stored.md).
 
 ## Vais-je perdre mes données en mettant à jour ?
 
@@ -145,7 +145,7 @@ Sur l'écran d'accueil, clique sur **Documentation** dans les marque-pages. Sur 
 
 ## Où trouver de l'aide ou signaler un bug ?
 
-Commence par [Résoudre les problèmes de Marinara Engine](TROUBLESHOOTING.md). Sur l'accueil, **Discord** ouvre le chat de la communauté et **Support** ouvre la page de support du projet. Signale les bugs et les demandes de fonctionnalités sur la page GitHub du projet. Dans l'application Android, tu peux aussi [signaler un problème](installation/android-app.md#report-a-problem) sans compte GitHub.
+Commence par [Résoudre les problèmes de Marinara Engine](TROUBLESHOOTING.md). Sur l'accueil, **Discord** ouvre le chat de la communauté et **Support** ouvre la page de support du projet. Signale les bugs et les demandes de fonctionnalités sur la page GitHub du projet. Dans l'[application Android](installation/android-app.md#report-a-problem) et l'[application pour iPhone et iPad](installation/iphone-app.md#report-a-problem), tu peux aussi signaler un problème sans compte GitHub.
 
 ## Guides associés
 

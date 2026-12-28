@@ -162,6 +162,23 @@ Os botões no cabeçalho do painel mudam a estrutura do tracker:
 
 Os agentes atualizam os valores dos seus campos personalizados. Um agente também pode excluir um campo de mundo ou um campo do **Custom Tracker** ao citar o nome dele em `removed` na resposta. Para manter um campo, [bloqueie-o](#lock-mode).
 
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Levar as mudanças de um card para um chat
+
+Um chat guarda as próprias barras e os próprios campos personalizados. Quando você adiciona um a um card, ou muda o máximo ou a cor de uma barra, um chat já iniciado fica como estava. **Sync from card** (sincronizar com o card) atualiza o chat e não envia nada a nenhum modelo.
+
+1. Clique na engrenagem (**Open tracker settings**) no cabeçalho do Tracker Panel.
+2. Clique no botão do card (**Sync from card**). Uma mensagem informa o que foi adicionado ou atualizado.
+
+O [State Editor](#the-state-editor) tem o mesmo botão. Ele só aparece quando o chat tem o agente **Persona Stats** ou **Character Tracker** ativado.
+
+- **Barras da persona**: adiciona as barras que o chat não tem e pega do card o máximo e a cor das outras. Um valor acima do novo máximo desce até ele, e um valor abaixo do novo mínimo sobe até ele. Um valor ou máximo bloqueado fica como está.
+- **Campos personalizados da persona**: adiciona os que faltam, do card e das configurações do agente **Persona Stats**.
+- **Personagens na cena**: adiciona os campos personalizados que o card deles tem e eles não.
+
+Os valores atuais ficam, assim como as barras e os campos que só o chat tem.
+
 ### Criar um retrato novo
 
 O cartão grande de um personagem pode criar um retrato novo assim que o Character Tracker tiver uma conexão de imagem. Em um cartão compacto, clique em **Feature character card** (destacar o cartão do personagem) para abrir o grande. A janela Trackers sempre mostra cartões grandes. Passe o mouse sobre o retrato e clique no botão de olho para criar um a partir do **Look** (aparência), ou no botão de camisa para usar o **Look** e o **Outfit** (roupa). O botão de camisa só aparece quando o personagem tem uma roupa. Nos cards de personagem, isso salva um retrato só para a cena atual e não substitui o avatar do próprio card, e você pode clicar em **Revert to card portrait** (voltar ao retrato do card), no canto superior direito, para voltar ao retrato do card. O retrato antigo continua até o novo ficar pronto; se a criação falhar, você fica com o antigo. Os personagens exibidos no momento com um sprite de expressão escondem esses botões até que **Use expression sprites for tracker portraits** seja desativado ou até que não exista um sprite correspondente.
@@ -216,6 +233,7 @@ Ele abre na seção do tracker de onde você veio. World State abre em **Scene**
 
 - **Linha do turno**: a linha abaixo da caixa de busca. Ela indica a mensagem e o swipe que você está editando, por exemplo "Editing message #12 · swipe 2 of 3". **Latest** (mais recente) marca o turno mais novo. Cada swipe tem o próprio estado, então dê swipe primeiro para editar outro.
 - **Seções**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** e **Active Quests**. No celular, elas são chips acima do editor. Um ponto marca a seção alterada. **Persona Stats** também mostra os campos que estão desligados nas configurações do agente.
+- **Sync from card**: traz para este turno as novas barras e os novos campos personalizados dos cards. Veja [Levar as mudanças de um card para um chat](#bring-card-changes-into-a-chat).
 - **Busca**: digite uma chave ou um valor, como `mood`. Clique em um resultado para ir até ele.
 - **Fields** (campos): cada seção abre como **Fields**, com caixas para texto, números e valores de liga/desliga.
 - **No value** (sem valor): um campo vazio mostra uma escolha entre **Text**, **Number** ou **On/off**.

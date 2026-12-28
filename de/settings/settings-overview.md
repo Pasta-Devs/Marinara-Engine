@@ -142,7 +142,7 @@ Die Abschnitte erscheinen in dieser Reihenfolge. Manche siehst du nur in einer A
 
 | Abschnitt | Inhalt | Mehr dazu |
 | --- | --- | --- |
-| **Engine in This App** | Welche Engine die Handy-App öffnet: die auf dem Handy oder eine auf einem anderen Gerät. Nur in den Handy-Apps. | [Android-App](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** | Welche Engine die Handy-App öffnet: die auf dem Handy oder eine auf einem anderen Gerät. Nur in den Handy-Apps. | [Android-App](../installation/android-app.md#switch-between-your-phone-and-another-device), [App für iPhone und iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Zugriff** | Die Anmeldung, mit der andere Geräte Marinara öffnen können. Nicht in der Handy-App. | [Fernzugriff](../REMOTE_ACCESS.md) |
 | **Mehrspieler** | Gemeinsame Sitzungen hosten und ihnen beitreten. Nicht in der Handy-App. | [Mehrspielermodus](multiplayer.md) |
 | **Funktionen** | Optionales Serververhalten, standardmäßig alles aus. | [Funktionsschalter](features.md) |

@@ -12,6 +12,7 @@ Todo lo que creas vive en una sola carpeta de la computadora que ejecuta el serv
 
 - En la app de escritorio es `%APPDATA%\Marinara Engine\data` en Windows, `~/Library/Application Support/Marinara Engine/data` en macOS y `~/.config/Marinara Engine/data` en Linux, a menos que la hayas movido.
 - En la app de Android está en el almacenamiento privado de la app, que no puedes abrir. Consulta [Copiar tus datos desde Android](#copy-your-data-from-android).
+- En la app para iPhone y iPad está en el almacenamiento propio de la app. La app Archivos no la muestra. La copia de seguridad que hace el propio dispositivo, en iCloud o en una computadora, la incluye. Consulta [Guardar una copia de tus datos](../installation/iphone-app.md#keep-a-copy-of-your-data).
 - En otras instalaciones es, de forma predeterminada, una carpeta llamada `data` junto a los archivos del servidor. Si `DATA_DIR` está definida, es la carpeta que nombra `DATA_DIR`.
 - En el contenedor oficial de Docker es `/app/data`.
 - Para ver la ruta exacta, mira la ventana donde iniciaste Marinara (la terminal o la consola). Al arrancar, imprime una línea que empieza con `[storage] DATA_DIR=` seguida de la ruta. Si no encuentras esa ventana, busca una carpeta llamada `data` dentro de la carpeta de Marinara.

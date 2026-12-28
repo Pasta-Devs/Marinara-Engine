@@ -20,14 +20,14 @@ Antes de começar, permita que outros dispositivos acessem o servidor:
 - **Aplicativo para computador:** siga [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect).
 - **Docker ou Podman:** siga [Abrir Marinara de outro dispositivo](installation/containers.md#open-marinara-from-another-device).
 - **`pnpm start`:** defina `HOST=0.0.0.0` no `.env` e reinicie.
-- **Aplicativo Android:** um Marinara que roda no aplicativo responde só a esse aplicativo, então outros dispositivos não podem abri-lo.
+- **Aplicativo Android, aplicativo para iPhone e iPad:** um Marinara que roda no aplicativo responde só a esse aplicativo, então outros dispositivos não podem abri-lo.
 
 1. Configure um login (veja [Opção 1](#option-1-login-recommended)). No outro dispositivo, você pode fazer isso na página que bloqueia o acesso, com o código de configuração de uso único do registro do servidor.
 2. No computador que executa Marinara, abra **Settings → Advanced → Access** (Configurações → Avançado → Acesso). Em **Open on a phone or tablet** (abrir em um celular ou tablet), você vê o endereço e um QR code dele, por exemplo `http://192.168.1.50:7860`. Se houver vários endereços, escolha o da rede usada pelo outro dispositivo.
-3. No outro dispositivo, escaneie o QR code com a câmera ou abra o endereço em um navegador. No aplicativo Android, [conecte-se a ele](installation/android-app.md#connect-to-marinara-on-another-device).
+3. No outro dispositivo, escaneie o QR code com a câmera ou abra o endereço em um navegador. No [aplicativo Android](installation/android-app.md#connect-to-marinara-on-another-device) ou no [aplicativo para iPhone e iPad](installation/iphone-app.md#connect-to-marinara-on-another-device), conecte o aplicativo a ele.
 4. Entre com seu nome de usuário e senha. Para adicionar mais dispositivos sem digitar a senha, use **Add a device** (adicionar um dispositivo) em **Settings → Advanced → Access**.
 
-Não use `127.0.0.1` nem `localhost` no outro dispositivo. Esse endereço significa o próprio dispositivo. Em um iPhone ou iPad, você pode então salvar Marinara na Tela de Início: veja [Adicionar à Tela de Início](installation/ios-pwa.md#add-to-home-screen).
+Não use `127.0.0.1` nem `localhost` no outro dispositivo. Esse endereço significa o próprio dispositivo. No Safari de um iPhone ou iPad, você pode então salvar Marinara na Tela de Início: veja [Adicionar à Tela de Início](installation/ios-pwa.md#add-to-home-screen).
 
 <a id="find-the-address-yourself"></a>
 

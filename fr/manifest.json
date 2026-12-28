@@ -1,36 +1,36 @@
 {
   "language": "fr",
-  "sourceCommit": "90d977bd7596451278e7c65d1f748c27cf8da35d",
+  "sourceCommit": "e53d452a8c7ae3bd750a18529f197a0b3e7b9e5c",
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "393ec4759728555ac6f4537846ed7db0d4a2b74954cc33b53f212a0a9bee219d",
-      "bytes": 49395
+      "sha256": "a57f1c642a72e202e7a723246186d3709ad33ceebe81a6027bb8f7f84ebc4c8b",
+      "bytes": 49430
     },
     {
       "path": "FAQ.md",
-      "sha256": "74c5ec987910cb8c75cf85f88bb9ffa81ae972097e8971084722abd48e56c054",
-      "bytes": 15544
+      "sha256": "bf14b45d62a73b073f81852e45bdf362ba37445da707e85031aed0951e640dbf",
+      "bytes": 16000
     },
     {
       "path": "INSTALLATION.md",
-      "sha256": "8621e1b541965cb98be2d4ad18468cd84a6e56f054c47fd677132bf869ef3003",
-      "bytes": 4530
+      "sha256": "388035b763a3adea10f30e8ee52188f3729c318050415b9ab7bf377c4c13045e",
+      "bytes": 5058
     },
     {
       "path": "REMOTE_ACCESS.md",
-      "sha256": "bf402b643ecc9790fa52c0cba3bf6a5cf189ad40c715aed3753783f09c4586af",
-      "bytes": 43193
+      "sha256": "d757698b0d77ca8425ed3457be4f8a2de489d02973162789f97b440b7d1750fc",
+      "bytes": 43345
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "85d52d8be5bb98af545d4e86bc2b2288997cb25eb7db687677240b2d0f36eb1b",
-      "bytes": 65428
+      "sha256": "34ae45abaf7eb7a15cc90755e6ea8575ee8d370265f57ec79b267ba90852681f",
+      "bytes": 68697
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "2f2d89f4080bf722b1ab07844f3fffa59937972a7f9db06ebb630326a48b3489",
-      "bytes": 28176
+      "sha256": "5e61f5f8d0aa0896d72cdf439b7300f5b2e42b48ba0f107803760073696a3fac",
+      "bytes": 29976
     },
     {
       "path": "agents/advanced-memory.md",
@@ -39,13 +39,13 @@
     },
     {
       "path": "agents/agent-repositories.md",
-      "sha256": "5569d79ef3698c94204a82e4ea229046218343aa56387bf0707c3b04cc403c99",
-      "bytes": 6777
+      "sha256": "a916bf65e96c8def4495c5b526f8cbf69c47797e3767ef09035ddb9abc43ba87",
+      "bytes": 7024
     },
     {
       "path": "agents/agents-overview.md",
-      "sha256": "90ec57a09ec25f5c75c9d006bfde1f212c63b0ad55f097a224a24cb8a984abd9",
-      "bytes": 17666
+      "sha256": "3690c66b570c5a8b849a26289849a020595ff2011d0ff0a36aee42051e02336e",
+      "bytes": 17678
     },
     {
       "path": "agents/approvals-and-agent-suite.md",
@@ -129,8 +129,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "4116423a67de8a6de956beb4b15f34a570a214f9924828b13ec5cb2e4d2cc72c",
-      "bytes": 21179
+      "sha256": "c9052d109e8a0d6b95a9dbc80e9651d0ec2bea7cd393da664d4d84d190c77a01",
+      "bytes": 21307
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -309,8 +309,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "bc449575205dc263d7194ca09a4f73113ca1bd9950398874e1ea4fdcaa74f1f1",
-      "bytes": 15666
+      "sha256": "c64c3f4e787555c970aee8156ae5cd3825d33654d5dfb6fbb6e7c901580d7f72",
+      "bytes": 15682
     },
     {
       "path": "data/clearing-data.md",
@@ -324,8 +324,8 @@
     },
     {
       "path": "data/where-data-is-stored.md",
-      "sha256": "e663711d8be5f0127bab7e3a812c18973a59a45fb6505cd03fad3442e2d6e2a4",
-      "bytes": 6974
+      "sha256": "a49255a56ef16f503e0eecd5e6ac16ec92a16383f31b03f23e35d6246644ab8e",
+      "bytes": 7289
     },
     {
       "path": "development/architecture-map.md",
@@ -404,8 +404,8 @@
     },
     {
       "path": "extending/personal-extensions.md",
-      "sha256": "f82a01c0b12e9e524d7fc30531204545d4d3140763f98df2997d736b7cdaaaa5",
-      "bytes": 12020
+      "sha256": "2ace5fcb96805ea033da60f1bfbb353b2cd260d487c11ee60c73f7413fe0af53",
+      "bytes": 12105
     },
     {
       "path": "extending/regex-scripts.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "ab50f19f90303944f772382219eb4f1de6d49ed1f6dcfe11c6d71592395412d9",
-      "bytes": 19696
+      "sha256": "3be29c9efec0fbf10656eceed4191b8dd5a9ae425f525966f4c715fba30272a7",
+      "bytes": 19824
     },
     {
       "path": "installation/android-termux.md",
@@ -579,8 +579,13 @@
     },
     {
       "path": "installation/ios-pwa.md",
-      "sha256": "1fc24185ffcf47eda744787482dee7e20caeab9022265f5a845226af1328b20b",
-      "bytes": 7476
+      "sha256": "30d759e2c38410b9174cad86c366a7c883d14173af4dc4bf210f6a893edb1b91",
+      "bytes": 7788
+    },
+    {
+      "path": "installation/iphone-app.md",
+      "sha256": "597d96cc280465ca13fb67bcc66368fe2dd1de29fa3e7ded0ac8786e3d81d7f3",
+      "bytes": 21928
     },
     {
       "path": "installation/macos-linux.md",
@@ -669,8 +674,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "7a6817b0f06906ed11bc50ef12ca8fbe2eecacc040cab30520162741cc288b73",
-      "bytes": 22437
+      "sha256": "71fd9542e50ca129bd3b89855448f24b8975b0d4dd67ba0411d353da130adcdf",
+      "bytes": 22466
     },
     {
       "path": "media/prompt-overrides.md",
@@ -744,8 +749,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "949419aebc42894efbf5a35cbc0596231774763d114977f6107966f1ff88fd1a",
-      "bytes": 27414
+      "sha256": "509732bcd250c46c25f5343f5deca0f1f338b17a4a4dc5ce64a411a86a685eea",
+      "bytes": 29009
     },
     {
       "path": "roleplay/narrative-director.md",
@@ -774,8 +779,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "ee40808de1de9fa3a9141498b3b3c62b1f9f504e92213e2069ed18c7bebeecbf",
-      "bytes": 21490
+      "sha256": "03e96cce3215cb360922992f574e88f1a07751eff471711315b9633cc7a78e6c",
+      "bytes": 21602
     }
   ]
 }

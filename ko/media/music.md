@@ -73,6 +73,8 @@ Roleplay 채팅에서 Music DJ가 실행되면 카드에 **Spotify source**(Spot
 - **Artist**(아티스트): 아티스트 한 명을 중심으로 검색합니다. 아티스트는 **Artist** 입력란에 입력합니다.
 - **Any Spotify**: 장면에 검색이 어울릴 때 DJ가 Spotify 검색을 쓰도록 합니다.
 
+<a id="set-up-youtube"></a>
+
 ## YouTube 설정
 
 YouTube 모드에는 무료 YouTube Data API 키가 필요합니다. API 키는 Marinara가 사용자를 대신해 서비스를 이용할 수 있게 해 주는 비밀 코드입니다. YouTube 로그인이나 Premium은 필요 없습니다.

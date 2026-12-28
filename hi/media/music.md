@@ -73,6 +73,8 @@ SPOTIFY_REDIRECT_URI=https://your-address/api/spotify/callback
 - **Artist**: किसी एक आर्टिस्ट के आसपास सर्च करता है, जिसका नाम **Artist** फ़ील्ड में टाइप किया जाता है।
 - **Any Spotify**: जब सर्च सीन के लिए ठीक लगे, तब DJ को Spotify सर्च इस्तेमाल करने देता है।
 
+<a id="set-up-youtube"></a>
+
 ## YouTube सेट करना
 
 YouTube मोड के लिए मुफ़्त YouTube Data API कुंजी चाहिए। API कुंजी यानी एक गुप्त कोड, जिससे Marinara आपकी तरफ़ से किसी सेवा का इस्तेमाल कर पाता है। इसके लिए न YouTube लॉगिन चाहिए, न Premium।

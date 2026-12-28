@@ -12,6 +12,7 @@ Alles, was du erstellst, liegt in einem Ordner auf dem Rechner, auf dem der Serv
 
 - In der Desktop-App ist es unter Windows `%APPDATA%\Marinara Engine\data`, unter macOS `~/Library/Application Support/Marinara Engine/data` und unter Linux `~/.config/Marinara Engine/data`, sofern du ihn nicht verschoben hast.
 - In der Android-App liegt er im privaten Speicher der App, den du nicht öffnen kannst. Siehe [Daten von Android kopieren](#copy-your-data-from-android).
+- In der App für iPhone und iPad liegt er im eigenen Speicher der App. Die App „Dateien“ zeigt ihn nicht. Das Backup, das das Gerät selbst macht, in iCloud oder auf einem Computer, enthält ihn. Siehe [Eine Kopie deiner Daten aufbewahren](../installation/iphone-app.md#keep-a-copy-of-your-data).
 - In anderen Installationen heißt der Ordner standardmäßig `data` und liegt neben den Server-Dateien. Ist `DATA_DIR` gesetzt, ist es der Ordner, den `DATA_DIR` nennt.
 - Im offiziellen Docker-Container lautet der Pfad `/app/data`.
 - Den genauen Pfad findest du im Fenster, in dem du Marinara gestartet hast (Terminal oder Konsole). Beim Start erscheint eine Zeile, die mit `[storage] DATA_DIR=` beginnt; danach folgt der Pfad. Findest du das Fenster nicht mehr, suche im Marinara-Ordner nach einem Ordner namens `data`.

@@ -12,6 +12,7 @@ Wszystko, co tworzysz, leży w jednym folderze na komputerze, na którym działa
 
 - W aplikacji desktopowej jest to `%APPDATA%\Marinara Engine\data` w systemie Windows, `~/Library/Application Support/Marinara Engine/data` w systemie macOS i `~/.config/Marinara Engine/data` w systemie Linux, o ile folder nie został przeniesiony.
 - W aplikacji na system Android leży on w prywatnej pamięci aplikacji, której nie możesz otworzyć. Zobacz [Skopiuj dane z Androida](#copy-your-data-from-android).
+- W aplikacji na iPhone'a i iPada leży on we własnej pamięci aplikacji. Aplikacja Pliki go nie pokazuje. Własna kopia zapasowa urządzenia, w iCloud lub na komputerze, obejmuje ten folder. Zobacz [Kopia twoich danych](../installation/iphone-app.md#keep-a-copy-of-your-data).
 - W pozostałych instalacjach jest to domyślnie folder o nazwie `data`, który leży obok plików serwera. Gdy ustawiono `DATA_DIR`, jest to folder wskazany w `DATA_DIR`.
 - W oficjalnym kontenerze Docker jest to `/app/data`.
 - Aby zobaczyć dokładną ścieżkę, spójrz na okno, w którym uruchomiono aplikację Marinara Engine (terminal lub konsolę). Przy starcie aplikacja wypisuje tam linię zaczynającą się od `[storage] DATA_DIR=`, a po niej ścieżkę. Jeśli nie możesz znaleźć tego okna, poszukaj folderu `data` wewnątrz folderu aplikacji Marinara Engine.

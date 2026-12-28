@@ -15,7 +15,7 @@ Marinara는 처음 시작할 때 빈 `.env`를 만듭니다. 각 줄은 `KEY=val
 | 데스크톱 앱 | 앱의 [데이터 폴더](installation/desktop-app.md#find-your-data-and-settings) |
 | 소스, Windows 설치 프로그램, Termux로 설치 | 프로젝트 최상위 폴더 |
 | 공식 Docker 또는 Podman 이미지 | 데이터와 같은 볼륨 안의 `/app/data/.env` |
-| Android 앱 | 없습니다. 휴대폰에는 편집할 수 있는 이런 파일이 없습니다. |
+| Android 앱, iPhone 및 iPad 앱 | 없습니다. 휴대폰에는 편집할 수 있는 이런 파일이 없습니다. |
 
 1. 프로젝트 최상위 폴더의 `.env.example`을 여세요. 모든 설정과 기본값이 적혀 있습니다. 데스크톱 앱이나 컨테이너를 쓴다면 [GitHub의 `.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)을 읽으세요.
 2. 원하는 줄을 `.env`로 복사하세요.

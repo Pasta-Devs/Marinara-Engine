@@ -3,7 +3,7 @@
 증상을 찾은 다음 해결 방법을 따라 하세요. 대부분의 문제는 Marinara를 다시 시작하면 해결됩니다.
 
 - **데스크톱 앱:** 트레이 아이콘 메뉴에서 **Quit Marinara Engine**(Marinara Engine 종료)을 고른 다음 앱을 다시 시작하세요. 트레이 아이콘이 없는 Linux 데스크톱에서는 창에서 <kbd>Ctrl</kbd>+<kbd>Q</kbd>를 누르세요.
-- **Android 앱:** 최근 앱 목록에서 앱을 밀어서 닫은 다음 다시 여세요. 앱이 다른 기기에 연결되어 있다면 그 기기에서 Marinara를 다시 시작하세요.
+- **Android 앱, iPhone 및 iPad 앱:** 최근 앱 목록에서 앱을 밀어서 닫은 다음 다시 여세요. 앱이 다른 기기에 연결되어 있다면 그 기기에서 Marinara를 다시 시작하세요.
 - **다른 설치 방식:** 런처(`start.bat`, `start.sh` 또는 `start-termux.sh`)로 다시 시작하세요.
 
 ## 가장 먼저 해 볼 것
@@ -34,7 +34,7 @@
 
 대개 다음 세 가지 중 하나가 원인입니다.
 
-- **주소.** 페이지가 시간 초과로 열리지 않습니다. 서버는 `HOST=0.0.0.0`을 설정하지 않으면 `127.0.0.1`(이 컴퓨터에서만 접근 가능)에서 요청을 기다립니다. 런처는 이 값을 설정합니다. `pnpm start`나 데스크톱 앱에서는 직접 설정하세요. 데스크톱 앱이라면 [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 참고하세요. Docker에서는 포트를 공개하세요. [다른 기기에서 Marinara 열기](installation/containers.md#open-marinara-from-another-device)를 참고하세요. Android 앱 안에서 실행되는 Marinara는 그 앱에만 응답합니다.
+- **주소.** 페이지가 시간 초과로 열리지 않습니다. 서버는 `HOST=0.0.0.0`을 설정하지 않으면 `127.0.0.1`(이 컴퓨터에서만 접근 가능)에서 요청을 기다립니다. 런처는 이 값을 설정합니다. `pnpm start`나 데스크톱 앱에서는 직접 설정하세요. 데스크톱 앱이라면 [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 참고하세요. Docker에서는 포트를 공개하세요. [다른 기기에서 Marinara 열기](installation/containers.md#open-marinara-from-another-device)를 참고하세요. Android 앱이나 iPhone 및 iPad 앱 안에서 실행되는 Marinara는 그 앱에만 응답합니다.
 - **네트워크.** 두 기기가 같은 Wi-Fi 네트워크에 있어야 하고, 방화벽이 포트를 막아서는 안 됩니다. 기본 포트는 `7860`이며, `PORT`를 지정했다면 그 값입니다.
 - **로그인.** 페이지에 **Access blocked**가 표시되거나 **403**이 반환됩니다. 서버 로그의 1회용 설정 코드나 **Settings → Advanced → Access**(설정 → 고급 → 접근)에서 로그인을 설정하세요. [방법 1: 로그인](REMOTE_ACCESS.md#option-1-login-recommended)을 참고하세요. `IP_ALLOWLIST`가 설정되어 있다면 기기의 주소를 목록에 추가하거나 목록 설정을 제거하세요. 목록에 없는 기기는 로그인해도 **403**이 반환됩니다.
 
@@ -394,6 +394,29 @@ Marinara는 `.charx` 카드, `.marinara` 패키지, 에이전트 패키지, 사�
 | JSON 파일이 너무 커서 가져올 수 없음 | 그 파일을 만든 Marinara에서 **Download Backup**(백업 다운로드)을 쓴 다음, 그 ZIP 파일을 가져오세요. |
 | `Import failed: ENOSPC: no space left on device` | 가져오려면 파일 크기의 약 두 배만큼 여유 공간이 필요합니다. 공간을 확보한 다음 다시 가져오세요. |
 
+<a id="iphone-and-ipad-app-problems"></a>
+
+## iPhone 및 iPad 앱 문제
+
+[iPhone 및 iPad 앱](installation/iphone-app.md)에서 생기는 문제입니다. Safari나 홈 화면 아이콘으로 Marinara를 연다면 [iOS / iPadOS PWA 가이드](installation/ios-pwa.md)를 참고하세요.
+
+| 메시지 또는 증상 | 해결 방법 |
+| --- | --- |
+| **Start Marinara Engine**(Marinara Engine 시작) 버튼이 없고, 화면에 iOS나 iPadOS를 업데이트하라고 나옴 | 기기 설정의 **General → Software Update**(일반 → 소프트웨어 업데이트)에서 업데이트한 다음 Marinara Engine을 다시 여세요. 그전까지는 다른 기기의 Marinara에 연결할 수 있습니다. |
+| **This phone's storage is full.** | 기기의 저장 공간이 가득 찼습니다. 공간을 확보한 다음 **Try again**(다시 시도)을 누르세요. |
+| **Marinara Engine stopped three times in a row** | Marinara Engine이 연달아 세 번 멈췄습니다. 기기의 메모리가 부족한 것입니다. 다른 앱을 닫은 다음 **Try again**을 누르세요. |
+| **Nothing answered there.** | 입력한 주소에서 응답이 없습니다. 다른 기기에서 Marinara가 실행 중인지, 그 기기가 다른 기기의 접속을 허용하는지, iPhone이나 iPad가 같은 네트워크에 있는지 확인하세요. |
+| **This phone does not let the app reach your network.** | 기기가 앱의 네트워크 접근을 막고 있습니다. 기기 설정에서 **Privacy & Security → Local Network**(개인정보 보호 및 보안 → 로컬 네트워크)를 열고 Marinara Engine을 켜세요. 그런 다음 앱에서 **Try again**을 누르세요. |
+| **This phone opens http:// only on your own network** | IP 주소, 점이 없는 이름, `.local`로 끝나는 이름 중 하나를 쓰세요. 다른 주소에는 모두 `https://`를 쓰세요. |
+| **This phone does not trust the Engine's certificate.** | 기기가 Engine의 인증서를 신뢰하지 않습니다. 신뢰할 수 있는 인증 기관의 인증서를 쓰거나, 집 네트워크에서는 `http://` 주소를 쓰세요. |
+| **This phone keeps the app off the camera.** | 앱에 카메라 권한이 없습니다. **Open the app's settings**(앱 설정 열기)를 누르고 카메라를 켜거나, 주소를 직접 입력하세요. |
+| 앱에서 나가면 답변이 중간에 끊김 | [답변을 쓰는 동안 앱에서 나가기](installation/iphone-app.md#leave-the-app-during-a-reply)를 참고하세요. |
+| 로그인 프록시를 통해 로그인할 때 Google의 로그인 페이지가 열리지 않음 | Google은 그 페이지를 브라우저에서만 표시합니다. 다른 로그인 방법을 고르거나 Marinara 자체 로그인을 쓰세요. |
+| **Some API keys are needed again** | 데이터가 다른 기기에서 왔는데, API 키의 암호를 푸는 키는 함께 오지 않았습니다. **Connections**(연결)에서 각 키를 다시 입력하세요. |
+| 에이전트에 "Not downloaded on this device. Get it again to use it."이라고 표시됨 | **Agent Organizer**(에이전트 관리)에서 에이전트를 다시 다운로드하세요. 에이전트의 데이터는 그대로 있습니다. |
+| JSON 파일이 너무 커서 가져올 수 없음 | 그 파일을 만든 Marinara에서 **Download Backup**(백업 다운로드)을 쓴 다음, 그 ZIP 파일을 가져오세요. |
+| `Import failed: ENOSPC: no space left on device` | 가져오려면 파일 크기보다 더 많은 여유 공간이 필요합니다. 공간을 확보한 다음 다시 가져오세요. |
+
 <a id="android-problems"></a>
 
 <a id="termux-problems"></a>
@@ -543,7 +566,7 @@ Raspberry Pi 4나 비슷한 ARM 기기에서 AI 요청을 보낼 때마다 lite 
 
 스위치가 비활성화되어 있다면 호스트 플래그가 아직 false이거나 앱이 변경을 아직 감지하지 못한 것입니다. [서버 설정 참고 문서](CONFIGURATION.md)에서 설명하는, 실제로 사용 중인 `.env`를 편집했는지 확인하세요. Docker에서는 보통 `/app/data/.env`입니다.
 
-휴대폰의 [Android 앱](installation/android-app.md)에서 Marinara를 실행하는 경우 이 스위치는 항상 비활성화되어 있고, **External Extensions**에는 가져오기 버튼 대신 메시지가 표시됩니다. 다른 사람이 만든 확장을 쓰려면 **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)을 열고 **Connect to another device**(다른 기기에 연결)를 누른 다음 컴퓨터의 Marinara에 연결하세요.
+휴대폰이나 태블릿의 [Android 앱](installation/android-app.md) 또는 [iPhone 및 iPad 앱](installation/iphone-app.md)에서 Marinara를 실행하는 경우 이 스위치는 항상 비활성화되어 있고, **External Extensions**에는 가져오기 버튼 대신 메시지가 표시됩니다. 다른 사람이 만든 확장을 쓰려면 **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)을 열고 **Connect to another device**(다른 기기에 연결)를 누른 다음 컴퓨터의 Marinara에 연결하세요.
 
 어느 한 설정이라도 꺼져 있으면 외부 확장 기록은 표시되지도 실행되지도 않습니다. 설정을 다시 켜도 확장 기능이 다시 켜지지는 않습니다.
 

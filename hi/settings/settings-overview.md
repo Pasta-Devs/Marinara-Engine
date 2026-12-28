@@ -140,7 +140,7 @@ Marinara नोटिफ़िकेशन के लिए एक बिल्�
 
 | सेक्शन | इसमें क्या है | और पढ़ें |
 | --- | --- | --- |
-| **Engine in This App** (इस ऐप में Engine) | फ़ोन का ऐप कौन-सा Engine खोलता है: फ़ोन वाला या किसी दूसरे डिवाइस वाला। सिर्फ़ फ़ोन के ऐप में। | [Android ऐप](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** (इस ऐप में Engine) | फ़ोन का ऐप कौन-सा Engine खोलता है: फ़ोन वाला या किसी दूसरे डिवाइस वाला। सिर्फ़ फ़ोन के ऐप में। | [Android ऐप](../installation/android-app.md#switch-between-your-phone-and-another-device), [iPhone और iPad का ऐप](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access** (एक्सेस) | वह लॉगिन जिससे दूसरे डिवाइस Marinara खोल सकते हैं। फ़ोन के ऐप में नहीं। | [रिमोट एक्सेस](../REMOTE_ACCESS.md) |
 | **Multiplayer** (मल्टीप्लेयर) | साझा सेशन होस्ट करना और उनमें शामिल होना। फ़ोन के ऐप में नहीं। | [मल्टीप्लेयर](multiplayer.md) |
 | **Features** (फ़ीचर) | सर्वर के वैकल्पिक व्यवहार, सभी डिफ़ॉल्ट रूप से बंद। | [फ़ीचर स्विच](features.md) |

@@ -3,7 +3,7 @@
 找到和你的症状相符的小节，然后按里面的办法处理。大多数问题只要重新启动 Marinara 就能解决。
 
 - **桌面应用：** 在托盘图标的菜单里选择 **Quit Marinara Engine**(退出 Marinara Engine)，然后重新启动应用。在没有托盘图标的 Linux 桌面上，在窗口里按 <kbd>Ctrl</kbd>+<kbd>Q</kbd>。
-- **Android 应用：** 在最近任务列表里划掉它，然后重新打开。如果应用连接的是另一台设备，就在那台设备上重新启动 Marinara。
+- **Android 应用、iPhone 和 iPad 应用：** 在最近任务列表里划掉它，然后重新打开。如果应用连接的是另一台设备，就在那台设备上重新启动 Marinara。
 - **其他安装方式：** 使用启动脚本（`start.bat`、`start.sh` 或 `start-termux.sh`）。
 
 ## 先试这几步
@@ -34,7 +34,7 @@
 
 最常见的是下面三种原因之一：
 
-- **地址。** 页面超时。除非设置了 `HOST=0.0.0.0`，否则服务器只监听 `127.0.0.1`(仅本机)。启动脚本会设置它；使用 `pnpm start` 或桌面应用时，需要自己设置。桌面应用见[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)。Docker 需要发布端口，见[从其他设备打开 Marinara](installation/containers.md#open-marinara-from-another-device)。在 Android 应用里运行的 Marinara 只响应那个应用。
+- **地址。** 页面超时。除非设置了 `HOST=0.0.0.0`，否则服务器只监听 `127.0.0.1`(仅本机)。启动脚本会设置它；使用 `pnpm start` 或桌面应用时，需要自己设置。桌面应用见[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)。Docker 需要发布端口，见[从其他设备打开 Marinara](installation/containers.md#open-marinara-from-another-device)。在 Android 应用或 iPhone 和 iPad 应用里运行的 Marinara 只响应那个应用。
 - **网络。** 两台设备必须连在同一个 Wi-Fi 网络上，而且不能有防火墙拦住端口。默认端口是 `7860`，或者你设置的 `PORT`。
 - **登录。** 页面提示 **Access blocked** 或返回 **403**。用服务器日志中的一次性设置码设置登录，也可以在 **Settings → Advanced → Access**(设置 → 高级 → 访问) 中设置。见[方式 1：登录](REMOTE_ACCESS.md#option-1-login-recommended)。如果设置了 `IP_ALLOWLIST`，把设备地址加入列表，或者移除这项设置：不在列表中的设备即使已登录，也会收到 **403**。
 
@@ -396,6 +396,29 @@ Marinara 把 `.charx` 角色卡、`.marinara` 包、智能体包和自定义智�
 | JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download Backup**(下载备份)，然后导入得到的 ZIP 文件。 |
 | `Import failed: ENOSPC: no space left on device` | 导入需要大约两倍于文件大小的可用空间。腾出一些空间，然后重新导入。 |
 
+<a id="iphone-and-ipad-app-problems"></a>
+
+## iPhone 和 iPad 应用相关问题
+
+这一节介绍 [iPhone 和 iPad 应用](installation/iphone-app.md)的问题。如果你在 Safari 里或通过主屏幕图标打开 Marinara，见 [iOS / iPadOS PWA 指南](installation/ios-pwa.md)。
+
+| 消息或症状 | 解决办法 |
+| --- | --- |
+| 没有 **Start Marinara Engine**(启动 Marinara Engine) 按钮，屏幕要求你更新 iOS 或 iPadOS | 在设备设置的 **General → Software Update**(通用 → 软件更新) 里更新它，然后重新打开 Marinara Engine。在那之前，你可以连接到另一台设备上的 Marinara。 |
+| **This phone's storage is full.** | 设备存储空间满了。腾出一些空间，然后点击 **Try again**(重试)。 |
+| **Marinara Engine stopped three times in a row** | 设备内存不足。关闭其他应用，然后点击 **Try again**。 |
+| **Nothing answered there.** | 确认 Marinara 正在另一台设备上运行、它允许其他设备连接，而且你的 iPhone 或 iPad 在同一个网络上。 |
+| **This phone does not let the app reach your network.** | 在设备的设置里打开 **Privacy & Security → Local Network**(隐私与安全性 → 本地网络)，开启 Marinara Engine。然后在应用里点击 **Try again**。 |
+| **This phone opens http:// only on your own network** | 使用 IP 地址、不带点的名称，或者以 `.local` 结尾的名称。其他地址请使用 `https://`。 |
+| **This phone does not trust the Engine's certificate.** | 使用受信任机构颁发的证书，或者在家庭网络里使用 `http://` 地址。 |
+| **This phone keeps the app off the camera.** | 点击 **Open the app's settings**(打开应用设置) 并开启相机，或者直接输入地址。 |
+| 离开应用时回复中断 | 见[在生成回复时离开应用](installation/iphone-app.md#leave-the-app-during-a-reply)。 |
+| 通过登录代理登录时，Google 的登录页面打不开 | Google 只在浏览器里显示这个页面。请换一种登录方式，或者使用 Marinara 自己的登录。 |
+| **Some API keys are needed again** | 你的数据来自另一台设备，但没有带上能解锁 API 密钥的密钥。请在 **Connections**(连接) 中重新填写每个 API 密钥。 |
+| 某个智能体显示“Not downloaded on this device. Get it again to use it.” | 在 **Agent Organizer**(智能体管理器) 里重新下载这个智能体。它的数据还在。 |
+| JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download Backup**(下载备份)，然后导入得到的 ZIP 文件。 |
+| `Import failed: ENOSPC: no space left on device` | 导入需要的可用空间比文件本身更大。腾出一些空间，然后重新导入。 |
+
 <a id="android-problems"></a>
 
 <a id="termux-problems"></a>
@@ -541,7 +564,7 @@ pnpm store prune
 
 如果这个开关是禁用状态，说明宿主机的标志仍然是 false，或者应用还没察觉到这次改动。确认你改的是[服务器配置](CONFIGURATION.md)里说明的那个生效中的 `.env`。在 Docker 上，它通常是 `/app/data/.env`。
 
-如果 Marinara 是在手机上的 [Android 应用](installation/android-app.md)里运行的，这个开关始终是禁用状态，**External Extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
+如果 Marinara 是在手机或平板上的 [Android 应用](installation/android-app.md)或 [iPhone 和 iPad 应用](installation/iphone-app.md)里运行的，这个开关始终是禁用状态，**External Extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
 
 只要有一项设置关闭，外部扩展记录就不会显示，也无法运行。重新开启这些设置也不会自动重新启用扩展。
 

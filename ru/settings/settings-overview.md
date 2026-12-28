@@ -142,7 +142,7 @@
 
 | Раздел | Что в нем | Подробнее |
 | --- | --- | --- |
-| **Engine in This App** (Marinara Engine в этом приложении) | Какую Marinara открывает мобильное приложение: на телефоне или на другом устройстве. Только в мобильных приложениях. | [Приложение для Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** (Marinara Engine в этом приложении) | Какую Marinara открывает мобильное приложение: на телефоне или на другом устройстве. Только в мобильных приложениях. | [Приложение для Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [приложение для iPhone и iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Доступ** | Вход с паролем, который позволяет другим устройствам открывать Marinara. Недоступно в мобильном приложении. | [Удаленный доступ](../REMOTE_ACCESS.md) |
 | **Мультиплеер** | Создание общих сессий и подключение к ним. Недоступно в мобильном приложении. | [Мультиплеер](multiplayer.md) |
 | **Функции** | Необязательные варианты поведения сервера, все выключены по умолчанию. | [Переключатели функций](features.md) |

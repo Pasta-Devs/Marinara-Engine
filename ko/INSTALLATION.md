@@ -9,14 +9,14 @@ Marinara는 내 기기에서 실행됩니다. 아래에서 내 기기에 맞는 
 | Windows, macOS 또는 Linux | [데스크톱 앱](installation/desktop-app.md) |
 | Android 휴대폰 또는 태블릿 | [Android 앱](installation/android-app.md) |
 | Docker 또는 Podman | [컨테이너로 실행하기](installation/containers.md) |
-| iPhone 또는 iPad | [iOS / iPadOS](installation/ios-pwa.md) |
+| iPhone 또는 iPad | [iPhone 및 iPad 앱](installation/iphone-app.md) 또는 [Safari](installation/ios-pwa.md) |
 
 ## 어떤 방법을 골라야 하나요?
 
 - **Windows, macOS 또는 Linux:** 데스크톱 앱을 쓰세요. 파일 하나만 다운로드하면 Marinara가 전용 창에서 열립니다. 이 컴퓨터에서 이미 Marinara를 쓰고 있다면 앱이 데이터를 복사하겠다고 제안합니다.
 - **Android:** Android 앱을 쓰세요. 휴대폰만으로 Marinara를 실행합니다. 다른 기기의 Marinara를 열 수도 있습니다.
 - **홈 서버 등 화면이 없는 컴퓨터:** Docker나 Podman을 쓰세요. 컨테이너는 Node.js가 필요 없고 아무것도 빌드하지 않지만, Docker를 먼저 설치해야 합니다.
-- **iPhone 또는 iPad:** 아직 이 기기에서는 Marinara를 실행할 수 없습니다. 컴퓨터나 홈 서버에서 실행한 다음 Safari로 여세요. 방법은 iOS 가이드에서 설명합니다.
+- **iPhone 또는 iPad:** 앱은 iPhone이나 iPad만으로 Marinara를 실행합니다. 다른 기기의 Marinara를 열 수도 있습니다. 앱은 테스트 중이며, Apple의 승인을 받으면 App Store에 나옵니다. 그때까지는 컴퓨터나 홈 서버에서 Marinara를 실행하고 [Safari로 여세요](installation/ios-pwa.md).
 - **코드를 직접 고치고 싶다면:** 소스에서 실행하세요. 코드를 다운로드해서 내 컴퓨터에서 앱을 빌드한다는 뜻입니다. [Windows에서 런처 없이 설치하기](installation/windows.md#manual-setup-without-the-launcher)나 [macOS와 Linux에서 런처 없이 설치하기](installation/macos-linux.md#manual-setup-without-the-launcher)를 참고하세요.
 
 ### 이전 설치 방법
@@ -33,12 +33,13 @@ Marinara는 내 기기에서 실행됩니다. 아래에서 내 기기에 맞는 
 
 - 데스크톱 앱에는 더 필요한 것이 없습니다.
 - Android 앱에는 Android 8 이상이 필요합니다. 휴대폰 자체에서 Marinara를 실행하려면 최근 버전의 **Android System WebView**도 필요합니다. [시작하기 전에](installation/android-app.md#before-you-start)를 참고하세요.
+- iPhone 및 iPad 앱을 쓰려면 iOS 16 또는 iPadOS 16 이상이 필요합니다. 기기 자체에서 Marinara를 실행하려면 17.4 이상이 필요합니다.
 - 소스에서 실행하려면 **Node.js** 24, 25 또는 26과 **Git**이 필요합니다. Node.js는 앱을 실행합니다. Git은 코드를 다운로드하고 업데이트합니다. 두 프로그램의 다운로드 링크는 각 플랫폼 가이드에 있습니다.
 - Docker나 Podman에는 Node.js가 필요 없습니다. 권장하는 Compose 설정은 프로젝트 파일을 다운로드할 때 Git을 한 번 사용합니다.
 
 ## Marinara 열기
 
-데스크톱 앱과 Android 앱은 Marinara를 전용 창에 표시합니다. 다른 방식으로 설치했다면 Marinara가 실행 중일 때 같은 기기의 브라우저에서 다음 주소를 여세요. 다른 기기에서는 이 주소를 쓰지 마세요.
+데스크톱 앱과 휴대폰 앱은 Marinara를 전용 창에 표시합니다. 다른 방식으로 설치했다면 Marinara가 실행 중일 때 같은 기기의 브라우저에서 다음 주소를 여세요. 다른 기기에서는 이 주소를 쓰지 마세요.
 
 ```text
 http://127.0.0.1:7860
@@ -48,7 +49,7 @@ http://127.0.0.1:7860
 
 ## 휴대폰에서 Marinara 열기
 
-Android 휴대폰에서는 [Android 앱](installation/android-app.md)이 다른 기기 없이 Marinara를 실행합니다. 컴퓨터나 홈 서버에서 실행 중인 Marinara를 휴대폰에서 열려면 [휴대폰이나 태블릿에서 접속하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 참고하세요. iPhone은 [iOS와 iPadOS](installation/ios-pwa.md)를 참고하세요.
+[Android 앱](installation/android-app.md)과 [iPhone 및 iPad 앱](installation/iphone-app.md)은 다른 기기 없이 Marinara를 실행합니다. 컴퓨터나 홈 서버에서 실행 중인 Marinara를 휴대폰에서 열려면 [휴대폰이나 태블릿에서 접속하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 참고하세요. iPhone이나 iPad의 Safari에서 열려면 [iOS와 iPadOS](installation/ios-pwa.md)를 참고하세요.
 
 ## 설치 후
 

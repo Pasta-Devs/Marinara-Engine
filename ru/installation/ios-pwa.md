@@ -1,6 +1,8 @@
 # Руководство по приложению PWA для iOS / iPadOS
 
-Пользуйтесь приложением Marinara Engine на iPhone или iPad. Marinara пока не может работать на этих устройствах, поэтому вы открываете в Safari Marinara, запущенную на другом устройстве. Затем его можно сохранить на домашний экран как PWA. PWA (Progressive Web App) – это сайт, который открывается в отдельном окне, как приложение.
+Пользуйтесь Marinara Engine на iPhone или iPad без приложения. Вы открываете в Safari Marinara, запущенную на другом устройстве. Затем ее можно сохранить на домашний экран как PWA. PWA (Progressive Web App) – это сайт, который открывается в отдельном окне, как приложение.
+
+Чтобы Marinara работала на самом iPhone или iPad, см. [приложение для iPhone и iPad](iphone-app.md). Приложение проходит тестирование и появится в App Store, когда Apple его одобрит.
 
 ## Где работает сервер
 
@@ -10,7 +12,7 @@
 - На домашнем сервере или компьютере с [Docker или Podman](containers.md).
 - В прежней установке: [Windows](windows.md), [macOS или Linux](macos-linux.md) или [Termux на Android](android-termux.md).
 
-[Приложение для Android](android-app.md) не может обслуживать другие устройства.
+[Приложение для Android](android-app.md) и [приложение для iPhone и iPad](iphone-app.md) не могут обслуживать другие устройства.
 
 <a id="quick-path"></a>
 <a id="connect-from-safari"></a>
@@ -82,6 +84,7 @@
 
 ## Смежные руководства
 
+- [Руководство по установке приложения для iPhone и iPad](iphone-app.md)
 - [Удаленный доступ: вход и список разрешенных адресов](../REMOTE_ACCESS.md)
 - [Частые вопросы](../FAQ.md)
 - [Устранение неполадок в приложении Marinara Engine](../TROUBLESHOOTING.md)

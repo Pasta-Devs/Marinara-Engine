@@ -12,6 +12,7 @@ Marinara Engine(以下Marinara)は手元のコンピューターで動き、キ�
 
 - デスクトップアプリでは、移動していなければ、Windowsは`%APPDATA%\Marinara Engine\data`、macOSは`~/Library/Application Support/Marinara Engine/data`、Linuxは`~/.config/Marinara Engine/data`です。
 - Androidアプリでは、アプリ専用のストレージの中にあり、開くことはできません。[Androidからのデータのコピー](#copy-your-data-from-android)を参照してください。
+- iPhoneとiPadのアプリでは、アプリ専用のストレージの中にあります。「ファイル」アプリには表示されません。デバイス自体のバックアップには、iCloudでもコンピューターでも、このフォルダーが含まれます。[データのコピーを取っておく](../installation/iphone-app.md#keep-a-copy-of-your-data)を参照してください。
 - そのほかのインストールでは、デフォルトで、サーバーのファイルの隣にある`data`という名前のフォルダーです。`DATA_DIR`を設定している場合は、`DATA_DIR`が指すフォルダーです。
 - 公式のDockerコンテナーでは、`/app/data`です。
 - 正確なパスを確認するには、Marinaraを起動したウィンドウ(ターミナルまたはコンソール)を見ます。起動すると、`[storage] DATA_DIR=`で始まる行に続けてパスが出力されます。そのウィンドウが見つからない場合は、Marinaraのフォルダーの中にある`data`という名前のフォルダーを探してください。

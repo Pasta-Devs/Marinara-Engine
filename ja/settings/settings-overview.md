@@ -144,7 +144,7 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 
 | セクション | 内容 | 詳しい情報 |
 | --- | --- | --- |
-| **Engine in This App**(このアプリのEngine) | スマートフォンのアプリが開くEngineを、スマートフォン内か別のデバイス上かで選びます。スマートフォンのアプリのみです。 | [Androidアプリ](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App**(このアプリのEngine) | スマートフォンのアプリが開くEngineを、スマートフォン内か別のデバイス上かで選びます。スマートフォンのアプリのみです。 | [Androidアプリ](../installation/android-app.md#switch-between-your-phone-and-another-device)、[iPhoneとiPadのアプリ](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access**(アクセス) | ほかのデバイスからMarinaraを開くためのログインです。スマートフォンのアプリにはありません。 | [リモートアクセス](../REMOTE_ACCESS.md) |
 | **Multiplayer**(マルチプレイヤー) | 共有セッションのホストと参加です。スマートフォンのアプリにはありません。 | [マルチプレイヤー](multiplayer.md) |
 | **Features**(機能) | サーバーのオプションの動作です。デフォルトではすべてオフです。 | [機能スイッチ](features.md) |

@@ -20,14 +20,14 @@ Zanim zaczniesz, umożliw innym urządzeniom dostęp do serwera:
 - **Aplikacja desktopowa:** wykonaj instrukcje z sekcji [Zezwalanie na połączenia z innych urządzeń](installation/desktop-app.md#let-other-devices-connect).
 - **Docker lub Podman:** wykonaj instrukcje z sekcji [Otwieranie aplikacji Marinara Engine z innego urządzenia](installation/containers.md#open-marinara-from-another-device).
 - **`pnpm start`:** ustaw `HOST=0.0.0.0` w `.env` i uruchom ponownie.
-- **Aplikacja na system Android:** Marinara działająca wewnątrz aplikacji odpowiada tylko tej aplikacji, więc inne urządzenia nie mogą jej otworzyć.
+- **Aplikacja na system Android, aplikacja na iPhone'a i iPada:** Marinara działająca wewnątrz aplikacji odpowiada tylko tej aplikacji, więc inne urządzenia nie mogą jej otworzyć.
 
 1. Skonfiguruj logowanie (zobacz [Opcja 1](#option-1-login-recommended)). Z innego urządzenia możesz to zrobić na stronie blokującej dostęp, używając jednorazowego kodu konfiguracji z logu serwera.
 2. Na komputerze, na którym działa Marinara, przejdź do **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp). Pod **Open on a phone or tablet** (otwarcie na telefonie lub tablecie) zobaczysz adres i jego kod QR, na przykład `http://192.168.1.50:7860`. Jeśli adresów jest kilka, wybierz ten dla sieci, z której korzysta drugie urządzenie.
-3. Na drugim urządzeniu zeskanuj kod QR aparatem lub otwórz adres w przeglądarce. W aplikacji na system Android zamiast tego [połącz się z nim](installation/android-app.md#connect-to-marinara-on-another-device).
+3. Na drugim urządzeniu zeskanuj kod QR aparatem lub otwórz adres w przeglądarce. W [aplikacji na system Android](installation/android-app.md#connect-to-marinara-on-another-device) lub [aplikacji na iPhone'a i iPada](installation/iphone-app.md#connect-to-marinara-on-another-device) zamiast tego połącz się z nim w aplikacji.
 4. Zaloguj się nazwą użytkownika i hasłem. Aby dodać kolejne urządzenia bez wpisywania hasła, użyj **Add a device** (Dodaj urządzenie) w **Settings → Advanced → Access**.
 
-Na drugim urządzeniu nie używaj `127.0.0.1` ani `localhost`. Taki adres oznacza samo to urządzenie. Na urządzeniu iPhone lub iPad możesz potem dodać aplikację Marinara Engine do ekranu początkowego: zobacz [Dodawanie do ekranu początkowego](installation/ios-pwa.md#add-to-home-screen).
+Na drugim urządzeniu nie używaj `127.0.0.1` ani `localhost`. Taki adres oznacza samo to urządzenie. W przeglądarce Safari na iPhonie lub iPadzie możesz potem dodać aplikację Marinara Engine do ekranu początkowego: zobacz [Dodawanie do ekranu początkowego](installation/ios-pwa.md#add-to-home-screen).
 
 <a id="find-the-address-yourself"></a>
 

@@ -20,14 +20,14 @@
 - **デスクトップアプリ:** [ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)の手順に従ってください。
 - **DockerまたはPodman:** [別のデバイスからMarinaraを開く](installation/containers.md#open-marinara-from-another-device)の手順に従ってください。
 - **`pnpm start`:** `.env`に`HOST=0.0.0.0`を設定し、再起動してください。
-- **Androidアプリ:** アプリ内で動くMarinaraは、そのアプリにだけ応答するため、ほかのデバイスからは開けません。
+- **Androidアプリ、iPhoneとiPadのアプリ:** アプリ内で動くMarinaraは、そのアプリにだけ応答するため、ほかのデバイスからは開けません。
 
 1. ログインを設定します([方法1](#option-1-login-recommended)を参照)。ほかのデバイスからは、遮断されているページで、サーバーのログにある1回限りのセットアップコードを使って設定できます。
 2. Marinaraを動かしているコンピューターで**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)を開きます。**Open on a phone or tablet**(スマートフォンやタブレットで開く)に、アドレス(たとえば`http://192.168.1.50:7860`)とそのQRコードが表示されます。アドレスが複数ある場合は、もう一方のデバイスが使っているネットワークのものを選びます。
-3. もう一方のデバイスのカメラでQRコードを読み取るか、ブラウザーでそのアドレスを開きます。Androidアプリでは、代わりに[そのサーバーに接続します](installation/android-app.md#connect-to-marinara-on-another-device)。
+3. もう一方のデバイスのカメラでQRコードを読み取るか、ブラウザーでそのアドレスを開きます。[Androidアプリ](installation/android-app.md#connect-to-marinara-on-another-device)や[iPhoneとiPadのアプリ](installation/iphone-app.md#connect-to-marinara-on-another-device)では、代わりにアプリからそのサーバーに接続します。
 4. ユーザー名とパスワードでサインインします。パスワードを入力せずにさらにデバイスを追加するには、**Settings → Advanced → Access**の**Add a device**(端末を追加)を使ってください。
 
-もう一方のデバイスでは、`127.0.0.1`や`localhost`を使わないでください。このアドレスは、そのデバイス自身を指します。iPhoneやiPadでは、接続後にMarinaraをホーム画面に保存できます。[ホーム画面に追加](installation/ios-pwa.md#add-to-home-screen)を参照してください。
+もう一方のデバイスでは、`127.0.0.1`や`localhost`を使わないでください。このアドレスは、そのデバイス自身を指します。iPhoneやiPadのSafariでは、接続後にMarinaraをホーム画面に保存できます。[ホーム画面に追加](installation/ios-pwa.md#add-to-home-screen)を参照してください。
 
 <a id="find-the-address-yourself"></a>
 

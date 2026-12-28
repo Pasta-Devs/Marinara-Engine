@@ -142,7 +142,7 @@ As seções aparecem nesta ordem. Algumas só aparecem em um aplicativo ou só n
 
 | Seção | O que contém | Saiba mais |
 | --- | --- | --- |
-| **Engine in This App** (Engine neste aplicativo) | Qual Engine o aplicativo do celular abre: o do celular ou o de outro dispositivo. Só nos aplicativos para celular. | [Aplicativo Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App** (Engine neste aplicativo) | Qual Engine o aplicativo do celular abre: o do celular ou o de outro dispositivo. Só nos aplicativos para celular. | [Aplicativo Android](../installation/android-app.md#switch-between-your-phone-and-another-device), [aplicativo para iPhone e iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access** (acesso) | O login que permite a outros dispositivos abrir Marinara. Não aparece no aplicativo do celular. | [Acesso remoto](../REMOTE_ACCESS.md) |
 | **Multiplayer** (multijogador) | Hospedar sessões compartilhadas e entrar nelas. Não aparece no aplicativo do celular. | [Multijogador](multiplayer.md) |
 | **Features** (recursos) | Comportamentos opcionais do servidor, todos desligados por padrão. | [Botões liga/desliga de recursos](features.md) |
