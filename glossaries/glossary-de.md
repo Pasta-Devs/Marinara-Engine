@@ -1435,3 +1435,10 @@ These are translation choices, not a new native-reader review.
 - `<a id="change-who-said-a-message"></a>` and `<a id="whispers-to-your-persona"></a>` stand above the new sections, because other guides link there.
 
 These are translation choices, not a new native-reader review.
+
+## Options and ranges of a persona's status bars (2026-12-28, #11937)
+
+- `characters/colors-and-stats.md`: a *range* of a status bar is **der Bereich**, its *effect* **die Wirkung** and its *label* **die Bezeichnung**. **More options** (Weitere Optionen), **Bad end** (Schlechtes Ende) and **Tracking note** (Tracking-Notiz) have no value in the UI pack yet.
+- `<a id="say-what-a-status-bar-means"></a>` stands above the new section, because its own guide, `roleplay/hud-and-trackers.md` and the JSON section link there.
+
+These are translation choices, not a new native-reader review.

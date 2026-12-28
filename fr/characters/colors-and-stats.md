@@ -78,16 +78,48 @@ La section **Statistiques de jeu** d'un persona contient deux blocs distincts, c
 - Les **Persona Status Bars** (barres d'état du persona), activées avec **Enable Persona Stats** (activer les caractéristiques du persona), suivent les besoins physiques et mentaux. Les barres de départ sont Satiety, Energy, Hygiene et Mood, chacune à 100 sur 100. Sous **Status Bars** (barres d'état), chaque barre a une couleur, une icône, un nom et un maximum. Clique sur **Add** pour en créer une et sur le X pour en supprimer une.
 - **Enable Roleplay Stats** (Activer les Caractéristiques de Roleplay) fonctionne comme sur une fiche de personnage. Il donne à ton persona des **Pools** (au départ HP et MP à 100 sur 100) et des **Attributes** (au départ STR, DEX, CON, INT, WIS et CHA à 10).
 
+<a id="say-what-a-status-bar-means"></a>
+
+#### Dire ce que signifie une barre d'état
+
+Sous chaque barre d'état, clique sur **More options** (plus d'options) pour régler son fonctionnement. Chaque option est facultative. Une barre que tu laisses telle quelle va de 0 à son maximum, et c'est la valeur basse qui est mauvaise.
+
+| Option | Ce qu'elle fait |
+| --- | --- |
+| **Minimum** (minimum) | La valeur la plus basse de la barre. Elle peut être inférieure à 0. Laisse le champ vide pour 0. |
+| **Bad end** (mauvais côté) | **Low is bad** (bas est mauvais) convient à une barre comme l'énergie. **High is bad** (haut est mauvais) convient à une barre comme la fatigue. **Neither** (aucun) convient à une barre dont le milieu est bon, comme la température corporelle. Ce réglage décide quand une jauge circulaire affiche sa couleur d'alerte, et l'agent **Persona Stats** le lit. |
+| **Tracking note** (note de suivi) | Dit à l'agent **Persona Stats** ce que signifient les extrémités de la barre et à quelle vitesse elle change. Elle contient jusqu'à 2 000 caractères. Seul cet agent la lit, pas le modèle qui écrit l'histoire. |
+| **Ranges** (plages) | Des noms pour des parties de la barre, comme Reposé, Fatigué et Épuisé. Une barre en contient 20 au maximum. |
+
+Pour ajouter une plage :
+
+1. Sous **Ranges**, clique sur **Add range** (ajouter une plage).
+2. Règle **From** (de) et **To** (à). Les deux valeurs font partie de la plage.
+3. Saisis un **Label** (libellé). Il s'affiche à côté de la barre tant que la valeur est dans cette plage.
+4. Facultatif : dans **Effect in the story (macros work)** (effet dans l'histoire), écris ce que cet état fait à ton persona, par exemple `Sluggish; yawns and tires more easily.`
+5. Facultatif : clique sur **Add a color** (ajouter une couleur). La barre prend cette couleur tant que la valeur est dans la plage.
+6. Enregistre le persona.
+
+Le libellé et l'effet de la plage actuelle vont dans le prompt de l'histoire, à côté de la valeur de la barre. Les plages sans effet, et celles où la valeur ne se trouve pas, n'ajoutent rien au prompt. Les [macros](../prompts/macros.md) de l'effet sont remplies à nouveau pour chaque réponse : `{{random::stumbles::yawns}}` peut donc choisir un autre mot à chaque fois.
+
+- Quand deux plages se chevauchent, la première de la liste compte.
+- Quand une valeur tombe entre deux plages, comme 49,5 entre 0-49 et 50-79, la plage inférieure compte.
+
+Ces options restent sur la fiche du persona. Une modification compte aussitôt dans tous les chats qui utilisent ce persona.
+
+Si le libellé de la plage ne s'affiche pas, vérifie que la barre du chat porte le même nom que celle de la fiche.
+
 #### Copier ou coller des barres d'état en JSON
 
 Le JSON est un format de données en texte brut. Il te permet de copier tout un ensemble de barres d'état vers un autre persona, ou de coller un ensemble trouvé dans un guide.
 
 1. Dans la section **Statistiques de jeu** du persona, active **Enable Persona Stats**.
 2. À côté de **Status Bars**, clique sur **JSON**. Les barres s'affichent sous forme de liste, chacune avec les clés `name`, `value`, `max` et `color`. La clé `value` est la valeur de départ de la barre dans un nouveau chat.
+   Une barre avec [plus d'options](#say-what-a-status-bar-means) a aussi `min`, `direction` (`low_bad`, `high_bad` ou `neutral`), `trackingNote` ou `ranges`. Une plage a `min`, `max` et `label`, et peut avoir `color` et `effect`.
 3. Copie le texte, ou remplace-le par la liste que tu veux.
 4. Clique sur **Save** (enregistrer) dans l'en-tête.
 
-Si le texte n'est pas du JSON valide, s'il manque une de ces valeurs à une barre ou si son `max` est inférieur à 1, une erreur s'affiche au-dessus de la zone de texte et les barres restent telles qu'elles étaient jusqu'à ce que tu la corriges. Pour revoir les barres sous forme de lignes, clique sur **Fields** (champs).
+Si le texte n'est pas du JSON valide, s'il manque `name`, `value`, `max` ou `color` à une barre ou si une de ses autres valeurs est inutilisable, une erreur au-dessus de la zone de texte dit quoi corriger. Les barres restent telles qu'elles étaient jusqu'à ce que tu la corriges. Pour revoir les barres sous forme de lignes, clique sur **Fields** (champs).
 
 <a id="tracker-custom-fields"></a>
 
@@ -177,7 +209,7 @@ Si tu n'actives pas l'agent correspondant, les valeurs gérées par les trackers
 
 ## Affichage des caractéristiques dans le HUD
 
-Les caractéristiques activées apparaissent dans le HUD pendant un chat. Le HUD est le petit panneau qui affiche tes valeurs en direct. Les barres s'affichent sous forme de dégradés à code couleur. Voir [HUD et trackers](../roleplay/hud-and-trackers.md) pour savoir comment le déplacer ou le masquer.
+Les caractéristiques activées apparaissent dans le HUD pendant un chat. Le HUD est le petit panneau qui affiche tes valeurs en direct. Les barres s'affichent sous forme de dégradés à code couleur. Une barre d'état affiche aussi le libellé de sa [plage](#say-what-a-status-bar-means) actuelle, et ses deux extrémités quand son minimum n'est pas 0. Voir [HUD et trackers](../roleplay/hud-and-trackers.md) pour savoir comment déplacer ou masquer le HUD.
 
 ## Guides associés
 
