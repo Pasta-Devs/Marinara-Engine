@@ -137,7 +137,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 3. 可选：在下方的文本框里写明智能体该怎样追踪这个字段，例如什么时候修改它。只有 Persona Stats 智能体会读取这条备注。
 4. 点击顶部的 **Save**。
 
-已经有用户角色字段的聊天，在你修改卡片或切换到其他用户角色时，会保留自己的列表。
+已经有用户角色字段的聊天，在你修改卡片或切换到其他用户角色时，会保留自己的列表。要把新字段加进去，请使用 [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat)。
 
 <a id="mrpg-picks-on-a-card"></a>
 

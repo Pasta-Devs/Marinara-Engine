@@ -139,6 +139,23 @@ Die Schaltflächen in der Kopfzeile des Panels ändern den Aufbau des Trackers:
 
 Agenten aktualisieren die Werte deiner eigenen Felder. Ein Agent kann ein Weltfeld oder ein **Custom Tracker**-Feld auch löschen, indem er es in seiner Antwort unter `removed` nennt. Um ein Feld zu behalten, [sperre es](#lock-mode).
 
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Kartenänderungen in einen Chat holen
+
+Ein Chat hat seine eigenen Balken und eigenen Felder. Wenn du auf einer Karte eins hinzufügst oder bei einem Balken das Maximum oder die Farbe änderst, bleibt ein schon begonnener Chat, wie er war. **Sync from card** (Von der Karte übernehmen) bringt ihn auf den neuen Stand und schickt nichts an ein Modell.
+
+1. Klick in der Kopfzeile des Tracker Panels auf das Zahnrad (**Open tracker settings**).
+2. Klick auf die Schaltfläche mit der Karte (**Sync from card**). Eine Meldung nennt, was hinzugefügt oder geändert wurde.
+
+Der [State Editor](#the-state-editor) hat dieselbe Schaltfläche. Sie erscheint nur, wenn im Chat der Agent **Persona Stats** oder **Character Tracker** eingeschaltet ist.
+
+- **Balken der Persona**: Fehlende Balken kommen dazu. Die anderen übernehmen Maximum und Farbe von der Karte. Ein Wert über dem neuen Maximum sinkt auf das Maximum, einer unter dem neuen Minimum steigt auf das Minimum. Ein gesperrter Wert oder ein gesperrtes Maximum bleibt, wie es ist.
+- **Eigene Felder der Persona**: Fehlende Felder von der Karte und aus den Einstellungen des Agenten **Persona Stats** kommen dazu.
+- **Charaktere in der Szene**: Eigene Felder, die auf ihrer Karte stehen und ihnen fehlen, kommen dazu.
+
+Aktuelle Werte bleiben erhalten, ebenso Balken und Felder, die nur der Chat hat.
+
 ### Ein neues Porträt erstellen
 
 Sobald der Character Tracker eine Bildverbindung hat, kann die große Karte eines Charakters ein neues Porträt erstellen. Bei einer kompakten Karte klickst du auf **Feature character card** (Charakterkarte hervorheben), um die große zu öffnen. Das Trackers-Fenster zeigt immer große Karten. Fahr mit der Maus über das Porträt und klick auf die Schaltfläche mit dem Auge, um eines aus **Look** zu erstellen, oder auf die Schaltfläche mit dem Hemd für **Look** und **Outfit**. Die Schaltfläche mit dem Hemd erscheint nur, wenn der Charakter ein Outfit hat. Bei Charakterkarten speichert das ein Porträt nur für die aktuelle Szene und ersetzt nicht den eigenen Avatar der Karte, und mit **Revert to card portrait** (zum Kartenporträt zurückkehren) oben rechts wechselst du wieder zum Porträt der Karte. Das alte Porträt bleibt, bis das neue fertig ist; schlägt das Erstellen fehl, behältst du das alte. Charaktere, die gerade mit einem Ausdrucks-Sprite angezeigt werden, blenden diese Schaltflächen aus, bis **Use expression sprites for tracker portraits** ausgeschaltet ist oder kein passendes Sprite existiert.
@@ -193,6 +210,7 @@ Er öffnet sich im Abschnitt des Trackers, von dem du kommst. World State öffne
 
 - **Zeile zum Zug**: die Zeile unter dem Suchfeld. Sie nennt die Nachricht und den Swipe, die du bearbeitest, zum Beispiel „Editing message #12 · swipe 2 of 3“. **Latest** kennzeichnet den neuesten Zug. Jeder Swipe hat seinen eigenen Zustand; wische also zuerst, um einen anderen zu bearbeiten.
 - **Abschnitte**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** und **Active Quests**. Am Telefon stehen sie als Chips über dem Editor. Ein Punkt markiert einen geänderten Abschnitt. **Persona Stats** zeigt auch Felder, die in den Einstellungen des Agenten ausgeschaltet sind.
+- **Sync from card**: holt neue Balken und eigene Felder von den Karten in diesen Zug. Siehe [Kartenänderungen in einen Chat holen](#bring-card-changes-into-a-chat).
 - **Suche**: Gib einen Schlüssel oder Wert ein, etwa `mood`. Klick auf ein Ergebnis, um dorthin zu springen.
 - **Fields** (Felder): Jeder Abschnitt öffnet sich als **Fields**, mit Eingabefeldern für Text, Zahlen und An/Aus-Werte.
 - **No value**: Ein leeres Feld zeigt eine Auswahl aus **Text**, **Number** (Zahl) und **On/off** (an/aus).

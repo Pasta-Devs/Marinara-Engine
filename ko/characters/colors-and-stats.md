@@ -137,7 +137,7 @@ JSON은 일반 텍스트로 된 데이터 형식입니다. JSON을 쓰면 상태
 3. 선택 사항: 그 아래 상자에 언제 바꿀지 등 에이전트가 이 필드를 추적하는 방법을 적으세요. 이 메모는 Persona Stats 에이전트만 읽습니다.
 4. 헤더에서 **Save**를 클릭하세요.
 
-이미 페르소나 필드가 있는 채팅은 카드를 바꾸거나 다른 페르소나로 전환해도 자기 목록을 유지합니다.
+이미 페르소나 필드가 있는 채팅은 카드를 바꾸거나 다른 페르소나로 전환해도 자기 목록을 유지합니다. 새 필드를 추가하려면 [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat)를 사용하세요.
 
 <a id="mrpg-picks-on-a-card"></a>
 

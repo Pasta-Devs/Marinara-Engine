@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "01d82d461c6a2e9a4149684a49b6391be772dd68",
+  "sourceCommit": "378bf45e5fdc0dfc16ac8750127b5119cb0f1827",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -129,8 +129,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "1b0c961455ac88181bc10cff17d4673ce4eea92e1b498d63fa38a926c6597bef",
-      "bytes": 20218
+      "sha256": "fb4aab69df5ee454ce23b35db4d103207e418bf724d4832b6f6da7749c8edb7d",
+      "bytes": 20338
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -749,8 +749,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "32aebdfee09ac5336ea125a6474d9b11a140ef584cd2d4e27c77e38a9cc550eb",
-      "bytes": 23228
+      "sha256": "79b401bb84be859fe00c77af0f173745136241abd243bd892d274a9e4b52aee7",
+      "bytes": 24762
     },
     {
       "path": "roleplay/narrative-director.md",
