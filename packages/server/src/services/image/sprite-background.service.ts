@@ -9,7 +9,7 @@ export type SpriteCleanupEngine = "auto" | "backgroundremover" | "builtin";
 export type UsedSpriteCleanupEngine = "backgroundremover" | "builtin";
 
 /** Builtin matte cleanup revision, advertised so clients can refresh derived cutout caches. */
-export const SPRITE_CLEANUP_REVISION = 3;
+export const SPRITE_CLEANUP_REVISION = 7;
 
 export type SpriteChromaMatte = {
   id: "green" | "magenta" | "cyan";
@@ -329,12 +329,12 @@ export async function removeUniformSpriteBackgroundPng(
   let queueEnd = 0;
 
   const pixelOffset = (pixelIndex: number) => pixelIndex * channels;
-  const readPixel = (pixelIndex: number): RgbColor => {
+  const readPixel = (pixelIndex: number, source: Buffer = rgba): RgbColor => {
     const offset = pixelOffset(pixelIndex);
     return {
-      red: rgba[offset] ?? 0,
-      green: rgba[offset + 1] ?? 0,
-      blue: rgba[offset + 2] ?? 0,
+      red: source[offset] ?? 0,
+      green: source[offset + 1] ?? 0,
+      blue: source[offset + 2] ?? 0,
     };
   };
   const matteDistance = (pixelIndex: number) => rgbDistance(readPixel(pixelIndex), analysis.color);
@@ -416,6 +416,27 @@ export async function removeUniformSpriteBackgroundPng(
     if (yPos < height - 1) enqueueMatte(pixelIndex + width);
   }
 
+  const forEachNeighbor = (index: number, visit: (neighbor: number) => void) => {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    for (let row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row++) {
+      for (let col = Math.max(0, x - 1); col <= Math.min(width - 1, x + 1); col++) {
+        const neighbor = row * width + col;
+        if (neighbor !== index) visit(neighbor);
+      }
+    }
+  };
+
+  /** chromaExcess of every original pixel. Stays empty on a neutral matte. */
+  const tint = new Uint8Array(matteSaturation >= 120 ? pixelCount : 0);
+  for (let i = 0; i < tint.length; i++) {
+    let high = 255;
+    let low = 0;
+    for (const channel of matteHighChannels) high = Math.min(high, data[i * channels + channel]!);
+    for (const channel of matteLowChannels) low = Math.max(low, data[i * channels + channel]!);
+    tint[i] = Math.max(0, high - low);
+  }
+
   const chromaCleanupRadius = matteSaturation >= 120 ? 16 : 0;
   const matteProximity = new Uint8Array(pixelCount);
   if (chromaCleanupRadius > 0) {
@@ -432,21 +453,11 @@ export async function removeUniformSpriteBackgroundPng(
       const pixelIndex = proximityQueue[proximityStart++]!;
       const distance = matteProximity[pixelIndex] ?? 0;
       if (distance > chromaCleanupRadius) continue;
-      const xPos = pixelIndex % width;
-      const yPos = Math.floor(pixelIndex / width);
-      for (let yOffset = -1; yOffset <= 1; yOffset++) {
-        const sampleY = yPos + yOffset;
-        if (sampleY < 0 || sampleY >= height) continue;
-        for (let xOffset = -1; xOffset <= 1; xOffset++) {
-          if (xOffset === 0 && yOffset === 0) continue;
-          const sampleX = xPos + xOffset;
-          if (sampleX < 0 || sampleX >= width) continue;
-          const sampleIndex = sampleY * width + sampleX;
-          if (matteProximity[sampleIndex]) continue;
-          matteProximity[sampleIndex] = distance + 1;
-          proximityQueue[proximityEnd++] = sampleIndex;
-        }
-      }
+      forEachNeighbor(pixelIndex, (sampleIndex) => {
+        if (matteProximity[sampleIndex]) return;
+        matteProximity[sampleIndex] = distance + 1;
+        proximityQueue[proximityEnd++] = sampleIndex;
+      });
     }
   }
 
@@ -522,6 +533,90 @@ export async function removeUniformSpriteBackgroundPng(
       }
     }
     return null;
+  };
+
+  // A solid trim can share the key's hue. Only treat a uniform edge as spill if the
+  // original ink next to it explains the color. Use the original pixels on both sides.
+  const isMixedEdge = (pixelIndex: number, color: RgbColor, coverage: number) => {
+    const x = pixelIndex % width;
+    const y = Math.floor(pixelIndex / width);
+    let hasForeground = false;
+    let varyingSpill = false;
+    let matchesInk = false;
+    for (let row = Math.max(0, y - 6); row <= Math.min(height - 1, y + 6); row++) {
+      for (let col = Math.max(0, x - 6); col <= Math.min(width - 1, x + 6); col++) {
+        const sample = row * width + col;
+        if (sample === pixelIndex || matteProximity[sample]! < 2 || (data[pixelOffset(sample) + 3] ?? 255) <= 32)
+          continue;
+        const inside = readPixel(sample, data);
+        const excess = tint[sample]!;
+        const radius = Math.max(Math.abs(row - y), Math.abs(col - x));
+        if (radius <= 2) {
+          const difference = rgbDistance(inside, color);
+          if (matteProximity[sample] === 2 && excess > 8 && difference > chromaTolerance) varyingSpill = true;
+          if (matteProximity[sample]! > 2 && radius === 1 && difference <= chromaTolerance) return false;
+        }
+        if (excess > 8) continue;
+        hasForeground = true;
+        const expected = {
+          red: inside.red * coverage + analysis.color.red * (1 - coverage),
+          green: inside.green * coverage + analysis.color.green * (1 - coverage),
+          blue: inside.blue * coverage + analysis.color.blue * (1 - coverage),
+        };
+        if (rgbDistance(color, expected) <= chromaTolerance) matchesInk = true;
+      }
+    }
+    if (matchesInk) return true;
+    if (!hasForeground) return false;
+    if (varyingSpill) return true;
+    // A curve can flatten along one row or column. Follow only the same unbroken,
+    // tinted outer edge, never a nearby splash across clean ink or a gap.
+    const transition = Math.max(matteChromaDominance / 2, tint[pixelIndex]! + chromaTolerance);
+    for (const step of [-width, width, -1, 1]) {
+      for (let distance = 1; distance <= 6; distance++) {
+        const sample = pixelIndex + step * distance;
+        if (Math.abs(step) === 1 && Math.floor(sample / width) !== y) break;
+        if (matteProximity[sample] !== 2) break;
+        if (tint[sample]! <= 8) break;
+        if (tint[sample]! > transition) return true;
+      }
+    }
+    return false;
+  };
+
+  /** How much of `foreground` is left in `observed` when the matte shines through it, and how far off that blend is. */
+  const matteBlend = (observed: RgbColor, foreground: RgbColor) => {
+    const matte = analysis.color;
+    const red = foreground.red - matte.red;
+    const green = foreground.green - matte.green;
+    const blue = foreground.blue - matte.blue;
+    const lengthSquared = red ** 2 + green ** 2 + blue ** 2;
+    if (lengthSquared <= 256) return null;
+    const coverage = clampUnit(
+      ((observed.red - matte.red) * red +
+        (observed.green - matte.green) * green +
+        (observed.blue - matte.blue) * blue) /
+        lengthSquared,
+    );
+    const residual = Math.hypot(
+      observed.red - matte.red - red * coverage,
+      observed.green - matte.green - green * coverage,
+      observed.blue - matte.blue - blue * coverage,
+    );
+    return { coverage, residual };
+  };
+
+  const unmixPixel = (offset: number, color: RgbColor, coverage: number) => {
+    if (coverage <= 0.02) {
+      rgba[offset + 3] = 0;
+      return;
+    }
+    const matteWeight = 1 - coverage;
+    rgba[offset] = clampByte((color.red - analysis.color.red * matteWeight) / coverage);
+    rgba[offset + 1] = clampByte((color.green - analysis.color.green * matteWeight) / coverage);
+    rgba[offset + 2] = clampByte((color.blue - analysis.color.blue * matteWeight) / coverage);
+    // A soft matte pixel already has a coverage estimate. Cap its alpha instead of multiplying the two.
+    rgba[offset + 3] = Math.min(rgba[offset + 3] ?? 255, clampByte((data[offset + 3] ?? 255) * coverage));
   };
 
   const despillPixel = (pixelIndex: number, matteWeight: number) => {
@@ -604,15 +699,7 @@ export async function removeUniformSpriteBackgroundPng(
         if (matteContact >= 0.85) {
           rgba[offset + 3] = 0;
         } else if (foreground && foregroundDominance < observedDominance - 6) {
-          if (foregroundCoverage <= 0.02) {
-            rgba[offset + 3] = 0;
-          } else {
-            const matteWeight = 1 - foregroundCoverage;
-            rgba[offset] = clampByte((observed.red - analysis.color.red * matteWeight) / foregroundCoverage);
-            rgba[offset + 1] = clampByte((observed.green - analysis.color.green * matteWeight) / foregroundCoverage);
-            rgba[offset + 2] = clampByte((observed.blue - analysis.color.blue * matteWeight) / foregroundCoverage);
-            rgba[offset + 3] = clampByte(originalAlpha * foregroundCoverage);
-          }
+          unmixPixel(offset, observed, foregroundCoverage);
         } else {
           rgba[offset + 3] = 0;
         }
@@ -625,31 +712,9 @@ export async function removeUniformSpriteBackgroundPng(
     if (matteNeighbors === 0) continue;
     foreground ??= findForegroundNeighborColor(pixelIndex);
     if (foreground) {
-      const observed = readPixel(pixelIndex);
-      const foregroundVector = {
-        red: foreground.red - analysis.color.red,
-        green: foreground.green - analysis.color.green,
-        blue: foreground.blue - analysis.color.blue,
-      };
-      const observedVector = {
-        red: observed.red - analysis.color.red,
-        green: observed.green - analysis.color.green,
-        blue: observed.blue - analysis.color.blue,
-      };
-      const denominator = foregroundVector.red ** 2 + foregroundVector.green ** 2 + foregroundVector.blue ** 2;
-      if (denominator > 256) {
-        const foregroundCoverage = clampUnit(
-          (observedVector.red * foregroundVector.red +
-            observedVector.green * foregroundVector.green +
-            observedVector.blue * foregroundVector.blue) /
-            denominator,
-        );
-        const reconstructed = {
-          red: analysis.color.red + foregroundVector.red * foregroundCoverage,
-          green: analysis.color.green + foregroundVector.green * foregroundCoverage,
-          blue: analysis.color.blue + foregroundVector.blue * foregroundCoverage,
-        };
-        const residual = rgbDistance(observed, reconstructed);
+      const blend = matteBlend(readPixel(pixelIndex), foreground);
+      if (blend) {
+        const { coverage: foregroundCoverage, residual } = blend;
         // A chroma blend must closely fit the key/foreground line, not merely resemble a neighboring shade.
         const projectionTolerance = matteSaturation >= 120 ? chromaTolerance : 38 + strength * 0.18;
         if (foregroundCoverage < 0.995 && residual <= projectionTolerance) {
@@ -672,6 +737,53 @@ export async function removeUniformSpriteBackgroundPng(
   }
 
   if (matteSaturation >= 120) {
+    // A noisy matte can fade over several pixels between strands. Trace that fade from the original
+    // boundary, stopping at clean ink. A solid strip of the same hue is not evidence of a fade.
+    const fringe = new Uint8Array(pixelCount);
+    let start = 0;
+    let end = 0;
+    const traceFringe = (index: number, seed: boolean) => {
+      if (fringe[index] || matteProximity[index]! < 2) return;
+      const color = readPixel(index, data);
+      const own = tint[index]!;
+      if (own <= 8 || (seed && own < matteChromaDominance / 2)) return;
+      let similar = 0;
+      let continues = false;
+      let fades = false;
+      let stronger = matteProximity[index] === 2;
+      forEachNeighbor(index, (neighbor) => {
+        if (matteProximity[neighbor]! < 2) return;
+        const sample = readPixel(neighbor, data);
+        const difference = rgbDistance(color, sample);
+        if (difference <= chromaTolerance / 2) {
+          similar++;
+          // The last pixel of a stripe has only one neighbor of its color.
+          const beyond = neighbor + (neighbor - index);
+          if (
+            matteProximity[beyond]! >= 2 &&
+            Math.abs((beyond % width) - (index % width)) <= 2 &&
+            difference + rgbDistance(sample, readPixel(beyond, data)) <= chromaTolerance / 2
+          )
+            continues = true;
+        }
+        const excess = tint[neighbor]!;
+        if (excess > 8 && excess < own - chromaTolerance) fades = true;
+        if (excess > own + chromaTolerance) stronger = true;
+      });
+      // Keep solid fabric and narrow trim, even if a soft edge touches them.
+      // A fade needs stronger tint on the way out as well as weaker tint on the way in.
+      const stripe = similar === 1 ? continues : similar >= 2 && !(fades && stronger);
+      if (similar >= 3 || (stripe && own > matteChromaDominance / 4)) return;
+      if (seed && !fades) return;
+      fringe[index] = 1;
+      queue[end++] = index;
+    };
+    // Start beside the original matte. A blend that recovered a key-colored subject cannot start a trail.
+    for (let i = 0; i < pixelCount; i++) {
+      if (matteProximity[i] === 2 && (!matteMask[i] || chromaExcess(readPixel(i)) <= 8)) traceFringe(i, true);
+    }
+    while (start < end) forEachNeighbor(queue[start++]!, (next) => traceFringe(next, false));
+
     const residualDominanceFloor = 2;
     for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
       if (!matteProximity[pixelIndex]) continue;
@@ -682,7 +794,22 @@ export async function removeUniformSpriteBackgroundPng(
       const color = readPixel(pixelIndex);
       if (chromaExcess(color) <= 8) continue;
       const residualDominance = chromaDominance(color);
-      if (residualDominance <= residualDominanceFloor || !isMatteShade(color, residualDominance)) continue;
+      if (!isMatteShade(color, residualDominance)) {
+        const proximity = matteProximity[pixelIndex]!;
+        const edge = proximity === 1 || (proximity === 2 && !matteMask[pixelIndex]);
+        if (!edge && !fringe[pixelIndex]) continue;
+        const observed = readPixel(pixelIndex, data);
+        const coverage = clampUnit(1 - chromaDominance(observed) / matteChromaDominance);
+        // Keep a recovered foreground color unless it still belongs to the noisy fade.
+        if (fringe[pixelIndex] || (edge && isMixedEdge(pixelIndex, observed, coverage))) {
+          unmixPixel(offset, observed, coverage);
+          continue;
+        }
+        // Only the original matte and its already softened halo can lose residual tint without a fade.
+        const softenedHalo =
+          originalAlpha < (data[offset + 3] ?? 255) && rgbDistance(observed, analysis.color) <= haloCutoff;
+        if (proximity !== 1 && !softenedHalo) continue;
+      }
 
       const spillAmount = residualDominance - residualDominanceFloor;
       const channels = [color.red, color.green, color.blue];
@@ -695,6 +822,135 @@ export async function removeUniformSpriteBackgroundPng(
 
       const matteFraction = clampUnit(spillAmount / Math.max(1, matteChromaDominance - residualDominanceFloor));
       rgba[offset + 3] = clampByte(originalAlpha * (1 - matteFraction));
+    }
+
+    // A closed gap between fingers or strands can hold no pure matte pixel, so nothing above finds it. There the tint
+    // is a small peak, and taking the matte out of its middle leaves a color that is already right beside it. A gem or
+    // a stripe leaves a color of its own.
+    // ponytail: a small gem in the color that a gap would have there still reads as one, and a tinted detail that touches
+    // a gap loses its tint like an outline. The upgrade path is passing in the character's described colors.
+    // Farther from its strongest pixel than this, a tinted spot is more often a painted stripe than a gap.
+    const gapReach = 32;
+    const judged = new Uint8Array(pixelCount);
+    for (let peak = 0; peak < pixelCount; peak++) {
+      const peakTint = tint[peak]!;
+      // Weaker tint is hard to see, and painted shading has it too.
+      if (judged[peak] || peakTint < 40 || matteProximity[peak] === 1) continue;
+      const isCore = (index: number) => tint[index]! > peakTint / 2;
+      const gap = [peak];
+      const seen = new Set(gap);
+      let closed = true;
+      for (let i = 0; i < gap.length && closed; i++) {
+        const index = gap[i]!;
+        const core = isCore(index);
+        if (core) judged[index] = 1;
+        const xOffset = (index % width) - (peak % width);
+        const yOffset = Math.floor(index / width) - Math.floor(peak / width);
+        if (Math.max(Math.abs(xOffset), Math.abs(yOffset)) > gapReach) {
+          if (core) closed = false;
+          continue;
+        }
+        forEachNeighbor(index, (next) => {
+          // This is not the peak, or the gap is open and the passes above own its edge.
+          if (tint[next]! > peakTint || (core && matteProximity[next] === 1)) closed = false;
+          if (seen.has(next) || tint[next]! <= 8 || matteProximity[next] === 1) return;
+          // Follow the fade down to clean ink, but not up into another tinted detail.
+          if (!isCore(next) && tint[next]! > tint[index]!) return;
+          seen.add(next);
+          gap.push(next);
+        });
+      }
+      if (!closed) continue;
+
+      const rim: number[] = [];
+      const beyond: number[] = [];
+      let ring = gap;
+      for (let reach = 1; reach <= 3; reach++) {
+        const outer: number[] = [];
+        for (const index of ring) {
+          forEachNeighbor(index, (next) => {
+            if (seen.has(next) || tint[next]! > 8 || matteProximity[next] === 1) return;
+            seen.add(next);
+            outer.push(next);
+            (reach === 1 ? rim : beyond).push(next);
+          });
+        }
+        ring = outer;
+      }
+      // An iris goes around its pupil and a gem around its highlight. A gap has nothing inside it.
+      const core = new Set(gap.filter(isCore));
+      const isInside = (index: number) =>
+        !core.has(index) &&
+        [-width, -1, 1, width].every((step) => {
+          for (let distance = 1; distance <= gapReach * 2; distance++)
+            if (core.has(index + step * distance)) return true;
+          return false;
+        });
+      if (gap.some(isInside) || rim.some(isInside)) continue;
+
+      /** The colors of these pixels, with near duplicates left out. */
+      const colorsOf = (indexes: number[]) => {
+        const colors = new Map<number, RgbColor>();
+        for (const index of indexes) {
+          const color = readPixel(index, data);
+          colors.set(((color.red >> 2) << 12) | ((color.green >> 2) << 6) | (color.blue >> 2), color);
+        }
+        return [...colors.values()];
+      };
+      const besideColors = colorsOf([...rim, ...beyond]);
+      // The first clean pixel can still hold a little of the gap, so the ones after it give the color to restore.
+      const beyondColors = colorsOf(beyond);
+      const bestBlend = (index: number, colors: RgbColor[]) => {
+        const observed = readPixel(index, data);
+        let best = { coverage: 1, residual: Infinity };
+        for (const color of colors) {
+          const blend = matteBlend(observed, color);
+          if (blend && blend.residual < best.residual) best = blend;
+        }
+        return best;
+      };
+      // In a small gap the ink line at its edge mixes in too, so each color also counts half darkened by the darkest one.
+      const white = { red: 255, green: 255, blue: 255 };
+      const ink = besideColors.reduce((dark, color) => (rgbLuma(color) < rgbLuma(dark) ? color : dark), white);
+      const inkedColors = besideColors.map((color) => ({
+        red: (color.red + ink.red) / 2,
+        green: (color.green + ink.green) / 2,
+        blue: (color.blue + ink.blue) / 2,
+      }));
+      const mixes = [...besideColors, ...inkedColors];
+      const blends = [...core].map((index) => bestBlend(index, mixes));
+      const middle = blends.sort((left, right) => left.coverage - right.coverage).slice(0, Math.ceil(core.size / 2));
+      // How much of the backdrop shows, for the middle as a whole: single pixels of a small gap vary too much.
+      const strength = 1 - middle[Math.floor(middle.length / 2)]!.coverage;
+      // Where little of it shows, a gap still ends at the edge of a finger. A painted shimmer fades out slowly.
+      const hasHardEdge = () => {
+        const drops = [...core].map((index) => {
+          let drop = 0;
+          forEachNeighbor(index, (next) => {
+            if (!core.has(next)) drop = Math.max(drop, tint[index]! - tint[next]!);
+          });
+          return drop;
+        });
+        return medianNumber(drops.filter(Boolean), 0) >= peakTint * 0.4;
+      };
+      const isStrong = strength >= 0.35 || (strength >= 0.3 && hasHardEdge());
+      const backdrop = isStrong ? middle.filter(({ residual }) => residual <= 9) : [];
+      // An outline hides the color beside the gap. Strong backdrop with only dark ink mixed in needs no comparison.
+      const peakColor = readPixel(peak, data);
+      const isOutlined = peakTint >= matteChromaDominance * 0.6 && isMatteShade(peakColor, chromaDominance(peakColor));
+      if (!isOutlined && backdrop.length <= middle.length * 0.6) continue;
+      for (const index of [...gap, ...rim]) {
+        const observed = readPixel(index, data);
+        const isRim = tint[index]! <= 8;
+        let blend = bestBlend(index, beyondColors);
+        // The gap can also lie in a band as thin as its rim.
+        if (!isRim && blend.residual > chromaTolerance) blend = bestBlend(index, mixes);
+        // A color of its own is not a mix with the colors beside it. Clean ink stays, and a tinted outline loses its tint.
+        const isMix = blend.residual <= chromaTolerance;
+        if (isRim && !isMix) continue;
+        const tintCoverage = 1 - tint[index]! / matteChromaDominance;
+        unmixPixel(pixelOffset(index), observed, isMix ? Math.min(blend.coverage, tintCoverage) : tintCoverage);
+      }
     }
   }
 

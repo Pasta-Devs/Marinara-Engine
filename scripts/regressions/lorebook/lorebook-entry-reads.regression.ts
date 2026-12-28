@@ -21,12 +21,14 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+const { isPackedVector } = await import("../../../packages/server/src/utils/packed-vector.js");
+const { shortVector } = await import("../../../packages/server/src/utils/short-vector.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 
 /** No other list of numbers in this file has this length, so a vector is known by it. */
 const DIMENSIONS = 37;
-const vectorText = (seed: number) =>
-  JSON.stringify(Array.from({ length: DIMENSIONS }, (_, index) => Math.fround(Math.sin(seed * 100 + index))));
+const vector = (seed: number) =>
+  Array.from({ length: DIMENSIONS }, (_, index) => Math.fround(Math.sin(seed * 100 + index)));
 
 /**
  * What `run` does with stored vectors: how often one is written out as text or read back from it, and how often one
@@ -47,7 +49,7 @@ async function countVectorWork(run: () => Promise<unknown>) {
     return value;
   }) as typeof parse;
   Array.from = ((...args: Parameters<typeof from>) => {
-    if ((args[0] as unknown) instanceof Float64Array && args[0].length === DIMENSIONS) work.copies += 1;
+    if (isPackedVector(args[0]) && args[0].length === DIMENSIONS) work.copies += 1;
     return from(...args);
   }) as typeof from;
   try {
@@ -85,20 +87,18 @@ const addEntry = async (name: string, order: number, embedding: string | null) =
     keys: ["harbor"],
     order,
   }))!;
-  // Put in as a whole row, as a restart loads it: the store packs a vector when it takes in a row, not when a later
-  // save changes the column.
-  const byId = eq(lorebookEntries.id, entry.id);
-  const [row] = await db.select().from(lorebookEntries).where(byId);
-  await db.delete(lorebookEntries).where(byId);
-  await db.insert(lorebookEntries).values({ ...row!, embedding, embeddingSpaceId: embedding && "made-up" });
+  await db
+    .update(lorebookEntries)
+    .set({ embedding, embeddingSpaceId: embedding && "made-up" })
+    .where(eq(lorebookEntries.id, entry.id));
   return entry.id;
 };
 // The third text is not how JSON.stringify writes its numbers, so the store keeps it as text.
 const saved: Array<[string, string | null]> = [
-  ["PACKED", vectorText(1)],
+  ["PACKED", JSON.stringify(vector(1))],
   ["PLAIN", null],
   ["AS_TEXT", "[1.0, 2.50, -0]"],
-  ["ALSO_PACKED", vectorText(2)],
+  ["PACKED_SHORT", JSON.stringify(shortVector(vector(2)))],
 ];
 const ids: string[] = [];
 for (const [index, [name, embedding]] of saved.entries()) ids.push(await addEntry(name, index, embedding));

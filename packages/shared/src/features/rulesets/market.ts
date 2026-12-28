@@ -168,7 +168,7 @@ export function rulesetMarketPrice(
   const own = family.find((coin) => coin.item === gameInventoryCoinRef(cost.unit));
   const exact = (coin: GameInventoryCoin) => owed % coin.value === 0;
   // Where its own coin is too big to say it alone, it is said in that coin and the smaller ones
-  // prices are written in (a sale for 12.5 gold came in as 125 silver).
+  // prices are written in.
   if (own && !exact(own) && owed >= own.value) {
     const split = (coins: readonly GameInventoryCoin[]) => {
       let rest = owed;

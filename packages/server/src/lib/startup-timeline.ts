@@ -1,7 +1,5 @@
 // Startup timeline: one timed record per boot step
-// A slow or failing boot used to show only "[startup] Unhandled error during
-// server bootstrap" or nothing at all. startup.phase() times each step and
-// remembers which one an error came out of; index.ts writes one
+// startup.phase() times each step and remembers which one an error came out of; index.ts writes one
 // `startup.ready` summary once the server listens.
 //
 // Phases do not put `stage` into the log context: services started during a

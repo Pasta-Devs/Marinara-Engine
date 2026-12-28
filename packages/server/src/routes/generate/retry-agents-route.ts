@@ -85,12 +85,10 @@ export async function registerRetryAgentsRoute(
       /** When set, scope history and game state to this assistant message (as at original generation), not the latest turn. */
       forMessageId?: string;
       /**
-       * Prose for Beholder to read instead of the chat's recent messages.
-       *
-       * The operator typing a correction — "her sword is broken" — rather than waiting
-       * for the story to say it. Runs through this route rather than a route of its own
-       * so it inherits connection resolution, the local model slot, prompt selection and
-       * the state merge, all of which would otherwise have to be duplicated.
+       * Prose for Beholder to read instead of the chat's recent messages: the operator typing a
+       * correction ("her sword is broken") rather than waiting for the story to say it. It runs
+       * through this route so it inherits connection resolution, the local model slot, prompt
+       * selection and the state merge.
        */
       beholderDirective?: string;
       musicPlayerSource?: MusicPlayerSource;

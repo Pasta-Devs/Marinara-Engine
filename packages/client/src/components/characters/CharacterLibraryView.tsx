@@ -326,13 +326,13 @@ function CardLibraryDetailCard({
   );
 }
 
-/** The full-page Library for characters, personas and lorebooks; `cardLibraryKind` picks the collection. */
-/** The old grid's viewport breakpoints: 1 column, 2 from sm, 3 from xl, 4 from 2xl. */
+/** The library's viewport breakpoints: 1 column, 2 from sm, 3 from xl, 4 from 2xl. */
 const libraryColumns = () => {
   const width = window.innerWidth;
   return width >= 1536 ? 4 : width >= 1280 ? 3 : width >= 640 ? 2 : 1;
 };
 
+/** The full-page Library for characters, personas and lorebooks; `cardLibraryKind` picks the collection. */
 export function CharacterLibraryView() {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();

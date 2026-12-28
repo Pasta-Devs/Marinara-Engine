@@ -53,6 +53,7 @@ import { useDismiss } from "../../hooks/use-dismiss";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { useConnections } from "../../hooks/use-connections";
 import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-characters";
+import { translationHeldBack } from "../../hooks/use-provider-permissions";
 import {
   buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
@@ -494,7 +495,6 @@ export const ChatInput = memo(function ChatInput({
       const draft = submittedDrafts.shownDraft(activeChatId, storedDraft);
       textareaRef.current.value = draft;
       syncInputState(draft);
-      // Resize textarea to fit content
       resizeChatInputTextarea(textareaRef.current);
     }
   }, [activeChatId, setInputDraft, clearInputDraft, syncInputState]);
@@ -713,7 +713,9 @@ export const ChatInput = memo(function ChatInput({
         characters: qc.getQueryData<Array<{ id: string; data: unknown }>>(characterKeys.list()),
         personas: qc.getQueryData<Persona[]>(characterKeys.personas),
         applyToUserInput,
-        onTranslationError,
+        onTranslationError: async (error) => {
+          if (!(await translationHeldBack(error, { automatic: true }))) onTranslationError();
+        },
       });
     },
     [applyToUserInput, qc],
@@ -943,7 +945,6 @@ export const ChatInput = memo(function ChatInput({
       return;
     }
 
-    // Check for slash command
     const match = matchSlashCommand(normalized, { mode, availableCapabilityIds });
     if (match) {
       const ctx = buildContext();
@@ -1926,7 +1927,6 @@ export const ChatInput = memo(function ChatInput({
         />
       )}
 
-      {/* Feedback toast */}
       {feedback && <SlashCommandFeedback feedback={feedback} onDismiss={() => setFeedback(null)} className="mb-2" />}
 
       {impersonateDraft && activeChatId ? (
@@ -2064,7 +2064,6 @@ export const ChatInput = memo(function ChatInput({
         </div>
       )}
 
-      {/* Attachment chips */}
       <ComposerAttachmentChips
         attachments={attachments}
         isReadingAttachments={isReadingAttachments}
@@ -2142,7 +2141,6 @@ export const ChatInput = memo(function ChatInput({
           </div>
         </div>
 
-        {/* Text input */}
         <textarea
           ref={textareaRef}
           data-chat-composer="true"

@@ -1,3 +1,4 @@
+import { escapeXmlAttribute } from "@marinara-engine/shared";
 // Professor Mari: custom-skill prompt injection.
 //
 // Mirrors the memory injection (#4851): only a title + one-liner index is always in
@@ -8,7 +9,6 @@
 // task procedures (always on, never inlined, always first so the index cap cannot
 // drop the routing lines), and `user` skills are the user's own.
 import type { MariWorkspaceSkillDetail } from "@marinara-engine/shared";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 
 export interface RenderMariSkillsOptions {
   maxIndexEntries?: number;

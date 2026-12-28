@@ -3,7 +3,7 @@
 // loads, saves, storage-format migrations and the writer lease; file-backed-store.ts opens the store and re-exports
 // these names.
 import { logger } from "../lib/logger.js";
-import { getMaxResidentChatUnits, isEagerStorageEnabled } from "../config/runtime-config.js";
+import { getChatResidencyPolicy, getMaxResidentChatUnits, isEagerStorageEnabled } from "../config/runtime-config.js";
 import { takeRateLimitedSlot } from "../lib/log-rate-limit.js";
 import { inArray, isFileCondition, type FileCondition } from "./file-query.js";
 import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
@@ -44,6 +44,7 @@ import {
   prepareInsertRow,
   projectRow,
   registerFileTableMetadata,
+  residentValue,
   resolveValue,
   SET_NULL_RELATIONS,
   SHARDED_TABLE_SET,
@@ -78,12 +79,11 @@ type FileTransactionContext = {
   /**
    * Healing marks created by LAZY UNIT LOADS that ran inside this
    * transaction (#5606). Loads are not transaction mutations — their rows
-   * deliberately survive a rollback via the snapshot mirror — but their
-   * dirty keys lived only in the live maps, which rollback restores from the
-   * pre-transaction snapshot. That stranded the paired stale-file marks:
-   * the next flush would rewrite a stray-holding file canonically while the
-   * stray rows' own shard was skipped as clean, erasing their only on-disk
-   * copy. Rollback re-merges these so a stale mark never reaches a flush
+   * deliberately survive a rollback via the snapshot mirror — but rollback
+   * restores the live dirty maps from the pre-transaction snapshot. Without
+   * these, the next flush would rewrite a stray-holding file canonically while
+   * the stray rows' own shard was skipped as clean, erasing their only on-disk
+   * copy. Rollback re-merges them, so a stale mark never reaches a flush
    * without the dirty keys it was created with.
    */
   loadHealDirtyShards: Map<string, Set<string>>;
@@ -285,9 +285,8 @@ export type FileNativeStoreTestHooks = WriterLeaseTestHooks & {
   /**
    * Regression seam (#5631): runs after a plain (non-transaction) write has
    * cleared the write gate, before its mutation applies. Lets a regression
-   * place the apply at a chosen point relative to a transaction's lifecycle
-   * — the one-tick scheduling freedom the gate race exposed, made
-   * deterministic. Never invoked for transaction-context writes.
+   * place the apply at a chosen point relative to a transaction's lifecycle.
+   * Never invoked for transaction-context writes.
    */
   afterWritableTurn?: () => Promise<void> | void;
 };
@@ -342,19 +341,20 @@ type InsertValuesBuilder = Executable<number> & {
 const SAVE_DEBOUNCE_MS = 750;
 
 /**
- * Chat-unit lazy tier (#5592). These tables no longer load at boot:
- * their rows enter memory one CHAT UNIT at a time — every table's shard for a
- * given chatId loads together, on first touch, and stays for the process
- * lifetime (no eviction in this phase). Loading whole units at once is what
- * keeps intra-chat cascades and the messages<->message_swipes coupling total
- * over resident rows.
+ * Chat-unit lazy tier (#5592). These tables do not load at boot: their rows
+ * enter memory one CHAT UNIT at a time — every table's shard for a given
+ * chatId loads together, on first touch, and leaves together when the unit is
+ * evicted. Loading whole units at once is what keeps intra-chat cascades and
+ * the messages<->message_swipes coupling total over resident rows.
  *
  * Membership rule: exactly the chatId-keyed tables (targetChatId for the two
  * cross-chat inbox tables) plus message_swipes, whose shard resolves through
- * the parent-message index. Everything else — including tables sharded by
+ * the parent-message index. chat_summary_entries has a chatId too but stays
+ * resident, so that reading every chat's summaries loads no chat's messages.
+ * Everything else — including tables sharded by
  * characterId/lorebookId/presetId/storyboardId and every table with a unique
  * key beyond its primary key — stays fully resident so cross-shard uniqueness
- * and non-chat cascades keep today's behavior.
+ * and non-chat cascades see every row.
  *
  * MARINARA_EAGER_STORAGE=1 empties the tier and restores the eager boot as a
  * field escape hatch.
@@ -366,6 +366,7 @@ export const LAZY_UNIT_TABLES: ReadonlySet<string> = isEagerStorageEnabled()
       "message_swipes",
       "memory_chunks",
       "advanced_memory_records",
+      "chat_summary_embeddings",
       "agent_runs",
       "agent_memory",
       "chat_images",
@@ -393,8 +394,10 @@ export const LAZY_UNIT_TABLES: ReadonlySet<string> = isEagerStorageEnabled()
  */
 export const LAZY_UNIT_LOAD_ORDER: readonly string[] = [...LAZY_UNIT_TABLES];
 
-/** How long a whole-table lease may sit unused before releaseIdleTableLeases gives it back. */
-const TABLE_LEASE_IDLE_RELEASE_MS = 5 * 60_000;
+/** Give back unused whole-table leases and, with the default limit, idle chats. */
+const RESIDENCY_IDLE_RELEASE_MS = 5 * 60_000;
+/** Keep a pair of chats in memory for switching and operations that use both. */
+const MIN_RESIDENT_CHATS = 2;
 /** Chats per batch when a backup reads the lazy tables chat by chat. */
 const LAZY_SCAN_BATCH_UNITS = 16;
 /** Delay before a read that pushed residency past the cap gets its eviction sweep. */
@@ -507,21 +510,19 @@ export abstract class FileTableStore {
    */
   protected staleShardFiles = new Map<string, Set<string>>();
   /**
-   * Tables whose in-memory rows are the complete row set (#5592).
-   * Today every table is fully resident from boot, so this always contains
-   * every table and the flush's "dirty key with no rows means the shard was
-   * emptied" inference below stays valid. A future partial-residency mode
-   * (#5592) must remove evicted tables from this set BEFORE dropping
-   * rows — the shard-deletion gate in saveShardedTable refuses to unlink files
-   * for tables not in it, because "no resident rows" would no longer prove
-   * "emptied by deletes". Any skipped key must then be re-queued as dirty so a
-   * later flush resolves it once residency is restored.
+   * Tables whose in-memory rows are the complete row set (#5592): every table
+   * outside the lazy tier, and a lazy table while an unbounded query's lease on
+   * it lasts. "Dirty key with no rows means the shard was emptied" holds only
+   * for these tables and for loaded units, so the shard-deletion gate in
+   * saveShardedTable refuses to unlink any other file and re-queues the key as
+   * dirty. A table must leave this set BEFORE its rows drop.
    */
   protected fullyResidentTables = new Set<string>(FILE_BACKED_TABLES.filter((table) => !LAZY_UNIT_TABLES.has(table)));
   /**
-   * Chat units whose shards are resident across every lazy table (#5592). A unit loads whole — messages before message_swipes, mirroring
-   * boot order — and never unloads in this phase. The unassigned pseudo-unit
-   * is loaded at boot: orphan-row healing (reindexMovedMessages) requires the
+   * Chat units whose shards are resident across every lazy table (#5592). A
+   * unit loads whole — messages before message_swipes, mirroring boot order —
+   * and evictUnit unloads it whole. The unassigned pseudo-unit is loaded at
+   * boot and stays: orphan-row healing (reindexMovedMessages) requires the
    * orphan swipes resident, and the shard is pathological-tiny by design.
    */
   protected loadedUnits = new Set<string>();
@@ -582,7 +583,7 @@ export abstract class FileTableStore {
   /** Running scanLazyTablesByChat calls, and whether a write moved a lazy row to another chat meanwhile. */
   private activeLazyScans = 0;
   private lazyScanRowMoved = false;
-  private unitLastTouch = new Map<string, number>();
+  private unitLastTouch = new Map<string, { order: number; at: number }>();
   /**
    * messageIds of swipes currently resolving to the unassigned shard. When
    * such a message is later INSERTED, its swipes silently regroup into the
@@ -667,8 +668,8 @@ export abstract class FileTableStore {
   protected abstract loadRegisteredTableRows(meta: TableMeta): Row[];
   /**
    * The wait before a chat's first read, for hosts whose file reads are asynchronous (the phone apps, #11270). Node
-   * and FileTableDiskStore leave it undefined, and then every load reads synchronously exactly as before: each place
-   * that uses it is skipped when it is undefined.
+   * and FileTableDiskStore leave it undefined, and then every load reads synchronously: each place that uses it is
+   * skipped when it is undefined.
    *
    * Resolve once every listed shard file can be read synchronously (its primary and its `.bak`, which the read falls
    * back to), or is known to be absent. The store reads them in the synchronous stretch right after the promise
@@ -784,13 +785,10 @@ export abstract class FileTableStore {
       this.dirty = dirtySnapshot;
       this.dirtyTables = dirtyTablesSnapshot;
       this.dirtyShards = dirtyShardsSnapshot;
-      // Re-merge healing marks created by lazy unit loads inside the
-      // transaction (#5606): the loads' rows survive the rollback (the
-      // snapshot mirror), and their stale-file marks were never rolled back
-      // — restoring the pre-tx dirty maps alone would strand those marks
-      // without their paired dirty keys, letting the next flush rewrite a
-      // stray-holding file canonically while the strays' own shard is
-      // skipped as clean, erasing their only on-disk copy.
+      // Re-merge the healing marks of lazy unit loads that ran inside the
+      // transaction (#5606): their rows and stale-file marks survive the
+      // rollback, so the paired dirty keys must too (see
+      // FileTransactionContext.loadHealDirtyShards).
       if (ctx.loadHealDirtyTables.size > 0) {
         this.dirty = true;
         for (const table of ctx.loadHealDirtyTables) this.dirtyTables.add(table);
@@ -873,17 +871,6 @@ export abstract class FileTableStore {
   }
 
   /**
-   * Snapshot a table's current rows the first time the active transaction mutates
-   * it, so a rollback can restore just that table. No-op outside a transaction
-   * context (so concurrent non-transactional writes are not captured) or after
-   * the table has already been snapshotted this transaction. Must be called
-   * BEFORE the in-place mutation so the snapshot captures the pre-mutation state.
-   */
-  /**
-   * Mirrors a LOAD-created healing mark into the active transaction so a
-   * rollback can re-merge it (#5606) — see FileTransactionContext.
-   */
-  /**
    * The transaction context a LOAD-side effect must mirror into: the caller's
    * own (in-context loads) or the active transaction's (loads performed by a
    * concurrent request while a transaction is open, #5651).
@@ -892,6 +879,10 @@ export abstract class FileTableStore {
     return this.txContext.getStore() ?? (this.activeTransactionCount > 0 ? this.activeTransactionContext : null);
   }
 
+  /**
+   * Mirrors a LOAD-created healing mark into the active transaction so a
+   * rollback can re-merge it (#5606) — see FileTransactionContext.
+   */
   protected recordLoadHealMarks(table: string, keys?: Iterable<string>) {
     this.tableWriteGenerations.set(table, (this.tableWriteGenerations.get(table) ?? 0) + 1);
     const ctx = this.loadEffectTransactionContext();
@@ -904,6 +895,13 @@ export abstract class FileTableStore {
     }
   }
 
+  /**
+   * Snapshot a table's current rows the first time the active transaction mutates
+   * it, so a rollback can restore just that table. No-op outside a transaction
+   * context (so concurrent non-transactional writes are not captured) or after
+   * the table has already been snapshotted this transaction. Must be called
+   * BEFORE the in-place mutation so the snapshot captures the pre-mutation state.
+   */
   private recordTxMutation(tableName: string) {
     const ctx = this.txContext.getStore();
     if (!ctx) return;
@@ -927,11 +925,9 @@ export abstract class FileTableStore {
 
   /**
    * Single-table WHERE evaluation shared by count() and the no-join select path
-   * (#5592). One RowContext is reused across the whole scan: the
-   * evaluator reads it synchronously and never retains the reference, so
-   * per-row context allocation — previously two objects for EVERY row of the
-   * table before any filtering — only happens for rows that match, in the
-   * callers that need real contexts downstream.
+   * (#5592). One RowContext is reused across the whole scan: the evaluator reads
+   * it synchronously and never retains the reference, so only rows that match
+   * cost a context, in the callers that need real contexts downstream.
    */
   *matchingRows(meta: TableMeta, condition: Condition | undefined): IterableIterator<Row> {
     this.ensureQueryScopeLoaded(meta, condition);
@@ -992,11 +988,9 @@ export abstract class FileTableStore {
               this.ensureUnitsLoaded(destinationKeys);
             }
             const target = this.rows(meta.name);
-            // Pointer copy, not per-row clones (#5592): row objects
+            // Pointer copy, not per-row clones (#5592, #4730): row objects
             // are immutable once installed — every mutation path REPLACES a
-            // row — so sharing them between the old and new arrays is safe,
-            // and the old O(rows) object-clone per insert was the largest
-            // remaining per-write allocation spike on big tables (#4730).
+            // row — so sharing them between the old and new arrays is safe.
             let nextRows = target.slice();
             const affectedRows: Row[] = [];
             let inserted = 0;
@@ -1033,7 +1027,7 @@ export abstract class FileTableStore {
                 const candidate = cloneRow(existing);
                 for (const [key, value] of Object.entries(onConflict.set)) {
                   const column = meta.byKey.get(key) ?? meta.byDbName.get(key);
-                  candidate[column?.key ?? key] = resolveValue(value, ctx);
+                  candidate[column?.key ?? key] = residentValue(meta, column?.key ?? key, resolveValue(value, ctx));
                 }
                 assertUniqueRow(meta, nextRows, candidate, duplicateIndex);
                 // Conflict updates can move a row's shard key (profile import
@@ -1118,7 +1112,7 @@ export abstract class FileTableStore {
               const candidate = cloneRow(row);
               for (const [key, value] of Object.entries(rowPatch)) {
                 const column = meta.byKey.get(key) ?? meta.byDbName.get(key);
-                candidate[column?.key ?? key] = resolveValue(value, ctx);
+                candidate[column?.key ?? key] = residentValue(meta, column?.key ?? key, resolveValue(value, ctx));
               }
               changedIndexes.push(index);
               return candidate;
@@ -1186,15 +1180,11 @@ export abstract class FileTableStore {
     if (this.writesClosed && !transactionContext && !allowClosed) this.assertWritable();
     // Loop, not check-once — the mirror image of transaction()'s activeFlush
     // wait (#5652). A transaction queued behind the one this flush is waiting
-    // out resumes on a one-hop microtask chain, while this flush's wake from
-    // waitForTransactions is two-hop: the queued transaction can activate
-    // BEFORE this continuation runs. The pendingTransactionFlush handoff
-    // rescues that ordering while the store is open (the finally starts a
-    // flush that installs activeFlush synchronously), but the handoff is
-    // deliberately skipped once writesClosed — a check-once wait here then
-    // ran saveFileSnapshots concurrently with the freshly activated
-    // transaction's callback during shutdown, persisting uncommitted rows
-    // whose dirty marks the rollback erased.
+    // out can activate BEFORE this continuation runs. The pendingTransactionFlush
+    // handoff covers that while the store is open, but it is deliberately skipped
+    // once writesClosed: a check-once wait would then run saveFileSnapshots
+    // concurrently with that transaction's callback during shutdown, persisting
+    // uncommitted rows whose dirty marks its rollback erased.
     while (this.activeTransactionCount > 0 && !(force && transactionContext)) {
       this.pendingTransactionFlush = true;
       if (transactionContext) return;
@@ -1237,9 +1227,9 @@ export abstract class FileTableStore {
     }
     this.dirty = false;
     // Snapshot the dirty set and reset it BEFORE the async write. saveFileSnapshots
-    // now yields the event loop, so a markDirty() that interleaves during the I/O
+    // yields the event loop, so a markDirty() that interleaves during the I/O
     // must be recorded for the NEXT flush instead of being erased by a post-await
-    // clear() — the synchronous version had a zero-width window here.
+    // clear().
     const dirtyTables = this.dirtyTables;
     this.dirtyTables = new Set();
     const dirtyShards = this.dirtyShards;
@@ -1248,21 +1238,20 @@ export abstract class FileTableStore {
     // (#5592): every stale mark is created in the same synchronous
     // block that dirties the marked file's re-homed row keys, so a flush that
     // sees the mark is guaranteed to also see those keys and write the rows'
-    // canonical shards BEFORE the stale file is unlinked. Reading the live
-    // map from inside saveShardedTable instead let a lazy unit load — which
-    // can run during this flush's own awaited writes — add a mark whose
-    // paired dirty keys this flush never captured, and the stale-cleanup pass
-    // then deleted a freshly loaded shard file (and its .bak) while its rows
-    // existed only in memory.
+    // canonical shards BEFORE the stale file is unlinked. Read from the live map
+    // inside saveShardedTable, they could include one a lazy unit load added
+    // during this flush's own awaited writes: the stale-cleanup pass would then
+    // delete a freshly loaded shard file (and its .bak) while its rows existed
+    // only in memory, because this flush never captured their dirty keys.
     const staleShards = this.staleShardFiles;
     this.staleShardFiles = new Map();
     // Same capture rule for the backup-recovery markers: a lazy unit load
     // during this flush's awaited writes can recover a shard from .bak and
-    // mark its corrupt primary. The old whole-set clear() at the end of
-    // saveFileSnapshots would destroy that mark before the shard was ever
-    // written, and the NEXT flush would then refresh the valid .bak from the
-    // still-corrupt primary — leaving no usable recovery source if the
-    // healing write failed. Marks travel with the batch that consumes them.
+    // mark its corrupt primary. Clearing the whole set after the write would
+    // destroy that mark before the shard was ever written, and the NEXT flush
+    // would refresh the valid .bak from the still-corrupt primary — leaving no
+    // usable recovery source if the healing write failed. Marks travel with the
+    // batch that consumes them.
     const recoveredPaths = this.backupRecoveredPaths;
     this.backupRecoveredPaths = new Set();
     if (this.waitForShardFiles) this.holdBackUnbackedMarks(dirtyShards, staleShards);
@@ -1333,19 +1322,9 @@ export abstract class FileTableStore {
    * Failures are per-table and non-fatal: a package with one malformed table
    * definition must not take the host down with it.
    *
-   * Known constraint: the registries this writes (tableMetasByName,
-   * FILE_BACKED_TABLE_SET, SHARDED_TABLE_SET) are process-global, as the
-   * Engine's own table metadata already is. A registered name therefore
-   * outlives the store that registered it, so a later store built in the same
-   * process — a different storage directory, say — sees the name at boot and
-   * loads it from its own directory, finding nothing. That degrades to an
-   * empty table rather than to corruption or a cross-directory read, and
-   * production runs one store per process, so it is accepted here rather than
-   * threading instance-scoped registries through getMeta and every lookup that
-   * calls it. Tests that construct more than one store must use distinct table
-   * names, or a name registered by an earlier case makes a later one pass
-   * without exercising this method at all. Per-instance registries are the
-   * correct fix if the Engine ever runs several stores at once.
+   * Known constraint: the registries this writes are process-global, so a
+   * registered name outlives the store that registered it. See
+   * FileNativeStoreController.registerTables.
    *
    * Without waitForShardFiles this is synchronous and answers undefined: packages built for older Engines call it
    * without `await`. With the step (the phone apps) it answers a promise, which resolves once every table is
@@ -1405,10 +1384,9 @@ export abstract class FileTableStore {
       return null;
     }
     // The one non-negotiable check. tableFilePath/shardDirPath join this name
-    // straight into the storage tree with no sanitisation; that was safe only
-    // while every name came from the Engine's own hardcoded allowlist. A
-    // package-supplied "../../.ssh/authorized_keys" would otherwise be a write
-    // primitive outside the data directory.
+    // straight into the storage tree with no sanitisation, so a package-supplied
+    // "../../.ssh/authorized_keys" would otherwise be a write primitive outside
+    // the data directory.
     const rejection = fileBackedTableNameRejection(name);
     if (rejection) {
       logger.error({ table: name }, "[file-storage] Rejected package table registration: %s", rejection);
@@ -1733,9 +1711,9 @@ export abstract class FileTableStore {
   }
 
   // Waiting for shard files before the first read (#11270). Everything in this section runs only when
-  // waitForShardFiles is defined: each caller checks it first and otherwise takes its original path, unchanged.
+  // waitForShardFiles is defined: each caller checks it first.
 
-  /** executable() for a write: it gets the body itself without waitForShardFiles, exactly as before. */
+  /** executable() for a write: it gets the body itself without waitForShardFiles. */
   private writeOperation<T>(operation: () => Promise<T>): Executable<T> {
     return executable(this.waitForShardFiles ? () => this.retryWhenShardFilesReady(operation) : operation);
   }
@@ -1972,7 +1950,6 @@ export abstract class FileTableStore {
     }
     if (deleted.length === 0) return;
     const parentTable = meta.name as FileBackedTable;
-    // applySetNullRelations
     for (const relation of SET_NULL_RELATIONS) {
       if (relation.parent !== parentTable) continue;
       const child = getMeta(relation.child).name;
@@ -2136,8 +2113,7 @@ export abstract class FileTableStore {
             // read (hand-edited shard). The resident probe covers the second
             // case once such a row's unit has loaded; a probe miss safely
             // stays out of scope — the row, if it exists at all, only becomes
-            // reachable when its unit loads, exactly like the eager loader's
-            // un-indexed rows only resolved through residency.
+            // reachable when its unit loads.
             for (const row of this.rows(meta.name)) {
               if (unresolved.has(row.id)) {
                 keys.add(this.shardKeyForRow(meta.name, row));
@@ -2221,7 +2197,8 @@ export abstract class FileTableStore {
     // Touch EVERY requested key — including already-loaded ones — before the
     // residency filter, or the hottest chats would look coldest to the LRU
     // sweep (#5592).
-    for (const key of requested) this.unitLastTouch.set(key, ++this.unitTouchCounter);
+    const at = Date.now();
+    for (const key of requested) this.unitLastTouch.set(key, { order: ++this.unitTouchCounter, at });
     const queue = requested.filter((key) => !this.loadedUnits.has(key));
     if (queue.length === 0) return;
     // With waitForShardFiles, a load outside loadWithShardFiles stops here, before marking anything, unless none of
@@ -2274,8 +2251,10 @@ export abstract class FileTableStore {
     }
     // Eviction only runs at the tail of a flush, and a read-only sweep (row previews, a chat list
     // with message glimpses) never flushes, so it could leave every chat it touched resident.
-    const cap = getMaxResidentChatUnits();
-    if (cap > 0 && this.loadedUnits.size > cap) this.scheduleResidencyTrim(RESIDENCY_TRIM_DELAY_MS);
+    const { limit, releaseIdle } = getChatResidencyPolicy();
+    if (limit > 0 && this.loadedUnits.size > limit) this.scheduleResidencyTrim(RESIDENCY_TRIM_DELAY_MS);
+    else if (releaseIdle && this.loadedUnits.size > MIN_RESIDENT_CHATS)
+      this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS);
   }
 
   /**
@@ -2331,7 +2310,7 @@ export abstract class FileTableStore {
     }
     this.fullyResidentTables.add(meta.name);
     this.lastUnboundedLeaseUse = Date.now();
-    this.scheduleResidencyTrim(TABLE_LEASE_IDLE_RELEASE_MS + 1_000);
+    this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS + 1_000);
     logger.info("[file-storage] Lazy table %s is now fully resident (unbounded access)", meta.name);
   }
 
@@ -2354,9 +2333,9 @@ export abstract class FileTableStore {
 
   /**
    * mergeLoadedRows for several shard files of one table at once, with the same per-file rules,
-   * but one id set, one sort and one install at the end. Leasing a whole table (a backup, a
-   * search across every chat) merged file by file used to rebuild the id set and re-sort every
-   * resident row once per file, which grew with the square of the library size.
+   * but one id set, one sort and one install at the end. Merging file by file would rebuild the id
+   * set and re-sort every resident row once per file, so leasing a whole table (a backup, a search
+   * across every chat) would grow with the square of the library size.
    */
   private mergeLoadedShards(table: string, shards: Array<{ rows: Row[]; encoded: string }>): Set<string> {
     const meta = getMeta(table);
@@ -2468,9 +2447,9 @@ export abstract class FileTableStore {
       // References, not clones: rows are immutable once installed. Build the
       // merged array fully BEFORE touching the snapshot, and refill with a
       // loop rather than push(...mirrored): a spread passes every row as a
-      // call argument, which overflows the call stack past ~100k rows — and
-      // that throw landed AFTER the length = 0 truncation, leaving an empty
-      // rollback snapshot that a later rollback installed as the live table.
+      // call argument, which overflows the call stack past ~100k rows. A
+      // throw after the length = 0 truncation would leave an empty rollback
+      // snapshot for a later rollback to install as the live table.
       const mirrored = snapshot.map(swapReplaced).concat(addedRows).sort(compareRows);
       snapshot.length = 0;
       for (const row of mirrored) snapshot.push(row);
@@ -2489,7 +2468,7 @@ export abstract class FileTableStore {
    * MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
    */
   async trimResidentChatUnits(keep: number) {
-    const cap = Math.max(2, keep);
+    const cap = Math.max(MIN_RESIDENT_CHATS, keep);
     this.waitingTrimCaps.push(cap);
     try {
       await this.flush(true, true);
@@ -2525,13 +2504,13 @@ export abstract class FileTableStore {
 
   /**
    * Gives back a whole-table lease (a backup, an export, a search across every chat) once nothing
-   * has needed the whole table for TABLE_LEASE_IDLE_RELEASE_MS. A lease used to last until restart,
-   * so one backup kept the entire library in memory for the rest of the session and the next big
-   * allocation ran Node out of heap. Rows of chats that are loaded stay; every other chat goes back
-   * to loading on first touch, exactly as after boot. Runs only from the flush tail (same safety
-   * argument as maybeEvictUnits) and skips a table that still has unsaved marks. Installs with
-   * corruption-healing state (strays, pinned units) keep their leases: those interact with the
-   * read-once file set in ways this release does not reason about.
+   * has needed the whole table for RESIDENCY_IDLE_RELEASE_MS. A lease that lasted until restart
+   * would keep the entire library in memory after one backup, and the next big allocation could run
+   * Node out of heap. Rows of chats that are loaded stay; every other chat goes back to loading on
+   * first touch, exactly as after boot. Runs only from the flush tail (same safety argument as
+   * maybeEvictUnits) and skips a table that still has unsaved marks. Installs with corruption-healing
+   * state (strays, pinned units) keep their leases: those interact with the read-once file set in
+   * ways this release does not reason about.
    */
   private releaseIdleTableLeases() {
     if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
@@ -2540,8 +2519,8 @@ export abstract class FileTableStore {
     const leased = LAZY_UNIT_LOAD_ORDER.filter((table) => this.fullyResidentTables.has(table));
     if (leased.length === 0) return;
     const idleMs = Date.now() - this.lastUnboundedLeaseUse;
-    if (idleMs < TABLE_LEASE_IDLE_RELEASE_MS) {
-      this.scheduleResidencyTrim(TABLE_LEASE_IDLE_RELEASE_MS - idleMs + 1_000);
+    if (idleMs < RESIDENCY_IDLE_RELEASE_MS) {
+      this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS - idleMs + 1_000);
       return;
     }
     if (this.pinnedUnits.size > 1 || this.messageStrayFilesByUnit.size > 0) return;
@@ -2591,19 +2570,26 @@ export abstract class FileTableStore {
   private maybeEvictUnits() {
     if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
     if (this.activeFlush || this.activeTransactionCount > 0 || this.txContext.getStore()) return;
-    const configured = getMaxResidentChatUnits();
+    const { limit: configured, releaseIdle } = getChatResidencyPolicy();
     if (configured === 0) return; // MARINARA_MAX_RESIDENT_CHATS=0: load and keep
     const cap = Math.min(configured, ...this.waitingTrimCaps);
     const evictable = [...this.loadedUnits].filter((key) => !this.pinnedUnits.has(key));
-    if (evictable.length <= cap) return;
-    evictable.sort((a, b) => (this.unitLastTouch.get(a) ?? 0) - (this.unitLastTouch.get(b) ?? 0));
-    let excess = evictable.length - cap;
+    if (evictable.length <= (releaseIdle ? MIN_RESIDENT_CHATS : cap)) return;
+    evictable.sort((a, b) => (this.unitLastTouch.get(a)?.order ?? 0) - (this.unitLastTouch.get(b)?.order ?? 0));
+    const now = Date.now();
     let evicted = 0;
-    for (const key of evictable) {
-      if (excess <= 0) break;
+    for (const [index, key] of evictable.entries()) {
+      if (evictable.length - evicted <= cap) {
+        if (!releaseIdle || index >= evictable.length - MIN_RESIDENT_CHATS) break;
+        // The oldest remaining chat may have been used again since the timer was set.
+        const idleMs = Math.max(0, now - (this.unitLastTouch.get(key)?.at ?? 0));
+        if (idleMs < RESIDENCY_IDLE_RELEASE_MS) {
+          this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS - idleMs);
+          break;
+        }
+      }
       if (this.unitHasPendingState(key)) continue;
       this.evictUnit(key);
-      excess -= 1;
       evicted += 1;
     }
     if (evicted > 0) {
@@ -2715,8 +2701,7 @@ export abstract class FileTableStore {
       // Copy-on-write, never in-place: resident row objects are IMMUTABLE
       // once installed (#5592) — transaction snapshots and the
       // flush's captured arrays hold references to them, so mutating one
-      // would corrupt the rollback state and any in-flight write. This was
-      // the store's last in-place mutator.
+      // would corrupt the rollback state and any in-flight write.
       const target = this.rows(childMeta.name);
       let nextRows: Row[] | null = null;
       for (let index = 0; index < target.length; index++) {
@@ -2823,7 +2808,7 @@ class SelectQuery implements SelectQueryBuilder<any> {
   }
 
   async run() {
-    // Without waitForShardFiles this calls read() at once and returns its rows, exactly as when its body was here.
+    // Without waitForShardFiles this calls read() at once and returns its rows.
     return this.store.runWithShardFiles(() => this.read());
   }
 
@@ -2883,12 +2868,11 @@ class SelectQuery implements SelectQueryBuilder<any> {
   /** Ordering, offset/limit, and projection shared by both run() paths. */
   private finish(contexts: RowContext[]) {
     if (this.orderings.length > 0) {
+      const orderings = this.orderings.map(orderSpec);
       contexts = [...contexts].sort((left, right) => {
-        for (const ordering of this.orderings) {
-          const leftSpec = orderSpec(ordering, left);
-          const rightSpec = orderSpec(ordering, right);
-          const comparison = compareValues(leftSpec.value, rightSpec.value);
-          if (comparison !== 0) return leftSpec.direction === "desc" ? -comparison : comparison;
+        for (const { read, direction } of orderings) {
+          const comparison = compareValues(read(left), read(right));
+          if (comparison !== 0) return direction === "desc" ? -comparison : comparison;
         }
         return 0;
       });

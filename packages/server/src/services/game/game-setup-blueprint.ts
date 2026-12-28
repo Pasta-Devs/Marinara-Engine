@@ -4,8 +4,7 @@
 import { z } from "zod";
 import { findMissingGameSetupFields } from "@marinara-engine/shared";
 
-/** A string held to `max` characters: a longer one is cut at the last word that fits, never refused
- *  (one encounter principle over 160 characters dropped a blueprint). */
+/** A string held to `max` characters: a longer one is cut at the last word that fits, never refused. */
 export function clipText(value: string, max: number): string {
   if (value.length <= max) return value;
   let cut = value.slice(0, max - 1);

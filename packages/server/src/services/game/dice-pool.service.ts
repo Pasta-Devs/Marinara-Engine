@@ -1,14 +1,11 @@
 // Game: the sighted dice pool — the chat-shaped half
 //
-// The pool is the OPT-IN EXCEPTION, and it ships off. The blind forms carry no
-// integrity loss because the engine rolls after the model has committed the sentence;
-// the pool puts a value in front of the model before it writes, which is the only way
-// to narrate an outcome that needs three or more endings in one pass, and it is also
-// the only way the model gains any freedom at all. Section 11 of the design states that
-// plainly and the sub-option's help text says it to the player, because a player who
-// does not know the model saw the dice will read a suspiciously heroic session as luck.
+// The pool is opt-in and ships off. The blind forms roll after the model has committed the
+// sentence; the pool puts a value in front of the model before it writes, which is the only way to
+// narrate an outcome that needs three or more endings in one pass. The sub-option's help text tells
+// the player so.
 //
-// What the queue makes impossible, without asking the model to cooperate:
+// What the queue makes impossible:
 //
 //   - a value out of order, because the engine spends from the head;
 //   - a value used twice, because a spent slot is gone;
@@ -19,9 +16,8 @@
 //   - a roll the pool did not contain, obtained by overflowing, provided the client's
 //     own fallback is gated on this sub-option.
 //
-// What it cannot stop is the model choosing the DC after seeing the value, and choosing
-// whether to call for a check at all. The numeric DC bound and the aging clock narrow
-// both; the telemetry below records them; neither closes them.
+// It cannot stop the model choosing the DC after seeing the value, or choosing whether to call for
+// a check at all. The DC bound and the aging clock narrow both.
 
 import {
   DEFAULT_GAME_DICE_POOL_AGE_TURNS,
@@ -188,14 +184,12 @@ export function createGameDicePoolSession(options: CreateGameDicePoolSessionOpti
 /**
  * Compare the model's `pool=` and `rolls=` against what the engine actually spent.
  *
- * Every disagreement is RECORDED and none is obeyed, which is the whole point: the slot
- * name is a checksum, and a model that names a different slot, writes a different number
- * or claims a slot it already spent changes the log and changes no outcome.
+ * Every disagreement is recorded and none is obeyed: a model that names a different slot, writes a
+ * different number or claims a slot it already spent changes the log and no outcome.
  *
- * There is deliberately no positional rule about which attribute the model writes first.
- * The design re-grades that signal as weak — a thinking model chooses the DC in reasoning
- * tokens long before it emits an attribute — and the engine's own record writes `pool=`
- * last, so the rule would flag the engine's own shape on every turn.
+ * There is deliberately no positional rule about which attribute the model writes first. The
+ * engine's own record writes `pool=` last, so the rule would flag the engine's own shape on every
+ * turn.
  */
 function auditPoolClaim(session: GameDicePoolSession, spent: GameDicePoolConsumption[], claim: GameDicePoolClaim) {
   if (spent.length === 0) return;
@@ -333,12 +327,9 @@ function countBySize(entries: readonly GameDicePoolConsumption[]): Partial<Recor
 }
 
 /**
- * Telemetry, per 11.4.4: transitions and durations, never per-turn state.
- *
- * With a frozen head a rule like "log a turn where the head d20 was low and no check was
- * called" fires forever and says nothing. What is worth recording is how long a head sat
- * before it was spent, and the aging clock's own resets. Debug level, aggregate, no
- * blocking, no rewriting, and nothing the player is ever scolded with.
+ * Telemetry: transitions and durations, never per-turn state. With a frozen head, a rule like "log
+ * a turn where the head d20 was low and no check was called" would fire forever. Recorded, at debug
+ * level, are how long a head sat before it was spent and the aging clock's own resets.
  */
 function logSpendDurations(chatId: string, pool: GameDicePool, spent: readonly GameDicePoolConsumption[]): void {
   for (const [size, count] of Object.entries(countBySize(spent)) as Array<[GameDicePoolSize, number]>) {
@@ -384,11 +375,10 @@ export function pooledSizeForNotation(sides: number): GameDicePoolSize | null {
  * The `<dice_pool>` and `<check_modifiers>` blocks, plus the five rules that make the
  * mechanism legible. Appended to the DICE block only while the sub-option is on.
  *
- * `<check_modifiers>` is what makes one-pass narration possible at all: without it the
- * model knows the die and not the total. It is rendered from the same context the
- * resolver loads, so the block and the engine cannot disagree about a number, and it
- * carries the same dependency — with no game-state snapshot and no player card sheet
- * there is nothing to render and the block says so rather than implying a zero.
+ * `<check_modifiers>` gives the model the total as well as the die. It is rendered from the same
+ * context the resolver loads, so the two cannot disagree about a number. With no game-state
+ * snapshot and no player card sheet the block says there is nothing to render rather than implying
+ * a zero.
  */
 export function renderGameDicePoolPromptBlock(
   session: GameDicePoolSession,

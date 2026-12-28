@@ -316,7 +316,7 @@ export function useCapabilityAgentRegistry(enabled = true) {
     queryFn: async () => {
       let agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
       if (RUNS_ON_PHONE) {
-        // The agents of a package the phone cannot run stay out of every list, as before the package was installed.
+        // The agents of a package the phone cannot run stay out of every list.
         // When the list of packages cannot be read, the ones known to be off stay off.
         const off = await packagesOffOnPhone(queryClient).catch(() => null);
         if (off) {

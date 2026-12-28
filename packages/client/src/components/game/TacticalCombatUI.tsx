@@ -87,7 +87,10 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import type { DirectedCombatView } from "@marinara-engine/shared";
 import { CombatSpoils } from "./CombatSpoils";
 import {
+  RANGE_PULSE_CLASS,
+  READY_GLOW_CLASS,
   TACTICAL_BOARD_KEYFRAMES,
+  WATER_SHIMMER_CLASS,
   TERRAIN_PALETTES,
   TILE_ALPHA,
   TILE_TEXTURES,
@@ -188,17 +191,14 @@ const EVENT_DELAY: Record<string, number> = {
   flee: 700,
 };
 
-// Read the authoritative environment off state without depending on the shared
-// type having the field yet (the engine agent adds `environment?: TacticalEnvironment`).
+// Read the authoritative environment off state.
 function environmentOf(state: TacticalCombatState | null): string | undefined {
   return (state as { environment?: string } | null)?.environment ?? undefined;
 }
 
 // Class helpers
 //
-// R3-A adds `TacticalClass`, `CLASS_PROFILES`, and `TacticalUnit.unitClass?`. Old
-// snapshots predate `unitClass`, so every read goes through `unitClassOf`, which
-// falls back to "fighter" for absent/invalid values.
+// Old snapshots lack `unitClass`. Read it through `unitClassOf` so missing or invalid values default to "fighter".
 
 const CLASS_ICONS: Record<TacticalClass, typeof Sword> = {
   fighter: Sword,
@@ -436,8 +436,6 @@ export function TacticalCombatUI({
       const requestBattlefield = options?.omitBattlefield ? null : requestedBattlefield;
       const requestEnvironment = options?.environmentOverride ?? environment;
       const requestFormation = options?.formationOverride ?? formation;
-      // Typed intermediate (not a fresh literal) so environment/formation reach the
-      // POST body even though the hook's mutationFn type predates these fields.
       const startPayload: {
         chatId: string;
         party: Combatant[];
@@ -521,7 +519,6 @@ export function TacticalCombatUI({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId]);
 
-  // Derived: units currently rendered (anim positions during playback)
   const liveState = state;
 
   // Authoritative environment → terrain palette (restored snapshots keep theme).
@@ -669,7 +666,7 @@ export function TacticalCombatUI({
     if (ui.action === "item") return null;
     if (ui.action === "skill" && ui.skill && ui.skill.type !== "attack") return null;
     // A Classic Marinara fight is rolled by the director's own rules: its numbers for this target, as sent,
-    // in place of the board's sums (which said "2 at 66%" for a Power Strike that hit for 12).
+    // in place of the board's sums, which do not know those rules.
     const actor = stagedState.units.find((unit) => unit.id === selectedUnit.id);
     const odds =
       ui.action === "skill" && ui.skill
@@ -884,7 +881,6 @@ export function TacticalCombatUI({
     [clearTimers, persistSnapshot, applyEventVisual, maybeEnd],
   );
 
-  // Reset transient UI selection
   // Read by launchBattle, which is made before the player of events is (and calls it only once its
   // start request answers, after this has run).
   useEffect(() => {
@@ -947,7 +943,6 @@ export function TacticalCombatUI({
     state,
   ]);
 
-  // Send one action to the server
   const sendAction = useCallback(
     (action: TacticalAction, onSettled?: (final: TacticalCombatState) => void) => {
       if (directed) {
@@ -964,7 +959,7 @@ export function TacticalCombatUI({
       // window is guarded too. Without this, a second click during flight posts
       // the STALE pre-action state, whose response cancels this animation and
       // commits a pre-kill state (enemy revived, unit teleported back). The lock
-      // now covers request flight + animation + commit; playEvents / the catch
+      // covers request flight + animation + commit; playEvents / the catch
       // below own its release.
       animatingRef.current = true;
       setAnimating(true);
@@ -1204,7 +1199,7 @@ export function TacticalCombatUI({
         .filter((r) => r.hp > 0)
     );
   }, [liveState, animUnits, stagedMove, selectedUnitId, optimisticMove]);
-  // Creature art (design-game-creature-art.md): the library's creature pack, and which way each fighter faces.
+  // Creature art: the library's creature pack, and which way each fighter faces.
   const creaturePacks = useCreaturePacks();
   const facings = useCreatureFacings(
     renderUnits.map(({ unit, x, y }) => ({ id: unit.id, x, y, side: unit.side })),
@@ -1287,7 +1282,6 @@ export function TacticalCombatUI({
         }}
       />
 
-      {/* Crit flash overlay */}
       {critFlash && <div className="pointer-events-none absolute inset-0 z-30 animate-pulse bg-white/25" />}
 
       {/* The bar and the turn order, measured so the game's own floating controls (the map, the party,
@@ -1565,12 +1559,11 @@ export function TacticalCombatUI({
                     {/* Water shimmer (CSS only) */}
                     {terrain === "water" && (
                       <span
-                        className="pointer-events-none absolute inset-0"
+                        className={cn("pointer-events-none absolute inset-0", WATER_SHIMMER_CLASS)}
                         style={{
                           background:
                             "linear-gradient(115deg, transparent 30%, rgba(125,211,252,0.35) 50%, transparent 70%)",
                           backgroundSize: "200% 200%",
-                          animation: "tc-shimmer 3.5s linear infinite",
                         }}
                       />
                     )}
@@ -1581,15 +1574,17 @@ export function TacticalCombatUI({
                     )}
                     {inMove && !isStaged && (
                       <span
-                        className="pointer-events-none absolute inset-0 bg-[var(--primary)]/40 ring-1 ring-inset ring-[var(--primary)]/60"
-                        style={{ animation: "tc-move-range 1.5s ease-in-out infinite" }}
+                        className={cn(
+                          "pointer-events-none absolute inset-0 bg-[var(--primary)]/40 ring-1 ring-inset ring-[var(--primary)]/60",
+                          RANGE_PULSE_CLASS,
+                        )}
                       />
                     )}
                     {inThreat && (
                       <span className="pointer-events-none absolute inset-0 bg-[var(--destructive)]/20 ring-1 ring-inset ring-[var(--destructive)]/30" />
                     )}
                     {isStaged && (
-                      <span className="pointer-events-none absolute inset-0 animate-pulse bg-[var(--primary)]/50 ring-2 ring-inset ring-[var(--primary)]" />
+                      <span className="pointer-events-none absolute inset-0 animate-pulse bg-[var(--primary)]/50 ring-2 ring-inset ring-[var(--primary)] at-rest:animate-none" />
                     )}
                     {isMoveOrigin && (
                       <span className="pointer-events-none absolute inset-0 rounded-[3px] border-2 border-dashed border-[var(--primary)]/80" />
@@ -1870,7 +1865,6 @@ export function TacticalCombatUI({
                 </button>
               </div>
             )}
-            {/* Skill list */}
             {ui.kind === "skills" && (
               <div className="flex flex-col gap-1.5">
                 {selectedUnit.skills
@@ -1939,7 +1933,6 @@ export function TacticalCombatUI({
               </div>
             )}
 
-            {/* Target / forecast */}
             {ui.kind === "target" && (
               <div className="flex flex-col gap-2">
                 <p className="text-xs font-semibold text-white/70">
@@ -2024,7 +2017,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Combat log drawer */}
       {logOpen && (
         // Over the outcome screen too, when opened from it.
         <div className={cn("absolute inset-0 flex", outcome ? "z-[60]" : "z-40")} onClick={() => setLogOpen(false)}>
@@ -2066,7 +2058,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Flee confirm */}
       {fleeConfirm && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div
@@ -2100,7 +2091,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Restart confirm (patterned after the flee confirm) */}
       {restartConfirm && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div
@@ -2137,7 +2127,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Outcome screen */}
       {outcome && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center backdrop-blur">
           {outcome === "victory" && <Trophy className="h-14 w-14 text-amber-300" />}
@@ -2224,7 +2213,7 @@ interface UnitTokenProps {
   ready: boolean;
   ariaLabel: string;
   onClick: () => void;
-  /** Its creature art, when the creature pack has it (design-game-creature-art.md). */
+  /** Its creature art, when the creature pack has it. */
   art?: {
     pack: CreaturePack;
     creature: CreaturePackCreature;
@@ -2293,14 +2282,14 @@ function UnitToken({
         className={cn(
           "relative flex aspect-square w-full items-center justify-center rounded-full border-2 shadow-lg drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]",
           selected && "ring-2 ring-[var(--primary)] ring-offset-1 ring-offset-slate-900",
-          targetable && "ring-2 ring-[var(--destructive)] animate-pulse",
+          targetable && "ring-2 ring-[var(--destructive)] animate-pulse at-rest:animate-none",
           forecastTarget && "ring-2 ring-[var(--destructive)] ring-offset-1 ring-offset-slate-900",
           preview && "outline-dashed outline-2 outline-offset-2 outline-[var(--primary)]",
+          ready && READY_GLOW_CLASS,
         )}
         style={{
           borderColor: ring,
           backgroundColor: unit.side === "party" ? "rgba(30,58,90,0.9)" : "rgba(90,30,40,0.9)",
-          animation: ready ? "tc-ready-glow 1.8s ease-in-out infinite" : undefined,
         }}
       >
         {art ? (

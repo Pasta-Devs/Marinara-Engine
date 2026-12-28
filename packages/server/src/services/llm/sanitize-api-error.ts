@@ -14,7 +14,6 @@ export function sanitizeApiError(raw: string, maxLen = 300): string {
       .trim();
     return stripped.slice(0, maxLen) || "HTML error page (no details)";
   }
-  // Try to parse as JSON and extract an error message
   try {
     const json = JSON.parse(raw);
     const msg = json?.error?.message ?? json?.error ?? json?.message;

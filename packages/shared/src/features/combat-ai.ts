@@ -56,7 +56,7 @@ function combatAiHintsSorted(input: unknown): unknown {
   }
   return hints;
 }
-// A word it does not know at all is left out, and the Engine deals its own (a temperament "cunning" refused a whole fight).
+// A word it does not know at all is left out, and the Engine deals its own.
 export const combatAiHintsSchema = z.preprocess(
   combatAiHintsSorted,
   z.object({
@@ -456,7 +456,7 @@ export type CombatAiScoreParts = Partial<
 
 /** What a turn must stand to gain for its wavering to be felt in full: about a third of a foe. */
 const COMBAT_AI_FULL_STAKES = 0.4;
-/** How close to the best gain on the table a blow must come to count as alike (re-test 13). */
+/** Minimum share of the best gain for an attack to count as comparable. */
 const COMBAT_AI_ALIKE = 0.97;
 
 /**
@@ -493,11 +493,9 @@ export function rankCombatCandidates<T>(
             : 0.5,
     healing: adjective === "supportive" ? 4 : adjective === "reckless" ? 0.4 : 1.5,
     support: adjective === "supportive" ? 1.2 : 0.35,
-    // An arrogant one sets nothing up and keeps its best for a foe worth it.
-    // A hungry one takes hold of its prey.
-    // Classic Marinara weighs setup in its one currency (the HP it keeps off or adds): a temperament leans
-    // it by half again, not four to eight times (a cruel Blade carrying Weaken
-    // spent a third of its turns on it, its fights 12.1 rounds against 8.8 with Wither).
+    // An arrogant one sets nothing up and keeps its best for a foe worth it. A hungry one takes hold of
+    // its prey. Classic Marinara weighs setup in its one currency (the HP it keeps off or adds): a
+    // temperament leans it by half again, not four to eight times.
     setup: holdsLean
       ? adjective === "arrogant"
         ? 0.05
@@ -561,14 +559,13 @@ export function rankCombatCandidates<T>(
       weights.finish *= 1.3;
     } else if (profile.role === "marksman") weights.risk = Math.max(weights.risk * 1.5, 0.9);
     else if (profile.role === "spellcaster") weights.cost = Math.max(weights.cost, 0.4);
-    // Classic Marinara's leans stay leans: a controller sets up as a methodical one does (any foe carrying a debuff and no buff was a controller and weighed setup six times over, so human
-    // foes spent their turns on Weaken and Mark Prey in fights a blow would have served better).
+    // Classic Marinara's leans stay leans: a controller (any foe carrying a debuff and no buff) sets up as a methodical
+    // one does, rather than spend its turns on it.
     else if (profile.role === "controller") weights.setup = Math.max(weights.setup, holdsLean ? 0.3 : 1.2);
     else if (profile.role === "supporter") weights.support = Math.max(weights.support, 0.8);
     else if (profile.role === "solo") {
-      // Save an arrogant one, which holds its best back until the fight proves worth it. It still
-      // minds a little what it spends, so a bigger slot buys what it is worth and no more (a legendary priest cast 13 Healing Words out of its 6th to 3rd level
-      // slots, the biggest first, as each was free to it).
+      // Save an arrogant one, which holds its best back until the fight proves worth it. It still minds a little what
+      // it spends, so a bigger slot buys what it is worth and no more.
       if (adjective !== "arrogant") weights.cost = Math.min(weights.cost, 0.15);
       weights.damage *= 1.2;
       weights.risk = Math.min(weights.risk, 0.4);
@@ -589,9 +586,8 @@ export function rankCombatCandidates<T>(
     weights.risk = Math.max(weights.risk, 5);
     weights.damage *= 0.25;
   }
-  // What is on the table: the most any candidate gains. Its wavering is a share of that, so against a
-  // party too sturdy for any one blow to dent, a trained captain still tells a full Multiattack from
-  // two daggers thrown at disadvantage (re-test 10), as it does against a frail one.
+  // Scale score noise to the best available gain so it does not swamp small differences
+  // against a party that takes little damage.
   const gains = (candidate: CombatAiCandidate<T>) =>
     (candidate.damage ?? 0) * weights.damage +
     (candidate.finish ?? 0) * weights.finish +
@@ -603,7 +599,7 @@ export function rankCombatCandidates<T>(
   const stakes = Math.min(1, Math.max(0.1, most / COMBAT_AI_FULL_STAKES));
   const scored = candidates.map((candidate) => {
     const parts: CombatAiScoreParts = {};
-    // Summed in this order, as it always was: risk and cost count against it.
+    // Summed in this order: risk and cost count against it.
     let score = 0;
     for (const key of [
       "damage",
@@ -622,8 +618,7 @@ export function rankCombatCandidates<T>(
       score += part;
       if (part !== 0) parts[key] = part;
     }
-    // Sticking with its target is worth as much as the turn is, and less for a weaker blow at them:
-    // never two daggers at disadvantage past a Multiattack beside it (re-test 10).
+    // Reduce the bonus for keeping the same target when the attack is weaker.
     const extras: NonNullable<RankedCombatCandidate<T>["extras"]> = {};
     let nature = 0;
     if (adjective === "methodical" && profile.targetId !== undefined && candidate.targetId === profile.targetId)
@@ -645,8 +640,7 @@ export function rankCombatCandidates<T>(
   const leading = Math.max(...scored.map((one) => one.score));
   return scored
     .map((one, i) => {
-      // A blow that gains clearly less than the best one on the table, and is behind already, never
-      // wavers past it (re-test 13): two daggers worth 93 hundredths of a Multiattack stay behind it.
+      // Skip score noise for attacks that already trail and gain much less than the best one.
       const gained = gains(one.candidate);
       const weaker = one.score < leading && gained > 0 && gained < most * COMBAT_AI_ALIKE;
       if (weaker) return one;

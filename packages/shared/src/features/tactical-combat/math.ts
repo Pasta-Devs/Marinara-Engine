@@ -10,7 +10,7 @@ import { WORLD_DEFAULT_ELEMENTS, worldElementId, type WorldElementSet } from "..
 // Tactical Combat — pure combat math
 // Stateless helpers: distance, terrain lookups, stat-derived movement / range,
 // the element multiplier table (mirrors the classic element wheel, simplified
-// to strong 1.5x / weak 0.5x per the plan), and the hit / crit / damage
+// to strong 1.5x / weak 0.5x), and the hit / crit / damage
 // formulas. Kept separate from engine.ts so both the resolver and the forecast
 // compute from the exact same primitives (forecast MUST match applyAction
 // statistically).
@@ -102,7 +102,7 @@ export function hasLineOfSight(grid: TacticalGrid, a: TacticalCoord, b: Tactical
   return true;
 }
 
-/** How much of a target the ground between it and a strike hides (combat C6a-2). */
+/** How much of a target the ground between it and a strike hides. */
 export type CoverTier = "none" | "half" | "three-quarters" | "total";
 
 /**
@@ -160,8 +160,8 @@ function lineCover(
 }
 
 /**
- * The cover a target at `to` has against a strike from `from`, by what stands BETWEEN them (combat
- * C6a-2). It is the DMG's optional grid rule, not the SRD's, which leaves cover to the table:
+ * The cover a target at `to` has against a strike from `from`, by what stands BETWEEN them. It is the
+ * DMG's optional grid rule, not the SRD's, which leaves cover to the table:
  *
  * - no sight at all is total cover;
  * - otherwise, from the striker's best corner, one line to each corner of the target's cell. Three or
@@ -318,7 +318,7 @@ export interface DamageInputs {
 /**
  * Damage for a single landed strike. Deterministic given inputs.
  * base = attack*power*roll, scaled by level difference (±50% cap), minus
- * defense*0.6 + terrainDef*2; then element, crit (x2), defending (halve), and
+ * defense*0.6 + the tile's defenseBonus*2; then element, crit (x2), defending (halve), and
  * enemy-side difficulty multiplier. Floors to >= 1.
  */
 export function computeDamage(inp: DamageInputs): number {

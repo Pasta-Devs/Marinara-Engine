@@ -321,12 +321,14 @@ const signIn = {
   provider: `http://[::1]:${enginePort + 8}`,
 };
 const signInListeners = signInSites(signIn, "mobile-qc");
+// XCTest can take longer than the default idle timeout to tap Log in on a busy simulator.
+const signInOptions = { keepAliveTimeout: 60_000 };
 
 for (const host of ["127.0.0.1", "::1"]) {
   createServer(standIn).listen(sitePort, host);
-  createServer(signInListeners.engine).listen(enginePort + 2, host);
-  createServer(signInListeners.signIn).listen(enginePort + 7, host);
-  createServer(signInListeners.provider).listen(enginePort + 8, host);
+  createServer(signInOptions, signInListeners.engine).listen(enginePort + 2, host);
+  createServer(signInOptions, signInListeners.signIn).listen(enginePort + 7, host);
+  createServer(signInOptions, signInListeners.provider).listen(enginePort + 8, host);
   createServer(redirect).listen(enginePort + 3, host);
   createSecureServer(tls("untrusted"), standIn).listen(enginePort + 4, host);
   createSecureServer(tls("trusted"), standIn).listen(enginePort + 5, host);

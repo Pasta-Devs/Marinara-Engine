@@ -70,20 +70,16 @@ export function createExperienceGeneration(db: DB) {
     const provider = await createGameMainProvider(connections, conn, baseUrl);
 
     // Player-selected lorebook entries
-    // Default-off. Absent or empty runs nothing at all — no storage read, no
-    // macro context, no append — so the messages below stay the ones this
-    // route has always sent and every existing package is unaffected.
     //
-    // Non-empty resolves the player's own per-entry picks through the same
-    // machinery /setup's opening-scene block uses (:6691), because a
-    // package-side re-assembly would silently disagree with the Engine's own
-    // lore in the same chat. The package selects; the server assembles.
-    // Entries are named by id and the storage layer still refuses a disabled
-    // entry, a disabled book and an effectively-disabled folder, so a picker
-    // cannot smuggle anything past the safeguards.
+    // Absent or empty runs nothing: no storage read, no macro context, no append.
     //
-    // This same flag decides whether the reply carries the lorebook key; the
-    // protocol note at the return site is the whole of that contract.
+    // Otherwise the player's own per-entry picks resolve through the same machinery /setup's
+    // opening-scene block uses, because a package-side re-assembly would disagree with the Engine's
+    // own lore in the same chat. The storage layer still refuses a disabled entry, a disabled book
+    // and an effectively-disabled folder.
+    //
+    // This flag also decides whether the reply carries the lorebook key; see the protocol note at
+    // the return.
     const lorebookSelectionRequested = (input.lorebookEntryIds?.length ?? 0) > 0;
     let lorebookContext: string | undefined;
     let lorebookSkippedEntries: LorebookScanResult["budgetSkippedEntries"] = [];
@@ -374,13 +370,10 @@ export function createExperienceGeneration(db: DB) {
         }
         lastRaw = raw;
         lastFinishReason = finishReason;
-        // The authoritative cut signal is checked BEFORE the parse: the
-        // tolerant parser happily repairs a cut-off reply by closing its
-        // containers, which would hand the package a silently amputated
-        // document as ok:true — and there is no host-side semantic validator
-        // behind this route to catch that. The heuristic container scan is
-        // only consulted when the parse fails, so its rare false positives
-        // on unusual-but-complete output cannot 422 a parseable reply.
+        // Checked BEFORE the parse: the tolerant parser repairs a cut-off reply by closing its
+        // containers, which would hand the package a silently amputated document as ok:true. The
+        // heuristic container scan runs only when the parse fails, so its rare false positives
+        // cannot 422 a parseable reply.
         if (finishReason === "length") {
           return new GameRouteRefusal(422, {
             error:
@@ -392,28 +385,18 @@ export function createExperienceGeneration(db: DB) {
         }
         try {
           const data = parseJSON(raw);
-          // PROTOCOL — the lorebook key is a PRESENCE contract, not a content
-          // one: it is on every reply to a request that carried a non-empty
-          // lorebookEntryIds, and off every reply to one that did not. Key
-          // present means THIS ENGINE ANSWERED THE SELECTION. Key absent means
-          // this Engine predates the feature, and means nothing else.
+          // PROTOCOL: the lorebook key is a PRESENCE contract. It is on every reply to a request
+          // that carried a non-empty lorebookEntryIds, and off every reply to one that did not. Its
+          // absence from a reply to a selection means this Engine predates the feature.
           //
-          // A selection where nothing survived therefore answers
-          // { includedEntries: 0, skippedEntries: [...] } instead of going quiet.
-          // Emitting only when something survived made those two cases the same
-          // bytes on the wire, and the package half reads that shape as "every id
-          // was refused" — a console warning plus a line stored with the seal
-          // forever, on an Engine that had simply never been asked.
+          // A selection where nothing survived therefore answers { includedEntries: 0,
+          // skippedEntries: [...] } rather than leaving the key out.
           //
-          // skippedEntries is whatever skip records the gates happened to
-          // produce, and is NOT a census of the refusals: it is the Engine's own
-          // budget diagnostic (which is why a package reads it rather than
-          // computing a second count that would disagree), and every gate that
-          // runs BEFORE the budget leaves no record behind — a disabled entry, a
-          // book storage refuses, an id that no longer exists. Those are visible
-          // only as absence from includedEntries. includedEntries is the number
-          // that always holds, and included + skipped is the whole selection only
-          // when the budget was the only thing that bound.
+          // skippedEntries is the Engine's own budget diagnostic and NOT a census of the refusals:
+          // a gate that runs BEFORE the budget (a disabled entry, a book storage refuses, an id
+          // that no longer exists) leaves no record, and shows only as absence from
+          // includedEntries. includedEntries always holds; included + skipped is the whole
+          // selection only when the budget was the only thing that bound.
           return lorebookSelectionRequested
             ? {
                 ok: true,

@@ -23,7 +23,6 @@ import {
   readRulesetLive,
   rechargeRulesetItems,
   rulesetCombatant,
-  rulesetCombatOptions,
   rulesetFightItemChanges,
   rulesetItemBook,
   rulesetItemFacts,

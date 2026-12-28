@@ -439,7 +439,6 @@ function WidgetCard({
           "cursor-grab ring-1 ring-[var(--marinara-chat-chrome-focus-ring)] [--mari-chat-border:var(--marinara-chat-chrome-focus-ring)] active:cursor-grabbing",
       )}
     >
-      {/* Header */}
       <div
         role="button"
         tabIndex={0}
@@ -469,7 +468,6 @@ function WidgetCard({
         <span className={cn("text-[0.5rem]", GAME_WIDGET_MUTED_CLASS)}>{collapsed ? "+" : "-"}</span>
       </div>
 
-      {/* Body */}
       {!collapsed && (
         <div className={cn(GAME_WIDGET_BODY_DIVIDER_CLASS, "px-2.5 py-2")}>
           <WidgetBody widget={widget} />
@@ -1018,7 +1016,10 @@ function ProgressBarWidget({ widget }: { widget: HudWidget }) {
       </div>
       <div className={cn("h-2 overflow-hidden rounded-full", GAME_WIDGET_TRACK_CLASS)}>
         <div
-          className={cn("h-full rounded-full transition-all duration-700", isDanger && "animate-pulse")}
+          className={cn(
+            "h-full rounded-full transition-all duration-700",
+            isDanger && "animate-pulse at-rest:animate-none",
+          )}
           style={{
             width: `${pct}%`,
             background: isDanger
@@ -1095,7 +1096,6 @@ function RelationshipMeterWidget({ widget }: { widget: HudWidget }) {
             background: `linear-gradient(90deg, color-mix(in srgb, ${accent} 50%, transparent), ${accent})`,
           }}
         />
-        {/* Milestone markers */}
         {milestones.map((m, i) => (
           <div
             key={`${m.at}-${i}`}
@@ -1180,7 +1180,6 @@ function InventoryGridWidget({ widget }: { widget: HudWidget }) {
 
   return (
     <div>
-      {/* Category tabs */}
       {categories.length > 0 && (
         <div className="mb-1.5 flex gap-1 overflow-x-auto">
           <button
@@ -1211,7 +1210,6 @@ function InventoryGridWidget({ widget }: { widget: HudWidget }) {
         </div>
       )}
 
-      {/* Grid */}
       <div className="grid grid-cols-4 gap-1">
         {Array.from({ length: Math.min(slots, 16) }).map((_, i) => {
           const item = filtered[i];
@@ -1279,7 +1277,6 @@ function TimerWidget({ widget }: { widget: HudWidget }) {
     updateGameWidgets.mutate({ chatId, widgets: nextWidgets });
   }, [displaySeconds, running, updateGameWidgets, widget.id]);
 
-  // Count down when running
   useEffect(() => {
     if (!running || displaySeconds <= 0) return;
     const interval = setInterval(() => {

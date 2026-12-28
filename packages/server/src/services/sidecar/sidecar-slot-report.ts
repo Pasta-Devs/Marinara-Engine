@@ -2,10 +2,9 @@
  * What every local model slot is currently costing, for `/api/health` and from there
  * for the Copy Diagnostics report.
  *
- * The existing `GPU:` line in that report is the *browser's* GPU, which says nothing
- * about the machine running the sidecars when the client is a phone or another PC.
- * These lines are about the server, and they are useful on their own for existing
- * "my local model won't load" reports, before any decision model is involved.
+ * The existing `GPU:` line in that report is the *browser's* GPU, which says nothing about the
+ * machine running the sidecars when the client is a phone or another PC. These lines are about the
+ * server.
  *
  * Nothing here blocks: it reads a cached probe and the slots' own status, so the
  * health endpoint stays fast even when `nvidia-smi` is missing or slow.

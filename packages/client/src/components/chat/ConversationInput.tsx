@@ -33,6 +33,7 @@ import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, useChat, cha
 import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useConnections } from "../../hooks/use-connections";
 import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-characters";
+import { translationHeldBack } from "../../hooks/use-provider-permissions";
 import {
   matchSlashCommand,
   shouldExecuteQuickPostAsCommand,
@@ -81,6 +82,7 @@ import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
 import { MariSuggestionChips } from "./MariSuggestionChips";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import {
   ConversationMediaPickerPanel,
   type ConversationMediaPickerTab,
@@ -755,7 +757,9 @@ export function ConversationInput({
         characters: qc.getQueryData<Array<{ id: string; data: unknown }>>(characterKeys.list()),
         personas: qc.getQueryData<Persona[]>(characterKeys.personas),
         applyToUserInput,
-        onTranslationError,
+        onTranslationError: async (error) => {
+          if (!(await translationHeldBack(error, { automatic: true }))) onTranslationError();
+        },
       });
     },
     [applyToUserInput, qc],
@@ -800,7 +804,6 @@ export function ConversationInput({
       return;
     }
 
-    // Slash command check
     const matched = matchSlashCommand(raw, {
       mode: "conversation",
       availableCapabilityIds,
@@ -1579,7 +1582,6 @@ export function ConversationInput({
         }, 300);
       }
 
-      // Slash completions
       if (formatted.startsWith("/")) {
         const results = buildConversationSlashCompletions(
           formatted,
@@ -1786,10 +1788,12 @@ export function ConversationInput({
   const pickerCharacters = activeChatCharacters?.length ? activeChatCharacters : chatCharacters;
   const showCharPicker = !!chatCharacters && chatCharacters.length > 1;
   const showDraftTranslateButton = chatMetadata.showInputTranslateButton === true;
+  const mediaPickerLabel = t(RUNS_ON_PHONE ? "chat.input.mediaAndToolsNoGifs" : "chat.input.mediaAndTools");
   const mobilePickerTabs: ConversationMediaPickerTab[] = [
     { id: "emoji", label: "Emoji" },
     { id: "kaomoji", label: "Kaomoji" },
-    { id: "gifs", label: "GIFs" },
+    // GIF search needs a key from the Engine's .env file, and an Engine on a phone has no such file.
+    ...(RUNS_ON_PHONE ? [] : [{ id: "gifs" as const, label: "GIFs" }]),
     { id: "stickers", label: "Stickers" },
     { id: "tools", label: t("chat.input.tools") },
   ];
@@ -1979,7 +1983,6 @@ export function ConversationInput({
         />
       )}
 
-      {/* @mention autocomplete */}
       {mentionCompletions.length > 0 && (
         <div
           data-chat-input-popup="mentions"
@@ -2004,7 +2007,6 @@ export function ConversationInput({
         </div>
       )}
 
-      {/* :emoji: autocomplete */}
       {emojiCompletions.length > 0 && (
         <div
           data-chat-input-popup="emoji-completions"
@@ -2055,14 +2057,12 @@ export function ConversationInput({
         />
       )}
 
-      {/* Feedback toast */}
       {feedback && (
         <div className="absolute bottom-full left-3 right-3 z-50 mb-2">
           <SlashCommandFeedback feedback={feedback} onDismiss={() => setFeedback(null)} />
         </div>
       )}
 
-      {/* Attachment chips */}
       <ComposerAttachmentChips
         attachments={attachments}
         isReadingAttachments={isReadingAttachments}
@@ -2160,8 +2160,6 @@ export function ConversationInput({
           </div>
         </div>
 
-        {/* Textarea */}
-
         <textarea
           ref={textareaRef}
           data-chat-composer="true"
@@ -2200,8 +2198,8 @@ export function ConversationInput({
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                 : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
             )}
-            title={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
-            aria-label={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
+            title={mobilePickerOpen ? t("chat.input.showKeyboard") : mediaPickerLabel}
+            aria-label={mobilePickerOpen ? t("chat.input.showKeyboard") : mediaPickerLabel}
           >
             {mobilePickerOpen ? <Keyboard size="1rem" /> : <Smile size="1rem" />}
           </button>
@@ -2218,8 +2216,8 @@ export function ConversationInput({
                   ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                   : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
               )}
-              title={t("chat.input.mediaAndTools")}
-              aria-label={t("chat.input.mediaAndTools")}
+              title={mediaPickerLabel}
+              aria-label={mediaPickerLabel}
               aria-expanded={mobilePickerOpen}
             >
               <Smile size="1rem" />

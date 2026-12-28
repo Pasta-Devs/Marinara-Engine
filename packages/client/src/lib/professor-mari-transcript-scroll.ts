@@ -89,7 +89,7 @@ export function landProfessorMariTranscript(
       // A transcript the reader has scrolled up from leaves its newest line below the fold. Growth below
       // that line leaves the position alone (the pin moves it back itself), and a viewport that grows lets
       // the browser clamp the position down to the new bottom - neither is the reader, so the test is
-      // "is the newest line still on screen", not "is the position where I left it" (#9115, Dottore MEDIUM).
+      // "is the newest line still on screen", not "is the position where I left it" (#9115).
       // Where the last pin left the transcript, or the bottom it clamped to when the viewport grew - any
       // other position is the reader.
       if (pinned) moved = node.scrollTop !== pinnedTop && node.scrollTop !== node.scrollHeight - node.clientHeight;

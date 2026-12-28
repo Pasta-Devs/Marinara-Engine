@@ -3,6 +3,7 @@
 // ──────────────────────────────────────────────
 import { cn } from "../../lib/utils";
 import { useEffect, useState } from "react";
+import { BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { Check, FileImage, Folder, FolderOpen, Minus, MoreHorizontal } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";
 import type { GameAssetSelectionStatus } from "../../lib/game-asset-selection";
@@ -17,23 +18,17 @@ import { KitFolderIcon } from "../overhaul/LibraryKit";
 
 const ASSET_GRID_PAGE_SIZE = 240;
 
-/**
- * Props for the AssetGrid component.
- */
 export interface AssetGridProps {
   /** Nodes to render in the current folder */
   nodes: TreeNode[];
   /** Current display mode */
   viewMode: "grid" | "list";
-  /** Set of selected file paths */
   selectedPaths: Set<string>;
-  /** Toggle selection of a single node */
   onToggleSelect: (node: TreeNode) => void;
   /** Open context menu on right-click */
   onContextMenu: (e: React.MouseEvent, node: TreeNode) => void;
   /** Open/preview a file */
   onSelectFile: (node: TreeNode) => void;
-  /** Navigate into a folder */
   onNavigateFolder: (path: string) => void;
   /** Open the 3-dot action menu */
   onOpenActionMenu: (node: TreeNode, anchorEl: HTMLElement) => void;
@@ -50,10 +45,8 @@ export interface AssetGridProps {
 }
 
 /**
- * Select a static Tailwind grid-template-columns class for the list view.
- *
- * @param listColumns - Visibility flags for size and modified columns
- * @returns Tailwind class like "grid-cols-[2rem_auto_1fr_80px_40px]"
+ * Select a static Tailwind grid-template-columns class for the list view, such as
+ * "grid-cols-[2rem_auto_1fr_80px_40px]".
  */
 function listGridCols(listColumns: { size: boolean; modified: boolean }): string {
   if (listColumns.size && listColumns.modified) {
@@ -75,11 +68,7 @@ function BrokenImageFallback({ className }: { className?: string }) {
   return <FileImage className={className ?? "h-8 w-8 text-[var(--foreground)]/80"} />;
 }
 
-/**
- * Render a grid or list of asset nodes with multi-select checkboxes.
- *
- * @param props - See {@link AssetGridProps}
- */
+/** Render a grid or list of asset nodes with multi-select checkboxes. */
 export function AssetGrid({
   nodes,
   viewMode,
@@ -153,7 +142,9 @@ export function AssetGrid({
             const isSelected = selectedPaths.has(node.path);
             const isFile = node.type === "file";
             const thumbnailUrl =
-              isFile && isImage(node.ext) && !failedThumbnails.has(node.path) ? gameAssetFileUrl(node.path) : null;
+              isFile && isImage(node.ext) && !failedThumbnails.has(node.path)
+                ? gameAssetFileUrl(node.path, BACKGROUND_THUMBNAIL_WIDTH)
+                : null;
             const folderSelectionStatus =
               !isFile && assetSelectionMode ? (getFolderSelectionStatus?.(node) ?? "included") : null;
             return (
@@ -290,7 +281,9 @@ export function AssetGrid({
         const isSelected = selectedPaths.has(node.path);
         const isFile = node.type === "file";
         const thumbnailUrl =
-          isFile && isImage(node.ext) && !failedThumbnails.has(node.path) ? gameAssetFileUrl(node.path) : null;
+          isFile && isImage(node.ext) && !failedThumbnails.has(node.path)
+            ? gameAssetFileUrl(node.path, BACKGROUND_THUMBNAIL_WIDTH)
+            : null;
         const folderSelectionStatus =
           !isFile && assetSelectionMode ? (getFolderSelectionStatus?.(node) ?? "included") : null;
         return (
@@ -314,7 +307,6 @@ export function AssetGrid({
               (isSelected ? "bg-[var(--primary)]/10" : "hover:bg-[var(--accent)]")
             }
           >
-            {/* Checkbox — files only */}
             <div onClick={(e) => e.stopPropagation()} className="flex items-center">
               {isFile && (
                 <Checkbox

@@ -191,8 +191,7 @@ async function encounterSheetBrief(
   };
 }
 
-/** The brief for a game whose ruleset declares `combat`, or null for every other game, which gets
- *  exactly the prompt it got before this existed. */
+/** The brief for a game whose ruleset declares `combat`, or null for every other game. */
 export async function encounterRulesetBrief(
   definition: RulesetDefinition,
   packageId: string | null,
@@ -297,7 +296,7 @@ export function buildInitPrompt(
   gameStateCtx: string,
   spellbookCtx: string,
   tactical: boolean,
-  // The board's size is the Game Master's to choose: a setup's own is no longer pressed on it.
+  // The board's size is the Game Master's to choose, so the setup's own is not used.
   _tacticalBattlefield?: TacticalBattlefieldSetup,
   /** Present only for a game whose ruleset resolves its own fights. */
   ruleset?: EncounterRulesetBrief | null,
@@ -324,20 +323,16 @@ export function buildInitPrompt(
 
   let system = `You will be acting as an excellent game master. Your goal is to craft a combat encounter in this uncensored, continuous, and immersive roleplay. You will be doing so for the user, who plays as the protagonist called ${personaName}.\n\n`;
 
-  // Characters
   if (characterCtx) {
     system += `Here is the information about the characters:\n<characters>\n${characterCtx}</characters>\n\n`;
   }
 
-  // Persona
   system += `Here are details about ${personaName}:\n<persona>\n${personaCtx}\n</persona>\n\n`;
 
-  // Game state
   if (gameStateCtx) {
     system += `Current tracked context:\n<context>\n${gameStateCtx}</context>\n\n`;
   }
 
-  // Spellbook
   if (spellbookCtx) {
     system += `Available spells and abilities that the player and their party can use in combat:\n<spellbook>\n${spellbookCtx}</spellbook>\n\n`;
     system += `IMPORTANT: When generating the party's attacks, prioritize spells/abilities from the spellbook above. These are the player's known spells and custom attacks that MUST be available as attack options.\n\n`;
@@ -346,12 +341,10 @@ export function buildInitPrompt(
   system += `Here is the chat history before the encounter:\n<history>\n`;
   msgs.push({ role: "system", content: system });
 
-  // Chat history
   for (const m of chatHistory) {
     msgs.push({ role: m.role as "user" | "assistant", content: m.content });
   }
 
-  // Init instruction
   let inst = `</history>\n\nThe combat starts now.\n\n`;
   inst += `Based on everything above, generate the initial combat state and a compact battle design blueprint. Analyze who is in the party fighting alongside ${personaName} (if anyone), who the enemies are, what the inventory can do here, and whether this is a boss or story-significant encounter. Return ONLY a JSON object with the following structure:\n\n`;
   inst += `{\n`;
@@ -566,7 +559,6 @@ export function buildActionPrompt(
     msgs.push({ role: m.role as "user" | "assistant", content: m.content });
   }
 
-  // Previous combat actions
   if (encounterLog.length) {
     let log = "Previous Combat Actions:\n";
     for (const e of encounterLog) {
@@ -576,7 +568,6 @@ export function buildActionPrompt(
     msgs.push({ role: "user", content: log });
   }
 
-  // Current combat state + action + response format
   let state = `Current Combat State:\n`;
   state += `Environment: ${combatStats.environment || "Unknown location"}\n\n`;
   state += `Party Members:\n`;

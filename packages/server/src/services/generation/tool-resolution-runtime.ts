@@ -220,7 +220,7 @@ export const GAME_MODE_AUTO_ATTACH_TOOL_NAMES: readonly string[] = ["roll_dice"]
 /**
  * Decide which tool definitions this chat turn sends to the model.
  *
- * - toggle off, nothing auto-attached → `undefined`, exactly as before this channel existed
+ * - toggle off, nothing auto-attached → `undefined`
  * - toggle off, auto-attach names     → only those names
  * - toggle on                         → the chat's set, plus any auto-attached name it missed
  */
@@ -239,11 +239,9 @@ export function resolveChatToolDefs(args: {
 /**
  * Whether one named built-in tool survives the filter above.
  *
- * Split out of `resolveChatToolDefs` so a caller that has to know the answer BEFORE the
- * tool set is built can ask the same question instead of restating its three rules. The
- * one caller today is the Game format reminder (#6215): the prompt line that
- * describes `roll_dice` and the attachment itself are gated on this one fact, so the tool
- * is never attached without being described and never described without being attached.
+ * The Game format reminder (#6215) asks this before the tool set is built: the prompt line that
+ * describes `roll_dice` and the attachment itself are gated on this one answer, so the tool is
+ * never attached without being described, nor described without being attached.
  *
  * Deliberately only meaningful for a built-in name. A custom tool can be missing from the
  * loaded definitions for reasons this cannot see (disabled, renamed, an invalid schema),

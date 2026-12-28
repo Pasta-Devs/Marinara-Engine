@@ -15,10 +15,10 @@
   animation: omnibar-in 0.16s ease-out;
 }
 
-/* Pull-to-open (slice 15): a sheet of the top bar's own surface pulled down to a
+/* Pull-to-open: a sheet of the top bar's own surface pulled down to a
    circle with a small bar under it. `use-pull-to-open-omnibar` paints the
    geometry, the clip path and the background every frame. Above the omnibar (z 100). */
-/* Over another dialog (L8) the translucent card would show that dialog's text through the
+/* Over another dialog the translucent card would show that dialog's text through the
    omnibar's own; back it with the opaque app background. */
 [data-component="GlobalOmnibar"][data-over-dialog="true"] [data-component="GlobalOmnibar.Panel"] {
   background-color: var(--background);
@@ -129,7 +129,7 @@ html[data-mari-ios-webkit]
   --mari-pull-shadow: rgb(40 20 80 / 0.16);
 }
 
-/* R8: no text selection while a mouse pulls the bar (set and lifted by the pull hook). */
+/* No text selection while a mouse pulls the bar (set and lifted by the pull hook). */
 html.mari-pull-no-select,
 html.mari-pull-no-select * {
   -webkit-user-select: none !important;
@@ -228,7 +228,7 @@ html.mari-pull-no-select * {
   background-position-x: 100%;
 }
 
-/* M17: sized like her sprite by the hook and moved from its top-left corner; the clip turns the circle
+/* Sized like her sprite by the hook and moved from its top-left corner; the clip turns the circle
    around her head into the sprite's box. */
 .mari-pull-morph {
   transform-origin: 0 0;
@@ -419,7 +419,7 @@ html[data-mari-pull-landing] [data-mari-pull-target] * {
   }
 }
 
-/* Slice 78: the empty omnibar's one "Now" row. Status colours at low alpha (semantic only),
+/* The empty omnibar's one "Now" row. Status colours at low alpha (semantic only),
    one quiet pill for its action. */
 .omnibar-now-row {
   --omnibar-now-tone: var(--primary);

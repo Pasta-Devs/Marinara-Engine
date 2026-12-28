@@ -1,6 +1,7 @@
 // Game: making a game (#10605): the new game's chat, the world setup model call and its JSON repair, and the start.
 // They answer through a GenerationOutput, so a Game room drives them as the routes do.
 import {
+  normalizeCharacterLookupName,
   type RPGStatsConfig,
   type GameSetupConfig,
   readPersonaFields,
@@ -40,7 +41,6 @@ import { type StoredChatRecord, parseMeta, parseJSON, parseChatCharacterIds } fr
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { resolveGameRuleset, loadRulesetRegistry, createRulesetRef } from "./ruleset-registry.service.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import {
   currentRoomGeneration,
   roomHostIdentity,
@@ -831,8 +831,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
       ...(setupConfig.gameStyle ? { gameStyle: setupConfig.gameStyle } : {}),
       // The Experience's own intro message (1.372), which a locked one keeps over the setup's.
       ...(experienceIntro ? { gameExperienceIntro: experienceIntro } : {}),
-      // Likewise fixed for the game's lifetime. Written only when a ruleset was chosen, so a game
-      // on Marinara's own rules carries exactly the metadata it always has.
+      // Likewise fixed for the game's lifetime. Written only when a ruleset was chosen.
       ...(gameRuleset ? { gameRuleset } : {}),
       // The Game Master's intro message (1.339), as the setup set it; a locked Experience intro wins over it.
       ...(setupConfig.gameIntro ? { gameIntro: setupConfig.gameIntro } : {}),
@@ -992,7 +991,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
 
     const { conn, baseUrl, defaultGenerationParameters } = await resolveConnection(connections, connectionId, chat);
     // The connection the setup was run on becomes the game's own, so the start screen and every turn
-    // after it use the one the player picked, not one the chat held before (the start screen offered the old connection). "random" stays a per-request pick.
+    // after it use the one the player picked, not one the chat held before. "random" stays a per-request pick.
     if (connectionId && connectionId !== "random" && conn?.id === connectionId && connectionId !== chat.connectionId) {
       await db.update(chatsTable).set({ connectionId, updatedAt: now() }).where(eq(chatsTable.id, chatId));
     }
@@ -1086,14 +1085,12 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         if (pcBackstory) parts.push(`Backstory: ${pcBackstory}`);
         if (pcAppearance) parts.push(`Appearance: ${pcAppearance}`);
         partyCards.push(`- ${parts.join("\n  ")}`);
-        // Collect RPG stats for character cards
         if (data.extensions?.rpgStats?.enabled) {
           partyRpgStats[data.name] = data.extensions.rpgStats;
         }
       }
     }
 
-    // Also collect persona RPG stats
     let personaRpgStats: RPGStatsConfig | null = null;
     const personaName: string | null = setupPersona?.name ?? null;
     if (setupPersona) {
@@ -1309,7 +1306,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         );
         responseText = setupExtraction.content;
         // A reply with no text is not JSON to repair: say so, rather than retrying the same wait or opening a repair
-        // dialog over nothing (a world setup at maximum reasoning came back empty after 33 min).
+        // dialog over nothing.
         if (!responseText.trim()) {
           signal?.throwIfAborted();
           logger.warn("[game/setup] The model returned no text (finish reason: %s)", setupFinishReason ?? "unknown");
@@ -1513,14 +1510,10 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
       throw new Error(`Cannot start game: status is "${meta.gameSessionStatus}", expected "ready"`);
     }
 
-    // Stale-meta recovery (#321 / #821): an existing GM turn means the game has
-    // already started, even though gameSessionStatus is back at "ready". This
-    // happens when a concurrent metadata-write race transiently reverts the
-    // status from "active" to "ready" mid-stream (see PR #320 for the original
-    // audit and remaining call sites the team hasn't migrated to
-    // chats.patchMetadata yet). Without this branch, a second Start Game click
-    // during that race window would fire a duplicate /api/generate. Instead:
-    // re-flip status back to "active" silently and tell the client we already
+    // Stale-meta recovery (#321 / #821): an existing GM turn means the game has already started,
+    // even though gameSessionStatus is back at "ready", which a concurrent metadata write can do
+    // mid-stream (PR #320). Without this branch, a second Start Game click then would fire a
+    // duplicate /api/generate. Set the status back to "active" and tell the client we already
     // started so it skips generateInitialGameTurn.
     const existingMessages = await chats.listMessages(chatId);
     const hasGmTurn = existingMessages.some(

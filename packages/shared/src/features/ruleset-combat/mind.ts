@@ -9,7 +9,7 @@ import type { RulesetCombatant, RulesetEncounterState } from "./types.js";
  * `combat.minds` ability score reaches. One that takes legendary actions or has Legendary Resistance
  * is a `genius` where it would be `tactical`. A ruleset that says nothing of minds still knows an
  * animal and a thing that never thinks by the type ids every bestiary uses for them. Undefined when
- * nothing says, and the combatant is played as it always was.
+ * nothing says.
  */
 export function rulesetCombatantMind(
   definition: RulesetDefinition,
@@ -41,7 +41,7 @@ export function rulesetCombatantMind(
 /**
  * Whether it thinks ahead about an opponent's blast: keeping as far from
  * its own side as the blast reaches, no farther, when it deploys and as it closes in. A tactical or a
- * genius one always does, and one nothing gives a mind as it always did; a cunning one only
+ * genius one always does, and so does one nothing gives a mind; a cunning one only
  * sometimes, about one in three, fixed for the fight by its seed and the combatant's id, so a replay
  * plays the same; an animal or a thing that never thinks never does.
  */

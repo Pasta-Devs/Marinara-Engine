@@ -1475,7 +1475,6 @@ export function PresetsPanel() {
         )}
         <div className="flex flex-col gap-0.5">{presetFolderTree.roots.map(renderPresetFolder)}</div>
 
-        {/* Loading */}
         {isLoading && (
           <div className="flex flex-col gap-2 py-2">
             {[1, 2, 3].map((i) => (
@@ -1484,7 +1483,6 @@ export function PresetsPanel() {
           </div>
         )}
 
-        {/* Empty state */}
         {!isLoading && filteredPresets.length === 0 && (
           <EmptyState
             icon={<FileText size="1.25rem" />}
@@ -1684,7 +1682,6 @@ export function PresetsPanel() {
         />
       </div>
 
-      {/* Choice selection modal */}
       {activeChat && (
         <ChoiceSelectionModal
           open={!!choiceModalPresetId}

@@ -15,7 +15,7 @@ import {
 } from "../../../hooks/use-tts";
 import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
 import { useSmallModelsRun } from "../../../hooks/use-local-models";
-import { useCharacters, usePersonas } from "../../../hooks/use-characters";
+import { useCharacterListRows, usePersonas } from "../../../hooks/use-characters";
 import { useConnections } from "../../../hooks/use-connections";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
 import { useLocalModelUnavailableText } from "../../connections/LocalModelUnavailable";
@@ -702,7 +702,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const { data: savedConfig, isLoading } = useTTSConfig();
   const updateConfig = useUpdateTTSConfig();
   const openModal = useUIStore((s) => s.openModal);
-  const { data: characters } = useCharacters();
+  const { data: characters } = useCharacterListRows();
   const { data: personas } = usePersonas();
   const { data: connections } = useConnections();
 
@@ -1674,7 +1674,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           />
         </FieldRow>
       )}
-      {/* Speed */}
       <FieldRow label={speedLabel} help={speedHelp}>
         <Slider
           min={speedMin}
@@ -1747,7 +1746,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         </FieldRow>
       )}
 
-      {/* Auto-play */}
       <div className="space-y-1">
         <span className="text-xs font-medium">{localizeUi("ui.panels.ttsconfigcard.autoPlay")}</span>
         <ToggleRow
@@ -1943,7 +1941,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
       {/* Actions */}
       <div className="flex items-center gap-2 pt-1">
-        {/* Preview */}
         <button
           onClick={handlePreview}
           disabled={previewDisabled}
@@ -1972,7 +1969,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
         <div className="flex-1" />
 
-        {/* Auto-save status */}
         {saveStatus === "saving" && (
           <span className="flex items-center gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">
             <Spinner size="sm" />

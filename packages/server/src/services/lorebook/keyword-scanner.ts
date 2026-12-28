@@ -532,7 +532,6 @@ export function scanForActivatedEntries(
     return baseText ? `${baseText}\n${pinnedScanText}` : pinnedScanText;
   };
 
-  // Build the text to scan from recent messages
   const messagesToScan = scanDepth > 0 ? messages.slice(-scanDepth) : messages;
   const combinedText = appendPinnedScanText(messagesToScan.map((m) => m.content).join("\n"));
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
@@ -649,7 +648,6 @@ export function scanForActivatedEntries(
     const matchedCurrentContext =
       latestUserText.length > 0 ? testPrimaryKeys(entry.keys, latestUserText, matchOptions).matched : false;
 
-    // Test secondary keys (selective mode)
     if (entry.selective && entry.secondaryKeys.length > 0) {
       if (!testSecondaryKeys(entry.secondaryKeys, entryScanText, entry.selectiveLogic, matchOptions)) {
         tryDecisionTrigger();

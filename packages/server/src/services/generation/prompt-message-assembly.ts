@@ -77,7 +77,6 @@ export function buildGenerationGuideInstruction(
     : null;
 }
 
-/** Find last message index matching a role (or predicate). Returns -1 if not found. */
 export function findLastIndex(messages: SimpleMessage[], role: string): number {
   for (let i = messages.length - 1; i >= 0; i--) {
     if (messages[i]!.role === role) return i;
@@ -308,12 +307,6 @@ export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMes
 }
 
 /**
- * Format only audience-filtered, context-fitted messages, preserving live tool exchanges. A prompt that `endsOnPrefill`
- * keeps its final Assistant Prefill turn out of a Single User Message, so the request still ends on it. Apply still
- * joins it to an assistant reply right before it: roles must alternate, and a chat template such as llama.cpp's refuses
- * two assistant turns at the end.
- */
-/**
  * Whether same-role formatting must keep the end of the older history part (Recent History) a turn of its own: when
  * the connection caches, or the fallback that answers when it fails does. The send path and Peek use this one rule, so
  * Peek shows the turns that are sent.
@@ -325,6 +318,12 @@ export function keepsHistoryCacheBoundary(
   return connection?.enableCaching === "true" || fallback?.enableCaching === "true";
 }
 
+/**
+ * Format only audience-filtered, context-fitted messages, preserving live tool exchanges. A prompt that `endsOnPrefill`
+ * keeps its final Assistant Prefill turn out of a Single User Message, so the request still ends on it. Apply still
+ * joins it to an assistant reply right before it: roles must alternate, and a chat template such as llama.cpp's refuses
+ * two assistant turns at the end.
+ */
 export function postProcessMessages(
   messages: ChatMessage[],
   parameters: Pick<StoredGenerationParameters, "strictRoleFormatting" | "singleUserMessage"> = {},
@@ -433,8 +432,8 @@ const HISTORY_REPLY_HEADER =
  * A model that refuses a request ending on an assistant message (`finalAssistantAccepted` false) reads the prefill at
  * the start of its last reply in the chat history instead, the turn it last opened: right before the reply's own text
  * (`ownText`, after any timestamp, speaker name or history wrapper), joined as a streamed reply joins it. With no reply
- * in the history there is no turn to show it in, so it is sent as a user message at the end instead (#8692). A reasoning prefill still ends the prompt, as before; the provider turns that into a continuation
- * request.
+ * in the history there is no turn to show it in, so it is sent as a user message at the end instead (#8692). A
+ * reasoning prefill still ends the prompt; the provider turns that into a continuation request.
  *
  * `endsOnPrefill`: the prompt ends on the turn. `opensReply`: the reply starts with the visible prefill.
  */

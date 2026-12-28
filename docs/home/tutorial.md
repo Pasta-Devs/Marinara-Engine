@@ -1,6 +1,6 @@
 # The First-Time Tutorial
 
-The tutorial is a guided tour that starts the first time you open Marinara Engine. Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers.
+The tutorial is a guided tour that starts the first time you open Marinara Engine, after you [choose your language](welcome.md#choose-your-language). Professor Mari, the built-in assistant, walks you around the main parts of the app. Use this guide to skip the tour, replay it, or see what each step covers. If AI roleplay is new to you, see [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
 
 ## Replay the tutorial
 
@@ -18,8 +18,9 @@ When a replayed tour ends, by **Skip** or **Get started**, you are back where yo
 Every card but the last has a **Skip** button, and every card has an **X** (**Close the tour**) in its top corner. Click either to end the tour at once.
 
 - **Skip** and the last card's buttons all mark the tour as done, so it does not start again by itself.
-- The last card has one way to finish: **Get started**. Its **X** does the same. **Get started**, the last card's **X** and **Teach me the AI basics** unlock the **Diligent Student** achievement; **Skip** does not.
+- The last card has one way to finish: **Get started**. Its **X** does the same. **Get started**, the last card's **X**, **Teach me the AI basics** and **Introduction to AI roleplay** unlock the **Diligent Student** achievement; **Skip** does not.
 - The last card also offers the **AI basics** tour for people new to AI chat: click **Teach me the AI basics** to start it, or **Get started** to leave it for later. If you skip the tutorial, a small window asks once later, after you set up your first Main model. Either way the tour stays in **Things to try → See all → AI basics** on Home. See [AI Basics](ai-basics.md).
+- The last card also has **Introduction to AI roleplay**, which takes you through your first character and your first chat. See [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
 - The last card has a list for the language of the in-app guides. **Get started**, **Teach me the AI basics** and the last card's **X** save it; **Skip** leaves it as it was. You can change it later in **Settings → General → Language → Documentation Language**.
 
 ## How the tour works
@@ -27,6 +28,38 @@ Every card but the last has a **Skip** button, and every card has an **X** (**Cl
 The tour starts on Home and shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the part of the screen the card talks about, and some steps open that part for you: the Library step opens the sidebar's **Library** view and the Characters page, the Chats step switches the sidebar to **Chats**, the Connections step opens the Connections page and rings **New connection**, and the Settings step opens **Settings** on **Data → SillyTavern import**. If your browser is in full screen, the top bar stays in view while the tour shows.
 
 Click **Next** to go to the next card, or **Back** to return to the one before. On a phone or tablet the cards and highlights work the same way, and say where things are on a touch screen.
+
+## Play the introduction to AI roleplay
+
+The introduction is for people who have never roleplayed with AI. Professor Mari explains characters, personas, AI services and models in plain words while you make your first character and your first Conversation chat. It takes about five minutes.
+
+Click **Introduction to AI roleplay** on the last card of the tour to start it right away.
+
+To start the introduction later, or to play it again:
+
+1. Go to the Home screen.
+2. In the **Things to try** widget, click **See all**.
+3. Click **Introduction to AI roleplay**.
+
+The introduction needs the new layout (**Settings → Appearance → Theme → New layout**, on by default).
+
+Mari's card stands beside the real screens, and a ring shows what to click or fill in next. A card that asks you to do something goes on when you have done it. A card that asks you to type has a **Next** button that turns on once the field has text.
+
+You choose your own way:
+
+- **Your character.** Pick **Write my own**, or **Pick one made by others** to look through character cards that people share online.
+- **Your persona.** This is who you are in the story. You can skip it.
+- **The AI.** **A free one** uses AI Horde, where volunteers share their computers. It costs nothing and needs no sign-up, but it can be slow. Pick **I have a key** if you have an API key (a secret code, like a password) from another service. With **Skip for now** you finish the introduction, but your character cannot answer until you add an account.
+
+The cards also have these buttons:
+
+| Button | What it does |
+| --- | --- |
+| **Back** | Returns to the card before. What you made stays. The first card does not have it. |
+| **Skip this step** | Goes on without doing what the card asks. Cards that only explain something do not have it. |
+| **Leave** | Closes the introduction and keeps your place. Home then shows **Go on with the introduction to AI roleplay** in its row of buttons. Click the X beside it if you do not want to go on. |
+
+If the card says **This step is on another screen.**, click **Take me there** to open that screen.
 
 ## Reference: the steps
 
@@ -39,7 +72,7 @@ Click **Next** to go to the next card, or **Back** to return to the one before. 
 | 5 | **Connections: set this up first** | Opens the Connections page and rings **New connection**. Add a connection before you chat. |
 | 6 | **Settings (and SillyTavern imports)** | Opens **Settings** on **Data → SillyTavern import**, which brings over your SillyTavern characters, chats and presets. |
 | 7 | **Tabs and search** | The tabs in the top bar (a page you only look at shows in italics until you keep it) and the **+** button for Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>). On a phone, or a tablet held upright, it says to tap the title in the middle of the top bar to search. On a tablet held sideways, it says to tap **+**. |
-| 8 | **The Docs, and you're set!** | The **Docs** button, the language list for the guides, and **Teach me the AI basics**. |
+| 8 | **The Docs, and you're set!** | The **Docs** button, the language list for the guides, **Teach me the AI basics** and **Introduction to AI roleplay**. |
 
 On a phone or tablet the tour adds a **Handy gestures** card before the last one (nine steps in all). It ends by saying where to turn the swipes off: **Settings → Touch gestures** on a phone, or the end of **Settings → General** on a tablet.
 

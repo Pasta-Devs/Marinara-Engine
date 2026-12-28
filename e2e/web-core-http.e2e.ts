@@ -12,7 +12,7 @@ let core = "";
 
 type Bundler = (
   options: Record<string, unknown>,
-  context: { root: string; mode: "build" | "probe" },
+  context: { root: string },
 ) => Promise<{ result: { outputFiles: Array<{ text: string }> } }>;
 
 test.beforeAll(async () => {
@@ -59,22 +59,9 @@ test.beforeAll(async () => {
       logLevel: "silent",
       plugins: [handOver],
     },
-    { root, mode: "probe" },
+    { root },
   );
-  // The storage modules without a web version yet stay out of the page; nothing here reaches them.
-  core = result.outputFiles[0]!.text.replace(
-    /import\s*\{([^}]*)\}\s*from\s*"platform:([^"]+)";/gu,
-    (_whole, names: string, module: string) =>
-      names
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean)
-        .map((name) => name.split(/\s+as\s+/u).pop()!)
-        .map(
-          (name) => `const ${name} = () => { throw new Error(${JSON.stringify(`${module} is not in this page`)}); };`,
-        )
-        .join("\n"),
-  );
+  core = result.outputFiles[0]!.text;
   expect(core).not.toContain('"platform:');
 });
 

@@ -31,15 +31,12 @@ import {
  * choice.
  *
  * The rules mirror the request builders: provider-generation-runtime.ts (route-level clearing) and each provider
- * implementation. They were derived by sending every setting through the real provider code to a local stub, one
- * change at a time, and keeping only the settings that changed the request. The regression
- * `generation-parameter-relevance` repeats that comparison, so a provider change that makes a hidden setting matter
- * fails the focused regression instead of silently hiding a working control.
+ * implementation. The regression `generation-parameter-relevance` sends every setting through the real provider
+ * code to a local stub, so a provider change that makes a hidden setting matter fails it.
  *
  * Live model data (effort levels, verbosity support, OpenRouter's per-model parameter list) only ever narrows the
  * result: a control the request builder would not send stays hidden even if the provider says the model accepts it.
- * Provider ids not listed here are sent through the generic OpenAI-compatible path, so they get its rules and keep
- * nearly every control.
+ * Provider ids not listed here go through the generic OpenAI-compatible path and get its rules.
  */
 
 export type GenerationParameterKey =

@@ -145,7 +145,6 @@ export async function updatesRoutes(app: FastifyInstance) {
       };
     }
 
-    // Check commits behind for git installs
     let commitsBehind: number | null = null;
     if (gitInstall) {
       commitsBehind = await getCachedCommitsBehind(channel, now);

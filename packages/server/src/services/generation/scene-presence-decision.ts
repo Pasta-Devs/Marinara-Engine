@@ -7,7 +7,7 @@
  * character, asked before the reply, like Smart response order) or from the Character
  * Tracker's present characters (one turn late, but free).
  *
- * Everything here is pure, so the rules are pinned by a regression without a model.
+ * Everything here is pure.
  */
 import { estimateTextTokens, normalizeTextForMatch } from "@marinara-engine/shared";
 import { buildDecisionState, type DecisionMessage } from "./agent-activation-questions.js";

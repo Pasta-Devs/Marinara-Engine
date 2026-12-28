@@ -50,8 +50,8 @@ export function resolveMergedAvatarRoster({
       : extra;
   const own = inChatOrder(mergedReplyRoster(source, chatCharacterIds));
   // ponytail: a reply with no per-character data at all (saved before #8762 without an expression result, a greeting
-  // or a message added through the API), or whose saved roster has all left the chat, shows the live roster as before
-  // #8762: it never revives an inactive member, but it grows and shrinks with the roster.
+  // or a message added through the API), or whose saved roster has all left the chat, shows the live roster: it never
+  // revives an inactive member, but it grows and shrinks with the roster.
   if (own.length === 0) return inChatOrder(live);
   const hasSavedRoster =
     Array.isArray(source.mergedRosterCharacterIds) &&

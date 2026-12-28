@@ -95,8 +95,7 @@ export function marinaraBestiarySetting(
 /**
  * What a tier is worth in a budget compared with a standard foe of the same family and level
  * (measured in the bestiary lab against the Engine's MARINARA_ENEMY_TIERS sizes), and the lowest level
- * it may appear at. A boss below level 5 would be the "CR ½ with legendary actions" the 5e playtest
- * caught.
+ * it may appear at. The level 5 minimum for bosses keeps legendary actions out of early fights.
  */
 export const MARINARA_TIER_RULES: Record<MarinaraEnemyTier, { threat: number; minLevel: number; maxPerFight: number }> =
   {
@@ -142,8 +141,7 @@ export interface MarinaraEnemyAbility {
   /** The lowest tier and level it may be used at (hard control, area breath, Doom). */
   minTier?: MarinaraEnemyTier;
   minLevel?: number;
-  /** Not ready on the foe's first turn: the pack circles before it leaps (playtest b57, reasons log
-   *  on: four Pounces on a full-HP back-row Mender before she could act). */
+  /** Delay Pounce on the first turn so the pack cannot overwhelm a back-row target before it acts. */
   opensCold?: boolean;
 }
 
@@ -2024,8 +2022,7 @@ export function marinaraEnemyAbilities(family: MarinaraEnemyFamily, tier: Marina
 
 /**
  * The combat AI's hints for a bestiary foe: its family's mind, and one of its family's temperaments
- * drawn with `random`, kept for the fight (the director drew its own, so a
- * sellsword could come out cowardly and run at full HP). `kept` makes the director use exactly it.
+ * drawn with `random`, kept for the fight. `kept` makes the director use exactly it.
  */
 export function marinaraFoeAiHints(
   familyId: string,
@@ -2147,11 +2144,11 @@ export const MARINARA_BOSS_THREAT_PREMIUM = 1.3;
 export const MARINARA_THREAT_CALIBRATION = 1.2;
 /** How far a foe's level may stray from the party's: never more than 3 above (a boss 5), and foes
  *  more than 8 below aren't worth a fight. */
-// A boss stands no more than 3 levels under the party (a level 13 boss
-// against a level 20 party died in a few rounds; past that it is no boss, so it comes as an elite).
+// A boss stands no more than 3 levels under the party (past that it is no boss, so it comes as an
+// elite).
 export const MARINARA_LEVEL_GAP = { above: 3, bossAbove: 5, below: 8, bossBelow: 3 } as const;
 
-/** A Brutal game breaks the level cap (11-01): foes may stand this far above the party, and
+/** A Brutal game breaks the level cap: foes may stand this far above the party, and
  *  the builder lifts them up to `lift` levels on its own. Their worth still grows 1.12x a level, so
  *  the budget holds; the fight just has fewer, stronger foes. */
 export const MARINARA_LEVEL_GAP_BRUTAL = { above: 6, bossAbove: 8, below: 8, bossBelow: 3, lift: 3 } as const;
@@ -2184,10 +2181,8 @@ function capGroup(family: MarinaraEnemyFamily): { group: string; cap: number } |
   return null;
 }
 /**
- * Regenerating foes: room for two a fight, and a regenerating boss takes both (reasons
- * log on: after the 35-a-turn cap, boss fights with several regenerating escorts still ran 28 rounds
- * in Tactical against 12, and the stalls were a 1,500-2,000 HP boss with 2-6 regenerators healing
- * 600-1,000 HP between them).
+ * Regenerating foes: room for two a fight, and a regenerating boss takes both (a boss with several
+ * of them, each healing itself, stalls the fight).
  */
 export const MARINARA_REGENERATOR_CAP = 2;
 const REGEN_ABILITIES = new Set(["regenerate", "self-repair"]);
@@ -2248,8 +2243,8 @@ export const MARINARA_COVER_PREMIUM = 1.4;
 
 /**
  * Pack hunters that leap the line are worth more from level 12: their Pounces stack on one back-row
- * target, which the single-family measure against a set party underrates (playtest b57, reasons log
- * on, L12-30 beast-led fights: hounds won 50 of 61 Classic and stalkers 11 of 17, against 100% for
+ * target, which the single-family measure against a set party underrates (in L12-30
+ * beast-led fights: hounds won 50 of 61 Classic and stalkers 11 of 17, against 100% for
  * standard fights on Normal).
  */
 export const MARINARA_PACK_PREMIUM: { from: number; families: Partial<Record<string, number>> } = {
@@ -2487,8 +2482,7 @@ export function marinaraBuildEncounter(input: {
   };
   const cost = (foe: MarinaraEncounterFoe) => marinaraEncounterThreat([...foes, foe], level) - threat;
   if (input.boss && level >= MARINARA_TIER_RULES.boss.minLevel && lead.tiers.includes("boss")) {
-    // A boss asked for (dropped when over budget, it came in 3 of 60 Normal fights
-    // for a party of 4) comes a level or two lower when that fits, else as an elite of its family to
+    // A boss asked for comes a level or two lower when that fits, else as an elite of its family to
     // lead the fight; a lone boss rates Deadly for 4 by the bestiary's measure.
     const boss = { familyId: lead.id, tier: "boss" as const, level: foeLevel(lead) };
     const lowest = Math.max(

@@ -11,7 +11,7 @@ name: On-device Core
 # tests share one bed. To add, drop or join parts, edit that list; a new *.bed.ts file has to be named there.
 # scripts/regressions/tooling/web-core-bed-parts.regression.mjs fails unless the parts run every test exactly once.
 # A part's first test starts about 80 seconds into its job. The longest part, client-on-tablet in WebKit, then takes 5
-# to 7 minutes (2026-12-26). device-core cannot be divided: each of its tests goes on from the one before.
+# to 7 minutes. Keep device-core together because each test depends on the previous one.
 on:
   workflow_dispatch:
   pull_request:
@@ -99,7 +99,7 @@ jobs:
           - name: connect-screen
             tests: connect-screen.bed.ts
           - name: device-core
-            tests: device-core.bed.ts package-server.bed.ts image-previews.bed.ts
+            tests: device-core.bed.ts package-server.bed.ts image-previews.bed.ts provider-permission.bed.ts
           - name: client-on-phone
             tests: phone-client.bed.ts --grep client.on.a.phone
           # What is left of that file: a computer's client, and the agents a phone cannot run.

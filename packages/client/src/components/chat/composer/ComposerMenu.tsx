@@ -185,7 +185,7 @@ export function ComposerMenu({
     pendingFocusRef.current = path.at(-1) ?? null;
     setPath(path.slice(0, -1));
   };
-  // A row with children opens them in place and the menu stays; any other row runs as it always has.
+  // A row with children opens them in place and the menu stays; any other row runs.
   const asRow = (item: ComposerMenuItem, parents: string[]): MenuItem =>
     item.children?.length
       ? { ...item, opensDialog: false, opensSubmenu: true, onSelect: () => openSubmenu([...parents, item.id]) }

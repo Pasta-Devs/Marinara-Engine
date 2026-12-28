@@ -38,6 +38,7 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
+import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { NEUTRAL_PANEL_HEADER, NEUTRAL_PANEL_TITLE } from "../ui/neutral-surface-styles";
 import { coerceStatNumber, getStatPercent } from "../../features/tracker-panel/lib/tracker-stat-layout";
@@ -86,6 +87,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { InventoryTrackerPanel as InventoryTrackerGridPanel } from "../../features/tracker-panel/components/sections/InventoryTrackerPanel";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
+import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 
 interface PersonaOptionalFieldsProps {
   personaPools: CharacterStat[];
@@ -218,7 +220,9 @@ function TrackerSectionRefresh({
   /** Tooltip when hovering the refresh control */
   title?: string;
 }) {
-  if (!onRerunSingleTracker) return null;
+  // A section a custom agent fills has no tracker to run again (#11762); Agent Activity reruns the agent itself.
+  const { enabledAgentTypes } = useShownTrackers(useChatStore((s) => s.activeChatId));
+  if (!onRerunSingleTracker || !enabledAgentTypes.has(agentType)) return null;
   return (
     <button
       type="button"

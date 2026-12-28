@@ -1,14 +1,12 @@
 /**
  * What the local model slots are expected to cost on a GPU, and whether that fits.
  *
- * "Supported" is a property of a model and a machine together, not of the machine
- * alone, so the verdict function takes the slots the user has configured and the
- * device they land on. The same code answers "can I add this model" for a preflight
- * and "is what I already run too heavy" for support diagnostics, which is why it
- * lives in shared types rather than inside either caller.
+ * "Supported" is a property of a model and a machine together, so the verdict function takes the
+ * slots the user has configured and the device they land on. The preflight and support diagnostics
+ * share it.
  *
- * Every number here is an estimate and the UI says so. The launch-time recheck and
- * the load-failure attribution are the backstop.
+ * Every number here is an estimate and the UI says so. The launch-time recheck and the load-failure
+ * attribution are the backstop.
  */
 
 /** One GPU as `nvidia-smi` reports it. */

@@ -59,10 +59,12 @@ import {
 } from "../lib/panel-sort";
 import { DEFAULT_APP_LANGUAGE, type AppLanguage } from "../localization/locale-types";
 import { deferEditorLeave } from "../lib/editor-leave";
+import { readFirstStartLanguage, type FirstStartLanguage } from "../lib/first-start-language";
 import { OMNIBAR_ASIDE_DELAY_MS } from "../lib/omnibar-aside-text";
 import { stageLegacyFeatureModels } from "../lib/legacy-feature-models";
 import { markOmnibarOpenStart } from "../lib/omnibar-open-timing";
 import { readUIPersistence, UI_PERSISTENCE, UI_PERSISTENCE_HOST_COPY } from "../lib/ui-persistence";
+import type { IntroductionState } from "../lib/ai-introduction-state";
 import { addApprovedRemoteImageUrl, normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import { reducedEffectsByHand, type ReducedEffectsSetBy } from "../lib/hardware-acceleration";
@@ -744,9 +746,9 @@ export function isMobileShellViewport(): boolean {
   // the media query. A sidebar width setting must never flip the whole app to the phone layout.
   if (isOverhaulLook()) return false;
   const { sidebarWidth, rightPanelWidth } = useUIStore.getState();
-  // Reserve twice the sidebar width plus room for the topbar controls, the room the old two docked sidebars
-  // needed, so the switch to the phone layout stays where it was. Checking capacity, not open panels, avoids
-  // layout flips while switching panels.
+  // Reserve twice the sidebar width plus room for the topbar controls. Twice is the room two docked sidebars
+  // needed; it stays so that the switch to the phone layout does not move. Checking capacity, not open panels,
+  // avoids layout flips while switching panels.
   return window.innerWidth < 2 * (rightPanelWidth || sidebarWidth) + 384;
 }
 
@@ -1664,6 +1666,8 @@ export interface UIState {
 
   // Onboarding
   hasCompletedOnboarding: boolean;
+  /** Whether the language screen before the tour is still due (lib/first-start-language.ts). */
+  firstStartLanguage: FirstStartLanguage;
   /** Chat modes whose first-chat help overlay has already been dismissed. */
   chatHelpSeenModes: ChatModeShortcut[];
   /** Kinds of device (computer, tablet, phone) whose walkthrough was finished in any browser, so a new
@@ -1675,6 +1679,8 @@ export interface UIState {
   chatHelpButtonHidden: boolean;
   /** One-line tips that name a feature where it lives, once each (lib/feature-tips.ts). */
   featureTipsEnabled: boolean;
+  /** The introduction to AI roleplay (#11696). Read it with `readIntroduction`: a saved value can be damaged. */
+  aiIntroduction: IntroductionState | null;
 
   // Dismissals
   linkApiBannerDismissed: boolean;
@@ -2154,6 +2160,7 @@ export interface UIState {
   setHasMigratedCustomThemesToServer: (v: boolean) => void;
   clearLegacyCustomThemes: () => void;
   setHasCompletedOnboarding: (v: boolean) => void;
+  finishFirstStartLanguage: () => void;
   markChatHelpSeen: (mode: ChatModeShortcut) => void;
   /** This kind of device finished its walkthrough: in this browser and in the synced settings. */
   markWalkthroughDeviceSeen: (device: WalkthroughDevice) => void;
@@ -2632,11 +2639,13 @@ export function pickSyncedSettings(state: UIState) {
     convoGradient: state.convoGradient,
     weatherEffects: state.weatherEffects,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
+    firstStartLanguage: state.firstStartLanguage,
     chatHelpSeenModes: state.chatHelpSeenModes,
     walkthroughDevicesSeen: state.walkthroughDevicesSeen,
     aiBasicsOfferAnswered: state.aiBasicsOfferAnswered,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
     featureTipsEnabled: state.featureTipsEnabled,
+    aiIntroduction: state.aiIntroduction,
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
@@ -2971,11 +2980,13 @@ export function pickPersistedUIState(state: UIState) {
     activeCustomTheme: state.activeCustomTheme,
     customThemes: state.customThemes,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
+    firstStartLanguage: state.firstStartLanguage,
     chatHelpSeenModes: state.chatHelpSeenModes,
     walkthroughDevicesSeen: state.walkthroughDevicesSeen,
     aiBasicsOfferAnswered: state.aiBasicsOfferAnswered,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
     featureTipsEnabled: state.featureTipsEnabled,
+    aiIntroduction: state.aiIntroduction,
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
@@ -3398,11 +3409,13 @@ export const useUIStore = create<UIState>()(
         customThemes: [],
         hasMigratedCustomThemesToServer: false,
         hasCompletedOnboarding: false,
+        firstStartLanguage: "unknown",
         chatHelpSeenModes: [],
         walkthroughDevicesSeen: [],
         aiBasicsOfferAnswered: false,
         chatHelpButtonHidden: false,
         featureTipsEnabled: true,
+        aiIntroduction: null,
         linkApiBannerDismissed: false,
         connectionsUpgradeNoteDismissed: false,
         connectionsCollapsed: [],
@@ -4557,7 +4570,10 @@ export const useUIStore = create<UIState>()(
         setImpersonateResult: (v) => set({ impersonateResult: v === "draft" ? "draft" : "post" }),
         setHasMigratedCustomThemesToServer: (v) => set({ hasMigratedCustomThemesToServer: v }),
         clearLegacyCustomThemes: () => set({ customThemes: [], activeCustomTheme: null }),
-        setHasCompletedOnboarding: (v) => set({ hasCompletedOnboarding: v }),
+        // A tour that has ended means the first start is over, also when its language screen never came.
+        setHasCompletedOnboarding: (v) =>
+          set({ hasCompletedOnboarding: v, ...(v && { firstStartLanguage: "done" as const }) }),
+        finishFirstStartLanguage: () => set({ firstStartLanguage: "done" }),
         markWalkthroughDeviceSeen: (device) => {
           markDeviceWalkthroughSeen(device);
           set((state) => {
@@ -5378,6 +5394,7 @@ export const useUIStore = create<UIState>()(
           a11yReduceMotion: a11yReduceMotionFromPersisted(persisted),
           mariWindowHeightRem: normalizeMariWindowHeightRem(persisted.mariWindowHeightRem),
           mariWindowWidthRem: normalizeMariWindowWidthRem(persisted.mariWindowWidthRem),
+          firstStartLanguage: readFirstStartLanguage(persistedState as object | null | undefined),
           characterPanelTagMode: persisted.characterPanelTagMode === "any" ? "any" : "all",
           lorebookPanelActiveTag: legacyLorebookTag,
           lorebookPanelIncludedTags:

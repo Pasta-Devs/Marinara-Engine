@@ -32,6 +32,8 @@ export type HeadAction = {
   /** Tooltip, when it should say more than the label. */
   title?: string;
   anchor?: string;
+  /** Extra attributes, such as the target of a tour. */
+  data?: Record<string, string>;
   className?: string;
 };
 
@@ -153,6 +155,7 @@ export function LibraryHeadActions({
       aria-haspopup={action.submenu ? "menu" : undefined}
       title={action.title ?? (action.iconOnly ? action.label : undefined)}
       data-ov-anchor={measuring ? undefined : action.anchor}
+      {...(measuring ? {} : action.data)}
       tabIndex={measuring ? -1 : undefined}
       onClick={(event) => {
         if (action.submenu) menu.openFromEvent(event, action.label, action.submenu, "button");

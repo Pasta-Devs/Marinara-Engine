@@ -60,7 +60,6 @@ export class MultiplayerSnapshotTooLargeError extends Error {
   }
 }
 
-/** The only shared transcript projection. No metadata, debug fields, assets or provider events cross this boundary. */
 /** A player's message as the room shows it: a fight's result keeps its words to the story and drops
  *  the recap written for the Game Master, rewards instruction and board counts included. */
 export function roomUserText(content: string): string {
@@ -72,6 +71,7 @@ export function roomUserText(content: string): string {
     .trim();
 }
 
+/** The only shared transcript projection. No metadata, debug fields, assets or provider events cross this boundary. */
 export function projectRoomSnapshot(input: {
   room: MultiplayerStoredRoom;
   chat: { name: string; mode: string };

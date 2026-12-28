@@ -21,7 +21,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
-import { toastError } from "../../lib/error-text";
+import { askAfterPermissionRefusal, toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalAuthProvider,
@@ -45,6 +45,9 @@ import {
   useUpdateConnectionAccount,
 } from "../../hooks/use-connection-accounts";
 import { starAnchorOf } from "../../hooks/use-model-star";
+import { useProvidersOf } from "../../hooks/use-provider-permissions";
+import { aiProviderDetails } from "../../lib/ai-provider-details";
+import { askProviderPermission } from "../../stores/provider-permission.store";
 import { sortByModelId } from "../../lib/connection-groups";
 import { useUIStore } from "../../stores/ui.store";
 import { openAddModels } from "../../lib/add-connection";
@@ -249,7 +252,10 @@ export function ConnectionGroup({
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const chooseFolder = useFolderChooser();
   const test = useTestConnection(account.id);
-  const testFailure = useUIStore((state) => state.connectionTestFailures[account.id]);
+  // On a phone: a provider that nothing is sent to yet. A test could not say more, so its result is left out.
+  const waitsFor = useProvidersOf({ accountId: account.id }).find((provider) => !provider.allowed);
+  const lastTestFailure = useUIStore((state) => state.connectionTestFailures[account.id]);
+  const testFailure = waitsFor ? undefined : lastTestFailure;
   const testErrorCode = useUIStore((state) => state.connectionTestErrorCodes[account.id]);
   const [menu, setMenu] = useState<MenuAt | null>(null);
   // Cost badges read this Connection's saved model list (one request per card, answered from the server's copy).
@@ -270,7 +276,9 @@ export function ConnectionGroup({
         result.success
           ? toast.success(t("connections.accounts.testOk", { latency: result.latencyMs }))
           : toast.error(result.message || t("connections.accounts.testFailed")),
-      onError: () => toast.error(t("connections.accounts.testFailed")),
+      onError: (error) => {
+        if (!askAfterPermissionRefusal(error)) toast.error(t("connections.accounts.testFailed"));
+      },
     });
   const deleteAccount = async () => {
     try {
@@ -356,6 +364,7 @@ export function ConnectionGroup({
   const count = visibleRows.length ? t("connections.list.starred", { count: visibleRows.length }) : undefined;
   const modelsId = `connection-models-${account.id}`;
   // One status word: Ready is plain text; Needs key and Off are the word itself as the fix.
+  const needsPermission = !!waitsFor && account.state === "ok";
   const keyRejected = testErrorCode === "AUTH_REJECTED";
   const testLabel = keyRejected ? t("connections.accounts.lastTestFailedLabel") : t("connections.accounts.testFailed");
   const fix =
@@ -377,11 +386,11 @@ export function ConnectionGroup({
               aria: t("connections.list.addKeyFor", { name: account.name }),
               run: editAccount,
             }
-          : testFailure
+          : waitsFor
             ? {
-                label: t("connections.accounts.testAgain"),
-                aria: t("connections.accounts.testAgainFor", { name: account.name }),
-                run: runTest,
+                label: t("connections.permission.allow"),
+                aria: t("connections.permission.allowProvider", { provider: aiProviderDetails(waitsFor.host).name }),
+                run: () => askProviderPermission(waitsFor.host),
               }
             : null;
   return (
@@ -403,8 +412,8 @@ export function ConnectionGroup({
         account={account}
         rows={rows}
         count={count}
-        state={testFailure ? "needs_key" : fix ? undefined : account.state}
-        stateLabel={testFailure ? testLabel : state}
+        state={testFailure || needsPermission ? "needs_key" : fix ? undefined : account.state}
+        stateLabel={testFailure ? testLabel : needsPermission ? t("connections.permission.needed") : state}
         billing={account.billing}
         balance={balance}
         hint={testFailure ? t("connections.accounts.lastTestFailed", { reason: testFailure }) : undefined}
@@ -419,11 +428,11 @@ export function ConnectionGroup({
         aria-expanded={open}
         aria-controls={modelsId}
         aria-label={
-          account.state === "ok" && !testFailure
+          account.state === "ok" && !testFailure && !needsPermission
             ? [heading, accountLabel, endpoint, count, balance].filter(Boolean).join(", ")
             : t("connections.list.rowLabel", {
                 name: [heading, accountLabel, endpoint, count, balance].filter(Boolean).join(", "),
-                state: testFailure ? testLabel : state,
+                state: testFailure ? testLabel : needsPermission ? t("connections.permission.needed") : state,
               })
         }
         end={

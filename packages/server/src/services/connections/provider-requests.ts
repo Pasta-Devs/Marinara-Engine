@@ -1,6 +1,6 @@
 // Provider requests: what the model list and the connection tests send a provider
 // The addresses and headers they use, the local-address policy, the error text they show, the SwarmUI calls, and the
-// default video addresses and models. Moved from routes/connections.routes.ts (#10605).
+// default video addresses and models (#10605).
 import {
   IMAGE_DEFAULTS_STORAGE_KEY,
   VIDEO_DEFAULTS_STORAGE_KEY,

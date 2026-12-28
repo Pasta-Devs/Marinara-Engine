@@ -536,7 +536,6 @@ function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
           {localizeUi("ui.chat.playercontrols.yourActions")}
         </h3>
 
-        {/* Attacks */}
         {attacks.length > 0 && (
           <div>
             <div className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-foreground/30">
@@ -559,7 +558,6 @@ function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
           </div>
         )}
 
-        {/* Items */}
         {items.length > 0 && (
           <div>
             <div className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-foreground/30">
@@ -581,7 +579,6 @@ function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
           </div>
         )}
 
-        {/* Custom action */}
         <div>
           <div className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-foreground/30">
             {localizeUi("ui.chat.playercontrols.customAction")}
@@ -759,7 +756,6 @@ function EncounterModalInner() {
 
   return (
     <>
-      {/* Config Modal */}
       {showConfigModal && <EncounterConfig />}
 
       {/* Main Combat Modal */}
@@ -813,7 +809,6 @@ function EncounterModalInner() {
 
         {/* Content */}
         <div className="scrollbar-thin flex-1 overflow-y-auto px-5 py-4">
-          {/* Loading state */}
           {isLoading && !initialized && (
             <div className="flex flex-col items-center justify-center gap-3 py-20">
               <Spinner size="lg" className="text-red-400 h-[2rem] w-[2rem]" />
@@ -823,7 +818,6 @@ function EncounterModalInner() {
             </div>
           )}
 
-          {/* Error state */}
           {error && !initialized && (
             <div className="flex flex-col items-center justify-center gap-3 py-20">
               <AlertTriangle size="2rem" className="text-red-400" />
@@ -846,18 +840,15 @@ function EncounterModalInner() {
             </div>
           )}
 
-          {/* Combat end screen */}
           {combatResult && <CombatEndScreen />}
 
           {/* Active combat */}
           {initialized && !combatResult && (
             <div className="space-y-4">
-              {/* Environment */}
               <div className="rounded-xl bg-foreground/5 p-3 text-center text-xs text-foreground/50">
                 🏔️ {environment || "Battle Arena"}
               </div>
 
-              {/* Enemies */}
               <div>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-red-400">
                   <Skull size="0.875rem" />
@@ -869,7 +860,6 @@ function EncounterModalInner() {
                 </div>
               </div>
 
-              {/* Party */}
               <div>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-blue-400">
                   <Shield size="0.875rem" />
@@ -880,7 +870,6 @@ function EncounterModalInner() {
                 </div>
               </div>
 
-              {/* Combat Log */}
               <div>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-foreground/50">
                   <Sparkles size="0.875rem" />
@@ -897,7 +886,6 @@ function EncounterModalInner() {
                 </div>
               )}
 
-              {/* Player Controls */}
               {!isProcessing && <PlayerControls onAction={handleAction} />}
 
               {/* Error during combat */}

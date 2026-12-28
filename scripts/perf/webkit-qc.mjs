@@ -34,7 +34,7 @@ const PROXY = `http://127.0.0.1:${PROXY_PORT}`;
 const STATE = process.env.WEBKIT_QC_DIR ?? "/tmp/webkit-qc";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
-/** CSS-pixel viewports of the devices kolache tests on (iPhone 13 mini, iPad mini 6). */
+/** CSS-pixel viewports of an iPhone 13 mini and an iPad mini 6. */
 export const DEVICES = {
   phone: { width: 375, height: 812 },
   tablet: { width: 744, height: 1133 },
@@ -313,19 +313,20 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
     sessionId,
     device,
     run,
-    /** Wait until the app has drawn something and the tap timings box is up. */
+    /** Wait until the app has drawn something and the tap timings box is up. A new install's language screen goes on in English. */
     async ready(timeoutMs = 30000) {
       const end = Date.now() + timeoutMs;
       while (Date.now() < end) {
         const ok = await run(
-          "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
+          "const screen = document.querySelector('[data-component=\"FirstStartLanguage\"]'); const english = screen?.querySelector('input[value=\"en\"]'); (english?.checked ? screen.querySelector('button') : english)?.click(); " +
+            "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
         ).catch(() => false);
         if (ok) return;
         await sleep(250);
       }
       throw new Error("App didn't finish loading (no tap timings box). Is the server running?");
     },
-    /** Close the first-run tour and "What's New?" (the server remembers). A script click adds no tap timings row. */
+    /** Close the first-run tour, the question after it and "What's New?" (the server remembers). A script click adds no tap timings row. */
     async closeIntro() {
       // The tutorial, the chat tip and the AI basics offer can appear a moment late (after settings sync).
       const skipped = () =>
@@ -333,7 +334,7 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
           const skip = [...document.querySelectorAll("button")].find(
             (b) =>
               b.offsetParent &&
-              (/^(Skip Tutorial|Got it|I know this, skip)$/.test(b.textContent.trim()) ||
+              (/^(Skip Tutorial|Got it|I know this, skip|No)$/.test(b.textContent.trim()) ||
                 // The tour card's own Skip (one word on every step).
                 (b.textContent.trim() === "Skip" && b.closest('[data-component="OnboardingTutorial.Card"]'))),
           );

@@ -286,7 +286,6 @@ export function CustomThemeInjector() {
     shownRef.current = { theme: activeTheme, allowed, viaApi: fontsReadyForTheme && fontsReady.viaApi };
   const { theme: shownTheme, allowed: shownAllowed, viaApi: fontsViaApi } = shownRef.current;
 
-  // Inject active custom theme CSS
   useEffect(() => {
     for (const face of staleFaces.current) document.fonts.delete(face);
     staleFaces.current = [];

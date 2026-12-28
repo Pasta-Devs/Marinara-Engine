@@ -9,10 +9,10 @@
 // never take an official ruleset's id. Everything else a stored version has to satisfy is checked
 // by the storage service; this file only turns its refusals into status codes.
 //
-// A ruleset package file (RM, `<name>.ruleset.json`) is imported the same way, as data: read in memory by
-// the one reader, its ruleset and catalog files kept, nothing in it ever run. A ruleset editor checks a
-// ruleset (or a package file) without saving it, opens an installed ruleset's files from its source, and builds its
-// forms from the ruleset schema the Engine publishes.
+// A ruleset package file (`<name>.ruleset.json`) is imported the same way, as data: read in memory by the one
+// reader, its ruleset and catalog files kept, nothing in it ever run. A ruleset editor checks a ruleset (or a
+// package file) without saving it, opens an installed ruleset's files from its source, and builds its forms from
+// the ruleset schema the Engine publishes.
 import { readTextFile } from "../platform/files.js";
 import { join } from "../platform/host-path.js";
 import type { FastifyInstance } from "fastify";

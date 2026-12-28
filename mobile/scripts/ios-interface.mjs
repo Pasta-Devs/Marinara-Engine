@@ -11,27 +11,9 @@
 // microphone, the status bar, other sites, a picture of the screen) runs on the simulator alone.
 //
 // It opens the interface through the app's test driver (InterfaceDriver.swift) and drives the client in it; a stand-in
-// provider on this machine answers the core's model calls (interface-cases.mjs, shared with Android's check). The checks
-// come in this order:
-// - the first start on empty files, a cold start with data and a warm one: the time to Home, and how long the client's
-//   first API requests waited;
-// - in the client: a picture that goes up as an avatar, one that goes up in a multipart form, a chat whose reply streams in;
-// - a reply's pieces as they reach the page; two replies at once with other requests between; custom tools that run a
-//   script (script-cases.mjs), off until their switch is on: one for each way a script ends; 100 requests at once;
-//   20 MiB up and down; long answers read slowly, compared byte for byte; the last piece of an answer and of a body alone
-//   after a pause, many times; every kind of body; a range; an abort; an upload that the core answers before its end, a file
-//   that went away, and replies the page leaves unread;
-// - files saved: the client's backup (its link works once), a link with a download name, and a file the page made;
-// - cookies across a restart;
-// - the guards: other hosts, one by one, and frames of every kind, with the app's rule for them and without it;
-// - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
-//   a save that the storage refuses, a lorebook entry's use right before the core closes, a page that loses its link to the
-//   app as the core closes, and the third end of the core in two minutes;
-// - on a simulator: a reply that runs while the app goes to the background and back, replies of 10 seconds to 3 minutes and
-//   three in a row that go on there, an idle app that iOS stops there, the microphone, another site;
-// - at Home with nothing happening: memory, and the processor time of a minute;
-// - on a simulator, last: the way a person starts this phone's Engine, by the connect screen's button and by a later launch,
-//   timed, and once with the frames' rule refused. ThisPhoneTests.swift checks the choice itself.
+// provider on this machine answers the core's model calls (interface-cases.mjs, shared with Android's check).
+// mobile/README.md, "Testing the interface on the iPhone", describes the checks. The start by the connect screen's
+// button comes last; ThisPhoneTests.swift checks the choice itself.
 //
 // The numbers come from a simulator, or a Mac: they compare runs with each other, not an iPhone's speed. It prints a line
 // a check and writes ios-interface.json, the app's log and screenshots to --out.
@@ -44,6 +26,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
+  answerNo,
   api,
   arrived,
   avatar,
@@ -55,6 +38,7 @@ import {
   homeWatch,
   js,
   MESSAGE_BOX,
+  PASS_LANGUAGE_SCREEN,
   replyOnScreen,
   round,
   sleep,
@@ -199,12 +183,14 @@ async function startRequests() {
 }
 
 /**
- * Closes what the client shows a person once, the tutorial and then a note about the version or the season, and what it
- * opened again: a panel and the list of chats cover the whole page on a phone.
+ * Closes what the client shows a person once, the tutorial, the question after it and then a note about the version or
+ * the season, and what it opened again: a panel and the list of chats cover the whole page on a phone.
  */
 async function closeWelcomes() {
   for (let tries = 0; tries < 3; tries += 1) {
-    for (const name of ["Skip Tutorial", "Got it"]) await click(page, name);
+    await click(page, "Skip Tutorial");
+    await answerNo(page);
+    await click(page, "Got it");
     await sleep(700);
   }
   await page.run(
@@ -1331,8 +1317,9 @@ if (device) {
    * @param {() => Promise<unknown>} begin
    * @param {(stopped: () => Record<string, number | null>, leftAt: number) => Promise<unknown>} away `stopped` says after
    *   how many ms iOS stopped the app and its two pages, with null for one that still runs
+   * @param {number} [readyMs] how long to let a busy simulator settle before starting the case
    */
-  async function whileAway(begin, away) {
+  async function whileAway(begin, away, readyMs = 30_000) {
     const [before, startedAt] = [await state(), Date.now()];
     await page.run("window.qcStays = true");
     const phone = await stopPagesLikeAPhone(String(device), before.app);
@@ -1341,7 +1328,7 @@ if (device) {
     let stoppedAfterMs = {};
     let here = { idle: 100, text: "" };
     try {
-      await waitFor("this machine to be calm", async () => (await machine(2)).idle > 50, 30_000).catch(() => undefined);
+      await waitFor("this machine to be calm", async () => (await machine(2)).idle > 50, readyMs).catch(note);
       await begin();
       leftAt = Date.now();
       const looked = machine(10);
@@ -1495,15 +1482,18 @@ if (device) {
   await part("idle away", "the app leaves the screen with nothing in hand", async () => {
     const { stoppedAfterMs, idlePercent, paced, stops } = await whileAway(
       () => sleep(10_000),
-      (stopped) => stoppedBy(stopped, 60_000),
+      // At 0% idle CPU the simulator took 59 s to stop an idle app, so give it time before and during the measurement.
+      (stopped) => stoppedBy(stopped, 90_000),
+      120_000,
     );
     report.idleAway = { stoppedAfterMs, idlePercent };
     note(js(report.idleAway));
-    // A machine without time took 26 seconds for this, and more than 45 for an app that had asked for its half minute.
-    stops((ms) => ms !== null && ms < 40_000, "iOS stops an idle app and its pages, and gives them no half minute");
+    // A machine without time took 26 to 41 seconds for this, and little more for an app that had asked for its half
+    // minute. So only a machine with time to spare can tell the two apart.
+    stops((ms) => ms !== null, "iOS stops an idle app and its pages");
     paced(
       Object.values(stoppedAfterMs).every((ms) => Number(ms) < 10_000),
-      "it does so within seconds",
+      "it does so within seconds, so they asked for no half minute",
     );
   });
 
@@ -1603,7 +1593,7 @@ if (device) {
           () =>
             run(
               "engine",
-              `return document.querySelector('[aria-label="Home"]') && document.getElementById("root").innerText.trim().length > 20
+              `${PASS_LANGUAGE_SCREEN} return document.querySelector('[aria-label="Home"]') && document.getElementById("root").innerText.trim().length > 20
               ? Date.now() : 0`,
             ),
           180_000,

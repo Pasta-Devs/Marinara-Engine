@@ -35,6 +35,7 @@ import {
   getConnectionAccount,
   hasForeignEmbeddingHost,
   isBlockedByAccount,
+  requestEndpoint,
   linkConnectionAccounts,
   mirrorToAccountPeers,
   syncAccountBudget,
@@ -42,6 +43,12 @@ import {
   type ConnectionAccountRow,
   type ConnectionRow,
 } from "./connection-accounts.storage.js";
+import {
+  isProviderRefused,
+  maySendTo,
+  mayUseConnectionAt,
+  requireProviderPermission,
+} from "../connections/provider-permission.js";
 import { clearConnectionRateLimit, setConnectionRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { logger } from "../../lib/logger.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -523,7 +530,6 @@ function cachesByDefault(provider: unknown): boolean {
   return provider === "openrouter";
 }
 
-/** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 /**
  * Whether a saved Model has settings of its own: a name, tuning or limits the user set. Such a Model
  * stays in "Your models" without its star; a Model with only catalog values goes when its star is removed.
@@ -560,6 +566,7 @@ export function hasOwnModelSettings(
   return false;
 }
 
+/** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 export function withoutSavedModels<T extends Record<string, unknown>>(row: T): Omit<T, "savedModels"> {
   const { savedModels: _savedModels, ...rest } = row;
   return rest;
@@ -651,24 +658,42 @@ export function createConnectionsStorage(db: DB) {
 
     /** Get connection with decrypted API key (for internal use only). */
     async getWithKey(id: string) {
+      const conn = await this.getForKeyCheck(id);
+      return conn && mayUseConnectionAt(requestEndpoint(conn)) ? conn : null;
+    },
+
+    /**
+     * The same for a request that sends the key and nothing a person wrote (a key test, a model list): on a phone it
+     * may go out before the person allowed the provider, but not once they said no.
+     */
+    async getForKeyCheck(id: string) {
       if (id === LOCAL_SIDECAR_CONNECTION_ID) return createLocalSidecarGenerationConnection() as never;
       const conn = await this.getById(id);
       if (!conn || conn.profileImportReviewRequired === "true" || (await isBlockedByAccount(db, conn))) return null;
-      return withKey(conn);
+      return isProviderRefused(requestEndpoint(conn)) ? null : withKey(conn);
     },
 
-    /** Why `getWithKey` returns null for this id: the Model is gone, under review, or its Connection blocks it. */
+    /** Why `getWithKey` returns null for this id: the Model is gone, under review, its Connection blocks it, or a
+     *  phone holds it back until the person allows its provider. */
     async unavailableReason(id: string): Promise<{
-      reason: "deleted" | "review" | "off" | "needs_key";
+      reason: "deleted" | "review" | "off" | "needs_key" | "permission";
       row: ConnectionRow | null;
     } | null> {
       const row = (await this.getById(id)) as ConnectionRow | null;
       if (!row) return { reason: "deleted", row: null };
       if (row.profileImportReviewRequired === "true") return { reason: "review", row };
       const account = row.accountId ? await getConnectionAccount(db, row.accountId) : null;
-      if (!account || !accountBlocksRows(account)) return null;
+      if (!account || !accountBlocksRows(account)) {
+        return maySendTo(requestEndpoint(row)) ? null : { reason: "permission", row };
+      }
       if (account.enabled === "false") return { reason: "off", row };
       return { reason: account.profileImportReviewRequired === "true" ? "review" : "needs_key", row };
+    },
+
+    /** After `getWithKey` returned null: throws the refusal when a phone only waits for the person's permission. */
+    async throwIfHeldBack(id: string): Promise<void> {
+      const unavailable = await this.unavailableReason(id);
+      if (unavailable?.reason === "permission") requireProviderPermission(requestEndpoint(unavailable.row!));
     },
 
     /**
@@ -679,7 +704,7 @@ export function createConnectionsStorage(db: DB) {
     async getManagementToken(id: string) {
       const conn = await this.getById(id);
       if (!conn || conn.profileImportReviewRequired === "true" || (await isBlockedByAccount(db, conn))) return null;
-      if (conn.provider !== "nanogpt") return null;
+      if (conn.provider !== "nanogpt" || isProviderRefused(requestEndpoint(conn))) return null;
       const token = decryptConnectionKey(conn.managementTokenEncrypted ?? "");
       return token ? token : null;
     },
@@ -858,7 +883,8 @@ export function createConnectionsStorage(db: DB) {
             ne(apiConnections.profileImportReviewRequired, "true"),
           ),
         );
-      return rows[0] ? withDecryptedKey(rows[0]) : null;
+      const row = rows.find((candidate) => mayUseConnectionAt(requestEndpoint(candidate)));
+      return row ? withDecryptedKey(row) : null;
     },
 
     async getFallbackForAudioGeneration() {
@@ -872,7 +898,8 @@ export function createConnectionsStorage(db: DB) {
             ne(apiConnections.profileImportReviewRequired, "true"),
           ),
         );
-      return rows[0] ? withDecryptedKey(rows[0]) : null;
+      const row = rows.find((candidate) => mayUseConnectionAt(requestEndpoint(candidate)));
+      return row ? withDecryptedKey(row) : null;
     },
 
     /** An old Game or Roleplay profile can retain its former TTS connection ID. */
@@ -887,7 +914,8 @@ export function createConnectionsStorage(db: DB) {
             ne(apiConnections.profileImportReviewRequired, "true"),
           ),
         );
-      return rows[0] ? withDecryptedKey(rows[0]) : null;
+      const row = rows.find((candidate) => mayUseConnectionAt(requestEndpoint(candidate)));
+      return row ? withDecryptedKey(row) : null;
     },
 
     /** Decision defaults are independent of chat, agent, and media defaults. */
@@ -1018,7 +1046,6 @@ export function createConnectionsStorage(db: DB) {
         logger.warn("[connections] Model endpoint is outside account %s: creating a standalone Model", account.id);
       }
       await db.transaction(async (tx) => {
-        // If this is set as default, unset others.
         if (input.isDefault && takesMainDefaults(input.provider)) {
           await tx.update(apiConnections).set({ isDefault: "false" });
           values.fallbackForMain = "false";

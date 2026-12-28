@@ -115,10 +115,6 @@ assert.match(
   /className="pointer-events-none absolute inset-0 rounded-\[inherit\] transition-opacity duration-700"\s*style=\{getMergedAvatarBorderStyle\(\s*avatar\.nameColor,\s*mergedAvatarsSideBySide \? \{ index: i, count: mergedAvatars\.length \} : undefined,\s*\)\}/u,
 );
 assert.equal(message.match(/\{mergedAvatarBorders\}/gu)?.length, 2, "compact avatars and the Glued Side Panel");
-assert.match(
-  message,
-  /const applyMergedCycleIndex = \(index: number\) => \{[\s\S]{0,600}mergedAvatarBorderRefs\.current\.forEach\(\(border, i\) => \{\s*if \(border\) border\.style\.opacity = i === index \? "1" : "0";/u,
-  "each border must cycle with its avatar",
-);
+// e2e/narrator-macro-avatars.e2e.ts checks the border and avatar opacities together across ticks and pauses.
 
 console.info("narrator avatar borders regression passed");

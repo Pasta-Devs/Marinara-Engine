@@ -21,15 +21,12 @@ export function getSkillCheckOutcomeKey(
 }
 
 /**
- * Whether the dice literally sum to the total, so a "a + b + c = total"
- * breakdown is a true statement.
+ * Whether the dice literally sum to the total, so a "a + b + c = total" breakdown is a true
+ * statement; a caller must not render an addition unless this holds.
  *
- * False for advantage/disadvantage (only one die counts) and for pool systems
- * that count successes rather than add pips. Callers must not render an
- * addition unless this holds — the alternative is a card that asserts
- * arithmetic nobody performed. Deliberately checks the numbers instead of
- * asking which rules system is in play, so systems the engine has never heard
- * of still display honestly.
+ * False for advantage/disadvantage (only one die counts) and for pool systems that count successes
+ * rather than add pips. It checks the numbers instead of asking which rules system is in play, so
+ * systems the engine has never heard of still display honestly.
  */
 export function skillCheckDiceSumToTotal(
   result: Pick<SkillCheckResult, "rolls" | "modifier" | "total" | "resolution" | "symbols">,
@@ -152,27 +149,19 @@ function serializeSkillCheckAttribute(value: string): string {
 /**
  * The request half of a check tag, with no numbers claimed for it.
  *
- * This is what a resolution failure has to be able to write. When the roll
- * cannot happen — the chat's modifiers will not load, say — the turn still has
- * to be saved, and the one thing that must never be saved is the model's own
- * `rolls=`/`total=`/`result=` on a check nobody rolled: that invention is read
- * back as fact next turn, which is the entire dishonesty the engine took the die
- * away to end. So the numbers are dropped and the ask is kept.
+ * For a check whose roll cannot happen (the chat's modifiers will not load, say): the turn still
+ * has to be saved, but the model's own `rolls=`/`total=`/`result=` must never be, because an
+ * invented result is read back as fact next turn. So the numbers are dropped and the ask is kept.
  *
- * Nothing here is invented in their place. Only what the GM declared and this
- * reader vouched for is written back: the skill, the DC, the mode when one was
- * declared, the player's own die when they rolled it, the dice label when the GM
- * wrote one. Re-reading the result yields the same request and the same
- * `isEngineRollableSkillCheckTag` verdict, so the check is still owed a roll and
- * the client's fallback can still ask for one.
+ * Only what the GM declared and this reader vouched for is written back: the skill, the DC, the
+ * mode, the player's own die when they rolled it, the dice label. Reading it again yields the same
+ * request and the same `isEngineRollableSkillCheckTag` verdict, so the check is still owed a roll.
  */
 /**
  * Attributes appended after everything a check tag has always carried.
  *
- * Both are optional and both render nothing when absent, so every shipped call site
- * writes the same bytes it has always written and no already-saved transcript changes
- * how it reads. `threshold=` used to be spliced onto the end of a finished tag by the
- * one caller that needed it; it is written here now so the two spellings cannot drift.
+ * Both are optional and render nothing when absent, so already-saved transcripts keep the bytes
+ * they have. `threshold=` is written here too, so its two spellings cannot drift.
  */
 export interface SkillCheckTagExtras {
   /** Per-die threshold for a success pool, when the GM declared a usable one. */

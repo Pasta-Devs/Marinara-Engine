@@ -1,4 +1,4 @@
-// React Query: the avatar agents' local emotion model (lane: director)
+// React Query: the avatar agents' local emotion model
 // The server downloads the model when a Roleplay chat with 2D or 3D Avatars on opens, or when Download is pressed on
 // the Built-in model (emotions) page; the agents' pages follow it.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

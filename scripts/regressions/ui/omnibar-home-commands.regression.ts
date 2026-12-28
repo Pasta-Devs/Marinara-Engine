@@ -7,6 +7,7 @@ for (const [id, window] of [
   ["discord", "discord"],
   ["credits", "credits"],
   ["tutorial", "tutorial"],
+  ["introduction", "introduction"],
   ["widgets", "widgets"],
 ] as const) {
   const command = commands.find((item) => item.id === id);

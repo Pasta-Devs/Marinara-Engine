@@ -128,6 +128,16 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       action: { kind: "navigate", target: { kind: "window", window: "tutorial" } },
     }),
     defineCommand({
+      id: "introduction",
+      title: title.introduction,
+      kind: "navigation",
+      icon: "documentation",
+      aliases: ["new to roleplaying", "beginner guide", "first chat"],
+      keywords: ["learn roleplay", "make my first character", "first steps"],
+      availability: AVAILABLE,
+      action: { kind: "navigate", target: { kind: "window", window: "introduction" } },
+    }),
+    defineCommand({
       id: "widgets",
       title: title.widgets,
       kind: "navigation",

@@ -49,13 +49,13 @@ const ADVANCED_MEMORY_CHAT_KEYS = ["knowledgeStarts", "knowledgeConfirmed", "nar
  * their prompt templates, as each chat has them.
  */
 const CHAT_SETUP_AGENT_IDS = new Set(["knowledge-retrieval", "knowledge-router", "lorebook-keeper", "expression"]);
+/** `scene…` keys that are Chat Settings a profile carries, unlike the rest of a chat's scene state. */
+const PROFILE_SCENE_SETTING_KEYS = new Set(["sceneVideoConnectionId", "sceneVideoFirstFrame"]);
 /**
  * Settings edited against the chat's connection. Advanced Parameters can send options another provider
  * rejects, such as OpenRouter routing, and image captioning without a value uses the chat's own
  * connection's defaults, so updating other chats changes these only in chats on the profile's connection.
  */
-/** `scene…` keys that are Chat Settings a profile carries, unlike the rest of a chat's scene state. */
-const PROFILE_SCENE_SETTING_KEYS = new Set(["sceneVideoConnectionId", "sceneVideoFirstFrame"]);
 const CONNECTION_SETTING_KEYS = new Set(["chatParameters", "imageCaptioningEnabled", "imageCaptioningConnectionId"]);
 /** The chat's own Model choice besides its connectionId: the catalog pick, recent picks, Main by choice, a deleted Model. */
 const CHAT_MODEL_PICK_KEYS = [

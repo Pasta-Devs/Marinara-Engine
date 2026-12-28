@@ -1,5 +1,6 @@
 import { safeFetch } from "../../utils/security.js";
 import { base64ToBytes } from "@marinara-engine/shared";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 /** Explicit, bounded contracts for user-configured endpoints; never follows provider result URLs. */
 export async function generateCompatibleGameAudio(input: {
@@ -21,6 +22,7 @@ export async function generateCompatibleGameAudio(input: {
   if (url.origin !== base.origin || url.username || url.password || url.search || url.hash) {
     throw new Error("Audio generation endpoint must be a path on the configured connection");
   }
+  requireProviderPermission(url.href);
   const chat = input.format === "chat_completions";
   const response = await safeFetch(url.href, {
     method: "POST",

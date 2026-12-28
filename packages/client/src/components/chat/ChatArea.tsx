@@ -3,7 +3,7 @@ import { useMobileChatSettingsNav } from "../../features/chat-settings/mobile-na
 import { requestCloseChatSettings } from "../../lib/chat-settings-close";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatContextQuickPickersProvider } from "./ChatContextQuickPickers";
-import { mergeCardsById } from "../../lib/chat-cards";
+import { gameCardIds, mergeCardsById } from "../../lib/chat-cards";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
 import {
   holdRoleplaySounds,
@@ -44,7 +44,8 @@ import {
   useExportChat,
   chatKeys,
   loadOlderMessagesTo,
-  type ChatExportFormat } from "../../hooks/use-chats";
+  type ChatExportFormat,
+} from "../../hooks/use-chats";
 import { highlightJumpTarget, scrollingAncestorOf } from "../../lib/jump-highlight";
 import { useSavedMessageRegex } from "../../hooks/use-saved-message-regex";
 
@@ -75,7 +76,7 @@ import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib
 import {
   characterKeys,
   spriteKeys,
-  useCharacters,
+  useCharacterListRows,
   usePersona,
   useUpdateCharacter,
   type SpriteInfo,
@@ -143,6 +144,7 @@ import {
   chatWardrobeAvatar,
   chatWardrobeSpriteLink,
   getChatTranslationConfig,
+  isGamePartyNpcId,
   parseCombatIconChoice,
   type ChatMode,
   type WardrobeAvatar,
@@ -933,7 +935,6 @@ const LocalChatArea = memo(function LocalChatArea({
       lastTtsState = state;
     });
   }, [localizeUi]);
-  // Delete dialog & multi-select state
   const [deleteDialogMessageId, setDeleteDialogMessageId] = useState<string | null>(null);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [selectedMessageIds, setSelectedMessageIdsState] = useState<Set<string>>(new Set());
@@ -1210,12 +1211,12 @@ const LocalChatArea = memo(function LocalChatArea({
     });
     return map;
   }, [messageOffset, messages]);
-  const { data: gameLibraryCharacters } = useCharacters({
+  const { data: gameLibraryCharacters } = useCharacterListRows({
     enabled: !!chat?.id && chat.id === activeChatId && isGameChat,
     includeBuiltIn: true,
   });
   // Only the selected identity card is needed here, so fetch that one row
-  // instead of the whole character library. [PR #5583]
+  // instead of the whole character library. (#5583)
   const identityCharacterId = isGameChat ? null : (chat?.personaCharacterId ?? null);
   const identityCharacterQueries = useQueries({
     queries: (identityCharacterId ? [identityCharacterId] : []).map((id) => ({
@@ -1239,7 +1240,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const branchPendingRef = useRef(false);
   const { generate, retryAgents } = useGenerate();
   // A failed reply leaves a quiet "Failed · Retry" line under the user message that
-  // triggered it — conversation/roleplay only, derived from K1's lastAppError (no new storage).
+  // triggered it — conversation/roleplay only, derived from lastAppError (no new storage).
   // Dismissed on edit (see handleEdit/handleRoleplayEdit below) and on delete
   // (see handleDeleteConfirm below); also clears on the next successful reply
   // since lastAppError itself clears or moves on to a different action, and
@@ -1498,7 +1499,7 @@ const LocalChatArea = memo(function LocalChatArea({
     queries: chatCharIds.map((id) => ({
       queryKey: characterKeys.detail(id),
       queryFn: () => api.get<CharacterRow>(`/characters/${id}`),
-      enabled: !!chat?.id,
+      enabled: !!chat?.id && !isGamePartyNpcId(id),
       retry: false,
       staleTime: 5 * 60_000,
     })),
@@ -1525,25 +1526,18 @@ const LocalChatArea = memo(function LocalChatArea({
   // Build character lookup map from the active chat's characters only. Library
   // panels can load the whole catalog; the chat surface should not.
   const characterMapRef = useRef<CharacterMap>(new Map());
-  const gameCardIds = useMemo(() => {
-    if (!isGameChat) return [];
-    const metadata = parseChatMetadata(chat?.metadata);
-    const config = metadata.gameSetupConfig as { partyCharacterIds?: unknown; gmCharacterId?: unknown } | undefined;
-    const partyIds = metadata.gamePartyCharacterIds ?? config?.partyCharacterIds;
-    return Array.from(
-      new Set([
-        ...chatCharIds,
-        ...(Array.isArray(partyIds)
-          ? partyIds.filter((id): id is string => typeof id === "string" && !!id.trim())
-          : []),
-        ...(typeof config?.gmCharacterId === "string" ? [config.gmCharacterId] : []),
-      ]),
-    );
-  }, [chat?.metadata, chatCharIds, isGameChat]);
-  const gameChatCards = useCardsByIds(gameCardIds, !!chat?.id && chat.id === activeChatId && isGameChat);
+  // The active chat already reads its own cards. Only extra party members and the GM need another query.
+  const extraGameIds = useMemo(
+    () => (isGameChat ? gameCardIds(parseChatMetadata(chat?.metadata)).filter((id) => !chatCharIds.includes(id)) : []),
+    [chat?.metadata, chatCharIds, isGameChat],
+  );
+  const gameChatCards = useCardsByIds(extraGameIds, !!chat?.id && chat.id === activeChatId && isGameChat);
   const gameCards = useMemo(
-    () => mergeCardsById(gameLibraryCharacters as CharacterRow[] | undefined, gameChatCards),
-    [gameLibraryCharacters, gameChatCards],
+    () =>
+      isGameChat
+        ? mergeCardsById<CharacterRow>(chatCharacterRows, [...gameChatCards, ...(gameLibraryCharacters ?? [])])
+        : [],
+    [isGameChat, chatCharacterRows, gameLibraryCharacters, gameChatCards],
   );
   const personaCards = useCardsByIds(chatPersonaId ? [chatPersonaId] : []);
   const personaCard = personaCards[0];
@@ -4695,15 +4689,11 @@ const LocalChatArea = memo(function LocalChatArea({
         useChatStore.getState().clearGotoRequest();
         return;
       }
-      // The target message is in the loaded page, but the transcript only
-      // mounts a render window of it; the surface's own effect still needs a
-      // commit to widen that window to include the target — especially right
-      // after switching chats, where the node can take longer than a handful
-      // of frames to mount (measured ~860ms on a busy tab). A fixed 20-frame
-      // budget (~330ms) gave up before that and landed on the newest message
-      // instead of the hit even though it looked right in a quieter
-      // test run; retry on a wall-clock budget instead; this feeds both this
-      // door and the Search All Chats modal, which share `gotoRequest`.
+      // The target message is in the loaded page, but the transcript only mounts a render window of
+      // it, and the surface's own effect still needs a commit to widen that window to the target.
+      // Right after switching chats the node can take most of a second to mount, so retry on a
+      // wall-clock budget rather than a number of frames. Both this door and the Search All Chats
+      // modal use it: they share `gotoRequest`.
       let cancelled = false;
       let rafId = 0;
       const deadline = Date.now() + 3000;
@@ -4769,7 +4759,6 @@ const LocalChatArea = memo(function LocalChatArea({
     return <ChatOpeningState error={chatError} onRetry={refetchChatDetail} onBack={() => setActiveChatId(null)} />;
   }
 
-  // Empty state (no active chat)
   if (!activeChatId) {
     return (
       <>

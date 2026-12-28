@@ -504,7 +504,7 @@ function ModelPickerSlot({
           ...extra,
           active: value === extra.value,
           onSelect: async () => {
-            // Its own label: nameOf only knows Model rows, so the toast said "tts-source:pockettts" (#10474).
+            // Its own label: nameOf only knows Model rows (#10474).
             if (value !== extra.value) commit(extra.value, extra.label);
           },
         }))}

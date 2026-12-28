@@ -20,36 +20,29 @@ type NamedListStore = {
   list(): Promise<unknown[]>;
 };
 
-// When the conversation can be embedded, the name lists are ranked by relevance
-// to it and trimmed to a small top-K — the entities that matter *now* — instead
-// of an arbitrary alphabetical slice, which is both cheaper and more useful on a
-// large library. This runs only on the volatile tail (so it never churns the
-// cached system prefix), embeds ONLY the conversation query per turn (never the
-// entities — those are the persisted store's vectors), and degrades to the
-// alphabetical list below when the embedder is unavailable or cold.
+// When the conversation can be embedded, the name lists are ranked by relevance to it and trimmed
+// to a small top-K instead of an arbitrary alphabetical slice. This runs only on the volatile tail
+// (so it never churns the cached system prefix), embeds ONLY the conversation query per turn (the
+// entities use the persisted store's vectors), and degrades to the alphabetical list below when the
+// embedder is unavailable or cold.
 const MAX_MARI_RELEVANT_NAMES_PER_TYPE = 12;
 const MARI_RELEVANCE_TYPES: EntitySearchType[] = ["character", "persona", "lorebook", "chat", "preset"];
 
-// Per-category cap on the <available_names> reference lists. Bounds the token
-// noise on large libraries and — together with the deterministic sort below —
-// keeps the block byte-stable across turns so it no longer churns the prompt
-// prefix (and, with caching enabled, the cache). A code constant, mirroring
-// MAX_MARI_FETCHED_PRESET_CONTEXT_CHARS; not a user setting. Fetching still
-// works for any exact name even when it is beyond the cap (see <data_access>).
+// Per-category cap on the <available_names> reference lists. Bounds the tokens on large libraries
+// and, with the deterministic sort below, keeps the block byte-stable across turns so it doesn't
+// churn the prompt prefix. A code constant, not a user setting. Fetching still works for any exact
+// name beyond the cap (see <data_access>).
 export const MAX_MARI_AVAILABLE_NAMES_PER_TYPE = 100;
 
-// Lexicographic UTF-16 code-unit order (JS string relational comparison), not
-// localeCompare: spec-defined and ICU-independent, so the emitted block is
-// byte-identical across Node builds (small-icu vs full-icu). That determinism
-// is the whole point — it keeps the block stable and the regression pin
-// reliable — and it does not depend on true codepoint ordering.
+// Lexicographic UTF-16 code-unit order (JS string relational comparison), not localeCompare:
+// ICU-independent, so the emitted block is byte-identical across Node builds (small-icu vs
+// full-icu).
 function compareCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-// Dedupe → sort (deterministic) → cap. Only the set of distinct names and the
-// rename of one changes the output; merely touching an item (updatedAt bump)
-// no longer reorders it, because we sort by name rather than trust store order.
+// Dedupe → sort → cap. Sorted by name rather than store order, so merely touching an item
+// (updatedAt bump) doesn't reorder the output.
 function buildNameSection(type: string, rawNames: Array<string | null>): string | null {
   const unique = Array.from(new Set(rawNames.filter((name): name is string => name !== null)));
   if (unique.length === 0) return null;
@@ -148,10 +141,9 @@ async function buildRelevanceRankedSections(
  *
  * - `stablePrompt`: the invariant instruction block (buildMariAssistantPrompt()).
  *   The caller appends this to the system message.
- * - `volatileContext`: the `<available_names>` reference lists plus any
- *   `<loaded_context>` fetched data. The caller injects this as a tail
- *   user-role message (contextKind "injection") so a change to the library or
- *   a `[fetch:]` no longer invalidates the static system prefix.
+ * - `volatileContext`: the `<available_names>` reference lists plus any `<loaded_context>` fetched
+ *   data. The caller injects this as a tail user-role message (contextKind "injection") so a change
+ *   to the library or a `[fetch:]` doesn't invalidate the static system prefix.
  */
 export async function resolveProfessorMariPromptContext(args: {
   chatMeta: Record<string, unknown>;

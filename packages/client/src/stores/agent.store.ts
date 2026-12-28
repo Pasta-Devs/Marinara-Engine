@@ -258,10 +258,8 @@ interface AgentState {
   clearLocalMusic: () => void;
   enqueuePendingCardUpdate: (entry: PendingCardUpdate) => void;
   dismissPendingCardUpdate: (id: string) => void;
-  clearPendingCardUpdates: () => void;
   enqueuePendingAgentWriteApproval: (entry: PendingAgentWriteApproval) => void;
   dismissPendingAgentWriteApproval: (id: string) => void;
-  clearPendingAgentWriteApprovals: () => void;
   /** Merges a package's busy/alert signal for a chat; an entry with both false is removed. */
   setPackageActivity: (packageId: string, chatId: string, patch: { busy?: boolean; alert?: boolean }) => void;
   /** Clear chat-scoped Agent state, including Professor Mari's suggestions and guided plan, so they cannot leak into another chat. */
@@ -614,14 +612,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set((s) => ({ pendingCardUpdates: [...s.pendingCardUpdates, entry].slice(-20) })),
   dismissPendingCardUpdate: (id) =>
     set((s) => ({ pendingCardUpdates: s.pendingCardUpdates.filter((e) => e.id !== id) })),
-  clearPendingCardUpdates: () => set({ pendingCardUpdates: [] }),
   enqueuePendingAgentWriteApproval: (entry) =>
     set((s) => ({ pendingAgentWriteApprovals: [...s.pendingAgentWriteApprovals, entry].slice(-20) })),
   dismissPendingAgentWriteApproval: (id) =>
     set((s) => ({
       pendingAgentWriteApprovals: s.pendingAgentWriteApprovals.filter((entry) => entry.id !== id),
     })),
-  clearPendingAgentWriteApprovals: () => set({ pendingAgentWriteApprovals: [] }),
   setPackageActivity: (packageId, chatId, patch) =>
     set((s) => {
       const previous = s.packageActivity[chatId]?.[packageId];

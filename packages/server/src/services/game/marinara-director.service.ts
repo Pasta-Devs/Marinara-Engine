@@ -87,9 +87,8 @@ export interface MarinaraDirectorState {
   /** The fight's loot seed, so a stolen thing is the one the loot would have rolled. */
   lootSeed?: string;
   /**
-   * Why the Engine's AI picked each action, newest last: ALWAYS kept, whoever asked for the pick
-   * (the AI reasons log MUST be on for ALL playtesting, sims and balance runs; a
-   * harness can't forget it). The director also writes them to its log as "marinara:reasoning".
+   * Why the Engine's AI picked each action, newest last: always kept, whoever asked for the pick.
+   * The director also writes them to its log as "marinara:reasoning".
    */
   aiReasons?: Array<{ unitId: string; round: number; text: string }>;
   /** Lab and panel harnesses only: when set, every recorded event is copied here (who did what, with
@@ -97,7 +96,6 @@ export interface MarinaraDirectorState {
   eventTap?: MarinaraEvent[];
 }
 
-/** How many AI reasons a fight keeps. */
 export const MARINARA_AI_REASONS_KEPT = 600;
 
 /** Keeps one AI pick's reasons on the fight state. */
@@ -138,7 +136,6 @@ export function marinaraFighter(state: MarinaraDirectorState, id: string): Marin
   return state.fighters.find((f) => f.id === id);
 }
 
-/** The skills a fighter shows on its menu: every active it has, usable now or not. */
 /**
  * Casters' skills reach 3 tiles on a board (their basic attack stays at 2). With 2 they spent a third
  * to half of their turns guarding behind their own front line, out of reach.
@@ -152,6 +149,7 @@ function boardSkillType(kind: string, target: MarinaraEffect["target"]): CombatS
   return kind === "heal" || kind === "revive" ? "heal" : "buff";
 }
 
+/** The skills a fighter shows on its menu: every active it has, usable now or not. */
 export function marinaraCombatSkills(
   fighter: MarinaraFighter,
   all?: readonly MarinaraFighter[],
@@ -340,7 +338,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
   const target = nameOf(state, event.targetId);
   const skill = skillLabel(marinaraFighter(state, event.actorId), event.skillId);
   const using = skill ? ` with ${skill}` : "";
-  // The roll in words: a d100 roll lands when it is under the chance (Haiku panel: "(63 vs 34%)" had no legend).
+  // The roll in words: a d100 roll lands when it is under the chance.
   const roll = event.chance !== undefined ? ` (rolled ${event.roll}, needed under ${event.chance})` : "";
   const how =
     event.affinity === "weak"
@@ -350,7 +348,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
         : event.affinity === "immune"
           ? ", immune"
           : "";
-  // The rules a hit went through, said out loud (hidden rules made the back row "feel fake").
+  // The rules a hit went through, said out loud.
   const rules = [
     event.halved ? "halved for a melee attack on the back row" : "",
     event.shielded
@@ -408,8 +406,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     .join("");
   switch (event.kind) {
     case "hit":
-      // Sic: the beast is the one striking, so the line names it (testers couldn't
-      // tell Sic did anything).
+      // Sic: the beast is the one striking, so the line names it.
       if (event.skillId === "sic") {
         const beast = marinaraFighter(state, event.actorId)?.companion?.name;
         if (beast)
@@ -587,7 +584,6 @@ function rowNotices(state: MarinaraDirectorState, events: readonly MarinaraEvent
   }
 }
 
-/** Logs a step's events and credits who helped, for XP. */
 /** Steal: decides what was taken as it happens, so the log can name it. */
 function resolveSteal(state: MarinaraDirectorState, event: MarinaraEvent) {
   if (event.kind !== "steal" || event.status === "empty" || !state.place || !state.lootSeed) return;
@@ -658,6 +654,7 @@ export function marinaraBlow(
   };
 }
 
+/** Logs a step's events and credits who helped, for XP. */
 function record(state: MarinaraDirectorState, ctx: MarinaraFightContext, log: MarinaraLog, source?: string) {
   let grouped = 0;
   for (const [index, event] of ctx.events.entries()) {
@@ -849,7 +846,7 @@ export function marinaraTacticalTurnStart(
   if (release && board) {
     // A telegraphed blow lands only where its target still is. A single-target one
     // misses a target that walked out of reach; an area one goes off at the tile it was aimed at and
-    // lands on every foe still standing in it (a Quake hit nobody once its mark moved).
+    // lands on every foe still standing in it.
     const area = marinaraChargeIsArea(actor, release.skillId);
     const aimed = marinaraFighter(state, release.targetId);
     const inArea = area
@@ -1005,7 +1002,6 @@ export function performMarinaraTacticalAction(
   record(state, ctx, log, source);
 }
 
-/** An item the director resolved its own way changed HP: the fighters take the new numbers. */
 /** What an item does in a fighter's hands: Item Savant makes it work 50% better. */
 export function marinaraItemPower<T extends CombatItemEffect | undefined>(
   state: MarinaraDirectorState,
@@ -1029,6 +1025,7 @@ export function marinaraAfterItem(state: MarinaraDirectorState, unitId: string, 
   return true;
 }
 
+/** An item the director resolved its own way changed HP: the fighters take the new numbers. */
 export function absorbItemResult(state: MarinaraDirectorState, units: readonly Combatant[]): void {
   for (const unit of units) {
     const fighter = marinaraFighter(state, unit.id);
@@ -1088,8 +1085,7 @@ export function marinaraAiAction(
 /**
  * What the Engine's Marinara AI does on a board, standing at `from` (where the board AI would move
  * it): the same ranking as Classic, with foes narrowed to those in reach from there (a basic attack
- * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving (the generic board AI
- * played Marinara kits badly: Steal spam, buffs first, casters idle).
+ * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving.
  */
 export function marinaraBoardAiAction(
   state: MarinaraDirectorState,
@@ -1116,8 +1112,7 @@ export function marinaraBoardAiAction(
   aiRuns(actor);
   // Friends within the board's support range (2 tiles, a caster's 3); the user itself, a whole side and the
   // fallen (whom the board can't aim at; resolution finds them) anywhere.
-  // With the board's check, also sight and minimum range (2% of Tactical
-  // turns fell back on the board AI's own move, mostly marksmen aiming past cover or too close).
+  // With the board's check, also sight and minimum range.
   const reach = (option: MarinaraOption, target: MarinaraFighter) =>
     target.id === actor.id ||
     option.effect.target === "party" ||
@@ -1129,13 +1124,10 @@ export function marinaraBoardAiAction(
           (target.side === actor.side ? 2 : Math.max(attackRange, 2)))) &&
       (!fits || fits(option.id, target.id)));
   // A challenge or a provoker forces the pick only when it can be reached (the board's resolution,
-  // performMarinaraTacticalAction): one out of reach doesn't lock out the foes next to the unit
-  // (casters beside a foe defended for rounds while a distant Warding
-  // Stance foe was the only target they were offered).
+  // performMarinaraTacticalAction): one out of reach doesn't lock out the foes next to the unit.
   // Whether anything the unit can do lands on this foe from where it will stand. A lock on a foe it
   // can't strike (two tiles off a melee unit, past a wall or out of sight) leaves it nothing to do, and
-  // resolution lets the blow go to a foe in reach instead (0.19% of party turns were
-  // "nothing to strike" beside a foe while a Provoker stood just out of reach).
+  // resolution lets the blow go to a foe in reach instead.
   const options = marinaraUsable(actor, state.fighters).filter(
     (option) =>
       option.effect.target !== "self" &&
@@ -1228,9 +1220,9 @@ function marinaraChoiceLabel(state: MarinaraDirectorState, actor: MarinaraFighte
 }
 
 /**
- * Why the Engine's AI picked what it did (Debug log; a rule from the 5e playtests: every
- * playtest runs with the AI's reasons): the pick and its score, its two or three largest score parts
- * with their numbers, and the runner-up with its score. Read back from its own scoring, never a model.
+ * The debug log shows the AI's pick and score, its two or three largest scoring factors with their
+ * values, and the runner-up and its score. Read them directly from the Engine's scoring to avoid
+ * asking a model to explain the decision.
  */
 export function marinaraPickReasons(
   state: MarinaraDirectorState,

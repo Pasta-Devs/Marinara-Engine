@@ -1,11 +1,11 @@
 // Inventory Tracker manual-edit invariant
-// The agent apply path normalizes rows and keeps equipped/currency items out of
-// carried inventory. Hand edits from the tracker panel and the HUD popover used to
-// skip all of it, so a value the agent could never emit could still be typed in.
 //
-// Editing one group can change two: equipping a carried item removes it from the
-// backpack. That is why this returns a whole patch instead of one array — the caller
-// must persist every field it produces, in one write.
+// Hand edits from the tracker panel and the HUD popover go through the same rules as the agent
+// apply path: rows are normalized, and equipped or currency items stay out of carried inventory.
+//
+// Editing one group can change two: equipping a carried item removes it from the backpack. That is
+// why this returns a whole patch instead of one array — the caller must persist every field it
+// produces, in one write.
 import {
   excludeInventoryTrackerCarriedDuplicates,
   normalizeInventoryTrackerRows,

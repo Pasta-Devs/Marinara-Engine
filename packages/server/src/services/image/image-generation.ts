@@ -42,6 +42,8 @@ import {
   base64ByteLength,
   utf8ByteLength,
 } from "@marinara-engine/shared";
+import { requireProviderPermission } from "../connections/provider-permission.js";
+import { requestEndpoint } from "../storage/connection-accounts.storage.js";
 import {
   isNativeNovelAiHost,
   resolveNovelAiCharacterPromptLimit,
@@ -534,6 +536,13 @@ async function generateImageResult(
     const physicalRequest = () =>
       withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {
         mediaJobStarted();
+        requireProviderPermission(
+          requestEndpoint({
+            provider: "image_generation",
+            imageGenerationSource: resolvedSource,
+            baseUrl: normalizedBaseUrl,
+          }),
+        );
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {
@@ -1625,12 +1634,6 @@ function withImageCustomParameters(
   return merged;
 }
 
-/**
- * AI Horde reads sampling settings (clip_skip, sampler_name, karras, hires_fix, …) only inside
- * `params`. Spreading custom parameters onto the request root silently drops them: the worker then
- * runs the model at default settings, which paints noise for checkpoints that require clip_skip 2.
- * Only the job-level fields Horde genuinely reads stay at the top; everything else is nested.
- */
 // GenerationInputStable in Horde's own schema: these are the job fields it reads at the root. Everything else a user
 // writes in Custom Parameters is a sampling setting, and Horde reads those only inside `params` (extra_texts is one
 // of them). allow_unsafe_ipaddr left the schema but stays here so an older Horde still receives it where it looks.
@@ -1663,6 +1666,12 @@ const HORDE_BODY_KEYS = new Set([
   "replacement_filter",
 ]);
 
+/**
+ * AI Horde reads sampling settings (clip_skip, sampler_name, karras, hires_fix, …) only inside
+ * `params`. Spreading custom parameters onto the request root silently drops them: the worker then
+ * runs the model at default settings, which paints noise for checkpoints that require clip_skip 2.
+ * Only the job-level fields Horde genuinely reads stay at the top; everything else is nested.
+ */
 function withHordeCustomParameters(request: ImageGenRequest, body: Record<string, unknown>): Record<string, unknown> {
   const custom = request.imageDefaults?.customParameters;
   if (!custom || !Object.keys(custom).length) return body;
@@ -3254,7 +3263,7 @@ export function withNovelAiBackgroundDataset(
   return rest ? `${NOVELAI_BACKGROUND_DATASET_TAG}, ${rest}` : NOVELAI_BACKGROUND_DATASET_TAG;
 }
 
-/** Precise Reference ships on V4.5 and, since 2026-11-24, on V5. */
+/** Precise Reference ships on V4.5 and V5. */
 function isNovelAiPreciseReferenceModel(model: string): boolean {
   return /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim());
 }
@@ -3442,11 +3451,10 @@ function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
 /**
  * The V5 Precise Reference caption for one character picture. NovelAI's names flip between the types: Character &
  * Style is `character&style` with "Prefer same outfit" on and `…_anyoutfit` off, while Character is
- * `character_mainoutfit` on and plain `character` off. Outfit (`costume`) has no outfit box.
- * A picture without a role keeps today's Character & Style, outfit on; `preferReferenceOutfit: false` turns the box
- * off for every picture. With the box off, a picture without a role is a likeness the prompt dresses (the avatar
- * route's outfits, agent packages' characters), so it follows the connection's type as an identity picture does
- * (Agents #2719).
+ * `character_mainoutfit` on and plain `character` off. Outfit (`costume`) has no outfit box. A picture without a
+ * role gets Character & Style, outfit on; `preferReferenceOutfit: false` turns the box off for every picture. With
+ * the box off, a picture without a role is a likeness the prompt dresses (the avatar route's outfits, agent
+ * packages' characters), so it follows the connection's type as an identity picture does (Agents #2719).
  */
 export function resolveNovelAiReferenceCaption(
   role: NovelAiReferenceRole | undefined,
@@ -4369,13 +4377,13 @@ function findInlineImageDataUrl(content: string): string | null {
     NON_BASE64_RE.lastIndex = bodyStart;
     const invalid = NON_BASE64_RE.exec(content);
     const bodyEnd = invalid ? invalid.index : content.length;
-    // The `+` this replaces required a body, so a bare header is not an image.
+    // A bare header without a body is not an image.
     if (bodyEnd > bodyStart) return content.slice(header.index, bodyEnd);
   }
   return null;
 }
 
-/** The target of the first `![label](target)` in `content`, which the old `!\[[^\]]*\]\(([^)]+)\)` captured. */
+/** The target of the first `![label](target)` in `content`. */
 function findMarkdownImageUrl(content: string): string | null {
   for (let start = content.indexOf("!["); start >= 0; start = content.indexOf("![", start + 2)) {
     const labelEnd = content.indexOf("]", start + 2);
@@ -4383,13 +4391,13 @@ function findMarkdownImageUrl(content: string): string | null {
     if (content[labelEnd + 1] !== "(") continue;
     const urlEnd = content.indexOf(")", labelEnd + 2);
     if (urlEnd < 0) return null;
-    // An empty target is not an image, as the `([^)]+)` this replaces required.
+    // An empty target is not an image.
     if (urlEnd > labelEnd + 2) return content.slice(labelEnd + 2, urlEnd);
   }
   return null;
 }
 
-/** The first bare image URL in `content`, which the old `https?:\/\/\S+\.(png|jpg|jpeg|webp|gif)` matched greedily. */
+/** The first bare image URL in `content`, up to the last image extension in its token. */
 function findBareImageUrl(content: string): string | null {
   // A match cannot cross whitespace, so only a scheme start inside the current token can still match.
   IMAGE_URL_SCHEME_RE.lastIndex = 0;

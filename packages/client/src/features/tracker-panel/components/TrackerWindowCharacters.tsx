@@ -52,6 +52,7 @@ export function TrackerWindowCharacters({
     characterSpriteLookup,
     characterTrackerConfig,
     characterTrackerSettings,
+    enabledAgentTypes,
     expressionSpritesEnabled,
     featuredCharacterCardKeys,
     resolveCardCharacterStatus,
@@ -115,13 +116,15 @@ export function TrackerWindowCharacters({
     <div data-component="TrackerWindowCharacters">
       {/* The drawer or detached window already supplies the Present Characters heading. */}
       <TrackerHeadTools className="flex flex-wrap items-center justify-end gap-1 px-2 py-1">
-        <SectionIconButton
-          onClick={() => onRerunSingleTracker("character-tracker")}
-          disabled={isTrackerRetryBusy}
-          title={t("ui.chat.combinedplayerpanel.reRunCharacterTrackerOnly")}
-        >
-          <RefreshCw size="0.75rem" className={cn(isTrackerRetryBusy && "animate-spin")} />
-        </SectionIconButton>
+        {enabledAgentTypes.has("character-tracker") && (
+          <SectionIconButton
+            onClick={() => onRerunSingleTracker("character-tracker")}
+            disabled={isTrackerRetryBusy}
+            title={t("ui.chat.combinedplayerpanel.reRunCharacterTrackerOnly")}
+          >
+            <RefreshCw size="0.75rem" className={cn(isTrackerRetryBusy && "animate-spin")} />
+          </SectionIconButton>
+        )}
         {characterTrackerConfig && (
           <SectionIconButton
             onClick={toggleAutoGenerateAvatars}

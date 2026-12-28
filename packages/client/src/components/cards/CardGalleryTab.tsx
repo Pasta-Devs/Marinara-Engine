@@ -67,22 +67,12 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from
 import { Spinner } from "../ui/Spinner";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { useCardGallerySelection } from "./use-card-gallery-selection";
+import { galleryPreviewUrl } from "../../lib/image-previews";
 import { pickFiles } from "../../lib/pick-files";
 import { uiLocale } from "../../lib/format";
 import { videoPreview } from "../../lib/video-preview";
 
 type CardGalleryMediaTab = "images" | "clips";
-
-/**
- * A grid tile shows the server's small preview, never the original: a gallery of hundreds of full-size pictures
- * decoded every one of them at once, gigabytes of memory, and the page froze and flickered (#10400). The lightbox and
- * downloads keep the original.
- */
-function cardGalleryTileSrc(url: string) {
-  return /^\/api\/characters\/(?:personas\/)?[^/?#]+\/gallery\/file\/[^/?#]+$/.test(url)
-    ? `${url}?w=${BACKGROUND_THUMBNAIL_WIDTH}`
-    : url;
-}
 
 function cardGalleryClipSourceLabel(source: CharacterGalleryClip["source"], localizeUi: TFunction) {
   switch (source) {
@@ -601,8 +591,10 @@ export function CardGalleryTab({
                     className="block aspect-square w-full bg-[var(--secondary)]"
                     onClick={() => (selectingImages ? toggleImageSelection(image.id) : setLightbox(image))}
                   >
+                    {/* Never the original: hundreds of full-size pictures would each be decoded, gigabytes of memory, and
+                        freeze the page (#10400). The lightbox and downloads keep the original. */}
                     <img
-                      src={cardGalleryTileSrc(image.url)}
+                      src={galleryPreviewUrl(image.url, BACKGROUND_THUMBNAIL_WIDTH)}
                       alt={image.prompt || cardName || localizeUi(copy.imageAlt)}
                       loading="lazy"
                       decoding="async"

@@ -59,6 +59,7 @@ import {
 import { createPersonaGalleryStorage } from "../../storage/persona-gallery.storage.js";
 import { injectMemoryRecallContext } from "../memory-recall-context.js";
 import { buildCommittedTrackerSections } from "../committed-tracker-context.js";
+import { loadShownTrackers } from "../shown-trackers.js";
 import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
@@ -844,20 +845,14 @@ export async function buildRetryAgentContext(args: {
     chatMode,
     activeAgentIds: resolvedAgentTypes,
     chatEnableAgents: isChatAgentsEnabled(chatMeta),
-    // A retry re-runs a message, so it starts from the state as it was BEFORE that
-    // message and re-derives. A directive does not replace a turn — it states a fact on
-    // top of what is there now — so excluding the last message would silently discard
-    // everything that turn established. Observed: a directive about one character wiped
-    // every other character from the panel.
-    // A retry re-runs a message, so it starts from the state as it was BEFORE that
-    // message and re-derives it. A directive does not replace a turn — it states a fact
-    // on top of what is there now — so excluding the last message would silently discard
-    // everything that turn established. Observed: a directive about one character wiped
-    // every other character from the panel.
+    // A retry re-runs a message, so it starts from the state as it was BEFORE that message and
+    // re-derives it. A directive states a fact on top of what is there now, so excluding the last
+    // message would discard everything that turn established, such as every other character in the
+    // panel.
     //
-    // But only when the directive is about the current turn. With a historical anchor
-    // the run IS a re-run of an earlier message, and dropping the exclusion there let it
-    // be seeded from a message after the one being redone.
+    // But only when the directive is about the current turn. With a historical anchor the run IS a
+    // re-run of an earlier message, and without the exclusion it could be seeded from a message
+    // after the one being redone.
     excludeMessageId:
       (args.beholderDirective && !args.historicalAnchorId) || typeof lastAssistant?.id !== "string"
         ? null
@@ -994,14 +989,13 @@ export async function buildRetryAgentContext(args: {
       : null;
   agentContext.trackerMacroData = buildCommittedTrackerSections({
     chatEnableAgents: isChatAgentsEnabled(chatMeta),
-    activeAgentIds: activeTrackerTypes,
+    ...(await loadShownTrackers(db, { chatMode, activeAgentIds: activeTrackerTypes })),
     latestGameState: trackerStateRow,
     beholderState: beholderConfig
       ? await agentsStore.getPreviousOutput(beholderConfig.id, chatId, trackerStateMessageId)
       : null,
     wrapFormat,
     characterFieldsOff,
-    personaFieldSettings,
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,

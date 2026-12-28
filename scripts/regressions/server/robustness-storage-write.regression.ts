@@ -21,8 +21,8 @@ process.env.STORAGE_YIELDING_SERIALIZE = "true";
 const storageDir = mkdtempSync(join(tmpdir(), "marinara-storage-write-"));
 process.env.FILE_STORAGE_DIR = storageDir;
 
-const { createFileNativeDB, encodeShardKey, storageSerializationForTests } =
-  await import("../../../packages/server/src/db/file-backed-store.js");
+const { createFileNativeDB, encodeShardKey } = await import("../../../packages/server/src/db/file-backed-store.js");
+const { storageSerializationForTests } = await import("../../../packages/server/src/platform/file-table-disk.js");
 const { chats, messages, appSettings, memoryChunks } = await import("../../../packages/server/src/db/schema/index.js");
 const { serializeTableRows, serializeTableRowsYielding, textWriteSlices } = storageSerializationForTests;
 const { eq } = await import("../../../packages/server/src/db/file-query.js");

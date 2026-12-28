@@ -1,7 +1,7 @@
 // The card editors' picture generation (`/characters/avatar-generation`): avatars, wardrobe pictures, character
 // sheets, lorebook covers, gallery backgrounds and sticker or emoji sheets, with their prompts, sizes and see-through
-// requests, and what a package's image prompt writer needs to write for a connection. Moved out of
-// routes/characters.routes.ts (#10605); the route reads the request and answers what these return.
+// requests, and what a package's image prompt writer needs to write for a connection (#10605). The route reads the
+// request and answers what these return.
 import {
   buildChatImageGenerationRecord,
   findImageStyleProfile,

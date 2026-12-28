@@ -8,7 +8,7 @@
   pointer-events: none;
 }
 
-/* Slice 85 hover: a pointer resting on her swaps her story sheet for the hover portrait (mouse only). */
+/* A pointer resting on her swaps her story sheet for the hover portrait (mouse only). */
 .mari-story-sprite__hover {
   position: absolute;
   inset: 0;

@@ -559,12 +559,10 @@ export interface ChatMetadata {
   /** Per-chat override for `ChatSummaryPromptSettings.contextSources`. Null/omitted inherits the global default. */
   summaryContextSources?: ChatSummaryContextSources | null;
   /**
-   * When true, the automatic roleplay rolling summary hides the
-   * messages it summarized (hiddenFromAI=true) except the most-recent
-   * `summaryTailMessages`, so the summary is a net token reduction. Opt-in:
-   * undefined/false never hides (back-compat for existing chats). Read by the
-   * SERVER auto-summary path; promoted from the browser-local ui.store
-   * `summaryPopoverSettings.hideSummarisedMessages` preference.
+   * When true, the automatic roleplay rolling summary hides the messages it summarized
+   * (hiddenFromAI=true) except the most-recent `summaryTailMessages`, so the summary is a net token
+   * reduction. Opt-in: undefined/false never hides (back-compat for existing chats). Read by the
+   * SERVER auto-summary path.
    */
   hideSummarisedMessages?: boolean;
   /** Custom tags for organisation */
@@ -1002,7 +1000,7 @@ export interface ChatMetadata {
   /** Live tactical (grid) battle snapshot — restored on page refresh while a tactical fight is in progress. */
   gameTacticalCombatSnapshot?: import("../features/tactical-combat/types.js").TacticalCombatState | null;
   /** The ruleset this game was created on, pinned for the game's lifetime. Absent means
-   *  `engine-legacy`: the Engine's own rules, exactly as before rulesets existed. */
+   *  `engine-legacy`: the Engine's own rules. */
   gameRuleset?: import("../schemas/ruleset.schema.js").RulesetRef;
   /** User's initial game setup preferences */
   gameSetupConfig?: import("./game.js").GameSetupConfig | null;

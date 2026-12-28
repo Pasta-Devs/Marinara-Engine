@@ -5,7 +5,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
-import { buildKeyCheck, connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
+import { buildKeyCheck } from "../../packages/server/src/services/connections/connection-tests.js";
+import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { eq } from "../../packages/server/src/db/file-query.js";
 import { apiConnections } from "../../packages/server/src/db/schema/index.js";
 import {

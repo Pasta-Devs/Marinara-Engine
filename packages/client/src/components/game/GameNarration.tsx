@@ -1746,6 +1746,7 @@ export function GameNarration({
       source,
       latestAssistant.chatId,
       getGameTranslationSourceAliases(latestAssistant, segmentEdits, segmentDeletes),
+      { automatic: true },
     );
   }, [
     parsedActiveChatMetadata.autoTranslate,
@@ -4109,8 +4110,10 @@ export function GameNarration({
       clearInterval(interval);
       endAnimation();
     };
+    // visibleChars: a restore can bring back a half-typed line without changing the segment (scrolling back to the
+    // latest turn). Ticks don't change it, so typing never restarts itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, revealTextInstantly, gameTextSpeed, directionsActive, scenePreparing, logsOpen]); // visibleChars intentionally excluded — managed internally
+  }, [active, visibleChars, revealTextInstantly, gameTextSpeed, directionsActive, scenePreparing, logsOpen]);
 
   const { data: assetManifest } = useGameAssetManifest();
 

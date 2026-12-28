@@ -5,11 +5,7 @@ import type { PinnedGalleryMedia, PinnedMediaLayout } from "../../stores/gallery
 import { cn } from "../../lib/utils";
 import { videoPreview } from "../../lib/video-preview";
 import { getChatToolbarButtonClass } from "./ChatToolbarControls";
-import { useGalleryImages, useSceneVideos } from "../../hooks/use-gallery";
-import type { GeneratedSceneVideo } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
-
-const EMPTY_SCENE_VIDEOS: GeneratedSceneVideo[] = [];
 
 type Frame = { x: number; y: number; w: number; h: number };
 
@@ -88,11 +84,10 @@ function PinnedMediaViewer({
   media: PinnedGalleryMedia;
   onClose: () => void;
   offsetIndex: number;
-  /** Pins save where they sit and can be locked; the one-shot viewer passes nothing. */
-  onLayoutChange?: (layout: PinnedMediaLayout) => void;
+  onLayoutChange: (layout: PinnedMediaLayout) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const savedLayout = onLayoutChange ? media.layout : undefined;
+  const savedLayout = media.layout;
   const locked = !!savedLayout?.locked;
   const [frame, setFrame] = useState<Frame>(() => {
     if (savedLayout) return { x: savedLayout.x, y: savedLayout.y, w: savedLayout.w, h: savedLayout.h };
@@ -108,12 +103,6 @@ function PinnedMediaViewer({
     return { ...pos, ...size };
   });
   const [viewport, setViewport] = useState(getViewport);
-  // The one-shot viewer keeps its place when it moves on to newer media, but takes that media's size.
-  const [frameMediaId, setFrameMediaId] = useState(media.id);
-  if (frameMediaId !== media.id) {
-    setFrameMediaId(media.id);
-    setFrame((current) => ({ ...current, ...getInitialSize(media) }));
-  }
   const shown = useMemo(() => fitFrameToViewport(frame, viewport), [frame, viewport]);
   const [touchControlsVisible, setTouchControlsVisible] = useState(false);
   // A drag moves what is shown but keeps the saved size, so a pin shrunk by a small window grows back later.
@@ -146,7 +135,7 @@ function PinnedMediaViewer({
 
   const saveLayout = useCallback(
     (next: Frame, nextLocked: boolean) => {
-      onLayoutChange?.(nextLocked ? { ...next, locked: true } : next);
+      onLayoutChange(nextLocked ? { ...next, locked: true } : next);
     },
     [onLayoutChange],
   );
@@ -251,32 +240,30 @@ function PinnedMediaViewer({
       )}
     >
       <div className="relative h-full w-full">
-        {onLayoutChange && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              saveLayout(frame, !locked);
-            }}
-            onPointerDown={(event) => event.stopPropagation()}
-            className={cn(
-              getChatToolbarButtonClass({
-                active: locked,
-                compact: true,
-                sizeClassName: "h-7 w-7",
-                className: "absolute -top-2 right-6 z-10 shadow-lg transition-opacity duration-150",
-              }),
-              controlsVisibilityClass,
-            )}
-            aria-pressed={locked}
-            aria-label={localizeUi("ui.chat.pinnedmediaviewer.lockPinnedMedia", { value1: mediaNoun })}
-            title={localizeUi(locked ? "ui.chat.pinnedmediaviewer.unlockHint" : "ui.chat.pinnedmediaviewer.lockHint", {
-              value1: mediaNoun,
-            })}
-          >
-            {locked ? <Lock size="0.875rem" /> : <Unlock size="0.875rem" />}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            saveLayout(frame, !locked);
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+          className={cn(
+            getChatToolbarButtonClass({
+              active: locked,
+              compact: true,
+              sizeClassName: "h-7 w-7",
+              className: "absolute -top-2 right-6 z-10 shadow-lg transition-opacity duration-150",
+            }),
+            controlsVisibilityClass,
+          )}
+          aria-pressed={locked}
+          aria-label={localizeUi("ui.chat.pinnedmediaviewer.lockPinnedMedia", { value1: mediaNoun })}
+          title={localizeUi(locked ? "ui.chat.pinnedmediaviewer.unlockHint" : "ui.chat.pinnedmediaviewer.lockHint", {
+            value1: mediaNoun,
+          })}
+        >
+          {locked ? <Lock size="0.875rem" /> : <Unlock size="0.875rem" />}
+        </button>
         <button
           type="button"
           onClick={(event) => {
@@ -352,47 +339,11 @@ function PinnedMediaViewer({
 }
 
 /** Renders pinned gallery media for the active chat as floating overlays. */
-export function PinnedImageOverlay({
-  activeChatId,
-  includeSceneVideos = false,
-}: {
-  activeChatId: string | null | undefined;
-  includeSceneVideos?: boolean;
-}) {
+export function PinnedImageOverlay({ activeChatId }: { activeChatId: string | null | undefined }) {
   const pinnedMedia = useGalleryStore((s) => s.pinnedImages);
-  const viewerMedia = useGalleryStore((s) => s.viewerMedia);
-  const latestViewerChatId = useGalleryStore((s) => s.latestViewerChatId);
-  const syncLatestViewer = useGalleryStore((s) => s.syncLatestViewer);
   const unpinImage = useGalleryStore((s) => s.unpinImage);
   const setPinnedLayout = useGalleryStore((s) => s.setPinnedLayout);
-  const clearViewerMedia = useGalleryStore((s) => s.clearViewerMedia);
-
-  const latestViewerActive = !!activeChatId && latestViewerChatId === activeChatId;
-  const viewerChatId = latestViewerActive && activeChatId ? activeChatId : undefined;
-  const galleryImagesQuery = useGalleryImages(viewerChatId);
-  const sceneVideosQuery = useSceneVideos(viewerChatId, latestViewerActive && includeSceneVideos);
-  const latestMedia = useMemo<PinnedGalleryMedia | null>(() => {
-    if (!latestViewerActive) return null;
-    const imageMedia = (galleryImagesQuery.data ?? []).map((image) => ({ ...image, kind: "image" as const }));
-    const videoMedia = (sceneVideosQuery.data ?? EMPTY_SCENE_VIDEOS).map((video) => ({
-      ...video,
-      kind: "video" as const,
-    }));
-    return [...imageMedia, ...videoMedia].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0] ?? null;
-  }, [galleryImagesQuery.data, latestViewerActive, sceneVideosQuery.data]);
-
-  useEffect(() => {
-    if (!latestViewerActive || !latestMedia) return;
-    syncLatestViewer(latestMedia);
-  }, [latestMedia, latestViewerActive, syncLatestViewer]);
-
-  const activeViewer = viewerMedia?.chatId === activeChatId ? viewerMedia : null;
-  const visiblePinnedMedia = pinnedMedia.filter(
-    (media) => media.chatId === activeChatId && media.id !== activeViewer?.id,
-  );
-  const visibleMedia = activeViewer ? [activeViewer, ...visiblePinnedMedia] : visiblePinnedMedia;
-  const activeViewerKey =
-    latestViewerActive && activeViewer ? `${activeChatId}:latest-viewer` : `${activeViewer?.id ?? "viewer"}:viewer`;
+  const visibleMedia = pinnedMedia.filter((media) => media.chatId === activeChatId);
 
   if (visibleMedia.length === 0) return null;
 
@@ -400,11 +351,11 @@ export function PinnedImageOverlay({
     <>
       {visibleMedia.map((media, index) => (
         <PinnedMediaViewer
-          key={media.id === activeViewer?.id ? activeViewerKey : `${media.id}:pin`}
+          key={media.id}
           media={media}
           offsetIndex={index}
-          onClose={() => (media.id === activeViewer?.id ? clearViewerMedia() : unpinImage(media.id))}
-          onLayoutChange={media.id === activeViewer?.id ? undefined : (layout) => setPinnedLayout(media.id, layout)}
+          onClose={() => unpinImage(media.id)}
+          onLayoutChange={(layout) => setPinnedLayout(media.id, layout)}
         />
       ))}
     </>

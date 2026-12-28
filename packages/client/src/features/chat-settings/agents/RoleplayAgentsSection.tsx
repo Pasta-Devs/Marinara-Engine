@@ -343,7 +343,7 @@ export function RoleplayAgentsSection({
           }
           characters={chatCharacters.map((character) => ({
             id: character.id,
-            name: JSON.parse(character.data).name || character.id,
+            name: charName(character) || character.id,
           }))}
           audioConnections={filterAudioGenerationConnections(
             (connections ?? []) as Array<{
@@ -1208,7 +1208,6 @@ export function RoleplayAgentsSection({
             </div>
           )}
 
-          {/* Haptic Feedback */}
           {renderHapticSettingsCard()}
 
           {/* Illustrator — game mode only */}

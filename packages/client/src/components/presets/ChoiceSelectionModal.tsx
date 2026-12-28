@@ -252,7 +252,6 @@ function ChatChoiceSelectionModal({
     // Save selections to chat metadata
     if (onConfirm) onConfirm(selections);
     else if (chatId) updateMetadata.mutate({ id: chatId, presetChoices: selections }, { onSuccess: () => onClose() });
-    // Optionally save as default for this preset
     if (saveAsDefault && presetId) {
       updatePreset.mutate({ id: presetId, defaultChoices: selections });
       writeRememberedRating(presetId, variables, selections);

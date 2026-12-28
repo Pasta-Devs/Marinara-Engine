@@ -673,11 +673,9 @@ function parseReactBody(body: string): { emoji: string; targetCharacter?: string
       }
       return target ? { emoji, targetCharacter: target } : { emoji };
     }
-    // No recognizable target marker after a bare token — keep the old grammar's
-    // behavior where the whole body was the (possibly junk) emoji token. Bodies
-    // containing quotes were unreachable under the old grammar (prose asides
-    // like `[react: she said "hi"]`) — reject them rather than minting a junk
-    // text chip.
+    // No recognizable target marker after a bare token: the whole body is the (possibly junk) emoji
+    // token. A body with quotes is a prose aside (`[react: she said "hi"]`), so reject it rather
+    // than minting a junk text chip.
     if (!quotedForm) return trimmed.includes('"') ? null : { emoji: trimmed };
   }
   return emoji.includes('"') ? null : { emoji };
@@ -1320,7 +1318,6 @@ export function parseCharacterCommands(content: string): {
 } {
   const commands: CharacterCommand[] = [];
 
-  // Parse schedule_update commands
   for (const match of content.matchAll(SCHEDULE_UPDATE_RE)) {
     const params = match[1]!;
     const cmd: ScheduleUpdateCommand = { type: "schedule_update" };
@@ -1342,12 +1339,10 @@ export function parseCharacterCommands(content: string): {
     commands.push(cmd);
   }
 
-  // Parse cross_post commands
   for (const match of content.matchAll(CROSS_POST_RE)) {
     commands.push({ type: "cross_post", target: match[1]! });
   }
 
-  // Parse selfie commands
   for (const match of content.matchAll(SELFIE_RE)) {
     const context = (match[2] ?? match[3] ?? match[5] ?? match[6])?.trim();
     const withNames = (match[1] ?? match[4] ?? "")
@@ -1362,7 +1357,6 @@ export function parseCharacterCommands(content: string): {
     });
   }
 
-  // Parse video message commands
   for (const tag of readVideoTags(content)) {
     if (tag.context !== null) commands.push({ type: "video", context: tag.context });
   }
@@ -1372,12 +1366,10 @@ export function parseCharacterCommands(content: string): {
     if (id) commands.push({ type: "gallery", id });
   }
 
-  // Parse memory commands
   for (const match of content.matchAll(MEMORY_RE)) {
     commands.push({ type: "memory", target: match[1]!, summary: match[2]! });
   }
 
-  // Parse scene commands
   for (const match of content.matchAll(SCENE_RE)) {
     const params = match[1]!;
     const cmd: SceneCommand = { type: "scene", scenario: "" };
@@ -1391,7 +1383,6 @@ export function parseCharacterCommands(content: string): {
     const planMatch = params.match(/plan="([^"]+)"/);
     if (planMatch) cmd.plan = planMatch[1]!;
 
-    // Only add if we got a scenario
     if (cmd.scenario) commands.push(cmd);
   }
 
@@ -1411,7 +1402,6 @@ export function parseCharacterCommands(content: string): {
 
   commands.push(...parseCapabilityConversationCommands(content));
 
-  // Parse influence commands (<influence>text</influence>)
   for (const match of content.matchAll(INFLUENCE_RE)) {
     const text = stripConversationPromptTimestamps(match[1]!.trim());
     if (text) commands.push({ type: "influence", content: text });
@@ -1423,7 +1413,6 @@ export function parseCharacterCommands(content: string): {
     if (text) commands.push({ type: "influence", content: text });
   }
 
-  // Parse note commands (<note>text</note>)
   for (const match of content.matchAll(NOTE_RE)) {
     const text = stripConversationPromptTimestamps(match[1]!.trim());
     if (text) commands.push({ type: "note", content: text });
@@ -1435,7 +1424,6 @@ export function parseCharacterCommands(content: string): {
     if (text) commands.push({ type: "note", content: text });
   }
 
-  // Parse haptic commands
   for (const match of content.matchAll(HAPTIC_RE)) {
     const params = match[1]!;
     const actionMatch = params.match(/action="([^"]+)"/);
@@ -1457,7 +1445,6 @@ export function parseCharacterCommands(content: string): {
     commands.push(cmd);
   }
 
-  // Parse Spotify song commands
   for (const match of content.matchAll(SPOTIFY_RE)) {
     const params = match[1]!;
     const title = parseQuotedParam(params, "title");
@@ -1639,9 +1626,8 @@ export function parseCharacterCommands(content: string): {
     .replace(HAPTIC_RE, "")
     .replace(SPOTIFY_RE, "")
     .replace(YOUTUBE_RE, "")
-    // Only strip react tags that actually parse into a command — bodies
-    // parseReactBody rejects (junk prose with quotes, unterminated quotes)
-    // stay visible, matching the old stricter grammar's behavior.
+    // Only strip react tags that actually parse into a command — bodies parseReactBody rejects
+    // (junk prose with quotes, unterminated quotes) stay visible.
     .replace(REACT_RE, (match, reactBody: string) => (parseReactBody(reactBody) ? "" : match))
     .replace(INFLUENCE_RE, "")
     .replace(NOTE_RE, "")
@@ -1723,22 +1709,18 @@ export function parseMergedSpeakerSegments(
  * Parse character commands from a merged group response, attributing each command
  * to the character whose speaker tag or `Name:` line-prefixed segment it appears in.
  *
- * Conversation-mode group chats use "merged" generation: a single response carries
- * multiple characters' turns, each introduced by a `CharacterName: ` line prefix
- * (the same format the client splits on for display — see parseNamePrefixFormat).
- * The base parseCharacterCommands() attributes every command to one character, so a
- * command emitted by, say, the third character (e.g. `[selfie]`) is wrongly executed
- * for the first. This segments the response the same way and matches each parsed
- * command back to its segment so it is attributed to its actual speaker.
+ * Conversation-mode group chats use "merged" generation: a single response carries multiple
+ * characters' turns, each introduced by a `CharacterName: ` line prefix (the same format the client
+ * splits on for display — see parseNamePrefixFormat). The base parseCharacterCommands() attributes
+ * every command to one character, so this segments the response the same way and matches each
+ * parsed command back to its segment.
  *
- * The authoritative command list and cleaned content come from a single whole-response
- * parse, so no command is dropped or reordered even if one spans a name boundary;
- * only the attribution is layered on. Commands with no matching segment fall back
- * to `fallbackCharacterId`. Text ABOVE the first recognised name prefix is credited
- * to the first named section's speaker (models park reply-opening commands like a
- * `[react:]` header there, and crediting the generation-primary character instead
- * deterministically mis-attributed every such command to the chat's first
- * character — #3220); with no named sections at all it falls back as before.
+ * The authoritative command list and cleaned content come from a single whole-response parse, so no
+ * command is dropped or reordered even if one spans a name boundary; only the attribution is
+ * layered on. Commands with no matching segment fall back to `fallbackCharacterId`. Text ABOVE the
+ * first recognised name prefix is credited to the first named section's speaker (models park
+ * reply-opening commands like a `[react:]` header there, #3220); with no named sections at all it
+ * falls back to `fallbackCharacterId` too.
  */
 export function parseCharacterCommandsBySpeaker(
   content: string,
@@ -1847,7 +1829,6 @@ export function readDirectMessageTag(
   return final || nextTag >= 0 ? { end: close + 1, params, isCommand } : "incomplete";
 }
 
-/** Parse Roleplay-only direct-message commands without enabling the wider Conversation command set. */
 /** Where each `[dm …]` / `<dm …>` command sits in `content`, in order; one quoted inside another is part of it. */
 export function directMessageSpans(
   content: string,
@@ -1891,6 +1872,7 @@ function parseDirectMessageTarget(rawParams: string): "private" | undefined {
   return undefined;
 }
 
+/** Parse Roleplay-only direct-message commands without enabling the wider Conversation command set. */
 export function parseDirectMessageCommands(content: string): {
   cleanContent: string;
   commands: DirectMessageCommand[];

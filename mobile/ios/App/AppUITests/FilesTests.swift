@@ -214,7 +214,7 @@ final class FilesTests: QCTestCase {
             XCTAssertEqual(try replySwitch(), "off default")
             XCTAssertFalse(springboard.alerts.firstMatch.exists)
             try tapReplySwitch()
-            try waitFor("iOS's question", timeout: 30) { springboard.alerts.firstMatch.exists }
+            try waitFor("iOS's question") { springboard.alerts.firstMatch.exists }
             shot("files-5-notifications-question")
             try allowPrompt(reason: "Would Like to Send You Notifications")
             XCTAssertEqual(try replySwitch(after: "Notifications are on for generation completions."), "on granted")
@@ -317,7 +317,7 @@ final class FilesTests: QCTestCase {
     /// Sends a message in the open chat, once the page's provider has the call for the reply.
     private func send(_ text: String) throws {
         let calls = try host("/qc/provider")["calls"] as? Int ?? 0
-        try waitFor("the message box", timeout: 60) {
+        try waitFor("the message box") {
             try uncover()
             return try js("""
                 const box = document.querySelector("textarea.mari-chat-input-textarea");
@@ -452,7 +452,7 @@ final class FilesTests: QCTestCase {
 
     /// Waits until something of this run's name is in a list of the Engine's.
     private func waitForOne(_ path: String) throws {
-        try waitFor("what was picked in \(path)", timeout: 60) {
+        try waitFor("what was picked in \(path)") {
             (try js("return await (await fetch(\(quote(path)))).text()") as? String)?.contains(ada) == true
         }
     }
@@ -493,11 +493,14 @@ final class FilesTests: QCTestCase {
     private func save(_ beginning: String, shotName: String? = nil) throws -> String {
         let name = try waitForSave(beginning)
         if let shotName { shot(shotName) }
+        // A profile's name is always the same, and an earlier run may have saved one here.
         let replace = app.alerts.buttons["Replace"].firstMatch
-        try tap(app.buttons["DOCPicker.actionButton"], until: "\(name) saved") {
-            // A profile's name is always the same, and an earlier run may have saved one here.
-            if replace.exists { replace.tap() }
-            return try logged("Saved \(name)") > 0
+        // GitHub's Macs took up to 23 seconds from the tap to the closed dialog. A second tap in that time finds the button
+        // gone, which XCTest counts as a failure.
+        try tap(
+            app.buttons["DOCPicker.actionButton"], until: "\(name) saved", timeout: 120, again: 30, confirmation: replace
+        ) {
+            try logged("Saved \(name)") > 0
         }
         try waitFor("the dialog to close", timeout: 15) { try dialog() == "" }
         try waitForNoCopies("Saves/")
@@ -520,7 +523,7 @@ final class FilesTests: QCTestCase {
         // iOS asks where a picture comes from first.
         let files = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Choose File'")).firstMatch
         let cell = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@", file)).firstMatch
-        try waitFor("the file picker", timeout: 30) {
+        try waitFor("the file picker") {
             if files.exists { files.tap() }
             return cell.exists
         }
@@ -529,8 +532,11 @@ final class FilesTests: QCTestCase {
         XCTAssertTrue(cell.isEnabled, "\(file) can be picked")
         if several {
             let open = app.buttons["Open"].firstMatch
-            try tap(cell, until: "\(file) selected") { cell.isSelected }
-            try tap(open, until: "the file picker to close") { try dialog() == "" }
+            // The picker can open without its selection turned on. The tap then picks the file and closes the picker.
+            try tap(cell, until: "\(file) selected or picked") { try dialog() == "" || (cell.exists && cell.isSelected) }
+            if try dialog() != "" {
+                try tap(open, until: "the file picker to close") { try dialog() == "" }
+            }
         } else {
             try tap(cell, until: "the file picker to close") { try dialog() == "" }
         }

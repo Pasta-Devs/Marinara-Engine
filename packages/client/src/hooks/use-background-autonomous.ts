@@ -76,11 +76,9 @@ export function useBackgroundAutonomousPolling() {
 
       const activeChatId = useChatStore.getState().activeChatId;
 
-      // Fetch only the autonomous-candidate chat ids (server-filtered, #4704) —
-      // the previous full /chats fetch materialized and serialized every chat
-      // (plus ran the DM-cleanup scans) every 30 seconds. Fetching directly
-      // rather than via useChats() also keeps the effect free of data deps
-      // that would restart the timer.
+      // Fetch only the autonomous-candidate chat ids (server-filtered, #4704): a full /chats fetch
+      // would serialize every chat every 30 seconds. Fetching directly rather than via useChats()
+      // also keeps the effect free of data deps that would restart the timer.
       let candidateChats: Array<{ id: string }>;
       try {
         candidateChats = await pollAutonomousCandidates(qc);
@@ -262,12 +260,10 @@ export function useBackgroundAutonomousPolling() {
                     /* persistence is best-effort; keep the local notification */
                   });
 
-                // Resolve character name for the notification
                 let charName = "Someone";
                 let charAvatar: string | null = null;
                 let charAvatarCrop: AvatarCrop | null = null;
                 try {
-                  // Find the triggering character's name
                   const charRow = await api.get<RawCharacter>(`/characters/${characterId}`);
                   if (charRow) {
                     const data = typeof charRow.data === "string" ? JSON.parse(charRow.data) : charRow.data;
@@ -279,17 +275,14 @@ export function useBackgroundAutonomousPolling() {
                   /* use fallback name */
                 }
 
-                // Play notification sound
                 const uiState = useUIStore.getState();
                 playConfiguredNotificationPing(
                   uiState.convoNotificationSound,
                   uiState.notificationSoundsOnlyWhenUnfocused,
                 );
 
-                // Increment unread badge
                 useChatStore.getState().incrementUnread(chat.id);
 
-                // Add floating avatar notification bubble
                 useChatStore.getState().addNotification(chat.id, charName, charAvatar, charAvatarCrop);
 
                 void showLocalMessageNotification({

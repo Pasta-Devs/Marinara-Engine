@@ -121,11 +121,11 @@ class DecisionProcessService {
   /**
    * Bumped by every explicit stop.
    *
-   * A start spends seconds awaiting its preflight before it has a child to kill, and
-   * a stop in that window used to find nothing to stop, after which the start carried
-   * on and launched the process anyway: running while disabled, or launching Python
-   * out of a directory that a remove was deleting. A start remembers the value it
-   * began with and gives up at every checkpoint where it has changed.
+   * A start spends seconds awaiting its preflight before it has a child to kill, and a stop in that
+   * window finds nothing to stop. Without this the start would carry on and launch the process
+   * anyway: running while disabled, or launching Python out of a directory that a remove is
+   * deleting. A start remembers the value it began with and gives up at every checkpoint where it
+   * has changed.
    */
   private generation = 0;
   /** Cancels the warm-up of the start in progress, so a stop never waits it out. */

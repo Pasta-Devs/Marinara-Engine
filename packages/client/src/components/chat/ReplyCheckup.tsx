@@ -1,4 +1,4 @@
-// The quiet line under a reply that went wrong ("Cut off · Check"), modeled on N1's
+// The quiet line under a reply that went wrong ("Cut off · Check"), modeled on
 // "Failed · Retry", and the findings it opens. Facts come from diagnoseReply, no model call.
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useId, useRef } from "react";

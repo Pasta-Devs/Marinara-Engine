@@ -28,7 +28,6 @@ import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
-import { applyIllustratorChatRunInterval } from "../services/generation/agent-cadence.js";
 import { summarizeAgentModels } from "../services/generation/agent-model-summary.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
@@ -175,11 +174,6 @@ function buildImportedAgentInput(input: ReturnType<typeof importAgentConfigSchem
   };
 }
 
-function normalizeRunInterval(value: unknown, fallback: number, max = 100): number {
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  return Number.isFinite(parsed) && parsed >= 1 ? Math.min(max, Math.floor(parsed)) : fallback;
-}
-
 /**
  * A typed Music DJ folder path is saved only with the folder picker's access, because the Music DJ lists and plays
  * the files in it (#8901). Keeping a saved folder or clearing one is not gated.
@@ -274,37 +268,23 @@ export async function agentsRoutes(app: FastifyInstance) {
   /**
    * Persist an operator correction to the Beholder physical state.
    *
-   * The state a chat carries forward is the result of the agent's last successful
-   * run, which is also what the next prompt is built from — so a correction has to
-   * land there to mean anything. Without this, a hand-set slot would look right on
-   * screen and be narrated away on the next turn.
+   * It lands on the result of the agent's last successful run, which the chat carries forward and
+   * the next prompt is built from. Anywhere else, a hand-set slot would look right on screen and be
+   * narrated away on the next turn.
    *
-   * The body is normalized before it is stored, so a malformed correction is refused
-   * rather than written into the state the prompt is built from.
+   * The body is normalized before it is stored, so a malformed correction is refused.
    */
   app.put<{ Params: { chatId: string } }>(
     "/beholder-state/:chatId",
     { config: { rateLimit: BEHOLDER_STATE_RATE_LIMIT } },
     async (req, reply) => {
-      // Deliberately NOT behind requirePrivilegedAccess.
+      // Deliberately NOT behind requirePrivilegedAccess: off loopback that gate asks for admin
+      // access, so behind a reverse proxy, on a LAN or through a tunnel a correction without the
+      // admin secret would be refused. This writes one chat's own tracked state, like editing a
+      // message, and chats.routes.ts guards none of its writes this way.
       //
-      // It was, and the effect was that correcting a slot returned 403 for everyone not
-      // on loopback. That gate admits a request only from loopback or with an
-      // X-Admin-Secret header, and a browser has no way to send that header — so behind
-      // a reverse proxy, on a LAN, or through a tunnel, every correction and the whole
-      // "start over" action failed, with no setting an operator could change to fix it.
-      // It failed quietly too: the gate does not log, so the server said nothing.
-      //
-      // The gate was the wrong tool for this route. This writes one chat's own tracked
-      // state, which is the same kind of act as editing a message in that chat, and
-      // chats.routes.ts guards none of its writes this way. Sitting next to the
-      // genuinely administrative routes in this file — import-policy, import — made it
-      // look like company it does not keep.
-      //
-      // What protects it instead: the app-wide Basic Auth hook registered in app.ts,
-      // which every route in the product sits behind; the rate limit configured above;
-      // and normalizeBeholderState below, which refuses a malformed body rather than
-      // letting it reach the state the next prompt is built from.
+      // What protects it: the app-wide Basic Auth hook registered in app.ts, the rate limit
+      // configured above, and normalizeBeholderState below, which refuses a malformed body.
       const body = req.body as { state?: unknown } | undefined;
       const state = normalizeBeholderState(body?.state);
       if (!state) return reply.status(400).send({ error: "Invalid Beholder state" });
@@ -331,19 +311,16 @@ export async function agentsRoutes(app: FastifyInstance) {
   /**
    * A summary of Beholder's recent runs, for the panel's diagnostic view.
    *
-   * Only shapes and timings: how long each run took, how many slots it changed, and
-   * whether it failed. The extracted state itself is not repeated here — the panel
-   * already holds the current one — so this stays a health signal rather than a second
-   * copy of the chat's contents.
+   * Only shapes and timings: how long each run took, how many slots it changed, and whether it
+   * failed. The panel already holds the current state.
    */
   app.get<{ Params: { chatId: string }; Querystring: { limit?: string } }>(
     "/beholder-runs/:chatId",
     { config: { rateLimit: BEHOLDER_STATE_RATE_LIMIT } },
     async (req) => {
       const parsed = req.query.limit ? Number.parseInt(req.query.limit, 10) : undefined;
-      // Clamped once, here, and used for both the fetch and the slice. The raw value
-      // reached the slice unchecked, so limit=0 or a negative returned an empty window
-      // while storage had quietly normalised its own end to at least one row.
+      // Clamped once, here, and used for both the fetch and the slice: storage normalises its own
+      // end to at least one row, so a raw limit of 0 or less would return an empty window.
       const wanted = Math.max(1, Math.min(Number.isFinite(parsed) ? (parsed as number) : 5, 50));
       // One extra, so the oldest run in the window still has a predecessor to be
       // compared against and is not reported as having introduced everything it holds.
@@ -352,11 +329,9 @@ export async function agentsRoutes(app: FastifyInstance) {
       /** Slots per character, as a comparable map. */
       const slotMap = (data: unknown) => {
         const state = normalizeBeholderState(data);
-        // Keyed the way the normalizer identifies a character, which is case-folded.
-        // Keying by the raw name made "Maggie" and "maggie" two people, so one run
-        // spelling a name differently read as one character leaving and another
-        // arriving — a page of invented changes from a capital letter. The display
-        // name is carried alongside so the answer still reads naturally.
+        // Keyed the way the normalizer identifies a character, which is case-folded, so a run that
+        // spells a name differently does not read as one character leaving and another arriving.
+        // The display name is carried alongside so the answer still reads naturally.
         const map = new Map<string, { name: string; slots: Map<string, string> }>();
         for (const character of state?.characters ?? []) {
           const slots = new Map<string, string>();
@@ -415,59 +390,6 @@ export async function agentsRoutes(app: FastifyInstance) {
       });
     },
   );
-
-  /** Get run interval status for built-in cadence-gated agents. */
-  app.get<{ Params: { agentType: string; chatId: string } }>("/cadence/:agentType/:chatId", async (req, reply) => {
-    const { agentType, chatId } = req.params;
-    const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === agentType);
-    if (!builtIn) return notFound(reply, "Unknown agent type");
-
-    const defaults = getDefaultBuiltInAgentSettings(agentType);
-    if (defaults.runInterval === undefined) {
-      return notFound(reply, "Agent does not use run intervals");
-    }
-    const fallback = normalizeRunInterval(defaults.runInterval, 1);
-    const config = await storage.getByType(agentType);
-    const chat = await chats.getById(chatId);
-    const settings = applyIllustratorChatRunInterval(
-      agentType,
-      { ...defaults, ...parseAgentSettings(config?.settings) },
-      parseAgentSettings(chat?.metadata),
-      chat?.mode,
-    );
-    // Illustrator's 0 means it only runs when the user asks, matching shouldSkipAgentByMessageInterval.
-    const manualOnly = agentType === "illustrator" && (settings.runInterval === 0 || settings.runInterval === "0");
-    const runInterval = manualOnly ? 0 : normalizeRunInterval(settings.runInterval, fallback);
-
-    const lastRun = await storage.getLastSuccessfulRunByType(agentType, chatId);
-    const messages = await chats.listMessages(chatId);
-    let messagesSinceLastRun: number | null = null;
-    let lastRunMessageFound: boolean | null = null;
-
-    if (lastRun) {
-      const lastRunIdx = messages.findIndex((message: any) => message.id === lastRun.messageId);
-      lastRunMessageFound = lastRunIdx >= 0;
-      messagesSinceLastRun =
-        lastRunIdx >= 0
-          ? messages
-              .slice(lastRunIdx + 1)
-              .filter((message: any) => message.role === "user" || message.role === "assistant").length
-          : runInterval;
-    }
-
-    const remainingMessages =
-      runInterval <= 1 || !lastRun ? 0 : Math.max(0, runInterval - ((messagesSinceLastRun ?? 0) + 1));
-
-    return {
-      agentType,
-      runInterval,
-      lastSuccessfulRun: lastRun ? { messageId: lastRun.messageId, createdAt: lastRun.createdAt } : null,
-      messagesSinceLastRun,
-      remainingMessages,
-      runsNextMessage: !manualOnly && remainingMessages === 0,
-      lastRunMessageFound,
-    };
-  });
 
   /** Edit the persisted output of a custom agent run. */
   app.patch<{ Params: { runId: string } }>("/runs/:runId", async (req, reply) => {
@@ -628,7 +550,6 @@ export async function agentsRoutes(app: FastifyInstance) {
     await storage.clearRunsForChat(chatId);
     await storage.clearMemoryForChat(chatId);
 
-    // Restore the overarching arc
     if (preservedArc !== undefined && preservedConfigId) {
       try {
         await storage.setMemory(preservedConfigId, chatId, "overarchingArc", preservedArc);

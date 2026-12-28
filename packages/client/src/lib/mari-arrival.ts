@@ -12,7 +12,7 @@ import type { OmnibarContext } from "./omnibar-search";
 import { formatRelativeContact } from "./relative-time";
 import { formatNumber } from "./format";
 
-/** Two actions only the omnibar can run: back to its search on settings, and K5's Undo. */
+/** Two actions only the omnibar can run: back to its search on settings, and Undo. */
 export type MariArrivalAction =
   MariSuggestionAction | { kind: "find-setting" } | { kind: "undo-setting" } | { kind: "add-connection"; job: AddJob };
 export type MariArrivalCard = Omit<MariSuggestionChip, "action"> & {
@@ -192,7 +192,7 @@ export interface MariArrivalData {
     /** From the cached active-entries scan, when one is cached. */
     activeEntries?: number | null;
   } | null;
-  /** The last generation in this chat failed (K1's lastAppError "Generate reply"). */
+  /** The last generation in this chat failed (lastAppError "Generate reply"). */
   replyFailed?: boolean;
   agent?: {
     type: string;
@@ -210,7 +210,7 @@ export interface MariArrivalData {
 }
 
 /**
- * K1's lastAppError is a single global slot, not per chat. Scope "Generate reply" failed
+ * lastAppError is a single global slot, not per chat. Scope "Generate reply" failed
  * to the arrival's own chat so switching to an unrelated chat after a failure elsewhere
  * doesn't offer "Fix the last reply" for a reply that never ran there.
  */
@@ -298,7 +298,7 @@ export function buildMariArrival(context: OmnibarContext, data: MariArrivalData)
     const agent = data.agent;
     const failed = Boolean(agent.lastError);
     const cards: MariArrivalCard[] = [];
-    // L2's fix acts at once when it is a picker; the error names the missing connection.
+    // Offer the connection picker when the agent reports a connection error.
     if (failed && /connection/i.test(agent.lastError!)) {
       cards.push(
         act(

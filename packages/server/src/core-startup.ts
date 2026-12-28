@@ -24,6 +24,7 @@ import { seedProfessorMari } from "./db/seed-mari.js";
 import { seedDefaultConnection } from "./db/seed-connection.js";
 import { linkConnectionAccounts } from "./services/storage/connection-accounts.storage.js";
 import { starSavedModels } from "./services/connections/model-stars.js";
+import { tellPermissionRefusals } from "./services/connections/provider-permission.js";
 import { seedDefaultBackgrounds } from "./platform/seed-backgrounds.js";
 import { seedDefaultGameAssets } from "./platform/seed-game-assets.js";
 import { seedDefaultRegexScripts } from "./db/seed-regex.js";
@@ -87,8 +88,8 @@ export type CoreStart = {
 /** Before the host makes its app: whether the data folder already held a profile, and local models' runtime. */
 export function beginCoreStart(): CoreStart {
   const hadUserStateBeforeStartup = pathExists(join(getFileStorageDir(), "manifest.json"));
-  // Local models' runtime folder and the GPU probe their page shows, started as early as importing
-  // the service used to start them. Skipped on a host without local models (the Lite build).
+  // Local models' runtime folder and the GPU probe their page shows. Skipped on a host without
+  // local models (the Lite build).
   if (hasLocalModels) localModels.start();
   return { hadUserStateBeforeStartup };
 }
@@ -290,6 +291,8 @@ export async function openCore(app: FastifyInstance, core: CoreStart): Promise<v
   app.addHook("preHandler", (_request, reply, done) => {
     runWithGenerationFallbackNotifier(createReplyFallbackNotifier(reply), done);
   });
+
+  tellPermissionRefusals(app);
 
   // Prevent caching of API JSON responses
   // Without explicit Cache-Control, browsers apply heuristic caching which

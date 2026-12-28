@@ -34,7 +34,6 @@ interface EncounterState {
 
   showConfigModal: boolean;
 
-  // Selected spellbook
   spellbookId: string | null;
 
   combatResult: "victory" | "defeat" | "fled" | "interrupted" | null;

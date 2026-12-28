@@ -687,7 +687,7 @@ export type AgentModelSource = "agent" | "chat-setting" | "default" | "chat" | "
 
 /** Why the pipeline would skip the agent instead of running it on another model. */
 export type AgentModelUnavailableReason =
-  "deleted" | "no_model" | "no_base_url" | "local_unavailable" | "utility_unavailable";
+  "deleted" | "permission" | "no_model" | "no_base_url" | "local_unavailable" | "utility_unavailable";
 
 export interface AgentModelSummaryConnection {
   connectionId: string;

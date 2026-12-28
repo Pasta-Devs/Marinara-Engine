@@ -98,7 +98,7 @@ export interface CreateConnectionModalProps {
   onClose: () => void;
   /** Preselect a service, for callers that open this to set up one kind of connection or device item. */
   initialService?: ServiceId;
-  /** Add model (decision 32): only the model screen, for this Connection (an account id). */
+  /** Add model: only the model screen, for this Connection (an account id). */
   modelsFor?: ModelsFor;
   /** Opened by the empty new-chat gate: the last screen offers "Start chatting" for this mode. */
   newChatMode?: ChatMode;
@@ -909,7 +909,7 @@ export function CreateConnectionModalContent({
   };
 
   const showModelsOf = async (accountId: string, connectionId?: string, kind?: AddableKind) => {
-    // A key shared by chat and image Models (decision 20): the models list belongs to a chat Model.
+    // A key shared by chat and image Models: the models list belongs to a chat Model.
     const linked = allRows.filter((candidate) => candidate.accountId === accountId);
     let row: ConnectionRowLite | undefined =
       linked.find((candidate) => candidate.id === connectionId) ?? starAnchorOf(linked) ?? linked[0];
@@ -1337,7 +1337,11 @@ export function CreateConnectionModalContent({
         ) : undefined
       }
     >
-      <div data-add-connection-step={step} className="flex min-h-0 flex-1 flex-col">
+      <div
+        data-add-connection-step={step}
+        data-add-connection-for={service ?? undefined}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <div key={String(step)} className="animate-fade-in-up flex min-h-0 flex-1 flex-col">
           {step === 1 && (
             <ServiceListStep

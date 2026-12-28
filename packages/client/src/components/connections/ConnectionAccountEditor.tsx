@@ -42,6 +42,7 @@ import { ModelRow, ModelTile, menuAt, modelRoleLabels, type MenuAt } from "./Mod
 import { PICTURE_MENU_SELECTOR, PictureMenu } from "./PictureMenu";
 import { StateWord, type EngineTone } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { ConnectionUsageSection, SECTION_HEADING_CLASS } from "./ConnectionBalance";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { OvToggle } from "../overhaul/LoreEntryParts";
@@ -542,6 +543,8 @@ export function ConnectionAccountEditor({
               </p>
             </div>
           )}
+
+          <ProviderPermissionLines owner={{ accountId }} />
 
           <section>
             <SectionHeading

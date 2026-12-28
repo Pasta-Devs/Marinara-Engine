@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { mergeCardsById, withChatPersona } from "../../../packages/client/src/lib/chat-cards.js";
+import { gameCardIds, mergeCardsById, withChatPersona } from "../../../packages/client/src/lib/chat-cards.js";
+
+const gameSetupConfig = { partyCharacterIds: ["party"], gmCharacterId: "gm" };
+assert.deepEqual(gameCardIds({ gameSetupConfig }), ["party", "gm"]);
+assert.deepEqual(gameCardIds({ gameSetupConfig, gameGmCharacterId: "new", gamePartyCharacterIds: ["guest"] }), [
+  "guest",
+  "new",
+]);
+assert.deepEqual(gameCardIds({ gameSetupConfig, gameGmCharacterId: null, gamePartyCharacterIds: [] }), []);
+assert.deepEqual(gameCardIds({ gamePartyCharacterIds: [null, 2, " "] }), []);
 
 const first = { id: "a", name: "First" };
 const second = { id: "b", name: "Second" };

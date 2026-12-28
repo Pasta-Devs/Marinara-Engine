@@ -11,6 +11,7 @@ import { LAUNCHERS } from "./protect-launcher-data.mjs";
 
 const REPOSITORY_URL = "https://github.com/Pasta-Devs/Marinara-Engine";
 export const MOVE_GUIDE_URL = `${REPOSITORY_URL}/blob/main/docs/UPGRADING.md#move-an-existing-install-into-an-app`;
+const CONTAINER_GUIDE_URL = `${REPOSITORY_URL}/blob/main/docs/installation/containers.md`;
 const COLUMNS = 40;
 
 // The desktop installers carry the version in their names (installerName in desktop/updates.mjs), so the notice gives
@@ -37,7 +38,7 @@ export function launcherReplacement(launcher, platform = process.platform, arch 
     };
   const files = DESKTOP_FILES[`${platform}-${arch}`];
   if (files) return { app: "desktop", url: `${REPOSITORY_URL}/releases/latest`, files };
-  return { app: "docker", url: `${REPOSITORY_URL}/blob/main/docs/installation/containers.md`, files: [] };
+  return { app: "docker", url: CONTAINER_GUIDE_URL, files: [] };
 }
 
 function wrap(text) {
@@ -63,6 +64,8 @@ export function launcherNotice({ launcher, version, retired = false, platform = 
     desktop: `Get the desktop app for ${SYSTEMS[platform]}, the file ending in ${file}:`,
     docker: "There is no desktop app for this processor. Get Marinara with Docker:",
   }[app];
+  // A computer also gets the address, unless the notice gives it below. Termux cannot run Docker.
+  const headless = "Running it headless, for example on a server, stays supported with Docker";
   const rule = "=".repeat(COLUMNS - 2);
   return [
     "",
@@ -75,6 +78,7 @@ export function launcherNotice({ launcher, version, retired = false, platform = 
         ? `Newer versions no longer run from ${launcher}, so this copy stays on version ${version}. They come as ${kinds}.`
         : `Updates for this way of installing end after version 3.0. Later versions come as ${kinds}.`,
     ),
+    ...(app === "desktop" ? [...wrap(`${headless}:`), CONTAINER_GUIDE_URL] : wrap(`${headless}.`)),
     ...wrap("Your data moves with you."),
     "",
     ...wrap(getIt),

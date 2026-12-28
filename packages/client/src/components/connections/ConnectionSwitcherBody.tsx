@@ -136,7 +136,7 @@ type SwitcherRow = {
 type SwitcherGroup = { key: string; account: ConnectionAccountListItem | null; name: string; rows: SwitcherRow[] };
 
 /**
- * A pickable line: a saved Model, or a catalog model run on one of the Connection's Models (decision 26).
+ * A pickable line: a saved Model, or a catalog model run on one of the Connection's Models.
  * `group` and `model` give the line its maker icon, star and state; `row` (a saved Model) its role badges.
  */
 type Entry = {
@@ -262,7 +262,7 @@ const ACCENT_BAR =
   "before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--marinara-chat-chrome-accent)] before:content-['']";
 
 /**
- * The chat hosts' pick (decision 26): a saved Model or a catalog model for this chat only. The pick never edits a
+ * The chat hosts' pick: a saved Model or a catalog model for this chat only. The pick never edits a
  * saved Model; the toast offers Undo and "Make it my Main model", which saves a catalog pick to the library first.
  */
 export function useChatModelPick(chatId: string | null) {
@@ -347,7 +347,7 @@ export function useChatModelPick(chatId: string | null) {
     },
     [chatId, current, pickModel, qc, setChatModel, t, updateConnection],
   );
-  // "Use default" (decision 27): the chat drops its own pick and follows the Main model again.
+  // "Use default": the chat drops its own pick and follows the Main model again.
   const followsMain = !!chat && !chat.connectionId;
   const useDefault = useCallback(async () => {
     if (!chatId) return;
@@ -879,7 +879,7 @@ export function ConnectionSwitcherBody({
     </Button>
   );
 
-  // The star (decision 30): starring saves the model when it is not saved yet (and points the chat at the saved
+  // The star: starring saves the model when it is not saved yet (and points the chat at the saved
   // Model when it was the chat's catalog pick). Unstarring removes the saved Model unless something keeps it.
   const toggleStar = async (group: SwitcherGroup, model: string, starred: boolean, name?: string) => {
     if (busy || !group.account) return;
@@ -1155,7 +1155,7 @@ export function ConnectionSwitcherBody({
     return { starred, lead, rest: [...saved, ...catalogRest], saved, catalogRest };
   };
 
-  // Search (decision 27): saved Models first (starred, then the rest), then catalog models not saved yet, each
+  // Search: saved Models first (starred, then the rest), then catalog models not saved yet, each
   // with prefix matches before the rest, then the typed text as a model id. A Connection's name or a maker
   // ("glm" → Z.ai) also finds saved Models.
   const catalog = useCatalogSearch(catalogBrowse ? deferredQuery : "");
@@ -1812,7 +1812,7 @@ export function ConnectionSwitcherBody({
         } else if (event.key === "Enter") {
           event.preventDefault();
           const entry = searchEntries[highlight];
-          // A typed id is used on Enter only when nothing else matches, as in the old catalog picker.
+          // A typed id is used on Enter only when nothing else matches.
           if (entry && (!entry.key.startsWith("use:") || highlightMoved.current || searchEntries.length === 1))
             void apply(entry);
         }
@@ -1956,7 +1956,7 @@ export function ConnectionSwitcherBody({
       if (foldedFolders.includes(`folder:${at}`)) return false;
     return true;
   };
-  // A filtered job (embeddings) skips accounts with nothing it can use, as the old list did.
+  // A filtered job (embeddings) skips accounts with nothing it can use.
   const accountGroups = groups.filter((group) => {
     const account = group.account;
     if (!account) return false;

@@ -274,8 +274,8 @@ export function useMariWorkspaceRun({
               draftEnded = false;
               draftThrottle.call((draft = event.data));
             } else if (draft) {
-              // Keep her last words showing until the audited text replaces them (clearing here left a
-              // blank gap, then the whole reply popped in at once).
+              // Keep her last words showing until the audited text replaces them (clearing here would
+              // leave a blank gap and then pop the whole reply in at once).
               draftThrottle.flush();
               draftEnded = true;
             }

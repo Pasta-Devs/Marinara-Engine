@@ -133,6 +133,7 @@ import {
   MIN_AGENT_MAX_TOKENS,
   DEFAULT_LOREBOOK_WRITER_ORDER,
   parseLorebookWriterOrder,
+  getCustomAgentResultCapability,
   getDefaultBuiltInAgentSettings,
   getDefaultAgentPrompt,
   isAgentConfigDeleted,
@@ -300,7 +301,6 @@ function getDisplayedSpotifyRedirectUri(): string {
   return `http://127.0.0.1:${port || "7860"}/api/spotify/callback`;
 }
 
-// Phase metadata
 const PHASE_META: Record<AgentPhase, { label: string; color: string; icon: typeof Zap; description: string }> = {
   pre_generation: {
     label: "Pre-Generation",
@@ -526,7 +526,7 @@ const CUSTOM_AGENT_RESULT_TYPE_OPTIONS: Array<{
   {
     id: "persona_stats_update",
     label: "Persona Stats",
-    description: 'Expects JSON with "stats", "status", and "inventory" for persona tracker state.',
+    description: "ui.agents.agenteditor.personaStatsResultDescription",
     requiredCapability: "edit_trackers",
   },
   {
@@ -1032,16 +1032,13 @@ export function AgentEditor() {
     null,
   );
   /**
-   * Re-seed the threshold once the decision model's calibration arrives.
+   * Re-seed the threshold once the decision model's calibration arrives: an editor opened before
+   * `/api/decision/options` resolves starts from the fallback 0.5, the wrong number for a model
+   * answering around 0.2.
    *
-   * The reset effect reads the calibration through a ref, so an editor opened before
-   * `/api/decision/options` resolves seeds from the fallback 0.5 and keeps it. That
-   * is the wrong number for a model answering around 0.2.
-   *
-   * Fires on the calibration changing, not on the question emptying. Watching the
-   * question would reset a threshold somebody had chosen the moment they cleared the
-   * text to rewrite it, and `dirty` is no better: it is set by any edit anywhere in
-   * the form, so renaming the agent first would strand the fallback 0.5.
+   * Fires on the calibration changing only. On the question emptying it would reset a chosen
+   * threshold when somebody clears the text to rewrite it, and `dirty` is set by any edit in the
+   * form.
    */
   const seededCalibrationRef = useRef<number | null>(null);
   /** Whether the agent on screen brought a threshold of its own. */
@@ -2773,6 +2770,17 @@ export function AgentEditor() {
     localResultType,
     isCustomAgent || isNewCustomAgent,
   );
+  // Under both the phase and the result type: they are apart, and either choice can come last (#11762).
+  const droppedTrackerResultNote = (isCustomAgent || isNewCustomAgent) &&
+    effectivePhase === "pre_generation" &&
+    getCustomAgentResultCapability(localResultType) === "edit_trackers" && (
+      <p
+        role="note"
+        className="mt-2 rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-amber-200"
+      >
+        {localizeUi("ui.agents.agenteditor.preGenerationTrackerResultNotSaved")}
+      </p>
+    );
   const showTurnDataAccess = (isCustomAgent || isNewCustomAgent) && effectivePhase === "post_processing";
   const canConfigureLorebookReadBehind = customLorebookReadBehindEnabled(
     effectivePhase,
@@ -3247,6 +3255,7 @@ export function AgentEditor() {
                 </div>
               )}
               <p className="mt-1.5 text-[0.625rem] text-[var(--muted-foreground)]">{phaseMeta.description}</p>
+              {droppedTrackerResultNote}
             </FieldGroup>
           )}
 
@@ -3547,6 +3556,7 @@ export function AgentEditor() {
                   .
                 </p>
               )}
+              {droppedTrackerResultNote}
               {localResultType === "character_activity_update" && (
                 <p className="mt-2 rounded-lg bg-[var(--secondary)] px-3 py-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
                   {localizeUi("ui.agents.agenteditor.characterActivityAgentsAlwaysRunBeforeGenerationReturn")}{" "}

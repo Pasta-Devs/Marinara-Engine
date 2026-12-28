@@ -60,7 +60,7 @@ async function buildForPhone() {
       platform: "browser",
       logLevel: "silent",
     },
-    { root, mode: "build" },
+    { root },
   );
   const builtins = new Set(found.standIns.map((standIn: { builtin: string }) => standIn.builtin));
   for (const builtin of STAND_INS) assert.ok(builtins.has(builtin), `${builtin} comes from its stand-in`);

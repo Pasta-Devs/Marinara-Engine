@@ -88,7 +88,6 @@ const PRESETS = [
   "#d63031",
 ];
 
-/** Preset gradients */
 const GRADIENT_PRESETS = [
   MARINARA_GRADIENT_PRESET,
   RAINBOW_GRADIENT_PRESET,
@@ -660,7 +659,6 @@ export function ColorPicker({
 
   return (
     <div className={cn("space-y-2", compact && "space-y-1.5")}>
-      {/* Label */}
       {!bare && (
         <>
           <div className="flex items-center justify-between gap-2">
@@ -782,7 +780,6 @@ export function ColorPicker({
             </div>
           </div>
 
-          {/* Solid color mode */}
           {mode === "solid" && (
             <div className="grid gap-2">
               {view === "custom" && solidSliderColor ? (
@@ -831,7 +828,6 @@ export function ColorPicker({
             </div>
           )}
 
-          {/* Gradient mode */}
           {mode === "gradient" && (
             <>
               {/* Gradient preview bar */}
@@ -842,7 +838,6 @@ export function ColorPicker({
 
               {view === "custom" && (
                 <>
-                  {/* Stops */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <p className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -906,7 +901,6 @@ export function ColorPicker({
                     ) : null}
                   </div>
 
-                  {/* Angle */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[0.625rem] text-[var(--muted-foreground)]">

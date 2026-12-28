@@ -1,6 +1,9 @@
+import { stripEngineResultBlocks } from "./engine-result-blocks.js";
 import { stripClockCommandTags } from "./clock-command-tag.js";
 import { stripGameBranchDelimiters } from "./dice-branch.js";
 import { stripSheetCommandTags } from "./sheet-command-tag.js";
+
+export { stripEngineResultBlocks };
 
 /**
  * Strip any unknown `[word: ...]` tag the model invents. Walks the text
@@ -70,9 +73,8 @@ const OOC_TAG_HEAD = /\[[^\S\r\n]*ooc[^\S\r\n]*:/gi;
 
 /**
  * Turn the Game Master's `[OOC: ...]` answers into the plain out-of-character note they are, so the
- * tag strippers do not drop them as an unknown tag (OOC answers to the
- * player vanished and left a lone `---`, so the questions looked ignored). The note keeps its words
- * and reads `(OOC: ...)`; an empty one, or one never closed, is left for the strippers as before.
+ * tag strippers do not drop them as an unknown tag. The note keeps its words and reads
+ * `(OOC: ...)`; an empty one, or one never closed, is left for the strippers.
  */
 export function renderOocNotes(text: string): string {
   if (!/\[[^\S\r\n]*ooc[^\S\r\n]*:/i.test(text)) return text;
@@ -172,32 +174,6 @@ export function stripMapUpdateTag(text: string): string {
 /** Remove dangling closers left behind by malformed or partially stripped tags. */
 export function stripDanglingTagClosers(text: string): string {
   return text.replace(/^[^\S\r\n]*[\]}]+[^\S\r\n]*$/gm, "");
-}
-
-/** Strip the Engine's complete result blocks from a player's message, the combat recap and the report
- *  of an item used, without retrying every unclosed opening tag. */
-export function stripEngineResultBlocks(content: string): string {
-  return stripResultBlocks(stripResultBlocks(content, /\[\/?combat_result\]/gi), /\[\/?item_used\]/gi);
-}
-
-function stripResultBlocks(content: string, tags: RegExp): string {
-  // Remove complete blocks with a forward-only scan. A malformed block with repeated opening tags must
-  // not search the entire suffix for each one.
-  const chunks: string[] = [];
-  let from = 0;
-  let start: number | undefined;
-  for (const tag of content.matchAll(tags)) {
-    if (tag[0][1] !== "/") {
-      start ??= tag.index;
-      continue;
-    }
-    if (start === undefined) continue;
-    chunks.push(content.slice(from, start));
-    from = tag.index + tag[0].length;
-    start = undefined;
-  }
-  chunks.push(content.slice(from));
-  return chunks.join("");
 }
 
 /**
@@ -352,9 +328,9 @@ export function repairGameSpeakerLine(line: string): string {
   );
   const type = parts.find((part) => SPEAKER_TYPE_RE.test(part));
   if (!type) return line;
-  // A thought with no colon at all (`[Saffron Reyes] [thought] ...`
-  // showed as narration) is the thought all the same. Any other type without one may be prose about
-  // the character (`[Alice] [main] [happy] waves.`), and is left as it is.
+  // A thought with no colon at all (`[Saffron Reyes] [thought] ...`) is the thought all the same.
+  // Any other type without one may be prose about the character (`[Alice] [main] [happy] waves.`),
+  // and is left as it is.
   if (rest === null) {
     if (type.toLowerCase() !== "thought") return line;
     rest = line.slice(at);

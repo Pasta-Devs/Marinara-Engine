@@ -419,7 +419,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Updates",
     description: "Version and update controls.",
-    aliases: ["update", "version", "refresh", "release"],
+    aliases: ["update", "version", "refresh", "release", "privacy policy"],
   },
   {
     id: "support-diagnostics",

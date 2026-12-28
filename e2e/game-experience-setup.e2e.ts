@@ -443,11 +443,10 @@ for (const isNewGame of [true, false]) {
     );
     await page.route("**/api/connections", (route) => route.fulfill({ json: wizardConnections }));
     // The Party step's CharacterSelect (#8763) names the party from the library, not the `characters` prop.
-    // The character list answers in pages (#9114).
-    await page.route("**/api/characters?*", (route) =>
+    await page.route("**/api/characters/catalog?*", (route) =>
       route.fulfill({
         json: {
-          items: [{ id: "party-fixture", data: { name: "Companion fixture" } }],
+          items: [{ id: "party-fixture", name: "Companion fixture" }],
           limit: 100,
           offset: 0,
           hasMore: false,

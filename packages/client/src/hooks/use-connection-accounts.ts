@@ -14,6 +14,7 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
+import { noteMadeInIntroduction } from "../lib/ai-introduction";
 import { clearStagedFeatureModels, readStagedFeatureModels } from "../lib/legacy-feature-models";
 import { CONNECTION_SAVE_MUTATION_KEY, connectionKeys, useOutsideReads } from "./use-connections";
 
@@ -23,6 +24,7 @@ export const connectionAccountKeys = {
   catalog: (query: string, limit: number) => [...connectionAccountKeys.all, "catalog", query, limit] as const,
   featureModels: () => [...connectionKeys.all, "feature-models"] as const,
   balance: (id: string, upstream = "") => [...connectionAccountKeys.all, "balance", id, upstream] as const,
+  providerPermissions: () => [...connectionAccountKeys.all, "provider-permissions"] as const,
 };
 
 export const FEATURE_MODELS_PATH = `/app-settings/${FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY}`;
@@ -107,8 +109,11 @@ export function useCreateConnectionAccount() {
           audioGenerationSource?: GenerativeAudioSource;
         },
     ) => api.post<{ account: ConnectionAccountListItem; connectionId: string }>("/connection-accounts", input),
-    // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
-    onSuccess: () => void invalidate(),
+    onSuccess: (created) => {
+      noteMadeInIntroduction("connection", created.connectionId);
+      // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
+      void invalidate();
+    },
   });
 }
 
@@ -242,7 +247,7 @@ export function useMigrateFeatureModels() {
   }, [server]);
 }
 
-/** Removes a saved Model's star (decision 30); `removable` says nothing else keeps the Model. */
+/** Removes a saved Model's star; `removable` says nothing else keeps the Model. */
 export function useUnstarModel() {
   const invalidate = useInvalidateConnections();
   return useMutation({

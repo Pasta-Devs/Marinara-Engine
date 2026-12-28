@@ -129,8 +129,7 @@ const encounterAttackKindSchema = z
   .catch(undefined);
 
 /** The shape a blueprint has to arrive in. Only ever loosened, never tightened: the Game Master
- *  writes prose and numbers, and the Engine checks what it will act on rather than the whole reply.
- *  Hoisted out of the handler so it is built once and a regression can drive it. */
+ *  writes prose and numbers, and the Engine checks what it will act on rather than the whole reply. */
 export const encounterBlueprintSchema = z
   .object({
     party: z.array(

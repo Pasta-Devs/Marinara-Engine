@@ -202,6 +202,7 @@ import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { ImportChatModal, type ImportChatMode } from "../modals/ImportChatModal";
 import { appendImportTags, DEFAULT_IMPORT_TAGS, type ImportTagChoice } from "../modals/ImportTagChecks";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { introductionMakesChat } from "../../lib/ai-introduction-state";
 import { Spinner } from "../ui/Spinner";
 import { Button } from "../ui/Button";
 import { handleMenuKeyDown, MenuItems } from "../ui/Popover";
@@ -1085,7 +1086,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
     (mode: ChatMode) => {
       if (createChat.isPending) return;
       const connectionRows = ((connections ?? []) as Array<{ id: string }>).filter((connection) => !!connection.id);
-      if (connectionRows.length === 0) {
+      if (connectionRows.length === 0 && !introductionMakesChat(useUIStore.getState().aiIntroduction)) {
         setPendingNewChatMode(mode, "sidebar");
         if (isMobileShellViewport()) setSidebarOpen(false);
         return;
@@ -2544,8 +2545,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
         {isBranchRoot && branchRows && (
           // The guide line hangs from the centre of the chat's avatar (px-3 + half of the 28px
           // avatar = 26px; one more column with the multi-select checkbox), and branch names start
-          // under the chat's name. One line per level, like a folder's children — per-row connector
-          // elbows were tried and read as noise in a sidebar this narrow.
+          // under the chat's name. One line per level, like a folder's children: per-row connector
+          // elbows read as noise in a sidebar this narrow.
           <SmoothFolderContent open={isExpanded}>
             <div
               className={cn(
@@ -2787,6 +2788,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   onClick={handleNewChatFromTab}
                   disabled={createChat.isPending}
                   className="ov-new-pill"
+                  data-tour="new-chat"
                   title={t(`navigation.chatSidebar.new.${activeTab}`)}
                   aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
                 >
@@ -2898,6 +2900,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           )}
           title={t(`navigation.chatSidebar.new.${activeTab}`)}
           aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
+          data-tour="new-chat"
         >
           <Plus size="0.8125rem" className="mari-rgb-static-icon" />
         </button>
@@ -3049,6 +3052,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               onClick={handleNewChatFromTab}
               disabled={createChat.isPending}
               className="ov-new-pill ovm-chats-new"
+              data-tour="new-chat"
               title={t(`navigation.chatSidebar.new.${activeTab}`)}
               aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
             >
@@ -3261,7 +3265,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
         )}
       </div>
 
-      {/* Chat list */}
       <div
         ref={chatListRef}
         data-chat-root-drop-zone
@@ -3381,6 +3384,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       activeModeConfig.logoModeClass,
                     )
               }
+              data-tour="new-chat-empty"
             >
               <span>+</span>
               {t(`navigation.chatSidebar.new.${activeTab}`)}
@@ -3456,7 +3460,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
         </div>
       </div>
 
-      {/* Multi-select action bar */}
       {multiSelectMode && (
         <SelectionActionBar
           selectedCount={selectedChatIds.size}

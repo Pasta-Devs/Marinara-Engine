@@ -23,10 +23,12 @@ import {
   createConnectionAccountsStorage,
   pickLimits,
   readUsageKeys,
+  requestEndpoint,
   toAccountListItem,
   accountAllowsLoadedModel,
   type ConnectionAccountRow,
 } from "../services/storage/connection-accounts.storage.js";
+import { isProviderRefused } from "../services/connections/provider-permission.js";
 import { catalogOf, createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { saveConnectionImage } from "./connections.routes.js";
 import { resetMemoryRecallVectorizerCache } from "../services/memory-recall-embedding.js";
@@ -216,6 +218,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
       balanceUserId: account.balanceUserId,
     };
     if (accountBlocksRows(account) || !connectionBalanceSource({ ...account, apiKey })) return null;
+    if (isProviderRefused(requestEndpoint(account))) return null;
     return readConnectionBalance(account.id, refresh, () => fetchConnectionBalance(creds));
   }
 

@@ -46,7 +46,6 @@ import { estimateLorebookEntryTokens, fitLorebookEntryToBudget, processActivated
 import { parseJsonOrNull } from "../../utils/large-json.js";
 import { chatPlayerCardId, lorebookLinkedToCards, readPersonaFields } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -1113,22 +1112,6 @@ export function resolveAndBudgetActivatedLorebookEntriesWithDiagnostics(
   };
 }
 
-export function resolveAndBudgetActivatedLorebookEntries(
-  activatedEntries: ActivatedEntry[],
-  lorebooksById: ReadonlyMap<string, Pick<Lorebook, "name" | "tokenBudget" | "entryLimit">>,
-  tokenBudget: number,
-  maxEntries: number,
-  resolveContent?: LorebookFinalContentResolver,
-): ActivatedEntry[] {
-  return resolveAndBudgetActivatedLorebookEntriesWithDiagnostics(
-    activatedEntries,
-    lorebooksById,
-    tokenBudget,
-    maxEntries,
-    resolveContent,
-  ).selected;
-}
-
 export function resolveBudgetAndRecursivelyActivateLorebookEntriesWithDiagnostics(
   messages: ScanMessage[],
   entries: LorebookEntry[],
@@ -1212,32 +1195,6 @@ export function resolveBudgetAndRecursivelyActivateLorebookEntriesWithDiagnostic
     ),
     budgetSkippedEntries,
   };
-}
-
-export function resolveBudgetAndRecursivelyActivateLorebookEntries(
-  messages: ScanMessage[],
-  entries: LorebookEntry[],
-  options: ScanOptions,
-  maxDepth: number,
-  lorebooksById: ReadonlyMap<string, Pick<Lorebook, "name" | "tokenBudget" | "entryLimit">>,
-  tokenBudget: number,
-  maxEntries: number,
-  resolveContent?: LorebookFinalContentResolver,
-  recursiveLorebookIds?: ReadonlySet<string>,
-  initialActivatedEntries: ActivatedEntry[] = [],
-): ActivatedEntry[] {
-  return resolveBudgetAndRecursivelyActivateLorebookEntriesWithDiagnostics(
-    messages,
-    entries,
-    options,
-    maxDepth,
-    lorebooksById,
-    tokenBudget,
-    maxEntries,
-    resolveContent,
-    recursiveLorebookIds,
-    initialActivatedEntries,
-  ).selected;
 }
 
 type LorebookScanArgs = Parameters<typeof scanLorebooks>;
@@ -1401,7 +1358,7 @@ async function scanLorebooks(
     providerOptions &&
     !options?.forcedEntriesOnly &&
     // With every claim selected for a provider, the collector also hands back the books of one released since.
-    (hasCapabilityLorebookProviders() || providerOptions.claimsAreProviders)
+    hasCapabilityLorebookProviders()
       ? await collectCapabilityLorebookContributions({
           ...providerOptions,
           chatId: options?.chatId,
@@ -2041,7 +1998,6 @@ async function scanLorebooks(
   // When neither overrides nor chatId is present (e.g. test scan), do nothing —
   // don't modify global state or return overrides.
 
-  // Process into injectable content
   const updatedTimingMap = previewOnly
     ? undefined
     : updateTimingStatesForScan(allEntries, finalActivated, timingStates, currentMessageIndex);

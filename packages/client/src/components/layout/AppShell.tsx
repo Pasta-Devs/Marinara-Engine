@@ -46,6 +46,7 @@ import {
 } from "../../stores/ui.store";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
+import { observeAddedElements } from "../../lib/observe-added-elements";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
 import { useChat, useChats, useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
@@ -63,6 +64,7 @@ import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { deepActiveElement, isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { isIntroductionOpen } from "../../lib/ai-introduction-state";
 import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
@@ -248,6 +250,9 @@ function takeDesktopSidebarBeforeTouch(): string | null {
   }
 }
 
+const AiIntroduction = lazy(() =>
+  import("../onboarding/AiIntroduction").then((module) => ({ default: module.AiIntroduction })),
+);
 const OnboardingTutorial = lazy(() =>
   import("../onboarding/OnboardingTutorial").then((module) => ({ default: module.OnboardingTutorial })),
 );
@@ -1336,7 +1341,7 @@ export function AppShell({
   const debouncedCheckOverflow = useCallback(() => {
     if (overflowTimerRef.current) clearTimeout(overflowTimerRef.current);
     // Measured at the start of a frame, where the browser lays the page out anyway; a bare timer
-    // forced an extra full restyle between React's commits (each Chat settings open paid one).
+    // would force an extra full restyle between React's commits.
     overflowTimerRef.current = setTimeout(() => window.requestAnimationFrame(checkOverflow), 100);
   }, [checkOverflow]);
 
@@ -1374,6 +1379,8 @@ export function AppShell({
   const gameAssetsBrowserOpen = useUIStore((s) => s.gameAssetsBrowserOpen);
   const hasCompletedOnboarding = useUIStore((s) => s.hasCompletedOnboarding);
   const deviceWalkthroughDue = useDeviceWalkthroughDue();
+  // #11696: its code loads only for a new install that is asked, and while it runs.
+  const introductionOpen = useUIStore((s) => s.settingsSyncReady && isIntroductionOpen(s)) && overhaulEnabled;
   const activeChatId = useChatStore((s) => s.activeChatId);
   // Home remembers its tab for Back from an editor; opening a chat starts it over on the first tab, as leaving Home did.
   useEffect(() => {
@@ -2004,7 +2011,14 @@ export function AppShell({
   }, [trackerPanelDockToEdge]);
 
   useLayoutEffect(() => {
-    if (shellOverlayMode || trackerPanelVisible || !trackerPanelSurfaceAvailable) return;
+    if (
+      shellOverlayMode ||
+      trackerPanelVisible ||
+      !trackerPanelSurfaceAvailable ||
+      !trackerPanelEnabled ||
+      !trackerPanelOpen
+    )
+      return;
 
     let frame = 0;
     let discoveryObserver: MutationObserver | null = null;
@@ -2038,8 +2052,7 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, TRACKER_PANEL_TOGGLE_SELECTOR, scheduleUpdate);
     }
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
@@ -2059,6 +2072,8 @@ export function AppShell({
     shellOverlayMode,
     trackerPanelSurfaceAvailable,
     trackerPanelVisible,
+    trackerPanelEnabled,
+    trackerPanelOpen,
     updateTrackerPanelToggleAnchor,
   ]);
 
@@ -2100,8 +2115,11 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(
+        mainRef.current,
+        `${TOP_BAR_SELECTOR}, ${TRACKER_PANEL_ANCHOR_SELECTOR}`,
+        scheduleUpdate,
+      );
     }
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
@@ -2263,8 +2281,7 @@ export function AppShell({
     // measure, so a miss re-arms it; otherwise the panel would stay unmeasured and hidden (#7188).
     const discoverChatColumn = () => {
       if (discoveryObserver || !mainRef.current) return;
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, ROLEPLAY_CHAT_COLUMN_SELECTOR, scheduleUpdate);
     };
     function scheduleUpdate() {
       if (frame) window.cancelAnimationFrame(frame);
@@ -3061,6 +3078,11 @@ export function AppShell({
       {!SPLIT_PANE && (!hasCompletedOnboarding || deviceWalkthroughDue) && (
         <Suspense fallback={null}>
           <OnboardingTutorial />
+        </Suspense>
+      )}
+      {introductionOpen && (
+        <Suspense fallback={null}>
+          <AiIntroduction />
         </Suspense>
       )}
       <GlobalOmnibar />

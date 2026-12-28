@@ -54,6 +54,7 @@ import type { ConnectionAccountRow } from "../storage/connection-accounts.storag
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
 import { normalizeVideoService } from "../video/video-generation.js";
 import { discoverQuietly, type KeyedConnection } from "./model-discovery.js";
+import { isProviderRefused } from "./provider-permission.js";
 import {
   DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL,
   DEFAULT_ATLAS_CLOUD_VIDEO_MODEL,
@@ -482,6 +483,8 @@ export async function checkConnectionAccess(
   const useSavedKey = !!account && baseUrl.replace(/\/+$/, "") === savedUrl;
   const apiKey = typedKey || (account && useSavedKey ? decryptConnectionKey(account.apiKeyEncrypted ?? "") : "");
   if (!baseUrl) return { supported: true, reachable: false, keyOk: null, modelCount: null, status: null, error: null };
+  // Nothing goes to a provider the person said no to on a phone, so there is nothing to say about its address.
+  if (isProviderRefused(baseUrl)) return { supported: false };
 
   // ponytail: this only stops waiting; the fetch runs on until the OS gives up. Pass a signal into discovery if that matters.
   const timedOut = {
@@ -893,8 +896,8 @@ export async function diagnoseClaudeSubscription(conn: KeyedConnection) {
 export const TEST_MESSAGE_TIMEOUT_MS = 120_000;
 
 /**
- * Sends "hi" to the connection's model. The test has a time limit, and `signal` (the page closing the request, as
- * Cancel does) stops it early: on a stuck model it used to spin with no limit and no way out.
+ * Sends "hi" to the connection's model. The test has a time limit, and `signal` (the page closing the request,
+ * as Cancel does) stops it early: a stuck model would otherwise spin with no limit and no way out.
  */
 export async function testChatMessage(
   conn: KeyedConnection,

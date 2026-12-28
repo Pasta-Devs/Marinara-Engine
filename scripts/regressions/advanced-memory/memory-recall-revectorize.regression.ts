@@ -20,6 +20,7 @@ import { createChatsStorage } from "../../../packages/server/src/services/storag
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
 import { localEmbed } from "../../../packages/server/src/platform/local-models/local-embedder.js";
 import { DATA_DIR } from "../../../packages/server/src/utils/data-dir.js";
+import { shortVector } from "../../../packages/server/src/utils/short-vector.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-memory-revectorize-"));
 process.env.FILE_STORAGE_DIR = dir;
@@ -159,6 +160,80 @@ try {
     "test:new-768:plain-v1",
     "rebuilt memory chunks persist the active provider/model/profile identity",
   );
+
+  // A model on this machine gives 32-bit floats. They are saved with the digits they need, and other numbers as they are.
+  {
+    const float32 = [0.1, -0.05, 1e-9, 1e-20, 2 ** -149, 0, 1, 1 / 3, -Math.PI / 100].map(Math.fround);
+    assert.deepEqual(
+      shortVector(float32).map(Math.fround),
+      float32,
+      "every number reads back as the same 32-bit float",
+    );
+    assert.deepEqual(shortVector([Math.fround(0.1), -Math.fround(0.05), 0, 0.5]), [0.1, -0.05, 0, 0.5]);
+    const mixed = [Math.fround(0.1), 0.1];
+    assert.deepEqual(shortVector(mixed), mixed, "one number that is no 32-bit float leaves the whole vector alone");
+
+    const saveVector = async (chatId: string, vector: number[]) => {
+      await db.insert(chats).values({ id: chatId, name: chatId, mode: "conversation" });
+      for (let index = 0; index < 5; index += 1) {
+        await db.insert(messages).values({
+          id: `${chatId}-${index}`,
+          chatId,
+          role: "user",
+          content: `Turn ${index}`,
+          createdAt: `2026-08-10T10:00:0${index}.000Z`,
+        });
+      }
+      const options = {
+        embeddingSource: { spaceId: "test:digits", label: "digits", embed: async () => [vector] },
+      };
+      await chunkAndEmbedMessages(db, chatId, { userName: "User", characterNames: {} }, options);
+      const [recalled] = await recallMemories(db, "query", [chatId], options);
+      assert.ok(recalled && Math.abs(recalled.similarity - 1) < 1e-7, "the saved vector still matches its query");
+      const [row] = await db.select().from(memoryChunks).where(eq(memoryChunks.chatId, chatId));
+      return row!.embedding as string;
+    };
+    const local = Array.from({ length: 384 }, (_, index) => Math.fround(Math.sin(index + 1) / 14));
+    const savedLocal = await saveVector("digits-local", local);
+    assert.deepEqual((JSON.parse(savedLocal) as number[]).map(Math.fround), local);
+    assert.ok(savedLocal.length < JSON.stringify(local).length * 0.65, "a 32-bit vector takes much less text");
+    const remote = Array.from({ length: 384 }, (_, index) => Math.sin(index + 1) / 14);
+    assert.equal(await saveVector("digits-remote", remote), JSON.stringify(remote));
+  }
+
+  // Imported messages can share both timestamps at the edges of a chunk. Count every one of them.
+  await db.insert(chats).values({ id: "ties", name: "Ties", mode: "conversation" });
+  for (const [index, second] of [0, 0, 1, 2, 2].entries()) {
+    await db.insert(messages).values({
+      id: `tie-${index}`,
+      chatId: "ties",
+      role: "user",
+      content: `Turn ${index}`,
+      createdAt: `2026-08-10T10:00:0${second}.000Z`,
+    });
+  }
+  const checkTies = async () => {
+    await chunkAndEmbedMessages(
+      db,
+      "ties",
+      { userName: "User", characterNames: {} },
+      {
+        embeddingSource: {
+          spaceId: "test:ties",
+          label: "ties",
+          async embed(texts) {
+            return texts.map(() => [1]);
+          },
+        },
+      },
+    );
+    return db.select().from(memoryChunks).where(eq(memoryChunks.chatId, "ties"));
+  };
+  const initialTies = await checkTies();
+  assert.equal(initialTies.length, 1);
+  assert.deepEqual(await checkTies(), initialTies, "equal timestamps at both ends leave the original chunk intact");
+  await db.delete(messages).where(eq(messages.id, "tie-1"));
+  assert.deepEqual(await checkTies(), [], "losing one message invalidates the chunk even when both anchors remain");
 
   for (let index = 5; index < 35; index += 1) {
     await db.insert(messages).values({

@@ -396,7 +396,7 @@ export function PromptOverridesEditorBody({
                     ? localizeUi("settings.promptOverrides.roleplayGalleryVideoDirector.durationSeconds")
                     : variable.description
                 }
-                // Compact regular-weight chips keep two per row in the default panel width, as before #7174.
+                // Compact regular-weight chips keep two per row in the default panel width (#7174).
                 className="mari-chrome-control--regular-label font-mono text-[0.6rem]"
               >
                 <Code2 size="0.625rem" />

@@ -1024,7 +1024,7 @@ export function hasVisibleGameNarrationText(content: string): boolean {
     if (content.slice(from, match.index).trim()) return true;
     const bodyStart = match.index + match[0].length;
     const end = content.indexOf("}", bodyStart);
-    // Empty or unclosed tags were not matched by the legacy expression and stay visible.
+    // Empty or unclosed tags stay visible.
     if (end <= bodyStart) return true;
     if (content.slice(bodyStart, end).trim()) return true;
     from = end + 1;

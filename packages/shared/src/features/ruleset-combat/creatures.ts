@@ -173,8 +173,7 @@ export const RULESET_BESTIARY_NAMED_MOST = 3;
  * The bestiary creatures some words name, by label as whole words with case aside (a plural's s or es
  * on the last word too), longest names first and each once, up to `most`: the player's "the Giant
  * Crocodile from the river" names the Giant Crocodile, and not the Crocodile inside it. What lets the
- * Game Master use the entry rather than invent one (an "Enraged River Queen" was
- * made up for the SRD's own Giant Crocodile).
+ * Game Master use the entry rather than invent one.
  */
 export function rulesetBestiaryNamedIn(
   catalogs: RulesetCatalogEntriesById,
@@ -528,7 +527,7 @@ export function rulesetStatBlockFromCreature(
 export function rulesetTierStatBlock(
   definition: RulesetDefinition,
   tierId: string | undefined,
-  /** What the Game Master called its attacks, each one the tier's numbers under that name (an invented duelist's Rapier and Dagger both read "Attack"). */
+  /** What the Game Master called its attacks, each one the tier's numbers under that name. */
   names: readonly string[] = [],
 ): { block: RulesetStatBlock; tier: RulesetCombatThreatTier } | null {
   const combat = definition.combat;
@@ -573,10 +572,9 @@ export interface RulesetWrittenAttack {
 const RULESET_AREA_RECHARGE_USUAL = { dice: { count: 1, sides: 6 }, from: 5 } as const;
 
 /**
- * Whether an invented action lands in an area, by its writer's words (an
- * invented young red dragon's Rot Breath rolled to hit one hero every round): a breath by its name, a
- * cone or a line by its name or what was written of it, or one marked as an area. The shape it was
- * said to take; null for a blow at one.
+ * Whether an invented action lands in an area, by its writer's words: a breath by its name, a cone or
+ * a line by its name or what was written of it, or one marked as an area. The shape it was said to
+ * take; null for a blow at one.
  */
 export function rulesetWrittenArea(written: RulesetWrittenAttack): { breath: boolean; shape?: "cone" | "line" } | null {
   const words = `${written.name} ${written.description ?? ""}`.toLowerCase().split(/[^\p{L}\p{N}]+/u);
@@ -742,9 +740,8 @@ function halvedForArea<D>(damage: D, sides: number): D {
 }
 
 /**
- * A reaction a creature of this ruleset's bestiaries has, found by its name, as a stat block takes it
- * (the Game Master gave an invented duelist a "Parry", which nothing in the
- * fight could read). The first creature holding one of that name lends it; null when none does.
+ * A reaction a creature of this ruleset's bestiaries has, found by its name, as a stat block takes
+ * it. The first creature holding one of that name lends it; null when none does.
  */
 export function rulesetBestiaryReaction(
   definition: RulesetDefinition,
@@ -848,11 +845,10 @@ export function rulesetTierPointCaps(
 }
 
 /**
- * What a boss given points with nothing priced out of them buys with those points (a "Lich Morrigast" asked for as the SRD lich, a Pale Master and a Big Grakka each fought
- * with none): the legendary actions of the bestiary creature its name names ("Lich" in "Lich
- * Morrigast", the longest name that fits), or else its own, a cantrip where it casts, a move, its
- * weakest attack at 1 and its best at 2. None costs more than it has, none is a lair's, and the boss's
- * tier holds them with the rest of it afterwards, so a lich's numbers on a lesser boss are that boss's.
+ * What a boss given points with nothing priced out of them buys with those points: the legendary actions of the
+ * bestiary creature its name names ("Lich" in "Lich Morrigast", the longest name that fits), or else its own, a cantrip
+ * where it casts, a move, its weakest attack at 1 and its best at 2. None costs more than it has, none is a lair's, and
+ * the boss's tier holds them with the rest of it afterwards, so a lich's numbers on a lesser boss are that boss's.
  */
 export function rulesetUnpricedLegendary(
   definition: RulesetDefinition,
@@ -880,7 +876,7 @@ export function rulesetUnpricedLegendary(
         .toLowerCase()
         .replace(/[^\p{L}\p{N}]+/gu, " ")
         .trim();
-      // A one-word name also fits a word that ends in it, its label 4 letters or more (an "Archlich" found no lich).
+      // A one-word name also fits a word that ends in it, its label 4 letters or more ("Archlich" finds the lich).
       const fitsName =
         words.includes(` ${label} `) ||
         (label.length >= 4 && !label.includes(" ") && spoken.some((word) => word.endsWith(label)));
@@ -930,7 +926,7 @@ export function rulesetUnpricedLegendary(
         !action.sequence &&
         !action.charge &&
         // One that waits on a recharge or a count of uses is that one action, never a second copy with
-        // its own (a dragon's bought Fire Breath ignored its breath's recharge).
+        // its own.
         !action.recharge &&
         !(action as { uses?: unknown }).uses &&
         budgets.has(action.budget) &&

@@ -16,7 +16,7 @@ const { APP_VERSION } = await import("../../packages/shared/src/constants/defaul
 const { MAX_MODEL_ID_LENGTH, MAX_PINNED_MODELS, parsePinnedModels } =
   await import("../../packages/shared/src/types/connection.js");
 const { sanitizeProfileTableRows, quarantineProfileApiConnectionRow, quarantineProfileConnectionAccountRow } =
-  await import("../../packages/server/src/routes/backup.routes.js");
+  await import("../../packages/server/src/services/backup/profile-rows.js");
 const { connectionAccounts } = await import("../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../packages/server/src/db/file-query.js");
 const { connectionsRoutes } = await import("../../packages/server/src/routes/connections.routes.js");

@@ -130,10 +130,11 @@ To replace all fields, return a list. After this reply, only `Coins` and `Ration
 
 When nothing changed, the agent can return `{}`.
 
-- **Names**: Marinara finds a field by its name. Capital letters and extra spaces do not matter. A field without a name is ignored. A whole list saves each name the way the agent wrote it, so ask for the exact names.
-- **Values**: write every value in quotation marks, numbers too: `"10"`, not `10`. Without them, the main model sees an empty value.
+- **Names**: Marinara finds a field by its name. Capital letters and extra spaces do not matter. A field without a name is ignored. A whole list saves each name the way the agent wrote it, except on a field with a lock, so ask for the exact names.
+- **Values**: write text in quotation marks. A number works with or without them: Marinara saves `10` as the text `"10"`.
 - **Locks**: a [locked](../roleplay/hud-and-trackers.md#lock-mode) value stays as it is. Neither `removed` nor a list without the field deletes it. This is the same for every tracker result type.
-- **Phase**: choose **Parallel** or **Post-Processing**. Marinara does not save the tracker result of a **Pre-Generation** agent.
+- **Phase**: choose **Parallel** or **Post-Processing**. Marinara does not save the tracker result of a **Pre-Generation** agent, and the editor shows a note when you combine the two.
+- **Where it shows**: in Roleplay, what the agent saves shows in the [HUD](../roleplay/hud-and-trackers.md#the-hud-widgets) and goes into the main prompt. You do not need the matching downloadable tracker for that. You can edit and lock the values there. For **Persona Stats**, the agent's own **Persona fields** switches decide what shows while the downloadable **Persona Stats** is off.
 
 The other types work the same way, with these differences:
 

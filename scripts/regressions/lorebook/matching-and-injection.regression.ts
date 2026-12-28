@@ -15,7 +15,7 @@ import {
 import { formatMemoryRecallEmbeddingTexts } from "../../../packages/server/src/services/memory-recall-embedding.js";
 import {
   filterRelevantLorebooks,
-  resolveAndBudgetActivatedLorebookEntries,
+  resolveAndBudgetActivatedLorebookEntriesWithDiagnostics,
   scopeLorebookScanResultToCharacterContext,
 } from "../../../packages/server/src/services/lorebook/index.js";
 import { scanForActivatedEntries } from "../../../packages/server/src/services/lorebook/keyword-scanner.js";
@@ -1125,7 +1125,7 @@ const cases: RegressionCase[] = [
       const semanticCurrent = mixedMatches.find((match) => match.entry.id === "entry-semantic-current");
       assert.equal(semanticCurrent?.matchedCurrentContext, true);
 
-      const budgetedMixedMatches = resolveAndBudgetActivatedLorebookEntries(
+      const { selected: budgetedMixedMatches } = resolveAndBudgetActivatedLorebookEntriesWithDiagnostics(
         mixedMatches,
         new Map([["book-semantic", { name: "Semantic Book", tokenBudget: 0, entryLimit: 100 }]]),
         6,

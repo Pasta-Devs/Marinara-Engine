@@ -2,6 +2,7 @@ import type { DB } from "../db/connection.js";
 import { z } from "zod";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { logDebugOverride } from "../lib/logger.js";
+import { requireTranslatorPermission } from "./connections/provider-permission.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
 import { createChatsStorage } from "./storage/chats.storage.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
@@ -236,6 +237,7 @@ async function translateWithAI(
 
   const conn = await connections.getWithKey(input.connectionId);
   if (!conn) {
+    await connections.throwIfHeldBack(input.connectionId);
     throw Object.assign(new Error("API connection not found"), { statusCode: 400 });
   }
 
@@ -336,6 +338,7 @@ async function translateWithDeepLX(input: z.infer<typeof translateSchema>) {
     });
   });
 
+  requireTranslatorPermission(url.href);
   const response = await safeFetch(url.toString(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -393,6 +396,7 @@ async function translateWithDeepL(input: z.infer<typeof translateSchema>) {
   const isFree = input.deeplApiKey.endsWith(":fx");
   const apiUrl = isFree ? "https://api-free.deepl.com/v2/translate" : "https://api.deepl.com/v2/translate";
 
+  requireTranslatorPermission(apiUrl);
   const response = await safeFetch(apiUrl, {
     method: "POST",
     headers: {
@@ -436,6 +440,7 @@ async function translateWithGoogle(input: z.infer<typeof translateSchema>) {
   url.searchParams.set("dt", "t");
   url.searchParams.set("q", input.text);
 
+  requireTranslatorPermission(url.href);
   const response = await safeFetch(url.toString(), {
     signal: AbortSignal.timeout(15_000),
     maxResponseBytes: 1024 * 1024,

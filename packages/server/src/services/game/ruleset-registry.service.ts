@@ -2,9 +2,9 @@
 //
 // Reads every installed package's `ruleset.json` plus every community ruleset the user imported,
 // validates them as data, and resolves the ruleset a game pinned at creation
-// (`chat.metadata.gameRuleset`). No pin means `engine-legacy`: today's behaviour, untouched. A pin
-// this install cannot honour is reported, never reinterpreted — the game's arithmetic must not
-// change silently because a package went away or is older than the pin.
+// (`chat.metadata.gameRuleset`). No pin means `engine-legacy`, the Engine's own rules. A pin this
+// install cannot honour is reported, never reinterpreted — the game's arithmetic must not change
+// silently because a package went away or is older than the pin.
 //
 // Official rulesets are keyed by their bare id and community ones by their NAMESPACED id, so an
 // import can never shadow a package's ruleset and two authors' `v20` are two entries. The import
@@ -399,11 +399,9 @@ export function createRulesetRef(registered: RegisteredRuleset): RulesetRef {
  *  invalidation. Throws when the sources cannot be read, for a caller that must tell "none
  *  installed" from "could not look".
  *
- *  `db` defaults to the process's own connection — the same instance `app.db` is decorated with —
- *  because this function is already the wrapper that reaches for live state (it does the same with
- *  `capabilityPackageManager`). Resolving it here rather than at each call site is what guarantees
- *  that every path which resolves a pin sees imported rulesets; `buildRulesetRegistry` stays the
- *  pure, injectable core. */
+ *  `db` defaults to the process's own connection, the same instance `app.db` is decorated with, so
+ *  every path that resolves a pin sees imported rulesets; `buildRulesetRegistry` stays the pure,
+ *  injectable core. */
 export async function readRulesetRegistry(db?: DB): Promise<RulesetRegistry> {
   const [sources, community, overlayFiles] = await Promise.all([
     capabilityPackageManager.rulesetSources(),

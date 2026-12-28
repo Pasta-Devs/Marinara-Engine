@@ -2644,6 +2644,7 @@ test("Render in-line shows each illustrate command's images where the command wa
     const placed = message.locator("[data-roleplay-inline-illustration]");
     await expect(placed).toHaveCount(2);
     await expect(placed.locator("img")).toHaveCount(2);
+    await expect(message.locator("p [data-roleplay-inline-illustration]")).toHaveCount(0);
     // Each image sits after the paragraph its command followed, inside the message text.
     const before = await placed.evaluateAll((elements) =>
       elements.map((element) => {

@@ -2,7 +2,7 @@
 // search ranking, and the text the tools return. platform/mari-documentation-files.ts finds and reads the files, and
 // documentation-tools.ts re-exports these.
 
-// docs/contrib maps contributor PR series; quick answers cited its headings ("A4c. Shutdown") to users.
+// docs/contrib maps contributor PR series, whose headings quick answers must not cite to users.
 export const EXCLUDED_DOC_DIRS = new Set(["evidence", "pr-evidence", "screenshots", "examples", "i18n", "contrib"]);
 /** The only docs/development files that are user docs; the docs viewer lists the same set, in this order. */
 export const USER_DEVELOPMENT_DOCS = [

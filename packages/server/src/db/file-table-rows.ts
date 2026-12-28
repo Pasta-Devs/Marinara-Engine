@@ -15,6 +15,7 @@ import {
   type AnyFileTable,
 } from "./file-schema.js";
 import { parseJsonRecord } from "../utils/large-json.js";
+import { isPackedVector, packVector, vectorNumbers } from "../utils/packed-vector.js";
 
 export type Row = any;
 export type Table = AnyFileTable;
@@ -242,9 +243,9 @@ const SHARD_KEY_COLUMNS: Record<string, string> = {
 };
 // Deliberately mutable, unlike the arrays it mirrors: SHARDED_TABLES aliases
 // FILE_BACKED_TABLES, so a registered table becomes "sharded" by array identity
-// the instant it is pushed. If this set were the module-load snapshot it once
-// was, the load, flush and delete paths would each classify that same table
-// differently. Registration writes both, together, or neither.
+// the instant it is pushed. A module-load snapshot here would make the load,
+// flush and delete paths classify that table differently. Registration writes
+// both, together, or neither.
 export const SHARDED_TABLE_SET = new Set<string>(SHARDED_TABLES);
 
 export const WINDOWS_RESERVED_BASENAMES = new Set([
@@ -282,9 +283,6 @@ export const UNASSIGNED_SHARD_KEY = "orphaned-rows";
 
 const FILE_BACKED_TABLE_SET = new Set<string>(FILE_BACKED_TABLES);
 
-// Parent→child delete graph. Exported as the single source of truth: the Mari
-// DB CLI (services/mari-db) consumes it for cascade deletes and its
-// dangling-reference validator, so every new relation added here reaches both.
 /**
  * Tables whose rows are claims against a provider budget: a commit that survives in memory
  * but not on disk would hand back capacity that was already spent, so these flush durably
@@ -332,6 +330,9 @@ export const CASCADE_DANGLING_EXEMPT_PREFIXES: Readonly<Record<string, string>> 
   "game_engine_state.messageId": IMPORTED_GAME_ENGINE_ANCHOR_PREFIX,
 };
 
+// Parent→child delete graph. Exported as the single source of truth: the Mari
+// DB CLI (services/mari-db) consumes it for cascade deletes and its
+// dangling-reference validator, so every new relation added here reaches both.
 export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; parentKey: string; childKey: string }> =
   [
     {
@@ -415,10 +416,9 @@ export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; 
     // #5073: a Mari workspace chat's attached context is scoped to it and must
     // not outlive it (a leaked shard + stale injection into a reused chat id).
     { parent: "chats", child: "mari_workspace_context", parentKey: "id", childKey: "chatId" },
-    // The influences/notes schemas declare onDelete: cascade on BOTH chat
-    // FKs, but the graph never carried them — the rows outlived their chats
-    // (invisible inside the old monolith; a permanent leaked shard file once
-    // the tables sharded, and stale injections if a chat id is ever reused).
+    // The influences/notes schemas declare onDelete: cascade on BOTH chat FKs.
+    // Without all four, the rows outlive their chats: a permanent leaked shard
+    // file, and stale injections if a chat id is ever reused.
     { parent: "chats", child: "ooc_influences", parentKey: "id", childKey: "sourceChatId" },
     { parent: "chats", child: "ooc_influences", parentKey: "id", childKey: "targetChatId" },
     { parent: "chats", child: "conversation_notes", parentKey: "id", childKey: "sourceChatId" },
@@ -597,10 +597,11 @@ function defaultForColumn(column: ColumnMeta) {
 
 /**
  * Columns whose JSON-array-of-floats string values are held in memory as
- * Float64Array (#5592). Embeddings are the single largest block in a
- * heavy profile's heap: an ~8 KB one-byte string per chunk becomes ~6 KB of
- * off-V8-heap ArrayBuffer, and recall consumes the parsed vector directly
- * instead of JSON.parsing every chunk per query. On disk nothing changes —
+ * typed arrays (#5592): Float32Array when its numbers give the text back,
+ * Float64Array otherwise. Embeddings are the single largest block in a
+ * heavy profile's heap: a local model's 384 numbers are 5 to 8 KB of text and
+ * 1.5 KB of off-V8-heap ArrayBuffer, and recall consumes the vector directly
+ * instead of JSON.parsing every chunk per query. On disk nothing changes:
  * rows are serialized back to the exact original text (packVectorValue packs
  * only when the round trip is byte-identical), so this needs no
  * STORAGE_VERSION bump and no migration.
@@ -619,30 +620,23 @@ function packVectorValue(value: unknown): unknown {
     if (!Array.isArray(parsed) || parsed.length === 0) return value;
     // Pack only when re-serialization is byte-identical, so a flush can never
     // rewrite a stored value — non-canonical text (e.g. "1.0") stays a string.
-    // The parsed array is checked, not the packed vector: a number copies into
-    // a Float64Array exactly, so both serialize to the same text, and this
-    // skips copying every vector back out into an array just to stringify it.
+    // The parsed array is checked, not the packed vector: vectorNumbers gives
+    // exactly these numbers back, so both serialize to the same text.
     if (JSON.stringify(parsed) !== value) return value;
-    const vector = new Float64Array(parsed.length);
-    for (let index = 0; index < parsed.length; index += 1) {
-      const entry: unknown = parsed[index];
-      if (typeof entry !== "number") return value;
-      vector[index] = entry;
-    }
-    return vector;
+    return parsed.every((entry): entry is number => typeof entry === "number") ? packVector(parsed) : value;
   } catch {
     return value;
   }
 }
 
-function unpackVectorValue(value: unknown): unknown {
-  if (value instanceof Float64Array) return JSON.stringify(Array.from(value));
-  return value;
+/** A value an update writes to column `key`, as the store keeps it in memory. */
+export function residentValue(meta: TableMeta, key: string, value: unknown): unknown {
+  return VECTOR_TEXT_COLUMNS[meta.name]?.has(key) ? packVectorValue(value) : value;
 }
 
 /**
  * Serialize rows for a shard/table file, restoring packed vector columns to
- * their original strings. A packed Float64Array would otherwise stringify as
+ * their original strings. A packed vector would otherwise stringify as
  * an index-keyed object and corrupt the shard. Tables without vector columns
  * pass through with zero copying.
  */
@@ -652,7 +646,7 @@ export function serializeTableRows(table: string, rows: Row[]): string {
   return JSON.stringify(
     rows.map((row) => {
       for (const key of vectorColumns) {
-        if (row[key] instanceof Float64Array) return unpackVectorColumns(table, { ...row });
+        if (isPackedVector(row[key])) return unpackVectorColumns(table, { ...row });
       }
       return row;
     }),
@@ -724,9 +718,7 @@ export function assertUniqueRow(meta: TableMeta, rows: Row[], row: Row, excluded
 
 /**
  * Hash index over a table's unique keys, so a batch insert checks each new row in O(1) instead of
- * scanning every resident row. The linear scan made bulk imports quadratic: a SillyTavern import of
- * a few thousand chats spent nearly all of its time comparing each new message against every
- * message already in memory, and looked hung.
+ * scanning every resident row, which would make a bulk import quadratic.
  *
  * An index belongs to one table array. Every mutation installs a new array, so a cached index is
  * looked up by array identity and is moved to the next array only by the insert that built it.
@@ -855,7 +847,7 @@ export function cloneRow(row: Row) {
  * round trip keeps orderBy-less query results identical, ties included.
  * Boot's eager loader keeps its own (createdAt, primaryKey) comparator: it
  * concatenates MANY shards, where the id tiebreak buys cross-shard
- * determinism — restart tie order is unchanged from released behavior.
+ * determinism.
  */
 export function compareRowOrder(a: Row, b: Row) {
   return String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
@@ -863,9 +855,9 @@ export function compareRowOrder(a: Row, b: Row) {
 
 /**
  * Where `row` goes in rows kept in compareRowOrder: after every row that sorts at or before it.
- * Newest-last is the usual case and costs one comparison. Otherwise a binary search: the old scan
- * walked back from the end, which made importing old chats (SillyTavern history with past dates)
- * compare each new message against nearly every message already loaded.
+ * Newest-last is the usual case and costs one comparison. Otherwise a binary search: a walk back
+ * from the end would compare each message of an old imported chat (SillyTavern history with past
+ * dates) against nearly every message already loaded.
  */
 export function upperBoundInRowOrder(rows: Row[], row: Row, low = 0): number {
   let high = rows.length;
@@ -993,13 +985,11 @@ export function compareValues(left: unknown, right: unknown) {
 }
 
 function matchesLike(value: unknown, pattern: unknown) {
-  // SQL-LIKE semantics: % and _ match across newlines too ([\s\S], not dot) — `.`
-  // without the s flag silently failed on multi-line values, which broke substring
-  // searches over comment fields and, worse, let a crafted multi-line value escape
-  // a notLike() namespace boundary (a non-match inverts to true).
+  // SQL-LIKE semantics: % and _ match across newlines too ([\s\S], not dot). A dot would
+  // miss multi-line values in substring searches and, worse, let a crafted multi-line value
+  // escape a notLike() namespace boundary (a non-match inverts to true).
   const escaped = String(pattern ?? "")
-    // Escape every regex metacharacter, including * and ? — in SQL LIKE only % and _ are wildcards,
-    // so * and ? are literals; leaving them unescaped made "*" throw and "a*b"/"a?b" match non-literally.
+    // Escape every regex metacharacter, including * and ?: in SQL LIKE only % and _ are wildcards.
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace(/%/g, "[\\s\\S]*")
     .replace(/_/g, "[\\s\\S]");
@@ -1007,10 +997,9 @@ function matchesLike(value: unknown, pattern: unknown) {
 }
 
 /**
- * Membership sets resolved once per condition object (#5592). The
- * per-row form re-materialized the values array and ran Array.includes for
- * EVERY scanned row — O(rows x values) plus one array allocation per row, the
- * quadratic factor behind the #3402 post-generation stall. Entries that are
+ * Membership sets resolved once per condition object (#5592): resolving the
+ * values array and running Array.includes for EVERY scanned row costs
+ * O(rows x values) plus one array allocation per row (#3402). Entries that are
  * neither columns nor arrays are exactly the ones resolveValue returns
  * unchanged, so their resolved set is row-independent and cacheable. Condition
  * objects are created fresh by file-query.ts and never mutated, which makes
@@ -1153,14 +1142,17 @@ export function evaluateCondition(condition: Condition, ctx: RowContext): boolea
   return comparison >= 0;
 }
 
-export function orderSpec(ordering: Ordering, ctx: RowContext): { value: unknown; direction: "asc" | "desc" } {
-  if (isColumn(ordering)) {
-    return { value: resolveValue(ordering, ctx), direction: "asc" };
+/** Resolve a sort column once per query, including the table name and the row's property key. */
+export function orderSpec(ordering: Ordering): { read: (ctx: RowContext) => unknown; direction: "asc" | "desc" } {
+  const wrapped = isFileOrdering(ordering);
+  const direction = wrapped ? ordering.direction : "asc";
+  const value = wrapped ? ordering.value : ordering;
+  const column = getColumnMeta(value);
+  if (column && isFileColumn(value) && value.table) {
+    const table = tableNameOf(value.table);
+    return { direction, read: (ctx) => ctx.rows[table]?.[column.key] };
   }
-  if (isFileOrdering(ordering)) {
-    return { value: resolveValue(ordering.value, ctx), direction: ordering.direction };
-  }
-  return { value: undefined, direction: "asc" };
+  return { direction, read: (ctx) => (wrapped ? resolveValue(value, ctx) : undefined) };
 }
 
 /** Restore packed vector columns to their original string form on a row copy. */
@@ -1168,23 +1160,26 @@ export function unpackVectorColumns(table: string, row: Row): Row {
   const vectorColumns = VECTOR_TEXT_COLUMNS[table];
   if (!vectorColumns) return row;
   for (const key of vectorColumns) {
-    if (row[key] instanceof Float64Array) row[key] = unpackVectorValue(row[key]);
+    if (isPackedVector(row[key])) row[key] = JSON.stringify(vectorNumbers(row[key]));
   }
   return row;
 }
 
 /** What a select can ask for beside its projection. A build that predates an option ignores it. */
 export type SelectOptions = {
-  /** Keep vector columns as the store holds them, Float64Array. The arrays are the store's own: copy, never write. */
-  packedVectors?: boolean;
+  /**
+   * Keep vector columns as the store holds them, a PackedVector. Its earlier name, packedVectors, promised a
+   * Float64Array: a package built with that name gets the text.
+   */
+  typedVectors?: boolean;
 };
 
 export function projectRow(ctx: RowContext, projection?: Projection, options?: SelectOptions) {
   if (!projection) {
-    if (options?.packedVectors && !ctx.joined) return cloneRow(ctx.rows[ctx.baseTable] ?? {});
+    if (options?.typedVectors && !ctx.joined) return cloneRow(ctx.rows[ctx.baseTable] ?? {});
     // Unprojected selects are the compatibility surface (backup export,
     // mari-db raw reads, generic row consumers): they receive the original
-    // string form. Projected selects keep the packed Float64Array — the fast
+    // string form. Projected selects keep the packed vector — the fast
     // path memory recall reads (#5592).
     if (ctx.joined) {
       return Object.fromEntries(

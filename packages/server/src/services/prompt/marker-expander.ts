@@ -807,7 +807,6 @@ async function expandAgentData(config: MarkerConfig, ctx: MarkerContext): Promis
     ctx.agentHistoryMessageId,
   );
 
-  // Format result data as readable text
   return { content: sanitizePromptLeaf(formatAgentResult(publicAgentOutput(resultData)), ctx.wrapFormat) };
 }
 

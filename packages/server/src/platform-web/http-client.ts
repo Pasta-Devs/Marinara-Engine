@@ -17,9 +17,10 @@
 //   phone app has no process exit to hold, and the app's resolver runs off the web view's thread;
 // - a compressed body is decoded here for gzip only.
 // ponytail: Brotli and Zstandard bodies stay as they came, as on a computer when decoding fails. A web view's
-// DecompressionStream reads "brotli" on Safari and iOS 18.4 and later and "zstd" nowhere, per MDN's compatibility data
-// read on 2026-12-22, and it answers later where these callers need the bytes at once. The core asks for identity
-// encoding when it decodes, and the app decodes what it asks for itself, so only a server that ignores both is left.
+// DecompressionStream reads "brotli" on Safari and iOS 18.4 and later and "zstd" nowhere, per MDN's
+// compatibility data, and it answers later where these callers need the bytes at once. The core asks for
+// identity encoding when it decodes, and the app decodes what it asks for itself, so only a
+// server that ignores both is left.
 // Upgrade path: a decoder package, or an async decode where DecompressionStream has the format.
 import type * as Platform from "../platform/http-client.js";
 import { crc32Buffer } from "../utils/crc32.js";

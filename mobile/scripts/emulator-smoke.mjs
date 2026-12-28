@@ -1,27 +1,17 @@
 // @ts-check
-// The Android app on an emulator. No npm dependencies. CI runs it (.github/workflows/mobile-app.yml) after
-// scripts/perf/setup-android.sh boots the emulator.
+// The Android app on an emulator, step by step as in mobile/README.md, "Checks". No npm dependencies. CI runs it
+// (.github/workflows/mobile-app.yml) after scripts/perf/setup-android.sh boots the emulator.
 //
 //   node mobile/scripts/emulator-smoke.mjs <apk> --remote http://<this machine's network address>:7860 \
 //     --user <name> --password <password> --engine http://10.0.2.2:7860 [--out <dir>]
 //
-// --remote: an Engine with BASIC_AUTH_USER and BASIC_AUTH_PASS set, at an address it counts as another device. The
-//   check connects to it, relaunches, tries Back and a link to another site on its login page, then signs in through
-//   the app's dialog for an HTTP Basic challenge.
-// Then it connects to a stand-in for an Engine whose proxy wants a sign-in on another site (sign-in-sites.mjs), and signs
-//   in there inside the app: the bar with the host name, Cancel, Back, a third site, what those pages are refused, a
-//   relaunch and an expired session.
-// Then it connects to a small site this script serves, as if it were an Engine, and saves files from it: a blob, the
-//   same name twice, a link, a page load under /api/ that answers once, a name with a path in it and a data: address.
-//   Each must end up in the emulator's Downloads folder with the right name and bytes. A save whose page stops
-//   sending pieces must be given up and leave nothing there, and a save must go on after Android froze the app in the
-//   background past that wait. Downloads offered by a frame on the same origin and by a frame on another origin must
-//   not be saved. The status bar icons must follow the page.
-// --engine: the same Engine at an address that needs no login, for the last step: Change server, then the Engine's
-//   Home. The emulator reaches this machine at 10.0.2.2, which the Engine sees as a loopback connection relayed with
-//   another Host: start it with REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false so that counts as this computer. Home comes last
-//   because the emulator stops about a minute after the app draws it (its software GPU; Android Chrome draws the same
-//   page there without trouble).
+// --remote: an Engine with BASIC_AUTH_USER and BASIC_AUTH_PASS set, at an address it counts as another device.
+// --engine: the same Engine at an address that needs no login, for the last step. The emulator reaches this machine at
+//   10.0.2.2, which the Engine sees as a loopback connection relayed with another Host: start it with
+//   REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false so that counts as this computer. Home comes last because the emulator stops
+//   about a minute after the app draws it (its software GPU; Android Chrome draws the same page there without trouble).
+//
+// In between it uses the stand-in sites of sign-in-sites.mjs, and a small site this script serves for the downloads.
 // The page is read through Chrome DevTools, which the debug build opens to adb. Screenshots go to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -30,6 +20,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { installApp, pidOf, screenTree, sendAddress } from "./emulator-kit.mjs";
+import { PASS_LANGUAGE_SCREEN } from "./interface-cases.mjs";
 import { SECRET, signInSites } from "./sign-in-sites.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
@@ -60,10 +51,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** @param {string[]} args */
 const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 60_000 }).trim();
 /** @param {string} name */
-const screenshot = (name) =>
+const screenshot = (name, timeout = 60_000) =>
   writeFileSync(
     join(out, `${name}.png`),
-    execFileSync(ADB, ["exec-out", "screencap", "-p"], { maxBuffer: 64e6, timeout: 60_000 }),
+    execFileSync(ADB, ["exec-out", "screencap", "-p"], { maxBuffer: 64e6, timeout }),
   );
 const step = (/** @type {string} */ text) => console.log(`[mobile-qc] ${text}`);
 
@@ -192,7 +183,7 @@ async function typeAddress(page, address) {
 /** @param {Page} page @param {string} origin */
 const engineHomeLoaded = (page, origin) =>
   page.run(
-    `location.origin === ${JSON.stringify(origin)} && document.readyState === 'complete' && ` +
+    `${PASS_LANGUAGE_SCREEN} location.origin === ${JSON.stringify(origin)} && document.readyState === 'complete' && ` +
       `!!document.querySelector('[aria-label="Home"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20`,
   );
 
@@ -293,7 +284,6 @@ async function expectSaved(name, bytes, { open = false } = {}) {
   if (!open) await waitFor("the dialog to close", () => dialogText() === null, 15_000);
 }
 
-/** How many downloads the app has refused so far (its log). */
 /** How many of the app's log lines so far hold a text. @param {string} text */
 const logged = (text) => adb("logcat", "-d", "-s", "MarinaraHost:I").split(text).length - 1;
 /** How many downloads the app has refused so far. */
@@ -919,7 +909,7 @@ screenshot("10-engine-home");
 // is still up.
 await sleep(15_000);
 try {
-  screenshot("11-engine-home-later");
+  screenshot("11-engine-home-later", 15_000);
 } catch (error) {
   console.log(`[mobile-qc] no later screenshot: ${error instanceof Error ? error.message : error}`);
 }

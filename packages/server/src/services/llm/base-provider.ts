@@ -21,6 +21,7 @@ import {
 import { isRecord } from "../../utils/large-json.js";
 import { embeddingVectorProblem } from "./embedding-vector.js";
 import { sanitizeApiError } from "./sanitize-api-error.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export { sanitizeApiError };
 
@@ -190,17 +191,25 @@ export async function withLlmInactivityTimeout<T>(
 /**
  * Drop-in replacement for `fetch()` that uses a custom undici dispatcher
  * with provider-oriented timeout settings. Use this for all outgoing LLM requests.
+ * On a phone it throws for a provider the person has not allowed, except for a request that is only a sign-in.
  */
-export function llmFetch(
+export async function llmFetch(
   url: string | URL,
-  init?: RequestInit & Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse">,
+  {
+    onlySignsIn,
+    ...init
+  }: RequestInit &
+    Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse"> & {
+      onlySignsIn?: boolean;
+    } = {},
 ): Promise<Response> {
-  const bufferResponse = init?.bufferResponse ?? false;
+  if (!onlySignsIn) requireProviderPermission(String(url));
+  const bufferResponse = init.bufferResponse ?? false;
   const requestScope = llmRequestTimeout.getStore();
   const requestTimeoutMs = requestScope?.timeoutMs;
   return safeFetch(url, {
-    ...(init ?? {}),
-    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init?.headers)),
+    ...init,
+    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init.headers)),
     policy: {
       allowLocal: isProviderLocalUrlsEnabled(),
       allowLoopback: true,
@@ -210,10 +219,10 @@ export function llmFetch(
     },
     maxResponseBytes: 50 * 1024 * 1024,
     agentOptions:
-      init?.agentOptions ??
+      init.agentOptions ??
       (requestTimeoutMs ? { bodyTimeout: requestTimeoutMs, headersTimeout: requestTimeoutMs } : llmAgentOptions()),
     bufferResponse,
-    decodeCompressedResponse: init?.decodeCompressedResponse ?? bufferResponse,
+    decodeCompressedResponse: init.decodeCompressedResponse ?? bufferResponse,
     onResponseData: requestScope?.onActivity,
   });
 }
@@ -745,8 +754,8 @@ export function fitMessagesToContext(
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   const hasAnnotatedHistory = hasRemovableHistory;
   // The turn being answered is never dropped to fit. A block after the history (a depth-0 preset section, post-history
-  // instructions) used to make the newest user message look like removable history, so it was dropped first.
-  // Individual group scoping sends other characters' replies with the user role; those are not the person's turn.
+  // instructions) can make the newest user message look like removable history, which would drop it first. Individual
+  // group scoping sends other characters' replies with the user role; those are not the person's turn.
   let newestUserIndex = -1;
   for (let index = fittedMessages.length - 1; index >= 0; index--) {
     const message = fittedMessages[index]!;
@@ -1067,10 +1076,10 @@ export abstract class BaseLLMProvider {
         result.maxContext!,
       );
     }
-    // Dropping messages was reported; spending the reply budget on the prompt was not, so a user
-    // whose configured Max Tokens never reached the provider had nothing to go on (#6614).
-    // Single-shot prompts give that budget back by design, so only the floor — where the model can
-    // no longer write a reply — is worth a warning.
+    // Report spending the reply budget on the prompt as well: a user whose configured Max Tokens
+    // never reaches the provider has nothing else to go on (#6614). Single-shot prompts give that
+    // budget back by design, so only the floor — where the model can no longer write a reply — is
+    // worth a warning.
     const { requestedMaxTokens, maxTokens } = result;
     if (requestedMaxTokens === undefined || maxTokens === undefined || maxTokens >= requestedMaxTokens) return;
     const message =

@@ -168,6 +168,7 @@ import {
   chatFontSizeCss,
 } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useAtRest, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
@@ -1391,7 +1392,6 @@ function renderWithSpeakerTags(
       return <Fragment key={`n${index}`}>{renderLine(part.text, defaultDialogueColor)}</Fragment>;
     }
     const speakerColor = speakerTagColor(speakerColorMap, part.speaker);
-    // Render the dialogue content (without the tags) using the speaker's color
     return (
       <span key={`s${index}`}>{speakerColor ? renderLine(part.text, speakerColor, true) : renderLine(part.text)}</span>
     );
@@ -1457,7 +1457,6 @@ function highlightDialogue(
     }
   }
 
-  // No dialogue quotes found — just apply markdown and return.
   if (quotePairs.length === 0) {
     return applyInlineMarkdown(text, "m");
   }
@@ -1521,10 +1520,8 @@ const MD_IMAGE_HTML_RE = /!\[([^\]]*)\]\(((?:https?:\/\/[^)\s]+|card:\/\/[^)\s]+
  * Falls back to a sensible default if extraction fails.
  */
 function extractSolidColorFromGradient(gradientStr: string): string {
-  // Extract the inner gradient content
   const inner = gradientStr.replace(/^gradient\(\s*/i, "").replace(/\s*\)$/i, "");
 
-  // Collect ALL color values from the gradient string
   const colors: string[] = [];
 
   // Hex colors (#rgb, #rrggbb, #rrggbbaa)
@@ -1548,7 +1545,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
   // No parseable stop (for example `var(--x)` or `color-mix()`): keep the original value.
   if (colors.length === 0) return gradientStr;
 
-  // Convert any color string to {r, g, b}
   const toRgb = (color: string): { r: number; g: number; b: number } | null => {
     // Hex
     if (color.startsWith("#")) {
@@ -1609,8 +1605,7 @@ function extractSolidColorFromGradient(gradientStr: string): string {
       return null;
     }
 
-    // Named colors — use a canvas or a lookup table
-    // For simplicity, use the browser's color parser via a temporary element
+    // Named colors go through the canvas's color parser.
     if (typeof document !== "undefined") {
       const ctx = document.createElement("canvas").getContext("2d");
       if (ctx) {
@@ -1628,10 +1623,8 @@ function extractSolidColorFromGradient(gradientStr: string): string {
     return null;
   };
 
-  // Calculate perceived luminance: 0.299*R + 0.587*G + 0.114*B
   const luminance = (rgb: { r: number; g: number; b: number }) => 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
 
-  // Find the brightest color
   let bestColor = colors[0];
   let bestLuminance = -1;
 
@@ -1645,7 +1638,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
     }
   }
 
-  // Return the brightest color, normalized to hex if it was rgb/hsl
   const bestRgb = toRgb(bestColor);
   if (bestRgb) {
     return `#${bestRgb.r.toString(16).padStart(2, "0")}${bestRgb.g.toString(16).padStart(2, "0")}${bestRgb.b.toString(16).padStart(2, "0")}`;
@@ -1680,7 +1672,6 @@ function colorNamesSkippingQuotes(text: string, nameColorMap: Map<string, string
   let nextMatch: RegExpExecArray | null = nameRegex.exec(text);
 
   while (i < text.length) {
-    // Check for quote characters
     const char = text[i];
     if (!inQuotes) {
       const openIdx = openQuotes.indexOf(char);
@@ -1719,7 +1710,6 @@ function colorNamesSkippingQuotes(text: string, nameColorMap: Map<string, string
       }
       const match = nextMatch;
       if (match && match.index === i && match[0].length > 0) {
-        // Push any text before this match
         if (i > lastIndex) {
           result.push(text.slice(lastIndex, i));
         }
@@ -1957,7 +1947,6 @@ function renderContent(
     // Sanitize a CSS color value — only allow safe color formats
     const safeColor = (c: string) =>
       /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\))$/.test(c) ? c : "inherit";
-    // Helper: check if an offset is inside an HTML tag (attribute context)
     const insideTag = (text: string, offset: number) => {
       const before = text.slice(0, offset);
       return before.lastIndexOf("<") > before.lastIndexOf(">");
@@ -1993,7 +1982,6 @@ function renderContent(
     });
   })();
 
-  // Apply markdown-style bold/italic in HTML path
   const withMarkdown = applyInlineMarkdownHTML(withDialogue);
   const finalHtml = sanitizeChatHtml(code.restoreHtml(withMarkdown), { allowStyle: true, remoteImages });
   const scopedCss = scopeChatMessageCss(rawStyleBlocks, `.${htmlScopeClass}`, { remoteUrls: remoteImages.loadAll });
@@ -2154,6 +2142,20 @@ function gradientNameColorStyle(color: string): React.CSSProperties {
 
 function NameColorText({ color, children }: { color?: string; children: ReactNode }) {
   return isGradientNameColor(color) ? <span style={gradientNameColorStyle(color)}>{children}</span> : <>{children}</>;
+}
+
+// Keep visibility and streaming subscriptions off the rows that never cycle.
+// A pause leaves the visible avatar and its click target on the same character.
+function NarratorCycle({ row, onTick }: { row: React.RefObject<Element | null>; onTick: () => void }) {
+  const paused = useAtRest();
+  const onScreen = useOnScreen(row, true);
+  const streaming = useChatStore((state) => state.isStreaming);
+  useEffect(() => {
+    if (paused || !onScreen || streaming) return;
+    const timer = window.setInterval(onTick, 2000);
+    return () => window.clearInterval(timer);
+  }, [paused, onScreen, streaming, onTick]);
+  return null;
 }
 
 export const ChatMessage = memo(function ChatMessage({
@@ -2542,7 +2544,6 @@ export const ChatMessage = memo(function ChatMessage({
   const openMobileSheet = useCallback(() => setMobileSheetOpen(true), []);
   const longPress = useLongPress(openMobileSheet, overhaulMobile && isRoleplay && !multiSelectMode && !editing);
 
-  // Parse message extra for conversation start flag
   // The sender's avatar on a linked-chat card (#10825); the card keeps its icon when the character is unknown here.
   const linkedChatAvatar = useCallback(
     (characterId: string | null | undefined, name: string, className: string) => {
@@ -2663,7 +2664,6 @@ export const ChatMessage = memo(function ChatMessage({
     if (!generationReplay) setShowGenerationReplay(false);
   }, [generationReplay]);
 
-  // Remove an attachment from this message (keeps it in gallery)
   const qc = useQueryClient();
   const handleToggleProseGuardianVersion = useCallback(async () => {
     if (!hasRewriteVersions || !proseGuardianOriginalText || !proseGuardianRewrittenText || switchingRewriteVersion)
@@ -2731,6 +2731,7 @@ export const ChatMessage = memo(function ChatMessage({
     localizeUi,
   ]);
 
+  // Removes the attachment from this message; the gallery keeps it.
   const handleRemoveAttachment = useCallback(
     async (index: number) => {
       const current = (extra.attachments as any[]) ?? [];
@@ -2756,7 +2757,6 @@ export const ChatMessage = memo(function ChatMessage({
     [extra.attachments, message.chatId, message.id, qc],
   );
 
-  // Model name display
   const genInfo = !isUser && (showModelName || showTokenUsage) ? extra.generationInfo : null;
   const genLabel = useMemo(() => {
     if (!genInfo) return null;
@@ -3281,8 +3281,8 @@ export const ChatMessage = memo(function ChatMessage({
   // next Speak regenerates them instead of replaying audio synthesized by an
   // older provider or configuration. The speaker extractor's kept answer goes
   // too, so that Speak asks it again. Deliberately does NOT re-speak: awaiting
-  // a full speakSequence parked the spinner until the reply finished playing,
-  // and auto-playing audio the user never asked for.
+  // a full speakSequence would park the spinner until the reply finished playing,
+  // and auto-play audio the user never asked for.
   const handleClearCachedVoice = useCallback(() => {
     if (!hasTTSContent || clearingTTS) return;
     const liveState = ttsService.getState();
@@ -3457,7 +3457,6 @@ export const ChatMessage = memo(function ChatMessage({
       persona: personaInfo,
       colorCharacters: !!colorInlineNames,
       colorPersona: !!colorPersonaInlineNames,
-      // If gradients are disabled, extract the first solid color from gradient strings
       toColor: (color) =>
         disableInlineNameGradients && isGradientNameColor(color) ? extractSolidColorFromGradient(color) : color,
     });
@@ -3597,7 +3596,7 @@ export const ChatMessage = memo(function ChatMessage({
     referencedAvatarCharacters,
   ]);
   const mergedNameColors = useMemo(() => mergedAvatars.map((avatar) => avatar.nameColor), [mergedAvatars]);
-  // Cycle index for merged group avatars/names — driven by a ref + 2s setInterval to avoid re-renders
+  // Cycle index for merged group avatars/names, in a ref so that NarratorCycle's 2 s timer re-renders nothing.
   const cycleIndexRef = useRef(0);
   const chatContextActions = useChatContextMenuActions();
   // Right-click on the text opens the message's ⋯ menu at the pointer; only the desktop layout has that ⋯.
@@ -3759,62 +3758,55 @@ export const ChatMessage = memo(function ChatMessage({
         chatStyle
       />
     ) : null;
-  const cycleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mergedNameRef = useRef<HTMLSpanElement>(null);
-  const mergedAvatarRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const mergedAvatarTailRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const mergedAvatarBorderRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  type MergedLayer = "portrait" | "tail" | "border" | "name";
+  const mergedLayers = useRef<Partial<Record<MergedLayer, (HTMLElement | null)[]>>>({});
+  // A new frame or picture can mount while the timer is paused. Start it on the click target's character.
+  const mergedLayerRef = (layer: MergedLayer, index: number) => (element: HTMLElement | null) => {
+    (mergedLayers.current[layer] ??= [])[index] = element;
+    if (!element) return;
+    // Static Roleplay portraits sit side by side. The compact chat stack shows only the first.
+    const visible = cycleMergedNarratorAvatars ? index === cycleIndexRef.current : isRoleplay || index === 0;
+    element.style.opacity = visible ? "1" : "0";
+  };
 
-  useEffect(() => {
+  const applyMergedCycleIndex = useCallback((index: number, transition: "none" | "opacity") => {
+    cycleIndexRef.current = index;
+    for (const layer of Object.values(mergedLayers.current)) {
+      layer.forEach((element, i) => {
+        if (!element) return;
+        // Only timer ticks crossfade. A roster change may reuse the previous character's layers.
+        element.style.transitionProperty = transition;
+        element.style.opacity = i === index ? "1" : "0";
+      });
+    }
+  }, []);
+  useLayoutEffect(() => {
     cycleIndexRef.current = 0;
-    if (!isMergedGroup || !cycleMergedNarratorAvatars) return;
-    const applyMergedCycleIndex = (index: number) => {
-      // Update avatar opacity via DOM directly (no re-render)
-      mergedAvatarRefs.current.forEach((img, i) => {
-        if (img) img.style.opacity = i === index ? "1" : "0";
-      });
-      mergedAvatarTailRefs.current.forEach((img, i) => {
-        if (img) img.style.opacity = i === index ? "1" : "0";
-      });
-      mergedAvatarBorderRefs.current.forEach((border, i) => {
-        if (border) border.style.opacity = i === index ? "1" : "0";
-      });
-      // Update name color opacity via DOM directly
-      const nameEl = mergedNameRef.current;
-      if (nameEl) {
-        const spans = nameEl.querySelectorAll<HTMLSpanElement>("[data-cycle-name]");
-        spans.forEach((span, i) => {
-          span.style.opacity = i === index % mergedNameColors.length ? "1" : "0";
-        });
-      }
-    };
-    applyMergedCycleIndex(0);
-    const total = Math.max(mergedAvatars.length, mergedNameColors.length);
-    if (total <= 1) return;
-    cycleTimerRef.current = setInterval(() => {
-      cycleIndexRef.current = (cycleIndexRef.current + 1) % total;
-      applyMergedCycleIndex(cycleIndexRef.current);
-    }, 2000);
-    return () => {
-      if (cycleTimerRef.current) clearInterval(cycleTimerRef.current);
-    };
-  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, mergedNameColors.length]);
+    if (isMergedGroup && cycleMergedNarratorAvatars) applyMergedCycleIndex(0, "none");
+  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, applyMergedCycleIndex]);
+  const advanceMergedAvatar = useCallback(() => {
+    applyMergedCycleIndex((cycleIndexRef.current + 1) % mergedAvatars.length, "opacity");
+  }, [applyMergedCycleIndex, mergedAvatars.length]);
 
   /** Render a stack of absolutely-positioned "Narrator" labels that crossfade via opacity. */
   const mergedNameElement = !isMergedGroup ? null : mergedNameColors.length === 0 ? (
     <NameColorText color={msgNameColor}>{localizeUi("ui.chat.chatmessage.narrator")}</NameColorText>
   ) : cycleMergedNarratorAvatars ? (
     <span ref={mergedNameRef} className="relative inline-block">
+      {mergedAvatars.length > 1 && (
+        <NarratorCycle row={visualNovel ? mergedNameRef : msgRef} onTick={advanceMergedAvatar} />
+      )}
       {/* Invisible sizer so the parent reserves the right width */}
       <span className="invisible">{localizeUi("ui.chat.chatmessage.narrator")}</span>
       {mergedNameColors.map((c, i) => (
         <span
           key={i}
+          ref={mergedLayerRef("name", i)}
           data-cycle-name
           className="absolute inset-0"
           style={{
             ...solidNameColorStyle(c),
-            opacity: i === 0 ? 1 : 0,
             transition: "opacity 1s ease",
           }}
         >
@@ -3826,7 +3818,6 @@ export const ChatMessage = memo(function ChatMessage({
     <NameColorText color={mergedNameColors[0]}>{localizeUi("ui.chat.chatmessage.narrator")}</NameColorText>
   );
 
-  // Render content with dialogue highlighting (or HTML rendering)
   // A Roleplay chat that plays by a ruleset saves the Engine's check records and sheet commands in the
   // reply: the checks become dice cards where they happened, and the commands are not shown.
   const rulesetRecords = useMemo(
@@ -4375,12 +4366,7 @@ export const ChatMessage = memo(function ChatMessage({
     mergedAvatars.map((avatar, i) => (
       <span
         key={`border-${avatar.id}`}
-        ref={(el) => {
-          mergedAvatarBorderRefs.current[i] = el;
-          // Opacity lives in the DOM like the cycling avatars', so a border shown mid-cycle
-          // starts on the avatar in view.
-          if (el) el.style.opacity = !cycleMergedNarratorAvatars || i === cycleIndexRef.current ? "1" : "0";
-        }}
+        ref={mergedLayerRef("border", i)}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-700"
         style={getMergedAvatarBorderStyle(
@@ -4401,9 +4387,7 @@ export const ChatMessage = memo(function ChatMessage({
         {mergedAvatars.map((avatar, i) => (
           <img
             key={`tail-${avatar.id}`}
-            ref={(el) => {
-              mergedAvatarTailRefs.current[i] = el;
-            }}
+            ref={mergedLayerRef("tail", i)}
             src={avatar.url}
             alt=""
             aria-hidden="true"
@@ -4413,10 +4397,7 @@ export const ChatMessage = memo(function ChatMessage({
               "rpg-avatar-panel-tail-image h-full object-cover object-top transition-opacity duration-700",
               cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
             )}
-            style={{
-              opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-              ...panelMergedAvatarCropStyle(avatar),
-            }}
+            style={panelMergedAvatarCropStyle(avatar)}
           />
         ))}
       </div>
@@ -5145,7 +5126,6 @@ export const ChatMessage = memo(function ChatMessage({
 
   // Roleplay Mode — immersive narrative
   if (isRoleplay) {
-    // Narrator messages
     if (isNarrator) {
       return (
         <>
@@ -5613,7 +5593,6 @@ export const ChatMessage = memo(function ChatMessage({
           role="article"
           aria-label={localizeUi("chat.message.focusLabel", { name: shownSpeakerName })}
         >
-          {/* Multi-select checkbox */}
           {multiSelectMode && (
             <div className="mari-roleplay-selection-toggle flex items-start pt-2 flex-shrink-0">
               <button
@@ -5662,9 +5641,7 @@ export const ChatMessage = memo(function ChatMessage({
                   {mergedAvatars.map((avatar, i) => (
                     <img
                       key={avatar.url}
-                      ref={(el) => {
-                        mergedAvatarRefs.current[i] = el;
-                      }}
+                      ref={mergedLayerRef("portrait", i)}
                       src={avatar.url}
                       alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                       loading="lazy"
@@ -5673,10 +5650,7 @@ export const ChatMessage = memo(function ChatMessage({
                         "h-full object-cover transition-opacity duration-700",
                         cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
                       )}
-                      style={{
-                        opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-                        ...compactMergedAvatarCropStyle(avatar),
-                      }}
+                      style={compactMergedAvatarCropStyle(avatar)}
                     />
                   ))}
                   {mergedAvatarBorders}
@@ -5737,7 +5711,6 @@ export const ChatMessage = memo(function ChatMessage({
             <div className={cn("mari-roleplay-avatar-spacer flex-shrink-0", compactAvatarSpacerClass)} />
           )}
 
-          {/* Content */}
           <div
             className={cn(
               "mari-message-body mari-roleplay-message-body flex min-w-0 flex-col gap-0.5",
@@ -5791,7 +5764,6 @@ export const ChatMessage = memo(function ChatMessage({
               panel
             />
 
-            {/* Message bubble */}
             <div
               data-mari-part="bubble"
               data-context-menu-message-target
@@ -5855,9 +5827,7 @@ export const ChatMessage = memo(function ChatMessage({
                           {mergedAvatars.map((avatar, i) => (
                             <img
                               key={avatar.id}
-                              ref={(el) => {
-                                mergedAvatarRefs.current[i] = el;
-                              }}
+                              ref={mergedLayerRef("portrait", i)}
                               src={avatar.url}
                               alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                               loading="lazy"
@@ -5866,10 +5836,7 @@ export const ChatMessage = memo(function ChatMessage({
                                 "h-full object-cover object-top transition-opacity duration-700",
                                 cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
                               )}
-                              style={{
-                                opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-                                ...panelMergedAvatarCropStyle(avatar),
-                              }}
+                              style={panelMergedAvatarCropStyle(avatar)}
                             />
                           ))}
                           {mergedAvatarBorders}
@@ -6060,7 +6027,6 @@ export const ChatMessage = memo(function ChatMessage({
           </div>
         </div>
 
-        {/* Thinking modal */}
         {showThinking && showThinkingAction && (
           <MessageThinkingModal
             thinking={thinking}
@@ -6137,15 +6103,13 @@ export const ChatMessage = memo(function ChatMessage({
                 {mergedAvatars.map((avatar, i) => (
                   <img
                     key={avatar.id}
-                    ref={(el) => {
-                      mergedAvatarRefs.current[i] = el;
-                    }}
+                    ref={mergedLayerRef("portrait", i)}
                     src={avatar.url}
                     alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                     loading="lazy"
                     decoding="async"
                     className="absolute inset-0 h-8 w-8 object-cover transition-opacity duration-700"
-                    style={{ opacity: i === 0 ? 1 : 0, ...getAvatarCropStyle(avatar.crop) }}
+                    style={getAvatarCropStyle(avatar.crop)}
                   />
                 ))}
               </button>
@@ -6208,7 +6172,6 @@ export const ChatMessage = memo(function ChatMessage({
             characters={aiVisibilityCharacters}
           />
 
-          {/* Bubble */}
           <div
             data-context-menu-message-target
             className={cn(
@@ -6372,7 +6335,6 @@ export const ChatMessage = memo(function ChatMessage({
             </div>
           )}
 
-          {/* Swipes */}
           {/* Reserve the pager row while streaming so the saved reply does not push the view. */}
           {isStreaming && (hasSwipes || canCreateNextSwipe) && (
             <SwipeJumpControl
@@ -6596,7 +6558,6 @@ export const ChatMessage = memo(function ChatMessage({
         </div>
       </div>
 
-      {/* Thinking modal */}
       {showThinking && showThinkingAction && (
         <MessageThinkingModal
           thinking={thinking}

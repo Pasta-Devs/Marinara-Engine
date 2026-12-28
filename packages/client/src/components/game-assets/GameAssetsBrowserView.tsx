@@ -86,19 +86,7 @@ function AssetMenuPortal({ children }: { children: ReactNode }) {
   return createPortal(children, document.body);
 }
 
-/**
- * Browser for previewing and managing game assets.
- *
- * Features:
- * - Folder tree sidebar with expand/collapse
- * - Grid or list view with inline thumbnails
- * - Multi-select via always-visible checkboxes (files only)
- * - Bulk move/copy/delete via action bar
- * - Drag-and-drop upload
- * - Image/audio/text file previews
- * - Inline folder description editing
- * - Keyboard shortcuts: Ctrl+A (select all), Esc (clear selection)
- */
+/** Browser for previewing and managing game assets. */
 export function GameAssetsBrowserView({
   embedded = false,
   onClose,
@@ -374,7 +362,7 @@ export function GameAssetsBrowserView({
   }, [isBrowserVisible, handleSelectAll, handleClearSelection, selectedPaths.size]);
 
   // A press outside the folder menu, or Escape, closes it. A press on the folder's mark closes it and the click opens
-  // it again, as before. It stays where the mark was, so a scroll closes it too.
+  // it again. It stays where the mark was, so a scroll closes it too.
   useDismiss(folderSelectionMenuRef, !!folderSelectionMenu, () => setFolderSelectionMenu(null), { back: false });
   useEffect(() => {
     if (!folderSelectionMenu) return;
@@ -1153,10 +1141,8 @@ export function GameAssetsBrowserView({
         />
       )}
 
-      {/* Image preview */}
       {previewImage && <ImagePreviewModal node={previewImage} onClose={() => setPreviewImage(null)} />}
 
-      {/* Audio preview */}
       {previewAudio && (
         <AudioPlayerModal path={previewAudio.path} name={previewAudio.name} onClose={() => setPreviewAudio(null)} />
       )}
@@ -1166,10 +1152,8 @@ export function GameAssetsBrowserView({
         <FileEditorModal node={editingFile.node} initialMode={editingFile.mode} onClose={() => setEditingFile(null)} />
       )}
 
-      {/* Image info popover */}
       {imageInfoNode && <ImageInfoPopover node={imageInfoNode} onClose={() => setImageInfoNode(null)} />}
 
-      {/* Modals */}
       {modal && (
         <Modal
           open

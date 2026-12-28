@@ -5,9 +5,9 @@ import { getSharedGpuHostsSetting } from "../../config/runtime-config.js";
 import { createAsyncContext } from "../../platform/async-context.js";
 
 // Opt-in turn-taking for one GPU shared by a local LLM and a local image/video backend. A swapper
-// such as llama-swap unloads one to load the other, so it only sees requests: a media request
-// waits while any text request is in flight, and every new text request for the loaded model
-// goes straight past it. With a few chats generating, pictures waited for minutes and were lost.
+// such as llama-swap unloads one to load the other, so it only sees requests: a media request waits
+// while any text request is in flight, and every new text request for the loaded model goes
+// straight past it. With a few chats generating, pictures would wait for minutes and be lost.
 //
 // Requests to a host listed in MARINARA_SHARED_GPU_HOSTS take turns on it. Text requests run
 // together and media requests run together, never both at once. Once one kind is waiting, new

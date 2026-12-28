@@ -250,7 +250,11 @@ function NewItemDraftForm({ kind, props }: { kind: NewDraftKind; props: Record<s
   const titlePlaceholder = t(`ui.overhaul.newDraft.title.${kind}`);
   const explain = t(`ui.overhaul.newDraft.explain.${kind}`);
   return (
-    <div className="mari-editor-shell flex flex-1 flex-col overflow-hidden" data-component="NewItemDraft">
+    <div
+      className="mari-editor-shell flex flex-1 flex-col overflow-hidden"
+      data-component="NewItemDraft"
+      data-draft-kind={kind}
+    >
       <div className="ov-ed">
         <OvEditorHead
           section={section}
@@ -266,7 +270,7 @@ function NewItemDraftForm({ kind, props }: { kind: NewDraftKind; props: Record<s
           </div>
         ) : null}
         <div className="ov-ed__cols ov-newdraft">
-          <div className="ov-ed__col">
+          <div className="ov-ed__col" data-draft-fields="">
             <OvEyebrow>{t("ui.overhaul.newDraft.start")}</OvEyebrow>
             <p className="ov-newdraft__note">{explain}</p>
             {kind === "character" || kind === "persona" ? (
@@ -285,6 +289,7 @@ function NewItemDraftForm({ kind, props }: { kind: NewDraftKind; props: Record<s
               <input
                 id={nameId}
                 ref={nameRef}
+                data-tour={`${kind}-name`}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 onKeyDown={(event) => {

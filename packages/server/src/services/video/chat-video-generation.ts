@@ -40,7 +40,6 @@ export class ChatVideoError extends Error {
 
 export type ChatVideoSetup = Awaited<ReturnType<typeof resolveChatVideoSetup>>;
 
-/** The chat's video connection with its runtime, clip length and aspect ratio. */
 /** Whether the chat has a usable video connection, found the way resolveChatVideoSetup finds it. */
 export async function hasChatVideoConnection(db: DB, chatMeta: Record<string, unknown>): Promise<boolean> {
   const connections = createConnectionsStorage(db);
@@ -50,6 +49,7 @@ export async function hasChatVideoConnection(db: DB, chatMeta: Record<string, un
   );
 }
 
+/** The chat's video connection with its runtime, clip length and aspect ratio. */
 export async function resolveChatVideoSetup(db: DB, chatMeta: Record<string, unknown>) {
   const connections = createConnectionsStorage(db);
   const videoConnectionId = await resolveSceneVideoConnectionId(chatMeta, connections);
@@ -143,11 +143,6 @@ export async function generateAndSaveChatVideo(
 }
 
 /**
- * A picture as a video first frame. Video backends take PNG or JPEG, told apart by their first bytes; anything else
- * an image provider returns (WebP from Venice, AVIF, ...) is converted to PNG with sharp. Throws a ChatVideoError
- * when the picture can't be read or sharp is unavailable.
- */
-/**
  * A worn Form's picture as a clip's first frame (#10239), already in a format video accepts, or null when the card wears
  * no Form with a readable picture or the picture can't be converted. Null lets the caller fall back to the avatar, so a
  * Form picture that won't convert never makes a clip fail that the avatar would have started.
@@ -161,6 +156,11 @@ export async function readWornFormVideoFrame(data: unknown): Promise<{ base64: s
   );
 }
 
+/**
+ * A picture as a video first frame. Video backends take PNG or JPEG, told apart by their first bytes; anything else
+ * an image provider returns (WebP from Venice, AVIF, ...) is converted to PNG with sharp. Throws a ChatVideoError
+ * when the picture can't be read or sharp is unavailable.
+ */
 export async function toVideoReferenceImage(base64: string, url?: string | null): Promise<VideoReferenceImage> {
   const raw = base64.replace(/^data:[^,]+,/u, "");
   const head = base64ToBytes(raw.slice(0, 16));

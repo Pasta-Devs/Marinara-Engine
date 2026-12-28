@@ -102,7 +102,12 @@ final class ThisPhoneTests: QCTestCase {
             XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
             try tapReplySwitch()
             let question = springboard.alerts.firstMatch
-            try waitFor("iOS's question", timeout: 30) { question.exists }
+            do {
+                try waitFor("iOS's question") { question.exists }
+            } catch {
+                if let state = try? replySwitch() { print("[mobile-qc] no notification prompt, switch and permission: \(state)") }
+                throw error
+            }
             let no = question.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
             try tap(no, until: "the question to close", timeout: 30) { !question.exists }
             XCTAssertEqual(
@@ -195,6 +200,7 @@ final class ThisPhoneTests: QCTestCase {
 
         try step("a tap on the start button leads to the Home of the phone's Engine") {
             startButton.tap()
+            passLanguageScreen()
             try waitFor("Home", timeout: 180) { named("Home").exists }
             skipTutorial()
             shot("this-phone-release-2-home")
@@ -275,11 +281,12 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a chat, which the page opens at its next load, and answers its id.
     private func makeChat() throws -> String {
-        // The tutorial of a first visit closes whatever chat is open.
-        try waitFor("the end of the tutorial", timeout: 60) {
+        // A first visit closes the chat and asks about the introduction.
+        try waitFor("the end of the tutorial") {
             try js(
-                "[...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Skip Tutorial')?.click(); "
-                    + "return JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state.hasCompletedOnboarding === true"
+                "[...document.querySelectorAll('button')].find((one) => ['Skip Tutorial', 'No'].includes(one.innerText.trim()))"
+                    + "?.click(); const state = JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state; "
+                    + "return state?.hasCompletedOnboarding === true && state.aiIntroduction?.status !== 'new'"
             ) as? Bool == true
         }
         let id = try js(
@@ -310,7 +317,7 @@ final class ThisPhoneTests: QCTestCase {
         try waitFor("the link, with no welcome over it", timeout: 30) {
             try js(
                 "const welcome = [...document.querySelectorAll('button')].find((one) => one.getClientRects().length && "
-                    + "['Skip Tutorial', 'Got it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
+                    + "['Skip Tutorial', 'No', 'Got it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
                     + "const link = document.querySelector('a[href=\(quote(change))]'); link?.scrollIntoView({ block: 'center' }); "
                     + "return link?.innerText.trim()"
             ) as? String == link
@@ -335,8 +342,7 @@ final class ThisPhoneTests: QCTestCase {
                 + "frame.contentDocument.querySelector('a').style.cssText = 'display: block; height: 70px'; return true")
         let link = app.webViews.links["In a frame"]
         XCTAssertTrue(link.waitForExistence(timeout: 15), "the frame's link")
-        link.tap()
-        try waitFor("the app to refuse the frame", timeout: 15) { try logged(refused) == before + 3 }
+        try tap(link, until: "the app to refuse the frame", timeout: 45) { try logged(refused) >= before + 3 }
         try js("document.getElementById('qc-frame').remove(); return true")
         XCTAssertTrue(try enginePage(origin), "the Engine's page is still in front")
         XCTAssertEqual(app.state, .runningForeground, "no other app came to the front")

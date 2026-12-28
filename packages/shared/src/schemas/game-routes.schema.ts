@@ -161,16 +161,15 @@ export const gameRouteStateTransitionSchema = z.object({
 export const gameRouteWorldKitWriteSchema = z.object({
   connectionId: z.string().min(1).optional(),
   genre: z.string().min(1).max(200),
-  // As long as a game's own setting may be (`gameSetupConfigSchema`), so a setting the game accepts
+  // As long as a game's own setting may be (`gameRouteSetupConfigSchema`), so a setting the game accepts
   // is never refused here.
   setting: z.string().min(1),
   tone: z.string().min(1).max(200),
   /** The kit the player has chosen so far, written over to fit their setting. */
   start: worldKitSchema.optional(),
   language: z.string().max(100).optional(),
-  /** The generation settings the game's setup chose (its reasoning effort among them), over the connection's
-   *  own (a world written at the connection's maximum effort, not the Medium
-   *  the wizard was set to, stalled the game). */
+  /** The generation settings the game's setup chose (its reasoning effort among them), over the
+   *  connection's own. */
   generationParameters: z.unknown().optional(),
   debugMode: z.boolean().optional(),
 });
@@ -691,7 +690,7 @@ export const gameRouteTacticalStateUnitSchema = z
 // throws on unexpected shapes. Dimensions/array sizes are bounded and the
 // grid is cross-checked against its declared width/height so a malformed
 // round-tripped state fails fast with a 400 instead of crashing the engine
-// (see `terrainInfoAt` in shared/tactical-combat/math.ts, which indexes
+// (see `terrainInfoAt` in features/tactical-combat/math.ts, which indexes
 // TERRAIN_DATA unconditionally).
 export const gameRouteTacticalStateSchema = z
   .object({
@@ -885,29 +884,22 @@ export const gameRouteExperienceStateBodySchema = z.object({
   committed: z.boolean().default(true),
 });
 
-// Accepts an export payload back. Each row is rewritten at its ORIGINAL anchor via
-// storage.create, whose delete-then-insert dedupe means a re-import over a live
-// campaign replaces same-anchor rows — a player wanting a clean slate calls the
-// DELETE above first. Import is additive UP TO THE ANCHOR CAP: imported rows are
-// stamped newer than everything already stored, so when the merged total exceeds
-// EXPERIENCE_STATE_KEEP_ANCHORS the prune evicts the OLDEST-stamped rows — which is
-// the pre-existing campaign, not the import. On a chat already at the cap, importing
-// a full backup replaces the live campaign's per-turn history entirely (its
-// checkpoints survive; they carry state by value). The response's `pruned` count
-// reports exactly how many pre-existing rows the merge evicted.
+// Accepts an export payload back. Each row is rewritten at its ORIGINAL anchor via storage.create
+// (delete-then-insert), so a re-import over a live campaign replaces same-anchor rows; a player
+// wanting a clean slate calls the DELETE above first. Import is additive UP TO THE ANCHOR CAP:
+// imported rows are stamped newer than everything stored, so past EXPERIENCE_STATE_KEEP_ANCHORS the
+// prune evicts the OLDEST rows, which is the campaign already there and not the import. On a chat
+// at the cap a full backup replaces the live campaign's per-turn history entirely (its checkpoints
+// survive; they carry state by value). The response's `pruned` count says how many rows went.
 //
-// An anchor whose message does not exist in THIS chat (an export replayed into a
-// different chat, or one whose anchor message was deleted) is still imported, but under
-// a synthetic "imported:<originalId>" anchor rather than the caller's id. That rewrite is
-// load-bearing, not cosmetic: the messages→game_engine_state cascade matches on messageId
-// ALONE and is never scoped by chatId, so storing a foreign chat's message ids verbatim
-// would let the SOURCE chat's message deletions silently destroy the imported campaign
-// here. A prefixed id can never equal a real messages.id, so no cascade can reach it, and
-// the row still serves through the GET's fallback path (latest committed / latest of any)
-// — which is exactly what makes an imported campaign playable again. Rows whose anchors DO
-// resolve here keep them, so a same-chat export→import round trip is unaffected and stays
-// idempotent. See IMPORTED_GAME_ENGINE_ANCHOR_PREFIX for the validate() exemption that
-// stops these by-design dangling refs from reading as integrity errors.
+// An anchor whose message does not exist in THIS chat (another chat's export, or a deleted message)
+// is stored under a synthetic "imported:<originalId>" anchor. That rewrite is load-bearing: the
+// messages→game_engine_state cascade matches on messageId ALONE, never on chatId, so with a foreign
+// chat's ids stored verbatim the SOURCE chat's message deletions would silently destroy the
+// imported campaign here. A prefixed id can never equal a real messages.id, and the row still
+// serves through the GET's fallback path (latest committed / latest of any). See
+// IMPORTED_GAME_ENGINE_ANCHOR_PREFIX for the validate() exemption that stops these dangling refs
+// from reading as integrity errors.
 //
 // Rate limiting: export/import share a dedicated 20/min class (ROUTE_RULES key
 // "game-experience-save-transfer") rather than the 600/min default — see rate-limit.ts.

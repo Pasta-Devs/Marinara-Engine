@@ -2,23 +2,27 @@ name: Android App Release
 
 # The Android app (mobile/android, app id net.marinaraengine.app) as an APK that people install from a release, signed
 # with the project's Android key (mobile/README.md, "The release APK"). The Termux APK (android/) is Build Android APK's.
+# A manual run can also make the Android App Bundle (.aab) that Google Play takes ("The bundle for Google Play" there).
 #
 # - The push of a v* tag builds the tag, signs the APK and attaches it to the tag's release.
 # - A manual run with a tag does the same for a release that exists, with the workflow of the branch it starts from. With
 #   "replace" on, it takes the place of an APK the release already has. Without a tag it builds that branch, keeps the
 #   signed APK with the run for 5 days and attaches nothing.
-# - A pull request that changes this file builds the APK and checks it, and signs nothing. That run is also what lets
-#   GitHub start this workflow by hand from a branch before it reaches the default branch.
+# - With "bundle" on, a manual run also makes a bundle of the same commit and keeps it with the run for 5 days. The
+#   bundle goes on no release, and nothing here sends it to Google.
+# - A pull request that changes this file builds the APK and the bundle and checks them, and signs nothing. That run is
+#   also what lets GitHub start this workflow by hand from a branch before it reaches the default branch.
 #
 # Five jobs, so that no job has more than it needs, and the key signs only a build that passed the checks:
 # - build runs the app's build, with the code of its packages, and holds no secret.
 # - check, without a secret, checks the unsigned APK: its app id, version and build number, what starts the core in it
-#   and its backup rules. It hands on the SHA-256 of the file it checked.
-# - sign alone gets the ANDROID_SIGNING_* secrets, and signs only the file with that SHA-256. It checks out nothing and
-#   runs only the lines below and the Android SDK's zipalign and apksigner.
-# - verify, without a secret, checks that the signed APK is the checked one with a signature added, and that the
+#   and its backup rules. It checks the same of an APK that it makes from the bundle, and that both hold the same files.
+#   It hands on the SHA-256 of each file it checked.
+# - sign alone gets the ANDROID_SIGNING_* secrets, and signs only the files with those SHA-256. It checks out nothing and
+#   runs only the lines below, the Android SDK's zipalign and apksigner, and Java's jarsigner for the bundle.
+# - verify, without a secret, checks that each signed file is the checked one with a signature added, and that the
 #   project's key signed it.
-# - attach may write to the release. It holds no signing secret and checks out nothing.
+# - attach may write to the release. It holds no signing secret, checks out nothing and never gets the bundle.
 on:
   push:
     tags: ["v*"]
@@ -30,6 +34,11 @@ on:
         type: string
       replace:
         description: "Replace the app's APK if the release has one already"
+        required: false
+        type: boolean
+        default: false
+      bundle:
+        description: "Also make an Android App Bundle (.aab) for Google Play and keep it with the run"
         required: false
         type: boolean
         default: false
@@ -52,6 +61,7 @@ defaults:
 env:
   # Under the Android SDK, on GitHub's Ubuntu image as it comes.
   BUILD_TOOLS: build-tools/36.0.0
+  BUNDLE: ${{ inputs.bundle || github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -63,6 +73,9 @@ jobs:
     outputs:
       tag: ${{ steps.release_tag.outputs.tag }}
       commit: ${{ steps.release_tag.outputs.commit }}
+    env:
+      # Gradle's property workflowRun: the last five digits of the versionCode (mobile/android/app/build.gradle).
+      ORG_GRADLE_PROJECT_workflowRun: ${{ github.run_number }}
     steps:
       # The tag itself, never a branch of the same name. Without a tag, the commit the run started from.
       - name: Checkout
@@ -105,6 +118,20 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+      - name: Build the bundle
+        if: env.BUNDLE == 'true'
+        run: cd mobile/android && ./gradlew bundleRelease --no-daemon -q
+
+      - name: Hand the unsigned bundle to the check and to the signing job
+        if: env.BUNDLE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-app-bundle-unsigned
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   check:
     name: check-unsigned-apk
     needs: build
@@ -114,10 +141,32 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.app.outputs.version }}
+      version_code: ${{ steps.app.outputs.version_code }}
       sha256: ${{ steps.checked.outputs.sha256 }}
+      bundle_sha256: ${{ steps.checked_bundle.outputs.sha256 }}
     env:
       UNSIGNED: ${{ github.workspace }}/unsigned/app-release-unsigned.apk
+      BUNDLETOOL: https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+      BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
     steps:
+      # Google makes the APKs that phones get out of the bundle. Its own tool makes one APK of all of it here, for the
+      # checks below. It runs before the checkout, with none of the repository's files around, and outside the
+      # workspace, which the checkout empties.
+      - name: Download the unsigned bundle
+        if: env.BUNDLE == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-app-bundle-unsigned
+          path: ${{ runner.temp }}/unsigned-bundle
+
+      - name: Make an APK from the bundle
+        if: env.BUNDLE == 'true'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal --output-format=directory \
+            --bundle="$RUNNER_TEMP/unsigned-bundle/app-release.aab" --output="$RUNNER_TEMP/from-bundle"
+
       # The commit that was built, for its version and its checks.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -143,18 +192,20 @@ jobs:
           path: debug
 
       # The APK must be this app, with the Engine's version up to any - or + and the build number that `pnpm version:sync`
-      # keeps, as in Mobile App.
+      # keeps, followed by this run's number.
       - name: Check the app id, the version and the build number
         id: app
         run: |
           version=$(node -p "require('./package.json').version")
           phone_version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
-          build=$(node --input-type=module -e 'import { readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(await readAndroidVersionCode())')
+          version_code=$(node --input-type=module -e 'import { androidAppVersionCode, readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(androidAppVersionCode(await readAndroidVersionCode(), Number(process.env.GITHUB_RUN_NUMBER)))')
           "$ANDROID_HOME/$BUILD_TOOLS/aapt2" dump badging "$UNSIGNED" > "$RUNNER_TEMP/badging.txt"
           grep '^package:' "$RUNNER_TEMP/badging.txt"
-          wanted="package: name='net.marinaraengine.app' versionCode='$build' versionName='$phone_version'"
+          wanted="package: name='net.marinaraengine.app' versionCode='$version_code' versionName='$phone_version'"
           grep -F -q "$wanted" "$RUNNER_TEMP/badging.txt" || { echo "::error::The APK is not $wanted"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "wanted=$wanted" >> "$GITHUB_OUTPUT"
 
       - name: Check what starts the core in it
         run: node mobile/scripts/check-android-release.mjs debug/app-debug.apk "$UNSIGNED"
@@ -166,6 +217,46 @@ jobs:
         id: checked
         run: |
           echo "sha256=$(sha256sum < "$UNSIGNED" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Check the bundle's app id, version, build number, core and backup rules
+        if: env.BUNDLE == 'true'
+        env:
+          FROM_BUNDLE: ${{ runner.temp }}/from-bundle/universal.apk
+          WANTED: ${{ steps.app.outputs.wanted }}
+        run: |
+          "$ANDROID_HOME/$BUILD_TOOLS/aapt2" dump badging "$FROM_BUNDLE" > "$RUNNER_TEMP/bundle-badging.txt"
+          grep '^package:' "$RUNNER_TEMP/bundle-badging.txt"
+          grep -F -q "$WANTED" "$RUNNER_TEMP/bundle-badging.txt" || { echo "::error::The bundle is not $WANTED"; exit 1; }
+          node mobile/scripts/check-android-release.mjs debug/app-debug.apk "$FROM_BUNDLE"
+          node mobile/scripts/check-backup-rules.mjs "$FROM_BUNDLE"
+
+      # An APK from the bundle has its own manifest and table of resources, and longer names for the resources. All else
+      # (the code, the Engine, its interface, the notices) must be the same. A second module in the bundle could be left
+      # out of the APK that was checked, so there may be only the app's own.
+      - name: Check that the bundle holds what the APK holds
+        if: env.BUNDLE == 'true'
+        env:
+          FROM_BUNDLE: ${{ runner.temp }}/from-bundle/universal.apk
+          UNSIGNED_BUNDLE: ${{ runner.temp }}/unsigned-bundle/app-release.aab
+        run: |
+          others=$(unzip -Z1 "$UNSIGNED_BUNDLE" | grep -v -E '^(base/|BUNDLE-METADATA/|BundleConfig\.pb$)') || others=
+          [ -z "$others" ] || { echo "::error::The bundle holds more than the app: ${others//$'\n'/ }"; exit 1; }
+          mkdir "$RUNNER_TEMP/contents"
+          for apk in "$UNSIGNED" "$FROM_BUNDLE"; do
+            unzip -q "$apk" -x AndroidManifest.xml resources.arsc 'res/*' -d "$RUNNER_TEMP/contents/$(basename "$apk")"
+          done
+          cd "$RUNNER_TEMP/contents"
+          diff -rq "$(basename "$UNSIGNED")" "$(basename "$FROM_BUNDLE")" ||
+            { echo "::error::The bundle does not hold the same files as the APK."; exit 1; }
+          echo "Both hold the same $(find "$(basename "$UNSIGNED")" -type f | wc -l) files beside their resources."
+
+      - name: Say which bundle passed
+        id: checked_bundle
+        if: env.BUNDLE == 'true'
+        env:
+          UNSIGNED_BUNDLE: ${{ runner.temp }}/unsigned-bundle/app-release.aab
+        run: |
+          echo "sha256=$(sha256sum < "$UNSIGNED_BUNDLE" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
   sign:
     name: sign-apk
@@ -189,6 +280,21 @@ jobs:
           found=$(sha256sum < "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" | cut -d ' ' -f 1)
           [ "$found" = "$CHECKED" ] || { echo "::error::This is not the APK that passed the checks."; exit 1; }
 
+      - name: Download the unsigned bundle
+        if: env.BUNDLE == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-app-bundle-unsigned
+          path: ${{ runner.temp }}/unsigned
+
+      - name: Check that this is the checked bundle
+        if: env.BUNDLE == 'true'
+        env:
+          CHECKED: ${{ needs.check.outputs.bundle_sha256 }}
+        run: |
+          found=$(sha256sum < "$RUNNER_TEMP/unsigned/app-release.aab" | cut -d ' ' -f 1)
+          [ "$found" = "$CHECKED" ] || { echo "::error::This is not the bundle that passed the checks."; exit 1; }
+
       # The Android Gradle plugin aligns an APK when it packages it, signed or not: uncompressed files to 4 bytes, and
       # uncompressed native libraries (the app has none today) to 16 KB pages. So this only checks the alignment.
       - name: Check the alignment
@@ -198,7 +304,11 @@ jobs:
       # Signature scheme v2 alone, as the Android Gradle plugin signs this app and the Termux APK. apksigner reads the
       # passwords from the environment, but takes the key's alias and the keystore's type only as arguments. Those are
       # secrets too, so java gets its arguments from a file (java @file) and none of them is on a command line.
-      - name: Sign the APK
+      #
+      # Google signs what phones get. The signature on the bundle only shows Google who sent it, and jarsigner makes it,
+      # because apksigner takes no bundle. jarsigner starts as a class, for java @file, and it would name its files in
+      # the bundle after the key's alias.
+      - name: Sign the APK and the bundle
         env:
           ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
           ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
@@ -213,6 +323,14 @@ jobs:
           umask 077
           mkdir "$RUNNER_TEMP/signing-key" "$RUNNER_TEMP/signed"
           printf '%s' "$ANDROID_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing-key/keystore"
+          # One argument a line, in quotes, as java reads such a file.
+          run_java() {
+            for argument; do
+              argument="${argument//\\/\\\\}"
+              printf '"%s"\n' "${argument//\"/\\\"}"
+            done > "$RUNNER_TEMP/signing-key/arguments"
+            java "@$RUNNER_TEMP/signing-key/arguments"
+          }
           arguments=(
             -jar "$ANDROID_HOME/$BUILD_TOOLS/lib/apksigner.jar" sign
             --ks "$RUNNER_TEMP/signing-key/keystore"
@@ -225,12 +343,20 @@ jobs:
             --out "$RUNNER_TEMP/signed/app-release.apk"
             "$RUNNER_TEMP/unsigned/app-release-unsigned.apk"
           )
-          # One argument a line, in quotes, as java reads such a file.
-          for argument in "${arguments[@]}"; do
-            argument="${argument//\\/\\\\}"
-            printf '"%s"\n' "${argument//\"/\\\"}"
-          done > "$RUNNER_TEMP/signing-key/arguments"
-          java "@$RUNNER_TEMP/signing-key/arguments"
+          run_java "${arguments[@]}"
+          [ "$BUNDLE" = true ] || exit 0
+          arguments=(
+            -m jdk.jartool/sun.security.tools.jarsigner.Main
+            -keystore "$RUNNER_TEMP/signing-key/keystore"
+            -storetype "${ANDROID_SIGNING_STORE_TYPE:-pkcs12}"
+            -storepass:env ANDROID_SIGNING_STORE_PASSWORD
+            -keypass:env ANDROID_SIGNING_KEY_PASSWORD
+            -digestalg SHA-256 -sigalg SHA256withRSA -sigfile MARINARA
+            -signedjar "$RUNNER_TEMP/signed/app-release.aab"
+            "$RUNNER_TEMP/unsigned/app-release.aab"
+            "$ANDROID_SIGNING_KEY_ALIAS"
+          )
+          run_java "${arguments[@]}"
 
       - name: Delete the keystore
         if: always()
@@ -251,6 +377,16 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+      - name: Hand the signed bundle to the check
+        if: env.BUNDLE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-app-bundle-signed-unchecked
+          path: ${{ runner.temp }}/signed/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   verify:
     name: check-signed-apk
     needs: [build, check, sign]
@@ -261,6 +397,8 @@ jobs:
     env:
       UNSIGNED: ${{ github.workspace }}/unsigned/app-release-unsigned.apk
       SIGNED: ${{ github.workspace }}/signed/app-release.apk
+      UNSIGNED_BUNDLE: ${{ github.workspace }}/unsigned/app-release.aab
+      SIGNED_BUNDLE: ${{ github.workspace }}/signed/app-release.aab
     steps:
       # The commit that was built, for the certificate's value.
       - name: Checkout
@@ -310,8 +448,10 @@ jobs:
       - name: Name the APK
         env:
           VERSION: ${{ needs.check.outputs.version }}
+          VERSION_CODE: ${{ needs.check.outputs.version_code }}
         run: |
           mv "$SIGNED" "marinara-engine-${VERSION}-android-app.apk"
+          echo "versionCode $VERSION_CODE" | tee -a "$GITHUB_STEP_SUMMARY"
           sha256sum "marinara-engine-${VERSION}-android-app.apk" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the checked, signed APK
@@ -319,6 +459,69 @@ jobs:
         with:
           name: marinara-engine-${{ needs.check.outputs.version }}-android-app
           path: marinara-engine-${{ needs.check.outputs.version }}-android-app.apk
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
+
+      - name: Download the unsigned bundle
+        if: env.BUNDLE == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-app-bundle-unsigned
+          path: unsigned
+
+      - name: Download the signed bundle
+        if: env.BUNDLE == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-app-bundle-signed-unchecked
+          path: signed
+
+      # jarsigner adds three files of its own to the bundle and packs the others again.
+      - name: Check that signing changed no file in the bundle
+        if: env.BUNDLE == 'true'
+        env:
+          CHECKED: ${{ needs.check.outputs.bundle_sha256 }}
+        run: |
+          found=$(sha256sum < "$UNSIGNED_BUNDLE" | cut -d ' ' -f 1)
+          [ "$found" = "$CHECKED" ] || { echo "::error::This is not the bundle that passed the checks."; exit 1; }
+          signature=(META-INF/MANIFEST.MF META-INF/MARINARA.SF META-INF/MARINARA.RSA)
+          { printf '%s\n' "${signature[@]}"; unzip -Z1 "$UNSIGNED_BUNDLE"; } | sort > "$RUNNER_TEMP/checked-bundle.txt"
+          unzip -Z1 "$SIGNED_BUNDLE" | sort > "$RUNNER_TEMP/signed-bundle.txt"
+          unzip -q "$UNSIGNED_BUNDLE" -d "$RUNNER_TEMP/checked-bundle"
+          unzip -q "$SIGNED_BUNDLE" -x "${signature[@]}" -d "$RUNNER_TEMP/signed-bundle"
+          diff "$RUNNER_TEMP/checked-bundle.txt" "$RUNNER_TEMP/signed-bundle.txt" &&
+            diff -rq "$RUNNER_TEMP/checked-bundle" "$RUNNER_TEMP/signed-bundle" ||
+            { echo "::error::The signed bundle does not hold the same files as the build that was checked."; exit 1; }
+
+      # jarsigner also passes a bundle that nobody signed, and one with files that the signature leaves out, so what it
+      # says counts. keytool names every signer.
+      - name: Check that the project's key signed the bundle
+        if: env.BUNDLE == 'true'
+        run: |
+          wanted=$(cat mobile/android/signing-certificate.sha256)
+          said=$(jarsigner -verify "$SIGNED_BUNDLE") || { echo "$said"; exit 1; }
+          grep -q '^jar verified\.$' <<<"$said" && ! grep -q 'unsigned entries' <<<"$said" ||
+            { echo "$said"; echo "::error::The signature does not cover the whole bundle."; exit 1; }
+          found=$(keytool -printcert -jarfile "$SIGNED_BUNDLE" | sed -n 's/^.*SHA256: //p' | tr -d : | tr A-F a-f)
+          echo "The signer's certificate (SHA-256): $found"
+          [ "$found" = "$wanted" ] ||
+            { echo "::error::Another key signed the bundle: mobile/android/signing-certificate.sha256 has $wanted"; exit 1; }
+
+      - name: Name the bundle
+        if: env.BUNDLE == 'true'
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          mv "$SIGNED_BUNDLE" "marinara-engine-${VERSION}-android-app.aab"
+          sha256sum "marinara-engine-${VERSION}-android-app.aab" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the checked, signed bundle
+        if: env.BUNDLE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-${{ needs.check.outputs.version }}-android-app-bundle
+          path: marinara-engine-${{ needs.check.outputs.version }}-android-app.aab
           if-no-files-found: error
           retention-days: 5
           compression-level: 0
@@ -362,6 +565,8 @@ jobs:
           there=$(grep -Fx -e "$versioned" -e "$stable" <<<"$files" | paste -s -d ' ' -) || there=
           if [ "$REPLACE" = true ]; then
             gh release upload "$TAG" "$versioned" "$stable" --clobber
+          elif [ -n "$there" ] && [ "$BUNDLE" = true ]; then
+            echo "::notice::The release $TAG keeps its $there. This run's APK and bundle are only with the run."
           elif [ -n "$there" ]; then
             echo "::error::The release $TAG already has $there, so nothing was attached. To replace it, run this workflow by hand with the tag $TAG and \"replace\" on."
             exit 1

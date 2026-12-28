@@ -448,12 +448,12 @@ export function isWindowsWriterProgram(name: string) {
 
 /**
  * Windows answer for "is the process now holding this PID still the writer?". Windows hands freed
- * PIDs out again quickly, often to a service. Get-Process cannot read a service's StartTime
- * without admin rights and throws, so a crashed writer whose PID went to a service kept its lease
- * until a reboot: every launch said "Another Marinara Engine process (PID ...) may be using" with
- * nothing of ours running. Win32_Process gives any process's name and creation time to a normal
- * user. "other-program": the PID now runs something that cannot be a Marinara server. "newer":
- * it started after the lease. "gone": it exited between the two checks.
+ * PIDs out again quickly, often to a service. Get-Process cannot read a service's StartTime without
+ * admin rights and throws, so a crashed writer whose PID went to a service would keep its lease
+ * until a reboot, and every launch would be refused with nothing of ours running. Win32_Process
+ * gives any process's name and creation time to a normal user. "other-program": the PID now runs
+ * something that cannot be a Marinara server. "newer": it started after the lease. "gone": it
+ * exited between the two checks.
  */
 function probeWindowsPidOwner(record: StorageWriterLeaseRecord, leaseTime: number) {
   const executable = process.env.SystemRoot

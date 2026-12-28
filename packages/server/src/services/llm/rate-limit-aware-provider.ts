@@ -109,10 +109,10 @@ function backoffMs(attempt: number, retryAfterMs: number | undefined): number {
 }
 
 /**
- * Delay before retry number `attempt + 1`. Rate limits keep the existing schedule exactly
- * (Retry-After, else 2 s doubling up to 60 s). A transient retry honours Retry-After up to
- * TRANSIENT_BACKOFF_CAP_MS, else waits 1 s doubling (same cap) with equal jitter (half fixed,
- * half random) so many requests failing on one outage do not retry in lockstep.
+ * Delay before retry number `attempt + 1`. Rate limits follow Retry-After, else 2 s doubling up to
+ * 60 s. A transient retry honours Retry-After up to TRANSIENT_BACKOFF_CAP_MS, else waits 1 s
+ * doubling (same cap) with equal jitter (half fixed, half random) so many requests failing on one
+ * outage do not retry in lockstep.
  */
 export function computeRetryDelayMs(
   attempt: number,
@@ -241,8 +241,8 @@ export class RateLimitAwareProvider extends BaseLLMProvider {
    * Decide whether a failed attempt may be retried. Returns the retry kind, or null when the error
    * must propagate: not retryable, aborted, or the budget for that kind is spent. Budgets are
    * counted per kind so a transient blip cannot consume the rate-limit budget and vice versa.
-   * `transientAllowed` is false when transient retry is off or output already reached the user;
-   * rate limits keep exactly the conditions they had before.
+   * `transientAllowed` is false when transient retry is off or output already reached the user; it
+   * does not affect rate limits.
    */
   private nextRetry(
     error: unknown,

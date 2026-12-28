@@ -28,6 +28,7 @@ import {
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
+import { askAfterPermissionRefusal } from "../lib/error-text";
 import { knowledgePageStatusKey } from "./use-knowledge-sources";
 import { useUIStore } from "../stores/ui.store";
 import type { LocalServer } from "../lib/local-servers";
@@ -53,8 +54,9 @@ export const connectionKeys = {
   defaultEmbedding: () => [...connectionKeys.all, "default-embedding"] as const,
   subscriptionUsage: (id: string) => [...connectionKeys.detail(id), "subscription-usage"] as const,
   moveCandidates: (id: string, accountId: string) => [...connectionKeys.all, "move-candidates", id, accountId] as const,
+  accessChecks: () => ["connection-access-check"] as const,
   accessCheck: (provider: string | null, baseUrl: string, apiKey: string, accountId: string | null) =>
-    ["connection-access-check", provider, baseUrl, apiKey, accountId] as const,
+    [...connectionKeys.accessChecks(), provider, baseUrl, apiKey, accountId] as const,
   localServers: () => ["local-servers"] as const,
   claudeCode: () => [...connectionKeys.all, "claude-code"] as const,
 };
@@ -229,7 +231,7 @@ export function useIsConnectionSaving() {
           onChange();
         };
         // Only the newest event publishes: an older scheduled "done" would otherwise run after a later save started
-        // and ended, before that save's refetched list reached the page (review of #10110).
+        // and ended, before that save's refetched list reached the page (#10110).
         let latest = 0;
         const update = () => {
           const turn = ++latest;
@@ -243,7 +245,7 @@ export function useIsConnectionSaving() {
         const unsubscribe = qc.getMutationCache().subscribe(update);
         return () => {
           // A callback still queued when the subscription ends never publishes: it could clear the flag during the
-          // next subscription's save, before that save's list arrives (review of #10110).
+          // next subscription's save, before that save's list arrives (#10110).
           latest += 1;
           unsubscribe();
         };
@@ -452,6 +454,7 @@ export function useTestConnection(accountId?: string) {
       });
     },
     onError: (error, input) => {
+      if (askAfterPermissionRefusal(error)) return;
       recordTest(input, error instanceof Error ? error.message : String(error));
       recordConnectionFailure(testId(input), "Test connection", error);
     },
@@ -484,7 +487,8 @@ export function useTestMessage() {
         finishReason?: string | null;
       }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }, { signal }),
     onError: (error, { id, signal }) => {
-      if (!signal?.aborted) recordConnectionFailure(id, "Send test message", error);
+      if (signal?.aborted || askAfterPermissionRefusal(error)) return;
+      recordConnectionFailure(id, "Send test message", error);
     },
     onSuccess: (result, { id }) =>
       result.success

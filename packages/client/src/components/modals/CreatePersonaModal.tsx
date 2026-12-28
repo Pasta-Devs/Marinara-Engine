@@ -128,6 +128,7 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", forChatId 
           <button
             onClick={handleCreate}
             disabled={!name.trim() || createPersona.isPending || uploadAvatar.isPending}
+            data-tour="persona-create"
             className={SHEET_BUTTON_PRIMARY}
           >
             {createPersona.isPending || uploadAvatar.isPending ? <Spinner size="sm" /> : <UserPlus size="0.75rem" />}
@@ -156,6 +157,7 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", forChatId 
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
+            data-tour="persona-name"
             placeholder={localizeUi("ui.modals.createpersonamodal.myPersona")}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();

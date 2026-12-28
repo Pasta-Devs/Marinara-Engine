@@ -72,12 +72,6 @@ const formLine = (page: Page, title: string) => form(page, title).locator("[data
 /** Focus sits inside the form, so the keyboard and a screen reader start there (on a phone too). */
 const focusInside = (page: Page, title: string) =>
   expect.poll(() => form(page, title).evaluate((dialog) => dialog.contains(document.activeElement)));
-/** The draft the composer saved for a chat, as a reload would restore it. */
-const storedDraft = (page: Page, chatId: string) =>
-  page.evaluate((id) => {
-    const entries = JSON.parse(localStorage.getItem("marinara-input-drafts") ?? "[]") as Array<[string, string]>;
-    return new Map(entries).get(id) ?? "";
-  }, chatId);
 
 /** The command rows each mode offers, by section, in order. */
 const ROWS = {

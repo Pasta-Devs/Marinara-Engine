@@ -1,4 +1,4 @@
-// Avatar renderer: mesh-avatar `.mavatar` (lane: 2D)
+// Avatar renderer: mesh-avatar `.mavatar`
 // Thin adapter over npm "mesh-avatar" 0.1.1 (MIT, pure JS WebGL2, pinned exactly): created with
 // `manual: true` and driven with advance() from update(), so the stage's loop sets the frame rate.
 // Emotions map to setEmotion() (or a live expression), visemes to holdMouth(), loudness to setVoiceLevel().

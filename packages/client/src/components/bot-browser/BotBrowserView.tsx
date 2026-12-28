@@ -57,6 +57,7 @@ import { toastError } from "../../lib/error-text";
 import { readStoredJson, writeStoredJson } from "../../lib/stored-settings";
 import { cn } from "../../lib/utils";
 import { containsChatHtml } from "../../lib/chat-html";
+import { noteMadeInIntroduction } from "../../lib/ai-introduction";
 import {
   countLorebookEntries,
   hasLorebookEntries,
@@ -937,7 +938,6 @@ const jannyProvider: ProviderConfig = {
       return data;
     }
 
-    // Helper to parse character from HTML
     function parseCharFromHtml(html: string): Record<string, unknown> | null {
       if (
         !html ||
@@ -2319,6 +2319,7 @@ export function BotBrowserView() {
           character: data.characterId ? { id: data.characterId, name: data.name ?? prepared.card.name } : undefined,
         });
       }
+      noteMadeInIntroduction("character", data.characterId);
       // An update changes an existing character's card, versions and lorebook link, not only the list.
       void qc.invalidateQueries({ queryKey: data.updated ? characterKeys.all : characterKeys.list() });
       // A card can bring regex scripts.
@@ -2692,7 +2693,6 @@ export function BotBrowserView() {
     return groups;
   }, [provider]);
 
-  // NSFW click handler
   const handleNsfwClick = (e: React.MouseEvent) => {
     if (effectiveNsfwAvailable) return; // Let the checkbox handle it
     e.preventDefault();
@@ -3136,6 +3136,7 @@ export function BotBrowserView() {
                     className={
                       overhaulLook ? "ov-bb__query" : "mari-chrome-field h-10 w-full py-0 pl-9 pr-8 text-sm md:h-9"
                     }
+                    data-tour="card-search"
                   />
                   {query && (
                     <Button
@@ -3356,7 +3357,6 @@ export function BotBrowserView() {
                 )}
               </div>
 
-              {/* Filters panel */}
               {showFiltersPanel && (
                 <div className="mari-chrome-selection-bar flex flex-wrap gap-6 px-4 py-3">
                   {(provider.features.length > 0 || provider.extraToggles.length > 0) && (
@@ -3470,7 +3470,10 @@ export function BotBrowserView() {
                   <Spinner size="lg" className="text-[var(--muted-foreground)]" />
                 </div>
               ) : error ? (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12">
+                <div
+                  data-tour="card-browser-error"
+                  className="flex flex-1 flex-col items-center justify-center gap-3 py-12"
+                >
                   <span className="text-sm font-medium text-[var(--marinara-chat-chrome-panel-title)]">
                     {/* Say why: a bare "Search failed" is almost always the site being unreachable. */}
                     {error === "Search failed" || /fetch|network/i.test(error)
@@ -3514,7 +3517,10 @@ export function BotBrowserView() {
                       {localizeUi("ui.botBrowser.botbrowserview.noCharactersFound")}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                    <div
+                      data-tour="card-results"
+                      className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+                    >
                       {results.map((card) => (
                         <CardTile key={card.id} card={card} onClick={() => openDetail(card)} />
                       ))}
@@ -3809,7 +3815,6 @@ export function BotBrowserView() {
         onClose={() => setSplitSummaryOpen(false)}
       />
 
-      {/* Login Modal */}
       {showLoginModal && (
         <LoginModal
           sourceId={sourceId}
@@ -4333,6 +4338,7 @@ function DetailView({
               <button
                 onClick={() => onImport(card)}
                 disabled={importing}
+                data-tour="card-import"
                 className="mari-panel-gradient-button mari-panel-gradient--browser px-4 py-2.5 text-xs"
               >
                 {importing ? <Spinner size="sm" /> : <Download size="0.875rem" />}

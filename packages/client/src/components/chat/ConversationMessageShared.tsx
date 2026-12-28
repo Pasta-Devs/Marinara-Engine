@@ -444,7 +444,7 @@ export function MessageContent({
   const renderInline = (text: string, kp: string) =>
     renderInlineWithCustomEmojis(text, kp, emojiMap ?? EMPTY_INLINE_EMOJI_MAP, baseInline);
   const renderTextBlock = (text: string, kp: string) => (
-    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline)}</Fragment>
+    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline, kp)}</Fragment>
   );
   return (
     <>
@@ -493,7 +493,6 @@ export function MsgAction({
   );
 }
 
-/** Edit textarea + save/cancel controls. */
 export function ConversationMessageEditForm({
   editRef,
   editValue,

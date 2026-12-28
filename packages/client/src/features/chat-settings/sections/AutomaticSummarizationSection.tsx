@@ -148,7 +148,6 @@ export function AutomaticSummarizationSection({
           </div>
         </div>
 
-        {/* Day rollover hour */}
         <div className="space-y-1.5">
           <span className="text-xs font-medium">{localizeUi("ui.chat.chatsettingsdrawer.dayRolloverHour")}</span>
           <Select
@@ -183,7 +182,6 @@ export function AutomaticSummarizationSection({
             )}
         </div>
 
-        {/* Recent message tail */}
         <div className="space-y-1.5">
           <span className="text-xs font-medium">{localizeUi("ui.chat.chatsettingsdrawer.recentMessageTail")}</span>
           <DraftNumberInput

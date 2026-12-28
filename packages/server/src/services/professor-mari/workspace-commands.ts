@@ -33,7 +33,7 @@ import {
   readCanonicalDocumentation,
   searchCanonicalDocumentation,
 } from "./documentation-tools.js";
-import { type MariPermissionsMode } from "@marinara-engine/shared";
+import { mariWorkspaceSessionId, type MariPermissionsMode } from "@marinara-engine/shared";
 import type {
   MariDbCommandResult,
   MariDependencyTarget,
@@ -44,7 +44,6 @@ import { getMariDbService, normalizeAppDataActionName, probeAppDataCall } from "
 import { collectArgumentNotes } from "../mari-db/tool-error.js";
 import { isMariFlagWord, parseDirectMariArgv } from "./mari-argv.js";
 import { executeSourceCli, isSourceMode, isSourceRebuildArgv, refuseWhileAppBuilds } from "./source-mode-cli.js";
-import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
   elideDataUrls,
   listCapabilityMariActions,
@@ -150,10 +149,6 @@ export type WorkspaceRunScope = {
   decisionContext: { db: FastifyInstance["db"]; chatId: string; userMessageId: string } | null;
 };
 
-/**
- * Professor Mari's workspace tool commands. Long-lived state (workspace root, change reviews and
- * the single mutation queue) lives here; run-scoped state is read through `getRun` at call time.
- */
 /**
  * Action prefix -> shipped skill. A failed call is the one moment the model already knows which
  * surface it is on, so the error names the handbook instead of leaving it to inference (#7827).
@@ -290,6 +285,10 @@ export function skillGateRefusal(
   return `Nothing was saved: read skill \`${skillId}\` first with app_data {"action":"skill.get","id":"${skillId}"}, then send this ${action} again. Its handbook names the fields and the silent traps on this surface; this check runs once per turn.`;
 }
 
+/**
+ * Professor Mari's workspace tool commands. Long-lived state (workspace root, change reviews and
+ * the single mutation queue) lives here; run-scoped state is read through `getRun` at call time.
+ */
 export class WorkspaceCommands {
   // #11270: the installed app has no program files (its folder holds the build and every update replaces it), so her
   // workspace there is its data folder, where workspaceMutationTargetForPath opens only the folders she adds files to.
@@ -1399,10 +1398,9 @@ export class WorkspaceCommands {
       !this.getRun().acceptedHeldCalls && (await readStoredMariSkillGate(createAppSettingsStorage(this.app.db)));
     const gate = skillGateRefusal(action, args, skillsSeen, gateOn);
     if (gate) {
-      // #7949 run 3: refusing before the call ran hid its own error (a bogus `linked_characters`
-      // field), so a 12b fixed one problem per round. A dry run of the same call saves nothing and
-      // names that error in the same answer.
-      // The same holds for a missing "apply", which only showed on the resend.
+      // Refusing before the call runs would hide its own error, so a small model would fix one
+      // problem per round (#7949). A dry run of the same call saves nothing and names that error,
+      // or a missing "apply", in the same answer.
       const { result: probe, savesWithoutApply } = await probeAppDataCall(() =>
         service.executeAction({ ...envelope, apply: false }),
       );

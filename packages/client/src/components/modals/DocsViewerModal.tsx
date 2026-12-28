@@ -580,16 +580,12 @@ export function DocsViewerModal({
     if (!heading && packageId && scrollEl) scrollEl.scrollTop = 0;
   };
 
-  // The DOM-augmentation effects below (highlight + Copy buttons) mutate the
-  // committed DOM under `rendered`. That is only safe if React never RECONCILES
-  // the mutated subtree — it must always REMOUNT it. key={selected} alone does
-  // not guarantee that: useDocContent keeps the previous doc as placeholderData,
-  // so `doc` (and therefore `rendered`) can change identity without `selected`
-  // changing — when a newly-selected doc's fetch resolves, or when a refetch
-  // returns changed content. Reconciling against mutated DOM would patch
-  // detached text nodes (stale text) or crash on insertBefore. Keying the
-  // content container by the document revision closes that gap without
-  // mutating render-time refs or relying on React's memo cache semantics.
+  // The DOM-augmentation effects below (highlight + Copy buttons) mutate the committed DOM under
+  // `rendered`, which is only safe if React always REMOUNTS that subtree: reconciling against it
+  // would patch detached text nodes (stale text) or crash on insertBefore. key={selected} alone is
+  // not enough. useDocContent keeps the previous doc as placeholderData, so `doc` can change while
+  // `selected` stays (a new doc's fetch resolves, a refetch returns changed content). Hence the key
+  // by document revision.
   const renderedKey = doc ? `${doc.path}:${doc.updatedAt}` : "no-doc";
 
   // Highlight every occurrence of the live search term in the rendered doc by

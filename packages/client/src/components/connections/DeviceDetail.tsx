@@ -1,4 +1,4 @@
-// DeviceDetail — the "On this device" engines in the Connections panel (decisions 32 + 33): Local Model, Text to
+// DeviceDetail — the "On this device" engines in the Connections panel: Local Model, Text to
 // Speech and Speech to Text. A row in the list once set up, and a detail page with the same anatomy as a
 // Connection's: hero with state, labelled actions, one facts card, then the engine's own controls.
 import { useEffect, useMemo, useState, type ReactNode } from "react";

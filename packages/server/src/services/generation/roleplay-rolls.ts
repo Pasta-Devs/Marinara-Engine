@@ -1,4 +1,5 @@
 import {
+  normalizeCharacterLookupName,
   isRoleplayCommandAllowed,
   isRoleplayCommandEnabled,
   parseDicePool,
@@ -6,7 +7,6 @@ import {
   type RoleplayCommandActivity,
   type RPGStatsConfig,
 } from "@marinara-engine/shared";
-import { normalizeCharacterLookupName } from "../game/name-normalization.js";
 import { attributeModifier, mapSheetAttributesToRPG } from "../game/skill-check.service.js";
 import type { LLMToolCall } from "../llm/base-provider.js";
 import { formatToolExecutionResultForModel, type ToolExecutionResult } from "../tools/tool-executor.js";

@@ -134,9 +134,8 @@ function emitTable(out: string, inputs: string[]) {
     const part: ThreatTable = JSON.parse(readFileSync(input, "utf8"));
     for (const [family, tiers] of Object.entries(part)) table[family] = { ...(table[family] ?? {}), ...tiers };
   }
-  // A sample far under both its neighbours is measurement noise more often than a real weak spot, and a
-  // low worth packs extra foes in (L8 sampled at half its neighbours, and L8
-  // fights lost 7 points). Lift each inner sample to at least 80% of its neighbours' mean.
+  // A sample far under both its neighbours is measurement noise more often than a real weak spot, and a low worth packs
+  // extra foes in. Lift each inner sample to at least 80% of its neighbours' mean.
   for (const tiers of Object.values(table))
     for (const levels of Object.values(tiers)) {
       if (!levels) continue;

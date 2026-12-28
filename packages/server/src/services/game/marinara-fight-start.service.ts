@@ -278,7 +278,8 @@ export function marinaraFightEnd(input: {
       0,
     );
     const fell = input.permadeath && fighter.hp <= 0 && input.outcome !== "defeat";
-    // A beast this fighter tamed joins their stable, or waits on a release when it is full (Tracker). Kept even when the fight is then lost: once Tame lands, the beast is theirs (every tester who lost one hated it; drop this to revert).
+    // A beast this fighter tamed joins their stable, or waits on a release when it is full (Tracker). Kept
+    // even when the fight is then lost: once Tame lands, the beast is theirs.
     const beast = [...(input.state.left ?? [])].reverse().find((one) => one.tamedBy === fighter.id && one.tameable);
     const companion = beast?.tameable
       ? {

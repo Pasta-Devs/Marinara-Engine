@@ -1,4 +1,4 @@
-// Avatar generation: what both generators share (lane: generation)
+// Avatar generation: what both generators share
 // The owner's name, appearance and sprites; the 2D Avatars agent's prompt templates and connection;
 // the image request that edits a sprite; and the one-job-per-avatar guard. Card text is untrusted:
 // it reaches a prompt only as one capped line inside a template variable, never as instructions.
@@ -54,7 +54,6 @@ import {
 } from "./variant-composite.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 

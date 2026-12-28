@@ -324,8 +324,7 @@ export interface RulesetFightState {
   /** The loot table each opponent built from the bestiary carries, by combatant id: what a win rolls. */
   lootTables?: Record<string, string>;
   /** What the turn being played has done so far, kept while a window it opened waits on a person:
-   *  the rest of the turn picks up from here rather than from its start (an archer that
-   *  shot, waited on Elara's Shield, then walked in as though it never had). */
+   *  the rest of the turn picks up from here rather than from its start. */
   turnSoFar?: {
     actorId: string;
     round: number;
@@ -346,12 +345,11 @@ export interface RulesetFightState {
   /** The keys of those kept from before that came back here under other words: forgotten under them
    *  once the fight ends, as each is kept again by the name it fought under here. */
   returnedFrom?: string[];
-  /** The coins the Game Master gave each opponent, by combatant id (a
-   *  thief's stolen 9 gp, "no item called gold pieces"): they drop with it when it is beaten. */
+  /** The coins the Game Master gave each opponent, by combatant id: they drop with it when it is beaten. */
   purses?: Record<string, Array<{ ref: string; name: string; count: number }>>;
 }
 
-/** An opponent as it was made for a fight, kept for when it gets away and comes back (a Cult Mage that fled at CR 3 with 32 health came back at CR 4 with 65). */
+/** An opponent as it was made for a fight, kept for when it gets away and comes back. */
 export interface RulesetReturningFoe {
   name: string;
   creature?: string;
@@ -360,11 +358,9 @@ export interface RulesetReturningFoe {
   attacks?: RulesetFightOpponent["attacks"];
   /** The most health it had, where its dice threw it (a block with no sheet): thrown once, kept. */
   health?: number;
-  /** The health it got away without (Kallian fled at 21 of 32 and came
-   *  back whole): it comes back still missing it. */
+  /** The health it got away without: it comes back still missing it. */
   taken?: number;
-  /** The temperament it fought with (a returning Ilse was opportunistic,
-   *  then disciplined, then reckless). */
+  /** The temperament it fought with. */
   temperament?: string;
   /** A named one of the story, or a boss: it comes back by its name whatever else is
    *  called so. One that is not comes back only as the one of its name in a fight. */
@@ -391,12 +387,11 @@ function rulesetProposedAsBuilt(proposed: unknown, combatant: RulesetCombatant |
 
 /** The key a returning opponent is kept and found under: its name, any case and spacing. */
 export function rulesetReturningFoeKey(name: string): string {
-  // Less what the Game Master writes after it in brackets (the Cult Thug
-  // that got away came back as "Cult Thug (Wounded)").
+  // Less what the Game Master writes after it in brackets.
   return normalizeCharacterLookupName(name.replace(/\s*[([][^()[\]]*[)\]]\s*$/, "") || name);
 }
 
-/** Whether a fight's opponent is one kept from before under other words ("Cult Thug (Highwayman)" got away and came back as "Highwayman Thug"): every word of one name, its
+/** Whether a fight's opponent is one kept from before under other words: every word of one name, its
  *  bracketed ones too, is among the other's, and the shorter has two words or more. */
 export function rulesetReturningFoeReworded(kept: string, name: string): boolean {
   const words = (text: string) =>
@@ -434,7 +429,7 @@ export function rulesetFightReturningFoes(
     if (one.side !== "enemy" || one.calledBy !== undefined || one.object) continue;
     const made = fight.made?.[one.id];
     if (!made) continue;
-    // One that got away, or was still standing as the fight ended (it won: a War-mage that beat the party came back rebuilt at 40 health from 65), is the same one next time.
+    // One that got away, or was still standing as the fight ended, is the same one next time.
     const standing = !one.away && !one.down && !one.defeated;
     if ((one.away?.left && !one.away.surrendered) || standing) {
       const health = definition.combat ? rulesetCombatHealth(definition, definition.combat, one) : undefined;
@@ -611,7 +606,7 @@ function settled(definition: RulesetDefinition, state: CombatDirectorState): Rul
     // With nobody left for the player to set down (each handed to the Engine), the fight begins.
     if (fight.deploy && rulesetDeployers(state, fight).length === 0) rulesetBeginFight(definition, state, fight);
     // A window waiting on somebody comes before any Game Master's decision for anybody else: one left
-    // open over it hides the question from the player asked, and the fight stands still (Mara's Hellish Rebuke under Grak's decision). It is asked again after.
+    // open over it hides the question from the player asked, and the fight stands still. It is asked again after.
     const waiting = fight.encounter.window?.waiting[0];
     if (waiting && state.window && state.window.actorId !== waiting) {
       logger.warn(
@@ -762,8 +757,7 @@ export type RulesetFightSeedResult =
 
 /**
  * The fight's party: the members the setup sent, then every other card of the game's party with a
- * sheet, in the cards' order (combat:init listed one of three heroes,
- * and one fought alone). A member who left the party, or never fights, is said to stay out; one dead
+ * sheet, in the cards' order. A member who left the party, or never fights, is said to stay out; one dead
  * on their sheet joins the list and is left out as the dead are. The card a sheetless member will
  * fight as (`standIn`) is theirs, not a second member. Only with a `roster`.
  */
@@ -825,7 +819,7 @@ function rulesetStrikeWords(name: string): string[] {
 }
 
 /**
- * A foe asked for as a bestiary creature, as its writer described it (spearmen asked for as the SRD Bandit fought with its scimitar and light crossbow). One written with
+ * A foe asked for as a bestiary creature, as its writer described it. One written with
  * strikes, none of them a weapon the creature has, and not called by the creature's own name, is built
  * at the creature's tier under the strikes it was written with, as the creature's kind. Null keeps it
  * the bestiary's creature.
@@ -863,8 +857,7 @@ function rulesetFoeAsWritten(
 
 /**
  * An invented opponent's actions, each its writer said lands in an area built as the bestiary's breaths
- * are, and said (an invented young red dragon's Rot Breath rolled to hit one
- * hero, every round for five rounds). The same list when none is.
+ * are, and said. The same list when none is.
  */
 function rulesetWrittenAreas<
   T extends { name: string; damage?: unknown; area?: unknown; save?: unknown; signature?: unknown },
@@ -979,7 +972,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       adjustments.push(`${member.name} has no ruleset sheet and sits out the fight.`);
       continue;
     }
-    // Nor one dead on their sheet, who neither fights nor counts toward the party's budget (a dead hero placed on the board, down, every blow on him a critical).
+    // Nor one dead on their sheet, who neither fights nor counts toward the party's budget.
     if (rulesetSheetDead(definition, build, input.live?.[key], input.items?.(member.name))) {
       adjustments.push(`${member.name} is dead and sits out the fight.`);
       if (leadKey && key === leadKey) deadLead = member.name;
@@ -1011,8 +1004,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   const withUsualSpeed = <T extends RulesetStatBlock>(block: T): T =>
     block.speed !== undefined || block.speeds || usualSpeed === undefined ? block : { ...block, speed: usualSpeed };
   // What an invented one is: what the Game Master said, over any type its proposed block was written
-  // with (husks described as undead fought as humanoids), else what a character is
-  // (laptop party A: Hold Person had nobody to hold among a cult it made up).
+  // with, else what a character is.
   const kinds = combat.creatureTypes;
   const typed = <T extends RulesetStatBlock>(block: T, said?: string): T => {
     if (!kinds) return block;
@@ -1034,8 +1026,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           .replace(/[^\p{L}\p{N}]+/gu, " ")
           .trim();
         const type = entry.creature?.type;
-        // A one-word name also fits a word that ends in it, as a boss borrows its legendary actions
-        // (an Archlich with a Lich's was a Humanoid).
+        // A one-word name also fits a word that ends in it, as a boss borrows its legendary actions.
         const fits =
           words.includes(` ${label} `) ||
           (label.length >= 4 && !label.includes(" ") && words.split(" ").some((word) => word.endsWith(label)));
@@ -1044,9 +1035,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     return best?.type;
   };
   // The encounter budget (1.803): an invented opponent is brought down a rung at a time, the one worth
-  // the most first, while the fight is worth more than the party's budget at the game's difficulty (one
-  // step higher with a boss in it). A bestiary creature is counted as it is (laptop party B:
-  // four CR 3 winter wolves and an invented CR 8 against a level 5 party, wiped in seven rounds).
+  // the most first, while the fight is worth more than the party's budget at the game's difficulty. A
+  // bestiary creature is counted as it is.
   const budget = input.budget
     ? rulesetEncounterBudget(
         definition,
@@ -1059,8 +1049,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       )
     : null;
   // A foe asked for as a bestiary creature fights with the weapons it was described with, at that
-  // creature's tier, where the creature has none of them (spearmen fought
-  // as SRD Bandits with crossbows).
+  // creature's tier, where the creature has none of them.
   let enemies = input.enemies.map((opponent) => {
     const written = combat.threat?.tiers?.length ? rulesetFoeAsWritten(input.bestiary, opponent) : null;
     if (!written) return opponent;
@@ -1070,9 +1059,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     );
     return written.opponent;
   });
-  // An opponent in no bestiary and given no tier is never built at the scale's bottom ("Giant Crocodile [cr_5]" missed, then fought as a 7-health CR 0): the tier a tag beside
-  // its name says, else the highest tier written for anyone else in the fight (two untiered crocodiles outranked their CR 2 chief), else the top of the scale, for the budget below
-  // to bring down to what this party can face.
+  // An opponent in no bestiary and given no tier is never built at the scale's bottom: the tier a tag beside
+  // its name says, else the highest tier written for anyone else in the fight, else the top of the scale,
+  // for the budget below to bring down to what this party can face.
   const untiered = new Set<string>();
   const scaleIds = combat.threat?.tiers?.map((tier) => tier.id) ?? [];
   const writtenTiers = enemies.flatMap((opponent) => {
@@ -1100,8 +1089,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       return { ...opponent, tier: ceiling! };
     });
   // A boss has no more legendary points than the bestiary gives anything of its tier or below, and
-  // none where it gives nothing that low any (an invented CR 1/2 elemental
-  // with legendary actions 3 of 3: balance is strict, or the CR system means nothing). Read
+  // none where it gives nothing that low any. Read
   // again after the budget, for a foe it brought down. A bestiary with no legendary creature at all
   // says nothing about where they start, and holds nothing.
   const pointsCaps = rulesetTierPointCaps(definition, input.bestiary);
@@ -1171,8 +1159,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         return { tier: found.entry.creature?.tier, kept: true, ...(bought > 0 ? { times: 1 + bought / 3 } : {}) };
       }
       const proposedTier = (opponent.proposed as { tier?: unknown } | undefined)?.tier;
-      // An invented boss's legendary points are turns its tier does not count (an invented CR 8 lich with 3 points, "4100, within High 4400", wiped a party in
-      // three rounds): each third of them counts it once more, up to three times. A bestiary's tier counts
+      // An invented boss's legendary points are turns its tier does not count: each third of them counts it
+      // once more, up to three times. A bestiary's tier counts
       // its own.
       const signature = (opponent.proposed as { signaturePoints?: unknown } | undefined)?.signaturePoints;
       const points = opponent.boss
@@ -1211,9 +1199,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       adjustments.push(
         `This fight is worth ${moved.worth.after}, more than this party's ${stepLabel} budget of ${allowed}, and nothing more can be scaled down.`,
       );
-    // Said when nothing was brought down too, so a fight left as it was reads as weighed (three invented CR 3 foes, no word of the budget anywhere), and after a step
-    // down, what it is worth now (a boss brought from CR 5 to 3, and no
-    // word of what the fight came to).
+    // Said when nothing was brought down too, so a fight left as it was reads as weighed, and after a step
+    // down, what it is worth now.
     else
       adjustments.push(
         `This fight is worth ${moved.worth.after}, within this party's ${stepLabel} budget of ${allowed}.`,
@@ -1240,8 +1227,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     }
     if (found) {
       // A bestiary creature made a boss with points it has no legendary actions to spend on buys its own
-      // with them, as an invented boss does (a bestiary ogre and a young red
-      // dragon marked boss fought with none).
+      // with them, as an invented boss does.
       const own = found.entry.creature?.actions ?? [];
       const legendary =
         opponent.boss && (opponent.points ?? 0) > 0 && !own.some((action) => action.signature)
@@ -1253,8 +1239,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
               actions: own,
             })
           : null;
-      // One with its own says what they are, as an invented boss's are said (a Lich
-      // with 3 points and no word of what they buy).
+      // One with its own says what they are, as an invented boss's are said.
       const signature = own.filter((action) => action.signature && !action.lair);
       const ownPoints = found.entry.creature?.signaturePoints ?? 0;
       if (!legendary && signature.length > 0 && ownPoints > 0)
@@ -1271,7 +1256,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           `${opponent.name} may spend ${Math.min(20, opponent.points!)} points between turns on ${legendary.actions.map((one) => one.name).join(", ")}.`,
         );
       }
-      // A creature that only stands in for what the Game Master said it is fights as that (a "skeletal husk" built on a humanoid was held by Hold Person and never turned).
+      // A creature that only stands in for what the Game Master said it is fights as that.
       const stated = kinds ? rulesetSaidCreatureType(definition, opponent.creatureType) : undefined;
       const retyped = stated !== undefined && stated !== found.entry.creature?.type ? stated : undefined;
       if (retyped)
@@ -1312,10 +1297,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     }
     // One written with no sheet and spells or features by name beside its attacks ("Cure Wounds",
     // "Wild Shape (Bear)") is given a sheet of those entries, and built as an invented caster is: the
-    // class that pays for them, its tier's numbers, its attacks as written (a Cult Healer, Druid and Enchanter built from a tier's numbers alone cast nothing). What this
+    // class that pays for them, its tier's numbers, its attacks as written. What this
     // ruleset has no entry for is said, and left off.
-    // So is one written with numbers and no sheet (an Archmage given health,
-    // defense and saves, with Ray of Frost, Chill Touch and Blight as its spells, only swung its staff),
+    // So is one written with numbers and no sheet,
     // which keeps the numbers it was written with.
     const numbersOnly = proposed?.success && !proposed.data.sheet ? proposed.data : undefined;
     const plainName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim();
@@ -1380,7 +1364,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     const strikeNames = () =>
       (opponent.attacks ?? []).filter((one) => !one.reaction && !one.kind).map((one) => one.name);
     if ((!proposed || numbersOnly) && definition.combat?.threat?.tiers?.length) {
-      // A name its points buy below, lent by a creature of this ruleset, is given there ("no entry called Frightening Gaze" said beside "may spend points on ... Frightening Gaze").
+      // A name its points buy below, lent by a creature of this ruleset, is given there.
       const boughtLater = (name: string) =>
         !!opponent.boss &&
         (opponent.points ?? 0) > 0 &&
@@ -1422,8 +1406,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
             adjustments.push(`${opponent.name}: this ruleset has no entry called "${name}", so it was not given.`);
           adjustments.push(`${opponent.name} was given a sheet for ${given.join(", ")}.`);
           // A spell also written among its numbers is cast from its entry, with that entry's save and
-          // area, not thrown as the attack written beside it (an Archlich's
-          // Cone of Cold rolled to hit).
+          // area, not thrown as the attack written beside it.
           const cast = new Set(given.flatMap((name) => [entryKey(name), entryKey(plainName(name))]));
           const kept = numbersOnly.actions.filter((action) => action.signature || !cast.has(entryKey(action.name)));
           const actions = kept.length > 0 ? kept : numbersOnly.actions;
@@ -1442,9 +1425,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       }
     }
     // A boss written with no numbers is built from its tier's here, so what its points buy goes on the
-    // same block (a Big Grakka given 3 points had nothing to spend them on).
-    // So is one whose proposed block cannot be read (a boss "given 3 points
-    // but nothing priced out of them" was built from its tier further down, with nothing to buy).
+    // same block.
+    // So is one whose proposed block cannot be read.
     if (!proposed?.success && (numbersOnly || (opponent.boss && (opponent.points ?? 0) > 0))) {
       const built = rulesetTierStatBlock(definition, opponent.tier ?? numbersOnly?.tier, strikeNames());
       if (built) {
@@ -1490,9 +1472,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         proposed = { success: true, data: { ...proposed.data, actions } } as unknown as typeof proposed;
     }
     // What a boss's writer gave a price out of its points is bought with them between turns, as a
-    // bestiary's legendary actions are (a legendary Archmage's Ray of Frost
-    // and Chill Touch at a cost of 1 were never cast): its spells as a lich's Cantrip, at the least any of
-    // them was priced, and a strike as itself. Never a spell of a slot between turns (a CR 4 boss cast Finger of Death and upcast Fireballs as legendary actions).
+    // bestiary's legendary actions are: its spells as a lich's Cantrip, at the least any of
+    // them was priced, and a strike as itself. Never a spell of a slot between turns.
     const pricedOut = (opponent.attacks ?? []).filter((one) => !one.reaction && (one.legendary ?? 0) > 0);
     if (proposed?.success && opponent.boss && (opponent.points ?? 0) > 0 && pricedOut.length > 0) {
       const points = Math.min(20, opponent.points!);
@@ -1500,7 +1481,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       type Bought = (typeof data.actions)[number];
       const bought: Bought[] = [];
       const cost = (one: (typeof pricedOut)[number]) => Math.min(points, one.legendary!);
-      // A spell only where it is one: a "debuff" its writer named is no spell (Varkas the Wyvern-Knight's Terrifying Glare was bought as a Cantrip).
+      // A spell only where it is one: a "debuff" its writer named is no spell.
       const spells = pricedOut.filter((one) => one.spell);
       if (spells.length > 0)
         bought.push({
@@ -1511,7 +1492,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           signature: { cost: Math.min(...spells.map(cost)) },
         } as Bought);
       // A strike or a skill as itself: its own action of that name, else a creature's of this ruleset by
-      // that name, else (a strike) its best attack under that name (Varkas's Lance Thrust and Wing Buffet, each priced, were never bought).
+      // that name, else (a strike) its best attack under that name.
       const strikes = data.actions.filter(
         (action) =>
           !action.signature &&
@@ -1559,8 +1540,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         );
       }
     }
-    // A boss given points and nothing priced out of them still buys something with them (a Lich Morrigast asked for as the SRD lich, a Pale Master and a Big Grakka each
-    // fought with none): the legendary actions of the creature its name names, else its own.
+    // A boss given points and nothing priced out of them still buys something with them: the legendary
+    // actions of the creature its name names, else its own.
     if (
       proposed?.success &&
       opponent.boss &&
@@ -1611,8 +1592,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       }
     }
     // A boss given points and nothing to spend them on is said to have no legendary actions, so a
-    // fight that has none reads as weighed (an Archlich brought down from CR 17
-    // to CR 4 fought without them, and nothing said why).
+    // fight that has none reads as weighed.
     if (
       opponent.boss &&
       (opponent.points ?? 0) > 0 &&
@@ -1621,9 +1601,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       adjustments.push(
         `${opponent.name} was given ${opponent.points} points but nothing to spend them on, so it has no legendary actions.`,
       );
-    // An invented one's reactions, written as the Engine's own attacks (a
-    // duelist's "Parry" never fired), are each the reaction this ruleset's bestiary has by that name;
-    // one it has nowhere is said, since nothing in the fight could take it.
+    // An invented one's reactions, written as the Engine's own attacks, are each the reaction this ruleset's
+    // bestiary has by that name; one it has nowhere is said, since nothing in the fight could take it.
     const withReactions = <T extends RulesetStatBlock>(block: T): T => {
       const has = new Set(block.actions.flatMap((one) => [one.id, one.name.toLowerCase()]));
       const lent: RulesetStatBlockAction[] = [];
@@ -1636,9 +1615,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           // The caster cap or tier can remove a reaction after placement. Only the final sheet counts.
           if (block.sheet && rulesetCanPaySheetEntry(definition, block.sheet, input.bestiary, attack.name)) continue;
           // One this ruleset has as an entry that answers (a Counterspell that is a spell here),
-          // on a block with no sheet to write it on: cast as its own, once this fight (an invented Cult Mage's Counterspell never countered).
-          // Its sheet's own when it could pay for it there; one it could not (a Cult Mage's sheet with no slots "held Counterspell, but could not pay for
-          // it") is left off the sheet, and comes here.
+          // on a block with no sheet to write it on: cast as its own, once this fight.
+          // Its sheet's own when it could pay for it there; one it could not is left off the sheet, and
+          // comes here.
           const answering = rulesetAnsweringEntryRef(input.bestiary, attack.name, uninvented);
           // One off a list the ruleset closes to invented opponents is not theirs to answer with.
           if (answering?.closed) {
@@ -1691,13 +1670,12 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       if (beside.length > 0)
         said(`its sheet already sets its ${beside.join(", ")}, so the extra numbers given were not used.`);
       // A reaction its writer named that this ruleset has as one of its entries rather than a
-      // bestiary's (a cult mage's Counterspell, a spell in the SRD, never
-      // countered) goes on its sheet as that entry, which the fight then casts as it casts any.
+      // bestiary's goes on its sheet as that entry, which the fight then casts as it casts any.
       let reactionNames = (opponent.attacks ?? [])
         .filter((attack) => attack.reaction && !rulesetBestiaryReaction(definition, input.bestiary, attack.name))
         .map((attack) => attack.name);
-      // So does every other attack its writer named that this ruleset has as one of its entries (a cult priest's Mace and a druid's Quarterstaff, written beside its sheet
-      // rather than in it, which it then fought without). A name it has nowhere is the writer's own
+      // So does every other attack its writer named that this ruleset has as one of its entries. A name it
+      // has nowhere is the writer's own
       // word for one of the sheet's attacks.
       const attackNames = (opponent.attacks ?? [])
         .filter((attack) => !attack.reaction && !closedEntries.has(entryKey(attack.name)))
@@ -1938,9 +1916,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         .map((one) => [one.id, rulesetCombatantRole(one, definition, encounter)]),
     );
     // One already spaced against a blast stands where that put it, not back or forward by its role,
-    // which closed the gap the blast needs (the party began 3 apart against a 5).
+    // which closed the gap the blast needs.
     // So does an opponent the Game Master started nowhere in particular, an archer or a caster back out
-    // of reach (two goblin archers began beside the wizard).
+    // of reach.
     const foeRoles = Object.fromEntries(
       encounter.combatants
         .filter((one) => one.side === "enemy" && !one.object && !places[one.id] && one.calledBy === undefined)
@@ -1988,8 +1966,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         );
     if (JSON.stringify(placements) !== JSON.stringify(laid.placements))
       encounter = encounterOn((laid = { ...laid, placements }));
-    // A Game Master who placed the whole party placed nobody in particular (laptop party A: everyone
-    // "front" or "hidden"): the player still sets them down, from where it put them.
+    // A Game Master who placed the whole party placed nobody in particular: the player still sets them down,
+    // from where it put them.
     const members = encounter.combatants.filter((one) => one.side === "party" && !one.object).map((one) => one.id);
     const everyone = Object.keys(roles).length === 0 && members.length > 1;
     const deployers = everyone ? members : Object.keys(roles);
@@ -1997,14 +1975,13 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       input.deploy && deployers.length > 0 ? rulesetDeployCells(laid.grid, placements, stands, deployers) : [];
     if (cells.length > 0)
       deploy = { cells, placed: everyone ? [] : party.flatMap((one) => (places[one.id] ? [one.id] : [])) };
-    // Hemmed in, with no open cell clear of the opponents, it begins as placed, and says so (a surrounded party went straight to round 1 with nothing said).
+    // Hemmed in, with no open cell clear of the opponents, it begins as placed, and says so.
     else if (input.deploy && deployers.length > 0)
       adjustments.push(
         "There's no room to place the party away from the opponents, so the fight starts where everyone stands.",
       );
   }
-  // The mind the Game Master gave an opponent is the one the rules read too, its morale among them
-  // (a husk written mindless lost heart and surrendered).
+  // The mind the Game Master gave an opponent is the one the rules read too, its morale among them.
   for (const opponent of enemies) {
     const built = opponent.mind ? rulesetCombatant(encounter, opponent.id) : undefined;
     if (built?.block) built.block.mind = opponent.mind;
@@ -2015,8 +1992,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     for (const line of holdRulesetCombatant(definition, built, tier)) adjustments.push(`${built.name}: ${line}`);
   }
   // Every other invented opponent with points has what they buy held to its tier too, however its
-  // block was built (an Archlich from a proposed block, brought down to CR 3,
-  // kept a full Disrupt Life on every hero, five times).
+  // block was built.
   for (const opponent of enemies) {
     if (heldToTier.has(opponent.id)) continue;
     const entry = combatants.find((one) => one.id === opponent.id);
@@ -2028,8 +2004,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     for (const line of holdRulesetLegendary(definition, built, tier!)) adjustments.push(`${built.name}: ${line}`);
   }
   // And a bestiary creature's, where the points were the Game Master's and not its own: what they buy
-  // stays inside its own tier with its turn (a CR 1/2 elemental fought with
-  // legendary actions 3/3).
+  // stays inside its own tier with its turn.
   for (const opponent of enemies) {
     const entry = combatants.find((one) => one.id === opponent.id);
     if (!entry || !("creature" in entry) || !entry.creature || !entry.adjust?.legendary) continue;
@@ -2039,8 +2014,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     if (!built?.signature?.max) continue;
     for (const line of holdRulesetLegendary(definition, built, tier!)) adjustments.push(`${built.name}: ${line}`);
   }
-  // What a boss may spend its points on is said as it is left after the hold (the
-  // line named Disrupt Life before the next one took it away).
+  // What a boss may spend its points on is said as it is left after the hold.
   for (const opponent of enemies) {
     const built = rulesetCombatant(encounter, opponent.id);
     if (!built?.signature) continue;
@@ -2079,8 +2053,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     ];
   });
   // A member's change of their own shape is never set up by the fight's listing: only the shape their
-  // sheet keeps starts a fight, as the form it names (a druid listed as a Swarm of
-  // Spiders came into a fight in it with nothing in the story that turned him).
+  // sheet keeps starts a fight, as the form it names.
   const ownShape = (one: { casterId: string; entry: string }) => {
     const caster = rulesetCombatant(encounter, one.casterId);
     if (!caster || caster.side !== "party" || !caster.sheet) return undefined;
@@ -2127,7 +2100,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       one.shape.health.value = Math.max(1, Math.min(one.shape.health.max, shaped.health));
     }
   }
-  // What the story took off an opponent before the fight stays off it (a foe hurt in the narration came onto the board whole): the share of its health the Game Master
+  // What the story took off an opponent before the fight stays off it: the share of its health the Game Master
   // left it, never under 1. One whose health lives on a sheet keeps it as the sheet has it.
   for (const opponent of input.enemies) {
     const share = opponent.hurt;
@@ -2140,8 +2113,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     );
   }
   // A shape's condition on a member who starts the fight in no shape holds them in nothing: it is
-  // taken off, sheet and all (a bare Wild Shape on a druid's token after the wolf
-  // was dismissed).
+  // taken off, sheet and all.
   const shapes = new Set(
     (definition.combat?.conditions ?? []).flatMap((entry) => (entry.shape ? [entry.condition] : [])),
   );
@@ -2174,8 +2146,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   for (const opponent of input.enemies) {
     const one = opponent.leader ? encounter.combatants.find((combatant) => combatant.id === opponent.id) : undefined;
     if (one) one.leader = true;
-    // A boss is not shaken by its own side's losses (a war-chief at 110
-    // of 121 surrendered once half its warband was down); being hurt still tells on it.
+    // A boss is not shaken by its own side's losses; being hurt still tells on it.
     const boss = opponent.boss ? encounter.combatants.find((combatant) => combatant.id === opponent.id) : undefined;
     if (boss) boss.steadfast = true;
   }
@@ -2199,7 +2170,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           ...(opponent.named || opponent.boss ? { named: true as const } : {}),
           ...(opponent.creature !== undefined ? { creature: opponent.creature } : {}),
           ...(opponent.tier !== undefined ? { tier: opponent.tier } : {}),
-          // An invented one's sheet as it was filled in, so it comes back with the same spells (a returning Ilse drew a new spell list each time).
+          // An invented one's sheet as it was filled in, so it comes back with the same spells.
           ...(opponent.proposed !== undefined
             ? { proposed: rulesetProposedAsBuilt(opponent.proposed, rulesetCombatant(encounter, opponent.id)) }
             : {}),
@@ -2208,7 +2179,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       ]),
     ),
   };
-  // Whose turn it is is said once the player begins it, not while they set the party down ("Brom takes their turn" was logged before Begin).
+  // Whose turn it is is said once the player begins it, not while they set the party down.
   record(fight, deploy ? encounter.opening.filter((event) => event.type !== "turn") : encounter.opening);
   // And somebody who has it dying starts it with their recovery check.
   const turnChangedSheets =
@@ -2222,9 +2193,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   for (const line of fight.adjustments) logger.info("[game/combat:ruleset] %s", line);
   // The player's own character dead, they play the first of the party still standing until that one
   // lives again ("1 and 3 together"), whoever they gave the Engine before.
-  // So too when the party sent to the fight leaves them out, dead or not (a
-  // dead Aldric no longer in the party list, and nobody played by the player, so the ambush played
-  // itself out to the party's fall).
+  // So too when the party sent to the fight leaves them out, dead or not.
   const leadName = (input.playerName ?? firstCard ?? "").trim();
   const leadBuild = leadKey ? builds.get(leadKey) : undefined;
   const leadMissing =
@@ -2530,7 +2499,7 @@ function rulesetThinkersOf(
 /**
  * The board laid again with those that think ahead kept apart, and where the fight's
  * board was left to the Engine and the one its head count gives has no room for the gaps, the next
- * size up that has, up to the vast one (a fireball took up most of the board).
+ * size up that has, up to the vast one.
  * A size the Game Master or the player named, or a board made by hand, stays as it is.
  */
 function rulesetSpacedBoard(
@@ -2603,12 +2572,10 @@ export function rulesetDeploySpread(
 
 /**
  * The board, from the tactical style's OWN path: its generator, its terrain, its board sizes, its
- * formations and the same bounded brief the Game Master may propose. Nothing here draws a grid.
+ * formations and the same bounded brief the Game Master may propose.
  *
- * The units it places are stand-ins. A ruleset fight has no tactical units at all, because the
- * tactical engine's stats and arithmetic are the Engine's own and this fight runs on the ruleset's;
- * what placement reads off a unit is its side, whether it anchors the group and the tile it lands
- * on, and a stand-in carries exactly that.
+ * The units it places are stand-ins. A ruleset fight has no tactical units, and placement reads
+ * only a unit's side, whether it anchors the group and the tile it lands on.
  *
  * Null is a fight that stays theatre of the mind: the game did not ask for a board, or the ruleset
  * says nothing about what a cell is worth.
@@ -2779,8 +2746,7 @@ function record(fight: RulesetFightState, events: readonly DirectedRulesetEvent[
 /**
  * The fight's events cut back: its own to `RULESET_COMBAT_EVENT_LIMIT`, and the AI's reasons (only
  * ever shown with Debug on) to `RULESET_COMBAT_REASON_LIMIT` beside them, oldest first each. A
- * reason never costs a player an event of the fight, and a long fight still keeps its newest reasons
- * (past 200 events every new reason was cut as soon as it was written).
+ * reason never costs a player an event of the fight, and a long fight still keeps its newest reasons.
  */
 export function trimRulesetFightEvents<T extends { event: { type: string } }>(events: T[]): T[] {
   const reasons = events.filter((entry) => entry.event.type === "reasoning").length;
@@ -2791,7 +2757,7 @@ export function trimRulesetFightEvents<T extends { event: { type: string } }>(ev
   const kept = events.filter((entry) =>
     entry.event.type === "reasoning" ? !(reasonsOver-- > 0) : !(eventsOver-- > 0),
   );
-  // A reason older than the oldest event kept is about a turn no longer shown (rounds 1 to 3 survived only as "Why..." lines).
+  // A reason older than the oldest event kept is about a turn no longer shown.
   const first = kept.findIndex((entry) => entry.event.type !== "reasoning");
   const cut = eventsCut ? first : 0;
   return cut > 0 ? kept.slice(cut) : kept;
@@ -3694,7 +3660,7 @@ function heldHitAnswer(
       : hit.optionId;
     const action = source?.actions.find((one) => one.id === heldId);
     // The hit looked at again once the answer is up says what it came to: a Parry's +3 is gone again
-    // by the time the step ends, so the defense read after it is the old one ("letGo" on a Longsword 24 against 16, which Parry's 19 could never turn).
+    // by the time the step ends, so the defense read after it is the old one.
     const rechecked = step.events.find(
       (event): event is Extract<RulesetCombatEvent, { type: "recheck" }> =>
         event.type === "recheck" && event.targetId === struckId && event.actorId === hit.sourceId,
@@ -3756,7 +3722,7 @@ function rulesetPartyMayYield(state: CombatDirectorState, encounter: RulesetEnco
     standing.every((one) => state.enemies?.find((unit) => unit.id === one.id)?.tactics?.adjective === "honourable")
   );
 }
-/** Who keeps the party from giving itself up, when honour is in the fight at all (the button went away as the captain turned methodical, with nothing on screen saying why). The
+/** Who keeps the party from giving itself up, when honour is in the fight at all. The
  *  standing opponents who are not honourable now, once one standing is or was. */
 function rulesetYieldRefusedBy(state: CombatDirectorState, encounter: RulesetEncounterState): string[] {
   const standing = encounter.combatants
@@ -3866,8 +3832,7 @@ function rulesetViewOf(
           },
         }
       : {}),
-    // Nobody is on turn while the party is set down (the turn order marked the
-    // first in initiative "On turn" before Begin).
+    // Nobody is on turn while the party is set down.
     ...(actor && !over && !fight.deploy ? { actorId: actor.id } : {}),
     // Who the player sets down before the first turn, and where they may.
     ...(fight.deploy && !over
@@ -4057,11 +4022,6 @@ const RULESET_PROVOKE_PENALTY = 0.25;
 /** How close to its hardest blow one must come for a mind's lean to count on it. */
 const RULESET_FOCUS_ALIKE = 0.97;
 
-/**
- * Everything the actor could do, scored the way every other combat AI in the Engine is scored.
- * The menu is the only source of legality, so the picker can never choose something a player could
- * not, and the option's own forecast is the only thing it is allowed to know about the dice.
- */
 /** Whether a choice's bolt along a line (1.190) would run through somebody on its wielder's own side:
  *  from where it is thrown, nearest cell to nearest cell, as the bolt itself is laid. */
 function rulesetLineCatchesFriend(
@@ -4092,6 +4052,11 @@ function rulesetLineCatchesFriend(
   );
 }
 
+/**
+ * Everything the actor could do, scored the way every other combat AI in the Engine is scored.
+ * The menu is the only source of legality, so the picker can never choose something a player could
+ * not, and the option's own forecast is the only thing it is allowed to know about the dice.
+ */
 function rulesetCandidates(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -4110,8 +4075,7 @@ function rulesetCandidates(
   // Standing still is preferred when it can already do its best from where it is: a candidate that
   // walks first has to be strictly better than every one that does not, not merely as good. A
   // treatment of a friend down that hangs on a check is not that best: it is weighed against the
-  // walk to a blow once both are in hand (Garrick's first aid beside him, 9 against
-  // DC 10, cut every walk to the Archlich his move would have reached; see `weighRulesetDowned`).
+  // walk to a blow once both are in hand (see `weighRulesetDowned`).
   const staying = here.reduce(
     (most, candidate) => (rulesetChecksOnDowned(encounter, candidate) ? most : Math.max(most, worth(candidate))),
     0,
@@ -4126,7 +4090,7 @@ function rulesetCandidates(
   const home = rulesetPositionOf(actor);
   const burning = actor && home ? rulesetZoneHarmAt(encounter, actor, home) : 0;
   // Where staying would likely finish it at its next turn's start, any step out is weighed, whatever
-  // it does from there (cultists that stayed in Spirit Guardians to die).
+  // it does from there.
   const deadly = !!actor && !!home && rulesetZoneKillsAt(definition, encounter, actor, home);
   // A thrower standing in an opponent's reach weighs the same throw from a step out of it.
   const reachedHere = !!actor && !!home && rulesetFoeReachesCell(definition, encounter, actor, home);
@@ -4182,8 +4146,7 @@ function rulesetCandidates(
     return true;
   });
   // What comes off as its holder ends a turn having struck nobody (1.436, 5e's Rage) is wasted when
-  // nothing it could do this turn harms an opponent: the use is spent and it ends with the turn
-  // (a Frenzy entered for a one-cell step, an Exhaustion for nothing).
+  // nothing it could do this turn harms an opponent: the use is spent and it ends with the turn.
   if (actor && !actor.stirred) {
     const strikes = [...here, ...moved].some((candidate) => {
       const target = candidate.targetId ? rulesetCombatant(encounter, candidate.targetId) : undefined;
@@ -4207,7 +4170,7 @@ function rulesetCandidates(
           own.splice(index, 1);
       }
   }
-  // Nor is it entered again while it holds: the use is spent for nothing (Ulfgar raged again in round 4 while raging, struck nobody, and the rage ended with the turn).
+  // Nor is it entered again while it holds: the use is spent for nothing.
   if (actor) {
     const idle = new Set(
       (definition.combat?.conditions ?? []).filter((rule) => rule.endsIdle).map((rule) => rule.condition),
@@ -4229,8 +4192,7 @@ function rulesetCandidates(
       }
   }
   // A bolt along a line (1.190) catches whoever stands between its wielder and the target, friend or
-  // foe: one that would run through a friend is not thrown that way (a
-  // Javelin of Lightning's bolt through Vex and the called horses).
+  // foe: one that would run through a friend is not thrown that way.
   if (actor)
     for (let index = own.length - 1; index >= 0; index--)
       if (rulesetLineCatchesFriend(encounter, actor, own[index]!)) own.splice(index, 1);
@@ -4301,13 +4263,8 @@ function rulesetKeepsGrantedDefensive(
   return !home || rulesetDangerAt(definition, encounter, actor, home) >= 0.3;
 }
 
-/** Whether a creature weighs dodging, getting away or hiding against its attacks (1.761): a careful,
- *  cowardly or patient one once it has lost a quarter and stands where a turn of blows would take a
- *  good share of what it has left, any of them and an animal once it is down to half, and one told to
- *  keep back wherever it is in danger. Never a mindless one, and never a whole one: a creature at full
- *  health fights on rather than dodging all fight. */
 /** The health a combatant has to lose before it is in danger: a form with health of its own (1.392)
- *  stands in front of its holder's, which is still there once the form is spent (a druid's Wolf at 2 of its 5 hid and dodged, with all of the druid's 38 behind it). */
+ *  stands in front of its holder's, which is still there once the form is spent. */
 function rulesetHealthToSpend(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
@@ -4319,6 +4276,11 @@ function rulesetHealthToSpend(
   return { value: health.value + own.value, max: health.max + own.max, temp: health.temp + own.temp };
 }
 
+/** Whether a creature weighs dodging, getting away or hiding against its attacks (1.761): a careful,
+ *  cowardly or patient one once it has lost a quarter and stands where a turn of blows would take a
+ *  good share of what it has left, any of them and an animal once it is down to half, and one told to
+ *  keep back wherever it is in danger. Never a mindless one, and never a whole one: a creature at full
+ *  health fights on rather than dodging all fight. */
 function rulesetKeepsDefensive(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -4347,15 +4309,10 @@ function rulesetKeepsDefensive(
   const endangered = !!home && rulesetDangerAt(definition, encounter, actor, home) >= 0.3;
   if (orders?.posture === "back") return endangered;
   // A careful creature is careful sooner, once it has lost a quarter, but a whole one fights: an orc
-  // at full health beside a hurt rogue swings rather than dodging half the fight (playtest).
+  // at full health beside a hurt rogue swings rather than dodging half the fight.
   return health.value < health.max * 0.75 && endangered;
 }
 
-/**
- * The harm a combatant would stand in at a cell (1.761), as a share of what it has left: for every
- * opponent still standing, the worst of its blows that could reach it there next turn, in full from
- * where it is and at half from a walk away. What the cautious weigh against standing there.
- */
 /** What budgets handed over for this turn (Action Surge, Flurry of Blows) buy now, as the average
  *  harm of the best blow they pay for times how many: nothing unless the turn's own of each is
  *  already spent (or what is left of it buys no blow, where blows have prices), and something paid
@@ -4380,8 +4337,7 @@ function rulesetGiftStrikes(
   const reaches = (foe: RulesetCombatant, reach: number, budget: string, count: number, price: number) => {
     if (!here) return true;
     if (rulesetGapFrom(here, span, foe) <= reach) return true;
-    // Nor is one it would have to leave its charge to reach (a guarding fighter
-    // spent his Action Surge on a foe off his leash, and never struck with it).
+    // Nor is one it would have to leave its charge to reach.
     stands ??= rulesetWalkableCells(definition, encounter, actor.id).filter(
       (cell) => !leash || rulesetGapFrom(cell, span, leash.charge) <= leash.within,
     );
@@ -4470,6 +4426,11 @@ function rulesetSideHealthMean(
   return pools.length ? pools.reduce((sum, pool) => sum + pool, 0) / pools.length : 1;
 }
 
+/**
+ * The harm a combatant would stand in at a cell (1.761), as a share of what it has left: for every
+ * opponent still standing, the worst of its blows that could reach it there next turn, in full from
+ * where it is and at half from a walk away. What the cautious weigh against standing there.
+ */
 function rulesetDangerAt(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -4494,8 +4455,7 @@ function rulesetDangerAt(
       // Only what it could use: a Sunbeam's line while it holds the spell, not before.
       if (!rulesetActionAvailable(foe, action, encounter, definition)) continue;
       // A block of blows (a Multiattack) as every blow of it lands, from as close as its shortest
-      // reach (two trolls read as one claw each, so a thrower walked up to
-      // them and was felled before its next turn).
+      // reach.
       const blows = action.sequence?.length
         ? action.sequence.flatMap((step) => {
             const blow = foe.actions.find((one) => one.id === step.actionId);
@@ -4696,8 +4656,7 @@ function rulesetZoneHarmAt(
   return harm;
 }
 
-/** What the lasting areas it would walk INTO on its way strike it for (a rogue
- *  that walked through his own burning oil to reach a ghoul): each area once, leaving out one it
+/** What the lasting areas it would walk INTO on its way strike it for: each area once, leaving out one it
  *  already stands in and one it ends in, which `rulesetZoneHarmAt` counts where it lands. */
 function rulesetPathZoneHarm(
   encounter: RulesetEncounterState,
@@ -4737,8 +4696,8 @@ function rulesetPartingHarm(encounter: RulesetEncounterState, provokers: readonl
   }, 0);
 }
 
-/** Whether a lasting area or aura there would likely finish it (playtest: a mage at 4 health that Misty
- *  Stepped into Spirit Guardians): no cell to step or teleport to, whatever it would gain there. */
+/** Whether a lasting area or aura there would likely finish it: no cell to step or teleport to, whatever it
+ *  would gain there. */
 function rulesetZoneKillsAt(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -4778,8 +4737,7 @@ function rulesetRetreatCell(
     const away = nearest(cell);
     if (away <= here) continue;
     const danger = rulesetDangerAt(definition, encounter, actor, cell);
-    // Never into a gap it has to squeeze into (a crocodile that dragged its prey
-    // into a corner gap, or a gap between rocks, and bit at a disadvantage for twelve rounds).
+    // Never into a gap it has to squeeze into.
     if (span > 1 && rulesetSqueezeAt(definition, encounter, actor, cell)) continue;
     if (!best || away > best.away || (away === best.away && danger < best.danger))
       best = { cell: { x: cell.x, y: cell.y }, away, danger };
@@ -4833,9 +4791,8 @@ function weighRulesetTeam(
   // standard action is what is left when nothing is in reach, and it walks instead.
   const keeps = rulesetKeepsDefensive(definition, encounter, actor, units.get(actor.id)?.tactics, orders);
   const role = units.get(actor.id)?.tactics?.role;
-  // Getting away from nobody gets it nothing: with no opponent beside it, Disengage is left out (a
-  // goblin's Nimble Escape spent eight times out in the open), and so it is with no walk left to
-  // get away on.
+  // Getting away from nobody gets it nothing: with no opponent beside it, Disengage is left out, and so it
+  // is with no walk left to get away on.
   // A Disengage paid for out of the budget walking is bought with leaves the walk only what remains of it.
   const beside = foes.some((foe) => near(actor, foe));
   const disengages = (option: RulesetCombatOption) =>
@@ -4853,7 +4810,7 @@ function weighRulesetTeam(
     const kept = candidates.filter((candidate) => rulesetDefensiveName(candidate.action.option) !== "hide");
     if (kept.length > 0) candidates.splice(0, candidates.length, ...kept);
   }
-  // Nor dodging when it dodges already (laptop party A: a monk's Patient Defense, then the Dodge).
+  // Nor dodging when it dodges already.
   if (actor.flags.dodging) {
     const kept = candidates.filter((candidate) => rulesetDefensiveName(candidate.action.option) !== "dodge");
     if (kept.length > 0) candidates.splice(0, candidates.length, ...kept);
@@ -4883,8 +4840,7 @@ function weighRulesetTeam(
           (candidate.risk ?? 0) +
           danger(cell) * (defensive === "dodge" ? 0.7 : defensive === "hide" && !seen ? 0.6 : 1);
         // Walking in among its own side under a blast it kept clear of, to strike or cast, is as bad
-        // as taking a full blow (Elara walked to 3 from Pip to cast a Fire Bolt
-        // with the mage's Fireball unspent). Standing where it already is costs nothing more.
+        // as taking a full blow. Standing where it already is costs nothing more.
         if (
           candidate.action.to &&
           rulesetTooCloseUnderBlast(definition, encounter, actor, cell) &&
@@ -4902,7 +4858,7 @@ function weighRulesetTeam(
           }
         }
         // And the blows it draws leaving somebody's reach on the way, weighed as that harm against the
-        // health it has left: a scratch to one who is whole, its end to one nearly down (a companion at 5 health walked out of melee and was struck twice), so it
+        // health it has left: a scratch to one who is whole, its end to one nearly down, so it
         // walks out through them only when nothing it could do from where it stands is worth as much.
         const provokers = (candidate.action.to as { provokes?: readonly string[] } | undefined)?.provokes;
         if (!defensive && provokers?.length) {
@@ -4912,14 +4868,12 @@ function weighRulesetTeam(
             candidate.risk += Math.min(3, parting / Math.max(1, own.value + own.temp));
           }
         }
-        // A throw or a shot made from inside an opponent's reach (a thrower
-        // that threw 10 of 12 times from within a troll's reach): there it strikes without spending
+        // A throw or a shot made from inside an opponent's reach: there it strikes without spending
         // its walk, and stepping away later draws its blow, so the same throw from out of reach is
         // safer than "a walk away" reads.
         if (!defensive && rulesetThrowsFrom(encounter, actor, candidate, cell) && reaches(cell)) candidate.risk *= 1.25;
         // Mending itself lowers the danger it stands in as much as the health it gains: what could
-        // fell it at 2 health is a quarter of that at 9 (a cleric at 2 of 27 kept
-        // her potion back for later in Spirit Guardians).
+        // fell it at 2 health is a quarter of that at 9.
         const self =
           candidate.targetId === actor.id || (!candidate.targetId && candidate.action.option.targets.side === "self");
         if (!defensive && self && (candidate.healing ?? 0) > 0) {
@@ -4940,8 +4894,7 @@ function weighRulesetTeam(
     if (role === "supporter" && lands && allies.some((ally) => hurt(ally) && beside(ally)))
       candidate.support = (candidate.support ?? 0) + 0.15;
     // Standing up for a friend is worth less the more it would cost the one doing it: where the
-    // opponents could fell it in a turn, half as much (a frail rogue that
-    // walked into two trolls' reach to stand up for the fighter, and was felled).
+    // opponents could fell it in a turn, half as much.
     const shielding = (worth: number) => (home ? worth / (1 + danger(lands ?? home)) : worth);
     const target = candidate.targetId ? rulesetCombatant(encounter, candidate.targetId) : undefined;
     if (!target || target.side === actor.side) {
@@ -4996,20 +4949,13 @@ function mindlessCandidates(
 }
 
 /**
- * Everything the actor could do from the cells it can walk to, each candidate carrying the walk
- * that gets it there. The walk's own price is the strikes it would be met with on the way, taken
- * off the candidate's score, so a creature will not dance through three people's reach for a
- * slightly better target.
- */
-/**
  * The cells the actor may walk to, exactly as its own menu offers them, nearest an opponent first.
  *
- * Read off the MENU, never worked out again here: the menu is where a creature that cannot move,
- * or that has to stand up before it walks, is told so, and a picker with its own idea of where it
- * can go would choose a walk the rules then refuse and lose its turn to the refusal.
+ * Read off the MENU, never worked out again here: the menu is where a creature that cannot move, or
+ * that has to stand up before it walks, is told so, and a walk it does not offer would be refused.
  *
- * Nearest an opponent first, because that is where the cells worth scoring are: a creature that can
- * cover eight cells has hundreds to choose from, and the ones next to it are the ones it least wants.
+ * Nearest an opponent first, because those cells are the ones worth scoring: a creature that can
+ * cover eight cells has hundreds to choose from.
  */
 export function rulesetWalkableCells(
   definition: RulesetDefinition,
@@ -5036,8 +4982,7 @@ export function rulesetWalkableCells(
     return squeezes.get(key)!;
   };
   // Never through a lasting area its own side laid that harms whoever enters it, nor into one, for
-  // anything it would do from there (a rogue that stepped into his own burning
-  // oil to scatter caltrops, or to stab an ogre, at 7 health). One already standing in one may still
+  // anything it would do from there. One already standing in one may still
   // walk out of it.
   const from = rulesetPositionOf(actor);
   const inOwn = !!from && rulesetZoneHarmAt(encounter, actor, from, true) > 0;
@@ -5058,6 +5003,12 @@ export function rulesetWalkableCells(
  *  disadvantage takes off a middling chance to hit. */
 const RULESET_SQUEEZED_BLOWS = 0.6;
 
+/**
+ * Everything the actor could do from the cells it can walk to, each candidate carrying the walk
+ * that gets it there. The walk's own price is the strikes it would be met with on the way, taken
+ * off the candidate's score, so a creature will not dance through three people's reach for a
+ * slightly better target.
+ */
 function rulesetCandidatesAfterMoving(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
@@ -5084,8 +5035,7 @@ function rulesetCandidatesAfterMoving(
   for (const cell of cells) {
     // The places nearest an opponent come first, so what a long think leaves out mattered least.
     if (Date.now() > deadline) break;
-    // Squeezed into a gap there, it fills less of itself, and reaches only from what it fills (a Draft Horse walked to strike a bandit from beside the water, squeezed
-    // to one cell on arriving, could no longer reach him, and readied a Shove instead).
+    // Squeezed into a gap there, it fills less of itself, and reaches only from what it fills.
     const squeeze = span > 1 || actor.squeezedFrom ? rulesetSqueezeAt(definition, encounter, actor, cell) : undefined;
     // Standing the actor in the cell, as much of itself as fits there, for exactly as long as the
     // menu is read from it. Nothing else is touched, and everything is put straight back, so the
@@ -5119,16 +5069,14 @@ function rulesetCandidatesAfterMoving(
       if (home.squeezedFrom === undefined) delete actor.squeezedFrom;
       else actor.squeezedFrom = home.squeezedFrom;
     }
-    // A blow it walks into may break what it holds as well (laptop party A: a warlock walked out of
-    // reach and lost her Hypnotic Pattern to the parting blow): about half the time it is lost.
+    // A blow it walks into may break what it holds as well: about half the time it is lost.
     const holding =
       actor.concentrating && definition.combat && cell.provokes.length > 0
         ? 0.5 * Math.min(1, rulesetHeldWorth(definition, definition.combat, encounter, actor))
         : 0;
     const penalty = cell.provokes.length * (RULESET_PROVOKE_PENALTY + holding);
     // Blows from a gap it squeezes into are at a disadvantage the menu read here does not know of
-    // yet; blows from open ground, once squeezed, are out of the one it has (a
-    // crocodile biting from a gap for fifty rounds with open ground beside Brom).
+    // yet; blows from open ground, once squeezed, are out of the one it has.
     const scale = squeeze ? RULESET_SQUEEZED_BLOWS : actor.squeezedFrom ? 1 / RULESET_SQUEEZED_BLOWS : 1;
     for (const candidate of from) {
       if (candidate.damage !== undefined) candidate.damage = Math.max(0, candidate.damage * scale - penalty);
@@ -5215,10 +5163,9 @@ function rulesetAfterPrice(
 /**
  * Every option on a menu, and every BIGGER way of paying for one, each with what that costs.
  *
- * A player is offered the pools an ability could be paid from and picks one. A party member the
- * Engine plays was not: the picker only ever saw the base cost, so a character handed to the Engine
- * never cast a spell that grows any bigger, on a turn or in a window. Each way of paying is its own
- * candidate now, so casting it bigger is weighed against casting it at all.
+ * A player picks which pool an ability is paid from, and the picker needs the same choice for a
+ * party member the Engine plays. So each way of paying is its own candidate, and casting it bigger
+ * is weighed against casting it at all.
  *
  * Only somebody with a SHEET has pools to pay out of. A plain stat block's actions cost nothing off
  * any pool (see `planRulesetCombatCost`), so an opponent without a sheet, a Game Master's invented
@@ -5262,8 +5209,6 @@ export function priced(
  * What a signature action's points cost (a legendary action): nothing once there are no more moments
  * left before its own turn than points to spend in them, since what is not spent by then is lost; a
  * fifth of a point each before that, so the last point is not spent on nothing early in the round.
- * (a point priced as a whole foe's health let a legendary priest pass 110 of
- * 151 moments with Sacred Flame on offer.)
  */
 function rulesetSignaturePrice(
   encounter: RulesetEncounterState,
@@ -5291,9 +5236,8 @@ function rulesetSignaturePrice(
  * What spending `amount` of one pool costs its spender. The fewer left, the dearer each one, so the
  * last is kept for when it matters (half again its price) and a full pool is spent freely. The party
  * carries what it keeps into the next fight, so each one is dear to it; an opponent has only this
- * fight to spend it in, so to it each one is the share of the pool it is (a druid with four of its smallest pool never spent one, each priced as much as a whole foe's
- * health, and cast its free blast all fight). A pool with no maximum to read, or an actor with no
- * sheet, prices it at its amount.
+ * fight to spend it in, so to it each one is the share of the pool it is. A pool with no maximum to read, or
+ * an actor with no sheet, prices it at its amount.
  */
 function rulesetPoolShare(
   definition: RulesetDefinition,
@@ -5327,15 +5271,13 @@ function biggerWays(
   const grows = !!action?.use?.perCostStep || !!action?.use?.targetsPerStep;
   if (!action || (!grows && !option.upcastOnly)) return [];
   // A heal is paid from the least pool that pays for it, whose few points more are seldom worth a
-  // bigger one (Healing Word from 8th, 5th and 4th level slots with
-  // 2nd and 3rd left, and from a 2nd with a 1st left).
+  // bigger one.
   if (option.heals && !option.upcastOnly) return [];
   const ways: PricedOption[] = [];
   for (const pool of option.payWith ?? []) {
     const steps = rulesetCostSteps(definition, action, pool, actor);
     if (steps < 1 && !option.upcastOnly) continue;
-    // What it grows by comes every so many steps (a Spiritual Weapon out of a
-    // 3rd-level slot, which adds nothing until the 4th): a pool that reaches no new step adds nothing.
+    // What it grows by comes every so many steps: a pool that reaches no new step adds nothing.
     const grown = action.use?.stepsEvery ? Math.floor(steps / action.use.stepsEvery) : steps;
     if (grown < 1 && !action.use?.targetsPerStep && !option.upcastOnly) continue;
     const paid = planRulesetCombatCost(definition, actor, action, pool);
@@ -5360,15 +5302,14 @@ function biggerWays(
       payWith: pool,
       // An opponent's each step above its own rung a little dearer again, on its share of the pool,
       // so the small one is still cast when it does; what grows no bigger, much dearer, so a big slot
-      // goes on it only when nothing else would buy more (Misty Step
-      // out of 4th and 5th-level slots, round after round).
+      // goes on it only when nothing else would buy more.
       price:
         actor.side === "enemy"
           ? paid.cost.reduce((total, entry) => total + share(entry.pool, entry.amount), 0) *
             (1 + (grows ? 0.25 : 1) * steps)
           : paid.cost.reduce((total, entry) => total + entry.amount, 0) + (grows ? 1 : 3) * steps,
     });
-    // What grows no bigger is paid from the least pool that can pay for it, and no other (an Entangle out of a 3rd-level slot with a 2nd-level one left), and so is a heal.
+    // What grows no bigger is paid from the least pool that can pay for it, and no other, and so is a heal.
     if (!grows || option.heals) break;
   }
   return ways;
@@ -5521,15 +5462,14 @@ function rulesetCandidatesFrom(
         actor.zones?.some((one) => one.actionId === (option.castOf?.optionId ?? option.id)))
     )
       continue;
-    // Nor an area it holds up still standing, whatever the menu offers (a second,
-    // bigger Entangle cast while the first held).
+    // Nor an area it holds up still standing, whatever the menu offers.
     if (
       actor.concentrating?.actionId === (option.castOf?.optionId ?? option.id) &&
       actor.zones?.some((one) => one.actionId === (option.castOf?.optionId ?? option.id))
     )
       continue;
     // A cast that takes many rounds (1.461) is begun before a fight, not in one: the fight is often
-    // over before it lands (Animate Dead opening fights with its 10 rounds).
+    // over before it lands.
     if (
       (actor.actions.find((entry) => entry.id === (option.castOf?.optionId ?? option.id))?.castingRounds ?? 0) >=
       RULESET_LONG_CAST_ROUNDS
@@ -5680,7 +5620,7 @@ function rulesetCandidatesFrom(
           return shoves ? 0.15 : 0;
         };
         // Somebody it holds already is set up as much as wrestling them will: its blows are what is
-        // left (a crocodile shoving the cleric in its jaws a hundred times).
+        // left.
         const mine = !ally && rulesetDragging(definition, encounter, actor).ids.includes(targetId);
         // Never more than a modest setup: a shove down is worth little to a lone shover, whose target
         // stands up before it could use it.
@@ -5807,7 +5747,7 @@ function rulesetCandidatesFrom(
             Math.max(1, rulesetSideHealthMean(definition, combat, encounter, rulesetOtherSide(encounter, actor))),
         );
       } else {
-        // What it puts on itself, where that can be read; else the old modest guess.
+        // What it puts on itself, where that can be read; else a modest guess.
         const own =
           option.targets.side === "self"
             ? rulesetEffectWorth(definition, combat, encounter, actor, fallingAction, actor)
@@ -5862,8 +5802,7 @@ function rulesetCandidatesFrom(
       const target = rulesetCombatant(encounter, targetId);
       if (!target) continue;
       // Ammunition kept for what it is for (1.657): an Arrow of Undead Slaying is shot only at one of
-      // its kind (Nyx shot five at humans with twelve Arrows +1 left; the
-      // forecast weighs no save-gated clause, so the two tied and chance picked).
+      // its kind. The forecast skips save-gated clauses, so different arrows can tie.
       if (way.mode?.startsWith("shot:")) {
         const stack = actor.sheet?.items?.[Number(way.mode.slice("shot:".length))]?.item;
         const kept = stack?.ammoRider?.plus.filter((clause) => clause.targetIs || clause.not || clause.marked);
@@ -5969,14 +5908,14 @@ function rulesetCandidatesFrom(
         // Never on the other side, and never on somebody with nothing to gain by it.
         if (!ally || (health.value >= health.max && !target.down)) continue;
         // Healing that stops at half their health (Preserve Life) is worth only what it gives below
-        // that (a Channel Divinity spent on 2 health).
+        // that.
         const capped =
           fallingAction?.sharesHeal === "half"
             ? { value: health.value, max: Math.max(health.value, Math.floor(health.max / 2)) }
             : health;
         if (capped.value >= capped.max && !target.down) continue;
         // As many uses as it may choose (Lay on Hands' points), as the resolver spends them: enough to
-        // heal them fully, or all it has (weighed as healing 1 and never used).
+        // heal them fully, or all it has.
         const uses = option.amount
           ? Math.max(1, Math.min(option.amount.max, Math.ceil((capped.max - capped.value) / Math.max(1, average))))
           : 1;
@@ -5987,11 +5926,10 @@ function rulesetCandidatesFrom(
         const limited = price > 0 || !!fallingAction?.uses || !!fallingAction?.itemUse;
         // Barely scratched it is not given at all, even with nothing else to do (a potion drunk at 34 of 44).
         if (limited && !target.down && health.value > health.max * 0.75) continue;
-        // A creature somebody called into the fight is not worth a slot or a potion (Wren spent two 1st level slots healing the Draft Horses she had conjured).
+        // A creature somebody called into the fight is not worth a slot or a potion.
         if (limited && target.calledBy !== undefined) continue;
         // One it cannot get back this fight (a potion, a use a day) is never given above half, where a
-        // fifth of its worth still won with little else on offer (a potion fed to
-        // Corin at 21 of 31 with nobody down, "worth the limited use it spends", in place of a blow).
+        // fifth of its worth still won with little else on offer.
         if ((fallingAction?.itemUse || fallingAction?.uses) && !target.down && health.value > health.max / 2) continue;
         if (limited && !target.down && health.value > health.max / 2) candidate.healing *= 0.2;
       } else if (average > 0) {
@@ -6016,22 +5954,18 @@ function rulesetCandidatesFrom(
             ...others.map((other) => other.id),
             ...Array.from({ length: again }, () => targetId),
           ];
-        // Weighed against what its side stands up with as well as what the target has: a scratch on
-        // the frail one is still a scratch, and a full Multiattack on the one beside it is worth more
-        // than a dagger thrown far at disadvantage. Nobody counts as frailer than its side's mean, so
-        // two daggers thrown at long range at the wizard do not beat the Multiattack on the fighter
-        // two steps away. By what it does, not by who takes it: the knight's
-        // greater health makes a Multiattack on him worth no less than the same harm on the wizard.
-        // Finishing one off is weighed by its own health, though never as frailer than three quarters
-        // of its side's mean.
+        // Weighed against what its side stands up with as well as what the target has: nobody counts
+        // as frailer than its side's mean, so a dagger thrown far at the frail one does not beat a
+        // full Multiattack on the one beside it. By what it does, not by who takes it: greater health
+        // makes the same harm worth no less. Finishing one off is weighed by its own health, though
+        // never as frailer than three quarters of its side's mean.
         const mean = rulesetSideHealthMean(definition, combat, encounter, target.side);
         const weighed = average >= pool ? Math.max(pool, mean * 0.75) : mean;
         // A symbol fight's hit is weighed with what either side's spends buy (1.382). Harm past what
-        // drops them, with a margin for a low roll, is spent for nothing (a Guiding Bolt cast from a 3rd-level slot at a wolf the 1st-level one would drop, four
-        // 1st-level slots still free).
+        // drops them, with a margin for a low roll, is spent for nothing.
         const worth = aimed?.worth ?? Math.min(average, Math.max(pool * 1.25, mean * 0.75));
         // A limited use (a flask, a slot, a use a day) thrown at worse than even odds is weighed
-        // against keeping it for a fair throw: below even, its chance counts twice over (flasks thrown at disadvantage from beside a troll, 5 of 16 landing).
+        // against keeping it for a fair throw: below even, its chance counts twice over.
         const odds = rulesetFairOdds(candidate, price, fallingAction, chance);
         candidate.damage =
           Math.min(2, (worth / weighed) * (1 + others.length + again) * rulesetZoneRepeats(fallingAction)) *
@@ -6040,11 +5974,8 @@ function rulesetCandidatesFrom(
         candidate.action.expected = average * chance * (1 + others.length + again);
         if (average >= pool) candidate.finish = chance;
         // Everybody it could drop, the others it spreads to included: by its average, and by the most
-        // its dice can roll where the blow is not one pulled to knock out (a Sacred
-        // Flame of 2d8 on a thug at 11 killed under orders to spare), every dart it takes counted
-        // (three Magic Missile darts on a captain at 10).
-        // In a dice pool the most is every die a success, as the ruleset throws it (a ghoul under
-        // orders to spare shot a 4-dice pistol at one with 4 health left).
+        // its dice can roll where the blow is not one pulled to knock out, every dart it takes counted.
+        // In a dice pool the most is every die a success, as the ruleset throws it.
         const most = rulesetCombatIsPool(combat)
           ? Math.max(average, rulesetPoolDamageMost(fallingAction?.damage))
           : average * rulesetDamageCeiling(fallingAction?.damage);
@@ -6075,8 +6006,7 @@ function rulesetCandidatesFrom(
           candidate.action.combo = combo;
         }
       } else if (ally) {
-        // Steadying is for the dying only, and does nothing else (a
-        // legendary priest's Cantrip picked Spare the Dying on itself 144 times, each refused).
+        // Steadying is for the dying only, and does nothing else.
         if (
           fallingAction?.stabilizes &&
           !fallingAction.heal &&
@@ -6105,8 +6035,7 @@ function rulesetCandidatesFrom(
           // What it gains them in the fight, and as many more of its side as it may take (Bless's
           // three), those it gains most first.
           const boost = rulesetBoostWorth(definition, combat, encounter, actor, fallingAction, target);
-          // Next to nothing in a fight is not worth a turn's action, nor holding a spell up for
-          // (Guidance cast nine times while Spirit Guardians waited), unless what
+          // Next to nothing in a fight is not worth a turn's action, nor holding a spell up for, unless what
           // it gains them is read some other way (unseen, a Potion of Invisibility).
           if (boost <= 0 && (helps === 0 || (helps !== undefined && helps < RULESET_TRIFLING_HELP))) continue;
           candidate.support = helps ?? 0.4;
@@ -6149,9 +6078,8 @@ function rulesetCandidatesFrom(
         // added.
         const level = rulesetPaidLevel(definition, actor, fallingAction, way.payWith);
         const stoppedLevel = rulesetStoppedLevel(definition, encounter);
-        // A slot is never spent on a cantrip but to keep its spender alive (a
-        // 3rd-level Counterspell on a cult fanatic's Sacred Flame), nor a stat block's answer of only
-        // so many uses or one that has to recharge (a battle-mage's on a Fire Bolt).
+        // A slot is never spent on a cantrip but to keep its spender alive, nor a stat block's answer of only
+        // so many uses or one that has to recharge.
         const dear = level > 0 || !!fallingAction.uses || !!fallingAction.recharge;
         if (dear && stoppedLevel === 0 && !rulesetStoppedDropsSpender(definition, combat, encounter, actor)) continue;
         const above = Math.max(0, level - stoppedLevel);
@@ -6204,7 +6132,7 @@ function rulesetCandidatesFrom(
     }
   }
   // Twinned (1.253): a single-target one sent at a second target as well, for what its alteration
-  // costs, worth what it would be on each (Twinned Spell never used). The
+  // costs, worth what it would be on each. The
   // two are paired from the candidates already weighed here, so both are legal from where it stands.
   if (!menu) candidates.push(...twinnedCandidates(encounter, actor, candidates));
   // Starting another held spell lets go of the one it holds up: as dear as what that one is worth,
@@ -6212,7 +6140,7 @@ function rulesetCandidatesFrom(
   if (actor.concentrating) {
     const letGo = rulesetHeldWorth(definition, combat, encounter, actor);
     // What its own side gains from a new hold is gained by those still there: creatures the old one
-    // keeps go with it (Draft Horses sent away for a Hold Person).
+    // keeps go with it.
     const held = actor.concentrating.actionId;
     const friends = encounter.combatants.filter(
       (one) => one.id !== actor.id && one.side === actor.side && rulesetCombatStanding(one),
@@ -6229,18 +6157,16 @@ function rulesetCandidatesFrom(
       // it would hold, so a Bless on the same three is worth nothing more.
       if (holds) candidate.damage = (candidate.damage ?? 0) - letGo;
     }
-    // The same held spell cast again while it still holds a foe is not cast (an Enchanter cast Hypnotic Pattern over its own pattern in five rounds of seven,
-    // aimed at one it already held). What it holds would go, and it already holds them.
-    // Nor is another held spell, which would let them go just the same (a restrained Enchanter cast Greater Invisibility over a Hypnotic Pattern still
-    // holding two of the party).
+    // The same held spell cast again while it still holds a foe is not cast. What it holds would go, and it
+    // already holds them.
+    // Nor is another held spell, which would let them go just the same.
     if (rulesetHeldFoes(encounter, actor).length > 0)
       for (let index = candidates.length - 1; index >= 0; index--) {
         const id = candidates[index]!.action.option.castOf?.optionId ?? candidates[index]!.action.option.id;
         if (id === held || actor.actions.find((one) => one.id === id)?.concentration) candidates.splice(index, 1);
       }
     // Holding help on its own side (a Bless), it is not cast again while it holds anyone, nor let go
-    // for other help on its own side, which does no more (a priest's
-    // legendary Guidance cast on itself three times a round, and over the Bless it had just cast). A
+    // for other help on its own side, which does no more. A
     // held spell that harms or holds a foe may still be worth more, as weighed above.
     else if (rulesetHeldFriends(encounter, actor).length > 0)
       for (let index = candidates.length - 1; index >= 0; index--) {
@@ -6256,8 +6182,7 @@ function rulesetCandidatesFrom(
       }
   }
   // What a target threw off before, cast at it again by the same one, is worth half as much again
-  // for each time (Hold Person cast four times at one who saved each time,
-  // a slot each).
+  // for each time.
   for (const candidate of candidates) {
     const target = candidate.targetId ? rulesetCombatant(encounter, candidate.targetId) : undefined;
     const times =
@@ -6268,8 +6193,7 @@ function rulesetCandidatesFrom(
     if ((candidate.damage ?? 0) > 0 && !candidate.action.option.forecast?.averageDamage) candidate.damage! *= kept;
   }
   // Turning back gives up the form while it holds: what it was paid for and what health it has left
-  // between its holder and harm (a druid's kept Wolf let go on its first turn
-  // to cast). Worth little once the form is nearly spent.
+  // between its holder and harm. Worth little once the form is nearly spent.
   if (actor.shape) {
     const health = actor.shape.health;
     const left = health ? health.value / Math.max(1, health.max) : 0.5;
@@ -6278,8 +6202,7 @@ function rulesetCandidatesFrom(
         candidate.damage = (candidate.damage ?? 0) - (0.4 + left);
   }
   // Every foe sealed away (a Resilient Sphere): nothing done to its own side changes the fight until
-  // one comes out, so nothing is paid for on it but mending (a buff cast
-  // again and again on a party nobody could reach).
+  // one comes out, so nothing is paid for on it but mending.
   const foes = encounter.combatants.filter((one) => one.side !== actor.side && !one.down);
   if (foes.length > 0 && foes.every((one) => rulesetSealedApart(definition, encounter, actor, one))) {
     const own = (id: string) => rulesetCombatant(encounter, id)?.side === actor.side;
@@ -6915,8 +6838,7 @@ export function rulesetEffectWorth(
       0,
     );
   const foe = asHarm || target.side !== actor.side;
-  // Nothing put on an opponent already down holds them any further (a
-  // legendary Frightening Gaze spent twice on an unconscious hero).
+  // Nothing put on an opponent already down holds them any further.
   if (foe && !asHarm && target.down && (action.dismisses || action.applies?.length)) return 0;
   let worth: number | undefined;
   // Sent out of the fight (1.236): its turns are gone while it is away.
@@ -6929,7 +6851,7 @@ export function rulesetEffectWorth(
     const gained = rulesetGained(definition, combat, encounter, actor, action, applied, target, held);
     if (!gained) continue;
     // One its user's sheet does not put on, or one that goes with a condition the target holds (5e's
-    // Rage's damage, Mindless Rage beside raging), comes of nothing new (Ulfgar raged again while raging, for a Mindless Rage his level never gives).
+    // Rage's damage, Mindless Rage beside raging), comes of nothing new.
     if (!rulesetSheetWithin(definition, actor, applied.when)) continue;
     // Unless that one's number is raised with it (1.860): it goes with the higher one, whichever entry of
     // the list that is.
@@ -6949,8 +6871,7 @@ export function rulesetEffectWorth(
     const { rule } = gained;
     let each = 0;
     // One they get up from on their own turn (prone): gone before they act, so it is worth only the
-    // move it costs them and the blows their side takes before then (a lone sentinel
-    // shoving the fighter down every turn and never striking).
+    // move it costs them and the blows their side takes before then.
     const standsUp = foe && !!rule?.effects?.includes("half-move-to-stand");
     const before = standsUp ? rulesetBlowsBeforeTurn(encounter, actor, target) : 1;
     for (const effect of rule?.effects ?? []) {
@@ -6988,8 +6909,7 @@ export function rulesetEffectWorth(
               (modifier.flat ?? 0) <= 0 ||
               rulesetSideDeals(encounter, target.side, modifier.damageType))),
     );
-    // One that only touches ability checks is nothing in a fight (a cleric spent
-    // six actions on Guidance: a priest's legendary actions on it);
+    // One that only touches ability checks is nothing in a fight;
     // one spent the first time it adds (1.792) is worth half.
     const little = (modifier: RulesetModifier) =>
       (modifier.to === "checks" ? 0 : 0.1) * (modifier.spentOnUse ? 0.5 : 1);
@@ -7057,7 +6977,7 @@ function rulesetPendingBlow(
 
 /** How long what an action puts on lasts, for weighing it: one that ends with another put on with it
  *  (1.202) and says nothing of its own lasts as that one does, as Hideous Laughter's incapacitated
- *  lasts its laughing (a Counterspell let it go at its own caster as worth nothing). */
+ *  lasts its laughing. */
 function rulesetLasting(action: RulesetCombatAction, applied: RulesetCombatApplies): RulesetCombatApplies["duration"] {
   if (!applied.endsWith || (applied.duration !== "instant" && applied.duration !== "this-action"))
     return applied.duration;
@@ -7104,12 +7024,7 @@ function rulesetWithOnHit(action: RulesetCombatAction | undefined, average: numb
   } as RulesetCombatAction;
 }
 
-/**
- * The harm what this puts on an opponent does them as their turns come round (alchemist's fire never thrown, its blow doing nothing up front), over the turns it is weighed for,
- * against their health, as likely as its save is to fail. Weighed as harm.
- */
-/** How many rounds' harm a lasting area that harms whoever is in it each turn is worth as it is laid
- *  (a druid's Moonbeam weighed as one round's harm, and never cast): the
+/** How many rounds' harm a lasting area that harms whoever is in it each turn is worth as it is laid: the
  *  rounds it is likely held for, each counted at less than a full round, since they may walk out of
  *  it or the spell may break. One for anything else. */
 function rulesetZoneRepeats(action: RulesetCombatAction | undefined): number {
@@ -7118,6 +7033,10 @@ function rulesetZoneRepeats(action: RulesetCombatAction | undefined): number {
   return Math.max(1, Math.min(RULESET_HELD_ROUNDS, zone.rounds) * 0.7);
 }
 
+/**
+ * The harm what this puts on an opponent does them as their turns come round, over the turns it is weighed for,
+ * against their health, as likely as its save is to fail. Weighed as harm.
+ */
 function rulesetLingeringHarm(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
@@ -7162,8 +7081,7 @@ function rulesetBreaksOnHarm(rule: RulesetCombatCondition | undefined): boolean 
 }
 
 /**
- * The harm an opponent is kept from doing by what this puts on it (28
- * Stunning Strikes and every Hold Person let go, weighed only as a small setup): its turns taken
+ * The harm an opponent is kept from doing by what this puts on it: its turns taken
  * away, read off the conditions' own effects, times its best blow against its other side's health,
  * as likely as the save is to fail. Weighed as harm saved, as stopping a cast is. Nothing for a
  * friend, for what it holds or cannot take, or for an opponent that does no harm.
@@ -7196,8 +7114,7 @@ function rulesetDeniedHarm(
     const { rule } = gained;
     const effects = rule?.effects ?? [];
     // A turn kept to walking and the standard actions (Turn Undead's, Fear's) harms nobody either,
-    // less surely where one with nowhere to walk has its turn back (Turn
-    // the Unholy never used on three zombies).
+    // less surely where one with nowhere to walk has its turn back.
     const kept = rule?.behavior?.only ? (rule.behavior.onlyWhenStuck === "any" ? 0.6 : 0.8) : 0;
     const share = effects.includes("cannot-act") ? 1 : Math.max(effects.includes("cannot-harm") ? 0.8 : 0, kept);
     if (share <= 0) continue;
@@ -7338,8 +7255,7 @@ function rulesetTurnsHeld(duration: RulesetCombatApplies["duration"]): number {
 }
 
 /**
- * What a friend gains in the fight from what this puts on them (Bless, Shield
- * of Faith, Rage and Reckless Attack never taken, weighed only as a small help), read off the
+ * What a friend gains in the fight from what this puts on them, read off the
  * conditions' own modifiers and effects: the harm its blows add while it lasts, a bonus or advantage
  * to hit counted on its every-turn blow, against the other side's health; and the harm it keeps off
  * them, a defense raised, advantage against them taken away, damage resisted, against its own side's,
@@ -7438,7 +7354,7 @@ function rulesetBlockBlow(block: RulesetStatBlock): number {
 }
 
 /**
- * What calling creatures into the fight is worth (Conjure Animals never cast):
+ * What calling creatures into the fight is worth:
  * the harm their blows add over the turns weighed, as likely to land as a blow mostly is, against the
  * other side's health; and the blows their bodies take for their side, against its own. Read off the
  * creatures the mode calls, so a pack of wolves weighs what it is and a lone pony next to nothing.
@@ -7490,7 +7406,7 @@ function rulesetFormWorth(
   const hurt = 1 - health.value / Math.max(1, health.max);
   const foeMean = rulesetSideHealthMean(definition, combat, encounter, foes[0]!.side);
   const gained = Math.max(0, rulesetBlockBlow(form.block) - rulesetEveryTurnBlow(actor));
-  // Health it loses before its own, as good as as much healing once it is hurt (a druid 4 with Wild Shape on offer every turn of six never took it).
+  // Health it loses before its own, as good as as much healing once it is hurt.
   const body = Math.min(1, (form.block.health ?? 0) / Math.max(1, health.max)) * (0.4 + 0.6 * hurt);
   // A caster with a harmful spell it can still pay for keeps casting it instead; out of slots, the
   // form is what it has left.
@@ -7506,8 +7422,7 @@ function rulesetFormWorth(
   )
     ? 0.4
     : 0;
-  // Water the body it has cannot cross (two water fights, and the druid took the
-  // Warhorse every time): a form that swims reaches a foe in it, gets the druid out of it, and has
+  // Water the body it has cannot cross: a form that swims reaches a foe in it, gets the druid out of it, and has
   // more board to work with the more of it is water.
   const tiles = encounter.board?.grid?.tiles;
   const wet = (one: RulesetCombatant) => {
@@ -7671,7 +7586,7 @@ function areaCandidates(
     .sort((left, right) => right.targetIds.length - left.targetIds.length)
     .slice(0, RULESET_AIM_LIMIT);
   // An alteration that spares its own side for nothing (Sculpt Spells), taken whenever the aim would
-  // catch a friend it can spare (an Evoker's Fireball hit the fighter for 23).
+  // catch a friend it can spare.
   const action = actor.actions.find((one) => one.id === option.id);
   const sculpt = option.alters?.find(
     (offer) => offer.cost === 0 && !offer.budget && ((offer.spares ?? 0) > 0 || offer.sparesByLevel),
@@ -7764,10 +7679,9 @@ function weighCaught(
   // What its conditions are worth on each it catches, read off the ruleset (see `rulesetEffectWorth`).
   const action = actor.actions.find((one) => one.id === option.id);
   caught = rulesetPoolReaches(definition, combat, actor, action, caught, candidate.action.choice.payWith);
-  // Only who it may take, by what they are (Turn the Unholy weighed as
-  // turning the paladin and the monk it was read out around, so it was never used on the undead).
+  // Only who it may take, by what they are.
   caught = caught.filter((target) => rulesetTargetTypesAllow(definition, target, action?.targetTypes, actor));
-  // Nor anyone sealed off from it, or anyone at all when it is the one sealed in (a mage in a Bead of Force's sphere cast Fireball twice at a party it could not reach).
+  // Nor anyone sealed off from it, or anyone at all when it is the one sealed in.
   caught = caught.filter((target) => !rulesetSealedApart(definition, encounter, actor, target));
   // A hazard that strikes only whoever walks into it (caltrops) does nothing as it is laid to the
   // other side already standing there: they are not walking in (caltrops
@@ -7797,15 +7711,14 @@ function weighCaught(
       return false;
   }
   // A hazard that stays (lamp oil set alight, ball bearings) catches whoever walks into it later, and
-  // its own side is who is fighting beside it (the party burnt and tripped on
-  // its own rogue's): a friend within a step of where it lands counts as caught.
+  // its own side is who is fighting beside it: a friend within a step of where it lands counts as caught.
   // One that leaves its own side out (Spirit Guardians) or goes where its maker goes catches no friend.
   // A friend's turn in it counts twice what a foe's does: they walk where the fight is, and a turn
   // of the party's lost is worse than one of theirs (Web and ball bearings).
   const at = candidate.action.choice.at;
   let friendWeight = 1;
-  // And the other side's within a step of it, who walk into it on their way (caltrops and ball
-  // bearings left in the pack): each counts at half of one caught where it lands.
+  // And the other side's within a step of it, who walk into it on their way: each counts at half of one
+  // caught where it lands.
   let walkers: RulesetCombatant[] = [];
   let nearOnly = new Set<string>();
   if (
@@ -7819,7 +7732,7 @@ function weighCaught(
   ) {
     friendWeight = 2;
     // Never on a square one of its own side stands on, itself included: they burn in it before they
-    // can step out (burning oil poured on the fighter's square to reach a wolf).
+    // can step out.
     if (friends.length > 0) return false;
     const perCell = definition.combat?.distance?.perCell ?? 1;
     // An action's area is in cells already, as its range is.
@@ -7833,9 +7746,9 @@ function weighCaught(
         rulesetGapFrom(at, 1, one) <= reach,
     );
     // One beside it only walks in if it walks that way, so it counts at half of one caught where it
-    // lands, as a foe beside it does; and its maker, who knows where it lies, not at all (caltrops in a charging pack's way weighed as if the rogue would tread on them).
+    // lands, as a foe beside it does; and its maker, who knows where it lies, not at all.
     nearOnly = new Set(near.map((one) => one.id));
-    // Never beside a friend at grips with somebody: it steps where the fight goes, into it (burning oil poured a cell from the fighter brawling the ghouls, who walked in).
+    // Never beside a friend at grips with somebody: it steps where the fight goes, into it.
     if (
       near.some(
         (one) =>
@@ -7853,7 +7766,7 @@ function weighCaught(
       return false;
     friends = [...friends, ...near.filter((one) => one.id !== actor.id)];
     // And those of the other side who would cross it on their way to whoever of its side is nearest,
-    // within a turn's walk (caltrops never laid before a charging wolf pack).
+    // within a turn's walk.
     const standing = encounter.combatants.filter(
       (one) => one.side === actor.side && rulesetCombatStanding(one) && !!rulesetPositionOf(one),
     );
@@ -7900,8 +7813,7 @@ function weighCaught(
         (rulesetGapFrom(at, 1, one) <= reach || onTheirWay(one)),
     );
     // Its own side walks the same ground: a friend nearer it than any of those walkers, on its way to
-    // the nearest of the other side, crosses it first (caltrops and burning oil
-    // laid four squares before the party, where the party stepped on them and the wolves never did).
+    // the nearest of the other side, crosses it first.
     const first = Math.min(Infinity, ...walkers.map((one) => rulesetGapFrom(at, 1, one)));
     const others = encounter.combatants.filter(
       (one) => one.side !== actor.side && rulesetCombatStanding(one) && !!rulesetPositionOf(one),
@@ -7990,8 +7902,7 @@ function weighCaught(
     candidate.damage = Math.max(0, Math.min(2, (share - hurt) * rulesetZoneRepeats(action))) * chance;
     if (candidate.damage <= 0 && !(walkers.length && rider > 0)) return false;
     // Whom of the other side it could drop, for orders that spare them: by the most it can do, as a
-    // single blow is weighed (a duellist under orders to spare killed an
-    // archer with an area blast).
+    // single blow is weighed.
     const most = rulesetCombatIsPool(combat)
       ? Math.max(average, rulesetPoolDamageMost(action?.damage))
       : average * rulesetDamageCeiling(action?.damage);
@@ -8010,7 +7921,7 @@ function weighCaught(
     // friend caught takes off what a foe adds.
     // Its maker caught counts as a friend caught, and each friend caught twice what a foe does: a
     // withering volley over its own archer, or a soldier of its own beside two foes, takes from its
-    // own side what it gives it (Exalted fire-arrow volleys, 8 in 64 over their own).
+    // own side what it gives it.
     const own = friends.filter((target) => !target.down).length;
     const unread = foes.length + 0.5 * walkers.length - 2 * friendWeight * own;
     const worth = read
@@ -8019,7 +7930,7 @@ function weighCaught(
     if (worth <= 0) return false;
     candidate.setup = read ? Math.min(2, worth) : 0.4 * worth;
     // The turns it takes from them are counted as a single target's are (a Hold Person's): the blows
-    // they would have struck (Turn the Unholy never used on three zombies).
+    // they would have struck.
     const denied =
       foes.reduce((sum, target) => sum + rulesetDeniedHarm(definition, combat, encounter, actor, action, target), 0) +
       0.5 *
@@ -8027,8 +7938,7 @@ function weighCaught(
           (sum, target) => sum + rulesetDeniedHarm(definition, combat, encounter, actor, action, target),
           0,
         );
-    // Less the turns it takes from its own caught in it, each twice a foe's (laptop party A: a
-    // Hypnotic Pattern over the party's fighter, who failed and stood helpless).
+    // Less the turns it takes from its own caught in it, each twice a foe's.
     const lost =
       2 *
       friendWeight *
@@ -8055,8 +7965,7 @@ function weighCaught(
       return false;
     }
     const read = friends.some((target) => worthOn(target) !== undefined);
-    // What it does unread is support only where it is meant for its own side (a withering area
-    // thrown over two friends and no foe, logged as support).
+    // What it does unread is support only where it is meant for its own side.
     if (!read && option.targets.side !== "ally" && !option.restores) return false;
     const worth = riders(friends);
     if (read && worth <= 0) return false;
@@ -8225,8 +8134,7 @@ function repositionCell(
   let best: { x: number; y: number } | null = null;
   let worth = 0;
   // How far outside the reach of whoever reaches furthest toward it a cell is: 0 or less is in it. A
-  // dragon's bite reaches two squares (a Misty Step that landed two squares from
-  // a young dragon, in its reach, and the walk on was bitten).
+  // dragon's bite reaches two squares.
   const clearOf = (at: { x: number; y: number }) =>
     Math.min(
       ...foes.map((foe) => rulesetGapFrom(at, span, foe) - Math.max(1, rulesetOpportunityAttack(foe)?.reach ?? 1)),
@@ -8241,8 +8149,7 @@ function repositionCell(
   } else if (
     reaches.length > 0 &&
     nearest(here) > Math.max(...reaches) &&
-    // A slot spent where its own walk would do (Misty Step cast with
-    // nobody near and nobody threatening) is a slot wasted: paid for, it closes in only past its walk.
+    // A slot spent where its own walk would do is a slot wasted: paid for, it closes in only past its walk.
     (!paid ||
       nearest(here) >
         Math.max(...reaches) +
@@ -8384,15 +8291,13 @@ export function rulesetClosingMove(
     if (closer >= already) continue;
     if (leash && !strayed && rulesetGapFrom(cell, span, leash.charge) > leash.within) continue;
     // Never through a lasting area its own side laid that harms whoever enters it, nor into one, just
-    // to get closer: whoever is beyond it comes through it instead (a rogue
-    // sprinted through his own burning oil and caltrops). An opponent's it may still brave.
+    // to get closer: whoever is beyond it comes through it instead. An opponent's it may still brave.
     if (
       rulesetPathZoneHarm(encounter, actor, cell.path, true) > 0 ||
       rulesetZoneHarmAt(encounter, actor, cell, true) > 0
     )
       continue;
-    // Nor out through blows that would likely drop it on the way (a
-    // companion at 5 health walked out of melee toward another foe and was struck down): it stays
+    // Nor out through blows that would likely drop it on the way: it stays
     // and does what it can where it stands.
     if (combat && cell.provokes.length > 0 && rulesetPartingHarm(encounter, cell.provokes) >= pool) continue;
     // Fewest actions bought first, where walking is paid for: the rest of the turn is worth more than
@@ -8455,7 +8360,7 @@ export function pickRulesetChoice(
 interface RulesetRankedPick {
   candidate: CombatAiCandidate<RulesetCandidate>;
   parts: CombatAiScoreParts;
-  /** An item's healing it weighed and kept for later, for the debug log (a bloodied fighter's potion never showed as weighed). */
+  /** An item's healing it weighed and kept for later, for the debug log. */
   keptBack?: { label: string; targetId?: string };
 }
 
@@ -8543,12 +8448,11 @@ function rulesetPickReasons(
   const targetId = candidate.targetId;
   const actor = encounter ? rulesetCombatant(encounter, candidate.action.choice.actorId) : undefined;
   const target = encounter && targetId ? rulesetCombatant(encounter, targetId) : undefined;
-  // A blow's help or healing is for its own side, never the one it strikes (a
-  // troll's Multiattack logged "support@Pip").
+  // A blow's help or healing is for its own side, never the one it strikes.
   const foe = !!actor && !!target && target.side !== actor.side;
   // A roll it has to make where it lies (one against death) is no choice, and says no why.
   if (actor && !rulesetCombatStanding(actor)) return [];
-  // Held helpless, its turn ends with nothing done: not for the risk of doing anything (a paralysed gladiator boss logged "risk").
+  // Held helpless, its turn ends with nothing done: not for the risk of doing anything.
   if (
     actor &&
     encounter &&
@@ -8561,8 +8465,7 @@ function rulesetPickReasons(
     (a, b) => Math.abs(b[1]) - Math.abs(a[1]),
   );
   const said = ranked.filter(([, part]) => Math.abs(part) >= RULESET_REASON_FLOOR).slice(0, 3);
-  // A step taken for a small gain still says it: the largest gain is its reason, however small
-  // (a zombie's slam on the fighter with nothing said).
+  // A step taken for a small gain still says it: the largest gain is its reason, however small.
   if (said.length === 0 && candidate.action.option.kind !== "end-turn") {
     const gain = ranked.find(([, part]) => part > 0);
     if (gain) said.push(gain);
@@ -8591,8 +8494,7 @@ function rulesetPickReasons(
     }
     if (why === "risk" || why === "cost") return { why };
     if (foe && (why === "healing" || why === "support" || why === "protection")) return { why };
-    // Its own side's one is not one it wants down: the friend it picked is the one most in need
-    // ("heals Isolde; Isolde is the one its side most wants down").
+    // A high focus score for an ally means that ally needs the most help.
     if (why === "focus" && target && actor && !foe) return { why: "mostInNeed", ...(targetId ? { targetId } : {}) };
     // Only Classic Marinara weighs it (a foe kept from striking); a ruleset candidate never carries it.
     if (why === "prevented") return { why: "takesTurn", ...(targetId ? { targetId } : {}) };
@@ -8605,10 +8507,7 @@ function rulesetPickReasons(
   reasons.splice(0, reasons.length, ...once);
   if (candidate.action.spareYields) reasons.unshift({ why: "spareYields" });
   if (walked) reasons.push({ why: "walked", cells: walked });
-  // Surprised, it could only end its turn: not a choice ("nothing it could
-  // do was worth the price").
-  // Whatever else its parts said (a surprised High Priest's first turn
-  // read "worth the danger it puts itself in").
+  // Surprise forced the turn to end. Reporting any scored alternative would imply a choice.
   if (candidate.action.option.kind === "end-turn" && actor?.surprised) return [{ why: "cannotAct" }];
   if (reasons.length === 0 && candidate.action.option.kind === "end-turn")
     reasons.push({ why: candidate.action.spares ? "sparing" : "nothingWorth" });
@@ -8617,10 +8516,9 @@ function rulesetPickReasons(
 
 /**
  * An answer that harms nobody itself, to something about to happen or a hit about to land, is worth
- * what it stops, which the score reads as the harm or the healing kept: said as what it is (a Shield logged as healing its target, a Counterspell as some damage to the
- * caster). One that stops what opened the window (a Counterspell, its reaction `cancels`) says so;
- * any other (a Shield, an Uncanny Dodge) wards it off (a Counterspell, aimed at
- * its own caster in the SRD, said it warded). What it risked or spent is still said.
+ * what it stops, which the score reads as the harm or the healing kept: said as what it is. One that stops
+ * what opened the window (a Counterspell, its reaction `cancels`) says so;
+ * any other (a Shield, an Uncanny Dodge) wards it off. What it risked or spent is still said.
  */
 export function rulesetWindowReasons(
   trigger: RulesetWindowTrigger,
@@ -8714,8 +8612,7 @@ function rulesetPassingUnit(actor: RulesetCombatant): CombatDirectorState["party
 
 /** The party members an opponent eases off: at a casual or a normal table,
  *  those held open to criticals while half the party or more is so held or down and somebody of it
- *  still stands free. A cruel one too (the SRD's cruel ghouls critted a
- *  held hero down while her friend stood free, and the party of two fell). */
+ *  still stands free. A cruel one too. */
 function rulesetSparedHelpless(
   definition: RulesetDefinition,
   state: CombatDirectorState,
@@ -8758,7 +8655,7 @@ function weighChoices(
   | null {
   const actor = rulesetCombatant(encounter, actorId);
   // One that came into the fight after it began (a summons) has no unit of the Engine's own: it is
-  // weighed with one made for this pick, not handed the first thing it could do (Draft Horses called by Conjure Animals idled two cells from the Gladiator).
+  // weighed with one made for this pick, not handed the first thing it could do.
   const unit =
     [...state.party, ...state.enemies].find((entry) => entry.id === actorId) ??
     (actor ? rulesetPassingUnit(actor) : undefined);
@@ -8793,7 +8690,7 @@ function weighChoices(
   }
   const ordered = unit && actor ? rulesetOrdersFor(definition, encounter, actor, unit) : undefined;
   // Retreating with nobody beside it, it has already got away: it helps from afar as `back` does
-  // rather than dodging nobody (two turns of Dodge with foes 4 and 9 squares off).
+  // rather than dodging nobody.
   const orders =
     ordered?.posture === "retreat" &&
     actor &&
@@ -8845,8 +8742,7 @@ function weighChoices(
       candidate.focus = (candidate.focus ?? 0) + (actor.harmedBy === target.id ? 0.6 : 0) + (beside ? 0.3 : 0);
     }
   }
-  // A hungry one keeps at the one prey it has chosen: with it in hand, by biting it
-  // (a hundred shoves at a cornered Mira).
+  // A hungry one keeps at the one prey it has chosen: with it in hand, by biting it.
   if (unit.tactics!.adjective === "hungry" && unit.tactics!.targetId) {
     const held = rulesetDragging(definition, encounter, actor).ids.includes(unit.tactics!.targetId);
     for (const candidate of candidates)
@@ -8857,12 +8753,11 @@ function weighChoices(
         candidate.focus = (candidate.focus ?? 0) + 0.6;
   }
   // At an easy or a usual table, a party half held helpless or down is not finished off through those
-  // held (a Moderate fight's ghoul paralysis and a Hold Person wiped the
-  // party, every blow on the held a critical): while one of them still stands free, a blow on the
+  // held: while one of them still stands free, a blow on the
   // held counts for less than the best blow on the free (half, with none in reach), and is not
   // followed through. A cruel one, and a hard table, still take it.
-  // One who heals, its blows next to nothing, does not walk up to throw them (a Call of Cthulhu Doctor out of First Aid crossed the board 25 times to punch for 1d3 at
-  // one in four, into revolver range): it keeps back, and dodges or waits there instead.
+  // One who heals, its blows next to nothing, does not walk up to throw them: it keeps back, and dodges or
+  // waits there instead.
   if (actor.actions.some((action) => action.heal)) {
     const kept = candidates.filter(
       (one) => !(one.action.to && (one.damage ?? 0) > 0 && one.damage! < RULESET_FEEBLE_BLOW && !(one.healing ?? 0)),
@@ -8922,8 +8817,7 @@ function weighChoices(
     candidates.splice(0, candidates.length, ...kept);
   }
   // A budget handed over for this turn (Action Surge) is spent only on a blow it can walk to without
-  // leaving whom it keeps near (Garrick surged, then had nothing his leash let him
-  // strike, and the extra action went on a potion and nothing).
+  // leaving whom it keeps near.
   const leash = (orders ? rulesetLeashOf(state, encounter, actor, orders) : undefined) ?? territory;
   if (leash) {
     const kept = candidates.filter((candidate) => {
@@ -8949,8 +8843,7 @@ function weighChoices(
   if (!menu && unit.tactics!.mind !== "mindless")
     weighRulesetLeadership(definition, state, encounter, actor, candidates);
   // Whom it most wants down, and joining its side's attack on them, are reasons to pick a blow at
-  // them, never reasons to spend a limited use at poor odds on them (Fast Hands
-  // flasks thrown at disadvantage from beside a troll, 14 of 16, carried by the fight being there).
+  // them, never reasons to spend a limited use at poor odds on them.
   for (const candidate of candidates)
     if (candidate.action.poorOdds) {
       if ((candidate.focus ?? 0) > 0) candidate.focus = 0;
@@ -9104,8 +8997,7 @@ function shiftRulesetTemperament(
 ): { to: string; on: string } | undefined {
   const combat = definition.combat;
   const unit = [...state.party, ...state.enemies].find((one) => one.id === actor.id);
-  // One that is down or out has no temper left to turn (playtest: "is out of the fight", then "is
-  // cornered and turns reckless").
+  // One that is down or out has no temper left to turn.
   if (!combat || !unit?.tactics || !rulesetCombatStanding(actor)) return undefined;
   const shifts = unit.aiHints?.shifts ?? rulesetCombatantBehavior(definition, actor)?.shifts;
   const health = rulesetCombatHealth(definition, combat, actor);
@@ -9230,14 +9122,13 @@ function rulesetConcentrationFails(
 const RULESET_LEASH = 3;
 
 /** How far it strays under its orders: three squares from whoever it guards or protects, but beside
- *  the leader it follows until they strike (a rogue on follow walked up beside
- *  the leader, then Dashed three squares on into the orcs before the leader had struck anyone). */
+ *  the leader it follows until they strike. */
 function rulesetLeashWithin(orders: CombatOrders): number {
   return orders.posture === "follow" ? 1 : RULESET_LEASH;
 }
 
 /** Whether an actor could shoot somebody of the other side from where it stands: one in range of a
- *  ranged blow it has and in its sight. Out of sight, staying put is a turn thrown away (a wizard stood three turns behind a wall while her friends bled out). */
+ *  ranged blow it has and in its sight. Out of sight, staying put is a turn thrown away. */
 function rulesetHasShot(definition: RulesetDefinition, encounter: RulesetEncounterState, actorId: string): boolean {
   const actor = rulesetCombatant(encounter, actorId);
   if (!actor || !rulesetPositionOf(actor)) return false;
@@ -9315,14 +9206,8 @@ function rulesetLeashOf(
     : undefined;
 }
 
-/**
- * Whom a guarding companion stays near (playtest): the leader while nobody is fighting or
- * the leader is, else the nearest friend with an opponent beside them, so a guard whose leader hangs
- * back goes to the friend fighting alone instead of standing idle at the leader's side.
- */
 /** Whom a companion's orders keep it beside: the friend it protects, the one it guards, and the leader
- *  it follows until the leader has gone at somebody (a rogue on follow dashed ten
- *  squares into three orcs before the leader had struck anyone). */
+ *  it follows until the leader has gone at somebody. */
 function rulesetChargeOf(
   state: CombatDirectorState,
   encounter: RulesetEncounterState,
@@ -9354,6 +9239,11 @@ function rulesetFollowedTarget(
   return undefined;
 }
 
+/**
+ * Whom a guarding companion stays near: the leader while nobody is fighting or
+ * the leader is, else the nearest friend with an opponent beside them, so a guard whose leader hangs
+ * back goes to the friend fighting alone instead of standing idle at the leader's side.
+ */
 function rulesetGuardCharge(
   state: CombatDirectorState,
   encounter: RulesetEncounterState,
@@ -9406,8 +9296,7 @@ function weighRulesetOrders(
   const charge = rulesetChargeOf(state, encounter, actor, orders);
   const guarded = charge && charge.id !== actor.id && rulesetCombatStanding(charge) ? charge : undefined;
   const strength = orders.posture === "protect" ? 1 : 0.3;
-  // Whoever is on the one it protects comes before whoever is on itself (a rogue
-  // protecting the wizard stabbed the orc beside him while an ogre clubbed her from 27 to 5).
+  // Whoever is on the one it protects comes before whoever is on itself.
   const pressing =
     orders.posture === "protect" && guarded
       ? encounter.combatants.some(
@@ -9468,8 +9357,7 @@ function weighRulesetOrders(
       focus += strength * 0.7;
     if (focus !== 0) candidate.focus = (candidate.focus ?? 0) + focus;
   }
-  // Retreating is getting away (a wizard on retreat Dodged in a corner five turns
-  // of seven, an ogre beside her, Misty Step in hand): with an opponent beside it, a getaway or a
+  // Retreating is getting away: with an opponent beside it, a getaway or a
   // step through space comes first; with none near, it keeps helping from afar as `back` does rather
   // than dodging nobody.
   if (orders.posture === "retreat") {
@@ -9492,12 +9380,10 @@ function weighRulesetOrders(
       }
     }
   }
-  // A blow, a spell, an area or an aura that would kill (a Fire Bolt, a Fireball
-  // and Spirit Guardians all killed under spare): only one in melee by somebody pulling their blows
+  // A blow, a spell, an area or an aura that would kill: only one in melee by somebody pulling their blows
   // knocks out instead. Any of the rest is never taken while something that kills nobody is there: a
   // knockout, a healthier target, a hold or a Dodge. With nothing else, it is worth no harm.
-  // The last of its side still up gives way (a sparing Professor, the
-  // last investigator standing, stood ten rounds while a Cultist shot him dead).
+  // The last of its side still up gives way.
   const lastUp = !encounter.combatants.some(
     (one) => one.id !== actor.id && one.side === actor.side && rulesetCombatStanding(one),
   );
@@ -9642,8 +9528,6 @@ function rulesetFeebleHealer(
   return true;
 }
 
-/** What letting go of the spell an actor holds up costs it: what holding it does, up to 0.4 for one
- *  that harms (a zone, a blow held up) or whose worth cannot be read. */
 /** How many rounds ahead what a summons held up would still do is counted when letting it go. */
 const RULESET_HELD_ROUNDS = 3;
 
@@ -9676,6 +9560,8 @@ function rulesetHeldFriends(encounter: RulesetEncounterState, actor: RulesetComb
   );
 }
 
+/** What letting go of the spell an actor holds up costs it: what holding it does, up to 0.4 for one
+ *  that harms (a zone, a blow held up) or whose worth cannot be read. */
 function rulesetHeldWorth(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
@@ -9693,12 +9579,11 @@ function rulesetHeldWorth(
     if (foes.length === 0) return 0;
     const foeMean = rulesetSideHealthMean(definition, combat, encounter, foes[0]!.side);
     const harm = called.reduce((sum, one) => sum + rulesetEveryTurnBlow(one) * 0.6, 0);
-    // A round's harm for each of the next few rounds they would go on fighting (five Draft Horses sent away for a Hold Person on the Assassin, who saved).
+    // A round's harm for each of the next few rounds they would go on fighting.
     return RULESET_HELD_ROUNDS * 2 * (1 - Math.exp(-harm / Math.max(1, foeMean)));
   }
   const action = actor.actions.find((one) => one.id === held.actionId);
-  // A lasting area of its own that harms, by the harm it does each round to those it catches now
-  // (Spirit Guardians around three goblins let go for a Bless), as a
+  // A lasting area of its own that harms, by the harm it does each round to those it catches now, as a
   // summons is; never less than the 0.4 it was, since those not in it yet may walk in.
   const zones = (actor.zones ?? []).filter((zone) => zone.actionId === held.actionId);
   if (action?.damage && zones.length > 0) {
@@ -9708,8 +9593,7 @@ function rulesetHeldWorth(
     if (foes.length === 0) return 0;
     let harm = 0;
     // One its holder may move onto a foe (Moonbeam) still harms the one it can be moved onto, though
-    // nobody stands in it now (Wren let her Moonbeam go in round 2 to
-    // cast Conjure Animals, both 3rd-level slots gone).
+    // nobody stands in it now.
     const perCell = combat.distance?.perCell;
     const moves = action.zone?.move;
     let movable = 0;
@@ -9756,8 +9640,7 @@ function rulesetHeldWorth(
       return sum + (rulesetEffectWorth(definition, combat, encounter, actor, action, bare) ?? 0.4);
     }, 0);
   // Help on its own side is worth little to keep (Shield of Faith is no reason to keep Spirit
-  // Guardians in the book); foes it holds are worth all they would do freed (a
-  // Hypnotic Pattern on two wolves let go to hold the duelist alone).
+  // Guardians in the book); foes it holds are worth all they would do freed.
   const foes = on.filter((one) => one.side !== actor.side);
   const friends = on.filter((one) => one.side === actor.side);
   return worthOn(foes) + (friends.length > 0 ? Math.min(0.4, worthOn(friends)) : 0);
@@ -9797,10 +9680,8 @@ function rulesetLeaveRest(
 const RULESET_DOWNED_FOCUS = 2;
 
 /**
- * A friend down and dying comes first (a cleric with Healing Word in hand cast
- * Sacred Flame and swung Spiritual Weapon while the wizard failed a death save): whatever heals one
- * is all it does while it can, whatever its orders (under no orders, Bless and then Spirit
- * Guardians outranked lifting a rogue three death saves from dying).
+ * A friend down and dying comes first: whatever heals one
+ * is all it does while it can, whatever its orders.
  */
 function weighRulesetDowned(
   definition: RulesetDefinition,
@@ -9818,9 +9699,7 @@ function weighRulesetDowned(
     });
   });
   // A treatment that hangs on a check (first aid) is weighed as its chance of working, and against the
-  // blow it gives up (Garrick walked 15 ft to steady a dying friend at 9 against DC
-  // 10, failed, and ended beside the Archlich with no action left, where his walk would have reached it
-  // to strike): with a blow on an opponent in reach, it comes first only when it is likely to work, and
+  // blow it gives up: with a blow on an opponent in reach, it comes first only when it is likely to work, and
   // not at all while a friend still standing could heal them with a heal of their own.
   const blows = candidates.filter((candidate) => {
     const foe = candidate.targetId ? rulesetCombatant(encounter, candidate.targetId) : undefined;
@@ -9870,10 +9749,9 @@ const RULESET_AID_OVER_BOSS = 0.75;
 const RULESET_BLASTER_FOCUS = 0.8;
 
 /**
- * A companion goes after whoever is dropping areas on its side (a cult mage threw a
- * Fireball into the party every round and ended both fights untouched, while the wizard and the
- * cleric shot its cultists): a blow, a hold or an area that catches them comes first. Read from the
- * areas that landed this fight and from what each opponent still holds that harms an area.
+ * A companion goes after whoever is dropping areas on its side: a blow, a hold or an area that catches them
+ * comes first. Read from the areas that landed this fight and from what each opponent
+ * still holds that harms an area.
  */
 function weighRulesetBlasters(
   definition: RulesetDefinition,
@@ -9992,8 +9870,7 @@ function rulesetFreeHealer(definition: RulesetDefinition, encounter: RulesetEnco
 }
 
 /**
- * A tactician or a genius goes for the healer first ("No point in focusing Ulfgar if
- * a Cleric is just going to Healing Word him every round and pick him right back up"): while an
+ * A tactician or a genius goes for the healer first: while an
  * opponent free to act could heal the others, and a blow at that healer is on its menu, its blows at
  * anybody else count for less, the harm being undone at the healer's next turn.
  */
@@ -10136,13 +10013,8 @@ function weighRulesetMindFocus(
     // Shrunk by how far short of its best this falls: liking the look of a target never makes a token
     // blow (a long-range dagger at a healer) beat stepping in for a full Multiattack.
     if (best > 0) focus *= Math.min(1, worth(candidate) / best);
-    // Nor a blow that does much less harm than its hardest, whoever takes it: two daggers thrown at
-    // disadvantage at a wizard do some six tenths of a Multiattack on the knight beside it, and win
-    // nothing by its liking. Full only for its hardest, none below 85 hundredths: two
-    // daggers worth nine tenths of a Multiattack on the fighter two steps off no longer walk it away
-    // from him. Nor at all for a blow weaker than its hardest: the lean picks
-    // between blows that hurt alike, and never lets two daggers worth 94 hundredths of a Multiattack
-    // win over it.
+    // Nor a blow weaker than its hardest, whoever takes it: the lean picks between blows that hurt
+    // alike, so daggers thrown at a wizard never win over a Multiattack on the knight beside it.
     const expected = candidate.action.expected === undefined ? undefined : perAction(candidate);
     if (expected !== undefined && hardest > 0 && expected < hardest * RULESET_FOCUS_ALIKE) focus = 0;
     if (focus > 0) candidate.focus = (candidate.focus ?? 0) + focus;
@@ -10354,7 +10226,7 @@ function absorb(
   if (before && before.id !== fight.encounter.window?.id && !passed.has(before.id))
     logger.info("[game/combat:ruleset] Window %s closed, answered or ended", before.id);
   for (const one of step.unanswered ?? []) {
-    // Why a reaction could not answer is said once a round, not at every window after it (a Mage logged "used", and then out of reach or sight, up to four a round).
+    // Why a reaction could not answer is said once a round, not at every window after it.
     if (rulesetSaidThisRound(fight, one.actorId, one.label, one.because)) continue;
     recordReasons(fight, one.actorId, [{ why: "couldNotAnswer", label: one.label, because: one.because }]);
   }
@@ -10506,8 +10378,7 @@ const RULESET_STALL_ROUNDS = 10;
 
 /** What a round could change that can still end the fight, and only that: health, where each
  *  stands, who is down or gone. Conditions, areas and a ruleset's own counters are left out, as
- *  they can turn over for ever with nobody nearer the end (a duellist ordered to spare
- *  shifting initiative and crashing the last ape for 74 rounds). */
+ *  they can turn over for ever with nobody nearer the end. */
 function rulesetStallKey(definition: RulesetDefinition, encounter: RulesetEncounterState): string {
   const combat = definition.combat!;
   return JSON.stringify(
@@ -10547,7 +10418,7 @@ function rulesetStalled(definition: RulesetDefinition, state: CombatDirectorStat
   if (stall.rounds < RULESET_STALL_ROUNDS) return false;
   state.outcome = "flee";
   state.stalled = true;
-  // What only meant something inside it comes off, as every other ending takes it (Blessed still listed once the fight was over).
+  // What only meant something inside it comes off, as every other ending takes it.
   fight.encounter = settleRulesetFledFight(definition, fight.encounter, rollerFor(fight)).state;
   record(fight, [{ type: "outcome", outcome: "fled", stalled: true }]);
   return true;
@@ -10639,8 +10510,7 @@ function playRulesetTurn(
   if (turned) record(fight, [{ type: "temperamentShift", actorId, ...turned }]);
   // Broken (1.762): its whole turn is getting away.
   if (actor?.routed) {
-    // With no way left to the edge it fights on, as cornered things do (a
-    // bugbear in a cavern with no way out dashed on the spot for fifteen turns).
+    // With no way left to the edge it fights on, as cornered things do.
     if (rulesetHasWayOut(definition, fight.encounter, actor)) {
       // Its why before it runs, so the getaway reads as the broken morale it is.
       recordReasons(fight, actorId, [{ why: "routed" }]);
@@ -10692,7 +10562,7 @@ function playRulesetTurn(
   }
   const stays = orders?.posture === "hold" || orders?.posture === "retreat";
   // One that can harm nobody (a familiar) does what it can from where it is, or walks up to help, and
-  // never wades in with nothing to do there (an owl charged and died).
+  // never wades in with nothing to do there.
   const harmless =
     !!actor &&
     !!definition.combat &&
@@ -10772,8 +10642,7 @@ function playRulesetTurn(
       if (shotFromAfar && !stays && keepRulesetRange(definition, state, fight, actorId, shotFromAfar === "kite")) break;
       if (struckClose && !shotFromAfar && !defended && !stays && hitAndRun(definition, state, fight, actorId)) break;
       // A caster or archer with somebody already in its range stays where it can shoot from rather
-      // than walking in to a melee (a wizard on guard drifted up to her fighter
-      // after casting and was clubbed down).
+      // than walking in to a melee.
       if (
         !struckClose &&
         !stays &&
@@ -10831,7 +10700,7 @@ function playRulesetTurn(
     // A sprint with nowhere to go is a turn spent on the spot.
     if (picked.option.kind === "standard" && rulesetStandardName(picked.option.id) === "dash") break;
     // Held at the end of its leash, a companion does not search for nobody or ready itself against
-    // opponents far off (playtest): it waits beside the one it guards.
+    // opponents far off: it waits beside the one it guards.
     if (
       leash &&
       picked.option.kind === "standard" &&
@@ -10914,7 +10783,7 @@ function playRulesetTurn(
   if (silent && territory) record(fight, [{ type: "holdsGround", actorId }]);
   else if (silent && rulesetCombatStanding(rulesetCombatant(fight.encounter, actorId)!))
     recordReasons(fight, actorId, [
-      // Held helpless (paralysed, stunned), or caught unaware: not a choice it made (a surprised Serath "nothing worth the price").
+      // Held helpless (paralysed, stunned), or caught unaware: not a choice it made.
       rulesetCombatant(fight.encounter, actorId)!.surprised ||
       (definition.combat &&
         rulesetCombatEffects(
@@ -10968,7 +10837,7 @@ function rulesetShotFromAfar(
   if (!blows.every((blow) => !!blow?.range && !blow.reach && !!blow.damage)) return false;
   if (!rulesetPositionOf(actor) || !rulesetPositionOf(target) || rulesetGap(actor, target) <= 1) return false;
   // One far better up close (a knight's greatsword against its crossbow) shoots only while it cannot
-  // reach, and walks in after it (playtest): keeping its distance is for those it serves.
+  // reach, and walks in after it: keeping its distance is for those it serves.
   // Each blow as often as it is made: a scout's two Longbow shots against its two Shortswords.
   const melee = (part: RulesetCombatAction | undefined) => !!part?.damage && (!part.range || !!part.reach);
   const ranged = (part: RulesetCombatAction | undefined) => !!part?.damage && !!part.range && !part.reach;
@@ -10992,7 +10861,7 @@ function rulesetShotFromAfar(
 
 /**
  * Whether a shot from afar is better thrown from where it stands than after the walk it was picked
- * with (playtest): a thinking archer with its target already in normal range does not
+ * with: a thinking archer with its target already in normal range does not
  * walk toward the other side first, only away from it.
  */
 function rulesetShootsFromHere(
@@ -11027,13 +10896,6 @@ function rulesetShootsFromHere(
   return choice.targetIds.every((id) => legal.has(id));
 }
 
-/**
- * Getting clear before it shoots (playtest): one that thinks, standing beside an opponent
- * while its blows from afar do more than its blows up close (a mage's Fire Bolt against its
- * quarterstaff), first teleports where nobody is beside it and an opponent is in the normal range of
- * one of them, by a teleport another budget pays for (Misty Step). Walking off would be struck on the
- * way, and shooting from there is at a disadvantage in most rulesets. True when it moved.
- */
 /** How much more the best the Engine's own tactics could do after taking a weapon in hand, or with
  *  other ammunition first, must be worth than the best they can do as they are before it is done: a
  *  share of that best, and at least `RULESET_IN_HAND_FLOOR`, so two near-equal blows never swap. */
@@ -11152,8 +11014,7 @@ function takeBetterInHand(
 
 /**
  * A companion out of reach of an opponent who has dropped an area on the party steps up to where it
- * can reach them (a cult mage twelve squares back in the dusk threw a Fireball every
- * round and took no companion's blow in two lost fights): before it acts, to the safest cell this
+ * can reach them: before it acts, to the safest cell this
  * turn's walk reaches from which it sees them within its longest blow's range. Returns whom it is
  * after while they are still out of its reach, for its idle turn to walk toward. Never under orders
  * that keep it at somebody's side (protect, or follow before the leader strikes), to hold or retreat.
@@ -11228,6 +11089,13 @@ function pressRulesetBlaster(
   return blaster.id;
 }
 
+/**
+ * Getting clear before it shoots: one that thinks, standing beside an opponent
+ * while its blows from afar do more than its blows up close (a mage's Fire Bolt against its
+ * quarterstaff), first teleports where nobody is beside it and an opponent is in the normal range of
+ * one of them, by a teleport another budget pays for (Misty Step). Walking off would be struck on the
+ * way, and shooting from there is at a disadvantage in most rulesets. True when it moved.
+ */
 function getClearToShoot(
   definition: RulesetDefinition,
   state: CombatDirectorState,
@@ -11386,18 +11254,7 @@ function hitAndRun(
 }
 
 /**
- * Up out of reach: a flier with something to shoot with, on the ground at the end of
- * what it does and with an opponent about who cannot fly, takes to the air where the board has
- * levels, so those who cannot fly cannot walk up and strike it. Not a bruiser, which wants to be in
- * among them, nor a reckless one, nor a mindless one. Whether it went up.
- */
-/**
- * A hungry one holding its prey where it can drag them: off, away from everybody
- * else, prey and all. Whether it has its prey, so it stays with them rather than walking at anybody.
- */
-/**
- * Letting go of those it holds who are down while an opponent still stands (playtest): a
- * crocodile with two downed in its jaws could bite nobody and readied all fight. A hold costs nothing
+ * Letting go of those it holds who are down while an opponent still stands. A hold costs nothing
  * to let go of. A cruel one the game allows to strike the fallen keeps hold of them.
  */
 function letGoOfTheDown(
@@ -11420,6 +11277,10 @@ function letGoOfTheDown(
   absorb(definition, state, fight, rulesetLetGoOfHeld(definition, fight.encounter, rollerFor(fight), actorId, down));
 }
 
+/**
+ * A hungry one holding its prey where it can drag them: off, away from everybody
+ * else, prey and all. Whether it has its prey, so it stays with them rather than walking at anybody.
+ */
 function dragOffPrey(
   definition: RulesetDefinition,
   state: CombatDirectorState,
@@ -11429,8 +11290,8 @@ function dragOffPrey(
   const actor = rulesetCombatant(fight.encounter, actorId);
   const tactics = [...state.party, ...state.enemies].find((one) => one.id === actorId)?.tactics;
   if (!actor || tactics?.adjective !== "hungry" || !fight.encounter.board?.grid) return false;
-  // Only prey still fighting it: one lying down is no longer worth hauling off, and dragging it on
-  // round after round kept a fight going for twenty-five rounds.
+  // Only prey still fighting it: one lying down is not worth hauling off, and doing so only drags
+  // the fight on.
   const prey = rulesetDragging(definition, fight.encounter, actor).ids.filter((id) => {
     const one = rulesetCombatant(fight.encounter, id);
     return !!one && one.side !== actor.side && !one.down && rulesetCombatStanding(one);
@@ -11480,6 +11341,12 @@ function retreatAloft(
   return !!up && !applyChoice(definition, state, fight, { actorId, optionId: up.id, targetIds: [] }).refused;
 }
 
+/**
+ * Up out of reach: a flier with something to shoot with, on the ground at the end of
+ * what it does and with an opponent about who cannot fly, takes to the air where the board has
+ * levels, so those who cannot fly cannot walk up and strike it. Not a bruiser, which wants to be in
+ * among them, nor a reckless one, nor a mindless one. Whether it went up.
+ */
 function keepAloft(
   definition: RulesetDefinition,
   state: CombatDirectorState,
@@ -11655,7 +11522,7 @@ function rulesetEdgeCell(
 }
 
 /**
- * Up on a steed it called (a Find Steed warhorse never ridden), at the start of
+ * Up on a steed it called, at the start of
  * its turn, when the steed is faster than it is and no opponent is within a walk of it: it rides to
  * the fight instead of trudging there. Never on somebody else's beast, and never once a foe is close
  * enough to walk to, since a controlled mount gives up its own blows.
@@ -11755,8 +11622,7 @@ function stepBefore(
 }
 
 /**
- * Out of a lasting area or aura that strikes it where it stands (a cleric at 8
- * health stood up in Spirit Guardians and ended her turn there, one step from its edge): with nothing
+ * Out of a lasting area or aura that strikes it where it stands: with nothing
  * worth doing, it steps to the cell it can reach that the areas strike least, an opportunity blow
  * drawn counting against a cell, and the danger there breaking ties. False when no cell is better.
  */
@@ -11870,8 +11736,7 @@ function walkTowardsTrouble(
       const again = rulesetClosingMove(definition, fight.encounter, actorId, leash, toward);
       if (again && !applyChoice(definition, state, fight, again.choice).refused) return walked(true);
       // The longer walk would not go: the one it had before the sprint, and if not even that, it
-      // says so rather than spend its turns sprinting on the spot (a
-      // boss "dashes" every round and never left her corner).
+      // says so rather than spend its turns sprinting on the spot.
       if (!applyChoice(definition, state, fight, closing.choice).refused) return walked(true);
       if (explain) recordReasons(fight, actorId, [{ why: "noWay" }]);
       logger.warn(
@@ -11940,8 +11805,7 @@ function windowOptions(
   worthy?: (any: boolean) => void,
 ): CombatDecisionOption[] {
   const actor = rulesetCombatant(encounter, actorId);
-  // Never a walk that ends where somebody stands (a war-chief offered only
-  // walks onto his own archer's cell, and the fight stood on his turn).
+  // Never a walk that ends where somebody stands.
   const candidates = (
     menu
       ? rulesetCandidatesFrom(definition, encounter, actorId, null, menu)
@@ -12170,8 +12034,7 @@ function openRulesetWindow(
   let shortlist = windowOptions(definition, fight.encounter, actorId, undefined, (worthy) => (seen.worthy = worthy));
   // Nobody in its reach and nothing it could do from anywhere it can walk to: it closes on the
   // nearest opponent first, sprinting if the walk needs it, as the Engine's own opponents do, and is
-  // asked what to do from there (a war-chief offered only readying,
-  // hiding and dodging readied three rounds running against a party seven squares off).
+  // asked what to do from there.
   if (turnStart && !seen.worthy) {
     const actor = rulesetCombatant(fight.encounter, actorId);
     const unit = state.enemies.find((one) => one.id === actorId);
@@ -12217,8 +12080,7 @@ function continueBossTurn(
   actorId: string,
 ): void {
   // What it did opened a window (a blow that hurt somebody who may answer): that is answered first,
-  // and a decision of its own opened over it would hide the question from the player who is asked
-  // (Mara's Hellish Rebuke never drew, and the fight stood on Grak).
+  // and a decision of its own opened over it would hide the question from the player who is asked.
   if (fight.encounter.window) {
     answerRulesetWindows(definition, state, fight);
     if (fight.encounter.window) return;
@@ -12253,7 +12115,6 @@ export function releaseRulesetHeldGround(
   return settled(definition, state);
 }
 
-// Commands
 // Commands
 
 /**
@@ -12506,8 +12367,7 @@ function runRulesetCommand(
     // Its debug log says the Game Master chose, and which of the Engine's suggestions it took, so a
     // turn it played is not one with no why.
     const first = open.options.find((option) => option.suggested?.rank === 1);
-    // The same choice as the first, written twice ("chose it over the
-    // Engine's first choice, Maul Smash on Garrick Thorne", 21 times, for that very Maul Smash): taken as it.
+    // The same choice as the first, written twice: taken as it.
     const same =
       !!first &&
       !!chosen &&

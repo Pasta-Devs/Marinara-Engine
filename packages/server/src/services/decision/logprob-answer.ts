@@ -5,8 +5,7 @@
  * `yes`-shaped and `no`-shaped tokens in the first position are what the question is
  * actually asking for, so no text needs to be generated or parsed.
  *
- * Pure functions with no transport, so the regression can drive them from recorded
- * llama-server responses.
+ * Pure functions with no transport.
  */
 import { DECISION_DIRECT_ANSWER_MIN_SHARE } from "@marinara-engine/shared";
 

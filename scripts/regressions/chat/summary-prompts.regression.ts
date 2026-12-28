@@ -31,11 +31,11 @@ import {
 } from "../../../packages/shared/src/index.js";
 import {
   claimReclaimedSummaryHiding,
-  computeSummaryHideIds,
   planSummaryEntryHiding,
   resolveRoleplaySummaryTail,
   selectAutomaticRoleplaySummary,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
+import { computeSummaryHideIds } from "../../../packages/server/src/services/generation/roleplay-summary-messages.js";
 import { selectHistoryMessagesForRecall } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import { parseSummaryResponse } from "../../../packages/server/src/services/conversation/auto-summary.service.js";
 import { prepareConversationPromptHistory } from "../../../packages/server/src/routes/generate/conversation-history-runtime.js";

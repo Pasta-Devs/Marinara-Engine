@@ -276,12 +276,12 @@ const PLAN_MENTION = /\b(?:commands?|tags?|beats?)\b|\[\w+:|\(\d{1,2}\)/i;
 const MAX_PLAN_LINE = 400;
 
 /**
- * A plan written with labels of its own ("Location: ... / Beats: (1)...
- * / Commands: place, branch nature check..." opened the narration). The leading run of paragraphs
- * whose every line is a short `Label: ...` line or a beat under one is lifted when it carries at
- * least three different labels and talks like a plan: numbered beats, or the reply's commands or
- * tags. A scene that opens with a speaker's line, a single labelled line or a run of dialogue that
- * says nothing about commands, tags or beats stays, and so does a reply that would be left empty.
+ * A plan written with labels of its own ("Location: ... / Beats: (1)... / Commands: place, branch
+ * nature check..."). The leading run of paragraphs whose every line is a short `Label: ...` line or
+ * a beat under one is lifted when it carries at least three different labels and talks like a plan:
+ * numbered beats, or the reply's commands or tags. A scene that opens with a speaker's line, a
+ * single labelled line or a run of dialogue that says nothing about commands, tags or beats stays,
+ * and so does a reply that would be left empty.
  */
 function extractLabelledPlanBlock(text: string): LeadingPlanningExtraction {
   const paragraphs = text.trimStart().split(/(\n\s*\n)/);

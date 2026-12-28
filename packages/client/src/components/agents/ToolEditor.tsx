@@ -102,7 +102,6 @@ export function ToolEditor() {
       setLocalStaticResult(dbTool.staticResult ?? "");
       setLocalScriptBody(dbTool.scriptBody ?? "");
       setLocalIncludeHiddenContext(dbTool.includeHiddenContext === "true" || dbTool.includeHiddenContext === "1");
-      // Parse params from schema
       try {
         const parsed = JSON.parse(dbTool.parametersSchema || "{}");
         const schema =
@@ -326,7 +325,6 @@ export function ToolEditor() {
     closeToolDetail();
   };
 
-  // Not found
   if (!toolDetailId || (!dbTool && !isNew)) {
     return (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
@@ -479,7 +477,6 @@ export function ToolEditor() {
             {localizeUi("ui.agents.tooleditor.thisIsTheIdentifierTheAiWillUseTo")}
           </p>
 
-          {/* Description */}
           <FieldGroup
             clip={false}
             label={localizeUi("chat.settings.inlineEditor.fields.description")}
@@ -497,7 +494,6 @@ export function ToolEditor() {
             />
           </FieldGroup>
 
-          {/* Parameters */}
           <FieldGroup
             clip={false}
             label={localizeUi("ui.agents.tooleditor.parameters")}
@@ -593,7 +589,6 @@ export function ToolEditor() {
             </div>
           </FieldGroup>
 
-          {/* Execution Type */}
           <FieldGroup
             clip={false}
             label={localizeUi("ui.agents.tooleditor.executionType")}

@@ -1,7 +1,6 @@
 // The text the card editors generate with the summary connection, without saving it (#10461): a card's metadata
 // summary, its Conversation profile texts, and the card a wand (card fields, wardrobe items) writes for with the
-// connection it uses. Moved out of routes/characters.routes.ts (#10605); the route wires a closed request to the abort
-// signal and answers what these return.
+// connection it uses (#10605). The route wires a closed request to the abort signal and answers what these return.
 import type { CharacterData } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";

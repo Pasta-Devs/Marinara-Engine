@@ -2,7 +2,7 @@
 
 The HUD (heads-up display) shows live story details in a Roleplay chat: the time, the weather, who is present, your stats, your items and your quests. You can fix any value by hand, lock a value so the AI stops changing it, and re-run a tracker on demand.
 
-The values come from tracker agents. An agent is a helper that runs alongside replies. A tracker agent watches the story and updates one part of the HUD after each message. A widget appears only when its agent is turned on for the chat.
+The values come from tracker agents. An agent is a helper that runs alongside replies. A tracker agent watches the story and updates one part of the HUD after each message. A widget appears when you turn on its agent or a [custom agent](../agents/custom-agents.md) that updates the same tracker for this chat.
 
 ## Turn on the HUD
 
@@ -59,6 +59,8 @@ The **Inventory** widget comes from the **Persona Stats** agent, so turn that on
 
 Each entry appears as a small rounded tag. A quantity, such as `×4`, shows only when it is more than one. To change the quantity of an entry that has only one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is **Add** under **Edit trackers** in the Tracker panel header, or **Edit trackers** (the pencil) on the Inventory in the Trackers window. [Lock mode](#lock-mode) is explained below.
 
+A [custom agent](../agents/custom-agents.md#what-a-tracker-agent-may-return) can turn on a widget without the agent in the table. Its **Result Type** decides which one. **Game State** turns on **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** and **Custom Tracker** turn on the widget of the agent with that name.
+
 **Present Characters** shows up to three character emoji plus a "+N" count. **Inventory** and **Custom Tracker** show their entries one at a time.
 
 ## Edit a tracker value
@@ -96,7 +98,7 @@ The tracker may already list someone as a side character. If you then add a char
 
 ## Re-run a tracker
 
-To update a tracker now instead of waiting for the next message, click the circular-arrow button inside it. It re-runs only that tracker for the latest turn. The tooltip names the tracker, for example **Re-run world state tracker only**.
+To update a tracker now instead of waiting for the next message, click the circular-arrow button inside it. It re-runs only that tracker for the latest turn. The tooltip names the tracker, for example **Re-run world state tracker only**. A tracker that only a custom agent updates has no such button.
 
 To make a tracker run only when you ask, open **Chat settings → Agents → Trackers control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply.
 
@@ -155,7 +157,7 @@ Click **Edit trackers** (the pencil) in the panel header. The header turns into 
 - **Lock**: custom fields follow the same lock behavior as built-in ones.
 - **Hide**: choose **Mood**, **Look**, **Outfit** or **Thoughts** on a character card. A hidden field disappears from the Tracker panel and the HUD, is cleared, and stays locked so agents do not refill it. Pick **Hide** again to show it as an empty field. To stop the tracker writing a field for every character in every chat, turn it off under **Character fields** in the [Character Tracker](../agents/built-in-agents.md#character-tracker) settings.
 
-Agents update the values of your custom fields. They never delete a field you made.
+Agents update the values of your custom fields. An agent can also delete a world field or a **Custom Tracker** field by naming it under `removed` in its answer. To keep a field, [lock it](#lock-mode).
 
 ### Make a new portrait
 

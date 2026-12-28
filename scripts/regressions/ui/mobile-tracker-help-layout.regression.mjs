@@ -176,7 +176,9 @@ assert.ok(centeredSizing, "centered tutorial sizing must be exercised too");
 const tooltipSource = `${tutorial.slice(constantsStart, constantsEnd)}\n${tutorial.slice(helpersStart, helpersEnd)}\n({ computeTooltipStyle, centeredHeight: () => { ${centeredSizing} return centeredCardMaxHeight; } });`;
 const viewport = { innerWidth: 800, innerHeight: 320 };
 const { computeTooltipStyle, centeredHeight } = runInNewContext(
-  ts.transpileModule(tooltipSource, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText,
+  // It runs as a script, where a helper that another file imports cannot be exported.
+  ts.transpileModule(tooltipSource.replace(/^export /gmu, ""), { compilerOptions: { target: ts.ScriptTarget.ES2022 } })
+    .outputText,
   {
     window: viewport,
     document: { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 48 }) }) },

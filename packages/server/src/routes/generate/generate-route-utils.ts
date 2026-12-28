@@ -73,7 +73,6 @@ export {
   resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
 export {
-  appendReadableAttachmentsToContent,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
   parseExtra,
@@ -84,14 +83,12 @@ export {
   normalizeServiceTier,
   parseStoredGenerationParameters,
   resolveProviderTopK,
-  type StoredGenerationParameters,
 } from "../../services/generation/generation-parameters.js";
 export { resolveKnowledgeSourceLorebookIds } from "../../services/generation/knowledge-agent-settings.js";
 export {
   getMessageConversationStartCharacterIds,
   getMessageHiddenFromAICharacterIds,
   isMessageHiddenFromAI,
-  isMessageHiddenFromAIForCharacter,
 } from "../../services/generation/message-history.js";
 export {
   appendGenerationTailMessages,
@@ -100,12 +97,9 @@ export {
   buildGenerationGuideInstruction,
   dedupeLastMessageWrappers,
   endPromptOnAssistantPrefill,
-  findLastIndex,
   findTrackerContextInsertIndex,
   formatConversationInstructionsForWrap,
-  formatSeparateAgentInjection,
   groupSpeakerInstruction,
-  hasProviderMessagePayload,
   injectIntoOutputFormatOrLastUser,
   keepsHistoryCacheBoundary,
   normalizePromptWrapFormat,
@@ -116,11 +110,8 @@ export {
 export {
   capSummarizedHistory,
   chatHistoryDropStep,
-  claimHiddenSummaryMessages,
   claimReclaimedSummaryHiding,
-  computeSummaryHideIds,
   computeSummaryMessageRange,
-  enabledSummaryCoverage,
   isRoleplaySummaryMode,
   planSummaryEntryHiding,
   releaseSummaryHideOwnership,
@@ -129,8 +120,6 @@ export {
   selectAutomaticRoleplaySummary,
   selectRollingSummaryMessages,
   selectSummaryRangeMessages,
-  summaryEntryHideCandidates,
-  summaryHidingChanges,
   summaryHidingPatch,
 } from "../../services/generation/roleplay-summary-messages.js";
 
@@ -1337,6 +1326,17 @@ export function applyTrackerCharacterCardIdentity(
   return matchedIds;
 }
 
+/** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
+function isTrackerNpcRow(row: Record<string, unknown>, cardIds: ReadonlySet<string>): boolean {
+  const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
+  return (
+    !cardIds.has(id.toLowerCase()) &&
+    !parseTrackerCastCharacterId(id) &&
+    !isManualTrackerCharacterId(id) &&
+    !isGamePartyNpcId(id)
+  );
+}
+
 /**
  * "Leave stored messages out of Chat History" for Lorebook Keeper and Long-term memory: a message one of them has
  * already stored (`storedThroughIds`, each the newest message that memory covers) leaves the prompt, except the
@@ -1419,20 +1419,9 @@ export function resolveRetireStoredTail(value: unknown): number {
  * 3. an id the server gave out in earlier turns, such as the one the history block shows for someone who left, even
  *    when the history has since merged it away; or a drifted id of the one person with that name there (#11188);
  * 4. no id at all: the one stored row with that name, then the one in earlier turns' history;
- * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character, as before.
+ * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character.
  * Ids already stored are kept as they are, so existing locks need no migration.
  */
-/** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
-function isTrackerNpcRow(row: Record<string, unknown>, cardIds: ReadonlySet<string>): boolean {
-  const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
-  return (
-    !cardIds.has(id.toLowerCase()) &&
-    !parseTrackerCastCharacterId(id) &&
-    !isManualTrackerCharacterId(id) &&
-    !isGamePartyNpcId(id)
-  );
-}
-
 export function assignTrackerCharacterIds(
   characters: Array<Record<string, unknown>>,
   options: {
@@ -1831,8 +1820,8 @@ export function collectLatestTrackerCharacterHistory(
  * A character card that joins the chat later takes over the NPC row the tracker already kept for that person (#9556).
  *
  * Runs on the stored rows before the new result merges onto them, so every later step (incremental updates, card
- * identity, UI fields, locks) sees one row under the card id. Without it a locked NPC row stayed behind next to the
- * card row, and its locks and hidden fields stayed on an id nothing reported any more.
+ * identity, UI fields, locks) sees one row under the card id. Without it a locked NPC row would stay behind next to
+ * the card row, with its locks and hidden fields on an id nothing reports any more.
  *
  * Which NPC row is which card: `npc-X` for a card with id `X` (an NPC promoted to a card keeping its id), else the
  * NPC's name equals the card's name or one of its Other names. Two NPC rows for one card hand over neither.
@@ -2221,12 +2210,20 @@ export function regeneratedSwipeTrackerBase(
     locks,
     {
       wholeState: true,
-      onPersonaStatSource: (sourceIndex, resultIndex) => {
-        personaStatSources[resultIndex] = sourceIndex;
-      },
-      onPersonaPoolSource: (sourceIndex, resultIndex) => {
-        personaPoolSources[resultIndex] = sourceIndex;
-      },
+      // Bars started from the card take its spelling, and finishPersonaTotals moves their lock keys to it. Bars the
+      // start row already has get no callback, so a locked one keeps the name its lock keys hold (#11760).
+      ...(start.personaStats == null &&
+        configuredPersonaBars && {
+          onPersonaStatSource: (sourceIndex: number, resultIndex: number) => {
+            personaStatSources[resultIndex] = sourceIndex;
+          },
+        }),
+      ...(start.personaPools == null &&
+        configuredPersonaPools && {
+          onPersonaPoolSource: (sourceIndex: number, resultIndex: number) => {
+            personaPoolSources[resultIndex] = sourceIndex;
+          },
+        }),
     },
   );
   let fieldLocks = locks;

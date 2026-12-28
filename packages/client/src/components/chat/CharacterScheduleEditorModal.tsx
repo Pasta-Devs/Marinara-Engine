@@ -38,7 +38,7 @@ import {
 } from "../../lib/character-schedule-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { useChat } from "../../hooks/use-chats";
-import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
+import { useCharacter, useScheduleCards, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
 import { parseClock } from "../../lib/conversation-presence-status";
 import { getChatCharacterIds } from "../../lib/chat-macros";
@@ -430,11 +430,11 @@ export function CharacterScheduleEditorModal({
   const [repairDraft, setRepairDraft] = useState<{ text: string; day?: string } | null>(null);
   // Shared time: every pair seen from this character; null until edited.
   const [linksDraft, setLinksDraft] = useState<ConversationScheduleLink[] | null>(null);
-  const { data: characterRows } = useCharacters(open);
+  const { data: characterRows } = useScheduleCards(open);
   // The list holds the character library only; a cast member moved to personas still has its own card loaded here.
   const { data: editedRow } = useCharacter(open && characterId ? characterId : null);
   // Link owners filed as personas still shape this character's drafts (the server reads both libraries).
-  const { data: personaCardRows } = usePersonaCardRows(open);
+  const { data: personaCardRows } = useScheduleCards(open, "persona");
   const linkRoster = useMemo(() => {
     const roster = readScheduleLinkRoster(characterRows);
     for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);

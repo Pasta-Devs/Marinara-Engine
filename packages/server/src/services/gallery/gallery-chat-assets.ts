@@ -22,7 +22,6 @@ import { openMediaStore } from "../../platform/media-store.js";
 import { parseJsonRecord, isRecord } from "../../utils/large-json.js";
 import { toPaginatedList, type PaginatedList } from "../../utils/list-pagination.js";
 
-/** A persona card row read as its fields (null when missing). */
 export const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 

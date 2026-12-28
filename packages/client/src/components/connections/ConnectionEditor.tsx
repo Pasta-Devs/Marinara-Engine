@@ -109,6 +109,7 @@ import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { ClaudeCodeNotice } from "./ClaudeCodeNotice";
 import { priceBadge } from "./CostBadge";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
@@ -1119,7 +1120,6 @@ export function ConnectionEditor({
     });
   }, [localProvider, selectedVideoDefaultsService, effectiveVideoGenerationSource, localModel]);
 
-  // Model list for current provider
   const providerModels = useMemo(() => {
     if (localProvider === "audio_generation")
       return localAudioGenerationSource === "elevenlabs"
@@ -2262,13 +2262,13 @@ export function ConnectionEditor({
   const isGrokSubscriptionProvider = localProvider === "grok_subscription";
   const isNanoGptProvider = localProvider === "nanogpt";
   // A Model of a Connection gets key, token, usage and local flag from it. Image/video/audio/decision Models
-  // keep their own endpoint (decision 20), so only that field stays here.
+  // keep their own endpoint, so only that field stays here.
   const accountLinked = !!accountId;
-  // Every saved chat Model has a star (decision 30); media Models have none.
+  // Every saved chat Model has a star; media Models have none.
   // The Default model (no model id) has no star; Delete removes it.
   const canUnstar = accountLinked && isChatProvider(localProvider) && !!localModel.trim();
   // The server keeps a Model's own address only when its kind differs from the account's (an image
-  // Model on a chat account) or for a TypeSafe Decision (#7084); otherwise an edit here was dropped.
+  // Model on a chat account) or for a TypeSafe Decision (#7084); otherwise it drops an edit made here.
   const hasOwnEndpoint =
     accountLinked &&
     (localProvider !== linkedAccount?.provider ||
@@ -2480,7 +2480,6 @@ export function ConnectionEditor({
         )}
       </div>
 
-      {/* Connection test result */}
       {testResult && (
         <TestResultCard
           label={localizeUi("ui.connections.connectioneditor.connectionTest")}
@@ -2491,7 +2490,6 @@ export function ConnectionEditor({
         </TestResultCard>
       )}
 
-      {/* Message test result */}
       {msgResult && (
         <TestResultCard
           label={localizeUi("ui.connections.connectioneditor.testMessage")}
@@ -2517,7 +2515,6 @@ export function ConnectionEditor({
         </TestResultCard>
       )}
 
-      {/* Image test result */}
       {imgTestResult && (
         <TestResultCard
           label={localizeUi("ui.connections.connectioneditor.testImage")}
@@ -3140,7 +3137,6 @@ export function ConnectionEditor({
             </div>
           </div>
         )}
-        {/* Save error banner */}
         {saveError && (
           <div className="flex items-center gap-2 bg-[var(--destructive)]/10 px-4 py-2 text-xs text-[var(--destructive)]">
             <AlertCircle size="0.8125rem" />
@@ -3154,6 +3150,9 @@ export function ConnectionEditor({
             </button>
           </div>
         )}
+        <EditorSection title={t("connections.permission.heading")}>
+          {connectionDetailId && <ProviderPermissionLines owner={{ connectionId: connectionDetailId }} plain />}
+        </EditorSection>
         <EditorSection title={t("connections.editor.section.model")}>
           <FieldGroup label={t("connections.editor.section.usedFor")}>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -3247,7 +3246,6 @@ export function ConnectionEditor({
                       if (key === localProvider) return;
                       const defaultModel = MODEL_LISTS[key]?.[0];
                       setLocalProvider(key);
-                      // Auto-fill base URL
                       setLocalBaseUrl(PROVIDERS[key].defaultBaseUrl);
                       // The base URL and model are reset, so the old image service must be picked again;
                       // otherwise a hidden-field service like OpenAI (ChatGPT) keeps a stale URL.
@@ -3432,7 +3430,6 @@ export function ConnectionEditor({
 
           {!isLocalAuthProvider && !isCodexImageService && (
             <>
-              {/* API Key */}
               {!accountLinked && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.apiKey")}>
                   <Input
@@ -3508,7 +3505,6 @@ export function ConnectionEditor({
                 </div>
               )}
 
-              {/* Base URL */}
               {(!accountLinked || hasOwnEndpoint) && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.baseUrl")}>
                   <Input
@@ -3653,7 +3649,6 @@ export function ConnectionEditor({
               </div>
             ))}
 
-          {/* Image Service (only for image_generation provider) */}
           {!accountLinked && localProvider === "image_generation" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.service")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3821,7 +3816,6 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Audio Source (only for audio provider) */}
           {isAudioProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.audioSource")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3845,7 +3839,6 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Generative audio source (only for audio_generation provider) */}
           {isGenerativeAudioProvider && (
             <FieldGroup label={t("connections.audioGeneration.source")}>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -4067,7 +4060,6 @@ export function ConnectionEditor({
             )}
           </FieldGroup>
 
-          {/* Image reading */}
           {isChatProvider(localProvider) && (
             <FieldGroup label={t("connections.editor.imageInput.label")}>
               <Select
@@ -4103,7 +4095,6 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ComfyUI Workflow */}
           {usesComfyUiWorkflow && (
             <FieldGroup
               label={localizeUi("ui.connections.connectioneditor.comfyuiWorkflowValue1", {
@@ -4426,7 +4417,6 @@ export function ConnectionEditor({
               : "connections.editor.section.chatDefaults",
           )}
         >
-          {/* Prompt Preset Override */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptPresetOverride")}>
               <Select
@@ -4445,7 +4435,6 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Default Chat Parameters */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.defaultChatParameters")}>
               <SettingsSwitch
@@ -4693,7 +4682,6 @@ export function ConnectionEditor({
         {!isMediaGenerationProvider && (
           <EditorSection title={t("connections.editor.section.advanced")} advanced>
             <div className="grid gap-6 empty:hidden sm:grid-cols-2">
-              {/* Agent Parallel Jobs */}
               {!isMediaGenerationProvider && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxParallelAgentJobs")}>
                   <div className="flex items-center gap-3">

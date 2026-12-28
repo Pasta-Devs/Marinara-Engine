@@ -42,7 +42,8 @@ import {
   ownModelBaseUrl,
   MODEL_ADDRESS_ORIGIN_ERROR,
 } from "../services/storage/connections.storage.js";
-import { createConnectionAccountsStorage } from "../services/storage/connection-accounts.storage.js";
+import { createConnectionAccountsStorage, requestEndpoint } from "../services/storage/connection-accounts.storage.js";
+import { mayUseConnectionAt } from "../services/connections/provider-permission.js";
 import { registerModelCatalogRefresher } from "../services/connections/model-catalog.js";
 import {
   generativeAudioConnectionError,
@@ -94,20 +95,6 @@ import {
 } from "../services/media/atlas-cloud-video-schema.js";
 import { notFound } from "../utils/not-found.js";
 import { isRecord } from "../utils/large-json.js";
-
-// Names that moved to services/connections/ and are still imported from this file.
-export { buildKeyCheck } from "../services/connections/connection-tests.js";
-export {
-  buildGoogleModelsPageUrl,
-  fetchComfyUiLoaderModelNames,
-  parseComfyLoaderModelNames,
-} from "../services/connections/model-discovery.js";
-export { normalizeModelsResponse, readOpenRouterModelCapabilities } from "../services/connections/model-catalog.js";
-export {
-  buildConnectionTestCatalogUrl,
-  localBackendDiscoveryHeaders,
-  postSwarmUiJson,
-} from "../services/connections/provider-requests.js";
 
 const connectionImages = openMediaStore("connectionImages");
 
@@ -311,7 +298,6 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return maskConnection(updated);
   });
 
-  // Save default generation parameters for a connection
   app.put<{ Params: { id: string } }>("/:id/default-parameters", async (req, reply) => {
     const conn = await storage.getById(req.params.id);
     if (!conn) return notFound(reply, "Connection not found");
@@ -383,8 +369,11 @@ export async function connectionsRoutes(app: FastifyInstance) {
     "/:id/test",
     { config: { rateLimit: CONNECTION_TEST_RATE_LIMIT } },
     async (req, reply) => {
-      const stored = await storage.getWithKey(req.params.id);
-      if (!stored) return unusableConnection(req.params.id, reply);
+      const stored = await storage.getForKeyCheck(req.params.id);
+      // A Decision test asks a question, so it is no key check.
+      if (!stored || (stored.provider === "decision" && !mayUseConnectionAt(requestEndpoint(stored)))) {
+        return unusableConnection(req.params.id, reply);
+      }
       const draft = readTestDraft(req.body);
       if (!draft) return reply.status(400).send({ error: "Invalid key or address" });
       const conn = { ...stored, ...draft };
@@ -481,7 +470,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string }; Querystring: { refresh?: string; address?: string } }>(
     "/:id/models",
     async (req, reply) => {
-      const conn = await storage.getWithKey(req.params.id);
+      const conn = await storage.getForKeyCheck(req.params.id);
       if (!conn) return unusableConnection(req.params.id, reply);
       // The editor lists the models at an Own address the user is still typing ("/proxy/openai"): live, never saved,
       // and only on the Connection's own server, since the request carries its key.

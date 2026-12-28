@@ -106,7 +106,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
 
       const charId = (result as { id: string })?.id;
 
-      // Upload avatar if one was selected
       if (charId && avatarDataUrl) {
         try {
           await uploadAvatar.mutateAsync({
@@ -143,6 +142,7 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
           <button
             onClick={handleCreate}
             disabled={!name.trim() || createCharacter.isPending}
+            data-tour="character-create"
             className={SHEET_BUTTON_PRIMARY}
           >
             {createCharacter.isPending ? <Spinner size="sm" /> : <UserPlus size="0.75rem" />}
@@ -176,6 +176,7 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
             onChange={(e) => setName(e.target.value)}
             placeholder={localizeUi("ui.modals.createcharactermodal.characterName")}
             autoFocus
+            data-tour="character-name"
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();
             }}

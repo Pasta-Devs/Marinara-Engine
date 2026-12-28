@@ -53,6 +53,7 @@ import { api } from "../../lib/api-client";
 import { chatKeys } from "../../hooks/use-chats";
 import { useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import type { CharacterMap, MessageSelectionToggle, PersonaInfo } from "./chat-area.types";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { userMessageAvatar } from "./user-message-avatar";
 import { MESSAGE_SELECTION_SURFACE_CLASS } from "./message-selection-styles";
 import { GenerationReplayDetailsModal, hasGenerationReplayDetails } from "./GenerationReplayDetailsModal";
@@ -113,7 +114,10 @@ function formatCallDuration(value: unknown): string | null {
   return remaining > 0 ? `${minutes} minutes ${remaining} seconds` : `${minutes} minutes`;
 }
 
-// Public props interface (unchanged external API)
+export interface ConversationMessagePart {
+  text: string;
+  continuesParagraph?: boolean;
+}
 
 interface ConversationMessageProps {
   message: MessageData;
@@ -126,7 +130,7 @@ interface ConversationMessageProps {
   plainUserMessages?: boolean;
   forceShowActions?: boolean;
   messageStyle?: ConversationMessageStyle;
-  contentParts?: string[];
+  contentParts?: ConversationMessagePart[];
   visiblePartCount?: number;
   visibleSegmentCount?: number;
   bubbleGroupPosition?: "single" | "first" | "middle" | "last";
@@ -269,7 +273,6 @@ export const ConversationMessage = memo(function ConversationMessage({
     [chatFontSize, chatFontColor],
   );
 
-  // Parse extra
   const extra = useMemo(() => {
     if (!message.extra) return {} as Record<string, any>;
     return typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
@@ -523,9 +526,8 @@ export const ConversationMessage = memo(function ConversationMessage({
       }
     : undefined;
 
-  // #3164: seed display randomness by message identity — this site previously
-  // passed no seed, so every {{random}}/{{roll}} re-rolled (Math.random) on
-  // every recompute, even for finished messages.
+  // #3164: seed display randomness by message identity. Without a seed every {{random}}/{{roll}}
+  // re-rolls on every recompute, even for finished messages.
   const renderedContent = useMemo(() => {
     const randomSeed = `${message.id}:${message.activeSwipeIndex ?? 0}`;
     const resolveDisplayMacros = (value: string) => resolveMessageMacros(value, macroContext, { randomSeed });
@@ -566,7 +568,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const renderedContentParts = useMemo(() => {
     if (!contentParts?.length) return null;
     const count = Math.max(1, Math.min(visiblePartCount ?? contentParts.length, contentParts.length));
-    return contentParts.slice(0, count).map((part, partIndex) => {
+    const rendered = contentParts.slice(0, count).map(({ text: part }, partIndex) => {
       const randomSeed = `${message.id}:${message.activeSwipeIndex ?? 0}:${partIndex}`;
       const resolveDisplayMacros = (value: string) => resolveMessageMacros(value, macroContext, { randomSeed });
       if (!isUser && !isSystem) {
@@ -589,6 +591,12 @@ export const ConversationMessage = memo(function ConversationMessage({
         : part;
       return formatTextQuotes(resolveDisplayMacros(userPart), quoteFormat);
     });
+    const paragraphs: string[] = [];
+    for (const [index, part] of rendered.entries()) {
+      if (contentParts[index]?.continuesParagraph) paragraphs[paragraphs.length - 1] += "\n" + part;
+      else paragraphs.push(part);
+    }
+    return paragraphs;
   }, [
     applyToAIOutput,
     applyToUserDisplay,
@@ -679,7 +687,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   );
 
   // Toggle the human's reaction. `target` aims it at one grouped speaker segment
-  // (issue #3210); omitted, it applies to the whole message as before.
+  // (issue #3210); omitted, it applies to the whole message.
   const handleToggleReaction = useCallback(
     (emoji: string, imageUrl: string | null, target?: ReactionSegmentTarget) =>
       applyReactions(toggleReaction(reactions, emoji, USER_REACTOR, imageUrl, target)),
@@ -1120,7 +1128,8 @@ export const ConversationMessage = memo(function ConversationMessage({
     isUser,
     isGrouped: !!isGrouped,
     displayName: headerDisplayName,
-    avatarUrl,
+    // Only the small portrait uses the preview. About Me and the full viewer keep the original.
+    avatarUrl: isUser ? avatarUrl : avatarPreviewSrc(avatarUrl, "icon", resolvedCharacterInfo?.avatarCrop),
     avatarCropStyle,
     avatarCornerClass: conversationAvatarShape === "square" ? "rounded-lg" : "rounded-full",
     nameColor,
@@ -1293,7 +1302,6 @@ export const ConversationMessage = memo(function ConversationMessage({
     </>
   );
 
-  // System message
   if (isSystem) {
     if (turnGameResult) {
       return (

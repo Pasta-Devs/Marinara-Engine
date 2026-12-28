@@ -1217,7 +1217,6 @@ export function inspectSTCharacter(raw: Record<string, unknown>): STCharacterImp
 export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImportOptions) {
   const zip = openZipArchive(buf);
 
-  // Extract card.json from root of the zip
   const cardJson = readCharXCardJson(zip);
   if (!cardJson) return { success: false, error: "Invalid .charx file: missing card.json at root." };
 
@@ -1300,7 +1299,6 @@ function readCharXCardJson(zip: ZipArchive): Record<string, unknown> | null {
 }
 
 function normalizeCharacterData(raw: Record<string, unknown>): CharacterData {
-  // Detect format
   if ((raw.spec === "chara_card_v2" || raw.spec === "chara_card_v3") && raw.data) {
     // V2 / V3 format — extract from data wrapper
     return normalizeV2(raw.data as Record<string, unknown>);

@@ -5,7 +5,9 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/characters.storage.js";
+import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
+import { chatWaitsForPermission } from "../generation/connection-resolution.js";
 import { resolveSceneBusyCharacterIds } from "../generation/scene-context-runtime.js";
 import { resolveActiveCharacterIds } from "../../routes/generate/generate-route-utils.js";
 import { getActiveTurnGame } from "../turn-games/turn-game-runner.service.js";
@@ -249,6 +251,7 @@ export interface AutonomousExchangeBody {
 
 export function createConversationPresence(db: DB) {
   const chats = createChatsStorage(db);
+  const connections = createConnectionsStorage(db);
   const chars = createCharactersStorage(db);
   const gameStates = createGameStateStorage(db);
 
@@ -341,7 +344,6 @@ export function createConversationPresence(db: DB) {
         needsRefresh = true;
       }
 
-      // Sync the character's conversationStatus in the database
       await syncCardStatus(
         chars,
         charId,
@@ -387,6 +389,9 @@ export function createConversationPresence(db: DB) {
 
     if (userStatus === "dnd") {
       return { shouldTrigger: false, characterIds: [], reason: "user_dnd", inactivityMs: 0 };
+    }
+    if (await chatWaitsForPermission(connections, chat.connectionId)) {
+      return { shouldTrigger: false, characterIds: [], reason: "provider_permission", inactivityMs: 0 };
     }
 
     const { schedules, statusOverrides } = await chats.resolveConversationPresenceState(chatId);
@@ -485,13 +490,10 @@ export function createConversationPresence(db: DB) {
       return { shouldTrigger: false, characterIds: [], reason: "scene_active", inactivityMs: 0 };
     }
 
-    // Turn-game guard (UNO, etc.): an autonomous message would seize the
-    // chat's single generation lock and 409 the next bot-turn request,
-    // stalling the game. Checked LAZILY at the trigger points below instead
-    // of on every idle tick — the gameEngineState read loads the chat's
+    // Turn-game guard (UNO, etc.): an autonomous message would seize the chat's single generation
+    // lock and 409 the next bot-turn request, stalling the game. Checked LAZILY at the trigger
+    // points below instead of on every idle tick — the gameEngineState read loads the chat's
     // storage unit, and an idle check must stay storage-free (#5592).
-    // Only observable difference: an idle check during an active game now
-    // reports the ordinary not-due reason instead of "turn_game_active".
     const turnGameBlocks = async () => Boolean(await getActiveTurnGame(db, chatId));
     const turnGameActiveResponse = () => ({
       shouldTrigger: false,
@@ -702,7 +704,6 @@ export function createConversationPresence(db: DB) {
       return { shouldTrigger: false, characterIds: [], reason: "not_group", inactivityMs: 0 };
     }
 
-    // Respect the characterExchanges toggle
     if (!meta.characterExchanges) {
       return { shouldTrigger: false, characterIds: [], reason: "exchanges_disabled", inactivityMs: 0 };
     }
@@ -717,6 +718,9 @@ export function createConversationPresence(db: DB) {
     }
     if (meta.sceneStatus === "active") {
       return { shouldTrigger: false, characterIds: [], reason: "scene_active", inactivityMs: 0 };
+    }
+    if (await chatWaitsForPermission(connections, chat.connectionId)) {
+      return { shouldTrigger: false, characterIds: [], reason: "provider_permission", inactivityMs: 0 };
     }
 
     const { schedules, statusOverrides } = await chats.resolveConversationPresenceState(chatId);

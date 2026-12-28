@@ -334,9 +334,8 @@ export async function resolveDecisionSlot(
   };
 }
 
-/** Context budget the slot was started with, so a decision state can be capped to fit. */
 /**
- * The input budget a slot was started with.
+ * The input budget a slot was started with, so a decision state can be capped to fit.
  *
  * Only meaningful for the two chat slots: the decision sidecar carries its own limit
  * on the resolved slot, because it is a property of the launched model rather than of
@@ -358,9 +357,8 @@ export function hasThinkingSetting(slot: DecisionLocalSlot): boolean {
 }
 
 export function setDecisionSlotThinking(slot: DecisionLocalSlot, thinking: DecisionThinkingMode): void {
-  // Explicit per slot rather than an else. An else branch catches `decision_sidecar`
-  // as well and silently writes a setting for it over the primary slot's config,
-  // which is a real bug this had once already.
+  // Explicit per slot rather than an else, which would catch `decision_sidecar` as well and write
+  // its setting over the primary slot's config.
   if (slot === "utility") utilitySidecarService.setDecisionThinking(thinking);
   else if (slot === "primary") sidecarModelService.setDecisionThinking(thinking);
 }

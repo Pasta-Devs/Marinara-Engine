@@ -15,7 +15,6 @@ export interface EncounterRoll {
   difficulty: string;
   /** A deterministic context hint for the GM to narrate */
   hint: string;
-  /** Raw roll for transparency */
   roll: number;
   threshold: number;
 }
@@ -51,7 +50,6 @@ const LOCATION_DANGER: Record<string, number> = {
   hostile: 25,
 };
 
-/** Encounter type distribution. */
 const ENCOUNTER_TYPES: Array<{ type: EncounterType; weight: number }> = [
   { type: "combat", weight: 35 },
   { type: "social", weight: 20 },
@@ -113,7 +111,6 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
-/** Pick a weighted random encounter type. */
 function pickEncounterType(): EncounterType {
   const total = ENCOUNTER_TYPES.reduce((s, e) => s + e.weight, 0);
   let roll = Math.random() * total;
@@ -124,7 +121,6 @@ function pickEncounterType(): EncounterType {
   return "combat";
 }
 
-/** Infer location danger from a location string. */
 export function inferLocationDanger(location: string): string {
   const lower = location.toLowerCase();
   if (/town|city|village|inn|tavern|market|home|palace|temple|church/.test(lower)) return "town";

@@ -395,11 +395,11 @@ form [type="submit"],
   color: var(--muted);
 }
 
-/* The last line of the screen. */
+/* The last line of the screen. Its space below is padding: WebKit leaves a margin out of what fit() measures. */
 #foot {
   grid-area: foot;
-  margin-bottom: 4px;
-  margin-bottom: calc(4px + env(safe-area-inset-bottom));
+  padding-bottom: 4px;
+  padding-bottom: calc(4px + env(safe-area-inset-bottom));
   font-size: 13px;
 }
 

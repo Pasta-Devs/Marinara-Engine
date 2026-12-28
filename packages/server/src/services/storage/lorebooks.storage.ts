@@ -13,6 +13,7 @@ import {
   messages,
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { isPackedVector, vectorNumbers } from "../../utils/packed-vector.js";
 import { defaultNewLorebookExcludeFromVectorization } from "../features/feature-settings.js";
 import {
   DEFAULT_LOREBOOK_WRITER_ORDER,
@@ -47,6 +48,7 @@ import {
 } from "@marinara-engine/shared";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
+import { shortVector } from "../../utils/short-vector.js";
 import { createChatsStorage } from "./chats.storage.js";
 import { createLibraryFoldersStorage, LOREBOOK_ITEM_SCOPES } from "./library-folders.storage.js";
 import {
@@ -263,15 +265,14 @@ function parseEntryRow(row: Record<string, unknown>) {
     activationConditions: JSON.parse((row.activationConditions as string) || "[]"),
     schedule: row.schedule ? JSON.parse(row.schedule as string) : null,
     images: JSON.parse((row.images as string) || "[]"),
-    // selectEntryRows reads the store's packed Float64Array (#5592); any other
-    // unprojected select, and an Engine that predates packedVectors (a package
+    // selectEntryRows reads the store's packed vector (#5592); any other
+    // unprojected select, and an Engine that predates typedVectors (a package
     // bundles this file), gives the original JSON string. Same numbers either way.
-    embedding:
-      row.embedding instanceof Float64Array
-        ? Array.from(row.embedding)
-        : row.embedding
-          ? JSON.parse(row.embedding as string)
-          : null,
+    embedding: isPackedVector(row.embedding)
+      ? vectorNumbers(row.embedding)
+      : row.embedding
+        ? JSON.parse(row.embedding as string)
+        : null,
     embeddingSpaceId: (row.embeddingSpaceId as string | null | undefined) ?? null,
     sourceAgentId: (row.sourceAgentId as string | null | undefined) || null,
     sourceMessageRefs: parseSourceMessageRefs(row.sourceMessageRefs),
@@ -294,7 +295,7 @@ function parseEntryRow(row: Record<string, unknown>) {
  * out as text, which parseEntryRow would read back into the same numbers.
  */
 function selectEntryRows(db: DB) {
-  return db.select(undefined, { packedVectors: true }).from(lorebookEntries);
+  return db.select(undefined, { typedVectors: true }).from(lorebookEntries);
 }
 
 /** Every table listActiveEntries reads. */
@@ -1315,8 +1316,8 @@ export function createLorebooksStorage(db: DB) {
     ) {
       const updates: Record<string, unknown> = { updatedAt: now() };
       // Must cover EXACTLY the fields buildLorebookEntryEmbeddingText embeds
-      // (name, description, keys, secondary keys, content) — description was
-      // omitted, so editing only the description left a stale embedding.
+      // (name, description, keys, secondary keys, content): a field left out
+      // here keeps a stale embedding after an edit.
       const shouldClearEmbedding =
         input.name !== undefined ||
         input.description !== undefined ||
@@ -1417,7 +1418,7 @@ export function createLorebooksStorage(db: DB) {
         // Agent write: snapshot the immediate pre-write state (depth-1 undo,
         // mirroring addSwipe's outgoing-swipe backfill) and take the new refs.
         // #9999: a write from the refs the entry already has is the same turn's, whichever agent makes it, so the
-        // turn's first write keeps the undo; taking the turn's own lore as the undo lost the version before it.
+        // turn's first write keeps the undo; taking the turn's own lore as the undo would lose the version before it.
         if (input.content !== undefined) {
           const current = (await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, id)))[0];
           if (
@@ -1622,7 +1623,7 @@ export function createLorebooksStorage(db: DB) {
       await db
         .update(lorebookEntries)
         .set({
-          embedding: embedding ? JSON.stringify(embedding) : null,
+          embedding: embedding ? JSON.stringify(shortVector(embedding)) : null,
           embeddingSpaceId: embedding ? embeddingSpaceId : null,
           updatedAt: now(),
         })

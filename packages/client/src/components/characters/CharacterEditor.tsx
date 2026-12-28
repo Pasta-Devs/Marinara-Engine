@@ -48,7 +48,6 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCharacter,
-  useCharacters,
   useAllCharacterCatalog,
   useCharacterCatalogTags,
   useUpdateCharacter,
@@ -94,7 +93,7 @@ import {
   useUpdateCardGalleryClipTrim,
   useUploadCardGalleryClip,
   useUploadCardGalleryVideo,
-  usePersonaCardRows,
+  useScheduleCards,
 } from "../../hooks/use-characters";
 import { ConvoProfileFields } from "./ConvoProfileFields";
 import { CharacterGreetingWand } from "./CharacterGreetingWand";
@@ -2019,7 +2018,10 @@ export function CharacterEditor() {
   );
   return (
     <MariFieldReviewProvider value={mariReview.value}>
-      <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
+      <div
+        className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden"
+        data-card-editor={characterId ?? undefined}
+      >
         {cardUpdate.element}
         <CardExportDialog
           kind="character"
@@ -3263,8 +3265,8 @@ function ConvoTab({
     (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
     (ext.conversationSchedule as WeekSchedule | undefined);
   // Shared time: the characters this schedule is linked with, named on the schedule card.
-  const { data: characterRows } = useCharacters(kind === "character" && !!characterId);
-  const { data: personaCardRows } = usePersonaCardRows(kind === "character" && !!characterId);
+  const { data: characterRows } = useScheduleCards(kind === "character" && !!characterId);
+  const { data: personaCardRows } = useScheduleCards(kind === "character" && !!characterId, "persona");
   // And the linked ones whose schedule changed since this one was planned around it.
   const { sharedTimeNames, outOfDateNames } = useMemo(() => {
     if (kind !== "character" || !characterId) return { sharedTimeNames: [], outOfDateNames: [] };

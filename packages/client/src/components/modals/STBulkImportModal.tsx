@@ -494,8 +494,8 @@ export function STBulkImportModal({ open, onClose }: Props) {
   );
 
   // Picks up an import the server is still running when this window lost its progress stream
-  // (closed, reloaded, connection dropped). The old window said "failed" here, and running it
-  // again imported every chat a second time.
+  // (closed, reloaded, connection dropped). Calling that a failure would have the user run it again
+  // and import every chat a second time.
   const followImport = useCallback(async () => {
     if (followingRef.current) return;
     followingRef.current = true;

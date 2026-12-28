@@ -5,13 +5,8 @@ import { cn } from "../../lib/utils";
 import { useDismiss } from "../../hooks/use-dismiss";
 
 /**
- * Fixed-position dropdown menu rendered via portal.
- *
- * Closes on a press outside, Escape or a window scroll.
- * @param items - Menu items to display
- * @param x - Horizontal screen position (px)
- * @param y - Vertical screen position (px)
- * @param onClose - Callback when dropdown should close
+ * Fixed-position dropdown menu rendered via portal. Closes on a press outside, Escape or a window
+ * scroll.
  */
 export function ActionDropdown({
   items,

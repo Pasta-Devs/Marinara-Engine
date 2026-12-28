@@ -199,9 +199,9 @@ function SettingRow({
   );
 }
 
-// #5725: Professor Mari's server-authoritative Permissions Mode, moved here from the Settings
-// panel. Fetched on mount and written through the dedicated validated PUT; a change applies
-// to Mari's next run (an in-flight turn is never aborted by a mode switch).
+// #5725: Professor Mari's server-authoritative Permissions Mode. Fetched on mount and written
+// through the dedicated validated PUT; a change applies to Mari's next run (an in-flight turn is
+// never aborted by a mode switch).
 function PermissionsModeRow() {
   const { t } = useTranslation();
   const localize = useLocalizedUiText();

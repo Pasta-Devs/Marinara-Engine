@@ -8,11 +8,6 @@
 // the colour and the motion. expressiveVrm() adds a face to it in code, for the voice and mood timeline.
 import { readFileSync } from "node:fs";
 
-export type Rgb = [number, number, number];
-
-/** The colour map's one colour. */
-export const TRIPO_MADE_VRM_COLOUR: Rgb = [200, 60, 40];
-
 /** The model file, as the 3D Avatars page saved it. */
 export function tripoMadeVrm(): Buffer {
   return readFileSync(new URL("./tripo-made-avatar.vrm", import.meta.url));

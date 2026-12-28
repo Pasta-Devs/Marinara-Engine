@@ -2,6 +2,7 @@ import type { AchievementEvent } from "@marinara-engine/shared";
 import { trackAchievementEvent } from "../hooks/use-achievements";
 import { useChatStore } from "../stores/chat.store";
 import { isMobileShellViewport, useUIStore, type HomeRequest } from "../stores/ui.store";
+import { startIntroduction } from "./ai-introduction";
 import { requestProfessorMariOpen } from "./professor-mari-open";
 import type { ProfessorMariNavigationTarget } from "./professor-mari-navigation";
 import { isOmnibarSettingsTarget, SETTINGS_SEARCHABLE_CONTROLS } from "./settings-registry";
@@ -166,6 +167,7 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
   } else if (target.kind === "window") {
     if (target.window === "documentation") ui.openModal("docs-viewer");
     else if (target.window === "tutorial") ui.setHasCompletedOnboarding(false);
+    else if (target.window === "introduction") startIntroduction();
     else if (target.window === "discord") {
       trackWindow("discord_clicked");
       window.open(DISCORD_INVITE_URL, "_blank", "noopener,noreferrer");

@@ -401,15 +401,14 @@ Current version touchpoints:
 | `packages/shared/package.json`                 | Derived workspace version                                                    |
 | `packages/shared/src/constants/defaults.ts`    | Shared `APP_VERSION` used by the app and update checks                       |
 | `win/installer/installer.nsi`                  | Windows installer output version and version resource                        |
-| `win/installer/install.bat`                    | Windows installer banner text                                                |
 | `android/app/build.gradle`                     | Termux APK's `versionName` and `versionCode`                                 |
-| `mobile/android/app/build.gradle`              | Android app's `versionCode` (Gradle reads `versionName` from `package.json`) |
+| `mobile/android/app/build.gradle`              | Android app's build number (Gradle reads `versionName` from `package.json`)  |
 | `mobile/ios/App/App.xcodeproj/project.pbxproj` | iPhone app's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`               |
 
 Android and iPhone policy:
 
 - The Termux APK's `versionName` must match the app version. The Android app's `versionName` and the iPhone app's `MARKETING_VERSION` carry it up to its first `-` or `+` (2.6.0-beta.1 becomes 2.6.0), because Apple accepts only one to three whole numbers separated by periods; `pnpm version:sync` and `pnpm version:check` fail when what is left is anything else.
-- The Termux APK, the Android app and the iPhone app share one build number: `versionCode` in both `build.gradle` files and `CURRENT_PROJECT_VERSION` in the iPhone app. It must increase monotonically for every shipped APK or iPhone build. `--android-version-code` sets it; without the flag, `pnpm version:sync` keeps the Termux APK's `versionCode`. Two builds of one version, such as 2.6.0-beta.1 and 2.6.0-beta.2, are told apart in the stores only by this number, which each store requires to rise.
+- The Termux APK, the Android app and the iPhone app share one build number: `versionCode` in the Termux APK, `CURRENT_PROJECT_VERSION` in the iPhone app, and the first part of `versionCode` in the Android app, which is the build number times 100,000 plus the release workflow's run number (see [The number of a build](mobile/README.md#the-number-of-a-build)). It must increase monotonically for every shipped APK or iPhone build. `--android-version-code` sets it; without the flag, `pnpm version:sync` keeps the Termux APK's `versionCode`. Two builds of one version, such as 2.6.0-beta.1 and 2.6.0-beta.2, are told apart in the stores only by this number, which each store requires to rise.
 - Stable and tagged release APKs require the repository maintainers' configured `ANDROID_SIGNING_*` keystore credentials. These are CI build inputs, never information requested from APK downloaders.
 
 Release-related behavior already in the repo:

@@ -72,13 +72,13 @@ const stats = (
 /** Each archetype's base class at level 1, and its growth rates in percent. */
 export const MARINARA_ARCHETYPE_BASES: Record<MarinaraArchetype, { start: MarinaraStats; growth: MarinaraStats }> = {
   blade: { start: stats(20, 7, 1, 6, 7, 5, 1, 4), growth: stats(75, 50, 5, 45, 50, 30, 10, 30) },
-  // Guard Skill 7/60% (was 4/35%): a Guard missed 34-44% of its hits and couldn't finish a fight.
+  // Guard Skill 7/60% (at 4/35% a Guard misses 34-44% of its hits and can't finish a fight).
   guard: { start: stats(24, 6, 0, 7, 3, 9, 3, 3), growth: stats(90, 40, 0, 60, 20, 55, 20, 25) },
-  // Scout HP 20/70% and Defense 5/40% (were 18/60, 3/20): the line went down 25-36% of fights, most others 5-15%.
+  // Scout HP 20/70% and Defense 5/40% (18/60 and 3/20 put it down in 25-36% of fights, most others 5-15%).
   scout: { start: stats(20, 5, 1, 7, 9, 5, 2, 7), growth: stats(70, 35, 10, 50, 60, 40, 20, 50) },
   marksman: { start: stats(18, 6, 1, 8, 6, 4, 2, 4), growth: stats(65, 45, 5, 60, 45, 25, 15, 30) },
   channeler: { start: stats(16, 1, 8, 5, 5, 2, 6, 3), growth: stats(50, 5, 60, 40, 40, 15, 40, 25) },
-  // Hexer HP 19 (was 17): the lowest base class early, down in half its fights.
+  // Hexer HP 19: at 17 it is down in half its fights early.
   hexer: { start: stats(19, 1, 7, 5, 4, 2, 7, 4), growth: stats(55, 5, 50, 40, 35, 15, 50, 35) },
   mender: { start: stats(17, 1, 7, 4, 4, 2, 8, 6), growth: stats(55, 5, 50, 35, 35, 15, 55, 45) },
   herald: { start: stats(18, 3, 4, 5, 6, 3, 4, 8), growth: stats(60, 25, 30, 40, 45, 20, 30, 60) },
@@ -730,8 +730,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       from: "sentinel",
       role: "Living fortresses who shelter the whole party behind their shields.",
       leans: ["hp", "defense", "resistance"],
-      // Grows past the Sentinel it came from (at level 30 it held fewer rounds than
-      // a level 20 Sentinel).
+      // Grows past the Sentinel it came from.
       tune: { hp: 20, defense: 20, resistance: 10 },
       skills: [
         active(
@@ -1110,8 +1109,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       from: "tracker",
       role: "Masters of the hunt who slow their prey and send the whole pack after it.",
       leans: ["skill", "speed", "luck"],
-      // Its leans took nothing for its bow or its hide: at level 30 its shots did 3-4 to armour and it had
-      // 108 HP. Strength and HP as its master siblings have them.
+      // Strength and HP as its master siblings have them: its leans add nothing for its bow or its hide.
       tune: { strength: 15, hp: 15 },
       skills: [
         active("snare-field", "Snare Field", 20, "skill", 10, "Reduces all foes' Speed by 30% for 2 turns."),
@@ -1524,7 +1522,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
           true,
         ),
         passive("abyssal-will", "Abyssal Will", 22, "Increases spell damage by 20%."),
-        // Immunity is a master's gift: Null moved here from the Nullifier.
+        // Immunity is a master's gift.
         passive("null", "Null", 25, "Grants immunity to all debuffs.", true),
       ],
     },
@@ -1740,7 +1738,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       role: "Officers who turn the enemy's attention onto the ally best able to take it.",
       leans: ["speed", "skill"],
       skills: [
-        // Reworked: the party's way to tank with someone who has no taunt of their own.
+        // The party's way to tank with someone who has no taunt of their own.
         active(
           "draw-fire",
           "Draw Fire",
@@ -2009,8 +2007,8 @@ export function setMarinaraClass(progression: MarinaraProgression, classId: stri
     ...progression,
     activeClass: classId,
     classLevels: { ...progression.classLevels, [classId]: startLevel },
-    // A promotion keeps the parent class's progress toward its next level (starting
-    // at 0 left the class a level behind the character, and the next promotion was refused).
+    // A promotion keeps the parent class's progress toward its next level (starting at 0 would
+    // leave the class a level behind the character, and the next promotion refused).
     classXp: { ...progression.classXp, [classId]: def.from ? (progression.classXp[def.from] ?? 0) : 0 },
   };
   const bodied = withMarinaraClassBody(promoted);
@@ -2020,8 +2018,8 @@ export function setMarinaraClass(progression: MarinaraProgression, classId: stri
 /**
  * On a promotion, empty carry slots take the actives of the classes promoted from, latest class and
  * designed carry picks first. A promoted class starts with one active of its own, so without this a
- * companion nobody kits out lost its whole kit at level 10 and 20 (level
- * 14 and 22 were the weakest bands). The player can change them on the class screen.
+ * companion nobody kits out would lose its whole kit at level 10 and 20. The player can change them
+ * on the class screen.
  */
 function promotionCarries(progression: MarinaraProgression, def: MarinaraClassDef): string[] {
   const carried = progression.carried.filter(
@@ -2068,10 +2066,7 @@ export function marinaraLearnedSkills(progression: MarinaraProgression): Array<M
   );
 }
 
-/**
- * Skills every class of an archetype's tree keeps once learned, without a carry slot. (The Hexer's went away: Grave Hunger is the Witch's, Grave Tithe the Carrion Lord's, Drain Touch a
- * Hexer skill carried like any other.)
- */
+/** Skills every class of an archetype's tree keeps once learned, without a carry slot. */
 export const MARINARA_ARCHETYPE_TRAITS: Partial<Record<MarinaraArchetype, readonly string[]>> = {
   guard: ["hold-the-line", "cover"],
   // Every Channeler-tree class channels; the Pure line has Greater Channel instead.
@@ -2128,8 +2123,8 @@ export function marinaraUsableSkills(progression: MarinaraProgression): Array<Ma
 
 /**
  * The skills a character uses now that taking up `classId` would leave behind, unless carried: the
- * warning the class screen shows before a switch or promotion (8 of 12
- * testers lost a class's kit at promotion without knowing).
+ * warning the class screen shows before a switch or promotion, so nobody loses a class's kit
+ * without knowing.
  */
 export function marinaraSkillsLeftBehind(
   progression: MarinaraProgression,
@@ -2381,7 +2376,7 @@ export function awardMarinaraXp(
     if (levelUps.length) levelUps[levelUps.length - 1]!.gains = gains;
     else levelUps.push({ level: next.level, gains, classOnly: true });
   }
-  // The pools as the sheet shows them (playtest 22: "HP +1" was shown while the sheet's HP rose by 2).
+  // Report HP and MP gains from the same before and after values the sheet displays.
   const poolsAfter = pools(next.stats, next.level);
   const grew = {
     ...(poolsAfter.hp !== poolsBefore.hp ? { hp: poolsAfter.hp - poolsBefore.hp } : {}),
@@ -2419,7 +2414,7 @@ export function expectedMarinaraStats(archetype: MarinaraArchetype, level: numbe
 
 /**
  * Carries from the secondary tree that suit a character's primary tree:
- * testers rarely trained their secondary tree because nothing said what it offered. Named pairs carry
+ * nothing else says what the secondary tree offers. Named pairs carry
  * their own reason; otherwise the secondary tree's carry picks from its base class, with their summary.
  */
 const SECONDARY_FITS: Partial<Record<`${MarinaraArchetype}>${MarinaraArchetype}`, Array<[string, string]>>> = {

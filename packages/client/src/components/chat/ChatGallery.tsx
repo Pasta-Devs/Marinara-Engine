@@ -47,6 +47,7 @@ import { ContextMenu } from "../ui/ContextMenu";
 import {
   groupChatImageVariants,
   BACKGROUND_THUMBNAIL_WIDTH,
+  CHAT_IMAGE_PREVIEW_WIDTH,
   chatAssetKindLabel,
   chatGalleryImageId,
   type ChatAssetBrowserItem,
@@ -991,6 +992,7 @@ export function ChatGallery({
                       <ChatImagePreview
                         src={asset.url}
                         mobileWidth={BACKGROUND_THUMBNAIL_WIDTH}
+                        desktopWidth={CHAT_IMAGE_PREVIEW_WIDTH}
                         alt={asset.prompt || asset.name}
                         loading="lazy"
                         decoding="async"
@@ -1049,7 +1051,6 @@ export function ChatGallery({
               icon={<ImagePlus size="1rem" />}
             />
 
-            {/* Loading state */}
             {isLoading && (
               <p className="text-center text-xs text-[var(--muted-foreground)]">
                 {localizeUi("ui.chat.chatgallery.loadingGallery")}
@@ -1132,6 +1133,7 @@ export function ChatGallery({
                         <ChatImagePreview
                           src={img.url}
                           mobileWidth={BACKGROUND_THUMBNAIL_WIDTH}
+                          desktopWidth={CHAT_IMAGE_PREVIEW_WIDTH}
                           alt={img.prompt || "Gallery image"}
                           loading="lazy"
                           decoding="async"
@@ -1376,7 +1378,6 @@ export function ChatGallery({
         />
       )}
 
-      {/* Delete confirmation */}
       {deleteImage && deleteStack && (
         <ChatImageDeleteDialog
           image={deleteImage}
@@ -1390,7 +1391,6 @@ export function ChatGallery({
         />
       )}
 
-      {/* Lightbox */}
       {lightbox && (
         <ChatImageLightbox
           image={lightbox}

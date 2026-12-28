@@ -130,7 +130,10 @@ export function createCapabilityLanguageModelHost(
       return resolvedModel(getLocalSidecarProvider(), connectionId, requireModel(model ?? LOCAL_SIDECAR_MODEL));
     }
     const connection = await connections.getWithKey(connectionId);
-    if (!connection) return null;
+    if (!connection) {
+      await connections.throwIfHeldBack(connectionId);
+      return null;
+    }
 
     let baseUrl = connection.baseUrl;
     if (!baseUrl) baseUrl = PROVIDERS[connection.provider as keyof typeof PROVIDERS]?.defaultBaseUrl ?? "";

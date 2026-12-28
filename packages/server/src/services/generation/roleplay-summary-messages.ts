@@ -135,11 +135,6 @@ export function summaryEntryHideCandidates(args: {
 }
 
 /**
- * Record which entry hid each flipped message: the first entry (in order) whose candidates name it owns
- * it in `hiddenMessageIds`, so deleting or turning off that entry shows it again. Entries that own nothing
- * new are returned unchanged.
- */
-/**
  * A by-hand "Hide from AI" makes the hide the user's: the messages leave every summary's `hiddenMessageIds`, so
  * deleting a summary or turning hiding off no longer shows them. Returns null when no summary owned any of them.
  * Only for the global flag; a per-character choice leaves the summary's hide alone.
@@ -159,6 +154,11 @@ export function releaseSummaryHideOwnership(
   return changed ? next : null;
 }
 
+/**
+ * Record which entry hid each flipped message: the first entry (in order) whose candidates name it owns
+ * it in `hiddenMessageIds`, so deleting or turning off that entry shows it again. Entries that own nothing
+ * new are returned unchanged.
+ */
 export function claimHiddenSummaryMessages(
   entries: readonly ChatSummaryEntry[],
   candidatesByEntry: readonly string[][],
@@ -181,8 +181,7 @@ export function claimHiddenSummaryMessages(
  * What a new summary entry hides when "Hide summarised messages" is on: its own messages outside the recent
  * tail (`entryHideIds`), plus older summarized messages that have since aged out of the tail
  * (`reclaimByEntry`, per existing entry). Without the catch-up, a message that was in the tail when its
- * summary was written stayed visible for good, because hiding only ran when a summary covering it was saved.
- * Messages the user showed again by hand stay shown.
+ * summary was written would stay visible for good. Messages the user showed again by hand stay shown.
  */
 export function planSummaryEntryHiding(args: {
   messages: ReadonlyArray<{ id: string; extra?: unknown }>;
@@ -236,18 +235,6 @@ export function claimReclaimedSummaryHiding(
 }
 
 /**
- * Hold a roleplay chat's summarized history to its recent message tail (#8831). With "Hide summarised
- * messages" on, a message an enabled summary entry covers is sent only while it is among the newest `tail`
- * messages; the summary carries the older ones. Hiding runs only when a summary is written, so without this
- * every message sent since then stretched the tail. A covered message the user showed again by hand stays.
- * An older message no entry covers yet stays too, since leaving it out would lose it, and counts as `backlog`;
- * one only a turned-off entry covers is sent on purpose, like Backfill Summary treats it, so it does not count.
- * Only an entry every prompt keeps covers a message here: a swipe leaves out the summary of the reply it
- * replaces (`excludeMessageIds`, the same ids the prompt's summary gets), and semantic retrieval can leave out
- * older entries, so their messages are sent word for word instead of being in neither form.
- * Pure: `messages` must be the chat-ordered history the model may see, without hidden messages.
- */
-/**
  * Estimate the conservative token budget available for verbatim chat history when selecting
  * Roleplay summaries before final prompt assembly. Applies preset, connection, and chat overrides
  * in precedence order and subtracts any extra reserved tokens (such as an ephemeral dry-run turn).
@@ -279,6 +266,18 @@ export function resolveSummaryHistoryBudgetTokens(args: {
   return Math.max(0, Math.floor((effectiveMaxContext - effectiveMaxTokens - extraReserve) * 0.75));
 }
 
+/**
+ * Hold a roleplay chat's summarized history to its recent message tail (#8831). With "Hide summarised
+ * messages" on, a message an enabled summary entry covers is sent only while it is among the newest `tail`
+ * messages; the summary carries the older ones. Hiding runs only when a summary is written, so without this
+ * every message sent since then would stretch the tail. A covered message the user showed again by hand stays.
+ * An older message no entry covers yet stays too, since leaving it out would lose it, and counts as `backlog`;
+ * one only a turned-off entry covers is sent on purpose, like Backfill Summary treats it, so it does not
+ * count. Only an entry every prompt keeps covers a message here: a swipe leaves out the summary of the reply
+ * it replaces (`excludeMessageIds`, the same ids the prompt's summary gets), and semantic retrieval can leave
+ * out older entries, so their messages are sent word for word instead of being in neither form. Pure:
+ * `messages` must be the chat-ordered history the model may see, without hidden messages.
+ */
 export function capSummarizedHistory<T extends { id: string; extra?: unknown }>(
   messages: T[],
   chatMeta: Record<string, unknown>,
@@ -517,22 +516,19 @@ export function selectSummaryRangeMessages<T extends { id: string; extra?: unkno
 }
 
 /**
- * Select the messages a non-range rolling summary should cover. Normally the most
- * recent `contextSize` *visible* messages (the historical `visible.slice(-contextSize)`
- * behavior). When a previous summary has already hidden earlier messages, the window is
- * extended back to that summary's hidden boundary, so a protected tail that has drifted
- * beyond the last `contextSize` visible messages is re-summarized and hidden on this run
- * instead of staying visible forever and accumulating (#2879). Because each entry's hide
- * window is `entryMessageIds` minus the tail, the LLM-facing batch and the hide set share
- * this selection; extending it is what lets a stranded tail be reclaimed.
+ * Select the messages a non-range rolling summary should cover. Normally the most recent
+ * `contextSize` *visible* messages. When a previous summary has already hidden earlier messages,
+ * the window is extended back to that summary's hidden boundary, so a protected tail that has
+ * drifted beyond the last `contextSize` visible messages is re-summarized and hidden on this run
+ * instead of staying visible forever and accumulating (#2879). The LLM-facing batch and the hide
+ * set share this selection.
  *
- * The boundary is identified ONLY by messages a live summary entry actually summarized
- * (its `messageIds` / `hiddenMessageIds`) — NOT by the bare `hiddenFromAI` flag. That
- * flag is ambiguous: the user's manual "Hide from AI" toggle writes the same flag, so
- * keying off it would let a stray manual hide on an early message be misread as a summary
- * boundary and balloon the window to (nearly) the whole chat. With no summary-owned
- * hidden message before the window (e.g. the first summary, or only manual hides), the
- * plain last-`size` window is used. Pure: `messages` must be chat-ordered (ascending).
+ * The boundary is identified ONLY by messages a live summary entry actually summarized (its
+ * `messageIds` / `hiddenMessageIds`), not by the bare `hiddenFromAI` flag: the user's manual "Hide
+ * from AI" toggle writes the same flag, so a stray manual hide on an early message would balloon
+ * the window to nearly the whole chat. With no summary-owned hidden message before the window (e.g.
+ * the first summary, or only manual hides), the plain last-`size` window is used. Pure: `messages`
+ * must be chat-ordered (ascending).
  */
 export function selectRollingSummaryMessages<T extends { id: string; extra?: unknown }>(args: {
   messages: T[];

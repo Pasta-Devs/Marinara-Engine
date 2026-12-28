@@ -39,6 +39,7 @@ import type {
   GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import {
+  escapeXmlAttribute,
   AGENT_RESULT_TYPE_VALUES,
   customAgentHasCapability,
   resolveTrackerWardrobeSettings,
@@ -84,7 +85,6 @@ import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
 import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
@@ -131,12 +131,14 @@ const EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT = 6000;
 const DEFAULT_AGENT_TEMPERATURE = 0.7;
 const AGENT_BATCH_FALLBACK_MAX_CONCURRENT = 4;
 
-/** Strip HTML/XML-style tags (e.g. <div style="..."> <br> <speaker>) from text to save tokens. */
 /** Per-message history cap for agent context. Beholder opts out: a truncated
  *  turn silently hides whatever state the rest of the message described. */
 const HISTORY_MESSAGE_MAX_CHARS = 2000;
 
-/** `keepSpeakerTags` preserves merged group replies' only record of who said each line. */
+/**
+ * Strip HTML/XML-style tags (e.g. `<div style="...">`, `<br>`, `<speaker>`) from text to save
+ * tokens. `keepSpeakerTags` preserves merged group replies' only record of who said each line.
+ */
 function stripHtmlTags(text: string, keepSpeakerTags = false): string {
   const tagPattern = keepSpeakerTags ? /<\/?(?!speaker\b)[a-zA-Z][^>]*>/g : /<\/?[a-zA-Z][^>]*>/g;
   // Strip to a fixed point: one pass over `<scr<b>ipt>` leaves a working tag behind.
@@ -1104,7 +1106,6 @@ async function runAgent(
       collectStreamedText: streamResponses,
       signal: context.signal,
       startTime,
-      // Parse the result based on agent type
       evaluate: (responseText) => {
         const parsed = parseAgentResponse(config, responseText, context);
         const invalidJson = shouldFailInvalidJsonResult(config, parsed.data);
@@ -1272,15 +1273,14 @@ async function executeBeholderLanePasses(args: {
 
   const merged = mergeBeholderLaneDeltas(laneResponses);
 
-  // Compound take-off repair. When one sentence both removes a garment and adds
-  // another, the extractor reports the addition and drops the removal — and the
-  // garment it failed to take off stays in state and is fed back into every later
-  // turn, so a single miss compounds for the rest of the scene. Re-asking the worn
-  // lane with just the take-off clause recovers it, because removal-only prose is
-  // what the model handles reliably. Only worn_remove is taken from the answer.
+  // Compound take-off repair. When one sentence both removes a garment and adds another, the
+  // extractor reports the addition and drops the removal, and the garment stays in state for every
+  // later turn. Re-asking the worn lane with just the take-off clause recovers it, because
+  // removal-only prose is what the model handles reliably. Only worn_remove is taken from the
+  // answer.
   //
-  // Costs one extra call, and only on a turn that shows something coming off and
-  // reported no removal — an ordinary turn pays nothing.
+  // Costs one extra call, and only on a turn that shows something coming off and reported no
+  // removal.
   const takeoffClause = beholderDeltaLacksRemoval(merged.delta)
     ? beholderTakeoffClause(beholderNarration(config, context))
     : null;
@@ -1438,7 +1438,6 @@ async function executeAgentWithTools(
       ...responseDebugFields(result.content?.trim() ?? "", result.thinking),
     });
 
-    // No tool calls → final response
     if (!result.toolCalls || result.toolCalls.length === 0) {
       const responseText = result.content?.trim() ?? "";
       const parsed = parseAgentResponse(config, responseText, context);
@@ -1465,7 +1464,6 @@ async function executeAgentWithTools(
       ...(result.providerMetadata ? { providerMetadata: result.providerMetadata } : {}),
     });
 
-    // Execute each tool call and append results
     for (const tc of result.toolCalls) {
       logger.info("[agent-tools] %s calling: %s", config.type, tc.function.name);
       if (debugAgentsEnabled) {
@@ -1800,7 +1798,14 @@ export async function executeAgentBatch(
       batchedAgentTypes: configs.map((config) => config.type),
     });
 
-    const { parsed, failed } = parseBatchResponse(configs, context, responseText, durationMs, totalTokens);
+    const { parsed, failed } = parseBatchResponse(
+      configs,
+      context,
+      responseText,
+      durationMs,
+      totalTokens,
+      result.finishReason,
+    );
 
     logger.info(
       "[agent-batch] Batch parse: %d parsed, %d failed %s",
@@ -1948,6 +1953,7 @@ function parseBatchResponse(
   responseText: string,
   totalDurationMs: number,
   totalTokens: number = 0,
+  finishReason?: string,
 ): { parsed: AgentResult[]; failed: AgentExecConfig[] } {
   const perAgentDuration = Math.round(totalDurationMs / configs.length);
   const perAgentTokens = Math.round(totalTokens / configs.length);
@@ -1967,6 +1973,18 @@ function parseBatchResponse(
   );
 
   for (const config of configs) {
+    // Repair closes the shared answer, so a half-written part looks like a whole one. The agent runs again alone, with
+    // its own output budget; a part that was whole costs that one call too.
+    if (cutOffResultError(config, finishReason)) {
+      logger.warn(
+        "[agent-batch] The shared answer stopped before it finished (%s); running %s again alone",
+        finishReason,
+        config.type,
+      );
+      failed.push(config);
+      continue;
+    }
+
     const matchedOutput =
       jsonResults?.get(config.type) ??
       explicitResults.get(config.type) ??
@@ -2153,8 +2171,25 @@ function shouldFailInvalidJsonResult(config: Pick<AgentExecConfig, "type" | "set
   );
 }
 
-const CUT_OFF_TEXT_REWRITE_ERROR =
-  "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.";
+/**
+ * Results that an unfinished answer is refused for, and what the user is told. A model that stops at the output limit
+ * (a reasoning model can spend most of it thinking) leaves half an answer, and JSON repair closes it as if it were
+ * whole. A rewrite applied from it cuts the streamed reply short (#8643); a lorebook update leaves half an entry in the
+ * book for every later prompt (#11779). Other results keep what repair recovers.
+ */
+const CUT_OFF_RESULT_ERRORS: Partial<Record<AgentResultType, string>> = {
+  text_rewrite:
+    "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.",
+  lorebook_update:
+    "The lorebook update stopped before it finished (often the agent's max tokens), so nothing from it was saved to the lorebook. Raise this agent's max tokens and try again.",
+};
+
+function cutOffResultError(
+  config: Pick<AgentExecConfig, "type" | "settings">,
+  finishReason: string | undefined,
+): string | undefined {
+  return replyUnfinished(finishReason) ? CUT_OFF_RESULT_ERRORS[resolveAgentResultType(config)] : undefined;
+}
 
 /** Why parsed JSON was still unusable, when parseAgentResponse knows. */
 function invalidResultReason(data: unknown): string | undefined {
@@ -2174,12 +2209,8 @@ function resolveStructuredAgentResult(
   data: unknown,
   finishReason?: string,
 ): { data: unknown; valid: boolean; error?: string } {
-  // A rewrite cut off at the output limit (a reasoning model can spend most of it thinking) holds only the start
-  // of the reply, and JSON repair closes its editedText as if it were whole: applied, it would silently cut the
-  // reply short (#8643). The reply is kept as written instead.
-  if (replyUnfinished(finishReason) && resolveAgentResultType(config) === "text_rewrite") {
-    return { data, valid: false, error: CUT_OFF_TEXT_REWRITE_ERROR };
-  }
+  const cutOffError = cutOffResultError(config, finishReason);
+  if (cutOffError) return { data, valid: false, error: cutOffError };
   if (config.type !== "beholder") return { data, valid: true };
   const resolution = resolveBeholderStateResponse(data, context.memory._beholderState, context.persona?.name ?? "User");
   return { data: resolution.state, valid: resolution.valid, error: resolution.error };
@@ -3392,10 +3423,6 @@ function anyAgentProducesImagePrompt(configs: readonly AgentExecConfig[]): boole
 }
 
 /**
- * Build agent-specific context blocks (sprites, backgrounds, source material, etc.)
- * that go into the system message after lore.
- */
-/**
  * Whose Wardrobe an agent may change from the story: a tracker with "Change outfits from the story" on (#10134) the
  * chat characters', Persona Stats with it on the persona's (#10465). Built-in agents, or custom agents returning those
  * results; the effect checks the edit-trackers capability again before it writes.
@@ -3502,11 +3529,6 @@ function agentChangesBackgrounds(config: { type: string; settings?: Record<strin
   return config.type === "background" || customAgentHasCapability(config.settings ?? {}, "change_backgrounds");
 }
 
-/**
- * Joins an agent prompt's blocks with a blank line, dropping empty ones. Agent system prompts follow one order
- * (#10162): role, instructions and fixed rules first, then the cards, then the context that rarely changes, so
- * the model reads its job before the data and the unchanging start of the prompt can be cached.
- */
 /** The chat's Author's Notes depth as the main prompt reads it: a whole number from 0, default 4. */
 export function normalizeAuthorNotesDepth(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 4;
@@ -3535,6 +3557,11 @@ export function insertAgentAuthorNotes(messages: ChatMessage[], block: string | 
   messages.splice(index, 0, { role: "system", content: block, contextKind: "prompt" });
 }
 
+/**
+ * Joins an agent prompt's blocks with a blank line, dropping empty ones. Agent system prompts follow one order
+ * (#10162): role, instructions and fixed rules first, then the cards, then the context that rarely changes, so
+ * the model reads its job before the data and the unchanging start of the prompt can be cached.
+ */
 function joinAgentPromptBlocks(blocks: Array<string | null | undefined>): string {
   return blocks.filter((block): block is string => typeof block === "string" && block.trim().length > 0).join("\n\n");
 }
@@ -3555,6 +3582,10 @@ export interface AgentExtraSections {
   turn: string;
 }
 
+/**
+ * Build agent-specific context blocks (sprites, backgrounds, source material, etc.)
+ * that go into the system message after lore.
+ */
 function buildAgentExtras(
   context: AgentContext,
   agentTypes: string[] = [],
@@ -4033,13 +4064,10 @@ export function resolveAgentResultType(config: Pick<AgentExecConfig, "type" | "s
 }
 
 /**
- * Agents whose output has to parse as JSON gain nothing from a visible
- * thinking pass — the reasoning is discarded, never injected. On local models
- * it actively breaks them: a reasoning model can spend its entire completion
- * budget thinking and return empty content, which fails the JSON parse and
- * triggers a second, equally wasteful retry. Observed on Gemma-4 12B backing
- * prose-guardian: two calls, finish_reason "length", 4096 completion tokens
- * each, empty content both times, ~273s for a turn that should take seconds.
+ * Agents whose output has to parse as JSON gain nothing from a visible thinking pass — the
+ * reasoning is discarded, never injected. On local models it breaks them: a reasoning model can
+ * spend its entire completion budget thinking and return empty content, which fails the JSON parse
+ * and triggers a second, equally wasteful retry.
  *
  * Ask for reasoning off, unless the agent's own connection deliberately turned
  * that parameter's send-switch off (in which case the provider default stands).
@@ -4066,16 +4094,12 @@ type JsonResponseFormatOverride = { responseFormat?: { type: "json_object" } };
 /**
  * Grammar-constrain JSON agent responses on the local sidecar (#5537).
  *
- * Agents ask for JSON by prompt alone, which leaves them exposed to anything
- * the model puts in front of the payload — most recently inline thinking after
- * reasoning_format:"none" started shipping on sidecar requests. llama.cpp's
- * json_object mode constrains generation itself, so the parse cannot be
- * poisoned. Scoped to the sidecar model: it is the runtime we ship and the
- * one guaranteed to support the parameter, while remote providers keep their
- * existing prompt-only behavior. The MLX backend strips responseFormat in
- * LocalSidecarProvider, so this is safe on both sidecar backends. Note that
- * a set responseFormat also switches the sidecar to greedy sampling, which is
- * the desired decoding for machine-readable output.
+ * Agents ask for JSON by prompt alone, which leaves them exposed to anything the model puts in
+ * front of the payload, such as inline thinking. llama.cpp's json_object mode constrains generation
+ * itself, so the parse cannot be poisoned. Scoped to the sidecar model, the one runtime guaranteed
+ * to support the parameter. The MLX backend strips responseFormat in LocalSidecarProvider, so this
+ * is safe on both sidecar backends. A set responseFormat also switches the sidecar to greedy
+ * sampling, which suits machine-readable output.
  */
 function localSidecarJsonResponseFormat(model: string): JsonResponseFormatOverride {
   if (model !== LOCAL_SIDECAR_MODEL) return {};
@@ -4125,12 +4149,9 @@ const JSON_AGENTS = new Set([
 ]);
 
 /**
- * Strip leaked synthetic tags from a text-injection agent's response.
- *
- * Background: when a text-injection agent is shown read-only tracker context,
- * smaller models may still echo tracker JSON before/around their intended
- * directive. Strip that leaked content before it can be injected into the
- * main prompt.
+ * Strip leaked synthetic tags from a text-injection agent's response: shown read-only tracker
+ * context, smaller models may echo tracker JSON before or around their directive, and it must not
+ * reach the main prompt.
  */
 function sanitizeTextAgentResponse(text: string): string {
   // A reasoning level chosen on the connection can make a local endpoint answer with its thinking inline (#7131).

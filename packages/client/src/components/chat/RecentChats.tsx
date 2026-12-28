@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { MessageCircleQuestion, MessageSquare, RefreshCw } from "lucide-react";
-import { normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
+import { CHAT_IMAGE_PREVIEW_WIDTH, normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
 import { useCharacterSpritePreviews, useCharacterSummaries, type SpriteInfo } from "../../hooks/use-characters";
 import { useHomeFeed } from "../../hooks/use-home-feed";
 import { scheduleBackgroundPreload } from "../../lib/background-preload";
@@ -89,10 +89,10 @@ function resolveGameBackground(
 ): string | null {
   const value = tag?.trim();
   if (!value || value === "black" || value === "none") return null;
-  if (/^(?:https?:|data:|blob:|\/)/iu.test(value)) return chatBackgroundMetadataToUrl(value, 620);
+  if (/^(?:https?:|data:|blob:|\/)/iu.test(value)) return chatBackgroundMetadataToUrl(value, CHAT_IMAGE_PREVIEW_WIDTH);
   if (!assets) return null;
   const resolvedTag = resolveAssetTag(value, "backgrounds", assets);
-  return gameAssetFileUrl(assets[resolvedTag]?.path ?? assets[value]?.path);
+  return gameAssetFileUrl(assets[resolvedTag]?.path ?? assets[value]?.path, CHAT_IMAGE_PREVIEW_WIDTH);
 }
 
 export function RecentChats() {
@@ -416,7 +416,8 @@ export function RecentChats() {
               ...displayModes,
             ])
           : null;
-        const background = gameBackgrounds.get(chat.id) ?? chatBackgroundMetadataToUrl(chat.background, 620);
+        const background =
+          gameBackgrounds.get(chat.id) ?? chatBackgroundMetadataToUrl(chat.background, CHAT_IMAGE_PREVIEW_WIDTH);
         const style = { "--recent-chat-accent": mode.accent } as CSSProperties;
 
         return (

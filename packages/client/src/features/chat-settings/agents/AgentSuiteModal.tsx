@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../../lib/error-text";
+import { CardDetailsError } from "../../../components/characters/CardDetailsError";
 import { AgentOutputSpoiler } from "../../../components/agents/AgentOutputSpoiler";
 import { estimateTextTokens, type Chat, type GameState } from "@marinara-engine/shared";
 import {
@@ -30,7 +31,7 @@ import {
   agentKeys,
   type AgentRunRow,
 } from "../../../hooks/use-agents";
-import { useCharacters } from "../../../hooks/use-characters";
+import { useCardDetails } from "../../../hooks/use-chat-cards";
 import { useConnections } from "../../../hooks/use-connections";
 import { useEntriesAcrossLorebooks, useLorebooks } from "../../../hooks/use-lorebooks";
 import { api } from "../../../lib/api-client";
@@ -526,9 +527,12 @@ export function AgentSuiteModal({
   const excludedLorebookIds = useMemo(() => getChatExcludedLorebookIds({ metadata: chat.metadata }), [chat.metadata]);
   // chat.characterIds arrives as a JSON string from the API despite the shared type.
   const chatCharacterIds = useMemo(() => getChatCharacterIds({ characterIds: chat.characterIds }), [chat.characterIds]);
-  // includeBuiltIn matches the drawer's query so built-ins (Professor Mari)
-  // resolve and the already-cached list is reused instead of refetched.
-  const { data: allCharacters, isLoading: charactersLoading } = useCharacters({ enabled: open, includeBuiltIn: true });
+  const {
+    data: allCharacters,
+    isLoading: charactersLoading,
+    failed,
+    retryFailed,
+  } = useCardDetails(chatCharacterIds, open);
   const { data: allLorebooks } = useLorebooks();
   // Mirror the drawer's active-lorebook derivation: pinned + global + chat-scoped
   // + character-linked + persona-linked, minus explicit exclusions.
@@ -840,11 +844,13 @@ export function AgentSuiteModal({
       <p className="text-[0.5625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.agentsuitemodal.attachedSourcesGroundTheRewriteTheSelectionAppliesTo")}
       </p>
-      {contextSourcesLoading ? (
-        <p className="py-1 text-center text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+      {failed.length > 0 && <CardDetailsError onRetry={retryFailed} />}
+      {contextSourcesLoading && (
+        <p role="status" className="py-1 text-center text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
           {localizeUi("ui.chat.agentsuitemodal.loadingContextSources")}
         </p>
-      ) : contextSources.length === 0 ? (
+      )}
+      {!contextSourcesLoading && contextSources.length === 0 && (entriesError || failed.length === 0) && (
         <p
           className={cn(
             "py-1 text-center text-[0.625rem] max-sm:text-[13px]",
@@ -855,7 +861,8 @@ export function AgentSuiteModal({
             ? localizeUi("ui.chat.agentsuitemodal.couldnTLoadLorebookEntriesCloseAndReopenThe")
             : localizeUi("ui.chat.agentsuitemodal.noContextSourcesAvailableThisChatHasNoCharacter")}
         </p>
-      ) : (
+      )}
+      {contextSources.length > 0 && (
         <>
           {entriesError && (
             <p className="text-[0.5625rem] max-sm:text-[13px] text-[var(--destructive)]">

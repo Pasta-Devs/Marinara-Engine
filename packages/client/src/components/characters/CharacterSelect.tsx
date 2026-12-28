@@ -8,7 +8,7 @@ import { avatarInitial } from "../../lib/avatar-initial";
 import { ChevronDown, ChevronRight, FileUp, Globe, MessageCircleQuestion, Plus } from "lucide-react";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import type { Persona } from "@marinara-engine/shared";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
@@ -162,7 +162,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
         : [];
 
   const { data: rawPersonas } = usePersonas(isPersona && variant !== "controlled");
-  const { data: rawCharacters } = useCharacters(variant !== "controlled");
+  const { data: rawCharacters } = useCharacterListRows({ enabled: variant !== "controlled" });
   const items = useMemo(() => {
     const personas = (rawPersonas ?? []) as Persona[];
     const characters = (rawCharacters ?? []) as CharacterIdentityChoice[];

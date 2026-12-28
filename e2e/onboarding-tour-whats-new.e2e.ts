@@ -145,8 +145,14 @@ const TOUR: [title: string, computer: string, phone: string, panel: string, tab?
   ["One Last Thing: Guide Language", "home-documentation", "home-bookmarks", ""],
 ];
 
-/** Where Mari points at Chats' mode tabs: a computer's card is left of them, a phone's under them. */
-const MODE_TAB_POSES: Record<string, { computer: string; phone: string }> = {
+/** On a phone the card moves below the tabs. Mari still uses the greeting and thinking poses on explanation steps. */
+const TOUR_POSES: Record<string, { computer: string; phone: string }> = {
+  "Welcome to Marinara Engine!": { computer: "wave", phone: "wave" },
+  "Floating Windows": { computer: "point-middle to the right", phone: "thinking" },
+  "Home: Your Story Hub": { computer: "greet", phone: "greet" },
+  "Ask Me Where Things Are": { computer: "point-up", phone: "thinking" },
+  "Migrating from SillyTavern?": { computer: "thinking", phone: "thinking" },
+  "You're All Set!": { computer: "greet", phone: "greet" },
   "Conversation Mode": { computer: "point-middle to the right", phone: "point-up" },
   "Roleplay Mode": { computer: "point-middle to the right", phone: "point-straight-up" },
   "Game Mode": { computer: "point-middle to the right", phone: "point-up to the right" },
@@ -210,7 +216,7 @@ test("Back shows every tour step as Next showed it, with the focus on the button
       highlights: phone ? phoneHighlights : computerHighlights,
       cutOff: [],
       ...(index ? { panel } : {}),
-      ...(title in MODE_TAB_POSES ? { pose: MODE_TAB_POSES[title]![phone ? "phone" : "computer"] } : {}),
+      ...(title in TOUR_POSES ? { pose: TOUR_POSES[title]![phone ? "phone" : "computer"] } : {}),
     };
     // The first visit to a panel loads its code, which can take a slow machine a while.
     await expect

@@ -904,8 +904,8 @@ export function RulesetSheetBuilder({
                   }
                   if (!ready) return;
                   // Applied again on the new value, which a step's `upTo` may read (a lower level). One the
-                  // builder answers for is marked typed over, so the next run keeps it rather than
-                  // writing its own answer back (a class level reset to 1 on every click).
+                  // builder answers for is marked typed over, so the next run keeps it rather than writing
+                  // its own answer back.
                   const owned =
                     id in rawState.applied.fields
                       ? {
@@ -2282,7 +2282,7 @@ export function RulesetSheetBuilder({
                       ` · ${t("game.ruleset.sheet.poolLevel", { level: poolLevels[pool.key]! })}`}
                   </dt>
                   <dd className="text-xs font-semibold tabular-nums text-[var(--foreground)]">
-                    {/* A tally counts uses (1.801), as the game sheet says it (Relentless Rage read "20"). */}
+                    {/* A tally counts uses (1.801), as the game sheet says it. */}
                     {pool.tally
                       ? t("game.ruleset.sheet.tallyUsed", { count: 0 })
                       : pool.start === "empty"

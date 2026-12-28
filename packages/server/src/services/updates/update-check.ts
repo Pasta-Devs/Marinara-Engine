@@ -25,10 +25,9 @@ const GITHUB_API_BASE = `https://api.github.com/repos/${GITHUB_REPO}`;
 const GITHUB_TAGS_API = `${GITHUB_API_BASE}/git/matching-refs/tags/v`;
 const GITHUB_RELEASE_BY_TAG_API = (tag: string) => `${GITHUB_API_BASE}/releases/tags/${tag}`;
 /**
- * The dependency install every update runs. `--force` skips pnpm's platform
- * filter, so on Termux it fetched every platform's optional binaries (about
- * 1.7 GB, #7214). Android installs the way start-termux.sh does; since #7179 a
- * plain frozen install also repairs the stale pnpm state `--force` used to heal.
+ * The dependency install every update runs. `--force` skips pnpm's platform filter, so on Termux it
+ * would fetch every platform's optional binaries (about 1.7 GB, #7214). Android installs the way
+ * start-termux.sh does; a plain frozen install also repairs stale pnpm state (#7179).
  */
 export function getUpdateInstallStep(platform: ServerPlatform): { env: Record<string, string>; args: string[] } {
   return platform === "android-termux"

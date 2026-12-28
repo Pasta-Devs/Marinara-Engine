@@ -411,10 +411,8 @@ export const MARI_AUTHORIZATION_ACCEPT_CHIP: MariSuggestionChip = {
 };
 
 /**
- * #5820: the matching refusal. Held commands are never executed unless the
- * user accepts, so declining is just a reply - but without a control for it
- * the only way to say no was to compose a sentence, which is why users
- * reported seeing "nowhere to apply or revert".
+ * #5820: the matching refusal. Held commands are never executed unless the user accepts, so
+ * declining is just a reply; this chip sends it, so nobody has to compose a sentence to say no.
  */
 export const MARI_AUTHORIZATION_DECLINE_CHIP: MariSuggestionChip = {
   id: "authorization-decline",
@@ -1122,7 +1120,7 @@ export interface MariDbHistoryEntry {
 /**
  * #5740: the request/permission phrase Professor Mari reported acting on in
  * her most recent round that carried mutating commands. DIAGNOSTIC ONLY -
- * never validated, never gates anything (#5721's lesson stands). Retention is
+ * never validated, never gates anything (#5721). Retention is
  * deliberately the latest round only: one in-memory record, overwritten each
  * time, lost on server restart.
  */

@@ -1,6 +1,6 @@
-// A creature's art on a fight's board (design-game-creature-art.md): the creature pack chosen in the
-// library, which of its creatures a fighter is, the way it faces, and its frame drawn at its own size,
-// bottom centred on its cell. A fighter with no art keeps its token.
+// A creature's art on a fight's board: the creature pack chosen in the library, which of its creatures a
+// fighter is, the way it faces, and its frame drawn at its own size, bottom centred on its cell. A fighter
+// with no art keeps its token.
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { prefersReducedMotion } from "../../lib/reduced-motion";
+import { startDecorativeInterval } from "../../hooks/use-scene-pause";
 import { gamePackKeys } from "../../lib/query-keys";
 
 /** The creature pack chosen in the library, or none (none chosen, none stored, or one that does not read). */
@@ -172,8 +173,7 @@ function useFlyStep(on: boolean): 0 | 1 | 2 | null {
   useEffect(() => {
     if (!on) return;
     if (prefersReducedMotion()) return;
-    const timer = window.setInterval(() => setTick((value) => (value + 1) % CREATURE_FLY_STEPS.length), 180);
-    return () => window.clearInterval(timer);
+    return startDecorativeInterval(() => setTick((value) => (value + 1) % CREATURE_FLY_STEPS.length), 180);
   }, [on]);
   return on ? CREATURE_FLY_STEPS[tick % CREATURE_FLY_STEPS.length]! : null;
 }

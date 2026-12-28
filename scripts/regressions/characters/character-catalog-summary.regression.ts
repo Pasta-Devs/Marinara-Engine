@@ -83,7 +83,20 @@ try {
         name: `Character ${index}`,
         tags: index === 104 ? ["only-last"] : index === 103 ? ["ＲＰＧ", "Science  Fiction"] : [],
         description: index === 104 ? "needle hidden in long description" : "long card text ".repeat(200),
-        extensions: { fav: index === 104, ...(index === 102 ? { nameAliases: ["Kal-El", 7] } : {}) },
+        extensions: {
+          fav: index === 104,
+          ...(index === 102 ? { nameAliases: ["Kal-El", 7] } : {}),
+          ...(index === 101
+            ? {
+                botBrowserSource: "example",
+                conversationSchedule: { weekStart: "2026-03-02" },
+                conversationScheduleLinks: [{ characterId: "summary-100" }],
+                conversationScheduleAutoRenew: true,
+                conversationStatus: "idle",
+                backstory: "private text",
+              }
+            : {}),
+        },
       }),
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -116,6 +129,21 @@ try {
   assert.equal(all.hasMore, false);
   assert.equal(all.items[0]?.description, undefined);
   assert.deepEqual(all.favoriteFolderIds, ["summary-folder"]);
+  const imported = all.items.find((item) => item.id === "summary-101");
+  assert.ok(imported && "fromBotBrowser" in imported && imported.fromBotBrowser);
+  assert.ok(!JSON.stringify([all, fullPage]).includes("weekStart"), "schedules stay out of ordinary lists");
+  const schedules = await app.inject({ method: "GET", url: "/api/characters/catalog/schedules" });
+  assert.equal(schedules.statusCode, 200);
+  const roster = schedules.json() as Array<{ id: string; extensions: unknown }>;
+  assert.equal(roster.length, 105);
+  assert.deepEqual(roster.find((row) => row.id === "summary-101")?.extensions, {
+    avatarCrop: null,
+    conversationSchedule: { weekStart: "2026-03-02" },
+    conversationScheduleLinks: [{ characterId: "summary-100" }],
+    conversationScheduleAutoRenew: true,
+    conversationStatus: "idle",
+  });
+  assert.doesNotMatch(schedules.body, /long card text|private text|botBrowserSource/);
   const matched = await get("view=summary&search=needle&folder=any&tag=only-last");
   assert.deepEqual(
     matched.items.map((item) => item.id),
@@ -239,6 +267,15 @@ try {
   assert.equal(named(await listAfterChange("a move to personas", ["summary-012"]), "summary-012"), undefined);
   const personas = await listAfterChange("no change since the move", [], "view=summary&library=persona");
   assert.equal(named(personas, "summary-012")?.name, "Rewritten");
+  const personaSchedules = await app.inject({
+    method: "GET",
+    url: "/api/characters/catalog/schedules?library=persona",
+  });
+  assert.equal(personaSchedules.statusCode, 200);
+  assert.deepEqual(
+    personaSchedules.json().map((row: { id: string }) => row.id),
+    ["summary-012"],
+  );
 } finally {
   await app.close();
 }

@@ -1,4 +1,4 @@
-// Avatar import: mesh-avatar `.mavatar` archives (lane: 2D)
+// Avatar import: mesh-avatar `.mavatar` archives
 // A `.mavatar` (npm "mesh-avatar" 0.1.1, MIT) is a ZIP of `avatar.json`, `rig.json` and the built layers
 // (docs/format.md in https://github.com/shinshin86/mesh-avatar-studio). The archive is read with the
 // Engine's strict ZIP reader (AVATAR_IMPORT_MAX_BYTES per entry and for all kept files together, no lower

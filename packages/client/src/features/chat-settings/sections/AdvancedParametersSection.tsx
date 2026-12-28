@@ -348,7 +348,7 @@ export function AdvancedParametersSection({
     onChatParametersChange(sparse);
   };
   return (
-    // Starts collapsed on every open, as before, so the parameter preview loads only when asked for.
+    // Starts collapsed on every open, so the parameter preview loads only when asked for.
     <Drawer
       id="advanced-parameters"
       title={advancedTitle}

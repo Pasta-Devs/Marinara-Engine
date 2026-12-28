@@ -68,24 +68,6 @@ import {
 import { PROFILE_IMPORT_TAGS_HEADER } from "../services/backup/profile-rows.js";
 import { type ProfileImportAdditions } from "../services/backup/safety-copies.js";
 
-// Moved to services/backup; kept here for the callers that import them from this file.
-export {
-  quarantineProfileApiConnectionRow,
-  PROFILE_IMPORT_TAGS_HEADER,
-  tagProfileImportRow,
-  quarantineProfileConnectionAccountRow,
-  sanitizeProfileTableRows,
-} from "../services/backup/profile-rows.js";
-export { buildBackupRestoreNotes } from "../services/backup/profile-archive-rules.js";
-export {
-  collectBackupDirectorySourcesForRegression,
-  inspectStoredBackupArchiveForRegression,
-  isPermittedLargeStoredBackupEntry,
-  readStoredBackupAssetForRegression,
-  readStoredBackupImportForRegression,
-  writeStoredBackupArchiveForRegression,
-} from "../platform/backup/profile-archive.js";
-
 const PROFILE_IMPORT_RUNNING_CODE = "PROFILE_IMPORT_RUNNING";
 const SAFETY_COPY_CHANGED_CODE = "SAFETY_COPY_CHANGED";
 

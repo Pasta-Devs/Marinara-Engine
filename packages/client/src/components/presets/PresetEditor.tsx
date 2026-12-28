@@ -156,7 +156,6 @@ import { toastDeleted } from "../../lib/deleted-toast";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
 
-// Tab definitions
 const TABS = [
   { id: "overview", label: "Overview", icon: FileText },
   { id: "sections", label: "Sections", icon: Layers },
@@ -693,7 +692,6 @@ export function PresetEditor() {
     if (review.fields.some(mine)) void restoreTakenOver();
   }, [mariReview.review, presetDetailId]);
 
-  // Parse sections in order
   const sectionOrder = useMemo(() => {
     if (!data?.preset) return [];
     const p = data.preset as any;
@@ -3465,7 +3463,6 @@ function SectionContentTextarea({
     focusedRef.current = true;
   };
 
-  // Cleanup timer on unmount
   useEffect(
     () => () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);

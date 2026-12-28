@@ -89,7 +89,10 @@ export function signInSites(origins, tag) {
         const next = encodeURIComponent(request.url ?? "/");
         return send(response, 302, { Location: `${origins.signIn}/login?rd=${next}`, "Cache-Control": "no-store" });
       }
-      if (url.pathname === "/api/file") return attachment(response, `${tag}-after-sign-in.zip`);
+      if (url.pathname === "/api/file") {
+        if (remembers) response.once("finish", () => console.info("[mobile-qc] Sent the automatic sign-in attachment"));
+        return attachment(response, `${tag}-after-sign-in.zip`);
+      }
       if (url.pathname.startsWith("/api/"))
         return send(response, 200, { "Content-Type": "application/json", "Cache-Control": "no-store" }, "[]");
       page(response, "Stand-in Engine", '<a id="outside" href="https://example.com/">Another site</a>');

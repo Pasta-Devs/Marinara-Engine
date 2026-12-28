@@ -7,36 +7,9 @@
 // It starts the core in the app's debug build (adb shell am start ... --es core start, src/debug/CoreEntry.java) and
 // drives it through the app's own relay (CoreRelay.java) from the debug build's driver (CoreDriver.java, a local socket
 // reached through adb forward), as the interface's requests will go. It reads the core's page and the connect screen
-// through Chrome DevTools, which debug builds open to adb, and a stand-in provider on this machine (reached at 10.0.2.2)
-// answers the core's model calls. It checks, in this order:
-// - the app's memory with the connect screen alone; a WebView floor above the installed version refuses the core;
-// - the first start to ready, with the longest pause of a 10 ms timer on the connect screen meanwhile; the three
-//   channels' objects on no page but the core's, and gone from its window once the embedder took them;
-// - GET /api/health; a character made with JSON and read back; 20 MiB up and down, hashed on both sides, with the
-//   connect screen's longest pause during the upload; 200 requests one after another and 50 at once; an error answer
-//   the driver leaves unread let go;
-// - a reply streamed from the stand-in provider through the app's HTTP, with each piece's delay; a cancel in mid-stream
-//   reaching the provider; custom tools that run a script (script-cases.mjs), off until their switch is on: one for each
-//   way a script ends, with the core answering meanwhile; a reload of the core's page failing what was in flight, and
-//   loading only the app's files;
-// - the three channels on sockets (CoreSockets.java), still so after the timer below, Home and a reload; the one address
-//   the page's content security policy then has more, and that the page and its worker reach no other;
-// - the memory with the core ready and idle; a 100 ms timer on the core's page for --timer-minutes with the connect
-//   screen in front;
-// - Home: the flush on pause, and how long the page runs after; Home with a reply in hand: the app finishes it behind a
-//   service (BackgroundWork.java), which goes with its wake lock as the reply ends, when the app opens again, when the
-//   renderer ends and when a save waits for a page that never comes back, and which an idle app never starts; a change,
-//   Home, then am kill, and again with am force-stop: the change is there after the next start; the renderer ended: the
-//   core answers again;
-// - the sockets ended while changes are made and a reply streams: what was in flight fails but a flush, which is asked
-//   again, every change that was answered is there once, and the core goes on over the web view's listeners without a
-//   new start; the app stops the core with a change unsaved, and the sockets end while the core's answer to that last
-//   flush is held back: the change is there after the next start;
-// - 20 starts in a row, each ending the core before it, in one process of the app;
-// - a second start; base64 text in place of ArrayBuffers: the same bodies and the streamed reply;
-// - the checks' page (check.html): a hello with another version refused with both named; the injected object takes a
-//   "close" listener; the network block; frames that get no answer; a 300 MiB answer read slowly while the relay
-//   holds at most its window; a write that the storage refuses while a change is open; then the core stopped.
+// through Chrome DevTools, which debug builds open to adb, and a stand-in provider on this machine (reached at
+// 10.0.2.2) answers the core's model calls. mobile/README.md, "Testing the core in the app", describes the checks.
+//
 // With `adb shell setprop debug.marinara.sockets off` it runs on the listeners alone and leaves out the sockets' parts.
 // The numbers come from an emulator on a PC processor: they compare runs with each other, not a phone's speed. It
 // prints a line per check and a table, and writes core.json to --out.

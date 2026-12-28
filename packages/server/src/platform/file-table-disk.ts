@@ -19,6 +19,7 @@ import {
 } from "../db/persona-library-migration.js";
 import { assertFreeSpaceForMigration } from "../db/migration-free-space.js";
 import { isRecord } from "../utils/large-json.js";
+import { isPackedVector } from "../utils/packed-vector.js";
 import {
   atomicWriteFile,
   corruptionTimestamp,
@@ -85,11 +86,6 @@ const SAFETY_SAVE_MS = 10_000;
 /** Sentinel file marking an in-progress monolith->shard migration (#4708). */
 const SHARD_MIGRATION_SENTINEL = ".migrating";
 
-/**
- * Copy a shard's primary and .bak byte-for-byte to `.pre-v11` before the format-11 rewrite.
- * Never clobbers: an identical copy (a crash before the first flush) is skipped, a different
- * one gets a timestamped name. Returns the copies made.
- */
 /** What one shard file costs on disk at least: one allocation block. */
 const MIGRATION_SHARD_FILE_MIN_BYTES = 4096;
 
@@ -183,7 +179,7 @@ function yieldToEventLoop(): Promise<void> {
 /**
  * Byte-identical to serializeTableRows, but serializes row by row and yields
  * to the event loop whenever a slice exceeds SERIALIZE_YIELD_BUDGET_MS, so a
- * large shard no longer blocks requests while it is flushed. Small shards
+ * large shard does not block requests while it is flushed. Small shards
  * finish inside one slice and never yield. The content fingerprint is hashed
  * incrementally in the same slices. Safe to interleave: the caller hands over
  * a private bucket array and stored rows are immutable (every mutation
@@ -203,7 +199,7 @@ async function serializeTableRowsYielding(
     let row = rows[index]!;
     if (vectorColumns) {
       for (const key of vectorColumns) {
-        if (row[key] instanceof Float64Array) {
+        if (isPackedVector(row[key])) {
           row = unpackVectorColumns(table, { ...row });
           break;
         }
@@ -273,11 +269,10 @@ function harvestMessageRows(rows: readonly Row[]): HarvestedRows {
   let lastKey: string | null = null;
   for (const row of rows) {
     if (typeof row.id !== "string") continue;
-    // The eager loader normalized rows before indexing, which also
-    // accepted the column's dbName form — a hand-edited or
-    // externally produced shard may carry `chat_id`. A row whose
-    // chatId is unusable still gets an index entry (its owning unit
-    // is the unassigned shard, same rule as shardKeyForRow), so the
+    // A hand-edited or externally produced shard may carry the
+    // column's dbName form, `chat_id`. A row whose chatId is
+    // unusable still gets an index entry (its owning unit is the
+    // unassigned shard, same rule as shardKeyForRow), so the
     // index is total over every string-id row on disk and an
     // id-scope miss EXACTLY means "no such message anywhere".
     const chatId = typeof row.chatId === "string" ? row.chatId : row.chat_id;
@@ -313,7 +308,7 @@ export class FileTableDiskStore extends FileTableStore {
    * serialized content matches, while the file on disk still has the recorded
    * size and mtime, skips the tmp + fsync + rename and the .bak refresh: a
    * dirty mark that changed nothing (an update that set the same values, a
-   * re-marked shard) no longer rewrites a multi-megabyte chat.
+   * re-marked shard) does not rewrite a multi-megabyte chat.
    */
   private writtenFingerprints = new Map<string, WrittenFileFingerprint>();
   private safetyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1141,13 +1136,6 @@ export class FileTableDiskStore extends FileTableStore {
   }
 
   /**
-   * Forward version gate, run before the shard migration: a manifest written
-   * by a NEWER storage format means this build cannot read the directory, so
-   * it must not mutate it either. An unparseable or absent manifest falls
-   * through to the existing recovery paths — loadFileSnapshots re-checks the
-   * version with full .bak recovery.
-   */
-  /**
    * Format 11 rewrites persona shards that a format-10 build reads as empty. The manifest is
    * written last in a flush, so a flush failing after the persona shards would leave format-11
    * rows under a format-10 manifest that the downgrade guards approve. Raise the version first;
@@ -1173,6 +1161,13 @@ export class FileTableDiskStore extends FileTableStore {
     await atomicWriteFile(path, JSON.stringify({ backend: "file-native", ...base, version }, null, 2));
   }
 
+  /**
+   * Forward version gate, run before the shard migration: a manifest written
+   * by a NEWER storage format means this build cannot read the directory, so
+   * it must not mutate it either. An unparseable or absent manifest falls
+   * through to the existing recovery paths — loadFileSnapshots re-checks the
+   * version with full .bak recovery.
+   */
   private assertStorageFormatSupported() {
     const path = manifestPath(this.rootDir);
     // A crash can leave only manifest.json.bak — parseJsonFile recovers the
@@ -1354,10 +1349,10 @@ export class FileTableDiskStore extends FileTableStore {
       const path = manifestPath(this.rootDir);
       const result = parseJsonFile<TableSnapshotManifest | null>(path, null);
       // Forward version gate: refuse to load data written by a NEWER storage
-      // format instead of silently misreading it. Honest scope note: this only
-      // protects downgrades ONTO this build and later — the pre-#4708 builds
-      // never read the version at all, which is why the primary downgrade
-      // guard lives in the launcher/updater.
+      // format instead of silently misreading it. This only protects
+      // downgrades ONTO builds since #4708: older ones never read the version
+      // at all, which is why the primary downgrade guard lives in the
+      // launcher/updater.
       const manifestVersion = result.value?.version;
       declaredTableCounts = result.value?.tables;
       if (typeof manifestVersion === "number" && manifestVersion > this.storageVersion) {
@@ -1683,8 +1678,7 @@ export class FileTableDiskStore extends FileTableStore {
           this.staleShardFiles.set(table, stale);
         }
       }
-      // Belt-and-braces: the monolith preserved one global insertion order;
-      // concatenated shards interleave differently. Normalize the order so
+      // Concatenated shards interleave rows. Normalize the order so
       // consumers without an explicit orderBy see a deterministic sequence.
       combined.sort(
         (a, b) =>
@@ -1884,8 +1878,8 @@ export class FileTableDiskStore extends FileTableStore {
       const encoded = encodeShardKey(key);
       if (!effectiveDirty.has(key) && known.has(encoded)) continue;
       if (unloadedAtGrouping?.has(key) && !effectiveDirty.has(key)) continue;
-      // With skip-unchanged off and yielding set to false this is the plain
-      // serializeTableRows + atomicWriteFile it always was.
+      // With skip-unchanged off and yielding set to false this is a plain
+      // serializeTableRows + atomicWriteFile.
       const saveStartedAt = performance.now();
       const skipUnchanged = isStorageSkipUnchangedWritesEnabled();
       let text: string;
@@ -1908,10 +1902,9 @@ export class FileTableDiskStore extends FileTableStore {
       });
       logStorageStep("save", `${table}/${key}`, performance.now() - saveStartedAt, () => ({ chars: text.length }));
       known.add(encoded);
-      // Register the shard in the lazy discovery index too (#5592):
-      // discovery was boot-only, which was invisible while units never
-      // unloaded — but an EVICTED unit reloads through this index, and a
-      // chat created after boot would otherwise reload permanently empty.
+      // Register the shard in the lazy discovery index too (#5592): an
+      // EVICTED unit reloads through it, so a chat created after boot
+      // would otherwise reload permanently empty.
       if (LAZY_UNIT_TABLES.has(table)) {
         const discovered = this.lazyDiscoveredShards.get(table) ?? new Set<string>();
         discovered.add(encoded);
@@ -2063,7 +2056,7 @@ export class FileTableDiskStore extends FileTableStore {
 
   /**
    * Durable snapshot write. With `skipUnchanged` off (the default) this is
-   * exactly the atomicWriteFile call it replaces. With it on
+   * a plain atomicWriteFile. With it on
    * (STORAGE_SKIP_UNCHANGED_WRITES), the disk is skipped entirely when the
    * content fingerprint matches this process's last durable write to `path`
    * and the file still carries that write's size and mtime. Crash safety is

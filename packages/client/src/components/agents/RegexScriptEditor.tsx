@@ -59,7 +59,6 @@ import { OvChipInput, OvChipPicker, OvNum, OvSeg, OvToggle } from "../overhaul/L
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { toastDeleted } from "../../lib/deleted-toast";
 
-// Placement metadata
 const PLACEMENT_META: Record<RegexPlacement, { label: string; description: string }> = {
   ai_output: {
     label: "ui.agents.regexscripteditor.placementAiOutput",
@@ -247,7 +246,6 @@ export function RegexScriptEditor() {
 
   const isNew = regexDetailId === "__new__";
 
-  // Find existing DB row
   const dbRow = useMemo(() => {
     if (!regexDetailId || isNew || !regexScripts) return null;
     return (regexScripts as RegexScriptRow[]).find((r) => r.id === regexDetailId) ?? null;
@@ -363,7 +361,6 @@ export function RegexScriptEditor() {
     setTestInput("");
   }, [regexDetailId, dbRow, regexDetailDefaultCharacterIds, regexDetailDefaultPresetIds]);
 
-  // Regex validity check
   const regexError = useMemo(() => {
     if (!localFindRegex) return null;
     try {
@@ -1190,7 +1187,6 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Replace String */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.replaceWith")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1207,7 +1203,6 @@ export function RegexScriptEditor() {
             />
           </FieldGroup>
 
-          {/* Flags */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.regexFlags")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1237,7 +1232,6 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Placement */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.applyTo")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1371,7 +1365,6 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Trim Strings */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.trimStrings")}
             icon={<Minus size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1435,14 +1428,12 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Advanced Options */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.advancedOptions")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
             help={localizeUi("ui.agents.regexscripteditor.fineTuneWhenAndHowTheRegexRuns")}
           >
             <div className="space-y-3">
-              {/* Apply mode */}
               <div className="space-y-2">
                 <div className="text-xs font-medium">{localizeUi("ui.agents.regexscripteditor.applyMode")}</div>
                 <div className={cn("grid grid-cols-3 gap-2 max-sm:grid-cols-1", savesMessage && "opacity-50")}>
@@ -1482,7 +1473,6 @@ export function RegexScriptEditor() {
                 </label>
               </div>
 
-              {/* Order */}
               <div className="flex items-center gap-3">
                 <span className="text-xs font-medium w-24">
                   {localizeUi("ui.agents.regexscripteditor.executionOrder")}
@@ -1501,7 +1491,6 @@ export function RegexScriptEditor() {
                 </span>
               </div>
 
-              {/* Depth range */}
               <div className="flex items-center gap-3">
                 <span className="text-xs font-medium w-24">{localizeUi("ui.agents.regexscripteditor.depthRange")}</span>
                 <input
@@ -1545,7 +1534,6 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Live Test */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.liveTest")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}

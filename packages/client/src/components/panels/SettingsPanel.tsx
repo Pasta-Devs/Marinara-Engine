@@ -88,12 +88,7 @@ import {
   isPhoneWindowLayout,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
-import {
-  ANDROID_BRIDGE_READY_EVENT,
-  getAndroidBridgeToken,
-  getMarinaraAndroidBridge,
-  isMarinaraAndroidShell,
-} from "../../lib/android-bridge";
+import { ANDROID_BRIDGE_READY_EVENT, getAndroidBridgeToken, getMarinaraAndroidBridge } from "../../lib/android-bridge";
 import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import {
   extractImportantThemeCss,
@@ -507,13 +502,6 @@ function AndroidStatusBarSetting() {
     [t],
   );
 
-  let help = t("settings.application.androidStatusBar.unavailable");
-  if (supported) {
-    help = t("settings.application.androidStatusBar.help");
-  } else if (isMarinaraAndroidShell()) {
-    help = t("settings.application.androidStatusBar.updateRequired");
-  }
-
   return (
     <>
       <ToggleSetting
@@ -521,7 +509,11 @@ function AndroidStatusBarSetting() {
         label={t("settings.application.androidStatusBar.label")}
         checked={visible}
         onChange={handleChange}
-        help={help}
+        help={t(
+          supported
+            ? "settings.application.androidStatusBar.help"
+            : "settings.application.androidStatusBar.updateRequired",
+        )}
         disabled={!supported}
       />
       {typeof getMarinaraAndroidBridge()?.openLauncher === "function" && (
@@ -2200,6 +2192,8 @@ function GeneralSettings() {
   const enableStreaming = useUIStore((s) => s.enableStreaming);
   const toastPosition = useUIStore((s) => s.toastPosition);
   const setToastPosition = useUIStore((s) => s.setToastPosition);
+  const showPaidAgentConnectionWarning = useUIStore((s) => s.showPaidAgentConnectionWarning);
+  const setShowPaidAgentConnectionWarning = useUIStore((s) => s.setShowPaidAgentConnectionWarning);
   const showIllustratorReasonToasts = useUIStore((s) => s.showIllustratorReasonToasts);
   const setShowIllustratorReasonToasts = useUIStore((s) => s.setShowIllustratorReasonToasts);
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
@@ -2462,6 +2456,13 @@ function GeneralSettings() {
           />
           <span className="text-[var(--muted-foreground)]">{localizeUi("settings.notifications.position.help")}</span>
         </div>
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("paid-agent-connection-warning")}
+          label={localizeUi("connections.defaults.paidWarning")}
+          checked={showPaidAgentConnectionWarning}
+          onChange={setShowPaidAgentConnectionWarning}
+          help={localizeUi("settings.notifications.paidAgentWarning.help")}
+        />
         <ToggleSetting
           anchorId={getSettingsControlAnchorId("illustrator-reason-toasts")}
           label={localizeUi("settings.notifications.illustratorReasonToasts.label")}
@@ -5028,7 +5029,7 @@ function AppearanceSettings({
                 onChange={setChatListShowMessages}
                 help={localizeUi("settings.controls.chatListShowMessages.help")}
               />
-              <AndroidStatusBarSetting />
+              {hasSetting("android-status-bar") && <AndroidStatusBarSetting />}
             </div>
           </SettingsSection>
 
@@ -9552,6 +9553,14 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
               )}
+              <a
+                href="https://marinaraengine.net/privacy-policy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 self-start text-[var(--primary)] hover:underline max-md:min-h-11"
+              >
+                {localizeUi("settings.updates.privacyPolicy")} <ExternalLink size="0.6875rem" />
+              </a>
             </div>
           </div>
 
@@ -9577,7 +9586,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
 
           {serverLauncher && (
             <div className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-[0.6875rem] leading-relaxed ring-1 ring-[var(--border)]">
-              <p>{localizeUi("settings.updates.oldInstall.notice")}</p>
+              <p>
+                {localizeUi("settings.updates.oldInstall.notice")} {localizeUi("ui.app.oldInstall.headless")}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <OldInstallLinks launcher={serverLauncher} />
               </div>

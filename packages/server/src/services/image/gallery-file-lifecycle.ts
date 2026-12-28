@@ -160,26 +160,21 @@ function residentFingerprint(units: ReadonlySet<string>): string {
 }
 
 /**
- * The chat_images half of the reference check. The question is cross-chat by
- * design ("does ANY chat still reference this physical file?"), so the naive
- * filePath query cannot be scoped and permanently converted the whole table
- * to fully resident on the first image deletion (#5613). Instead: every
- * non-resident unit's shard file is read directly off disk (sound because a
- * non-resident unit can hold no unflushed state — #5616's invariant), a
- * shard the peek cannot interpret is handed to the real loader by key
- * (recovered from the filename, or by matching the encoding over the eager
- * chats table when the filename is the hash form), and everything resident
- * is answered LAST by one scan over the store's in-memory rows — which sees
- * every row regardless of its chatId shape (null and malformed owner keys
- * live in the pinned UNASSIGNED unit, unreachable by any per-key query) and
- * makes memory authoritative in both directions: an unflushed new row
- * counts, an unflushed delete does not resurrect through its stale shard
- * file. Running the memory scan last also makes mid-call interleavings safe:
- * anything a concurrent request writes or leases during this function's
- * awaits lands in memory and is seen. Only a shard that is unreadable AND
- * unattributable to any unit is assumed referenced, and only after the rest
- * of the sweep found nothing — the safe direction, since a false positive
- * keeps a file on disk while a false negative would delete a file another
+ * The chat_images half of the reference check. The question is cross-chat by design ("does ANY chat
+ * still reference this physical file?"), so a naive filePath query cannot be scoped and would keep
+ * the whole table resident from the first image deletion on (#5613). Instead: every non-resident
+ * unit's shard file is read directly off disk (sound because a non-resident unit can hold no
+ * unflushed state — #5616's invariant), a shard the peek cannot interpret is handed to the real
+ * loader by key (recovered from the filename, or by matching the encoding over the eager chats
+ * table when the filename is the hash form), and everything resident is answered LAST by one scan
+ * over the store's in-memory rows — which sees every row regardless of its chatId shape (null and
+ * malformed owner keys live in the pinned UNASSIGNED unit, unreachable by any per-key query) and
+ * makes memory authoritative in both directions: an unflushed new row counts, an unflushed delete
+ * does not resurrect through its stale shard file. Running the memory scan last also makes mid-call
+ * interleavings safe: anything a concurrent request writes or leases during this function's awaits
+ * lands in memory and is seen. Only a shard that is unreadable AND unattributable to any unit is
+ * assumed referenced, and only after the rest of the sweep found nothing — the safe direction,
+ * since a false positive keeps a file on disk while a false negative would delete a file another
  * chat still shows.
  */
 // Excluding a chat is precise after its gallery has been loaded (as in explicit image deletion).

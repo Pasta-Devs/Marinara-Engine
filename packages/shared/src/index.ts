@@ -43,6 +43,7 @@ export * from "./types/persona.js";
 export * from "./types/avatar-crop.js";
 export * from "./types/avatars.js";
 export * from "./types/app-errors.js";
+export * from "./types/provider-permissions.js";
 export * from "./types/regex.js";
 export * from "./types/export.js";
 export * from "./types/haptic.js";
@@ -202,6 +203,7 @@ export * from "./features/agents/tracker-portrait-rewrite-settings.js";
 export * from "./features/agents/tracker-character-fields.js";
 export * from "./features/agents/tracker-persona-fields.js";
 export * from "./features/agents/tracker-wardrobe-settings.js";
+export * from "./features/agents/custom-agent-trackers.js";
 export * from "./features/agents/writer-reference-settings.js";
 export {
   BUILT_IN_AGENT_MANIFESTS,

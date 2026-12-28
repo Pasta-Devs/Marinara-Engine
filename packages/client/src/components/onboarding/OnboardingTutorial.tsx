@@ -11,9 +11,10 @@ import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
+import { declineIntroductionQuestion, startIntroduction } from "../../lib/ai-introduction";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { motion } from "framer-motion";
-import { BookOpen, ChevronRight, GraduationCap, X } from "lucide-react";
+import { BookOpen, ChevronRight, GraduationCap, MessageCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -219,7 +220,7 @@ const STEPS: TourStep[] = [
     bodyKey: "onboarding.homeHub.body",
     side: "bottom",
     openHome: true,
-    sprite: { pose: "explaining" },
+    sprite: { pose: "greet" },
   },
   {
     target: "home-address",
@@ -469,16 +470,16 @@ const MOBILE_BREAKPOINT = 640;
 const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
 const TUTORIAL_DESKTOP_WIDTH = 340;
-const TUTORIAL_CARD_CLASS =
+export const TUTORIAL_CARD_CLASS =
   "mari-chrome-token-scope pointer-events-auto relative rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 // The card scrolls only when its step doesn't fit. A card that was a scroller all the time lost its frame, padding
 // and shadow on the tablet walkthrough's last step in Safari/WebKit (QC panel Dec 1, p8-25, p7-21).
 const TUTORIAL_CARD_SCROLL_CLASS = "overflow-x-hidden overflow-y-auto";
 // Skip is as big a target as Next (it was a bare word, and taps on it went astray on WebKit: QC panel 5, p5-09).
-const TUTORIAL_SECONDARY_BUTTON_CLASS =
+export const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "ov-hit-y flex items-center rounded-lg border border-[var(--marinara-chat-chrome-button-border)] px-4 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
 // Next / Get Started: the solid accent fill, so the main step reads at 4.5:1 (QC p7-10: accent text on grey was 2.8:1).
-const TUTORIAL_PRIMARY_BUTTON_CLASS =
+export const TUTORIAL_PRIMARY_BUTTON_CLASS =
   "ov-hit-y flex items-center gap-1.5 rounded-lg border border-transparent bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] active:scale-95";
 // Documentation and Teach me the AI basics: the plain secondary button (text on the secondary fill, at least 4.5:1).
 // The chrome's "active" tokens read as a disabled button at about 3.1:1 in some themes (QC panel 8, V-96).
@@ -575,7 +576,7 @@ function getTopbarBottom(): number {
   return Math.max(TOPBAR_FALLBACK_HEIGHT, topbar?.getBoundingClientRect().bottom ?? TOPBAR_FALLBACK_HEIGHT);
 }
 
-function getTutorialTopOffset(): number {
+export function getTutorialTopOffset(): number {
   return getTopbarBottom() + TUTORIAL_TOP_GAP;
 }
 
@@ -838,7 +839,6 @@ function TourCardContent({
   const closeLabel = localizeUi("onboarding.actions.closeTour");
   return (
     <>
-      {/* Professor Mari sprite */}
       {sprite && (
         <div className="mb-2 flex justify-center">
           <img
@@ -860,7 +860,6 @@ function TourCardContent({
         </h3>
       </div>
 
-      {/* Body */}
       <p className="mb-4 break-words text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
         {localizedBody.split("\n").map((line, i, arr) => (
           // Lists (one point per line) get a little air between points so they scan.
@@ -1363,6 +1362,8 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       // (QC panel 6, p4-14: it opened right after Skip on the device walkthrough).
       holdAiBasicsOfferThisSession();
       if (kind === "device") return;
+      // The last card offers the introduction to AI roleplay itself, so its question never follows the tour.
+      declineIntroductionQuestion();
       setCompleted(true);
       if (skipped) {
         // Skipping the tour answers the offer too, so it doesn't come back after a reload (QC panel 6, p2-15/p5-02).
@@ -1397,6 +1398,11 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   const teachBasics = useCallback(() => {
     commitDocsLanguage();
     finish(false, true);
+  }, [commitDocsLanguage, finish]);
+  const playIntroduction = useCallback(() => {
+    commitDocsLanguage();
+    finish(false);
+    startIntroduction();
   }, [commitDocsLanguage, finish]);
 
   // A step whose control isn't on screen yet (the sidebar is still switching views) keeps the card where
@@ -1566,11 +1572,19 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         options={docsLanguageOptions.length > 0 ? docsLanguageOptions : [{ code: "en", label: "English" }]}
       />
       {kind === "full" && isLast ? (
-        // The AI basics offer, inside the tour's last card instead of a window of its own after it.
-        <button type="button" onClick={teachBasics} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
-          <GraduationCap size="1rem" />
-          {localizeUi("onboarding.aiBasics.button")}
-        </button>
+        // The AI basics and the introduction to AI roleplay, inside the tour's last card instead of windows after it.
+        <>
+          <button type="button" onClick={teachBasics} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
+            <GraduationCap size="1rem" />
+            {localizeUi("onboarding.aiBasics.button")}
+          </button>
+          {overhaulEnabled ? (
+            <button type="button" onClick={playIntroduction} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
+              <MessageCircle size="1rem" />
+              {localizeUi("onboarding.introduction.entry")}
+            </button>
+          ) : null}
+        </>
       ) : null}
     </div>
   ) : undefined;

@@ -190,7 +190,6 @@ export function applyScripts(
       if (!options?.promptPresetId || !script.targetPromptPresetIds.includes(options.promptPresetId)) continue;
     }
 
-    // Depth range filtering
     if (options?.depth != null) {
       if (script.minDepth != null && options.depth < script.minDepth) continue;
       if (script.maxDepth != null && options.depth > script.maxDepth) continue;

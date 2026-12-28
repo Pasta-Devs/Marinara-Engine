@@ -260,9 +260,6 @@ else
     export MARINARA_EXPLICIT_NODE_HEAP=1
 fi
 
-# Resident chat cap (#5592): evict clean LRU chats from memory past this. 0 = off.
-export MARINARA_MAX_RESIDENT_CHATS="${MARINARA_MAX_RESIDENT_CHATS:-8}"
-
 AUTO_UPDATE_ENABLED_NORMALIZED=$(printf '%s' "${AUTO_UPDATE_ENABLED:-true}" | tr '[:upper:]' '[:lower:]' | tr -d '\r ')
 case "$AUTO_UPDATE_ENABLED_NORMALIZED" in
   0|false|no|off) AUTO_UPDATE_DISABLED=1 ;;

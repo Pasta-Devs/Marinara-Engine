@@ -132,6 +132,7 @@ export async function seedUIState(
       state: {
         chibiProfessorMariEnabled: false,
         chatWindowIntroDismissed: true,
+        aiIntroduction: { status: "no", card: null, choices: {}, made: {}, trail: [] },
         seasonalThemesDisabled: true,
         convoNotificationSound: false,
         rpNotificationSound: false,

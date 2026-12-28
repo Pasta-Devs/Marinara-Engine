@@ -211,7 +211,7 @@ const RESULTS_LOADING_WAIT_MS = 1500;
 const EARLY_ENTER_MS = 1000;
 
 /**
- * K5's last flip, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
+ * The last settings change, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
  * as the toast. ponytail: one slot, cleared by either Undo; a flip made in the Settings panel itself
  * is not tracked here.
  */
@@ -581,7 +581,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     [activeChatId, deferredQuery, omnibarContext.surface, slashAvailability],
   );
   const queryClient = useQueryClient();
-  // R2: the checkup of the open chat's newest message when it is a reply, from the cached page only.
+  // The checkup of the open chat's newest message when it is a reply, from the cached page only.
   const lastReplyFindings = useMemo(() => {
     if (!activeChat || activeChat.id !== activeChatId) return [];
     const newest = queryClient.getQueryData<{ pages: Message[][] }>(chatKeys.messages(activeChat.id))?.pages[0]?.at(-1);
@@ -1670,8 +1670,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         // The answer grew inside this row, so continuing carries it along. A streaming answer is not carried.
         escalateAside();
       } else {
-        // The row reads "Ask Mari: <your query>", so it sends. Enter always did;
-        // click used to open with the text unsent, which no title promised.
+        // The row reads "Ask Mari: <your query>", so a click sends, as Enter does.
         openProfessorMari(null, { submitDraft: true });
       }
       return;

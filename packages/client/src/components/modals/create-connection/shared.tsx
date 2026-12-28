@@ -21,7 +21,7 @@ import { JOB } from "../../../lib/connection-jobs";
 import { localPresetOf } from "../../../lib/local-server-presets";
 import type { DeviceItem } from "../../../hooks/use-device-setup";
 
-/** "On this device" (decision 32): built-in parts set up with their own controls, listed here so people find them. */
+/** "On this device": built-in parts set up with their own controls, listed here so people find them. */
 export type DeviceService = "local_model" | "tts" | "stt";
 export type MediaServiceId = `media:${string}` | `audio:${string}` | `decision:${string}` | `music:${string}`;
 export type ServiceId = APIProvider | DeviceService | MediaServiceId | HostedServiceId | typeof DECISION_BUILTIN;
@@ -33,14 +33,27 @@ export const DECISION_BUILTIN = "decision_builtin";
  * that also answers without an account.
  */
 export type HostedServiceId = "linkapi" | "aihorde" | "beavernet";
-export type HostedService = { name: string; baseUrl: string; keyUrl: string; anonymousKey?: string };
+export type HostedService = {
+  name: string;
+  baseUrl: string;
+  keyUrl: string;
+  anonymousKey?: string;
+  /** The service's own privacy policy, if it has one. */
+  privacyUrl?: string;
+};
 export const HOSTED_SERVICES: Record<HostedServiceId, HostedService> = {
-  linkapi: { name: "LinkAPI", baseUrl: "https://linkapi.ai/v1", keyUrl: "https://linkapi.ai/" },
+  linkapi: {
+    name: "LinkAPI",
+    baseUrl: "https://linkapi.ai/v1",
+    keyUrl: "https://linkapi.ai/",
+    privacyUrl: "https://linkapi.ai/privacy-policy",
+  },
   aihorde: {
     name: "AI Horde",
     baseUrl: "https://oai.aihorde.net/v1",
     keyUrl: "https://aihorde.net/register",
     anonymousKey: "0000000000",
+    privacyUrl: "https://aihorde.net/privacy",
   },
   beavernet: { name: "BeaverNet", baseUrl: "https://net.beaverai.org/v1", keyUrl: "https://net.beaverai.org/account" },
 };
@@ -60,6 +73,7 @@ export type MediaBackend = {
   description?: string;
   defaultBaseUrl: string;
   requiresApiKey: boolean;
+  privacyUrl?: string;
   image: boolean;
   video: boolean;
   /** A voice, decision or music source: its Model is an audio, decision or Music & Sound Effects row. */
@@ -75,6 +89,7 @@ export const JOB_BACKENDS: MediaBackend[] = [
     name: source.name,
     defaultBaseUrl: source.defaultBaseUrl,
     requiresApiKey: source.id === "elevenlabs",
+    privacyUrl: source.privacyUrl,
     image: false,
     video: false,
     job: "voice" as const,
@@ -96,6 +111,7 @@ export const JOB_BACKENDS: MediaBackend[] = [
     name: "TypeSafe",
     defaultBaseUrl: DECISION_SOURCE_BASE_URLS.typesafe,
     requiresApiKey: true,
+    privacyUrl: "https://typesafe.ai/legal/privacy-policy",
     image: false,
     video: false,
     job: "decision",
@@ -403,7 +419,7 @@ export function failureReason(
   return "other";
 }
 
-/** The service tile: its white brand mark on the brand colour (decision 34c), else an icon or the initials. */
+/** The service tile: its white brand mark on the brand colour, else an icon or the initials. */
 export function ServiceTile({ service, baseUrl, name }: { service: ServiceId; baseUrl?: string; name?: string }) {
   const media = mediaBackendOf(service);
   // A custom address: its brand comes from the URL.

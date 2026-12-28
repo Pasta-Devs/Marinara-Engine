@@ -129,7 +129,7 @@ function ignoreChatSettingsOutsidePointer(target: Element) {
 
 /** Props both the window and its loading placeholder pass to <FloatingWindow>. */
 export function getChatSettingsWindowProps(anchor: ChatToolbarFloatingPanelAnchor | undefined) {
-  // On phones the sheet opens beside the toolbar menu it came from, as it always has.
+  // On phones the sheet opens beside the toolbar menu it came from.
   const sheetStyle: CSSProperties | undefined =
     anchor && typeof window !== "undefined" && window.innerWidth < 768
       ? {

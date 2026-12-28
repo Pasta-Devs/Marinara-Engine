@@ -2459,7 +2459,10 @@ export function PersonaEditor() {
     </section>
   );
   return (
-    <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
+    <div
+      className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden"
+      data-card-editor={personaId ?? undefined}
+    >
       <CardExportDialog
         kind="persona"
         open={exportDialogOpen}

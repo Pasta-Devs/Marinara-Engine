@@ -69,8 +69,6 @@ function editIssues(game: Omit<GameWorld, "world" | "edits">, edits: unknown): s
   return worldTownEditIssues({ ...game, world: compileGameWorld(game) }, parsed.data);
 }
 
-/** Why a setup cannot be made as it asks: a Classic game is the Game Mode without a world, so it takes
- *  no setting kit, world, snapshot or story. Null when it holds together. */
 /** What a setup's chosen style refuses: a Classic game takes no kit, world or story, and an Overworld RPG
  *  game made with the choice needs its kit (or the snapshot's) and its world. A setup that names no style
  *  (one made before the choice) is read as before. */

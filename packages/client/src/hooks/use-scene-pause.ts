@@ -1,7 +1,8 @@
-// When the moving pictures of a scene draw nothing: the avatars and the weather.
+// When the moving pictures of a scene draw nothing: the avatars, the weather and the decorative loops.
 // Avatars run at 0 fps while the tab is hidden, the window is unfocused or the Appearance settings are open
 // (the app's own "effects paused" state from App.tsx), while their stage is off screen, and while a panel or
 // editor covers the chat. Weather stands still while the window is not in use and while the chat is covered.
+// Decorative loops follow the avatars' pause and also the 30-second rest; `at-rest:` in globals.css is the same for CSS.
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { matchesMediaQuery, TOUCH_ONLY_QUERY } from "./use-match-media";
 
@@ -20,6 +21,43 @@ function readEffectsPaused() {
 
 export function useEffectsPaused(): boolean {
   return useSyncExternalStore(subscribeEffectsPaused, readEffectsPaused, () => true);
+}
+
+function subscribeAtRest(onChange: () => void) {
+  const unsubscribe = subscribeEffectsPaused(onChange);
+  window.addEventListener("marinara:idle-rest", onChange);
+  return () => {
+    unsubscribe();
+    window.removeEventListener("marinara:idle-rest", onChange);
+  };
+}
+
+function readAtRest() {
+  return readEffectsPaused() || document.documentElement.dataset.marinaraIdleRest === "true";
+}
+
+/** Whether decorative loops hold still: effects are paused, or nobody has touched the app for 30 seconds. */
+export function useAtRest(): boolean {
+  return useSyncExternalStore(subscribeAtRest, readAtRest, () => true);
+}
+
+/** An interval for decoration. It stops at rest without rendering the component and goes on without catching up. */
+export function startDecorativeInterval(tick: () => void, delay: number) {
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const update = () => {
+    if (!readAtRest()) {
+      timer ??= setInterval(tick, delay);
+      return;
+    }
+    clearInterval(timer);
+    timer = undefined;
+  };
+  update();
+  const unsubscribe = subscribeAtRest(update);
+  return () => {
+    unsubscribe();
+    clearInterval(timer);
+  };
 }
 
 function readWindowInUse() {

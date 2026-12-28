@@ -5,6 +5,7 @@ import { generateCompatibleGameAudio } from "../game/compatible-audio.js";
 import { detectTTSAudioMimeType } from "./audio-content-type.js";
 import { sanitizeApiError } from "../llm/base-provider.js";
 import { privateErrorLogFields } from "../../lib/logger.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export interface GenerativeAudioProviderConfig {
   source: "elevenlabs" | "sunoapi" | "custom";
@@ -205,6 +206,7 @@ export async function generateAudioBytes(
   const api = async (path: string, body?: Record<string, unknown>) => {
     signal.throwIfAborted();
     const url = providerUrl(config, path);
+    requireProviderPermission(url.href);
     const response = await safeFetch(url, {
       method: body ? "POST" : "GET",
       headers,

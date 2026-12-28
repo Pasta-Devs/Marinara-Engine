@@ -1,10 +1,9 @@
-// Who an NPC is, read from the story, for a portrait asked for before anything described them (#10307 follow-up).
-// The Character Tracker is optional in a game, and with it off a name-only portrait request had nothing to draw
-// from or to save to the Journal, even when the story had introduced the NPC several times.
-import { sliceTextToLength } from "@marinara-engine/shared";
+// Who an NPC is, read from the story, for a portrait asked for before anything described them (#10307). The
+// Character Tracker is optional in a game, and with it off a name-only portrait request has nothing else to draw
+// from or to save to the Journal.
+import { normalizeCharacterLookupName, sliceTextToLength } from "@marinara-engine/shared";
 import type { ChatMessage } from "../llm/base-provider.js";
 import { parseGameJsonish } from "./jsonish.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 
 export type NpcStoryProfile = { description: string; gender: string | null; pronouns: string | null };
 

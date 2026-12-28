@@ -569,7 +569,7 @@ function resolveContentOffset(text: string, expected: unknown, savedAnchor: unkn
 
 /**
  * A saved anchor still in its place wins over one found elsewhere in the text, and the original place wins over a
- * later one, as it did before edits could move a result.
+ * later one.
  */
 function resolveRoleplayCommandContentOffset(
   text: string,

@@ -14,7 +14,6 @@
  * list to update. `omnibar-settings.test.ts` fails if a row ever points at an
  * id this file does not define.
  */
-import { isMarinaraAndroidShell } from "./android-bridge";
 import {
   SETTINGS_SECTION_BY_ID as ALL_SECTION_BY_ID,
   SETTINGS_SECTIONS as ALL_SETTINGS_SECTIONS,
@@ -22,6 +21,7 @@ import {
   type SettingsSectionId,
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
+import { isMarinaraAndroidShell } from "./android-bridge";
 import { RUNS_ON_PHONE } from "./build-flags";
 import { isInPhoneApp } from "./phone-app";
 
@@ -67,7 +67,7 @@ const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
   label: "App version",
   description: "Which version this app runs, and a refresh of the app.",
   descriptionKey: "settings.sections.updates.phoneDescription",
-  aliases: ["version", "release", "updates", "refresh app"],
+  aliases: ["version", "release", "updates", "refresh app", "privacy policy"],
 };
 /** In the phone apps: which Engine the app opens, the one on this phone or one on another device. */
 const APP_ENGINE_SECTION: SettingsSectionMeta = {
@@ -570,6 +570,16 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     aliases: ["error", "toast", "top", "bottom", "position"],
     keywords: ["toast position", "alert location"],
     kind: "Select",
+  },
+  {
+    id: "paid-agent-connection-warning",
+    sectionId: "notifications",
+    labelKey: "connections.defaults.paidWarning",
+    label: "Show paid agent connection warning",
+    description: "Warn when agents use your default agent connection. Your provider may charge for these calls.",
+    descriptionKey: "settings.notifications.paidAgentWarning.help",
+    aliases: ["paid account", "default agent connection", "billing", "tokens", "API charges", "popup"],
+    kind: "Toggle",
   },
   {
     id: "illustrator-reason-toasts",
@@ -2356,6 +2366,8 @@ const PHONE_APP_CONTROLS: readonly SettingsSearchableControlMeta[] = [
 export const hasSetting = (id: string) => {
   if (id === APP_ENGINE_SECTION.id) return IN_PHONE_APP;
   if (PHONE_SWITCHES_SECTIONS.some((section) => section.id === id)) return RUNS_ON_PHONE;
+  // Only the old Android app (android/) can show or hide the status bar: neither the phone apps nor a browser can.
+  if (id === "android-status-bar") return isMarinaraAndroidShell();
   if (NEEDS_BROWSER_NOTIFICATIONS.has(id)) return !isInPhoneApp() || "Notification" in window;
   return !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
 };

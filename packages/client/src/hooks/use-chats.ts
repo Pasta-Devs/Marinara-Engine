@@ -849,16 +849,13 @@ export function startRemoteTurnSync(
 }
 
 /**
- * Newest messages of a chat as one flat window, for read-only consumers
- * (sidebar hover peek, the Director secret-plot panel).
+ * Newest messages of a chat as one flat window, for read-only consumers (sidebar hover peek, the
+ * Director secret-plot panel), keyed by their limit.
  *
- * Deliberately does NOT share `chatKeys.messages` — that key ignores page size, so writing
- * a short slice into it would leave ChatArea's paginated view starting from a truncated
- * cache the next time that chat is opened. The reverse direction is just as important
- * (#4721): merely OBSERVING the shared key with a different pageSize overwrites the
- * transcript query's option closures (queryFn limit, getNextPageParam), because React
- * Query keeps one options set per key and the last observer wins. Read-only windows
- * belong here, keyed by their limit.
+ * Does NOT share `chatKeys.messages`. That key ignores page size, so a short slice written into it
+ * would leave ChatArea's paginated view starting from a truncated cache. Merely OBSERVING it with a
+ * different pageSize also breaks the transcript (#4721): React Query keeps one options set per key
+ * and the last observer wins (queryFn limit, getNextPageParam).
  */
 export function useChatMessagePeek(chatId: string | null, limit = 4, enabled = false) {
   return useQuery({
@@ -1420,16 +1417,11 @@ export function captureChatMetadataVersion(chatId: string) {
 }
 
 /**
- * Prepare a SERVER SNAPSHOT for a cache write without letting it revert
- * newer local metadata edits (#5641). The per-field version guard used to
- * live only inside useUpdateChatMetadata; every other mutation wrote its
- * response chat back raw, so a response produced before a metadata PATCH but
- * consumed after it replaced the whole chat — momentarily (or, with no
- * refetch pending, until reload) flipping recently-edited fields back and
- * unmounting the settings sections they gate. Non-metadata fields stay
- * server-authoritative, matching these writers' previous behavior. A field
- * the server response OMITS keeps its cached value until the next refetch —
- * the callers that need deletion semantics already invalidate the detail
+ * Prepare a SERVER SNAPSHOT for a cache write without letting it revert newer local metadata edits
+ * (#5641). A response produced before a metadata PATCH but consumed after it would otherwise
+ * replace the whole chat, flip recently edited fields back and unmount the settings sections they
+ * gate. Non-metadata fields stay server-authoritative. A field the server response OMITS keeps its
+ * cached value until the next refetch; callers that need deletion semantics invalidate the detail
  * query alongside their write.
  */
 export function guardServerChatSnapshot(qc: QueryClient, chat: Chat, versionAtRequest: number): Chat {
@@ -3208,7 +3200,6 @@ function refreshSyncedStory(qc: ReturnType<typeof useQueryClient>, result: Swipe
   qc.invalidateQueries({ queryKey: chatKeys.messagePeek(storyId) });
 }
 
-/** Set the active swipe for a message */
 export function useSetActiveSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({

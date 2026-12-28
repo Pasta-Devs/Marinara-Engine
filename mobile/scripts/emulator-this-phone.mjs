@@ -7,28 +7,9 @@
 //
 // --engine: an Engine on this machine that needs no login (see emulator-smoke.mjs), for the other choice.
 // --release: the release build, signed with any key so that the emulator installs it. Without it that part is left out.
-// It checks, in this order:
-// - a fresh install shows the start button alone and starts nothing; the small text under it opens the connect box in its
-//   place, with the keyboard, and Back and the box's own button close it; TalkBack's tree names what shows, and no more;
-//   at 360 dp nothing scrolls, in portrait and landscape, with the keyboard open;
-// - a tap on the button: the Engine's Home, and Home again after the app was killed, without the button;
-// - the connect box's Scan: Android asks for the camera then and only once, and the box says how to allow it after a no;
-//   with the camera allowed there is a picture, and leaving the app stops it; an Engine's page gets no camera even then,
-//   and its field for a new photo opens Android's picker with the camera refused as well as allowed;
-// - TalkBack's tree holds the whole connect box each time that Change server opens it after a page with much text, and
-//   Back closes a box that Change server opened over an open one;
-// - Settings > Advanced in the phone's Engine leads to the connect box, and from the Engine on this machine to the start
-//   button: only by a tap, not from a script, another address or a frame, and a draft just typed is still there after;
-//   the User-Agent holds the app's name;
-// - the Engine on this machine: the phone's Engine stops, and neither that Engine's page nor a frame of the app's own
-//   page inside it can start it again; the next launch opens that Engine;
-// - the app's notifications from that Engine's page: the client's switch has Android ask, a no is named there and not
-//   asked again, and after a yes in Android's settings a reply that ends behind Home gets one;
-// - back to the phone; the renderer ended three times in a row; a start that fails, then the other Engine and back; a
-//   WebView that is too old;
-// - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. Its core's
-//   channels go over sockets (CoreSockets.java). It has no driver. The emulator's Android opens every app's web views to
-//   DevTools; a phone's keeps a release build's shut.
+// mobile/README.md, "Testing the choice", describes the checks. The emulator's Android opens every app's web views to
+// DevTools, the release build's too; a phone's keeps a release build's shut.
+//
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out, and after a failure
 // the whole tree that TalkBack gets, beside the screenshot (this-phone-failed-<n>.xml).
@@ -267,6 +248,7 @@ const CONTROLS = [
   strings.scan.label,
   strings.connect,
   strings.hintLink,
+  strings.privacy,
   strings.notices.title,
 ];
 /** Taps a view as a finger does. @param {string} name */
@@ -357,13 +339,14 @@ const click = (what, name) =>
   );
 /** Makes a chat in the Engine that shows, opens it, and opens Settings > Advanced over it. Answers the chat's id. */
 async function openAdvanced(/** @type {string} */ origin) {
-  // The tutorial of a first visit closes whatever chat is open.
+  // The tutorial of a first visit closes whatever chat is open, and a question comes after it.
   await waitFor(
     "the end of the tutorial",
     () =>
       shown().run(`(() => {
-        [...document.querySelectorAll("button")].find((one) => one.innerText.trim() === "Skip Tutorial")?.click();
-        return JSON.parse(localStorage.getItem("marinara-engine-ui"))?.state.hasCompletedOnboarding === true;
+        [...document.querySelectorAll("button")].find((one) => ["Skip Tutorial", "No"].includes(one.innerText.trim()))?.click();
+        const state = JSON.parse(localStorage.getItem("marinara-engine-ui"))?.state;
+        return state?.hasCompletedOnboarding === true && state.aiIntroduction?.status !== "new";
       })()`),
     60_000,
     250,
@@ -393,7 +376,7 @@ const changeLink = () =>
     () =>
       shown().run(`(async () => {
         const welcome = [...document.querySelectorAll("button")].find((one) =>
-          one.getClientRects().length && ["Skip Tutorial", "Got it"].includes(one.innerText.trim()));
+          one.getClientRects().length && ["Skip Tutorial", "No", "Got it"].includes(one.innerText.trim()));
         if (welcome) return welcome.click(), null;
         const link = document.querySelector('a[href="${CHANGE}"]');
         if (!link) return null;
@@ -448,7 +431,7 @@ await part("a fresh install shows one button, and the connect box in its place a
   report.webView = now.webView;
   assert.equal(now.core, false, "nothing starts without a tap");
   assert.equal(interfaceListens(), false);
-  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
+  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.privacy, strings.notices.title]);
   screenshot("1-start");
 
   await tap(text.connect);
@@ -466,7 +449,7 @@ await part("a fresh install shows one button, and the connect box in its place a
   await waitFor("Back to close the box", async () => (await choices()).view === "start", 10_000);
   assert.equal((await choices()).focus, "start", "the focus is on the start button");
   assert.ok(inFront(), "the app is still in front");
-  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
+  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.privacy, strings.notices.title]);
   await openBox();
   await waitFor("the keyboard", keyboard, 20_000);
   await tap(strings.back);
@@ -506,7 +489,7 @@ await part("the layout at 360 dp: nothing scrolls", async () => {
     ])) {
       adb("shell", `settings put system user_rotation ${rotation}`);
       await waitFor(name, () => shown().run(`(innerWidth < innerHeight) === ${rotation === 0}`), 20_000);
-      await measure(`1-${name}`, "#title", "#start", "#open-box", "#notices-link");
+      await measure(`1-${name}`, "#title", "#start", "#open-box", "#privacy-link", "#notices-link");
       await openBox();
       await waitFor("the keyboard", keyboard, 20_000);
       await measure(`1-${name}-keyboard`, "#back", "#address", "#scan", "form [type=submit]");
@@ -518,7 +501,16 @@ await part("the layout at 360 dp: nothing scrolls", async () => {
       await measure(`1-${name}-keyboard-error`, "#back", "#address", "#error", "form [type=submit]");
       pressBack();
       await waitFor("the keyboard to go", () => !keyboard(), 20_000);
-      await measure(`1-${name}-error`, "#back", "#address", "#error", "form [type=submit]", "#hint a", "#notices-link");
+      await measure(
+        `1-${name}-error`,
+        "#back",
+        "#address",
+        "#error",
+        "form [type=submit]",
+        "#hint a",
+        "#privacy-link",
+        "#notices-link",
+      );
       pressBack();
       await waitFor("the box to close", async () => (await choices()).view === "start", 10_000);
       await shown().run(`document.getElementById("address").value = "", true`);

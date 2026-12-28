@@ -401,8 +401,7 @@ export class PersonalServerExtensionRuntime {
           }
           if (heartbeatStats.mtimeMs > lastHeartbeat) lastHeartbeat = heartbeatStats.mtimeMs;
           if (resumedAfterPause) lastHeartbeat = Math.max(lastHeartbeat, watchdogTickAt);
-          // Five missed heartbeats at the 5s cadence — the same missed-beat
-          // multiple the old 1s/5s pair allowed (#4706).
+          // Five missed heartbeats at the 5s cadence (#4706).
           if (Date.now() - lastHeartbeat <= SANDBOX_HEARTBEAT_STALE_MS) return;
           active.expectedStop = true;
           this.statuses.set(extension.id, {
@@ -522,9 +521,8 @@ export class PersonalServerExtensionRuntime {
           pollingOutput = false;
         }
       };
-      // #4706: self-scheduling timeout chain instead of a fixed 25ms interval —
-      // hot while the handshake is pending or traffic moved recently, 1s at
-      // idle. The stored handle is REASSIGNED on every tick; clearing a stale
+      // #4706: self-scheduling timeout chain — hot while the handshake is pending or traffic moved
+      // recently, 1s at idle. The stored handle is REASSIGNED on every tick; clearing a stale
       // handle from a previous tick would leave the live timer running.
       const scheduleOutputPoll = (delayMs?: number) => {
         if (pollChainStopped) return;

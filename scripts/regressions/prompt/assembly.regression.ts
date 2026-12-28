@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { isAgentAvailableInChatMode, type ChatMLMessage } from "../../../packages/shared/src/index.js";
 import {
   appendNonLeadingSystemMessagesToLastUser,
-  appendReadableAttachmentsToContent,
   appendSeparateAgentInjectionMessage,
   postProcessMessages,
   shouldEnableAgentsForGeneration,
   shouldInjectIdentityFallback,
   type SimpleMessage,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
+import { appendReadableAttachmentsToContent } from "../../../packages/server/src/services/generation/prompt-attachments.js";
 import {
   orderCharacterMarkerFields,
   resolveCharacterMarkerFields,

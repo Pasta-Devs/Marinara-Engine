@@ -10,6 +10,8 @@ import {
   Fragment,
   Suspense,
   lazy,
+  memo,
+  useSyncExternalStore,
   useRef,
   useEffect,
   useLayoutEffect,
@@ -17,13 +19,15 @@ import {
   useId,
   useMemo,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChevronUp, Puzzle } from "lucide-react";
-import { ConversationMessage } from "./ConversationMessage";
+import { ConversationMessage, type ConversationMessagePart } from "./ConversationMessage";
+import { IMAGE_URL_RE } from "./ConversationMessageShared";
 import { ConversationInput } from "./ConversationInput";
 import { ChatJumpToLatest } from "./ChatJumpToLatest";
 import { useChatStickToBottom } from "../../hooks/use-chat-stick-to-bottom";
@@ -110,7 +114,7 @@ interface ConversationViewProps {
   failedReplyMessageId?: string | null;
   failedReplyReason?: string;
   onRetryFailedReply?: () => void;
-  /** R2: the reply that gets the checkup's quiet line, and the line itself. */
+  /** The reply that gets the checkup's quiet line, and the line itself. */
   replyCheckupMessageId?: string | null;
   replyCheckup?: ReactNode;
   onSetActiveSwipe: (messageId: string, index: number) => void;
@@ -217,12 +221,18 @@ function isListBlockLine(line: string) {
   return isListLine(line) || LIST_CONTINUATION_LINE_RE.test(line);
 }
 
-function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
-  const blocks: string[][] = [];
+function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[] {
+  const blocks: ConversationMessagePart[] = [];
+  let lastProseLine: number | undefined;
   let index = 0;
 
   while (index < lines.length) {
     const line = lines[index]!;
+
+    if (!line.trim()) {
+      index++;
+      continue;
+    }
 
     if (CODE_FENCE_LINE_RE.test(line)) {
       const block = [line];
@@ -233,7 +243,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         index++;
         if (CODE_FENCE_LINE_RE.test(nextLine)) break;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
@@ -244,7 +254,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         block.push(lines[index]!);
         index++;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
@@ -255,7 +265,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         block.push(lines[index]!);
         index++;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
@@ -266,11 +276,14 @@ function chunkAssistantMarkdownBlocks(lines: string[]): string[][] {
         block.push(lines[index]!);
         index++;
       }
-      blocks.push(block);
+      blocks.push({ text: block.join("\n") });
       continue;
     }
 
-    blocks.push([line]);
+    // Each line still gets its own reveal and display macros. Join adjacent prose only for layout.
+    const prose = !IMAGE_URL_RE.test(line.trim());
+    blocks.push({ text: line, continuesParagraph: prose && lastProseLine === index - 1 });
+    if (prose) lastProseLine = index;
     index++;
   }
 
@@ -285,7 +298,6 @@ function splitAssistantContentLines(content: string, charName?: string | null): 
     const t = line.trim();
     const isCodeFence = CODE_FENCE_LINE_RE.test(line);
 
-    if (!inCodeBlock && !t) continue;
     if (!inCodeBlock && charName && (t === charName || t === `${charName}:`)) continue;
 
     lines.push(line);
@@ -297,6 +309,89 @@ function splitAssistantContentLines(content: string, charName?: string | null): 
 
   return lines;
 }
+
+function buildStreamingBubblePreview(content: string, charName?: string) {
+  if (!content.trim()) return "";
+  const cleaned = content
+    .replace(/^(\s*\[\d{1,2}[:.]\d{2}\]\s*)+/gm, "")
+    .replace(/^(\s*\[\d{1,2}\.\d{1,2}\.\d{4}\]\s*)+/gm, "")
+    .trimStart();
+  const cutoffs: number[] = [];
+
+  const blankLineMatches = cleaned.matchAll(/\n\s*\n/g);
+  for (const match of blankLineMatches) {
+    if (typeof match.index === "number") cutoffs.push(match.index + match[0].length);
+  }
+
+  const lastNewlineIndex = cleaned.lastIndexOf("\n");
+  if (lastNewlineIndex >= 0) cutoffs.push(lastNewlineIndex + 1);
+
+  const sentenceMatches = cleaned.matchAll(/[.!?…]["')\]]?(?=\s|$)/g);
+  for (const match of sentenceMatches) {
+    if (typeof match.index === "number") cutoffs.push(match.index + match[0].length);
+  }
+
+  const cutoff = Math.max(0, ...cutoffs);
+  if (cutoff <= 0) return "";
+  const lines = splitAssistantContentLines(cleaned.slice(0, cutoff).trim(), charName);
+  return lines.join("\n").trim();
+}
+
+const noSubscription = () => () => {};
+
+// Keep the saved message mounted during regeneration. Only the live row subscribes to the buffers.
+const ConversationRow = memo(function ConversationRow({
+  message,
+  onStreamUpdate,
+  speakerName,
+  draft = false,
+  thinkingLabel,
+  ...props
+}: ComponentProps<typeof ConversationMessage> & {
+  onStreamUpdate?: () => void;
+  speakerName?: string;
+  draft?: boolean;
+  thinkingLabel?: string;
+}) {
+  const live = !!onStreamUpdate;
+  const streamBuffer = useThrottledStreamBuffer(live);
+  const thinkingBuffer = useSyncExternalStore(live ? useChatStore.subscribe : noSubscription, () =>
+    live ? useChatStore.getState().thinkingBuffer : "",
+  );
+  const bubble = live && props.messageStyle === "bubble";
+  const [preview, setPreview] = useState<ConversationMessagePart[]>();
+  useEffect(() => {
+    if (!bubble) return;
+    const next = buildStreamingBubblePreview(streamBuffer, speakerName);
+    // Keep a finished sentence visible while the next one is incomplete.
+    setPreview((current) => (next.length > (current?.[0]?.text.length ?? 0) ? [{ text: next }] : current));
+  }, [bubble, speakerName, streamBuffer]);
+  useEffect(() => onStreamUpdate?.(), [onStreamUpdate, streamBuffer, thinkingBuffer, preview]);
+
+  const content = bubble ? "" : streamBuffer || (thinkingBuffer && thinkingLabel ? thinkingLabel : message.content);
+  // In bubble mode the text between complete sentences does not reach the row.
+  const liveMessage = useMemo(() => {
+    if (!live) return message;
+    const extra = typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
+    return {
+      ...message,
+      content,
+      // A new swipe has neither the previous illustration nor its thoughts.
+      extra: { ...extra, attachments: null, thinking: thinkingBuffer || null },
+    };
+  }, [live, message, content, thinkingBuffer]);
+  if (!live) return <ConversationMessage {...props} message={message} />;
+  return (
+    <ConversationMessage
+      {...props}
+      message={liveMessage}
+      isStreaming={draft || !!(streamBuffer || thinkingBuffer)}
+      originalContent={props.originalContent ?? (!draft && content !== message.content ? message.content : undefined)}
+      contentParts={preview}
+      visiblePartCount={preview?.length}
+    />
+  );
+});
 
 // Module-level set that remembers which message keys have been "seen" across
 // component remounts. This prevents stagger animations and notification sounds
@@ -419,7 +514,6 @@ export function ConversationView({
   onAbandonScene,
 }: ConversationViewProps) {
   const { t: localizeUi } = useUiTranslation();
-  const { t } = useTranslation();
   // Day separators are stored in renderedItems, so the memo below re-runs when the UI language changes.
   const locale = uiLocale();
   useRenderTimer("convo-messages"); // [#3104 diagnostic]
@@ -447,8 +541,7 @@ export function ConversationView({
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
   const turnGamePackages = selectConversationTurnGamePackages(installedCapabilities);
   const hasLiveStream = isStreaming;
-  const streamBuffer = useThrottledStreamBuffer();
-  const thinkingBuffer = useChatStore((s) => s.thinkingBuffer);
+  const hasStreamContent = useChatStore((s) => !!(s.streamBuffer || s.thinkingBuffer));
   const regenerateMessageId = useChatStore((s) => s.regenerateMessageId);
   const streamingCharacterId = useChatStore((s) => s.streamingCharacterId);
   const typingCharacterName = useChatStore((s) => s.typingCharacterName);
@@ -509,24 +602,20 @@ export function ConversationView({
       streamHadContentRef.current = false;
       return;
     }
-    if (streamBuffer || thinkingBuffer) streamHadContentRef.current = true;
-  }, [hasLiveStream, streamBuffer, thinkingBuffer]);
+    if (hasStreamContent) streamHadContentRef.current = true;
+  }, [hasLiveStream, hasStreamContent]);
   const isStreamWindingDown =
-    hasLiveStream &&
-    conversationMessageStyle === "bubble" &&
-    !streamBuffer &&
-    !thinkingBuffer &&
-    streamHadContentRef.current;
+    hasLiveStream && conversationMessageStyle === "bubble" && !hasStreamContent && streamHadContentRef.current;
 
   const shouldRenderLiveStreamMessage =
     hasLiveStream &&
     !delayedCharacterInfo &&
     !regenerateMessageId &&
     !isStreamWindingDown &&
-    (conversationMessageStyle === "bubble" || !!streamBuffer || !!thinkingBuffer);
+    (conversationMessageStyle === "bubble" || hasStreamContent);
   const overhaulActive = useOverhaulActive();
   const showTypingIndicator =
-    hasLiveStream && !delayedCharacterInfo && !streamBuffer && !thinkingBuffer && conversationMessageStyle !== "bubble";
+    hasLiveStream && !delayedCharacterInfo && !hasStreamContent && conversationMessageStyle !== "bubble";
 
   // Per-scheme conversation gradient from settings. When a scheme's values are
   // still the defaults, use CSS variables so visual themes can override the
@@ -723,8 +812,7 @@ export function ConversationView({
     }
   }, [
     newestMsgId,
-    streamBuffer,
-    thinkingBuffer,
+    hasStreamContent,
     hasLiveStream,
     delayedCharacterInfo,
     typingCharacterName,
@@ -887,7 +975,7 @@ export function ConversationView({
           msg: Message;
           isGrouped: boolean;
           index: number;
-          contentParts?: string[];
+          contentParts?: ConversationMessagePart[];
           groupSegmentCount?: number;
           rawContent?: string;
           bubbleGroupPosition: "single" | "first" | "middle" | "last";
@@ -943,14 +1031,14 @@ export function ConversationView({
         groupingContent.includes("<speaker=") ||
         groupSegmentCount > 0 ||
         hasNamePrefixFormat(groupingContent, knownNames);
-      let contentParts: string[] | undefined;
+      let contentParts: ConversationMessagePart[] | undefined;
       if (conversationMessageStyle === "classic" && msg.role === "assistant" && msg.content && !hasGroupFormat) {
         const cleaned = stripTimestamps(msg.content);
         // Strip lines that are just the character's name (LLM prefixing in group individual mode)
         const charName = msg.characterId ? characterMap.get(msg.characterId)?.name : null;
         const lines = splitAssistantContentLines(cleaned, charName);
         if (lines.length > 1) {
-          contentParts = chunkAssistantMarkdownBlocks(lines).map((block) => block.join("\n"));
+          contentParts = chunkAssistantMarkdownBlocks(lines);
         }
       }
 
@@ -998,7 +1086,7 @@ export function ConversationView({
       chatId,
       role: "assistant",
       characterId: liveStreamCharacterId,
-      content: conversationMessageStyle === "bubble" ? "" : streamBuffer,
+      content: "",
       activeSwipeIndex: 0,
       swipeCount: 0,
       createdAt: new Date().toISOString(),
@@ -1007,75 +1095,40 @@ export function ConversationView({
         isGenerated: true,
         tokenCount: null,
         generationInfo: null,
-        thinking: thinkingBuffer || null,
       },
     };
-  }, [
-    chatId,
-    conversationMessageStyle,
-    liveStreamCharacterId,
-    shouldRenderLiveStreamMessage,
-    streamBuffer,
-    thinkingBuffer,
-  ]);
+  }, [chatId, liveStreamCharacterId, shouldRenderLiveStreamMessage]);
 
-  const buildStreamingBubblePreview = useCallback(
-    (content: string, characterId: string | null) => {
-      if (conversationMessageStyle !== "bubble" || !content.trim()) return "";
-      const cleaned = content
-        .replace(/^(\s*\[\d{1,2}[:.]\d{2}\]\s*)+/gm, "")
-        .replace(/^(\s*\[\d{1,2}\.\d{1,2}\.\d{4}\]\s*)+/gm, "")
-        .trimStart();
-      const cutoffs: number[] = [];
-
-      const blankLineMatches = cleaned.matchAll(/\n\s*\n/g);
-      for (const match of blankLineMatches) {
-        if (typeof match.index === "number") cutoffs.push(match.index + match[0].length);
-      }
-
-      const lastNewlineIndex = cleaned.lastIndexOf("\n");
-      if (lastNewlineIndex >= 0) cutoffs.push(lastNewlineIndex + 1);
-
-      const sentenceMatches = cleaned.matchAll(/[.!?…]["')\]]?(?=\s|$)/g);
-      for (const match of sentenceMatches) {
-        if (typeof match.index === "number") cutoffs.push(match.index + match[0].length);
-      }
-
-      const cutoff = Math.max(0, ...cutoffs);
-      if (cutoff <= 0) return "";
-      const charName = characterId ? characterMap.get(characterId)?.name : null;
-      const lines = splitAssistantContentLines(cleaned.slice(0, cutoff).trim(), charName);
-      return lines.join("\n").trim();
-    },
-    [characterMap, conversationMessageStyle],
+  // Key the preview by speaker as well as message. A group turn clears the buffer
+  // and switches speakers together, and each speaker starts a new bubble.
+  const renderDraft = (message: Message, depth: number) => (
+    <ConversationRow
+      key={`${chatId}:${message.id}:${liveStreamCharacterId}:${conversationMessageStyle}`}
+      message={message as any}
+      onStreamUpdate={scheduleStreamScrollToBottom}
+      speakerName={liveStreamCharacterId ? characterMap.get(liveStreamCharacterId)?.name : undefined}
+      draft
+      isGrouped={false}
+      hideActions
+      onDelete={onDelete}
+      onRegenerate={onRegenerate}
+      onEdit={onEdit}
+      onSetActiveSwipe={onSetActiveSwipe}
+      onToggleHiddenFromAI={onToggleHiddenFromAI}
+      onPeekPrompt={onPeekPrompt}
+      isLastAssistantMessage={false}
+      characterMap={characterMap}
+      personaInfo={personaInfo as any}
+      emojiMap={conversationEmojiMap}
+      stickerMap={conversationStickerMap}
+      chatCharacterIds={chatCharIds}
+      messageDepth={depth}
+      hasDraftInput={hasDraftInput}
+      messageStyle={conversationMessageStyle}
+      bubbleGroupPosition="single"
+      translationDisplayOnly={chatMeta.translationDisplayOnly === true}
+    />
   );
-
-  const streamingDraftKey =
-    hasLiveStream && conversationMessageStyle === "bubble" && !delayedCharacterInfo
-      ? `${chatId}:${regenerateMessageId ?? "new"}:${liveStreamCharacterId ?? "assistant"}`
-      : null;
-  const [streamingBubbleDraft, setStreamingBubbleDraft] = useState<{ key: string; text: string }>({
-    key: "",
-    text: "",
-  });
-
-  useEffect(() => {
-    if (!streamingDraftKey) {
-      setStreamingBubbleDraft((current) => (current.key || current.text ? { key: "", text: "" } : current));
-      return;
-    }
-
-    const nextPreview = buildStreamingBubblePreview(streamBuffer, liveStreamCharacterId);
-    setStreamingBubbleDraft((current) => {
-      if (current.key !== streamingDraftKey) return { key: streamingDraftKey, text: nextPreview };
-      if (nextPreview.length > current.text.length) return { key: streamingDraftKey, text: nextPreview };
-      return current;
-    });
-  }, [buildStreamingBubblePreview, liveStreamCharacterId, streamBuffer, streamingDraftKey]);
-
-  const streamingBubblePreview =
-    streamingDraftKey && streamingBubbleDraft.key === streamingDraftKey ? streamingBubbleDraft.text : "";
-  const liveStreamContentParts = streamingBubblePreview ? [streamingBubblePreview] : undefined;
 
   // Staggered reveal for assistant display parts
   // Reveal chunks inside one real message so Classic gets cadence without fake rows.
@@ -1473,25 +1526,9 @@ export function ConversationView({
           const { msg, isGrouped } = item;
           const isRegenerating = hasLiveStream && regenerateMessageId === msg.id;
           const isBubbleRegenerating = isRegenerating && conversationMessageStyle === "bubble";
-          const hasStreamContent = isRegenerating && !isBubbleRegenerating && (!!streamBuffer || !!thinkingBuffer);
-          // Strip old-swipe attachments during classic regeneration so a previous
-          // illustration doesn't linger while new text is streaming in. Bubble
-          // regeneration keeps the real message stable and renders a separate
-          // presentation-only draft row below it.
-          const displayMsg =
-            isRegenerating && !isBubbleRegenerating
-              ? (() => {
-                  const parsed = typeof msg.extra === "string" ? JSON.parse(msg.extra) : (msg.extra ?? {});
-                  return {
-                    ...msg,
-                    content: streamBuffer || (thinkingBuffer ? t("chat.message.thinking") : msg.content),
-                    // Only the live buffer belongs here: falling back to the
-                    // previous swipe's thinking would show stale thoughts in
-                    // the viewer while the replacement is still streaming.
-                    extra: { ...parsed, attachments: null, thinking: thinkingBuffer || null },
-                  };
-                })()
-              : msg;
+          // Classic streams the new swipe in place. Bubble keeps the saved swipe
+          // visible alongside a separate draft until the replacement arrives.
+          const streamInPlace = isRegenerating && !isBubbleRegenerating;
           const contentParts = isRegenerating ? undefined : item.contentParts;
           const visiblePartCount = contentParts ? (visiblePartCounts[item.key] ?? contentParts.length) : undefined;
           const visibleSegmentCount =
@@ -1499,7 +1536,6 @@ export function ConversationView({
               ? (visibleSegmentCounts[item.key] ?? item.groupSegmentCount)
               : undefined;
           const messageDepth = Math.max(0, totalMessageCount - 1 - item.index);
-          const originalContent = item.rawContent ?? (displayMsg.content !== msg.content ? msg.content : undefined);
           const regenerationDraftMessage =
             isBubbleRegenerating && !isStreamWindingDown
               ? ({
@@ -1510,19 +1546,18 @@ export function ConversationView({
                   swipeCount: 0,
                   extra: {
                     ...(typeof msg.extra === "string" ? JSON.parse(msg.extra) : (msg.extra ?? {})),
-                    attachments: null,
                     displayText: null,
-                    thinking: thinkingBuffer || null,
                   },
                 } as Message)
               : null;
 
           return (
             <Fragment key={item.key}>
-              <ConversationMessage
+              <ConversationRow
                 key={msg.id}
-                message={displayMsg as any}
-                isStreaming={hasStreamContent}
+                message={msg as any}
+                onStreamUpdate={streamInPlace ? scheduleStreamScrollToBottom : undefined}
+                thinkingLabel={streamInPlace ? localizeUi("chat.message.thinking") : undefined}
                 isGrouped={isGrouped}
                 onDelete={onDelete}
                 onRegenerate={onRegenerate}
@@ -1553,69 +1588,15 @@ export function ConversationView({
                 visiblePartCount={visiblePartCount}
                 visibleSegmentCount={visibleSegmentCount}
                 bubbleGroupPosition={item.bubbleGroupPosition}
-                originalContent={originalContent}
+                originalContent={item.rawContent}
                 translationDisplayOnly={chatMeta.translationDisplayOnly === true}
               />
-              {regenerationDraftMessage && (
-                <ConversationMessage
-                  key={regenerationDraftMessage.id}
-                  message={regenerationDraftMessage as any}
-                  isStreaming
-                  isGrouped={false}
-                  hideActions
-                  onDelete={onDelete}
-                  onRegenerate={onRegenerate}
-                  onEdit={onEdit}
-                  onSetActiveSwipe={onSetActiveSwipe}
-                  onToggleHiddenFromAI={onToggleHiddenFromAI}
-                  onPeekPrompt={onPeekPrompt}
-                  isLastAssistantMessage={false}
-                  characterMap={characterMap}
-                  personaInfo={personaInfo as any}
-                  emojiMap={conversationEmojiMap}
-                  stickerMap={conversationStickerMap}
-                  chatCharacterIds={chatCharIds}
-                  messageDepth={messageDepth}
-                  hasDraftInput={hasDraftInput}
-                  messageStyle={conversationMessageStyle}
-                  contentParts={liveStreamContentParts}
-                  visiblePartCount={liveStreamContentParts?.length}
-                  bubbleGroupPosition="single"
-                  translationDisplayOnly={chatMeta.translationDisplayOnly === true}
-                />
-              )}
+              {regenerationDraftMessage && renderDraft(regenerationDraftMessage, messageDepth)}
             </Fragment>
           );
         })}
 
-        {liveStreamMessage && (
-          <ConversationMessage
-            key={liveStreamMessage.id}
-            message={liveStreamMessage as any}
-            isStreaming
-            isGrouped={false}
-            hideActions
-            onDelete={onDelete}
-            onRegenerate={onRegenerate}
-            onEdit={onEdit}
-            onSetActiveSwipe={onSetActiveSwipe}
-            onToggleHiddenFromAI={onToggleHiddenFromAI}
-            onPeekPrompt={onPeekPrompt}
-            isLastAssistantMessage={false}
-            characterMap={characterMap}
-            personaInfo={personaInfo as any}
-            emojiMap={conversationEmojiMap}
-            stickerMap={conversationStickerMap}
-            chatCharacterIds={chatCharIds}
-            messageDepth={0}
-            hasDraftInput={hasDraftInput}
-            messageStyle={conversationMessageStyle}
-            contentParts={liveStreamContentParts}
-            visiblePartCount={liveStreamContentParts?.length}
-            bubbleGroupPosition="single"
-            translationDisplayOnly={chatMeta.translationDisplayOnly === true}
-          />
-        )}
+        {liveStreamMessage && renderDraft(liveStreamMessage, 0)}
 
         <TranscriptWindowControls
           hiddenBeforeCount={transcriptWindow.hiddenBeforeCount}
@@ -1625,7 +1606,7 @@ export function ConversationView({
         />
 
         {/* Delayed indicator (DND/idle — waiting for character to become available), with Get reply now (#10980) */}
-        {delayedCharacterInfo && hasLiveStream && !streamBuffer && !thinkingBuffer && (
+        {delayedCharacterInfo && hasLiveStream && !hasStreamContent && (
           <ConversationReplyNowRow
             waiting
             title={
@@ -1762,7 +1743,7 @@ export function ConversationView({
       {/* UI overhaul: the typing line sits right above the input, like Discord, and keeps its space so nothing jumps. */}
       {overhaulActive && (
         <div className="ov-typing" aria-live="polite" aria-atomic="true">
-          {hasLiveStream && !delayedCharacterInfo && !streamBuffer ? (
+          {hasLiveStream && !delayedCharacterInfo && !hasStreamContent ? (
             <>
               <PendingTypingDots className="mari-typing-dots gap-0.5" dotClassName="bg-[var(--text-secondary)]" small />
               <span>

@@ -2,7 +2,8 @@ import { PanelVirtualList } from "./PanelVirtualList";
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
-import { useCharacters, useDeleteCharacter } from "../../hooks/use-characters";
+import { api } from "../../lib/api-client";
+import { useAllCharacterCatalog, useDeleteCharacter } from "../../hooks/use-characters";
 import { useStartChatFromCharacter } from "../../hooks/use-start-chat-from-character";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
 import { User, Bot, Trash2, ArrowUpDown } from "lucide-react";
@@ -15,14 +16,12 @@ import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
-import { normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
+import { normalizeAvatarCrop } from "@marinara-engine/shared";
 import { IconButton, Button } from "../ui/Button";
-
-type CharacterRow = { id: string; data: string; avatarPath: string | null; createdAt: string; updatedAt: string };
 
 export function BotBrowserPanel() {
   const { t: localizeUi } = useUiTranslation();
-  const { data: characters, isLoading } = useCharacters();
+  const { data: characters, isLoading } = useAllCharacterCatalog();
   const deleteCharacter = useDeleteCharacter();
   const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
   const characterDetailId = useUIStore((s) => s.characterDetailId);
@@ -39,42 +38,12 @@ export function BotBrowserPanel() {
     y: number;
     charId: string;
     charName: string;
-    firstMes?: string;
-    altGreetings?: string[];
   } | null>(null);
 
-  const parsed = useMemo(() => {
-    if (!characters) return [];
-    return (characters as CharacterRow[]).reduce<
-      {
-        id: string;
-        name: string;
-        avatarPath: string | null;
-        avatarCrop?: AvatarCrop;
-        createdAt: string;
-        updatedAt: string;
-      }[]
-    >((acc, c) => {
-      const d = JSON.parse(c.data);
-      if (d.extensions?.botBrowserSource) {
-        acc.push({
-          id: c.id,
-          name: d.name ?? "Unnamed",
-          avatarPath: c.avatarPath,
-          avatarCrop: normalizeAvatarCrop(d.extensions?.avatarCrop) ?? undefined,
-          createdAt: c.createdAt,
-          updatedAt: c.updatedAt,
-        });
-      }
-      return acc;
-    }, []);
-  }, [characters]);
-
   const filtered = useMemo(() => {
-    if (!search) return parsed;
-    const q = search.toLowerCase();
-    return parsed.filter((c) => c.name.toLowerCase().includes(q));
-  }, [parsed, search]);
+    const query = search.toLowerCase();
+    return (characters ?? []).filter((c) => c.fromBotBrowser && c.name.toLowerCase().includes(query));
+  }, [characters, search]);
 
   const sorted = useMemo(
     () =>
@@ -85,20 +54,6 @@ export function BotBrowserPanel() {
         (char) => char.createdAt || char.updatedAt,
       ),
     [filtered, sort],
-  );
-
-  const getCharacterGreeting = useCallback(
-    (charId: string): { firstMes?: string; altGreetings: string[] } => {
-      const raw = (characters as CharacterRow[] | undefined)?.find((c) => c.id === charId);
-      if (!raw) return { altGreetings: [] };
-      try {
-        const d = JSON.parse(raw.data) as { first_mes?: string; alternate_greetings?: string[] };
-        return { firstMes: d.first_mes, altGreetings: d.alternate_greetings ?? [] };
-      } catch {
-        return { altGreetings: [] };
-      }
-    },
-    [characters],
   );
 
   const handleDeleteCharacter = useCallback(
@@ -129,7 +84,6 @@ export function BotBrowserPanel() {
 
   return (
     <div className="flex flex-col gap-2 p-3">
-      {/* Download cards button */}
       <Button onClick={openBotBrowser} variant="primary" selected={botBrowserOpen} className="w-full text-xs">
         <Bot size="0.875rem" />
         {localizeUi("ui.panels.botbrowserpanel.downloadCards")}
@@ -191,14 +145,11 @@ export function BotBrowserPanel() {
               <div
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  const greeting = getCharacterGreeting(char.id);
                   setContextMenu({
                     x: e.clientX,
                     y: e.clientY,
                     charId: char.id,
                     charName: char.name,
-                    firstMes: greeting.firstMes,
-                    altGreetings: greeting.altGreetings,
                   });
                 }}
                 className="group flex items-center gap-1 rounded-xl transition-all hover:bg-[var(--sidebar-accent)]"
@@ -215,7 +166,7 @@ export function BotBrowserPanel() {
                         alt={char.name}
                         loading="lazy"
                         className="h-full w-full object-cover"
-                        style={getAvatarCropStyle(char.avatarCrop)}
+                        style={getAvatarCropStyle(normalizeAvatarCrop(char.avatarCrop))}
                       />
                     ) : (
                       <User size="0.875rem" />
@@ -252,14 +203,21 @@ export function BotBrowserPanel() {
             {
               label: "Quick Start Roleplay",
               icon: <ChatModeIcon mode="roleplay" size="0.75rem" />,
-              onSelect: () =>
-                startChatFromCharacter({
-                  characterId: contextMenu.charId,
-                  characterName: contextMenu.charName,
-                  mode: "roleplay",
-                  firstMessage: contextMenu.firstMes,
-                  alternateGreetings: contextMenu.altGreetings,
-                }),
+              onSelect: async () => {
+                try {
+                  const { data } = await api.get<{ data: string }>(`/characters/${contextMenu.charId}`);
+                  const card = typeof data === "string" ? JSON.parse(data) : data;
+                  startChatFromCharacter({
+                    characterId: contextMenu.charId,
+                    characterName: contextMenu.charName,
+                    mode: "roleplay",
+                    firstMessage: card.first_mes,
+                    alternateGreetings: card.alternate_greetings,
+                  });
+                } catch (error) {
+                  toastError(error, localizeUi("ui.botBrowser.botbrowserview.failedToLoadCharacterDetails"));
+                }
+              },
             },
             {
               label: "Quick Start Conversation",

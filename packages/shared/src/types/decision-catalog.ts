@@ -840,9 +840,9 @@ export function sanitizeCustomDecisionModel(value: unknown): SidecarDecisionMode
   if (isGgufDecisionRuntime(model.runtime) && !isSafeModelFilePath(model.modelFile)) return null;
   // The projector is joined onto the same folder and handed to the server the same way.
   if (model.projectorFile !== undefined && !isSafeModelFilePath(model.projectorFile)) return null;
-  // Each element is checked for shape before any field is read. A null element used
-  // to throw, and the settings parser's catch then reset the whole record, losing
-  // `enabled`, the start policy and the consent record over one bad entry.
+  // Each element is checked for shape before any field is read: a null element would throw, and the
+  // settings parser's catch then resets the whole record, losing `enabled`, the start policy and
+  // the consent record over one bad entry.
   const artifactOk = (artifact: unknown): boolean => {
     if (!artifact || typeof artifact !== "object") return false;
     const entry = artifact as Partial<DecisionModelArtifact>;

@@ -1,6 +1,4 @@
-// Effects that an agent result has after an agent runs, shared by normal generation (`routes/generate.routes.ts`) and
-// Retry Agents (`services/generation/agent-retry/retry-agent-effects.ts`). Both used to carry their own copy of each
-// effect, so every change had to be made twice and the copies drifted (#9508).
+// Effects that an agent result has after an agent runs, shared by normal generation and Retry Agents (#9508).
 //
 // One file per family of result types; this file only routes a result to its handler and records coverage.
 import type { AgentResult, AgentResultType } from "@marinara-engine/shared";

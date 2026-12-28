@@ -6,9 +6,9 @@ import { OvChipInput, OvNum, OvSeg, OvToggle } from "../overhaul/LoreEntryParts"
 import { OvmDrill, OvmDrillGroup } from "../overhaul/MobileDrill";
 // ──────────────────────────────────────────────
 // Lorebook Entry Row
-// Compact one-line row with inline controls + expandable drawer.
-// Replaces the previous "click to navigate to entry sub-view" pattern.
-// Inspired by SillyTavern's World Info card layout.
+//
+// Compact one-line row with inline controls + expandable drawer, after SillyTavern's World Info
+// card layout.
 import {
   createContext,
   useCallback,
@@ -2993,7 +2993,6 @@ function ExpandedDrawer({
           !compact && "lg:grid-cols-[minmax(12rem,0.9fr)_minmax(13rem,1fr)_minmax(14rem,1.1fr)]",
         )}
       >
-        {/* Description */}
         <FieldGroup
           label={localizeUi("chat.settings.inlineEditor.fields.description")}
           icon={FileText}
@@ -3014,7 +3013,6 @@ function ExpandedDrawer({
           </MariFieldReview>
         </FieldGroup>
 
-        {/* Keys */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.primaryKeys")}
           icon={Key}
@@ -3024,7 +3022,6 @@ function ExpandedDrawer({
           <KeysEditor keys={form.keys ?? []} onChange={(keys) => update({ keys })} />
         </FieldGroup>
 
-        {/* Secondary Keys + Logic */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeys")}
           icon={Key}
@@ -3272,7 +3269,6 @@ function ExpandedDrawer({
         </FieldGroup>
       )}
 
-      {/* Content */}
       <FieldGroup
         label={localizeUi("ui.lorebooks.expandeddrawer.content")}
         icon={FileText}
@@ -3366,7 +3362,6 @@ function ExpandedDrawer({
           />
         </FieldGroup>
 
-        {/* Timing */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.timing")}
           icon={Settings2}
@@ -3400,7 +3395,6 @@ function ExpandedDrawer({
           </div>
         </FieldGroup>
 
-        {/* Group & Tag */}
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.groupTag")}
           icon={Settings2}

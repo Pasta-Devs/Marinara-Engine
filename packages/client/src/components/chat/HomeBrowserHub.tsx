@@ -122,6 +122,8 @@ import {
   type HomeWidgetId,
 } from "../../stores/home-widgets.store";
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
+import { HomeIntroductionReminder } from "./HomeIntroductionReminder";
+import { startIntroduction } from "../../lib/ai-introduction";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { ThingsToTryList, ThingsToTrySeeAll, ThingsToTryWidget } from "./HomeThingsToTry";
 import { fitHomeModesRow } from "./home-modes-fit";
@@ -1258,6 +1260,17 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       description: t("home.learn.tutorialDescription"),
       action: () => useUIStore.getState().setHasCompletedOnboarding(false),
     },
+    // Its cards point at the new layout's Library and pages.
+    ...(overhaulActive
+      ? [
+          {
+            icon: "/home/tab-icons/tutorial.png",
+            title: t("onboarding.introduction.entry"),
+            description: t("onboarding.introduction.home.description"),
+            action: startIntroduction,
+          },
+        ]
+      : []),
     {
       icon: "/home/tab-icons/faq.png",
       title: t("home.learn.faqTitle"),
@@ -1266,7 +1279,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     },
   ];
   const learnShortcuts = (
-    <div className="mari-home-widget-shortcut-list grid h-full grid-rows-3 gap-1">
+    <div className="mari-home-widget-shortcut-list grid h-full auto-rows-fr gap-1">
       {learnLinks.map((item) => (
         <HomeWidgetShortcut
           key={item.title}
@@ -2722,6 +2735,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             {t("home.connectModel.cta")}
                           </button>
                         )}
+                        <HomeIntroductionReminder />
                         {/* Where characters come from, for someone with none yet (new-user panel CA-1). */}
                         <button type="button" className="ov-btn" onClick={() => useUIStore.getState().openBotBrowser()}>
                           <Globe size={14} aria-hidden="true" />

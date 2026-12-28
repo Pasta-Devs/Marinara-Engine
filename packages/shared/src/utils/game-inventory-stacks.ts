@@ -235,7 +235,7 @@ export interface GameInventoryItemRules {
   /** Whose change this is. The player's own leave a bound cursed item bound and where it is; the
    *  Game Master can end a curse in the story. */
   actor?: "player" | "game-master";
-  /** Whether the Game Master's bare `[inventory: add]` of this item is refused (a potion added from nowhere healed twice): an item a use spends, in a game whose
+  /** Whether the Game Master's bare `[inventory: add]` of this item is refused: an item a use spends, in a game whose
    *  ruleset sells or drops its items, so it comes by a buy, a loot roll, a won fight or a give. */
   sourcedOnly?(item: string): boolean;
   /** The item a Game Master's proposal makes (or the one of that name it made before, while any of it
@@ -660,7 +660,7 @@ function readUsesLeft(raw: unknown): Record<string, number> | undefined {
 
 /**
  * Stacks as they are stored, read tolerantly. An entry with no name is dropped, and a quantity that
- * is missing, broken or below one reads as one, as it always has. A nickname that is the item's own
+ * is missing, broken or below one reads as one. A nickname that is the item's own
  * name again, in any case, is dropped.
  *
  * An entry saved before stacks had ids gets one here, worked out from its name and how many entries
@@ -1372,7 +1372,7 @@ function fits(room: number, weight: number): number {
 }
 
 /**
- * How many of an item go into whose bag (section 4.7 of the ruleset items plan). An item that weighs
+ * How many of an item go into whose bag. An item that weighs
  * nothing, or a game whose ruleset does not say what anyone carries, goes where it is put: the bag
  * named, or the first of `among`. Into one bag, what would take its bearer past the most they can
  * carry is left behind. Into the shared view:
@@ -1652,9 +1652,9 @@ export function gameInventoryOverloads(
 }
 
 /** What a ruleset's item asks of a stack before it may be used: worn where it takes slots, bound
- *  where it binds. The one rule the Use button, the fight menu and a fight's spends all read. An item
- *  drawn as it is used (1.808) is used while only carried, and the use puts it on; it is still bound
- *  where it binds (a carried Longbow was never offered as an attack). */
+ *  where it binds. The one rule the Use button, the fight menu and a fight's spends all read. An
+ *  item drawn as it is used (1.808) is used while only carried, and the use puts it on; it is still
+ *  bound where it binds. */
 export function gameInventoryWearNeeds(item: {
   slots?: Readonly<Record<string, number>>;
   binds?: unknown;

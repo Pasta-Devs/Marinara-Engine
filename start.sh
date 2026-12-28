@@ -481,8 +481,6 @@ if ! node scripts/check-client-build.mjs; then
     node scripts/check-client-build.mjs
 fi
 
-# Database migrations are handled automatically at server startup by runMigrations()
-
 # ── Start ──
 
 check_launch_port || exit 1

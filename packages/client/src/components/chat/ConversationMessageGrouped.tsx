@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Eye, Pencil, Users } from "lucide-react";
 import { countReactableSpeakers, normalizeTextForMatch } from "@marinara-engine/shared";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { nameColorStyle } from "../../lib/inline-name-colors";
 import {
@@ -220,7 +221,6 @@ export function ConversationMessageGrouped({
         messageContextMenu.open(event, undefined);
       }}
     >
-      {/* Multi-select checkbox */}
       {multiSelectMode && (
         <div className="absolute left-1 top-1/2 -translate-y-1/2 z-10">
           <button
@@ -267,6 +267,7 @@ export function ConversationMessageGrouped({
               grp.speaker && charIdByName ? (charIdByName.get(normalizeTextForMatch(grp.speaker)) ?? null) : null;
             const segSelfId = segEditCharId ?? selfCharacterId;
             const segAvatar = segChar?.avatarUrl ?? null;
+            const segAvatarPreview = avatarPreviewSrc(segAvatar, "icon", segChar?.avatarCrop);
             const segAvatarCropStyle = getAvatarCropStyle(segChar?.avatarCrop);
             const segName = segChar?.convoDisplayName?.trim() || segChar?.name || grp.speaker || "";
             const segColor = segChar?.nameColor;
@@ -345,9 +346,9 @@ export function ConversationMessageGrouped({
                           })
                         }
                       >
-                        {segAvatar ? (
+                        {segAvatarPreview ? (
                           <img
-                            src={segAvatar}
+                            src={segAvatarPreview}
                             alt={segName}
                             loading="lazy"
                             className="h-full w-full object-cover"
@@ -427,9 +428,9 @@ export function ConversationMessageGrouped({
                       }
                     >
                       <div className="relative h-10 w-10 overflow-hidden rounded-full bg-[var(--accent)]">
-                        {segAvatar ? (
+                        {segAvatarPreview ? (
                           <img
-                            src={segAvatar}
+                            src={segAvatarPreview}
                             alt={segName}
                             loading="lazy"
                             className="h-full w-full object-cover"
@@ -532,7 +533,6 @@ export function ConversationMessageGrouped({
 
           {!isHiddenCollapsed && (
             <>
-              {/* Image attachments */}
               <div data-context-menu-message-target className="ml-14 w-fit max-w-full">
                 <ConversationMessageAttachments
                   attachments={extra.attachments ?? []}
@@ -551,7 +551,6 @@ export function ConversationMessageGrouped({
       <MessageMarkIndicators message={message} className="px-1" />
       {reactionRow}
 
-      {/* Action bar */}
       {(!hideActions || hasReasoning) && (
         <ConversationMessageActions
           message={message}

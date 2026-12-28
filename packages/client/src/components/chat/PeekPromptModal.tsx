@@ -89,7 +89,7 @@ interface PeekPromptModalProps {
     requestBody?: Record<string, unknown> | null;
     agentNote?: string;
     decisions?: { unanswered: string[]; dropped?: string[]; decisionModelSet: boolean };
-    /** R2: the checkup of the reply this prompt produced. */
+    /** The checkup of the reply this prompt produced. */
     checkup?: { findings: ReplyCheckupFinding[]; onLink: (link: ReplyCheckupLink) => void };
   };
   onClose: () => void;
