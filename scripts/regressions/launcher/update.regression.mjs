@@ -22,7 +22,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../.
 
 // The branch a start script updates a checkout from: a listed channel follows itself, anything else main (printed as
 // nothing). The start scripts treat staging the same without the list.
-const channelList = JSON.stringify({ channels: [{ id: "overhaul", branch: "ui/kolacheee" }] });
+const channelList = JSON.stringify({ channels: [{ id: "overhaul", branch: "ui/kolacheee", label: "ui/kolacheee" }] });
 assert.equal(listedBranch("ui/kolacheee", channelList), "ui/kolacheee");
 assert.equal(listedBranch("staging", channelList), "staging");
 assert.equal(listedBranch("staging", ""), "staging");
@@ -31,6 +31,8 @@ assert.equal(listedBranch("main", channelList), null);
 assert.equal(listedBranch("ui/kolacheee", ""), null, "without a readable list only the built-in channels follow");
 assert.equal(listedBranch("ui/kolacheee", "{"), null);
 assert.equal(listedBranch("-x", JSON.stringify({ channels: [{ branch: "-x" }] })), null, "never an option");
+// An entry that Settings leaves out is not followed either (update-channel-metadata.regression.ts checks every rule).
+assert.equal(listedBranch("ui/x", JSON.stringify({ channels: [{ id: "Beta", branch: "ui/x", label: "X" }] })), null);
 const releaseUrl = "https://github.com/Pasta-Devs/Marinara-Engine/releases/tag/v2.3.4";
 const packageManifest = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"));
 const pinnedPnpmDescriptor = packageManifest.packageManager?.split("@")[1];

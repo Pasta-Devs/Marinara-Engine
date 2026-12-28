@@ -237,10 +237,19 @@ try {
     write(project, `packages/${name}/package.json`, "{}");
     write(project, `packages/${name}/src/index.ts`, "");
   }
-  for (const name of ["protect-launcher-data.mjs", "launcher-notice.mjs", "read-launcher-env.mjs", "launcher-channel.mjs"])
+  for (const name of [
+    "protect-launcher-data.mjs",
+    "launcher-notice.mjs",
+    "read-launcher-env.mjs",
+    "launcher-channel.mjs",
+  ])
     cpSync(join(repositoryRoot, "scripts", name), join(project, "scripts", name));
   cpSync(join(repositoryRoot, "desktop/channel-names.mjs"), join(project, "desktop/channel-names.mjs"));
-  write(project, "release-channels.json", JSON.stringify({ channels: [{ id: "listed", branch: "ui/listed" }] }));
+  write(
+    project,
+    "release-channels.json",
+    JSON.stringify({ channels: [{ id: "listed", branch: "ui/listed", label: "Listed" }] }),
+  );
   for (const name of ["check-port-available.mjs", "check-workspace-install.mjs", "check-client-build.mjs"])
     write(project, `scripts/${name}`, "");
   write(project, "scripts/run-server.mjs", 'console.log("SERVER STARTED BY " + process.env.MARINARA_LAUNCHER);\n');
@@ -376,7 +385,11 @@ try {
     // A listed channel follows its own branch. Any other branch follows main, where it already is.
     const listed = install("ui/listed", ordinary, listedTip);
     start(listed, launcher);
-    assert.equal(git(listed, "rev-parse", "HEAD"), listedTip, `${launcher} must update a listed channel from its branch`);
+    assert.equal(
+      git(listed, "rev-parse", "HEAD"),
+      listedTip,
+      `${launcher} must update a listed channel from its branch`,
+    );
     const unlisted = install("ui/unlisted", ordinary, unlistedTip);
     start(unlisted, launcher);
     assert.equal(git(unlisted, "rev-parse", "HEAD"), ordinary, `${launcher} must follow main on an unlisted branch`);

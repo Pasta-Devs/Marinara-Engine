@@ -214,8 +214,8 @@ if errorlevel 1 set "DIRTY=1"
 set "UNTRACKED="
 for /f "tokens=*" %%i in ('git ls-files --others --exclude-standard 2^>nul') do if not defined UNTRACKED set "UNTRACKED=1"
 if defined UNTRACKED set "DIRTY=1"
-:: A leftover we could not delete would be captured by "stash push -u" and
-:: restored afterwards, making the broken tree permanent -- so a failed cleanup
+:: A leftover we couldn't delete would be captured by "stash push -u" and
+:: restored afterwards, making the broken tree permanent, so a failed cleanup
 :: blocks the stash and, with it, the update.
 if "!CLEAN_FAILED!"=="1" (
     echo  [WARN] Could not clear stale files under packages\*\src.
@@ -229,7 +229,7 @@ set "UPDATED_TO_TARGET=0"
 set "ALLOW_DETACHED_FALLBACK=0"
 if /I "!CURRENT_BRANCH!"=="main" set "ALLOW_DETACHED_FALLBACK=1"
 if /I "!CURRENT_BRANCH!"=="master" set "ALLOW_DETACHED_FALLBACK=1"
-if "!CURRENT_BRANCH!"=="!TARGET_BRANCH!" set "ALLOW_DETACHED_FALLBACK=1"
+if /I "!CURRENT_BRANCH!"=="!TARGET_BRANCH!" set "ALLOW_DETACHED_FALLBACK=1"
 set "UPDATE_LOG=%TEMP%\marinara-update-!RANDOM!-!RANDOM!.log"
 if exist "!UPDATE_LOG!" del /q "!UPDATE_LOG!" >nul 2>&1
 if "!STASH_FAILED!"=="1" (
@@ -431,7 +431,11 @@ goto :eof
 
 :listed_branch
 :: A branch that release-channels.json lists follows itself; any other gets main.
-for /f "delims=" %%i in ('node scripts\launcher-channel.mjs "!CURRENT_BRANCH!" 2^>nul') do set "TARGET_BRANCH=%%i"
+:: The name goes in the environment, never in the command's text: a branch can
+:: hold " and &, which cmd would run as a command there.
+set "MARINARA_CURRENT_BRANCH=!CURRENT_BRANCH!"
+for /f "delims=" %%i in ('node scripts\launcher-channel.mjs 2^>nul') do set "TARGET_BRANCH=%%i"
+set "MARINARA_CURRENT_BRANCH="
 exit /b 0
 
 :run_pnpm
