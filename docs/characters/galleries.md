@@ -45,8 +45,9 @@ Before you start: add an image generation connection.
 1. Open **Images → Gallery** and click **Generate with AI**.
 2. Pick a **Type**, and edit the prompt if you want a different look or place.
 3. For a sticker or emoji sheet, list the names in **Stickers to draw** or **Emoji to draw**, separated by commas. Up to 16 fit on one sheet.
-4. Click **Generate**.
-5. Click **Save as Background**, **Save Stickers** or **Save Emoji**, or **Save as Character Sheet**.
+4. Stickers and emoji can be drawn from the avatar or the [Character Sheet](sprites.md#character-sheet): tick the box for the one you want.
+5. Click **Generate**.
+6. Click **Save as Background**, **Save Stickers** or **Save Emoji**, or **Save as Character Sheet**.
 
 ### Fix how a sheet was cut
 

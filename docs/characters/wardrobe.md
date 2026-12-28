@@ -70,7 +70,7 @@ It uses the same connection as the card's wand (see [Write a card field with the
 
 ## Generate a picture of an item
 
-In an item's **Images**, click **Generate with AI**. The avatar generator opens and is set to draw the character from head to toe, so the whole outfit is visible. Its prompt is filled in the way a chat wearing only that item would send it: **Appearance** with the outfit after it, or only the transformation, as image tags when the card uses them, with their negative tags. The card's avatar is offered as the likeness reference. Click **Add to Pictures** to add the result to the item's pictures, where you can caption it or tick **Avatar while worn**.
+In an item's **Images**, click **Generate with AI**. The avatar generator opens and is set to draw the character from head to toe, so the whole outfit is visible. Its prompt is filled in the way a chat wearing only that item would send it: **Appearance** with the outfit after it, or only the transformation, as image tags when the card uses them, with their negative tags. The card's avatar and [Character Sheet](sprites.md#character-sheet) are offered as the likeness reference. Click **Add to Pictures** to add the result to the item's pictures, where you can caption it or tick **Avatar while worn**.
 
 ## Use a picture as the avatar while worn
 
@@ -135,6 +135,8 @@ In **Images → Sprites**, a linked folder shows a badge such as **Outfit · Whi
 ### Reference pictures
 
 With **Send Avatar References** on, the Illustrator, selfies and clips (except a clip that starts from the avatar) send a worn outfit's reference pictures after the avatar or Character Sheet. For a worn transformation, they send its first reference picture instead of the avatar or Character Sheet. A picture with **Reference for image generation** off is never sent.
+
+With **Send Avatar References** off, no wardrobe pictures are sent. A Character Sheet with **Use as reference for illustrations** on still goes to illustrations and selfies, except while a transformation with a reference picture is worn, because the sheet would show the wrong look.
 
 - For the Illustrator they follow **Reference pictures go to**, so its prompt writer can see them too. See [Illustrator](../media/illustrator-agent.md). Selfies always send them to the image model, like the avatar.
 - Each character's own picture is sent first. Outfit pictures use any remaining reference slots.

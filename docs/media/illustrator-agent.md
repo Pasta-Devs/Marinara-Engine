@@ -76,7 +76,9 @@ A card's or persona's **Negative tags** reach the prompt writer the same way. It
 
 **Send Avatar References** sends character and persona avatars, or their sprites, to the image service as reference images, so the model can copy a face or outfit. Not every service accepts them. In a Roleplay chat it is a list like **Attach Card Appearance**. With videos included, a clip whose **First frame** is **Prompt only** starts from the character's avatar or sprite, and the choice reads **Prompt only (avatar from Send Avatar References)**.
 
-With **Send Avatar References** on for images, **Reference pictures go to** sets who receives the reference pictures:
+A character or persona with **Use as reference for illustrations** on, under its [Character Sheet](../characters/sprites.md#character-sheet), sends that sheet in place of the avatar. The sheet goes to illustrations even when **Send Avatar References** is off. Then only sheets are sent, no avatars or sprites.
+
+**Reference pictures go to** sets who receives the reference pictures, sheets included:
 
 - **Automatic** (default): the image model when its connection takes reference pictures, otherwise the prompt writer.
 - **Image model**: only the image model. If the connection can't accept reference pictures, none are sent.
