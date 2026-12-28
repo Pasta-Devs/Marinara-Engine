@@ -7,6 +7,7 @@
 // web view refuses loopback addresses only. The browser names the page's origin to the receiver, which is the address of
 // an Engine that is not on the phone, and the form says so.
 import { APP_VERSION, PROVIDERS, type APIProvider } from "@marinara-engine/shared";
+import { requestTimeoutSignal } from "./api-client";
 import { RUNS_ON_PHONE } from "./build-flags";
 import { isInPhoneApp } from "./phone-app";
 
@@ -59,14 +60,14 @@ export function reportedDevice(): Pick<ProblemReport, "app" | "system"> {
 }
 
 /**
- * The kind of service and the model of a connection, never its name or address. A local server can call a model by the
- * path of its file, which can hold a person's name, so of a path only the file is left.
+ * The kind of service and the model that a chat runs on, never its connection's name or address. A local server can call
+ * a model by the path of its file, which can hold a person's name, so of a path only the file is left.
  */
-export function reportedModel(connection: { provider?: unknown; model?: unknown }): { service: string; model: string } {
-  const model = typeof connection.model === "string" ? connection.model.trim() : "";
+export function reportedModel(provider?: string | null, name?: string | null): { service: string; model: string } {
+  const model = name?.trim() ?? "";
   const isPath = /^(?:[a-z]:[\\/]|[a-z][a-z+.-]*:\/\/|~?[\\/])/iu.test(model);
   return {
-    service: cut(PROVIDERS[connection.provider as APIProvider]?.name ?? "", REPORT_LIMITS.service),
+    service: cut(PROVIDERS[provider as APIProvider]?.name ?? "", REPORT_LIMITS.service),
     model: cut(isPath ? (model.split(/[\\/]+/u).findLast(Boolean) ?? "") : model, REPORT_LIMITS.model),
   };
 }
@@ -84,7 +85,7 @@ export async function sendProblemReport(report: ProblemReport, signal: AbortSign
       credentials: "omit",
       referrerPolicy: "no-referrer",
       redirect: "error",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(REPORT_TIMEOUT_MS)]),
+      signal: requestTimeoutSignal(REPORT_TIMEOUT_MS, signal),
     });
     if (answer.status === 429) return "busy";
     if (answer.status === 400) return "refused";

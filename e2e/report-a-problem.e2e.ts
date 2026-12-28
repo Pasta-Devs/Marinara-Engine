@@ -187,9 +187,15 @@ test("a report about an AI reply: seen whole before it goes, and nothing else go
     expect(headers.cookie).toBeUndefined();
     expect(headers.referer).toBeUndefined();
 
-    // A form opened again starts empty.
+    // A form opened again starts empty. A chat with no model of its own runs on Main, and the form names that one.
+    expect((await request.patch(`/api/chats/${chatId}`, { data: { connectionId: null } })).ok()).toBeTruthy();
+    expect((await request.patch(`/api/connections/${connectionId}`, { data: { isDefault: true } })).ok()).toBeTruthy();
+    await page.reload();
+    await openSettings(page);
     await entry(settings(page)).click();
     await expect(dialog.getByLabel("What happened")).toHaveValue("");
+    await dialog.getByRole("radio", { name: "Offensive AI reply" }).check();
+    await expect(dialog.getByLabel("AI model")).toHaveValue("story-7b.gguf");
   } finally {
     for (const path of made.reverse()) await request.delete(path);
   }

@@ -2401,7 +2401,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   <BrowserBookmark
                     onClick={() => useUIStore.getState().openModal("report-problem")}
                     icon={<Bug aria-hidden="true" className="h-4 w-4" />}
-                    tone={HOME_MODULE_ACCENTS.orange}
+                    tone={HOME_MODULE_ACCENTS.accent}
                   >
                     {t("reportProblem.title")}
                   </BrowserBookmark>
@@ -2522,7 +2522,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       useUIStore.getState().openModal("report-problem");
                     }}
                     icon={<Bug aria-hidden="true" className="h-4 w-4" />}
-                    tone={HOME_MODULE_ACCENTS.orange}
+                    tone={HOME_MODULE_ACCENTS.accent}
                   >
                     {t("reportProblem.title")}
                   </MobileBrowserBookmark>

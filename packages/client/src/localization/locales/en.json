@@ -8327,7 +8327,7 @@
   "reportProblem.back": "Go back",
   "reportProblem.count": "{{used}} of {{most}} characters",
   "reportProblem.details": "Also in the report",
-  "reportProblem.discard.message": "The report wasn't sent. What you wrote will be lost.",
+  "reportProblem.discard.message": "What you wrote in this form will be lost.",
   "reportProblem.discard.title": "Close this report?",
   "reportProblem.empty": "Left empty",
   "reportProblem.failure.busy": "Too many reports are coming in right now. Try again later.",

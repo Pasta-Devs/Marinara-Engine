@@ -5,8 +5,6 @@ import { flushSync } from "react-dom";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
-import { useConnections } from "../../hooks/use-connections";
-import { useChat } from "../../hooks/use-chats";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { formatNumber } from "../../lib/format";
@@ -23,6 +21,7 @@ import {
 } from "../../lib/problem-report";
 import { cn } from "../../lib/utils";
 import { useChatStore } from "../../stores/chat.store";
+import { useEffectiveChatModel } from "../connections/ConnectionSwitcherBody";
 import { Input, Textarea } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
@@ -64,8 +63,7 @@ const bringIntoView = (element: HTMLElement | null) => element?.scrollIntoView({
 
 export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
-  const { data: chat } = useChat(useChatStore((s) => s.activeChatId));
-  const { data: connections } = useConnections();
+  const chatModel = useEffectiveChatModel(useChatStore((s) => s.activeChatId));
   const [device] = useState(reportedDevice);
   const [kind, setKind] = useState<ReportKind>("bug");
   const [typed, setTyped] = useState<Partial<Record<Field, string>>>({});
@@ -77,13 +75,10 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
   const scrollRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
 
-  const connection = (connections as { id: string; provider?: string; model?: string }[] | undefined)?.find(
-    ({ id }) => id === chat?.connectionId,
-  );
   const fields: Record<Field, string> = {
     text: "",
     reply: "",
-    ...(connection ? reportedModel(connection) : { service: "", model: "" }),
+    ...reportedModel(chatModel?.provider, chatModel?.model),
     ...device,
     ...typed,
   };
@@ -196,7 +191,10 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
           // The browser counts an emoji as two here, so what fits always fits.
           <Input {...shared} autoComplete="off" maxLength={REPORT_LIMITS[name]} className={FIELD_CLASS} />
         )}
-        <p id={`${id}-problem`} className="text-xs font-semibold text-[var(--destructive)] empty:hidden max-sm:text-sm">
+        <p
+          id={`${id}-problem`}
+          className="text-xs font-semibold text-[var(--marinara-app-accent-static)] empty:hidden max-sm:text-sm"
+        >
           {problem}
         </p>
       </div>
@@ -270,7 +268,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
             <p
               ref={bringIntoView}
               role="alert"
-              className="rounded-xl border border-[var(--destructive)] px-3 py-2.5 text-sm leading-relaxed text-[var(--foreground)]"
+              className="rounded-xl border border-[var(--marinara-app-accent-static)] px-3 py-2.5 text-sm leading-relaxed text-[var(--foreground)]"
             >
               {t(FAILURES[failure])} {t("reportProblem.failure.kept")}
             </p>
