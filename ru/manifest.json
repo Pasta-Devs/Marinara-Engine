@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "b880ae9492798d11b005a8608c43dcfddc441570",
+  "sourceCommit": "76aaef7093364dd8f0998cb5a738a7bea8903322",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -29,8 +29,8 @@
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "30a16716bb8fbc2aeb60831004071003bf729aef017b0bee593f65d5557d441e",
-      "bytes": 41074
+      "sha256": "8f086dad412d20d40224216a4ff05e89fb6abfc8711609ce62b972325fed9675",
+      "bytes": 41859
     },
     {
       "path": "agents/advanced-memory.md",
@@ -549,18 +549,18 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "1c8c0e704c64ee4cd2e7476062cfacbe23750245deb55efe5d3baa8fc6b4265f",
-      "bytes": 13296
+      "sha256": "9401b755537f89e0b1add4c91a7aa7d498d5d53f12c00c69d38a998bf0ce82c7",
+      "bytes": 13385
     },
     {
       "path": "home/welcome.md",
-      "sha256": "6caedd4e828405d61e1f8bbad01ff4643c72fe23e652d5ab0439fa00610c26b6",
-      "bytes": 13082
+      "sha256": "07c3f38dabb92bc3b4c8d7be80450196433e93ad0c7eac51a9bc2a6208a2439f",
+      "bytes": 15149
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "60b46849a20585563592b0dcd8cb2d4011f82cba7f94e5c8ce606ec8cff0d060",
-      "bytes": 25243
+      "sha256": "ad7bdf7224c5fa8c1ab425c07a38b5cc11002fca7eb6472e16d56e96f15f1696",
+      "bytes": 25752
     },
     {
       "path": "installation/android-termux.md",

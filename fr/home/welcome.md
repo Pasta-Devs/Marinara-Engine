@@ -19,13 +19,27 @@ Si tu n'as encore aucun compte, la fenêtre d'ajout de compte s'ouvre d'abord et
 
 Marinara n'inclut pas d'IA en ligne. La plupart des gens se connectent à un service en ligne. Tu peux aussi télécharger le **Built-in model**, un petit modèle qui tourne sur ton ordinateur sans clé API. Il convient aux petites tâches d'assistance, pas à ton chat principal. Voir [Configuration du modèle intégré](../connections/local-model.md).
 
-À la première ouverture, Marinara te demande ta langue. Une courte visite guidée démarre ensuite. Voir [Le tutoriel de première ouverture](tutorial.md). À la fin de la visite, Professor Mari te propose de créer avec toi ton premier personnage et ton premier chat, étape par étape. Tu peux aussi commencer cela plus tard : voir [Suivre l'introduction au roleplay avec l'IA](tutorial.md#play-the-introduction-to-ai-roleplay). Tu bloques sur une étape ? Demande à Professor Mari, l'assistante intégrée : [Professor Mari, ton assistante intégrée](professor-mari.md).
+À la première ouverture, Marinara te demande ton âge et ta langue. Une courte visite guidée démarre ensuite. Voir [Le tutoriel de première ouverture](tutorial.md). À la fin de la visite, Professor Mari te propose de créer avec toi ton premier personnage et ton premier chat, étape par étape. Tu peux aussi commencer cela plus tard : voir [Suivre l'introduction au roleplay avec l'IA](tutorial.md#play-the-introduction-to-ai-roleplay). Tu bloques sur une étape ? Demande à Professor Mari, l'assistante intégrée : [Professor Mari, ton assistante intégrée](professor-mari.md).
+
+<a id="confirm-your-age-and-accept-the-terms"></a>
+
+### Confirmer ton âge et accepter les conditions
+
+Marinara Engine est réservé aux adultes. Avant toute autre chose, il te demande si tu as 18 ans ou plus et affiche les conditions d'utilisation. Une installation antérieure à cet écran le demande après sa mise à jour.
+
+1. Sous **Are you 18 or older?** (as-tu 18 ans ou plus ?), clique sur **Yes** (oui). Marinara le demande une seule fois et plus jamais sur cette installation.
+2. Lis les points principaux. Les liens ouvrent les conditions d'utilisation complètes (**Terms of use**) et la politique de confidentialité (**Privacy policy**).
+3. Clique sur **Accept** (accepter). Si les conditions changent plus tard, Marinara peut te les montrer encore une fois.
+
+Le serveur garde les deux réponses : tes autres navigateurs et appareils ne redemandent donc rien. Sur un serveur utilisé par plusieurs personnes, une réponse vaut pour toutes.
+
+**No** (non) ferme l'application de bureau et l'application Android. Un navigateur et un iPhone affichent à la place **Marinara Engine is for adults only** (Marinara Engine est réservé aux adultes), et tu fermes toi-même la page ou l'application. Si tu as cliqué sur **No** par erreur, ferme l'onglet du navigateur ou l'application, puis rouvre Marinara.
 
 <a id="choose-your-language"></a>
 
 ### Choisir ta langue
 
-Une nouvelle installation affiche d'abord les langues, chacune sous son propre nom. Si Marinara existe dans la langue de ton appareil, elle est déjà sélectionnée.
+Une nouvelle installation affiche ensuite les langues, chacune sous son propre nom. Si Marinara existe dans la langue de ton appareil, elle est déjà sélectionnée.
 
 1. Choisis une langue.
 2. Clique sur **Continue** (continuer). Toutes les langues sauf l'anglais se téléchargent une fois : cette étape demande donc une connexion Internet.

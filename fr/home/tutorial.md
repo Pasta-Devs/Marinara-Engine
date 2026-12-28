@@ -1,6 +1,6 @@
 # Le tutoriel de première ouverture
 
-Le tutoriel est une visite guidée qui se lance la première fois que tu ouvres Marinara Engine, une fois que tu as [choisi ta langue](welcome.md#choose-your-language). Professor Mari, l'assistante intégrée, te fait faire le tour des grandes parties de l'application. Sers-toi de ce guide pour passer la visite, la revoir ou voir ce que présente chaque étape. Si le roleplay avec une IA est nouveau pour toi, un second tutoriel crée avec toi ton premier personnage et ton premier chat : voir [Suivre l'introduction au roleplay avec l'IA](#play-the-introduction-to-ai-roleplay).
+Le tutoriel est une visite guidée qui se lance la première fois que tu ouvres Marinara Engine, une fois que tu as [accepté les conditions](welcome.md#confirm-your-age-and-accept-the-terms) et [choisi ta langue](welcome.md#choose-your-language). Professor Mari, l'assistante intégrée, te fait faire le tour des grandes parties de l'application. Sers-toi de ce guide pour passer la visite, la revoir ou voir ce que présente chaque étape. Si le roleplay avec une IA est nouveau pour toi, un second tutoriel crée avec toi ton premier personnage et ton premier chat : voir [Suivre l'introduction au roleplay avec l'IA](#play-the-introduction-to-ai-roleplay).
 
 ## Revoir le tutoriel
 

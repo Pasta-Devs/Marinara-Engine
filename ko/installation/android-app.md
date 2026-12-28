@@ -18,6 +18,10 @@
 1. 휴대폰에서 [Android 앱 다운로드](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)를 누르세요. 파일 이름은 `marinara-engine-android-app.apk`입니다. APK는 Android 앱 설치 파일입니다.
 2. 다운로드한 파일을 열고 Android가 앱을 설치하도록 허용하세요.
 3. **Marinara Engine**을 여세요.
+4. **Are you 18 or older?**(만 18세 이상인가요?) 아래에서 **Yes**(예)를 누르세요. **No**(아니요)를 누르면 앱이 닫힙니다.
+5. 이용 약관의 주요 내용을 읽고 **Accept**(동의)를 누르세요.
+
+앱은 나이를 한 번만 묻습니다. 나중에 약관이 바뀌면 한 번 더 보여 줄 수 있습니다.
 
 > **참고:** 이름에 `-app`이 없는 `marinara-engine-android.apk`는 Termux APK입니다. Android에서 Marinara를 실행하던 이전 방식이며, 이 앱과는 별개의 앱입니다. [Android (Termux) 설치 가이드](android-termux.md)를 참고하세요.
 

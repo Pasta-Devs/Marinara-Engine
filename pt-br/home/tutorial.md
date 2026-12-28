@@ -1,6 +1,6 @@
 # O tutorial da primeira vez
 
-O tutorial é um tour guiado que começa na primeira vez que você abre Marinara Engine, depois de [escolher o seu idioma](welcome.md#choose-your-language). A Professor Mari, a assistente que já vem no Marinara, leva você pelas partes principais do aplicativo. Use este guia para pular o tour, assistir a ele de novo ou ver o que cada etapa apresenta. Se roleplay com IA é novidade para você, um segundo tutorial cria com você o seu primeiro personagem e o seu primeiro chat: veja [Faça a introdução ao roleplay com IA](#play-the-introduction-to-ai-roleplay).
+O tutorial é um tour guiado que começa na primeira vez que você abre Marinara Engine, depois de [aceitar os termos](welcome.md#confirm-your-age-and-accept-the-terms) e [escolher o seu idioma](welcome.md#choose-your-language). A Professor Mari, a assistente que já vem no Marinara, leva você pelas partes principais do aplicativo. Use este guia para pular o tour, assistir a ele de novo ou ver o que cada etapa apresenta. Se roleplay com IA é novidade para você, um segundo tutorial cria com você o seu primeiro personagem e o seu primeiro chat: veja [Faça a introdução ao roleplay com IA](#play-the-introduction-to-ai-roleplay).
 
 ## Repita o tutorial
 

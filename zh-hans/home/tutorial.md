@@ -1,6 +1,6 @@
 # 首次使用的引导教程
 
-引导教程是一段导览，第一次打开 Marinara Engine 并[选好语言](welcome.md#choose-your-language)后就会开始。内置助手 Professor Mari 会带你把应用的主要部分逛一遍。用这份指南可以跳过教程、重看教程，或者了解每一步讲了什么。如果你是第一次接触 AI 角色扮演，还有第二个教程会陪你做出第一个角色和第一个聊天：见[AI 角色扮演入门](#play-the-introduction-to-ai-roleplay)。
+引导教程是一段导览，第一次打开 Marinara Engine，[接受条款](welcome.md#confirm-your-age-and-accept-the-terms)并[选好语言](welcome.md#choose-your-language)后就会开始。内置助手 Professor Mari 会带你把应用的主要部分逛一遍。用这份指南可以跳过教程、重看教程，或者了解每一步讲了什么。如果你是第一次接触 AI 角色扮演，还有第二个教程会陪你做出第一个角色和第一个聊天：见[AI 角色扮演入门](#play-the-introduction-to-ai-roleplay)。
 
 ## 重看引导教程
 

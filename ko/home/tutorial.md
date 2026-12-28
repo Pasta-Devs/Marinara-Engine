@@ -1,6 +1,6 @@
 # 첫 실행 튜토리얼
 
-튜토리얼은 Marinara Engine을 처음 열고 [언어를 고른](welcome.md#choose-your-language) 뒤에 시작되는 가이드 투어입니다. 앱에 내장된 어시스턴트 Professor Mari가 앱의 주요 부분을 하나씩 안내합니다. 이 가이드에서는 투어를 건너뛰는 방법, 다시 보는 방법, 각 단계에서 다루는 내용을 설명합니다. AI 롤플레이가 처음이라면, 두 번째 튜토리얼에서 첫 캐릭터와 첫 채팅을 함께 만들 수 있습니다. [AI 롤플레이 입문](#play-the-introduction-to-ai-roleplay)을 참고하세요.
+튜토리얼은 Marinara Engine을 처음 열어 [약관에 동의하고](welcome.md#confirm-your-age-and-accept-the-terms) [언어를 고른](welcome.md#choose-your-language) 뒤에 시작되는 가이드 투어입니다. 앱에 내장된 어시스턴트 Professor Mari가 앱의 주요 부분을 하나씩 안내합니다. 이 가이드에서는 투어를 건너뛰는 방법, 다시 보는 방법, 각 단계에서 다루는 내용을 설명합니다. AI 롤플레이가 처음이라면, 두 번째 튜토리얼에서 첫 캐릭터와 첫 채팅을 함께 만들 수 있습니다. [AI 롤플레이 입문](#play-the-introduction-to-ai-roleplay)을 참고하세요.
 
 ## 튜토리얼 다시 보기
 
