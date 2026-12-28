@@ -281,7 +281,12 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(try js("return MarinaraAndroid.getNotificationPermission()") as? String, "default")
             XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
             try js("MarinaraAndroid.requestNotificationPermission(); return true")
-            try allowPrompt(reason: "Would Like to Send You Notifications")
+            do {
+                try allowPrompt(reason: "Would Like to Send You Notifications")
+            } catch {
+                print("[mobile-qc] without the prompt the page heard: \(try js("return qcSaid.join()") ?? "nothing")")
+                throw error
+            }
             try waitFor("the page to hear of it", timeout: 15) { try js("return qcSaid.join()") as? String == "granted" }
             // On a machine without processor time to spare the page may not run off the screen, so the test leaves up to
             // three times and then says so instead of failing (see FilesTests.testNotifications).
