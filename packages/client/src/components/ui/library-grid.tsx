@@ -7,8 +7,9 @@ import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { ListGridSwitch } from "./ListGridSwitch";
 
-/** Three tiles in a sidebar, more once a floating panel window is wide. */
-const libraryGridColumns = (width: number) => Math.max(3, Math.floor(width / 130));
+/** As many tiles as fit at about this width: two in a narrow sidebar, four in a wide one, more in a floating window. */
+const GRID_TILE_PX = 110;
+const libraryGridColumns = (width: number) => Math.max(2, Math.floor(width / GRID_TILE_PX));
 
 /** A sidebar collection, as list rows or as grid tiles. In the grid, style each row with the classes below. */
 export function LibraryList({
