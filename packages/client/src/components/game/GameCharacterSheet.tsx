@@ -37,8 +37,10 @@ import { rulesetSheetLevel } from "../../lib/ruleset-sheet-view";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import {
+  clamp,
   createDefaultRpgStatPools,
   normalizeRpgStatPools,
+  statFillPercent,
   syncRpgHpFromPools,
   type RPGStatPool,
 } from "@marinara-engine/shared";
@@ -68,7 +70,8 @@ export interface CharacterSheetCard {
   level?: number;
   avatarUrl?: string | null;
   avatarCrop?: AvatarCrop | null;
-  stats?: Array<{ name: string; value: number; max?: number; color?: string }>;
+  /** `min` and `label` come from a persona card's status bar. */
+  stats?: Array<{ name: string; value: number; max?: number; color?: string; min?: number; label?: string }>;
   inventory?: Array<{ name: string; quantity?: number; location?: string }>;
   customFields?: Record<string, string>;
   gameCard?: GameCharacterSheetGameCard;
@@ -1180,26 +1183,33 @@ export function GameCharacterSheet({
               />
               <div className="space-y-2">
                 {sheetStats.map((stat) => {
-                  const max = Math.max(1, stat.max ?? 100);
-                  const value = Math.max(0, Math.min(max, stat.value));
-                  const width = (value / max) * 100;
+                  const min = stat.min ?? 0;
+                  const max = stat.min === undefined ? Math.max(1, stat.max ?? 100) : (stat.max ?? 100);
+                  const value = clamp(stat.value, min, max);
                   return (
                     <div key={stat.name}>
                       <div className="mb-0.5 flex items-center justify-between text-xs">
                         <span className="font-medium text-[var(--foreground)]/80">{stat.name}</span>
                         <span className="font-mono text-[var(--muted-foreground)]">
-                          {value}/{max}
+                          {min === 0 ? (
+                            <>
+                              {value}/{max}
+                            </>
+                          ) : (
+                            localizeUi("ui.trackerPanel.statbar.valueInBounds", { value, min, max })
+                          )}
                         </span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-panel-border)]">
                         <div
                           className="h-full rounded-full transition-all"
                           style={{
-                            width: `${width}%`,
+                            width: `${statFillPercent(value, max, min)}%`,
                             background: stat.color || "var(--foreground)",
                           }}
                         />
                       </div>
+                      {stat.label && <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{stat.label}</p>}
                     </div>
                   );
                 })}

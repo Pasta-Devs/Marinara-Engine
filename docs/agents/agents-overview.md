@@ -94,7 +94,7 @@ When an agent's model fails and its **If it fails** model takes over, a notice n
 
 Each agent adds its own instructions and often its own model call. Marinara groups agents that share a connection into one call when it can.
 
-A readout above the agent list estimates the extra tokens and calls per turn. Tap the help icon beside it for details. It turns amber with a warning icon when the load is heavy. The real cost is higher than the estimate, because every call also sends chat history and character details.
+A readout above the agent list estimates the extra tokens and calls per turn. Tap the help icon beside it for details. It turns amber with a warning icon when the load is heavy. The real cost is higher than the estimate, because every call also sends chat history, and many also send character details.
 
 If you see the warning, remove agents you do not need or move some to a cheaper or local connection. A **Reasoning Effort** saved on a connection also applies to the agents that use it. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 

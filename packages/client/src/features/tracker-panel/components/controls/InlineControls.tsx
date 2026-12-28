@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Lock, Pencil, Plus, Unlock } from "lucide-react";
+import { clamp } from "@marinara-engine/shared";
 import { cn } from "../../../../lib/utils";
 import { TRACKER_TEXT_MICRO } from "../../lib/tracker-panel.constants";
 import { getNumberValueWidth } from "../../lib/tracker-display";
@@ -367,6 +368,7 @@ export function InlineNumber({
   onChange,
   className,
   min,
+  max,
   title,
   locked = false,
   lockMode = false,
@@ -376,6 +378,7 @@ export function InlineNumber({
   onChange: (value: number) => void;
   className?: string;
   min?: number;
+  max?: number;
   title?: string;
   locked?: boolean;
   lockMode?: boolean;
@@ -425,7 +428,7 @@ export function InlineNumber({
       return;
     }
 
-    const next = min === undefined ? parsed : Math.max(min, parsed);
+    const next = clamp(parsed, min ?? -Infinity, max ?? Infinity);
     pendingValueRef.current = next === numericValue ? null : next;
     setDraft(String(next));
     if (next !== numericValue) onChange(next);

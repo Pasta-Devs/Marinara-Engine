@@ -431,6 +431,46 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a persona bar's note and bad end go only to requests with the Persona Stats agent (#11937)",
+    async run() {
+      const bar = { name: "Fatigue", value: 10, max: 100, color: "#22c55e" };
+      const parts = {
+        direction: "high_bad",
+        trackingNote: "Rises\n when {{user}} works.{{setvar::rested::no}}",
+        ranges: [{ min: 0, max: 100, label: "Tired", effect: "RANGE_EFFECT" }],
+      };
+      const request = async (agents: unknown[], bars: unknown[], personaStats: unknown = null) => {
+        const capture = makeCapturingProvider("{}");
+        const context = makeRegressionAgentContext({
+          persona: { name: "Player", personaStats: { enabled: true, bars } },
+          gameState: { personaStats, location: "Gate" } as any,
+        });
+        await executeAgentBatch(agents as any, context, capture.provider as any, "m");
+        return requestText(capture.calls);
+      };
+      const own = tracker("persona-stats", "persona_stats_update");
+      const other = tracker("quest", "quest_update");
+      for (const agents of [[own], [other], [own, other]]) {
+        const today = await request(agents, [bar]);
+        assert.match(today, /\n- Fatigue \(max 100, color #22c55e\)\n/u);
+        // The chat's rows, and what the agents read of them, never carry the card's parts.
+        const full = await request(agents, [{ ...bar, ...parts }]);
+        assert.equal(
+          full.replace(", high is bad, color #22c55e): Rises when Player works.", ", color #22c55e)"),
+          today,
+          "only the bar's own line differs",
+        );
+        assert.equal(full.includes("high is bad, color #22c55e): Rises when Player works."), agents.includes(own));
+        assert.equal(await request(agents, [{ ...bar, direction: "low_bad", trackingNote: " " }]), today);
+        assert.equal(
+          (await request(agents, [{ ...bar, direction: "neutral" }])).includes("(max 100, neutral, color #22c55e)"),
+          agents.includes(own),
+        );
+        assert.match(await request(agents, [{ ...bar, min: -50 }]), /- Fatigue \(min -50, max 100, color #22c55e\)\n/u);
+      }
+    },
+  },
+  {
     name: "persona bars use live totals, seed missing state and parse incremental output",
     async run() {
       const bars = [{ name: "Mana", value: 100000, max: 3000000, color: "#123456" }];

@@ -24,6 +24,7 @@ const { createAgentsStorage } = await import("../../../packages/server/src/servi
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const {
@@ -1230,6 +1231,62 @@ try {
       assert.deepEqual(patch.patch, {});
       assert.deepEqual(patch.updates, {});
     }
+  }
+
+  // ── #11937: a bar's minimum comes from the persona's card. The agent and a manual edit stay inside it, and the saved
+  // rows keep their shape. A bar without one takes what was typed, as before.
+  {
+    const warmth = { name: "Warmth", value: 0, max: 100, color: "#22c55e" };
+    const energy = { name: "Energy", value: 50, max: 100, color: "#22c55e" };
+    const cardBars = [{ ...warmth, min: -100, trackingNote: "Cold to hot.", ranges: [] }, energy];
+    const answer = (value: number) => {
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: {
+          updates: [
+            { name: "warmth", value },
+            { name: "Energy", value },
+          ],
+        },
+        configuredBars: cardBars,
+        status: "",
+        snapshot: { personaStats: [warmth, energy] },
+        lockState: null,
+      });
+      return JSON.parse(patch.updates.personaStats!).map((row: { value: number }) => row.value);
+    };
+    assert.deepEqual(answer(-40), [-40, 0]);
+    assert.deepEqual(answer(-400), [-100, 0]);
+    assert.deepEqual(answer(400), [100, 100]);
+
+    const persona = await createCharactersStorage(db).createPersona({
+      persona: { name: "Ylva", description: "", personaStats: { enabled: true, bars: cardBars } },
+    });
+    const chat = await chats.create({
+      name: "Bar minimum",
+      mode: "roleplay",
+      characterIds: [],
+      personaId: persona!.id,
+      connectionId: connection.id,
+    });
+    const patchStats = async (rows: unknown[]) => {
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/api/chats/${chat!.id}/game-state`,
+        payload: { personaStats: rows, manual: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return parseGameStateRow(response.json()).personaStats;
+    };
+    assert.deepEqual(
+      await patchStats([
+        { ...cardBars[0], value: -400 },
+        { ...energy, value: 180 },
+      ]),
+      [
+        { ...warmth, value: -100 },
+        { ...energy, value: 180 },
+      ],
+    );
   }
 
   console.log("tracker manual edit base regression passed");

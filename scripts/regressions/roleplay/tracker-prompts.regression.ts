@@ -41,6 +41,7 @@ import {
   buildCommittedTrackerContextBlock,
   buildCommittedTrackerSections,
   injectCommittedTrackerContext,
+  personaStatEffectReader,
   MAX_WORLD_CUSTOM_FIELDS_IN_COMMITTED_CONTEXT,
 } from "../../../packages/server/src/services/generation/committed-tracker-context.js";
 import {
@@ -99,6 +100,85 @@ const cases: RegressionCase[] = [
       assert.equal(buildCommittedTrackerContextBlock({ ...args, personaFieldSettings, chatEnableAgents: false }), null);
       assert.equal(buildCommittedTrackerContextBlock({ ...args, personaFieldSettings, activeAgentIds: [] }), null);
       assert.equal(buildCommittedTrackerSections({ ...args, personaFieldSettings })["persona-stats"], enabled);
+    },
+  },
+  {
+    name: "a persona bar's line follows its card's minimum and the effect of the range its value is in (#11937)",
+    run() {
+      const color = "#22c55e";
+      const rows = (value: unknown, max = 100) => [{ name: " energy ", value, max }];
+      const lines = (
+        card: Record<string, unknown>,
+        value: unknown,
+        options: { max?: number; effects?: boolean } = {},
+      ) =>
+        buildCommittedTrackerContextBlock({
+          chatEnableAgents: true,
+          activeAgentIds: ["persona-stats"],
+          chatMetadata: {},
+          wrapFormat: "none",
+          latestGameState: { personaStats: rows(value, options.max) },
+          personaStatBars: [{ name: "Energy", value: 0, max: 100, color, ...card }],
+          ...(options.effects === false
+            ? {}
+            : { readPersonaStatEffect: personaStatEffectReader((text) => text.replace("{{empty}}", "")) }),
+        });
+      const plain = (value: unknown) => `Context:\n- energy: ${value}`;
+
+      // Without the new parts, or with parts that have nothing to say here, the line is today's.
+      for (const card of [
+        {},
+        { min: 0, direction: "high_bad", trackingNote: "NOTE" },
+        { min: 200 },
+        { ranges: [] },
+        { ranges: [{ min: 0, max: 100, label: "Rested" }] },
+        { ranges: [{ min: 0, max: 100, label: "Rested", effect: " {{empty}} " }] },
+        { ranges: [{ min: 0, max: 49, label: "Rested", effect: "INACTIVE" }] },
+      ]) {
+        assert.equal(lines(card, 50), plain("50/100"), JSON.stringify(card));
+        assert.equal(lines(card, undefined), lines({ name: "Another bar" }, undefined), JSON.stringify(card));
+      }
+
+      assert.equal(lines({ min: -100 }, -20), plain("-20 (-100 to 100)"));
+      const range = (min: number, max: number, label: string) => ({ min, max, label, effect: `is\n ${label}` });
+      const ranges = [range(0, 49, "LOW"), range(50, 79, "MID"), range(70, 90, "HIGH"), range(95, 100, "TOP")];
+      for (const [value, label] of [
+        [0, "LOW"],
+        [49.5, "LOW"],
+        [49.99, "LOW"],
+        [50, "MID"],
+        [75, "MID"],
+        [80, "HIGH"],
+        [90.5, "HIGH"],
+        [94.5, null],
+        [100, "TOP"],
+        [140, "TOP"],
+        [-3, "LOW"],
+      ] as const) {
+        assert.equal(lines({ ranges }, value), plain(`${value}/100${label ? ` (${label}: is ${label})` : ""}`));
+        assert.equal(lines({ ranges }, value, { effects: false }), plain(`${value}/100`), "agents get no effect");
+      }
+      assert.equal(
+        lines({ ranges: [range(0, 1.5, "LOW"), range(1.6, 3, "MID")] }, 1.55),
+        plain("1.55/100 (LOW: is LOW)"),
+      );
+      assert.equal(
+        lines({ ranges: [range(0, 49, "LOW"), range(50, 79, "MID"), range(80.5, 100, "TOP")] }, 49.5),
+        plain("49.5/100 (LOW: is LOW)"),
+        "another range's decimals change nothing between these two",
+      );
+      assert.equal(
+        lines({ min: -100, ranges: [range(-100, -60, "COLD")] }, -80),
+        plain("-80 (-100 to 100; COLD: is COLD)"),
+      );
+      assert.equal(lines({ ranges: [{ ...range(0, 100, "A"), label: " " }] }, 5), plain("5/100 (is A)"));
+
+      // One reader per generation: the section and the shared context show the same roll, the next reply a new one.
+      let rolls = 0;
+      const reader = () => personaStatEffectReader(() => `roll ${(rolls += 1)}`);
+      const effect = { min: 0, max: 100, label: "Any", effect: "{{roll}}" };
+      const first = reader();
+      assert.deepEqual([first(effect), first(effect), reader()(effect)], ["roll 1", "roll 1", "roll 2"]);
     },
   },
   {
