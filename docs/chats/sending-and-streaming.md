@@ -142,6 +142,8 @@ Before the first word arrives, you see the character's name with three animated 
 
 If a character's status is busy or away, a waiting indicator shows instead of the dots. The reply starts when the character is available.
 
+A service can refuse a request because you sent too many in a short time. Marinara then waits and tries again, up to 6 times. While it waits, a line beside the dots counts down the seconds and names the next try, for example **Rate limited. Retrying in 12s (3/6)…**. If your account has a **Requests per minute** limit, the line can also say **Pacing requests. Continuing in 4s…**. You can stop the reply while it waits.
+
 ## See the model's thinking
 
 Some models return a hidden reasoning trace, called "thinking". When a reply has one, a brain icon (**View model thoughts**) appears on the message. Click it to read the reasoning.
@@ -174,7 +176,7 @@ If an error keeps happening, see [Troubleshooting](../TROUBLESHOOTING.md).
 
 ## Slow connections and mobile tabs
 
-A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment.
+A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
 
 ## Related guides
 
