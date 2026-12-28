@@ -66,6 +66,25 @@ If your device asks for reduced motion, both animations are skipped.
 - **Disable seasonal Engine themes** turns off holiday decorations and automatic Mari switches. It does not change when holiday Maris unlock.
 - **Chat Settings in the top bar** (off by default) moves the **Chat Settings** button into the top bar on a phone or narrow window (under 768 pixels wide), next to the **More** button, instead of floating over the chat. It works in every chat mode. Wider windows keep the floating button.
 
+### App icon
+
+The desktop app and the phone apps can show a different icon. Browsers do not have this setting, and neither does the Termux APK.
+
+1. Open **Settings → Appearance → App Style**.
+2. Under **App icon**, pick one of the seven icons.
+
+To return to the usual icon, pick **Default**.
+
+| App             | What shows your icon                                                                 |
+| --------------- | ------------------------------------------------------------------------------------ |
+| Android         | The home screen and the app list, a moment after you leave the app.                  |
+| iPhone and iPad | The Home Screen, at once. The system shows a message about it.                       |
+| Windows         | The window, the taskbar and the notification area. Shortcuts keep the default icon.  |
+| macOS           | The Dock, while the app is open.                                                     |
+| Linux           | The window and the system tray. The dock and the app menu may keep the default icon. |
+
+The app keeps this choice on the device you made it on. It is not in your backups or profile, and your other devices keep their own icon. An update of the app does not change it.
+
 ### Chat widget style
 
 **Chat widget style** restyles movable chat buttons, windows and sections. It needs no CSS.

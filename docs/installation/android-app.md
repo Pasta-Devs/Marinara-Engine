@@ -79,6 +79,10 @@ When Marinara runs on the phone itself, you can turn off two background download
 
 When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**.
 
+### Change the app's icon
+
+Open **Settings → Appearance → App Style** and pick one under **App icon**. The home screen shows it a moment after you leave the app. See [App icon](../appearance/appearance-settings.md#app-icon).
+
 ### Leave the app during a reply
 
 You can use another app or lock the phone while Marinara writes a reply. It finishes in the background. Android can show the notification **Finishing your reply** while it does.

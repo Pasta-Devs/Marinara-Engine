@@ -123,6 +123,8 @@ To keep the effects, turn **Reduce motion and effects** off in **Settings → Ap
 
 If your Linux desktop shows no icon, start the app again to bring the window back. To quit, press <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
+To give the app a different icon, use [**App icon**](../appearance/appearance-settings.md#app-icon) in **Settings → Appearance → App Style**. The icon in the macOS menu bar stays the same.
+
 The menu and the app's own messages use the language you choose in **Settings → General → App Behavior → Language**.
 
 ## Update the app

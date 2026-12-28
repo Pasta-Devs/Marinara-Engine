@@ -103,9 +103,9 @@ const js = (value) => JSON.stringify(value);
 
 // The app
 
+const LAUNCHER = ["-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER"];
 /** The app as a tap on its icon starts it. @param {string[]} extras */
-const launch = (...extras) =>
-  startApp("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", ...extras);
+const launch = (...extras) => startApp(...LAUNCHER, ...extras);
 /** The launcher shortcut. */
 const changeServer = () => startApp("-a", `${PACKAGE}.CHANGE_SERVER`);
 /** As a person leaves: the app goes to the background, and its process ends later. */
@@ -946,6 +946,83 @@ await part("back to this phone, with data; then the web views' process ends thre
   assert.equal(stopped.button, strings.retry);
   assert.equal((await state()).core, false, "it waits for a tap");
   await tapToHome({ button: strings.retry });
+});
+
+await part("the app's icon: the one chosen in Settings is the app's one entry in the launcher", async () => {
+  /** The app's entries in the launcher. */
+  const entries = () =>
+    adb("shell", "cmd", "package", "query-activities", "--components", ...LAUNCHER, PACKAGE)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith(PACKAGE));
+  const entry = (/** @type {string} */ name) => `${PACKAGE}/.icon.${name}`;
+  /** Settings > Appearance > App Style, in either view. Answers the icons there and the marked one. */
+  const openIcons = async () => {
+    await closeWelcomes(shown());
+    if (!(await shown().run(`Boolean(document.querySelector("#settings-control-app-icon"))`))) {
+      await click("button", "More");
+      await click("[role=menuitem]", "Settings");
+      await click("[role=tab]", "Appearance");
+    }
+    return waitFor("the icons", () =>
+      shown().run(`(() => {
+        document.querySelector("#settings-topic-app-style")?.click();
+        const icons = [...document.querySelectorAll("#settings-control-app-icon input")];
+        return icons.length && { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };
+      })()`),
+    );
+  };
+  /** Taps one, and waits until the page marks it, which it does on the app's word. */
+  const choose = async (/** @type {string} */ name) => {
+    const input = `document.querySelector('#settings-control-app-icon input[value="${name}"]')`;
+    await shown().run(`${input}.parentElement.scrollIntoView({ block: "center" }), true`);
+    await sleep(500);
+    await tapAt(
+      await shown().run(`(() => {
+        const { x, y, width, height } = ${input}.parentElement.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      })()`),
+    );
+    await waitFor(`the mark on ${name}`, () => shown().run(`${input}.checked`), 5_000);
+  };
+  const leave = () => adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  /** The app as its one entry starts it. */
+  const open = async (/** @type {string} */ name) => {
+    adb("shell", "am", "start", "-W", ...LAUNCHER, "-n", entry(name));
+    await waitFor("the app in front", inFront, 20_000);
+  };
+
+  await home(INTERFACE);
+  const { all, marked } = await openIcons();
+  assert.deepEqual([all.length, marked], [7, "Default"]);
+  assert.deepEqual(entries(), [entry("Default")]);
+  await shown().run(`marinaraAppIcon.choose("Gone"), true`);
+  await choose("MariPesto");
+  screenshot("6-icons");
+  await sleep(2_000);
+  assert.deepEqual(entries(), [entry("Default")], "nothing changes while the person is in the app");
+  const pid = pidOf();
+  leave();
+  await waitFor("the new entry", () => js(entries()) === js([entry("MariPesto")]), 30_000, 250);
+  await sleep(12_000);
+  screenshot("6-icon-in-launcher");
+  note(pidOf() === pid ? "the app went on in the background" : "Android ended the app");
+  await open("MariPesto");
+
+  page?.close();
+  page = undefined;
+  adb("install", "-r", apk);
+  assert.deepEqual(entries(), [entry("MariPesto")], "after an update too");
+  await open("MariPesto");
+  forwardDriver();
+  await attach();
+  await home(INTERFACE);
+  assert.equal((await openIcons()).marked, "MariPesto");
+  await choose("Default");
+  leave();
+  await waitFor("the first entry", () => js(entries()) === js([entry("Default")]), 30_000, 250);
+  await open("Default");
+  note("MariPesto was the one entry, after an update too, and Default came back");
 });
 
 await part("a start that fails says why, and Try again starts it", async () => {
