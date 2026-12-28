@@ -1561,6 +1561,8 @@ export function createGenerationRunner(
         await sleep(100);
       }
     }
+    // #11942: no Stop ends the save of a tracker backfill, and the reply reads what it saves.
+    await Promise.allSettled([...(activeAgentRuns.get(input.chatId) ?? [])].map((run) => run.saving));
     if (activeGenerations.has(input.chatId)) {
       return rejectGenerationOutput(reply, 409, { error: "A generation is already in progress for this chat" });
     }

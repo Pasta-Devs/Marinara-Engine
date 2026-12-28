@@ -140,6 +140,9 @@ const AGENT_BATCH_FALLBACK_MAX_CONCURRENT = 4;
 /** Per-message history cap for agent context. Beholder opts out: a truncated
  *  turn silently hides whatever state the rest of the message described. */
 const HISTORY_MESSAGE_MAX_CHARS = 2000;
+/** What a tracker backfill's step adds: tracker prompts speak of the latest reply, and a step reads many. */
+const STORY_STRETCH_INSTRUCTION =
+  "The messages are one stretch of the story. Follow every change in them in order and return the state at its end.";
 
 /**
  * Strip HTML/XML-style tags (e.g. `<div style="...">`, `<br>`, `<speaker>`) from text to save
@@ -3005,7 +3008,8 @@ export function appendAgentHistoryMessages(
     for (let msgIdx = 0; msgIdx < recent.length; msgIdx++) {
       const msg = recent[msgIdx]!;
       const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
-      let content = stripHtmlTags(msg.content, true).slice(0, HISTORY_MESSAGE_MAX_CHARS);
+      let content = stripHtmlTags(msg.content, true);
+      if (!context.isStoryStretch) content = content.slice(0, HISTORY_MESSAGE_MAX_CHARS);
       // A turn that was only markup leaves nothing to read, and some providers reject an empty message.
       if (content.trim()) {
         // Consecutive same-role turns merge below, so group speakers must be named here.
@@ -3114,6 +3118,7 @@ function buildAgentMessages(
   // This turn's data changes every turn, so it sits after the history: the prompt above it stays cacheable.
   const turnContext = options.turnContext?.trim();
   if (turnContext) finalParts.push(turnContext, "");
+  if (context.isStoryStretch) finalParts.push(STORY_STRETCH_INSTRUCTION);
 
   if (context.mainResponse) {
     finalParts.push(`<assistant_response>`);

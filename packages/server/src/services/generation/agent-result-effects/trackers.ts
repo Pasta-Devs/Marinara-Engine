@@ -74,6 +74,7 @@ async function writeJournal(deps: AgentResultEffectDeps, transform: Parameters<t
 
 function logFailure(err: unknown, deps: AgentResultEffectDeps, what: string, level: "error" | "warn" = "error") {
   deps.signal?.throwIfAborted();
+  if (deps.strict) throw err;
   logger[level](
     err,
     "[agent-effects] Failed to apply %s origin=%s chatId=%s messageId=%s swipeIndex=%d",
@@ -231,11 +232,15 @@ export async function applyQuestResult(result: AgentResult, deps: AgentResultEff
       Object.keys(data).join(","),
       JSON.stringify(data).slice(0, 500),
     );
-    if (updates.length === 0) return;
+    const { replaceQuests } = deps.trackers;
+    if (updates.length === 0 && !replaceQuests) return;
     const snapshot = await loadSnapshot(deps);
-    const questMerge = applyQuestUpdatesToPlayerStats(parseSnapshotPlayerStats(snapshot), updates, {
-      autoRemoveFullyCompleted: true,
-    });
+    const playerStats = parseSnapshotPlayerStats(snapshot);
+    const questMerge = applyQuestUpdatesToPlayerStats(
+      replaceQuests ? { ...playerStats, activeQuests: [] } : playerStats,
+      updates,
+      { autoRemoveFullyCompleted: true },
+    );
     const lockState = lockStateOf(snapshot);
     const questPatch = buildLockedPlayerStatsArrayPatch<any>({
       field: "activeQuests",
@@ -244,7 +249,7 @@ export async function applyQuestResult(result: AgentResult, deps: AgentResultEff
       lockState,
       basePlayerStats: questMerge.playerStats,
     });
-    if (!questMerge.changed || !questPatch.changed) return;
+    if ((!questMerge.changed && !replaceQuests) || !questPatch.changed) return;
     if (snapshot) {
       await writeSnapshot(deps, snapshot, {
         playerStats: JSON.stringify(questPatch.playerStats),
