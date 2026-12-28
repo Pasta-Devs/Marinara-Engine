@@ -5801,7 +5801,7 @@ html[data-mari-software-keyboard-open]
   display: none;
 }
 
-[data-mari-companion="sheet"] > .mari-companion-panel > header {
+[data-mari-companion="sheet"] > .mari-companion-panel > :is(header, .omnibar-settings-sheet) {
   padding-top: 0;
 }
 
