@@ -1,5 +1,6 @@
 // "Report a problem" in the phone apps: where its entry shows, what goes to the receiver and what a failure leaves. The
-// receiver's address is empty in the source, so the tests put one that can never exist in the page and answer it here.
+// tests put an address that can never exist in place of the real one and answer it here: whatever reaches the real one is
+// posted to the team's channel.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { APP_VERSION, prepareApp } from "./ui-state-fixture.ts";
 
@@ -38,6 +39,11 @@ async function openApp(page: Page, where: Where, { receiver = RECEIVER, answers 
       body: source.replace(address, `const REPORT_RECEIVER = ${JSON.stringify(receiver)};`),
     });
   });
+  // Should the real address stay in the page, its requests still end here.
+  await page.route(
+    ({ pathname }) => pathname === "/report",
+    (route) => route.abort(),
+  );
   const received: { body: unknown; headers: Record<string, string> }[] = [];
   await page.route(`${RECEIVER}/**`, async (route) => {
     const request = route.request();

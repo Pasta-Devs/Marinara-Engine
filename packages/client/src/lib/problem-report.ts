@@ -12,7 +12,7 @@ import { RUNS_ON_PHONE } from "./build-flags";
 import { isInPhoneApp } from "./phone-app";
 
 /** Where the receiver is: an https address without a slash at its end. While it is empty, no entry shows. */
-const REPORT_RECEIVER: string = "";
+const REPORT_RECEIVER: string = "https://report-receiver.marinara-engine.workers.dev";
 /** The receiver deletes a report from the channel after this many days, and the form says so. Keep the two the same. */
 export const REPORT_KEPT_DAYS = 90;
 /** The receiver answers once Discord has the report, which can take it 15 seconds. */
