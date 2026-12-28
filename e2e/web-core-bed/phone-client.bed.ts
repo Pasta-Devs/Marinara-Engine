@@ -1414,7 +1414,16 @@ for (const { size, viewport } of [
       const player = page.locator("html[data-youtube]");
       const composer = page.locator(".mari-chat-input textarea").first();
       await expect(player, "nothing loads before there is a track").toHaveCount(0);
-      await askFor(page, "rain");
+      if (iPhone) {
+        await askFor(page, "rain");
+      } else {
+        // YouTube's script does not load, as with no network: it says so, and Play asks for the script again.
+        await page.route("**/iframe_api", (route) => route.abort("failed"), { times: 1 });
+        await askFor(page, "rain");
+        await expect(panel.getByText("YouTube's player did not load")).toBeVisible();
+        await page.getByRole("button", { name: "Play", exact: true }).click();
+        await expect(panel.getByText("YouTube's player did not load")).toHaveCount(0);
+      }
       await expect(panel).toBeVisible();
       // The Android app answers this address itself, with a page around YouTube's player.
       const app = "https://net.marinaraengine.app";
@@ -1564,6 +1573,22 @@ for (const { size, viewport } of [
       await page.getByRole("button", { name: "Stop", exact: true }).click();
       await expect(panel).toHaveCount(0);
       await expect(player).toHaveAttribute("data-youtube", "stopped rain-1");
+
+      // Stopped while it still looks for a track, it looks no more.
+      const stopButton = page.getByRole("button", { name: "Stop", exact: true });
+      let answer = () => {};
+      await page.route("**/api/youtube/search?*", async (route) => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        await route.fallback();
+      });
+      await askFor(page, "snow");
+      await stopButton.click();
+      await expect(stopButton).toHaveCount(0);
+      const answered = page.waitForResponse("**/api/youtube/search?*");
+      answer();
+      await answered;
+      await expect(stopButton).toHaveCount(0);
+      await expect(panel).toHaveCount(0);
       await leave(page);
     });
 
