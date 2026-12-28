@@ -260,7 +260,11 @@ async function fetchServiceAccountAccessToken(serviceAccount: GoogleServiceAccou
   return json.access_token;
 }
 
-export async function googleAuthHeadersForVertex(apiKey: string): Promise<Record<string, string>> {
+/**
+ * `listBaseUrl` is for the model list, whose address names no project: a person's access token then has to say which
+ * project the request counts against. A service account brings its own, so it needs no extra permission for this.
+ */
+export async function googleAuthHeadersForVertex(apiKey: string, listBaseUrl = ""): Promise<Record<string, string>> {
   const credential = apiKey.trim();
   if (!credential) return {};
 
@@ -270,7 +274,8 @@ export async function googleAuthHeadersForVertex(apiKey: string): Promise<Record
   }
 
   if (looksLikeBearerToken(credential)) {
-    return { Authorization: `Bearer ${credential}` };
+    const project = /\/projects\/([^/]+)/iu.exec(listBaseUrl)?.[1];
+    return { Authorization: `Bearer ${credential}`, ...(project ? { "x-goog-user-project": project } : {}) };
   }
 
   return { "x-goog-api-key": credential };
@@ -279,7 +284,7 @@ export async function googleAuthHeadersForVertex(apiKey: string): Promise<Record
 export function buildGoogleVertexModelUrl(
   baseUrl: string,
   model: string,
-  endpoint: "generateContent" | "streamGenerateContent" | "embedContent" | "models",
+  endpoint: "generateContent" | "streamGenerateContent" | "embedContent" | "countTokens" | "models",
 ): string {
   const base = baseUrl
     .replace(/\/+$/, "")
@@ -288,7 +293,9 @@ export function buildGoogleVertexModelUrl(
       "",
     );
   if (endpoint === "models") {
-    return `${base}/publishers/google/models`;
+    // Google lists its models only in v1beta1 and outside every project, unlike the addresses that use one.
+    // https://docs.cloud.google.com/vertex-ai/docs/reference/rest/v1beta1/publishers.models/list
+    return `${base.replace(/\/v1(?:beta1)?(?:\/projects\/[^/]+(?:\/locations\/[^/]+)?)?$/i, "/v1beta1")}/publishers/google/models`;
   }
   return `${base}/publishers/google/models/${model}:${endpoint}`;
 }
