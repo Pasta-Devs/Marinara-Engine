@@ -1168,7 +1168,7 @@ import {
   resolveGenerationTools,
   resolveMainGenerationToolChoice,
 } from "./tool-resolution-runtime.js";
-import { resolveIdentityCharacterScopes, resolvePersonaCustomFieldNotes } from "./identity-context-runtime.js";
+import { resolveIdentityCharacterScopes } from "./identity-context-runtime.js";
 import {
   buildCharacterMacroProfilesById,
   buildOtherPublicFacesBlock,
@@ -3875,6 +3875,7 @@ export function createGenerationRunner(
               agent.promptTemplate ?? "",
               JSON.stringify(agent.settings),
             ]),
+            ...(persona?.customFields?.map((field) => field.trackingNote ?? "") ?? []),
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",
@@ -7135,7 +7136,7 @@ export function createGenerationRunner(
                   : {}),
                 scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                 publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
-                ...resolvePersonaCustomFieldNotes(persona.customFields, resolvePersonaPromptText),
+                ...(persona.customFields?.length ? { customFields: persona.customFields } : {}),
                 ...(persona?.personaStats
                   ? (() => {
                       let pStats: any;

@@ -3332,14 +3332,18 @@ export function buildLoreBlock(
   return parts.join("\n");
 }
 
-/** A line for each of the chat's persona custom fields whose card field has a tracking note. */
+/**
+ * A line for each of the chat's persona custom fields whose card field has a tracking note. A note's macros resolve
+ * like an agent prompt's, so what one writes stays inside it.
+ */
 function personaCustomFieldNotes(context: AgentContext): string[] {
   const notes = new Map(
     context.persona?.customFields?.map((field) => [comparableFieldName(field.name), field.trackingNote]),
   );
   return (context.gameState?.playerStats?.personaCustomFields ?? []).filter(isNamedTrackerRow).flatMap(({ name }) => {
-    const note = notes.get(comparableFieldName(name))?.replace(/\s+/gu, " ");
-    return note ? [`- ${name}: ${note}`] : [];
+    const note = notes.get(comparableFieldName(name));
+    const text = note && resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ");
+    return text ? [`- ${name}: ${text}`] : [];
   });
 }
 

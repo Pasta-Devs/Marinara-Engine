@@ -16,7 +16,7 @@ export type CharacterTrackerField = (typeof CHARACTER_TRACKER_FIELDS)[number];
 
 const FIELDS_OFF_SETTING = "characterFieldsOff";
 const DEFAULT_CUSTOM_FIELDS_SETTING = "defaultCustomFields";
-export const MAX_DEFAULT_CUSTOM_FIELDS = 20;
+const MAX_DEFAULT_CUSTOM_FIELDS = 20;
 const MAX_CUSTOM_FIELD_NAME_LENGTH = 64;
 
 export interface CharacterTrackerFieldSettings {

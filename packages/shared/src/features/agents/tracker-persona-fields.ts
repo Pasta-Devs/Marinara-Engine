@@ -9,11 +9,7 @@
 import { parseAgentSettingsRecord } from "../../types/agent.js";
 import type { CharacterTrackerCustomFieldDefault } from "../../types/character.js";
 import { normalizeCharacterTrackerCustomFieldDefaults } from "../../utils/custom-tracker-fields.js";
-import {
-  MAX_DEFAULT_CUSTOM_FIELDS,
-  comparableFieldName,
-  normalizeDefaultCustomFieldNames,
-} from "./tracker-character-fields.js";
+import { comparableFieldName, normalizeDefaultCustomFieldNames } from "./tracker-character-fields.js";
 
 /** The persona fields, named by their key in the agent's output schema, in display order. */
 export const PERSONA_STATS_FIELDS = ["status", "stats", "pools", "outfit", "customFields"] as const;
@@ -43,11 +39,11 @@ export function normalizePersonaCustomFieldNames(value: unknown): string[] {
   return normalizeDefaultCustomFieldNames(value, PERSONA_STATS_FIELDS);
 }
 
-/** A persona card's `trackerCustomFieldDefaults` as Persona Stats reads them (#11940), under the names' own limits. */
+/** A persona card's `trackerCustomFieldDefaults` as Persona Stats reads them (#11940), without a field of its own. */
 export function normalizePersonaCardCustomFields(value: unknown): CharacterTrackerCustomFieldDefault[] {
-  return normalizeCharacterTrackerCustomFieldDefaults(value)
-    .flatMap((field) => normalizePersonaCustomFieldNames([field.name]).map((name) => ({ ...field, name })))
-    .slice(0, MAX_DEFAULT_CUSTOM_FIELDS);
+  return normalizeCharacterTrackerCustomFieldDefaults(value).filter(
+    (field) => normalizePersonaCustomFieldNames([field.name]).length > 0,
+  );
 }
 
 /** The custom fields a chat without any starts with: the agent's names, then the card's. The card's value wins. */

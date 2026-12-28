@@ -521,6 +521,7 @@ export async function buildRetryAgentContext(args: {
       ...recentMessages.map((message: any) => (typeof message.content === "string" ? message.content : "")),
       // Agent prompts and the author's note too, so `{{include::...}}` in them has lorebooks to read (#7212).
       ...resolvedAgents.flatMap((agent) => [agent.promptTemplate, JSON.stringify(agent.settings)]),
+      ...(personaContext.customFields?.map((field) => field.trackingNote ?? "") ?? []),
       typeof chatMeta.authorNotes === "string" ? chatMeta.authorNotes : "",
     ],
   });

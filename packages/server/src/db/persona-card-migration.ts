@@ -13,9 +13,9 @@ type Row = Record<string, unknown>;
  * row may carry instead. Format 11 moves every authored column into one CharacterData card in
  * `data`, like `characters`, so a persona and a character share one card shape.
  */
-// Public Face, negative image tags, wardrobe and tracker fields arrived after format 11, so no flat row carries them.
+// Public Face, negative image tags and wardrobe arrived after format 11, so no flat row carries them.
 const LEGACY_PERSONA_COLUMNS: Record<
-  Exclude<keyof PersonaStorageRow, "publicFace" | "imageNegativeTags" | "wardrobe" | "trackerCustomFieldDefaults">,
+  Exclude<keyof PersonaStorageRow, "publicFace" | "imageNegativeTags" | "wardrobe">,
   string
 > = {
   id: "id",
@@ -46,6 +46,8 @@ const LEGACY_PERSONA_COLUMNS: Record<
   boxColor: "box_color",
   trackerCardColors: "tracker_card_colors",
   personaStats: "persona_stats",
+  // Newer than format 11 too, but a profile writes its personas as flat rows (`sanitizeProfileTableRows`).
+  trackerCustomFieldDefaults: "tracker_custom_field_defaults",
   tags: "tags",
   savedStatusOptions: "saved_status_options",
   nameAliases: "name_aliases",
