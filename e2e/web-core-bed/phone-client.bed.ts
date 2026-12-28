@@ -1206,6 +1206,26 @@ for (const { size, viewport } of [
       const named = await page.getByText("Playing YouTube: rain").boundingBox();
       expect(named!.y, "the message that names the song is under the player").toBeGreaterThan(video!.y + video!.height);
 
+      // Covered by the smallest button, and seen again.
+      await page.evaluate(({ x, y }) => {
+        const button = Object.assign(document.createElement("button"), { id: "small" });
+        button.style.cssText = `position:fixed;z-index:99;left:${x + 48}px;top:${y + 48}px;width:28px;height:28px;border-radius:50%`;
+        document.body.append(button);
+      }, video!);
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      await page.evaluate(() => document.getElementById("small")!.remove());
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+
+      // No room for the player, as with the keyboard open on a phone's side: nothing offers to play.
+      const size = page.viewportSize()!;
+      await page.setViewportSize({ ...size, height: 300 });
+      await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
+      await expect(page.getByRole("button", { name: /^(Play|Pause|Show video|Pause and hide video)$/u })).toHaveCount(
+        0,
+      );
+      await page.setViewportSize(size);
+      await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+
       // Covered by a panel, and seen again.
       await tapPanel(page, "Settings");
       await expect(player).toHaveAttribute("data-youtube", "paused rain-1");

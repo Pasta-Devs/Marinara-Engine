@@ -134,7 +134,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const [videoId, setVideoId] = useState<string | null>(null);
   const loadedVideoRef = useRef<string | null>(null);
   const pausedByPersonRef = useRef(false);
-  const noRoom = useMatchMedia(NO_ROOM_QUERY);
+  const noRoom = useMatchMedia(NO_ROOM_QUERY) && RUNS_ON_PHONE;
   const pageVisible = usePageActivity();
 
   volumeRef.current = playerVolume;
@@ -414,7 +414,8 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           <p className={cn("truncate text-[0.5625rem] leading-tight", MUSIC_PLAYER_MUTED_CLASS)}>{displaySubtitle}</p>
         </div>
       </div>
-      {nowPlaying && (
+      {/* On a screen too low for the player there is nothing to play or show. It goes on once there is room. */}
+      {nowPlaying && !noRoom && (
         <button
           type="button"
           onClick={togglePlay}
@@ -430,7 +431,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
           {showsPlay ? <Play size="0.8125rem" className="translate-x-px" /> : <Pause size="0.8125rem" />}
         </button>
       )}
-      {(RUNS_ON_PHONE ? nowPlaying : hasPlayerContent) && (
+      {(RUNS_ON_PHONE ? nowPlaying && !noRoom : hasPlayerContent) && (
         <button
           type="button"
           onClick={() => setShowVideo((v) => !v)}

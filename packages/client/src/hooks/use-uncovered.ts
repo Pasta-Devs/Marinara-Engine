@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 
-/** How far apart the places are that are looked at: closer than the smallest button is wide. */
-const STEP = 36;
+/** How far apart the places are that are looked at: a round button of 28 pixels, the smallest, never fits between. */
+const STEP = 18;
 /** The first place lies this far inside, past rounded corners. */
 const EDGE = 8;
 
