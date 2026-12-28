@@ -3267,7 +3267,7 @@
   "desktop.button.ok": "Aceptar",
   "desktop.button.quit": "Salir",
   "desktop.button.yes": "Sí",
-  "desktop.channel.about": "Marinara Engine descargará la versión más reciente de la rama {{branch}}, comprobará cada archivo con GitHub y luego la instalará y compilará la próxima vez que se inicie. A partir de entonces, el Engine se ejecuta desde {{label}}, y la app te pregunta en cada inicio si quieres actualizar a la versión más reciente de la rama.",
+  "desktop.channel.about": "Marinara Engine descargará la versión más reciente de la rama {{branch}}, comprobará cada archivo con GitHub y luego la instalará y compilará la próxima vez que se inicie. A partir de entonces, el Engine se ejecuta desde {{label}}, y cuando la rama tiene una versión más reciente, la app te pregunta en el siguiente inicio si quieres actualizar.",
   "desktop.channel.backedUp": "Se hizo una copia de seguridad de tus datos",
   "desktop.channel.backedUpDetail": "Este canal guarda tus datos en un formato de almacenamiento más nuevo, que las versiones anteriores de Marinara Engine no pueden abrir. Hay una copia de tus datos de antes del cambio en {{folder}}.",
   "desktop.channel.backingUp": "Haciendo una copia de seguridad de tus datos",

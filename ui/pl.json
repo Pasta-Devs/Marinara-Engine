@@ -3270,7 +3270,7 @@
   "desktop.button.ok": "OK",
   "desktop.button.quit": "Zakończ",
   "desktop.button.yes": "Tak",
-  "desktop.channel.about": "Przy następnym uruchomieniu Marinara Engine pobierze najnowszą wersję gałęzi {{branch}}, sprawdzi każdy plik z GitHubem, a potem ją zainstaluje i zbuduje. Od tej pory Engine działa z kanału {{label}}, a aplikacja przy każdym uruchomieniu pyta, czy zaktualizować do najnowszej wersji gałęzi.",
+  "desktop.channel.about": "Przy następnym uruchomieniu Marinara Engine pobierze najnowszą wersję gałęzi {{branch}}, sprawdzi każdy plik z GitHubem, a potem ją zainstaluje i zbuduje. Od tej pory Engine działa z kanału {{label}}, a gdy gałąź ma nowszą wersję, aplikacja przy następnym uruchomieniu pyta, czy zaktualizować.",
   "desktop.channel.backedUp": "Utworzono kopię zapasową danych",
   "desktop.channel.backedUpDetail": "Ten kanał zapisuje dane w nowszym formacie przechowywania, którego starsze wersje Marinara Engine nie potrafią otworzyć. Kopia danych sprzed zmiany jest w {{folder}}.",
   "desktop.channel.backingUp": "Tworzenie kopii zapasowej danych",

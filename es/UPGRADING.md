@@ -225,7 +225,7 @@ Marinara puede comprobar en GitHub si hay una versión más reciente. Algunas in
 
 - **Latest Stable:** los lanzamientos etiquetados como `vX.Y.Z`. Esta es la opción normal.
 - **Staging/UAT:** compilaciones de prueba previas al lanzamiento, que pueden estar sin terminar. Elegirla muestra el aviso "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- Aquí también aparecen otras ramas de prelanzamiento cuando el equipo de Marinara las incluye, cada una con su propio aviso. La lista es `release-channels.json` en el repositorio.
+- Aquí también aparecen otras ramas de prelanzamiento cuando el equipo de Marinara las incluye, cada una con su propio aviso. La lista es `release-channels.json` en el repositorio. Las instalaciones en contenedor solo muestran Latest Stable y Staging/UAT, porque solo esas dos tienen imágenes.
 
 La app de escritorio tiene su propio selector de **Release Channel**. Consulta [Cambiar a un canal de prelanzamiento](installation/desktop-app.md#switch-to-a-pre-release-channel).
 

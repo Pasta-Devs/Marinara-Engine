@@ -163,7 +163,7 @@ Si un canal guarda tus datos en un formato de almacenamiento más nuevo que el q
 
 ### Actualizar un canal de prelanzamiento
 
-Cada vez que se inicia, la app comprueba si la rama del canal tiene una versión más nueva y pregunta antes de actualizar. Haz clic en **Update** (Actualizar) para compilar la versión nueva mientras Marinara sigue funcionando. Marinara se reinicia cuando termina la compilación. Con **Later**, la app vuelve a preguntar con la siguiente versión más nueva, o cuando eliges **Check for updates now** en el menú del icono de la bandeja.
+Cada vez que se inicia, la app comprueba si la rama del canal tiene una versión más nueva y pregunta antes de actualizar. Solo comprueba el canal cuando la propia app está actualizada. Haz clic en **Update** (Actualizar) para compilar la versión nueva mientras Marinara sigue funcionando. Marinara se reinicia cuando termina la compilación. Con **Later**, la app vuelve a preguntar con la siguiente versión más nueva, o cuando eliges **Check for updates now** en el menú del icono de la bandeja.
 
 <a id="go-back-to-latest-stable"></a>
 

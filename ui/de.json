@@ -3267,7 +3267,7 @@
   "desktop.button.ok": "OK",
   "desktop.button.quit": "Beenden",
   "desktop.button.yes": "Ja",
-  "desktop.channel.about": "Marinara Engine lädt beim nächsten Start die neueste Version des Branches {{branch}} herunter, prüft jede Datei mit GitHub ab und installiert und baut sie dann. Ab da läuft die Engine von {{label}}, und die App fragt dich bei jedem Start, ob sie auf die neueste Version des Branches aktualisieren soll.",
+  "desktop.channel.about": "Marinara Engine lädt beim nächsten Start die neueste Version des Branches {{branch}} herunter, prüft jede Datei mit GitHub ab und installiert und baut sie dann. Ab da läuft die Engine von {{label}}, und wenn der Branch eine neuere Version hat, fragt dich die App beim nächsten Start, ob sie aktualisieren soll.",
   "desktop.channel.backedUp": "Deine Daten wurden gesichert",
   "desktop.channel.backedUpDetail": "Dieser Kanal speichert deine Daten in einem neueren Speicherformat, das ältere Versionen von Marinara Engine nicht öffnen können. Eine Kopie deiner Daten von vor dem Wechsel liegt in {{folder}}.",
   "desktop.channel.backingUp": "Deine Daten werden gesichert",

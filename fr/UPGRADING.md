@@ -225,7 +225,7 @@ Le menu déroulant **Release Channel** (canal de publication) détermine les bui
 
 - **Latest Stable** : les versions taguées `vX.Y.Z`. C'est le choix normal.
 - **Staging/UAT** : les builds de test pré-publication, qui peuvent être inachevées. Le choisir affiche l'avertissement "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- D'autres branches de préversion apparaissent aussi ici quand l'équipe Marinara les ajoute, chacune avec son propre avertissement. La liste est `release-channels.json` dans le dépôt.
+- D'autres branches de préversion apparaissent aussi ici quand l'équipe Marinara les ajoute, chacune avec son propre avertissement. La liste est `release-channels.json` dans le dépôt. Les installations en conteneur n'affichent que Latest Stable et Staging/UAT, car seules ces deux ont des images.
 
 L'application de bureau a son propre sélecteur **Release Channel**. Voir [Passer à un canal de préversion](installation/desktop-app.md#switch-to-a-pre-release-channel).
 

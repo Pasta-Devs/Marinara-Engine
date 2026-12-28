@@ -163,7 +163,7 @@ Gdy kanał zapisuje dane w nowszym formacie przechowywania niż ten, którego u�
 
 ### Zaktualizuj kanał przedpremierowy
 
-Przy każdym uruchomieniu aplikacja sprawdza, czy gałąź kanału ma nowszą wersję, i pyta przed aktualizacją. Kliknij **Update** (aktualizuj), aby zbudować nową wersję, gdy Marinara działa dalej. Po zbudowaniu Marinara uruchamia się ponownie. Po wybraniu **Later** aplikacja zapyta znowu przy kolejnej nowszej wersji albo gdy wybierzesz **Check for updates now** w menu ikony w zasobniku.
+Przy każdym uruchomieniu aplikacja sprawdza, czy gałąź kanału ma nowszą wersję, i pyta przed aktualizacją. Kanał sprawdza dopiero wtedy, gdy sama aplikacja jest aktualna. Kliknij **Update** (aktualizuj), aby zbudować nową wersję, gdy Marinara działa dalej. Po zbudowaniu Marinara uruchamia się ponownie. Po wybraniu **Later** aplikacja zapyta znowu przy kolejnej nowszej wersji albo gdy wybierzesz **Check for updates now** w menu ikony w zasobniku.
 
 <a id="go-back-to-latest-stable"></a>
 

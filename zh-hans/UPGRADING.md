@@ -225,7 +225,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - **Latest Stable**：打了 `vX.Y.Z` 标签的正式发布版本，一般选这个。
 - **Staging/UAT**：预发布的测试版构建，可能还没做完。选中它会出现警告“Staging builds are pre-release tester builds. Back up your app data before applying them.”
-- Marinara 团队把其他预发布分支加入列表后，它们也会出现在这里，每个都有自己的警告。这个列表就是仓库里的 `release-channels.json`。
+- Marinara 团队把其他预发布分支加入列表后，它们也会出现在这里，每个都有自己的警告。这个列表就是仓库里的 `release-channels.json`。容器安装只显示 Latest Stable 和 Staging/UAT，因为只有这两个有镜像。
 
 桌面应用有自己的 **Release Channel** 选择。参见[切换到预发布通道](installation/desktop-app.md#switch-to-a-pre-release-channel)。
 

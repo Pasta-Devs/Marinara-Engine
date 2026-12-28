@@ -3328,7 +3328,7 @@
   "desktop.button.ok": "확인",
   "desktop.button.quit": "종료",
   "desktop.button.yes": "예",
-  "desktop.channel.about": "Marinara Engine은 다음에 시작할 때 {{branch}} 브랜치의 최신 버전을 다운로드하고, 모든 파일을 GitHub와 대조한 다음 설치하고 빌드합니다. 그 후로는 Engine이 {{label}}에서 실행되며, 앱은 시작할 때마다 브랜치의 최신 버전으로 업데이트할지 묻습니다.",
+  "desktop.channel.about": "Marinara Engine은 다음에 시작할 때 {{branch}} 브랜치의 최신 버전을 다운로드하고, 모든 파일을 GitHub와 대조한 다음 설치하고 빌드합니다. 그 후로는 Engine이 {{label}}에서 실행되며, 브랜치에 새 버전이 나오면 앱은 다음에 시작할 때 업데이트할지 묻습니다.",
   "desktop.channel.backedUp": "데이터를 백업했습니다",
   "desktop.channel.backedUpDetail": "이 채널은 이전 버전의 Marinara Engine에서 열 수 없는 새 저장 형식으로 데이터를 저장합니다. 전환 전 데이터의 사본은 {{folder}}에 있습니다.",
   "desktop.channel.backingUp": "데이터를 백업하는 중",

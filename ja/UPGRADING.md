@@ -225,7 +225,7 @@ MarinaraはGitHubを確認して、新しいバージョンがあるかを調べ
 
 - **Latest Stable:** `vX.Y.Z`のタグが付いたリリースです。通常はこちらを選びます。
 - **Staging/UAT:** リリース前のテスター向けビルドで、未完成の場合があります。選ぶと「Staging builds are pre-release tester builds. Back up your app data before applying them.」という警告が表示されます。
-- Marinaraチームが一覧に加えたほかのプレリリースのブランチも、それぞれの警告付きでここに表示されます。一覧はリポジトリの `release-channels.json` です。
+- Marinaraチームが一覧に加えたほかのプレリリースのブランチも、それぞれの警告付きでここに表示されます。一覧はリポジトリの `release-channels.json` です。コンテナのインストールでは、イメージがあるLatest StableとStaging/UATだけが表示されます。
 
 デスクトップアプリには独自の **Release Channel** の選択肢があります。[プレリリースのチャンネルに切り替える](installation/desktop-app.md#switch-to-a-pre-release-channel)を参照してください。
 

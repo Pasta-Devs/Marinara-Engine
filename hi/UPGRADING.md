@@ -225,7 +225,7 @@ Marinara, GitHub पर नया वर्ज़न जाँच सकता �
 
 - **Latest Stable:** `vX.Y.Z` टैग वाले रिलीज़। आम तौर पर यही चुना जाता है।
 - **Staging/UAT:** टेस्टर के लिए बने प्री-रिलीज़ बिल्ड, जो अधूरे हो सकते हैं। इसे चुनने पर यह चेतावनी दिखती है: "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- जब Marinara टीम दूसरी प्री-रिलीज़ ब्रांच सूची में जोड़ती है, तो वे भी यहाँ दिखती हैं, हर एक अपनी चेतावनी के साथ। यह सूची रिपॉज़िटरी की `release-channels.json` है।
+- जब Marinara टीम दूसरी प्री-रिलीज़ ब्रांच सूची में जोड़ती है, तो वे भी यहाँ दिखती हैं, हर एक अपनी चेतावनी के साथ। यह सूची रिपॉज़िटरी की `release-channels.json` है। कंटेनर इंस्टॉल में सिर्फ़ Latest Stable और Staging/UAT दिखते हैं, क्योंकि सिर्फ़ इन्हीं दोनों की इमेज होती हैं।
 
 डेस्कटॉप ऐप में **Release Channel** का अपना चुनाव होता है। देखें [प्री-रिलीज़ चैनल पर स्विच करें](installation/desktop-app.md#switch-to-a-pre-release-channel)।
 

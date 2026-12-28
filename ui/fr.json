@@ -3270,7 +3270,7 @@
   "desktop.button.ok": "OK",
   "desktop.button.quit": "Quitter",
   "desktop.button.yes": "Oui",
-  "desktop.channel.about": "Marinara Engine téléchargera la version la plus récente de la branche {{branch}}, vérifiera chaque fichier auprès de GitHub, puis l'installera et la compilera au prochain démarrage. Ensuite, l'Engine tourne depuis {{label}}, et l'app te demande à chaque démarrage s'il faut passer à la version la plus récente de la branche.",
+  "desktop.channel.about": "Marinara Engine téléchargera la version la plus récente de la branche {{branch}}, vérifiera chaque fichier auprès de GitHub, puis l'installera et la compilera au prochain démarrage. Ensuite, l'Engine tourne depuis {{label}}, et quand la branche a une version plus récente, l'app te demande au démarrage suivant s'il faut la mettre à jour.",
   "desktop.channel.backedUp": "Tes données ont été sauvegardées",
   "desktop.channel.backedUpDetail": "Ce canal enregistre tes données dans un format de stockage plus récent, que les anciennes versions de Marinara Engine ne peuvent pas ouvrir. Une copie de tes données d'avant le changement se trouve dans {{folder}}.",
   "desktop.channel.backingUp": "Sauvegarde de tes données",

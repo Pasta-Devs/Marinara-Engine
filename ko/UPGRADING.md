@@ -225,7 +225,7 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 
 - **Latest Stable:** 태그가 붙은 `vX.Y.Z` 릴리스입니다. 보통은 이쪽을 고르면 됩니다.
 - **Staging/UAT:** 출시 전 테스터용 빌드로, 아직 미완성일 수 있습니다. 이 채널을 고르면 "Staging builds are pre-release tester builds. Back up your app data before applying them."라는 경고가 표시됩니다.
-- Marinara 팀이 목록에 넣은 다른 프리릴리스 브랜치도 각자의 경고와 함께 여기에 나옵니다. 목록은 저장소의 `release-channels.json`입니다.
+- Marinara 팀이 목록에 넣은 다른 프리릴리스 브랜치도 각자의 경고와 함께 여기에 나옵니다. 목록은 저장소의 `release-channels.json`입니다. 컨테이너 설치에는 이미지가 있는 Latest Stable과 Staging/UAT만 표시됩니다.
 
 데스크톱 앱에는 자체 **Release Channel** 선택 항목이 있습니다. [프리릴리스 채널로 바꾸기](installation/desktop-app.md#switch-to-a-pre-release-channel)를 참고하세요.
 

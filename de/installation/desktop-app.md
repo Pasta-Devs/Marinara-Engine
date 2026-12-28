@@ -163,7 +163,7 @@ Speichert ein Kanal deine Daten in einem neueren Speicherformat, als deine Daten
 
 ### Einen Vorabversions-Kanal aktualisieren
 
-Bei jedem Start prüft die App, ob der Branch des Kanals eine neuere Version hat, und fragt, bevor sie aktualisiert. Klick auf **Update** (aktualisieren), um die neue Version zu bauen, während Marinara weiterläuft. Sobald sie gebaut ist, startet Marinara neu. Mit **Later** fragt die App bei der nächsten neueren Version wieder, oder wenn du im Menü des Tray-Symbols **Check for updates now** wählst.
+Bei jedem Start prüft die App, ob der Branch des Kanals eine neuere Version hat, und fragt, bevor sie aktualisiert. Den Kanal prüft sie erst, wenn die App selbst auf dem neuesten Stand ist. Klick auf **Update** (aktualisieren), um die neue Version zu bauen, während Marinara weiterläuft. Sobald sie gebaut ist, startet Marinara neu. Mit **Later** fragt die App bei der nächsten neueren Version wieder, oder wenn du im Menü des Tray-Symbols **Check for updates now** wählst.
 
 <a id="go-back-to-latest-stable"></a>
 

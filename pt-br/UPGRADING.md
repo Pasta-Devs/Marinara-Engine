@@ -225,7 +225,7 @@ Marinara pode consultar o GitHub para ver se existe uma versão mais nova. Algum
 
 - **Latest Stable:** as versões marcadas como `vX.Y.Z`. É a escolha normal.
 - **Staging/UAT:** compilações de teste, anteriores ao lançamento, que podem estar inacabadas. Ao escolher esse canal, aparece o aviso "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- Outros branches de pré-lançamento também aparecem aqui quando a equipe do Marinara os inclui, cada um com seu próprio aviso. A lista é o `release-channels.json` do repositório.
+- Outros branches de pré-lançamento também aparecem aqui quando a equipe do Marinara os inclui, cada um com seu próprio aviso. A lista é o `release-channels.json` do repositório. Instalações em contêiner mostram só Latest Stable e Staging/UAT, porque só esses dois têm imagens.
 
 O aplicativo para desktop tem seu próprio seletor de **Release Channel**. Veja [Trocar para um canal de pré-lançamento](installation/desktop-app.md#switch-to-a-pre-release-channel).
 

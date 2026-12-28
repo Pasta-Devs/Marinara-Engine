@@ -163,7 +163,7 @@ Quand un canal enregistre tes données dans un format de stockage plus récent q
 
 ### Mettre à jour un canal de préversion
 
-À chaque démarrage, l'application vérifie si la branche du canal a une version plus récente et demande avant de mettre à jour. Clique sur **Update** (mettre à jour) pour compiler la nouvelle version pendant que Marinara continue de tourner. Marinara redémarre une fois la compilation terminée. Avec **Later**, l'application redemande à la prochaine version plus récente, ou quand tu choisis **Check for updates now** dans le menu de l'icône de notification.
+À chaque démarrage, l'application vérifie si la branche du canal a une version plus récente et demande avant de mettre à jour. Elle ne vérifie le canal qu'une fois l'application elle-même à jour. Clique sur **Update** (mettre à jour) pour compiler la nouvelle version pendant que Marinara continue de tourner. Marinara redémarre une fois la compilation terminée. Avec **Later**, l'application redemande à la prochaine version plus récente, ou quand tu choisis **Check for updates now** dans le menu de l'icône de notification.
 
 <a id="go-back-to-latest-stable"></a>
 

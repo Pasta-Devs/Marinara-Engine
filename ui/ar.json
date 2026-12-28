@@ -3279,7 +3279,7 @@
   "desktop.button.ok": "موافق",
   "desktop.button.quit": "إنهاء",
   "desktop.button.yes": "نعم",
-  "desktop.channel.about": "سيُنزّل Marinara Engine عند تشغيله التالي أحدث إصدار من الفرع {{branch}}، ويتحقق من كل ملف مقابل GitHub، ثم يثبّته ويبنيه. ومن ذلك الحين يعمل Engine من {{label}}، ويسألك التطبيق عند كل تشغيل هل يحدّث إلى أحدث إصدار من الفرع.",
+  "desktop.channel.about": "سيُنزّل Marinara Engine عند تشغيله التالي أحدث إصدار من الفرع {{branch}}، ويتحقق من كل ملف مقابل GitHub، ثم يثبّته ويبنيه. ومن ذلك الحين يعمل Engine من {{label}}، وعندما يصدر إصدار أحدث من الفرع، يسألك التطبيق عند تشغيله التالي هل يحدّث إليه.",
   "desktop.channel.backedUp": "تم نسخ بياناتك احتياطيًا",
   "desktop.channel.backedUpDetail": "تحفظ هذه القناة بياناتك بتنسيق تخزين أحدث لا تستطيع الإصدارات الأقدم من Marinara Engine فتحه. توجد نسخة من بياناتك من قبل التبديل في {{folder}}.",
   "desktop.channel.backingUp": "جارٍ نسخ بياناتك احتياطيًا",

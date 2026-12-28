@@ -3267,7 +3267,7 @@
   "desktop.button.ok": "OK",
   "desktop.button.quit": "終了",
   "desktop.button.yes": "はい",
-  "desktop.channel.about": "Marinara Engineは次回の起動時に{{branch}}ブランチの最新バージョンをダウンロードし、すべてのファイルをGitHubと照合してから、インストールとビルドを行います。それ以降、Engineは{{label}}から動作し、アプリは起動のたびにブランチの最新バージョンにアップデートするかどうかを確認します。",
+  "desktop.channel.about": "Marinara Engineは次回の起動時に{{branch}}ブランチの最新バージョンをダウンロードし、すべてのファイルをGitHubと照合してから、インストールとビルドを行います。それ以降、Engineは{{label}}から動作し、ブランチに新しいバージョンが出ると、アプリは次回の起動時にアップデートするかどうかを確認します。",
   "desktop.channel.backedUp": "データをバックアップしました",
   "desktop.channel.backedUpDetail": "このチャンネルは、古いバージョンのMarinara Engineでは開けない新しいストレージ形式でデータを保存します。切り替え前のデータのコピーは{{folder}}にあります。",
   "desktop.channel.backingUp": "データをバックアップしています",
