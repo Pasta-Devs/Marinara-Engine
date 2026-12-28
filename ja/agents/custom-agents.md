@@ -141,7 +141,7 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 ほかの種類も同じように動きますが、次の違いがあります。
 
 - **Character Tracker**: キーは`presentCharacters`です。Marinaraはキャラクターを`characterId`で探し、エージェントがIDを書いていない場合は`name`で探します。`updates`で省いた情報は残ります。リスト全体を返すと、リストにないキャラクターは外れます。リストにあるキャラクターについては、書かれた情報と、カスタムフィールドと能力値だけが残ります。空のリストでは何も変わりません。
-- **Persona Stats**: キーは、ステータスバー用の`stats`と、状態の行用の`status`です。エージェントが変えられるのは、ペルソナにあるバーの値だけです。リストは`updates`と同じ働きをするので、省いたバーは残ります。新しいバーと`removed`は無視されます。バーの最大値を超えた値は、最大値まで下げられます。`pools`、`outfit`、`customFields`は、**Persona fields**(ペルソナフィールド)でそれぞれのスイッチがオンのときに使えます。
+- **Persona Stats**: キーは、ステータスバー用の`stats`と、状態の行用の`status`です。エージェントが変えられるのは、ペルソナにあるバーの値だけです。リストは`updates`と同じ働きをするので、省いたバーは残ります。新しいバーと`removed`は無視されます。バーの最大値を超えた値は最大値まで下げられ、最小値(ペルソナのカードで別の値を決めていなければ0)を下回る値は最小値まで上げられます。`pools`、`outfit`、`customFields`は、**Persona fields**(ペルソナフィールド)でそれぞれのスイッチがオンのときに使えます。
 - **Inventory Tracker**: キーは`currencies`、`equipped`、`inventory`です。どれも変更分かリスト全体を受け取り、省いたキーの品物は残ります。`equipped`に加えた品物は、`inventory`から外れます。短い形が使えるのは、すでにトラッカーにある品物だけです。名前のない品物や`qty`が1未満の品物が1つでもあると、Marinaraは回答全体を受け付けません。
 - **Game State**: キーは`date`、`time`、`location`、`weather`、`temperature`、`worldCustomFields`です。省いたキーや`null`のキーは、そのまま残ります。`worldCustomFields`では、リストにない項目も残ります。項目を削除できるのは`removed`だけです。短い形は、ここでは何も起こしません。
 

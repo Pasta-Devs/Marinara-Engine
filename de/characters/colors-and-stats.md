@@ -78,16 +78,48 @@ Der Bereich **Game stats** einer Persona hat zwei getrennte Blöcke mit jeweils 
 - **Persona Status Bars** (Statusleisten der Persona), eingeschaltet über **Enable Persona Stats** (Persona-Werte aktivieren), führen körperliche und seelische Bedürfnisse mit. Die Startleisten sind Satiety, Energy, Hygiene und Mood, jeweils bei 100 von 100. Unter **Status Bars** hat jede Leiste eine Farbe, ein Symbol, einen Namen und ein Maximum. Klick auf **Add**, um eine anzulegen, und auf das X, um eine zu entfernen.
 - **Enable Roleplay Stats** (Roleplay-Werte aktivieren) funktioniert wie bei einer Charakterkarte. Die Persona bekommt **Pools** (Start: HP und MP mit 100 von 100) und **Attributes** (Start: STR, DEX, CON, INT, WIS und CHA mit 10).
 
+<a id="say-what-a-status-bar-means"></a>
+
+#### Festlegen, was eine Statusleiste bedeutet
+
+Klick unter einer Statusleiste auf **More options** (Weitere Optionen), um festzulegen, wie sie funktioniert. Jede Option ist freiwillig. Eine Leiste, die du nicht anpasst, reicht von 0 bis zu ihrem Maximum, und ein niedriger Wert ist der schlechte.
+
+| Option | Was sie bewirkt |
+| --- | --- |
+| **Minimum** (Minimum) | Der niedrigste Wert der Leiste. Er darf unter 0 liegen. Lass das Feld für 0 leer. |
+| **Bad end** (Schlechtes Ende) | **Low is bad** (Niedrig ist schlecht) passt zu einer Leiste wie Energie. **High is bad** (Hoch ist schlecht) passt zu einer Leiste wie Müdigkeit. **Neither** (Keins) passt zu einer Leiste mit guter Mitte, etwa der Körpertemperatur. Die Einstellung bestimmt, wann eine runde Anzeige ihre Warnfarbe zeigt, und der Agent **Persona Stats** liest sie. |
+| **Tracking note** (Tracking-Notiz) | Sagt dem Agenten **Persona Stats**, was die Enden der Leiste bedeuten und wie schnell sie sich ändert. Bis zu 2.000 Zeichen. Nur dieser Agent liest sie, nicht das Modell, das die Geschichte schreibt. |
+| **Ranges** (Bereiche) | Namen für Teile der Leiste, etwa Ausgeruht, Müde und Erschöpft. Eine Leiste fasst bis zu 20. |
+
+So fügst du einen Bereich hinzu:
+
+1. Klick unter **Ranges** auf **Add range** (Bereich hinzufügen).
+2. Stell **From** (Von) und **To** (Bis) ein. Beide Werte gehören zum Bereich.
+3. Gib ein **Label** (Bezeichnung) ein. Es steht neben der Leiste, solange der Wert in diesem Bereich liegt.
+4. Optional: Beschreib unter **Effect in the story (macros work)** (Wirkung in der Geschichte), was dieser Zustand mit deiner Persona macht, zum Beispiel `Sluggish; yawns and tires more easily.`
+5. Optional: Klick auf **Add a color** (Farbe hinzufügen). Die Leiste hat diese Farbe, solange der Wert im Bereich liegt.
+6. Speichere die Persona.
+
+Bezeichnung und Wirkung des aktuellen Bereichs stehen im Prompt der Geschichte neben dem Wert der Leiste. Bereiche ohne Wirkung und Bereiche, in denen der Wert nicht liegt, fügen dem Prompt nichts hinzu. [Makros](../prompts/macros.md) in der Wirkung werden für jede Antwort neu ausgefüllt, `{{random::stumbles::yawns}}` kann also jedes Mal ein anderes Wort wählen.
+
+- Überschneiden sich zwei Bereiche, zählt der erste in der Liste.
+- Liegt ein Wert zwischen zwei Bereichen, etwa 49,5 zwischen 0–49 und 50–79, zählt der untere Bereich.
+
+Diese Optionen bleiben auf der Karte der Persona. Eine Änderung gilt sofort in jedem Chat mit dieser Persona.
+
+Wird die Bezeichnung des Bereichs nicht angezeigt, prüf, ob die Leiste im Chat genauso heißt wie die Leiste auf der Karte.
+
 #### Statusleisten als JSON kopieren oder einfügen
 
 JSON ist ein reines Textformat für Daten. Damit kopierst du einen ganzen Satz Statusleisten in eine andere Persona oder fügst einen Satz aus einer Anleitung ein.
 
 1. Schalte im Bereich **Game stats** der Persona **Enable Persona Stats** ein.
 2. Klick neben **Status Bars** auf **JSON**. Die Leisten erscheinen als Liste, jede mit `name`, `value`, `max` und `color`. `value` ist der Wert, mit dem die Leiste in einem neuen Chat startet.
+   Eine Leiste mit [weiteren Optionen](#say-what-a-status-bar-means) hat außerdem `min`, `direction` (`low_bad`, `high_bad` oder `neutral`), `trackingNote` oder `ranges`. Ein Bereich hat `min`, `max` und `label` und kann `color` und `effect` haben.
 3. Kopiere den Text oder ersetze ihn durch die Liste, die du haben willst.
 4. Klick in der Kopfzeile auf **Save** (Speichern).
 
-Ist der Text kein gültiges JSON, fehlt einer Leiste einer dieser Werte oder liegt ihr `max` unter 1, erscheint über dem Textfeld ein Fehler, und die Leisten bleiben, wie sie waren, bis du ihn behebst. Um die Leisten wieder als Zeilen zu sehen, klick auf **Fields** (Felder).
+Ist der Text kein gültiges JSON, fehlt einer Leiste `name`, `value`, `max` oder `color` oder lässt sich einer ihrer anderen Werte nicht verwenden, steht über dem Textfeld, was du korrigieren musst. Die Leisten bleiben bis dahin, wie sie waren. Um die Leisten wieder als Zeilen zu sehen, klick auf **Fields** (Felder).
 
 <a id="tracker-custom-fields"></a>
 
@@ -177,7 +209,7 @@ Schaltest du den passenden Agenten nicht ein, bleiben die Tracker-Werte auf den 
 
 ## Wie die Werte im HUD erscheinen
 
-Eingeschaltete Werte erscheinen während eines Chats im HUD. Das HUD ist das kleine Panel mit deinen aktuellen Werten. Balken erscheinen als farbcodierte Verläufe. Wie du es verschiebst oder ausblendest, steht unter [HUD und Tracker](../roleplay/hud-and-trackers.md).
+Eingeschaltete Werte erscheinen während eines Chats im HUD. Das HUD ist das kleine Panel mit deinen aktuellen Werten. Balken erscheinen als farbcodierte Verläufe. Eine Statusleiste zeigt außerdem die Bezeichnung ihres aktuellen [Bereichs](#say-what-a-status-bar-means) und, wenn ihr Minimum nicht 0 ist, beide Enden. Wie du das HUD verschiebst oder ausblendest, steht unter [HUD und Tracker](../roleplay/hud-and-trackers.md).
 
 ## Verwandte Anleitungen
 
