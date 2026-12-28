@@ -66,7 +66,7 @@ import {
   STOP_TIMEOUT_MS,
   supervisedServerEnv,
 } from "../scripts/server-supervisor.mjs";
-import { savedChannel } from "./channel-list.mjs";
+import { savedChannel } from "./channel-names.mjs";
 import { ENGLISH, readPack, speak, spoken, t } from "./language.mjs";
 import {
   copyDataFolder,
@@ -166,7 +166,7 @@ const defaultSettings = {
  * @property {string} [language] The language of the window's page when it is not English (followPageLanguage).
  * @property {string} [sourceTold] Why there is no copy to run although source mode is on, which the app says once.
  * @property {import("./source-mode.mjs").LeftOut} [sourceLeftOut] The files whose changes did not fit a new version.
- * @property {import("./channel-list.mjs").Channel} [channel] The release channel whose Engine runs, when it is not
+ * @property {import("./channel-names.mjs").Channel} [channel] The release channel whose Engine runs, when it is not
  *   Latest Stable, the built-in one (README, "Release channels").
  * @property {string} [channelAskedFor] The newest commit of the channel's branch that the app has asked about.
  */

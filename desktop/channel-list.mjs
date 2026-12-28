@@ -1,10 +1,13 @@
 // @ts-check
 // What release channels check without the network or Electron (README, "Release channels"): the channel the settings
 // remember, whether the repository's list has a channel, the list of a commit's files from GitHub's tree, the Node range
-// a branch needs and the data's storage format. main.mjs reads the settings with it, and channel-mode.mjs does the rest.
+// a branch needs and the data's storage format, for channel-mode.mjs. main.mjs reads the settings with channel-names.mjs.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isChannelId, isSafeBranchName, savedChannel } from "./channel-names.mjs";
 import { ARCHIVES, placesIn, SourceError } from "./source-copy.mjs";
+
+export { isChannelId, isSafeBranchName, savedChannel };
 
 /** The repository whose branches the app offers, and the list of them. Kept in step with release-channels.ts. */
 export const REPOSITORY = "Pasta-Devs/Marinara-Engine";
@@ -21,33 +24,7 @@ const BUILT_IN = new Map([
   ["staging", "staging"],
 ]);
 
-/**
- * A channel as the settings keep it. `commit` is that of the copy that runs, once one was built.
- * @typedef {{ id: string, branch: string, label: string, commit?: string }} Channel
- */
-
-/** The same rule as isSafeBranchName in release-channels.ts. @param {unknown} name @returns {name is string} */
-export function isSafeBranchName(name) {
-  if (typeof name !== "string" || name.length === 0 || name.length > 100) return false;
-  if (!/^[A-Za-z0-9._/-]+$/u.test(name)) return false;
-  if (name.startsWith("-") || name.startsWith("/") || name.endsWith("/") || name.endsWith(".")) return false;
-  if (name.includes("..") || name.includes("//") || name.includes("/.") || name.startsWith(".")) return false;
-  if (name.split("/").some((part) => part.endsWith(".lock"))) return false;
-  return name !== "HEAD";
-}
-
-/** A channel id, as release-channels.ts takes one. @param {unknown} id @returns {id is string} */
-export const isChannelId = (id) => typeof id === "string" && /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/u.test(id);
-
-/**
- * The channel the settings remember, or undefined when that is not one. @param {any} saved @returns {Channel | undefined}
- */
-export function savedChannel(saved) {
-  if (!isChannelId(saved?.id) || saved.id === "stable" || !isSafeBranchName(saved.branch)) return undefined;
-  if (typeof saved.label !== "string" || !saved.label.trim()) return undefined;
-  const commit = typeof saved.commit === "string" && /^[0-9a-f]{40}$/u.test(saved.commit) ? saved.commit : undefined;
-  return { id: saved.id, branch: saved.branch, label: saved.label.slice(0, 60), ...(commit ? { commit } : {}) };
-}
+/** @typedef {import("./channel-names.mjs").Channel} Channel */
 
 /**
  * Whether the repository's list has this channel on this branch. The Engine asks for a channel by what its own list says,

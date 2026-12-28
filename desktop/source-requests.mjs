@@ -4,7 +4,7 @@
 // on or off is a press in the shell's own question, at the computer. main.mjs loads this at the first request.
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
-import { isChannelId, isSafeBranchName } from "./channel-list.mjs";
+import { isChannelId, isSafeBranchName } from "./channel-names.mjs";
 
 /** Professor Mari's reason is cut to this many characters. */
 const REASON_LENGTH = 200;
