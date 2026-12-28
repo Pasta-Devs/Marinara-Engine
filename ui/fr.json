@@ -10848,7 +10848,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "Rechercher des personas et des personnages",
   "ui.characterSheetReference.appearanceOptional": "La description peut rester vide : la fiche montre l'apparence.",
   "ui.characterSheetReference.label": "Utiliser la fiche de personnage comme référence",
-  "ui.characterSheetReference.unsupported": "Cette connexion d'image ne peut pas recevoir d'images de référence, alors écris une description.",
+  "ui.characterSheetReference.unsupported": "Cette connexion ne peut pas recevoir d'images de référence, alors écris une description.",
   "ui.chat.activelorebookentriescontent.active": "actives • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "Lieu actuel",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "Lore du lieu actuel",

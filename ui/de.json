@@ -10845,7 +10845,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "Personas und Charaktere durchsuchen",
   "ui.characterSheetReference.appearanceOptional": "Die Beschreibung kann leer bleiben: Der Bogen zeigt das Aussehen.",
   "ui.characterSheetReference.label": "Charakterbogen als Referenz verwenden",
-  "ui.characterSheetReference.unsupported": "Diese Bildverbindung kann keine Referenzbilder annehmen, also schreib eine Beschreibung.",
+  "ui.characterSheetReference.unsupported": "Diese Verbindung kann keine Referenzbilder annehmen, also schreib eine Beschreibung.",
   "ui.chat.activelorebookentriescontent.active": "aktiv • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "Aktueller Ort",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "Lore zum aktuellen Ort",

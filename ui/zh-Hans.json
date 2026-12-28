@@ -10867,7 +10867,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "搜索用户角色和角色",
   "ui.characterSheetReference.appearanceOptional": "描述可以留空：设定图会展示外貌。",
   "ui.characterSheetReference.label": "使用角色设定图作参考",
-  "ui.characterSheetReference.unsupported": "此图像连接不能接收参考图，请填写描述。",
+  "ui.characterSheetReference.unsupported": "此连接不能接收参考图，请填写描述。",
   "ui.chat.activelorebookentriescontent.active": "已激活 • 约",
   "ui.chat.activelorebookentriescontent.currentLocation": "当前位置",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "当前位置设定",

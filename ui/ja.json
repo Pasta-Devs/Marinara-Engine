@@ -10845,7 +10845,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "ペルソナとキャラクターを検索",
   "ui.characterSheetReference.appearanceOptional": "説明は空のままで構いません。見た目はシートが示します。",
   "ui.characterSheetReference.label": "キャラクターシートを参照として使う",
-  "ui.characterSheetReference.unsupported": "この画像接続は参照画像に対応していないため、説明を書いてください。",
+  "ui.characterSheetReference.unsupported": "この接続は参照画像に対応していないため、説明を書いてください。",
   "ui.chat.activelorebookentriescontent.active": "有効 • 約",
   "ui.chat.activelorebookentriescontent.currentLocation": "現在地",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "現在地のロア",

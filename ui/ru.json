@@ -10845,7 +10845,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "Поиск персон и персонажей",
   "ui.characterSheetReference.appearanceOptional": "Описание можно оставить пустым: внешность показывает лист.",
   "ui.characterSheetReference.label": "Использовать лист персонажа как референс",
-  "ui.characterSheetReference.unsupported": "Это подключение изображений не принимает опорные изображения, поэтому напишите описание.",
+  "ui.characterSheetReference.unsupported": "Это подключение не принимает опорные изображения, поэтому напишите описание.",
   "ui.chat.activelorebookentriescontent.active": "активно • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "Текущее место",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "Лор текущего места",

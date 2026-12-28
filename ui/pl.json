@@ -10848,7 +10848,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "Szukaj person i postaci",
   "ui.characterSheetReference.appearanceOptional": "Opis może zostać pusty: wygląd pokazuje arkusz.",
   "ui.characterSheetReference.label": "Użyj arkusza postaci jako referencji",
-  "ui.characterSheetReference.unsupported": "To połączenie obrazów nie przyjmuje obrazów referencyjnych, więc wpisz opis.",
+  "ui.characterSheetReference.unsupported": "To połączenie nie przyjmuje obrazów referencyjnych, więc wpisz opis.",
   "ui.chat.activelorebookentriescontent.active": "aktywne • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "Bieżące miejsce",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "Wiedza o bieżącym miejscu",

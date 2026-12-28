@@ -10845,7 +10845,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "पर्सोना और कैरेक्टर खोजें",
   "ui.characterSheetReference.appearanceOptional": "विवरण खाली रह सकता है: शक्ल शीट दिखाती है।",
   "ui.characterSheetReference.label": "कैरेक्टर शीट को रेफ़रेंस के रूप में इस्तेमाल करें",
-  "ui.characterSheetReference.unsupported": "यह इमेज कनेक्शन रेफ़रेंस तस्वीरें नहीं ले सकता, इसलिए विवरण लिखें।",
+  "ui.characterSheetReference.unsupported": "यह कनेक्शन रेफ़रेंस तस्वीरें नहीं ले सकता, इसलिए विवरण लिखें।",
   "ui.chat.activelorebookentriescontent.active": "सक्रिय • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "मौजूदा जगह",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "मौजूदा जगह की लोर",
