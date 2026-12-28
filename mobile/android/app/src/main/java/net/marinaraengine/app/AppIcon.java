@@ -1,5 +1,9 @@
 package net.marinaraengine.app;
 
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ActivityManager.AppTask;
+import android.app.KeyguardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -7,6 +11,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ComponentEnabledSetting;
 import android.os.Build;
+import android.os.PowerManager;
 import android.util.Log;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,8 +26,9 @@ import org.json.JSONObject;
  * an alias of MainActivity, one for each icon and one of them on (AndroidManifest.xml). Android keeps which one that is,
  * also when the app is updated.
  *
- * <p>Some phones end an app whose entry changes. So a choice waits until the person has left the app and the Engine on this
- * phone has nothing in hand (BackgroundWork), and it is still there after a restart. UI thread.
+ * <p>Android closes the app's screen when the entry that opened it goes off, and some phones end the whole app. So a choice
+ * waits until the person has left the app and the Engine on this phone has nothing in hand (BackgroundWork), and it is
+ * still there after a restart. UI thread.
  */
 final class AppIcon {
 
@@ -54,13 +60,23 @@ final class AppIcon {
     }
 
     /** The person has left the app, and it has nothing in hand: the entry of the icon that they chose takes its place. */
-    static void settle(Context context) {
-        String chosen = preferences(context).getString(CHOSEN, null);
-        if (chosen == null) return;
-        Map<String, Boolean> entries = entries(context);
-        if (entries.containsKey(chosen)) show(context, chosen, entries);
+    static void settle(Activity activity) {
+        String chosen = preferences(activity).getString(CHOSEN, null);
+        if (chosen == null || stays(activity)) return;
+        Map<String, Boolean> entries = entries(activity);
+        if (entries.containsKey(chosen)) show(activity, chosen, entries);
         // Only now: when the app ended in between, the next time does it again.
-        preferences(context).edit().remove(CHOSEN).apply();
+        preferences(activity).edit().remove(CHOSEN).apply();
+    }
+
+    /** The person comes back to this very screen: from the phone's lock, or from a picker that the app opened over it. */
+    private static boolean stays(Activity activity) {
+        if (!activity.getSystemService(PowerManager.class).isInteractive()) return true;
+        if (activity.getSystemService(KeyguardManager.class).isKeyguardLocked()) return true;
+        for (AppTask task : activity.getSystemService(ActivityManager.class).getAppTasks()) {
+            if (task.getTaskInfo().numActivities > 1) return true;
+        }
+        return false;
     }
 
     private static void show(Context context, String chosen, Map<String, Boolean> entries) {

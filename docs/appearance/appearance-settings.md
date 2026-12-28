@@ -77,7 +77,7 @@ To return to the usual icon, pick **Default**.
 
 | App             | What shows your icon                                                                 |
 | --------------- | ------------------------------------------------------------------------------------ |
-| Android         | The home screen and the app list, a moment after you leave the app.                  |
+| Android         | The home screen and the app list, a few seconds after you leave the app.             |
 | iPhone and iPad | The Home Screen, at once. The system shows a message about it.                       |
 | Windows         | The window, the taskbar and the notification area. Shortcuts keep the default icon.  |
 | macOS           | The Dock, while the app is open.                                                     |

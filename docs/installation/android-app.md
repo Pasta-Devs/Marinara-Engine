@@ -81,7 +81,7 @@ When Marinara runs on the phone itself, it asks once for each AI service before 
 
 ### Change the app's icon
 
-Open **Settings → Appearance → App Style** and pick one under **App icon**. The home screen shows it a moment after you leave the app. See [App icon](../appearance/appearance-settings.md#app-icon).
+Open **Settings → Appearance → App Style** and pick one under **App icon**. The home screen shows it a few seconds after you leave the app. The change closes the app, so it starts anew the next time you open it. See [App icon](../appearance/appearance-settings.md#app-icon).
 
 ### Leave the app during a reply
 

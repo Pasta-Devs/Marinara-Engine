@@ -8907,7 +8907,7 @@
   "settings.appearance.appIcon.description": "Choose the icon this app has on your device.",
   "settings.appearance.appIcon.marinara": "Marinara",
   "settings.appearance.appIcon.midnight": "Midnight",
-  "settings.appearance.appIcon.note.android": "Your home screen shows the new icon a moment after you leave the app.",
+  "settings.appearance.appIcon.note.android": "Your home screen shows the new icon a few seconds after you leave the app.",
   "settings.appearance.appIcon.note.linux": "The window and the tray show this icon. The dock and the app menu may keep the default icon.",
   "settings.appearance.appIcon.note.macos": "The Dock shows this icon while the app is open. When the app is closed, you see the default icon.",
   "settings.appearance.appIcon.note.windows": "The window, the taskbar and the notification area show this icon. Shortcuts keep the default icon.",

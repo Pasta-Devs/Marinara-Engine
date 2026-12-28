@@ -972,18 +972,21 @@ await part("the app's icon: the one chosen in Settings is the app's one entry in
       })()`),
     );
   };
-  /** Taps one, and waits until the page marks it, which it does on the app's word. */
+  /** Taps one until the page marks it, which it does on the app's word. A list that just opened may still move. */
   const choose = async (/** @type {string} */ name) => {
     const input = `document.querySelector('#settings-control-app-icon input[value="${name}"]')`;
-    await shown().run(`${input}.parentElement.scrollIntoView({ block: "center" }), true`);
-    await sleep(500);
-    await tapAt(
-      await shown().run(`(() => {
-        const { x, y, width, height } = ${input}.parentElement.getBoundingClientRect();
-        return { x: x + width / 2, y: y + height / 2 };
-      })()`),
-    );
-    await waitFor(`the mark on ${name}`, () => shown().run(`${input}.checked`), 5_000);
+    await waitFor(`the mark on ${name}`, async () => {
+      await shown().run(`${input}.parentElement.scrollIntoView({ block: "center" }), true`);
+      await sleep(500);
+      const at = await shown().run(`(() => {
+        const box = ${input}.parentElement.getBoundingClientRect();
+        const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        return ${input}.parentElement.contains(document.elementFromPoint(at.x, at.y)) && at;
+      })()`);
+      if (at) await tapAt(at);
+      await sleep(500);
+      return shown().run(`${input}.checked`);
+    });
   };
   const leave = () => adb("shell", "input", "keyevent", "KEYCODE_HOME");
   /** The app as its one entry starts it. */

@@ -117,8 +117,9 @@ final class BackgroundWork {
         } else if (on) {
             write(WRITE_MS);
             return;
-        } else if (activity.core() == null || SystemClock.elapsedRealtime() - leftAt > PAUSE_MS) {
-            AppIcon.settle(activity);
+        } else if (SystemClock.elapsedRealtime() - leftAt > PAUSE_MS) {
+            // A look that comes late was held up with the whole app, and the person may be on their way back.
+            if (SystemClock.elapsedRealtime() - leftAt < 2 * PAUSE_MS) AppIcon.settle(activity);
             return;
         }
         main.postDelayed(look, LOOK_MS);
