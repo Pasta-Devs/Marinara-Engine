@@ -7257,7 +7257,8 @@ function AdvancedSettings() {
     if (confirmed) restartServer.mutate();
   }, [localizeUi, restartServer]);
 
-  type UpdateChannelId = "stable" | "staging";
+  // "stable", "staging" or another channel the repository's release-channels.json lists.
+  type UpdateChannelId = string;
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
   const installedChannel = useUpdateChannel();
   const updateCheck = useQuery<{
@@ -7286,7 +7287,7 @@ function AdvancedSettings() {
     publishedAt?: string;
     releaseTag?: string;
     dockerImage?: string;
-    dockerImageTag?: string;
+    dockerImageTag?: string | null;
     dockerLiteImageTag?: string | null;
     installType: "git" | "docker" | "standalone" | "desktop-app";
     serverPlatform?: "windows" | "macos" | "linux" | "android-termux" | "unknown";
@@ -7346,16 +7347,17 @@ function AdvancedSettings() {
     },
   });
 
-  const updateChannelOptions = updateCheck.data?.channels ?? [
-    { id: "stable" as const, label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
-    {
-      id: "staging" as const,
-      label: "Staging/UAT",
-      branch: "staging",
-      targetRef: "origin/staging",
-      warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
-    },
-  ];
+  const updateChannelOptions = updateCheck.data?.channels ??
+    installedChannel.data?.channels ?? [
+      { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
+      {
+        id: "staging",
+        label: "Staging/UAT",
+        branch: "staging",
+        targetRef: "origin/staging",
+        warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
+      },
+    ];
   const selectedUpdateChannel = updateChannelOptions.find((channel) => channel.id === selectedUpdateChannelId);
   const currentReleaseLabel = `v${health.data?.version ?? updateCheck.data?.currentVersion ?? APP_VERSION}`;
   const currentCommit = health.data?.commit ?? updateCheck.data?.currentCommit ?? null;
