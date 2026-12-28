@@ -1011,6 +1011,36 @@ try {
       },
     },
     {
+      // #11940: the active persona card's own fields join the agent's names on the first write.
+      name: "persona custom fields start with the persona card's fields too",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps(
+          {},
+          {
+            chatId: tracker.chatId,
+            agentSettings: { personaFieldsOn: ["customFields"], personaCustomFields: ["Reputation", "Goal"] },
+          },
+        );
+        deps.trackers.personaCustomFields = [
+          { name: "goal", value: "Leave town", trackingNote: "Never saved with the chat." },
+          { name: "Injuries", value: "None" },
+        ];
+        await applyAgentResultEffect(
+          result({
+            type: "persona_stats_update",
+            data: { customFields: { updates: [{ name: "Injuries", value: "A cut" }] } },
+          }),
+          deps,
+        );
+        assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, [
+          { name: "Reputation", value: "" },
+          { name: "Goal", value: "Leave town" },
+          { name: "Injuries", value: "A cut" },
+        ]);
+      },
+    },
+    {
       name: "persona custom fields seed missing lists, accept value updates and stay separate from Custom Tracker",
       run: async () => {
         for (const origin of ["generate", "retry"] as const) {

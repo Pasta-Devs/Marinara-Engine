@@ -128,9 +128,9 @@ export function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaC
     boxColor: formData.boxColor,
     trackerCardColors: serializeTrackerCardColorConfig(formData.trackerCardColors),
     personaStats: formData.personaStats ? JSON.stringify(formData.personaStats) : "",
-    trackerCustomFieldDefaults: formData.trackerCustomFieldDefaults?.length
-      ? JSON.stringify(formData.trackerCustomFieldDefaults)
-      : "",
+    ...(formData.trackerCustomFieldDefaults && {
+      trackerCustomFieldDefaults: JSON.stringify(formData.trackerCustomFieldDefaults),
+    }),
     tags: JSON.stringify(formData.tags),
     savedStatusOptions: JSON.stringify(formData.savedStatusOptions),
     nameAliases: JSON.stringify(formData.nameAliases),

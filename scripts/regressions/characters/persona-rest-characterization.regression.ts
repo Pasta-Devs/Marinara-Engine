@@ -147,6 +147,10 @@ try {
     },
     avatarCrop: { srcX: 0.1, srcY: 0.2, srcWidth: 0.5, srcHeight: 0.5 },
     personaStats: { enabled: true, bars: richBars, rpgStats: richRpgStats, rulesetSheets: richRulesetSheets },
+    trackerCustomFieldDefaults: [
+      { name: "Injuries", value: "None", trackingNote: "Only what still hurts." },
+      { name: "Oath", value: "" },
+    ],
     tags: ["a", "b"],
     savedStatusOptions: ["Available", "Busy"],
     nameAliases: ["Richie", "R"],

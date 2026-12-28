@@ -327,6 +327,80 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    // #11940: a persona card brings its own fields; its tracking notes reach only a request with Persona Stats in it.
+    name: "a persona card's custom fields start a chat and its tracking notes stay with Persona Stats",
+    async run() {
+      const settings = resolvePersonaStatsFieldSettings({
+        personaFieldsOn: ["customFields"],
+        personaCustomFields: ["Title", "Injuries"],
+      });
+      const cardFields = [
+        { name: " injuries ", value: "None", trackingNote: "CANARY_NOTE_INJURIES" },
+        { name: "Oath", value: "Unsworn" },
+        { name: "Curse", value: "", trackingNote: "CANARY_NOTE_CURSE" },
+      ];
+      const contextWith = (customFields: typeof cardFields | undefined, saved?: unknown) => {
+        const context = makeRegressionAgentContext({
+          persona: { name: "Player", description: "PERSONA", ...(customFields && { customFields }) },
+          gameState: { playerStats: { status: "", ...(saved ? { personaCustomFields: saved } : {}) } } as any,
+        });
+        omitPersonaStatsFieldsFromAgentContext(context, settings);
+        return context;
+      };
+      const personaStats = tracker("persona-stats", "persona_stats_update") as any;
+      const requestOf = async (context: any, config: any = personaStats) => {
+        const capture = makeCapturingProvider("{}");
+        await executeAgent(config, context, capture.provider);
+        return requestText(capture.calls);
+      };
+
+      // No list saved yet: the agent's names, then the card's own, with the card's starting value for a shared name.
+      const fresh = contextWith(cardFields);
+      const text = await requestOf(fresh);
+      assert.deepEqual(blockJson(text, "current_game_state").playerStats.personaCustomFields, [
+        { name: "Title", value: "" },
+        { name: "Injuries", value: "None" },
+        { name: "Oath", value: "Unsworn" },
+        { name: "Curse", value: "" },
+      ]);
+      assert.match(
+        text,
+        /<user_persona>\nName: Player\n[^<]*\nCustom field notes:\n- Injuries: CANARY_NOTE_INJURIES\n- Curse: CANARY_NOTE_CURSE\n<\/user_persona>/u,
+      );
+
+      // A saved list stays as it is, and only its own fields bring their note.
+      const running = await requestOf(contextWith(cardFields, [{ name: "CURSE", value: "Slow" }]));
+      assert.deepEqual(blockJson(running, "current_game_state").playerStats.personaCustomFields, [
+        { name: "CURSE", value: "Slow" },
+      ]);
+      assert.match(running, /Custom field notes:\n- CURSE: CANARY_NOTE_CURSE\n/u);
+      assert.doesNotMatch(running, /CANARY_NOTE_INJURIES/u);
+      assert.doesNotMatch(await requestOf(contextWith(cardFields, [])), /Custom field notes|CANARY_NOTE/u);
+
+      // Another agent's own request never reads a note; a batch that Persona Stats shares does.
+      const world = tracker("world-state", "game_state_update") as any;
+      assert.doesNotMatch(await requestOf(fresh, world), /Custom field notes|CANARY_NOTE/u);
+      assert.doesNotMatch(await requestOf(fresh, customAgent("reader", { contextSources: { persona: true, trackerData: true } })), /Custom field notes|CANARY_NOTE/u);
+      const batch = makeCapturingProvider("{}");
+      await executeAgentBatch([world, personaStats], fresh, batch.provider as any, "m");
+      assert.match(requestText(batch.calls), /CANARY_NOTE_INJURIES/u);
+      assert.doesNotMatch(buildLoreBlock(fresh), /CANARY_NOTE/u);
+
+      // Without notes, and without card fields, the request is the one from before.
+      const plain = await requestOf(contextWith(undefined));
+      assert.doesNotMatch(plain, /Custom field notes/u);
+      assert.equal(await requestOf(contextWith([{ name: "Injuries", value: "" }] as any)), plain);
+
+      // Custom fields switched off: neither the fields nor the notes are sent.
+      const off = makeRegressionAgentContext({
+        persona: { name: "Player", description: "", customFields: cardFields },
+        gameState: { playerStats: { personaCustomFields: [{ name: "Injuries", value: "x" }] } } as any,
+      });
+      omitPersonaStatsFieldsFromAgentContext(off, resolvePersonaStatsFieldSettings(undefined));
+      assert.doesNotMatch(await requestOf(off), /CANARY_NOTE|Custom field notes/u);
+    },
+  },
+  {
     name: "persona context preserves chat deletions and recovers malformed old rows",
     async run() {
       const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };

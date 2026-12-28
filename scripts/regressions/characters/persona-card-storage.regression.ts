@@ -44,6 +44,7 @@ const minimalRow: PersonaStorageRow = {
   boxColor: "",
   trackerCardColors: '{"mode":"chat"}',
   personaStats: "",
+  trackerCustomFieldDefaults: "",
   tags: "[]",
   savedStatusOptions: "[]",
   nameAliases: "[]",
@@ -119,6 +120,10 @@ const canonicalPersona: Persona = {
     rpgStats: { enabled: true, attributes: [{ name: "Intellect", value: 18 }], hp: { value: 3, max: 8 } },
     combatIcon: { source: "initials" },
   },
+  trackerCustomFieldDefaults: [
+    { name: "Injuries", value: "None", trackingNote: "Only what still hurts." },
+    { name: "Oath", value: "" },
+  ],
   tags: ["regression", "persona"],
   savedStatusOptions: ["At the library", "Asleep"],
   nameAliases: ["Countess", "Ada L."],
