@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "7d0082adde6ec963f686fea8d93145e0e14f998e",
+  "sourceCommit": "d3aa72304e488bedb5a6a9ce99f2c890fded6142",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -539,8 +539,8 @@
     },
     {
       "path": "home/achievements.md",
-      "sha256": "02e04037b1cde7cb8bf129705aca30684a065073708826f1cd027428af8ce7f1",
-      "bytes": 9476
+      "sha256": "ee641e6272ff214ed6f9368672eca6e6a79b552c80a2416b2d2f6a5c766bff64",
+      "bytes": 9602
     },
     {
       "path": "home/professor-mari.md",
