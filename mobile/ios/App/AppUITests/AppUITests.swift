@@ -284,7 +284,9 @@ final class IPhoneTests: QCTestCase {
             do {
                 try allowPrompt(reason: "Would Like to Send You Notifications")
             } catch {
-                print("[mobile-qc] without the prompt the page heard: \(try js("return qcSaid.join()") ?? "nothing")")
+                // An answer that fails too must not hide the first error.
+                let heard = (try? js("return qcSaid.join()")) ?? "no answer"
+                print("[mobile-qc] without the prompt the page heard: \(heard)")
                 throw error
             }
             try waitFor("the page to hear of it", timeout: 15) { try js("return qcSaid.join()") as? String == "granted" }
