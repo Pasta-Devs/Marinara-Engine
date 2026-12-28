@@ -406,7 +406,7 @@ Kolejne ulepszenia walki są w drodze. Zanim dodasz model decyzyjny do potoku wa
 - wszyscy dotychczas wbudowani agenci;
 - hierarchiczne mapy przestrzenne dla trybów Roleplay i Game Mode;
 - rozmowy audio i wideo w trybie Conversation;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;

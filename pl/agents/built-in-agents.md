@@ -264,7 +264,7 @@ Dodaje do fabuły zagnieżdżone miejsca i powiązania przestrzenne. Tworzysz re
 
 ## Agenci różni
 
-Agenci różni wnoszą dodatki: obrazy, muzykę, reakcje publiczności i aktualizacje kart postaci. Ta grupa zawiera też pakiety funkcji, takie jak Calls, Storyboard i 2D and 3D Avatars, oraz gry czatowe w trybie Conversation (od UNO po Wordle), które **Agent Organizer** wymienia w sekcji **Chat games**.
+Agenci różni wnoszą dodatki: obrazy, muzykę, reakcje publiczności i aktualizacje kart postaci. Ta grupa zawiera też pakiety funkcji, takie jak Calls, Storyboard i 2D and 3D Avatars, oraz gry czatowe w trybie Conversation (od Last Card po Five Letters), które **Agent Organizer** wymienia w sekcji **Chat games**.
 
 ### Echo Chamber
 
@@ -380,13 +380,13 @@ Dodaje rozmowy audio i wideo na żywo z postaciami w trybie Conversation: rozmow
 - **Gdzie działa**: Conversation.
 - **Najważniejsze ustawienia**: otwórz **Chat Settings → Agents → Calls**, aby włączyć rozmowy i wybrać zachowanie mowy, mikrofonu, dzwonka i wideo. Zobacz [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md). Instalacja i usunięcie wymagają ponownego uruchomienia.
 
-### UNO
+### Last Card
 
-Dodaje stół do gry UNO z pilnowaniem zasad, przeznaczony dla ciebie i postaci w trybie Conversation, z zasadami domowymi i od dwóch do dziesięciu graczy.
+Dodaje stół z pilnowaniem zasad do Last Card, gry karcianej w dopasowywanie kolorów i liczb, przeznaczony dla ciebie i postaci w trybie Conversation, z zasadami domowymi i od dwóch do dziesięciu graczy.
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/uno`, a potem wybierz graczy i zasady domowe. Instalacja i usunięcie wymagają ponownego uruchomienia.
+- **Najważniejsze ustawienia**: uruchom grę z listy gier albo komendą `/lastcard`, a potem wybierz graczy i zasady domowe. Instalacja i usunięcie wymagają ponownego uruchomienia.
 
 ### Chess
 
@@ -436,13 +436,13 @@ Dodaje stół do gry w blackjacka przeciwko kasynu dla postaci w trybie Conversa
 - **Gdzie działa**: Conversation.
 - **Najważniejsze ustawienia**: rozpocznij grę komendą `/blackjack` albo po zaproszeniu od postaci i włącz **Blackjack** w **Chat Settings → Agents → Commands**, żeby postacie mogły same rozpoczynać grę. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
-### Wordle
+### Five Letters
 
-Dodaje codzienny wyścig w zgadywaniu słowa Wordle z postaciami w trybie Conversation.
+Dodaje codzienny wyścig w zgadywaniu pięcioliterowego słowa z postaciami w trybie Conversation.
 
 - **Integracja**: pakiet gry w trybie Conversation.
 - **Gdzie działa**: Conversation.
-- **Najważniejsze ustawienia**: rozpocznij dzisiejszą grę komendą `/wordle` i włącz **Wordle** w **Chat Settings → Agents → Commands**, żeby postacie mogły same rozpoczynać dzisiejszą grę. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
+- **Najważniejsze ustawienia**: rozpocznij dzisiejszą grę komendą `/fiveletters` i włącz **Five Letters** w **Chat Settings → Agents → Commands**, żeby postacie mogły same rozpoczynać dzisiejszą grę. Instalacja wymaga ponownego uruchomienia, a usunięcie nie.
 
 ## Powiązane przewodniki
 

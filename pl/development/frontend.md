@@ -700,13 +700,13 @@ Lekka wersja Engine startuje z pustym rejestrem agentów. Pakiety zainstalowane 
 | `story-writer`           | feature         | Dodaje do Home Story Writer, przestrzeń do wspólnego pisania książki |
 | `gacha-forge` | feature | Dodaje do Home tryb gry gacha |
 | `blackjack`              | feature         | Dodaje stolik do blackjacka w trybie Conversation                 |
-| `uno`                    | feature         | Dodaje stolik UNO w trybie Conversation                           |
+| `uno`                    | feature         | Dodaje stolik Last Card w trybie Conversation                     |
 | `chess`                  | feature         | Dodaje szachownicę w trybie Conversation                          |
 | `poker`                  | feature         | Dodaje stolik Texas Hold'em w trybie Conversation                 |
 | `eightball`              | feature         | Dodaje stół do bilarda 8-Ball w trybie Conversation               |
 | `tic-tac-toe`            | feature         | Dodaje planszę do kółka i krzyżyka w trybie Conversation          |
 | `rock-paper-scissors`    | feature         | Dodaje partie w kamień, papier, nożyce w trybie Conversation      |
-| `wordle`                 | feature         | Dodaje codzienny wyścig Wordle w trybie Conversation              |
+| `wordle`                 | feature         | Dodaje codzienny wyścig Five Letters w trybie Conversation        |
 
 ### Typy wyników agentów
 

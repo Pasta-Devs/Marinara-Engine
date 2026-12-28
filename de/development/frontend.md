@@ -698,13 +698,13 @@ Die schlanke Engine startet mit einer leeren Agenten-Registry zur Laufzeit. Erst
 | `story-writer`           | feature         | Ergänzt Story Writer, einen Arbeitsbereich für ein gemeinsam geschriebenes Buch, auf Home |
 | `gacha-forge`            | feature         | Ergänzt ein Gacha-Spiel auf Home                                  |
 | `blackjack`              | feature         | Ergänzt den Blackjack-Tisch in Conversation                       |
-| `uno`                    | feature         | Ergänzt den UNO-Tisch in Conversation                             |
+| `uno`                    | feature         | Ergänzt den Last Card-Tisch in Conversation                       |
 | `chess`                  | feature         | Ergänzt das Schachbrett in Conversation                           |
 | `poker`                  | feature         | Ergänzt den Texas-Hold'em-Tisch in Conversation                   |
 | `eightball`              | feature         | Ergänzt den 8-Ball-Billardtisch in Conversation                   |
 | `tic-tac-toe`            | feature         | Ergänzt das Tic-Tac-Toe-Feld in Conversation                      |
 | `rock-paper-scissors`    | feature         | Ergänzt Schere-Stein-Papier-Partien in Conversation               |
-| `wordle`                 | feature         | Ergänzt das tägliche Wordle-Wettraten in Conversation             |
+| `wordle`                 | feature         | Ergänzt Five Letters, das tägliche Wettraten in Conversation      |
 
 ### Ergebnistypen der Agenten
 

@@ -264,7 +264,7 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 ## その他のエージェント
 
-その他のエージェントは、画像、音楽、観客の反応、カードの更新といった追加要素を担当します。このグループには、Calls、Storyboard、2D and 3D Avatarsなどの機能パッケージと、Conversationのチャットゲーム(UNOからWordleまで)も含まれます。**Agent Organizer**では、これらのゲームは**Chat games**(チャットゲーム)に並びます。
+その他のエージェントは、画像、音楽、観客の反応、カードの更新といった追加要素を担当します。このグループには、Calls、Storyboard、2D and 3D Avatarsなどの機能パッケージと、Conversationのチャットゲーム(Last CardからFive Lettersまで)も含まれます。**Agent Organizer**では、これらのゲームは**Chat games**(チャットゲーム)に並びます。
 
 ### Echo Chamber
 
@@ -380,13 +380,13 @@ Conversationのキャラクターとのリアルタイムの音声通話とビ�
 - **使える場所**: Conversation。
 - **主な設定**: **Chat Settings → Agents → Calls**を開き、通話をオンにして、音声、マイク、着信音、動画の動作を選びます。[Conversationの音声通話とビデオ通話](../conversation/calls.md)を参照してください。インストールと削除には再起動が必要です。
 
-### UNO
+### Last Card
 
-自分とConversationのキャラクターで遊べる、ルール判定付きのUNOのテーブルを追加します。ハウスルールがあり、2人から10人で遊べます。
+自分とConversationのキャラクターで遊べる、ルール判定付きのLast Cardのテーブルを追加します。Last Cardは、色や数字を合わせて出していくカードゲームです。ハウスルールがあり、2人から10人で遊べます。
 
 - **統合方法**: Conversation向けのゲームパッケージです。
 - **使える場所**: Conversation。
-- **主な設定**: ゲームの選択欄から、または`/uno`で開始し、参加者とハウスルールを選びます。インストールと削除には再起動が必要です。
+- **主な設定**: ゲームの選択欄から、または`/lastcard`で開始し、参加者とハウスルールを選びます。インストールと削除には再起動が必要です。
 
 ### Chess
 
@@ -436,13 +436,13 @@ Conversationのキャラクターと囲む、ディーラー相手のBlackjack�
 - **使える場所**: Conversation。
 - **主な設定**: `/blackjack`またはキャラクターのプロンプトからテーブルを開始します。キャラクターが自分からゲームを始められるようにするには、**Chat Settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**Blackjack**をオンにします。インストールには再起動が必要ですが、削除には必要ありません。
 
-### Wordle
+### Five Letters
 
-Conversationのキャラクターと競う、毎日のWordleの単語レースを追加します。
+Conversationのキャラクターと競う、毎日の5文字の単語レースを追加します。
 
 - **統合方法**: Conversation向けのゲームパッケージです。
 - **使える場所**: Conversation。
-- **主な設定**: `/wordle`でその日のゲームを開始します。キャラクターが自分からその日のゲームを始められるようにするには、**Chat Settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**Wordle**をオンにします。インストールには再起動が必要ですが、削除には必要ありません。
+- **主な設定**: `/fiveletters`でその日のゲームを開始します。キャラクターが自分からその日のゲームを始められるようにするには、**Chat Settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**Five Letters**をオンにします。インストールには再起動が必要ですが、削除には必要ありません。
 
 ## 関連ガイド
 

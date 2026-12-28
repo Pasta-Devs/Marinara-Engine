@@ -151,7 +151,7 @@ Ces commandes fonctionnent uniquement dans un chat Conversation.
 | `/games` | Ouvre le sélecteur des jeux installés. `/game` et `/play` font la même chose. |
 | `/selfie` | Envoie un selfie avec l'agent Illustrator. Indique le personnage qui le prend, ou utilise `me` pour le tien, puis précise ce qu'il doit montrer. Voir [Demander un selfie à la main](../conversation/selfies.md#ask-for-a-selfie-by-hand). Ajoute `with="Name, Name"` pour un selfie de groupe. Format : `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Demande à un personnage d'envoyer un court message vidéo, avec les réglages **Video messages** (messages vidéo) du chat. Voir [Messages vidéo](../conversation/selfies.md#video-messages). Format : `/video [name (optional)]`. |
-| `/uno` | Démarre une partie d'UNO avec les personnages du chat. |
+| `/lastcard` | Démarre une partie de Last Card avec les personnages du chat. |
 | `/chess` | Démarre une partie d'échecs en tête-à-tête avec un personnage. |
 | `/poker` | Démarre une partie de Texas Hold'em avec les personnages. |
 | `/8ball` | Démarre une partie de billard 8-ball en tête-à-tête avec un personnage. `/pool` fait la même chose. |

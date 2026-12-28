@@ -52,13 +52,13 @@ Każda rodzina ma własny przełącznik. Wszystkie są na początku włączone z
 | **Music** | Odtwarzać utwory przez aktywny odtwarzacz muzyki. | Music DJ |
 | **Haptics** | Sterować podłączonymi urządzeniami haptycznymi. | Haptic Feedback |
 | **Calls** | Zadzwonić do ciebie. | Calls |
-| **UNO** | Rozpocząć grę w UNO lub ją przyjąć. | UNO |
+| **Last Card** | Rozpocząć grę w Last Card lub ją przyjąć. | Last Card |
 | **Chess** | Przyjąć wyzwanie do szachów. | Chess |
 | **Poker** | Zasiąść do gry w Texas Hold'em. | Poker |
 | **8-Ball Pool** | Rozstawić bile do gry w bilard. | 8-Ball Pool |
 | **Tic-Tac-Toe** | Przyjąć wyzwanie do kółka i krzyżyka. | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | Przyjąć partię. | Rock-Paper-Scissors |
-| Inne gry, według nazwy gry | Rozpocząć daną grę lub przyjąć zaproszenie. | Dana gra, np. Blackjack lub Wordle |
+| Inne gry, według nazwy gry | Rozpocząć daną grę lub przyjąć zaproszenie. | Dana gra, np. Blackjack lub Five Letters |
 
 Informacje o **Influence** i **Notes** znajdziesz w [Łączenie czatu Conversation z czatem Roleplay lub Game](../chats/connected-chats.md). Ostatnia kolumna podaje agenta, którego trzeba zainstalować z **Agent Organizer**.
 
@@ -110,7 +110,7 @@ Więcej pomocy: [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUB
 
 - [Selfie](selfies.md): postacie wysyłają wygenerowane zdjęcia samych siebie.
 - [Rozmowy audio i wideo w trybie Conversation](calls.md)
-- [Gry stołowe w trybie Conversation](table-games.md): rozpocznij grę poleceniem `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` lub `/rps`.
+- [Gry stołowe w trybie Conversation](table-games.md): rozpocznij grę poleceniem `/lastcard`, `/chess`, `/poker`, `/8ball`, `/tictactoe` lub `/rps`.
 - [Harmonogramy postaci i wiadomości autonomiczne](schedules.md)
 - [Profile w trybie Conversation Mode (nazwa wyświetlana, About Me, zachowanie)](profiles.md)
 - [Własne emoji, naklejki i GIF-y](emoji-stickers-gifs.md)

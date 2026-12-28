@@ -1,6 +1,6 @@
 # Conversation 테이블 게임
 
-이 가이드에서는 Conversation 채팅의 캐릭터와 겨루는 UNO, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, Rock-Paper-Scissors를 설명합니다. Marinara는 카드를 나누거나 게임판을 차리고, 모든 규칙을 적용하며, 자리에 앉은 캐릭터가 자기 수를 각자의 말투로 이야기하게 합니다. 게임을 하는 동안에는 메시지 입력란 위에 실시간 게임판이 나타납니다.
+이 가이드에서는 Conversation 채팅의 캐릭터와 겨루는 Last Card, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, Rock-Paper-Scissors를 설명합니다. Marinara는 카드를 나누거나 게임판을 차리고, 모든 규칙을 적용하며, 자리에 앉은 캐릭터가 자기 수를 각자의 말투로 이야기하게 합니다. 게임을 하는 동안에는 메시지 입력란 위에 실시간 게임판이 나타납니다.
 
 게임은 모두 선택 사항인 패키지입니다. 원하는 게임을 **Agents**(에이전트) → **Agent Organizer**에서 설치하고, 카탈로그가 요구하면 Marinara를 다시 시작하세요. 설치하지 않은 게임은 슬래시 명령어가 없고, 게임 선택 목록에 나오지 않으며, **Commands**(명령어) 스위치도 숨겨져 있습니다.
 
@@ -22,7 +22,7 @@
 
 | 게임 | 명령어 | 참가자 |
 | --- | --- | --- |
-| UNO | `/uno` | 나와 캐릭터 1명에서 9명 |
+| Last Card | `/lastcard` | 나와 캐릭터 1명에서 9명 |
 | Chess | `/chess` | 나와 캐릭터 1명 |
 | Poker | `/poker` | 나와 캐릭터 1명에서 7명 |
 | 8-Ball Pool | `/8ball` 또는 `/pool` | 나와 캐릭터 1명 |
@@ -32,17 +32,17 @@
 게임을 시작하는 다른 방법은 다음과 같습니다.
 
 - `/games`(또는 `/game`, `/play`)를 입력해 설치된 게임 중에서 고르세요.
-- "let's play uno", "start a game of chess", "deal me into poker"처럼 평범한 메시지로 말하세요. 설정 창이 열리고 메시지도 그대로 전송되므로, 캐릭터가 내 제안에 반응할 수 있습니다. 이 방법은 그 게임이 아직 진행 중이 아닐 때만 작동합니다.
+- "let's play last card", "start a game of chess", "deal me into poker"처럼 평범한 메시지로 말하세요. 설정 창이 열리고 메시지도 그대로 전송되므로, 캐릭터가 내 제안에 반응할 수 있습니다. 이 방법은 그 게임이 아직 진행 중이 아닐 때만 작동합니다.
 - 캐릭터가 스스로 게임을 제안하거나 받아들일 수 있습니다. 그러면 그 캐릭터의 응답 직후 설정 창 없이 기본 규칙으로 게임이 시작됩니다. 캐릭터가 바쁘거나 거절하면 캐릭터의 말투로 그렇게 말합니다.
 - 캐릭터는 그 게임의 **Commands** 스위치가 켜져 있을 때만 이렇게 할 수 있습니다([캐릭터가 스스로 게임 시작하게 하기](#let-characters-start-games-on-their-own) 참고).
 
-## UNO
+## Last Card
 
-설정 창의 제목은 **Start UNO**입니다.
+맨 위 카드와 색이나 숫자를 맞춰 내고, 손패를 가장 먼저 비우면 이깁니다. 설정 창의 제목은 **Start Last Card**입니다.
 
 - **Players**: 봇으로 앉힐 캐릭터를 각각 체크하세요. 기본적으로 모두 체크되어 있습니다. **You go first**는 기본으로 체크되어 있습니다.
 - **Starting hand**: 플레이어당 카드 수이며 1에서 10까지입니다. 기본값은 **7**입니다.
-- **Penalize missed UNO**: 기본으로 체크되어 있습니다. UNO를 외치지 않고 걸린 플레이어가 카드를 2장 뽑고, **Catch!**가 작동합니다.
+- **Penalize missed "Last card!"**: 기본으로 체크되어 있습니다. 카드가 한 장 남았는데 "Last card!"를 외치지 않고 걸린 플레이어가 카드를 2장 뽑고, **Catch!**가 작동합니다.
 - **House rules**: 모두 기본값은 꺼짐입니다.
   - **Stacking**: 뽑는 대신 +2/+4를 다음 플레이어에게 겹쳐서 넘깁니다.
   - **Draw to match**: 낼 수 있는 카드가 나올 때까지 계속 뽑습니다.
@@ -56,8 +56,8 @@
 
 - 낼 수 있는 카드는 위로 떠오르고 나머지는 흐려집니다. 카드를 클릭해서 내세요.
 - 와일드 카드를 내면 "Pick a color:"가 열립니다. **7-0 rule**이 켜져 있으면 7을 낼 때 "Swap hands with:"가 열립니다.
-- 상황에 따라 **Draw**, **Pass**, **Call UNO!**, **Catch!** 버튼이 나타납니다.
-- 끝에서 두 번째 카드를 내면 UNO 선언이 자동으로 처리됩니다.
+- 상황에 따라 **Draw**, **Pass**, **Last card!**, **Catch!** 버튼이 나타납니다.
+- 끝에서 두 번째 카드를 내면 "Last card!" 선언이 자동으로 처리됩니다.
 - 배너에 "{winner} wins!" 또는 "Game over"가 표시됩니다.
 
 ## Chess
@@ -96,18 +96,18 @@
 
 **Rock-Paper-Scissors**에서는 상대를 고르고, 3판 2선승, 5판 3선승, 7판 4선승 중에서 고르세요. 매 라운드 **Rock**, **Paper**, **Scissors** 중 하나를 고르세요. 선택은 양쪽이 모두 낼 때까지 숨겨져 있다가, 그다음 결과와 점수가 업데이트됩니다.
 
-## Blackjack, Wordle과 그 밖의 게임 패키지
+## Blackjack, Five Letters와 그 밖의 게임 패키지
 
-Blackjack과 Wordle도 Conversation Mode용 공식 게임 패키지입니다. 같은 방법으로 설치하세요. 설치한 뒤에는 `/games`에서 시작할 수 있으며, 각각 자체 **Commands** 스위치가 있습니다([캐릭터가 게임 시작하게 하기](#let-characters-start-games-on-their-own) 참고).
+Blackjack과 Five Letters도 Conversation Mode용 공식 게임 패키지입니다. 같은 방법으로 설치하세요. 설치한 뒤에는 `/games`에서 시작할 수 있으며, 각각 자체 **Commands** 스위치가 있습니다([캐릭터가 게임 시작하게 하기](#let-characters-start-games-on-their-own) 참고).
 
 - **Blackjack**: 하우스를 상대로 블랙잭을 플레이합니다.
-- **Wordle**: 하루에 단어 하나를 놓고 캐릭터들과 맞히기 경주를 합니다.
+- **Five Letters**: 하루에 단어 하나를 놓고 캐릭터들과 맞히기 경주를 합니다.
 
 ## 게임 일찍 끝내기
 
 모든 게임판에는 X 버튼이 있습니다.
 
-- **UNO**: **End game**. 먼저 "End this game?"이라고 묻습니다.
+- **Last Card**: **End game**. 먼저 "End this game?"이라고 묻습니다.
 - **Chess**: **Resign**. 먼저 "Resign and end this game?"이라고 묻습니다.
 - **Poker**: **End game**. 먼저 "End this poker game?"이라고 묻습니다. 세션이 끝난 뒤에는 **Close**라고 표시됩니다.
 - **8-Ball Pool**: **End game**. 먼저 "End this pool game?"이라고 묻습니다. 경기가 끝난 뒤에는 **Close**라고 표시됩니다.
@@ -121,7 +121,7 @@ Blackjack과 Wordle도 Conversation Mode용 공식 게임 패키지입니다. �
 
 **Chat Settings** → **Agents** → **Commands**를 열거나, 채팅을 만들 때 **Automation**(자동화) 단계를 쓰세요. 마스터 **Commands** 스위치는 테이블 게임, 셀카, 통화를 포함해 캐릭터가 실행하는 모든 동작을 통제합니다. 이 스위치가 꺼져 있으면 캐릭터는 스스로 아무것도 시작하지 않습니다.
 
-설치한 게임마다 자체 스위치가 있으며, 직접 끄지 않으면 켜져 있습니다. **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe**, **Rock-Paper-Scissors**입니다. Blackjack이나 Wordle과 같은 다른 게임 패키지에는 게임 이름을 딴 스위치가 생깁니다. [캐릭터가 쓸 수 있는 Commands 고르기](getting-started.md#choose-which-commands-a-character-can-use)를 참고하세요.
+설치한 게임마다 자체 스위치가 있으며, 직접 끄지 않으면 켜져 있습니다. **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe**, **Rock-Paper-Scissors**입니다. Blackjack이나 Five Letters와 같은 다른 게임 패키지에는 게임 이름을 딴 스위치가 생깁니다. [캐릭터가 쓸 수 있는 Commands 고르기](getting-started.md#choose-which-commands-a-character-can-use)를 참고하세요.
 
 이 스위치들은 캐릭터가 하는 일만 통제합니다. 게임의 슬래시 명령어와 "let's play" 문구는 스위치가 꺼져 있어도 작동합니다.
 

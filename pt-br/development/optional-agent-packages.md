@@ -404,7 +404,7 @@ Há mais melhorias de combate a caminho. Antes de usar um modelo de decisão em 
 - todos os agentes hoje embutidos;
 - mapas espaciais hierárquicos para Roleplay e Game;
 - chamadas de áudio e vídeo no Conversation Mode;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;

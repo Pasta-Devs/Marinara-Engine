@@ -408,7 +408,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 - 현재 기본 내장된 모든 에이전트;
 - Roleplay와 Game의 계층형 공간 지도;
 - Conversation의 음성 통화와 영상 통화;
-- UNO;
+- Last Card;
 - Chess;
 - Poker;
 - 8-Ball Pool;

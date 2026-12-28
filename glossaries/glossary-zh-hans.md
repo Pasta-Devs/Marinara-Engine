@@ -893,7 +893,7 @@ Precedents from the catch-up of the zh-hans pack from Engine `3e8a0f5687` to `f9
 | Workspace (Mari's mode) | Workspace(工作区) 模式 | 工作区 is `ui.chat.homeprofessormarichat.workspaceStatus`. |
 | Otome Hearth terms | 乙女游戏 / 攻略对象 / Starlight / 支线故事 / **Lines & Veils**(底线与帷幕) / **Remind Me**(提醒我) | Starlight stays Latin, like Anlas. A character bible is 角色设定资料, never 设定集 (§3). |
 | Saucelings tabs | **Nook**(小窝)、**Journal**(日记)、**Album**(相册)、**Menagerie**(宠物园) | Coined; the caretaker is 照看者, a Home widget is Home 小组件. |
-| Blackjack / Wordle | 二十一点 / Wordle 猜词竞赛 | The house is 庄家. **Chat Settings → Agents → Commands** is glossed as a whole (聊天设置 → 智能体 → 命令). |
+| Blackjack / Five Letters | 二十一点 / Five Letters 猜词竞赛 | The house is 庄家. **Chat Settings → Agents → Commands** is glossed as a whole (聊天设置 → 智能体 → 命令). |
 | Show ranks on the sheet as, and its options | (人物卡上的等级显示方式); **Check value (+2)**(检定值)、**Rank name**(等级名称)、**Dots (●●○)**(圆点)、**Roman numerals (II)**(罗马数字)、**Rank number (2)**(等级序号) | Coined except 等级名称 (`rulesetBuilder.rankName`). A check value is 检定值, a proficiency tier 熟练档位, untrained 未受训练. |
 | Revert to card portrait / Rewrite portrait prompts with AI | (恢复为角色卡肖像) / (用 AI 改写肖像提示词) | Coined. A per-scene portrait is 当前场景专用的肖像. |
 | network share / another drive / home folder | 网络共享 / 其他驱动器 / 主文件夹 | 主文件夹 as in `data/importing-from-sillytavern.md`. The heading `### 无法访问网络文件夹或外部文件夹` sits under `<a id="cannot-access-a-network-or-external-folder"></a>`; `<a id="storage"></a>` now sits above `## 存储` for the new `CONFIGURATION.md#storage` link. |

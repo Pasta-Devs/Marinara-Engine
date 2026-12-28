@@ -151,7 +151,7 @@ Te komendy działają wyłącznie w czacie Conversation.
 | `/games` | Otwiera wybór zainstalowanych gier. `/game` i `/play` robią to samo. |
 | `/selfie` | Wysyła selfie za pomocą agenta Illustrator. Podaj postać, która je zrobi, albo wpisz `me` dla swojego selfie, a potem opisz obraz. Zobacz [Poproś o selfie ręcznie](../conversation/selfies.md#ask-for-a-selfie-by-hand). Dodaj `with="Name, Name"` dla selfie grupowego. Format: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Sprawia, że postać wysyła krótką wiadomość wideo, zgodnie z ustawieniami **Video messages** (wiadomości wideo) czatu. Zobacz [Wiadomości wideo](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
-| `/uno` | Zaczyna partię UNO z postaciami z czatu. |
+| `/lastcard` | Zaczyna partię Last Card z postaciami z czatu. |
 | `/chess` | Zaczyna partię szachów jeden na jednego z postacią. |
 | `/poker` | Zaczyna partię pokera Texas Hold'em z postaciami. |
 | `/8ball` | Zaczyna partię bilarda 8-ball jeden na jednego z postacią. `/pool` robi to samo. |

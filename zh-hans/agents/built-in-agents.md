@@ -264,7 +264,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 ## 杂项类智能体
 
-杂项类智能体提供图像、音乐、观众反应、角色卡更新之类的附加功能。这组还包括 Calls、Storyboard、2D 和 3D Avatars 等功能包，以及 Conversation 聊天游戏（从 UNO 到 Wordle）；**Agent Organizer** 把这些游戏列在 **Chat games** 下。
+杂项类智能体提供图像、音乐、观众反应、角色卡更新之类的附加功能。这组还包括 Calls、Storyboard、2D 和 3D Avatars 等功能包，以及 Conversation 聊天游戏（从 Last Card 到 Five Letters）；**Agent Organizer** 把这些游戏列在 **Chat games** 下。
 
 ### Echo Chamber
 
@@ -380,13 +380,13 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 - **适用范围**：Conversation。
 - **主要设置**：打开 **Chat Settings → Agents → Calls**，开启通话，并设置语音、麦克风、铃声和视频行为。见 [Conversation 音频和视频通话](../conversation/calls.md)。安装或移除之后需要重启。
 
-### UNO
+### Last Card
 
-加入一张严格执行规则的 UNO 牌桌，供你和 Conversation 角色对局，支持房规，可容纳 2 到 10 名玩家。
+加入一张严格执行规则的 Last Card 牌桌，供你和 Conversation 角色对局。Last Card 是一款匹配颜色和数字的纸牌游戏，支持房规，可容纳 2 到 10 名玩家。
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：从游戏选择器启动，或者用 `/uno`，然后选择玩家和房规。安装或移除之后需要重启。
+- **主要设置**：从游戏选择器启动，或者用 `/lastcard`，然后选择玩家和房规。安装或移除之后需要重启。
 
 ### Chess
 
@@ -436,13 +436,13 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 - **适用范围**：Conversation。
 - **主要设置**：用 `/blackjack` 开一桌，或者从角色的提议中开一桌；在 **Chat Settings → Agents → Commands**(聊天设置 → 智能体 → 命令) 下开启 **Blackjack**，角色就能自己发起游戏。安装后需要重启，移除时不需要。
 
-### Wordle
+### Five Letters
 
-加入每天一局的 Wordle 猜词竞赛，和 Conversation 角色一起比拼。
+加入每天一局的五字母单词猜词竞赛，和 Conversation 角色一起比拼。
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：用 `/wordle` 开始当天的游戏；在 **Chat Settings → Agents → Commands** 下开启 **Wordle**，角色就能自己发起当天的游戏。安装后需要重启，移除时不需要。
+- **主要设置**：用 `/fiveletters` 开始当天的游戏；在 **Chat Settings → Agents → Commands** 下开启 **Five Letters**，角色就能自己发起当天的游戏。安装后需要重启，移除时不需要。
 
 ## 相关指南
 

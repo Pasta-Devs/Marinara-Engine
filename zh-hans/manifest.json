@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "7e6c4095d1be515af764201e51ccaaab7a5ce4fc",
+  "sourceCommit": "b880ae9492798d11b005a8608c43dcfddc441570",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -59,8 +59,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "d605ed54ae3d27199b45d63239a9b490c1a19734d3cb11c7c46a7892a948869f",
-      "bytes": 38307
+      "sha256": "8726a9b1256db89c35b0d7779255d1a3f919a930b887cd7fe5ddf51cf7d1be87",
+      "bytes": 38418
     },
     {
       "path": "agents/custom-agents.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "60ad15ed8e83d5ea4411bed78382f54ecff63e6c8065c5d5a35dadeac9f5b0fa",
-      "bytes": 14903
+      "sha256": "4f12bff5675b1d206d5c7dc8a0ed7a39dc21a1b42aad8d552eff720117876c18",
+      "bytes": 14914
     },
     {
       "path": "chats/windows-and-layouts.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/getting-started.md",
-      "sha256": "e16a8bd7ed48ab39866fcbb991c3b5c66361e82eb1012ffe3f7176b4a7a898c9",
-      "bytes": 8674
+      "sha256": "bb613db42e1ab464a60b6d40f0b1acb588a5e08da80334e7f6268f18fbf6354f",
+      "bytes": 8703
     },
     {
       "path": "conversation/profiles.md",
@@ -304,8 +304,8 @@
     },
     {
       "path": "conversation/table-games.md",
-      "sha256": "f5314aad053ad6fae25fa5e37bcb0692dad77fbf98ce67f987527311f8455b34",
-      "bytes": 9436
+      "sha256": "97b264ccd49574f61194130d85ddc1e0427beafc77b65b2a192814d63eafd1fe",
+      "bytes": 9643
     },
     {
       "path": "data/backup-and-restore.md",
@@ -339,8 +339,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "3946355a3a5a6e225d3e897bc9f7fbb7a338d0828b43c761cf768c7822c9995a",
-      "bytes": 56379
+      "sha256": "9d9a6c265429622a759b3b067b8bb73a178f16c9b7bf551ea4c0c1104f1419e8",
+      "bytes": 56391
     },
     {
       "path": "development/game-combat-ai.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "1ce0be75c32fc4bb76ab9460423c96bc85fa0b8baf0e64f932fb9cbeab7358fe",
-      "bytes": 231504
+      "sha256": "8d478d4574caf86298c15bc019f4e2dc2a2838a1d240c6e72ff3a851dbec1d80",
+      "bytes": 231510
     },
     {
       "path": "development/overworld-games.md",

@@ -151,7 +151,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 | `/games` | 설치된 게임 선택기를 엽니다. `/game`과 `/play`도 같은 동작을 합니다. |
 | `/selfie` | Illustrator 에이전트로 캐릭터의 셀카를 보내거나 `me`로 내 페르소나의 셀카를 보냅니다. 사진에 무엇이 나올지도 적을 수 있습니다. [직접 셀카 요청하기](../conversation/selfies.md#ask-for-a-selfie-by-hand)를 참고하세요. 단체 셀카를 찍으려면 `with="Name, Name"`을 추가하세요. 형식은 `/selfie [name or me] [with="Name, Name"] [what it should show]`입니다. |
 | `/video` | 채팅의 **Video messages**(동영상 메시지) 설정에 따라 캐릭터가 짧은 동영상 메시지를 보내게 합니다. [동영상 메시지](../conversation/selfies.md#video-messages)를 참고하세요. 형식은 `/video [name (optional)]`입니다. |
-| `/uno` | 채팅에 있는 캐릭터들과 UNO를 시작합니다. |
+| `/lastcard` | 채팅에 있는 캐릭터들과 Last Card를 시작합니다. |
 | `/chess` | 캐릭터 한 명과 일대일 체스 게임을 시작합니다. |
 | `/poker` | 캐릭터들과 텍사스 홀덤을 시작합니다. |
 | `/8ball` | 캐릭터 한 명과 일대일 에잇볼 당구를 시작합니다. `/pool`도 같은 동작을 합니다. |

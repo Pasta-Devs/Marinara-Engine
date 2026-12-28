@@ -52,13 +52,13 @@ Cada familia tiene su propio interruptor. Todas empiezan activadas excepto **Vid
 | **Music** | Reproducir canciones con el Music Player activo. | Music DJ |
 | **Haptics** | Controlar dispositivos hápticos conectados. | Haptic Feedback |
 | **Calls** | Llamarte para una llamada. | Calls |
-| **UNO** | Iniciar o aceptar una partida de UNO. | UNO |
+| **Last Card** | Iniciar o aceptar una partida de Last Card. | Last Card |
 | **Chess** | Aceptar un desafío de ajedrez. | Chess |
 | **Poker** | Sentarse a jugar Texas Hold'em. | Poker |
 | **8-Ball Pool** | Armar una partida de billar. | 8-Ball Pool |
 | **Tic-Tac-Toe** | Aceptar un desafío de tres en raya. | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | Aceptar una partida. | Rock-Paper-Scissors |
-| Otros juegos, con el nombre de cada juego | Iniciar o aceptar una partida. | El juego correspondiente, como Blackjack o Wordle |
+| Otros juegos, con el nombre de cada juego | Iniciar o aceptar una partida. | El juego correspondiente, como Blackjack o Five Letters |
 
 Para **Influence** y **Notes**, consulta [Chats conectados](../chats/connected-chats.md). La última columna indica el agente que debes instalar desde **Agent Organizer**.
 
@@ -110,7 +110,7 @@ Más ayuda: [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md).
 
 - [Selfies](selfies.md): los personajes envían fotos generadas de sí mismos.
 - [Llamadas de audio y video de Conversation](calls.md)
-- [Juegos de mesa](table-games.md): inicia una partida con `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` o `/rps`.
+- [Juegos de mesa](table-games.md): inicia una partida con `/lastcard`, `/chess`, `/poker`, `/8ball`, `/tictactoe` o `/rps`.
 - [Horarios de personajes y mensajes autónomos](schedules.md)
 - [Perfiles de Conversation Mode](profiles.md)
 - [Emojis, stickers y GIF personalizados](emoji-stickers-gifs.md)

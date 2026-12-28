@@ -408,7 +408,7 @@ D'autres améliorations du combat sont en préparation. Avant d'impliquer un mod
 - tous les agents actuellement intégrés ;
 - les cartes spatiales hiérarchiques pour Roleplay et Game ;
 - les appels audio et vidéo du mode Conversation ;
-- UNO ;
+- Last Card ;
 - les échecs ;
 - le poker ;
 - le billard 8-Ball ;

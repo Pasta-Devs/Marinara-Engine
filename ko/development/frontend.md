@@ -700,13 +700,13 @@ Narrative Director의 Secret Plot 패널처럼 에이전트의 기억을 다루�
 | `story-writer` | feature | 함께 책을 쓰는 작업 공간인 Story Writer를 Home에 추가합니다 |
 | `gacha-forge` | feature | Home에 가챠 게임 모드를 추가합니다 |
 | `blackjack` | feature | Conversation에 Blackjack 테이블을 추가합니다 |
-| `uno` | feature | Conversation에 UNO 테이블을 추가합니다 |
+| `uno` | feature | Conversation에 Last Card 테이블을 추가합니다 |
 | `chess` | feature | Conversation에 Chess 판을 추가합니다 |
 | `poker` | feature | Conversation에 Texas Hold'em 테이블을 추가합니다 |
 | `eightball` | feature | Conversation에 8-Ball Pool 테이블을 추가합니다 |
 | `tic-tac-toe` | feature | Conversation에 Tic-Tac-Toe 판을 추가합니다 |
 | `rock-paper-scissors` | feature | Conversation에 Rock-Paper-Scissors 대결을 추가합니다 |
-| `wordle` | feature | Conversation에 매일 하는 Wordle 경주를 추가합니다 |
+| `wordle` | feature | Conversation에 매일 하는 Five Letters 경주를 추가합니다 |
 
 ### 에이전트 결과 종류
 
