@@ -101,7 +101,7 @@ These features work the same as on characters, with the persona as the subject:
 
 ### Game stats
 
-The **Game stats** section has two separate blocks, **Enable Persona Stats** (status bars for needs such as hunger and mood, which the **Persona Stats** agent adjusts as the story goes) and **Enable Roleplay Stats** (pools such as HP and attributes such as strength). It also has the **Game Mode Icon** and, when a Game Mode ruleset is installed, **Ruleset sheets**. The values you set are the starting defaults for new chats. See [Persona stats](colors-and-stats.md#persona-stats) and [How agents update your stats](colors-and-stats.md#how-agents-update-your-stats).
+The **Game stats** section has two separate blocks, **Enable Persona Stats** (status bars for needs such as hunger and mood, which the **Persona Stats** agent adjusts as the story goes) and **Enable Roleplay Stats** (pools such as HP and attributes such as strength). It also has **Tracker Custom Fields** (see [Tracker custom fields](colors-and-stats.md#tracker-custom-fields)), the **Game Mode Icon** and, when a Game Mode ruleset is installed, **Ruleset sheets**. The values you set are the starting defaults for new chats. See [Persona stats](colors-and-stats.md#persona-stats) and [How agents update your stats](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Import and export personas
 

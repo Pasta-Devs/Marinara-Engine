@@ -15,7 +15,7 @@ export function formatCustomTrackerFieldForPrompt(field: unknown): string {
 }
 
 /** The longest tracking note a card's tracker field keeps. */
-export const TRACKING_NOTE_MAX = 500;
+export const TRACKING_NOTE_MAX = 2000;
 
 export function normalizeCharacterTrackerCustomFieldDefaults(value: unknown): CharacterTrackerCustomFieldDefault[] {
   if (!Array.isArray(value)) return [];

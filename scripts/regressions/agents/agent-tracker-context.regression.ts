@@ -335,7 +335,7 @@ const cases: RegressionCase[] = [
         personaCustomFields: ["Title", "Injuries"],
       });
       const cardFields = [
-        { name: " injuries ", value: "None", trackingNote: "CANARY_NOTE_INJURIES" },
+        { name: " injuries ", value: "None", trackingNote: "CANARY_NOTE\n  INJURIES" },
         { name: "Oath", value: "Unsworn" },
         { name: "Curse", value: "", trackingNote: "CANARY_NOTE_CURSE" },
       ];
@@ -365,7 +365,7 @@ const cases: RegressionCase[] = [
       ]);
       assert.match(
         text,
-        /<user_persona>\nName: Player\n[^<]*\nCustom field notes:\n- Injuries: CANARY_NOTE_INJURIES\n- Curse: CANARY_NOTE_CURSE\n<\/user_persona>/u,
+        /<user_persona>\nName: Player\n[^<]*\nCustom field notes:\n- Injuries: CANARY_NOTE INJURIES\n- Curse: CANARY_NOTE_CURSE\n<\/user_persona>/u,
       );
 
       // A saved list stays as it is, and only its own fields bring their note.
@@ -374,16 +374,17 @@ const cases: RegressionCase[] = [
         { name: "CURSE", value: "Slow" },
       ]);
       assert.match(running, /Custom field notes:\n- CURSE: CANARY_NOTE_CURSE\n/u);
-      assert.doesNotMatch(running, /CANARY_NOTE_INJURIES/u);
+      assert.doesNotMatch(running, /CANARY_NOTE INJURIES/u);
       assert.doesNotMatch(await requestOf(contextWith(cardFields, [])), /Custom field notes|CANARY_NOTE/u);
 
       // Another agent's own request never reads a note; a batch that Persona Stats shares does.
       const world = tracker("world-state", "game_state_update") as any;
       assert.doesNotMatch(await requestOf(fresh, world), /Custom field notes|CANARY_NOTE/u);
-      assert.doesNotMatch(await requestOf(fresh, customAgent("reader", { contextSources: { persona: true, trackerData: true } })), /Custom field notes|CANARY_NOTE/u);
+      const reader = customAgent("reader", { contextSources: { persona: true, trackerData: true } });
+      assert.doesNotMatch(await requestOf(fresh, reader), /Custom field notes|CANARY_NOTE/u);
       const batch = makeCapturingProvider("{}");
       await executeAgentBatch([world, personaStats], fresh, batch.provider as any, "m");
-      assert.match(requestText(batch.calls), /CANARY_NOTE_INJURIES/u);
+      assert.match(requestText(batch.calls), /CANARY_NOTE INJURIES/u);
       assert.doesNotMatch(buildLoreBlock(fresh), /CANARY_NOTE/u);
 
       // Without notes, and without card fields, the request is the one from before.

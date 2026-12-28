@@ -1935,7 +1935,12 @@ function buildBatchSystemPrompt(
       role,
       parts.join("\n"),
       extras.rules,
-      buildLoreBlock(context, contextSources, trackerSectionsForAgents(configs), configs.some(isPersonaStatsAgent)),
+      buildLoreBlock(
+        context,
+        contextSources,
+        trackerSectionsForAgents(configs),
+        configs.some((config) => config.type === "persona-stats"),
+      ),
       extras.data,
       extras.summary,
       extras.lorebook,
@@ -2511,7 +2516,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     ].join("\n"),
     extras.rules,
     buildCustomAgentCapabilityBlock(config, context),
-    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config), isPersonaStatsAgent(config)),
+    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config), config.type === "persona-stats"),
     extras.data,
     extras.summary,
     extras.lorebook,
@@ -3219,21 +3224,16 @@ export function formatAgentMainResponseForPrompt(context: AgentContext, preserve
     .join("\n\n");
 }
 
-/** The Persona Stats agent, or a custom agent that writes the same results. */
-function isPersonaStatsAgent(config: AgentExecConfig): boolean {
-  return resolveAgentResultType(config) === "persona_stats_update";
-}
-
 /**
  * Build the lore block for the system message from the agent context.
- * Contains the character and persona context selected for this request. The persona card's tracking notes go along
- * only when the request includes a Persona Stats agent (#11940).
+ * Contains the character and persona context selected for this request.
  */
 export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
   trackerSections: TrackerContextSections = new Set(),
-  forPersonaStats = false,
+  /** This request includes the Persona Stats agent, the only reader of the card's tracking notes (#11940). */
+  tracksPersonaStats = false,
 ): string {
   const parts: string[] = [];
   // Card pool values leave the lore only when this agent's own game state carries them live.
@@ -3300,7 +3300,7 @@ export function buildLoreBlock(
         parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
       }
     }
-    if (forPersonaStats) {
+    if (tracksPersonaStats) {
       const notes = personaCustomFieldNotes(context);
       if (notes.length > 0) parts.push(`Custom field notes:`, ...notes);
     }
@@ -3338,7 +3338,7 @@ function personaCustomFieldNotes(context: AgentContext): string[] {
     context.persona?.customFields?.map((field) => [comparableFieldName(field.name), field.trackingNote]),
   );
   return (context.gameState?.playerStats?.personaCustomFields ?? []).filter(isNamedTrackerRow).flatMap(({ name }) => {
-    const note = notes.get(comparableFieldName(name));
+    const note = notes.get(comparableFieldName(name))?.replace(/\s+/gu, " ");
     return note ? [`- ${name}: ${note}`] : [];
   });
 }

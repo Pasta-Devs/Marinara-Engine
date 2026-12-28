@@ -115,6 +115,17 @@ function TrackerCustomFieldsCard({
                 placeholder={localizeUi("ui.characters.statstab.initialValue")}
                 aria-label={localizeUi("ui.characters.statstab.initialValue")}
               />
+              {withTrackingNotes && (
+                <textarea
+                  value={field.trackingNote ?? ""}
+                  onChange={(event) => update(index, { trackingNote: event.target.value || undefined })}
+                  rows={2}
+                  maxLength={TRACKING_NOTE_MAX}
+                  className="min-w-0 resize-y rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs sm:col-span-full sm:row-start-2"
+                  placeholder={localizeUi("ui.personas.personastatstab.trackingNotePlaceholder")}
+                  aria-label={localizeUi("ui.personas.personastatstab.trackingNote")}
+                />
+              )}
               <button
                 type="button"
                 onClick={() => save(fields.filter((_, fieldIndex) => fieldIndex !== index))}
@@ -124,17 +135,6 @@ function TrackerCustomFieldsCard({
               >
                 <X size="0.75rem" />
               </button>
-              {withTrackingNotes && (
-                <textarea
-                  value={field.trackingNote ?? ""}
-                  onChange={(event) => update(index, { trackingNote: event.target.value || undefined })}
-                  rows={2}
-                  maxLength={TRACKING_NOTE_MAX}
-                  className="min-w-0 resize-y rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs sm:col-span-full"
-                  placeholder={localizeUi("ui.personas.personastatstab.trackingNotePlaceholder")}
-                  aria-label={localizeUi("ui.personas.personastatstab.trackingNote")}
-                />
-              )}
             </div>
           ))}
         </div>
