@@ -7,12 +7,13 @@ Marinara Engineを新しいバージョンにアップデートする方法、�
 | インストールした方法 | アップデートの方法 |
 | --- | --- |
 | デスクトップアプリ | アプリに表示されたら、**Install and restart**(インストールして再起動)をクリックします。[デスクトップアプリ](#desktop-app)を参照してください。 |
-| Androidアプリ | 最新のAPKをダウンロードして開きます。[Androidアプリ](#android-app)を参照してください。 |
+| Androidアプリ | アプリを入手した場所からアップデートします。[Androidアプリ](#android-app)を参照してください。 |
 | DockerまたはPodman | 新しいイメージを取得して再起動します。[DockerまたはPodman](#docker-or-podman)を参照してください。 |
 | Windowsインストーラーまたは`start.bat` | Marinaraを終了して、もう一度開きます。[Windows](#windows)を参照してください。 |
 | macOSまたはLinuxの`start.sh` | `./start.sh`をもう一度実行します。[macOSとLinux](#macos-and-linux)を参照してください。 |
 | AndroidのTermux | ランチャーを実行するか、Termux APKを使います。[Android (Termux)](#android-termux)を参照してください。 |
-| iPhoneまたはiPad | サーバーを動かしているデバイスをアップデートします。[iPhoneとiPad](#iphone-and-ipad)を参照してください。 |
+| iPhoneまたはiPadのアプリ | App Storeで公開されたあとは、アップデートはApp Storeから届きます。[iPhoneとiPad](#iphone-and-ipad)を参照してください。 |
+| iPhoneまたはiPadのSafari | Marinaraを動かしているデバイスをアップデートします。[iPhoneとiPad](#iphone-and-ipad)を参照してください。 |
 
 表のWindows、`start.sh`、Termuxの行は、Marinaraを動かす以前からの方法で、バージョン3.0が最後のバージョンです。アプリに切り替えるには、[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
 
@@ -49,10 +50,10 @@ Linuxで`.deb`からインストールしたアプリは、自分自身を置き
 
 ### Androidアプリ
 
-アプリは、新しいバージョンがあるかを自分では確認しません。
+アプリは、新しいバージョンがあるかを自分では確認しません。新しいバージョンは、アプリを入手した場所から入手してください。
 
-1. スマートフォンで[最新のAndroidアプリをダウンロード](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)します。
-2. ダウンロードしたファイルを開き、Androidに今のアプリへ上書きインストールさせます。
+- Google Playからアプリをインストールした場合は、Google Playがアップデートします。
+- GitHubのファイルからインストールした場合は、スマートフォンで[最新のAndroidアプリをダウンロード](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)します。ダウンロードしたファイルを開き、Androidに今のアプリへ上書きインストールさせます。
 
 > **Warning:** 先にアプリを削除しないでください。アプリを削除すると、Androidがチャットとキャラクターも一緒に削除します。
 
@@ -120,7 +121,11 @@ Termux APKを使っている場合は、[最新のTermux APK](https://github.com
 
 ### iPhoneとiPad
 
-これらのデバイスではサーバーは動きません。ホーム画面のアイコンはPWAです。PWAとは、ホーム画面に保存してアプリのように開けるWebサイトのことです。
+**iPhoneとiPadのアプリの場合:** アプリは、デバイス自体でMarinaraを動かします。アプリはテスト中で、Appleに承認されしだいApp Storeで公開されます。その後のアップデートはApp Storeから届きます。[アプリをアップデートする](installation/iphone-app.md#update-the-app)を参照してください。アプリで別のデバイスのMarinaraを開いている場合は、そのデバイスのMarinaraもアップデートしてください。
+
+> **Warning:** アップデートのためにアプリを削除しないでください。アプリを削除すると、iOSがチャットとキャラクターも一緒に削除します。
+
+**Safariやホーム画面のアイコンの場合:** Marinaraは別のデバイスで動いています。アイコンはPWAです。PWAとは、ホーム画面に保存してアプリのように開けるWebサイトのことです。
 
 1. Marinaraのサーバーを動かしているコンピューター、コンテナーのホスト、Androidデバイスをアップデートします。上にあるそのデバイスの節を参照してください。
 2. ホーム画面のアプリか、Safariのタブを再読み込みします。
@@ -199,9 +204,16 @@ Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Term
 
 Termuxでバックアップを作成し、Androidアプリでインポートします。[Termuxからデータを移す](installation/android-app.md#move-your-data-over-from-termux)を参照してください。
 
+### iPhoneとiPadのアプリに移行する
+
+Safariやホーム画面のアイコンから開いている場合も、チャットは、Marinaraを動かしているコンピューターまたはサーバーにあります。次の2つから選べます。
+
+- **そのまま残す。** アプリをそのMarinaraに接続します。何も移す必要はありません。[別のデバイスのMarinaraに接続する](installation/iphone-app.md#connect-to-marinara-on-another-device)を参照してください。
+- **iPhoneやiPadに移す。** その後は、ほかのデバイスは必要ありません。Marinaraを動かしているデバイスでバックアップを作成し、アプリでインポートします。[別のMarinaraからデータを移す](installation/iphone-app.md#move-your-data-over-from-another-marinara)を参照してください。
+
 ## アプリ内からのアップデート
 
-MarinaraはGitHubを確認して、新しいバージョンがあるかを調べられます。インストールによっては、ブラウザーからアップデートを適用することもできます。デスクトップアプリは自分自身をアップデートし、Androidアプリにはアップデートの確認機能がありません。そのため、このセクションはどちらのアプリにも当てはまりません。
+MarinaraはGitHubを確認して、新しいバージョンがあるかを調べられます。インストールによっては、ブラウザーからアップデートを適用することもできます。デスクトップアプリは自分自身をアップデートし、スマートフォンのアプリにはアップデートの確認機能がありません。そのため、このセクションはどのアプリにも当てはまりません。
 
 1. **Settings**(設定)を開きます。
 2. **Advanced**(詳細設定)タブを開きます。
@@ -334,6 +346,7 @@ MarinaraはGitHubを確認して、新しいバージョンがあるかを調べ
 - [Marinara Engineのトラブルシューティング](TROUBLESHOOTING.md)
 - [デスクトップアプリのインストールガイド](installation/desktop-app.md)
 - [Androidアプリのインストールガイド](installation/android-app.md)
+- [iPhoneとiPadのアプリのインストールガイド](installation/iphone-app.md)
 - [Windowsインストールガイド](installation/windows.md)
 - [macOS / Linuxインストールガイド](installation/macos-linux.md)
 - [コンテナーでの実行(Docker / Podman)](installation/containers.md)

@@ -141,7 +141,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 其他类型的用法相同，区别如下：
 
 - **Character Tracker**：键是 `presentCharacters`。Marinara 按 `characterId` 查找角色；智能体没有给出 ID 时，按 `name` 查找。`updates` 里没写的信息会保留。完整列表会移除其中没有的角色。对其余角色，只保留列表写出的信息，以及自定义字段和属性。空列表不会改变任何内容。
-- **Persona Stats**：键是 `stats`（状态条）和 `status`（状态文字）。智能体只能修改用户角色已有状态条的值。列表的作用和 `updates` 相同，所以没写的状态条会保留。新的状态条和 `removed` 会被忽略。超过状态条最大值的值会降到最大值。在 **Persona fields**(用户角色字段) 里开启相应开关后，`pools`、`outfit` 和 `customFields` 才有效。
+- **Persona Stats**：键是 `stats`（状态条）和 `status`（状态文字）。智能体只能修改用户角色已有状态条的值。列表的作用和 `updates` 相同，所以没写的状态条会保留。新的状态条和 `removed` 会被忽略。超过状态条最大值的值会降到最大值，低于最小值（用户角色卡片没有另外设置时为 0）的值会升到最小值。在 **Persona fields**(用户角色字段) 里开启相应开关后，`pools`、`outfit` 和 `customFields` 才有效。
 - **Inventory Tracker**：键是 `currencies`、`equipped` 和 `inventory`。每个键都可以接受改动或完整列表，没写的键会保留原有物品。添加到 `equipped` 的物品会从 `inventory` 中移除。简写形式只适用于追踪器里已有的物品。只要有一件物品没有名称，或 `qty` 小于 1，Marinara 就会拒绝整个回答。
 - **Game State**：键是 `date`、`time`、`location`、`weather`、`temperature` 和 `worldCustomFields`。没写的键或值为 `null` 的键保持原样。在 `worldCustomFields` 里，列表会保留没有写出的字段，所以只有 `removed` 能删除字段。简写形式在这里不起作用。
 

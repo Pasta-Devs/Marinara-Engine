@@ -3,7 +3,7 @@
 Encontre o seu sintoma e siga a solução. A maioria dos problemas some depois que você reinicia Marinara.
 
 - **Aplicativo para computador:** escolha **Quit Marinara Engine** (sair do Marinara Engine) no menu do ícone da bandeja e inicie o aplicativo de novo. Em um ambiente gráfico do Linux sem ícones na bandeja, pressione <kbd>Ctrl</kbd>+<kbd>Q</kbd> na janela.
-- **Aplicativo Android:** deslize-o para fora da lista de aplicativos recentes e abra-o de novo. Se o aplicativo estiver conectado a outro dispositivo, reinicie Marinara nesse dispositivo.
+- **Aplicativo Android, aplicativo para iPhone e iPad:** deslize-o para fora da lista de aplicativos recentes e abra-o de novo. Se o aplicativo estiver conectado a outro dispositivo, reinicie Marinara nesse dispositivo.
 - **Outras instalações:** use o inicializador (`start.bat`, `start.sh` ou `start-termux.sh`).
 
 ## Primeiras tentativas
@@ -34,7 +34,7 @@ Um celular, tablet ou outro computador não consegue abrir Marinara. Para os pas
 
 Na maioria das vezes, é uma destas três coisas:
 
-- **Endereço.** O tempo de espera da página se esgota. O servidor escuta em `127.0.0.1` (só este computador), a menos que `HOST=0.0.0.0` esteja definido. Os inicializadores fazem isso. Com `pnpm start` ou o aplicativo para computador, defina você mesmo. Para o aplicativo para computador, veja [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect). Para Docker, publique a porta: veja [Abrir Marinara em outro dispositivo](installation/containers.md#open-marinara-from-another-device). Um Marinara que roda no aplicativo Android responde só àquele aplicativo.
+- **Endereço.** O tempo de espera da página se esgota. O servidor escuta em `127.0.0.1` (só este computador), a menos que `HOST=0.0.0.0` esteja definido. Os inicializadores fazem isso. Com `pnpm start` ou o aplicativo para computador, defina você mesmo. Para o aplicativo para computador, veja [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect). Para Docker, publique a porta: veja [Abrir Marinara em outro dispositivo](installation/containers.md#open-marinara-from-another-device). Um Marinara que roda no aplicativo Android ou no aplicativo para iPhone e iPad responde só àquele aplicativo.
 - **Rede.** Os dois dispositivos precisam estar na mesma rede Wi-Fi, e nenhum firewall pode bloquear a porta. A porta padrão é `7860`, ou o valor da sua `PORT`.
 - **Login.** A página diz **Access blocked** (acesso bloqueado) ou retorna **403**. Configure um login com o código de configuração de uso único do log do servidor, ou em **Settings → Advanced → Access** (Configurações → Avançado → Acesso). Veja [Opção 1: login](REMOTE_ACCESS.md#option-1-login-recommended). Se `IP_ALLOWLIST` estiver definido, adicione o endereço do dispositivo à lista ou remova essa configuração: um dispositivo que não está na lista recebe **403** mesmo com um login.
 
@@ -396,6 +396,29 @@ Estes problemas são do [aplicativo Android](installation/android-app.md), `mari
 | Um arquivo JSON é grande demais para importar | No Marinara de onde ele veio, use **Download Backup** (baixar o backup) e depois importe esse arquivo ZIP. |
 | `Import failed: ENOSPC: no space left on device` | A importação precisa de cerca de duas vezes o tamanho do arquivo em espaço livre. Libere espaço e importe de novo. |
 
+<a id="iphone-and-ipad-app-problems"></a>
+
+## Problemas no aplicativo para iPhone e iPad
+
+Estes problemas são do [aplicativo para iPhone e iPad](installation/iphone-app.md). Se você abre Marinara no Safari ou por um ícone na Tela de Início, veja o [Guia do PWA para iOS / iPadOS](installation/ios-pwa.md).
+
+| Mensagem ou sintoma | Solução |
+| --- | --- |
+| Não há nenhum botão **Start Marinara Engine** (iniciar o Marinara Engine), e a tela pede para você atualizar o iOS ou o iPadOS | Atualize-o nas configurações do dispositivo em **General → Software Update** (Geral → Atualização de Software) e depois abra Marinara Engine de novo. Até lá, você pode se conectar a um Marinara em outro dispositivo. |
+| **This phone's storage is full.** (O armazenamento deste celular está cheio.) | Libere espaço e toque em **Try again** (tentar de novo). |
+| **Marinara Engine stopped three times in a row** (o Marinara Engine parou três vezes seguidas) | Falta memória no dispositivo. Feche outros aplicativos e toque em **Try again**. |
+| **Nothing answered there.** (Nada respondeu ali.) | Confira se Marinara está rodando no outro dispositivo, se ele deixa outros dispositivos entrarem e se o seu iPhone ou iPad está na mesma rede. |
+| **This phone does not let the app reach your network.** (Este celular não deixa o aplicativo acessar a sua rede.) | Nas configurações do dispositivo, abra **Privacy & Security → Local Network** (Privacidade e Segurança → Rede Local) e ative Marinara Engine. Depois toque em **Try again** no aplicativo. |
+| **This phone opens http:// only on your own network** (Este celular só abre http:// na sua própria rede) | Use um endereço IP, um nome sem pontos ou um nome que termine em `.local`. Para qualquer outro endereço, use `https://`. |
+| **This phone does not trust the Engine's certificate.** (Este celular não confia no certificado do Engine.) | Use um certificado de uma autoridade confiável, ou um endereço `http://` na sua rede doméstica. |
+| **This phone keeps the app off the camera.** (Este celular não deixa o aplicativo usar a câmera.) | Toque em **Open the app's settings** (abrir as configurações do aplicativo) e ative a câmera, ou digite o endereço. |
+| Uma resposta é cortada quando você sai do aplicativo | Veja [Sair do aplicativo durante uma resposta](installation/iphone-app.md#leave-the-app-during-a-reply). |
+| A página de login do Google não abre quando você entra por um proxy de login | O Google só mostra essa página em um navegador. Escolha outra forma de entrar ou use o login do próprio Marinara. |
+| **Some API keys are needed again** (Algumas chaves de API são necessárias de novo) | Os seus dados vieram de outro dispositivo sem a chave que desbloqueia as suas chaves de API. Informe cada chave de novo em **Connections** (Conexões). |
+| Um agente mostra "Not downloaded on this device. Get it again to use it." | Baixe o agente de novo no **Agent Organizer** (organizador de agentes). Os dados dele continuam lá. |
+| Um arquivo JSON é grande demais para importar | No Marinara de onde ele veio, use **Download Backup** (baixar o backup) e depois importe esse arquivo ZIP. |
+| `Import failed: ENOSPC: no space left on device` | A importação precisa de mais espaço livre do que o tamanho do arquivo. Libere espaço e importe de novo. |
+
 <a id="android-problems"></a>
 
 <a id="termux-problems"></a><a id="problemas-no-android"></a>
@@ -541,7 +564,7 @@ A seção fica escondida até você ativar as duas configurações abaixo.
 
 Se o botão liga/desliga estiver desativado, a variável do host ainda está como falsa ou o aplicativo ainda não percebeu a mudança. Confirme que você editou o `.env` ativo descrito em [Configuração do servidor](CONFIGURATION.md). No Docker, normalmente é `/app/data/.env`.
 
-Quando Marinara roda no celular pelo [aplicativo Android](installation/android-app.md), o botão fica sempre desativado, e **External Extensions** mostra uma mensagem no lugar dos botões de importação. Para usar extensões de outras pessoas, abra **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo), toque em **Connect to another device** (conectar a outro dispositivo) e conecte-se a um Marinara em um computador.
+Quando Marinara roda no celular ou tablet pelo [aplicativo Android](installation/android-app.md) ou pelo [aplicativo para iPhone e iPad](installation/iphone-app.md), o botão fica sempre desativado, e **External Extensions** mostra uma mensagem no lugar dos botões de importação. Para usar extensões de outras pessoas, abra **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo), toque em **Connect to another device** (conectar a outro dispositivo) e conecte-se a um Marinara em um computador.
 
 Enquanto uma das configurações estiver desativada, os registros de extensões externas não aparecem nem podem rodar. Ativar as configurações de novo não reativa as extensões.
 

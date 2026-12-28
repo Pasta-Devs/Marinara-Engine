@@ -30,7 +30,7 @@
 
 > **警告：** 备份中保存着你的 API 密钥，以及能解锁这些密钥的 `.encryption-key` 文件。千万不要分享它，请存放在私密的地方。
 
-在 Android 上无法访问应用的数据文件夹，因此 **Download Backup** 是把副本导出到设备之外的唯一简便办法。
+在 Android、iPhone 和 iPad 上都无法访问应用的数据文件夹，因此 **Download Backup** 是把副本导出到设备之外的办法。
 
 如果没有成功：如果看到 “Backup preparation timed out after one hour.”，请再试一次。如果其他设备无法下载，请检查 **Admin Access**(见上文)。
 

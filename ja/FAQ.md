@@ -12,7 +12,7 @@ Marinaraは1台のコンピューターでサーバーとして動き、ほか�
 
 ## Marinaraのモバイルアプリはありますか?
 
-はい、Android用があります。[Androidアプリ](installation/android-app.md)は、スマートフォンだけでMarinaraを動かします。別のデバイスのMarinaraを開くこともできます。
+はい、あります。[Androidアプリ](installation/android-app.md)と[iPhoneとiPadのアプリ](installation/iphone-app.md)は、スマートフォンやタブレットだけでMarinaraを動かします。別のデバイスのMarinaraを開くこともできます。iPhoneとiPadのアプリはテスト中で、Appleに承認されしだいApp Storeで公開されます。
 
 どのスマートフォンやタブレットでも、別のデバイスのMarinaraをブラウザーで開けます。多くのブラウザーには**Add to Home Screen**(ホーム画面に追加)や**Install App**(アプリをインストール)があり、これでPWA(ブラウザーのバーがなく、アプリのように開くWebサイト)として保存できます。iPhoneとiPadについては、[iOS PWAガイド](installation/ios-pwa.md)を参照してください。
 
@@ -111,11 +111,11 @@ Noodleは、キャラクターのための、ローカルで動く架空のソ�
 
 ## 拡張機能はどのような仕組みですか? 第三者のコードをインポートできますか?
 
-デフォルトでは、Personal Extensionの下書きを作れるのはProfessor Mariだけです。下書きは最初はオフで、実行する前に、そのコードそのものを自分で承認します。第三者のインポートは、ホストが`.env`で`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)の警告に同意するまで表示されません。スマートフォンのAndroidアプリでMarinaraを動かしている場合、他の人が作った拡張機能は動きません。使うには、アプリをコンピューターのMarinaraに接続します。[個人用拡張機能](extending/personal-extensions.md)を参照してください。
+デフォルトでは、Personal Extensionの下書きを作れるのはProfessor Mariだけです。下書きは最初はオフで、実行する前に、そのコードそのものを自分で承認します。第三者のインポートは、ホストが`.env`で`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)の警告に同意するまで表示されません。スマートフォンやタブレットのAndroidアプリ、またはiPhoneとiPadのアプリでMarinaraを動かしている場合、他の人が作った拡張機能は動きません。使うには、アプリをコンピューターのMarinaraに接続します。[個人用拡張機能](extending/personal-extensions.md)を参照してください。
 
 ## データはどこに保存されますか?
 
-Marinaraを動かしているデバイスに保存されます。デスクトップアプリとAndroidアプリには、専用のデータフォルダーがあります。そのほかのインストールでは、インストール先の`data`フォルダーを使います。クラウドには何も保存されません。[データの保存場所](data/where-data-is-stored.md)を参照してください。
+Marinaraを動かしているデバイスに保存されます。デスクトップアプリとスマートフォンのアプリには、専用のデータフォルダーがあります。そのほかのインストールでは、インストール先の`data`フォルダーを使います。Marinaraがクラウドに保存するものはありません。iPhoneやiPadが自分で作るバックアップには、iCloudのものも含めて、アプリのデータが入ります。[データの保存場所](data/where-data-is-stored.md)を参照してください。
 
 ## アップデートするとデータは消えますか?
 
@@ -143,7 +143,7 @@ Professor Mariは、ホーム画面に組み込まれたアシスタントです
 
 ## 助けを求めたり、バグを報告したりするには?
 
-まずは[トラブルシューティング](TROUBLESHOOTING.md)を確認してください。ホーム画面では、**Discord**でコミュニティのチャットが、**Support**でプロジェクトのサポートページが開きます。バグの報告と機能の要望は、プロジェクトのGitHubページで行ってください。Androidアプリでは、GitHubのアカウントがなくても[問題を報告](installation/android-app.md#report-a-problem)できます。
+まずは[トラブルシューティング](TROUBLESHOOTING.md)を確認してください。ホーム画面では、**Discord**でコミュニティのチャットが、**Support**でプロジェクトのサポートページが開きます。バグの報告と機能の要望は、プロジェクトのGitHubページで行ってください。[Androidアプリ](installation/android-app.md#report-a-problem)と[iPhoneとiPadのアプリ](installation/iphone-app.md#report-a-problem)では、GitHubのアカウントがなくても問題を報告できます。
 
 ## 関連ガイド
 

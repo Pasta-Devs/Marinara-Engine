@@ -9,7 +9,7 @@ Marinara 从受信任的目录安装官方智能体。本指南介绍其他来�
 在应用的 **Agents → Agent Organizer**(智能体 → 智能体管理器) 中安装可选的第一方智能体。Marinara 会选择与自身主版本匹配的 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 目录。
 
 - **更新：**下载已安装包的新版本前，Marinara 会先询问。选择 **Not now**(暂不更新) 会保留当前版本，之后仍可在 Agent Organizer 中点击 **Update**(更新)。全新安装不带任何包。
-- **包的位置：**`DATA_DIR/capability-packages`。Docker 卷、自定义数据文件夹、备份和正常升级都会保留这些包。桌面、Docker 和 Termux 都是如此。iOS 和其他浏览器使用所在服务器上的包。
+- **包的位置：**`DATA_DIR/capability-packages`。Docker 卷、自定义数据文件夹、备份和正常升级都会保留这些包。桌面、Docker 和 Termux 都是如此。其他设备上的浏览器（例如 iPhone 上的 Safari）使用它所打开的 Marinara 的包。[iPhone 和 iPad 应用](../installation/iphone-app.md)自己运行 Marinara 时，只运行在该设备上从官方目录下载的包。
 - **磁盘占用：**Marinara 保留每个包的当前版本和上一版本，删除更早的版本，以及 `DATA_DIR/capability-runtime-snapshots` 中的临时副本。包的数据绝不会删除。
 - **离线：**无法访问 GitHub、拒绝更新或验证失败时，已安装的包仍按当前版本运行。
 

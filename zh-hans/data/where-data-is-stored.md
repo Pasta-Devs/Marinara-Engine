@@ -12,6 +12,7 @@ Marinara 运行在你自己的电脑上，角色、聊天和设置都保存在�
 
 - 在桌面应用中，除非你移动过它，否则在 Windows 上是 `%APPDATA%\Marinara Engine\data`，在 macOS 上是 `~/Library/Application Support/Marinara Engine/data`，在 Linux 上是 `~/.config/Marinara Engine/data`。
 - 在 Android 应用中，它位于应用的私有存储空间里，你无法打开。参见[从 Android 复制数据](#copy-your-data-from-android)。
+- 在 iPhone 和 iPad 应用中，它位于应用自己的存储空间里。“文件”应用不会显示它。设备自带的备份，无论是在 iCloud 里还是在电脑上，都包含这个文件夹。参见[给数据留一份副本](../installation/iphone-app.md#keep-a-copy-of-your-data)。
 - 在其他安装方式中，默认是服务器文件旁边一个名为 `data` 的文件夹。如果设置了 `DATA_DIR`，就是 `DATA_DIR` 指定的文件夹。
 - 在官方 Docker 容器中，它是 `/app/data`。
 - 要查看确切路径，请查看你启动 Marinara 时所用的窗口（终端或控制台）。Marinara 启动时会打印一行以 `[storage] DATA_DIR=` 开头、后面跟着路径的内容。如果找不到那个窗口，请在 Marinara 文件夹里查找名为 `data` 的文件夹。

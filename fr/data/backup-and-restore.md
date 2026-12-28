@@ -30,7 +30,7 @@ Pour les noms des dossiers, voir [Où Marinara enregistre tes données](where-da
 
 > **Avertissement :** une sauvegarde contient tes clés API enregistrées et le fichier `.encryption-key` qui les déverrouille. Ne la partage jamais. Garde-la dans un endroit privé.
 
-Sur Android, tu ne peux pas atteindre le dossier de données de l'application. **Download Backup** est donc le moyen de sortir une copie de l'appareil.
+Sur Android, iPhone et iPad, tu ne peux pas atteindre le dossier de données de l'application. **Download Backup** est donc le moyen de sortir une copie de l'appareil.
 
 Si ça n'a pas marché : si tu vois "Backup preparation timed out after one hour.", réessaie. Si un autre appareil ne peut pas télécharger, vérifie **Admin Access** (voir plus haut).
 

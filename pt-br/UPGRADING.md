@@ -7,12 +7,13 @@ Atualize Marinara Engine para uma versão mais nova, verifique as atualizações
 | Como você instalou | Como atualizar |
 | -------------------------------- | --------------------------------------------------------------------------------- |
 | Aplicativo para computador | Clique em **Install and restart** (instalar e reiniciar) quando o aplicativo perguntar. Veja [Aplicativo para computador](#desktop-app). |
-| Aplicativo Android | Baixe o APK mais novo e abra o arquivo. Veja [Aplicativo Android](#android-app). |
+| Aplicativo Android | Atualize-o no lugar de onde você o baixou. Veja [Aplicativo Android](#android-app). |
 | Docker ou Podman | Baixe a nova imagem e reinicie. Veja [Docker ou Podman](#docker-or-podman). |
 | Instalador do Windows ou `start.bat` | Feche Marinara e abra de novo. Veja [Windows](#windows). |
 | `start.sh` no macOS ou no Linux | Execute `./start.sh` de novo. Veja [macOS e Linux](#macos-and-linux). |
 | Termux no Android | Execute o inicializador ou use o APK para Termux. Veja [Android (Termux)](#android-termux). |
-| iPhone ou iPad | Atualize o dispositivo que roda o servidor. Veja [iPhone e iPad](#iphone-and-ipad). |
+| Aplicativo para iPhone ou iPad | Quando ele estiver na App Store, as atualizações virão de lá. Veja [iPhone e iPad](#iphone-and-ipad). |
+| iPhone ou iPad no Safari | Atualize o dispositivo que roda Marinara. Veja [iPhone e iPad](#iphone-and-ipad). |
 
 As linhas de Windows, `start.sh` e Termux mostram jeitos antigos de rodar Marinara, e a versão 3.0 é a última para eles. Para passar para um aplicativo, veja [Passar uma instalação existente para um aplicativo](#move-an-existing-install-into-an-app).
 
@@ -49,10 +50,10 @@ A instalação pelo arquivo `.deb` no Linux não consegue se substituir. Ela ofe
 
 ### Aplicativo Android
 
-O aplicativo não procura versões novas sozinho.
+O aplicativo não procura versões novas sozinho. Pegue a versão nova no lugar de onde você baixou o aplicativo:
 
-1. No celular, [baixe o aplicativo Android mais novo](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk).
-2. Abra o arquivo baixado e deixe o Android instalá-lo por cima do aplicativo que você tem.
+- Se você instalou o aplicativo pelo Google Play, o Google Play o atualiza.
+- Se você instalou o arquivo do GitHub, [baixe o aplicativo Android mais novo](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) no celular. Abra o arquivo baixado e deixe o Android instalá-lo por cima do aplicativo que você tem.
 
 > **Aviso:** não remova o aplicativo antes. O Android exclui os seus chats e personagens junto com ele.
 
@@ -120,7 +121,11 @@ Se você usa o APK para Termux, [baixe o mais recente](https://github.com/Pasta-
 
 ### iPhone e iPad
 
-Esses dispositivos não rodam o servidor. O ícone da Tela de Início é um PWA, um site salvo na Tela de Início que abre como um aplicativo.
+**O aplicativo para iPhone e iPad:** o aplicativo roda Marinara no próprio dispositivo. Ele está em testes e chegará à App Store quando a Apple o aprovar. Depois disso, as atualizações virão da App Store. Veja [Atualizar o aplicativo](installation/iphone-app.md#update-the-app). Se o aplicativo mostra um Marinara de outro dispositivo, atualize Marinara nesse dispositivo também.
+
+> **Aviso:** não remova o aplicativo para atualizá-lo. O iOS exclui os seus chats e personagens junto com o aplicativo.
+
+**Safari ou um ícone na Tela de Início:** Marinara roda em outro dispositivo. O ícone é um PWA, um site salvo na Tela de Início que abre como um aplicativo.
 
 1. Atualize o computador, o host de contêiner ou o dispositivo Android que roda o seu servidor Marinara. Use a seção correspondente acima.
 2. Recarregue o aplicativo da Tela de Início ou a aba do Safari.
@@ -199,9 +204,16 @@ Use esta opção se você roda Marinara sem janela (headless), por exemplo em um
 
 Você faz um backup no Termux e o importa no aplicativo Android. Veja [Trazer os seus dados do Termux](installation/android-app.md#move-your-data-over-from-termux).
 
+### Mudar para o aplicativo para iPhone e iPad
+
+No Safari ou por um ícone na Tela de Início, os seus chats estão no computador ou servidor que roda Marinara. Você tem duas opções:
+
+- **Deixá-los lá.** Conecte o aplicativo a esse Marinara. Você não precisa transferir nada. Veja [Conectar a um Marinara em outro dispositivo](installation/iphone-app.md#connect-to-marinara-on-another-device).
+- **Levá-los para o iPhone ou iPad.** Depois disso, você não precisa mais do outro dispositivo. Faça um backup no dispositivo que roda Marinara e importe-o no aplicativo. Veja [Trazer os seus dados de outro Marinara](installation/iphone-app.md#move-your-data-over-from-another-marinara).
+
 ## Atualizar dentro do aplicativo
 
-Marinara pode consultar o GitHub para ver se existe uma versão mais nova. Algumas instalações também conseguem aplicar a atualização pelo navegador. Já o aplicativo para computador se atualiza sozinho, e o aplicativo Android não procura atualizações, então esta seção não é para eles.
+Marinara pode consultar o GitHub para ver se existe uma versão mais nova. Algumas instalações também conseguem aplicar a atualização pelo navegador. Já o aplicativo para computador se atualiza sozinho, e os aplicativos para celular não procuram atualizações, então esta seção não é para eles.
 
 1. Abra **Settings**.
 2. Vá até a aba **Advanced**.
@@ -332,6 +344,7 @@ Para mensagens de erro e soluções, veja [Solução de problemas do Marinara En
 - [Solução de problemas do Marinara Engine](TROUBLESHOOTING.md)
 - [Guia de instalação do aplicativo para computador](installation/desktop-app.md)
 - [Guia de instalação do aplicativo Android](installation/android-app.md)
+- [Guia de instalação do aplicativo para iPhone e iPad](installation/iphone-app.md)
 - [Guia de instalação no Windows](installation/windows.md)
 - [Guia de instalação no macOS / Linux](installation/macos-linux.md)
 - [Rodar em contêiner (Docker / Podman)](installation/containers.md)

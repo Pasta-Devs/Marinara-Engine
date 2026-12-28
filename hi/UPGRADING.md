@@ -7,12 +7,13 @@ Marinara Engine को नए वर्ज़न पर अपडेट कर�
 | आपने कैसे इंस्टॉल किया | कैसे अपडेट करें |
 | --- | --- |
 | डेस्कटॉप ऐप | ऐप के पूछने पर **Install and restart** (इंस्टॉल करके रीस्टार्ट करें) पर क्लिक करें। देखें [डेस्कटॉप ऐप](#desktop-app)। |
-| Android ऐप | सबसे नया APK डाउनलोड करके खोलें। देखें [Android ऐप](#android-app)। |
+| Android ऐप | ऐप जहाँ से लिया था, वहीं से अपडेट करें। देखें [Android ऐप](#android-app)। |
 | Docker या Podman | नई इमेज पुल करें और रीस्टार्ट करें। देखें [Docker या Podman](#docker-or-podman)। |
 | Windows इंस्टॉलर या `start.bat` | Marinara बंद करके दोबारा खोलें। देखें [Windows](#windows)। |
 | macOS या Linux पर `start.sh` | `./start.sh` दोबारा चलाएँ। देखें [macOS और Linux](#macos-and-linux)। |
 | Android पर Termux | लॉन्चर चलाएँ या Termux APK इस्तेमाल करें। देखें [Android (Termux)](#android-termux)। |
-| iPhone या iPad | सर्वर वाला डिवाइस अपडेट करें। देखें [iPhone और iPad](#iphone-and-ipad)। |
+| iPhone या iPad का ऐप | App Store में आने के बाद अपडेट वहीं से मिलेंगे। देखें [iPhone और iPad](#iphone-and-ipad)। |
+| Safari में iPhone या iPad | जिस डिवाइस पर Marinara चलता है, उसे अपडेट करें। देखें [iPhone और iPad](#iphone-and-ipad)। |
 
 Windows, `start.sh` और Termux वाली पंक्तियाँ Marinara चलाने के पुराने तरीके हैं, और वर्ज़न 3.0 इनका आखिरी वर्ज़न है। ऐप पर जाने के लिए [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app) देखें।
 
@@ -49,10 +50,10 @@ Linux पर `.deb` वाला इंस्टॉल खुद को नह�
 
 ### Android ऐप
 
-ऐप नए वर्ज़न अपने आप नहीं ढूँढता।
+ऐप नए वर्ज़न अपने आप नहीं ढूँढता। नया वर्ज़न वहीं से लें जहाँ से आपने ऐप लिया था:
 
-1. अपने फ़ोन पर [सबसे नया Android ऐप डाउनलोड करें](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)।
-2. डाउनलोड की गई फ़ाइल खोलें और Android को उसे मौजूदा ऐप के ऊपर इंस्टॉल करने दें।
+- अगर आपने ऐप Google Play से इंस्टॉल किया है, तो Google Play उसे अपडेट करता है।
+- अगर आपने GitHub की फ़ाइल इंस्टॉल की है, तो अपने फ़ोन पर [सबसे नया Android ऐप डाउनलोड करें](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)। डाउनलोड की गई फ़ाइल खोलें और Android को उसे मौजूदा ऐप के ऊपर इंस्टॉल करने दें।
 
 > **Warning:** पहले ऐप को न हटाएँ। Android उसके साथ आपकी चैट और कैरेक्टर भी मिटा देता है।
 
@@ -120,7 +121,11 @@ Termux APK इस्तेमाल करते हैं, तो [सबसे
 
 ### iPhone और iPad
 
-इन डिवाइस पर सर्वर नहीं चलता। Home Screen वाला आइकन एक PWA है, यानी Home Screen पर सेव की गई वेबसाइट जो ऐप की तरह खुलती है।
+**iPhone और iPad का ऐप:** ऐप Marinara को डिवाइस पर ही चलाता है। ऐप की अभी टेस्टिंग चल रही है, और Apple की मंज़ूरी मिलने पर वह App Store में आएगा। उसके बाद अपडेट App Store से मिलेंगे। देखें [ऐप अपडेट करना](installation/iphone-app.md#update-the-app)। अगर ऐप किसी दूसरे डिवाइस का Marinara दिखाता है, तो उस डिवाइस पर भी Marinara अपडेट करें।
+
+> **Warning:** अपडेट करने के लिए ऐप को न हटाएँ। iOS ऐप के साथ आपकी चैट और कैरेक्टर भी मिटा देता है।
+
+**Safari या Home Screen का आइकन:** Marinara किसी दूसरे डिवाइस पर चलता है। आइकन एक PWA है, यानी Home Screen पर सेव की गई वेबसाइट जो ऐप की तरह खुलती है।
 
 1. वह कंप्यूटर, कंटेनर होस्ट या Android डिवाइस अपडेट करें जिस पर आपका Marinara सर्वर चलता है। उसका ऊपर वाला सेक्शन देखें।
 2. Home Screen वाला ऐप या Safari टैब दोबारा लोड करें।
@@ -199,9 +204,16 @@ git checkout -B staging origin/staging
 
 आप Termux में बैकअप बनाते हैं और उसे Android ऐप में इंपोर्ट करते हैं। देखें [Termux से अपना डेटा लाना](installation/android-app.md#move-your-data-over-from-termux)।
 
+### iPhone और iPad के ऐप पर जाना
+
+Safari में या Home Screen के आइकन पर आपकी चैट उस कंप्यूटर या सर्वर पर होती हैं जिस पर Marinara चलता है। आपके पास दो विकल्प हैं:
+
+- **उन्हें वहीं रहने दें।** ऐप को उस Marinara से कनेक्ट करें। आपको कुछ भी ले जाने की ज़रूरत नहीं है। देखें [दूसरे डिवाइस पर चल रहे Marinara से कनेक्ट करना](installation/iphone-app.md#connect-to-marinara-on-another-device)।
+- **उन्हें iPhone या iPad पर ले जाएँ।** इसके बाद आपको दूसरे डिवाइस की ज़रूरत नहीं रहती। जिस डिवाइस पर Marinara चलता है, उस पर बैकअप बनाएँ और उसे ऐप में इंपोर्ट करें। देखें [दूसरे Marinara से अपना डेटा लाना](installation/iphone-app.md#move-your-data-over-from-another-marinara)।
+
 ## ऐप के अंदर से अपडेट करना
 
-Marinara, GitHub पर नया वर्ज़न जाँच सकता है। कुछ इंस्टॉल ब्राउज़र से ही अपडेट लागू भी कर सकते हैं। डेस्कटॉप ऐप इसकी जगह खुद को अपडेट करता है, और Android ऐप में अपडेट की जाँच नहीं है, इसलिए यह सेक्शन उनके लिए नहीं है।
+Marinara, GitHub पर नया वर्ज़न जाँच सकता है। कुछ इंस्टॉल ब्राउज़र से ही अपडेट लागू भी कर सकते हैं। डेस्कटॉप ऐप इसकी जगह खुद को अपडेट करता है, और फ़ोन के ऐप में अपडेट की जाँच नहीं है, इसलिए यह सेक्शन उनके लिए नहीं है।
 
 1. **Settings** खोलें।
 2. **Advanced** टैब पर जाएँ।
@@ -332,6 +344,7 @@ Marinara, GitHub पर नया वर्ज़न जाँच सकता �
 - [Marinara Engine की समस्याएँ सुलझाना](TROUBLESHOOTING.md)
 - [डेस्कटॉप ऐप इंस्टॉलेशन गाइड](installation/desktop-app.md)
 - [Android ऐप इंस्टॉलेशन गाइड](installation/android-app.md)
+- [iPhone और iPad ऐप इंस्टॉलेशन गाइड](installation/iphone-app.md)
 - [Windows इंस्टॉलेशन गाइड](installation/windows.md)
 - [macOS / Linux इंस्टॉलेशन गाइड](installation/macos-linux.md)
 - [कंटेनर से चलाना (Docker / Podman)](installation/containers.md)

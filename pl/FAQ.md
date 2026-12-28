@@ -12,7 +12,7 @@ Gdy to zrobisz, otwórz **Settings → Advanced → Access** (ustawienia, zaawan
 
 ## Czy jest aplikacja mobilna Marinara?
 
-Tak, na system Android. [Aplikacja na system Android](installation/android-app.md) działa na telefonie samodzielnie, a potrafi też otworzyć aplikację Marinara Engine na innym urządzeniu.
+Tak. [Aplikacja na system Android](installation/android-app.md) i [aplikacja na iPhone'a i iPada](installation/iphone-app.md) działają na telefonie lub tablecie samodzielnie, a potrafią też otworzyć aplikację Marinara Engine na innym urządzeniu. Aplikacja na iPhone'a i iPada jest w fazie testów i trafi do App Store, gdy Apple ją zatwierdzi.
 
 Na każdym telefonie lub tablecie możesz też otworzyć aplikację Marinara Engine z innego urządzenia w przeglądarce. Większość przeglądarek oferuje opcję **Add to Home Screen** (dodanie do ekranu głównego) albo **Install App** (instalacja aplikacji), która zapisuje ją jako PWA (stronę internetową, która otwiera się jak aplikacja, bez paska przeglądarki). Na urządzeniach iPhone i iPad zobacz [Przewodnik po PWA na iOS / iPadOS](installation/ios-pwa.md).
 
@@ -111,11 +111,11 @@ Otwórz **Settings → Data → Backup & Restore** (ustawienia, dane, kopia zapa
 
 ## Jak działają rozszerzenia i czy da się importować kod z zewnątrz?
 
-Domyślnie szkice rozszerzeń Personal Extension tworzy tylko Professor Mari. Szkic na starcie jest wyłączony, a przed jego uruchomieniem zatwierdzasz dokładny kod. Import z zewnątrz jest ukryty, dopóki host nie ustawi `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env`, a ty nie zaakceptujesz ostrzeżenia w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Gdy Marinara działa na telefonie w aplikacji na system Android, rozszerzenia od innych osób nie działają. Żeby ich używać, połącz aplikację z aplikacją Marinara na komputerze. Zobacz [Rozszerzenia osobiste](extending/personal-extensions.md).
+Domyślnie szkice rozszerzeń Personal Extension tworzy tylko Professor Mari. Szkic na starcie jest wyłączony, a przed jego uruchomieniem zatwierdzasz dokładny kod. Import z zewnątrz jest ukryty, dopóki host nie ustawi `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env`, a ty nie zaakceptujesz ostrzeżenia w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Gdy Marinara działa na telefonie lub tablecie w aplikacji na system Android albo w aplikacji na iPhone'a i iPada, rozszerzenia od innych osób nie działają. Żeby ich używać, połącz aplikację z aplikacją Marinara na komputerze. Zobacz [Rozszerzenia osobiste](extending/personal-extensions.md).
 
 ## Gdzie przechowywane są moje dane?
 
-Na urządzeniu, na którym działa Marinara. Aplikacja desktopowa i aplikacja na system Android mają własne foldery danych. Pozostałe instalacje używają folderu `data` w folderze instalacji. Nic nie jest przechowywane w chmurze. Zobacz [Gdzie Marinara przechowuje dane](data/where-data-is-stored.md).
+Na urządzeniu, na którym działa Marinara. Aplikacja desktopowa i aplikacje na telefon mają własne foldery danych. Pozostałe instalacje używają folderu `data` w folderze instalacji. Marinara nie przechowuje niczego w chmurze. Kopia zapasowa, którą iPhone lub iPad tworzy samodzielnie, także ta w iCloud, obejmuje dane aplikacji. Zobacz [Gdzie Marinara przechowuje dane](data/where-data-is-stored.md).
 
 ## Czy aktualizacja skasuje moje dane?
 
@@ -143,7 +143,7 @@ Na ekranie głównym kliknij **Documentation** (dokumentacja) na pasku skrótów
 
 ## Gdzie szukać pomocy albo zgłosić błąd?
 
-Zacznij od przewodnika [Rozwiązywanie problemów](TROUBLESHOOTING.md). Na ekranie głównym **Discord** otwiera czat społeczności, a **Support** (wsparcie) – stronę wsparcia projektu. Błędy i propozycje funkcji zgłaszaj na stronie projektu w serwisie GitHub. W aplikacji na Androida możesz też [zgłosić problem](installation/android-app.md#report-a-problem) bez konta w serwisie GitHub.
+Zacznij od przewodnika [Rozwiązywanie problemów](TROUBLESHOOTING.md). Na ekranie głównym **Discord** otwiera czat społeczności, a **Support** (wsparcie) – stronę wsparcia projektu. Błędy i propozycje funkcji zgłaszaj na stronie projektu w serwisie GitHub. W [aplikacji na system Android](installation/android-app.md#report-a-problem) i [aplikacji na iPhone'a i iPada](installation/iphone-app.md#report-a-problem) możesz też zgłosić problem bez konta w serwisie GitHub.
 
 ## Powiązane przewodniki
 

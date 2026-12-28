@@ -15,7 +15,7 @@ Marinara legt beim ersten Start eine leere `.env` an. Jede Zeile hat die Form `K
 | Desktop-App | Im [Datenordner](installation/desktop-app.md#find-your-data-and-settings) der App |
 | Aus dem Quellcode, mit dem Windows-Installer oder in Termux installiert | Im Wurzelordner des Projekts |
 | Offizielles Docker- oder Podman-Image | `/app/data/.env`, im selben Volume wie deine Daten |
-| Android-App | Nirgends. Auf einem Handy gibt es keine solche Datei zum Bearbeiten. |
+| Android-App, App für iPhone und iPad | Nirgends. Auf einem Handy gibt es keine solche Datei zum Bearbeiten. |
 
 1. Öffne `.env.example` im Wurzelordner des Projekts. Dort steht jede Einstellung mit ihrem Standardwert. Bei der Desktop-App oder einem Container liest du [`.env.example` auf GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Kopiere die gewünschte Zeile nach `.env`.

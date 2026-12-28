@@ -146,7 +146,7 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 
 | 部分 | 包含什么 | 更多内容 |
 | --- | --- | --- |
-| **Engine in This App**(此应用中的 Engine) | 手机应用打开哪个 Engine：手机上的，还是其他设备上的。仅限手机应用。 | [Android 应用](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Engine in This App**(此应用中的 Engine) | 手机应用打开哪个 Engine：手机上的，还是其他设备上的。仅限手机应用。 | [Android 应用](../installation/android-app.md#switch-between-your-phone-and-another-device)、[iPhone 和 iPad 应用](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Access**(访问) | 设置让其他设备打开 Marinara 的登录信息。手机应用中不显示。 | [远程访问](../REMOTE_ACCESS.md) |
 | **Multiplayer**(多人模式) | 主持和加入共享会话。手机应用中不显示。 | [多人模式](multiplayer.md) |
 | **Features**(功能) | 可选的服务器行为，默认全部关闭。 | [功能开关](features.md) |

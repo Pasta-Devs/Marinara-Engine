@@ -15,7 +15,7 @@ Marinara cria um arquivo `.env` vazio na primeira vez que inicia. Cada linha seg
 | Aplicativo para computador | A [pasta de dados](installation/desktop-app.md#find-your-data-and-settings) do aplicativo |
 | Instalado a partir do código-fonte, com o instalador do Windows ou no Termux | A pasta raiz do projeto |
 | Imagem oficial de Docker ou Podman | `/app/data/.env`, no mesmo volume dos seus dados |
-| Aplicativo Android | Não existe. Um celular não tem um arquivo desses para editar. |
+| Aplicativo Android, aplicativo para iPhone e iPad | Não existe. Um celular não tem um arquivo desses para editar. |
 
 1. Abra o arquivo `.env.example` na pasta raiz do projeto. Ele lista todas as configurações com o valor padrão. Com o aplicativo para computador ou um contêiner, leia o [`.env.example` no GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copie a linha que você quer para o arquivo `.env`.

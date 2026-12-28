@@ -1,6 +1,8 @@
 # Guía de PWA para iOS / iPadOS
 
-Usa Marinara Engine en un iPhone o iPad. Marinara todavía no puede ejecutarse en estos dispositivos, así que abres en Safari un Marinara que corre en otro dispositivo. Después puedes guardarlo en tu pantalla de inicio como una PWA. Una PWA (Progressive Web App, aplicación web progresiva) es un sitio web que se abre en su propia ventana, como una app.
+Usa Marinara Engine en un iPhone o iPad sin la app. Abres en Safari un Marinara que corre en otro dispositivo. Después puedes guardarlo en tu pantalla de inicio como una PWA. Una PWA (Progressive Web App, aplicación web progresiva) es un sitio web que se abre en su propia ventana, como una app.
+
+Para ejecutar Marinara en el propio iPhone o iPad, consulta la [app para iPhone y iPad](iphone-app.md). La app está en pruebas y llegará a la App Store cuando Apple la apruebe.
 
 ## Dónde corre el servidor
 
@@ -10,7 +12,7 @@ Ejecuta Marinara en uno de estos dispositivos y mantenlo en ejecución:
 - Un servidor doméstico o una computadora con [Docker o Podman](containers.md).
 - Una instalación anterior: [Windows](windows.md), [macOS o Linux](macos-linux.md) o [Termux en Android](android-termux.md).
 
-La [app de Android](android-app.md) no puede dar servicio a otros dispositivos.
+La [app de Android](android-app.md) y la [app para iPhone y iPad](iphone-app.md) no pueden dar servicio a otros dispositivos.
 
 <a id="quick-path"></a>
 <a id="connect-from-safari"></a>
@@ -82,6 +84,7 @@ Consulta [Bloqueado después de actualizar](../REMOTE_ACCESS.md#locked-out-after
 
 ## Guías relacionadas
 
+- [Guía de instalación de la app para iPhone y iPad](iphone-app.md)
 - [Acceso remoto: inicio de sesión y lista de IP permitidas](../REMOTE_ACCESS.md)
 - [Preguntas frecuentes](../FAQ.md)
 - [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md)

@@ -61,7 +61,7 @@
 编辑 **Look**、**Outfit**、**Thinks**、世界数值、自定义字段或任务这类文字时，会出现 **Expand editor**。如果字段只有一行，带换行的文字会直接在大编辑器里打开。如果编辑器打开期间有回复改动了这个字段，关闭时会保留你输入的文字；如果你什么都没输入，则保留回复里的文字。如果回复改写或删除了你正在编辑的任务目标，编辑器会直接关闭，不保存。弹出到独立浏览器窗口的追踪器没有 **Expand editor**。
 
 - **World State**：**Location**、**Date**、**Time**、**Weather**、**Temperature** 和自定义的世界字段。
-- **Persona Stats**：一行 **Status**，以及若干带名字的状态条，每条有当前值和最大值。状态条可以增删。在智能体的 **Persona fields**(用户角色字段) 中开启相应选项后，状态条下面还会显示一行 **Outfit**(服装)、自定义字段，以及 HP 和 MP 等 RPG 资源。编辑和锁定方式与状态条相同。资源来自用户角色，自定义字段名称来自智能体的设置。
+- **Persona Stats**：一行 **Status**，以及若干带名字的状态条，每条有当前值和最大值。状态条可以增删。[用户角色卡片上设置了区间](../characters/colors-and-stats.md#say-what-a-status-bar-means)的状态条还会显示当前区间的名字。设置了最小值的状态条会显示两端的值，数值始终在两端之间。在智能体的 **Persona fields**(用户角色字段) 中开启相应选项后，状态条下面还会显示一行 **Outfit**(服装)、自定义字段，以及 HP 和 MP 等 RPG 资源。编辑和锁定方式与状态条相同。资源来自用户角色，自定义字段名称来自智能体的设置。
 - **Present Characters**：增删角色。修改每个角色的 emoji、名字、**Mood**、**Look**、**Outfit**、**Thinks**(内心想法) 和自定义字段。每个角色都可以上传头像。**Auto** 按钮用来开关“Auto-generate avatars”。
 - **Inventory**：增删物品，修改名称和数量。
 - **Inventory Tracker**：在 **Currencies**、**Equipped** 和 **Inventory** 下增删条目。要把物品挪到另一组，先删掉它，再在那一组里添加。

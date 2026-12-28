@@ -7,12 +7,13 @@
 | 安装方式 | 更新方法 |
 | --- | --- |
 | 桌面应用 | 应用询问时，点击 **Install and restart**(安装并重启)。见[桌面应用](#desktop-app)。 |
-| Android 应用 | 下载最新的 APK 并打开它。见 [Android 应用](#android-app)。 |
+| Android 应用 | 从你获取应用的地方更新它。见 [Android 应用](#android-app)。 |
 | Docker 或 Podman | 拉取新镜像并重启。见 [Docker 或 Podman](#docker-or-podman)。 |
 | Windows 安装程序或 `start.bat` | 关闭 Marinara 再重新打开。见 [Windows](#windows)。 |
 | macOS 或 Linux 上的 `start.sh` | 再运行一次 `./start.sh`。见 [macOS 和 Linux](#macos-and-linux)。 |
 | Android 上的 Termux | 运行启动脚本，或者使用 Termux APK。见 [Android (Termux)](#android-termux)。 |
-| iPhone 或 iPad | 更新运行服务器的设备。见 [iPhone 和 iPad](#iphone-and-ipad)。 |
+| iPhone 或 iPad 应用 | 在 App Store 上架后，更新会来自 App Store。见 [iPhone 和 iPad](#iphone-and-ipad)。 |
+| 在 Safari 里使用的 iPhone 或 iPad | 更新运行 Marinara 的设备。见 [iPhone 和 iPad](#iphone-and-ipad)。 |
 
 表中的 Windows、`start.sh` 和 Termux 是以前运行 Marinara 的方式，3.0 是它们的最后一个版本。要改用应用，见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
 
@@ -49,10 +50,10 @@ Linux 上用 `.deb` 安装的应用无法替换自己。它会提供 **Open the 
 
 ### Android 应用
 
-应用不会自己检查有没有新版本。
+应用不会自己检查有没有新版本。请从你获取应用的地方取得新版本：
 
-1. 在手机上[下载最新的 Android 应用](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)。
-2. 打开下载的文件，让 Android 把它覆盖安装到现有的应用上。
+- 如果应用是从 Google Play 安装的，Google Play 会更新它。
+- 如果你安装的是 GitHub 上的文件，请在手机上[下载最新的 Android 应用](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)。打开下载的文件，让 Android 把它覆盖安装到现有的应用上。
 
 > **警告：** 不要先卸载应用。Android 会把你的聊天和角色连同应用一起删除。
 
@@ -120,7 +121,11 @@ cd Marinara-Engine
 
 ### iPhone 和 iPad
 
-这些设备不运行服务器。主屏幕上的图标是 PWA，也就是保存到主屏幕、能像应用一样打开的网站。
+**iPhone 和 iPad 应用：** 应用在设备本机上运行 Marinara。应用正在测试中，Apple 批准后就会在 App Store 上架。之后，更新会来自 App Store。见[更新应用](installation/iphone-app.md#update-the-app)。如果应用显示的是另一台设备上的 Marinara，也请更新那台设备上的 Marinara。
+
+> **警告：** 不要为了更新而删除应用。iOS 会把你的聊天和角色连同应用一起删除。
+
+**Safari 或主屏幕图标：** Marinara 在另一台设备上运行。图标是 PWA，也就是保存到主屏幕、能像应用一样打开的网站。
 
 1. 更新运行 Marinara 服务器的电脑、容器主机或 Android 设备，参照上面对应的小节。
 2. 重新加载主屏幕应用或 Safari 选项卡。
@@ -199,9 +204,16 @@ git checkout -B staging origin/staging
 
 先在 Termux 里做一份备份，再把它导入 Android 应用。见[从 Termux 迁移数据](installation/android-app.md#move-your-data-over-from-termux)。
 
+### 换到 iPhone 和 iPad 应用
+
+使用 Safari 或主屏幕图标时，你的聊天在运行 Marinara 的电脑或服务器上。你有两种选择：
+
+- **让它们留在那里。** 把应用连接到那个 Marinara。你不需要迁移任何东西。见[连接到其他设备上的 Marinara](installation/iphone-app.md#connect-to-marinara-on-another-device)。
+- **把它们迁移到 iPhone 或 iPad。** 之后就不再需要另一台设备了。在运行 Marinara 的设备上做一份备份，再把它导入应用。见[从其他 Marinara 迁移数据](installation/iphone-app.md#move-your-data-over-from-another-marinara)。
+
 ## 在应用内更新
 
-Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直接在浏览器里应用更新。桌面应用会自己更新，Android 应用没有更新检查，所以这一节不适用于它们。
+Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直接在浏览器里应用更新。桌面应用会自己更新，手机应用没有更新检查，所以这一节不适用于它们。
 
 1. 打开 **Settings**。
 2. 切换到 **Advanced** 选项卡。
@@ -334,6 +346,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 - [Marinara Engine 故障排查](TROUBLESHOOTING.md)
 - [桌面应用安装指南](installation/desktop-app.md)
 - [Android 应用安装指南](installation/android-app.md)
+- [iPhone 和 iPad 应用安装指南](installation/iphone-app.md)
 - [Windows 安装指南](installation/windows.md)
 - [macOS / Linux 安装指南](installation/macos-linux.md)
 - [通过容器运行（Docker / Podman）](installation/containers.md)

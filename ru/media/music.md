@@ -73,6 +73,8 @@ SPOTIFY_REDIRECT_URI=https://your-address/api/spotify/callback
 - **Artist**: искать вокруг одного исполнителя, указанного в поле **Artist**.
 - **Any Spotify**: разрешить DJ пользоваться поиском Spotify, когда это уместно.
 
+<a id="set-up-youtube"></a>
+
 ## Настройка YouTube
 
 Режиму YouTube нужен бесплатный ключ YouTube Data API. Ключ API – это секретный код, который позволяет Marinara пользоваться сервисом от вашего имени. Вход в YouTube и подписка Premium не нужны.

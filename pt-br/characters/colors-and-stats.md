@@ -78,16 +78,48 @@ A seção **Game stats** de uma persona tem dois blocos separados, cada um com s
 - **Persona Status Bars** (barras de status da persona), ativadas com **Enable Persona Stats**, acompanham necessidades físicas e mentais. As barras iniciais são Satiety, Energy, Hygiene e Mood, cada uma com 100 de 100. Em **Status Bars**, cada barra tem cor, ícone, nome e máximo. Clique em **Add** para criar uma e no X para remover uma.
 - **Enable Roleplay Stats** (Ativar Status de Roleplay) funciona como em um card de personagem. Ele dá à sua persona **Pools** (começando com HP e MP em 100 de 100) e **Attributes** (começando com STR, DEX, CON, INT, WIS e CHA em 10).
 
+<a id="say-what-a-status-bar-means"></a>
+
+#### Dizer o que uma barra de status significa
+
+Embaixo de cada barra de status, clique em **More options** (mais opções) para definir como ela funciona. Todas as opções são opcionais. Uma barra que você não altera vai de 0 até o máximo dela, e o valor ruim é o baixo.
+
+| Opção | O que faz |
+| --- | --- |
+| **Minimum** (mínimo) | O menor valor da barra. Pode ser menor que 0. Deixe vazio para usar 0. |
+| **Bad end** (lado ruim) | **Low is bad** (baixo é ruim) serve para uma barra como energia. **High is bad** (alto é ruim) serve para uma barra como cansaço. **Neither** (nenhum) serve para uma barra em que o meio é bom, como a temperatura do corpo. Essa opção decide quando um medidor circular mostra a cor de aviso, e o agente **Persona Stats** lê essa informação. |
+| **Tracking note** (nota de acompanhamento) | Diz ao agente **Persona Stats** o que as pontas da barra significam e com que rapidez ela muda. Cabem até 2.000 caracteres. Só esse agente lê a nota, não o modelo que escreve a história. |
+| **Ranges** (faixas) | Nomes para partes da barra, como Descansada, Cansada e Exausta. Uma barra aceita até 20. |
+
+Para adicionar uma faixa:
+
+1. Em **Ranges**, clique em **Add range** (adicionar faixa).
+2. Defina **From** (de) e **To** (até). Os dois valores fazem parte da faixa.
+3. Digite um **Label** (rótulo). Ele aparece ao lado da barra enquanto o valor está nessa faixa.
+4. Opcional: em **Effect in the story (macros work)** (efeito na história), escreva o que esse estado faz com a sua persona, por exemplo `Sluggish; yawns and tires more easily.`
+5. Opcional: clique em **Add a color** (adicionar uma cor). A barra fica dessa cor enquanto o valor está na faixa.
+6. Salve a persona.
+
+O rótulo e o efeito da faixa atual vão para o prompt da história, ao lado do valor da barra. Faixas sem efeito, e faixas em que o valor não está, não acrescentam nada ao prompt. As [macros](../prompts/macros.md) do efeito são preenchidas de novo a cada resposta, então `{{random::stumbles::yawns}}` pode escolher outra palavra a cada vez.
+
+- Quando duas faixas se sobrepõem, vale a primeira da lista.
+- Quando um valor cai entre duas faixas, como 49,5 entre 0-49 e 50-79, vale a faixa de baixo.
+
+Essas opções ficam no card da persona. Uma mudança vale na hora em todos os chats que usam a persona.
+
+Se o rótulo da faixa não aparecer, confira se a barra do chat tem o mesmo nome da barra do card.
+
 #### Copiar ou colar barras de status como JSON
 
 JSON é um formato de dados em texto simples. Com ele, você copia um conjunto inteiro de barras de status para outra persona ou cola um conjunto tirado de um guia.
 
 1. Na seção **Game stats** da persona, ative **Enable Persona Stats**.
 2. Ao lado de **Status Bars**, clique em **JSON**. As barras aparecem como uma lista, cada uma com `name`, `value`, `max` e `color`. O `value` é o valor com que a barra começa em um chat novo.
+   Uma barra com [mais opções](#say-what-a-status-bar-means) também tem `min`, `direction` (`low_bad`, `high_bad` ou `neutral`), `trackingNote` ou `ranges`. Uma faixa tem `min`, `max` e `label`, e pode ter `color` e `effect`.
 3. Copie o texto ou substitua-o pela lista que você quiser.
 4. Clique em **Save** (salvar) no cabeçalho.
 
-Se o texto não for um JSON válido, ou se uma barra estiver sem algum desses valores ou tiver um `max` menor que 1, aparece um erro acima da caixa e as barras continuam como estavam até você corrigir. Para ver as barras como linhas de novo, clique em **Fields** (campos).
+Se o texto não for um JSON válido, se uma barra estiver sem `name`, `value`, `max` ou `color`, ou se algum dos outros valores dela não puder ser usado, um erro acima da caixa diz o que corrigir. As barras continuam como estavam até você corrigir. Para ver as barras como linhas de novo, clique em **Fields** (campos).
 
 <a id="tracker-custom-fields"></a>
 
@@ -175,7 +207,7 @@ Se você não ativar o agente correspondente, os valores controlados pelos track
 
 ## Como os status aparecem no HUD
 
-Os status ativados aparecem no HUD durante um chat. O HUD é o painel pequeno que mostra os seus valores ao vivo. As barras aparecem como gradientes com cores. Veja [HUD e trackers](../roleplay/hud-and-trackers.md) para saber como mover ou esconder esse painel.
+Os status ativados aparecem no HUD durante um chat. O HUD é o painel pequeno que mostra os seus valores ao vivo. As barras aparecem como gradientes com cores. Uma barra de status também mostra o rótulo da [faixa](#say-what-a-status-bar-means) atual, e as duas pontas quando o mínimo dela não é 0. Veja [HUD e trackers](../roleplay/hud-and-trackers.md) para saber como mover ou esconder esse painel.
 
 ## Guias relacionados
 
