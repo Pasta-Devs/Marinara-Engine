@@ -63,6 +63,10 @@ export interface IntroductionChat {
   hasPersona: boolean;
   /** The person has sent a message in it. */
   said: boolean;
+  /** The reply is being written, or the app is still finding out whether it is. */
+  answering: boolean;
+  /** A reply came after the person's message. */
+  answered: boolean;
 }
 
 /** A control of the app that a card points at. The first of a card's targets that is on screen gets the ring. */
@@ -82,6 +86,8 @@ export interface IntroductionTarget {
   when?: (snapshot: IntroductionSnapshot, state: IntroductionState) => boolean;
   /** Point at the window around it instead. */
   window?: boolean;
+  /** Only stand beside it, without a ring: there is nothing to press. */
+  quiet?: boolean;
 }
 
 export type IntroductionSection = "what" | "character" | "you" | "ai" | "chat" | "goodbye";
@@ -247,6 +253,28 @@ function madeConnection(snapshot: IntroductionSnapshot, state: IntroductionState
 function madeChat(snapshot: IntroductionSnapshot, state: IntroductionState): IntroductionChat | null {
   return snapshot.chat && snapshot.chat.id === state.made.chat ? snapshot.chat : null;
 }
+
+/** What was said in a chat, its oldest message first. A greeting before the person's own message is not a reply to it. */
+export function readTalk(messages: readonly { role: string }[]): Pick<IntroductionChat, "said" | "answered"> {
+  const first = messages.findIndex(({ role }) => role === "user");
+  return { said: first >= 0, answered: first >= 0 && messages.slice(first).some(({ role }) => role === "assistant") };
+}
+
+/** Their first message waits for its reply. */
+function replyComing(snapshot: IntroductionSnapshot, state: IntroductionState): boolean {
+  const chat = madeChat(snapshot, state);
+  return !!chat?.said && !chat.answered && chat.answering;
+}
+
+/** Their first message got no reply, and none is on its way. */
+function replyFailed(snapshot: IntroductionSnapshot, state: IntroductionState): boolean {
+  const chat = madeChat(snapshot, state);
+  return !!chat?.said && !chat.answered && !chat.answering;
+}
+
+/** Where the person writes in the chat they made. */
+const composer = (state: IntroductionState) =>
+  `textarea[data-chat-composer="true"]${withId("data-chat-id", state.made.chat)}`;
 
 /**
  * Where people share their characters. Each address shows characters to anyone and lets them download a card without an
@@ -741,23 +769,39 @@ const ALL_CARDS: readonly IntroductionCard[] = [
     kind: "action",
     needs: "chat",
     when: isConnected,
-    textKey: "onboarding.introduction.cards.chatHello",
+    textKey: (state, snapshot) => {
+      if (replyFailed(snapshot, state)) return "onboarding.introduction.cards.chatFailed";
+      return replyComing(snapshot, state)
+        ? "onboarding.introduction.cards.chatWaiting"
+        : "onboarding.introduction.cards.chatHello";
+    },
     pose: "wave",
     place: "chat",
     targets: [
-      { at: (state) => `textarea[data-chat-composer="true"]${withId("data-chat-id", state.made.chat)}` },
+      {
+        at: '[data-tour="failed-reply-retry"]',
+        press: "ui.chat.conversationmessage.retryFailedReply",
+        when: replyFailed,
+      },
+      // After a restart of the app the message no longer says that it failed: the empty composer asks again.
+      { at: '[data-tour="chat-retry"]', press: "chat.input.retryGeneration", when: replyFailed },
+      { at: composer, quiet: true, when: replyComing },
+      { at: composer },
       // Chat Settings opens with a new chat, and on a phone covers it.
       { at: '[data-window-control="close"]', first: "ui.chat.chatsettingsdrawer.closeChatSettings" },
       ...toChat(false),
     ],
-    done: (snapshot, state) => madeChat(snapshot, state)?.said === true,
+    done: (snapshot, state) => madeChat(snapshot, state)?.answered === true,
   },
   {
     id: "chat-answers",
     section: "chat",
     kind: "explain",
+    when: (state, snapshot) => madeChat(snapshot, state)?.answered === true,
     textKey: "onboarding.introduction.cards.chatAnswers",
     pose: "greet",
+    // The reply stays in view.
+    targets: [{ at: composer, quiet: true }],
   },
   {
     id: "chat-memory",

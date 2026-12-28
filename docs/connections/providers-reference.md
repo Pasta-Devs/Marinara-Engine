@@ -161,6 +161,8 @@ Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's add
 
 The **API key** field starts with the anonymous key `0000000000`, which works without an account. Anonymous requests wait longest in the queue. A free key from `aihorde.net/register` waits less, and you earn kudos (Horde points that move your requests up the queue) when you share your own computer with the network.
 
+Without kudos, AI Horde also limits how long a reply and a prompt (everything Marinara sends with your message) can be. The limits get smaller when the network is busy. Marinara then asks again by itself: for a shorter reply, and without the oldest messages if the prompt is too long.
+
 The model list shows the models that volunteers run at the moment, so it changes often. The queue decides how long a reply takes: a few seconds, or several minutes. If a reply times out, try another model, or raise the server's time limits (see [Timeouts](#timeouts)).
 
 ### BeaverNet
