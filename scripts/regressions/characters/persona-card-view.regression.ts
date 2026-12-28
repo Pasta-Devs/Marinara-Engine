@@ -108,6 +108,11 @@ const CASES: Case[] = [
     fields: ["ext.personaStats", "ext.rpgStats"],
     readBack: false,
   },
+  {
+    key: "trackerCustomFieldDefaults",
+    value: [{ name: "Injuries", value: "None", trackingNote: "Only what still hurts." }],
+    fields: ["ext.trackerCustomFieldDefaults"],
+  },
 ];
 for (const { key, value, fields, readBack = true } of CASES) {
   const edited = withPersonaField(base, key, value);

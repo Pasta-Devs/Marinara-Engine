@@ -423,9 +423,9 @@ function buildPersonaTotalsUpdate(
 function buildPersonaCustomFieldsUpdate(
   input: unknown,
   saved: PlayerStats["personaCustomFields"],
-  configuredNames: readonly string[],
+  configured: NonNullable<PlayerStats["personaCustomFields"]>,
 ) {
-  const rows = saved ?? (configuredNames.length > 0 ? configuredNames.map((name) => ({ name, value: "" })) : undefined);
+  const rows = saved ?? (configured.length > 0 ? configured : undefined);
   if (!Array.isArray(rows)) return undefined;
   const updates = new Map<string, string>();
   const seen = new Set<string>();
@@ -482,7 +482,7 @@ export function buildLockedPersonaTrackerPatch({
   hasOutfit?: boolean;
   customFields?: unknown;
   hasCustomFields?: boolean;
-  configuredCustomFields?: readonly string[];
+  configuredCustomFields?: NonNullable<PlayerStats["personaCustomFields"]>;
   snapshot: { personaStats?: unknown; personaPools?: unknown; playerStats?: unknown } | null | undefined;
   lockState: GameState | null | undefined;
 }) {
@@ -2121,7 +2121,7 @@ export function regeneratedSwipeTrackerBase(
   replaced: Record<string, unknown> | null,
   configuredPersonaBars: readonly CharacterStat[] | null = null,
   configuredPersonaPools: readonly CharacterStat[] | null = null,
-  configuredPersonaCustomFields: readonly string[] | null = null,
+  configuredPersonaCustomFields: NonNullable<PlayerStats["personaCustomFields"]> | null = null,
 ): Record<string, unknown> | null {
   if (!replaced) return base;
   const start = parseGameStateRow(base ?? {});
@@ -2137,10 +2137,10 @@ export function regeneratedSwipeTrackerBase(
       Array.isArray(value) ? [[key, []]] : [],
     ),
   );
-  // Persona custom fields the start row lacks begin from the configured names, as a chat does on its first reply,
+  // Persona custom fields the start row lacks begin from the configured ones, as a chat does on its first reply,
   // so the regenerated swipe never stores [] (a chat that removed every field) for a list it never had.
   if (start.playerStats?.personaCustomFields == null && configuredPersonaCustomFields?.length) {
-    emptyLists.personaCustomFields = configuredPersonaCustomFields.map((name) => ({ name, value: "" }));
+    emptyLists.personaCustomFields = configuredPersonaCustomFields;
   }
   const personaStatSources: Array<number | undefined> = [];
   const personaPoolSources: Array<number | undefined> = [];

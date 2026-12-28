@@ -30,6 +30,7 @@ import {
   backgroundTimeOfDay,
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
+  personaCustomFieldSeeds,
   resolvePersonaStatsFieldSettings,
   resolveShownTrackers,
   utf8ByteLength,
@@ -3886,6 +3887,7 @@ export function createGenerationRunner(
               agent.promptTemplate ?? "",
               JSON.stringify(agent.settings),
             ]),
+            ...(persona?.customFields?.map((field) => field.trackingNote ?? "") ?? []),
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",
@@ -6914,6 +6916,7 @@ export function createGenerationRunner(
         const personaFieldAgents = resolvedAgents
           .filter((agent) => resolveAgentResultType(agent) === "persona_stats_update")
           .map((agent) => resolvePersonaStatsFieldSettings(agent.settings));
+        const customFieldAgent = personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"));
         const regeneratedSwipeBase = async (messageId: string, swipeIndex: number, store = gameStateStore) => {
           const replaced =
             input.regenerateMessageId && messageId && swipeIndex > 0
@@ -6933,7 +6936,9 @@ export function createGenerationRunner(
             personaFieldAgents.some((settings) => settings.fieldsOn.includes("pools"))
               ? configuredPersonaPools(agentContext.persona?.rpgStats)
               : null,
-            personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"))?.customFields ?? null,
+            customFieldAgent
+              ? personaCustomFieldSeeds(customFieldAgent.customFields, agentContext.persona?.customFields)
+              : null,
           ) as typeof baseGameStateSnapshot;
         };
         // Build base agent context (without mainResponse — that comes after generation)
@@ -7145,6 +7150,7 @@ export function createGenerationRunner(
                   : {}),
                 scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                 publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
+                ...(persona.customFields?.length ? { customFields: persona.customFields } : {}),
                 ...(persona?.personaStats
                   ? (() => {
                       let pStats: any;
@@ -15780,6 +15786,7 @@ export function createGenerationRunner(
               db,
               personaStats: agentContext.persona?.personaStats,
               personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
+              personaCustomFields: agentContext.persona?.customFields,
               personaWardrobe: personaWardrobeOwner(agentContext.persona),
               canEditTrackers: (trackerResult) =>
                 customAgentCanApplyResult(trackerResult, resolvedAgents, builtInAgentTypes, "edit_trackers"),

@@ -46,6 +46,8 @@ import {
   DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
+  comparableFieldName,
+  isNamedTrackerRow,
   isTrackerRowsUpdate,
   MIN_AGENT_MAX_TOKENS,
   normalizeCustomAgentCapabilities,
@@ -118,6 +120,7 @@ import {
   omitCharacterTrackerFieldsFromPreviousOutput,
   omitPersonaStatsFieldsFromPreviousOutput,
   omitPersonaStatsFields,
+  personaCustomFieldSeedsOf,
   resolveAgentTrackerSections,
   trackerSectionsForAgents,
   trackerSectionsForAgentTypes,
@@ -3234,7 +3237,7 @@ export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
   trackerSections: TrackerContextSections = new Set(),
-  /** This request includes the Persona Stats agent, the only reader of a bar's direction and tracking note. */
+  /** This request includes the Persona Stats agent, the only reader of a bar's direction and the card's tracking notes. */
   tracksPersonaStats = false,
 ): string {
   const parts: string[] = [];
@@ -3308,6 +3311,10 @@ export function buildLoreBlock(
         );
       }
     }
+    if (tracksPersonaStats) {
+      const notes = personaCustomFieldNotes(context);
+      if (notes.length > 0) parts.push(`Custom field notes:`, ...notes);
+    }
     if (context.persona.rpgStats?.enabled) {
       const rpg = context.persona.rpgStats;
       parts.push(`RPG Stats:`);
@@ -3339,6 +3346,17 @@ export function buildLoreBlock(
 /** A card's tracking note on one line. Its macros resolve like an agent prompt's, so what one writes stays inside it. */
 function trackingNoteText(context: AgentContext, note: string | undefined): string {
   return note ? resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ").trim() : "";
+}
+
+/** A line for each of the chat's persona custom fields whose card field has a tracking note. */
+function personaCustomFieldNotes(context: AgentContext): string[] {
+  const notes = new Map(
+    context.persona?.customFields?.map((field) => [comparableFieldName(field.name), field.trackingNote]),
+  );
+  return (context.gameState?.playerStats?.personaCustomFields ?? []).filter(isNamedTrackerRow).flatMap(({ name }) => {
+    const text = trackingNoteText(context, notes.get(comparableFieldName(name)));
+    return text ? [`- ${name}: ${text}`] : [];
+  });
 }
 
 const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;
@@ -3713,7 +3731,11 @@ function buildAgentExtras(
     ? { ...context.gameState, personaStats: resolvePersonaStatBars(context.gameState?.personaStats, personaBars.bars) }
     : context.gameState;
   const trackerState = context.personaStatsFieldSettings
-    ? omitPersonaStatsFields(trackerStateWithBars, context.personaStatsFieldSettings, true)
+    ? omitPersonaStatsFields(
+        trackerStateWithBars,
+        context.personaStatsFieldSettings,
+        personaCustomFieldSeedsOf(context, context.personaStatsFieldSettings),
+      )
     : trackerStateWithBars;
   const currentGameState = sources.trackerData
     ? buildCurrentGameStateJson(trackerState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))

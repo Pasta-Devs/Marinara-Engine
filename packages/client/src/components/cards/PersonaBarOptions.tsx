@@ -5,8 +5,8 @@ import {
   PERSONA_STAT_RANGE_EFFECT_MAX,
   PERSONA_STAT_RANGE_LABEL_MAX,
   PERSONA_STAT_RANGES_MAX,
-  PERSONA_STAT_TRACKING_NOTE_MAX,
   personaStatMin,
+  TRACKING_NOTE_MAX,
   type PersonaStatBar,
   type PersonaStatBarDirection,
   type PersonaStatRange,
@@ -197,7 +197,7 @@ export function PersonaBarOptions({
               <Textarea
                 value={bar.trackingNote ?? ""}
                 onChange={(event) => onChange({ trackingNote: event.target.value || undefined })}
-                maxLength={PERSONA_STAT_TRACKING_NOTE_MAX}
+                maxLength={TRACKING_NOTE_MAX}
                 rows={3}
                 aria-describedby={`${id}-note`}
                 className="w-full px-2 py-1.5 text-xs"

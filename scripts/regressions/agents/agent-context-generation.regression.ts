@@ -17,6 +17,7 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const {
   applyTrackerFieldLocksToGameStatePatch,
   characterDataSchema,
@@ -219,18 +220,20 @@ try {
   }
   // The same real provider/route harness exercises ordinary batched tracking and manual retry.
   const trackerTypes = ["world-state", "character-tracker", "inventory-tracker", "custom-tracker"];
-  replaceBuiltInAgentDefinitions(
-    trackerTypes.map((type) => ({
-      id: type,
-      name: type,
-      description: "Synthetic tracker",
-      phase: "post_processing" as const,
-      enabledByDefault: false,
-      category: "tracker" as const,
-      defaultTools: [],
-      defaultPromptTemplate: `TRACKER_FIXTURE_${type} Return JSON.`,
-    })),
-  );
+  const defineTrackers = (types: string[]) =>
+    replaceBuiltInAgentDefinitions(
+      types.map((type) => ({
+        id: type,
+        name: type,
+        description: "Synthetic tracker",
+        phase: "post_processing" as const,
+        enabledByDefault: false,
+        category: "tracker" as const,
+        defaultTools: [],
+        defaultPromptTemplate: `TRACKER_FIXTURE_${type} Return JSON.`,
+      })),
+    );
+  defineTrackers(trackerTypes);
   for (const type of trackerTypes) {
     await agents.create({
       type,
@@ -618,18 +621,7 @@ try {
   // #9658: {{agent::TYPE}} in an agent's template inserts an active tracker's saved state, the text its preset
   // section gets: on a turn, the state from before the reply; on a retry, the state saved on that message.
   const macroTrackerTypes = [...trackerTypes, "beholder"];
-  replaceBuiltInAgentDefinitions(
-    macroTrackerTypes.map((type) => ({
-      id: type,
-      name: type,
-      description: "Synthetic tracker",
-      phase: "post_processing" as const,
-      enabledByDefault: false,
-      category: "tracker" as const,
-      defaultTools: [],
-      defaultPromptTemplate: `TRACKER_FIXTURE_${type} Return JSON.`,
-    })),
-  );
+  defineTrackers(macroTrackerTypes);
   const beholderConfig = await agents.create({
     type: "beholder",
     name: "Beholder",
@@ -728,6 +720,56 @@ try {
   } finally {
     removeProjection();
   }
+
+  // #11940: the tracking notes of a persona card's fields resolve their macros on a turn and on a retry. They can name
+  // a lorebook that nothing else does, and what they write stays inside them. A field's starting value is saved as
+  // written, like a character card's.
+  const noteBooks = createLorebooksStorage(db);
+  const noteBook = await noteBooks.create({ name: "Compliments" });
+  await noteBooks.createEntry({ lorebookId: noteBook!.id, name: "First", content: "Nice coat.", keys: ["coat"] });
+  const trackingNote = `Rises when {{char}} praises {{user}}.{{setvar::noteOnly::changed}} {{lorebooksize::${noteBook!.id}}} known.`;
+  const notePersona = await characterStore.createPersona({
+    data: {
+      name: "Ilse",
+      extensions: {
+        trackerCustomFieldDefaults: [{ name: "Pride", value: "{{user}} is modest", trackingNote }],
+      },
+    },
+  });
+  defineTrackers([...macroTrackerTypes, "persona-stats"]);
+  await agents.create({
+    type: "persona-stats",
+    name: "Persona Stats",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate: "TRACKER_FIXTURE_persona-stats Return JSON.",
+    settings: { personaFieldsOn: ["customFields"] },
+  });
+  const noteChat = await chats.create({
+    name: "Tracking notes",
+    mode: "roleplay",
+    characterIds: [faceCharacter.id],
+    personaId: notePersona!.id,
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  await chats.patchMetadata(noteChat!.id, { enableAgents: true, activeAgentIds: ["persona-stats"] });
+  await chats.createMessage({ chatId: noteChat!.id, role: "user", content: "How do I look?" });
+  trackerOutputs = { "persona-stats": {} };
+  const noteStart = trackerPrompts.length;
+  for (const [url, payload] of [
+    ["/api/generate/", {}],
+    ["/api/generate/retry-agents", { agentTypes: ["persona-stats"] }],
+  ] as const) {
+    const response = await app.inject({ method: "POST", url, payload: { chatId: noteChat!.id, ...payload } });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.ok(!response.body.includes('"type":"error"'), response.body);
+  }
+  const notePrompts = trackerPrompts.slice(noteStart);
+  assert.equal(notePrompts.length, 2, "the turn, then the retry");
+  for (const prompt of notePrompts)
+    assert.ok(prompt.includes("- Pride: Rises when Maren praises Ilse. 1 known."), prompt);
+  assert.equal((await storedVariables(noteChat!.id))?.noteOnly, undefined, "a note's variables stay out of the chat");
 
   // #10885: agents read the main prompt's time context on a turn and on a retry. {{idle_duration}} counts from the
   // message before this turn, time macros use the chat's zone, and Conversation history carries each message's

@@ -1,12 +1,12 @@
 import type { PersonaStatBar, PersonaStatBarDirection, PersonaStatRange } from "../types/persona.js";
 import { clamp } from "./clamp.js";
+import { TRACKING_NOTE_MAX } from "./custom-tracker-fields.js";
 import { isJsonRecord } from "./json-record.js";
 import { personaStatComparableName } from "./tracker-updates.js";
 
 // The optional parts of a persona's status bar stay on the card. A chat's saved rows are name, value, max and
 // color, and whoever needs the rest looks it up here by the row's name.
 
-export const PERSONA_STAT_TRACKING_NOTE_MAX = 2000;
 export const PERSONA_STAT_RANGES_MAX = 20;
 export const PERSONA_STAT_RANGE_LABEL_MAX = 60;
 export const PERSONA_STAT_RANGE_EFFECT_MAX = 2000;
@@ -44,7 +44,7 @@ export function normalizePersonaStatBarParts<T extends PersonaStatBar>(bar: T): 
   const parts: Pick<PersonaStatBar, PersonaStatBarPart> = {
     min: Number.isFinite(min) && min! < bar.max ? min : undefined,
     direction: DIRECTIONS.find((known) => known === direction),
-    trackingNote: boundedText(trackingNote, PERSONA_STAT_TRACKING_NOTE_MAX),
+    trackingNote: boundedText(trackingNote, TRACKING_NOTE_MAX),
     ranges: normalizeRanges(ranges),
   };
   const result = { ...bar, ...parts };
