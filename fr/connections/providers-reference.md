@@ -72,7 +72,7 @@ Un agrégateur est un service où une seule clé donne accès aux modèles de no
 
 1. Une clé JSON de compte de service (un fichier fourni par Google Cloud qui désigne un compte de service).
 2. Un jeton d'accès OAuth, par exemple issu de `gcloud auth print-access-token`.
-3. Une clé API Vertex.
+3. Une clé API Vertex. Google ne donne pas la liste de ses modèles pour ces clés : le sélecteur de modèles affiche donc la liste propre à Marinara.
 
 **Gemini 4 Argon**, **Gemini 4 Carbon** et **Gemini 4 Neon** ne fonctionnent que dans les emplacements `global`, `us` et `eu`, pas dans une région unique comme `us-central1`, d'après une note du code de Marinara qui suit la documentation de Google. Pour utiliser l'un d'eux, règle l'adresse sur `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`. Avec un autre emplacement, Google renvoie une erreur, et Marinara l'affiche.
 

@@ -179,6 +179,17 @@ Quand Auto-play ou **Speak** lit une réponse Roleplay, chaque son des **Sound C
 
 Quand rien ne lit la réponse, chaque son se joue dès qu'il est prêt.
 
+<a id="whispers-to-your-persona"></a>
+
+### Murmures à ton persona
+
+Quand Auto-play ou **Speak** lit une réponse Roleplay, un [murmure](../roleplay/commands.md#whispers-and-secrets) à ton persona est lu là où le personnage l'a écrit, avec la voix du personnage qui a envoyé la réponse. Une réponse qui n'est qu'un murmure à ton persona est lue aussi.
+
+- La voix reçoit la consigne de chuchoter. Le résultat dépend du modèle vocal, et certains modèles ignorent cette consigne.
+- Quand **Only read dialogues** est activé, un murmure sans guillemets est lu en entier.
+- **Roleplay speaker extractor** ne reçoit pas le murmure. Le murmure a quand même sa propre ligne dans **Voice script & takes** (script vocal et prises), où tu peux le modifier.
+- Un murmure à un personnage n'est jamais lu à voix haute, même après un clic sur **Reveal a secret** (révéler un secret).
+
 ### Filtres de texte et consignes d'émotion
 
 Ces filtres s'appliquent à la lecture manuelle et à la lecture automatique, y compris à la narration Game et à l'identification des locuteurs en Roleplay. Les blocs de code, les emojis et les stickers sont ignorés par défaut. Les deux autres filtres sont désactivés au départ.

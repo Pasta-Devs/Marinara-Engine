@@ -32,7 +32,7 @@ Diese Befehle funktionieren in Conversation und Roleplay.
 | `/continue` | Hängt weiteren Text an die letzte KI-Antwort an, ohne neue Nachricht. Auch `/cont`. **Settings → General → Responses → Add a new line before /continue text** legt fest, ob der Text nach einer Leerzeile beginnt oder direkt an der Abbruchstelle. |
 | `/goto` | Scrollt den Chat zu einer Nachrichtennummer. Auch `/jump`, `/scroll`. Format: `/goto [number]`. |
 | `/hide` | Verbirgt Nachrichten in kommenden Zügen vor dem Modell. Format: `/hide [range] [name (optional)]`. |
-| `/unhide` | Holt global verborgene Nachrichten zurück. Format: `/unhide [range]`. |
+| `/unhide` | Schickt verborgene Nachrichten wieder an das Modell. Format: `/unhide [range] [name (optional)]`. |
 | `/sys` | Fügt eine Systemnachricht ein. Sie erscheint im Chat und lenkt das Modell, aber kein Charakter spricht sie. Auch `/system`. Format: `/sys [message]`. |
 | `/prompt` | Öffnet die Prompt-Vorschau für diesen Chat, ohne eine Nachricht zu senden. `{{prompt}}` tut dasselbe. Siehe [Peek Prompt](peek-prompt.md). |
 | `/macros` | Listet Prompt-Makros wie `{{user}}` und `{{char}}` auf. Auch `/macro`. |
@@ -49,14 +49,17 @@ Beispiele:
 
 `/hide` und `/unhide` nehmen eine einzelne Nummer, einen Bereich oder eine Mischung: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. Verborgene Nachrichten bleiben im Chat, aber das Modell liest sie nicht.
 
-Füg in Roleplay nach dem Bereich einen Charakternamen hinzu, um die Nachrichten nur vor diesem Charakter zu verbergen. Andere Charaktere können die Nachrichten weiterhin sehen.
+Füg in Roleplay nach dem Bereich einen Charakternamen hinzu, um die Nachrichten nur vor diesem Charakter zu verbergen oder das wieder aufzuheben. Was andere Charaktere sehen können, ändert sich dadurch nicht.
 
 ```text
 /hide 3-8 Maukie
 /hide 2-5,9 "Powers That Be"
+/unhide 3-8 Maukie
 ```
 
-Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Namen zuerst, etwa `/hide Maukie 3-8`, funktionieren weiterhin. Passt ein Name zu mehreren Charakteren, verwende den vollständigen Namen. Setz numerische Namen in Anführungszeichen, um sie von Nachrichtennummern zu unterscheiden, etwa `/hide 1 "123"`. Um das Verbergen vor bestimmten Charakteren zu prüfen oder aufzuheben, nutzt du in einem Roleplay-Gruppenchat die Avatar-Auswahl bei **Hide from AI** (vor der KI verbergen) an der Nachricht, in einem Chat mit nur einem Charakter **Unhide from AI** (für die KI wieder einblenden). `/unhide` hebt nur das globale Verbergen auf.
+Ohne Namen holt `/unhide` nur Nachrichten zurück, die vor allen verborgen sind. Mit einem Namen überspringt der Befehl diese Nachrichten.
+
+Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Namen zuerst, etwa `/hide Maukie 3-8`, funktionieren weiterhin. Passt ein Name zu mehreren Charakteren, verwende den vollständigen Namen. Setz numerische Namen in Anführungszeichen, um sie von Nachrichtennummern zu unterscheiden, etwa `/hide 1 "123"`. Um zu sehen, vor wem eine Nachricht verborgen ist, öffne in einem Roleplay-Gruppenchat die Avatar-Auswahl **Hide from AI** (vor der KI verbergen) an der Nachricht.
 
 `/remind` erwartet eine Zeitangabe mit `h` (Stunden), `m` (Minuten) oder `s` (Sekunden) und dann eine Nachricht. Die Erinnerung wird nur in deiner Browser-Sitzung gespeichert. Lass den Tab also offen, bis die Erinnerung erscheint.
 

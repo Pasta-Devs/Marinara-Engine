@@ -37,6 +37,7 @@ Roleplay e Conversation guardam escolhas separadas. A escolha vale para todos os
 | **Delete** | Exclui a mensagem. |
 | **Translate** / **Hide translation** (traduzir / ocultar a tradução) | Traduz a mensagem para o seu idioma e depois esconde a tradução. |
 | **Add reaction** (adicionar reação) | Abre um seletor de emoji. Só no Conversation. |
+| **Change speaker** (mudar quem fala) | Só em chats em grupo. Atribui uma mensagem da IA a outro personagem ou, em Roleplay, ao narrador. Veja [Mudar quem disse uma mensagem](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI** (ocultar da IA / mostrar para a IA) | Interrompe ou retoma o envio desta mensagem para o modelo. Em um chat em grupo de Roleplay, abre um seletor de personagens. |
 | **Bookmark, pin or note** (marcar, fixar ou adicionar nota) | Marca a mensagem como favorita, fixa a mensagem para que ela continue no prompt além do limite do histórico (até 10 por chat) ou adiciona uma **Private note** (nota privada). O modelo nunca vê uma nota, a menos que você ative **Show the note to the narrator character** (mostrar a nota ao personagem narrador), que funciona em chats com um só personagem e em chats em grupo com respostas individuais. |
 | **Branch from here** (ramificar a partir daqui) | Copia o chat até esta mensagem para uma nova ramificação. Não aparece em chats de cena. |
@@ -126,6 +127,21 @@ Se você ocultar uma mensagem de um personagem e ela contiver um sussurro para e
 Para ocultar um intervalo de mensagens, use `/hide` e `/unhide`. Veja [Referência de comandos de barra](slash-commands.md). A numeração das mensagens começa em 1, na primeira mensagem.
 
 Quando a opção **Decide who sees new messages** (decidir quem vê as novas mensagens) do Advanced Memory está ativada, as novas mensagens de um chat em grupo em que os personagens respondem um de cada vez ficam ocultas automaticamente dos personagens ausentes. A sua própria escolha sempre prevalece. Veja [Decidir quem vê as novas mensagens](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+
+<a id="change-who-said-a-message"></a>
+
+## Mudar quem disse uma mensagem
+
+Em um chat em grupo, você pode atribuir uma mensagem da IA a outro falante sem excluí-la.
+
+1. Abra **More actions** na mensagem e clique em **Change speaker**. No computador, você também pode clicar com o botão direito na mensagem.
+2. Escolha um personagem. Em Roleplay, você também pode escolher **Narrator** (narrador).
+
+A mensagem mostra o novo falante, e os turnos seguintes a leem como dele. O texto, os swipes, o raciocínio e o horário continuam os mesmos.
+
+- Todos os swipes que a mensagem tem agora mudam junto com ela, mesmo que falantes diferentes os tenham escrito. Um swipe que você gerar depois pertence a quem o escrever.
+- Se a mensagem estava oculta do personagem escolhido, ele pode voltar a lê-la.
+- Uma mensagem **Grouped** (agrupado) do Conversation que traz os nomes dos falantes no texto não tem o botão **Change speaker**. Nesse caso, edite os nomes no texto.
 
 <a id="message-display-toggles"></a>
 

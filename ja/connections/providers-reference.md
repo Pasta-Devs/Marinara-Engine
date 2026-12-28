@@ -72,7 +72,7 @@
 
 1. サービスアカウントのJSONキー(Google Cloudが発行する、サービスアカウントを指定したファイル)。
 2. OAuthのアクセストークン(たとえば`gcloud auth print-access-token`で取得したもの)。
-3. Vertex APIキー。
+3. Vertex APIキー。この種類のキーにはGoogleがモデルの一覧を提供しないため、モデルの選択画面にはMarinara独自の一覧が表示されます。
 
 Googleのドキュメントに沿ったMarinaraのコード内の注記によると、**Gemini 4 Argon**、**Gemini 4 Carbon**、**Gemini 4 Neon**は`global`、`us`、`eu`のロケーションでのみ動作し、`us-central1`のような単一のリージョンでは動きません。いずれを使う場合も、アドレスを`https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`に設定してください。ほかのロケーションではGoogleがエラーを返し、Marinaraがそのエラーを表示します。
 

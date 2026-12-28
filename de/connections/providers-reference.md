@@ -73,7 +73,7 @@ Ein Aggregator ist ein Dienst, bei dem ein einziger Key Modelle vieler Firmen er
 
 1. Einen Service-Account-JSON-Key (eine Datei von Google Cloud, die einen Service-Account benennt).
 2. Ein OAuth-Zugriffstoken, zum Beispiel aus `gcloud auth print-access-token`.
-3. Einen Vertex-API-Key.
+3. Einen Vertex-API-Key. Google listet für diese Keys seine Modelle nicht auf, deshalb zeigt die Modellauswahl die eigene Liste von Marinara.
 
 **Gemini 4 Argon**, **Gemini 4 Carbon** und **Gemini 4 Neon** laufen laut einem Hinweis im Code von Marinara, der der Dokumentation von Google folgt, nur an den Standorten `global`, `us` und `eu`, nicht in einer einzelnen Region wie `us-central1`. Um eines davon zu nutzen, setz die Adresse auf `https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/global`. Bei einem anderen Standort gibt Google einen Fehler zurück, und Marinara zeigt ihn an.
 

@@ -32,7 +32,7 @@ Te komendy działają w trybach Conversation i Roleplay.
 | `/continue` | Dopisuje tekst do ostatniej odpowiedzi AI, bez nowej wiadomości. Także `/cont`. Opcja **Settings → General → Responses → Add a new line before /continue text** (ustawienia, ogólne, odpowiedzi, nowa linia przed tekstem z /continue) decyduje o tym, czy tekst zaczyna się po pustej linii, czy w miejscu przerwania. |
 | `/goto` | Przewija czat do wiadomości o podanym numerze. Także `/jump`, `/scroll`. Format: `/goto [number]`. |
 | `/hide` | Ukrywa wiadomości przed modelem w kolejnych turach. Format: `/hide [range] [name (optional)]`. |
-| `/unhide` | Przywraca wiadomości ukryte globalnie. Format: `/unhide [range]`. |
+| `/unhide` | Znowu wysyła ukryte wiadomości do modelu. Format: `/unhide [range] [name (optional)]`. |
 | `/sys` | Dodaje wiadomość systemową. Widać ją w czacie i steruje modelem, ale nie wypowiada jej żadna postać. Także `/system`. Format: `/sys [message]`. |
 | `/prompt` | Otwiera podgląd promptu dla tego czatu bez wysyłania wiadomości. Wpisanie `{{prompt}}` działa tak samo. Zobacz [Peek Prompt](peek-prompt.md). |
 | `/macros` | Wypisuje makra promptu, takie jak `{{user}}` i `{{char}}`. Także `/macro`. |
@@ -49,14 +49,17 @@ Przykłady:
 
 Komendy `/hide` i `/unhide` przyjmują jeden numer, zakres albo ich połączenie: `/hide 5`, `/hide 3-8`, `/hide 2-5,9,12`. Ukryte wiadomości zostają w czacie, ale model ich nie czyta.
 
-W trybie Roleplay dopisz imię postaci po zakresie, aby ukryć wiadomości tylko przed tą postacią. Pozostałe postacie zachowują do nich dostęp.
+W trybie Roleplay dopisz imię postaci po zakresie, aby ukryć wiadomości tylko przed tą postacią albo to cofnąć. To, co mogą zobaczyć pozostałe postacie, się nie zmienia.
 
 ```text
 /hide 3-8 Maukie
 /hide 2-5,9 "Powers That Be"
+/unhide 3-8 Maukie
 ```
 
-Imiona zawierające spacje ujmij w cudzysłów. Starsze formy z imieniem na początku, takie jak `/hide Maukie 3-8`, nadal działają. Jeśli imię pasuje do kilku postaci, podaj je w całości. Imiona złożone z cyfr ujmij w cudzysłów, aby odróżnić je od numerów wiadomości, na przykład `/hide 1 "123"`. Aby sprawdzić lub cofnąć ukrycie przed konkretnymi postaciami, użyj na wiadomości wyboru awatarów **Hide from AI** (ukrycie przed AI) w grupowym czacie Roleplay albo przycisku **Unhide from AI** (odkrycie przed AI) w czacie z jedną postacią. `/unhide` cofa tylko ukrycie globalne.
+Bez imienia `/unhide` przywraca tylko wiadomości ukryte przed wszystkimi. Z imieniem pomija te wiadomości.
+
+Imiona zawierające spacje ujmij w cudzysłów. Starsze formy z imieniem na początku, takie jak `/hide Maukie 3-8`, nadal działają. Jeśli imię pasuje do kilku postaci, podaj je w całości. Imiona złożone z cyfr ujmij w cudzysłów, aby odróżnić je od numerów wiadomości, na przykład `/hide 1 "123"`. Aby zobaczyć, przed kim wiadomość jest ukryta, otwórz na niej wybór awatarów **Hide from AI** (ukrycie przed AI) w grupowym czacie Roleplay.
 
 Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s` (sekundy), a potem treść. Przypomnienie jest przechowywane tylko w sesji przeglądarki, więc zostaw kartę otwartą, aż się pojawi.
 

@@ -42,6 +42,8 @@ Folder 전체를 한 번에 추가하려면 선택기에서 폴더 행의 **Add 
 - 답변 하나가 모든 캐릭터의 목소리를 냅니다. Roleplay에서는 **Merged (Narrator)**(병합, 나레이터), Conversation에서는 **Grouped**(그룹)입니다. 이것이 기본값입니다. Roleplay에서 내레이터는 장면을 묘사하는 목소리이며, 같은 답변의 일부입니다.
 - **Individual**(개별)은 캐릭터마다 따로 답변을 생성합니다.
 
+모드를 바꿔도 저장된 답변의 텍스트는 바뀌지 않습니다. Roleplay에서 **Merged (Narrator)** 답변은 **Individual**로 바꾼 뒤에도 내레이터의 답변으로 남습니다. 채팅, 내보내기, 모델이 읽는 내용에서 모두 그렇습니다. 버전 2.5.2보다 먼저 만들어진 병합 답변에는 내레이터가 말했다는 기록이 없으므로, **Individual**은 이를 첫 번째 캐릭터의 이름으로 표시합니다. 채팅이 **Merged (Narrator)**로 되어 있는 동안에는 캐릭터가 **Individual**에서 쓴 답변까지 모두 내레이터의 답변으로 표시됩니다. 답변 하나만 바로잡으려면 [Change speaker](messages.md#change-who-said-a-message)(발언자 변경)를 쓰세요.
+
 Conversation에서 **Individual**로 바꾸면 **Individual replies can use many tokens**(개별 응답은 많은 토큰을 사용할 수 있습니다)라는 경고가 표시됩니다. 답변하는 캐릭터마다 별도의 모델 요청을 쓰므로, Autonomous Messaging(자율 메시지)을 쓰는 큰 그룹은 토큰을 빠르게 소모합니다.
 
 ### Color Dialogues(Roleplay, Merged 모드 전용)

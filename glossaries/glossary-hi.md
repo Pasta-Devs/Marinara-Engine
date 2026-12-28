@@ -1173,3 +1173,13 @@ These are translation choices, not a new native-reader review.
 - `UPGRADING.md`, `INSTALLATION.md` and the Windows and macOS / Linux guides: *running Marinara headless* is **हेडलेस (बिना विंडो के)**. A *headless server* in `REMOTE_ACCESS.md` stays **हेडलेस सर्वर**.
 
 These are translation choices, not a new native-reader review.
+
+## Changing a speaker, whispers read aloud and long tracker texts (2026-12-28)
+
+- `chats/messages.md` and `chats/group-chats.md`: **Change speaker** (बोलने वाला बदलें) has no value in the UI pack yet. A *speaker* in a group chat is **बोलने वाला**.
+- `media/tts-setup.md`: **Voice script & takes** (आवाज़ की स्क्रिप्ट और टेक) has no value in the UI pack yet. A *whisper* that is read aloud is **फुसफुसाहट**, as in `roleplay/commands.md`.
+- `roleplay/hud-and-trackers.md`: **Expand editor** (एडिटर फैलाएँ), from the UI pack.
+- `chats/sending-and-streaming.md`: **Rate limited. Retrying in 12s (3/6)…** and **Pacing requests. Continuing in 4s…** are status strings and take no gloss.
+- `<a id="change-who-said-a-message"></a>` and `<a id="whispers-to-your-persona"></a>` stand above the new sections, because other guides link there.
+
+These are translation choices, not a new native-reader review.
