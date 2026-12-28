@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useChatStore } from "../../stores/chat.store";
 
@@ -11,7 +11,8 @@ export function RateLimitPause({ children = null, className }: { children?: Reac
   const pause = useChatStore((s) => (typeof s.generationPhase === "object" ? s.generationPhase : null));
   const [seconds, setSeconds] = useState(0);
 
-  useEffect(() => {
+  // Before the first paint, or a new pause would show the old seconds for one frame.
+  useLayoutEffect(() => {
     if (!pause) return;
     const count = () => {
       const left = Math.max(0, Math.ceil((pause.resumesAt - Date.now()) / 1000));
