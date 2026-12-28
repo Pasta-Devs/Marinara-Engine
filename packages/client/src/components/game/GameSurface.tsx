@@ -169,7 +169,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useCharacterTrackerFieldsOff } from "../../features/tracker-panel/hooks/use-character-tracker-fields-off";
 import { usePersonaCardBars } from "../../features/tracker-panel/hooks/use-persona-card-bars";
-import { getStatMin, getStatRange } from "../../features/tracker-panel/lib/tracker-stat-layout";
+import { getStatEditBounds, getStatRange } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import {
   capabilityPackageKeys,
   rulesetCatalogQuery,
@@ -11236,7 +11236,7 @@ function GameSurfaceComponent({
         value: stat.value,
         max: stat.max,
         color: range?.color || stat.color,
-        min: getStatMin(stat, bar),
+        min: getStatEditBounds(stat, bar).min,
         label: range?.label.trim(),
       };
     });

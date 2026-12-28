@@ -39,7 +39,7 @@ export function configuredPersonaStatBars(personaStats: unknown): PersonaStatBar
   return config?.enabled ? config.bars : [];
 }
 
-/** Every tracking note on the persona's card, for what their macros need read or decided first. */
+/** Every tracking note on the persona's card, for what their macros need read first. */
 export function personaTrackingNotes(
   persona: { customFields?: ReadonlyArray<{ trackingNote?: string }>; personaStats?: unknown } | null | undefined,
 ): string[] {

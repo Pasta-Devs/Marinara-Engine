@@ -1928,7 +1928,7 @@ function StatBarEditable({
           <HudStatNumber
             value={max}
             onChange={onUpdateMax}
-            bounds={cardBar?.min === undefined ? {} : { min: getLowestStatMax(cardBar) }}
+            bounds={{ min: getLowestStatMax(stat, cardBar) }}
             className={cn(maxLocked && HUD_LOCKED_FIELD_CLASS)}
           />
           <HudFieldLockButton

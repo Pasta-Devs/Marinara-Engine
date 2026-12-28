@@ -3348,15 +3348,35 @@ function trackingNoteText(context: AgentContext, note: string | undefined): stri
   return note ? resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ").trim() : "";
 }
 
-/** A line for each of the chat's persona custom fields whose card field has a tracking note. */
-function personaCustomFieldNotes(context: AgentContext): string[] {
+/** The chat's persona custom fields, each with the tracking note its card field has. */
+function notedPersonaCustomFields(context: AgentContext): Array<{ name: string; note: string | undefined }> {
   const notes = new Map(
     context.persona?.customFields?.map((field) => [comparableFieldName(field.name), field.trackingNote]),
   );
-  return (context.gameState?.playerStats?.personaCustomFields ?? []).filter(isNamedTrackerRow).flatMap(({ name }) => {
-    const text = trackingNoteText(context, notes.get(comparableFieldName(name)));
+  return (context.gameState?.playerStats?.personaCustomFields ?? [])
+    .filter(isNamedTrackerRow)
+    .map(({ name }) => ({ name, note: notes.get(comparableFieldName(name)) }));
+}
+
+/** A line for each of the chat's persona custom fields whose card field has a tracking note. */
+function personaCustomFieldNotes(context: AgentContext): string[] {
+  return notedPersonaCustomFields(context).flatMap(({ name, note }) => {
+    const text = trackingNoteText(context, note);
     return text ? [`- ${name}: ${text}`] : [];
   });
+}
+
+/** The tracking notes an agent's request shows, as the card has them, so that their Decision questions are asked too. */
+export function agentTrackingNotes(agentType: string, context: AgentContext): string[] {
+  if (agentType !== "persona-stats") return [];
+  const config = context.persona?.personaStats;
+  const bars = config?.enabled && !context.personaStatsFieldSettings?.fieldsOff.includes("stats") ? config.bars : [];
+  return [
+    ...resolvePersonaStatBars(context.gameState?.personaStats, bars).map(
+      ({ name }) => findPersonaStatBar(bars, name)?.trackingNote,
+    ),
+    ...notedPersonaCustomFields(context).map(({ note }) => note),
+  ].flatMap((note) => note || []);
 }
 
 const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;

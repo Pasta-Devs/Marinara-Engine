@@ -175,11 +175,9 @@ export function PersonaBarOptions({
                 value={bar.min ?? null}
                 integer={false}
                 allowEmpty
+                max={Number((bar.max - 0.01).toFixed(2))}
                 placeholder="0"
-                onCommit={(typed) => {
-                  const min = typed !== null && typed >= bar.max ? Math.ceil(bar.max) - 1 : typed;
-                  onChange({ min: min ?? undefined, value: Math.max(min ?? 0, bar.value) });
-                }}
+                onCommit={(min) => onChange({ min: min ?? undefined, value: Math.max(min ?? 0, bar.value) })}
                 className={FIELD_CLASS}
               />
             </label>

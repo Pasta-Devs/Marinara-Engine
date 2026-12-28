@@ -193,7 +193,7 @@ function StatBar({
     <InlineNumber
       value={stat.max}
       onChange={onUpdateMax}
-      min={getLowestStatMax(bar)}
+      min={getLowestStatMax(stat, bar) ?? 0}
       title={localizeUi("ui.agents.regexscripteditor.max")}
       className={valueInputClass}
       locked={maxLocked}

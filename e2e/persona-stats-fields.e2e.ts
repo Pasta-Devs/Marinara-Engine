@@ -253,6 +253,17 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
       },
     ]);
 
+    // The minimum stays below the maximum of 100, and the field shows what the bar has.
+    for (const [typed, kept] of [
+      ["99.5", "99.5"],
+      ["100", "99.99"],
+      ["250", "99.99"],
+    ]) {
+      await minimum.fill(typed!);
+      await minimum.blur();
+      await expect(minimum).toHaveValue(kept!);
+    }
+
     // Pasted JSON is longer than the field; the colored text and the line numbers keep to the lines being edited.
     await page.getByRole("button", { name: "JSON", exact: true }).first().click();
     const json = page.getByRole("textbox", { name: "Status Bars JSON", exact: true });
@@ -288,6 +299,20 @@ test("the Tracker Panel shows a bar's range and fills it from the card's minimum
     const fill = panel.locator('[style*="width: 10%"]').filter({ visible: true });
     await expect(fill).toHaveCount(1);
     await expect(fill).toHaveAttribute("style", /59, 130, 246|#3b82f6/u);
+
+    // Any maximum above the card's minimum is kept, a negative one too. One that isn't above it moves there.
+    const maximum = panel.getByRole("spinbutton", { name: "Max", exact: true }).filter({ visible: true });
+    const savedMaximum = async () =>
+      (await (await request.get(`/api/chats/${chat.id}/game-state`)).json()).personaStats[0].max;
+    for (const [typed, kept] of [
+      ["-4", -4],
+      ["-300", -99.99],
+    ] as const) {
+      await maximum.fill(typed);
+      await maximum.blur();
+      await expect(maximum).toHaveValue(String(kept));
+      await expect.poll(savedMaximum).toBe(kept);
+    }
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);
     await persona.remove();

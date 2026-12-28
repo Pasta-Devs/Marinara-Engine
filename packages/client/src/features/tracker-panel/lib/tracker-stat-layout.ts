@@ -50,13 +50,14 @@ export function getStatRange(stat: CharacterStat, bar?: PersonaStatBar) {
   return activePersonaStatRange(bar, coerceStatNumber(stat.value), coerceStatNumber(stat.max));
 }
 
-/** The lowest maximum that can be typed: one step above the minimum the bar's card sets, never below 0. */
-export function getLowestStatMax(bar?: PersonaStatBar) {
-  return bar?.min === undefined ? 0 : Math.max(0, Math.floor(bar.min) + 1);
-}
-
 /** The bounds a typed value keeps to: only a bar whose card sets a minimum has them. */
 export function getStatEditBounds(stat: CharacterStat, bar?: PersonaStatBar): { min?: number; max?: number } {
   const max = coerceStatNumber(stat.max);
   return bar?.min !== undefined && bar.min < max ? { min: bar.min, max } : {};
+}
+
+/** The lowest maximum that can be typed, a hundredth above the card's minimum. Only those same bars have one. */
+export function getLowestStatMax(stat: CharacterStat, bar?: PersonaStatBar): number | undefined {
+  const { min, max } = getStatEditBounds(stat, bar);
+  return min === undefined ? undefined : Math.min(Number((min + 0.01).toFixed(2)), max!);
 }

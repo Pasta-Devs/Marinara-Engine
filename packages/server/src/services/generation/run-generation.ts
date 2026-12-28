@@ -591,6 +591,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import {
   buildAgentReferenceContextBlock,
+  agentTrackingNotes,
   effectiveAgentPromptTemplate,
   executeAgent,
   normalizeAgentContextSize,
@@ -8541,7 +8542,11 @@ export function createGenerationRunner(
         for (const agent of pipelineAgents) {
           if (agent.phase === "post_processing") continue;
           const start = preReplyAgentDecisionTexts.length;
-          collectDecisionTexts([effectiveAgentPromptTemplate(agent), agent.settings], preReplyAgentDecisionTexts, 1);
+          collectDecisionTexts(
+            [effectiveAgentPromptTemplate(agent), agent.settings, agentTrackingNotes(agent.type, agentContext)],
+            preReplyAgentDecisionTexts,
+            1,
+          );
           if (start === preReplyAgentDecisionTexts.length) continue;
           const texts = preReplyAgentDecisionTexts.slice(start);
           preReplyAgentDecisionGroups.push(
@@ -15098,7 +15103,7 @@ export function createGenerationRunner(
             ].map((agent) => [
               effectiveAgentPromptTemplate(agent),
               agent.settings,
-              agent.type === "persona-stats" ? personaTrackingNotes(persona) : [],
+              agentTrackingNotes(agent.type, agentContext),
             ]),
           );
 

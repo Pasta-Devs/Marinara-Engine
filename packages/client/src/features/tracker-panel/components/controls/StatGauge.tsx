@@ -241,7 +241,7 @@ export function StatGauge({
                 <InlineNumber
                   value={stat.max}
                   onChange={(nextMax) => onUpdate({ ...stat, max: nextMax })}
-                  min={getLowestStatMax(bar)}
+                  min={getLowestStatMax(stat, bar) ?? 0}
                   title={localizeUi("ui.agents.regexscripteditor.max")}
                   className={cn("min-w-0 px-0 py-0 text-left", numberClass)}
                   locked={maxLocked}

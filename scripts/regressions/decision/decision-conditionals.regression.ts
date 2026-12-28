@@ -302,6 +302,7 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
@@ -855,6 +856,13 @@ try {
             color: "#22c55e",
             trackingNote: `{{#if decision:"The latest reply tires {{user}}"}}BAR_NOTE_YES{{else}}BAR_NOTE_NO{{/if}}`,
           },
+          {
+            name: "Removed",
+            value: 10,
+            max: 100,
+            color: "#22c55e",
+            trackingNote: `{{#if decision:"A bar this chat removed"}}REMOVED_NOTE{{/if}}`,
+          },
         ],
       },
     },
@@ -873,6 +881,24 @@ try {
     enableMemoryRecall: false,
     activeAgentIds: ["persona-stats"],
   });
+  // The chat keeps only one of the card's two bars.
+  const earlier = await chats.createMessage({ chatId: trackedChat.id, role: "assistant", content: "Earlier story." });
+  const states = createGameStateStorage(db);
+  const stateId = await states.create({
+    chatId: trackedChat.id,
+    messageId: earlier.id,
+    swipeIndex: 0,
+    date: null,
+    time: null,
+    location: null,
+    weather: null,
+    temperature: null,
+    presentCharacters: [],
+    recentEvents: [],
+    playerStats: null,
+    personaStats: [{ name: "Fatigue", value: 40, max: 100, color: "#22c55e" }],
+  } as Parameters<typeof states.create>[0]);
+  await states.commit(stateId, trackedChat.id);
   for (const [url, payload, questions] of [
     ["/api/generate/", { userMessage: "We climb all night." }, 1],
     ["/api/generate/retry-agents", { agentTypes: ["persona-stats"] }, 0],
@@ -886,6 +912,11 @@ try {
       asked(from.decisions, "The latest reply tires Ilse").length,
       questions,
       `${url}: asked once per reply`,
+    );
+    assert.equal(
+      asked(from.decisions, "A bar this chat removed").length,
+      0,
+      `${url}: a removed bar's note isn't asked`,
     );
   }
 

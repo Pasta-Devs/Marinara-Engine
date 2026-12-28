@@ -19,8 +19,11 @@ import {
   NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
-import { buildAgentPromptMacroContext, effectiveAgentPromptTemplate } from "../../agents/agent-executor.js";
-import { personaTrackingNotes } from "../../agents/persona-stat-bars.js";
+import {
+  agentTrackingNotes,
+  buildAgentPromptMacroContext,
+  effectiveAgentPromptTemplate,
+} from "../../agents/agent-executor.js";
 import { normalizeChatMacroVariables } from "../../prompt/macro-context.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend } from "../../decision/decision-default.js";
 import {
@@ -635,10 +638,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
           answerAgentTemplateDecisions({
             agents: agents.map((agent) => ({
               template: effectiveAgentPromptTemplate(agent),
-              settings: [
-                agent.settings,
-                agent.type === "persona-stats" ? personaTrackingNotes(retryPersonaContext) : [],
-              ],
+              settings: [agent.settings, agentTrackingNotes(agent.type, context)],
             })),
             macroContext: buildAgentPromptMacroContext(context),
             messages: toDecisionMessages(messages, context),
