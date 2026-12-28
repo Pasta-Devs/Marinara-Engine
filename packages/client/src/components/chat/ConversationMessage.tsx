@@ -46,6 +46,7 @@ import {
   ConversationMessageLightbox,
   ConversationMessageEditForm,
   ConversationMessageSwipes,
+  type ConversationMessagePart,
   type MessageData,
   type MessageRenderContext,
 } from "./ConversationMessageShared";
@@ -88,11 +89,6 @@ function formatCallDuration(value: unknown): string | null {
   if (minutes <= 0) return `${remaining} seconds`;
   if (minutes === 1) return remaining > 0 ? `1 minute ${remaining} seconds` : "1 minute";
   return remaining > 0 ? `${minutes} minutes ${remaining} seconds` : `${minutes} minutes`;
-}
-
-export interface ConversationMessagePart {
-  text: string;
-  continuesParagraph?: boolean;
 }
 
 interface ConversationMessageProps {
@@ -524,10 +520,26 @@ export const ConversationMessage = memo(function ConversationMessage({
         : part;
       return formatTextQuotes(resolveDisplayMacros(userPart), quoteFormat);
     });
-    const paragraphs: string[] = [];
-    for (const [index, part] of rendered.entries()) {
-      if (contentParts[index]?.continuesParagraph) paragraphs[paragraphs.length - 1] += "\n" + part;
-      else paragraphs.push(part);
+    const paragraphs: ConversationMessagePart[] = [];
+    for (const [index, text] of rendered.entries()) {
+      const { continuesParagraph, blankLinesBefore = 0 } = contentParts[index]!;
+      if (continuesParagraph) {
+        paragraphs[paragraphs.length - 1]!.text += "\n" + text;
+        continue;
+      }
+      // The display scripts see each part alone, so they get the line breaks between two parts here. The built-in
+      // Collapse Excess Newlines then works as it does in Bubbles. A script that writes text there keeps the count.
+      let shownBlankLines = blankLinesBefore;
+      if (blankLinesBefore > 1) {
+        // One line break ends the part before, and each blank line adds one.
+        const breaks = applyToAIOutput("\n".repeat(blankLinesBefore + 1), {
+          depth: messageDepth,
+          scopedMode: scopedRegexMode,
+          characterId: message.characterId,
+        });
+        if (!breaks.trim()) shownBlankLines = Math.max(0, breaks.split("\n").length - 2);
+      }
+      paragraphs.push({ text, blankLinesBefore: shownBlankLines });
     }
     return paragraphs;
   }, [
@@ -907,7 +919,9 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   // Bubble-specific derived values
   const streamingBubbleDraftContent =
-    isBubbleStyle && !!isStreaming && displayedContentParts?.length ? displayedContentParts.join("\n\n") : null;
+    isBubbleStyle && !!isStreaming && displayedContentParts?.length
+      ? displayedContentParts.map((part) => part.text).join("\n\n")
+      : null;
   const shouldHideUserAvatar = (isUser && !!hideUserAvatar) || (isBubbleStyle && isUser);
   const bubbleCornerClass = isUser
     ? bubbleGroupPosition === "single"

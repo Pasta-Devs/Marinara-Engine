@@ -390,14 +390,31 @@ export function renderCompactInline(text: string, keyPrefix: string): ReactNode[
 }
 
 /**
+ * How a chat message shows its blank lines. "written" (Roleplay): each one is an empty line. "compact" (Conversation):
+ * the first is only the small gap below the paragraph, and each further one is an empty line.
+ */
+export type MessageBlankLines = "written" | "compact";
+
+/** The empty lines that stand for `count` blank lines in the text. */
+export function renderBlankLines(count: number, style: MessageBlankLines, key?: string): ReactNode {
+  const emptyLines = style === "compact" ? count - 1 : count;
+  if (emptyLines < 1) return null;
+  return (
+    <span key={key} className={style === "compact" ? "mari-md-extra-lines" : undefined}>
+      {"\n".repeat(emptyLines)}
+    </span>
+  );
+}
+
+/**
  * Render a markdown text string into React nodes, block-level and inline syntax. Inline rendering
- * goes to the `renderInline` callback.
+ * goes to the `renderInline` callback. With `blankLines`, for chat messages, each paragraph is a `<p>`.
  */
 export function renderMarkdownBlocks(
   text: string,
   renderInline: (text: string, keyPrefix: string) => ReactNode[] = applyInlineMarkdown,
   keyBase = "md",
-  TextBlock: "span" | "p" = "span",
+  blankLines?: MessageBlankLines,
 ): ReactNode {
   // Split on CRLF or LF — CRLF input (e.g. .md files written on Windows) must
   // not leave a trailing \r on lines, or line-anchored patterns like
@@ -419,28 +436,56 @@ export function renderMarkdownBlocks(
 
   // Flush helpers
 
-  const flushText = () => {
-    if (textBuffer.length === 0) return;
+  const pushText = (textLines: string[]) => {
+    const TextBlock = blankLines ? "p" : "span";
+    segments.push(
+      <TextBlock key={`${keyBase}t${key++}`} className={blankLines ? "mari-md-paragraph" : undefined}>
+        {renderInline(textLines.join("\n"), `${keyBase}t${key}`)}
+      </TextBlock>,
+    );
+  };
+
+  /** Whether the segment before this text has a margin that already stands for one blank line. */
+  const followsQuoteOrRule = () => {
     const previous = segments.at(-1);
-    if (
-      isValidElement(previous) &&
-      (previous.type === "blockquote" || previous.type === "hr") &&
-      textBuffer[0]?.trim() === ""
-    ) {
+    return isValidElement(previous) && (previous.type === "blockquote" || previous.type === "hr");
+  };
+
+  const flushParagraphs = (style: MessageBlankLines, atEnd: boolean) => {
+    while (textBuffer.length > 0) {
+      const blank = !textBuffer[0]!.trim();
+      const end = textBuffer.findIndex((line) => !line.trim() !== blank);
+      const run = textBuffer.splice(0, end < 0 ? textBuffer.length : end);
+      if (!blank) {
+        pushText(run);
+        continue;
+      }
+      // The next block starts its own line, so the last line break before it is no empty line.
+      const beforeBlock = textBuffer.length === 0;
+      const edge = segments.length === 0 || (beforeBlock && atEnd);
+      if (style === "compact" && edge) continue;
+      const count = style === "written" && (beforeBlock || followsQuoteOrRule()) ? run.length - 1 : run.length;
+      const emptyLines = renderBlankLines(count, style, `${keyBase}t${key++}`);
+      if (emptyLines) segments.push(emptyLines);
+    }
+  };
+
+  const flushText = (atEnd = false) => {
+    if (textBuffer.length === 0) return;
+    if (blankLines) {
+      flushParagraphs(blankLines, atEnd);
+      return;
+    }
+    if (followsQuoteOrRule() && textBuffer[0]?.trim() === "") {
       // The block already starts a new line. Keep extra blank lines, but do
       // not render its boundary newline as an additional lower line box.
       textBuffer.shift();
     }
-    const joined = textBuffer.join("\n");
-    if (joined.trim()) {
-      segments.push(
-        <TextBlock key={`${keyBase}t${key++}`} className={TextBlock === "p" ? "mari-md-paragraph" : undefined}>
-          {renderInline(joined, `${keyBase}t${key}`)}
-        </TextBlock>,
-      );
+    if (textBuffer.some((line) => line.trim())) {
+      pushText(textBuffer);
     } else {
       // Preserve blank-line spacing
-      segments.push(<span key={`${keyBase}t${key++}`}>{joined}</span>);
+      segments.push(<span key={`${keyBase}t${key++}`}>{textBuffer.join("\n")}</span>);
     }
     textBuffer = [];
   };
@@ -472,8 +517,8 @@ export function renderMarkdownBlocks(
     tableRows = [];
   };
 
-  const flushAll = () => {
-    flushText();
+  const flushAll = (atEnd = false) => {
+    flushText(atEnd);
     flushQuote();
     flushList();
     flushTable();
@@ -653,19 +698,17 @@ export function renderMarkdownBlocks(
       flushList();
     }
 
-    // Blank lines end message paragraphs. A single newline stays inside the paragraph.
-    if (TextBlock === "p" && !trimmed) flushText();
-    else textBuffer.push(line);
+    // Regular text
+    textBuffer.push(line);
   }
 
   // Handle unclosed code block
   if (inCodeBlock) {
     // Render the unclosed fence as regular text
-    textBuffer.push("```" + codeLang);
-    textBuffer.push(...codeBuffer);
+    pushText(["```" + codeLang, ...codeBuffer]);
   }
 
-  flushAll();
+  flushAll(true);
 
   return segments.length === 1 ? segments[0] : <>{segments}</>;
 }
