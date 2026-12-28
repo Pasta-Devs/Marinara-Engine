@@ -448,6 +448,8 @@ export function otherStorageFormat(folder, list, built = false) {
 
 /** What begins with this beside the copies is no copy yet, or none any more. */
 export const NEW = ".new-";
+/** The names that the app gives copies: a version (source mode) or a channel's id, and the first 8 of the commit. */
+const COPY_NAME = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}-[0-9a-f]{8}$/u;
 /** The names that the app gives those: NEW and 12 hex digits, and a download beside one. */
 const NEW_NAME = /^\.new-[0-9a-f]{12}(?:\.tar\.gz)?$/u;
 /**
@@ -458,7 +460,13 @@ const NEW_NAME = /^\.new-[0-9a-f]{12}(?:\.tar\.gz)?$/u;
  */
 export async function removeLeftovers(home, kept, held = []) {
   const names = await readdir(home);
-  const isLeft = (/** @type {string} */ name) => name.endsWith(".tools") && !names.includes(name.slice(0, -6));
+  // A copy's tools without the copy: only under a name the app gives a copy, <version or channel>-<first 8 of the
+  // commit>, and with the record or the download that the app puts into each, so that a folder someone put here stays.
+  const isLeft = (/** @type {string} */ name) =>
+    name.endsWith(".tools") &&
+    COPY_NAME.test(name.slice(0, -6)) &&
+    !names.includes(name.slice(0, -6)) &&
+    ["copy.json", "source.tar.gz"].some((file) => existsSync(join(home, name, file)));
   for (const name of names) {
     const path = join(home, name);
     if (!NEW_NAME.test(name) && !(isLeft(name) && path !== kept)) continue;
