@@ -131,7 +131,9 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
         if #available(iOS 16.4, macOS 13.3, *) { view.isInspectable = true }
         #endif
         self.view = view
-        page.addSubview(view)
+        // Beside the interface's web view and not in it: with another web view in it, the interface kept its old height after
+        // an iPad turned (iPadOS 27.3).
+        page.superview?.addSubview(view)
         fit()
         isLoading = true
         view.loadHTMLString(html, baseURL: Self.address)
@@ -165,7 +167,8 @@ public final class YouTubePlayer: NSObject, WKNavigationDelegate, WKUIDelegate, 
             view.isHidden = true
             return
         }
-        view.frame = CGRect(x: place.left, y: place.top, width: place.width, height: place.height)
+        let frame = CGRect(x: place.left, y: place.top, width: place.width, height: place.height)
+        view.frame = page.convert(frame, to: view.superview)
         view.isHidden = false
     }
 

@@ -303,7 +303,10 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
   // Stop playback immediately if the user disables the player mid-track.
   useEffect(() => {
-    if (!active) stop();
+    if (active) return;
+    stop();
+    // A phone that turns goes from one layout's player to the other's, and back to this one with the same song.
+    if (RUNS_ON_PHONE) lastNonceRef.current = 0;
   }, [active, stop]);
 
   // When the DJ picks a volume, fold it into the user-facing player volume so the
