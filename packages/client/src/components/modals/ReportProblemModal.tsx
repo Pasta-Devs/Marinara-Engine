@@ -105,9 +105,14 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
   };
 
   const review = () => {
-    setAsked(true);
+    flushSync(() => setAsked(true));
     const wrong = isMissing || isTooLong("text") ? "text" : kind === "ai-reply" && isTooLong("reply") ? "reply" : null;
-    if (wrong) return document.getElementById(fieldId(wrong))?.focus();
+    if (wrong) {
+      const field = document.getElementById(fieldId(wrong));
+      field?.focus({ preventScroll: true });
+      // With what is wrong, which stands under it.
+      return bringIntoView(field?.parentElement ?? null);
+    }
     const given = (field: "reply" | "service" | "model") =>
       kind === "ai-reply" && fields[field].trim() ? { [field]: fields[field].trim() } : {};
     show({
@@ -163,7 +168,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
       onChange: (event: { target: { value: string } }) => setTyped({ ...typed, [name]: event.target.value }),
     };
     return (
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 scroll-my-3 space-y-1.5">
         <label htmlFor={id} className={LABEL_CLASS}>
           {t(FIELD_LABELS[name])}
         </label>
@@ -268,7 +273,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
             <p
               ref={bringIntoView}
               role="alert"
-              className="rounded-xl border border-[var(--marinara-app-accent-static)] px-3 py-2.5 text-sm leading-relaxed text-[var(--foreground)]"
+              className="scroll-my-3 rounded-xl border border-[var(--marinara-app-accent-static)] px-3 py-2.5 text-sm leading-relaxed text-[var(--foreground)]"
             >
               {t(FAILURES[failure])} {t("reportProblem.failure.kept")}
             </p>

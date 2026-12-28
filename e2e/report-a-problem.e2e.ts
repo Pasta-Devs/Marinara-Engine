@@ -140,13 +140,14 @@ test("a report about an AI reply: seen whole before it goes, and nothing else go
     await press(dialog, "Check before sending");
     await expect(dialog.getByLabel("What happened")).toBeFocused();
     await expect(dialog.getByLabel("What happened")).toHaveAccessibleDescription(/Write what happened first\./u);
+    await expect(dialog.getByText("Write what happened first.")).toBeInViewport({ ratio: 1 });
 
     await dialog.getByRole("radio", { name: "Offensive AI reply" }).check();
     await dialog.getByLabel("What happened").fill("  It insulted me.\nTwice. ");
     await dialog.getByLabel("The AI's reply").fill("😀".repeat(3001));
     await press(dialog, "Check before sending");
     await expect(dialog.getByLabel("The AI's reply")).toBeFocused();
-    await expect(dialog.getByText("1 character too many.")).toBeVisible();
+    await expect(dialog.getByText("1 character too many.")).toBeInViewport({ ratio: 1 });
     await dialog.getByLabel("The AI's reply").fill("😀".repeat(3000));
     await press(dialog, "Check before sending");
     const all = {
