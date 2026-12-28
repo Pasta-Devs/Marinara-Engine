@@ -25199,9 +25199,17 @@ test("Updates tells an old install that it gets no further updates, and its bann
   await expect(banner).toHaveCount(0);
   const getApp = section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.getDesktop"]!, exact: true });
   await expect(getApp).toHaveAttribute("href", launcher.url);
-  const setUpDocker = section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.getDocker"]!, exact: true });
-  await expect(setUpDocker).toHaveAttribute("href", /\/docs\/installation\/containers\.md$/);
-  await expect(section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.moveData"]! })).toBeVisible();
+  // The guides open in Marinara itself, the one about moving at its section.
+  const viewer = page.getByRole("dialog", { name: "Documentation", exact: true });
+  for (const [link, heading] of [
+    ["ui.app.oldInstall.getDocker", /Docker|Container/],
+    ["ui.app.oldInstall.moveData", "Move an existing install into an app"],
+  ] as const) {
+    await section.getByRole("button", { name: EN_MESSAGES[link]!, exact: true }).click();
+    await expect(viewer.getByRole("heading", { name: heading }).first()).toBeInViewport();
+    await viewer.getByRole("button", { name: "Close Documentation", exact: true }).click();
+    await expect(viewer).toHaveCount(0);
+  }
 
   await section.getByRole("button", { name: "Check for Updates", exact: true }).click();
   await expect(section.getByText("v3.1.0 available", { exact: true })).toBeVisible();
