@@ -666,6 +666,51 @@ try {
     "a canonicalized compatible export must reimport with clamped pools",
   );
 
+  // #11937: a bar's optional parts live on the card. A part that can't be used is left out, the bar stays, and every
+  // way to copy the card keeps the rest.
+  const energyBar = { name: "Energy", value: 4, max: 10, color: "#0c0" };
+  const range = { min: -5, max: 0, label: "Drained", color: "#00f", effect: "Can barely stand." };
+  const fullBar = { ...energyBar, min: -5, direction: "high_bad", trackingNote: "Rises at work.", ranges: [range] };
+  const brokenBars: Array<[Record<string, unknown>, Record<string, unknown>]> = [
+    [{ min: 10, trackingNote: "Kept." }, { trackingNote: "Kept." }],
+    [{ min: "low", direction: "sideways", trackingNote: 7, ranges: "all" }, {}],
+    [
+      {
+        min: -5,
+        ranges: [range, null, { min: 0, max: 5 }, { min: "0", max: 5, label: "a" }, { min: 6, max: 5, label: "b" }],
+      },
+      { min: -5, ranges: [range] },
+    ],
+    [
+      { ranges: [{ min: 0, max: 5, label: "x".repeat(61), color: 7, effect: 7 }] },
+      { ranges: [{ min: 0, max: 5, label: "x".repeat(60) }] },
+    ],
+    [
+      { trackingNote: "n".repeat(2001), ranges: Array(21).fill({ ...range, effect: "e".repeat(2001) }) },
+      { trackingNote: "n".repeat(2000), ranges: Array(20).fill({ ...range, effect: "e".repeat(2000) }) },
+    ],
+  ];
+  const barsPersona = await requestJson("POST", "/api/characters/personas", 200, {
+    name: "Bars",
+    personaStats: {
+      enabled: true,
+      bars: [fullBar, energyBar, ...brokenBars.map(([parts]) => ({ ...energyBar, ...parts }))],
+    },
+  });
+  const barsRead = [fullBar, energyBar, ...brokenBars.map(([, parts]) => ({ ...energyBar, ...parts }))];
+  const readBars = async (id: string) =>
+    (await requestJson("GET", `/api/characters/personas/${id}`, 200)).personaStats.bars;
+  assert.deepEqual(await readBars(barsPersona.id), barsRead, "a broken part goes, the bar and the card stay");
+  const barsExport = await requestJson("GET", `/api/characters/personas/${barsPersona.id}/export`, 200);
+  const barsImport = await requestJson("POST", "/api/import/marinara", 200, {
+    type: "marinara_persona",
+    version: 1,
+    data: barsExport.data,
+  });
+  assert.deepEqual(await readBars(barsImport.id), barsRead, "an export imports with every part");
+  const barsCopy = await requestJson("POST", `/api/characters/personas/${barsPersona.id}/duplicate`, 200);
+  assert.deepEqual(await readBars(barsCopy.id), barsRead, "a duplicate has every part");
+
   // Unknown extension metadata in trackerCardColors is preserved through export canonicalization.
   const extensionExportId = "persona-extension-export";
   await insertPersonaRows(
