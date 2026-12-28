@@ -19,6 +19,8 @@ interface InlineFieldExpanderOptions {
   /** Names the field in the large editor. Without it the field gets no button: a name, an emoji, a number. */
   title: string | undefined;
   value: string;
+  /** Only the text tells this row from the others, so an edit ends unsaved when a reply changes the text under it. */
+  identifiedByText?: boolean;
   draft: string;
   editing: boolean;
   placeholder?: string;
@@ -38,6 +40,7 @@ interface InlineFieldExpanderOptions {
 export function useInlineFieldExpander({
   title,
   value,
+  identifiedByText,
   draft,
   editing,
   placeholder,
@@ -54,8 +57,14 @@ export function useInlineFieldExpander({
   const [expanded, setExpanded] = useState<boolean | null>(null);
 
   useLayoutEffect(() => {
-    if (!editing) startRef.current = { title, value };
-  }, [editing, title, value]);
+    if (!editing) {
+      startRef.current = { title, value };
+    } else if (identifiedByText && value !== startRef.current.value) {
+      if (expanded) setExpanded(false);
+      // The text the edit began with counts as unchanged, so nothing is saved.
+      onCommit(startRef.current.value);
+    }
+  }, [editing, expanded, identifiedByText, onCommit, title, value]);
 
   useLayoutEffect(() => {
     const field = fieldRef.current;
