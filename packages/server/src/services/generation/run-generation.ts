@@ -3888,6 +3888,7 @@ export function createGenerationRunner(
               JSON.stringify(agent.settings),
             ]),
             ...(persona?.customFields?.map((field) => field.trackingNote ?? "") ?? []),
+            ...personaStatBars.map((bar) => bar.trackingNote ?? ""),
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",

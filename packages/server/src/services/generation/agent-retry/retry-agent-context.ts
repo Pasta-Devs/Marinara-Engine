@@ -495,6 +495,7 @@ export async function buildRetryAgentContext(args: {
           visibleAnchor: lastAssistant ? resolveVisibleGameStateAnchor([lastAssistant]) : null,
         })
       : null;
+  const personaStatBars = configuredPersonaStatBars(personaContext.personaStats);
   const promptMacroContext = await buildPromptMacroContext({
     db,
     worldState: promptWorldState,
@@ -523,6 +524,7 @@ export async function buildRetryAgentContext(args: {
       // Agent prompts and the author's note too, so `{{include::...}}` in them has lorebooks to read (#7212).
       ...resolvedAgents.flatMap((agent) => [agent.promptTemplate, JSON.stringify(agent.settings)]),
       ...(personaContext.customFields?.map((field) => field.trackingNote ?? "") ?? []),
+      ...personaStatBars.map((bar) => bar.trackingNote ?? ""),
       typeof chatMeta.authorNotes === "string" ? chatMeta.authorNotes : "",
     ],
   });
@@ -1000,7 +1002,7 @@ export async function buildRetryAgentContext(args: {
       : null,
     wrapFormat,
     characterFieldsOff,
-    personaStatBars: configuredPersonaStatBars(personaContext.personaStats),
+    personaStatBars,
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,
