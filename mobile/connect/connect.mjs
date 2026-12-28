@@ -42,12 +42,33 @@ const capacitor = /** @type {any} */ (window).Capacitor;
 
 /**
  * Calls HostPlugin.
- * @param {"state" | "confirmAdult" | "acceptTerms" | "leave" | "connect" | "startOnPhone" | "openSettings"} method
+ * @param {"state" | "ageRangeDue" | "ageRange" | "confirmAdult" | "acceptTerms" | "leave" | "connect" | "startOnPhone" | "openSettings"} method
  * @param {Record<string, string | boolean | number>} [options]
  * @returns {Promise<any>}
  */
 async function callHost(method, options = {}) {
   return capacitor.nativePromise("Host", method, options);
+}
+
+const isIos = () => Boolean(capacitor && capacitor.getPlatform && capacitor.getPlatform() === "ios");
+
+/** How long iOS may take to say whether the law has the app ask for Apple's age range. The screen's own question shows then. */
+const AGE_RANGE_DUE_MS = 5000;
+
+/**
+ * Whether the person is an adult as Apple tells it, on an iPhone or iPad in a place whose law has apps ask Apple
+ * (HostPlugin.swift). Undefined everywhere else, and when the person does not share it.
+ * @returns {Promise<boolean | undefined>}
+ */
+async function declaredAdult() {
+  if (!isIos()) return undefined;
+  const { due } = await Promise.race([
+    callHost("ageRangeDue").catch(() => ({})),
+    new Promise((resolve) => setTimeout(() => resolve({}), AGE_RANGE_DUE_MS)),
+  ]);
+  if (!due) return undefined;
+  const { adult } = await callHost("ageRange").catch(() => ({}));
+  return adult;
 }
 
 /** @template {HTMLElement} [T=HTMLElement] @param {string} selector */
@@ -356,8 +377,7 @@ scanButton.addEventListener("click", async () => {
   // Not the field, which would bring the keyboard up.
   scanButton.focus();
   if (!error) return;
-  const isIos = capacitor && capacitor.getPlatform && capacitor.getPlatform() === "ios";
-  errorText.textContent = strings.scan.errors[error === "refused" && isIos ? "refused_ios" : error];
+  errorText.textContent = strings.scan.errors[error === "refused" && isIos() ? "refused_ios" : error];
   settingsButton.hidden = error !== "refused";
 });
 settingsButton.addEventListener("click", () => void callHost("openSettings"));
@@ -380,10 +400,12 @@ async function start() {
   // Without the app's bridge nothing opens, and the box says why.
   if (capacitor && !(state.adult && (state.terms || 0) >= termsVersion)) {
     await drawing;
+    const declared = state.adult ? undefined : await declaredAdult();
     find("main").hidden = true;
     // An answer that could not be saved keeps nobody out: the next start asks again.
     await askFirst({
       adult: Boolean(state.adult),
+      declared,
       onYes: () => void callHost("confirmAdult").catch(() => {}),
       // Android closes the app. An iPhone lets no app close itself, and the screen says that the person can.
       onNo: () => void callHost("leave").catch(() => {}),
