@@ -1366,21 +1366,18 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
 
     const permittedResults = results.filter((result) => customAgentCanEmitRetryResult(result, resolvedAgents));
     if (abortController.signal.aborted) return;
-    if (backfillStep) {
-      backfillStep.onResults(
-        nonLorebookAgents.map((entry) => entry.resolved),
-        permittedResults,
-      );
-    } else {
-      await persistRetryResults(
-        agentsStore,
-        chatId,
-        retryMessageId,
-        permittedResults,
-        new Map([...customLorebookReadBehindTargets].map(([agentId, target]) => [agentId, target.messageId])),
-        abortController.signal,
-      );
-    }
+    await persistRetryResults(
+      agentsStore,
+      chatId,
+      retryMessageId,
+      backfillStep ? [] : permittedResults,
+      new Map([...customLorebookReadBehindTargets].map(([agentId, target]) => [agentId, target.messageId])),
+      abortController.signal,
+    );
+    backfillStep?.onResults(
+      nonLorebookAgents.map((entry) => entry.resolved),
+      permittedResults,
+    );
     for (const entry of lorebookKeeperRunEntries) {
       if (abortController.signal.aborted) return;
       try {
