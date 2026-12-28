@@ -161,6 +161,11 @@ test("Sync from card brings the card's bars into the chat", async ({ page, reque
     expect(saved.ok(), await saved.text()).toBeTruthy();
   };
   const savedBars = async () => (await (await request.get(`/api/chats/${chat.id}/game-state`)).json()).personaStats;
+  // On a phone the message lies over the panel's buttons until it is closed.
+  const expectMessage = async (text: string) => {
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Close toast" }).first().click();
+  };
   const stamina = { name: "Stamina", value: 5, max: 5, color: "#f97316" };
   const mana = { name: "Mana", value: 3, max: 9, color: "#3b82f6" };
   const grit = { name: "Grit", value: 1, max: 2, color: "#a855f7" };
@@ -177,17 +182,17 @@ test("Sync from card brings the card's bars into the chat", async ({ page, reque
     await panel.getByRole("button", { name: "Open tracker settings", exact: true }).click();
     const sync = panel.getByRole("button", { name: "Sync from card", exact: true });
     await sync.click();
-    await expect(page.getByText("Added: Mana. Updated: Stamina.", { exact: true })).toBeVisible();
+    await expectMessage("Added: Mana. Updated: Stamina.");
     await expect(panel.getByText("Mana", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     expect(await savedBars()).toEqual([stamina, mana]);
     await sync.click();
-    await expect(page.getByText("The trackers already match the cards.", { exact: true })).toBeVisible();
+    await expectMessage("The trackers already match the cards.");
 
     await setBars([stamina, mana, grit]);
     await panel.getByRole("button", { name: "Open in State Editor", exact: true }).click();
     const editor = page.getByRole("dialog", { name: "State Editor" });
     await editor.getByRole("button", { name: "Sync from card", exact: true }).click();
-    await expect(page.getByText("Added: Grit.", { exact: true })).toBeVisible();
+    await expectMessage("Added: Grit.");
     await expect(editor.getByText("Editing", { exact: false }).first()).toBeVisible();
     expect(await savedBars()).toEqual([stamina, mana, grit]);
   } finally {
