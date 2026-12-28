@@ -1,8 +1,10 @@
 // The introduction to AI roleplay (#11696): its cards, and the way through them
 //
-// Data and plain functions only: no React, no page, no store. The component (AiIntroduction.tsx) takes a snapshot of the
+// Data and plain functions only: no React, no page, no store. Only whether the app runs on a phone's own core is read
+// here, once. The component (AiIntroduction.tsx) takes a snapshot of the
 // app and asks here what to show and whether a card's action is done. The words are an approved script, in
 // en.json under `onboarding.introduction`; a name in bold is the app's own label, filled in from the control's own key.
+import { RUNS_ON_PHONE } from "./build-flags";
 import type { MariPose } from "./mari-work-animations";
 import {
   FIRST_INTRODUCTION_CARD_ID,
@@ -244,7 +246,30 @@ function madeChat(snapshot: IntroductionSnapshot, state: IntroductionState): Int
   return snapshot.chat && snapshot.chat.id === state.made.chat ? snapshot.chat : null;
 }
 
-export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
+/**
+ * A phone's own core has no browser of shared cards. There, whoever does not write a character brings a card file: this
+ * card stands in for the browser's.
+ */
+const FILE_CARD: IntroductionCard = {
+  id: "pick-file",
+  section: "character",
+  kind: "action",
+  when: picks,
+  textKey: "onboarding.introduction.cards.pickFile",
+  labels: { importExport: "ui.librarytoolbar.importExport", import: "ui.librarytoolbar.import" },
+  pose: "explaining",
+  place: "characters",
+  targets: [
+    { at: '[data-tour="character-files"]', window: true },
+    { at: '[data-tour="import-choice"]' },
+    { at: '[data-tour="import-characters"]' },
+    ...toPanel("characters"),
+  ],
+  // A window that stays open has something to say about the file.
+  done: (snapshot, state) => !!state.made.character && snapshot.modal !== "import-character",
+};
+
+const ALL_CARDS: readonly IntroductionCard[] = [
   // What this is
   {
     id: FIRST_INTRODUCTION_CARD_ID,
@@ -277,7 +302,10 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     pose: "thinking",
     choices: [
       { textKey: "onboarding.introduction.choices.write", choose: { character: "write" } },
-      { textKey: "onboarding.introduction.choices.pick", choose: { character: "pick" } },
+      {
+        textKey: RUNS_ON_PHONE ? "onboarding.introduction.choices.pickFile" : "onboarding.introduction.choices.pick",
+        choose: { character: "pick" },
+      },
     ],
   },
   {
@@ -739,6 +767,10 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     pose: "wave",
   },
 ];
+
+export const INTRODUCTION_CARDS = RUNS_ON_PHONE
+  ? ALL_CARDS.flatMap((card) => (card.id === "pick-open" ? [FILE_CARD] : card.place === "browser" ? [] : [card]))
+  : ALL_CARDS;
 
 const FIRST_CARD = INTRODUCTION_CARDS[0]!;
 const CARDS_BY_ID = new Map(INTRODUCTION_CARDS.map((card) => [card.id, card]));

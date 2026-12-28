@@ -40,7 +40,7 @@ import { fileURLToPath } from "node:url";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { crc32, deflateSync } from "node:zlib";
-import { buildWebCore, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
+import { buildWebCore, DEFAULT_PRESET, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { bundleWithSwitch, modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
@@ -292,10 +292,22 @@ const watchPackageCode = {
 };
 // Minified, as the app gets it.
 const built = await buildWebCore({ root, minify: true, plugins: [watchPackageCode] }).catch((error: Error) => error);
+// With the default preset as Node has it. The phone's own lacks a choice, so a start on Node's data would replace it.
+const presetOnNode = readFileSync(join(root, DEFAULT_PRESET));
+const shippedManifest = await writeShippedFiles({ root, out: scratch });
 const appFiles = {
-  manifest: await writeShippedFiles({ root, out: scratch }),
+  manifest: {
+    ...shippedManifest,
+    files: shippedManifest.files.map((file) =>
+      file.path === DEFAULT_PRESET ? { ...file, size: presetOnNode.length } : file,
+    ),
+  },
   read: async (path: string) =>
-    new Uint8Array(await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
+    new Uint8Array(
+      path === DEFAULT_PRESET
+        ? presetOnNode
+        : await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/"))),
+    ),
 };
 function loadBundle(): Promise<Entry> {
   if (built instanceof Error) throw new Error(`The phone build did not bundle: ${built.message}`);

@@ -14,6 +14,7 @@
 //   screen at once, and stay where they were when the phone cannot save them. A computer's client has none.
 // - Custom script tools are off on a phone, and the tool editor names the switch in Settings. Once that is on, the
 //   editor offers a script.
+// - The button to the browser of shared cards is grey on a phone, and a tap says why.
 // - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - The switch for Android's status bar is there in the old Android app (by that app's User-Agent), and nowhere else.
@@ -337,13 +338,18 @@ const FROM_OTHER_IPHONE = {
   notDownloadedHere: true,
 };
 
+/** The button to the browser of shared cards, personas or lorebooks: grey on a phone, where a tap says why. */
+const downloadButton = (name: "Characters" | "Personas" | "Lorebooks"): Find => {
+  return (page) => page.locator(`[data-tour="download-${name.toLowerCase()}"]`);
+};
+
 const SCREENS: Screen[] = [
   {
     name: "Home",
     stays: button("Ask Professor Mari"),
     both: [text(/I can also create characters/u)],
-    // The keys that open the search.
-    hidden: [text(/and type it\.$/u)],
+    // The keys that open the search, and the link to Ko-fi.
+    hidden: [text(/and type it\.$/u), (page) => page.locator('a[href*="ko-fi.com"]').filter({ visible: true })],
     asks: ["/api/sidecar/status", "/api/updates/channel", "/api/access/status", "/api/access/refusals"],
   },
   {
@@ -366,6 +372,12 @@ const SCREENS: Screen[] = [
     stays: text("Upgrading Marinara Engine"),
     hidden: [text("Also on disk at:")],
   },
+  ...(["Characters", "Personas", "Lorebooks"] as const).map((name): Screen => ({
+    name: `the panel of ${name}`,
+    open: (page) => openPanel(page, name),
+    stays: downloadButton(name),
+    says: [(page) => downloadButton(name)(page).and(page.locator('[aria-disabled="true"]'))],
+  })),
   {
     name: "Connections",
     open: connections("Accounts"),
@@ -673,7 +685,7 @@ const SCREENS: Screen[] = [
     },
     stays: (page) => page.locator("#omnibar-setting-mari-permissions-mode"),
     both: [(page) => page.locator("#omnibar-setting-mari-skill-gate")],
-    hidden: [(page) => page.locator("#omnibar-setting-mari-runtime")],
+    hidden: [(page) => page.locator("#omnibar-setting-mari-runtime"), text("Prof. Mari loves Dottore")],
   },
   {
     name: "a search of the settings for her runtime",
@@ -694,7 +706,7 @@ const SCREENS: Screen[] = [
     name: "Settings, Appearance",
     open: settings("Appearance"),
     stays: text("Visual Style"),
-    hidden: [button("Open Fonts Folder")],
+    hidden: [button("Open Fonts Folder"), (page) => page.locator('[data-chat-widget-preset-option="dottore"]').first()],
   },
   {
     name: "Settings, Images & Video",
@@ -784,6 +796,12 @@ const SCREENS: Screen[] = [
     stays: (page) => page.locator("#global-omnibar-results"),
     // The setting's own row, by its id: a guide that names the word is found on both.
     hidden: [(page) => page.locator('[id="omnibar-settings-section-detail:multiplayer"]')],
+  },
+  {
+    name: "what the omnibar finds for the card browser",
+    open: omnibar("card browser"),
+    stays: (page) => page.locator("#global-omnibar-results"),
+    hidden: [(page) => page.locator('[id^="omnibar-"][id$="card-browser"]')],
   },
 ];
 
@@ -1089,6 +1107,19 @@ for (const { size, viewport } of [
       );
       const rows = page.getByRole("listitem").getByRole("button", { name: /for the test/u });
       await expect(rows).toHaveText([/^Combat/u, /^Chess.*No phone version yet$/u]);
+      await leave(page);
+    });
+
+    test("a tap on Download for characters says that this app has no card browser", async () => {
+      const { page } = await visit(
+        context,
+        phone,
+        SCREENS.find(({ name }) => name === "the panel of Characters")!,
+      );
+      // Playwright does not tap what is announced as unavailable, unless it is made to.
+      await downloadButton("Characters")(page).click({ force: true });
+      await expect(toast(page)).toHaveText(/^Downloading cards isn't available in this version of the app/u);
+      await expect(downloadButton("Characters")(page)).toBeVisible();
       await leave(page);
     });
 

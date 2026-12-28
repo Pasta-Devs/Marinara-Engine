@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import type { PersonalExtensionContributionSurface } from "@marinara-engine/shared";
@@ -45,7 +46,7 @@ export const PANEL_CONFIG: Record<string, PanelConfig> = {
     title: "Characters",
     icon: <Users size="0.875rem" />,
     gradientClass: "mari-panel-gradient-surface mari-panel-gradient--characters",
-    helpKey: "navigation.sidebarHelp.characters",
+    helpKey: RUNS_ON_PHONE ? "navigation.sidebarHelp.charactersOnPhone" : "navigation.sidebarHelp.characters",
   },
   lorebooks: {
     title: "Lorebooks",
@@ -74,7 +75,7 @@ export const PANEL_CONFIG: Record<string, PanelConfig> = {
     title: "Personas",
     icon: <VenetianMask size="0.875rem" />,
     gradient: "from-emerald-400 to-teal-500",
-    helpKey: "navigation.sidebarHelp.personas",
+    helpKey: RUNS_ON_PHONE ? "navigation.sidebarHelp.personasOnPhone" : "navigation.sidebarHelp.personas",
   },
   settings: {
     title: "Settings",
