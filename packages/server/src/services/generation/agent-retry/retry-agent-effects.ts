@@ -132,6 +132,7 @@ import type { GameNpc } from "@marinara-engine/shared";
 import {
   applyAgentResultEffect,
   personaWardrobeOwner,
+  type AgentResultEffectOrigin,
   type BackgroundEffectTarget,
   type LorebookEffectTarget,
   type SpriteEffectTarget,
@@ -151,6 +152,10 @@ import { retryLorebookImageEntries, retryIllustratorClipCast, readRetryTextRewri
 
 export async function applyRetryResultEffects(args: {
   db: DB;
+  origin?: AgentResultEffectOrigin;
+  strict?: boolean;
+  /** The quests in the results are the whole list (a tracker backfill that replaces the old values). */
+  replaceQuests?: boolean;
   reply: any;
   chatId: string;
   chat: any;
@@ -184,6 +189,7 @@ export async function applyRetryResultEffects(args: {
 }) {
   const {
     db,
+    origin = "retry",
     reply,
     chatId,
     chat,
@@ -344,6 +350,7 @@ export async function applyRetryResultEffects(args: {
     personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
     personaCustomFields: agentContext.persona?.customFields,
     personaWardrobe: personaWardrobeOwner(agentContext.persona),
+    replaceQuests: args.replaceQuests,
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
     loadSnapshot: loadRetryTargetGameStateSnapshot,
     emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),
@@ -570,6 +577,7 @@ export async function applyRetryResultEffects(args: {
     chat?.mode === "game"
       ? storyScenesOf(retryMessageId ? (await chats.getMessage(retryMessageId))?.extra : null)
       : null;
+  const strict = args.strict ? { afterAll: [] as Array<() => void> } : undefined;
   for (const result of sortedResults) {
     if (signal.aborted) return;
     if (result.success && result.type === "text_rewrite" && result.data && typeof result.data === "object") {
@@ -698,7 +706,8 @@ export async function applyRetryResultEffects(args: {
     // Background agent and lorebook updates so far, #9508). Sprite expressions were validated before the SSE send;
     // this saves them.
     await applyAgentResultEffect(result, {
-      origin: "retry",
+      origin,
+      strict,
       chatId,
       messageId: retryMessageId,
       swipeIndex: retrySwipeIndex,
@@ -1556,6 +1565,7 @@ export async function applyRetryResultEffects(args: {
       }
     }
   }
+  for (const start of strict?.afterAll ?? []) start();
 
   assertRetryActive();
   const illustratorResult = sortedResults.find(

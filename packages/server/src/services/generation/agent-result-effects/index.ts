@@ -20,6 +20,7 @@ export { CHARACTER_TRACKER_STEPS, loadTrackerChatCards } from "./character-track
 export { personaWardrobeOwner } from "./tracker-wardrobe.js";
 export type {
   AgentResultEffectDeps,
+  AgentResultEffectOrigin,
   BackgroundEffectTarget,
   LorebookEffectTarget,
   SpriteEffectTarget,
