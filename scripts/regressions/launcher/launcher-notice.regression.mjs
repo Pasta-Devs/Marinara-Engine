@@ -382,7 +382,7 @@ try {
     noticeAt(start(updating, launcher), false);
     assert.equal(git(updating, "rev-parse", "HEAD"), ordinary, `${launcher} must still update to an ordinary target`);
 
-    // A listed channel follows its own branch. Any other branch follows main, where it already is.
+    // A listed channel follows its own branch. Any other branch follows main.
     const listed = install("ui/listed", ordinary, listedTip);
     start(listed, launcher);
     assert.equal(
@@ -390,7 +390,27 @@ try {
       listedTip,
       `${launcher} must update a listed channel from its branch`,
     );
-    const unlisted = install("ui/unlisted", ordinary, unlistedTip);
+    // One whose branch cannot fast-forward, here for a commit made in the install, is reset to it, as main and staging are.
+    const diverged = install("ui/listed", ordinary, listedTip);
+    git(
+      diverged,
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.com",
+      "commit",
+      "--quiet",
+      "--allow-empty",
+      "-m",
+      "local",
+    );
+    start(diverged, launcher);
+    assert.equal(
+      git(diverged, "rev-parse", "HEAD"),
+      listedTip,
+      `${launcher} must reset a listed channel that diverged`,
+    );
+    const unlisted = install("ui/unlisted", first, unlistedTip);
     start(unlisted, launcher);
     assert.equal(git(unlisted, "rev-parse", "HEAD"), ordinary, `${launcher} must follow main on an unlisted branch`);
 
