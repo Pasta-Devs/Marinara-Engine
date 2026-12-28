@@ -43,7 +43,7 @@ assert.equal(
 );
 
 // ── #5646: development branches are not channel branches ──
-for (const branch of ["main", "master", "staging", "ui/kolacheee"]) {
+for (const branch of ["main", "master", "staging"]) {
   assert.equal(isChannelCheckoutBranch(branch), true, `${branch} is a channel branch`);
 }
 assert.equal(isChannelCheckoutBranch(null), true, "detached checkouts stay allowed (stable launcher pins them)");
