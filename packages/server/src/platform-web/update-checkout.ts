@@ -31,11 +31,7 @@ export const isGitInstall: typeof Platform.isGitInstall = () => false;
 export const getInstallType: typeof Platform.getInstallType = (gitInstall) => (gitInstall ? "git" : "standalone");
 /** The channel a branch names, else stable, as for an install that is not a checkout. */
 export const getUpdateChannelForCheckout: typeof Platform.getUpdateChannelForCheckout = async (_root, branch) =>
-  branch === UPDATE_CHANNELS.staging.branch
-    ? UPDATE_CHANNELS.staging
-    : branch === UPDATE_CHANNELS.overhaul.branch
-      ? UPDATE_CHANNELS.overhaul
-      : UPDATE_CHANNELS.stable;
+  branch === UPDATE_CHANNELS.staging.branch ? UPDATE_CHANNELS.staging : UPDATE_CHANNELS.stable;
 
 /** Null, as when git cannot answer. */
 export const resolveGitRef: typeof Platform.resolveGitRef = async () => null;

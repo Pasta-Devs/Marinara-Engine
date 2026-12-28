@@ -138,9 +138,9 @@ The `.deb` install cannot replace itself, and neither can an AppImage in a folde
 
 ## Switch to a pre-release channel
 
-The app comes with **Latest Stable**, the newest release. You can switch it to a pre-release branch, such as **Staging/UAT**, to try new features before they are released. Pre-release builds may be unfinished.
+The app comes with **Latest Stable**, the newest release. You can switch it to a pre-release branch, such as **Staging/UAT** or **ui/kolacheee**, to try new features before they are released. Pre-release builds may be unfinished.
 
-1. Open **Settings → Advanced → Server & Updates** and find **Release Channel**.
+1. Open **Settings → Advanced → Updates** and find **Release channel**.
 2. Pick a channel. The line below it says what that channel is.
 3. Click **Switch channel**, then **Accept** in the app's question.
 4. Click **Restart now**, or **Later** to switch the next time you start the app.
@@ -155,7 +155,7 @@ Each time the app starts, it checks whether the channel's branch has a newer ver
 
 ### Go back to Latest Stable
 
-Pick **Latest Stable** under **Release Channel**, click **Switch channel**, then restart the app. The app deletes the channel's files at the next start.
+Pick **Latest Stable** under **Release channel**, click **Switch channel**, then restart the app. The app deletes the channel's files at the next start.
 
 If the channel already saved your data in a newer storage format, the app refuses to switch back, because Latest Stable cannot open that data. Stay on the channel until Latest Stable has caught up, or restore the copy in `storage-backups`.
 
@@ -292,7 +292,7 @@ The copy stays on the disk with its changes, and the app uses it again when you 
 - **Speech-to-text**, the microphone button in chat inputs, does not work in the app's window. Choose **Open in browser** in the menu of the tray icon and dictate there, in a browser that supports it, such as Chrome or Safari. On a Mac, the app cannot use the microphone at all.
 - **Spell-check** on Windows and Linux follows your system's language and works without an internet connection in English, French, German, Hindi, Korean, Polish, Portuguese, Russian and Spanish. For any other language, there is no spell-check on Linux, and Windows uses its own if it has that language installed. macOS uses its own spell-checker.
 - **Right-click** an underlined word to pick a suggestion or choose **Add to dictionary**. On macOS and Windows, **Add to dictionary** also puts the word in the system's dictionary, which other programs use. In any text field, a right-click offers **Cut**, **Copy** and **Paste**.
-- **Updates** come from the app itself. **Settings** has **Release Channel** but no **Apply Update**. See [Switch to a pre-release channel](#switch-to-a-pre-release-channel).
+- **Updates** come from the app itself. **Settings** has **Release channel** but no **Apply update**. See [Switch to a pre-release channel](#switch-to-a-pre-release-channel).
 
 ## Uninstall the app
 

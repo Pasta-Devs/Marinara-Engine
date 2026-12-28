@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRightLeft } from "lucide-react";
+import { AlertTriangle, ArrowRightLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useDesktopChannel, useSwitchDesktopChannel } from "../../../hooks/use-desktop-channel";
 import { toastError } from "../../../lib/error-text";
@@ -58,9 +58,16 @@ export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
           className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
         />
       </div>
-      <p id={noteId} className={`px-1.5 ${SETTINGS_HINT_CLASS}`}>
-        {warning ?? t("settings.desktopChannel.note")}
-      </p>
+      {warning ? (
+        <div className="flex items-start gap-1.5 rounded-lg bg-[var(--warning)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--warning)] ring-1 ring-[var(--warning)]/30">
+          <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
+          <span id={noteId}>{warning}</span>
+        </div>
+      ) : (
+        <p id={noteId} className={`px-1.5 ${SETTINGS_HINT_CLASS}`}>
+          {t("settings.desktopChannel.note")}
+        </p>
+      )}
       {status && (
         <p role="status" className={`px-1.5 ${SETTINGS_HINT_CLASS}`}>
           {status}
