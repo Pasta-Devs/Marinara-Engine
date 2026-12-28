@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ArrowRightLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -14,14 +14,25 @@ import { SETTINGS_HINT_CLASS, SettingsButton } from "./SettingControls";
 export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
   const { t } = useTranslation();
   const noteId = useId();
-  const state = useDesktopChannel();
+  // While the app's question is still open, the answer comes later: follow the state until it does.
+  const [waiting, setWaiting] = useState(false);
+  const state = useDesktopChannel({ follow: waiting });
   const [picked, setPicked] = useState<string | null>(null);
+  const chosen = state?.channel?.id ?? "stable";
+  useEffect(() => setWaiting(false), [chosen]);
+  useEffect(() => {
+    if (!waiting) return;
+    const stop = setTimeout(() => setWaiting(false), 10 * 60_000);
+    return () => clearTimeout(stop);
+  }, [waiting]);
   const switchChannel = useSwitchDesktopChannel(
     ({ answer, message }) => {
       if (answer === "busy") toast.info(t("settings.desktopChannel.busy"));
-      else if (answer === "refused" && message) toast.error(message);
-      else if (answer === "no-answer") toast.info(t("settings.sourceMode.questionOpen"));
-      else if (answer === "not-available") toast.error(t("settings.sourceMode.failed"));
+      else if (answer === "refused") toast.error(message || t("settings.sourceMode.failed"));
+      else if (answer === "no-answer") {
+        setWaiting(true);
+        toast.info(t("settings.sourceMode.questionOpen"));
+      } else if (answer === "not-available") toast.error(t("settings.sourceMode.failed"));
     },
     (error) => toastError(error, t("settings.sourceMode.failed")),
   );

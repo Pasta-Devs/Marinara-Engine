@@ -11,7 +11,7 @@ const isRefused = (error: unknown) => error instanceof ApiError && error.status 
  * The installed desktop app's release channel, or undefined where a page has no say in it: only the app's own window
  * gets an answer, and any other client of that app's Engine is refused.
  */
-export function useDesktopChannel() {
+export function useDesktopChannel({ follow = false } = {}) {
   const { data } = useQuery({
     queryKey: desktopChannelKeys.state,
     queryFn: () => api.get<DesktopChannelState>(PATH),
@@ -21,7 +21,7 @@ export function useDesktopChannel() {
     refetchInterval: ({ state }) => {
       // The first answer can fail to come, and the picker would stay away.
       if (!state.data) return state.error && !isRefused(state.error) ? 10_000 : false;
-      return state.data.available && state.data.work ? 5_000 : false;
+      return state.data.available && (state.data.work || follow) ? 5_000 : false;
     },
   });
   return data?.available ? data : undefined;

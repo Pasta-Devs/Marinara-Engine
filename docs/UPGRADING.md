@@ -199,8 +199,8 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 - **Latest Stable:** tagged `vX.Y.Z` releases. This is the normal choice.
 - **Staging/UAT:** pre-release tester builds, which may be unfinished. Choosing it shows the warning "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- **ui/kolacheee:** kolacheee's alternative UI/UX branch, with the layout these guides describe. It receives daily staging updates and may contain some differences of its own. Back up your app data first: once it upgrades your data, **Latest Stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here. Docker has no image for it.
-- Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository.
+- **ui/kolacheee:** kolacheee's alternative UI/UX branch, with the layout these guides describe. It receives daily staging updates and may contain some differences of its own. Back up your app data first: once it upgrades your data, **Latest Stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here.
+- Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest Stable and Staging/UAT, because only those two have images.
 
 The desktop app has its own **Release channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel).
 

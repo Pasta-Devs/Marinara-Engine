@@ -7,7 +7,7 @@
 // once a channel is chosen or asked about, and lends it what it needs of the shell.
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { cp, rm } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 import { app, session } from "electron";
@@ -54,6 +54,8 @@ const LIST_LIMIT = 64 * 1024;
 const PNPM_LIMIT = 64 * 1024 * 1024;
 const EARLY_MS = 60_000;
 const START_LIMIT_MS = 5 * 60_000;
+/** The folders the app makes for a channel's copy (channelPlaces): <id>-<first 8 of the commit>. */
+const COPY_NAME = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?-[0-9a-f]{8}$/u;
 
 /** The Node program that runs a copy, as in source mode. */
 function nodeProgram() {
@@ -345,9 +347,9 @@ export function createChannelMode(shell) {
    * and before one that writes a newer format the app copies the store, because no older Engine opens it after that.
    * Runs while no server runs.
    * @param {Channel} channel @param {import("./source-copy.mjs").CopyPlaces} places
-   * @param {(line: string, done: number) => void} show
+   * @param {(line: string, done: number) => void} show @param {AbortSignal} [signal]
    */
-  async function beforeStart(channel, places, show) {
+  async function beforeStart(channel, places, show, signal = new AbortController().signal) {
     const format = copyFormat(places);
     const store = shell.store();
     const data = dataFormat(store);
@@ -366,10 +368,13 @@ export function createChannelMode(shell) {
         recursive: true,
         errorOnExist: true,
         force: false,
-        filter: (source) => basename(source) !== ".writer-lease",
+        // Cancel stops the copy at the next file, and the copy does not start.
+        filter: (source) => !signal.aborted && basename(source) !== ".writer-lease",
       });
+      signal.throwIfAborted();
     } catch (error) {
       await rm(backup, { recursive: true, force: true });
+      if (signal.aborted) throw error;
       throw new SourceError("other", t("desktop.channel.backupFailed", { detail: String(error) }));
     }
     backedUp = backup;
@@ -390,9 +395,15 @@ export function createChannelMode(shell) {
     }
     if (running) keep.add(running);
     for (const name of inUse) keep.add(name);
+    // Only what the app made goes: a channel's copy (<id>-<commit>) or its tools beside it, never a folder someone put
+    // here, nor the data, wherever it was moved.
+    const data = [shell.dataDir(), shell.store()].filter(Boolean).map((path) => resolve(String(path)));
     for (const name of names) {
       const copy = name.endsWith(".tools") ? name.slice(0, -6) : name;
-      if (!keep.has(copy)) await remove(join(home, name));
+      if (keep.has(copy) || !COPY_NAME.test(copy)) continue;
+      const path = resolve(home, name);
+      if (data.some((held) => held === path || held.startsWith(`${path}${sep}`))) continue;
+      await remove(path);
     }
   }
 
@@ -508,10 +519,8 @@ export function createChannelMode(shell) {
       const data = ready && dataFormat(shell.store());
       if (ready && (data === null || data === copyFormat(ready))) return;
       if (ready) {
-        const result = await run(
-          "switching",
-          t("desktop.channel.starting", { label: channel.label }),
-          (_signal, show) => beforeStart(channel, ready, show),
+        const result = await run("switching", t("desktop.channel.starting", { label: channel.label }), (signal, show) =>
+          beforeStart(channel, ready, show, signal),
         );
         // Without its storage check the copy does not start: cancelled, the built-in Engine runs this time.
         if (result !== "done") {
@@ -527,7 +536,7 @@ export function createChannelMode(shell) {
         async (signal, show) => {
           const commit = await newestCommit(channel.branch, signal);
           const places = await makeCopy(channel, commit, signal, show);
-          await beforeStart(channel, places, show);
+          await beforeStart(channel, places, show, signal);
           useCommit(channel, commit);
         },
       );
@@ -537,6 +546,8 @@ export function createChannelMode(shell) {
         return;
       }
       why = result === "cancelled" ? t("desktop.channel.cancelled") : typeof result === "object" ? result.failed : null;
+      // Whatever was built, it does not start without its storage check: the built-in Engine runs this time.
+      givenUp = true;
       if (why) tellBuiltIn(why);
     },
 
@@ -548,7 +559,12 @@ export function createChannelMode(shell) {
         channel: channel
           ? { id: channel.id, label: channel.label, branch: channel.branch, commit: channel.commit ?? null }
           : null,
-        running: startedAt > 0 && !cannotOpen,
+        // The copy of this channel runs, not one of a channel chosen before that waits for the next start.
+        running:
+          !!channel?.commit &&
+          running === basename(channelPlaces(home, channel, channel.commit).folder) &&
+          startedAt > 0 &&
+          !cannotOpen,
         work: work?.kind ?? null,
         problem: why,
       };
@@ -781,7 +797,9 @@ export function createChannelMode(shell) {
         return isListed(text, wanted);
       } catch (error) {
         log(`The list of channels could not be read (${error}).`);
-        return false;
+        // No list on GitHub lists nothing. Otherwise the list was not read, which a later try can change.
+        if (error instanceof SourceError && error.reason === "not-found") return false;
+        return { unread: sentence(error) };
       }
     },
   };

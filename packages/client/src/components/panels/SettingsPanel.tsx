@@ -9354,7 +9354,16 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     },
   });
 
+  // A check for another channel starts with no answer: the list the last check gave stays until it has one, so a channel
+  // only that list had stays picked.
+  const [lastCheckedChannels, setLastCheckedChannels] = useState<
+    NonNullable<typeof updateCheck.data>["channels"] | null
+  >(null);
+  useEffect(() => {
+    if (updateCheck.data?.channels) setLastCheckedChannels(updateCheck.data.channels);
+  }, [updateCheck.data?.channels]);
   const updateChannelOptions = updateCheck.data?.channels ??
+    lastCheckedChannels ??
     installedChannel.data?.channels ?? [
       { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
       {

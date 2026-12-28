@@ -1021,6 +1021,13 @@ async function superviseServer() {
       await Promise.all([source?.stop(STOP_TIMEOUT_MS), channel?.stop(STOP_TIMEOUT_MS)]);
       return app.exit(lastCode);
     }
+    // What a restart of the Engine asked to do between two starts runs first, so a move that came at the same time does
+    // not lose it.
+    if (betweenStarts) {
+      const between = betweenStarts;
+      betweenStarts = null;
+      await between().catch((error) => process.stderr.write(`\n  [WARN] Before the next start: ${error}\n\n`));
+    }
     if (move) {
       if (move.placed) goBack(move);
       else await moveDataFolder(move);
@@ -1031,11 +1038,6 @@ async function superviseServer() {
       const saved = blocked || (lastCode === 0 && !!dataDir && stoppedCleanly(dataDir, child.pid));
       if (await installNow(installing, saved)) return;
       continue;
-    }
-    if (changingEngine && betweenStarts) {
-      const between = betweenStarts;
-      betweenStarts = null;
-      await between().catch((error) => process.stderr.write(`\n  [WARN] Before the next start: ${error}\n\n`));
     }
     if (changingEngine || (copy && runner?.stoppedEarly(wasReady, lastCode, lastSaid))) continue;
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
@@ -1176,7 +1178,18 @@ async function channelMode() {
 }
 
 /** Downloads, checks and builds the copy of the source, then runs the Engine from it. */
-export const turnOnSourceMode = async () => (await sourceMode()).turnOn();
+export const turnOnSourceMode = async () => {
+  // As in Settings: a chosen release channel and source mode never run together.
+  const refused = settings.channel ? (await channelMode()).sourceModeRefused() : null;
+  if (refused) {
+    void showMessage(
+      { type: "warning", message: refused, buttons: [t("desktop.button.ok")], noLink: true },
+      visibleWindow(),
+    );
+    return /** @type {const} */ ({ outcome: "refused" });
+  }
+  return (await sourceMode()).turnOn();
+};
 /** The next start of the server is the built-in Engine again. The copy stays. Returns the error when that was not saved. */
 export const turnOffSourceMode = async () => (await sourceMode()).turnOff();
 /** Builds the copy again after a change in it, then runs the Engine from it. */
