@@ -12205,7 +12205,7 @@
   "ui.characterselect.searchPersonasAndCharacters": "Search personas and characters",
   "ui.characterSheetReference.appearanceOptional": "The description can stay empty: the sheet shows the looks.",
   "ui.characterSheetReference.label": "Use the character sheet as a reference",
-  "ui.characterSheetReference.unsupported": "This image connection can't take reference pictures, so write a description.",
+  "ui.characterSheetReference.unsupported": "This connection can't take reference pictures, so write a description.",
   "ui.chat.activelorebookentriescontent.active": "active • ~",
   "ui.chat.activelorebookentriescontent.currentLocation": "Current location",
   "ui.chat.activelorebookentriescontent.currentLocationLore": "Current location lore",

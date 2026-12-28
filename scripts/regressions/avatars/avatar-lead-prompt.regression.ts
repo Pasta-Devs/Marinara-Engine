@@ -347,13 +347,28 @@ try {
     imageGenerationSource: "novelai",
     apiKey: "fixture",
   });
-  assert.ok(gptImage && novelAi);
-  // The picture windows read from the connection list which image connections would see the sheet.
+  const clipsFromText = await createConnectionsStorage(db).create({
+    name: "Clips from text",
+    provider: "video_generation",
+    baseUrl: "http://127.0.0.1:9",
+    model: "",
+    videoService: "comfyui",
+    videoGenerationSource: "comfyui",
+    comfyuiWorkflow: JSON.stringify({ 1: { class_type: "Text", inputs: { text: "%prompt%" } } }),
+    apiKey: "",
+  });
+  assert.ok(gptImage && novelAi && clipsFromText);
+  // The picture windows read from the connection list which connections would see the sheet.
   const listed = (await app.inject({ method: "GET", url: "/api/connections" })).json() as Array<
     Record<string, unknown>
   >;
   const takesPictures = (id: string) => listed.find((entry) => entry.id === id)?.takesReferencePictures;
-  assert.deepEqual([gptImage.id, novelAi.id, connection.id].map(takesPictures), [true, true, false]);
+  assert.deepEqual([gptImage.id, novelAi.id, connection.id, clipsFromText.id].map(takesPictures), [
+    true,
+    true,
+    false,
+    false,
+  ]);
   const fromSheet = (connectionId: string, purpose: string, extra: Record<string, unknown> = {}) =>
     app.inject({
       method: "POST",
@@ -385,12 +400,25 @@ try {
     const unseen = await fromSheet(connection.id, purpose);
     assert.equal(unseen.statusCode, 400, `${purpose}: DALL-E 3 never sees the sheet`);
     assert.match(unseen.json().error, /can't take reference pictures/u);
-    const drawn = await app.inject({
-      method: "POST",
-      url: "/api/characters/avatar-generation",
-      payload: { connectionId: gptImage.id, name: "Mira", purpose, characterSheetReference: true, stickers: ["happy"] },
-    });
-    assert.equal(drawn.statusCode, 400, `${purpose}: the sheet itself has to come along: ${drawn.body}`);
+    for (const [referenceImages, reason] of [
+      [undefined, /appearance description is required/u],
+      [["not a picture?"], /sheet couldn't be read/u],
+    ] as const) {
+      const drawn = await app.inject({
+        method: "POST",
+        url: "/api/characters/avatar-generation",
+        payload: {
+          connectionId: gptImage.id,
+          name: "Mira",
+          purpose,
+          characterSheetReference: true,
+          stickers: ["happy"],
+          referenceImages,
+        },
+      });
+      assert.equal(drawn.statusCode, 400, `${purpose}: the sheet itself has to come along: ${drawn.body}`);
+      assert.match(drawn.body, reason);
+    }
   }
   for (const purpose of ["character-sheet", "background", "cover"]) {
     const other = await fromSheet(gptImage.id, purpose);

@@ -62,7 +62,10 @@ import {
   referencePictureRoom,
   type ReferencePicture,
 } from "../image/reference-budget.js";
-import { imageConnectionTakesEntryPictures } from "../image/writer-reference-pictures.js";
+import {
+  imageConnectionTakesEntryPictures,
+  imageConnectionTakesReferences,
+} from "../image/writer-reference-pictures.js";
 
 type CharactersStore = {
   getById(id: string, chatId?: string): Promise<{ id: string; data: unknown; avatarPath?: string | null } | null>;
@@ -563,8 +566,10 @@ async function generateSelfie(
   let attachmentWithNames = companionNames;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
   const selfieIncludeCharacterAppearance = args.chatMeta.selfieIncludeCharacterAppearance === true;
-  // With avatar references off, only the sheets of cards that send theirs go (#11975).
-  const includeReferences: ReferencePictureInclusion = selfieUseAvatarReferences || "sheets";
+  // With avatar references off, only the sheets of cards that send theirs go (#11975); none to an image model that
+  // takes no reference pictures.
+  const includeReferences: ReferencePictureInclusion =
+    imageConnectionTakesReferences(imgConnFull) && (selfieUseAvatarReferences || "sheets");
   // A named group is exactly who was named; otherwise a request for "everyone" asks for the whole cast.
   const castNames = isGroupSelfie
     ? [args.charName, ...companionNames]

@@ -34,7 +34,11 @@ import {
   previewSpriteSheetPrompts,
   SpriteGenerationTimeoutError,
 } from "../services/sprites/sprite-generation.js";
-import { prepareAnimatedExpressions, previewAnimatedExpressionPrompts } from "../services/sprites/sprite-animated.js";
+import {
+  prepareAnimatedExpressions,
+  previewAnimatedExpressionPrompts,
+  videoConnectionTakesReferences,
+} from "../services/sprites/sprite-animated.js";
 import { resolveFfmpegCommand } from "../platform/ffmpeg-gif.js";
 import {
   listSpriteCatalog,
@@ -508,6 +512,9 @@ export async function spritesRoutes(app: FastifyInstance) {
     if ((conn as Record<string, unknown>).provider !== "video_generation") {
       return reply.status(400).send({ error: "Selected connection is not a Video Generation connection" });
     }
+    if (!body.appearance?.trim() && !videoConnectionTakesReferences(conn)) {
+      return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
+    }
 
     return previewAnimatedExpressionPrompts(app.db, body, expressions);
   });
@@ -537,6 +544,9 @@ export async function spritesRoutes(app: FastifyInstance) {
     }
     if ((conn as Record<string, unknown>).provider !== "video_generation") {
       return reply.status(400).send({ error: "Selected connection is not a Video Generation connection" });
+    }
+    if (!body.appearance?.trim() && !videoConnectionTakesReferences(conn)) {
+      return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
     }
     try {
       resolveFfmpegCommand();

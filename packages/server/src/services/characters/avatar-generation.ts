@@ -48,6 +48,7 @@ import {
   appearanceMissing,
   appearanceMissingToDraw,
   resolveSheetAppearance,
+  requireReadableSheet,
   SHEET_REFERENCE_UNSUPPORTED_MESSAGE,
   sheetReferenceUnsupported,
 } from "../image/sheet-appearance.js";
@@ -522,6 +523,7 @@ export async function generateAvatarImage(
     // A negative test walks the string; `^[A-Za-z0-9+/=\s]+$` recurses once per character in V8's regexp interpreter.
     .filter((image) => image.startsWith("data:image/") || (image.length > 0 && !/[^A-Za-z0-9+/=\s]/.test(image)))
     .slice(0, 4);
+  requireReadableSheet(request.appearance, referenceImages);
 
   const imgModel = conn.model || "";
   const imgBaseUrl = conn.baseUrl || "https://image.pollinations.ai";

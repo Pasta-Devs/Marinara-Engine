@@ -21,12 +21,13 @@ import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { resolveVideoConnectionFallback } from "../generation/media-connection-fallback.js";
 import { convertMp4ToGif } from "../../platform/ffmpeg-gif.js";
 import { getSharp } from "../image/sharp-runtime.js";
-import { SHEET_APPEARANCE } from "../image/sheet-appearance.js";
+import { requireReadableSheet, SHEET_APPEARANCE } from "../image/sheet-appearance.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import {
   generateVideo,
   resolveVideoReferencePublicUploadOptions,
+  videoConnectionTakesReferencePicture,
   type VideoReferenceImage,
 } from "../video/video-generation.js";
 import { extractBase64ImageData, normalizeLocalImagePath, resolveReferenceImageBase64 } from "./sprite-files.js";
@@ -64,7 +65,7 @@ function getStoredVideoDefaults(raw: unknown) {
   return normalizeVideoGenerationProfile(root[VIDEO_DEFAULTS_STORAGE_KEY]).profile;
 }
 
-function resolveVideoConnection(connection: VideoGenerationConnection) {
+function resolveVideoSource(connection: VideoGenerationConnection) {
   const videoDefaults = connection.defaultParameters
     ? getStoredVideoDefaults(connection.defaultParameters)
     : createDefaultVideoGenerationProfile();
@@ -81,6 +82,19 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
       : rawServiceHint === "google_ai_studio"
         ? inferVideoSource(connection.model || "", connection.baseUrl || "")
         : rawServiceHint;
+  return { videoDefaults, source, serviceHint };
+}
+
+/** Whether a video connection's row sends the reference picture on, which an expression needs with a blank appearance. */
+export function videoConnectionTakesReferences(connection: VideoGenerationConnection): boolean {
+  return videoConnectionTakesReferencePicture({
+    ...resolveVideoSource(connection),
+    comfyWorkflow: connection.comfyuiWorkflow ?? undefined,
+  });
+}
+
+function resolveVideoConnection(connection: VideoGenerationConnection) {
+  const { videoDefaults, source, serviceHint } = resolveVideoSource(connection);
   const isXaiVideo = source === "xai" || serviceHint === "xai";
   const isGoogleVeoVideo = source === "google_veo" || serviceHint === "google_veo";
   const isNanoGptVideo = source === "nanogpt";
@@ -251,8 +265,14 @@ export async function prepareAnimatedExpressions(
     referenceImage = await resolveVideoReferenceImage(ref);
     if (referenceImage) break;
   }
+  requireReadableSheet(body.appearance, [referenceImage]);
   const resolved = resolveVideoConnection(conn as unknown as VideoGenerationConnection);
-  const videoFallback = await resolveVideoConnectionFallback(connections, conn.id);
+  const configuredFallback = await resolveVideoConnectionFallback(connections, conn.id);
+  // A fallback that would never see the sheet is left out: it would draw a stranger.
+  const videoFallback =
+    configuredFallback && (body.appearance?.trim() || videoConnectionTakesReferencePicture(configuredFallback))
+      ? configuredFallback
+      : undefined;
 
   return () =>
     withSpriteGenerationDeadline(

@@ -159,7 +159,7 @@ The **Character Sheet** sits at the top of the **Images** section, above the spr
 
 When you generate an avatar, an outfit picture, stickers, emoji or sprites, tick **Use the character sheet as a reference** to draw them from the sheet. You can then leave the description empty. The box starts ticked when **Use as reference for illustrations** is on, and the avatar's box then starts unticked. You can tick both.
 
-If the box is greyed out, the image connection can't take reference pictures. Pick another connection or write a description.
+If the box is greyed out, the connection can't take reference pictures. Pick another connection or write a description.
 
 ## Export sprites
 

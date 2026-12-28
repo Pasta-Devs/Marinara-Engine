@@ -14,10 +14,11 @@ export function readBlobAsDataUrl(blob: Blob): Promise<string> {
 /** The picture at an app address as a `data:` URL, for a request the server can't read the address from. */
 export async function imageUrlToDataUrl(src: string, errorMessage: string): Promise<string> {
   if (src.startsWith("data:")) return src;
-  const response = await fetch(src);
-  if (!response.ok) throw new Error(errorMessage);
-  const blob = await response.blob();
-  return await readBlobAsDataUrl(blob).catch(() => {
-    throw new Error(errorMessage);
-  });
+  try {
+    const response = await fetch(src);
+    if (response.ok) return await readBlobAsDataUrl(await response.blob());
+  } catch {
+    // Reported below, in the words of the window that asked.
+  }
+  throw new Error(errorMessage);
 }

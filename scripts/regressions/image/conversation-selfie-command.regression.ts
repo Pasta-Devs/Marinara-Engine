@@ -49,7 +49,8 @@ const { createCharacterGalleryStorage } =
   await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
 const { createPersonaGalleryStorage } =
   await import("../../../packages/server/src/services/storage/persona-gallery.storage.js");
-const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
+const { characterDataSchema, parseChatImageGenerationRecord, replaceBuiltInAgentDefinitions } =
+  await import("../../../packages/shared/dist/index.js");
 const { saveLorebookImage } = await import("../../../packages/server/src/services/lorebook/lorebook-images.js");
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -836,6 +837,15 @@ try {
   assert.deepEqual(initImages, [sheetPng], "the sheet goes");
   await selfie({ chatMeta: { ...xaiMeta, selfieUseAvatarReferences: true } });
   assert.deepEqual(initImages, [sheetPng], "and stands in for the avatar with the setting on");
+  // DALL-E 3 never sees a reference picture, so none is prompted for or recorded for Regenerate.
+  const recordedSheets = async () =>
+    (await createGalleryStorage(db).listByChatId(conversation.id)).filter((row) =>
+      parseChatImageGenerationRecord(row.generation)?.references.characterIds.includes(aster.id),
+    ).length;
+  const sheetsSent = await recordedSheets();
+  assert.ok(sheetsSent >= 2, "the pictures drawn from the sheet record its card");
+  assert.doesNotMatch(await selfie({}), /reference images/u);
+  assert.equal(await recordedSheets(), sheetsSent, "no picture went, so none is recorded");
 
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({

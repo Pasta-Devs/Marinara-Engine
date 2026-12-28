@@ -17,7 +17,7 @@ export type SheetAppearanceBody = {
 export const SHEET_APPEARANCE = "the character in the reference picture";
 
 export const SHEET_REFERENCE_UNSUPPORTED_MESSAGE =
-  "This image connection can't take reference pictures, so the character sheet isn't enough. Write an appearance description.";
+  "This connection can't take reference pictures, so the character sheet isn't enough. Write an appearance description.";
 
 /** Whether the request says neither what the character looks like nor that their sheet shows it. */
 export function appearanceMissing(body: SheetAppearanceBody): boolean {
@@ -28,6 +28,14 @@ export function appearanceMissing(body: SheetAppearanceBody): boolean {
 export function appearanceMissingToDraw(body: SheetAppearanceBody): boolean {
   const sendsPicture = [body.referenceImage, ...(body.referenceImages ?? [])].some((image) => image?.trim());
   return !body.appearance?.trim() && !(body.characterSheetReference === true && sendsPicture);
+}
+
+/** Refuses a picture drawn from the sheet alone when none of its reference pictures could be read. */
+export function requireReadableSheet(appearance: string | undefined, references: readonly unknown[]): void {
+  if (appearance?.trim() || references.some(Boolean)) return;
+  throw Object.assign(new Error("The character sheet couldn't be read. Write an appearance description."), {
+    statusCode: 400,
+  });
 }
 
 type ImageConnection = Parameters<typeof avatarImageService>[0];

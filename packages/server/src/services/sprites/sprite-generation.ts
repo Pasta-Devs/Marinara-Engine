@@ -21,7 +21,7 @@ import {
 import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
 import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import { getSharp } from "../image/sharp-runtime.js";
-import { resolveSheetAppearance } from "../image/sheet-appearance.js";
+import { requireReadableSheet, resolveSheetAppearance } from "../image/sheet-appearance.js";
 import {
   applySpriteBackgroundInstruction,
   hasSpriteTransparency,
@@ -624,6 +624,7 @@ export async function prepareSpriteSheetGeneration(
   const resolvedRefs = (await Promise.all(rawRefs.map((ref) => resolveReferenceImageBase64(ref)))).filter(
     (r): r is string => !!r,
   );
+  requireReadableSheet(request.appearance, resolvedRefs);
 
   return async () => {
     const generated = await withSpriteGenerationDeadline(

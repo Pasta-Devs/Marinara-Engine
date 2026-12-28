@@ -26,13 +26,13 @@ export function useCharacterSheetReference(
 
 /**
  * Whether a picture window sends the avatar and the character sheet. Until a person ticks one, the sheet goes when its
- * card's switch is on, and the avatar when it isn't: the sheet stands in for it. `unsupported` is an image connection
+ * card's switch is on, and the avatar when it isn't: the sheet stands in for it. `unsupported` is a connection
  * that sends its model no pictures, where the sheet can't replace the appearance.
  */
 export function useLikenessReferences(sheet: CharacterSheetReference | null, unsupported: boolean) {
   const [chosen, setChosen] = useState<{ avatar?: boolean; sheet?: boolean }>({});
   return {
-    avatarTicked: chosen.avatar ?? !sheet?.preferred,
+    avatarTicked: chosen.avatar ?? (unsupported || !sheet?.preferred),
     sheetTicked: !!sheet && !unsupported && (chosen.sheet ?? sheet.preferred),
     setAvatarTicked: useCallback((avatar: boolean) => setChosen((prev) => ({ ...prev, avatar })), []),
     setSheetTicked: useCallback((ticked: boolean) => setChosen((prev) => ({ ...prev, sheet: ticked })), []),

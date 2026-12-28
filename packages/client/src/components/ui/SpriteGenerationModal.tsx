@@ -798,8 +798,10 @@ export function SpriteGenerationModal({
         : (imageConnections.find((connection) => connection.id === effectiveConnectionId) ?? null),
     [animatedExpressionMode, effectiveConnectionId, imageConnections],
   );
-  // A video connection takes one picture; whether an image connection takes any depends on its service and model.
-  const sheetUnsupported = selectedImageConnection?.takesReferencePictures === false;
+  // Whether a connection takes a picture depends on its service, model and workflow (an animated one takes one).
+  const sheetUnsupported =
+    activeGenerationConnections.find((connection) => connection.id === effectiveConnectionId)
+      ?.takesReferencePictures === false;
   const {
     avatarTicked,
     sheetTicked,

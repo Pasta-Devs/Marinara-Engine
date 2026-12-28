@@ -1271,6 +1271,38 @@ console.info("Sprite background regression passed.");
     });
     assert.equal(clip.statusCode, 200, clip.body);
     assert.match(clip.json().items[0].prompt, /the character in the reference picture/u);
+    const workflowWithoutSlot = await connections.create({
+      name: "Clips from text",
+      provider: "video_generation",
+      baseUrl: `http://127.0.0.1:${address.port}`,
+      model: "",
+      videoService: "comfyui",
+      videoGenerationSource: "comfyui",
+      comfyuiWorkflow: JSON.stringify({ 1: { class_type: "Text", inputs: { text: "%prompt%" } } }),
+    } as never);
+    const sheetSent = {
+      ...animated,
+      characterSheetReference: true,
+      referenceImages: [`data:image/png;base64,${Buffer.from("not a picture").toString("base64")}`],
+    };
+    for (const url of ["/generate-animated-expressions/preview", "/generate-animated-expressions"]) {
+      const unseen = await post(url, workflowWithoutSlot!.id, sheetSent);
+      assert.equal(unseen.statusCode, 400, `${url}: a workflow without a picture slot never sees the sheet`);
+      assert.match(unseen.json().error, /can't take reference pictures/u);
+    }
+    // Called past the route, which first asks for ffmpeg.
+    const { prepareAnimatedExpressions } =
+      await import("../../../packages/server/src/services/sprites/sprite-animated.js");
+    await assert.rejects(
+      prepareAnimatedExpressions(db, { ...sheetSent, connectionId: video!.id }, video as never, connections, ["happy"]),
+      /sheet couldn't be read/u,
+    );
+    const unreadable = await post("/generate-sheet", gptImage!.id, {
+      ...sheetSent,
+      referenceImages: ["data:image/png;base64,?"],
+    });
+    assert.equal(unreadable.statusCode, 400, "a sheet that can't be read is no likeness");
+    assert.match(unreadable.body, /sheet couldn't be read/u);
   } finally {
     await app.close();
     provider.closeAllConnections();

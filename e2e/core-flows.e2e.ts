@@ -5642,6 +5642,7 @@ test("Portraits and sprites are drawn from the character sheet without a descrip
     await chooseConnection(page, portrait.locator("[data-connection-value]"), textOnly);
     await expect(useSheet(portrait)).toBeDisabled();
     await expect(useSheet(portrait)).not.toBeChecked();
+    await expect(useAvatar).toBeChecked();
     await expect(portrait.getByText(/can't take reference pictures, so write a description/)).toBeVisible();
     await expect(draw).toBeDisabled();
     await portrait.getByRole("button", { name: "Cancel", exact: true }).click();
