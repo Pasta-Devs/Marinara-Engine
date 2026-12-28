@@ -136,7 +136,8 @@ export function PersonaBarOptions({
   const saveRanges = (next: PersonaStatRange[]) => onChange({ ranges: next.length > 0 ? next : undefined });
   const updateRange = (index: number, patch: Partial<PersonaStatRange>) =>
     saveRanges(ranges.map((range, other) => (other === index ? { ...range, ...patch } : range)));
-  // The next one starts where the last one ends. A last one that leaves no room gives up its upper half.
+  // The next one starts where the last one ends: a whole step later, or right at a fraction, which stays the earlier
+  // one's. A last one that leaves no room gives up its upper half.
   const addRange = () => {
     const last = ranges.at(-1);
     if (!last) return saveRanges([{ min: personaStatMin(bar, bar.max), max: bar.max, label: "" }]);
@@ -144,7 +145,7 @@ export function PersonaBarOptions({
     saveRanges([
       ...ranges.slice(0, -1),
       { ...last, max: end },
-      { min: Math.min(Math.floor(end) + 1, bar.max), max: bar.max, label: "" },
+      { min: Math.min(Number.isInteger(end) ? end + 1 : end, bar.max), max: bar.max, label: "" },
     ]);
   };
   const directions: Array<{ value: PersonaStatBarDirection; label: string }> = [

@@ -228,6 +228,9 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
     await expect(end).toHaveValue("20");
     await end.fill("99.5");
     await end.blur();
+    // After a fraction the next one leaves no gap.
+    await addRange.click();
+    await page.getByRole("button", { name: "Remove 99.5 to 100", exact: true }).click();
     if (info.project.name.includes("mobile")) {
       // The fold and everything in it.
       const small = await fold.locator("..").evaluate((options) =>
