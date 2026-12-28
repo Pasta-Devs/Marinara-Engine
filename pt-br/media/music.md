@@ -136,6 +136,8 @@ O player mostra a capa ou miniatura da faixa, o título e o artista ou canal. Os
 - **YouTube**: tocar ou pausar, uma seta que abre um pequeno painel de vídeo em 16:9, **Stop** e volume com mudo.
 - **Custom**: tocar ou pausar e volume.
 
+Quando o aplicativo de Android roda Marinara no próprio celular, o YouTube só toca enquanto você vê o player. O player abre abaixo da barra superior com a primeira música. Ele pausa quando algo o cobre, quando você sai do aplicativo ou quando clica em **Pause and hide video** (pausar e ocultar o vídeo), e continua quando você o vê de novo. Quando o aplicativo de iPhone roda Marinara no próprio celular, o YouTube não toca. Use **Spotify** ou **Custom** nesse caso.
+
 ## DJ Mari: montador de playlists com IA
 
 O botão **DJ** no mini player do Spotify ("DJ Mari composes a playlist for you!") monta uma playlist temática. DJ Mari pede ao seu modelo de IA conectado que monte a playlist a partir da sua persona, do personagem que você mais usa e dos chats recentes de todas as conversas. Em seguida, adiciona as músicas encontradas a uma nova playlist do Spotify chamada "DJ Mari" mais a data de hoje e começa a tocar a playlist.

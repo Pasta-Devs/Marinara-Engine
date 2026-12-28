@@ -82,6 +82,8 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 | **Dottore** | Des cadres d'instruments bleu glacé, des bords en métal pâle et des coins coupés. |
 | **Prof. Mari** | Des cadres de livre d'histoires bordés d'or, des bleus de pierres précieuses et des Primogemmes sur les titres des fenêtres. Ses boutons utilisent le même arrière-plan que ses fenêtres. |
 
+Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, elle n'a pas le style **Dottore**.
+
 Chaque style a sa propre police, fonctionne en mode clair et sombre, et habille ensemble les boutons, les fenêtres et les sections dépliables. Choisir un style réinitialise **Police**, **Forme** et les trois couleurs. Les positions de tes fenêtres restent.
 
 Tu peux les changer séparément :

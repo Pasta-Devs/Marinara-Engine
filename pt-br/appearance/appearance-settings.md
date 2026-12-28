@@ -82,6 +82,8 @@ Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 | **Dottore** | Molduras de instrumentos azul-gelo, bordas de metal claro e cantos cortados. |
 | **Prof. Mari** | Molduras de livro de histórias com detalhes dourados, azuis de pedras preciosas e Primogems nos títulos das janelas. Os botões usam o mesmo fundo das janelas. |
 
+Quando o aplicativo do celular roda Marinara no próprio celular, ele não tem o estilo **Dottore**.
+
 Cada estilo tem a própria fonte, funciona nos modos claro e escuro e estiliza botões, janelas e seções expansíveis em conjunto. Escolher um estilo redefine **Font** (fonte), **Shape** (forma) e as três cores. As posições das janelas continuam iguais.
 
 Você pode mudar estas opções separadamente:

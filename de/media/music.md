@@ -136,6 +136,8 @@ Der Player zeigt Cover oder Vorschaubild des Titels sowie Titel und Interpret od
 - **YouTube**: Play oder Pause, ein Pfeil, der ein kleines 16:9-Videopanel öffnet, **Stop** sowie Lautstärke mit Stummschaltung.
 - **Custom**: Play oder Pause und Lautstärke.
 
+Wenn die Android-App Marinara auf dem Handy selbst ausführt, spielt YouTube nur, solange du den Player siehst. Der Player öffnet sich mit dem ersten Song unter der oberen Leiste. Er pausiert, wenn etwas ihn verdeckt, wenn du die App verlässt oder wenn du auf **Pause and hide video** (Video pausieren und ausblenden) klickst, und spielt weiter, sobald du ihn wieder siehst. Wenn die iPhone-App Marinara auf dem iPhone selbst ausführt, spielt YouTube nicht. Nutz dort stattdessen **Spotify** oder **Custom**.
+
 ## DJ Mari: Playlists von der KI
 
 Die Schaltfläche **DJ** im Spotify-Miniplayer („DJ Mari composes a playlist for you!“) baut eine Playlist zu einem Thema. DJ Mari lässt dein verbundenes KI-Modell sie aus deiner Persona, deinem meistgenutzten Charakter und den jüngsten Chats aus allen Gesprächen zusammenstellen. Die gefundenen Songs landen in einer neuen Spotify-Playlist namens „DJ Mari“ plus dem heutigen Datum, deren Wiedergabe sofort startet.

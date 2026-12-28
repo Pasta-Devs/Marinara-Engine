@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "7e6c4095d1be515af764201e51ccaaab7a5ce4fc",
+  "sourceCommit": "3ec3f03c015cfd665795eae545a3a53283868b72",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -94,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "4de6afc7bf5785bcc27233242a0eadcb8f99d3a84e8688a429ff41d4cc171214",
-      "bytes": 26787
+      "sha256": "b5e20efc22cdb905ac8f2124012d7db9a65833a91da70786f9e830c71d3b28cc",
+      "bytes": 26913
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -119,8 +119,8 @@
     },
     {
       "path": "characters/bot-browser.md",
-      "sha256": "cc7f176aaae98fbb025d697ca8581ae99af97158783ba10e4e1ceccbfaa4b790",
-      "bytes": 19383
+      "sha256": "395e17d7f7aa34e9728fd8238efc1854cca7783d57dd58450c1b0876c6d22416",
+      "bytes": 19699
     },
     {
       "path": "characters/choosing-your-persona.md",
@@ -539,8 +539,8 @@
     },
     {
       "path": "home/achievements.md",
-      "sha256": "c73d3d83a2226ab507c86c7ced33c66e8316fae0f54e73042794435b95596cf6",
-      "bytes": 7600
+      "sha256": "25473baee8f07e85d52b8de0b470499c3487f87c9235be3a304699cff5e45bf0",
+      "bytes": 7724
     },
     {
       "path": "home/professor-mari.md",
@@ -619,8 +619,8 @@
     },
     {
       "path": "lorebooks/import-export.md",
-      "sha256": "a46bcc20100d196c43184822f1c960b2c854334ce81e098e77f7e5a43b0c702a",
-      "bytes": 10815
+      "sha256": "7d1f441023514eb9f172e113e7c8664955497b44ff307c1d74c7fbff740f2e8f",
+      "bytes": 11015
     },
     {
       "path": "lorebooks/linking-to-characters.md",
@@ -669,8 +669,8 @@
     },
     {
       "path": "media/music.md",
-      "sha256": "42a88e11afad5741cea83ef21e3d3a8bd1862c159686e9e01896f0196150df37",
-      "bytes": 26701
+      "sha256": "2aa0bbec2985c10d8d6141364b002ca4bd5c860f3f5bda5727459422706a573e",
+      "bytes": 27342
     },
     {
       "path": "media/prompt-overrides.md",

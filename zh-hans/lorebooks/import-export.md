@@ -27,7 +27,7 @@ Marinara 会沿用文件自带的日期作为创建日期。
 <a id="download-a-lorebook-from-chub"></a>
 ## 从 Chub 下载世界书
 
-[Chub](https://chub.ai/lorebooks) 上分享的世界书可以直接导入，无需先保存文件。
+[Chub](https://chub.ai/lorebooks) 上分享的世界书可以直接导入，无需先保存文件。如果手机应用直接在手机上运行 Marinara，**Download** 显示为灰色，请改为导入世界书文件。
 
 1. 打开 **Lorebooks** 面板。
 2. 点击顶部的 **Download**(下载)。Card Browser 会打开，标题是 **Browse lorebooks online**(在线浏览世界书)。
