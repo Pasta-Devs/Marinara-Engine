@@ -12,6 +12,7 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { agentRuns } = await import("../../../packages/server/src/db/schema/index.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -32,10 +33,11 @@ const { registerCapabilityService } =
 const prompts: string[] = [];
 const trackerPrompts: string[] = [];
 const mainPrompts: string[] = [];
+const refusedPrompts: string[] = [];
 const agentQuestions: string[] = [];
 let trackerOutputs: Record<string, unknown> = {};
-/** The backfill cases answer each request by what it reads. */
-let answerTrackers: ((prompt: string) => Promise<Record<string, unknown>>) | null = null;
+/** The backfill cases answer each request by what it reads; null refuses it. */
+let answerTrackers: ((prompt: string) => Promise<Record<string, unknown> | null>) | null = null;
 
 const provider = await startFakeProvider(async (req, res, raw) => {
   const body = JSON.parse(raw);
@@ -52,7 +54,16 @@ const provider = await startFakeProvider(async (req, res, raw) => {
   const prompt = body.messages.map((message: { content: unknown }) => JSON.stringify(message.content)).join("\n");
   const isAgent = prompt.includes("CONTEXT_FIXTURE");
   if (isAgent) prompts.push(prompt);
-  if (answerTrackers) trackerOutputs = await answerTrackers(prompt);
+  if (answerTrackers) {
+    const answer = await answerTrackers(prompt);
+    if (!answer) {
+      refusedPrompts.push(prompt);
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: { message: "REFUSED" } }));
+      return;
+    }
+    trackerOutputs = answer;
+  }
   const trackerType = Object.keys(trackerOutputs).find((type) => prompt.includes(`TRACKER_FIXTURE_${type}`));
   if (trackerType) trackerPrompts.push(prompt);
   if (!isAgent && !trackerType) mainPrompts.push(prompt);
@@ -1001,29 +1012,21 @@ try {
   // #11942: a tracker backfill reads the chat from its start marker in steps, hands the state on in memory and saves
   // only the end of it.
   const backfillTypes = [...trackerTypes, "persona-stats", "quest"];
-  replaceBuiltInAgentDefinitions(
-    backfillTypes.map((type) => ({
-      id: type,
-      name: type,
-      description: "Synthetic tracker",
-      phase: "post_processing" as const,
-      enabledByDefault: false,
-      category: "tracker" as const,
-      defaultTools: [],
-      defaultPromptTemplate: `TRACKER_FIXTURE_${type} Return JSON.`,
-    })),
-  );
-  for (const type of ["persona-stats", "quest"]) {
-    await agents.create({
-      type,
-      name: type,
-      phase: "post_processing",
-      connectionId: connection.id,
-      promptTemplate: `TRACKER_FIXTURE_${type} Return JSON.`,
-      ...(type === "persona-stats"
-        ? { settings: { personaStatsFieldsOn: ["stats", "status", "customFields"], personaCustomFields: ["Vow"] } }
-        : {}),
-    });
+  defineTrackers(backfillTypes);
+  await agents.create({
+    type: "quest",
+    name: "quest",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate: "TRACKER_FIXTURE_quest Return JSON.",
+  });
+  for (const { id, type } of await agents.list()) {
+    if (type === "persona-stats") {
+      await agents.update(id, {
+        settings: { personaFieldsOn: ["stats", "status", "customFields"], personaCustomFields: ["Vow"] },
+      });
+    }
+    if (type === "character-tracker") await agents.update(id, { settings: { changeOutfitsFromStory: true } });
   }
   const mira = await characterStore.create(
     characterDataSchema.parse({
@@ -1031,19 +1034,26 @@ try {
       extensions: {
         rpgStats: { enabled: true, attributes: [], hp: { value: 90, max: 90 } },
         trackerCustomFieldDefaults: [{ name: "Trust", value: "neutral" }],
+        wardrobe: {
+          items: [
+            { id: "gown", name: "Ballgown", mode: "outfit", prose: "Silk." },
+            { id: "armor", name: "Armor", mode: "outfit", prose: "Silk." },
+          ],
+        },
       },
     }),
   );
   const bar = (name: string, value: number, max: number) => ({ name, value, max, color: "#ffffff" });
   const wanderer = await characterStore.createPersona({
-    persona: {
+    data: {
       name: "Wanderer",
-      personaStats: JSON.stringify({ enabled: true, bars: [bar("Energy", 100, 100), bar("Focus", 50, 50)] }),
+      extensions: {
+        personaStats: { enabled: true, bars: [bar("Energy", 100, 100), bar("Focus", 50, 50)] },
+        trackerCustomFieldDefaults: [{ name: "Pride", value: "modest", trackingNote: "Rises with praise." }],
+      },
     },
   });
   assert.ok(mira && wanderer);
-  const miraPools = (await characterStore.getById(mira.id))!.data;
-  assert.ok(String(miraPools).includes("trackerCustomFieldDefaults"));
 
   const backfillChat = async (fields: Record<string, unknown> = {}) => {
     const created = await chats.create({
@@ -1117,7 +1127,10 @@ try {
           { name: "Clue", value: "" },
           { name: "Debt", value: "PRESENT_DEBT" },
         ],
-        personaCustomFields: [{ name: "Vow", value: "" }],
+        personaCustomFields: [
+          { name: "Vow", value: "" },
+          { name: "Pride", value: "modest" },
+        ],
       },
       ...fields,
     });
@@ -1125,7 +1138,7 @@ try {
     const contents = async () => ({
       chat: await chats.getById(created.id),
       states: await stateStore.getRecent(created.id, 100),
-      runs: await agents.listRunsForChat?.(created.id),
+      runs: (await db.select().from(agentRuns)).filter((row) => row.chatId === created.id),
     });
     return { id: created.id, last, contents, before: await contents() };
   };
@@ -1157,6 +1170,7 @@ try {
               { characterId: mira.id, outfit: "Red coat", stats: [{ name: "HP", value: 70, max: 90 }] },
             ],
           },
+          wardrobe: [{ character: "Mira", outfit: "Armor" }],
         },
         "inventory-tracker": { inventory: { updates: [{ name: "Coin", qty: 2 }], removed: ["Rope"] } },
         "custom-tracker": { fields: { updates: [{ name: "Clue", value: "The bridge" }] } },
@@ -1165,13 +1179,25 @@ try {
       };
     }
     return {
-      "world-state": { location: "Harbor", weather: "Fog", worldCustomFields: { updates: [{ name: "Moon", value: "New" }] } },
+      "world-state": {
+        location: "Harbor",
+        weather: "Fog",
+        worldCustomFields: { updates: [{ name: "Moon", value: "New" }] },
+      },
       "character-tracker": {
         presentCharacters: { updates: [{ characterId: mira.id, mood: "merry", customFields: { Trust: "warm" } }] },
+        wardrobe: [{ character: "Mira", outfit: "Ballgown" }],
       },
       "inventory-tracker": { inventory: { updates: [{ name: "Rope" }] } },
       "custom-tracker": { fields: {} },
-      "persona-stats": { customFields: { updates: [{ name: "Vow", value: "Silence" }] } },
+      "persona-stats": {
+        customFields: {
+          updates: [
+            { name: "Vow", value: "Silence" },
+            { name: "Pride", value: "proud" },
+          ],
+        },
+      },
       quest: { updates: [quest("Reach the bridge", "create", false)] },
     };
   };
@@ -1191,6 +1217,10 @@ try {
   const messagesRead = (prompt: string) => [...prompt.matchAll(/MSG_(\d+)_/g)].map((match) => Number(match[1]));
   const endState = async (chat: { id: string; last: string }) =>
     parseGameStateRow((await stateStore.getByChatAndMessage(chat.id, chat.last, 0)) as Record<string, unknown>);
+  const outfitChanges = (events: BackfillEvent[]) =>
+    events
+      .filter((event) => event.type === "wardrobe_changed")
+      .map((event) => event.data.changes.map((change: { itemName: string }) => change.itemName));
   const stretchLine =
     "The messages are one stretch of the story. Follow every change in them in order and return the state at its end.";
   assert.ok(![...trackerPrompts, ...prompts, ...mainPrompts].some((prompt) => prompt.includes(stretchLine)));
@@ -1211,7 +1241,10 @@ try {
   );
   for (const prompt of steps) assert.equal(prompt.split(stretchLine).length, 2);
   assert.ok(steps[0]!.includes("LONG_TAIL"), "a step reads its messages in full");
-  assert.ok(!steps[0]!.includes("Reach the bridge") && steps[1]!.includes("Reach the bridge"), "the state is handed on");
+  assert.ok(
+    !steps[0]!.includes("Reach the bridge") && steps[1]!.includes("Reach the bridge"),
+    "the state is handed on",
+  );
   assert.ok(steps[0]!.includes("PRESENT_CASTLE"), "a kept value is there");
   assert.deepEqual(
     keptEvents.filter((event) => event.type === "tracker_backfill_progress").map((event) => event.data),
@@ -1254,7 +1287,10 @@ try {
     "a bar at the card's value counts as empty",
   );
   assert.equal(keptState.playerStats?.status, "Resting");
-  assert.deepEqual(keptState.playerStats?.personaCustomFields, [{ name: "Vow", value: "Silence" }]);
+  assert.deepEqual(keptState.playerStats?.personaCustomFields, [
+    { name: "Vow", value: "Silence" },
+    { name: "Pride", value: "proud" },
+  ]);
   assert.deepEqual(keptState.playerStats?.customTrackerFields, [
     { name: "Clue", value: "The bridge" },
     { name: "Debt", value: "PRESENT_DEBT" },
@@ -1265,6 +1301,7 @@ try {
     ["Old quest", "Find Ada"],
   );
   assert.equal(keptState.fieldLocks && Object.keys(keptState.fieldLocks).length ? keptState.fieldLocks : null, null);
+  assert.deepEqual(outfitChanges(keptEvents), [], "an outfit the tracker had is kept");
   const journal = JSON.parse((await chats.getById(kept.id))!.metadata).gameJournal;
   assert.deepEqual(
     journal.quests.map((entry: { name: string; description: string }) => [entry.name, entry.description]),
@@ -1279,19 +1316,18 @@ try {
   });
   promptStart = trackerPrompts.length;
   answerTrackers = async (prompt) => storyAnswers(prompt);
-  await backfill(replaced.id, { keepFilled: false });
+  const replacedEvents = await backfill(replaced.id, { keepFilled: false });
   steps = trackerPrompts.slice(promptStart);
   for (const word of ["PRESENT_CASTLE", "PRESENT_CLOAK", "PRESENT_DEBT", "Old quest", "Old lamp", "Noon"]) {
     assert.ok(!steps.some((prompt) => prompt.includes(word)), `${word} is the chat's present, not the past`);
   }
   assert.ok(steps[0]!.includes("PRESENT_OMEN"), "a locked value stays");
+  assert.match(steps[0]!, /Energy\\",\\"value\\":100/, "a bar starts at the card's value");
   const replacedState = await endState(replaced);
-  assert.deepEqual(
-    [replacedState.time, replacedState.location, replacedState.weather],
-    ["Dusk", "Bridge", "Fog"],
-  );
+  assert.deepEqual([replacedState.time, replacedState.location, replacedState.weather], ["Dusk", "Bridge", "Fog"]);
   assert.equal(replacedState.worldCustomFields?.find((field) => field.name === "Omen")?.value, "PRESENT_OMEN");
   assert.equal(replacedState.presentCharacters[0]!.outfit, "Red coat");
+  assert.deepEqual(outfitChanges(replacedEvents), [["Armor"]], "the chat changes the outfit once, to the last one");
   assert.deepEqual(
     replacedState.personaStats?.map(({ value }) => value),
     [80, 20],
@@ -1302,20 +1338,69 @@ try {
     replacedState.playerStats?.activeQuests.map((entry) => entry.name),
     ["Find Ada"],
   );
-  assert.deepEqual(Object.keys(replacedState.fieldLocks ?? {}), Object.keys(replaced.before.states[0]!.fieldLocks ? JSON.parse(replaced.before.states[0]!.fieldLocks as string) : {}));
+  assert.deepEqual(
+    Object.keys(replacedState.fieldLocks ?? {}),
+    Object.keys(
+      replaced.before.states[0]!.fieldLocks ? JSON.parse(replaced.before.states[0]!.fieldLocks as string) : {},
+    ),
+  );
 
-  // The last N messages, a step that fails once, and one that fails twice.
+  // The last N messages. A step that fails is tried once more, for the trackers that failed.
   const failing = await backfillChat();
-  let failures = 1;
+  let refusals = 1;
+  answerTrackers = async (prompt) => (prompt.includes("MSG_14_") && refusals-- > 0 ? null : storyAnswers(prompt));
+  promptStart = trackerPrompts.length;
+  const recovered = await backfill(failing.id, { lastMessages: 7, stepMessages: 6 });
+  steps = trackerPrompts.slice(promptStart);
+  assert.deepEqual(steps.map(messagesRead), [[8, 9, 10, 11, 12, 13], [14]]);
+  assert.deepEqual(refusedPrompts.map(messagesRead), [[14]]);
+  assert.equal(recovered.at(-1)?.type, "done");
+
+  // The second failure ends the run, and nothing of it is saved.
+  const failed = await backfillChat();
+  refusals = 2;
+  refusedPrompts.length = 0;
+  const failedEvents = await backfill(failed.id);
+  assert.equal(refusedPrompts.length, 2);
+  const failure = failedEvents.at(-1)!;
+  assert.equal(failure.type, "error");
+  assert.match(failure.data, /could not read messages 14-14, so nothing was saved/);
+  assert.partialDeepStrictEqual(failure.trackerBackfill, { from: 14, to: 14 });
+  assert.deepEqual(await failed.contents(), failed.before);
+
+  // So does a Stop.
+  const stopped = await backfillChat();
+  let asked = 0;
   answerTrackers = async (prompt) => {
-    if (prompt.includes("MSG_13_") && failures-- > 0) return { ...storyAnswers(prompt), quest: "not JSON {" };
+    if (++asked === 2) {
+      const stop = await app.inject({
+        method: "POST",
+        url: "/api/generate/abort",
+        payload: { chatId: stopped.id, agentsOnly: true },
+      });
+      assert.equal(stop.json().aborted, true, stop.body);
+    }
     return storyAnswers(prompt);
   };
-  promptStart = trackerPrompts.length;
-  const recovered = await backfill(failing.id, { lastMessages: 7 });
-  steps = trackerPrompts.slice(promptStart);
-  assert.deepEqual(steps.map(messagesRead), [[8, 9, 10, 11, 12], [13, 14]]);
-  assert.equal(recovered.at(-1)?.type, "done");
+  const stoppedEvents = await backfill(stopped.id);
+  assert.equal(asked, 2, "no step starts after a Stop");
+  assert.ok(!stoppedEvents.some((event) => event.type === "done" || event.type === "agent_result"));
+  assert.deepEqual(await stopped.contents(), stopped.before);
+
+  // Only the built-in trackers, and only steps they can run.
+  for (const payload of [
+    { agentTypes: ["quest", "custom-context-fixture"], trackerBackfill: {} },
+    { agentTypes: ["quest"], trackerBackfill: { stepMessages: 4 } },
+    { agentTypes: ["quest"], trackerBackfill: { stepMessages: 101 } },
+    { agentTypes: ["quest"], trackerBackfill: { lastMessages: 0 } },
+  ]) {
+    const refused = await app.inject({
+      method: "POST",
+      url: "/api/generate/retry-agents",
+      payload: { chatId: stopped.id, ...payload },
+    });
+    assert.equal(refused.statusCode, 400, refused.body);
+  }
 } finally {
   await provider.close();
   await app.close();

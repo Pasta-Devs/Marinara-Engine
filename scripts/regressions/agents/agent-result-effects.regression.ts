@@ -1883,6 +1883,17 @@ try {
       },
     },
     {
+      name: "a tracker backfill's step draws no portrait and writes no journal (#11942)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const step = fakeDeps({ origin: "backfill" }, { chatId: tracker.chatId, portraitSettings: portraitsOn });
+        await applyAgentResultEffect(characterResult, step.deps);
+        assert.ok((await presentCharactersOf(tracker)).some((character) => character.name === "Mira"));
+        assert.deepEqual(step.portraitCalls, []);
+        assert.equal(await tracker.journal(), undefined);
+      },
+    },
+    {
       name: "the per-route step switches turn an extra off for that route only",
       run: async () => {
         const saved = { ...CHARACTER_TRACKER_STEPS.retry };

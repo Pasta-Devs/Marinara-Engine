@@ -6,6 +6,7 @@ import {
   BUILT_IN_TRACKER_AGENT_TYPES,
   CHAT_WARDROBE_METADATA_KEY,
   normalizeQuestUpdates,
+  personaCustomFieldSeeds,
   readChatWardrobePick,
   type AgentResult,
 } from "@marinara-engine/shared";
@@ -118,7 +119,7 @@ export function createTrackerBackfillRunner(db: DB, activeCustomLorebookReadBehi
     const seeds: PersonaTrackerSeeds = {
       bars: persona.personaStats?.enabled ? persona.personaStats.bars : [],
       pools: configuredPersonaPools(persona.rpgStats) ?? [],
-      customFields: personaFields.customFields.map((name) => ({ name, value: "" })),
+      customFields: personaCustomFieldSeeds(personaFields.customFields, persona.customFields),
     };
     await seedNewRoleplayChatTrackerDefaults(scratch, chat, resolveChatCharacterIds(chat.characterIds));
     const base = trackerBackfillBase((await scratchStates.getLatest(chatId)) ?? {}, stored, seeds);
