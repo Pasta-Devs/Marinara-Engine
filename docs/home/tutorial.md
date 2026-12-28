@@ -43,7 +43,7 @@ Mari's card stands beside the real screens, and a ring shows what to click or fi
 
 You choose your own way:
 
-- **Your character.** Pick **Write my own**, or **Pick one made by others** to look through character cards that people share online.
+- **Your character.** Pick **Write my own**, or **Pick one made by others** to look through character cards that people share online. When the phone app runs Marinara on the phone itself, Mari links to websites with character cards instead. You download one there as a file, and she shows you how to import it.
 - **Your persona.** This is who you are in the story. You can skip it.
 - **The AI.** **A free one** uses AI Horde, where volunteers share their computers. It costs nothing and needs no sign-up, but it can be slow. Pick **I have a key** if you have an API key (a secret code, like a password) from another service. With **Skip for now** you finish the introduction, but your character cannot answer until you add an account.
 
