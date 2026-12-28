@@ -760,7 +760,11 @@ export class GoogleProvider extends BaseLLMProvider {
     if (!response.ok) {
       const errorText = await readDecodedText();
       const label = this.providerKind === "google_vertex" ? "Vertex AI Gemini API" : "Gemini API";
-      throw llmHttpErrorFromResponse(`${label} error ${response.status}: ${sanitizeApiError(errorText)}`, response);
+      throw llmHttpErrorFromResponse(
+        `${label} error ${response.status}: ${sanitizeApiError(errorText)}`,
+        response,
+        errorText,
+      );
     }
 
     if (!useStream) {
@@ -1041,7 +1045,11 @@ export class GoogleProvider extends BaseLLMProvider {
     if (!response.ok) {
       const errorText = await readDecodedText();
       const label = this.providerKind === "google_vertex" ? "Vertex AI Gemini API" : "Gemini API";
-      throw llmHttpErrorFromResponse(`${label} error ${response.status}: ${sanitizeApiError(errorText)}`, response);
+      throw llmHttpErrorFromResponse(
+        `${label} error ${response.status}: ${sanitizeApiError(errorText)}`,
+        response,
+        errorText,
+      );
     }
 
     // Non-streaming path (also used for proxy thinking turns)
@@ -1194,6 +1202,7 @@ export class GoogleProvider extends BaseLLMProvider {
         throw llmHttpErrorFromResponse(
           `${label} batch embedding request failed (${response.status}): ${sanitizeApiError(body)}`,
           response,
+          body,
         );
       }
       return parseGeminiBatchEmbeddingResponse((await response.json()) as GeminiEmbeddingPayload, texts.length);
@@ -1218,6 +1227,7 @@ export class GoogleProvider extends BaseLLMProvider {
         throw llmHttpErrorFromResponse(
           `${label} embedding request failed (${response.status}): ${sanitizeApiError(body)}`,
           response,
+          body,
         );
       }
       embeddings.push(parseGeminiEmbeddingResponse((await response.json()) as GeminiEmbeddingPayload));
