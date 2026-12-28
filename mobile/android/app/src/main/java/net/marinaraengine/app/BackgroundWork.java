@@ -8,7 +8,6 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.webkit.WebView;
-import java.util.function.Consumer;
 
 /**
  * Lets the Engine on this phone finish what it has in hand (CoreView.sinceWork) once the app is off the screen: a reply,
@@ -122,8 +121,11 @@ final class BackgroundWork {
             write(WRITE_MS);
             return;
         } else if (now - leftAt > PAUSE_MS) {
+            // The change can close the app's screen, so it waits for another time when the last save failed or is not over.
             // A look that comes late was held up with the whole app, and the person may be on their way back.
-            if (now - dueAt < PAUSE_MS) AppIcon.settle(activity);
+            CoreView core = activity.core();
+            boolean saved = core == null || core.lastFlushMs() >= 0;
+            if (saved && now - dueAt < PAUSE_MS) AppIcon.settle(activity);
             return;
         }
         dueAt = now + LOOK_MS;
@@ -155,10 +157,7 @@ final class BackgroundWork {
         rest();
     }
 
-    /**
-     * The core writes every pending save. Then the app rests, unless there is work again. The next look changes the icon,
-     * so there is none after a save that failed or takes too long: that change can close the app's screen.
-     */
+    /** The core writes every pending save. Then the app rests, unless there is work again. */
     private void write(long atMost) {
         CoreView core = activity.core();
         if (core == null) {
@@ -167,16 +166,15 @@ final class BackgroundWork {
         }
         int leave = leaves;
         boolean[] done = { false };
-        Consumer<Boolean> written = saved -> {
+        Runnable written = () -> {
             if (done[0] || leave != leaves || !on) return;
             done[0] = true;
-            boolean more = !over && sinceWork() <= PAUSE_MS;
-            if (!more) rest();
+            if (over || sinceWork() > PAUSE_MS) rest();
             dueAt = SystemClock.elapsedRealtime();
-            if (more || saved) look();
+            look();
         };
-        main.postDelayed(() -> written.accept(false), atMost);
-        core.pause().whenComplete((error, failure) -> main.post(() -> written.accept(error == null && failure == null)));
+        main.postDelayed(written, atMost);
+        core.pause().whenComplete((error, failure) -> main.post(written));
     }
 
     private void glimpse() {

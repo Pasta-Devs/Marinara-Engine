@@ -8,10 +8,7 @@
     {
       "appearance": "dark",
       "value": {
-        "linear-gradient": [
-          "srgb:0.14000,0.14000,0.16000,1.00000",
-          "srgb:0.05000,0.05000,0.06000,1.00000"
-        ]
+        "linear-gradient": ["srgb:0.14000,0.14000,0.16000,1.00000", "srgb:0.05000,0.05000,0.06000,1.00000"]
       }
     }
   ],
@@ -169,9 +166,7 @@
     }
   ],
   "supported-platforms": {
-    "circles": [
-      "watchOS"
-    ],
+    "circles": ["watchOS"],
     "squares": "shared"
   }
 }
