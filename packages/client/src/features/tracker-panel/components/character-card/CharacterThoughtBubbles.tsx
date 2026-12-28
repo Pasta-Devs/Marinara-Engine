@@ -237,6 +237,7 @@ function ThoughtBubble({
               value={value ?? ""}
               onSave={onSave}
               placeholder={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
+              expandTitle={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
               className={cn(
                 "px-0 py-0 font-medium italic [--foreground:color-mix(in_srgb,var(--foreground)_96%,var(--muted-foreground)_4%)] [--muted-foreground:color-mix(in_srgb,var(--muted-foreground)_82%,var(--foreground)_18%)] hover:bg-[var(--foreground)]/8",
                 compactThoughtBubble && "w-fit max-w-full",
@@ -338,6 +339,7 @@ export function InlineThoughtBubble({
               value={value ?? ""}
               onSave={onSave}
               placeholder={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
+              expandTitle={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
               className={cn(
                 "w-full px-0 py-0 font-medium italic [--foreground:var(--tracker-profile-text)] [--muted-foreground:var(--tracker-profile-muted-text)] hover:bg-[color-mix(in_srgb,var(--tracker-profile-accent-solid)_10%,transparent)]",
                 editMinHeightClassName,
