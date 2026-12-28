@@ -1,0 +1,80 @@
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowRightLeft } from "lucide-react";
+import { toast } from "sonner";
+import { useDesktopChannel, useSwitchDesktopChannel } from "../../../hooks/use-desktop-channel";
+import { toastError } from "../../../lib/error-text";
+import { Select } from "../../ui/Select";
+import { SETTINGS_HINT_CLASS, SettingsButton } from "./SettingControls";
+
+/**
+ * Settings > Advanced > Updates > Release channel, in the installed desktop app's own window. A switch only asks: the
+ * app shows its own question, and switches at its next start once that is accepted.
+ */
+export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
+  const { t } = useTranslation();
+  const noteId = useId();
+  const state = useDesktopChannel();
+  const [picked, setPicked] = useState<string | null>(null);
+  const switchChannel = useSwitchDesktopChannel(
+    ({ answer, message }) => {
+      if (answer === "busy") toast.info(t("settings.desktopChannel.busy"));
+      else if (answer === "refused" && message) toast.error(message);
+      else if (answer === "no-answer") toast.info(t("settings.sourceMode.questionOpen"));
+      else if (answer === "not-available") toast.error(t("settings.sourceMode.failed"));
+    },
+    (error) => toastError(error, t("settings.sourceMode.failed")),
+  );
+  if (!state) return null;
+  const current = state.channel?.id ?? "stable";
+  const selected = picked ?? current;
+  const options = state.channels.map(({ id, label }) => ({ value: id, label }));
+  const warning = state.channels.find(({ id }) => id === selected)?.warning;
+  const label = t("ui.panels.advancedsettings.releaseChannel");
+  const status = state.work
+    ? t("settings.desktopChannel.working")
+    : !state.channel
+      ? null
+      : state.running
+        ? t("settings.desktopChannel.running", {
+            label: state.channel.label,
+            commit: state.channel.commit?.slice(0, 7) ?? "",
+          })
+        : state.problem
+          ? t("settings.desktopChannel.notRunning", { label: state.channel.label, problem: state.problem })
+          : t("settings.desktopChannel.pending", { label: state.channel.label });
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        id={anchorId}
+        className="flex scroll-mt-3 min-w-0 flex-col gap-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]"
+      >
+        {label}
+        <Select
+          value={selected}
+          options={options}
+          onChange={setPicked}
+          label={label}
+          className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+        />
+      </div>
+      <p id={noteId} className={`px-1.5 ${SETTINGS_HINT_CLASS}`}>
+        {warning ?? t("settings.desktopChannel.note")}
+      </p>
+      {status && (
+        <p role="status" className={`px-1.5 ${SETTINGS_HINT_CLASS}`}>
+          {status}
+        </p>
+      )}
+      <SettingsButton
+        onClick={() => switchChannel.mutate(selected)}
+        disabled={selected === current || switchChannel.isPending || state.work !== null}
+        aria-describedby={noteId}
+        className="self-start"
+      >
+        <ArrowRightLeft size="0.75rem" />
+        {t("settings.desktopChannel.switch")}
+      </SettingsButton>
+    </div>
+  );
+}

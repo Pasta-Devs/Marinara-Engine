@@ -4,6 +4,7 @@
 // on or off is a press in the shell's own question, at the computer. main.mjs loads this at the first request.
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
+import { isChannelId, isSafeBranchName } from "./channel-list.mjs";
 
 /** Professor Mari's reason is cut to this many characters. */
 const REASON_LENGTH = 200;
@@ -35,11 +36,15 @@ export function plainReason(reason) {
     .trimEnd()}…`;
 }
 
-/** @typedef {{ answer: "accepted" | "declined" | "busy" | "on" | "off" | "refused" | "not-available", message?: string }} Answered */
+/**
+ * @typedef {{ answer: "accepted" | "declined" | "busy" | "on" | "off" | "refused" | "not-available" | "same",
+ *   message?: string }} Answered
+ */
 
 /**
  * @param {object} shell What main.mjs lends.
  * @param {() => Promise<import("./source-mode.mjs").SourceMode>} shell.sourceMode
+ * @param {() => Promise<import("./channel-mode.mjs").ChannelMode>} shell.channelMode
  * @param {(question: { message: string, detail: string, byItself: boolean }) => Promise<boolean>} shell.ask Shows a
  *   question with Accept and Decline. byItself: nobody pressed anything for it.
  * @param {() => boolean} shell.busy The app installs an update or moves the data folder.
@@ -62,7 +67,7 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
 
   /**
    * One thing at a time. What the person accepted begins once the server has its answer.
-   * @param {import("./source-mode.mjs").SourceMode} mode
+   * @param {{ working: () => boolean }} mode
    * @param {() => Promise<{ answered: Answered, act?: () => Promise<unknown> }>} action
    * @returns {Promise<{ value: Answered, act?: () => void }>}
    */
@@ -92,6 +97,9 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
       const { available, on } = mode.state();
       if (!available) return { value: { answer: "not-available" } };
       if (on) return { value: { answer: "on" } };
+      // A release channel runs its own copy, and the two are never on together.
+      const onChannel = (await shell.channelMode()).sourceModeRefused();
+      if (onChannel) return { value: { answer: "refused", message: onChannel } };
       const byMari = typeof reason === "string";
       return alone(mode, async () => {
         if (byMari && now() - declinedAt < DECLINED_MS) return { answered: { answer: "declined" } };
@@ -110,6 +118,45 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
         if (await shell.ask({ ...mode.question("off"), byItself: false }))
           return { answered: { answer: "accepted" }, act: () => mode.leave() };
         return { answered: { answer: "declined" } };
+      });
+    },
+
+    async "channel:state"() {
+      return { value: (await shell.channelMode()).state() };
+    },
+
+    /** A switch the person picked in Settings. The app reads the list itself, and only takes a channel that it has. */
+    async "channel:switch"({ id, branch, label, warning }) {
+      const mode = await shell.channelMode();
+      if (!mode.available) return { value: { answer: "not-available" } };
+      if (!isChannelId(id) || !isSafeBranchName(branch) || typeof label !== "string" || !label.trim())
+        return { value: { answer: "refused" } };
+      const to = {
+        id,
+        branch,
+        label: plainReason(label).slice(0, 60),
+        warning: typeof warning === "string" ? plainReason(warning) : null,
+      };
+      if ((mode.state().channel?.id ?? "stable") === id) return { value: { answer: "same" } };
+      return alone(mode, async () => {
+        if (!(await mode.isListed(to))) return { answered: { answer: "refused", message: mode.notListed(to) } };
+        const question = mode.question(to);
+        if ("refused" in question) return { answered: { answer: "refused", message: question.refused } };
+        const sourceOn = (await shell.sourceMode()).state().on;
+        const detail = sourceOn ? `${question.detail}\n\n${mode.sourceModeGoesOff()}` : question.detail;
+        if (!(await shell.ask({ message: question.message, detail, byItself: false })))
+          return { answered: { answer: "declined" } };
+        return {
+          answered: { answer: "accepted" },
+          act: async () => {
+            if (sourceOn) {
+              const notSaved = (await shell.sourceMode()).turnOff();
+              // Source mode stays on: the channel is not saved, since the two never run together.
+              if (notSaved) return mode.notSaved(notSaved);
+            }
+            await mode.switchTo(to);
+          },
+        };
       });
     },
 

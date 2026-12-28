@@ -298,6 +298,8 @@ try {
       electronLanguages,
       // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
       files: [
+        "channel-list.mjs",
+        "channel-mode.mjs",
         "language.mjs",
         "main.mjs",
         "move-data.mjs",

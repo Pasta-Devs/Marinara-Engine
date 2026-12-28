@@ -219,6 +219,7 @@ import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./se
 import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { SourceModeSettings } from "./settings/SourceModeSettings";
+import { DesktopChannelSettings } from "./settings/DesktopChannelSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
@@ -7531,6 +7532,9 @@ function AdvancedSettings() {
             </div>
           )}
           <div className="flex flex-col gap-2">
+            {hasSetting("release-channel") && serverIsDesktopApp && (
+              <DesktopChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
+            )}
             {hasSetting("release-channel") && !serverIsDesktopApp && (
               <>
                 <div
