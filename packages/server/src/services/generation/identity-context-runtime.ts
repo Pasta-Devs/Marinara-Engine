@@ -11,6 +11,19 @@ export function resolveIdentityCharacterScopes(
   return { promptCharacterIds, lorebookCharacterIds };
 }
 
+/** A persona card's custom fields for the agents, with the macros of their tracking notes resolved (#11940). */
+export function resolvePersonaCustomFieldNotes(
+  fields: NonNullable<AgentContext["persona"]>["customFields"],
+  resolveText: (value?: string) => string | undefined,
+): Pick<NonNullable<AgentContext["persona"]>, "customFields"> {
+  if (!fields?.length) return {};
+  return {
+    customFields: fields.map((field) =>
+      field.trackingNote ? { ...field, trackingNote: resolveText(field.trackingNote) } : field,
+    ),
+  };
+}
+
 export function buildRetryAgentPersona(
   identity: {
     identityId: string | null;
@@ -45,7 +58,7 @@ export function buildRetryAgentPersona(
     ...(identity.wardrobeOutfitTags ? { wardrobeOutfitTags: identity.wardrobeOutfitTags } : {}),
     ...(identity.wardrobeChoices ? { wardrobe: identity.wardrobeChoices } : {}),
     ...(identity.personaStats ? { personaStats: identity.personaStats } : {}),
-    ...(identity.customFields?.length ? { customFields: identity.customFields } : {}),
+    ...resolvePersonaCustomFieldNotes(identity.customFields, resolveText),
     ...(identity.rpgStats ? { rpgStats: identity.rpgStats } : {}),
   };
 }

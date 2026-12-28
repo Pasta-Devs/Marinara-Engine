@@ -1168,7 +1168,7 @@ import {
   resolveGenerationTools,
   resolveMainGenerationToolChoice,
 } from "./tool-resolution-runtime.js";
-import { resolveIdentityCharacterScopes } from "./identity-context-runtime.js";
+import { resolveIdentityCharacterScopes, resolvePersonaCustomFieldNotes } from "./identity-context-runtime.js";
 import {
   buildCharacterMacroProfilesById,
   buildOtherPublicFacesBlock,
@@ -7135,7 +7135,7 @@ export function createGenerationRunner(
                   : {}),
                 scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                 publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
-                ...(persona.customFields?.length ? { customFields: persona.customFields } : {}),
+                ...resolvePersonaCustomFieldNotes(persona.customFields, resolvePersonaPromptText),
                 ...(persona?.personaStats
                   ? (() => {
                       let pStats: any;
