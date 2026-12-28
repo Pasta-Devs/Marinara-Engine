@@ -1116,7 +1116,8 @@ for (const { size, viewport } of [
         phone,
         SCREENS.find(({ name }) => name === "the panel of Characters")!,
       );
-      await downloadButton("Characters")(page).click();
+      // Playwright does not tap what is announced as unavailable, unless it is made to.
+      await downloadButton("Characters")(page).click({ force: true });
       await expect(toast(page)).toHaveText(/^Downloading cards isn't available in this version of the app/u);
       await expect(downloadButton("Characters")(page)).toBeVisible();
       await leave(page);
