@@ -3498,7 +3498,8 @@ export function createChatsStorage(db: DB) {
      * swipe it has follows, also one another speaker wrote; a swipe generated later belongs to whoever writes it. The
      * Narrator is recorded beside `characterId`, which regeneration still needs, and a Merged reply's saved roster stays.
      */
-    async setMessageSpeaker(id: string, characterId: string | null) {
+    async setMessageSpeaker(id: string, speaker: { characterId: string; characterName: string } | null) {
+      const characterId = speaker?.characterId ?? null;
       return withMessageExtraPatchQueue(id, async () => {
         return db.transaction(async () => {
           const msg = await readMessage(id);
@@ -3512,6 +3513,10 @@ export function createChatsStorage(db: DB) {
               // A character always reads their own words, so a message is never hidden from the one who now says it.
               ...(characterId && Array.isArray(hiddenFrom)
                 ? { hiddenFromAICharacterIds: hiddenFrom.filter((hiddenId) => hiddenId !== characterId) }
+                : {}),
+              // Each version of a reply to a /dm keeps who its story card says answered.
+              ...(speaker && extra.roleplayDmReplyCard
+                ? { roleplayDmReplyCard: { ...parseJsonRecord(extra.roleplayDmReplyCard), ...speaker } }
                 : {}),
             });
           };

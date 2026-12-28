@@ -17,6 +17,8 @@ export type GenerationPromptMessage = {
   characterId?: string | null;
   /** The speaker's name when no character said it: the Narrator's replies. Never sent to the provider. */
   name?: string;
+  /** Whom {{char}} means in such a reply. */
+  macroCharacterId?: string | null;
   personaSnapshotName?: string | null;
   hiddenFromAICharacterIds?: string[];
   conversationStartForCharacterIds?: string[];

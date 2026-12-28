@@ -641,10 +641,13 @@ interface GroupHistorySpeakerOptions {
 export function promptHistorySpeaker(message: { role: string; characterId?: string | null; extra?: unknown }): {
   characterId: string | null;
   name?: string;
+  macroCharacterId?: string | null;
 } {
   return {
     characterId: messageSpeakerId(message),
-    ...(message.role === "assistant" && isNarratorMessage(message) ? { name: NARRATOR_SPEAKER_NAME } : {}),
+    ...(message.role === "assistant" && isNarratorMessage(message)
+      ? { name: NARRATOR_SPEAKER_NAME, macroCharacterId: message.characterId }
+      : {}),
   };
 }
 

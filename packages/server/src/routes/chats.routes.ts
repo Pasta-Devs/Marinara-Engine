@@ -2437,7 +2437,14 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
         // A narrator row (a scene's description, a dice roll) is the Narrator's already.
         if (characterId === null && message.role === "narrator") return message;
-        const updated = await storage.setMessageSpeaker(req.params.messageId, characterId);
+        const character = characterId === null ? null : await createCharactersStorage(app.db).getById(characterId);
+        if (characterId !== null && !character) return notFound(reply, "Character not found");
+        const updated = await storage.setMessageSpeaker(
+          req.params.messageId,
+          characterId && character
+            ? { characterId, characterName: readCharacterNameFromRow(character) || "Character" }
+            : null,
+        );
         if (!updated) return notFound(reply, "Message not found");
         // The reply to a player's /dm names its writer on the story's "Text from" card.
         const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);

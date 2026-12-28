@@ -2092,8 +2092,10 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       for (const item of plan.items) {
         const current = await chats.getMessage(item.message.id);
         if (!current || current.chatId !== chatId || visibilitySettled(object(current.extra))) continue;
-        const hiddenCharacterIds = (plan.hidden?.get(item.message.id) ?? []).filter((id) =>
-          item.candidates.includes(id),
+        // Change speaker may have given the message to one of them since the plan was made.
+        const speakerId = messageSpeakerId(current);
+        const hiddenCharacterIds = (plan.hidden?.get(item.message.id) ?? []).filter(
+          (id) => item.candidates.includes(id) && id !== speakerId,
         );
         // An empty list stays absent, so a message everyone sees keeps its memory fingerprint.
         const shared = {

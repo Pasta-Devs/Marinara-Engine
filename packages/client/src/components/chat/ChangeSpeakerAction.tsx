@@ -1,5 +1,4 @@
 import { useContext } from "react";
-import { isNarratorMessage, messageSpeakerId } from "@marinara-engine/shared";
 import { UserPen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useChangeMessageSpeaker } from "../../hooks/use-chats";
@@ -42,10 +41,8 @@ export function ChangeSpeakerAction({
   const changeSpeaker = useChangeMessageSpeaker(message.chatId);
 
   const choose = (characterId: string | null) => {
-    // A Merged chat also shows unmarked older replies as the Narrator's, so choosing the Narrator there still saves it.
-    const unchanged = characterId === null ? isNarratorMessage(message) : messageSpeakerId(message) === characterId;
-    if (!unchanged || (characterId !== null && narrator?.shown))
-      changeSpeaker.mutate({ messageId: message.id, characterId });
+    // Sent also when the shown version already has this speaker: another version of the message may not.
+    changeSpeaker.mutate({ messageId: message.id, characterId });
     close();
     row?.onActivate();
   };

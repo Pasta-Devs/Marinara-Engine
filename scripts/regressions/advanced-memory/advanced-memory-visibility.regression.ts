@@ -28,6 +28,8 @@ const calls: Call[] = [];
 const decisionRequests: Array<{ state: Record<string, any>; questions: Record<string, { instructions: string }> }> = [];
 const ids = { maukie: "", pantalone: "", narrator: "" };
 let failVisibility = false;
+/** Runs once while the fake helper decides. */
+let duringVisibility: (() => Promise<unknown>) | null = null;
 let dropPresence = false;
 let dropEnds = false;
 /** When set, the fake Jev gives this unsure score to every presence question. */
@@ -56,7 +58,7 @@ function presence(task: {
   });
 }
 
-const provider = await startFakeProvider((req, res, raw) => {
+const provider = await startFakeProvider(async (req, res, raw) => {
   const body = JSON.parse(raw);
   res.writeHead(200, { "content-type": body.stream ? "text/event-stream" : "application/json" });
   if (req.url?.endsWith("/systemone")) {
@@ -89,6 +91,10 @@ const provider = await startFakeProvider((req, res, raw) => {
   const kind: Call["kind"] =
     scene && visibility ? "scene+visibility" : scene ? "scene" : visibility ? "visibility" : "main";
   calls.push({ kind, prompt: JSON.stringify(messages) });
+  if (kind === "visibility") {
+    await duringVisibility?.();
+    duringVisibility = null;
+  }
   const user = messages.at(-1)?.content ?? "";
   let content: string;
   if (kind === "main") content = mainReplies.shift() ?? "A quiet reply.";
@@ -322,6 +328,14 @@ try {
   failVisibility = false;
   assert.equal((await extraOf(failed.id)).hiddenFromAICharacterIds, undefined);
   assert.deepEqual((await extraOf(failed.id)).autoVisibility.hiddenCharacterIds, []);
+
+  // A message given to Pantalone while the helper decides (#11891) is not hidden from the one who now says it.
+  const reassigned = await say(helperChat, "assistant", "A coin drops.", ids.maukie);
+  duringVisibility = () =>
+    chats.setMessageSpeaker(reassigned.id, { characterId: ids.pantalone, characterName: "Pantalone" });
+  await memory.settleMessageVisibility(helperChat);
+  assert.equal(duringVisibility, null);
+  assert.equal((await extraOf(reassigned.id)).hiddenFromAICharacterIds, undefined);
 
   // An absent whisper recipient loses the narration, and the whisper still reaches them (#7191).
   const whisper = { type: "whisper", character: "Pantalone", text: "Meet me at dawn." };

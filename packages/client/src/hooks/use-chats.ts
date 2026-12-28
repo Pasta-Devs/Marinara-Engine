@@ -2288,7 +2288,8 @@ export function useChangeMessageSpeaker(chatId: string) {
       qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
         replaceCachedMessage(old, messageId, (msg) => ({ ...msg, ...normalizeHydratedMessage(message) })),
       );
-      // A swipe switch reads this cache before it refetches, so an old copy would show the earlier speaker.
+      // A swipe switch shows its cached copy first, and a closed picker's copy never refetches: that one goes.
+      qc.removeQueries({ queryKey: chatKeys.swipes(messageId), type: "inactive" });
       qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) });
       qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });

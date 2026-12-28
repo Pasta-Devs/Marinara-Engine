@@ -19,6 +19,8 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
+const { syncPersonaDmReplyCard } =
+  await import("../../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
 const { characterDataSchema, normalizeGroupChatMode } = await import("../../../packages/shared/dist/index.js");
 
 const prompts: string[] = [];
@@ -182,6 +184,9 @@ try {
   assert(!prompt.includes("Joe Smith: A reply."), "and never as the first character's own line");
   assert.match(await exported(), /Narrator/u, "an export names the Narrator");
   assert.doesNotMatch(await exported(), /Joe Smith/u);
+  await chats.updateMessageContent(merged.id, "{{char}} nods.");
+  assert((await janeReads()).includes("Narrator: Joe Smith nods."), "{{char}} is still the one it was written with");
+  await chats.updateMessageContent(merged.id, "A reply.");
 
   const speak = (messageId: string, characterId: string | null, chatId = cast.id) =>
     app.inject({ method: "POST", url: `/api/chats/${chatId}/messages/${messageId}/speaker`, payload: { characterId } });
@@ -218,6 +223,57 @@ try {
   await generate({ chatId: cast.id, regenerateMessageId: merged.id });
   assert.equal(record((await castReply()).extra).speakerOverride, undefined);
   assert.doesNotMatch(await exported(), /Narrator/u);
+
+  // The reply to a player's /dm is on the story's "Text from" card, which follows every version of the reply.
+  const texts = await chats.create({ name: "Texts", mode: "conversation", characterIds: [joe.id, jane.id] });
+  assert(texts);
+  await chats.patchMetadata(texts.id, { groupChatMode: "individual" });
+  const text = await chats.createMessage({
+    chatId: texts.id,
+    role: "user",
+    content: "Awake?",
+    extra: { roleplayDmOrigin: { fromPersona: true, sourceChatId: cast.id } },
+  });
+  assert(text);
+  const dm = { chatId: texts.id, messageId: text.id, characterId: null, characterName: "Texts", private: false };
+  await chats.createMessage({
+    chatId: cast.id,
+    role: "system",
+    content: "[Text message from User to Texts]\nAwake?\n[End of text message]",
+    extra: { roleplayPersonaDm: dm },
+  });
+  const answer = await chats.createMessage({
+    chatId: texts.id,
+    role: "assistant",
+    characterId: joe.id,
+    content: "Yes.",
+  });
+  assert(answer);
+  const sync = () =>
+    syncPersonaDmReplyCard(chats, {
+      chatId: texts.id,
+      replyMessageId: answer.id,
+      characterName: async () => "Joe Smith",
+    });
+  await sync();
+  await chats.addSwipe(answer.id, "Hardly.");
+  await sync();
+  const storyCard = async () => {
+    const card = (await chats.listMessages(cast.id)).find((row: any) => record(row.extra).roleplayDmReply)!;
+    return [
+      card.content.split("\n").slice(0, 2).join(" "),
+      (record(card.extra).roleplayDmReply as { characterId: string }).characterId,
+    ];
+  };
+  assert.deepEqual(await storyCard(), ["[Text message from Joe Smith to User] Hardly.", joe.id]);
+  assert.equal((await speak(answer.id, jane.id, texts.id)).statusCode, 200);
+  assert.deepEqual(await storyCard(), ["[Text message from Jane Doe to User] Hardly.", jane.id]);
+  await app.inject({
+    method: "PUT",
+    url: `/api/chats/${texts.id}/messages/${answer.id}/active-swipe`,
+    payload: { index: 0 },
+  });
+  assert.deepEqual(await storyCard(), ["[Text message from Jane Doe to User] Yes.", jane.id]);
 
   // Refused: a character outside the chat, a user message, another chat's message, one character, no Narrator.
   const outsider = await characters.create(characterDataSchema.parse({ name: "Out Sider" }));
