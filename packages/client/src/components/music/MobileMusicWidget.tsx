@@ -298,7 +298,7 @@ export function MobileMusicWidget({
             </button>
           </div>
           <div className="flex items-center gap-2">{children}</div>
-          <div className="mt-2">{volumeControls}</div>
+          {volumeControls && <div className="mt-2">{volumeControls}</div>}
         </div>
       )}
     </div>

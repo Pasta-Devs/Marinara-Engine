@@ -134,7 +134,7 @@ The player shows the track's cover or thumbnail, title and artist or channel. Co
 - **YouTube**: play or pause, an arrow that opens a small 16:9 video panel, **Stop**, and volume with mute.
 - **Custom**: play or pause and volume.
 
-When the Android app runs Marinara on the phone itself, YouTube plays only while you can see its player. The player opens under the top bar with the first song. It pauses when something covers it, when you leave the app or when you click **Pause and hide video**, and goes on when you see it again. When the iPhone app runs Marinara on the phone itself, YouTube does not play. Use **Spotify** or **Custom** there instead.
+When the Android or iPhone app runs Marinara on the device itself, YouTube plays only while you can see its player. The player opens under the top bar with the first song. It pauses when something covers it, when you leave the app or when you click **Pause and hide video**, and goes on when you see it again. The iPhone app's player has no volume control, because iOS does not let the app change YouTube's volume. Use the volume buttons on your iPhone or iPad.
 
 ## DJ Mari: AI playlist maker
 

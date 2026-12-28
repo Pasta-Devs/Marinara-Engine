@@ -10,7 +10,7 @@ Object.assign(globalThis, { document: { querySelector: () => ({ getAttribute: ()
 const { RUNS_ON_PHONE } = await import("../../../packages/client/src/lib/build-flags.js");
 Reflect.deleteProperty(globalThis, "document");
 assert.equal(RUNS_ON_PHONE, true);
-const { chooseInIntroduction, INTRODUCTION_CARDS, introductionCard, isCardDone, nextCard } =
+const { chooseInIntroduction, INTRODUCTION_CARDS, introductionCard, isCardDone, nextCard, previousCard } =
   await import("../../../packages/client/src/lib/ai-introduction-cards.js");
 const { freshIntroduction, withMadeInIntroduction } =
   await import("../../../packages/client/src/lib/ai-introduction-state.js");
@@ -19,7 +19,7 @@ const { getMariAppearancePack, MARI_APPEARANCE_PACKS } =
 const { SERVICE_GROUPS } = await import("../../../packages/client/src/components/modals/create-connection/shared.js");
 const { normalizeChatWidgetPreset } = await import("../../../packages/client/src/stores/ui.store.js");
 
-// Whoever does not write a character brings a card file, and goes on once it is imported.
+// Whoever does not write a character sees the websites, then brings a card file, and goes on once it is imported.
 const app: IntroductionSnapshot = {
   panels: [],
   modal: null,
@@ -39,6 +39,8 @@ while (!introductionCard(state).choices?.some(({ choose }) => choose.character =
   state = nextCard(state, app);
 }
 state = chooseInIntroduction(state, { character: "pick" }, app);
+assert.equal(introductionCard(state).id, "pick-websites");
+state = nextCard(state, app);
 assert.equal(introductionCard(state).id, "pick-file");
 assert.equal(isCardDone(state, app), false);
 state = withMadeInIntroduction(state, "character", "imported")!;
@@ -50,6 +52,15 @@ assert.deepEqual(
   [],
   "no card points into the card browser",
 );
+// A place saved in the card browser goes on at the websites, and Back leaves them at once.
+const browserCards = ["pick-open", "pick-search", "pick-import", "pick-as-character"];
+for (const [index, card] of browserCards.entries()) {
+  const trail = ["character-choice", ...browserCards.slice(0, index)];
+  const saved = { ...freshIntroduction("running"), card, choices: { character: "pick" as const }, trail };
+  assert.equal(introductionCard(saved).id, "pick-websites", card);
+  assert.equal(introductionCard(nextCard(saved, app)).id, "pick-file", card);
+  assert.equal(introductionCard(previousCard(saved, app)).id, "character-choice", card);
+}
 
 // LinkAPI stands once, among all the others, which the window sorts by name.
 assert.deepEqual(
