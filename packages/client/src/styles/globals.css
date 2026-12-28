@@ -5396,7 +5396,8 @@ strong {
   color: var(--foreground);
 }
 
-.mari-md-paragraph:has(+ .mari-md-paragraph) {
+/* The small gap for the first blank line in Conversation (renderBlankLines in lib/markdown.tsx). */
+.mari-md-paragraph:has(+ .mari-md-paragraph, + .mari-md-extra-lines + .mari-md-paragraph) {
   margin-bottom: 0.45em;
 }
 

@@ -17,8 +17,8 @@ import {
 } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChevronUp, Puzzle } from "lucide-react";
-import { ConversationMessage, type ConversationMessagePart } from "./ConversationMessage";
-import { IMAGE_URL_RE } from "./ConversationMessageShared";
+import { ConversationMessage } from "./ConversationMessage";
+import { IMAGE_URL_RE, type ConversationMessagePart } from "./ConversationMessageShared";
 import { ConversationInput } from "./ConversationInput";
 import { ConversationGamesPicker } from "./ConversationGamesPicker";
 import { SceneBanner, EndSceneBar } from "./SceneBanner";
@@ -212,12 +212,18 @@ function isListBlockLine(line: string) {
 function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[] {
   const blocks: ConversationMessagePart[] = [];
   let lastProseLine: number | undefined;
+  let blankLinesBefore = 0;
   let index = 0;
+  const pushBlock = (block: ConversationMessagePart) => {
+    blocks.push(blankLinesBefore > 0 && blocks.length > 0 ? { ...block, blankLinesBefore } : block);
+    blankLinesBefore = 0;
+  };
 
   while (index < lines.length) {
     const line = lines[index]!;
 
     if (!line.trim()) {
+      blankLinesBefore++;
       index++;
       continue;
     }
@@ -231,7 +237,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[
         index++;
         if (CODE_FENCE_LINE_RE.test(nextLine)) break;
       }
-      blocks.push({ text: block.join("\n") });
+      pushBlock({ text: block.join("\n") });
       continue;
     }
 
@@ -242,7 +248,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[
         block.push(lines[index]!);
         index++;
       }
-      blocks.push({ text: block.join("\n") });
+      pushBlock({ text: block.join("\n") });
       continue;
     }
 
@@ -253,7 +259,7 @@ function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[
         block.push(lines[index]!);
         index++;
       }
-      blocks.push({ text: block.join("\n") });
+      pushBlock({ text: block.join("\n") });
       continue;
     }
 
@@ -264,13 +270,13 @@ function chunkAssistantMarkdownBlocks(lines: string[]): ConversationMessagePart[
         block.push(lines[index]!);
         index++;
       }
-      blocks.push({ text: block.join("\n") });
+      pushBlock({ text: block.join("\n") });
       continue;
     }
 
     // Each line still gets its own reveal and display macros. Join adjacent prose only for layout.
     const prose = !IMAGE_URL_RE.test(line.trim());
-    blocks.push({ text: line, continuesParagraph: prose && lastProseLine === index - 1 });
+    pushBlock({ text: line, continuesParagraph: prose && lastProseLine === index - 1 });
     if (prose) lastProseLine = index;
     index++;
   }
