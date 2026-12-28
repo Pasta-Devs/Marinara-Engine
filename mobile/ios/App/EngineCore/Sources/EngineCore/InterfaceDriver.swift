@@ -63,7 +63,7 @@ public final class InterfaceDriver {
             DriverServer.run(input, in: player ?? (input["page"] as? String == "core" ? engine.coreView : view), reply)
         case ("GET", "/interface/youtube"):
             guard let player = engine.youTube.view else { return reply(200, ["shown": false, "there": false]) }
-            let place = player.frame
+            let place = view.convert(player.bounds, from: player)
             reply(200, [
                 "there": true, "shown": !player.isHidden, "place": [place.minX, place.minY, place.width, place.height],
                 "address": player.url?.absoluteString ?? "",
