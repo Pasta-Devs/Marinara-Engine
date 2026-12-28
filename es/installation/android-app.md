@@ -81,6 +81,8 @@ Cuando la app muestra un Marinara de otro dispositivo, ese dispositivo hace el t
 
 Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descargas en segundo plano en **Settings → Advanced → Background Requests** (Configuración → Avanzado → Solicitudes en segundo plano). **Marinara notices** (Avisos de Marinara) es la descarga, cada hora, de [advertencias de los mantenedores](../CONFIGURATION.md#marinara-notices), por ejemplo sobre un problema de seguridad. **Background model list refresh** (Actualización de las listas de modelos en segundo plano) es la descarga diaria de [las listas de modelos de tus servicios en línea](../CONFIGURATION.md#background-model-list-refresh). Después de activar o desactivar la segunda, cierra la app y vuelve a abrirla.
 
+Cuando Marinara se ejecuta en el propio teléfono, pregunta una vez por cada servicio de IA antes de que tus chats vayan allí. La pregunta es **Send your chats to …?** (¿Enviar tus chats a …?) con el nombre del servicio. Toca **Allow** (Permitir) para aceptar. Si tocas **Not now** (Ahora no), no se envía nada allí. Para cambiar tu respuesta, abre **Connections** (Conexiones), toca **⋯** en la cuenta, elige **Edit account** (Editar cuenta) y mira en **What this phone sends** (Lo que envía este teléfono). No hay pregunta para un modelo en tu teléfono o en la red de tu casa. Google Translate y DeepL reciben la misma pregunta cuando traduces un mensaje con ellos por primera vez. Esa respuesta se cambia en **Chat Settings** (Ajustes del chat), en **Translation** (Traducción).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Salir de la app durante una respuesta

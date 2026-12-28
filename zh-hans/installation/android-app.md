@@ -81,6 +81,8 @@ Marinara 直接在手机上运行时，有些功能不可用。
 
 Marinara 直接在手机上运行时，你可以在 **Settings → Advanced → Background Requests**(设置 → 高级 → 后台请求) 中关闭两项后台下载。**Marinara notices**(Marinara 通知) 每小时下载一次[维护者发出的警告](../CONFIGURATION.md#marinara-notices)，例如有关安全问题的警告。**Background model list refresh**(后台刷新模型列表) 每天下载一次[你的在线服务的模型列表](../CONFIGURATION.md#background-model-list-refresh)。打开或关闭第二项后，请关闭应用并重新打开。
 
+Marinara 直接在手机上运行时，在你的聊天发往某个 AI 服务之前，会就这个服务询问一次。问题是 **Send your chats to …?**(把你的聊天发送给…?)，其中带有服务的名称。同意就点击 **Allow**(允许)。如果点击 **Not now**(暂不)，就不会向那里发送任何内容。要更改你的回答，请打开 **Connections**(连接)，点击账号上的 **⋯**，选择 **Edit account**(编辑账号)，然后查看 **What this phone sends**(这部手机发送的内容)。对于你手机上或家庭网络里的模型，不会询问。第一次用 Google Translate 或 DeepL 翻译消息时，也会出现同样的问题。这个回答可以在 **Chat Settings**(聊天设置) 的 **Translation**(翻译) 中更改。
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 在生成回复时离开应用

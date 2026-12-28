@@ -81,6 +81,8 @@ Gdy aplikacja jest połączona z innym urządzeniem, pracę wykonuje tamto urzą
 
 Gdy Marinara działa na samym telefonie, w **Settings → Advanced → Background Requests** (ustawienia, zaawansowane, żądania w tle) możesz wyłączyć dwa rodzaje pobierania w tle. **Marinara notices** (powiadomienia Marinara) to pobieranie co godzinę [ostrzeżeń od opiekunów projektu](../CONFIGURATION.md#marinara-notices), na przykład o problemie z bezpieczeństwem. **Background model list refresh** (odświeżanie list modeli w tle) to pobieranie raz dziennie [list modeli z twoich usług online](../CONFIGURATION.md#background-model-list-refresh). Po włączeniu lub wyłączeniu tego drugiego zamknij aplikację i otwórz ją ponownie.
 
+Gdy Marinara działa na samym telefonie, pyta raz o każdą usługę AI, zanim twoje czaty tam trafią. Pytanie brzmi **Send your chats to …?** (wysłać twoje czaty do …?) z nazwą usługi. Dotknij **Allow** (zezwól), jeśli się zgadzasz. Jeśli dotkniesz **Not now** (nie teraz), nic nie zostanie tam wysłane. Aby zmienić odpowiedź, otwórz **Connections** (Połączenia), dotknij **⋯** przy koncie, wybierz **Edit account** (edycja konta) i zajrzyj do sekcji **What this phone sends** (co wysyła ten telefon). Pytanie nie pojawia się przy modelu na twoim telefonie ani w sieci domowej. To samo pytanie pojawia się, gdy pierwszy raz tłumaczysz wiadomość przez Google Translate lub DeepL. Tę odpowiedź zmienisz w **Chat Settings** (ustawienia czatu), w sekcji **Translation** (tłumaczenie).
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Wychodzenie z aplikacji w trakcie odpowiedzi
