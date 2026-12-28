@@ -98,6 +98,29 @@ In **Agent activity** lässt du alle Tracker erneut laufen, wiederholst fehlgesc
 
 > **Warnung:** **Clear Trackers** löscht den gesamten erfassten Weltzustand des Chats und lässt sich nicht rückgängig machen.
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## Tracker aus früheren Nachrichten füllen
+
+Tracker lesen nur die neuesten Nachrichten. Wenn du in einem langen Chat einen Tracker einschaltest oder einen Balken oder ein eigenes Feld hinzufügst, lass ihn mit **Backfill Trackers** (Tracker nachholen) die Nachrichten lesen, die ihm fehlen.
+
+Bevor du anfängst: Schalte die Tracker für diesen Chat ein. Ein Durchlauf schickt viele Anfragen an das Modell. Sieh dir deshalb zuerst die Zahl an, die das Fenster zeigt.
+
+1. Öffne [Agent activity](getting-started.md#agent-activity) und klick unter **Re-run Trackers** (Tracker erneut laufen lassen) auf **Backfill Trackers**.
+2. Entferne unter **Trackers** das Häkchen bei jedem Tracker, der nicht laufen soll.
+3. Wähle unter **Messages** (Nachrichten) entweder **Whole chat** (ganzer Chat) oder **Last messages** (letzte Nachrichten) und eine Zahl. Der ganze Chat beginnt bei der Nachricht, die du mit **Mark as new start** (als neuen Anfang markieren) markiert hast, falls es eine gibt. Nachrichten, die vor der KI verborgen sind, bleiben außen vor.
+4. Stell **Messages per step** (Nachrichten pro Schritt) ein. So viele Nachrichten lesen die Tracker auf einmal, von alt nach neu.
+5. Prüf die Zeile ganz unten, zum Beispiel "12 steps, about 12 requests." (12 Schritte, etwa 12 Anfragen), und klick auf **Start Backfill** (Nachholen starten).
+
+Das Fenster zeigt, welche Nachrichten die Tracker gerade lesen. Du kannst es schließen und im Chat weiterlesen, aber bis zum Ende keine Nachricht senden. Um es wieder zu öffnen, klick in Agent activity auf **Show Backfill Progress** (Fortschritt zeigen). Am Ende erscheint eine Meldung, und die Tracker zeigen die neuen Werte. Sie sind an der neuesten Antwort gespeichert.
+
+- **Keep values that are already filled in** (bereits ausgefüllte Werte behalten; standardmäßig an): füllt nur, was leer ist oder noch seinen Startwert hat. Schalte es aus, um die jetzigen Werte zu ersetzen. [Gesperrte Felder](#lock-mode) behalten ihren Wert in beiden Fällen.
+- **Messages per step**: 5 bis 100, standardmäßig 20. Mit weniger Nachrichten pro Schritt erfassen die Tracker mehr Einzelheiten, und es passt auch bei Modellen mit kleinem Kontextfenster (der Textmenge, die ein Modell auf einmal lesen kann). Mit mehr Nachrichten pro Schritt sind es weniger Anfragen.
+
+Vor dem Ende wird nichts gespeichert. Wenn du auf **Stop** (Stopp) klickst, Marinara schließt oder ein Schritt zweimal fehlschlägt, bleiben die Tracker, wie sie waren.
+
+Falls es nicht geklappt hat: Die Fehlermeldung nennt die Nachrichten, die die Tracker nicht lesen konnten. Starte noch einmal mit weniger **Messages per step** oder nimm für die Tracker-Agenten ein Modell mit größerem Kontextfenster.
+
 <a id="the-trackers-window"></a>
 
 ## Das Trackers-Fenster
@@ -138,6 +161,23 @@ Die Schaltflächen in der Kopfzeile des Panels ändern den Aufbau des Trackers:
 - Das durchgestrichene Augen-Symbol wechselt in den Ausblenden-Modus. Wähle auf einer Charakterkarte **Mood**, **Look**, **Outfit** oder **Thoughts**. Ein ausgeblendetes Feld verschwindet aus dem Tracker Panel und dem HUD, wird geleert und bleibt gesperrt, damit Agenten es nicht wieder befüllen. Wechsle erneut in den Ausblenden-Modus, um es als leeres Feld wieder anzuzeigen. Wenn der Tracker ein Feld in keinem Chat mehr für Charaktere schreiben soll, schalte es unter **Character fields** (Charakterfelder) in den Einstellungen des [Character Tracker](../agents/built-in-agents.md#character-tracker) aus.
 
 Agenten aktualisieren die Werte deiner eigenen Felder. Ein Agent kann ein Weltfeld oder ein **Custom Tracker**-Feld auch löschen, indem er es in seiner Antwort unter `removed` nennt. Um ein Feld zu behalten, [sperre es](#lock-mode).
+
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Kartenänderungen in einen Chat holen
+
+Ein Chat hat seine eigenen Balken und eigenen Felder. Wenn du auf einer Karte eins hinzufügst oder bei einem Balken das Maximum oder die Farbe änderst, bleibt ein schon begonnener Chat, wie er war. **Sync from card** (Von der Karte übernehmen) bringt ihn auf den neuen Stand und schickt nichts an ein Modell.
+
+1. Klick in der Kopfzeile des Tracker Panels auf das Zahnrad (**Open tracker settings**).
+2. Klick auf die Schaltfläche mit der Karte (**Sync from card**). Eine Meldung nennt, was hinzugefügt oder geändert wurde.
+
+Der [State Editor](#the-state-editor) hat dieselbe Schaltfläche. Sie erscheint nur, wenn im Chat der Agent **Persona Stats** oder **Character Tracker** eingeschaltet ist.
+
+- **Balken der Persona**: Fehlende Balken kommen dazu. Die anderen übernehmen Maximum und Farbe von der Karte. Ein Wert über dem neuen Maximum sinkt auf das Maximum, einer unter dem neuen Minimum steigt auf das Minimum. Ein gesperrter Wert oder ein gesperrtes Maximum bleibt, wie es ist.
+- **Eigene Felder der Persona**: Fehlende Felder von der Karte und aus den Einstellungen des Agenten **Persona Stats** kommen dazu.
+- **Charaktere in der Szene**: Eigene Felder, die auf ihrer Karte stehen und ihnen fehlen, kommen dazu.
+
+Aktuelle Werte bleiben erhalten, ebenso Balken und Felder, die nur der Chat hat.
 
 ### Ein neues Porträt erstellen
 
@@ -193,6 +233,7 @@ Er öffnet sich im Abschnitt des Trackers, von dem du kommst. World State öffne
 
 - **Zeile zum Zug**: die Zeile unter dem Suchfeld. Sie nennt die Nachricht und den Swipe, die du bearbeitest, zum Beispiel „Editing message #12 · swipe 2 of 3“. **Latest** kennzeichnet den neuesten Zug. Jeder Swipe hat seinen eigenen Zustand; wische also zuerst, um einen anderen zu bearbeiten.
 - **Abschnitte**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** und **Active Quests**. Am Telefon stehen sie als Chips über dem Editor. Ein Punkt markiert einen geänderten Abschnitt. **Persona Stats** zeigt auch Felder, die in den Einstellungen des Agenten ausgeschaltet sind.
+- **Sync from card**: holt neue Balken und eigene Felder von den Karten in diesen Zug. Siehe [Kartenänderungen in einen Chat holen](#bring-card-changes-into-a-chat).
 - **Suche**: Gib einen Schlüssel oder Wert ein, etwa `mood`. Klick auf ein Ergebnis, um dorthin zu springen.
 - **Fields** (Felder): Jeder Abschnitt öffnet sich als **Fields**, mit Eingabefeldern für Text, Zahlen und An/Aus-Werte.
 - **No value**: Ein leeres Feld zeigt eine Auswahl aus **Text**, **Number** (Zahl) und **On/off** (an/aus).

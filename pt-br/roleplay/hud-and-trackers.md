@@ -98,6 +98,29 @@ Enquanto pelo menos um tracker for manual, aparece um botão de atualizar: na fi
 
 > **Aviso:** **Clear Trackers** apaga todo o estado do mundo registrado no chat e não pode ser desfeito.
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## Preencher os trackers com mensagens anteriores
+
+Os trackers leem só as mensagens mais recentes. Depois de ativar um em um chat longo, ou de adicionar uma barra ou um campo personalizado, use **Backfill Trackers** (preencher os trackers) para que ele leia as mensagens que perdeu.
+
+Antes de começar: ative os trackers neste chat. O preenchimento envia muitas requisições ao modelo, então confira primeiro o número que a janela mostra.
+
+1. Abra [Agent activity](getting-started.md#agent-activity) e clique em **Backfill Trackers**, abaixo de **Re-run Trackers** (executar os trackers de novo).
+2. Em **Trackers**, desmarque a caixa de cada tracker que não deve ser executado.
+3. Em **Messages** (mensagens), escolha **Whole chat** (o chat inteiro), ou **Last messages** (últimas mensagens) e um número. O chat inteiro começa na mensagem que você marcou com **Mark as new start** (marcar como novo início), se houver uma. As mensagens ocultas da IA ficam de fora.
+4. Defina **Messages per step** (mensagens por etapa). Os trackers leem essa quantidade de mensagens por vez, da mais antiga para a mais recente.
+5. Confira a linha de baixo, por exemplo "12 steps, about 12 requests." (12 etapas, cerca de 12 requisições), e clique em **Start Backfill** (iniciar o preenchimento).
+
+A janela mostra quais mensagens os trackers estão lendo. Você pode fechá-la e continuar lendo o chat, mas não pode enviar uma mensagem até o preenchimento terminar. Para vê-la de novo, clique em **Show Backfill Progress** (mostrar o progresso) em Agent activity. No fim, um aviso aparece e os trackers mostram os novos valores, salvos na resposta mais recente.
+
+- **Keep values that are already filled in** (manter os valores já preenchidos; ativado por padrão): preenche só o que está vazio ou ainda está no valor inicial. Desative para substituir os valores que você tem agora. Os [campos bloqueados](#lock-mode) mantêm o valor nos dois casos.
+- **Messages per step**: de 5 a 100, 20 por padrão. Menos mensagens por etapa captam mais detalhes e cabem em modelos com uma janela de contexto pequena (a quantidade de texto que um modelo consegue ler de uma vez). Mais mensagens por etapa fazem menos requisições.
+
+Nada é salvo antes do fim. Se você clicar em **Stop** (parar), fechar o Marinara ou uma etapa falhar duas vezes, os trackers ficam como estavam.
+
+Se não funcionou: o erro informa as mensagens que os trackers não conseguiram ler. Comece de novo com menos **Messages per step**, ou use um modelo com uma janela de contexto maior para os agentes de tracker.
+
 <a id="the-trackers-window"></a>
 
 ## A janela Trackers
@@ -138,6 +161,23 @@ Os botões no cabeçalho do painel mudam a estrutura do tracker:
 - O ícone de olho riscado entra no modo de ocultação. Escolha **Mood**, **Look**, **Outfit** ou **Thoughts** em um cartão de personagem. Um campo oculto desaparece do Tracker Panel e do HUD, é limpo e continua bloqueado, para que os agentes não o preencham de novo. Entre de novo no modo de ocultação para mostrá-lo como um campo vazio. Para impedir que o tracker escreva um campo para todos os personagens em todos os chats, desative-o em **Character fields** (campos de personagem) nas configurações do [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
 Os agentes atualizam os valores dos seus campos personalizados. Um agente também pode excluir um campo de mundo ou um campo do **Custom Tracker** ao citar o nome dele em `removed` na resposta. Para manter um campo, [bloqueie-o](#lock-mode).
+
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Levar as mudanças de um card para um chat
+
+Um chat guarda as próprias barras e os próprios campos personalizados. Quando você adiciona um a um card, ou muda o máximo ou a cor de uma barra, um chat já iniciado fica como estava. **Sync from card** (sincronizar com o card) atualiza o chat e não envia nada a nenhum modelo.
+
+1. Clique na engrenagem (**Open tracker settings**) no cabeçalho do Tracker Panel.
+2. Clique no botão do card (**Sync from card**). Uma mensagem informa o que foi adicionado ou atualizado.
+
+O [State Editor](#the-state-editor) tem o mesmo botão. Ele só aparece quando o chat tem o agente **Persona Stats** ou **Character Tracker** ativado.
+
+- **Barras da persona**: adiciona as barras que o chat não tem e pega do card o máximo e a cor das outras. Um valor acima do novo máximo desce até ele, e um valor abaixo do novo mínimo sobe até ele. Um valor ou máximo bloqueado fica como está.
+- **Campos personalizados da persona**: adiciona os que faltam, do card e das configurações do agente **Persona Stats**.
+- **Personagens na cena**: adiciona os campos personalizados que o card deles tem e eles não.
+
+Os valores atuais ficam, assim como as barras e os campos que só o chat tem.
 
 ### Criar um retrato novo
 
@@ -193,6 +233,7 @@ Ele abre na seção do tracker de onde você veio. World State abre em **Scene**
 
 - **Linha do turno**: a linha abaixo da caixa de busca. Ela indica a mensagem e o swipe que você está editando, por exemplo "Editing message #12 · swipe 2 of 3". **Latest** (mais recente) marca o turno mais novo. Cada swipe tem o próprio estado, então dê swipe primeiro para editar outro.
 - **Seções**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** e **Active Quests**. No celular, elas são chips acima do editor. Um ponto marca a seção alterada. **Persona Stats** também mostra os campos que estão desligados nas configurações do agente.
+- **Sync from card**: traz para este turno as novas barras e os novos campos personalizados dos cards. Veja [Levar as mudanças de um card para um chat](#bring-card-changes-into-a-chat).
 - **Busca**: digite uma chave ou um valor, como `mood`. Clique em um resultado para ir até ele.
 - **Fields** (campos): cada seção abre como **Fields**, com caixas para texto, números e valores de liga/desliga.
 - **No value** (sem valor): um campo vazio mostra uma escolha entre **Text**, **Number** ou **On/off**.

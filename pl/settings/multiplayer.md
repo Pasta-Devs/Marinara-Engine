@@ -122,7 +122,7 @@ Wszystko działa w aplikacji hosta. Gość nigdy nie uruchamia poleceń ani kodu
 | Czaty grupowe | Host wybiera postacie AI. `{{user}}` oznacza personę hosta, a nie ostatniego gościa, który zabrał głos. |
 | Harmonogramy trybu Conversation | Uruchamia je tylko host. Wstrzymują się, gdy przez 45 sekund nie wykryto żadnego gracza, i nigdy nie działają w trybie Game Mode. |
 | Wspomnienia, zmiany harmonogramu, reakcje | Pozostają w czacie tego pokoju. Nigdy nie zmieniają wspomnień postaci w innych czatach. |
-| Notatki i szepty w trybie Roleplay | Prywatne notatki pozostają prywatne. Szept widzi tylko gracz, do którego jest skierowany, ale host nadal go przechowuje. Agenci nigdy nie czytają szeptów. |
+| Notatki, szepty i maski w trybie Roleplay | Prywatne notatki pozostają prywatne. Szept widzi tylko gracz, do którego jest skierowany, ale host nadal go przechowuje. Goście widzą tylko określenie z maski, nigdy jej prawdę. Agenci nigdy nie czytają szeptów ani prawdy ukrytej za maską. |
 | Sceny między czatami i przypomnienia w przeglądarce | Niedostępne. Zamiast tego opisz scenę w czacie lub użyj harmonogramów trybu Conversation. |
 | Lorebooki | Tylko lorebooki dołączone do pokoju przez hosta. Globalne lorebooki i wspomnienia z innych czatów są pomijane. |
 | Trackery, podsumowania i stan gry | Gracze widzą tylko publiczne części. Ukryte rozumowanie, prompty debugowania i prywatne notatki mistrza gry pozostają u hosta. |

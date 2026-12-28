@@ -137,7 +137,7 @@ Para adicionar um campo a uma persona:
 3. Opcional: na caixa abaixo deles, escreva como o agente deve acompanhar o campo, por exemplo quando mudá-lo. Só o agente Persona Stats lê essa nota.
 4. Clique em **Save** no cabeçalho.
 
-Um chat que já tem campos da persona mantém a própria lista quando você muda o card ou troca de persona.
+Um chat que já tem campos da persona mantém a própria lista quando você muda o card ou troca de persona. Para adicionar os novos campos a ele, use [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat).
 
 <a id="mrpg-picks-on-a-card"></a>
 

@@ -45,8 +45,9 @@ Bevor du anfängst: Füge eine Verbindung zur Bildgenerierung hinzu.
 1. Öffne **Bilder → Galerie** und klick auf **Mit KI generieren**.
 2. Wähle einen **Typ** und bearbeite den Prompt, wenn du ein anderes Aussehen oder einen anderen Ort möchtest.
 3. Gib für einen Sticker- oder Emoji-Bogen die Namen unter **Stickers to draw** oder **Emoji to draw** ein, durch Kommas getrennt. Auf einen Bogen passen bis zu 16.
-4. Klick auf **Generieren**.
-5. Klick auf **Save as Background**, **Save Stickers** oder **Save Emoji** oder auf **Als Charakterbogen speichern**.
+4. Sticker und Emoji lassen sich nach dem Avatar oder dem [Charakterbogen](sprites.md#character-sheet) zeichnen: Kreuz das Kästchen für das gewünschte Bild an.
+5. Klick auf **Generieren**.
+6. Klick auf **Save as Background**, **Save Stickers** oder **Save Emoji** oder auf **Als Charakterbogen speichern**.
 
 ### Den Zuschnitt eines Bogens korrigieren
 

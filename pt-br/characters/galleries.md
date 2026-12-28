@@ -45,8 +45,9 @@ Antes de começar: adicione uma conexão de geração de imagens.
 1. Abra **Imagens → Galeria** e clique em **Gerar com IA**.
 2. Escolha um **Tipo** e edite o prompt se quiser uma aparência ou um lugar diferente.
 3. Para uma folha de stickers ou emojis, liste os nomes em **Stickers to draw** (stickers para desenhar) ou **Emoji to draw** (emojis para desenhar), separados por vírgulas. Cabem até 16 em uma folha.
-4. Clique em **Gerar**.
-5. Clique em **Save as Background** (salvar como plano de fundo), **Save Stickers** (salvar stickers) ou **Save Emoji** (salvar emojis), ou em **Salvar como ficha de personagem**.
+4. Stickers e emojis podem ser desenhados a partir do avatar ou da [Character Sheet](sprites.md#character-sheet): marque a caixa da imagem que você quer.
+5. Clique em **Gerar**.
+6. Clique em **Save as Background** (salvar como plano de fundo), **Save Stickers** (salvar stickers) ou **Save Emoji** (salvar emojis), ou em **Salvar como ficha de personagem**.
 
 ### Corrigir o recorte de uma folha
 

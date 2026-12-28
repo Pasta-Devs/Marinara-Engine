@@ -1,6 +1,6 @@
 # Comandos de Roleplay
 
-Los comandos son acciones que un personaje puede realizar por su cuenta en un chat de Roleplay. El personaje escribe un comando dentro de su respuesta como un texto breve entre corchetes, por ejemplo `[illustrate: ...]`. Marinara lee el contenido entre corchetes, realiza la acción y lo oculta del mensaje. Úsalos cuando quieras que los personajes muestren una imagen, reproduzcan un sonido, guarden un secreto o inicien un combate sin que se lo pidas. Todos son opcionales y empiezan desactivados.
+Los comandos son acciones que un personaje puede realizar por su cuenta en un chat de Roleplay. El personaje escribe un comando dentro de su respuesta como un texto breve entre corchetes, por ejemplo `[illustrate: ...]`. Marinara lee el contenido entre corchetes, realiza la acción y lo oculta del mensaje. Úsalos cuando quieras que los personajes muestren una imagen, reproduzcan un sonido, guarden un secreto, oculten quién es alguien o inicien un combate sin que se lo pidas. Todos son opcionales y empiezan desactivados.
 
 <a id="turn-on-a-command"></a>
 
@@ -16,9 +16,9 @@ Los comandos son acciones que un personaje puede realizar por su cuenta en un ch
 - **Whisper** (Susurro): usa un chat individual, o un chat de grupo con generación **Individual**.
 - **Sound Cues** (Señales de sonido): no hace falta nada más para reproducir sonidos de Game Assets. Para generar sonidos nuevos, elige una conexión de Music & Sound Effects con los efectos de sonido activados.
 - **Gallery Pictures** (Imágenes de la galería): imágenes con descripción en la Gallery de cada personaje. Se ofrecen hasta 20 de las más recientes, sin emojis ni stickers. Consulta [Describir imágenes](../characters/galleries.md#describe-pictures).
-- **Documents** (Documentos), **HTML Artifacts** (Artefactos HTML), **Personal Notes** (Notas personales), **Reminders** (Recordatorios), **Rolls** (Tiradas), **Direct Messages** (Mensajes directos), **Interruptions** (Interrupciones): no hace falta nada más.
+- **Documents** (Documentos), **HTML Artifacts** (Artefactos HTML), **Masks** (Máscaras), **Personal Notes** (Notas personales), **Reminders** (Recordatorios), **Rolls** (Tiradas), **Direct Messages** (Mensajes directos), **Interruptions** (Interrupciones): no hace falta nada más.
 
-**Rolls**, **Combat**, **Documents** y **Whisper** también preguntan quién puede usarlos: **All** (Todos) los personajes, o solo el **Narrator** (Narrador). El narrador es el personaje que eliges en **Narrator character** (Personaje narrador). Puede usar comandos exclusivos del narrador y leer las notas, los recordatorios y los susurros de todos.
+**Rolls**, **Combat**, **Documents**, **Whisper** y **Masks** también preguntan quién puede usarlos: **All** (Todos) los personajes, o solo el **Narrator** (Narrador). El narrador es el personaje que eliges en **Narrator character** (Personaje narrador). Puede usar comandos exclusivos del narrador y leer las notas, los recordatorios, los susurros y las máscaras de todos.
 
 Si no funcionó: a un comando atenuado le falta su agente o el tipo de chat adecuado. Lee la línea debajo de su interruptor.
 
@@ -88,6 +88,35 @@ Los agentes también pueden leer susurros:
 - Cada susurro se marca como privado e indica su destinatario. Un agente puede usar un susurro en lo que escribe, como una entrada de lorebook (libro de trasfondo, también llamado World Info) o una nota de tracker, y otros personajes pueden entonces ver ese texto.
 - En una sala multijugador alojada, los agentes y el orden de respuesta **Smart** no reciben susurros.
 - Relationship Tracker y Memory Nag leen el chat por su cuenta y no ven susurros.
+
+## Ocultar una verdad tras una frase
+
+Activa **Masks** para que un personaje o el narrador pueda ocultarte algo, como quién es un desconocido o qué guarda una caja, y dejar decidida la verdad de antemano. El comando es `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Tú solo lees la frase, como parte de la oración. Las respuestas posteriores reciben la frase y la verdad, así que la historia sigue siendo coherente. Las máscaras funcionan en los chats individuales y en los dos tipos de chat de grupo.
+
+Quién recibe la verdad en su prompt:
+
+- En un chat individual, o con generación **Merged (Narrator)** (Fusionado: narrador): el personaje o el narrador que responde.
+- Con generación **Individual**: el personaje que escribió la máscara, el narrador y los personajes que la máscara nombra con `known="name, name"`. Marinara ignora un nombre que no conoce o que corresponde a dos personajes. Los demás solo reciben la frase.
+- Tu persona solo recibe la frase cuando usas **Impersonate** (escribir como tu persona).
+
+**Masked phrases** (Frases enmascaradas), debajo del interruptor, define lo que ves:
+
+| Opción | Lo que ves |
+| --- | --- |
+| **Hidden** (Oculta, predeterminada) | Nada marca la frase y ningún aviso dice que un personaje usó una máscara. |
+| **Spoiler** | La frase lleva un subrayado de puntos. Selecciónala para leer su verdad o para elegir **Edit** (Editar). |
+
+Para leer, cambiar o quitar una máscara, también con **Hidden**:
+
+1. Debajo del mensaje, abre **More actions** (Más acciones) y elige **Masks**. Mientras el comando está activado, todos los mensajes tienen esta entrada, así que no delata ninguna máscara.
+2. Cambia el texto de **Truth** (Verdad) y elige **Save** (Guardar). Con generación **Individual** también puedes activar personajes en **Who else knows the truth** (Quién más conoce la verdad).
+3. Para quitar una máscara, elige **Remove** (Quitar). La frase se queda en el mensaje. Las respuestas posteriores ya no reciben la verdad.
+
+Puedes escribir una máscara en tu propio mensaje o al editar cualquier mensaje. Cuando edites un mensaje que tiene una máscara, conserva su frase en el texto. Si borras o reescribes la frase, la máscara también desaparece.
+
+> **Nota:** La verdad aún puede llegarte por otras vías. A un personaje se le puede escapar en una respuesta. Los agentes que leen susurros, como los trackers y Lorebook Keeper, también leen máscaras, y lo que escriben puede revelar la verdad. [Peek Prompt](../chats/peek-prompt.md) muestra el prompt completo, con todas las verdades.
+
+Los resúmenes del chat y [Advanced Memory Recall](../agents/advanced-memory.md) solo leen la frase. En una sala multijugador alojada, los invitados y los agentes también reciben solo la frase.
 
 ## Notas en un grupo Merged
 

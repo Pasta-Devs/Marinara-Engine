@@ -98,6 +98,29 @@
 
 > **警告：** **Clear Trackers** 会清除这个聊天的全部世界追踪状态，而且无法撤销。
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## 用以前的消息补全追踪器
+
+追踪器只读取最新的消息。在很长的聊天里开启追踪器，或者添加了状态条或自定义字段之后，用 **Backfill Trackers**(补全追踪器) 让它把错过的消息读一遍。
+
+开始之前：先为这个聊天开启追踪器。补全会向模型发送很多请求，所以先看看窗口里显示的次数。
+
+1. 打开[智能体活动](getting-started.md#agent-activity)，点击 **Re-run Trackers**(重跑追踪器) 下面的 **Backfill Trackers**。
+2. 在 **Trackers**(追踪器) 下，取消勾选不需要运行的追踪器。
+3. 在 **Messages**(消息) 下，选择 **Whole chat**(整个聊天)，或者选择 **Last messages**(最近的消息) 并填一个数字。如果你用 **Mark as new start**(标记为新起点) 标记过某条消息，整个聊天就从那条消息算起。对 AI 隐藏的消息不会读取。
+4. 设置 **Messages per step**(每步消息数)。追踪器每次读取这么多条消息，从旧到新。
+5. 查看最下面一行，比如 “12 steps, about 12 requests.”（12 步，约 12 次请求），然后点击 **Start Backfill**(开始补全)。
+
+窗口会显示追踪器正在读取哪些消息。你可以关掉它继续看聊天，但在补全结束之前不能发送消息。想再看到它，在 Agent activity 里点击 **Show Backfill Progress**(显示补全进度)。完成后会有一条提示，追踪器会显示新的值，这些值保存在最新的回复上。
+
+- **Keep values that are already filled in**(保留已经填好的值，默认开启)：只填写空着的，或仍是初始值的内容。想替换现有的值就关掉它。无论开关，[锁定的字段](#lock-mode)都保持原来的值。
+- **Messages per step**：5 到 100，默认 20。每步消息少一些，能捕捉更多细节，也适合上下文窗口（模型一次能读的文字量）较小的模型。每步消息多一些，请求次数更少。
+
+结束之前不会保存任何内容。如果你点击 **Stop**(停止)、关闭 Marinara，或者某一步连续失败两次，追踪器会保持原样。
+
+如果没有成功：错误信息会写明追踪器没能读取的是哪些消息。减少 **Messages per step** 再试一次，或者给追踪器智能体换一个上下文窗口更大的模型。
+
 <a id="the-trackers-window"></a>
 
 ## Trackers 窗口
@@ -138,6 +161,23 @@ Chat Settings 里的 **Reset View**(重置视图) 会清除保存的排列，之
 - 带斜杠的眼睛图标进入隐藏模式。在角色卡上选择 **Mood**、**Look**、**Outfit** 或 **Thoughts**。被隐藏的字段会从 Tracker Panel 和 HUD 中消失、内容被清空，并保持锁定，所以智能体不会再往里填内容。再次进入隐藏模式，可以把它以空字段的形式显示回来。如果想让追踪器在所有聊天中都不再为任何角色写入某个字段，请在 [Character Tracker](../agents/built-in-agents.md#character-tracker) 设置的 **Character fields**(角色字段) 中关闭它。
 
 智能体会更新你自定义字段的值。智能体在回答的 `removed` 里写出名称，也可以删除世界字段或 **Custom Tracker** 字段。想保留某个字段，请[锁定它](#lock-mode)。
+
+<a id="bring-card-changes-into-a-chat"></a>
+
+### 把卡片的改动带进聊天
+
+每个聊天都有自己的状态条和自定义字段。在卡片上新增状态条或字段，或者修改状态条的上限或颜色，已经开始的聊天不会跟着变。**Sync from card**(从卡片同步) 会更新聊天，而且不向模型发送任何内容。
+
+1. 点击 Tracker Panel 顶栏里的齿轮（**Open tracker settings**）。
+2. 点击卡片按钮（**Sync from card**）。提示会列出新增或更新了哪些内容。
+
+[State Editor](#the-state-editor) 里也有这个按钮。只有聊天开启了 **Persona Stats** 或 **Character Tracker** 智能体时，它才会出现。
+
+- **用户角色的状态条**：添加聊天里没有的状态条，其余状态条的上限和颜色改为与卡片一致。超过新上限的数值会降到上限，低于新下限的数值会升到下限。锁定的数值或上限保持不变。
+- **用户角色的自定义字段**：从卡片和 **Persona Stats** 智能体的设置里补上缺少的字段。
+- **场景中的角色**：补上其卡片有而角色没有的自定义字段。
+
+当前的数值会保留，只存在于聊天里的状态条和字段也会保留。
 
 ### 生成新肖像
 
@@ -193,6 +233,7 @@ Marinara 会保存一份副本，所以之后可以删除原图。对于角色�
 
 - **回合行**：在搜索框下方。它写明你正在编辑的是哪条消息的哪条备选回复，例如“Editing message #12 · swipe 2 of 3”。**Latest**(最新) 标出最新的回合。每条备选回复都有自己的状态，所以想编辑另一条，先切换备选回复。
 - **分区**：**Scene**、**Present Characters**、**Persona Stats**、**Inventory Tracker**、**Custom Tracker Fields** 和 **Active Quests**。手机上，它们是编辑器上方的一排小标签。带圆点的分区表示改过。**Persona Stats** 还会显示在智能体设置中关闭的字段。
+- **Sync from card**：把卡片上新的状态条和自定义字段带进这个回合。见[把卡片的改动带进聊天](#bring-card-changes-into-a-chat)。
 - **搜索**：输入一个键或值，例如 `mood`。点击结果就能跳过去。
 - **Fields**(字段)：每个分区都以 **Fields** 打开，文字、数字和开关值都显示为输入框。
 - **No value**(无值)：空字段会提供 **Text**(文本)、**Number**(数字) 或 **On/off**(开关) 可选。

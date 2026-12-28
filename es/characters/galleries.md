@@ -45,8 +45,9 @@ Antes de empezar: agrega una conexión de generación de imágenes.
 1. Abre **Images → Gallery** y haz clic en **Generate with AI**.
 2. Elige un **Type** y edita el prompt (las instrucciones enviadas a la IA) si quieres un aspecto o un lugar diferente.
 3. Para una hoja de stickers o emojis, escribe los nombres en **Stickers to draw** (Stickers para dibujar) o **Emoji to draw** (Emojis para dibujar), separados por comas. En una hoja caben hasta 16.
-4. Haz clic en **Generate** (Generar).
-5. Haz clic en **Save as Background** (Guardar como fondo), **Save Stickers** (Guardar stickers) o **Save Emoji** (Guardar emojis), o en **Save as Character Sheet** (Guardar como hoja de personaje).
+4. Los stickers y emojis se pueden dibujar a partir del avatar o de la [hoja del personaje](sprites.md#character-sheet): marca la casilla de la imagen que quieras.
+5. Haz clic en **Generate** (Generar).
+6. Haz clic en **Save as Background** (Guardar como fondo), **Save Stickers** (Guardar stickers) o **Save Emoji** (Guardar emojis), o en **Save as Character Sheet** (Guardar como hoja de personaje).
 
 ### Corregir el recorte de una hoja
 

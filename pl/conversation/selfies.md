@@ -28,7 +28,7 @@ Wszystkie leżą w **Illustrator Settings** i dotyczą tylko bieżącego czatu.
 - **Image Style** (styl obrazu): zapisany zestaw słów opisujących styl graficzny, takich jak "anime". Domyślnie jest to styl domyślny z Style Profiles w ustawieniach zaawansowanych. Zobacz [Profile stylu obrazów](../media/style-profiles.md).
 - **Images Per Generation** (obrazy na generowanie): ile wariantów zrobić dla każdej ilustracji lub selfie.
 - **Resolution** (rozdzielczość): rozmiar obrazu. Pokazuje się, gdy selfie mają model obrazów. Domyślnie 896x1152.
-- **Send Avatar References**: wysyła awatar lub sprite'a postaci jako obraz referencyjny. Domyślnie wyłączone. Działa tylko wtedy, gdy usługa obrazów przyjmuje obrazy referencyjne.
+- **Send Avatar References**: wysyła awatar lub sprite'a postaci jako obraz referencyjny. Domyślnie wyłączone. Działa tylko wtedy, gdy usługa obrazów przyjmuje obrazy referencyjne. [Arkusz postaci](../characters/sprites.md#character-sheet) z włączoną opcją **Use as reference for illustrations** (użycie jako referencji do ilustracji) jest wysyłany zamiast awatara, także gdy to ustawienie jest wyłączone.
 - **Attach Card Appearance**: dodaje do promptu tekst **Appearance** z karty każdej wymienionej postaci. Domyślnie wyłączone.
 
 Opcje **Resolution**: 512x512, 512x768, 768x768, 768x1024, 896x1152 i 1024x1024. Rozdzielczość 896x1152 to wysoki portret, który pasuje do większości selfie.

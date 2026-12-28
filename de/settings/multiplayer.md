@@ -122,7 +122,7 @@ Alles läuft auf der Engine des Hosts. Ein Gast führt für den Raum nie einen B
 | Gruppenchats | Der Host wählt die KI-Charaktere. `{{user}}` bezeichnet die Persona des Hosts, nicht den Gast, der zuletzt gesprochen hat. |
 | Conversation-Zeitpläne | Nur der Host führt sie aus. Sie pausieren, wenn 45 Sekunden lang kein Spieler gesehen wurde, und laufen nie in Game Mode. |
 | Erinnerungen, Zeitplanänderungen, Reaktionen | Sie bleiben im Chat dieses Raums. Sie ändern nie die Erinnerungen eines Charakters in anderen Chats. |
-| Roleplay-Notizen und Flüstern | Private Notizen bleiben privat. Eine Flüsternachricht sieht nur der Spieler, für den sie bestimmt ist, aber der Host speichert sie trotzdem. Agenten lesen Flüsternachrichten nie. |
+| Roleplay-Notizen, Flüstern und Masken | Private Notizen bleiben privat. Eine Flüsternachricht sieht nur der Spieler, für den sie bestimmt ist, aber der Host speichert sie trotzdem. Gäste sehen von einer Maske nur die Formulierung, nie ihre Wahrheit. Agenten lesen weder Flüsternachrichten noch die Wahrheit hinter einer Maske. |
 | Chatübergreifende Szenen und Browser-Erinnerungen | Nicht verfügbar. Beschreibe eine Szene im Chat oder nutze stattdessen Conversation-Zeitpläne. |
 | Lorebooks | Nur die Lorebooks, die der Host an den Raum angehängt hat. Globale Lorebooks und Erinnerungen aus anderen Chats bleiben außen vor. |
 | Tracker, Zusammenfassungen und Game-Zustand | Spieler sehen nur die öffentlichen Teile. Verborgene Gedankengänge, Debug-Prompts und private Notizen des Game Masters bleiben beim Host. |

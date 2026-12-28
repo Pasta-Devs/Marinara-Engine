@@ -137,7 +137,7 @@ Pour ajouter un champ à un persona :
 3. Facultatif : dans la zone en dessous, écris comment l'agent doit suivre le champ, par exemple quand le modifier. Seul l'agent Persona Stats lit cette note.
 4. Clique sur **Save** dans l'en-tête.
 
-Un chat qui a déjà des champs de persona garde sa propre liste quand tu modifies la fiche ou que tu changes de persona.
+Un chat qui a déjà des champs de persona garde sa propre liste quand tu modifies la fiche ou que tu changes de persona. Pour lui ajouter les nouveaux champs, utilise [Sync from card](../roleplay/hud-and-trackers.md#bring-card-changes-into-a-chat).
 
 <a id="mrpg-picks-on-a-card"></a>
 

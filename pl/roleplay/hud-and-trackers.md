@@ -98,6 +98,29 @@ W **Agent activity** (aktywność agentów) uruchomisz ponownie wszystkie tracke
 
 > **Ostrzeżenie:** **Clear Trackers** kasuje cały śledzony stan świata w czacie i nie da się tego cofnąć.
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## Uzupełnij trackery z wcześniejszych wiadomości
+
+Trackery czytają tylko najnowsze wiadomości. Jeśli włączysz tracker w długim czacie albo dodasz pasek lub własne pole, użyj **Backfill Trackers** (uzupełnienie trackerów), żeby tracker przeczytał wiadomości, które go ominęły.
+
+Zanim zaczniesz: włącz trackery w tym czacie. Uzupełnianie wysyła do modelu wiele żądań, więc najpierw sprawdź liczbę podaną w oknie.
+
+1. Otwórz [Agent activity](getting-started.md#agent-activity) i kliknij **Backfill Trackers** pod przyciskiem **Re-run Trackers** (ponowne uruchomienie trackerów).
+2. W sekcji **Trackers** odznacz każdy tracker, który nie ma się uruchomić.
+3. W sekcji **Messages** (wiadomości) wybierz **Whole chat** (cały czat) albo **Last messages** (ostatnie wiadomości) i podaj liczbę. Cały czat zaczyna się od wiadomości oznaczonej przez **Mark as new start** (oznacz jako nowy początek), jeśli taka jest. Wiadomości ukryte przed AI są pomijane.
+4. Ustaw **Messages per step** (wiadomości na krok). Tyle wiadomości trackery czytają naraz, od najstarszych do najnowszych.
+5. Sprawdź wiersz na dole, na przykład "12 steps, about 12 requests." (12 kroków, około 12 żądań), i kliknij **Start Backfill** (rozpocznij uzupełnianie).
+
+Okno pokazuje, które wiadomości czytają trackery. Możesz je zamknąć i dalej czytać czat, ale do końca uzupełniania nie wyślesz wiadomości. Żeby znów je zobaczyć, kliknij **Show Backfill Progress** (pokaż postęp) w Agent activity. Na koniec pojawi się komunikat, a trackery pokażą nowe wartości, zapisane przy najnowszej odpowiedzi.
+
+- **Keep values that are already filled in** (zachowaj wartości, które już są wpisane; domyślnie włączone): uzupełnia tylko to, co jest puste albo nadal ma wartość początkową. Wyłącz tę opcję, żeby zastąpić obecne wartości. [Zablokowane pola](#lock-mode) w obu przypadkach zachowują swoją wartość.
+- **Messages per step**: od 5 do 100, domyślnie 20. Mniej wiadomości na krok pozwala wychwycić więcej szczegółów i mieści się w modelach z małym oknem kontekstu (ilością tekstu, którą model czyta naraz). Więcej wiadomości na krok oznacza mniej żądań.
+
+Przed końcem nic nie jest zapisywane. Jeśli klikniesz **Stop** (zatrzymaj), zamkniesz aplikację Marinara albo jeden krok nie uda się dwa razy, trackery zostaną takie, jakie były.
+
+Jeśli się nie udało: komunikat o błędzie podaje wiadomości, których trackery nie mogły przeczytać. Zacznij od nowa z mniejszą liczbą **Messages per step** albo użyj dla agentów śledzących modelu z większym oknem kontekstu.
+
 <a id="the-trackers-window"></a>
 
 ## Okno Trackers
@@ -138,6 +161,23 @@ Przyciski w nagłówku panelu zmieniają strukturę trackera:
 - Ikona przekreślonego oka włącza tryb ukrywania. Wybierz **Mood**, **Look**, **Outfit** albo **Thoughts** na karcie postaci. Ukryte pole znika z Tracker Panel i z paska HUD, zostaje wyczyszczone i pozostaje zablokowane, więc agenci go nie uzupełniają. Włącz tryb ukrywania ponownie, żeby pokazać je jako puste pole. Aby tracker przestał zapisywać pole dla wszystkich postaci na wszystkich czatach, wyłącz je w sekcji **Character fields** (pola postaci) w ustawieniach agenta [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
 Agenci aktualizują wartości twoich własnych pól. Agent może też usunąć pole świata albo pole **Custom Tracker**, gdy poda jego nazwę w `removed` w swojej odpowiedzi. Aby zachować pole, [zablokuj je](#lock-mode).
+
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Przenieś zmiany z karty do czatu
+
+Czat ma własne paski i własne pola. Gdy dodasz coś do karty albo zmienisz maksimum lub kolor paska, rozpoczęty już czat zostaje taki, jaki był. **Sync from card** (synchronizuj z kartą) go aktualizuje i niczego nie wysyła do modelu.
+
+1. Kliknij zębatkę (**Open tracker settings**) w nagłówku Tracker Panel.
+2. Kliknij przycisk z kartą (**Sync from card**). Komunikat wymienia, co dodano lub zaktualizowano.
+
+[State Editor](#the-state-editor) ma ten sam przycisk. Widać go tylko wtedy, gdy w czacie włączony jest agent **Persona Stats** lub **Character Tracker**.
+
+- **Paski persony**: dodaje paski, których czat nie ma, a pozostałym nadaje maksimum i kolor z karty. Wartość powyżej nowego maksimum spada do niego, a wartość poniżej nowego minimum do niego rośnie. Zablokowana wartość lub zablokowane maksimum się nie zmienia.
+- **Własne pola persony**: dodaje brakujące pola z karty i z ustawień agenta **Persona Stats**.
+- **Postacie w scenie**: dodaje własne pola, które są na ich karcie, a których im brakuje.
+
+Bieżące wartości zostają, podobnie jak paski i pola, które ma tylko czat.
 
 ### Utwórz nowy portret
 
@@ -193,6 +233,7 @@ Edytor otwiera się na sekcji trackera, z którego go otwarto. Na przykład Worl
 
 - **Linia tury**: wiersz pod polem wyszukiwania. Podaje wiadomość i swipe, które edytujesz, na przykład "Editing message #12 · swipe 2 of 3". **Latest** (najnowsza) oznacza najnowszą turę. Każdy swipe ma własny stan, więc żeby edytować inny, najpierw przełącz swipe'a.
 - **Sekcje**: **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** i **Active Quests**. Na telefonie są chipami nad edytorem. Kropka oznacza sekcję ze zmianami. **Persona Stats** pokazuje też pola wyłączone w ustawieniach agenta.
+- **Sync from card**: przenosi nowe paski i własne pola z kart do tej tury. Zobacz [Przenieś zmiany z karty do czatu](#bring-card-changes-into-a-chat).
 - **Wyszukiwanie**: wpisz klucz lub wartość, na przykład `mood`. Kliknij wynik, aby od razu do niego przejść.
 - **Fields** (pola): każda sekcja otwiera się jako **Fields**, z polami na tekst, liczby i wartości włącz/wyłącz.
 - **No value** (brak wartości): puste pole pokazuje wybór między **Text** (tekst), **Number** (liczba) i **On/off** (włącz/wyłącz).

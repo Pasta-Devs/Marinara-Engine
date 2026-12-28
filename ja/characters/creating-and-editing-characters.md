@@ -115,7 +115,7 @@ Illustratorでは、これらは**Attach Card Appearance**(カードの外見情
 
 **Images**セクションでは、画像に登場するキャラクターの見た目を設定できます。上部のボタンから対応する項目へ移動します。
 
-- **Character Sheet**(キャラクターシート)。キャラクターの参照画像です。**Manage**(管理)から作成、アップロード、選択ができます。画像生成でアバターより優先するには、**Use character sheet**(参照画像として使う)をオンにします。[Character Sheet](sprites.md#character-sheet)を参照してください。
+- **Character Sheet**(キャラクターシート)。キャラクターの参照画像です。**Manage**(管理)から作成、アップロード、選択ができます。シートの下の**Use as reference for illustrations**(イラストの参照として使う)をオンにすると、イラスト、セルフィー、クリップでアバターの代わりに送られます。[Character Sheet](sprites.md#character-sheet)を参照してください。
 - **Selfie instructions**(自撮り写真の指示)。カメラのスタイルや表情など、Conversationでの自撮り写真に任意の指示を加えます。NoodleとSlurpでも、それぞれの設定でオンにすると使えます。[自撮り写真](../conversation/selfies.md)を参照してください。
 - **Sprites**(スプライト)。表情、全身のスプライト、通話用のクリップです。[キャラクターのスプライト](sprites.md)を参照してください。
 - **Gallery**(ギャラリー)。キャラクターに紐づけて保管する画像と動画です。[キャラクターとペルソナのギャラリー](galleries.md)を参照してください。
@@ -188,7 +188,7 @@ Illustratorでは、これらは**Attach Card Appearance**(カードの外見情
 1. アバターのタイルにマウスを重ね、杖のボタンをクリックします。**Generate Character Avatar**ウィンドウが開きます。
 2. **Image Generation Connection**(画像生成の接続)を選びます。
 3. **Avatar Prompt**を確認または編集します。**Use for image prompts**(画像プロンプトに使用)にチェックが入り、**Appearance**の**Image tags**(画像タグ)が入力されていれば、それを初期値にします。それ以外は、**Appearance**、**Description**、**Personality**の順に、最初に本文が見つかった項目を使います。
-4. カードにすでにアバターがある場合は、**Use current avatar as a reference**(現在のアバターを参照画像として使う)にチェックを入れられます。
+4. カードにすでにアバターがある場合は、**Use current avatar as a reference**(現在のアバターを参照画像として使う)にチェックを入れられます。[Character Sheet](sprites.md#character-sheet)がある場合は、**Use the character sheet as a reference**(キャラクターシートを参照として使う)にチェックを入れて、プロンプトを空のままにできます。
 5. **Generate**(生成)をクリックします。やり直すときは**Regenerate**(再生成)をクリックします。
 6. 気に入った結果が出たら、**Use Avatar**をクリックします。
 

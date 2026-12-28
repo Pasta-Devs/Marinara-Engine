@@ -96,8 +96,8 @@ Zanim zaczniesz: dodaj połączenie do generowania obrazów. Do animowanych spri
 1. Otwórz **Add sprites** i kliknij **Generate Sprite** (generowanie sprite'a). Otwiera się okno **Generate Sprites**.
 2. Na górze wybierz źródło: **Expressions (Portrait)** albo **Full-body**.
 3. Wybierz połączenie w polu **Image Generation Connection** (połączenie do generowania obrazów).
-4. Opcjonalnie dodaj maksymalnie cztery **Reference Images** (Obrazy referencyjne) albo zaznacz pole wyboru, żeby użyć bieżącego awatara lub arkusza postaci jako referencji. Gdy postać ma już sprite'y, opcja **Użyj zapisanego sprite'a jako obrazu referencyjnego** jest włączona: do żądania dołączana jest jej twarz w spoczynku (neutralna, jeśli taka istnieje), żeby nowe sprite'y wyglądały podobnie do tych, które już masz.
-5. Wpisz **Appearance Description** (opis wyglądu). To pole jest wymagane.
+4. Opcjonalnie dodaj **Reference Images** (Obrazy referencyjne) albo zaznacz pole wyboru, żeby użyć bieżącego awatara lub [arkusza postaci](#character-sheet) jako referencji. Wysyłane są maksymalnie cztery obrazy, a każde zaznaczone pole liczy się jako jeden. Gdy postać ma już sprite'y, opcja **Użyj zapisanego sprite'a jako obrazu referencyjnego** jest włączona: do żądania dołączana jest jej twarz w spoczynku (neutralna, jeśli taka istnieje), żeby nowe sprite'y wyglądały podobnie do tych, które już masz.
+5. Wpisz **Appearance Description** (opis wyglądu). To pole jest wymagane, chyba że zaznaczono **Use the character sheet as a reference** (użycie arkusza postaci jako referencji).
 6. Opcjonalnie włącz **Transparent sprite background** (Przezroczyste tło sprite'a). Marinara robi tło przezroczyste. Model, który rysuje obrazy z przezroczystym tłem, dostaje takie żądanie, a jego krawędzie pozostają dokładnie takie, jak je narysowano. Każdy inny model rysuje jednolite tło zielone, magentowe albo cyjanowe, które różni się od kolorów z pola **Appearance Description** (Opis wyglądu), a Marinara je usuwa. Wiersz pod polem wyboru mówi, który sposób zostanie użyty. To, które modele rysują obrazy z przezroczystym tłem, ustawia się w połączeniu: zobacz [Przezroczyste tła](../media/image-providers.md#transparent-backgrounds).
 7. Ustaw **Expression Count** (liczba wyrazów twarzy) albo, przy całych sylwetkach, **Pose Count** (liczba póz) i wybierz, które wyrazy twarzy albo pozy mają powstać.
 8. Opcjonalnie, dla wyrazów twarzy: zaznacz **Oznacz twarze, które nie pasują do przypisanej miny**. [Model decyzyjny odczytujący obrazy](../connections/decision-models.md#features-that-look-at-pictures) ogląda każdą twarz po narysowaniu i oznacza te, które mogą nie oddawać przypisanego wyrazu twarzy, etykietą **Sprawdź**, żeby można było je odznaczyć lub narysować ponownie. Każda twarz zajmuje chwilę. Bez takiego modelu pole jest wyszarzone.
@@ -159,7 +159,13 @@ Kliknij **Select**, żeby pokazać pola wyboru i **Select all sprites** (zaznacz
 
 ### Character Sheet
 
-**Character Sheet** jest u góry sekcji **Images**, nad sprite'ami. Kliknij **Manage** (zarządzanie), żeby otworzyć sekcję. Tam utworzysz albo wgrasz arkusz. Włącz **Use character sheet** (użycie arkusza postaci), żeby arkusz miał pierwszeństwo przy odwzorowaniu wyglądu postaci.
+**Character Sheet** (arkusz postaci) jest u góry sekcji **Images**, nad sprite'ami. To obraz, który pokazuje modelom obrazów, jak wygląda postać, często z kilku stron. Kliknij **Manage** (zarządzanie), żeby utworzyć, wgrać lub wybrać arkusz.
+
+**Use as reference for illustrations** (użycie jako referencji do ilustracji), pod arkuszem, wysyła go zamiast awatara w obrazach agenta [Illustrator](../media/illustrator-agent.md), w [selfie](../conversation/selfies.md) i w klipach. Agent Illustrator i selfie wysyłają go nawet wtedy, gdy opcja **Send Avatar References** (wysyłanie referencji awatarów) jest wyłączona. Klipy stosują się do tego ustawienia. Usługa obrazów musi przyjmować obrazy referencyjne, a niektóre pobierają opłatę za każdy z nich: NovelAI pobiera Anlas.
+
+Gdy generujesz awatar, obraz stroju, naklejki, emoji lub sprite'y, zaznacz **Use the character sheet as a reference**, żeby narysować je na podstawie arkusza. Opis może wtedy zostać pusty. Pole jest od razu zaznaczone, gdy włączono **Use as reference for illustrations**, a pole awatara jest wtedy niezaznaczone. Możesz zaznaczyć oba.
+
+Jeśli pole jest wyszarzone, połączenie nie przyjmuje obrazów referencyjnych. Wybierz inne połączenie albo wpisz opis.
 
 ## Eksportowanie sprite'ów
 

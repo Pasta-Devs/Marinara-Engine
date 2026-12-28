@@ -1,6 +1,6 @@
 # Comandos de Roleplay
 
-Comandos são ações que um personagem pode realizar por conta própria em um chat de Roleplay. O personagem escreve um comando dentro da resposta como um texto curto entre colchetes, como `[illustrate: ...]`. Marinara lê o trecho entre colchetes, executa a ação e oculta esse trecho da mensagem. Use-os quando quiser que os personagens mostrem uma imagem, toquem um som, guardem um segredo ou comecem uma luta sem você pedir. Todos são opcionais e começam desativados.
+Comandos são ações que um personagem pode realizar por conta própria em um chat de Roleplay. O personagem escreve um comando dentro da resposta como um texto curto entre colchetes, como `[illustrate: ...]`. Marinara lê o trecho entre colchetes, executa a ação e oculta esse trecho da mensagem. Use-os quando quiser que os personagens mostrem uma imagem, toquem um som, guardem um segredo, escondam quem alguém é ou comecem uma luta sem você pedir. Todos são opcionais e começam desativados.
 
 <a id="turn-on-a-command"></a>
 
@@ -16,9 +16,9 @@ Comandos são ações que um personagem pode realizar por conta própria em um c
 - **Whisper** (sussurro): use um chat individual ou um chat em grupo com geração **Individual** (individual).
 - **Sound Cues** (deixas sonoras): não precisa de nada extra para tocar sons de Game Assets (recursos do jogo). Para gerar sons novos, escolha uma conexão Music & Sound Effects com efeitos sonoros ativados.
 - **Gallery Pictures** (imagens da galeria): imagens com uma descrição na Gallery de cada personagem. Até 20 das mais recentes são oferecidas, deixando de fora emojis e figurinhas. Veja [Descrever imagens](../characters/galleries.md#describe-pictures).
-- **Documents** (documentos), **HTML Artifacts** (artefatos HTML), **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: não precisam de nada extra.
+- **Documents** (documentos), **HTML Artifacts** (artefatos HTML), **Masks** (máscaras), **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: não precisam de nada extra.
 
-**Rolls** (rolagens), **Combat**, **Documents** e **Whisper** também perguntam quem pode usá-los: **All** (todos) os personagens ou só o **Narrator**. O narrador é o personagem que você escolhe em **Narrator character** (personagem narrador). O narrador pode usar comandos exclusivos do narrador e ler as notas, os lembretes e os sussurros de todos.
+**Rolls** (rolagens), **Combat**, **Documents**, **Whisper** e **Masks** também perguntam quem pode usá-los: **All** (todos) os personagens ou só o **Narrator**. O narrador é o personagem que você escolhe em **Narrator character** (personagem narrador). O narrador pode usar comandos exclusivos do narrador e ler as notas, os lembretes, os sussurros e as máscaras de todos.
 
 Se não funcionou: um comando acinzentado está sem o agente ou o tipo de chat necessário. Leia a linha abaixo do botão liga/desliga dele.
 
@@ -88,6 +88,35 @@ Os agentes também podem ler sussurros:
 - Cada sussurro é marcado como privado e nomeia o destinatário. Um agente pode usar um sussurro no que escreve, como uma entrada de lorebook ou uma nota de tracker, e outros personagens podem então ver esse texto.
 - Em uma sala multiplayer hospedada, os agentes e a ordem de resposta **Smart** não recebem sussurros.
 - Relationship Tracker e Memory Nag leem o chat por conta própria e não veem sussurros.
+
+## Esconder uma verdade atrás de uma expressão
+
+Ative **Masks** para que um personagem ou o narrador possa esconder algo de você, como quem é um estranho ou o que há em uma caixa, e já deixar a verdade definida. O comando é `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Você lê só a expressão, como parte da frase. As respostas seguintes recebem a expressão e a verdade, então a história continua coerente. As máscaras funcionam em chats individuais e nos dois tipos de chat em grupo.
+
+Quem recebe a verdade no prompt:
+
+- Em um chat individual, ou com geração **Merged (Narrator)** (mesclada: narrador): o personagem ou narrador que responde.
+- Com geração **Individual** (individual): o personagem que escreveu a máscara, o narrador e os personagens que a máscara nomeia com `known="name, name"`. Marinara ignora um nome que não conhece ou que serve para dois personagens. Todos os outros recebem só a expressão.
+- A sua persona recebe só a expressão quando você usa **Impersonate** (escrever como a persona).
+
+**Masked phrases** (expressões mascaradas), abaixo do botão, define o que você vê:
+
+| Opção | O que você vê |
+| --- | --- |
+| **Hidden** (oculta, padrão) | Nada marca a expressão, e nenhum aviso diz que um personagem usou uma máscara. |
+| **Spoiler** | A expressão tem um sublinhado pontilhado. Selecione-a para ler a verdade ou para escolher **Edit** (editar). |
+
+Para ler, mudar ou remover uma máscara, também com **Hidden**:
+
+1. Abaixo da mensagem, abra **More actions** (mais ações) e escolha **Masks**. Enquanto o comando está ativado, toda mensagem tem essa entrada, então ela não denuncia uma máscara.
+2. Mude o texto em **Truth** (verdade) e escolha **Save** (salvar). Com geração **Individual**, você também pode ativar personagens em **Who else knows the truth** (quem mais sabe a verdade).
+3. Para tirar uma máscara, escolha **Remove** (remover). A expressão continua na mensagem. As respostas seguintes não recebem mais a verdade.
+
+Você pode escrever uma máscara na própria mensagem ou ao editar qualquer mensagem. Ao editar uma mensagem que tem uma máscara, mantenha a expressão no texto. Se você apagar ou reescrever a expressão, a máscara também some.
+
+> **Observação:** A verdade ainda pode chegar até você de outras formas. Um personagem pode deixá-la escapar em uma resposta. Os agentes que leem sussurros, como os trackers e o Lorebook Keeper, também leem máscaras, e o que eles escrevem pode revelar a verdade. O [Peek Prompt](../chats/peek-prompt.md) mostra o prompt inteiro, com todas as verdades.
+
+Os resumos do chat e o [Advanced Memory Recall](../agents/advanced-memory.md) leem só a expressão. Em uma sala multiplayer hospedada, os convidados e os agentes também recebem só a expressão.
 
 ## Notas em um grupo Merged
 

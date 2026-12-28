@@ -59,7 +59,7 @@ Alle Bilder, die du nicht anhängst, werden beim Schließen des Formulars gelös
 
 Bei einem NovelAI-Bildmodell bekommt jede ausgewählte Person mit Bild-Tags eine eigene Figurenbeschreibung im Bild-Prompt. Wenn **Write the prompt for me** an ist, schreibt das Prompt-Modell auch diese Beschreibungen. In der Vorschau siehst du sie und sie werden mit dem bestätigten Prompt mitgesendet.
 
-Ob die Avatare der Personen als Referenzbilder an das Bildmodell gehen, richtet sich nach der Einstellung des jeweiligen Chats: nach der Selfie-Einstellung in Conversation, der Einstellung von Illustrator in Roleplay und der eigenen Einstellung in Game. Eine Zeile unter dem Bild zeigt an, wenn Referenzbilder mitgesendet wurden.
+Ob die Avatare der Personen als Referenzbilder an das Bildmodell gehen, richtet sich nach der Einstellung des jeweiligen Chats: nach der Selfie-Einstellung in Conversation, der Einstellung von Illustrator in Roleplay und der eigenen Einstellung in Game. Ein [Charakterbogen](../characters/sprites.md#character-sheet) mit eingeschaltetem **Use as reference for illustrations** (als Referenz für Illustrationen verwenden) wird auch dann gesendet, wenn diese Einstellung aus ist. Eine Zeile unter dem Bild zeigt an, wenn Avatare oder Bögen als Referenz mitgesendet wurden.
 
 Ein angehängtes Bild behält seine Verknüpfung zur Galerie. Klick in der gesendeten Nachricht darauf, um die Bildansicht zu öffnen. Dort siehst du den Prompt und kannst **Regenerate** (Neu generieren) wählen. Eine neue Version ersetzt das Bild in der Nachricht. Löschst du es aus der Galerie, verschwindet es auch aus der Nachricht.
 

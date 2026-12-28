@@ -98,6 +98,29 @@ Tant qu'au moins un tracker est manuel, un bouton d'actualisation apparaît : da
 
 > **Avertissement :** **Clear Trackers** efface tout l'état du monde suivi pour le chat, et c'est irréversible.
 
+<a id="fill-in-trackers-from-earlier-messages"></a>
+
+## Remplir les trackers à partir d'anciens messages
+
+Les trackers ne lisent que les derniers messages. Si tu en actives un dans un long chat, ou si tu ajoutes une barre ou un champ personnalisé, utilise **Backfill Trackers** (rattraper les trackers) pour qu'il lise les messages qu'il a manqués.
+
+Avant de commencer : active les trackers pour ce chat. Un rattrapage envoie beaucoup de requêtes au modèle, regarde donc d'abord le nombre indiqué dans la fenêtre.
+
+1. Ouvre [Agent activity](getting-started.md#agent-activity) et clique sur **Backfill Trackers**, sous **Re-run Trackers** (relancer les trackers).
+2. Sous **Trackers**, décoche la case de chaque tracker qui ne doit pas s'exécuter.
+3. Sous **Messages**, choisis **Whole chat** (tout le chat), ou **Last messages** (derniers messages) et un nombre. Tout le chat commence au message que tu as marqué avec **Mark as new start** (marquer comme nouveau début), s'il y en a un. Les messages masqués à l'IA sont laissés de côté.
+4. Règle **Messages per step** (messages par étape). Les trackers lisent ce nombre de messages à la fois, du plus ancien au plus récent.
+5. Vérifie la ligne du bas, par exemple "12 steps, about 12 requests." (12 étapes, environ 12 requêtes), puis clique sur **Start Backfill** (lancer le rattrapage).
+
+La fenêtre indique quels messages les trackers sont en train de lire. Tu peux la fermer et continuer à lire le chat, mais tu ne peux pas envoyer de message avant la fin du rattrapage. Pour la revoir, clique sur **Show Backfill Progress** (afficher la progression) dans Agent activity. À la fin, un message te prévient et les trackers affichent les nouvelles valeurs, enregistrées sur la dernière réponse.
+
+- **Keep values that are already filled in** (garder les valeurs déjà remplies ; activé par défaut) : remplit seulement ce qui est vide ou encore à sa valeur de départ. Désactive cette option pour remplacer les valeurs actuelles. Les [champs verrouillés](#lock-mode) gardent leur valeur dans les deux cas.
+- **Messages per step** : de 5 à 100, 20 par défaut. Moins de messages par étape permet de relever plus de détails et convient aux modèles dont la fenêtre de contexte (la quantité de texte qu'un modèle peut lire en une fois) est petite. Plus de messages par étape demande moins de requêtes.
+
+Rien n'est enregistré avant la fin. Si tu cliques sur **Stop** (arrêter), si tu fermes Marinara ou si une étape échoue deux fois, les trackers restent comme ils étaient.
+
+Si ça n'a pas fonctionné : l'erreur indique les messages que les trackers n'ont pas pu lire. Recommence avec moins de **Messages per step**, ou utilise un modèle avec une plus grande fenêtre de contexte pour les agents trackers.
+
 <a id="the-trackers-window"></a>
 
 ## La fenêtre Trackers
@@ -138,6 +161,23 @@ Les boutons de l'en-tête du panneau changent la structure du tracker :
 - L'icône d'œil barré passe en mode masquage. Choisis **Mood**, **Look**, **Outfit** ou **Thoughts** (pensées) sur la carte d'un personnage. Un champ masqué disparaît du Tracker Panel et du HUD, est vidé et reste verrouillé, pour que les agents ne le remplissent pas de nouveau. Repasse en mode masquage pour l'afficher de nouveau, sous forme de champ vide. Pour empêcher le tracker de remplir un champ pour tous les personnages dans tous les chats, désactive-le sous **Character fields** (champs de personnage) dans les réglages de [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
 Les agents mettent à jour les valeurs de tes champs personnalisés. Un agent peut aussi supprimer un champ de monde ou un champ **Custom Tracker** en le nommant sous `removed` dans sa réponse. Pour garder un champ, [verrouille-le](#lock-mode).
+
+<a id="bring-card-changes-into-a-chat"></a>
+
+### Reporter les changements d'une carte dans un chat
+
+Un chat garde ses propres barres et champs personnalisés. Si tu en ajoutes sur une carte, ou si tu changes le maximum ou la couleur d'une barre, un chat déjà commencé reste comme il était. **Sync from card** (synchroniser depuis la carte) le met à jour, sans rien envoyer à un modèle.
+
+1. Clique sur l'engrenage (**Open tracker settings**) dans l'en-tête du Tracker Panel.
+2. Clique sur le bouton en forme de carte (**Sync from card**). Un message indique ce qui a été ajouté ou mis à jour.
+
+Le [State Editor](#the-state-editor) a le même bouton. Il n'apparaît que si l'agent **Persona Stats** ou **Character Tracker** est activé dans le chat.
+
+- **Barres du persona** : ajoute les barres que le chat n'a pas, et prend sur la carte le maximum et la couleur des autres. Une valeur au-dessus du nouveau maximum descend jusqu'à lui, et une valeur sous le nouveau minimum remonte jusqu'à lui. Une valeur ou un maximum verrouillé ne change pas.
+- **Champs personnalisés du persona** : ajoute ceux qui manquent, depuis la carte et les réglages de l'agent **Persona Stats**.
+- **Personnages de la scène** : ajoute les champs personnalisés que leur carte a et qu'ils n'ont pas.
+
+Les valeurs actuelles restent, tout comme les barres et les champs que seul le chat possède.
 
 ### Créer un nouveau portrait
 
@@ -193,6 +233,7 @@ Il s'ouvre sur la section du tracker d'où tu viens. World State s'ouvre sur **S
 
 - **Ligne du tour** : sous le champ de recherche. Elle nomme le message et le swipe que tu modifies, par exemple "Editing message #12 · swipe 2 of 3". **Latest** (le plus récent) marque le tour le plus récent. Chaque swipe a son propre état : change donc de swipe d'abord pour en modifier un autre.
 - **Sections** : **Scene**, **Present Characters**, **Persona Stats**, **Inventory Tracker**, **Custom Tracker Fields** et **Active Quests**. Sur téléphone, ce sont des pastilles au-dessus de l'éditeur. Un point signale une section modifiée. **Persona Stats** affiche aussi les champs désactivés dans les réglages de l'agent.
+- **Sync from card** : apporte dans ce tour les nouvelles barres et les nouveaux champs personnalisés des cartes. Voir [Reporter les changements d'une carte dans un chat](#bring-card-changes-into-a-chat).
 - **Recherche** : tape une clé ou une valeur, comme `mood`. Clique sur un résultat pour y aller directement.
 - **Fields** (champs) : chaque section s'ouvre en **Fields**, avec des champs pour le texte, les nombres et les valeurs activé/désactivé.
 - **No value** (aucune valeur) : un champ vide propose un choix entre **Text** (texte), **Number** (nombre) ou **On/off** (activé/désactivé).

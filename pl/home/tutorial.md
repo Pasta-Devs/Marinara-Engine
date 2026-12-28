@@ -41,7 +41,7 @@ Jeśli ponownie uruchomisz samouczek z ekranu głównego, Mari zada to pytanie j
 1. Przejdź do ekranu głównego.
 2. Kliknij skrót **Introduction to AI roleplay** (wprowadzenie do roleplayu z AI) albo **Introduction to AI roleplay** w widgecie **Learn the Engine** (Poznaj silnik).
 
-Karta Mari stoi obok prawdziwych ekranów, a obwódka pokazuje, co teraz kliknąć lub wypełnić. Karta, która prosi o zrobienie czegoś, przechodzi dalej, gdy to zrobisz. Karta, która prosi o wpisanie tekstu, ma przycisk **Next** (dalej), aktywny dopiero wtedy, gdy w polu jest tekst.
+Karta Mari stoi obok prawdziwych ekranów, a obwódka pokazuje, co teraz kliknąć lub wypełnić. Karta, która prosi o zrobienie czegoś, przechodzi dalej, gdy to zrobisz. Karta z twoją pierwszą wiadomością przechodzi dalej, gdy postać odpowie. Karta, która prosi o wpisanie tekstu, ma przycisk **Next** (dalej), aktywny dopiero wtedy, gdy w polu jest tekst.
 
 Drogę wybierasz samodzielnie:
 
