@@ -31,8 +31,8 @@ async function openApp(page: Page, where: Where, { receiver = RECEIVER, answers 
   await page.route("**/src/lib/problem-report.ts*", async (route) => {
     const response = await route.fetch();
     const source = await response.text();
-    const address = 'const REPORT_RECEIVER = "";';
-    expect(source).toContain(address);
+    const address = /const REPORT_RECEIVER = "[^"]*";/u;
+    expect(source).toMatch(address);
     await route.fulfill({
       response,
       body: source.replace(address, `const REPORT_RECEIVER = ${JSON.stringify(receiver)};`),
