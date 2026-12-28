@@ -2,9 +2,12 @@ import { stripAdventureFields } from "./legacy-snapshot.js";
 import { gameNarrationForParticipant } from "./game-projection.js";
 import {
   getRoleplayWhispers,
+  isNarratorMessage,
+  messageSpeakerOverride,
   MULTIPLAYER_LIMITS,
   multiplayerSnapshotSchema,
   multiplayerMessageSchema,
+  NARRATOR_SPEAKER_NAME,
   stripGmTagsKeepReadables,
   type MultiplayerMessage,
   type MultiplayerSnapshot,
@@ -128,9 +131,12 @@ export function projectRoomSnapshot(input: {
     const event = multiplayerMessageSchema.shape.event.safeParse(rawEvent);
     const brokenTurn = multiplayerMessageSchema.shape.brokenTurn.unwrap().safeParse(extra.gameBrokenTurn);
     const persona = record(extra.personaSnapshot);
-    const character = room.characters.find((c) => c.id === row.characterId);
+    const narrated = chat.mode !== "game" && isNarratorMessage(row);
+    const character = narrated ? undefined : room.characters.find((c) => c.id === row.characterId);
     const storedActor = record(extra.multiplayerActor);
     const actor =
+      !narrated &&
+      messageSpeakerOverride(extra) === null &&
       (storedActor.id === null ||
         (typeof storedActor.id === "string" && /^[A-Za-z0-9_-]{8,64}$/u.test(storedActor.id))) &&
       typeof storedActor.name === "string" &&
@@ -147,7 +153,10 @@ export function projectRoomSnapshot(input: {
         : (actor?.id ?? null);
     // Reject unattributed user messages: ordinary/private history is never made public by a room flag.
     if (row.role === "user" && !actorId) continue;
-    const name = row.role === "user" && typeof persona.name === "string" ? persona.name : (actor?.name ?? "GM");
+    const name =
+      row.role === "user" && typeof persona.name === "string"
+        ? persona.name
+        : (actor?.name ?? (narrated ? NARRATOR_SPEAKER_NAME : "GM"));
     let text =
       row.role === "user"
         ? roomUserText(row.content).slice(0, MULTIPLAYER_LIMITS.text)
@@ -190,7 +199,7 @@ export function projectRoomSnapshot(input: {
         ? "event"
         : row.role === "user"
           ? "user"
-          : row.role === "narrator" || actor?.role === "gm"
+          : narrated || row.role === "narrator" || actor?.role === "gm"
             ? "narrator"
             : "assistant",
       text: text.slice(0, MULTIPLAYER_LIMITS.text),

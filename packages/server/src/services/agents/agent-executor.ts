@@ -68,6 +68,7 @@ import {
   resolveTrackerRowsUpdate,
   type CustomAgentContextSources,
   escapeRegExp,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import {
   AGENT_MAX_TOOL_ROUNDS,
@@ -2599,11 +2600,12 @@ function buildKnowledgeRetrievalAgentMessages(
 }
 
 function knowledgeRetrievalSpeakerLabel(
-  message: { role: string; characterId?: string },
+  message: { role: string; characterId?: string | null },
   context: AgentContext,
 ): string {
   if (message.role === "user") return context.persona?.name?.trim() || "User";
   if (message.role === "assistant") {
+    if (message.characterId === null) return NARRATOR_SPEAKER_NAME;
     if (message.characterId) {
       const character = context.characters.find((entry) => entry.id === message.characterId);
       if (character?.name?.trim()) return character.name.trim();

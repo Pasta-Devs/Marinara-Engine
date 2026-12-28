@@ -1,5 +1,6 @@
 import {
   chatIdForMariSession,
+  messageSpeakerId,
   partialInput,
   type PackageDocumentationRead,
   type StampedCapabilityCatalogPackage,
@@ -9156,7 +9157,7 @@ export class MariDbService {
           postNumber,
           id: message.id,
           role: message.role,
-          characterId: message.characterId ?? null,
+          characterId: messageSpeakerId(message),
           content: typeof message.content === "string" ? message.content : "",
           createdAt: message.createdAt,
         }));

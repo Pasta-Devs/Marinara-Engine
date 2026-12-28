@@ -2,6 +2,7 @@
 //
 // Branches copy their history up to the fork, so the graph only needs each chat's own part.
 // Roles go over the wire for every message; text only for the fork and the latest message.
+import { isNarratorMessage, messageSpeakerId } from "@marinara-engine/shared";
 import type { ChatBranchGraphEntry, ChatBranchGraphMessage, MessageRole } from "@marinara-engine/shared";
 import type { createChatsStorage } from "./storage/chats.storage.js";
 
@@ -71,8 +72,8 @@ export async function readChatBranchGraph(
     point && {
       messageId: point.row.id,
       index: point.index,
-      role: point.row.role,
-      characterId: point.row.characterId ?? null,
+      role: isNarratorMessage(point.row) ? "narrator" : point.row.role,
+      characterId: messageSpeakerId(point.row),
       snippet: toBranchGraphSnippet(contents.get(point.row.id) ?? ""),
     };
   return shapes.map(({ fork, tip, ...shape }) => ({ ...shape, fork: label(fork), tip: label(tip) }));

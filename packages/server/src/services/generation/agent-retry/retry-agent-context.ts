@@ -18,6 +18,8 @@ import {
   isPackageMusicProvider,
   isBuiltInMusicPlayerSource,
   type MusicPlayerSource,
+  isNarratorMessage,
+  messageSpeakerId,
 } from "@marinara-engine/shared";
 import { listCharacterSprites } from "../../game/sprite.service.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
@@ -284,15 +286,14 @@ export type RetryAgentPhaseToolInputs = {
   agentContext: AgentContext;
 };
 
+type RetryTargetMessage = Parameters<typeof messageSpeakerId>[0];
+
 function resolveRetryTargetCharacterId(
   activeCharacterIds: string[],
-  selectedTargetMessage: { role?: unknown; characterId?: unknown } | null | undefined,
+  selectedTargetMessage: RetryTargetMessage | null | undefined,
 ): string | null {
-  return selectedTargetMessage?.role === "assistant" &&
-    typeof selectedTargetMessage.characterId === "string" &&
-    activeCharacterIds.includes(selectedTargetMessage.characterId)
-    ? selectedTargetMessage.characterId
-    : null;
+  const speakerId = selectedTargetMessage?.role === "assistant" ? messageSpeakerId(selectedTargetMessage) : null;
+  return speakerId && activeCharacterIds.includes(speakerId) ? speakerId : null;
 }
 
 /**
@@ -326,7 +327,7 @@ export function resolveRetryAgentPhaseToolInputs(args: {
   requestBody: Record<string, unknown>;
   agentContext: AgentContext;
   preGenerationAgentContext: AgentContext | null;
-  selectedTargetMessage: { role?: unknown; characterId?: unknown } | null | undefined;
+  selectedTargetMessage: RetryTargetMessage | null | undefined;
 }): {
   default: RetryAgentPhaseToolInputs;
   preGeneration: RetryAgentPhaseToolInputs | null;
@@ -353,7 +354,7 @@ export function resolveRetryAgentPhaseToolInputs(args: {
 }
 
 export async function buildRetryAgentContext(args: {
-  selectedTargetMessage: { role?: unknown; characterId?: unknown } | null | undefined;
+  selectedTargetMessage: RetryTargetMessage | null | undefined;
   signal: AbortSignal;
   lorebookGenerationTriggers: string[];
   cyoaAgentWillRun: boolean;
@@ -760,7 +761,7 @@ export async function buildRetryAgentContext(args: {
         id: typeof message.id === "string" ? message.id : undefined,
         role: message.role,
         content: roleplayAgentText(resolved?.content ?? message.content, message, agentWhisperNames),
-        characterId: message.characterId ?? undefined,
+        characterId: isNarratorMessage(message) ? null : (message.characterId ?? undefined),
         ...(typeof message.createdAt === "string" ? { createdAt: message.createdAt } : {}),
       };
       if (message.role === "assistant") {
@@ -1071,8 +1072,9 @@ export async function buildRetryAgentContext(args: {
         }
       }
       const expressionTargetIds = new Set<string>();
-      if (lastAssistant?.characterId && typeof lastAssistant.characterId === "string") {
-        expressionTargetIds.add(lastAssistant.characterId);
+      const lastSpeakerId = lastAssistant ? messageSpeakerId(lastAssistant) : null;
+      if (lastSpeakerId) {
+        expressionTargetIds.add(lastSpeakerId);
       } else if (lastAssistant?.role === "user" && personaContext.identityId) {
         expressionTargetIds.add(personaContext.identityId);
       }

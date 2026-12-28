@@ -2,6 +2,7 @@
 // Chunks conversation messages into groups, embeds them, and provides
 // semantic recall: given a query, find the most relevant past
 // conversation fragments from specified chats.
+import { isNarratorMessage, NARRATOR_SPEAKER_NAME } from "@marinara-engine/shared";
 import { z } from "zod";
 import { eq, desc, and, gt, inArray, isNotNull, isNull, lt } from "../db/file-query.js";
 import type { DB } from "../db/connection.js";
@@ -585,6 +586,7 @@ async function chunkAndEmbedPass(
       role: messages.role,
       characterId: messages.characterId,
       content: messages.content,
+      extra: messages.extra,
       createdAt: messages.createdAt,
     })
     .from(messages)
@@ -669,8 +671,8 @@ async function chunkAndEmbedPass(
       const name =
         m.role === "user"
           ? nameMap.userName
-          : m.role === "narrator" || m.role === "system"
-            ? "Narrator"
+          : m.role === "system" || isNarratorMessage(m)
+            ? NARRATOR_SPEAKER_NAME
             : ((m.characterId && nameMap.characterNames[m.characterId]) ?? "Character");
       return `${name}: ${m.content}`;
     });

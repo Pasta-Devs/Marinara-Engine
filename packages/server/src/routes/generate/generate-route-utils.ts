@@ -43,6 +43,9 @@ import {
   type InventoryTrackerRow,
   type InventoryTrackerGroup,
   type PlayerStats,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { resolvePersonaStatBars } from "../../services/agents/persona-stat-bars.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
@@ -126,6 +129,8 @@ export type SpeakerPrefixMessage = SimpleMessage & {
   characterId?: string | null;
   name?: string | null;
   personaSnapshotName?: string | null;
+  /** An Individual reply another speaker wrote, sent to this turn's character with the user role. */
+  scopedToUserRole?: boolean;
   providerMetadata?: Record<string, unknown>;
 };
 
@@ -632,13 +637,24 @@ interface GroupHistorySpeakerOptions {
   recipientScoped?: boolean;
 }
 
+/** The speaker a prompt's history message carries. A Narrator reply is no character's and is named as the Narrator's. */
+export function promptHistorySpeaker(message: { role: string; characterId?: string | null; extra?: unknown }): {
+  characterId: string | null;
+  name?: string;
+} {
+  return {
+    characterId: messageSpeakerId(message),
+    ...(message.role === "assistant" && isNarratorMessage(message) ? { name: NARRATOR_SPEAKER_NAME } : {}),
+  };
+}
+
 export function resolveGroupIndividualHistorySpeaker(
   message: Omit<SpeakerPrefixMessage, "content">,
   options: GroupHistorySpeakerOptions,
 ): string | null {
-  if (options.recipientScoped && message.characterId) {
+  if (options.recipientScoped && (message.characterId || message.scopedToUserRole)) {
     return (
-      options.characterNamesById.get(message.characterId) ??
+      (message.characterId ? options.characterNamesById.get(message.characterId) : undefined) ??
       (typeof message.name === "string" && message.name.trim() ? message.name.trim() : null)
     );
   }

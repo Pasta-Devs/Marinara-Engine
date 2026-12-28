@@ -1341,6 +1341,8 @@ export interface MessageExtra {
   referencedCharacterIds?: string[];
   /** Presentation-only: the active chat characters this merged Roleplay reply was generated with, so its narrator avatars outlast later roster changes. */
   mergedRosterCharacterIds?: string[];
+  /** Who said this message, chosen by hand with Change speaker (#11891): its `characterId`, or the Narrator. */
+  speakerOverride?: "character" | "narrator" | null;
   /** All sprite owners in the completed expression result, including the persona. Empty means none. */
   expressionSpriteIds?: string[];
   /** An earlier Individual group reply: its `spriteExpressions` hold only its own character, not the whole turn. */

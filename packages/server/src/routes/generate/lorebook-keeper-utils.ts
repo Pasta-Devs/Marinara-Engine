@@ -8,6 +8,7 @@ import {
   type LorebookWriterOrder,
   type SourceMessageRef,
   isTrueFlag,
+  isNarratorMessage,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { createLorebooksStorage } from "../../services/storage/lorebooks.storage.js";
@@ -326,7 +327,7 @@ export function buildHistoricalLorebookKeeperContext<T extends LorebookKeeperMes
     recentMessages: messages.slice(0, targetIndex).map((message) => ({
       role: message.role,
       content: message.content,
-      characterId: message.characterId ?? undefined,
+      characterId: isNarratorMessage(message) ? null : (message.characterId ?? undefined),
     })),
     mainResponse: targetMessage.content,
     mainResponseSegments: undefined,
