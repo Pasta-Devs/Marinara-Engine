@@ -1,4 +1,5 @@
 import Capacitor
+import DeclaredAgeRange
 import EngineCore
 import Foundation
 import Network
@@ -13,6 +14,8 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     let jsName = "Host"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ageRangeDue", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ageRange", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "confirmAdult", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "acceptTerms", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
@@ -59,6 +62,39 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
             // The page takes the keyboard's focus only when it waits for a person (ConnectViewController).
             if !opens { self?.webView?.becomeFirstResponder() }
             call.resolve(state)
+        }
+    }
+
+    /// Whether the law where the person lives has apps ask Apple for the age range, which iOS knows from the Apple Account.
+    /// Before iOS 26.2 nothing says so, and the connect screen asks by itself.
+    @objc func ageRangeDue(_ call: CAPPluginCall) {
+        guard #available(iOS 26.2, *) else { return call.resolve() }
+        Task {
+            let due: Bool?
+            if #available(iOS 26.4, *) {
+                due = try? await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired)
+            } else {
+                due = try? await AgeRangeService.shared.isEligibleForAgeFeatures
+            }
+            call.resolve(["due": due ?? false])
+        }
+    }
+
+    /// Has iOS ask the person to share the age range, in a sheet of its own, and says whether it is an adult's. It resolves
+    /// with nothing when they do not share it, and the connect screen asks by itself. The app keeps nothing of the range.
+    @objc func ageRange(_ call: CAPPluginCall) {
+        guard #available(iOS 26.2, *) else { return call.resolve() }
+        Task { @MainActor [weak self] in
+            guard let main = self?.main,
+                case let .sharing(range)? = try? await AgeRangeService.shared.requestAgeRange(ageGates: 18, in: main)
+            else { return call.resolve() }
+            if let lowest = range.lowerBound, lowest >= 18 {
+                call.resolve(["adult": true])
+            } else if let highest = range.upperBound, highest < 18 {
+                call.resolve(["adult": false])
+            } else {
+                call.resolve()
+            }
         }
     }
 

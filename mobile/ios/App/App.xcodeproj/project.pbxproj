@@ -69,6 +69,7 @@
 		A1B2C3D4000000000000000B /* BackgroundWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundWork.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000D /* ReplyNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyNotifications.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000E /* engine-page.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "engine-page.js"; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000F /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D40000000000000011 /* QCTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QCTestCase.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000012 /* AppUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUITests.swift; sourceTree = "<group>"; };
@@ -131,6 +132,7 @@
 				A1B2C3D4000000000000000B /* BackgroundWork.swift */,
 				A1B2C3D4000000000000000D /* ReplyNotifications.swift */,
 				A1B2C3D4000000000000000E /* engine-page.js */,
+				A1B2C3D4000000000000000F /* App.entitlements */,
 				A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -431,6 +433,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 53;
 				INFOPLIST_FILE = App/Info.plist;
@@ -452,6 +455,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 53;
 				INFOPLIST_FILE = App/Info.plist;

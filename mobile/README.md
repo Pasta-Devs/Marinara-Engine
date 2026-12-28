@@ -675,7 +675,7 @@ xcodebuild build -project mobile/ios/App/App.xcodeproj -scheme App \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-The version and build number come from `pnpm version:sync` (see **Build an APK**). The project keeps the template's automatic signing with no development team, so a build for a phone needs yours (see the next section), and the app has no entitlements.
+The version and build number come from `pnpm version:sync` (see **Build an APK**). The project keeps the template's automatic signing with no development team, so a build for a phone needs yours (see the next section). The app has one entitlement, for Apple's [age range](#apples-age-range) (`ios/App/App/App.entitlements`).
 
 ### Put it on your iPhone
 
@@ -687,7 +687,7 @@ The **iPhone TestFlight** workflow (`.github/workflows/mobile-testflight.yml`) b
 
 Once, by hand, as the membership's account holder:
 
-1. **Register the bundle ID.** Sign in at [developer.apple.com/account](https://developer.apple.com/account), open **Certificates, IDs & Profiles**, then **Identifiers**, and press **+**. Pick **App IDs** and press **Continue**, then **App** and **Continue**. Type `Marinara Engine` under **Description**, keep **Explicit** and type `net.marinaraengine.app` under **Bundle ID**. Leave every capability off, press **Continue**, then **Register**.
+1. **Register the bundle ID.** Sign in at [developer.apple.com/account](https://developer.apple.com/account), open **Certificates, IDs & Profiles**, then **Identifiers**, and press **+**. Pick **App IDs** and press **Continue**, then **App** and **Continue**. Type `Marinara Engine` under **Description**, keep **Explicit** and type `net.marinaraengine.app` under **Bundle ID**. Under **Capabilities** tick **Declared Age Range** and nothing else, press **Continue**, then **Register**. For an App ID that is registered already, open it in the list, tick **Declared Age Range**, press **Save** and **Confirm**. Without it Apple refuses to sign the app.
 2. **Create the app's record.** Sign in at [appstoreconnect.apple.com](https://appstoreconnect.apple.com) and open **Apps**. Press **+** beside the title, pick **New App** and fill in:
    - **Platforms**: iOS
    - **Name**: `Marinara Engine`, the name the App Store will show. If another app has it, App Store Connect says so; pick another, such as `Marinara Engine Client`. It can change until the first release, and the name under the app's icon stays Marinara Engine.
@@ -757,12 +757,22 @@ On pull requests that change the workflow, the Xcode project, `build-ios-core.mj
 1. Install Xcode from the Mac App Store and open it once. When it asks which platforms to install, keep iOS ticked and wait until it finishes.
 2. In Terminal, in your copy of the repository, run the commands under **Build it**. The last one opens the project in Xcode.
 3. In Xcode, open **Xcode > Settings > Apple Accounts** (or **Accounts**), press **+**, choose **Apple Account** and sign in with your Apple ID. A free Apple ID works.
-4. In the list on the left, click **App** at the top (the blue icon). Under **Targets** pick **App**, then open the **Signing & Capabilities** tab. Leave **Automatically manage signing** on and pick your name (**Personal Team**) under **Team**. If Xcode says the bundle identifier is not available, change **Bundle Identifier** to one of your own, such as `net.marinaraengine.app.yourname`. Do not commit these two changes.
+4. In the list on the left, click **App** at the top (the blue icon). Under **Targets** pick **App**, then open the **Signing & Capabilities** tab. Leave **Automatically manage signing** on and pick your name (**Personal Team**) under **Team**. If Xcode says the bundle identifier is not available, change **Bundle Identifier** to one of your own, such as `net.marinaraengine.app.yourname`. If Xcode says that your team cannot use **Declared Age Range**, remove it in the same tab with its trash can button, and the app asks for the age by itself. Do not commit these changes.
 5. Connect the iPhone to the Mac with a cable, unlock it and tap **Trust** on the phone. The first time, the phone also needs Developer Mode: on the phone open **Settings > Privacy & Security > Developer Mode**, turn it on, let the phone restart and confirm.
 6. At the top of Xcode's window, click the device name next to **App** and pick your iPhone. Press **Run** (▶). The first build takes a few minutes.
 7. With a free Apple ID the phone refuses to open the app the first time. Open **Settings > General > VPN & Device Management** on the phone, tap your Apple ID under **Developer App** and tap **Trust**. Then open **Marinara Engine** from the Home Screen.
 
 An app signed with a free Apple ID runs for seven days. After that it does not open until you connect the phone and press **Run** again.
+
+### Apple's age range
+
+In some places the law has apps ask Apple for the person's age range, which Apple calls Declared Age Range. Which places those are, iOS knows from the Apple Account: Apple keeps the list, and the app has none. There Apple's question comes in the place of the app's own "Are you 18 or older?" (`declaredAdult` in `connect.mjs`):
+
+- `HostPlugin.ageRangeDue` asks iOS whether the law wants it (`requiredRegulatoryFeatures` from iOS 26.4 on, `isEligibleForAgeFeatures` on iOS 26.2 and 26.3). On an older iOS, on Android, with an error and after 5 seconds without an answer, the app's own question shows.
+- `HostPlugin.ageRange` then has iOS ask the person to share the range, with 18 as the only limit. An adult's range counts as a **Yes** and leads to the terms, and a minor's counts as a **No** and leads to the last screen. When the person does not share it, or iOS answers with an error, the app's own question shows.
+- The app keeps the **Yes** like its own, and nothing of the range.
+
+It needs the **Declared Age Range** capability on the App ID (see [With TestFlight](#with-testflight)). To try it without living in such a place, use a Sandbox Apple Account on a phone: **Settings > Developer > Sandbox Apple Account > Manage > Age Assurance**.
 
 ### The check
 

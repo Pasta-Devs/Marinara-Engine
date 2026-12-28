@@ -21,10 +21,10 @@ function wasRefused() {
 
 /**
  * Asks in the screen's place, which the caller has hidden. Resolves when an adult has accepted the terms.
- * @param {{ adult: boolean, onYes: () => void, onNo: () => void }} options `adult`: the person said Yes at an earlier
- *   start, so only the terms show.
+ * @param {{ adult: boolean, declared?: boolean, onYes: () => void, onNo: () => void }} options `adult`: the person said Yes
+ *   at an earlier start, so only the terms show. `declared`: Apple answered the question for them, as Yes or No.
  */
-export function askFirst({ adult, onYes, onNo }) {
+export function askFirst({ adult, declared, onYes, onNo }) {
   /** @template {HTMLElement} [T=HTMLElement] @param {string} selector */
   const find = (selector) => /** @type {T} */ (document.querySelector(`#first ${selector}`));
   const text = strings.first;
@@ -71,11 +71,11 @@ export function askFirst({ adult, onYes, onNo }) {
   };
 
   return new Promise((/** @type {(accepted: void) => void} */ resolve) => {
-    yes.addEventListener("click", () => {
+    const sayYes = () => {
       show("terms");
       onYes();
-    });
-    no.addEventListener("click", () => {
+    };
+    const sayNo = () => {
       try {
         sessionStorage.setItem(REFUSED, "1");
       } catch (_) {
@@ -83,12 +83,16 @@ export function askFirst({ adult, onYes, onNo }) {
       }
       show("adultsOnly");
       onNo();
-    });
+    };
+    yes.addEventListener("click", sayYes);
+    no.addEventListener("click", sayNo);
     accept.addEventListener("click", () => {
       screen.hidden = true;
       resolve();
     });
     screen.hidden = false;
-    show(adult ? "terms" : wasRefused() ? "adultsOnly" : "age");
+    if (declared === true) sayYes();
+    else if (declared === false) sayNo();
+    else show(adult ? "terms" : wasRefused() ? "adultsOnly" : "age");
   });
 }
