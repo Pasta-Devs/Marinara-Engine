@@ -3766,7 +3766,6 @@ export const ChatMessage = memo(function ChatMessage({
         <RoleplayMaskPhrase
           key={`mask-${message.id}-${message.activeSwipeIndex}-${command.index}-${command.start}`}
           mask={command}
-          phrase={fullText.slice(command.start, command.end)}
           onEdit={() => setMasksDialog({ focusIndex: command.index })}
         >
           {maskChildren}
@@ -3782,7 +3781,6 @@ export const ChatMessage = memo(function ChatMessage({
     [
       rollToneMode,
       htmlScopeClass,
-      fullText,
       message.chatId,
       message.id,
       message.activeSwipeIndex,

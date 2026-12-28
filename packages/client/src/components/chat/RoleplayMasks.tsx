@@ -23,13 +23,10 @@ const ACTION_CLASS =
 /** A masked phrase in the prose, where the chat marks masks: it reads as the text around it and opens its truth. */
 export function RoleplayMaskPhrase({
   mask,
-  phrase,
   children,
   onEdit,
 }: {
   mask: Pick<RoleplayMask, "command">;
-  /** The part of the masked phrase that stands here: a phrase over several lines is marked line by line. */
-  phrase: string;
   children: ReactNode;
   onEdit: () => void;
 }) {
@@ -45,7 +42,8 @@ export function RoleplayMaskPhrase({
         tabIndex={0}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t("roleplay.commands.mask.phrase", { phrase: phrase.replace(/<[^>]*>|[*_~`]/gu, "") })}
+        // Named by its own text, so it reads as part of the sentence.
+        aria-description={t("roleplay.commands.mask.phrase")}
         data-roleplay-mask
         // The padding grows only what a finger can hit; an inline box's own padding doesn't move the lines.
         className="cursor-pointer rounded-sm underline decoration-current/45 decoration-dotted underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] pointer-coarse:py-3"

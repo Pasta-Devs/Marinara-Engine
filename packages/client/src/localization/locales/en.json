@@ -8478,7 +8478,7 @@
   "roleplay.commands.mask.knownByHint": "The narrator and the character who wrote it always know it.",
   "roleplay.commands.mask.label": "Masks",
   "roleplay.commands.mask.none": "This message has no masks.",
-  "roleplay.commands.mask.phrase": "{{phrase}}, masked phrase. Show the truth",
+  "roleplay.commands.mask.phrase": "Masked phrase. Show the truth",
   "roleplay.commands.mask.remove": "Remove",
   "roleplay.commands.mask.removeDescription": "The phrase stays in the message. Later replies no longer get the truth.",
   "roleplay.commands.mask.removeTitle": "Remove this mask?",

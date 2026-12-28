@@ -1084,7 +1084,8 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await patch(`/api/chats/${chat.id}/metadata`, { roleplayMaskDisplay: "spoiler" });
     await page.reload();
     await expect(prose).toContainText('"You know the man in a green sweater," she says, and lifts a small box.');
-    const phrase = message.getByRole("button", { name: "the man in a green sweater, masked phrase. Show the truth" });
+    const phrase = message.getByRole("button", { name: "the man in a green sweater", exact: true });
+    await expect(phrase).toHaveAccessibleDescription("Masked phrase. Show the truth");
     await expect(phrase).toHaveText("the man in a green sweater");
     await expect(message.locator("p").filter({ has: page.locator("[data-roleplay-mask]") })).toHaveCount(1);
     await expect(page.locator("body")).not.toContainText("Joe Smith");
@@ -1100,7 +1101,7 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await page.keyboard.press("Escape");
     await expect(popover).toHaveCount(0);
     await expect(phrase).toBeFocused();
-    const box = message.getByRole("button", { name: /^a small box, masked phrase/u });
+    const box = message.getByRole("button", { name: "a small box", exact: true });
     await expect(box.locator("em")).toHaveText("small");
     await box.click();
     await expect(popover).toContainText("A bomb");
@@ -1134,7 +1135,7 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await expect(paragraph).toContainText("Nobody knows him, it seems.");
     await page.getByRole("button", { name: "Previous paragraph", exact: true }).click();
     await expect(marked).toHaveText("a stranger.");
-    await expect(marked).toHaveAccessibleName("a stranger., masked phrase. Show the truth");
+    await expect(marked).toHaveAccessibleName("a stranger.");
     await expect(paragraph).toContainText("He is a stranger.");
     await expect(paragraph).not.toContainText("Nobody");
     await page.screenshot({ path: info.outputPath("mask-vn.png"), animations: "disabled" });
@@ -1150,7 +1151,7 @@ test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited f
     await expect(message.locator("[data-roleplay-mask]")).toHaveText([/^Alice$/u, /^a small box$/u]);
     await expect(message.locator("[data-roleplay-mask] em")).toHaveText("a small");
     await expect(prose).toContainText("Alice opens a small box at dawn.");
-    await expect(message.locator("[data-roleplay-mask]").last()).toHaveAccessibleName(/^a small box, masked/u);
+    await expect(message.locator("[data-roleplay-mask]").last()).toHaveAccessibleName("a small box");
   } finally {
     await fixture.cleanup();
   }
