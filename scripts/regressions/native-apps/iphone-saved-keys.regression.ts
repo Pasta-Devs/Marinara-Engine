@@ -52,6 +52,8 @@ function iPhone() {
   const phone = {
     /** iOS gives no key before the first unlock after a restart. */
     locked: false,
+    /** How often the core asked for a key that this one does not open. */
+    refused: 0,
     open(sealed: string): string | null {
       if (phone.locked) throw new Error("the keychain does not answer");
       const [nonce, encrypted, tag] = sealed.split(":").map((part) => Buffer.from(part, "hex"));
@@ -59,6 +61,7 @@ function iPhone() {
         const cipher = createDecipheriv("aes-256-gcm", key, nonce!).setAuthTag(tag!);
         return Buffer.concat([cipher.update(encrypted!), cipher.final()]).toString("utf8");
       } catch {
+        phone.refused += 1;
         return null;
       }
     },
@@ -184,8 +187,10 @@ await runNamedCases([
       for (const folder of files.folders) moved.folders.add(folder);
       const before = savedKeys(moved);
       await withCore(moved, other, async (core) => {
+        other.refused = 0;
         const { id, seen } = await connection(core);
         assert.deepEqual(seen, ["needs_key", "", true]);
+        assert.equal(other.refused, 1, "the list asks for the lost key once, so the log says it once");
         assert.deepEqual(savedKeys(moved), before, "what this iPhone cannot read is left as it is");
         const entered = await ask(core, "PATCH", `/api/connection-accounts/${id}`, { apiKey: API_KEY });
         assert.equal(entered.status, 200, JSON.stringify(entered.json));

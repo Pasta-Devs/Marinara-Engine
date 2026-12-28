@@ -15,7 +15,11 @@ enum PackageKey {
     static func read(note: (String) -> Void) -> String {
         #if os(iOS)
         do {
-            if let secret = try item.read() { return secret.count == 32 ? secret.hex : "" }
+            if let secret = try item.read() {
+                if secret.count == 32 { return secret.hex }
+                note("The keychain's secret for the packages has \(secret.count) bytes and not 32")
+                return ""
+            }
         } catch {
             note("The keychain did not give the packages' secret: \(error)")
             return ""

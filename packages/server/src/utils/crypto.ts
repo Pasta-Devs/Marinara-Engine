@@ -20,11 +20,12 @@ export function decryptApiKey(encrypted: string): string {
 }
 
 /**
- * Whether this device cannot read a key that was saved, so the person has to enter it again. Only an iPhone says so,
- * where the key that opens them can stay behind when the data moves (mobile/README.md, "The key to saved API keys").
+ * Whether this device cannot read a key that was saved, so the person has to enter it again. `opened` is what
+ * decryptApiKey() gave for it, which logs a key that does not open. Only an iPhone says so, where the key that opens
+ * them can stay behind when the data moves (mobile/README.md, "The key to saved API keys").
  */
-export function isLostApiKey(encrypted: string): boolean {
-  return keyStaysBehind() && !!encrypted && !decryptApiKey(encrypted);
+export function isLostApiKey(encrypted: string, opened: string): boolean {
+  return keyStaysBehind() && !!encrypted && !opened;
 }
 
 /**

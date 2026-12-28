@@ -441,7 +441,7 @@ export function accountAllowsLoadedModel(
 
 export function toAccountListItem(account: ConnectionAccountRow, modelCount: number): ConnectionAccountListItem {
   const key = decryptConnectionKey(account.apiKeyEncrypted);
-  const keyLost = isLostApiKey(account.apiKeyEncrypted);
+  const keyLost = isLostApiKey(account.apiKeyEncrypted, key);
   const review = account.profileImportReviewRequired === "true";
   const enabled = account.enabled !== "false";
   return {
