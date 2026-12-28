@@ -1,5 +1,6 @@
 {
   "language": "de",
+  "sourceCommit": "6a7609d041a60b94ab79f784f3bcae71eedfef42",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -58,13 +59,13 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "c396f34609a954f8415566c1616dc642b4a951efb7f7257f364166a25ceb4e2d",
-      "bytes": 43715
+      "sha256": "6a550c2ea0ca498ef19d5415c8b93a48096d91860b1dab74be08d61ae52c8501",
+      "bytes": 43876
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "58a6e1ae4171e7ca855e606af1dc48233d8174fe6aa449962d0e0de611928b7a",
-      "bytes": 27562
+      "sha256": "1653451f4ebea5ef704a4bae2351e78671dd2192dd8d026da97ea24aaed8dd46",
+      "bytes": 27673
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -128,8 +129,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "a6c308df07942a3bdd166c8b12015980fdba9c956b83fe33c82fc51073ab07dd",
-      "bytes": 15266
+      "sha256": "31e6eb570f8cd4c5fedea5787788c08c2dec6f5108e718b43c4723601a229f2b",
+      "bytes": 18388
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -743,8 +744,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "158df02bf1e7f88f2bd8534ca10228d4e5cd033b562cf40d4ecb5854afbc805e",
-      "bytes": 23918
+      "sha256": "fd2f58868b733879251b72be3b56f7ed8902f0e82c0ab63362ec8da84fc06d9a",
+      "bytes": 24165
     },
     {
       "path": "roleplay/narrative-director.md",

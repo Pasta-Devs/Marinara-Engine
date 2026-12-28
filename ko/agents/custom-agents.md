@@ -141,7 +141,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 다른 유형도 같은 방식으로 동작하며, 다음과 같은 차이가 있습니다.
 
 - **Character Tracker**: 키는 `presentCharacters`입니다. Marinara는 캐릭터를 `characterId`로 찾고, 에이전트가 ID를 쓰지 않으면 `name`으로 찾습니다. `updates`에서 생략한 세부 정보는 유지됩니다. 목록 전체를 반환하면 목록에 없는 캐릭터가 제거됩니다. 나머지 캐릭터는 목록에 적힌 세부 정보와 사용자 지정 필드, 능력치만 유지됩니다. 빈 목록은 아무것도 바꾸지 않습니다.
-- **Persona Stats**: 키는 상태 막대용 `stats`와 상태 문구용 `status`입니다. 에이전트는 페르소나에 있는 막대의 값만 바꿀 수 있습니다. 목록은 `updates`처럼 동작하므로 생략한 막대는 유지됩니다. 새 막대와 `removed`는 무시됩니다. 막대의 최대 값을 넘는 값은 최대 값으로 낮춰집니다. `pools`, `outfit`, `customFields`는 **Persona fields**에서 해당 토글이 켜져 있을 때 동작합니다.
+- **Persona Stats**: 키는 상태 막대용 `stats`와 상태 문구용 `status`입니다. 에이전트는 페르소나에 있는 막대의 값만 바꿀 수 있습니다. 목록은 `updates`처럼 동작하므로 생략한 막대는 유지됩니다. 새 막대와 `removed`는 무시됩니다. 막대의 최대 값을 넘는 값은 최대 값으로 낮춰지고, 최소 값(페르소나 카드에서 따로 정하지 않으면 0)보다 작은 값은 최소 값으로 올려집니다. `pools`, `outfit`, `customFields`는 **Persona fields**에서 해당 토글이 켜져 있을 때 동작합니다.
 - **Inventory Tracker**: 키는 `currencies`, `equipped`, `inventory`입니다. 각 키에는 바뀐 내용이나 목록 전체를 넣을 수 있고, 생략한 키의 물품은 유지됩니다. `equipped`에 추가한 물품은 `inventory`에서 빠집니다. 짧은 형식은 이미 트래커에 있는 물품에만 동작합니다. 이름이 없거나 `qty`가 1보다 작은 물품이 하나라도 있으면 Marinara는 답 전체를 거부합니다.
 - **Game State**: 키는 `date`, `time`, `location`, `weather`, `temperature`, `worldCustomFields`입니다. 생략하거나 `null`로 둔 키는 그대로 유지됩니다. `worldCustomFields`에서는 목록에 없는 필드도 유지되므로, `removed`로만 필드를 삭제할 수 있습니다. 짧은 형식은 여기서 아무 효과가 없습니다.
 
