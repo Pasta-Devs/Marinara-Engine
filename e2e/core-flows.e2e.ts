@@ -828,6 +828,9 @@ test("Android status bar setting reads and updates the native bridge", async ({ 
       };
       __androidStatusBarChanges?: boolean[];
     };
+    // Only the old Android app has this switch (#11866). It adds its name to the User-Agent (MainActivity.java).
+    const userAgent = `${navigator.userAgent} MarinaraEngine/Android`;
+    Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
     let visible = true;
     nativeWindow.__androidStatusBarChanges = [];
     nativeWindow.MarinaraAndroid = {
