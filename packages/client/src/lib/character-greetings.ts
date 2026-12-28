@@ -22,14 +22,18 @@ export function parseGreeting(text: string, allowTags = true): GreetingEntry {
   const named = GREETING_TITLE_PREFIX.exec(rest);
   if (named) {
     const preview = rest.slice(named[0].length).replace(/[*_"]/g, "").trim();
-    return { tags, title: (named[1] ?? named[2])!.trim(), preview: dropRepeatedHeader(rest, preview) };
+    return { tags, title: (named[1] ?? named[2])!.trim(), preview: dropRepeatedHeader(rest, preview, allowTags) };
   }
   const plain = rest.replace(/[*_"]/g, "").trim();
   const cut = plain.search(/[.!?](?=\s|$)|\n/);
   if (cut < 0) return { tags, title: plain, preview: "" };
   const end = plain[cut] === "\n" ? cut : cut + 1;
   const preview = plain.slice(end).trim();
-  return { tags, title: plain.slice(0, end).trim(), preview: match ? dropRepeatedHeader(rest, preview) : preview };
+  return {
+    tags,
+    title: plain.slice(0, end).trim(),
+    preview: match ? dropRepeatedHeader(rest, preview, allowTags) : preview,
+  };
 }
 
 /** Tag positions 4 and later share the last filter group. */
@@ -78,23 +82,23 @@ export function setGreetingHeader(text: string, tags: readonly string[], title: 
 }
 
 /** Some cards repeat their header line right under it; leave the copy out of what the picker shows. */
-function dropRepeatedHeader(text: string, after: string): string {
-  return stripRepeatedHeader(text.trimStart().split("\n", 1)[0]!, after);
+function dropRepeatedHeader(text: string, after: string, allowTags: boolean): string {
+  return stripRepeatedHeader(text.trimStart().split("\n", 1)[0]!, after, allowTags);
 }
 
 /** A header or repeat line reduced to its words: no markup, quotes or one pair of parentheses. */
-function plainHeader(line: string): string {
+function plainHeader(line: string, allowTags: boolean): string {
   // The repeat often carries the tags again.
-  const bare = line.replace(GREETING_TAG_PREFIX, "").replace(/[*_"]/g, "").trim();
+  const bare = (allowTags ? line.replace(GREETING_TAG_PREFIX, "") : line).replace(/[*_"]/g, "").trim();
   return (/^\((.*)\)$/.exec(bare)?.[1] ?? bare).trim();
 }
 
 /** Drops the first line of `after` when it repeats `header` as a whole line, so "Drago" keeps the "Drago asked" that follows it. */
-function stripRepeatedHeader(header: string, after: string): string {
+function stripRepeatedHeader(header: string, after: string, allowTags: boolean): string {
   const nl = after.indexOf("\n");
   const first = nl < 0 ? after : after.slice(0, nl);
-  const title = plainHeader(header);
-  return title && plainHeader(first) === title ? (nl < 0 ? "" : after.slice(nl + 1).trim()) : after;
+  const title = plainHeader(header, allowTags);
+  return title && plainHeader(first, allowTags) === title ? (nl < 0 ? "" : after.slice(nl + 1).trim()) : after;
 }
 
 /** The greeting without its header line (tags, a title line, or a repeat of them), markup kept. */
@@ -110,23 +114,26 @@ export function greetingBody(text: string, allowTags = true): string {
   // Prose after a plain-sentence title shares the header line; keep it.
   const cut = named ? -1 : afterTitle.search(/[.!?](?=\s|$)/);
   const lead = named ? afterTitle : cut < 0 ? "" : afterTitle.slice(cut + 1);
-  const below = stripRepeatedHeader(rest, lines.slice(1).join("\n").trimStart());
+  const below = stripRepeatedHeader(rest, lines.slice(1).join("\n").trimStart(), allowTags);
   // Header and text may share one line: with nothing below, keep what follows the tags or title.
   return [lead.trim(), below].filter(Boolean).join("\n") || afterTitle.trim();
 }
 
 /** The title to show above a greeting: a written **Title**, or a tagged first line that is nothing else. */
-export function greetingTitleOf(text: string): string {
-  const header = splitGreetingHeader(text);
+export function greetingTitleOf(text: string, allowTags = true): string {
+  const header = splitGreetingHeader(text, allowTags);
   if (header.title) return header.title;
   if (!header.tagText) return "";
-  const title = parseGreeting(text).title;
+  const title = parseGreeting(text, allowTags).title;
   return header.rest.split("\n", 1)[0]!.replace(/[*_"]/g, "").trim() === title ? title : "";
 }
 
+export const hasGreetingTags = (texts: readonly string[]) =>
+  texts.filter((text) => GREETING_TAG_PREFIX.test(text)).length >= 2;
+
 /** Brackets count as tags only when at least two greetings use them, so a single `[OOC]` opener stays text. */
 export function parseGreetings(texts: readonly string[]): GreetingEntry[] {
-  const tagged = texts.filter((text) => GREETING_TAG_PREFIX.test(text)).length >= 2;
+  const tagged = hasGreetingTags(texts);
   return texts.map((text) => parseGreeting(text, tagged));
 }
 

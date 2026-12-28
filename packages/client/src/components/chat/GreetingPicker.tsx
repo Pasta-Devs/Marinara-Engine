@@ -12,6 +12,7 @@ import { NARROW_PHONE_QUERY, matchesMediaQuery } from "../../hooks/use-match-med
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useMessageSwipes } from "../../hooks/use-chats";
+import { isGeneratedSwipe } from "../../hooks/use-greetings";
 import { useGreetingFilterStore } from "../../stores/greeting-filter.store";
 
 const CONTROL_CLASS =
@@ -78,7 +79,10 @@ export function GreetingPicker({
   }, [activeSwipeIndex, ref]);
 
   const greetings = useMemo(() => {
-    const sorted = [...(swipes.data ?? [])].sort((a, b) => a.index - b.index);
+    // Only written greetings can be filtered or shuffled to.
+    const sorted = (swipes.data ?? [])
+      .filter((swipe) => !isGeneratedSwipe(swipe.extra))
+      .sort((a, b) => a.index - b.index);
     const parsed = parseGreetings(sorted.map((swipe) => swipe.content));
     return sorted.map((swipe, i) => ({ index: swipe.index, tags: parsed[i]!.tags }));
   }, [swipes.data]);
@@ -100,6 +104,14 @@ export function GreetingPicker({
   const ticked = picked.flat();
   const shown = greetings.filter((g) => matchesGreetingTags(g.tags, picked));
   const [open, setOpen] = useState(false);
+
+  // Deleting or editing a greeting renumbers or retags the swipes, so the matches are worked out again.
+  useEffect(() => {
+    if (!filter || !greetings.length) return;
+    const indices = greetings.filter((g) => matchesGreetingTags(g.tags, filter.picked)).map((g) => g.index);
+    if (indices.join() === filter.indices.join()) return;
+    setFilter(messageId, indices.length ? { picked: filter.picked, indices } : undefined);
+  }, [filter, greetings, messageId, setFilter]);
   // Phones get the shared bottom sheet instead of the popover.
   const [phone, setPhone] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -134,7 +146,12 @@ export function GreetingPicker({
     }
     const active = next.some((values) => values.length);
     setFilter(messageId, active ? { picked: next, indices: found.map((g) => g.index) } : undefined);
-    if (found.length && !found.some((g) => g.index === activeSwipeIndex)) void onSetActiveSwipe(found[0]!.index);
+    if (found.length && !found.some((g) => g.index === activeSwipeIndex)) {
+      // A failed switch leaves the old greeting on screen, so the old filter goes back with it.
+      void Promise.resolve(onSetActiveSwipe(found[0]!.index)).then((saved) => {
+        if (saved === false) setFilter(messageId, filter);
+      });
+    }
   };
 
   const shuffle = () => {

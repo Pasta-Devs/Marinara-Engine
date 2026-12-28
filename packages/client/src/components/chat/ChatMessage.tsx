@@ -2701,16 +2701,18 @@ export const ChatMessage = memo(function ChatMessage({
     greetings.several;
   const greetingMatches = useGreetingFilterStore((s) => s.filters[message.id]?.indices);
   // A greeting's header line(s) show as one title; the tags belong to the filter, not the text.
-  const greetingHeader = greetings.several ? splitGreetingHeader(message.content) : null;
-  const writtenTitle = greetings.several ? greetingTitleOf(message.content) : "";
+  // A generated reply is not a written greeting, so its text is shown as it is.
+  const writtenGreeting = greetings.several && !extra.generationInfo;
+  const greetingHeader = writtenGreeting ? splitGreetingHeader(message.content, greetings.tagged) : null;
+  const writtenTitle = writtenGreeting ? greetingTitleOf(message.content, greetings.tagged) : "";
   // Where most greetings are named, an unnamed one still gets a heading like the rest.
   const greetingTitle =
     writtenTitle ||
-    (greetings.mostlyTitled && !extra.generationInfo
+    (writtenGreeting && greetings.mostlyTitled
       ? localizeUi("ui.chat.greetingpicker.untitled", { number: (message.activeSwipeIndex ?? 0) + 1 })
       : "");
   const shownContent = writtenTitle
-    ? greetingBody(message.content)
+    ? greetingBody(message.content, greetings.tagged)
     : greetingHeader?.tagText
       ? message.content.slice(greetingHeader.tagText.length)
       : message.content;
@@ -5038,7 +5040,12 @@ export const ChatMessage = memo(function ChatMessage({
                       aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                       className="h-7 w-7 shrink-0 self-center overflow-hidden rounded-full sm:hidden"
                     >
-                      <img src={displayAvatarUrl} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={displayAvatarUrl}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        style={compactAvatarCropStyle}
+                      />
                     </button>
                   ) : (
                     <span
@@ -5120,6 +5127,7 @@ export const ChatMessage = memo(function ChatMessage({
                 <div className={cn("flex min-h-full items-stretch", isUser && "flex-row-reverse")}>
                   <div
                     className={cn(
+                      choosingGreeting && "max-sm:hidden",
                       "mari-roleplay-avatar-panel-rail relative flex w-[calc(5.5rem*var(--roleplay-avatar-scale))] shrink-0 items-start self-stretch overflow-hidden md:w-[calc(6rem*var(--roleplay-avatar-scale))]",
                       isUser ? "border-l border-white/8" : "border-r border-white/8",
                       isUser
@@ -5222,7 +5230,9 @@ export const ChatMessage = memo(function ChatMessage({
                   {roleplayBubbleContent && (
                     <div className="min-w-0 flex-1 px-3 py-3">
                       {greetingTitle && (
-                        <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">{greetingTitle}</h3>
+                        <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">
+                          {resolveMessageMacros(greetingTitle, displayMacroContext)}
+                        </h3>
                       )}
                       {roleplayBubbleContent}
                     </div>
@@ -5231,7 +5241,9 @@ export const ChatMessage = memo(function ChatMessage({
               ) : roleplayBubbleContent ? (
                 <div className="px-4 py-3">
                   {greetingTitle && (
-                    <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">{greetingTitle}</h3>
+                    <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance">
+                      {resolveMessageMacros(greetingTitle, displayMacroContext)}
+                    </h3>
                   )}
                   {roleplayBubbleContent}
                 </div>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   greetingBody,
   greetingTitleOf,
+  hasGreetingTags,
   matchesGreetingTags,
   parseGreeting,
   parseGreetings,
@@ -83,6 +84,11 @@ assert.equal(greetingTitleOf("Plain one."), "");
 assert.equal(matchesGreetingTags(["Spring", "Calm"], [["Spring", "Winter"], [], [], []]), true);
 assert.equal(matchesGreetingTags(["Spring", "Calm"], [["Spring"], ["Trouble"], [], []]), false);
 assert.equal(matchesGreetingTags(["Spring", "Calm"], [["Spring"], ["Trouble"], [], []], 1), true);
+
+// A single bracketed opener is text: not a tag, not a title, and never dropped as a repeated header.
+assert.equal(hasGreetingTags(["[OOC] Be kind.\nHi.", "Plain greeting."]), false);
+assert.equal(greetingTitleOf("[OOC] Be kind.\nHi.", false), "");
+assert.equal(greetingBody("**Note**\n[OOC] Note\nBody", false), "[OOC] Note\nBody");
 
 console.log("greeting-tags regression passed");
 
