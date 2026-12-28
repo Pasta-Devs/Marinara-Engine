@@ -25,7 +25,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pattern } from "./device-files-cases.mjs";
-import { driver, forwardDriver, installApp, pidOf, ROAD, SOCKETS } from "./emulator-kit.mjs";
+import { driver, forwardDriver, installApp, passFirstStart, pidOf, ROAD, SOCKETS } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -1310,6 +1310,7 @@ async function connect(address) {
       "document.querySelector('form').requestSubmit(); return true; })()",
   );
 }
+await passFirstStart(ui);
 await waitFor("the connect screen", () => ui.run("Boolean(document.documentElement.dataset.view)"));
 // The core's page keeps its call to this script (breakWrites) no longer.
 const { heard: heardBefore, ran: ranBefore } = page.host;

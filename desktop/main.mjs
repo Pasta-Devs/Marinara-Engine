@@ -635,6 +635,8 @@ function createWindow() {
   });
   // The client asks for the focus when its notification is clicked (preload.cjs).
   window.webContents.ipc.on("bring-forward", showWindow);
+  // And here for a No to its first question.
+  window.webContents.ipc.on("quit", () => app.quit());
   // The app has one window: links that would open another go to the system browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);

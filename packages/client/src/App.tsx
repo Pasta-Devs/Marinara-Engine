@@ -83,6 +83,7 @@ import {
 import { getChatWidgetFontFamily, stripFontFamilyQuotes, toCssFontFamilyValue } from "./lib/font-family";
 import { useLegacyThemeMigration, useThemes } from "./hooks/use-themes";
 import { useSettingsSync } from "./hooks/use-settings-sync";
+import { useFirstStartTerms } from "./hooks/use-first-start-terms";
 import { useStorageMigrationNotice } from "./hooks/use-storage-migration-notice";
 import { useSeasonalTheme } from "./hooks/use-seasonal-theme";
 import { useCustomNotificationSoundStatus } from "./hooks/use-custom-notification-sound";
@@ -116,6 +117,11 @@ const LazyProviderPermissionSheet = RUNS_ON_PHONE
       })),
     )
   : null;
+const LazyFirstStartTermsScreen = lazy(() =>
+  import("./components/onboarding/FirstStartTermsScreen").then((module) => ({
+    default: module.FirstStartTermsScreen,
+  })),
+);
 const LazyFirstStartLanguageScreen = lazy(() =>
   import("./components/onboarding/FirstStartLanguageScreen").then((module) => ({
     default: module.FirstStartLanguageScreen,
@@ -577,15 +583,18 @@ export function App() {
   );
   useLegacyThemeMigration();
   useSettingsSync();
-  // A new install chooses its language first, on a screen of its own. A browser that has nothing saved waits for the
+  // Before anything else the app asks whether the person is an adult and shows the terms of use.
+  const { status: termsStatus, confirmAdult, acceptTerms } = useFirstStartTerms();
+  // A new install then chooses its language, on a screen of its own. A browser that has nothing saved waits for the
   // server's settings, which say whether the install is new; the app then opens as always when they do not arrive.
   // Settings that come later still apply, and a screen that is due waits for the next start.
   const [stoppedWaiting, setStoppedWaiting] = useState(false);
-  const firstStart = useUIStore((s) => {
+  const languageStatus = useUIStore((s) => {
     if (stoppedWaiting || s.firstStartLanguage === "done") return "over";
     if (!s.settingsSyncReady) return "waiting";
     return s.firstStartLanguage === "ask" ? "ask" : "over";
   });
+  const firstStart = termsStatus === "over" ? languageStatus : "terms";
   useEffect(() => {
     // Ahead of time, so the app opens at once afterwards. A failure shows when the app is opened.
     if (firstStart !== "over") loadAppShell().catch(() => undefined);
@@ -1430,6 +1439,11 @@ export function App() {
       <div className="mari-app-background-paint fixed inset-0">
         {/* The effects above read the theme's colors from the page, and do not run again when the app opens. */}
         <CustomThemeInjector />
+        {(termsStatus === "age" || termsStatus === "terms") && (
+          <Suspense fallback={null}>
+            <LazyFirstStartTermsScreen ask={termsStatus} onAdult={confirmAdult} onAccept={acceptTerms} />
+          </Suspense>
+        )}
         {firstStart === "ask" && (
           <Suspense fallback={null}>
             <LazyFirstStartLanguageScreen />

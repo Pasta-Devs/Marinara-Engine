@@ -46,7 +46,8 @@ enum DebugDriver {
         if path.hasPrefix("/core/") {
             guard #available(iOS 17.4, *) else { return reply(404, ["error": "The core needs iOS 17.4"]) }
             let core = core as? CoreDriver ?? CoreDriver(
-                files: .app, http: .app, own: Bundle.main.url(forResource: "core", withExtension: nil), note: Trace.note,
+                files: .app, http: .app, secrets: .app, own: Bundle.main.url(forResource: "core", withExtension: nil),
+                note: Trace.note,
                 show: { [weak main] page in main?.holdCore(page.webView) })
             self.core = core
             return core.answer(method, path, input, reply)
@@ -56,7 +57,7 @@ enum DebugDriver {
             let interface = interface as? InterfaceDriver ?? InterfaceDriver(
                 make: {
                     EngineFiles.app.flatMap {
-                        LocalEngine(files: $0, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: Trace.note)
+                        LocalEngine(files: $0, plugins: LocalEngine.appPlugins, note: Trace.note)
                     }
                 },
                 show: { [weak main] engine in main?.openThisPhone(engine) },

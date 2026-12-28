@@ -6,6 +6,7 @@
 //   provideHostHttp({ resolve, request });                   platform-web/host-http.ts
 //   provideShippedFiles({ manifest, read });                 platform-web/shipped-files.ts
 //   provideScriptWorker(() => new Worker(...));              platform-web/script-worker.ts
+//   provideHostSecrets({ seal, open, derive });              platform-web/host-secrets.ts, the iPhone's only
 //   await openDeviceFiles(backend, "/packages/server/data"); platform-web/device-files.ts
 //   const core = await startCore();
 //   const response = await core.handle(new Request("http://localhost/api/health"));
@@ -51,6 +52,7 @@ import {
   openDeviceFiles,
 } from "./platform-web/device-files.js";
 import { provideHostHttp, readHostHttp, type HostHttp } from "./platform-web/host-http.js";
+import { provideHostSecrets, type HostSecrets } from "./platform-web/host-secrets.js";
 import { provideHostSettings, readHostSettings, type HostSettings } from "./platform-web/host-settings.js";
 import { provideScriptWorker, type ScriptWorker } from "./platform-web/script-worker.js";
 import { provideShippedFiles, type ShippedFiles, type ShippedManifest } from "./platform-web/shipped-files.js";
@@ -60,6 +62,7 @@ export {
   flushDeviceFiles,
   openDeviceFiles,
   provideHostHttp,
+  provideHostSecrets,
   provideHostSettings,
   provideScriptWorker,
   provideShippedFiles,
@@ -69,6 +72,7 @@ export type {
   DeviceFileEntry,
   DeviceFileStats,
   HostHttp,
+  HostSecrets,
   HostSettings,
   ScriptWorker,
   ShippedFiles,

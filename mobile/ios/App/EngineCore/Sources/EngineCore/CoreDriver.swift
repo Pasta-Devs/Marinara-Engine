@@ -112,6 +112,7 @@ public final class DriverServer {
 public final class CoreDriver {
     private let files: DeviceFilesPlugin
     private let http: HostHttpPlugin
+    private let secrets: SecretsPlugin
     private let own: URL?
     private let show: (CorePage) -> Void
     private let note: (String) -> Void
@@ -119,11 +120,12 @@ public final class CoreDriver {
 
     /// `own` is the app's copy of the page's files; `show` puts the page's view in the window.
     public init(
-        files: DeviceFilesPlugin, http: HostHttpPlugin, own: URL?, note: @escaping (String) -> Void,
+        files: DeviceFilesPlugin, http: HostHttpPlugin, secrets: SecretsPlugin, own: URL?, note: @escaping (String) -> Void,
         show: @escaping (CorePage) -> Void
     ) {
         self.files = files
         self.http = http
+        self.secrets = secrets
         self.own = own
         self.note = note
         self.show = show
@@ -134,7 +136,7 @@ public final class CoreDriver {
             guard let folder = (input["folder"] as? String).map({ URL(fileURLWithPath: $0) }) ?? own else {
                 return reply(404, ["error": "The app holds no core page"])
             }
-            let page = CorePage(folder: folder, plugins: [files, http], note: note)
+            let page = CorePage(folder: folder, plugins: [files, http, secrets], note: note)
             self.page = page
             show(page)
             page.load()

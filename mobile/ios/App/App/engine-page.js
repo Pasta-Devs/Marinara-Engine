@@ -40,6 +40,8 @@
   const tell = (message) => void dispatchEvent(new CustomEvent(TO_APP, { detail: JSON.stringify(message) }));
   let permission = "default";
   page.MarinaraAndroid = {
+    /** The app opens no Engine before an adult has accepted these terms of use, so the client asks neither again. */
+    termsVersion: 1,
     getNotificationPermission: () => permission,
     requestNotificationPermission: () => tell({ type: "ask" }),
     /** The app writes the line under the title itself. @param {unknown} title @param {unknown} _line @param {unknown} tag */

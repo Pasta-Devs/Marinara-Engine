@@ -262,7 +262,7 @@ await runNamedCases([
     },
   },
   {
-    name: "gives the client the notification functions, and nothing else that the client looks for",
+    name: "gives the client the notification functions and the accepted terms, and nothing else that it looks for",
     run: async () => {
       const { window, sent, fromApp, listeners } = loadPage();
       await asClient(window, () => {
@@ -271,6 +271,7 @@ await runNamedCases([
           "getNotificationPermission",
           "requestNotificationPermission",
           "showNotification",
+          "termsVersion",
         ]);
         assert.equal(getNativeNotificationPermission(), "default", "before the app's first word");
         let heard = 0;
@@ -334,7 +335,7 @@ await runNamedCases([
       assert.deepEqual(sent, [{ type: "permission" }], "nothing asks the person before the client does");
       await asClient(window, async () => {
         assert.equal(hasNativeNotificationBridge(), true);
-        assert.equal(Object.keys(getMarinaraAndroidBridge()!).length, 3);
+        assert.equal(Object.keys(getMarinaraAndroidBridge()!).length, 4);
         assert.equal(getNativeNotificationPermission(), "default");
         assert.equal(await requestNativeNotificationPermission(), "denied");
         assert.equal(getNativeNotificationPermission(), "denied");

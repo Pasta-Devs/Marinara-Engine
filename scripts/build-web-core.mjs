@@ -5,7 +5,7 @@
 // files the Engine ships with that the core reads (SHIPPED_FILES) beside it in shipped/ and their list in shipped.json,
 // and the worker a custom tool's script runs in (SCRIPT_WORKER_FILE) with its interpreter's WebAssembly file:
 //   node scripts/build-web-core.mjs [--out <folder>] [--iphone]     (default: packages/server/dist/web-core)
-// --iphone, for the iPhone app, leaves out GUIDES_NOT_ON_IPHONE.
+// --iphone, for the iPhone app, leaves out GUIDES_NOT_ON_IPHONE and the cipher (CIPHERS): iOS encrypts there.
 // modules.json lists the files the bundle and that worker hold, for the app's third-party notices (scripts/third-party-notices.mjs).
 import { execFileSync } from "node:child_process";
 import {
@@ -95,6 +95,9 @@ export const SHIPPED_FILES = [
     only: isReadDoc,
   },
 ];
+
+/** The module that encrypts, and what stands in for it on the iPhone, where the app does that with iOS's own code. */
+const CIPHERS = { "@noble/ciphers/aes.js": `./${PLATFORM_WEB}no-cipher.ts` };
 
 /** The guides the iPhone app leaves out: for the Android app, Termux and the web app on the Home Screen. */
 export const GUIDES_NOT_ON_IPHONE = ["android-app", "android-termux", "ios-pwa"].map(
@@ -277,9 +280,9 @@ export function shippedParts(manifest) {
 /**
  * The phone bundle's text, built from the repository at `root`, and `modules`: every file esbuild read for it, relative
  * to `root`, with "<runtime>" for esbuild's own helper functions. `minify` is for the app; the regressions read it unminified.
- * `plugins` go after the switch.
+ * `plugins` go after the switch. `iphone` leaves the cipher out.
  */
-export async function buildWebCore({ root = repositoryRoot, minify = true, plugins = [] } = {}) {
+export async function buildWebCore({ root = repositoryRoot, minify = true, plugins = [], iphone = false } = {}) {
   const { result, found } = await bundleWithSwitch(
     {
       entryPoints: [join(root, WEB_CORE_ENTRY)],
@@ -294,6 +297,7 @@ export async function buildWebCore({ root = repositoryRoot, minify = true, plugi
       logLevel: "silent",
       // A web view has no environment: the build fixes the one name packages branch on.
       define: { "process.env.NODE_ENV": '"production"' },
+      alias: iphone ? CIPHERS : {},
       plugins,
     },
     { root },
@@ -342,7 +346,8 @@ export async function buildScriptWorker({ root = repositoryRoot, minify = true, 
 async function main() {
   const at = process.argv.indexOf("--out");
   const out = resolve(at >= 0 ? process.argv[at + 1] : join(repositoryRoot, "packages/server/dist/web-core"));
-  const { text, modules } = await buildWebCore();
+  const iphone = process.argv.includes("--iphone");
+  const { text, modules } = await buildWebCore({ iphone });
   const worker = await buildScriptWorker();
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -360,7 +365,7 @@ async function main() {
     `A custom tool's script: ${SCRIPT_WORKER_FILE} ${mb(Buffer.byteLength(worker.text))} MB, ${SCRIPT_WASM_FILE} ` +
       `${mb(worker.wasm.byteLength)} MB, ${mb(gzipSync(worker.text).byteLength + gzipSync(worker.wasm).byteLength)} MB gzipped`,
   );
-  const manifest = await writeShippedFiles({ out, iphone: process.argv.includes("--iphone") });
+  const manifest = await writeShippedFiles({ out, iphone });
   const parts = shippedParts(manifest);
   const total = parts.reduce((sum, part) => sum + part.bytes, 0);
   const largest = parts.slice(0, 3).map((part) => `${part.path} ${mb(part.bytes)} MB`);

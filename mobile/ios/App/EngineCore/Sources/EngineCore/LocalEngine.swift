@@ -33,7 +33,7 @@ public struct EngineFiles {
 /// build's InterfaceDriver is the other way.
 ///
 ///   if #available(iOS 17.4, *), let files = EngineFiles.app     the core can run on this phone, in this app
-///   let engine = LocalEngine(files: files, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: ...)
+///   let engine = LocalEngine(files: files, plugins: LocalEngine.appPlugins, note: ...)
 ///   put engine.coreView in the window, under the interface, and leave it there
 ///   engine.start(), and engine.onState hears "ready"
 ///   show `engine` in a view that takes an InterfaceHost; another one may follow when that is gone
@@ -72,7 +72,12 @@ public final class LocalEngine: InterfaceHost {
     public var isGuarded: Bool { rule != nil }
     public var onGuarded: (() -> Void)?
 
-    /// Nil when the folders do not hold the Engine. `plugins` are the core page's own: the files and the HTTP.
+    #if os(iOS)
+    /// The app's own plugins for the core: its files, its HTTP and the encryption of saved API keys.
+    public static let appPlugins: [CorePlugin] = [DeviceFilesPlugin.app, HostHttpPlugin.app, SecretsPlugin.app]
+    #endif
+
+    /// Nil when the folders do not hold the Engine. `plugins` are the core page's own: the files, the HTTP and the secrets.
     public init?(files: EngineFiles, plugins: [CorePlugin], note: @escaping (String) -> Void) {
         guard let interface = InterfaceFiles(folder: files.interface),
               let script = try? String(contentsOf: files.core.appendingPathComponent("ios-interface.js"), encoding: .utf8),
