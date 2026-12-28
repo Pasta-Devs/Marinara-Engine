@@ -11,6 +11,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { forwardPromptPreview } = await import("../../../packages/server/src/routes/generate/prompt-preview.js");
 const { peekChatPrompt } = await import("../../../packages/server/src/services/prompt/peek-prompt.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
@@ -376,8 +377,11 @@ try {
         .prompt.messages.map((message: { content: string }) => message.content)
         .join("\n") as string;
     const peek = async () =>
+      // Peek Prompt shows the assembly a send uses, through the dry run.
       (
-        await peekChatPrompt(db, chats, chat.id, { current: true }, async () => assert.fail("no Advanced Memory"))
+        await peekChatPrompt(db, chats, chat.id, { current: true }, (chatId, options) =>
+          forwardPromptPreview(app, { headers: {} } as never, { chatId, ...options }),
+        )
       ).messages
         .map((message) => message.content)
         .join("\n");
