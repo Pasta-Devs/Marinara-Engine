@@ -1364,11 +1364,17 @@ for (const { size, viewport } of [
       // On its side and upright again, twice: a phone's two layouts each have a player, and each takes the song over.
       const onItsSide = { width: size.height, height: size.width };
       for (const turned of viewport === PHONE ? [onItsSide, size, onItsSide, size] : []) {
-        await page.evaluate(() => Object.assign(window, { youtubeReady: null }));
+        await page.evaluate(() => delete document.documentElement.dataset.youtube);
         await page.setViewportSize(turned);
-        await page.waitForFunction(() => (window as unknown as { youtubeReady: (() => void) | null }).youtubeReady);
-        await page.evaluate(() => (window as unknown as { youtubeReady: () => void }).youtubeReady());
-        await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
+        await expect(async () => {
+          // A layout can still have its player from the turn before.
+          await page.evaluate(() => {
+            const here = window as unknown as { youtubeReady: (() => void) | null };
+            here.youtubeReady?.();
+            here.youtubeReady = null;
+          });
+          await expect(player).toHaveAttribute("data-youtube", "playing rain-1", { timeout: 500 });
+        }).toPass({ timeout: 15_000 });
       }
 
       // Covered by a panel, and seen again.
