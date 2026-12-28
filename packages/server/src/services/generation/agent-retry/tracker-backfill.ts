@@ -15,6 +15,7 @@ import { eq } from "../../../db/file-query.js";
 import { chats as chatsTable, gameStateSnapshots } from "../../../db/schema/index.js";
 import { withScratchTables } from "../../../db/scratch-tables.js";
 import { logger } from "../../../lib/logger.js";
+import { isDeepStrictEqual } from "../../../platform/deep-equal.js";
 import { isMessageHiddenFromAI, parseExtra, parseGameStateRow } from "../../../routes/generate/generate-route-utils.js";
 import { createGenerationEventSink, sendSseEvent } from "../../../routes/generate/sse.js";
 import { loadPersonaStatsFieldSettings } from "../../agents/agent-tracker-context.js";
@@ -288,18 +289,33 @@ const TRACKER_METADATA_KEYS = [
   "activeGameMapId",
 ];
 
-/** Returns a call that puts the chat's trackers back to what they are now. */
+/**
+ * Returns a call that puts the chat's trackers back to what they are now. It writes only what changed since: deleting a
+ * state would delete its game checkpoints too.
+ */
 async function rememberTrackers(db: DB, chatId: string): Promise<() => Promise<void>> {
   const chats = createChatsStorage(db);
-  const ofChat = eq(gameStateSnapshots.chatId, chatId);
-  const states = await db.select().from(gameStateSnapshots).where(ofChat);
-  const metadata = parseExtra((await chats.getById(chatId))?.metadata);
+  const readStates = (from: DB) => from.select().from(gameStateSnapshots).where(eq(gameStateSnapshots.chatId, chatId));
+  const readMetadata = async () => parseExtra((await chats.getById(chatId))?.metadata);
+  const states = await readStates(db);
+  const metadata = await readMetadata();
   return async () => {
     await db.transaction(async (tx) => {
-      await tx.delete(gameStateSnapshots).where(ofChat);
-      if (states.length > 0) await tx.insert(gameStateSnapshots).values(states);
+      const changed = new Map((await readStates(tx)).map((row) => [row.id, row]));
+      for (const row of states) {
+        const now = changed.get(row.id);
+        changed.delete(row.id);
+        if (!now) await tx.insert(gameStateSnapshots).values(row);
+        else if (!isDeepStrictEqual(now, row)) {
+          await tx.update(gameStateSnapshots).set(row).where(eq(gameStateSnapshots.id, row.id));
+        }
+      }
+      for (const id of changed.keys()) await tx.delete(gameStateSnapshots).where(eq(gameStateSnapshots.id, id));
     });
-    await chats.patchMetadata(chatId, Object.fromEntries(TRACKER_METADATA_KEYS.map((key) => [key, metadata[key]])));
+    const now = await readMetadata();
+    const keys = TRACKER_METADATA_KEYS.filter((key) => !isDeepStrictEqual(now[key], metadata[key]));
+    if (keys.length === 0) return;
+    await chats.patchMetadata(chatId, Object.fromEntries(keys.map((key) => [key, metadata[key]])));
   };
 }
 

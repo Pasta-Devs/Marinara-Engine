@@ -13,7 +13,9 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { agentRuns } = await import("../../../packages/server/src/db/schema/index.js");
+const { agentRuns, gameCheckpoints, gameStateSnapshots } =
+  await import("../../../packages/server/src/db/schema/index.js");
+const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -1157,7 +1159,7 @@ try {
     await stateStore.commit(stateId, created.id);
     const contents = async () => ({
       chat: await chats.getById(created.id),
-      states: await stateStore.getRecent(created.id, 100),
+      states: await db.select().from(gameStateSnapshots).where(eq(gameStateSnapshots.chatId, created.id)),
       runs: (await db.select().from(agentRuns)).filter((row) => row.chatId === created.id),
     });
     return { id: created.id, last, contents, before: await contents() };
@@ -1472,24 +1474,46 @@ try {
     const replied = await reply;
     assert.ok(mainPrompts.length > mainPromptCount, replied?.body);
 
-    // An end that cannot be saved whole is not saved at all, and the screen shows none of it.
+    // An end that cannot be saved whole is not saved at all, and the screen shows none of it. That holds for a reply
+    // with a state, whose game checkpoint stays, and for one without.
     answerTrackers = async (prompt) => storyAnswers(prompt);
-    const unsaved = await backfillChat();
-    await chats.patchMetadata(unsaved.id, { activeAgentIds: [...backfillTypes, "hierarchical-maps"] });
-    const unsavedBefore = await unsaved.contents();
-    applied = 1;
     whileSaving = async () => {};
     // The save's context asks once too.
     failAt = [6, 6];
-    const unsavedEvents = await backfill(unsaved.id, { keepFilled: false });
-    assert.equal(applied, 6);
-    assert.equal(unsavedEvents.at(-1)?.type, "error");
-    assert.match(unsavedEvents.at(-1)!.data, /could not be saved, so nothing has changed/);
-    assert.ok(!unsavedEvents.some((event) => event.type === "game_state_patch"));
-    const { chat: unsavedChat, ...unsavedRest } = await unsaved.contents();
-    const { chat: chatBefore, ...restBefore } = unsavedBefore;
-    assert.deepEqual(JSON.parse(unsavedChat!.metadata), JSON.parse(chatBefore!.metadata));
-    assert.deepEqual(unsavedRest, restBefore);
+    for (const hasState of [true, false]) {
+      const unsaved = await backfillChat();
+      await chats.patchMetadata(unsaved.id, { activeAgentIds: [...backfillTypes, "hierarchical-maps"] });
+      const ofChat = eq(gameCheckpoints.chatId, unsaved.id);
+      if (hasState) {
+        const { id: snapshotId } = (await stateStore.getLatest(unsaved.id))!;
+        await db.insert(gameCheckpoints).values({
+          id: "backfill-checkpoint",
+          chatId: unsaved.id,
+          snapshotId,
+          messageId: unsaved.last,
+          label: "Before",
+          triggerType: "manual",
+          createdAt: new Date().toISOString(),
+        });
+      } else await db.delete(gameStateSnapshots).where(eq(gameStateSnapshots.chatId, unsaved.id));
+      const before = {
+        ...(await unsaved.contents()),
+        checkpoints: await db.select().from(gameCheckpoints).where(ofChat),
+      };
+      assert.equal(before.checkpoints.length, hasState ? 1 : 0);
+      applied = 1;
+      const unsavedEvents = await backfill(unsaved.id, { keepFilled: false });
+      assert.equal(applied, 6);
+      assert.equal(unsavedEvents.at(-1)?.type, "error");
+      assert.match(unsavedEvents.at(-1)!.data, /could not be saved, so nothing has changed/);
+      assert.ok(!unsavedEvents.some((event) => event.type === "game_state_patch"));
+      const after = {
+        ...(await unsaved.contents()),
+        checkpoints: await db.select().from(gameCheckpoints).where(ofChat),
+      };
+      assert.deepEqual(JSON.parse(after.chat!.metadata), JSON.parse(before.chat!.metadata));
+      assert.deepEqual({ ...after, chat: null }, { ...before, chat: null });
+    }
   } finally {
     removeFailingProjection();
   }
