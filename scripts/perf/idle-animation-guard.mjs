@@ -114,6 +114,11 @@ const listLoops = (loops) =>
 /** Opens Home and closes what a first start shows before and over it: the age and the terms, the language screen, the tutorial and its question, dialogs, a toast and the chat list. */
 async function openHome(page, path = "/") {
   await page.goto(baseUrl + path, { waitUntil: "networkidle" });
+  // Only the background shows until the server has said whether somebody answered the first screen.
+  await page
+    .locator('[data-component="FirstStartTerms"], [data-component="FirstStartLanguage"], [data-component="AppShell"]')
+    .first()
+    .waitFor();
   await page.waitForTimeout(2000);
   if (await page.locator('[data-component="FirstStartTerms"]').count()) {
     await page.waitForFunction(clickPastFirstStart);

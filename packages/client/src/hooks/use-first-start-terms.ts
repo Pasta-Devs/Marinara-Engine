@@ -62,16 +62,18 @@ function useAnswer<Answer extends object>(key: string, counts: (saved: unknown) 
     if (unsaved) save(answer as unknown as Answer);
   }, [storageKey, counts, save]);
 
-  const onServer = counts(serverAnswer);
+  // Once the question shows, only its own answer counts: a late one from the server does not open the app after a No.
+  const [asked, setAsked] = useState(false);
+  const onServer = !asked && counts(serverAnswer);
   useEffect(() => {
     if (onServer) writeStoredJson(storageKey, serverAnswer);
   }, [storageKey, onServer, serverAnswer]);
 
-  const [stoppedWaiting, setStoppedWaiting] = useState(false);
-  const status = given || onServer ? "given" : isPending && !stoppedWaiting ? "waiting" : "missing";
+  const status = given || onServer ? "given" : isPending && !asked ? "waiting" : "missing";
   useEffect(() => {
+    if (status === "missing") setAsked(true);
     if (status !== "waiting") return;
-    const timer = setTimeout(() => setStoppedWaiting(true), WAIT_MS);
+    const timer = setTimeout(() => setAsked(true), WAIT_MS);
     return () => clearTimeout(timer);
   }, [status]);
 
@@ -80,7 +82,7 @@ function useAnswer<Answer extends object>(key: string, counts: (saved: unknown) 
     setGiven(true);
     save(answer);
   };
-  return { status, give } as const;
+  return { status, asked, give } as const;
 }
 
 /**
@@ -97,8 +99,9 @@ export function useFirstStartTerms() {
   );
   let status: "waiting" | "age" | "terms" | "over";
   if (adult.status === "missing") status = "age";
-  else if (adult.status === "waiting" || terms.status === "waiting") status = "waiting";
-  else status = terms.status === "missing" ? "terms" : "over";
+  else if (adult.status === "waiting" || (terms.status === "waiting" && !adult.asked)) status = "waiting";
+  // The terms follow a Yes at once, also while the server has not said yet whether somebody accepted them.
+  else status = terms.status === "given" ? "over" : "terms";
   return {
     status,
     confirmAdult: () => adult.give({ confirmedAt: new Date().toISOString() }),

@@ -197,6 +197,41 @@ test("a server that does not say whether somebody answered asks, and keeps nobod
   await expect(question(page)).toBeVisible({ timeout: 20_000 });
 });
 
+test("the terms follow a Yes at once, and a late word of the server takes no No back", async ({ page, browser }) => {
+  /** The server holds its answer about `key` back until the returned function is called. */
+  const openLate = async (on: Page, key: keyof Saved, value: string) => {
+    let say = () => {};
+    const said = new Promise<void>((resolve) => (say = resolve));
+    await openInstall(on, { settings: USED });
+    await on.route(`**/api/app-settings/${key}`, async (route) => {
+      if (route.request().method() === "GET") await said;
+      await route.fulfill({ json: { value } });
+    });
+    await on.goto("/");
+    await expect(question(on)).toBeVisible({ timeout: 20_000 });
+    return say;
+  };
+
+  const sayTerms = await openLate(page, TERMS, "");
+  await answer(page, "Yes");
+  await expect(terms(page)).toBeVisible({ timeout: 2_000 });
+  sayTerms();
+  await answer(page, "Accept");
+  await expect(app(page)).toBeVisible();
+
+  const { baseURL } = test.info().project.use;
+  const other = await browser.newPage({ baseURL });
+  const sayAdult = await openLate(other, ADULT, JSON.stringify({ confirmedAt: NOW.toISOString() }));
+  await answer(other, "No");
+  const heard = other.waitForResponse(`**/api/app-settings/${ADULT}`);
+  sayAdult();
+  await (await heard).finished();
+  await other.waitForTimeout(500);
+  await expect(screenOf(other)).toContainText("You can close this page now.");
+  expect(await other.evaluate((key) => localStorage.getItem(`marinara-${key}`), ADULT)).toBeNull();
+  await other.close();
+});
+
 test("the screen fits a narrow phone, large text and a language written from right to left", async ({ page }) => {
   await openInstall(page);
   await page.route("**/api/ui-languages/ar", (route) =>
@@ -219,7 +254,9 @@ test("the screen fits a narrow phone, large text and a language written from rig
         const box = one.getBoundingClientRect();
         const name = one.textContent!.trim().slice(0, 30);
         if (box.left < 0 || box.right > innerWidth + 0.5) wrong.push(`${name}: ${box.left} to ${box.right}`);
-        if (box.height < innerHeight && (box.top < -0.5 || box.bottom > innerHeight + 0.5)) {
+        // A paragraph in large text can be taller than what scrolls it.
+        const room = one.closest(".overflow-y-auto")?.clientHeight ?? innerHeight;
+        if (box.height < room && (box.top < -0.5 || box.bottom > innerHeight + 0.5)) {
           wrong.push(`${name}: ${box.top} to ${box.bottom} of ${innerHeight}`);
         }
         if (one.matches("button, a") && box.height < 43.5) wrong.push(`${name} is ${box.height} high`);
