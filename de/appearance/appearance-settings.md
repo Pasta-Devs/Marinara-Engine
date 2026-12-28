@@ -81,6 +81,8 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 | **Dottore** | Eisblaue Instrumentenrahmen, blasse Metallkanten und abgeschrägte Ecken. |
 | **Prof. Mari** | Goldverzierte Märchenbuchrahmen, Edelsteinblau und Primogems an Fenstertiteln. Die Schaltflächen verwenden denselben Hintergrund wie die Fenster. |
 
+Wenn die Handy-App Marinara auf dem Handy selbst ausführt, gibt es den Stil **Dottore** nicht.
+
 Jeder Stil hat eine eigene Schrift, funktioniert im hellen und dunklen Modus und gestaltet Schaltflächen, Fenster und aufklappbare Abschnitte gemeinsam. Die Wahl eines Stils setzt **Schrift**, **Form** und alle drei Farben zurück. Deine Fensterpositionen bleiben erhalten.
 
 Diese Einstellungen kannst du einzeln ändern:

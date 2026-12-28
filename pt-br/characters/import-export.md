@@ -2,6 +2,8 @@
 
 Um card de personagem é um arquivo que contém um personagem: nome, descrição, personalidade, saudações iniciais e, muitas vezes, uma imagem de avatar. Importe cards para adicionar personagens de outros aplicativos e sites. Exporte os seus próprios personagens para fazer backup deles ou compartilhá-los.
 
+<a id="importing-a-character"></a>
+
 ## Como importar um personagem
 
 Antes de começar: tenha um arquivo de card de personagem no seu dispositivo. Se preferir encontrar cards na internet, veja [Card Browser](bot-browser.md).

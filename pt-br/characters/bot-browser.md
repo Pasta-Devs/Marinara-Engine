@@ -4,6 +4,8 @@ O **Card Browser** (navegador de cards) encontra cards de personagem em sites p�
 
 O card de personagem é um arquivo que contém o nome, a personalidade, a saudação e outros detalhes de um personagem. Nas configurações padrão, você não precisa de conta nem de chave de API para navegar e importar.
 
+Quando o aplicativo do celular roda Marinara no próprio celular, ele não tem o Card Browser. Os botões **Download** ficam cinza e, se você tocar em um deles, o aplicativo avisa. Você ainda pode [importar um arquivo de card](import-export.md#importing-a-character).
+
 ## Abra o Card Browser
 
 1. Clique em **Characters** (personagens) ou **Personas** na barra de navegação superior. Se não os encontrar, abra **More** (mais) primeiro.

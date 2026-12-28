@@ -136,6 +136,8 @@ El reproductor muestra la carátula o miniatura de la pista, el título y el art
 - **YouTube**: reproducir o pausar, una flecha que abre un pequeño panel de video 16:9, **Stop** y volumen con silencio.
 - **Custom**: reproducir o pausar y volumen.
 
+Si la app de Android ejecuta Marinara en el propio teléfono, YouTube solo suena mientras ves su reproductor. El reproductor se abre debajo de la barra superior con la primera canción. Se pausa cuando algo lo tapa, cuando sales de la app o cuando haces clic en **Pause and hide video** (Pausar y ocultar el video), y sigue cuando vuelves a verlo. Si la app de iPhone ejecuta Marinara en el propio teléfono, YouTube no funciona. Usa ahí **Spotify** o **Custom** en su lugar.
+
 ## DJ Mari: creador de listas de reproducción con IA
 
 El botón **DJ** del minirreproductor de Spotify ("DJ Mari composes a playlist for you!") crea una lista de reproducción temática. DJ Mari pide a tu modelo de IA conectado que la cree a partir de tu persona, tu personaje más usado y los chats recientes de todas las conversaciones. Agrega las canciones coincidentes a una nueva lista de reproducción de Spotify llamada "DJ Mari" más la fecha de hoy, y empieza a reproducir la lista.

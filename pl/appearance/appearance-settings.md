@@ -82,6 +82,8 @@ Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 | **Dottore** | Lodowoniebieskie ramki przyrządów, krawędzie z jasnego metalu i ścięte narożniki. |
 | **Prof. Mari** | Bajkowe ramki ze złotymi wykończeniami, błękit szlachetnych kamieni i Primogemy na tytułach okien. Przyciski używają tego samego tła co okna. |
 
+Gdy Marinara działa w aplikacji mobilnej na samym telefonie, stylu **Dottore** nie ma.
+
 Każdy styl ma własną czcionkę, działa w trybie jasnym i ciemnym oraz nadaje wspólny wygląd przyciskom, oknom i rozwijanym sekcjom. Wybór stylu resetuje ustawienia **Czcionka**, **Kształt** i wszystkie trzy kolory. Pozycje okien pozostają.
 
 Te ustawienia możesz zmieniać osobno:

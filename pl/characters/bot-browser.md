@@ -4,6 +4,8 @@ Panel **Card Browser** (przeglądarka kart) wyszukuje karty postaci na publiczny
 
 Karta postaci to plik z imieniem jednej postaci, jej osobowością, powitaniem i innymi szczegółami. Przy ustawieniach domyślnych przeglądanie i importowanie nie wymaga konta ani klucza API.
 
+Gdy Marinara działa w aplikacji mobilnej na samym telefonie, aplikacja nie ma panelu Card Browser. Przyciski **Download** są wyszarzone, a po stuknięciu aplikacja o tym informuje. Nadal możesz [zaimportować plik karty](import-export.md#importing-a-character).
+
 ## Otwieranie panelu Card Browser
 
 1. Kliknij **Characters** (postacie) albo **Personas** (persony) na górnym pasku nawigacji. Jeśli tych pozycji nie widzisz, najpierw otwórz **More** (więcej).

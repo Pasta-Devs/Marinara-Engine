@@ -4,6 +4,8 @@ Le **Card Browser** (navigateur de fiches) trouve des fiches de personnage sur d
 
 Une fiche de personnage est un fichier qui contient le nom, la personnalité, le message d'accueil et les autres détails d'un personnage. Avec les réglages par défaut, tu n'as besoin ni de compte ni de clé API pour parcourir et importer des fiches.
 
+Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, elle n'a pas de Card Browser. Les boutons **Download** sont grisés, et l'application te le dit si tu en touches un. Tu peux toujours [importer un fichier de fiche](import-export.md#importing-a-character).
+
 ## Ouvrir le Card Browser
 
 1. Clique sur **Characters** (personnages) ou **Personas** dans la barre de navigation du haut. Si tu ne les vois pas, ouvre d'abord **More** (plus).

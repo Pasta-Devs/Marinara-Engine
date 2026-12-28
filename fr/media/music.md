@@ -136,6 +136,8 @@ Le lecteur affiche la pochette ou la miniature du morceau, son titre et l'artist
 - **YouTube** : lecture ou pause, une flèche qui ouvre un petit panneau vidéo en 16:9, **Stop** (arrêter), et volume avec sourdine.
 - **Custom** : lecture ou pause et volume.
 
+Quand l'application Android fait tourner Marinara sur le téléphone lui-même, YouTube ne joue que tant que tu vois son lecteur. Le lecteur s'ouvre sous la barre du haut avec la première chanson. Il se met en pause quand quelque chose le couvre, quand tu quittes l'application ou quand tu cliques sur **Pause and hide video** (mettre en pause et masquer la vidéo), et reprend quand tu le revois. Quand l'application iPhone fait tourner Marinara sur le téléphone lui-même, YouTube ne fonctionne pas. Utilise plutôt **Spotify** ou **Custom**.
+
 ## DJ Mari : le créateur de playlists par IA
 
 Le bouton **DJ** du mini-lecteur Spotify ("DJ Mari composes a playlist for you!") compose une playlist thématique. DJ Mari demande à ton modèle d'IA connecté de la bâtir à partir de ton persona, du personnage que tu utilises le plus et de tes chats récents, tous chats confondus. Les morceaux trouvés sont ajoutés à une nouvelle playlist Spotify nommée "DJ Mari" suivi de la date du jour, et la lecture démarre.

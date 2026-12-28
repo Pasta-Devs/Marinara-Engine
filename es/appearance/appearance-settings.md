@@ -82,6 +82,8 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 | **Dottore**    | Marcos de instrumentos de color azul helado, bordes de metal pálido y esquinas cortadas.                                                                     |
 | **Prof. Mari** | Marcos de cuento con ribetes dorados, azules de piedras preciosas y Protogemas en los títulos de las ventanas. Sus botones usan el mismo fondo que sus ventanas. |
 
+Si la app del teléfono ejecuta Marinara en el propio teléfono, no tiene el estilo **Dottore**.
+
 Cada estilo tiene su propia fuente, funciona en modo claro y oscuro y da estilo a la vez a botones, ventanas y secciones desplegables. Elegir un estilo restablece **Font** (Fuente), **Shape** (Forma) y los tres colores. Las posiciones de tus ventanas se mantienen.
 
 Puedes cambiar estos ajustes por separado:
