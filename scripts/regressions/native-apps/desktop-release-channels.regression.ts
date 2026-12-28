@@ -359,7 +359,10 @@ try {
         writeFileSync(join(store, "manifest.json"), '{ "version": 13 }');
         const inside = channelMode({ ...overhaul }, { dataDir: join(scratch, "data"), store });
         await inside.mode.prepare();
-        assert.match(inside.mode.state().problem ?? "", /Move the data folder out of .*overhaul-66666666/u);
+        assert.match(
+          inside.mode.state().problem ?? "",
+          /Move the data folder and the file storage folder out of .*overhaul-66666666/u,
+        );
         assert.ok(existsSync(join(store, "manifest.json")), "the store stays");
         assert.ok(existsSync(places.record), "so does the copy's record");
         rmSync(places.folder, { recursive: true });
@@ -382,6 +385,9 @@ try {
         await later.mode.switchTo({ id: "stable", branch: "main", label: "Latest Stable" });
         assert.equal(later.mode.state().channel, null);
         assert.equal(later.mode.toStart()?.folder, places.folder);
+        // The channel still runs, so source mode stays off until the next start of the app.
+        assert.match(later.mode.sourceModeRefused() ?? "", /ui\/kolacheee/u);
+        assert.equal(channelMode(undefined as never).mode.sourceModeRefused(), null);
       },
     },
     {
@@ -509,6 +515,7 @@ try {
         const asked: string[] = [];
         let press = true;
         let whileAsked = () => {};
+        let whileSaving = () => {};
         const mode = {
           available: true,
           state: () => ({ channel: null }),
@@ -519,7 +526,10 @@ try {
           sourceModeBusy: () => "source mode is busy",
           notSaved: (why: unknown) => void notSaved.push(why),
           question: () => ({ message: "Switch?", detail: "about" }),
-          switchTo: async (to: { id: string }) => void switched.push(to.id),
+          switchTo: async (to: { id: string }) => {
+            switched.push(to.id);
+            whileSaving();
+          },
         };
         const server = { connected: true, send: (_message: unknown, done: () => void) => done(), once() {} };
         const requests = createServerRequests({
@@ -534,21 +544,21 @@ try {
           busy: () => false,
           isServer: (child) => child === (server as never),
         });
-        const answers: unknown[] = [];
-        server.send = (message: { value?: unknown }, done: () => void) => (answers.push(message.value), done());
+        // Each answer by the id of its request: a state read can be answered while a switch goes on.
+        const answers = new Map<string, unknown>();
+        server.send = (message: { id: string; value?: unknown }, done: () => void) => (
+          answers.set(message.id, message.value),
+          done()
+        );
         let number = 0;
         const request = async (values: object) => {
+          const id = `${++number}`;
           await waitFor(
-            requests.receive(server as never, {
-              type: "marinara:request",
-              id: `${++number}`,
-              name: "channel:switch",
-              values,
-            }),
+            requests.receive(server as never, { type: "marinara:request", id, name: "channel:switch", values }),
             "the request is answered",
           );
           await new Promise((done) => setImmediate(done));
-          return answers.at(-1);
+          return answers.get(id);
         };
         const overhaul = { id: "overhaul", branch: "ui/kolacheee", label: "ui/kolacheee", warning: "Back up first." };
         assert.deepEqual(await request({ ...overhaul, branch: "a..b" }), { answer: "refused" });
@@ -583,7 +593,7 @@ try {
         const stateNow = async () => {
           const id = `${++number}`;
           await requests.receive(server as never, { type: "marinara:request", id, name: "channel:state" });
-          return answers.at(-1) as { asking?: boolean };
+          return answers.get(id) as { asking?: boolean };
         };
         let duringQuestion: Promise<{ asking?: boolean }> | null = null;
         whileAsked = () => void (duringQuestion = stateNow());
@@ -592,6 +602,19 @@ try {
         assert.equal((await duringQuestion!)?.asking, true);
         whileAsked = () => {};
         press = true;
+        assert.equal((await stateNow()).asking, false);
+        // Accepted: the question counts as open until the switch is saved, so that no state in between looks settled.
+        let duringSave: Promise<{ asking?: boolean }> | null = null;
+        whileSaving = () => void (duringSave = stateNow());
+        assert.deepEqual(await request({ ...overhaul, id: "other", branch: "ui/other" }), { answer: "accepted" });
+        await waitFor(
+          (async () => {
+            while (!duringSave) await new Promise((done) => setImmediate(done));
+          })(),
+          "the switch is saved",
+        );
+        assert.equal((await duringSave!)?.asking, true);
+        whileSaving = () => {};
         assert.equal((await stateNow()).asking, false);
         assert.deepEqual(await request({ id: "stable", branch: "main", label: "Latest Stable" }), { answer: "same" });
       },

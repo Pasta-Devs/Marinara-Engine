@@ -1228,7 +1228,8 @@ async function channelMode() {
 /** Downloads, checks and builds the copy of the source, then runs the Engine from it. */
 export const turnOnSourceMode = async () => {
   // As in Settings: a chosen release channel and source mode never run together.
-  const refused = settings.channel ? (await channelMode()).sourceModeRefused() : null;
+  // A channel that still runs after a switch for later counts too: channel mode is loaded then.
+  const refused = settings.channel || channel ? (await channelMode()).sourceModeRefused() : null;
   if (refused) {
     void showMessage(
       { type: "warning", message: refused, buttons: [t("desktop.button.ok")], noLink: true },
