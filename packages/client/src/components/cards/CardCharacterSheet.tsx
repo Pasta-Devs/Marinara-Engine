@@ -85,7 +85,7 @@ export function CardCharacterSheetSection({
   return (
     // The section header pattern of its siblings (sprites, gallery): no frame of its own inside the editor card.
     <section className="space-y-5">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {selectedImage ? (
           <button
             type="button"
@@ -101,7 +101,7 @@ export function CardCharacterSheetSection({
           </button>
         ) : null}
         <SectionHeader
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 basis-32"
           title={localizeUi("ui.characters.charactersheet.title")}
           subtitle={localizeUi("ui.characters.charactersheet.description")}
         />
