@@ -50,6 +50,7 @@ import {
   type SettingsTabId,
 } from "../../lib/settings-registry";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../lib/phone-app";
 import { pickFiles } from "../../lib/pick-files";
 import { cn, copyToClipboard } from "../../lib/utils";
@@ -131,6 +132,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  Bug,
   ChevronRight,
   Search,
   Palette,
@@ -1603,6 +1605,15 @@ export function SettingsPanel() {
           );
         })}
       </div>
+
+      {canReportProblem() && (
+        <div className="shrink-0 border-t border-[var(--border)]/60 px-3 py-2">
+          <SettingsButton className="min-h-11 w-full" onClick={() => useUIStore.getState().openModal("report-problem")}>
+            <Bug size="0.875rem" />
+            {t("reportProblem.title")}
+          </SettingsButton>
+        </div>
+      )}
     </div>
   );
 }

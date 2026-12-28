@@ -14,6 +14,7 @@ import {
 import { createPortal, flushSync } from "react-dom";
 import { Popover, handleMenuKeyDown } from "../ui/Popover";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import { fitHomeTabs } from "../../lib/home-tab-overflow";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
@@ -25,6 +26,7 @@ import {
   Bookmark,
   BookOpen,
   Bot,
+  Bug,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -2395,6 +2397,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.faqTab")}
                 </BrowserBookmark>
+                {canReportProblem() ? (
+                  <BrowserBookmark
+                    onClick={() => useUIStore.getState().openModal("report-problem")}
+                    icon={<Bug aria-hidden="true" className="h-4 w-4" />}
+                    tone={HOME_MODULE_ACCENTS.orange}
+                  >
+                    {t("reportProblem.title")}
+                  </BrowserBookmark>
+                ) : null}
                 {achievementsEnabled ? (
                   <BrowserBookmark
                     onClick={() => setAchievementsOpen(true)}
@@ -2504,6 +2515,18 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.faqTab")}
                 </MobileBrowserBookmark>
+                {canReportProblem() ? (
+                  <MobileBrowserBookmark
+                    onClick={() => {
+                      setMobileBookmarksOpen(false);
+                      useUIStore.getState().openModal("report-problem");
+                    }}
+                    icon={<Bug aria-hidden="true" className="h-4 w-4" />}
+                    tone={HOME_MODULE_ACCENTS.orange}
+                  >
+                    {t("reportProblem.title")}
+                  </MobileBrowserBookmark>
+                ) : null}
                 {achievementsEnabled ? (
                   <MobileBrowserBookmark
                     onClick={() => {
