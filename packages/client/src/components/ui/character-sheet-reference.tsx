@@ -54,7 +54,7 @@ export function CharacterSheetReferenceRow({
   const { t } = useUiTranslation();
   const note = unsupported ? "unsupported" : checked ? "appearanceOptional" : null;
   return (
-    <label className="flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
+    <label className="flex flex-wrap items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
       <Checkbox
         checked={checked}
         disabled={unsupported}
@@ -66,7 +66,7 @@ export function CharacterSheetReferenceRow({
         alt=""
         className="h-12 w-12 rounded-lg bg-[var(--background)] object-contain ring-1 ring-[var(--border)]"
       />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-32">
         <span className="block">{t("ui.characterSheetReference.label")}</span>
         {note && (
           <span className="mt-0.5 block text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] max-sm:text-[13px]">

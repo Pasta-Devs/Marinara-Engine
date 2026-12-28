@@ -483,7 +483,7 @@ export function AvatarGenerationModal({
       >
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {galleryCreate && (
                 <div className="block space-y-1.5">
                   <span className="block text-xs font-medium text-[var(--foreground)]">
