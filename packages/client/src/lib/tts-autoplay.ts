@@ -86,12 +86,10 @@ export function findSplitReplyEarlierParts<T extends TTSAutoplayMessage & { extr
 
 export function getTTSAutoplayRevision(message?: TTSAutoplayMessage | null): string | null {
   if (!message) return null;
-  // A reply that is only a whisper to the user's persona has no text, but its whisper is read (#11880).
-  const whispers = message.content.trim()
-    ? []
-    : getRoleplayWhispers(parseMessageExtraRecord(message.extra)).flatMap(({ command, recipient }) =>
-        recipient.kind === "persona" ? [command.text] : [],
-      );
+  // Whispers to the user's persona are read too, and may be all a reply has (#11880).
+  const whispers = getRoleplayWhispers(parseMessageExtraRecord(message.extra)).flatMap(({ command, recipient }) =>
+    recipient.kind === "persona" ? [command.text] : [],
+  );
   if (!message.content.trim() && !whispers.length) return null;
   return JSON.stringify([message.id, message.activeSwipeIndex ?? 0, message.content, ...whispers]);
 }

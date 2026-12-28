@@ -1056,6 +1056,17 @@ await runNamedCases([
         "a reply that is only a whisper to the persona is speakable",
       );
       assert.ok(getTTSAutoplayRevision(forPersona), "and Auto-play reads it");
+      const revisions = [
+        ["ash", "persona", "First."],
+        ["ash", "persona", "Second."],
+        ["sofia", "character", "First."],
+        ["sofia", "character", "Second."],
+      ] as const;
+      const [first, second, secret, otherSecret] = revisions.map(([to, kind, text]) =>
+        getTTSAutoplayRevision(replyWithWhispers(WHISPER_REPLY, [{ to, kind, text }])),
+      );
+      assert.notEqual(first, second, "a reading stops when a whisper it includes is edited");
+      assert.equal(secret, otherSecret);
       const forSofia = replyWithWhispers("", [{ to: "sofia", kind: "character", text: "Keep this from him." }]);
       assert.deepEqual(standardLines(forSofia), []);
       assert.equal(
@@ -1178,7 +1189,22 @@ await runNamedCases([
           ["Mira leans closer.", "I saw him.", "She walks to the door."],
         );
         assert.ok(edited[1]?.whisper, "a saved whisper line is still known as one");
-        assert.deepEqual(await textsOf(plain), [plainLines[0], plainLines[2]], "another swipe keeps its own script");
+        const rewritten = replyWithWhispers(WHISPER_REPLY, [
+          { to: "ash", text: "Nobody saw me.", before: "She walks" },
+        ]);
+        assert.deepEqual(
+          await textsOf(rewritten),
+          [plainLines[0], ["Nobody saw me.", "whispered"], plainLines[2]],
+          "an edited whisper is read as it is now, and the script's other edits stay",
+        );
+        assert.deepEqual(await textsOf(plain), [plainLines[0], plainLines[2]], "as they do once it is removed");
+        const changed = computeTTSSpeakerSegmentsCacheKey(input(rewritten))!;
+        await saveCachedRoleplayTTSSegments(changed.speakersCacheKey, [answer[2]!], { userEdited: true });
+        assert.deepEqual(
+          await textsOf(reply),
+          [whisperLine, plainLines[2]],
+          "the last saved script of a text is the one that counts",
+        );
         await saveCachedRoleplayTTSSegments(script.speakersCacheKey, answer, { userEdited: false });
         assert.deepEqual(await textsOf(reply), withWhisper, "Re-extract drops the edits and keeps the whisper");
       } finally {

@@ -74,12 +74,15 @@ export type MessageTTSVoiceRequestsInput = {
 /** Adds a reply's whispers to the lines its text was split into. */
 export type AddTTSWhisperSegments = (segments: readonly TTSRoleplaySpeakerSegment[]) => TTSRoleplaySpeakerSegment[];
 
-/** What a script key ends with when the reply has whispers to the persona (see extractedSegmentsKey). */
+/** What a script key ends with when the reply has whispers to the persona. */
 const WHISPERS_KEY_MARK = ":whispers:";
 
-/** The key of the extractor's own answer. It never holds the whispers, so it is the key the reply had without them. */
-function extractedSegmentsKey(speakersCacheKey: string): string {
-  return speakersCacheKey.split(WHISPERS_KEY_MARK)[0]!;
+/**
+ * A script key without the reply's whispers. The extractor's own answer is kept under it, because it never holds
+ * them, and the keys of one text with other whispers share it.
+ */
+function keyWithoutWhispers(scriptKey: string): string {
+  return scriptKey.split(WHISPERS_KEY_MARK)[0]!;
 }
 
 /** Compute the deterministic cache key for a message's extracted speaker segments. */
@@ -132,6 +135,8 @@ async function flushPendingCacheCleanups(additionalKeys: readonly string[] = [])
   }
 }
 
+const isSameTextScript = (key: string, other: string) => keyWithoutWhispers(key) === keyWithoutWhispers(other);
+
 function readAllPersistedEditedScripts(): Record<string, TTSRoleplaySpeakerSegment[]> {
   if (typeof window === "undefined") {
     return Object.fromEntries(editedScriptsFallback.entries());
@@ -147,12 +152,16 @@ function readAllPersistedEditedScripts(): Record<string, TTSRoleplaySpeakerSegme
   }
 }
 
-function readEditedScript(editedKey: string): TTSRoleplaySpeakerSegment[] | null {
+/** The edited script of a reply. `whispersChanged` when it was saved with other whispers than the reply has now. */
+function readEditedScript(
+  editedKey: string,
+): { segments: TTSRoleplaySpeakerSegment[]; whispersChanged: boolean } | null {
   try {
     const map = readAllPersistedEditedScripts();
-    const raw = map[editedKey];
-    if (!raw) return null;
-    return ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments: raw }).segments;
+    const savedKey = editedKey in map ? editedKey : Object.keys(map).find((key) => isSameTextScript(key, editedKey));
+    if (!savedKey) return null;
+    const { segments } = ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments: map[savedKey] });
+    return { segments, whispersChanged: savedKey !== editedKey };
   } catch {
     return null;
   }
@@ -160,27 +169,33 @@ function readEditedScript(editedKey: string): TTSRoleplaySpeakerSegment[] | null
 
 /**
  * Persist a manual edited script outside the evictable audio cache so iOS's 150-entry memory cap
- * cannot drop user edits, and throw loudly if the browser cannot persist the edit.
+ * cannot drop user edits, and throw loudly if the browser cannot persist the edit. It replaces an edit of the same
+ * text saved with other whispers.
  */
 function writeEditedScript(editedKey: string, segments: TTSRoleplaySpeakerSegment[]): void {
   if (typeof window === "undefined") {
+    for (const key of editedScriptsFallback.keys())
+      if (isSameTextScript(key, editedKey)) editedScriptsFallback.delete(key);
     editedScriptsFallback.set(editedKey, segments);
     return;
   }
   const next = readAllPersistedEditedScripts();
+  for (const key of Object.keys(next)) if (isSameTextScript(key, editedKey)) delete next[key];
   next[editedKey] = segments;
   window.localStorage.setItem(EDITED_SCRIPTS_STORAGE_KEY, JSON.stringify(next));
 }
 
 function deleteEditedScript(editedKey: string, options: { throwOnError?: boolean } = {}): void {
   if (typeof window === "undefined") {
-    editedScriptsFallback.delete(editedKey);
+    for (const key of editedScriptsFallback.keys())
+      if (isSameTextScript(key, editedKey)) editedScriptsFallback.delete(key);
     return;
   }
   try {
     const next = readAllPersistedEditedScripts();
-    if (!(editedKey in next)) return;
-    delete next[editedKey];
+    const saved = Object.keys(next).filter((key) => isSameTextScript(key, editedKey));
+    if (!saved.length) return;
+    for (const key of saved) delete next[key];
     if (Object.keys(next).length === 0) {
       window.localStorage.removeItem(EDITED_SCRIPTS_STORAGE_KEY);
     } else {
@@ -215,8 +230,8 @@ export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): stri
 
 /**
  * Read previously extracted (or user-edited) speaker segments from cache without calling the extractor LLM.
- * A script edited with the reply's whispers in it is read as it was saved. The extractor's answer, and a script edited
- * before whispers were read aloud (#11880), get them from `addWhispers`.
+ * A script edited with the reply's whispers in it is read as it was saved. The extractor's answer gets them from
+ * `addWhispers`, and so does a script edited while the reply had other whispers, or none were read yet (#11880).
  */
 export async function readCachedRoleplayTTSSegments(
   speakersCacheKey: string,
@@ -226,12 +241,13 @@ export async function readCachedRoleplayTTSSegments(
     await flushPendingCacheCleanups();
   }
   const storedEdit = readEditedScript(editedTTSSpeakerSegmentsCacheKey(speakersCacheKey));
-  if (storedEdit) return storedEdit;
-  const extractedKey = extractedSegmentsKey(speakersCacheKey);
-  const editedKey = editedTTSSpeakerSegmentsCacheKey(extractedKey);
-  const editWithoutWhispers = extractedKey === speakersCacheKey ? null : readEditedScript(editedKey);
-  if (editWithoutWhispers) return addWhispers(editWithoutWhispers);
-  const legacyEdited = await getCachedTTSAudioBlob(editedKey);
+  if (storedEdit) {
+    return storedEdit.whispersChanged
+      ? addWhispers(storedEdit.segments.filter((segment) => segment.kind === "narration" || !segment.whisper))
+      : storedEdit.segments;
+  }
+  const extractedKey = keyWithoutWhispers(speakersCacheKey);
+  const legacyEdited = await getCachedTTSAudioBlob(editedTTSSpeakerSegmentsCacheKey(extractedKey));
   const saved = legacyEdited ?? (await getCachedTTSAudioBlob(extractedKey));
   if (!saved) return null;
   try {
@@ -259,7 +275,7 @@ export async function saveCachedRoleplayTTSSegments(
 ): Promise<TTSRoleplaySpeakerSegment[]> {
   const parsed = ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments });
   const editedKey = editedTTSSpeakerSegmentsCacheKey(speakersCacheKey);
-  const extractedKey = extractedSegmentsKey(speakersCacheKey);
+  const extractedKey = keyWithoutWhispers(speakersCacheKey);
   if (options.userEdited === false) {
     const blob = new Blob([JSON.stringify(parsed)], { type: "application/json" });
     // Cancel any queued cleanup for the key we are about to replace, then write the replacement first
@@ -267,15 +283,14 @@ export async function saveCachedRoleplayTTSSegments(
     pendingCacheCleanups.delete(extractedKey);
     await setCachedTTSAudioBlob(extractedKey, blob, { throwOnPersistError: true });
     // Removal of the active manual override must succeed so playback does not stay stuck on the old edit.
-    const editedKeys = [...new Set([editedKey, editedTTSSpeakerSegmentsCacheKey(extractedKey)])];
-    for (const key of editedKeys) deleteEditedScript(key, { throwOnError: true });
-    await flushPendingCacheCleanups(editedKeys);
+    deleteEditedScript(editedKey, { throwOnError: true });
+    await flushPendingCacheCleanups([keyWithoutWhispers(editedKey)]);
   } else {
     // Persist the manual edit first so a storage failure aborts before touching the auto-extracted cache.
     writeEditedScript(editedKey, parsed.segments);
     // Cleanup of superseded IndexedDB copies is best-effort and retried later so cleanup failures never
     // mask an already-committed manual edit in localStorage.
-    await flushPendingCacheCleanups([extractedKey, editedTTSSpeakerSegmentsCacheKey(extractedKey)]);
+    await flushPendingCacheCleanups([extractedKey, keyWithoutWhispers(editedKey)]);
   }
   return parsed.segments;
 }
@@ -301,7 +316,7 @@ export async function buildMessageTTSVoiceRequests(
   const computed = computeTTSSpeakerSegmentsCacheKey(input);
   if (!computed) return { requests: standardRequests() };
   const { extractorInput, addWhispers, ...script } = computed;
-  const speakersCacheKey = extractedSegmentsKey(script.speakersCacheKey);
+  const speakersCacheKey = keyWithoutWhispers(script.speakersCacheKey);
   try {
     let segments = await readCachedRoleplayTTSSegments(script.speakersCacheKey, addWhispers);
     if (!segments && !input.cachedOnly) {
