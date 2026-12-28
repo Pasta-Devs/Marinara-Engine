@@ -98,7 +98,7 @@ Quando o modelo de um agente falha e o modelo de **If it fails** assume, um avis
 
 Cada agente acrescenta as próprias instruções e, muitas vezes, a própria chamada ao modelo. Marinara junta em uma única chamada os agentes que usam a mesma conexão, quando consegue.
 
-Um indicador acima da lista de agentes estima os tokens e as chamadas extras por turno. Toque no ícone de ajuda ao lado dele para ver os detalhes. O indicador fica âmbar, com um ícone de aviso, quando a carga é pesada. O custo real é maior que a estimativa, porque cada chamada também envia o histórico do chat e os detalhes do personagem.
+Um indicador acima da lista de agentes estima os tokens e as chamadas extras por turno. Toque no ícone de ajuda ao lado dele para ver os detalhes. O indicador fica âmbar, com um ícone de aviso, quando a carga é pesada. O custo real é maior que a estimativa, porque cada chamada também envia o histórico do chat, e muitas enviam também os detalhes dos personagens.
 
 Se você vir o aviso, remova os agentes de que não precisa ou mova alguns para uma conexão mais barata ou local. Um **Reasoning Effort** (esforço de raciocínio) salvo em uma conexão também se aplica aos agentes que a usam. Veja [Parâmetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
 

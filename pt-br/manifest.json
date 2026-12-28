@@ -44,8 +44,8 @@
     },
     {
       "path": "agents/agents-overview.md",
-      "sha256": "bb19ffbb94c5a0ffe0f670f05728e7b1a6d170a654d9830b3f09a69dff0dbf5e",
-      "bytes": 16668
+      "sha256": "d6b0e9ec65cf427f8bf03a26c209ec953597b69c4d86aaf5e8860637ca531614",
+      "bytes": 16693
     },
     {
       "path": "agents/approvals-and-agent-suite.md",

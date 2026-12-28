@@ -98,7 +98,7 @@ Quand le modèle d'un agent échoue et que son modèle **If it fails** prend le 
 
 Chaque agent ajoute ses propres instructions, et souvent son propre appel au modèle. Quand c'est possible, Marinara regroupe en un seul appel les agents qui partagent une connexion.
 
-Au-dessus de la liste des agents, un indicateur estime les tokens et les appels supplémentaires par tour. Touche l'icône d'aide à côté pour plus de détails. Il passe à l'orange, avec une icône d'avertissement, quand la charge est lourde. Le coût réel est plus élevé que l'estimation, car l'historique du chat et les détails des personnages partent avec chaque appel.
+Au-dessus de la liste des agents, un indicateur estime les tokens et les appels supplémentaires par tour. Touche l'icône d'aide à côté pour plus de détails. Il passe à l'orange, avec une icône d'avertissement, quand la charge est lourde. Le coût réel est plus élevé que l'estimation, car l'historique du chat part avec chaque appel, et souvent aussi les détails des personnages.
 
 Si l'avertissement s'affiche, retire les agents dont tu n'as pas besoin ou bascule certains d'entre eux sur une connexion moins chère ou locale. Un **Reasoning Effort** (effort de raisonnement) enregistré sur une connexion s'applique aussi aux agents qui l'utilisent. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
 
