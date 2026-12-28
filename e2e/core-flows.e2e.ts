@@ -6194,6 +6194,12 @@ test("agent connection warnings follow the accent and remember an explicit opt-o
       body: await page.screenshot({ animations: "disabled" }),
       contentType: "image/png",
     });
+    // The keyboard and a click on the label both turn the switch.
+    await control.getByRole("switch").focus();
+    await page.keyboard.press("Space");
+    await expect(control.getByRole("switch")).toBeChecked();
+    await page.keyboard.press("Space");
+    await expect(control.getByRole("switch")).not.toBeChecked();
     await control.getByText("Show paid agent connection warning").click();
     await expect(control.getByRole("switch")).toBeChecked();
     await page.getByRole("button", { name: "Close panel", exact: true }).click();
