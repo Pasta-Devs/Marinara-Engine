@@ -5396,9 +5396,14 @@ strong {
   color: var(--foreground);
 }
 
-/* The small gap for the first blank line in Conversation (renderBlankLines in lib/markdown.tsx). */
-.mari-md-paragraph:has(+ .mari-md-paragraph, + .mari-md-extra-lines + .mari-md-paragraph) {
+/* The first blank line between two paragraphs (renderMarkdownBlocks in lib/markdown.tsx): a small gap in Conversation,
+   an empty line in Roleplay. */
+.mari-md-paragraph:has(+ .mari-md-paragraph) {
   margin-bottom: 0.45em;
+}
+
+.mari-md-paragraph:has(+ .mari-md-after-empty-line) {
+  margin-bottom: 1lh;
 }
 
 /* The streaming caret follows the last word on the same line. */

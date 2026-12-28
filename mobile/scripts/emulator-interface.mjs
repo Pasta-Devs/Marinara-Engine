@@ -1093,6 +1093,57 @@ await part("the app around the page", "the bars' colours, the microphone, a link
   note(`microphone: ${microphone}; the link opened in the browser; Back ${backs} times left the app`);
 });
 
+await part("YouTube", "YouTube's player names the app, and its messages come and go", async () => {
+  // DevTools plays YouTube: a player that says what it was told and what it hears.
+  const app = `https://${PACKAGE}`;
+  const player = `<script>
+    const to = new URLSearchParams(location.search).get("origin");
+    parent.postMessage(document.referrer, to);
+    onmessage = ({ data, origin }) => parent.postMessage(data + " from " + origin, to);
+  </script>`;
+  /** @type {Array<{ url: string, headers: Record<string, string> }>} */
+  const asked = [];
+  page.on(({ method, params }) => {
+    if (method !== "Fetch.requestPaused" || !params.request.url.startsWith("https://www.youtube.com/")) return;
+    asked.push(params.request);
+    void page
+      .send("Fetch.fulfillRequest", {
+        requestId: params.requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: "Content-Type", value: "text/html" }],
+        body: Buffer.from(player).toString("base64"),
+      })
+      .catch(() => {});
+  });
+  await page.send("Fetch.enable", { patterns: [{ urlPattern: "https://www.youtube.com/*" }] });
+  // The frame as YouTubePlayer.tsx makes it.
+  const heard = await page.run(`new Promise((resolve) => {
+    const frame = document.createElement("iframe");
+    const heard = [];
+    addEventListener("message", ({ source, origin, data }) => {
+      if (source !== frame.contentWindow) return;
+      heard.push([data, origin]);
+      if (heard.length === 1) return source.postMessage("play", origin);
+      frame.remove();
+      resolve(heard);
+    });
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.src = ${js(`${app}/embed/?rel=0&origin=${encodeURIComponent(app)}`)};
+    document.body.append(frame);
+    setTimeout(resolve, 20_000, heard);
+  })`);
+  await page.send("Fetch.disable");
+  report.youTube = { asked: asked.map(({ url, headers }) => ({ url, referer: headers.Referer })), heard };
+  note(js(report.youTube));
+  assert.deepEqual(report.youTube, {
+    asked: [{ url: `https://www.youtube.com/embed/?rel=0&origin=${encodeURIComponent(app)}`, referer: `${app}/` }],
+    heard: [
+      [`${app}/`, app],
+      [`play from ${app}`, app],
+    ],
+  });
+});
+
 await part("guards", "the guards: who the server answers", async () => {
   adb("forward", `tcp:${RAW_PORT}`, `tcp:${new URL(INTERFACE).port}`);
   const here = new URL(INTERFACE).host;

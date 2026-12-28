@@ -13,8 +13,18 @@ export const FOCUSABLE_SELECTOR = [
 export const isShown = (element: HTMLElement) =>
   !element.hidden && element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0;
 
-function restoreDialogFocus(restoreFocusRef: RefObject<HTMLElement | null> | undefined, fallback: HTMLElement | null) {
-  window.requestAnimationFrame(() => (restoreFocusRef?.current ?? fallback)?.focus());
+function restoreDialogFocus(
+  dialog: HTMLElement | null,
+  restoreFocusRef: RefObject<HTMLElement | null> | undefined,
+  fallback: HTMLElement | null,
+) {
+  window.requestAnimationFrame(() => {
+    // Focus that reached another control before the frame came (a field in a form that opened in this dialog's place)
+    // stays there, as Popover leaves it. The frame can be late: WebKit holds frames back.
+    const active = document.activeElement;
+    if (active && active !== document.body && !dialog?.contains(active)) return;
+    (restoreFocusRef?.current ?? fallback)?.focus();
+  });
 }
 
 export function useDialogFocusScope(
@@ -32,6 +42,7 @@ export function useDialogFocusScope(
   useEffect(() => {
     if (!open) return;
 
+    const dialog = containerRef.current;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusInitial = window.requestAnimationFrame(() => {
       const container = containerRef.current;
@@ -99,7 +110,7 @@ export function useDialogFocusScope(
       document.removeEventListener("keydown", trapFocus);
       // Closing an underlying dialog must not move focus out of the topmost
       // dialog that was opened above it.
-      if (!isActive || isActive()) restoreDialogFocus(restoreFocusRef, opener);
+      if (!isActive || isActive()) restoreDialogFocus(dialog, restoreFocusRef, opener);
     };
     // isActive is read at event time through a ref-backed callback.
     // eslint-disable-next-line react-hooks/exhaustive-deps

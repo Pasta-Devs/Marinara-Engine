@@ -148,6 +148,9 @@ export function phoneDefaultPreset(json) {
   return phone;
 }
 
+/** The README's `text` for the phone apps, which have no link to Ko-fi: without the line that has it. */
+const withoutKofi = (text) => text.replace(/^.*\bko-fi\.com\b.*\n/gimu, "");
+
 /** The build's facts, which config/build-info.ts reads, written for the phone build as the Node build writes its own. */
 export const BUILD_META = "packages/server/src/config/build-meta.json";
 
@@ -248,8 +251,10 @@ export async function writeShippedFiles({ root = repositoryRoot, out, iphone = f
     mkdirSync(dirname(target), { recursive: true });
     if (path === DEFAULT_PRESET) {
       writeFileSync(target, phoneDefaultPreset(readFileSync(source, "utf8")));
-    } else if (iphone && path.endsWith(".md")) {
-      writeFileSync(target, linkGuidesOnGitHub(readFileSync(source, "utf8"), path, commit));
+    } else if (path.endsWith(".md")) {
+      const whole = readFileSync(source, "utf8");
+      const text = path === "README.md" ? withoutKofi(whole) : whole;
+      writeFileSync(target, iphone ? linkGuidesOnGitHub(text, path, commit) : text);
     } else {
       copyFileSync(source, target);
     }

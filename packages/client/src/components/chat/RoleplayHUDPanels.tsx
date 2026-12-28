@@ -1608,8 +1608,9 @@ function InlineEdit({
       >
         <span
           ref={scrollFieldRef}
+          // Hovering swaps the text in here. A press must land on the button around it, or WebKit drops the click.
           className={cn(
-            "min-w-0 flex-1 overflow-hidden whitespace-nowrap scrollbar-hide text-[0.625rem] text-[var(--foreground)]/70",
+            "pointer-events-none min-w-0 flex-1 overflow-hidden whitespace-nowrap scrollbar-hide text-[0.625rem] text-[var(--foreground)]/70",
             shouldScroll && "roleplay-hud-scroll-field",
           )}
         >

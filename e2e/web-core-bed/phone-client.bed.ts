@@ -22,7 +22,8 @@
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
 //   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
 // - Music DJ's YouTube, with a stand-in for YouTube's player: on a phone it plays while its player is on screen, large
-//   enough and uncovered, and only then.
+//   enough and uncovered, and only then. The player's frame says where it plays, although the page itself says nothing:
+//   a computer's address, or the app's own on a phone.
 // - Import Profile on a phone refuses a JSON above the phone's limit before it reads the file, and says which file to
 //   use in its place; a JSON at the limit and a ZIP above it go on to the preview, as that JSON does on a computer.
 import { createHash, randomBytes } from "node:crypto";
@@ -38,6 +39,7 @@ import {
   type Route,
 } from "@playwright/test";
 import {
+  ACHIEVEMENT_DEFINITIONS,
   BUILTIN_EMBEDDING_CONNECTION_ID,
   DECISION_LOCAL_SLOT_IDS,
   DEFAULT_DECISION_CALIBRATION,
@@ -350,6 +352,19 @@ const downloadButton = (name: "Characters" | "Personas" | "Lorebooks"): Find => 
   return (page) => page.locator(`[data-tour="download-${name.toLowerCase()}"]`);
 };
 
+/** The achievements, from the button of the bookmarks on a phone and from its own bookmark on a tablet. */
+const achievements = async (page: Page) => {
+  const bookmarks = page.getByRole("button", { name: "Open bookmarks", exact: true });
+  const own = page.getByRole("button", { name: "Achievements", exact: true }).filter({ visible: true });
+  await expect(bookmarks.or(own).first()).toBeVisible();
+  if (await bookmarks.isVisible()) await bookmarks.click();
+  await own.first().click();
+};
+const BADGES = ACHIEVEMENT_DEFINITIONS.length;
+const counted = (unlocked: number, total: number) =>
+  text(`${unlocked} of ${total} achievements unlocked in this profile.`);
+const NOW = "2026-12-01T00:00:00.000Z";
+
 const SCREENS: Screen[] = [
   {
     name: "Home",
@@ -358,6 +373,28 @@ const SCREENS: Screen[] = [
     // The keys that open the search, and the link to Ko-fi.
     hidden: [text(/and type it\.$/u), (page) => page.locator('a[href*="ko-fi.com"]').filter({ visible: true })],
     asks: ["/api/sidecar/status", "/api/updates/channel", "/api/access/status", "/api/access/refusals"],
+  },
+  {
+    // No link to Ko-fi, so no achievement for visiting it.
+    name: "the achievements",
+    open: achievements,
+    stays: text(/achievements unlocked in this profile\.$/u),
+    hidden: [counted(0, BADGES)],
+    says: [counted(0, BADGES - 1)],
+  },
+  {
+    name: "the achievements of somebody who has the one for visiting Ko-fi",
+    saved: {
+      "/api/achievements": {
+        definitions: ACHIEVEMENT_DEFINITIONS,
+        progress: [{ id: "based_backer", unlocked: true, unlockedAt: NOW, progress: 1, target: null }],
+        unlockedCount: 1,
+        totalCount: BADGES,
+      },
+    },
+    open: achievements,
+    stays: text("Based Backer"),
+    both: [counted(1, BADGES)],
   },
   {
     name: "the FAQ on Home",
@@ -919,9 +956,7 @@ const toast = (page: Page) => page.locator("[data-sonner-toast]");
 /** YouTube's player as a script of its own, which writes what it does on the page (`data-youtube`). */
 const YOUTUBE_STAND_IN = `
 window.YT = { Player: class {
-  constructor(node, { events }) {
-    const frame = document.createElement("iframe");
-    node.replaceWith(frame);
+  constructor(frame, { events }) {
     this.say = (words, data) => {
       document.documentElement.dataset.youtube = words + " " + this.id;
       setTimeout(() => events.onStateChange({ data }));
@@ -947,6 +982,7 @@ const YOUTUBE: Screen = {
   saved: {
     ...agentsFromBackup([{ id: "spotify", name: "Music DJ", settings: { musicProvider: "youtube" } }]),
     "/iframe_api": (route: Route) => route.fulfill({ contentType: "text/javascript", body: YOUTUBE_STAND_IN }),
+    "/embed/?*": (route: Route) => route.fulfill({ contentType: "text/html", body: "<title>YouTube</title>" }),
     "/api/youtube/search?*": { results: [{ videoId: "rain-1", title: "Rain", channel: "Weather", thumbnail: null }] },
     "/api/generate": (route: Route) =>
       route.fulfill({
@@ -961,6 +997,19 @@ const YOUTUBE: Screen = {
   },
   stays: (page) => page.locator(".mari-chat-input textarea"),
 };
+
+const askFor = async (page: Page, song: string) => {
+  await page.locator(".mari-chat-input textarea").first().fill(song);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+};
+/** Where the player's frame is, the origin its address names, and the page it is told it is on. */
+async function toldYouTube(page: Page) {
+  const frame = page.frames().find((one) => one.url().includes("/embed/?"));
+  if (!frame) return null;
+  const { origin, pathname, searchParams } = new URL(frame.url());
+  const referrer = await frame.evaluate(() => document.referrer);
+  return { at: `${origin}${pathname}`, origin: searchParams.get("origin"), referrer };
+}
 
 async function uninstall(page: Page, name: string) {
   await page.getByRole("button", { name: `More for ${name}`, exact: true }).click();
@@ -1298,12 +1347,12 @@ for (const { size, viewport } of [
       const player = page.locator("html[data-youtube]");
       const composer = page.locator(".mari-chat-input textarea").first();
       await expect(player, "nothing loads before there is a track").toHaveCount(0);
-      const askFor = async (song: string) => {
-        await composer.fill(song);
-        await page.getByRole("button", { name: "Send", exact: true }).click();
-      };
-      await askFor("rain");
+      await askFor(page, "rain");
       await expect(panel).toBeVisible();
+      // The Android app answers this address itself, with a page around YouTube's player.
+      const app = "https://net.marinaraengine.app";
+      const interfacePage = `${new URL(phone.bed.interfaceUrl).origin}/`;
+      await expect.poll(() => toldYouTube(page)).toEqual({ at: `${app}/embed/`, origin: app, referrer: interfacePage });
 
       // Behind another app while the player is made, there is still only one.
       const goBehind = (state: "hidden" | "visible") =>
@@ -1365,7 +1414,7 @@ for (const { size, viewport } of [
       await page.waitForTimeout(500);
       await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
       // Asked for in other words, the same video plays again.
-      await askFor("more rain");
+      await askFor(page, "more rain");
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
       await page.getByRole("button", { name: "Pause", exact: true }).click();
       await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
@@ -1660,6 +1709,15 @@ test.describe("the same build as a computer serves it", () => {
     await shown.getByRole("button", { name: /Engine in This App/u }).click();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();
     await app.close();
+  });
+
+  test("YouTube is told which page its player is on", async () => {
+    const { page } = await visit(context, computer, YOUTUBE);
+    await askFor(page, "rain");
+    const { origin } = new URL(computer.bed.interfaceUrl);
+    const told = { at: "https://www.youtube.com/embed/", origin, referrer: `${origin}/` };
+    await expect.poll(() => toldYouTube(page)).toEqual(told);
+    await leave(page);
   });
 
   test("in the old Android app: the switch for the status bar in Settings, and in their search", async ({

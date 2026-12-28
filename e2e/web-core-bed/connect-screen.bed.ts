@@ -944,6 +944,38 @@ test("a No asks the app to close, keeps nothing and leaves a last word without a
   await expect(page.locator("main")).toBeHidden();
 });
 
+test("where the law has apps ask Apple for the age range, Apple's answer takes the question's place", async ({
+  browser,
+}) => {
+  const { age, title, adultsOnly } = strings.first;
+  for (const [ageRange, then, saves] of [
+    [{ adult: true }, title, true],
+    [{ adult: false }, adultsOnly.title, false],
+    // Not shared.
+    [{}, age.title, false],
+  ] as const) {
+    const page = await browser.newPage();
+    const answers = { ...neverOpened.answers, ageRangeDue: { due: true }, ageRange };
+    await open(page, { ...neverOpened, platform: "ios", answers }, PHONE);
+    await expect(titleOf(page, then)).toBeFocused();
+    const made = (await calls(page)).map((call) => (call as string[])[0]);
+    expect(made.slice(0, 3)).toEqual(["state", "ageRangeDue", "ageRange"]);
+    expect(made.includes("confirmAdult")).toBe(saves);
+    await page.close();
+  }
+});
+
+test("the app asks by itself where no law has it ask Apple, and when iOS does not say so", async ({ browser }) => {
+  for (const due of [{ due: false }, undefined]) {
+    const page = await browser.newPage();
+    const answers = { ...neverOpened.answers, ...(due && { ageRangeDue: due }) };
+    await open(page, { ...neverOpened, platform: "ios", answers }, PHONE);
+    await expect(titleOf(page, strings.first.age.title)).toBeFocused({ timeout: 10_000 });
+    expect((await calls(page)).map((call) => (call as string[])[0])).toEqual(["state", "ageRangeDue"]);
+    await page.close();
+  }
+});
+
 test("an answer that the app cannot save keeps nobody out", async ({ page }) => {
   await open(page, neverOpened, PHONE);
   await page.evaluate(() => {
