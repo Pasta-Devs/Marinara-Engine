@@ -67,17 +67,10 @@ export async function requestNativeNotificationPermission(): Promise<NativeNotif
   if (current === "granted") return current;
 
   return new Promise((resolve) => {
-    const finish = (permission: NativeNotificationPermission) => {
-      window.removeEventListener("marinara:native-notification-permission", handlePermission);
-      window.clearTimeout(timeoutId);
-      resolve(permission);
-    };
     const handlePermission = (event: Event) => {
-      finish(normalizeNativePermission((event as CustomEvent<string>).detail));
+      resolve(normalizeNativePermission((event as CustomEvent<string>).detail));
     };
-    // Resolve a slow bridge request for the current caller, but leave the one-shot
-    // listener installed so a late Android result is still consumed and cleaned up.
-    const timeoutId = window.setTimeout(() => resolve(getNativeNotificationPermission()), 30_000);
+    // The phone's question stays open for as long as the person likes, so nothing here counts the seconds.
     window.addEventListener("marinara:native-notification-permission", handlePermission, { once: true });
     const token = getAndroidBridgeToken();
     if (token) bridge.requestNotificationPermission?.(token);
