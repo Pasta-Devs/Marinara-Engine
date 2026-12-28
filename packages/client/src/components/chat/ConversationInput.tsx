@@ -2129,6 +2129,7 @@ export function ConversationInput({
             }
             disabled={!isActuallyGenerating && (isSendBlocked || isReadingAttachments || !activeChatId || !canSubmit)}
             aria-label={sendButtonTitle}
+            data-tour={showRetrySendState ? "chat-retry" : undefined}
             className={cn(
               "flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-200",
               isActuallyGenerating

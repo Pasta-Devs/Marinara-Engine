@@ -12,6 +12,7 @@ import {
   nextCard,
   noteFromSnapshot,
   previousCard,
+  readTalk,
   skipCard,
   type IntroductionSnapshot,
 } from "../../../packages/client/src/lib/ai-introduction-cards.js";
@@ -68,6 +69,8 @@ class App {
       hasCharacter: false,
       hasPersona: false,
       said: false,
+      answering: false,
+      answered: false,
     };
     const actions: Record<string, () => void> = {
       "write-open": () => (app.panels = ["characters"]),
@@ -112,7 +115,7 @@ class App {
       "chat-new": () => (app.chat = chat),
       "chat-pick": () => (app.chat = { ...app.chat!, hasCharacter: true, hasPersona: true }),
       "chat-create": () => (app.chat = { ...app.chat!, settingUp: false }),
-      "chat-hello": () => (app.chat = { ...app.chat!, said: true }),
+      "chat-hello": () => (app.chat = { ...app.chat!, said: true, answered: true }),
     };
     const action = actions[this.card];
     assert.ok(action, `${this.card} asks for something this test can do`);
@@ -196,8 +199,7 @@ await runNamedCases([
                 "chat-new",
                 "chat-pick",
                 "chat-create",
-                ...(connection === "none" ? [] : ["chat-hello"]),
-                "chat-answers",
+                ...(connection === "none" ? [] : ["chat-hello", "chat-answers"]),
                 "chat-memory",
                 "agents",
               ],
@@ -359,6 +361,8 @@ await runNamedCases([
           hasCharacter: false,
           hasPersona: false,
           said: false,
+          answering: false,
+          answered: false,
         };
         state = noteFromSnapshot(state, app);
         assert.equal(state.made.chat, "c");
@@ -374,6 +378,47 @@ await runNamedCases([
         assert.equal(introductionCard(state).id, "character-choice");
         assert.equal(introductionCard(previousCard(state, app)).id, "chat-pick", "Back returns to the chat");
       }
+    },
+  },
+  {
+    name: "the first message waits for its reply, and a failed one leaves nobody stuck",
+    run: () => {
+      const walk = new App().play({ character: "write", persona: "none", connection: "free" }, "chat-hello");
+      const chat = walk.app.chat!;
+      const during = (now: Partial<typeof chat>) => ({ ...walk.app, chat: { ...chat, ...now } });
+      const look = (state: IntroductionState, app: IntroductionSnapshot) => {
+        const { textKey, targets } = introductionCard(state);
+        return {
+          text: (typeof textKey === "function" ? textKey(state, app) : textKey).split(".").at(-1),
+          press: targets?.filter((target) => target.press && target.when!(app, state)).length,
+          done: isCardDone(state, app),
+          next: nextButton(state, app),
+        };
+      };
+      const still = { done: false, next: "none" };
+      const talk = (...roles: string[]) => readTalk(roles.map((role) => ({ role })));
+      // The character's greeting was there before the message, so it does not answer it.
+      assert.deepEqual(talk("assistant"), { said: false, answered: false });
+      const written = during({ ...talk("assistant", "user"), answering: true });
+      const failed = during(talk("assistant", "user"));
+      assert.deepEqual(look(walk.state, during({})), { text: "chatHello", press: 0, ...still });
+      assert.deepEqual(look(walk.state, during({ answering: true })), { text: "chatHello", press: 0, ...still });
+      assert.deepEqual(look(walk.state, written), { text: "chatWaiting", press: 0, ...still });
+      assert.deepEqual(look(walk.state, failed), { text: "chatFailed", press: 2, ...still }, "Retry is pointed at");
+
+      // After a restart of the app it is the same card, and it says what is true then.
+      const saved = readIntroduction(JSON.parse(JSON.stringify(walk.state)))!;
+      assert.deepEqual(look(saved, failed), look(walk.state, failed));
+
+      // However often it fails, the person can go on. Nobody is told about answers they never got.
+      assert.equal(introductionCard(skipCard(walk.state, failed)).id, "chat-memory");
+      assert.equal(introductionCard(skipCard(walk.state, written)).id, "chat-memory");
+
+      const answered = during(talk("assistant", "user", "assistant"));
+      assert.equal(isCardDone(walk.state, answered), true);
+      const on = nextCard(walk.state, answered);
+      assert.equal(introductionCard(on).id, "chat-answers");
+      assert.equal(look(previousCard(on, answered), answered).text, "chatHello", "Back does not wait again");
     },
   },
   {
@@ -522,7 +567,10 @@ await runNamedCases([
         const english = JSON.parse(
           readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
         ) as Record<string, string>;
-        const states = [freshIntroduction("running"), { ...freshIntroduction("running"), made: { persona: "p" } }];
+        const states = [
+          freshIntroduction("running"),
+          { ...freshIntroduction("running"), made: { persona: "p", chat: "chat" } },
+        ];
         const snapshots = [
           EMPTY,
           {
@@ -532,6 +580,19 @@ await runNamedCases([
             connections: [{ id: "c", account: "a", ready: true }],
             anyAccount: true,
           },
+          ...[true, false].map((answering) => ({
+            ...EMPTY,
+            chat: {
+              id: "chat",
+              mode: "conversation",
+              settingUp: false,
+              hasCharacter: true,
+              hasPersona: true,
+              said: true,
+              answering,
+              answered: false,
+            },
+          })),
         ];
         const names = new Set<string>();
         for (const card of INTRODUCTION_CARDS) {
