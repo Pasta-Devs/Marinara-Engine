@@ -165,8 +165,13 @@ final class ThisPhoneTests: QCTestCase {
             try js("marinaraAppIcon.choose('Gone'); marinaraAppIcon.choose('../AppIcon'); return true")
             XCTAssertEqual(try openIcons(), "Default")
             for name in ["Pesto", "Default"] {
-                let icon = named(name)
-                try waitFor("\(name) on the screen", timeout: 15) { icon.isHittable }
+                // By its kind: the list has other settings with a "Default".
+                let icon = app.webViews.otherElements[name].firstMatch
+                // A list that just opened may still move.
+                try waitFor("\(name) on the screen", timeout: 30) {
+                    _ = try js("document.querySelector('#settings-control-app-icon').scrollIntoView({ block: 'center' }); return true")
+                    return icon.isHittable
+                }
                 let message = springboard.alerts.firstMatch
                 try tap(icon, until: "iOS's message about the new icon", timeout: 30) { message.exists }
                 shot("this-phone-4-icon-\(name)")
@@ -174,6 +179,8 @@ final class ThisPhoneTests: QCTestCase {
                 try waitFor("the mark on \(name)", timeout: 15) { try markedIcon() == name }
                 XCUIDevice.shared.press(.home)
                 pause(3)
+                let onHome = springboard.icons["Marinara Engine"]
+                for _ in 0..<3 where !onHome.isHittable { springboard.swipeLeft(); pause(1) }
                 shot("this-phone-4-home-screen-\(name)")
                 relaunch()
                 try waitForPhoneHome()

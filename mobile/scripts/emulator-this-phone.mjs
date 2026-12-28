@@ -956,38 +956,47 @@ await part("the app's icon: the one chosen in Settings is the app's one entry in
       .map((line) => line.trim())
       .filter((line) => line.startsWith(PACKAGE));
   const entry = (/** @type {string} */ name) => `${PACKAGE}/.icon.${name}`;
-  /** Settings > Appearance > App Style, in either view. Answers the icons there and the marked one. */
-  const openIcons = async () => {
-    await closeWelcomes(shown());
-    if (!(await shown().run(`Boolean(document.querySelector("#settings-control-app-icon"))`))) {
-      await click("button", "More");
-      await click("[role=menuitem]", "Settings");
-      await click("[role=tab]", "Appearance");
-    }
-    return waitFor("the icons", () =>
-      shown().run(`(() => {
-        document.querySelector("#settings-topic-app-style")?.click();
-        const icons = [...document.querySelectorAll("#settings-control-app-icon input")];
-        return icons.length && { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };
-      })()`),
+  /**
+   * Settings > Appearance > App Style, in either view, with no welcome over it. Answers the icons there and the marked one.
+   */
+  const openIcons = () =>
+    waitFor(
+      "the icons",
+      () =>
+        shown().run(`(() => {
+          const click = (what, ...names) => {
+            const one = [...document.querySelectorAll(what)].find((one) => one.getClientRects().length &&
+              names.includes((one.getAttribute("aria-label") || one.innerText).trim()));
+            one?.click();
+            return Boolean(one);
+          };
+          if (click("button", "Skip Tutorial", "No", "Got it")) return null;
+          const icons = [...document.querySelectorAll("#settings-control-app-icon input")];
+          if (icons.length) return { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };
+          const topic = document.querySelector("#settings-topic-app-style");
+          topic?.click();
+          topic || click("[role=tab]", "Appearance") || click("[role=menuitem]", "Settings") || click("button", "More");
+          return null;
+        })()`),
+      60_000,
+      500,
     );
-  };
   /** Taps one until the page marks it, which it does on the app's word. A list that just opened may still move. */
-  const choose = async (/** @type {string} */ name) => {
-    const input = `document.querySelector('#settings-control-app-icon input[value="${name}"]')`;
-    await waitFor(`the mark on ${name}`, async () => {
-      await shown().run(`${input}.parentElement.scrollIntoView({ block: "center" }), true`);
+  const choose = (/** @type {string} */ name) =>
+    waitFor(`the mark on ${name}`, async () => {
+      if ((await openIcons()).marked === name) return true;
+      const label = `document.querySelector('#settings-control-app-icon input[value="${name}"]').parentElement`;
+      await shown().run(`${label}.scrollIntoView({ block: "center" }), true`);
       await sleep(500);
       const at = await shown().run(`(() => {
-        const box = ${input}.parentElement.getBoundingClientRect();
+        const box = ${label}.getBoundingClientRect();
         const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-        return ${input}.parentElement.contains(document.elementFromPoint(at.x, at.y)) && at;
+        return ${label}.contains(document.elementFromPoint(at.x, at.y)) && at;
       })()`);
       if (at) await tapAt(at);
       await sleep(500);
-      return shown().run(`${input}.checked`);
+      return (await openIcons()).marked === name;
     });
-  };
   const leave = () => adb("shell", "input", "keyevent", "KEYCODE_HOME");
   /** The app as its one entry starts it. */
   const open = async (/** @type {string} */ name) => {
