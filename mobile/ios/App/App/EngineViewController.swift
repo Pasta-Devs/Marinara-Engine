@@ -9,8 +9,8 @@ import WebKit
 /// microphone and the status bar's colors. Its one way to reach the app itself is the notification that a reply is ready
 /// (ReplyNotifications). The interface of the Engine on this phone (`phone`, #11270) shows here too, by the same rules: its
 /// pages and its answers come from the app instead of an address, with a script of the app's before the page's own, and it
-/// reaches nothing else of the app either. A sign-in on another site, which a proxy in front of the Engine redirects to,
-/// shows here as well (startSigningIn), below a bar of the app's own, and gets less than the Engine's page does.
+/// reaches nothing else of the app but YouTube's player. A sign-in on another site, which a proxy in front of the Engine
+/// redirects to, shows here as well (startSigningIn), below a bar of the app's own, and gets less than the Engine's page.
 final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     typealias Answer = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
 
