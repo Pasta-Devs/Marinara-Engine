@@ -812,8 +812,8 @@ export async function removeUniformSpriteBackgroundPng(
     // A closed gap between fingers or strands can hold no pure matte pixel, so nothing above finds it. There the tint
     // is a small peak, and taking the matte out of its middle leaves a color that is already right beside it. A gem or
     // a stripe leaves a color of its own.
-    // ponytail: a small gem in the color that a gap would have there still reads as one. The upgrade path is passing in the
-    // character's described colors.
+    // ponytail: a small gem in the color that a gap would have there still reads as one, and a tinted detail that touches
+    // a gap loses its tint like an outline. The upgrade path is passing in the character's described colors.
     const judged = new Uint8Array(pixelCount);
     for (let peak = 0; peak < pixelCount; peak++) {
       const peakTint = tint[peak]!;
@@ -892,10 +892,11 @@ export async function removeUniformSpriteBackgroundPng(
         // The first clean pixel can still hold a little of the gap, so compare it with the two after it.
         const inRim = tint[index]! <= 8;
         const { coverage, residual } = bestBlend(index, inRim ? beyond : beside);
-        // Ink around the gap keeps a color of its own.
-        if (inRim && residual > chromaTolerance) continue;
+        // A color of its own is not a mix with the colors beside it. Clean ink stays, and a tinted outline loses its tint.
+        const isMix = residual <= chromaTolerance;
+        if (inRim && !isMix) continue;
         const tintCoverage = 1 - chromaDominance(observed) / matteChromaDominance;
-        unmixPixel(pixelOffset(index), observed, Math.min(coverage, tintCoverage));
+        unmixPixel(pixelOffset(index), observed, isMix ? Math.min(coverage, tintCoverage) : tintCoverage);
       }
     }
   }

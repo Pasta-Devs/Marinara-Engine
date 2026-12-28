@@ -746,6 +746,11 @@ for (const [matte, gem] of [
     for (let x = 35; x < 39; x++) {
       assert.ok(pixelAt(data, size, x, y).alpha <= 32, `see through the outlined gap at ${x},${y} on ${matte}`);
     }
+    const outline = pixelAt(data, size, 34, y);
+    assert.ok(
+      [outline.red, outline.green, outline.blue].every((value, channel) => Math.abs(value - ink[channel]!) <= 12),
+      `leave ink color in the outline at 34,${y} on ${matte}: ${JSON.stringify(outline)}`,
+    );
   }
   for (const [x, y] of kept) {
     assert.deepEqual(pixelAt(data, size, x, y), pixelAt(pixels, size, x, y), `keep ${x},${y} on ${matte}`);
