@@ -828,6 +828,9 @@ test("Android status bar setting reads and updates the native bridge", async ({ 
       };
       __androidStatusBarChanges?: boolean[];
     };
+    // Only the old Android app has this switch (#11866). It adds its name to the User-Agent (MainActivity.java).
+    const userAgent = `${navigator.userAgent} MarinaraEngine/Android`;
+    Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
     let visible = true;
     nativeWindow.__androidStatusBarChanges = [];
     nativeWindow.MarinaraAndroid = {
@@ -6191,6 +6194,12 @@ test("agent connection warnings follow the accent and remember an explicit opt-o
       body: await page.screenshot({ animations: "disabled" }),
       contentType: "image/png",
     });
+    // The keyboard and a click on the label both turn the switch.
+    await control.getByRole("switch").focus();
+    await page.keyboard.press("Space");
+    await expect(control.getByRole("switch")).toBeChecked();
+    await page.keyboard.press("Space");
+    await expect(control.getByRole("switch")).not.toBeChecked();
     await control.getByText("Show paid agent connection warning").click();
     await expect(control.getByRole("switch")).toBeChecked();
     await page.getByRole("button", { name: "Close panel", exact: true }).click();
