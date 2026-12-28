@@ -171,6 +171,7 @@ export function QuestRow({
             value={quest.name}
             onSave={(name) => onUpdate({ ...quest, name: name || "Quest" })}
             placeholder={localizeUi("ui.trackerPanel.questrow.quest")}
+            expandTitle={localizeUi("ui.trackerPanel.questrow.quest")}
             title={localizeUi("ui.trackerPanel.questrow.questValue1", { value1: questTitle })}
             showEditHint={false}
             fitPreview={!wrapsText}

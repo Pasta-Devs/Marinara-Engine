@@ -8,6 +8,7 @@ import {
   type MutableRefObject,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { BookOpen, Eye, Maximize2, Pencil } from "lucide-react";
 import { estimateTextTokens, SUPPORTED_MACROS } from "@marinara-engine/shared";
@@ -67,9 +68,11 @@ interface ExpandedMacroEditorProps {
   fontClassName: string;
   /** Grey in macro names after `{{`, Tab to accept. */
   macroCompletion: boolean;
+  /** Focused on close when the field that opened the editor is gone by then. */
+  restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-function ExpandedMacroEditor({
+export function ExpandedMacroEditor({
   open,
   title,
   value,
@@ -82,6 +85,7 @@ function ExpandedMacroEditor({
   formatOnChange,
   fontClassName,
   macroCompletion,
+  restoreFocusRef,
 }: ExpandedMacroEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const [localValue, setLocalValue] = useState(value);
@@ -175,6 +179,7 @@ function ExpandedMacroEditor({
       backdrop="dark"
       mobileFullscreen
       chatFloatingPanel
+      restoreFocusRef={restoreFocusRef}
       panelClassName={cn("sm:h-[min(90dvh,52rem)]", EDITOR_MODAL_SURFACE_VARIABLES)}
       contentClassName="flex flex-col !overflow-hidden !p-0"
     >

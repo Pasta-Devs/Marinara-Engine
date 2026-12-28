@@ -189,6 +189,7 @@ export function PersonaInventoryPanel({
         className="relative z-[1] min-h-5 flex-1 rounded-[2px] px-0.5 py-0 text-[0.6875rem] font-medium leading-[0.875rem] text-[color-mix(in_srgb,var(--tracker-profile-text)_92%,var(--muted-foreground)_8%)] hover:bg-[var(--accent)]/18"
         title={status || localizeUi("ui.trackerPanel.personainventorypanel.status")}
         ariaLabel={personaStatusAccessibleName}
+        expandTitle={localizeUi("ui.trackerPanel.personainventorypanel.status")}
         previewLineCount={3}
         showEditHint={false}
         locked={isTrackerFieldLocked(fieldLocks, personaStatusTrackerLockKey())}
@@ -283,6 +284,7 @@ export function PersonaInventoryPanel({
                       placeholder={localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
                       className="relative z-[1] min-h-5 flex-1 rounded-[2px] px-0.5 py-0 text-[0.6875rem] font-medium leading-[0.875rem] text-[color-mix(in_srgb,var(--tracker-profile-text)_92%,var(--muted-foreground)_8%)] hover:bg-[var(--accent)]/18"
                       title={outfit || localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
+                      expandTitle={localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
                       ariaLabel={localizeUi("ui.trackerPanel.personainventorypanel.value1Outfit", {
                         value1: personaName,
                       })}
@@ -313,6 +315,7 @@ export function PersonaInventoryPanel({
                           }
                           placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
                           ariaLabel={localizeUi("ui.chat.combinedplayerpanel.value1Value", { value1: field.name })}
+                          expandTitle={field.name}
                           className="min-w-0 px-0.5 py-0"
                           scrollOnHover
                           locked={isTrackerFieldLocked(

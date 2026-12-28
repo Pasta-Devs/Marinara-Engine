@@ -1,4 +1,5 @@
 import { User } from "lucide-react";
+import { renderBlankLines } from "../../lib/markdown";
 import { cn } from "../../lib/utils";
 import { PendingTypingDots } from "./PendingTypingDots";
 import {
@@ -209,8 +210,9 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                       <div className="space-y-1.5">
                         {renderedContentParts.map((part, i) => (
                           <div key={i} className="animate-[fadeSlideIn_0.4s_ease-out]">
+                            {renderBlankLines(part.blankLinesBefore ?? 0, "compact")}
                             <MessageContent
-                              content={part}
+                              content={part.text}
                               mentionNames={mentionNames}
                               emojiMap={emojiMap}
                               stickerMap={stickerMap}

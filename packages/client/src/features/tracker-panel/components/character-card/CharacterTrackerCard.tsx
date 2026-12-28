@@ -136,6 +136,7 @@ function CompactThoughtBubble({
               value={value ?? ""}
               onSave={onSave}
               placeholder={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
+              expandTitle={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
               className="min-h-4 w-full min-w-0 px-0 py-0 text-[0.59375rem] font-medium italic leading-[1.05] [--foreground:var(--tracker-profile-text)] [--muted-foreground:var(--tracker-profile-muted-text)] hover:bg-[var(--tracker-profile-accent-solid)]/10"
               showEditHint={false}
               previewLineCount={3}
@@ -371,7 +372,7 @@ export function CharacterTrackerCard({
           {showMood && (
             <CompactCharacterField
               icon={<HeartPulse size="0.6875rem" />}
-              accessibleLabel="Mood"
+              accessibleLabel={localizeUi("ui.chat.combinedplayerpanel.mood")}
               value={character.mood}
               placeholder={localizeUi("ui.trackerPanel.charactertrackercard.mood")}
               onSave={(mood) => onUpdate({ ...character, mood })}
@@ -387,7 +388,7 @@ export function CharacterTrackerCard({
           {showAppearance && (
             <CompactCharacterField
               icon={<Eye size="0.6875rem" />}
-              accessibleLabel="Look"
+              accessibleLabel={localizeUi("ui.chat.combinedplayerpanel.look")}
               value={character.appearance}
               placeholder={localizeUi("chat.settings.inlineEditor.fields.appearance")}
               onSave={(appearance) => onUpdate({ ...character, appearance: appearance || null })}
@@ -402,7 +403,7 @@ export function CharacterTrackerCard({
           {showOutfit && (
             <CompactCharacterField
               icon={<Shirt size="0.6875rem" />}
-              accessibleLabel="Outfit"
+              accessibleLabel={localizeUi("ui.chat.combinedplayerpanel.outfit")}
               value={character.outfit}
               placeholder={localizeUi("ui.trackerPanel.charactertrackercard.outfit")}
               onSave={(outfit) => onUpdate({ ...character, outfit: outfit || null })}
@@ -483,6 +484,7 @@ export function CharacterTrackerCard({
                 onSave={(nextValue) => updateCustomField(name, name, nextValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
                 ariaLabel={`${name} value`}
+                expandTitle={name}
                 className="min-w-0 px-0.5 py-0"
                 scrollOnHover={!readableCustomFields}
                 twoLinePreview={readableCustomFields}
