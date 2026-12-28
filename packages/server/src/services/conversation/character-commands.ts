@@ -733,7 +733,10 @@ export function parseQuotedParam(params: string, key: string, allowEmpty = false
 }
 
 /** Where a quoted `key="…"` sits: from the key to its closing quote, which is followed by the end, a comma or a key. */
-function quotedParamRange(params: string, key: string): { start: number; end: number; rawValue: string } | undefined {
+export function quotedParamRange(
+  params: string,
+  key: string,
+): { start: number; end: number; rawValue: string } | undefined {
   const match = params.match(new RegExp(`${key}\\s*=\\s*(["\u201c\u201d\u2018\u2019])`));
   if (!match || match.index === undefined) return undefined;
 

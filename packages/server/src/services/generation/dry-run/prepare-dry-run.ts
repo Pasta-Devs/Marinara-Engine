@@ -1751,6 +1751,7 @@ export async function prepareDryRun(
       characterIds.includes(chatMeta.roleplayCommandNarratorId as string)
         ? (chatMeta.roleplayCommandNarratorId as string)
         : null,
+      !impersonate && (allCharacterIds.length <= 1 || dryRunGroupChatMode !== "individual"),
     );
     if (!impersonate) {
       appendRoleplayMessageNotes(

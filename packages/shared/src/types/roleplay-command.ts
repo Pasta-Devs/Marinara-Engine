@@ -14,6 +14,7 @@ export const ROLEPLAY_COMMAND_KEYS = [
   "dm",
   "interrupt",
   "whisper",
+  "mask",
   "gallery",
 ] as const;
 
@@ -63,6 +64,8 @@ export type RoleplayCommand =
   | { type: "combat" }
   | { type: "dm"; character: string; message: string; to?: "private" }
   | { type: "whisper"; character: string; text: string }
+  /** `show` stands in the message's text; `truth` is what it hides. `known`: the names of characters who know it. */
+  | { type: "mask"; show: string; truth: string; known?: string[] }
   | { type: "interrupt"; part: string }
   /** A picture already in a character's Gallery, named by the id the prompt listed it under (#10889). */
   | { type: "gallery"; id: string };
@@ -89,6 +92,8 @@ export interface RoleplayCommandActivity {
   originalContentAnchor?: string;
   /** Resolve once so a rename cannot redirect a saved secret. */
   whisperRecipient?: RoleplayWhisperRecipient;
+  /** The characters a mask's `known` names, resolved once as a whisper's recipient is. */
+  maskKnownBy?: string[];
   /**
    * Who a Merged narrator's notes or reminder belong to: a character id, or ROLEPLAY_NARRATOR_NOTES_OWNER. Unset means
    * the message's own character (or the user, on a user message).
@@ -546,6 +551,83 @@ export function getRoleplayWhispers(extra: Record<string, unknown>) {
   });
 }
 
+/** A message's masks that still count, by their place in its command activity. */
+function getRoleplayMasks(activity: readonly RoleplayCommandActivity[]) {
+  return activity.flatMap((item, index) =>
+    !item.deleted &&
+    !item.error &&
+    item.command.type === "mask" &&
+    typeof item.command.show === "string" &&
+    item.command.show.length > 0 &&
+    typeof item.command.truth === "string" &&
+    item.command.truth.length > 0
+      ? [{ activity: item, index, command: item.command }]
+      : [],
+  );
+}
+
+/** Two letters on either side of a phrase's edge: "man" is no phrase inside "woman". Only for scripts that space words. */
+const INSIDE_WORD = /[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]{2}/u;
+
+export type RoleplayMask = ReturnType<typeof getRoleplayMasks>[number] & { start: number; end: number };
+
+/**
+ * Where each mask's phrase stands in `text`, in reading order: at its saved place, else at the nearest same phrase no
+ * other mask holds. A mask whose phrase is gone is left out. Of two masks on one place, the newer one has it.
+ */
+export function placeRoleplayMasks(text: string, activity: readonly RoleplayCommandActivity[]): RoleplayMask[] {
+  const masks = getRoleplayMasks(activity);
+  if (!masks.length) return [];
+  const plain = toStraightQuotes(text);
+  const placed: RoleplayMask[] = [];
+  const free = (start: number, end: number) => !placed.some((other) => start < other.end && end > other.start);
+  const waiting = masks.reverse().filter((mask) => {
+    const phrase = toStraightQuotes(mask.command.show);
+    let start = resolveRoleplayCommandContentOffset(text, mask.activity) ?? -1;
+    // A generated reply's places are found by the trimmed text before them.
+    while (start >= 0 && !plain.startsWith(phrase, start) && /\s/u.test(plain.charAt(start))) start++;
+    const end = start + phrase.length;
+    if (start < 0 || !plain.startsWith(phrase, start) || !free(start, end)) return true;
+    placed.push({ ...mask, start, end });
+    return false;
+  });
+  for (const mask of waiting) {
+    const phrase = toStraightQuotes(mask.command.show);
+    const near = resolveRoleplayCommandContentOffset(text, mask.activity) ?? mask.activity.contentOffset ?? 0;
+    let best = -1;
+    for (let at = plain.indexOf(phrase); at >= 0; at = plain.indexOf(phrase, at + 1)) {
+      const end = at + phrase.length;
+      const inWord =
+        INSIDE_WORD.test(plain.slice(Math.max(0, at - 1), at + 1)) || INSIDE_WORD.test(plain.slice(end - 1, end + 1));
+      if (inWord || !free(at, end)) continue;
+      if (best < 0 || Math.abs(at - near) < Math.abs(best - near)) best = at;
+    }
+    if (best >= 0) placed.push({ ...mask, start: best, end: best + phrase.length });
+  }
+  return placed.sort((a, b) => a.start - b.start);
+}
+
+/** Save each mask where its phrase now stands in `text`, and remove the ones whose phrase is gone. */
+export function settleRoleplayMasks(
+  text: string,
+  activity: readonly RoleplayCommandActivity[],
+): RoleplayCommandActivity[] {
+  const starts = new Map(placeRoleplayMasks(text, activity).map((mask) => [mask.index, mask.start]));
+  const removed = new Set(getRoleplayMasks(activity).flatMap(({ index }) => (starts.has(index) ? [] : [index])));
+  return activity.map((item, index) => {
+    // Kept as a deleted record: pictures and other results name their command by its place in this list.
+    if (removed.has(index)) return { ...item, deleted: true };
+    const start = starts.get(index);
+    if (start === undefined || resolveRoleplayCommandContentOffset(text, item) === start) return item;
+    const { originalContentOffset: _offset, originalContentAnchor: _anchor, ...rest } = item;
+    return {
+      ...rest,
+      contentOffset: start,
+      contentAnchor: start === 0 ? text.slice(0, 80) : text.slice(Math.max(0, start - 80), start),
+    };
+  });
+}
+
 /** Where a saved offset and anchor place an inline result in this text, or null when they no longer do. */
 function resolveContentOffset(text: string, expected: unknown, savedAnchor: unknown, search: boolean): number | null {
   if (
@@ -647,6 +729,14 @@ export function getRoleplayCommandNoticeDisplay(
   return value === "collapse" || value === "hide" ? value : "show";
 }
 
+/** How a masked phrase looks in the message: as any other text, or marked so that its truth can be opened. */
+export const ROLEPLAY_MASK_DISPLAY_MODES = ["hidden", "spoiler"] as const;
+export type RoleplayMaskDisplay = (typeof ROLEPLAY_MASK_DISPLAY_MODES)[number];
+
+export function getRoleplayMaskDisplay(metadata: Record<string, unknown> | null | undefined): RoleplayMaskDisplay {
+  return metadata?.roleplayMaskDisplay === "spoiler" ? "spoiler" : "hidden";
+}
+
 /** Where a [sound] cue's clip comes from. The library is searched first in both. */
 export const ROLEPLAY_SOUND_SOURCES = ["library_then_generate", "library"] as const;
 export type RoleplaySoundSource = (typeof ROLEPLAY_SOUND_SOURCES)[number];
@@ -672,7 +762,8 @@ export function getRoleplayCommandNoticeVisibility(
   for (let index = 0; index < activity.length; index++) {
     const item = activity[index];
     if (!item) continue;
-    if (item.command.type === "whisper" && !item.error) continue;
+    // A whisper has its own card, and nothing on screen may tell that a mask was used.
+    if ((item.command.type === "whisper" || item.command.type === "mask") && !item.error) continue;
     if (display === "hide" && !item.error) continue;
     noticeIndices.push(index);
   }
@@ -681,7 +772,7 @@ export function getRoleplayCommandNoticeVisibility(
     collapsed &&
     noticeIndices.some((index) => {
       const item = activity[index];
-      return !!item?.error && (item.command.type === "whisper" || item.command.type === "notes");
+      return !!item?.error && ["whisper", "notes", "mask"].includes(item.command.type);
     });
   return { noticeIndices, collapsed, startExpanded };
 }
@@ -715,7 +806,8 @@ export function isRoleplayCommandAllowed(
     (key === "roll" && metadata.roleplayRollAudience === "narrator") ||
     (key === "combat" && metadata.roleplayCombatAudience === "narrator") ||
     (key === "document" && metadata.roleplayDocumentAudience === "narrator") ||
-    (key === "whisper" && metadata.roleplayWhisperAudience === "narrator")
+    (key === "whisper" && metadata.roleplayWhisperAudience === "narrator") ||
+    (key === "mask" && metadata.roleplayMaskAudience === "narrator")
   ) {
     if (!characterId || characterId !== metadata.roleplayCommandNarratorId) return false;
   }

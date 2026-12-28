@@ -300,6 +300,7 @@ import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
   getRoleplayCommandActivity,
+  settleRoleplayMasks,
   applyGameInventoryTags,
   rulesetCombatRoller,
   dropForgedStorySources,
@@ -425,6 +426,7 @@ import {
   roleplayCommandKey,
   roleplayHiddenWhisperMessageIds,
   latestRoleplayUserInput,
+  resolveRoleplayMaskKnownBy,
   resolveRoleplayWhisperRecipient,
   resolveRoleplayNoteOwner,
   activeRoleplayNoteCharacters,
@@ -10205,6 +10207,7 @@ export function createGenerationRunner(
               charInfo.some((character) => character.id === chatMeta.roleplayCommandNarratorId)
                 ? (chatMeta.roleplayCommandNarratorId as string)
                 : null,
+              !input.impersonate && (allCharacterIds.length <= 1 || !usesIndividualGroupGeneration),
             );
           // A note the user shared with the replying character is private context, like a whisper.
           const roleplayNoteContext =
@@ -11032,6 +11035,12 @@ export function createGenerationRunner(
                   continue;
                 }
                 activity.whisperRecipient = recipient;
+                roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
+              }
+              if (command.type === "mask") {
+                activity.maskKnownBy = resolveRoleplayMaskKnownBy(command, (name) =>
+                  resolveRoleplayWhisperRecipient(name, charInfo, { id: identity?.id ?? "user", name: personaName }),
+                );
                 roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
               }
               if (command.type === "document") activity.documentStyle = Math.floor(Math.random() * 3);
@@ -13179,6 +13188,9 @@ export function createGenerationRunner(
                       : placedContent.slice(Math.max(0, activity.contentOffset - 80), activity.contentOffset);
                 }
               }
+              // A mask is saved right where its phrase stands. One whose phrase cleanup took out is saved as removed.
+              for (const [index, settled] of settleRoleplayMasks(placedContent, roleplayActivity).entries())
+                Object.assign(roleplayActivity[index]!, settled);
               if (replyParts) {
                 const placed = placeRoleplayActivityInParts(replyParts, roleplayActivity, (item) => {
                   if (typeof item.contentOffset === "number") return item.contentOffset;

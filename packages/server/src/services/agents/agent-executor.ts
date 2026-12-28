@@ -92,6 +92,7 @@ import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
 import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
+import { showRoleplayMasksIn, withRoleplayMaskLine } from "../generation/roleplay-commands.js";
 import { normalizeCyoaChoiceOutput } from "./cyoa-choice-normalization.js";
 import { getAssetManifest } from "../game/asset-manifest.service.js";
 import { toolRoundsAsText } from "../tools/tool-executor.js";
@@ -782,10 +783,12 @@ function debugMessages(messages: ChatMessage[]): AgentCallDebugEvent["messages"]
 }
 
 export function prepareAgentProviderMessages(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((message) => ({
-    ...message,
-    content: flattenAgentConditionalMacros(message.content),
-  }));
+  return withRoleplayMaskLine(
+    messages.map((message) => ({
+      ...message,
+      content: flattenAgentConditionalMacros(message.content),
+    })),
+  );
 }
 
 function debugToolNames(tools?: LLMToolDefinition[]): string[] | undefined {
@@ -4293,10 +4296,13 @@ function placeInventoryTrackerRootRows(
   return { data: grouped, placed, unplaced };
 }
 
-/**
- * Parse the raw LLM response into a typed result.
- */
-function parseAgentResponse(
+/** Parse the raw LLM response into a typed result, without the truth of any [mask: …] copied from the story. */
+function parseAgentResponse(...args: Parameters<typeof readAgentResponse>): ReturnType<typeof readAgentResponse> {
+  const result = readAgentResponse(...args);
+  return /\[mask/iu.test(args[1]) ? showRoleplayMasksIn(result) : result;
+}
+
+function readAgentResponse(
   config: Pick<AgentExecConfig, "type" | "settings">,
   responseText: string,
   context?: Pick<AgentContext, "gameState">,
