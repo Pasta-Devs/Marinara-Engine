@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { filterCssByMode, scopeChatCss } from "../../packages/client/src/lib/card-css.js";
 import {
   neutralizeUnsafeImageSets,
@@ -550,5 +552,59 @@ assert.match(
   /relative !overflow-hidden !contain-paint/u,
   "the rendered message box enforces clipping and a fixed-position containing block",
 );
+
+// #11902: Firefox drops a style sheet that only its rules still hold, and each new `cssText` of such a rule then throws
+// an exception that is no Error. This stand-in for its CSSOM does the same, so reading CSS must go on after a
+// garbage collection.
+class StandInRules {
+  cssRules: StandInRule[] = [];
+  insertRule(_text: string, index: number) {
+    this.cssRules.splice(index, 0, new StandInRule(this instanceof StandInRule ? this.sheet : new WeakRef(this)));
+  }
+}
+class StandInRule extends StandInRules {
+  style;
+  constructor(readonly sheet: WeakRef<StandInRules>) {
+    super();
+    let text = "";
+    this.style = {
+      length: 1,
+      get cssText() {
+        return text;
+      },
+      set cssText(value: string) {
+        if (!sheet.deref()) throw { name: "NS_ERROR_NOT_AVAILABLE" };
+        text = value;
+      },
+    };
+  }
+}
+const standIns = {
+  CSSStyleSheet: StandInRules,
+  CSSScopeRule: StandInRule,
+  document: {
+    adoptedStyleSheets: [],
+    documentElement: { append() {} },
+    createElement: () => ({ style: {}, querySelector: () => ({}), remove() {} }),
+  },
+  // The answer that the probe for @scope expects of a browser that has it.
+  getComputedStyle: () => ({ getPropertyValue: (name: string) => (name.endsWith("-out") ? "" : "1") }),
+};
+Object.assign(globalThis, standIns);
+try {
+  // A fresh copy, because this one asks the stand-in whether the browser has @scope.
+  const freshCopy = "../../packages/client/src/lib/css-browser-confine.js?stand-in";
+  const { canConfine, losesValues }: typeof import("../../packages/client/src/lib/css-browser-confine.js") =
+    await import(freshCopy);
+  assert.ok(canConfine());
+  assert.equal(losesValues("color: red"), false);
+  setFlagsFromString("--expose-gc");
+  const collectGarbage = runInNewContext("gc") as () => void;
+  await new Promise((resolve) => setTimeout(resolve)); // A WeakRef holds what it has shown until the task is over.
+  collectGarbage();
+  assert.doesNotThrow(() => losesValues("color: red"), "the spare block keeps its style sheet");
+} finally {
+  for (const name of Object.keys(standIns)) Reflect.deleteProperty(globalThis, name);
+}
 
 console.info("Chat message CSS security regressions passed.");
