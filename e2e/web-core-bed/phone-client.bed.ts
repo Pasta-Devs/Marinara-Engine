@@ -407,9 +407,16 @@ const SCREENS: Screen[] = [
     stays: chatSettingsWindow,
   },
   {
+    name: "a conversation",
+    chat: "conversation",
+    stays: button("Chat Settings"),
+    says: [button("Emoji, stickers & tools")],
+    hidden: [button("Emoji, GIFs, stickers & tools")],
+  },
+  {
     name: "a conversation's emoji and stickers",
     chat: "conversation",
-    open: (page) => page.getByRole("button", { name: "Emoji, GIFs, stickers & tools", exact: true }).click(),
+    open: (page) => page.getByRole("button", { name: /^Emoji, .*stickers & tools$/u }).click(),
     stays: tab("Stickers"),
     hidden: [tab("GIFs")],
   },

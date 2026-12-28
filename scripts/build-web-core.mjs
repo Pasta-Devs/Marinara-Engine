@@ -4,7 +4,8 @@
 // when anything is left that a page cannot load. One ES module in one folder, for the app's page to import, with the
 // files the Engine ships with that the core reads (SHIPPED_FILES) beside it in shipped/ and their list in shipped.json,
 // and the worker a custom tool's script runs in (SCRIPT_WORKER_FILE) with its interpreter's WebAssembly file:
-//   node scripts/build-web-core.mjs [--out <folder>]     (default: packages/server/dist/web-core)
+//   node scripts/build-web-core.mjs [--out <folder>] [--iphone]     (default: packages/server/dist/web-core)
+// --iphone, for the iPhone app, leaves out GUIDES_NOT_ON_IPHONE.
 // modules.json lists the files the bundle and that worker hold, for the app's third-party notices (scripts/third-party-notices.mjs).
 import { execFileSync } from "node:child_process";
 import {
@@ -18,7 +19,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
@@ -94,6 +95,23 @@ export const SHIPPED_FILES = [
   },
 ];
 
+/** The guides the iPhone app leaves out: for the Android app, Termux and the web app on the Home Screen. */
+export const GUIDES_NOT_ON_IPHONE = ["android-app", "android-termux", "ios-pwa"].map(
+  (name) => `docs/installation/${name}.md`,
+);
+
+/**
+ * The Markdown `text` of the shipped file at `path`, with its links to those guides going to GitHub, as of `commit`.
+ * Without one, as in an exported source tree, they go to `staging`, which always has all of them.
+ */
+function linkGuidesOnGitHub(text, path, commit) {
+  return text.replace(/(?<=\]\()[^()\s#]+\.md(?=[#)])/gu, (target) => {
+    const guide = posix.join(posix.dirname(path), target);
+    if (!GUIDES_NOT_ON_IPHONE.includes(guide)) return target;
+    return `https://github.com/Pasta-Devs/Marinara-Engine/blob/${commit ?? "staging"}/${guide}`;
+  });
+}
+
 /** The build's facts, which config/build-info.ts reads, written for the phone build as the Node build writes its own. */
 export const BUILD_META = "packages/server/src/config/build-meta.json";
 
@@ -132,13 +150,13 @@ export function undecidedAssets(root = repositoryRoot) {
     .sort();
 }
 
-/** Every file SHIPPED_FILES ships from `root`: its repository path, its size and where it is on disk. */
+/** Every file SHIPPED_FILES ships from `root`: its repository path and where it is on disk. */
 function shippedSources(root) {
   const files = [];
   const walk = (path, inside, only) => {
     const source = join(root, path);
     if (statSync(source).isFile()) {
-      if (!only || only(inside)) files.push({ path, size: statSync(source).size, source });
+      if (!only || only(inside)) files.push({ path, source });
       return;
     }
     for (const name of readdirSync(source).sort()) {
@@ -172,10 +190,10 @@ function resolveBranch() {
 /**
  * Writes the shipped files from `root` under `out`/shipped/ at their repository paths, with the build's facts (its
  * commit, branch and time), and their list to `out`/shipped.json with the default game assets' hash, taken from the
- * copy in shipped/ with the seed's own function, and returns the list. Rejects, saying what to do, when an entry of
- * packages/server/src/assets/ has no decision.
+ * copy in shipped/ with the seed's own function, and returns the list. `iphone` leaves out GUIDES_NOT_ON_IPHONE. Rejects,
+ * saying what to do, when an entry of packages/server/src/assets/ has no decision.
  */
-export async function writeShippedFiles({ root = repositoryRoot, out }) {
+export async function writeShippedFiles({ root = repositoryRoot, out, iphone = false }) {
   const undecided = undecidedAssets(root);
   if (undecided.length > 0) {
     throw new Error(
@@ -186,14 +204,21 @@ export async function writeShippedFiles({ root = repositoryRoot, out }) {
   }
   const folder = join(out, SHIPPED_FOLDER);
   rmSync(folder, { recursive: true, force: true });
+  const commit = resolveCommit();
   const files = [];
-  for (const { path, size, source } of shippedSources(root)) {
-    mkdirSync(dirname(join(folder, path)), { recursive: true });
-    copyFileSync(source, join(folder, path));
-    files.push({ path, size });
+  for (const { path, source } of shippedSources(root)) {
+    if (iphone && GUIDES_NOT_ON_IPHONE.includes(path)) continue;
+    const target = join(folder, path);
+    mkdirSync(dirname(target), { recursive: true });
+    if (iphone && path.endsWith(".md")) {
+      writeFileSync(target, linkGuidesOnGitHub(readFileSync(source, "utf8"), path, commit));
+    } else {
+      copyFileSync(source, target);
+    }
+    files.push({ path, size: statSync(target).size });
   }
   const builtAt = new Date().toISOString();
-  const meta = `${JSON.stringify({ commit: resolveCommit(), branch: resolveBranch(), builtAt }, null, 2)}\n`;
+  const meta = `${JSON.stringify({ commit, branch: resolveBranch(), builtAt }, null, 2)}\n`;
   mkdirSync(dirname(join(folder, BUILD_META)), { recursive: true });
   writeFileSync(join(folder, BUILD_META), meta);
   files.push({ path: BUILD_META, size: Buffer.byteLength(meta) });
@@ -300,7 +325,7 @@ async function main() {
     `A custom tool's script: ${SCRIPT_WORKER_FILE} ${mb(Buffer.byteLength(worker.text))} MB, ${SCRIPT_WASM_FILE} ` +
       `${mb(worker.wasm.byteLength)} MB, ${mb(gzipSync(worker.text).byteLength + gzipSync(worker.wasm).byteLength)} MB gzipped`,
   );
-  const manifest = await writeShippedFiles({ out });
+  const manifest = await writeShippedFiles({ out, iphone: process.argv.includes("--iphone") });
   const parts = shippedParts(manifest);
   const total = parts.reduce((sum, part) => sum + part.bytes, 0);
   const largest = parts.slice(0, 3).map((part) => `${part.path} ${mb(part.bytes)} MB`);
