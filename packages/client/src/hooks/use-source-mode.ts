@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SourceModeReply, SourceModeState } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { useAppIcon } from "../lib/app-icon";
 import { sourceModeKeys } from "../lib/query-keys";
 import { useServerIsDesktopApp } from "./use-update-channel";
 
@@ -49,8 +50,14 @@ export function useAskForSourceMode(
 export function useHiddenSettings(): ReadonlySet<string> {
   const serverIsDesktopApp = useServerIsDesktopApp();
   const hasSourceMode = useSourceMode() !== undefined;
+  const hasAppIcon = useAppIcon() !== "";
   return useMemo(
-    () => new Set([...(serverIsDesktopApp ? ["release-channel"] : []), ...(hasSourceMode ? [] : ["source-mode"])]),
-    [serverIsDesktopApp, hasSourceMode],
+    () =>
+      new Set([
+        ...(serverIsDesktopApp ? ["release-channel"] : []),
+        ...(hasSourceMode ? [] : ["source-mode"]),
+        ...(hasAppIcon ? [] : ["app-icon"]),
+      ]),
+    [serverIsDesktopApp, hasSourceMode, hasAppIcon],
   );
 }

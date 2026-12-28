@@ -18,7 +18,6 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { strings } from "../connect/strings.mjs";
 import {
-  ACTIVITY,
   adb,
   ADB,
   forwardDriver,
@@ -221,11 +220,11 @@ const swipe = (...places) =>
   );
 const swipeBack = () => swipe(0, 0.5, 0.5, 0.5);
 const appInFront = () => inFront().startsWith(PACKAGE);
-/** The last line in Android's log that says it was asked to start the app. */
+/** The last line in Android's log that says it was asked to start the app, which the launcher does by the icon's entry. */
 const lastStart = () =>
   adb("logcat", "-d", "-b", "system", "-s", "ActivityTaskManager:I")
     .split("\n")
-    .findLast((line) => line.includes("START ") && line.includes(`cmp=${ACTIVITY} `));
+    .findLast((line) => line.includes("START ") && line.includes(`cmp=${PACKAGE}/`));
 /**
  * As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did.
  * A tap can miss: the launcher's window takes none while Android makes it again after a change of the overlays. So this
