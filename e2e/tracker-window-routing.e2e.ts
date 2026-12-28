@@ -621,3 +621,73 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await Promise.all(bookIds.map((id) => request.delete(`/api/lorebooks/${id}`)));
   }
 });
+
+// #11895: a tracker text too long for its row opens in the large editor, over the tracker.
+test("a long tracker text is edited in the large editor and saved into its field", async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const chat = await createChat(request);
+  try {
+    await prepare(page, chat.id, { trackerPanelEnabled: false, trackerPanelOpen: false });
+    await page.goto("/");
+    await page
+      .locator(isMobile ? '[aria-label="Open Player & Tracker"]' : '.mari-window-bubble[data-window="trackers"]')
+      .click();
+    const field = (text: string) => page.getByRole("button", { name: text }).filter({ visible: true }).first();
+    const expand = page.getByRole("button", { name: "Expand editor", exact: true }).filter({ visible: true });
+    const editor = page.locator('[data-component="ExpandedMacroEditor"]');
+    const text = editor.getByRole("textbox");
+    // What a finished reply does to the trackers: the characters change places, and so do some of their texts.
+    const reply = (thrum: Record<string, string>) =>
+      page.evaluate(async (changes) => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const { current, setGameState } = useGameStateStore.getState();
+        const presentCharacters = current.presentCharacters
+          .map((character: { name: string }) => (character.name === "Thrum" ? { ...character, ...changes } : character))
+          .reverse();
+        setGameState({ ...current, presentCharacters });
+      }, thrum);
+
+    await field("stocky dwarf with a braided beard").click();
+    if (isMobile) {
+      const button = await expand.boundingBox();
+      expect(Math.min(button!.width, button!.height)).toBeGreaterThanOrEqual(44);
+    }
+    await expand.click();
+    await expect(text).toHaveValue("stocky dwarf with a braided beard");
+    await expect(text).toBeFocused();
+    if (isMobile) expect((await editor.boundingBox())!.width).toBe(page.viewportSize()!.width);
+
+    // Typed text outlives a reply that writes to the same field, and Escape closes only the editor.
+    await text.fill("Stocky dwarf.\nHalf his beard is burnt.");
+    await reply({ appearance: "clean shaven", mood: "startled" });
+    await expect(text).toHaveValue("Stocky dwarf.\nHalf his beard is burnt.");
+    await text.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect(field("Half his beard is burnt.")).toBeFocused();
+    await expect
+      .poll(async () => {
+        const saved = await (await request.get(`/api/chats/${chat.id}/game-state`)).json();
+        const thrum = saved.presentCharacters.find((character: { name: string }) => character.name === "Thrum");
+        return [thrum.appearance, thrum.mood];
+      })
+      .toEqual(["Stocky dwarf.\nHalf his beard is burnt.", "startled"]);
+
+    // An untouched field keeps the reply's text.
+    await field("leather apron").click();
+    await expand.click();
+    await expect(text).toHaveValue("leather apron, heavy boots, iron bracers");
+    await reply({ outfit: "a borrowed cloak" });
+    await editor.getByRole("button", { name: "Close Outfit", exact: true }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(field("a borrowed cloak")).toBeVisible();
+
+    // A one-line box would drop the line break, so this text opens in the large editor at once.
+    await field("Half his beard is burnt.").click();
+    await expect(text).toHaveValue("Stocky dwarf.\nHalf his beard is burnt.");
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
