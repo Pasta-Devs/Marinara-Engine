@@ -54,7 +54,7 @@ Chaque section de l'onglet **General** est dans **Settings → General**.
 | --- | --- |
 | **Language** | Définit la langue de l'interface. Il ne change ni les prompts du modèle ni le contenu des chats. Le texte pas encore traduit s'affiche en anglais. L'arabe s'affiche de droite à gauche. Une nouvelle installation demande d'abord la langue. Par défaut : anglais. |
 | **Documentation Language** | Définit la langue des guides intégrés. Voir plus bas. Par défaut : anglais. |
-| **Hide chat Help button** | Masque le bouton **Help** dans les chats Conversation, Roleplay et Game. Par défaut : désactivé. |
+| **Chat Help button** | Affiche le bouton **Help** dans les chats Conversation, Roleplay et Game. Par défaut : activé. |
 | **Show Android status bar** | Garde l'heure, la batterie et les icônes de notification visibles au-dessus de Marinara. Fonctionne seulement dans l'application Android. Par défaut : désactivé. |
 | **Achievements** | Suit les succès, affiche les avis de déblocage, le marque-page Home et le widget. Voir [Succès](../home/achievements.md). Par défaut : activé. |
 | **Music Player** | Affiche le lecteur de musique compact. Il a besoin de l'agent **Music DJ** de **Agents → Agent Organizer**, et reste grisé tant que tu ne l'as pas installé. Voir [Musique](../media/music.md). Par défaut : activé. |
@@ -120,7 +120,7 @@ Réglages de **Settings → General → Input & Editing** :
 | **Up arrow edits last message** | Appuie sur Up Arrow dans un champ vide pour modifier le message le plus récent, le tien ou celui du personnage. |
 | **Double-clic pour modifier les messages en Roleplay** | Double-clique sur un message Roleplay pour le modifier. |
 
-La section **Responses** a **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (activé par défaut) et **Messages per page**. Voir [Envoyer des messages et le streaming](../chats/sending-and-streaming.md). Pour les actions sur les messages, voir [Actions sur les messages](../chats/messages.md).
+La section **Responses** a **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (activé par défaut) et **Messages per page**. Voir [Envoyer des messages et le streaming](../chats/sending-and-streaming.md). Pour les actions sur les messages, voir [Actions sur les messages](../chats/messages.md).
 
 ### Text Rules
 

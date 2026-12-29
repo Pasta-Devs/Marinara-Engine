@@ -88,7 +88,7 @@ Marinara 还可以填 `%length_s%`、`%global_prompt%`、`%local_prompts%` 和 `
 1. 点击顶栏的 **Connections**(连接)，再点击 **Add**(添加)。
 2. 在类型按钮中点击 **Video**(视频)，选择 **ComfyUI**。
 3. 填入 **Address**(地址)。ComfyUI 跑在同一台电脑上时，通常是 `http://127.0.0.1:8188`。点击 **Connect**(连接)。
-4. 勾选 **Video**，在那一行输入模型名称，再点击 **Done**(完成)。只有工作流用到 `%model%` 时，这个名称才有意义。
+4. 勾选 **Video**，再点击 **Done**(完成)。模型输入框可以留空。只有工作流用到 `%model%` 时，才需要在那里填名称。
 5. 打开账号的视频模型，把完整的 API 格式工作流粘贴到 **ComfyUI workflow (required)**(ComfyUI 工作流，必填) 里。
 6. 第一次做低显存测试时，在 **Video defaults**(视频默认值) 里把默认时长选 6 秒，比例选 **16:9**，分辨率选 480p。
 7. 点击 **Save**(保存)。

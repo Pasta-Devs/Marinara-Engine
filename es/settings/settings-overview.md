@@ -54,7 +54,7 @@ Cada sección de la pestaña **General** está en **Settings → General**.
 | --- | --- |
 | **Language** | Define el idioma de la interfaz. No cambia los prompts del modelo ni el contenido del chat. El texto que aún no se ha traducido se muestra en inglés. El árabe usa una disposición de derecha a izquierda. Una instalación nueva pregunta primero el idioma. Valor predeterminado: inglés. |
 | **Documentation Language** | Define el idioma de las guías integradas. Mira más abajo. Valor predeterminado: inglés. |
-| **Hide chat Help button** (Ocultar el botón de ayuda del chat) | Oculta el botón **Help** (Ayuda) en los chats de Conversation, Roleplay y Game. Valor predeterminado: desactivado. |
+| **Chat Help button** (Botón de ayuda del chat) | Muestra el botón **Help** (Ayuda) en los chats de Conversation, Roleplay y Game. Valor predeterminado: activado. |
 | **Show Android status bar** (Mostrar la barra de estado de Android) | Mantiene visibles la hora, la batería y los iconos de notificación encima de Marinara. Solo funciona en la app de Android. Valor predeterminado: desactivado. |
 | **Achievements** | Hace el seguimiento de los logros, y muestra los avisos de desbloqueo, el marcador de Home y el widget. Mira [Logros](../home/achievements.md). Valor predeterminado: activado. |
 | **Music Player** | Muestra el Music Player compacto. Necesita el agente **Music DJ** de **Agents → Agent Organizer** (Organizador de agentes), y permanece atenuado hasta que lo instales. Mira [Música](../media/music.md). Valor predeterminado: activado. |
@@ -118,7 +118,7 @@ Ajustes de **Settings → General → Input & Editing**:
 | **Up arrow edits last message** | Pulsa la flecha arriba en una entrada vacía para editar el mensaje más reciente, tuyo o del personaje. |
 | **Double-click edits messages in Roleplay** (Doble clic para editar mensajes) | Haz doble clic en un mensaje de Roleplay para editarlo.                                                                             |
 
-La sección **Responses** tiene **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (Añadir una línea nueva antes del texto de /continue; activado de forma predeterminada) y **Messages per page**. Mira [Enviar y transmitir mensajes](../chats/sending-and-streaming.md). Para las acciones de mensaje, mira [Acciones de mensaje](../chats/messages.md).
+La sección **Responses** tiene **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (Añadir una línea nueva antes del texto de /continue; activado de forma predeterminada) y **Messages per page**. Mira [Enviar y transmitir mensajes](../chats/sending-and-streaming.md). Para las acciones de mensaje, mira [Acciones de mensaje](../chats/messages.md).
 
 ### Text Rules
 

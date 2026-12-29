@@ -111,7 +111,7 @@ Ein Einstellungsprofil ist ein gespeichertes Bündel von Chat-Einstellungen, das
 
 Diese Schaltflächen sitzen in der Titelleiste.
 
-- **Help** (das **?**) blendet Beschriftungen ein, die die Bedienelemente des Chats erklären. Am Telefon schließt es zuerst Chat Settings. Zum Ausblenden schaltest du **Settings → General → App Behavior → Hide chat Help button** ein.
+- **Help** (das **?**) blendet Beschriftungen ein, die die Bedienelemente des Chats erklären. Am Telefon schließt es zuerst Chat Settings. Zum Ausblenden schaltest du **Settings → General → App Behavior → Chat Help button** aus.
 - **Ansicht zurücksetzen** (der kreisförmige Pfeil) fragt nach einer Bestätigung und stellt dann die ursprüngliche Anordnung dieses Chats wieder her. Siehe [Jeder Chat behält seine eigene Anordnung](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Lieblingsanordnung** (der Stern) speichert diese Anordnung für neue Chats. Siehe [Eine Anordnung für neue Chats wählen](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (der Würfel) schaltet das Panel in einem Roleplay-Chat mit Agenten oder Advanced Memory ein und aus. Am Computer öffnet es sich neben dem Chat. Am Telefon oder Tablet öffnet es eine verschiebbare Schaltfläche. Der Würfel ändert auch die Einstellung Tracker Panel unter **Settings → Appearance**.

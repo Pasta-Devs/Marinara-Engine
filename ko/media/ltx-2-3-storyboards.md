@@ -88,7 +88,7 @@ Marinara는 `%length_s%`, `%global_prompt%`, `%local_prompts%`, `%segment_length
 1. 상단 바에서 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요.
 2. 종류 버튼에서 **Video**(동영상)를 클릭하고 **ComfyUI**를 고르세요.
 3. **Address**(주소)를 입력하세요. ComfyUI가 같은 컴퓨터에서 돌아간다면 보통 `http://127.0.0.1:8188`입니다. **Connect**(연결)를 클릭하세요.
-4. **Video**에 체크하고 그 행에 모델 이름을 입력한 다음 **Done**(완료)을 클릭하세요. 이름은 워크플로가 `%model%`을 쓸 때만 의미가 있습니다.
+4. **Video**에 체크하고 **Done**(완료)을 클릭하세요. 모델 입력란은 비워 두어도 됩니다. 워크플로가 `%model%`을 쓸 때만 이름을 입력하세요.
 5. 계정의 동영상 모델을 열고 API 형식 워크플로 전체를 **ComfyUI workflow (required)**(ComfyUI 워크플로, 필수)에 붙여넣으세요.
 6. 저VRAM 첫 테스트에서는 **Video defaults**(동영상 기본값)에서 기본 길이 6초, **16:9**, 480p를 고르세요.
 7. **Save**(저장)를 클릭하세요.

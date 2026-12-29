@@ -163,7 +163,7 @@ A busca das configurações, a omnibar e a Professor Mari leem os nomes das conf
 `packages/client/src/lib/settings-registry.ts`. Cada controle ali tem uma `labelKey` e uma `descriptionKey` ao lado
 do `label` e da `description` em inglês. Reutilize a chave existente do controle quando o texto em inglês for o mesmo; caso contrário,
 acrescente `settings.search.<id>.label` ou `.description` ao `en.json`, com o id do controle em camelCase (por exemplo,
-`settings.search.hideChatHelpButton.description`). `pnpm localization:check` falha quando um controle não tem
+`settings.search.musicPlayer.description`). `pnpm localization:check` falha quando um controle não tem
 chave, quando falta uma chave no `en.json` ou quando o inglês do registro não corresponde mais ao texto do `en.json`.
 
 ## Interfaces de Agentes que você baixa

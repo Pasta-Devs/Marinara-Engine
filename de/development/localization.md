@@ -168,7 +168,7 @@ Die Einstellungssuche, die Omnibar und Professor Mari lesen die Namen der Einste
 `packages/client/src/lib/settings-registry.ts`. Jedes Bedienelement dort trägt neben seinem englischen `label` und seiner
 `description` einen `labelKey` und einen `descriptionKey`. Verwende den vorhandenen Schlüssel des Bedienelements weiter, wenn
 sein englischer Text gleich ist; andernfalls ergänze `settings.search.<id>.label` oder `.description` in `en.json`, mit der
-ID des Bedienelements in camelCase (zum Beispiel `settings.search.hideChatHelpButton.description`). `pnpm localization:check`
+ID des Bedienelements in camelCase (zum Beispiel `settings.search.musicPlayer.description`). `pnpm localization:check`
 schlägt fehl, wenn ein Bedienelement keinen Schlüssel hat, wenn ein Schlüssel in `en.json` fehlt oder wenn das Englisch der
 Registry nicht mehr mit dem Text in `en.json` übereinstimmt.
 

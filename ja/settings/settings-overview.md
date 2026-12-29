@@ -56,7 +56,7 @@
 | --- | --- |
 | **Language** | 画面の表示言語を設定します。モデルへのプロンプトやチャットの内容は変わりません。まだ翻訳されていないテキストは英語で表示されます。アラビア語では右から左に読むレイアウトになります。新しくインストールしたときは、最初に言語を尋ねられます。デフォルトは英語です。 |
 | **Documentation Language** | 組み込みのガイドの言語を設定します。下記を参照してください。デフォルトは英語です。 |
-| **Hide chat Help button** | Conversation、Roleplay、Gameのチャットから**Help**ボタンを隠します。デフォルトはオフです。 |
+| **Chat Help button** | Conversation、Roleplay、Gameのチャットに**Help**ボタンを表示します。デフォルトはオンです。 |
 | **Show Android status bar** | 時刻、バッテリー、通知アイコンをMarinaraの上に表示したままにします。Androidアプリでだけ働きます。デフォルトはオフです。 |
 | **Achievements** | 実績を記録し、解除の通知、ホームのブックマーク、ウィジェットを表示します。[実績](../home/achievements.md)を参照してください。デフォルトはオンです。 |
 | **Music Player** | コンパクトなMusic Playerを表示します。**Agents → Agent Organizer**の**Music DJ**エージェントが必要で、インストールするまでグレー表示のままです。[Music DJ](../media/music.md)を参照してください。デフォルトはオンです。 |
@@ -120,7 +120,7 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 | **Up arrow edits last message** | 入力欄が空の状態でUp Arrowを押すと、自分のものでもキャラクターのものでも、最新のメッセージを編集できます。 |
 | **Double-click edits messages in Roleplay**(ダブルクリックでメッセージを編集) | Roleplayのメッセージをダブルクリックすると編集できます。 |
 
-**Responses**セクションには、**Enable streaming**、**Streaming speed**、**Trim incomplete sentences from the response**、**Add a new line before /continue text**(デフォルトでオン)、**Messages per page**があります。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。メッセージの操作については、[メッセージの操作](../chats/messages.md)を参照してください。
+**Responses**セクションには、**Stream responses**、**Streaming speed**、**Trim incomplete sentences from the response**、**Add a new line before /continue text**(デフォルトでオン)、**Messages per page**があります。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。メッセージの操作については、[メッセージの操作](../chats/messages.md)を参照してください。
 
 ### Text Rules
 

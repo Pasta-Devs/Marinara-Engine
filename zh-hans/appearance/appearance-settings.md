@@ -64,7 +64,7 @@
 - **Sidebar side**(侧边栏位置) 把侧边栏固定在窗口的 **Right**(右侧，默认) 或 **Left**(左侧)。选择 **Left** 时，顶栏也会镜像排列：**Chats** 和面板按钮移到左侧，**Home**(主页) 移到右侧。手机和平板上的顶栏同样会镜像排列：在竖屏手机上，**More**(更多) 按钮移到左侧，它的菜单也从左侧打开。面板仍以全屏方式打开。
 - **Compact app header**(紧凑应用顶栏) 把顶栏和 **Home** 选项卡放在同一行。空间不足时，固定的应用优先显示。
 - **Full-width top bar**(全宽顶栏) 把桌面端侧边栏和停靠窗口放在顶栏下方，让顶栏按钮保持原位。
-- **Disable seasonal Engine themes**(禁用 ME 节日主题) 关闭节日装饰和 Mari 的自动切换，不改变节日 Mari 的解锁时间。
+- **Seasonal themes**(节日主题，默认开启) 会在节日期间挂上装饰并切换 Mari。关闭后，节日 Mari 仍会在同样的日子解锁。
 - **Chat Settings in the top bar**(将聊天设置放到顶栏，默认关闭) 在手机或不足 768 像素宽的窗口上，把 **Chat Settings** 按钮从聊天上方移到顶栏，放在 **More** 旁边。所有聊天模式都适用。窗口较宽时，按钮仍然浮在聊天上方。
 
 <a id="chat-widget-style"></a>

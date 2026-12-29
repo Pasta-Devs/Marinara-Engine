@@ -13,7 +13,7 @@ Game Modeと**Animate illustration**は必ず画像から始まるため、先�
 1. 上部バーの**Connections**(接続)をクリックし、続いて**Add**(追加)をクリックします。**Add account**(アカウントの追加)ウィンドウが開きます。
 2. 種類のボタンで**Video**(動画)をクリックし、サービスを選びます。サービスの一覧は下にあります。
 3. クラウドサービスの場合は、APIキーを貼り付けます。ローカルのComfyUIには不要です。SwarmUIでは、サーバーでアカウントが必要な場合にだけSwarm Auth Tokenが要ります。
-4. **Connect**(接続)をクリックします。**Found in … — use it for:**(見つかったモデルの用途)で**Video**にチェックを入れます。その行に空の欄がある場合は、モデルIDを入力します。**Done**(完了)をクリックします。NanoGPTにはデフォルトがないため、一覧から1つ選んでください。ComfyUIでモデルが意味を持つのは、ワークフローが`%model%`を使う場合だけです。それ以外は、どんな名前でもかまいません。SwarmUIでは、自分のサーバーにあるモデルを入力します。
+4. **Connect**(接続)をクリックします。**Found in … — use it for:**(見つかったモデルの用途)で**Video**にチェックを入れます。その行に空の欄がある場合は、モデルIDを入力します。**Done**(完了)をクリックします。NanoGPTにはデフォルトがないため、一覧から1つ選んでください。ComfyUIとSwarmUIでは、この欄は空のままでかまいません。ワークフローが`%model%`を使う場合だけ、モデルを入力します。
 5. 動画モデルを開き、**Test video**(動画をテスト)をクリックして確認します。
 
 各サービスは、デフォルトのアドレスと、該当する場合はデフォルトのモデルを自動で入力します。NanoGPTにはデフォルトのモデルがないため、1つ選んでください。
@@ -35,9 +35,11 @@ Game Modeと**Animate illustration**は必ず画像から始まるため、先�
 
 **SwarmUI**では、Marinaraが`http://127.0.0.1:7801`を入力します。API形式の動画ワークフローを**ComfyUI workflow (required)**に貼り付けます。SwarmUIでは`%reference_image_name%`のプレースホルダーを使えないため、`%reference_image%`を使ってください。サーバーでアカウントが必要な場合は、**API key**(APIキー)にSwarm Auth Tokenを貼り付けます。
 
+<a id="make-it-the-default-video-model"></a>
+
 ### デフォルトの動画モデルにする
 
-チャットに独自の動画モデルがないときに使う動画モデルを決めるには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Video**(動画)の役割を設定します。ConversationチャットのChat Settingsでは、これが**Default video provider**と表示されます。チャットのモデルもデフォルトもない場合、動画の操作時にモデルを選ぶよう警告が表示されます。
+チャットに独自の動画モデルがないときに使う動画モデルを決めるには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Video**(動画)の役割を設定します。Chat SettingsとGameの設定ウィザードでは、これが**Default video provider**と表示されます。チャットのモデルもデフォルトもない場合、動画の操作時にモデルを選ぶよう警告が表示されます。
 
 ### Video prompting instructions
 
@@ -88,6 +90,8 @@ Gallery上部の操作列にある**Video**は、`/video`と同じく、最新�
 完成したクリップは、画像がそれより前の返信のものでも、最新の返信の下でその場で再生されます。クリップが自動でフローティングウィンドウに開くことはありません。フローティング表示にするには、**Videos**の**Pin video to chat**(動画をチャットにピン留め)を使います。メッセージからクリップを外すには、その**X**ボタンを使います。外したクリップはGalleryに残ります。
 
 ### Game Modeの場合
+
+始める前に: **Chat Settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator)で**Enable Scene Videos**をオンにしてください。新しいゲームではオフになっていて、オフの間はGalleryに動画のボタンが表示されません。
 
 1. ゲームにシーンのイラストがあることを確かめます。**Illustrate**で作れます。クリップは最新のイラストから始まります。
 2. Gallery上部の操作列で**Video**をクリックします。
@@ -156,7 +160,7 @@ Game Modeには、シーン動画を作る2つ目の場所として**Game Assets
 2. **Generate video**(「Generate a scene video from the latest illustration」)をクリックします。
 3. 完成すると、いちばん新しいクリップがそこで再生されます。
 
-**Generate video**は、ゲームに動画モデルとシーンのイラストの両方がそろうまで押せません。早すぎるタイミングでクリックすると、「Choose a Video Generation connection in Game Settings first.」(ゲームに動画モデルを設定してください)や、「Generate a scene illustration before generating a scene video.」と表示されることがあります。クリップの生成に失敗すると、パネルに「Scene video generation failed.」と表示されます。もう一度試し、それでも失敗が続く場合はキーを確認してください。
+**Generate video**は、**Enable Scene Videos**がオンのときに表示されます。シーンのイラストと動画モデル(ゲーム独自のもの、またはデフォルトの**Video**モデル)がそろうまで押せません。Galleryでは、「Choose a Video Generation connection in Game Settings first.」(ゲームの動画モデルを選ぶか、デフォルトを設定してください)や、「Generate a scene illustration before generating a scene video.」と表示されることがあります。クリップの生成に失敗すると、パネルに「Scene video generation failed.」と表示されます。もう一度試し、それでも失敗が続く場合はキーを確認してください。
 
 ## チャットで使う動画モデルを選ぶ
 
@@ -186,7 +190,7 @@ Game Modeのチャットを作成するとき、**Illustrator**をオンにす�
 
 ### 「Choose a Video Generation connection」と表示される
 
-チャットに動画モデルがありません。**Chat Settings → Agents → Illustrator → Scene Videos**を開いて選んでください。Game Modeでは、先にそこで**Enable Scene Videos**をオンにします。一覧が空の場合は、**Connections**(接続)で追加します。
+チャットに動画モデルがなく、デフォルトもありません。**Chat Settings → Agents → Illustrator → Scene Videos**(チャット設定 → エージェント → Illustrator → シーン動画)を開いて選ぶか、[デフォルトを設定](#make-it-the-default-video-model)してください。Game Modeでは、先にそこで**Enable Scene Videos**をオンにします。一覧が空の場合は、**Connections**(接続)で追加します。
 
 ### 「Generate a scene illustration before generating a scene video」と表示される
 

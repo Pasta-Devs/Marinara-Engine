@@ -88,7 +88,7 @@ Borrar un nodo y seguir usando una exportación más antigua deja referencias a 
 1. Haz clic en **Connections** (Conexiones) en la barra superior y luego en **Add** (Añadir).
 2. Haz clic en **Video** en los chips de tipo y elige **ComfyUI**.
 3. Introduce la **Address** (Dirección), normalmente `http://127.0.0.1:8188` cuando ComfyUI se ejecuta en la misma computadora, y haz clic en **Connect** (Conectar).
-4. Marca **Video**, escribe un nombre de modelo en la fila y haz clic en **Done** (Listo). El nombre solo importa cuando el flujo de trabajo usa `%model%`.
+4. Marca **Video** y haz clic en **Done** (Listo). El campo del modelo puede quedar vacío. Escribe ahí un nombre solo cuando el flujo de trabajo usa `%model%`.
 5. Abre el modelo de video de la cuenta y pega el flujo de trabajo completo en formato API en **ComfyUI workflow (required)** (Flujo de trabajo de ComfyUI: obligatorio).
 6. Para la primera prueba con poca VRAM, elige una duración predeterminada de seis segundos, **16:9** y 480p en **Video defaults** (Valores predeterminados de video).
 7. Haz clic en **Save** (Guardar).

@@ -13,7 +13,7 @@ Szenenvideos brauchen ein Videomodell, kein Bildmodell. Fertige Clips werden mit
 1. Klick in der oberen Leiste auf **Connections** (Verbindungen) und dann auf **Add** (Hinzufügen). Das Fenster **Add account** (Konto hinzufügen) öffnet sich.
 2. Klick bei den Typ-Chips auf **Video** und wähle einen Dienst. Die Dienste stehen unten.
 3. Füge bei einem Cloud-Dienst den API-Key ein. Ein lokales ComfyUI braucht keinen. SwarmUI braucht ein Swarm Auth Token nur, wenn dein Server ein Konto verlangt.
-4. Klick auf **Connect** (Verbinden). Setz unter **Found in … — use it for:** (gefunden, verwenden für) den Haken bei **Video**. Hat die Zeile ein leeres Feld, tipp die Modell-ID ein. Klick auf **Done** (Fertig). NanoGPT hat kein Standardmodell, wähl also eines aus seiner Liste. Bei ComfyUI zählt das Modell nur, wenn der Workflow `%model%` verwendet; sonst geht jeder Name. Bei SwarmUI tippst du ein Modell von deinem Server ein.
+4. Klick auf **Connect** (Verbinden). Setz unter **Found in … — use it for:** (gefunden, verwenden für) den Haken bei **Video**. Hat die Zeile ein leeres Feld, tipp die Modell-ID ein. Klick auf **Done** (Fertig). NanoGPT hat kein Standardmodell, wähl also eines aus seiner Liste. Bei ComfyUI und SwarmUI kann das Feld leer bleiben. Tipp dort nur dann ein Modell ein, wenn dein Workflow `%model%` verwendet.
 5. Öffne das Videomodell und klick auf **Test video** (Video testen), um es zu prüfen.
 
 Jeder Dienst trägt eine Standardadresse und, wo sinnvoll, ein Standardmodell ein. NanoGPT hat kein Standardmodell, wähl also eines aus.
@@ -35,9 +35,11 @@ Für **ComfyUI** nimmst du `http://127.0.0.1:8188` und fügst einen Video-Workfl
 
 Für **SwarmUI** trägt Marinara `http://127.0.0.1:7801` ein. Füge einen Video-Workflow im API-Format in **ComfyUI workflow (required)** ein. SwarmUI kann die Platzhalter `%reference_image_name%` nicht verwenden, nimm also `%reference_image%`. Verlangt dein Server ein Konto, füge ein Swarm Auth Token in **API key** ein.
 
+<a id="make-it-the-default-video-model"></a>
+
 ### Als Standard-Videomodell festlegen
 
-Soll ein Videomodell gelten, wenn ein Chat kein eigenes hat, setze die Aufgabe **Video** im Tab **Jobs** (Aufgaben) des Panels **Connections**. In den Chat-Einstellungen einer Conversation erscheint sie als **Default video provider**. Fehlen ein Chat-Modell und ein Standard, warnen die Video-Aktionen und bitten dich, eines zu wählen.
+Soll ein Videomodell gelten, wenn ein Chat kein eigenes hat, setze die Aufgabe **Video** im Tab **Jobs** (Aufgaben) des Panels **Connections**. In den Chat-Einstellungen und im Einrichtungsassistenten eines Spiels erscheint sie als **Default video provider**. Fehlen ein Chat-Modell und ein Standard, warnen die Video-Aktionen und bitten dich, eines zu wählen.
 
 ### Anweisungen für Video-Prompts
 
@@ -88,6 +90,8 @@ Roleplay- und Game-Chats können Szenenvideos aus der Galerie erstellen. Öffne 
 Der fertige Clip läuft direkt im Chat unter der neuesten Antwort, auch wenn das Bild aus einer früheren stammt. Clips öffnen sich nicht von selbst in einem schwebenden Fenster. Soll einer schweben, nutze **Pin video to chat** (Video an den Chat anheften) unter **Videos**. Über seine Schaltfläche **X** entfernst du einen Clip aus einer Nachricht. In der Galerie bleibt er erhalten.
 
 ### Im Game Mode
+
+Bevor du anfängst: Schalte **Enable Scene Videos** unter **Chat Settings → Agents → Illustrator** ein. In einem neuen Spiel ist es aus, und solange es aus ist, zeigt die Galerie keine Video-Schaltflächen.
 
 1. Achte darauf, dass das Spiel eine Szenenillustration hat. Mit **Illustrate** (Illustrieren) erstellst du eine. Der Clip beginnt mit der neuesten.
 2. Klick auf **Video** in der Aktionsleiste oben in der Galerie.
@@ -156,7 +160,7 @@ Im Game Mode gibt es eine zweite Stelle für Szenenvideos: **Game Assets**. Klic
 2. Klick auf **Generate video** (Video generieren, „Generate a scene video from the latest illustration“).
 3. Sobald der neueste Clip fertig ist, läuft er dort.
 
-**Generate video** bleibt inaktiv, bis das Spiel sowohl ein Videomodell als auch eine Szenen-Illustration hat. Klickst du zu früh, siehst du womöglich „Choose a Video Generation connection in Game Settings first.“ (leg ein Videomodell für das Spiel fest) oder „Generate a scene illustration before generating a scene video.“ Scheitert ein Clip, zeigt das Panel „Scene video generation failed.“ Versuch es erneut, und prüf deinen Key, falls es weiter scheitert.
+**Generate video** erscheint, wenn **Enable Scene Videos** eingeschaltet ist. Die Schaltfläche bleibt inaktiv, bis es eine Szenen-Illustration und ein Videomodell gibt, entweder das eigene des Spiels oder das Standardmodell für **Video**. In der Galerie siehst du womöglich „Choose a Video Generation connection in Game Settings first.“ (wähle ein Videomodell für das Spiel oder leg einen Standard fest) oder „Generate a scene illustration before generating a scene video.“ Scheitert ein Clip, zeigt das Panel „Scene video generation failed.“ Versuch es erneut, und prüf deinen Key, falls es weiter scheitert.
 
 ## Ein Videomodell für einen Chat wählen
 
@@ -186,7 +190,7 @@ Der herunterladbare Storyboard-Agent verwandelt eine Szene in eine geordnete Fol
 
 ### „Choose a Video Generation connection“
 
-Dein Chat hat kein Videomodell. Öffne **Chat Settings → Agents → Illustrator → Scene Videos** und wähle eines. Im Game Mode schaltest du dort zuerst **Enable Scene Videos** ein. Ist die Liste leer, füge unter **Connections** eines hinzu.
+Dein Chat hat kein Videomodell, und es gibt keinen Standard. Öffne **Chat Settings → Agents → Illustrator → Scene Videos** und wähle eines, oder [leg einen Standard fest](#make-it-the-default-video-model). Im Game Mode schaltest du dort zuerst **Enable Scene Videos** ein. Ist die Liste leer, füge unter **Connections** eines hinzu.
 
 ### „Generate a scene illustration before generating a scene video“
 

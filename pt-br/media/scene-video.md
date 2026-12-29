@@ -13,7 +13,7 @@ Os vídeos de cena precisam de um modelo de vídeo, não de um modelo de imagem.
 1. Clique em **Connections** (Conexões) na barra superior e depois em **Add** (adicionar). A janela **Add account** (adicionar conta) abre.
 2. Clique em **Video** nos chips de tipo e escolha um serviço. Os serviços estão listados abaixo.
 3. Cole a chave de API de um serviço em nuvem. O ComfyUI local não precisa de chave. O SwarmUI só precisa de um Swarm Auth Token se o seu servidor exigir uma conta.
-4. Clique em **Connect** (conectar). Em **Found in … — use it for:** (encontrado, usar para), marque **Video**. Se a linha tiver um campo vazio, digite o ID do modelo. Clique em **Done** (concluir). O NanoGPT não tem modelo padrão, então escolha um na lista dele. No ComfyUI, o modelo só importa quando o fluxo de trabalho usa `%model%`; nos outros casos, qualquer nome serve. No SwarmUI, digite um modelo do seu servidor.
+4. Clique em **Connect** (conectar). Em **Found in … — use it for:** (encontrado, usar para), marque **Video**. Se a linha tiver um campo vazio, digite o ID do modelo. Clique em **Done** (concluir). O NanoGPT não tem modelo padrão, então escolha um na lista dele. No ComfyUI e no SwarmUI, o campo pode ficar vazio. Digite um modelo ali só quando o fluxo de trabalho usa `%model%`.
 5. Abra o modelo de vídeo e clique em **Test video** (testar vídeo) para conferir.
 
 Cada serviço preenche um endereço padrão e, quando faz sentido, um modelo padrão. O NanoGPT não tem modelo padrão, então escolha um.
@@ -35,9 +35,11 @@ No **ComfyUI**, use `http://127.0.0.1:8188` e cole um fluxo de trabalho de víde
 
 No **SwarmUI**, Marinara preenche `http://127.0.0.1:7801`. Cole um fluxo de trabalho de vídeo em formato de API em **ComfyUI workflow (required)**. O SwarmUI não consegue usar os marcadores `%reference_image_name%`, então use `%reference_image%`. Se o seu servidor exigir uma conta, cole um Swarm Auth Token em **API key** (chave de API).
 
+<a id="make-it-the-default-video-model"></a>
+
 ### Defina como modelo de vídeo padrão
 
-Para usar um modelo de vídeo quando o chat não tem um próprio, ajuste a tarefa **Video** na aba **Jobs** (tarefas) do painel **Connections**. No Chat Settings de um Conversation, ela aparece como **Default video provider** (provedor de vídeo padrão). Sem um modelo no chat e sem um padrão, as ações de vídeo avisam para você escolher um.
+Para usar um modelo de vídeo quando o chat não tem um próprio, ajuste a tarefa **Video** na aba **Jobs** (tarefas) do painel **Connections**. No Chat Settings e no assistente de configuração de um jogo, ela aparece como **Default video provider** (provedor de vídeo padrão). Sem um modelo no chat e sem um padrão, as ações de vídeo avisam para você escolher um.
 
 ### Video prompting instructions
 
@@ -88,6 +90,8 @@ Os chats de Roleplay e de Game Mode podem criar vídeos de cena pela galeria. Ab
 O clipe pronto toca no próprio chat, abaixo da resposta mais recente, mesmo quando a imagem veio de uma resposta anterior. Os clipes não abrem sozinhos em uma janela flutuante. Para deixar um flutuando, use **Pin video to chat** (fixar o vídeo no chat) em **Videos**. Para tirar um clipe de uma mensagem, use o botão **X** dele. O clipe continua na galeria.
 
 ### No Game Mode
+
+Antes de começar: ative **Enable Scene Videos** em **Chat Settings → Agents → Illustrator** (configurações do chat → agentes → Illustrator). Em um jogo novo a opção vem desativada e, enquanto estiver assim, a galeria não mostra botões de vídeo.
 
 1. Verifique se o jogo tem uma ilustração de cena. Use **Illustrate** (ilustrar) para criar uma. O clipe começa pela mais recente.
 2. Clique em **Video** na linha de ações no topo da galeria.
@@ -156,7 +160,7 @@ O Game Mode tem um segundo lugar para criar um vídeo de cena, o **Game Assets**
 2. Clique em **Generate video** ("Generate a scene video from the latest illustration").
 3. O clipe mais recente toca ali quando fica pronto.
 
-**Generate video** (gerar vídeo) fica inativo até o jogo ter um modelo de vídeo e uma ilustração de cena. Se você clicar cedo demais, pode ver "Choose a Video Generation connection in Game Settings first." (defina um modelo de vídeo para o jogo) ou "Generate a scene illustration before generating a scene video." Se um clipe falhar, o painel mostra "Scene video generation failed." Tente de novo e, se continuar falhando, confira a sua chave.
+**Generate video** (gerar vídeo) aparece quando **Enable Scene Videos** está ativado. Ele fica inativo até haver uma ilustração de cena e um modelo de vídeo, seja o do próprio jogo ou o modelo padrão de **Video**. Na galeria, você pode ver "Choose a Video Generation connection in Game Settings first." (escolha um modelo de vídeo para o jogo ou defina um padrão) ou "Generate a scene illustration before generating a scene video." Se um clipe falhar, o painel mostra "Scene video generation failed." Tente de novo e, se continuar falhando, confira a sua chave.
 
 ## Escolha um modelo de vídeo para um chat
 
@@ -186,7 +190,7 @@ O Storyboard Agent disponível para download transforma uma cena em imagens orde
 
 ### "Choose a Video Generation connection"
 
-O seu chat não tem modelo de vídeo. Abra **Chat Settings → Agents → Illustrator → Scene Videos** e escolha um. No Game Mode, ative ali primeiro **Enable Scene Videos**. Se a lista estiver vazia, adicione um em **Connections**.
+O seu chat não tem modelo de vídeo e não há um padrão. Abra **Chat Settings → Agents → Illustrator → Scene Videos** e escolha um, ou [defina um padrão](#make-it-the-default-video-model). No Game Mode, ative ali primeiro **Enable Scene Videos**. Se a lista estiver vazia, adicione um em **Connections**.
 
 ### "Generate a scene illustration before generating a scene video"
 

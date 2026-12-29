@@ -88,7 +88,7 @@ Jeśli usuniesz węzeł i dalej używasz starszego eksportu, zostają w nim odwo
 1. Kliknij **Connections** (Połączenia) na górnym pasku, a potem **Add** (dodaj).
 2. Kliknij **Video** wśród etykiet typów i wybierz **ComfyUI**.
 3. Wpisz **Address** (adres), zwykle `http://127.0.0.1:8188`, gdy ComfyUI działa na tym samym komputerze, i kliknij **Connect** (połącz).
-4. Zaznacz **Video**, wpisz nazwę modelu w tym wierszu i kliknij **Done** (gotowe). Nazwa ma znaczenie tylko wtedy, gdy workflow używa `%model%`.
+4. Zaznacz **Video** i kliknij **Done** (gotowe). Pole modelu może zostać puste. Wpisz tam nazwę tylko wtedy, gdy workflow używa `%model%`.
 5. Otwórz model wideo tego konta i wklej kompletny workflow w formacie API w polu **ComfyUI workflow (required)** (workflow ComfyUI, wymagany).
 6. Na pierwszy test przy małej ilości pamięci VRAM wybierz domyślną długość sześciu sekund, proporcje **16:9** i rozdzielczość 480p w sekcji **Video defaults** (domyślne ustawienia wideo).
 7. Kliknij **Save** (zapisz).

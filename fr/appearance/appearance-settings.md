@@ -65,7 +65,7 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 - **Côté de la barre latérale** ancre la barre latérale à **Droite** (par défaut) ou à **Gauche** de la fenêtre. Avec **Gauche**, la barre du haut s'inverse : **Chats** et les boutons des panneaux passent à gauche, et **Accueil** passe à droite. Sur les téléphones et les tablettes, la barre du haut s'inverse aussi : sur un téléphone tenu à la verticale, le bouton **Plus** passe à gauche et son menu s'ouvre de ce côté. Les panneaux s'y ouvrent toujours en plein écran.
 - **Compact app header** (en-tête compact de l'application) place la barre du haut et les onglets **Accueil** sur une seule ligne. Les applications épinglées passent en premier quand la place manque.
 - **Full-width top bar** (barre supérieure sur toute la largeur) place la barre latérale sur ordinateur et les fenêtres ancrées sous la barre du haut, pour que ses boutons restent en place.
-- **Désactiver les thèmes saisonniers de l'Engine** désactive les décorations des fêtes et les changements automatiques de Mari. Cela ne change pas les dates de déblocage des Maris des fêtes.
+- **Seasonal themes** (thèmes saisonniers), activé par défaut, installe des décorations et change de Mari pendant les fêtes. Les Maris des fêtes se débloquent aux mêmes dates, même quand il est désactivé.
 - **Chat Settings in the top bar** (Chat Settings dans la barre du haut), désactivé par défaut, déplace le bouton **Chat Settings** dans la barre du haut, à côté de **More**, sur un téléphone ou dans une fenêtre étroite de moins de 768 pixels. Le bouton ne flotte alors plus au-dessus du chat. Ce réglage s'applique dans tous les modes de chat. Dans une fenêtre plus large, le bouton reste flottant.
 
 ### App icon

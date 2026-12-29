@@ -132,7 +132,7 @@ Streaming pokazuje odpowiedź słowo po słowie, a nie całą naraz. Te ustawien
 
 | Ustawienie | Domyślnie | Do czego służy |
 | --- | --- | --- |
-| **Enable streaming** (włączenie streamingu) | Włączone | Pokazuje odpowiedź w trakcie pisania. Po wyłączeniu cała odpowiedź pojawia się, gdy model skończy. |
+| **Stream responses** (włączenie streamingu) | Włączone | Pokazuje odpowiedź w trakcie pisania. Po wyłączeniu cała odpowiedź pojawia się, gdy model skończy. |
 | **Streaming speed** (szybkość streamingu) | 50 | Suwak od 1 do 100. Niższa wartość to wolniejszy efekt maszyny do pisania. Nie zmienia tempa, w jakim pisze model. |
 | **Trim incomplete sentences from the response** (ucinanie niedokończonych zdań w odpowiedzi) | Wyłączone | Usuwa niedokończone ostatnie zdanie przed zapisaniem odpowiedzi. Kompletne odpowiedzi i zakończenia w stylu komendy zostają bez zmian. |
 

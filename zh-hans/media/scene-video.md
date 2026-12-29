@@ -13,7 +13,7 @@ Game Mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 1. 点击顶栏里的 **Connections**(连接)，再点击 **Add**(添加)。**Add account**(添加账号) 窗口随即打开。
 2. 在类型按钮中点击 **Video**(视频)，再选择一个服务。可用的服务列在下面。
 3. 云端服务需要粘贴 API 密钥。本地 ComfyUI 不需要。SwarmUI 只有在你的服务器要求账号时才需要 Swarm Auth Token。
-4. 点击 **Connect**(连接)。在 **Found in … — use it for:**(找到的模型用于) 下勾选 **Video**。如果那一行有空的输入框，就填入模型 ID。点击 **Done**(完成)。NanoGPT 没有默认值，所以要从它的列表里选一个。对 ComfyUI 来说，只有工作流用到 `%model%` 时模型才有意义，否则填任何名称都行。对 SwarmUI，填入你服务器上的一个模型。
+4. 点击 **Connect**(连接)。在 **Found in … — use it for:**(找到的模型用于) 下勾选 **Video**。如果那一行有空的输入框，就填入模型 ID。点击 **Done**(完成)。NanoGPT 没有默认值，所以要从它的列表里选一个。对 ComfyUI 和 SwarmUI，这个输入框可以留空。只有工作流用到 `%model%` 时，才需要在那里填模型。
 5. 打开视频模型，点击 **Test video**(测试视频) 检查它。
 
 每个服务都会填入默认地址，适用时还会填入默认模型。NanoGPT 没有默认模型，所以要自己选一个。
@@ -35,9 +35,11 @@ Game Mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 
 使用 **SwarmUI** 时，Marinara 会填入 `http://127.0.0.1:7801`。把 API 格式的视频工作流粘贴到 **ComfyUI workflow (required)** 里。SwarmUI 用不了 `%reference_image_name%` 占位符，所以要改用 `%reference_image%`。如果你的服务器要求账号，就把 Swarm Auth Token 粘贴到 **API key**(API 密钥)。
 
+<a id="make-it-the-default-video-model"></a>
+
 ### 设为默认视频模型
 
-想让没有自己视频模型的聊天也能用某个视频模型，就在 **Connections** 面板的 **Jobs**(分工) 选项卡上设置 **Video** 工作。在 Conversation 聊天的 Chat Settings(聊天设置) 里，它显示为 **Default video provider**(默认视频服务商)。既没有聊天模型也没有默认模型时，视频操作会提示你先选一个。
+想让没有自己视频模型的聊天也能用某个视频模型，就在 **Connections** 面板的 **Jobs**(分工) 选项卡上设置 **Video** 工作。在 Chat Settings(聊天设置) 和游戏的设置向导里，它显示为 **Default video provider**(默认视频服务商)。既没有聊天模型也没有默认模型时，视频操作会提示你先选一个。
 
 ### 视频提示词指令
 
@@ -88,6 +90,8 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 生成好的短片会直接在最新回复下方播放，即使图片来自更早的回复也是如此。短片不会自己在悬浮窗口里打开。想让短片悬浮显示，就在 **Videos** 下使用 **Pin video to chat**(把视频固定到聊天)。点短片的 **X** 按钮可以把它从消息里移除，它仍会留在 Gallery 里。
 
 ### 在 Game Mode 中
+
+开始之前：在 **Chat Settings → Agents → Illustrator**(聊天设置 → 智能体 → 插画师) 下打开 **Enable Scene Videos**。新游戏里它是关闭的，关闭时 Gallery 不显示视频按钮。
 
 1. 确认游戏有一张场景插图。可以用 **Illustrate**(生成插图) 生成。短片从最新的一张开始。
 2. 点击 Gallery 顶部操作行里的 **Video**。
@@ -156,7 +160,7 @@ Game Mode 还有第二个生成场景视频的地方：**Game Assets**(游戏素
 2. 点击 **Generate video**(生成视频)（“Generate a scene video from the latest illustration”）。
 3. 准备好后，最新的短片会在那里播放。
 
-游戏同时有了视频模型和场景插图后，**Generate video** 才可用。点得太早，可能会看到“Choose a Video Generation connection in Game Settings first.”（给这局游戏设置一个视频模型），或“Generate a scene illustration before generating a scene video.”短片生成失败时，面板会显示“Scene video generation failed.”再试一次；如果一直失败，检查你的密钥。
+打开 **Enable Scene Videos** 后，**Generate video** 才会显示。有了场景插图和视频模型（这局游戏自己的，或默认的 **Video** 模型）后，它才可用。在 Gallery 里，你可能会看到“Choose a Video Generation connection in Game Settings first.”（给这局游戏选一个视频模型，或设置默认模型），或“Generate a scene illustration before generating a scene video.”短片生成失败时，面板会显示“Scene video generation failed.”再试一次；如果一直失败，检查你的密钥。
 
 ## 为聊天选择视频模型
 
@@ -186,7 +190,7 @@ Game Mode 还有第二个生成场景视频的地方：**Game Assets**(游戏素
 
 ### "Choose a Video Generation connection"
 
-聊天还没有视频模型。打开 **Chat Settings → Agents → Illustrator → Scene Videos**，选一个。在 Game Mode 里，要先在那里开启 **Enable Scene Videos**。如果列表是空的，就到 **Connections** 下添加一个。
+聊天还没有视频模型，也没有默认模型。打开 **Chat Settings → Agents → Illustrator → Scene Videos**，选一个，或[设置默认模型](#make-it-the-default-video-model)。在 Game Mode 里，要先在那里开启 **Enable Scene Videos**。如果列表是空的，就到 **Connections** 下添加一个。
 
 ### "Generate a scene illustration before generating a scene video"
 

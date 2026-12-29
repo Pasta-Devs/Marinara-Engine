@@ -109,7 +109,7 @@ Un perfil de ajustes es un paquete guardado de ajustes del chat que puedes aplic
 
 Estos botones están en la barra de título.
 
-- **Help** (el **?**) muestra etiquetas que explican los controles del chat. En un teléfono, primero cierra Chat Settings. Para ocultarlo, activa **Settings → General → App Behavior → Hide chat Help button** (Configuración → General → Comportamiento de la app → Ocultar el botón de ayuda del chat).
+- **Help** (el **?**) muestra etiquetas que explican los controles del chat. En un teléfono, primero cierra Chat Settings. Para ocultarlo, desactiva **Settings → General → App Behavior → Chat Help button** (Configuración → General → Comportamiento de la app → Botón de ayuda del chat).
 - **Reset View** (la flecha circular) pide confirmación y luego restaura el diseño inicial de este chat. Consulta [Cada chat conserva su propio diseño](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (la estrella) guarda esta disposición para los chats nuevos. Consulta [Elegir un diseño para chats nuevos](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (el dado) activa o desactiva el panel en un chat de Roleplay que use agentes o Advanced Memory. En una computadora se abre junto al chat. En un teléfono o una tableta, lo abre un botón móvil. También cambia la preferencia de Tracker Panel en **Settings → Appearance** (Configuración → Apariencia).

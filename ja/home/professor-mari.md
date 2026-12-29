@@ -256,7 +256,7 @@ Professor Mariの作業中にウィンドウを閉じても構いません。上
 
 イベント中に別のMariを選ぶと、そのイベントが終わるまで選択が続きます。**Party Mari**から別のMariに切り替えても、午前4時には**After-Party Mari**に切り替わります。ハロウィンの終了時と1月4日には、いつものMariに戻ります。
 
-いつものMariのままで飾りを非表示にするには、**Settings → Appearance**（設定 → 外観）で**Disable seasonal Engine themes**（季節のテーマを無効にする）をオンにします。
+いつものMariのままで飾りを非表示にするには、**Settings → Appearance**（設定 → 外観）で**Seasonal themes**（季節のテーマ）をオフにします。
 
 ### Skills
 

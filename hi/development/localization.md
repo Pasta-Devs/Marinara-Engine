@@ -165,7 +165,7 @@ Settings सर्च, ऑम्निबार और Professor Mari सेट�
 `SETTINGS_SEARCHABLE_CONTROLS` से पढ़ते हैं। वहाँ हर कंट्रोल अपने अंग्रेज़ी `label` और `description` के साथ एक `labelKey` और एक
 `descriptionKey` रखता है। जब कंट्रोल का अंग्रेज़ी टेक्स्ट वही हो, तो उसकी मौजूदा कुंजी दोबारा इस्तेमाल करें; नहीं तो
 `en.json` में `settings.search.<id>.label` या `.description` जोड़ें, जिसमें कंट्रोल की id camelCase में हो (जैसे
-`settings.search.hideChatHelpButton.description`)। `pnpm localization:check` तब फ़ेल होता है, जब किसी कंट्रोल की कोई कुंजी न हो,
+`settings.search.musicPlayer.description`)। `pnpm localization:check` तब फ़ेल होता है, जब किसी कंट्रोल की कोई कुंजी न हो,
 जब कोई कुंजी `en.json` में न हो, या जब रजिस्ट्री का अंग्रेज़ी टेक्स्ट अब `en.json` के टेक्स्ट से मेल न खाता हो।
 
 ## डाउनलोड किए जाने वाले एजेंट इंटरफ़ेस

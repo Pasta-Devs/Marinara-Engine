@@ -252,7 +252,7 @@ Si tu actives les thèmes saisonniers, Marinara change automatiquement de Mari c
 
 Si tu choisis une autre Mari pendant un événement, elle reste jusqu'à la fin de cet événement. Même si tu remplaces **Party Mari**, **After-Party Mari** prend le relais à 4 h. Tu retrouves ta Mari habituelle après Halloween et le 4 janvier.
 
-Pour garder ta Mari habituelle et retirer les décorations, active **Disable seasonal Engine themes** (désactiver les thèmes saisonniers) dans **Settings → Appearance** (réglages → apparence).
+Pour garder ta Mari habituelle et retirer les décorations, désactive **Seasonal themes** (thèmes saisonniers) dans **Settings → Appearance** (réglages → apparence).
 
 ### Skills
 

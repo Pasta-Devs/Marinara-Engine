@@ -86,7 +86,7 @@ Si tu supprimes un nœud tout en continuant d'utiliser un ancien export, il rest
 1. Clique sur **Connections** (Connexions) dans la barre du haut, puis sur **Add** (ajouter).
 2. Clique sur **Video** dans les puces de type et choisis **ComfyUI**.
 3. Renseigne **Address** (adresse), en général `http://127.0.0.1:8188` quand ComfyUI tourne sur le même ordinateur, puis clique sur **Connect** (connecter).
-4. Coche **Video**, saisis un nom de modèle dans la ligne et clique sur **Done** (terminé). Le nom ne compte que si le workflow utilise `%model%`.
+4. Coche **Video** et clique sur **Done** (terminé). Le champ du modèle peut rester vide. N'y saisis un nom que si le workflow utilise `%model%`.
 5. Ouvre le modèle vidéo du compte et colle le workflow complet au format API dans **ComfyUI workflow (required)** (workflow ComfyUI, obligatoire).
 6. Pour le premier test en VRAM limitée, choisis une durée par défaut de six secondes, le format **16:9** et 480p dans **Video defaults** (valeurs vidéo par défaut).
 7. Clique sur **Save** (enregistrer).

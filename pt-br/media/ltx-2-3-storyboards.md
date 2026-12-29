@@ -88,7 +88,7 @@ Se você excluir um nó e continuar usando uma exportação antiga, sobram refer
 1. Clique em **Connections** (Conexões) na barra superior e depois em **Add** (adicionar).
 2. Clique em **Video** nos chips de tipo e escolha **ComfyUI**.
 3. Informe o **Address** (endereço), normalmente `http://127.0.0.1:8188` quando o ComfyUI roda no mesmo computador, e clique em **Connect** (conectar).
-4. Marque **Video**, digite um nome de modelo na linha e clique em **Done** (concluir). O nome só importa quando o workflow usa `%model%`.
+4. Marque **Video** e clique em **Done** (concluir). O campo do modelo pode ficar vazio. Digite um nome ali só quando o workflow usa `%model%`.
 5. Abra o modelo de vídeo da conta e cole o workflow completo em formato de API em **ComfyUI workflow (required)** (fluxo de trabalho do ComfyUI, obrigatório).
 6. Para o primeiro teste com pouca VRAM, escolha seis segundos de duração padrão, **16:9** e 480p em **Video defaults** (padrões de vídeo).
 7. Clique em **Save** (salvar).

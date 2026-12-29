@@ -88,7 +88,7 @@ Löschst du eine Node und nutzt weiter einen älteren Export, bleiben Verweise a
 1. Klick in der oberen Leiste auf **Connections** (Verbindungen) und dann auf **Add** (Hinzufügen).
 2. Klick bei den Typ-Chips auf **Video** und wähl **ComfyUI**.
 3. Trag die **Address** (Adresse) ein, normalerweise `http://127.0.0.1:8188`, wenn ComfyUI auf demselben Rechner läuft, und klick auf **Connect** (Verbinden).
-4. Setz den Haken bei **Video**, tipp in der Zeile einen Modellnamen ein und klick auf **Done** (Fertig). Der Name zählt nur, wenn der Workflow `%model%` verwendet.
+4. Setz den Haken bei **Video** und klick auf **Done** (Fertig). Das Modellfeld kann leer bleiben. Tipp dort nur dann einen Namen ein, wenn der Workflow `%model%` verwendet.
 5. Öffne das Videomodell des Kontos und füge den vollständigen Workflow im API-Format in **ComfyUI workflow (required)** ein.
 6. Wähle für den ersten Test mit wenig VRAM sechs Sekunden Standarddauer, **16:9** und 480p unter **Video defaults** (Video-Standardwerte).
 7. Klick auf **Save** (Speichern).

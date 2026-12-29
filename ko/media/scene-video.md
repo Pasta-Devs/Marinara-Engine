@@ -13,7 +13,7 @@ Game Mode와 **Animate illustration**(삽화 애니메이션 만들기)은 항�
 1. 상단 바에서 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요. **Add account**(계정 추가) 창이 열립니다.
 2. 종류 버튼에서 **Video**(동영상)를 클릭하고 서비스를 고르세요. 서비스 목록은 아래에 있습니다.
 3. 클라우드 서비스라면 API 키를 붙여넣으세요. 로컬 ComfyUI에는 필요 없습니다. SwarmUI는 서버에 계정이 필요한 경우에만 Swarm Auth Token이 필요합니다.
-4. **Connect**(연결)를 클릭하세요. **Found in … — use it for:**(찾은 모델의 용도)에서 **Video**에 체크하세요. 그 행에 빈 입력란이 있으면 모델 ID를 입력하세요. **Done**(완료)을 클릭하세요. NanoGPT에는 기본값이 없으므로 목록에서 하나를 고르세요. ComfyUI에서는 워크플로가 `%model%`을 쓸 때만 모델이 의미가 있고, 그 밖에는 아무 이름이나 써도 됩니다. SwarmUI에서는 내 서버에 있는 모델을 입력하세요.
+4. **Connect**(연결)를 클릭하세요. **Found in … — use it for:**(찾은 모델의 용도)에서 **Video**에 체크하세요. 그 행에 빈 입력란이 있으면 모델 ID를 입력하세요. **Done**(완료)을 클릭하세요. NanoGPT에는 기본값이 없으므로 목록에서 하나를 고르세요. ComfyUI와 SwarmUI에서는 입력란을 비워 두어도 됩니다. 워크플로가 `%model%`을 쓸 때만 모델을 입력하세요.
 5. 동영상 모델을 열고 **Test video**(영상 테스트)를 클릭해 확인하세요.
 
 서비스마다 기본 주소를 채우고, 해당하는 경우 기본 모델도 채웁니다. NanoGPT에는 기본 모델이 없으므로 하나를 고르세요.
@@ -35,9 +35,11 @@ Game Mode와 **Animate illustration**(삽화 애니메이션 만들기)은 항�
 
 **SwarmUI**를 고르면 Marinara가 `http://127.0.0.1:7801`을 채웁니다. API 형식의 동영상 워크플로를 **ComfyUI workflow (required)**에 붙여넣으세요. SwarmUI는 `%reference_image_name%` 플레이스홀더를 쓸 수 없으므로 `%reference_image%`를 쓰세요. 서버에 계정이 필요하다면 **API key**(API 키)에 Swarm Auth Token을 붙여넣으세요.
 
+<a id="make-it-the-default-video-model"></a>
+
 ### 기본 동영상 모델로 지정하기
 
-채팅에 자체 동영상 모델이 없을 때 쓸 모델을 정하려면 **Connections** 패널의 **Jobs**(작업) 탭에서 **Video** 작업을 설정하세요. Conversation 채팅의 Chat Settings(채팅 설정)에는 이 값이 **Default video provider**(기본 동영상 연결)로 표시됩니다. 채팅 모델도 기본값도 없으면 동영상 동작을 할 때 모델을 고르라는 경고가 표시됩니다.
+채팅에 자체 동영상 모델이 없을 때 쓸 모델을 정하려면 **Connections** 패널의 **Jobs**(작업) 탭에서 **Video** 작업을 설정하세요. Chat Settings(채팅 설정)와 게임 설정 마법사에는 이 값이 **Default video provider**(기본 동영상 연결)로 표시됩니다. 채팅 모델도 기본값도 없으면 동영상 동작을 할 때 모델을 고르라는 경고가 표시됩니다.
 
 ### 동영상 프롬프트 지시문
 
@@ -88,6 +90,8 @@ Gallery 위쪽 동작 줄의 **Video**는 `/video`와 마찬가지로 가장 최
 완성된 클립은 그림이 더 이전 답변에서 나왔더라도 가장 최근 답변 아래에서 바로 재생됩니다. 클립이 저절로 떠 있는 창으로 열리지는 않습니다. 떠 있는 창으로 띄우려면 **Videos**에서 **Pin video to chat**(비디오를 채팅에 고정)을 쓰세요. 메시지에서 클립을 없애려면 클립의 **X** 버튼을 누르세요. 클립은 Gallery에 남습니다.
 
 ### Game Mode에서
+
+시작하기 전에: **Chat Settings → Agents → Illustrator**(채팅 설정 → 에이전트 → Illustrator)에서 **Enable Scene Videos**를 켜세요. 새 게임에서는 꺼져 있으며, 꺼져 있는 동안에는 Gallery에 동영상 버튼이 없습니다.
 
 1. 게임에 장면 일러스트가 있는지 확인하세요. **Illustrate**(이미지 생성)로 만들 수 있습니다. 클립은 가장 최근 일러스트에서 시작합니다.
 2. Gallery 위쪽 동작 줄에서 **Video**를 클릭하세요.
@@ -156,7 +160,7 @@ Game Mode에는 장면 동영상을 만드는 곳이 하나 더 있습니다. �
 2. **Generate video**(영상 생성) 버튼("Generate a scene video from the latest illustration")을 클릭하세요.
 3. 준비되면 가장 최근 클립이 그곳에서 재생됩니다.
 
-**Generate video**는 게임에 동영상 모델과 장면 일러스트가 모두 있을 때까지 비활성 상태입니다. 너무 일찍 클릭하면 "Choose a Video Generation connection in Game Settings first."(게임에 쓸 동영상 모델을 설정하세요)나 "Generate a scene illustration before generating a scene video."가 표시될 수 있습니다. 클립 생성이 실패하면 패널에 "Scene video generation failed."가 표시됩니다. 다시 시도하고, 계속 실패하면 키를 확인하세요.
+**Generate video**는 **Enable Scene Videos**가 켜져 있을 때 표시됩니다. 장면 일러스트와 동영상 모델(게임 자체 모델 또는 기본 **Video** 모델)이 모두 있을 때까지 비활성 상태입니다. Gallery에서는 "Choose a Video Generation connection in Game Settings first."(게임에 쓸 동영상 모델을 고르거나 기본 모델을 지정하세요)나 "Generate a scene illustration before generating a scene video."가 표시될 수 있습니다. 클립 생성이 실패하면 패널에 "Scene video generation failed."가 표시됩니다. 다시 시도하고, 계속 실패하면 키를 확인하세요.
 
 ## 채팅에 쓸 동영상 모델 고르기
 
@@ -186,7 +190,7 @@ Game Mode 채팅을 만들 때는 설정 마법사의 **Features** 단계에서 
 
 ### "Choose a Video Generation connection"
 
-채팅에 동영상 모델이 없습니다. **Chat Settings → Agents → Illustrator → Scene Videos**를 열고 모델을 고르세요. Game Mode에서는 먼저 거기서 **Enable Scene Videos**를 켜세요. 목록이 비어 있으면 **Connections**에서 하나를 추가하세요.
+채팅에 동영상 모델이 없고 기본 모델도 없습니다. **Chat Settings → Agents → Illustrator → Scene Videos**를 열고 모델을 고르거나 [기본 모델을 지정](#make-it-the-default-video-model)하세요. Game Mode에서는 먼저 거기서 **Enable Scene Videos**를 켜세요. 목록이 비어 있으면 **Connections**에서 하나를 추가하세요.
 
 ### "Generate a scene illustration before generating a scene video"
 

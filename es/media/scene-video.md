@@ -13,7 +13,7 @@ Los videos de escena necesitan un modelo de video, no un modelo de imagen. Los c
 1. Haz clic en **Connections** (Conexiones) en la barra superior y luego en **Add** (Añadir). Se abre la ventana **Add account** (Añadir cuenta).
 2. Haz clic en **Video** en los chips de tipo y elige un servicio. Los servicios se enumeran abajo.
 3. Pega la API key (clave de API) de un servicio en la nube. La versión local de ComfyUI no necesita ninguna. SwarmUI necesita un Swarm Auth Token solo si tu servidor requiere una cuenta.
-4. Haz clic en **Connect** (Conectar). En **Found in … — use it for:** (Encontrado en…, úsalo para:), marca **Video**. Si la fila tiene un campo vacío, escribe el ID del modelo. Haz clic en **Done** (Listo). NanoGPT no tiene modelo predeterminado, así que elige uno de su lista. Para ComfyUI, el modelo solo importa cuando el flujo de trabajo usa `%model%`; en los demás casos sirve cualquier nombre. Para SwarmUI, escribe un modelo de tu servidor.
+4. Haz clic en **Connect** (Conectar). En **Found in … — use it for:** (Encontrado en…, úsalo para:), marca **Video**. Si la fila tiene un campo vacío, escribe el ID del modelo. Haz clic en **Done** (Listo). NanoGPT no tiene modelo predeterminado, así que elige uno de su lista. Para ComfyUI y SwarmUI, el campo puede quedar vacío. Escribe ahí un modelo solo cuando tu flujo de trabajo usa `%model%`.
 5. Abre el modelo de video y haz clic en **Test video** (Probar video) para comprobarlo.
 
 Cada servicio rellena una dirección predeterminada y, cuando corresponde, un modelo predeterminado. NanoGPT no tiene modelo predeterminado, así que elige uno.
@@ -35,9 +35,11 @@ Para **ComfyUI**, usa `http://127.0.0.1:8188` y pega un flujo de trabajo de vide
 
 Para **SwarmUI**, Marinara rellena `http://127.0.0.1:7801`. Pega un flujo de trabajo de video en formato API en **ComfyUI workflow (required)**. SwarmUI no puede usar los marcadores de posición `%reference_image_name%`, así que usa `%reference_image%`. Si tu servidor requiere una cuenta, pega un Swarm Auth Token en **API key**.
 
+<a id="make-it-the-default-video-model"></a>
+
 ### Convertirlo en el modelo de video predeterminado
 
-Para usar un modelo de video cuando un chat no tiene uno propio, establece la tarea **Video** en la pestaña **Jobs** (Tareas) del panel **Connections**. Los Chat Settings (Ajustes del chat) de una Conversation lo muestran como **Default video provider** (Proveedor de video predeterminado). Sin un modelo del chat y sin un predeterminado, las acciones de video muestran un aviso para que elijas uno.
+Para usar un modelo de video cuando un chat no tiene uno propio, establece la tarea **Video** en la pestaña **Jobs** (Tareas) del panel **Connections**. Los Chat Settings (Ajustes del chat) y el asistente de configuración de una partida lo muestran como **Default video provider** (Proveedor de video predeterminado). Sin un modelo del chat y sin un predeterminado, las acciones de video muestran un aviso para que elijas uno.
 
 ### Instrucciones para los prompts de video
 
@@ -88,6 +90,8 @@ Los chats de Roleplay y de Game Mode pueden crear videos de escena desde la Gall
 El clip terminado se reproduce en línea debajo de la respuesta más reciente, incluso cuando la imagen venía de una anterior. Los clips no se abren solos en una ventana flotante. Para abrir uno en una ventana flotante, usa **Pin video to chat** (Fijar video al chat) en **Videos**. Para quitar un clip de un mensaje, usa su botón **X**. El clip sigue en la Gallery.
 
 ### En Game Mode
+
+Antes de empezar: activa **Enable Scene Videos** en **Chat Settings → Agents → Illustrator** (Ajustes del chat → Agentes → Illustrator). En una partida nueva está desactivado y, mientras lo esté, la Gallery no muestra botones de video.
 
 1. Asegúrate de que el juego tenga una ilustración de escena. Usa **Illustrate** (Ilustrar) para crear una. El clip empieza a partir de la más reciente.
 2. Haz clic en **Video** en la fila de acciones de la parte superior de la Gallery.
@@ -156,7 +160,7 @@ Game Mode tiene un segundo lugar para crear un video de escena: **Game Assets** 
 2. Haz clic en **Generate video** (Generar video; "Generate a scene video from the latest illustration").
 3. El clip más reciente se reproduce allí cuando está listo.
 
-**Generate video** permanece inactivo hasta que el juego tenga tanto un modelo de video como una ilustración de escena. Si haces clic demasiado pronto, puedes ver "Choose a Video Generation connection in Game Settings first." (configura un modelo de video para el juego) o "Generate a scene illustration before generating a scene video." Si un clip falla, el panel muestra "Scene video generation failed." Vuelve a intentarlo y revisa tu clave si sigue fallando.
+**Generate video** aparece cuando **Enable Scene Videos** está activado. Permanece inactivo hasta que haya una ilustración de escena y un modelo de video, ya sea el del propio juego o el modelo predeterminado de **Video**. En la Gallery puedes ver "Choose a Video Generation connection in Game Settings first." (elige un modelo de video para el juego o establece uno predeterminado) o "Generate a scene illustration before generating a scene video." Si un clip falla, el panel muestra "Scene video generation failed." Vuelve a intentarlo y revisa tu clave si sigue fallando.
 
 ## Elegir un modelo de video para un chat
 
@@ -186,7 +190,7 @@ El agente descargable Storyboard convierte una escena en imágenes ordenadas de 
 
 ### "Choose a Video Generation connection"
 
-Tu chat no tiene un modelo de video. Abre **Chat Settings → Agents → Illustrator → Scene Videos** y elige uno. En Game Mode, activa ahí primero **Enable Scene Videos**. Si la lista está vacía, añade uno en **Connections**.
+Tu chat no tiene un modelo de video y no hay ninguno predeterminado. Abre **Chat Settings → Agents → Illustrator → Scene Videos** y elige uno, o [establece uno predeterminado](#make-it-the-default-video-model). En Game Mode, activa ahí primero **Enable Scene Videos**. Si la lista está vacía, añade uno en **Connections**.
 
 ### "Generate a scene illustration before generating a scene video"
 

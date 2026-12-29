@@ -256,7 +256,7 @@ Com os temas sazonais ativados, o Marinara troca a Mari automaticamente todos os
 
 Se você escolher outra Mari durante um evento, ela fica até o fim desse evento. Mesmo que você troque a **Party Mari** por outra, a **After-Party Mari** assume às 4h. A Mari que você costuma usar volta depois do Halloween e no dia 4 de janeiro.
 
-Para manter a Mari de sempre e ocultar a decoração, ative **Disable seasonal Engine themes** (desativar os temas sazonais) em **Settings → Appearance** (configurações → aparência).
+Para manter a Mari de sempre e ocultar a decoração, desative **Seasonal themes** (temas sazonais) em **Settings → Appearance** (configurações → aparência).
 
 ### Skills
 

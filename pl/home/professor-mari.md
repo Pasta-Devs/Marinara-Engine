@@ -250,7 +250,7 @@ Gdy motywy sezonowe są włączone, aplikacja Marinara Engine co roku automatycz
 
 Jeśli podczas wydarzenia wybierzesz inną Mari, zostanie ona do końca tego wydarzenia. Nawet jeśli zastąpisz **Party Mari** inną wersją, o 4:00 pojawi się **After-Party Mari**. Po Halloween i 4 stycznia wróci Mari, której zwykle używasz.
 
-Aby zachować swoją zwykłą Mari i ukryć dekoracje, włącz **Disable seasonal Engine themes** (wyłącz motywy sezonowe) w **Settings → Appearance** (ustawienia → wygląd).
+Aby zachować swoją zwykłą Mari i ukryć dekoracje, wyłącz **Seasonal themes** (motywy sezonowe) w **Settings → Appearance** (ustawienia → wygląd).
 
 ### Dokumenty Skill
 

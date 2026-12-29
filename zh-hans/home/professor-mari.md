@@ -256,7 +256,7 @@ Send now 只适用于纯文字。带文件、`@` 链接或从编辑器交给她�
 
 如果你在活动期间改选了其他 Mari，她会留到这次活动结束。即使你换掉了 **Party Mari**，凌晨 4 点也会自动切换到 **After-Party Mari**。万圣节活动结束时和 1 月 4 日，系统会切回你平时使用的 Mari。
 
-如果想保留平时使用的 Mari 并隐藏装饰，请在 **Settings → Appearance**(设置 → 外观)中开启 **Disable seasonal Engine themes**(禁用节日主题)。
+如果想保留平时使用的 Mari 并隐藏装饰，请在 **Settings → Appearance**(设置 → 外观)中关闭 **Seasonal themes**(节日主题)。
 
 ### Skill
 
