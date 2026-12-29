@@ -4,10 +4,10 @@ Ta strona pomoże ci zaprojektować arkusz postaci zestawu zasad: atrybuty, umie
 
 ## Arkusz
 
-- `sections` grupuje rzeczy w edytorze. Pola, wartości pochodne i listy wskazują przez `section` sekcję, w której się znajdują; mogą to robić także atrybuty, umiejętności i rzuty obronne. Edytor, arkusz w grze i blok arkusza dla Game Master pokazują je wtedy pod tym nagłówkiem (arkusz, który nie wskazuje dla nich sekcji, pokazuje je dokładnie tak jak wcześniej). Sekcja może też mieć regułę `untrained` (niżej).
+- `sections` grupuje rzeczy w edytorze. Pola, wartości pochodne i listy wskazują przez `section` sekcję, w której się znajdują; mogą to robić także atrybuty, umiejętności i rzuty obronne. Edytor, arkusz w grze i blok arkusza dla Game Master pokazują je wtedy pod tym nagłówkiem (arkusz, który nie wskazuje dla nich sekcji, pokazuje je pod ich zwykłymi nagłówkami). Sekcja może też mieć regułę `untrained` (niżej).
 - `abilities` to podstawowe cechy. `skills` i `saves` mogą wskazywać atrybut używany przy rzucie, `cap` i regułę `untrained` (niżej).
 - `fields` to pojedyncze wartości. Typy: `number`, `text`, `longtext`, `boolean`, `enum` (stała lista wyborów) i `dice` (tekst taki jak `1d8`). Pole lub kolumna listy typu `text` może dodać `suggestions` (Capability API 1.796): do 40 słów oferowanych pod nim jako kafelki. Kliknięcie kafelka dodaje słowo do tekstu pola, a gracze nadal mogą wpisywać dowolny tekst, np. wybierając ulubionych wrogów łowcy spośród typów stworzeń. Takie pole może też określać liczbę słów do wybrania przez `pick` (Capability API 1.797), wartość odczytywaną z arkusza postaci, np. wartość pochodną określającą liczbę rosnącą wraz z poziomem klasy: edytor wyświetla "Choose N", pokazuje, ile wybrano, i przestaje oferować kolejne kafelki po wybraniu N słów, choć nigdy nie odrzuca wpisywanego tekstu.
-- Wartości `derived` oblicza się z innych wartości i nie można ich nadpisać ręcznie. Arkusz może mieć ich do 800 (Capability API 1.729; 400 od 1.111, 240 od 1.88, 120 od 1.84, 60 wcześniej); pakiet z więcej niż 240 deklaruje 1.111, a pakiet z więcej niż 400 deklaruje 1.729. Operacje to `sum`, `min`, `max`, `scale` (mnożenie przez stałą liczbę i zaokrąglanie), `multiply` (od dwóch do sześciu wartości mnożonych przez siebie, np. modyfikator Constitution razy poziom; Capability API 1.82), `stepTable` (wyszukanie w progach, jak poziom wyznaczający premię biegłości) oraz `enumTable` (liczba dla każdej wartości pola wyliczeniowego lub stanu bieżącego; zobacz niżej Stany bieżące).
+- Wartości `derived` oblicza się z innych wartości i nie można ich nadpisać ręcznie. Arkusz może mieć ich do 800 (Capability API 1.729; 400 od 1.111, 240 od 1.88, 120 od 1.84, 60 wcześniej); pakiet z więcej niż 240 deklaruje 1.111, a pakiet z więcej niż 400 deklaruje 1.729. Operacje to `sum`, `min`, `max`, `scale` (mnożenie przez stałą liczbę i zaokrąglanie), `multiply` (od dwóch do sześciu wartości mnożonych przez siebie, np. modyfikator Constitution razy poziom; Capability API 1.82), `stepTable` (wyszukanie w progach, jak poziom wyznaczający premię biegłości), `enumTable` (liczba dla każdej wartości pola wyliczeniowego lub stanu bieżącego; zobacz niżej Stany bieżące) oraz `wordsTable` (liczba dla słów zawartych w polu tekstowym; Capability API 1.690, zobacz [Mechanika wpisów zestawu zasad](ruleset-mechanics.md)).
 - `lists` to tabele z własnymi kolumnami, np. ekwipunek, zaklęcia lub zdolności. Lista ma do 24 kolumn; pakiet z listą mającą więcej niż 12 kolumn deklaruje Capability API 1.165. Lista z `pools` zmienia każdy wiersz w zasób z własnym maksimum, przydatny dla zdolności klasy o ograniczonej liczbie użyć. Kolumnę liczbową może wypełnić rzut: `"roll": { "count": 1, "sides": 8 }`, gdzie `sides` to liczba, inna kolumna tego samego wiersza (`{ "column": "die" }`, kolumna liczbowa lub wyliczeniowa, której wartości odczytuje się jako kości, np. `d8`) albo wartość z arkusza. Edytor arkusza pokazuje przycisk Roll, który rzuca własnymi kośćmi Engine i zapisuje sumę, utrzymaną w zakresie `min` i `max` kolumny (Capability API 1.85).
 - `live` to rzeczy zmieniające się podczas gry: `pools` (punkty życia, komórki zaklęć, Grit), `tracks` (liczba na skali, np. wyczerpanie, lub tor ran z zaznaczanymi polami), `text` (krótkie notatki, np. przedmiot koncentracji), `conditions` i `states` (jedna wartość z zamkniętego zbioru, np. forma lub postawa).
 
@@ -186,18 +186,20 @@ Gdy długość toru zależy od wytrzymałości postaci, nadaj mu `boxes` zamiast
 
 ## Kara do rzutów
 
-`resolution.penaltyFrom` wskazuje tor ran, którego kara dotyczy każdego testu zestawu. Kara obowiązuje tylko wtedy, gdy ją zadeklarujesz, więc zestaw, który ją pomija, rzuca dokładnie tak jak przed wprowadzeniem torów ran.
+`resolution.penaltyFrom` wskazuje tor ran, którego kara dotyczy każdego testu zestawu. Kara obowiązuje tylko wtedy, gdy ją zadeklarujesz, więc zestaw, który ją pomija, rzuca bez kary.
 
 DZIAŁANIE kary zależy od rodzaju rozstrzygania, tak samo jak znaczenie liczby z arkusza:
 
-- W `dice-pool` **odejmuje kości z puli**, nie poniżej własnego `pool.min`. Przy `pool.min` równym 1 nawet postać na ostatnim poziomie rzuca jedną kością; przy `pool.min` równym 0 nie rzuca żadną i przegrywa bez rzutu.
+- W `dice-pool` **odejmuje kości z puli**, nie poniżej własnego `pool.min`. Przy `pool.min` równym 1 nawet postać na ostatnim poziomie rzuca jedną kością; przy `pool.min` równym 0 nie rzuca żadną i przegrywa bez rzutu. W `dice-highest` kara także odejmuje kości z puli.
 - W `dice-sum` jest **stałym modyfikatorem rzutu**, włączanym do tej samej liczby co atrybut i wyszkolenie.
+- W `roll-against` jest **odejmowana od liczby, przeciw której się rzuca**.
+- W `symbol-pool` są to **kości przeszkody**.
 
 Wskazany tor musi być torem ran. Zwykły tor nie ma kary i wskazanie go jest odrzucane podczas importu. Wynik podaje zastosowaną karę, aby gracz rozumiał mniejszą liczbę kości, a blok arkusza dla Game Master pokazuje poziom i jego karę.
 
 ## Modyfikatory z arkusza
 
-Niektóre liczby w arkuszu stosuje się do każdego rzutu, którego dotyczą: ciężki plecak przy każdej wspinaczce, kara za pancerz przy każdym skradaniu, błogosławieństwo przy wszystkim. `resolution.adjust` to określa, w obu rodzajach:
+Niektóre liczby w arkuszu stosuje się do każdego rzutu, którego dotyczą: ciężki plecak przy każdej wspinaczce, kara za pancerz przy każdym skradaniu, błogosławieństwo przy wszystkim. `resolution.adjust` to określa, w każdym rodzaju:
 
 ```json
 "adjust": [{ "value": { "derived": "burdened" }, "abilities": ["brawn"] }]
@@ -205,7 +207,7 @@ Niektóre liczby w arkuszu stosuje się do każdego rzutu, którego dotyczą: ci
 
 - `value` to wartość z arkusza, w tej samej postaci, w jakiej odczytuje ją wartość pochodna, łącznie z bieżącym stanem. Liczba ujemna odejmuje. Ember Roads sumuje objętość ekwipunku spakowanego przez postać w Burden, a tabela progów zamienia każde trzy punkty Burden na -1 do każdego rzutu Brawn. Tabela oparta na stanie bieżącym to sposób, w jaki forma lub postawa wpływa na kości (zobacz Stany bieżące).
 - `abilities` jest opcjonalne. Z nim modyfikator dotyczy tylko testu rzucanego jednym z tych atrybutów: samego atrybutu, umiejętności lub rzutu obronnego, które go używają, umiejętności rzucanej nim przez `with=` albo pary atrybutów, która go zawiera. Bez niego dotyczy każdego testu.
-- Stosuje się go tam, gdzie karę za rany: jako kości w puli, z tym samym ograniczeniem `pool.min`, i jako stałą liczbę przy sumie, w sumie modyfikatorów w zapisie rzutu. Najwyżej osiem wpisów, sumowanych dla każdego testu.
+- Stosuje się go tam, gdzie karę za rany, na przykład jako kości w puli, z tym samym ograniczeniem `pool.min`, lub jako stałą liczbę przy sumie, w sumie modyfikatorów w zapisie rzutu. Najwyżej osiem wpisów, sumowanych dla każdego testu.
 - Walka według zestawu zasad dodaje go do każdego rzutu budowanego z arkusza, w chwili rozpoczęcia walki: atak rzucany atrybutem lub umiejętnością, rzut obronny, test przeciwstawny i inicjatywa odczytywane z atrybutu, umiejętności lub rzutu obronnego otrzymują wpisy dla tego atrybutu, a każdy inny rzut otrzymuje tylko wpisy dotyczące wszystkich rzutów.
 - Postać bez arkusza nic z tego nie otrzymuje, tak samo jak nie otrzymuje modyfikatora.
 
@@ -258,7 +260,7 @@ Zegary należą do drużyny lub sceny, nie do postaci. Przypomnienie dla Game Ma
 
 Nazwy to pojedyncze linie o długości od 1 do 100 znaków, bez cudzysłowów, nawiasów kwadratowych, znaków sterujących i klamer makr. Każdy znacznik żąda dokładnie jednej akcji. Polecenia są stosowane w kolejności odpowiedzi, więc zegar można utworzyć i przesunąć w tej samej odpowiedzi. Engine przepisuje każdy znacznik z `result="ok" now="4/6"` (lub `now="cleared"`) albo z `result="refused" reason="..."`. Pola wyniku podane przez model są odrzucane. Nieznane zegary i błędnie sformułowane żądania są odrzucane; w jednej odpowiedzi stosuje się najwyżej 40 poleceń.
 
-Game Mode pokazuje obok stanu drużyny koło podzielone na segmenty, nazwę i wypełnienie. Znaczniki pozostają w zapisanej odpowiedzi jako zapis działań i są ukryte w narracji. Zegary są zapisywane w każdej migawce stanu gry jako `rulesetClocks`; brak danych oznacza brak zegarów. Ponowne generowanie zaczyna od poprzedniej migawki, kontynuacja od bieżącej, a wybranie lub usunięcie swipe'ów lub wiadomości przywraca zegary razem z resztą tej migawki.
+Game Mode pokazuje w pobliżu mapy koło podzielone na segmenty, nazwę i wypełnienie. Znaczniki pozostają w zapisanej odpowiedzi jako zapis działań i są ukryte w narracji. Zegary są zapisywane w każdej migawce stanu gry jako `rulesetClocks`; brak danych oznacza brak zegarów. Ponowne generowanie zaczyna od poprzedniej migawki, kontynuacja od bieżącej, a wybranie lub usunięcie swipe'ów lub wiadomości przywraca zegary razem z resztą tej migawki.
 
 ## Arkusz drużyny: załoga, statek lub wspólne Story Points
 
@@ -278,9 +280,9 @@ Capability API **1.144** dodaje obok `sheet` opcjonalne pole najwyższego poziom
 }
 ```
 
-`fields` używa tego samego schematu pól co `sheet.fields`; `pools` używa schematu `sheet.live.pools`, łącznie z `start`, `group`, `hideWhen` i `allowTemp`. Wymagane jest co najmniej jedno pole lub pula, a ich identyfikatory muszą być unikalne w obrębie arkusza drużyny. Identyfikatory postaci i drużyny mogą się pokrywać. Arkusze drużyny w tej wersji API nie mają sekcji, list, atrybutów, wartości pochodnych ani migracji arkusza postaci. `max` puli odczytuje stałą lub liczbowe pole drużyny. Formuły postaci nie mogą odczytywać wartości drużyny, a formuły drużyny – wartości postaci. `hideWhen` także wskazuje wyłącznie pola drużyny.
+`fields` używa tego samego schematu pól co `sheet.fields`; `pools` używa schematu `sheet.live.pools`, łącznie z `start`, `group`, `hideWhen` i `allowTemp`. Wymagane jest co najmniej jedno pole lub pula, a ich identyfikatory muszą być unikalne w obrębie arkusza drużyny. Identyfikatory postaci i drużyny mogą się pokrywać. Arkusze drużyny nie mają sekcji, atrybutów, wartości pochodnych ani migracji arkusza postaci. `max` puli odczytuje stałą lub liczbowe pole drużyny. Formuły postaci nie mogą odczytywać wartości drużyny, a formuły drużyny – wartości postaci. `hideWhen` także wskazuje wyłącznie pola drużyny.
 
-`advancement.fields` wskazuje pola typu number, text lub longtext, które Game Master może trwale zmieniać. `advancement.text` i `text` przyjmują po jednej bezpiecznej dla promptu linii do 400 znaków. Opcjonalne `summary` używa formatu `gm.sheetSummary`: jego `fields` wybierają pola drużyny; `derived` i `lists` muszą być puste. Bez podsumowania pokazywane są wszystkie widoczne pola drużyny. Pule pojawiają się zawsze.
+`advancement.fields` wskazuje pola typu number, text lub longtext, które Game Master może trwale zmieniać. `advancement.text` i `text` przyjmują po jednej bezpiecznej dla promptu linii do 400 znaków. Opcjonalne `summary` używa formatu `gm.sheetSummary`: jego `fields` wybierają pola drużyny; `derived` musi być puste, a `lists` może wskazywać tylko własne listy drużyny (zobacz niżej). Bez podsumowania pokazywane są wszystkie widoczne pola drużyny. Pule pojawiają się zawsze.
 
 ```text
 [sheet: sheet="party" op="restore" pool="coin" amount="3"]
@@ -291,7 +293,7 @@ Capability API **1.144** dodaje obok `sheet` opcjonalne pole najwyższego poziom
 
 `sheet="party"` wybiera wspólny arkusz; pomiń `who`. Dotychczasowe `who="party"` nadal dotyczy każdej **postaci** i nigdy nie zmienia wspólnego arkusza. Ta wersja API dopuszcza na arkuszu drużyny `spend`, `restore` i `advance` pola. Nieznane arkusze, nieobsługiwane operacje, niewystarczające pule, niezadeklarowany rozwój i nieprawidłowe wartości są odrzucane i przepisywane z wynikiem Engine. Pule drużyny stosują tę samą arytmetykę wartości bieżącej i maksymalnej oraz te same wartości domyślne co pule postaci.
 
-Game Master w każdej turze otrzymuje etykietę drużyny, pola i pule obok bloków arkuszy postaci. Game Mode oferuje obok portretów postaci zwijany arkusz drużyny tylko do odczytu, w tej samej prezentacji co arkusz postaci. Trwałe wartości są przechowywane raz, w metadanych czatu (`gamePartySheet`), obok `gameCharacterCards`, i współdzielą potwierdzenia rozwoju. Pule bieżące używają zarezerwowanego wpisu `$party` w `rulesetLive`; znormalizowane imiona postaci nie mogą z nim kolidować. Ponowne generowanie zaczyna od stanu sprzed odpowiedzi, a wybór lub usunięcie swipe'a przywraca zarówno trwałe, jak i bieżące wartości przez istniejącą historię. Zestawy bez `party` zachowują dotychczasowe działanie.
+Game Master w każdej turze otrzymuje etykietę drużyny, pola i pule obok bloków arkuszy postaci. Game Mode oferuje w pobliżu mapy zwijany arkusz drużyny, w tej samej prezentacji co arkusz postaci. Gracz może go edytować, gdy drużyna ma `lists` lub `builder`. Trwałe wartości są przechowywane raz, w metadanych czatu (`gamePartySheet`), obok `gameCharacterCards`, i współdzielą potwierdzenia rozwoju. Pule bieżące używają zarezerwowanego wpisu `$party` w `rulesetLive`; znormalizowane imiona postaci nie mogą z nim kolidować. Ponowne generowanie zaczyna od stanu sprzed odpowiedzi, a wybór lub usunięcie swipe'a przywraca zarówno trwałe, jak i bieżące wartości przez istniejącą historię. Zestawy bez `party` zachowują dotychczasowe działanie.
 
 **Wspólne tworzenie drużyny (Capability API 1.163).** Arkusz drużyny może zawierać `lists` (do 12, zapisanych jak listy arkusza postaci), własny prowadzony `builder` i `fromMembers`: do 8 liczbowych pól drużyny odczytywanych z postaci drużyny, każde jako `{ "field", "count": true }` (liczba postaci) albo `{ "field", "sum": "<character number field>" }` (suma wartości tego pola u wszystkich postaci, np. kropek Totem). Pola członków są obliczane z bieżącego stanu postaci przy każdym odczycie wspólnego arkusza, więc dołączenie lub odejście postaci od razu je zmienia. Jeśli drużyna ma listy, może je wskazywać jej `summary.lists`.
 
@@ -304,7 +306,9 @@ Kreator zapisuje się dokładnie tak jak kreator postaci (pule, kroki, wyceniane
     { "id": "tier", "label": "Tier", "type": "number", "min": 0, "max": 4, "default": 0 },
     { "id": "size", "label": "Crew size", "type": "number", "min": 0, "max": 12, "default": 0 }
   ],
-  "lists": [{ "id": "upgrades", "label": "Upgrades", "columns": [{ "id": "name", "label": "Name", "type": "text" }] }],
+  "lists": [
+    { "id": "upgrades", "label": "Upgrades", "maxItems": 20, "columns": [{ "id": "name", "label": "Name", "type": "text", "maxLength": 80 }] }
+  ],
   "builder": { "steps": [{ "id": "upgrades", "label": "Upgrades", "kind": "rows", "list": "upgrades" }] },
   "fromMembers": [{ "field": "size", "count": true }]
 }

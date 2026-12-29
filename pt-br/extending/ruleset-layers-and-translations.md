@@ -29,11 +29,11 @@ Uma camada é uma variante nomeada do seu conjunto de regras que o jogador ativa
 ]
 ```
 
-**O que uma camada pode fazer.** A lista é fechada, e cada efeito restringe algo ou adiciona texto:
+**O que uma camada pode fazer.** A lista é fechada, e cada efeito restringe ou substitui algo, ou adiciona texto:
 
 - `gm.guidance` é acrescentado ao fim do seu `gm.checkGuidance`, depois do seu texto e do de qualquer camada anterior. `gm.worldGuidance` é acrescentado a `gm.worldGuidance` da mesma forma.
 - `fields` remove valores de um campo **enumerado**. `removeValues` nomeia valores que o campo já possui; pelo menos um deve permanecer e, se o `default` do campo for removido, a camada precisa indicar um novo `default` entre os valores restantes.
-- `difficultyLadder` substitui sua escala por outra, na estrutura do seu próprio tipo de resolução: `{label, dc}` para `dice-sum` e `{label, successes, target?}` para `dice-pool`. Ela é validada da mesma forma que a sua escala. Quando várias camadas ativas declaram uma, a última vence.
+- `difficultyLadder` substitui sua escala por outra, na estrutura do seu próprio tipo de resolução: `{label, dc}` para `dice-sum`, `dice-highest` e `symbol-pool`, `{label, dc, divide?}` para `roll-against` e `{label, successes, target?}` para `dice-pool`. Ela é validada da mesma forma que a sua escala. Quando várias camadas ativas declaram uma, a última vence.
 - `catalogs` oculta entradas do seletor do editor de fichas. Cada regra nomeia um dos `filters` declarados pelo catálogo e exatamente uma comparação: `above` ou `below` para um filtro `number`, `equals` ou `notIn` para um filtro `text` ou `tags`. Uma entrada que não define esse filtro nunca é ocultada.
 - `currencies` retira moedas: `removeUnits` nomeia moedas individuais, e `removeFamilies`, famílias inteiras. A menor moeda de uma família só pode ser removida junto com a família inteira, para que toda família restante ainda possa pagar e dar troco. Enquanto a camada estiver ativa, ninguém recebe, paga com, escolhe ou deixa cair uma moeda retirada, e a linha de moedas a omite. Um preço expresso em uma moeda removida é mostrado na maior moeda restante que pode pagá-lo exatamente, pelo mesmo valor: a camada da longa noite de Gravewatch retira a crown, então uma pistola de vigia de 3 crowns custa 15 shillings. Um item com preço em uma família removida fica sem preço.
 - `items` muda onde as coisas são vendidas e o que cai, nunca o que existe. `market.removeSellers` remove vendedores do seu mercado. Pelo menos um vendedor sempre permanece, porque um mercado sem vendedores permite que qualquer pessoa venda tudo, então uma remoção que esvaziaria o mercado, mesmo por duas camadas juntas, não é aplicada. `market.unsold` impede todos os vendedores de oferecer as mercadorias correspondentes, com filtros como os do próprio mercado (ele é acrescentado ao `unsold` do mercado). `lootTables` substitui tabelas de loot que você já tem, por ID, por tabelas da mesma estrutura, então toda criatura, nível de ameaça e `stock` de vendedor que nomeia uma delas rola a substituta; quando várias camadas ativas substituem uma tabela, a última vence. Um item que não está à venda continua sendo um item: pode ser carregado, usado, encontrado no loot e distribuído pelo Game Master, e a tabela `stock` de um vendedor ainda pode rolá-lo.
@@ -53,7 +53,7 @@ Uma camada é uma variante nomeada do seu conjunto de regras que o jogador ativa
 
 **Limites.** 12 camadas por conjunto de regras e 4000 caracteres de orientações por camada, contando as duas strings juntas. Um conjunto de regras empacotado que declara `layers`, ou um `gm.worldGuidance` de base, precisa da Capability API 1.25, um cujas camadas retiram moedas precisa da 1.64, e um cujas camadas mudam seus `items` precisa da 1.813. Um conjunto importado é validado pelo Engine que o lê, então não precisa de nada.
 
-**Camadas escritas por outra pessoa** (uma camada de pouca magia para um conjunto de regras que você não escreveu, distribuída no próprio arquivo) virão depois. Hoje, uma camada é distribuída dentro do conjunto de regras ao qual pertence.
+**Camadas escritas por outra pessoa** (uma camada de pouca magia para um conjunto de regras que você não escreveu, distribuída no próprio arquivo) não têm suporte. Uma camada é distribuída dentro do conjunto de regras ao qual pertence.
 
 <a id="translations"></a>
 

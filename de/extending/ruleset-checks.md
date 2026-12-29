@@ -6,13 +6,13 @@ Auf dieser Seite legst du fest, wie dein Regelsatz eine Probe oder einen Rettung
 
 ## Auflösungsarten
 
-`resolution.kind` wählt, wie eine Probe gewürfelt wird. Alle Arten lesen denselben Charakterbogen und teilen drei Schlüssel. Die Bestandteile unterhalb von `resolution` ändern sich beim Wechsel deshalb nicht:
+`resolution.kind` wählt, wie eine Probe gewürfelt wird. Alle Arten lesen denselben Charakterbogen und teilen die drei Schlüssel, die seine Zahlen lesen. Die Bestandteile unterhalb von `resolution` ändern sich beim Wechsel deshalb nicht:
 
 - `abilityModifier`: Wie ein Bogenwert zu einer Zahl wird. Bei `identity` ist der Wert selbst die Zahl. `floorHalfMinusTen` ist die 5e-Regel. Mit `stepTable` kannst du eigene Schwellen als `[[score, number], ...]` auflisten.
 - `proficiencyTiers`: Die Ausbildungsstufen einer Fertigkeit oder eines Rettungswurfs. Eine nicht eingetragene Fertigkeit bekommt die erste Stufe. Eine Stufe addiert `flat`, das `multiplier`-Fache eines Übungsbonus oder beides. Wenn dein System einen Übungsbonus hat, gib seine Herkunft mit `"proficiency": { "bonus": { "derived": "proficiency_bonus" } }` an.
 - `proficiency`: Optional und nur für eine multiplizierende Stufe nötig.
 
-Was die berechnete Zahl bedeutet, bestimmt die Auflösungsart: `dice-sum` addiert sie zum Wurf, `dice-pool` und `dice-highest` werfen entsprechend viele Würfel. `symbol-pool` hält Attribut und Ausbildung getrennt, um Erzählwürfel zusammenzustellen und aufzuwerten.
+Was die berechnete Zahl bedeutet, bestimmt die Auflösungsart: `dice-sum` addiert sie zum Wurf, `dice-pool` und `dice-highest` werfen entsprechend viele Würfel, `roll-against` würfelt gegen sie. `symbol-pool` hält Attribut und Ausbildung getrennt, um Erzählwürfel zusammenzustellen und aufzuwerten.
 
 ### `dice-sum`: Würfel addieren
 
@@ -182,11 +182,11 @@ Ein als Paket ausgelieferter Pool-Regelsatz braucht Capability API 1.24; ein `mi
 [skill_check: skill="Ward" dc="2" reroll="careful"]
 ```
 
-- `dc` ist die Zahl der nötigen **Erfolge**, kein Zielwert. Sie darf von 1 bis zum größtmöglichen Ergebnis eines Wurfs reichen: das Maximum des Pools, verdoppelt bei explodierenden Würfeln und erneut verdoppelt bei doppelt zählenden Augenzahlen.
+- `dc` ist die Zahl der nötigen **Erfolge**, kein Zielwert. Sie darf von 1 bis zum größtmöglichen Ergebnis eines Wurfs reichen: das Maximum des Pools, verdoppelt bei explodierenden Würfeln und erneut verdoppelt bei doppelt zählenden Augenzahlen (mit `pairs` die Hälfte dieser Würfel mal dessen `successes`).
 - `threshold=` verändert den Zielwert je Würfel und wird nur angeboten, solange `target.min` unter `target.max` liegt.
 - `bonus=` fügt Würfel hinzu oder zieht sie ab und wird nur angeboten, wenn `situationalDice` deklariert ist.
-- `with=` würfelt eine Fertigkeit oder einen Rettungswurf mit einem anderen als dem zugeordneten Attribut. Das funktioniert bei beiden Arten; ein 5e-Regelsatz erhält über dasselbe Tag-Attribut also „Strength (Intimidation)“. Bei einer Attributsprobe fügt es stattdessen ein zweites Attribut hinzu, sofern `pool.abilityPlusAbility` eingeschaltet ist.
-- `difficulty=` nennt bei beiden Arten anstelle von `dc=` eine Stufe der Skala: ihre Erfolge (bei einer Summe ihre Schwierigkeit) und bei einem Pool ihren Zielwert. Ein daneben geschriebenes `dc=` hat bei der Zahl weiterhin Vorrang, `threshold=` beim Zielwert. Ein Name, auf den keine Stufe passt oder den sich zwei Stufen teilen, wird ignoriert.
+- `with=` würfelt eine Fertigkeit oder einen Rettungswurf mit einem anderen als dem zugeordneten Attribut. Das funktioniert bei allen Arten; ein 5e-Regelsatz erhält über dasselbe Tag-Attribut also „Strength (Intimidation)“. Bei einer Attributsprobe fügt es stattdessen ein zweites Attribut hinzu, sofern `pool.abilityPlusAbility` eingeschaltet ist.
+- `difficulty=` nennt bei allen Arten anstelle von `dc=` eine Stufe der Skala: bei einem Pool ihre Erfolge und ihren Zielwert, bei den anderen ihre Schwierigkeit. Ein daneben geschriebenes `dc=` hat bei der Zahl weiterhin Vorrang, `threshold=` beim Zielwert. Ein Name, auf den keine Stufe passt oder den sich zwei Stufen teilen, wird ignoriert.
 - `explode=` und `double=` verschieben die Augenzahlen dieser Regeln für diese Probe und werden nur angeboten, wenn die Regel ein `min` hat.
 - `reroll=` nennt einen deiner `reroll`-Einträge für diese Probe und wird nur angeboten, wenn du welche deklariert hast. Ein Name, auf den keiner passt, wird ignoriert.
 
@@ -399,6 +399,8 @@ Manche Systeme lassen Spieler vor einem Wurf dafür bezahlen, etwa einen Willens
 
 **Die Angabe steht direkt an der Probe.** Der Game Master schreibt `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, keinen getrennten `[sheet:]`-Befehl. Die Würfel werden vor den Bogenbefehlen geworfen; danach gäbe es nichts mehr zu verändern. Dieselbe Auflösung würfelt und bezahlt die Änderung.
 
+<a id="a-charm-that-changes-a-roll"></a>
+
 ## Ein Talisman, der einen Wurf verändert
 
 `resolution.spend` ist eine Systemregel. Auch ein Eintrag, den ein Charakter AUSGEWÄHLT hat, kann eine Probe verändern: mit `mechanics.check` am Katalogeintrag.
@@ -416,7 +418,7 @@ Manche Systeme lassen Spieler vor einem Wurf dafür bezahlen, etwa einen Willens
 - `dice` fügt vor dem Wurf Würfel hinzu, `successes` nach dem Zählen Erfolge. `threshold` setzt den Zielwert je Würfel für diesen einen Wurf innerhalb des von `target` erlaubten Bereichs.
 - `explode` und `double` verschieben die Augenzahlen dieser Regeln für diesen einen Wurf, und zwar nur, wenn deine Regel ein `min` hat, und nur innerhalb davon: `"check": { "explode": 8 }` ist ein Eintrag, durch den Achten erneut würfeln. Wie `threshold` haben sie Vorrang vor dem, was der Game Master ins Tag geschrieben hat. Capability API 1.37.
 - Mindestens eine dieser Angaben ist nötig. Sonst bewirkt der Eintrag nichts und wird abgelehnt.
-- Nur ein `dice-pool`-Regelsatz kann diese Angaben umsetzen. Ein `dice-sum`-Regelsatz mit `mechanics.check` wird deshalb beim Import abgelehnt.
+- Nur ein `dice-pool`-Regelsatz kann diese Angaben umsetzen. Ein Regelsatz jeder anderen Art mit `mechanics.check` wird deshalb beim Import abgelehnt.
 
 **Bezahlt werden die eigenen `cost` des Eintrags**, über denselben Ablauf wie bei jeder anderen Nutzung: der Pool sowie je eine Nutzung jedes Zählers, den derselbe Eintrag angelegt hat. `perCostStep` sagt aus, dass der Eintrag SKALIERT. Ein Eintrag mit dieser Angabe wird so oft gekauft, wie sein Preis bezahlt wurde. Ohne diese Angabe wird er einmal gekauft, unabhängig vom angebotenen Betrag.
 

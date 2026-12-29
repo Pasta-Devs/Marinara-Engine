@@ -25,7 +25,7 @@ She smiles Hello there.
 <a id="creating-a-regex-script"></a>
 
 1. 从顶栏打开 **Presets → Regexes**(预设 → 正则)。
-2. 点击 **Create regex**(新建正则)。完整的编辑器会打开。
+2. 点击 **Add**(添加)。完整的编辑器会打开。
 3. 在顶部填一个名称。新脚本的名称是“New Regex Script”。
 4. 在 **Find Pattern (Regex)**(查找模式) 中输入 `\*([^*]+)\*`(见[编辑器字段](#editor-fields))。
 5. 在 **Replace With**(替换为) 中输入 `$1`。
@@ -56,11 +56,11 @@ She smiles Hello there.
 
 ### 同时修改多条脚本
 
-1. 点击 **Select regex scripts**。
+1. 打开搜索框旁边的 **More actions**(更多操作，**…**)，选择 **Select regex scripts**。
 2. 勾选你要修改的脚本。
-3. 点击 **Enable selected**(启用选中项)、**Disable selected**(禁用选中项) 或 **Move to folder**。你也可以导出或删除所选脚本。
+3. 点击 **Enable**(启用)、**Disable**(禁用) 或 **Move**(移动)。你也可以导出或删除所选脚本。
 
-**Enable selected** 只改变各脚本的开关。要让暂停文件夹中已启用的脚本再次运行，请先恢复文件夹。
+**Enable** 只改变各脚本的开关。要让暂停文件夹中已启用的脚本再次运行，请先恢复文件夹。
 
 <a id="editor-fields"></a>
 ## 编辑器字段
@@ -194,14 +194,14 @@ Marinara 能读取打包在 SillyTavern 角色卡里的正则脚本。导入角�
 - **Character only**(仅该角色)（默认）：脚本保持限定给该角色。
 - **Global**(全局)：脚本会加入 **Presets → Regexes**，可在不同聊天中运行。
 
-单个角色的导入对话框和批量的 **Import from SillyTavern Folder**(从 SillyTavern 文件夹导入) 流程都会出现这个选择。模式为空或未通过安全检查的脚本会被跳过。要导入纯 JSON 格式的脚本文件，使用 **Regexes** 中的 **Import regexes from JSON**。见[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
+单个角色的导入对话框和批量的 **Import from SillyTavern Folder**(从 SillyTavern 文件夹导入) 流程都会出现这个选择。模式为空或未通过安全检查的脚本会被跳过。要导入纯 JSON 格式的脚本文件，在 **Regexes** 中点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。见[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
 
-**Export regexes to JSON** 会把所有全局脚本保存到一个文件中。选择脚本时，使用 **Export** 可只保存所选脚本。正则 JSON 导出会保留各脚本的设置。要同时保留脚本所在的文件夹和暂停设置，请用 **Export Profile** 并选择 **Marinara Native**。见[导出档案](../data/backup-and-restore.md#export-a-profile)。从正则 JSON 导入的脚本会出现在顶层，导入后可移入文件夹。
+**More actions**（**…**）中的 **Export regexes to JSON** 会把所有全局脚本保存到一个文件中。要只保存一部分，点击 **Import / Export**，再点击 **Export**(导出)，或在选择脚本时使用 **Export**。正则 JSON 导出会保留各脚本的设置。要同时保留脚本所在的文件夹和暂停设置，请用 **Export Profile** 并选择 **Marinara Native**。见[导出档案](../data/backup-and-restore.md#export-a-profile)。从正则 JSON 导入的脚本会出现在顶层，导入后可移入文件夹。
 
 ### 替换正则脚本包
 
-1. 在 **Presets → Regexes**(预设 → 正则) 中，选择 **Select regex scripts**(选择正则脚本)。
-2. 勾选旧脚本包的条目。**Select all regex scripts**(选择全部正则脚本) 会选择整个库，包括折叠文件夹里的脚本。
+1. 在 **Presets → Regexes**(预设 → 正则) 中，打开 **More actions**（**…**），选择 **Select regex scripts**(选择正则脚本)。
+2. 勾选旧脚本包的条目。**Select all**(全选) 会选择整个库，包括折叠文件夹里的脚本。
 3. 点击操作栏中的 **Delete**(删除)。Marinara 会要求确认。要先留一份副本，请在删除之前点击 **Export**(导出)。
 4. 导入更新后的脚本包。
 5. 如果脚本包有自己的文件夹，请把新脚本移入其中。
@@ -226,7 +226,7 @@ Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternat
 
 单个重复，比如 `a+` 或 `(a+)`，或者一个宽泛通配写法，比如单独一个 `.*`，都没有问题。
 
-即使是安全的模式，在长消息上每次替换也有时间上限。如果某条脚本在一条消息上耗时太久，应用只会在这条消息上跳过该脚本。脚本保持开启，下一条消息还会再试。新模式先在 **Live Test** 中用简短的示例文本测试一遍。
+当脚本会改动模型收到的文本时，即使是安全的模式，在长消息上也有时间上限。如果某条脚本在一条消息上耗时太久，应用只会在这条消息上跳过该脚本。脚本保持开启，下一条消息还会再试。新模式先在 **Live Test** 中用简短的示例文本测试一遍。
 
 <a id="older-scripts-and-messages"></a>
 ## 旧脚本和旧消息

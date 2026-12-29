@@ -57,7 +57,7 @@ Un mundo se crea a partir de una **World seed** (Semilla del mundo). La misma se
 
 **Archivos de mundo.** **Download this world** (Descargar este mundo), en **Your world**, guarda el mundo que estás creando, y **Download the world** (Descargar el mundo), en la pestaña World de una partida, guarda el mundo de esa partida con sus ediciones manuales como un archivo `.world.json`. **Import a world file** (Importar un archivo de mundo), junto al kit de ambientación, lo lee en la configuración de una partida nueva: elige el kit del archivo y crea su mundo. **Your worlds** (Tus mundos) hace lo mismo con un mundo de tu biblioteca. Un archivo también puede llevar la historia del mundo: los sucesos y las escenas que escribió quien lo creó. Las escenas de una historia aparecen en la narración antes de la respuesta del GM, exactamente como se escribieron, y sus objetivos de misión aparecen en **Story** (Historia), en la pestaña World del diario. Para escribir una, consulta [Escribir guiones de historia de Game Mode](writing-story-scripts.md). Las ediciones manuales y la historia pertenecen a esa semilla y ese planteamiento, así que se dejan fuera si cambias cualquiera de los dos. Un archivo que no se puede leer se rechaza y el asistente dice por qué. Si el contenido de un archivo no encaja con el kit, una parte se deja fuera y el asistente dice cuál.
 
-**Más adelante, y lo que se conserva.** A una partida creada sin mundo se le puede dar uno más adelante desde la pestaña **World** (Mundo) del diario, con **Generate a world for this game** (Generar un mundo para esta partida). El mundo empieza a partir del siguiente turno, y los turnos pasados, el mapa y la gente se quedan como están. El botón aparece atenuado mientras Overworld RPG está bloqueado. Una partida conserva su mundo tal como se creó, así que una sesión nueva, una rama y un chat exportado conservan el mismo mundo. Un mundo creado por una versión anterior del generador sigue jugándose, pero ya no se puede editar.
+**Más adelante, y lo que se conserva.** A una partida creada sin mundo se le puede dar uno más adelante desde la pestaña **World** (Mundo) del diario, con **Generate a world for this game** (Generar un mundo para esta partida). El mundo empieza a partir del siguiente turno, y los turnos pasados, el mapa y la gente se quedan como están. El botón aparece atenuado mientras Overworld está bloqueado. Una partida conserva su mundo tal como se creó, así que una sesión nueva, una rama y un chat exportado conservan el mismo mundo. Un mundo creado por una versión anterior del generador sigue jugándose, pero ya no se puede editar.
 
 Una partida con un mundo se abre en el **overworld** (el mapa del mundo): un mapa de píxeles donde llevas al grupo de un asentamiento a otro y entras en los pueblos. Consulta [El overworld](#the-overworld).
 
@@ -83,7 +83,7 @@ Para cambiar de vista, usa **Show scene** (Mostrar la escena) y **Show overworld
 
 ### Paquetes de mosaicos
 
-Los paquetes de mosaicos guardan la paleta y cada mosaico (cada tipo de terreno, los asentamientos por tamaño, el grupo, y las calles, los tejados y los habitantes de un pueblo) como filas de píxeles. Cada familia de ambientación tiene un paquete integrado. Abre el panel **Agents** (Agentes) y busca **Tile packs** (Paquetes de mosaicos) para:
+Los paquetes de mosaicos guardan la paleta y cada mosaico (cada tipo de terreno, los asentamientos por tamaño, el grupo, y las calles, los tejados y los habitantes de un pueblo) como filas de píxeles o, en un paquete de imágenes, como hojas PNG. Cada familia de ambientación tiene un paquete integrado. Abre el panel **Agents** (Agentes) y busca **Tile packs** (Paquetes de mosaicos) para:
 
 - elegir con qué paquete se dibuja cada ambientación (**Built in** (Integrado), es el suyo propio),
 - usar **Import a tile pack** (Importar un paquete de mosaicos) con un archivo `.tilepack.json`,
@@ -152,7 +152,7 @@ En un juego con un mundo, el tiempo también pasa por su cuenta:
 Qué elementos existen depende de la ambientación:
 
 - Sin kit de ambientación, o con un kit que no nombra ninguno: los seis clásicos (fuego, hielo, rayo, veneno, sagrado, sombra).
-- Wuxia: las cinco fases (madera, fuego, tierra, metal, agua), y cada una es fuerte contra la siguiente.
+- Wuxia: las cinco fases (madera, fuego, tierra, metal, agua), y cada una es fuerte contra la segunda que le sigue.
 - Cyberpunk y ópera espacial: cinético, térmico, EM, y químico o plasma.
 - Época actual y años veinte: ninguno.
 
@@ -194,7 +194,7 @@ Un juego que empezó con un kit de ambientación tiene una familia artística, q
 - **Backgrounds**: `backgrounds/<family>`. Los fondos generados en un juego con kit de ambientación también se guardan ahí.
 - **Sonidos de combate**: un sonido en `sfx/combat/<family>` con el mismo nombre que uno incluido, como `sword-swing`, lo reemplaza en los juegos de esa familia. Los sonidos de combate incluidos son de fantasía, así que los combates de otras familias quedan en silencio hasta que añadas los suyos.
 
-Los fondos iniciales incluidos cuentan como compartidos, excepto los de fantasía (`ancient_library`, `castle_cliff`, `enchanted_forest`) y el moderno `city_night`. Un kit de ambientación guardado antes de que existieran las familias artísticas sigue funcionando: uno creado a partir de un kit inicial usa la familia de ese kit inicial, y cualquier otro usa todas las carpetas hasta que elijas una familia en **Art and music**. La barra de selección de arriba muestra la familia del juego abierto.
+Los fondos iniciales incluidos cuentan como compartidos, excepto los de fantasía (`ancient_library`, `castle_cliff`, `enchanted_forest`) y el moderno `city_night`. Un kit de ambientación guardado antes de que existieran las familias artísticas sigue funcionando: uno creado a partir de un kit inicial usa la familia de ese kit inicial, y cualquier otro usa todas las carpetas hasta que elijas una familia en **Art and music**. La barra de selección de **Game Assets** (Recursos del juego) muestra la familia del juego abierto.
 
 ## World Maps: desde el mundo
 

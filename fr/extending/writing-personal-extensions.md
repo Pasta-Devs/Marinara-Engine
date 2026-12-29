@@ -97,7 +97,7 @@ Importe ensuite l'extension et exécute-la :
 1. Ouvre **Settings → Addons → External Extensions** (Paramètres → Modules complémentaires → Extensions externes).
 2. Choisis **Import Extension Folder** (importer un dossier d'extension) et sélectionne `Hello Panel`, ou compresse le dossier et importe le fichier ZIP avec **Import Extension File** (importer un fichier d'extension).
 3. Ouvre le brouillon désactivé et examine son manifeste et son code JavaScript.
-4. Choisis **Review and Run** (relire et exécuter) et approuve l'empreinte exacte affichée.
+4. Choisis **Enable** (activer), vérifie l'empreinte affichée et choisis **Run Exact Code** (exécuter ce code exact).
 5. Ouvre le menu Extensions et sélectionne **Hello Panel**.
 
 Le même exemple exécutable se trouve dans le dépôt, sous `docs/examples/personal-extensions/browser-minimal/`.
@@ -119,6 +119,7 @@ Les Browser Extensions exécutées dans le bac à sable reçoivent un seul objet
 | `ui.registerContribution(options)` | Ajouter un bouton sûr, un élément du menu Extensions ou un panneau rendu par Marinara |
 | `ui.showWindow(options)` | Ouvrir une fenêtre iframe restreinte |
 | `dice.registerFormat(options)` | Ajouter une notation à `/roll` ; Marinara lance les dés qu'elle demande |
+| `estimateTextTokens(text)` | Estimer combien de tokens contient un texte |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Minuteurs gérés et supprimés à l'arrêt de l'extension |
 | `onCleanup(callback)` | Enregistrer une logique de nettoyage supplémentaire |
 
@@ -150,7 +151,7 @@ Sans la permission correspondante, `characters` reste `[]` et `persona` reste `n
 
 ### Ce qu'une Browser Extension peut faire
 
-Une Browser Extension s'exécute dans un Worker dédié, à l'intérieur d'une iframe isolée à origine opaque. Elle n'a accès ni à la page de Marinara, ni au DOM, ni aux cookies, ni au stockage du navigateur, ni aux API d'origine, ni au réseau. Ses capacités se limitent à un stockage d'extension privé, à la journalisation, à des minuteurs gérés, à l'enregistrement d'un nettoyage, à des fenêtres restreintes, à des emplacements de contribution sûrs dans l'interface hôte et à un instantané en lecture seule des identifiants du chat actif et des personnages. Elle ne reçoit certains champs des fiches de personnage actives ou du persona sélectionné que si les permissions correspondantes sont déclarées et approuvées.
+Une Browser Extension s'exécute dans un Worker dédié, à l'intérieur d'une iframe isolée à origine opaque. Elle n'a accès ni à la page de Marinara, ni au DOM, ni aux cookies, ni au stockage du navigateur, ni aux API d'origine, ni au réseau. Ses capacités se limitent à un stockage d'extension privé, à la journalisation, à des minuteurs gérés, à l'enregistrement d'un nettoyage, à des fenêtres restreintes, à des emplacements de contribution sûrs dans l'interface hôte, à des formats de dés, à des estimations de tokens pour un texte et à un instantané en lecture seule des identifiants du chat actif et des personnages. Elle ne reçoit certains champs des fiches de personnage actives ou du persona sélectionné que si les permissions correspondantes sont déclarées et approuvées.
 
 Une extension peut ajouter des actions dans la barre supérieure ou dans un panneau latéral, des entrées au menu Extensions et des panneaux persistants sur le côté droit, via `marinara.ui.registerContribution(...)`. Marinara affiche ces surfaces avec le thème actif et un jeu fixe de contrôles : titres, texte, sortie préformatée, boutons, champs de saisie de texte, listes de sélection, interrupteurs, curseurs, sélecteurs de couleur et espaceurs. Une extension fournit du contenu et un état, jamais de HTML, de CSS, d'URL, de composants React ni de gestionnaires d'événements de l'hôte.
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Utilise `kind: "button"` pour une action compacte et `kind: "menu-item"` pour une action du menu Extensions. Utilise `kind: "command"` pour une entrée du Command Center (centre de commandes) qui active une contribution existante de la même révision de l'extension. Une commande exige `targetContributionId` et ne peut utiliser ni `onActivate` ni `onEvent`.
+Utilise `kind: "button"` pour une action compacte et `kind: "menu-item"` pour une action du menu Extensions. Utilise `kind: "command"` pour une entrée dans la barre de recherche (<kbd>Ctrl</kbd>+<kbd>K</kbd>) qui active une contribution existante de la même révision de l'extension. Une commande exige `targetContributionId` et ne peut utiliser ni `onActivate` ni `onEvent`.
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 Les identifiants de chat et de personnage sont toujours disponibles et permettent à une extension de structurer son stockage privé par espace de noms. Les champs d'enregistrement `characters` et `persona` nécessitent les permissions facultatives décrites dans [Capacités de contexte](#context-capabilities).
 
-Un instantané de personnage ne contient que `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` et `conversationDisplayName`. Un instantané de persona ne contient que `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` et `conversationDisplayName`. Le texte est limité en longueur avant de franchir le pont du bac à sable.
+Un instantané de personnage ne contient que `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` et `conversationDisplayName`. Un instantané de persona ne contient que `id`, `source` (`persona` ou `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` et `conversationDisplayName`. Le texte est limité en longueur avant de franchir le pont du bac à sable.
 
 Marinara n'envoie jamais les messages, les notes du créateur, les prompts système, les instructions post-historique, les commentaires, les chemins des avatars, les bibliothèques complètes de personnages ou de personas, les champs non déclarés, les métadonnées du chat, les descripteurs de base de données, un accès réseau ni des opérations de modification. Les mises à jour du contexte restent liées à l'empreinte approuvée du code ; elles arrivent quand le chat actif, sa liste de personnages ou son persona sélectionné change.
 

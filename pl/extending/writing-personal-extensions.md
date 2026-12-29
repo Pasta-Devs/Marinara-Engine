@@ -97,7 +97,7 @@ Następnie zaimportuj i uruchom rozszerzenie:
 1. Otwórz **Settings → Addons → External Extensions** (ustawienia, dodatki, rozszerzenia zewnętrzne).
 2. Wybierz **Import Extension Folder** (import folderu rozszerzenia) i wskaż folder `Hello Panel` albo spakuj folder do archiwum ZIP i zaimportuj je przyciskiem **Import Extension File** (import pliku rozszerzenia).
 3. Otwórz wyłączoną wersję roboczą i sprawdź jej manifest oraz kod JavaScript.
-4. Wybierz **Review and Run** (przegląd i uruchomienie) i zatwierdź dokładnie wyświetlony skrót.
+4. Wybierz **Enable** (włącz), sprawdź wyświetlony skrót i wybierz **Run Exact Code** (uruchom dokładnie ten kod).
 5. Otwórz menu Extensions i wybierz **Hello Panel**.
 
 Ten sam działający przykład znajduje się w repozytorium w katalogu `docs/examples/personal-extensions/browser-minimal/`.
@@ -119,6 +119,7 @@ Browser Extensions działające w piaskownicy otrzymują jeden zamrożony obiekt
 | `ui.registerContribution(options)` | Dodanie bezpiecznego przycisku, pozycji menu Extensions albo panelu renderowanego przez aplikację Marinara |
 | `ui.showWindow(options)` | Otwarcie ograniczonego okna iframe |
 | `dice.registerFormat(options)` | Dodanie notacji do `/roll`; Marinara rzuca wskazanymi w niej kośćmi |
+| `estimateTextTokens(text)` | Oszacowanie, ile tokenów ma tekst |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Zarządzane timery usuwane po zatrzymaniu rozszerzenia |
 | `onCleanup(callback)` | Zarejestrowanie dodatkowej logiki sprzątającej |
 
@@ -150,7 +151,7 @@ Bez odpowiedniego uprawnienia `characters` pozostaje `[]`, a `persona` pozostaje
 
 ### Co może zrobić Browser Extension
 
-Browser Extension działa w osobnym wątku Worker wewnątrz ramki iframe z piaskownicą i nieprzezroczystym pochodzeniem. Nie ma dostępu do strony aplikacji Marinara, drzewa DOM, ciasteczek, pamięci przeglądarki, interfejsów API danego pochodzenia ani do sieci. Ma do dyspozycji prywatną pamięć rozszerzenia, logi, zarządzane timery, rejestrację sprzątania, ograniczone okna, bezpieczne miejsca na wkład w interfejs hosta oraz migawkę aktywnego czatu i identyfikatorów postaci tylko do odczytu. Wybrane pola z kart aktywnych postaci albo z wybranej persony trafiają do rozszerzenia dopiero wtedy, gdy odpowiednie uprawnienia są zadeklarowane i zatwierdzone.
+Browser Extension działa w osobnym wątku Worker wewnątrz ramki iframe z piaskownicą i nieprzezroczystym pochodzeniem. Nie ma dostępu do strony aplikacji Marinara, drzewa DOM, ciasteczek, pamięci przeglądarki, interfejsów API danego pochodzenia ani do sieci. Ma do dyspozycji prywatną pamięć rozszerzenia, logi, zarządzane timery, rejestrację sprzątania, ograniczone okna, bezpieczne miejsca na wkład w interfejs hosta, formaty kości, szacowanie liczby tokenów w tekście oraz migawkę aktywnego czatu i identyfikatorów postaci tylko do odczytu. Wybrane pola z kart aktywnych postaci albo z wybranej persony trafiają do rozszerzenia dopiero wtedy, gdy odpowiednie uprawnienia są zadeklarowane i zatwierdzone.
 
 Rozszerzenia mogą dodawać akcje na górnym pasku lub w panelu bocznym, pozycje w menu Extensions i trwałe panele po prawej stronie za pomocą `marinara.ui.registerContribution(...)`. Marinara renderuje te elementy w aktywnym motywie i korzysta ze stałego zestawu kontrolek: nagłówki, tekst, wynik w formacie preformatowanym, przyciski, pola tekstowe, listy rozwijane, przełączniki, suwaki, kontrolki koloru i odstępy. Rozszerzenie dostarcza treść i stan, nigdy kod HTML, CSS, adresy URL, komponenty React ani obsługę zdarzeń hosta.
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Wartość `kind: "button"` daje zwięzłą akcję, a `kind: "menu-item"` – akcję w menu Extensions. Wartość `kind: "command"` tworzy wpis w oknie Command Center, który uruchamia istniejący wkład z tej samej wersji rozszerzenia. Wkład command wymaga `targetContributionId` i nie może używać `onActivate` ani `onEvent`.
+Wartość `kind: "button"` daje zwięzłą akcję, a `kind: "menu-item"` – akcję w menu Extensions. Wartość `kind: "command"` tworzy wpis w pasku wyszukiwania (<kbd>Ctrl</kbd>+<kbd>K</kbd>), który uruchamia istniejący wkład z tej samej wersji rozszerzenia. Wkład command wymaga `targetContributionId` i nie może używać `onActivate` ani `onEvent`.
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 Identyfikatory czatu i postaci są dostępne zawsze i pozwalają rozszerzeniu porządkować własną prywatną pamięć. Pola rekordów `characters` i `persona` wymagają opcjonalnych uprawnień opisanych w sekcji [Uprawnienia kontekstu](#context-capabilities).
 
-Migawki postaci zawierają wyłącznie pola `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` i `conversationDisplayName`. Migawki persony zawierają wyłącznie pola `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` i `conversationDisplayName`. Tekst dostaje narzucony limit długości, zanim przejdzie przez most piaskownicy.
+Migawki postaci zawierają wyłącznie pola `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` i `conversationDisplayName`. Migawki persony zawierają wyłącznie pola `id`, `source` (`persona` albo `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` i `conversationDisplayName`. Tekst dostaje narzucony limit długości, zanim przejdzie przez most piaskownicy.
 
 Marinara nigdy nie przekazuje wiadomości, notatek twórcy, promptów systemowych, instrukcji dopisywanych po historii, komentarzy, ścieżek do awatarów, całych bibliotek postaci ani person, pól niezadeklarowanych, metadanych czatu, uchwytów bazy danych, dostępu do sieci ani operacji zmieniających dane. Aktualizacje kontekstu pozostają związane z zatwierdzonym skrótem kodu i przychodzą przy zmianie aktywnego czatu, jego listy postaci albo wybranej persony.
 

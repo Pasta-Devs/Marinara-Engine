@@ -97,7 +97,7 @@ Depois, importe e execute a extensão:
 1. Abra **Settings → Addons → External Extensions** (Configurações → Complementos → extensões externas).
 2. Escolha **Import Extension Folder** (importar pasta de extensão) e selecione `Hello Panel`, ou compacte a pasta e importe o ZIP com **Import Extension File** (importar arquivo de extensão).
 3. Abra o rascunho desativado e inspecione o manifesto e o JavaScript dele.
-4. Escolha **Review and Run** (revisar e executar) e aprove o hash exato exibido.
+4. Escolha **Enable** (ativar), confira o hash exibido e escolha **Run Exact Code** (executar o código exato).
 5. Abra o menu Extensions e selecione **Hello Panel**.
 
 O mesmo exemplo executável está em `docs/examples/personal-extensions/browser-minimal/` no repositório.
@@ -119,6 +119,7 @@ As Browser Extensions em sandbox recebem um único objeto global congelado chama
 | `ui.registerContribution(options)` | Adicionar um botão seguro, um item do menu Extensions ou um painel renderizado pelo Marinara |
 | `ui.showWindow(options)` | Abrir uma janela iframe restrita |
 | `dice.registerFormat(options)` | Adicionar uma notação ao `/roll`; Marinara rola os dados que ela pede |
+| `estimateTextTokens(text)` | Estimar quantos tokens um texto tem |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Temporizadores gerenciados que são removidos quando a extensão para |
 | `onCleanup(callback)` | Registrar outra lógica de limpeza |
 
@@ -150,7 +151,7 @@ Sem a respectiva permissão, `characters` continua como `[]` e `persona` como `n
 
 ### O que uma Browser Extension pode fazer
 
-Uma Browser Extension roda em um Worker dedicado, dentro de um iframe em sandbox com origem opaca. Ela não tem acesso à página do Marinara, ao DOM, aos cookies, ao armazenamento do navegador, às APIs da origem nem à rede. As capacidades dela são o armazenamento privado da extensão, os logs, os temporizadores gerenciados, o registro de limpeza, as janelas restritas, os pontos seguros de contribuição no host e um instantâneo somente leitura do chat ativo e dos IDs de personagem. Ela só recebe campos selecionados dos cards de personagem ativos ou da persona selecionada quando as permissões correspondentes são declaradas e aprovadas.
+Uma Browser Extension roda em um Worker dedicado, dentro de um iframe em sandbox com origem opaca. Ela não tem acesso à página do Marinara, ao DOM, aos cookies, ao armazenamento do navegador, às APIs da origem nem à rede. As capacidades dela são o armazenamento privado da extensão, os logs, os temporizadores gerenciados, o registro de limpeza, as janelas restritas, os pontos seguros de contribuição no host, os formatos de dados de jogo, as estimativas de tokens de texto e um instantâneo somente leitura do chat ativo e dos IDs de personagem. Ela só recebe campos selecionados dos cards de personagem ativos ou da persona selecionada quando as permissões correspondentes são declaradas e aprovadas.
 
 As extensões podem acrescentar ações na barra superior ou no painel lateral, itens no menu Extensions e painéis persistentes do lado direito com `marinara.ui.registerContribution(...)`. Marinara renderiza essas superfícies com o tema ativo e um conjunto fixo de controles: títulos, texto, saída pré-formatada, botões, campos de texto, menus suspensos, botões liga/desliga, controles deslizantes, controles de cor e espaçadores. A extensão fornece conteúdo e estado, nunca HTML, CSS, URLs, componentes React ou manipuladores de evento do host.
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Use `kind: "button"` para uma ação compacta e `kind: "menu-item"` para uma ação no menu Extensions. Use `kind: "command"` para um item do Command Center (central de comandos) que aciona uma contribuição existente da mesma revisão da extensão. Um comando exige `targetContributionId` e não pode usar `onActivate` nem `onEvent`.
+Use `kind: "button"` para uma ação compacta e `kind: "menu-item"` para uma ação no menu Extensions. Use `kind: "command"` para um item na barra de busca (<kbd>Ctrl</kbd>+<kbd>K</kbd>) que aciona uma contribuição existente da mesma revisão da extensão. Um comando exige `targetContributionId` e não pode usar `onActivate` nem `onEvent`.
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 Os IDs de chat e de personagem estão sempre disponíveis e permitem que uma extensão organize seu próprio armazenamento privado por esses IDs. Os campos de registro `characters` e `persona` precisam das permissões opcionais de [Capacidades de contexto](#context-capabilities).
 
-Os instantâneos de personagem contêm apenas `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` e `conversationDisplayName`. Os instantâneos de persona contêm apenas `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` e `conversationDisplayName`. O texto tem limite de tamanho antes de atravessar a ponte da sandbox.
+Os instantâneos de personagem contêm apenas `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` e `conversationDisplayName`. Os instantâneos de persona contêm apenas `id`, `source` (`persona` ou `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` e `conversationDisplayName`. O texto tem limite de tamanho antes de atravessar a ponte da sandbox.
 
 Marinara nunca envia mensagens, notas do criador, prompts de sistema, instruções pós-histórico, comentários, caminhos de avatar, bibliotecas completas de personagens ou personas, campos não declarados, metadados do chat, identificadores de banco de dados, acesso à rede nem operações de alteração. As atualizações de contexto continuam presas ao hash de código aprovado e são entregues quando o chat ativo, a lista de personagens dele ou a persona selecionada nele muda.
 
