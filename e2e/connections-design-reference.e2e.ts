@@ -488,3 +488,53 @@ for (const [size, theme] of [
     await context.close();
   });
 }
+
+// Edit account of a DeepSeek account says until when DeepSeek charges half, from the clock alone: outside reads are
+// not allowed here. Mocked like the tests above.
+test("DeepSeek's half-price hours change on the hour, only at its own address @desktop-only", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ baseURL, timezoneId: "America/New_York", reducedMotion: "reduce" });
+  const page = await context.newPage();
+  // A Friday, 4:58 AM in New York: DeepSeek's last peak hour of the week ends at 10:00 UTC.
+  await page.clock.install({ time: new Date("2027-01-08T09:58:00Z") });
+  const official = { ...account("acc-ds", "DeepSeek", "deepseek", "", 1), balanceSource: "deepseek", usageKeys: {} };
+  const proxy = { ...official, id: "acc-ds-proxy", name: "DeepSeek proxy", baseUrl: "https://proxy.example/v1" };
+  await page.route("**/api/**", (route) => route.abort());
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.route("**/api/connection-accounts", (route) => route.fulfill({ json: [official, proxy] }));
+  await page.route("**/api/connections", (route) =>
+    route.fulfill({
+      json: [official, proxy].map(({ id }) => connection(`c-${id}`, "V4 Pro", "deepseek", "deepseek-v4-pro", id)),
+    }),
+  );
+  await seedUIState(page, { hasCompletedOnboarding: true, chibiProfessorMariEnabled: false });
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+  const openAccount = (accountId: string) =>
+    page.evaluate(async (accountId) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openModal("connection-account", { accountId });
+    }, accountId);
+  const editor = page.getByRole("dialog", { name: "Edit account", exact: true });
+  const usage = editor.locator("[data-connection-usage]");
+
+  await openAccount(official.id);
+  const hours = usage.locator("[data-price-hours]");
+  await expect(hours).toContainText("Full price until 5:00 AM, then half price");
+  await expect(hours.getByRole("link", { name: /^DeepSeek's prices/ })).toHaveAttribute(
+    "href",
+    "https://api-docs.deepseek.com/quick_start/pricing",
+  );
+  await page.clock.fastForward("02:00");
+  await expect(hours).toContainText("Half price until Sunday, 8:00 PM");
+
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await openAccount(proxy.id);
+  await expect(editor.locator("[data-account-name]")).toHaveValue("DeepSeek proxy");
+  await expect(usage).toBeVisible();
+  await expect(hours).toHaveCount(0);
+  await context.close();
+});

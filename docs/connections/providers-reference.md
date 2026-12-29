@@ -155,6 +155,8 @@ Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top
 
 Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's address. The OpenAI service expects OpenAI's models, so it hides the generation controls for a DeepSeek model and sends almost none of your settings.
 
+DeepSeek charges half price outside its peak hours. To see which price applies now and when it changes, click **⋯** on the account's row, choose **Edit account**, and look under **Usage and balance**.
+
 ### AI Horde
 
 **AI Horde** is a free network where volunteers run models on their own computers. Its tile sets up an **OpenAI-compatible** account with AI Horde's address.

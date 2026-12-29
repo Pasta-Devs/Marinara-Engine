@@ -3,7 +3,7 @@
 // shows nothing. RetiringHint is the quiet amber "Retiring <date>".
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { ConnectionModelCost, ModelCatalogPricing } from "@marinara-engine/shared";
+import { deepSeekPriceAt, type ConnectionModelCost, type ModelCatalogPricing } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { cn } from "../../lib/utils";
@@ -54,6 +54,16 @@ export function priceBadge(pricing: ModelCatalogPricing | undefined, t: TFunctio
       : t("connections.cost.price.ownList"),
   ];
   return { short, full: lines.filter(Boolean).join("\n") };
+}
+
+/** "Half price until 2:00 AM": what DeepSeek charges at `now`, with the weekday when that does not change today. */
+export function priceHoursLine(now: Date, t: TFunction, locale?: string) {
+  const { half, until } = deepSeekPriceAt(now);
+  const today = until.toDateString() === now.toDateString();
+  return t(`connections.priceHours.${half ? "half" : "full"}${today ? "" : "Day"}`, {
+    day: until.toLocaleDateString(locale, { weekday: "long" }),
+    time: until.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }),
+  });
 }
 
 /** CostBadge's rule, for rows that lay out around it: a price shows even where a bare "Paid" would not. */
