@@ -281,7 +281,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own account in the app. |
 
-**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
+**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation chat settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
 
 ### Media and sprite tools
 
@@ -331,8 +331,8 @@ All are off by default, except `STORAGE_YIELDING_SERIALIZE`, which is on. `STORA
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windows only. Remembers the boot-time check the storage lock runs at every start (about 1.5 to 2 s of PowerShell) in `.writer-boot-id.json` in `DATA_DIR`, until the next reboot. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windows only. <kbd>Ctrl</kbd>+<kbd>Break</kbd> and closing the console also stop the server cleanly and write pending saves. A console close gets shorter deadlines to fit the roughly 5 s Windows allows. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | Pressing <kbd>Ctrl</kbd>+<kbd>C</kbd> or <kbd>Ctrl</kbd>+<kbd>Break</kbd> again more than 1.5 s after the first ends the server at once. Unwritten saves may be lost. Without it, repeats are ignored and the 8 s shutdown limit applies. |
-| `SHUTDOWN_EARLY_FLUSH` | `false` | Starts writing pending saves when a stop signal arrives, while connections are still closing. The restart in Advanced Settings does not use it. |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | How long a stop signal waits for background runtimes (packages, extensions, built-in model) before it closes storage. `0` waits for all of them. At most `2500`, so storage closes inside the 8 s limit. The Advanced Settings restart still waits for all. |
+| `SHUTDOWN_EARLY_FLUSH` | `false` | Starts writing pending saves when a stop signal arrives, while connections are still closing. The restart in Advanced settings does not use it. |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | How long a stop signal waits for background runtimes (packages, extensions, built-in model) before it closes storage. `0` waits for all of them. At most `2500`, so storage closes inside the 8 s limit. The Advanced settings restart still waits for all. |
 
 ### Integrations and extras
 

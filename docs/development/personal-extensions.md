@@ -17,13 +17,13 @@ Keep these properties true:
 7. Every source other than `professor_mari` is external, including `external`, `local`, `legacy`, `profile_import`, and unknown values normalized to `legacy`.
 8. External records are absent from management and runtime responses unless `ENABLE_EXTERNAL_EXTENSIONS=true` and the persisted Danger zone opt-in is also true.
 9. Closing either gate disables stored external records and stops active server processes. Browser runtime polling removes active browser workers.
-10. Sandboxed Browser code never executes in the Marinara document. Only an external Browser Extension with exact-hash-approved `full_page_access` may use the separate page runtime. Server code never executes in the Marinara server process.
+10. Sandboxed Browser code never executes in the Marinara document. Only an external browser extension with exact-hash-approved `full_page_access` may use the separate page runtime. Server code never executes in the Marinara server process.
 11. There is no URL installer, remote catalog, or automatic updater.
 12. Host contributions are plain validated descriptors. Extension markup, styles, URLs, components, and callbacks never cross into Marinara's React tree.
 13. Contribution registration, activation, events, updates, and removal remain bound to the enabled extension's exact approved content hash.
-14. Browser context snapshots always contain only the active chat ID and Character IDs at baseline. Optional `read_active_characters` and `read_active_persona` permissions may add bounded, allowlisted fields from only records active in that chat; they never expose messages, full libraries, undeclared fields, metadata, or application access.
+14. Browser context snapshots always contain only the active chat ID and character IDs at baseline. Optional `read_active_characters` and `read_active_persona` permissions may add bounded, allowlisted fields from only records active in that chat; they never expose messages, full libraries, undeclared fields, metadata, or application access.
 15. Requested permissions are part of the executable hash. Any permission change disables the extension and requires fresh exact-hash approval.
-16. `full_page_access` is external-only, requires both External Extension gates, and is never available to Professor Mari drafts. It is an explicit trust mode, not a claim of sandboxing.
+16. `full_page_access` is external-only, requires both external extension gates, and is never available to Professor Mari drafts. It is an explicit trust mode, not a claim of sandboxing.
 
 The gates are enforced in routes and runtime services. Hiding controls is not a security boundary. A manually added, restored, legacy, or out-of-band external record must remain invisible and unexecutable while either gate is closed.
 
@@ -43,7 +43,7 @@ The management surface is under `/api/personal-extensions`:
 - `PATCH /policy/external` changes the Danger zone opt-in and refuses `true` unless the `.env` gate is open.
 - `GET /revision-history` and `PATCH /revision-history` read and change the revision limit. Lowering it prunes older revisions and returns `409 confirmation_required` until the request confirms the removal.
 - `GET /` lists Professor drafts plus external drafts only when both gates are open.
-- `POST /` imports an External Extension and is rejected unless both gates are open.
+- `POST /` imports an external extension and is rejected unless both gates are open.
 - `PATCH /:id` edits or disables a draft.
 - `POST /:id/approve` approves the exact current hash, applies the external gate, and refuses Server approval without a supported OS sandbox.
 - `POST /:id/rollback` restores a prior disabled revision.
@@ -72,7 +72,7 @@ The worker receives only:
 - dice formats for `/roll` through `marinara.dice.registerFormat(...)`;
 - text token estimates through `marinara.estimateTextTokens(...)`.
 
-The Browser Extension API includes `marinara.context.get()` and `marinara.context.subscribe(listener)`. The immutable snapshot has this shape:
+The browser extension API includes `marinara.context.get()` and `marinara.context.subscribe(listener)`. The immutable snapshot has this shape:
 
 ```ts
 {
@@ -118,7 +118,7 @@ The contribution protocol remains the preferred path for settings-heavy tools an
 
 Existing legacy packages that inject buttons with host selectors, traverse React internals, write arbitrary overlays, or call same-origin `/api` routes do not run unchanged in the safe runtime. Prefer porting them to contribution descriptors and narrow broker capabilities.
 
-When compatibility genuinely requires the host page, an External Extension may request `full_page_access`. `PersonalExtensionInjector.tsx` loads that exact approved revision through a same-origin script element and an optional stylesheet. The source runs in an async function with a small compatibility `marinara` object for identity, logging, private storage, token estimates, attributed network requests, managed timers, and cleanup registration; ambient page globals remain available because that is the requested authority.
+When compatibility genuinely requires the host page, an external extension may request `full_page_access`. `PersonalExtensionInjector.tsx` loads that exact approved revision through a same-origin script element and an optional stylesheet. The source runs in an async function with a small compatibility `marinara` object for identity, logging, private storage, token estimates, attributed network requests, managed timers, and cleanup registration; ambient page globals remain available because that is the requested authority.
 
 The page loader validates the `id`, name, and content hash against the runtime metadata before invoking code. The server separately verifies the exact hash, enabled state, external source, permission, and two-gate policy on every script or stylesheet request. Closing a gate disables the record; runtime polling then removes the injected nodes and performs best-effort cleanup. This cannot revoke arbitrary side effects already created by full-trust page code, so the user-facing flow warns that a reload may be necessary.
 
@@ -133,7 +133,7 @@ Server source runs in a separate Node process, never through an in-process impor
 
 The sandbox receives a minimal environment, a small V8 heap, no application files, no server secrets, and bounded line-delimited protocol files inside its private temporary directory. It receives only logging, private extension storage, text token estimates, managed timers, and cleanup registration. Message quotas and a separate heartbeat file contain protocol flooding and busy loops.
 
-Node permissions and `node:vm` are defense-in-depth layers, not the security boundary. The separate OS sandbox is mandatory. Windows, Android, Linux without `bwrap`, and any other unsupported platform refuse to enable Server Extensions.
+Node permissions and `node:vm` are defense-in-depth layers, not the security boundary. The separate OS sandbox is mandatory. Windows, Android, Linux without `bwrap`, and any other unsupported platform refuse to enable server extensions.
 
 ## Validation
 

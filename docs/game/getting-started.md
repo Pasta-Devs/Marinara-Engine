@@ -29,9 +29,9 @@ You need one thing: an AI account for the Game Master. See [Connecting to an AI 
 Everything else is optional and off by default. You can add it later:
 
 - **Images.** The **Illustrator** agent draws NPC portraits, location backgrounds and scene images. Download it from **Agents → Agent organizer**. It needs an image account. Without it, you still get the story, state tracking and combat, but the visual areas stay empty.
-- **Scene effects from the Built-in model.** Marinara can run a small model on your own computer to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Built-in Model Setup](../connections/local-model.md).
+- **Scene effects from the built-in model.** Marinara can run a small model on your own computer to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Built-in Model Setup](../connections/local-model.md).
 - **Storyboards.** Download the Storyboard agent, then turn it on for the game. See [Storyboard Agent Guide](storyboard.md).
-- **Video.** A video account is only needed for scene videos or animated Storyboards.
+- **Video.** A video account is only needed for scene videos or animated storyboards.
 - **Music.** The **Music DJ** agent plays music from Spotify, YouTube or a local music folder.
 
 ## Start a game
@@ -124,7 +124,7 @@ On the **GM** step, **Game presentation** can be **Standard** or **Storyboard op
 
 The **GM prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
 
-An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the **Animation planner** and **Anime Game Video** for the Storyboard video prompt.
+An alternative single-shot anime setup stays available after setup: choose **Anime episode director** for the **Animation planner** and **Anime Game video** for the Storyboard video prompt.
 
 ## Play your first turn
 
@@ -221,7 +221,7 @@ The model most likely could not produce the full JSON. Try these in order.
 2. Try again. Some failures happen once.
 3. Shorten a long setting or preferences field. Long input leaves less room for the JSON.
 
-If a call almost worked, Marinara offers a **Repair Game Setup JSON** window with the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. Click **Format** to tidy valid JSON, then **Apply repaired JSON** to use your fix without paying for a retry. A similar window, such as **Repair Session 2 Summary JSON**, appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+If a call almost worked, Marinara offers a **Repair game setup JSON** window with the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. Click **Format** to tidy valid JSON, then **Apply repaired JSON** to use your fix without paying for a retry. A similar window, such as **Repair session 2 summary JSON**, appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
 ### The GM narrates cheerfully although you chose a dark tone
 

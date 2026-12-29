@@ -9,7 +9,7 @@ A persona is the character card that stands for you in a chat: your name, your d
 3. Type a name in **Name**. It is the only required field.
 4. Click **Create**.
 
-The persona is created with an empty description and opens in the Persona Editor.
+The persona is created with an empty description and opens in the persona editor.
 
 5. Open the **Personality & story** section and write your **Description**: your name, looks and how you act.
 6. Click **Save** in the header.
@@ -24,11 +24,11 @@ The `{{user}}` macro is a placeholder. Marinara replaces it with the persona's n
 
 ## The Personas panel
 
-The **Personas** panel is your persona library. In **List view**, click a row to open that persona in the Persona Editor. In **Grid view**, click a picture to see the persona larger, then click **Edit Persona** to open the editor.
+The **Personas** panel is your persona library. In **List view**, click a row to open that persona in the persona editor. In **Grid view**, click a picture to see the persona larger, then click **Edit persona** to open the editor.
 
 | Control | What it does |
 | --- | --- |
-| **Download** | Opens the [Card Browser](bot-browser.md), where you can also find personas on PlotLight. |
+| **Download** | Opens the [Card browser](bot-browser.md), where you can also find personas on PlotLight. |
 | **List view** / **Grid view** | At the end of the **Personas** heading. **Grid view** shows pictures. Click one to see the persona larger. |
 | **Add** | Creates a persona. |
 | **Import / Export** | Opens the **Import / Export personas** window. |
@@ -44,9 +44,9 @@ In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>A
 
 Click **Float Personas** in the panel's header (the picture-in-picture button), or drag the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
-## The Persona Editor
+## The persona editor
 
-Opening a persona replaces the chat area with the full-page Persona Editor. The header has:
+Opening a persona replaces the chat area with the full-page persona editor. The header has:
 
 - A **Back** arrow.
 - The avatar tile. Click it to upload a picture. With an image-generation connection set up, a wand button generates one too.
@@ -56,7 +56,7 @@ Opening a persona replaces the chat area with the full-page Persona Editor. The 
 
 Leaving the editor saves your changes first. If saving fails, the editor stays open with your draft.
 
-The persona editor works like the [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): a side panel lists its sections in groups, and all sections are on one page that you scroll. The notes below cover what is different.
+The persona editor works like the [Character editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): a side panel lists its sections in groups, and all sections are on one page that you scroll. The notes below cover what is different.
 
 | Section | Persona-specific notes |
 | --- | --- |
@@ -66,7 +66,7 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 | **Colors** | Name, dialogue and message box colors. See [Character Colors and Roleplay Stats](colors-and-stats.md). |
 | **Images** | **Character sheet**, **Sprites** and **Gallery**, the same as for characters. See [Character sprites](sprites.md) and [Character and Persona Galleries](galleries.md). |
 | **Dialogue** | **Example dialogue**: sample exchanges. Separate them with `<START>`. Use `{{user}}` for your persona and `{{char}}` for the other character. A persona has no greetings. |
-| **Conversation** | Fields used in Conversation mode only. See [Conversation mode Profiles](../conversation/profiles.md). |
+| **Conversation** | Fields used in Conversation mode only. See [Conversation Mode Profiles](../conversation/profiles.md). |
 | **Lorebook** | Attach lorebooks that activate when this persona is in the chat. See [Linking Lorebooks to Characters and Personas](../lorebooks/linking-to-characters.md). |
 | **Game stats** | Status bars and RPG attributes. See [Persona stats](colors-and-stats.md#persona-stats). |
 | **Card details** | **Persona ID** with **Copy**, **Version** (default `1.0`) with an **Automatic versioning** switch, **Creator notes** (never sent to the AI) and **Version history**. |
@@ -109,13 +109,13 @@ Personas use the same import window and export formats as characters. To import,
 
 ## Duplicate or delete a persona
 
-To duplicate, click **Duplicate** on a row or **Duplicate persona** in the editor's **…** menu. The copy is named "{original name} (Copy)" and keeps all card fields, colors, stats and convo fields. No chat changes its persona.
+To duplicate, click **Duplicate** on a row or **Duplicate persona** in the editor's **…** menu. The copy is named "{original name} (copy)" and keeps all card fields, colors, stats and convo fields. No chat changes its persona.
 
 To delete, click **Delete** on a row or **Delete persona** in the editor, then confirm. You cannot undo it. To delete many, click **More actions** (**⋯**), then **Select personas**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
 
 ## Move a card between Characters and Personas
 
-**Move to Characters** in the Persona Editor's **…** menu, and **Move to Personas** in the Character Editor's, move the same card to the other library. Nothing is copied. The card keeps its chats, gallery, versions, lorebooks and voice, and the editor stays open on it.
+**Move to Characters** in the persona editor's **…** menu, and **Move to Personas** in the character editor's, move the same card to the other library. Nothing is copied. The card keeps its chats, gallery, versions, lorebooks and voice, and the editor stays open on it.
 
 - Unsaved changes are saved first. If saving fails, the card stays where it is.
 - Each library has its own folders, so the card is removed from its folders.
@@ -136,5 +136,5 @@ To keep the card and make an independent copy in the other library instead, use 
 - [Character Colors and Roleplay Stats](colors-and-stats.md)
 - [Wardrobe: Outfits and Transformations](wardrobe.md)
 - [Creating and Editing Characters](creating-and-editing-characters.md)
-- [Conversation mode Profiles](../conversation/profiles.md)
+- [Conversation Mode Profiles](../conversation/profiles.md)
 - [Macros](../prompts/macros.md)

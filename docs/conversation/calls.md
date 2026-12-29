@@ -16,18 +16,18 @@ Before you start: install **Calls**, and open a Conversation chat with at least 
 
 1. Optional: set up text to speech (see [Set up text to speech](#set-up-text-to-speech)).
 2. Open the chat, then open **Chat settings → Agents → Calls**.
-3. Turn on **Audio/Video Calls**. A call button appears next to the conversation name.
-4. Turn on **Call Audio Pipeline**. No call can start without it, even if you only type or only listen. It also enables the microphone.
+3. Turn on **Audio/video calls**. A call button appears next to the conversation name.
+4. Turn on **Call audio pipeline**. No call can start without it, even if you only type or only listen. It also enables the microphone.
 5. Pick an **Audio input mode** (below).
 6. Click **Start call**.
 
-If it did not work: when you see "Conversation call audio is not enabled in Chat settings", **Call Audio Pipeline** is off. This is a global setting, so turning it on in one chat turns it on for all Conversation calls.
+If it did not work: when you see "Conversation call audio is not enabled in Chat settings", **Call audio pipeline** is off. This is a global setting, so turning it on in one chat turns it on for all Conversation calls.
 
 For a new chat, finish the setup wizard first, then open that chat's **Chat settings**. The Calls settings show only when Calls is installed.
 
 Two switches look alike but do different things:
 
-- **Audio/Video Calls** shows the call button, so you can call a character.
+- **Audio/video calls** shows the call button, so you can call a character.
 - The **Calls** command lets characters ring you first. With it off you can still start calls yourself.
 
 The master **Commands** switch in the same section must be on for in-call commands. The call itself can start with it off.
@@ -46,7 +46,7 @@ If Marinara can't find a voice for a character, that character replies only in t
 
 ### Choose an Audio input mode
 
-When **Call Audio Pipeline** is on, the **Audio input mode** list appears. If you are unsure, keep the default.
+When **Call audio pipeline** is on, the **Audio input mode** list appears. If you are unsure, keep the default.
 
 | Mode | What it does |
 | --- | --- |
@@ -166,10 +166,10 @@ If it did not work: read the message under **Test**. "Could not reach the speech
 
 | Setting | Scope | Default |
 | --- | --- | --- |
-| **Audio/Video Calls** | Per chat | Off |
+| **Audio/video calls** | Per chat | Off |
 | **Calls** (command) | Per chat | On |
 | **Generate voice cues in [tags]** | Per chat | On |
-| **Call Audio Pipeline** | Global | Off |
+| **Call audio pipeline** | Global | Off |
 | **Audio input mode** | Global | Mic recording + Local Whisper |
 | **Camera and screen input** | Global | Off |
 | **Character video presence** | Global | Off |
@@ -192,7 +192,7 @@ When a call ends, a card appears in the Conversation. The card's title is **Call
 
 | Symptom | Fix |
 | --- | --- |
-| Characters cannot hear me | Confirm **Call Audio Pipeline** is on and your browser allows the microphone for the Marinara page. On Firefox, or if browser speech does not work, download Local Whisper and use **Mic recording + Local Whisper**. |
+| Characters cannot hear me | Confirm **Call audio pipeline** is on and your browser allows the microphone for the Marinara page. On Firefox, or if browser speech does not work, download Local Whisper and use **Mic recording + Local Whisper**. |
 | The browser speech option does nothing | Firefox lacks the Web Speech recognition that Chromium and Safari browsers have. Use **Mic recording + Local Whisper**, or **Manual system dictation**. |
 | A character types instead of speaking | Check your Text to speech settings and voice assignments. See [Text to Speech (TTS) Setup](../media/tts-setup.md). |
 | The model misunderstands my speech | Try **Whisper Base (Multilingual)**, reduce noise, or use **Provider-native audio/video** if your model supports it. For a language Whisper handles poorly, [use your own speech-to-text server](#use-your-own-speech-to-text-server) and set its **Language**. |

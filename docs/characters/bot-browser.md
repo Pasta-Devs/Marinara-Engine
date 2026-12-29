@@ -1,17 +1,17 @@
 # Card Browser: Finding and Importing Characters
 
-The **Card Browser** finds character cards on public sites and imports them into your library from inside Marinara, so you do not download and upload files by hand.
+The **Card browser** finds character cards on public sites and imports them into your library from inside Marinara, so you do not download and upload files by hand.
 
 A character card is a file that contains one character's name, personality, greeting and other details. You do not need an account or an API key to browse and import at the default settings.
 
-When the phone app runs Marinara on the phone itself, it has no Card Browser. The **Download** buttons are greyed out, and tapping one tells you so. You can still [import a card file](import-export.md#importing-a-character).
+When the phone app runs Marinara on the phone itself, it has no card browser. The **Download** buttons are greyed out, and tapping one tells you so. You can still [import a card file](import-export.md#importing-a-character).
 
-## Open the Card Browser
+## Open the card browser
 
 1. Click **Characters** or **Personas** in the top navigation bar. If you do not see them, open **More** first.
 2. Click the **Download** button at the top. Its tooltip reads **Download character cards**.
 
-The Card Browser fills the whole content area, with the title **Browse character cards online**. To leave, click the back arrow at the top left.
+The card browser fills the whole content area, with the title **Browse character cards online**. To leave, click the back arrow at the top left.
 
 The **Download** button in the **Lorebooks** panel opens the same browser on downloadable lorebooks instead. See [Download a lorebook from Chub](../lorebooks/import-export.md#download-a-lorebook-from-chub).
 
@@ -109,7 +109,7 @@ If it did not work: read the error message in the toast. For **JannyAI**, a Clou
 
 If the card you import is already in your library (downloaded from the same page before, or with the same name and creator), the import pauses on **Already in your library**. Choose **Update "Name"** to update your copy in place, **Add as a new character** to keep both, or **Skip this card**. To link the card to a character that came another way, click **Update a character you already have…** in the **Import card** window and pick it from the list. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
 
-To look for a newer version of a card you downloaded here, open the character, click **…** (**More actions**) next to **Save** and choose **Check for update**. The Card Browser opens on that card.
+To look for a newer version of a card you downloaded here, open the character, click **…** (**More actions**) next to **Save** and choose **Check for update**. The card browser opens on that card.
 
 ### Download as PNG
 

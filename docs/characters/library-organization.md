@@ -6,7 +6,7 @@ The **Characters** panel is the sidebar list of every character you have created
 
 From the top of the panel you can:
 
-- Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
+- Click **Download** to open the [Card browser](bot-browser.md) and find characters on public sites.
 - Click **Add** to open the **Create character** window.
 - Click **Import / Export** to import character files or export several characters. See [Importing and Exporting Character Cards](import-export.md).
 - Click **More actions** (the **⋯** button beside the sort menu) and choose **Select characters** to turn on selection mode for bulk actions.
@@ -17,7 +17,7 @@ Each row shows the avatar, name, an optional title line, the creator and version
 
 The **List view** and **Grid view** buttons sit at the end of the **Characters** heading, above the list. Marinara remembers your choice for each panel.
 
-The grid shows a picture for each character, with more columns as the panel gets wider. Click a picture to see the card larger. From there, **Edit Character** opens the editor and **Chat now** starts a chat.
+The grid shows a picture for each character, with more columns as the panel gets wider. Click a picture to see the card larger. From there, **Edit character** opens the editor and **Chat now** starts a chat.
 
 ### Float the Characters panel (computer)
 

@@ -20,7 +20,7 @@ If it did not work: without the button, the **Combat** agent is not active in th
 ## Start an encounter
 
 1. Click **Encounter**. The **Configure combat narrative** box opens. In this box you set the writing style the AI uses.
-2. Choose the style for **Combat Narration** (while the fight happens) and for **Summary Narration** (the summary written to the chat when it ends). Both groups have the same four settings, listed below. The defaults work, so you can click **Begin combat** right away.
+2. Choose the style for **Combat narration** (while the fight happens) and for **Summary narration** (the summary written to the chat when it ends). Both groups have the same four settings, listed below. The defaults work, so you can click **Begin combat** right away.
 3. Optional: pick a **Spellbook**. A spellbook is a lorebook (a saved set of world facts) that lists the spells and abilities available in the fight. Leave it on **None** if you do not use one.
 4. Click **Begin combat**. Click **Cancel** to close the box without a fight.
 
@@ -54,7 +54,7 @@ If it did not work: if the AI returns data the app cannot read, a **Combat error
 
 - **Conclude** in the top bar ends the fight early. A box asks to confirm, then a combat summary is written to the chat.
 - The **X** in the top bar closes and discards the fight, after a confirm box titled **End combat**. No summary is written.
-- When one side wins, a banner shows **VICTORY**, **DEFEAT**, **FLED** or **INTERRUPTED**. A summary is written to the chat in your **Summary Narration** style. When it is ready, click **Close combat window**.
+- When one side wins, a banner shows **VICTORY**, **DEFEAT**, **FLED** or **INTERRUPTED**. A summary is written to the chat in your **Summary narration** style. When it is ready, click **Close combat window**.
 
 If the summary fails, the button reads **Close anyway**. Click it to return to the scene without a summary.
 
@@ -74,4 +74,4 @@ Turn on the **Combat** command to let a character start a fight with `[combat]` 
 - [Roleplay Commands](commands.md)
 - [Agents: AI Helpers for Your Chats](../agents/agents-overview.md)
 - [Downloadable Agents Reference](../agents/built-in-agents.md)
-- [Game mode Combat](../game/combat.md)
+- [Game mode combat](../game/combat.md)

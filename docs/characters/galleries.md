@@ -4,7 +4,7 @@ The **Gallery**, part of the **Images** section in the character and persona edi
 
 ## Find the Gallery
 
-Every character and persona has its own gallery. Open the character in the Character Editor or the persona in the Persona Editor, open the **Images** section, then click **Gallery** at the top of it. A character's gallery is titled **Character gallery**, and a persona's is **Persona gallery**. They work the same way.
+Every character and persona has its own gallery. Open the character in the character editor or the persona in the persona editor, open the **Images** section, then click **Gallery** at the top of it. A character's gallery is titled **Character gallery**, and a persona's is **Persona gallery**. They work the same way.
 
 The Gallery has two sub-tabs:
 
@@ -47,7 +47,7 @@ Before you start: add an image generation connection.
 3. For a sticker or emoji sheet, list the names in **Stickers to draw** or **Emoji to draw**, separated by commas. Up to 16 fit on one sheet.
 4. Stickers and emoji can be drawn from the avatar or the [Character sheet](sprites.md#character-sheet): tick the box for the one you want.
 5. Click **Generate**.
-6. Click **Save as background**, **Save Stickers** or **Save Emoji**, or **Save as character sheet**.
+6. Click **Save as background**, **Save stickers** or **Save emoji**, or **Save as character sheet**.
 
 ### Fix how a sheet was cut
 

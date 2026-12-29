@@ -4,7 +4,7 @@ A character card is one file that contains one character: name, description, per
 
 ## Importing a character
 
-Before you start: have a character card file on your device. To find cards online instead, see [Card Browser](bot-browser.md).
+Before you start: have a character card file on your device. To find cards online instead, see [Card browser](bot-browser.md).
 
 1. Click **Characters** in the top navigation bar. If you do not see it, open **More** first.
 2. Click **Import / Export** in the toolbar, then **Import**. The **Import character** window opens.
@@ -60,7 +60,7 @@ When a card's author releases a newer version, you can update your copy in place
 ### From the Import window
 
 1. Import the newer card file as usual (steps above).
-2. If it looks like a character you already have, the import pauses on **Already in your library**. Marinara matches a card downloaded from the same Card Browser page, or one with the same name and creator. The reason is shown under each choice.
+2. If it looks like a character you already have, the import pauses on **Already in your library**. Marinara matches a card downloaded from the same card browser page, or one with the same name and creator. The reason is shown under each choice.
 3. For each card, pick one:
    - **Update "Name"**: update that character in place (the default).
    - **Update another character…**: pick any character from a list. Use this for a card that came another way, for example from a website into SillyTavern and then into Marinara, so its name or creator no longer matches.
@@ -76,7 +76,7 @@ When a card's author releases a newer version, you can update your copy in place
 2. Click **…** (**More actions**) next to **Save** and choose **Update from card file…**.
 3. Pick the newer card (.png, .json or .charx), check the choices and click **Update**.
 
-For a character downloaded from the [Card Browser](bot-browser.md), the same menu has **Check for update**. It opens that card's page in the Card Browser, where you can compare and import the newer version.
+For a character downloaded from the [Card browser](bot-browser.md), the same menu has **Check for update**. It opens that card's page in the card browser, where you can compare and import the newer version.
 
 ### Creator's notes
 

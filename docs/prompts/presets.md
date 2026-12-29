@@ -1,6 +1,6 @@
 # Preset Editor and Prompt Manager
 
-A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset Editor** to build one, then assign it to a chat.
+A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset editor** to build one, then assign it to a chat.
 
 Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working account to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
@@ -26,7 +26,7 @@ If the preset has variables, the **Configure preset variables** window opens. Se
 1. Open the **Presets** panel from the top bar.
 2. Click **Add** (the plus icon). The **Create preset** window opens.
 3. Type a **Name**. It is required. Add a **Description** if you want.
-4. Click **Create**. The preset opens in the **Preset Editor**.
+4. Click **Create**. The preset opens in the **Preset editor**.
 5. Build the prompt on the **Sections** tab.
 6. If you changed anything on the other tabs, click **Save** in the top right.
 
@@ -48,7 +48,7 @@ Each row shows the name, wrap format, section count and author. A **DEFAULT** ba
 
 Click **Float Presets** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. When the window is wide, each tab's list shows its rows in two columns, or three in a very wide window. You move, dock and close it the same way as the Settings window: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
-## The Preset Editor's tabs
+## The preset editor's tabs
 
 | Tab | What it contains |
 | --- | --- |
@@ -216,7 +216,7 @@ On a direct Anthropic account with **Enable prompt caching** on, Marinara marks 
 
 ### Decision blocks and prompt caching
 
-A section can hold a decision block, `{{#if decision:"..."}}`, so that part is sent only when a statement about the chat is true. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
+A section can hold a decision block, `{{#if decision:"..."}}`, so that part is sent only when a statement about the chat is true. See [Asking the decision model](conditional-prompts.md#asking-the-decision-model).
 
 Put decision blocks that change often late in the prompt, such as post-history instructions or a shallow author's note. Keep a decision near the top only when its answer rarely changes. Preset variable options work the same way, because their text is inserted wherever `{{name}}` appears. Marinara's own answer cache, which reuses decision answers on a regeneration, is separate from the provider's prompt cache. See [Answer reuse](conditional-prompts.md#answer-reuse).
 
@@ -224,7 +224,7 @@ Statements in disabled sections and groups are never asked and do not count towa
 
 ## Check what the AI received
 
-**Peek Prompt** shows the fully assembled prompt for a message. It is the quickest way to debug an odd reply. See [Peek Prompt: See What the AI Received](../chats/peek-prompt.md).
+**Peek prompt** shows the fully assembled prompt for a message. It is the quickest way to debug an odd reply. See [Peek Prompt: See What the AI Received](../chats/peek-prompt.md).
 
 ## Split the history with Recent history
 
@@ -232,7 +232,7 @@ Statements in disabled sections and groups are never asked and do not count towa
 
 1. On the **Sections** tab, click **Add section**, then **Recent history**. It is placed right after **Chat history**.
 2. Expand it and set **Recent messages**. The default is 4.
-3. Drag the sections that change, such as a **Lorebook Marker** or an agent section, between **Chat history** and **Recent history**.
+3. Drag the sections that change, such as a **Lorebook marker** or an agent section, between **Chat history** and **Recent history**.
 
 This helps in two ways. The model reads the changing details close to the newest messages, so it keeps them in mind. The older messages stay the same from one message to the next, so a service with prompt caching can reuse them. With Claude and caching on, the history cache point goes at the end of the older messages.
 
@@ -262,9 +262,9 @@ To add it, click **Add section**, then **Older summaries**. It is placed right b
 - The number of recent and recalled summaries comes from the sliders under **Semantic retrieval** in the chat's **Chat summary** panel.
 - With **Semantic retrieval** off, or when it has no embedding source, every summary stays in **Chat summary** and the marker sends nothing.
 - With the marker hidden, the recalled summaries go back into **Chat summary**.
-- With Advanced Memory on, the marker sends nothing, because Advanced Memory places the summaries itself.
+- With advanced memory on, the marker sends nothing, because advanced memory places the summaries itself.
 - Only the first **Older summaries** in a preset is used.
-- **Peek Prompt** shows where each summary went under the badge **Exact text model request**. Its **Live preview** recalls nothing, so every summary is in **Chat summary** there.
+- **Peek prompt** shows where each summary went under the badge **Exact text model request**. Its **Live preview** recalls nothing, so every summary is in **Chat summary** there.
 - Older Marinara versions do not know **Older summaries** and may refuse a preset that has it when you import it.
 
 ## Related guides

@@ -1,8 +1,8 @@
 # Writing Personal Extensions
 
-This guide shows how to write a Browser Extension or Server Extension, package it and import it. It is for people who can write JavaScript. To review and run an extension, see [Personal Extensions](personal-extensions.md).
+This guide shows how to write a browser extension or server extension, package it and import it. It is for people who can write JavaScript. To review and run an extension, see [Personal Extensions](personal-extensions.md).
 
-Code you write and import yourself is treated as an **External Extension**. It starts disabled and cannot run until you inspect it and approve its exact SHA-256 hash.
+Code you write and import yourself is treated as an **External extension**. It starts disabled and cannot run until you inspect it and approve its exact SHA-256 hash.
 
 ## Before you start
 
@@ -14,13 +14,13 @@ Choose the least powerful runtime that can do the job:
 
 | Runtime                      | Use it for                                                                              | Important boundary                                                                           |
 | ---------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Sandboxed Browser Extension  | Private state, active-chat context, buttons, menu actions, and Marinara-rendered panels | No Marinara DOM, cookies, browser storage, network, or arbitrary HTML                        |
-| Server Extension             | Background logic that needs managed timers and private extension storage                | Separate OS sandbox; no Marinara files, secrets, network, child processes, or native modules |
-| Full page External Extension | Legacy code that needs Marinara's page or same-origin APIs                              | Not sandboxed; use only for exact code you fully trust                                       |
+| Sandboxed browser extension  | Private state, active-chat context, buttons, menu actions, and Marinara-rendered panels | No Marinara DOM, cookies, browser storage, network, or arbitrary HTML                        |
+| Server extension             | Background logic that needs managed timers and private extension storage                | Separate OS sandbox; no Marinara files, secrets, network, child processes, or native modules |
+| Full page external extension | Legacy code that needs Marinara's page or same-origin APIs                              | Not sandboxed; use only for exact code you fully trust                                       |
 
-Browser Extensions work on every supported platform. Server Extensions require macOS Seatbelt or Linux Bubblewrap. See the [platform table](personal-extensions.md#platform-support) before choosing a Server Extension.
+Browser extensions work on every supported platform. Server extensions require macOS Seatbelt or Linux Bubblewrap. See the [platform table](personal-extensions.md#platform-support) before choosing a server extension.
 
-## Browser Extension quickstart
+## Browser extension quickstart
 
 Create a folder with this layout:
 
@@ -104,7 +104,7 @@ The same runnable example lives at `docs/examples/personal-extensions/browser-mi
 
 ## Browser API reference
 
-Sandboxed Browser Extensions receive one frozen global named `marinara`:
+Sandboxed browser extensions receive one frozen global named `marinara`:
 
 | API                                                          | Purpose                                                              |
 | ------------------------------------------------------------ | -------------------------------------------------------------------- |
@@ -145,13 +145,13 @@ Declare optional record access in `config.capabilities`:
 
 Without its permission, `characters` stays `[]` and `persona` stays `null`. Marinara shows every requested permission in **Requested access** and again in the exact-hash approval dialog. Adding or removing a capability changes the executable hash, disables the extension, and requires fresh approval. The exact fields each permission returns are listed in [Use active chat context](#use-active-chat-context).
 
-### What a Browser Extension can do
+### What a browser extension can do
 
-A Browser Extension runs in a dedicated Worker inside an opaque-origin sandboxed iframe. It cannot access Marinara's page, DOM, cookies, browser storage, origin APIs, or network. Its capabilities are private extension storage, logging, managed timers, cleanup registration, constrained windows, safe host contribution slots, dice formats, text token estimates, and a read-only snapshot of the active chat and Character IDs. It can receive selected fields from the active Character cards or selected Persona only when the corresponding permissions are declared and approved.
+A browser extension runs in a dedicated Worker inside an opaque-origin sandboxed iframe. It cannot access Marinara's page, DOM, cookies, browser storage, origin APIs, or network. Its capabilities are private extension storage, logging, managed timers, cleanup registration, constrained windows, safe host contribution slots, dice formats, text token estimates, and a read-only snapshot of the active chat and character IDs. It can receive selected fields from the active Character cards or selected Persona only when the corresponding permissions are declared and approved.
 
 Extensions can add top-bar or side-panel actions, Extensions menu items, and persistent right-side panels with `marinara.ui.registerContribution(...)`. Marinara renders these surfaces using the active theme and a fixed set of controls: headings, text, preformatted output, buttons, text inputs, selects, toggles, sliders, color controls, and spacers. An extension supplies content and state, never HTML, CSS, URLs, React components, or host event handlers.
 
-These UI capabilities and rules are identical for every sandboxed Browser Extension regardless of source. An imported third-party (External) Extension uses this safe runtime unless its package explicitly requests **Full page access** or uses the pre-sandbox `marinara.extension` format described below.
+These UI capabilities and rules are identical for every sandboxed browser extension regardless of source. An imported third-party (External) Extension uses this safe runtime unless its package explicitly requests **Full page access** or uses the pre-sandbox `marinara.extension` format described below.
 
 ### Add a Marinara-rendered panel
 
@@ -255,11 +255,11 @@ marinara.onCleanup(unsubscribe);
 
 `marinara.context.get()` returns the same current snapshot without subscribing. `chatId` is `null` and `characterIds` is empty when no chat is active. `characterId` is populated only when exactly one Character participates; group chats expose every participant through `characterIds` and leave `characterId` as `null`. `personaId` is populated only when `read_active_persona` is approved.
 
-Chat and Character IDs are always available and let an extension namespace its own private storage. The `characters` and `persona` record fields need the optional permissions in [Context capabilities](#context-capabilities).
+Chat and character IDs are always available and let an extension namespace its own private storage. The `characters` and `persona` record fields need the optional permissions in [Context capabilities](#context-capabilities).
 
 Character snapshots contain only `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, and `conversationDisplayName`. Persona snapshots contain only `id`, `source` (`persona` or `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, and `conversationDisplayName`. Text is bounded before it crosses the sandbox bridge.
 
-Marinara never sends messages, creator notes, system prompts, post-history instructions, comments, avatar paths, full Character or Persona libraries, undeclared fields, chat metadata, database handles, network access, or mutation operations. Context updates remain bound to the approved code hash and are delivered when the active chat, its Character list, or its selected Persona changes.
+Marinara never sends messages, creator notes, system prompts, post-history instructions, comments, avatar paths, full character or persona libraries, undeclared fields, chat metadata, database handles, network access, or mutation operations. Context updates remain bound to the approved code hash and are delivered when the active chat, its Character list, or its selected Persona changes.
 
 ### Add a dice format
 
@@ -300,9 +300,9 @@ Dice formats cover `/roll` in the browser. The Game Master's `roll_dice` tool an
 
 Weather controllers, prompt editors, and other substantial workflows are valid contribution use cases. Their safe ports can use a menu or top-bar launcher plus progressively updated panels. Existing packages that inject DOM overlays, query Marinara CSS selectors, traverse React internals, or call same-origin `/api` routes cannot be imported unchanged into the safe runtime.
 
-UI contributions provide the interface only. They do not give the extension any extra access. The context API always exposes active chat and Character IDs and may expose only the declared, active-record fields listed above. Features that need messages, presets, lorebooks, undeclared Character or Persona data, or visual scene effects still need a separate, narrowly scoped broker capability exposed by Marinara. An extension must not simulate one through host DOM access or unrestricted network requests.
+UI contributions provide the interface only. They do not give the extension any extra access. The context API always exposes active chat and character IDs and may expose only the declared, active-record fields listed above. Features that need messages, presets, lorebooks, undeclared character or persona data, or visual scene effects still need a separate, narrowly scoped broker capability exposed by Marinara. An extension must not simulate one through host DOM access or unrestricted network requests.
 
-If an External Extension depends on host DOM access, it may request:
+If an external extension depends on host DOM access, it may request:
 
 ```json
 {
@@ -317,9 +317,9 @@ Full page extensions should use `marinara.fetch(...)` for network requests. It h
 
 Marinara recognizes the older `kind: "marinara.extension"` v1 envelope without an explicit `capabilities` field as a pre-sandbox package and assigns **Full page access** during import. This allows legacy packages such as WeatherTweaker to reach the correct review flow instead of silently failing in a Worker. A modern package that uses that envelope but wants the safe runtime must include `"capabilities": []`.
 
-The two External Extension safety steps and exact-hash approval still apply. A code, CSS, or permission change disables the extension and requires fresh approval. Disabling removes Marinara's script and stylesheet nodes, cancels timers created through the compatibility API, and runs callbacks registered through `marinara.onCleanup(...)`. Because page code can create unregistered listeners, timers, globals, or DOM changes, cleanup is best effort; reload the page after disabling an extension if anything remains.
+The two external extension safety steps and exact-hash approval still apply. A code, CSS, or permission change disables the extension and requires fresh approval. Disabling removes Marinara's script and stylesheet nodes, cancels timers created through the compatibility API, and runs callbacks registered through `marinara.onCleanup(...)`. Because page code can create unregistered listeners, timers, globals, or DOM changes, cleanup is best effort; reload the page after disabling an extension if anything remains.
 
-## Server Extension quickstart
+## Server extension quickstart
 
 Create this folder:
 
@@ -366,7 +366,7 @@ The same runnable package is available at `docs/examples/personal-extensions/ser
 
 Server code receives `marinara.runtime`, `marinara.version`, extension identity, `log`, `storage`, `estimateTextTokens`, managed timers, and `onCleanup`. It does not receive filesystem, process, network, module-loading, or Marinara database access.
 
-Server Extensions remain disabled when the host cannot establish Seatbelt or Bubblewrap. This is a platform restriction, not an extension error.
+Server extensions remain disabled when the host cannot establish Seatbelt or Bubblewrap. This is a platform restriction, not an extension error.
 
 ## Estimate text tokens
 
@@ -388,7 +388,7 @@ The signature is `estimateTextTokens(text: string): number`, also described by t
 | `config.version`                             | Optional extension version such as `1.2.0`; numeric dotted versions support downgrade warnings |
 | `config.description`                         | Optional description, up to 2,000 characters                                                   |
 | `config.runtime`                             | `client` or `server`; defaults to `client`                                                     |
-| `config.capabilities`                        | Requested Browser capabilities; Server Extensions must use an empty list                       |
+| `config.capabilities`                        | Requested Browser capabilities; server extensions must use an empty list                       |
 | `config.jsPath` / `config.serverJsPath`      | JavaScript file path or ordered array of paths, relative to the manifest                       |
 | `config.cssPath`                             | Optional CSS file path or ordered array; safe-runtime CSS stays in the sandboxed iframe        |
 | `config.js`, `config.serverJs`, `config.css` | Inline alternatives when separate files are unnecessary                                        |
@@ -423,14 +423,14 @@ Revision history, restoring, deleting and recovering a broken extension are cove
 
 | Symptom                                                                 | Check                                                                                              |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| External import controls are missing                                    | Complete both External Extension safety steps described above                                      |
+| External import controls are missing                                    | Complete both external extension safety steps described above                                      |
 | Management says localhost or Admin access is required                   | Configure `ADMIN_SECRET` and save it under **Admin access**                                        |
 | Import finds no extension                                               | Check `manifest.json` and its relative paths; Server needs JS, while Browser needs CSS or JS       |
 | The extension disables after an edit                                    | Expected: inspect and approve the new exact hash                                                   |
 | Browser code cannot use `document`, `window`, `fetch`, or local storage | Expected in the safe sandbox; use the documented broker APIs                                       |
-| Server Extension is unavailable                                         | Use macOS Seatbelt or Linux with Bubblewrap, or switch to a Browser Extension                      |
-| Browser Extension throws                                                | Open browser developer tools; `marinara.log` and startup errors are tagged with the extension name |
-| Server Extension throws                                                 | Check its status in **Settings → Addons** and the Marinara server log                          |
+| Server extension is unavailable                                         | Use macOS Seatbelt or Linux with Bubblewrap, or switch to a browser extension                      |
+| Browser extension throws                                                | Open browser developer tools; `marinara.log` and startup errors are tagged with the extension name |
+| Server extension throws                                                 | Check its status in **Settings → Addons** and the Marinara server log                          |
 
 CSS, private storage, import archives, and runtime messages retain separate safety limits. Marinara should report the boundary that rejected a package instead of presenting it as an execution failure.
 

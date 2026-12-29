@@ -18,7 +18,7 @@ Bring your SillyTavern data into Marinara Engine. Import one file at a time, or 
 
 1. Open **Settings → Data**.
 2. In **SillyTavern import**, click the button for your file type.
-3. Choose the file. **Import Character**, **Import preset** and **Import Lorebook** open the same window as **Import / Export → Import** in their own panel, with the same choices and the same report of what came along and what didn't.
+3. Choose the file. **Import character**, **Import preset** and **Import lorebook** open the same window as **Import / Export → Import** in their own panel, with the same choices and the same report of what came along and what didn't.
 
 | Button                          | File                                                                                   |
 | ------------------------------- | -------------------------------------------------------------------------------------- |
@@ -27,7 +27,7 @@ Bring your SillyTavern data into Marinara Engine. Import one file at a time, or 
 | **Import preset (JSON)**        | A `.json` preset.                                                                      |
 | **Import lorebook (JSON)**      | A `.json` World Info file.                                                             |
 
-If a character card has a lorebook inside it, the Import Character window asks what to do with it: **Import lorebook** keeps it as a lorebook you can reuse, and **Skip lorebook** imports only the character.
+If a character card has a lorebook inside it, the Import character window asks what to do with it: **Import lorebook** keeps it as a lorebook you can reuse, and **Skip lorebook** imports only the character.
 
 **Import chat (JSONL)** creates a Roleplay chat, unless the file records another mode, and opens it. A short message says what came along: the Author's Note, the persona, and messages that stay hidden from the AI.
 
@@ -76,7 +76,7 @@ If it did not work:
 
 ## What happens to your data
 
-- Chat files that belong to one character import as branches of one chat. A branch is a copy of a chat that you continue separately. Each chat is named after its SillyTavern file, as a single import is. A file still called "New chat" takes the character's name.
+- Chat files that belong to one character import as branches of one chat. A branch is a copy of a chat that you continue separately. Each chat is named after its SillyTavern file, as a single import is. A file still called "New Chat" takes the character's name.
 - Group chats import as Roleplay chats in **Individual** mode, so each character replies in turn, in SillyTavern's speaking order.
 - Messages hidden from the AI in SillyTavern stay hidden.
 - Imported items keep the source file's last-changed date, not the date of the import. Each chat message keeps the date SillyTavern saved it with.

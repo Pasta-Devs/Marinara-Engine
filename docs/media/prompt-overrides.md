@@ -2,7 +2,7 @@
 
 When Marinara makes a picture or a video clip, it writes a prompt for the image or video model from a template. Prompt overrides let you edit those templates, to change how portraits, selfies, sprites, scene art, storyboards or video clips are described to the model.
 
-These templates affect only images and video, except the two **Noodle Timeline** templates, which change how Noodle posts are written. To change what your chat model is sent, edit a preset instead: see [Preset Editor and Prompt Manager](../prompts/presets.md).
+These templates affect only images and video, except the two **Noodle timeline** templates, which change how Noodle posts are written. To change what your chat model is sent, edit a preset instead: see [Preset Editor and Prompt Manager](../prompts/presets.md).
 
 A sprite is a piece of character art, such as an expression or a pose. A storyboard is a set of illustrated frames from a Game mode turn or a finished Roleplay episode.
 
@@ -15,7 +15,7 @@ Go to **Settings → Images & video → Prompt overrides**. Click an editor titl
 | Editor | Templates it covers |
 | --- | --- |
 | **Video prompt templates** | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. |
-| **Image prompt templates** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle Post Image** template, the editors' **Generate with AI** pictures, and other image builders. |
+| **Image prompt templates** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle post image** template, the editors' **Generate with AI** pictures, and other image builders. |
 
 ## Editing a template
 
@@ -50,18 +50,18 @@ The **Generate with AI** buttons in the character, Persona, wardrobe, sprite and
 
 | Button | Template |
 | --- | --- |
-| Avatar → **Generate with AI** | **Character Avatar Portrait** |
-| **Wardrobe** → an item's **Images** → **Generate with AI** | **Wardrobe Outfit Picture** |
-| **Character sheet** → **Generate with AI**, or **Gallery** → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
+| Avatar → **Generate with AI** | **Character avatar portrait** |
+| **Wardrobe** → an item's **Images** → **Generate with AI** | **Wardrobe outfit picture** |
+| **Character sheet** → **Generate with AI**, or **Gallery** → **Generate with AI** → **Character sheet** | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background** | **Character gallery Background** |
-| **Gallery** → **Generate with AI** → **Sticker sheet** | **Character Sticker Sheet** |
-| **Gallery** → **Generate with AI** → **Emoji sheet** | **Character Emoji Sheet** |
-| Lorebook editor → cover → **Generate with AI** | **Lorebook Cover** |
-| **Sprites** → **Full-body** → **Generate sprites** | **Full-body Sprite Framing**, added after the full-body sprite template |
+| **Gallery** → **Generate with AI** → **Sticker sheet** | **Character sticker sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** | **Character emoji sheet** |
+| Lorebook editor → cover → **Generate with AI** | **Lorebook cover** |
+| **Sprites** → **Full-body** → **Generate sprites** | **Full-body sprite framing**, added after the full-body sprite template |
 
-**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the picture prompt that your style profile's tags are added to. `${appearance}` is the appearance in the **Generate with AI** dialog. For a wardrobe item, that is the character wearing the item. Marinara sends the appearance only if your template contains `${appearance}`. The built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language** or **Hybrid**, and with the **Off** style profile, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. When the profile already has its own avatar tags, the built-in avatar template for a tag grammar contains only `${appearance}`. A template you save is sent as you wrote it, whatever the grammar. Tags that your style profile already adds, such as `upper body`, are not sent twice. See [Image Style Profiles](style-profiles.md).
+**Character avatar portrait** and **Wardrobe outfit picture** are the picture prompt that your style profile's tags are added to. `${appearance}` is the appearance in the **Generate with AI** dialog. For a wardrobe item, that is the character wearing the item. Marinara sends the appearance only if your template contains `${appearance}`. The built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language** or **Hybrid**, and with the **Off** style profile, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. When the profile already has its own avatar tags, the built-in avatar template for a tag grammar contains only `${appearance}`. A template you save is sent as you wrote it, whatever the grammar. Tags that your style profile already adds, such as `upper body`, are not sent twice. See [Image Style Profiles](style-profiles.md).
 
-**Full-body Sprite Framing** can be saved blank. If the framing is blank, Marinara adds no framing text after the sprite prompt. The full-body negative tags, such as `cropped legs`, stay.
+**Full-body sprite framing** can be saved blank. If the framing is blank, Marinara adds no framing text after the sprite prompt. The full-body negative tags, such as `cropped legs`, stay.
 
 ## Related guides
 

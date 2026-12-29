@@ -8,10 +8,10 @@ When Marinara builds the text it sends to the AI, it swaps each `{{tag}}` for it
 
 You can type macros in these places:
 
-- Character fields in the **Character Editor**: Description, Personality, Backstory, Appearance, Scenario, Public face, Example dialogue, System prompt, Post-history instructions, and the **Depth prompt**.
-- Persona fields in the **Persona Editor** (the same card fields, except System prompt, Post-history instructions and **Depth prompt**, which personas do not have).
+- Character fields in the **Character editor**: Description, Personality, Backstory, Appearance, Scenario, Public face, Example dialogue, System prompt, Post-history instructions, and the **Depth prompt**.
+- Persona fields in the **Persona editor** (the same card fields, except System prompt, Post-history instructions and **Depth prompt**, which personas do not have).
 - Lorebook entry Description and Content fields.
-- Prompt preset sections in the **Preset Editor**.
+- Prompt preset sections in the **Preset editor**.
 - Regex script Find, Replace, and Trim fields.
 - Agent prompt templates.
 - The chat message box. Type `{{roll:1d20}}` in a message and it resolves before the message is sent.
@@ -63,7 +63,7 @@ In a chat with one character, these resolve against that character. In a group c
 
 `{{group}}` follows the character currently responding, including during individual group generations. For example, if Pantalone is responding in a Roleplay group containing Powers That Be, Maukie, and Pantalone, `{{group}}` resolves to `Powers That Be, Maukie`. A character card stays in this list even if its name happens to match `{{user}}`.
 
-The Phonetic name field has two jobs. It sets how the name is pronounced by text-to-speech. It also feeds `{{charNamePhonetic}}` and `{{userNamePhonetic}}`. You will find it in both the **Character Editor** and the **Persona Editor**.
+The Phonetic name field has two jobs. It sets how the name is pronounced by text-to-speech. It also feeds `{{charNamePhonetic}}` and `{{userNamePhonetic}}`. You will find it in both the **Character editor** and the **Persona editor**.
 
 ## Conversation mode macros
 
@@ -76,7 +76,7 @@ These four macros only work in Conversation mode. In every other mode they alway
 | `{{persona_about}}` | Your persona's current About me. |
 | `{{convo_behavior}}` | The character's **Convo behavior** text, but only when its insertion setting is set to place it at this macro. |
 
-You edit these fields in the **Conversation** section of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation mode Profiles](../conversation/profiles.md).
+You edit these fields in the **Conversation** section of the **Character editor** and the **Persona editor**. For the full setup, see [Conversation Mode Profiles](../conversation/profiles.md).
 
 ## Conversation placement macros
 
@@ -114,7 +114,7 @@ The value of `{{lastGenerationType}}` is a plain label. Example values seen in t
 
 `{{gameStoryboardKeyframeCount}}` is supplied to Game mode GM prompts, including the built-in **Storyboard Game prompt**. It is a narrative target, not a demand for exactly that many paragraphs. The storyboard planner still returns fewer shots when a turn does not contain enough distinct visual moments.
 
-The `{{agent::TYPE}}` macro inserts the saved output of an agent (a background helper that fills in things like a scene tracker). The easiest way to add it is inside the **Preset Editor**: click **Add section** and pick an agent under **Agent sections**. Marinara creates a section that already contains the right `{{agent::TYPE}}` tag. This macro is resolved last, so agent text cannot inject more macros into your prompt.
+The `{{agent::TYPE}}` macro inserts the saved output of an agent (a background helper that fills in things like a scene tracker). The easiest way to add it is inside the **Preset editor**: click **Add section** and pick an agent under **Agent sections**. Marinara creates a section that already contains the right `{{agent::TYPE}}` tag. This macro is resolved last, so agent text cannot inject more macros into your prompt.
 
 In an agent's **Prompt template**, `{{agent::TYPE}}` inserts the saved state of a tracker that is active in the chat: `world-state`, `character-tracker`, `persona-stats`, `quest`, `custom-tracker`, `inventory-tracker` or `beholder`. It is the same text that tracker's section adds to a preset, except that with a Markdown preset it leaves out the line telling the narrator not to re-describe the state. On a normal reply, the agent sees the state from before that reply. When you re-run a post-processing agent on a message, it sees the state saved on that message.
 
@@ -284,15 +284,15 @@ You can also type `/macros` in the chat box (the short form `/macro` works too).
 
 ## Conditions with macros
 
-Conditional blocks (`{{#if ...}}`) keep or drop text based on macros, variables, or a question for your Decision model, such as `{{#if character == "Maukie" || "Pantalone"}}` or `{{#if decision:"The latest message moves the scene to a new place"}}`. See [Conditional Prompts](conditional-prompts.md) for the operators, group-chat examples, and every Decision option.
+Conditional blocks (`{{#if ...}}`) keep or drop text based on macros, variables, or a question for your decision model, such as `{{#if character == "Maukie" || "Pantalone"}}` or `{{#if decision:"The latest message moves the scene to a new place"}}`. See [Conditional Prompts](conditional-prompts.md) for the operators, group-chat examples, and every Decision option.
 
 ## Common mistakes
 
 - Do not write variables inside a `{{random::...}}` block. A `{{setvar}}` inside a random option runs for every option before the choice is made, not only the chosen one.
 - Do not use a local variable as global state. It persists only inside the chat where it was set.
 - A prompt section or lorebook entry that runs `{{setvar}}` overwrites a chat variable of the same name, because both use one storage per chat. Give them different names if you want both.
-- `{{prompt}}` is not a macro. If your whole message is `{{prompt}}`, Marinara opens the **Peek Prompt** viewer instead of sending it. See [Peek Prompt](../chats/peek-prompt.md).
-- Custom Tools do not use `{{macro}}` text. Do not paste `{{roll:1d20}}` into a tool field expecting it to resolve.
+- `{{prompt}}` is not a macro. If your whole message is `{{prompt}}`, Marinara opens the **Peek prompt** viewer instead of sending it. See [Peek prompt](../chats/peek-prompt.md).
+- Custom tools do not use `{{macro}}` text. Do not paste `{{roll:1d20}}` into a tool field expecting it to resolve.
 - The **Impersonate** prompt template accepts only a few placeholders, not the full macro list. Its names differ too, so a macro that works in a card may not work there.
 - Large or deeply nested macro output is cut off silently. There is no error, so keep macro expansions reasonable.
 
@@ -333,6 +333,6 @@ To reference a persona other than the active one, prefix its copied ID with `per
 - [Conditional Prompts](conditional-prompts.md)
 - [Preset Variables](preset-variables.md)
 - [Preset Editor and Prompt Manager](presets.md)
-- [Peek Prompt](../chats/peek-prompt.md)
+- [Peek prompt](../chats/peek-prompt.md)
 - [Creating and Editing Characters](../characters/creating-and-editing-characters.md)
-- [Conversation mode Profiles](../conversation/profiles.md)
+- [Conversation Mode Profiles](../conversation/profiles.md)

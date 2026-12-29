@@ -17,7 +17,7 @@ The branch:
 - Uses the same **Card field alternatives** as the source chat. Changing one in the branch leaves the source chat as it was. See [Use an alternative field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copies every message with all swipes and which swipe was active. See [Message Actions](messages.md).
 - Copies tracker and game state tied to the copied messages.
-- Keeps Advanced Memory's data in a Roleplay chat. Memories of earlier, finished scenes can still be recalled. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
+- Keeps advanced memory's data in a Roleplay chat. Memories of earlier, finished scenes can still be recalled. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Stays in the same chat folder as the source.
 
 Day and week summaries are not copied. Rolling summaries that cover only copied messages are copied. Summaries that extend past the branch point, and old summaries without message data, are left out, and the branch creates new ones.

@@ -6,7 +6,7 @@ It is small, so it suits background helper work: tracker agents (helpers that ke
 
 You find it on the **Built-in** tab of the **Connections** panel, under **On this device**, together with the other models Marinara can run there: the **Built-in decision model**, the **Built-in model (embeddings)**, a built-in voice and the dictation model. If the **Built-in model** is missing there, you have a "Lite" install, a slimmed-down build without the local runtime.
 
-## Download the Built-in model
+## Download the built-in model
 
 Before you start, make sure you have free disk space and memory (RAM) for the model. The sizes are in the table below.
 
@@ -47,7 +47,7 @@ Apple Silicon shows two MLX presets instead:
 | 8-bit MLX (Best Quality)    | 5.5 GB   | 7.0 GB            |
 | 4-bit MLX (Smaller, Faster) | 3.4 GB   | 4.5 GB            |
 
-Marinara keeps one Built-in model on disk at a time. Choosing another model replaces the first one. To switch later, open the model's page, click **Runtime settings**, and click **Change model** in the **Built-in model** window. On the model's page, the buttons next to **Model** (**Q8** and **Q4**, with their sizes) switch between the presets and ask you to confirm the download size first.
+Marinara keeps one built-in model on disk at a time. Choosing another model replaces the first one. To switch later, open the model's page, click **Runtime settings**, and click **Change model** in the **Built-in model** window. On the model's page, the buttons next to **Model** (**Q8** and **Q4**, with their sizes) switch between the presets and ask you to confirm the download size first.
 
 ### Use your own model
 
@@ -60,7 +60,7 @@ Under **Your own model** you can use a GGUF model from Hugging Face (a public mo
 
 On Apple Silicon, **Find files** reads **Validate repo**, and the repository must be MLX-native. A GGUF file on the server still works there and uses llama.cpp instead of MLX.
 
-## Use the Built-in model for helper jobs
+## Use the built-in model for helper jobs
 
 Click **Built-in model** on the **Built-in** tab after it is downloaded. Its page shows its state, memory use, and **Used by**, and has these controls:
 
@@ -72,21 +72,21 @@ Click **Built-in model** on the **Built-in** tab after it is downloaded. Its pag
 
 If both switches are off, the model does not start on its own. The model starts when you turn on either switch, or when a chat or job uses it. When nothing has used it for 15 minutes, Marinara unloads it until something needs it again. **When unused** on the page changes that time. See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
 
-In Game mode setup, **Scene effects model** can use the Built-in model. See [Game Mode: Getting Started](../game/getting-started.md).
+In Game mode setup, **Scene effects model** can use the built-in model. See [Game Mode: Getting Started](../game/getting-started.md).
 
 ### Lorebook embeddings
 
 Embeddings are numbers that let a lorebook or memory recall search by meaning. For them, use the separate **Built-in model (embeddings)**. See [Use the built-in embedding model](#use-the-built-in-embedding-model).
 
-The Built-in model itself can also make embeddings. In the lorebook's **Semantic search (embeddings)** panel, pick **Built-in model** as the source. Set **Embedding endpoint** to **Mean** in its runtime settings, and turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis** first, or the request fails. This path needs the GGUF runtime, so it does not work on Apple Silicon MLX. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
+The built-in model itself can also make embeddings. In the lorebook's **Semantic search (embeddings)** panel, pick **Built-in model** as the source. Set **Embedding endpoint** to **Mean** in its runtime settings, and turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis** first, or the request fails. This path needs the GGUF runtime, so it does not work on Apple Silicon MLX. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
 
 ### Decision model
 
-You can also pick the Built-in model as your Decision model. See [Use the Built-in model](decision-models.md#use-the-built-in-model). For a purpose-built decision model that runs beside it, see [Install the Built-in decision model](#install-the-built-in-decision-model).
+You can also pick the built-in model as your decision model. See [Use the built-in model](decision-models.md#use-the-built-in-model). For a purpose-built decision model that runs beside it, see [Install the Built-in decision model](#install-the-built-in-decision-model).
 
 ### Chat model
 
-To chat with the Built-in model:
+To chat with the built-in model:
 
 1. Open a Conversation or Roleplay chat and click the model button in the chat input (the link icon).
 2. In **Model for this chat**, pick **Built-in model**. It is at the bottom of the list. If the model is not downloaded yet, picking it opens its setup.
@@ -94,7 +94,7 @@ To chat with the Built-in model:
 
 ## Use the built-in embedding model
 
-The **Built-in model (embeddings)** is a separate embedding model that Marinara runs on your own computer, with no account. It powers lorebook semantic search and memory recall. It runs on the llama.cpp program the Built-in model installs, so download the Built-in model first.
+The **Built-in model (embeddings)** is a separate embedding model that Marinara runs on your own computer, with no account. It powers lorebook semantic search and memory recall. It runs on the llama.cpp program the built-in model installs, so download the built-in model first.
 
 1. Click **Connections** in the top bar, then click the **Built-in** tab.
 2. Click **Built-in model**, then scroll to **Built-in model (embeddings)**.
@@ -116,7 +116,7 @@ Switching models is safe: Marinara never mixes vectors from two models. Vectoriz
 
 ## Install the Built-in decision model
 
-The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside the Built-in model. Nothing leaves your computer. The decision model needs memory in addition to what your chat model uses. To choose which one to install, see [Which built-in decision model](decision-models.md#which-built-in-decision-model).
+The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside the built-in model. Nothing leaves your computer. The decision model needs memory in addition to what your chat model uses. To choose which one to install, see [Which built-in decision model](decision-models.md#which-built-in-decision-model).
 
 1. Click **Connections** in the top bar, then click the **Built-in** tab.
 2. Click **Built-in model**, then scroll to **Built-in model (decisions)**. On a Lite install, the decision model has this page to itself.

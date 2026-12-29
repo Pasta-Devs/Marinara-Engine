@@ -62,7 +62,7 @@ The GM resumes the story from the last summary and any note you wrote when you e
 | **Little details to recall** | Small habits, promises or details. |
 | **NPC updates** | Changes to non-player characters (NPCs, people the GM controls). |
 | **Next session request** | The note you left when ending the session. |
-| **Stats snapshot**, **Party Status** | Saved numbers and party state. |
+| **Stats snapshot**, **Party status** | Saved numbers and party state. |
 
 ### Replay a session
 

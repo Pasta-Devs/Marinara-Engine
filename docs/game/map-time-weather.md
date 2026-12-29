@@ -53,7 +53,7 @@ This is a manual override, separate from the automatic clock. The clock may also
 
 Every new game starts at Day 1, 08:00. After each turn, scene analysis checks the narration and moves the clock when the story reaches another time of day, such as nightfall or the morning after a night's sleep. Talking or exploring alone does not move it. When it moves to an earlier time of day, such as from night to morning, the day number goes up by one.
 
-Scene analysis needs **Enable agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an Experience does not need **Enable agents**. Without scene analysis, set the day and time by hand.
+Scene analysis needs **Enable agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an experience does not need **Enable agents**. Without scene analysis, set the day and time by hand.
 
 ## Weather
 

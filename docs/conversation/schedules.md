@@ -106,7 +106,7 @@ When you generate schedules for several characters at once, with **Generate** in
 
 The group plans in a schedule are listed in its editor under **Shared time**, after **Planned with the group**. They are read-only; generate the group again to change them.
 
-The **Weekly schedule** card in the **Character Editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**. The rows under **Edit schedules** in **Chat settings** and in the **Character schedule manager** name them too.
+The **Weekly schedule** card in the **Character editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**. The rows under **Edit schedules** in **Chat settings** and in the **Character schedule manager** name them too.
 
 #### Out of date schedules
 
@@ -114,7 +114,7 @@ A schedule remembers the linked schedules it was planned around. When one of tho
 
 - a badge on its row in the **Character schedule manager**, which can also **Select out of date** to regenerate them together,
 - a line on that character's row under **Shared time** in the editor,
-- a line on the **Weekly schedule** card in the **Character Editor**.
+- a line on the **Weekly schedule** card in the **Character editor**.
 
 Adding a link after the schedule was drafted, or linking a character with no schedule, doesn't mark anything as out of date.
 
@@ -230,6 +230,6 @@ Turn on **Character exchanges** in **Chat settings → Autonomous messaging** to
 ## Related guides
 
 - [Conversation Mode: Getting Started](getting-started.md)
-- [Conversation mode Profiles](profiles.md)
+- [Conversation Mode Profiles](profiles.md)
 - [Chat Settings Overview](../chats/chat-settings.md)
 - [Group Chats and Group Conversations](../chats/group-chats.md)

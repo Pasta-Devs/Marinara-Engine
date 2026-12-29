@@ -49,7 +49,7 @@ Open a Conversation, then choose **Schedule timezone** in Chat settings. **Use d
 
 ## Does each Conversation chat have its own schedule?
 
-No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in **Character Editor → Convo → Weekly schedule**.
+No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in **Character editor → Convo → Weekly schedule**.
 
 To get instant replies in one chat, turn **Schedules** off in that chat's Chat settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
 
@@ -73,7 +73,7 @@ Yes. Every API key is encrypted with AES-256 before it is saved. Account and pro
 
 ## What is a character card?
 
-A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character Editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
+A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
 
 ## What is a lorebook, and how do I use one with several characters?
 
@@ -107,7 +107,7 @@ Open **Settings → Data → Backup & restore** and click **Download backup**. T
 
 ## How do extensions work, and can I import third-party code?
 
-Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Danger zone**. When Marinara runs on your phone or tablet in the Android app or the iPhone and iPad app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
+Only Professor Mari creates personal extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Danger zone**. When Marinara runs on your phone or tablet in the Android app or the iPhone and iPad app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
 
 ## Where is my data stored?
 
@@ -121,7 +121,7 @@ No. Updating keeps your characters, chats and settings. Make a backup first anyw
 
 Professor Mari is the built-in assistant on the Home screen. She explains the app and creates or edits characters, personas, lorebooks and presets when you ask. Each change shows a card with **Undo**. See [Professor Mari](home/professor-mari.md).
 
-## What is the Storyboard Agent, and how do I use it in Game mode?
+## What is the Storyboard agent, and how do I use it in Game mode?
 
 It turns finished story text into images. Install **Storyboard** from **Agents → Agent organizer**, then turn it on in the chat. See the [Storyboard Agent Guide](game/storyboard.md).
 

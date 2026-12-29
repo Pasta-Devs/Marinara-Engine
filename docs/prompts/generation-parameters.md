@@ -58,7 +58,7 @@ Change one setting at a time so you can tell what helped. These are rules of thu
 | Replies are cut off | Raise **Max output tokens**. |
 | A character repeats the same phrasing | Raise **Frequency** or **Presence** a little, to between 0.3 and 0.6. |
 
-To see which parameters were sent for a message, use **Peek Prompt**. It shows the assembled prompt plus the model, temperature, max tokens, reasoning effort and more.
+To see which parameters were sent for a message, use **Peek prompt**. It shows the assembled prompt plus the model, temperature, max tokens, reasoning effort and more.
 
 ## The Send switch
 

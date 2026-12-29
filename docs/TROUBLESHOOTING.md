@@ -194,15 +194,15 @@ The **Built-in model** runs on your computer with no API key. Some error message
 
 A memory needs at least 5 new messages before it is created. Recall shows only memories that closely match your new message, so it can return nothing even when memories exist.
 
-### Advanced Memory says scenes need attention
+### Advanced memory says scenes need attention
 
-A steady dot on the **Chat settings** button, or a notice that Advanced Memory found problems, means some scene memories are unclear, out of date or missing.
+A steady dot on the **Chat settings** button, or a notice that advanced memory found problems, means some scene memories are unclear, out of date or missing.
 
 1. Open **Chat settings → Memory recall**, or click **Fix** in the notice.
-2. Click **Fix**. It repairs every scene it can with the Helper model and never changes summaries you edited.
+2. Click **Fix**. It repairs every scene it can with the helper model and never changes summaries you edited.
 3. Select each scene number under **need your review**, check its text and characters in **Access memories for this chat**, and click **Save correction**.
 
-If **Fix** stops with an error, check the Helper model's account, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/advanced-memory.md#fixing-memory-problems).
+If **Fix** stops with an error, check the helper model's account, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/advanced-memory.md#fixing-memory-problems).
 
 ### Summaries are not generating
 
@@ -222,9 +222,9 @@ Summaries need a working text account.
 - **A package download is rejected.** The checksum, file list, Marinara version range or archive paths do not match the official catalog. Update Marinara, refresh the catalog and retry. Do not extract an artifact into the data folder by hand.
 - **Updates.** Agent updates never apply at startup. Marinara asks first. **Not now** keeps the installed version, and **Update** stays in **Agents → Agent organizer**. A failed update leaves the installed version in place. A server runtime that fails its startup check rolls back.
 
-## Card Browser problems
+## Card browser problems
 
-The **Card Browser** searches public character sites. Open it with the **Download** button at the top of the **Characters** or **Personas** panel.
+The **Card browser** searches public character sites. Open it with the **Download** button at the top of the **Characters** or **Personas** panel.
 
 - **JannyAI shows a Cloudflare block.** Visit the JannyAI site once in the same browser to clear the challenge, then retry.
 - **Pygmalion login stops after a restart.** Expected. That login lives only in server memory. Open the login window and paste your token again.
@@ -261,7 +261,7 @@ Storyboards turn finished narration into keyframe images and optional clips. See
 
 ### Game mode world generation shows a JSON error
 
-If the model returns broken JSON (structured text), Marinara opens a window such as **Repair Game Setup JSON** instead of discarding the turn.
+If the model returns broken JSON (structured text), Marinara opens a window such as **Repair game setup JSON** instead of discarding the turn.
 
 1. Fix the brackets, commas or fields in the editor. The banner reads **JSON is valid.** when the text parses.
 2. Click **Format** to tidy the layout.
@@ -289,7 +289,7 @@ The cleanest fix is to serve Marinara over HTTPS.
 
 ### Conversation schedules or Noodle use the wrong timezone, or show `Etc/Unknown`
 
-For Conversation schedules, choose **Schedule timezone** in Conversation Chat settings or a character's schedule editor. **Use device** resets it.
+For Conversation schedules, choose **Schedule timezone** in Conversation chat settings or a character's schedule editor. **Use device** resets it.
 
 For Noodle or other server jobs, remove any blank `TZ=` line from `.env` and restart Marinara so it uses the host timezone. To set one, use an IANA name such as `TZ=Europe/Warsaw`.
 
@@ -470,7 +470,7 @@ In Android settings, allow Termux to run in the background and remove its batter
 
 ### Marinara stops responding until Termux is in the foreground
 
-Chats hang at "Opening chat...", the app reports **Server unreachable**, the Support Diagnostics copy shows **Unreachable (request timed out)** for the server fields, and everything recovers the moment you open Termux. Android's cached-app freezer suspended the Termux process. The phone accepts the connection, but the frozen server never answers. A wake lock does not prevent this. The session log shows a gap in timestamps over the frozen time, not an error.
+Chats hang at "Opening chat...", the app reports **Server unreachable**, the support diagnostics copy shows **Unreachable (request timed out)** for the server fields, and everything recovers the moment you open Termux. Android's cached-app freezer suspended the Termux process. The phone accepts the connection, but the frozen server never answers. A wake lock does not prevent this. The session log shows a gap in timestamps over the frozen time, not an error.
 
 Exempt Termux from battery optimization, allow background activity, lock Termux in the recents screen if your phone supports it, and keep its notification visible. If freezes continue, keep Termux in the foreground or the screen on while you use Marinara.
 
@@ -499,7 +499,7 @@ pnpm store prune
 
 ## Docker problems
 
-If a Server Extension says no supported sandbox is available in a container, see [A Server Extension says no supported sandbox is available](#a-server-extension-says-no-supported-sandbox-is-available).
+If a server extension says no supported sandbox is available in a container, see [A server extension says no supported sandbox is available](#a-server-extension-says-no-supported-sandbox-is-available).
 
 ### Container permission denied on a volume mount
 
@@ -534,9 +534,9 @@ A package exported again with an empty capabilities list is treated as a safe sa
 
 After you disable a full page extension, reload Marinara if a toolbar item, overlay or listener remains. Cleanup is best effort, because page code can cause side effects Marinara does not track.
 
-### A Server Extension says no supported sandbox is available
+### A server extension says no supported sandbox is available
 
-Server Extensions and Professor Mari's raw shell commands run only with macOS Seatbelt or Linux Bubblewrap. On a native Linux host, install `bwrap` and restart Marinara. The official Docker image includes Bubblewrap, but the default container cannot create its nested namespaces, so Marinara keeps these features off.
+Server extensions and Professor Mari's raw shell commands run only with macOS Seatbelt or Linux Bubblewrap. On a native Linux host, install `bwrap` and restart Marinara. The official Docker image includes Bubblewrap, but the default container cannot create its nested namespaces, so Marinara keeps these features off.
 
 If you accept broader container privileges, save this as `docker-compose.override.yml` next to `docker-compose.yml`, then recreate the container:
 
@@ -555,7 +555,7 @@ services:
 
 Docker's default seccomp profile adapts to added capabilities, so you should not need `seccomp=unconfined` on current Docker.
 
-Windows, Android and other unsupported hosts refuse Server Extension execution. Browser Extensions still run in their sandbox.
+Windows, Android and other unsupported hosts refuse server extension execution. Browser extensions still run in their sandbox.
 
 ## Multiplayer connection or turn problems
 

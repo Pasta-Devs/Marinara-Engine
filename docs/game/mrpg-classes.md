@@ -1,6 +1,6 @@
 # Game Mode: MRPG Classes
 
-Every new game plays on **MRPG** (Marinara RPG) classes, including games made from an Experience. Each party member has a class, gains levels from the fights the party wins, and opens new classes as they grow. This page is the player's guide to them: choosing a class, what the stats mean, how levels and promotions work, and the character sheet.
+Every new game plays on **MRPG** (Marinara RPG) classes, including games made from an experience. Each party member has a class, gains levels from the fights the party wins, and opens new classes as they grow. This page is the player's guide to them: choosing a class, what the stats mean, how levels and promotions work, and the character sheet.
 
 Two kinds of game do not use MRPG classes:
 

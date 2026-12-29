@@ -37,7 +37,7 @@ Here is a starter block to paste in step 2:
 
 You add CSS to the card, then turn it on in the chat.
 
-1. Open the character in the Character Editor and find **Creator notes**. Personas have the same field in the Persona Editor.
+1. Open the character in the character editor and find **Creator notes**. Personas have the same field in the persona editor.
 2. Paste the starter block into **Creator notes** and save the card.
 3. Open a chat with that character.
 4. Open **Chat settings**, then **Characters** (**Party** in Game).

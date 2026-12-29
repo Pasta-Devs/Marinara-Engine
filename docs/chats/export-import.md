@@ -15,7 +15,7 @@ Save a chat to a file, share it as a readable story, or load a chat file from Ma
 
 A **JSONL** file leaves out a few addresses saved with the chat: the Discord mirror webhook, the DeepLX address, the DeepL key, the Intiface address and the Music DJ folder. Importing also ignores these addresses. Enter them again in the imported chat's **Chat settings** if you use them.
 
-A whole-chat **JSONL** file also keeps the chat's memory: the memory recall memories of any chat, and in a Roleplay chat its Advanced Memory scene summaries, recollections and settings. The imported chat keeps this memory, whether you import it on this install or another one. Its characters are matched by id first, then by name. The file has no search vectors, so your embedding source rebuilds them in the background after the import. Advanced Memory recalls its scenes from the first reply, and memory recall memories are recalled once their vectors are built. A range export leaves the memory out.
+A whole-chat **JSONL** file also keeps the chat's memory: the memory recall memories of any chat, and in a Roleplay chat its advanced memory scene summaries, recollections and settings. The imported chat keeps this memory, whether you import it on this install or another one. Its characters are matched by id first, then by name. The file has no search vectors, so your embedding source rebuilds them in the background after the import. Advanced memory recalls its scenes from the first reply, and memory recall memories are recalled once their vectors are built. A range export leaves the memory out.
 
 ## Export a single chat
 

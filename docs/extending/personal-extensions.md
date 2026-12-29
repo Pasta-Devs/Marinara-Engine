@@ -1,15 +1,15 @@
 # Personal Extensions
 
-A Personal Extension is a small piece of code that adds a button, panel or helper to Marinara. Professor Mari can write one for you, and you decide whether it ever runs. This guide covers reviewing, enabling, exporting and recovering extensions. To write your own, see [Writing Personal Extensions](writing-personal-extensions.md).
+A personal extension is a small piece of code that adds a button, panel or helper to Marinara. Professor Mari can write one for you, and you decide whether it ever runs. This guide covers reviewing, enabling, exporting and recovering extensions. To write your own, see [Writing Personal Extensions](writing-personal-extensions.md).
 
 ## Which kind is which
 
 | Name | What it is |
 | --- | --- |
-| Personal Extension | An extension Professor Mari wrote for you. It appears as a draft under **Settings → Addons**. |
-| External Extension | An extension from someone else, or one you wrote. It needs the extra steps in [Allow third-party imports](#allow-third-party-imports). |
-| Browser Extension | Runs inside your browser in a sandbox. Safe by default. |
-| Server Extension | Runs on the computer that runs Marinara, in an operating-system sandbox. Needs a supported platform. |
+| Personal extension | An extension Professor Mari wrote for you. It appears as a draft under **Settings → Addons**. |
+| External extension | An extension from someone else, or one you wrote. It needs the extra steps in [Allow third-party imports](#allow-third-party-imports). |
+| Browser extension | Runs inside your browser in a sandbox. Safe by default. |
+| Server extension | Runs on the computer that runs Marinara, in an operating-system sandbox. Needs a supported platform. |
 | Full page access | A permission that removes the sandbox. Only for code you fully trust. |
 
 ## Install an extension someone shared
@@ -39,7 +39,7 @@ If it did not work: Professor Mari's edits and any restored revision return the 
 
 ## What an extension can do
 
-A Browser Extension runs in a sandbox (a walled-off area) inside your browser. It cannot reach Marinara's page, cookies, browser storage or the network. It can:
+A browser extension runs in a sandbox (a walled-off area) inside your browser. It cannot reach Marinara's page, cookies, browser storage or the network. It can:
 
 - keep private storage and write logs
 - add buttons, menu items and panels that Marinara draws in your theme
@@ -48,26 +48,26 @@ A Browser Extension runs in a sandbox (a walled-off area) inside your browser. I
 
 The full list is in [Writing Personal Extensions](writing-personal-extensions.md#what-a-browser-extension-can-do).
 
-A Server Extension runs in a separate Node process (a program on the server computer) inside an operating-system sandbox. It cannot reach Marinara files, your files, server secrets, the network, child processes, workers or native addons.
+A server extension runs in a separate Node process (a program on the server computer) inside an operating-system sandbox. It cannot reach Marinara files, your files, server secrets, the network, child processes, workers or native addons.
 
 ### Platform support
 
-Browser Extensions are sandboxed by the browser, so they work everywhere. Server Extensions need a supported operating-system sandbox. Where none exists they stay disabled, and Marinara never runs them without one.
+Browser extensions are sandboxed by the browser, so they work everywhere. Server extensions need a supported operating-system sandbox. Where none exists they stay disabled, and Marinara never runs them without one.
 
-| Platform | Server Extensions |
+| Platform | Server extensions |
 | --- | --- |
 | macOS | Sandboxed with Seatbelt, the macOS sandbox |
 | Linux with Bubblewrap | Sandboxed with Bubblewrap, a Linux sandbox tool |
 | Linux without `bwrap` | Disabled: install `bwrap` |
 | Docker (default) | Disabled: container privileges |
-| Windows | Disabled: use a Browser Extension |
-| Android | Disabled: use a Browser Extension |
+| Windows | Disabled: use a browser extension |
+| Android | Disabled: use a browser extension |
 
-Browser Extensions are sandboxed on every platform. Full page external extensions are not sandboxed anywhere and always need your explicit trust.
+Browser extensions are sandboxed on every platform. Full page external extensions are not sandboxed anywhere and always need your explicit trust.
 
-The official Docker image contains Bubblewrap, but its default container cannot create the nested namespaces and mounts Bubblewrap needs. Marinara tests the sandbox at runtime and leaves Server Extensions disabled when the container denies it. See [Troubleshooting](../TROUBLESHOOTING.md#a-server-extension-says-no-supported-sandbox-is-available) for the Docker permission override and its security tradeoff.
+The official Docker image contains Bubblewrap, but its default container cannot create the nested namespaces and mounts Bubblewrap needs. Marinara tests the sandbox at runtime and leaves server extensions disabled when the container denies it. See [Troubleshooting](../TROUBLESHOOTING.md#a-server-extension-says-no-supported-sandbox-is-available) for the Docker permission override and its security tradeoff.
 
-On Windows and Android there is no supported process sandbox, so Server Extensions are unavailable. Use a Browser Extension, or run the Marinara server on macOS or Linux with `bwrap`.
+On Windows and Android there is no supported process sandbox, so server extensions are unavailable. Use a browser extension, or run the Marinara server on macOS or Linux with `bwrap`.
 
 ## Allow third-party imports
 
@@ -76,7 +76,7 @@ Third-party imports are locked and hidden by default, because they run code writ
 1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file and wait a moment. Marinara does not need a restart. See the [Server Configuration Reference](../CONFIGURATION.md).
 2. Open **Settings → Advanced → Danger zone**, scroll below the data-deletion controls, read the warning, and turn on **Allow third-party extension imports**.
 
-> **Note:** These steps do not work when Marinara runs on your phone or tablet in the [Android app](../installation/android-app.md) or the [iPhone and iPad app](../installation/iphone-app.md). The switch stays off there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in this app** and tap **Connect to another device**. Browser Extensions that Professor Mari writes for you on the phone do run.
+> **Note:** These steps do not work when Marinara runs on your phone or tablet in the [Android app](../installation/android-app.md) or the [iPhone and iPad app](../installation/iphone-app.md). The switch stays off there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in this app** and tap **Connect to another device**. Browser extensions that Professor Mari writes for you on the phone do run.
 
 **Settings → Addons** then shows **External extensions** with file and folder import controls. Supported formats:
 
@@ -86,7 +86,7 @@ Third-party imports are locked and hidden by default, because they run code writ
 - `.js`, `.mjs` and `.cjs`
 - `.server.js`, `.server.mjs` and `.server.cjs`
 
-An imported extension is never already approved and cannot enable itself. Most Browser Extensions should stay in the safe sandbox. A package marked **Full page access** is different:
+An imported extension is never already approved and cannot enable itself. Most browser extensions should stay in the safe sandbox. A package marked **Full page access** is different:
 
 - Its code runs in Marinara's page, with no sandbox.
 - It can read chats and cards, use browser storage, make network requests and call Marinara's own APIs.
@@ -108,7 +108,7 @@ Choose **Export** on an extension to download a portable package. Approval is ne
 
 **Delete** removes the extension and its private extension storage, and cannot be undone. Export first if you may need the code later.
 
-**Previous revisions to keep**, under **Settings → Addons → Revision history**, sets how many previous code versions are kept for every Personal and External Extension. The default is **10**. Choose **0** to **10**, where **0** turns history off. Reducing the limit asks for confirmation before it permanently removes older revisions. Current code, approvals, enabled state and saved extension data are kept. Edits made through Professor Mari follow the same limit.
+**Previous revisions to keep**, under **Settings → Addons → Revision history**, sets how many previous code versions are kept for every Personal and external extension. The default is **10**. Choose **0** to **10**, where **0** turns history off. Reducing the limit asks for confirmation before it permanently removes older revisions. Current code, approvals, enabled state and saved extension data are kept. Edits made through Professor Mari follow the same limit.
 
 If an extension misbehaves, choose **Disable**. If the interface is unavailable, stop Marinara and set the `enabled` value of the matching `installed_extensions` record to `"false"`. Never set `approvedHash` by hand.
 

@@ -63,7 +63,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Chat summary**: Reviews and creates summaries. See [Memory Recall and Chat Summaries](../agents/memory.md#chat-summary-roleplay). (Where summaries apply.)
 - **Active context**: Shows the lorebooks, chat summary entries and other context active in this chat. See [Token Budgets and Recursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) and [See which summaries a reply used](../agents/memory.md#see-which-summaries-a-reply-used).
 - **Agents**: Turns on helpers. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
-- **Agent activity**: Shows what agents did. Re-run trackers, retry or stop agents, clear trackers. See [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, with agents or Advanced Memory on.)
+- **Agent activity**: Shows what agents did. Re-run trackers, retry or stop agents, clear trackers. See [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, with agents or advanced memory on.)
 - **Author's notes**: A note the model reads every turn. See [Author's notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)
 - **Background**: The chat's background picture. (Roleplay, Game.)
 - **Gallery**: The chat's images and videos. See [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md).
@@ -111,7 +111,7 @@ These buttons are in the title bar.
 - **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat settings first. To hide it, turn off **Settings → General → App behavior → Chat Help button**.
 - **Reset view** (the circular arrow) asks you to confirm, then restores this chat's starting layout. See [Each chat keeps its own layout](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (the star) saves this arrangement for new chats. See [Choose a layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
-- **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. On a computer it opens beside the chat. On a phone or tablet, a movable button opens it. It also changes the tracker panel preference in **Settings → Appearance**.
+- **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or advanced memory. On a computer it opens beside the chat. On a phone or tablet, a movable button opens it. It also changes the tracker panel preference in **Settings → Appearance**.
 
 When the tracker panel is not shown, desktop trackers use the [Trackers window](../roleplay/hud-and-trackers.md#the-trackers-window). With little room beside your messages, it starts as a small **Trackers** button. Use the die to show the tracker panel again.
 

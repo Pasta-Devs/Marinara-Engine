@@ -62,7 +62,7 @@ What happens:
 - Each picture and weather is painted **once**. When the same weather returns at the same place, for example when the story goes back to the inn in the rain, Marinara shows the saved version again at no cost.
 - The version is saved next to the original as `name--wx-rain.png`. The other weather names are `storm`, `snow`, `blizzard`, `hail`, `fog`, `sand`, `ash`, `embers`, `blossom` and `aurora`, plus `clear` for a dry copy of a picture first made in bad weather. Unusual weather gets a version in the story's own words: a meteor shower is `name--wx-meteor-shower.png`.
 - Clear, sunny, cloudy, windy and other mild weather use the plain picture.
-- Illustrator reads the weather from the **World State** agent, or from a Decision model check (below).
+- Illustrator reads the weather from the **World State** agent, or from a decision model check (below).
 - Weather versions work for every background in your library, whether you picked it, the Background agent picked it or Illustrator painted it. They also work for pinned places and gallery backgrounds that follow a character. The **Background** agent picks among your plain pictures, and the matching weather version is shown when one exists.
 
 ### Windows: where the moving weather falls
@@ -100,17 +100,17 @@ What happens:
 - With weather versions also on, one picture covers both: rain at night is `name--wx-rain--tod-night.png`, painted once from the plain picture. When only the weather changes, the time of day stays the same, and the other way round.
 - The time is checked after every reply, not only on Illustrator's run interval, so the night picture shows as soon as the World State clock reaches night. Only a change of time works this way. A new place still waits for Illustrator's next run (or for the new-place check below).
 - Marinara does not draw its sky tint, sun, moon or stars over a time of day version, because the picture already has its own sky.
-- Without a World State time, a Decision model check can detect the time of day (below).
+- Without a World State time, a decision model check can detect the time of day (below).
 
 While the chat shows a time of day version, the same row as for weather versions appears, named for example **This night picture**, with **Remake picture**.
 
 In the **Backgrounds** picker, versions are grouped under their plain picture, and the picture's card shows how many versions there are. Press **Versions** next to the background count to show every version as a card of its own.
 
-## Check every reply with a Decision model
+## Check every reply with a decision model
 
 Illustrator normally looks at the scene only on its run interval, so a new place can wait a few replies for its background. A [Decision model](../connections/decision-models.md), a small yes-or-no model, can check every reply instead.
 
-Before you start: choose a Decision model in **Connections**, and turn on **Generate scene backgrounds**, **Weather versions of backgrounds**, **Time of day versions of backgrounds**, or any mix.
+Before you start: choose a decision model in **Connections**, and turn on **Generate scene backgrounds**, **Weather versions of backgrounds**, **Time of day versions of backgrounds**, or any mix.
 
 1. Open **Chat settings → Agents → Illustrator**.
 2. Under **Decision model checks**, pick one check, such as **The scene moved to a new place**, **The weather changed** or **The time of day changed**, or all of the ones that are on, such as **New place, weather and time of day changes**. Only checks for settings that are on are listed. It is **Off** by default.
@@ -118,12 +118,12 @@ Before you start: choose a Decision model in **Connections**, and turn on **Gene
 After each reply:
 
 - The new-place check asks whether the latest message moves the scene to a new place. On a yes, Marinara sets a background for the new place and reuses one you have when it can. The prompt model writes a prompt for a new background only after a yes.
-- The weather check asks whether the weather changes in the latest message. A yes shows or paints the weather version of the current background. Without a World State weather, the Decision model also picks the kind of weather.
-- The time of day check asks whether the time of day changes in the latest message. A yes shows or paints the time of day version of the current background. Without a World State time, the Decision model also picks dawn, day, sunset or night.
+- The weather check asks whether the weather changes in the latest message. A yes shows or paints the weather version of the current background. Without a World State weather, the decision model also picks the kind of weather.
+- The time of day check asks whether the time of day changes in the latest message. A yes shows or paints the time of day version of the current background. Without a World State time, the decision model also picks dawn, day, sunset or night.
 - The checks only add extra moments when Marinara acts. Illustrator's scheduled run and World State location changes still work as before.
 - With no answer (no model, a timeout or an error), the check is skipped.
 
-If it did not work: with no Decision model chosen, the list is greyed out and says where to pick one.
+If it did not work: with no decision model chosen, the list is greyed out and says where to pick one.
 
 ## Generate a background by hand
 

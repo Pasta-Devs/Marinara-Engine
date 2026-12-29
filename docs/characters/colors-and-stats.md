@@ -1,6 +1,6 @@
 # Character Colors and Roleplay Stats
 
-The **Colors** and **Game stats** sections appear in both the Character Editor and the Persona Editor. Colors change how a character or persona looks in chat. Stats set up values you can track, such as health or hunger.
+The **Colors** and **Game stats** sections appear in both the character editor and the persona editor. Colors change how a character or persona looks in chat. Stats set up values you can track, such as health or hunger.
 
 <a id="the-colors-tab"></a>
 

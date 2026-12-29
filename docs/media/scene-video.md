@@ -41,7 +41,7 @@ To use a video model when a chat has none of its own, set the **Video** job on t
 
 ### Video prompting instructions
 
-Each video model has a **Video prompting instructions** box. Use it to tell the AI that writes your video prompts what your video model expects, such as camera moves, prompt length or sound. These instructions guide Roleplay Gallery animations, Conversation video messages and Storyboard's **Image-aware shot planning**. If the AI copies a whole sentence of it into the prompt, Marinara removes that sentence. Game mode scene videos, call clips and animated expressions write their prompts separately and ignore it.
+Each video model has a **Video prompting instructions** box. Use it to tell the AI that writes your video prompts what your video model expects, such as camera moves, prompt length or sound. These instructions guide Roleplay gallery animations, Conversation video messages and Storyboard's **Image-aware shot planning**. If the AI copies a whole sentence of it into the prompt, Marinara removes that sentence. Game mode scene videos, call clips and animated expressions write their prompts separately and ignore it.
 
 ### Video defaults per model
 
@@ -81,7 +81,7 @@ Roleplay and Game mode chats can make scene videos from the Gallery. Open **Chat
 - **Avatar**: the clip starts from whoever your description names first, including your persona. You can use one part of a name if no one else shares it, written with a capital letter ("Lena" for "Dr. Lena Kowalski"). If your description names no one, the clip starts from the chat's character.
 - **Review**: with **Review image and video prompts** on, you can review and edit the clip's prompt first.
 - **Context**: the AI reads as many recent messages as Illustrator does for a picture (Illustrator's **Context size**, under **Agent budget** on its setup screen).
-- **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay Clip Director**, under **Settings → Images & video → Prompt overrides → Video prompt templates**.
+- **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay clip director**, under **Settings → Images & video → Prompt overrides → Video prompt templates**.
 
 The finished clip plays inline under the latest reply, even when the picture came from an earlier one. Clips do not open in a floating window on their own. To float one, use **Pin video to chat** under **Videos**. Remove a clip from a message with its **X** button. The clip stays in the Gallery.
 
@@ -161,9 +161,9 @@ Game mode has a second place to make a scene video, **Game assets**. Click its f
 Each chat picks its own video model on the **Illustrator** card, under **Chat settings → Agents → Illustrator → Scene videos**.
 
 - **Roleplay**: **Scene videos** ("Generate manual MP4 scene videos from gallery images") has one control, the video model list.
-- **Game mode**: turn on **Enable scene videos** first. It is off in a new game. **Scene videos** ("Generate MP4 scene videos from game illustrations") then appears below it with more controls. The video model list picks the model. **Game video prompt** is the template that decides how the picture animates. The built-in default is **Cinematic Scene Video**. To change its text, edit **Game Video** under **Settings → Images & video → Prompt overrides → Video prompt templates**.
+- **Game mode**: turn on **Enable scene videos** first. It is off in a new game. **Scene videos** ("Generate MP4 scene videos from game illustrations") then appears below it with more controls. The video model list picks the model. **Game video prompt** is the template that decides how the picture animates. The built-in default is **Cinematic scene video**. To change its text, edit **Game video** under **Settings → Images & video → Prompt overrides → Video prompt templates**.
 
-**Game video prompt** controls manual Gallery and Game assets videos in Game mode. Roleplay Gallery animations use **Roleplay gallery animation director** instead. The Storyboard Agent has its own default **Storyboard video prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
+**Game video prompt** controls manual Gallery and Game assets videos in Game mode. Roleplay gallery animations use **Roleplay gallery animation director** instead. The Storyboard agent has its own default **Storyboard video prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard agent default.
 
 When you create a Game mode chat, the setup wizard has a video model picker on the **Features** step, after you turn on **Illustrator**.
 
@@ -172,13 +172,13 @@ When you create a Game mode chat, the setup wizard has a video model picker on t
 Some video defaults are app-wide. Open **Settings → Images & video** and find **Video generation** ("Set default clip lengths for Game, Gallery, and Calls").
 
 - **Default scene video length**: used only when the selected video model has no length of its own. The default is 10 seconds. The range is 1 to 60.
-- **Video prompt templates**, in the **Prompt overrides** section of the same tab: edit the reusable video prompts. **Roleplay gallery animation director** sets the instructions sent to the prompt model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
+- **Video prompt templates**, in the **Prompt overrides** section of the same tab: edit the reusable video prompts. **Roleplay gallery animation director** sets the instructions sent to the prompt model before a Roleplay gallery clip. Its `${durationSeconds}` variable becomes the clip length.
 - **Max videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. This limit matters in group chats and when you ask for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
 - **Animated expression length** belongs to animated portrait sprites. See [Animated Expressions](animated-expressions.md).
 
 ## Storyboards
 
-The downloadable Storyboard Agent turns a scene into ordered keyframe pictures and can animate them with your video model. See the [Storyboard Agent Guide](../game/storyboard.md). For an LTX 2.3 workflow in ComfyUI, see [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md).
+The downloadable Storyboard agent turns a scene into ordered keyframe pictures and can animate them with your video model. See the [Storyboard Agent Guide](../game/storyboard.md). For an LTX 2.3 workflow in ComfyUI, see [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md).
 
 ## Troubleshooting
 

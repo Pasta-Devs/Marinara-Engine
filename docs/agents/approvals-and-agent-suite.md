@@ -17,7 +17,7 @@ Character card edits always ask first, even when **Review agent outputs** is off
 
 ### Review a lorebook or summary update
 
-When an agent proposes a write, a window opens titled **Review Lorebook update** or **Review Summary Update**. It shows the agent's name and a **Proposed text** box you can edit. For lorebook writes it also reminds you to keep each entry under a `###` heading.
+When an agent proposes a write, a window opens titled **Review Lorebook update** or **Review Summary update**. It shows the agent's name and a **Proposed text** box you can edit. For lorebook writes it also reminds you to keep each entry under a `###` heading.
 
 - **Accept** saves the text, including your edits.
 - **Regenerate** reruns only that agent for a fresh proposal.

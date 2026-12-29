@@ -2,7 +2,7 @@
 
 A group chat is any Conversation or Roleplay chat with two or more characters. Game mode has its own party system instead.
 
-There is no separate "group chat" button. A chat becomes a group chat when you add a second character. A group chat is not a **Folder** (a saved list of characters you can reuse) and not a **Chat Branch** (an alternate version of one chat).
+There is no separate "group chat" button. A chat becomes a group chat when you add a second character. A group chat is not a **Folder** (a saved list of characters you can reuse) and not a **Chat branch** (an alternate version of one chat).
 
 ## Create a group chat
 
@@ -40,13 +40,13 @@ Open **Chat settings → Group chat**. The section appears only when the chat ha
 - One reply voices every character. It is **Merged (narrator)** in Roleplay and **Grouped** in Conversation. This is the default. In Roleplay, the narrator is a voice that describes the scene, and it is part of the same reply.
 - **Individual** gives each character their own reply.
 
-Switching the mode never changes the text of saved replies. In Roleplay, a **Merged (narrator)** reply stays the Narrator's after you switch to **Individual**: in the chat, in exports and in what the model reads. Merged replies made before version 2.5.2 do not record that the Narrator spoke, so **Individual** shows them under the first character's name. While the chat is on **Merged (narrator)**, it shows every reply as the Narrator's, also those the characters wrote on **Individual**. To correct a single reply, use [Change speaker](messages.md#change-who-said-a-message).
+Switching the mode never changes the text of saved replies. In Roleplay, a **Merged (narrator)** reply stays the narrator's after you switch to **Individual**: in the chat, in exports and in what the model reads. Merged replies made before version 2.5.2 do not record that the narrator spoke, so **Individual** shows them under the first character's name. While the chat is on **Merged (narrator)**, it shows every reply as the narrator's, also those the characters wrote on **Individual**. To correct a single reply, use [Change speaker](messages.md#change-who-said-a-message).
 
 In Conversation, switching to **Individual** shows a warning, **Individual replies can use many tokens**. Each responding character uses a separate model request, and large groups with autonomous messaging use tokens quickly.
 
 ### Color dialogues (Roleplay, Merged only)
 
-**Color dialogues** is off by default. When on, each character's lines use that character's own colors from the **Colors** section of the Character Editor. In a Conversation group, lines are colored by speaker automatically and there is no toggle.
+**Color dialogues** is off by default. When on, each character's lines use that character's own colors from the **Colors** section of the character editor. In a Conversation group, lines are colored by speaker automatically and there is no toggle.
 
 ### Response order (Individual only)
 
@@ -65,7 +65,7 @@ If you chose a [Decision model](../connections/decision-models.md), you can turn
 - The questions share the last five messages and a roster with each candidate's name, status, activity, talkativeness and a short personality excerpt. A hosted service receives that roster too. See [What the model sees](../connections/decision-models.md#what-the-model-sees).
 - Speed and cost depend on the model and the candidate count.
 - In Roleplay, Marinara picks the most likely speaker. In Conversation, everyone with a reason replies, most likely first. The character who just spoke waits if someone else has a reason to answer.
-- If the Decision model gives no answer, Smart order makes its usual model call.
+- If the decision model gives no answer, Smart order makes its usual model call.
 
 In Roleplay **Individual** mode with **Smart** or **Manual** order, the picker's first option is **Smart**, marked with a people icon. It asks the model to choose the next speaker for that one reply. Your saved order stays unchanged.
 
@@ -77,7 +77,7 @@ Use the **Trigger response** picker to choose a speaker. It is a button beside *
 
 - **Add turn to prompt** is on by default. It adds a short instruction naming which character should reply.
 - **Name prefix history** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
-- **Others' public faces** (Roleplay only) is off by default. Each character gets only their own character card, so they know the others only from what happens in the chat. Turn this on to add the other active characters' **Public face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty public face, and inactive characters, are left out. Marinara adds these texts right after the first system message. If your preset has an **Others' public faces** marker, they are added where the marker is. To write one, see [Personality & story](../characters/creating-and-editing-characters.md#personality--story). For the marker, see [Prompt Presets](../prompts/presets.md).
+- **Others' public faces** (Roleplay only) is off by default. Each character gets only their own character card, so they know the others only from what happens in the chat. Turn this on to add the other active characters' **Public face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty public face, and inactive characters, are left out. Marinara adds these texts right after the first system message. If your preset has an **Others' public faces** marker, they are added where the marker is. To write one, see [Personality & story](../characters/creating-and-editing-characters.md#personality--story). For the marker, see [Prompt presets](../prompts/presets.md).
 
 In Roleplay Individual mode, each character's turn sends only its own character card, with its example dialogue, depth prompt, and post-history instructions. The lorebook entries that apply to that character, the Author's Note, and preset sections stay whole, even when they describe another character, so use them for what every character should know. To give the characters another member's card, put that member's card ID macro in a preset section. This needs a chat with a prompt preset. See [Reference another card by its ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -123,11 +123,11 @@ In Merged mode every active character's card is in the prompt on every reply. In
 | **Decision model** | Before each reply, your [Decision model](../connections/decision-models.md) answers one yes-or-no question per character: is this character in the scene the reply continues, or entering it? A character who is only mentioned or remembered stays off. |
 | **Character Tracker** | The [Character Tracker](../agents/built-in-agents.md#character-tracker)'s present characters from the last reply determine who is active. It needs no extra model call but is one turn behind: a character who enters the scene now is turned on for the next reply. |
 
-A hint under the setting tells you when something is missing: no Decision model chosen, the Character Tracker off in this chat, or a tracker that runs manually, which changes the list only after you run it.
+A hint under the setting tells you when something is missing: no decision model chosen, the Character Tracker off in this chat, or a tracker that runs manually, which changes the list only after you run it.
 
 - **Pins.** While automation is on, each character row shows a pin left of its eye. Click it to pin the character in their current state, on or off, so automation doesn't change it. Toggling an eye by hand pins that character too. Click a pin again to unpin. Turning automation **Off** clears every pin.
-- **The narrator stays active.** The appointed Narrator is never turned off.
-- **The list stays if there is no answer.** In **Decision model** mode, if the model gives no answer, the Character Tracker's last scene is used when there is one. This also covers a model that thinks first, unless **Also gate agents that run before the reply** is on, and a cast too big for the Decision model's input. With no answer from either, the list stays as it is.
+- **The narrator stays active.** The appointed narrator is never turned off.
+- **The list stays if there is no answer.** In **Decision model** mode, if the model gives no answer, the Character Tracker's last scene is used when there is one. This also covers a model that thinks first, unless **Also gate agents that run before the reply** is on, and a cast too big for the decision model's input. With no answer from either, the list stays as it is.
 - **At least one character stays active.** A result that would turn everyone off is ignored.
 - **A Character activity agent takes priority.** If the chat has a custom agent with the **Character activity** result type, that agent controls who is active.
 

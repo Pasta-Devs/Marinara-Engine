@@ -37,7 +37,7 @@ Roleplay and Conversation keep their own choice. It applies to every chat in tha
 | **Delete** | Deletes the message. |
 | **Translate** / **Hide translation** | Translates the message into your language, then hides the translation. |
 | **Add reaction** | Opens an emoji picker. Conversation only. |
-| **Change speaker** | Group chats only. Gives an AI message to another character, or to the Narrator in Roleplay. See [Change who said a message](#change-who-said-a-message). |
+| **Change speaker** | Group chats only. Gives an AI message to another character, or to the narrator in Roleplay. See [Change who said a message](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI** | Stops or resumes sending this message to the model. In a Roleplay group chat, opens a character chooser. |
 | **Bookmark, pin or note** | Bookmarks the message, pins it so it stays in the prompt past the history limit (up to 10 per chat), or adds a **Private note**. The model never sees a note unless you turn on **Show the note to the narrator character**, which works in one-character chats and in group chats with individual replies. |
 | **Masks** | Roleplay only, while the **Masks** command is on. Shows the truth behind the message's masked phrases, so you can read, change or remove it. See [Hide a truth behind a phrase](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
@@ -47,12 +47,12 @@ Roleplay and Conversation keep their own choice. It applies to every chat in tha
 | **Stored guidance** | Shows the direction that guided this reply. Only for replies made with guidance or Impersonate. |
 | **View model thoughts** | Opens the model's hidden reasoning. Only if the model returned reasoning. |
 | **Show original before rewrite** / **Show rewritten version** | Switches between the original and rewritten text when an agent (a helper that runs alongside replies) rewrote the message. |
-| **Mark as new start** | Roleplay only. Starts the model's memory of the chat at this message, when Advanced Memory (Marinara's long-term memory feature) is on. See [Advanced Memory Recall](../agents/advanced-memory.md). |
+| **Mark as new start** | Roleplay only. Starts the model's memory of the chat at this message, when advanced memory (Marinara's long-term memory feature) is on. See [Advanced Memory Recall](../agents/advanced-memory.md). |
 | **Speak** / **Stop speaking** | Reads the message aloud when text to speech is on. |
 | **Voice controls** | Roleplay only. Opens speak, pause, clear cached audio and volume for this message. |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** | Controls spoken audio when text to speech (a voice reads messages aloud) is on and speaking. |
 
-More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/commands.md#your-private-notes).
+More: [Peek prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/commands.md#your-private-notes).
 
 ## Edit a message
 
@@ -125,7 +125,7 @@ If you hide a message from one character and the message contains a whisper to t
 
 To hide a range, use `/hide` and `/unhide`. See [Slash Commands](slash-commands.md). Message numbers start at 1 at the first message.
 
-When Advanced Memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+When advanced memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 ## Change who said a message
 

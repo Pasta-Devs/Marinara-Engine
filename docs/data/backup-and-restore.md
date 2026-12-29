@@ -58,14 +58,14 @@ Each run needs free space for one more full archive, because the previous backup
 3. Pick a format.
 4. Your browser downloads the file.
 
-- **Marinara native** keeps your characters, personas, chats, lorebooks, presets, agents, themes, Personal Extension code and media. It does not restore API keys, webhook links, some chat settings or settings that belong to one install (see [Enter your keys again](#enter-your-keys-again)). You can restore it in Marinara.
+- **Marinara native** keeps your characters, personas, chats, lorebooks, presets, agents, themes, personal extension code and media. It does not restore API keys, webhook links, some chat settings or settings that belong to one install (see [Enter your keys again](#enter-your-keys-again)). You can restore it in Marinara.
 - **Compatible JSON** makes a `.zip` of plain character, persona and lorebook files for other tools. You cannot restore it in Marinara.
 
 A native profile downloads as `marinara-profile.json`. If it is too large, Marinara offers a ZIP file instead. Click **Export ZIP** to download `marinara-profile.zip`.
 
 A native profile keeps regex scripts, their folders and each folder's pause setting. To share individual scripts as JSON, see [Regex Scripts](../extending/regex-scripts.md#import-and-replace-scripts).
 
-A native profile keeps Personal Extension code, but not whether it is turned on or approved. Every restored extension arrives disabled. Review it again in **Settings → Addons**.
+A native profile keeps personal extension code, but not whether it is turned on or approved. Every restored extension arrives disabled. Review it again in **Settings → Addons**.
 
 ## Restore with Import profile
 

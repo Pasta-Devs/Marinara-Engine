@@ -72,7 +72,7 @@ Game mode resolves a fight with either Marinara's own combat or your ruleset's r
 
 The file may be up to 512 KB (256 KB before Capability API 1.340). Text that ends up in a prompt (names, labels, Game Master text) cannot contain line breaks, square brackets or double curly braces.
 
-Ids inside the sheet (abilities, skills, fields, pools, and so on) are lowercase letters, digits, and underscores, starting with a letter, such as `grit_max`. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and Experience overlays all point at them.
+Ids inside the sheet (abilities, skills, fields, pools, and so on) are lowercase letters, digits, and underscores, starting with a letter, such as `grit_max`. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and experience overlays all point at them.
 
 ## Reference pages
 
@@ -114,7 +114,7 @@ If you change the shape of the sheet (add, remove, or rename things), raise `she
 
 ## Sharing your ruleset
 
-There are four ways to share. An Experience can also add adventure content to your ruleset with an overlay (see [Layers, overlays and migrations](ruleset-design-guide.md#layers-overlays-and-migrations)).
+There are four ways to share. An experience can also add adventure content to your ruleset with an overlay (see [Layers, overlays and migrations](ruleset-design-guide.md#layers-overlays-and-migrations)).
 
 ### As a file
 

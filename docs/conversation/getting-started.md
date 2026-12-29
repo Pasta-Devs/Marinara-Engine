@@ -106,7 +106,7 @@ More help: [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 - [Conversation Audio and Video Calls](calls.md)
 - [Table Games](table-games.md): start a game with `/lastcard`, `/chess`, `/poker`, `/8ball`, `/tictactoe` or `/rps`.
 - [Character Schedules and Autonomous Messaging](schedules.md)
-- [Conversation mode Profiles](profiles.md)
+- [Conversation Mode Profiles](profiles.md)
 - [Custom Emojis, Stickers, and GIFs](emoji-stickers-gifs.md)
 - [Scenes: Branching a Roleplay](../roleplay/scenes.md): start a short Roleplay scene from a chat.
 - [Connected chats](../chats/connected-chats.md)

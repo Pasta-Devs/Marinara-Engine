@@ -83,7 +83,7 @@ A new picture starts uncropped. To remove the picture, click **Remove**.
 
 ## The Lorebooks panel
 
-At the top of the panel, **Download** opens the Card Browser on downloadable lorebooks (see [Importing and Exporting Lorebooks](import-export.md#download-a-lorebook-from-chub)).
+At the top of the panel, **Download** opens the card browser on downloadable lorebooks (see [Importing and Exporting Lorebooks](import-export.md#download-a-lorebook-from-chub)).
 
 Below them are two buttons.
 
@@ -103,7 +103,7 @@ Each row has a button that adds the lorebook to the open chat, **Copy** (duplica
 
 The **List view** and **Grid view** buttons sit at the end of the **Lorebooks** heading, above the list. The grid shows a picture for each lorebook, with more columns as the panel gets wider.
 
-Click a picture to see the lorebook larger. **Edit Lorebook** opens the editor. **Active** turns the lorebook on or off for every chat, the same as its **Enabled** switch.
+Click a picture to see the lorebook larger. **Edit lorebook** opens the editor. **Active** turns the lorebook on or off for every chat, the same as its **Enabled** switch.
 
 ### Float the Lorebooks panel (computer)
 

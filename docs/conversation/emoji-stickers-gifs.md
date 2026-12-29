@@ -81,7 +81,7 @@ GIF results use Giphy's mature rating. You cannot change it in the app, so resul
 
 Any image in a character gallery or persona gallery can become an emoji or sticker. It works only in chats that include that character or persona.
 
-1. Open the **Character Editor** or **Persona Editor**.
+1. Open the **Character editor** or **Persona editor**.
 2. Open the **Images** section, go to **Gallery**, then open **Images**.
 3. Hover an image and click the tag button in its top-left corner.
 4. Choose **Make emoji** or **Make sticker**.

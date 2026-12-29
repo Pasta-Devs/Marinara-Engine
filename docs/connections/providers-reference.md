@@ -218,7 +218,7 @@ Notes:
 - Music style prompts can have up to 1,000 characters. Sound-effect prompts can have up to 500.
 - Each request can cost money with your provider. See the [music API](https://docs.sunoapi.org/suno-api/generate-music) and [sound-effects API](https://docs.sunoapi.org/suno-api/generate-sounds). SunoAPI sound effects have not been verified with a paid account.
 
-An upgrade from a version without this account type can create music & sound effects accounts from your Audio accounts. See [Your data and optional downloads](../UPGRADING.md#your-data-and-optional-downloads).
+An upgrade from a version without this account type can create music & sound effects accounts from your audio accounts. See [Your data and optional downloads](../UPGRADING.md#your-data-and-optional-downloads).
 
 Turn on generated audio per Game, or turn on **Sound cues** in Roleplay's command settings to use `[sound: description="..."]`. Gacha Forge has its own generative-audio setting. Stock Game audio stays available when generation is off.
 

@@ -676,7 +676,7 @@ Capability API 1.79 lets an item be risky or a fake, and a seller be dishonest.
 - **A fake in the bag** shows as the item it passes for everywhere the player looks (the bag, the journal, notifications, fights), and keeps what it truly is. The Game Master's inventory block marks it `(FAKE: really <name>)` and asks it to keep calling it by the name it is shown by.
 - **Found out**: `[inventory: action="reveal" item="Bag of Holding" who="Ada"]`, binding it (attuning shows a curse), using it (what it truly does happens; when that is nothing the rules work out, the Game Master tells it), or selling it to an honest buyer, who says what it truly is and pays what that is worth (its own `cost`), or refuses where it has none. A dishonest buyer takes a fake as what it seems. From then on it is its true item.
 - **Worn or carried**: a fake does what it truly does on the character's sheet (its `worn` or `carried` effects and its stats). The first inventory change after which the sheet shows a number, or what a check adds, that the item it passes for would not, finds it out, and the journal and the screen say what it was. A difference only a fight reads (a resistance) does not, and neither does a change to the sheet alone until the next inventory change. In a fight, a worn fake weapon still attacks as the weapon it passes for.
-- Under single-player trust, Peek Prompt shows the Game Master's view, truth included.
+- Under single-player trust, Peek prompt shows the Game Master's view, truth included.
 
 ### Spotting fakes
 

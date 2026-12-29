@@ -72,7 +72,7 @@ Some things do not run when Marinara runs on the iPhone itself.
 
 | Not on an iPhone                                                                   | What you can do                                                                                      |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| The Built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                        |
+| The built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                        |
 | Claude, ChatGPT and Grok subscriptions                                             | Use an API key. The subscriptions need a program on a computer.                                      |
 | Agents without a phone version, such as Calls, Noodle and Slurp                    | Look in **Agent organizer**. It shows **No phone version yet** on them.                              |
 | Downloading character cards and lorebooks inside Marinara                          | Download the file in Safari, then [import it](../characters/import-export.md#importing-a-character). |

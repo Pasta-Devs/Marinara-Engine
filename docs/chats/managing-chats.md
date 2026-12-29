@@ -25,7 +25,7 @@ Before you start: add at least one account in **Connections**. See [Connecting t
 1. Click the tab for the mode you want.
 2. Tap **Add** (the **+** button) at the top of the panel.
 
-Marinara creates and opens the chat, and a setup wizard opens with it. In Conversation and Roleplay, **Chat settings** opens when you finish the wizard. The chat starts with the name **New conversation**, **New roleplay** or **New game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
+Marinara creates and opens the chat, and a setup wizard opens with it. In Conversation and Roleplay, **Chat settings** opens when you finish the wizard. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
 
 If it did not work: with no account saved, the **Add account** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 

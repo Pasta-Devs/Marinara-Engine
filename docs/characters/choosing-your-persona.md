@@ -23,7 +23,7 @@ Switching in the middle of a chat does not rewrite earlier messages. Each messag
 
 1. Open **Chat settings**, from the button at the top right of the chat unless you moved it.
 2. Find the **Persona** section. Its help text starts with "Your persona defines who you are in this chat."
-3. Click **Choose Persona**. Once a persona is set, click the persona itself to change it.
+3. Click **Choose persona**. Once a persona is set, click the persona itself to change it.
 4. Search in the picker (placeholder **Search personas**) and click a persona.
 
 To clear the persona, click the X next to it, or pick **None** in the picker.
@@ -34,7 +34,7 @@ In Game mode, you pick your persona in the **Party** section, together with your
 
 ### Color your name in messages
 
-In a Roleplay chat, the **Persona** section has **Color persona name in text**. It colors your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color character names in text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (in the **Colors** section of the Persona Editor) for this to show.
+In a Roleplay chat, the **Persona** section has **Color persona name in text**. It colors your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color character names in text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (in the **Colors** section of the persona editor) for this to show.
 
 ### Send only your public face
 
@@ -49,7 +49,7 @@ See [Personality & story](personas.md#personality--story) for what to write in *
 
 ## When you create a chat
 
-The new chat setup wizard has a **Your persona** field. It uses the same searchable picker and a **None** option. In the New game Setup wizard, the field is called **Player's persona**, and the chat keeps that choice.
+The new chat setup wizard has a **Your persona** field. It uses the same searchable picker and a **None** option. In the new game setup wizard, the field is called **Player's persona**, and the chat keeps that choice.
 
 In a Roleplay or Conversation chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Player Setup](interactive-onboarding.md).
 

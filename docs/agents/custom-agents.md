@@ -257,7 +257,7 @@ An activation question asks whether the recent scene needs your agent. It catche
 
 1. Open the custom agent.
 2. Type a **Question** of up to 500 characters. The macros `{{user}}` and `{{char}}` work in it.
-3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" reaches the threshold, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and Decision accounts, 0.3 or 0.5 for most built-in decision models, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
+3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" reaches the threshold, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and decision accounts, 0.3 or 0.5 for most built-in decision models, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
 4. Optional: under **Show the decision model**, pick **Pictures** (the newest 1 to 3) or **Clips** for the question to look at, and **Ask only when a picture or clip is in** the newest few messages. This needs a built-in decision model that reads them (Liquid d1, Valen or Winnow, and Valen's full release for clips); otherwise it is greyed out. With a window set, the agent is skipped on turns without a picture or clip there. Each picture or clip makes the question slower. See [Pictures and clips](../connections/decision-models.md#pictures-and-clips).
 5. Optional: set **Bypass the question after this many messages without a successful run**. After that many messages, the question is skipped, so a model that keeps answering "no" cannot stop the agent from ever running. Keywords and cadence still apply.
 
@@ -269,7 +269,7 @@ How it runs:
 - **Scan depth** sets the messages used by both keywords and the question.
 - Pre-generation and parallel agents use the chat before the reply. Post-processing agents also see the finished reply.
 - A timeout, an unavailable model or an invalid answer lets the agent run normally. The time limit depends on the model type and on whether the model has to think first. See [Time limits](../connections/decision-models.md#time-limits).
-- Imported agents with an activation question or decision statements show a notice linking to the Decision Models guide. Without a Decision model, the agent runs whenever keywords and **Trigger cadence** allow, and decision statements in prompts are treated as "no".
+- Imported agents with an activation question or decision statements show a notice linking to the Decision Models guide. Without a decision model, the agent runs whenever keywords and **Trigger cadence** allow, and decision statements in prompts are treated as "no".
 
 Activation questions work the same way for downloadable agents, except the ones listed in [Activation keywords and questions](built-in-agents.md#activation-keywords-and-questions).
 
@@ -290,7 +290,7 @@ Use them to send a smaller prompt on quiet turns. A tracker can update the locat
 - Pre-generation and parallel agents read the chat before the reply and share answers with the main prompt. Post-processing agents read the finished reply, and their statements are asked again with it.
 - Re-running an agent reuses successful answers still cached for the same turn, model and statements. See [Answer reuse](../prompts/conditional-prompts.md#answer-reuse).
 - In an agent prompt, `{{char}}` is replaced with the names of all characters in the chat, so in a group `{{char}} is angry` becomes "Kaelen, Alyssa is angry". Name the character, or write "a character".
-- With no answer, a statement is treated as "no". Make the `{{else}}` branch sensible, because many users have no Decision model.
+- With no answer, a statement is treated as "no". Make the `{{else}}` branch sensible, because many users have no decision model.
 
 Agents installed from Marinara-Agents render prompts the same way.
 

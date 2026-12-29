@@ -148,7 +148,7 @@ A script can belong to specific characters instead of running everywhere. There 
 - In the editor, turn on **Specific characters** in the **Apply to** card and pick one or more characters. With the toggle off, the script "Applies to all characters". Pick at least one character when it is on.
 - On the character: open the character, go to the **Prompts & scripts** section and find **Regex scripts**. It lists only that character's scripts and has its own **Create regex**, import and export buttons. Save the character first, or it says it cannot add scripts yet.
 
-Opening the full editor from this card leaves the Character Editor. If the character has unsaved changes, the app warns you first.
+Opening the full editor from this card leaves the character editor. If the character has unsaved changes, the app warns you first.
 
 ### The per-chat Scoped regex scripts setting
 

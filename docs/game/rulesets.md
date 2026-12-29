@@ -256,5 +256,5 @@ The **Prompts** section contains the instructions about your ruleset that the na
 - [Game Mode: Fights on a Ruleset](fighting-on-a-ruleset.md)
 - [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md)
 - [Game Mode: Party and NPCs](party-and-npcs.md)
-- [Character Colors and Roleplay stats: Ruleset sheets](../characters/colors-and-stats.md#ruleset-sheets)
+- [Character Colors and Roleplay Stats: Ruleset sheets](../characters/colors-and-stats.md#ruleset-sheets)
 - [Writing Game Mode Rulesets](../extending/writing-rulesets.md)

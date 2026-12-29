@@ -11,7 +11,7 @@ You can use an item that has no prose. The AI reads its description instead, or 
 
 ## Add an outfit or transformation
 
-The **Wardrobe** sits under the **Appearance** field, in the **Appearance** section of the Character Editor or Persona Editor. See [Creating and Editing Characters](creating-and-editing-characters.md).
+The **Wardrobe** sits under the **Appearance** field, in the **Appearance** section of the character editor or persona editor. See [Creating and Editing Characters](creating-and-editing-characters.md).
 
 1. Click **Add outfit** or **Add transformation**.
 2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.

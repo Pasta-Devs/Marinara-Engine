@@ -167,7 +167,7 @@ Then turn it on when you create a game:
 2. Under the account choice, pick your account or keep **Use the default music & sound effects account**.
 3. Leave **Sound effects** and **Music** on, or switch off the one you do not want.
 
-Each toggle needs the matching capability turned on in the selected account. A speech-only Audio account is not used for generation.
+Each toggle needs the matching capability turned on in the selected account. A speech-only audio account is not used for generation.
 
 During play:
 

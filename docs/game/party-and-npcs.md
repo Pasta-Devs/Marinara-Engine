@@ -62,7 +62,7 @@ The GM controls who is in your party through the narration. There is no "add com
 
 When the GM adds an NPC whose name exactly matches one of your character cards, or matches several, a window asks which one joins. It shows each card's name, title and avatar. Pick a card, or choose **Keep the game's own** and the NPC's name (for example **Keep the game's own Emma**) to bring in the character the game made. Closing the window does the same. A card with only a similar name, such as **Samantha** for an NPC named Sam, is never added.
 
-An Experience can bring its own companions: people of its world who can join you, each with a ready-made sheet. The story may bring one in or send one away, and the GM can recruit only those companions (your own library characters can still join). A companion joins at your party's highest level and levels up with the party.
+An experience can bring its own companions: people of its world who can join you, each with a ready-made sheet. The story may bring one in or send one away, and the GM can recruit only those companions (your own library characters can still join). A companion joins at your party's highest level and levels up with the party.
 
 ## The inventory
 

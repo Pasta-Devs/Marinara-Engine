@@ -122,7 +122,7 @@ The **Timing** fields control behavior over several messages. All four start uns
 
 ## Decision activation
 
-The **Decision** field lets your Decision model, a small model that answers yes-or-no questions, decide whether an entry applies. Write a statement about the recent chat, such as `In the latest message, a dragon is physically present`, and pick a mode.
+The **Decision** field lets your decision model, a small model that answers yes-or-no questions, decide whether an entry applies. Write a statement about the recent chat, such as `In the latest message, a dragon is physically present`, and pick a mode.
 
 | Mode | Effect |
 | --- | --- |
@@ -132,7 +132,7 @@ The **Decision** field lets your Decision model, a small model that answers yes-
 
 You can use macros such as `{{user}}` and `{{char}}` in the statement.
 
-Before you start: click **Decision** on the **Jobs** tab of the **Connections** panel and pick a model. With no Decision model, or no answer, the statement counts as no. The editor warns you when none is set.
+Before you start: click **Decision** on the **Jobs** tab of the **Connections** panel and pick a model. With no decision model, or no answer, the statement counts as no. The editor warns you when none is set.
 
 - A **Require** entry then does not newly activate, although an entry that is still **Sticky** stays active.
 - A **Trigger** statement then does not activate the entry, but its keys still can.
@@ -147,7 +147,7 @@ More details:
 
 - The statement is not asked again while an entry is **Sticky**, and it is not asked while an entry is on cooldown.
 - The active-lorebook list shows **decision** for an entry that a **Trigger** statement activated.
-- **Peek Prompt** never asks. It shows the answers the turn already has.
+- **Peek prompt** never asks. It shows the answers the turn already has.
 - Decision activation applies to chat turns only. During game setup, and when agents scan lorebooks on their own, every decision statement counts as no.
 - A `{{#if decision:"..."}}` inside the entry's content is different. It controls which parts of the text are included in an entry that has already activated.
 

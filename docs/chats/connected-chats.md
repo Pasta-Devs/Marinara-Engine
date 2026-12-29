@@ -72,7 +72,7 @@ A private chat that a Roleplay opened (see [Text a character from the story](#te
 
 ## What the other chat knows
 
-A linked Conversation, or a private chat opened from a Roleplay, reads the Roleplay's last 20 messages before each reply. Marinara presents them as events: the narrator's text, with any texts the narrator sent embedded in it, and lines such as "Ylli texted Raven privately" for the cards. Every such chat receives the story narration. A chat receives a text, a reply or passed-on information only if one of its characters sent or received it, so a private text to Raven never shows up in a group chat Raven isn't in. **Peek Prompt** shows the same text the reply gets.
+A linked Conversation, or a private chat opened from a Roleplay, reads the Roleplay's last 20 messages before each reply. Marinara presents them as events: the narrator's text, with any texts the narrator sent embedded in it, and lines such as "Ylli texted Raven privately" for the cards. Every such chat receives the story narration. A chat receives a text, a reply or passed-on information only if one of its characters sent or received it, so a private text to Raven never shows up in a group chat Raven isn't in. **Peek prompt** shows the same text the reply gets.
 
 ### Story details
 

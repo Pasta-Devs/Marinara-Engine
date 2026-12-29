@@ -108,7 +108,7 @@ On a phone, popping out closes Chat settings and adds the section to the **Chat 
 
 ### The phone's Chat tools menu
 
-The movable three-dot button contains the tools you took out of Chat settings. Tap it to show round icon buttons, then tap a tool. Tap the dots again to hide them. Tracker buttons, the Game Map button and Character profiles are not part of this menu.
+The movable three-dot button contains the tools you took out of Chat settings. Tap it to show round icon buttons, then tap a tool. Tap the dots again to hide them. Tracker buttons, the Game map button and Character profiles are not part of this menu.
 
 Drag the three-dot button to move the menu. Open it and use the lock at the top to fix it in place. While unlocked, drag a tool up or down to reorder it, or focus it and use the arrow keys. Locking stops both moving and reordering. The menu uses your chat widget style.
 

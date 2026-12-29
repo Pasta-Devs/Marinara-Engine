@@ -55,7 +55,7 @@ In a Turn-based battle, **Combat log** describes each attack as a short line of 
 
 The plain line shows first and the prose replaces it a moment later. Marinara asks for the whole round in one request, not one request per attack. The lines come from the first of these that is available:
 
-1. The Built-in model, which runs on your own computer at no cost. See [Built-in Model Setup](../connections/local-model.md).
+1. The built-in model, which runs on your own computer at no cost. See [Built-in Model Setup](../connections/local-model.md).
 2. The game's **Scene effects model**.
 3. Lines Marinara writes itself, at no cost.
 
@@ -145,9 +145,9 @@ When you win, the enemies drop loot, which goes straight into the party's bags. 
 
 The items that drop depend on your game. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game mode's own items off drops only the ruleset's items.
 
-## Quick-Time Events
+## Quick-time events
 
-The GM can trigger a Quick-Time Event (QTE) for fast beats such as dodging or chasing. A panel appears over the screen with a shrinking countdown bar, a **React quickly!** prompt and one numbered button per choice. Click the action you want before the timer runs out to earn a bonus. The faster you react, the bigger the bonus. If time runs out, you take a penalty instead. A QTE uses no dice.
+The GM can trigger a quick-time event (QTE) for fast beats such as dodging or chasing. A panel appears over the screen with a shrinking countdown bar, a **React quickly!** prompt and one numbered button per choice. Click the action you want before the timer runs out to earn a bonus. The faster you react, the bigger the bonus. If time runs out, you take a penalty instead. A QTE uses no dice.
 
 To turn QTEs off, for screen-reader or untimed play, turn off **Quick time events** on the wizard's **Features** step.
 

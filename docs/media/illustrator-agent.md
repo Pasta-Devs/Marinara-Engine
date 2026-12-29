@@ -44,9 +44,9 @@ The **Prompt mode** picker (labeled **Prompt** on the card) sets the art style f
 | Style | What it draws |
 | --- | --- |
 | **Illustration** | A single polished scene picture. The general style. |
-| **Comic Page** | A comic page with panels, speech bubbles, captions and sound effects. |
-| **Colored Manga** | A colored manga scene with stylized bubbles and sound effects. |
-| **B&W Manga** | A black and white manga page with inked lines and screentone shading. |
+| **Comic page** | A comic page with panels, speech bubbles, captions and sound effects. |
+| **Colored manga** | A colored manga scene with stylized bubbles and sound effects. |
+| **B&W manga** | A black and white manga page with inked lines and screentone shading. |
 | **Background** | A location or establishing shot with no characters. |
 | **Selfie** | An in-character selfie or casual portrait. |
 
@@ -136,7 +136,7 @@ Illustrator also paints backgrounds. On the Illustrator card in **Chat settings 
 - **Generate scene backgrounds** paints a background when the story reaches a new place, unless you already have a picture for it.
 - **Weather versions of backgrounds** repaints the current background in the story's weather, with the moving rain or snow drawn only on the room's windows.
 - **Time of day versions of backgrounds** repaints the current background at dawn, day, sunset or night when the story's time of day changes.
-- **Decision model checks** has a Decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
+- **Decision model checks** has a decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
 
 All of them are off by default. See [Weather versions of backgrounds](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
 

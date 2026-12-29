@@ -80,7 +80,7 @@ While a creature with `fly` is shown in the air during a fight, it is drawn from
 
 Otherwise it is drawn from its normal look.
 
-An Experience map pack whose creature packs have flying art needs Capability API 1.352.
+An experience map pack whose creature packs have flying art needs Capability API 1.352.
 
 ### What `match` names
 

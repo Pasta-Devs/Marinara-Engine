@@ -289,11 +289,11 @@ Each resource type has a full-page editor that replaces the chat area:
 
 | Editor            | File                                          | Manages                                                                         |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Card Editor       | `components/cards/CardEditorScreen.tsx`       | Character and persona cards: fields, avatar, images, stats, versions, metadata  |
-| Lorebook Editor   | `components/lorebooks/LorebookEditor.tsx`     | Lorebook metadata and entries with keys, activation rules, injection settings   |
-| Preset Editor     | `components/presets/PresetEditor.tsx`         | Prompt sections, groups, markers, generation parameters, choice blocks          |
-| Connection Editor | `components/connections/ConnectionEditor.tsx` | API provider, base URL, model, context window, flags                            |
-| Agent Editor      | `components/agents/AgentEditor.tsx`           | Agent prompt template, phase, connection, tools, settings                       |
+| Card editor       | `components/cards/CardEditorScreen.tsx`       | Character and persona cards: fields, avatar, images, stats, versions, metadata  |
+| Lorebook editor   | `components/lorebooks/LorebookEditor.tsx`     | Lorebook metadata and entries with keys, activation rules, injection settings   |
+| Preset editor     | `components/presets/PresetEditor.tsx`         | Prompt sections, groups, markers, generation parameters, choice blocks          |
+| Connection editor | `components/connections/ConnectionEditor.tsx` | API provider, base URL, model, context window, flags                            |
+| Agent editor      | `components/agents/AgentEditor.tsx`           | Agent prompt template, phase, connection, tools, settings                       |
 
 **One card editor for characters and personas.** `AppShell` mounts `CardEditorScreen` with a `library` (`character` or `persona`) and the card id, keyed `${library}:${id}`, so opening another card mounts a fresh screen. The screen is the part both libraries share: the one card read (`useCharacter`), the draft session (`useCardEditorSession`), the write lock (`useCardWriteLock`), dirty state and the unload warning, the leave save, the save state and Prof. Mari's field review. What a library does differently (its save rules, avatar, delete, menu, modals and which sections it shows) comes from its card actions hook, `characters/use-character-card-actions.tsx` or `personas/use-persona-card-actions.tsx`, through the contract in `cards/card-editor-actions.ts`. The screen calls both hooks on every render, and the one whose library is not open gets `id: null` and stays idle. The sections themselves are shared `components/cards/Card*Section.tsx` components that take `library` and `cardId` as props. A rule that should hold for both libraries goes in the screen or a shared section, not in one hook.
 
@@ -486,7 +486,7 @@ All input validation uses Zod schemas from `packages/shared/src/schemas/`. Repre
 | `lorebook.schema.ts`    | Lorebook and entry create/update, activation conditions, schedules |
 | `prompt.schema.ts`      | Preset, section, group, choice block, generation parameters        |
 | `regex.schema.ts`       | Regex script create and update                                     |
-| `personal-extension.schema.ts` | Personal Extension drafts, exact-hash approval, rollback, and private storage |
+| `personal-extension.schema.ts` | Personal extension drafts, exact-hash approval, rollback, and private storage |
 
 The folder also holds schemas for app settings, chat settings profiles, conversation calls, custom emojis and stickers, Noodle, and themes.
 

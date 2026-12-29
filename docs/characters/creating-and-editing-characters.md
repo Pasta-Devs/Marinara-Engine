@@ -1,6 +1,6 @@
 # Creating and Editing Characters
 
-A character card is the file that defines an AI character: who they are, how they talk, what they look like and how a chat with them starts. You write it in the Character Editor. The AI reads the card fields every time it replies, so clear, specific writing gives you a more consistent character.
+A character card is the file that defines an AI character: who they are, how they talk, what they look like and how a chat with them starts. You write it in the character editor. The AI reads the card fields every time it replies, so clear, specific writing gives you a more consistent character.
 
 ## Create a character
 
@@ -10,7 +10,7 @@ A character card is the file that defines an AI character: who they are, how the
 4. Click the round avatar circle to add a picture. This step is optional.
 5. Click **Create character**.
 
-The card is saved with empty fields, and the Character Editor opens.
+The card is saved with empty fields, and the character editor opens.
 
 6. Open the **Personality & story** section and write the **Description**: who the character is. Then open **Greetings & dialogue** and add a **First message**, which is how a Roleplay chat opens.
 7. Click **Save** in the header.
@@ -21,9 +21,9 @@ If you already have a card file, click **Import / Export** instead. See [Importi
 
 Pick the character when you start a chat. See [Roleplay Mode: Getting Started](../roleplay/getting-started.md) or [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
-## The Character Editor at a glance
+## The character editor at a glance
 
-The Character Editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups. All sections are on one page that you scroll, and a click on a section in the list takes you to it. Each section in the list shows a short status, such as **Needs a name** or **3 of 5**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
+The character editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups. All sections are on one page that you scroll, and a click on a section in the list takes you to it. Each section in the list shows a short status, such as **Needs a name** or **3 of 5**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
 
 | Group | Sections |
 | --- | --- |
@@ -41,7 +41,7 @@ The header contains the controls you use most:
 - The **…** (**More actions**) menu, which contains:
   - **Ask Professor Mari**, which asks Professor Mari about this card.
   - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
-  - **Update from card file…** and, for a card from the Card Browser, **Check for update**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
+  - **Update from card file…** and, for a card from the card browser, **Check for update**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
   - **Move to Personas**, which moves this card to your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona**, which copies this card into a new persona. See [Personas](personas.md).
   - **Duplicate character**.
@@ -57,7 +57,7 @@ Sections that have their own guide:
 | **Colors** and **Game stats** | [Character Colors and Roleplay Stats](colors-and-stats.md) |
 | **Images** | [Character sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
 | **Player setup** | [Player Setup](interactive-onboarding.md) |
-| **Conversation** | [Conversation mode Profiles](../conversation/profiles.md) |
+| **Conversation** | [Conversation Mode Profiles](../conversation/profiles.md) |
 | **Lorebook** | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md) |
 
 The parts below cover the other sections, plus avatars and version history.
@@ -138,13 +138,13 @@ Greetings and example messages can show images from the character's Gallery. See
 
 ## Write a card field with the wand
 
-**Summary**, **Description**, **Personality**, **Backstory**, **Appearance** (both its tabs), **Scenario**, **Public face**, **Example dialogue**, **First message** and each **Alternate Greeting** have an icon-only wand button above the field. Its tooltip names the field it writes.
+**Summary**, **Description**, **Personality**, **Backstory**, **Appearance** (both its tabs), **Scenario**, **Public face**, **Example dialogue**, **First message** and each **Alternate greeting** have an icon-only wand button above the field. Its tooltip names the field it writes.
 
 Before you start: set up a working text connection. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Write any ideas you want to keep in the field, such as `smart, scientist, handsome`, or leave it empty.
 2. Fill in any other card fields you want the AI to use as reference. You do not need to save first.
-3. Click the field's wand. Marinara asks for 100–300 words for that field, using your text as the starting details. Example dialogue asks for sample exchanges. **First message** and each **Alternate Greeting** ask for one opening message that leaves your reply open. **Public face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
+3. Click the field's wand. Marinara asks for 100–300 words for that field, using your text as the starting details. Example dialogue asks for sample exchanges. **First message** and each **Alternate greeting** ask for one opening message that leaves your reply open. **Public face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
 4. Edit the result, then click **Save**.
 
 The wand uses the model with the **Agents** job in **Connections**, or the **Main** model if there is none. If that model fails, the one you set under **If it fails** takes over.

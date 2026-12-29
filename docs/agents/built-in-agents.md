@@ -16,7 +16,7 @@ A run interval makes an agent run once every few user and assistant messages ins
 
 ### Activation keywords and questions
 
-Most pipeline agents have the same **Activation keywords** section as [custom agents](custom-agents.md#activation-keywords). Fill it in to skip the agent on turns where it has nothing to do. For example, give Prose Guardian the same words as its **Banned words** list, and set **Scan depth** to 1: it then runs only when one of them appears in the new reply. Keywords match anywhere in a word, ignoring case, so `voss` also matches `Vossberg`; that only costs an extra run. An [activation question](custom-agents.md#activation-questions) can gate it on a yes-or-no question to your Decision model instead.
+Most pipeline agents have the same **Activation keywords** section as [custom agents](custom-agents.md#activation-keywords). Fill it in to skip the agent on turns where it has nothing to do. For example, give Prose Guardian the same words as its **Banned words** list, and set **Scan depth** to 1: it then runs only when one of them appears in the new reply. Keywords match anywhere in a word, ignoring case, so `voss` also matches `Vossberg`; that only costs an extra run. An [activation question](custom-agents.md#activation-questions) can gate it on a yes-or-no question to your decision model instead.
 
 Leave the section empty and the agent runs on every turn its schedule allows. A tracker that skips a turn keeps its last state until it runs again. Storyboard, Illustrator, Knowledge Retrieval and Knowledge Router have their own activation rules and don't show the section.
 
@@ -40,7 +40,7 @@ A private social app for your characters. Turn characters and personas into Crea
 
 - **Integration**: App in its own **Slurp** tab in **Home**.
 - **Where it works**: Home.
-- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat settings**, under **Connected chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp Settings → Autopurge** removes old Slurp media to save space. It is off by default.
+- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat settings**, under **Connected chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp settings → Autopurge** removes old Slurp media to save space. It is off by default.
 - **Full guide**: [Slurp package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md).
 
 ### Gacha Forge
@@ -68,7 +68,7 @@ A single-player otome game made from your characters. Love interests remember wh
 - **Integration**: App in its own **Otome Hearth** tab in **Home**.
 - **Where it works**: Home.
 - **Availability**: requires Engine **2.5.1+** (below 4.0.0). Requests access to network connections, server routes, local storage, and a **Home** tab interface.
-- **Key settings**: install it, restart when prompted, then open **Home → Otome Hearth**. Configure character bibles, **Lines & Veils** content limits, and optional **Remind Me** tracking inside the app.
+- **Key settings**: install it, restart when prompted, then open **Home → Otome Hearth**. Configure character bibles, **Lines & veils** content limits, and optional **Remind me** tracking inside the app.
 - **Full guide**: [Otome Hearth package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md).
 
 ### Saucelings
@@ -235,7 +235,7 @@ Keeps an editable relationship web for the character cards in a Roleplay group c
 - **Where it works**: Roleplay group chats.
 - **Availability**: requires Engine **2.4.4+** (below 4.0.0).
 - **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add it under **Tracker agents** and choose its model connection. The web appears in the tracker panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
-- **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from History** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Context size** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
+- **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from history** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Context size** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
 
 ### Memory Nag
 
@@ -245,7 +245,7 @@ After each reply, Marinara uses word matching to give the tracker only the most 
 
 - **Phase**: Post-processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: **Vault scan connection** (default: the Agent connection), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) and **Maximum memories injected** (3). Use **Create Memories** for the first backfill and **Open vault** to search, add, edit, resolve, restore or delete memories.
+- **Key settings**: **Vault scan connection** (default: the Agent connection), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) and **Maximum memories injected** (3). Use **Create memories** for the first backfill and **Open vault** to search, add, edit, resolve, restore or delete memories.
 - **Prompt placement**: without a preset marker, the chosen nags are added to the next reply's prompt inside `<context><memory_nags>…</memory_nags></context>`. Add a Memory Nag Agent section to place them yourself.
 - **Data**: the vault belongs to one chat and is kept if the package is turned off or uninstalled. Deleting a memory is permanent and always asks first.
 
@@ -268,7 +268,7 @@ Simulates a live audience reacting to your scene, in a floating **Echo** widget 
 
 - **Phase**: Parallel.
 - **Where it works**: Roleplay.
-- **Key settings**: pick a style such as **AO3 / Wattpad**, **Twitter / Reddit**, **4chan**, **Constructive**, **Hype Squad** or **Harbingers**. The widget has **Re-run Echo Chamber** and **Clear messages**.
+- **Key settings**: pick a style such as **AO3 / Wattpad**, **Twitter / Reddit**, **4chan**, **Constructive**, **Hype squad** or **Harbingers**. The widget has **Re-run Echo Chamber** and **Clear messages**.
 
 ### Long-Term Memory
 
@@ -344,7 +344,7 @@ Plans still or animated storyboards from finished Roleplay exchanges and Game na
 - **Where it works**: Roleplay and Game.
 - **Key settings**: still or animation planners, image and video connections, keyframe count, duration, display mode, character-reference handling, Roleplay episode and style templates, and Game illustration and video templates.
 - **Compatibility**: Engine `2.4.2` through before `4.0.0`. Permissions: `agent-runtime`, `chat-read`, `prompt-context`, `storage`, `ui`. No restart needed.
-- **Full guide**: [Storyboard Agent: Roleplay and Game mode](../game/storyboard.md).
+- **Full guide**: [Storyboard agent: Roleplay and Game mode](../game/storyboard.md).
 
 ### 2D Avatars
 

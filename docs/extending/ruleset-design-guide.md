@@ -21,7 +21,7 @@ A ruleset is one JSON file, validated whole on import. Bigger rulesets split the
 - [Parts of the file](writing-rulesets.md#parts-of-the-file): every top-level key, the size limit and the id rules
 - the [package file](writing-rulesets.md#as-a-package-file), and where each kind of shared ruleset is filed
 
-Two rules shape a design from the start. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and Experience overlays all point at them. And anything that reaches the model (names, labels, Game Master text) is one line, with no square brackets and no `{{` or `}}`.
+Two rules shape a design from the start. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and experience overlays all point at them. And anything that reaches the model (names, labels, Game Master text) is one line, with no square brackets and no `{{` or `}}`.
 
 ## Checks, dice and the sheet
 
@@ -113,7 +113,7 @@ The Engine plays every opponent and AI companion nobody else controls, with no m
 
 Three mechanisms change a ruleset without forking it. Use a layer for a variant the player picks, an overlay for content that belongs to one adventure, and a migration when you reshape the sheet.
 
-**Layers** (`layers`, up to 12) are toggles in the New game wizard, fixed for that game's life. A layer can only narrow or replace what your ruleset has, or add text, never add rules:
+**Layers** (`layers`, up to 12) are toggles in the new game wizard, fixed for that game's life. A layer can only narrow or replace what your ruleset has, or add text, never add rules:
 
 - append Game Master guidance (`gm.guidance`, `gm.worldGuidance`; 4,000 characters per layer);
 - remove values from an enum field, replace the difficulty ladder, or hide catalog entries by a declared filter;
@@ -122,7 +122,7 @@ Three mechanisms change a ruleset without forking it. Use a layer for a variant 
 
 A layer cannot add a field, value, skill, pool, rest, seller or loot table, change the resolution kind, or touch combat numbers. Characters keep anything a layer removes. The SRD's **Low magic** layer is a good model: spells capped at 5th level, magic items seldom found and never sold in shops, high-magic creatures kept out of random encounters, and world guidance asking the Game Master to explain why magic is rare. Other authors may copy it. Layers written for somebody else's ruleset are not supported yet.
 
-**Overlays** (1.355) let an Experience's map pack add creatures, conditions, sheet conditions, items and tracks (1.367) to your ruleset while that Experience is on. Keep adventure-specific monsters and loot in an overlay, not in your base ruleset. An overlay that reuses one of your ids, or does not fit, is ignored entirely, which is another reason to keep ids stable. Reference: [ruleset overlays](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
+**Overlays** (1.355) let an experience's map pack add creatures, conditions, sheet conditions, items and tracks (1.367) to your ruleset while that experience is on. Keep adventure-specific monsters and loot in an overlay, not in your base ruleset. An overlay that reuses one of your ids, or does not fit, is ignored entirely, which is another reason to keep ids stable. Reference: [ruleset overlays](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
 **Migrations** (`sheet.migrations`, 1.77) say how saved characters move when you rename a field, split one level into per-class levels, or split a pool. Adding things needs no migration; raise `sheet.version` when the sheet's shape changes. Reference: [Layers, Translations and Migrations](ruleset-layers-and-translations.md).
 
@@ -199,10 +199,10 @@ We converted 16 systems from a community collection to this format, from rules-l
 - Play a few checks of every kind you declared, including overrides, spends and each outcome band. The log shows the real arithmetic.
 - If you have a `combat` block, fight in each style it allows (see `combat.styles`), with AI companions, against creatures of each mind. Watch for stalls (nobody can reach anyone), friendly fire from areas, and foes that never use their best actions.
 - Turn each layer on and off, and switch the Engine's language if you ship translations.
-- If an Experience overlays your ruleset, `POST /api/game/experience/check` reports what does not fit.
+- If an experience overlays your ruleset, `POST /api/game/experience/check` reports what does not fit.
 - Ask a playtester who does not know your system to make a character with the builder.
 
-**Publishing.** You can send the file, send a `.ruleset.json` package file, publish from a public GitHub repository, or propose the ruleset for the official catalog. [Sharing your ruleset](writing-rulesets.md#sharing-your-ruleset) has the steps and limits for each, and [Licensing](writing-rulesets.md#licensing) says what rules text you may publish. To add adventure content to a ruleset without changing it, ship an Experience whose map pack overlays it (see [Layers, overlays and migrations](#layers-overlays-and-migrations)).
+**Publishing.** You can send the file, send a `.ruleset.json` package file, publish from a public GitHub repository, or propose the ruleset for the official catalog. [Sharing your ruleset](writing-rulesets.md#sharing-your-ruleset) has the steps and limits for each, and [Licensing](writing-rulesets.md#licensing) says what rules text you may publish. To add adventure content to a ruleset without changing it, ship an experience whose map pack overlays it (see [Layers, overlays and migrations](#layers-overlays-and-migrations)).
 
 ### Before you share
 
@@ -218,6 +218,6 @@ We converted 16 systems from a community collection to this format, from rules-l
 ## Related guides
 
 - [Writing Game Mode Rulesets](writing-rulesets.md)
-- [Game mode architecture](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), for changing the Engine's rules code
+- [Game Mode architecture](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), for changing the Engine's rules code
 - [Game Mode combat AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Playing with a Ruleset](../game/rulesets.md)

@@ -17,7 +17,7 @@ You write posts by hand as your persona. You can also click **Refresh timeline**
 
 Noodle activity is off by default. Nothing is generated until you invite a character (or turn on random users) and press **Refresh timeline**.
 
-> **Note:** The built-in instructions Noodle sends to the AI treat every account on the timeline as an adult (18+) and allow mature or explicit posts and images. For posts, you can change this in the **Noodle Prompt** on the **Advanced** page of [Noodle's settings](noodle-settings.md). The instructions for writing profiles always keep it. If you do not want mature content, check what each refresh produces.
+> **Note:** The built-in instructions Noodle sends to the AI treat every account on the timeline as an adult (18+) and allow mature or explicit posts and images. For posts, you can change this in the **Noodle prompt** on the **Advanced** page of [Noodle's settings](noodle-settings.md). The instructions for writing profiles always keep it. If you do not want mature content, check what each refresh produces.
 
 ## Open Noodle
 
@@ -78,7 +78,7 @@ Notifications need an active persona. Without one the panel is empty.
 
 Open **Profile** in the left sidebar, or click any account's name or avatar.
 
-Your own profile has **Edit Profile**. Change your **Display name**, **@name**, **Bio** and **Location**, then click **Save**. You can also click the banner or avatar to upload an image. The AI writes a character's profile, and you can edit it the same way once the character is invited.
+Your own profile has **Edit profile**. Change your **Display name**, **@name**, **Bio** and **Location**, then click **Save**. You can also click the banner or avatar to upload an image. The AI writes a character's profile, and you can edit it the same way once the character is invited.
 
 When you edit a character's profile, two more settings appear below the fields and save at once.
 

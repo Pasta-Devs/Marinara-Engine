@@ -56,7 +56,7 @@ The same setting powers lorebook semantic search, so you set it up once for both
 ### See and manage stored memories
 
 1. Open **Chat settings → Memory recall**.
-2. Click **Access memories for this chat**. The **Memories for this chat** window opens. With Advanced Memory on, the viewer stays inside the **Chat settings** drawer.
+2. Click **Access memories for this chat**. The **Memories for this chat** window opens. With advanced memory on, the viewer stays inside the **Chat settings** drawer.
 
 The window shows the number of stored chunks and a rough token count. Each chunk card shows its date range, message count, creation time and a status.
 
@@ -86,7 +86,7 @@ To let recall pick any earlier message, turn on **Recall from the whole chat** b
 
 Recalled memories go right before the chat history. To place them yourself, add a **Memory recall** marker to the chat's preset. See [Order sections for prompt caching](../prompts/presets.md#order-sections-for-prompt-caching). In a Conversation prompt, the `{{memories}}` macro places them.
 
-The live preview in [Peek Prompt](../chats/peek-prompt.md) does not run memory recall. With recall on, it can list more history than a reply gets.
+The live preview in [Peek prompt](../chats/peek-prompt.md) does not run memory recall. With recall on, it can list more history than a reply gets.
 
 ### How memory recall behaves
 
@@ -158,7 +158,7 @@ With **Drop old messages in steps** on (Chat settings → Advanced parameters), 
 
 Some facts belong to only some characters: a secret, a lie only the liar knows, a scene another character missed. With **Private notes** on, the summary model may add such facts to an entry as private notes, each naming the characters who know it. A note names characters by name; a name that matches no character in the chat is dropped, and a note with no known name is dropped with it.
 
-In the reply prompt, each character sees only the notes that name them, after the shared summary text, as one block per group of characters, for example `[Known only to Kaito: Kaito took the key from the desk.]`. In a merged group chat, the characters answering together share one prompt: each block appears once, marked with the characters it names, and the model is told who knows it rather than shown it only to them. Notes are matched by character name, so two characters with the same name share them. Agents that are sent the chat summary, Advanced Memory and the summary's embeddings never see private notes. An agent that edits the reply prompt reads that prompt as it is, notes included.
+In the reply prompt, each character sees only the notes that name them, after the shared summary text, as one block per group of characters, for example `[Known only to Kaito: Kaito took the key from the desk.]`. In a merged group chat, the characters answering together share one prompt: each block appears once, marked with the characters it names, and the model is told who knows it rather than shown it only to them. Notes are matched by character name, so two characters with the same name share them. Agents that are sent the chat summary, advanced memory and the summary's embeddings never see private notes. An agent that edits the reply prompt reads that prompt as it is, notes included.
 
 While **Private notes** is on, the **Summary prompt** card gets a **Private notes** tab. Its prompt tells the summary model what counts as private and how to write each note. The built-in prompt asks for facts in the third person, with a short line the character actually said when it shows how they speak, so their voice can be matched later. Select **Edit** to change the prompt in place, for example to have each character keep a first-person recollection; this also works in a chat with one character. **Reset to default** brings back the built-in prompt. The app adds the reply format after your prompt, so editing it can't break how notes are read. The prompt applies to every chat, and the Long-term memory import prompt never gets it.
 
@@ -166,11 +166,11 @@ Expand an entry to read its notes. In **Edit**, change a note's text, pick who k
 
 When entries are combined, only the summary text is shortened. Their notes carry over unchanged, each labelled with the entry it came from, such as `Messages #12–#20 — The harbor`. Entries with more than 50 notes in total can't be combined. Delete some notes first.
 
-Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With Advanced Memory on, replies get the summaries through Advanced Memory, which uses only their shared text, so no character receives the private notes.
+Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With advanced memory on, replies get the summaries through advanced memory, which uses only their shared text, so no character receives the private notes.
 
 ### Semantic retrieval
 
-Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps the newest summaries and recalls only the older ones that match what is happening now, instead of sending them all. It needs an embedding source, the same one memory recall uses (see [Set the embedding source](#set-the-embedding-source-optional)). With Advanced Memory on, Advanced Memory handles summary recall and this setting is not used.
+Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps the newest summaries and recalls only the older ones that match what is happening now, instead of sending them all. It needs an embedding source, the same one memory recall uses (see [Set the embedding source](#set-the-embedding-source-optional)). With advanced memory on, advanced memory handles summary recall and this setting is not used.
 
 - **Recent summaries** are always kept.
 - **Older summaries** sets how many of the older ones a reply may recall.
@@ -178,7 +178,7 @@ Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps
 
 A reply gets both kinds in the preset's **Chat summary** section, the recalled ones first. To send the recalled ones elsewhere, for example after the chat history, add an **Older summaries** marker to the preset. See [Move recalled summaries with Older summaries](../prompts/presets.md#move-recalled-summaries-with-older-summaries).
 
-To compare summaries with the conversation, Marinara turns each one into a vector (an embedding) and saves it with the chat. While Semantic retrieval is on, every summary gets its vector shortly after it is saved or edited, whether you wrote it, Automatic Summary made it, or a backfill or combine did. Under the sliders, Chat summary shows how many summaries have one, for example `12/15 summaries vectorized`, and which embedding model makes them:
+To compare summaries with the conversation, Marinara turns each one into a vector (an embedding) and saves it with the chat. While Semantic retrieval is on, every summary gets its vector shortly after it is saved or edited, whether you wrote it, automatic summary made it, or a backfill or combine did. Under the sliders, Chat summary shows how many summaries have one, for example `12/15 summaries vectorized`, and which embedding model makes them:
 
 - **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
 - **Re-vectorize all** makes every vector again. Use it after the embedding model changes.
@@ -193,7 +193,7 @@ Under **Chat summary**, **Active context** in **Chat settings** lists the summar
 
 Recalled summaries come first, then the recent ones. Each row shows the messages it covers, such as `#12–#40`, and a `Known only to …` line for each group of characters its private notes name. Select a row to read its text and notes. **Open** goes to that entry in the Chat summary panel.
 
-A reply written by an older version of Marinara has no such record. Until the next reply, Active context shows the summaries every reply gets and marks the list as an estimate; recalled summaries show up after that reply. With Advanced Memory on, Active context shows one line instead of rows, because Advanced Memory decides what each reply gets.
+A reply written by an older version of Marinara has no such record. Until the next reply, Active context shows the summaries every reply gets and marks the list as an estimate; recalled summaries show up after that reply. With advanced memory on, Active context shows one line instead of rows, because advanced memory decides what each reply gets.
 
 ### When messages change
 
@@ -204,7 +204,7 @@ A marked entry offers two buttons, and nothing changes until you pick one:
 - **Re-summarize** writes the entry again from its messages, including the ones it hid, with the current **Summary prompt** and context sources. A message you hid from the AI yourself stays out, and the entry stops covering it. The entry keeps its place in the list, stays on or off, and keeps the messages it hid. If you edited the entry by hand, Chat summary asks first, because your edits are replaced. It also asks for entries written before tracking started, since it can't tell whether they were edited. With **Private notes** on, the new notes replace the old ones; with it off, the entry keeps its notes. An entry that covers more than 500 messages can't be re-summarized.
 - **Keep as is** leaves the text as it is and clears the mark until the messages change again.
 
-Combining a marked entry gives a combined entry that is marked too. With Advanced Memory on, entries are never marked: Advanced Memory keeps its own summaries current.
+Combining a marked entry gives a combined entry that is marked too. With advanced memory on, entries are never marked: Advanced memory keeps its own summaries current.
 
 ### Deleting messages
 
@@ -218,7 +218,7 @@ Remaining messages that a deleted entry hid are shown again, as when you delete 
 
 ### Merged group chats
 
-In a merged group chat, one reply speaks for every character. A part of an entry written for certain characters, such as `{{#if char == "Kaito"}}…{{/if}}`, is kept for every character it applies to and marked with who knows it, for example "known only to Kaito". Parts only the Advanced Memory **Narrator** gets stay out. In one-by-one group chats and one-character chats, each character reads the entries as before, and the Narrator reads every part.
+In a merged group chat, one reply speaks for every character. A part of an entry written for certain characters, such as `{{#if char == "Kaito"}}…{{/if}}`, is kept for every character it applies to and marked with who knows it, for example "known only to Kaito". Parts only the advanced memory **Narrator** gets stay out. In one-by-one group chats and one-character chats, each character reads the entries as before, and the narrator reads every part.
 
 ## Automatic summarization (Conversation)
 
@@ -262,7 +262,7 @@ A day can be missing its summary, for example after you import an old chat. In t
 <a id="preset-placement"></a>
 <a id="limits"></a>
 
-Advanced memory recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. Its setup, settings and reference have their own guide: see [Advanced Memory Recall](advanced-memory.md). Jump straight to [Fixing memory problems](advanced-memory.md#fixing-memory-problems), [Optional Decision model](advanced-memory.md#optional-decision-model) or [Deciding who sees new messages](advanced-memory.md#deciding-who-sees-new-messages). For how it works, see the [Advanced Memory reference](advanced-memory.md#advanced-memory-reference).
+Advanced memory recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. Its setup, settings and reference have their own guide: see [Advanced Memory Recall](advanced-memory.md). Jump straight to [Fixing memory problems](advanced-memory.md#fixing-memory-problems), [Optional decision model](advanced-memory.md#optional-decision-model) or [Deciding who sees new messages](advanced-memory.md#deciding-who-sees-new-messages). For how it works, see the [Advanced memory reference](advanced-memory.md#advanced-memory-reference).
 
 ## Troubleshooting
 

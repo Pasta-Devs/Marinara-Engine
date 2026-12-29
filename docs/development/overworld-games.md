@@ -30,7 +30,7 @@ There are eight kits: high fantasy, wuxia and xianxia, modern day, modern supern
 - **Edit its terms** lets you edit every term in the kit. Type a list on one line, separated by commas. A kit with a problem, such as an empty name or no settlements, says what is wrong, and the game cannot start until it is fixed.
 - **Download this kit** saves a `.worldkit.json` file to share. **Import a kit file** loads one.
 
-The game keeps the kit it was created with, and a shared setup file carries it. An Experience can ship its own map pack (a kit, ready-made maps and tiles). With that Experience on, the setup shows its kit as set and, if it ships maps, a **Map** to pick. Turning the Experience off restores your own choices.
+The game keeps the kit it was created with, and a shared setup file carries it. An experience can ship its own map pack (a kit, ready-made maps and tiles). With that experience on, the setup shows its kit as set and, if it ships maps, a **Map** to pick. Turning the experience off restores your own choices.
 
 ### Making a world
 

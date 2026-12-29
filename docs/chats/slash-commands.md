@@ -34,7 +34,7 @@ These work in Conversation and Roleplay.
 | `/hide` | Hides messages from the model on future turns. Format: `/hide [range] [name (optional)]`. |
 | `/unhide` | Sends hidden messages to the model again. Format: `/unhide [range] [name (optional)]`. |
 | `/sys` | Adds a system message. It shows in the chat and guides the model, but no character says it. Also `/system`. Format: `/sys [message]`. |
-| `/prompt` | Opens the prompt preview for this chat without sending a message. Typing `{{prompt}}` does the same. See [Peek Prompt](peek-prompt.md). |
+| `/prompt` | Opens the prompt preview for this chat without sending a message. Typing `{{prompt}}` does the same. See [Peek prompt](peek-prompt.md). |
 | `/macros` | Lists prompt macros such as `{{user}}` and `{{char}}`. Also `/macro`. |
 | `/photo` | Opens **Generate a picture**, to make a picture and attach it to your next message. The text you type after the command becomes the picture's description. Needs the Illustrator agent. See [Generate a picture](sending-and-streaming.md#generate-a-picture). Format: `/photo [what it shows (optional)]`. |
 | `/remind` | Sets a timer, then posts a reminder in the chat. Also `/reminder`, `/timer`. Format: `/remind [time] [message]`. |
@@ -119,7 +119,7 @@ With a name and no expression, it lists that character's expressions. It needs a
 
 ### Illustrate and make artifacts
 
-`/illustrate range=12` illustrates message 12. `/illustrate range=12-18` sends messages 12 through 18 to the Illustrator. Use the same message numbers as `/goto`, lowest first, and no more than 200 messages. Hidden messages are not included. The image attaches to the last visible message in the range. Earlier messages stay available with Advanced Memory on. Without `range=`, the command works on the current scene. Without `template=`, a prompt you type is used as written.
+`/illustrate range=12` illustrates message 12. `/illustrate range=12-18` sends messages 12 through 18 to the Illustrator. Use the same message numbers as `/goto`, lowest first, and no more than 200 messages. Hidden messages are not included. The image attaches to the last visible message in the range. Earlier messages stay available with advanced memory on. Without `range=`, the command works on the current scene. Without `template=`, a prompt you type is used as written.
 
 `template=` draws one picture in another style from the Illustrator's **Prompt mode** picker. The chat keeps its own **Prompt mode**. Type the style's name as the picker shows it, in any letter case. Spaces, `-` and `_` count as the same, and a name with spaces goes in quotes. `template=default` is **Illustration**.
 
