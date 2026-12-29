@@ -16,7 +16,7 @@ const right = (box: Box) => box.left + box.width;
 const bottom = (box: Box) => box.top + box.height;
 const middle = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
 
-function overlap(a: Box, b: Box): number {
+export function overlap(a: Box, b: Box): number {
   const width = Math.min(right(a), right(b)) - Math.max(a.left, b.left);
   const height = Math.min(bottom(a), bottom(b)) - Math.max(a.top, b.top);
   return width > 0 && height > 0 ? width * height : 0;
@@ -32,22 +32,6 @@ export function keepInStage(
     left: Math.max(stage.left, Math.min(left, right(stage) - card.width)),
     top: Math.max(stage.top, Math.min(top, bottom(stage) - card.height)),
   };
-}
-
-/**
- * With the keyboard up: above the field being typed in, for the button to press next is below it. Null where the screen
- * has no room for both.
- */
-export function placeAboveField(
-  stage: Box,
-  card: { width: number; height: number },
-  field: Box,
-): { left: number; top: number } | null {
-  const spot = keepInStage(stage, card, {
-    left: middle(field).x - card.width / 2,
-    top: field.top - GAP - card.height,
-  });
-  return overlap({ ...spot, ...card }, field) > 0 ? null : spot;
 }
 
 /**

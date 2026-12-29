@@ -41,7 +41,7 @@ import {
   visibleBox,
   windowAround,
 } from "../../lib/ai-introduction-page";
-import { keepInStage, placeAboveField, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
+import { keepInStage, overlap, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
 import { readIntroduction, type IntroductionState } from "../../lib/ai-introduction-state";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
@@ -306,7 +306,7 @@ interface PageView {
   cardWidth: number;
   /** The on-screen keyboard is up on a phone or tablet. */
   typing: boolean;
-  /** Out of the way while typing: always in a multiline field, else where the card would cover the field. */
+  /** Out of the way while typing: always in a multiline field, else where the card would cover the field or its button. */
   hidden: boolean;
 }
 
@@ -415,7 +415,11 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           return box ? [box] : [];
         })
       : [];
-    const above = line && placeAboveField(stage, size, line);
+    // Above the field where there is room, or the card would change sides with the first letter: the button to press then
+    // is below. Out of the way rather than over either.
+    const beside =
+      line && placeIntroductionCard(stage, size, line, { ...line, height: stage.top + stage.height - line.top }, true);
+    const covers = (box: Box | null) => !!beside && !!box && overlap({ ...beside, ...size }, box) > 0;
     const next: PageView = {
       ...page,
       card: card.id,
@@ -425,14 +429,16 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       behindDialog: !found && isBehindDialog(),
       rings: own && !editingMultiline ? [own, ...others] : [],
       spot: typing
-        ? (above ?? { left: stage.left, top: stage.top })
+        ? (beside ?? { left: stage.left, top: stage.top })
         : opening && lastView.current.card
           ? keepInStage(stage, size, lastView.current.spot)
           : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright"),
       stage,
       cardWidth: size.width,
       typing,
-      hidden: editingMultiline || (line ? !above : typing && stage.height - size.height < TYPING_ROOM),
+      hidden:
+        editingMultiline ||
+        (line ? covers(line) || (own !== around && covers(own)) : typing && stage.height - size.height < TYPING_ROOM),
     };
     targetRef.current = !next.hidden && found && !found.outOfView && !found.target.quiet ? found.element : null;
     const changed =

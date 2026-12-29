@@ -720,7 +720,18 @@ test("with the phone's keyboard open the card stays off the field being typed in
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
   // No room for both: the card waits until the field is left.
-  expect(await atRest(330)).toBe("field free, card away");
+  expect(await atRest(352)).toBe("field free, card away");
+
+  if (testInfo.project.name === "mobile-webkit") {
+    // An iPhone turned while typing keeps its keyboard up.
+    await page.setViewportSize({ width: 812, height: 402 });
+    await page.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
+    expect(await atRest(120)).toMatch(/card away$/);
+    await page.setViewportSize({ width: 402, height: 812 });
+    await page.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
+    expect(await atRest(416)).toBe("field free, card there");
+  }
+
   await field.blur();
   await setKeyboardViewport(page, 812, 0);
   await onCard(page, "write-name");
