@@ -74,6 +74,7 @@ import {
   USER_REACTOR,
   type ReactionSegmentTarget,
 } from "../../lib/reactions";
+import type { TFunction } from "i18next";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { formatClockTime } from "../../lib/format";
@@ -82,14 +83,17 @@ const EMPTY_CUSTOM_EMOJI_MAP = new Map<string, string>();
 const EMPTY_CUSTOM_STICKER_MAP = new Map<string, string>();
 const CONVERSATION_MESSAGE_CHROME_RING_CLASS = "ring-[var(--marinara-chat-chrome-focus-ring)]";
 
-function formatCallDuration(value: unknown): string | null {
+function formatCallDuration(value: unknown, localize: TFunction): string | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   const seconds = Math.max(0, Math.round(value / 1000));
   const minutes = Math.floor(seconds / 60);
   const remaining = seconds % 60;
-  if (minutes <= 0) return `${remaining} seconds`;
-  if (minutes === 1) return remaining > 0 ? `1 minute ${remaining} seconds` : "1 minute";
-  return remaining > 0 ? `${minutes} minutes ${remaining} seconds` : `${minutes} minutes`;
+  const parts: string[] = [];
+  if (minutes > 0) parts.push(localize("ui.chat.conversationmessage.callMinutes", { count: minutes }));
+  if (remaining > 0 || minutes === 0) {
+    parts.push(localize("ui.chat.conversationmessage.callSeconds", { count: remaining }));
+  }
+  return parts.join(" ");
 }
 
 interface ConversationMessageProps {
@@ -1304,7 +1308,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     }
     if (conversationCallEvent) {
       const status = typeof conversationCallEvent.status === "string" ? conversationCallEvent.status : "";
-      const duration = formatCallDuration(conversationCallEvent.durationMs);
+      const duration = formatCallDuration(conversationCallEvent.durationMs, localizeUi);
       const timestamp = formatClockTime(message.createdAt);
       const title =
         status === "ended"

@@ -10514,7 +10514,8 @@ function GameSurfaceComponent({
         })
         .catch((err) => {
           if (combatGenerationRequestIdRef.current !== requestId || activeChatIdRef.current !== requestChatId) return; // superseded; don't set stale error
-          const message = err instanceof Error ? err.message : "Combat generation failed.";
+          const message =
+            err instanceof Error ? err.message : localizeUi("ui.game.gamenarration.combatGenerationFailed");
           console.warn("[game-combat] Failed to generate combat state", err);
           const cutOff =
             err instanceof ApiError &&
@@ -14178,7 +14179,7 @@ function GameSurfaceComponent({
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold text-[var(--marinara-chat-chrome-panel-text)]">
-                    {latestTurnStoryboard?.title || "Storyboard turn"}
+                    {latestTurnStoryboard?.title || localizeUi("ui.game.gamesurfacecomponent.storyboardTurn")}
                   </h3>
                   <p className="mt-0.5 text-[0.6875rem] uppercase tracking-wide text-[var(--marinara-chat-chrome-panel-muted)]">
                     {storyboardGenerating || latestTurnStoryboardRendering

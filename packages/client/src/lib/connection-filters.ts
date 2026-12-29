@@ -111,7 +111,7 @@ export function createLocalSidecarConnectionOption(modelDisplayName?: string | n
     id: LOCAL_SIDECAR_CONNECTION_ID,
     name: modelDisplayName?.trim()
       ? translate("connections.builtIn.named", { model: modelDisplayName.trim() })
-      : "Built-in model",
+      : translate("connections.add.device.builtIn"),
     model,
     provider: "local_sidecar",
     isLocalSidecar: true,

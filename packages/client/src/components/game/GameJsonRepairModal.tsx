@@ -120,7 +120,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
       onClose={onClose}
       pullToClose={false}
       closeDisabled={isApplying}
-      title={request?.title ?? "Repair JSON"}
+      title={request?.title ?? ""}
       width="max-w-5xl"
       panelClassName={GAME_DIALOG_CLASS}
     >

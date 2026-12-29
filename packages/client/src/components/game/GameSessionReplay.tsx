@@ -267,7 +267,7 @@ function ReplayStoryboardMedia({
         <div className="space-y-1.5 px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 truncate text-xs font-semibold text-white/90">
-              {frame.title || storyboard?.title || "Storyboard turn"}
+              {frame.title || storyboard?.title || localizeUi("ui.game.gamesurfacecomponent.storyboardTurn")}
             </p>
             <div className="flex shrink-0 items-center gap-1">
               {frame.video ? (

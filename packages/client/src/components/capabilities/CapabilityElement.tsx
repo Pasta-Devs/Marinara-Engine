@@ -6,6 +6,7 @@ import { useCapabilityConnectionPicker } from "../../hooks/use-capability-connec
 import { retryCapabilityClientModule, useCapabilityClientModuleState } from "../../hooks/use-capability-packages";
 import { cn } from "../../lib/utils";
 import { reloadBrowser } from "../../lib/browser-runtime";
+import { translate } from "../../localization/i18n";
 
 type CapabilityElementNode = HTMLElement & {
   capabilityProps?: Record<string, unknown>;
@@ -448,7 +449,9 @@ export function CapabilityElement({
     const node = ref.current;
     const onRuntimeError = (event: Event) => {
       const detail = (event as CustomEvent<{ message?: unknown }>).detail;
-      setRuntimeError(typeof detail?.message === "string" ? detail.message : "Capability client runtime failed");
+      setRuntimeError(
+        typeof detail?.message === "string" ? detail.message : translate("capabilities.failure.runtime.error"),
+      );
     };
     node.addEventListener("marinara-capability-runtime-error", onRuntimeError);
     if (node.capabilityRuntimeError) setRuntimeError(node.capabilityRuntimeError);

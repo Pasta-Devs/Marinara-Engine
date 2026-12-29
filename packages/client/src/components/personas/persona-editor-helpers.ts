@@ -6,6 +6,7 @@ import {
   type PersonaCardSnapshot,
 } from "@marinara-engine/shared";
 import { serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
+import { translate } from "../../localization/i18n";
 import type { PersonaFormData } from "./persona-card-view";
 
 // What the persona editor reads from its card besides the sections: section status, the version snapshot, the card a
@@ -171,7 +172,8 @@ export function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof 
   // the generic empty-value bail-out: a snapshot written before this field existed
   // has "" here, and that means Off — rendering it blank would make an old version
   // look unchanged against a new one that explicitly stores "false".
-  if (key === "imageAppearanceEnabled") return value === "true" ? "On" : "Off";
+  if (key === "imageAppearanceEnabled")
+    return translate(value === "true" ? "editor.status.on" : "connections.defaults.off");
   if (!value.trim()) return "";
   if (
     key === "avatarCrop" ||

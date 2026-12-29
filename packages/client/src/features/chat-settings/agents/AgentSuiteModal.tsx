@@ -1104,7 +1104,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                         <DataBlock
                           key={`${selectedAgent.id}:tracker`}
                           blockId={`${selectedAgent.id}:tracker`}
-                          label={trackerSlice.label}
+                          label={localizeUi(trackerSlice.labelKey)}
                           description={localizeUi(trackerSlice.descriptionKey)}
                           mode="json"
                           value={serializeValue(trackerSlice.getValue(gameStateQuery.data), "json")}

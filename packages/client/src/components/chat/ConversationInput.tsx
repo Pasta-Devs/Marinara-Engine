@@ -1913,7 +1913,13 @@ export function ConversationInput({
                 </span>
               )}
               <span className="min-w-0 flex-1 truncate font-medium">:{em.name}:</span>
-              <span className="hidden shrink-0 text-xs text-foreground/40 sm:inline">{em.source}</span>
+              <span className="hidden shrink-0 text-xs text-foreground/40 sm:inline">
+                {em.kind === "standard"
+                  ? localizeUi("ui.chat.conversationinput.standardEmoji")
+                  : em.source === "Global"
+                    ? localizeUi("commandCenter.values.global")
+                    : em.source}
+              </span>
             </button>
           ))}
         </div>

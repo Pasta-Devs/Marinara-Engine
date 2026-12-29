@@ -226,7 +226,7 @@ function showAgentFailuresError(failures: AgentFailure[], onRetry?: () => void, 
           onClick: () => useUIStore.getState().openConnectionsPanelPage("jobs"),
         }
       : hasIllustratorFailure && onRetry
-        ? { label: "Try again", onClick: () => onRetry() }
+        ? { label: translate("capabilities.actions.tryAgain"), onClick: () => onRetry() }
         : null;
   showError(formatAgentFailuresToast(failures), action ? { action } : undefined);
 }
@@ -394,7 +394,7 @@ type CachedCharacterRow = {
 function resolveCachedCharacterIdentity(
   qc: QueryClient,
   characterId: string | null | undefined,
-  fallbackName: string | null | undefined = "Character",
+  fallbackName: string | null | undefined = translate("omnibar.categories.character"),
 ): {
   name: string | null;
   avatarUrl: string | null;
@@ -410,7 +410,7 @@ function resolveCachedCharacterIdentity(
     (parsed && typeof parsed.name === "string" && parsed.name.trim()) ||
     (typeof row?.name === "string" && row.name.trim()) ||
     fallbackName ||
-    "Character";
+    translate("omnibar.categories.character");
   const avatarCrop =
     parsed && typeof parsed.extensions === "object" && parsed.extensions && "avatarCrop" in parsed.extensions
       ? normalizeAvatarCrop((parsed.extensions as { avatarCrop?: unknown }).avatarCrop)
@@ -636,7 +636,7 @@ async function buildPendingCardUpdates(
     const characterName =
       (character?.parsed && typeof character.parsed.name === "string" && character.parsed.name) ||
       character?.row?.name ||
-      "Character";
+      translate("omnibar.categories.character");
 
     return [
       {
@@ -662,7 +662,7 @@ function readAgentWriteApprovalProposal(
     const chatId = typeof fallback?.chatId === "string" ? fallback.chatId : "";
     if (!chatId || !raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const agentType = fallback?.agentType ?? null;
-    const agentName = fallback?.agentName ?? agentType ?? "Agent";
+    const agentName = fallback?.agentName ?? agentType ?? translate("omnibar.categories.agent");
     const rawData = (raw as Record<string, unknown>).data;
     const character = characterDataSchema.safeParse(rawData);
     if (!character.success) return null;
@@ -703,7 +703,7 @@ function readAgentWriteApprovalProposal(
   const agentName =
     typeof source.agentName === "string" && source.agentName.trim()
       ? source.agentName.trim()
-      : (fallback?.agentName ?? agentType ?? "Agent");
+      : (fallback?.agentName ?? agentType ?? translate("omnibar.categories.agent"));
   const title =
     typeof source.title === "string" && source.title.trim()
       ? source.title.trim()
@@ -2806,7 +2806,7 @@ export function useGenerate() {
                     .getState()
                     .addNotification(
                       params.chatId,
-                      identity.name ?? "Character",
+                      identity.name ?? translate("omnibar.categories.character"),
                       identity.avatarUrl,
                       identity.avatarCrop,
                     );
@@ -3377,7 +3377,7 @@ export function useGenerate() {
                   .addCallNotification(
                     callChatId,
                     callId,
-                    identity.name ?? "Character",
+                    identity.name ?? translate("omnibar.categories.character"),
                     identity.avatarUrl,
                     identity.avatarCrop,
                     reason,
@@ -3655,8 +3655,9 @@ export function useGenerate() {
                   qc.invalidateQueries({ queryKey: lorebookKeys.active(actionData.chatId) });
                 }
               } else if (actionData.action === "data_fetched") {
-                const fetchType = (actionData.fetchType as string) ?? "data";
-                toast(`Fetched ${fetchType}: ${actionData.name}`, { icon: "📋" });
+                toast(translate(`generation.fetched.${actionData.fetchType}`, { name: actionData.name }), {
+                  icon: "📋",
+                });
               } else if (actionData.action === "suggestions") {
                 const suggestions = Array.isArray(actionData.suggestions)
                   ? (actionData.suggestions as MariSuggestionChip[])
@@ -3700,7 +3701,10 @@ export function useGenerate() {
               // Generation is about to start — show "X is typing..."
               const typingNames = (event as any).characters as string[] | undefined;
               leadingSpeakerPrefixFilter.addLabels(typingNames ?? []);
-              const typingLabel = typingNames?.length === 1 ? typingNames[0] : (typingNames?.join(", ") ?? "Character");
+              const typingLabel =
+                typingNames?.length === 1
+                  ? typingNames[0]
+                  : (typingNames?.join(", ") ?? translate("omnibar.categories.character"));
               useChatStore.getState().setPerChatTyping(params.chatId, typingLabel);
               if (isActiveChat()) setTypingCharacterName(typingLabel);
               break;
@@ -3710,7 +3714,9 @@ export function useGenerate() {
               // Character is busy (DND/idle) — show waiting indicator
               const delayedNames = (event as any).characters as string[] | undefined;
               const delayedLabel =
-                delayedNames?.length === 1 ? delayedNames[0] : (delayedNames?.join(", ") ?? "Character");
+                delayedNames?.length === 1
+                  ? delayedNames[0]
+                  : (delayedNames?.join(", ") ?? translate("omnibar.categories.character"));
               const delayedStatus = ((event as any).status as DelayedCharacterInfo["status"] | undefined) ?? "idle";
               const delayedInfo: DelayedCharacterInfo = {
                 name: delayedLabel,
@@ -3787,7 +3793,7 @@ export function useGenerate() {
                 // line under the message, so the toast can be brief there. Game mode has no such
                 // line (its own retry UI), so it keeps the long-lived toast.
                 showError(
-                  (event.data as string) || "Generation failed",
+                  (event.data as string) || translate("ui.game.gamenarration.generationFailed"),
                   chatModeForGeneration === "game" ? undefined : { duration: 6000 },
                 ),
                 params.chatId,
@@ -3969,7 +3975,7 @@ export function useGenerate() {
         }
         const failure = streamStalled
           ? { message: lostFailure ?? translate("generation.stoppedWithoutReply") }
-          : describeError(error, "Generation failed");
+          : describeError(error, translate("ui.game.gamenarration.generationFailed"));
         replyErrorSeen = true;
         setGenerateReplyError(
           showError(failure.message, {
@@ -4092,7 +4098,12 @@ export function useGenerate() {
             const identity = resolveCachedCharacterIdentity(qc, notifiedCharacterId);
             useChatStore
               .getState()
-              .addNotification(params.chatId, identity.name ?? "Character", identity.avatarUrl, identity.avatarCrop);
+              .addNotification(
+                params.chatId,
+                identity.name ?? translate("omnibar.categories.character"),
+                identity.avatarUrl,
+                identity.avatarCrop,
+              );
           }
           const isRp = chat?.mode === "roleplay";
           const isGame = chat?.mode === "game" || isGameGeneration;

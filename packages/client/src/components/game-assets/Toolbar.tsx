@@ -165,13 +165,15 @@ export function Toolbar({
               <span key={i} className="flex shrink-0 items-center gap-1">
                 {i > 0 && <ChevronRight size="0.75rem" className="text-[var(--muted-foreground)]" />}
                 {isLast ? (
-                  <span className="font-medium text-[var(--foreground)]">{part || "Game Assets"}</span>
+                  <span className="font-medium text-[var(--foreground)]">
+                    {part || localizeUi("game.toolbar.assets")}
+                  </span>
                 ) : (
                   <button
                     onClick={() => onBreadcrumbClick(pathUpToHere)}
                     className="text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
                   >
-                    {part || "Game Assets"}
+                    {part || localizeUi("game.toolbar.assets")}
                   </button>
                 )}
               </span>

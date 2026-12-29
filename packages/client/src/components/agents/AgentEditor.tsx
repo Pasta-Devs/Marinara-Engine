@@ -5074,17 +5074,18 @@ export function AgentEditor() {
                   {/* Summary */}
                   {(localSourceLorebookIds.length > 0 || localSourceFileIds.length > 0) && (
                     <p className="text-[0.625rem] text-white/40">
-                      {[
-                        localSourceLorebookIds.length > 0
-                          ? `${localSourceLorebookIds.length} lorebook${localSourceLorebookIds.length !== 1 ? "s" : ""}`
-                          : null,
-                        localSourceFileIds.length > 0
-                          ? `${localSourceFileIds.length} file${localSourceFileIds.length !== 1 ? "s" : ""}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}{" "}
-                      {localizeUi("ui.agents.agenteditor.selected")}
+                      {localizeUi("ui.agents.agenteditor.sourcesSelected", {
+                        sources: [
+                          localSourceLorebookIds.length > 0
+                            ? localizeUi("lorebook.sets.lorebookCount", { count: localSourceLorebookIds.length })
+                            : null,
+                          localSourceFileIds.length > 0
+                            ? localizeUi("mari.queue.attached", { count: localSourceFileIds.length })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(", "),
+                      })}
                     </p>
                   )}
                 </div>
