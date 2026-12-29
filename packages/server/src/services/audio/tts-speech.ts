@@ -278,6 +278,23 @@ export async function speakText(
 
   if (!providerRes.ok) {
     const body = await providerRes.text().catch(() => "");
+    // A voice ElevenLabs has removed, or a mistyped ID (https://elevenlabs.io/docs/eleven-api/resources/errors).
+    // As with a timeout, the client words this for the user from the code.
+    if (
+      cfg.source === "elevenlabs" &&
+      !useNanoGptSpeech &&
+      providerRes.status === 404 &&
+      body.includes("voice_not_found")
+    ) {
+      return {
+        code: 502,
+        body: {
+          error: "This ElevenLabs voice is no longer available. Choose another voice.",
+          code: "tts_voice_not_found",
+          voice: requestVoice,
+        },
+      };
+    }
     return {
       code: 502,
       body: { error: `TTS provider returned ${providerRes.status}`, detail: readProviderErrorDetail(body) },

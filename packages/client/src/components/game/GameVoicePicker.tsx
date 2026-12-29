@@ -1,5 +1,5 @@
 // Game voice picks are local to the campaign and the source on which they were chosen.
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, RotateCcw, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { GameNpc, GameNpcVoice } from "@marinara-engine/shared";
@@ -13,7 +13,13 @@ import {
 } from "../../lib/tts-dialogue";
 import { cn } from "../../lib/utils";
 import { VoicePreviewButton } from "../characters/CharacterVoicePicker";
-import { buildTTSVoiceOptions, VoiceSelect } from "../panels/settings/TTSConfigCard";
+import {
+  buildTTSVoiceOptions,
+  CustomizableVoiceInput,
+  ElevenLabsVoiceIdHint,
+  needsElevenLabsVoiceId,
+  VoiceSelect,
+} from "../panels/settings/TTSConfigCard";
 
 const ACTION_CLS =
   "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--secondary)] disabled:cursor-not-allowed disabled:opacity-50";
@@ -32,6 +38,7 @@ export function GameVoicePicker({
 }) {
   const { t } = useTranslation();
   const panelId = useId();
+  const voiceIdHintId = useId();
   const [open, setOpen] = useState(false);
   const { data: config } = useTTSConfig();
   const enabled = config?.enabled === true;
@@ -60,7 +67,7 @@ export function GameVoicePicker({
       : (voiceSource?.voice ?? "");
   const voiceOptions = useMemo(
     () =>
-      buildTTSVoiceOptions(voicesQuery.data, source, [
+      buildTTSVoiceOptions(voicesQuery.data, [
         chosenVoice,
         voiceSource?.voice ?? "",
         ...(!narratorConnection ? (config?.npcDefaultMaleVoices ?? []) : []),
@@ -72,20 +79,38 @@ export function GameVoicePicker({
       config?.npcDefaultMaleVoices,
       narratorConnection,
       voiceSource?.voice,
-      source,
       voicesQuery.data,
     ],
   );
 
+  const needsVoiceId = enabled && needsElevenLabsVoiceId(source, voicesQuery);
+  // A typed voice ID, saved once it is finished: on Enter, on leaving the field, or when the picker goes away.
+  const [draftVoice, setDraftVoice] = useState<string | null>(null);
+  const commitDraftRef = useRef(() => {});
+  commitDraftRef.current = () => {
+    if (draftVoice !== null && draftVoice.trim() !== chosenVoice) changeVoice(draftVoice.trim());
+  };
+  useEffect(() => () => commitDraftRef.current(), []);
+  // The saved voice shows again once the save has arrived; newer typing stays.
+  useEffect(() => setDraftVoice((draft) => (draft?.trim() === chosenVoice ? null : draft)), [chosenVoice]);
+  useEffect(() => {
+    if (!needsVoiceId) setDraftVoice(null);
+  }, [needsVoiceId]);
+
+  const changeVoice = (voice: string) => {
+    if (voiceSource) onChange(voice ? { id: voice, source: getTTSVoiceSourceKey(voiceSource) } : null);
+  };
+
   if (!voiceSource || !enabled) return null;
   const label = name ?? t("ui.modes.gameMasterShort");
+  const ariaLabel = npc ? t("ui.panels.ttsconfigcard.characterVoiceFor", { name: label }) : t("ui.game.gmVoice.label");
   const voiceName = (id: string) => voiceOptions.find((option) => option.id === id)?.name ?? id;
   const automaticLabel = automaticVoice
     ? t("ui.game.npcvoicepicker.automaticVoice", { voice: voiceName(automaticVoice) })
     : t("ui.game.npcvoicepicker.automatic");
   // A voice picked on another voice model (the Voice job moved) is kept, but the automatic voice plays.
   const pickedElsewhere = Boolean(picked?.id) && !chosenVoice;
-  const previewVoice = chosenVoice || automaticVoice;
+  const previewVoice = (draftVoice ?? chosenVoice).trim() || automaticVoice;
   // With no pinned connection, an explicit campaign choice uses the TTS card even when a different
   // Audio connection is the default. Show the recipient before either preview or selection.
   const usesCard = !npc && !narratorConnection && !config?.connectionId;
@@ -97,10 +122,6 @@ export function GameVoicePicker({
       // An incomplete address still has a provider label.
     }
   }
-
-  const changeVoice = (voice: string) => {
-    onChange(voice ? { id: voice, source: getTTSVoiceSourceKey(voiceSource) } : null);
-  };
 
   return (
     <div className={npc ? "mt-1" : "mb-2"}>
@@ -136,17 +157,29 @@ export function GameVoicePicker({
           )}
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex min-w-[12rem] flex-1">
-              <VoiceSelect
-                value={chosenVoice}
-                options={voiceOptions}
-                disabled={voicesQuery.isLoading || voiceOptions.length === 0}
-                placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : automaticLabel}
-                ariaLabel={
-                  npc ? t("ui.panels.ttsconfigcard.characterVoiceFor", { name: label }) : t("ui.game.gmVoice.label")
-                }
-                compact
-                onChange={changeVoice}
-              />
+              {needsVoiceId ? (
+                <CustomizableVoiceInput
+                  value={draftVoice ?? chosenVoice}
+                  options={voiceOptions}
+                  placeholder={automaticLabel}
+                  ariaLabel={ariaLabel}
+                  describedBy={voiceIdHintId}
+                  testId="game-voice-id-input"
+                  compact
+                  onChange={setDraftVoice}
+                  onCommit={() => commitDraftRef.current()}
+                />
+              ) : (
+                <VoiceSelect
+                  value={chosenVoice}
+                  options={voiceOptions}
+                  disabled={voicesQuery.isLoading || voiceOptions.length === 0}
+                  placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : automaticLabel}
+                  ariaLabel={ariaLabel}
+                  compact
+                  onChange={changeVoice}
+                />
+              )}
             </div>
             <VoicePreviewButton
               previewId={npc ? `game-npc-voice-preview:${npc.id || npc.name}` : "game-gm-voice-preview"}
@@ -158,7 +191,14 @@ export function GameVoicePicker({
               className={ACTION_CLS}
             />
             {picked && (
-              <button type="button" onClick={() => onChange(null)} className={ACTION_CLS}>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftVoice(null);
+                  onChange(null);
+                }}
+                className={ACTION_CLS}
+              >
                 <RotateCcw size="0.8rem" />
                 {t(npc ? "ui.game.npcvoicepicker.useAutomatic" : "ui.game.gmVoice.reset")}
               </button>
@@ -167,6 +207,7 @@ export function GameVoicePicker({
           {voicesQuery.isError && (
             <p className="text-[0.6rem] text-[var(--destructive)]">{t("ui.panels.ttsconfigcard.couldNotLoadVoices")}</p>
           )}
+          {needsVoiceId && <ElevenLabsVoiceIdHint id={voiceIdHintId} />}
         </div>
       )}
     </div>
