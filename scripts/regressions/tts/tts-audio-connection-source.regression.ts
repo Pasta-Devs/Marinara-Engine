@@ -717,11 +717,13 @@ try {
     assert.deepEqual(await voicesOf(fish.id), [[], true], "a listed model with no voices to choose from");
 
     const sentFor = async (id: string, payload: Record<string, unknown> = {}) => {
+      const sentBefore = serviceRequests.length;
       const response = await app.inject({
         method: "POST",
         url: "/api/tts/speak",
         payload: { text: "Hello there.", audioConnectionId: id, ...payload },
       });
+      assert.equal(serviceRequests.length, sentBefore + 1, "one request reached the service");
       return { response, body: serviceRequests.at(-1)!.body };
     };
     listReads = 0;
