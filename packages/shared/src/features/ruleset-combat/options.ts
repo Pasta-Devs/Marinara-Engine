@@ -6568,7 +6568,11 @@ export function rulesetUncompelledOptions(
       if (option.kind === "standard" && rulesetStandardName(option.id) === "hide") option.futile = true;
   }
   options.push(endTurn);
-  return options;
+  // No hand free for it (1.879): not offered, so neither a player nor the AI can take it.
+  return options.filter((option) => {
+    const needs = actor.actions.find((one) => one.id === (option.ready?.optionId ?? option.id))?.contest?.freeSlot;
+    return !needs || rulesetSlotFree(definition, actor, needs.slot);
+  });
 }
 
 /** Whether no opponent on the board could lose sight of this combatant whatever it rolled: each

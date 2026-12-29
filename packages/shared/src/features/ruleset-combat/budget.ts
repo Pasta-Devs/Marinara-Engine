@@ -102,7 +102,9 @@ export function rulesetFightWorth(
  * The tiers a fight's opponents are brought to so the fight is worth no more than `allowed`: the one
  * that may move and is worth the most goes a rung down, and again, until it fits or none can move.
  * One `kept` (a bestiary creature, one that comes back) is counted and never moved; nothing goes
- * below the lowest rung. The tiers come back as they were when the fight already fits.
+ * below the lowest rung. The tiers come back as they were when the fight already fits. Where the ruleset
+ * has a `floor` (1.879), those that may move go up a rung at a time, the least of them first, until the
+ * fight is worth that share of `allowed`, never past it.
  */
 export function rulesetBudgetedTiers(
   definition: RulesetDefinition,
@@ -130,6 +132,24 @@ export function rulesetBudgetedTiers(
     if (pick < 0) break;
     tiers[pick] = scale[rung(tiers[pick]) - 1]!.id;
     after = rulesetFightWorth(definition, tiers, members, times);
+  }
+  const floor = (definition.combat?.threat?.budget?.floor ?? 0) * allowed;
+  for (const full = new Set<number>(); after < floor;) {
+    let pick = -1;
+    foes.forEach((foe, index) => {
+      const at = rung(tiers[index]);
+      if (foe.kept || full.has(index) || at < 0 || at >= scale.length - 1) return;
+      if (pick < 0 || at < rung(tiers[pick])) pick = index;
+    });
+    if (pick < 0) break;
+    const was = tiers[pick];
+    tiers[pick] = scale[rung(was) + 1]!.id;
+    const now = rulesetFightWorth(definition, tiers, members, times);
+    if (now <= allowed && now > after) after = now;
+    else {
+      tiers[pick] = was;
+      full.add(pick);
+    }
   }
   return { tiers, worth: { before, after } };
 }

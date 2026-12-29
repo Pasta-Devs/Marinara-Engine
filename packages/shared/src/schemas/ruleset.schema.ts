@@ -16183,6 +16183,12 @@ const contestAppliesSchema = z
     condition: sheetId,
     rounds: z.number().int().min(1).max(100).optional(),
     value: z.number().int().min(1).max(100).optional(),
+    /** Over once its holder is farther than this from whoever won, in the ruleset's own distance unit (Capability
+     *  API 1.879): a grapple whose two are shoved apart. */
+    endsAway: z
+      .object({ beyond: z.number().min(0).max(1000) })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -16236,7 +16242,12 @@ const contestResultSchema = z
     both: z
       .object({
         applies: z
-          .array(z.union([sheetId, contestAppliesSchema.omit({ rounds: true })]))
+          .array(
+            z.union([
+              sheetId,
+              z.object({ condition: sheetId, value: z.number().int().min(1).max(100).optional() }).strict(),
+            ]),
+          )
           .min(1)
           .max(4),
         whileTargetHolds: sheetId,
@@ -16331,6 +16342,9 @@ const combatContestBaseSchema = z
     pulls: z.literal(true).optional(),
     /** Who takes a tie. */
     ties: z.enum(["defender", "attacker"]).default("defender"),
+    /** The actor needs one of this item slot free (Capability API 1.879), 5e's free hand to grapple with: without
+     *  one it is not offered. A creature with no sheet always has one. */
+    freeSlot: z.object({ slot: sheetId }).strict().optional(),
     /** Aimed only at whoever put this condition on the actor, and offered only while it holds: how
      *  breaking free is said. */
     from: z
@@ -16815,6 +16829,9 @@ const combatThreatBudgetSchema = z
     smallParty: z.number().int().min(1).max(100).optional(),
     largeParty: z.number().int().min(1).max(100).optional(),
     forGame: z.partialRecord(z.enum(["casual", "normal", "hard", "brutal"]), sheetId).optional(),
+    /** The share of the budget a fight should be worth at least (Capability API 1.879). Under it, invented opponents
+     *  go up a tier at a time, the lowest first, never past the budget. */
+    floor: z.number().min(0.1).max(1).optional(),
   })
   .strict();
 
@@ -21125,6 +21142,9 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
         });
       }
       if (contest.from) conditionId(contest.from.holding, [...path, "from", "holding"]);
+      if (contest.freeSlot && !def.items?.slots?.some((slot) => slot.id === contest.freeSlot!.slot)) {
+        issue([...path, "freeSlot", "slot"], `Unknown item slot "${contest.freeSlot.slot}"`);
+      }
       if (contest.targetHolds) conditionId(contest.targetHolds, [...path, "targetHolds"]);
       contest.actorHolds?.forEach((id, holdIndex) => conditionId(id, [...path, "actorHolds", holdIndex]));
       // A size of the fight's own (1.587).

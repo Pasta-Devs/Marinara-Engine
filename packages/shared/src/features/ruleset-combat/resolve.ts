@@ -11194,6 +11194,8 @@ function resolveContest(
   const pushed = (result.push ?? 0) + contestPushRead(ctx, actor, result);
   if (result.push !== undefined || pushed > 0) {
     const event = pushTarget(ctx, actor, target, pushed);
+    // A hold that ends with distance ends as they are pushed apart (1.879): a shoved grappler's grip.
+    endsAway(ctx);
     // And after them, into the last cell they left (1.598): the Forceful Hand.
     if (result.follows && event) followPushed(ctx, actor, target, event);
   }
@@ -11208,10 +11210,16 @@ function resolveContest(
 }
 
 /** A condition a contest's result puts on (1.862: at its number, if it gives one). */
-function contestApplies(entry: { condition: string; rounds?: number; value?: number }): RulesetCombatApplies {
+function contestApplies(entry: {
+  condition: string;
+  rounds?: number;
+  value?: number;
+  endsAway?: { beyond: number };
+}): RulesetCombatApplies {
   return {
     condition: entry.condition,
     duration: entry.rounds !== undefined ? { rounds: entry.rounds } : "instant",
+    ...(entry.endsAway ? { endsAway: { ...entry.endsAway } } : {}),
     ...(entry.value !== undefined ? { value: entry.value } : {}),
   };
 }
