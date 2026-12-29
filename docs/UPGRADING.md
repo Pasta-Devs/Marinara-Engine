@@ -219,7 +219,7 @@ When you pick a different channel in a browser on the server's own computer, the
 
 Click **Check for Updates**. The button shows **Checking…** while it works. Below it you see your **Release** version, your **Build** commit code and, when known, your **Branch**.
 
-- If you are current, a green row says "You're on the latest" with your version.
+- If you are current, a green row says "You're up to date on" with your release channel and version.
 - If a newer release exists, a card shows "vX.Y.Z available" with a **Release notes** link.
 - If a git copy is behind, the card shows "N commits behind". A commit is one saved change in the code, so the count can include unreleased work.
 

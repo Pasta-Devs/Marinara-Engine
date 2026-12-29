@@ -160,7 +160,7 @@ A group wraps several sections in one container.
 2. Click the group's name to rename it.
 3. Expand a section and pick the group in its **Group** dropdown.
 
-With **XML**, a group becomes one parent tag. With **MARKDOWN**, it becomes one heading. Sections of one group that are not next to each other each get their own tag or heading. Deleting a group does not delete its sections. The sections stay, but they no longer belong to a group.
+With **XML**, a group becomes one parent tag. With **Markdown**, it becomes one heading. Sections of one group that are not next to each other each get their own tag or heading. Deleting a group does not delete its sections. The sections stay, but they no longer belong to a group.
 
 ### Position and depth
 
@@ -176,12 +176,12 @@ Each section has a **Position** in its editor.
 | Format | Result |
 | --- | --- |
 | **XML** | Each section is wrapped in tags. Groups become parent tags. This is the default. |
-| **MARKDOWN** | Each section gets a heading. Groups become higher-level headings. |
-| **NONE** | No wrapping. Content is sent as written. |
+| **Markdown** | Each section gets a heading. Groups become higher-level headings. |
+| **None** | No wrapping. Content is sent as written. |
 
 XML suits most models. Try the others only if a model answers better without tags.
 
-To send one **Prompt Block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so to send the block with no tag or heading at all, also remove it from its group. Markers always keep their wrapper, and the switch is hidden when the format is **NONE**.
+To send one **Prompt Block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so to send the block with no tag or heading at all, also remove it from its group. Markers always keep their wrapper, and the switch is hidden when the format is **None**.
 
 ## Conversation and Game chats
 
