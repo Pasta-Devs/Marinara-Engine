@@ -536,8 +536,7 @@ export function GameSessionReplay({
           )}
         >
           <Spinner size="md" />
-          {localizeUi("ui.game.gamesessionreplay.loadingSession")} {sessionNumber}{" "}
-          {localizeUi("ui.game.gamesessionreplay.replay")}
+          {localizeUi("ui.game.gamesessionreplay.loadingSessionReplay", { number: sessionNumber })}
         </div>
       </div>
     );
@@ -665,11 +664,11 @@ export function GameSessionReplay({
           <History size={14} className="shrink-0 text-[var(--primary)]" />
           <div className="min-w-0">
             <div className="truncate text-xs font-semibold">
-              {localizeUi("game.toolbar.session")} {sessionNumber} {localizeUi("ui.game.gamesessionreplay.replay")}
+              {localizeUi("ui.game.gamesessionreplay.sessionReplay", { number: sessionNumber })}
             </div>
             <div className="text-[0.625rem] text-white/55">
-              {localizeUi("ui.game.gamesurfacecomponent.turn")} {turnIndex + 1} {localizeUi("ui.noodle.noodlehome.of")}{" "}
-              {turns.length} {localizeUi("ui.game.gamesessionreplay.readOnly")}
+              {localizeUi("ui.game.gamesessionreplay.turnOfTotal", { turn: turnIndex + 1, total: turns.length })}{" "}
+              {localizeUi("ui.game.gamesessionreplay.readOnly")}
             </div>
           </div>
         </div>

@@ -3957,9 +3957,7 @@ function VectorizeSection({
           <span>{localizeUi("ui.lorebooks.vectorizesection.thisLorebookExcludesEveryEntry")}</span>
         ) : null}
         {!excludeFromVectorization && excludedCount > 0 && (
-          <span>
-            {excludedCount} {localizeUi("ui.lorebooks.vectorizesection.excluded")}
-          </span>
+          <span>{localizeUi("ui.lorebooks.vectorizesection.excludedCount", { count: excludedCount })}</span>
         )}
       </div>
       {staleDefault && staleDefault.count > 0 && (

@@ -96,7 +96,7 @@ export function LibrarySectionHeader({
       </span>
       {selected !== undefined && (
         <span className="text-[0.625rem] font-normal normal-case">
-          · {selected} {t("ui.panels.npcdefaultvoicepool.selected")}
+          · {t("ui.selection.selectedCount", { count: selected })}
         </span>
       )}
       <span className="ml-auto">

@@ -2390,8 +2390,10 @@ export function ConnectionEditor({
                             <span key={u.model}>
                               {u.model}{" "}
                               <span className="text-[var(--muted-foreground)]">
-                                {localizeUi("ui.connections.connectioneditor.in")} {u.inputTokens}
-                                {localizeUi("ui.connections.connectioneditor.out_bd05dcc")} {u.outputTokens})
+                                {localizeUi("ui.connections.connectioneditor.tokensInAndOut", {
+                                  input: u.inputTokens,
+                                  output: u.outputTokens,
+                                })}
                               </span>
                             </span>
                           ))}
@@ -2404,8 +2406,11 @@ export function ConnectionEditor({
                           </span>
                           {secondary.map((u) => (
                             <span key={u.model} className="text-[var(--muted-foreground)]">
-                              {u.model} {localizeUi("ui.connections.connectioneditor.in")} {u.inputTokens}
-                              {localizeUi("ui.connections.connectioneditor.out_bd05dcc")} {u.outputTokens})
+                              {u.model}{" "}
+                              {localizeUi("ui.connections.connectioneditor.tokensInAndOut", {
+                                input: u.inputTokens,
+                                output: u.outputTokens,
+                              })}
                             </span>
                           ))}
                         </span>
