@@ -317,6 +317,12 @@
       "ios": "14.5",
       "webview": "81"
     },
+    "Intl.PluralRules": { "mdn": "javascript.builtins.Intl.PluralRules", "ios": "13", "webview": "63" },
+    "Intl.PluralRules.prototype.resolvedOptions": {
+      "mdn": "javascript.builtins.Intl.PluralRules.resolvedOptions",
+      "ios": "13",
+      "webview": "63"
+    },
     "Intl.Segmenter": { "mdn": "javascript.builtins.Intl.Segmenter", "ios": "14.5", "webview": "87" },
     "Intl.Segmenter.prototype.segment": {
       "mdn": "javascript.builtins.Intl.Segmenter.segment",
