@@ -7314,7 +7314,7 @@ function GameSurfaceComponent({
     const msg = latestAssistantMsgRef.current;
     if (!msg?.id || isStreaming) return;
     // The turn to retry is the unanswered one. The reply before it was written again to the later turn's words, and what
-    // it had done was undone (Sonnet D&D playtest, 2026-12-29).
+    // it had done was undone.
     if (lastTurnUnanswered) {
       retryGeneration();
       return;

@@ -1,7 +1,7 @@
 // One round of a fight the Game Master tells, thrown by the Engine before the telling. What each of the party could do and
 // what each foe does next is played out beside the story by the fight engine, on the sheets as they stand. The Game Master
 // tells it and names what the party did with [act: ...]; the Engine then writes the wounds, what it cost and the foes'
-// health. Left to the Game Master, half of a fight's numbers were wrong or made up (Sonnet D&D playtests, 2026-12-29).
+// health. Left to the Game Master, half of a fight's numbers were wrong or made up.
 import {
   createInventoryTagRegex,
   parseInventoryTagBody,

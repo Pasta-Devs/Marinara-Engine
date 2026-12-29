@@ -211,7 +211,7 @@ const single = resolveRollPlaceholders("The wound burns for [[roll: d4]] rounds.
 assert.equal(single.content, "The wound burns for 3 rounds.");
 assert.equal(single.records[0]!.modifierSource, "none");
 
-// A command before its sentence and the sentence are one roll (Sonnet D&D playtest: the story healed 13, the sheet 10).
+// A command before its sentence and the sentence are one roll (the story healed 13, the sheet 10).
 const commandFirst = resolveRollPlaceholders(
   '[sheet: who="Mirelle" op="restore" pool="Hit points" amount="[[roll: 2d8+4]]"] It heals [[roll: 2d8+4]], then [[roll: 2d8+4]].',
   { nextValue: scriptedRoller([3, 3, 8, 8]) },
