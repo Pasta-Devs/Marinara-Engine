@@ -78,7 +78,7 @@ const cases: RegressionCase[] = [
     name: "a narrated game's Game Master tells fights itself; classic and tactical prompts are what they were",
     run() {
       const narratedLine =
-        "- Combat style: narrated. There is no battle screen, so narrate every fight yourself: base it on the actions the player writes, and decide the outcomes yourself.";
+        "- Combat style: narrated. There is no battle screen, so narrate every fight yourself: base it on the actions the player writes, and decide the outcomes yourself, unless the notes on this turn already give them.";
       const tacticalLine =
         "- Combat style: tactical grid-battle. Battles resolve in a dedicated tactical UI (movement, terrain, forecasts); narrate the aftermath from the battle report and do not resolve the tactics yourself in prose.";
       const plain = styledSystemPrompt();
@@ -102,7 +102,7 @@ const cases: RegressionCase[] = [
         reminder
           .replace(
             screenTag,
-            "Use [state: combat] when a fight starts, and another state when it ends. In the reply that starts one, and in every reply while it lasts, also write [foes: ...]: everybody who still fights the party, with how many of each, the names you gave them, and in English (hurt) or (badly hurt) behind one who is, such as [foes: 2 raiders (hurt); Vance the Red]: the Engine reads from it what they are likely to do next. When the player attacks somebody or says that somebody attacks the party, that fight happens. The foes stay who the player said they are: never make them harmless, turn it into a misunderstanding or play it as a joke to get round the fight.",
+            "Use [state: combat] when a fight starts, and another state when it ends. In the reply that starts one, and in every reply while it lasts (unless the notes on this turn say that the Engine writes it), also write [foes: ...]: everybody who still fights the party, with how many of each, the names you gave them, and in English (hurt) or (badly hurt) behind one who is, such as [foes: 2 raiders (hurt); Vance the Red]: the Engine reads from it what they are likely to do next. When the player attacks somebody or says that somebody attacks the party, that fight happens. The foes stay who the player said they are: never make them harmless, turn it into a misunderstanding or play it as a joke to get round the fight.",
           )
           .replace(adjudication, ""),
         "a narrated game's reminder differs in those two places and nowhere else",

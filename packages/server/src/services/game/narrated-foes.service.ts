@@ -17,9 +17,13 @@ import {
   toldFoeLeft,
   toldFoeOne,
   toldFoeStandIns,
+  TOLD_FOES_MAX,
+  rulesetBudgetLevel,
   rulesetCombatDamageKind,
   rulesetCombatHealth,
   rulesetCombatOptions,
+  rulesetEncounterBudget,
+  rulesetFightWorth,
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -39,6 +43,7 @@ import {
 } from "./ruleset-attack-check.service.js";
 import { createCombatDirector } from "./combat-director.service.js";
 import { loadBestiary, loadFightCatalogs } from "./combat-director-catalogs.js";
+import { throwToldRound, toldFoeKind, toldFoesHeld, type ToldRound, toldRoundText } from "./narrated-round.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 import { loadGameRulesetSheetContext } from "./ruleset-sheet-turn.service.js";
 import { createRulesetFight, rankRulesetChoices, rulesetSuggestionReason } from "./ruleset-combat-director.service.js";
@@ -79,7 +84,7 @@ function toldKinds(foes: readonly ToldFoe[]): Map<string, { name: string; count:
   const kinds = new Map<string, { name: string; count: number }>();
   for (const foe of foes) {
     const name = (foe.count ?? 1) > 1 ? toldFoeOne(bare(foe.name)) : bare(foe.name);
-    const kind = name.toLowerCase().split(/\s+/u).at(-1)!;
+    const kind = lastWord(name.toLowerCase());
     const known = kinds.get(kind);
     kinds.set(kind, { name: known?.name ?? name, count: (known?.count ?? 0) + Math.max(1, foe.count ?? 1) });
   }
@@ -320,7 +325,8 @@ export function tellFoeRolls(content: string, rolls: readonly FoeRoll[]): string
 }
 
 const nameKey = (name: string) => name.trim().toLowerCase();
-const lastWord = (name: string) => name.split(/\s+/u).at(-1)!;
+// ("Orc 2" is an orc)
+const lastWord = (name: string) => toldFoeKind(name).split(/\s+/u).at(-1)!;
 
 /** A foe's health as the fight counts it, with the full health the story gave it first. */
 const healthTold = (foe: NarratedFight["foes"][number], value: number, max: number) =>
@@ -329,11 +335,35 @@ const healthTold = (foe: NarratedFight["foes"][number], value: number, max: numb
     : { value: Math.max(1, value), max };
 
 /** The foes a told fight names, each as the creature it means. */
-const meantFoes = (fight: NarratedFight, party: NarratedParty) =>
-  fight.foes.slice(0, KINDS).flatMap((foe, at) => {
+const meantFoes = (fight: NarratedFight, party: NarratedParty, most = KINDS) =>
+  fight.foes.slice(0, most).flatMap((foe, at) => {
     const creature = meant(party, foe);
     return creature ? [{ foe, creature, id: `foe${at + 1}` }] : [];
   });
+
+/** A told foe with what it fights as: a creature, or only its place on the ruleset's scale of threats. */
+interface ToldFighter {
+  id: string;
+  foe: NarratedFight["foes"][number];
+  creature: { label?: string; tier?: string };
+}
+
+/** The hardest place on the scale of threats where this many together are still a fight for this party. */
+function fittingTier(party: NarratedParty, count: number): string | undefined {
+  const { definition } = party;
+  const { tiers = [], budget } = definition.combat?.threat ?? {};
+  const may = budget
+    ? rulesetEncounterBudget(
+        definition,
+        party.cards.map((card) => rulesetBudgetLevel(budget, card.build.fields)),
+        normalizeGameDifficulty(party.difficulty),
+      )
+    : null;
+  const fits = tiers.filter(
+    (tier) => rulesetFightWorth(definition, Array(count).fill(tier.id), party.cards.length) <= (may?.worth ?? 0),
+  );
+  return (fits.at(-1) ?? tiers[0])?.id;
+}
 
 const partyMembers = (party: Pick<NarratedParty, "cards">) =>
   party.cards.map((card, at) => ({ id: `party${at + 1}`, name: card.name }));
@@ -360,16 +390,18 @@ function toldFight(
   definition: RulesetDefinition,
   fight: NarratedFight,
   party: NarratedParty,
-  foes: ReturnType<typeof meantFoes>,
+  foes: ReadonlyArray<ToldFighter>,
 ) {
   const built = createRulesetFight({
     definition,
     seed: fight.round,
+    // The story says who stands where: no squares to walk before a blow.
+    positioned: false,
     party: partyMembers(party),
     enemies: foes.map(({ foe, creature, id }) => ({
       id,
       name: foe.name,
-      creature: creature.label,
+      ...(creature.label ? { creature: creature.label } : {}),
       tier: creature.tier,
       ...(foe.left < 1 ? { hurt: foe.left } : {}),
     })),
@@ -377,7 +409,7 @@ function toldFight(
     playerName: party.playerName,
     live: party.live,
     partyCatalogs: party.partyCatalogs,
-    bestiary: withSteadyHealth(party.bestiary, new Set(foes.map(({ creature }) => creature.label))),
+    bestiary: withSteadyHealth(party.bestiary, new Set(foes.flatMap(({ creature }) => creature.label ?? []))),
     // (without them a foe's dice were thrown at people with no armor on)
     items: (name) => weaponsDrawn(party.cards.find((card) => nameKey(card.name) === nameKey(name))?.items) ?? [],
   });
@@ -387,6 +419,37 @@ function toldFight(
   }
   built.fight.encounter.round = Math.max(1, fight.round);
   return built.fight;
+}
+
+/** That fight as the Engine's tactics read one. */
+function toldDirector(
+  party: NarratedParty,
+  fight: NarratedFight,
+  foes: ReadonlyArray<ToldFighter>,
+  told: NonNullable<ReturnType<typeof toldFight>>,
+) {
+  const unit = (one: { id: string; name: string }, side: "player" | "enemy") => ({
+    ...one,
+    side,
+    hp: 1,
+    maxHp: 1,
+    attack: 0,
+    defense: 0,
+    speed: 0,
+    level: 1,
+  });
+  const state = createCombatDirector({
+    id: "told",
+    anchor: "told",
+    style: "ruleset",
+    party: partyMembers(party).map((one) => unit(one, "player")),
+    enemies: foes.map(({ id, foe }) => unit({ id, name: foe.name }, "enemy")),
+    gm: false,
+    difficulty: party.difficulty,
+    seed: fight.round,
+  });
+  state.rulesetFight = told;
+  return state;
 }
 
 /** One choice made and answered by nobody: every question the blow asks is let go by. */
@@ -421,7 +484,6 @@ const damageKind = (definition: RulesetDefinition, type: string | undefined) => 
 export function narratedFoesLikely(fight: NarratedFight, party: NarratedParty): Likely[] {
   const foes = meantFoes(fight, party);
   if (!foes.length || !party.cards.length) return [];
-  const members = partyMembers(party);
   const listed = (
     of: (typeof foes)[number],
     moves: string[],
@@ -449,27 +511,7 @@ export function narratedFoesLikely(fight: NarratedFight, party: NarratedParty): 
   const told = toldFight(definition, fight, party, foes);
   if (!told) return [];
   const { encounter } = told;
-  const unit = (one: { id: string; name: string }, side: "player" | "enemy") => ({
-    ...one,
-    side,
-    hp: 1,
-    maxHp: 1,
-    attack: 0,
-    defense: 0,
-    speed: 0,
-    level: 1,
-  });
-  const state = createCombatDirector({
-    id: "told",
-    anchor: "told",
-    style: "ruleset",
-    party: members.map((one) => unit(one, "player")),
-    enemies: foes.map(({ id, foe }) => unit({ id, name: foe.name }, "enemy")),
-    gm: false,
-    difficulty: party.difficulty,
-    seed: fight.round,
-  });
-  state.rulesetFight = told;
+  const state = toldDirector(party, fight, foes, told);
   const nameOf = (id: string) => encounter.combatants.find((one) => one.id === id)?.name ?? id;
   return foes.flatMap((of) => {
     const seen = new Set<string>();
@@ -524,6 +566,86 @@ export function narratedFoesLikely(fight: NarratedFight, party: NarratedParty): 
     );
   });
 }
+
+/** The foes of a told fight one by one, each with a name of its own: "3 orcs" are Orc 1, Orc 2 and Orc 3. */
+function toldOneByOne(fight: NarratedFight): NarratedFight {
+  const taken = new Map<string, number>();
+  const foes = fight.foes.flatMap((foe) => {
+    const count = Math.max(1, foe.count ?? 1);
+    const same = fight.foes.filter((one) => nameKey(one.name) === nameKey(foe.name)).length;
+    if (count === 1 && same === 1) return [{ ...foe, count: undefined }];
+    const one = toldFoeOne(foe.name);
+    const name = one.charAt(0).toUpperCase() + one.slice(1);
+    return Array.from({ length: count }, () => {
+      const at = (taken.get(nameKey(name)) ?? 0) + 1;
+      taken.set(nameKey(name), at);
+      return { ...foe, name: `${name} ${at}`, count: undefined };
+    });
+  });
+  return { ...fight, foes: foes.slice(0, TOLD_FOES_MAX) };
+}
+
+/**
+ * The next round of a told fight on numbers, thrown by the Engine: what the party's actions do and what every foe does.
+ * Null where the ruleset has no fights on numbers, or no numbers for a foe it doesn't know.
+ */
+export async function narratedRound(
+  fight: NarratedFight,
+  party: NarratedParty,
+  asked?: string,
+): Promise<ToldRound | null> {
+  const { definition } = party;
+  if (!definition.combat || !party.cards.length) return null;
+  const each = toldOneByOne(fight);
+  const known = new Map(meantFoes(each, party, TOLD_FOES_MAX).map((one) => [one.id, one]));
+  // Whoever the ruleset has no creature for fights with the usual numbers of a foe fit for this party.
+  const plain = fittingTier(party, each.foes.length);
+  const foes = each.foes.slice(0, TOLD_FOES_MAX).flatMap((foe, at): ToldFighter[] => {
+    const id = `foe${at + 1}`;
+    const creature = known.get(id)?.creature ?? (plain ? { tier: plain } : undefined);
+    return creature ? [{ id, foe, creature }] : [];
+  });
+  if (!foes.length || foes.length < each.foes.length) return null;
+  const told = toldFight(definition, each, party, foes);
+  if (!told) return null;
+  const members = partyMembers(party);
+  const held = toldFoesHeld(fight.page);
+  const still = new Map<string, string[]>();
+  const { encounter } = told;
+  // What still holds a foe from the last reply: each round it may shake it off.
+  for (const { id, foe } of foes) {
+    const one = encounter.combatants.find((unit) => unit.id === id);
+    for (const label of held.get(nameKey(foe.name)) ?? []) {
+      const condition =
+        definition.sheet.live.conditions.find((entry) => quotedLabel(entry.label) === label)?.id ??
+        definition.combat.conditions?.find((entry) => entry.condition === label)?.condition;
+      if (!one || !condition || marinaraRandom(`held:${fight.round}:${fight.page.length}:${id}:${label}`)() < 0.5)
+        continue;
+      one.tracked.push({ condition, rounds: 1, source: members[0]!.id });
+      still.set(id, [...(still.get(id) ?? []), label]);
+    }
+  }
+  const state = toldDirector(party, fight, foes, told);
+  const player = members.find((one) => nameKey(one.name) === nameKey(party.playerName ?? ""))?.id ?? members[0]!.id;
+  return throwToldRound({
+    definition,
+    state,
+    encounter,
+    cards: new Map(members.map(({ id }, at) => [id, party.cards[at]!])),
+    player,
+    asked,
+    seed: `round:${fight.round}:${fight.page.length}`,
+    counted: new Map(
+      foes.map(({ foe, id }) => {
+        const one = encounter.combatants.find((unit) => unit.id === id)!;
+        const { value, max } = rulesetCombatHealth(definition, definition.combat!, one);
+        return [id, { ...healthTold(foe, value, max), held: still.get(id) ?? [] }];
+      }),
+    ),
+  });
+}
+
+const quotedLabel = (label: string) => label.replace(/["[\]]/gu, "").trim();
 
 /** How many successes a told attack's harm is thrown for: this many, and more. */
 const SUCCESSES = 5;
@@ -671,7 +793,11 @@ export const narratedFoeDefense = (told: string | undefined): number | undefined
 /**
  * How a wound told in a Narrated fight reaches the sheet, in this ruleset's own command. ("his good fist is pounding at Cal's ribs" and Blood spent for strength, with both sheets untouched.)
  */
-export function narratedHarmText(definition: RulesetDefinition): string {
+export function narratedHarmText(
+  definition: RulesetDefinition,
+  /** The Engine writes the harm of the fight itself. */
+  thrown = false,
+): string {
   const { pools, tracks } = definition.sheet.live;
   const ofFight = definition.combat?.health;
   const poolId = ofFight && "pool" in ofFight ? ofFight.pool : undefined;
@@ -693,6 +819,8 @@ export function narratedHarmText(definition: RulesetDefinition): string {
     ? [`[sheet: who="Name" op="damage" pool="${pool.label}" amount="N" from="Enemy: Attack"]`]
     : marks;
   if (!commands.length) return "";
+  if (thrown)
+    return `OTHER HARM IN THIS FIGHT. Only for harm that comes from no foe's attack and no [act: ...], such as a fall or a fire, write ${commands.join(" or ").replace("Enemy: Attack", "A fall")} yourself.`;
   return [
     `WOUNDS IN THIS FIGHT. The sheets change only by command. When an enemy's attack hurts a party member, write ${commands.join(" or ")} in the same reply, with an amount that fits the attack and the target's protection. If you write no command, describe the attack as missing, blocked or doing no real harm.`,
     ...(pools.length
@@ -852,7 +980,15 @@ export async function narratedFoesText(
   meta: Record<string, unknown>,
   replies: readonly string[],
   live: RulesetLiveStates | null,
-): Promise<{ text: string; saves?: NarratedSave[]; attacks?: ToldFightAttacks; rolls?: FoeRoll[] }> {
+  /** What the player just wrote. */
+  said?: string,
+): Promise<{
+  text: string;
+  saves?: NarratedSave[];
+  attacks?: ToldFightAttacks;
+  rolls?: FoeRoll[];
+  round?: ToldRound;
+}> {
   const fight = narratedFightNow(replies);
   if (!fight) return { text: narratedFoughtText(replies) };
   try {
@@ -864,7 +1000,7 @@ export async function narratedFoesText(
       loadGameRulesetSheetContext(db, chatId),
     ]);
     const creatures = toldCreatures(definition, bestiary);
-    if (!creatures.length || !sheets) return { text: "" };
+    if (!sheets || (!creatures.length && !definition.combat?.threat?.tiers?.length)) return { text: "" };
     const away = new Set((sheets.away ?? []).map(nameKey));
     const cards = sheets.cards.filter((card) => !away.has(nameKey(card.name)));
     const lists = new Set(cards.flatMap((card) => rulesetCatalogIdsForBuild(definition, card.build)));
@@ -880,20 +1016,32 @@ export async function narratedFoesText(
       difficulty: normalizeGameDifficulty((meta.gameSetupConfig as { difficulty?: unknown } | undefined)?.difficulty),
     };
     const deadly = (meta.gameSetupConfig as { permadeath?: unknown } | undefined)?.permadeath === true;
-    const likely = narratedFoesLikely(fight, party);
+    const round = await narratedRound(fight, party, said).catch((error: unknown) => {
+      logger.warn(error, "[game/narrated] chatId=%s: the round could not be thrown", chatId);
+      return null;
+    });
+    const likely = round ? [] : narratedFoesLikely(fight, party);
     const text = [
-      narratedFoesPromptText(likely),
-      narratedOutText(fight),
-      narratedPartyAttacksText(party, fight),
-      narratedPoolAttacksText(fight, party),
-      narratedCompanionsText(party),
-      narratedHarmText(definition),
+      ...(round
+        ? [
+            toldRoundText(round),
+            fight.out.length ? `ALREADY OUT OF THIS FIGHT: ${fight.out.join("; ")}. None of them comes back.` : "",
+          ]
+        : [
+            narratedFoesPromptText(likely),
+            narratedOutText(fight),
+            narratedPartyAttacksText(party, fight),
+            narratedPoolAttacksText(fight, party),
+            narratedCompanionsText(party),
+          ]),
+      narratedHarmText(definition, !!round),
       narratedDownText(party, replies, deadly),
     ]
       .filter(Boolean)
       .join("\n\n");
     return {
       text,
+      ...(round ? { round } : {}),
       saves: narratedSavesThrown(party, replies, deadly),
       attacks: { round: fight.round, page: fight.page, catalogs: party.partyCatalogs, made: new Map() },
       rolls: likely.flatMap((one) => one.rolls ?? []),

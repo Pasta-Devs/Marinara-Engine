@@ -7,6 +7,7 @@ import {
   type NarratedSave,
   tellFoeRolls,
 } from "../game/narrated-foes.service.js";
+import { type ToldRound, writeToldRound } from "../game/narrated-round.service.js";
 import type { ToldFightAttacks } from "../game/ruleset-attack-check.service.js";
 import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import {
@@ -3549,6 +3550,8 @@ export function createGenerationRunner(
       let toldAttacks: ToldFightAttacks | undefined;
       /** The hits its foes were thrown, which the wounds of the reply are shown with. */
       let foeRolls: FoeRoll[] = [];
+      /** The round of a told fight as the Engine threw it for this reply. */
+      let toldRound: ToldRound | undefined;
       const withToldFight = async (load: Promise<SkillCheckModifierContext>) => {
         const context = await load;
         if (context.ruleset && toldFoeDefense !== undefined) context.ruleset.foeDefense = toldFoeDefense;
@@ -6431,12 +6434,14 @@ export function createGenerationRunner(
               chatMeta,
               (await promptRepliesAll()).all,
               parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive),
+              (await promptRepliesAll()).player ?? "",
             );
             gmCtx.foesLikely = told.text;
             narratedSaves = told.saves ?? [];
             toldFight = !!told.saves;
             toldAttacks = told.attacks;
             foeRolls = told.rolls ?? [];
+            toldRound = told.round;
           }
           toldFoeDefense = narratedFoeDefense(gmCtx.foesLikely);
           const gmReminderArgs: Parameters<typeof buildGmFormatReminder>[0] = {
@@ -11800,8 +11805,13 @@ export function createGenerationRunner(
                 );
               if (sheetContext) {
                 // What the places the party has been in did to it (1.362), applied with the reply's own.
+                const thrown = toldRound && fullResponse.trim() ? writeToldRound(toldRound, fullResponse) : undefined;
+                if (thrown) {
+                  fullResponse = thrown.content;
+                  contentReplaced = true;
+                }
                 const storySheet = fullResponse.trim()
-                  ? [(await turnStory())?.turn.sheet, ...narratedSaves.map((save) => save.sheet)]
+                  ? [thrown?.sheet, (await turnStory())?.turn.sheet, ...narratedSaves.map((save) => save.sheet)]
                       .filter(Boolean)
                       .join(" ")
                   : "";
