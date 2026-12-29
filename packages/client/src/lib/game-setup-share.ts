@@ -180,6 +180,7 @@ const SETUP_FIELD_LABEL_KEYS: Record<string, string> = {
   audioConnectionId: "connections.audioGeneration.connection",
   gameGmPromptTemplateId: "settings.sections.gamePresentation.title",
   gameStoryboardAnimationPromptTemplateId: "ui.game.gamesetupsummary.storyboardDirector",
+  gameStoryboardImagePromptTemplateId: "ui.chat.chatsettingsdrawer.storyboardIllustrationPrompt",
   gameStoryboardVideoPromptTemplateId: "ui.game.gamesetupsummary.storyboardVideoPrompt",
   spatialMapInstructions: "ui.game.gamesetupsummary.worldMapCreationPrompt",
   artStylePrompt: "ui.game.gamesetupsummary.artStylePrompt",

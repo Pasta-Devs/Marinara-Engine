@@ -588,6 +588,7 @@ export function ConversationView({
     const fallbackName = delayedCharacterInfo.name?.trim() ?? "";
     const normalizedFallbackName = normalizeTextForMatch(fallbackName);
     if (fallbackName && normalizedFallbackName !== "character" && normalizedFallbackName !== "characters") {
+      // use-generate joins the event's own names into this one, so they are the people it shows.
       return { name: fallbackName, count: Math.max(1, namesFromEvent.length) };
     }
     return { name: localizeUi("ui.chat.chatarea.characterFallback"), count: 1 };
