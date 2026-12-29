@@ -381,7 +381,9 @@ function cropToPx(crop: AvatarCrop | null, w: number, h: number): CropPx {
   // srcWidth and srcHeight refer to the same square in source pixels by
   // design, so scaling either one through the displayed dim gives the
   // same value. Trust srcWidth as canonical.
-  const size = clamp(crop.srcWidth * w, MIN_CROP_PX, Math.min(w, h));
+  // Smaller than MIN_CROP_PX is fine here: a crop made on a larger stage must not
+  // grow because someone opens or moves it on a small one.
+  const size = Math.min(crop.srcWidth * w, w, h);
   return { x: clamp(crop.srcX * w, 0, w - size), y: clamp(crop.srcY * h, 0, h - size), size };
 }
 

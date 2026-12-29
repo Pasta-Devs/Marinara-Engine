@@ -321,20 +321,21 @@ assert.equal(
 );
 
 // ── 9. Widget/editors emit SourceRectAvatarCrop ──
-const widgetSource = readFileSync(join(repoRoot, "packages/client/src/components/ui/AvatarCropWidget.tsx"), "utf8");
+// The stage reads and writes the crop; the widget and the card editors' picture band put it on screen.
+const stageSource = readFileSync(join(repoRoot, "packages/client/src/components/ui/AvatarCropStage.tsx"), "utf8");
 assert.match(
-  widgetSource,
+  stageSource,
   /onChange: \(next: SourceRectAvatarCrop\) => void/u,
-  "AvatarCropWidget must emit SourceRectAvatarCrop",
+  "AvatarCropStage must emit SourceRectAvatarCrop",
 );
 assert.match(
-  widgetSource,
+  stageSource,
   /const previewCrop: SourceRectAvatarCrop \| null/u,
-  "AvatarCropWidget preview must be typed as SourceRectAvatarCrop",
+  "AvatarCropStage preview must be typed as SourceRectAvatarCrop",
 );
 
 // Both editors render the one Basics section (cards/CardMetadataSection.tsx), which writes the crop to the card's
-// `extensions.avatarCrop` through the editor's setter; the shared picture band hands the change to the widget.
+// `extensions.avatarCrop` through the editor's setter; the shared picture band hands the change to its crop tool.
 const metadataSectionSource = readFileSync(
   join(repoRoot, "packages/client/src/components/cards/CardMetadataSection.tsx"),
   "utf8",
@@ -342,7 +343,7 @@ const metadataSectionSource = readFileSync(
 for (const [path, pattern] of [
   ["components/characters/use-character-card-actions.tsx", /<CardMetadataSection\b/u],
   ["components/personas/use-persona-card-actions.tsx", /<CardMetadataSection\b/u],
-  ["components/cards/CardPictureBand.tsx", /<AvatarCropWidget\b[^>]*onChange=\{onCropChange\}/u],
+  ["components/cards/CardPictureBand.tsx", /<AvatarCropTool\b[^>]*onChange=\{onCropChange\}/u],
 ] as const) {
   assert.match(readFileSync(join(repoRoot, "packages/client/src", path), "utf8"), pattern);
 }

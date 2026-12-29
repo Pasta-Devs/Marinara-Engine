@@ -233,9 +233,9 @@ for (const kind of ["character", "persona"] as const) {
       expect(image.ok(), await image.text()).toBeTruthy();
       await prepare(page);
       const editor = await open(page, kind, id);
-      // Basics shows the picture band; the crop controls (Full, Reset) open with Adjust crop.
+      // Basics shows the picture band; the crop controls (Full image, Reset, Done) open with Adjust crop.
       await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
-      const full = editor.getByRole("button", { name: "Full", exact: true });
+      const full = editor.getByRole("button", { name: "Full image", exact: true });
       // The band's Remove button has no title. In the band it is a destructive action with a trash icon, like the
       // band's other actions, which each carry one icon.
       const remove = editor.locator('[data-editor-section="metadata"] .mari-editor-band-actions button').filter({

@@ -385,6 +385,12 @@
   outline: none;
 }
 
+/* Only turns the browser's own scroll anchoring off while the box changes size (a changed min-height does that): it would
+   hold on to what stands under the picture and scroll the picture away. CardPictureBand keeps the place. */
+.mari-editor-content-inner:has(.mari-editor-band-crop) {
+  min-height: 1px;
+}
+
 .mari-editor-band-crop[data-beside] {
   flex: 1 1 100%;
   flex-direction: row;

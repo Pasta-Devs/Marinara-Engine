@@ -193,14 +193,27 @@ export function CardPictureBand({
   // Without a picture there is nothing to crop, and the next picture starts at rest.
   if (cropping && !avatarUrl) setCropping(false);
 
+  // Finishing makes the page shorter. Escape can finish the crop from a field further down: that field then keeps the
+  // focus and its place on the screen. Otherwise the picture stays where it is, and the focus goes back to the button.
+  const elsewhereRef = useRef<{ field: Element; top: number } | null>(null);
+  const finishCrop = () => {
+    const field = document.activeElement;
+    const elsewhere = field && field !== document.body && !bandRef.current?.contains(field);
+    elsewhereRef.current = elsewhere ? { field, top: field.getBoundingClientRect().top } : null;
+    setCropping(false);
+  };
   const wasCropping = useRef(false);
   useLayoutEffect(() => {
     const finished = wasCropping.current && !cropping;
     wasCropping.current = cropping;
     if (!finished) return;
-    // Escape can finish the crop from a field further down: that field keeps the focus and its place.
-    const focused = document.activeElement;
-    if (focused && focused !== document.body && !bandRef.current?.contains(focused)) return;
+    const elsewhere = elsewhereRef.current;
+    elsewhereRef.current = null;
+    if (elsewhere) {
+      const moved = elsewhere.field.getBoundingClientRect().top - elsewhere.top;
+      bandRef.current?.closest(".mari-editor-content")?.scrollBy({ top: moved, behavior: "instant" });
+      return;
+    }
     cropButtonRef.current?.focus({ preventScroll: true });
     portraitRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [cropping]);
@@ -208,13 +221,7 @@ export function CardPictureBand({
   return (
     <div ref={bandRef} className="mari-editor-band">
       {avatarUrl && cropping ? (
-        <AvatarCropTool
-          src={avatarUrl}
-          alt={name}
-          crop={crop}
-          onChange={onCropChange}
-          onDone={() => setCropping(false)}
-        />
+        <AvatarCropTool src={avatarUrl} alt={name} crop={crop} onChange={onCropChange} onDone={finishCrop} />
       ) : (
         <div ref={portraitRef} className="mari-editor-band-portrait">
           {avatarUrl ? (
@@ -273,7 +280,7 @@ export function CardPictureBand({
             <button
               ref={cropButtonRef}
               type="button"
-              onClick={() => setCropping((open) => !open)}
+              onClick={cropping ? finishCrop : () => setCropping(true)}
               aria-expanded={cropping}
               className={ACTION_CLASS}
             >

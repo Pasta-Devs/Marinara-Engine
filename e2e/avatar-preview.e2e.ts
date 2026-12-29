@@ -433,9 +433,9 @@ test("applied character sheets use the avatar Full image presentation", async ({
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
     const editor = page.locator(".mari-editor-shell");
-    // The crop controls (Full) open from the picture band's "Adjust crop".
+    // The crop controls (Full image) open from the picture band's "Adjust crop".
     await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
-    await editor.getByRole("button", { name: "Full", exact: true }).click();
+    await editor.getByRole("button", { name: "Full image", exact: true }).click();
     const preview = page.getByRole("dialog", { name: "Image preview", exact: true });
     await expect(preview).toBeVisible();
     await expect
@@ -621,10 +621,13 @@ test("avatar crop handles stay whole and draggable on a square image", async ({ 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
-    // The crop frame sits behind the picture band's "Adjust crop".
-    await page.getByRole("button", { name: "Adjust crop", exact: true }).click();
+    // "Adjust crop" turns the picture at the top into the crop tool; the page has no second one.
+    const adjustCrop = page.getByRole("button", { name: "Adjust crop", exact: true });
+    await adjustCrop.click();
+    const portrait = page.locator(".mari-editor-band-portrait");
     const frame = page.locator("[data-avatar-crop-frame]");
-    await expect(frame).toBeVisible();
+    await expect(portrait.locator("[data-avatar-crop-frame]")).toBeVisible();
+    await expect(frame).toHaveCount(1);
     await frame.evaluate((element) => element.scrollIntoView({ block: "center" }));
 
     // Initial section anchoring can finish after the crop frame appears in WebKit.
@@ -688,6 +691,28 @@ test("avatar crop handles stay whole and draggable on a square image", async ({ 
     await page.mouse.up();
     await expect.poll(async () => (await frame.boundingBox())?.width ?? 0).toBeLessThan(before!.width - 60);
     await page.screenshot({ path: testInfo.outputPath("square-crop-handles.png"), animations: "disabled" });
+
+    // Done: the same picture shows the crop, so it is drawn larger than its box by as much as the crop was shrunk.
+    const kept = (await frame.boundingBox())!.width / before!.width;
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(frame).toHaveCount(0);
+    await expect(adjustCrop).toBeFocused();
+    const shown = await portrait.locator("img").evaluate((image) => {
+      const box = image.parentElement!;
+      return { left: image.offsetLeft, top: image.offsetTop, scale: image.offsetWidth / box.clientWidth };
+    });
+    expect(shown.scale).toBeCloseTo(1 / kept, 1);
+    expect([shown.left, shown.top], "the top left corner was not cropped away").toEqual([0, 0]);
+
+    // The picture itself opens the tool too, all of it in view, also on a phone on its side. Escape finishes only the crop.
+    if (testInfo.project.name.startsWith("mobile")) await page.setViewportSize({ width: 844, height: 390 });
+    await portrait.click();
+    const tool = page.getByRole("group", { name: "Avatar crop", exact: true });
+    await expect(tool).toBeFocused();
+    await expect(tool).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(frame).toHaveCount(0);
+    await expect(portrait).toBeVisible();
   } finally {
     await request.delete(`/api/characters/${character.id}`);
   }
