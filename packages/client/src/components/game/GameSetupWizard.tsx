@@ -3290,7 +3290,7 @@ export function GameSetupWizard({
                                     kind="video"
                                     value={videoConnectionId}
                                     onChange={setVideoConnectionId}
-                                    defaultLabel={localizeUi("ui.game.gamesetupwizard.noSceneVideoConnection")}
+                                    defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                                     inherits="main"
                                   />
                                   {videoConnections.length === 0 && <NeedsModelChip kind="video" className="mt-1" />}
