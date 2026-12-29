@@ -4380,6 +4380,8 @@ function GameSurfaceComponent({
   // Keep latest assistant message in a ref so the Zustand subscription can read it
   const latestAssistantMsgRef = useRef(latestAssistantMsg);
   latestAssistantMsgRef.current = latestAssistantMsg;
+  /** The player's last turn has no reply yet: the Game Master failed, or the page was reloaded before one came. */
+  const lastTurnUnanswered = messages.findLast(isVisibleGameMessage)?.role === "user";
 
   // Derived per-render: completion is only "done" for the *current* assistant message.
   // A stale completion ID from the previous turn falls through to false because
@@ -7311,6 +7313,12 @@ function GameSurfaceComponent({
   const handleRetryTurn = useCallback(async () => {
     const msg = latestAssistantMsgRef.current;
     if (!msg?.id || isStreaming) return;
+    // The turn to retry is the unanswered one. The reply before it was written again to the later turn's words, and what
+    // it had done was undone (Sonnet D&D playtest, 2026-12-29).
+    if (lastTurnUnanswered) {
+      retryGeneration();
+      return;
+    }
 
     setGenerationFailed(false);
     setSceneAnalysisFailed(false);
@@ -7357,7 +7365,7 @@ function GameSurfaceComponent({
     } catch {
       /* generate handles its own error toast */
     }
-  }, [activeChatId, generate, isStreaming, localizeUi]);
+  }, [activeChatId, generate, isStreaming, lastTurnUnanswered, localizeUi, retryGeneration]);
 
   const handleRetryYoutubeMusic = useCallback(async () => {
     if (!activeChatId || !useJsonMusicDjGameMusic || isStreaming || sceneAnalysis.isPending) return;

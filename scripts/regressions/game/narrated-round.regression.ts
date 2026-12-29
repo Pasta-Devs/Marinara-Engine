@@ -102,6 +102,29 @@ assert.deepEqual(
 );
 assert.ok(strange.foes[1]!.max > 0 && strange.foes[1]!.does.length > 0);
 
+// A friend whose dying is stopped without a point of health is stable on the sheet too, and that stays in the list
+// (Sonnet D&D playtest, 2026-12-29: Spare the Dying was told and nothing changed).
+const aidDoc = JSON.parse(
+  readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
+);
+aidDoc.combat.contests.push({
+  id: "first_aid",
+  label: "First aid",
+  budget: "action",
+  attacker: { checks: ["might"] },
+  difficulty: 1,
+  targets: "ally",
+  targetDying: true,
+  onWin: { stabilizes: true },
+});
+const aidRules = parseRulesetDefinition(aidDoc);
+assert.ok(aidRules.ok, JSON.stringify(!aidRules.ok && aidRules.issues));
+const lying = { bo: { pools: { hp: { value: 0 } }, conditions: ["unconscious"] } };
+const tended = (await narratedRound(fight, { ...party, definition: aidRules.definition, live: lying as never }))!;
+assert.equal(tended.party.find(({ name }) => name === "Bo")!.down, true);
+const aided = writeToldRound(tended, `She kneels. [act: who="Ada" does="First aid" at="Bo"]`);
+assert.match(aided.sheet, /who="Bo" op="track" track="[^"]+" to="3"/u);
+
 // What an attack shoots leaves the bag, never more than was in it.
 const shooting = structuredClone(round);
 shooting.party[0]!.actions = [{ ...blow, label: "Bow", shoots: { item: "Arrows", per: 1, held: 2 } }];

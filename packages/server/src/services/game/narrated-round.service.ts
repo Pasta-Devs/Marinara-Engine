@@ -250,6 +250,7 @@ function effects(
       healed ? `heals ${healed}` : "",
       ...on.map((id) => `now ${labels.get(id)}`),
       down ? "falls" : "",
+      steadied(definition, was, now) ? "now stable and no longer dying" : "",
     ].filter(Boolean);
     const card = cards.get(was.id);
     // What lasts no longer than this round is told, and never kept on the sheet.
@@ -280,6 +281,10 @@ function effects(
   }
   return found;
 }
+
+/** Somebody whose dying was stopped without a point of health: Spare the Dying, a healer's kit. */
+const steadied = (definition: RulesetDefinition, was: RulesetCombatant, now: RulesetCombatant) =>
+  definition.combat?.dying?.kind === "saves" && !!was.dying && !was.stable && !!now.stable && !now.defeated;
 
 /** The commands that bring one party member's sheet to where the fight left them. */
 function sheetTags(
@@ -351,6 +356,13 @@ function sheetTags(
     for (const id of ids)
       if (listed.has(id))
         tags.push(`[sheet: ${who} op="condition" condition="${quoted(listed.get(id)!)}" state="${state}"]`);
+  // The full count of saves is what makes a sheet stable, and it clears both counts.
+  const dying = definition.combat?.dying;
+  const saves =
+    dying?.kind === "saves" && steadied(definition, was, now)
+      ? next.tracks.find((one) => one.id === dying.successes)
+      : undefined;
+  if (saves) tags.push(`[sheet: ${who} op="track" track="${quoted(saves.label)}" to="${saves.max}"]`);
   return tags;
 }
 
@@ -411,18 +423,28 @@ export async function throwToldRound(input: {
       const down = !rulesetCombatStanding(one) || one.down;
       const from = turnOf(base, one.id);
       const seen = new Set<string>();
+      // What brings a dying friend back is never cut from a long list.
+      const dying = base.combatants.some((other) => cards.has(other.id) && other.down && !other.stable);
+      const saves = new Set(
+        one.actions.flatMap((own) =>
+          dying && (own.stabilizes || own.heal || own.contest?.targetDying) ? [own.id] : [],
+        ),
+      );
       const options = down
         ? []
         : rulesetCombatOptions(definition, from, one.id)
             .filter((option) => tellable(option) && !seen.has(key(option.label)) && !!seen.add(key(option.label)))
-            .map((option) => ({ option, first: asked.includes(key(option.label)) ? -1 : listedAt(option) }))
+            .map((option) => ({
+              option,
+              first: asked.includes(key(option.label)) ? -1 : saves.has(option.id) ? 0 : listedAt(option),
+            }))
             .sort((a, b) => a.first - b.first)
-            .slice(0, ACTIONS)
             .map(({ option }) => option);
       const actions: ToldAction[] = [];
       for (const option of options) {
         // (other requests are served in between)
         await new Promise((resolve) => setImmediate(resolve));
+        if (actions.length >= ACTIONS) break;
         const thrown = (): ToldAction[] => {
           const own = one.actions.find((action) => action.id === option.id);
           const strikes = Math.max(1, own?.strikes ?? 1);
