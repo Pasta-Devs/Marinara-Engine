@@ -2316,7 +2316,7 @@ for (const [native, targetKind, modifier, dc] of [
           await bubble.getByText("I attempt the lock.", { exact: false }).tap();
         else await bubble.hover();
         await bubble.getByRole("button", { name: "Peek prompt", exact: true }).click();
-        await expect(page.getByText("89,000 reported prompt tokens across 2 requests", { exact: false })).toBeVisible();
+        await expect(page.getByText("89,000 reported prompt tokens · 2 requests", { exact: false })).toBeVisible();
         await expect(
           page.getByText("Last request input: 45,000 tokens (including cached input, excluding output).", {
             exact: true,
