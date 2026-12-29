@@ -1865,8 +1865,8 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **identyfikator głosu** and ElevenLabs' *Default voices* are **domyślne głosy**, with the English name once in brackets. **Add voice ID** (dodaj identyfikator głosu) has no value in the UI pack yet.
-- **My Voices** (moje głosy) and **Copy voice ID** (kopiuj identyfikator głosu) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `media/tts-setup.md`: a *voice ID* is **identyfikator głosu** (**ID głosu** in the app's labels) and ElevenLabs' *Default voices* are **domyślne głosy**, with the English name once in brackets. **Add voice ID** (dodaj ID głosu) follows the app's own label.
+- **My Voices** (moje głosy) and **Copy voice ID** (kopiuj ID głosu) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
@@ -1900,5 +1900,73 @@ Places that a native reader should look at first:
 - ui.characters.onboarding.tutorialResult: I assumed <option/> is the name of a choice the player clicks; worth a look on the screen
 - multiplayer.guest.fightLift: 'Na jaką wysokość unieść' leaves out 'them', because the target's gender and number are unknown
 - ui.faq.gameSetup.repair: 'Repair Game Setup JSON' stays in English because the server sends that window title untranslated
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Provider = dostawca (was połączenie) wherever the English now says provider
+- Account = konto (was połączenie), for example in the Decision, audio and model picker texts
+- Image model, Video model, Audio model, Selfie model = Model obrazów, Model wideo, Model audio, Model selfie (was Połączenie obrazów and so on)
+- Captioning model / Captioning provider = Model opisywania obrazów / Dostawca opisywania obrazów (was Połączenie opisywania obrazów)
+- Generation model = Model generowania; Video generation model = Model generowania wideo (was Połączenie do generowania, Połączenie generowania wideo)
+- Game Master model = Model mistrza gry (was Model mistrza gry / drużyny)
+- Embedding provider = Dostawca embeddingów (was Połączenie embeddingów); Embedding model stays model embeddingów
+- Decision provider = dostawca modelu decyzyjnego (was połączenie decyzyjne); Decision model was already Model decyzyjny everywhere
+- Built-in model = Model wbudowany (was also Wbudowany model, Skonfigurowany model lokalny)
+- Image model override = Zastąpienie modelu obrazów (was Zastąpienie połączenia do generowania obrazów), matching Zastąpienie modelu
+- Image reading model = Model odczytywania obrazów (was also Model odczytujący obrazy)
+- Advanced Memory = Zaawansowane przywoływanie pamięci, the name on its own switch (was Advanced Memory in English)
+- The Engine = aplikacja in rules, battle and storage texts (was silnik)
+- Service in the model editor = Usługa (was Dostawca); Model ID = ID modelu (was Model)
+- Parameters and More sections of the model editor = Parametry, Więcej (was Domyślne ustawienia czatu, Zaawansowane)
+- Provider tests = Testy dostawcy (was Testy połączenia)
+- Same as narrator = Tak samo jak narrator (was Takie samo jak narrator)
+- Trim incomplete sentences from the response = Przycinaj niedokończone zdania w odpowiedzi (was Przycinaj niedokończone zakończenia modelu)
+- Custom agents = własni agenci (was once Własne agenty)
+
+Messages with a number, and the last new texts:
+
+- Counted nouns get real forms for one / few / many. The "other" form (fractions only in Polish) mostly uses the pack's colon or bracket pattern, for example "Usunięto pliki: {{count}}" or "Usunąć pliki ({{count}})?"
+- regex / regexes (exported) = skrypt regex / skrypty regex / skryptów regex, as in the import and delete messages
+- disabled draft (Personal Extensions) = wyłączony szkic / wyłączone szkice, as in the neighbouring messages; the old glued text said "kopie robocze"
+- Removed / failed to remove agents = Usunięto / Nie udało się usunąć, matching the button "Usuń agentów"; the old text said "Odłączono"
+- item in a game assets folder = element (the old piece said "przedmiot", which stays for inventory items)
+- memory chunk = fragment pamięci; provider block = blok dostawcy; section = sekcja; line = wiersz; match = dopasowanie; schedule block = blok
+- agents triggered = Uruchomiono {{count}} agentów
+- extra calls/turn = dodatkowe wywołania/turę
+- {{chars}} chars = "znaków: {{chars}}", because the second number has no plural form of its own
+- characters: few = postacie, many = postaci, as in the present translation
+- embedding vector = wektor embeddingu (one), wektory embeddingów (more)
+- sprite as the object of a counted sentence = "1 sprite", as in the same window and tab ("Zapisano 1 sprite", "Usuń sprite")
+- seconds unit = s after a space ("{{seconds}} s"), as in settings.units.secondsShort
+- Follow Main = Podążaj za Main, Shuffle = Shuffle, Shuffle pool = pula Shuffle
+- FAQ labels: Local runtime unavailable = Lokalne środowisko uruchomieniowe niedostępne, Retry = Ponów, Runtime settings = Ustawienia środowiska uruchomieniowego, Reinstall runtime = Zainstaluj ponownie środowisko
+
+Places that a native reader should look at first:
+
+- ui.game.gamesetupshare.savedGmConnection and its neighbours, chat.advancedMemory.decisionConnection, chat.advancedMemory.decisionHelp and several agent editor texts still say "połączenie" because their English still says connection. They stand next to labels that now say "model" or "dostawca".
+- Length: "Zaawansowane przywoływanie pamięci" is much longer than "Advanced Memory". Check the notices chat.advancedMemory.fix.attention, chat.advancedMemory.failed and chat.advancedMemory.fix.notice_few on a phone.
+- game.combat.ruleset.event.drawn, game.combat.ruleset.event.inside, game.combat.ruleset.event.thrown, game.combat.ruleset.event.turnedOn and game.combat.ruleset.event.skipWild: reworded so that no fighter gets a gender. Names stay uninflected. "wypada z siodła" for being thrown from a mount deserves a look by a native speaker who plays tabletop games.
+- game.combat.ruleset.event.reason.holding and similar reasons are now in the present tense where the English uses the past, because the Polish past tense would show a gender.
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube and ui.chat.musicdjsetupfields.youtubeModeUsesTheMusicDjAgentSSaved: "dostawca YouTube" follows the English "YouTube provider", though it is really a linked YouTube access.
+- ui.characters.charactersheet.remove: "Usuń arkusz postaci" could sound like deleting the picture itself. I did not verify what the button does beyond the English label.
+- ui.chatSettings.functioncallingsection.*: still "funkcje", because the English there still says Function Calling and Add Functions, while the Presets tab says Tools.
+- ui.chatSettings.combatstylesection.narrationHelp: I only corrected the model's name. The Polish text was already shorter than the English.
+- home.professorMari.placeholder: "@ dodaje link, / otwiera polecenia" uses the word of her own menu (Polecenia), while other places in the app call slash commands "komendy".
+- home.learn.title: still "Poznaj silnik", left as a set title although the Engine is "aplikacja" elsewhere.
+- ui.characters.spritestab.exported*SpritesAsFolder_one, ui.ui.spritegenerationmodal.save*Sprites_one: "1 sprite" follows the same window and tab, but sprites.library.* says "1 sprite'a" (Zaimportowano, Oczyść). Both are heard in Polish; the older texts should be made uniform one day
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: "~5 dodatkowych wywołań/turę" keeps the slash to stay short, because the line is cut off on narrow phones; "na turę" would read more naturally. I have not looked at it on a screen
+- ui.chat.conversationnotessection.notesSummary_*: "2 notatki · znaków: 1203" is correct for every number but a little stiff
+- ui.panels.ttsconfigcard.pauseBetweenDialogues_other: the number may be shown with a point ("1.5 sekundy") where Polish writes a comma; that comes from the code, not from the translation
+- ui.game.gamesetupwizard.mapFollowsOnlySelectedLorebooks_*: "zgodne z" for "supported by" is kept from the old text and is slightly weaker than the English
+- ui.ui.spritegenerationmodal.sliceAgainHelp_*: "odstępy" for gutters and "nierówne rozmieszczenie" for uneven spacing are kept from the old text; "Zastosowanie tnie na nowo" is my own wording
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned_*: "Wyczyszczono … fragmentów" is kept from the old text; "Usunięto" may be clearer if the fragments are always removed
+- ui.chat.homeprofessormarichat.imagesResizedForVision_*: "prompt wizyjny" is kept from the old text and sounds technical
+- ui.panels.agentspanel.failedToDeleteAgents_* and failedToRemoveAgents_* now read the same in Polish, because both buttons say "Usuń"
 
 These are translation choices, not a native-reader review.

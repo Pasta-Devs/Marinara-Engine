@@ -1286,8 +1286,8 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **声音 ID** and ElevenLabs' *Default voices* are **默认声音**, with the English name once in brackets. **Add voice ID**(添加声音 ID) has no value in the UI pack yet.
-- **My Voices**(我的声音) and **Copy voice ID**(复制声音 ID) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `media/tts-setup.md`: a *voice ID* is **语音 ID** and ElevenLabs' *Default voices* are **默认声音**, with the English name once in brackets. **Add voice ID**(添加语音 ID) follows the app's own label.
+- **My Voices**(我的声音) and **Copy voice ID**(复制语音 ID) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
@@ -1317,10 +1317,69 @@ The FAQ on Home, renamed buttons and the ElevenLabs voice IDs. Chosen terms:
 Places that a native reader should look at first:
 
 - ui.faq.audioCalls.voice, ui.faq.voices.*, tts.errors.timeout, ui.characters.voice.help: the job label is 语音（语音合成）, so the path 连接 → 任务 → 语音（语音合成）设置 is long. The window name is built from the job label.
-- tts.voiceId.*: 语音 ID follows the interface. The translated guide on TTS setup says 声音 ID and should be brought in line.
 - ui.faq.audioCalls.*, ui.faq.pictureModes.default, ui.faq.gameSetup.repair: Audio/Video Calls, Call Audio Pipeline, Audio input mode, the Illustrator modes and Repair Game Setup JSON stay in English because the app shows them in English in Chinese too.
 - ui.faq.proseGuardian.*, ui.faq.pushStory.question, ui.faq.sprites.expression: the Chinese agent name is followed once by the English name in brackets, because Agent Organizer lists agents in English.
 - ui.game.gamesurfacecomponent.elements.*: single characters, meant to stand inside a phrase such as “{{element}} 打击”; a native player may prefer 火焰/冰霜 and so on.
 - ui.ui.trackercardcolorcontrols.colorsSummary: writes out the three finish names instead of the initials M/G/C, so it is longer than the English.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (tab in Presets and its section) = 工具 (was 函数); Chat Settings > Function Calling stays 函数调用, because English still says function there
+- account (in Connections) = 账号 (was 账户 or 连接); the tab was already 账号
+- provider = 服务商 (was 连接, once 提供商)
+- Service (field in the model editor) = 服务 (was 服务商)
+- Main / Main model = 主模型 (was Main, 主连接)
+- Image model = 图像模型 on all labels with that English (was 图片连接, 图像连接)
+- image provider = 图片服务商 (was 图像连接, 图片连接, 图像服务商)
+- Video model = 视频模型, Video generation model = 视频生成模型 (was 视频连接, 视频生成连接)
+- Image reading = 读取图片 (was also 图片识别, 图片读取, 图像描述)
+- Captioning = 图像描述 (was also 字幕生成, 图片描述; Noodle's own window keeps 图片描述)
+- Embedding provider = 嵌入服务商 (was 嵌入连接)
+- Provider test(s) = 服务商测试 (was 连接测试)
+- Built-in model = 内置模型 (one text still said 内置本地模型)
+- Talkativeness = 主动程度 (was 健谈程度 in two places)
+- Memory Recall = 记忆召回 (one text said 记忆功能)
+- ruleset sheet = 规则集人物卡 (the edit button said only 人物卡)
+- Death rolls passed / failed = 成功 / 失败 (was 撑住 / 失手)
+- arc in the secret plot panel = 故事线 (one text said 剧情弧)
+- Decision model = 决策模型, Game Master model = 游戏主持人模型, Model override = 模型覆盖, Agent Organizer in Latin letters: checked, already the same in the texts I read
+
+Messages with a number, and the last new texts:
+
+- Measure words: 个 as the default, 张 for sprites, images and backgrounds, 本 for lorebooks, 件 for inventory items, 条 for notes and summaries, 项 for changes, 台 for devices, 次 for calls and sessions
+- backgrounds = 张 (the old toast said 个, the background folders already say 张)
+- prompt sections = 分区, as in the rest of that window (the old piece said 部分)
+- game assets = 素材 (the old upload error said 资源)
+- disabled draft = 停用的草稿
+- entries in the summaries editor = {{count}} 条摘要
+- agent jobs = 最多同时运行 {{count}} 个智能体任务, so that it also reads right for 1
+- ~N tokens = 约 N 个 token
+- Follow Main = “跟随主模型”, Shuffle = “随机”, pool = 随机池
+- Tools = 工具 (the present name of the tab)
+- field = 字段
+
+Places that a native reader should look at first:
+
+- roleplay.commands.sound.defaultConnection, roleplay.commands.sound.requirements: English still says connection, while the setting they point to is now called an account. I followed the English, so 连接 and 账号 differ here.
+- chat.advancedMemory.*: Advanced Memory Recall is 高级记忆回忆, but Memory Recall is 记忆召回. I kept both; a native speaker may want one word.
+- ui.game.gamecharactersheet.editSheet, ui.game.gamecharactersheet.editSheet_8c3fdc2: the button now says 编辑角色卡 as in English (Edit card), but other texts in that window may still say 面板 (sheet).
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube, ui.chat.musicdjsetupfields.youtubeModeUsesTheMusicDjAgentSSaved: "YouTube provider" became YouTube 服务商; it probably means the saved YouTube key.
+- game.ruleset.rules.poolTargetRange: I read min to max as the range in which the needed number can be set for each check, not as the die results that succeed. The English allows both.
+- ui.chat.chatsettingsdrawer.memoryNagSetupMessage: I kept the button name Create Memories in Latin letters because it belongs to the package and has no label in these files; I did not check the package.
+- avatars.generation.imageConnection and others: 图像模型 and 图片模型 both occur in older texts (connections.needsModel.image, ui.faq.sprites.model). I made only the labels one and left the sentences alone.
+- connections.switcher.shuffleSkippedAccountOff, chat.settings.connectionModel.shuffleDetail: Shuffle is translated as 随机 in some places and may still be in Latin letters in others.
+- ui.ui.spritegenerationmodal.providerType: I corrected this sentence fragment, but found no use of its key in the client code, so I could not check it in context.
+- All *_one keys: Chinese has only the category 'other', so the app always shows the _other form, also for 1. The _one texts are written, but should never be seen.
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: the button is 随机, but three other texts call it Shuffle in English (加入 Shuffle, 移出 Shuffle, 加权 Shuffle). I followed the button.
+- ui.connections.connectioneditor.parallelAgentJobs_other: 最多同时运行 (at most, at the same time) says a little more than 'N agent jobs', because it also has to stand for 'One agent job at a time'.
+- ui.panels.extensionsettings.extensionsSavedAsDrafts: '个个人扩展' puts two 个 in a row. It is correct and already used in the import window, but it looks odd. One older neighbour still says 禁用草稿 instead of 停用的草稿.
+- ui.game.gamesessionhistory.pastSessionCount: 次 for sessions (21 次过往会话); 个 would also be possible.
+- ui.chat.unifiedlinediff.unchangedLines: {{count}} 行未更改 stands after @@ in the diff; check it there.
 
 These are translation choices, not a native-reader review.

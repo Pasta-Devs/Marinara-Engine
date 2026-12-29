@@ -1341,8 +1341,8 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **वॉइस ID** and ElevenLabs' *Default voices* are **डिफ़ॉल्ट आवाज़ें**, with the English name once in brackets. **Add voice ID** (वॉइस ID जोड़ें) has no value in the UI pack yet.
-- **My Voices** (मेरी आवाज़ें) and **Copy voice ID** (वॉइस ID कॉपी करें) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `media/tts-setup.md`: a *voice ID* is **आवाज़ की ID** and ElevenLabs' *Default voices* are **डिफ़ॉल्ट आवाज़ें**, with the English name once in brackets. **Add voice ID** (आवाज़ की ID जोड़ें) follows the app's own label.
+- **My Voices** (मेरी आवाज़ें) and **Copy voice ID** (आवाज़ की ID कॉपी करें) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
@@ -1384,5 +1384,66 @@ Places that a native reader should look at first:
 - ui.faq.audioCalls.*, ui.faq.pictureModes.default: Audio input mode, Mic recording + Local Whisper, Audio/Video Calls, Call Audio Pipeline and the names of Illustrator's prompts stay English, because the interface shows them in English.
 - ui.faq.dataFolder.guide: the guide title Where Marinara Stores Your Data stays English, like the guide titles in the older FAQ texts.
 - ui.agents.contextinjectionpanel.injectionsHelp: transcript slice is rendered freely as बातचीत का मूल हिस्सा.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Provider = प्रोवाइडर (was कनेक्शन wherever English no longer says connection)
+- Account = अकाउंट (was कनेक्शन in the Decision, audio, import and model picker texts)
+- Image / Video / Selfie / Captioning / Generation / Audio / Scene effects model = इमेज / वीडियो / सेल्फ़ी / कैप्शनिंग / जेनरेशन / ऑडियो / सीन इफ़ेक्ट मॉडल (was the same words with कनेक्शन)
+- Built-in model = बिल्ट-इन मॉडल (was also डिवाइस पर मॉडल and बिल्ट-इन लोकल मॉडल)
+- Game Master = Game Master (was also गेम मास्टर)
+- AI GM = AI GM and the AI badges = AI (was एआई गेम मास्टर, एआई)
+- Voice (job) = आवाज़ and Voice settings = आवाज़ सेटिंग्स (was आवाज़ (टेक्स्ट टू स्पीच) and आवाज़ (टेक्स्ट टू स्पीच) सेटिंग्स)
+- Dictation (job) = डिक्टेशन (was डिक्टेशन (स्पीच टू टेक्स्ट))
+- Embedding provider = एम्बेडिंग प्रोवाइडर, Summary provider = सारांश प्रोवाइडर, Decision provider = डिसीजन प्रोवाइडर (was the same words with कनेक्शन)
+- Provider test(s) = प्रोवाइडर टेस्ट (was कनेक्शन टेस्ट)
+- Service (field in the model editor) = सर्विस (was प्रोवाइडर)
+- Shared voice = साझा आवाज़ (was सभी कैरेक्टर की आवाज़)
+- Already one name everywhere, nothing changed: Tools = टूल in ui.panels.functionssection.*, Decision model = डिसीजन मॉडल, Model override = मॉडल ओवरराइड, Embedding model = एम्बेडिंग मॉडल, Agent Organizer = Agent Organizer
+
+Messages with a number, and the last new texts:
+
+- short unit for seconds (settings.units.secondsAfterField, game.timer.seconds) = सेकंड, as in settings.units.secondsShort
+- keyword match (a count) = मिलान, the same for one and more
+- chars in the notes counter = अक्षर, following the 3.0.0 glossary; the old piece said कैरेक्टर, which also means an AI character
+- unchanged line / lines = बिना बदली लाइन / बिना बदली लाइनें
+- memory chunk / chunks = याद का हिस्सा / यादों के हिस्से, as in ui.chat.memoryRecall.chunkCount
+- agent job(s) in the slider value = एजेंट का एक काम / एजेंट के N काम; the old text said एजेंट काम
+- calls per turn = कॉल/बारी
+- stored vector = स्टोर किया गया वेक्टर (more: स्टोर किए गए वेक्टर)
+- proposed a change = बदलाव प्रस्तावित किया (more: किए), as in ui.modals.agentwriteapprovalmodal.agentProposedChange
+- tool = टूल; param = पैरामीटर
+- source sheets (plural) = स्रोत शीटें
+- Follow Main = Main को फ़ॉलो करें; Shuffle and the Shuffle pool = Shuffle, Shuffle पूल
+- ComfyUI workflow field = "ComfyUI वर्कफ़्लो" फ़ील्ड, without the word in brackets, because the label now shows 'required' or 'optional' there
+- Choose a date = तारीख चुनें
+
+Places that a native reader should look at first:
+
+- ui.ui.spritegenerationmodal.providerType: the English is only a leftover sentence piece and I found no use of the key in the client code, so it was left with कनेक्शन.
+- connections.editor.section.advanced: ज़्यादा is the app's word for More; check that it reads as a section title in the model editor.
+- ui.panels.ttsconfigcard.allCharactersVoice: साझा आवाज़ is short like the English; check that it is clear who shares the voice.
+- home.professorMari.newChat: the Chats panel is called चैट, so the line reads मौजूदा चैट "चैट" में सेव है; the quotes help, but it still repeats the word.
+- game.combat.ruleset.preferenceIgnored and game.combat.ruleset.preferencePositions: Narrated stays in Latin script like its own label, next to टर्न-बेस्ड and टैक्टिकल.
+- ui.chatSettings.functioncallingsection.*: Chat Settings still says फ़ंक्शन because its English still says Functions, while the Presets tab says टूल.
+- Greeting has two words: ग्रीटिंग in the character editor's list and Chat Settings, अभिवादन in editor.tabs.greetings, ui.chat.swipepicker.* and ui.chat.greetingpicker.*. I changed only ui.characters.dialoguetab.closeGreeting; the rest needs one decision.
+- chat.settings.makeVersion.*: version is spelled वर्शन there and वर्ज़न in most other texts; left as it was.
+- chat.help.actions.*: older wording (संपादित करें, जनरेट, उत्तर) beside एडिट, जेनरेट and जवाब elsewhere; the meaning is right, so it was left.
+- chat.settings.ruleset.*: a ruleset is नियमसेट there and रूलसेट in the rest of the app; left, as the glossary records it.
+- All _one forms: Hindi uses this form for 0 too, so 0 gets the singular (0 फ़ाइल कॉपी हुई, 0 पिछला सेशन). As far as I saw, most of these texts only appear from 1 upwards.
+- Many families read the same in _one and _other (एंट्री, चैट, लोरबुक, कैरेक्टर, इमेज, क्लिप, डिवाइस, सेक्शन, टोकन), because this translation does not inflect these loanwords in the plural. That is intended. Only फ़ाइल, लाइन and शीट take a plural ending.
+- ui.characters.spritestab.exportedSpritesAsFolder, exportedExpressionSpritesAsFolder, exportedFullBodySpritesAsFolder: older texts of this tab treat स्प्राइट as feminine, the glossary wants masculine in new texts. I used 'को ... एक्सपोर्ट किया गया', where the verb shows no gender; पूरे शरीर वाले is still masculine. Check that it does not sound stiff for a short message.
+- ui.chat.chatsettingsdrawer.schedulesUpToDate_one: says 'the schedule is' in the singular, because it is shown for exactly one character; the English has the plural 'Schedules are'.
+- ui.connections.connectioneditor.parallelAgentJobs_*: the label above still says एजेंट काम, the value now says एजेंट के N काम. Check them together on the screen.
+- ui.agents.customagentrepositoriesmodal.contentChangesToReview_*: kept the older wording 'कंटेंट बदलाव' without a verb; a native speaker may prefer 'कंटेंट में N बदलाव'.
+- ui.gameAssets.gameassetsbrowserview.movedFiles_* and filesFailedToMove_*: 'जगह बदली गई' is kept from the older texts, while the window title says 'ले जाएँ'.
+- ui.game.gamesetupwizard.mapExtendsSelectedLorebooks_*: canon = मूल कहानी, kept from the older text; it is a free rendering.
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: 'अतिरिक्त कॉल/बारी' is short but a little technical; check that it fits on phones beside the token count.
 
 These are translation choices, not a native-reader review.

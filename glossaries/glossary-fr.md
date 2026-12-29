@@ -1013,8 +1013,8 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **l'identifiant de voix** and ElevenLabs' *Default voices* are **les voix par défaut**, with the English name once in brackets. **Add voice ID** (ajouter l'identifiant de voix) has no value in the UI pack yet.
-- **My Voices** (mes voix) and **Copy voice ID** (copier l'identifiant de la voix) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `media/tts-setup.md`: a *voice ID* is **l'identifiant de voix** (**ID de voix** in the app's labels) and ElevenLabs' *Default voices* are **les voix par défaut**, with the English name once in brackets. **Add voice ID** (ajouter un ID de voix) follows the app's own label.
+- **My Voices** (mes voix) and **Copy voice ID** (copier l'ID de la voix) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
@@ -1054,5 +1054,64 @@ Places that a native reader should look at first:
 - ui.game.worldview.newsDaysAgo_one/_other: I start with a capital because it stands alone beside "Aujourd'hui", while the older ui.game.worldview.newsAgo_* start in lower case.
 - ui.faq.voices.autoPlay, tts.errors.timeout, ui.characters.voice.help: "Réglages de Voix (synthèse vocale)" is exact but long and heavy in a sentence.
 - ui.lorebooks.expandeddrawer.secondaryKeysHelp: "Sélective" agrees with "entrée". One other place (ui.chat.mariediteasyviewer.modeSelective) shows "Sélectif".
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (Presets tab, buttons, messages) = Outils / outil (was Fonctions / fonction)
+- Provider = Fournisseur, account = Compte, model = Modèle wherever the English now says so (was Connexion); connexion stays where the English still says connection
+- Built-in model = Modèle intégré (one leftover was modèle sur l'appareil)
+- Decision model = modèle de décision (already uniform); Decision provider = fournisseur de décision (was connexion de décision)
+- Game Master model = Modèle du Game Master (was Modèle GM / équipe and modèle GM)
+- Embedding model = modèle d'embedding (already uniform); Embedding provider = Fournisseur d'embedding (was Connexion d'embedding)
+- Model override = Modèle de remplacement (already uniform)
+- Agent Organizer = Agent Organizer (already uniform, same as its window)
+- Image reading model = modèle de lecture d'images (was modèle de description d'images in ui.gallery.describe.*)
+- Captioning model = Modèle de description d'images; Captioning provider = Fournisseur de description d'images (was Connexion de description d'images)
+- Voice (job) = Voix, Voice settings = Réglages de Voix (was Voix (synthèse vocale)); Dictation = Dictée (was Dictée (reconnaissance vocale))
+- Main = Main (two labels still said Principal)
+- Hidden chat context = contexte caché du chat, as in the tool editor (was contexte de chat masqué in the import messages)
+- Shared voice = Voix commune (was Voix pour tous les personnages)
+- Provider tests = Tests du fournisseur (was Tests de connexion, also quoted in connections.claudeCode.signIn.editorHint)
+- Prompt Model = Modèle rédacteur de prompts, Scoped Regex Scripts = Scripts regex ciblés, Backfill Summary = Rattraper le résumé: texts now quote the existing French labels (were in English)
+
+Messages with a number, and the last new texts:
+
+- exported regex = script regex / scripts regex (as in the rest of the interface)
+- day scheduled = jour planifié / jours planifiés, like ui.characters.convoprofilefields.daysPlanned (was au programme)
+- failed to copy / delete / move files, failed imports and uploads = Impossible de copier / supprimer / déplacer / importer / téléverser, like the other panels (was Échec de ...)
+- memory chunk = fragment de souvenir; provider block = bloc du fournisseur; agent job = tâche d'agent (kept)
+- game asset = ressource de jeu; background = fond; tool = outil; param = paramètre (kept)
+- Follow Main = Suivre Main; Shuffle = Shuffle; Shuffle pool = sélection Shuffle (as in the help of Shuffle pondéré; was groupe aléatoire)
+- places supported by the lorebooks = des lieux qui s'appuient sur les lorebooks (was appuyés par)
+- Runtime settings in the FAQ = Réglages de l'environnement d'exécution, the label of the page that also has the Réessayer button
+- seconds after a number = s, with a space in {{seconds}} s
+
+Places that a native reader should look at first:
+
+- ui.chat.chatsettingsdrawer.memoryNagSetupMessage: "Create Memories" stays English because I found no French label for that button in the app's texts.
+- ui.game.gamesetupshare.connectionUnavailable: left as "choisis une connexion", because the inserted name is still "La connexion du GM enregistrée", while the setup window now asks for a model.
+- ui.chat.chatsettingsdrawer.galleryVideoAndImageAnimateUseThisConnectionWith: "Gallery Video" and "Image Animate" have no label of their own in French, so I described them. Check it beside the real buttons.
+- ui.modals.modeldownloadmodal.runtimeSettings says "Réglages du runtime" while connections.device.runtimeSettings and the FAQ say "Réglages de l'environnement d'exécution". Each text matches its own screen, so I left both, but one word would be better.
+- ui.panels.ttsconfigcard.characterVoices ("Voix des personnages et des personas") and ui.panels.ttsconfigcard.speakerExtractorConnection ("Fournisseur de l'extracteur des interlocuteurs") are long. Check them on a phone.
+- game.combat.ruleset.event.dyingSuccess and dyingFailure: "jet contre la mort" follows the English "roll against death". Players of 5e may expect "jet de sauvegarde contre la mort".
+- game.ruleset.startingGear.intro: "kit d'historique" for "background kit" uses the usual 5e word. Someone who plays in French should confirm it.
+- settings.controls.*.help and ui.panels.appearancesettings.*: I rewrote the texts where the older French promised more than the shorter English. A few longer ones that are still true were left, such as ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross.
+- ui.chatSettings.functioncallingsection.* and two texts in ui.agents.agenteditor.* still say "fonctions", because their English still says functions.
+- All _one forms also cover 0 and 1.5 in French, so the app shows '0 fichier copié' and 'Pause entre les dialogues : 1.5 seconde'. That is correct French, but the app inserts 1.5 with a point instead of 1,5.
+- Exact millions (1 000 000, 2 000 000) are the category 'many' in French. No _many form was asked for, so ui.tokens.estimate and agentInstructionTokens would probably fall back to English there. Spanish and Brazilian Portuguese may be affected in the same way. I did not test this in the app.
+- ui.chat.homeprofessormarichat.imagesResizedForVision_*: 'prompt de vision' is kept from the old text and is a calque. It is clear to people who know vision models, but maybe not to everyone.
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned_*: 'fragments en double ou mal placés nettoyés' is correct but heavy.
+- ui.characters.spritestab.exported*AsFolder_*: 'dans un dossier' (kept) means into a folder; 'sous forme de dossier' would be closer to 'as a folder'.
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: 'appels supplémentaires/tour' shares one truncated line with the token estimate and may be cut off on phones; not seen on screen.
+- ui.panels.functionssection.parameterCount_*: paramètres is longer than the English params in a very small badge.
+- ui.faq.gpuFallback.notStarting: the page says 'environnement d'exécution' while the button inside says 'Réinstaller le runtime'. I quote both labels exactly, but the interface uses two words for one thing.
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: other texts still call the pool groupe aléatoire or réserve aléatoire (quickconnectionswitcher, characterscheduleeditormodal), so it now has three names in the interface.
+- ui.ui.spritegenerationmodal.sliceAgainHelp_*: gouttières for the gaps between the cells of a sheet is a layout term, kept from the old text.
 
 These are translation choices, not a native-reader review.

@@ -101,7 +101,7 @@ Oficjalny serwer PocketTTS nie ma punktu końcowego listy głosów, więc Marina
 
 W przypadku źródła **ElevenLabs** wybór głosu jest obowiązkowy. Marinara wczytuje całą bibliotekę konta: głosy osobiste, głosy przestrzeni roboczej, zapisane i domyślne. Okno wyboru ma pole wyszukiwania i licznik wczytanych głosów. Na starcie widnieje w nim "Select an ElevenLabs voice", a odtwarzanie jest zablokowane do czasu wybrania prawdziwego głosu.
 
-Jeśli nie wczyta się żaden głos ElevenLabs, w każdym miejscu wyboru głosu zamiast listy pojawia się pole na identyfikator głosu. Dzieje się tak, gdy brakuje klucza API, żądanie się nie powiedzie albo na koncie nie ma głosów. Identyfikator głosu to kod, który ElevenLabs nadaje każdemu głosowi. Aby go znaleźć, otwórz **My Voices** (moje głosy) na stronie ElevenLabs, kliknij trzy kropki przy głosie, a potem **Copy voice ID** (kopiuj identyfikator głosu).
+Jeśli nie wczyta się żaden głos ElevenLabs, w każdym miejscu wyboru głosu zamiast listy pojawia się pole na identyfikator głosu. Dzieje się tak, gdy brakuje klucza API, żądanie się nie powiedzie albo na koncie nie ma głosów. Identyfikator głosu to kod, który ElevenLabs nadaje każdemu głosowi. Aby go znaleźć, otwórz **My Voices** (moje głosy) na stronie ElevenLabs, kliknij trzy kropki przy głosie, a potem **Copy voice ID** (kopiuj ID głosu).
 
 > **Uwaga:** Domyślne głosy ElevenLabs (Default voices) przestaną działać 31 grudnia 2026 roku. Jeśli masz zapisany taki głos, wybierz wcześniej inny. Marinara nie zmienia zapisanych głosów. Listę domyślnych głosów i proponowanych zamienników ElevenLabs podaje na stronie [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
 
@@ -137,7 +137,7 @@ Jeśli to konto zostanie usunięte albo to źródło przestanie być dostępne, 
 To ustawienie przydziela głosy ze wspólnej puli pobocznym postaciom w grze, które śledzi tryb Game Mode. W trybie Roleplay ani Conversation nie ma żadnego efektu.
 
 1. W ramce **Random NPC voices** (losowe głosy postaci NPC) włącz **Use default voices for random NPCs** (domyślne głosy dla losowych postaci NPC).
-2. Zaznacz głosy w polach **Male NPC defaults** (domyślne głosy męskie) i **Female NPC defaults** (domyślne głosy żeńskie). Jeśli głosy ElevenLabs się nie wczytają, wpisz tam identyfikator głosu i kliknij **Add voice ID** (dodaj identyfikator głosu).
+2. Zaznacz głosy w polach **Male NPC defaults** (domyślne głosy męskie) i **Female NPC defaults** (domyślne głosy żeńskie). Jeśli głosy ElevenLabs się nie wczytają, wpisz tam identyfikator głosu i kliknij **Add voice ID** (dodaj ID głosu).
 
 Śledzona postać NPC bez własnego głosu dostaje stały wybór z pasującej puli i zachowuje go przez całą sesję. Postać NPC z przypisanym głosem zostaje przy tym głosie. Postacie NPC o niejasnej płci wybierają z obu pul. Jeśli aplikacja nie znajdzie głosów oznaczonych jako męskie lub żeńskie, każda pula korzysta z pełnej listy.
 

@@ -1236,7 +1236,7 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **o ID de voz** and ElevenLabs' *Default voices* are **as vozes padrão**, with the English name once in brackets. **Add voice ID** (adicionar ID de voz) has no value in the UI pack yet.
+- `media/tts-setup.md`: a *voice ID* is **o ID de voz** and ElevenLabs' *Default voices* are **as vozes padrão**, with the English name once in brackets. **Add voice ID** (adicionar ID de voz) follows the app's own label.
 - **My Voices** (minhas vozes) and **Copy voice ID** (copiar ID da voz) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
@@ -1271,5 +1271,68 @@ Places that a native reader should look at first:
 - ui.connections.imagegenerationdefaultspanel.uploadA1x1PlaceholderWhenNoReferenceImageIs: 'imagem provisória minúscula' is a free choice for 'tiny placeholder'
 - multiplayer.guest.fightLift 'Até que altura erguer': the person lifted is left out, the label has no context
 - navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped_*: say 'aba Funções' because ui.panels.functionssection.functions is still 'Funções', although English now says 'Tools'
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (tab in Presets) = Ferramentas (was Funções)
+- Built-in model = Modelo embutido (was Local Model, modelo local, modelo integrado, sidecar local, modelo no dispositivo)
+- Built-in decision model = modelo de decisão embutido (was processo auxiliar de decisão, modelo de decisão integrado)
+- Decision model = Modelo de decisão (unchanged)
+- Model override = Substituição de modelo (unchanged); Image model override = Substituição de modelo de imagem (was Substituição da conexão de geração de imagens)
+- Game Master model = Modelo de Game Master (was Modelo do GM / Grupo, modelo do Game Master)
+- Game Master = Game Master (was mestre do jogo in the combat texts and the job list)
+- Embedding model = Modelo de embedding (was also modelo de embeddings)
+- Agent Organizer = Agent Organizer (unchanged)
+- Main = Principal (was Main in the model switcher: Seguir o Main, modelo Main)
+- Voice (job) = Voz (was Voz (conversão de texto em voz)); its button is now quoted as Configurações de Voz
+- Dictation = Ditado (was Ditado (conversão de fala em texto))
+- Provider = provedor, account = conta (was conexão in both)
+- Provider tests = Testes do provedor (was Testes de conexão)
+- Dock = Acoplar (was also Encaixar)
+- Turn-Based and Tactical = Por turnos and Tático in help texts (were English, although the buttons are translated)
+- Same as narrator, Same as Prof. Mari = O mesmo do narrador, O mesmo da Prof. Mari (was A mesma, which referred to conexão)
+
+Messages with a number, and the last new texts:
+
+- Finished actions: '{{count}} agente exportado' / '{{count}} agentes exportados' (also excluído, copiado, movido, removido, importado, enviado, salvo), as in the whole sentences already in the app; this replaces 'Exportação concluída: …'
+- Failed actions: 'Não foi possível excluir {{count}} …' in both forms; this replaces 'Falha ao excluir …'
+- regex is feminine: 'regex exportada' / 'regexes exportadas', like 'Nenhuma regex' in the app
+- excluded folders = 'pastas não incluídas', because 'excluídas' also means deleted; it pairs with 'Todas as pastas incluídas'
+- stored embedding vector = 'vetor de embedding armazenado'
+- days scheduled = 'dias com agenda'
+- extra calls/turn = 'chamadas extras/turno'
+- agents triggered = 'agentes acionados'
+- provider block = 'bloco do provedor'
+- tool = 'ferramenta'; param = 'parâmetro'
+- fragments cleaned = 'Limpeza concluída: {{count}} fragmento(s) …', with a proper form for each number
+- gutters = 'espaços entre as células', matching the sliders 'Espaço entre colunas' and 'Espaço entre linhas'; original source sheet = 'folha original'
+- Choose a date = 'Escolher uma data' (infinitive, because it names a button and its small window)
+- seconds unit = 's', with a space after the number: '{{seconds}} s'
+- Follow Main / Shuffle in the chat model help = 'Seguir o Principal' / 'Shuffle'; Shuffle pool = 'grupo Shuffle'
+
+Places that a native reader should look at first:
+
+- game.combat.preference.narrated is still 'Narrated' beside 'Por turnos' and 'Tático', so the help texts quote it in English
+- game.ruleset.startingGear.intro: 'kit de antecedente' for 'background kit' is a rules term, a player should confirm it
+- game.ruleset.sheet.edit 'Editar ficha de regras': a short form for the narrow button, the title of the window is longer
+- Modelo de embedding (singular, as the glossary decides) stands beside the job 'Embeddings' and 'Provedor de embeddings'. Please read them together on the Connections page
+- ui.noodle.noodlehome.captioningConnection 'Modelo de legendas' follows its heading in Noodle, while the same feature is 'descrição de imagens' in Chat Settings and 'Legendagem' in the job list. I did not unify them
+- ui.lorebooks.expandeddrawer.whichRoleThisEntrySContentIsAttributedTo: quotes the option's label 'Em uma profundidade', which reads a little heavy in the sentence
+- chat.advancedMemory.defaultAgentConnection against ui.panels.ttsconfigcard.defaultAgentConnectionNamed: English calls the same setting 'connection' in one place and 'provider' in the other, so the Portuguese differs too
+- ui.game.gamesurfacecomponent.inventoryRefusedBecause.other: 'the Engine' is 'o motor' here and in a few other texts, elsewhere 'o Engine'. Left alone
+- All short counters: 0 uses the '_one' form, so the app shows '0 item', '0 parâmetro', '0 segundo', '0 seção'. That follows the plural rules of the system, but many Brazilians would say '0 itens'. Most visible in ui.game.gameinventory.itemCount and ui.panels.functionssection.parameterCount.
+- ui.gameAssets.gameassetsbrowserview.excludedFolders_*: 'não incluídas' differs from the labels 'Excluída' and 'Excluída deste jogo' in the same window. Those older labels may be mistaken for 'deleted'.
+- ui.connections.connectioneditor.parallelAgentJobs_one: 'Um trabalho de agente por vez' would be wrong for 0, but the field starts at 1.
+- ui.game.gamesetupwizard.mapExtendsSelectedLorebooks_one and mapFollowsOnlySelectedLorebooks_one: 'Usa 1 lorebook selecionado como cânone' has no article, so that it stays true for 0; a little stiff.
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned_*: written as 'Limpeza concluída: …' because '1 fragmento … limpo' sounds odd.
+- ui.chat.chatsettingsdrawer.daysScheduled_*: 'dias com agenda' is a free choice; 'dias agendados' was the alternative.
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: says 'grupo Shuffle' like chat.settings.connectionModel.shuffleDetail, while older texts still say 'conjunto aleatório' for the same pool (ui.chat.quickconnectionswitcher.*, ui.chatSettings.connectionsection.eachGenerationWillRandomlyPickFromConnectionsMarkedFor).
+- ui.panels.ttsconfigcard.pauseBetweenDialogues_one: 1.5 gives '1.5 segundo', which is correct in the singular, but the number shows a point instead of the Brazilian comma. The slider only has whole seconds, so it should not appear.
 
 These are translation choices, not a native-reader review.
