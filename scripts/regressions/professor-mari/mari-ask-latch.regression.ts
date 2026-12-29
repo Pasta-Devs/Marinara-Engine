@@ -228,7 +228,7 @@ assert.ok(
 // itself, not only behind a fetched skill.
 assert.match(
   workspaceAgent,
-  /A create is a dry run unless you send top-level/u,
+  /A create needs top-level \\`apply:true\\`/u,
   "the permanent home-widgets router line keeps the inverted-apply rule",
 );
 assert.match(

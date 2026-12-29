@@ -52,7 +52,7 @@ Legal names: `read_active_characters`, `read_active_persona`, `full_page_access`
 
 - A rename, re-description or version bump leaves the hash: the approval stands.
 - A code edit, `runtime` switch or capability change moves it: `enabled: "false"`, `approvedHash: null`, old executable into `revisions` (max 10). Removing the last capability counts; reordering or repeating one does not.
-- Capabilities normalize to canonical order, unknown names dropped: `["READ_ACTIVE_CHARACTERS"]` requests nothing and hashes differently than you meant.
+- Capabilities normalize to canonical order. An unknown name is refused on create and dropped on update: there `["READ_ACTIVE_CHARACTERS"]` requests nothing and hashes differently than you meant.
 - Reads print within a 24 000-character budget, so large `js`/`css` arrives as `[elided N chars — read this field with app_data { field: "js" }]`; request it. `contentHash` is never elided.
 - Review surface: Settings → Addons → Personal Extensions; button "Review and run"; dialog "Run Personal Browser Code?", "Run Trusted Server Code?" or "Run Code With Full Page Access?"; confirm "Run Exact Code"; heading "Requested access".
 

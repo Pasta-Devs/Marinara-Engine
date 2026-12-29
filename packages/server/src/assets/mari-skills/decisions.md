@@ -86,7 +86,7 @@ Recorded, never inferred — one object in `data`:
 
 1. Get the record before the first content write: `source:"user"` quoting this turn's message, or `memory`/`skill` with an exact quote. No usable model → warn, record `pending` and stop first; both allows then quote the user's reply.
 2. Write one timing control, `priority:` on a preset with many decisions, `until:` when the state must survive the yes.
-3. Read back. Stored is not proved: Peek Prompt or the decision debug output lists each statement as `ready`, `answered`, `unanswered`, `deferred`, `evaluated`, `cached`, `held`, `dropped` or `unavailable`, unanswered under `decisions.unanswered`; absent means unreachable.
+3. Read back. Stored is not proved: Peek Prompt or the decision debug output lists each statement as `ready`, `unanswered`, `deferred`, `evaluated`, `cached`, `held`, `dropped` or `unavailable`, unanswered under `decisions.unanswered`; absent means unreachable.
 
 ## Errors and silent failures
 
