@@ -398,9 +398,12 @@ function effects(
       down ? "falls" : "",
       steadied(definition, was, now) ? "now stable and no longer dying" : "",
     ].filter(Boolean);
-    // What lasts no longer than this round is told, and never kept on the sheet.
+    // What lasts no longer than this round is told, and never kept on the sheet. Help with somebody's next attack is
+    // kept until the next reply: the attacks of this one are thrown already, and the help was for nothing.
     const brief = new Set(
-      now.tracked.flatMap(({ condition, rounds }) => (rounds !== null && rounds <= 1 ? [condition] : [])),
+      now.tracked.flatMap(({ condition, rounds, endsAfter }) =>
+        rounds !== null && rounds <= 1 && !(card && endsAfter === "own-attack") ? [condition] : [],
+      ),
     );
     const kept = on.filter((id) => !brief.has(id));
     const sheet = card ? sheetTags(definition, card, was, now, hurts, healed, kept, off, nameOf) : [];
@@ -500,7 +503,7 @@ export function toldMemory(item: string): { what: string; id: string; count: num
  *  taken once stayed on for a whole fight. */
 const ATTACK_ENDS = " or one attack";
 const passingText = (label: string, entry: RulesetCombatant["tracked"][number]) =>
-  `${quoted(label).replace(/[,;=]/gu, " ")}${entry.rounds ? ` for ${entry.rounds} rounds` : ""}${entry.endsAfter === "own-attack" ? ATTACK_ENDS : ""}`;
+  `${quoted(label).replace(/[,;=]/gu, " ")}${entry.rounds ? ` for ${entry.endsAfter === "own-attack" ? Math.max(2, entry.rounds) : entry.rounds} rounds` : ""}${entry.endsAfter === "own-attack" ? ATTACK_ENDS : ""}`;
 const passingLabel = (item: string) => heldRead(item.replace(ATTACK_ENDS, "")).label;
 
 /** The line a round later, or nothing where its time is up. */
