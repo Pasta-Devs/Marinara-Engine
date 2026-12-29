@@ -73,6 +73,8 @@ import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import { normalizeThemeCss, sanitizeAppCss } from "../../lib/theme-css";
 import { getChatWidgetFontFamily } from "../../lib/font-family";
 import { HARDWARE_ACCELERATION } from "../../lib/hardware-acceleration";
+import { areSeasonalThemesOn } from "../../lib/seasonal-themes";
+import { useUIStoreAtMinute } from "../../hooks/use-seasonal-theme";
 import { forceRefreshSpa } from "@/lib/browser-runtime";
 import {
   formatProfileImportWarningDetails,
@@ -1994,8 +1996,6 @@ function GeneralSettings() {
   const setKeepGuidanceAfterRegenerate = useUIStore((s) => s.setKeepGuidanceAfterRegenerate);
   const addCyoaChoicesToMessage = useUIStore((s) => s.addCyoaChoicesToMessage);
   const setAddCyoaChoicesToMessage = useUIStore((s) => s.setAddCyoaChoicesToMessage);
-  const confirmBeforeDelete = useUIStore((s) => s.confirmBeforeDelete);
-  const setConfirmBeforeDelete = useUIStore((s) => s.setConfirmBeforeDelete);
   const chatHelpButtonHidden = useUIStore((s) => s.chatHelpButtonHidden ?? false);
   const setChatHelpButtonHidden = useUIStore((s) => s.setChatHelpButtonHidden);
   const achievementsEnabled = useUIStore((s) => s.achievementsEnabled);
@@ -2041,18 +2041,11 @@ function GeneralSettings() {
           </div>
 
           <ToggleSetting
-            anchorId={getSettingsControlAnchorId("confirm-before-delete")}
-            label={localizeUi("settings.controls.confirmBeforeDelete.label")}
-            checked={confirmBeforeDelete}
-            onChange={setConfirmBeforeDelete}
-            help={localizeUi("settings.controls.confirmBeforeDelete.help")}
-          />
-          <ToggleSetting
             anchorId={getSettingsControlAnchorId("hide-chat-help-button")}
-            label={localizeUi("settings.controls.hideChatHelpButton.label")}
-            checked={chatHelpButtonHidden}
-            onChange={setChatHelpButtonHidden}
-            help={localizeUi("settings.controls.hideChatHelpButton.help")}
+            label={localizeUi("settings.controls.chatHelpButton.label")}
+            checked={!chatHelpButtonHidden}
+            onChange={(shown) => setChatHelpButtonHidden(!shown)}
+            help={localizeUi("settings.controls.chatHelpButton.help")}
           />
           {hasSetting("android-status-bar") && <AndroidStatusBarSetting />}
           <ToggleSetting
@@ -3442,7 +3435,7 @@ function AppearanceSettings() {
   const disableInlineNameGradients = useUIStore((s) => s.disableInlineNameGradients);
   const setBoldDialogue = useUIStore((s) => s.setBoldDialogue);
   const boldDialogue = useUIStore((s) => s.boldDialogue);
-  const seasonalThemesDisabled = useUIStore((s) => s.seasonalThemesDisabled);
+  const seasonalThemesOn = useUIStoreAtMinute(areSeasonalThemesOn);
   const setSeasonalThemesDisabled = useUIStore((s) => s.setSeasonalThemesDisabled);
   return (
     <div className="flex flex-col gap-3">
@@ -3596,10 +3589,10 @@ function AppearanceSettings() {
 
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("disable-seasonal-themes")}
-            label={localizeUi("settings.controls.disableSeasonalThemes.label")}
-            checked={seasonalThemesDisabled}
-            onChange={setSeasonalThemesDisabled}
-            help={localizeUi("settings.controls.disableSeasonalThemes.help")}
+            label={localizeUi("settings.controls.seasonalThemes.label")}
+            checked={seasonalThemesOn}
+            onChange={(on) => setSeasonalThemesDisabled(!on)}
+            help={localizeUi("settings.controls.seasonalThemes.help")}
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("custom-cursor")}

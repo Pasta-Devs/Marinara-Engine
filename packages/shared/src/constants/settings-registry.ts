@@ -120,8 +120,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     id: "application",
     tab: "general",
     label: "App Behavior",
-    description: "Language, safety confirmations, achievements, music, and playful extras.",
-    aliases: ["language", "delete", "confirm", "music", "achievements", "app"],
+    description: "Language, achievements, music, and playful extras.",
+    aliases: ["language", "music", "achievements", "app"],
   },
   {
     // Shared by General and the settings view opened directly from Search or Mari.
