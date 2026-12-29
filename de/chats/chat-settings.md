@@ -57,6 +57,7 @@ Welche Abschnitte du siehst, hängt vom Chat-Modus ab. Den Abschnitt **Impersona
 - **Ruleset** (Regelsatz): Spielt den Chat nach einem Regelsatz für Tischrollenspiele, mit Würfelproben und Charakterbögen. Siehe [Roleplay: Mit einem Regelsatz spielen](../roleplay/rulesets.md). (Roleplay.)
 - **Party**: Ersetzt **Persona** und **Characters** und vereint beides an einer Stelle. (Game.)
 - **Group Chat** (Gruppenchat): Wer in einer Gruppe spricht. Siehe [Gruppenchats](group-chats.md). (Chats mit mehr als einem Charakter.)
+- **Chat scenario override** (Szenario für diesen Chat): Gibt diesem Chat ein eigenes Szenario anstelle des Szenarios des Charakters. Siehe [Chat scenario override](group-chats.md#chat-scenario-override-roleplay). (Roleplay mit einem Charakter. In einer Gruppe steht das Feld unter **Group Chat**.)
 - **Scoped Regex Scripts**: Steuert pro Chat die Regex-Skripte, die zu einem Charakter gehören. Siehe [Regex-Skripte](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). (Nur sichtbar, wenn ein Charakter des Chats gebundene Skripte hat.)
 - **Chat Variables** (Chat-Variablen): Benannter Text, den du mit `{{name}}` wiederverwendest. Siehe unten.
 - **Connected Chats** (verknüpfte Chats): Verknüpft einen Chat mit einem anderen. Siehe [Verknüpfte Chats](connected-chats.md).

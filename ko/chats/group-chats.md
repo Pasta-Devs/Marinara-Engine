@@ -89,9 +89,13 @@ Roleplay의 Individual 모드에서는 각 캐릭터의 턴에 그 캐릭터 자
 
 Conversation의 Individual 모드에서는 각 턴에서 `<Bob>` 태그로 감싼 로어북 항목처럼 다른 캐릭터의 것으로 표시된 텍스트와, 다른 캐릭터의 카드 텍스트 사본도 뺍니다.
 
-### Scenario Override(Roleplay)
+<a id="chat-scenario-override-roleplay"></a>
 
-**Scenario Override**(시나리오 재정의)는 그룹 전체가 시나리오 하나를 공유하게 합니다. 입력란의 글은 프롬프트에서 각 캐릭터의 시나리오를 대체합니다. 입력란을 비우면 각 시나리오가 그대로 남습니다. 켜고 끄는 스위치는 없습니다. 더 큰 창에서 편집하려면 확장 아이콘 **Expand editor**(편집기 펼치기)를 클릭하세요. 열리는 창의 제목은 **Group Scenario Override**(그룹 시나리오 재정의)입니다. 이 글은 해당 채팅에만 적용되며 설정 프로필에는 저장되지 않습니다.
+### Chat scenario override(Roleplay)
+
+**Chat scenario override**(채팅 시나리오 재정의)는 그룹 전체가 시나리오 하나를 공유하게 합니다. 입력란의 글은 프롬프트에서 각 캐릭터의 시나리오를 대체합니다. 입력란을 비우면 각 시나리오가 그대로 남습니다. 켜고 끄는 스위치는 없습니다. 더 큰 창에서 편집하려면 확장 아이콘 **Expand editor**(편집기 펼치기)를 클릭하세요. 열리는 창의 제목은 **Chat scenario override**(채팅 시나리오 재정의)입니다. 이 글은 해당 채팅에만 적용되며 설정 프로필에는 저장되지 않습니다.
+
+캐릭터가 하나인 Roleplay 채팅에는 같은 입력란이 **Chat Settings → Chat scenario override**에 있습니다. 카드를 바꾸지 않고 같은 캐릭터를 다른 상황에 두고 싶을 때 쓰세요.
 
 ### Character Exchanges(Conversation)
 
@@ -108,10 +112,10 @@ Conversation 그룹 채팅에서 **Character Exchanges**(캐릭터 간 대화)�
 | **Add Turn To Prompt** | Individual | 켜짐 |
 | **Name Prefix History** | Roleplay, Individual | 꺼짐 |
 | **Others' Public Faces** | Roleplay, Individual | 꺼짐 |
-| **Scenario Override** | Roleplay | 비어 있음 |
+| **Chat scenario override** | Roleplay | 비어 있음 |
 | **Character Exchanges** | Conversation, Autonomous Messaging | 꺼짐 |
 
-설정 프로필에는 **Scenario Override**와 자동화의 고정을 제외한 이 설정들이 저장됩니다. [설정 프로필](settings-profiles.md)을 참고하세요.
+설정 프로필에는 **Chat scenario override**와 자동화의 고정을 제외한 이 설정들이 저장됩니다. [설정 프로필](settings-profiles.md)을 참고하세요.
 
 ## 참고
 

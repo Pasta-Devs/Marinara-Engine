@@ -89,9 +89,11 @@ En el modo Individual de Roleplay, el turno de cada personaje envía solo su pro
 
 En el modo Individual de Conversation, cada turno también deja fuera el texto marcado como de otro personaje, como una entrada de lorebook envuelta en etiquetas `<Bob>`, y las copias del texto de la tarjeta de otro personaje.
 
-### Scenario Override (Roleplay)
+### Chat scenario override (Roleplay)
 
-**Scenario Override** (Sustitución del escenario) da a todo el grupo un mismo escenario compartido. El texto del cuadro reemplaza el escenario propio de cada personaje en el prompt. Un cuadro vacío deja cada escenario como está. No hay interruptor. Para editar en una ventana más grande, haz clic en el icono de expandir (**Expand editor**, Ampliar editor; la ventana se titula **Group Scenario Override**). Este texto solo se aplica a este chat y no se guarda en los perfiles de ajustes.
+**Chat scenario override** (escenario propio del chat) da a todo el grupo un mismo escenario compartido. El texto del cuadro reemplaza el escenario propio de cada personaje en el prompt. Un cuadro vacío deja cada escenario como está. No hay interruptor. Para editar en una ventana más grande, haz clic en el icono de expandir (**Expand editor**, Ampliar editor; la ventana se titula **Chat scenario override**). Este texto solo se aplica a este chat y no se guarda en los perfiles de ajustes.
+
+Un chat de Roleplay con un solo personaje tiene el mismo cuadro en **Chat Settings → Chat scenario override**. Úsalo cuando quieras al mismo personaje en otra situación sin cambiar la tarjeta.
 
 ### Character Exchanges (Conversation)
 
@@ -108,10 +110,10 @@ En un chat grupal de Conversation, **Character Exchanges** (Intercambios entre p
 | **Add Turn To Prompt** | Individual | Activado |
 | **Name Prefix History** | Roleplay, Individual | Desactivado |
 | **Others' Public Faces** | Roleplay, Individual | Desactivado |
-| **Scenario Override** | Roleplay | Vacío |
+| **Chat scenario override** | Roleplay | Vacío |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Desactivado |
 
-Los perfiles de ajustes guardan estos ajustes, excepto **Scenario Override** y las fijaciones de la automatización. Consulta [Perfiles de ajustes](settings-profiles.md).
+Los perfiles de ajustes guardan estos ajustes, excepto **Chat scenario override** y las fijaciones de la automatización. Consulta [Perfiles de ajustes](settings-profiles.md).
 
 ## Referencia
 

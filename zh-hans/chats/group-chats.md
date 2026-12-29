@@ -86,9 +86,13 @@
 
 在 Conversation 的 Individual 模式下，每个回合还会略去标为其他角色所有的文字，例如用 `<Bob>` 标签包起来的世界书条目，以及其他角色卡片文字的副本。
 
-### Scenario Override(Roleplay)
+<a id="chat-scenario-override-roleplay"></a>
 
-**Scenario Override**(场景覆盖) 给整个群组一个共用的场景。输入框里的文字会取代提示词中每个角色各自的场景。留空则各角色的场景保持原样。这里没有开关。想在更大的窗口里编辑，点击展开图标（**Expand editor**(展开编辑器)，窗口标题为 **Group Scenario Override**(群组场景覆盖)）。这段文字只属于一个聊天，不会存进设置方案。
+### Chat scenario override(Roleplay)
+
+**Chat scenario override**(聊天场景覆盖设置) 给整个群组一个共用的场景。输入框里的文字会取代提示词中每个角色各自的场景。留空则各角色的场景保持原样。这里没有开关。想在更大的窗口里编辑，点击展开图标（**Expand editor**(展开编辑器)，窗口标题为 **Chat scenario override**）。这段文字只属于一个聊天，不会存进设置方案。
+
+只有一个角色的 Roleplay 聊天在 **Chat Settings → Chat scenario override** 里也有同样的输入框。想让同一个角色处在另一种情境、又不想改角色卡时，就用它。
 
 ### Character Exchanges(Conversation)
 
@@ -105,10 +109,10 @@
 | **Add Turn To Prompt** | Individual | 开启 |
 | **Name Prefix History** | Roleplay，Individual | 关闭 |
 | **Others' Public Faces** | Roleplay, Individual | 关闭 |
-| **Scenario Override** | Roleplay | 空 |
+| **Chat scenario override** | Roleplay | 空 |
 | **Character Exchanges** | Conversation，Autonomous Messaging | 关闭 |
 
-设置方案会保存这些设置，**Scenario Override** 和自动化的固定除外。见[设置方案](settings-profiles.md)。
+设置方案会保存这些设置，**Chat scenario override** 和自动化的固定除外。见[设置方案](settings-profiles.md)。
 
 ## 参考
 
