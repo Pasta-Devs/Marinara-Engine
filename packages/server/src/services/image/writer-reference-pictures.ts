@@ -397,7 +397,7 @@ function imageModelGetsReferencePictures(
 export interface ImageModelPictures {
   /** Whose likeness the model gets from a picture. */
   names: string[];
-  /** The connection's NovelAI style picture goes with them. */
+  /** The connection's NovelAI style picture goes along, with or without people. */
   stylePicture: boolean;
 }
 
@@ -481,18 +481,24 @@ export async function collectIllustratorPictureMemory(args: IllustratorPictureAr
   }
 }
 
-/**
- * The writer runs before anyone is chosen for the picture, so this asks for everyone at once, with the request's own
- * rules: whoever keeps a picture then keeps it in any smaller scene. Null when nobody does.
- */
+/** Null when the image model gets no picture that the writer has to know of. */
 async function collectImageModelPictures(args: IllustratorPictureArgs): Promise<ImageModelPictures | null> {
-  const { include } = illustratorReferencePictures(args);
-  if (!include || args.describesClip) return null;
-  const support = imageModelPictureSupport(
+  if (args.describesClip) return null;
+  const { likenesses, stylePicture } = imageModelPictureSupport(
     args.imageConnection,
     await resolveImageConnectionFallback(args.connections, args.imageConnection.id),
   );
-  if (support.likenesses < 1) return null;
+  const names = await namesTheImageModelIsShown(args, likenesses);
+  return names.length > 0 || stylePicture ? { names, stylePicture } : null;
+}
+
+/**
+ * The writer runs before anyone is chosen for the picture, so this asks for everyone at once, with the request's own
+ * rules: whoever keeps a picture then keeps it in any smaller scene.
+ */
+async function namesTheImageModelIsShown(args: IllustratorPictureArgs, likenesses: number): Promise<string[]> {
+  const { include } = illustratorReferencePictures(args);
+  if (!include || likenesses < 1) return [];
   const { activeCharacters, everyone, namedCards, requestedNames } = referenceCast(args);
   const room = referencePictureRoom(resolveConnectionImageDefaults(args.imageConnection));
   const resolution = await resolveIllustratorCharacterReferences({
@@ -525,15 +531,14 @@ async function collectImageModelPictures(args: IllustratorPictureArgs): Promise<
   });
   // A fallback sends the first pictures of the same list. A location the budget drops here stays in a smaller scene, and
   // goes before the people.
-  const locationKept = references.locationKept || (args.mapsLocation && support.likenesses !== room);
-  const pictured = picturedPeople({ cast: references.cast, locationKept }, support.likenesses, {
+  const locationKept = references.locationKept || (args.mapsLocation && likenesses !== room);
+  const pictured = picturedPeople({ cast: references.cast, locationKept }, likenesses, {
     characters: activeCharacters,
     persona: args.cast.persona,
   });
-  if (pictured.length === 0) return null;
   // Over a NovelAI budget, someone the writer only mentions loses the picture to someone it lists, whoever is first.
   const anyoneMayLose = room !== null && characterPictures.length > room;
-  return { names: anyoneMayLose ? [] : namesOfPictured(pictured, everyone), stylePicture: support.stylePicture };
+  return anyoneMayLose ? [] : namesOfPictured(pictured, everyone);
 }
 
 export function readImageModelPictures(memory: Record<string, unknown>): ImageModelPictures | null {
