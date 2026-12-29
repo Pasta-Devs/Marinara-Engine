@@ -10,12 +10,12 @@ A fresh install has no optional agents. Install them from **Agent Organizer**, t
 
 ## Add an agent to a chat
 
-Before you start: install the agent first. Open the **Agents** panel (the Sparkles icon in the right-side tabs), click **Agent Organizer**, open the agent's page and click **Get**. See [Install and update agents](#install-and-update-agents).
+Before you start: install the agent first. Open the **Agents** panel (the Sparkles icon in the top bar), click **Agent Organizer**, open the agent's page and click **Get**. See [Install and update agents](#install-and-update-agents).
 
 1. Open the chat.
 2. Open **Chat Settings** and find the **Agents** section.
 3. Turn on **Enable Agents**. This is the master switch: when it is off, no agent runs in this chat.
-4. Click **Add agent**, open the group the agent belongs to (such as **Writer Agents** or **Misc Agents**) and choose it.
+4. Open the group the agent belongs to (such as **Writer Agents** or **Misc Agents**), click the agent, then click **Add agent** in the window that opens.
 
 The agents you added appear as active, each with a small remove button. You can add or remove agents at any time.
 
@@ -100,7 +100,7 @@ If you see the warning, remove agents you do not need or move some to a cheaper 
 
 ## Install and update agents
 
-Open the **Agents** panel (the Sparkles icon in the right-side tabs) and click **Agent Organizer**. It works on desktop and mobile.
+Open the **Agents** panel (the Sparkles icon in the top bar) and click **Agent Organizer**. It works on desktop and mobile.
 
 On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat while the sidebar keeps showing Chats. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and the panel moves into the sidebar until you close what you opened, then returns to its own window. See [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 

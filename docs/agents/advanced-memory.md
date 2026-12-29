@@ -34,9 +34,9 @@ All memory summary calls use **Chat Summary → Maximum output size**, with at l
 
 1. Click **Prepare existing history**. The resolved models show before it starts.
 2. Wait. It works through older history in batches and shows its current stage.
-3. Use **Cancel** to stop. Completed work is kept. Use **Resume** to continue, even after you close the drawer, restart the server or update the app.
+3. Use **Pause processing** to stop. Completed work is kept. Use **Resume processing** to continue, even after you close the drawer, restart the server or update the app.
 
-A failed model call keeps earlier valid memory and shows an error to retry. Do not reset memory after a failure: **Resume** reuses completed summaries. The last ongoing scene stays open and is summarized when it closes.
+A failed model call keeps earlier valid memory and shows an error to retry. Do not reset memory after a failure: **Resume processing** reuses completed summaries. The last ongoing scene stays open and is summarized when it closes.
 
 If recovered history changes a scene covered by a manual correction, turn that memory off to keep its text for reference, or delete it, then prepare again. **Fix** skips that scene and lists it instead of stopping.
 
@@ -76,10 +76,10 @@ Advanced Memory finds scene changes in those messages again and summarizes the s
 
 ## Optional Decision model
 
-A decision model is a small model that answers yes-or-no questions. It is off by default and saved per Roleplay chat.
+A decision model is a small model that answers yes-or-no questions. It is off by default and saved per chat.
 
 1. Turn on **Use Decision model** in Advanced Memory.
-2. Pick a model in **Memory Decision connection**. Under **Built-in model** it lists the same models as the global **Decision model**. One that cannot answer yet is greyed out with the reason, and a stopped model starts when it is needed. Under **Connections** it lists your saved Decision accounts. See [Decision Models](../connections/decision-models.md).
+2. Pick a model in **Memory Decision connection**. It lists the built-in decision models that can answer and your saved Decision accounts. A stopped built-in model starts when it is needed. See [Decision Models](../connections/decision-models.md).
 
 This choice is separate from the global Decision default.
 
@@ -124,7 +124,7 @@ How they stay correct:
 
 - A recollection counts only while its character can read exactly what they could when it was written. If a scene message is later hidden from them or shown to them, a generated recollection is rewritten. One you edited is left out of prompts until you check and save it again.
 - A new scene's recollections come from the same request as its summary. If a character card is too large for that, the recollections are requested separately afterward. If a character card takes up more than half of the space the Helper model has for the scene, that character gets no recollection.
-- Turning it on in a chat with summarized scenes adds recollections one scene at a time, shown as **Writing character recollections**. Scene summaries never change. **Resume** retries failed scenes.
+- Turning it on in a chat with summarized scenes adds recollections one scene at a time, shown as **Writing character recollections**. Scene summaries never change. **Resume processing** retries failed scenes.
 - If the model writes nothing usable, the scene keeps an empty recollection until its summary or readable text changes. You can write one in **Access memories for this chat**.
 
 Where they appear and what they cost:
@@ -132,7 +132,7 @@ Where they appear and what they cost:
 - Recollections appear only with recalled scenes, under the scene's summary and before its excerpt, one line per character. In a one-by-one group chat a character sees only their own. In a merged reply every present character who remembers the scene is shown by name.
 - They count toward **Summary and recall budget**. Summaries come first, then recollections, then excerpts. When space runs out, excerpts are shortened first, then whole recollections are left out. A recollection is never cut short.
 - Recollections never go into **Chat Summaries** and never decide which scenes are recalled.
-- After a scene's summary changes, its generated recollections are rewritten for up to three scenes after each reply, newest first. **Prepare existing history**, **Re-scan scenes** and **Resume** do all of them.
+- After a scene's summary changes, its generated recollections are rewritten for up to three scenes after each reply, newest first. **Prepare existing history**, **Re-scan scenes** and **Resume processing** do all of them.
 
 Editing and turning off:
 

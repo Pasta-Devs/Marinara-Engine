@@ -27,7 +27,7 @@ If it did not work: **Start Chatting** needs an account and at least one charact
 
 Turn **Generate Schedules** on, then pick your time zone in the field that appears. In **Chat Settings** the same switch is called **Schedules**. Schedules and check-in limits are in [Character Schedules and Autonomous Messaging](schedules.md).
 
-Change these later in **Chat Settings → Autonomous Messaging**. If characters write too often, turn **Autonomous Messages** off there, or set your presence to **Do Not Disturb**.
+Change **Autonomous Messages** and **Schedules** later in **Chat Settings → Autonomous Messaging**, and **Commands** in **Chat Settings → Agents**. If characters write too often, turn **Autonomous Messages** off, or set your presence to **Do Not Disturb**.
 
 ## Choose which Commands a character can use
 

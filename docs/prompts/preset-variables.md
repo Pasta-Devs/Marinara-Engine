@@ -25,7 +25,8 @@ A variable with several options is a single choice by default. The user picks on
 5. Fill in **Question (shown to user)**. The user reads this when picking.
 6. Edit the **Options** list. Each option has a **Label**, which the user sees, and a **Value**, the text inserted into the prompt. A blank value inserts nothing.
 7. Under **Presentation**, pick **Auto**, a button style (**Radios** or **Checkboxes**), or a compact style (**Dropdown** or **Listbox**). Turn on **Alphabetical option display** to sort options by label.
-8. Press <kbd>Escape</kbd> or click **Done**. Changes save automatically, and the footer says "Changes auto-save. Press Escape to close."
+
+Changes save automatically. For a long value, **Expand value editor** opens a larger window. Press <kbd>Escape</kbd> or click **Done** to close it.
 
 Now type the name in braces in a prompt section. For example, put `{{tone}}` in a section, and create a variable named `tone` with a **Gentle** option and a **Harsh** option. When the user picks **Harsh**, the section receives its value.
 
@@ -40,9 +41,9 @@ Each variable shows its question, its token such as `{{tone}}`, and a badge (**B
 1. Pick a value for each variable.
 2. Click **Confirm Choices**.
 
-The other buttons:
+The other controls:
 
-- **Save as default** stores your picks on the preset, so they are filled in next time.
+- **Save as default** is a switch. Turn it on before you click **Confirm Choices** to store your picks on the preset, so they are filled in next time.
 - **Skip** closes the window without saving.
 
 **Confirm Choices** stays disabled until every single-choice variable has a value. **Boolean toggle** and **Multi-select** variables do not need a pick. Switching to a different preset clears your choices for the old one.

@@ -88,7 +88,8 @@ const { phoneSecurityHeadersHook } = await import(
 );
 phoneSecurityHeadersHook({}, { header, raw: { setHeader: header } }, () => {});
 if (app === "android") {
-  // The frame around YouTube's player, which the app answers itself (InterfaceFiles.java). YouTube plays in no iPhone app.
+  // The frame around YouTube's player, which the app answers itself (InterfaceFiles.java). The iPhone app shows the
+  // player in a web view of its own (YouTubePlayer.swift).
   const policy = headers["Content-Security-Policy"] ?? "";
   const framed = policy.replace(/(?<=; frame-src [^;]*)(?=;)/u, " https://net.marinaraengine.app");
   if (framed === policy) throw new Error("The Engine's content security policy has no frame-src for YouTube's player");

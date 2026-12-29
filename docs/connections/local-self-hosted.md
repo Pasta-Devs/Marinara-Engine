@@ -13,7 +13,7 @@ Before you start, install a model server, start it, and load a model in it. For 
 3. Check **Server address**. For the four named servers it is filled in. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it.
 4. Leave **API key (optional)** empty. Most local servers need no key. To name the account, type a **Name (optional)**.
 5. Click **Connect**. Marinara tests the address. **Connected** means it reached the server.
-6. What happens next depends on whether you already have a Main model. If you do not, or you opened Add from a new chat, the window shows the models your server reports. Pick one, or type a model ID in **Search or enter model ID…**, then click **Done**. If you already have a Main model, the window closes and a message says the account was added. Then click **⋯** on the account and choose **Add model**.
+6. Under **Found in … — use it for:**, tick the jobs your server should do, such as **Main** (writing your chat replies), and click **Done**. Or click **Skip** to keep the account without giving it a job. When you opened Add from a new chat, the window shows the models your server reports instead: pick one, or type a model ID in **Search or enter model ID…**. To add more models, click **⋯** on the account and choose **Add model**.
 
 The panel now shows the account. Test it before you rely on it (see [Test the connection](#test-the-connection)).
 
@@ -46,19 +46,19 @@ A port is the numbered channel a server uses on your computer. `localhost` means
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-In **Edit model**, the address field warns: "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." Enter only an address you set up yourself or fully trust.
+Enter only an address you set up yourself or fully trust. A malicious server could intercept your messages and API keys.
 
 On Windows, a running server can still be blocked. If Marinara does not detect it, Windows Defender Firewall may be blocking it. Open **Windows Security → Firewall & network protection → Allow an app through firewall**, and add Node.js or your server program.
 
 ## Test the connection
 
-**Connect** already checked the address. The model editor has a **Provider tests** card for a second check.
+**Connect** already checked the address. You can test it again, and test the model itself.
 
-1. Click your model in the **Connections** panel. The model editor opens.
-2. Click **Test provider**. It checks that the address is reachable and shows how long it took.
-3. Pick a model if you have not yet, then click **Send test message**. It sends a short message and shows the reply.
+1. In the **Connections** panel, click **⋯** on the account and choose **Test**. It checks that the address is reachable and shows how long it took.
+2. Click your model in the panel. The model editor opens.
+3. In the **Provider tests** card, click **Send test message**. It sends a short message and shows the reply.
 
-If both pass, open a chat and pick the account in **Model for this chat**. See [Choosing a model for one chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
+If both pass, open a chat and pick the model in **Model for this chat**. See [Choosing a model for one chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 
 If a test fails, check that the server is running with a model loaded, and that the address and port match exactly. For a server on another computer, check the steps below.
 
@@ -84,9 +84,9 @@ The same model can answer decision questions, such as agent activation checks, w
 
 ## Requests go in task order
 
-A Custom connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
+An **OpenAI-compatible** account for a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
 
-If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish.
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish. An account for a named service, such as OpenAI, that goes through a proxy on your computer has no limit until you set one here.
 
 ## Treat as local/custom endpoint
 

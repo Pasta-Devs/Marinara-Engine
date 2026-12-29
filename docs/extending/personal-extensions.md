@@ -19,9 +19,9 @@ Before you start, do the two steps in [Allow third-party imports](#allow-third-p
 1. Open **Settings → Addons**. Under **External Extensions**, choose **Import Extension File** for a `.zip`, `.json`, `.css` or `.js` file, or **Import Extension Folder** for a folder.
 2. Open the new draft. It is disabled and shows its code and a hash, a short fingerprint of that exact code (Marinara uses SHA-256).
 3. Read the code and the **Requested access** list.
-4. Choose **Review and Run** only if you accept that exact version. The extension then shows as enabled.
+4. Choose **Enable**, then **Run Exact Code**, only if you accept that exact version. The extension then shows as enabled.
 
-If it did not work: if the import buttons are missing, one of the two steps is not done. Remember to restart Marinara after you change `.env`.
+If it did not work: if the import buttons are missing, one of the two steps is not done.
 
 ## Review an extension from Professor Mari
 
@@ -29,7 +29,7 @@ Before you start, ask [Professor Mari](../home/professor-mari.md) to create an e
 
 1. Open **Settings → Addons → Personal Extensions**. With no drafts it reads "Ask Professor Mari to create an extension."
 2. Open the draft and read the code. Check the hash and the **Requested access** list.
-3. Choose **Review and Run** only if you accept that exact version.
+3. Choose **Enable**, then **Run Exact Code**, only if you accept that exact version.
 
 Every draft starts disabled. Any code edit, permission change or restored revision disables the extension and needs a fresh approval.
 
@@ -73,7 +73,7 @@ On Windows and Android there is no supported process sandbox, so Server Extensio
 
 Third-party imports are locked and hidden by default, because they run code written by other people. Two steps unlock them. The first is the host operator's permission, the second is your acceptance:
 
-1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file, then restart Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
+1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file and wait a moment. Marinara does not need a restart. See the [Server Configuration Reference](../CONFIGURATION.md).
 2. Open **Settings → Advanced → Danger Zone**, scroll below the data-deletion controls, read the warning, and turn on **Allow third-party extension imports**.
 
 > **Note:** These steps do not work when Marinara runs on your phone or tablet in the [Android app](../installation/android-app.md) or the [iPhone and iPad app](../installation/iphone-app.md). The switch stays off there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in This App** and tap **Connect to another device**. Browser Extensions that Professor Mari writes for you on the phone do run.

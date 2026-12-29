@@ -17,13 +17,13 @@ You write posts by hand as your persona. You can also click **Refresh timeline**
 
 Noodle activity is off by default. Nothing is generated until you invite a character (or turn on random users) and press **Refresh timeline**.
 
-> **Note:** The built-in instructions Noodle sends to the AI treat every account on the public timeline as an adult (18+) and allow mature or explicit posts and images. You cannot turn this off. If you do not want mature content, check what each refresh produces. Noodle also has a separate adult timeline, NoodleR, behind an age check and the **Enable NoodleR** setting (off by default). This guide covers the public timeline.
+> **Note:** The built-in instructions Noodle sends to the AI treat every account on the timeline as an adult (18+) and allow mature or explicit posts and images. For posts, you can change this in the **Noodle Prompt** on the **Advanced** page of [Noodle's settings](noodle-settings.md). The instructions for writing profiles always keep it. If you do not want mature content, check what each refresh produces.
 
 ## Open Noodle
 
 Noodle is a downloadable agent package. Install it once.
 
-1. Open the **Agents** panel (the Sparkles icon in the right-side tabs) and click **Agent Organizer**.
+1. Open the **Agents** panel (the Sparkles icon in the top bar) and click **Agent Organizer**.
 2. Find **Noodle** and click **Get**.
 3. Restart Marinara Engine when prompted, so its server code can load. To restart, close it and start it again the way you normally do. See [Installation](../INSTALLATION.md).
 4. Open **Home** and click the **Noodle** tab beside **Professor**.
@@ -37,7 +37,7 @@ The timeline is the main feed. Two tabs sit at the top.
 - **Main**: every post from every account Noodle knows.
 - **Following**: only posts from characters your current persona follows.
 
-Below the tabs are the post composer, a **Refresh timeline** button and the feed. Each post shows the author's avatar, display name, `@handle` and time. The feed loads the 160 most recent posts. Older posts stay in Noodle's history. During a later refresh, Noodle may use up to three random posts older than 48 hours as past-interaction memory.
+Below the tabs are the post composer, a **Refresh timeline** button and the feed. Each post shows the author's avatar, display name, `@handle` and time. The feed loads 20 posts at a time. On **Main**, click **Load more** at the end for older ones. During a later refresh, Noodle may use up to three random posts older than 48 hours as past-interaction memory.
 
 An empty feed reads "The plate is empty." with a hint to open **Settings**, invite characters, pick a model and refresh. An empty **Following** tab reads "Nothing from followed characters yet."
 
@@ -107,7 +107,7 @@ Before you start, you need three things. Invite characters in **Settings** (see 
 
 1. An active persona.
 2. At least one invited character, or random users turned on.
-3. A **Generation model** chosen in Noodle's **Settings**. See [Noodle Settings and Chat Carryover](noodle-settings.md).
+3. A **Generation connection** chosen in Noodle's **Settings**. See [Noodle Settings and Chat Carryover](noodle-settings.md).
 
 If something is missing, Noodle blocks the refresh and says what to fix, for example "Choose a generation connection for Noodle first." On success you see "Noodle timeline refreshed."
 
@@ -118,8 +118,8 @@ You can refresh by hand any time. Noodle can also refresh on its own schedule. S
 On a narrow screen Noodle switches to a mobile layout.
 
 - The Noodle logo sits in the center of the timeline header.
-- Tap your persona avatar at the upper left to open a full-screen drawer with **Home**, **Profile**, **Settings** and **Post**, and persona switching at the bottom.
-- A compact bottom bar stays pinned in the timeline, profile, settings, search and notifications views. **Home** returns to the timeline and scrolls to the top. **Search** opens account search and **Who to follow**. **Notifications** opens notifications.
+- Tap the menu button at the upper left, or your persona avatar in the bottom bar, to open a full-screen drawer with **Home**, **Profile**, **Settings** and **Post**, and persona switching at the bottom.
+- A compact bottom bar stays pinned in the timeline, profile, settings, search and notifications views. **Home** returns to the timeline and scrolls to the top. **Search** finds posts and accounts and shows **Who to follow**. **Notifications** and **Profile** open those pages.
 - Profile, Settings, Search and Notifications each have a back arrow to the timeline.
 
 ## Related guides
