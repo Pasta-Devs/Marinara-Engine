@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { MapPin, MessagesSquare } from "lucide-react";
+import { Milestone, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
 import {
   BUILT_IN_AGENT_IDS,
@@ -94,7 +94,7 @@ export function GroupChatSection({
       <ChatSettingsSection
         id="roleplay-scenario-override"
         label={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverride")}
-        icon={<MapPin size="0.875rem" />}
+        icon={<Milestone size="0.875rem" />}
         help={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverrideHint")}
       >
         {scenarioBox}
