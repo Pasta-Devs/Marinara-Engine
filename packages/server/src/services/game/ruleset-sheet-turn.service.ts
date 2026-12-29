@@ -88,6 +88,8 @@ export interface GameRulesetSheetContext {
   clock?: number;
   /** The failed dying saves the Engine has thrown in a fight told in the story, by lookup name. */
   savesFailed?: Record<string, number>;
+  /** The commands the Engine wrote for a round of a told fight, which its own dice settled. */
+  engineTags?: string[];
 }
 
 /** Every party card with the build its live state is measured against. A card with NO sheet gets

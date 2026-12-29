@@ -723,12 +723,16 @@ export function askedOfEach(
 
 /** Whether the player's words ask for something by its name: every longer word of it, or most of several. */
 function askedFor(asked: string, label: string): boolean {
-  const said = new Set(asked.split(/[^\p{L}\p{N}]+/u));
-  const all = label
+  const said = asked.split(/[^\p{L}\p{N}]+/u);
+  const every = label
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length > 3);
-  const heard = all.filter((word) => said.has(word)).length;
+    .filter(Boolean);
+  const long = every.filter((word) => word.length > 3);
+  // (a short name counts whole, and a verb in any of its forms: "aims", "aiming")
+  const all = long.length ? long : every;
+  const forms = (word: string) => [word, `${word}s`, `${word}es`, `${word}ed`, `${word}ing`];
+  const heard = all.filter((word) => forms(word).some((form) => said.includes(form))).length;
   return heard > 0 && (heard === all.length || (heard > 1 && heard * 2 >= all.length));
 }
 

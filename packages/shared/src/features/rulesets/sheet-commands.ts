@@ -93,6 +93,9 @@ export interface SheetCommandContext {
   /** How many failed dying saves the Engine itself has thrown by now for a character, by lookup name (a fight told in the
    *  story). A command may mark that many, and no more. */
   savesFailed?: Readonly<Record<string, number>>;
+  /** Commands the Engine itself wrote into the reply, for what its own dice gave: a pool that only a rest gives back to
+   *  the Game Master's word comes back by these. */
+  engineTags?: readonly string[];
   /** The game's clock as the reply's turn began, in minutes from its start: a rest of a kind taken
    *  with none of it passed since the last is refused. Absent where the game keeps none. */
   clock?: number;
@@ -808,7 +811,7 @@ export function applySheetCommandTags(
     };
     // A restore the Engine already accounts for, or one only a rest or a feature's use may give.
     const restored = (card: SheetCommandCard): RulesetSheetOpResult | null => {
-      if (op.op !== "restore") return null;
+      if (op.op !== "restore" || ctx.engineTags?.includes(_match)) return null;
       const key = normalizeCharacterLookupName(card.name);
       // Health an item used in this reply heals: the item's use heals it, once.
       const items = itemHeals.get(key);
