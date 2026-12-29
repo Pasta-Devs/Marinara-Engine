@@ -3,6 +3,7 @@ package net.marinaraengine.app;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.ViewGroup;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
@@ -29,6 +30,8 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     /** Cores still writing their saves before they go, in this process, and the start that waits for them. UI thread. */
     private static int stopping;
     private static Runnable afterStopping;
+    /** The switch of channel that waits for the core to stop (restartForChannel), kept apart from afterStopping. */
+    private static Runnable channelRestart;
 
     private CoreView core;
     /** What the core does once the person has left the app. */
@@ -53,6 +56,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         work = new BackgroundWork(this);
+        ChannelApi.attach(this);
         created = true;
         CoreEntry.onCreate(this, getIntent(), savedInstanceState);
     }
@@ -86,6 +90,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
 
     @Override
     public void onDestroy() {
+        ChannelApi.detach(this);
         work.end();
         stopCore();
         CoreEntry.onDestroy(this);
@@ -110,7 +115,13 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         if (unsupported != null) return unsupported;
         Runnable make = () -> {
             if (isDestroyed() || core != null) return;
-            core = new CoreView(this, getBridge().getWebView(), page, text, listener, this);
+            // The Engine's own page runs from a release channel's bundle when one is chosen; a check page from the APK.
+            EngineFiles source = page.equals(CoreView.PAGE) ? ChannelBundles.forStart(this) : EngineFiles.builtIn(this);
+            CoreRelay.StateListener counted = (state, why) -> {
+                if (state.equals("ready")) ChannelBundles.ready();
+                listener.onState(state, why);
+            };
+            core = new CoreView(this, getBridge().getWebView(), page, text, counted, this, source);
             InterfaceServer.serve(core.relay);
         };
         if (stopping == 0) make.run();
@@ -128,12 +139,69 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         stopping += 1;
         stopped.destroy(() -> {
             stopping -= 1;
+            if (stopping != 0) return;
+            // A switch of channel goes first: a core start that waits (an activity made again) waits for its backup.
+            Runnable restart = channelRestart;
+            if (restart != null) {
+                channelRestart = null;
+                restart.run();
+                return;
+            }
             Runnable next = afterStopping;
-            if (stopping == 0 && next != null) {
+            if (next != null) {
                 afterStopping = null;
                 next.run();
             }
         });
+    }
+
+    /**
+     * Starts the Engine on this phone again on what the Release channel section chose (ChannelApi): stops the core,
+     * which writes its saves, copies the data first when the new bundle has a newer storage format than the APK's own,
+     * and makes the activity again, whose connect screen starts the core on the chosen files. UI thread.
+     */
+    void restartForChannel() {
+        host().restartOnPhone();
+        stopCore();
+        Runnable restart = () -> {
+            // The copy counts as a core that is stopping: an activity made again meanwhile (a turn of the phone, or
+            // Android's own) waits in afterStopping, so no core writes to the data while it is copied.
+            stopping += 1;
+            Thread backup = new Thread(
+                () -> {
+                    try {
+                        ChannelBundles.backUpForPending();
+                    } catch (IOException | RuntimeException e) {
+                        Log.w("MarinaraChannels", "The data could not be copied, so the switch waits", e);
+                        ChannelBundles.backupFailed(e.getMessage());
+                    }
+                    MainActivity activity = this;
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        stopping -= 1;
+                        // A second switch asked for during this copy runs now, with a backup of its own if it needs one.
+                        Runnable again = channelRestart;
+                        if (again != null) {
+                            channelRestart = null;
+                            again.run();
+                            return;
+                        }
+                        Runnable next = afterStopping;
+                        if (!activity.isDestroyed()) {
+                            afterStopping = null;
+                            activity.recreate();
+                        } else if (stopping == 0 && next != null) {
+                            afterStopping = null;
+                            next.run();
+                        }
+                    });
+                },
+                "marinara-channel-backup"
+            );
+            backup.start();
+        };
+        // Not in afterStopping: an activity made again while the core stops (a turn of the phone) replaces that one.
+        if (stopping == 0) restart.run();
+        else channelRestart = restart;
     }
 
     /**

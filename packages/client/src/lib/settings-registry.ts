@@ -36,8 +36,8 @@ const NOT_ON_PHONE: ReadonlySet<string> = new Set([
   // Sections. Access: only the app reaches its core, so there is no other device to let in.
   "access-status",
   "multiplayer",
-  // Controls. The app is updated by its store or its APK, and a phone has nothing that writes WebP.
-  "release-channel",
+  // Controls. A phone's core is not restarted on its own, and a phone has nothing that writes WebP. Release Channel stays:
+  // the phone apps draw their own (Android bundles, the iPhone's TestFlight group).
   "restart-server",
   "generated-image-webp",
   "generated-image-webp-quality",

@@ -502,6 +502,15 @@ public class HostPlugin extends Plugin {
     }
 
     /**
+     * The activity is about to be made again to start the core on another release channel's files (MainActivity
+     * .restartForChannel): the next connect screen starts the Engine on this phone at once. UI thread.
+     */
+    void restartOnPhone() {
+        startAgain = true;
+        getActivity().getIntent().setAction(Intent.ACTION_MAIN);
+    }
+
+    /**
      * Why the installed WebView cannot run the Engine on this phone, for the connect screen to say, or null when it can:
      * the app that provides it (Chrome on some phones with Android 8 and 9), its version, and the version it takes.
      */
@@ -524,7 +533,8 @@ public class HostPlugin extends Plugin {
     void openInterface() throws IOException {
         if (!bridgeStaysHome()) throw new IOException("The installed WebView is too old for the Engine's interface");
         InterfaceServer server = InterfaceServer.open();
-        InterfaceFiles own = new InterfaceFiles(getContext(), server.origin);
+        // The interface of the same bundle as the core that runs, or the APK's own (ChannelBundles).
+        InterfaceFiles own = new InterfaceFiles(getContext(), server.origin, ChannelBundles.running(getContext()));
         reason = null;
         autoConnect = false;
         autoStart = false;
