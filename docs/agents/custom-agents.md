@@ -7,7 +7,7 @@ Before you start: read [Agents: AI Helpers for Your Chats](agents-overview.md). 
 ## Creating a custom agent
 
 1. Open the **Agents** panel.
-2. Click **New** (the plus icon) near the top. The full-page agent editor opens.
+2. Click **Add** (the plus icon) near the top. The full-page agent editor opens.
 3. Type a name in the title field, for example `Weather Reporter`.
 4. Fill in **Description** and **Author**.
 5. Choose a **Pipeline Phase** (see [Pipeline Phase](#pipeline-phase)).
@@ -75,7 +75,7 @@ Types that need **Edit trackers** (for the exact format, see [What a tracker age
 
 Other types, each with its own ability:
 
-- **Lorebook Update** (Edit lorebooks): creates or updates lorebook entries.
+- **Lorebook Update** (Edit lorebooks or Create lorebooks): creates or updates lorebook entries.
 - **Image Prompt** (Image generation): asks the image generator to draw a scene.
 - **Prompt Patch** (Main prompt edits): adds, prepends or replaces prompt sections.
 - **Frontend Style** (Frontend styling): applies a temporary styling effect.
@@ -202,7 +202,7 @@ When someone adds the agent to a chat, a **Prompt Mode** dropdown lists your opt
 
 ## Other settings
 
-- **Model override**: use a different model for this agent, for example a cheaper one. Leave it empty to use the chat's model. The agent sends the generation parameters saved on that connection. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
+- **Model override**: use a different model for this agent, for example a cheaper one. Leave it empty to use the model with the **Agents** job, or the chat's model if there is none. The agent sends the generation parameters saved on that connection. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget**: **Context Size** is how many recent messages the agent reads (default 5). **Max Output Tokens** is the number of tokens reserved for the agent's answer (default 4096, from 128 to 32768).
 - **Add as Prompt Section**: makes the agent's latest output available as a section you can place in a prompt preset.
 - **Context Sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public Face**. **Public Face** sends only the name and the card's **Public Face** field. If that field is empty, only the name is sent. To write one, see [Personality & story](../characters/creating-and-editing-characters.md#personality--story). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public Face**, then **Off**.
@@ -239,12 +239,12 @@ Marinara replaces the reply with `editedText`. The `changes` notes show as a sho
 
 ## Import and export agents
 
-To export one agent, click **Export agent** (the upload icon) in the editor's top bar. The file holds the agent's prompt and settings, never custom-tool definitions. To export several, use **Select agents** in the **Agents** panel, pick them and export.
+To export one agent, click **Export agent** (the upload icon) in the editor's top bar. The file holds the agent's prompt and settings, never custom-tool definitions. To export several, use **Select agents** in the **Agents** panel's **⋯** menu, pick them and export.
 
 External imports are locked by default.
 
 1. Open **Settings → Advanced → Danger Zone** and turn on **Allow custom Agent imports**. No `.env` change is needed.
-2. In the **Agents** panel, click **Import agents** and choose agent files or a folder. To sync agents from a repository instead, see [Add a custom agent repository](agent-repositories.md#add-a-custom-agent-repository).
+2. In the **Agents** panel, click **Import / Export**, then **Import**, and choose agent files or a folder. To sync agents from a repository instead, see [Add a custom agent repository](agent-repositories.md#add-a-custom-agent-repository).
 3. Review the permission list Marinara shows. Approve only what the agent needs. Unchecked capabilities stay blocked.
 
 This lock affects only agents from files, folders or custom repositories. Agents you create and official agents from **Agent Organizer** work normally. Each imported file gets a new custom identity, so it cannot replace an official agent.

@@ -5,7 +5,7 @@ A character card is the file that defines an AI character: who they are, how the
 ## Create a character
 
 1. Click **Characters** in the top navigation bar. If you do not see it, open **More** first.
-2. Click **New** (the plus icon). The **Create character** window opens.
+2. Click **Add**. The **Create character** window opens.
 3. Type a name in **Name \***. A name is required.
 4. Click the round avatar circle to add a picture. This step is optional.
 5. Click **Create character**.
@@ -15,7 +15,7 @@ The card is saved with empty fields, and the Character Editor opens.
 6. Open the **Personality & story** section and write the **Description**: who the character is. Then open **Greetings & dialogue** and add a **First Message**, which is how a Roleplay chat opens.
 7. Click **Save** in the header.
 
-If you already have a card file, click **Import** instead. See [Importing and Exporting Character Cards](import-export.md).
+If you already have a card file, click **Import / Export** instead. See [Importing and Exporting Character Cards](import-export.md).
 
 ### Start a chat with your character
 
@@ -23,7 +23,7 @@ Pick the character when you start a chat. See [Roleplay Mode: Getting Started](.
 
 ## The Character Editor at a glance
 
-The Character Editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups, and the editor shows one section at a time. Each section in the list shows a short status, such as **Needs a name** or **3 of 5**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
+The Character Editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups. All sections are on one page that you scroll, and a click on a section in the list takes you to it. Each section in the list shows a short status, such as **Needs a name** or **3 of 5**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
 
 | Group | Sections |
 | --- | --- |
@@ -80,7 +80,7 @@ The **Basics** section contains the avatar and the details that name and sort a 
 
 ## Personality & story
 
-The **Personality & story** section contains the fields that define how the model sees and plays the character. Each field has a live character counter.
+The **Personality & story** section contains the fields that define how the model sees and plays the character. Each field shows its estimated size in tokens (small pieces of text the model reads).
 
 | Field | What to write | Sent to the AI |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ Before you start: set up a working text connection. See [Connecting to an AI Pro
 3. Click the field's wand. Marinara asks for 100–300 words for that field, using your text as the starting details. Example Dialogue asks for sample exchanges. **First Message** and each **Alternate Greeting** ask for one opening message that leaves your reply open. **Public Face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
 4. Edit the result, then click **Save**.
 
-The wand uses your default agent text connection, or your default text connection if there is none. A configured agent fallback connection still applies.
+The wand uses the model with the **Agents** job in **Connections**, or the **Main** model if there is none. If that model fails, the one you set under **If it fails** takes over.
 
 The wand replaces only the chosen field in your unsaved draft. If generation fails, your text stays. If you edit that field while waiting, or switch to another card, a late result does not overwrite your work. You do not need Professor Mari to use the wand.
 
