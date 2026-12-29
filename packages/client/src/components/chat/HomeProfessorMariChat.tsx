@@ -1124,6 +1124,7 @@ export function HomeProfessorMariChat({
         // renders the rows that changed.
         const normalizedMessages = keepUnchangedMessages(messagesRef.current, rows);
         setMessages(normalizedMessages);
+        messagesRef.current = normalizedMessages;
         let restoredContext: ProfessorMariAskContext | null = null;
         for (let index = normalizedMessages.length - 1; index >= 0; index -= 1) {
           const messageContext = getProfessorMariMessageContext(normalizedMessages[index]!);
@@ -1218,18 +1219,21 @@ export function HomeProfessorMariChat({
 
   /** A fresh thread about `context` ("+", or an arrival with no thread for its screen yet). The open one is kept. */
   const startMariThread = useCallback(
-    async (context: MariThreadContext | null) => {
+    async (context: MariThreadContext | null, options: { connectionId?: string; signal?: AbortSignal } = {}) => {
       const params = new URLSearchParams();
       // The ref, not the render's effectiveConnectionId: the first-load arrival starts a thread right
       // after restoring her connection, before a re-render, and the stale fallback (the default
       // connection, often a chat's small one) would move her thread onto it.
       const latest = latestConnectionSelectionRef.current;
       const connectionId =
-        latest && connectionOptions.some((connection) => connection.id === latest) ? latest : effectiveConnectionId;
+        options.connectionId ??
+        (latest && connectionOptions.some((connection) => connection.id === latest) ? latest : effectiveConnectionId);
       if (connectionId) params.set("connectionId", connectionId);
       if (context) params.set("contextKey", context.key);
       if (context?.label) params.set("contextLabel", context.label);
-      const chat = await api.post<Chat>(`/chats/internal/professor-mari/restart?${params.toString()}`);
+      const chat = await api.post<Chat>(`/chats/internal/professor-mari/restart?${params.toString()}`, undefined, {
+        signal: options.signal,
+      });
       setActiveChatId(chat.id);
       qc.setQueryData(chatKeys.detail(chat.id), chat);
       return chat;
@@ -1246,25 +1250,27 @@ export function HomeProfessorMariChat({
   const [routedArrivalRequest, setRoutedArrivalRequest] = useState(0);
   /** The thread an arrival offered "Continue here / New about ..." in, while that choice is open. */
   const [arrivalChoiceChatId, setArrivalChoiceChatId] = useState<string | null>(null);
-  const routeArrivalThread = useCallback(
-    async (currentId: string): Promise<string> => {
+  const pickArrivalThread = useCallback(
+    async (currentId: string, context: MariThreadContext, connectionId?: string): Promise<string> => {
       const request = arrivalAppendRequestRef.current;
-      const context = arrivalThreadRef.current;
-      if (!context || request <= handledArrivalRouteRef.current) return currentId;
       handledArrivalRouteRef.current = request;
+      // A question can be waiting for this, so a server that never answers counts as a failure below.
+      const signal = requestTimeoutSignal(15_000);
       try {
-        const threads = await api.get<ProfessorMariChatSummary[]>("/chats/internal/professor-mari/chats");
+        const threads = await api.get<ProfessorMariChatSummary[]>("/chats/internal/professor-mari/chats", { signal });
         rememberMariThreads(threads);
         const choice = chooseMariThread({
           threads: threads.map(readMariThread),
           contextKey: context.key,
           continuedThereId: continuedThereByContext.get(context.key),
         });
-        if (choice.kind === "new") return (await startMariThread(context)).id;
+        if (choice.kind === "new") return (await startMariThread(context, { connectionId, signal })).id;
         const targetId = choice.kind === "continue" ? choice.chatId : choice.recentChatId;
         setArrivalChoiceChatId(choice.kind === "ask" ? targetId : null);
         if (targetId !== currentId) {
-          const chat = await api.post<Chat>(`/chats/internal/professor-mari/chats/${targetId}/activate`);
+          const chat = await api.post<Chat>(`/chats/internal/professor-mari/chats/${targetId}/activate`, undefined, {
+            signal,
+          });
           setActiveChatId(chat.id);
           qc.setQueryData(chatKeys.detail(chat.id), chat);
         }
@@ -1278,6 +1284,17 @@ export function HomeProfessorMariChat({
       }
     },
     [qc, setActiveChatId, startMariThread],
+  );
+  /** Where the newest arrival belongs. Her window and a send can both ask; the first one picks for both (#12043). */
+  const arrivalTargetRef = useRef<Promise<string> | null>(null);
+  const routeArrivalThread = useCallback(
+    async (currentId: string, connectionId?: string): Promise<string> => {
+      const context = arrivalThreadRef.current;
+      if (context && arrivalAppendRequestRef.current > handledArrivalRouteRef.current)
+        arrivalTargetRef.current = pickArrivalThread(currentId, context, connectionId);
+      return (await arrivalTargetRef.current) ?? currentId;
+    },
+    [pickArrivalThread],
   );
 
   // #5073: attaching chat history needs a Mari workspace chat to attach TO; create one if the user
@@ -1486,6 +1503,8 @@ export function HomeProfessorMariChat({
           latestConnectionSelectionRef.current = restoredConnectionId;
         }
         const targetId = await routeArrivalThread(chat.id);
+        // An early send can have moved her on before this load's own answer came.
+        if (targetId !== chat.id) setActiveChatId(targetId);
         return loadMessages(targetId, {
           restoreFocus: () => !initialAskContextRef.current,
           // Asked for again when you sent something during the routing: this answer has neither question nor reply.
@@ -1508,6 +1527,7 @@ export function HomeProfessorMariChat({
     ensureProfessorMariChat,
     loadMessages,
     routeArrivalThread,
+    setActiveChatId,
     storedConnectionId,
     cachedThread,
     localizeUi,
@@ -2642,6 +2662,21 @@ export function HomeProfessorMariChat({
     const connections = (await qc.ensureQueryData(connectionListQuery)) as APIConnection[];
     return filterLanguageGenerationConnections(connections).some((connection) => connection.id === id) ? id : null;
   };
+  /**
+   * The thread a send goes to while an arrival still has to choose hers (#12043): the one the arrival picks, or
+   * `ownThreadId` for what belongs to the thread it was shown in.
+   */
+  const openThreadForSend = async (connectionId: string, ownThreadId: string | null) => {
+    await arrivalTargetRef.current;
+    const chat = await ensureProfessorMariChat(connectionId);
+    const targetId = ownThreadId ?? (await routeArrivalThread(chat.id, connectionId));
+    if (targetId === chat.id) return chat;
+    if (ownThreadId) await api.post(`/chats/internal/professor-mari/chats/${ownThreadId}/activate`);
+    const target = await ensureProfessorMariChat(connectionId);
+    setWorkspaceTimeline([]);
+    await loadMessages(target.id, { restoreFocus: false }).catch(() => undefined);
+    return target;
+  };
   const handleSubmit = async (
     overrideText?: string,
     overrideRecovery?: Pick<
@@ -2664,6 +2699,7 @@ export function HomeProfessorMariChat({
     retryPreset?: string,
   ) => {
     if (stopRequestRef.current) return;
+    const choosingThread = arrivalThread !== null && routedArrivalRequest < arrivalAppendRequest;
     const submittedPreset = retryPreset ?? shownMariAppearancePack(useUIStore.getState()).id;
     const text = (overrideText ?? draft).trim();
     const submittedAttachments = overrideRecovery?.attachments ?? attachments;
@@ -2715,6 +2751,8 @@ export function HomeProfessorMariChat({
       // Only the composer's own send queues. A chip or retry waits, and a command means now, so it keeps its draft.
       if (overrideText !== undefined || overrideRecovery || overrideContext !== undefined || !chatId) return;
       if (/^\/(restart|title)(\s|$)/iu.test(messageText)) return;
+      // The send before this one still waits for its thread, so there is no queue to join yet: this one stays yours.
+      if (sending && choosingThread && !workspaceTimelineActive) return;
       // Cleared first, like a normal send, so what you type next is never swept away with this one.
       setDraft("");
       setAttachments([]);
@@ -2797,7 +2835,7 @@ export function HomeProfessorMariChat({
     let runChatId: string | null = null;
     // Your newest question the server holds now: a different one after the failure means it saved this one
     // (an id, not a count, because the thread loads only its newest page).
-    let lastSavedUserId = messagesRef.current.findLast(isSavedUserMessage)?.id;
+    let lastSavedUserId: string | undefined;
     // A queued message's files live on the server, so a failure on one has its own way back (see the catch).
     let queuedMessageId = overrideRecovery?.pendingMessageId;
     let runningReplacement = overrideRecovery?.replacement;
@@ -2812,9 +2850,16 @@ export function HomeProfessorMariChat({
     // Cleared before the first wait: the box stays open during a send, so a second Enter here would queue this text
     // again, and clearing it later would wipe what you typed since. A retry or a chip sends its own text.
     try {
-      const chat = await ensureProfessorMariChat(connectionId);
+      // What you type goes where her window goes; a card, an answer or a Retry stays in the thread it was shown in.
+      const staysInThread = overrideText !== undefined || retryPreset !== undefined;
+      const chat = choosingThread
+        ? await openThreadForSend(connectionId, staysInThread ? chatId : null)
+        : await ensureProfessorMariChat(connectionId);
       runChatId = chat.id;
       if (presavedAfter !== null) presavedAfterRef.current = { chatId: chat.id, after: presavedAfter };
+      // After a move, the rows on screen can still be the thread's she was in before.
+      const ownRows = messagesRef.current.filter((message) => message.chatId === chat.id);
+      lastSavedUserId = ownRows.findLast(isSavedUserMessage)?.id;
       // The thread was still loading when you sent: ask the server, or a failed send cannot tell it was never saved.
       if (lastSavedUserId === undefined && loadedMessagesChatId !== chat.id) {
         lastSavedUserId = (await fetchMariThreadMessages(chat.id).catch(() => [] as Message[])).findLast(
@@ -2848,7 +2893,7 @@ export function HomeProfessorMariChat({
         // Place the question at the top once, in the same commit the message lands in.
         setTurnStartMessageId(localMessage.id);
       }
-      if (messagesRef.current.length === 0 && (chat.name ?? "") === PROFESSOR_MARI_DEFAULT_CHAT_NAME) {
+      if (ownRows.length === 0 && (chat.name ?? "") === PROFESSOR_MARI_DEFAULT_CHAT_NAME) {
         const autoTitle = buildProfessorMariAutoTitle(messageText);
         if (autoTitle) {
           // Best effort: a failed rename must never block the message.
