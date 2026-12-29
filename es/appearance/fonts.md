@@ -23,7 +23,7 @@ Antes de empezar: las fuentes van en una carpeta del servidor. El servidor es la
 
 1. Haz clic en **Open Fonts Folder** (Abrir carpeta de fuentes), junto al menú desplegable **Font**. Abre `data/fonts/` en el explorador de archivos de la computadora del servidor, no del dispositivo que estás usando. Desde un teléfono o una segunda computadora, busca tú mismo la carpeta `data/fonts/` del servidor.
 2. Copia tu archivo de fuente en ella.
-3. Recarga Marinara y ve a **Settings → Appearance → Text & Scale** (Configuración → Apariencia → Texto y escala).
+3. Ve a **Settings → Appearance → Text & Scale** (Configuración → Apariencia → Texto y escala).
 4. Abre el menú desplegable **Font**. Tu fuente está en la lista.
 5. Selecciónala. El texto de la app cambia al instante.
 

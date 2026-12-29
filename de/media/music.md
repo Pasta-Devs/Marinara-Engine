@@ -128,7 +128,7 @@ Dieselbe Auswahl **Apply to** erscheint, wenn du Music DJ zu einem Chat hinzufü
 
 ## Den Musikplayer bedienen
 
-Der **Music Player** ist am Desktop eine Plakette in der oberen Leiste und auf dem Handy ein verschiebbares Widget. Zum Ein- oder Ausblenden öffnest du **Settings → General → App Behavior** (Einstellungen → Allgemein → App-Verhalten) und schaltest **Music Player** um. Standardmäßig ist er an. Solange Music DJ nicht installiert ist, bleibt der Schalter aus und der Player ausgeblendet.
+Der **Music Player** ist am Desktop eine Plakette in der oberen Leiste und auf dem Handy ein verschiebbares Widget. Zum Ein- oder Ausblenden öffnest du **Settings → General → App Behavior** (Einstellungen → Allgemein → App-Verhalten) und schaltest **Music Player** um. Standardmäßig ist er an. Solange weder Music DJ noch Procedural Music installiert ist, bleibt der Schalter aus und der Player ausgeblendet.
 
 In einem frischen Profil startet die Quelle als **YouTube**. Ändern lässt sie sich über den runden Quellen-Umschalter am Player (Tooltip „Switch to ... player“), über die Schaltflächen **Music Player** im Editor oder über die **Music DJ**-Einstellungen eines Chats.
 

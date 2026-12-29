@@ -128,7 +128,7 @@ Ten sam wybór **Apply to** pojawia się przy dodawaniu agenta Music DJ do czatu
 
 ## Korzystanie z odtwarzacza muzyki
 
-**Music Player** to kafelek na górnym pasku na komputerze i przeciągany widget na telefonie. Żeby go pokazać lub ukryć, otwórz **Settings → General → App Behavior** (ustawienia, ogólne, zachowanie aplikacji) i przestaw przełącznik **Music Player**. Domyślnie jest włączony. Dopóki agent Music DJ nie jest zainstalowany, przełącznik pozostaje wyłączony, a odtwarzacz jest ukryty.
+**Music Player** to kafelek na górnym pasku na komputerze i przeciągany widget na telefonie. Żeby go pokazać lub ukryć, otwórz **Settings → General → App Behavior** (ustawienia, ogólne, zachowanie aplikacji) i przestaw przełącznik **Music Player**. Domyślnie jest włączony. Dopóki nie zainstalujesz agenta Music DJ lub Procedural Music, przełącznik pozostaje wyłączony, a odtwarzacz jest ukryty.
 
 W świeżym profilu źródłem jest na początku **YouTube**. Zmienisz je okrągłym przełącznikiem źródła na odtwarzaczu (podpowiedź "Switch to ... player"), przyciskami **Music Player** w edytorze albo w ustawieniach **Music DJ** w czacie.
 

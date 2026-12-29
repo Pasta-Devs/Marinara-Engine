@@ -128,7 +128,7 @@ La misma opción **Apply to** aparece cuando agregas Music DJ a un chat. La carp
 
 ## Usar el reproductor de música
 
-El **Music Player** es una etiqueta en la barra superior en escritorio y un widget arrastrable en móvil. Para mostrarlo u ocultarlo, abre **Settings → General → App Behavior** (Configuración → General → Comportamiento de la app) y activa o desactiva **Music Player**. Está activado de forma predeterminada. Hasta que se instala Music DJ, el interruptor queda desactivado y el reproductor, oculto.
+El **Music Player** es una etiqueta en la barra superior en escritorio y un widget arrastrable en móvil. Para mostrarlo u ocultarlo, abre **Settings → General → App Behavior** (Configuración → General → Comportamiento de la app) y activa o desactiva **Music Player**. Está activado de forma predeterminada. Hasta que se instala Music DJ o Procedural Music, el interruptor queda desactivado y el reproductor, oculto.
 
 En un perfil nuevo, la fuente empieza como **YouTube**. Cámbiala con el interruptor de fuente redondo del reproductor (tooltip "Switch to ... player"), los botones **Music Player** del editor o los ajustes de **Music DJ** de un chat.
 

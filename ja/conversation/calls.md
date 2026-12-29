@@ -164,7 +164,7 @@ Local Whisperが、自分の言語やアクセントで苦戦する場合は、�
 
 同じコンピューター上のサーバーは動作します。ネットワーク上の別のコンピューターのサーバーは、`.env`で`STT_LOCAL_URLS_ENABLED=true`を設定しない限り、拒否されます([サーバー設定リファレンス](../CONFIGURATION.md)を参照)。
 
-うまくいかなかった場合: **Test**の下のメッセージを読んでください。「Could not reach the speech-to-text server」は、アドレスが違うか、サーバーが停止しているという意味です。`STT_LOCAL_URLS_ENABLED`を挙げているメッセージは、サーバーが別のコンピューター上にあるという意味です。サーバーから返る数字のうち、401はたいていAPIキーの誤り、404はアドレスかモデル名の誤りです。通話がそれでもLocal Whisperを使う場合は、**Server URL**を消して入力し直してください。以前のバージョンで保存したアドレスは、オフのままになっていることがあります。それでも変わらない場合は、**Agents → Agent Organizer**からCallsをアップデートしてください。
+うまくいかなかった場合: **Test**の下のメッセージを読んでください。「Could not reach the speech-to-text server」は、アドレスが違うか、サーバーが停止しているという意味です。`STT_LOCAL_URLS_ENABLED`を挙げているメッセージは、サーバーが別のコンピューター上にあるという意味です。サーバーから返る数字のうち、401はたいていAPIキーの誤り、404はアドレスかモデル名の誤りです。**Server URL**の下に「Calls use Local Whisper, not this server.」と表示されている場合は、**Use this server**をクリックしてください。以前のバージョンで保存したアドレスは、オフのままになっていることがあります。通話がそれでもLocal Whisperを使う場合は、**Agents → Agent Organizer**からCallsをアップデートしてください。
 
 ## 設定とデフォルト
 

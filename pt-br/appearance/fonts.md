@@ -23,7 +23,7 @@ Antes de começar: as fontes ficam em uma pasta no servidor. O servidor é o com
 
 1. Clique em **Open Fonts Folder** (abrir a pasta de fontes), ao lado do menu suspenso **Font**. Ele abre `data/fonts/` no explorador de arquivos do computador do servidor, não no dispositivo que você está usando. De um celular ou de um segundo computador, localize por conta própria a pasta `data/fonts/` do servidor.
 2. Copie o arquivo de fonte para ela.
-3. Recarregue Marinara e vá para **Settings → Appearance → Text & Scale**.
+3. Vá para **Settings → Appearance → Text & Scale**.
 4. Abra o menu suspenso **Font**. A sua fonte está na lista.
 5. Selecione-a. O texto do aplicativo muda na hora.
 

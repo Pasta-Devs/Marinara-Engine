@@ -23,7 +23,7 @@
 
 1. 点击 **Font** 下拉菜单旁边的 **Open Fonts Folder**(打开字体文件夹)。它会在服务器电脑的文件管理器里打开 `data/fonts/`，而不是在你正在使用的设备上打开。从手机或另一台电脑连接时，自己找到服务器上的 `data/fonts/` 文件夹。
 2. 把字体文件复制进去。
-3. 重新加载 Marinara，然后进入 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文字与缩放)。
+3. 进入 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文字与缩放)。
 4. 打开 **Font** 下拉菜单，你的字体就在列表里。
 5. 选中它。应用里的文字会立刻换成这款字体。
 

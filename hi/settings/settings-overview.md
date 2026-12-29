@@ -57,7 +57,7 @@
 | **Chat Help button** | Conversation, Roleplay और Game चैट में **Help** बटन दिखाती है। डिफ़ॉल्ट: चालू। |
 | **Show Android status bar** | समय, बैटरी और नोटिफ़िकेशन के आइकन Marinara के ऊपर दिखते रखती है। सिर्फ़ Android ऐप में काम करती है। डिफ़ॉल्ट: बंद। |
 | **Achievements** | अचीवमेंट गिनती है, अनलॉक की सूचनाएँ दिखाती है, और Home का बुकमार्क और विजेट दिखाती है। [अचीवमेंट](../home/achievements.md) देखें। डिफ़ॉल्ट: चालू। |
-| **Music Player** | छोटा Music Player दिखाती है। इसके लिए **Agents → Agent Organizer** से **Music DJ** एजेंट चाहिए, और उसे इंस्टॉल करने तक यह स्विच धूसर रहता है। [Music DJ: Spotify, YouTube और लोकल म्यूज़िक](../media/music.md) देखें। डिफ़ॉल्ट: चालू। |
+| **Music Player** | छोटा Music Player दिखाती है। इसके लिए **Agents → Agent Organizer** से **Music DJ** या **Procedural Music** एजेंट चाहिए, और इनमें से एक इंस्टॉल करने तक यह स्विच धूसर रहता है। [Music DJ: Spotify, YouTube और लोकल म्यूज़िक](../media/music.md) देखें। डिफ़ॉल्ट: चालू। |
 
 **General → Search and Professor Mari** खोलकर आप वहीं ये सेटिंग्स बदल सकते हैं। Search और Mari के सेटिंग्स बटन भी इन्हीं कंट्रोल को अपनी-अपनी विंडो में खोलते हैं। [Professor Mari](../home/professor-mari.md) देखें।
 

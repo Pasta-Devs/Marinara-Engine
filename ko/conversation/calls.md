@@ -164,7 +164,7 @@ Local Whisper가 내 언어나 억양을 잘 알아듣지 못하면 음성을 �
 
 같은 컴퓨터에 있는 서버는 그대로 작동합니다. 네트워크의 다른 컴퓨터에 있는 서버는 `.env`에 `STT_LOCAL_URLS_ENABLED=true`를 설정하지 않으면 거부됩니다([서버 설정 참고 문서](../CONFIGURATION.md) 참고).
 
-작동하지 않는 경우: **Test** 아래의 메시지를 읽으세요. "Could not reach the speech-to-text server"는 주소가 잘못되었거나 서버가 꺼져 있다는 뜻입니다. `STT_LOCAL_URLS_ENABLED`가 들어 있는 메시지는 서버가 다른 컴퓨터에 있다는 뜻입니다. 숫자는 내 서버가 보낸 것입니다. 401은 보통 API 키가 틀렸다는 뜻이고, 404는 주소나 모델 이름이 틀렸다는 뜻입니다. 통화가 계속 Local Whisper를 쓴다면 **Server URL**을 지우고 다시 입력하세요. 이전 버전에서 저장한 주소는 아직 꺼져 있을 수 있습니다. 그래도 해결되지 않으면 **Agents** → **Agent Organizer**에서 Calls를 업데이트하세요.
+작동하지 않는 경우: **Test** 아래의 메시지를 읽으세요. "Could not reach the speech-to-text server"는 주소가 잘못되었거나 서버가 꺼져 있다는 뜻입니다. `STT_LOCAL_URLS_ENABLED`가 들어 있는 메시지는 서버가 다른 컴퓨터에 있다는 뜻입니다. 숫자는 내 서버가 보낸 것입니다. 401은 보통 API 키가 틀렸다는 뜻이고, 404는 주소나 모델 이름이 틀렸다는 뜻입니다. **Server URL** 아래에 "Calls use Local Whisper, not this server."가 보이면 **Use this server**를 클릭하세요. 이전 버전에서 저장한 주소는 아직 꺼져 있을 수 있습니다. 그래도 통화가 계속 Local Whisper를 쓴다면 **Agents** → **Agent Organizer**에서 Calls를 업데이트하세요.
 
 ## 설정과 기본값
 
