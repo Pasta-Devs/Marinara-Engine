@@ -1,5 +1,6 @@
 // Conversation video messages in the Gallery (#7651 follow-ups): the empty Videos tab only offers Video and Animate
-// when they exist, and a confirmed prompt review closes before the long clip request.
+// when they exist, and a confirmed prompt review closes before the long clip request. Roleplay and Game scene videos
+// run on the default Video model when the chat has none of its own (#12010).
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { chatSettingsDrawer, openChatSettingsTool } from "./chat-settings-tools.js";
@@ -8,6 +9,11 @@ import { seedUIState } from "./ui-state-fixture.js";
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 test.beforeEach(async ({ page }) => {
   await seedUIState(page, {
@@ -137,3 +143,71 @@ test("a confirmed video prompt review closes before the clip is made", async ({ 
     await request.delete(`/api/characters/${characterId}`);
   }
 });
+
+for (const mode of ["roleplay", "game"] as const) {
+  test(`Animate illustration in ${mode} uses the default Video model`, async ({ page, request }) => {
+    const chatResponse = await request.post("/api/chats", {
+      data: { name: `${mode} default video`, mode, characterIds: [] },
+    });
+    const chatId = ((await chatResponse.json()) as { id: string }).id;
+    const saveMetadata = async (data: Record<string, unknown>) =>
+      expect((await request.patch(`/api/chats/${chatId}/metadata`, { data })).ok()).toBeTruthy();
+    // The list is stubbed: another spec may set a default Video model on the shared server meanwhile.
+    let connections: Array<Record<string, unknown>> = [];
+    try {
+      await saveMetadata({
+        enableAgents: true,
+        activeAgentIds: ["illustrator"],
+        ...(mode === "game" && {
+          gameId: "default-video-fixture",
+          gameSessionStatus: "active",
+          gameSessionNumber: 1,
+          gameIntroPresented: true,
+          enableSpriteGeneration: true,
+          gameSceneVideosEnabled: true,
+        }),
+      });
+      await request.post(`/api/chats/${chatId}/messages`, { data: { role: "assistant", content: "A lantern sways." } });
+      const upload = await request.post(`/api/gallery/${chatId}/upload`, {
+        multipart: { file: { name: "lantern.png", mimeType: "image/png", buffer: PNG } },
+      });
+      expect(upload.ok(), await upload.text()).toBeTruthy();
+      await mockInstalledIllustrator(page);
+      await page.route("**/api/connections", (route) => route.fulfill({ json: connections }));
+      const asked: string[] = [];
+      await page.route("**/generate-scene-video", async (route) => {
+        asked.push(new URL(route.request().url()).pathname);
+        await route.fulfill({ status: 400, json: { error: "The fixture makes no clip." } });
+      });
+
+      const animate = async () => {
+        await page.addInitScript((id) => localStorage.setItem("marinara-active-chat-id", id), chatId);
+        await page.goto("/");
+        await openChatSettingsTool(page, "gallery");
+        const drawer = chatSettingsDrawer(page, "gallery");
+        await expect(drawer.getByRole("button", { name: "Download gallery image" })).toHaveCount(1);
+        return drawer.getByRole("button", { name: "Animate gallery illustration" });
+      };
+      // Neither the chat nor the Video job has a model: the message says what is missing and nothing is sent.
+      await (await animate()).click({ force: true });
+      await expect(page.getByText(/^Choose a (?:Scene Video provider|Video Generation connection)/)).toBeVisible();
+      expect(asked).toEqual([]);
+
+      connections = [
+        { id: "video", name: "Default", provider: "video_generation", model: "", defaultForAgents: "true" },
+      ];
+      await (await animate()).click({ force: true });
+      await expect
+        .poll(() => asked)
+        .toEqual([mode === "game" ? "/api/game/generate-scene-video" : "/api/gallery/generate-scene-video"]);
+
+      // "Enable Scene Videos" off, as in a new game: no video buttons, whatever the default is.
+      if (mode === "game") {
+        await saveMetadata({ gameSceneVideosEnabled: false });
+        await expect(await animate()).toHaveCount(0);
+      }
+    } finally {
+      await request.delete(`/api/chats/${chatId}?force=true`);
+    }
+  });
+}
