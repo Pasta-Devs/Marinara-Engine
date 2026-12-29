@@ -77,6 +77,8 @@ export interface ToldThrow {
   own: string[];
   /** What it brought whoever did it besides, for the player's list. */
   gains?: Omit<GameFightResult, "to">;
+  /** The same in words for the Game Master: a footing lost, strength got back. */
+  self?: string;
 }
 
 /** What one move of a foe writes. */
@@ -456,7 +458,11 @@ function effects(
       .join(", ");
     found.set(was.id, {
       said: said.join(", "),
-      harm: dealt - healed,
+      // (some blows fell a lesser foe whatever its health: it stood on with 1 left)
+      harm:
+        down && !card
+          ? Math.max(dealt - healed, rulesetCombatHealth(definition, definition.combat!, was).value)
+          : dealt - healed,
       sheet,
       shown: {
         ...(attacks.length
@@ -928,6 +934,7 @@ export async function throwToldRound(input: {
             const at = new Map<string, ToldEffect>();
             let cost: string[] = [];
             let gains: ToldThrow["gains"];
+            let selfSaid = "";
             for (const targetIds of groups) {
               const what = `${one.id}:${option.id}:${nth}${area || option.kind === "attack" ? "" : `:${targetIds[0]}`}`;
               try {
@@ -970,7 +977,15 @@ export async function throwToldRound(input: {
                   cost = spent;
                 } else if (self) {
                   cost = self.sheet;
-                  if (self.shown?.points) gains = { points: self.shown.points };
+                  // (a Despair that opened the attacker to attack was on the sheet with no word of it)
+                  const { points, now } = self.shown ?? {};
+                  if (points || now?.length) {
+                    gains = {
+                      ...(points ? { points } : {}),
+                      ...(now?.length ? { now } : {}),
+                    };
+                    selfSaid = self.said;
+                  }
                 }
               } catch (error) {
                 logger.debug(error, "[game/narrated] A party member's action could not be thrown");
@@ -978,7 +993,8 @@ export async function throwToldRound(input: {
             }
             if (nth === 0 && once.length && !several && option.kind === "attack")
               start = withoutConditions(definition, origin, one.id, once);
-            if (at.size || cost.length) throws.push({ at, own: cost, ...(gains ? { gains } : {}) });
+            if (at.size || cost.length)
+              throws.push({ at, own: cost, ...(gains ? { gains } : {}), ...(selfSaid ? { self: selfSaid } : {}) });
             const after = several && last?.combatants.find(({ id }) => id === one.id);
             if (after)
               start = {
@@ -1381,8 +1397,10 @@ export function toldRoundText(round: ToldRound): string {
       ({ name, down, actions, ready }) =>
         `- ${name}${down ? " is down and does nothing." : ready ? ` (first ${ready.join(" and ")}, as the player wrote, which leaves them their action in this same reply; everything else here already counts it):` : ":"}${actions
           .map((one) => {
-            const said = one.throws.map(({ at }, nth) => {
-              const text = throwText(at, nameOf, one.side === "foe" ? foes : 0);
+            const said = one.throws.map(({ at, self }, nth) => {
+              const text =
+                throwText(at, nameOf, one.side === "foe" ? foes : 0) +
+                (self ? `, and for ${name} themselves: ${self}` : "");
               const more = one.strikes > 1 && nth === one.strikes ? "with one more action: " : "";
               return one.throws.length > 1
                 ? `${more}${ordinal(nth)} ${one.strikes > 1 ? "attack" : "use"} ${text}`
