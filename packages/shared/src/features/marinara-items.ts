@@ -2709,8 +2709,14 @@ const STORY_NOT_GEAR_WORDS = [
 /** Words that say what an accessory does, and the accessory kind each points at (ranked kinds end in "-"). */
 const STORY_ACCESSORY_KINDS: ReadonlyArray<readonly [string, string]> = [
   // The specific effects first: a "Ring of Fire Resistance" wards off fire, not every spell.
-  ...ELEMENT_WARDS.map(([element]) => [element, `ward-${element}`] as const),
-  ...STATUS_GUARDS.map(([status]) => [status, `guard-${status}`] as const),
+  ...ELEMENT_WARDS.flatMap(([element, word]) => [
+    [element, `ward-${element}`] as const,
+    [word.toLowerCase(), `ward-${element}`] as const,
+  ]),
+  ...STATUS_GUARDS.flatMap(([status, word]) => [
+    [status, `guard-${status}`] as const,
+    [word.toLowerCase(), `guard-${status}`] as const,
+  ]),
   ...Object.entries(STAT_WORDS).flatMap(([stat, word]) => [
     [stat, `charm-${stat}-`] as const,
     [word!.toLowerCase(), `charm-${stat}-`] as const,
@@ -2759,6 +2765,20 @@ export function marinaraStoryGearFor(
     .flatMap((word) => (word.includes("-") ? [word, ...word.split("-").filter(Boolean)] : [word]))
     .flatMap((word) => (/[^s]s$/.test(word) ? [word, word.slice(0, -1)] : [word]));
   if (words.some((word) => STORY_NOT_GEAR_WORDS.includes(word))) return undefined;
+  // Armour first when it is what the name is: "Fire-resistant Ring Mail" is mail, whatever its rings are
+  // said to do, and a "Leather Bracelet" is still a bracelet.
+  // The head noun is the last word before "of", "from" or "with" ("Leather Bracelet of Strength").
+  const plain = name
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, " ")
+    .trim()
+    .split(" ");
+  const cut = plain.findIndex((word, index) => index > 0 && ["of", "from", "with"].includes(word));
+  const head = (cut > 0 ? plain.slice(0, cut) : plain).at(-1)?.replace(/([^s])s$/, "$1") ?? "";
+  if (!STORY_ACCESSORY_WORDS.includes(head) && head !== "shield" && head !== "buckler") {
+    const armour = marinaraLegacyGearFor(name, tier, place);
+    if (armour?.slot === "armor") return armour;
+  }
   // A shield is a Guard's accessory; jewellery and charms need a word for what they do. A name that
   // says neither (ring mail) is left to the weapon and armour words.
   const kind = words.some((word) => word === "shield" || word === "buckler")
