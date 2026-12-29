@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "f8b1f23d22d420f696460000b65e6403d1bcca47",
+  "sourceCommit": "b4e96bd5bed54544bed1891328020eb3a3ac5193",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "media/scene-video.md",
-      "sha256": "7f49b25006e3ea2735523222ff23fa389d5bab5c0c036cc69571e876b88e6331",
-      "bytes": 31920
+      "sha256": "53164db3a4b12e25df36ef6ab813e43019aa10dee305cade79d3f742fda31ccb",
+      "bytes": 32633
     },
     {
       "path": "media/style-profiles.md",

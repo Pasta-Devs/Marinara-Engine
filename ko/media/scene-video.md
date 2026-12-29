@@ -89,6 +89,8 @@ Gallery 위쪽 동작 줄의 **Video**는 `/video`와 마찬가지로 가장 최
 
 ### Game Mode에서
 
+시작하기 전에: **Chat Settings → Agents → Illustrator**(채팅 설정 → 에이전트 → Illustrator)에서 **Enable Scene Videos**를 켜세요. 새 게임에서는 꺼져 있으며, 꺼져 있는 동안에는 Gallery에 동영상 버튼이 없습니다.
+
 1. **Images**에 그림이 하나 이상 있는지 확인하세요. **Illustrate**(이미지 생성)를 쓰거나 그림을 업로드하세요.
 2. Gallery 위쪽 동작 줄에서 **Video**를 클릭하세요.
 3. **Review image and video prompts**가 켜져 있다면(**Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)) 프롬프트를 확인하거나 수정한 뒤 **Generate**(생성)를 클릭하세요. 취소하면 요청이 시작되지 않습니다.
@@ -154,7 +156,7 @@ Game Mode에는 장면 동영상을 만드는 곳이 하나 더 있습니다. �
 2. **Generate video**(영상 생성) 버튼("Generate a scene video from the latest illustration")을 클릭하세요.
 3. 준비되면 가장 최근 클립이 그곳에서 재생됩니다.
 
-**Generate video**는 게임에 동영상 모델과 장면 일러스트가 모두 있을 때까지 비활성 상태입니다. 너무 일찍 클릭하면 "Choose a Video Generation connection in Game Settings first."(게임에 쓸 동영상 모델을 설정하세요)나 "Generate a scene illustration before generating a scene video."가 표시될 수 있습니다. 클립 생성이 실패하면 패널에 "Scene video generation failed."가 표시됩니다. 다시 시도하고, 계속 실패하면 키를 확인하세요.
+**Generate video**는 **Enable Scene Videos**가 켜져 있을 때 표시됩니다. 장면 일러스트와 동영상 모델(게임 자체 모델 또는 기본 **Video** 모델)이 모두 있을 때까지 비활성 상태입니다. Gallery에서는 "Choose a Video Generation connection in Game Settings first."(게임에 쓸 동영상 모델을 고르거나 기본 모델을 지정하세요)나 "Generate a scene illustration before generating a scene video."가 표시될 수 있습니다. 클립 생성이 실패하면 패널에 "Scene video generation failed."가 표시됩니다. 다시 시도하고, 계속 실패하면 키를 확인하세요.
 
 ## 채팅에 쓸 동영상 모델 고르기
 
@@ -184,7 +186,7 @@ Game Mode 채팅을 만들 때는 설정 마법사의 **Features** 단계에서 
 
 ### "Choose a Video Generation connection"
 
-채팅에 동영상 모델이 없습니다. **Chat Settings → Agents → Scene Videos**를 열고 모델을 고르세요. 목록이 비어 있으면 **Connections**에서 하나를 추가하세요.
+채팅에 동영상 모델이 없고 기본 모델도 없습니다. **Chat Settings → Agents → Scene Videos**를 열고 모델을 고르거나 [기본 모델을 지정](#make-it-the-default-video-model)하세요. 목록이 비어 있으면 **Connections**에서 하나를 추가하세요.
 
 ### "Add or generate a gallery image before generating a scene video"
 

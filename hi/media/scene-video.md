@@ -89,6 +89,8 @@ Gallery के ऊपर एक्शन पंक्ति का **Video** स
 
 ### Game Mode में
 
+शुरू करने से पहले: **Chat Settings → Agents → Illustrator** (चैट सेटिंग्स → एजेंट → Illustrator) में **Enable Scene Videos** चालू करें। नए गेम में यह बंद रहता है, और बंद रहने पर Gallery में वीडियो के बटन नहीं दिखते।
+
 1. पक्का करें कि **Images** में कम से कम एक तस्वीर है। **Illustrate** इस्तेमाल करें या कोई तस्वीर अपलोड करें।
 2. Gallery के ऊपर एक्शन पंक्ति में **Video** पर क्लिक करें।
 3. अगर **Review image and video prompts** चालू है (**Settings → Images & Video → Overall Generations**), तो प्रॉम्प्ट देखें या बदलें और **Generate** पर क्लिक करें। कैंसिल करने पर कोई रिक्वेस्ट शुरू नहीं होती।
@@ -154,7 +156,7 @@ Game Mode में सीन वीडियो बनाने की एक �
 2. **Generate video** पर क्लिक करें ("Generate a scene video from the latest illustration")।
 3. सबसे नई क्लिप तैयार होते ही वहीं चलती है।
 
-जब तक गेम के पास वीडियो मॉडल और सीन इलस्ट्रेशन, दोनों न हों, **Generate video** निष्क्रिय रहता है। बहुत जल्दी क्लिक करने पर "Choose a Video Generation connection in Game Settings first." (गेम के लिए वीडियो मॉडल सेट करें) या "Generate a scene illustration before generating a scene video." दिख सकता है। क्लिप फ़ेल हो जाए, तो पैनल में "Scene video generation failed." दिखता है। दोबारा कोशिश करें, और बार-बार फ़ेल हो तो अपनी कुंजी जाँचें।
+**Generate video** तब दिखता है जब **Enable Scene Videos** चालू हो। जब तक सीन इलस्ट्रेशन और वीडियो मॉडल (गेम का अपना या डिफ़ॉल्ट **Video** मॉडल), दोनों न हों, यह निष्क्रिय रहता है। Gallery में "Choose a Video Generation connection in Game Settings first." (गेम के लिए वीडियो मॉडल चुनें या डिफ़ॉल्ट सेट करें) या "Generate a scene illustration before generating a scene video." दिख सकता है। क्लिप फ़ेल हो जाए, तो पैनल में "Scene video generation failed." दिखता है। दोबारा कोशिश करें, और बार-बार फ़ेल हो तो अपनी कुंजी जाँचें।
 
 ## चैट के लिए वीडियो मॉडल चुनना
 
@@ -184,7 +186,7 @@ Game Mode में Gallery और Game Assets से बनने वाले 
 
 ### "Choose a Video Generation connection"
 
-आपकी चैट में कोई वीडियो मॉडल नहीं है। **Chat Settings → Agents → Scene Videos** खोलें और कोई मॉडल चुनें। लिस्ट खाली हो, तो **Connections** में एक जोड़ें।
+आपकी चैट में कोई वीडियो मॉडल नहीं है और कोई डिफ़ॉल्ट भी नहीं है। **Chat Settings → Agents → Scene Videos** खोलें और कोई मॉडल चुनें, या [डिफ़ॉल्ट सेट करें](#make-it-the-default-video-model)। लिस्ट खाली हो, तो **Connections** में एक जोड़ें।
 
 ### "Add or generate a gallery image before generating a scene video"
 

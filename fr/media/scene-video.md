@@ -89,6 +89,8 @@ Le clip terminé se lit directement sous la dernière réponse, même si l'image
 
 ### En Game Mode
 
+Avant de commencer : active **Enable Scene Videos** sous **Chat Settings → Agents → Illustrator** (réglages du chat → agents → Illustrator). Dans une nouvelle partie, ce réglage est désactivé et, tant qu'il l'est, la galerie n'affiche aucun bouton vidéo.
+
 1. Vérifie qu'au moins une image se trouve sous **Images**. Utilise **Illustrate** (illustrer) ou téléverse une image.
 2. Clique sur **Video** dans la rangée d'actions en haut de la galerie.
 3. Si **Afficher les prompts médias avant l'envoi** est activé (**Paramètres → Images et vidéo → Générations en général**), relis ou modifie le prompt et clique sur **Generate** (générer). Annuler ne lance aucune requête.
@@ -154,7 +156,7 @@ Game Mode propose un second endroit pour créer une vidéo de scène : **Game As
 2. Clique sur **Generate video** (générer une vidéo), décrit par "Generate a scene video from the latest illustration".
 3. Le clip le plus récent s'y lit dès qu'il est prêt.
 
-**Generate video** reste inactif tant que la partie n'a pas à la fois un modèle vidéo et une illustration de scène. Si tu cliques trop tôt, tu peux voir "Choose a Video Generation connection in Game Settings first." (définis un modèle vidéo pour la partie) ou "Generate a scene illustration before generating a scene video." Si un clip échoue, le panneau affiche "Scene video generation failed." Réessaie, et vérifie ta clé si l'échec se répète.
+**Generate video** apparaît quand **Enable Scene Videos** est activé. Il reste inactif tant qu'il n'y a pas une illustration de scène et un modèle vidéo, celui de la partie ou le modèle **Video** par défaut. Dans la galerie, tu peux voir "Choose a Video Generation connection in Game Settings first." (choisis un modèle vidéo pour la partie ou définis un modèle par défaut) ou "Generate a scene illustration before generating a scene video." Si un clip échoue, le panneau affiche "Scene video generation failed." Réessaie, et vérifie ta clé si l'échec se répète.
 
 ## Choisir un modèle vidéo pour un chat
 
@@ -184,7 +186,7 @@ L'agent Storyboard téléchargeable transforme une scène en une suite d'images-
 
 ### "Choose a Video Generation connection"
 
-Ton chat n'a pas de modèle vidéo. Ouvre **Chat Settings → Agents → Scene Videos** et choisis-en un. Si la liste est vide, ajoutes-en un sous **Connections**.
+Ton chat n'a pas de modèle vidéo et il n'y a pas de modèle par défaut. Ouvre **Chat Settings → Agents → Scene Videos** et choisis-en un, ou [définis un modèle par défaut](#make-it-the-default-video-model). Si la liste est vide, ajoutes-en un sous **Connections**.
 
 ### "Add or generate a gallery image before generating a scene video"
 

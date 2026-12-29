@@ -89,6 +89,8 @@ Seedance должен получить референсное изображен
 
 ### В Game Mode
 
+Перед началом: включите **Enable Scene Videos** в **Chat Settings → Agents → Illustrator** (настройки чата → агенты → Illustrator). В новой игре эта настройка выключена, и пока она выключена, в галерее нет кнопок видео.
+
 1. Проверьте, что на вкладке **Images** есть хотя бы одна картинка. Используйте **Illustrate** (проиллюстрировать) или загрузите картинку.
 2. Нажмите **Video** в строке действий вверху галереи.
 3. Если включено **Показывать промпты медиа перед отправкой**, просмотрите или измените промпт и нажмите **Generate** (создать). Отмена не запускает запрос.
@@ -154,7 +156,7 @@ Seedance должен получить референсное изображен
 2. Нажмите **Generate video** (создать видео; "Generate a scene video from the latest illustration").
 3. Когда новый ролик готов, он проигрывается там же.
 
-**Generate video** остается неактивной, пока у игры нет и видеомодели, и иллюстрации сцены. При слишком раннем нажатии можно увидеть "Choose a Video Generation connection in Game Settings first." (задайте для игры видеомодель) или "Generate a scene illustration before generating a scene video." Если ролик не получился, панель показывает "Scene video generation failed." Повторите попытку, а при повторных сбоях проверьте ключ.
+**Generate video** появляется, когда включена настройка **Enable Scene Videos**. Кнопка остается неактивной, пока нет иллюстрации сцены и видеомодели, собственной модели игры или модели **Video** по умолчанию. В галерее можно увидеть "Choose a Video Generation connection in Game Settings first." (выберите видеомодель для игры или задайте модель по умолчанию) или "Generate a scene illustration before generating a scene video." Если ролик не получился, панель показывает "Scene video generation failed." Повторите попытку, а при повторных сбоях проверьте ключ.
 
 ## Выбор видеомодели для чата
 
@@ -184,7 +186,7 @@ Seedance должен получить референсное изображен
 
 ### "Choose a Video Generation connection"
 
-У чата нет видеомодели. Откройте **Chat Settings → Agents → Scene Videos** и выберите ее. Если список пуст, добавьте модель в **Connections**.
+У чата нет видеомодели, и модель по умолчанию не задана. Откройте **Chat Settings → Agents → Scene Videos** и выберите ее или [задайте модель по умолчанию](#make-it-the-default-video-model). Если список пуст, добавьте модель в **Connections**.
 
 ### "Add or generate a gallery image before generating a scene video"
 

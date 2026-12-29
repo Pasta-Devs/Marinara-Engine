@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "f8b1f23d22d420f696460000b65e6403d1bcca47",
+  "sourceCommit": "b4e96bd5bed54544bed1891328020eb3a3ac5193",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "media/scene-video.md",
-      "sha256": "b45748adf9e6985378d804b95ff6189dd9582b9524495a77f26c73b918fdbb84",
-      "bytes": 19066
+      "sha256": "01a0e6e87b77bb3718f907c5b4737bc2fc750fb60c38ae663495bdc166bacb4d",
+      "bytes": 19495
     },
     {
       "path": "media/style-profiles.md",
