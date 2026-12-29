@@ -20,6 +20,12 @@ directory.
 - **Update the glossary in the same PR as the pack change** whenever an edit
   sets a new precedent (a new term, a new label-gloss ruling, a typography
   call). A glossary that lags its pack is worse than none.
+- **English interface names use small letters after the first word** since
+  2026-12-29 (Engine #12079): "Chat settings", "Tracker panel", "Add
+  connection". The glossaries and their quotes still show the older spelling,
+  such as "Chat Settings". Write such a name as the app's `en.json` has it now.
+  Names of agents, products, people and guides keep their capitals. The
+  translations of these names do not change.
 - **Provenance:** these are second-generation documents, re-derived 2026-09-01
   from three sources — the shipped packs, each pack's original PR decision
   write-up, and the terminology notes of the 2026-09-01 mirror cycle — after
