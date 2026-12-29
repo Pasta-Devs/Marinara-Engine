@@ -25,11 +25,11 @@ You can type `/narrator`, `/narrate` or `/nar` instead of `/guided`. In a group 
 
 When you regenerate, Marinara can use the text in your message box as the direction for the new reply.
 
-1. Open **Settings → General → Input & Editing** and turn on **Use drafts to guide replies**. It is off by default.
+1. Open **Settings → General → Input & editing** and turn on **Use drafts to guide replies**. It is off by default.
 2. In a chat, type a direction in the message box but do not send it.
 3. Click **Regenerate** on the AI message. With text in the box, the button is labeled **Regenerate (guided)**.
 
-Your direction stays in the box afterward, so you can adjust it and regenerate again. To clear it instead, turn off **Keep guidance after regenerating** in **Settings → General → Input & Editing**.
+Your direction stays in the box afterward, so you can adjust it and regenerate again. To clear it instead, turn off **Keep guidance after regenerating** in **Settings → General → Input & editing**.
 
 If it did not work: the button must be labeled **Regenerate (guided)**. If it says only **Regenerate**, the setting is off or the box is empty.
 
@@ -42,14 +42,14 @@ Marinara saves the direction that shaped a reply.
 1. Click the **Stored guidance** icon (a scroll) on the AI message.
 2. A window titled **Stored guidance** shows the direction.
 
-The window shows where the direction came from: **/guided**, **Guided regenerate**, or **Game start** (Game Mode setup). For `/guided` and guided-regenerate directions, **Copy /guided** copies a ready-to-use `/guided` command you can paste into another chat.
+The window shows where the direction came from: **/guided**, **Guided regenerate**, or **Game start** (Game mode setup). For `/guided` and guided-regenerate directions, **Copy /guided** copies a ready-to-use `/guided` command you can paste into another chat.
 
 ## Remove stored guidance
 
 1. Click the **Stored guidance** icon (a scroll) on the AI message.
 2. Click **Remove guidance**.
 
-The window closes. On a guided regenerate or `/guided` reply the scroll icon goes away too. The reply you are looking at keeps its text. The next **Regenerate** writes a new swipe without the direction. Other swipes of the message keep their own guidance. A **Game start** direction cannot be removed, because it comes from Game Mode setup.
+The window closes. On a guided regenerate or `/guided` reply the scroll icon goes away too. The reply you are looking at keeps its text. The next **Regenerate** writes a new swipe without the direction. Other swipes of the message keep their own guidance. A **Game start** direction cannot be removed, because it comes from Game mode setup.
 
 ## Write your reply with Impersonate
 
@@ -74,7 +74,7 @@ A posted message counts as your turn, so agents and trackers run on it as they d
 
 A draft goes into your message box instead of the chat. It is not saved and nothing runs until you send it: no character reply, no agents, no trackers, and no world-state changes.
 
-1. Open **Chat Settings** in a Roleplay chat and find the **Impersonate** section.
+1. Open **Chat settings** in a Roleplay chat and find the **Impersonate** section.
 2. Set **Result goes to** to **Message draft**. The default is **Post**.
 3. Type `/impersonate` and a direction if you want one, then press <kbd>Enter</kbd>.
 
@@ -100,17 +100,17 @@ With **Use CYOA as direction** on and **Result goes to** set to **Message draft*
 
 ### The Impersonate settings
 
-These settings apply to every `/impersonate` in all your chats, on every window and device. Open **Chat Settings** in a Roleplay chat and find the **Impersonate** section. See [Chat Settings](chat-settings.md) for how to open the panel.
+These settings apply to every `/impersonate` in all your chats, on every window and device. Open **Chat settings** in a Roleplay chat and find the **Impersonate** section. See [Chat settings](chat-settings.md) for how to open the panel.
 
 | Control | What it does |
 | --- | --- |
 | **Result goes to** | **Post** adds the message to the chat right away. **Message draft** writes it into your message box to edit and send yourself. See [Write a draft first](#write-a-draft-first). Default: **Post**. |
-| **Prompt Template** | An optional instruction sent every time you impersonate. If left empty, the chat's own prompt or the built-in default is used. It supports `{{user}}`, `{{persona_description}}` and `{{impersonate_direction}}`, placeholders Marinara replaces with real text. Pick **Built-in default** to read the default, **Copy built-in default to edit** to start a copy, **Save as** to keep a named template, and **Delete template** to remove one. |
+| **Prompt template** | An optional instruction sent every time you impersonate. If left empty, the chat's own prompt or the built-in default is used. It supports `{{user}}`, `{{persona_description}}` and `{{impersonate_direction}}`, placeholders Marinara replaces with real text. Pick **Built-in default** to read the default, **Copy built-in default to edit** to start a copy, **Save as** to keep a named template, and **Delete template** to remove one. |
 | **Preset** | A prompt preset for impersonate replies only. Default: **Use chat default**. See [Presets](../prompts/presets.md). |
 | **Connection** | The model for impersonate replies, such as a cheaper or faster one. Default: **Use chat default**. You can also pick **Random**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md). |
 | **Skip agents** | Skips agents (trackers, lorebook routers and similar helpers) during impersonate. This makes Impersonate faster and prevents it from changing world state. Off by default. A draft always skips them. See [Agents](../agents/agents-overview.md). |
-| **Send Public Faces** | In Roleplay chats, a character with a **Public Face** appears in the impersonate prompt with only their name and Public Face, so the reply is based only on what your persona could know. The Public Face replaces everything else the card sends: Description, Personality, Backstory, Appearance, Scenario, System Prompt, example dialogue, RPG attributes, Post-History Instructions and Depth Prompt. A character with an empty Public Face is sent with the full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still insert that content. The chat's **Send Public Face** switch does not apply here, so your own persona is sent in full. **Regenerate** keeps the setting the message was written with. Off by default. See [Personality & story](../characters/creating-and-editing-characters.md#personality--story). |
-| **Use CYOA as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to draft** is on in **Settings → General → Input & Editing**, a click only adds the text to your message box and this setting has no effect. |
+| **Send public faces** | In Roleplay chats, a character with a **Public face** appears in the impersonate prompt with only their name and public face, so the reply is based only on what your persona could know. The public face replaces everything else the card sends: Description, Personality, Backstory, Appearance, Scenario, System prompt, example dialogue, RPG attributes, Post-history instructions and Depth prompt. A character with an empty public face is sent with the full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still insert that content. The chat's **Send public face** switch does not apply here, so your own persona is sent in full. **Regenerate** keeps the setting the message was written with. Off by default. See [Personality & story](../characters/creating-and-editing-characters.md#personality--story). |
+| **Use CYOA as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to draft** is on in **Settings → General → Input & editing**, a click only adds the text to your message box and this setting has no effect. |
 
 ### Set a prompt for one chat
 
@@ -127,7 +127,7 @@ To go back to the default, type `/impersonate_prompt reset`. The alias is `/imp_
 
 Quick replies add one-click **Send** alternatives, so you do not need to type a slash command.
 
-1. Open **Settings → General → Input & Editing**.
+1. Open **Settings → General → Input & editing**.
 2. Turn on **Quick replies**. It is off by default.
 3. Expand it to pick which actions appear. Once it is on, all three actions are on by default.
 
@@ -143,7 +143,7 @@ With one action on, its button sits next to **Send**. With more than one, they c
 
 A custom quick reply is your own button that sends a fixed text: a message, a macro such as `{{random}}`, or a slash command such as `/continue`.
 
-1. Open **Settings → General → Input & Editing** and turn on **Quick replies**.
+1. Open **Settings → General → Input & editing** and turn on **Quick replies**.
 2. Under **Custom quick replies**, click **Add**.
 3. Type the button's name in **Button label**.
 4. Type what it sends in the box below (**Message, macro, or /slash command to send**).

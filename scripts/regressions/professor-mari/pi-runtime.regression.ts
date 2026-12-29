@@ -2149,7 +2149,7 @@ try {
     const saved = await lastAssistant(partialRun.chat.id);
     assert.ok(saved);
     assert.match(saved.content, /^I found the first record and\n\n/u);
-    assert.match(saved.content, /Raise Max Output Tokens/u);
+    assert.match(saved.content, /Raise Max output tokens/u);
     assert.deepEqual(
       await replayedAssistantText(partialRun.chat.id),
       [saved.content],

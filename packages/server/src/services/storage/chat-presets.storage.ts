@@ -49,10 +49,10 @@ const ADVANCED_MEMORY_CHAT_KEYS = ["knowledgeStarts", "knowledgeConfirmed", "nar
  * their prompt templates, as each chat has them.
  */
 const CHAT_SETUP_AGENT_IDS = new Set(["knowledge-retrieval", "knowledge-router", "lorebook-keeper", "expression"]);
-/** `scene…` keys that are Chat Settings a profile carries, unlike the rest of a chat's scene state. */
+/** `scene…` keys that are Chat settings a profile carries, unlike the rest of a chat's scene state. */
 const PROFILE_SCENE_SETTING_KEYS = new Set(["sceneVideoConnectionId", "sceneVideoFirstFrame"]);
 /**
- * Settings edited against the chat's connection. Advanced Parameters can send options another provider
+ * Settings edited against the chat's connection. Advanced parameters can send options another provider
  * rejects, such as OpenRouter routing, and image captioning without a value uses the chat's own
  * connection's defaults, so updating other chats changes these only in chats on the profile's connection.
  */
@@ -380,7 +380,7 @@ export function createChatPresetsStorage(db: DB) {
       const source = await storage.getById(id);
       if (!source) return null;
       return storage.create({
-        name: newName ?? `${source.name} Copy`,
+        name: newName ?? `${source.name} copy`,
         mode: source.mode,
         settings: source.settings,
       });
@@ -398,7 +398,7 @@ export function createChatPresetsStorage(db: DB) {
      *
      * `asFollower` refreshes a chat after its profile was saved: it skips a chat that no longer
      * follows the profile and sets only CHAT_PROFILE_FOLLOWER_SYNC_KEYS, as an apply by hand would
-     * (Advanced Parameters and image captioning only on the profile's connection, schedules only when
+     * (Advanced parameters and image captioning only on the profile's connection, schedules only when
      * the profile has a value, agents minus the ones each chat sets up).
      * Every other key, the connection, the prompt preset and the recent-chat order stay the chat's own.
      *
@@ -522,7 +522,7 @@ export function createChatPresetsStorage(db: DB) {
           : chatPresetVariablesFor(preset.settings, nextPromptPresetId);
         if (presetChoices) newMetadata.presetChoices = presetChoices;
         if (!options.asFollower && options.keepModel) {
-          // Advanced Parameters and image captioning come from the profile only on the profile's Model, as for followers.
+          // Advanced parameters and image captioning come from the profile only on the profile's Model, as for followers.
           const onProfileConnection = (chatRow.connectionId ?? null) === (preset.settings.connectionId ?? null);
           for (const key of [...CHAT_MODEL_PICK_KEYS, ...(onProfileConnection ? [] : CONNECTION_SETTING_KEYS)]) {
             if (Object.prototype.hasOwnProperty.call(currentMetadata, key)) newMetadata[key] = currentMetadata[key];

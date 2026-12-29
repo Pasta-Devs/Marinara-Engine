@@ -185,7 +185,7 @@ const englishLocale = JSON.parse(
     [sliceError("persona-stats", { personaCustomFields: {} }), "Persona custom fields must be a JSON array"],
     [sliceError("persona-stats", { status: 4 }), "Status must be text"],
     [sliceError("persona-stats", { personaOutfit: [] }), "Outfit must be text"],
-    [sliceError("custom-tracker", {}), "Custom tracker fields must be a JSON array"],
+    [sliceError("custom-tracker", {}), "Custom Tracker fields must be a JSON array"],
     [sliceError("inventory-tracker", null), "Inventory Tracker data must be a JSON object"],
     [
       sliceError("inventory-tracker", { currencies: [] }),

@@ -457,7 +457,7 @@ await part("data", "a connection to the stand-in provider, a character and a cha
 });
 
 await part("cold start", "a cold start with data: the process anew", async () => {
-  assert.ok(await click(page, "Skip Tutorial"), "the first start shows the tutorial");
+  assert.ok(await click(page, "Skip tutorial"), "the first start shows the tutorial");
   await waitFor("the question after the tutorial", () => answerNo(page));
   // As a person leaves: the app goes to the background, and its process ends later.
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
@@ -481,7 +481,7 @@ await part("cold start", "a cold start with data: the process anew", async () =>
   note(JSON.stringify(report.coldStart));
   const secret = await secretCookie(page);
   assert.ok(secret && secret.value !== firstSecret, "a new process has a new secret");
-  soft(!(await click(page, "Skip Tutorial")), "the client's settings outlived the process");
+  soft(!(await click(page, "Skip tutorial")), "the client's settings outlived the process");
 });
 
 await part(
@@ -755,7 +755,7 @@ await part(
         return true;
       })()`);
     }
-    await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Download Backup");
+    await clickThrough(page, "More", "Settings", "Data", "Backup & restore", "Download backup");
     const asked = Date.now();
     const { result: backup, frameMs } = await whileDrawing(() => savedFile(/^marinara-backup-.*\.zip$/));
     const savedAfterMs = Math.round(backup.writtenAt - asked);
@@ -768,7 +768,7 @@ await part(
     // With the game assets the Engine ships, a profile is above the size for JSON (APP_SETTINGS in core/core-page.mjs), so
     // the client offers a ZIP. Without them it leaves as JSON, and the ZIP held all of that. The core lists its files as
     // it starts, and copies the assets there only once.
-    await clickThrough(page, "Export Profile", "Marinara Native", "Export ZIP");
+    await clickThrough(page, "Export profile", "Marinara native", "Export ZIP");
     const zip = await savedFile(/^marinara-profile.*\.zip$/);
     const find = `run-as ${PACKAGE} find files/engine/data/game-assets -type f`;
     const gameAssets = adb("shell", find).split(/\r?\n/);
@@ -776,7 +776,7 @@ await part(
     adb("shell", `${find} ! -name '.*' -delete`);
     startApp("--es", "core", "restart");
     await ready(before + 1);
-    await clickThrough(page, "Export Profile", "Marinara Native");
+    await clickThrough(page, "Export profile", "Marinara native");
     const json = await savedFile(/^marinara-profile.*\.json$/);
     const [large, small] = [profileIn(zip.bytes), profileIn(json.bytes)];
     assert.ok(js(small.tables.characters).includes("Ada"), "the profile has Ada");
@@ -959,7 +959,7 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
   rmBackup(join(out, name));
   // As for a file that a browser saved, so that the picker lists it.
   adb("shell", "content call --method scan_volume --uri content://media --arg external_primary");
-  await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Import Profile");
+  await clickThrough(page, "More", "Settings", "Data", "Backup & restore", "Import profile");
   await tapView(name, "text");
   const asked = Date.now();
   await waitFor("the import's question", () =>

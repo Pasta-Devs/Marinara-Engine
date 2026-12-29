@@ -34,8 +34,8 @@ export function buildRoleplayVideoSettingLine(
 }
 
 /**
- * The video prompt for a Roleplay clip, written by the chat's Prompt Model with a Roleplay video director and the
- * video connection's Video Prompting Instructions, which decide its format. With a picture the Gallery animation
+ * The video prompt for a Roleplay clip, written by the chat's Prompt model with a Roleplay video director and the
+ * video connection's Video prompting instructions, which decide its format. With a picture the Gallery animation
  * director continues it; without one the Clip Director describes the scene. Every Roleplay clip that has no prompt
  * written to those instructions yet goes through here.
  */
@@ -52,7 +52,7 @@ export async function writeRoleplayClipDirection(
     /** The picture the clip starts from, when there is one. */
     referenceImagePrompt?: string;
     characterNames: string[];
-    /** Attach Card Appearance for videos: the people's appearance details to build in (formatVideoAppearanceDetails). */
+    /** Attach card appearance for videos: the people's appearance details to build in (formatVideoAppearanceDetails). */
     appearanceDetails?: string;
     withoutPicture: boolean;
     debugMode?: boolean;
@@ -74,8 +74,8 @@ export async function writeRoleplayClipDirection(
       resolveBaseUrl,
     });
   } catch (err) {
-    logger.warn(err, "[roleplay-clip-writer] Prompt Model is unavailable for chat %s", args.chat.id);
-    throw new ChatVideoError(400, "Choose a text Prompt Model or main chat connection before making a Roleplay clip.");
+    logger.warn(err, "[roleplay-clip-writer] Prompt model is unavailable for chat %s", args.chat.id);
+    throw new ChatVideoError(400, "Choose a text prompt model or main chat connection before making a Roleplay clip.");
   }
   const { videoConn, runtime } = args.setup;
   const messages = await buildRoleplayVideoDirectionMessages(createPromptOverridesStorage(db), {
@@ -127,15 +127,15 @@ export async function writeRoleplayClipDirection(
       502,
       err instanceof Error && err.message.trim()
         ? err.message.trim()
-        : "The Roleplay animation Prompt Model failed to plan this clip.",
+        : "The Roleplay animation prompt model failed to plan this clip.",
     );
   }
   if (!prompt) {
     throw new ChatVideoError(
       502,
       finishReason === "length"
-        ? "The Roleplay animation Prompt Model used its whole response budget before writing the clip. Try a model that thinks less, or shorter Video Prompting Instructions."
-        : "The Roleplay animation Prompt Model returned an empty direction.",
+        ? "The Roleplay animation prompt model used its whole response budget before writing the clip. Try a model that thinks less, or shorter Video prompting instructions."
+        : "The Roleplay animation prompt model returned an empty direction.",
     );
   }
   logDebugOverride(debug, "[debug/roleplay-clip-writer] prompt:\n%s", prompt);

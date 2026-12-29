@@ -19,7 +19,7 @@ for (const theme of ONE_THEME) {
     await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
     await page.goto("/");
     const activity = page.getByRole("button", { name: "Activity overview", exact: true });
-    const schedule = page.getByRole("button", { name: "Character Schedule Manager", exact: true });
+    const schedule = page.getByRole("button", { name: "Character schedule manager", exact: true });
     await expect(schedule).toBeVisible();
     await page.screenshot({ path: info.outputPath(`schedule-${theme}.png`), animations: "disabled" });
     // Sample both rectangles in one frame while the mobile sidebar is entering.

@@ -10,7 +10,7 @@ The **Accounts** tab of the panel lists your accounts. Each account shows its pi
 
 Click an account's row to fold its models away, and click again to show them. Marinara remembers which accounts you folded.
 
-At the top of the **Accounts** tab, **Add** opens **Add account** and **Import / Export** opens **Import / Export Connections** (see [Export and import](#export-and-import)). The search box, **Search N models**, filters the list as you type. **Sort accounts**, next to it, sorts the accounts: **Manual order** (drag to reorder), **A-Z**, **Z-A**, **Newest**, or **Oldest**. **New Folder** adds a folder (see [Folders](#folders)).
+At the top of the **Accounts** tab, **Add** opens **Add account** and **Import / Export** opens **Import / Export connections** (see [Export and import](#export-and-import)). The search box, **Search N models**, filters the list as you type. **Sort accounts**, next to it, sorts the accounts: **Manual order** (drag to reorder), **A-Z**, **Z-A**, **Newest**, or **Oldest**. **New folder** adds a folder (see [Folders](#folders)).
 
 **More actions** (three dots) next to the search box has these items:
 
@@ -50,7 +50,7 @@ Each account shows its service's icon. The icons come with Marinara and are neve
 
 ## Starred models
 
-A star marks the models you want to find fast. Starred models are listed under **Starred** near the top of every model picker: the **Model for** windows of the **Jobs** tab, **Model for this chat**, and the model fields in **Chat Settings** and the agent editor.
+A star marks the models you want to find fast. Starred models are listed under **Starred** near the top of every model picker: the **Model for** windows of the **Jobs** tab, **Model for this chat**, and the model fields in **Chat settings** and the agent editor.
 
 To star a model, click its star in the account's **Add model** list, or choose **Star** in the model's **⋯** menu. Giving a model a job also saves it.
 
@@ -105,7 +105,7 @@ A folder can have an icon and a color. To rename or delete a folder, open its **
 Shuffle lets a chat pick a different model each time it writes a reply. Use it to spread requests across several services or models.
 
 1. Click **⋯** on each model you want in the pool and choose **Add to Shuffle**.
-2. In a chat, open **Model for this chat** from the chat input, or **Chat Settings → Connection → Model**, and choose **Shuffle**.
+2. In a chat, open **Model for this chat** from the chat input, or **Chat settings → Connection → Model**, and choose **Shuffle**.
 
 Each reply then picks a random model from your Shuffle pool.
 
@@ -113,13 +113,13 @@ Each reply then picks a random model from your Shuffle pool.
 
 Every model in the pool has the same chance unless you give the models weights. Use weights when one model should write most replies and the others should add variety.
 
-1. Open **Settings → Advanced → Features** and turn on **Weighted Shuffle**.
+1. Open **Settings → Advanced → Features** and turn on **Weighted shuffle**.
 2. In a chat, open **Model for this chat** and choose **Shuffle**.
 3. Type a weight in the box next to each model in the pool, then press <kbd>Enter</kbd> or click outside the box.
 
 A model's chance is its weight divided by the total of all the weights. With weights 1, 4 and 2, the three models write on average 1, 4 and 2 of every 7 replies. The percentage next to each box shows that share. A model that is waiting for review, or whose account is off or needs a key, shows **Skipped** instead of a percentage, because Shuffle does not pick it. Point at **Skipped** to see why.
 
-A new model starts at 1. A weight can be any number from 0.001 to 1000. A number outside that range changes to the nearest one, so 0 becomes 0.001. A share under 0.1% shows as `<0.1%`. To take a model out of the pool, untick it. When you turn **Weighted Shuffle** off, the weights are kept but not used, and every model has the same chance again.
+A new model starts at 1. A weight can be any number from 0.001 to 1000. A number outside that range changes to the nearest one, so 0 becomes 0.001. A share under 0.1% shows as `<0.1%`. To take a model out of the pool, untick it. When you turn **Weighted shuffle** off, the weights are kept but not used, and every model has the same chance again.
 
 If the model a reply picked fails and **Main** has an **If it fails** model, that model writes the reply instead. A notice names the model that failed and a short reason, such as "key rejected", "rate limited", or "not found", with the error code when the service sent one. The reply keeps a small **Fallback** label. Tap it, or point at it, to see the same line again.
 

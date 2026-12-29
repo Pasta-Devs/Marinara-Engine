@@ -188,7 +188,7 @@ async function startRequests() {
  */
 async function closeWelcomes() {
   for (let tries = 0; tries < 3; tries += 1) {
-    await click(page, "Skip Tutorial");
+    await click(page, "Skip tutorial");
     await answerNo(page);
     await click(page, "Got it");
     await sleep(700);
@@ -814,7 +814,7 @@ const savedFile = (seen, name) =>
 await part("saves", "a backup (the link that works once), a link, an export and a page's own file, saved", async () => {
   const seen = (await reached()).length;
   const place = await page.run("(window.qcStays = true, location.href)");
-  await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Download Backup");
+  await clickThrough(page, "More", "Settings", "Data", "Backup & restore", "Download backup");
   const asked = Date.now();
   const backup = await savedFile(seen, /^marinara-backup-.*\.zip$/);
   const savedAfterMs = Date.now() - asked;

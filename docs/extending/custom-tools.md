@@ -4,13 +4,13 @@ A custom tool (also called a function) lets the AI run a small action during a c
 
 Function calling means the AI asks the app to run an action and then uses the result in its reply. Marinara already ships built-in tools such as dice rolls, lorebook search and game state updates. Your custom tools work next to them. A custom tool is not attached to a character card. You turn it on for a chat, or attach it to an agent (a helper that runs alongside your chat).
 
-> **Note:** Tools need a connection that supports them. Claude and Grok subscription connections ignore tool definitions, so **Chat Settings** shows a notice and disables the tool controls for them. Text commands and dice tags still work.
+> **Note:** Tools need a connection that supports them. Claude and Grok subscription connections ignore tool definitions, so **Chat settings** shows a notice and disables the tool controls for them. Text commands and dice tags still work.
 
 ## Create a tool
 
-Before you start, open the **Presets** panel from the top bar. Tools live on its **Tools** tab. If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Server & Updates → Admin Access**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
+Before you start, open the **Presets** panel from the top bar. Tools live on its **Tools** tab. If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Server & updates → Admin access**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
 
-For a first try, pick **Static Result**: it needs nothing else.
+For a first try, pick **Static result**: it needs nothing else.
 
 <a id="creating-a-tool"></a>
 
@@ -19,7 +19,7 @@ For a first try, pick **Static Result**: it needs nothing else.
 3. Type a name in lowercase snake_case, such as `check_weather`. This is the exact name the AI calls. It starts with a lowercase letter, then uses lowercase letters, numbers and underscores.
 4. Fill in **Description**. Write it as an instruction to the AI, because the AI reads it to decide when to call the tool. Example: `Get the current weather for a city the user names.`
 5. Add any parameters the tool needs (see [Add parameters](#add-parameters)).
-6. Pick an **Execution Type**: **Static Result**, **Webhook** or **Script**.
+6. Pick an **Execution type**: **Static result**, **Webhook** or **Script**.
 7. Fill in the field for that type (see [Choose an execution type](#choose-an-execution-type)).
 8. Click **Save**. A green **Saved** flash appears near the button.
 
@@ -34,7 +34,7 @@ Rules for names and descriptions:
 The buttons at the top of the **Tools** tab are:
 
 - **Add**, which creates a tool
-- **Import / Export**, which opens the **Import / Export Tools** window
+- **Import / Export**, which opens the **Import / Export tools** window
 
 Below them, **Search tools** matches tool names and descriptions. **More actions** (**…**) next to it has **Select tools** and **Export tools to ZIP** (greyed out when you have no tools).
 
@@ -48,7 +48,7 @@ Drag a tool by its handle to reorder the list. The order is for display only. Yo
 
 ### Organize tools in folders
 
-1. Click **New Folder** and name the folder.
+1. Click **New folder** and name the folder.
 2. Click the folder icon on a tool row to open **Move to folder**.
 3. Pick the folder. To move a tool out, pick **No folder (top level)**.
 
@@ -68,25 +68,25 @@ With folders, the list is grouped by folder. Click **Manual order** to see the f
 
 Parameters are the inputs the AI sends when it calls your tool. Each has a name, a type, a required flag and a description.
 
-1. In the **Parameters** group, click **Add Parameter**.
+1. In the **Parameters** group, click **Add parameter**.
 2. Type a name, such as `city`.
 3. Pick a type: `string`, `number`, `boolean`, `array` or `object`.
 4. Turn on **Required** if the AI must always send this value.
 5. Write a description that tells the AI what the value means, such as `The city name to look up, such as Tokyo.`
 
-Add more rows with **Add Parameter**, or remove a row with its minus button. A row with an empty name is dropped when you save.
+Add more rows with **Add parameter**, or remove a row with its minus button. A row with an empty name is dropped when you save.
 
 If the AI never seems to call an imported tool, its parameters may be invalid, and the app then skips the tool without telling you. Delete the parameters and add them again by hand.
 
 ## Choose an execution type
 
-### Static Result
+### Static result
 
-A **Static Result** tool returns the same text every time. It needs no outside service. Its card reads **Returns a fixed string when called.**
+A **Static result** tool returns the same text every time. It needs no outside service. Its card reads **Returns a fixed string when called.**
 
-The one field is **Static Result**, a multi-line box. If you leave it empty, the tool returns `OK`.
+The one field is **Static result**, a multi-line box. If you leave it empty, the tool returns `OK`.
 
-Example: a tool named `store_hours` with no parameters and this **Static Result**:
+Example: a tool named `store_hours` with no parameters and this **Static result**:
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -135,11 +135,11 @@ Script tools are off by default. If your server has not turned them on, the **Sc
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
-When the phone app runs Marinara on the phone itself, turn on **Run custom script tools** in **Settings → Advanced → Custom Script Tools** instead. It applies at once.
+When the phone app runs Marinara on the phone itself, turn on **Run custom script tools** in **Settings → Advanced → Custom script tools** instead. It applies at once.
 
-The one field is **Script Body**. The script reads `args` (the values the AI sent) and must `return` a result. `JSON`, `Math` and `Date` are available.
+The one field is **Script body**. The script reads `args` (the values the AI sent) and must `return` a result. `JSON`, `Math` and `Date` are available.
 
-Example: a tool named `add_numbers` with two required number parameters `x` and `y`, and this **Script Body**:
+Example: a tool named `add_numbers` with two required number parameters `x` and `y`, and this **Script body**:
 
 ```js
 const result = args.x + args.y;
@@ -165,7 +165,7 @@ If it did not work: when the **Script** card is greyed out, ask the admin to set
 - the chat mode
 - the active persona name and the character names
 - saved chat variables
-- in Game Mode, the game state
+- in Game mode, the game state
 
 This lets a tool personalize its result without the AI passing all that data.
 
@@ -173,35 +173,35 @@ This lets a tool personalize its result without the AI passing all that data.
 
 Creating a tool does not make the AI use it. You also turn tool use on for the chat.
 
-1. Open a chat, then open **Chat Settings**.
-2. Open the **Function Calling** section (wrench icon).
-3. Turn on **Enable Tool Use**. Its description reads **Allow AI to call functions (dice rolls, game state, etc.)**. It is off by default for a new chat.
+1. Open a chat, then open **Chat settings**.
+2. Open the **Function calling** section (wrench icon).
+3. Turn on **Enable tool use**. Its description reads **Allow AI to call functions (dice rolls, game state, etc.)**. It is off by default for a new chat.
 4. Check it works: ask the AI something your tool answers, such as "What are your store hours?" for the `store_hours` example. The reply should use the tool's text.
 
-With **Enable Tool Use** on and nothing added below it, the chat can use every globally enabled tool it supports: the built-in tools plus each custom tool whose switch is on in the **Tools** tab. Game chats also need **Let the GM search lore** for `search_lorebook`.
+With **Enable tool use** on and nothing added below it, the chat can use every globally enabled tool it supports: the built-in tools plus each custom tool whose switch is on in the **Tools** tab. Game chats also need **Let the GM search lore** for `search_lorebook`.
 
-> **Note:** A few built-in tools stay off until you tick them, even with **Enable Tool Use** on. `web_fetch` is one, because it lets the AI choose which web address to read. The Spotify tools work the same way.
+> **Note:** A few built-in tools stay off until you tick them, even with **Enable tool use** on. `web_fetch` is one, because it lets the AI choose which web address to read. The Spotify tools work the same way.
 
 To limit a chat to a chosen set:
 
-1. Click **Add Functions**. A picker opens with a search box that matches tool names only.
+1. Click **Add functions**. A picker opens with a search box that matches tool names only.
 2. Check the tools you want. The list mixes built-in and custom tools. Each check applies at once.
 
-Once you add any tools, only those tools work in that chat. **New Custom Function** beside **Add Functions** opens the tool editor.
+Once you add any tools, only those tools work in that chat. **New custom function** beside **Add functions** opens the tool editor.
 
 Game chats can use a separate connection for tool planning. See [Optional tool planning and lore searches](../game/getting-started.md#optional-tool-planning-and-lore-searches) for its cost and behavior.
 
-If it did not work: confirm **Enable Tool Use** is on, the tool is in the chat's list if you added specific tools, and the tool's switch in the **Tools** tab is on. A clearer **Description** and clearer parameter descriptions help the AI decide when to call it.
+If it did not work: confirm **Enable tool use** is on, the tool is in the chat's list if you added specific tools, and the tool's switch in the **Tools** tab is on. A clearer **Description** and clearer parameter descriptions help the AI decide when to call it.
 
 ## Attach tools to an agent
 
 You can also give a tool to an agent instead of a chat.
 
 1. Open the **Agents** panel and open an agent.
-2. Open its **Tools / Function Calling** group.
+2. Open its **Tools / Function calling** group.
 3. Turn on the tools that agent may use.
 
-You still turn on **Enable Tool Use** in the chat's **Function Calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).
+You still turn on **Enable tool use** in the chat's **Function calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).
 
 ## Export and import tools
 

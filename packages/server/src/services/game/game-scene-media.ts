@@ -361,8 +361,6 @@ export function createSceneVideos(db: DB) {
       model,
       resolution,
       promptLimits,
-      minDurationSeconds,
-      maxDurationSeconds,
       publicReferenceUpload,
       comfyWorkflow,
       comfyLoras,
@@ -378,10 +376,7 @@ export function createSceneVideos(db: DB) {
     const fallbackDurationSeconds = hasStoredDefaults
       ? activeVideoDefaults.durationSeconds
       : videoSettings.sceneVideoDurationSeconds;
-    const durationSeconds = Math.min(
-      maxDurationSeconds,
-      Math.max(minDurationSeconds, Math.trunc(input.durationSeconds ?? fallbackDurationSeconds)),
-    );
+    const durationSeconds = videoRuntime.fitDuration(input.durationSeconds ?? fallbackDurationSeconds);
     const aspectRatio = input.aspectRatio ?? activeVideoDefaults.aspectRatio;
 
     const latestState = await createGameStateStorage(db)

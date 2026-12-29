@@ -96,7 +96,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
           const heading = wizard.getByRole("heading", { level: 4 }).first();
           const previous = await heading.innerText();
           await wizard.getByRole("button", { name: "Next", exact: true }).click();
-          const choices = page.getByRole("dialog", { name: "Configure Preset Variables", exact: true });
+          const choices = page.getByRole("dialog", { name: "Configure preset variables", exact: true });
           await expect
             .poll(
               async () =>

@@ -43,6 +43,8 @@ export type ByoRefusal =
   | "listing_failed"
   // A GGUF repository, but no file says it is a decision model this engine can serve.
   | "not_decision_gguf"
+  // It says it is a decision model, but of a kind the pinned llama.cpp is too old for.
+  | "needs_newer_runtime"
   // A GGUF repository with several quantizations and none of the usual ones, or not
   // the one asked for after the colon.
   | "no_gguf_quant"
@@ -239,11 +241,16 @@ async function inspectGgufRepo(
       return { refusal: "valen_runtime_mismatch" };
     runtime = "valen_gguf";
     declares = `a Valen decision model for runtime ${String(manifest.runtime.version)}`;
-  } else if (header.decisionType && LLAMA_SYSTEMONE_DECISION_TYPES.has(header.decisionType)) {
+  } else if (
+    header.decisionType &&
+    LLAMA_SYSTEMONE_DECISION_TYPES.has(header.decisionType) &&
+    // Clef 2 declares Clef's decision type on an architecture of its own, which llama.cpp loads from b13298.
+    header.architecture !== "clef2"
+  ) {
     runtime = "llama_systemone";
     declares = `decision type ${header.decisionType} (${header.architecture ?? "unknown architecture"})`;
   } else {
-    return { refusal: "not_decision_gguf" };
+    return { refusal: header.decisionType ? "needs_newer_runtime" : "not_decision_gguf" };
   }
 
   const extras = licenceFiles(files);

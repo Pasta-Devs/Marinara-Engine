@@ -311,6 +311,7 @@ const ACTIVE_ENTRY_TABLES = [
  */
 export type ActiveEntriesRead = {
   key?: string;
+  books?: ReadonlyArray<{ id: string; chatId?: string | null; sourceAgentId?: string | null }>;
   entries?: Array<ReturnType<typeof parseEntryRow>>;
 };
 
@@ -1069,7 +1070,10 @@ export function createLorebooksStorage(db: DB) {
       }
 
       const bookIds = relevantBooks.map((b) => b.id);
-      if (bookIds.length === 0) return [];
+      if (bookIds.length === 0) {
+        if (read) Object.assign(read, { key, books: [], entries: [] });
+        return [];
+      }
       const excludedVectorBookIds = new Set(
         relevantBooks.filter((book) => book.excludeFromVectorization).map((book) => book.id),
       );
@@ -1102,7 +1106,7 @@ export function createLorebooksStorage(db: DB) {
         disabledFolderIds.size === 0
           ? parsed
           : parsed.filter((e) => !e.folderId || !disabledFolderIds.has(e.folderId as string));
-      if (read && key !== undefined) Object.assign(read, { key, entries });
+      if (read) Object.assign(read, { key, books: relevantBooks, entries });
       return entries;
     },
 
@@ -1804,7 +1808,7 @@ export function createLorebooksStorage(db: DB) {
      * Deep-clone a folder into the same lorebook: the folder itself, its entries,
      * and its entire subtree of sub-folders (with their entries). The clone is
      * created as a sibling of the original (same parent); only the root copy is
-     * renamed "<name> (Copy)" — sub-folders keep their names. Folder and entry
+     * renamed "<name> (copy)" — sub-folders keep their names. Folder and entry
      * order is preserved within each group. Returns the new root folder.
      *
      * Folders are created top-down so each parent exists before its children, and
@@ -1854,7 +1858,7 @@ export function createLorebooksStorage(db: DB) {
         const isRoot = folder.id === root.id;
         const newParentId = isRoot ? root.parentFolderId : (idMap.get(folder.parentFolderId as string) ?? null);
         const created = (await this.createFolder(lorebookId, {
-          name: isRoot ? `${folder.name} (Copy)` : folder.name,
+          name: isRoot ? `${folder.name} (copy)` : folder.name,
           enabled: folder.enabled,
           parentFolderId: newParentId,
         })) as { id: string } | null;

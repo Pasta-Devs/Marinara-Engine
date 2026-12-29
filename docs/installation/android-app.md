@@ -54,7 +54,7 @@ The app asks for the camera when you tap **Scan**. On Android 17 and newer, Andr
 
 ### Switch between your phone and another device
 
-The app opens the Marinara you used last. To switch, go to **Settings → Advanced → Engine in This App**. Tap **Connect to another device** when Marinara runs on your phone, or **Switch Engine** when it runs on another device. You can also touch and hold the app's icon and tap **Change server**.
+The app opens the Marinara you used last. To switch, go to **Settings → Advanced → Engine in this app**. Tap **Connect to another device** when Marinara runs on your phone, or **Switch Engine** when it runs on another device. You can also touch and hold the app's icon and tap **Change server**.
 
 ## What works differently on a phone
 
@@ -62,9 +62,9 @@ Some things do not run when Marinara runs on the phone itself.
 
 | Not on a phone                                                                     | What you can do                                                                                            |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The Built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                              |
+| The built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                              |
 | Claude, ChatGPT and Grok subscriptions                                             | Use an API key. The subscriptions need a program on a computer.                                            |
-| Agents without a phone version, such as Calls, Noodle and Slurp                    | Look in **Agent Organizer**. It shows **No phone version yet** on them.                                    |
+| Agents without a phone version, such as Calls, Noodle and Slurp                    | Look in **Agent organizer**. It shows **No phone version yet** on them.                                    |
 | Downloading character cards and lorebooks inside Marinara                          | Download the file in your browser, then [import it](../characters/import-export.md#importing-a-character). |
 | Making sprites, removing backgrounds and editing pictures                          | Do it on a computer.                                                                                       |
 | Importing a whole SillyTavern folder                                               | Import characters, chats, presets and lorebooks one by one.                                                |
@@ -72,17 +72,17 @@ Some things do not run when Marinara runs on the phone itself.
 | Extensions from other people                                                       | Use a Marinara on a computer. The ones Professor Mari writes for you on the phone do run.                  |
 | Multiplayer, GIF search, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                              |
 
-Custom tools that run a script work on the phone, but they are off at first. Turn on **Run custom script tools** in **Settings → Advanced → Custom Script Tools**.
+Custom tools that run a script work on the phone, but they are off at first. Turn on **Run custom script tools** in **Settings → Advanced → Custom script tools**.
 
 When the app shows a Marinara on another device, that device does the work. Only separate windows are missing then.
 
-When Marinara runs on the phone itself, you can turn off two background downloads in **Settings → Advanced → Background Requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
+When Marinara runs on the phone itself, you can turn off two background downloads in **Settings → Advanced → Background requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
 
-When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is, for example, **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**. Other services that you set up yourself, such as the [Discord mirror](../integrations/discord-mirror.md) or a custom tool's webhook, get no question.
+When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is, for example, **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat settings**, under **Translation**. Other services that you set up yourself, such as the [Discord mirror](../integrations/discord-mirror.md) or a custom tool's webhook, get no question.
 
 ### Change the app's icon
 
-Open **Settings → Appearance → App Style** and pick one under **App icon**. The home screen shows it a few seconds after you leave the app. The change closes the app, so it starts anew the next time you open it. See [App icon](../appearance/appearance-settings.md#app-icon).
+Open **Settings → Appearance → App style** and pick one under **App icon**. The home screen shows it a few seconds after you leave the app. The change closes the app, so it starts anew the next time you open it. See [App icon](../appearance/appearance-settings.md#app-icon).
 
 ### Leave the app during a reply
 
@@ -91,7 +91,7 @@ You can use another app or lock the phone while Marinara writes a reply. It fini
 To get a notification when the reply is ready:
 
 1. Open **Settings → General → Notifications**.
-2. Under **System Notifications**, turn on **Generation completions**. Android asks whether the app may send you notifications.
+2. Under **System notifications**, turn on **Generation completions**. Android asks whether the app may send you notifications.
 3. Tap **Allow**.
 
 The notification shows who wrote and "Open Marinara to read it." Tap it to open the app. If you did not allow notifications, you can still allow them for Marinara Engine in Android's settings.
@@ -102,7 +102,7 @@ Do not swipe the app away from the list of recent apps, and do not tap **Stop** 
 
 ## Update the app
 
-The app does not look for new versions by itself. To see the version you have, open **Settings → Advanced → App Version**.
+The app does not look for new versions by itself. To see the version you have, open **Settings → Advanced → App version**.
 
 If you installed the app from Google Play, Google Play updates it. If you installed the file from GitHub:
 
@@ -119,8 +119,8 @@ If the app shows a Marinara on another device, update Marinara there too. See [U
 
 Your data is in the app's private storage, which no other app can read. Android deletes it when you remove the app or use **Clear storage**. Automatic backups are in the same storage, so they are deleted with it.
 
-1. Open **Settings → Data → Backup & Restore**.
-2. Tap **Download Backup**. The app saves a ZIP file in Downloads.
+1. Open **Settings → Data → Backup & restore**.
+2. Tap **Download backup**. The app saves a ZIP file in Downloads.
 3. Copy the file to another device.
 
 > **Warning:** A backup holds your saved API keys and the file that unlocks them. Never share it.
@@ -139,8 +139,8 @@ Before you start, [install the app](#install-the-app). Free some space: the impo
 
 1. Start Marinara in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone. If you changed `PORT` or `HOST` or set a certificate (`SSL_CERT`), open the address that Termux prints after `Local browser URL` instead. If that line is missing, open the one after `Starting Marinara Engine on`.
    If you use the Termux APK, tap **Open in browser** on its launcher, then **Retry connection**. Do not use the APK's own window, because it cannot save the backup.
-2. Wait until Marinara has finished its replies and pictures. Then open **Settings → Data → Backup & Restore** and tap **Download Backup**. Chrome saves a file named `marinara-backup-` and the date in Downloads.
-3. Open the Android app and tap **Start Marinara Engine**. Go to **Settings → Data → Backup & Restore**, tap **Import Profile (JSON/ZIP)** and choose the file. The app lists what it found. Tap **Import** and wait for **Profile import complete with warnings**. The warnings list what was imported but is switched off.
+2. Wait until Marinara has finished its replies and pictures. Then open **Settings → Data → Backup & restore** and tap **Download backup**. Chrome saves a file named `marinara-backup-` and the date in Downloads.
+3. Open the Android app and tap **Start Marinara Engine**. Go to **Settings → Data → Backup & restore**, tap **Import profile (JSON/ZIP)** and choose the file. The app lists what it found. Tap **Import** and wait for **Profile import complete with warnings**. The warnings list what was imported but is switched off.
 4. Enter your API keys again, switch on what you want to use and install your agents again.
 5. Before you remove Termux, check that everything was imported, because removing Termux deletes its data. Look at your chats and pictures. Then open the backup file in a files app and read `RESTORE.txt` in it. If Marinara could not read a file or a folder, the note ends with a warning that names it, and that part was not imported. When nothing is missing, delete the backup file from Downloads or move it somewhere safe. It holds every chat and your saved API keys.
 
@@ -148,7 +148,7 @@ If it did not work:
 
 - **The app says that an asset file is missing from the ZIP.** Tap **Cancel** and make a new backup. If the app names the same file again, Marinara in Termux cannot read that file. Import anyway. Everything else is imported.
 - **`Import failed: ENOSPC: no space left on device`.** The phone is full. Your data in the app is as before. Free some space, then import again.
-- **The JSON file is too large.** You chose a file from **Export Profile**. Use **Download Backup** instead.
+- **The JSON file is too large.** You chose a file from **Export profile**. Use **Download backup** instead.
 
 ### What is imported
 
@@ -163,7 +163,7 @@ If it did not work:
 A file can come from somebody else, so every import switches these off. Check them, then turn on the ones you want.
 
 - Your accounts in **Connections**. Each account stays off until you open, check and save it, and none is the default.
-- Custom tools that run a script or call a webhook. A tool that runs a script also needs **Run custom script tools** in **Settings → Advanced → Custom Script Tools**. See [Script](../extending/custom-tools.md#script).
+- Custom tools that run a script or call a webhook. A tool that runs a script also needs **Run custom script tools** in **Settings → Advanced → Custom script tools**. See [Script](../extending/custom-tools.md#script).
 - Professor Mari's instructions.
 - Extensions. You cannot turn these on while Marinara runs on the phone, even if Professor Mari wrote them for you. Marinara treats every imported extension as one from somebody else.
 - The theme you used.

@@ -45,6 +45,15 @@ try {
     ["top_k"],
   );
   assert.deepEqual(detect("Unrecognized request argument supplied: frequency_penalty"), ["frequency_penalty"]);
+  assert.deepEqual(
+    detect({
+      message: "temperature/top_p must be omitted or 1.0",
+      type: "invalid_request_message_error",
+      code: "3051",
+    }),
+    ["temperature", "top_p"],
+    "Mistral 5's refusal names both samplers",
+  );
   assert.deepEqual(detect({ error: { message: "frequencyPenalty is not supported for this model" } }), [
     "frequency_penalty",
   ]);
@@ -329,7 +338,7 @@ try {
       assert.equal((await connect("own-key").chatComplete(hello, own)).content, "Welcome!");
       assert.deepEqual(sizes(), [4096, 300, 2000, 300]);
       assert.ok(
-        logged.some((line) => line.includes("Custom Parameters") && line.includes("2000")),
+        logged.some((line) => line.includes("Custom parameters") && line.includes("2000")),
         "and the log says so",
       );
       assert.ok(!logged.some((line) => /secret-key|tools-key|own-key/.test(line)), "no key is ever logged");

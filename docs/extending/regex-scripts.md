@@ -26,15 +26,15 @@ Your global scripts live on the **Regexes** tab of the **Presets** panel.
 
 1. Open **Presets → Regexes** from the top bar.
 2. Click **Add**. The full editor opens.
-3. Type a name at the top. A new script is named "New Regex Script".
-4. In **Find Pattern (Regex)**, type `\*([^*]+)\*` (see [Editor fields](#editor-fields)).
-5. In **Replace With**, type `$1`.
-6. In **Apply To**, leave **AI Output** selected. The default **Only Display** apply mode is the safe choice (see [Choose where a script runs](#choose-where-a-script-runs)).
-7. Paste `*She smiles* Hello there.` into **Live Test**. **Result:** should read `She smiles Hello there.`
+3. Type a name at the top. A new script is named "New regex script".
+4. In **Find pattern (regex)**, type `\*([^*]+)\*` (see [Editor fields](#editor-fields)).
+5. In **Replace with**, type `$1`.
+6. In **Apply to**, leave **AI output** selected. The default **Only display** apply mode is the safe choice (see [Choose where a script runs](#choose-where-a-script-runs)).
+7. Paste `*She smiles* Hello there.` into **Live test**. **Result:** should read `She smiles Hello there.`
 8. Click **Save**. A green **Saved** note appears for a moment.
 9. Check it in a chat: when an AI reply has text between asterisks, the asterisks no longer show.
 
-If it did not work: a red error under **Find Pattern (Regex)** blocks saving. The pattern is invalid or unsafe; see [Safety and performance](#safety-and-performance).
+If it did not work: a red error under **Find pattern (regex)** blocks saving. The pattern is invalid or unsafe; see [Safety and performance](#safety-and-performance).
 
 ### Manage your scripts
 
@@ -44,7 +44,7 @@ To find a script, type in **Search regexes**. It matches script names and patter
 
 ### Organize scripts in folders
 
-1. Click **New Folder** and name the folder.
+1. Click **New folder** and name the folder.
 2. Click the folder icon on a script row to open **Move to folder**.
 3. Pick the folder. To move a script out, pick **No folder (top level)**.
 
@@ -62,11 +62,11 @@ Folders group scripts without changing when they run. Click **Execution order** 
 
 ## Editor fields
 
-### Find Pattern (Regex)
+### Find pattern (regex)
 
 The search pattern. Write only the pattern, without a slash at the start or end. The placeholder shows an example: `\*([^*]+)\*`.
 
-### Replace With
+### Replace with
 
 The text that replaces each match. Leave it empty to delete the match. Reuse captured text with `$1`, `$2` and so on. `$0`, `$&` and `{{match}}` put back the whole match, as in SillyTavern. These case changes work before a capture:
 
@@ -79,7 +79,7 @@ The text that replaces each match. Leave it empty to delete the match. Reuse cap
 
 Literal backslash text, such as a Windows path like `C:\Users`, is kept as written.
 
-### Regex Flags
+### Regex flags
 
 Toggle buttons that change how the pattern matches. A new script starts with `g` and `i` on.
 
@@ -91,68 +91,68 @@ Toggle buttons that change how the pattern matches. A new script starts with `g`
 | `s`           | dotAll: `.` also matches newline characters          |
 | `u`, `y`, `d` | Unicode, sticky and match indices, for special cases |
 
-### Trim Strings
+### Trim strings
 
 An optional list of plain strings to remove. Click **Add trim string** to add a row and the **X** button to remove one. Use it for a fixed piece of text that is easier to type than to match with a pattern.
 
 Once a script has a trim string, **Trim from** decides where they are removed:
 
 - **Whole result**: from the whole message after the replacement, even where the pattern doesn't match. New scripts start here.
-- **Matched text (like SillyTavern)**: only from the matched text that `$0`, `{{match}}` or `$1` put back. Text you typed in **Replace With** and the rest of the message stay as they are, and nothing changes where the pattern doesn't match.
+- **Matched text (like SillyTavern)**: only from the matched text that `$0`, `{{match}}` or `$1` put back. Text you typed in **Replace with** and the rest of the message stay as they are, and nothing changes where the pattern doesn't match.
 
 Scripts imported from SillyTavern use **Matched text**. If an older imported script removes too much, see [Older scripts and messages](#older-scripts-and-messages).
 
-### Live Test
+### Live test
 
-Paste sample text, and the result appears under **Result:**. **Live Test** checks only the find, replace and trim logic. To check placement, folder pause, script switches, character scope or depth, try the script in a chat. You can use macros such as `{{user}}` and `{{char}}` in the pattern, replacement and trim strings. In **Live Test** they use sample values. See [Macros](../prompts/macros.md).
+Paste sample text, and the result appears under **Result:**. **Live test** checks only the find, replace and trim logic. To check placement, folder pause, script switches, character scope or depth, try the script in a chat. You can use macros such as `{{user}}` and `{{char}}` in the pattern, replacement and trim strings. In **Live test** they use sample values. See [Macros](../prompts/macros.md).
 
 ## Choose where a script runs
 
-### Apply To
+### Apply to
 
-**Apply To** decides which side of the chat a script runs on. Keep at least one selected. You can pick both.
+**Apply to** decides which side of the chat a script runs on. Keep at least one selected. You can pick both.
 
-- **AI Output**: runs on AI replies.
-- **User Input**: runs on your own messages.
+- **AI output**: runs on AI replies.
+- **User input**: runs on your own messages.
 
-### Apply Mode
+### Apply mode
 
-**Apply Mode** is inside **Advanced Options**. It decides what the rewrite changes. A new script starts on **Only Display**.
+**Apply mode** is inside **Advanced options**. It decides what the rewrite changes. A new script starts on **Only display**.
 
-- **Only Display**: changes what you see in chat. The saved message and the model's later context stay the same. Safest for tidying how a reply looks.
-- **Only Prompt**: changes what the model receives, also shown in the prompt preview. The display and the saved message stay the same. Use it to strip something the model keeps copying.
+- **Only display**: changes what you see in chat. The saved message and the model's later context stay the same. Safest for tidying how a reply looks.
+- **Only prompt**: changes what the model receives, also shown in the prompt preview. The display and the saved message stay the same. Use it to strip something the model keeps copying.
 - **Both**: changes the display and the prompt text.
 
-**User Input** scripts work the same way as on AI replies, as in SillyTavern. An **Only Display** script changes how your message looks in chat, and the message is saved as you typed it. **Both** also changes what the model receives, and **Only Prompt** changes only that. Messages imported from SillyTavern are saved as typed, so the scripts apply to them.
+**User input** scripts work the same way as on AI replies, as in SillyTavern. An **Only display** script changes how your message looks in chat, and the message is saved as you typed it. **Both** also changes what the model receives, and **Only prompt** changes only that. Messages imported from SillyTavern are saved as typed, so the scripts apply to them.
 
-### Execution Order and Depth Range
+### Execution order and Depth range
 
-Both are in **Advanced Options**.
+Both are in **Advanced options**.
 
-- **Execution Order** is a number. Lower numbers run first, which matters when several scripts can match the same text. A new script starts at 0, and the app assigns the next free number when you save. To change the order from the panel, see [Organize scripts in folders](#organize-scripts-in-folders).
-- **Depth Range** limits how far back a script runs, with **Min** and **Max**. The newest message is depth 0, the one before it is depth 1, and so on. Leave both empty to run at any depth. Saving is blocked if **Min** is larger than **Max**.
+- **Execution order** is a number. Lower numbers run first, which matters when several scripts can match the same text. A new script starts at 0, and the app assigns the next free number when you save. To change the order from the panel, see [Organize scripts in folders](#organize-scripts-in-folders).
+- **Depth range** limits how far back a script runs, with **Min** and **Max**. The newest message is depth 0, the one before it is depth 1, and so on. Leave both empty to run at any depth. Saving is blocked if **Min** is larger than **Max**.
 
 ### Group chats
 
-This applies to **Only Prompt** and **Both** in a **Roleplay** chat with **Individual** group mode.
+This applies to **Only prompt** and **Both** in a **Roleplay** chat with **Individual** group mode.
 
 - Placement follows the character receiving the prompt.
-- Your messages and other characters' messages count as **User Input**.
-- The responding character's own replies count as **AI Output**, including earlier replies in the same group turn.
+- Your messages and other characters' messages count as **User input**.
+- The responding character's own replies count as **AI output**, including earlier replies in the same group turn.
 - Character limits still decide who receives the rewritten prompt. A narrator left out of a thought-hiding script keeps the original thoughts.
 
 ## Limit a script to one character
 
 A script can belong to specific characters instead of running everywhere. There are two ways.
 
-- In the editor, turn on **Specific Characters** in the **Apply To** card and pick one or more characters. With the toggle off, the script "Applies to all characters". Pick at least one character when it is on.
-- On the character: open the character, go to the **Prompts & scripts** section and find **Regex Scripts**. It lists only that character's scripts and has its own **Create regex**, import and export buttons. Save the character first, or it says it cannot add scripts yet.
+- In the editor, turn on **Specific characters** in the **Apply to** card and pick one or more characters. With the toggle off, the script "Applies to all characters". Pick at least one character when it is on.
+- On the character: open the character, go to the **Prompts & scripts** section and find **Regex scripts**. It lists only that character's scripts and has its own **Create regex**, import and export buttons. Save the character first, or it says it cannot add scripts yet.
 
-Opening the full editor from this card leaves the Character Editor. If the character has unsaved changes, the app warns you first.
+Opening the full editor from this card leaves the character editor. If the character has unsaved changes, the app warns you first.
 
-### The per-chat Scoped Regex Scripts setting
+### The per-chat Scoped regex scripts setting
 
-Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat Settings**. The **Scoped Regex Scripts** section appears only when at least one character in that chat has scoped scripts.
+Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat settings**. The **Scoped regex scripts** section appears only when at least one character in that chat has scoped scripts.
 
 | Mode                   | What happens                                                     |
 | ---------------------- | ---------------------------------------------------------------- |
@@ -164,7 +164,7 @@ Character-scoped scripts do not run in every chat on their own. A per-chat setti
 
 - Set it as the preset default.
 - Save it in your [default settings profile](../chats/settings-profiles.md#choosing-the-default-profile).
-- Choose it, then click the favorite layout star beside **Reset View** (see [Choose a layout for new chats](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)).
+- Choose it, then click the favorite layout star beside **Reset view** (see [Choose a layout for new chats](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)).
 
 Below the modes, the panel lists each character's scoped scripts with a switch for each. That switch belongs to the script itself, so it changes the script in every chat. The mode controls display-side scripts. Prompt scripts always follow the character that is generating the reply.
 
@@ -172,8 +172,8 @@ Below the modes, the panel lists each character's scoped scripts with a switch f
 
 A script can also run only while certain prompt presets are in use. There are two ways.
 
-- In the editor, turn on **Specific Prompt Presets** in the **Apply To** card and pick one or more presets with **Add prompt preset…**. The script then runs only while one of those presets is active. With the toggle off, the script "Applies to all prompt presets". Pick at least one preset when it is on.
-- On the preset: open the preset and go to its **Regex** section. Its **Regex Scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, or use **Add existing script** to link one you already have.
+- In the editor, turn on **Specific prompt presets** in the **Apply to** card and pick one or more presets with **Add prompt preset…**. The script then runs only while one of those presets is active. With the toggle off, the script "Applies to all prompt presets". Pick at least one preset when it is on.
+- On the preset: open the preset and go to its **Regex** section. Its **Regex scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, or use **Add existing script** to link one you already have.
 
 Linking a global script to a preset stops it from running with other presets. The same section holds the preset's **Scoped regex default**; see [Presets](../prompts/presets.md).
 
@@ -186,9 +186,9 @@ Marinara reads regex scripts bundled in a SillyTavern character card. When you i
 - **Character only** (default): the scripts stay scoped to that character.
 - **Global**: the scripts go to **Presets → Regexes** and can run across chats.
 
-The choice appears in the single-character import dialog and in the bulk **Import from SillyTavern Folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped. To import a plain JSON file of scripts, click **Import / Export** in **Regexes**, then **Import**. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
+The choice appears in the single-character import dialog and in the bulk **Import from SillyTavern folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped. To import a plain JSON file of scripts, click **Import / Export** in **Regexes**, then **Import**. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
 
-**Export regexes to JSON** in **More actions** (**…**) saves all global scripts to one file. To save only some, click **Import / Export**, then **Export**, or use **Export** while selecting scripts. A regex JSON export keeps individual script settings. Use **Export Profile** with **Marinara Native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
+**Export regexes to JSON** in **More actions** (**…**) saves all global scripts to one file. To save only some, click **Import / Export**, then **Export**, or use **Export** while selecting scripts. A regex JSON export keeps individual script settings. Use **Export profile** with **Marinara native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
 
 ### Replace a regex pack
 
@@ -217,12 +217,12 @@ If you see this message, make the pattern shorter and simpler. Avoid these shape
 
 A single repeat like `a+` or `(a+)`, or one broad wildcard such as a single `.*`, is fine.
 
-When a script changes the text the model receives, even a safe pattern has a time limit on a long message. If a script takes too long on one message, the app skips that script for that message only. The script stays on and tries again on the next message. Test a new pattern in **Live Test** on short sample text first.
+When a script changes the text the model receives, even a safe pattern has a time limit on a long message. If a script takes too long on one message, the app skips that script for that message only. The script stays on and tries again on the next message. Test a new pattern in **Live test** on short sample text first.
 
 ## Older scripts and messages
 
 - **Trim from** on older imports: scripts imported before **Trim from** existed use **Whole result**. If one of them removes too much, import it again or switch it to **Matched text**.
-- Older messages you sent: some of your older messages already have their **Only Display** and **Both** scripts written into the saved text. Those messages show as they were saved, so a script is not applied twice.
+- Older messages you sent: some of your older messages already have their **Only display** and **Both** scripts written into the saved text. Those messages show as they were saved, so a script is not applied twice.
 
 ## Related guides
 

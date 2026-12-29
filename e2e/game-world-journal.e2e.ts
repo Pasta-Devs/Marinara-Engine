@@ -235,9 +235,9 @@ test("two NPC looks saved while the first is still saving both stay", async ({ p
     await expect(journal.locator("textarea")).toBeDisabled();
     await expect(journal.getByRole("button", { name: "Edit image appearance" }).last()).toBeDisabled();
 
-    // Session History and back opens a new Journal, where Oren's look is saved before Mira's is.
+    // Session history and back opens a new Journal, where Oren's look is saved before Mira's is.
     const session = page.locator('.mari-window[data-window="control:session"]');
-    await session.getByRole("button", { name: "Session History", exact: true }).click();
+    await session.getByRole("button", { name: "Session history", exact: true }).click();
     await session.getByRole("button", { name: "Journal", exact: true }).click();
     await journal.getByRole("button", { name: "NPCs", exact: true }).click();
     await journal.getByRole("button", { name: "Edit image appearance" }).last().click();

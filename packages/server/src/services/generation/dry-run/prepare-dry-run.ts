@@ -378,7 +378,7 @@ export async function prepareDryRun(
   const advancedMemorySettings = normalizeAdvancedMemorySettings(chatMeta.advancedMemory);
   const advancedMemoryEnabled = chatMode === "roleplay" && advancedMemorySettings.enabled;
   // Prompt inspection previews the main reply; auxiliary dry-run generations
-  // (including extension/agent calls) never perform or receive Advanced Recall.
+  // (including extension/agent calls) never perform or receive Advanced recall.
   const advancedMemoryService = advancedMemoryEnabled && returnPrompt ? createAdvancedMemoryService(db) : null;
   let advancedMemoryPlacements: AdvancedMemoryPlacement[] = [];
   const dryRunActiveAgentIds = Array.isArray(chatMeta.activeAgentIds) ? (chatMeta.activeAgentIds as string[]) : [];
@@ -704,7 +704,7 @@ export async function prepareDryRun(
     dryRunGroupChatMode === "individual" &&
     Boolean(promptTargetCharacterId) &&
     !impersonate;
-  // #9425: the responder's prompt also gets the others' Public Faces, after scoping like a generation.
+  // #9425: the responder's prompt also gets the others' Public faces, after scoping like a generation.
   const sendOtherPublicFaces = deferGroupPromptRegex && chatMeta.groupPublicFacesEnabled === true;
   // What each character's card adds to this preview, so scoping drops exactly the others' (#9904).
   const promptCardTexts = createPromptCardTexts();
@@ -1684,7 +1684,7 @@ export async function prepareDryRun(
       promptCardTexts,
     );
     // #9425: the same block a generation adds for this responder, after scoping like there. #10253: in the
-    // preset's Others' Public Faces slot when it has one.
+    // preset's Others' public faces slot when it has one.
     if (sendOtherPublicFaces && promptTargetCharacterId) {
       placeOtherPublicFacesBlock(
         finalMessages,
@@ -1845,7 +1845,7 @@ export async function prepareDryRun(
   await appendLorebookImageMessages(finalMessages, lorebookImageEntries, {
     rememberImage: (dataUrl) => referenceImages.add(dataUrl),
   });
-  // Mirror the real send path: the prompt ends on the Assistant Prefill, after everything above.
+  // Mirror the real send path: the prompt ends on the Assistant prefill, after everything above.
   const prefillTurn = endPromptOnAssistantPrefill(
     finalMessages,
     !impersonate && parameters.assistantPrefill.trim()
@@ -1925,7 +1925,7 @@ export async function prepareDryRun(
       });
     }
   } catch (err) {
-    logger.error(err, "[dryRun] Advanced Memory preparation failed");
+    logger.error(err, "[dryRun] Advanced memory preparation failed");
     return { status: 500, error: err instanceof Error ? err.message : "Dry run memory preparation failed" };
   }
   const fitPreview = () =>

@@ -49,6 +49,7 @@ import {
   TTS_REQUEST_TIMEOUT_MS,
   TTS_SOURCE_CONNECTION_PREFIX,
   isChatProvider,
+  isEndingOpenAiTtsModel,
   ttsSourceOfConnectionId,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
@@ -401,6 +402,10 @@ function readVoiceMetadata(option: VoiceOption): string {
 }
 
 function inferVoiceOptionGender(option: VoiceOption): "male" | "female" | null {
+  // The voice's own label wins: a male voice's description can mention a girl.
+  const label = Object.entries(option.labels ?? {}).find(([key]) => key.toLowerCase() === "gender")?.[1];
+  const labelled = normalizeVoiceName(String(label ?? ""));
+  if (labelled === "male" || labelled === "female") return labelled;
   const metadata = normalizeVoiceName(readVoiceMetadata(option));
   if (/\b(female|feminine|woman|girl|lady)\b/.test(metadata)) return "female";
   if (/\b(male|masculine|man|boy|gentleman)\b/.test(metadata)) return "male";
@@ -414,6 +419,30 @@ function isElevenLabsVoiceForGender(option: VoiceOption, gender: "male" | "femal
   const normalizedName = normalizeVoiceName(option.name);
   const normalizedId = normalizeVoiceName(option.id);
   return names.has(normalizedName) || names.has(normalizedId);
+}
+
+/**
+ * The voices one of the two NPC lists offers: those known to be of its gender, then those whose gender is unknown, as
+ * cloned and designed voices often are. A voice of the other gender shows only while it is ticked. Without a voice known
+ * to be of the list's gender, every voice is offered.
+ */
+function npcVoiceOptions(
+  options: VoiceOption[],
+  matched: VoiceOption[],
+  otherGender: VoiceOption[],
+  ticked: string[],
+): VoiceOption[] {
+  let offered = options;
+  if (matched.length > 0) {
+    const rest = options.filter((option) => !matched.includes(option));
+    offered = [
+      ...matched,
+      ...rest.filter((option) => otherGender.includes(option) && ticked.includes(option.id)),
+      ...rest.filter((option) => !otherGender.includes(option)),
+    ];
+  }
+  for (const voiceId of ticked) offered = addSavedVoiceOption(offered, voiceId);
+  return offered;
 }
 
 function sameStringSet(left: string[], right: string[]): boolean {
@@ -1204,53 +1233,64 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const canRefreshVoices = connectionId
     ? !selectedConnectionMissing
     : Boolean(baseUrl.trim()) && (source !== "elevenlabs" || Boolean(apiKey.trim()));
-  const elevenLabsMatchedMaleVoiceOptions = useMemo(
+  // A loaded ElevenLabs list is the whole account, so a saved voice it lacks is gone and not offered to NPCs.
+  const npcVoiceCandidates = useMemo(
     () =>
-      voiceOptions.filter((option) => isElevenLabsVoiceForGender(option, "male", ELEVENLABS_DEFAULT_MALE_VOICE_NAMES)),
-    [voiceOptions],
+      source === "elevenlabs" && voicesData?.voices.length
+        ? voiceOptions.filter((option) => option.category !== "saved")
+        : voiceOptions,
+    [source, voiceOptions, voicesData],
   );
-  const elevenLabsMatchedFemaleVoiceOptions = useMemo(
+  const matchedMaleVoiceOptions = useMemo(
     () =>
-      voiceOptions.filter((option) =>
+      npcVoiceCandidates.filter((option) =>
+        isElevenLabsVoiceForGender(option, "male", ELEVENLABS_DEFAULT_MALE_VOICE_NAMES),
+      ),
+    [npcVoiceCandidates],
+  );
+  const matchedFemaleVoiceOptions = useMemo(
+    () =>
+      npcVoiceCandidates.filter((option) =>
         isElevenLabsVoiceForGender(option, "female", ELEVENLABS_DEFAULT_FEMALE_VOICE_NAMES),
       ),
-    [voiceOptions],
+    [npcVoiceCandidates],
   );
-  const elevenLabsNpcMaleVoiceOptions = useMemo(() => {
-    let options = elevenLabsMatchedMaleVoiceOptions.length > 0 ? elevenLabsMatchedMaleVoiceOptions : voiceOptions;
-    for (const savedVoice of npcDefaultMaleVoices) {
-      options = addSavedVoiceOption(options, savedVoice);
-    }
-    return options;
-  }, [elevenLabsMatchedMaleVoiceOptions, npcDefaultMaleVoices, voiceOptions]);
-  const elevenLabsNpcFemaleVoiceOptions = useMemo(() => {
-    let options = elevenLabsMatchedFemaleVoiceOptions.length > 0 ? elevenLabsMatchedFemaleVoiceOptions : voiceOptions;
-    for (const savedVoice of npcDefaultFemaleVoices) {
-      options = addSavedVoiceOption(options, savedVoice);
-    }
-    return options;
-  }, [elevenLabsMatchedFemaleVoiceOptions, npcDefaultFemaleVoices, voiceOptions]);
-  const maleNpcVoiceFallbackNote =
-    !needsVoiceId && voiceOptions.length > 0 && elevenLabsMatchedMaleVoiceOptions.length === 0
-      ? localizeUi("ui.panels.ttsconfigcard.noMaleVoices")
-      : undefined;
-  const femaleNpcVoiceFallbackNote =
-    !needsVoiceId && voiceOptions.length > 0 && elevenLabsMatchedFemaleVoiceOptions.length === 0
-      ? localizeUi("ui.panels.ttsconfigcard.noFemaleVoices")
-      : undefined;
+  const maleNpcVoiceOptions = useMemo(
+    () => npcVoiceOptions(npcVoiceCandidates, matchedMaleVoiceOptions, matchedFemaleVoiceOptions, npcDefaultMaleVoices),
+    [matchedFemaleVoiceOptions, matchedMaleVoiceOptions, npcDefaultMaleVoices, npcVoiceCandidates],
+  );
+  const femaleNpcVoiceOptions = useMemo(
+    () =>
+      npcVoiceOptions(npcVoiceCandidates, matchedFemaleVoiceOptions, matchedMaleVoiceOptions, npcDefaultFemaleVoices),
+    [matchedFemaleVoiceOptions, matchedMaleVoiceOptions, npcDefaultFemaleVoices, npcVoiceCandidates],
+  );
+  const unknownGenderNote = npcVoiceCandidates.some(
+    (option) => !matchedMaleVoiceOptions.includes(option) && !matchedFemaleVoiceOptions.includes(option),
+  )
+    ? localizeUi("ui.panels.ttsconfigcard.unknownGenderVoicesLast")
+    : undefined;
+  const showNpcVoiceNotes = !needsVoiceId && npcVoiceCandidates.length > 0;
+  const maleNpcVoiceNote = !showNpcVoiceNotes
+    ? undefined
+    : matchedMaleVoiceOptions.length === 0
+      ? localizeUi("ui.panels.ttsconfigcard.noKnownMaleVoices")
+      : unknownGenderNote;
+  const femaleNpcVoiceNote = !showNpcVoiceNotes
+    ? undefined
+    : matchedFemaleVoiceOptions.length === 0
+      ? localizeUi("ui.panels.ttsconfigcard.noKnownFemaleVoices")
+      : unknownGenderNote;
   const defaultMaleVoiceIds = useMemo(
     () =>
-      (elevenLabsMatchedMaleVoiceOptions.length > 0 ? elevenLabsMatchedMaleVoiceOptions : voiceOptions).map(
-        (option) => option.id,
-      ),
-    [elevenLabsMatchedMaleVoiceOptions, voiceOptions],
+      (matchedMaleVoiceOptions.length > 0 ? matchedMaleVoiceOptions : npcVoiceCandidates).map((option) => option.id),
+    [matchedMaleVoiceOptions, npcVoiceCandidates],
   );
   const defaultFemaleVoiceIds = useMemo(
     () =>
-      (elevenLabsMatchedFemaleVoiceOptions.length > 0 ? elevenLabsMatchedFemaleVoiceOptions : voiceOptions).map(
+      (matchedFemaleVoiceOptions.length > 0 ? matchedFemaleVoiceOptions : npcVoiceCandidates).map(
         (option) => option.id,
       ),
-    [elevenLabsMatchedFemaleVoiceOptions, voiceOptions],
+    [matchedFemaleVoiceOptions, npcVoiceCandidates],
   );
   const characterOptions = useMemo<CharacterOption[]>(() => {
     const characterCards = ((characters ?? []) as Array<{ id?: string; data?: unknown; comment?: string | null }>)
@@ -1358,7 +1398,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   };
 
   const toggleNarratorVoice = (enabled: boolean) => {
-    const nextNarratorVoice = enabled && !narratorVoice ? voice || selectedSource.voice : narratorVoice;
+    // A connection's service may not know the source's usual voice: OpenRouter and Mistral have no "alloy".
+    const usualVoice = selectedConnection ? selectedConnection.voice : selectedSource.voice;
+    const nextNarratorVoice = enabled && !narratorVoice ? voice || usualVoice : narratorVoice;
     setNarratorVoiceEnabled(enabled);
     setNarratorVoice(nextNarratorVoice);
     mark({ narratorVoiceEnabled: enabled, narratorVoice: nextNarratorVoice });
@@ -1381,6 +1423,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     mark({ narratorSourceVoice: nextVoice });
   };
 
+  const narratorIdentity = narratorSource === savedConfig?.narratorSource ? savedConfig?.narratorSourceIdentity : null;
   // While the narrator's own source can speak, the narrator voice is one of its voices; otherwise the main source's.
   const narratorVoiceSource = narratorSourceKind ?? source;
   const narratorVoiceValue = narratorSourceKind ? narratorSourceVoice : narratorVoice;
@@ -1399,7 +1442,12 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const changeNarratorVoice = narratorSourceKind ? handleNarratorSourceVoiceChange : handleNarratorVoiceChange;
 
   const toggleNpcDefaultVoices = (enabled: boolean) => {
-    const poolsAreUnpartitioned = sameStringSet(npcDefaultMaleVoices, npcDefaultFemaleVoices);
+    // The same voices in both lists were filled in before any gender was known, so they are filled in again by gender.
+    // Voices of unknown gender may be ticked in both on purpose, so a pair of only those stays.
+    const hasId = (options: VoiceOption[], id: string) => options.some((option) => option.id === id);
+    const poolsAreUnpartitioned =
+      sameStringSet(npcDefaultMaleVoices, npcDefaultFemaleVoices) &&
+      npcDefaultMaleVoices.some((id) => hasId(matchedMaleVoiceOptions, id) !== hasId(matchedFemaleVoiceOptions, id));
     // Without a loaded ElevenLabs list there is nothing to fill the pools from but voices saved for other speakers.
     const fillPools = enabled && (source !== "elevenlabs" || Boolean(voicesData?.voices.length));
     const nextMaleVoices =
@@ -1439,6 +1487,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   return (
     <div data-component="TTSConfigCard" className="space-y-4">
       <TtsSectionTitle>{localizeUi("connections.jobSettings.whoSpeaks")}</TtsSectionTitle>
+      {enabled &&
+        source === "openai" &&
+        isEndingOpenAiTtsModel(baseUrl || selectedSource.baseUrl, model || selectedSource.model) && (
+          <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
+        )}
       <FieldRow
         label={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
         help={
@@ -1646,6 +1699,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           {narratorVoiceEnabled && narratorSourceMissing && (
             <TtsNotice>{localizeUi("tts.narratorSource.missing")}</TtsNotice>
           )}
+          {narratorVoiceEnabled &&
+            narratorIdentity?.source === "openai" &&
+            isEndingOpenAiTtsModel(narratorIdentity.baseUrl, narratorIdentity.model) && (
+              <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
+            )}
           {narratorVoiceEnabled && (
             <div className="flex gap-2 max-sm:flex-col">
               {narratorVoiceSource === "pockettts" ? (
@@ -1701,11 +1759,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
       <FieldRow
         label={localizeUi("ui.panels.ttsconfigcard.randomNpcVoices")}
-        help={localizeUi("ui.panels.ttsconfigcard.whenEnabledTrackedGameNpcsWithoutACharacterSpecific")}
+        help={localizeUi("ui.panels.ttsconfigcard.npcVoicesHelp")}
       >
         <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
           <ToggleRow
-            label={localizeUi("ui.panels.ttsconfigcard.useDefaultVoicesForRandomNpcs")}
+            label={localizeUi("ui.panels.ttsconfigcard.chooseNpcVoices")}
             checked={npcDefaultVoicesEnabled}
             onChange={toggleNpcDefaultVoices}
           />
@@ -1713,19 +1771,19 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             <div className="space-y-3 pt-1">
               {needsVoiceId && <ElevenLabsVoiceIdHint id={npcVoiceIdHintId} />}
               <NpcDefaultVoicePool
-                label={localizeUi("ui.panels.ttsconfigcard.maleNpcDefaults")}
-                options={elevenLabsNpcMaleVoiceOptions}
+                label={localizeUi("ui.panels.ttsconfigcard.maleNpcVoices")}
+                options={maleNpcVoiceOptions}
                 selected={npcDefaultMaleVoices}
                 onToggle={(voiceId, checked) => toggleNpcDefaultVoice("male", voiceId, checked)}
-                note={maleNpcVoiceFallbackNote}
+                note={maleNpcVoiceNote}
                 voiceIdHintId={needsVoiceId ? npcVoiceIdHintId : undefined}
               />
               <NpcDefaultVoicePool
-                label={localizeUi("ui.panels.ttsconfigcard.femaleNpcDefaults")}
-                options={elevenLabsNpcFemaleVoiceOptions}
+                label={localizeUi("ui.panels.ttsconfigcard.femaleNpcVoices")}
+                options={femaleNpcVoiceOptions}
                 selected={npcDefaultFemaleVoices}
                 onToggle={(voiceId, checked) => toggleNpcDefaultVoice("female", voiceId, checked)}
-                note={femaleNpcVoiceFallbackNote}
+                note={femaleNpcVoiceNote}
                 voiceIdHintId={needsVoiceId ? npcVoiceIdHintId : undefined}
               />
             </div>

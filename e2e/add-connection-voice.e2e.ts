@@ -65,7 +65,7 @@ test("Add models for an old ElevenLabs row opens the Voice job picker instead of
   }
 });
 
-test("The Voice job turns Text to Speech on with a built-in source", async ({ page, request }, testInfo) => {
+test("The Voice job turns Text to speech on with a built-in source", async ({ page, request }, testInfo) => {
   const response = await request.post("/api/connections", {
     data: {
       name: "ElevenLabs off regression",
@@ -342,8 +342,9 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     // As the server does: the first voice of the model the row holds now, and none for a model NanoGPT does not list.
     await page.route("**/api/tts/voices*", async (route) => {
       const model = (await voiceRow())?.[0];
-      const voices = model === "typed-voice" ? [] : [`${model} voice`];
-      await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: true, source: "openai" } });
+      const listed = model !== "typed-voice";
+      const voices = listed ? [`${model} voice`] : [];
+      await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: listed, source: "openai" } });
     });
     await page.route("**/api/tts/speak", async (route) => {
       await speech;

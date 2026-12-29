@@ -42,7 +42,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await clickTopbarPanel(page, "characters");
       await page.getByPlaceholder("Search characters/tags").fill("Selected from the library");
       const preview = await openCardPreview(page, "Selected from the library");
-      await preview.getByRole("button", { name: "Chat Now", exact: true }).click();
+      await preview.getByRole("button", { name: "Chat now", exact: true }).click();
       const created = page.waitForResponse(
         (response) => response.url().endsWith("/api/chats") && response.request().method() === "POST",
       );
@@ -57,12 +57,12 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await expect(wizard.locator('input[type="text"]').first()).not.toHaveValue("Saved setup");
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
-      const choices = page.getByRole("dialog", { name: "Configure Preset Variables" });
+      const choices = page.getByRole("dialog", { name: "Configure preset variables" });
       await expect(
-        choices.or(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })),
+        choices.or(wizard.getByRole("heading", { name: "Persona & characters", exact: true })),
       ).toBeVisible();
       if (await choices.isVisible())
-        await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+        await choices.getByRole("button", { name: "Confirm choices", exact: true }).click();
       await expect
         .poll(async () => {
           const chat = await (await request.get(`/api/chats/${chatId}`)).json();
@@ -199,13 +199,13 @@ for (const theme of ONE_THEME) {
         for (let i = 0; i < (mode === "roleplay" ? 4 : 3); i++) {
           await wizard.getByRole("button", { name: "Next", exact: true }).click();
           if (mode === "roleplay" && i === 1) {
-            const choices = page.getByRole("dialog", { name: "Configure Preset Variables" });
+            const choices = page.getByRole("dialog", { name: "Configure preset variables" });
             await expect(
-              choices.or(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })),
+              choices.or(wizard.getByRole("heading", { name: "Persona & characters", exact: true })),
             ).toBeVisible();
             if (await choices.isVisible()) {
               await waitForPickerWindow(choices);
-              await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+              await choices.getByRole("button", { name: "Confirm choices", exact: true }).click();
             }
           }
           await expect(wizard.getByRole("button", { name: "Close setup", exact: true })).toBeVisible();
@@ -230,7 +230,7 @@ for (const theme of ONE_THEME) {
         const save = wizard.getByRole("button", { name: "Save as default", exact: true });
         await expect(save).toBeVisible();
         if (mode === "roleplay") {
-          const profile = wizard.getByRole("button", { name: /^(Use a )?Profile$/ });
+          const profile = wizard.getByRole("button", { name: /^(?:Use a profile|Profile)$/ });
           await expect(profile).toBeVisible();
           const a = await save.boundingBox();
           const b = await profile.boundingBox();
@@ -254,7 +254,7 @@ for (const theme of ONE_THEME) {
         await wizard.getByRole("button", { name: "Close setup", exact: true }).click();
         // Closing setup opens the lazy settings drawer. Let its imports finish
         // before WebKit navigates away and cancels the old document's requests.
-        await expect(page.getByRole("button", { name: "Close chat settings", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Close Chat settings", exact: true })).toBeVisible();
         const nextId = await create("Fresh setup");
         await page.evaluate((id) => localStorage.setItem("marinara-active-chat-id", id), nextId);
         await page.goto(`/?chat=${nextId}`);

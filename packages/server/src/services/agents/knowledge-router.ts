@@ -81,6 +81,8 @@ export interface KnowledgeRouterCandidateOptions extends LorebookEmbeddingOption
   >;
   activatedEntries?: LorebookEntry[];
   keywordScanEntries?: LorebookEntry[];
+  /** Keep matches in the catalog and activity log, but don't add their text to the prompt twice. */
+  alreadyInPrompt?: (entry: LorebookEntry) => boolean;
 }
 
 /** Take the first ~N tokens using the shared estimate. */
@@ -404,7 +406,10 @@ export async function executeKnowledgeRouter(
     };
   }
 
-  const injectionText = selectedEntries.map((entry) => `### ${entry.name}\n${entry.content}`).join("\n\n");
+  const injectionText = selectedEntries
+    .filter((entry) => !options.alreadyInPrompt?.(entry))
+    .map((entry) => `### ${entry.name}\n${entry.content}`)
+    .join("\n\n");
 
   logger.debug(
     "[knowledge-router] selected %d/%d entries (%d ids returned, %d unique, %d unknown)",

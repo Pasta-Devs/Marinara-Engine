@@ -22,7 +22,7 @@ const FIELDS = [
   ["backstory", "Backstory"],
   ["appearance", "Appearance"],
   ["scenario", "Scenario"],
-  ["mes_example", "Example Dialogue"],
+  ["mes_example", "Example dialogue"],
 ] as const;
 type Field = (typeof FIELDS)[number][0];
 type Owner = "character" | "persona";
@@ -97,7 +97,7 @@ async function showField(page: Page, owner: Owner, field: Field) {
   else if (field === "mes_example") await showGreetings(page, owner);
   else await openEditorSection(page, "Personality & story");
 }
-// First Message and the alternate greetings sit in the same section as Example Dialogue.
+// First message and the alternate greetings sit in the same section as Example dialogue.
 async function showGreetings(page: Page, owner: Owner) {
   await openEditorSection(page, owner === "character" ? "Greetings & dialogue" : "Dialogue");
 }
@@ -219,7 +219,7 @@ for (const owner of ["character", "persona"] as const) {
         await wand(editor, "Summary").scrollIntoViewIfNeeded();
         await capture(page, info, `${owner}-card-wands-${theme}`);
         await showField(page, owner, "mes_example");
-        await wand(editor, "Example Dialogue").scrollIntoViewIfNeeded();
+        await wand(editor, "Example dialogue").scrollIntoViewIfNeeded();
         await capture(page, info, `${owner}-dialogue-wand-${theme}`);
       }
 
@@ -337,11 +337,11 @@ test("character first and alternate greeting wands use their own seeds and save 
     const editor = await openCard(page, "character", id);
     await fieldInput(editor, "Description").fill("A masked scientist in a quiet laboratory.");
     await showGreetings(page, "character");
-    const first = fieldInput(editor, "First Message");
-    const alternate = fieldInput(editor, "Alternate Greeting #1");
+    const first = fieldInput(editor, "First message");
+    const alternate = fieldInput(editor, "Alternate greeting #1");
     await first.fill("Welcome {{user}}; keep the handwritten opening direction.");
     await alternate.fill("An alarm interrupts the experiment; keep this alternate direction.");
-    for (const label of ["First Message", "Alternate Greeting #1"]) {
+    for (const label of ["First message", "Alternate greeting #1"]) {
       const button = wand(editor, label);
       await button.scrollIntoViewIfNeeded();
       await expect(button).toBeVisible();
@@ -350,7 +350,7 @@ test("character first and alternate greeting wands use their own seeds and save 
       await expect(button).toHaveAttribute("title", /100[–-]300/);
       await expect(fieldInput(editor, label)).toHaveAttribute("placeholder", new RegExp(HINT));
     }
-    await wand(editor, "First Message").click();
+    await wand(editor, "First message").click();
     await expect(first).toHaveValue(generated);
     expect(sent.at(-1)).toMatchObject({
       field: "first_mes",
@@ -360,7 +360,7 @@ test("character first and alternate greeting wands use their own seeds and save 
       },
     });
     await expect(alternate).toHaveValue("An alarm interrupts the experiment; keep this alternate direction.");
-    await wand(editor, "Alternate Greeting #1").click();
+    await wand(editor, "Alternate greeting #1").click();
     await expect(alternate).toHaveValue(generated);
     expect(sent.at(-1)).toMatchObject({
       field: "first_mes",
@@ -376,8 +376,8 @@ test("character first and alternate greeting wands use their own seeds and save 
     await page.reload();
     const reopened = await openCard(page, "character", id);
     await showGreetings(page, "character");
-    await expect(fieldInput(reopened, "First Message")).toHaveValue(generated);
-    await expect(fieldInput(reopened, "Alternate Greeting #1")).toHaveValue(generated);
+    await expect(fieldInput(reopened, "First message")).toHaveValue(generated);
+    await expect(fieldInput(reopened, "Alternate greeting #1")).toHaveValue(generated);
   } finally {
     await request.delete(endpoint("character", id));
   }
@@ -416,32 +416,32 @@ test("character greeting generation protects later typing and follows a reordere
     const editor = await openCard(page, "character", id);
     await showGreetings(page, "character");
     let pending = hold();
-    await wand(editor, "First Message").click();
+    await wand(editor, "First message").click();
     await pending.started;
-    await fieldInput(editor, "First Message").fill("Newer handwritten opening.");
+    await fieldInput(editor, "First message").fill("Newer handwritten opening.");
     pending.release();
-    await expect(wand(editor, "First Message")).toBeEnabled();
-    await expect(fieldInput(editor, "First Message")).toHaveValue("Newer handwritten opening.");
+    await expect(wand(editor, "First message")).toBeEnabled();
+    await expect(fieldInput(editor, "First message")).toHaveValue("Newer handwritten opening.");
 
     pending = hold();
-    await wand(editor, "Alternate Greeting #1").click();
+    await wand(editor, "Alternate greeting #1").click();
     await pending.started;
     await editor.getByRole("button", { name: "Move alternate greeting 1 down", exact: true }).click();
-    await expect(fieldInput(editor, "Alternate Greeting #2")).toHaveValue("First alternate seed");
+    await expect(fieldInput(editor, "Alternate greeting #2")).toHaveValue("First alternate seed");
     pending.release();
-    await expect(fieldInput(editor, "Alternate Greeting #2")).toHaveValue(generated);
-    await expect(fieldInput(editor, "Alternate Greeting #1")).toHaveValue("Second seed");
+    await expect(fieldInput(editor, "Alternate greeting #2")).toHaveValue(generated);
+    await expect(fieldInput(editor, "Alternate greeting #1")).toHaveValue("Second seed");
 
     pending = hold();
-    await wand(editor, "Alternate Greeting #2").click();
+    await wand(editor, "Alternate greeting #2").click();
     await pending.started;
     const finished = pending.request().response();
     await editor.getByRole("button", { name: "Remove alternate greeting 2", exact: true }).click();
     pending.release();
     await (await finished)?.finished();
-    await expect(fieldInput(editor, "Alternate Greeting #2")).toHaveCount(0);
-    await expect(fieldInput(editor, "Alternate Greeting #1")).toHaveValue("Second seed");
-    await expect(fieldInput(editor, "First Message")).toHaveValue("Newer handwritten opening.");
+    await expect(fieldInput(editor, "Alternate greeting #2")).toHaveCount(0);
+    await expect(fieldInput(editor, "Alternate greeting #1")).toHaveValue("Second seed");
+    await expect(fieldInput(editor, "First message")).toHaveValue("Newer handwritten opening.");
   } finally {
     releasePending?.();
     await request.delete(endpoint("character", id));
@@ -483,7 +483,7 @@ test("persona summary, creator notes and dialogue stay searchable in the panel a
     await expect(page.getByText(name, { exact: true })).toBeVisible();
     await panelSearch.fill("");
     const preview = await openCardPreview(page, name);
-    const heading = preview.getByRole("heading", { name: "Example Dialogue", exact: true });
+    const heading = preview.getByRole("heading", { name: "Example dialogue", exact: true });
     await expect(heading).toBeVisible();
     await expect(heading.locator("..")).toContainText(token);
   } finally {

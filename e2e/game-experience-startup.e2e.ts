@@ -143,7 +143,7 @@ test("Experience startup waits for its persisted world before the first GM turn"
         useChatStore.getState().setActiveChatId(id);
       }, chatId);
     await page.goto("/");
-    const start = page.getByRole("button", { name: "Start Game", exact: true });
+    const start = page.getByRole("button", { name: "Start game", exact: true });
     const loadError = page.locator(
       '[data-capability-package-id="startup-fixture"][data-capability-client-state="error"]',
     );

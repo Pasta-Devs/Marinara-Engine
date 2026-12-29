@@ -230,7 +230,7 @@ const pageRendered = () =>
   );
 
 /**
- * Chooses a language where a person does: Settings, App Behavior. Its pack is installed, so nothing is downloaded.
+ * Chooses a language where a person does: Settings, App behavior. Its pack is installed, so nothing is downloaded.
  * Waits until the server has the choice too, which the next start's page takes from it.
  * @param {string} code
  * @param {string} name the language's own name, as the list shows it

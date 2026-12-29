@@ -248,7 +248,7 @@ function TargetSelection({ attackType, enemies, party, onSelect, onCancel }: Tar
                 <span className="text-lg">✨</span>
                 <div className="flex-1">
                   <div className="text-xs font-bold text-[var(--foreground)]">
-                    {member.name} {member.isPlayer && "(You)"}
+                    {member.name} {member.isPlayer && "(you)"}
                   </div>
                   <div className="text-[0.625rem] text-[var(--muted-foreground)]/70">
                     {member.hp}/{member.maxHp} {localizeUi("ui.chat.targetselection.hp")}
@@ -395,7 +395,7 @@ function EncounterConfig() {
   );
 }
 
-// Combat Log
+// Combat log
 
 function CombatLog() {
   const pendingLogs = useEncounterStore((s) => s.pendingLogs);

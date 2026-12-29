@@ -1,4 +1,4 @@
-// #10473: the Quick Switcher's Now row gives the model name the room (it wraps instead of cutting the end, the jobs
+// #10473: the Quick switcher's Now row gives the model name the room (it wraps instead of cutting the end, the jobs
 // are words on line 2, no pills), Follow Main, Shuffle and More actions sit in a footer row, the current model's row
 // is marked by its tint and bar instead of a check, and the Now row and footer stay while a pane is open on a phone.
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
@@ -110,9 +110,9 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
   try {
     await page.goto("/");
     const openMenu = async () => {
-      await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
+      await page.getByRole("button", { name: phone ? "Quick switcher" : /^Model:/, exact: phone }).click();
       const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
-      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }).or(menu).first());
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick switcher", exact: true }).or(menu).first());
       await expect(menu).toBeVisible();
       return menu;
     };
@@ -251,7 +251,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     await expect(menu.locator('[data-switcher-section="now"] [data-connection-badges]')).toHaveText("Main");
     await page.screenshot({ path: `${shots}/follows-main-${testInfo.project.name}.png` });
 
-    // Chat Settings hosts the same chooser: More works there too, and picking an item leaves the chooser open. Show
+    // Chat settings hosts the same chooser: More works there too, and picking an item leaves the chooser open. Show
     // cost badges is turned back off, so no later test inherits a changed setting.
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);

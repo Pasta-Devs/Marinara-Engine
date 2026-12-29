@@ -1,10 +1,10 @@
 # Conversation Audio and Video Calls
 
-A call is a live screen, like a voice-chat app, where you talk to one or more characters by microphone or by typing. The call screen appears over the normal Conversation chat while the call is active. Calls exist only in Conversation Mode.
+A call is a live screen, like a voice-chat app, where you talk to one or more characters by microphone or by typing. The call screen appears over the normal Conversation chat while the call is active. Calls exist only in Conversation mode.
 
-Calls is an optional package. Install **Calls** from **Agents → Agent Organizer**. If the catalog asks you to restart, stop Marinara and start it again the way you normally start it (see [Installation](../INSTALLATION.md)).
+Calls is an optional package. Install **Calls** from **Agents → Agent organizer**. If the catalog asks you to restart, stop Marinara and start it again the way you normally start it (see [Installation](../INSTALLATION.md)).
 
-During a call, characters with a working Text to Speech (TTS, text turned into spoken audio) voice speak out loud. Characters without a voice reply as typed messages in the call chat. You can also show looping AI-made video clips of a character instead of a still avatar.
+During a call, characters with a working text to speech (TTS, text turned into spoken audio) voice speak out loud. Characters without a voice reply as typed messages in the call chat. You can also show looping AI-made video clips of a character instead of a still avatar.
 
 Marinara records your microphone or camera in your browser. Depending on the input mode (below), your speech is turned into text on your own computer or sent to the model you picked for the chat. Replies are spoken through your TTS service. When the call ends, a short summary goes back into the Conversation. The full transcript stays in separate call storage.
 
@@ -12,32 +12,32 @@ Marinara records your microphone or camera in your browser. Depending on the inp
 
 <a id="what-you-need"></a>
 
-Before you start: install **Calls**, and open a Conversation chat with at least one character and an account for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)). Text to Speech is optional: without it, characters reply as text. The default microphone mode needs a one-time Local Whisper download (see [Download Local Whisper](#download-local-whisper)), or you can type in the call chat.
+Before you start: install **Calls**, and open a Conversation chat with at least one character and an account for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)). Text to speech is optional: without it, characters reply as text. The default microphone mode needs a one-time Local Whisper download (see [Download Local Whisper](#download-local-whisper)), or you can type in the call chat.
 
-1. Optional: set up Text to Speech (see [Set up Text to Speech](#set-up-text-to-speech)).
-2. Open the chat, then open **Chat Settings → Agents → Calls**.
-3. Turn on **Audio/Video Calls**. A call button appears next to the conversation name.
-4. Turn on **Call Audio Pipeline**. No call can start without it, even if you only type or only listen. It also enables the microphone.
+1. Optional: set up text to speech (see [Set up text to speech](#set-up-text-to-speech)).
+2. Open the chat, then open **Chat settings → Agents → Calls**.
+3. Turn on **Audio/video calls**. A call button appears next to the conversation name.
+4. Turn on **Call audio pipeline**. No call can start without it, even if you only type or only listen. It also enables the microphone.
 5. Pick an **Audio input mode** (below).
 6. Click **Start call**.
 
-If it did not work: when you see "Conversation call audio is not enabled in Chat Settings", **Call Audio Pipeline** is off. This is a global setting, so turning it on in one chat turns it on for all Conversation calls.
+If it did not work: when you see "Conversation call audio is not enabled in Chat settings", **Call audio pipeline** is off. This is a global setting, so turning it on in one chat turns it on for all Conversation calls.
 
-For a new chat, finish the setup wizard first, then open that chat's **Chat Settings**. The Calls settings show only when Calls is installed.
+For a new chat, finish the setup wizard first, then open that chat's **Chat settings**. The Calls settings show only when Calls is installed.
 
 Two switches look alike but do different things:
 
-- **Audio/Video Calls** shows the call button, so you can call a character.
+- **Audio/video calls** shows the call button, so you can call a character.
 - The **Calls** command lets characters ring you first. With it off you can still start calls yourself.
 
 The master **Commands** switch in the same section must be on for in-call commands. The call itself can start with it off.
 
-### Set up Text to Speech
+### Set up text to speech
 
-Text to Speech decides which characters can speak and with which voice. Read [Text to Speech (TTS) Setup](../media/tts-setup.md) for the full walkthrough. In short:
+Text to speech decides which characters can speak and with which voice. Read [Text to Speech (TTS) Setup](../media/tts-setup.md) for the full walkthrough. In short:
 
 1. Open **Connections** and click **Voice** on the **Jobs** tab.
-2. Pick a voice model or a voice service. Picking one turns Text to Speech on. The account of that model supplies the key and address.
+2. Pick a voice model or a voice service. Picking one turns text to speech on. The account of that model supplies the key and address.
 3. Click the sliders icon of the **Voice** row to open **Voice settings**.
 4. In **Who speaks**, pick a **Shared voice**, or give characters and personas their own voices under **Character and persona voices**. Per-character voices make group calls easier to follow.
 5. Click **Preview** to confirm you hear audio.
@@ -46,7 +46,7 @@ If Marinara can't find a voice for a character, that character replies only in t
 
 ### Choose an Audio input mode
 
-When **Call Audio Pipeline** is on, the **Audio input mode** list appears. If you are unsure, keep the default.
+When **Call audio pipeline** is on, the **Audio input mode** list appears. If you are unsure, keep the default.
 
 | Mode | What it does |
 | --- | --- |
@@ -102,13 +102,13 @@ The soundboard has four built-in sounds you cannot delete: **Soft Chime**, **Tap
 
 ## Character Video Presence
 
-This part is optional and advanced. **Character video presence** replaces a still avatar tile with a looping AI-made clip of the character. It is off by default. The switch is in **Chat Settings → Agents → Calls**.
+This part is optional and advanced. **Character video presence** replaces a still avatar tile with a looping AI-made clip of the character. It is off by default. The switch is in **Chat settings → Agents → Calls**.
 
 Before you start: add a video generation account in **Connections**, and set it for the **Video** job on the **Jobs** tab, or pick one each time.
 
 1. Open a character or persona editor.
 2. Open the **Images** section, go to **Sprites**, then open **Clips**. **Clips** shows only when Calls is installed.
-3. Click **Generate Clips**, or **Upload extra** to add your own.
+3. Click **Generate clips**, or **Upload extra** to add your own.
 4. In the **Generate call clips** window, pick a **Video generation model** and choose **Use avatar as reference**.
 5. Pick the standard clips to make: **Idle**, **Talking**, **Laughing**, **Angry**, **Crying**, **Sighing**. You can also define one custom clip with a **Clip name** and an action description.
 
@@ -150,7 +150,7 @@ If Local Whisper struggles with your language or accent, send your voice to anot
 1. Open **Connections** and click the sliders icon beside **Dictation** on the **Jobs** tab. The **Speech to text** server settings are there. They are hidden while Calls is not installed.
 2. Enter the **Server URL**, for example `http://localhost:8000/v1`.
 3. Enter an **API key** if the server needs one. It is saved encrypted and shown masked.
-4. Enter the **Model** name your server uses. Leave it empty to send `whisper-1`.
+4. Enter the **Model** name your server uses. Leave it empty to send `gpt-transcribe` to OpenAI and `whisper-1` to any other server. OpenAI switches its own `whisper-1` off on February 26, 2027.
 5. Optional: enter a **Language** code such as `pl` or `de`. Leave it empty to let the server detect it.
 6. Click **Test**. Marinara sends a one-second silent clip. You see "The server answered." or "The test failed."
 
@@ -158,7 +158,7 @@ While a **Server URL** is filled in, **Mic recording + Local Whisper** sends you
 
 A server on the same computer works as is. A server on another computer in your network is refused unless you set `STT_LOCAL_URLS_ENABLED=true` in `.env` (see [Server Configuration Reference](../CONFIGURATION.md)).
 
-If it did not work: read the message under **Test**. "Could not reach the speech-to-text server" means the address is wrong or the server is off. A message naming `STT_LOCAL_URLS_ENABLED` means the server is on another computer. A number comes from your server: 401 usually means a wrong API key, 404 a wrong address or model name. If you see "Calls use Local Whisper, not this server." under the **Server URL**, click **Use this server**: an address saved in an older version may still be switched off. If calls still use Local Whisper, update Calls from **Agents → Agent Organizer**.
+If it did not work: read the message under **Test**. "Could not reach the speech-to-text server" means the address is wrong or the server is off. A message naming `STT_LOCAL_URLS_ENABLED` means the server is on another computer. A number comes from your server: 401 usually means a wrong API key, 404 a wrong address or model name. If you see "Calls use Local Whisper, not this server." under the **Server URL**, click **Use this server**: an address saved in an older version may still be switched off. If calls still use Local Whisper, update Calls from **Agents → Agent organizer**.
 
 ## Settings and defaults
 
@@ -166,10 +166,10 @@ If it did not work: read the message under **Test**. "Could not reach the speech
 
 | Setting | Scope | Default |
 | --- | --- | --- |
-| **Audio/Video Calls** | Per chat | Off |
+| **Audio/video calls** | Per chat | Off |
 | **Calls** (command) | Per chat | On |
 | **Generate voice cues in [tags]** | Per chat | On |
-| **Call Audio Pipeline** | Global | Off |
+| **Call audio pipeline** | Global | Off |
 | **Audio input mode** | Global | Mic recording + Local Whisper |
 | **Camera and screen input** | Global | Off |
 | **Character video presence** | Global | Off |
@@ -180,21 +180,21 @@ A global setting changed in one chat changes for every Conversation call. **Gene
 
 ## Commands in a call
 
-Characters use the same hidden commands in a call as in normal messages. Each needs its switch in **Chat Settings → Agents → Commands** and the master **Commands** switch on. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use). They run silently and are never spoken.
+Characters use the same hidden commands in a call as in normal messages. Each needs its switch in **Chat settings → Agents → Commands** and the master **Commands** switch on. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use). They run silently and are never spoken.
 
-Two extras work in a call: **Soundboard** (a character plays a soundboard sound) and leave or end (a character leaves the call, or ends it for everyone). **Notes** and **Influence** appear only when the chat has a connected chat (see [Connected Chats](../chats/connected-chats.md)). A selfie needs a **Selfie model** (see [Selfies](selfies.md)). Some commands add a small entry to the call chat, such as "sent a selfie" with the image.
+Two extras work in a call: **Soundboard** (a character plays a soundboard sound) and leave or end (a character leaves the call, or ends it for everyone). **Notes** and **Influence** appear only when the chat has a connected chat (see [Connected chats](../chats/connected-chats.md)). A selfie needs a **Selfie model** (see [Selfies](selfies.md)). Some commands add a small entry to the call chat, such as "sent a selfie" with the image.
 
 ## The call-ended summary
 
-When a call ends, a card appears in the Conversation. The card's title is **Call Started**, **Incoming Call**, **Call Ended** (with the length), **Call Declined** or **Missed Call**. After **Call Ended**, if anything meaningful happened, Marinara writes a short summary in the background and adds it as hidden context the model can read. This keeps the model aware of the call without copying it into the visible chat.
+When a call ends, a card appears in the Conversation. The card's title is **Call started**, **Incoming call**, **Call ended** (with the length), **Call declined** or **Missed call**. After **Call ended**, if anything meaningful happened, Marinara writes a short summary in the background and adds it as hidden context the model can read. This keeps the model aware of the call without copying it into the visible chat.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
-| Characters cannot hear me | Confirm **Call Audio Pipeline** is on and your browser allows the microphone for the Marinara page. On Firefox, or if browser speech does not work, download Local Whisper and use **Mic recording + Local Whisper**. |
+| Characters cannot hear me | Confirm **Call audio pipeline** is on and your browser allows the microphone for the Marinara page. On Firefox, or if browser speech does not work, download Local Whisper and use **Mic recording + Local Whisper**. |
 | The browser speech option does nothing | Firefox lacks the Web Speech recognition that Chromium and Safari browsers have. Use **Mic recording + Local Whisper**, or **Manual system dictation**. |
-| A character types instead of speaking | Check your Text to Speech settings and voice assignments. See [Text to Speech (TTS) Setup](../media/tts-setup.md). |
+| A character types instead of speaking | Check your Text to speech settings and voice assignments. See [Text to Speech (TTS) Setup](../media/tts-setup.md). |
 | The model misunderstands my speech | Try **Whisper Base (Multilingual)**, reduce noise, or use **Provider-native audio/video** if your model supports it. For a language Whisper handles poorly, [use your own speech-to-text server](#use-your-own-speech-to-text-server) and set its **Language**. |
 | The camera or screen button is disabled | Use **Provider-native audio/video** mode and turn on **Camera and screen input**. Your model must also accept camera or screen input. |
 | A character stops replying mid-call | Check the model account for the chat, then send a message in the call chat again. |

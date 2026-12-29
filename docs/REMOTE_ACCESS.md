@@ -1,6 +1,6 @@
 # Remote Access: Login and IP Allowlist
 
-This guide explains how to reach Marinara Engine from another device, such as your phone or a laptop, and how to keep strangers out. It covers the main option, a login. It also covers the IP allowlist, login proxies, HTTPS, Admin Access, and the "save blocked" CSRF message. Most settings here live in the server `.env` file. You can set the login in the app too.
+This guide explains how to reach Marinara Engine from another device, such as your phone or a laptop, and how to keep strangers out. It covers the main option, a login. It also covers the IP allowlist, login proxies, HTTPS, Admin access, and the "save blocked" CSRF message. Most settings here live in the server `.env` file. You can set the login in the app too.
 
 A quick word list used throughout this guide:
 
@@ -54,7 +54,7 @@ If the page does not load, check that Tailscale is on for both devices and that 
 
 > **Note:** This does not work for Docker installs. Tailscale traffic reaches the container through the Docker gateway, so Marinara cannot see that it came from Tailscale. Set a login first ([Option 1](#option-1-login-recommended)), then publish the port beyond `127.0.0.1`.
 
-Backups, imports, updates, and other risky actions still need the admin secret from a remote device. See [Admin Access and privileged actions](#admin-access-and-privileged-actions).
+Backups, imports, updates, and other risky actions still need the admin secret from a remote device. See [Admin access and privileged actions](#admin-access-and-privileged-actions).
 
 ## What Marinara blocks by default
 
@@ -298,7 +298,7 @@ SSL_KEY=/path/to/key.pem
 
 You need a certificate and key before setting `SSL_CERT` and `SSL_KEY`. You can create one with a tool like `mkcert` for local use, or `certbot` for a public domain. If the files are missing or unreadable, the server stops on startup and names the exact paths it tried.
 
-## Admin Access and privileged actions
+## Admin access and privileged actions
 
 Some actions are extra sensitive: clearing data, creating or downloading backups, importing and exporting profiles, installing themes and agents, and installing the **Built-in model** runtime. These need a separate shared secret called the admin secret, on top of whichever access option you chose above.
 
@@ -308,9 +308,9 @@ Installed agents, such as the ones on the Home screen, do not need the admin sec
 
 ### Make the admin secret in the app
 
-1. On the computer that runs Marinara, open **Settings**, then **Advanced → Server & Updates → Admin Access**.
+1. On the computer that runs Marinara, open **Settings**, then **Advanced → Server & updates → Admin access**.
 2. Click **Make admin secret**. Marinara shows the new secret once and remembers admin access in this browser.
-3. On each remote device, open **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, type the secret into the box, then click **Save**. Case, spaces and dashes do not matter.
+3. On each remote device, open **Settings** → **Advanced** → **Server & updates** → **Admin access**, type the secret into the box, then click **Save**. Case, spaces and dashes do not matter.
 
 A browser with saved admin access can also make a secret. A browser signed in with only the login cannot. To clear admin access in a single browser, empty the secret field and click **Save**.
 
@@ -326,11 +326,11 @@ To change the secret, click **Replace admin secret**. The old secret stops worki
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. On the remote device, open **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
+2. On the remote device, open **Settings** → **Advanced** → **Server & updates** → **Admin access**.
 3. Paste the same value into the box (its placeholder reads **ADMIN_SECRET**), then click **Save**.
 4. You should see the message **Admin access saved for this browser**.
 
-`ADMIN_SECRET` in `.env` takes priority over a secret made in the app. While it is set, **Admin Access** says so and you change the secret in `.env` only.
+`ADMIN_SECRET` in `.env` takes priority over a secret made in the app. While it is set, **Admin access** says so and you change the secret in `.env` only.
 
 ### Good to know
 

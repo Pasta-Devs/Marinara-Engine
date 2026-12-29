@@ -7,12 +7,12 @@ const APP_VERSION = (
 ).version;
 
 /**
- * The tour ends straight into What's New. A new user who finishes the tour has just met this
+ * The tour ends straight into What's new. A new user who finishes the tour has just met this
  * release, so the release notes must not open right after it.
  */
 const SHOT_DIR = new URL("../.tmp/omnibar-ux/round10/shots/", import.meta.url);
 
-test("UX-34: finishing the tour does not open What's New straight after", async ({ page }, testInfo) => {
+test("UX-34: finishing the tour does not open What's new straight after", async ({ page }, testInfo) => {
   const width = testInfo.project.name.includes("mobile") ? 390 : 1440;
   await page.setViewportSize(width === 390 ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   await isolateSyncedUISettings(page);
@@ -26,11 +26,11 @@ test("UX-34: finishing the tour does not open What's New straight after", async 
   await page.keyboard.press("Escape");
   await expect(tour).toHaveCount(0);
 
-  // The tour marked this release as seen, so What's New stays closed.
+  // The tour marked this release as seen, so What's new stays closed.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("marinara:whats-new:seen-version")))
     .toBe(APP_VERSION);
-  await expect(page.getByRole("dialog", { name: /What's New|updated/i })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /What's new|updated/i })).toHaveCount(0);
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.screenshot({ path: new URL(`UX-34-${width}.png`, SHOT_DIR).pathname });
 });
@@ -112,7 +112,7 @@ test("a tour skipped before saved settings that do not mention it arrive stays c
   });
   await page.goto("/");
   const card = page.locator('[data-component="OnboardingTutorial.Card"]');
-  await card.getByRole("button", { name: "Skip Tutorial", exact: true }).click();
+  await card.getByRole("button", { name: "Skip tutorial", exact: true }).click();
   await expect(card).toHaveCount(0);
   answer();
   // This browser never saved a time for its settings, so the client saves both sides' settings together.
@@ -126,10 +126,10 @@ test("a tour skipped before saved settings that do not mention it arrive stays c
 const TOUR: [title: string, computer: string, phone: string, panel: string, tab?: string][] = [
   ["Welcome to Marinara Engine!", "", "", ""],
   ["Chats", "sidebar-toggle", "topbar-more", "Chats"],
-  ["Conversation Mode", "chat-mode-conversation", "chat-mode-conversation", "Chats", "CONVO"],
-  ["Roleplay Mode", "chat-mode-roleplay", "chat-mode-roleplay", "Chats", "RP"],
-  ["Game Mode", "chat-mode-game", "chat-mode-game", "Chats", "GM"],
-  ["Floating Windows", "sidebar-float", "", "Chats"],
+  ["Conversation mode", "chat-mode-conversation", "chat-mode-conversation", "Chats", "CONVO"],
+  ["Roleplay mode", "chat-mode-roleplay", "chat-mode-roleplay", "Chats", "RP"],
+  ["Game mode", "chat-mode-game", "chat-mode-game", "Chats", "GM"],
+  ["Floating windows", "sidebar-float", "", "Chats"],
   ["Characters", "panel-characters", "topbar-more", "Characters"],
   ["Personas", "panel-personas", "topbar-more", "Personas"],
   ["Lorebooks", "panel-lorebooks", "topbar-more", "Lorebooks"],
@@ -137,25 +137,25 @@ const TOUR: [title: string, computer: string, phone: string, panel: string, tab?
   ["Connections", "panel-connections", "topbar-more", "Connections"],
   ["Agents", "panel-agents", "topbar-more", "Agents"],
   ["Settings", "panel-settings", "topbar-more", "Settings", "General"],
-  ["Home: Your Story Hub", "home-hub", "home-hub", ""],
-  ["Ask Me Where Things Are", "home-address", "", ""],
-  ["Guides and Home Controls", "home-documentation home-faq home-tutorial home-widgets", "home-bookmarks", ""],
+  ["Home: Your story hub", "home-hub", "home-hub", ""],
+  ["Ask me where things are", "home-address", "", ""],
+  ["Guides and Home controls", "home-documentation home-faq home-tutorial home-widgets", "home-bookmarks", ""],
   ["Migrating from SillyTavern?", "panel-settings", "topbar-more", "Settings", "Data"],
-  ["You're All Set!", "panel-connections", "topbar-more", "Connections"],
-  ["One Last Thing: Guide Language", "home-documentation", "home-bookmarks", ""],
+  ["You're all set!", "panel-connections", "topbar-more", "Connections"],
+  ["One last thing: Guide language", "home-documentation", "home-bookmarks", ""],
 ];
 
 /** On a phone the card moves below the tabs. Mari still uses the greeting and thinking poses on explanation steps. */
 const TOUR_POSES: Record<string, { computer: string; phone: string }> = {
   "Welcome to Marinara Engine!": { computer: "wave", phone: "wave" },
-  "Floating Windows": { computer: "point-middle to the right", phone: "thinking" },
-  "Home: Your Story Hub": { computer: "greet", phone: "greet" },
-  "Ask Me Where Things Are": { computer: "point-up", phone: "thinking" },
+  "Floating windows": { computer: "point-middle to the right", phone: "thinking" },
+  "Home: Your story hub": { computer: "greet", phone: "greet" },
+  "Ask me where things are": { computer: "point-up", phone: "thinking" },
   "Migrating from SillyTavern?": { computer: "thinking", phone: "thinking" },
-  "You're All Set!": { computer: "greet", phone: "greet" },
-  "Conversation Mode": { computer: "point-middle to the right", phone: "point-up" },
-  "Roleplay Mode": { computer: "point-middle to the right", phone: "point-straight-up" },
-  "Game Mode": { computer: "point-middle to the right", phone: "point-up to the right" },
+  "You're all set!": { computer: "greet", phone: "greet" },
+  "Conversation mode": { computer: "point-middle to the right", phone: "point-up" },
+  "Roleplay mode": { computer: "point-middle to the right", phone: "point-straight-up" },
+  "Game mode": { computer: "point-middle to the right", phone: "point-up to the right" },
 };
 
 /** What the tour shows now, to compare with a step of TOUR. */
@@ -229,8 +229,8 @@ test("Back shows every tour step as Next showed it, with the focus on the button
   for (let index = 1; index < TOUR.length; index += 1) {
     await button("Next").click();
     await shows(index, "Next");
-    await expect(button(/^(Next|Get Started)$/)).toBeFocused();
-    if (TOUR[index]![0] !== "You're All Set!") continue;
+    await expect(button(/^(Next|Get started)$/)).toBeFocused();
+    if (TOUR[index]![0] !== "You're all set!") continue;
     // A phone has no keyboard, so its text names only the pull-down.
     await expect(card).toContainText(
       phone ? "Pull down from the top bar anywhere to search" : /Press \S+\+K anywhere to search/,

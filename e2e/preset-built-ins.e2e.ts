@@ -107,7 +107,7 @@ test("the Presets tabs mark built-ins and let profiles and prompts move into fol
     const allModes = panel.getByRole("button", { name: "All", exact: true });
     const profileSearch = panel.getByPlaceholder("Search profiles");
     await conversationFilter.click();
-    await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    await page.getByRole("button", { name: "New folder", exact: true }).click();
     const folderPrompt = page.getByRole("dialog", { name: "New folder", exact: true });
     await waitForPickerWindow(folderPrompt);
     await folderPrompt.getByRole("textbox").fill("Filed profiles");

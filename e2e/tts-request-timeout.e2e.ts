@@ -5,9 +5,9 @@ import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-// #7711: how long to wait for a slow voice server is set in the app, on the Text to Speech card and on each
+// #7711: how long to wait for a slow voice server is set in the app, on the Text to speech card and on each
 // audio connection, and both start at the 60 s every request used before.
-test("Request timeout saves on the Text to Speech card and on an audio connection", async ({
+test("Request timeout saves on the Text to speech card and on an audio connection", async ({
   page,
   request,
 }, testInfo) => {
@@ -40,7 +40,7 @@ test("Request timeout saves on the Text to Speech card and on an audio connectio
       await testInfo.attach(name, { path, contentType: "image/png" });
     };
 
-    // The Text to Speech card lives in the Voice settings window (the tile opens the picker while TTS is off).
+    // The Text to speech card lives in the Voice settings window (the tile opens the picker while TTS is off).
     const openCard = async () => {
       await page.goto("/");
       await page.evaluate(async () => {

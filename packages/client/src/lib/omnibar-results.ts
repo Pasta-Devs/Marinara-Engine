@@ -107,24 +107,34 @@ export function findMentionedResults<T extends Pick<OmnibarResult, "id" | "title
   max = 3,
 ): T[] {
   const text = answer.normalize("NFKC");
+  // Every place a row's name stands. Rows that can't be offered count here too: their name still fills its place.
+  const places = rows.flatMap((row) => {
+    const name = row.title.trim();
+    if (name.length < MIN_MENTIONED_NAME_LENGTH) return [];
+    const pattern = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, "giu");
+    return [...text.matchAll(pattern)].map((match) => {
+      const end = match.index + match[0].length;
+      return { row, name, start: end - name.length, end };
+    });
+  });
   const seenNames = new Set<string>();
   const found: { row: T; at: number }[] = [];
-  for (const row of rows) {
-    const name = row.title.trim();
+  for (const { row, name, start, end } of places) {
     const key = name.toLocaleLowerCase();
-    if (row.control || name.length < MIN_MENTIONED_NAME_LENGTH || seenNames.has(key)) continue;
-    const match = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, "iu").exec(text);
-    if (!match) continue;
-    // Part of a longer Title Case name ("Advanced" in "Advanced Parameters", "Settings" in "Chat Settings") is a
-    // different thing, so it does not count. A capital that only starts a sentence ("Ask Eliza") joins nothing.
-    const nameStart = match.index + match[0].length - name.length;
-    const joinsNext = /^\**\s\**\p{Lu}/u.test(text.slice(nameStart + name.length));
-    const head = text.slice(0, nameStart);
+    if (row.control || seenNames.has(key)) continue;
+    // The longest known name at a place wins: "Advanced" inside "Advanced parameters" is a different thing.
+    if (places.some((o) => o.start <= start && o.end >= end && o.end - o.start > end - start)) continue;
+    // Part of a longer name that no row has joins the word next to it: by a capital ("Settings" in "Chat settings") or
+    // inside the same bold label ("**Advanced parameters**"). A capital that only starts a sentence joins nothing.
+    const head = text.slice(0, start);
+    const tail = text.slice(end);
+    const inBold = head.split("**").length % 2 === 0;
+    const joinsNext = /^\**\s\**\p{Lu}/u.test(tail) || (inBold && /^\s+\p{L}/u.test(tail));
     const previousWord = /\p{Lu}[\p{L}\p{N}]*\**\s\**$/u.exec(head);
     const joinsPrevious = previousWord !== null && !/(^|[.!?:\n])[\s*]*$/u.test(head.slice(0, previousWord.index));
     if (joinsNext || joinsPrevious) continue;
     seenNames.add(key);
-    found.push({ row, at: match.index });
+    found.push({ row, at: start });
   }
   return found
     .sort((a, b) => a.at - b.at)
@@ -1415,12 +1425,12 @@ export function buildOmnibarContextResults({
     if (activeChat.mode === "roleplay") {
       push(chatTool("summary", t("commandCenter.chatTools.summary", "Summary"), "chats"));
     }
-    // Settings that live inside Chat Settings are findable by their own names.
+    // Settings that live inside Chat settings are findable by their own names.
     if (activeChat.mode !== "game") {
       push(
         chatTool("advanced-parameters", t("commandCenter.chatTools.maxOutputTokens", "Max output tokens"), "command"),
       );
-      push(chatTool("memory-recall", t("commandCenter.chatTools.memoryRecall", "Memory Recall"), "command"));
+      push(chatTool("memory-recall", t("commandCenter.chatTools.memoryRecall", "Memory recall"), "command"));
     }
     if (activeChat.mode !== "game") {
       // The button under the reply already does this; the empty list does not repeat it.

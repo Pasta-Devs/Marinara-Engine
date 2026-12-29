@@ -4,7 +4,9 @@
  * on fixed routes with fixed delays, and never contacts a real provider.
  */
 import assert from "node:assert/strict";
+import dns from "node:dns/promises";
 import { createRequire } from "node:module";
+import { mock } from "node:test";
 import { SPEECH_TO_TEXT_SETTINGS_KEY, TTS_API_KEY_MASK } from "../../../packages/shared/src/types/tts.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
@@ -151,6 +153,30 @@ try {
   assert.equal(requests.at(-1)!.authorization, undefined, "a cleared key sends no Authorization header");
   assert.match(requests.at(-1)!.body, /name="model"\r\n\r\nwhisper-1\r\n/u);
   assert.doesNotMatch(requests.at(-1)!.body, /name="language"/u, "a blank language lets the server detect it");
+
+  // OpenAI switches whisper-1 off on February 26, 2027, so a blank model is gpt-transcribe there, which takes a list of
+  // languages. A saved whisper-1 is sent as before, and Mistral documents no response_format. fetch stands in for both.
+  const lookupMock = mock.method(dns, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  let fields: Record<string, unknown> = {};
+  const fetchMock = mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
+    const form = await new Response(init?.body as BodyInit, { headers: init?.headers }).formData();
+    fields = Object.fromEntries([...form].filter(([name]) => name !== "file"));
+    return Response.json({ text: "heard" });
+  });
+  try {
+    for (const [baseUrl, model, sent] of [
+      ["https://api.openai.com/v1", "", { model: "gpt-transcribe", response_format: "json", "languages[]": "pl" }],
+      ["https://api.openai.com/v1", "whisper-1", { model: "whisper-1", response_format: "json", language: "pl" }],
+      ["https://api.mistral.ai/v1", "voxtral-mini-latest", { model: "voxtral-mini-latest", language: "pl" }],
+    ] as const) {
+      await putConfig({ enabled: true, baseUrl, apiKey: SECRET, model, language: "pl" });
+      assert.equal(await transcribe(clip), "heard");
+      assert.deepEqual(fields, sent, `${baseUrl} ${model}`);
+    }
+  } finally {
+    fetchMock.mock.restore();
+    lookupMock.mock.restore();
+  }
 
   // Turning it off brings Local Whisper back without contacting the server.
   const beforeOff = requests.length;

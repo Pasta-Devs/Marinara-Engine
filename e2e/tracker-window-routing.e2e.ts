@@ -67,13 +67,13 @@ for (const theme of ["dark", "light"] as const) {
       await page.goto("/");
       await page.locator('.mari-window-bubble[data-window="trackers"]').click();
       const trackers = page.locator('.mari-window[data-window="trackers"]');
-      await trackers.getByRole("button", { name: "Open Present Characters in its own window", exact: true }).click();
+      await trackers.getByRole("button", { name: "Open Present characters in its own window", exact: true }).click();
       const detached = page.locator(`.mari-window[data-window="${characterWindowId}"]`);
       await expect(detached).toBeVisible();
       await detached.locator('[data-window-control="pin"]').click();
-      await trackers.getByRole("button", { name: "Close Trackers", exact: true }).click();
+      await trackers.getByRole("button", { name: "Close trackers", exact: true }).click();
       await page.screenshot({ path: info.outputPath(`detached-characters-${theme}.png`), animations: "disabled" });
-      await expect(detached.getByText("Present Characters", { exact: true })).toHaveCount(1);
+      await expect(detached.getByText("Present characters", { exact: true })).toHaveCount(1);
       await expect(detached.getByText("stocky dwarf with a braided beard", { exact: true })).toBeVisible();
       await expect(detached.getByText("leather apron, heavy boots, iron bracers", { exact: true })).toBeVisible();
       const cards = detached.locator("article[data-tracker-size-profile]");
@@ -116,7 +116,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 
   // #7689: lock mode on the readable cards shows what it can lock, and a locked name is saved.
-  test(`Present Characters lock mode marks each field with a padlock (${theme})`, async ({
+  test(`Present characters lock mode marks each field with a padlock (${theme})`, async ({
     page,
     request,
     isMobile,
@@ -633,7 +633,7 @@ test("a long tracker text is edited in the large editor and saved into its field
     await prepare(page, chat.id, { trackerPanelEnabled: false, trackerPanelOpen: false });
     await page.goto("/");
     await page
-      .locator(isMobile ? '[aria-label="Open Player & Tracker"]' : '.mari-window-bubble[data-window="trackers"]')
+      .locator(isMobile ? '[aria-label="Open Player & tracker"]' : '.mari-window-bubble[data-window="trackers"]')
       .click();
     const field = (text: string) => page.getByRole("button", { name: text }).filter({ visible: true }).first();
     const expand = page.getByRole("button", { name: "Expand editor", exact: true }).filter({ visible: true });
@@ -703,7 +703,7 @@ test("a long tracker text is edited in the large editor and saved into its field
 
 // A quest objective has no id, so only its text tells whether a reply put another one into the row being edited.
 for (const trackerPanelEnabled of [false, true]) {
-  const surface = trackerPanelEnabled ? "Tracker Panel" : "Trackers";
+  const surface = trackerPanelEnabled ? "Tracker panel" : "Trackers";
   test(`an edited objective gets the focus back, and never lands in another objective (${surface})`, async ({
     page,
     request,
@@ -734,7 +734,7 @@ for (const trackerPanelEnabled of [false, true]) {
       await page.goto("/");
       if (!trackerPanelEnabled) {
         await page
-          .locator(isMobile ? '[aria-label="Open Player & Tracker"]' : '.mari-window-bubble[data-window="trackers"]')
+          .locator(isMobile ? '[aria-label="Open Player & tracker"]' : '.mari-window-bubble[data-window="trackers"]')
           .click();
       } else {
         if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();

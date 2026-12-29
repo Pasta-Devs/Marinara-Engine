@@ -437,12 +437,15 @@ class QCTestCase: XCTestCase {
 
     /// The first start shows the client's tutorial over Home, and then a question to answer.
     func skipTutorial() {
-        let skip = app.webViews.buttons["Skip Tutorial"]
+        let skip = app.webViews.buttons["Skip tutorial"]
         XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
         skip.tap()
         let no = app.webViews.buttons["No"]
         XCTAssertTrue(no.waitForExistence(timeout: 30), "the question after the tutorial")
         no.tap()
+        // On a holiday, the seasonal greeting opens next, once, and covers Home.
+        let keep = app.webViews.buttons["Keep it"]
+        if keep.waitForExistence(timeout: 10) { keep.tap() }
     }
 
     func waitForPhoneHome() throws {

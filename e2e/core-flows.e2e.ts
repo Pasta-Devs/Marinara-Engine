@@ -93,7 +93,7 @@ async function serveEmptyPackageCatalog(page: Page) {
 
 /** Check a sidebar's header help: named after the sidebar, right after its title, its own text on screen, closable. */
 /**
- * The dice in the Chat Settings title bar turns the Tracker Panel on and shows it (#7034); on a phone it
+ * The dice in the Chat settings title bar turns the Tracker panel on and shows it (#7034); on a phone it
  * shows the panel's bubble, which opens it.
  */
 async function showTrackerPanel(page: Page, testInfo: TestInfo) {
@@ -103,7 +103,7 @@ async function showTrackerPanel(page: Page, testInfo: TestInfo) {
   await expect(dice).toHaveAttribute("aria-pressed", "false");
   await dice.click();
   await expect(dice).toHaveAttribute("aria-pressed", "true");
-  await settingsWindow.getByRole("button", { name: "Close chat settings", exact: true }).click();
+  await settingsWindow.getByRole("button", { name: "Close Chat settings", exact: true }).click();
   await expect(settingsWindow).toHaveCount(0);
   if (testInfo.project.name.includes("mobile")) {
     await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
@@ -299,7 +299,7 @@ async function readScopedCssVariableColor(scope: Locator, variableName: string) 
 }
 
 /** Sheet, Sprites and Gallery live in the Images tab since #9191: open it, then jump to the sub-section. */
-async function openImagesSubsection(editor: Locator, label: "Character Sheet" | "Sprites" | "Gallery") {
+async function openImagesSubsection(editor: Locator, label: "Character sheet" | "Sprites" | "Gallery") {
   await openEditorSection(editor.page(), "Images");
   await editor
     .locator('[data-editor-section="images"]')
@@ -450,7 +450,7 @@ test("Playwright color parsing preserves supported force values only @desktop-on
   }
 });
 
-test("What's New opens once for each Marinara Engine version", async ({ page }) => {
+test("What's new opens once for each Marinara Engine version", async ({ page }) => {
   await page.goto("/api/health");
   await page.evaluate(
     ({ bypassKey, seenKey }) => {
@@ -461,7 +461,7 @@ test("What's New opens once for each Marinara Engine version", async ({ page }) 
   );
   await page.goto("/");
 
-  const announcement = page.getByRole("dialog", { name: "What's New?" });
+  const announcement = page.getByRole("dialog", { name: "What's new?" });
   await expect(announcement).toBeVisible();
   await expect(announcement.getByText(`Version ${APP_VERSION}`, { exact: true })).toBeVisible();
   await expect(announcement.locator("[data-release-copy]").first()).not.toHaveText("");
@@ -484,7 +484,7 @@ test("What's New opens once for each Marinara Engine version", async ({ page }) 
   await expect(announcement).toBeHidden();
 });
 
-test("the Home What's New widget reopens the window without resetting the seen version", async ({ page }, testInfo) => {
+test("the Home What's new widget reopens the window without resetting the seen version", async ({ page }, testInfo) => {
   await page.goto("/api/health");
   await page.evaluate(
     ({ bypassKey, seenKey, version }) => {
@@ -495,7 +495,7 @@ test("the Home What's New widget reopens the window without resetting the seen v
   );
   await page.goto("/");
 
-  const announcement = page.getByRole("dialog", { name: "What's New?" });
+  const announcement = page.getByRole("dialog", { name: "What's new?" });
   const widget = page.locator('[data-home-widget-id="whats-new"] > section');
   const reopen = widget.getByRole("button", { name: "See what's new" });
   const releaseNotes = widget.getByRole("link", { name: "Read release notes" });
@@ -520,7 +520,7 @@ test("the Home What's New widget reopens the window without resetting the seen v
               box.y + box.height <= card.y + card.height,
           );
         },
-        { message: `What's New actions at ${width}px` },
+        { message: `What's new actions at ${width}px` },
       )
       .toBe(true);
   }
@@ -621,7 +621,7 @@ test("Settings switches share one centered track and thumb geometry", async ({ p
   for (const { id, label } of [
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
-    { id: "generations", label: "Images & Video" },
+    { id: "generations", label: "Images & video" },
     { id: "addons", label: "Addons" },
     { id: "import", label: "Data" },
     { id: "advanced", label: "Advanced" },
@@ -749,7 +749,7 @@ test("custom theme live preview batches stylesheet updates while typing", async 
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance" }).click();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
-  await page.getByRole("button", { name: "Create Theme" }).click();
+  await page.getByRole("button", { name: "Create theme" }).click();
 
   const themeCssEditor = page.getByPlaceholder("/* Enter your CSS here... */");
   await expect(themeCssEditor).toBeVisible();
@@ -845,7 +845,7 @@ test("Android status bar setting reads and updates the native bridge", async ({ 
 
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
-  // Settings opens on its topics (#10553); the status bar setting is under App Behavior.
+  // Settings opens on its topics (#10553); the status bar setting is under App behavior.
   await page.locator("#settings-topic-application").click();
 
   const statusBarToggle = page.getByLabel("Show Android status bar");
@@ -875,7 +875,7 @@ test("default dialogue color fills only cards without their own dialogue color",
   test.skip(!testInfo.project.name.includes("desktop"), "Dialogue color precedence is covered on desktop.");
 
   const uncoloredCharacterResponse = await page.request.post("/api/characters", {
-    data: { data: { name: "Global Dialogue Color" } },
+    data: { data: { name: "Global Dialogue color" } },
   });
   expect(uncoloredCharacterResponse.ok()).toBeTruthy();
   const uncoloredCharacter = (await uncoloredCharacterResponse.json()) as { id: string };
@@ -883,7 +883,7 @@ test("default dialogue color fills only cards without their own dialogue color",
   const coloredCharacterResponse = await page.request.post("/api/characters", {
     data: {
       data: {
-        name: "Card Dialogue Color",
+        name: "Card Dialogue color",
         extensions: { dialogueColor: "#22c55e" },
       },
     },
@@ -893,7 +893,7 @@ test("default dialogue color fills only cards without their own dialogue color",
 
   const chatResponse = await page.request.post("/api/chats", {
     data: {
-      name: "Default Dialogue Color Smoke",
+      name: "Default dialogue color Smoke",
       mode: "roleplay",
       characterIds: [uncoloredCharacter.id, coloredCharacter.id],
     },
@@ -946,10 +946,10 @@ test("default dialogue color fills only cards without their own dialogue color",
     await dialogueColorControl.scrollIntoViewIfNeeded();
     await expect(dialogueColorControl.locator('input[type="checkbox"]')).toHaveCount(0);
     await dialogueColorControl.getByRole("button", { name: /Scheme default/ }).click();
-    const dialogueColorInput = dialogueColorControl.getByLabel("Default Dialogue Color hex or CSS color");
+    const dialogueColorInput = dialogueColorControl.getByLabel("Default dialogue color hex or CSS color");
     await dialogueColorInput.fill("red");
     // The picker works in hue, saturation and brightness: a typed colour name moves it to that colour.
-    const namedColorPicker = dialogueColorControl.getByRole("group", { name: "Pick Default Dialogue Color color" });
+    const namedColorPicker = dialogueColorControl.getByRole("group", { name: "Pick Default dialogue color color" });
     await expect(namedColorPicker.getByRole("slider", { name: "Hue", exact: true })).toHaveAttribute(
       "aria-valuenow",
       "0",
@@ -1128,7 +1128,7 @@ test("roleplay hides contentless user anchors without hiding visible payloads @d
   }
 });
 
-test("Chat Settings adds a formatted greeting after the setup wizard is skipped", async ({
+test("Chat settings adds a formatted greeting after the setup wizard is skipped", async ({
   page,
   request,
 }, testInfo) => {
@@ -1194,7 +1194,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
 
   try {
     await page.goto("/");
-    await expect(page.getByRole("button", { name: "Chat Settings", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Chat settings", exact: true })).toBeVisible();
     await page.evaluate(() => {
       document.documentElement.style.setProperty("--marinara-chat-chrome-panel-text", "rgb(12, 34, 56)");
     });
@@ -1210,15 +1210,15 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
       useChatStore.getState().setShouldOpenWizard(true);
       useChatStore.getState().setShouldOpenSettings(true);
     });
-    await expect(page.getByRole("heading", { name: "New Roleplay", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "New roleplay", exact: true })).toBeVisible();
     const setupWizard = page.locator('[data-component="ChatSetupWizard"]');
-    const profileShortcut = setupWizard.getByRole("button", { name: "Use a Profile", exact: true });
+    const profileShortcut = setupWizard.getByRole("button", { name: "Use a profile", exact: true });
     await expect(profileShortcut).toHaveAttribute(
       "title",
       "Apply a saved settings profile and pick a persona plus characters in one step",
     );
     await profileShortcut.click();
-    await expect(setupWizard.getByRole("heading", { name: "Use a Profile", exact: true })).toBeVisible();
+    await expect(setupWizard.getByRole("heading", { name: "Use a profile", exact: true })).toBeVisible();
     await expect(
       setupWizard.getByText(
         "Pick a saved settings profile, your persona, and any characters in one compact setup pass.",
@@ -1259,8 +1259,8 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
       drawer.locator('[data-chat-settings-section="roleplay-persona"] [role="button"]').first().locator("svg").first(),
     ).toHaveClass(/lucide-venetian-mask/u);
     await drawer.getByText("Characters", { exact: true }).first().click();
-    await drawer.getByRole("button", { name: "Add Character", exact: true }).click();
-    // #8763: Add Character opens the shared character picker window beside the drawer.
+    await drawer.getByRole("button", { name: "Add character", exact: true }).click();
+    // #8763: Add character opens the shared character picker window beside the drawer.
     const characterPicker = page.getByRole("dialog", { name: "Characters", exact: true });
     await characterPicker.getByRole("searchbox", { name: "Search characters" }).fill(characterName);
     const characterOption = characterPicker.locator("[data-pick-row]", { hasText: characterName }).last();
@@ -1277,10 +1277,10 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     });
     expect(Math.abs(rowWidths.row - rowWidths.list)).toBeLessThan(0.1);
     await expect(characterOption).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    expect(fullLibraryReads, "The setup wizard and Chat Settings should read the light character list").toEqual([]);
+    expect(fullLibraryReads, "The setup wizard and Chat settings should read the light character list").toEqual([]);
     await characterOption.click();
 
-    const greetingDialog = page.getByRole("dialog", { name: "Choose a Greeting", exact: true });
+    const greetingDialog = page.getByRole("dialog", { name: "Choose a greeting", exact: true });
     await expect(greetingDialog).toBeVisible();
     await expect(greetingDialog.locator('[data-component="ChatSettingsDrawer.GreetingDialogHeader"] svg')).toHaveCount(
       0,
@@ -1289,15 +1289,15 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
       greetingDialog.getByText(`Choose which greeting ${characterName} should use when joining this chat.`),
     ).toHaveCSS("color", "rgb(12, 34, 56)");
 
-    const firstOption = greetingDialog.getByRole("button", { name: /First Message/ });
+    const firstOption = greetingDialog.getByRole("button", { name: /First message/ });
     expect(personaListFailed).toBe(true);
     await expect(firstOption).toContainText(playerDescription);
     await expect(firstOption.locator(".mari-message-content").first()).toHaveCSS("color", "rgb(52, 86, 120)");
     await expect(firstOption.locator(".mari-message-content strong").first()).toHaveCSS("color", "rgb(34, 197, 94)");
 
-    await greetingDialog.getByRole("button", { name: /Alternate Greeting #1/ }).click();
+    await greetingDialog.getByRole("button", { name: /Alternate greeting #1/ }).click();
     await expect(drawer).toBeVisible();
-    await greetingDialog.getByRole("button", { name: "Add Selected Greeting", exact: true }).click();
+    await greetingDialog.getByRole("button", { name: "Add selected greeting", exact: true }).click();
     await expect(greetingDialog).toBeHidden();
     await expect(drawer).toBeVisible();
 
@@ -1330,8 +1330,8 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
   }
 });
 
-test("Function Calling can require the first tool round per chat", async ({ page, request }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "Function Calling settings are covered once on desktop.");
+test("Function calling can require the first tool round per chat", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "Function calling settings are covered once on desktop.");
 
   const chatResponse = await request.post("/api/chats", {
     data: {
@@ -1354,19 +1354,19 @@ test("Function Calling can require the first tool round per chat", async ({ page
 
   try {
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
 
     const section = page.locator('[data-chat-settings-section="function-calling"]');
     await section.locator('[role="button"][aria-expanded]').click();
-    await section.getByText("Enable Tool Use", { exact: true }).click();
+    await section.getByText("Enable tool use", { exact: true }).click();
 
-    const forceToolCall = section.getByLabel("Force To Call Tool", { exact: true });
+    const forceToolCall = section.getByLabel("Force to call tool", { exact: true });
     await expect(forceToolCall).toBeVisible();
     await expect(forceToolCall).not.toBeChecked();
-    await section.getByText("Force To Call Tool", { exact: true }).click();
+    await section.getByText("Force to call tool", { exact: true }).click();
     await expect.poll(async () => (await readMetadata()).forceToolCall).toBe(true);
 
-    await section.getByText("Force To Call Tool", { exact: true }).click();
+    await section.getByText("Force to call tool", { exact: true }).click();
     await expect.poll(async () => (await readMetadata()).forceToolCall).toBe(false);
   } finally {
     await request.delete(`/api/chats/${chat.id}`).catch(() => undefined);
@@ -1414,7 +1414,7 @@ test("Game dice outcome narration can be disabled and stays disabled after reloa
     const section = page.locator('[data-chat-settings-section="function-calling"]');
     const openSection = async () => {
       if (!(await section.isVisible())) {
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       }
       const heading = section.locator('[role="button"][aria-expanded]');
       if ((await heading.getAttribute("aria-expanded")) !== "true") await heading.click();
@@ -1700,7 +1700,7 @@ test("settings profiles enforce chat modes and preserve branch identity", async 
   }
 });
 
-test("Author's Notes keeps its expand and full macro guide inside the field", async ({ page, request }, testInfo) => {
+test("Author's notes keeps its expand and full macro guide inside the field", async ({ page, request }, testInfo) => {
   const chatResponse = await request.post("/api/chats", {
     data: {
       name: "Author Notes Macro Field Smoke",
@@ -1714,7 +1714,7 @@ test("Author's Notes keeps its expand and full macro guide inside the field", as
 
   try {
     await page.goto("/");
-    // Author's Notes is a drawer in Chat Settings; its header collapses and expands it.
+    // Author's notes is a drawer in Chat settings; its header collapses and expands it.
     const panel = await openChatSettingsTool(page, "author-notes");
     const heading = panel.locator(":scope > .mari-drawer__header");
     const field = panel.locator(".mari-author-notes-field");
@@ -1726,7 +1726,7 @@ test("Author's Notes keeps its expand and full macro guide inside the field", as
     const floatingPanelZIndex = await chatSettingsWindow(page).evaluate((element) =>
       Number(getComputedStyle(element).zIndex),
     );
-    await expect(field.getByRole("textbox", { name: "Author's Notes", exact: true })).toBeVisible();
+    await expect(field.getByRole("textbox", { name: "Author's notes", exact: true })).toBeVisible();
     await expect(heading.getByRole("button", { name: "Expand editor", exact: true })).toHaveCount(0);
     await expect(field.getByRole("button", { name: "Expand editor", exact: true })).toBeVisible();
     await expect(field.getByRole("button", { name: "Macro reference", exact: true })).toBeVisible();
@@ -1771,7 +1771,7 @@ test("Author's Notes keeps its expand and full macro guide inside the field", as
     );
     const savedNotes = '{{#if char == "Albedo"}}Keep {{user}} curious.{{else}}Keep the scene curious.{{/if}}';
     await expandedEditor.locator("textarea").fill(savedNotes);
-    await expandedEditor.getByRole("button", { name: "Close Author's Notes", exact: true }).click();
+    await expandedEditor.getByRole("button", { name: "Close Author's notes", exact: true }).click();
     await expect(panel).toBeVisible();
     await expect
       .poll(async () => {
@@ -1843,8 +1843,8 @@ test("summary macro editor stays above its floating panel", async ({ page, reque
   }
 });
 
-test("Author's Notes resolves the shared prompt macro engine and preset variables", async ({ request }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "Author's Notes prompt resolution is covered once.");
+test("Author's notes resolves the shared prompt macro engine and preset variables", async ({ request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "Author's notes prompt resolution is covered once.");
 
   const suffix = Date.now().toString(36);
   const characterName = `Author Notes Character ${suffix}`;
@@ -1897,7 +1897,7 @@ test("Author's Notes resolves the shared prompt macro engine and preset variable
   const presetResponse = await request.post("/api/prompts", {
     data: {
       name: `Author Notes Macro Preset ${suffix}`,
-      description: "Author's Notes macro-resolution fixture.",
+      description: "Author's notes macro-resolution fixture.",
       variableValues: { AUTHOR_TONE: "forensic" },
     },
   });
@@ -2221,7 +2221,7 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
       )
       .toBe("#14b8a6");
 
-    const quickSwitcher = page.getByTitle("Quick Switcher", { exact: true });
+    const quickSwitcher = page.getByTitle("Quick switcher", { exact: true });
     await quickSwitcher.click();
     const budget = page.locator('[data-component="ContextBudget"]');
     const [chromeMuted, chromeText, appAccent] = await Promise.all([
@@ -2239,10 +2239,10 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
       body: await page.screenshot({ fullPage: true }),
       contentType: "image/png",
     });
-    // Since #8456 the phone Quick Switcher is a Modal that covers its composer toggle, so it closes from its own
+    // Since #8456 the phone Quick switcher is a Modal that covers its composer toggle, so it closes from its own
     // Close button.
-    await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }));
-    await page.getByRole("button", { name: "Close Quick Switcher", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Quick switcher", exact: true }));
+    await page.getByRole("button", { name: "Close Quick switcher", exact: true }).click();
     await expect(budget).toHaveCount(0);
 
     const roleplaySurface = page.locator('[data-component="ChatArea.Roleplay"]');
@@ -2295,7 +2295,7 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
     });
     await expect(composer).toBeVisible();
     await expect(inputContainer.getByTitle("Attach and more", { exact: true })).toBeVisible();
-    await expect(inputContainer.getByTitle("Quick Switcher", { exact: true })).toBeVisible();
+    await expect(inputContainer.getByTitle("Quick switcher", { exact: true })).toBeVisible();
     await expect(inputContainer.locator("button.mari-chat-send-btn")).toBeVisible();
 
     const message = page.locator(`[data-message-id="${userMessage.id}"]`);
@@ -2464,7 +2464,7 @@ for (const layout of ["Roleplay", "Classic Conversation", "Bubble Conversation"]
         await expect(peekPrompt).toHaveCSS("color", actionColor);
 
         await peekPrompt.tap();
-        await expect(page.getByRole("heading", { name: "Assembled Prompt" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Assembled prompt" })).toBeVisible();
         await expect(page.getByText(/^2 sections · ~\d+ tokens$/u)).toBeVisible();
         await expect(page.getByText(/&middot;/u)).toHaveCount(0);
         await expect(peekPrompt).toBeAttached();
@@ -2482,7 +2482,7 @@ for (const layout of ["Roleplay", "Classic Conversation", "Bubble Conversation"]
           contentType: "image/png",
         });
         await page.getByRole("button", { name: "Close assembled prompt", exact: true }).tap();
-        await expect(page.getByRole("heading", { name: "Assembled Prompt" })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Assembled prompt" })).toHaveCount(0);
         await expect(messageRow.locator(".mari-message-actions")).toHaveCSS("opacity", "1");
         await expect(peekPrompt.locator("svg")).toBeVisible();
         await expect(peekPrompt).toHaveCSS("color", actionColor);
@@ -2490,9 +2490,9 @@ for (const layout of ["Roleplay", "Classic Conversation", "Bubble Conversation"]
         // the dialog: iOS can leave that SVG layer unpainted after dismissal.
         await expect(peekPrompt).not.toHaveCSS("transition-property", "all");
         await peekPrompt.tap();
-        await expect(page.getByRole("heading", { name: "Assembled Prompt" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Assembled prompt" })).toBeVisible();
         await page.getByRole("button", { name: "Close assembled prompt", exact: true }).tap();
-        await expect(page.getByRole("heading", { name: "Assembled Prompt" })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Assembled prompt" })).toHaveCount(0);
         await expect(messageRow.locator(".mari-message-actions")).toHaveCSS("opacity", "1");
 
         await messageRow.getByRole("button", { name: "Delete", exact: true }).tap();
@@ -2967,7 +2967,7 @@ test("bulk chat deletion keeps the accent in its bar and asks with the shared de
       await firstChatRow.hover();
       await firstChatRow.getByRole("button", { name: `Delete ${chatNames[0]}`, exact: true }).click({ timeout: 2_000 });
     }).toPass();
-    const namedDeleteDialog = page.getByRole("dialog", { name: "Delete Chat" });
+    const namedDeleteDialog = page.getByRole("dialog", { name: "Delete chat" });
     await expect(namedDeleteDialog).toContainText(
       `Are you sure you want to delete ${chatNames[0]}? This cannot be undone.`,
     );
@@ -3012,7 +3012,7 @@ test("bulk chat deletion keeps the accent in its bar and asks with the shared de
     expect(styles[1]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
 
     await deleteAction.click();
-    const dialog = page.getByRole("dialog", { name: "Delete Chats" });
+    const dialog = page.getByRole("dialog", { name: "Delete chats" });
     await expect(dialog).toBeVisible();
     const confirmDelete = dialog.getByRole("button", { name: "Delete", exact: true });
     await expect(confirmDelete).toHaveClass(/mari-chrome-control--danger/u);
@@ -3122,12 +3122,12 @@ test("destructive confirmation actions use the shared danger button treatment", 
     void showChoiceDialog({
       title: "Delete Resources",
       message: "Choose the deletion scope.",
-      choices: [{ key: "all", label: "Delete All", tone: "destructive" }],
+      choices: [{ key: "all", label: "Delete all", tone: "destructive" }],
     });
   });
 
   const choiceDialog = page.getByRole("dialog", { name: "Delete Resources" });
-  const deleteAll = choiceDialog.getByRole("button", { name: "Delete All", exact: true });
+  const deleteAll = choiceDialog.getByRole("button", { name: "Delete all", exact: true });
   await expect(deleteAll).toHaveClass(/mari-chrome-control--danger/u);
   await expect(deleteAll).toHaveCSS("color", "rgb(255, 0, 0)");
   await choiceDialog.getByRole("button", { name: "Cancel" }).click();
@@ -3526,7 +3526,7 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
     await clickTopbarPanel(page, "connections");
     const rightPanel = page.locator('[data-component="RightPanelDesktop"]');
     // Import is behind the toolbar's Import / Export button (#10442).
-    const importDialog = await openLibraryImport(rightPanel, "Import / Export Connections", "Import accounts");
+    const importDialog = await openLibraryImport(rightPanel, "Import / Export connections", "Import accounts");
     await chooseFiles(importDialog.getByRole("button", { name: /^Drop one or more provider files/u }), {
       name: "novelai-defaults.connection.json",
       mimeType: "application/json",
@@ -4015,7 +4015,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
 
     await rightPanel.getByPlaceholder("Search characters/tags").fill(characterName);
     const preview = await openCardPreview(page, characterName, rightPanel);
-    const chatNow = preview.getByRole("button", { name: "Chat Now", exact: true });
+    const chatNow = preview.getByRole("button", { name: "Chat now", exact: true });
     const editCharacter = preview.getByRole("button", { name: "Edit Character", exact: true });
     await expect(editCharacter).toBeVisible();
     // Edit is the preview's primary action and so bolder; the rest of the type must match.
@@ -4034,7 +4034,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
 
     const gameWizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(gameWizard).toBeVisible({ timeout: 30_000 });
-    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
     await gameWizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(gameWizard.getByRole("heading", { name: "World", exact: true })).toBeVisible();
     await gameWizard.getByRole("button", { name: "Next", exact: true }).click();
@@ -4066,7 +4066,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await duplicateButton.click();
     const copiedCharacterRow = rightPanel
       .locator('[data-touch-drag-card="character"]')
-      .filter({ hasText: `${characterName} (Copy)` });
+      .filter({ hasText: `${characterName} (copy)` });
     await expect(copiedCharacterRow).toBeVisible();
     await expect(copiedCharacterRow).toHaveCSS("animation-name", "none");
     await expect(characterRow).toHaveCSS("flex-shrink", "0");
@@ -4242,7 +4242,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await connectionPicker.getByRole("button", { name: "Close Model for this chat", exact: true }).click();
     await expect(connectionPicker).toBeHidden();
     await roleplayWizard.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(roleplayWizard.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
+    await expect(roleplayWizard.getByRole("heading", { name: "Pick a preset", exact: true })).toBeVisible();
     const presetSelect = roleplayWizard.getByRole("button", { name: "Preset", exact: true });
     await presetSelect.click();
     // The preset field opens the shared picker window (#9076), held to the same legibility rules.
@@ -4274,10 +4274,10 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     presetSaveGate.resolve();
     await roleplayWizard.getByRole("button", { name: "Next", exact: true }).click();
     const participantsHeading = roleplayWizard.getByRole("heading", {
-      name: "Persona & Characters",
+      name: "Persona & characters",
       exact: true,
     });
-    const presetVariables = page.getByRole("dialog", { name: "Configure Preset Variables" });
+    const presetVariables = page.getByRole("dialog", { name: "Configure preset variables" });
     await expect(participantsHeading).toBeVisible();
     await expect(presetVariables).toBeHidden();
     await expect(roleplayWizard.getByText(characterName, { exact: true }).first()).toBeVisible();
@@ -4731,18 +4731,18 @@ test("Character and Persona avatar actions stay separated and visually balanced"
     if (panel === "characters") {
       await openEditorSection(page, "Greetings & dialogue");
       // #8535 moved greetings into the card field panel, whose add button is a plain editor action.
-      const addGreetingButton = editor.getByRole("button", { name: "Add Alternate Greeting", exact: true });
+      const addGreetingButton = editor.getByRole("button", { name: "Add alternate greeting", exact: true });
       await expect(addGreetingButton).toHaveClass(/mari-editor-action/u);
     }
 
     await openEditorSection(page, "Lorebook");
     await expect(editor.getByRole("button", { name: "New", exact: true })).toHaveClass(/mari-editor-action/u);
-    await expect(editor.getByRole("button", { name: "Assign Lorebook", exact: true })).toHaveClass(
+    await expect(editor.getByRole("button", { name: "Assign lorebook", exact: true })).toHaveClass(
       /mari-editor-action--accent/u,
     );
 
     await openEditorSection(page, "Colors");
-    await expect(editor.getByRole("button", { name: "Extract Colors from Avatar", exact: true })).toHaveClass(
+    await expect(editor.getByRole("button", { name: "Extract colors from avatar", exact: true })).toHaveClass(
       /mari-editor-action--accent/u,
     );
 
@@ -4901,13 +4901,13 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
       useUIStore.getState().setReviewImagePromptsBeforeSend(false);
     }, character.id);
     const editor = page.locator(".mari-editor-shell");
-    await openImagesSubsection(editor, "Character Sheet");
+    await openImagesSubsection(editor, "Character sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
       .getByRole("button", { name: "Generate with AI" });
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
-    const dialog = page.getByRole("dialog", { name: "Create Character Sheet" });
+    const dialog = page.getByRole("dialog", { name: "Create character sheet" });
     await waitForPickerWindow(dialog);
     await dialog.locator("[data-connection-value]").click();
     const modelPicker = page.getByRole("dialog", { name: "Model for Avatar images", exact: true });
@@ -4947,7 +4947,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
       await likeness.setChecked(useAvatar);
       const count = sent.length;
       await dialog.getByRole("button", { name: /^(Generate|Regenerate)$/u }).click();
-      await expect(dialog.getByRole("button", { name: "Save as Character Sheet" })).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Save as character sheet" })).toBeEnabled();
       expect(sent).toHaveLength(count + 1);
       expect(sent.at(-1)?.purpose).toBe("character-sheet");
       expect(sent.at(-1)?.referenceImages).toEqual(expected);
@@ -4958,7 +4958,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
         response.url().endsWith(`/api/characters/${character.id}/gallery/upload`) &&
         response.request().method() === "POST",
     );
-    await dialog.getByRole("button", { name: "Save as Character Sheet", exact: true }).click();
+    await dialog.getByRole("button", { name: "Save as character sheet", exact: true }).click();
     expect((await uploadedSheet).ok()).toBeTruthy();
     const savedSheet = (await (await uploadedSheet).json()) as { id: string };
     await expect(dialog).toHaveCount(0);
@@ -4982,10 +4982,10 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     const previewRequest = page.waitForRequest("**/api/characters/avatar-generation/preview");
     await dialog.getByRole("button", { name: "Generate", exact: true }).click();
     expect((await previewRequest).postDataJSON().referenceImages).toEqual([sprite]);
-    const review = page.getByRole("dialog", { name: "Review Image Prompt", exact: true });
+    const review = page.getByRole("dialog", { name: "Review image prompt", exact: true });
     await waitForPickerWindow(review);
     await review.getByRole("button", { name: "Generate", exact: true }).click();
-    await expect(dialog.getByRole("button", { name: "Save as Character Sheet" })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Save as character sheet" })).toBeEnabled();
     expect(sent.at(-1)?.referenceImages).toEqual([sprite]);
 
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -5017,8 +5017,8 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     const savedNeutral = editor.getByAltText("full_neutral", { exact: true }).locator("../..");
     await savedNeutral.getByRole("img").click();
     await waitForPickerWindow(page.getByRole("dialog").last());
-    await page.getByRole("dialog").last().getByRole("button", { name: "Delete Sprite", exact: true }).click();
-    const deletion = page.getByRole("dialog", { name: "Delete Sprite", exact: true });
+    await page.getByRole("dialog").last().getByRole("button", { name: "Delete sprite", exact: true }).click();
+    const deletion = page.getByRole("dialog", { name: "Delete sprite", exact: true });
     await waitForPickerWindow(deletion);
     await deletion.getByRole("button", { name: "Delete sprite", exact: true }).click();
     await expect(deletion).not.toBeVisible();
@@ -5073,14 +5073,14 @@ test("Persona sheets accept neutral full-body references and save the result", a
       useUIStore.getState().openPersonaDetail(id);
     }, persona.id);
     const editor = page.locator(".mari-editor-shell");
-    await openImagesSubsection(editor, "Character Sheet");
+    await openImagesSubsection(editor, "Character sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
       .getByRole("button", { name: "Generate with AI", exact: true });
     // Personas share the character's compact sheet section, which opens with Manage.
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
-    const dialog = page.getByRole("dialog", { name: "Create Character Sheet", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Create character sheet", exact: true });
     await waitForPickerWindow(dialog);
     await chooseConnection(page, dialog.locator("[data-connection-value]"), connectionId);
     const neutral = dialog.getByRole("checkbox", { name: "Use neutral full-body sprite as a reference" });
@@ -5100,7 +5100,7 @@ test("Persona sheets accept neutral full-body references and save the result", a
     ] as const) {
       await likeness.setChecked(withAvatar);
       await dialog.getByRole("button", { name: /^(Generate|Regenerate)$/u }).click();
-      await expect(dialog.getByRole("button", { name: "Save as Character Sheet" })).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Save as character sheet" })).toBeEnabled();
       expect(sent.at(-1)?.referenceImages).toEqual(expected);
     }
     // Save the actual generated result through the normal upload, then persist the editor draft.
@@ -5109,7 +5109,7 @@ test("Persona sheets accept neutral full-body references and save the result", a
         response.url().endsWith(`/api/characters/personas/${persona.id}/gallery/upload`) &&
         response.request().method() === "POST",
     );
-    const save = dialog.getByRole("button", { name: "Save as Character Sheet", exact: true });
+    const save = dialog.getByRole("button", { name: "Save as character sheet", exact: true });
     if (testInfo.project.name.includes("mobile")) await save.tap();
     else await save.click();
     expect((await upload).ok()).toBeTruthy();
@@ -5132,8 +5132,8 @@ test("Persona sheets accept neutral full-body references and save the result", a
     const savedNeutral = editor.getByAltText("full_neutral", { exact: true }).locator("../..");
     await savedNeutral.getByRole("img").click();
     await waitForPickerWindow(page.getByRole("dialog").last());
-    await page.getByRole("dialog").last().getByRole("button", { name: "Delete Sprite", exact: true }).click();
-    const deletion = page.getByRole("dialog", { name: "Delete Sprite", exact: true });
+    await page.getByRole("dialog").last().getByRole("button", { name: "Delete sprite", exact: true }).click();
+    const deletion = page.getByRole("dialog", { name: "Delete sprite", exact: true });
     await waitForPickerWindow(deletion);
     await deletion.getByRole("button", { name: "Delete sprite", exact: true }).click();
     await expect(deletion).not.toBeVisible();
@@ -5154,7 +5154,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
   const personaName = `Persona Reference Sheet ${suffix}`;
   const connectionResponse = await request.post("/api/connections", {
     data: {
-      name: `Character Sheet ${suffix}`,
+      name: `Character sheet ${suffix}`,
       provider: "image_generation",
       imageGenerationSource: "openai",
     },
@@ -5307,14 +5307,14 @@ test("Character and persona sheets persist an explicit reference choice and fall
     const editor = page.locator(".mari-editor-shell");
     await expect(editor).toBeVisible();
     await openEditorSection(page, "Basics");
-    await expect(editor.getByRole("heading", { name: "Character Sheet", exact: true })).not.toBeInViewport();
+    await expect(editor.getByRole("heading", { name: "Character sheet", exact: true })).not.toBeInViewport();
     await expect(
       editor
         .getByRole("navigation", { name: "Editor sections" })
-        .getByRole("button", { name: "Character Sheet", exact: true }),
+        .getByRole("button", { name: "Character sheet", exact: true }),
     ).toHaveCount(0);
-    await openImagesSubsection(editor, "Character Sheet");
-    await expect(editor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeVisible();
+    await openImagesSubsection(editor, "Character sheet");
+    await expect(editor.getByRole("heading", { name: "Character sheet", exact: true })).toBeVisible();
     const sheetThumbnail = editor.getByRole("button", { name: "Open full image", exact: true });
     const sheetPreview = page.getByRole("dialog", { name: "Image preview", exact: true });
     await sheetThumbnail.focus();
@@ -5345,16 +5345,16 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await sheetPreview.click({ position: { x: 2, y: 2 } });
     await expect(sheetPreview).toBeHidden();
     await expect(editor.getByRole("switch", { name: "Use as reference for illustrations" })).toBeChecked();
-    await expect(editor.getByRole("heading", { name: "Choose from Character Gallery", exact: true })).toHaveCount(0);
+    await expect(editor.getByRole("heading", { name: "Choose from Character gallery", exact: true })).toHaveCount(0);
     await editor
       .locator('[data-editor-subsection="character-sheet"]')
       .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
-    const sheetDialog = page.getByRole("dialog", { name: "Create Character Sheet" });
+    const sheetDialog = page.getByRole("dialog", { name: "Create character sheet" });
     await waitForPickerWindow(sheetDialog);
-    await expect(sheetDialog.getByText("Character Sheet Prompt", { exact: true })).toBeVisible();
+    await expect(sheetDialog.getByText("Character sheet prompt", { exact: true })).toBeVisible();
     // Save shows only once an image exists (#8795).
-    await expect(sheetDialog.getByRole("button", { name: "Save as Character Sheet", exact: true })).toHaveCount(0);
+    await expect(sheetDialog.getByRole("button", { name: "Save as character sheet", exact: true })).toHaveCount(0);
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
     await openImagesSubsection(editor, "Gallery");
@@ -5363,7 +5363,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
         "Use the Select images button above to enter batch editing mode and apply an action to multiple entries at once.",
       ),
     ).toBeVisible();
-    await editor.getByRole("button", { name: "Select All", exact: true }).click();
+    await editor.getByRole("button", { name: "Select all", exact: true }).click();
     await expect(editor.getByText("1 selected", { exact: true })).toBeVisible();
     await expect(editor.getByRole("button", { name: "Toggle image selection" })).toHaveAttribute(
       "aria-pressed",
@@ -5380,7 +5380,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     // The gallery's Generate with AI has its own title and a Type picker that starts on Character sheet (#9379).
     const galleryCreateDialog = page.getByRole("dialog", { name: "Generate with AI", exact: true });
     await waitForPickerWindow(galleryCreateDialog);
-    await expect(galleryCreateDialog.getByText("Character Sheet Prompt", { exact: true })).toBeVisible();
+    await expect(galleryCreateDialog.getByText("Character sheet prompt", { exact: true })).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
     await editor
@@ -5395,9 +5395,9 @@ test("Character and persona sheets persist an explicit reference choice and fall
       .click({ position: { x: 2, y: 2 } });
     const personaEditor = page.locator(".mari-editor-shell");
     await expect(personaEditor).toBeVisible();
-    await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).not.toBeInViewport();
-    await openImagesSubsection(personaEditor, "Character Sheet");
-    await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeVisible();
+    await expect(personaEditor.getByRole("heading", { name: "Character sheet", exact: true })).not.toBeInViewport();
+    await openImagesSubsection(personaEditor, "Character sheet");
+    await expect(personaEditor.getByRole("heading", { name: "Character sheet", exact: true })).toBeVisible();
     await personaEditor.getByRole("button", { name: "Manage", exact: true }).click();
     await expect(personaEditor.getByAltText(`${personaName} character sheet`)).toBeVisible();
     await expect(personaEditor.getByRole("switch", { name: "Use as reference for illustrations" })).toBeChecked();
@@ -5409,8 +5409,8 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await openImagesSubsection(personaEditor, "Gallery");
     await expect(personaEditor.getByRole("button", { name: "Select images", exact: true })).toBeVisible();
-    await expect(personaEditor.getByRole("button", { name: "Select All", exact: true })).toBeVisible();
-    await personaEditor.getByRole("button", { name: "Select All", exact: true }).click();
+    await expect(personaEditor.getByRole("button", { name: "Select all", exact: true })).toBeVisible();
+    await personaEditor.getByRole("button", { name: "Select all", exact: true }).click();
     await expect(personaEditor.getByText("1 selected", { exact: true })).toBeVisible();
     await expect(personaEditor.getByRole("button", { name: "Download selected" })).toBeVisible();
     await expect(personaEditor.getByRole("button", { name: "Delete selected" })).toBeVisible();
@@ -5580,7 +5580,7 @@ test("Portraits and sprites are drawn from the character sheet without a descrip
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
     const editor = page.locator(".mari-editor-shell");
-    await openImagesSubsection(editor, "Character Sheet");
+    await openImagesSubsection(editor, "Character sheet");
     // The card's switch shows with the sheet, before Manage opens the rest.
     const section = editor.locator('[data-editor-subsection="character-sheet"]');
     await expect(section.getByRole("button", { name: "Manage", exact: true })).toHaveAttribute(
@@ -5617,7 +5617,7 @@ test("Portraits and sprites are drawn from the character sheet without a descrip
     await portrait.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(portrait).toHaveCount(0);
 
-    await openImagesSubsection(editor, "Character Sheet");
+    await openImagesSubsection(editor, "Character sheet");
     await forIllustrations.locator("..").click();
     await expect.poll(async () => (await extensions()).useCharacterSheetAsReference).toBe(true);
     await openPortrait();
@@ -5636,11 +5636,11 @@ test("Portraits and sprites are drawn from the character sheet without a descrip
     await openImagesSubsection(editor, "Sprites");
     await editor.getByRole("button", { name: "Full-body", exact: true }).click();
     await editor.getByRole("button", { name: "Add sprites", exact: true }).click();
-    await editor.getByRole("button", { name: "Generate Sprite", exact: true }).click();
-    const maker = page.getByRole("dialog", { name: "Generate Sprites" });
+    await editor.getByRole("button", { name: "Generate sprite", exact: true }).click();
+    const maker = page.getByRole("dialog", { name: "Generate sprites" });
     await waitForPickerWindow(maker);
     await chooseConnection(page, maker.locator("[data-connection-value]"), takesPictures);
-    const make = maker.getByRole("button", { name: "Generate Pose Sheet", exact: true });
+    const make = maker.getByRole("button", { name: "Generate pose sheet", exact: true });
     await expect(useSheet(maker)).toBeChecked();
     await expect(maker.getByRole("checkbox", { name: /Use current avatar as a reference image/ })).not.toBeChecked();
     await useSheet(maker).uncheck();
@@ -5755,13 +5755,13 @@ test("Matched full-body sprites approve a neutral anchor before sending each exp
     await openImagesSubsection(editor, "Sprites");
     await editor.getByRole("button", { name: "Full-body", exact: true }).click();
     await editor.getByRole("button", { name: "Add sprites", exact: true }).click();
-    await editor.getByRole("button", { name: "Generate Sprite", exact: true }).click();
+    await editor.getByRole("button", { name: "Generate sprite", exact: true }).click();
 
-    const modal = page.getByRole("dialog", { name: "Generate Sprites" });
+    const modal = page.getByRole("dialog", { name: "Generate sprites" });
     await expect(modal).toBeVisible();
     await expect(modal.getByRole("checkbox", { name: "Transparent sprite background" })).toBeChecked();
     await modal.getByRole("checkbox", { name: "Match existing expression sprites" }).check();
-    await modal.getByRole("button", { name: "Generate Matched Sprites" }).click();
+    await modal.getByRole("button", { name: "Generate matched sprites" }).click();
 
     await expect(modal.getByText("Approve the neutral full-body design", { exact: true })).toBeVisible();
     await expect.poll(() => generationRequests.length).toBe(1);
@@ -5841,7 +5841,7 @@ test("Matched full-body sprites approve a neutral anchor before sending each exp
 test("expanded character editors keep native keyboard and quote caret behavior", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "The shared Convo profile fields are covered on desktop.");
 
-  const characterName = "About Me Controls Smoke";
+  const characterName = "About me Controls Smoke";
   const createResponse = await page.request.post("/api/characters", {
     data: {
       data: {
@@ -5864,7 +5864,7 @@ test("expanded character editors keep native keyboard and quote caret behavior",
     await openEditorSection(page, "Conversation");
 
     const fields = page.locator('[data-component="ConvoProfileFields"]');
-    await expect(fields.getByText("About Me", { exact: true })).toBeVisible();
+    await expect(fields.getByText("About me", { exact: true })).toBeVisible();
     const aboutMe = fields.locator("textarea").first();
     await expect(aboutMe).toHaveValue("alpha\nbeta");
     await expect(fields.getByRole("button", { name: "AI Write", exact: true })).toHaveCount(0);
@@ -5916,7 +5916,7 @@ test("expanded character editors keep native keyboard and quote caret behavior",
     await page.keyboard.press("Shift+Tab");
     await expect(expandedEditor).toHaveValue("alpha\nbeta");
 
-    await page.getByRole("button", { name: "Close About Me", exact: true }).click();
+    await page.getByRole("button", { name: "Close About me", exact: true }).click();
     await openEditorSection(page, "Personality & story");
     const descriptionField = page.locator("#character-card-description");
     await descriptionField.getByRole("button", { name: "Expand editor", exact: true }).click();
@@ -6080,7 +6080,7 @@ test("character schedules export the live draft and import safely", async ({ pag
   const openScheduleEditor = async () => {
     const drawer = page.locator(".mari-chat-settings-drawer");
     if (!(await drawer.isVisible())) {
-      const settingsButton = page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true });
+      const settingsButton = page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true });
       await settingsButton.click();
     }
     await expect(drawer).toBeVisible();
@@ -6088,7 +6088,7 @@ test("character schedules export the live draft and import safely", async ({ pag
     const sectionHeader = section.locator('[role="button"][aria-expanded]').first();
     if ((await sectionHeader.getAttribute("aria-expanded")) !== "true") await sectionHeader.click();
     await section.getByRole("button").filter({ hasText: characterName }).click();
-    const dialog = page.getByRole("dialog", { name: `Edit ${characterName} Schedule` });
+    const dialog = page.getByRole("dialog", { name: `Edit ${characterName} schedule` });
     await expect(dialog).toBeVisible();
     // A phone sheet waits below the screen until its slide starts, so it can pass the stable check there; a tap
     // during the slide lands its mouseup on another row and the day never opens. Act once it has arrived.
@@ -7110,9 +7110,9 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const regeneration = page.waitForRequest((req) => req.url().endsWith("/api/generate") && req.method() === "POST");
       await row.getByRole("button", { name: "Generate next swipe", exact: true }).click();
       if (mobile) {
-        await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate Message", exact: true }));
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate message", exact: true }));
         await page
-          .getByRole("dialog", { name: "Regenerate Message", exact: true })
+          .getByRole("dialog", { name: "Regenerate message", exact: true })
           .getByRole("button", { name: "Regenerate", exact: true })
           .click();
       }
@@ -8052,7 +8052,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         await expect(liveThoughtsButton).toBeVisible();
         await liveThoughtsButton.click();
 
-        const thoughtsDialog = page.getByRole("dialog", { name: "Model Thoughts" });
+        const thoughtsDialog = page.getByRole("dialog", { name: "Model thoughts" });
         await waitForPickerWindow(thoughtsDialog);
         await expect(thoughtsDialog).toContainText("First reasoning chunk.");
         const copyThoughtsButton = thoughtsDialog.getByRole("button", { name: "Copy model thoughts" });
@@ -8075,7 +8075,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         await expect(thoughtsDialog).toBeVisible();
         await expect(thoughtsDialog).toContainText("Second reasoning chunk.");
         await expect(liveMessage.getByRole("button", { name: "View model thoughts" })).toBeVisible();
-        const closeThoughtsButton = thoughtsDialog.getByRole("button", { name: "Close Model Thoughts" });
+        const closeThoughtsButton = thoughtsDialog.getByRole("button", { name: "Close Model thoughts" });
         await expect
           .poll(() => thoughtsDialog.evaluate((dialog) => dialog.contains(document.activeElement)))
           .toBe(true);
@@ -8102,7 +8102,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
           : savedRow.locator('button[title="View model thoughts"]');
         await expect(savedThoughtsButton).toBeVisible();
         await savedThoughtsButton.click();
-        const savedThoughtsDialog = page.getByRole("dialog", { name: "Model Thoughts" });
+        const savedThoughtsDialog = page.getByRole("dialog", { name: "Model thoughts" });
         await expect(savedThoughtsDialog).toContainText("Saved reasoning remains available.");
         await page.keyboard.press("Escape");
         await expect(savedThoughtsDialog).toBeHidden();
@@ -8120,7 +8120,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
           : unavailableRow.locator('button[title="Reasoning summary unavailable"]');
         await expect(unavailableThoughtsButton).toBeVisible();
         await unavailableThoughtsButton.click();
-        const unavailableDialog = page.getByRole("dialog", { name: "Model Thoughts" });
+        const unavailableDialog = page.getByRole("dialog", { name: "Model thoughts" });
         await expect(unavailableDialog).toContainText("Reasoning summary unavailable");
         await expect(unavailableDialog.getByRole("button", { name: "Copy model thoughts" })).toHaveCount(0);
         await expect(unavailableDialog).toContainText(
@@ -8774,9 +8774,9 @@ test("Roleplay Tracker preserves named characters with missing or malformed card
         const settingsColor = await tracker
           .getByRole("button", { name: "Open tracker settings", exact: true })
           .evaluate((button) => getComputedStyle(button).color);
-        const help = tracker.getByRole("button", { name: "Show help for Tracker Panel", exact: true });
+        const help = tracker.getByRole("button", { name: "Show help for Tracker panel", exact: true });
         await expect(help).toHaveCSS("color", settingsColor);
-        await expectSidebarHelp(page, tracker, { key: "trackerPanel", name: "Tracker Panel", titled: false }, testInfo);
+        await expectSidebarHelp(page, tracker, { key: "trackerPanel", name: "Tracker panel", titled: false }, testInfo);
       }
       for (const character of characters)
         await expect(tracker.getByRole("button", { name: character.name, exact: true })).toBeVisible();
@@ -9084,14 +9084,14 @@ test("legacy browser records are cleaned while extension imports stay locked", a
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Addons" }).click();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
-  await expect(page.getByText("Personal Extensions", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Personal extensions", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Ask Professor Mari to create an extension.", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "New Draft" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Import Extension File" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Import Extension Folder" })).toHaveCount(0);
-  await expect(page.getByText("External Extensions", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import extension file" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import extension folder" })).toHaveCount(0);
+  await expect(page.getByText("External extensions", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Supported local formats", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Theme Library", { exact: true })).toBeHidden();
+  await expect(page.getByText("Theme library", { exact: true })).toBeHidden();
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await page.getByRole("button", { name: "Topics", exact: true }).click();
   await page.locator("#settings-topic-theme-library").click();
@@ -9102,29 +9102,29 @@ test("legacy browser records are cleaned while extension imports stay locked", a
   await expect(page.getByRole("button", { name: /Export extension/i })).toHaveCount(0);
 });
 
-test("Personal Extensions default to the Professor Mari-only locked workflow", async ({ page }) => {
+test("Personal extensions default to the Professor Mari-only locked workflow", async ({ page }) => {
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Addons" }).click();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
 
-  await expect(page.getByText("Personal Extensions", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Personal extensions", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Ask Professor Mari to create an extension.", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "New Draft" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Import Extension File" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Import Extension Folder" })).toHaveCount(0);
-  await expect(page.getByText("External Extensions", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import extension file" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import extension folder" })).toHaveCount(0);
+  await expect(page.getByText("External extensions", { exact: true })).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Advanced" }).click();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
   const importToggle = page.getByLabel("Allow third-party extension imports");
-  const clearAllButton = page.getByRole("button", { name: "Clear All Data" });
+  const clearAllButton = page.getByRole("button", { name: "Clear all data" });
   await expect(clearAllButton).toBeVisible();
   await expect(importToggle).toBeDisabled();
   expect(
     await importToggle.evaluate((toggle) => {
       const clearAll = [...document.querySelectorAll("button")].find(
-        (button) => button.textContent?.trim() === "Clear All Data",
+        (button) => button.textContent?.trim() === "Clear all data",
       );
       return Boolean(clearAll && (clearAll.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
     }),
@@ -9153,7 +9153,7 @@ test("Personal Extensions default to the Professor Mari-only locked workflow", a
   expect(warningColors.warning).toBe(warningColors.accent);
 });
 
-test("external Agent imports require the Danger Zone gate and explicit capabilities", async ({
+test("external Agent imports require the Danger zone gate and explicit capabilities", async ({
   page,
   request,
 }, testInfo) => {
@@ -9210,8 +9210,8 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
     await page.goto("/");
     await clickTopbarPanel(page, "agents");
     // Import is a card in the Import / Export choice since #10442; the locked card says why.
-    await page.getByRole("button", { name: "Import / Export Agents", exact: true }).click();
-    const disabledHelp = 'Enable "Allow custom Agent imports" in Advanced Settings → Danger Zone first.';
+    await page.getByRole("button", { name: "Import / Export agents", exact: true }).click();
+    const disabledHelp = 'Enable "Allow custom agent imports" in Advanced settings → Danger zone first.';
     const lockedImportButton = page.getByTitle(disabledHelp).first();
     await expect(lockedImportButton).toHaveAttribute("aria-disabled", "true");
     await lockedImportButton.dispatchEvent("click");
@@ -9223,7 +9223,7 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Advanced" }).click();
     await page.getByRole("button", { name: "All settings", exact: true }).click();
-    const agentImportToggle = page.getByLabel("Allow custom Agent imports");
+    const agentImportToggle = page.getByLabel("Allow custom agent imports");
     await expect(agentImportToggle).toBeEnabled();
     await expect(agentImportToggle).not.toBeChecked();
     expect(
@@ -9245,9 +9245,9 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
     await clickTopbarPanel(page, "agents");
     await expect(page.getByTitle("Import agent folder")).toHaveCount(0);
     // The Import card works once the policy allows it, and its dialog takes files, a folder or a ruleset (#10442).
-    const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
+    const importDialog = await openLibraryImport(page, "Import / Export agents", "Import agents");
     await expect(importDialog.getByRole("button", { name: /^Drop an agent package/u })).toBeVisible();
-    await expect(importDialog.getByRole("button", { name: "Choose Folder" })).toBeVisible();
+    await expect(importDialog.getByRole("button", { name: "Choose folder" })).toBeVisible();
 
     await chooseFiles(importDialog.getByRole("button", { name: /^Drop an agent package/u }), {
       name: "permission-review-agent.json",
@@ -9265,13 +9265,13 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
       ),
     });
 
-    await waitForPickerWindow(page.getByRole("dialog", { name: "Review Agent Import Permissions" }));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Review agent import permissions" }));
     const hapticPermission = page.getByLabel("Control haptic devices");
     await expect(hapticPermission).not.toBeChecked();
     await hapticPermission.check();
     await expect(hapticPermission).toBeChecked();
-    await page.getByRole("button", { name: "Approve Permissions and Import" }).click();
-    await expect(page.getByRole("dialog", { name: "Review Agent Import Permissions" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Approve permissions and import" }).click();
+    await expect(page.getByRole("dialog", { name: "Review agent import permissions" })).toHaveCount(0);
 
     const agentsResponse = await request.get("/api/agents");
     expect(agentsResponse.ok()).toBeTruthy();
@@ -9303,10 +9303,10 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
   }
 });
 
-test("Roleplay Active Context shows rich lorebook activation provenance", async ({ page, request }, testInfo) => {
+test("Roleplay Active context shows rich lorebook activation provenance", async ({ page, request }, testInfo) => {
   const lorebookId = "roleplay-active-context-smoke-lorebook";
   const chatResponse = await request.post("/api/chats", {
-    data: { name: "Roleplay Active Context Smoke", mode: "roleplay", characterIds: [] },
+    data: { name: "Roleplay Active context Smoke", mode: "roleplay", characterIds: [] },
   });
   expect(chatResponse.ok()).toBeTruthy();
   const chat = (await chatResponse.json()) as { id: string };
@@ -9379,7 +9379,7 @@ test("Roleplay Active Context shows rich lorebook activation provenance", async 
 
   try {
     await page.goto("/");
-    // Active Context is a drawer in Chat Settings.
+    // Active context is a drawer in Chat settings.
     const panel = (await openChatSettingsTool(page, "active-context")).locator(
       '[data-component="RoleplayActiveContextPanel"]',
     );
@@ -9810,7 +9810,7 @@ for (const owner of ["character", "persona"] as const) {
       await deleteImage.focus();
       await deleteImage.press("Enter");
       const confirmation = page.getByRole("dialog", {
-        name: owner === "character" ? "Delete Character Image" : "Delete Persona Image",
+        name: owner === "character" ? "Delete character image" : "Delete persona image",
         exact: true,
       });
       const cancelDelete = confirmation.getByRole("button", { name: "Cancel", exact: true });
@@ -10080,9 +10080,9 @@ test("chat toolbar panels close when their trigger is clicked again across modes
   try {
     await page.goto("/");
 
-    // Gallery and Chat Summary are Chat Settings drawers now: their headers open and close them.
+    // Gallery and Chat summary are Chat settings drawers now: their headers open and close them.
     const expectSharedDrawerToggles = async (expectGameGenerationActions = false) => {
-      const settingsButton = page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true });
+      const settingsButton = page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true });
       await expect(settingsButton).toHaveCount(1);
       const galleryDrawer = await openChatSettingsTool(page, "gallery");
       const galleryBody = galleryDrawer.locator(":scope > .mari-drawer__body");
@@ -10108,8 +10108,8 @@ test("chat toolbar panels close when their trigger is clicked again across modes
     await expect(summaryDrawer.locator(".mari-drawer__count")).toHaveText("2");
     const summaryPanel = summaryDrawer.locator(":scope > .mari-drawer__body");
     await expect(summaryPanel).toBeVisible();
-    const summaryPromptCard = summaryPanel.getByText("Summary Prompt", { exact: true }).locator("xpath=../../..");
-    const chatSummaryPromptTab = summaryPromptCard.getByRole("tab", { name: "Chat Summary", exact: true });
+    const summaryPromptCard = summaryPanel.getByText("Summary prompt", { exact: true }).locator("xpath=../../..");
+    const chatSummaryPromptTab = summaryPromptCard.getByRole("tab", { name: "Chat summary", exact: true });
     const combinePromptTab = summaryPromptCard.getByRole("tab", { name: "Combine prompt", exact: true });
     await expect(chatSummaryPromptTab).toHaveAttribute("aria-selected", "true");
     const summaryPromptViewHeight = await summaryPromptCard
@@ -10178,7 +10178,7 @@ test("chat Help overlay responds to viewport changes with unchanged target geome
     const { ChatHelpOverlay } = (await import("/src/components/chat/ChatHelpOverlay.tsx" as string)) as {
       ChatHelpOverlay: unknown;
     };
-    // The real trigger: Chat Settings' Help button is a help tip that asks the overlay to open.
+    // The real trigger: Chat settings' Help button is a help tip that asks the overlay to open.
     const { HelpTooltip } = (await import("/src/components/ui/HelpTooltip.tsx" as string)) as {
       HelpTooltip: unknown;
     };
@@ -10317,7 +10317,7 @@ test("chat Help overlay labels visible controls in every mode", async ({ page, r
         );
       }
     };
-    // On desktop Help opens from the ? beside the Chat Settings window title.
+    // On desktop Help opens from the ? beside the Chat settings window title.
     const openChatSettingsWindow = async () => {
       const settingsWindow = page.locator('[data-window="chat-settings"]');
       if (!(await settingsWindow.isVisible())) {
@@ -10357,7 +10357,7 @@ test("chat Help overlay labels visible controls in every mode", async ({ page, r
         });
       }
 
-      // Help sits beside the Chat Settings title on phones too (#7034).
+      // Help sits beside the Chat settings title on phones too (#7034).
       await openChatSettingsWindow();
 
       const helpButton = page.getByRole("button", { name: "Help", exact: true }).filter({ visible: true });
@@ -10522,7 +10522,7 @@ test("chat Help overlay labels visible controls in every mode", async ({ page, r
           expect(messagesBox!.width).toBeLessThan(rootBox!.width);
           expect(messagesBox!.x).toBeGreaterThanOrEqual(columnBox!.x - 1);
           expect(messagesBox!.x + messagesBox!.width).toBeLessThanOrEqual(columnBox!.x + columnBox!.width + 1);
-          // The callout stops short of the open Chat Settings window instead of drawing over it.
+          // The callout stops short of the open Chat settings window instead of drawing over it.
           expect(messagesBox!.x + messagesBox!.width).toBeLessThanOrEqual(settingsWindowBox!.x + 1);
           expect(messagesBox!.x).toBeLessThanOrEqual(columnBox!.x + 8);
         }
@@ -10550,7 +10550,7 @@ test("chat Help overlay labels visible controls in every mode", async ({ page, r
 
 test("the first conversation opens Help once after setup", async ({ page, request }, testInfo) => {
   const response = await request.post("/api/chats", {
-    data: { name: "First Conversation Help Smoke", mode: "conversation", characterIds: [] },
+    data: { name: "First Conversation help Smoke", mode: "conversation", characterIds: [] },
   });
   expect(response.ok()).toBeTruthy();
   const chat = (await response.json()) as { id: string };
@@ -10578,7 +10578,7 @@ test("the first conversation opens Help once after setup", async ({ page, reques
     });
     const overlay = page.locator('[data-chat-help-overlay="conversation"]');
     await expect(overlay).toBeVisible({ timeout: 5_000 });
-    // It points at Chat Settings in the topbar, whose window (or phone sheet) holds Help.
+    // It points at Chat settings in the topbar, whose window (or phone sheet) holds Help.
     await expect(overlay.locator('[data-chat-help-highlight="settings"]')).toBeVisible();
 
     if (testInfo.project.name.includes("mobile")) {
@@ -10619,9 +10619,9 @@ test("the first conversation opens Help once after setup", async ({ page, reques
   }
 });
 
-test("chat Help can be hidden permanently from the overlay or App Behavior", async ({ page, request }, testInfo) => {
+test("chat Help can be hidden permanently from the overlay or App behavior", async ({ page, request }, testInfo) => {
   const response = await request.post("/api/chats", {
-    data: { name: "Hide Conversation Help Smoke", mode: "conversation", characterIds: [] },
+    data: { name: "Hide Conversation help Smoke", mode: "conversation", characterIds: [] },
   });
   expect(response.ok()).toBeTruthy();
   const chat = (await response.json()) as { id: string };
@@ -10644,7 +10644,7 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
     await expect(settingsWindowHelp).toHaveCount(0);
 
     await clickTopbarPanel(page, "settings");
-    // Settings opens on its topics (#10553); the Help setting is under App Behavior.
+    // Settings opens on its topics (#10553); the Help setting is under App behavior.
     await page.locator("#settings-topic-application").click();
     const settingRow = page.locator("#settings-control-hide-chat-help-button");
     await expect(settingRow).toBeVisible();
@@ -10653,9 +10653,9 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
 
     await settingRow.getByText("Chat Help button", { exact: true }).click();
     await expect(settingToggle).toBeChecked();
-    // Help lives beside the Chat Settings title (#7034); a phone's Settings panel covers the chat and its button.
+    // Help lives beside the Chat settings title (#7034); a phone's Settings panel covers the chat and its button.
     if (!mobile) {
-      // Pressing the setting is a press outside Chat Settings, which closed the window.
+      // Pressing the setting is a press outside Chat settings, which closed the window.
       await page.locator("[data-chat-settings-button]").click();
       await expect(settingsWindowHelp).toBeVisible();
     }
@@ -10668,7 +10668,7 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
   }
 });
 
-test("message search in Chat Settings jumps to unloaded history", async ({ page, request }) => {
+test("message search in Chat settings jumps to unloaded history", async ({ page, request }) => {
   const chats: Array<{ id: string; mode: "conversation" | "roleplay" }> = [];
 
   for (const mode of ["conversation", "roleplay"] as const) {
@@ -10708,7 +10708,7 @@ test("message search in Chat Settings jumps to unloaded history", async ({ page,
         .locator("[data-chat-scroll]")
         .getByText("Ancient clue: needle.* is a literal phrase.", { exact: true });
       await expect(targetMessage).toHaveCount(0);
-      // Search messages is an inline control in Chat Settings, under Profile setup.
+      // Search messages is an inline control in Chat settings, under Profile setup.
       const searchPanel = await openChatMessageSearch(page);
       await expect(searchPanel, `${chat.mode} search`).toHaveCount(1);
       await searchPanel.getByRole("searchbox", { name: "Search messages in this chat" }).fill("NEEDLE.*");
@@ -10766,7 +10766,7 @@ test("preset import and save-export feedback follow the active accent", async ({
       useUIStore.getState().openModal("import-preset");
     });
 
-    const importDialog = page.getByRole("dialog", { name: "Import Preset", exact: true });
+    const importDialog = page.getByRole("dialog", { name: "Import preset", exact: true });
     await waitForPickerWindow(importDialog);
     await chooseFiles(importDialog.getByRole("button", { name: /^Drop one or more preset files/u }), {
       name: "theme-aware-preset.json",
@@ -11217,11 +11217,11 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
   page,
   request,
 }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "Desktop Chat Settings compact-editor regression.");
+  test.skip(!testInfo.project.name.includes("desktop"), "Desktop Chat settings compact-editor regression.");
 
   const suffix = Date.now().toString(36);
   const presetResponse = await request.post("/api/prompts", {
-    data: { name: `Quick Preset ${suffix}`, description: "Chat Settings compact-editor fixture." },
+    data: { name: `Quick Preset ${suffix}`, description: "Chat settings compact-editor fixture." },
   });
   expect(presetResponse.ok()).toBeTruthy();
   const preset = (await presetResponse.json()) as { id: string };
@@ -11263,10 +11263,10 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
 
   try {
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     await expect(drawer).toBeVisible();
-    await drawer.getByText("Prompt Preset", { exact: true }).click();
+    await drawer.getByText("Prompt preset", { exact: true }).click();
 
     const quickEditor = drawer.locator(".mari-quick-preset-editor");
     const quickEditorDisclosure = drawer.locator("[data-prompt-preset-quick-editor-disclosure]");
@@ -11282,12 +11282,12 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     await expect(drawer.locator("[data-preset-picker-trigger]")).toBeVisible();
     await expect(drawer.locator("[data-preset-picker-trigger] svg")).toBeVisible();
 
-    await quickEditor.getByRole("button", { name: "Add Section", exact: true }).click();
-    const addSection = page.getByRole("dialog", { name: "Add Section", exact: true });
-    await expect(addSection.locator('[data-pick-row][title="ID Macro Cards"]')).toBeVisible();
+    await quickEditor.getByRole("button", { name: "Add section", exact: true }).click();
+    const addSection = page.getByRole("dialog", { name: "Add section", exact: true });
+    await expect(addSection.locator('[data-pick-row][title="ID macro cards"]')).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(addSection).toBeHidden();
-    // The picker claims that Escape, so the unpinned Chat Settings window around it stays open: a fixed wait for a
+    // The picker claims that Escape, so the unpinned Chat settings window around it stays open: a fixed wait for a
     // close that must not come.
     await page.waitForTimeout(50);
     await expect(drawer).toBeVisible();
@@ -11322,7 +11322,7 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     // Issue #4698 — canceling must leave the prompt block untouched, while
     // confirming must issue exactly one delete for the selected block.
     const deleteButton = sectionCard.getByTitle("Delete");
-    const deleteDialog = page.getByRole("dialog", { name: "Delete Prompt Block" });
+    const deleteDialog = page.getByRole("dialog", { name: "Delete prompt block" });
     await deleteButton.click();
     await expect(deleteDialog).toContainText("Are you sure you want to delete Quick Section? This cannot be undone.");
     await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -11341,9 +11341,9 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     expect(deleteRequests).toEqual([deletePath]);
     await expect(sectionCard).toHaveCount(0);
 
-    await drawer.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await drawer.getByRole("button", { name: "Close Chat settings", exact: true }).click();
     await expect(drawer).toHaveCount(0);
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     await expect(drawer).toBeVisible();
     await expect(quickEditor).toBeVisible();
     await expect(quickEditorToggle).toHaveAttribute("aria-expanded", "true");
@@ -11354,9 +11354,9 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     await expect(quickEditorToggle).toHaveAttribute("aria-expanded", "false");
     await expect(quickEditorToggle).toContainText("Edit preset");
 
-    await drawer.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await drawer.getByRole("button", { name: "Close Chat settings", exact: true }).click();
     await expect(drawer).toHaveCount(0);
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     await expect(drawer).toBeVisible();
     await expect(quickEditor).toBeHidden();
     await expect(quickEditorToggle).toHaveAttribute("aria-expanded", "false");
@@ -11369,7 +11369,7 @@ test("mobile roleplay quick preset editor keeps marker and metadata controls com
   page,
   request,
 }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("mobile"), "Mobile Chat Settings compact-editor regression.");
+  test.skip(!testInfo.project.name.includes("mobile"), "Mobile Chat settings compact-editor regression.");
 
   const suffix = Date.now().toString(36);
   const presetResponse = await request.post("/api/prompts", {
@@ -11432,10 +11432,10 @@ test("mobile roleplay quick preset editor keeps marker and metadata controls com
 
   try {
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     await expect(drawer).toBeVisible();
-    await drawer.getByText("Prompt Preset", { exact: true }).click();
+    await drawer.getByText("Prompt preset", { exact: true }).click();
 
     const quickEditor = drawer.locator(".mari-quick-preset-editor");
     const quickEditorToggle = drawer.locator("[data-prompt-preset-quick-editor-disclosure]").locator(":scope > button");
@@ -11478,7 +11478,7 @@ test("mobile roleplay quick preset editor keeps marker and metadata controls com
       .toBe(true);
 
     const variableCount = quickEditor.locator("[data-preset-variable-count]");
-    const addVariableButton = quickEditor.getByRole("button", { name: "Add Variable", exact: true });
+    const addVariableButton = quickEditor.getByRole("button", { name: "Add variable", exact: true });
     const [variableCountBox, addVariableBox] = await Promise.all([
       variableCount.boundingBox(),
       addVariableButton.boundingBox(),
@@ -11495,7 +11495,7 @@ test("mobile roleplay quick preset editor keeps marker and metadata controls com
   }
 });
 
-test("Chat Settings edits only the selected cards and lorebook entries inline", async ({ page, request }, testInfo) => {
+test("Chat settings edits only the selected cards and lorebook entries inline", async ({ page, request }, testInfo) => {
   const suffix = Date.now().toString(36);
   const characterName = `Inline Character ${suffix}`;
   const personaName = `Inline Persona ${suffix}`;
@@ -11579,7 +11579,7 @@ test("Chat Settings edits only the selected cards and lorebook entries inline", 
   const secondEntry = (await secondEntryResponse.json()) as { id: string };
   const chatResponse = await request.post("/api/chats", {
     data: {
-      name: "Inline Chat Settings Smoke",
+      name: "Inline Chat settings Smoke",
       mode: "roleplay",
       characterIds: [character.id],
       personaId: persona.id,
@@ -11603,7 +11603,7 @@ test("Chat Settings edits only the selected cards and lorebook entries inline", 
 
   try {
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     await expect(drawer).toBeVisible();
     expect(detailGetPaths).not.toContain(`/api/characters/${unselectedCharacter.id}`);
@@ -11650,15 +11650,15 @@ test("Chat Settings edits only the selected cards and lorebook entries inline", 
     await expect(characterEditor).toBeVisible();
     await expect(personaEditor).toHaveCount(0);
     expect(detailGetPaths).not.toContain(`/api/characters/${unselectedCharacter.id}`);
-    await expect(characterEditor.getByLabel("First Message", { exact: true })).toHaveCount(0);
+    await expect(characterEditor.getByLabel("First message", { exact: true })).toHaveCount(0);
     await expect
       .poll(() =>
         characterEditor
           .locator("textarea[aria-label]")
           .evaluateAll((textareas) => textareas.map((textarea) => textarea.getAttribute("aria-label"))),
       )
-      .toEqual(["Description", "Personality", "Backstory", "Appearance", "Scenario", "Example Dialogue"]);
-    await expect(characterEditor.getByLabel("Alternate Greeting #1", { exact: true })).toHaveCount(0);
+      .toEqual(["Description", "Personality", "Backstory", "Appearance", "Scenario", "Example dialogue"]);
+    await expect(characterEditor.getByLabel("Alternate greeting #1", { exact: true })).toHaveCount(0);
 
     await characterEditor.getByRole("button", { name: "Expand Description", exact: true }).click();
     const expandedCardField = page.locator('[data-component="ExpandedTextarea"]');
@@ -11784,7 +11784,7 @@ test("historical Game Peek Prompt returns the exact selected turn request", asyn
   test.skip(!testInfo.project.name.includes("desktop"), "Historical prompt API regression is covered on desktop.");
 
   const chatResponse = await request.post("/api/chats", {
-    data: { name: "Historical Game Prompt Smoke", mode: "game", characterIds: [] },
+    data: { name: "Historical Game prompt Smoke", mode: "game", characterIds: [] },
   });
   expect(chatResponse.ok()).toBeTruthy();
   const chat = (await chatResponse.json()) as { id: string };
@@ -11962,7 +11962,7 @@ test("Game widget editing and log deletion follow Chroma while weather effects r
       .filter({ has: page.locator("svg.lucide-scroll-text") })
       .first();
     await logsButton.click();
-    const logsDialog = page.getByRole("dialog").filter({ hasText: "Session Logs" });
+    const logsDialog = page.getByRole("dialog").filter({ hasText: "Session logs" });
     await expect(logsDialog).toBeVisible();
     const deleteMessageButton = logsDialog.locator('button[title="Delete message?"]').first();
     const logDeleteColor = await readCssVariableColor(page, "--marinara-chat-message-action-text");
@@ -12131,7 +12131,7 @@ test("Game character sheet Retry remains a draft until Save", async ({ page, req
     }
     const connectionResponse = await request.post("/api/connections", {
       data: {
-        name: `Character Sheet Retry Provider ${suffix}`,
+        name: `Character sheet Retry Provider ${suffix}`,
         provider: "custom",
         baseUrl: `http://127.0.0.1:${providerAddress.port}/v1`,
         apiKey: "e2e-character-sheet-retry",
@@ -12168,7 +12168,7 @@ test("Game character sheet Retry remains a draft until Save", async ({ page, req
 
     const chatResponse = await request.post("/api/chats", {
       data: {
-        name: `Character Sheet Retry Smoke ${suffix}`,
+        name: `Character sheet Retry Smoke ${suffix}`,
         mode: "game",
         characterIds: [character.id],
         connectionId: connection.id,
@@ -12855,7 +12855,7 @@ test("Game history above the dialogue box opens a historical Peek Prompt", async
   test.skip(!testInfo.project.name.includes("desktop"), "Game historical prompt UI regression is covered on desktop.");
 
   const chatResponse = await page.request.post("/api/chats", {
-    data: { name: "Game Prompt History Smoke", mode: "game", characterIds: [] },
+    data: { name: "Game prompt History Smoke", mode: "game", characterIds: [] },
   });
   expect(chatResponse.ok()).toBeTruthy();
   const chat = (await chatResponse.json()) as { id: string };
@@ -12904,7 +12904,7 @@ test("Game history above the dialogue box opens a historical Peek Prompt", async
     const peekButton = page.locator('[data-component="GameNarration.PeekPrompt"]').first();
     await expect(peekButton).toBeVisible();
     await peekButton.click();
-    await expect(page.getByRole("heading", { name: "Assembled Prompt" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Assembled prompt" })).toBeVisible();
     await expect(page.getByText("This is the exact cached text prompt sent for the selected turn.")).toBeVisible();
     await page.getByRole("button", { name: /System/ }).click();
     await expect(page.getByText("Exact historical Game Master prompt")).toBeVisible();
@@ -13820,7 +13820,7 @@ test("Professor Mari introduces Characters and Personas in topbar order without 
 
   const next = page.getByRole("button", { name: "Next", exact: true });
   // The tour opens with Chats, its three modes and floating windows, then the topbar panels (#9492, #10224).
-  for (const title of ["Chats", "Conversation Mode", "Roleplay Mode", "Game Mode", "Floating Windows"]) {
+  for (const title of ["Chats", "Conversation mode", "Roleplay mode", "Game mode", "Floating windows"]) {
     await next.click();
     await expect(page.locator("h3").filter({ hasText: new RegExp(`^${title}$`) })).toBeVisible();
   }
@@ -13917,16 +13917,16 @@ for (const sidebarSide of ["right", "left"] as const) {
     await page.getByRole("menuitem", { name: "Settings", exact: true }).click({ trial: true });
     await more.click();
 
-    await nextTo("Conversation Mode");
+    await nextTo("Conversation mode");
     await expect.poll(() => tourHighlightProblem(page, ["chat-mode-conversation"])).toBe("");
-    await nextTo("Roleplay Mode");
+    await nextTo("Roleplay mode");
     const upright = page.viewportSize()!;
     await page.setViewportSize({ width: 844, height: 390 });
     await expect.poll(() => tourHighlightProblem(page, ["chat-mode-roleplay"])).toBe("");
     await page.setViewportSize(upright);
     await expect.poll(() => tourHighlightProblem(page, ["chat-mode-roleplay"])).toBe("");
-    await nextTo("Game Mode");
-    await nextTo("Floating Windows");
+    await nextTo("Game mode");
+    await nextTo("Floating windows");
     await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(0);
 
     // The panels open under the card, and the highlight stays on the button without explaining it again.
@@ -13936,7 +13936,7 @@ for (const sidebarSide of ["right", "left"] as const) {
     await expect(card).not.toContainText("Tap it to open");
     for (const title of ["Personas", "Lorebooks", "Presets", "Connections", "Agents", "Settings"]) await nextTo(title);
     // Home's top area where the card fits under it, Home's button on a shorter screen.
-    await nextTo("Home: Your Story Hub");
+    await nextTo("Home: Your story hub");
     await expect(sheet).toHaveCount(0);
     await expect.poll(() => tourHighlightProblem(page, ["home-hub", "topbar-home"])).toBe("");
     await page.setViewportSize({ width: 874, height: 402 });
@@ -13956,8 +13956,8 @@ for (const sidebarSide of ["right", "left"] as const) {
     await page.setViewportSize(upright);
 
     // The bookmarks are behind their button on a phone, so that is what the two steps about them show.
-    await nextTo("Ask Me Where Things Are");
-    await nextTo("Guides and Home Controls");
+    await nextTo("Ask me where things are");
+    await nextTo("Guides and Home controls");
     await expect.poll(() => tourHighlightProblem(page, ["home-bookmarks"])).toBe("");
     await expect(page.locator('[data-tour="home-bookmarks"]')).toHaveAccessibleName("Open bookmarks");
     await expect(card).toContainText("Tap the bookmark button at the top");
@@ -13979,8 +13979,8 @@ for (const sidebarSide of ["right", "left"] as const) {
     await expect(bookmarks).toHaveCount(0);
     await expect(card).toBeVisible();
     await nextTo("Migrating from SillyTavern?");
-    await nextTo("You're All Set!");
-    await nextTo("One Last Thing: Guide Language");
+    await nextTo("You're all set!");
+    await nextTo("One last thing: Guide language");
     await expect.poll(() => tourHighlightProblem(page, ["home-bookmarks"])).toBe("");
     await expect(card).not.toContainText("highlighted Documentation button");
     await card.getByRole("button", { name: "Skip", exact: true }).click();
@@ -14077,10 +14077,10 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   // Chats, its three modes and floating windows come first since the one sidebar (#9492, #10224).
   const stepsBeforeHome = [
     "Chats",
-    "Conversation Mode",
-    "Roleplay Mode",
-    "Game Mode",
-    "Floating Windows",
+    "Conversation mode",
+    "Roleplay mode",
+    "Game mode",
+    "Floating windows",
     "Characters",
     "Personas",
     "Lorebooks",
@@ -14088,7 +14088,7 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
     "Connections",
     "Agents",
     "Settings",
-    "Home: Your Story Hub",
+    "Home: Your story hub",
   ];
   for (const title of stepsBeforeHome) {
     await next.click();
@@ -14100,7 +14100,7 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   ).toBeVisible();
 
   await next.click();
-  await expect(page.locator("h3").filter({ hasText: /^Ask Me Where Things Are$/ })).toBeVisible();
+  await expect(page.locator("h3").filter({ hasText: /^Ask me where things are$/ })).toBeVisible();
   const addressTarget = page.locator('[data-tour="home-address"]');
   await expect(addressTarget).toBeVisible({ timeout: 6_000 });
   await expect(
@@ -14110,7 +14110,7 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toBeVisible();
 
   await next.click();
-  await expect(page.locator("h3").filter({ hasText: /^Guides and Home Controls$/ })).toBeVisible();
+  await expect(page.locator("h3").filter({ hasText: /^Guides and Home controls$/ })).toBeVisible();
   for (const target of ["home-documentation", "home-tutorial", "home-faq", "home-widgets"]) {
     await expect(page.locator(`[data-tour="${target}"]`)).toBeVisible();
     await expect(
@@ -14173,13 +14173,13 @@ test("custom Agent prompts preview the selected result format @desktop-only", as
   await expect(editor).toBeVisible();
   const promptEditor = editor
     .locator(".mari-editor-panel")
-    .filter({ has: page.getByRole("heading", { name: "Prompt Template", exact: true }) })
+    .filter({ has: page.getByRole("heading", { name: "Prompt template", exact: true }) })
     .locator("textarea")
     .first();
   await expect(promptEditor).toHaveAttribute("placeholder", /This result type returns plain text/u);
   await expect(promptEditor).toHaveAttribute("placeholder", /Plain text to inject into the main prompt/u);
 
-  const characterCardResult = editor.getByRole("button", { name: /^Character Card Creation/u });
+  const characterCardResult = editor.getByRole("button", { name: /^Character card creation/u });
   await expect(characterCardResult).toBeDisabled();
   await editor.getByText("Create character cards", { exact: true }).click();
   await expect(characterCardResult).toBeEnabled();
@@ -14191,7 +14191,7 @@ test("custom Agent prompts preview the selected result format @desktop-only", as
   );
 
   await editor.getByText("Edit lorebooks", { exact: true }).click();
-  await editor.getByRole("button", { name: /^Lorebook Update/u }).click();
+  await editor.getByRole("button", { name: /^Lorebook update/u }).click();
 
   await expect(promptEditor).toHaveAttribute("placeholder", /Its response must match this example JSON/u);
   await expect(promptEditor).toHaveAttribute("placeholder", /"updates": \[/u);
@@ -14246,9 +14246,9 @@ test("custom Agent character cards are created only after approval @desktop-only
     expect(await findCharacter()).toBeUndefined();
 
     const modal = page.getByRole("dialog");
-    await expect(modal.getByText("Review Character Card", { exact: true })).toBeVisible();
+    await expect(modal.getByText("Review character card", { exact: true })).toBeVisible();
     // The modal fills the proposal one render after its title shows, so wait for the text rather than read it once.
-    await expect(modal.getByRole("textbox", { name: "Proposed Text" })).toHaveValue(new RegExp(name, "u"));
+    await expect(modal.getByRole("textbox", { name: "Proposed text" })).toHaveValue(new RegExp(name, "u"));
     await modal.getByRole("button", { name: "Apply update", exact: true }).click();
     await expect(modal).toBeHidden();
 
@@ -14344,7 +14344,7 @@ test("Storyboard Agent settings stay organized and contained at phone widths", a
     const setup = settingsPanel.locator('[data-storyboard-settings-scope="setup"]');
     const workflow = settingsPanel.locator("[data-storyboard-active-workflow]");
     const roleplayTab = workflow.getByRole("tab", { name: "Roleplay", exact: true });
-    const gameTab = workflow.getByRole("tab", { name: "Game Mode", exact: true });
+    const gameTab = workflow.getByRole("tab", { name: "Game mode", exact: true });
 
     await expect(settingsPanel).toBeVisible();
     await expect(setup).toBeVisible();
@@ -14410,7 +14410,7 @@ test("Storyboard Agent settings stay organized and contained at phone widths", a
   }
 });
 
-test("Backup & Restore identifies the automatic backup location", async ({ page }) => {
+test("Backup & restore identifies the automatic backup location", async ({ page }) => {
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("automatic backups");
@@ -14423,7 +14423,7 @@ test("Backup & Restore identifies the automatic backup location", async ({ page 
   await expect(backupSection).toContainText("DATA_DIR/backups");
   await expect(backupSection).toContainText("marinara-automatic-backup.zip");
   await expect(backupSection).toContainText("Docker defaults to /app/data");
-  await expect(backupSection).toContainText("On Android, use Download Backup");
+  await expect(backupSection).toContainText("On Android, use Download backup");
 });
 
 test("custom generation parameters become reusable chat controls", async ({ page }, testInfo) => {
@@ -14514,9 +14514,9 @@ test("custom generation parameters become reusable chat controls", async ({ page
     }, chat.id);
     await page.reload();
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
-    await drawer.getByText("Advanced Parameters", { exact: true }).click();
+    await drawer.getByText("Advanced parameters", { exact: true }).click();
     await expect(drawer.locator('textarea[placeholder="<thinking>"]')).toHaveAttribute("placeholder", "<thinking>");
     await expect(drawer.getByText("Min P", { exact: true })).toBeVisible();
     const minPInput = drawer.getByRole("textbox", { name: "Min P", exact: true });
@@ -14577,14 +14577,14 @@ test("Mobile Roleplay quick picker matches the character selector surface", asyn
         ui.setChatChromeTextColor(theme === "custom" ? "#22d3ee" : "");
       }, theme);
       await page.getByTitle("Trigger character response", { exact: true }).click();
-      const characterPicker = page.getByText("Trigger Response", { exact: true }).locator("..");
+      const characterPicker = page.getByText("Trigger response", { exact: true }).locator("..");
       await expect(characterPicker).toBeVisible();
       const surface = await characterPicker.evaluate((element) => getComputedStyle(element).backgroundColor);
       expect(surface).not.toMatch(/^(?:transparent|rgba\([^)]*,\s*0\))$/u);
       await page.getByTitle("Trigger character response", { exact: true }).click();
-      await page.getByTitle("Quick Switcher", { exact: true }).click();
-      // #8456 opens the phone Quick Switcher in a Modal, whose panel is the surface, and names its first tab Models.
-      const quickSwitcher = page.getByRole("dialog", { name: "Quick Switcher", exact: true });
+      await page.getByTitle("Quick switcher", { exact: true }).click();
+      // #8456 opens the phone Quick switcher in a Modal, whose panel is the surface, and names its first tab Models.
+      const quickSwitcher = page.getByRole("dialog", { name: "Quick switcher", exact: true });
       const picker = quickSwitcher.locator(".mari-modal-panel");
       await expect(picker).toBeVisible();
       for (const tab of ["Models", "Personas"]) {
@@ -14607,8 +14607,8 @@ test("Mobile Roleplay quick picker matches the character selector surface", asyn
         expect(bounds!.x).toBeGreaterThanOrEqual(0);
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
       }
-      // The Modal covers the composer's Quick Switcher toggle, so it closes from its own Close button.
-      await quickSwitcher.getByRole("button", { name: "Close Quick Switcher", exact: true }).click();
+      // The Modal covers the composer's Quick switcher toggle, so it closes from its own Close button.
+      await quickSwitcher.getByRole("button", { name: "Close Quick switcher", exact: true }).click();
       await expect(quickSwitcher).toHaveCount(0);
     }
   } finally {
@@ -14887,7 +14887,7 @@ test("UI language selection downloads packs on demand and persists across reload
     if (!(await languageSelect.isVisible()) && !persistedPanelOpen) {
       await clickTopbarPanel(page, "settings");
     }
-    // Settings opens on its topics (#10553); the language setting is under App Behavior.
+    // Settings opens on its topics (#10553); the language setting is under App behavior.
     await page.locator("#settings-topic-application").click();
     await expect(languageSelect).toBeVisible({ timeout: 30_000 });
   };
@@ -14903,7 +14903,7 @@ test("UI language selection downloads packs on demand and persists across reload
   await page.goto("/");
   await openGeneralSettings();
   await expect(languageSelect).toHaveAttribute("data-value", "en");
-  await expect(page.getByText("App Behavior", { exact: true })).toBeVisible();
+  await expect(page.getByText("App behavior", { exact: true })).toBeVisible();
   expect(packs.downloads).toEqual([]);
   await testInfo.attach("ui-language-pack-before-download", {
     body: await page.screenshot(),
@@ -15023,7 +15023,7 @@ test("UI language selection downloads packs on demand and persists across reload
   await expect(page.getByText("Chat Help button", { exact: true })).toBeVisible();
 
   await selectUILanguage(page, "en");
-  await expect(page.getByText("App Behavior", { exact: true })).toBeVisible();
+  await expect(page.getByText("App behavior", { exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.dir)).toBe("ltr");
   await expect
     .poll(() =>
@@ -15189,7 +15189,7 @@ test("Character and Persona panels launch card downloads", async ({ page }, test
   await characterActions.click();
 
   const cardLibrary = page.locator('[data-component="BotBrowserView"]');
-  await expect(cardLibrary.getByText("Cards Library", { exact: true })).toBeVisible();
+  await expect(cardLibrary.getByText("Cards library", { exact: true })).toBeVisible();
   await expect(cardLibrary.getByRole("heading", { name: "Browse character cards online" })).toBeVisible();
   const searchError = cardLibrary.getByText("Couldn't search the site. Try again.", { exact: true });
   await expect(searchError).toBeVisible();
@@ -15369,12 +15369,12 @@ test("Downloaded cards use Marinara destination and lorebook choices", async ({ 
 
   const importDialog = page.locator('[data-component="BotBrowserImportDialog"]');
   await expect(importDialog).toBeVisible();
-  await expect(importDialog.getByRole("button", { name: /Import as Character/u })).toBeVisible();
-  await importDialog.getByRole("button", { name: /Import as Persona/u }).click();
+  await expect(importDialog.getByRole("button", { name: /Import as character/u })).toBeVisible();
+  await importDialog.getByRole("button", { name: /Import as persona/u }).click();
   await expect(importDialog.getByText("Embedded lorebook found", { exact: true })).toBeVisible();
   await expect(importDialog.getByText(/includes 2 lorebook entries/u)).toBeVisible();
   // The lorebook choices sit in the window's footer, outside the dialog body.
-  const importWindow = page.getByRole("dialog", { name: "Import Card", exact: true });
+  const importWindow = page.getByRole("dialog", { name: "Import card", exact: true });
   await expect(importWindow.getByRole("button", { name: "Skip lorebook", exact: true })).toBeVisible();
   await importWindow.getByRole("button", { name: "Import lorebook", exact: true }).click();
 
@@ -15669,7 +15669,7 @@ test("downloadable agent catalog is usable on desktop and mobile", async ({ page
     await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
   });
   // Keep this catalog-only experiment isolated from the server-wide import-policy
-  // mutation exercised by the dedicated Danger Zone flow in the other project.
+  // mutation exercised by the dedicated Danger zone flow in the other project.
   await page.route("**/api/agents/import-policy", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true }) });
   });
@@ -15715,8 +15715,8 @@ test("downloadable agent catalog is usable on desktop and mobile", async ({ page
   });
   await page.goto("/");
   await clickTopbarPanel(page, "agents");
-  await expect(page.getByText("No Agents installed yet, click Agent Organizer to add them!")).toBeVisible();
-  await page.getByLabel("Agents").getByRole("button", { name: "Agent Organizer", exact: true }).click();
+  await expect(page.getByText("No agents installed yet, click Agent organizer to add them!")).toBeVisible();
+  await page.getByLabel("Agents").getByRole("button", { name: "Agent organizer", exact: true }).click();
 
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   if (testInfo.project.name.includes("mobile")) {
@@ -15724,8 +15724,8 @@ test("downloadable agent catalog is usable on desktop and mobile", async ({ page
   } else {
     await expect(page.locator('[data-component="RightPanelDesktop"]')).toBeVisible();
   }
-  await expect(catalogView.getByRole("heading", { name: "Agent Organizer" })).toBeVisible();
-  // #8494 rebuilt the catalog as the Agent Organizer: Home, Updates and Installed pages instead of the
+  await expect(catalogView.getByRole("heading", { name: "Agent organizer" })).toBeVisible();
+  // #8494 rebuilt the catalog as the Agent organizer: Home, Updates and Installed pages instead of the
   // Installed/Uninstalled lists, and Home shelves per section instead of the category headings. Entries
   // without store data shelve by category: writer under Writing help, tracker under Trackers, the rest under
   // More agents.
@@ -15764,16 +15764,16 @@ test("downloadable agent catalog is usable on desktop and mobile", async ({ page
   // #8494 put the install action (Get) in the page header and the documentation link in About as a text
   // link, so the two no longer share one button style.
   await expect(catalogView.getByRole("button", { name: "Get UNO", exact: true })).toBeVisible();
-  // Custom Sources moved into the Organizer's More actions menu (#8494).
+  // Custom sources moved into the Organizer's More actions menu (#8494).
   await catalogView.getByRole("button", { name: "More actions", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Custom Sources", exact: true }).click();
-  const customSources = page.getByRole("dialog", { name: "Custom Agent Repositories" });
+  await page.getByRole("menuitem", { name: "Custom sources", exact: true }).click();
+  const customSources = page.getByRole("dialog", { name: "Custom agent repositories" });
   await expect(customSources.getByText(/not affiliated with or vetted by PastaDevs/u)).toBeVisible();
   await customSources.getByLabel("GitHub agent repository URL").fill("https://github.com/example/community-agents");
   await customSources.getByRole("button", { name: "Preview", exact: true }).click();
   await expect(customSources.getByRole("heading", { name: "example/community-agents" })).toBeVisible();
   await expect(customSources.getByText("Continuity Helper", { exact: true })).toBeVisible();
-  await customSources.getByRole("button", { name: "Add Repository" }).click();
+  await customSources.getByRole("button", { name: "Add repository" }).click();
   const trustConfirmation = page.getByRole("dialog", { name: "Add this custom repository?" });
   await expect(trustConfirmation.getByText(/Custom agents can run tools/u)).toBeVisible();
   await waitForPickerWindow(trustConfirmation);
@@ -15952,13 +15952,13 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   expect(singleDeclineRequests).toBe(0);
 
   await clickTopbarPanel(page, "agents");
-  // The Agent Organizer button carries the waiting update's count beside its name (#8494).
+  // The Agent organizer button carries the waiting update's count beside its name (#8494).
   await page
     .getByLabel("Agents")
-    .getByRole("button", { name: /^Agent Organizer/u })
+    .getByRole("button", { name: /^Agent organizer/u })
     .click();
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
-  await expect(catalogView.getByRole("heading", { name: "Agent Organizer" })).toBeVisible();
+  await expect(catalogView.getByRole("heading", { name: "Agent organizer" })).toBeVisible();
   // The Organizer opens on Home, whose shelf row offers the agent's own Update on every screen size.
   await expect(catalogView.getByRole("button", { name: "Update Prose Guardian", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
@@ -15989,7 +15989,7 @@ test("the finished Agent updates sheet scrolls to the last agent's error and Ret
     "Combat Director",
     "Weather and Seasons",
     "Character Tracker",
-    "Secret Plot",
+    "Secret plot",
     "Gacha Forge",
     "Calls",
     "Long-Term Memory",
@@ -16110,7 +16110,7 @@ test("agent catalog reports API failures without diagnosing an internet outage @
 
   await page.goto("/");
   await clickTopbarPanel(page, "agents");
-  await page.getByLabel("Agents").getByRole("button", { name: "Agent Organizer", exact: true }).click();
+  await page.getByLabel("Agents").getByRole("button", { name: "Agent organizer", exact: true }).click();
 
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   await expect(catalogView.getByText("The agent catalog is unavailable.")).toBeVisible();
@@ -16118,7 +16118,7 @@ test("agent catalog reports API failures without diagnosing an internet outage @
   await expect(catalogView.getByText(/Check the server internet connection/)).toHaveCount(0);
 });
 
-test("Music Player stays unavailable until Music DJ is installed", async ({ page }, testInfo) => {
+test("Music player stays unavailable until Music DJ is installed", async ({ page }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
   let musicDjInstalled = false;
   const musicDjManifest = {
@@ -16201,7 +16201,7 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
     const settingsButton = page.locator('[data-tour="panel-settings"]');
     await expect(settingsButton).toHaveAttribute("aria-pressed", /true|false/u);
     if ((await settingsButton.getAttribute("aria-pressed")) !== "true") await clickTopbarPanel(page, "settings");
-    // The General tab opens on its topics (#10553); the Music Player setting is under App Behavior.
+    // The General tab opens on its topics (#10553); the Music player setting is under App behavior.
     await page.getByRole("tab", { name: "General", exact: true }).click();
     await page.locator("#settings-topic-application").click();
     await expect(row).toBeVisible();
@@ -16221,11 +16221,11 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
   await expect(musicPlayerToggle).not.toBeChecked();
   await musicPlayerRow.getByRole("button", { name: "Show help" }).click();
   await expect(
-    page.getByText("Shows the Music Player. Requires the Music DJ or Procedural Music agent."),
+    page.getByText("Shows the music player. Requires the Music DJ or Procedural Music agent."),
   ).toBeVisible();
 
   await clickTopbarPanel(page, "agents");
-  await page.getByLabel("Agents").getByRole("button", { name: "Agent Organizer", exact: true }).click();
+  await page.getByLabel("Agents").getByRole("button", { name: "Agent organizer", exact: true }).click();
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   await expect(catalogView).toBeVisible();
   // The Organizer's Home lists Music DJ with its own Get on every screen size (#8494).
@@ -16242,10 +16242,10 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
   const installedMusicPlayerToggle = musicPlayerRow.locator('[role="switch"]');
   await expect(installedMusicPlayerToggle).toBeEnabled();
   await expect(installedMusicPlayerToggle).toBeChecked();
-  await musicPlayerRow.getByText("Music Player", { exact: true }).click();
+  await musicPlayerRow.getByText("Music player", { exact: true }).click();
   await expect(installedMusicPlayerToggle).not.toBeChecked();
   await expect(musicPlayer).toHaveCount(0);
-  await musicPlayerRow.getByText("Music Player", { exact: true }).click();
+  await musicPlayerRow.getByText("Music player", { exact: true }).click();
   await expect(installedMusicPlayerToggle).toBeChecked();
   await expect(musicPlayer).toBeVisible();
   expect(errors).toEqual([]);
@@ -16487,14 +16487,14 @@ test("agent catalog can install and uninstall every package", async ({ page }, t
 
   await page.goto("/");
   await clickTopbarPanel(page, "agents");
-  await page.getByRole("button", { name: "Agent Organizer", exact: true }).click();
+  await page.getByRole("button", { name: "Agent organizer", exact: true }).click();
 
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
-  // #8494 moved Install all and Uninstall All into the Organizer's More actions menu, which closes after a pick.
+  // #8494 moved Install all and Uninstall all into the Organizer's More actions menu, which closes after a pick.
   const moreActions = catalogView.getByRole("button", { name: "More actions", exact: true });
   const actionsMenu = page.getByRole("menu");
   const installAllButton = actionsMenu.getByRole("menuitem", { name: /^Install all \d+ agents$/u });
-  const uninstallAllButton = actionsMenu.getByRole("menuitem", { name: "Uninstall All", exact: true });
+  const uninstallAllButton = actionsMenu.getByRole("menuitem", { name: "Uninstall all", exact: true });
   const closeActionsMenu = async () => {
     await page.keyboard.press("Escape");
     await expect(actionsMenu).toHaveCount(0);
@@ -16525,7 +16525,7 @@ test("agent catalog can install and uninstall every package", async ({ page }, t
   await uninstallAllButton.click();
   const confirmDialog = page.getByRole("dialog", { name: "Uninstall all 3 agents?" });
   await expect(confirmDialog).toBeVisible();
-  await confirmDialog.getByRole("button", { name: "Uninstall All", exact: true }).click();
+  await confirmDialog.getByRole("button", { name: "Uninstall all", exact: true }).click();
   await expect.poll(() => installedIds.size).toBe(0);
   await moreActions.click();
   await expect(installAllButton).toBeEnabled();
@@ -16649,7 +16649,7 @@ test("installed package artwork appears in the sidebar and clears immediately on
     "https://example.com/prose-guardian-artwork.gif",
   );
 
-  await agentsSidebar.getByRole("button", { name: "Agent Organizer", exact: true }).click();
+  await agentsSidebar.getByRole("button", { name: "Agent organizer", exact: true }).click();
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   // The Organizer (#8494) uninstalls from an installed agent's More menu, on the Installed page.
   await catalogView.getByRole("button", { name: /^Installed/u }).click();
@@ -16660,7 +16660,7 @@ test("installed package artwork appears in the sidebar and clears immediately on
   await confirmDialog.getByRole("button", { name: "Uninstall", exact: true }).click();
 
   await expect(agentsSidebar.getByText("Prose Guardian", { exact: true })).toHaveCount(0);
-  await expect(agentsSidebar.getByText("No Agents installed yet, click Agent Organizer to add them!")).toBeVisible();
+  await expect(agentsSidebar.getByText("No agents installed yet, click Agent organizer to add them!")).toBeVisible();
   await expect(catalogView.getByText("No agents installed yet. Pick one on Home to start.")).toBeVisible();
   await catalogView.getByRole("button", { name: "Home", exact: true }).click();
   await expect(catalogView.getByRole("button", { name: "Get Prose Guardian", exact: true })).toBeVisible();
@@ -16706,8 +16706,8 @@ test("Conversation Agents exposes matching collapsible command and feature setti
       ["eightball", "8-Ball Pool"],
       ["chess", "Chess"],
       ["poker", "Poker"],
-      ["rock-paper-scissors", "Rock-Paper-Scissors"],
-      ["tic-tac-toe", "Tic-Tac-Toe"],
+      ["rock-paper-scissors", "Rock-paper-scissors"],
+      ["tic-tac-toe", "Tic-tac-toe"],
       ["uno", "Last Card"],
     ].map(([id, name]) => ({
       id,
@@ -16785,7 +16785,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
               const props = this.capabilityProps || {};
               const enabled = props.metadata?.conversationCallsEnabled === true;
               const expanded = props.expanded === true;
-              this.innerHTML = '<section data-calls-settings class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70"><div class="flex items-start p-3"><button type="button" data-calls-settings-toggle aria-expanded="' + expanded + '" class="-m-1 flex min-w-0 flex-1 items-start gap-2 rounded-lg p-1 text-left"><span>Calls</span><span>Per-chat call access.</span></button></div>' + (expanded ? '<div class="space-y-3 px-3 pb-2"><button type="button" data-calls-enabled>Audio/Video Calls</button><button type="button" data-crash-capability>Crash capability</button>' + (enabled ? '<span>Call Audio Pipeline</span>' : '') + '</div>' : '') + '</section>';
+              this.innerHTML = '<section data-calls-settings class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70"><div class="flex items-start p-3"><button type="button" data-calls-settings-toggle aria-expanded="' + expanded + '" class="-m-1 flex min-w-0 flex-1 items-start gap-2 rounded-lg p-1 text-left"><span>Calls</span><span>Per-chat call access.</span></button></div>' + (expanded ? '<div class="space-y-3 px-3 pb-2"><button type="button" data-calls-enabled>Audio/video calls</button><button type="button" data-crash-capability>Crash capability</button>' + (enabled ? '<span>Call audio pipeline</span>' : '') + '</div>' : '') + '</section>';
               this.querySelector("[data-calls-settings-toggle]")?.addEventListener("click", () => {
                 props.onExpandedChange?.(!expanded);
               });
@@ -16828,7 +16828,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
 
   try {
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     let drawer = page.locator(".mari-chat-settings-drawer");
     const getSectionHeader = (label: string) =>
       drawer.locator('[role="button"][aria-expanded]').filter({ hasText: new RegExp(`^${label}$`, "u") });
@@ -16847,20 +16847,20 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     const commandsCardHeader = commandsCard.locator("button[aria-expanded]").first();
     await expect(commandsCard).toHaveCount(1);
     await expect(commandsCardHeader).toHaveAttribute("aria-expanded", "false");
-    await expect(drawer.getByText("Schedule Updates", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Schedule updates", { exact: true })).toHaveCount(0);
     await commandsCardHeader.click();
     await expect(commandsCardHeader).toHaveAttribute("aria-expanded", "true");
-    await expect(drawer.getByText("Schedule Updates", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Schedule updates", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Memories", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Selfies", { exact: true })).toHaveCount(0);
-    await expect(drawer.getByText("Illustrator Settings", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Illustrator settings", { exact: true })).toHaveCount(0);
     await expect(drawer.getByText("Conversation Calls", { exact: true })).toHaveCount(0);
-    await expect(drawer.getByText("Enable Agents", { exact: true })).toHaveCount(0);
-    await expect(drawer.getByText("Agent Suite", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Enable agents", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Agent suite", { exact: true })).toHaveCount(0);
 
     conversationFeaturesInstalled = true;
     await page.reload();
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection();
     await expect(commandsCardHeader).toHaveAttribute("aria-expanded", "true");
@@ -16882,8 +16882,8 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(drawer.getByText("8-Ball Pool", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Chess", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Poker", { exact: true })).toBeVisible();
-    await expect(drawer.getByText("Rock-Paper-Scissors", { exact: true })).toBeVisible();
-    await expect(drawer.getByText("Tic-Tac-Toe", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Rock-paper-scissors", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Tic-tac-toe", { exact: true })).toBeVisible();
     await expect(drawer.getByText("Last Card", { exact: true })).toBeVisible();
     const illustratorCard = agentsSection.locator(`#chat-settings-agent-menu-${chat.id}-illustrator`);
     const illustratorCardHeader = illustratorCard.locator("button[aria-expanded]").first();
@@ -16910,10 +16910,10 @@ test("Conversation Agents exposes matching collapsible command and feature setti
         }),
       )
       .toEqual({ locale: "en", direction: "ltr" });
-    await expect(drawer.getByText("Call Audio Pipeline", { exact: true })).toHaveCount(0);
-    await expect(drawer.getByRole("button", { name: "Audio/Video Calls", exact: true })).toHaveCount(0);
-    await expect(drawer.getByText("Enable Agents", { exact: true })).toHaveCount(0);
-    await expect(drawer.getByText("Agent Suite", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Call audio pipeline", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByRole("button", { name: "Audio/video calls", exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Enable agents", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Agent suite", { exact: true })).toHaveCount(0);
     const [commandsSurfaceStyle, illustratorSurfaceStyle, callsSurfaceStyle] = await Promise.all(
       [commandsCard, illustratorCard, callsSettings].map((surface) =>
         surface.evaluate((element) => {
@@ -16945,8 +16945,8 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(drawer.getByText("Image generation settings", { exact: true })).toBeVisible();
     await callsSettingsHeader.click();
     await expect(callsSettingsHeader).toHaveAttribute("aria-expanded", "true");
-    await drawer.getByRole("button", { name: "Audio/Video Calls", exact: true }).click();
-    await expect(drawer.getByText("Call Audio Pipeline", { exact: true })).toBeVisible();
+    await drawer.getByRole("button", { name: "Audio/video calls", exact: true }).click();
+    await expect(drawer.getByText("Call audio pipeline", { exact: true })).toBeVisible();
     await drawer.getByRole("button", { name: "Crash capability", exact: true }).click();
     const runtimeFailure = drawer.getByRole("alert").filter({ hasText: "Conversation Calls stopped" });
     await expect(runtimeFailure).toBeVisible();
@@ -16956,27 +16956,27 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(runtimeFailure).toHaveCount(0);
     await expect(callsSettings).toBeVisible();
     await expect(callsSettingsHeader).toHaveAttribute("aria-expanded", "true");
-    await expect(drawer.getByText("Call Audio Pipeline", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Call audio pipeline", { exact: true })).toBeVisible();
     await expect(drawer.locator('[data-chat-settings-section="conversation-commands"]')).toHaveCount(0);
     await expect(commandsCard).toHaveCount(1);
     expect(clientLoadAttempts).toBe(2);
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), otherChat.id);
     await page.goto(`/?chat=${otherChat.id}`);
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection();
     const otherCallsSettings = drawer.locator("marinara-capability-conversation-calls [data-calls-settings]");
     const otherCallsHeader = otherCallsSettings.locator("[data-calls-settings-toggle]");
     await expect(otherCallsHeader).toHaveAttribute("aria-expanded", "false");
-    await expect(otherCallsSettings.getByRole("button", { name: "Audio/Video Calls", exact: true })).toHaveCount(0);
+    await expect(otherCallsSettings.getByRole("button", { name: "Audio/video calls", exact: true })).toHaveCount(0);
     await otherCallsHeader.click();
     await expect(otherCallsHeader).toHaveAttribute("aria-expanded", "true");
-    await expect(otherCallsSettings.getByRole("button", { name: "Audio/Video Calls", exact: true })).toBeVisible();
+    await expect(otherCallsSettings.getByRole("button", { name: "Audio/video calls", exact: true })).toBeVisible();
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
     await page.goto(`/?chat=${chat.id}`);
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection();
     await expect(drawer.locator("marinara-capability-conversation-calls [data-calls-settings-toggle]")).toHaveAttribute(
@@ -17055,7 +17055,7 @@ test("Conversation setup commands follow the installed agent library", async ({ 
   const openAutomationStep = async () => {
     // A closed sidebar keeps Chats mounted under aria-hidden (#9492), where a role query does not find it. Read it once
     // the shell has drawn, or a sidebar a reload restores open reads as closed and the toggle closes it.
-    const newConversationButton = page.getByRole("button", { name: "New Conversation", exact: true });
+    const newConversationButton = page.getByRole("button", { name: "New conversation", exact: true });
     await expect(page.locator('[data-component="TopBar"]')).toBeVisible();
     if (!(await newConversationButton.isVisible())) {
       await clickTopbarChats(page);
@@ -17070,11 +17070,11 @@ test("Conversation setup commands follow the installed agent library", async ({ 
       (response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/chats",
     );
     await newConversationButton.evaluate((button: HTMLButtonElement) => button.click());
-    const connectionGate = page.getByRole("heading", { name: "Set Up Conversation", exact: true });
-    const wizardHeading = page.getByRole("heading", { name: "New Conversation", exact: true });
+    const connectionGate = page.getByRole("heading", { name: "Set up Conversation", exact: true });
+    const wizardHeading = page.getByRole("heading", { name: "New conversation", exact: true });
     await expect(connectionGate.or(wizardHeading)).toBeVisible();
     if (await connectionGate.isVisible()) {
-      const createChatButton = page.getByRole("button", { name: "Create Chat", exact: true });
+      const createChatButton = page.getByRole("button", { name: "Create chat", exact: true });
       await expect(createChatButton.locator('[data-chat-mode-icon="conversation"]')).toHaveClass(
         /lucide-message-square/,
       );
@@ -17090,10 +17090,10 @@ test("Conversation setup commands follow the installed agent library", async ({ 
     const commandsToggle = page.getByRole("switch", { name: /^Commands\b/u });
     await expect(commandsToggle).toBeVisible();
     await commandsToggle.click();
-    await expect(page.getByText("Schedule Updates", { exact: true })).toBeVisible();
+    await expect(page.getByText("Schedule updates", { exact: true })).toBeVisible();
     const footer = page
       .locator('[data-component="ChatSetupWizard"]')
-      .getByRole("button", { name: "Start Chatting", exact: true });
+      .getByRole("button", { name: "Start chatting", exact: true });
     await expect(footer).toBeInViewport();
     const footerRect = await footer.boundingBox();
     expect(footerRect!.y + footerRect!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
@@ -17106,21 +17106,21 @@ test("Conversation setup commands follow the installed agent library", async ({ 
     await page.goto("/");
     await openAutomationStep();
     await expect(page.getByText("Commands", { exact: true })).toBeVisible();
-    await expect(page.getByText("Schedule Updates", { exact: true })).toBeVisible();
+    await expect(page.getByText("Schedule updates", { exact: true })).toBeVisible();
     await expect(page.getByText("Memories", { exact: true })).toBeVisible();
     await expect(page.getByText("Selfies", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Calls", { exact: true })).toHaveCount(0);
-    let setupWizard = page.getByRole("heading", { name: "New Conversation", exact: true }).locator("../..");
-    await expect(setupWizard.getByRole("button", { name: "Agent Organizer", exact: true })).toBeVisible();
+    let setupWizard = page.getByRole("heading", { name: "New conversation", exact: true }).locator("../..");
+    await expect(setupWizard.getByRole("button", { name: "Agent organizer", exact: true })).toBeVisible();
 
     illustratorInstalled = true;
     await page.reload();
     await openAutomationStep();
-    await expect(page.getByText("Schedule Updates", { exact: true })).toBeVisible();
+    await expect(page.getByText("Schedule updates", { exact: true })).toBeVisible();
     await expect(page.getByText("Selfies", { exact: true })).toBeVisible();
     await expect(page.getByText("Calls", { exact: true })).toHaveCount(0);
-    setupWizard = page.getByRole("heading", { name: "New Conversation", exact: true }).locator("../..");
-    await expect(setupWizard.getByRole("button", { name: "Agent Organizer", exact: true })).toHaveCount(0);
+    setupWizard = page.getByRole("heading", { name: "New conversation", exact: true }).locator("../..");
+    await expect(setupWizard.getByRole("button", { name: "Agent organizer", exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
     const afterResponse = await request.get("/api/chats");
@@ -17204,10 +17204,10 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
   }, chat.id);
 
   const openLorebooksStep = async () => {
-    const dialog = page.getByRole("dialog", { name: "New Game" });
+    const dialog = page.getByRole("dialog", { name: "New game" });
     await expect(dialog).toBeVisible();
     const recommendation = dialog.getByText(
-      "Use a strong model for the initial world generation. You can change it later in Chat Settings.",
+      "Use a strong model for the initial world generation. You can change it later in Chat settings.",
     );
     await expect(recommendation).toHaveClass(/text-\[var\(--primary\)\]/);
     for (const heading of ["World", "Party", "Goals", "Lorebooks"]) {
@@ -17219,10 +17219,10 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
 
   try {
     await page.goto("/");
-    const initialDialog = page.getByRole("dialog", { name: "New Game" });
+    const initialDialog = page.getByRole("dialog", { name: "New game" });
     const importButton = initialDialog.getByRole("button", { name: "Import setup", exact: true });
     await expect(importButton).toBeEnabled();
-    await initialDialog.getByLabel("Import Game Mode setup file").setInputFiles({
+    await initialDialog.getByLabel("Import Game mode setup file").setInputFiles({
       name: "tower-run.marinara-game-setup.json",
       mimeType: "application/json",
       buffer: Buffer.from(
@@ -17289,7 +17289,7 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
     await expect(dialog.getByText("Music DJ", { exact: true })).toHaveCount(0);
     await expect(dialog.getByText("Lorebook Keeper", { exact: true })).toHaveCount(0);
     await expect(dialog.getByText("Illustrator", { exact: true })).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "Agent Organizer", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Agent organizer", exact: true })).toBeVisible();
 
     installedAgentIds = new Set(["spotify", "lorebook-keeper", "illustrator"]);
     await page.reload();
@@ -17297,27 +17297,27 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
     await expect(dialog.getByText("Hierarchical world map", { exact: true })).toHaveCount(0);
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
     await expect(dialog.getByRole("heading", { name: "Features", exact: true })).toBeVisible();
-    await dialog.getByRole("button", { name: /^Enable Agents\b/u }).click();
+    await dialog.getByRole("button", { name: /^Enable agents\b/u }).click();
     await expect(dialog.getByText("Music DJ", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Lorebook Keeper", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Illustrator", { exact: true })).toBeVisible();
     await dialog.getByRole("button", { name: /^Illustrator\b/u }).click();
     const dynamicPromptButton = dialog.getByRole("button", {
-      name: /^Dynamic LLM Prompt Generation for GM Mode Assets\b/u,
+      name: /^Dynamic LLM prompt generation for GM mode assets\b/u,
     });
     await expect(dynamicPromptButton).toBeVisible();
     await expect(dynamicPromptButton).toHaveAttribute("aria-pressed", "false");
     await dynamicPromptButton.click();
     await expect(dynamicPromptButton).toHaveAttribute("aria-pressed", "true");
     await expect(dialog.getByText("Visual Generation", { exact: true })).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "Agent Organizer", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Agent organizer", exact: true })).toHaveCount(0);
 
     installedAgentIds.add("hierarchical-maps");
     await page.reload();
     dialog = await openLorebooksStep();
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
     await expect(dialog.getByRole("heading", { name: "Features", exact: true })).toBeVisible();
-    await dialog.getByRole("button", { name: /^Enable Agents\b/u }).click();
+    await dialog.getByRole("button", { name: /^Enable agents\b/u }).click();
     await expect(dialog.getByText("Hierarchical world map", { exact: true })).toBeVisible();
     const manualMapButton = dialog.getByRole("button", { name: /^Create manually\b/u });
     const aiMapButton = dialog.getByRole("button", { name: /^Draft with AI\b/u });
@@ -17336,7 +17336,7 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
   }
 });
 
-test("Conversation Chat Settings can attach and retain custom agents", async ({ page, request }, testInfo) => {
+test("Conversation Chat settings can attach and retain custom agents", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Conversation custom-agent settings are covered on desktop.");
 
   const suffix = Date.now().toString(36);
@@ -17391,11 +17391,11 @@ test("Conversation Chat Settings can attach and retain custom agents", async ({ 
     await page.goto("/");
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
     await page.reload();
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection(drawer);
-    await expect(drawer.getByText("Custom Agents", { exact: true })).toBeVisible();
-    await drawer.getByRole("button", { name: /Custom Agents/ }).click();
+    await expect(drawer.getByText("Custom agents", { exact: true })).toBeVisible();
+    await drawer.getByRole("button", { name: /Custom agents/ }).click();
     await drawer.getByRole("button").filter({ hasText: agentName }).click();
     const addDialog = page.getByRole("dialog");
     await expect(addDialog.getByRole("heading", { name: `Add ${agentName}` })).toBeVisible();
@@ -17408,16 +17408,16 @@ test("Conversation Chat Settings can attach and retain custom agents", async ({ 
     await page.waitForFunction(() => (history.state as { marinaraOverlay?: unknown } | null)?.marinaraOverlay !== true);
 
     await page.reload();
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     const reloadedDrawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection(reloadedDrawer);
     await expect(
       reloadedDrawer.locator('[data-drawer="conversation-agents"]').getByText(agentName, { exact: true }).first(),
     ).toBeVisible();
-    const customAgentSection = reloadedDrawer.getByRole("button", { name: "Collapse Custom Agents" });
+    const customAgentSection = reloadedDrawer.getByRole("button", { name: "Collapse Custom agents" });
     await expect(customAgentSection).toHaveAttribute("aria-expanded", "true");
     await customAgentSection.click();
-    await expect(reloadedDrawer.getByRole("button", { name: "Expand Custom Agents" })).toHaveAttribute(
+    await expect(reloadedDrawer.getByRole("button", { name: "Expand Custom agents" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
@@ -17454,7 +17454,7 @@ test("Roleplay Chat Summaries persists semantic retrieval without overflowing it
   };
   const openSummary = async () => {
     const panel = await openChatSettingsTool(page, "chat-summary");
-    await expect(panel).toContainText("Automatic Summaries");
+    await expect(panel).toContainText("Automatic summaries");
     return panel;
   };
 
@@ -17494,19 +17494,19 @@ test("Roleplay Chat Summaries persists semantic retrieval without overflowing it
   }
 });
 
-test("Roleplay Chat Settings exposes click-to-copy chat ID and square parameter choices", async ({
+test("Roleplay Chat settings exposes click-to-copy chat ID and square parameter choices", async ({
   context,
   page,
   request,
 }, testInfo) => {
   const chatResponse = await request.post("/api/chats", {
-    data: { name: "Roleplay Chat Settings UI Smoke", mode: "roleplay", characterIds: [] },
+    data: { name: "Roleplay Chat settings UI Smoke", mode: "roleplay", characterIds: [] },
   });
   expect(chatResponse.ok()).toBeTruthy();
   const chat = (await chatResponse.json()) as { id: string };
 
   const openSettings = async () => {
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     await expect(page.locator(".mari-chat-settings-drawer")).toBeVisible();
   };
   try {
@@ -17531,7 +17531,7 @@ test("Roleplay Chat Settings exposes click-to-copy chat ID and square parameter 
     await openSettings();
 
     const drawer = page.locator(".mari-chat-settings-drawer");
-    const chatNameSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: "Chat Name" });
+    const chatNameSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: "Chat name" });
     await chatNameSection.click();
     await expect(drawer.getByText(chat.id, { exact: true })).toBeVisible();
     const chatIdCopyTarget = drawer.getByRole("button", { name: "Copy chat ID", exact: true });
@@ -17541,7 +17541,7 @@ test("Roleplay Chat Settings exposes click-to-copy chat ID and square parameter 
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(chat.id);
 
     const advancedParameters = drawer.locator('[role="button"][aria-expanded]').filter({
-      hasText: "Advanced Parameters",
+      hasText: "Advanced parameters",
     });
     await advancedParameters.click();
     const advancedParametersSection = drawer.locator('[data-chat-settings-section="advanced-parameters"]');
@@ -17553,7 +17553,7 @@ test("Roleplay Chat Settings exposes click-to-copy chat ID and square parameter 
   }
 });
 
-test("Conversation Chat Settings exposes and persists Long-Term Memory activation @desktop-only", async ({
+test("Conversation Chat settings exposes and persists Long-Term Memory activation @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -17608,7 +17608,7 @@ test("Conversation Chat Settings exposes and persists Long-Term Memory activatio
       await expect(section).toHaveAttribute("aria-expanded", "true");
     };
     const openSettings = async () => {
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     };
 
     await page.route("**/api/capability-packages/installed", async (route) => {
@@ -17724,13 +17724,13 @@ test("Conversation Chat Settings exposes and persists Long-Term Memory activatio
   }
 });
 
-test("Secret Plot run interval stays editable across repeated commits", async ({ page, request }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "Secret Plot interval editing is covered on desktop.");
+test("Secret plot run interval stays editable across repeated commits", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "Secret plot interval editing is covered on desktop.");
 
   let chatId: string | undefined;
   try {
     const chatResponse = await request.post("/api/chats", {
-      data: { name: "Secret Plot Interval Smoke", mode: "roleplay", characterIds: [] },
+      data: { name: "Secret plot Interval Smoke", mode: "roleplay", characterIds: [] },
     });
     expect(chatResponse.ok()).toBeTruthy();
     const chat = (await chatResponse.json()) as { id: string };
@@ -17787,13 +17787,13 @@ test("Secret Plot run interval stays editable across repeated commits", async ({
     }, chat.id);
 
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const agentsSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
     if ((await agentsSection.getAttribute("aria-expanded")) !== "true") await agentsSection.click();
 
     const directorCard = drawer.locator(`#chat-settings-agent-menu-${chat.id}-director`);
-    const intervalInput = directorCard.locator("label").filter({ hasText: "Run Interval" }).locator("input");
+    const intervalInput = directorCard.locator("label").filter({ hasText: "Run interval" }).locator("input");
     await expect(intervalInput).toHaveValue("8");
 
     await intervalInput.fill("3");
@@ -17861,7 +17861,7 @@ test("Secret Plot run interval stays editable across repeated commits", async ({
     await expect(intervalInput).toHaveValue("100");
 
     await page.reload();
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     const reloadedDrawer = page.locator(".mari-chat-settings-drawer");
     const reloadedAgentsSection = reloadedDrawer
       .locator('[role="button"][aria-expanded]')
@@ -17873,7 +17873,7 @@ test("Secret Plot run interval stays editable across repeated commits", async ({
       reloadedDrawer
         .locator(`#chat-settings-agent-menu-${chat.id}-director`)
         .locator("label")
-        .filter({ hasText: "Run Interval" })
+        .filter({ hasText: "Run interval" })
         .locator("input"),
     ).toHaveValue("100");
   } finally {
@@ -17891,7 +17891,7 @@ test("chat settings survive a stale autonomous-unread echo", async ({ page, requ
   // — is consumed after the edit, it reverted the edit client-side and
   // unmounted the settings section it gates, with nothing pending to correct
   // it. Forward the DELETE to the server immediately but hold its RESPONSE
-  // until after the user toggles Secret Plot on, making the echo
+  // until after the user toggles Secret plot on, making the echo
   // deterministically stale on every runner.
   let chatId: string | undefined;
   let releaseUnreadEcho: (() => void) | undefined;
@@ -17985,19 +17985,19 @@ test("chat settings survive a stale autonomous-unread echo", async ({ page, requ
     // pin would prove nothing — poll `fetched`, not `requested`.
     await expect.poll(() => unreadEchoState.fetched, { timeout: 15_000 }).toBe(true);
 
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const agentsSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
     if ((await agentsSection.getAttribute("aria-expanded")) !== "true") await agentsSection.click();
 
     const directorCard = drawer.locator(`#chat-settings-agent-menu-${chat.id}-director`);
-    const secretPlotToggle = directorCard.getByRole("switch", { name: "Secret Plot" });
-    const intervalInput = directorCard.locator("label").filter({ hasText: "Run Interval" }).locator("input");
+    const secretPlotToggle = directorCard.getByRole("switch", { name: "Secret plot" });
+    const intervalInput = directorCard.locator("label").filter({ hasText: "Run interval" }).locator("input");
 
     await expect(secretPlotToggle).not.toBeChecked();
     // The switch input is visually hidden (sr-only), so check() never passes
     // actionability — toggle through its visible label instead.
-    await directorCard.getByText("Secret Plot", { exact: true }).click();
+    await directorCard.getByText("Secret plot", { exact: true }).click();
     await expect(secretPlotToggle).toBeChecked();
     await expect(intervalInput).toBeVisible();
     await expect.poll(readSecretPlotEnabled).toBe(true);
@@ -18083,7 +18083,7 @@ test("Roleplay and Game chat settings link empty agent libraries to Download Age
   page,
   request,
 }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "Empty Chat Settings agent libraries are covered on desktop.");
+  test.skip(!testInfo.project.name.includes("desktop"), "Empty Chat settings agent libraries are covered on desktop.");
   test.setTimeout(90_000);
 
   const errors = collectUnexpectedErrors(page);
@@ -18164,18 +18164,18 @@ test("Roleplay and Game chat settings link empty agent libraries to Download Age
     for (const chat of chats) {
       await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
       await page.goto(`/?chat=${chat.id}`);
-      await page.getByRole("button", { name: "Chat Settings" }).click();
+      await page.getByRole("button", { name: "Chat settings" }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
-      await expect(drawer, `${chat.mode} Chat Settings drawer should open`).toBeVisible();
+      await expect(drawer, `${chat.mode} Chat settings drawer should open`).toBeVisible();
       const sectionLabels = await drawer.locator('[role="button"][aria-expanded]').allTextContents();
       expect(
         sectionLabels.some((label) => label.startsWith("Agents")),
-        `${chat.mode} Chat Settings sections`,
+        `${chat.mode} Chat settings sections`,
       ).toBeTruthy();
       const agentsSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
       await agentsSection.click();
       await expect(drawer.getByText("No agents downloaded yet.", { exact: true })).toBeVisible();
-      await drawer.getByRole("button", { name: "Agent Organizer", exact: true }).click();
+      await drawer.getByRole("button", { name: "Agent organizer", exact: true }).click();
       const catalog = page.locator('[data-component="AgentCatalogView"]');
       await expect(catalog).toBeVisible();
       await expect(page.locator('[data-component="RightPanelDesktop"]')).toBeVisible();
@@ -18278,7 +18278,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
   });
 
   const openAgentsSection = async () => {
-    await page.getByRole("button", { name: "Chat Settings" }).click();
+    await page.getByRole("button", { name: "Chat settings" }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const section = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
     if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
@@ -18294,7 +18294,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     }, chat.id);
     await page.goto("/");
     let drawer = await openAgentsSection();
-    await expect(drawer.getByText("Scene Videos", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Scene videos", { exact: true })).toHaveCount(0);
 
     const metadataResponse = await request.patch(`/api/chats/${chat.id}/metadata`, {
       data: { enableAgents: true, activeAgentIds: ["illustrator"] },
@@ -18307,7 +18307,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await expect(illustratorCard).toBeVisible();
     const sceneVideosSubsection = illustratorCard.locator('[data-agent-settings-subsection="scene-videos"]');
     await expect(sceneVideosSubsection).toBeVisible();
-    await expect(sceneVideosSubsection.getByRole("heading", { name: "Scene Videos" })).toBeVisible();
+    await expect(sceneVideosSubsection.getByRole("heading", { name: "Scene videos" })).toBeVisible();
     await expect(sceneVideosSubsection.locator("[data-agent-settings-subsection-header] > svg")).toHaveCount(0);
 
     const collapseButton = illustratorCard.getByRole("button", { name: "Collapse Illustrator" });
@@ -18340,8 +18340,8 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     const gameStoryboardCard = drawer.locator('[data-chat-agent-entry="storyboard"]');
     const featureToggles = gameIllustratorCard.locator('[data-agent-settings-feature-toggles="illustrator"]');
     const storyboardFeatureToggles = gameStoryboardCard.locator('[data-agent-settings-feature-toggles="storyboard"]');
-    const sceneVideosToggle = featureToggles.getByRole("switch", { name: /Enable Scene Videos/ });
-    const storyboardsToggle = storyboardFeatureToggles.getByRole("switch", { name: /Enable Storyboards/ });
+    const sceneVideosToggle = featureToggles.getByRole("switch", { name: /Enable scene videos/ });
+    const storyboardsToggle = storyboardFeatureToggles.getByRole("switch", { name: /Enable storyboards/ });
     await expect(gameIllustratorCard).toBeVisible();
     await expect(gameStoryboardCard).toBeVisible();
     await expect(sceneVideosToggle).not.toBeChecked();
@@ -18351,17 +18351,17 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await expect(storyboardsSubsection).toBeVisible();
     await expect(storyboardsSubsection.getByRole("heading", { name: "Storyboards" })).toBeVisible();
     await expect(
-      storyboardsSubsection.getByRole("switch", { name: /Automatic Storyboard Illustrations/ }),
+      storyboardsSubsection.getByRole("switch", { name: /Automatic storyboard illustrations/ }),
     ).toBeChecked();
     // Both automatic Storyboard settings are the shared agent switches.
     const automaticAnimationsToggle = storyboardsSubsection.getByRole("switch", {
-      name: /Automatic Storyboard Animations/,
+      name: /Automatic storyboard animations/,
     });
     await expect(automaticAnimationsToggle).not.toBeChecked();
-    const keyframeSlider = storyboardsSubsection.getByRole("slider", { name: "Keyframes per Turn" });
+    const keyframeSlider = storyboardsSubsection.getByRole("slider", { name: "Keyframes per turn" });
     const keyframeControl = storyboardsSubsection
       .locator("label")
-      .filter({ hasText: "Keyframes per Turn" })
+      .filter({ hasText: "Keyframes per turn" })
       .locator("..");
     await expect(keyframeSlider).toHaveValue("3");
     await keyframeSlider.fill("5");
@@ -18369,13 +18369,13 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await keyframeControl.getByRole("button", { name: "Use agent default" }).click();
     await expect(keyframeSlider).toHaveValue("3");
     await expect(keyframeControl.getByText("Using agent default", { exact: true })).toBeVisible();
-    const durationInput = storyboardsSubsection.getByRole("spinbutton", { name: "Animation Clip Duration" });
+    const durationInput = storyboardsSubsection.getByRole("spinbutton", { name: "Animation clip duration" });
     const durationControl = storyboardsSubsection
       .locator("label")
-      .filter({ hasText: "Animation Clip Duration" })
+      .filter({ hasText: "Animation clip duration" })
       .locator("..");
     await expect(durationInput).toBeDisabled();
-    await storyboardsSubsection.getByText("Automatic Storyboard Animations", { exact: true }).click();
+    await storyboardsSubsection.getByText("Automatic storyboard animations", { exact: true }).click();
     await expect(automaticAnimationsToggle).toBeChecked();
     await expect(durationInput).toBeEnabled();
     await durationInput.fill("9");
@@ -18384,14 +18384,14 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await durationControl.getByRole("button", { name: "Use agent default" }).click();
     await expect(durationInput).toHaveValue("5");
     await expect(durationControl.getByText("Using agent default", { exact: true })).toBeVisible();
-    await expect(gameIllustratorCard.getByText("Attach Card Appearance", { exact: true })).toHaveCount(1);
-    await expect(gameIllustratorCard.getByText("Send Avatar References", { exact: true })).toHaveCount(1);
+    await expect(gameIllustratorCard.getByText("Attach card appearance", { exact: true })).toHaveCount(1);
+    await expect(gameIllustratorCard.getByText("Send avatar references", { exact: true })).toHaveCount(1);
 
-    await featureToggles.getByText("Enable Scene Videos", { exact: true }).click();
+    await featureToggles.getByText("Enable scene videos", { exact: true }).click();
     const gameSceneVideosSubsection = gameIllustratorCard.locator('[data-agent-settings-subsection="scene-videos"]');
     await expect(sceneVideosToggle).toBeChecked();
     await expect(gameSceneVideosSubsection).toBeVisible();
-    await expect(gameSceneVideosSubsection.getByRole("heading", { name: "Scene Videos" })).toBeVisible();
+    await expect(gameSceneVideosSubsection.getByRole("heading", { name: "Scene videos" })).toBeVisible();
     await expect(gameSceneVideosSubsection.locator("[data-agent-settings-subsection-header] > svg")).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
@@ -18402,7 +18402,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
   }
 });
 
-test("World Maps stays in Agents and Chat Settings", async ({ page, request }, testInfo) => {
+test("World Maps stays in Agents and Chat settings", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Hierarchical Maps agent placement is covered on desktop.");
   test.setTimeout(90_000);
 
@@ -18588,7 +18588,7 @@ test("World Maps stays in Agents and Chat Settings", async ({ page, request }, t
     await expect(page.getByTestId("hierarchical-maps-detail")).toContainText(
       "roleplay Hierarchical Maps Agent Menu Smoke",
     );
-    await expect(page.getByText("System Prompt", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("System prompt", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Back to Agents" }).click();
     await expect(page.getByTestId("hierarchical-maps-detail")).toHaveCount(0);
     await expect(page.locator('[data-tour="panel-agents"]')).toHaveClass(/mari-topbar-panel-icon--active/);
@@ -18596,7 +18596,7 @@ test("World Maps stays in Agents and Chat Settings", async ({ page, request }, t
     for (const chat of chats) {
       await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
       await page.goto(`/?chat=${chat.id}`);
-      await page.getByRole("button", { name: "Chat Settings" }).click();
+      await page.getByRole("button", { name: "Chat settings" }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
       await expect(drawer).toBeVisible();
       await expect(
@@ -18625,7 +18625,7 @@ test("World Maps stays in Agents and Chat Settings", async ({ page, request }, t
       await expect(agentEntry.locator("marinara-capability-hierarchical-maps")).toHaveCount(1);
 
       if (chat.mode === "game") {
-        await expect(drawer.getByText("Scene Videos", { exact: true })).toHaveCount(0);
+        await expect(drawer.getByText("Scene videos", { exact: true })).toHaveCount(0);
         await expect(drawer.getByText("Storyboards", { exact: true })).toHaveCount(0);
         await page.locator('[data-chat-toolbar-panel-action="settings"]').click();
         await expect(drawer).toHaveCount(0);
@@ -18681,41 +18681,41 @@ test("Roleplay setup points empty agent libraries to the Agents tab", async ({ p
     await page.goto("/");
     await page.locator('[data-tour="sidebar-toggle"]').click();
     await page.locator('[data-tour="chat-mode-roleplay"]').click();
-    await page.getByLabel("New Roleplay", { exact: true }).click();
-    const connectionGate = page.getByRole("heading", { name: "Set Up Roleplay", exact: true });
-    const wizardHeading = page.getByRole("heading", { name: "New Roleplay", exact: true });
+    await page.getByLabel("New roleplay", { exact: true }).click();
+    const connectionGate = page.getByRole("heading", { name: "Set up Roleplay", exact: true });
+    const wizardHeading = page.getByRole("heading", { name: "New roleplay", exact: true });
     await expect(connectionGate.or(wizardHeading)).toBeVisible();
     if (await connectionGate.isVisible()) {
-      const createChatButton = page.getByRole("button", { name: "Create Chat", exact: true });
+      const createChatButton = page.getByRole("button", { name: "Create chat", exact: true });
       await expect(createChatButton.locator('[data-chat-mode-icon="roleplay"]')).toHaveClass(/lucide-theater/);
       await createChatButton.click();
     }
     await expect(wizardHeading).toBeVisible();
     const nextButton = page.getByRole("button", { name: "Next", exact: true });
     await nextButton.click();
-    await expect(page.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick a preset", exact: true })).toBeVisible();
     await nextButton.click();
-    const participantsHeading = page.getByRole("heading", { name: "Persona & Characters", exact: true });
-    const choiceDialog = page.getByRole("dialog", { name: "Configure Preset Variables" });
+    const participantsHeading = page.getByRole("heading", { name: "Persona & characters", exact: true });
+    const choiceDialog = page.getByRole("dialog", { name: "Configure preset variables" });
     await expect(choiceDialog.or(participantsHeading).first()).toBeVisible();
     if (await choiceDialog.isVisible()) {
       await choiceDialog.getByRole("button", { name: "Skip", exact: true }).click();
     }
     await expect(participantsHeading).toBeVisible();
     await nextButton.click();
-    await expect(page.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Attach lorebooks", exact: true })).toBeVisible();
     await nextButton.click();
-    const agentsStepHeading = page.getByRole("heading", { name: "Enable Agents", exact: true });
+    const agentsStepHeading = page.getByRole("heading", { name: "Enable agents", exact: true });
     await expect(agentsStepHeading).toBeVisible();
     await expect(
-      page.getByText("No agents downloaded yet. Head to Agents tab and click Agent Organizer to get some!"),
+      page.getByText("No agents downloaded yet. Head to Agents tab and click Agent organizer to get some!"),
     ).toBeVisible();
     await expect(
       page.locator('[data-component="ChatSetupWizard.AgentEmptyState"] .mari-panel-gradient--agents'),
     ).toHaveCount(0);
     await page.getByRole("button", { name: "Open Agents tab" }).click();
     await expect(page.locator('[data-component="RightPanelDesktop"]')).toBeVisible();
-    await expect(page.getByRole("button", { name: "Agent Organizer", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Agent organizer", exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     const afterResponse = await request.get("/api/chats");
@@ -18776,20 +18776,20 @@ test("Roleplay setup agent category headers never cover agent rows while scrolli
     await page.goto("/");
     await clickTopbarChats(page);
     await page.locator('[data-tour="chat-mode-roleplay"]').click();
-    await page.getByLabel("New Roleplay", { exact: true }).click();
-    const connectionGate = page.getByRole("heading", { name: "Set Up Roleplay", exact: true });
-    const wizardHeading = page.getByRole("heading", { name: "New Roleplay", exact: true });
+    await page.getByLabel("New roleplay", { exact: true }).click();
+    const connectionGate = page.getByRole("heading", { name: "Set up Roleplay", exact: true });
+    const wizardHeading = page.getByRole("heading", { name: "New roleplay", exact: true });
     await expect(connectionGate.or(wizardHeading)).toBeVisible();
     if (await connectionGate.isVisible()) {
-      await page.getByRole("button", { name: "Create Chat", exact: true }).click();
+      await page.getByRole("button", { name: "Create chat", exact: true }).click();
     }
     await expect(wizardHeading).toBeVisible();
     const nextButton = page.getByRole("button", { name: "Next", exact: true });
     await nextButton.click();
-    await expect(page.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick a preset", exact: true })).toBeVisible();
     await nextButton.click();
-    const participantsHeading = page.getByRole("heading", { name: "Persona & Characters", exact: true });
-    const choiceDialog = page.getByRole("dialog", { name: "Configure Preset Variables" });
+    const participantsHeading = page.getByRole("heading", { name: "Persona & characters", exact: true });
+    const choiceDialog = page.getByRole("dialog", { name: "Configure preset variables" });
     await expect(choiceDialog.or(participantsHeading).first()).toBeVisible();
     if (await choiceDialog.isVisible()) {
       await waitForPickerWindow(choiceDialog);
@@ -18797,13 +18797,13 @@ test("Roleplay setup agent category headers never cover agent rows while scrolli
     }
     await expect(participantsHeading).toBeVisible();
     await nextButton.click();
-    await expect(page.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Attach lorebooks", exact: true })).toBeVisible();
     await nextButton.click();
-    await expect(page.getByRole("heading", { name: "Enable Agents", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Enable agents", exact: true })).toBeVisible();
 
     const searchInput = page.getByPlaceholder("Search agents", { exact: true });
     const agentList = searchInput.locator("xpath=../following-sibling::div[1]");
-    const writerHeader = agentList.getByText("Writer Agents", { exact: true }).locator("..");
+    const writerHeader = agentList.getByText("Writer agents", { exact: true }).locator("..");
     const firstWriterRow = agentList.getByRole("button", { name: /^Writer One\b/u });
     await expect(firstWriterRow).toBeVisible();
     await agentList.evaluate(
@@ -19957,7 +19957,7 @@ test("Lorebook vectorization saves pending eligibility settings first", async ({
     const vectorizeButton = vectorPanel.getByRole("button", { name: "Vectorize 1 missing", exact: true });
     const firstVectorizeAttempt = vectorizeButton.click();
     await firstSaveStarted.promise;
-    await vectorPanel.locator("label").filter({ hasText: "Query Messages" }).locator("input").fill("7");
+    await vectorPanel.locator("label").filter({ hasText: "Query messages" }).locator("input").fill("7");
     releaseFirstSave.resolve();
     await firstVectorizeAttempt;
     await expect(vectorizeButton).toBeEnabled();
@@ -19971,17 +19971,17 @@ test("Lorebook vectorization saves pending eligibility settings first", async ({
 
     const revectorizeButton = vectorPanel.getByRole("button", { name: "Re-vectorize 1 entry", exact: true });
     await expect(revectorizeButton).toBeVisible();
-    await vectorPanel.locator("label").filter({ hasText: "Query Messages" }).locator("input").fill("9");
+    await vectorPanel.locator("label").filter({ hasText: "Query messages" }).locator("input").fill("9");
     const saveCountBeforeCancel = saveRequestCount;
     const vectorizeCountBeforeCancel = vectorizeRequestCount;
     await revectorizeButton.click();
-    const revectorizeDialog = page.getByRole("dialog").filter({ hasText: "Re-vectorize All Entries" });
+    const revectorizeDialog = page.getByRole("dialog").filter({ hasText: "Re-vectorize all entries" });
     await expect(revectorizeDialog).toBeVisible();
     await revectorizeDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(saveRequestCount).toBe(saveCountBeforeCancel);
     expect(vectorizeRequestCount).toBe(vectorizeCountBeforeCancel);
 
-    await vectorPanel.locator("label").filter({ hasText: "Query Messages" }).locator("input").fill("8");
+    await vectorPanel.locator("label").filter({ hasText: "Query messages" }).locator("input").fill("8");
     const backButton = page.locator(".mari-editor-header").getByRole("button").first();
     delayCloseSave = true;
     await backButton.click();
@@ -19989,7 +19989,7 @@ test("Lorebook vectorization saves pending eligibility settings first", async ({
     await expect(backButton).toBeDisabled();
     releaseCloseSave.resolve();
     await expect(page.getByText("Deliberate save failure", { exact: true }).first()).toBeVisible();
-    await expect(vectorPanel.locator("label").filter({ hasText: "Query Messages" }).locator("input")).toHaveValue("8");
+    await expect(vectorPanel.locator("label").filter({ hasText: "Query messages" }).locator("input")).toHaveValue("8");
     await expect(page.locator(".mari-editor-header").getByText(lorebookName, { exact: true })).toBeVisible();
   } finally {
     if (lorebookId) await request.delete(`/api/lorebooks/${lorebookId}`).catch(() => undefined);
@@ -20258,7 +20258,7 @@ test("selected Lorebook entries mirror safe edits and choose a move destination 
     await expect(deleteButton).toHaveClass(/mari-editor-action/);
     await expect(moveButton).not.toHaveClass(/destructive/);
     await moveButton.click();
-    const moveDialog = page.getByRole("dialog", { name: "Move Lorebook Entries", exact: true });
+    const moveDialog = page.getByRole("dialog", { name: "Move lorebook entries", exact: true });
     await expect(moveDialog).toBeVisible();
     await chooseOption(
       page,
@@ -20392,7 +20392,7 @@ test("Lorebook context filters pick from searchable lists, keep package triggers
     await openGenerationWindow();
     await expect(triggerRow("Noodle")).toHaveCount(0);
     await expect(triggerRow("Slurp")).toHaveCount(0);
-    await expect(triggerRow("Lorebook Assistant")).toHaveCount(0);
+    await expect(triggerRow("Lorebook assistant")).toHaveCount(0);
     await page.keyboard.press("Escape");
 
     installedPackages = [packageFixture("noodle", "Noodle"), packageFixture("slurp2", "Slurp Remastered")];
@@ -20625,13 +20625,13 @@ test("Settings profile import reuses its preview upload and skips one invalid as
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Data", exact: true }).click();
     await page.getByRole("button", { name: "All settings", exact: true }).click();
-    await chooseFiles(page.getByRole("button", { name: "Import Profile (JSON/ZIP)", exact: true }), {
+    await chooseFiles(page.getByRole("button", { name: "Import profile (JSON/ZIP)", exact: true }), {
       name: `profile-import-${suffix}.json`,
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(profile)),
     });
 
-    const confirmation = page.getByRole("dialog", { name: "Import Profile" });
+    const confirmation = page.getByRole("dialog", { name: "Import profile" });
     await expect(confirmation).toContainText("Found: 2 files");
     await expect(confirmation).toContainText("Marinara saves a safety copy, then replaces matching items");
     await confirmation.getByRole("button", { name: "Import", exact: true }).click();
@@ -20640,7 +20640,7 @@ test("Settings profile import reuses its preview upload and skips one invalid as
     await expect(status).toContainText("Profile import complete with warnings");
     await expect(status).toContainText("game-assets/sprites/.native");
     // The import saved a safety copy first, so the way back is offered right away.
-    await expect(page.getByRole("button", { name: "Undo Last Import", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo last import", exact: true })).toBeVisible();
     await expect.poll(() => importRequests.length).toBe(2);
     expect(importRequests[0]!.bodyBytes).toBeGreaterThan(0);
     expect(importRequests[0]!.previewToken).toBeUndefined();
@@ -20816,16 +20816,16 @@ test("Home Community and clock widgets are useful, timezone-aware, and optional"
   await expect(clock.locator("[data-calendar-date]")).toContainText(expected.day);
 
   await openHomeBookmark(page, "Widgets");
-  const widgetManager = page.getByRole("dialog", { name: "Home Widgets" });
+  const widgetManager = page.getByRole("dialog", { name: "Home widgets" });
   // Ten widget rows and the Show URL bar setting, which became a switch with the shared Switch.
   await expect(widgetManager.getByRole("switch")).toHaveCount(11);
   for (const label of [
     "Your guide — Professor Mari",
     "Continue chatting — Recent chats",
-    "From the kitchen — What's New",
-    "Discovery desk — Something new for your engine",
-    "Daily encounter — Character of the Day",
-    "Field notes — Learn the engine",
+    "From the kitchen — What's new",
+    "Discovery desk — Something new for your Engine",
+    "Daily encounter — Character of the day",
+    "Field notes — Learn the Engine",
     "Community — Around the table",
     "Clock & calendar — Right now",
     "Your shelf — Achievements",
@@ -20949,7 +20949,7 @@ test("a landscape phone keeps Home's compact chrome", async ({ page }, testInfo)
   expect(menuBounds).not.toBeNull();
   expect(menuBounds!.width).toBeLessThan(874 / 2);
   await menu.getByText("Widgets", { exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Home Widgets" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Home widgets" })).toBeVisible();
   await expect(menu).toHaveCount(0);
 });
 
@@ -21324,7 +21324,7 @@ test("Professor Mari's window and page share Home's background", async ({ page }
   }
 });
 
-test("enabling Recent Chats anchors its 2 by 2 footprint and repacks smaller widgets", async ({ page }, testInfo) => {
+test("enabling Recent chats anchors its 2 by 2 footprint and repacks smaller widgets", async ({ page }, testInfo) => {
   const mobile = testInfo.project.name.includes("mobile");
   await page.setViewportSize({ width: mobile ? 390 : 2560, height: mobile ? 844 : 1440 });
   await page.addInitScript(() => {
@@ -21340,7 +21340,7 @@ test("enabling Recent Chats anchors its 2 by 2 footprint and repacks smaller wid
   await expect(page.locator('[data-home-widget-id="recent"]')).toHaveCount(0);
 
   await openHomeBookmark(page, "Widgets");
-  const widgetManager = page.getByRole("dialog", { name: "Home Widgets" });
+  const widgetManager = page.getByRole("dialog", { name: "Home widgets" });
   await waitForPickerWindow(widgetManager);
   await widgetManager.getByRole("switch", { name: "Show Continue chatting — Recent chats" }).click();
   const recent = page.locator('[data-home-widget-id="recent"]');
@@ -21413,8 +21413,8 @@ test("enabling Recent Chats anchors its 2 by 2 footprint and repacks smaller wid
   await openHomeBookmark(page, "Widgets");
   await waitForPickerWindow(widgetManager);
   for (const widget of [
-    "Discovery desk — Something new for your engine",
-    "Daily encounter — Character of the Day",
+    "Discovery desk — Something new for your Engine",
+    "Daily encounter — Character of the day",
     "Clock & calendar — Right now",
     "Your shelf — Achievements",
   ]) {
@@ -21456,7 +21456,7 @@ test("Home achievements preview the latest unlock and nearest measurable goal", 
             titleKey: "achievements.definitions.hoarder.title",
             title: "Hoarder",
             descriptionKey: "achievements.definitions.hoarder.description",
-            description: "Collected 5 Characters.",
+            description: "Collected 5 characters.",
             category: "collection",
             icon: "character",
             rank: "bronze",
@@ -21470,7 +21470,7 @@ test("Home achievements preview the latest unlock and nearest measurable goal", 
             titleKey: "achievements.definitions.hoarder.title",
             title: "Hoarder",
             descriptionKey: "achievements.definitions.hoarder.description",
-            description: "Collected 25 Characters.",
+            description: "Collected 25 characters.",
             category: "collection",
             icon: "character",
             rank: "silver",
@@ -21575,7 +21575,7 @@ test("Home achievements preview the latest unlock and nearest measurable goal", 
   await page.keyboard.press("Escape");
 
   await clickTopbarPanel(page, "settings");
-  // Settings opens on its topics (#10553); the Achievements setting is under App Behavior.
+  // Settings opens on its topics (#10553); the Achievements setting is under App behavior.
   await page.locator("#settings-topic-application").click();
   const achievementsToggle = page.getByRole("switch", { name: "Achievements", exact: true });
   await expect(achievementsToggle).toBeChecked();
@@ -21589,12 +21589,12 @@ test("Home achievements preview the latest unlock and nearest measurable goal", 
   await expect(bookmarks.getByRole("button", { name: "Widgets", exact: true })).toBeVisible();
   await expect(bookmarks.getByRole("button", { name: "Achievements", exact: true })).toHaveCount(0);
   await bookmarks.getByRole("button", { name: "Widgets", exact: true }).click();
-  const widgetManager = page.getByRole("dialog", { name: "Home Widgets" });
+  const widgetManager = page.getByRole("dialog", { name: "Home widgets" });
   await expect(widgetManager.getByText("Achievements", { exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
 });
 
-test("mobile Achievements stays compact and preserves the gap before Discovery Desk", async ({ page }, testInfo) => {
+test("mobile Achievements stays compact and preserves the gap before Discovery desk", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile-only compact widget proof.");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
@@ -21651,10 +21651,10 @@ test("mobile Achievements stays compact and preserves the gap before Discovery D
   await expect(closest).toBeVisible();
 });
 
-test("Character of the Day stays vertically centered inside its mobile widget", async ({ page }, testInfo) => {
+test("Character of the day stays vertically centered inside its mobile widget", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile-only character widget composition.");
 
-  const characterName = `Mobile Character of the Day ${Date.now()}`;
+  const characterName = `Mobile Character of the day ${Date.now()}`;
   const characterResponse = await page.request.post("/api/characters", {
     data: {
       data: {
@@ -21757,8 +21757,8 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   expect(await content.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy();
   await expect(page.getByRole("heading", { name: "Recent chats" })).toBeVisible();
   await expect(page.getByRole("heading", { name: `What's new in v${APP_VERSION}` })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Something new for your engine" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Character of the Day", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Something new for your Engine" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Character of the day", exact: true })).toBeVisible();
   const shortcutModifier = await page.evaluate(() => {
     const platform =
       (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
@@ -21815,7 +21815,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   await expect(faqWindow).toBeHidden();
 
   await openHomeBookmark(page, "Widgets");
-  const widgetManager = page.getByRole("dialog", { name: "Home Widgets" });
+  const widgetManager = page.getByRole("dialog", { name: "Home widgets" });
   await waitForPickerWindow(widgetManager);
   // Ten widget rows and the Show URL bar setting, which became a switch with the shared Switch.
   await expect(widgetManager.getByRole("switch")).toHaveCount(11);
@@ -21858,8 +21858,8 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
     .evaluate((element) => element.getBoundingClientRect().height);
   for (const widget of [
     "Continue chatting — Recent chats",
-    "From the kitchen — What's New",
-    "Discovery desk — Something new for your engine",
+    "From the kitchen — What's new",
+    "Discovery desk — Something new for your Engine",
   ]) {
     await activateControl(widgetManager.getByRole("switch", { name: `Hide ${widget}` }), testInfo);
   }
@@ -21875,7 +21875,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   await expectHomeWidgetHeightsMatch(page, baselineCompactHeight);
 
   await activateControl(
-    widgetManager.getByRole("switch", { name: "Hide Daily encounter — Character of the Day" }),
+    widgetManager.getByRole("switch", { name: "Hide Daily encounter — Character of the day" }),
     testInfo,
   );
   await expect(page.locator("[data-home-widget-id]")).toHaveCount(3);
@@ -21891,11 +21891,11 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
 
   for (const widget of [
     "Continue chatting — Recent chats",
-    "From the kitchen — What's New",
-    "Discovery desk — Something new for your engine",
+    "From the kitchen — What's new",
+    "Discovery desk — Something new for your Engine",
     "Your shelf — Achievements",
     "Your guide — Professor Mari",
-    "Daily encounter — Character of the Day",
+    "Daily encounter — Character of the day",
     "Community — Around the table",
     "Clock & calendar — Right now",
   ]) {
@@ -22412,7 +22412,7 @@ test("Home widget order can be dragged and persists across reloads", async ({ pa
   await page.goto("/");
   await expect(page.locator('[data-component="HomeBrowserHub.Feed"]')).toBeVisible();
   await page.getByRole("navigation", { name: "Home bookmarks" }).getByRole("button", { name: "Widgets" }).click();
-  const widgetManager = page.getByRole("dialog", { name: "Home Widgets" });
+  const widgetManager = page.getByRole("dialog", { name: "Home widgets" });
   await widgetManager.getByRole("switch", { name: "Hide Clock & calendar — Right now" }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator('[data-home-widget-id="clock"]')).toHaveCount(0);
@@ -22459,7 +22459,7 @@ test("Home widget order can be dragged and persists across reloads", async ({ pa
     )
     .toBe(true);
 
-  const learnHandle = page.getByRole("button", { name: "Drag Learn the engine to rearrange" });
+  const learnHandle = page.getByRole("button", { name: "Drag Learn the Engine to rearrange" });
   const lastEmptySlot = page.locator("[data-home-empty-slot]").last();
   const [learnBounds, emptyBounds] = await Promise.all([learnHandle.boundingBox(), lastEmptySlot.boundingBox()]);
   expect(learnBounds).not.toBeNull();
@@ -22503,11 +22503,11 @@ test("chat mode tabs and new-chat actions stay reachable", { tag: "@smoke" }, as
     {
       mode: "conversation",
       tour: "chat-mode-conversation",
-      label: "New Conversation",
+      label: "New conversation",
       iconClass: /lucide-message-square/,
     },
-    { mode: "roleplay", tour: "chat-mode-roleplay", label: "New Roleplay", iconClass: /lucide-theater/ },
-    { mode: "game", tour: "chat-mode-game", label: "New Game", iconClass: /lucide-gamepad-2/ },
+    { mode: "roleplay", tour: "chat-mode-roleplay", label: "New roleplay", iconClass: /lucide-theater/ },
+    { mode: "game", tour: "chat-mode-game", label: "New game", iconClass: /lucide-gamepad-2/ },
   ] as const;
   const characterlessChats = await Promise.all(
     modes.map(async (mode) => {
@@ -22570,9 +22570,9 @@ test("with no connection, new-chat opens Add connection directly for every mode"
   await page.goto("/");
 
   const modes = [
-    { mode: "conversation", tour: "chat-mode-conversation", label: "New Conversation" },
-    { mode: "roleplay", tour: "chat-mode-roleplay", label: "New Roleplay" },
-    { mode: "game", tour: "chat-mode-game", label: "New Game" },
+    { mode: "conversation", tour: "chat-mode-conversation", label: "New conversation" },
+    { mode: "roleplay", tour: "chat-mode-roleplay", label: "New roleplay" },
+    { mode: "game", tour: "chat-mode-game", label: "New game" },
   ] as const;
 
   for (const mode of modes) {
@@ -22731,7 +22731,7 @@ test("Roleplay reduced paint effects preserve semantic and custom styling", asyn
     await expect(bubble).toHaveCSS("background-image", "none");
     await page.evaluate(() => document.getElementById("reduced-paint-card-css-smoke")?.remove());
 
-    const opacitySlider = page.getByLabel("Roleplay Messages Background Opacity");
+    const opacitySlider = page.getByLabel("Roleplay messages background opacity");
     await opacitySlider.focus();
     for (let step = 0; step < 18; step += 1) await opacitySlider.press("ArrowLeft");
     await expect(opacitySlider).toHaveValue("0");
@@ -22771,7 +22771,7 @@ test("memory recall modal accepts clicks from chat settings", async ({ page }, t
 
   const response = await page.request.post("/api/chats", {
     data: {
-      name: "Memory Recall Menu Smoke",
+      name: "Memory recall Menu Smoke",
       mode: "conversation",
       characterIds: [],
     },
@@ -22784,12 +22784,12 @@ test("memory recall modal accepts clicks from chat settings", async ({ page }, t
   }, chat.id);
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Chat Settings" }).click();
+  await page.getByRole("button", { name: "Chat settings" }).click();
   const drawer = page.locator(".mari-chat-settings-drawer");
-  await expect(drawer.getByRole("heading", { name: "Chat Settings" })).toBeVisible();
-  await drawer.getByText("Memory Recall", { exact: true }).click();
+  await expect(drawer.getByRole("heading", { name: "Chat settings" })).toBeVisible();
+  await drawer.getByText("Memory recall", { exact: true }).click();
   // The shared Switch is its own track, with the thumb as its one span.
-  const memoryRecallSwitch = drawer.getByRole("switch", { name: "Enable Memory Recall" });
+  const memoryRecallSwitch = drawer.getByRole("switch", { name: "Enable memory recall" });
   await expect(memoryRecallSwitch).toBeChecked();
   await memoryRecallSwitch.click();
   await expect(memoryRecallSwitch).not.toBeChecked();
@@ -22813,11 +22813,11 @@ test("memory recall modal accepts clicks from chat settings", async ({ page }, t
   expect(Math.abs(thumbBox!.y - trackBox!.y - (trackBox!.height - thumbBox!.height) / 2)).toBeLessThanOrEqual(0.5);
   await drawer.getByRole("button", { name: "Access memories for this chat" }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Memories for This Chat" });
+  const dialog = page.getByRole("dialog", { name: "Memories for this chat" });
   await expect(dialog).toBeVisible();
   await dialog.getByText("0 memory chunks").click();
   await expect(dialog).toBeVisible();
-  await expect(drawer.getByRole("heading", { name: "Chat Settings" })).toBeVisible();
+  await expect(drawer.getByRole("heading", { name: "Chat settings" })).toBeVisible();
 });
 
 test("mobile reopening Echo Chamber and editing older Roleplay messages restore the intended position", async ({
@@ -22904,7 +22904,7 @@ test("mobile reopening Echo Chamber and editing older Roleplay messages restore 
     await transcript.evaluate((element) => {
       element.scrollTop = 0;
     });
-    await page.getByRole("button", { name: "Load More", exact: true }).tap();
+    await page.getByRole("button", { name: "Load more", exact: true }).tap();
     const older = page.locator(`[data-message-id="${olderMessageId}"]`);
     await expect(older).toBeAttached();
     await older.dispatchEvent("click");
@@ -22994,12 +22994,12 @@ test("mobile Echo Chamber shows reactions revealed while the composer hid it", a
   }
 });
 
-test("mobile Load More stays reachable beside the collapsed Echo Chamber", async ({ page }, testInfo) => {
+test("mobile Load more stays reachable beside the collapsed Echo Chamber", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Echo Chamber touch clearance is mobile-only.");
 
   const response = await page.request.post("/api/chats", {
     data: {
-      name: "Mobile Echo Load More Smoke",
+      name: "Mobile Echo Load more Smoke",
       mode: "roleplay",
       characterIds: [],
     },
@@ -23041,7 +23041,7 @@ test("mobile Load More stays reachable beside the collapsed Echo Chamber", async
 
     const transcript = page.locator('[data-chat-mode="roleplay"] [data-chat-scroll]');
     const echo = page.locator('[data-roleplay-agent-window="echo"]');
-    const loadMore = page.getByRole("button", { name: "Load More", exact: true });
+    const loadMore = page.getByRole("button", { name: "Load more", exact: true });
     await expect(echo).toBeVisible();
     await expect(loadMore).toBeVisible();
     await transcript.evaluate((element) => {
@@ -23055,7 +23055,7 @@ test("mobile Load More stays reachable beside the collapsed Echo Chamber", async
         });
         const [echoBox, loadMoreBox] = await Promise.all([echo.boundingBox(), loadMore.boundingBox()]);
         if (!echoBox || !loadMoreBox) return Number.NEGATIVE_INFINITY;
-        // The old collapsed Echo was a bar; the movable button can safely sit beside Load More.
+        // The old collapsed Echo was a bar; the movable button can safely sit beside Load more.
         return Math.max(
           loadMoreBox.x - (echoBox.x + echoBox.width),
           echoBox.x - (loadMoreBox.x + loadMoreBox.width),
@@ -23334,7 +23334,7 @@ test("iPhone chat menus stay in the visual viewport while editing", async ({ pag
     }, chat.id);
     await page.goto("/");
 
-    // Chat Summary is a drawer in the Chat Settings sheet.
+    // Chat summary is a drawer in the Chat settings sheet.
     await openChatSettingsTool(page, "chat-summary");
     const summaryPanel = chatSettingsWindow(page);
     const messagesInput = summaryPanel.getByRole("spinbutton", { name: "Messages", exact: true });
@@ -23398,7 +23398,7 @@ test("iPhone chat menus stay in the visual viewport while editing", async ({ pag
 });
 
 // #9768: the pill sits in the transcript's sticky header, so a transcript scroll must not close its panel.
-test("Conversation Presence stays open while the transcript scrolls under its pill", async ({ page }) => {
+test("Conversation presence stays open while the transcript scrolls under its pill", async ({ page }) => {
   const characterResponse = await page.request.post("/api/characters", {
     data: { data: { name: "Scrolling Presence" } },
   });
@@ -23432,7 +23432,7 @@ test("Conversation Presence stays open while the transcript scrolls under its pi
     const transcript = page.locator('[data-chat-mode="conversation"] [data-chat-scroll]');
     const presencePanel = page
       .locator("body > [data-chat-floating-panel]")
-      .filter({ hasText: "Conversation Presence" });
+      .filter({ hasText: "Conversation presence" });
     const scrollTranscriptBy = (distance: number) =>
       transcript.evaluate(async (element, delta) => {
         const before = element.scrollTop;
@@ -23463,7 +23463,7 @@ test("Conversation Presence stays open while the transcript scrolls under its pi
   }
 });
 
-test("iPhone Conversation Presence keeps its last activity field reachable", async ({ page }, testInfo) => {
+test("iPhone Conversation presence keeps its last activity field reachable", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile-webkit"), "The visual-viewport pan regression is iPhone-only.");
 
   const characterIds: string[] = [];
@@ -23496,7 +23496,7 @@ test("iPhone Conversation Presence keeps its last activity field reachable", asy
     await page.locator('[data-chat-mode="conversation"] [data-chat-help="identity"]').click();
     const presencePanel = page
       .locator("body > [data-chat-floating-panel]")
-      .filter({ hasText: "Conversation Presence" });
+      .filter({ hasText: "Conversation presence" });
     const activityFields = presencePanel.getByPlaceholder("Manual activity");
     const lastActivityField = activityFields.last();
     const scrollShell = presencePanel.locator("[data-chat-floating-scroll]");
@@ -25156,12 +25156,12 @@ test("Updates shows the installed channel before checks and after a failed check
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Advanced" }).click();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
-  const channel = page.getByLabel("Release Channel");
+  const channel = page.getByLabel("Release channel");
   await expect(channel).toHaveAttribute("data-value", "staging");
-  await page.getByRole("button", { name: "Check for Updates" }).click();
-  await expect(page.getByRole("button", { name: "Check for Updates" })).toBeEnabled();
+  await page.getByRole("button", { name: "Check for updates" }).click();
+  await expect(page.getByRole("button", { name: "Check for updates" })).toBeEnabled();
   await expect(channel).toHaveAttribute("data-value", "staging");
-  await chooseOption(page, channel, "Latest Stable");
+  await chooseOption(page, channel, "Latest stable");
   await expect(channel).toHaveAttribute("data-value", "stable");
 });
 
@@ -25179,9 +25179,9 @@ test("Updates explains the desktop app's own update check instead of offering a 
   await clickTopbarPanel(page, "settings");
   const panel = page.locator(".mari-settings-panel-chrome");
   const search = panel.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("Restart Server");
-  await expect(panel.locator("#settings-search-results").getByText("Restart Server", { exact: true })).toBeVisible();
-  await search.fill("Release Channel");
+  await search.fill("Restart server");
+  await expect(panel.locator("#settings-search-results").getByText("Restart server", { exact: true })).toBeVisible();
+  await search.fill("Release channel");
   await expect(panel.locator("#settings-search-results").getByText("No matching settings.")).toBeVisible();
   await search.fill("");
 
@@ -25194,9 +25194,9 @@ test("Updates explains the desktop app's own update check instead of offering a 
     await expect(section.locator("b").getByText(EN_MESSAGES[key]!, { exact: true })).toBeVisible();
   }
   await expect(section.getByText(`v${APP_VERSION}`)).toBeVisible();
-  await expect(section.getByRole("button", { name: "Refresh App", exact: true })).toBeVisible();
-  await expect(section.getByLabel("Release Channel")).toHaveCount(0);
-  await expect(section.getByRole("button", { name: "Check for Updates", exact: true })).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Refresh app", exact: true })).toBeVisible();
+  await expect(section.getByLabel("Release channel")).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Check for updates", exact: true })).toHaveCount(0);
   await expect(section.getByText(/pre-release tester builds|cannot update itself|Android|Download/)).toHaveCount(0);
 
   await pressGlobalSearchShortcut(page);
@@ -25219,7 +25219,7 @@ test("Updates tells an old install that it gets no further updates, and its bann
     url: "https://github.com/Pasta-Devs/Marinara-Engine/releases/latest",
     files: ["windows-x64.exe"],
   };
-  const channel = { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null };
+  const channel = { id: "stable", label: "Latest stable", branch: "main", targetRef: "origin/main", warning: null };
   await page.route("**/api/updates/channel", (route) =>
     route.fulfill({ json: { channel: "stable", currentBranch: "main", channels: [channel], launcher } }),
   );
@@ -25274,12 +25274,12 @@ test("Updates tells an old install that it gets no further updates, and its bann
     await expect(viewer).toHaveCount(0);
   }
 
-  await section.getByRole("button", { name: "Check for Updates", exact: true }).click();
+  await section.getByRole("button", { name: "Check for updates", exact: true }).click();
   await expect(section.getByText("v3.1.0 available", { exact: true })).toBeVisible();
   await expect(
     section.getByText(/No further updates for this way of installing.*stays on version 3\.0\.0/),
   ).toBeVisible();
-  await expect(section.getByRole("button", { name: "Apply Update", exact: true })).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Apply update", exact: true })).toHaveCount(0);
   await expect(section.getByRole("link", { name: /^Download v/ })).toHaveCount(0);
 });
 
@@ -25360,16 +25360,16 @@ test("clearing Roleplay trackers requires confirmation and Cancel preserves stat
     await page.addInitScript((id) => localStorage.setItem("marinara-active-chat-id", id), chat.id);
     await page.goto("/");
     await openChatSettingsTool(page, "agent-activity");
-    await page.getByRole("button", { name: "Clear Trackers", exact: true }).click();
+    await page.getByRole("button", { name: "Clear trackers", exact: true }).click();
     const dialog = page.getByRole("dialog").filter({ hasText: "Clear all trackers for this chat?" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    // Cancel closes the confirmation; until it is gone its own Clear Trackers button is a second match below.
+    // Cancel closes the confirmation; until it is gone its own Clear trackers button is a second match below.
     await expect(dialog).toHaveCount(0);
     expect((await (await request.get(`/api/chats/${chat.id}/game-state`)).json()).location).toBe("Protected location");
     await openChatSettingsTool(page, "agent-activity");
-    await page.getByRole("button", { name: "Clear Trackers", exact: true }).click();
-    await dialog.getByRole("button", { name: "Clear Trackers", exact: true }).click();
+    await page.getByRole("button", { name: "Clear trackers", exact: true }).click();
+    await dialog.getByRole("button", { name: "Clear trackers", exact: true }).click();
     await expect
       .poll(async () => (await (await request.get(`/api/chats/${chat.id}/game-state`)).json()).location)
       .toBeNull();
@@ -25392,7 +25392,7 @@ test("mobile Docker update checks offer the selected staging image", async ({ pa
         channelLabel: "Staging/UAT",
         currentBranch: `v${APP_VERSION}`,
         channels: [
-          { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
+          { id: "stable", label: "Latest stable", branch: "main", targetRef: "origin/main", warning: null },
           {
             id: "staging",
             label: "Staging/UAT",
@@ -25431,8 +25431,8 @@ test("mobile Docker update checks offer the selected staging image", async ({ pa
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Advanced" }).click();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
-  await chooseOption(page, page.getByLabel("Release Channel"), "Staging/UAT");
-  await page.getByRole("button", { name: "Check for Updates" }).click();
+  await chooseOption(page, page.getByLabel("Release channel"), "Staging/UAT");
+  await page.getByRole("button", { name: "Check for updates" }).click();
 
   await expect(page.getByText("Switch to Staging/UAT", { exact: true })).toBeVisible();
   await expect(page.getByText("ghcr.io/pasta-devs/marinara-engine:staging", { exact: true })).toBeVisible();
@@ -26204,8 +26204,8 @@ test("Background library organization works with desktop drag and touch drag", a
       await defaultToggle.click();
     }
 
-    await page.getByRole("button", { name: "New Folder" }).click();
-    const newFolderPrompt = page.getByRole("dialog", { name: "New Folder" }).getByRole("textbox");
+    await page.getByRole("button", { name: "New folder" }).click();
+    const newFolderPrompt = page.getByRole("dialog", { name: "New folder" }).getByRole("textbox");
     await expect(newFolderPrompt).toBeVisible();
     const [createFolderResponse] = await Promise.all([
       page.waitForResponse(
@@ -26494,7 +26494,7 @@ test("background prompt review preserves edits through rerenders and resumes the
 }) => {
   const chatResponse = await request.post("/api/chats", {
     data: {
-      name: "Image Prompt Review Draft Smoke",
+      name: "Image prompt Review Draft Smoke",
       mode: "roleplay",
       characterIds: [],
     },
@@ -26556,7 +26556,7 @@ test("background prompt review preserves edits through rerenders and resumes the
       { chatId: chat.id, prompt: originalPrompt },
     );
 
-    const dialog = page.getByRole("dialog", { name: "Review Image Prompt" });
+    const dialog = page.getByRole("dialog", { name: "Review image prompt" });
     const promptEditor = dialog.locator("textarea").first();
     await expect(promptEditor).toHaveValue(originalPrompt);
     await promptEditor.fill(editedPrompt);

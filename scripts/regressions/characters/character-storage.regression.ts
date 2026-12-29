@@ -74,7 +74,7 @@ try {
   const duplicateTrimFixture = await characterStorage.duplicateCharacter(storageTrimFixture.id);
   assert.equal(
     (JSON.parse(duplicateTrimFixture?.data ?? "{}") as { name?: string }).name,
-    "Duplicate fixture (Copy)",
+    "Duplicate fixture (copy)",
     "Duplicating a Character must normalize legacy padded names",
   );
   const referencedCharacter = await characterStorage.create(

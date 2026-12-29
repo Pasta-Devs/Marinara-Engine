@@ -149,7 +149,7 @@ async function mountWizard(page: Page, testInfo: TestInfo, options: WizardMountO
   // A setup file sent before the lists it resolves against have loaded is refused ("still loading"), and a
   // busy machine can take a while; Import setup turns on once they have.
   await expect(wizard.getByRole("button", { name: "Import setup", exact: true })).toBeEnabled();
-  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   return wizard;
 }
 
@@ -235,7 +235,7 @@ for (const hosted of [false, true]) {
   });
 }
 
-test("Game Features switches keep equal thumb insets and do not shrink on mobile", async ({ page }, info) => {
+test("Game features switches keep equal thumb insets and do not shrink on mobile", async ({ page }, info) => {
   await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/capability-packages/agents", (route) =>
     route.fulfill({
@@ -256,10 +256,10 @@ test("Game Features switches keep equal thumb insets and do not shrink on mobile
   const { next } = stepNavigation(wizard);
   for (let step = 0; step < 5; step++) await next();
   const names = [
-    /^Quick Time Events/u,
-    /^Enable Agents/u,
-    /^Custom HUD Widgets/u,
-    /^Build Widget Setup/u,
+    /^Quick time events/u,
+    /^Enable agents/u,
+    /^Custom HUD widgets/u,
+    /^Build widget setup/u,
     /^Sound effects/u,
     /^Music Generate/u,
   ];
@@ -297,7 +297,7 @@ test("Game Features switches keep equal thumb insets and do not shrink on mobile
       await expect(button).toHaveAttribute("aria-pressed", "false");
     }
   }
-  await wizard.getByRole("button", { name: /^Quick Time Events/u }).scrollIntoViewIfNeeded();
+  await wizard.getByRole("button", { name: /^Quick time events/u }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("game-feature-switches.png"), animations: "disabled" });
 });
 
@@ -335,12 +335,12 @@ for (const theme of ONE_THEME) {
     await next();
     await expect(wizard.getByRole("button", { name: "duel", exact: true })).toBeVisible();
     await wizard.getByRole("button", { name: /^Registered battles/ }).click();
-    await wizard.getByText("Combat Preference", { exact: true }).scrollIntoViewIfNeeded();
+    await wizard.getByText("Combat preference", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath(`registered-combat-${theme}.png`) });
     const custom = wizard.getByRole("button", { name: customLabel, exact: true });
     await expect(custom).toBeVisible();
     await expect(custom).toHaveAttribute("aria-pressed", "true");
-    await expect(wizard.getByRole("button", { name: /^Turn-Based/ })).toHaveCount(0);
+    await expect(wizard.getByRole("button", { name: /^Turn-based/ })).toHaveCount(0);
     await expect(wizard.getByRole("button", { name: "duel", exact: true })).toHaveCount(0);
     await wizard
       .getByRole("button", { name: /^Tactical Grid battles/ })
@@ -365,7 +365,7 @@ for (const theme of ONE_THEME) {
     );
     await wizard.getByRole("button", { name: /^Unregistered battles/ }).click();
     await expect(wizard.getByRole("button", { name: "missing-board", exact: true })).toHaveCount(0);
-    await expect(wizard.getByRole("button", { name: /^Turn-Based/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(wizard.getByRole("button", { name: /^Turn-based/ })).toHaveAttribute("aria-pressed", "true");
     await wizard.getByRole("button", { name: /^Registered battles/ }).click();
     await expect(custom).toHaveAttribute("aria-pressed", "true");
     for (let step = 1; step < 6; step++) await next();
@@ -570,8 +570,8 @@ for (const isNewGame of [true, false]) {
       await expect(legacy.getByRole("button", { name: "Close Legacy fixture", exact: true })).toBeFocused();
       await legacy.getByRole("button", { name: "Back", exact: true }).click();
       await expect(wizard).toBeFocused();
-      await expect(wizard.getByText(/The saved Experience is unavailable/u)).toHaveCount(0);
-      await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+      await expect(wizard.getByText(/The saved experience is unavailable/u)).toHaveCount(0);
+      await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
       await wizard.getByRole("button", { name: "Show", exact: true }).click();
       await wizard.getByRole("switch", { name: "Setup fixture", exact: true }).click();
       const seedInvalid = "Enter a whole number from 0 to 4294967295 before starting.";
@@ -629,7 +629,7 @@ for (const isNewGame of [true, false]) {
       await wizard.getByRole("switch", { name: "Setup fixture", exact: true }).click();
     } else
       await expect(
-        wizard.getByText("The Experience and seed were skipped. They can only be selected for a new game."),
+        wizard.getByText("The experience and seed were skipped. They can only be selected for a new game."),
       ).toBeVisible();
     await next();
     await expect(wizard.getByRole("heading", { name: "World", exact: true })).toBeVisible();
@@ -666,7 +666,7 @@ for (const isNewGame of [true, false]) {
     await page.screenshot({ path: testInfo.outputPath("setup-lore-entry-picker.png") });
     await next();
     await expect(wizard.getByRole("heading", { name: "Features", exact: true })).toBeVisible();
-    const widgetToggle = wizard.getByRole("button", { name: /^Custom HUD Widgets/u });
+    const widgetToggle = wizard.getByRole("button", { name: /^Custom HUD widgets/u });
     if (isNewGame) {
       // The declared requirement is applied and the control is locked while the Experience is on.
       await expect(wizard.getByText("Setup fixture turns custom HUD widgets off for this game.")).toBeVisible();
@@ -752,7 +752,7 @@ test("Experience without inline setup keeps its own setup dialog", async ({ page
   await expect(dialog).toHaveCount(0);
   await expect(wizard.getByRole("button", { name: "Next", exact: true })).toBeVisible();
   // The list comes back collapsed with the package turned off again, ready to be chosen a second time.
-  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   await wizard.getByRole("button", { name: "Show", exact: true }).click();
   await expect(wizard.getByRole("switch", { name: "Legacy only fixture", exact: true })).toHaveAttribute(
     "aria-checked",
@@ -765,7 +765,7 @@ test("locked widget requirement is restored when the Experience is turned off", 
   test.setTimeout(120_000);
   const wizard = await openWizardWithExperience(page, testInfo);
   const { next, back } = stepNavigation(wizard);
-  const widgetToggle = wizard.getByRole("button", { name: /^Custom HUD Widgets/u });
+  const widgetToggle = wizard.getByRole("button", { name: /^Custom HUD widgets/u });
   // The declared requirement is applied and the control is locked while the Experience is on.
   for (let step = 0; step < 5; step++) await next();
   await expect(wizard.getByRole("heading", { name: "Features", exact: true })).toBeVisible();
@@ -870,7 +870,7 @@ test("Tactical setup leaves the board size to the Game Master and retires battle
     await expect(wizard.getByLabel(field, { exact: true })).toHaveCount(0);
   }
   await expect(wizard.getByText(/Fire Emblem|current style/)).toHaveCount(0);
-  await wizard.getByRole("button", { name: /^Turn-Based/ }).click();
+  await wizard.getByRole("button", { name: /^Turn-based/ }).click();
   await expect(wizard.getByText("Cinematic menu battles", { exact: true })).toBeVisible();
   await wizard.getByRole("button", { name: /^Tactical/ }).click();
   await expect(wizard.getByLabel("Battlefield size", { exact: true })).toHaveCount(0);
@@ -1131,7 +1131,7 @@ test("The wizard suggests settings from across settings, and a picked kit brings
   await wizard.getByRole("button", { name: /A sector of star systems joined by jump lanes/u }).click();
   await expect(wizard.getByRole("button", { name: "Horror", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(wizard.getByRole("button", { name: "Cyberpunk", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(wizard.getByRole("button", { name: "Sci-Fi", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(wizard.getByRole("button", { name: "Sci-fi", exact: true })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("A shared setup brings its setting kit to a new game and refuses one that does not hold together", async ({
@@ -1385,7 +1385,7 @@ test("A game that makes a world can lay it out as its World Maps map, exactly th
   await wizard.getByLabel("World seed", { exact: true }).fill("12345");
   await expect(wizard.getByTestId("world-preview")).toContainText("The party starts in ");
   for (let step = 0; step < 4; step++) await next();
-  await wizard.getByRole("button", { name: /Enable Agents/u }).click();
+  await wizard.getByRole("button", { name: /Enable agents/u }).click();
   const fromTheWorld = wizard.getByRole("button", { name: /^From the world/u });
   await fromTheWorld.click();
   await expect(fromTheWorld).toHaveAttribute("aria-pressed", "true");

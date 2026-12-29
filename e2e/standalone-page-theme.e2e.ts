@@ -5,7 +5,7 @@ test("the standalone authorization page follows the device theme without the app
   await page.emulateMedia({ colorScheme: "dark" });
   const result = await page.goto("/api/spotify/callback?error=denied");
   expect(result?.status()).toBe(400);
-  const title = page.getByRole("heading", { name: "Spotify Authorization Failed" });
+  const title = page.getByRole("heading", { name: "Spotify authorization failed" });
   await expect(title).toBeVisible();
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 17, 20)");
   await expect(title).toHaveCSS("color", "rgb(248, 165, 165)");

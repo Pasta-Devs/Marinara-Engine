@@ -68,12 +68,12 @@ test("Conversation setup explains missing requirements and Main sidecar satisfie
     const wizard = await openWizard(page);
     await expect(wizard).toBeVisible();
     for (let step = 0; step < 3; step += 1) await wizard.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(wizard.getByRole("button", { name: "Start Chatting", exact: true })).toBeDisabled();
+    await expect(wizard.getByRole("button", { name: "Start chatting", exact: true })).toBeDisabled();
     await expect(wizard.getByText("Complete the required setup before you start this chat.")).toBeVisible();
     const modelLink = wizard.getByRole("button", { name: "Set up a model", exact: true });
     await expect(modelLink).toBeVisible();
     await wizard.getByRole("button", { name: "Add a character", exact: true }).click();
-    await expect(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Persona & characters", exact: true })).toBeVisible();
     await page.evaluate(async () => {
       const { useSidecarStore } = await import("/src/stores/sidecar.store.ts" as string);
       // #8456: the built-in model satisfies Main only once it is downloaded.
@@ -83,7 +83,7 @@ test("Conversation setup explains missing requirements and Main sidecar satisfie
       });
     });
     await wizard.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(wizard.getByRole("button", { name: "Start Chatting", exact: true })).toBeDisabled();
+    await expect(wizard.getByRole("button", { name: "Start chatting", exact: true })).toBeDisabled();
     await expect(modelLink).toHaveCount(0);
     await expect(wizard.getByRole("button", { name: "Add a character", exact: true })).toBeVisible();
     mkdirSync(".tmp/chat-setup-readiness", { recursive: true });
@@ -95,7 +95,7 @@ test("Conversation setup explains missing requirements and Main sidecar satisfie
   }
 });
 
-test("setup retries a missing card and Chat Settings reports failed card details after adding a character", async ({
+test("setup retries a missing card and Chat settings reports failed card details after adding a character", async ({
   page,
   request,
 }, info) => {
@@ -135,23 +135,23 @@ test("setup retries a missing card and Chat Settings reports failed card details
     const wizard = await openWizard(page);
     const next = wizard.getByRole("button", { name: "Next", exact: true });
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Pick a Preset" })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Pick a preset" })).toBeVisible();
     await next.click();
-    const choices = page.getByRole("dialog", { name: "Configure Preset Variables" });
-    const participants = wizard.getByRole("heading", { name: "Persona & Characters" });
+    const choices = page.getByRole("dialog", { name: "Configure preset variables" });
+    const participants = wizard.getByRole("heading", { name: "Persona & characters" });
     await expect(choices.or(participants)).toBeVisible();
-    if (await choices.isVisible()) await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+    if (await choices.isVisible()) await choices.getByRole("button", { name: "Confirm choices", exact: true }).click();
     await expect(participants).toBeVisible();
     await expect(next).toBeDisabled();
     unavailable.delete(existing);
     await wizard.getByRole("button", { name: "Retry loading character details" }).click();
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Attach Lorebooks" })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Attach lorebooks" })).toBeVisible();
     await wizard.getByRole("button", { name: "Skip", exact: true }).click();
 
     const drawer = page.locator(".mari-chat-settings-drawer");
     await drawer.getByText("Characters", { exact: true }).first().click();
-    await drawer.getByRole("button", { name: "Add Character", exact: true }).click();
+    await drawer.getByRole("button", { name: "Add character", exact: true }).click();
     const picker = page.getByRole("dialog", { name: /^Characters( · \d+)?$/ });
     await expect(picker).toBeVisible();
     await picker.getByRole("searchbox", { name: "Search characters" }).fill(suffix);
@@ -160,15 +160,15 @@ test("setup retries a missing card and Chat Settings reports failed card details
     await loading;
     await expect(picker.locator("[data-pick-row]", { hasText: addedName })).toBeDisabled();
     releaseDetails();
-    const greeting = page.getByRole("dialog", { name: "Choose a Greeting" });
+    const greeting = page.getByRole("dialog", { name: "Choose a greeting" });
     await expect(greeting).toContainText(delayedName);
     await greeting.getByRole("button", { name: "Skip", exact: true }).click();
-    await drawer.getByRole("button", { name: "Add Character", exact: true }).click();
+    await drawer.getByRole("button", { name: "Add character", exact: true }).click();
     await picker.getByRole("searchbox", { name: "Search characters" }).fill(addedName);
     await picker.locator("[data-pick-row]", { hasText: addedName }).click();
     await expect(page.getByText("The character joined the chat, but the card details could not load.")).toBeVisible();
     await expect(picker).toBeHidden();
-    await expect(page.getByRole("dialog", { name: "Choose a Greeting" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Choose a greeting" })).toHaveCount(0);
   } finally {
     releaseDetails();
     await request.delete(`/api/chats/${id}`);
@@ -193,8 +193,8 @@ test("Roleplay can start after a repeated 404 and offer a dropped card's greetin
       route.fulfill({ status: 404, json: { error: "Card not found" } }),
     );
     const wizard = await openWizard(page);
-    await wizard.getByRole("button", { name: /^(Use a Profile|Profile)$/ }).click();
-    const start = wizard.getByRole("button", { name: "Apply & Start", exact: true });
+    await wizard.getByRole("button", { name: /^(Use a profile|Profile)$/ }).click();
+    const start = wizard.getByRole("button", { name: "Apply & start", exact: true });
     const retry = { name: "Retry loading character details" };
     await expect(start).toBeDisabled();
     const retried = page.waitForResponse(`**/api/characters/${missing}`);
@@ -233,7 +233,7 @@ test("Roleplay can start after a repeated 404 and offer a dropped card's greetin
   }
 });
 
-test("Chat Settings retries only failed cast cards and keeps loaded controls available @desktop-only", async ({
+test("Chat settings retries only failed cast cards and keeps loaded controls available @desktop-only", async ({
   page,
   request,
 }) => {

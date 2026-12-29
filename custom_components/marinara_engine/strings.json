@@ -7,10 +7,10 @@
         "data": {
           "host": "Host",
           "port": "Port",
-          "admin_secret": "Admin Secret"
+          "admin_secret": "Admin secret"
         },
         "data_description": {
-          "admin_secret": "Only needed when Home Assistant runs on a different device than Marinara Engine. You make it in Marinara Engine, on the computer that runs it, under Settings > Advanced > Server & Updates > Admin Access."
+          "admin_secret": "Only needed when Home Assistant runs on a different device than Marinara Engine. You make it in Marinara Engine, on the computer that runs it, under Settings > Advanced > Server & updates > Admin access."
         }
       }
     },
@@ -25,16 +25,16 @@
   "options": {
     "step": {
       "init": {
-        "title": "Marinara Engine Options",
+        "title": "Marinara Engine options",
         "description": "Choose the primary chat and which tool categories Marinara is allowed to use.",
         "data": {
-          "primary_chat_id": "Primary Chat",
-          "enabled_categories": "Exposed Tool Categories",
-          "admin_secret": "Admin Secret"
+          "primary_chat_id": "Primary chat",
+          "enabled_categories": "Exposed tool categories",
+          "admin_secret": "Admin secret"
         },
         "data_description": {
-          "enabled_categories": "Only the selected categories will be synced as tools into Marinara Engine. Changes take effect after pressing the Sync HA Tools button or restarting Home Assistant.",
-          "admin_secret": "Marinara Engine needs its admin secret to let Home Assistant create and change tools from a different device. Empty the field to remove the secret. Changes take effect after pressing the Sync HA Tools button or restarting Home Assistant."
+          "enabled_categories": "Only the selected categories will be synced as tools into Marinara Engine. Changes take effect after pressing the Sync HA tools button or restarting Home Assistant.",
+          "admin_secret": "Marinara Engine needs its admin secret to let Home Assistant create and change tools from a different device. Empty the field to remove the secret. Changes take effect after pressing the Sync HA tools button or restarting Home Assistant."
         }
       }
     }
@@ -42,7 +42,7 @@
   "issues": {
     "tools_refused": {
       "title": "Marinara Engine refused to change its Home Assistant tools",
-      "description": "Home Assistant could not create or change its tools in Marinara Engine. Marinara Engine answered: {reason}\n\nFrom a different device, this needs the admin secret of Marinara Engine.\n\n1. On the computer that runs Marinara Engine, open **Settings > Advanced > Server & Updates > Admin Access** and make the admin secret. If Marinara Engine runs in Docker, set `ADMIN_SECRET` in its `.env` file instead.\n2. In Home Assistant, open **Settings > Devices & services > Marinara Engine > Configure** and enter the secret in **Admin Secret**.\n3. Press the **Marinara Sync HA Tools** button."
+      "description": "Home Assistant could not create or change its tools in Marinara Engine. Marinara Engine answered: {reason}\n\nFrom a different device, this needs the admin secret of Marinara Engine.\n\n1. On the computer that runs Marinara Engine, open **Settings > Advanced > Server & updates > Admin access** and make the admin secret. If Marinara Engine runs in Docker, set `ADMIN_SECRET` in its `.env` file instead.\n2. In Home Assistant, open **Settings > Devices & services > Marinara Engine > Configure** and enter the secret in **Admin secret**.\n3. Press the **Marinara Sync HA tools** button."
     }
   }
 }

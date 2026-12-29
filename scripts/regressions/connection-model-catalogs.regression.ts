@@ -25,7 +25,13 @@ const {
   readCatalogModelMetadata,
   startModelCatalogRefresh,
 } = await import("../../packages/server/src/services/connections/model-catalog.js");
-const { connectionBilling, modelCost, PROVIDERS } = await import("../../packages/shared/src/index.js");
+const { connectionBilling, modelCost, PROVIDERS, reasoningEffortChoices, relevantGenerationParameters } =
+  await import("../../packages/shared/src/index.js");
+const { resolveStoredChatOptions } =
+  await import("../../packages/server/src/services/generation/generation-parameters.js");
+const { resolveDryRunSendParameters } =
+  await import("../../packages/server/src/services/generation/dry-run/dry-run-parameters.js");
+const { createLLMProvider } = await import("../../packages/server/src/services/llm/provider-registry.js");
 const { connectionsRoutes } = await import("../../packages/server/src/routes/connections.routes.js");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 
@@ -183,7 +189,52 @@ delete process.env.MODEL_CATALOG_REFRESH;
 
 // ── Storage: one catalog per Connection, migration dedupes old copies ──
 let modelCalls = 0;
-const provider = createServer((req, res) => {
+let chatBody: Record<string, any> | null = null;
+/** Models as each service lists them, by the key the Connection uses. */
+const reasoningLists: Record<string, Array<Record<string, unknown>>> = {
+  openrouter: [
+    {
+      id: "vendor/may-stop",
+      supported_parameters: ["reasoning", "temperature"],
+      reasoning: { mandatory: false, supported_efforts: ["xhigh", "low", "none"] },
+    },
+    {
+      id: "vendor/always",
+      supported_parameters: ["reasoning"],
+      reasoning: { mandatory: true, supported_efforts: ["max", "medium"] },
+    },
+    { id: "vendor/no-levels", supported_parameters: ["reasoning"], reasoning: { mandatory: true } },
+    { id: "vendor/switch", supported_parameters: ["reasoning"], reasoning: { mandatory: false } },
+    { id: "vendor/silent", supported_parameters: ["reasoning"] },
+  ],
+  nanogpt: [
+    { id: "vendor/may-stop", reasoning: { supported_efforts: ["none", "low", "high"], toggleable: true } },
+    { id: "vendor/always", reasoning: { supported_efforts: ["high", "max"], toggleable: false } },
+    { id: "vendor/glm-like", reasoning: { toggleable: true } },
+    { id: "vendor/no-levels", reasoning: { toggleable: false } },
+  ],
+  mistral: [
+    { id: "vendor-may-stop", reasoning_efforts: ["none", "high"] },
+    { id: "vendor-always", reasoning_efforts: ["low", "max"] },
+    { id: "vendor-no-levels", reasoning_efforts: [] },
+    { id: "vendor-unknown", reasoning_efforts: null },
+  ],
+};
+const provider = createServer(async (req, res) => {
+  const listed = reasoningLists[String(req.headers.authorization).replace("Bearer fixture-reasoning-", "")];
+  if (listed && req.method === "GET") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ data: listed }));
+    return;
+  }
+  if (req.url === "/v1/chat/completions") {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    chatBody = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }));
+    return;
+  }
   if (req.url === "/v1/models") {
     modelCalls++;
     res.writeHead(200, { "content-type": "application/json" });
@@ -290,6 +341,115 @@ try {
   await createConnectionAccountsStorage(db).update(accountId, { apiKey: "fixture-rotated-3333" } as never);
   assert.equal((await accountOf(accountId)).modelCatalogs, null);
   assert.equal(await storage.readCatalog(await rowOf(a.id)), null);
+
+  // The list says which reasoning levels each model takes. The panel offers those, and a request to any model of the
+  // Connection sends the nearest one. Columns: the panel's buttons, then what goes out for Off and for every level.
+  const LEVELS = [null, "low", "medium", "high", "xhigh", "maximum"] as const;
+  for (const [service, model, buttons, expected] of [
+    ["openrouter", "vendor/may-stop", ["off", "low", "xhigh"], ["none", "low", "low", "xhigh", "xhigh", "xhigh"]],
+    ["openrouter", "vendor/always", ["medium", "max"], ["medium", "medium", "medium", "medium", "max", "max"]],
+    ["openrouter", "vendor/no-levels", null, [null, null, null, null, null, null]],
+    [
+      "openrouter",
+      "vendor/switch",
+      ["off", "low", "medium", "high"],
+      ["none", "low", "medium", "high", "high", "high"],
+    ],
+    // A list saved before it carried levels, or a model it says nothing about, keeps the built-in rules.
+    ["openrouter", "vendor/silent", ["off", "low", "medium", "high"], [null, "low", "medium", "high", "high", "high"]],
+    ["nanogpt", "vendor/may-stop", ["off", "low", "high"], ["none", "low", "high", "high", "high", "high"]],
+    ["nanogpt", "vendor/always", ["high", "max"], ["high", "high", "high", "high", "max", "max"]],
+    ["nanogpt", "vendor/glm-like", ["off", "high"], ["none", "high", "high", "high", "high", "high"]],
+    ["nanogpt", "vendor/no-levels", null, [null, null, null, null, null, null]],
+    ["mistral", "vendor-may-stop", ["off", "high"], ["none", "high", "high", "high", "high", "high"]],
+    ["mistral", "vendor-always", ["low", "max"], ["low", "low", "low", "max", "max", "max"]],
+    ["mistral", "vendor-no-levels", null, [null, null, null, null, null, null]],
+    ["mistral", "vendor-unknown", null, [null, null, null, null, null, null]],
+  ] as Array<[string, string, string[] | null, Array<string | null>]>) {
+    const name = `reasoning ${service}`;
+    const existing = (await db.select().from(apiConnections)).find((entry: { name: string }) => entry.name === name);
+    // The Connection's own model is another one, as when a chat switches to a different model of the list.
+    const connection = (existing ??
+      (await storage.create({
+        name,
+        provider: service,
+        baseUrl,
+        apiKey: `fixture-reasoning-${service}`,
+        model: "vendor/other",
+      } as never)))!;
+    const listed = await app.inject({ method: "GET", url: `/connections/${connection.id}/models` });
+    assert.equal(listed.statusCode, 200, listed.body);
+    const entry = listed.json().models.find((candidate: { id: string }) => candidate.id === model);
+    const context = { provider: service, model, capabilities: entry.capabilities ?? null };
+    assert.deepEqual(
+      relevantGenerationParameters(context).has("reasoningEffort")
+        ? reasoningEffortChoices(context).map((choice) => choice.label ?? "off")
+        : null,
+      buttons,
+      `${service} ${model} panel`,
+    );
+    const keyed = (await storage.getWithKey(connection.id))!;
+    const sent: Array<string | null> = [];
+    for (const reasoningEffort of LEVELS) {
+      chatBody = null;
+      const options = resolveStoredChatOptions({ reasoningEffort }, service, model);
+      const dryRun = resolveDryRunSendParameters({ reasoningEffort } as never, { provider: service, model }, {}, {});
+      assert.equal(dryRun.providerReasoningEffort, options.reasoningEffort, `${service} ${model} dry run`);
+      const client = createLLMProvider(service, keyed.baseUrl, keyed.apiKey);
+      for await (const _chunk of client.chat([{ role: "user", content: "hi" }], { ...options, model, stream: false })) {
+        // drain
+      }
+      const captured = chatBody as Record<string, any> | null;
+      assert.ok(captured, `${service} ${model} sent a request`);
+      sent.push(captured.reasoning?.effort ?? captured.reasoning_effort ?? null);
+    }
+    assert.deepEqual(sent, expected, `${service} ${model} requests`);
+  }
+  // Two Connections of one service read the same public list, so requests follow the copy fetched last, and a refreshed
+  // list that no longer describes a model brings the built-in rules back.
+  const first = (await db.select().from(apiConnections)).find(
+    (entry: { name: string }) => entry.name === "reasoning openrouter",
+  )!;
+  const highest = async (...ids: string[]) => {
+    for (const id of ids) await storage.getWithKey(id);
+    return resolveStoredChatOptions({ reasoningEffort: "maximum" }, "openrouter", "vendor/may-stop").reasoningEffort;
+  };
+  const fetchList = (id: string) => app.inject({ method: "GET", url: `/connections/${id}/models?refresh=true` });
+  assert.equal(await highest(first.id), "xhigh");
+  const fetchedCopy = async (key: string, level: string) => {
+    reasoningLists[key] = [{ id: "vendor/may-stop", reasoning: { mandatory: false, supported_efforts: [level] } }];
+    const connection = (await storage.create({
+      name: `reasoning ${key}`,
+      provider: "openrouter",
+      baseUrl,
+      apiKey: `fixture-reasoning-${key}`,
+      model: "vendor/other",
+    } as never))!;
+    assert.equal((await fetchList(connection.id)).statusCode, 200);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return connection;
+  };
+  // Nothing has read the older copy yet when the newer one is in use.
+  const olderCopy = await fetchedCopy("older", "medium");
+  const newerCopy = await fetchedCopy("newer", "low");
+  assert.equal(await highest(newerCopy.id, olderCopy.id, first.id), "low", "an older copy does not replace a newer one");
+  delete reasoningLists.openrouter![0]!.reasoning;
+  assert.equal((await fetchList(first.id)).statusCode, 200);
+  assert.equal(await highest(first.id, newerCopy.id), "high", "levels the list no longer names are forgotten");
+
+  // A level saved for another model stays selected on the button of the level it goes out as.
+  assert.deepEqual(
+    reasoningEffortChoices({
+      provider: "openrouter",
+      model: "vendor/always",
+      capabilities: { effortLevels: ["medium", "maximum"], effortOff: false },
+      selected: "high",
+    }).map((choice) => [choice.value, choice.label]),
+    [
+      ["high", "medium"],
+      ["maximum", "max"],
+    ],
+  );
 
   console.info("connection-model-catalogs regression passed");
 } finally {

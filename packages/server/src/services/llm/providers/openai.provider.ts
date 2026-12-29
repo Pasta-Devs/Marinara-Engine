@@ -22,6 +22,8 @@ import {
 } from "../base-provider.js";
 import { parseTextualToolCalls, stripTextualToolCalls } from "../textual-tool-call-parser.js";
 import {
+  acceptedReasoning,
+  answeringModelId,
   capabilityModelId,
   bareCapabilityModelId,
   isOpenAIAlwaysNoSamplingModel,
@@ -41,8 +43,6 @@ import {
   isGeminiThinkingLevelModel,
   isGeminiStrictRequestModel,
   isMistralAdjustableReasoningModel,
-  isMistralGlm53Model,
-  isNanoGptMiniMaxM31FlashModel,
   isOpenAIGpt56Model,
   isOpenAIGpt56OrLaterModel,
   isOpenAIGpt56SolProAlias,
@@ -53,6 +53,7 @@ import {
   isXaiConfigurableReasoningModel,
   resolveOpenAIGpt56ModelForRequest,
   resolveProviderReasoningEffort,
+  recordOrNull,
   shouldSuppressUnknownModelParameters,
   supportsXhighReasoningEffort,
 } from "@marinara-engine/shared";
@@ -79,7 +80,7 @@ import { normalizeCachingAtDepth } from "./anthropic.provider.js";
 import {
   applyGlmThinkingParameters,
   glm53CustomGatewayReasoningEffort,
-  glm53ReasoningEffort,
+  isGlmModel,
   isGlm53MandatoryReasoningModel,
 } from "./glm-request-compat.js";
 
@@ -195,13 +196,13 @@ function createPrefixEchoFilter(prefix: string | undefined): { push(text: string
 /**
  * The error strict chat templates raise for consecutive same-role messages, e.g. Mistral's "After the optional system
  * message, conversation roles must alternate user/assistant/..." (llama.cpp and vLLM pass it through), or Gemma's.
- * llama.cpp also rejects an Assistant Prefill after an assistant turn ("Cannot have 2 or more assistant messages at the
+ * llama.cpp also rejects an Assistant prefill after an assistant turn ("Cannot have 2 or more assistant messages at the
  * end of the list.") before it renders any template.
  */
 const ROLE_ALTERNATION_ERROR =
   /\b(?:roles?|messages?|turns?)\b[^\n]{0,80}?\bmust\s+(?:strictly\s+)?alternate\b|\bcannot have 2 or more assistant messages\b/i;
 const ROLE_ALTERNATION_HINT =
-  " This model's chat template needs user and assistant messages to take turns, and Marinara could not make this request fit. Set Post-Processing Messages to Single User Message, or serve the model with a less strict chat template.";
+  " This model's chat template needs user and assistant messages to take turns, and Marinara could not make this request fit. Set Post-processing messages to Single user message, or serve the model with a less strict chat template.";
 
 /** Where a Chat Completions request says how long the reply may get. */
 const OUTPUT_LIMIT_FIELDS = ["max_tokens", "max_completion_tokens"] as const;
@@ -302,6 +303,8 @@ export function isCustomGatewayReasoningModel(model: string): boolean {
     /^claude-(?:3[.-]7-|[a-z]+-(?:[4-9]|\d{2,})(?:$|[-.]))/u.test(id) ||
     isGeminiHeliumModel(id) ||
     /^gemini-(?:2\.5|[3-9]|\d{2,})(?:$|[-.])/u.test(id) ||
+    // Models whose maker documents reasoning_effort levels, such as MiniMax M4 or Qwen4.
+    !!acceptedReasoning("custom", id)?.effortLevels?.length ||
     /^deepseek-(?:reasoner|r\d|v3\.[1-9]|v[4-9])/u.test(id) ||
     /^(?:qwen3|qwq)/u.test(id) ||
     /^glm-(?:4\.[5-9]|[5-9])/u.test(id) ||
@@ -1251,7 +1254,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       "[debug/openai] chat request messages:\n%s",
       debugJson(body.messages),
     );
-    // A setting this service refused for this model before is left out, unless Custom Parameters set it on purpose.
+    // A setting this service refused for this model before is left out, unless Custom parameters set it on purpose.
     const refusalService = parameterRefusalService(this.providerKind, this.baseUrl);
     const explicitParameters = options.customParameters ?? {};
     const isExplicit = (field: string) => Object.prototype.hasOwnProperty.call(explicitParameters, field);
@@ -1279,7 +1282,7 @@ export class OpenAIProvider extends BaseLLMProvider {
         freeOutput,
         options.model,
         limit,
-        isExplicit(field) ? " (set in Custom Parameters)" : "",
+        isExplicit(field) ? " (set in Custom parameters)" : "",
       );
       body[field] = freeOutput;
     }
@@ -1373,7 +1376,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     ) {
       // A custom gateway only says what it accepts by refusing: drop an effort inferred from the model id once rather
       // than fail the turn, and leave it out for this gateway and model from then on. An effort the user set (Off,
-      // or through Custom Parameters) is theirs, so its refusal is reported as before.
+      // or through Custom parameters) is theirs, so its refusal is reported as before.
       logger.warn(
         "[OpenAI] %s refused reasoning_effort=%s for %s; retrying without it",
         this.chatCompletionsErrorLabel(),
@@ -1390,7 +1393,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     }
     // A service that blocks a setting for this model (whatever the model itself takes) says so only by refusing it.
     // Send again without the settings the refusal names, and once a request goes through, remember them for this
-    // service and model so later requests leave them out and Advanced Parameters hides them. AI Horde names one setting
+    // service and model so later requests leave them out and Advanced parameters hides them. AI Horde names one setting
     // per refusal, so this repeats; each round drops a field that was sent, so it ends. Settings sent through Custom
     // Parameters are the user's own, so their refusal is reported as before.
     const dropped: string[] = [];
@@ -1601,7 +1604,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       delete body.reasoning_effort;
       delete body.reasoning;
     }
-    if (hasFixedCompatibleSampling(options.model, this.providerKind)) {
+    if (hasFixedCompatibleSampling(options.model)) {
       delete body.temperature;
       delete body.top_p;
       if (/^kimi-/u.test(bareCapabilityModelId(options.model))) {
@@ -1794,6 +1797,17 @@ export class OpenAIProvider extends BaseLLMProvider {
     return this.isReasoningModel(model) && this.hasActiveReasoningEffort(reasoningEffort);
   }
 
+  /** Puts an effort where the service reads it: OpenRouter in `reasoning`, the others in `reasoning_effort`. */
+  private setChatCompletionsEffort(body: Record<string, unknown>, model: string, effort: string): void {
+    if (this.isOpenRouterEndpoint()) {
+      body.reasoning = { ...recordOrNull(body.reasoning), effort };
+      return;
+    }
+    body.reasoning_effort = effort;
+    // NanoGPT's GLM models have a thinking switch beside the effort (applyGlmThinkingParameters).
+    if (this.providerKind === "nanogpt" && isGlmModel(model)) body.enable_thinking = effort !== "none";
+  }
+
   private applyChatCompletionsReasoning(body: Record<string, unknown>, options: ChatOptions): void {
     const resolved = resolveProviderReasoningEffort({
       provider: this.providerKind,
@@ -1817,21 +1831,20 @@ export class OpenAIProvider extends BaseLLMProvider {
       if (options.reasoningEffort) body.reasoning_effort = options.reasoningEffort === "none" ? "none" : "high";
       return;
     }
-    if (/^kimi-k3(?:$|[-:])/u.test(bareCapabilityModelId(options.model))) {
-      if (!resolved) return;
-      if (this.isOpenRouterEndpoint()) body.reasoning = { effort: resolved };
-      else body.reasoning_effort = resolved;
-      return;
+    // The service's own list, or the maker's documentation, says what this model takes; the shared resolver already chose
+    // the level. A custom gateway goes through its own branch, which keeps local servers out and retries a refusal.
+    const accepted = this.isGenericCustomProvider() ? null : acceptedReasoning(this.providerKind, options.model);
+    const acceptedOff = this.hasExplicitReasoningDisable(options.reasoningEffort);
+    if (accepted && options.reasoningEffort && (!acceptedOff || accepted.effortOff !== undefined)) {
+      const effort = acceptedOff ? (accepted.effortOff ? "none" : null) : accepted.effortLevels ? resolved : undefined;
+      if (effort) this.setChatCompletionsEffort(body, options.model, effort);
+      // Undefined: the list names no levels, so the rules below decide how an active one goes out.
+      if (effort !== undefined) return;
     }
     if (this.providerKind === "mistral") {
       // The shared resolver maps each Mistral family to its accepted effort levels.
       // https://docs.mistral.ai/capabilities/reasoning
-      if (isMistralGlm53Model(options.model)) {
-        const effort = glm53ReasoningEffort(options.reasoningEffort);
-        if (effort) body.reasoning_effort = effort;
-        return;
-      }
-      if (!isMistralAdjustableReasoningModel(options.model)) return;
+      if (!isMistralAdjustableReasoningModel(answeringModelId(this.providerKind, options.model))) return;
       if (this.hasExplicitReasoningDisable(options.reasoningEffort)) body.reasoning_effort = "none";
       else if (this.hasActiveReasoningEffort(options.reasoningEffort)) body.reasoning_effort = resolved;
       return;
@@ -1894,6 +1907,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       // of a rejected "none" (mirrors the native Z.AI and NanoGPT handling
       // above). Local inference servers keep the generic behavior so their
       // template kwarg wins.
+      const documented = acceptedReasoning(this.providerKind, options.model);
       const customGlmEffort = glm53CustomGatewayReasoningEffort(options.model, this.baseUrl, options.reasoningEffort);
       if (customGlmEffort) {
         body.reasoning_effort = customGlmEffort;
@@ -1903,7 +1917,8 @@ export class OpenAIProvider extends BaseLLMProvider {
         body.reasoning_effort = options.reasoningEffort;
       } else if (
         this.hasActiveReasoningEffort(options.reasoningEffort) &&
-        !this.isLocalInferenceEndpoint() &&
+        // A model that cannot stop thinking takes its lightest level for Off on a local server too.
+        (documented?.effortOff === false || !this.isLocalInferenceEndpoint()) &&
         isCustomGatewayReasoningModel(options.model)
       ) {
         if (gatewayRefusedEffort(this.baseUrl, options.model)) {
@@ -1914,21 +1929,16 @@ export class OpenAIProvider extends BaseLLMProvider {
           );
           return;
         }
-        // Gateways take OpenAI's low/medium/high for other families; xhigh and max are OpenAI and native-only levels.
+        // Gateways take OpenAI's low/medium/high for other families; xhigh and max are OpenAI and native-only levels,
+        // unless the model's maker documents them.
         // Local servers are left out: their templates treat every level alike (see enforceLocalInferenceThinkingDisable).
         const effort = options.reasoningEffort;
         // gpt-oss is served by the gateways themselves and takes low/medium/high like the other families.
         const openAIFamily = /^(?:o[1-9]|gpt-(?!oss))/u.test(capabilityModelId(options.model).replace(/^.*\//u, ""));
-        body.reasoning_effort = !openAIFamily && (effort === "xhigh" || effort === "max") ? "high" : effort;
+        const capped = !openAIFamily && !documented && (effort === "xhigh" || effort === "max");
+        body.reasoning_effort = capped ? "high" : effort;
         inferredGatewayEfforts.add(body);
       }
-      return;
-    }
-
-    if (this.providerKind === "nanogpt" && isNanoGptMiniMaxM31FlashModel(options.model)) {
-      // NanoGPT's M3.1 Flash always reasons and defaults to max when effort is omitted.
-      const effort = options.reasoningEffort;
-      if (effort) body.reasoning_effort = effort === "none" ? "low" : effort;
       return;
     }
 
@@ -1937,8 +1947,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       this.hasExplicitReasoningDisable(options.reasoningEffort) &&
       !isGlm53MandatoryReasoningModel(options.model)
     ) {
-      // NanoGPT Kimi K3 always reasons; use its lightest supported effort for JSON agents requesting "none".
-      body.reasoning_effort = /(?:^|\/)kimi-k3(?:$|[-:])/iu.test(options.model) ? "low" : "none";
+      body.reasoning_effort = "none";
       return;
     }
 
@@ -1947,20 +1956,12 @@ export class OpenAIProvider extends BaseLLMProvider {
       this.hasExplicitReasoningDisable(options.reasoningEffort) &&
       this.supportsOpenRouterReasoningDisable(options.model)
     ) {
-      const existingReasoning =
-        body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
-          ? (body.reasoning as Record<string, unknown>)
-          : {};
-      body.reasoning = { ...existingReasoning, effort: "none" };
+      this.setChatCompletionsEffort(body, options.model, "none");
       return;
     }
 
     if (this.isOpenRouterEndpoint() && this.hasActiveReasoningEffort(options.reasoningEffort)) {
-      const existingReasoning =
-        body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
-          ? (body.reasoning as Record<string, unknown>)
-          : {};
-      body.reasoning = { ...existingReasoning, effort: options.reasoningEffort };
+      this.setChatCompletionsEffort(body, options.model, options.reasoningEffort!);
       return;
     }
 
@@ -1992,10 +1993,10 @@ export class OpenAIProvider extends BaseLLMProvider {
     appendAssistantContinuation(body, true);
   }
 
-  /** Mistral request rules, applied after Custom Parameters. */
+  /** Mistral request rules, applied after Custom parameters. */
   private normalizeMistralRequest(body: Record<string, unknown>): void {
     if (this.providerKind !== "mistral") return;
-    // Mistral rejects prompt_mode together with reasoning_effort; a prompt_mode from Custom Parameters wins.
+    // Mistral rejects prompt_mode together with reasoning_effort; a prompt_mode from Custom parameters wins.
     if (body.prompt_mode !== undefined) delete body.reasoning_effort;
     if (!Array.isArray(body.messages)) return;
     // Mistral rejects a system message right after an assistant turn, so a mid-chat instruction there goes as user.
@@ -2004,16 +2005,16 @@ export class OpenAIProvider extends BaseLLMProvider {
         body.messages[index].role = "user";
       }
     }
-    // Mistral continues a final assistant message (Assistant Prefill, depth-0 injections) only when it is a prefix.
+    // Mistral continues a final assistant message (Assistant prefill, depth-0 injections) only when it is a prefix.
     const last = body.messages.at(-1);
     if (last?.role !== "assistant" || last.tool_calls?.length) return;
     last.prefix = true;
   }
 
-  /** Gemini request rules on OpenAI-compatible routes, applied after Custom Parameters. */
+  /** Gemini request rules on OpenAI-compatible routes, applied after Custom parameters. */
   private normalizeGeminiRequest(body: Record<string, unknown>, model: string): void {
     if (!isGeminiModel(model) || !Array.isArray(body.messages)) return;
-    // How OpenRouter hands Gemini a system message after the first turn (Post-Processing: Don't Apply) is undocumented,
+    // How OpenRouter hands Gemini a system message after the first turn (Post-processing: Don't apply) is undocumented,
     // so it goes as a user turn in place.
     const firstTurn = body.messages.findIndex((message) => message.role !== "system");
     if (firstTurn >= 0) {
@@ -2077,7 +2078,8 @@ export class OpenAIProvider extends BaseLLMProvider {
     }
     if (
       this.hasExplicitReasoningDisable(options.reasoningEffort) &&
-      this.supportsOpenAIReasoningDisable(options.model)
+      (acceptedReasoning(this.providerKind, options.model)?.effortOff ??
+        this.supportsOpenAIReasoningDisable(options.model))
     ) {
       reasoning.effort = "none";
     }
@@ -2549,7 +2551,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     this.applyServiceTier(body, options);
     this.applyCustomParameters(body, options);
     // Local chat templates may ignore reasoning_effort. Apply this after custom
-    // parameters so an explicit Reasoning Effort: Off choice remains authoritative.
+    // parameters so an explicit Reasoning effort: Off choice remains authoritative.
     this.enforceLocalInferenceThinkingDisable(body, options, suppressModelParameters);
     this.stripUnsupportedSamplerParameters(body, options);
     this.normalizeStrictClaudeRequest(body, options);

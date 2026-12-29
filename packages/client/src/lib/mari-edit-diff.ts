@@ -5,6 +5,7 @@
 
 import type { MariDbRowChange } from "@marinara-engine/shared";
 import { translate } from "../localization/i18n";
+import { humanizeStateKey } from "./state-editor/state-editor-json";
 import { diffWords, groupChangeRuns, type DiffSegment } from "./word-diff";
 
 export interface FieldChange {
@@ -271,11 +272,7 @@ const fieldLeaf = (path: string) => path.split(".").pop() ?? path;
 
 function humanizeLabel(path: string): string {
   if (LABEL_KEYS[path]) return translate(LABEL_KEYS[path]);
-  const leaf = fieldLeaf(path);
-  return leaf
-    .replace(/_/g, " ")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/^./, (c) => c.toUpperCase());
+  return humanizeStateKey(fieldLeaf(path));
 }
 
 /** A nested object or list flattened to JSON text (not a scalar that merely starts with `{{`). */

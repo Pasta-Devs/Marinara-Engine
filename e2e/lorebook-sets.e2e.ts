@@ -12,7 +12,7 @@ async function savedSets(request: APIRequestContext) {
   return (await (await request.get("/api/library-folders/lorebook-sets")).json()) as SavedSet[];
 }
 
-// #9672: a saved lorebook set is made in the Lorebooks panel, then picked in the New Roleplay wizard. The chat gets
+// #9672: a saved lorebook set is made in the Lorebooks panel, then picked in the New roleplay wizard. The chat gets
 // the set's lorebooks, and the changes made for that chat never reach the saved set.
 test("a saved lorebook set fills a new roleplay's lorebooks without changing the set", async ({ page, request }) => {
   const stamp = Date.now();
@@ -83,9 +83,9 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
     const goneRow = page.locator(`[data-touch-drag-card="lorebook"][data-drag-id="${gone}"]`);
     await goneRow.hover();
     await goneRow.getByTitle("Delete", { exact: true }).click();
-    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete Lorebook", exact: true }));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete lorebook", exact: true }));
     await page
-      .getByRole("dialog", { name: "Delete Lorebook", exact: true })
+      .getByRole("dialog", { name: "Delete lorebook", exact: true })
       .getByRole("button", { name: "Delete", exact: true })
       .click();
     await expect(setRow.getByText("2 lorebooks", { exact: true })).toBeVisible();
@@ -144,7 +144,7 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
     await nameField.blur();
     await expect.poll(async () => (await savedSets(request)).find((set) => set.id === saved.id)?.name).toBe(typed);
 
-    // Pick it in the New Roleplay wizard.
+    // Pick it in the New roleplay wizard.
     await page.evaluate(async (id) => {
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -166,8 +166,8 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
     });
     const wizard = page.locator('[data-component="ChatSetupWizard"]');
     await expect(wizard).toBeVisible();
-    const lorebookStep = wizard.getByRole("heading", { name: "Attach Lorebooks", exact: true });
-    const choices = page.getByRole("dialog", { name: "Configure Preset Variables", exact: true });
+    const lorebookStep = wizard.getByRole("heading", { name: "Attach lorebooks", exact: true });
+    const choices = page.getByRole("dialog", { name: "Configure preset variables", exact: true });
     for (let guard = 0; guard < 8 && !(await lorebookStep.isVisible()); guard++) {
       const heading = wizard.getByRole("heading", { level: 4 }).first();
       const previous = await heading.innerText();

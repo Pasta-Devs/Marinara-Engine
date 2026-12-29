@@ -128,11 +128,22 @@ export const GENERATIVE_AUDIO_DEFAULTS = {
   elevenlabs: {
     baseUrl: "https://api.elevenlabs.io",
     model: "music_v2_5",
-    soundEffectsModel: "eleven_text_to_sound_v2",
+    soundEffectsModel: "eleven_text_to_sound_v3",
   },
   sunoapi: { baseUrl: "https://apibox.erweima.ai", model: "V6", soundEffectsModel: "V6" },
   custom: { baseUrl: "", model: "", soundEffectsModel: "" },
 } as const;
+
+/**
+ * The model asked for in place of one ElevenLabs removes: music_v1 ends on January 31, 2027 and eleven_text_to_sound_v2
+ * on March 1, 2027 (https://elevenlabs.io/docs/overview/models). A saved connection keeps the old name, because the
+ * file names of the tracks it has made come from it.
+ */
+export function currentElevenLabsAudioModel(model: string): string {
+  if (model === "music_v1") return GENERATIVE_AUDIO_DEFAULTS.elevenlabs.model;
+  if (model === "eleven_text_to_sound_v2") return GENERATIVE_AUDIO_DEFAULTS.elevenlabs.soundEffectsModel;
+  return model;
+}
 
 /** Explicit capabilities: compatible endpoints must be configured before Game can use them. */
 export function audioConnectionSupportsGeneration(

@@ -1,6 +1,6 @@
-// Chat Settings shows the same sections, in the same order, in each chat mode, and each drawer section opens with
+// Chat settings shows the same sections, in the same order, in each chat mode, and each drawer section opens with
 // content and no page error (the settings profiles bar isn't a drawer, so it is only listed). It guards the drawer split into one component per section (#9119; the rules are in
-// packages/client/.instructions.md § Chat Settings). It covers the sections this fixture turns on; sections that need other
+// packages/client/.instructions.md § Chat settings). It covers the sections this fixture turns on; sections that need other
 // data (multiplayer, card field alternatives, scene instructions, a connected chat) need their own tests.
 // A section added or removed on purpose updates its mode's list below. A renamed id is a real change: the id keys
 // each person's remembered open and popped-out state, so a rename resets it.
@@ -103,7 +103,7 @@ async function createCharacter(request: APIRequestContext, name: string) {
 
 async function createChat(request: APIRequestContext, mode: ChatMode, characterIds: string[], promptPresetId?: string) {
   const chat = await createApiChat(request, {
-    name: `${mode} Chat Settings sections`,
+    name: `${mode} Chat settings sections`,
     mode,
     characterIds,
     ...(promptPresetId ? { promptPresetId } : {}),
@@ -115,7 +115,7 @@ async function createChat(request: APIRequestContext, mode: ChatMode, characterI
 }
 
 /**
- * Top-level Chat Settings sections in on-screen order; drawers nested inside a section are left out. The settings
+ * Top-level Chat settings sections in on-screen order; drawers nested inside a section are left out. The settings
  * profiles bar isn't a drawer, so it has its own attribute.
  */
 async function visibleSections(page: Page, order: "screen" | "code" = "screen") {
@@ -131,7 +131,7 @@ async function visibleSections(page: Page, order: "screen" | "code" = "screen") 
 }
 
 // Made once for the three tests: two characters, one with a regex script of its own, a preset with a choice block
-// (Preset Variables) for the roleplay chat, and a chat in each mode.
+// (Preset variables) for the roleplay chat, and a chat in each mode.
 const fixture: {
   characterIds: string[];
   regexId?: string;
@@ -147,14 +147,14 @@ test.beforeAll(async ({ request }) => {
   const [regexResponse, presetResponse] = await Promise.all([
     request.post("/api/regex-scripts", {
       data: {
-        name: "Chat Settings sections fixture",
+        name: "Chat settings sections fixture",
         findRegex: "SECTIONS_FIXTURE",
         replaceString: "",
         placement: ["ai_output"],
         targetCharacterIds: [fixture.characterIds[0]],
       },
     }),
-    request.post("/api/prompts", { data: { name: "Chat Settings sections preset" } }),
+    request.post("/api/prompts", { data: { name: "Chat settings sections preset" } }),
   ]);
   expect(regexResponse.ok()).toBeTruthy();
   fixture.regexId = ((await regexResponse.json()) as { id: string }).id;
@@ -190,7 +190,7 @@ test.afterAll(async ({ request }) => {
 // One test per mode, each with its own time limit: the three modes open and close about 65 sections in all, which
 // took close to a single test's 60 s on Linux WebKit (#10872).
 for (const mode of Object.keys(EXPECTED_SECTIONS) as ChatMode[]) {
-  test(`Chat Settings shows every section for a ${mode} chat, in order, and each one opens`, async ({ page }) => {
+  test(`Chat settings shows every section for a ${mode} chat, in order, and each one opens`, async ({ page }) => {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await seedUIState(page, {
       hasCompletedOnboarding: true,
@@ -213,7 +213,7 @@ for (const mode of Object.keys(EXPECTED_SECTIONS) as ChatMode[]) {
     const settings = await openChatSettings(page);
     // Sections that wait on data appear a moment later, so poll until the list settles.
     await expect
-      .poll(() => visibleSections(page), { message: `${mode} Chat Settings sections` })
+      .poll(() => visibleSections(page), { message: `${mode} Chat settings sections` })
       .toEqual(EXPECTED_SECTIONS[mode]);
     // Keyboard and screen readers follow the page's code order, so it must match what's on screen.
     expect(await visibleSections(page, "code"), `${mode} sections in reading order`).toEqual(EXPECTED_SECTIONS[mode]);

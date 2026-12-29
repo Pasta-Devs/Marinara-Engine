@@ -316,7 +316,7 @@ export async function spotifyAuthRoutes(app: FastifyInstance) {
         .send(
           `<html>${CALLBACK_STYLE}<body>
           <div style="text-align:center">
-            <h2 style="color:var(--error)">Spotify Authorization Failed</h2>
+            <h2 style="color:var(--error)">Spotify authorization failed</h2>
             <p>${htmlEscape(error ?? "Missing authorization code")}</p>
             <p style="color:var(--muted)">You can close this window.</p>
           </div>
@@ -332,7 +332,7 @@ export async function spotifyAuthRoutes(app: FastifyInstance) {
         .send(
           `<html>${CALLBACK_STYLE}<body>
           <div style="text-align:center">
-            <h2 style="color:var(--error)">Spotify Authorization Failed</h2>
+            <h2 style="color:var(--error)">Spotify authorization failed</h2>
             <p style="color:var(--muted)">${htmlEscape(result.reason)}</p>
             <p style="color:var(--muted)">You can close this window and try again.</p>
           </div>
@@ -343,7 +343,7 @@ export async function spotifyAuthRoutes(app: FastifyInstance) {
     return reply.type("text/html").send(
       `<html>${CALLBACK_STYLE}<body>
         <div style="text-align:center">
-          <h2 style="color:var(--success)">✓ Spotify Connected!</h2>
+          <h2 style="color:var(--success)">✓ Spotify connected!</h2>
           <p style="color:var(--muted)">You can close this window and return to the app.</p>
           <script>window.close()</script>
         </div>

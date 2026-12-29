@@ -190,7 +190,7 @@ for (const mode of ["roleplay", "game"] as const) {
       };
       // Neither the chat nor the Video job has a model: the message says what is missing and nothing is sent.
       await (await animate()).click({ force: true });
-      await expect(page.getByText(/^Choose a (?:Scene Video provider|Video Generation connection)/)).toBeVisible();
+      await expect(page.getByText(/^Choose a (?:scene video provider|video generation connection)/)).toBeVisible();
       expect(asked).toEqual([]);
 
       connections = [
@@ -201,7 +201,7 @@ for (const mode of ["roleplay", "game"] as const) {
         .poll(() => asked)
         .toEqual([mode === "game" ? "/api/game/generate-scene-video" : "/api/gallery/generate-scene-video"]);
 
-      // "Enable Scene Videos" off, as in a new game: no video buttons, whatever the default is.
+      // "Enable scene videos" off, as in a new game: no video buttons, whatever the default is.
       if (mode === "game") {
         await saveMetadata({ gameSceneVideosEnabled: false });
         await expect(await animate()).toHaveCount(0);

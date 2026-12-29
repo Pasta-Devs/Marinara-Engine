@@ -543,7 +543,7 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
   ).json()) as { id: string };
   const pill = page.locator('[data-chat-help="identity"]');
   const clock = pill.getByRole("img", { name: "Following the roleplay's time: 4:05 PM, Friday" });
-  const panel = page.locator("[data-chat-floating-panel]").filter({ hasText: "Conversation Presence" });
+  const panel = page.locator("[data-chat-floating-panel]").filter({ hasText: "Conversation presence" });
   try {
     for (const response of [
       await request.patch(`/api/chats/${conversation.id}`, { data: { connectionId: connection.id } }),
@@ -616,7 +616,7 @@ test("Story phone opens at the tapped text and preserves an older story window",
   const target = "Which platform?";
   const earlier = "Meet me at the station.";
   try {
-    // At 45 per page, the first Load More pins rows 6–85. The five oldest are still on the server.
+    // At 45 per page, the first Load more pins rows 6–85. The five oldest are still on the server.
     const texts = new Map([
       [2, earlier],
       [9, "Outbound\n".repeat(650)],
@@ -660,7 +660,7 @@ test("Story phone opens at the tapped text and preserves an older story window",
     page.setDefaultTimeout(10_000);
     await page.goto("/");
     const storyWindow = page.locator("#roleplay-chat-history");
-    await storyWindow.getByRole("button", { name: "Load More", exact: true }).click();
+    await storyWindow.getByRole("button", { name: "Load more", exact: true }).click();
     await expect(storyWindow.getByRole("button", { name: "Latest", exact: true })).toBeVisible();
     const card = storyWindow.locator('[data-linked-chat-card="you-texted"]').filter({ hasText: target });
     const mounted = () =>

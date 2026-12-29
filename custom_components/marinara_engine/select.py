@@ -30,7 +30,7 @@ class MarinaraActiveChatSelect(CoordinatorEntity[MarinaraCoordinator], SelectEnt
         super().__init__(coordinator)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_active_chat"
-        self._attr_name = "Marinara Active Chat"
+        self._attr_name = "Marinara active chat"
 
     @property
     def device_info(self) -> dict:
@@ -38,7 +38,7 @@ class MarinaraActiveChatSelect(CoordinatorEntity[MarinaraCoordinator], SelectEnt
             "identifiers": {(DOMAIN, self._entry.entry_id)},
             "name": "Marinara Engine",
             "manufacturer": "Marinara Engine",
-            "model": "Local AI Engine",
+            "model": "Local AI engine",
         }
 
     @property

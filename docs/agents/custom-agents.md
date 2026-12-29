@@ -10,27 +10,27 @@ Before you start: read [Agents: AI Helpers for Your Chats](agents-overview.md). 
 2. Click **Add** (the plus icon) near the top. The full-page agent editor opens.
 3. Type a name in the title field, for example `Weather Reporter`.
 4. Fill in **Description** and **Author**.
-5. Choose a **Pipeline Phase** (see [Pipeline Phase](#pipeline-phase)).
-6. Turn on the powers it needs under **Custom Agent Abilities**.
-7. Pick a **Result Type** that matches what the agent produces. If you are unsure, pick **Context Injection**. It needs no ability and no strict output format.
-8. Write its instructions under **Prompt Template**.
+5. Choose a **Pipeline phase** (see [Pipeline phase](#pipeline-phase)).
+6. Turn on the powers it needs under **Custom agent abilities**.
+7. Pick a **Result type** that matches what the agent produces. If you are unsure, pick **Context injection**. It needs no ability and no strict output format.
+8. Write its instructions under **Prompt template**.
 9. Click **Save** in the top bar. A green **Saved** badge appears.
 
-The agent now appears in the **Custom Agents** section of the **Agents** panel. To use it, open a chat, go to **Chat Settings**, turn on **Enable Agents** and add the agent from **Custom Agents**.
+The agent now appears in the **Custom agents** section of the **Agents** panel. To use it, open a chat, go to **Chat settings**, turn on **Enable agents** and add the agent from **Custom agents**.
 
-## Pipeline Phase
+## Pipeline phase
 
-**Pipeline Phase** sets when the agent runs.
+**Pipeline phase** sets when the agent runs.
 
-- **Pre-Generation**: before the reply. It can add context or change the prompt.
+- **Pre-generation**: before the reply. It can add context or change the prompt.
 - **Parallel**: at the same time as the reply. It cannot see the finished reply.
-- **Post-Processing**: after the reply. It can read the reply and, for some result types, edit it.
+- **Post-processing**: after the reply. It can read the reply and, for some result types, edit it.
 
-Some result types force a phase. **Text Rewrite** switches to **Post-Processing**. **Prompt Patch** and **Character Activity** switch to **Pre-Generation**.
+Some result types force a phase. **Text rewrite** switches to **Post-processing**. **Prompt patch** and **Character activity** switch to **Pre-generation**.
 
-Post-Processing agents also get a **Turn Data Access** section with two toggles, **Pre-generation injections** and **Parallel agent results**. Turn them on to let the agent read what other agents produced in the same turn.
+Post-processing agents also get a **Turn data access** section with two toggles, **Pre-generation injections** and **Parallel agent results**. Turn them on to let the agent read what other agents produced in the same turn.
 
-## Custom Agent Abilities
+## Custom agent abilities
 
 Abilities are opt-in powers. Each stays blocked until you turn on its toggle.
 
@@ -43,27 +43,27 @@ Abilities are opt-in powers. Each stays blocked until you turn on its toggle.
 - **Change character sprites**: change character and persona expressions shown in chat.
 - **Control media playback**: control Spotify, YouTube or local music.
 - **Control haptic devices**: send bounded commands to a connected haptic device.
-- **Edit About Me details**: change chat-specific About Me text. Public card changes still need your approval.
+- **Edit about me details**: change chat-specific about me text. Public card changes still need your approval.
 - **Trigger image generation**: send an image prompt to the image generator.
 - **Access vectors and embeddings**: use vector context. Vectors let Marinara search text by meaning.
 - **Edit the main prompt**: edit the prompt sent to the main model.
 - **Create character cards**: propose a new character card. It is saved only after you review and accept it.
 - **Choose active chat characters**: choose which attached characters are enabled for the current Conversation or Roleplay reply.
 
-If you turn on **Edit lorebooks**, a **Lorebook Writer** section appears. Turn on **Allow lorebook entry writes** and pick one lorebook in **Target lorebook**. The agent can write only to that lorebook.
+If you turn on **Edit lorebooks**, a **Lorebook writer** section appears. Turn on **Allow lorebook entry writes** and pick one lorebook in **Target lorebook**. The agent can write only to that lorebook.
 
-## Result Type
+## Result type
 
-**Result Type** tells Marinara how to read the agent's answer. Most types expect JSON, a text format written with braces and quotation marks. A type stays greyed out until you turn on the ability it needs.
+**Result type** tells Marinara how to read the agent's answer. Most types expect JSON, a text format written with braces and quotation marks. A type stays greyed out until you turn on the ability it needs.
 
 Types that need no ability:
 
-- **Context Injection**: adds text before generation, or records a note after it. The easiest start.
+- **Context injection**: adds text before generation, or records a note after it. The easiest start.
 
 Types that need **Edit chat messages**:
 
-- **Text Rewrite**: replaces the message text after the reply.
-- **Interactive Choices**: adds continuation choices to the message.
+- **Text rewrite**: replaces the message text after the reply.
+- **Interactive choices**: adds continuation choices to the message.
 
 Types that need **Edit trackers** (for the exact format, see [What a tracker agent may return](#what-a-tracker-agent-may-return)):
 
@@ -71,21 +71,21 @@ Types that need **Edit trackers** (for the exact format, see [What a tracker age
 - **Persona Stats**: updates your persona's status bars and status line.
 - **Custom Tracker**: updates your custom tracker fields, by their changes or as a whole new list.
 - **Inventory Tracker**: updates currencies, equipped gear and carried items.
-- **Game State**: updates world-state style game data.
+- **Game state**: updates world-state style game data.
 
 Other types, each with its own ability:
 
-- **Lorebook Update** (Edit lorebooks or Create lorebooks): creates or updates lorebook entries.
-- **Image Prompt** (Trigger image generation): asks the image generator to draw a scene.
-- **Prompt Patch** (Edit the main prompt): adds, prepends or replaces prompt sections.
-- **Frontend Style** (Change frontend styling): applies a temporary styling effect.
-- **Background Change** (Change chat backgrounds): picks and saves an available background.
-- **Sprite Change** (Change character sprites): changes expressions shown in chat.
-- **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): control playback.
-- **Haptic Command** (Control haptic devices): sends a bounded command to a haptic device.
-- **About Me Update** (Edit About Me details): updates chat-specific About Me text and proposes public edits.
-- **Character Card Creation** (Create character cards): proposes one editable character card for your approval.
-- **Character Activity** (Choose active chat characters): selects the character cards used for the current reply. It runs before the reply and must select at least one attached character.
+- **Lorebook update** (Edit lorebooks or Create lorebooks): creates or updates lorebook entries.
+- **Image prompt** (Trigger image generation): asks the image generator to draw a scene.
+- **Prompt patch** (Edit the main prompt): adds, prepends or replaces prompt sections.
+- **Frontend style** (Change frontend styling): applies a temporary styling effect.
+- **Background change** (Change chat backgrounds): picks and saves an available background.
+- **Sprite change** (Change character sprites): changes expressions shown in chat.
+- **Spotify control**, **YouTube control**, **Local music control** (Control media playback): control playback.
+- **Haptic command** (Control haptic devices): sends a bounded command to a haptic device.
+- **About me update** (Edit about me details): updates chat-specific about me text and proposes public edits.
+- **Character card creation** (Create character cards): proposes one editable character card for your approval.
+- **Character activity** (Choose active chat characters): selects the character cards used for the current reply. It runs before the reply and must select at least one attached character.
 
 ### What a tracker agent may return
 
@@ -133,7 +133,7 @@ When nothing changed, the agent can return `{}`.
 - **Names**: Marinara finds a field by its name. Capital letters and extra spaces do not matter. A field without a name is ignored. A whole list saves each name the way the agent wrote it, except on a field with a lock, so ask for the exact names.
 - **Values**: write text in quotation marks. A number works with or without them: Marinara saves `10` as the text `"10"`.
 - **Locks**: a [locked](../roleplay/hud-and-trackers.md#lock-mode) value stays as it is. Neither `removed` nor a list without the field deletes it. This is the same for every tracker result type.
-- **Phase**: choose **Parallel** or **Post-Processing**. Marinara does not save the tracker result of a **Pre-Generation** agent, and the editor shows a note when you combine the two.
+- **Phase**: choose **Parallel** or **Post-processing**. Marinara does not save the tracker result of a **Pre-generation** agent, and the editor shows a note when you combine the two.
 - **Where it shows**: in Roleplay, what the agent saves shows in the [HUD](../roleplay/hud-and-trackers.md#the-hud-widgets) and goes into the main prompt. You do not need the matching downloadable tracker for that. You can edit and lock the values there. For **Persona Stats**, the agent's own **Persona fields** switches decide what shows while the downloadable **Persona Stats** is off.
 
 The other types work the same way, with these differences:
@@ -141,11 +141,11 @@ The other types work the same way, with these differences:
 - **Character Tracker**: the key is `presentCharacters`. Marinara finds a character by `characterId`, or by `name` when the agent gives no ID. Details left out of `updates` stay. A whole list removes the characters it leaves out. For the others, it keeps only the details it names, plus custom fields and stats. An empty list changes nothing.
 - **Persona Stats**: the keys are `stats` for the status bars and `status` for the status line. The agent can only change the value of bars your persona has. A list works like `updates`, so bars left out stay. New bars and `removed` are ignored. A value above the bar's maximum is lowered to it, and a value below its minimum (0, unless the persona's card sets another one) is raised to it. `pools`, `outfit` and `customFields` work when their switches are on under **Persona fields**.
 - **Inventory Tracker**: the keys are `currencies`, `equipped` and `inventory`. Each takes changes or a whole list, and a key left out keeps its items. An item added to `equipped` leaves `inventory`. The short form works only for items that are already tracked. One item without a name, or with a `qty` below 1, makes Marinara refuse the whole reply.
-- **Game State**: the keys are `date`, `time`, `location`, `weather`, `temperature` and `worldCustomFields`. A key that is left out or `null` stays as it is. In `worldCustomFields`, a list keeps the fields it leaves out, so only `removed` deletes one. The short form does nothing here.
+- **Game state**: the keys are `date`, `time`, `location`, `weather`, `temperature` and `worldCustomFields`. A key that is left out or `null` stays as it is. In `worldCustomFields`, a list keeps the fields it leaves out, so only `removed` deletes one. The short form does nothing here.
 
 ### Let a tracker agent read the current values
 
-A new custom agent does not see the trackers. Under **Context Sources**, set **Tracker data** to **All**, or to **Pick** and choose sections such as **Custom fields**. The agent then gets the values from before the reply as JSON inside `<current_game_state>`. With **Custom fields** picked, it looks like this:
+A new custom agent does not see the trackers. Under **Context sources**, set **Tracker data** to **All**, or to **Pick** and choose sections such as **Custom fields**. The agent then gets the values from before the reply as JSON inside `<current_game_state>`. With **Custom fields** picked, it looks like this:
 
 ```json
 {
@@ -159,32 +159,32 @@ A new custom agent does not see the trackers. Under **Context Sources**, set **T
 }
 ```
 
-`fieldLocks` lists the locked values. You can use these names in your **Prompt Template**, for example "Update the fields in `customTrackerFields` that changed. Use their exact names."
+`fieldLocks` lists the locked values. You can use these names in your **Prompt template**, for example "Update the fields in `customTrackerFields` that changed. Use their exact names."
 
 ### Controls for image agents in a chat
 
-An agent with the **Trigger image generation** ability gets two extra controls in **Chat Settings → Agents → Custom Agents**.
+An agent with the **Trigger image generation** ability gets two extra controls in **Chat settings → Agents → Custom agents**.
 
-- **Image model**: overrides the image connection for this agent in this chat only. Leave it on **Agent default** to keep the agent's own setting. The chat's **Image Style** also applies to custom-agent images.
+- **Image model**: overrides the image connection for this agent in this chat only. Leave it on **Agent default** to keep the agent's own setting. The chat's **Image style** also applies to custom-agent images.
 - **Camera button**: makes an image now, without waiting for activation keywords. If the agent's template declines to write a prompt, you get an error toast instead of an image.
 
-## Activation Keywords
+## Activation keywords
 
-By default an agent runs on its normal cadence (how often it runs). **Activation Keywords** skip the agent unless the scene is relevant, which saves tokens.
+By default an agent runs on its normal cadence (how often it runs). **Activation keywords** skip the agent unless the scene is relevant, which saves tokens.
 
-1. In **Activation Keywords**, type one keyword or phrase per line, such as `tavern` or `secret door`.
-2. Set **Scan Depth** to the number of recent messages to search. The default is 5 and the maximum is 200.
+1. In **Activation keywords**, type one keyword or phrase per line, such as `tavern` or `secret door`.
+2. Set **Scan depth** to the number of recent messages to search. The default is 5 and the maximum is 200.
 
 The agent then runs only when a keyword appears in those messages. Leave the box empty to turn the filter off. Cadence and any activation question still apply.
 
-Downloadable agents have the same section. See [Activation Keywords and questions](built-in-agents.md#activation-keywords-and-questions).
+Downloadable agents have the same section. See [Activation keywords and questions](built-in-agents.md#activation-keywords-and-questions).
 
 ## Attach tools
 
 An agent can call tools: functions the AI runs to fetch or change something, then reads back. This is also called function calling.
 
-1. In the agent editor, open **Tools / Function Calling** and switch on each tool you want. The list has built-in tools and your own. To build one, see [Custom Tools](../extending/custom-tools.md).
-2. In **Chat Settings**, open **Function Calling** and turn on **Enable Tool Use**. Without it, agent tools stay off.
+1. In the agent editor, open **Tools / Function calling** and switch on each tool you want. The list has built-in tools and your own. To build one, see [Custom Tools](../extending/custom-tools.md).
+2. In **Chat settings**, open **Function calling** and turn on **Enable tool use**. Without it, agent tools stay off.
 
 Imported agents never get tool access. Review an imported agent, then select its tools yourself.
 
@@ -194,30 +194,30 @@ An agent gets at most 16 rounds of tool calls per run (fewer if the server's `MA
 
 An agent can have several prompt variants, so each chat can pick one without editing the agent.
 
-1. Under **Prompt Template**, find **Named prompt options**.
+1. Under **Prompt template**, find **Named prompt options**.
 2. Click **Add option**.
 3. Give it a name and a short description, then write its full prompt.
 
-When someone adds the agent to a chat, a **Prompt Mode** dropdown lists your options. If you add no options, only the default prompt is available.
+When someone adds the agent to a chat, a **Prompt mode** dropdown lists your options. If you add no options, only the default prompt is available.
 
 ## Other settings
 
 - **Model override**: use a different model for this agent, for example a cheaper one. Leave it empty to use the model with the **Agents** job, or the chat's model if there is none. The agent sends the generation parameters saved on that connection. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
-- **Agent Budget**: **Context Size** is how many recent messages the agent reads (default 5). **Max Output Tokens** is the number of tokens reserved for the agent's answer (default 4096, from 128 to 32768).
-- **Add as Prompt Section**: makes the agent's latest output available as a section you can place in a prompt preset.
-- **Context Sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public Face**. **Public Face** sends only the name and the card's **Public Face** field. If that field is empty, only the name is sent. To write one, see [Personality & story](../characters/creating-and-editing-characters.md#personality--story). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public Face**, then **Off**.
-- **Previous output** (under **Context Sources**): the agent reads its own last successful output. With **JSON context output**, return `{"text":"main prompt content","agent-context":"private continuation context"}`. Only `text` goes into the main prompt. **Hide output as spoilers** keeps saved outputs collapsed. Regenerations leave out the replaced turn, and deleted messages or inactive swipes cannot supply context.
+- **Agent budget**: **Context size** is how many recent messages the agent reads (default 5). **Max output tokens** is the number of tokens reserved for the agent's answer (default 4096, from 128 to 32768).
+- **Add as prompt section**: makes the agent's latest output available as a section you can place in a prompt preset.
+- **Context sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public face**. **Public face** sends only the name and the card's **Public face** field. If that field is empty, only the name is sent. To write one, see [Personality & story](../characters/creating-and-editing-characters.md#personality--story). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public face**, then **Off**.
+- **Previous output** (under **Context sources**): the agent reads its own last successful output. With **JSON context output**, return `{"text":"main prompt content","agent-context":"private continuation context"}`. Only `text` goes into the main prompt. **Hide output as spoilers** keeps saved outputs collapsed. Regenerations leave out the replaced turn, and deleted messages or inactive swipes cannot supply context.
 
-Macros such as `{{user}}` and `{{char}}` work in the **Prompt Template**. See [Macros](../prompts/macros.md).
+Macros such as `{{user}}` and `{{char}}` work in the **Prompt template**. See [Macros](../prompts/macros.md).
 
 ## Worked example
 
 This agent rewrites every reply into British English.
 
 1. Name it `British English Editor`.
-2. Under **Custom Agent Abilities**, turn on **Edit chat messages**.
-3. Under **Result Type**, pick **Text Rewrite**. The phase switches to **Post-Processing**.
-4. Paste this into **Prompt Template**:
+2. Under **Custom agent abilities**, turn on **Edit chat messages**.
+3. Under **Result type**, pick **Text rewrite**. The phase switches to **Post-processing**.
+4. Paste this into **Prompt template**:
 
    ```text
    You are a copy editor. Rewrite the latest reply into British English.
@@ -227,7 +227,7 @@ This agent rewrites every reply into British English.
    ```
 
 5. Click **Save**.
-6. Open a Roleplay chat, turn on **Enable Agents** in **Chat Settings** and add the agent from **Custom Agents**.
+6. Open a Roleplay chat, turn on **Enable agents** in **Chat settings** and add the agent from **Custom agents**.
 
 After each reply the agent returns JSON like this:
 
@@ -243,13 +243,13 @@ To export one agent, click **Export agent** (the upload icon) in the editor's to
 
 External imports are locked by default.
 
-1. Open **Settings → Advanced → Danger Zone** and turn on **Allow custom Agent imports**. No `.env` change is needed.
+1. Open **Settings → Advanced → Danger zone** and turn on **Allow custom agent imports**. No `.env` change is needed.
 2. In the **Agents** panel, click **Import / Export**, then **Import**, and choose agent files or a folder. To sync agents from a repository instead, see [Add a custom agent repository](agent-repositories.md#add-a-custom-agent-repository).
 3. Review the permission list Marinara shows. Approve only what the agent needs. Unchecked capabilities stay blocked.
 
-This lock affects only agents from files, folders or custom repositories. Agents you create and official agents from **Agent Organizer** work normally. Each imported file gets a new custom identity, so it cannot replace an official agent.
+This lock affects only agents from files, folders or custom repositories. Agents you create and official agents from **Agent organizer** work normally. Each imported file gets a new custom identity, so it cannot replace an official agent.
 
-For safety, Marinara ignores bundled functions, clears tool selections, cleans temporary CSS and checks approved capabilities before an imported agent can change messages, trackers, lorebooks, backgrounds, sprites, media, haptics, About Me data, prompts or images. Import trusted functions separately, review them, and attach them to the agent yourself. Turning the **Danger Zone** toggle off stops imported agents from running.
+For safety, Marinara ignores bundled functions, clears tool selections, cleans temporary CSS and checks approved capabilities before an imported agent can change messages, trackers, lorebooks, backgrounds, sprites, media, haptics, about me data, prompts or images. Import trusted functions separately, review them, and attach them to the agent yourself. Turning the **Danger zone** toggle off stops imported agents from running.
 
 ## Activation questions
 
@@ -257,7 +257,7 @@ An activation question asks whether the recent scene needs your agent. It catche
 
 1. Open the custom agent.
 2. Type a **Question** of up to 500 characters. The macros `{{user}}` and `{{char}}` work in it.
-3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" reaches the threshold, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and Decision accounts, 0.3 or 0.5 for most built-in decision models, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
+3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" reaches the threshold, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and decision accounts, 0.3 or 0.5 for most built-in decision models, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
 4. Optional: under **Show the decision model**, pick **Pictures** (the newest 1 to 3) or **Clips** for the question to look at, and **Ask only when a picture or clip is in** the newest few messages. This needs a built-in decision model that reads them (Liquid d1, Valen or Winnow, and Valen's full release for clips); otherwise it is greyed out. With a window set, the agent is skipped on turns without a picture or clip there. Each picture or clip makes the question slower. See [Pictures and clips](../connections/decision-models.md#pictures-and-clips).
 5. Optional: set **Bypass the question after this many messages without a successful run**. After that many messages, the question is skipped, so a model that keeps answering "no" cannot stop the agent from ever running. Keywords and cadence still apply.
 
@@ -266,16 +266,16 @@ Write the question as a statement about the latest message, such as `The latest 
 How it runs:
 
 - Keywords and cadence are checked first, so a skipped agent costs no decision request. Questions with the same scan depth are batched per phase.
-- **Scan Depth** sets the messages used by both keywords and the question.
+- **Scan depth** sets the messages used by both keywords and the question.
 - Pre-generation and parallel agents use the chat before the reply. Post-processing agents also see the finished reply.
 - A timeout, an unavailable model or an invalid answer lets the agent run normally. The time limit depends on the model type and on whether the model has to think first. See [Time limits](../connections/decision-models.md#time-limits).
-- Imported agents with an activation question or decision statements show a notice linking to the Decision Models guide. Without a Decision model, the agent runs whenever keywords and **Trigger Cadence** allow, and decision statements in prompts are treated as "no".
+- Imported agents with an activation question or decision statements show a notice linking to the Decision Models guide. Without a decision model, the agent runs whenever keywords and **Trigger cadence** allow, and decision statements in prompts are treated as "no".
 
-Activation questions work the same way for downloadable agents, except the ones listed in [Activation Keywords and questions](built-in-agents.md#activation-keywords-and-questions).
+Activation questions work the same way for downloadable agents, except the ones listed in [Activation keywords and questions](built-in-agents.md#activation-keywords-and-questions).
 
 ## Decision statements in the agent's prompt
 
-An activation question decides whether the agent runs. A decision statement in the **Prompt Template** controls which instructions a running agent receives. The syntax is in [Conditional Prompts](../prompts/conditional-prompts.md#asking-the-decision-model):
+An activation question decides whether the agent runs. A decision statement in the **Prompt template** controls which instructions a running agent receives. The syntax is in [Conditional Prompts](../prompts/conditional-prompts.md#asking-the-decision-model):
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -290,7 +290,7 @@ Use them to send a smaller prompt on quiet turns. A tracker can update the locat
 - Pre-generation and parallel agents read the chat before the reply and share answers with the main prompt. Post-processing agents read the finished reply, and their statements are asked again with it.
 - Re-running an agent reuses successful answers still cached for the same turn, model and statements. See [Answer reuse](../prompts/conditional-prompts.md#answer-reuse).
 - In an agent prompt, `{{char}}` is replaced with the names of all characters in the chat, so in a group `{{char}} is angry` becomes "Kaelen, Alyssa is angry". Name the character, or write "a character".
-- With no answer, a statement is treated as "no". Make the `{{else}}` branch sensible, because many users have no Decision model.
+- With no answer, a statement is treated as "no". Make the `{{else}}` branch sensible, because many users have no decision model.
 
 Agents installed from Marinara-Agents render prompts the same way.
 

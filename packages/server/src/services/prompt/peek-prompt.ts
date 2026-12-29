@@ -1408,7 +1408,7 @@ export async function peekChatPrompt(
           placeOtherPublicFacesBlock(assembled.messages, block);
           if (block) {
             othersPublicFacesNote =
-              "Others' Public Faces shows every active character's Public Face here; each character's own turn leaves out its own.";
+              "Others' public faces shows every active character's public face here; each character's own turn leaves out its own.";
           }
         }
 
