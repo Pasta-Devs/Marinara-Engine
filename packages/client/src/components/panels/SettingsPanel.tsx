@@ -8223,15 +8223,17 @@ function AdvancedSettings() {
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   {backingUpBeforeExpunge || !expungeJob
                     ? localizeUi("ui.panels.advancedsettings.expungeBackingUp")
-                    : expungeJob.total > 0
-                      ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
-                          step: expungeStepLabel(expungeJob.step),
-                          done: formatNumber(expungeJob.done),
-                          total: formatNumber(expungeJob.total),
-                        })
-                      : localizeUi("ui.panels.advancedsettings.expungeProgress", {
-                          step: expungeStepLabel(expungeJob.step),
-                        })}
+                    : expungeJob.step === "finishing"
+                      ? expungeStepLabel(expungeJob.step)
+                      : expungeJob.total > 0
+                        ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
+                            step: expungeStepLabel(expungeJob.step),
+                            done: formatNumber(expungeJob.done),
+                            total: formatNumber(expungeJob.total),
+                          })
+                        : localizeUi("ui.panels.advancedsettings.expungeProgress", {
+                            step: expungeStepLabel(expungeJob.step),
+                          })}
                 </span>
               </div>
               {expungeJob && !backingUpBeforeExpunge && (
