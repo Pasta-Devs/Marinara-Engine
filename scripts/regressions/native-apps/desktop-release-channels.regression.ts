@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
+  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -457,6 +458,107 @@ try {
         const copied = backupOf(flat);
         assert.equal(JSON.parse(readFileSync(join(copied, "manifest.json"), "utf8")).version, 13);
         assert.equal(existsSync(join(copied, "storage-backups")), false, "the backups stay out of the backup");
+      },
+    },
+    {
+      name: "a restart of the Engine alone on another store in another format waits for the app to start again",
+      run: async () => {
+        answers.list = listing;
+        const at = "8".repeat(40);
+        const places = builtCopy(at, 14);
+        const dataDir = join(scratch, "store change");
+        const first = join(dataDir, "storage");
+        mkdirSync(first, { recursive: true });
+        writeFileSync(join(first, "manifest.json"), '{ "version": 13 }');
+        const changing = channelMode({ ...overhaul, commit: at }, { dataDir });
+        await changing.mode.prepare();
+        // The store that prepare() backed up runs, before the copy changes its format and after.
+        assert.equal(changing.mode.toStart()?.folder, places.folder);
+        writeFileSync(join(first, "manifest.json"), '{ "version": 14 }');
+        assert.equal(changing.mode.toStart()?.folder, places.folder);
+        // FILE_STORAGE_DIR now names another store, which no check looked at: one in the copy's format, or a new one, runs.
+        const second = join(scratch, "other store");
+        mkdirSync(second, { recursive: true });
+        changing.shell.store = () => second;
+        assert.equal(changing.mode.toStart()?.folder, places.folder, "an empty store has nothing to back up");
+        writeFileSync(join(second, "manifest.json"), '{ "version": 14 }');
+        assert.equal(changing.mode.toStart()?.folder, places.folder);
+        writeFileSync(join(second, "manifest.json"), '{ "version": 13 }');
+        assert.equal(changing.mode.toStart(), null, "an older store is not opened before it is backed up");
+        assert.match(changing.mode.state().problem ?? "", /restart the app to back up that data/u);
+        assert.equal(JSON.parse(readFileSync(join(second, "manifest.json"), "utf8")).version, 13);
+      },
+    },
+    {
+      name: "when a newer copy stops early on data it changed, the backup can come back before the built-in Engine starts",
+      run: async () => {
+        answers.list = listing;
+        const at = "9".repeat(40);
+        builtCopy(at, 14);
+        for (const kind of ["later", "moved", "leased", "restored", "flat"] as const) {
+          const flat = kind === "flat";
+          // "restored" and "flat" press Restore, with the store in the data folder's storage folder or the folder itself.
+          const dataDir = join(scratch, `restore ${kind}`);
+          const store = flat ? dataDir : join(dataDir, "storage");
+          mkdirSync(join(store, "chats"), { recursive: true });
+          writeFileSync(join(store, "manifest.json"), '{ "version": 13 }');
+          writeFileSync(join(store, "chats", "old.json"), "old");
+          const failing = channelMode({ ...overhaul, commit: at }, { dataDir, store });
+          const questions: string[] = [];
+          const press = kind === "later" ? 1 : 0;
+          failing.shell.choose = async ({ message }: { message: string }) => (questions.push(message), press);
+          await failing.mode.prepare();
+          const backups = join(dataDir, "storage-backups");
+          const [backup] = readdirOf(backups);
+          // The copy changes the data to its format, writes, and stops early twice.
+          const migrate = () => {
+            failing.mode.toStart();
+            writeFileSync(join(store, "manifest.json"), '{ "version": 14 }');
+            writeFileSync(join(store, "chats", "new.json"), "new");
+          };
+          migrate();
+          assert.equal(await failing.mode.stoppedEarly(false, 1), true);
+          assert.deepEqual(questions, [], "the copy gets a second try first");
+          migrate();
+          const unchanged = (where: string) => {
+            assert.equal(JSON.parse(readFileSync(join(where, "manifest.json"), "utf8")).version, 14);
+            assert.equal(readFileSync(join(where, "chats", "new.json"), "utf8"), "new");
+          };
+          if (kind === "moved") {
+            // FILE_STORAGE_DIR names another store in the copy's format: the backup is not that store's.
+            const other = join(scratch, "restore other store");
+            cpSync(store, other, { recursive: true });
+            failing.shell.store = () => other;
+            assert.equal(await failing.mode.stoppedEarly(false, 1), true);
+            assert.deepEqual(questions, []);
+            unchanged(other);
+            continue;
+          }
+          // An Engine that holds the store, one whose lease has no record yet: nothing moves.
+          if (kind === "leased") mkdirSync(join(store, ".writer-lease"));
+          assert.equal(await failing.mode.stoppedEarly(false, 1), true);
+          assert.match(questions[0] ?? "", /Restore your data from before ui\/kolacheee/u);
+          if (kind === "later" || kind === "leased") {
+            unchanged(store);
+            assert.equal(
+              readdirOf(backups).some((name) => !name.startsWith("before-")),
+              false,
+              "nothing is left beside the backup",
+            );
+            if (kind === "leased") assert.match(failing.told.at(-1) ?? "", /could not be restored/u);
+            continue;
+          }
+          assert.equal(JSON.parse(readFileSync(join(store, "manifest.json"), "utf8")).version, 13);
+          assert.equal(existsSync(join(store, "chats", "new.json")), false);
+          assert.equal(readFileSync(join(store, "chats", "old.json"), "utf8"), "old");
+          const replaced = readdirOf(backups).find((name) => name.startsWith("replaced-"));
+          assert.ok(replaced, "what the store held is kept");
+          assert.equal(readFileSync(join(backups, replaced!, "chats", "new.json"), "utf8"), "new");
+          assert.equal(existsSync(join(backups, replaced!, "storage-backups")), false);
+          assert.ok(existsSync(join(backups, backup, "manifest.json")), "the backup stays as it was");
+          assert.equal(readdirOf(backups).length, 2, "the folder the restore came through is gone");
+          assert.match(failing.told.at(-1) ?? "", /Your data was restored/u);
+        }
       },
     },
     {

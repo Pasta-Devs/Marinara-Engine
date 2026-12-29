@@ -1087,7 +1087,7 @@ async function superviseServer() {
       if (await installNow(installing, saved)) return;
       continue;
     }
-    if (changingEngine || (copy && runner?.stoppedEarly(wasReady, lastCode, lastSaid))) continue;
+    if (changingEngine || (copy && (await runner?.stoppedEarly(wasReady, lastCode, lastSaid)))) continue;
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
       t(ready ? "desktop.start.serverStopped" : "desktop.start.serverStoppedEarly", {

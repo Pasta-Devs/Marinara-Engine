@@ -47,6 +47,7 @@ import {
   getPinnedPnpmDescriptor,
   getPinnedPnpmVersion,
   getUpdateChannelForCheckout,
+  isDelistedCheckout,
   isGitInstall,
   refreshUpdateChannels,
   moveCheckoutToUpdateTarget,
@@ -117,13 +118,16 @@ export async function updatesRoutes(app: FastifyInstance) {
       currentBranch,
       !desktopApp,
     );
-    const channelSwitch = isUpdateChannelSwitch(installType, currentChannel.id, channel.id);
+    // A checkout left on a branch that the list dropped follows no channel: any listed one moves it off that branch.
+    const channelDelisted = gitInstall && (await isDelistedCheckout(root, currentBranch));
+    const channelSwitch = channelDelisted || isUpdateChannelSwitch(installType, currentChannel.id, channel.id);
     const applyAvailability = getApplyAvailability(
       installType,
       serverPlatform,
       channel,
       channelSwitch && isLoopbackRequest(req),
       gitInstall ? currentBranch : null,
+      channelDelisted,
     );
 
     if (installType === "desktop-app") {
@@ -183,6 +187,7 @@ export async function updatesRoutes(app: FastifyInstance) {
         channel: channel.id,
         channelLabel: channel.label,
         currentBranch,
+        channelDelisted,
         channels: serializeUpdateChannels(installType),
         updateAvailable: channelSwitch || (commitsBehind != null && commitsBehind > 0),
         channelSwitch,
@@ -202,6 +207,7 @@ export async function updatesRoutes(app: FastifyInstance) {
       channel: channel.id,
       channelLabel: channel.label,
       currentBranch,
+      channelDelisted,
       channels: serializeUpdateChannels(installType),
       ...buildReleasePayload(release, channel),
       updateAvailable:
@@ -272,9 +278,11 @@ export async function updatesRoutes(app: FastifyInstance) {
       // an update of the branch the checkout is on never counts as a switch.
       channel = await resolveUpdateChannel(root, req.body?.channel, currentBranch);
       const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
-      const localChannelSwitchRequested = currentChannel.id !== channel.id && isLoopbackRequest(req);
+      const channelDelisted = await isDelistedCheckout(root, currentBranch);
+      const localChannelSwitchRequested =
+        (channelDelisted || currentChannel.id !== channel.id) && isLoopbackRequest(req);
       const applyHardDisabled = isUpdatesApplyHardDisabled();
-      const devBranchCheckout = !isChannelCheckoutBranch(currentBranch, listedChannelBranches());
+      const devBranchCheckout = !channelDelisted && !isChannelCheckoutBranch(currentBranch, listedChannelBranches());
       if (applyHardDisabled || devBranchCheckout) {
         // Hard refusals (#5646): a dev/e2e-launched server, or a checkout
         // sitting on a development branch, must never stash/checkout/rebuild

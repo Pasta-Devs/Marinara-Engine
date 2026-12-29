@@ -7272,6 +7272,8 @@ function AdvancedSettings() {
     channel: UpdateChannelId;
     channelLabel: string;
     currentBranch?: string | null;
+    // The checkout is on a branch that release-channels.json no longer lists.
+    channelDelisted?: boolean;
     channels: Array<{
       id: UpdateChannelId;
       label: string;
@@ -7591,6 +7593,9 @@ function AdvancedSettings() {
                 <span>
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
+              )}
+              {!serverIsDesktopApp && updateCheck.data?.channelDelisted && updateCheck.data.currentBranch && (
+                <span>{localizeUi("settings.updates.delisted", { branch: updateCheck.data.currentBranch })}</span>
               )}
               <a
                 href="https://marinaraengine.net/privacy-policy/"

@@ -6,13 +6,14 @@
 // branch runs, the app asks at each start whether to update it when the branch has a newer commit. main.mjs loads this
 // once a channel is chosen or asked about, and lends it what it needs of the shell.
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { cp, readdir, rm } from "node:fs/promises";
+import { cp, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 import { app, session } from "electron";
 import { RESTART_EXIT_CODE } from "../scripts/server-supervisor.mjs";
 import { t } from "./language.mjs";
+import { releaseLeases, takeLeases } from "./move-data.mjs";
 import {
   channelAddresses,
   channelPlaces,
@@ -116,6 +117,15 @@ export function createChannelMode(shell) {
   let current = settings.channel;
   /** The backup made before this start, to say where it is. @type {string | null} */
   let backedUp = null;
+  /** The store that the last storage check looked at, wherever a link to it leads. @type {string | null} */
+  let checkedStore = null;
+  /**
+   * The newest backup this run that the built-in Engine can open, and the store it is a copy of.
+   * @type {{ folder: string, store: string } | null}
+   */
+  let recovery = null;
+  /** A restore of that backup, which a quit waits for. @type {Promise<unknown> | null} */
+  let restoring = null;
 
   const log = (/** @type {string} */ line) => void process.stdout.write(`  [channel] ${line}\n`);
   const short = (/** @type {string} */ commit) => commit.slice(0, 7);
@@ -374,7 +384,7 @@ export function createChannelMode(shell) {
     const store = shell.store();
     const data = dataFormat(store);
     if (typeof format !== "number") throw new SourceError("storage", "the copy has no storage format");
-    if (data === null || format === data) return;
+    if (data === null || format === data) return void (checkedStore = storeKey(store));
     if (format < data)
       throw new SourceError("storage", `the data has format ${data}, and ${channel.branch} writes ${format}`, {
         message: t("desktop.channel.olderFormat", { label: channel.label, format, data }),
@@ -408,6 +418,90 @@ export function createChannelMode(shell) {
       throw new SourceError("other", t("desktop.channel.backupFailed", { detail: String(error) }));
     }
     backedUp = backup;
+    checkedStore = storeKey(store);
+    // One after a second change of format is too new for the built-in Engine too: then the older backup stays the one.
+    if (own?.storageFormat !== undefined && data <= own.storageFormat)
+      recovery = { folder: backup, store: checkedStore };
+  }
+
+  /**
+   * Puts back the store that `backup` holds, after a copy changed it to a format the built-in Engine cannot open. Nothing
+   * is deleted: what the store held moves into a folder beside the backup first. Runs while no server runs.
+   * @param {string} backup @returns {Promise<string>} Where the replaced data went.
+   */
+  async function restoreBackup(backup) {
+    const store = shell.store();
+    const from = realpathSync(store);
+    const backups = dirname(backup);
+    const skipped = resolve(realpathSync(dirname(backups)), basename(backups));
+    // No Engine may have the store open meanwhile: one started by hand, say, while the question was open.
+    const leases = takeLeases(from, [from], from);
+    if (!leases) throw new Error(`another Engine has ${store} open`);
+    const stamp = new Date().toISOString().replaceAll(":", "-").replace(/\..*$/u, "");
+    const name = `${basename(backup).replace(/^before-/u, "")}-${stamp}`;
+    const kept = join(backups, `replaced-${name}`);
+    const incoming = join(backups, `restoring-${name}`);
+    /**
+     * Another drive cannot take a rename: then a copy, and the original goes only once it is copied. `done` runs once
+     * the target is whole, so a failure before it leaves the source whole and at most part of the target.
+     */
+    const move = async (/** @type {string} */ source, /** @type {string} */ target, /** @type {() => void} */ done) => {
+      try {
+        await rename(source, target);
+      } catch {
+        await cp(source, target, { recursive: true, errorOnExist: true, force: false });
+        done();
+        await rm(source, { recursive: true, force: true });
+        return;
+      }
+      done();
+    };
+    /** @type {string[]} */
+    const moved = [];
+    /** @type {string[]} */
+    const restored = [];
+    /** @type {string | null} */
+    let partial = null;
+    try {
+      // The backup is copied whole before the store is touched, so a copy that fails changes nothing.
+      await cp(backup, incoming, { recursive: true, errorOnExist: true, force: false });
+      await mkdir(kept, { recursive: true });
+      try {
+        for (const entry of await readdir(from)) {
+          if (entry === ".writer-lease" || resolve(from, entry) === skipped) continue;
+          partial = join(kept, entry);
+          await move(join(from, entry), partial, () => void ((partial = null), moved.push(entry)));
+        }
+        for (const entry of await readdir(incoming)) {
+          partial = join(from, entry);
+          await move(join(incoming, entry), partial, () => void ((partial = null), restored.push(entry)));
+        }
+      } catch (error) {
+        // The store as it was: a part copied goes, what came from the backup goes, and what the store held returns.
+        const undo = (/** @type {string} */ path) => rm(path, { recursive: true, force: true }).catch(() => {});
+        if (partial) await undo(partial);
+        for (const entry of restored) await undo(join(from, entry));
+        for (const entry of moved) {
+          await undo(join(from, entry));
+          await move(join(kept, entry), join(from, entry), () => {}).catch(() => {});
+        }
+        throw error;
+      }
+    } finally {
+      await rm(incoming, { recursive: true, force: true }).catch(() => {});
+      releaseLeases(leases);
+    }
+    log(`Restored ${backup} into ${store}; what the store held is in ${kept}.`);
+    return kept;
+  }
+
+  /** A store's path as it is on disk, so that two ways to name one folder are one. @param {string} store */
+  function storeKey(store) {
+    try {
+      return realpathSync.native(store);
+    } catch {
+      return resolve(store);
+    }
   }
 
   /** Removes the copies of channels that are not in use and not about to be. @param {(string | undefined)[]} kept */
@@ -796,6 +890,18 @@ export function createChannelMode(shell) {
       if (!current || settings.sourceMode || givenUp || work?.kind === "switching") return null;
       const places = readyCopy();
       if (!places) return null;
+      // FILE_STORAGE_DIR can name another store before a restart of the Engine alone. One in another format than the
+      // copy writes was never checked or backed up, so the copy does not open it before the app starts again.
+      const store = shell.store();
+      const data = dataFormat(store);
+      if (data !== null && data !== copyFormat(places) && storeKey(store) !== checkedStore) {
+        givenUp = true;
+        why = t("desktop.channel.storeChanged", { label: current.label });
+        const message = why;
+        log(`The store is now ${store}, in format ${data}, which no storage check looked at: not starting the copy.`);
+        shell.whenServerReady(() => tellBuiltIn(message));
+        return null;
+      }
       running = basename(places.folder);
       startedAt = Date.now();
       const start = serverStarts;
@@ -830,7 +936,7 @@ export function createChannelMode(shell) {
      * a second early stop in a row the built-in Engine, with a message.
      * @param {boolean} wasReady @param {number} code @param {string} [lastSaid]
      */
-    stoppedEarly(wasReady, code, lastSaid = "") {
+    async stoppedEarly(wasReady, code, lastSaid = "") {
       const isEarly = !wasReady || (code !== RESTART_EXIT_CODE && Date.now() - startedAt < earlyMs);
       if (!isEarly) {
         early = 0;
@@ -849,6 +955,37 @@ export function createChannelMode(shell) {
           : t("desktop.source.stopped", { folder });
       const message = why;
       const blockedToo = cannotOpen;
+      // The copy changed the data to a format the built-in Engine cannot open, after the app backed it up this run: the
+      // backup can come back before the built-in Engine starts, else nothing could open the data.
+      const data = dataFormat(shell.store());
+      const backup = recovery?.store === storeKey(shell.store()) ? recovery.folder : null;
+      if (backup && current && own?.storageFormat !== undefined && data !== null && data > own.storageFormat) {
+        const answer = await shell.choose({
+          message: t("desktop.channel.restoreQuestion", { label: current.label }),
+          detail: t("desktop.channel.restoreDetail", { label: current.label, reason: message, folder: backup }),
+          buttons: [t("desktop.channel.restoreButton"), t("desktop.button.later")],
+          byItself: true,
+        });
+        if (answer === 0) {
+          try {
+            restoring = restoreBackup(backup);
+            const kept = /** @type {string} */ (await restoring);
+            recovery = null;
+            shell.whenServerReady(() =>
+              shell.tell(t("desktop.channel.restored"), t("desktop.channel.restoredDetail", { folder: kept })),
+            );
+            return true;
+          } catch (error) {
+            shell.whenServerReady(() =>
+              shell.tell(t("desktop.channel.restoreFailed"), t("desktop.channel.backedUpDetail", { folder: backup })),
+            );
+            log(`The backup could not be restored: ${error}`);
+            return true;
+          } finally {
+            restoring = null;
+          }
+        }
+      }
       shell.whenServerReady(() => {
         if (blockedToo && shell.blocked()) return void (givenUp = false);
         tellBuiltIn(message);
@@ -860,6 +997,8 @@ export function createChannelMode(shell) {
     async stop(wait = 0) {
       stopped = true;
       work?.cancel.abort();
+      // A restore is not cut short: the store would be half one, half the other.
+      await restoring?.catch(() => {});
       await Promise.race([work?.ended, new Promise((done) => setTimeout(done, wait))]);
     },
 

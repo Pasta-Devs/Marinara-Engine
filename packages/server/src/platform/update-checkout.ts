@@ -144,6 +144,30 @@ async function isDetachedStagingCheckout(root: string): Promise<boolean> {
   return !isOnStableHistory;
 }
 
+/** Where a checkout keeps the listed branch it followed: its own git config, which no update or clone carries over. */
+const FOLLOWED_BRANCH_KEY = "marinara.followedBranch";
+
+/**
+ * Whether the checkout is on a branch that release-channels.json listed once and no longer lists. Each look at a checkout
+ * on a listed channel other than the built-in ones remembers that branch, so a checkout that a de-listing leaves behind
+ * is told apart from a development branch: it may move to a listed channel, and the page says why it should.
+ */
+export async function isDelistedCheckout(root: string, branch: string | null | undefined): Promise<boolean> {
+  if (!branch || branch === "main" || branch === "master" || branch === "staging") return false;
+  const git = (args: string[]) => execFileAsync("git", ["config", "--local", ...args], { cwd: root, timeout: 5_000 });
+  try {
+    if (getUpdateChannels().some((channel) => channel.branch === branch)) {
+      const { stdout } = await git(["--get", FOLLOWED_BRANCH_KEY]).catch(() => ({ stdout: "" }));
+      if (stdout.trim() !== branch) await git([FOLLOWED_BRANCH_KEY, branch]);
+      return false;
+    }
+    return (await git(["--get", FOLLOWED_BRANCH_KEY])).stdout.trim() === branch;
+  } catch {
+    // No such key, or no git: a branch that is not listed is a development branch, as before.
+    return false;
+  }
+}
+
 export async function getUpdateChannelForCheckout(root: string, branch: string | null | undefined) {
   const listed = branch ? getUpdateChannels().find((channel) => channel.branch === branch) : undefined;
   if (listed) return listed;
@@ -601,8 +625,11 @@ export async function moveCheckoutToUpdateTarget(
   // they cannot reliably merge a remote-tracking branch. A detached
   // checkout is expected there; normal main-branch clones still fast-forward.
   const shouldAttachStagingBranch = channel.id !== "stable" && currentBranch !== channel.branch;
+  // A checkout left on a branch that the list dropped leaves it for Latest Stable even when it is at the same commit.
+  const shouldLeaveBranch =
+    channel.id === "stable" && currentBranch !== null && currentBranch !== channel.branch && currentBranch !== "master";
   try {
-    if (oldHead !== targetHead || shouldAttachStagingBranch) {
+    if (oldHead !== targetHead || shouldAttachStagingBranch || shouldLeaveBranch) {
       if (currentBranch === channel.branch) {
         await execFileAsync("git", ["merge", "--ff-only", targetHead], {
           cwd: root,

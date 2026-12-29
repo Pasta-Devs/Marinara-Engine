@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { syncBuiltinESMExports } from "node:module";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.js";
@@ -10,8 +12,12 @@ import { updatesRoutes } from "../../../packages/server/src/routes/updates.route
 import {
   findUpdateChannel,
   getUpdateChannels,
+  isDelistedCheckout,
+  moveCheckoutToUpdateTarget,
   refreshUpdateChannels,
+  UPDATE_CHANNELS,
 } from "../../../packages/server/src/platform/update-checkout.js";
+import { getApplyAvailability } from "../../../packages/server/src/services/updates/update-check.js";
 import {
   RELEASE_CHANNELS_URL,
   isSafeBranchName,
@@ -327,6 +333,41 @@ try {
     );
   } finally {
     globalThis.fetch = originalFetch;
+  }
+}
+
+// A checkout that followed a listed channel, which the list then dropped, may still move to a listed channel; a branch
+// that was never listed stays a development checkout.
+{
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "marinara-delisted-"));
+  execFileSync("git", ["init", "--quiet", repo]);
+  const listing = (channels: object[]) => async () => new Response(JSON.stringify({ channels }));
+  const playtest = { id: "playtest", branch: "playtest/branch", label: "Playtest", docker: false };
+  try {
+    globalThis.fetch = listing([playtest]);
+    await refreshUpdateChannels(Date.now() + 3 * 60 * 60_000);
+    assert.equal(await isDelistedCheckout(repo, "playtest/branch"), false, "a listed branch is a channel");
+    assert.equal(await isDelistedCheckout(repo, "feat/thing"), false);
+    globalThis.fetch = listing([]);
+    await refreshUpdateChannels(Date.now() + 4 * 60 * 60_000);
+    assert.equal(await isDelistedCheckout(repo, "playtest/branch"), true, "the branch it followed was dropped");
+    assert.equal(await isDelistedCheckout(repo, "feat/thing"), false, "a branch it never followed");
+    for (const branch of ["main", "staging", null]) assert.equal(await isDelistedCheckout(repo, branch), false);
+    const delisted = getApplyAvailability("git", "linux", undefined, true, "playtest/branch", true);
+    assert.notEqual(delisted.applyUnavailableReason, "dev-branch");
+    const developing = getApplyAvailability("git", "linux", undefined, true, "feat/thing", false);
+    assert.equal(developing.applyUnavailableReason, "dev-branch");
+    // Moving to Latest Stable at the commit the dropped branch is on leaves that branch all the same.
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "--allow-empty", "-m", "one");
+    git("checkout", "--quiet", "-b", "playtest/branch");
+    const head = git("rev-parse", "HEAD");
+    await moveCheckoutToUpdateTarget(repo, UPDATE_CHANNELS.stable, "playtest/branch", head, head);
+    assert.equal(git("branch", "--show-current"), "", "the checkout follows no dropped branch");
+    assert.equal(git("rev-parse", "HEAD"), head);
+  } finally {
+    globalThis.fetch = originalFetch;
+    fs.rmSync(repo, { recursive: true, force: true });
   }
 }
 
