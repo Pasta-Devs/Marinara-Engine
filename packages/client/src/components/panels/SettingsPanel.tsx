@@ -7334,6 +7334,8 @@ function AdvancedSettings() {
     onSuccess: (data) => {
       if (data.status === "already_up_to_date") {
         toast.info(data.message);
+        // A move off a dropped branch at the same commit needs no restart, so the check shows where it is now.
+        void updateCheck.refetch();
       } else {
         toast.success(data.message);
       }

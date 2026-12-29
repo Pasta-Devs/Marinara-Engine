@@ -190,12 +190,13 @@ export async function updatesRoutes(app: FastifyInstance) {
         channelDelisted,
         channels: serializeUpdateChannels(installType),
         updateAvailable: channelSwitch || (commitsBehind != null && commitsBehind > 0),
-        channelSwitch,
         commitsBehind: commitsBehind ?? 0,
         installType,
         serverPlatform,
         clientPlatform,
         ...applyAvailability,
+        // The route's own answer: applyAvailability's says only whether a local switch may skip the opt-in.
+        channelSwitch,
       });
     }
 
@@ -212,13 +213,14 @@ export async function updatesRoutes(app: FastifyInstance) {
       ...buildReleasePayload(release, channel),
       updateAvailable:
         channelSwitch || (channel.id === "stable" && versionUpdate) || (commitsBehind != null && commitsBehind > 0),
-      channelSwitch,
       versionUpdate: channel.id === "stable" ? versionUpdate : false,
       commitsBehind: commitsBehind ?? 0,
       installType,
       serverPlatform,
       clientPlatform,
       ...applyAvailability,
+      // The route's own answer: applyAvailability's says only whether a local switch may skip the opt-in.
+      channelSwitch,
       targetRef: channel.targetRef,
       targetCommit: gitInstall ? await resolveGitRef(root, channel.targetRef) : null,
     };
@@ -391,6 +393,8 @@ export async function updatesRoutes(app: FastifyInstance) {
       }
 
       await moveCheckoutToUpdateTarget(root, channel, currentBranch, oldHead, targetHead);
+      // Remembers the listed branch the checkout is on now, so a later drop from the list is told apart.
+      await isDelistedCheckout(root, await getCurrentBranch(root).catch(() => null));
 
       const alreadyUpToDate = oldHead === targetHead;
 

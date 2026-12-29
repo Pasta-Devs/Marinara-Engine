@@ -340,6 +340,11 @@ try {
 // that was never listed stays a development checkout.
 {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "marinara-delisted-"));
+  // The person's own git settings (commit signing, say) stay out of the fixture and of the code under test.
+  const globalConfig = process.env.GIT_CONFIG_GLOBAL;
+  const emptyConfig = `${repo}.gitconfig`;
+  fs.writeFileSync(emptyConfig, "");
+  process.env.GIT_CONFIG_GLOBAL = emptyConfig;
   execFileSync("git", ["init", "--quiet", repo]);
   const listing = (channels: object[]) => async () => new Response(JSON.stringify({ channels }));
   const playtest = { id: "playtest", branch: "playtest/branch", label: "Playtest", docker: false };
@@ -348,6 +353,10 @@ try {
     await refreshUpdateChannels(Date.now() + 3 * 60 * 60_000);
     assert.equal(await isDelistedCheckout(repo, "playtest/branch"), false, "a listed branch is a channel");
     assert.equal(await isDelistedCheckout(repo, "feat/thing"), false);
+    // A list that cannot be read drops nothing.
+    globalThis.fetch = async () => new Response("not json");
+    await refreshUpdateChannels(Date.now() + 3.5 * 60 * 60_000);
+    assert.equal(await isDelistedCheckout(repo, "playtest/branch"), false, "an unreadable list removes no channel");
     globalThis.fetch = listing([]);
     await refreshUpdateChannels(Date.now() + 4 * 60 * 60_000);
     assert.equal(await isDelistedCheckout(repo, "playtest/branch"), true, "the branch it followed was dropped");
@@ -367,7 +376,10 @@ try {
     assert.equal(git("rev-parse", "HEAD"), head);
   } finally {
     globalThis.fetch = originalFetch;
+    if (globalConfig === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = globalConfig;
     fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(emptyConfig, { force: true });
   }
 }
 

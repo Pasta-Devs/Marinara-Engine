@@ -72,8 +72,10 @@ export async function refreshUpdateChannels(now = Date.now()): Promise<UpdateCha
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-    const text = await response.text();
-    return useChannelList(parseReleaseChannelsText(text, APP_VERSION), RELEASE_CHANNELS_URL);
+    const parsed = parseReleaseChannelsText(await response.text(), APP_VERSION);
+    // A list that cannot be read drops no channel: one that a checkout follows would look removed.
+    if (parsed.unreadable) throw new Error(parsed.problems.join("; "));
+    return useChannelList(parsed, RELEASE_CHANNELS_URL);
   } catch (err) {
     logger.warn(err, "[Update] Could not read the list of release channels from GitHub; keeping this install's list");
     return getUpdateChannels();

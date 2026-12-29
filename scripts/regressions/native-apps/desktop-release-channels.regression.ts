@@ -495,7 +495,7 @@ try {
         answers.list = listing;
         const at = "9".repeat(40);
         builtCopy(at, 14);
-        for (const kind of ["later", "moved", "leased", "restored", "flat"] as const) {
+        for (const kind of ["later", "moved", "switched", "leased", "restored", "flat"] as const) {
           const flat = kind === "flat";
           // "restored" and "flat" press Restore, with the store in the data folder's storage folder or the folder itself.
           const dataDir = join(scratch, `restore ${kind}`);
@@ -532,6 +532,22 @@ try {
             assert.equal(await failing.mode.stoppedEarly(false, 1), true);
             assert.deepEqual(questions, []);
             unchanged(other);
+            continue;
+          }
+          if (kind === "switched") {
+            // FILE_STORAGE_DIR changes while the question is open: the backup does not go into the other store.
+            const other = join(scratch, "restore switched store");
+            cpSync(store, other, { recursive: true });
+            failing.shell.choose = async ({ message }: { message: string }) => {
+              questions.push(message);
+              failing.shell.store = () => other;
+              return 0;
+            };
+            assert.equal(await failing.mode.stoppedEarly(false, 1), true);
+            assert.equal(questions.length, 1);
+            unchanged(other);
+            unchanged(store);
+            assert.match(failing.told.at(-1) ?? "", /could not be restored/u);
             continue;
           }
           // An Engine that holds the store, one whose lease has no record yet: nothing moves.

@@ -394,11 +394,12 @@ export function createChannelMode(shell) {
     const backup = join(backups, `before-${channel.id}-${stamp}`);
     show(t("desktop.channel.backingUp"), 1);
     log(`The data is in format ${data}, and ${channel.branch} writes ${format}: copying ${store} to ${backup}.`);
+    // The folder copied is the one the backup belongs to, even if a link to the store changes meanwhile.
+    const from = storeKey(store);
     try {
       // The store itself, where a link to it leads, and the files behind every link in it: a backup that shares no file
       // with the data. With FILE_STORAGE_DIR=. the store is the data folder and holds the backups, which stay out.
-      const from = realpathSync(store);
-      const skipped = resolve(realpathSync(dirname(backups)), basename(backups));
+      const skipped = resolve(storeKey(dirname(backups)), basename(backups));
       for (const name of await readdir(from)) {
         if (name === ".writer-lease" || resolve(from, name) === skipped) continue;
         await cp(join(from, name), join(backup, name), {
@@ -418,7 +419,7 @@ export function createChannelMode(shell) {
       throw new SourceError("other", t("desktop.channel.backupFailed", { detail: String(error) }));
     }
     backedUp = backup;
-    checkedStore = storeKey(store);
+    checkedStore = from;
     // One after a second change of format is too new for the built-in Engine too: then the older backup stays the one.
     if (own?.storageFormat !== undefined && data <= own.storageFormat)
       recovery = { folder: backup, store: checkedStore };
@@ -427,14 +428,18 @@ export function createChannelMode(shell) {
   /**
    * Puts back the store that `backup` holds, after a copy changed it to a format the built-in Engine cannot open. Nothing
    * is deleted: what the store held moves into a folder beside the backup first. Runs while no server runs.
-   * @param {string} backup @returns {Promise<string>} Where the replaced data went.
+   * @param {string} backup @param {string} from The store the backup is a copy of, as storeKey names it.
+   * @returns {Promise<string>} Where the replaced data went.
    */
-  async function restoreBackup(backup) {
+  async function restoreBackup(backup, from) {
     const store = shell.store();
-    const from = realpathSync(store);
+    // FILE_STORAGE_DIR can change while the question is open: the backup goes only into the store it came from.
+    if (storeKey(store) !== from) throw new Error(`the storage folder is now ${store}`);
     const backups = dirname(backup);
-    const skipped = resolve(realpathSync(dirname(backups)), basename(backups));
-    // No Engine may have the store open meanwhile: one started by hand, say, while the question was open.
+    const skipped = resolve(storeKey(dirname(backups)), basename(backups));
+    // No Engine may have the store open meanwhile: one started by hand, say, while the question was open. After a crash
+    // in the middle the lease stays, so no Engine opens a store that is half one, half the other; the server's refusal
+    // names the lease, and both the backup and `kept` are whole.
     const leases = takeLeases(from, [from], from);
     if (!leases) throw new Error(`another Engine has ${store} open`);
     const stamp = new Date().toISOString().replaceAll(":", "-").replace(/\..*$/u, "");
@@ -481,11 +486,18 @@ export function createChannelMode(shell) {
         const undo = (/** @type {string} */ path) => rm(path, { recursive: true, force: true }).catch(() => {});
         if (partial) await undo(partial);
         for (const entry of restored) await undo(join(from, entry));
+        // What did not come back whole stays in `kept`, and the message names it.
+        let whole = true;
         for (const entry of moved) {
           await undo(join(from, entry));
-          await move(join(kept, entry), join(from, entry), () => {}).catch(() => {});
+          // A folder that could be removed only in part keeps the rest: the missing files come back beside it.
+          await move(join(kept, entry), join(from, entry), () => {}).catch(() =>
+            cp(join(kept, entry), join(from, entry), { recursive: true, errorOnExist: false, force: false }).catch(
+              () => void (whole = false),
+            ),
+          );
         }
-        throw error;
+        throw Object.assign(new Error(String(error), { cause: error }), { kept: whole ? null : kept });
       }
     } finally {
       await rm(incoming, { recursive: true, force: true }).catch(() => {});
@@ -958,7 +970,8 @@ export function createChannelMode(shell) {
       // The copy changed the data to a format the built-in Engine cannot open, after the app backed it up this run: the
       // backup can come back before the built-in Engine starts, else nothing could open the data.
       const data = dataFormat(shell.store());
-      const backup = recovery?.store === storeKey(shell.store()) ? recovery.folder : null;
+      const chosen = recovery?.store === storeKey(shell.store()) ? recovery : null;
+      const backup = chosen?.folder ?? null;
       if (backup && current && own?.storageFormat !== undefined && data !== null && data > own.storageFormat) {
         const answer = await shell.choose({
           message: t("desktop.channel.restoreQuestion", { label: current.label }),
@@ -968,7 +981,7 @@ export function createChannelMode(shell) {
         });
         if (answer === 0) {
           try {
-            restoring = restoreBackup(backup);
+            restoring = restoreBackup(backup, /** @type {{ store: string }} */ (chosen).store);
             const kept = /** @type {string} */ (await restoring);
             recovery = null;
             shell.whenServerReady(() =>
@@ -976,9 +989,11 @@ export function createChannelMode(shell) {
             );
             return true;
           } catch (error) {
-            shell.whenServerReady(() =>
-              shell.tell(t("desktop.channel.restoreFailed"), t("desktop.channel.backedUpDetail", { folder: backup })),
-            );
+            const left = /** @type {{ kept?: string | null }} */ (error).kept;
+            const detail = left
+              ? t("desktop.channel.restoreFailedDetail", { folder: left })
+              : t("desktop.channel.backedUpDetail", { folder: backup });
+            shell.whenServerReady(() => shell.tell(t("desktop.channel.restoreFailed"), detail));
             log(`The backup could not be restored: ${error}`);
             return true;
           } finally {
@@ -992,6 +1007,9 @@ export function createChannelMode(shell) {
       });
       return true;
     },
+
+    /** Whether the backup is being put back, which a quit waits for. */
+    restoring: () => restoring !== null,
 
     /** Ends what runs. @param {number} [wait] */
     async stop(wait = 0) {
