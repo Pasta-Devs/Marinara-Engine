@@ -171,7 +171,7 @@ An avatar is the picture shown for the character in chat and in your library.
 1. Click the avatar tile in the editor header.
 2. Pick an image file. The new picture appears right away.
 
-You can also upload, generate or edit the avatar from the picture in the **Basics** section. Once a character has an avatar, use the crop tool there to move or zoom the picture inside its circle, or to remove the avatar.
+You can also upload, generate, edit or remove the avatar in the **Basics** section. To crop it, click the picture there, drag the square or its corners, then click **Done**.
 
 ### Generate an avatar with AI
 
