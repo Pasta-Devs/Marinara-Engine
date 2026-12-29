@@ -23,7 +23,7 @@ Avant de commencer : les polices se placent dans un dossier sur le serveur. Le s
 
 1. Clique sur **Ouvrir le dossier des polices**, à côté du menu déroulant **Font**. Cela ouvre `data/fonts/` dans l'explorateur de fichiers de l'ordinateur serveur, pas sur l'appareil que tu utilises. Depuis un téléphone ou un second ordinateur, repère toi-même le dossier `data/fonts/` du serveur.
 2. Copie ton fichier de police dedans.
-3. Recharge Marinara, puis va dans **Settings → Appearance → Text & Scale** (Paramètres → Apparence → Texte et échelle).
+3. Va dans **Settings → Appearance → Text & Scale** (Paramètres → Apparence → Texte et échelle).
 4. Ouvre le menu déroulant **Font**. Ta police figure dans la liste.
 5. Sélectionne-la. Le texte de l'application change aussitôt.
 

@@ -161,7 +161,7 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 
 同一台电脑上的服务器可以直接使用。网络中另一台电脑上的服务器会被拒绝，除非你在 `.env` 中设置 `STT_LOCAL_URLS_ENABLED=true`（参见[服务器配置参考](../CONFIGURATION.md)）。
 
-如果没有成功：请阅读 **Test** 下方的消息。“Could not reach the speech-to-text server” 表示地址错误或服务器已关闭。提到 `STT_LOCAL_URLS_ENABLED` 的消息表示服务器位于另一台电脑上。数字来自你的服务器：401 通常表示 API 密钥错误，404 表示地址或模型名称错误。如果通话仍在使用 Local Whisper，请删除 **Server URL** 再重新输入：旧版本保存的地址可能仍处于关闭状态。如果还是不行，请从 **Agents → Agent Organizer** 更新 Calls。
+如果没有成功：请阅读 **Test** 下方的消息。“Could not reach the speech-to-text server” 表示地址错误或服务器已关闭。提到 `STT_LOCAL_URLS_ENABLED` 的消息表示服务器位于另一台电脑上。数字来自你的服务器：401 通常表示 API 密钥错误，404 表示地址或模型名称错误。如果 **Server URL** 下方显示“Calls use Local Whisper, not this server.”，请点击 **Use this server**：旧版本保存的地址可能仍处于关闭状态。如果通话仍在使用 Local Whisper，请从 **Agents → Agent Organizer** 更新 Calls。
 
 ## 设置与默认值
 

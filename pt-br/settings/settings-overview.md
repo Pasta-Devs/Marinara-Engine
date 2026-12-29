@@ -57,7 +57,7 @@ Cada seção da aba **General** fica em **Settings → General**.
 | **Chat Help button** | Mostra o botão **Help** nos chats de Conversation, Roleplay e Game. Padrão: ativado. |
 | **Show Android status bar** | Mantém a hora, a bateria e os ícones de notificação visíveis acima do Marinara. Funciona só no aplicativo Android. Padrão: desativado. |
 | **Achievements** | Acompanha as conquistas, mostra os avisos de desbloqueio e o favorito e o widget da tela inicial. Veja [Conquistas](../home/achievements.md). Padrão: ativado. |
-| **Music Player** | Mostra o Music Player compacto. Ele precisa do agente **Music DJ**, de **Agents → Agent Organizer**, e fica esmaecido até você instalá-lo. Veja [Música](../media/music.md). Padrão: ativado. |
+| **Music Player** | Mostra o Music Player compacto. Ele precisa do agente **Music DJ** ou **Procedural Music**, de **Agents → Agent Organizer**, e fica esmaecido até você instalar um deles. Veja [Música](../media/music.md). Padrão: ativado. |
 
 Abra **General → Search and Professor Mari** para ajustar essas opções no próprio painel. Os botões de configurações da busca e da Mari abrem os mesmos controles em janelas próprias. Veja [Professor Mari](../home/professor-mari.md).
 

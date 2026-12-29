@@ -23,7 +23,7 @@ Bevor du anfängst: Schriftarten kommen in einen Ordner auf dem Server. Der Serv
 
 1. Klick neben dem Dropdown-Menü **Schriftart** auf **Schriftenordner öffnen**. Damit öffnet sich `data/fonts/` im Dateimanager des Server-Rechners, nicht auf dem Gerät, das du gerade benutzt. Vom Handy oder einem zweiten Rechner aus musst du den Ordner `data/fonts/` des Servers selbst suchen.
 2. Kopiere deine Schriftdatei hinein.
-3. Lade Marinara neu und geh dann zu **Settings → Appearance → Text & Scale**.
+3. Geh zu **Settings → Appearance → Text & Scale**.
 4. Öffne das Dropdown-Menü **Font**. Deine Schriftart steht in der Liste.
 5. Wähle sie aus. Der Text der App ändert sich sofort.
 

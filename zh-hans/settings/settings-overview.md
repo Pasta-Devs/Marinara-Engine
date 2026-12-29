@@ -59,7 +59,7 @@
 | **Chat Help button** | 在 Conversation、Roleplay 和 Game 聊天中显示 **Help** 按钮。默认值：开启。 |
 | **Show Android status bar** | 让时间、电量和通知图标始终显示在 Marinara 上方。仅在 Android 应用中生效。默认值：关闭。 |
 | **Achievements** | 记录成就，显示解锁提示，以及首页书签和小组件。参见[成就](../home/achievements.md)。默认值：开启。 |
-| **Music Player** | 显示紧凑的音乐播放器。它需要先从 **Agents → Agent Organizer** 中安装 **Music DJ** 智能体，安装之前一直是灰显状态。参见[音乐](../media/music.md)。默认值：开启。 |
+| **Music Player** | 显示紧凑的音乐播放器。它需要先从 **Agents → Agent Organizer** 中安装 **Music DJ** 或 **Procedural Music** 智能体，安装其中一个之前一直是灰显状态。参见[音乐](../media/music.md)。默认值：开启。 |
 
 打开 **General → Search and Professor Mari**，就能在这里修改设置。点击 Search 或 Mari 里的设置按钮，也能在各自的窗口打开同一组设置。参见 [Professor Mari](../home/professor-mari.md)。
 

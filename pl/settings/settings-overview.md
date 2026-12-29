@@ -59,7 +59,7 @@ Każda sekcja zakładki **General** leży w **Settings → General**.
 | **Chat Help button** (przycisk pomocy czatu) | Pokazuje przycisk **Help** w czatach Conversation, Roleplay i Game. Domyślnie: włączone. |
 | **Show Android status bar** (pokaż pasek stanu Androida) | Zostawia widoczne nad aplikacją godzinę, baterię i ikony powiadomień. Działa tylko w aplikacji na Androida. Domyślnie: wyłączone. |
 | **Achievements** (osiągnięcia) | Śledzi osiągnięcia, pokazuje powiadomienia o odblokowaniu oraz zakładkę i widget na ekranie głównym. Zobacz [Osiągnięcia](../home/achievements.md). Domyślnie: włączone. |
-| **Music Player** (odtwarzacz muzyki) | Pokazuje kompaktowy odtwarzacz muzyki. Wymaga agenta **Music DJ** z sekcji **Agents → Agent Organizer** i pozostaje wyszarzony, dopóki go nie zainstalujesz. Zobacz [Music DJ: Spotify, YouTube i muzyka lokalna](../media/music.md). Domyślnie: włączone. |
+| **Music Player** (odtwarzacz muzyki) | Pokazuje kompaktowy odtwarzacz muzyki. Wymaga agenta **Music DJ** lub **Procedural Music** z sekcji **Agents → Agent Organizer** i pozostaje wyszarzony, dopóki nie zainstalujesz jednego z nich. Zobacz [Music DJ: Spotify, YouTube i muzyka lokalna](../media/music.md). Domyślnie: włączone. |
 
 Otwórz **General → Search and Professor Mari**, żeby zmienić te ustawienia na miejscu. Przyciski ustawień w oknach wyszukiwania i Mari otwierają te same opcje w osobnych oknach. Zobacz [Professor Mari, twoja asystentka w aplikacji](../home/professor-mari.md).
 

@@ -57,7 +57,7 @@ Chaque section de l'onglet **General** est dans **Settings → General**.
 | **Chat Help button** | Affiche le bouton **Help** dans les chats Conversation, Roleplay et Game. Par défaut : activé. |
 | **Show Android status bar** | Garde l'heure, la batterie et les icônes de notification visibles au-dessus de Marinara. Fonctionne seulement dans l'application Android. Par défaut : désactivé. |
 | **Achievements** | Suit les succès, affiche les avis de déblocage, le marque-page Home et le widget. Voir [Succès](../home/achievements.md). Par défaut : activé. |
-| **Music Player** | Affiche le lecteur de musique compact. Il a besoin de l'agent **Music DJ** de **Agents → Agent Organizer**, et reste grisé tant que tu ne l'as pas installé. Voir [Musique](../media/music.md). Par défaut : activé. |
+| **Music Player** | Affiche le lecteur de musique compact. Il a besoin de l'agent **Music DJ** ou **Procedural Music** de **Agents → Agent Organizer**, et reste grisé tant que tu n'as installé ni l'un ni l'autre. Voir [Musique](../media/music.md). Par défaut : activé. |
 
 Ouvre **General → Search and Professor Mari** pour modifier ces réglages sur place. Les boutons de réglage dans Search et Mari ouvrent les mêmes options dans leurs fenêtres respectives. Voir [Professor Mari](../home/professor-mari.md).
 

@@ -128,7 +128,7 @@ Music DJ는 처음 찾은 폴더를 씁니다. 이 채팅의 폴더, 캐릭터�
 
 ## 음악 플레이어 사용하기
 
-**Music Player**는 데스크톱에서는 상단 바의 배지로, 모바일에서는 끌어서 옮길 수 있는 위젯으로 표시됩니다. 표시하거나 숨기려면 **Settings → General → App Behavior**(설정 → 일반 → 앱 동작)를 열고 **Music Player**를 켜거나 끄세요. 기본값은 켜짐입니다. Music DJ를 설치하기 전에는 이 스위치가 꺼진 채로 있고 플레이어도 표시되지 않습니다.
+**Music Player**는 데스크톱에서는 상단 바의 배지로, 모바일에서는 끌어서 옮길 수 있는 위젯으로 표시됩니다. 표시하거나 숨기려면 **Settings → General → App Behavior**(설정 → 일반 → 앱 동작)를 열고 **Music Player**를 켜거나 끄세요. 기본값은 켜짐입니다. Music DJ나 Procedural Music을 설치하기 전에는 이 스위치가 꺼진 채로 있고 플레이어도 표시되지 않습니다.
 
 새 프로필에서는 소스가 **YouTube**로 시작합니다. 플레이어의 원형 소스 전환 버튼(툴팁 "Switch to ... player"), 편집기의 **Music Player** 버튼, 채팅의 **Music DJ** 설정에서 바꿀 수 있습니다.
 

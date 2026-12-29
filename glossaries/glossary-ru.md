@@ -1190,3 +1190,68 @@ Places that a native reader should look at first:
 - Older Russian mistakes, not changed: chat.settings.makeVersion.weather.clear is "Очистить" (should be "Ясно"); ui.agents.agenteditor.trackerDataMode.pick is "Пипетка" (should be "Выбрать"); mari.needsYou.then.install, file, held, delete_one and delete_other name buttons in English although the buttons are Russian.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Pre-Generation / Parallel / Post-Processing = Перед генерацией / Параллельно / Постобработка
+- Trigger Cadence = Интервал запуска
+- Latest Stable = Последняя стабильная (Staging/UAT stays)
+- Chat History / Recent History / Chat Summary = История чата / Недавняя история / Сводка чата
+- Memory Recall (marker and section) = Извлечение воспоминаний
+- Character Info / Agent Data / Recalled Scenes = Сведения о персонаже / Данные агентов / Вспомненные сцены
+- Lorebook Marker (All / Before / After) = Маркер лорбука (все / до / после)
+- Docked / Floating (thoughts) = Закрепленные / Плавающие
+- Linear / Bubbles (conversation layout) = Строки / Пузыри
+- Tracker size Compact / Standard / Expanded = Компактный / Стандартный / Расширенный
+- None / Glued Side Panel (avatars) = Нет / Приклеенная боковая панель
+- Active & Hovered = Активный и под курсором
+- Classic Dialogue Box = Классическое диалоговое окно
+- History Above Dialogue Box = История над диалоговым окном
+- Custom Music (player and mode) = Своя музыка
+- AND Any / AND All / NOT All / NOT Any = И любой / И все / НЕ все / НЕ любой
+- Retry Failed Agents = Повторить агентов с ошибками
+- Discard scene / Keep scene = Отменить сцену / Оставить сцену
+- Backfill = дозаполнение
+- Card colours: Accent / Display / Surface / Material / Glow = Акцент / Надписи / Поверхность / Материал / Свечение
+- Card stages Ambient / Haze / Plain / Spotlight = Рассеянная / Дымка / Простая / Прожектор
+- Card finishes Soft / Crisp / Vivid = Мягкая / Четкая / Яркая
+- Sprite editor Wand / Nudge / Gap / Clean = Палочка (Волшебная палочка in messages) / Сдвиг / Зазор / Очистка
+- Prompt override Custom active / Custom paused = Свой включен / Свой приостановлен
+- Direction (narration badge) = Ремарка
+- Special (combat action) = Прием
+- Natural moments (schedule) = Естественные поводы
+- Name / Dialogue / Box Color = Цвет имени / Цвет реплик / Цвет блока
+- Attributes / Pool = Атрибуты / Запас
+- Cross-Post = Пересылка в другой чат
+- Haptics = Тактильные устройства
+- Reputation Devoted ... Enemy = Преданность, Союз, Дружелюбие, Нейтралитет, Неприязнь, Враждебность, Вражда
+- Choice blocks = Блоки выбора
+- Agent Organizer = Организатор агентов (older labels unified to it)
+- Shuffle = Shuffle (two older labels "Случайный выбор" changed back, because every other text says Shuffle)
+- GM / Game Master = ведущий everywhere
+- Party (game) = Отряд (older help title "Группа" corrected)
+
+Places that a native reader should look at first:
+
+- mari.table.*: the forms are nominative for one, genitive singular for few, genitive plural for many and other, so they fit after a number. Shown alone as a label they may look odd.
+- ui.game.gamejournal.reputation*: nouns (Преданность ... Вражда) were chosen so they need no gender. Check them beside a character's name.
+- ui.game.gamecombatui.actionSpecial: "Прием" for Special is a choice.
+- game.narration.badge.direction: "Ремарка" (stage direction) for Direction is a choice.
+- ui.game.tacticalcombatui.range: "Дал." is an abbreviation of дальность for Rng. Check that it is understood.
+- ui.game.gamesetupwizard.difficulties.hard: "Высокая" agrees with сложность. "Сложная" would also work.
+- ui.ui.trackercardcolorcontrols.display and the stage and finish names: "Надписи", "Рассеянная", "Прожектор" and the others are free choices. Check them on the screen.
+- ui.lorebooks.lorebookentryrow.logicNotAny: "НЕ любой" follows the English logic, but it can be read as "not just any". "Ни один" would be clearer but breaks the pattern of the four labels.
+- ui.trackerPanel.charactertrackercard.portraitPlaceholder and ui.trackerPanel.personaportraitstage.portraitPlaceholder: "Заглушка портрета" is a little technical.
+- chat.notifications.sentYouAMessage, notifications.message.title, generation.sceneStarted, game.party.joined and game.party.left: names are placed so that no gender or case is needed, which is sometimes less lively than the English.
+- desktop.channel.* and settings.desktopChannel.*: the name "Последняя стабильная" is quoted inside sentences. Check that it reads well there.
+- game.combat.ruleset.preferenceIgnored and preferencePositions: Turn-Based and Narrated stay in English, as in the rest of the interface, while Tactical is "Тактический". The three names look mixed.
+- chat.advancedMemory.*: Advanced Memory Recall is "Расширенный поиск воспоминаний", the activity Advanced Recall is "Расширенное извлечение воспоминаний", Advanced Memory mostly stays in English, and one message says "Расширенная память". These older choices were left as they are, but one name would be better.
+- ui.chat.conversationview.typing, awayRepliesSoon and busyRepliesLater: singular or plural verb depends on the number of names, and {{name}} may hold several names.
+- About 80 older texts still have the letter ё, a few long dashes or «» quotes. They were left alone as a matter of style.
+- The four older forms like "(а)" for characters, not for the user, were left alone where they occur.
+
+These are translation choices, not a native-reader review.

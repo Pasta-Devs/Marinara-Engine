@@ -978,3 +978,71 @@ Places that a native reader should look at first:
 - home.professorMari.widgetDescription and widgetDescriptionTouch say 'perdido', which gives the user a gender
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = Frecuencia de activación
+- Latest Stable = Última versión estable
+- build = Compilación
+- Docked / Floating = Acoplado / Flotante
+- Compact / Standard / Expanded = Compacto / Estándar / Ampliado
+- Glued Side Panel = Panel lateral pegado
+- None (avatars) = Ninguno
+- Small Circles / Rectangles = Círculos / Rectángulos pequeños
+- Classic Dialogue Box = Cuadro de diálogo clásico
+- History Above Dialogue Box = Historial sobre el cuadro de diálogo
+- Active & Hovered / Every Row = Activo y bajo el cursor / Todas las filas
+- Bubbles / Linear = Burbujas / Lineal
+- Straight / Typographic = Rectas / Tipográficas
+- Chat History / Chat Summary (markers) = Historial del chat / Resumen del chat
+- Dialogue Examples = Ejemplos de diálogo
+- Agent Data / Character Info = Datos de agentes / Información del personaje
+- Lorebook Marker (All/After/Before) = Marcador de lorebook (todo/después/antes)
+- Custom Music = Música personalizada
+- Popular NSFW = NSFW popular
+- Result types: Character Tracker / Custom Tracker / Persona Stats / Game State = Tracker de personajes / Tracker personalizado / Estadísticas de la persona / Estado de la partida (Inventory Tracker in the same list now Tracker de inventario)
+- Frontend Style / Prompt Patch / Text Rewrite / Context Injection = Estilo de la interfaz / Parche del prompt / Reescritura de texto / Inyección de contexto
+- Image Appearance Override = Aspecto alternativo para imágenes
+- choice block = Bloque de opciones
+- Last Card = Last Card (kept, as in the guides); 8-Ball Pool = Billar bola 8
+- Cross-Post = Publicación cruzada; Haptics = Hápticos
+- talkativeness styles = Equilibrada / Discreta / Poco frecuente / Sociable / Muy frecuente
+- Emotes = Expresiones
+- memory chunk = fragmento de memoria
+- Writer / Misc = Escritura / Varios
+- reputations = Devoto / Aliado / Amistoso / Neutral / Poco amistoso / Hostil / Enemigo
+- Heads / Tails = Cara / Cruz
+- Strict lore / Lore + AI = Trasfondo estricto / Trasfondo + IA
+- Standalone narrator = Narrador independiente
+- Relationship Meter = Medidor de relación
+- classes = Arquero / Guerrero / Sanador / Caballero / Mago / Pícaro
+- Rng = Alc.
+- AND Any / AND All / NOT All / NOT Any = Y cualquiera / Y todas / Y NO todas / Y ninguna
+- Checkboxes / Dropdown / Listbox / Radios = Casillas / Desplegable / Cuadro de lista / Botones de opción
+- Card paint: Accent / Display / Surface / Glow / Stage = Acento / Rótulos / Superficie / Brillo / Fondo
+- Idle loop / Talking loop = Bucle en reposo / Bucle hablando
+- voice preview = muestra
+- Embedding provider = Proveedor de embeddings
+- Agent Organizer = Agent Organizer (kept in English)
+
+Places that a native reader should look at first:
+
+- agents.cadence.*: 'Frecuencia de activación' for Trigger Cadence, may be read as how often keywords fire
+- chat.actions.* backfill: 'procesamiento de pendientes' is a paraphrase
+- game.narration.badge.*: 'Se une' (Joins) and 'Dirección' (cinematic direction) are short labels without context
+- ui.ui.trackercardcolorcontrols.display: 'Rótulos' for the color of names and headings is a free choice
+- ui.dice.coin.*: 'Cara/Cruz' is regional (Mexico says águila/sol, others cara/sello)
+- ui.chat.conversationview.busyRepliesLater_*: reworded to 'tiene cosas que hacer' so the character gets no gender
+- ui.game.gamesetupwizard.tones.campy: 'Camp' may be unknown to some readers
+- ui.lorebooks.lorebookentryrow.logic*: 'Y ninguna' / 'Y NO todas' should be read together with the key fields
+- ui.chat.conversationcommands.lastCard and eightBallPool: 'Last Card' stays English like the game's own window, but 8-Ball Pool is translated
+- ui.game.gamejournal.reputation* and ui.game.tacticalcombatui.class.*: masculine words for characters of any gender
+- game.combat.ruleset.event.shiftCrash: rules term ('hacer colapsar la iniciativa'), a player should confirm it
+- ui.chat.characterscheduleeditormodal.delayWhileYouReBusy / delayWhileYouReAway: 'Retraso si tu estado es Ocupado / Ausente' avoids a gender but is indirect
+- navigation.sidebarHelp.chats, .presets, .trackerPanel and chat.help.mode.*: rewritten so that mode names, tabs and Panel de trackers match the interface; please read once
+
+These are translation choices, not a native-reader review.

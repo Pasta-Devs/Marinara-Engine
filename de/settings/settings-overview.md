@@ -57,7 +57,7 @@ Jeder Abschnitt des Tabs **General** liegt unter **Settings → General**.
 | **Chat Help button** | Zeigt die Schaltfläche **Help** in Conversation-, Roleplay- und Game-Chats. Standard: an. |
 | **Show Android status bar** | Lässt Uhrzeit, Akkustand und Benachrichtigungssymbole über Marinara sichtbar. Wirkt nur in der Android-App. Standard: aus. |
 | **Achievements** | Zählt Errungenschaften, zeigt Hinweise zur Freischaltung sowie das Lesezeichen und das Widget auf dem Home-Bildschirm. Siehe [Errungenschaften](../home/achievements.md). Standard: an. |
-| **Music Player** | Zeigt den kompakten Music Player. Er braucht den Agenten **Music DJ** unter **Agents → Agent Organizer** und bleibt ausgegraut, bis du ihn installierst. Siehe [Musik](../media/music.md). Standard: an. |
+| **Music Player** | Zeigt den kompakten Music Player. Er braucht den Agenten **Music DJ** oder **Procedural Music** unter **Agents → Agent Organizer** und bleibt ausgegraut, bis du einen davon installierst. Siehe [Musik](../media/music.md). Standard: an. |
 
 Öffne **General → Search and Professor Mari**, um diese Einstellungen direkt dort zu ändern. Über die Einstellungsschaltflächen in Search und Mari öffnest du dieselben Einstellungen in eigenen Fenstern. Siehe [Professor Mari](../home/professor-mari.md).
 

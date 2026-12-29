@@ -1157,3 +1157,79 @@ Places that a native reader should look at first:
 - The present interface mixes 'integrado' and 'embutido' for 'built-in'; I used 'Embutidos' for the Connections tab, because most of that area and its guides do
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = Frequência de acionamento
+- Latest Stable = Última versão estável
+- build = Compilação
+- concurrency limit = limite de requisições simultâneas
+- Docked / Floating = Acoplado / Flutuante
+- Compact / Standard / Expanded = Compacto / Padrão / Ampliado
+- Glued Side Panel = Painel lateral colado
+- None (avatars) = Nenhum
+- Small Circles / Rectangles = Círculos / Retângulos pequenos
+- Classic Dialogue Box = Caixa de diálogo clássica
+- History Above Dialogue Box = Histórico acima da caixa de diálogo
+- Active & Hovered / Every Row = Ativo e sob o cursor / Todas as linhas
+- Bubbles / Linear = Balões / Linear
+- Straight / Typographic = Retas / Tipográficas
+- Chat History / Chat Summary (markers) = Histórico do chat / Resumo do chat
+- Dialogue Examples = Exemplos de diálogo
+- Agent Data / Character Info = Dados dos agentes / Informações do personagem
+- Lorebook Marker (All/After/Before) = Marcador de lorebook (tudo/depois/antes)
+- Memory Recall (marker) = Recuperação de memórias
+- Custom Music = Música personalizada
+- Popular NSFW = NSFW populares
+- Result types: Character Tracker / Custom Tracker / Persona Stats / Game State = Tracker de personagens / Tracker personalizado / Status da persona / Estado do jogo (Inventory Tracker in the same list now Tracker de inventário)
+- Frontend Style / Prompt Patch / Text Rewrite / Context Injection = Estilo da interface / Alteração no prompt / Reescrita de texto / Inserção de contexto
+- Image Appearance Override = Aparência alternativa nas imagens
+- choice block = Bloco de escolhas
+- party card = card de grupo
+- Last Card = Last Card (kept, as in the guides); 8-Ball Pool = Sinuca bola 8
+- Cross-Post = Publicação cruzada; Haptics = Hápticos
+- talkativeness styles = Equilibrada / Discreta / Rara / Sociável / Muito frequente
+- Emotes = Expressões
+- memory chunk = bloco de memória
+- Writer / Misc = Escrita / Diversos
+- reputations = Devoto / Aliado / Amigável / Neutro / Pouco amigável / Hostil / Inimigo
+- Heads / Tails = Cara / Coroa
+- Strict lore / Lore + AI = Lore estrito / Lore + IA
+- Standalone narrator = Narrador independente
+- Place target = Quantidade de lugares
+- tones = Camp / Cômico / Sombrio / Cru / Heroico / Sério / Lúdico
+- classes = Arqueiro / Guerreiro / Curandeiro / Cavaleiro / Mago / Ladino
+- Rng = Alc.
+- Gauge / Counter / Timer / Relationship Meter = Medidor / Contador / Temporizador / Medidor de relacionamento
+- AND Any / AND All / NOT All / NOT Any = E qualquer uma / E todas / E NÃO todas / E nenhuma
+- Checkboxes / Dropdown / Listbox / Radios = Caixas de seleção / Menu suspenso / Caixa de lista / Botões de opção
+- Card paint: Accent / Display / Surface / Glow = Destaque / Títulos / Superfície / Brilho; stage options = Ambiente / Névoa / Liso / Holofote
+- Idle loop / Talking loop = Loop de espera / Loop de fala
+- voice preview = prévia da voz
+- Embedding provider = Provedor de embeddings
+- Agent Organizer = Agent Organizer (kept in English)
+
+Places that a native reader should look at first:
+
+- ui.panels.appearancesettings.avatarGluedSidePanel: 'Painel lateral colado' is literal
+- ui.panels.appearancesettings.thoughtBubblesDocked / Floating: singular masculine to agree with 'Modo de exibição'
+- ui.ui.trackercardcolorcontrols.display: 'Títulos' for the color of names and headings is a free choice
+- ui.ui.trackercardcolorcontrols.stage*: 'Palco' is kept from the present text; 'Fundo' may be clearer
+- ui.game.gamesetupwizard.tones.campy ('Camp') and .whimsical ('Lúdico')
+- ui.game.gamesetupwizard.buildFromLoreStrict: 'Lore estrito' treats lore as masculine and is a little stiff
+- ui.chat.characterscheduleeditormodal.afterBusy: 'Depois da correria' is free (the moment after work or study)
+- ui.chat.characterscheduleeditormodal.checkInStyle.*: 'Loquacidade rara / discreta' follows the existing word loquacidade but is formal
+- ui.chat.conversationview.busyRepliesLater_*: 'tem outras coisas para fazer' avoids giving the character a gender
+- ui.chat.conversationcommands.eightBallPool: 'Sinuca bola 8'; the guides write 'sinuca 8-Ball Pool'
+- ui.chat.conversationmessage.incomingCall: 'Chamada recebida' follows the existing text but can also mean an answered call
+- game.narration.badge.*: 'Entra no grupo' and 'Direção' are short labels without context
+- ui.lorebooks.lorebookentryrow.logic*: should be read together with the key fields
+- game.combat.ruleset.event.shiftCrash: rules term ('derrubar a iniciativa'), a player should confirm it
+- ui.game.gamejournal.reputation* and ui.game.tacticalcombatui.class.*: masculine words for characters of any gender
+- Older texts still mix 'app' and 'aplicativo' (desktop.channel.*, settings.search.*); only the rewritten ones now say 'aplicativo'
+
+These are translation choices, not a native-reader review.
