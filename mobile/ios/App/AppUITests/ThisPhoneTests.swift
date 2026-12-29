@@ -369,7 +369,7 @@ final class ThisPhoneTests: QCTestCase {
         try waitFor("the link, with no welcome over it", timeout: 30) {
             try js(
                 "const welcome = [...document.querySelectorAll('button')].find((one) => one.getClientRects().length && "
-                    + "['Skip Tutorial', 'No', 'Got it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
+                    + "['Skip Tutorial', 'No', 'Got it', 'Keep it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
                     + "const link = document.querySelector('a[href=\(quote(change))]'); link?.scrollIntoView({ block: 'center' }); "
                     + "return link?.innerText.trim()"
             ) as? String == link
@@ -384,7 +384,7 @@ final class ThisPhoneTests: QCTestCase {
                 "const name = (one) => (one.getAttribute('aria-label') || one.innerText).trim(); const click = (what, names) => "
                     + "{ const one = [...document.querySelectorAll(what)].find((one) => one.getClientRects().length && "
                     + "names.includes(name(one))); one?.click(); return !!one }; "
-                    + "if (click('button', ['Skip Tutorial', 'No', 'Got it'])) return false; "
+                    + "if (click('button', ['Skip Tutorial', 'No', 'Got it', 'Keep it'])) return false; "
                     + "const icons = document.querySelector('#settings-control-app-icon'); "
                     + "if (icons?.getClientRects().length) { icons.scrollIntoView({ block: 'center' }); return true } "
                     + "const topic = document.querySelector('#settings-topic-app-style'); topic?.click(); "
