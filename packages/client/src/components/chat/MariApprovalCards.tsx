@@ -301,7 +301,7 @@ export function DeleteReviewCard({
     names.length === 1
       ? localizeUi("ui.chat.marideleteprompt.title", { name: names[0] })
       : oneTable
-        ? localizeUi("mari.needsYou.deleteMany", { count, things: describeTablePlural(first.parent.table) })
+        ? localizeUi("mari.needsYou.deleteMany", { count, things: describeTablePlural(first.parent.table, count) })
         : localizeUi("ui.chat.marideleteprompt.titleMany", { count });
   const meta =
     names.length === 1
