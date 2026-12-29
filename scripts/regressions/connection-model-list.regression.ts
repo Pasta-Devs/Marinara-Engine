@@ -445,6 +445,7 @@ try {
     ["koboldcpp/gemma-4-31B-it-heretic", 262144, 262144, 8, 1628],
     ["koboldcpp/L3-8B-Stheno-v3.4-Q4_K_M", 32768, 2048, 1, 0],
     ["koboldcpp/L3-8B-Stheno-v3.2", 8192, 2048, 5, 8108],
+    ["koboldcpp/Mixtral-8x7B-Instruct", 8192, 512, 3, 0],
     ["Qwen/Qwen4-35B-A3B", 65536, 4096, 2, 0],
     [" koboldcpp/Only-With-A-Blank-12B", 16384, 2048, 9, 0],
   ];
@@ -462,7 +463,7 @@ try {
   let left = (await get(`/connections/${horde.id}/models`)).json().models as Array<{ id: string; name: string }>;
   const start = (rows: Parameters<typeof usesOf>[2] = []) => usesOf(["chat"], "custom", rows, left)[0]!.model;
   const picks: string[] = [];
-  for (let round = 0; round < 6; round++) {
+  for (let round = 0; round < 7; round++) {
     picks.push(start());
     left = left.filter((model) => model.id !== picks.at(-1));
   }
@@ -471,6 +472,7 @@ try {
     [
       "koboldcpp/gemma-4-31B-it-heretic",
       "koboldcpp/L3-8B-Stheno-v3.2",
+      "koboldcpp/Mixtral-8x7B-Instruct",
       "Qwen/Qwen4-35B-A3B",
       "koboldcpp/L3-8B-Stheno-v3.4-Q4_K_M",
       "koboldcpp/mini-magnum-12b-v1.1",

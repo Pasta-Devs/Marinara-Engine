@@ -133,8 +133,8 @@ export function mergeConnectionModelOptions(
   return options;
 }
 
-/** The parameters in a model's name, in billions: 31 in "gemma-4-31B-it", 35 in "Qwen4-35B-A3B". */
-const MODEL_SIZE = /(?:^|[^a-z\d.])(\d+(?:\.\d+)?)b(?![a-z\d])/i;
+/** The parameters in a model's name, in billions: 31 in "gemma-4-31B-it", 35 in "Qwen4-35B-A3B", 7 in "Mixtral-8x7B". */
+const MODEL_SIZE = /(?:^|[^a-z\d.]|\dx)(\d+(?:\.\d+)?)b(?![a-z\d])/i;
 
 /**
  * The model a new AI Horde account starts on. Volunteers run the models, so the list changes by the hour and often
