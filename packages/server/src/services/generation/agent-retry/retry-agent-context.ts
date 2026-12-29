@@ -372,6 +372,8 @@ export async function buildRetryAgentContext(args: {
   chatMeta: Record<string, unknown>;
   currentBackground: string | null;
   recentMessages: any[];
+  /** `lastAssistant` and what follows it stay in the agents' history: a backfill step or a manual illustration. */
+  keepReplyInHistory?: boolean;
   resolvedAgents: ResolvedAgent[];
   lastAssistant: any;
   chars: ReturnType<typeof createCharactersStorage>;
@@ -551,7 +553,15 @@ export async function buildRetryAgentContext(args: {
     character.postHistoryInstructions = resolveCharacterPromptText(character.postHistoryInstructions);
   }
   const contextPolicy = resolveRetryAgentContextPolicy(resolvedAgents);
-  const agentSlice = recentMessages.slice(-contextPolicy.contextSize);
+  // As on the live turn, the history ends before the reply the agents run for, which they are sent on its own. With it in
+  // there, trackers read its old values and counted what the user did before it again (#12040).
+  const replyIndex =
+    lastAssistant && !args.keepReplyInHistory
+      ? recentMessages.findIndex((message: any) => message.id === lastAssistant.id)
+      : -1;
+  const agentSlice = (replyIndex < 0 ? recentMessages : recentMessages.slice(0, replyIndex)).slice(
+    -contextPolicy.contextSize,
+  );
   // Every agent reads Roleplay whispers, each with its recipient's name (#7430). Null where they don't.
   const agentWhisperNames = roleplayAgentsSeeWhispers(chat.mode, chatMeta)
     ? new Map<string, string>([
@@ -570,7 +580,7 @@ export async function buildRetryAgentContext(args: {
     })),
     replayContext,
   );
-  const retryCommittedSnapshots = await gameStateStore.getCommittedForMessages(
+  const historySnapshots = await gameStateStore.getForMessages(
     chatId,
     agentSlice.filter((message: any) => message.role === "assistant"),
   );
@@ -753,6 +763,13 @@ export async function buildRetryAgentContext(args: {
         embeddingStore: { db, chatId },
       })
     : null;
+  const toAgentMessage = (message: any, content: string): AgentContext["recentMessages"][number] => ({
+    id: typeof message.id === "string" ? message.id : undefined,
+    role: message.role,
+    content: roleplayAgentText(content, message, agentWhisperNames),
+    characterId: isNarratorMessage(message) ? null : (message.characterId ?? undefined),
+    ...(typeof message.createdAt === "string" ? { createdAt: message.createdAt } : {}),
+  });
   const agentContext: AgentContext = {
     sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
     chatId,
@@ -763,39 +780,18 @@ export async function buildRetryAgentContext(args: {
     idleDuration: promptMacroContext.idleDuration,
     timeZone: promptMacroContext.timeZone,
     recentMessages: agentSlice.map((message: any, index: number) => {
-      const resolved = resolvedAgentSlice[index];
-      const nextMessage: AgentContext["recentMessages"][number] = {
-        id: typeof message.id === "string" ? message.id : undefined,
-        role: message.role,
-        content: roleplayAgentText(resolved?.content ?? message.content, message, agentWhisperNames),
-        characterId: isNarratorMessage(message) ? null : (message.characterId ?? undefined),
-        ...(typeof message.createdAt === "string" ? { createdAt: message.createdAt } : {}),
-      };
-      if (message.role === "assistant") {
-        const messageSwipeIndex =
-          typeof message.activeSwipeIndex === "number" &&
-          Number.isInteger(message.activeSwipeIndex) &&
-          message.activeSwipeIndex >= 0
-            ? message.activeSwipeIndex
-            : 0;
-        const snapRow =
-          retryVisibleHistorySnapshot &&
-          message.id === retryVisibleHistorySnapshot.messageId &&
-          messageSwipeIndex === retryVisibleHistorySnapshot.swipeIndex
-            ? retryVisibleHistorySnapshot
-            : retryCommittedSnapshots.get(message.id as string);
-        if (snapRow) {
-          nextMessage.gameState = parseGameStateRow(snapRow as Record<string, unknown>);
-        }
-      }
+      const nextMessage = toAgentMessage(message, resolvedAgentSlice[index]?.content ?? message.content);
+      const snapRow = historySnapshots.get(message.id as string);
+      if (snapRow) nextMessage.gameState = parseGameStateRow(snapRow as Record<string, unknown>);
       return nextMessage;
     }),
+    ...(replyIndex < 0 ? {} : { retriedReply: toAgentMessage(lastAssistant, resolvedLastAssistantContent) }),
     mainResponse: resolvedLastAssistantContent,
     loadPreviousOutput: (agentId) =>
       createAgentsStorage(db).getPreviousOutput(
         agentId,
         chatId,
-        agentSlice.at(-1)?.id,
+        lastAssistant?.id ?? agentSlice.at(-1)?.id,
         typeof lastAssistant?.id === "string" ? lastAssistant.id : undefined,
       ),
     gameState: null,
@@ -1298,7 +1294,8 @@ export async function buildRetryAgentContext(args: {
       tokenBudget: resolveLorebookTokenBudget(chatMeta),
       vectorizerAvailable: summaryVectorizerAvailable,
       signal: args.signal,
-    })(agentContext.recentMessages);
+      // Lorebook keywords count in the reply too, as in the live turn's scan after it.
+    })([...agentContext.recentMessages, ...(agentContext.retriedReply ? [agentContext.retriedReply] : [])]);
   }
   return {
     agentContext,
