@@ -24,12 +24,26 @@ function outcome(result: GameFightResult, localize: Localize): string {
   const harm = result.harm === undefined ? "" : String(result.harm);
   return [
     result.text ?? "",
-    ...(result.rolls ?? []).map(({ total, against, successes, result: came }) =>
-      localize(successes ? "game.fightRound.rollSuccesses" : "game.fightRound.rollAgainst", {
-        total,
-        against,
-        result: localize(RESULTS[came]),
-      }),
+    ...(result.rolls ?? []).map(({ total, against, successes, symbols, result: came }) =>
+      localize(
+        symbols
+          ? "game.fightRound.rollSymbols"
+          : successes
+            ? "game.fightRound.rollSuccesses"
+            : "game.fightRound.rollAgainst",
+        {
+          total,
+          against,
+          ...(symbols
+            ? {
+                dice: symbols.dice,
+                against: symbols.against || localize("game.fightRound.noDice"),
+                left: symbols.left || localize("game.fightRound.noSymbols"),
+              }
+            : {}),
+          result: localize(RESULTS[came]),
+        },
+      ),
     ),
     result.works === undefined ? "" : localize(result.works ? "game.fightRound.works" : "game.fightRound.worksNot"),
     result.turned ? localize("game.fightRound.turned") : "",
@@ -39,6 +53,12 @@ function outcome(result: GameFightResult, localize: Localize): string {
         : localize("game.fightRound.harm", { amount: harm })
       : "",
     result.healed ? localize("game.fightRound.healed", { amount: result.healed }) : "",
+    ...(result.spent ?? []).map(({ who, count, symbol, what }) =>
+      localize("game.fightRound.spent", { who, count, symbol, what }),
+    ),
+    ...(result.points ?? []).map(({ label, by }) =>
+      localize("game.fightRound.points", { label, change: `${by > 0 ? "+" : ""}${by}` }),
+    ),
     result.now?.length ? localize("game.fightRound.now", { conditions: result.now.join(", ") }) : "",
     result.falls ? localize("game.fightRound.falls") : "",
   ]

@@ -190,6 +190,21 @@ assert.deepEqual(following.passing?.get("Bo"), ["Blessed"]);
 const finished = writeToldRound(following, "It is over. [state: exploration]").sheet;
 assert.match(finished, /who="Bo" op="condition" condition="Blessed" state="off"/u);
 assert.match(finished, /who="Ada" op="note" field="Concentrating on" value=""/u);
+// What lasts so many rounds is counted down, and an aim is over with the attack made after it.
+const aiming = {
+  ...mending,
+  passing: new Map([["Ada", ["Aiming for 9 rounds or one attack", "Blessed for 1 rounds"]]]),
+};
+aiming.party = structuredClone(mending.party);
+aiming.party[0]!.actions = [{ ...aiming.party[0]!.actions[0]!, attack: true }];
+const waited = writeToldRound(aiming, "They wait.");
+assert.match(waited.content, /Ada = Aiming for 8 rounds or one attack/u);
+assert.match(waited.sheet, /who="Ada" op="condition" condition="Blessed" state="off"/u);
+assert.doesNotMatch(waited.sheet, /condition="Aiming"/u);
+assert.match(
+  writeToldRound(aiming, '[act: who="Ada" does="Mend" at="Bo"]').sheet,
+  /who="Ada" op="condition" condition="Aiming" state="off"/u,
+);
 // What the party does first counts against the foes' blows: the same dice, thrown at somebody who dodges.
 const wary = round.foes.flatMap(({ effects }) => effects).find(({ unless }) => unless?.length);
 if (wary) {

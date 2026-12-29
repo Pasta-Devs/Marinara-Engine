@@ -1452,6 +1452,8 @@ export interface GameFightResult {
     against: number;
     successes?: true;
     result: "hit" | "critical" | "miss" | "saves" | "fails";
+    /** Dice of symbols: what went in on either side, and what was left once the symbols cancelled out. */
+    symbols?: { dice: string; against: string; left: string };
   }>;
   /** Whether a grab, a shove or the like worked. */
   works?: boolean;
@@ -1463,6 +1465,10 @@ export interface GameFightResult {
   healed?: number;
   /** Conditions it put on them, by their names. */
   now?: string[];
+  /** Symbols left over that somebody spent on something. */
+  spent?: Array<{ who: string; count: number; symbol: string; what: string }>;
+  /** Points of theirs it moved that are not their health, and are no cost they paid. */
+  points?: Array<{ label: string; by: number }>;
   falls?: true;
   /** How it came out in the Engine's words, where there is nothing of the above. */
   text?: string;
