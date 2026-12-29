@@ -73,3 +73,60 @@ export function layoutScale(drawnHeight: number, layoutHeight: number): number {
 export function layoutOffset(drawnOffset: number, scale: number, scrollTop: number): number {
   return drawnOffset / scale + scrollTop;
 }
+
+/** The rows of a mounted list: a row's first item, and where the list draws an item's row, in px from its own top. */
+interface ListRows {
+  firstItem: (row: number) => number;
+  boxOf: (index: number) => { top: number; height: number } | undefined;
+}
+const listRows = new WeakMap<Element, ListRows>();
+
+export function trackListRows(list: Element, rows: ListRows): void {
+  listRows.set(list, rows);
+}
+
+/** Where the reader is in a scroller with lists, so that a change of the items' size can leave them there. */
+export interface ReadingPlace {
+  /** The first item in view, and how much of its row is already scrolled past (0 to 1). */
+  item: { list: HTMLElement; index: number; passed: number } | null;
+  /** The control being used, and its distance from the scroller's top while it is in view. */
+  control: { element: HTMLElement; top: number } | null;
+}
+
+export function readingPlace(scroller: HTMLElement, control: HTMLElement): ReadingPlace {
+  const view = scroller.getBoundingClientRect();
+  const controlBox = control.getBoundingClientRect();
+  const place: ReadingPlace = {
+    item: null,
+    control:
+      controlBox.bottom > view.top && controlBox.top < view.bottom
+        ? { element: control, top: controlBox.top - view.top }
+        : null,
+  };
+  for (const row of scroller.querySelectorAll<HTMLElement>("[data-virtual-list] > [data-index]")) {
+    const box = row.getBoundingClientRect();
+    // A folder that is closed keeps its rows, clipped to nothing.
+    if (box.height === 0 || box.bottom <= view.top + 1 || box.top >= view.bottom || row.closest("[inert]")) continue;
+    const list = row.parentElement!;
+    const index = listRows.get(list)?.firstItem(Number(row.dataset.index));
+    if (index === undefined) continue;
+    place.item = { list, index, passed: Math.max(0, view.top - box.top) / box.height };
+    break;
+  }
+  return place;
+}
+
+/**
+ * Scrolls back to a place after the lists were drawn anew. The control stays where it was, under the finger that uses
+ * it, unless that would push the first item out of view.
+ */
+export function returnToPlace(scroller: HTMLElement, { item, control }: ReadingPlace): void {
+  const viewTop = scroller.getBoundingClientRect().top;
+  let by = control ? control.element.getBoundingClientRect().top - viewTop - control.top : 0;
+  const box = item?.list.isConnected ? listRows.get(item.list)?.boxOf(item.index) : undefined;
+  if (item && box) {
+    const top = item.list.getBoundingClientRect().top - viewTop + box.top + item.passed * box.height;
+    if (!control || top < by) by = top;
+  }
+  if (by) scroller.scrollTop += by;
+}

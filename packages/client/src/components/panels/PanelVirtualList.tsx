@@ -8,17 +8,27 @@ import {
   observeCurrentOffset,
   saveMeasurementSnapshot,
   shouldFetchNextPage,
+  trackListRows,
   withPinnedIndex,
 } from "../../lib/panel-virtual-list";
 
 type Key = VirtualItem["key"];
 
-interface PanelVirtualListProps {
+/** A grid whose items have a width of their own, for one width of the list, in px. */
+export interface GridTiles {
+  perRow: number;
+  /** One item's width. */
+  width: number;
+  /** One item's height, guessed until its row is measured. */
+  height: number;
+}
+
+interface PanelVirtualListProps<Tiles extends GridTiles> {
   /** Stable id of this list (e.g. "characters:root"); keys the remembered row measurements. */
   listKey: string;
   count: number;
   getItemKey: (index: number) => string;
-  renderRow: (index: number) => ReactNode;
+  renderRow: (index: number, tiles?: Tiles) => ReactNode;
   /** Row height guess in px until the row is measured. */
   estimateSize: number;
   /** Space between rows in px. */
@@ -47,6 +57,11 @@ interface PanelVirtualListProps {
    * item may add a `col-span-full` cell after itself. Grid rows get no list roles.
    */
   columns?: (width: number) => number;
+  /**
+   * Grid at a chosen size, instead of `columns`: what is left over in a row is shared out evenly, and a short last row
+   * keeps the columns. `listKey` must name the size, because the measured heights are kept by it.
+   */
+  tiles?: (width: number) => Tiles;
   /** Off for lists whose rows carry their own roles (a picker's `option` rows). */
   asList?: boolean;
 }
@@ -60,7 +75,7 @@ const isRendered = (el: Element) => el.getClientRects().length > 0;
  * container's top and re-measures when anything above it (its ancestors or their earlier siblings) changes size.
  * Rows are wrapped, so `data-virtual-list` marks the row scope for sibling lookups (see use-library-order).
  */
-export function PanelVirtualList({
+export function PanelVirtualList<Tiles extends GridTiles = GridTiles>({
   listKey,
   count,
   getItemKey,
@@ -74,8 +89,9 @@ export function PanelVirtualList({
   paging,
   className,
   columns,
+  tiles: tilesFor,
   asList = true,
-}: PanelVirtualListProps) {
+}: PanelVirtualListProps<Tiles>) {
   const [listEl, setListEl] = useState<HTMLDivElement | null>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
@@ -83,7 +99,8 @@ export function PanelVirtualList({
   const [width, setWidth] = useState(0);
   // The row holding focus stays mounted, so keyboard focus is not lost when it scrolls away.
   const [focusedKey, setFocusedKey] = useState<Key>();
-  const perRow = columns ? Math.max(1, Math.floor(columns(width))) : 1;
+  const tiles = tilesFor?.(width);
+  const perRow = tiles?.perRow ?? (columns ? Math.max(1, Math.floor(columns(width))) : 1);
   const rowCount = Math.ceil(count / perRow);
   const toRow = (index: number | undefined) => (index === undefined || index < 0 ? index : Math.floor(index / perRow));
 
@@ -100,8 +117,9 @@ export function PanelVirtualList({
     count: rowCount,
     getScrollElement: () => scroller,
     observeElementOffset: observeCurrentOffset,
-    getItemKey: rowKey,
-    estimateSize: () => estimateSize,
+    // A row's height belongs to its grid size too. The row itself (rowKey) stays, so its pictures do not load again.
+    getItemKey: tiles ? (row) => `${listKey}:${rowKey(row)}` : rowKey,
+    estimateSize: () => tiles?.height ?? estimateSize,
     // The default rounds to whole pixels, which drifts rows that have fractional heights. The layout height, not the
     // drawn one: a floating panel window morphs and grows in with a transform (#10047), and a row measured mid-way
     // would be cached at that scale (a transform never fires the resize observer). The observer's border box ignores
@@ -130,6 +148,23 @@ export function PanelVirtualList({
 
   // Remember measured heights so a remount (panel switch) lands on the same row without re-estimating.
   useEffect(() => () => saveMeasurementSnapshot(listKey, virtualizer.takeSnapshot()), [virtualizer, listKey]);
+
+  // At another grid size every row on screen has another height: measure them in this commit, not one frame later.
+  useLayoutEffect(() => {
+    if (!tiles || !listEl) return;
+    for (const row of listEl.children) virtualizer.measureElement(row as HTMLElement);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listKey]);
+  useLayoutEffect(() => {
+    if (!listEl) return;
+    trackListRows(listEl, {
+      firstItem: (row) => row * perRow,
+      boxOf: (index) => {
+        const row = virtualizer.measurementsCache[Math.floor(index / perRow)];
+        return row && { top: row.start - virtualizer.options.scrollMargin, height: row.size };
+      },
+    });
+  });
 
   // The content above this list (other folders, headers, filters) changes height, so scrollMargin is re-measured.
   useLayoutEffect(() => {
@@ -222,15 +257,16 @@ export function PanelVirtualList({
     >
       {items.map((virtualRow) => {
         const first = virtualRow.index * perRow;
+        const key = rowKey(virtualRow.index);
         return (
           <div
-            key={virtualRow.key}
+            key={key}
             ref={virtualizer.measureElement}
             data-index={virtualRow.index}
             role={asList && perRow === 1 ? "listitem" : undefined}
             aria-posinset={asList && perRow === 1 ? first + 1 : undefined}
             aria-setsize={asList && perRow === 1 ? count : undefined}
-            onFocus={() => setFocusedKey(virtualRow.key)}
+            onFocus={() => setFocusedKey(key)}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) setFocusedKey(undefined);
             }}
@@ -240,17 +276,18 @@ export function PanelVirtualList({
               left: 0,
               width: "100%",
               transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
-              ...(perRow > 1 && {
+              ...((perRow > 1 || tiles) && {
                 display: "grid",
-                gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${perRow}, ${tiles ? `${tiles.width}px` : "minmax(0, 1fr)"})`,
+                justifyContent: tiles && "space-evenly",
                 columnGap: gap,
               }),
             }}
           >
             {perRow === 1
-              ? renderRow(first)
+              ? renderRow(first, tiles)
               : Array.from({ length: Math.min(perRow, count - first) }, (_, offset) => (
-                  <Fragment key={getItemKey(first + offset)}>{renderRow(first + offset)}</Fragment>
+                  <Fragment key={getItemKey(first + offset)}>{renderRow(first + offset, tiles)}</Fragment>
                 ))}
           </div>
         );
