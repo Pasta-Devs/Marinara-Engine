@@ -277,7 +277,7 @@ Extracts lasting memories from chat messages, chat summaries, character records 
 - **Integration**: Feature package with pre-generation context and memory management UI.
 - **Where it works**: Conversation, Roleplay and Game.
 - **Key settings**: recall token budget (128-16,384), score threshold, recent-message context (1-20), recall style, search weights, resolved-memory inclusion, recall preamble, extraction settings, source limits, prompt templates, AI keyword extraction and Game-mode extraction.
-- **Data**: use **Back up** and **Restore a backup** in the Memory Vault's **⋯** menu to export or replace the vault, drafts and settings. **Delete all data** permanently removes memories, drafts, activity and indexes but keeps settings. Uninstalling keeps the vault for a later reinstall. Installing, updating or removing it needs a restart.
+- **Data**: use **Back up** and **Restore a backup** in the Memory vault's **⋯** menu to export or replace the vault, drafts and settings. **Delete all data** permanently removes memories, drafts, activity and indexes but keeps settings. Uninstalling keeps the vault for a later reinstall. Installing, updating or removing it needs a restart.
 - **Compatibility**: Engine `2.5.3` through before `4.0.0`. Permissions: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator

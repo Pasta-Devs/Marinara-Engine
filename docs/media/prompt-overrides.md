@@ -14,7 +14,7 @@ Go to **Settings → Images & video → Prompt overrides**. Click an editor titl
 
 | Editor | Templates it covers |
 | --- | --- |
-| **Video prompt templates** | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. |
+| **Video prompt templates** | Game and Gallery scene videos, Conversation video messages, Conversation call character clips, animated Expression portraits. |
 | **Image prompt templates** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle post image** template, the editors' **Generate with AI** pictures, and other image builders. |
 
 ## Editing a template

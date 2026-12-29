@@ -27,7 +27,7 @@ Memory recall uses embeddings. An embedding is a numeric fingerprint of what a m
 2. Find the **Memory recall** section.
 3. Turn on **Enable memory recall**.
 
-The setting is per chat. It is on by default in Conversation chats, and in Roleplay or Game chats that have an active Scene. It is off by default in other chats.
+The setting is per chat. It is on by default in Conversation chats, and in Roleplay or Game chats that have an active scene. It is off by default in other chats.
 
 While Memory recall is off, Marinara makes no new chunks for the chat, unless one of its custom agents reads them. The chunks it already has are kept. When you turn it on, Marinara catches up in the background and makes chunks from the messages written while it was off. You can keep chatting. On a long chat this takes a moment. With an account for embeddings, the catch-up sends those older messages to that service.
 
