@@ -1283,6 +1283,7 @@ export function toldRoundText(round: ToldRound): string {
 }
 
 const ACT = /\[act:([^\]]*)\]/giu;
+const ACT_PARTS = /\[([^\][:=]+)\]\s*\[act\]\s*\[([^\][:=]+)\](?:\s*\[([^\][:=]+)\])?/giu;
 const FOE_STATE = /\[foe_state:([^\]]*)\]/iu;
 const FOE_OUT = /\[foe_out:([^\]]*)\]/giu;
 const attribute = (body: string, name: string) =>
@@ -1326,7 +1327,11 @@ export interface ToldRoundWritten {
 }
 
 /** The reply with the round written into it: dice cards where the party acted, and the foes as they now stand. */
-export function writeToldRound(round: ToldRound, reply: string): ToldRoundWritten {
+export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten {
+  // Some models write the command as brackets of its parts, which showed on the page and did nothing.
+  const reply = told.replace(ACT_PARTS, (all, who: string, what: string, at: string | undefined) =>
+    named(who, round.party) ? `[act: who="${who.trim()}" does="${what.trim()}" at="${(at ?? "").trim()}"]` : all,
+  );
   // What somebody got ready with is paid for where the reply forgot to write it.
   const acts = [...reply.matchAll(ACT)].map(([, body]) => ({
     who: named(attribute(body!, "who"), round.party)?.id,

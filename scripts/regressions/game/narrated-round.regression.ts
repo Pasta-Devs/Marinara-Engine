@@ -205,6 +205,11 @@ assert.match(
   writeToldRound(aiming, '[act: who="Ada" does="Mend" at="Bo"]').sheet,
   /who="Ada" op="condition" condition="Aiming" state="off"/u,
 );
+// A command written as brackets of its parts counts too.
+assert.equal(
+  writeToldRound(aiming, "[Ada] [act] [Mend] [Bo] They wait.").sheet,
+  writeToldRound(aiming, '[act: who="Ada" does="Mend" at="Bo"] They wait.').sheet,
+);
 // What the party does first counts against the foes' blows: the same dice, thrown at somebody who dodges.
 const wary = round.foes.flatMap(({ effects }) => effects).find(({ unless }) => unless?.length);
 if (wary) {
