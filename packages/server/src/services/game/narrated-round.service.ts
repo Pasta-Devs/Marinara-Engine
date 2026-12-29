@@ -746,14 +746,29 @@ export function askedOfEach(
   player: string | undefined,
 ): Map<string, string> {
   const sentences = asked.split(/[.!?;\n]+/u);
+  const others = (sentence: string) => {
+    const said = key(sentence).split(/[^\p{L}\p{N}]+/u);
+    return party.filter((one) => {
+      const first = key(one.name).split(" ")[0]!;
+      return first.length > 1 && said.includes(first);
+    });
+  };
+  // "Edwin strikes. If a blow comes, he dodges": the friend the sentence before named, not the player's character.
+  const carried = sentences.map((sentence, at) => {
+    if (others(sentence).length || !/\b(?:he|she|they)\b/iu.test(sentence) || /\b(?:I|my|me)\b/u.test(sentence))
+      return "";
+    const before = sentences
+      .slice(0, at)
+      .filter((one) => others(one).length)
+      .at(-1);
+    const named = before ? others(before) : [];
+    return named.length === 1 ? named[0]!.id : "";
+  });
   return new Map(
     party.map(({ id }) => {
-      const of = sentences.filter((sentence) => {
-        const said = new Set(key(sentence).split(/[^\p{L}\p{N}]+/u));
-        const named = party.filter((one) => {
-          const first = key(one.name).split(" ")[0]!;
-          return first.length > 1 && said.has(first);
-        });
+      const of = sentences.filter((sentence, at) => {
+        if (carried[at]) return carried[at] === id;
+        const named = others(sentence);
         return named.length
           ? named.some((one) => one.id === id) || (id === player && /\b(?:I|my|me)\b/u.test(sentence))
           : id === player;
@@ -764,7 +779,7 @@ export function askedOfEach(
 }
 
 /** Whether the player's words ask for something by its name: every longer word of it, or most of several. */
-function askedFor(asked: string, label: string): boolean {
+export function askedFor(asked: string, label: string): boolean {
   const said = asked.split(/[^\p{L}\p{N}]+/u);
   const every = label
     .toLowerCase()
