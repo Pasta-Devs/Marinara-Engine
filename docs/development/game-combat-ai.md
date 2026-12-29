@@ -76,7 +76,7 @@ Avoid launching synonyms that score identically. Strategic is better reserved fo
 5. Compute proficiency, role priors and bounded personality adjustments.
 6. Draw one profile with a seeded weighted choice; save the result and policy version.
 
-Mindless is excluded from random assignment; only a `mindless` mind gives it. For legacy enemies with unknown category, use an explicit `unknown` value; do not guess that a name containing “beast” is a taxonomy declaration.
+Mindless is excluded from random assignment; only a `mindless` mind or an explicit Mindless hint gives it. For legacy enemies with unknown category, use an explicit `unknown` value; do not guess that a name containing “beast” is a taxonomy declaration.
 
 ### Proficiency is not HP, difficulty, or moral worth
 

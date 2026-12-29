@@ -279,7 +279,7 @@ Every row contributes comma-separated words, trimmed and matched without case; e
 
 ## Weapons in a fight
 
-An item may be a weapon (Capability API 1.55). Its `attack` is the shape a combat block's [attack rows](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) have, with values in place of columns, and a [ruleset fight](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) offers it as an attack while the item is worn (held in the hands it needs, and bound if it binds). A weapon that is put away or only carried gives no attack, unless the `items` block's `drawOnUse` covers it (Capability API 1.808, see [Ruleset Mechanics](ruleset-mechanics.md)). Attack rows and creatures' own actions are offered beside it. Ember Roads' hand axe:
+An item may be a weapon (Capability API 1.55). Its `attack` is the shape a combat block's [attack rows](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) have, with values in place of columns, and a [ruleset fight](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) offers it as an attack while the item is worn (held in the hands it needs, and bound if it binds). A weapon that is put away or only carried gives no attack, unless the `items` block's `drawOnUse` covers it (Capability API 1.808, see [Ruleset Mechanics](ruleset-mechanics.md)); a weapon that binds still has to be bound. Attack rows and creatures' own actions are offered beside it. Ember Roads' hand axe:
 
 ```json
 "attack": {
@@ -402,7 +402,7 @@ An item may be used in a fight (Capability API 1.59), for example a poultice, a 
 "charges": { "max": 3 }
 ```
 
-- A use is on the fight menu under **Items**, named for the item ("Poultice") whatever the stack is called. An item that takes slots or binds is used while it is worn (and bound, where it binds), as the bell is; any other, or one that `drawOnUse` covers, while it is carried.
+- A use is on the fight menu under **Items**, named for the item ("Poultice") whatever the stack is called. An item that takes slots is used while it is worn (unless `drawOnUse` covers it), and one that binds only while it is bound, as the bell is; any other while it is carried.
 - A use spends a budget or is `free`, and the item itself is the only cost: a `cost`, `perCostStep`, `targetsPerCostStep`, `check`, `scales`, `summons`, `conjures`, `standard` or `rider` is for a catalog entry a sheet holds, and is refused on a use. A `reaction` must name the moment it answers (Capability API 1.322).
 - `toHit`, on a use with `attackRoll`, is what it adds to hit, as a weapon's `toHit` says it (see Weapons in a fight): abilities, a skill, a bonus and, in a pool fight, a per-die target. Without it the roll adds nothing.
 - `saveDifficulty`: the number a save it asks for is rolled against (its own, one that ends a condition it applies, or a clause's without a `difficulty`), written down or read off a number stat of the item. An entry on a sheet reads that number from its catalog's source. An item has no source, so it sets its own, or reads it off its holder's sheet with `sheetDifficulty` (Capability API 1.269).
@@ -727,7 +727,7 @@ The same `use` works outside a fight (Capability API 1.60 for `restore`; the res
 
 - A heal gives back health: the amount on a health pool or a plain health track, or one mark cleared on a wound track, as a heal in a fight does. `temporary` points go on a health pool, `restore` gives back its pool, and each condition in `applies` is added and stays until something removes it.
 - A use that harms, or is aimed at the other side (`kind` `attack` or `debuff`, or `targets` `enemy`), affects nobody, because outside a fight there is nobody on the board to hit. The item is still used, and the Game Master is told what it does, to narrate.
-- It takes one off the stack or spends its charges exactly as a fight does, and one with none left, or one that takes a slot or binds and is not worn (unless `drawOnUse` covers it), is refused and changes nothing. The sheet and the bag are written together.
+- It takes one off the stack or spends its charges exactly as a fight does, and one with none left, one that takes a slot and is not worn (unless `drawOnUse` covers it), or one that binds and is not bound, is refused and changes nothing. The sheet and the bag are written together.
 - A `gate` is rolled first, as a check is: the ruleset's own dice with the sheet's number, the user's wound penalty and what their conditions and worn or carried items do to that check. On a failed check, the item is used up with no effect, and the line says so ("Ada uses Page of the vigil litany: Ward check 1 against 2, failed; it is used up for nothing. 1 left.").
 
 The result is reported in one line: "Juno uses Poultice: heals 4 (Grit 6/11). 1 left." The Use button sends it to the Game Master in an `[item_used]` block after "I use my Poultice.", which the chat shows as a badge; the Game Master's own tag is answered with it, measured from where the turn began like its other tags, so a regenerated reply never uses an item twice. For an item without a `use`, or in a game without a ruleset, the button only sends a message: "I use my rope."
