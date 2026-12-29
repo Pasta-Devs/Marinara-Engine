@@ -830,7 +830,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "Starsza część trwającej sceny została podsumowana.",
   "chat.advancedMemory.reason.preparationNeeded": "Pamięć wymaga przygotowania.",
   "chat.advancedMemory.reason.recallOmitted": "Pominięto przywołane wspomnienia, bo w pełnym żądaniu nie było na nie miejsca.",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "Ten swipe korzysta z tych samych wspomnień co poprzedni.",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "Ten swipe ponownie używa wspomnień wybranych dla wcześniejszego.",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "Wcześniejsze zakończone sceny wyszły z bieżącego kontekstu.",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "Pominięto niezweryfikowane podsumowanie.",
   "chat.advancedMemory.recalledMessageIds": "ID przywołanych wiadomości źródłowych",

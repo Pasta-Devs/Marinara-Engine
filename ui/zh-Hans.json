@@ -746,7 +746,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "进行中场景的较早部分已生成摘要。",
   "chat.advancedMemory.reason.preparationNeeded": "记忆需要准备。",
   "chat.advancedMemory.reason.recallOmitted": "完整请求中没有空间，因此省略了回忆到的记忆。",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "此备选回复使用与上一个备选回复相同的记忆。",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "此备选回复沿用为之前某个备选回复选出的记忆。",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "较早的完整场景已移出实时上下文。",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "已省略一条未经验证的摘要。",
   "chat.advancedMemory.recalledMessageIds": "被回忆的来源消息 ID",

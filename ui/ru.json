@@ -830,7 +830,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "Более старая часть текущей сцены пересказана в сводке.",
   "chat.advancedMemory.reason.preparationNeeded": "Память требует подготовки.",
   "chat.advancedMemory.reason.recallOmitted": "Извлеченные воспоминания пропущены, потому что в полном запросе для них не было места.",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "Этот свайп использует те же воспоминания, что и предыдущий.",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "Этот свайп повторно использует воспоминания, выбранные для одного из предыдущих.",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "Более ранние завершенные сцены вышли из живого контекста.",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "Непроверенная сводка пропущена.",
   "chat.advancedMemory.recalledMessageIds": "ID извлеченных исходных сообщений",

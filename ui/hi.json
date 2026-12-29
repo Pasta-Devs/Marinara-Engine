@@ -746,7 +746,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "चल रहे सीन के पुराने हिस्से का सारांश बनाया गया।",
   "chat.advancedMemory.reason.preparationNeeded": "मेमोरी को तैयारी की ज़रूरत है।",
   "chat.advancedMemory.reason.recallOmitted": "रिकॉल की गई यादें छोड़ दी गईं, क्योंकि पूरी रिक्वेस्ट में उनके लिए जगह नहीं थी।",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "यह स्वाइप वही यादें इस्तेमाल करता है जो इससे पहले वाले ने की थीं।",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "यह स्वाइप किसी पिछले स्वाइप के लिए चुनी गई यादें फिर से इस्तेमाल करता है।",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "पहले के पूरे सीन लाइव कॉन्टेक्स्ट से बाहर चले गए।",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "बिना जाँचा गया एक सारांश छोड़ दिया गया।",
   "chat.advancedMemory.recalledMessageIds": "रिकॉल किए गए स्रोत संदेशों की ID",

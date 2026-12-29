@@ -746,7 +746,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "Der ältere Teil der laufenden Szene wurde zusammengefasst.",
   "chat.advancedMemory.reason.preparationNeeded": "Die Erinnerungen müssen vorbereitet werden.",
   "chat.advancedMemory.reason.recallOmitted": "Abgerufene Erinnerungen wurden weggelassen, weil in der vollständigen Anfrage kein Platz dafür war.",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "Dieser Swipe nutzt dieselben Erinnerungen wie der vorherige.",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "Dieser Swipe verwendet die Erinnerungen wieder, die für einen früheren ausgewählt wurden.",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "Frühere abgeschlossene Szenen wurden aus dem Live-Kontext verschoben.",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "Eine nicht verifizierte Zusammenfassung wurde ausgelassen.",
   "chat.advancedMemory.recalledMessageIds": "IDs der abgerufenen Quellnachrichten",

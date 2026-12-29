@@ -746,7 +746,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "進行中のシーンの古い部分を要約しました。",
   "chat.advancedMemory.reason.preparationNeeded": "記憶の準備が必要です。",
   "chat.advancedMemory.reason.recallOmitted": "リクエスト全体に入る余地がなかったため、呼び出した記憶を省きました。",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "このスワイプは、1つ前のスワイプと同じ記憶を使っています。",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "このスワイプは、以前のスワイプのために選ばれた記憶を再利用しています。",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "完了した過去のシーンをライブコンテキストの外に移しました。",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "未検証の要約を除外しました。",
   "chat.advancedMemory.recalledMessageIds": "呼び出した元メッセージのID",

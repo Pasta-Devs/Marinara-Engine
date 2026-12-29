@@ -746,7 +746,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "진행 중인 장면의 앞부분이 요약되었습니다.",
   "chat.advancedMemory.reason.preparationNeeded": "기억 준비가 필요합니다.",
   "chat.advancedMemory.reason.recallOmitted": "전체 요청에 넣을 공간이 없어 회상한 기억을 제외했습니다.",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "이 스와이프는 바로 앞 스와이프와 같은 기억을 사용합니다.",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "이 스와이프는 이전 스와이프에 선택된 기억을 다시 사용합니다.",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "이전에 완료된 장면이 활성 컨텍스트 밖으로 이동했습니다.",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "검증되지 않은 요약이 제외되었습니다.",
   "chat.advancedMemory.recalledMessageIds": "회상된 원본 메시지 ID",

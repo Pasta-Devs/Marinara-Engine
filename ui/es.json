@@ -746,7 +746,7 @@
   "chat.advancedMemory.reason.openScenePrefixSummary": "Se resumió la parte más antigua de la escena en curso.",
   "chat.advancedMemory.reason.preparationNeeded": "La memoria necesita preparación.",
   "chat.advancedMemory.reason.recallOmitted": "Se omitieron los recuerdos recuperados porque la solicitud completa no tenía espacio para ellos.",
-  "chat.advancedMemory.reason.reusedSwipeMemory": "Este swipe usa los mismos recuerdos que el anterior.",
+  "chat.advancedMemory.reason.reusedSwipeMemory": "Este swipe reutiliza los recuerdos elegidos para uno anterior.",
   "chat.advancedMemory.reason.sceneBoundaryRollover": "Las escenas completas anteriores salieron del contexto activo.",
   "chat.advancedMemory.reason.unverifiedSummaryOmitted": "Se omitió un resumen sin verificar.",
   "chat.advancedMemory.recalledMessageIds": "ID de los mensajes de origen recuperados",
